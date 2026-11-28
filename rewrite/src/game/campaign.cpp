@@ -2201,7 +2201,11 @@ void Campaign::combatPhase() {
             double popA = 0;
             for (size_t q = 0; q < galaxy_.stars.size(); ++q)
                 if (owner_[q] == a) popA += planets_[q].pop;
-            auto out = fleetSim_->resolveEngagement(
+            // D33 capture verdict is the module/shield law below
+            // (FUN_0003a174 0x3a45c), NOT out.captured — the call runs
+            // for its fleet-damage side effects only (t418 build
+            // warning: 'out' set but not used).
+            fleetSim_->resolveEngagement(
                 a, b, static_cast<int>(nb), popA, planets_[nb].pop,
                 fleetDamage_[a], doublePower_[a] != 0, *gizmos_, techCount,
                 ownedTech[a], ownedTech[b]);
