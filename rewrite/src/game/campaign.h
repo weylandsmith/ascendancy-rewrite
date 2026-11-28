@@ -732,6 +732,13 @@ private:
     // joins a star the player holds to a star that empire holds
     // [documented default site — the rewrite has no per-race event loop].
     void visibilityPhase();
+    // tFIRSTCONTACT (D34): the vendor's arrival-notification EMITTER. Cited law
+    // docs/re/_wip_tFIRSTCONTACT.md S8 (dispatch 0x4a8c2..0x4a937 fires ONLY at
+    // the lane-progress==endpoint point; bodies 0x45e48 my-ship / 0x46144
+    // alien-in-my-sight; notice selection 0x46098..0x460fb; star latch
+    // [star]+0x48304 bit 0, only cleared by the scenario sweep 0x24e39).
+    // Runs right after expansionPhase, where a claim names who moved.
+    void firstContactPhase();
     void diplomacyPhase();
     int attackScore(int owner) const;
     int defenseScore(int owner, int star) const;
@@ -868,6 +875,10 @@ private:
     void seedVisibility();
     bool contactSeen(int a, int b) const;  // colony-star adjacency (share trigger)
     std::vector<char> contacted_;          // owner x owner: receive-leg fired
+    // tFIRSTCONTACT: the port's per-STAR notice latch, the [star]+0x48304 bit-0
+    // analog (gate 0x45e9b / set 0x4611c/0x4623e; only the scenario sweep
+    // 0x24e39 clears it — see firstContactPhase).
+    std::vector<char> noticeStar_;
     int Nowner_ = 0;
     int turn_ = 0;
     // t284: DAT_000482fb analog ("STARS CONTROLLED"). 0 at construction/load

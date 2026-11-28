@@ -332,6 +332,7 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     starLaneVis_.assign(galaxy_.stars.size(), 0);
     starSelVis_.assign(galaxy_.stars.size(), 0);
     contacted_.assign(Nowner_ * Nowner_, 0);
+    noticeStar_.assign(galaxy_.stars.size(), 0);
     visLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0x5eedu;  // own stream; the
                                     // original's share-rng identity is
                                     // unmapped [unverified], so it provably
@@ -1726,6 +1727,107 @@ int Campaign::driveHopsFor(int owner) const {
 // recovered, so repeating the call every turn would over-grant against the
 // t193 witness "masks md5-STATIC across a window with no alliance
 // transition").
+void Campaign::firstContactPhase() {
+    // tFIRSTCONTACT (D34) — the vendor's ARRIVAL NOTIFICATION, cited law
+    // docs/re/_wip_tFIRSTCONTACT.md S8. Dispatch FUN_0004a74c 0x4a8c2..0x4a937
+    // runs ONLY at the lane-progress==endpoint point (0x4a8b5/0x4a8c2 fcomp
+    // [esi+0x9e]) — travel is silent, arrival is not — and picks the leg by the
+    // ship's owner: owner == viewer -> FUN_00045e48 (my ship arrived), else iff
+    // star vision ((byte[star+0x15]|byte[star+0x14]) & (1<<viewer), 0x4a911) ->
+    // FUN_00046144. Both legs FIRST test the STAR latch byte [star]+0x48304
+    // bit 0 (0x45e8d/0x45e9b return; 0x46213) — set after queueing (0x4611c /
+    // 0x4623e), cleared ONLY by the scenario sweep 0x24e39. Leg A then scans
+    // empires r with relation state 0 (row(viewer)+0x1c0+r == 0, 0x45ed7) that
+    // the star's vision bytes name (0x45ee2..0x45f08), FIRST match breaks
+    // (0x45f0a), and the EP_FINDRACE body 0x45f0f..0x45f52 IS the contact:
+    // state := 1, attitude := START_ATTITUDE, pair latch := 1. Leg B: relation
+    // 0 -> event08 + the same bookkeeping (0x461a8); relation 2 (WAR) ->
+    // event09 (0x461fe); else silent.
+    //
+    // PORT READING (documented, not the cited law): no per-ship state (gap row
+    // 16, ai-dossier S11) and no per-race star-vision bytes, so
+    //   * "arrival" = this turn's fleet_ entries (advance() runs this phase
+    //     BEFORE expansionPhase claims/clears them);
+    //   * "seen at the arrival star" = that empire owns the star or a
+    //     lane-adjacent star (the OQ-026 receive-leg presence proxy);
+    //   * noticeStar_ carries the per-STAR latch verbatim (one notice per star
+    //     per game — a SECOND unknown race at an already-notified star stays
+    //     silent, exactly the vendor bit);
+    //   * contacted_ (row 0) carries the relation STATE. The fire flips it, so
+    //     the pair never re-notifies either (both vendor guards exist here).
+    //     The reciprocal cell (row e) is written for shape fidelity to the
+    //     vendor's per-AI pass 0x3e98c; the port has NO consumer of AI-side
+    //     rows (dipState_ is its own AI->player channel), so that write is
+    //     unobservable-by-construction, not pinned.
+    // INTERACTION, stated: the vendor pays contact inside the notice body, so a
+    // pair first met by ARRIVAL is already state-1 when the OQ-026 adjacency
+    // receive leg runs the same turn — the vision-share grant then skips that
+    // pair. That is the vendor ordering (contact is the notice's own bookkeep-
+    // ing); the rewrite previously granted on adjacency alone. Documented
+    // delta, witness: docs/PLAYTHROUGH.md regenerated from this binary.
+    // The phase adds ZERO rng draws and touches nothing else.
+    //
+    // SA_KnowRaces (Hanshak) gets NO special case: three whole-code sweeps
+    // (_wip_tFIRSTCONTACT.md S7) found ZERO consumers of ability id 4 in the
+    // vendor image — no init pre-set of row+0x1c0, no state-0 bypass in the
+    // chooser (0x447ba/0x449bd/0x44a04), no case in the charged dispatcher
+    // (keyed row+0x19d-5, cases 5..0xf). help.txt L1803 is text/data only in
+    // this image; wiring a pre-contact would ADD behaviour the vendor lacks.
+    for (const ShipInTransit& sh : fleet_) {
+        const int a = sh.owner;
+        const int s = sh.target;
+        if (s < 0 || s >= (int)galaxy_.stars.size()) continue;
+        if (noticeStar_[s]) continue;                      // 0x45e9b gate
+        const std::string& star = galaxy_.stars[size_t(s)].name;
+        if (a == kPlayer) {
+            for (int e = 1; e < Nowner_; ++e) {
+                if (contacted_[kPlayer * Nowner_ + e]) continue;  // state != 0
+                bool seen = (owner_[s] == e);
+                for (int nb : galaxy_.neighbours(s))
+                    if (owner_[nb] == e) seen = true;
+                if (!seen) continue;
+                contacted_[kPlayer * Nowner_ + e] = 1;            // 0x45f13
+                contacted_[e * Nowner_ + kPlayer] = 1;            // 0x3e98c shape
+                noticeStar_[s] = 1;                               // 0x4611c
+                // help.txt `help event04` (EP_FINDRACE), text 2615-2616,
+                // verbatim across the vendor wrap. The first operand (vendor
+                // prints the race display name, e.g. "Chamachies:") is
+                // [unverified] in the port — Campaign holds no species roster —
+                // so the port prints its established "player" token, the same
+                // operand the diplomacy lines use and what
+                // nextTurnContAttends() keys on.
+                events_.push_back({turn_, std::string("player: We've entered the ") +
+                    star + " system and we're receiving a transmission from an "
+                    "unknown species."});
+                break;                                        // 0x45f0a
+            }
+            continue;
+        }
+        // Leg B: viewer-vision gate 0x4a911 — proxy: the player owns the
+        // arrival star or a lane-adjacent star.
+        bool vis = (owner_[s] == kPlayer);
+        for (int nb : galaxy_.neighbours(s))
+            if (owner_[nb] == kPlayer) vis = true;
+        if (!vis) continue;
+        if (!contacted_[kPlayer * Nowner_ + a]) {
+            contacted_[kPlayer * Nowner_ + a] = 1;                // 0x461a8
+            contacted_[a * Nowner_ + kPlayer] = 1;
+            noticeStar_[s] = 1;                                   // 0x4623e
+            // help.txt `help event08` (EP_RACEFINDUS), text 2702-2703 verbatim.
+            events_.push_back({turn_, "An unidentified ship has entered the " +
+                star + " system which we occupy.  They seem to be contacting "
+                "us."});
+        } else if (war_[a * Nowner_ + kPlayer] || war_[kPlayer * Nowner_ + a]) {
+            // relation 2 (WAR) -> event09 (0x461fe). help.txt `help event09`
+            // (EP_BADSHIPENTERS) text 2746 verbatim; the race operand is the
+            // dip-header display name (ownerName, the port's cited AI-owner
+            // name surface).
+            noticeStar_[s] = 1;
+            events_.push_back({turn_, "A hostile ship belonging to the " +
+                ownerName(a) + " has just entered the " + star + " system."});
+        }
+    }
+}
 void Campaign::visibilityPhase() {
     for (int e = 1; e < Nowner_; ++e) {
         if (contacted_[kPlayer * Nowner_ + e]) continue;
@@ -2396,6 +2498,13 @@ Victory Campaign::advance() {
     incomeAndGrow();
     buildPhase();
     researchPhase();
+    // tFIRSTCONTACT: the vendor fires the notice at the lane-progress==endpoint
+    // point DURING MARCH (FUN_0004a74c 0x4a8c2), i.e. before that turn's combat
+    // resolution — an arriving ship notifies, then fights. So this runs BEFORE
+    // combatPhase. fleet_ at this point = last turn's launches: the AI's own
+    // launches were appended in expansionPhase last turn; combat may still
+    // destroy them afterwards, but the notice already fired (vendor order).
+    firstContactPhase();
     combatPhase();
     expansionPhase();
     visibilityPhase();
