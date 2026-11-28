@@ -18,9 +18,16 @@
 //      measured planitem.shp surface records 0..21 are all left=-34 with top in
 //      {-1..-18} (rec0 Colony Base -34,-9 H=43), so the port's old
 //      (w/2, h/2) centring sat 5 px LOW for the CB (D28 P7).
-//   4. PAINT WIRING: the full-boundary class-colour pass stays (F11 pixel test:
-//      full 28/28 edge groups vs inset 3/28 vs density-matched scatter 0/28 on
-//      the unscaled vendor capture) and the overlay is an ADDED pass.
+//   4. PAINT WIRING (tPL-V1g CORRECTION): the full-boundary class-colour pass
+//      is DELETED. F11's KEEP rested on t254, a FULLY BUILT planet whose
+//      structure-sprite base plates draw the diamond edges AT the boundary —
+//      the capture cannot separate plate art from a vector pass. The SPARSE
+//      vendor refcap (scratchpad/planet-screen-iter-433-v-original.png) shows
+//      pip-only non-adjacent tiles: 0/196 pen px on the full-boundary path
+//      (scripts/tplv1g_refcap_probe.py), and the paint fn's only full-size
+//      0x5bf71 site (0x3bec4) is HOVER-gated. The pin now asserts the pass-2
+//      shape is GONE and the full-boundary line pattern survives ONLY at the
+//      selected-tile affordance (exactly one site).
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -251,9 +258,11 @@ TEST(structure_anchor_bbox_census_tpf3b) {
 }
 
 TEST(tileoverlay_paint_wiring_tpf3b) {
-    // 4. Source-text wiring pin (pixel-free leg): the painter keeps the
-    //    FULL-boundary pass (F11: 28/28 vs inset 3/28 vs scatter 0/28), adds the
-    //    checker-driven overlay, and never re-centres tile structure art.
+    // 4. Source-text wiring pin (pixel-free leg; tPL-V1g corrected): the
+    //    checker-driven overlay pass and the anchor law stay, the invented
+    //    tile-art centring stays gone, and the FULL-boundary class-colour
+    //    line pass is DELETED — its line pattern survives at exactly ONE
+    //    site (the selected-tile affordance), never as a per-cell pass.
     const std::string src = slurp(kRepoDir() + "/rewrite/src/ui/ui.cpp");
     REQUIRE(!src.empty());
     CHECK(src.find("tileOverlayHalfExtents(") != std::string::npos);
@@ -261,8 +270,20 @@ TEST(tileoverlay_paint_wiring_tpf3b) {
     CHECK(src.find("structureBlitPos(c, sr.left, sr.top)") != std::string::npos);
     // The invented centring of tile art must stay gone.
     CHECK(src.find("c.x - int(sr.width) / 2") == std::string::npos);
-    // Full-boundary pass retained with the 34/17 half-extents.
-    CHECK(src.find("c.x - 34, c.y, c.x, c.y - 17") != std::string::npos);
+    // tPL-V1g: full-boundary line calls exist ONLY at the selected-tile
+    // affordance (1 site). Statement-anchored on the SDL call (comment-safe:
+    // the deletion note above does not contain this literal).
+    size_t full_lines = 0;
+    for (size_t p = src.find("SDL_RenderDrawLine(ren, c.x - 34");
+         p != std::string::npos;
+         p = src.find("SDL_RenderDrawLine(ren, c.x - 34", p + 1))
+        full_lines++;
+    CHECK(full_lines == 1);
+    // The pass-2 class-pen product (tileEdgePaletteIndex feeding a
+    // SetRenderDrawColor immediately before a full-boundary line) is gone:
+    // tileEdgePaletteIndex survives ONLY inside the pass-3 overlay body.
+    CHECK(src.find("tileEdgePaletteIndex(cell < int(psv.cellClasses.size())") ==
+          std::string::npos);
 }
 
 TEST(tiny_fill_law_tpf3c) {

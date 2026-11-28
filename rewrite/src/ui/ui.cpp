@@ -2697,35 +2697,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 bare & 0xFF, 255);
                             filledDiamond(ren, c.x, c.y);
                         }
-                    // PASS 2: class-coloured diamond outlines — painted AFTER
-                    // all fills so shared edges stay visible (vendor witness:
-                    // t254 tiles carry white conv(12) edge px over the fill).
-                    // tPF-3b F11 KEPT this pass (it was nearly deleted on tPF-3's
-                    // F5 reading): the disjoint-sample pixel test on the UNSCALED
-                    // vendor capture scores the FULL-boundary geometry 28/28 edge
-                    // groups and the 2px-INSET geometry 3/28 on the SAME mask and
-                    // the SAME lattice fit, with a density-matched scatter control
-                    // at 0/28 (scripts/_tpf3b_f7_control.py). The vendor's visible
-                    // grid lines ARE at the full boundary.
-                    for (int row = 0; row < 15; row++)
-                        for (int col = ptt.rowOffset[psize][row];
-                             col < ptt.rowOffset[psize][row] +
-                                   ptt.rowWidth[psize][row]; col++) {
-                            const int cell = gridCellFor(ptt, psize, row, col);
-                            if (cell < 0) continue;
-                            const Pt c = tileCenter(psize, row, col);
-                            const uint32_t ea = chromePaletteArgb(
-                                tileEdgePaletteIndex(cell < int(psv.cellClasses.size())
-                                                         ? psv.cellClasses[cell]
-                                                         : 1));
-                            SDL_SetRenderDrawColor(
-                                ren, (ea >> 16) & 0xFF, (ea >> 8) & 0xFF,
-                                ea & 0xFF, 255);
-                            SDL_RenderDrawLine(ren, c.x - 34, c.y, c.x, c.y - 17);
-                            SDL_RenderDrawLine(ren, c.x, c.y - 17, c.x + 34, c.y);
-                            SDL_RenderDrawLine(ren, c.x + 34, c.y, c.x, c.y + 17);
-                            SDL_RenderDrawLine(ren, c.x, c.y + 17, c.x - 34, c.y);
-                        }
+                    // PASS 2 DELETED (tPL-V1g, D34 "still drawing the larger
+                    // grey squares around them, where it shouldn't be"). The
+                    // tPF-3b F11 KEEP was a MISREAD of its own witness: the
+                    // 28/28 full-boundary score ran on t254, a FULLY BUILT
+                    // planet where every tile's structure sprite draws its own
+                    // diamond base plate — plate edges coincide with the tile
+                    // boundary, so that capture CANNOT separate a vector pass
+                    // from sprite art (F11 itself concluded the lines "must
+                    // come from elsewhere"). The discriminating witness is the
+                    // user's vendor refcap scratchpad/planet-screen-iter-433-v-
+                    // original.png (SPARSE planet): pip-only non-adjacent tiles
+                    // score 0/196 pen px on the full-boundary path and 0/196 on
+                    // the inset path (12 pip cells, lattice pitch 43.5x21.5 =
+                    // 1.28x scale; scripts/tplv1g_refcap_probe.py). The paint
+                    // fn has exactly three 0x5bf71 sites — inset 0x3bd1d, tiny
+                    // 0x3be13, and the HOVER-only full diamond 0x3bec4 — so the
+                    // vendor draws NO per-tile full-boundary vector line. The
+                    // default class pen pal 12 = conv(202,202,202) GREY is what
+                    // the user named. tileEdgePaletteIndex stays as the pass-3
+                    // pen law (0x3bbd6..0x3bc52).
                     // PASS 3: tPF-3b/3c/3e THE TILE OVERLAY (D28 P2 "coloured
                     // squares when adjacent to a structure, SMALLER when not").
                     // The vendor's overlay pass calls the placement checker with

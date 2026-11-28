@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-27T23:30
+updated: 2026-11-28T01:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,22 +233,19 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPL-V1g NO BIG SQUARE ON NON-ADJACENT (D34, TOP — "correctly showing
-the smaller squares on the non-adjacent tiles now, but it's still drawing the
-larger grey squares around them, where it shouldn't be"). tPF-3 law: inset
-64x31 iff !rock && (own|active-nbr), ELSE tiny 12x6 — the ELSE branch
-evidently draws BOTH (big underlay + pip). Find our overlay paint site
-(planetview/planetwin tile-overlay draw; grep the 64x31/12x6 pair), make the
-big-inset branch STRICTLY exclusive of the tiny branch; witness: non-adjacent
-tile crop has pip and NO big square edges (disjoint-geometry test pattern
-from tPF-3b F7 — scripts/tplv1f_mutate_census.sh precedent for mutation).
-ZERO capture (port-side paint law already cited tPF-3/tPF-3b); Budget <=1.
-THEN tPF6-CPU ORBITAL HOVER REOPENED (D34: "Orbital squares still smash the
-CPU to hover or interact with" — the t419-family stall still lives). Profile
-the hover path (per-frame recompute of the orbital/PLRES column? full-screen
-repaint on every mousemove?); fix at the mechanism (cache/partial-repaint),
-pin: hover-100-moves frame cost bounded (frame-time ceiling test on :99
-headless). Budget <=2.
+NEXT tPF6-CPU ORBITAL HOVER REOPENED (D34 TOP — "Orbital squares still smash
+the CPU to hover or interact with"; the t419-family stall still lives).
+Profile the hover path on :99 headless (per-frame recompute of the
+orbital/PLRES column? full-screen repaint on every mousemove? the planet
+screen already repaints at 60fps per tPF-6 item 12 — the orbital HOVER
+flood was separately measured low then, so the D34 hit likely comes from
+the hover re-hit path or the overlay pass interacting with mouse-motion
+event volume). Fix at the mechanism (cache/partial-repaint/event-coalesce),
+pin: hover-100-moves frame cost bounded (frame-time ceiling test). ZERO
+vendor capture (port-side perf defect; the vendor's own pump/fire-loop laws
+are already cited). Budget <=2.
+NOTE for it: pass 2 was DELETED this session (tPL-V1g), so any stale
+frame-cost baseline from before 2026-11-28 must be RE-MEASURED, not reused.
 THEN tFIRST-CONTACT (prior user message + D34): a ship arriving in an
 inhabited system for the FIRST time must fire the vendor first-contact event
 ("...unidentified ship has arrived in the <system>... transmission from an
@@ -290,13 +287,13 @@ grep is the "USER:" prefix):
     clean, say so plainly and stop. NEVER invent a capture (t178 +
     REFUTED-ROUTES); NEVER re-queue a spent class (citation audit tCITE
     SPENT; ledger/gate cross-audit already runs every gate).
-ORDERING: tBUILD-LOCK CLOSED MEASURED this session (vendor free-pop
-starvation; income-law.md tBUILD-LOCK section; pins 637/637 mutation 3/3) —
-its only residue is the D35 UX ruling, which gates code only under option
-(b). tPL-V1g is first because it is zero-capture, port-side, and its law is
-already cited (tPF-3/tPF-3b) — cheapest real D34 win. Both OQ rows stay
-USER-gated with every capture route cited-dead, so branch (A) is the only
-real unlock; (B) keeps the loop green honestly until one lands.
+ORDERING: tPL-V1g CLOSED REPRO+FIX this session (pass-2 full-boundary grey
+line pass DELETED; refcap 0/196 decisive; docs/re/_wip_tPLV1g.md) — the
+planet-tile D34 rows are done pending user re-grade. tPF6-CPU is first
+because the user still hits it every playtest and it is port-side with zero
+capture. Both OQ rows stay USER-gated with every capture route cited-dead,
+so branch (A) is the only real unlock; (B) keeps the loop green honestly
+until one lands.
 PARKED (do not run without the named ruling): TPF6-CPU-A (user throttle
 ruling), TPF7-C (user feel-grading), OQ-016/OQ-019 closures, D35(b)
 starvation softening (any deviation needs the ruling first).
@@ -9616,3 +9613,42 @@ Per-iteration LANDED blocks t1..t292: archive/state-v2-full/2026-11-03/STATE.md
   t408 pre-flight); ship-name source stays PORT DEFAULT "Ship" (vendor name
   pool seam); SHIPDESSCREEN art + production census seams unchanged; NO OQ
   row closed (strict-close).
+
+## LANDED tPL-V1g — 2026-11-28 — D34 "LARGER GREY SQUARES" CLOSED REPRO+FIX
+
+Assignment premise ("the ELSE branch draws BOTH big underlay + pip") was
+FALSE at the code: pass 3 was already strictly exclusive (pixel probe of a
+fresh seed-5 shot: inset drawn iff adjacent). The REAL mechanism was PASS 2
+— the full-boundary class-colour line pass kept at tPF-3b on F11's
+witness — whose default pen pal 12 = conv(202,202,202) GREY is verbatim the
+user's "larger grey squares around them".
+
+F11 OVERTURNED (attribution, not measurement): its 28/28 full-boundary score
+ran on t254, a FULLY BUILT planet — every planitem sprite's diamond base
+plate draws edges AT the tile boundary, so that capture cannot separate
+plate art from a vector pass (F11 itself concluded the lines "must come from
+elsewhere"). DECISIVE COUNTER-WITNESS: the user's SPARSE vendor refcap
+scratchpad/planet-screen-iter-433-v-original.png — pip-only non-adjacent
+tiles score 0/196 pen px on the full-boundary path AND 0/196 inset
+(scripts/tplv1g_refcap_probe.py, banked); the only nonzero cells are
+structure-adjacent plate crossings. Static corroboration: paint fn
+0x3bb19..0x3c335 has exactly three 0x5bf71 sites — inset 0x3bd1d, tiny
+0x3be13, HOVER-only full diamond 0x3bec4 — no per-tile full-outline exists.
+
+SHIP: PASS 2 DELETED from ui.cpp (fill, exclusive overlay, structure art,
+selected-tile affordance all kept). Pin test_tileoverlay_tpf3b #4 REWRITTEN:
+counts the full-boundary SDL line pattern (must be exactly 1 site = the
+selection affordance) + negatively pins the pass-2 pen product; statement-
+anchored, comment-safe. MUTATION M1 (re-add pass 2) CAUGHT (2 CHECKs fail),
+restore copy-back + md5 OK, rebuild after restore. WITNESS tPF3b RC=0 +
+disjoint-geometry test: "PIP-ONLY CELLS WITH FULL-BOUNDARY LINES: NONE".
+Suite 637/637 0 fail. GATE_EXIT=0, LEDGER AUDIT OK, open=[016,019]
+unchanged (tPL-V1g is a D34 row, not an OQ; disposition recorded in
+DECISIONS.md D34 block). F11 annotated SUPERSEDED in _wip_tPF3.md; evidence
+docs/re/_wip_tPLV1g.md P0..P5. TRAP BANKED: a pixel-geometry witness on a
+DENSE capture cannot refute a code-drawn line pass if structure sprites
+share the geometry — always pick a SPARSE state for line-vs-art
+discrimination. NEXT tPF6-CPU orbital hover CPU (re-measure baselines —
+pass 2 is gone).
+
+

@@ -265,6 +265,19 @@ so the filler call is NOT class-skipped; the guard is dead for this selector.
 ## F11 [MEASURED, DECISIVE] — F7 RESOLVED: THE VENDOR GRID LINES ARE AT THE
 ## FULL BOUNDARY, NOT 2px INSET. Hypothesis (b) CONFIRMED, (a)/(c) REFUTED.
 
+[F11 SUPERSEDED by tPL-V1g 2026-11-28 — DO NOT re-cite for a full-boundary
+vector pass. The 28/28 measurement is real but its ATTRIBUTION was wrong:
+t254 is a FULLY BUILT planet, and every planitem sprite carries a diamond
+base plate whose edges coincide with the tile boundary — the capture cannot
+separate plate art from a code-drawn line pass. The discriminating witness is
+the SPARSE vendor refcap scratchpad/planet-screen-iter-433-v-original.png:
+pip-only non-adjacent tiles score 0/196 pen px on the full-boundary path
+(scripts/tplv1g_refcap_probe.py; the only nonzero cells are adjacent to the
+structure cluster and are plate-crossing). D34 verbatim: "still drawing the
+larger grey squares around them, where it shouldn't be". PASS 2 DELETED from
+ui.cpp; the class pen survives only as the pass-3 overlay line law. See
+docs/re/_wip_tPLV1g.md.]
+
 Static leg (census work/tPF3b_5bf71_census.txt, scripts/_tpf3b_callsites.py):
 50 CALL 0x5bf71 sites image-wide; exactly THREE inside the surface painter
 0x3bb19..0x3c335 — 0x3bd1d (inset), 0x3be13 (tiny), 0x3bec4 (the HOVER pass,

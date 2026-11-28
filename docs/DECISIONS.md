@@ -931,6 +931,19 @@ contactable from turn 1); tTITLE-SAVE (save button dead) +
 tTITLE-LOAD-ART (load screen background = a known-unused image; the
 4-loadgam-record census was wrong or the wrong record picked).
 
+D34-ROW DISPOSITIONS (rolling):
+- tPL-V1g CLOSED REPRO+FIX 2026-11-28: the "larger grey squares" were the
+  port's PASS-2 full-boundary class-colour line pass (default pen pal 12 =
+  grey), retained at tPF-3b on a misattributed witness (t254 = fully built
+  planet; sprite base plates draw the boundary, so the capture cannot see a
+  vector pass). The SPARSE vendor refcap scores 0/196 full-boundary pen px
+  on pip-only tiles (scripts/tplv1g_refcap_probe.py) and the paint fn's only
+  full-size 0x5bf71 site is hover-gated (0x3bec4). PASS 2 DELETED; pins
+  updated (full-boundary line survives ONLY at the selected-tile
+  affordance), mutation M1 CAUGHT, witness disjoint-geometry test: pip-only
+  cells 0 full-path line px. Evidence docs/re/_wip_tPLV1g.md + F11
+  supersession note in _wip_tPF3.md.
+
 ## D35 — tBUILD-LOCK MEASURED: THE LOCK IS THE VENDOR'S OWN ECONOMY (2026-11-27)
 
 >>> ASK (one line): keep the vendor's early-game starvation as-is, or soften
