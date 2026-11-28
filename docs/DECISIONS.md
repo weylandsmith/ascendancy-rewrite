@@ -995,3 +995,41 @@ structure orders the turn free-pop returns. No port defect in any leg —
 the slot-law and adjacency-law suspects in D34 are REFUTED at mechanism
 (pin buildlock_is_pop_leg_not_requires_tbl1). Pins shipped: 637/637,
 mutation 3/3.
+
+## D35 — BUILD-LOCK CLOSURE PROVISIONAL + HANSHAK LAW CLARIFIED (USER, 2026-11-28, verbatim)
+
+> So for the build lock, let's think about that a bit more. Would it
+> make sense for the original game to not let the player build any more
+> structures after the first one? As for the Hanshaks, they don't
+> automatically talk turn one, but they're available to be talked to -
+> they've "been discovered", as it were. This is in line with their
+> special ability - take a look at that. When the player plays as the
+> Hanshaks, they can see all the AI opponents from the beginning of
+> the game.
+
+RULINGS:
+1. tBUILD-LOCK "vendor starvation, port faithful" (a28bc31) marked
+   PROVISIONAL: the closure replayed OUR growth law; the decisive
+   witness (does VENDOR pop step every 2-4 turns on an early player
+   home world?) was never run (wip H1 names it). A ~20-turn lockout
+   after the first factory is implausible vendor design. NO KEEP/SOFTEN
+   ruling is asked of the user until the vendor-side growth witness
+   runs (row tGROW-1). If vendor pop steps fast -> our storedProsFor
+   model (pop>>2 deduction / 50-wrap) is the bug; fix the law, the
+   lock dissolves, no ruling needed.
+2. HANSHAK LAW (user): NOT an event at t0; the races are DISCOVERED -
+   state != 0 in the diplomacy knowledge model -> player may initiate
+   communication turn 1; mirrored: playing AS Hanshaks, all AI
+   opponents visible/known from start. Matches help.txt L1803
+   "talk to all other races from the start" (which S7 found as
+   data+text with NO code consumer, and whose RESIDUE note says the
+   corpus has no Hanshak session to disprove a consumer). S7 swept
+   the ABILITY byte consumers; it did NOT test the DATA side (.dip
+   loader 0x4460f writes state per row; does scenario init set
+   state!=0 for/against ability-4 races?) nor a LIVE Hanshak session.
+   Row tHANS-1 derives: (a) the .dip/scenario state-bytes law for
+   ability-4 pairs; (b) live witness: Hanshak in game -> diplomacy
+   chooser opens to them at t1 (state-0 gate passes); as Hanshaks ->
+   all races selectable t1. If both measure negative, present the
+   cited evidence to the user (his law vs vendor law = his call);
+   do NOT silently keep the gate.
