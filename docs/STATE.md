@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-28T03:05
+updated: 2026-11-28T09:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,19 +233,25 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tFIRSTCONTACT-VERIFY (VERIFICATION-ONLY — iteration 480 was
-KILLED rc=137 at wall budget MID-ROW after committing the port
-6157b36: contactPhase + VERBATIM event04/event08 strings + reciprocal
-pair latch + 4 pins, tree green 650/650. DO NOT re-derive the law
-(S1-S7 cited docs/re/_wip_tFIRSTCONTACT.md; strings verbatim from
-vendor tables; S7 SA_KnowRaces pre-contact MEASURED NEGATIVE over
-three sweeps -> the Hanshak-from-turn-1 expectation is a USER-VS-
-VENDOR ruling (queued for the D35 page), NOT a code gap). OWED: run
-scripts/tFIRSTCONTACT_mutate.sh (drop reciprocal -> pin1; seed from
-ability_==KnowRaces -> pin4; fire-every-arrival -> pin2), then the
-live witness (arrival at alien star -> event04 once; theirs at ours ->
-event08; repeat -> silence). If a mutation SURVIVES, fix minimally.
-Budget <=1.
+NEXT tAI-LAUNCH (THE AI NEVER LAUNCHES — MEASURED 2026-11-28 while
+verifying tFIRSTCONTACT; root-cause hunt in the build selector). FACTS
+(census-proven, FC_DEBUG instruments, removed after use): across seeds
+2/13/23/777 at --campaign 1600, AI launches = 0/0/0/0 (player launches
+5/4/30/37); every AI sits at ONE star with ZERO Shipyards for hundreds of
+turns (seed 23 outlier: owner 6 reaches 9 stars + exactly 1 yard by t1600,
+still 0 launches). The launch gate (campaign.cpp expansionPhase, ships.md
+S5) requires a Shipyard AT the source star, and the AI build selector
+(t202b S9 scorer 0x3f4ec region, campaign.cpp ~1227-1500) never queues one
+for an AI home world: g.shipyard = !absent(22) feeds the scorer, so find
+WHY the scorer never picks 22 (REQUIRES leg? pop leg? the scorer's own
+need-classes?) and whether the vendor's selector does (the t202 corpus
+shows AI colonies DO build — r1 build-order census is admissible). FIRST
+PROBE: instrument the scorer inputs for one AI star, one turn, vs the
+corpus AI item lists. Consequence chain this unblocks: AI expansion ->
+alien arrivals -> event08/event09 (leg B, unit-pinned but DEAD in play) ->
+the D34 "first contact before capture" story the user keeps hitting; also
+"the galaxy feels empty". Budget <=2 sessions (root cause + fix + pins +
+mutation; witness = AI star counts rise over a 600t run).
 THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
 (derive the vendor title-menu save entry law — likely it opens the save-game
 window 2savegam; wire + pin); LOAD button background = a known-unused image
@@ -265,10 +271,13 @@ grep is the "USER:" prefix):
     D35 answer (KEEP vs SOFTEN the vendor starvation) = apply the named
     option: KEEP = append the disposition note under D35 and no code change;
     SOFTEN = implement the named deviation WITH its own docs/re section (the
-    deviation must be labelled, never silently shipped); name-a-new-capture-
-    target = audit the named route against REFUTED-ROUTES.md BEFORE spending
-    anything, then queue or refuse in writing; D3 answer = rewrite this NEXT
-    ACTION to match (idle = say so plainly and stop).
+    deviation must be labelled, never silently shipped); D34 Hanshak ask
+    (DECISIONS.md tFIRST-CONTACT disposition, 2026-11-28) = FAITHFUL keeps
+    code as-pinned + note; DEVIATION implements the help.txt L1803 promise
+    as a labelled port choice WITH its own docs/re section; name-a-new-
+    capture-target = audit the named route against REFUTED-ROUTES.md BEFORE
+    spending anything, then queue or refuse in writing; D3 answer = rewrite
+    this NEXT ACTION to match (idle = say so plainly and stop).
 (B) NO ruling block -> the ONE remaining thin audit: a BLOCKED.md header-vs-
     REFUTED-ROUTES drift sweep (tOQ19-AUDIT already corrected the scripted-
     move header; sweep the REMAINING BLOCKED.md headers and the STATE.md
@@ -276,20 +285,18 @@ grep is the "USER:" prefix):
     clean, say so plainly and stop. NEVER invent a capture (t178 +
     REFUTED-ROUTES); NEVER re-queue a spent class (citation audit tCITE
     SPENT; ledger/gate cross-audit already runs every gate).
-ORDERING: tPF6-CPU CLOSED REPRO+FIX this session (hover repaint economy:
-blit texture cache + event drain + 16 ms paint slot; flood 83.8->37.6 at
-the idle floor; docs/re/ui-runtime.md tPF6-CPU block + _wip_tPF6CPU.md) —
-the remaining D34 rows needing a USER are all PARKED (feel-grading TPF7-C,
-throttle TPF6-CPU-A mooted by the fix), so tFIRST-CONTACT is first: it is
-the only D34 row with live engineering work left, it is port-side, and the
-user's first-contact law gates the capture story he keeps hitting. Both OQ
-rows stay USER-gated with every capture route cited-dead, so branch (A) is
-the only real unlock; (B) keeps the loop green honestly until one lands.
-PARKED (do not run without the named ruling): TPF6-CPU-A (user throttle
-ruling — likely MOOT now: the shipped 16 ms paint slot is a cadence, not a
-hover-throttle deviation), TPF7-C (user feel-grading), OQ-016/OQ-019
-closures, D35(b) starvation softening (any deviation needs the ruling
-first).
+ORDERING: tAI-LAUNCH is first because it is (i) the only NEW measurement
+this loop has that names a live defect with no row yet, (ii) fresh — the
+selector region and t202b corpus are in hand this week, (iii) upstream of
+D34's receive-half contact story AND of the tLAB row's "same defect
+family?" question, and (iv) zero-capture. tTITLE-SAVE/LOAD stay second
+(small, independent, user-visible). Both OQ rows stay USER-gated with every
+capture route cited-dead, so branch (A) is the only real unlock; (B) keeps
+the loop green honestly until one lands.
+PARKED (do not run without the named ruling): TPF6-CPU-A (mooted by the
+shipped cadence), TPF7-C (user feel-grading), OQ-016/OQ-019 closures,
+D35(b) starvation softening, D34 Hanshak DEVIATION (any deviation needs the
+ruling first).
 NEW tCITE-AUDIT LAW (standing, 2026-11-27): a code-address citation is a
 CANDIDATE not a refutation until POSITIVELY contradicted — ghp5
 functions_full.tsv is an INCOMPLETE boundary oracle (holes: 0x52axx region,
@@ -385,6 +392,50 @@ own log line (grep -c the click line per press), the order log reads
 cell leaves projectOpen set (recovery = Escape to STATUS + row re-select,
 ui.cpp:899), repro scripts need a cleanup trap, and BIN/DATA must be
 env-overridable before an era-tree A/B is trusted (tPF-1c x11).
+
+LANDED tFIRSTCONTACT-VERIFY 2026-11-28 (owed verification RUNNED; NO OQ
+ROW touched — open=[016,019] unchanged, this is the D34 playtest row; the
+AI-never-launches DISCOVERY is queued as tAI-LAUNCH):
+- SITTING CHECK NEGATIVE FIRST (timeline mtime Nov 26 00:30 predates the
+  last iteration; assignment stood). No ruling block ("ADJ OQ-|ADJ D3|
+  USER:" latest = 2026-11-09 batch). Route not refuted (grep first-contact/
+  contactPhase in REFUTED-ROUTES = zero hits).
+- MUTATIONS scripts/tFIRSTCONTACT_mutate.sh M1-M6 ALL CAUGHT (star-latch 1,
+  state-gate 1, leg-B gate 3, WAR branch 1, KnowRaces-init 2, presence 1);
+  restore md5 7904fe44 x2, after-restore 650/0/0. TRAP re-witnessed: a
+  FOREGROUND tool-timeout mid-sweep leaves the mutant on disk and the EXIT
+  trap does NOT fire on kill — recovered via git checkout (safe ONLY because
+  the fix was committed); re-run such sweeps in BACKGROUND.
+- STRING AUDIT found TWO doc defects, both fixed: the event09 cite said
+  "text 2746" — 2744 is event10 ("The %s have become extinct"), event09's
+  block is @2723 text 2726 (port string itself VERBATIM, comment fixed); and
+  the phase comment claimed "witness: docs/PLAYTHROUGH.md regenerated from
+  this binary" — FALSE (PLAYTHROUGH mtime predated the commit, 0 contact
+  hits). The claim was replaced with the real witness AND the file was
+  actually regenerated (RC=0, greps green).
+- LIVE WITNESS (headless, 12 seeds): LEG A event04 fires VERBATIM, exactly
+  once per run, never twice at one star (seed 2 t534 Menthol, seed 4 t535
+  Millitrin, seed 777 x5 distinct stars). LEG B (event08/09) UNREACHABLE IN
+  PLAY, MEASURED not theorised: FC_DEBUG census (phase ENTER / latch
+  SUPPRESS / LAUNCH / per-owner GATE rows, all REMOVED before ship) shows
+  ZERO AI launches in 1600t x 4 seeds and every AI at 1 star / 0 yards —
+  the selector never queues a Shipyard for the AI. SUPPRESS count 0 too:
+  the per-star latch never fires live either (arrivals hit distinct stars);
+  pinned only. Both negatives banked (diplomacy.md S22, _wip S13).
+- PACING CONSEQUENCE MEASURED: contact-by-arrival skips the adjacency
+  grant, which consumes visNext() draws (shareLaneVision N=rand%mod+1) =>
+  stream shifts: seed 23 Control t1582 -> t1639 (FINITE at --campaign 4000,
+  not a stall). record_playthrough.sh run-B budget 1600->2000 per the
+  T37/T40/T202B precedent ("pacing windows widen, the law never bends");
+  gate seed 2024 UNCHANGED (Extinct t1436, inside 1600). Comment corrected
+  in place ("adds ZERO rng draws" was true of the phase body, false of the
+  downstream stream).
+- LAW BANKED docs/re/diplomacy.md S22 (dispatch, star latch, contact-is-the-
+  notice-body, verbatim strings + the 2744/2746 TRAP, SA_KnowRaces MEASURED
+  NEGATIVE, port model, verification state); D34 disposition + Hanshak ASK
+  appended to DECISIONS.md; evidence work/tfirstcontact_mutations.out +
+  _wip_tFIRSTCONTACT.md S10-S13. Suite 650/0/0 (no new tests — verification
+  iteration; code delta = comments only).
 
 LANDED tPF6-CPU 2026-11-28 (D34 "Orbital squares still smash the CPU to
 hover or interact with" — CLOSED REPRO+FIX AT MEASURED MECHANISM; no OQ row

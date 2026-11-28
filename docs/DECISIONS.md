@@ -951,6 +951,29 @@ D34-ROW DISPOSITIONS (rolling):
   slot. POST: idle 37.4 / flood 37.6, 62 fps both, ceiling witness PASS
   (storm <= idle+10). Pins x3, mutations 5/5. Law ui-runtime.md tPF6-CPU
   block; evidence docs/re/_wip_tPF6CPU.md.
+- tFIRST-CONTACT CLOSED (arrival-transmission half) 2026-11-28: the port now
+  fires the vendor's arrival notices. firstContactPhase runs BEFORE combat
+  (vendor order: the notice is the march tail, an arriving ship notifies then
+  fights), strings VERBATIM from help.txt event04/event08/event09, per-STAR
+  one-shot latch verbatim (0x48304 bit 0), contact bookkeeping inside the
+  notice body (state 0->1 + pair latch). LIVE witness: event04 fires verbatim
+  exactly-once per run over 12 seeds (seed 2 t534 Menthol, seed 4 t535
+  Millitrin, ... never twice at one star). Mutations M1-M6 ALL CAUGHT.
+  Law docs/re/diplomacy.md S22 + docs/re/_wip_tFIRSTCONTACT.md.
+  TWO HONEST NEGATIVES: (1) the RECEIVE half (event08 "An unidentified ship
+  has entered the %s system which we occupy" / event09 hostile) is UNREACHABLE
+  in play because the AI NEVER LAUNCHES - 0 AI launches in 1600 turns x 4
+  seeds, census-proven; the AI build selector never gives its home planet a
+  Shipyard, so every AI sits at 1 star. Queued as tAI-LAUNCH; it is the same
+  root as "the galaxy feels empty" and it gates an alien ever reaching you.
+  (2) HANSHAK FROM TURN 1 IS A RULING, NOT A CODE GAP: three whole-image
+  sweeps found ZERO consumers of the SA_KnowRaces ability id in the vendor
+  binary (no init pre-set, no dialogue-gate bypass; the charged dispatcher
+  covers ids 5..0xf only). help.txt promises "talk to all other races from the
+  start" but the shipped image never implements it. The port matches the
+  IMAGE (pinned). >>> ASK (one line): keep vendor-faithful (Hanshak NOT
+  contactable until an arrival), or implement the help.txt promise as a
+  labelled port deviation?
 
 ## D35 — tBUILD-LOCK MEASURED: THE LOCK IS THE VENDOR'S OWN ECONOMY (2026-11-27)
 

@@ -1763,8 +1763,22 @@ void Campaign::firstContactPhase() {
     // pair first met by ARRIVAL is already state-1 when the OQ-026 adjacency
     // receive leg runs the same turn — the vision-share grant then skips that
     // pair. That is the vendor ordering (contact is the notice's own bookkeep-
-    // ing); the rewrite previously granted on adjacency alone. Documented
-    // delta, witness: docs/PLAYTHROUGH.md regenerated from this binary.
+    // ing); the rewrite previously granted on adjacency alone. The phase body
+    // itself adds ZERO rng draws, BUT the skipped adjacency leg consumes
+    // visNext() draws (shareLaneVision/shareStarVision N=rand%mod+1), so a
+    // contact-by-arrival SHIFTS THE VISIBILITY STREAM for the rest of the run:
+    // measured seed 23 Control t1582 -> t1639 (finite, not a stall; recorded
+    // in scripts/record_playthrough.sh's run-B budget note). Documented
+    // delta. WITNESS (tFIRSTCONTACT-VERIFY, headless, restored binary):
+    // event04 fires VERBATIM and EXACTLY ONCE on live runs -- seed 2 t534
+    // (Menthol), seed 4 t535 (Millitrin), 12-seed census 1..5 fires per run
+    // with never a repeat at one star. LEG B (event08/09) is UNREACHABLE in
+    // headless play and that is NOT this phase's bug: the AI NEVER LAUNCHES
+    // (0 launches in 1600 turns across seeds 2/13/23/777 -- FC_DEBUG census),
+    // because the AI build selector never grants its home planet a Shipyard,
+    // so owner_[] stays 1 star for every AI. Leg B needs an alien arrival at a
+    // player star, which no headless run can produce. Pinned at unit level
+    // instead (test_firstcontact_alien_arrival_event08_verbatim).
     // The phase adds ZERO rng draws and touches nothing else.
     //
     // SA_KnowRaces (Hanshak) gets NO special case: three whole-code sweeps
@@ -1819,7 +1833,8 @@ void Campaign::firstContactPhase() {
                 "us."});
         } else if (war_[a * Nowner_ + kPlayer] || war_[kPlayer * Nowner_ + a]) {
             // relation 2 (WAR) -> event09 (0x461fe). help.txt `help event09`
-            // (EP_BADSHIPENTERS) text 2746 verbatim; the race operand is the
+            // (EP_BADSHIPENTERS) text 2726 verbatim (block header 2723; 2744
+            // is event10 "The %s have become extinct"); the race operand is the
             // dip-header display name (ownerName, the port's cited AI-owner
             // name surface).
             noticeStar_[s] = 1;

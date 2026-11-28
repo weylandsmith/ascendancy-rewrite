@@ -198,3 +198,76 @@ nothing; (4) negative for S7: a Hanshak owner in the game does NOT pre-contact
 anyone before an arrival (playerKnows false at turn 0 with Hanshak present).
 MUTATIONS: drop the reciprocal write -> pin 1 fails; seed contact from
 ability_==KnowRaces -> pin 4 fails; fire on every arrival -> pin 2 fails.
+
+## S10 VERIFY PASS 1 (2026-11-28, this iteration): STRING LINE AUDIT
+Re-read the three help.txt blocks at their OWN headers (grep 'help event'
+gives event04 @2612, event08 @2699, event09 @2723 — NOT 2744, which is
+event10 'The %s have become extinct'):
+  event04 text 2615-2616: "%s: We've entered the %s system and we're
+             receiving a transmission from an / unknown species."
+  event08 text 2702-2703: "An unidentified ship has entered the %s system
+             which we occupy.  They / seem to be contacting us."
+  event09 text 2726:      "A hostile ship belonging to the %s has just
+             entered the %s system."
+VERDICT: all three PORT strings are VERBATIM across the vendor wrap
+(campaign.cpp:1799-1801, 1817-1819, 1826-1827). TWO DOC DEFECTS FOUND by the
+audit, both fixed this iteration: (D-a) campaign.cpp's event09 comment cited
+"text 2746" — that line is inside event10; corrected to 2726. (D-b) S1's
+table above lists event09 at 2744 and carries a garbled event07 row; the
+authoritative line numbers are S1b's grep, restated here.
+
+## S11 VERIFY PASS 2: THE PLAYTHROUGH CLAIM WAS FALSE
+campaign.cpp's INTERACTION note said "witness: docs/PLAYTHROUGH.md
+regenerated from this binary". FALSE: docs/PLAYTHROUGH.md mtime 2026-11-27
+12:33 predates commit 6157b36, and grep 'unknown species' = 0 hits, so the
+file was NEVER regenerated from the contactPhase binary. Either regenerate it
+or drop the claim; the claim itself is the defect (an uncited witness
+reference is worse than none). See S13 for what was actually run.
+
+## S12 MUTATION SWEEP RUN (2026-11-28, scripts/tFIRSTCONTACT_mutate.sh)
+All six mutants CAUGHT, restore md5 7904fe4486a4ed9ffa68eb3a96083daf x2,
+after-restore suite 650/0/0. Output work/tfirstcontact_mutations.out.
+  M1 star-latch gate removed        CAUGHT (1 fail)
+  M2 relation-state gate removed    CAUGHT (1 fail)
+  M3 leg-B relation gate removed    CAUGHT (3 fails)
+  M4 WAR branch removed             CAUGHT (1 fail)
+  M5 KnowRaces pre-contacts all     CAUGHT (2 fails)  <- pins the S7 NEGATIVE
+  M6 presence proxy removed         CAUGHT (1 fail)
+NOTE the script's six mutants are a SUPERSET of the three the S9 ship-plan
+named, and the M5 shape differs from S9's "seed from ability_==KnowRaces":
+M5 writes contacted_[e] at scenario init, which is the pre-contact claim, so
+it still pins S7. TRAP re-encountered (banked at tNAME-1): a FOREGROUND tool
+timeout mid-sweep leaves the running mutant on disk and the script's EXIT trap
+did NOT fire on the kill -- recovered with `git checkout --` (SAFE here only
+because the fix is already committed; the tPF-7a "never checkout mid-cycle"
+law holds for uncommitted work). Re-run in BACKGROUND instead.
+
+## S13 LIVE WITNESS (headless, restored binary, 12 seeds) -- ASYMMETRIC RESULT
+LEG A (event04) WITNESSED: fires VERBATIM and EXACTLY ONCE per run.
+  seed 2  t534 Menthol   seed 4 t535 Millitrin   seed 23 x3   seed 777 x5
+  (Bindacia, Fletcher, Shlupp, Oslo, Lanesend) -- 12 seeds, 1..5 fires, and
+  NEVER two fires at one star (star names distinct within every run).
+LEG B (event08/event09) NOT REACHABLE headless -- MEASURED, not theorised.
+Instrument was a temporary FC_DEBUG census (four printfs: phase ENTER, latch
+SUPPRESS, LAUNCH, per-owner GATE row) -- ALL REMOVED before ship; campaign.cpp
+restores to md5 7904f... plus the two comment fixes only.
+  - seed 777 full 1279-turn run: 37 LAUNCHes, ALL owner 0; 36 phase ENTERs,
+    ALL owner 0; SUPPRESS count 0.
+  - seeds 2/13/23: identical shape (5/4/30 launches, all owner 0).
+  - per-owner GATE census every 100 turns: every AI sits at ONE star and ZERO
+    Shipyards for hundreds of turns (seed 777 t1200: owners 1-6 have 0-1 stars,
+    0 yards; seed 23 is the lone outlier -- owner 6 reaches 9 stars and exactly
+    1 yard by t1600, still zero launches by run end).
+ROOT CAUSE NAMED (out of this row's scope): the AI build selector never grants
+a home planet a Shipyard, so nothing can launch (ships.md SS5 launch gate
+requires a yard at the source star). Consequence chain: no AI launch -> no
+alien arrival -> leg B's precondition (player-occupied arrival star with an
+unknown alien) never occurs -> event08/event09 are DEAD CODE IN HEADLESS PLAY.
+This is NOT a first-contact port bug: leg B is unit-pinned
+(test_first_contact_alien_arrival_event08_verbatim, and M3/M4 catch its gates).
+Queued as its own task: tAI-LAUNCH (AI never expands) -- it also means every
+headless "AI pressure" story the loop has told is player-only.
+SECOND HONEST NEGATIVE: the SUPPRESS leg never fired in ANY seed, so the
+per-STAR latch is never OBSERVED doing work in live play either (each run's
+arrivals happen to land on distinct stars). The latch is pinned (M1) and pinned
+unit-level (first_contact_star_latch_one_notice_per_star); live it is untested.

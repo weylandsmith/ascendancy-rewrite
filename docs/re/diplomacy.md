@@ -839,3 +839,51 @@ NO OQ ROW CLOSED (strict-close): every claim above corroborates already-
 closed rows (OQ-009/015/023 families) or is an input-channel law outside the
 ledger; the one genuinely new engine-behaviour measurement (#3) confirms
 help.txt verbatim and reopens nothing.
+
+---
+
+## §22 — tFIRSTCONTACT ARRIVAL-NOTICE + CONTACT LAW (2026-11-28, verified)
+
+Full derivation + verification log: docs/re/_wip_tFIRSTCONTACT.md S1-S13.
+Distilled law (all cites work/ascend_restored.bin; strings extracted/ascend00/help.txt):
+
+- DISPATCH (FUN_0004a74c 0x4a8c2..0x4a937, per-ship turn tail): fires ONLY at
+  lane-progress==endpoint (0x4a8c2 fcomp [esi+0x9e]); owner==viewer ->
+  FUN_00045e48, else iff (byte[star+0x15]|byte[star+0x14])&(1<<viewer) ->
+  FUN_00046144.
+- STAR LATCH: byte [star-idx table]0x48304 bit 0 gates BOTH legs FIRST
+  (0x45e8d/0x45e9b/0x46213), set AFTER the queue (0x4611c/0x4623e); the only
+  clearer image-wide is the scenario sweep 0x24e39. => ONE notice per STAR per
+  game, not per pair, not per turn.
+- CONTACT IS THE NOTICE BODY: EP_FINDRACE 0x45f0f..0x45f52 / mirror 0x461a8
+  write state 0->1, attitude := own START_ATTITUDE, pair latch
+  [emp*0x1ee+0x12fd6]+r := 1. A pair first met by arrival is state-1 before
+  the §18 receive leg's adjacency grant runs the same turn.
+- STRINGS VERBATIM (verified at the blocks' OWN headers this iteration):
+  event04 @2612 text 2615-2616 (my ship arrives at an unknown race);
+  event08 @2699 text 2702-2703 (unknown ship arrives where I am);
+  event09 @2723 text 2726 (hostile ship enters; WAR relation).
+  TRAP: 2744 is event10 ("The %s have become extinct") — an event09 cite at
+  2744/2746 is the off-by-one-block error this audit caught and fixed.
+- SA_KnowRaces (ability 4, HANSHAKS): MEASURED NEGATIVE for any code consumer
+  (three whole-image sweeps, 191,438 instr / 185 undecoded bytes; dispatcher
+  0x43b10 keyed row+0x19d-5 cases 5..0xf only). help.txt L1803 "talk to all
+  other races from the start" is TEXT+DATA ONLY in this image. Hanshak gets NO
+  pre-contact port-side; pinned (know_races_does_not_precontact_tFIRSTCONTACT,
+  mutation M5 CAUGHT). User-vs-vendor expectation queued as D35-page material.
+- PORT MODEL (campaign.cpp firstContactPhase, runs BEFORE combatPhase per the
+  vendor's march-time ordering): noticeStar_ = per-star latch verbatim;
+  contacted_ row 0 = relation state; presence proxy = owns target or a
+  lane-adjacent star (documented, no per-race vision bytes port-side).
+  The phase adds ZERO rng draws ITSELF, but skipping the adjacency grant
+  shifts the visNext() stream (shareLaneVision/shareStarVision draw
+  N=rand%mod+1): MEASURED seed 23 Control t1582 -> t1639, finite; recorded in
+  record_playthrough.sh's run-B budget note (1600 -> 2000, T202B precedent).
+- VERIFICATION STATE (2026-11-28): mutations M1-M6 ALL CAUGHT (restore md5
+  7904fe4486a4ed9ffa68eb3a96083daf); LIVE headless witness: event04 fires
+  verbatim exactly-once per run across 12 seeds (1..5 fires, never twice at
+  one star); LEG B (event08/09) UNREACHABLE headless because the AI NEVER
+  LAUNCHES (0 AI launches in 1600t x seeds 2/13/23/777, FC_DEBUG census; AI
+  selector never builds a Shipyard, owners sit at 1 star) -- leg B is unit-
+  pinned only; the star-latch SUPPRESS path likewise never fires live (all
+  observed arrivals hit distinct stars). Honest negatives, not closures.

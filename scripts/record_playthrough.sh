@@ -38,8 +38,14 @@ capture() { # capture <name> <expected-substring> <cmd...>
 # (t202b precedent: pacing windows widen, the law never bends); run A is now
 # seed 2024 at 1600 (documents the flip honestly) and run B seed 1 (the
 # Control exemplar the gate greps for). All runs FINITE.
+# tFIRSTCONTACT-VERIFY: run B's budget 1600 -> 2000. firstContactPhase (cited
+# vendor ordering: contact is the notice body's own bookkeeping, so a pair met
+# by ARRIVAL is state-1 before the OQ-026 adjacency leg runs) moved seed 23's
+# Control resolve t1582 -> t1639 (MEASURED --campaign 4000: FINITE, not a
+# stall). Same precedent as T37/T40/T202B: pacing windows widen, the law bends
+# never. Run A (the gate's seed 2024) is unchanged: Extinct t1436.
 capture A "VICTORY"          "$BIN" --headless --campaign 1600 --seed 2024
-capture B "VICTORY"          "$BIN" --headless --campaign 1600 --seed 23
+capture B "VICTORY"          "$BIN" --headless --campaign 2000 --seed 23
 capture C "VICTORY"          xvfb-run -a "$BIN" --campaign 1600 --seed 13
 capture D "ui ok: turn 3"    xvfb-run -a "$BIN" --ui --resume --campaign 3 --autoplay --seed 9
 capture E "audio ok: 86 sfx chunks, music 8191719 B" \
@@ -75,7 +81,7 @@ echo
 for r in A B C; do
   case $r in
     A) title="Run A — headless, seed 2024 (t295 home draw: Extinct t285 — uniform homes put real lethal neighbours on the player; the old spread-BFS never could)"; cmd="$BIN --headless --campaign 1600 --seed 2024";;
-    B) title="Run B — headless, seed 23 (Control exemplar t1406 under the t295 home draw; t291's seed-1 exemplar re-drew to Extinct t266)";   cmd="$BIN --headless --campaign 1600 --seed 23";;
+    B) title="Run B — headless, seed 23 (Control exemplar; re-resolved under firstContactPhase — see the budget note above)";   cmd="$BIN --headless --campaign 2000 --seed 23";;
     C) title="Run C — Xvfb/X11, seed 13";   cmd="xvfb-run -a $BIN --campaign 1600 --seed 13";;
   esac
   echo "## $title"

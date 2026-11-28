@@ -1,6 +1,6 @@
 # Headless playthrough record
 
-Regenerated 2026-11-27T12:33:27-05:00 by scripts/record_playthrough.sh from the
+Regenerated 2026-11-28T09:25:27-05:00 by scripts/record_playthrough.sh from the
 current binary. Victory conditions and their vendor files: docs/re/turnloop.md §1.
 
 ## Run A — headless, seed 2024 (t295 home draw: Extinct t285 — uniform homes put real lethal neighbours on the player; the old spread-BFS never could)
@@ -19,20 +19,20 @@ turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 VICTORY Extinct via end-xtnc.txt on turn 1436 (score 0%)
 ```
 
-## Run B — headless, seed 23 (Control exemplar t1406 under the t295 home draw; t291's seed-1 exemplar re-drew to Extinct t266)
+## Run B — headless, seed 23 (Control exemplar; re-resolved under firstContactPhase — see the budget note above)
 
 ```
-$ ./rewrite/build/ascendancy --headless --campaign 1600 --seed 23
+$ ./rewrite/build/ascendancy --headless --campaign 2000 --seed 23
 archives: 3 54 328 89  (.bin tables parsed: 7)
 SDL 2.32.4 initialised (video driver: (null))
 campaign seed=23 stars=50 lanes=53 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (1743 lines elided)
-  [t1582] owner 0 colonised Bob
-  [t1582] Shared star-lane intelligence with FLUDENTRI (2 lanes)
-  [t1582] VICTORY: Control (end-ctrl.txt)
-VICTORY Control via end-ctrl.txt on turn 1582 (score 68%)
+  ... (1921 lines elided)
+  [t1638] owner 0 captured Corncob
+  [t1639] owner 0 captured Amoroso
+  [t1639] VICTORY: Control (end-ctrl.txt)
+VICTORY Control via end-ctrl.txt on turn 1639 (score 68%)
 ```
 
 ## Run C — Xvfb/X11, seed 13
