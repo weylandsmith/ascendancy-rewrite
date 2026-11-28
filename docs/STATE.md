@@ -296,6 +296,47 @@ NEGATIVE, do NOT silently keep the state-0 gate: write the cited
 evidence into _wip_tHANS1.md and queue the user ruling (his law vs
 vendor law = his call). If POSITIVE, derive where the state is set
 and port it. Budget <=2.
+THEN tLISTLABEL-1 BUILD-LIST FAILURE ATTRIBUTION + STALE PENDING
+(D36 user evidence, user build = pushed faaacf1): user at day 50 SAW
+free population on the planet, yet EVERY list row read "(no free
+population)" and the top-right project indicator still said "Factory"
+after completion. Two defects:
+ (a) ui.cpp:3097 prints the suffix on ANY projectOrderable failure
+    (placementBlock/requires/failure legs all collapse to the same
+    string). MEASURE the vendor list's failure rendering from
+    planet.txt info04 + the list painter (0x3b6f3 fn 0x3aa0a cited
+    tPF-6b): does the vendor show a suffix at all, and per-which-gate?
+    Fix ours to the cited law (possibly: rows failing REQUIRES are
+    ABSENT, rows failing pop show the suffix, placement failures are
+    refused at the CLICK leg not the list). Witness: scripted state
+    freePop>=1 + factory-built -> Factory row legal (or per vendor);
+    un-researched items per vendor rendering.
+ (b) STALE "Factory" indicator: completion sets pendingItem=-1
+    (campaign.cpp ~1145-1210) but the indicator (ui.cpp:2512
+    pendingItemFor(key.star)) still showed Factory at day 50 — find
+    the star-key mismatch or the non-clearing path (was the order
+    placed via a path that sets pending on a DIFFERENT star record?
+    does the indicator read before completion on the same tick and
+    never repaint?). Live witness: order factory, advance to
+    completion, indicator reads "No Project" (or vendor truth).
+NOTE: this EVIDENCE-FALSIFIES the a28bc31 "starvation, port faithful"
+story for the user's case (he had free pop and was still locked) —
+cite D36 in _wip_tBUILDLOCK.md as the falsifier; tGROW-1 still runs.
+Budget <=2.
+THEN tEVENTS-1 CONSTRUCTION + FREE-POP EVENTS (D36 user law verbatim:
+"the game should fire an event when the factory is complete, and
+another event when there is free population"). FIND the vendor event
+strings in the string tables (candidates: construction-complete and
+population-free/growth notices — grep the event corpus docs/re +
+help.txt; the event04/event08 pattern from tFIRSTCONTACT shows the
+table format; cite ids VERBATIM, do NOT invent text). Wire at the
+completion site (campaign.cpp buildAcc>=cost tail) and the pop-step
+site (growth counter wrap 1071-1082) per the vendor's firing law
+(derive WHICH transitions fire: every completion? first-free-pop
+only? per-pop-step?). Pins: scripted factory -> event string appears
+once; pop step to free -> event appears. If the vendor has NO such
+event (measure!), say so with citations and route to user ruling
+(D-series law: user-vs-vendor is his call). Budget <=2.
 THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
 (derive the vendor title-menu save entry law — likely it opens the save-game
 window 2savegam; wire + pin); LOAD button background = a known-unused image

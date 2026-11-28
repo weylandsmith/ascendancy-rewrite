@@ -1033,3 +1033,20 @@ RULINGS:
    all races selectable t1. If both measure negative, present the
    cited evidence to the user (his law vs vendor law = his call);
    do NOT silently keep the gate.
+
+## D36 — PLAYTEST 3: FREE-POP PRESENT BUT LIST LOCKED + STALE PENDING (USER, 2026-11-28, verbatim)
+
+> I just tried again on the latest pushed build, and after 50 days, it
+> shows a free population, but when I pull up the build list, it shows
+> "no free population" next to every option. Also it still says
+> "factory" in the current project indicator in the upper right. Also,
+> while we're talking about it, the game should fire an event when the
+> factory is complete, and another event when there is free population.
+
+User build = pushed faaacf1 (does NOT include a28bc31/tPL-V1g/2a9cbd5
+- those are local-only). KEY: free pop > 0 yet every row locked =>
+the a28bc31 starvation story does NOT explain the user's case;
+ui.cpp:3097 blames free population for ANY orderable-failure leg.
+Rows tLISTLABEL-1 (a: vendor list failure-rendering law; b: stale
+pending indicator) + tEVENTS-1 (construction-complete + free-pop
+events, vendor strings cited or measured-absent->ruling) queued.
