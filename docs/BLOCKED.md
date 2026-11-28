@@ -15,6 +15,19 @@ R1 runtime capture via dosbox-x save states, no cadence limit (abolished
 
 ## Current blocks (research the loop cannot close alone)
 
+### tAI-DIPFIX-R2 victory-consequence adjudication (2026-11-28, loop-internal,
+### default named — proceed under the default)
+With the cited drift law ported at measured gov==1, an UNATTENDED headless
+galaxy is peaceful (diplomacy.md §23.5; vendor corpus 16/16 player-party
+wars), so seed-2024 reaches NO Victory inside gate 3l's 1600t / test_ships'
+2400t windows — the previous Extinct t1436 resolve WAS the ported-away
+divergence cascade. BLOCK: choosing the replacement witness shape is a
+product-test decision, not measurement. BEST DEFAULT to proceed under:
+re-aim both Victory-in-window guards at expansion FACTS (owned-star growth +
+launch counts stay finite/nonzero, which is the guard's stated anti-stall
+purpose) rather than manufacturing a victory; keep one autoplay leg if
+--autoplay proves it resolves. Full map: docs/re/_wip_tAI-dipfix.md RUN LOG.
+
 ### OQ-005 — .shp dims-field location, 80 records (BLOCKED-USER-LEVEL)
 Grammar/blit/runtime-table laws CLOSED with citations (shp.md S9/S12/S14/S16/
 S17); W3 sanctioned route EXECUTED negative (all 75 decoder sites read dims

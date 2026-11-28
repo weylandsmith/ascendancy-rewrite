@@ -233,31 +233,47 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tAI-DIPFIX (PORT THE CITED MOOD-DRIFT LAW FUN_0003ef2c — docs/re/
-diplomacy.md §23 is COMPLETE LAW, this is pure engine build + pins +
-mutations, ZERO capture until the final witness). The tAI-AGGRESSION
-war-half LANDED 2026-11-28 with cited measurement: the no-grievance early
-wars (t143/185/250/299, seed-INDEPENDENT — chooser draws no RNG) are a PORT
-DIVERGENCE, not vendor law; the vendor drift writer fires only on turn%10,
-uses the RAW un-normalised sine blend clamped to [BIO_MAXNEGATIVE,
-BIO_MAXPOSITVE] with a +-0.5 round bias, adds the GOV term (+2/+1/-2 from
-ds:0x13bc4 == cfg_.govByte, already plumbed campaign.h:178), writes
-cumulatively per contacted cell, and the baseline is SEEDED AT CONTACT
-(§20.3), not at t1. FIX exactly those five legs in decideDipAction
-(diplomacy.cpp:205-252) + the t1 seed (campaign.cpp:290): (1) cadence
-turn%10, (2) drop the |coeff| normalisation, (3) drop the m*2 doubling, add
-the +-0.5 bias, (4) gov term, (5) contact-time seed (contactPhase already
-exists). PINS: per §23.4, at the MEASURED gov==1 no AI reaches DECLARE_WAR
-by drift alone in 4000t for the six race files (assert the six never-cross
-boundaries), and the clamp/bias/cadence legs each get a unit pin; MUTATE
-each leg (cadence 10->1, bias sign flip, gov term removal, contact-seed ->
-t1-seed) and CATCH every mutation (tAIl_mutate.sh pattern, restore md5
-verify, NEVER edit the mutated file mid-sweep — tAI-LAUNCH trap). WITNESS
-post-fix: 600t x 2 seeds headless — NO declared war before player hostility
-(the §23.5 consequence), AI still launches/colonises (tAI-LAUNCH behaviour
-unchanged: if launches BREAK, the dip fix touched launch-path state — stop,
-bank, re-queue). Then PLAYTHROUGH re-record honestly + gate 3l check
-(victory greps may shift; report, never fabricate). Budget <=2 sessions.
+NEXT tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — the law is DECODED, the
+code shape is PROVEN, this is mechanical integration + adjudication, ZERO
+research). Iteration tAIdf-1 (2026-11-28) applied the full five-leg port
+(docs/re/diplomacy.md §23.3/§23.5) and VERIFIED THE MECHANISM with
+scripts/tAIdf_probe.cpp (kept): contact-seed t1 340, attack channel -20/tick
+intact, clamp->DW cascade intact, drift FLAT t5-t9, +2 at t10 exactly per
+§23.4 gov==1. It reverted to green because 6 pins + 1 gate consequence were
+open. THE EXACT RESUME MAP (code shape + per-file failure list) is
+docs/re/_wip_tAI-dipfix.md RUN LOG 2026-11-28 — re-apply verbatim, do NOT
+re-derive. Then, in order:
+(1) RE-APPLY the port (diplomacy.{h,cpp} driftDelta/raw-mood/inert-cell,
+    campaign ctor de-seed, seedContactAttitude at ALL THREE contact writers —
+    the P6 pin PROVED arrival-contact sets contacted_ outside
+    visibilityPhase, forgetting leg A/B = instant-war bug).
+(2) FIX the 5 fixture pins per the failure map (test_campaign t195 needs
+    REAL contact before the alliance leg; t204/t207/t208/tD34 pins re-key to
+    contact-seed timing + t%10 crossings). Pins must pin the CITED law, not
+    the old channel.
+(3) ADJUDICATE the peaceful-galaxy consequence (the ONE real decision):
+    seed-2024 headless no longer reaches Victory in 1600/2400 because the
+    Extinct cascade WAS the divergence. Options named in the wip: gate 3l +
+    expansion guard move to --autoplay, or assert expansion FACTS instead of
+    Victory, or a scripted player-hostility prefix. Pick ONE, write the
+    reasoning into docs/re/_wip_tAI-dipfix.md, NEVER weaken the ported law to
+    manufacture a victory. PLAYTHROUGH re-record honestly follows the choice
+    (victory greps may shift; report, never fabricate).
+(4) MUTATION SWEEP per §23.4 (cadence 10->1, bias sign flip, gov term
+    removal, contact-seed->t1-seed; tAIl_mutate.sh pattern, restore md5
+    verify, NEVER edit the mutated file mid-sweep) — CATCH every mutant.
+(5) WITNESS 600t x 2 seeds headless: NO declared war before player
+    hostility; AI still launches/colonises (if launches BREAK, the dip fix
+    touched launch state — stop, bank, re-queue).
+Budget <=2 sessions. THEN tAI-FREEZE (unchanged assignment, still AFTER the
+dip fix lands — the freeze lives in the economy-of-war dynamics this fix
+changes). THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34), then prior NEXT
+(tADJ-BRANCH branch A/B) — all unchanged from the tAIdf-1 text, quoted in
+git history of this block.
+ORDERING: tAI-DIPFIX-R2 first because the port is half-landed and every day
+it stays reverted the engine ships the PROVEN divergence (user-visible
+'galaxy too aggressive'); the remaining work is enumerated mechanically, so
+cost is bounded and research risk zero.
 THEN tAI-FREEZE (SECOND half of old tAI-AGGRESSION, keep the name): seeds
 3/5/31 end UNRESOLVED past 4000t with star counts FROZEN from ~t1000 —
 instrument one 2000t seed-3 run's per-owner ind_ + launch-gate inputs
@@ -6479,6 +6495,35 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
 
+
+## LANDED tAIdf-1 — 2026-11-28 (MOOD-DRIFT PORT MECHANISM VERIFIED END-TO-END;
+## CODE REVERTED GREEN ON AN OPEN VICTORY-CONSEQUENCE; EXACT RESUME MAP BANKED;
+## LEDGER 17/3 UNCHANGED)
+Task tAI-DIPFIX (port FUN_0003ef2c per diplomacy.md §23.3/§23.5). Applied the
+full five-leg port to rewrite/src (raw blend w/ turn%period phase, cadence
+turn%10, +-0.5 bias then clamp to [BIO_MAXNEGATIVE, BIO_MAXPOSITVE], gov term
++2/+1/+1, contact-time START_ATTITUDE seed replacing the t1 seed, inert
+NO-CONTACT cells in decideDipAction). WITNESS: scripts/tAIdf_probe.cpp (kept,
+stdlib-free probe linked against libascend_core, t204 fixture): att 0 inert
+pre-contact, 340 at contact t1, attack -20 legs and clamp->DeclareWar cascade
+UNCHANGED, drift FLAT t5..t9, +2 at t10 — every cited leg fires and nothing
+else moves the cell. Integration bug CAUGHT by the tFIRSTCONTACT P6 pin:
+arrival-based contact (firstContactPhase legs A/B) sets contacted_ outside
+visibilityPhase; seeding only the visibilityPhase writer leaves cells
+evaluated at att 0 < DECLARE_WAR -> instant war. Fix = seedContactAttitude()
+at ALL THREE writers (banked in the resume map).
+BLOCKER (honest, open): with the ported law at measured gov==1 the headless
+unattended galaxy is PEACEFUL (§23.5 consequence, matching the vendor corpus
+16/16 player-party wars), and seed-2024's Victory (Extinct t1436) existed
+ONLY because of the divergence channel — so gate 3l's campaign check and
+test_ships ship_expansion_survives_gates (Victory-in-window guards) fail as
+a TRUE consequence, not a stall. Adjudicating that consequence (autoplay vs
+fact-assert vs scripted-hostility prefix) plus 5 fixture-pin re-keys is the
+queued tAI-DIPFIX-R2; the complete code shape + per-file failure map are in
+docs/re/_wip_tAI-dipfix.md RUN LOG so R2 is build-time, zero research. Code
+reverted to HEAD this iteration (git checkout of the four touched rewrite/
+files); suite re-verified 653/0/0 after revert. No OQ row moved: open=[016,
+019] unchanged; §23 owns the drift law.
 
 ## LANDED t392 — 2026-11-14 (TITLE TEXT BASELINE + Alt-L/S/X SECOND LINES:
 ## THE D10 TEXT COMPLAINTS CLOSED WITH MEASUREMENT; VENDOR ROW-FOR-ROW
