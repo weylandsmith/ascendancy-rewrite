@@ -163,6 +163,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         std::string ferr;
         if (!txt.load(ren, dataRoot, &ferr)) {
             std::printf("vendor font load failed: %s\n", ferr.c_str());
+            releaseBlitCache();  // tPF6-CPU file-wide rule (no-op here)
             SDL_DestroyRenderer(ren);
             SDL_DestroyWindow(win);
             return 1;
@@ -724,12 +725,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     };
 
     while (!quit) {
-        // One event per frame at ~60fps; WaitEventTimeout sleeps when idle so
-        // autoplay/gates do not spin CPU. (A trailing SDL_PollEvent here once
-        // DISCARDED the next event — do not re-add it.)
+        // tPF6-CPU (D34 hover peg): EVENT COALESCING. WaitEventTimeout
+        // sleeps when idle (autoplay/gates do not spin CPU), and the FIRST
+        // event wakes the pass; the drain loop below then processes EVERY
+        // already-queued event before the single paint of this pass. A real
+        // mouse streams MotionNotify continuously, so without the drain
+        // each queued motion event forced its own full repaint (measured:
+        // flood 84% CPU, _wip_tPF6CPU P1-P3). The drain never DISCARDS an
+        // event — the banked trap was a trailing PollEvent that CONSUMED
+        // the next event unprocessed; here every drained event runs the
+        // full chain below. The 16 ms wait paces passes at <= ~60/s even
+        // mid-drain (a pass only paints once), and input is processed
+        // BEFORE any wait decision, so no event ever stalls.
         SDL_Event ev;
-        const bool gotEvent = SDL_WaitEventTimeout(&ev, 16) != 0;
-        if (gotEvent) {
+        // tPF6-CPU PAINT PACING: with a saturated queue WaitEventTimeout
+        // returns instantly, so the drain+paint pass would free-run (the
+        // fire-loop-rate lesson, tPF-12: an interval-0 pump runs at the
+        // loop rate). The wait is capped at the time remaining to the next
+        // paint slot (~60 fps); a pass whose slot has not arrived drains
+        // input and skips the paint.
+        static Uint32 nextPaint = 0;
+        const Uint32 nowT = SDL_GetTicks();
+        const int waitMs = int(nextPaint > nowT ? nextPaint - nowT : 0);
+        bool have = SDL_WaitEventTimeout(&ev, waitMs) != 0;
+        while (have) {
             if (ev.type == SDL_QUIT) {
                 quitCause = "sdl-window-close";  // tPF-1d
                 quit = true;
@@ -1612,7 +1631,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 }
             }
             std::fflush(stdout);
+            // tPF6-CPU: continue draining every ALREADY-QUEUED event (each
+            // is processed by the full chain above — none is discarded),
+            // then fall through to the single paint of this pass.
+            have = SDL_PollEvent(&ev) != 0;
         }
+        // tPF6-CPU PAINT PACING (see loop head): a pass that arrives before
+        // its paint slot handles all input it was woken for, then skips the
+        // draw block and the (time-gated) pumps — the loop head's wait then
+        // sleeps the remainder, so a saturated mouse queue costs ONE repaint
+        // per ~16 ms instead of one per motion event. Skipping is bounded by
+        // one slot (~16 ms) for the cap/victory checks and the autoplay/cont
+        // pumps, all of which are SDL_GetTicks-gated anyway.
+        const bool paintNow = SDL_GetTicks() >= nextPaint;
+        if (!paintNow) continue;
+        nextPaint = SDL_GetTicks() + 16;
         if (autoplay && SDL_GetTicks() >= nextAuto) {
             advanceOnce();
             nextAuto = SDL_GetTicks() + 250;
@@ -3859,6 +3892,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     capFired);
     std::fflush(stdout);
     txt.release();  // atlases before their renderer (destructor is idempotent)
+    releaseBlitCache();  // tPF6-CPU: cached shape textures before their
+                         // renderer (the eject loop creates a NEW renderer
+                         // for the title visit; owner-check is the backstop)
     SDL_DestroyRenderer(ren);
     // tESC-1 handoff: on the eject leg the window survives and is handed
     // back for the title loop to reuse (t385 single-window law). Every
@@ -3955,6 +3991,10 @@ int playIntro(const std::string& flicPath, int maxFrames, AudioEngine* audio) {
                 SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver() : "?",
                 shown, aborted ? "yes" : "no");
     SDL_DestroyTexture(tex);
+    releaseBlitCache();  // tPF6-CPU: keeps the file-wide rule absolute (no
+                         // renderer dies with cached textures alive; the
+                         // intro itself never blits, so this is a no-op
+                         // today — the pin refuses per-site exceptions)
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
     return 0;

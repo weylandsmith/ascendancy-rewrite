@@ -943,6 +943,14 @@ D34-ROW DISPOSITIONS (rolling):
   affordance), mutation M1 CAUGHT, witness disjoint-geometry test: pip-only
   cells 0 full-path line px. Evidence docs/re/_wip_tPLV1g.md + F11
   supersession note in _wip_tPF3.md.
+- tPF6-CPU CLOSED REPRO+FIX 2026-11-28: hover floods add NO draw calls; they
+  added FULL repaints, and every shape blit re-decoded (3 RLE walks) +
+  churned a texture per frame — flood 83.8% vs idle 51.2% (post-pass-2
+  re-baselined). SHIPPED: composed-texture cache keyed (lib,rec,mode,pal)
+  with release-before-every-SDL_DestroyRenderer, event draining, 16 ms paint
+  slot. POST: idle 37.4 / flood 37.6, 62 fps both, ceiling witness PASS
+  (storm <= idle+10). Pins x3, mutations 5/5. Law ui-runtime.md tPF6-CPU
+  block; evidence docs/re/_wip_tPF6CPU.md.
 
 ## D35 — tBUILD-LOCK MEASURED: THE LOCK IS THE VENDOR'S OWN ECONOMY (2026-11-27)
 

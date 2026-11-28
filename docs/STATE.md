@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-28T01:40
+updated: 2026-11-28T03:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,30 +233,19 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPF6-CPU ORBITAL HOVER REOPENED (D34 TOP — "Orbital squares still smash
-the CPU to hover or interact with"; the t419-family stall still lives).
-Profile the hover path on :99 headless (per-frame recompute of the
-orbital/PLRES column? full-screen repaint on every mousemove? the planet
-screen already repaints at 60fps per tPF-6 item 12 — the orbital HOVER
-flood was separately measured low then, so the D34 hit likely comes from
-the hover re-hit path or the overlay pass interacting with mouse-motion
-event volume). Fix at the mechanism (cache/partial-repaint/event-coalesce),
-pin: hover-100-moves frame cost bounded (frame-time ceiling test). ZERO
-vendor capture (port-side perf defect; the vendor's own pump/fire-loop laws
-are already cited). Budget <=2.
-NOTE for it: pass 2 was DELETED this session (tPL-V1g), so any stale
-frame-cost baseline from before 2026-11-28 must be RE-MEASURED, not reused.
-THEN tFIRST-CONTACT (prior user message + D34): a ship arriving in an
-inhabited system for the FIRST time must fire the vendor first-contact event
-("...unidentified ship has arrived in the <system>... transmission from an
-unknown species" — find the real string in the vendor string tables, cite the
-id) BEFORE any capture is possible; derive the vendor arrival-notification
-law from the fleet-arrival handler (same chain as FUN_0003a174) — first vs
-repeat arrival, per owner pair. Hanshak special ability: contactable from
-game start (their ability byte/first-contact table leg — derive from the
-ability law docs; pin: Hanshak in game -> communication possible turn 1
-without prior contact event). Capture gating: our D33 module/shield law
-stays; the contact event is the missing PRE-condition witness. Budget <=3.
+NEXT tFIRST-CONTACT (D34 + prior user message; the queue's next port-side
+row with zero capture needed to START). An arriving ship in an inhabited
+system for the FIRST time must fire the vendor first-contact event ("...
+unidentified ship has arrived in the <system>... transmission from an
+unknown species" — find the real string in the vendor string tables, cite
+the id) BEFORE any capture is possible; derive the vendor arrival-
+notification law from the fleet-arrival handler (same chain as FUN_0003a174,
+docs/re/turnloop.md §5 + _wip_tD34) — first vs repeat arrival, per owner
+pair. Hanshak special ability: contactable from game start (their ability
+byte / first-contact table leg — derive from the ability law docs/re/
+species.md; pin: Hanshak in game -> communication possible turn 1 without
+prior contact event). Capture gating: the D33 module/shield law stays; the
+contact event is the missing PRE-condition witness. Budget <=3.
 THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
 (derive the vendor title-menu save entry law — likely it opens the save-game
 window 2savegam; wire + pin); LOAD button background = a known-unused image
@@ -287,17 +276,20 @@ grep is the "USER:" prefix):
     clean, say so plainly and stop. NEVER invent a capture (t178 +
     REFUTED-ROUTES); NEVER re-queue a spent class (citation audit tCITE
     SPENT; ledger/gate cross-audit already runs every gate).
-ORDERING: tPL-V1g CLOSED REPRO+FIX this session (pass-2 full-boundary grey
-line pass DELETED; refcap 0/196 decisive; docs/re/_wip_tPLV1g.md) — the
-planet-tile D34 rows are done pending user re-grade. tPF6-CPU is first
-because the user still hits it every playtest and it is port-side with zero
-capture. Both OQ rows stay USER-gated with every capture route cited-dead,
-so branch (A) is the only real unlock; (B) keeps the loop green honestly
-until one lands.
+ORDERING: tPF6-CPU CLOSED REPRO+FIX this session (hover repaint economy:
+blit texture cache + event drain + 16 ms paint slot; flood 83.8->37.6 at
+the idle floor; docs/re/ui-runtime.md tPF6-CPU block + _wip_tPF6CPU.md) —
+the remaining D34 rows needing a USER are all PARKED (feel-grading TPF7-C,
+throttle TPF6-CPU-A mooted by the fix), so tFIRST-CONTACT is first: it is
+the only D34 row with live engineering work left, it is port-side, and the
+user's first-contact law gates the capture story he keeps hitting. Both OQ
+rows stay USER-gated with every capture route cited-dead, so branch (A) is
+the only real unlock; (B) keeps the loop green honestly until one lands.
 PARKED (do not run without the named ruling): TPF6-CPU-A (user throttle
-ruling), TPF7-C (user feel-grading), OQ-016/OQ-019 closures, D35(b)
-starvation softening (any deviation needs the ruling first).
-
+ruling — likely MOOT now: the shipped 16 ms paint slot is a cadence, not a
+hover-throttle deviation), TPF7-C (user feel-grading), OQ-016/OQ-019
+closures, D35(b) starvation softening (any deviation needs the ruling
+first).
 NEW tCITE-AUDIT LAW (standing, 2026-11-27): a code-address citation is a
 CANDIDATE not a refutation until POSITIVELY contradicted — ghp5
 functions_full.tsv is an INCOMPLETE boundary oracle (holes: 0x52axx region,
@@ -393,6 +385,46 @@ own log line (grep -c the click line per press), the order log reads
 cell leaves projectOpen set (recovery = Escape to STATUS + row re-select,
 ui.cpp:899), repro scripts need a cleanup trap, and BIN/DATA must be
 env-overridable before an era-tree A/B is trusted (tPF-1c x11).
+
+LANDED tPF6-CPU 2026-11-28 (D34 "Orbital squares still smash the CPU to
+hover or interact with" — CLOSED REPRO+FIX AT MEASURED MECHANISM; no OQ row
+touched — open=[016,019] unchanged; ZERO capture; CODE SHIPPED:
+vendortext.cpp, ui.cpp, title.cpp, ui_internal.h, CMakeLists; pins
+test_hovercpu_tpf6cpu.cpp; log docs/re/_wip_tPF6CPU.md P1-P7).
+- SITTING CHECK NEGATIVE FIRST (timeline mtime Nov 26 00:30 older than the
+  last iteration; assignment stood). No ruling block ("ADJ OQ-|ADJ D3|USER:"
+  grep latest = 2026-11-09 D1 batch).
+- BASELINES RE-MEASURED per the assignment note (pass-2 deleted): idle 51.2
+  slow 53.0 FLOOD 83.8 (tPF-6's stale 37-42/47/41 could not see the class).
+- MECHANISM (temp instruments, both removed before ship): P2 blit volume
+  FLAT under flood (800->870/s) — floods add NO draw calls; P3 frames 32->41
+  fps => per-frame 15.9->20.4 ms. Every blit re-ran THREE full RLE walks
+  (t411 skip-probe decodes twice more) + per-pixel compose +
+  Create/Update/DestroyTexture churn, and EVERY queued motion event forced
+  its own full repaint. Vendor contrast: whole .cob pool resident (OQ-004) —
+  a port texture cache is faithful, not a deviation.
+- SHIPPED: (1) composed-texture cache (lib,rec,mode+params,palette-ready;
+  scale IN the circular key) across all FOUR composition paths, file-wide
+  SDL_DestroyTexture(tex) GONE; releaseBlitCache() before EVERY
+  SDL_DestroyRenderer site (tESC-1 recreates renderers; owner-check
+  backstop); (2) event DRAIN per pass (never discards — the banked trap was
+  a consuming PollEvent) + 16 ms PAINT SLOT with the wait bounded to the
+  slot (unbounded wait-return free-runs at fire-loop rate, tPF-12 lesson).
+- POST-FIX MEASURED: idle 37.4 slow 34.4 FLOOD 37.6; 62 fps both legs;
+  6.0/6.1 ms/frame; scripts/tPF6cpu_ceiling_witness.sh PASS (storm <= idle
+  +10 — hover adds NO CPU class). Idle floor 51->37 = the cache removing
+  per-frame churn (matches tPF-6's original band).
+- PINS x3 (suite 637->640/0/0): cache law (4 gets/4 stores/destroy-free/
+  scale-key both legs/palette key/owner-check), release-before-renderer-death
+  file-wide scan + anti-vacuity, coalescing/gate statements + head<drain<
+  paint<present ORDER. MUTATION scripts/tPF6cpu_mutate.sh M1-M5 ALL CAUGHT
+  (drop-store 3, gate 2, drain 2, release 1, key-skew 1), restore md5-ok x2.
+  RE-REGRESSION: tESC1_eject_witness ALL LEGS PASS, tPF3b_witness RC=0.
+- TRAP banked: dense-vs-instrument — an env-gated counter print needs
+  fflush (block-buffer THIRD witness: the first blitprobe run showed only
+  strip lines). Law ui-runtime.md "tPF6-CPU HOVER-REPAINT ECONOMY".
+NEXT tFIRST-CONTACT (D34 row with live engineering left; tPF6-CPU-A
+throttle ask mooted by the shipped cadence).
 
 LANDED tBUILD-LOCK 2026-11-27 (D34 TOP: "won't let me build any more
 structures after [the factory]" — CLOSED MEASURED, PORT FAITHFUL, ZERO

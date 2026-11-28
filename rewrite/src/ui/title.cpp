@@ -172,6 +172,7 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
     VendorText txt;
     if (!ren || !txt.load(ren, dataRoot, err)) {
         *err = err->empty() ? std::string("title renderer: ") + SDL_GetError() : *err;
+        releaseBlitCache();  // tPF6-CPU file-wide rule (no-op here)
         SDL_DestroyRenderer(ren);
         SDL_DestroyWindow(win);
         return BootState::Quit;
@@ -1503,6 +1504,8 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
 
     txt.release();  // atlases before their renderer
     if (titleArt) SDL_DestroyTexture(titleArt);
+    releaseBlitCache();  // tPF6-CPU: cached shape textures die with this
+                         // renderer (campaign recreates its own)
     SDL_DestroyRenderer(ren);
     if (st == BootState::Campaign && windowOut) {
         // Hand the SAME window to the campaign loop (ui.h law: the first

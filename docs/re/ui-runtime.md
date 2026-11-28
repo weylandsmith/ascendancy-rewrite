@@ -822,3 +822,39 @@ sites now NATIVE blits (no scale); format Record carries left/top. The
 affine blitter's internal 16.16 scale semantics stay a NAMED SEAM (not
 needed: 1:1 reproduces every measured witness). Dims-law pins re-cited
 suite-wide; ctest 100%. tA1 CLOSE (diff harness + 1:1 renders) owed.
+
+## tPF6-CPU HOVER-REPAINT ECONOMY LANDED (2026-11-28, _wip_tPF6CPU.md P1-P7)
+
+D34 "Orbital squares still smash the CPU to hover or interact with" CLOSED
+REPRO+FIX. MEASURED mechanism (post-tPL-V1g baselines — stale pre-deletion
+numbers must never be reused): hover floods add NO draw calls (blit volume
+flat ~800->870/s) — they add FULL repaints (every queued motion event woke
+the loop and repainted), and every shape blit re-ran THREE full RLE walks
+(the t411 transparent-skip probe decodes twice more) + per-pixel ARGB
+composition + CreateTexture/UpdateTexture/DestroyTexture churn: idle 51.2%
+CPU at 32 fps (15.9 ms/frame), flood 83.8% at 41 fps (20.4 ms/frame).
+LAWS SHIPPED:
+1. BLIT TEXTURE CACHE (vendortext.cpp, faithful direction — the vendor
+   keeps the whole .cob pool resident, OQ-004): composed ARGB texture cached
+   per (lib, rec, mode+params, palette-ready); key carries SCALE on the
+   circular path (clip maths + texture dims track it). File-wide rule:
+   SDL_DestroyTexture(tex) is GONE from the four composition paths — the
+   texture outlives the call.
+2. RENDERER OWNERSHIP: textures die with their renderer and the tESC-1
+   eject loop RECREATES renderers, so releaseBlitCache() precedes EVERY
+   SDL_DestroyRenderer site in ui.cpp/title.cpp (no-op-safe sites included;
+   the pin refuses per-site exceptions) and blitCacheGet re-verifies the
+   owner renderer as backstop.
+3. EVENT COALESCING + PAINT SLOT: the campaign loop drains every queued
+   event per pass (`have = SDL_PollEvent(&ev) != 0` chain — a drain never
+   discards; the banked trap was a PollEvent that CONSUMED one unprocessed),
+   waits bounded by the next ~16 ms paint slot (an unbounded wait-return-
+   instantly pass free-runs at fire-loop rate, tPF-12 lesson), and paints
+   once per slot (`if (!paintNow) continue;`).
+POST-FIX MEASURED: idle 37.4 / slow 34.4 / flood 37.6 / after 37.2; 62 fps
+both legs; 6.0/6.1 ms per frame; ceiling witness
+(scripts/tPF6cpu_ceiling_witness.sh) PASS — storm <= idle + 10, i.e. hover
+adds NO CPU class. Idle floor dropped 51->37 (the cache removes per-frame
+churn even at rest; matches tPF-6's original 37-42 band). Pins
+test_hovercpu_tpf6cpu x3; mutations M1-M5 all caught; tESC-1 eject witness
+and tPF3b planet pixel witness re-run green on the shipped binary.

@@ -113,6 +113,15 @@ bool blitShapePalRamp(SDL_Renderer* ren,
 // path and the greyscale-ramp degradation (never aborts — silent-degrade).
 bool loadChromePalette(const std::string& dataRoot);
 
+// tPF6-CPU BLIT TEXTURE CACHE (D34 hover-CPU; vendortext.cpp +
+// docs/re/_wip_tPF6CPU.md): the blitShape* composition paths cache their
+// composed ARGB texture per (library, record, mode params, palette) instead
+// of re-running three RLE walks + CreateTexture/Destroy per frame. Textures
+// belong to their creating renderer, and the title<->campaign eject loop
+// recreates renderers (tESC-1), so EVERY SDL_DestroyRenderer site must call
+// releaseBlitCache() first (lookup also re-verifies the owner renderer).
+void releaseBlitCache();
+
 // t412: the loaded game.pal entry as ARGB (alpha 255), or 0xFF808080 when
 // the palette refused to load (callers draw something honest, never abort).
 // Used by the race-intro ink law game.pal[racebyte*4 + 0x13]

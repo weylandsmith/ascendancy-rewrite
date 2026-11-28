@@ -120,6 +120,7 @@ add_executable(run_tests
   tests/test_peace_start_txt1.cpp
   tests/test_capture_law_tD34.cpp
   tests/test_secondstructure_tbl1.cpp
+  tests/test_hovercpu_tpf6cpu.cpp
   tests/test_emergency_t201.cpp
   tests/test_demolish_t202b.cpp
   tests/test_freetech_t203.cpp

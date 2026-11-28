@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <fstream>
 #include <iterator>
+#include <map>  // tPF6-CPU blit texture cache
 
 #include "ui/mapchrome.h"  // t415: textureColourAt (the chrome page law)
 #include "ui/raceintro.h"
@@ -111,6 +112,63 @@ void VendorText::release() {
 // (silent-degrade law: never abort the frame loop over a palette).
 static ascend::formats::GamePalette g_chromePal;
 
+// tPF6-CPU BLIT TEXTURE CACHE (D34 "orbital squares still smash the CPU to
+// hover"; law docs/re/ui-runtime.md + _wip_tPF6CPU.md P3). MEASURED: hover
+// floods do NOT add draw calls (blit volume flat 800->870/s) — they add
+// FULL repaints, and every blit used to re-run THREE full RLE walks (the
+// t411 transparent-skip probe decodes twice more) + per-pixel ARGB
+// composition + SDL_CreateTexture/UpdateTexture/DestroyTexture churn per
+// frame. The vendor keeps the whole .cob pool resident (OQ-004 CLOSED: "the
+// cache is verbatim whole-library") and its blit reads resident pixels, so
+// caching the composed texture is the FAITHFUL direction, not a deviation.
+// Key = (library identity, record, composition mode + its params, palette
+// readiness). Textures belong to the renderer that created them: the title
+// <-> campaign eject loop recreates renderers (tESC-1), so releaseBlitCache()
+// runs before EVERY SDL_DestroyRenderer site AND every lookup re-verifies
+// the owner renderer (belt-and-braces against a missed site).
+struct BlitCacheKey {
+    const void* lib;
+    int rec;
+    int mode;  // 0 circular/scaled, 1 palswap, 2 palramp, 3 scaleF
+    int a, b;  // mode params (clipR / from,to / family / round(scale*1000),0)
+    bool pal;  // g_chromePal.ready() baked into the composed pixels
+    bool operator<(const BlitCacheKey& o) const {
+        if (lib != o.lib) return lib < o.lib;
+        if (rec != o.rec) return rec < o.rec;
+        if (mode != o.mode) return mode < o.mode;
+        if (a != o.a) return a < o.a;
+        if (b != o.b) return b < o.b;
+        return pal < o.pal;
+    }
+};
+static std::map<BlitCacheKey, SDL_Texture*> g_blitCache;
+static SDL_Renderer* g_blitCacheOwner = nullptr;
+
+void releaseBlitCache() {
+    for (auto& kv : g_blitCache) SDL_DestroyTexture(kv.second);
+    g_blitCache.clear();
+    g_blitCacheOwner = nullptr;
+}
+
+// Lookup for one composition call: returns the cached texture (already
+// updated + blend-mode-set) or nullptr on miss (caller composes and calls
+// blitCacheStore). Drops the whole cache first if the renderer changed.
+static SDL_Texture* blitCacheGet(SDL_Renderer* ren, const void* lib, int rec,
+                                 int mode, int a, int b) {
+    if (g_blitCacheOwner != ren) {
+        releaseBlitCache();
+        g_blitCacheOwner = ren;
+    }
+    const auto it = g_blitCache.find(
+        BlitCacheKey{lib, rec, mode, a, b, g_chromePal.ready()});
+    return it == g_blitCache.end() ? nullptr : it->second;
+}
+static void blitCacheStore(SDL_Renderer* ren, const void* lib, int rec,
+                           int mode, int a, int b, SDL_Texture* tex) {
+    g_blitCache[BlitCacheKey{lib, rec, mode, a, b, g_chromePal.ready()}] =
+        tex;
+}
+
 bool loadChromePalette(const std::string& dataRoot) {
     // Once per process: the title loop and the campaign loop both call this;
     // the data root never changes mid-session, and the diagnostic line prints
@@ -160,6 +218,18 @@ bool blitShapeScaleF(SDL_Renderer* ren,
                      const ascend::formats::ShapeLibrary& lib, int rec,
                      int x, int y, double scale) {
     if (!(scale > 0.0)) return false;  // refuse, never clamp-to-visible
+    // tPF6-CPU: cached composed texture (key mode 3, a = scale millis).
+    if (SDL_Texture* ct = blitCacheGet(ren, &lib, rec, 3,
+                                       int(std::lround(scale * 1000.0)), 0)) {
+        const auto& cr = lib.record(rec);
+        SDL_Rect cdst{
+            x + int(std::lround(scale * double(cr.left))),
+            y + int(std::lround(scale * double(cr.top))),
+            std::max(1, int(std::lround(scale * double(cr.width)))),
+            std::max(1, int(std::lround(scale * double(cr.height))))};
+        SDL_RenderCopy(ren, ct, nullptr, &cdst);
+        return true;
+    }
     std::vector<uint8_t> a, b;
     if (!lib.decode(rec, a) || a.empty()) return false;
     b = a;
@@ -196,7 +266,8 @@ bool blitShapeScaleF(SDL_Renderer* ren,
         std::max(1, int(std::lround(scale * double(r.width)))),
         std::max(1, int(std::lround(scale * double(r.height))))};
     SDL_RenderCopy(ren, tex, nullptr, &dst);  // NEAREST (SDL default)
-    SDL_DestroyTexture(tex);
+    blitCacheStore(ren, &lib, rec, 3, int(std::lround(scale * 1000.0)), 0,
+                   tex);  // tPF6-CPU: cache instead of destroy
     return true;
 }
 
@@ -212,6 +283,16 @@ bool blitShapeCircular(SDL_Renderer* ren,
     if (scale < 1) scale = 1;  // refuse-not-clamp applies to the FRAME,
                                // never to the draw scale (a 0-scale blit
                                // would be an invisible no-op at best)
+    // tPF6-CPU: cached composed texture (key mode 0, a = clipR, b = scale).
+    // The composed pixels depend on (lib,rec,scale,clipR,palette) ONLY — the
+    // destination position is NOT part of the key (scale IS: the clip maths
+    // and the texture dims both track it).
+    if (SDL_Texture* ct = blitCacheGet(ren, &lib, rec, 0, clipR, scale)) {
+        const auto& cr = lib.record(rec);
+        SDL_Rect cdst{x, y, int(cr.width) * scale, int(cr.height) * scale};
+        SDL_RenderCopy(ren, ct, nullptr, &cdst);
+        return true;
+    }
     std::vector<uint8_t> a, b;
     if (!lib.decode(rec, a) || a.empty()) return false;
     b = a;
@@ -261,7 +342,8 @@ bool blitShapeCircular(SDL_Renderer* ren,
     SDL_Rect dst{x, y, int(r.width) * scale, int(r.height) * scale};
     SDL_RenderCopy(ren, tex, nullptr, &dst);  // SDL default scale mode is
                                               // NEAREST (integer upscale)
-    SDL_DestroyTexture(tex);
+    blitCacheStore(ren, &lib, rec, 0, clipR, scale,
+                   tex);  // tPF6-CPU: cache instead of destroy
     return true;
 }
 
@@ -272,6 +354,13 @@ bool blitShapeCircular(SDL_Renderer* ren,
 bool blitShapePalSwap(SDL_Renderer* ren,
                       const ascend::formats::ShapeLibrary& lib, int rec,
                       int x, int y, int from, int to) {
+    // tPF6-CPU: cached composed texture (key mode 1, a=from, b=to).
+    if (SDL_Texture* ct = blitCacheGet(ren, &lib, rec, 1, from, to)) {
+        const auto& cr = lib.record(rec);
+        SDL_Rect cdst{x, y, int(cr.width), int(cr.height)};
+        SDL_RenderCopy(ren, ct, nullptr, &cdst);
+        return true;
+    }
     std::vector<uint8_t> a, b;
     if (!lib.decode(rec, a) || a.empty()) return false;
     b = a;
@@ -301,7 +390,8 @@ bool blitShapePalSwap(SDL_Renderer* ren,
                       int(r.width) * int(sizeof(uint32_t)));
     SDL_Rect dst{x, y, int(r.width), int(r.height)};
     SDL_RenderCopy(ren, tex, nullptr, &dst);
-    SDL_DestroyTexture(tex);
+    blitCacheStore(ren, &lib, rec, 1, from, to,
+                   tex);  // tPF6-CPU: cache instead of destroy
     return true;
 }
 
@@ -317,6 +407,13 @@ int chipInkSlot(int family, int slot) {
 bool blitShapePalRamp(SDL_Renderer* ren,
                       const ascend::formats::ShapeLibrary& lib, int rec,
                       int x, int y, int family) {
+    // tPF6-CPU: cached composed texture (key mode 2, a = family).
+    if (SDL_Texture* ct = blitCacheGet(ren, &lib, rec, 2, family, 0)) {
+        const auto& cr = lib.record(rec);
+        SDL_Rect cdst{x, y, int(cr.width), int(cr.height)};
+        SDL_RenderCopy(ren, ct, nullptr, &cdst);
+        return true;
+    }
     std::vector<uint8_t> a, b;
     if (!lib.decode(rec, a) || a.empty()) return false;
     b = a;
@@ -346,7 +443,8 @@ bool blitShapePalRamp(SDL_Renderer* ren,
                       int(r.width) * int(sizeof(uint32_t)));
     SDL_Rect dst{x, y, int(r.width), int(r.height)};
     SDL_RenderCopy(ren, tex, nullptr, &dst);
-    SDL_DestroyTexture(tex);
+    blitCacheStore(ren, &lib, rec, 2, family, 0,
+                   tex);  // tPF6-CPU: cache instead of destroy
     return true;
 }
 
