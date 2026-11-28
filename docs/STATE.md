@@ -233,19 +233,19 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tFIRST-CONTACT (D34 + prior user message; the queue's next port-side
-row with zero capture needed to START). An arriving ship in an inhabited
-system for the FIRST time must fire the vendor first-contact event ("...
-unidentified ship has arrived in the <system>... transmission from an
-unknown species" — find the real string in the vendor string tables, cite
-the id) BEFORE any capture is possible; derive the vendor arrival-
-notification law from the fleet-arrival handler (same chain as FUN_0003a174,
-docs/re/turnloop.md §5 + _wip_tD34) — first vs repeat arrival, per owner
-pair. Hanshak special ability: contactable from game start (their ability
-byte / first-contact table leg — derive from the ability law docs/re/
-species.md; pin: Hanshak in game -> communication possible turn 1 without
-prior contact event). Capture gating: the D33 module/shield law stays; the
-contact event is the missing PRE-condition witness. Budget <=3.
+NEXT tFIRSTCONTACT-VERIFY (VERIFICATION-ONLY — iteration 480 was
+KILLED rc=137 at wall budget MID-ROW after committing the port
+6157b36: contactPhase + VERBATIM event04/event08 strings + reciprocal
+pair latch + 4 pins, tree green 650/650. DO NOT re-derive the law
+(S1-S7 cited docs/re/_wip_tFIRSTCONTACT.md; strings verbatim from
+vendor tables; S7 SA_KnowRaces pre-contact MEASURED NEGATIVE over
+three sweeps -> the Hanshak-from-turn-1 expectation is a USER-VS-
+VENDOR ruling (queued for the D35 page), NOT a code gap). OWED: run
+scripts/tFIRSTCONTACT_mutate.sh (drop reciprocal -> pin1; seed from
+ability_==KnowRaces -> pin4; fire-every-arrival -> pin2), then the
+live witness (arrival at alien star -> event04 once; theirs at ours ->
+event08; repeat -> silence). If a mutation SURVIVES, fix minimally.
+Budget <=1.
 THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
 (derive the vendor title-menu save entry law — likely it opens the save-game
 window 2savegam; wire + pin); LOAD button background = a known-unused image
