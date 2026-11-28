@@ -265,6 +265,37 @@ instrument one 2000t seed-3 run's per-owner ind_ + launch-gate inputs
 gate goes permanently false. RUN IT AFTER tAI-DIPFIX: the dip fix changes
 the economy-of-war dynamics the freeze lives in; measuring first would
 audit a bug artifact. Budget <=1.
+THEN tGROW-1 VENDOR POP-GROWTH WITNESS (D35: tBUILD-LOCK closure
+a28bc31 is PROVISIONAL — it replayed OUR counter law; the vendor-side
+witness was never run). MEASURE ON THE VENDOR: fresh campaign(s)
+(production ring if alive via t439 recovery, else scratch DOSBox-X),
+PLAYER-owned home world, read the growth counter + pop every turn for
+~30 turns (debugger read of the planet record fields cited in
+PLANETALLOC/income-law; scripts/r1_pros_growth.py exists — extend to
+PLAYER-owned planets per the wip H1 note). DECIDE: if vendor pop
+steps every 2-4 turns at pros 1, OUR storedProsFor (pop>>2 deduction,
+50-wrap, campaign.cpp:1071-1082) is WRONG — fix the increment law,
+re-run the tBUILD-LOCK replay (lock must dissolve), pins. If vendor
+genuinely steps ~50 turns at pros 1, write the measured numbers into
+the wip doc and ONLY THEN queue the KEEP-vs-SOFTEN ruling for the
+user. Budget <=2. NO ruling-page item until this runs.
+THEN tHANS-1 HANSHAK DISCOVERED-FROM-START (D35 user law verbatim:
+"they're available to be talked to - they've been discovered... When
+the player plays as the Hanshaks, they can see all the AI opponents
+from the beginning"). S7 swept the ABILITY-byte code consumers and
+came up negative but EXPLICITLY banked two residues: the .dip/scenario
+DATA side (0x4460f writes row+0x19d; init writer 0x3e69c stores 0 —
+but check the scenario seed path that runs AFTER for ability-4 races,
+and the dipState seed in fresh saves: the 200-save diplomacy corpus
+ALREADY EXISTS, re-read it for whether pairs vs an ability-4 race sit
+at state!=0) and NO LIVE HANSHAK SESSION EVER RUN. Steps: (1) corpus
+re-read for ability-4 pairs' state bytes; (2) LIVE scratch session
+vs/with Hanshaks: diplomacy chooser at t1 — can the player open comms
+with Hanshaks? as Hanshaks — are all races selectable? (3) if both
+NEGATIVE, do NOT silently keep the state-0 gate: write the cited
+evidence into _wip_tHANS1.md and queue the user ruling (his law vs
+vendor law = his call). If POSITIVE, derive where the state is set
+and port it. Budget <=2.
 THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
 (derive the vendor title-menu save entry law — likely it opens the save-game
 window 2savegam; wire + pin); LOAD button background = a known-unused image
