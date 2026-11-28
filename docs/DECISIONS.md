@@ -893,3 +893,40 @@ Phoebe every time => name assignment is not being randomized per game
 (or mapgen is deterministic where the vendor randomizes). Derive the
 vendor name-assignment law (names.txt draw order vs RNG per game).
 Repro: dense+7 exits t20 for BOTH Chamachies and Minions.
+
+## D34 — PLAYTEST 2 (USER, 2026-11-27, verbatim, out-of-band)
+
+> I did survive past 20 days, and it was able to complete a factory.
+> However, it won't let me build any more structures after that. The
+> planet tiles are better, but still not right - it's correctly showing
+> the smaller squares on the non-adjacent tiles now, but it's still
+> drawing the larger grey squares around them, where it shouldn't be.
+> Orbital squares still smash the CPU to hover or interact with.
+> Research screen is looking better, but since I can't build a
+> laboratory, I can't test how well research works. One small detail -
+> if the Hanshaks are in the game, the player should be able to
+> communicate with them from the beginning, since due to their special
+> ability. Exiting to the title screen and re-entering the game does
+> work correctly. At the title screen, the save game button does
+> nothing, and the load game button has incorrect background art -
+> another one of those "not used anywhere, leave as a historical
+> curiosity" pieces.
+
+(also D34-pre: compile warning 'out' set-but-unused campaign.cpp:2204
+FIXED same turn; and the FIRST contact transmission law from the
+prior message: an invading ship must first trigger the "unidentified
+ship ... transmission from an unknown species" FIRST-CONTACT event
+before capture is possible — queued with Hanshak always-contactable
+special ability.)
+CONFIRMED FIXED by user: day-20 exit (survived + factory completed);
+eject-to-title window reuse works.
+OPEN ROWS: tBUILD-LOCK (no 2nd structure after factory completes —
+build-order slot law?); tPL-V1g (large grey squares STILL drawn around
+small pips on non-adjacent tiles — tPF-3 shipped the small pip but
+did not remove the big square on those tiles); tPF6-CPU (orbital
+hover CPU peg — REOPENED, user still hits it); tLAB (laboratory
+buildable — may be the same defect as tBUILD-LOCK); tFIRST-CONTACT
+(arrival transmission event gates capture; Hanshak ability =
+contactable from turn 1); tTITLE-SAVE (save button dead) +
+tTITLE-LOAD-ART (load screen background = a known-unused image; the
+4-loadgam-record census was wrong or the wrong record picked).
