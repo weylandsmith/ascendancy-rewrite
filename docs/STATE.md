@@ -233,7 +233,59 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tADJ-BRANCH (control-plane, zero capture; SECOND pass — the tCITE-AUDIT
+NEXT tBUILD-LOCK SECOND STRUCTURE (D34, TOP — "it won't let me build
+any more structures after [the factory]"; blocks the laboratory and
+thus ALL research testing). Diagnose the chain end-to-end on a live
+scratch game (r1_ui_walk pattern): after factory completion, click an
+adjacent tile -> popup -> Build -> list: does the list open? empty?
+rows inert? Suspects (in order): (a) the armed-cell/slot law —
+tPF-6b/6a shipped skip-5 + free-pop-at-list-time + never-above-empty:
+maybe the completed factory never FREES its build slot (completion
+path doesn't clear the armed cell), or the slot is consumed per-
+PLANET not per-tile; (b) tPF-6a monotonicity guard over-firing;
+(c) adjacency law post-completion (factory counts as structure —
+neighbors should now be orderable). Derive the vendor completion law
+(structure done -> what state flips; the build-order record fields in
+PLANETALLOC docs) and fix the ROOT. PIN: scripted walkthrough factory
+complete -> SECOND structure ordered same session; lab explicitly
+buildable when researched-path ready. Budget <=3 (CONT cycle).
+THEN tPL-V1g NO BIG SQUARE ON NON-ADJACENT (D34: small pips correct
+now, but the LARGE GREY squares are STILL drawn around them). tPF-3
+law: inset 64x31 iff !rock && (own|active-nbr), ELSE tiny 12x6 — the
+ELSE branch evidently draws BOTH (big underlay + pip). Find our
+overlay paint site, make the big-inset branch strictly exclusive of
+the tiny branch; witness: non-adjacent tile crop has pip and NO big
+square edges (disjoint-geometry test pattern from tPF-3b F7). Budget
+<=1.
+THEN tPF6-CPU ORBITAL HOVER REOPENED (D34: "Orbital squares still
+smash the CPU to hover or interact with" — the t419-family stall
+still lives). Profile the hover path (per-frame recompute of the
+orbital/PLRES column? full-screen repaint on every mousemove?); fix
+at the mechanism (cache/partial-repaint), pin: hover-100-moves frame
+cost bounded (frame-time ceiling test on :99 headless). Budget <=2.
+THEN tFIRST-CONTACT (prior user message + D34): a ship arriving in an
+inhabited system for the FIRST time must fire the vendor first-contact
+event ("...unidentified ship has arrived in the <system>...
+transmission from an unknown species" — the user's memory; find the
+real string in the vendor string tables, cite the id) BEFORE any
+capture is possible; derive the vendor arrival-notification law from
+the fleet-arrival handler (same chain as FUN_0003a174) — first vs
+repeat arrival, per owner pair. Hanshak special ability: contactable
+from game start (their ability byte/first-contact table leg — derive
+from the ability law docs; pin: Hanshak in game -> communication
+possible turn 1 without prior contact event). Capture gating: our
+D33 module/shield law stays; the contact event is the missing
+PRE-condition witness. Budget <=3.
+THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does
+nothing (derive the vendor title-menu save entry law — likely it
+opens the save-game window 2savegam; wire + pin); LOAD button
+background = a known-unused image ("historical curiosity" family —
+the tA2 four-full-frame census named 2savegam/4loadgam; evidently the
+WRONG record or a curiosity image is blitted: re-verify which record
+the vendor load screen paints from windows.txt LOAD entry, cite,
+ship). Budget <=2.
+THEN continue prior NEXT:
+tADJ-BRANCH (control-plane, zero capture; SECOND pass — the tCITE-AUDIT
 hygiene slot was SPENT 2026-11-27, see LANDED below; never re-run a spent
 audit class). grep -n "ADJ OQ-\|ADJ D3" docs/DECISIONS.md FIRST (the loop's
 BRANCH-2 wake grep is the "USER:" prefix):
