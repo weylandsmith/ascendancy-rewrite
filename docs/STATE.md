@@ -233,28 +233,38 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tAI-AGGRESSION (AUDIT THE POST-tAI-LAUNCH WAR + FREEZE PATTERN —
-ZERO capture; the fix WORKED (AI builds yards, launches, expands, conquers
-the bot) and exposed two follow-ups this loop owns. FACTS (measured
-2026-11-28, docs/re/_wip_tAI-launch.md S4/S5): seed 23 shows FLUDENTRI
-declares war t143, KAMBUCHA t185, Orfa t250, Minions t299 — before any
-grievance the port can name; and seeds 3/5/31 end UNRESOLVED past 4000t
-with star counts FROZEN from ~t1000 (AI stops launching: economy stall?
-lane-blocked? emergency-period starvation?). FIRST PROBE (war): read the
-cited chooser law (diplomacy.cpp chooser 0x447ba family, diplomacy.md)
-against the corpus dip-state rows at LOW turns (existing playcap saves,
-zero capture) — is no-grievance early war FAITHFUL chooser behaviour or a
-second unmodelled channel? FIRST PROBE (freeze): instrument one 2000t
-seed-3 run's per-owner ind_ + launch-gate inputs (temporary print, removed
-before ship, tFIRSTCONTACT FC_DEBUG precedent) and name which gate goes
-permanently false. STRICT-CLOSE: each half closes only with cited
-measurement; a plausible story keeps the audit open. Consequence chain:
-the headless bot is conquered by ~t500 on most seeds (PLAYTHROUGH
-re-recorded; gate 3l amended HONESTLY — no Control exemplar exists
-post-fix, every recorded Control run was played against 1-star statues);
-the user's live feel ('galaxy too passive' vs 'impossible') grades here.
-Budget <=2 sessions (war-half first: it is the diplomacy-law question;
-freeze-half second).
+NEXT tAI-DIPFIX (PORT THE CITED MOOD-DRIFT LAW FUN_0003ef2c — docs/re/
+diplomacy.md §23 is COMPLETE LAW, this is pure engine build + pins +
+mutations, ZERO capture until the final witness). The tAI-AGGRESSION
+war-half LANDED 2026-11-28 with cited measurement: the no-grievance early
+wars (t143/185/250/299, seed-INDEPENDENT — chooser draws no RNG) are a PORT
+DIVERGENCE, not vendor law; the vendor drift writer fires only on turn%10,
+uses the RAW un-normalised sine blend clamped to [BIO_MAXNEGATIVE,
+BIO_MAXPOSITVE] with a +-0.5 round bias, adds the GOV term (+2/+1/-2 from
+ds:0x13bc4 == cfg_.govByte, already plumbed campaign.h:178), writes
+cumulatively per contacted cell, and the baseline is SEEDED AT CONTACT
+(§20.3), not at t1. FIX exactly those five legs in decideDipAction
+(diplomacy.cpp:205-252) + the t1 seed (campaign.cpp:290): (1) cadence
+turn%10, (2) drop the |coeff| normalisation, (3) drop the m*2 doubling, add
+the +-0.5 bias, (4) gov term, (5) contact-time seed (contactPhase already
+exists). PINS: per §23.4, at the MEASURED gov==1 no AI reaches DECLARE_WAR
+by drift alone in 4000t for the six race files (assert the six never-cross
+boundaries), and the clamp/bias/cadence legs each get a unit pin; MUTATE
+each leg (cadence 10->1, bias sign flip, gov term removal, contact-seed ->
+t1-seed) and CATCH every mutation (tAIl_mutate.sh pattern, restore md5
+verify, NEVER edit the mutated file mid-sweep — tAI-LAUNCH trap). WITNESS
+post-fix: 600t x 2 seeds headless — NO declared war before player hostility
+(the §23.5 consequence), AI still launches/colonises (tAI-LAUNCH behaviour
+unchanged: if launches BREAK, the dip fix touched launch-path state — stop,
+bank, re-queue). Then PLAYTHROUGH re-record honestly + gate 3l check
+(victory greps may shift; report, never fabricate). Budget <=2 sessions.
+THEN tAI-FREEZE (SECOND half of old tAI-AGGRESSION, keep the name): seeds
+3/5/31 end UNRESOLVED past 4000t with star counts FROZEN from ~t1000 —
+instrument one 2000t seed-3 run's per-owner ind_ + launch-gate inputs
+(temporary print, removed before ship, FC_DEBUG precedent) and name which
+gate goes permanently false. RUN IT AFTER tAI-DIPFIX: the dip fix changes
+the economy-of-war dynamics the freeze lives in; measuring first would
+audit a bug artifact. Budget <=1.
 THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
 (derive the vendor title-menu save entry law — likely it opens the save-game
 window 2savegam; wire + pin); LOAD button background = a known-unused image
@@ -288,14 +298,14 @@ grep is the "USER:" prefix):
     clean, say so plainly and stop. NEVER invent a capture (t178 +
     REFUTED-ROUTES); NEVER re-queue a spent class (citation audit tCITE
     SPENT; ledger/gate cross-audit already runs every gate).
-ORDERING: tAI-AGGRESSION is first because tAI-LAUNCH LANDED today and its
-two honest residuals (no-grievance early war; the 4000t freeze tail) are
-the fresh, zero-capture questions directly downstream of the shipped fix —
-and because the recorded victory mix (all Extinct) makes the loop's own
-smoke story weaker until one half gets cited. tTITLE-SAVE/LOAD stay second
-(small, independent, user-visible). Both OQ rows stay USER-gated with every
-capture route cited-dead, so branch (A) is the only real unlock; (B) keeps
-the loop green honestly until one lands.
+ORDERING: tAI-DIPFIX first because the drift law was DECODED and
+ADJUDICATED 2026-11-28 (§23) — the port's aggression model is a PROVEN
+divergence, it is the user-visible 'galaxy too aggressive' axis, and the
+law is fully in hand (zero RE risk, pure build). The freeze-tail audit
+follows it (same subsystem, cheaper after the fix). tTITLE-SAVE/LOAD stay
+next (small, independent, user-visible). Both OQ rows stay USER-gated with
+every capture route cited-dead, so branch (A) is the only real unlock; (B)
+keeps the loop green honestly until one lands.
 PARKED (do not run without the named ruling): TPF6-CPU-A (mooted by the
 shipped cadence), TPF7-C (user feel-grading), OQ-016/OQ-019 closures,
 D35(b) starvation softening, D34 Hanshak DEVIATION (any deviation needs the
@@ -395,6 +405,62 @@ own log line (grep -c the click line per press), the order log reads
 cell leaves projectOpen set (recovery = Escape to STATUS + row re-select,
 ui.cpp:899), repro scripts need a cleanup trap, and BIN/DATA must be
 env-overridable before an era-tree A/B is trusted (tPF-1c x11).
+
+LANDED tAI-AGGRESSION (WAR HALF) 2026-11-28 (VENDOR MOOD-DRIFT WRITER
+FUN_0003ef2c DECODED + PORT CHANNEL ADJUDICATED A DIVERGENCE — NO OQ ROW
+MOVED, open=[016,019] unchanged; docs/re/diplomacy.md §23 is the law):
+- SITTING CHECK FIRST: live-timeline.jsonl mtime 2026-11-26 00:30 predates
+  the last iteration -> assignment stood (no re-scan of new work).
+- WITNESS REPRODUCED OFFLINE, ZERO CAPTURE: decideDipAction arithmetic
+  replay over race00..race05 .dip values reproduces the headless log
+  EXACTLY (FLUDENTRI DW t143, KAMBUCHA t185, SNOVEMDOMAS PA t201, Orfa
+  t250, Minions t299) and the events are IDENTICAL across seeds 2/13/23/42
+  — the chooser draws NO RNG, diplomacy timing is seed-independent (banked
+  fact: one replay proves every seed). START_ATTITUDE > DECLARE_WAR 21/21
+  races and mood amplitude is +-1..5, so the wars REQUIRE the cumulative
+  write diplomacy.cpp:251 (att folded into baseline EVERY TURN); exhaustive
+  writer-set grep leaves no other channel pre-war (attack/invasion writers
+  need player hostility the log does not show). Replay shows the walk is
+  SECULAR (FLUDENTRI att -4844 @t4000), peace never returns — war one-way.
+- VENDOR LAW DECODED FROM THE BANKED t180 code0.txt (zero capture):
+  FUN_0003ef2c fires ONLY turn%10==0 (0x3ef35 idiv 0xa); theta=2pi*(turn
+  mod BIO_PERIOD)/BIO_PERIOD via the §9 u32>>0x16 alias (+0x1d5 sar 0x10 ->
+  word +0x1d7 — no slot ambiguity); RAW un-normalised blend
+  SX*sin(th)+SH*sin(th/2)+ST*sin(2th) (call 0x77556 -> 0x77514 fsin;
+  K=ds:0x1ffc=2pi, 0.5/2.0/-0.5/-2.0 at ds:0x2004..0x2010 ALL VERIFIED
+  from banked 41-45.sav), +-0.5 round bias, clamp [maxneg,maxpos], GOV
+  BIAS ds:0x13bc4 (0->+2, 2->-2, else +1; measured byte ==1), then ONE
+  CUMULATIVE frndint(0x76e08)+fistp write per contacted cell; player row
+  additionally stores a display mood word ds:0x7458c.
+- ADJUDICATION (strict-close): at the MEASURED gov==1 the vendor drift is
+  POSITIVE for all six races — under cited law NO AI reaches DECLARE_WAR
+  by drift at any turn<=4000; only gov==2 permits war (t~253/400/452/504,
+  not the port's turns). VERDICT: no-grievance early war is a PORT
+  DIVERGENCE (10x rate, normalised blend, invented m*2 rule, no gov term,
+  t1-seeded baseline vs vendor contact-seed §20.3). The t201 alliance is
+  the same defect pointing up. CORPUS CROSS-CHECK (scripts/
+  tAIag_war_corpus.py, 188,946 relation rows / 36 sessions): 16/16 vendor
+  1->2 WAR transitions are PLAYER-PARTY (earliest t887), 26/36 sessions
+  enter already-at-war, ZERO AI-initiated wars; drift census n=1055 mean
+  |d|=4.35 with row-uniform deltas (per-RACE-ROW writer shape, matches
+  23.3). Cadence histogram turn%10 FLAT — honest negative, the cadence
+  claim rests on the instruction-level law, autosave granularity can't
+  see it. §15's +3/interval Orfa drift is 3x pure-BIO: the BIO channel is
+  ONE contributor among cited ones, banked honestly; verdict unaffected
+  (no cited channel drives att DOWN at gov==1 without player hostility).
+- FREEZE HALF NOT RUN (needs temporary-print instrumentation; the dip fix
+  changes the dynamics the freeze lives in -> re-queued as tAI-FREEZE
+  AFTER tAI-DIPFIX, ordering rationale inline in NEXT ACTION).
+- LEDGER: no OQ row touched, nothing closed — the drift writer was new
+  law, it lands as diplomacy.md §23; the honest negative IS the result.
+  Code UNCHANGED this iteration (audit only). Suite untouched, gate green.
+- TRAPS BANKED: (1) a python replay of the shipped arithmetic is the
+  cheapest mechanism proof when the event stream is seed-independent —
+  check RNG-freedom FIRST, then one replay = N seeds; (2) the §9 u32>>0x16
+  alias law recurses: +0x1d5 loads are word +0x1d7, do NOT re-flag the §8
+  map as wrong before testing the alias; (3) drift-step census must dedupe
+  by (file,mtime_ns) AND compare per-cell deltas row-wise — a raw
+  per-transition histogram double-counts re-load echoes.
 
 LANDED tAI-LAUNCH 2026-11-28 (AI SHIPYARD CHANNEL ROOT-CAUGHT, PORTED,
 MUTATION-VERIFIED, LIVE-WITNESSED — NO OQ ROW MOVED, open=[016,019]

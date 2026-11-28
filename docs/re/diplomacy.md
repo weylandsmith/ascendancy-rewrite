@@ -887,3 +887,159 @@ Distilled law (all cites work/ascend_restored.bin; strings extracted/ascend00/he
   selector never builds a Shipyard, owners sit at 1 star) -- leg B is unit-
   pinned only; the star-latch SUPPRESS path likewise never fires live (all
   observed arrivals hit distinct stars). Honest negatives, not closures.
+
+
+## §23 — tAI-AGGRESSION: THE VENDOR MOOD-DRIFT WRITER IS DECODED (FUN_0003ef2c);
+### THE PORT'S EARLY-WAR CHANNEL IS A DIVERGENCE, NOT FAITHFUL CHOOSER LAW
+### (2026-11-28, zero capture)
+
+Task: post-tAI-LAUNCH the port declares war on the player at t143
+(FLUDENTRI), t185 (KAMBUCHA), t250 (Orfa), t299 (Minions) with no grievance
+it can name. Question: faithful vendor behaviour, or a second unmodelled
+channel? ANSWERED BOTH WAYS with cited measurement.
+
+### 23.1 The witness is deterministic (zero re-run)
+/tmp/ailaunchB_{2,13,23,42}.log (existing post-fix runs): the four
+declare-war turns and the t201 SNOVEMDOMAS alliance are IDENTICAL on all
+four seeds. The chooser path draws no RNG, so diplomacy timing is
+seed-independent — banked as a fact, it also means one replay proves the
+mechanism for every seed.
+
+### 23.2 The port mechanism (static, cited)
+START_ATTITUDE > DECLARE_WAR for 21/21 races (measured dump of every
+raceNN.dip; envelope 310..620 vs 130..450, §1). A ONE-SHOT mood overlay of
++-1..+-5 therefore cannot reach a threshold from the starting baseline, so
+the witnessed wars require the delta to ACCUMULATE: decideDipAction
+(rewrite/src/game/diplomacy.cpp:222-251) computes att = st->attitude +
+int(mood(turn)) (doubled when m<0), tests thresholds on att, and then
+`st->attitude = att` — the per-turn mood delta is folded into the baseline
+EVERY TURN. Complete persistent attitude-writer set (grep, exhaustive):
+init-at-START (campaign.cpp:290), decideDipAction:251, applyAttackDipCost
+(campaign.cpp:2460, needs a player attack), guaranteeWarOnInvasion (2498,
+needs an invasion). The seed-23 log has zero attack/invasion events before
+t143, so :251 is the only channel that could have fired. Offline replay of
+the exact arithmetic over race00..race05 reproduces the witness 5/5:
+FLUDENTRI DW t143, KAMBUCHA t185, SNOVEMDOMAS PA t201, Orfa t250, Minions
+t299 — and SNOVEMDOMAS BA t628 then DW t648. The replay also shows the walk
+is SECULAR, not oscillation: FLUDENTRI attitude reaches -4844 by t4000, and
+NO race ever emits ProposePeace again (war is one-way forever).
+
+### 23.3 The VENDOR writer: FUN_0003ef2c (0x3ef2c..0x3f11d; the ONLY call
+### site `call 0x3ef2c` in the retained code0.txt window [0x14bb0,0x82bb0)
+### is 0x3ea7c, inside the per-race turn chain 0x3ea75/0x3ea7c/0x3ea83/0x3ea8a)
+Disassembled from the banked work/r1/t180/code0.txt (t180 retained dump —
+no new capture). Law, each leg a cited instruction:
+- CADENCE 0x3ef35: `mov eax,ds:0x12e10 / idiv 0xa / test edx,edx / jne
+  epilogue` — the drift fires ONLY on turn % 10 == 0.
+- PHASE 0x3ef4e..0x3ef63: `mov esi,[rec+0x1d5] / sar esi,0x10` — the §9
+  u32>>0x10 ALIAS law applies exactly as before (+0x1c5 dword >> 16 == word
+  +0x1c7 = NEG_PLAYER_TURNS): the divisor is WORD[+0x1d7] = BIO_PERIOD per
+  the §8 positional map. NO slot ambiguity (the earlier draft of this
+  section got it wrong; the alias reading is the only one consistent with
+  §8 AND with the values — START_ATTITUDE would make theta a constant).
+  `idiv` remainder -> fild: theta = 2*PI * (turn mod BIO_PERIOD) /
+  BIO_PERIOD.
+- BLEND 0x3ef93..0x3f000: fld [rec+0x1dd]/[+0x1e1]/[+0x1e5] (BIO_SIN_X,
+  HALF, TWICE floats per §8) each multiplied by sin(theta * K') via
+  call 0x77556 (-> 0x77514 fsin loop), K=ds:0x1ffc=2*PI [verified from
+  banked saves], the half-term angle scaled by ds:0x2004=0.5, the twice-term
+  by 2.0 (ds:0x2008) — i.e. blend = SX*sin(th) + SH*sin(th/2) + ST*sin(2th).
+  NO coefficient-normalisation anywhere (the port divides by |SX|+|SH|+|ST|;
+  the vendor does not).
+- CLAMP 0x3f004..0x3f061: if blend < 0 add ds:0x200c=-0.5 else add
+  ds:0x2004=+0.5 (round-to-nearest bias), then clamp ABOVE by
+  fild WORD[rec+0x1d9] (BIO_MAXPOSITVE) and BELOW by fild
+  WORD[rec+0x1db] (BIO_MAXNEGATIVE).
+- GOV BIAS 0x3f086..0x3f0b3: byte ds:0x13bc4 (the government byte, §17):
+  ==2 -> add ds:0x2010=-2.0; ==0 -> add ds:0x2008=+2.0; else -> fld1 (+1.0).
+  [verified constants: 41-45.sav all carry 2.0, 0.5, 2.0, -0.5, -2.0 at
+  ds:0x1ffc..0x2010, gov byte ==1.]
+- WRITE-BACK 0x3f0d4..0x3f114: loop over WORD ds:0x13b98 (race count, ==4
+  in the n=4 playcap campaign), skip cells with state byte [ebx+0x1c0]==0
+  (NO CONTACT) or alive-chain [row*0x1ee+0x12e19]!=0, and for each surviving
+  cell: fild WORD[ebx+edx*2+0x1b2], fadd the blend+bias, call 0x76e08
+  (frndint round-to-nearest, income-law.md:52), fistp back into the SAME
+  WORD. THE WRITE IS CUMULATIVE — exactly one CUMULATIVE ADD per cadence
+  tick, applied to every contacted cell of the race row.
+- The player's own row additionally stores the blend at 0x3f06f..0x3f080
+  (ds:0x7458c) when [rec]==ds:0x7458e (the human player index) — a display
+  mood word, not a relationship write.
+
+### 23.4 ADJUDICATION: the port channel is a DIVERGENCE
+Simulating FUN_0003ef2c verbatim (cadence 10, clamp, gov bias) from
+START_ATTITUDE with contact at t1, mean drift per cadence tick:
+  race          START  DW    gap   gov0(+2)  gov1(+1, measured)  gov2(-2)
+  Minions         340  290    50   +2.03      +1.03              -1.97
+  SNOVEMDOMAS     340  250    90   +2.01      +1.01              -1.99
+  Orfa            420  210   210   +2.01      +1.01              -1.99
+  KAMBUCHA        350  250   100   +2.02      +1.02              -1.98
+  HANSHAKS        440  150   290   +2.19      +1.19              -1.81
+  FLUDENTRI       380  300    80   +2.00      +1.00              -2.00
+At the MEASURED gov byte (==1) the vendor drift is POSITIVE for every race:
+under the cited law no AI in the seed-23 campaign can EVER reach
+DECLARE_WAR by mood drift, at any turn <= 4000. Only the gov==2 bias makes
+war reachable, and then at t~253/400/452/504 (Minions/FLUDENTRI/
+SNOVEMDOMAS/KAMBUCHA) — not the port's t143/185/250/299, and the port fires
+at those turns with gov==1-equivalent arithmetic. The port's error class:
+(a) it accumulates EVERY turn instead of every 10th (10x rate), (b) it
+normalises the blend by the coefficient sum (shrinking per-tick magnitude to
++-1..5 instead of +-up-to-5 raw with the +-0.5 round bias), (c) it doubles
+negative mood (`m*2`, an [inferred] rule) where the vendor's asymmetry is
+the +-0.5 rounding bias plus the gov term, (d) it has no gov-bias term at
+all, and (e) its drift starts at t1 against a baseline the vendor only
+seeds AT CONTACT (§20.3). The t201 SNOVEMDOMAS alliance is the same defect
+in the positive direction (the port crosses PROPOSE_ALLIANCE=760 from
+START=340 in 200 turns; the vendor needs +420).
+CORPUS CROSS-CHECK (scripts/tAIag_war_corpus.py, 188,946 relation rows / 36
+sessions, zero capture): every 1->2 (PEACE->WAR) transition in the vendor
+corpus is PLAYER-PARTY (16/16, earliest t887, median t1038); 26/36 sessions
+enter already at war; ZERO AI-initiated AI->player or AI->AI war
+transitions in trusted rows. Unattended drift step census at state-1 cells:
+n=1055 steps, mean |d|=4.35, dominant single step -1 (362 positive / 693
+negative), steps shared uniformly across a whole row (635/692 row-events
+have one delta for all drifting cells — matching a per-RACE-ROW writer,
+i.e. 23.3's shape). MAGNITUDE HONESTY: §15 measured Orfa unattended drift
+at ~+3 per 10-turn interval, 3x the pure-BIO rate (+1.0/cadence at gov==1),
+and the corpus census net is NEGATIVE (attack marks -20, alliance breaks) —
+so the BIO channel of 23.3 is ONE contributor among cited others (§9 trade
+bumps, §17 attack cost), not the whole attitude economy. That does not move
+the verdict: NO cited vendor channel drives attitude DOWN toward
+DECLARE_WAR at gov==1 from a contact-seeded baseline without player
+hostility, while the port's does on its own at t143.
+The raw cadence histogram is flat over turn%10 because
+the playcap autosave cadence is ~5-10 turns and the corpus samples turns
+1086-1335 densely only inside sittings — the cadence claim rests on the
+instruction-level law (0x3ef35), not on the histogram; the histogram is
+reported as-is, honestly.
+VERDICT (strict-close discipline): the war-half question is ADJUDICATED —
+no-grievance early war is NOT faithful chooser behaviour; it is the port's
+own un-cited cumulative mood-walk channel. The chooser's shape (no
+grievance input: state + attitude + tech-word + RNG cadence, §7) remains
+faithful; the ATTITUDE FEED is not. Nothing closes an OQ row (no OQ covers
+the drift writer; the law lands here as §23).
+
+### 23.5 WHAT THE FIX IS (and what it is NOT)
+Fix is NOT re-tuning the sine to delay the wars — that would be curve-
+fitting. The cited-law fix: (1) gate decideDipAction's attitude write to
+turn % 10 == 0 (cadence 0x3ef35), (2) drop the coefficient-sum
+normalisation and the m*2 doubling, apply raw blend clamped to
+[bioMaxNegative, bioMaxPositive] with the +-0.5 round bias, (3) add the gov
+term (+2/+1/-2 from cfg_.govByte, already plumbed, campaign.h:178),
+(4) seed attitude at CONTACT, not at t1 (§20.3; campaign.cpp:290 currently
+seeds at game start). Under (1)-(4) with the measured gov==1, AI mood drifts
+UP and early war disappears entirely — the AI then declares war only via the
+OTHER cited channels (guaranteeWarOnInvasion 0x3a25a, applyAttackDipCost
+0x43a4c, third-party rungs §7), which is exactly what the vendor corpus
+shows (16/16 player-party wars, zero AI-initiated). CONSEQUENCE for the
+user's feel-grading question: post-fix the galaxy should read peaceful
+until provoked, matching the vendor. This is ENGINE BUILD (port the law,
+pin it, mutate it) — queue as tAI-AGGRESSION-FIX; NOT done in this
+iteration (one task per loop rule).
+OPEN RESIDUES (honest): (i) the vendor's per-cell WRITE loop skips
+cells with [row*0x1ee+0x12e19]!=0 (alive-chain) — semantics unmodelled
+(OQ-023 territory, closed enum but chain field unmapped); (ii) the corpus
+histogram cannot confirm turn%10 (autosave granularity), cited statically
+only; (iii) whether the vendor's tech-word gate (§7 DAT_00013b9c hi>2) ever
+BLOCKS a declaration in play is unmeasured (no live AI declarations exist in
+the corpus to check against); (iv) the ds:0x7458c player mood word's UI
+consumer is undecoded (display-only assumption, not cited).
