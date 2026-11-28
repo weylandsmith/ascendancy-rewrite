@@ -2705,3 +2705,51 @@ the S9 disk-fill law reads (docs/re/research.md S9(e)).
   FINITE (Extinct t303 re-captured into docs/PLAYTHROUGH.md). SEAM
   TRSV2w-A: the port KEEPS progress across a re-queue; vendor zeroes it
   whenever the target word reads 0xffff (0x46b90 leg unmodelled).
+
+## tBUILD-LOCK FREE-POP STARVATION LAW (D34; CLOSED MEASURED 2026-11-27)
+
+User symptom: "it won't let me build any more structures after [the
+factory]". MEASURED END TO END — the lock is the vendor's own free-pop
+economy on the pop-2 home world, reproduced identically by the port; NO
+port defect exists in any leg.
+
+- +0x4c PENDING LAW MEASURED (scripts/_probe_tbuildlock_pending.py, 15
+  r1deep/r1 runs): over ALL 280 banked samples with pending(+0x54) != 0xff,
+  used(+0x4c) == ACTIVE-UPOP-sum + UPOP(pending) — 280/280; the exclusive
+  alternative used==ACTIVE-UPOP scores 0/280. The checker leg-B addback
+  (0x383b3) therefore nets the ORDER budget pop - used(+0x4c) to
+  pop - ACTIVE-used: EXACTLY the port expression (planetview.cpp:99-101).
+  240/280 show used == pop WITH a pending order (AI homes queueing
+  Factory/Agriplot at pop 2): the vendor runs colonies at FREE-POP ZERO
+  during a build; a concurrent second order is the vendor's own 0x388e2/
+  0x388f7 silent-reject shape. [verified]
+- LOCK SHAPE (replay probe rewrite/tests/probe_tbuildlock.cpp, seed 2024,
+  vendor data): home pop 2, CB UPOP 1 + Factory UPOP 1 == pop from
+  completion (t=30) onward: projectOptionsFor(-1) EMPTY, popup ids "51"
+  only (the vendor single-button "OK" path, planetwin.cpp 0x3d684), every
+  orderProject rejects. REQUIRES and placement are LEGAL throughout — the
+  refusal is the pop leg alone (pin buildlock_is_pop_leg_not_requires_tbl1).
+- UNLOCK CADENCE MEASURED: player-home +0x48 word == 1 on 298/298 banked
+  player-owned samples; growth counter += word (+1 more for NON-player owner
+  when word<4 — the corpus transitions below), wrap DAT_000066e4=50. LIVE
+  pop transitions 4/4 (r1deep-20261007-224831, Hannibal III/Albireo I/
+  Phoebe I/Vernunft I): pop 3->4 counter 48->0 between turns 40-41 == the
+  +2 AI cadence exactly. No player-home step exists by turn 42 in ANY banked
+  run; word-1 cadence => pop 2->3 at ~turn 50 (replay: t=50). The moment
+  free-pop >= 1 the list re-arms (5 rows) and the second structure orders
+  and BUILDS (pin second_structure_growth_law_tbl1; suite 635->637,
+  MUTATION 3/3 CAUGHT: M1 order-gate leg removed 3 fails, M2 fill-list leg
+  removed 35 fails, M3 growth accrual removed 571 fails).
+- MITIGATION IS THE VENDOR'S OWN: Agriplot first (PROS 2 -> display word 3)
+  pulls the pop step to t=37 (replay); the AI homes queue Agriplot at pop 2
+  for exactly this (pend==1 census 180/280).
+- OWNER-BYTE PITFALL BANKED: the planet-record owner byte is name+0x33 ==
+  record+0x57 (savegame.md:123), NOT +0x12; scripts/r1_pros_growth.py:70
+  filters on +0x12==0xFF which is vacuous (+0x12 is inside the channel-word
+  region). Census here used +0x57.
+- CODE SITE: no delta — the port already implements this law (orderProject
+  0x388f7 gate, projectOptionsFor leg B, growth pass campaign.cpp:1071-1084).
+  The port's kBuildOrder auto-queue for owner 0 remains a DOCUMENTED default
+  (campaign.cpp:1136, S-T342 disposition; test_econres_t274.cpp:206 names it).
+  UX question (whether to keep the vendor's ~50-turn starvation) is a USER
+  ruling, queued in DECISIONS.md — NOT a strict-close item.

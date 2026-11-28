@@ -233,71 +233,56 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tBUILD-LOCK SECOND STRUCTURE (D34, TOP — "it won't let me build
-any more structures after [the factory]"; blocks the laboratory and
-thus ALL research testing). Diagnose the chain end-to-end on a live
-scratch game (r1_ui_walk pattern): after factory completion, click an
-adjacent tile -> popup -> Build -> list: does the list open? empty?
-rows inert? Suspects (in order): (a) the armed-cell/slot law —
-tPF-6b/6a shipped skip-5 + free-pop-at-list-time + never-above-empty:
-maybe the completed factory never FREES its build slot (completion
-path doesn't clear the armed cell), or the slot is consumed per-
-PLANET not per-tile; (b) tPF-6a monotonicity guard over-firing;
-(c) adjacency law post-completion (factory counts as structure —
-neighbors should now be orderable). Derive the vendor completion law
-(structure done -> what state flips; the build-order record fields in
-PLANETALLOC docs) and fix the ROOT. PIN: scripted walkthrough factory
-complete -> SECOND structure ordered same session; lab explicitly
-buildable when researched-path ready. Budget <=3 (CONT cycle).
-THEN tPL-V1g NO BIG SQUARE ON NON-ADJACENT (D34: small pips correct
-now, but the LARGE GREY squares are STILL drawn around them). tPF-3
-law: inset 64x31 iff !rock && (own|active-nbr), ELSE tiny 12x6 — the
-ELSE branch evidently draws BOTH (big underlay + pip). Find our
-overlay paint site, make the big-inset branch strictly exclusive of
-the tiny branch; witness: non-adjacent tile crop has pip and NO big
-square edges (disjoint-geometry test pattern from tPF-3b F7). Budget
-<=1.
-THEN tPF6-CPU ORBITAL HOVER REOPENED (D34: "Orbital squares still
-smash the CPU to hover or interact with" — the t419-family stall
-still lives). Profile the hover path (per-frame recompute of the
-orbital/PLRES column? full-screen repaint on every mousemove?); fix
-at the mechanism (cache/partial-repaint), pin: hover-100-moves frame
-cost bounded (frame-time ceiling test on :99 headless). Budget <=2.
+NEXT tPL-V1g NO BIG SQUARE ON NON-ADJACENT (D34, TOP — "correctly showing
+the smaller squares on the non-adjacent tiles now, but it's still drawing the
+larger grey squares around them, where it shouldn't be"). tPF-3 law: inset
+64x31 iff !rock && (own|active-nbr), ELSE tiny 12x6 — the ELSE branch
+evidently draws BOTH (big underlay + pip). Find our overlay paint site
+(planetview/planetwin tile-overlay draw; grep the 64x31/12x6 pair), make the
+big-inset branch STRICTLY exclusive of the tiny branch; witness: non-adjacent
+tile crop has pip and NO big square edges (disjoint-geometry test pattern
+from tPF-3b F7 — scripts/tplv1f_mutate_census.sh precedent for mutation).
+ZERO capture (port-side paint law already cited tPF-3/tPF-3b); Budget <=1.
+THEN tPF6-CPU ORBITAL HOVER REOPENED (D34: "Orbital squares still smash the
+CPU to hover or interact with" — the t419-family stall still lives). Profile
+the hover path (per-frame recompute of the orbital/PLRES column? full-screen
+repaint on every mousemove?); fix at the mechanism (cache/partial-repaint),
+pin: hover-100-moves frame cost bounded (frame-time ceiling test on :99
+headless). Budget <=2.
 THEN tFIRST-CONTACT (prior user message + D34): a ship arriving in an
-inhabited system for the FIRST time must fire the vendor first-contact
-event ("...unidentified ship has arrived in the <system>...
-transmission from an unknown species" — the user's memory; find the
-real string in the vendor string tables, cite the id) BEFORE any
-capture is possible; derive the vendor arrival-notification law from
-the fleet-arrival handler (same chain as FUN_0003a174) — first vs
-repeat arrival, per owner pair. Hanshak special ability: contactable
-from game start (their ability byte/first-contact table leg — derive
-from the ability law docs; pin: Hanshak in game -> communication
-possible turn 1 without prior contact event). Capture gating: our
-D33 module/shield law stays; the contact event is the missing
-PRE-condition witness. Budget <=3.
-THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does
-nothing (derive the vendor title-menu save entry law — likely it
-opens the save-game window 2savegam; wire + pin); LOAD button
-background = a known-unused image ("historical curiosity" family —
-the tA2 four-full-frame census named 2savegam/4loadgam; evidently the
-WRONG record or a curiosity image is blitted: re-verify which record
-the vendor load screen paints from windows.txt LOAD entry, cite,
-ship). Budget <=2.
+inhabited system for the FIRST time must fire the vendor first-contact event
+("...unidentified ship has arrived in the <system>... transmission from an
+unknown species" — find the real string in the vendor string tables, cite the
+id) BEFORE any capture is possible; derive the vendor arrival-notification
+law from the fleet-arrival handler (same chain as FUN_0003a174) — first vs
+repeat arrival, per owner pair. Hanshak special ability: contactable from
+game start (their ability byte/first-contact table leg — derive from the
+ability law docs; pin: Hanshak in game -> communication possible turn 1
+without prior contact event). Capture gating: our D33 module/shield law
+stays; the contact event is the missing PRE-condition witness. Budget <=3.
+THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
+(derive the vendor title-menu save entry law — likely it opens the save-game
+window 2savegam; wire + pin); LOAD button background = a known-unused image
+("historical curiosity" family — the tA2 four-full-frame census named
+2savegam/4loadgam; evidently the WRONG record or a curiosity image is
+blitted: re-verify which record the vendor load screen paints from
+windows.txt LOAD entry, cite, ship). Budget <=2.
 THEN continue prior NEXT:
 tADJ-BRANCH (control-plane, zero capture; SECOND pass — the tCITE-AUDIT
-hygiene slot was SPENT 2026-11-27, see LANDED below; never re-run a spent
-audit class). grep -n "ADJ OQ-\|ADJ D3" docs/DECISIONS.md FIRST (the loop's
-BRANCH-2 wake grep is the "USER:" prefix):
+hygiene slot was SPENT 2026-11-27; never re-run a spent audit class).
+grep -n "ADJ OQ-\|ADJ D3" docs/DECISIONS.md FIRST (the loop's BRANCH-2 wake
+grep is the "USER:" prefix):
 (A) A ruling block exists -> THAT is the task: apply it. accept-cited-dead on
-    OQ-019 = apply docs/re/_wip_t329.md S4 verbatim to the row (ruling is the
-    license); accept-cited-dead on OQ-016 = write the eight-leg unreachable
-    note (OPEN-QUESTIONS.md:269 + ships.md S52-S57 citations) and close per
-    the ruling's wording; name-a-new-capture-target = audit the named route
-    against REFUTED-ROUTES.md BEFORE spending anything (standing law below),
-    then queue or refuse in writing; D3 answer = rewrite this NEXT ACTION to
-    match (idle = say so plainly and stop; hygiene-loop = one audit per
-    session; stop = prepare the ship note).
+    OQ-019 = apply docs/re/_wip_t329.md S4 verbatim to the row; accept-cited-
+    dead on OQ-016 = write the eight-leg unreachable note (OPEN-QUESTIONS.md
+    :269 + ships.md S52-S57 citations) and close per the ruling's wording;
+    D35 answer (KEEP vs SOFTEN the vendor starvation) = apply the named
+    option: KEEP = append the disposition note under D35 and no code change;
+    SOFTEN = implement the named deviation WITH its own docs/re section (the
+    deviation must be labelled, never silently shipped); name-a-new-capture-
+    target = audit the named route against REFUTED-ROUTES.md BEFORE spending
+    anything, then queue or refuse in writing; D3 answer = rewrite this NEXT
+    ACTION to match (idle = say so plainly and stop).
 (B) NO ruling block -> the ONE remaining thin audit: a BLOCKED.md header-vs-
     REFUTED-ROUTES drift sweep (tOQ19-AUDIT already corrected the scripted-
     move header; sweep the REMAINING BLOCKED.md headers and the STATE.md
@@ -305,13 +290,17 @@ BRANCH-2 wake grep is the "USER:" prefix):
     clean, say so plainly and stop. NEVER invent a capture (t178 +
     REFUTED-ROUTES); NEVER re-queue a spent class (citation audit tCITE
     SPENT; ledger/gate cross-audit already runs every gate).
-ORDERING: the D2/D3 page shipped 2026-11-27 and serves :8613 (listener
-verified this session); DECISIONS.md mtime 2026-11-27 18:05 predates the
-page, so no ruling had landed at tCITE-AUDIT time. Both open rows are
-USER-gated and every capture route on them is cited-dead, so branch (A) is
-the only real unlock; (B) keeps the loop green honestly until one lands.
+ORDERING: tBUILD-LOCK CLOSED MEASURED this session (vendor free-pop
+starvation; income-law.md tBUILD-LOCK section; pins 637/637 mutation 3/3) —
+its only residue is the D35 UX ruling, which gates code only under option
+(b). tPL-V1g is first because it is zero-capture, port-side, and its law is
+already cited (tPF-3/tPF-3b) — cheapest real D34 win. Both OQ rows stay
+USER-gated with every capture route cited-dead, so branch (A) is the only
+real unlock; (B) keeps the loop green honestly until one lands.
 PARKED (do not run without the named ruling): TPF6-CPU-A (user throttle
-ruling), TPF7-C (user feel-grading), OQ-016/OQ-019 closures.
+ruling), TPF7-C (user feel-grading), OQ-016/OQ-019 closures, D35(b)
+starvation softening (any deviation needs the ruling first).
+
 NEW tCITE-AUDIT LAW (standing, 2026-11-27): a code-address citation is a
 CANDIDATE not a refutation until POSITIVELY contradicted — ghp5
 functions_full.tsv is an INCOMPLETE boundary oracle (holes: 0x52axx region,
@@ -407,6 +396,39 @@ own log line (grep -c the click line per press), the order log reads
 cell leaves projectOpen set (recovery = Escape to STATUS + row re-select,
 ui.cpp:899), repro scripts need a cleanup trap, and BIN/DATA must be
 env-overridable before an era-tree A/B is trusted (tPF-1c x11).
+
+LANDED tBUILD-LOCK 2026-11-27 (D34 TOP: "won't let me build any more
+structures after [the factory]" — CLOSED MEASURED, PORT FAITHFUL, ZERO
+CAPTURE SPENT):
+- Sitting check NEGATIVE (live-timeline.jsonl mtime 2026-11-26 00:30, older
+  than the last iteration; r1_t85g_sitting.py not run). Assignment stood.
+- STATIC REPLAY (rewrite/tests/probe_tbuildlock.cpp, seed 2024 + vendor
+  data): the D34 flow reproduces EXACTLY — factory completes t=30, free-pop
+  0, popup ids "51" (OK-only vendor shape), project list EMPTY, every order
+  rejects; pop steps 2->3 at t=50 (word-1 cadence) and the second structure
+  orders the SAME turn. Agriplot-first variant: word 3, pop step t=37.
+- CORPUS (scripts/_probe_tbuildlock_pending.py, 15 runs): +0x4c ==
+  ACTIVE-UPOP + UPOP(pending) 280/280 (alternative 0/280); 240/280 show
+  used==pop WITH a pending order — the vendor runs colonies at free-pop zero
+  mid-build; player-home PROS word == 1 on 298/298; 4/4 live pop transitions
+  counter 48->0 t40->41 == +2 AI cadence. Owner byte = record+0x57
+  (savegame.md:123); r1_pros_growth.py:70's +0x12 filter is VACUOUS (pitfall
+  banked).
+- D34 SUSPECTS REFUTED at mechanism: (a) slot-never-freed — armed cell clears
+  unconditionally on the pick leg (ui.cpp:1205-1207) and completion re-picks
+  (t43 law); (b) no monotonicity guard exists; (c) placementBlock legal on
+  every witnessed cell — refusal is the pop leg ALONE (pin
+  buildlock_is_pop_leg_not_requires_tbl1).
+- SHIPPED: pins rewrite/tests/test_secondstructure_tbl1.cpp (2 tests; suite
+  635->637/0/0; MUTATION 3/3 CAUGHT — M1 order-gate leg removed 3 fails,
+  M2 fill-list leg removed 35 fails, M3 growth accrual removed 571 fails).
+  NO game-logic delta (none was owed: every leg already matches cited law).
+- LAW BANKED docs/re/income-law.md "tBUILD-LOCK FREE-POP STARVATION LAW";
+  working detail docs/re/_wip_tBUILDLOCK.md; USER ASK queued as DECISIONS.md
+  D35 (KEEP the vendor starvation vs SOFTEN — only SOFTEN needs code).
+- LEDGER: no OQ row touched (tBUILD-LOCK is a D34 playtest row, not an OQ;
+  the open OQ-016/OQ-019 rows are untouched and stay USER-gated).
+
 
 LANDED tCITE-AUDIT 2026-11-27 (tADJ-BRANCH BRANCH (B): NO RULING BLOCK
 grepped in DECISIONS.md ("ADJ OQ-|ADJ D3" EMPTY; mtime 18:05 predates the

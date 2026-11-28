@@ -930,3 +930,24 @@ buildable — may be the same defect as tBUILD-LOCK); tFIRST-CONTACT
 contactable from turn 1); tTITLE-SAVE (save button dead) +
 tTITLE-LOAD-ART (load screen background = a known-unused image; the
 4-loadgam-record census was wrong or the wrong record picked).
+
+## D35 — tBUILD-LOCK MEASURED: THE LOCK IS THE VENDOR'S OWN ECONOMY (2026-11-27)
+
+>>> ASK (one line): keep the vendor's early-game starvation as-is, or soften
+>>> it in the port? (a) KEEP — faithful: on the pop-2 home world, after the
+>>> first UPOP-1 structure completes, free-pop is 0 and NOTHING is buildable
+>>> until the growth step at ~turn 50 (word-1 cadence; Agriplot-first pulls
+>>> it to ~turn 37 — the vendor's own answer, which the AI uses).
+>>> (b) SOFTEN — deviate from the original (name the change: e.g. home CB
+>>> UPOP 0, or word-1 -> word-2 growth, or pop 3 start) and we record the
+>>> deviation as a deliberate port choice with its own doc section.
+MEASURED (zero capture; full evidence docs/re/income-law.md
+"tBUILD-LOCK FREE-POP STARVATION LAW" + docs/re/_wip_tBUILDLOCK.md):
++0x4c == ACTIVE-UPOP + UPOP(pending) 280/280 banked samples; player-home
+PROS word == 1 on 298/298; 4/4 live pop transitions counter 48->0 == the +2
+AI cadence; replay reproduces the user's exact UI shape (popup "OK"-only,
+empty project list) from factory completion to the pop step, and the second
+structure orders the turn free-pop returns. No port defect in any leg —
+the slot-law and adjacency-law suspects in D34 are REFUTED at mechanism
+(pin buildlock_is_pop_leg_not_requires_tbl1). Pins shipped: 637/637,
+mutation 3/3.
