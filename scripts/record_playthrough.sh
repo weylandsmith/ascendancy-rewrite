@@ -44,6 +44,14 @@ capture() { # capture <name> <expected-substring> <cmd...>
 # Control resolve t1582 -> t1639 (MEASURED --campaign 4000: FINITE, not a
 # stall). Same precedent as T37/T40/T202B: pacing windows widen, the law bends
 # never. Run A (the gate's seed 2024) is unchanged: Extinct t1436.
+# tAI-LAUNCH (2026-11-28): the AI Shipyard channel (FUN_0003f758 branch 1,
+# docs/re/_wip_tAI-launch.md) made the AI actually build yards, launch and
+# EXPAND. Consequence for this recorder: there is no Control exemplar any
+# more — every recorded Control run was played against 1-star statues (the
+# defect). Seed 23 re-resolved Extinct t497 (KAMBUCHA conquest), seed 2024
+# Extinct t604; several seeds run UNRESOLVED past 4000t (tAI-AGGRESSION
+# audit owns that tail). Run titles below are as-recorded; the gate greps
+# for a victory, not a Control victory (amended in gate.sh 3l, same law).
 capture A "VICTORY"          "$BIN" --headless --campaign 1600 --seed 2024
 capture B "VICTORY"          "$BIN" --headless --campaign 2000 --seed 23
 capture C "VICTORY"          xvfb-run -a "$BIN" --campaign 1600 --seed 13
@@ -81,7 +89,7 @@ echo
 for r in A B C; do
   case $r in
     A) title="Run A — headless, seed 2024 (t295 home draw: Extinct t285 — uniform homes put real lethal neighbours on the player; the old spread-BFS never could)"; cmd="$BIN --headless --campaign 1600 --seed 2024";;
-    B) title="Run B — headless, seed 23 (Control exemplar; re-resolved under firstContactPhase — see the budget note above)";   cmd="$BIN --headless --campaign 2000 --seed 23";;
+    B) title="Run B — headless, seed 23 (tAI-LAUNCH: the AI expands and KAMBUCHA conquers — the old 'Control exemplar' was the AI-never-launches defect; see the note above)";   cmd="$BIN --headless --campaign 2000 --seed 23";;
     C) title="Run C — Xvfb/X11, seed 13";   cmd="xvfb-run -a $BIN --campaign 1600 --seed 13";;
   esac
   echo "## $title"

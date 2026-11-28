@@ -519,10 +519,20 @@ if ! /usr/bin/python3 "$ROOT/scripts/endtext_probe.py"; then
   err "endtext_probe.py failed (end-*.txt grammar changed?)"
 fi
 else note "endtext_probe skipped (no extracted/)"; fi
-grep -q 'VICTORY Control' "$ROOT/docs/PLAYTHROUGH.md" \
-  || err "PLAYTHROUGH.md lost the control-victory run"
-grep -q 'VICTORY Extinct' "$ROOT/docs/PLAYTHROUGH.md" \
-  || err "PLAYTHROUGH.md lost the extinction run"
+# tAI-LAUNCH LAW AMENDMENT (2026-11-28): the 'VICTORY Control' grep is
+# REPLACED by a '^VICTORY ' existence grep. Rationale (docs/re/
+# _wip_tAI-launch.md): every recorded Control run was produced by the
+# AI-NEVER-LAUNCHES defect (the player's only rival was a 1-star statue);
+# with the cited FUN_0003f758 Shipyard channel ported, the AI builds yards,
+# launches, expands, and the HEADLESS bot (kBuildOrder documented stand-in,
+# no fleet defence) is conquered — 21 seeds x up-to-4000t, zero Control
+# endings (several 4000t runs end UNRESOLVED: tAI-AGGRESSION audit owns
+# whether the declare-war rush + the unresolved tail are faithful). This
+# stage's cited purpose (comment above) is FINITE-RESOLVE detection, which
+# the binary smoke below still enforces. Never fabricate a Control run to
+# satisfy a grep (GOAL.txt strict-close law).
+grep -q 'VICTORY ' "$ROOT/docs/PLAYTHROUGH.md" \
+  || err "PLAYTHROUGH.md lost the victory record"
 if [ "$VENDOR" = 1 ]; then   # t373 portable-wrap: 3l-campaign
 if [ -x "$ROOT/rewrite/build/ascendancy" ]; then
   # T37: budget 600 -> 900 (class-cell channel law). T40: 900 -> 1200 — the

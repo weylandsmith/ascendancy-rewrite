@@ -1218,6 +1218,66 @@ void Campaign::buildPhase() {
         if (ind0 <= 0) continue;  // 0x3f146
         int usedPop = usedPopFor(s);  // +0x4c analogue: item-UPOP sum (t202b)
         const bool aiPick = (o != kPlayer);
+        // tAI-LAUNCH: FUN_0003f758 BRANCH 1 — THE AI SHIPYARD CHANNEL
+        // (sole caller 0x3f159, verbatim at the TOP of the selector right
+        // after the IND gate, BEFORE the demolish channels; return 1 ->
+        // caller returns, i.e. the channel CONSUMES the selector turn).
+        // The need-class scorer loop is bound at [0x73e3c]==22 (T271 item
+        // 3, live-measured), so item 22 Shipyard can ONLY enter an AI queue
+        // here — without this branch the AI never builds a yard, never
+        // passes the expansionPhase launch gate (ships.md S5), and sits at
+        // one star forever (measured 2026-11-28: 0 AI launches over 1600t
+        // x4 seeds). Gates verbatim (docs/re/_wip_tAI-launch.md S2/S3):
+        //  (a) 0x3f766: no Shipyard in the slot array (FUN_0003958c(22)
+        //      == 0xffff);
+        //  (b) 0x3f784: IND>=4 skips the vacancy test; IND<4 requires the
+        //      empty NON-rock NON-barren vacancy (+0x1c - +0x20 analog)
+        //      < 5 (roomy low-IND worlds defer to the scorer);
+        //  (c) 0x3f7a0: turn>0xaa OR gov==2 (gov byte ds:0x13bc4 measured
+        //      ==1 in 2108/2108 saves -> shipped-scenario path is the
+        //      turn>170 leg);
+        //  (d) 0x3f7b9: owner must have RESEARCHED tech row ds:0x741b5,
+        //      measured ==0 ("Orbital Structures", restree row 0) in
+        //      2108/2108 saves;
+        //  effect 0x3f7eb: queue item 22 (writer chain 0x38818; the cmd-2
+        //      activator free-pop leg is UNMAPPED, so no extra gate is
+        //      invented here) and consume the turn. Even a placement
+        //      failure consumes it (0x3875c returning 0xffff still yields
+        //      eax=1 at 0x3f7f9) — the rewrite queues at completion time,
+        //      same shape. AI-only: the selector never runs on human
+        //      planets (t341 [p+0x5a]==0 exclusion law). ZERO rng draws.
+        if (aiPick) {
+            const int yardId = itemId("Shipyard");
+            bool yardAbsent = yardId >= 0;
+            if (yardId >= 0)
+                for (int it : ps.items)
+                    if (it == yardId) { yardAbsent = false; break; }
+            if (yardAbsent) {
+                bool gateB = ind0 >= 4;
+                if (!gateB) {
+                    int vac = 0;  // (+0x1c)-(+0x20) analog (recalc law,
+                                  // income-law.md S6/T36 accounting)
+                    for (int c = 0; c < ps.surfaceCells; ++c) {
+                        if (ps.cellClasses[c] & 8 || ps.cellClasses[c] == 0)
+                            continue;
+                        bool occ = false;
+                        for (size_t k = 0; k < ps.items.size(); ++k)
+                            if (k < ps.itemCells.size() && ps.itemCells[k] == c)
+                                { occ = true; break; }
+                        if (!occ) ++vac;
+                        if (vac >= 5) break;
+                    }
+                    gateB = vac < 5;
+                }
+                const bool gateC = turn_ > 0xaa || cfg_.govByte == 2;
+                const bool gateD = !tree_->all().empty() && ownedTech[o][0];
+                if (gateB && gateC && gateD) {
+                    ps.pendingItem = yardId;
+                    ps.buildAcc = 0;
+                    continue;  // 0x3f162: channel return consumes the turn
+                }
+            }
+        }
         // ------------------------------------------------------------------
         // t202b DEMOLISH CHANNEL — original order inside FUN_0003f130:
         // over-cap 0x3f178 -> no-free-pop 0x3f220 -> pre-triage gate 0x3f252
@@ -1772,13 +1832,14 @@ void Campaign::firstContactPhase() {
     // delta. WITNESS (tFIRSTCONTACT-VERIFY, headless, restored binary):
     // event04 fires VERBATIM and EXACTLY ONCE on live runs -- seed 2 t534
     // (Menthol), seed 4 t535 (Millitrin), 12-seed census 1..5 fires per run
-    // with never a repeat at one star. LEG B (event08/09) is UNREACHABLE in
-    // headless play and that is NOT this phase's bug: the AI NEVER LAUNCHES
-    // (0 launches in 1600 turns across seeds 2/13/23/777 -- FC_DEBUG census),
-    // because the AI build selector never grants its home planet a Shipyard,
-    // so owner_[] stays 1 star for every AI. Leg B needs an alien arrival at a
-    // player star, which no headless run can produce. Pinned at unit level
-    // instead (test_firstcontact_alien_arrival_event08_verbatim).
+    // with never a repeat at one star. LEG B (event08/09) was UNREACHABLE
+    // when this comment was first written (the AI never launched: 0 launches
+    // in 1600 turns x seeds 2/13/23/777 -- FC_DEBUG census, cause = the
+    // missing FUN_0003f758 Shipyard channel). tAI-LAUNCH fixed that channel
+    // and RE-WITNESSED leg B LIVE: event08 fires on seeds 2 and 13, event09
+    // on seeds 2 and 23 (--campaign 1600, headless; docs/re/_wip_tAI-launch.md
+    // S4). Unit pins (test_firstcontact_alien_arrival_event08_verbatim)
+    // stand alongside the live witness.
     // The phase adds ZERO rng draws and touches nothing else.
     //
     // SA_KnowRaces (Hanshak) gets NO special case: three whole-code sweeps

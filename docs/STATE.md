@@ -233,25 +233,28 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tAI-LAUNCH (THE AI NEVER LAUNCHES — MEASURED 2026-11-28 while
-verifying tFIRSTCONTACT; root-cause hunt in the build selector). FACTS
-(census-proven, FC_DEBUG instruments, removed after use): across seeds
-2/13/23/777 at --campaign 1600, AI launches = 0/0/0/0 (player launches
-5/4/30/37); every AI sits at ONE star with ZERO Shipyards for hundreds of
-turns (seed 23 outlier: owner 6 reaches 9 stars + exactly 1 yard by t1600,
-still 0 launches). The launch gate (campaign.cpp expansionPhase, ships.md
-S5) requires a Shipyard AT the source star, and the AI build selector
-(t202b S9 scorer 0x3f4ec region, campaign.cpp ~1227-1500) never queues one
-for an AI home world: g.shipyard = !absent(22) feeds the scorer, so find
-WHY the scorer never picks 22 (REQUIRES leg? pop leg? the scorer's own
-need-classes?) and whether the vendor's selector does (the t202 corpus
-shows AI colonies DO build — r1 build-order census is admissible). FIRST
-PROBE: instrument the scorer inputs for one AI star, one turn, vs the
-corpus AI item lists. Consequence chain this unblocks: AI expansion ->
-alien arrivals -> event08/event09 (leg B, unit-pinned but DEAD in play) ->
-the D34 "first contact before capture" story the user keeps hitting; also
-"the galaxy feels empty". Budget <=2 sessions (root cause + fix + pins +
-mutation; witness = AI star counts rise over a 600t run).
+NEXT tAI-AGGRESSION (AUDIT THE POST-tAI-LAUNCH WAR + FREEZE PATTERN —
+ZERO capture; the fix WORKED (AI builds yards, launches, expands, conquers
+the bot) and exposed two follow-ups this loop owns. FACTS (measured
+2026-11-28, docs/re/_wip_tAI-launch.md S4/S5): seed 23 shows FLUDENTRI
+declares war t143, KAMBUCHA t185, Orfa t250, Minions t299 — before any
+grievance the port can name; and seeds 3/5/31 end UNRESOLVED past 4000t
+with star counts FROZEN from ~t1000 (AI stops launching: economy stall?
+lane-blocked? emergency-period starvation?). FIRST PROBE (war): read the
+cited chooser law (diplomacy.cpp chooser 0x447ba family, diplomacy.md)
+against the corpus dip-state rows at LOW turns (existing playcap saves,
+zero capture) — is no-grievance early war FAITHFUL chooser behaviour or a
+second unmodelled channel? FIRST PROBE (freeze): instrument one 2000t
+seed-3 run's per-owner ind_ + launch-gate inputs (temporary print, removed
+before ship, tFIRSTCONTACT FC_DEBUG precedent) and name which gate goes
+permanently false. STRICT-CLOSE: each half closes only with cited
+measurement; a plausible story keeps the audit open. Consequence chain:
+the headless bot is conquered by ~t500 on most seeds (PLAYTHROUGH
+re-recorded; gate 3l amended HONESTLY — no Control exemplar exists
+post-fix, every recorded Control run was played against 1-star statues);
+the user's live feel ('galaxy too passive' vs 'impossible') grades here.
+Budget <=2 sessions (war-half first: it is the diplomacy-law question;
+freeze-half second).
 THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
 (derive the vendor title-menu save entry law — likely it opens the save-game
 window 2savegam; wire + pin); LOAD button background = a known-unused image
@@ -285,11 +288,11 @@ grep is the "USER:" prefix):
     clean, say so plainly and stop. NEVER invent a capture (t178 +
     REFUTED-ROUTES); NEVER re-queue a spent class (citation audit tCITE
     SPENT; ledger/gate cross-audit already runs every gate).
-ORDERING: tAI-LAUNCH is first because it is (i) the only NEW measurement
-this loop has that names a live defect with no row yet, (ii) fresh — the
-selector region and t202b corpus are in hand this week, (iii) upstream of
-D34's receive-half contact story AND of the tLAB row's "same defect
-family?" question, and (iv) zero-capture. tTITLE-SAVE/LOAD stay second
+ORDERING: tAI-AGGRESSION is first because tAI-LAUNCH LANDED today and its
+two honest residuals (no-grievance early war; the 4000t freeze tail) are
+the fresh, zero-capture questions directly downstream of the shipped fix —
+and because the recorded victory mix (all Extinct) makes the loop's own
+smoke story weaker until one half gets cited. tTITLE-SAVE/LOAD stay second
 (small, independent, user-visible). Both OQ rows stay USER-gated with every
 capture route cited-dead, so branch (A) is the only real unlock; (B) keeps
 the loop green honestly until one lands.
@@ -392,6 +395,41 @@ own log line (grep -c the click line per press), the order log reads
 cell leaves projectOpen set (recovery = Escape to STATUS + row re-select,
 ui.cpp:899), repro scripts need a cleanup trap, and BIN/DATA must be
 env-overridable before an era-tree A/B is trusted (tPF-1c x11).
+
+LANDED tAI-LAUNCH 2026-11-28 (AI SHIPYARD CHANNEL ROOT-CAUGHT, PORTED,
+MUTATION-VERIFIED, LIVE-WITNESSED — NO OQ ROW MOVED, open=[016,019]
+unchanged; this is the STATE playtest-defect queue):
+- ROOT CAUSE [verified disasm]: the selector FUN_0003f130 opens with
+  FUN_0003f758 (sole E8 caller 0x3f159) whose BRANCH 1 (0x3f766..0x3f806)
+  is the ONLY vendor path that queues item 22 Shipyard for an AI — the
+  scorer loop bound [0x73e3c]==22 (T271 item 3) EXCLUDES it from scoring,
+  so the rewrite's missing pre-scorer meant no AI yard, no launch, 1-star
+  statues forever. (My first hypothesis — that id<22 was the bug — was
+  REFUTED by the banked T271 law before spending anything on it.)
+- MEASUREMENT [scripts/r3f758_globals_census.py, 2108/2108 in-game saves]:
+  gate tech ds:0x741b5 == 0 ("Orbital Structures" restree row 0); gov
+  ds:0x13bc4 == 1 -> shipped path is the turn>0xaa leg; AI item-22 rows
+  45,052, first AI yard t=473 (>170 consistent; window floors at 473 with
+  7 yards standing — exact first-yard timing UNRESOLVABLE from saves,
+  honest negative).
+- PORT [campaign.cpp buildPhase AI arm]: verbatim gates (a) absent (b)
+  IND>=4 OR vacancy<5 (c) turn>170 OR gov==2 (d) tech row 0 researched;
+  queues + consumes the selector turn; ZERO rng. Law: ai-dossier.md S12 +
+  docs/re/_wip_tAI-launch.md S2.
+- VERIFICATION: suite 650->653/0/0 (tests/test_ailaunch_tAIl.cpp x3 incl.
+  statement-anchored source pins); mutation scripts/tAIl_mutate.sh M1-M7
+  ALL CAUGHT (restored md5 ad1fc7c4). TRAP RE-WITNESSED: a comment fix
+  made DURING the sweep was reverted by the sweep's pre-edit backup —
+  never edit the mutated file mid-sweep; re-apply after.
+- LIVE WITNESS: AI colonies 13-16 per 600t run (was 0); first AI colony
+  t290 seed 2; LEG B RE-WITNESSED LIVE — event08 seeds 2/13, event09 seeds
+  2/23 at --campaign 1600 (the tFIRSTCONTACT comment corrected).
+- HONEST NEGATIVE + GATE AMENDMENT: post-fix, 21 seeds x up-to-4000t yield
+  ZERO 'VICTORY Control' (the headless bot has no fleet defence and is
+  conquered ~t500); gate 3l 'VICTORY Control' grep REPLACED by a victory-
+  existence grep with the rationale inline (never fabricate a Control run);
+  PLAYTHROUGH regenerated twice, final run A seed 2024 Extinct t604, run B
+  seed 23 Extinct t497. Residuals queued above as tAI-AGGRESSION.
 
 LANDED tFIRSTCONTACT-VERIFY 2026-11-28 (owed verification RUNNED; NO OQ
 ROW touched — open=[016,019] unchanged, this is the D34 playtest row; the

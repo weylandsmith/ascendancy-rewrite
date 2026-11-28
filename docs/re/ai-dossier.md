@@ -482,3 +482,26 @@ census (it is the row the boundary belongs to) and STAYS OPEN. NO rewrite
 code change; NO pin added (a pin would freeze a boundary, not a law). Gate +
 137 rewrite tests must stand unchanged.
 
+
+## S12 (tAI-LAUNCH 2026-11-28) — FUN_0003f758 PRE-SCORER CHANNELS: THE AI SHIPYARD PATH, CLOSED WITH MEASUREMENT
+The selector FUN_0003f130 opens (0x3f159, sole E8 call site) with
+FUN_0003f758: four queue-this-item channels that run BEFORE the demolish
+triage and the need-class scorer; any channel that queues returns and the
+caller returns (the selector turn is consumed). Full shape + port law:
+docs/re/_wip_tAI-launch.md S2/S3. The launch-relevant one is BRANCH 1
+(0x3f766..0x3f806): queue item 22 Shipyard iff (a) absent from the slot
+array (0x3958c), (b) IND>=4 OR vacancy(+0x1c - +0x20) < 5, (c) turn>0xaa OR
+gov==2 (gov measured 1 in 2108/2108 saves -> shipped path = turn gate),
+(d) owner researched tech row ds:0x741b5 (measured 0 = "Orbital
+Structures"). This is the ONLY vendor path to an AI Shipyard: the scorer
+loop is bound at [0x73e3c]==22 (T271 item 3). Corpus corroboration
+(scripts/r3f758_globals_census.py): AI-owned item-22 rows 45,052, first AI
+yard t=473 (> 170 ✓). The rewrite lacked the whole pre-scorer, so its AI
+never launched (0 launches 1600t x4 seeds) — PORTED branch 1 verbatim
+(buildPhase AI arm, zero rng), pins tests/test_ailaunch_tAIl.cpp, mutation
+sweep scripts/tAIl_mutate.sh. Live witness: AI colonies 13-16 per 600t run
+(was 0); event08/09 fire live (docs/re/_wip_tAI-launch.md S4). Branches 2-4
+(Ship 0x17 rescue via 0x39a9c, Orbital Cloaker 0x19 IND>20 owner%2 rnd<3,
+Orbital Docks 0x18 IND>25 owner%3 rnd<2) + the orbital tail {28,29,30,0,26}
+(pool 0x89360 verbatim, T271 item 8) remain NOT-modelled — none gates
+launches; queue a future row only if a corpus fire-rate census justifies it.
