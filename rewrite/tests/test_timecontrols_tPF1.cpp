@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// tPF-1 TIME CONTROLS (D28 P7) — the NEXTTURNCONT continuous-advance law
-// and the harness turn-cap honesty rule.
+// tPF-1 / tHALT-1 TIME CONTROLS (D28 P7 + D37 item 2) — the NEXTTURNCONT
+// continuous-advance law and the harness turn-cap honesty rule.
 //
 // Vendor law (VERBATIM sources):
 //  - window windows.txt ln556 NEXTTURNCONT: TYPE 25, rect 557,52-632,82,
@@ -10,10 +10,18 @@
 //    time continually until an event requiring your attention occurs. When
 //    such an event occurs, time advancement will automatically stop, and you
 //    will be notified of the event."
-// The vendor's event-ATTENTION set (which lines stop the pump) is NOT
-// captured — seam TPF1-A (ui.h). The port's reading: a NEW event line
-// attends iff it is player-relevant (VICTORY prefix, or names "player") or
-// carries the one cited notification sound (sfxForEvent, audio.md §5).
+//  - tHALT-1 MEASURED (docs/re/_wip_tHALT1.md H4): the frame pump
+//    FUN_00054650 posts ring-A command 7 (advance) each pass IFF the
+//    continuance latch [core+0x24d9c]==-1 AND the NOTICE ring count is ZERO
+//    AND no modal (0x54b79..0x54ba3 disassembly verbatim); the CONT button's
+//    resolver case TOGGLES the latch (0x55fc0 `NOT dword [EBP+0x24d9c]`, the
+//    only toggle write in the 7-reference census); the EVENTWIN runner
+//    FUN_0005526c DISARMS the latch while its modal loop runs and its
+//    restore is unreachable in normal play — motion stays stopped until the
+//    player presses CONT again.
+// The OLD TPF1-A seam (a text heuristic over event lines: "owner 0 " prefix,
+// "player", sfx) is SUPERSEDED by that measurement: the vendor tests the
+// RING, and ring membership is decided at the fire sites (tEVENTS S3 gates).
 //
 // D28 P7(b) MEASURED (scripts/tPF1_repro_exit.sh): the plain `--ui` launch
 // (no --campaign => turns=0) survives 30 manual NEXT TURN presses — the
@@ -22,6 +30,8 @@
 // announce itself; these pins pin that announcement.
 #include "ui/mapchrome.h"
 #include "ui/ui.h"
+
+#include "game/campaign.h"
 
 #include <fstream>
 #include <sstream>
@@ -35,7 +45,12 @@
 
 namespace {
 namespace au = ascend::ui;
+namespace ag = ascend::game;
 const std::string kRepo = ASCENDANCY_SOURCE_DIR;
+
+ag::CampaignEvent ev(const std::string& text, int star = -1) {
+    return ag::CampaignEvent{0, text, star};
+}
 }  // namespace
 
 TEST(timecont_rect_matches_windows_txt_tPF1) {
@@ -50,46 +65,31 @@ TEST(timecont_rect_matches_windows_txt_tPF1) {
     CHECK(au::kNextTurnCont.y0 == au::kNextTurnBtn.y0);
 }
 
-TEST(timecont_attends_player_victory_tPF1) {
-    // The end-of-turn VICTORY producer line (campaign.cpp "VICTORY: ...")
-    // always attends, and ONLY as a PREFIX.
-    CHECK(au::nextTurnContAttends(
-        "VICTORY: Control (end-ctrl.txt)"));
-    // A line merely CONTAINING "VICTORY" mid-text is not the producer;
-    // without the "player" word it stays non-attending (kills the
-    // substring-instead-of-prefix mutant — note the UPPERCASE: a lowercase
-    // "Victory" example would not distinguish find from rfind).
-    CHECK(!au::nextTurnContAttends("the VICTORY of owner 3 celebrated"));
+TEST(timehalt_ring_membership_tHALT1) {
+    // H4/L2: the halt test is RING MEMBERSHIP, not text. The port's ring-B
+    // entry analogue is the star-bearing line (tEVENTS-1: star>=0 is set
+    // exactly at the FUN_00055a60 call-site analogues).
+    CHECK(au::contAdvanceHalts(
+        ev("Construction of Factory is complete on Procyon B.", 3)));
+    CHECK(au::contAdvanceHalts(ev("Colony Vega has free population.", 7)));
+    // A STARLESS line is not a ring entry — it never halts (the AI-noise
+    // families: research/colonise ability lines carry no star).
+    CHECK(!au::contAdvanceHalts(ev("owner 3 researched Xenobiology")));
+    CHECK(!au::contAdvanceHalts(ev("Fludentri declared war on the player")));
+    // VICTORY halts as GAME END (the pump's own over-leg), prefix-only:
+    // mid-text "VICTORY" without star is not the producer line.
+    CHECK(au::contAdvanceHalts(ev("VICTORY: Control (end-ctrl.txt)")));
+    CHECK(!au::contAdvanceHalts(ev("the VICTORY of owner 3 celebrated")));
+    // The star test is >=0: star 0 (the player's own) halts exactly like any
+    // other; -1 (no star) never does. Kills an ">0" mutant.
+    CHECK(au::contAdvanceHalts(ev("Colony Sol has free population.", 0)));
+    CHECK(!au::contAdvanceHalts(ev("Colony Sol has free population.", -1)));
 }
 
-TEST(timecont_attends_player_relevance_tPF1) {
-    // The player's OWN producer lines carry the raw id "owner 0 " prefix
-    // (colonise campaign.cpp:1591, complete :1991).
-    CHECK(au::nextTurnContAttends("owner 0 colonised Sol"));
-    CHECK(au::nextTurnContAttends("owner 0 completed Nuclear Fusion"));
-    // ... but "owner 10" (a two-digit rival) must NOT match the prefix leg.
-    CHECK(!au::nextTurnContAttends("owner 10 colonised Vega"));
-    // The player-touching diplomacy family (campaign.cpp:1716/1739 texts).
-    CHECK(au::nextTurnContAttends(
-        "Fludentri declared war on the player"));
-    CHECK(au::nextTurnContAttends("Fludentri allied with the player"));
-    // Pure AI-side lines (raw owner ids, no "player") do NOT attend —
-    // this is what lets the pump keep running through noise.
-    CHECK(!au::nextTurnContAttends("owner 3 researched Xenobiology"));
-    CHECK(!au::nextTurnContAttends("owner 2 colonise fleet launched"));
-    CHECK(!au::nextTurnContAttends("SA_HealShips (owner 6): repaired all ships"));
-}
-
-TEST(timecont_attends_notification_sfx_tPF1) {
-    // The cited t404 law: an event line containing "captured" plays bang01
-    // (audio.md §5) — loud enough to attend even without the word "player".
-    CHECK(au::nextTurnContAttends("owner 1 captured star 7"));
-    CHECK(!au::nextTurnContAttends("owner 1 bombarded star 7"));
-}
-
-TEST(timecont_wiring_tPF1) {
-    // The click site latches the pump; NEXT TURN cancels it; the pump tests
-    // the attention predicate; the harness cap announces itself.
+TEST(timehalt_wiring_tHALT1) {
+    // The pump gates on the NOTICE QUEUE (the ring analogue); the CONT press
+    // TOGGLES; NEXT TURN does NOT touch the latch; the modal runner's
+    // arrival DISARMS (the user's report: press CONT again to resume).
     std::ifstream f(kRepo + "/rewrite/src/ui/ui.cpp");
     std::stringstream ss;
     ss << f.rdbuf();
@@ -98,29 +98,52 @@ TEST(timecont_wiring_tPF1) {
     const size_t click = src.find("inRect(kNextTurnCont, p)");
     CHECK(click != std::string::npos);
     if (click == std::string::npos) return;
-    // The latch assignment sits within the click arm (before the next arm).
     const std::string arm = src.substr(click, 900);
-    CHECK(arm.find("contMode = true") != std::string::npos);
+    // TOGGLE (0x55fc0 NOT), not always-on: the assignment must be the
+    // negation form.
+    CHECK(arm.find("contMode = !contMode;") != std::string::npos);
+    CHECK(arm.find("contMode = true;") == std::string::npos);
     CHECK(arm.find("nextAuto = SDL_GetTicks()") != std::string::npos);
     // The t394 inert seam printf is GONE (superseded, not kept alongside).
     CHECK(src.find("next-turn-cont seam") == std::string::npos);
 
+    // NEXT TURN must NOT cancel: no contMode write inside the manual arm.
     const size_t manual = src.find("ui click next-turn\\n");
     CHECK(manual != std::string::npos);
     if (manual != std::string::npos) {
         const std::string mArm = src.substr(manual, 400);
-        CHECK(mArm.find("contMode = false") != std::string::npos);
+        CHECK(mArm.find("contMode") == std::string::npos);
     }
 
-    const size_t pump = src.find("if (contMode && !autoplay && SDL_GetTicks()");
+    // The pump: armed AND ring empty (0x54b82 analogue).
+    const size_t pump =
+        src.find("if (contMode && !autoplay && noticeQueue.empty() &&");
     CHECK(pump != std::string::npos);
     if (pump != std::string::npos) {
-        const std::string pBlock = src.substr(pump, 1400);
-        CHECK(pBlock.find("nextTurnContAttends") != std::string::npos);
-        CHECK(pBlock.find("ui cont advance stop") != std::string::npos);
+        const std::string pBlock = src.substr(pump, 1100);
+        CHECK(pBlock.find("ui cont advance t") != std::string::npos);
         CHECK(pBlock.find("+ 250") != std::string::npos);  // banked cadence
         CHECK(pBlock.find("camp.over()") != std::string::npos);  // no spin
+        // The superseded text predicate must NOT be back in the pump.
+        CHECK(pBlock.find("contAdvanceHalts") == std::string::npos);
     }
+
+    // The halt leg: notice drained -> modal up -> latch disarms ONCE
+    // (printed), motion does NOT continue.
+    const size_t halt = src.find("if (contMode && !noticeQueue.empty()) {");
+    CHECK(halt != std::string::npos);
+    if (halt != std::string::npos) {
+        const std::string hBlock = src.substr(halt, 500);
+        CHECK(hBlock.find("contMode = false;") != std::string::npos);
+        CHECK(hBlock.find("ui cont advance halt t%d notice: %s") !=
+              std::string::npos);
+        // Order law: the halt leg runs BEFORE the pump leg, so the pass a
+        // notice arrives on can never advance again (counter freezes ON the
+        // notice turn — 0x54b51 precedes 0x54b98 in the vendor pump).
+        CHECK(halt < pump);
+    }
+    // The old superseded seam name is gone from the whole tree's UI law.
+    CHECK(src.find("nextTurnContAttends") == std::string::npos);
 
     const size_t cap = src.find("if (turns > 0 && played >= turns)");
     CHECK(cap != std::string::npos);
@@ -139,10 +162,6 @@ TEST(timecont_wiring_tPF1) {
         CHECK(tail.find("HARNESS-CAP:") != std::string::npos);
         CHECK(tail.find("capFired > 0") != std::string::npos);
         CHECK(tail.find("txt.release()") != std::string::npos);
-        // anti-vacuity: the prefix sits between the ui-ok line and the
-        // teardown, so it is the run's last print — a re-order that emits
-        // the cap mid-run (before ui ok) is caught by the single-occurrence
-        // check below plus the latch pin above.
     }
     // tPF-1b: no second cap print may exist in-loop (single announcement).
     CHECK(src.find("HARNESS-CAP") == src.rfind("HARNESS-CAP"));

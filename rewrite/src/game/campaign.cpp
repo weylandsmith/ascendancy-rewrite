@@ -1951,8 +1951,12 @@ void Campaign::firstContactPhase() {
                 // prints the race display name, e.g. "Chamachies:") is
                 // [unverified] in the port — Campaign holds no species roster —
                 // so the port prints its established "player" token, the same
-                // operand the diplomacy lines use and what
-                // nextTurnContAttends() keys on.
+                // operand the diplomacy lines use. tHALT-1 (2026-11-29): the
+                // halt/modal consumer is the notice QUEUE (the ring-B
+                // analogue) — star-bearing lines queue the EVENTWIN; this
+                // line (star -1) never halts, matching the vendor: the
+                // event04 arrival text prints through the notice ring ONLY
+                // when queued via 0x4612a (star-vision gated, tFIRSTCONTACT).
                 events_.push_back({turn_, std::string("player: We've entered the ") +
                     star + " system and we're receiving a transmission from an "
                     "unknown species."});

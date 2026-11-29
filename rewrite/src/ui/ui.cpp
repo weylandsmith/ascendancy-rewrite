@@ -105,22 +105,19 @@ void applyLogicalSize(SDL_Renderer* ren) {
 
 }  // namespace
 
-// tPF-1 (D28 P7): the NEXTTURNCONT attention predicate (ui.h law, seam
-// TPF1-A named there). Player-relevance test on the NEW event lines only:
-// VICTORY (the port's own end-of-turn producer, campaign.cpp:2337) or a
-// line naming the player ("owner 0 ..." lines are raw ids and never name
-// the player; the diplomacy lines at campaign.cpp:1716/1727/1739 and the
-// colonise/research lines are the player-touching families). The cited
-// notification-sfx law (sfxForEvent, audio.md §5) is folded in so a line
-// loud enough to play bang01 always stops the pump.
-bool nextTurnContAttends(const std::string& eventText) {
-    if (eventText.rfind("VICTORY", 0) == 0) return true;
-    // The player's OWN producer lines carry the raw id ("owner 0 colonised",
-    // campaign.cpp:1591; "owner 0 completed", :1991) — the most
-    // attention-worthy family there is.
-    if (eventText.rfind("owner 0 ", 0) == 0) return true;
-    if (eventText.find("player") != std::string::npos) return true;
-    return sfxForEvent(eventText) != nullptr;
+// tHALT-1 (D37 item 2): the continuous-advance HALT predicate — the port
+// analogue of the vendor frame-pump legs 0x54b51/0x54b79/0x54b82 VERBATIM
+// (docs/re/_wip_tHALT1.md H4): advance is posted each pass IFF the notice
+// ring is EMPTY, so ANY queued notice halts motion. The port's ring-B entry
+// is the star-bearing event line (tEVENTS-1 law: star>=0 is set exactly at
+// the FUN_00055a60 call-site analogues — completion, free-pop, arrival/
+// contact families); VICTORY halts as game end (the pump's own over-leg).
+// The old TPF1-A text heuristic (owner-0 prefix / "player" / sfx) is
+// SUPERSEDED: the vendor filters relevance at the FIRE gates (tEVENTS S3),
+// never at the test site. sfxForEvent stays sound-only (audio.md §5).
+bool contAdvanceHalts(const ascend::game::CampaignEvent& ev) {
+    if (ev.text.rfind("VICTORY", 0) == 0) return true;  // end of campaign
+    return ev.star >= 0;  // ring-B entry analogue: a notice was queued
 }
 
 int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
@@ -1494,26 +1491,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 projectOpen ? "open" : "closed");
                 } else if (screen == kScreenMap && inRect(kNextTurnBtn, p)) {
                     // NEXTTURN's STATE is "1 1" (map-only) — same gate.
+                    // tHALT-1: does NOT touch the continuance latch (the
+                    // vendor's code-7 advance path has no write to
+                    // [core+0x24d9c] — instruction census, _wip_tHALT1 H4/L4;
+                    // the tPF-1 cancel leg is SUPERSEDED).
                     std::printf("ui click next-turn\n");
-                    if (contMode) {
-                        contMode = false;
-                        std::printf("ui cont advance cancelled\n");
-                    }
                     if (const char* sfx = sfxForPress(UiPressSite::NextTurn))
                         if (audio) audio->play(sfx);
                     advanceOnce();
                 } else if (screen == kScreenMap && inRect(kNextTurnCont, p)) {
-                    // tPF-1 (D28 P7) NEXTTURNCONT (msg 8, ln556): the t394
-                    // "no mid-turn pause model" seam is SUPERSEDED — the
-                    // vendor's help text (help 1next2) defines this button as
-                    // CONTINUOUS advance until an attention event, not a
-                    // mid-turn continue. Press latches the pump (BUTTONSTATE
-                    // 0 -> pressed state per the TYPE-25 family); the pump
-                    // below stops it on the attention predicate TPF1-A, on
-                    // victory, or on game-over.
-                    contMode = true;
+                    // tHALT-1 (D37 item 2): NEXTTURNCONT TOGGLES the
+                    // continuance latch — vendor ring-A case body 0x55fc0
+                    // `NOT dword [EBP+0x24d9c]` VERBATIM (census: the ONLY
+                    // toggle write; docs/re/_wip_tHALT1.md H4/L4). Press ON
+                    // latches the frame pump; press again disarms. The
+                    // tPF-1 "manual NEXT TURN cancels" leg is SUPERSEDED:
+                    // no latch write exists anywhere in the code-7 (advance)
+                    // path — the one-day button and the pump post the SAME
+                    // ring-A command 7 (windows.txt NEXTTURN SENDMESSAGE 7,
+                    // r1-savestate.md:115).
+                    contMode = !contMode;
                     nextAuto = SDL_GetTicks();
-                    std::printf("ui click next-turn-cont (continuous advance)\n");
+                    std::printf("ui %s\n", contMode
+                                     ? "click next-turn-cont (continuous advance)"
+                                     : "cont advance cancelled");
                 } else if (screen == kScreenMap && mapCtlFor(p)) {
                     // t416 DIAL LAW (D15 fix; cam3d.h citations): a dial
                     // press LATCHES continuous motion (vendor wnd+0xc0 bit
@@ -1720,30 +1721,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             advanceOnce();
             nextAuto = SDL_GetTicks() + 250;
         }
-        // tPF-1 (D28 P7): the NEXTTURNCONT pump (help 1next2 law; cadence =
-        // the banked autoplay 250 ms). Stops on the seam TPF1-A attention
-        // predicate over THIS turn's new event lines, on victory, or when
-        // the campaign is over (advanceOnce is a no-op then — without this
-        // leg the pump would spin forever). !autoplay: the flag's own pump
-        // above already advances on this cadence — never double-advance.
-        if (contMode && !autoplay && SDL_GetTicks() >= nextAuto) {
-            const size_t before = camp.events().size();
+        // tHALT-1 (D37 item 2): the pump IS the vendor frame-pump tail
+        // (0x54b79..0x54ba3 verbatim): post command 7 (advance) IFF latch
+        // armed AND the notice ring EMPTY AND no modal. Dismissing the last
+        // notice empties the ring; the popup's own runner DISARMS the latch
+        // (FUN_0005526c save-0/restore-unreachable, H4/L3) — modelled here:
+        // when a drained notice brings the modal up, contMode disarms and the
+        // player must press CONT again (the user's exact report: "I
+        // continuous advance again, then it stops ... with another event").
+        if (contMode && !noticeQueue.empty()) {
+            contMode = false;  // 0x552a7: modal runner disarms the latch
+            std::printf("ui cont advance halt t%d notice: %s\n", camp.turn(),
+                        noticeQueue.front().text.c_str());
+            std::fflush(stdout);
+        }
+        if (contMode && !autoplay && noticeQueue.empty() &&
+            SDL_GetTicks() >= nextAuto) {
             advanceOnce();
             // Witness instrument (change-only, contMode-gated; the banked
             // 1-line/tick law): the pump is otherwise silent mid-run.
             std::printf("ui cont advance t%d\n", camp.turn());
             std::fflush(stdout);
             nextAuto = SDL_GetTicks() + 250;
-            const auto& evs = camp.events();
-            for (size_t i = before; i < evs.size(); ++i) {
-                if (nextTurnContAttends(evs[i].text)) {
-                    contMode = false;
-                    std::printf("ui cont advance stop t%d event: %s\n",
-                                camp.turn(), evs[i].text.c_str());
-                    std::fflush(stdout);
-                    break;
-                }
-            }
+            // No text test here: the halt is the RING (a queued notice
+            // drains at the loop head and disarms above), H4/L2.
             if (contMode && camp.over()) {
                 contMode = false;
                 std::printf("ui cont advance stop t%d game over\n",

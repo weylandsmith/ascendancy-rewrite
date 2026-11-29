@@ -11,7 +11,7 @@
 
 namespace ascend::formats { class Flic; }
 
-namespace ascend::game { class Campaign; }
+namespace ascend::game { class Campaign; struct CampaignEvent; }
 
 namespace ascend::ui {
 // t385: the title screen (D8 user ruling 2026-11-14: boot goes to the title
@@ -82,15 +82,17 @@ int runCampaignUi(ascend::game::Campaign& camp, int turns, bool autoplay,
                   // the eject; a swap would eat the title's first click).
                   void** windowOut = nullptr);
 
-// tPF-1 (D28 P7) NEXTTURNCONT attention predicate — the stop condition of
-// "advance time continually until an event requiring your attention occurs"
-// (help.txt help 1next2 VERBATIM; window windows.txt ln556 NEXTTURNCONT
-// msg 8). WHICH events the vendor counts is NOT captured (seam TPF1-A):
-// the port stops on a NEW event line that is player-relevant (VICTORY
-// prefix, the player's own "owner 0 " producer lines, or a line naming
-// "player") or carries the one cited notification sound (sfxForEvent,
-// audio.md §5); every other line stays non-attending.
-bool nextTurnContAttends(const std::string& eventText);
+// tHALT-1 (D37 item 2, supersedes the TPF1-A seam) — the continuous-advance
+// HALT predicate. VENDOR LAW MEASURED (docs/re/_wip_tHALT1.md H4): the frame
+// pump FUN_00054650 posts ring-A command 7 (advance one turn) each pass IFF
+// the continuance latch [core+0x24d9c]==-1 AND the NOTICE ring count
+// ([core+0x4758]>>16, u16 +0x475a) is ZERO AND no modal is up (0x54b79..
+// 0x54ba3 verbatim). So the halt test is NOT a text heuristic: EVERY notice
+// queued halts motion, and every fire gate in the vendor (tEVENTS S3: owner==
+// player etc.) already filters relevance upstream. The port's ring-B analogue
+// is the star-bearing event line (tEVENTS-1: star>=0 is set exactly where the
+// vendor calls FUN_00055a60); VICTORY halts because the campaign is over.
+bool contAdvanceHalts(const ascend::game::CampaignEvent& ev);
 
 // Plays an FLC video 1:1 into a 640x480 window (docs/re/flc.md): palette +
 // indices converted on the CPU to ARGB, uploaded per frame via a streaming
