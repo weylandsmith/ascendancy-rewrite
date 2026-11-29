@@ -233,34 +233,18 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-PUSH-READY NOW (D36 item 1): HEAD as of the tLISTLABEL-1 LANDED block below is
-gate-green (GATE_EXIT=0, suite 659/0, mutation 5/5 CAUGHT, ledger audits OK) and
-FIXES THE USER'S REPORTED DEFECT. The assistant can push immediately so the user
-re-tests the build list against GitHub — do NOT re-verify this in the next
-session; just confirm the commit is on top before shipping.
-NEXT tEVENTS-1 CONSTRUCTION + FREE-POP EVENTS (D36 item 3, user law verbatim:
-"the game should fire an event when the factory is complete, and another event
-when there is free population"). FIND the vendor event strings in the string
-tables (grep the event corpus docs/re + help.txt; the event04/event08 pattern
-from tFIRSTCONTACT shows the table format — diplomacy.md S22 and
-docs/re/_wip_tFIRSTCONTACT*.md bank the event-id/table mechanics). CITE VERBATIM
-or measure ABSENT; if absent, route to a user ruling (D-series law: user-vs-
-vendor is his call) — NEVER invent event text. Then derive WHICH transitions
-fire (every completion? first-free-pop-only? per pop step?) before wiring:
-completion site = campaign.cpp buildPhase's acc>=cost tail (~1147-1212, the same
-block that clears pendingItem), pop-step site = the growth-counter wrap
-(~1071-1082, and tGROW-1's cadence finding interacts with it — read
-_wip_tBUILDLOCK.md first). Pins: scripted factory -> the cited string appears
-EXACTLY once; pop step to free -> the cited string appears. Watch the
-tFIRSTCONTACT event-latch precedent (a pair latch suppressed duplicate notices)
-and the event-window renderer, not just the model. Budget <=2.
-ORDERING: tEVENTS-1 first because it is the ONLY remaining item of the user's
-D36 report (the label half landed this iteration; the "stale indicator" half is
-measured-truthful — see the LANDED block), and because the user is re-testing
-against GitHub right now: shipping his other two asks next keeps one playtest
-cycle covering the whole report. It needs no capture and no ruling to START
-(string search is decisive either way), so it cannot stall.
-THEN tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — the law is DECODED, the
+PUSH-READY NOW (D36 items 1+3): HEAD as of the tEVENTS-1 LANDED block below
+is gate-green (GATE_EXIT=0, suite 668/0, MUTATION 8/8 CAUGHT, ledger audits
+OK) and carries BOTH remaining halves of the user's D36 report (label fix
+tLISTLABEL-1 + construction/free-pop event popups tEVENTS-1). NOTE (found
+2026-11-29): THIS tree has NO git remote configured (git remote -v empty) —
+the push must target the documented URL explicitly:
+`git push https://github.com/weylandsmith/ascendancy-rewrite.git main`
+(the URL is verbatim in this file's t389/t383 LANDED history; do not
+re-derive). Do NOT re-verify the tree in the next session; just push and
+tell the user to re-test the build list AND the two new popups (factory-
+complete notice + first-free-pop notice, each with Go-to-Planet + OK).
+NEXT tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — the law is DECODED, the
 code shape is PROVEN, this is mechanical integration + adjudication, ZERO
 research). Iteration tAIdf-1 (2026-11-28) applied the full five-leg port
 (docs/re/diplomacy.md §23.3/§23.5) and VERIFIED THE MECHANISM with
@@ -368,8 +352,9 @@ NOTE: this EVIDENCE-FALSIFIES the a28bc31 "starvation, port faithful"
 story for the user's case (he had free pop and was still locked) —
 cite D36 in _wip_tBUILDLOCK.md as the falsifier; tGROW-1 still runs.
 Budget <=2.
-THEN tEVENTS-1 CONSTRUCTION + FREE-POP EVENTS (= THE CURRENT NEXT ACTION at the
-top of this block; the text below is its full assignment, kept in place:)
+DONE tEVENTS-1 CONSTRUCTION + FREE-POP EVENTS (LANDED 2026-11-29 — see the
+LANDED block; law docs/re/planets-ui.md S20, evidence
+docs/re/_wip_tEVENTS.md. Original assignment kept below for history:)
 (D36 user law verbatim:
 "the game should fire an event when the factory is complete, and
 another event when there is free population"). FIND the vendor event
@@ -6526,6 +6511,78 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
 
+
+## LANDED tEVENTS-1 — 2026-11-29 (D36 ITEM 3 CLOSED: VENDOR CONSTRUCTION +
+## FREE-POP EVENT NOTICES EXIST, CITED VERBATIM, WIRED, 8/8 MUTATION-PROVEN;
+## GATE 4c-b CAUGHT A PORT HANG THE SUITE COULD NOT SEE)
+
+User law (D36 verbatim): "the game should fire an event when the factory is
+complete, and another event when there is free population". BOTH events are
+REAL — no user ruling needed on existence. Law: docs/re/planets-ui.md S20;
+full working notes docs/re/_wip_tEVENTS.md (S1 strings, S2 fire primitive +
+all 19 call sites, S3 gates, S5/S8 reachability + restructure, S9 sweep).
+
+1. STRINGS VERBATIM (extracted/ascend00/help.txt, md5
+   e1e433b5df8d1a80f83b6b6174f21e19): event01 @2553 "Construction of %s is
+   complete on %s." (+ @@ free-pop second para); event15 @2814 "Colony %s
+   has free population."; event25 lab report @2998. The BIN carries NO event
+   text (byte-sweep zero hits; topic built from format "event%02d" literal
+   0x83c9c) — help.txt is the only text source, so inventing text was never
+   an option.
+2. FIRE PRIMITIVE FUN_00055a60: per-context ring <=32 (u16 topic, u32 ebx,
+   u32 ecx) at ctx+0x475a/+0x475e stride 10, EAX=0x7a35c at every site =>
+   GLOBAL queue, not per-race. Renderer FUN_00055ae8 pops ONE entry per pump
+   gated on current-state==1; EVENTWIN rect 60,100-395,355 (windows.txt),
+   buttons EVENTBUTTON0 70,320-180,345 Go^to^Planet / EVENTBUTTON1
+   275,320-385,345 OK (t245 ships.md:1337-1338).
+3. GATES (FUN_00038f68 disasm, _wip S2.2/S2.3/S3): event01 0x39136 PLAYER-
+   owned only (0x390b2/0x39102 owner==[0x7458e]); lab leg 0x390f7 fires
+   event25 AND falls through to event01. event15 0x393a4 growth branch: EDGE
+   pop(+0x42)==used(+0x4c) BEFORE increment (0x3935f — first free pop, not a
+   level test), owner 0x39343, pending project suppresses unless FLAGS bit
+   0x20 (0x39375), latch 0x39131 set / 0x39365 test = at most ONE of
+   {event01,event15} per planet per tick, completion wins.
+4. REACHABILITY LAW (probe scripts/tEVENTS_probe.cpp, REAL output banked
+   _wip S5): the FLAGS-0x20 EXEMPTION is unreachable-by-proof — COST-1 party
+   items always complete the tick they are queued (storedIndFor>=1 always,
+   t19 grant), so the wrap tick IS a completion tick and the latch swallows
+   event15. The E3 pin was RE-PINNED from a false expectation (event15 fires)
+   to the observable law (event01 wins, pop step intact, item stands). The
+   @@ second-para fill rule stays NAMED RESIDUE (t245 read line one only on
+   a zero-free-pop planet) — NOT invented; the port appends line one only.
+5. PORT: campaign.cpp incomeAndGrow wrap sets a per-planet edge flag
+   (owner-FREE, vendor tests owner at fire site); buildPhase carries a
+   completionNotice latch local + ONE fireEdgeNotice lambda called from both
+   the pending path (before its continue — the skip-selector law preserved
+   verbatim) and the no-queue path (before the selector); event01 verbatim,
+   event25 on the player's first Laboratory [inferred mapping], event15
+   verbatim carrying the star. ui.cpp: noticeQueue modal (EVENTWIN law, one
+   notice per pump, Go-to-Planet jumps to the planet screen, OK/Escape
+   dismiss, MODAL while up).
+6. PINS 668/0 (rewrite/tests/test_events_tEVENTS.cpp, 9 tests): E1 edge-wrap
+   fires event15 once verbatim+star; E2 real queue suppresses; E3 party
+   completion wins latch; E4 completion once + latch + pending reset; E5/E8
+   AI-owned fires NEITHER (E8 added: the empty-queue AI path E5 never
+   traverses); E6 EDGE-not-LEVEL (already-free planet fires nothing); E7
+   notices carry their star; E9 suppressed edge does not leak to a later
+   tick. MUTATION 8/8 CAUGHT (scripts/tEVENTS_mutate.sh; M1 level-test->E6,
+   M2 invert->E1, M3 owner->E8, M4 latch->E4, M5 consume->E9, M6 star->E7,
+   M7 text->E4, M8 suppress-all->E1; snapshot md5 8ce406ea..., AFTER-RESTORE
+   668/0, restore md5-verified).
+7. GATE 4c-b CAUGHT A REAL PORT HANG (lesson banked _wip S10): the notice
+   drain incremented its watermark only for star>=0 lines, so the first
+   star-less event line (war/declaration notices, CampaignEvent.star
+   default -1) spun the UI loop at 100% CPU forever — 16 min of the gate,
+   repro scripts/tEVENTS_4cb_repro.sh, fix = watermark advances for EVERY
+   event, the star test only gates queueing. A model-only mutation suite
+   structurally cannot see a UI-loop bug; the live-UI gate stage can. NEVER
+   skip or truncate the gate to save wall time.
+
+LEDGER: open=[016,019] unchanged — D36 items are not OQ rows (same shape as
+tLISTLABEL-1); the honest negative banked in _wip_tEVENTS.md S11.
+NOTE FOR THE PUSH STEP: this tree has NO git remote (git remote -v empty);
+push explicitly to https://github.com/weylandsmith/ascendancy-rewrite.git
+(the URL is verbatim in this file's t389/t383 history).
 
 ## LANDED tLISTLABEL-1 — 2026-11-28 (D36 BUILD-LIST LABEL DEFECT CLOSED AT
 ## MEASUREMENT; the "stale indicator" half measured TRUTHFUL; PUSH-READY)

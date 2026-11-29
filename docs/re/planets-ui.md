@@ -782,3 +782,41 @@ colonies at visible free-pop ZERO during a build, while the port's usedPopFor
 counts ACTIVE items only. The port's list MATH is right either way (the
 checker's addback nets out); its pop DISPLAY can read "free" while the queue is
 busy. Needs a per-turn vendor pop-panel witness before any change.
+
+## 20. CONSTRUCTION/FREE-POP EVENT NOTICES (tEVENTS-1, 2026-11-29)
+
+Strings VERBATIM extracted/ascend00/help.txt (md5 e1e433b5df8d1a80f83b6b6174f21e19):
+event01 @2553 text 2556-2557 "Construction of %s is complete on %s." +
+"@@%s has %d free population for additional projects."; event15 @2814 text
+2817 "Colony %s has free population."; event25 @2998 lab report ("%s
+Scientist Report: ...", button Go^to^Research). The BIN carries NO event text
+(byte-sweep zero hits; topic fetched via format "event%02d", literal 0x83c9c).
+
+Queue primitive FUN_00055a60: per-context ring <=32 entries (u16 topic,
+u32 p1=ebx, u32 p2=ecx) at ctx+0x475a/+0x475e stride 10; every call site
+passes EAX=0x7a35c (global campaign context); renderer FUN_00055ae8 pops ONE
+per pump gated on current-state==1. EVENTWIN rect windows.txt 60,100-395,355;
+EVENTBUTTON0 70,320-180,345 Go^to^Planet / EVENTBUTTON1 275,320-385,345 OK
+(t245 witness ships.md:1337-1338).
+
+Fire sites (all 19 call sites of 0x55a60 swept; detail _wip_tEVENTS.md S2-S3):
+event01 0x39136 + event25 0x390f7 in FUN_00038f68 completion tail (PLAYER-
+owned only 0x390b2/0x39102; lab leg falls through to event01); event15
+0x393a4 in the growth branch: EDGE pop(+0x42)==used(+0x4c) BEFORE increment
+(0x3935f), owner 0x39343, pending suppresses unless FLAGS bit 0x20 (0x39375),
+latch 0x39131 set / 0x39365 test = at most ONE of {event01,event15} per
+planet per tick, completion wins.
+
+OBSERVABILITY LAW (probe scripts/tEVENTS_probe.cpp): the FLAGS-0x20 EXEMPTION
+is unreachable-by-proof — COST-1 party items always complete the tick they
+are queued (storedIndFor>=1 always, t19 grant), so the wrap tick IS a
+completion tick. The @@ second para fill rule stays named residue (t245
+witness read line one only on a zero-free-pop planet).
+
+Port: campaign.cpp fireEdgeNotice lambda (one definition, both paths) +
+completionNotice latch local; ui.cpp noticeQueue modal (EVENTWIN law, Escape
+closes per close_eventwin, MODAL while up). Pins E1-E9
+rewrite/tests/test_events_tEVENTS.cpp; MUTATION 8/8 CAUGHT (M1 level-test
+E6, M2 invert E1, M3 owner E8, M4 latch E4, M5 consume E9, M6 star E7,
+M7 text E4, M8 suppress-all E1; scripts/tEVENTS_mutate.sh, restore md5
+8ce406ea... verified, AFTER-RESTORE 668/0).

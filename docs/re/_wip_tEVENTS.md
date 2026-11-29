@@ -304,3 +304,41 @@ M1 edge ==/>= (E6) | M2 edge ==/!= (E1) | M3 site-owner delete (E8) |
 M4 latch noop (E4) | M5 consume noop (E9) | M6 completion star -1 (E7) |
 M7 completion text drop "is " (E4) | M8 suppress-always-true (E1). Verdict =
 suite summary Y>0; rc!=0 with no summary = CAUGHT(crash) (skill rule 13).
+
+## S9 — MUTATION SWEEP RESULT: 8/8 CAUGHT (2026-11-29)
+
+scripts/tEVENTS_mutate.sh, foreground with 600s cap, snapshot md5
+8ce406ea1f04e6802fe37a65a7cd4899 pre-fought green (aa158e5):
+M1 edge->level CAUGHT(1 E6) | M2 edge invert CAUGHT(3) | M3 owner-gate CAUGHT(2 E8/E5)
+M4 latch noop CAUGHT(3 E4/E9) | M5 consume noop CAUGHT(1 E9) | M6 star->-1 CAUGHT(1 E7)
+M7 text drift CAUGHT(3 E3/E4) | M8 suppress-always CAUGHT(2 E1)
+AFTER-RESTORE 668/0, FINAL md5 == snapshot. Verdict from the suite summary
+line (rule 1b), not anchored FAIL greps.
+
+## S10 — GATE 4c-b CAUGHT A REAL HANG IN THE PORT (2026-11-29)
+
+Full gate run: stage 4c-b (Xvfb :77, --ui --campaign 1 --seed 5, xsend
+title-RESUME 318,335 then NEXT TURN 510,66) hung 16 min at 100% CPU, log
+stopped at "ui click next-turn". ROOT CAUSE (gdb bt: runCampaignUi): the
+notice DRAIN incremented the watermark ONLY for star>=0 lines — after the
+first advance the campaign holds star-less lines (war/declaration events,
+CampaignEvent.star default -1), so the while-loop spun forever. FIXED:
+watermark advances for EVERY event; the star test only gates queueing
+(ui.cpp drain block, comment names the trap). LESSON: a watermark loop must
+increment unconditionally; the filter selects what to KEEP, not what to
+COUNT. The mutation suite could never catch this (model-only pins); the
+gate's live-UI stage did — never skip the gate to save wall time.
+
+## S11 — LEDGER DISPOSITION (honest negative)
+
+No OPEN-QUESTIONS row covers construction/free-pop notices (the D36 report
+items are user-reported defects, not OQ rows — same shape as tLISTLABEL-1).
+Ledger stays open=[016,019]. What this iteration did NOT measure, stated
+plainly: (1) the @@ second-paragraph fill rule of event01 (needs a vendor
+witness of a completion popup on a planet WITH free pop — the t245 capture
+was a zero-free-pop planet); (2) event25's "%s" fill (race name? "Your"? —
+no witness exists; the port uses the literal "player" and the row is NOT
+closed on this point); (3) whether the vendor's EVENTWIN renders the two
+help.txt shapes as distinct panels (rect/buttons are cited; fills are the
+same uncited-lib ruling class as t417b). None of these block the user's two
+asks, which are satisfied by the cited line-one strings.

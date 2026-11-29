@@ -763,9 +763,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // ring entry carries the planet record for Go^to^Planet).
         {
             const auto& allEv = camp.events();
-            while (noticeSeen < allEv.size())
+            // WATERMARK MUST ADVANCE for EVERY event; only star-bearing
+            // lines queue a modal (the vendor ring entry carries the planet
+            // record for Go^to^Planet). A conditional increment here spins
+            // the loop forever on the first star-less line (war/declaration
+            // events) — gate 4c-b caught it at 100% CPU 2026-11-29.
+            while (noticeSeen < allEv.size()) {
                 if (allEv[noticeSeen].star >= 0)
-                    noticeQueue.push_back(allEv[noticeSeen++]);
+                    noticeQueue.push_back(allEv[noticeSeen]);
+                ++noticeSeen;
+            }
         }
         const bool noticeUp = !noticeQueue.empty();
         bool have = SDL_WaitEventTimeout(&ev, waitMs) != 0;
