@@ -37,8 +37,12 @@ LOOPDIR="work/r1/loop"
 mkdir -p "$LOOPDIR"
 MAX_ITERS="${MAX_ITERS:-0}"          # 0 = unlimited
 MAX_TURNS="${MAX_TURNS:-500}"        # tool-iteration cap inside the one turn
-RUN_BUDGET="${RUN_BUDGET:-10800}"    # 3 h wall per task (slow local model:
-GRACE="${GRACE:-1800}"               # time is cheap, context is not — see contract)
+RUN_BUDGET="${RUN_BUDGET:-21600}"    # 6 h wall per task (USER 2026-11-28:
+                                     # "lengthen that time limit to like six
+                                     # hours" — two rows had died at the old
+                                     # 3 h cap mid-measurement; wall time is
+                                     # cheap on this box, context is not)
+GRACE="${GRACE:-1800}"               # SIGTERM window before SIGKILL
 KILL_AT=$((RUN_BUDGET + GRACE))
 COOLDOWN="${COOLDOWN:-15}"           # seconds between iterations
 CONTRACT="docs/TASK_CONTRACT.txt"
