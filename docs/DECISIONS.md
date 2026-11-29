@@ -1072,3 +1072,17 @@ ordering anything, and it is a gameplay choice, so it is yours:
   FAITHFUL = remove it; a human planet builds ONLY what you order, and an idle
     planet stops growing its industry (the original's shape).
 Answer here or on the ruling page; until then the auto-build stays as-is.
+
+## D37 — PLAYTEST 4 ON b597ba8 (USER, 2026-11-29): HUMAN AUTO-BUILD IS OURS, POPUP HALT LAW, GREY REOPENED
+
+> Still grey around the non-adjacent tiles - should be seeing planet outside what I believe you are calling the "pips". Orbital squares are much more snappy now. When clicking an orbital square, the text runs outside of the box - the text should be center-justified, the second line should wrap, and the text should be spaced out in the box more in general. The text placement observation holds for all of the popups in general, though it doesn't run out of the box in all of them. Things do seem to be working better in general, but now I'm seeing some other odd behaviors - we're still not getting event popups, and now my planet seems to get an AI build order after the first structure ... Here's how it should work - I queue up a structure and a technology on the first turn, click continuous advance, it stops the counter on day 30 (or whatever day the project is complete) with an event popup, I can't build anything more yet because there's no free population, I continuous advance again, then it stops the counter with another event for free population when one becomes available. Then I manually select the next project - it shouldn't auto-build for the human player.
+
+RULINGS/FACTS:
+1. ORBITAL HOVER CPU FIX CONFIRMED by user ("much more snappy now").
+2. GREY-TILE close is VOID — symptom persists; the "big" 64x31 overlay is being painted as a per-tile square over planet art. Re-derive record roles; witness = grey-pixel census vs vendor.
+3. POPUP TEXT LAW (general, all popups): centre-justified, line 2 wraps, generous internal spacing, nothing may overflow the box. Derive metrics from RE; one shared layout helper.
+4. HUMAN AUTO-BUILD IS OUR BUG, not vendor law: campaign.cpp:1484 runs our own stand-in kBuildOrder (campaign.cpp:29) for the human player. Our own t341/t342 law (planets-ui.md:772, retractions.md:78: planet +0x5a) says the vendor selector NEVER runs on human planets. Fix: human pendingItem stays -1 until a click.
+5. HALT-AND-ASK LAW: latched continuous advance must stop on an attention event with its popup; next click resumes. Stop set to be RE-derived, not invented.
+6. Gameplay loop target quoted verbatim above — this is the acceptance shape for the playability phase.
+
+Steered the in-flight session (work/r1/loop/LOOPSTEER.txt) with fix sequencing after tEVENTS.
