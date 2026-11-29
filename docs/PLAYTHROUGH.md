@@ -1,6 +1,6 @@
 # Headless playthrough record
 
-Regenerated 2026-11-28T12:03:53-05:00 by scripts/record_playthrough.sh from the
+Regenerated 2026-11-29T03:35:55-05:00 by scripts/record_playthrough.sh from the
 current binary. Victory conditions and their vendor files: docs/re/turnloop.md §1.
 
 ## Run A — headless, seed 2024 (t295 home draw: Extinct t285 — uniform homes put real lethal neighbours on the player; the old spread-BFS never could)
@@ -12,11 +12,11 @@ SDL 2.32.4 initialised (video driver: (null))
 campaign seed=2024 stars=50 lanes=53 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (723 lines elided)
-  [t603] owner 1 captured Algol
-  [t604] owner 1 captured Nougat
-  [t604] VICTORY: Extinct (end-xtnc.txt)
-VICTORY Extinct via end-xtnc.txt on turn 604 (score 0%)
+  ... (484 lines elided)
+  [t405] owner 2 researched Power Conversion
+  [t405] owner 6 captured Highbeam
+  [t405] VICTORY: Extinct (end-xtnc.txt)
+VICTORY Extinct via end-xtnc.txt on turn 405 (score 0%)
 ```
 
 ## Run B — headless, seed 23 (tAI-LAUNCH: the AI expands and KAMBUCHA conquers — the old 'Control exemplar' was the AI-never-launches defect; see the note above)
@@ -28,11 +28,11 @@ SDL 2.32.4 initialised (video driver: (null))
 campaign seed=23 stars=50 lanes=53 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (596 lines elided)
-  [t497] owner 1 captured Syntor
-  [t497] owner 1 colonised Buntrusol
-  [t497] VICTORY: Extinct (end-xtnc.txt)
-VICTORY Extinct via end-xtnc.txt on turn 497 (score 0%)
+  ... (1371 lines elided)
+  [t1223] owner 2 colonised Tensoric
+  [t1224] owner 2 captured Lanesend
+  [t1224] VICTORY: Extinct (end-xtnc.txt)
+VICTORY Extinct via end-xtnc.txt on turn 1224 (score 0%)
 ```
 
 ## Run C — Xvfb/X11, seed 13
@@ -44,11 +44,11 @@ SDL 2.32.4 initialised (video driver: x11)
 campaign seed=13 stars=50 lanes=53 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (630 lines elided)
-  [t535] owner 4 captured Menthol
-  [t536] owner 4 captured Atropos
-  [t536] VICTORY: Extinct (end-xtnc.txt)
-VICTORY Extinct via end-xtnc.txt on turn 536 (score 0%)
+  ... (753 lines elided)
+  [t653] owner 4 colonised Ajax
+  [t654] owner 4 captured Menthol
+  [t654] VICTORY: Extinct (end-xtnc.txt)
+VICTORY Extinct via end-xtnc.txt on turn 654 (score 0%)
 ```
 
 ## Run D — UI under Xvfb, autoplay 3 turns (gate 4c)

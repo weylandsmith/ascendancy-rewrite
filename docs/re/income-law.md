@@ -2749,7 +2749,37 @@ port defect exists in any leg.
   region). Census here used +0x57.
 - CODE SITE: no delta — the port already implements this law (orderProject
   0x388f7 gate, projectOptionsFor leg B, growth pass campaign.cpp:1071-1084).
-  The port's kBuildOrder auto-queue for owner 0 remains a DOCUMENTED default
-  (campaign.cpp:1136, S-T342 disposition; test_econres_t274.cpp:206 names it).
-  UX question (whether to keep the vendor's ~50-turn starvation) is a USER
-  ruling, queued in DECISIONS.md — NOT a strict-close item.
+  The port's kBuildOrder auto-queue for owner 0 was DELETED tHUMANBUILD-1
+  (2026-11-29, D37 item 1 — see S-THB1 below); the human queue arms ONLY via
+  orderProject. UX question (whether to keep the vendor's ~50-turn
+  starvation) is a USER ruling, queued in DECISIONS.md — NOT a strict-close
+  item.
+
+## S-THB1 — HUMAN AUTO-BUILD STAND-IN REMOVED (tHUMANBUILD-1, 2026-11-29)
+
+D37 playtest 4 user law verbatim: "Then I manually select the next project -
+it shouldn't auto-build for the human player." The port's kBuildOrder table
+(campaign.cpp:29 old) ran the human branch of the selector region
+(`if (!aiPick)`), auto-queuing Factory x2 / Laboratory / Agriplot x2 /
+Shipyard with no click — a double violation of the S-T341/S-T342 law above
+AND of the user law. LANDED: `if (!aiPick) continue;` at the pick site
+(vendor shape: FUN_0003ea54's +0x5a gate means the selector is never even
+entered on human planets; our loop keeps running the pre-selector
+growth/notice legs since the tEVENTS notices depend on them, but the PICK is
+empty by law). kBuildOrder deleted (zero consumers after the change — the AI
+channel is t201 emergency + need-class scorer + tAI-LAUNCH shipyard branch).
+PINS test_humanbuild_thb1.cpp (H1 no-click 200t: pendingItem -1 every turn,
+items +0; H2 AI positive control armed 200/200 turns, AI items gained;
+H3 orderProject arms + 0x388e2 concurrent-order rejects; H4 completion then
+200t no re-arm). MUTATION 6/6 CAUGHT (scripts/thb1_mutate.sh; skip inverted,
+human re-arms every idle turn, aiPick identity flipped, 0x388e2 removed,
+0x38922 removed, completion re-queues), restore md5 d5769af4c9821b4943e5361
+b924063a1 verified. Fixtures needing a player economy now PLAY THE CLICKS
+via tests/human_clicks.h (Factory -> Laboratory through orderProject —
+test-side policy standing in for a live player, NOT engine law):
+test_campaign t495 / test_species / test_ships / test_researchview t408.
+TRAJECTORY CONSEQUENCE (honest): the headless bot is now a PASSIVE player —
+seed 2024 Extinct t604 -> t405, seed 23 t497 -> t1224, seed 13 t536 -> t654
+(PLAYTHROUGH.md regenerated 2026-11-29; all FINITE). The gate 3l '^VICTORY '
+grep still passes; there is no headless Control exemplar (pre-existing
+tAI-LAUNCH finding, unchanged — a passive player cannot flood 34/50).

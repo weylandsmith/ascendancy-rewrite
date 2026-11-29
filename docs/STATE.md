@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-28T19:30
+updated: 2026-11-29T03:50
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,59 +233,54 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-PUSH-READY NOW (D36 items 1+3): HEAD as of the tEVENTS-1 LANDED block below
-is gate-green (GATE_EXIT=0, suite 668/0, MUTATION 8/8 CAUGHT, ledger audits
-OK) and carries BOTH remaining halves of the user's D36 report (label fix
-tLISTLABEL-1 + construction/free-pop event popups tEVENTS-1). NOTE (found
-2026-11-29): THIS tree has NO git remote configured (git remote -v empty) —
-the push must target the documented URL explicitly:
+tHALT-1 — CONTINUOUS ADVANCE MUST HALT ON AN EVENT POPUP (D37 item 2, USER
+AUTHORITATIVE, verbatim target experience: "I queue up a structure and a
+technology on the first turn, click continuous advance, it stops the counter
+on day 30 (or whatever day the project is complete) with an event popup ...
+I continuous advance again, then it stops the counter with another event for
+free population when one becomes available. Then I manually select the next
+project"). tEVENTS-1 LANDED (notices exist + EVENTWIN modal) and
+tHUMANBUILD-1 LANDED (no human auto-build) — this item is the loop-closer
+the user's report describes, and it is now UNBLOCKED (the steer's blocking
+dependency, the tEVENTS emitter, is done). CODE SITES (steer-cited):
+ui.cpp:353 tPF-1 NEXTTURNCONT latch + ui.cpp:1502-1512 latched continuous
+motion. DERIVE the vendor stop set from RE (the NEXTTURNCONT test site +
+which notice kinds it consults — the tEVENTS fire law in docs/re/planets-ui.md
+S20 + _wip_tEVENTS.md S2/S3 is the starting corpus: event01 completion,
+event15 free-pop; first-contact + capture notice kinds are the candidates to
+check at the test site, NOT to invent). If RE cannot pin the set, that is a
+named residue routed to the ruling page — NOT a guess. Pin: scripted state —
+latched advance stops the day counter ON the turn a notice is queued (turn
+delta == 0 past the stop, EVENTWIN on screen), next click resumes latched
+motion; gate.sh stays green. Budget <=2 sessions.
+THEN tPOPUPLAYOUT-1 (D37 item 4, shared popup text law: centre-justified,
+line-2 wrap, generous spacing, never overflow — derive vendor text metrics
+from the popup text routine + tPF-2c/tPF-2d window id array 0x3d397..0x3d72e,
+build ONE shared helper, route every popup through it, witness 3+ popups
+side-by-side; first symptom site: orbital-square click popup).
+THEN tGREY-1 (D37 item 3, grey tiles REOPENED — D34 close VOID: outside the
+pip, PLANET ART must remain visible; re-derive which record paints what:
+hover grey vs buildable-site marker vs structure footprint; the _wip_t433-1
+note says vendor 'big' overlay is 64x31 (~4 cells) vs 'tiny' 12x6 — we may
+paint the LARGE record per-tile; grade with a grey-pixel pixel census ours
+vs vendor, not a vibe check).
+THEN PUSH-READY (D36 items 1+3 + D37 item 1): HEAD carries the label fix,
+the two event popups, AND the no-auto-build fix. NOTE (found 2026-11-29):
+THIS tree has NO git remote configured (git remote -v empty) — the push must
+target the documented URL explicitly:
 `git push https://github.com/weylandsmith/ascendancy-rewrite.git main`
 (the URL is verbatim in this file's t389/t383 LANDED history; do not
-re-derive). Do NOT re-verify the tree in the next session; just push and
-tell the user to re-test the build list AND the two new popups (factory-
-complete notice + first-free-pop notice, each with Go-to-Planet + OK).
-NEXT tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — the law is DECODED, the
-code shape is PROVEN, this is mechanical integration + adjudication, ZERO
-research). Iteration tAIdf-1 (2026-11-28) applied the full five-leg port
-(docs/re/diplomacy.md §23.3/§23.5) and VERIFIED THE MECHANISM with
-scripts/tAIdf_probe.cpp (kept): contact-seed t1 340, attack channel -20/tick
-intact, clamp->DW cascade intact, drift FLAT t5-t9, +2 at t10 exactly per
-§23.4 gov==1. It reverted to green because 6 pins + 1 gate consequence were
-open. THE EXACT RESUME MAP (code shape + per-file failure list) is
-docs/re/_wip_tAI-dipfix.md RUN LOG 2026-11-28 — re-apply verbatim, do NOT
-re-derive. Then, in order:
-(1) RE-APPLY the port (diplomacy.{h,cpp} driftDelta/raw-mood/inert-cell,
-    campaign ctor de-seed, seedContactAttitude at ALL THREE contact writers —
-    the P6 pin PROVED arrival-contact sets contacted_ outside
-    visibilityPhase, forgetting leg A/B = instant-war bug).
-(2) FIX the 5 fixture pins per the failure map (test_campaign t195 needs
-    REAL contact before the alliance leg; t204/t207/t208/tD34 pins re-key to
-    contact-seed timing + t%10 crossings). Pins must pin the CITED law, not
-    the old channel.
-(3) ADJUDICATE the peaceful-galaxy consequence (the ONE real decision):
-    seed-2024 headless no longer reaches Victory in 1600/2400 because the
-    Extinct cascade WAS the divergence. Options named in the wip: gate 3l +
-    expansion guard move to --autoplay, or assert expansion FACTS instead of
-    Victory, or a scripted player-hostility prefix. Pick ONE, write the
-    reasoning into docs/re/_wip_tAI-dipfix.md, NEVER weaken the ported law to
-    manufacture a victory. PLAYTHROUGH re-record honestly follows the choice
-    (victory greps may shift; report, never fabricate).
-(4) MUTATION SWEEP per §23.4 (cadence 10->1, bias sign flip, gov term
-    removal, contact-seed->t1-seed; tAIl_mutate.sh pattern, restore md5
-    verify, NEVER edit the mutated file mid-sweep) — CATCH every mutant.
-(5) WITNESS 600t x 2 seeds headless: NO declared war before player
-    hostility; AI still launches/colonises (if launches BREAK, the dip fix
-    touched launch state — stop, bank, re-queue).
-Budget <=2 sessions. THEN tAI-FREEZE (unchanged assignment, still AFTER the
-dip fix lands — the freeze lives in the economy-of-war dynamics this fix
-changes). THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34), then prior NEXT
-(tADJ-BRANCH branch A/B) — all unchanged from the tAIdf-1 text, quoted in
-git history of this block.
-ORDERING: tAI-DIPFIX-R2 first because the port is half-landed and every day
-it stays reverted the engine ships the PROVEN divergence (user-visible
-'galaxy too aggressive'); the remaining work is enumerated mechanically, so
-cost is bounded and research risk zero.
-THEN tAI-FREEZE (SECOND half of old tAI-AGGRESSION, keep the name): seeds
+re-derive). When pushing, tell the user to re-test: build list rows, the two
+event popups (Go-to-Planet + OK), and that nothing queues on his planets
+until he clicks a build row.
+THEN tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — law DECODED, code shape
+PROVEN, mechanical integration + adjudication, ZERO research). The FULL
+five-step resume map (re-apply port verbatim from docs/re/_wip_tAI-dipfix.md
+RUN LOG 2026-11-28; fix the 5 fixture pins; ADJUDICATE the peaceful-galaxy
+consequence — pick ONE option, never weaken the ported law; mutation sweep
+§23.4; 600t x 2 seeds witness: no war before player hostility, AI still
+launches) is verbatim in git history of this file (commit bde8894, lines
+249-286) — do NOT re-derive. Budget <=2 sessions. THEN tAI-FREEZE (SECOND half of old tAI-AGGRESSION, keep the name): seeds
 3/5/31 end UNRESOLVED past 4000t with star counts FROZEN from ~t1000 —
 instrument one 2000t seed-3 run's per-owner ind_ + launch-gate inputs
 (temporary print, removed before ship, FC_DEBUG precedent) and name which
@@ -6512,7 +6507,53 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   launching, so a WAIT tag costs nothing and loses no wake route.
 
 
-## LANDED tEVENTS-1 — 2026-11-29 (D36 ITEM 3 CLOSED: VENDOR CONSTRUCTION +
+## LANDED tHUMANBUILD-1 — 2026-11-29 (D37 ITEM 1 CLOSED AT PIN+MUTATION: NO
+AUTO-BUILD FOR THE HUMAN PLAYER)
+
+Steer item 1 executed on a green tree (659/659 at start). ROOT CAUSE
+verified before editing, exactly as the steer stated: campaign.cpp kBuildOrder
+({Factory 2},{Laboratory 1},{Agriplot 2},{Shipyard 1}) was OUR documented-
+default stand-in and its branch `if (!aiPick)` ran the pick FOR THE HUMAN
+PLAYER — the "built three more while continuous advance ran" symptom. Double
+violation (our own S-T341/S-T342 +0x5a selector law + the user law "it
+shouldn't auto-build for the human player"). FIX: stand-in table DELETED
+(zero consumers — AI channel is t201 emergency + need-class scorer +
+tAI-LAUNCH shipyard branch, none read it); pick site -> `if (!aiPick)
+continue;` (vendor shape: selector never entered on human planets; our loop
+keeps running the pre-selector growth/notice legs since tEVENTS notices need
+them, but the human PICK is empty by law). Human queue arms ONLY via
+orderProject (0x38840 cmd0 — the UI build rows; ui.cpp:1278/1354/1374 are
+the click legs, untouched). Steer audit items: campaign.cpp:1145 was a
+COMMENT claiming the stand-in is kept -> rewritten to the landed law; :1822
+was a COMMENT referencing AI-empire Shipyard completion rates -> reworded,
+no code path; neither let a human planet pick. PINS test_humanbuild_thb1.cpp:
+H1 no-click 200t -> pendingItem -1 EVERY turn + human home items 1->1;
+H2 AI positive control armed 200/200 turns + AI items gained; H3 manual order
+arms + 0x388e2 concurrent order rejects; H4 completion stands, 200t no
+re-arm, no further items. MUTATION 6/6 CAUGHT (scripts/thb1_mutate.sh: skip
+inverted / human re-arms per turn / aiPick flipped / 0x388e2 gone / 0x38922
+gone / completion re-queues), restore md5
+d5769af4c9821b4943e5361b924063a1 verified. FIXTURE RE-KEYS: t274 player
+assertion now pins the CITED empty-queue law (pendingItem<0), not the stand-in;
+tLISTLABEL P6 auto-queue pin RETIRED per its own written instruction
+(successor named in place); 4 economy-starved fixtures (test_campaign
+research_progresses, test_species player_selection, test_ships
+drive_hops, test_researchview t408 resolves) now PLAY THE USER'S CLICKS via
+new tests/human_clicks.h (Factory->Laboratory through orderProject — a
+test-side stand-in for a live player, NOT engine law, lives nowhere in src/).
+TRAJECTORY CONSEQUENCE (honest, PLAYTHROUGH.md re-recorded 2026-11-29): the
+headless bot is now PASSIVE — seed 2024 Extinct t604->t405, seed 23
+t497->t1224, seed 13 t536->t654, all FINITE; gate 3l '^VICTORY ' still
+passes; no headless Control exemplar (pre-existing tAI-LAUNCH finding).
+TRAPS BANKED: (1) a mutation sweep restores SOURCE but the build dir keeps
+the last mutant BINARY — rebuild before re-recording/re-running; (2) an
+orphan Xvfb :77 makes record_playthrough.sh exit rc=1 SILENTLY — pkill -x
+Xvfb first. LAW: docs/re/income-law.md S-THB1 + S-T342 code-site note
+updated; evidence docs/re/_wip_tHUMANBUILD1.md. SUITE 669/0, GATE_EXIT=0,
+LEDGER AUDIT OK, open=[016,019] UNCHANGED (honest negative: this closes a
+D37 user-law defect, not an OQ row). NEXT: tHALT-1 (D37 item 2 — the
+halt-and-ask loop; its tEVENTS dependency is now landed).
+
 ## FREE-POP EVENT NOTICES EXIST, CITED VERBATIM, WIRED, 8/8 MUTATION-PROVEN;
 ## GATE 4c-b CAUGHT A PORT HANG THE SUITE COULD NOT SEE)
 

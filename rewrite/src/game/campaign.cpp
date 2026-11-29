@@ -18,16 +18,18 @@ const class CampaignFleetBridge* Campaign::fleetSim() const {
 }
 namespace {
 
-// Build order policy [documented default, turnloop.md §4]: factories (IND),
-// labs (RES), then agriplots (PROS). Tech gates use the MEASURED availability
-// law (economy.h requiresAvailable, OQ-014 CLOSED): req==255 ungated, real
-// row must be owned, 254 permanently dead.
-struct BuildStep {
-    const char* name;
-    int want;
-};
-const BuildStep kBuildOrder[] = {{"Factory", 2}, {"Laboratory", 1},
-                                 {"Agriplot", 2}, {"Shipyard", 1}};
+// tHUMANBUILD-1 (D37 item 1, 2026-11-29): the kBuildOrder stand-in pick
+// policy is DELETED. It previously ran for the HUMAN player in the selector
+// region below and auto-queued Factory/Lab/Agriplot/Shipyard without any
+// click — a double violation: (a) the MEASURED vendor law (FUN_0003ea54
+// gates the selector caller on planet-record +0x5a != 0 for the LOCAL race;
+// all owned human planets read 0 — income-law.md S-T341/S-T342,
+// planets-ui.md:772, retractions.md:78: 144,302 pending owner-0 corpus rows
+// over 3,324 saves, ZERO complete-then-requeue transitions, AI control 180)
+// and (b) the user gameplay law "it shouldn't auto-build for the human
+// player" (D37 playtest 4). The human queue arms ONLY via Campaign::
+// orderProject (fn 0x38840 cmd0, the UI build rows). AI pick policy is the
+// cited selector below (t201/t202b/tAI-LAUNCH), never this table.
 
 // Colony income channels, MEASURED law (docs/re/income-law.md S6/t18b +
 // t19/t20 battery r1_income_channels.py 138/139/136): the original stores
@@ -1141,9 +1143,10 @@ void Campaign::buildPhase() {
     // (misattribution). WITNESSED CORPUS-WIDE t342 (income-law.md S-T342):
     // 144,302 pending owner-0 rows over 3,324 saves, 0 complete-then-
     // requeue transitions (AI positive control fires 180), every row a
-    // UI-order / governor / frozen-ship class. The rewrite keeps
-    // kBuildOrder as the pick policy under the SAME queue law [documented
-    // default, now witness-backed at corpus scale].
+    // UI-order / governor / frozen-ship class. LANDED tHUMANBUILD-1
+    // (D37 item 1): the rewrite now follows the law — the kBuildOrder
+    // stand-in that auto-picked for the human player is deleted; human
+    // planets arm pendingItem ONLY via orderProject (UI build rows).
     for (size_t s = 0; s < galaxy_.stars.size(); ++s) {
         int o = owner_[s];
         if (o < 0) continue;
@@ -1478,25 +1481,17 @@ void Campaign::buildPhase() {
             if (skipSelector) continue;  // consumes the selector turn only;
                                          // queue/tick effects above stand.
         }
+        // tHUMANBUILD-1 (D37 item 1): the human player NEVER auto-picks.
+        // Vendor law: FUN_0003ea54 gates the selector on planet-record
+        // +0x5a != 0 for the LOCAL race (all owned human planets read 0 —
+        // income-law.md S-T341/S-T342), so the selector is never entered on
+        // human planets at all; the human queue arms ONLY via orderProject
+        // (fn 0x38840 cmd0, the UI build rows). The removed stand-in
+        // (kBuildOrder) auto-queued structures with no player click — see
+        // the deletion note at the top of this file.
+        if (!aiPick) continue;
         int pick = -1;
-        if (!aiPick) {
-            for (const BuildStep& step : kBuildOrder) {
-                int have = 0;
-                for (int it : ps.items)
-                    if ((*items_)[it].name == step.name) ++have;
-                if (have >= step.want) continue;
-                int id = itemId(step.name);
-                if (id < 0) continue;
-                const PlanetItem& pi = (*items_)[id];
-                if (pi.upop > storedCapFor(s) - usedPop) continue;  // 0x3f574
-                if (pi.upop > ps.pop - usedPop) continue;        // cmd0 gate
-                if (!requiresAvailable(pi.reqByte, static_cast<int>(tree_->all().size()),
-                                       ownedTech[o]))
-                    continue;
-                pick = id;
-                break;
-            }
-        } else {
+        {
             // t201 EMERGENCY CHAIN (FUN_0003fc4c, called at 0x3f4d5 BEFORE
             // the need-class scorer at 0x3f4ec; ret -1 skips scoring —
             // 0x3f4da cmp eax,-1; je 0x3f74c). Gates measured this session;
@@ -1815,8 +1810,9 @@ void Campaign::expansionPhase() {
     // cidx-73 slots, ships.md S69(a)). A Shipyard-star gate was tried FIRST
     // and MEASURED-STALLED the campaign (seed 2024: ZERO capture events in
     // 6000 turns, no victory; same build minus the gate: 48 captures,
-    // victory t1436) — some empires never complete a Shipyard under the
-    // kBuildOrder default, and no cited law gates gizmo build on a planet
+    // victory t1436) — some AI empires never complete a Shipyard under the
+    // pick policy in force at that measurement (pre-tHUMANBUILD-1), and no
+    // cited law gates gizmo build on a planet
     // Shipyard. The day-20
     // impossibility (user law L1) holds by construction regardless: modules
     // start 0 and Spectral Analysis is mid-game tech (this build's seed-2024

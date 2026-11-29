@@ -8,6 +8,7 @@
 #include "game/campaign.h"
 #include "game/species.h"
 #include "harness.h"
+#include "human_clicks.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -451,7 +452,12 @@ TEST(species_player_species_selection) {
     // tPF-8: zero-mask start — the drive gate (resReq row 7) now needs the
     // chain 2 -> 7 RESEARCHED first, so the bound is the research horizon,
     // not 80 free-ladder turns.
-    for (int t = 0; t < 400 && c.driveHopsFor(0) == 0; ++t) c.advance();
+    // tHUMANBUILD-1: the human queue never auto-arms any more (the
+    // kBuildOrder stand-in is deleted), so the fixture PLAYS the user's
+    // clicks (Factory -> Laboratory) to give the player a research economy.
+    ascend::test::HumanClicks clicks(c);
+    clicks.click();
+    for (int t = 0; t < 400 && c.driveHopsFor(0) == 0; ++t) { c.advance(); clicks.click(); }
     CHECK(c.driveHopsFor(0) >= 1);
     CHECK(c.driveHopsFor(0) <= 3);
 }

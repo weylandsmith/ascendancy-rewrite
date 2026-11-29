@@ -200,15 +200,18 @@ TEST(e2e_build_queue_opening_t274) {
     for (int s = 0; s < nstars; ++s)
         if (c.starOwner(s) >= 0) CHECK(c.pendingItemFor(s) < 0);
     c.advance();
-    // PLAYER QUEUE STATE — DIVERGENCE BANKED t274 (income-law.md T274): the
-    // T56 vendor witness says the player home stayed 0xFFFF (manual control
-    // has no queue; FUN_0003f130 is AI-only [verified t28]). The rewrite
-    // deliberately auto-queues kBuildOrder for owner 0 as a DOCUMENTED
-    // DEFAULT (campaign.cpp buildPhase header comment) so headless runs have
-    // a player economy. Re-wiring that is out of t274's scope (it would
-    // re-trajectory every seeded pin + PLAYTHROUGH); pin the sim's behaviour.
+    // PLAYER QUEUE STATE — LAW LANDED tHUMANBUILD-1 (D37 item 1): the player
+    // home stays EMPTY (pendingItem -1) with no clicks. This is the T56
+    // vendor witness ("manual control has no queue; FUN_0003f130 is AI-only
+    // [verified t28]") + the corpus law income-law.md S-T341/S-T342 (the
+    // selector caller FUN_0003ea54 gates the LOCAL race on [p+0x5a]!=0,
+    // all owned planets read 0; 144,302 pending owner-0 rows over 3,324
+    // saves with ZERO complete-then-requeue transitions, AI control 180).
+    // The kBuildOrder stand-in that used to auto-queue owner 0 is DELETED
+    // (user law "it shouldn't auto-build for the human player"); the human
+    // queue arms ONLY via orderProject. Pin: owner-0 planets never arm.
     for (int s : ownedStars(c, 0))
-        if (c.builtItemCount(s) == 1) CHECK(c.pendingItemFor(s) >= 0);
+        CHECK(c.pendingItemFor(s) < 0);
     // AI homes: all queued at t1 (T56(3): all AI homes flipped idle->pending
     // at the FIRST End Turn; selector gate stored IND > 0 @0x3f146).
     std::vector<int> homes;

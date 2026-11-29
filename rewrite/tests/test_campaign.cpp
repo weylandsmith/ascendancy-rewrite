@@ -4,6 +4,7 @@
 // comments, planitem rows, gizmo levels) — never memory (STATE rule).
 #include "game/campaign.h"
 #include "harness.h"
+#include "human_clicks.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -491,7 +492,12 @@ TEST(campaign_research_progresses) {
     // research must COMPLETE one (home res channel starts 0, accrues after
     // the build order plants producers; tRS-V2w witness saw the first
     // progress ~t118, completion later). 400 turns = the witness bound.
-    for (int t = 0; t < 400 && !c.over(); ++t) c.advance();
+    // tHUMANBUILD-1: the human queue never auto-arms (kBuildOrder deleted);
+    // the fixture PLAYS the user's clicks (Factory -> Laboratory) so the
+    // player has a research economy, exactly like a real first turns.
+    ascend::test::HumanClicks clicks(c);
+    clicks.click();
+    for (int t = 0; t < 400 && !c.over(); ++t) { c.advance(); clicks.click(); }
     CHECK(c.techsOwned(ag::kPlayer) > 0);  // home lab researches within 400 turns
 }
 

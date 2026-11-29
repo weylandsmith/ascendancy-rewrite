@@ -314,44 +314,16 @@ TEST(factory_completion_rate_witness_tLISTLABEL1) {
 }
 
 
-// ---- P6 WHY THE LABEL BUG WAS PERMANENT (measured, not asserted) -----------
-// The rewrite's build selector AUTO-QUEUES the PLAYER's planets (campaign.cpp
-// `if (!aiPick)` over kBuildOrder — a DOCUMENTED PORT DEFAULT; the vendor's
-// selector never runs on human planets: FUN_0003ea54 gates the LOCAL race on
-// [p+0x5a]!=0, all owned planets read 0, and 144,302 pending owner-0 corpus
-// rows show 0 complete-then-requeue transitions, income-law.md S-T341/S-T342).
-// Consequence measured here: the player's queue is busy on most turns, so the
-// pre-fix label was wrong on most turns of a normal game — which is why the
-// user hit it at day 50 without doing anything unusual. This pin RECORDS the
-// interaction (and the residue: whether the auto-queue should go is a separate
-// user ruling, NOT decided here).
-TEST(player_planet_queue_is_auto_kept_busy_tLISTLABEL1) {
-    REQUIRE_DATA();
-    auto co = seededCampaign();
-    CHECK(co.has_value());
-    if (!co) return;
-    ag::Campaign& c = *co;
-    const int star = firstPlayerStar(c);
-    CHECK(star >= 0);
-    if (star < 0) return;
-    auto& ps = const_cast<ag::PlanetState&>(c.planetAt(star));
-    ps.pendingItem = -1;
-    ps.buildAcc = 0;
-    int busy = 0, total = 0;
-    for (int t = 0; t < 60; ++t) {
-        c.advance();
-        if (c.over()) break;
-        ++total;
-        if (c.pendingItemFor(star) >= 0) ++busy;
-    }
-    std::printf("  tLISTLABEL1 auto-queue: player star=%d busy %d/%d turns "
-                "(pop=%d items=%zu) -> mislabel fires on most turns\n",
-                star, busy, total, int(ps.pop), ps.items.size());
-    // Honest claim: the port keeps the player's queue busy a MAJORITY of turns
-    // (that is the interaction; if this ever measures ~0, the port default was
-    // removed and this pin must be retired, not patched to pass).
-    CHECK(total > 0);
-    CHECK(busy * 2 >= total);
-}
+// ---- P6 WHY THE LABEL BUG WAS PERMANENT — RETIRED tHUMANBUILD-1 -----------
+// This pin recorded that the port's kBuildOrder stand-in kept the PLAYER's
+// queue busy on a majority of turns (hence the pre-fix label was wrong on
+// most turns). Its own closing instruction: "if this ever measures ~0, the
+// port default was removed and this pin must be retired, not patched to
+// pass." tHUMANBUILD-1 (D37 item 1, 2026-11-29) removed the stand-in — the
+// vendor law (FUN_0003ea54 +0x5a gate, income-law.md S-T341/S-T342) plus the
+// user law ("it shouldn't auto-build for the human player") landed instead.
+// The successor pin is human_never_auto_arms_thb1 in
+// tests/test_humanbuild_thb1.cpp (busy == 0 with no clicks, AI positive
+// control, manual orderProject path intact).
 
 }  // namespace

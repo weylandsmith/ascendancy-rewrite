@@ -135,8 +135,9 @@ TEST(second_structure_growth_law_tbl1) {
 
     // UNLOCK at the growth step: pop 2->3 (word-1 cadence: replay t=50;
     // window 40..60 tolerates channel-word drift). The list RE-ARMS: used
-    // counts ACTIVE items only, so even the port's documented kBuildOrder
-    // auto-queue (campaign.cpp:1136) leaves free-pop >= 1 for the rows.
+    // counts ACTIVE items only, and since tHUMANBUILD-1 the human queue
+    // never auto-arms at all (kBuildOrder deleted; D37 item 1), so the
+    // free-pop >= 1 rows below are ordered by the TEST, not the engine.
     int grewTurn = -1;
     for (int t = 0; t < 80; ++t) {
         c.advance();

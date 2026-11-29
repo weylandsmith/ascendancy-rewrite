@@ -20,6 +20,7 @@
 //     setStudy then advanceTurn -> the campaign's queue reflects it (and a
 //     completion grants the tech).
 #include "ui/researchview.h"
+#include "human_clicks.h"
 
 #include <cctype>
 #include <algorithm>
@@ -280,9 +281,15 @@ TEST(researchview_set_resolves_at_turn_end_t408) {
             pick = nd.row;
     if (pick < 0) { CHECK(pick >= 0); return; }
     CHECK(au::setStudy(*camp, tree, ag::kPlayer, pick));
+    // tHUMANBUILD-1: the human queue never auto-arms (kBuildOrder deleted),
+    // so the fixture PLAYS the user's build clicks (Factory -> Laboratory)
+    // to keep a RES economy running while the study completes.
+    ascend::test::HumanClicks clicks(*camp);
+    clicks.click();
     bool resolved = false;
     for (int t = 0; t < 400 && !camp->over(); ++t) {
         camp->advance();
+        clicks.click();
         if (camp->techRowOwnedFor(ag::kPlayer, pick)) { resolved = true; break; }
         if (!camp->isTechQueuedFor(ag::kPlayer, pick) &&
             !camp->techRowOwnedFor(ag::kPlayer, pick))
