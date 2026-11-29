@@ -246,6 +246,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // True iff the CURRENT popup is the square-info popup (msg-50
     // indicator popups share the planetPopup vector but have NO buttons).
     bool planetSquarePopup = false;
+    // tEVENTS-1 NOTICE MODAL (EVENTWIN law): the vendor queues build/free-pop
+    // notices (FUN_00055a60 ring), and the EVENTWIN pump FUN_00055ae8 pops ONE
+    // per pass gated on current-state==1 (galaxy map), rendering the help.txt
+    // eventNN block (rect EVENTWIN 60,100-395,355 windows.txt; t245 vision
+    // bbox [83,118,417,362]) with Go^to^Planet + OK buttons (SENDMESSAGE 50).
+    // The port drains the model's star-bearing events into this queue; the
+    // modal is top-priority modal input (selfplay close_eventwin law:
+    // Escape closes; synthetic clicks on popups unreliable -> Escape first).
+    std::vector<ag::CampaignEvent> noticeQueue;
+    size_t noticeSeen = 0;  // events() watermark
     // t407 FLEET LIST (state 18) session state: scroll step + selected row
     // (index into fleetRows()). The vendor LEFT click jumps the camera to
     // the ship (help fleetwin + t253 live); the port SELECTS + logs instead
@@ -747,11 +757,64 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         static Uint32 nextPaint = 0;
         const Uint32 nowT = SDL_GetTicks();
         const int waitMs = int(nextPaint > nowT ? nextPaint - nowT : 0);
+        // tEVENTS-1: drain NEW model events (watermark) into the notice
+        // queue EVERY pass (a timeout pass with no input still shows a
+        // fresh notice); only star-bearing lines queue a modal (the vendor
+        // ring entry carries the planet record for Go^to^Planet).
+        {
+            const auto& allEv = camp.events();
+            while (noticeSeen < allEv.size())
+                if (allEv[noticeSeen].star >= 0)
+                    noticeQueue.push_back(allEv[noticeSeen++]);
+        }
+        const bool noticeUp = !noticeQueue.empty();
         bool have = SDL_WaitEventTimeout(&ev, waitMs) != 0;
         while (have) {
             if (ev.type == SDL_QUIT) {
                 quitCause = "sdl-window-close";  // tPF-1d
                 quit = true;
+            }
+            // tEVENTS-1 NOTICE MODAL input (vendor EVENTWIN: both buttons
+            // SENDMESSAGE 50 = dismiss; Escape closes per the selfplay
+            // close_eventwin law; while up it is MODAL — every other input
+            // branch below is inert, mirroring the t409 ability-dialog
+            // precedent). Button rects VERBATIM windows.txt via the t245
+            // witness (ships.md:1338): EVENTBUTTON0 70,320-180,345
+            // Go^to^Planet; EVENTBUTTON1 275,320-385,345 OK.
+            else if (noticeUp && ev.type == SDL_KEYDOWN &&
+                     ev.key.keysym.sym == SDLK_ESCAPE) {
+                noticeQueue.erase(noticeQueue.begin());
+                std::printf("ui notice dismiss (esc)\n");
+                std::fflush(stdout);
+            } else if (noticeUp && ev.type == SDL_MOUSEBUTTONDOWN &&
+                       ev.button.button == SDL_BUTTON_LEFT) {
+                const Pt np{ev.button.x, ev.button.y};
+                const Rect goRect{70, 320, 180, 345}, okRect{275, 320, 385, 345};
+                if (inRect(goRect, np)) {
+                    const int st = noticeQueue.front().star;
+                    noticeQueue.erase(noticeQueue.begin());
+                    if (st >= 0 && st < int(camp.galaxy().stars.size())) {
+                        const auto& s = camp.galaxy().stars[size_t(st)];
+                        planetStar = st;
+                        planetName = s.planets.empty()
+                                         ? s.name : s.planets[0].name;
+                        projectOpen = false;
+                        planetCell = -1;
+                        planetPick = -1;
+                        planetPopup.clear();
+                        planetSquarePopup = false;
+                        stack.push(kScreenPlanet);
+                        screen = kScreenPlanet;
+                    }
+                    std::printf("ui notice goto planet %d\n", st);
+                    std::fflush(stdout);
+                } else if (inRect(okRect, np)) {
+                    noticeQueue.erase(noticeQueue.begin());
+                    std::printf("ui notice dismiss (ok)\n");
+                    std::fflush(stdout);
+                }
+            } else if (noticeUp) {
+                // MODAL: swallow everything else (keys, motion, chords).
             }
             else if (ev.type == SDL_KEYDOWN && screen == kScreenMap &&
                      !abilityOpen &&  // t409: the modal waits (vendor CALL
@@ -3874,6 +3937,49 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 if (!blitShape(ren, mouseLib, kExitGlyphRec, r.x0, r.y0))
                     blitShape(ren, mouseLib, kExitGlyphRec == 5 ? 4 : 5,
                               r.x0, r.y0);  // k4 fallback (canonical gate)
+            }
+        }
+        // tEVENTS-1 NOTICE MODAL paint (drawn over everything: the vendor
+        // EVENTWIN is a top window; help event01/event15 blocks: pos 10 120
+        // inside the window, two shapes, buttons Go^to^Planet + OK). Window
+        // rect VERBATIM windows.txt EVENTWIN 60,100-395,355 (ships.md:1338).
+        // Honest vector frame (the EVENTWIN lib record is uncited — same
+        // ruling class as the t417b well fills), kText text, button wells +
+        // CENTRED labels per the tPF-2d band law.
+        if (noticeUp) {
+            const Rect nw{60, 100, 395, 355};
+            SDL_Rect fb{nw.x0, nw.y0, nw.x1 - nw.x0 + 1, nw.y1 - nw.y0 + 1};
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(ren, 8, 12, 20, 242);
+            SDL_RenderFillRect(ren, &fb);
+            SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
+            SDL_RenderDrawRect(ren, &fb);
+            const std::string& ntext = noticeQueue.front().text;
+            int ly = 120;
+            // naive word-wrap at ~44 cols (event01/event15 lines are short;
+            // the vendor text DSL wraps at the shape width — named seam).
+            std::string line;
+            for (char ch : ntext) {
+                line += ch;
+                if (ch == ' ' && int(line.size()) > 42) {
+                    txt.draw(ren, 70, ly, line, false, kText);
+                    ly += 14; line.clear();
+                }
+            }
+            if (!line.empty()) txt.draw(ren, 70, ly, line, false, kText);
+            for (const auto& [br, label] :
+                 std::vector<std::pair<Rect, const char*>>{
+                     {{70, 320, 180, 345}, "Go to Planet"},
+                     {{275, 320, 385, 345}, "OK"}}) {
+                SDL_Rect bb{br.x0, br.y0, br.x1 - br.x0 + 1,
+                            br.y1 - br.y0 + 1};
+                SDL_SetRenderDrawColor(ren, 8, 32, 49, 255);
+                SDL_RenderFillRect(ren, &bb);
+                SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
+                SDL_RenderDrawRect(ren, &bb);
+                const int w = txt.width(label, false);
+                txt.draw(ren, br.x0 + (br.x1 - br.x0 + 1 - w) / 2,
+                         br.y0 + 6, label, false, kText);
             }
         }
         SDL_RenderPresent(ren);

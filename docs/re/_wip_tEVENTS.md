@@ -202,3 +202,52 @@ NOT suppress; same-tick completion+edge -> event01 only.
   D36 report says our stale-indicator was truthful but the user never sees
   a completion notice today: confirm the rewrite currently has NO event
   queue at all before wiring).
+
+## S5 — E3 FAILURE ROOT-CAUSED (2026-11-29 iteration)
+
+E3 (party item does not suppress event15) FAILED because the staging is
+impossible-in-law, not because the code is wrong: Endless Party COST==1
+(planitem.txt row @156: "0 0 0 0 0 1 41 1 5 255") and storedIndFor is
+ALWAYS >= 1 (colonyChannel t19 grant at acc==0, campaign.cpp:79), so a
+pending party item ALWAYS completes on the tick it is queued -> the
+completion leg fires event01 and the latch (0x39131/0x39365) swallows
+event15. The vendor has the same arithmetic: a party item can NEVER be
+observed pending-incomplete at the event15 gate unless IND==0 for the
+planet. The 0x39375 FLAGS-0x20 leg is therefore a nearly-dead leg that
+matters ONLY when the wrap tick and the completion tick differ (party
+queued tick N completes tick N; wrap tick N+1 with an EMPTY queue fires
+event15 normally; a real project queued by the selector at N+1 suppresses).
+E3 RE-STAGED: counter 48, party pending; advance#1 = completion (event01,
+event15 suppressed by latch); advance#2 = wrap; assert the event15 outcome
+matches the queue state at the wrap (dump stream first, then pin).
+
+Probe /tmp/tEVENTS_probe (scripts/tEVENTS_probe.cpp, seed 7, staged pop=used,
+counter 49, pending 33) — REAL OUTPUT 2026-11-29:
+  t1 EVENT star=21: Construction of Endless Party is complete on Zoroaster I.
+  t1 pop 2 used 1 counter 0 cap 7 pending -1 items 2
+  t2 pop 2 used 1 counter 1 cap 7 pending 0 items 2   (selector requeued Factory)
+=> the wrap DID step pop 1->2 and the edge WAS set, but the party's same-tick
+completion (COST 1, IND>=1 always) fired event01 and the latch swallowed
+event15 — the VENDOR ARITHMETIC IS IDENTICAL (same cost/IND, same
+completion-first order, same latch), so the pending-FLAGS-0x20 leg at
+0x39375 is UNREACHABLE for party items in BOTH engines (a COST-1 item can
+never be observed pending-incomplete). Leg kept verbatim for fidelity; E3
+RE-PINNED to the observable law: counter 48 staging -> t1 completion (event01,
+NO free-pop line), t2 wrap with an EMPTY queue -> event15 fires once.
+
+## S6 — SUITE STATE + PIN SET (2026-11-29 iteration)
+
+Suite 666/0 with the tEVENTS pins (rewrite/tests/test_events_tEVENTS.cpp,
+CMake target line 128): E1 edge-wrap fires event15 once verbatim + star
+operand; E2 real-queue suppresses; E3 (RE-PINNED per S5 probe) party
+completion wins the latch, event01 verbatim, pop step intact, item stands;
+E4 completion fires event01 once + latch swallows same-tick edge + pending
+reset; E5 AI planet fires neither; E6 (NEW) EDGE-not-LEVEL law: planet with
+free pop ALREADY at the wrap fires NOTHING (catches a pop>=used mutant);
+E7 (NEW) every notice carries its star (Go^to^Planet operand, ring +0x4760).
+UI: noticeQueue modal in runCampaignUi (EVENTWIN rect 60,100-395,355
+windows.txt verbatim; buttons EVENTBUTTON0 70,320-180,345 Go^to^Planet /
+EVENTBUTTON1 275,320-385,345 OK; Escape closes per close_eventwin law;
+MODAL while up). event25 lab line: template "%s Scientist Report..." — the
+%s fill has NO witness; port uses literal "player" (named residue, NOT
+invented). MUTATION SWEEP next.

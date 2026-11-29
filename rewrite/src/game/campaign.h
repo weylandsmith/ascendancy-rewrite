@@ -57,6 +57,11 @@ struct PlanetState {
     std::vector<int> cellClasses;
     int growthBoom = 0;          // +0x66 bit0 analog: Lush Growth Bomb fired
     int growthCounter = 0;       // +0x4e analog (PROS-side counter, S6c)
+    // tEVENTS-1: the growth tick found pop(+0x42) == used(+0x4c) AT the wrap
+    // (gate 0x3935b: the step is about to create the FIRST free pop — an EDGE
+    // test, not a level test). Consumed by buildPhase, which owns the
+    // event15/event01 precedence latch (docs/re/_wip_tEVENTS.md S3).
+    char freePopEdge = 0;
     // t201 EMERGENCY-CHAIN state (FUN_0003fc4c, docs/re/ai-dossier.md S10):
     // +0x67 analog — day stamp read by the Surface-Mega-Shield chain
     // ((day - stamp)/period > shields). The original's per-turn stamp WRITE
@@ -135,6 +140,11 @@ struct ShipInTransit {
 struct CampaignEvent {
     int turn = 0;
     std::string text;
+    // tEVENTS-1: the star the notice refers to (-1 = none). The vendor
+    // queue entry carries the PLANET RECORD (FUN_00055a60 stores ebx at
+    // +0x4760; the EVENTWIN pump FUN_00055ae8 routes Go^to^Planet from it,
+    // message type 0x11 with DAT_00043508 := rec).
+    int star = -1;
 };
 
 struct CampaignConfig {
@@ -320,6 +330,10 @@ public:
     // model holds nothing. No mutation, no derived state.
     const std::vector<ShipInTransit>& fleet() const { return fleet_; }
     // --- read-only inspection (tests + UI; docs/re/abilities.md §5) ---
+    // tEVENTS: the by-NAME lookup is a pure read of the item table
+    // (verified rows, not index); promoted from the private law block
+    // so test fixtures can stage pending builds without index drift.
+    int itemByName(const std::string& name) const { return itemId(name); }
     SpeciesAbility abilityOf(int owner) const { return ability_[owner]; }
     int chargeFor(int owner) const { return charge_[owner]; }
     bool atWar(int a, int b) const { return war_[a * Nowner_ + b] != 0; }
@@ -879,6 +893,10 @@ private:
     // analog (gate 0x45e9b / set 0x4611c/0x4623e; only the scenario sweep
     // 0x24e39 clears it — see firstContactPhase).
     std::vector<char> noticeStar_;
+    // tEVENTS-1: one-shot gate for the event25 LAB tutorial line (vendor
+    // 0x390c7 u16[0x76492+2*player]==0xffff "no lab yet" slot, cleared on
+    // first fire).
+    char labNoticeSeen_ = 0;
     int Nowner_ = 0;
     int turn_ = 0;
     // t284: DAT_000482fb analog ("STARS CONTROLLED"). 0 at construction/load

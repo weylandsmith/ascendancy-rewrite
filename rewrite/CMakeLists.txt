@@ -125,6 +125,7 @@ add_executable(run_tests
   tests/test_hovercpu_tpf6cpu.cpp
   tests/test_emergency_t201.cpp
   tests/test_demolish_t202b.cpp
+  tests/test_events_tEVENTS.cpp
   tests/test_freetech_t203.cpp
   tests/test_ui_layout.cpp
   tests/test_boot_t385.cpp

@@ -1073,6 +1073,14 @@ void Campaign::incomeAndGrow() {
             ps.growthCounter += static_cast<int>(pros);
             if (o != kPlayer && pros < 4) ps.growthCounter += 1;
             if (ps.growthCounter >= cfg_.terrain.popGrowth) {  // DAT_000066e4
+                // tEVENTS-1 EDGE TEST (vendor 0x3935f: pop(+0x42) == used(+0x4c)
+                // BEFORE the increment — the step is about to create the FIRST
+                // free pop; a LEVEL test would re-notify every step). Consumed
+                // by buildPhase's event15 leg (docs/re/_wip_tEVENTS.md S3).
+                ps.freePopEdge = (o == kPlayer &&
+                                  static_cast<int>(ps.pop) ==
+                                      usedPopFor(static_cast<int>(s)))
+                                     ? 1 : 0;
                 // [verified value 50; t294 SOURCE cited: first integer after
                 // planitem.txt '#', stored by the loader @0x3802c — file ==
                 // live scalar, so a modded file drives the wrap like the
@@ -1208,10 +1216,91 @@ void Campaign::buildPhase() {
                     ps.capBase += 10;
                     ps.growthBoom = 1;
                 }
+                // tEVENTS-1 COMPLETION NOTICES (help.txt event01 text 2556 +
+                // event25 text 2998-2999; fire sites 0x39136 / 0x390f7 inside
+                // FUN_00038f68's completion tail — gates MEASURED
+                // docs/re/_wip_tEVENTS.md S3). Vendor gate: PLAYER-owned
+                // planets only (0x390b2/0x39102 owner==[0x7458e] both legs);
+                // AI completions queue nothing. The ship-kind exclusion
+                // (0x39117 byte[+0x54]!=0x17) is INHERENT here: the rewrite
+                // never queues item 23 as a planet project. The second @@
+                // para ("%s has %d free population...") is NOT appended —
+                // the t245 vision witness (ships.md:1337) read line one only
+                // on a zero-free-pop planet; the fill rule for the pair is
+                // named residue in _wip_tEVENTS.md, NOT invented.
+                if (o == kPlayer) {
+                    const auto& pl =
+                        galaxy_.stars[s].planets.empty()
+                            ? nullptr : &galaxy_.stars[s].planets[0];
+                    const std::string pname =
+                        pl ? pl->name : galaxy_.stars[s].name;
+                    if (ps.pendingItem == itemId("Laboratory") &&
+                        !labNoticeSeen_) {
+                        // 0x390bd item==2 leg: first lab ever (u16 player
+                        // slot 0xffff) && FUN_00046de0==0 (no lab anywhere).
+                        // [inferred mapping] first Laboratory completion.
+                        // The vendor FALLS THROUGH to event01 too.
+                        labNoticeSeen_ = 1;
+                        events_.push_back({turn_,
+                            std::string("player Scientist Report: A laboratory") +
+                            " has been constructed and we are ready to begin" +
+                            " researching new technologies.  Research topics" +
+                            " are chosen in the Research screen.",
+                            static_cast<int>(s)});
+                    }
+                    const std::string iname =
+                        ps.pendingItem >= 0 &&
+                                ps.pendingItem < int(items_->size())
+                            ? (*items_)[ps.pendingItem].name : std::string();
+                    events_.push_back({turn_, "Construction of " + iname +
+                        " is complete on " + pname + ".", static_cast<int>(s)});
+                    ps.freePopEdge = 0;  // 0x39131 latch: completion wins
+                }
                 ps.pendingItem = -1;
                 ps.buildAcc = 0;
             }
+            // tEVENTS-1: a pending-but-incomplete queue evaluates the
+            // event15 gate THIS tick too (vendor gates run in-order inside
+            // the same per-planet call): suppress unless the pending item
+            // carries FLAGS bit 0x20 (UPOP-0 party items). The flag is
+            // consumed either way — the vendor's latch does not persist a
+            // wrap across turns.
+            if (ps.freePopEdge) {
+                ps.freePopEdge = 0;
+                if (o == kPlayer && ps.pendingItem >= 0 &&
+                    (*items_)[ps.pendingItem].flags & 0x20)
+                    events_.push_back({turn_, "Colony " +
+                        (galaxy_.stars[s].planets.empty()
+                             ? galaxy_.stars[s].name
+                             : galaxy_.stars[s].planets[0].name) +
+                        " has free population.", static_cast<int>(s)});
+            }
             continue;  // selector never runs on a planet with a queue
+        }
+        // tEVENTS-1 FREE-POP NOTICE (help.txt event15 text 2817, fire 0x393a4
+        // in the growth branch of FUN_00038f68). The edge flag was set by
+        // incomeAndGrow's wrap (0x3935f pop==used test). Gates (S3): player-
+        // owned; queue empty OR pending item carries FLAGS bit 0x20 (the four
+        // UPOP-0 party items — Alien Hospitality/Interstellar Trucking/
+        // Endless Party/Scientist Takeover — do NOT suppress; a real project
+        // DOES, 0x39375..0x39394); completion this tick suppresses (latch
+        // cleared above). The notice PRECEDES the selector: the vendor's
+        // growth tick runs inside the same per-planet call before any requeue.
+        if (ps.freePopEdge) {
+            ps.freePopEdge = 0;
+            if (o == kPlayer) {
+                const bool suppress =
+                    ps.pendingItem >= 0 &&
+                    !((*items_)[ps.pendingItem].flags & 0x20);
+                if (!suppress) {
+                    const auto& pl =
+                        galaxy_.stars[s].planets.empty()
+                            ? nullptr : &galaxy_.stars[s].planets[0];
+                    events_.push_back({turn_, "Colony " +
+                        (pl ? pl->name : galaxy_.stars[s].name) +
+                        " has free population.", static_cast<int>(s)});
+                }
+            }
         }
         // --- selector (FUN_0003f130) ---
         int ind0 = storedIndFor(s);

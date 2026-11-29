@@ -65,9 +65,18 @@ TEST(events_free_pop_suppressed_by_real_queue_tEVENTS1) {
     CHECK(countWith(c, " has free population.") == 0);
 }
 
-// E3: edge while a PARTY item (Endless Party 33, FLAGS 0x22) is queued ->
-// NOT suppressed (the bit-0x20 leg falls through to the fire).
-TEST(events_free_pop_party_item_does_not_suppress_tEVENTS1) {
+// E3 (RE-PINNED tEVENTS-1 iteration 2 — probe scripts/tEVENTS_probe.cpp):
+// edge while a PARTY item (Endless Party 33, COST 1, FLAGS 0x22 per
+// planitem.txt row @156) is queued. The pending-FLAGS-0x20 leg at 0x39375 is
+// UNREACHABLE for party items in BOTH engines: COST 1 + storedIndFor >= 1
+// ALWAYS (colonyChannel t19 grant at acc 0, campaign.cpp:79) means the item
+// completes on the tick it is queued, so the wrap tick is ALWAYS a
+// completion tick -> the 0x39131/0x39365 latch makes event01 win and event15
+// stay silent. Pinned: event01 fires verbatim, event15 absent, the pop step
+// still happens (free pop created), and the party STANDS in the item list
+// (never observed pending-incomplete). The t2 wrap with an EMPTY queue
+// firing event15 is E1's pin.
+TEST(events_free_pop_party_completion_wins_latch_tEVENTS1) {
     REQUIRE_DATA();
     auto c = makeCampaignForDemolish(7);
     const int home = c.homeStarFor(0);
@@ -75,9 +84,15 @@ TEST(events_free_pop_party_item_does_not_suppress_tEVENTS1) {
     auto& ps = const_cast<ag::PlanetState&>(c.planetAt(home));
     ps.pendingItem = c.itemByName("Endless Party");
     ps.buildAcc = 0;
+    const int popBefore = int(ps.pop);
     c.advance();
-    CHECK(countWith(c, "Colony " + planetName(c, home) +
-                           " has free population.") == 1);
+    CHECK(countWith(c, "Construction of Endless Party is complete on " +
+                           planetName(c, home) + ".") == 1);
+    CHECK(countWith(c, " has free population.") == 0);  // latch: completion
+    CHECK(int(ps.pop) == popBefore + 1);                // growth step intact
+    bool partyBuilt = false;
+    for (int it : ps.items) if (it == c.itemByName("Endless Party")) partyBuilt = true;
+    CHECK(ps.pendingItem == -1 && partyBuilt);  // pending reset; item stands
 }
 
 // E4: completion fires event01 EXACTLY once, verbatim, player-only; the
@@ -97,6 +112,42 @@ TEST(events_completion_fires_event01_once_tEVENTS1) {
                            planetName(c, home) + ".") == 1);
     CHECK(countWith(c, " has free population.") == 0);  // latch: one notice
     CHECK(ps.pendingItem == -1);             // completion state intact
+}
+
+// E6: the gate is an EDGE, not a level (0x3935f tests pop(+0x42)==used
+// (+0x4c) BEFORE the increment). A planet that ALREADY has free pop at the
+// wrap fires NOTHING — a level test (pop>=used) would re-notify every step.
+TEST(events_free_pop_no_repeat_when_already_free_tEVENTS1) {
+    REQUIRE_DATA();
+    auto c = makeCampaignForDemolish(7);
+    const int home = c.homeStarFor(0);
+    auto& ps = const_cast<ag::PlanetState&>(c.planetAt(home));
+    ps.pop = c.usedPopFor(home) + 1;  // free pop exists BEFORE the step
+    ps.growthCounter = 49;
+    ps.pendingItem = -1;
+    c.advance();
+    CHECK(countWith(c, " has free population.") == 0);
+}
+
+// E7: star operand — every free-pop/completion notice carries its planet's
+// star (the vendor ring entry stores the planet record at +0x4760; the
+// EVENTWIN pump routes Go^to^Planet from it). -1 would strand the button.
+TEST(events_notices_carry_their_star_tEVENTS1) {
+    REQUIRE_DATA();
+    auto c = makeCampaignForDemolish(7);
+    const int home = c.homeStarFor(0);
+    auto& ps = const_cast<ag::PlanetState&>(c.planetAt(home));
+    ps.pendingItem = c.itemByName("Factory");
+    ps.buildAcc = 29;                     // completes this tick
+    c.advance();
+    int seen = 0;
+    for (const auto& e : c.events()) {
+        if (e.text.find(" has free population.") == std::string::npos &&
+            e.text.find("Construction of") == std::string::npos) continue;
+        ++seen;
+        CHECK(e.star == home);
+    }
+    CHECK(seen >= 1);
 }
 
 // E5: the SAME staging on an AI-owned planet fires NEITHER line (both legs
