@@ -151,6 +151,7 @@ add_executable(run_tests
   tests/test_rampfill_tpf3e.cpp
   tests/test_rowart_tpf4.cpp
   tests/test_planetview_tplv2.cpp
+  tests/test_listlabel_tll1.cpp
   tests/test_statusnav_t405.cpp
   tests/test_statusbg_t417b.cpp
   tests/test_reschrome_tpf11.cpp

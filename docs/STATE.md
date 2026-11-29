@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-28T09:40
+updated: 2026-11-28T19:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,7 +233,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — the law is DECODED, the
+PUSH-READY NOW (D36 item 1): HEAD as of the tLISTLABEL-1 LANDED block below is
+gate-green (GATE_EXIT=0, suite 659/0, mutation 5/5 CAUGHT, ledger audits OK) and
+FIXES THE USER'S REPORTED DEFECT. The assistant can push immediately so the user
+re-tests the build list against GitHub — do NOT re-verify this in the next
+session; just confirm the commit is on top before shipping.
+NEXT tEVENTS-1 CONSTRUCTION + FREE-POP EVENTS (D36 item 3, user law verbatim:
+"the game should fire an event when the factory is complete, and another event
+when there is free population"). FIND the vendor event strings in the string
+tables (grep the event corpus docs/re + help.txt; the event04/event08 pattern
+from tFIRSTCONTACT shows the table format — diplomacy.md S22 and
+docs/re/_wip_tFIRSTCONTACT*.md bank the event-id/table mechanics). CITE VERBATIM
+or measure ABSENT; if absent, route to a user ruling (D-series law: user-vs-
+vendor is his call) — NEVER invent event text. Then derive WHICH transitions
+fire (every completion? first-free-pop-only? per pop step?) before wiring:
+completion site = campaign.cpp buildPhase's acc>=cost tail (~1147-1212, the same
+block that clears pendingItem), pop-step site = the growth-counter wrap
+(~1071-1082, and tGROW-1's cadence finding interacts with it — read
+_wip_tBUILDLOCK.md first). Pins: scripted factory -> the cited string appears
+EXACTLY once; pop step to free -> the cited string appears. Watch the
+tFIRSTCONTACT event-latch precedent (a pair latch suppressed duplicate notices)
+and the event-window renderer, not just the model. Budget <=2.
+ORDERING: tEVENTS-1 first because it is the ONLY remaining item of the user's
+D36 report (the label half landed this iteration; the "stale indicator" half is
+measured-truthful — see the LANDED block), and because the user is re-testing
+against GitHub right now: shipping his other two asks next keeps one playtest
+cycle covering the whole report. It needs no capture and no ruling to START
+(string search is decisive either way), so it cannot stall.
+THEN tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — the law is DECODED, the
 code shape is PROVEN, this is mechanical integration + adjudication, ZERO
 research). Iteration tAIdf-1 (2026-11-28) applied the full five-leg port
 (docs/re/diplomacy.md §23.3/§23.5) and VERIFIED THE MECHANISM with
@@ -312,7 +339,9 @@ NEGATIVE, do NOT silently keep the state-0 gate: write the cited
 evidence into _wip_tHANS1.md and queue the user ruling (his law vs
 vendor law = his call). If POSITIVE, derive where the state is set
 and port it. Budget <=2.
-THEN tLISTLABEL-1 BUILD-LIST FAILURE ATTRIBUTION + STALE PENDING
+DONE tLISTLABEL-1 BUILD-LIST FAILURE ATTRIBUTION + STALE PENDING (LANDED
+2026-11-28 — see the LANDED block; law docs/re/planets-ui.md S19, evidence
+docs/re/_wip_tLISTLABEL.md. Original assignment kept below for history:)
 (D36 user evidence, user build = pushed faaacf1): user at day 50 SAW
 free population on the planet, yet EVERY list row read "(no free
 population)" and the top-right project indicator still said "Factory"
@@ -339,7 +368,9 @@ NOTE: this EVIDENCE-FALSIFIES the a28bc31 "starvation, port faithful"
 story for the user's case (he had free pop and was still locked) —
 cite D36 in _wip_tBUILDLOCK.md as the falsifier; tGROW-1 still runs.
 Budget <=2.
-THEN tEVENTS-1 CONSTRUCTION + FREE-POP EVENTS (D36 user law verbatim:
+THEN tEVENTS-1 CONSTRUCTION + FREE-POP EVENTS (= THE CURRENT NEXT ACTION at the
+top of this block; the text below is its full assignment, kept in place:)
+(D36 user law verbatim:
 "the game should fire an event when the factory is complete, and
 another event when there is free population"). FIND the vendor event
 strings in the string tables (candidates: construction-complete and
@@ -6495,6 +6526,83 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
 
+
+## LANDED tLISTLABEL-1 — 2026-11-28 (D36 BUILD-LIST LABEL DEFECT CLOSED AT
+## MEASUREMENT; the "stale indicator" half measured TRUTHFUL; PUSH-READY)
+TASK: D36 steering item 2 (tLISTLABEL-1). ONE iteration, zero capture, no
+ruling needed. THE ANSWER TO THE ASSIGNED QUESTION ("does the vendor show a
+suffix at all, and per-which-gate?"): NO SUFFIX FOR ANY GATE.
+PROVED:
+1. VENDOR ROW-RENDERING LAW (docs/re/planets-ui.md S19). Static: the fill
+   0x3b6f3 (msg 0x33, fn 0x3aa0a) writes per accepted row ONLY
+   byte[+0xb2]=item, u32[+0xb3]=0 (stride 5) — an index plus a zero word, and
+   the loop has NO string-building path, so there is nowhere to put a reason.
+   Pixel (first read of a pre-existing capture, scratchpad/original-planet-
+   screen-build-list.png): four rows read bare "Factory"/"Agridlot"/
+   "Laboratory"/"Outpost", UNIFORM text colour, selected row differs only by
+   the teal band, and the Current Project panel reads "No Project" in the same
+   frame. All four gates are MEMBERSHIP-or-SILENCE: REQUIRES-fail ABSENT
+   (0x3835d), FREE-POP-fail ABSENT (0x383b3/jl 0x38416), placement INERT at
+   list time (PLBUILD SENDPARAM1=1 -> cell 0xffff, 0x3843a jae bypass) and
+   refused at the tile click, QUEUE-BUSY rows UNCHANGED (0x388e2 is in the
+   ORDER command fn 0x38840, not in checker 0x3830c; reject is SILENT per
+   planets-ui.md:355-357).
+2. ROOT CAUSE, ONE DEFECT FOR BOTH SYMPTOMS (pin
+   queue_busy_fails_every_listed_row_via_the_queue_leg_only_tLISTLABEL1,
+   printed pop=30 freePop=30 rows=5 orderable=0): the paint site derived row
+   text from projectOrderable — the ORDER gate — applied to rows that had
+   ALREADY passed membership. Legs 1 and 3 are UNREACHABLE there (leg 3 tests
+   the identical expression the filter used), so the ONLY reachable falsity was
+   the queue leg, while the only string blamed free population: a 100%
+   misattribution that fires the moment anything is queued.
+3. THE "STALE INDICATOR" HALF IS NOT A DEFECT (pin
+   indicator_key_matches_the_queue_key_and_completion_clears): the status row's
+   key IS the queue's star id (star-key-mismatch hypothesis REFUTED), and
+   completion clears pendingItem on the paying tick (cost=30, 30 turns ->
+   "No Project"). At the user's frame the build had genuinely not completed, so
+   "Factory" was CORRECT and only the label lied.
+4. AMPLIFIER, MEASURED (pin player_planet_queue_is_auto_kept_busy): the port
+   AUTO-QUEUES the player's planets (campaign.cpp:1396 `if (!aiPick)` over
+   kBuildOrder, a documented default with NO vendor counterpart — income-law.md
+   S-T341/S-T342), witness busy 41/60 early turns. So the mislabel was wrong on
+   most turns of an ordinary game; the user needed no unusual state. Whether to
+   remove the auto-queue is a USER ruling (it changes what a do-nothing player
+   builds) — named as a residue, NOT decided here, and the label law holds
+   either way.
+5. FALSIFICATION BANKED WHERE REQUIRED (D36 item 2): the a28bc31 "vendor
+   starvation, port faithful" story does NOT explain the user's case
+   (starvation needs freePop==0; he measured freePop>0). Annotated in
+   _wip_tBUILDLOCK.md; the growth-cadence findings stand independently and
+   tGROW-1 still runs.
+SHIPPED: planetview.h projectRowLabel() = the single home of the label law
+(returns the name); ui.cpp's per-row projectOrderable read, the suffix snprintf
+and the kText/kDim split are DELETED (rows draw the bare name in kText). The
+CLICK legs (ui.cpp:1206/1284/1303) were already correct — silent orderProject
+reject, matching the vendor.
+VERIFICATION: suite 653 -> 659, 0 failed; scripts/tLL1_mutate.sh MUTATION 5/5
+CAUGHT (M1 suffix restored 15 failures, M2 membership made queue-sensitive 3,
+M3 free-pop leg removed 40, M4 REQUIRES leg removed 2, M5 item-5 skip removed
+2), restore md5-verified against a PRE-FLIGHTED snapshot. GATE_EXIT=0;
+ledger_audit LEDGER AUDIT OK; ledger_index_check LEDGER INDEX OK.
+TRAPS BANKED (both cost real time this iteration — scripts/tLL1_mutate.sh's
+header carries the full text): (a) a mutation sweep's "pristine" snapshot must
+be PRE-FLIGHTED (build+green) before any mutant runs, because a sweep killed
+mid-mutation poisons a naive file snapshot and the next sweep then restores the
+mutant with a valid md5; `git show HEAD:<path>` is ALSO not a valid pristine
+while the fix is uncommitted (restoring deletes the code the pins reference ->
+every mutant "build-fails" -> a perfect-looking catch rate proving nothing).
+(b) NEVER grep "^    FAIL " to decide caught/survived: the harness prints the
+test name without a newline first, so an anchored pattern matches only when a
+test's FIRST assert fails — M2 was caught (3 failures, both tLISTLABEL pins)
+and an anchored sweep reported SURVIVED. Parse the suite's "N tests, X skipped,
+Y failed" summary.
+LEDGER: HONEST NEGATIVE — no OQ row moved. tLISTLABEL-1 is a D36 playtest row,
+not an OQ row; open=[OQ-016, OQ-019] UNCHANGED. The row's own question (vendor
+failure-rendering law) is answered with citations; the label defect is fixed and
+pinned. NOT closed as a general matter: the PLPOP pip-panel pending-UPOP reading
+and the auto-queue ruling (both named above as residues for the user).
+NEXT: tEVENTS-1 (the last D36 ask), and HEAD IS PUSH-READY — see the PUSH-READY
+note at the top of the NEXT ACTION block.
 
 ## LANDED tAIdf-1 — 2026-11-28 (MOOD-DRIFT PORT MECHANISM VERIFIED END-TO-END;
 ## CODE REVERTED GREEN ON AN OPEN VICTORY-CONSEQUENCE; EXACT RESUME MAP BANKED;

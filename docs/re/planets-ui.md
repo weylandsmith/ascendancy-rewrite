@@ -710,3 +710,75 @@ as reproduction+fix; no OQ row):
 - RESIDUES (named, not law): PLPOP frame crosses x=640 by 51 px, clipped
   (no flip law at any site — do not invent); the popup WINDOW record object
   is still unmodelled port-side (blit-at-derived-rect only).
+
+## 19. THE PLANLIST ROW LABEL IS THE BARE ITEM NAME (tLISTLABEL-1, 2026-11-28)
+THE LAW: a PLANLIST row's text is the item name and NOTHING ELSE — no reason
+suffix, no dimming. Every orderability gate expresses itself as row MEMBERSHIP
+(section 15 / projectOptionsFor), never as per-row annotation.
+  STATIC [verified, bytes banked in _wip_tPF6b.md P4/P5/P7]: the fill is msg-0x33
+  handler 0x3b6f3 inside fn 0x3aa0a, and per accepted row it writes ONLY
+  `byte[edi+0xb2] := item; dword[edi+0xb3] := 0` (stride 5) — an item INDEX plus
+  a zero u32. There is no string-building path anywhere in the loop, so no gate
+  class has a suffix to render.
+  PIXEL [verified this iteration, first read of a pre-existing capture]:
+  scratchpad/original-planet-screen-build-list.png shows four rows reading bare
+  "Factory" / "Agridlot" / "Laboratory" / "Outpost" in a UNIFORM text colour;
+  the selected row differs ONLY by the full-width teal band; the Current Project
+  panel reads "No Project" in the same frame.
+GATE-BY-GATE DISPOSITION (all four are membership-or-silence, none is text):
+  REQUIRES-fail  -> row ABSENT (checker LEG-A 0x3835d).
+  FREE-POP-fail  -> row ABSENT (checker LEG-B 0x383b3 / jl 0x38416).
+  placement-fail -> INERT at list time: PLBUILD SENDPARAM1 == 1 (windows.txt
+                    ln1615) forces word[widget+0xae] := 0xffff, and 0x3843a's
+                    `cmp bx, word[esi+0x1a]; jae` bypasses every cell leg; the
+                    refusal happens at the TILE CLICK.
+  QUEUE-BUSY     -> rows shown UNCHANGED. The queue-empty gate 0x388e2 lives in
+                    the ORDER command fn 0x38840 cmd0, NOT in checker 0x3830c,
+                    and that reject is SILENT — "reject stores NOTHING
+                    (silent, SOUNDCHANNEL 0)" (planets-ui.md:355-357).
+THE DEFECT THIS CLOSES (D36, user build faaacf1, verbatim in DECISIONS.md):
+"after 50 days, it shows a free population, but when I pull up the build list,
+it shows 'no free population' next to every option." The paint site derived the
+row text from projectOrderable (the ORDER gate) applied to rows that had already
+passed membership. For such a row legs 1 (inOrderDomain) and 3 (freePop >= UPOP)
+are UNREACHABLE — leg 3 tests the identical expression the list filter used — so
+the only reachable falsity was the queue leg 0x388e2, while the only available
+string blamed free population. 100% misattribution, and it fires the instant
+anything is queued.
+CONSEQUENCE FOR THE D34/D35 BUILD-LOCK STORY: this FALSIFIES "vendor starvation"
+as the explanation of the user's locked list (starvation needs freePop == 0; the
+user measured freePop > 0). The growth-cadence findings stand on their own and
+tGROW-1 still owes its vendor-side witness; the two questions are independent.
+Full separation: docs/re/_wip_tLISTLABEL.md L0-L5 + the D36 annotation appended
+to docs/re/_wip_tBUILDLOCK.md.
+SHIPPED: rewrite/src/ui/planetview.h projectRowLabel() is the single home of the
+label law (returns the name unchanged) so the paint site cannot reintroduce a
+reason string; rewrite/src/ui/ui.cpp's per-row projectOrderable read and the
+kText/kDim split are removed (rows draw projectRowLabel(name) in kText, band =
+selection only). The CLICK legs (ui.cpp:1206/1284/1303) were already correct:
+they refuse via orderProject silently, matching the vendor.
+PINS: rewrite/tests/test_listlabel_tll1.cpp x5 (suite 653 -> 658, 0 fail) —
+P1 the misattribution witness (pop=30 freePop=30 rows=5 orderable=0, D36
+reproduced from state), P2 membership invariant to a pending project, P3 bare
+label for every gate + the absence half, P4 indicator key == queue key AND
+completion clears (cost=30, 30 turns -> "No Project"), P5 rate witness (fresh
+seed-2024 home world star=42 pop=2 freePop=1, Factory cost=30, IND/turn=1 ->
+30 turns). MUTATION scripts/tLL1_mutate.sh 5/5 CAUGHT (M1 suffix restored 15
+failures, M2 membership made queue-sensitive 3, M3 free-pop leg removed 40,
+M4 REQUIRES leg removed 2, M5 item-5 skip removed 2), restore md5-verified.
+AMPLIFIER (measured, pin player_planet_queue_is_auto_kept_busy_tLISTLABEL1):
+the rewrite AUTO-QUEUES the player's planets (campaign.cpp:1396 `if (!aiPick)`
+over kBuildOrder — a documented port default with NO vendor counterpart, since
+the vendor's selector never runs on human planets, income-law.md S-T341/S-T342).
+Witness: the player's home queue is busy 41 of 60 early turns, so the mislabel
+was wrong on most turns of an ordinary game and the user needed no unusual state
+to hit it. Whether to remove the auto-queue is a USER ruling (it changes what a
+do-nothing player builds) and is NOT decided by this row; the label law holds
+either way.
+RESIDUE (named, NOT law, NOT part of this row): whether the PLPOP pip panel
+should count the PENDING item's UPOP. The vendor's budget word +0x4c includes it
+(280/280 corpus records, _wip_tBUILDLOCK.md), which is why the vendor runs its
+colonies at visible free-pop ZERO during a build, while the port's usedPopFor
+counts ACTIVE items only. The port's list MATH is right either way (the
+checker's addback nets out); its pop DISPLAY can read "free" while the queue is
+busy. Needs a per-turn vendor pop-panel witness before any change.

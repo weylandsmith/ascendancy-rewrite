@@ -148,3 +148,32 @@ F-B if vendor word == 1 on base worlds: the vendor economy genuinely
   -> free 0 until the ~50-turn growth step. Whether to keep it or deviate is
   a USER ruling (queued); strict-close of the vendor-law question is done
   HERE with the citations above.
+
+## D36 ANNOTATION — THE STARVATION STORY IS FALSIFIED FOR THE USER'S CASE
+## (tLISTLABEL-1, 2026-11-28; steering D36 item 2, docs/DECISIONS.md D36)
+The VERDICT above ("the lock is the vendor's own early-game starvation, port
+faithful") does NOT explain the user's day-50 report, and must not be quoted as
+if it did. D36 verbatim: "after 50 days, it shows a free population, but when I
+pull up the build list, it shows 'no free population' next to every option."
+
+Starvation requires freePop == 0. The user's own observation is freePop > 0.
+So the starvation mechanism is REFUTED for that frame by the user's evidence.
+Scope of what this doc actually established, restated precisely:
+  * ESTABLISHED (280/280 +0x4c pending law, 298/298 player word-1, the t=30..50
+    replay): the growth CADENCE and the ORDER-gATE arithmetic are port-faithful,
+    and a home world with pop 2 / Factory UPOP 1 genuinely has free 0 until the
+    ~50-turn step. That is a real vendor phenomenon and tGROW-1 still owes the
+    vendor-side growth witness before the KEEP-vs-SOFTEN ruling.
+  * NOT established, and now known false as an explanation of D36: that the
+    user's locked list was caused by freePop == 0.
+The actual cause (docs/re/_wip_tLISTLABEL.md L1, reproduced by pin
+queue_busy_fails_every_listed_row_via_the_queue_leg_only_tLISTLABEL1): the paint
+site labelled rows from the ORDER gate, whose only reachable failure for an
+already-listed row is the queue-empty leg 0x388e2 — so a QUEUE-BUSY planet
+labelled every row "(no free population)". The indicator still reading
+"Factory" is the same state seen from the other panel, and it was CORRECT:
+the build had not completed (pin indicator_key_matches_the_queue_key_and_completion_clears
+— the status row's key IS the queue's star, and completion clears pendingItem).
+Net: one display defect (the label), not a second lock mechanism. The
+starvation question and this defect are INDEPENDENT; a player with plenty of
+free pop hit the label bug the moment anything was queued.

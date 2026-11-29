@@ -1050,3 +1050,25 @@ ui.cpp:3097 blames free population for ANY orderable-failure leg.
 Rows tLISTLABEL-1 (a: vendor list failure-rendering law; b: stale
 pending indicator) + tEVENTS-1 (construction-complete + free-pop
 events, vendor strings cited or measured-absent->ruling) queued.
+
+### D36 disposition (loop, 2026-11-28, tLISTLABEL-1)
+Ask 1 ("no free population" on every row): FIXED, pushed-ready. The vendor
+renders NO reason suffix on any build-list row for any gate — rows that fail a
+gate are simply ABSENT, and a busy queue refuses SILENTLY at the click
+(docs/re/planets-ui.md S19). Our list was labelling rows from the ORDER gate,
+whose only reachable failure for a listed row is "queue busy", so a queued
+planet blamed free population on every row.
+Ask 2 (indicator still says "Factory"): MEASURED CORRECT, not a defect — the
+build had not finished (Factory = cost 30 at IND 1/turn on a fresh home world),
+and the indicator reads the same record the queue lives on. Ask 3 (events):
+queued as the next task.
+ONE NEW ASK FOR YOU (raised by measurement, not by you): our engine AUTO-BUILDS
+for your planets (a port default; the original never runs its build selector on
+a human planet — income-law.md S-T341/S-T342). Witness: your home world's queue
+is busy 41 of the first 60 turns. It is why you kept seeing a busy queue without
+ordering anything, and it is a gameplay choice, so it is yours:
+  KEEP AUTO-BUILD = your planets keep building when you do nothing (status quo;
+    the mislabel is fixed either way, so this is now purely about convenience).
+  FAITHFUL = remove it; a human planet builds ONLY what you order, and an idle
+    planet stops growing its industry (the original's shape).
+Answer here or on the ruling page; until then the auto-build stays as-is.

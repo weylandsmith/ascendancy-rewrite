@@ -3030,8 +3030,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                          oi < projectFirst + kProjectVisibleRows; oi++) {
                         const int slot = oi - projectFirst;
                         const int ry = lr.y0 + 2 + slot * kProjectRowPitch;
-                        const bool ok = projectOrderable(camp, planetStar,
-                                                         opts[oi].item);
+                        // tLISTLABEL-1: NO orderability read here. The row set
+                        // IS the law (projectOptionsFor == checker 0x3830c legs
+                        // A+B, cell inert), and the vendor renders the bare
+                        // name for every row it emits — the queue-empty gate
+                        // 0x388e2 is an ORDER gate in fn 0x38840, silent on
+                        // reject, never a row annotation.
                         // TEAL BAND: hover row (refcap) or the committed
                         // pick (the port keeps the pick visible too — the
                         // refcap's band IS on the row the cursor holds).
@@ -3088,16 +3092,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                       ry + (kProjectRowPitch - int(sr.height)) / 2);
                             nameX = lr.x0 + 12 + int(sr.width) + 14;
                         }
-                        // tPL-B1b: the placement legs join the report at the
-                        // TILE CLICK (step 2), not here — the list only
-                        // reports the queue gates (the vendor list shows
-                        // everything REQUIRES-legal; planet.txt info04).
-                        char ob[128];
-                        std::snprintf(ob, sizeof(ob), "%s%s", opts[oi].name.c_str(),
-                                      ok ? "" : "  (no free population)");
+                        // tPL-B1b (SUPERSEDED on the REPORT half by
+                        // tLISTLABEL-1): the placement legs join at the TILE
+                        // CLICK (step 2) — correct. The half that is dead:
+                        // "the list reports the queue gates". It reports
+                        // NOTHING; a queued planet's list is unchanged and the
+                        // click refuses silently (0x388e2 is in fn 0x38840, not
+                        // checker 0x3830c).
+                        // tLISTLABEL-1 LABEL LAW: bare name, uniform colour
+                        // (projectRowLabel — see planetview.h for the fill
+                        // 0x3b6f3 citation + the pixel witness).
                         txt.draw(ren, nameX,
-                                 ry + kProjectRowPitch / 2 - 5, ob, false,
-                                 ok ? kText : kDim);
+                                 ry + kProjectRowPitch / 2 - 5,
+                                 ascend::ui::projectRowLabel(opts[oi].name)
+                                     .c_str(),
+                                 false, kText);
                     }
                     // SCROLL ARROWS (framed triangles, honest vector chrome
                     // per the t407 fleet-arrow precedent).

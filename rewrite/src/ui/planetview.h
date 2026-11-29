@@ -143,8 +143,43 @@ bool vendorShipLegAllowed(const ascend::game::Campaign& camp, int star);
 
 // The cmd0 gate predicate (1)+(2)+(3) above, evaluated against campaign
 // state. Pure; the caller's orderProject applies the SAME law — exposed so
-// the UI can grey/report without duplicating the arithmetic.
+// the CLICK legs can refuse identically to the vendor. It is NOT a row-label
+// input: see projectRowLabel.
 bool projectOrderable(const ascend::game::Campaign& camp, int star, int item);
+
+// ---- tLISTLABEL-1 ROW LABEL LAW (docs/re/_wip_tLISTLABEL.md L0) -----------
+// A PLANLIST row's text is the item name and NOTHING else. The vendor fill
+// 0x3b6f3 (msg 0x33 in fn 0x3aa0a) writes per accepted row ONLY
+//   byte[edi+0xb2] := item;  dword[edi+0xb3] := 0;   (stride 5)
+// — an item index plus a zero u32, with no string-building path anywhere in
+// the loop, so no gate class has a reason suffix to render. Corroborated on
+// the pre-existing vendor capture scratchpad/original-planet-screen-build-list
+// .png: rows read bare "Factory"/"Agridlot"/"Laboratory"/"Outpost" in a
+// UNIFORM text colour, the selected row differing only by the teal band.
+// Every gate expresses itself as MEMBERSHIP (projectOptionsFor), never as
+// annotation:
+//   REQUIRES-fail -> ABSENT (checker LEG-A 0x3835d)
+//   FREE-POP-fail -> ABSENT (checker LEG-B 0x383b3)
+//   placement     -> inert at list time (PLBUILD SENDPARAM1=1 forces cell -1,
+//                    0x3843a jae bypass); refused at the tile-click leg
+//   QUEUE-BUSY    -> rows unchanged: the queue-empty gate 0x388e2 is in the
+//                    ORDER command fn 0x38840, NOT in checker 0x3830c, and the
+//                    reject is SILENT (planets-ui.md:355-357 "reject stores
+//                    NOTHING, SOUNDCHANNEL 0").
+// The tLISTLABEL-1 defect this pins: the paint site fed projectOrderable (the
+// ORDER gate) into the row text. For a row that had ALREADY passed membership,
+// the only reachable failure was the queue leg 0x388e2, while the only string
+// said "(no free population)" — so a queued planet labelled every row as a pop
+// shortage (D36: free pop at day 50, every row locked, indicator still
+// "Factory"). Kept as a function so the paint site cannot reintroduce a
+// reason string.
+inline std::string projectRowLabel(const std::string& itemName) {
+    return itemName;
+}
+
+// Row TEXT colour law (same witness): the vendor does not dim a row for any
+// gate — text colour is uniform and only the band marks the selected row. The
+// paint site must therefore NOT key the colour on orderability.
 
 // ---- the project-list window (PLANLIST rect, verbatim ln1504) --------------
 inline constexpr Rect kProjectListRect{120, 120, 520, 420};
