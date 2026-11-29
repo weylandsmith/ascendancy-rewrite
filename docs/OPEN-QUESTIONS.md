@@ -1065,3 +1065,21 @@ OQ-026 | visibility | fogged lane/star gating | CLOSED 2026-10-29 t195 | impleme
 - > OQ-009 AI data side -> ANALYSIS-ONLY input to the W-B-gated diplomacy/AI build (docs/re/ai-data.md; nothing shipped reads it yet)
 - > OQ-011 POINTER LAW (scripts/r1_pointer_law.py 12/12 slots, gate 3q) -> measurement instrument only, cited by capture scripts + campaign.cpp:593
 - > OQ-017 .fnt codec + UI wiring -> formats/fnt.h (cites docs/re/fnt.md) + ui/ui.cpp wiring
+
+## OQ-POPTEXT — popup text layout law (D37 item 4) — PARTIAL, stays OPEN
+LAW CLOSED [verified]: vendor popup text = FUN_0002fb38 flag-bit1
+centre-in-box at REAL ink width, word-wrap at last space (0x2fbd4..0x2fc35),
+line pitch faceH+2 (0x2fc42 `add eax,2`) = 12 logical px for the popup face;
+DSL transform '_'->space '@'->newline. Pixel witness: vendor refcap
+scratchpad/original-planet-screen-popup-after-clicking-non-adjacent-square.png
+census (scripts/tPOPUPLAYOUT_census.py) — three ink bands, every centre
+255.0 == box centre, offset +0.0, no overflow -> PASS. Full law text:
+docs/re/ui-runtime.md "POPUP TEXT LAYOUT LAW"; working log
+docs/re/_wip_tPOPUPLAYOUT.md.
+PORT LANDED: layout.{h,cpp} popupDslTransform/popupWrap/popupCentreX/
+kPopupLinePitch; ui.cpp EVENTWIN modal + square/indicator popup block +
+ability dialog + popup button labels routed through real ink metrics;
+pins rewrite/tests/test_poplayout_tPOPUPLAYOUT.cpp x4; suite 671/0.
+HONEST NEGATIVE (why OPEN): mutation sweep killed mid-run by run-time
+budget — NO 6/6 verdict; OURS-side pixel census (scripts/
+tPOPUPLAYOUT_witness.sh, written) never executed. Close requires both.

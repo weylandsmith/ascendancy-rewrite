@@ -100,4 +100,56 @@ unsigned luminance601(const RGB& c) {
         0.299 * c.r + 0.587 * c.g + 0.114 * c.b + 0.5);
 }
 
+// ---- tPOPUPLAYOUT-1 POPUP TEXT LAYOUT (D37 item 4) -------------------------
+// DSL transform [verified 0x2bbec..0x2bc01 + 0x2bc54..0x2bc67]: the help.txt
+// block text is crab-walked with '@' -> '\n' and '_' -> ' ' BEFORE layout.
+std::string popupDslTransform(const std::string& text) {
+    std::string out;
+    out.reserve(text.size());
+    for (char ch : text)
+        out += (ch == '@') ? '\n' : (ch == '_') ? ' ' : ch;
+    return out;
+}
+
+// Wrap [verified FUN_0002fb38 0x2fbd4..0x2fc35]: hard '\n' breaks (0x2fbf8);
+// otherwise greedy fill, breaking at the LAST SPACE at or before the first
+// overflow (0x2fc2b remembers it; 0x2fc0e compares the running ink width to
+// the box). A word wider than the box takes its own line (never split).
+std::vector<std::string> popupWrap(
+    const std::string& text, int boxW,
+    const std::function<int(const std::string&)>& widthOf) {
+    std::vector<std::string> lines;
+    std::string cur;
+    size_t i = 0;
+    while (i <= text.size()) {
+        const size_t nl = text.find('\n', i);
+        const std::string seg =
+            text.substr(i, nl == std::string::npos ? std::string::npos
+                                                   : nl - i);
+        // greedy word fill over seg
+        size_t j = 0;
+        while (j < seg.size()) {
+            size_t e = seg.find(' ', j);
+            if (e == std::string::npos) e = seg.size();
+            const std::string word = seg.substr(j, e - j);
+            if (!word.empty()) {
+                const std::string cand = cur.empty() ? word : cur + " " + word;
+                if (cur.empty() || widthOf(cand) <= boxW)
+                    cur = cand;
+                else {
+                    lines.push_back(cur);
+                    cur = word;
+                }
+            }
+            j = e + 1;
+        }
+        lines.push_back(cur);  // the '\n' leg ALWAYS terminates a line
+        cur.clear();
+        if (nl == std::string::npos) break;
+        i = nl + 1;
+    }
+    if (!lines.empty() && lines.back().empty()) lines.pop_back();
+    return lines;
+}
+
 }  // namespace ascend::ui

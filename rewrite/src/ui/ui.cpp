@@ -3236,10 +3236,38 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
                         SDL_RenderDrawRect(ren, &pb);
                     }
-                    int ly = pr.y0 + 6;
-                    for (const auto& ln : planetPopup) {
-                        txt.draw(ren, pr.x0 + 8, ly, ln.text, false, kText);
-                        ly += 14;
+                    // tPOPUPLAYOUT-1 (D37 item 4): CENTRED text, word-wrapped
+                    // to the box at REAL ink width, pitch 12 — law
+                    // FUN_0002fb38 (flags bit1; docs/re/ui-runtime.md POPUP
+                    // TEXT LAYOUT LAW) + refcap pixel census (title ink top
+                    // frameTop+44, body frameTop+101, pitch 12; content rect
+                    // = frame +10 so the offsets below are pr.y0+34/+91).
+                    // Box x-inset 15 per side = the EVENTWIN draw-struct law
+                    // (0x5592b: box.x0 = win.x0+0xf, box.x1 = win.x1-0xf).
+                    {
+                        const int bx0 = pr.x0 + 15, bxW = (pr.x1 - 15) - bx0;
+                        for (size_t li = 0; li < planetPopup.size(); ++li) {
+                            // line 0 = TITLE band (pr.y0+34 = frameTop+44,
+                            // refcap 136->164 logical); line 1+ = BODY band
+                            // (pr.y0+91 = frameTop+101, refcap 184->222),
+                            // stacked at pitch 12.
+                            int ly = li == 0 ? pr.y0 + 34
+                                             : pr.y0 + 91 +
+                                                   int(li - 1) *
+                                                       ascend::ui::
+                                                           kPopupLinePitch;
+                            for (const auto& s : ascend::ui::popupWrap(
+                                     planetPopup[li].text, bxW,
+                                     [&](const std::string& q) {
+                                         return txt.width(q, false);
+                                     })) {
+                                txt.draw(ren,
+                                         ascend::ui::popupCentreX(
+                                             bx0, bxW, txt.width(s, false)),
+                                         ly, s, false, kText);
+                                ly += ascend::ui::kPopupLinePitch;
+                            }
+                        }
                     }
                     // tPF-2d POPUP BUTTON BAND (consumer 0x3d594..0x3d67e,
                     // cited docs/re/_wip_tPF2d.md D2/D3/D5): ABSOLUTE band
@@ -3270,7 +3298,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             const char* lab =
                                 ascend::ui::popupButtonText(planetPopupIds,
                                                             int(i));
-                            const int lw = int(std::string(lab).size()) * 7;
+                            // tPOPUPLAYOUT-1: REAL ink metrics replace the
+                            // 7px/char approximation (the tPF-2d named seam;
+                            // advance == width, fnt.md).
+                            const int lw = txt.width(lab, false);
                             txt.draw(ren, b.x0 + (b.x1 - b.x0 + 1 - lw) / 2,
                                      b.y0 + 11, lab, false, kText);
                         }
@@ -3826,15 +3857,27 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
                 SDL_RenderDrawRect(ren, &win);
                 const SDL_Color grn{0, 230, 90, 255};
-                txt.draw(ren, kAbilityWin.x0 + 10, kAbilityWin.y0 + 50,
-                         ap->title, false, grn);
-                // body (pos 10 125): wrapped to the modal width (seam S2:
-                // wrap width is a port rendering choice; the bytes are the
-                // verbatim block)
+                // tPOPUPLAYOUT-1 (D37 item 4): popup family = CENTRED at
+                // real ink width (FUN_0002fb38 flag bit1; the user's law
+                // "holds for all of the popups in general"). Bands are the
+                // help.txt anchors: title `pos 10 50`, body `pos 10 125`
+                // (window-relative), pitch 12; box x-inset 15 per side.
+                const int abx0 = kAbilityWin.x0 + 15,
+                         abW = (kAbilityWin.x1 - 15) - abx0;
+                txt.draw(ren,
+                         ascend::ui::popupCentreX(
+                             abx0, abW, txt.width(ap->title, false)),
+                         kAbilityWin.y0 + 50, ap->title, false, grn);
                 int y = kAbilityWin.y0 + 125;
-                for (const auto& ln : wrapBody(ap->body, 44)) {
-                    txt.draw(ren, kAbilityWin.x0 + 10, y, ln, false, kText);
-                    y += 12;
+                for (const auto& ln : ascend::ui::popupWrap(
+                         ap->body, abW, [&](const std::string& q) {
+                             return txt.width(q, false);
+                         })) {
+                    txt.draw(ren,
+                             ascend::ui::popupCentreX(
+                                 abx0, abW, txt.width(ln, false)),
+                             y, ln, false, kText);
+                    y += ascend::ui::kPopupLinePitch;
                 }
                 if (!ap->chargeLine.empty()) {
                     const int cad = ascend::game::abilityChargeTurns(
@@ -3963,18 +4006,31 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
             SDL_RenderDrawRect(ren, &fb);
             const std::string& ntext = noticeQueue.front().text;
-            int ly = 120;
-            // naive word-wrap at ~44 cols (event01/event15 lines are short;
-            // the vendor text DSL wraps at the shape width — named seam).
-            std::string line;
-            for (char ch : ntext) {
-                line += ch;
-                if (ch == ' ' && int(line.size()) > 42) {
-                    txt.draw(ren, 70, ly, line, false, kText);
-                    ly += 14; line.clear();
+            // tPOPUPLAYOUT-1 (D37 item 4): the vendor draws the event body
+            // through FUN_0002fb38 with JUSTIFY=CENTER (flag bit1 — the
+            // popup family's value at all 27 sites) and WORD WRAP at real
+            // ink width (0x2fbd4..0x2fc35); the draw box is win.x0+0xf ..
+            // win.x1-0xf (0x5592b/0x55934), body band win.y0+125 (help.txt
+            // `pos 10 120` + window origin 60,100 => 70,220 screen; the
+            // header `pos 10 120` is the SAME anchor — event blocks carry
+            // ONE text block). DSL '@' -> newline BEFORE layout
+            // (0x2bbf7; campaign stores the free-pop para joined, the
+            // port's event text carries no '@' — transform kept for law).
+            {
+                const int bx0 = nw.x0 + 0xf, bxW = (nw.x1 - 0xf) - bx0;
+                int ly = 220;
+                for (const auto& s : ascend::ui::popupWrap(
+                         ascend::ui::popupDslTransform(ntext), bxW,
+                         [&](const std::string& q) {
+                             return txt.width(q, false);
+                         })) {
+                    txt.draw(ren,
+                             ascend::ui::popupCentreX(bx0, bxW,
+                                                      txt.width(s, false)),
+                             ly, s, false, kText);
+                    ly += ascend::ui::kPopupLinePitch;
                 }
             }
-            if (!line.empty()) txt.draw(ren, 70, ly, line, false, kText);
             for (const auto& [br, label] :
                  std::vector<std::pair<Rect, const char*>>{
                      {{70, 320, 180, 345}, "Go to Planet"},

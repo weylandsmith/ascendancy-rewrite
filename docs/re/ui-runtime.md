@@ -858,3 +858,60 @@ adds NO CPU class. Idle floor dropped 51->37 (the cache removes per-frame
 churn even at rest; matches tPF-6's original 37-42 band). Pins
 test_hovercpu_tpf6cpu x3; mutations M1-M5 all caught; tESC-1 eject witness
 and tPF3b planet pixel witness re-run green on the shipped binary.
+
+## POPUP TEXT LAYOUT LAW — tPOPUPLAYOUT-1 (2026-11-29, _wip_tPOPUPLAYOUT.md)
+
+D37 item 4 (USER, verbatim): "the text should be center-justified, the second
+line should wrap, and the text should be spaced out in the box more in
+general. The text placement observation holds for all of the popups in
+general, though it doesn't run out of the box in all of them." The vendor law
+is a SHARED LAYOUT ENGINE, and the user's law matches it at bytes AND pixels.
+
+- ENGINE FUN_0002fb38 (eax = 5-dword draw struct: +0 font-lib handle,
+  +8/+0xc/+0x10/+0x14 = box x0,y0,x1,y1; ebx=x edx=y ecx=colour; pushes
+  flags, ink(-1 -> 0xf3 default 0x2fb8f), screen, text):
+  - WRAP [verified 0x2fbd4..0x2fc35]: text CLONED (0x788ab), scanned
+    byte-wise; an explicit '\n' breaks a line (0x2fbf8); otherwise the
+    running INK WIDTH is compared to the box width (0x2fc0e) and the break
+    lands at the LAST SPACE tracked at 0x2fc2b — greedy WORD wrap, a word
+    wider than the box is never split.
+  - JUSTIFICATION FLAGS [verified 0x2fc53..0x2fcf1 + 0x2fd01..0x2fd83]:
+    bit0 right-align at box.x1; bit1 CENTRE x = boxX0 + (boxW - w)/2;
+    bit2 centre-at-point; bit3 per-line draw flags; bit4 block right-align;
+    bit7 font-restore tail. CENSUS OF ALL 103 CALL SITES: flags 0 x51
+    (list/status left text), 2 x27 = THE POPUP FAMILY (fn 0x3cb00 planet
+    popups, fn 0x3db80 msg-50 indicator popups x11, fn 0x4709c reswin x9,
+    intro body 0x2be74), 3 x6, 1 x3, singletons. POPUP TEXT IS CENTRED.
+  - PITCH [verified 0x2fc42 `add eax,2`]: line pitch = face height + 2.
+    The popup family draws through a .shp FONT RECORD
+    (0x1fc34(0x9f10c, lib 7, rec WORD[0x6fd52+race*2]) — undecoded face);
+    the MEASURED popup pitch is 12 logical px (refcap body line1->line2 =
+    10 capture rows on the 398-tall frame = 12.06 at 480).
+- DSL TRANSFORM [verified 0x2bbcc..0x2bc0d + 0x2bc33..0x2bc71]: '@' ->
+  '\n', '_' -> ' ' over the help.txt block text BEFORE layout (the '@@'
+  paragraph mark; re-witnessed from the banked t412 law).
+- PIXEL WITNESS [measured, scripts/tPOPUPLAYOUT_census.py on
+  scratchpad/original-planet-screen-popup-after-clicking-non-adjacent-
+  square.png, 512x398 refcap]: THREE ink bands (title 133..141, body
+  171..189, 192..200), every band's ink centre == popup centre 255.0
+  (OFFSET +0.0), no ink past the frame, body pitch 10 rows. The user's
+  report law is the vendor law.
+- EVENTWIN BOX [verified 0x5592b..0x55956]: box.x0 = win.x0+0xf, box.x1 =
+  win.x1-0xf (the 15-px inset); the help blocks' `pos` anchors the bands
+  window-relative (eventNN `pos 10 120`; ability title `pos 10 50` body
+  `pos 10 125`; plitemNN title `pos 150 60` body `pos 10 120`).
+- PORT SHIPPED: pure helpers layout.{h,cpp} popupDslTransform / popupWrap /
+  popupCentreX / kPopupLinePitch=12; routed paint sites ui.cpp — EVENTWIN
+  notice modal (was fixed x=70 + 42-CHAR wrap + pitch 14 — the D37 defect),
+  the planet square/indicator popup draw block (was x0+8 left + pitch 14),
+  the ability dialog (was wrapBody 44 chars left), and the tPF-2d button
+  labels (7px/char approximation -> real VendorText::width). The status-row
+  and list texts are the flags-0 family and stay left-aligned.
+  Pins test_poplayout_tPOPUPLAYOUT x4; mutation sweep
+  scripts/tPOPUPLAYOUT_mutate.sh (see LANDED block for the verdict).
+- RESIDUES (named): the popup .shp font record is undecoded — the port
+  draws sm glyphs at the measured 12-px pitch (faceH+2 law; glyph HEIGHT
+  seam); the square-popup title band offset (+34 from the content rect) is
+  the refcap-measured title band, its per-block `pos` word (150 60) is
+  window-relative and the port's content rect == the builder's widget+10,
+  reconciled by the pixel census, not by a derived arithmetic law.

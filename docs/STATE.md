@@ -233,27 +233,31 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tPOPUPLAYOUT-1 — POPUP TEXT LAYOUT LAW (D37 item 4, USER AUTHORITATIVE,
-verbatim: "the text should be center-justified, the second line should wrap,
-and the text should be spaced out in the box more in general. The text
-placement observation holds for all of the popups in general, though it
-doesn't run out of the box in all of them"). ORDERING RATIONALE: tHALT-1
-LANDED (see LANDED block) — the user's halt scenario now works, and its own
-witness screenshot (work/r1/bank-tHALT1/halt-modal.png) SHOWS this defect on
-the very popup he will re-test: EVENTWIN text paints top-left and wraps
-mid-name ("...on Amoroso / I."). The two remaining D37 visual items are this
-one and tGREY-1; this one gates the user's re-test quality of EVERY popup
-(halt EVENTWIN included), so it runs first. TASK: derive vendor text metrics
-from the popup text routine + tPF-2c/tPF-2d window id array 0x3d397..0x3d72e
-(corpus: docs/re/_wip_tPF2d.md, planets-ui.md, ships.md EVENTWIN block);
-build ONE shared layout helper (centre-justify, line-2 wrap at box width,
-generous vertical spacing, never overflow — measure the vendor's own
-glyph metrics from the font routine, do not eyeball); route EVERY popup
-paint site through it (planetPopup EVENTWIN-style modal, square-info popup,
-exit popup, ability dialog — grep every draw site that prints popup lines);
-witness 3+ popups side-by-side with a pixel census (text ink bbox inside the
-frame rect, centre offset ~0, wrap present) ours vs the vendor capture.
-Pins + mutation sweep per mutation-campaign skill. Budget <=2 sessions.
+tPOPUPLAYOUT-2 — FINISH tPOPUPLAYOUT-1 EVIDENCE (D37 item 4). The LAW and
+the PORT LANDED this iteration (see LANDED 2026-11-29 tPOPUPLAYOUT block:
+engine FUN_0002fb38 centre-at-real-ink-width + wrap-at-last-space + pitch
+faceH+2=12; layout.{h,cpp} helpers; ui.cpp routes EVENTWIN modal,
+square/indicator popup block, ability dialog, button labels; 4 pins; suite
+671/0; vendor-refcap census PASS offsets +0.0). TWO EVIDENCE GATES remain
+(honest negatives in docs/re/_wip_tPOPUPLAYOUT.md P6 + OQ-POPTEXT):
+  (1) MUTATION SWEEP: run scripts/tPOPUPLAYOUT_mutate.sh IN BACKGROUND with
+      notify (foreground tool-timeout kills the wrapper mid-sweep — that is
+      exactly why the 2026-11-29 run has NO verdict; the tree was verified
+      residue-free afterwards: rebuild + 671/0). Expect M1-M6 CAUGHT 6/6;
+      after it completes verify anchors restored (grep '@' map layout.cpp,
+      npos-break, centre layout.h:95, pitch :106) and append the verdict to
+      _wip_tPOPUPLAYOUT.md P6. If a mutant SURVIVES, add the pin that kills
+      it before anything else.
+  (2) OURS-SIDE CENSUS: run scripts/tPOPUPLAYOUT_witness.sh (square-info
+      popup, ability dialog, EVENTWIN halt modal via the tHALT-1
+      choreography; the census tool is calibrated on the vendor refcap at
+      offset +0.0). Fix any leg whose choreography drifted (tPLB1b precedent
+      — tile pixel (370,240) is the known-good buildable tile seed 5) and
+      any real layout miss it exposes. Append verdicts to P6.
+CLOSE D37 item 4 / OQ-POPTEXT ONLY when BOTH are green. Budget 1 session.
+ORDERING RATIONALE: closing this first keeps the user's re-test queue
+(PUSH-READY below) gated on the quality fix he reported personally; tGREY-1
+cannot start before it per D37 ordering.
 THEN tGREY-1 (D37 item 3, grey tiles REOPENED — D34 close VOID: outside the
 pip, PLANET ART must remain visible; re-derive which record paints what:
 hover grey vs buildable-site marker vs structure footprint; the _wip_t433-1
@@ -6512,6 +6516,45 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
 
+
+## LANDED tPOPUPLAYOUT-1 — 2026-11-29 (POPUP TEXT LAYOUT LAW DERIVED + PORTED;
+EVIDENCE GATES OPEN — SEE tPOPUPLAYOUT-2 NEXT ACTION BEFORE CLOSING)
+LAW (cited, docs/re/ui-runtime.md "POPUP TEXT LAYOUT LAW" + working log
+docs/re/_wip_tPOPUPLAYOUT.md): vendor popup text engine FUN_0002fb38 (103
+call sites). (a) DSL transform '_'->space, '@'->newline before layout;
+(b) word-wrap at LAST space past the box width (0x2fbd4..0x2fc35) — never
+mid-word; (c) line pitch = face height + 2 (0x2fc42 `add eax,2`) = 12
+logical px for the popup face; (d) justification flags: bit0/bit1 =
+CENTRE-IN-BOX at REAL ink width (the user's "center-justified" + "spaced
+out"), popup family uses the centred legs; box = window content rect inset
+(EVENTWIN text box = window +0xf per the 0x2b3bc painter). PIXEL WITNESS:
+scripts/tPOPUPLAYOUT_census.py calibrated on the vendor refcap
+scratchpad/original-planet-screen-popup-after-clicking-non-adjacent-square.png
+(box 128,113..382,330, button band excluded y277): three ink bands, every
+ink centre 255.0 == box centre, offset +0.0, no overflow -> PASS.
+PORT: rewrite/src/ui/layout.{h,cpp} popupDslTransform / popupWrap(text,
+boxW, widthFn) / popupCentreX(boxX0, boxW, lineWidth) / kPopupLinePitch=12
+(pure, injectable width fn); ui.cpp: EVENTWIN modal block, square/indicator
+popup draw block (title band pr.y0+34, body band pr.y0+91, pitch 12 —
+refcap-measured), ability dialog, popup button labels now centred with REAL
+ink metrics (the *7 approximation retired there).
+RETIRED DEFECT: EVENTWIN wrapped mid-name ("...on Amoroso / I.") — wrap now
+at last space at real width; the exact user string "Construction of Factory
+is complete on Amoroso I." never breaks mid-word (pin H2).
+PINS: rewrite/tests/test_poplayout_tPOPUPLAYOUT.cpp H1 DSL, H2 wrap law,
+H3 centre+pitch arithmetic, H4 wiring greps (4 popupCentreX sites, no
+*7-approx left in popup label path). SUITE 667 -> 671/0.
+HONEST NEGATIVES (row STAYS OPEN, OQ-POPTEXT): mutation sweep
+scripts/tPOPUPLAYOUT_mutate.sh killed mid-run by run-time budget, NO 6/6
+verdict (tree verified residue-free: rebuild + 671/0); OURS-side census
+scripts/tPOPUPLAYOUT_witness.sh written but never executed. Both gates are
+the assigned tPOPUPLAYOUT-2.
+TRAPS (re-witnessed/new): (1) foreground tool-timeout during a mutation
+sweep kills the WRAPPER but not the sweep — run sweeps background+notify
+(3rd witness; tFIRSTCONTACT law); (2) pkill -f pattern matching your own
+shell command line kills the checking shell itself — bracket one char
+("tPOPUPLAYOUT_[m]utate"); (3) sweep scripts that `cd` inside a function
+break later anchor paths — sub-shell the cd.
 
 ## LANDED tHALT-1 — 2026-11-29 (D37 ITEM 5 CLOSED AT MEASUREMENT: CONTINUOUS
 ADVANCE HALTS ON THE NOTICE RING; POPUP DISARMS; TOGGLE; NO NEXTTURN-CANCEL)

@@ -162,6 +162,7 @@ add_executable(run_tests
   tests/test_indpopups_tplb2.cpp
   tests/test_squarepopup_tpf2.cpp
   tests/test_popuplaw_tpf2d.cpp
+  tests/test_poplayout_tPOPUPLAYOUT.cpp
   tests/test_homeplanets_tpld1.cpp
   tests/test_species_pick_tspec1.cpp
   tests/test_name_seed_tname1.cpp

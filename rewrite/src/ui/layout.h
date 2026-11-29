@@ -6,6 +6,10 @@
 // there). Scaling default: docs/re/ui-runtime.md §2.
 #include "game/mapgen.h"
 
+#include <functional>
+#include <string>
+#include <vector>
+
 namespace ascend::ui {
 
 struct Rect { int x0, y0, x1, y1; };
@@ -65,5 +69,40 @@ int prosSelector(int pros);
 // Record-index table for the first-level-per-selector anchors cited in
 // planets-ui.md S3 (used by the pin test; 0..20).
 int gaugeFirstLevelFor(int selector);
+
+// ---- tPOPUPLAYOUT-1 POPUP TEXT LAYOUT LAW (D37 item 4) --------------------
+// docs/re/ui-runtime.md "POPUP TEXT LAYOUT LAW"; bytes FUN_0002fb38
+// (wrap + justify engine) + the DSL transform legs 0x2bbcc..0x2bc0d.
+//
+// DSL TRANSFORM [verified 0x2bbec..0x2bc01]: '@' -> '\n', '_' -> ' ' over
+// the raw help.txt block text BEFORE layout.
+std::string popupDslTransform(const std::string& text);
+//
+// WRAP LAW [verified 0x2fbd4..0x2fc35]: lines break at an explicit '\n'
+// (0x2fbf8 leg) or, on overflow, at the LAST SPACE SEEN before the overflow
+// point (0x2fc2b tracks it; 0x2fc0e tests the running INK WIDTH against the
+// box width). A word wider than the box goes on its own line (the overflow
+// test never breaks inside a word). widthOf is the real glyph-advance metric
+// (VendorText::width; advance == width, fnt.md).
+std::vector<std::string> popupWrap(
+    const std::string& text, int boxW,
+    const std::function<int(const std::string&)>& widthOf);
+//
+// JUSTIFICATION LAW [verified 0x2fd63..0x2fd83, flag bit1 = the popup
+// family's value at all 27 popup call sites]: x = boxX0 + (boxW -
+// width(line)) / 2 — EVERY line centred in the box.
+inline int popupCentreX(int boxX0, int boxW, int lineWidth) {
+    return boxX0 + (boxW - lineWidth) / 2;
+}
+//
+// LINE PITCH LAW [verified 0x2fc42 `add eax,2`: pitch = face height + 2].
+// The popup family draws through a .shp font record (0x1fc34(0x9f10c, lib 7,
+// rec WORD[0x6fd52+race*2]) — that face is NOT the decoded .fnt faces; its
+// height is uncited). THE MEASURED POPUP PITCH is 12 px: refcap
+// scratchpad/original-planet-screen-popup-*.png body line1->line2 = 10 rows
+// on the 398-tall capture == 12.06 logical px. The port draws sm glyphs at
+// that measured pitch (vendor popup-face height 10 by the faceH+2 law —
+// named seam, the .shp font record is undecoded).
+inline constexpr int kPopupLinePitch = 12;
 
 }  // namespace ascend::ui
