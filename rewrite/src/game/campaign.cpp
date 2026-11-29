@@ -1075,12 +1075,12 @@ void Campaign::incomeAndGrow() {
             if (ps.growthCounter >= cfg_.terrain.popGrowth) {  // DAT_000066e4
                 // tEVENTS-1 EDGE TEST (vendor 0x3935f: pop(+0x42) == used(+0x4c)
                 // BEFORE the increment — the step is about to create the FIRST
-                // free pop; a LEVEL test would re-notify every step). Consumed
-                // by buildPhase's event15 leg (docs/re/_wip_tEVENTS.md S3).
-                ps.freePopEdge = (o == kPlayer &&
-                                  static_cast<int>(ps.pop) ==
-                                      usedPopFor(static_cast<int>(s)))
-                                     ? 1 : 0;
+                // free pop; a LEVEL test would re-notify every step). Owner-
+                // FREE here: the vendor tests the owner only at the fire site
+                // (0x39343, buildPhase's fireEdgeNotice — single definition).
+                ps.freePopEdge =
+                    static_cast<int>(ps.pop) == usedPopFor(static_cast<int>(s))
+                        ? 1 : 0;
                 // [verified value 50; t294 SOURCE cited: first integer after
                 // planitem.txt '#', stored by the loader @0x3802c — file ==
                 // live scalar, so a modded file drives the wrap like the
@@ -1149,6 +1149,40 @@ void Campaign::buildPhase() {
         if (o < 0) continue;
         PlanetState& ps = planets_[s];
         const PlanetItem* pend = ps.pendingItem >= 0 ? &(*items_)[ps.pendingItem] : nullptr;
+        // tEVENTS-1: the vendor's completion-wins latch (0x39131 set /
+        // 0x39365 test): the event01 leg ran FIRST inside the same per-
+        // planet call, so the growth leg is gated on "no event01 this
+        // tick". One local per planet per tick — the vendor latch is a
+        // register, not state (S3: it does not persist a wrap across turns).
+        bool completionNotice = false;
+        // tEVENTS-1 FREE-POP NOTICE (help.txt event15 text 2817, fire 0x393a4
+        // in the growth branch of FUN_00038f68). The edge flag was set by
+        // incomeAndGrow's wrap (0x3935f pop==used test). Gates (S3): player-
+        // owned; completion this tick suppresses (0x39131/0x39365 latch);
+        // a pending project suppresses UNLESS its FLAGS carry bit 0x20 (the
+        // four UPOP-0 party items — Alien Hospitality/Interstellar Trucking/
+        // Endless Party/Scientist Takeover — 0x39375..0x39394; the EXEMPTION
+        // half is unreachable-by-proof per S5: COST-1 items complete the
+        // same tick, so no party item is ever pending-incomplete at a wrap).
+        // The flag is CONSUMED here either way — the vendor's latch does not
+        // persist a wrap across turns. ONE definition (mutation anchor);
+        // called from both the pending path (before its continue) and the
+        // no-queue path (before the selector).
+        auto fireEdgeNotice = [&] {
+            if (!ps.freePopEdge) return;
+            ps.freePopEdge = 0;
+            const bool suppress = completionNotice ||
+                (ps.pendingItem >= 0 &&
+                 !((*items_)[ps.pendingItem].flags & 0x20));
+            if (o == kPlayer && !suppress) {
+                const auto& pl =
+                    galaxy_.stars[s].planets.empty()
+                        ? nullptr : &galaxy_.stars[s].planets[0];
+                events_.push_back({turn_, "Colony " +
+                    (pl ? pl->name : galaxy_.stars[s].name) +
+                    " has free population.", static_cast<int>(s)});
+            }
+        };
         // --- tick (FUN_00038f68 0x3907b) ---
         if (pend) {
             ps.buildAcc += storedIndFor(s);
@@ -1254,54 +1288,17 @@ void Campaign::buildPhase() {
                             ? (*items_)[ps.pendingItem].name : std::string();
                     events_.push_back({turn_, "Construction of " + iname +
                         " is complete on " + pname + ".", static_cast<int>(s)});
-                    ps.freePopEdge = 0;  // 0x39131 latch: completion wins
+                    completionNotice = true;  // 0x39131: event01 ran this tick
                 }
                 ps.pendingItem = -1;
                 ps.buildAcc = 0;
             }
-            // tEVENTS-1: a pending-but-incomplete queue evaluates the
-            // event15 gate THIS tick too (vendor gates run in-order inside
-            // the same per-planet call): suppress unless the pending item
-            // carries FLAGS bit 0x20 (UPOP-0 party items). The flag is
-            // consumed either way — the vendor's latch does not persist a
-            // wrap across turns.
-            if (ps.freePopEdge) {
-                ps.freePopEdge = 0;
-                if (o == kPlayer && ps.pendingItem >= 0 &&
-                    (*items_)[ps.pendingItem].flags & 0x20)
-                    events_.push_back({turn_, "Colony " +
-                        (galaxy_.stars[s].planets.empty()
-                             ? galaxy_.stars[s].name
-                             : galaxy_.stars[s].planets[0].name) +
-                        " has free population.", static_cast<int>(s)});
-            }
+            // tEVENTS-1: the edge gate runs on the pending path too
+            // (vendor gates run in-order inside the same per-planet call).
+            fireEdgeNotice();
             continue;  // selector never runs on a planet with a queue
         }
-        // tEVENTS-1 FREE-POP NOTICE (help.txt event15 text 2817, fire 0x393a4
-        // in the growth branch of FUN_00038f68). The edge flag was set by
-        // incomeAndGrow's wrap (0x3935f pop==used test). Gates (S3): player-
-        // owned; queue empty OR pending item carries FLAGS bit 0x20 (the four
-        // UPOP-0 party items — Alien Hospitality/Interstellar Trucking/
-        // Endless Party/Scientist Takeover — do NOT suppress; a real project
-        // DOES, 0x39375..0x39394); completion this tick suppresses (latch
-        // cleared above). The notice PRECEDES the selector: the vendor's
-        // growth tick runs inside the same per-planet call before any requeue.
-        if (ps.freePopEdge) {
-            ps.freePopEdge = 0;
-            if (o == kPlayer) {
-                const bool suppress =
-                    ps.pendingItem >= 0 &&
-                    !((*items_)[ps.pendingItem].flags & 0x20);
-                if (!suppress) {
-                    const auto& pl =
-                        galaxy_.stars[s].planets.empty()
-                            ? nullptr : &galaxy_.stars[s].planets[0];
-                    events_.push_back({turn_, "Colony " +
-                        (pl ? pl->name : galaxy_.stars[s].name) +
-                        " has free population.", static_cast<int>(s)});
-                }
-            }
-        }
+        fireEdgeNotice();
         // --- selector (FUN_0003f130) ---
         int ind0 = storedIndFor(s);
         if (ind0 <= 0) continue;  // 0x3f146

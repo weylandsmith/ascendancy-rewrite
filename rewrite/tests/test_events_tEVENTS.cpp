@@ -150,6 +150,55 @@ TEST(events_notices_carry_their_star_tEVENTS1) {
     CHECK(seen >= 1);
 }
 
+// E8: AI-owned planet, edge at the wrap, EMPTY queue -> no free-pop notice
+// names the AI planet (growth-leg owner gate 0x39343). E5's staging
+// completes its pending item, so it never traverses THIS leg — without E8
+// an owner-gate mutant on the no-pending path survives.
+TEST(events_ai_edge_empty_queue_fires_neither_tEVENTS1) {
+    REQUIRE_DATA();
+    auto c = makeCampaignForDemolish(7);
+    const int home = c.homeStarFor(0);
+    int aiStar = -1;
+    for (size_t s = 0; s < c.galaxy().stars.size(); ++s)
+        if (int(s) != home && c.starOwner(int(s)) > 0) { aiStar = int(s); break; }
+    if (aiStar < 0) { CHECK(false); return; }  // fixture data
+    auto& ps = const_cast<ag::PlanetState&>(c.planetAt(aiStar));
+    ps.pop = c.usedPopFor(aiStar);
+    ps.growthCounter = 49;
+    ps.pendingItem = -1;
+    const std::string nm = planetName(c, aiStar);
+    c.advance();
+    for (const auto& e : c.events())
+        CHECK(e.text.find(nm) == std::string::npos ||
+              (e.text.find(" has free population.") == std::string::npos &&
+               e.text.find("Construction of") == std::string::npos));
+}
+
+// E9: the edge flag is CONSUMED at the gate even when SUPPRESSED (the
+// vendor latch is a register inside one per-planet call — a suppressed wrap
+// must not leak a notice on a LATER tick). Staging: edge + Factory about to
+// complete. t1 = completion: event01 fires, event15 suppressed by the
+// latch. THEN the queue is emptied (staged: player cancels; the t1 selector
+// had already re-queued). t2 gate sees NO pending and NO completion: a
+// leaked flag would fire a spurious notice. Expect: event01 once, event15
+// ZERO.
+TEST(events_suppressed_edge_does_not_leak_tEVENTS1) {
+    REQUIRE_DATA();
+    auto c = makeCampaignForDemolish(7);
+    const int home = c.homeStarFor(0);
+    auto& ps = const_cast<ag::PlanetState&>(c.planetAt(home));
+    ps.pop = c.usedPopFor(home);          // edge at t1's wrap
+    ps.growthCounter = 49;
+    ps.pendingItem = c.itemByName("Factory");
+    ps.buildAcc = 29;                     // completes t1
+    c.advance();
+    ps.pendingItem = -1;                  // queue emptied before t2
+    c.advance();
+    CHECK(countWith(c, "Construction of Factory is complete on " +
+                           planetName(c, home) + ".") == 1);
+    CHECK(countWith(c, " has free population.") == 0);
+}
+
 // E5: the SAME staging on an AI-owned planet fires NEITHER line (both legs
 // gate owner==[0x7458e]: 0x390b2/0x39102 completion, 0x39343 growth).
 TEST(events_ai_planet_fires_neither_tEVENTS1) {

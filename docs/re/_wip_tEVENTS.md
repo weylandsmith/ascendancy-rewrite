@@ -251,3 +251,56 @@ EVENTBUTTON1 275,320-385,345 OK; Escape closes per close_eventwin law;
 MODAL while up). event25 lab line: template "%s Scientist Report..." — the
 %s fill has NO witness; port uses literal "player" (named residue, NOT
 invented). MUTATION SWEEP next.
+
+## S7 — MUTATION TABLE + VACUITY ANALYSIS (2026-11-29)
+
+Vacuity (skill rule 10/6): the pending-FLAGS-0x20 suppression leg is
+UNREACHABLE code (S5: COST-1 items always complete same tick; a COST>1 item
+that is pending at the wrap takes the generic suppress). Mutating it is an
+equivalent mutant BY PROOF — skipped, named here, NOT counted as coverage.
+Sweep (campaign.cpp, all anchors count==1 pre-checked):
+ M1 edge == -> >=          (level test; E6 must catch)
+ M2 edge == -> !=          (inverts; E1 must catch)
+ M3 growth-gate owner: "if (ps.freePopEdge) {\n            ps.freePopEdge = 0;\n            if (o == kPlayer) {" -> drop owner test (E5)
+ M4 completion-gate: line 1231 "if (o == kPlayer) {" (context-anchored) -> always (E5 completion leg)
+ M5 latch removal: "ps.freePopEdge = 0;  // 0x39131 latch" -> noop (E4 second-notice check)
+ M6 star operand: completion push "static_cast<int>(s)});" (latch-anchored window) -> -1 (E7)
+ M7 text: " is complete on " -> " complete on " (E3/E4 verbatim)
+Pre-flight: green 666/0 at 2b3839c (rule 8a2 satisfied — committed). Verdict:
+suite summary line "N tests, X skipped, Y failed", Y>0 = CAUGHT (rule 1b).
+
+## S8 — STRUCTURE REWRITE FOR MUTATION MEANING (2026-11-29)
+
+Trace found the completion-wins law DOUBLE-ENFORCED (latch clear 1257 AND
+pending-leg pendingItem>=0 AND the pending-path continue) and the owner gate
+DOUBLE-ENFORCED (edge setter 1080 AND both legs) — each single deletion an
+EQUIVALENT mutant, so a sweep would score MISSED against correct code.
+REWRITTEN to the vendor's one-call shape: didComplete latch bool set ONLY in
+the player completion block (0x39131 analog); edge setter owner-free; ONE
+event15 site for both paths (before the selector continue):
+  if (freePopEdge) { freePopEdge=0;
+    if (o==kPlayer && !didComplete &&
+        (pendingItem<0 || flags&0x20)) fire; }
+Reachable-behaviour IDENTICAL (S5: party never pending-incomplete; Factory
+pending-incomplete IS reachable and suppresses — E2). Catchers: M1 edge
+==/>= E6; M2 ==/!= E1; M3 site-owner E8 (NEW: AI edge empty-queue); M4 latch
+E4; M5 consume-delete E9 (NEW: fire once, flag one-shot); M6 star E7; M7
+text E4/E3. The flags&0x20 EXEMPTION half stays unreachable-by-proof
+(COST-1 completes same tick) — kept verbatim for fidelity, not swept.
+
+## S8b — FINAL SHAPE (executed) + SWEEP TABLE v2
+
+buildPhase per-planet loop: local `bool completionNotice` (set ONLY inside
+the player completion block, 0x39131 analog) + ONE lambda fireEdgeNotice
+(anchor: gate `if (!ps.freePopEdge) return; ps.freePopEdge = 0; suppress =
+completionNotice || (pendingItem>=0 && !(flags&0x20)); fire iff
+o==kPlayer && !suppress`) called from BOTH the pending path (before its
+continue — original skip-selector law preserved verbatim) and the no-queue
+path (before the selector). incomeAndGrow edge setter is OWNER-FREE (vendor
+tests owner only at fire 0x39343). Pins E1-E9 (668/0, PRE-FLIGHT for the
+sweep): E9 restaged — completion t1, queue EMPTIED before t2; a leaked flag
+fires a spurious t2 notice (catcher for the consume mutant). Sweep:
+M1 edge ==/>= (E6) | M2 edge ==/!= (E1) | M3 site-owner delete (E8) |
+M4 latch noop (E4) | M5 consume noop (E9) | M6 completion star -1 (E7) |
+M7 completion text drop "is " (E4) | M8 suppress-always-true (E1). Verdict =
+suite summary Y>0; rc!=0 with no summary = CAUGHT(crash) (skill rule 13).
