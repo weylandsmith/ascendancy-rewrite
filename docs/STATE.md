@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-29T03:50
+updated: 2026-11-29T05:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,46 +233,52 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tHALT-1 — CONTINUOUS ADVANCE MUST HALT ON AN EVENT POPUP (D37 item 2, USER
-AUTHORITATIVE, verbatim target experience: "I queue up a structure and a
-technology on the first turn, click continuous advance, it stops the counter
-on day 30 (or whatever day the project is complete) with an event popup ...
-I continuous advance again, then it stops the counter with another event for
-free population when one becomes available. Then I manually select the next
-project"). tEVENTS-1 LANDED (notices exist + EVENTWIN modal) and
-tHUMANBUILD-1 LANDED (no human auto-build) — this item is the loop-closer
-the user's report describes, and it is now UNBLOCKED (the steer's blocking
-dependency, the tEVENTS emitter, is done). CODE SITES (steer-cited):
-ui.cpp:353 tPF-1 NEXTTURNCONT latch + ui.cpp:1502-1512 latched continuous
-motion. DERIVE the vendor stop set from RE (the NEXTTURNCONT test site +
-which notice kinds it consults — the tEVENTS fire law in docs/re/planets-ui.md
-S20 + _wip_tEVENTS.md S2/S3 is the starting corpus: event01 completion,
-event15 free-pop; first-contact + capture notice kinds are the candidates to
-check at the test site, NOT to invent). If RE cannot pin the set, that is a
-named residue routed to the ruling page — NOT a guess. Pin: scripted state —
-latched advance stops the day counter ON the turn a notice is queued (turn
-delta == 0 past the stop, EVENTWIN on screen), next click resumes latched
-motion; gate.sh stays green. Budget <=2 sessions.
-THEN tPOPUPLAYOUT-1 (D37 item 4, shared popup text law: centre-justified,
-line-2 wrap, generous spacing, never overflow — derive vendor text metrics
-from the popup text routine + tPF-2c/tPF-2d window id array 0x3d397..0x3d72e,
-build ONE shared helper, route every popup through it, witness 3+ popups
-side-by-side; first symptom site: orbital-square click popup).
+tPOPUPLAYOUT-1 — POPUP TEXT LAYOUT LAW (D37 item 4, USER AUTHORITATIVE,
+verbatim: "the text should be center-justified, the second line should wrap,
+and the text should be spaced out in the box more in general. The text
+placement observation holds for all of the popups in general, though it
+doesn't run out of the box in all of them"). ORDERING RATIONALE: tHALT-1
+LANDED (see LANDED block) — the user's halt scenario now works, and its own
+witness screenshot (work/r1/bank-tHALT1/halt-modal.png) SHOWS this defect on
+the very popup he will re-test: EVENTWIN text paints top-left and wraps
+mid-name ("...on Amoroso / I."). The two remaining D37 visual items are this
+one and tGREY-1; this one gates the user's re-test quality of EVERY popup
+(halt EVENTWIN included), so it runs first. TASK: derive vendor text metrics
+from the popup text routine + tPF-2c/tPF-2d window id array 0x3d397..0x3d72e
+(corpus: docs/re/_wip_tPF2d.md, planets-ui.md, ships.md EVENTWIN block);
+build ONE shared layout helper (centre-justify, line-2 wrap at box width,
+generous vertical spacing, never overflow — measure the vendor's own
+glyph metrics from the font routine, do not eyeball); route EVERY popup
+paint site through it (planetPopup EVENTWIN-style modal, square-info popup,
+exit popup, ability dialog — grep every draw site that prints popup lines);
+witness 3+ popups side-by-side with a pixel census (text ink bbox inside the
+frame rect, centre offset ~0, wrap present) ours vs the vendor capture.
+Pins + mutation sweep per mutation-campaign skill. Budget <=2 sessions.
 THEN tGREY-1 (D37 item 3, grey tiles REOPENED — D34 close VOID: outside the
 pip, PLANET ART must remain visible; re-derive which record paints what:
 hover grey vs buildable-site marker vs structure footprint; the _wip_t433-1
 note says vendor 'big' overlay is 64x31 (~4 cells) vs 'tiny' 12x6 — we may
 paint the LARGE record per-tile; grade with a grey-pixel pixel census ours
 vs vendor, not a vibe check).
-THEN PUSH-READY (D36 items 1+3 + D37 item 1): HEAD carries the label fix,
-the two event popups, AND the no-auto-build fix. NOTE (found 2026-11-29):
-THIS tree has NO git remote configured (git remote -v empty) — the push must
-target the documented URL explicitly:
+THEN tPLB-R2 (NEW, found 2026-11-29 by tHALT-1): scripts/
+tPLB1b_buildloop_witness.sh is RED at HEAD — its tilepx lattice geometry has
+DRIFTED from tileHitFor/tileCenter (both tile legs log NO line at the
+derived pixels (297,376)/(246,393) on seed 5; empirical buildable popup was
+found at (370,240) = tile 5). Re-derive the px() table against the CURRENT
+tileCenter/tileHitFor law (planetview.cpp:236 diamond hit-test
+17|dx|+34|dy|<=578), fix tilepx.py + the witness, restore it green. Small,
+1 session, and it unblocks honest build-loop witnessing for every future
+planet task.
+THEN PUSH-READY (D36 items 1+3 + D37 items 1+2+5): HEAD carries the label
+fix, the two event popups, the no-auto-build fix, AND the halt-on-notice
+law. NOTE (found 2026-11-29): THIS tree has NO git remote configured (git
+remote -v empty) — the push must target the documented URL explicitly:
 `git push https://github.com/weylandsmith/ascendancy-rewrite.git main`
 (the URL is verbatim in this file's t389/t383 LANDED history; do not
-re-derive). When pushing, tell the user to re-test: build list rows, the two
-event popups (Go-to-Planet + OK), and that nothing queues on his planets
-until he clicks a build row.
+re-derive). When pushing, tell the user to re-test: build list rows, the
+two event popups (Go-to-Planet + OK), that nothing queues on his planets
+until he clicks a build row, AND the D37 item 6 loop: queue a structure,
+CONT, counter stops on the completion day with the popup, press CONT again.
 THEN tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — law DECODED, code shape
 PROVEN, mechanical integration + adjudication, ZERO research). The FULL
 five-step resume map (re-apply port verbatim from docs/re/_wip_tAI-dipfix.md
@@ -6505,6 +6511,62 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   tNNN in field 3 for the human reader). Human steering is tag-independent
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
+
+
+## LANDED tHALT-1 — 2026-11-29 (D37 ITEM 5 CLOSED AT MEASUREMENT: CONTINUOUS
+ADVANCE HALTS ON THE NOTICE RING; POPUP DISARMS; TOGGLE; NO NEXTTURN-CANCEL)
+
+THE LAW, MEASURED (docs/re/_wip_tHALT1.md H1-H4, disasm verbatim): the
+vendor's continuance latch is core dword [ESI+0x24d9c]; frame pump FUN_00054650
+tail 0x54b79..0x54ba3 posts ring-A command 7 (= NEXTTURN SENDMESSAGE 7,
+windows.txt) per pass IFF latch==-1 AND the NOTICE ring count (+0x4758>>16,
+u16 +0x475a) is ZERO AND no modal ([489e]==0). The halt is therefore NOT a
+text heuristic — EVERY queued notice halts motion on the turn it fires (the
+stop SET = ring membership; relevance is filtered at the fire gates, tEVENTS
+S3). The CONT button's resolver case 0x55f93 calls FUN_00024dd0 (new-star
+scan; event19 confirm when nonzero) else `NOT dword [EBP+0x24d9c]` (0x55fc0)
+= TOGGLE. The EVENTWIN renderer FUN_00055ae8 pops ONE entry per pump and,
+queue-enabled (DAT_00010ba4==0), runs modal runner FUN_0005526c which SAVES
+the latch and sets 0, restoring ONLY `if (DAT_00010ba4==-1)` — unreachable in
+normal play => after the popup closes the latch is 0: motion STAYS stopped,
+the player presses CONT again (the user's report verbatim). Instruction
+census 0x24d9c = 7 refs total; NO write exists in the code-7 advance path =>
+tPF-1's inferred "manual NEXT TURN cancels the latch" is SUPERSEDED (the
+cancel leg was invented; deleted).
+
+PORT: ui.cpp pump = latch AND noticeQueue.empty() gate + disarm-on-modal leg
+("ui cont advance halt tN notice: ...") BEFORE the advance leg (counter
+freezes ON the notice turn); CONT press = `contMode = !contMode`; NEXT TURN
+touch nothing; nextTurnContAttends (TPF1-A seam) REPLACED by
+contAdvanceHalts(ev) = VICTORY-prefix OR star>=0 (the ring-B analogue per
+tEVENTS-1). PINS test_timecontrols_tPF1.cpp: 5 seam-heuristic pins RETIRED
+per their own seam status; timehalt_ring_membership_tHALT1 + rewired
+timehalt_wiring_tHALT1 (toggle form, no-write manual arm, ring gate, halt-
+before-pump ORDER law). SUITE 667/0. MUTATION 6/6 CAUGHT (scripts/
+tHALT1_mutate.py: M1 star>0 / M2 VICTORY substring / M3 toggle->always-on /
+M4 cancel re-added / M5 ring gate dropped / M6 disarm wrong base;
+AFTER-RESTORE 667/0, checkpoint 3afdb38 pre-sweep).
+
+WITNESSES (both PASS, seed 5 scratch, Xvfb killed BY PID):
+- scripts/tHALT1_witness.sh = THE USER'S SCENARIO: queue Factory (popup-BUILD
+  armed-cell leg: tile popup (370,240) ids=54 -> Build (240,352) -> list row 0
+  = "ordered armed cell 5"), CONT -> ticks; ON t30 "ui cont advance halt t30
+  notice: Construction of Factory is complete on Amoroso I."; tick stream
+  FROZEN 30->30 across 3s; screenshot work/r1/bank-tHALT1/halt-modal.png SHOWS
+  counter 00030 + EVENTWIN "Construction of Factory is complete on Amoroso
+  I." + Go-to-Planet/OK (vision-graded); OK dismisses, NOTHING resumes; CONT
+  again -> 30->43. D37 item 5 acceptance shape met.
+- scripts/tPF1_witness.sh AMENDED: stage3 CONT-press toggle-off line; stage4
+  a latched pump SURVIVES a manual NEXT TURN press.
+TRAPS/RESIDUE BANKED: (1) scripts/tPLB1b_buildloop_witness.sh is RED at HEAD
+— its tilepx lattice geometry has DRIFTED from tileHitFor/tileCenter (both
+tile legs log no line at the derived pixels); the halt witness routes via the
+popup-BUILD leg; fix belongs to tPLB-R2 (queued). (2) witness pixel
+choreography is pacing-sensitive: 0.35s sleeps dropped clicks; 1s pacing is
+reliable. (3) pkill -f "Xvfb :99" matches the tool's own shell (skill trap
+9ii) — kill by PID from pgrep. LEDGER: no OQ row (D37 defect queue);
+open=[OQ-016, OQ-019] honest negative. GATE 0 (ALL CHECKS PASS), LEDGER
+AUDIT OK, INDEX OK.
 
 
 ## LANDED tHUMANBUILD-1 — 2026-11-29 (D37 ITEM 1 CLOSED AT PIN+MUTATION: NO

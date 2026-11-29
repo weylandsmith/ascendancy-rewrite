@@ -105,7 +105,7 @@ PID): queue Factory via the popup-BUILD armed-cell leg (tile-5 popup at
 Amoroso I.` prints and the tick stream FREEZES at 30 (3 s watch: 30->30);
 screenshot halt-modal.png SHOWS the counter 00030 with the EVENTWIN modal
 (60,100-395,355), text "Construction of Factory is complete on Amoroso
-I." + Go-to-Planet + OK (vision-graded, /tmp/thalt1_shots/halt-modal.png);
+I." + Go-to-Planet + OK (vision-graded, work/r1/bank-tHALT1/halt-modal.png);
 OK (330,332) dismisses ("ui notice dismiss (ok)") and NOTHING resumes
 (latch stays disarmed, H4/L3); CONT again -> ticks resume (30->43). This is
 the D37 item 2 target experience verbatim: "it stops the counter on day 30
@@ -133,7 +133,26 @@ popup DISARMS the latch, it does not auto-resume)
    analogue) halts; VICTORY stays (game end, not latch law). sfxForEvent
    reverts to sound-only (audio.md §5 scope).
 
-## PORT STATE (before this task)
+## H7 — MUTATION SWEEP 6/6 CAUGHT (2026-11-29, scripts/tHALT1_mutate.py)
+Snapshot-based (cp-back restore + md5-verify + utime per skill 8b/11);
+AFTER-RESTORE 667/0 OK; checkpoint commit 3afdb38 pre-sweep (skill 8a2).
+  M1 star>=0 -> star>0            CAUGHT timehalt_ring_membership (star-0 leg)
+  M2 VICTORY prefix -> substring  CAUGHT timehalt_ring_membership (mid-text)
+  M3 toggle -> always-on          CAUGHT timehalt_wiring (toggle form)
+  M4 re-add NEXT TURN cancel      CAUGHT timehalt_wiring (no-write leg)
+  M5 drop ring gate from pump     CAUGHT timehalt_wiring (pump anchor)
+  M6 disarm on events().empty()   CAUGHT timehalt_wiring (halt anchor)
+Vacuity note (skill 14): the wiring pins are SOURCE-TEXT by design (the
+pump lives inside runCampaignUi — no seam to call); the live behaviour is
+carried by the two witnesses (H6), and gate 4c-b exercises the real loop.
+
+## H8 — LEDGER DISPOSITION (honest negative)
+NO OQ ROW TOUCHED: D37 items are the defect queue (docs/DECISIONS.md D37
+item 5), not an OPEN-QUESTIONS row; the halt law is banked here + cited in
+ui.h/ui.cpp. open=[OQ-016, OQ-019] unchanged. GATE 0, LEDGER AUDIT OK,
+INDEX OK, SUITE 667/0.
+
+## PORT STATE (before this task; historical)
 - contMode latch ui.cpp:359, pump ui.cpp:1729-1755, stop predicate
   nextTurnContAttends ui.cpp:118-124 (TPF1-A seam: VICTORY prefix / "owner 0 "
   prefix / contains "player" / sfxForEvent != null).
