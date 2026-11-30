@@ -3343,3 +3343,32 @@ Xvfb :97, base 0x1BF4D8 asserted). Full working log docs/re/_wip_t434b.md.
    fleetlist_row_art_origin_t434b; witness render census: 114 ink px in the
    49x15 window at (27,71), ink/selection census still VERDICT PASS
    (green 69+397, white 69, cyan 0, navy-frame 0).
+
+## S71 tAI-FREEZE (2026-11-30) — THE IDLE STAR-COUNT FREEZE IS SATURATION (G4), NOT A DEAD GATE
+
+Question (queued from tAI-LAUNCH S5): seeds 3/5/31 end unresolved past 4000t
+with star counts frozen from ~t1000 (seed 3: ai 7 2 12 20 5 3). Which launch
+gate goes permanently false? Two-arm census on seed 3 with the post-tAI-DIPFIX
+engine (temporary --dbg-freeze print in expansionPhase, zero semantic delta
+verified by stdout diff, removed before ship; full census in
+docs/re/_wip_tAI-freeze.md).
+
+1. MEASURED (arm A, idle 2000t+4000t, per-owner per-100t windows): at the
+   freeze, ind_ GROWS monotonically (7k..530k, never spent — g2low=0), yards
+   exist (2..20 per owner, pend 0-2), hops 1-3, g5blocked=0 (no
+   SA_BlockStarLanes), g6dead=0 (frontier never empties before hops), and
+   g4taken 3300..15300 hits/window: EVERY star within range of every yard is
+   owned or fleet-targeted, so the launch loop (campaign.cpp:1781-1785,
+   target-taken skip) skips all candidates. The gate that "goes permanently
+   false" is the availability of an unclaimed target — galaxy saturation
+   (43 colony events; last t1173), not economy (G2), shipyard (G3), drive
+   (G1), or lanes (G5).
+2. MEASURED (arm B, --player-war-at 50): the same seed RESOLVES — VICTORY
+   Extinct t1174 with conquests running to the end. Colonisation schedule is
+   war-independent (t1000 star counts identical to arm A); war changes
+   conquest/victory only.
+3. LAW: an idle headless run of a PEACEFUL saturated galaxy has no victory
+   and no expansion — correct behavior under S23.5/S23.6 (diplomacy.md: AI
+   drifts up, never initiates war; idle player has no war economy), NOT a bug
+   to fix in the launch loop. Late-game AI aggression, if ever wanted, is a
+   chooser/war-law question, not a launch-gate question.

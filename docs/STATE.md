@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-29T23:55
+updated: 2026-11-30T01:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,32 +233,7 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tAI-FREEZE (SECOND half of old tAI-AGGRESSION, keep the name): seeds
-3/5/31 end UNRESOLVED past 4000t with star counts FROZEN from ~t1000 —
-instrument one 2000t seed-3 run's per-owner ind_ + launch-gate inputs
-(temporary print, removed before ship, FC_DEBUG precedent) and name which
-gate goes permanently false. RUN IT AFTER tAI-DIPFIX — LANDED 2026-11-29
-(see LANDED tAI-DIPFIX-R2 block below), so the dynamics the freeze lives in
-are now the cited ones: measure the freeze against the PEACEFUL-drift engine
-(the AI drifts UP at gov==1, no AI-initiated war; conquest happens only
-after player hostility). NOTE the freeze's shape may PARTLY BE the peaceful
-galaxy: an idle headless run with no player strike has no war economy at all
-(§23.5/§23.6). The assignment therefore runs TWO arms: (A) idle 2000t seed 3
-— census per-owner ind_, shipyard queue state, launch counts every 100t
-(print, not gdb; FC_DEBUG precedent); (B) --player-war-at 50 2000t seed 3 —
-same census. The freeze is REAL (needs a fix) iff stars freeze in arm B
-while both empires still have ships+IND; if they only freeze in arm A, the
-"freeze" is the documented peaceful-idle and the row closes as adjudicated
-with the census cited. Budget <=1.
-ORDERING RATIONALE: tAI-DIPFIX-R2 LANDED this session (suite 678/0/0,
-mutations 5/5, gate 0, PLAYTHROUGH re-recorded with the hostility prefix).
-The freeze audit is the only remaining engine-audit row that the dip fix
-gated, and its two-arm design prevents re-auditing the bug artifact the
-ordering note worried about. After it: tGROW-1 (vendor pop-growth witness,
-unchanged below), then tHANS-1 (unchanged below). D38 user re-test ask
-stands in DECISIONS.md; a playcap sitting outranks everything as always
-(mtime check first: work/r1/playcap/live-timeline.jsonl).
-THEN tGROW-1 VENDOR POP-GROWTH WITNESS (D35: tBUILD-LOCK closure
+tGROW-1 VENDOR POP-GROWTH WITNESS (D35: tBUILD-LOCK closure
 a28bc31 is PROVISIONAL — it replayed OUR counter law; the vendor-side
 witness was never run). MEASURE ON THE VENDOR: fresh campaign(s)
 (production ring if alive via t439 recovery, else scratch DOSBox-X),
@@ -272,6 +247,18 @@ re-run the tBUILD-LOCK replay (lock must dissolve), pins. If vendor
 genuinely steps ~50 turns at pros 1, write the measured numbers into
 the wip doc and ONLY THEN queue the KEEP-vs-SOFTEN ruling for the
 user. Budget <=2. NO ruling-page item until this runs.
+ORDERING RATIONALE: tAI-FREEZE LANDED 2026-11-30 (census: the idle
+freeze is SATURATION — every frontier target owned, g4taken 3300-15300
+/window with IND 7k-530k unspent; arm B --player-war-at 50 resolves
+Extinct t1174; adjudicated, no engine fix — see LANDED block +
+ships.md S71), which closes the last engine-audit row gating this
+chain. tGROW-1 is next in the standing order (unchanged text above);
+tHANS-1 follows it (unchanged, kept below). D38 user re-test ask
+stands in DECISIONS.md; a playcap sitting outranks everything as
+always (mtime check first: work/r1/playcap/live-timeline.jsonl —
+unchanged 2026-11-26 at this iteration's start).
+(tGROW-1's full assignment text is the block above — the old duplicate
+"THEN tGROW-1" queue entry was folded into it 2026-11-30.)
 THEN tHANS-1 HANSHAK DISCOVERED-FROM-START (D35 user law verbatim:
 "they're available to be talked to - they've been discovered... When
 the player plays as the Hanshaks, they can see all the AI opponents
@@ -6598,6 +6585,36 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
 
+
+## LANDED tAI-FREEZE — 2026-11-30 (THE IDLE FREEZE IS SATURATION, ADJUDICATED
+### AT CENSUS; NO ENGINE FIX; INSTRUMENT REVERTED GREEN)
+Two-arm seed-3 census per the assignment (docs/re/_wip_tAI-freeze.md).
+INSTRUMENT: temporary --dbg-freeze print in expansionPhase (per-owner
+per-100t: ind_, launches, cum, yards, pending-yard, hops, owned, war,
+gate tallies g2low/g3zeroL/g4taken/g5blocked/g6dead), --dbg-res precedent;
+ZERO-DELTA verified (300t stdout stdout-identical with/without the flag);
+REVERTED before ship (git checkout; md5s back to shipped values).
+MEASURED (arm A idle 2000t + 4000t, no victory both): at the freeze window
+(t1000..t4000) every AI owner has IND 7k..530k GROWING UNSPENT (g2low=0),
+yards 2..20 (pend 0-2), hops 1-3, g5blocked=0, g6dead=0, and g4taken
+3300..15300 hits/window — EVERY frontier star in range is owned or
+fleet-targeted, so the launch loop (campaign.cpp:1781-1785) skips all
+candidates. THE GATE THAT GOES PERMANENTLY FALSE IS TARGET AVAILABILITY
+(GALAXY SATURATION: 43 colonies, last t1173), not economy/yard/drive/lanes.
+Expansion phases out (cum 6/1/11/19/4/2 accrued t~250..t1173 then zero).
+o0 idle-player hops=0-own1 is the scripted-idle artifact, not an AI gate.
+MEASURED (arm B --player-war-at 50): SAME SEED RESOLVES — VICTORY Extinct
+t1174, conquests to the end. t1000 star counts identical to arm A: war
+changes conquest/victory, not the colonisation schedule.
+DECISION (assignment's own rule): stars freeze ONLY in arm A => the freeze
+IS the documented peaceful-idle (diplomacy.md S23.5/S23.6); unresolved-
+past-4000t is CORRECT for an unattended saturated peaceful galaxy; no fix.
+LAW banked ships.md S71 (saturation census + war-independence of colony
+schedule + "late-game aggression = chooser/war-law lever, NOT the launch
+loop" secondary note). LEDGER: honest negative, open=[016,019] unchanged —
+the freeze row lived in the STATE queue, no OQ covers it (same shape as the
+DIPFIX drift-writer negative). NEXT tGROW-1 (promoted; duplicate queue entry
+folded), then tHANS-1.
 
 ## LANDED tAI-DIPFIX-R2 — 2026-11-29 (CITED MOOD-DRIFT LAW PORTED END-TO-END;
 ### PEACEFUL-GALAXY CONSEQUENCE ADJUDICATED; MUTATIONS 5/5; THE SWEEP SCRIPT
