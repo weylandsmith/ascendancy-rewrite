@@ -1688,3 +1688,23 @@ evidence when BPLIST shows the leg armed AND a control leg fires.
 ## planlist_fill_law_tpf6b (leg 2) + planlist_popup_leg_wiring_tpf6b
 ## ('item != 23' absence) + build_button_implies_nonempty_fill_tpf6a enforce
 ## it (mutation-verified M1/M2). Law: docs/re/planets-ui.md S16.
+
+## R-tSELGREY (tSEL-GREY, 2026-11-30) — "GREY THE SELECTED TILE" IS NOT A
+## DERIVABLE VENDOR LAW; DO NOT RE-DERIVE IT AND DO NOT SHIP IT UNRULLED.
+The planet tile paint body contains NO selection-gated grey. Binding bytes:
+the grey-ramp FILL selector 0x3bbd6..0x3bc52 is gated ONLY by widget byte
++0x18b bit0 (0x3bbc3 je 0x3be53) and pairs ramp+edge by CLASS (default 13/12;
+0->7/0, 2->8/117, 3->9/146, 4->10/255); the per-cell prologue 0x3c29c..0x3c318
+calls the legality checker 0x3830c with the ITEM arg pinned to $0xff (0x3c2c7)
+and jumps to the NORMAL path unless widget WORD[+0/ac]==cell AND BYTE[+0xab]
+==0xff AND class==0xff AND verdict==-1. The one selection-gated channel
+(0x3bf2f..0x3c118) installs translation TABLE 21 = [ds:0x48c33]+0x1500 via
+0x5cf77 (= memcpy(ds:0x8308, arg, 256)), and TABLE 21 MEASURED over 40 banked
+saves is 21[150]=150 / 21[242]=193, 87 distinct outputs, grey_frac 0.258 —
+BRIGHTER, not grey, while neighbour blocks 20 (4 outputs, grey_frac .996) and
+22 (pure grey ramp, 1.000) prove grey tables were available and unused here.
+So: (i) any route that hunts a "grey-on-select branch" in 0x3b900..0x3c700 is
+exhausted — the answer is the table swap above (docs/re/planets-ui.md S21, log
+docs/re/_wip_tSELGREY.md F0-F16); (ii) shipping a grey selected-tile is a
+NAMED DEVIATION that requires the user's ruling (page row q8, label
+"ADJ D38-1 selected tile") — under strict-close it must not be coded first.
