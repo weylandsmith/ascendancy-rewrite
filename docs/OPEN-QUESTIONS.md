@@ -311,6 +311,11 @@ fresh campaign to day 55; home word(+0x48)=1, +1/turn, pop stepped ONCE
 50-wrap + alien-boost legs all match the live vendor. The build-lock's
 VENDOR-LAW half is no longer provisional; the growth CADENCE sub-question
 moved (KEEP-vs-SOFTEN = user ruling D39). Row status unchanged (D3 + D39).
+tADJ-BRANCH 2026-11-30 (zero capture, docs/re/_wip_tADJ-BRANCH.md D1): the
+BLOCKED.md "Nuke law" header still advertised a LIVE one-run Phase-Bomb capture
+after t326b/t332/t339 had retired it — header re-labelled CITED-DEAD with the
+superseding chain (ships.md S49-t326b =>, S51, S58); closure of the residue
+named as the accept-cited-dead ruling (D3/D2 ask), not capture. No row movement.
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

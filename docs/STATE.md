@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T07:05
+updated: 2026-11-30T08:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,40 +233,67 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tADJ-BRANCH (control-plane, zero capture; SECOND pass — the tCITE-AUDIT hygiene
-slot was SPENT 2026-11-27; never re-run a spent audit class). This is the prior
-"THEN continue prior NEXT" task, PROMOTED: tTITLE-WITNESS LANDED 2026-11-30
-(LANDED block below) and closed the D34 residual with a dynamic witness, so no
-capture work remains in the tTITLE line. grep -n "ADJ OQ-\|ADJ D3\|^USER:"
-docs/DECISIONS.md FIRST:
-(A) A ruling block exists -> THAT is the task: apply it. accept-cited-dead on
-    OQ-019 = apply docs/re/_wip_t329.md S4 verbatim to the row; accept-cited-
-    dead on OQ-016 = write the eight-leg unreachable note (OPEN-QUESTIONS.md
-    :269 + ships.md S52-S57 citations) and close per the ruling's wording;
-    D35 answer (KEEP vs SOFTEN the vendor starvation) = apply the named option
-    (KEEP = append the disposition note under D35, no code change; SOFTEN =
-    implement the named deviation WITH its own labelled docs/re section);
-    D40 answer = (a) accept refusal screen: note it under D40, row stays as
-    shipped; (b) commission the save writer: scope per the D40 UPDATE block
-    (witness-pinned row layout, boot.md tTITLE MEASURED section);
-    name-a-new-capture-target = audit against REFUTED-ROUTES.md BEFORE
-    spending anything, then queue or refuse in writing; D3 answer = rewrite
-    this NEXT ACTION to match (idle = say so plainly and stop).
-(B) NO ruling block -> the ONE remaining thin audit: a BLOCKED.md header-vs-
-    REFUTED-ROUTES drift sweep (tOQ19-AUDIT already corrected the scripted-
-    move header; sweep the REMAINING BLOCKED.md headers and the STATE.md
-    standing-law blocks for premises a later refutation superseded — NOTE the
-    tTITLE "HARNESS DRIFT WARNING" premise below is now SUPERSEDED by the
-    LANDED tTITLE-WITNESS block: the title channel is LIVE, no drift exists).
-    If clean, say so plainly and stop. NEVER invent a capture (t178 +
-    REFUTED-ROUTES); NEVER re-queue a spent class (citation audit tCITE
-    SPENT; ledger/gate cross-audit already runs every gate).
-ORDERING RATIONALE: the tTITLE measurement line is closed; the ledger cannot
-move further without USER input (open=[016,019] both await rulings; D38/D39/D40
-stand in DECISIONS.md), so the branch wake-check is the only productive move —
-and if no ruling arrived, the thin audit + honest stop. A playcap sitting
-outranks everything as always (work/r1/playcap/live-timeline.jsonl — unchanged
-2026-11-26 at this iteration's end).
+tADJ-BRANCH-2 (control-plane wake-check; TRIGGER-GATED — do NOT launch a
+session on this row unless a trigger actually fired; per t178, a launched
+session must have work, and the loop-internal work surface is now EMPTY: the
+measurement line is closed, the BLOCKED.md drift sweep SPENT 2026-11-30
+(LANDED tADJ-BRANCH below), citation audit spent (tCITE 2026-11-27), ledger/
+gate cross-audits run every gate). TRIGGERS, in priority order:
+(1) NEW PLAYCAP SITTING — work/r1/playcap/live-timeline.jsonl grew past
+    baseline 10,512,108,087 B / mtime 2026-11-26 00:30 (re-run
+    scripts/r1_t85g_sitting.py FIRST, then the sitting's own follow-ups).
+(2) A RULING BLOCK in docs/DECISIONS.md (grep -n "^USER:" tail; last answer
+    on record is the 2026-11-15 D11 block; pending asks: D35/D39 KEEP-vs-
+    SOFTEN, D40 (a) refusal vs (b) save-writer, OQ-016 + OQ-019
+    accept-cited-dead, D2 aggregate-removal clause, D3 definition-of-done).
+    Apply the ruling: accept-cited-dead OQ-019 = _wip_t329.md S4 verbatim to
+    the row; accept-cited-dead OQ-016 = eight-leg unreachable note
+    (OPEN-QUESTIONS.md OQ-016 row + ships.md S49-t326b=>/S51/S58; the
+    "S52-S57" pointer in older text names the t333-t338 state-16 sections —
+    real chain evidence, but the decisive cites are the three just listed)
+    then close per the ruling's wording; D39/D35 SOFTEN = implement
+    the named deviation WITH its labelled docs/re section; D40(b) = scope the
+    campaign save writer per the D40 UPDATE block (witness row layout,
+    boot.md tTITLE MEASURED section); name-a-new-capture-target = audit
+    against REFUTED-ROUTES.md BEFORE spending, then queue or refuse in
+    writing.
+(3) NOTHING -> say so plainly and stop; do not manufacture an audit class.
+ORDERING RATIONALE: open=[016,019] both await USER rulings and every
+zero-capture hygiene class is now spent, so no loop-internal task exists that
+a fresh session could do productively; wake-check-on-trigger is the only
+honest queue entry. If the harness requires an always-runnable task, the
+smallest real one is verifying the t368 ring probe (work/r1/t368_ring_turn.py)
+still parses 20/20 after any game restart — but that is a health check, not
+ledger movement, and should ride the gate, not a session.
+LANDED tADJ-BRANCH 2026-11-30 (BLOCKED.MD DRIFT SWEEP: TWO REAL DRIFTS FIXED,
+THREE CANDIDATES CLEARED, LEDGER HONEST NEGATIVE). Branch (A) wake-check
+NEGATIVE: no USER: ruling after the 2026-11-15 D11 block; D35/D39, D40,
+OQ-016/OQ-019 accept-cited-dead all still pending. Branch (B) sweep
+(full detail docs/re/_wip_tADJ-BRANCH.md D1-D6): D1 (DANGEROUS CLASS, fixed)
+the BLOCKED.md "Nuke law" header still advertised a LIVE one-run Phase-Bomb
+capture AFTER t326b ruled the launch road UNREACHABLE-BY-CAPTURE cited ("4-
+launch forced capture is VACUOUS — DROP", ships.md S49-t326b =>), t332 armed
+the whole chain at ZERO (S51) and t339 closed the last edge statically (S58) —
+the exact tOQ19-AUDIT failure shape one block over; header now CITED-DEAD with
+the superseding chain and movement named as the accept-cited-dead ruling.
+D2 (harness fact, fixed by measurement) "bundled x11vnc is DEAD" is half-true:
+bare exec fails (ldd verbatim) but the libs ship at work/r1/localdeb/root/usr/
+lib/x86_64-linux-gnu and LD_LIBRARY_PATH=<dir> x11vnc -version = "0.9.17
+lastmod: 2025-04-11" RC=0; r1_playcap_vnc.sh:158 always exported it — pitfall
+re-scoped to "dead WITHOUT the lib path (hand-launches only)". D3 not-drift:
+the per-ship BOUNDARY block survives ruling D2=(b) (campaign layer keeps
+ShipInTransit, verified campaign.h:125/839; ai-dossier S11 text still
+verbatim-accurate). D4 not-drift: "offline static EXHAUSTED" (STATE.md:230) is
+a trust-boundary note scoped per t213/t313, contradicted as a global claim by
+t323/t331/t333's own landed static work. D5 (stale, harmless, header-only fix)
+the OQ-005 block still read BLOCKED-USER-LEVEL after the t367 closure —
+re-labelled CLOSED/disposition-home so no session re-queues a D1 ask. D6
+verified live: OQ-CARGO picker still open, default in force. LEDGER: honest
+negative — control-plane sweep touches no OQ row; open=[016,019] UNCHANGED.
+GATE 0; ledger_audit rows=20 open=[016,019] OK; ledger_index_check OK. NEXT =
+tADJ-BRANCH-2: TRIGGER-GATED wake-check (playcap
+sitting / ruling block / else stop plainly) — all loop-internal audit classes
+are now SPENT, so a session launched with no trigger should not dig.
 LANDED tTITLE-WITNESS 2026-11-30 (D34 RESIDUAL CLOSED WITH A DYNAMIC WITNESS).
 THE VENDOR STATE-2/4 BACKDROP LAW IS MEASURED (runs work/r1/tTITLE-w-
 20261130-061828 + tTITLE-wl-20261130-063600; sessions scripts/

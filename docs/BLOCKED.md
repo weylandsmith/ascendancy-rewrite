@@ -28,7 +28,13 @@ launch counts stay finite/nonzero, which is the guard's stated anti-stall
 purpose) rather than manufacturing a victory; keep one autoplay leg if
 --autoplay proves it resolves. Full map: docs/re/_wip_tAI-dipfix.md RUN LOG.
 
-### OQ-005 — .shp dims-field location, 80 records (BLOCKED-USER-LEVEL)
+### OQ-005 — .shp dims-field location, 80 records (CLOSED t367 — this block is
+### the disposition's HOME, not a live ask; tADJ-BRANCH 2026-11-30 header fix)
+ROW STATUS: CLOSED 2026-11-09 t367 by the D1 USER RULING (OPEN-QUESTIONS.md:25
+status cell; STATE.md ledger). The "user ruling on the shipped DECISION SHEET"
+language below is PRE-RULING history — do NOT re-queue sheet work or a D1 ask.
+What remains in force from this block: the decode default, the skip-and-warn
+tooling rule, and the R2 blind-sweep ban.
 Grammar/blit/runtime-table laws CLOSED with citations (shp.md S9/S12/S14/S16/
 S17); W3 sanctioned route EXECUTED negative (all 75 decoder sites read dims
 ONLY from the record-start header; cache load = verbatim copy). Residual: 80
@@ -51,18 +57,28 @@ S16 V/A law (dims at rec / rec+0x10); residual class skip-and-warn in tooling,
 never game-visible (rewrite renders its own vector art; codec = validation
 asset). Details: docs/DECISIONS.md D1.
 
-### Nuke law (Phase Bomb gizmo 70) — capture-gated; default: NOT modelled
+### Nuke law (Phase Bomb gizmo 70) — CITED-DEAD (tADJ-BRANCH 2026-11-30 header
+### fix; was "capture-gated" with a LIVE one-run route — that route is retired)
 Static died: device effects are DATA-DISPATCHED (no in-code caller; same shape
 as event-24 dispatch 0x4402a); every CMP-imm70 site resolves to ASCII parsing
 (0x796ad/0x7a49a), the AI 70-turn reject (0x3f6eb), message ids, or data
 (income-law.md T39e). 13 scripted AI runs never built one;
 r1_destruction_census.py finds ZERO device-destruction events corpus-wide.
 Default: not modelled in rewrite combat (documented abstraction, ships.md) — no
-silent stub; OQ-016 names it. Closing route (one R1 run): scripted campaign
-forcing Phase Bomb (restree prereqs, build at Shipyard, launch at an owned
-planet with >=3 surface items); identify the dispatch entry by which code first
-writes FF into a mid-record slot byte at launch (3-save diff + static sweep of
-the launch handler — whole-image watch not needed).
+silent stub; OQ-016 names it.
+SUPERSEDED CLOSING ROUTE (do NOT run): the pre-t326 "one R1 run forcing a Phase
+Bomb launch, identify the dispatch entry by the first FF mid-record slot-byte
+write" plan. It was budget-vacuumed and refuted: t326 preflight found the tech
+leg VACUOUS (races 0+2 already own row13 at t=1086; income-law.md S-T326),
+t326b resolved the 0x4d..0x51 family to TABLE INDEXING + msg-0x51 and ruled the
+launch road UNREACHABLE-BY-CAPTURE cited, "4-launch forced capture is VACUOUS
+— DROP" (ships.md S49-t326b =>, _wip_t326b S8.4); t331's mode-1 arming
+correction was then executed as capture t332 and banked ZERO at all eight chain
+legs (ships.md S51); t322/t323/t332 pin BatModeWnd (STATE 1 16) as having no
+in-session activator. t339 closed the last named edge statically: no poster of
+msg 0x1c01 to slot 61 exists (ships.md S58). RESIDUE STATUS: cited-dead class
+(EIGHT named legs, DECISIONS.md D3 OQ-016 entry). MOVEMENT NOW = USER RULING
+(accept-cited-dead on OQ-016 — the D3/OQ-016 ask in DECISIONS.md), not capture.
 
 ### OQ-CARGO AI landing-site chooser (BLOCKED-static, default in force)
 Chain CLOSED except the picker (income-law.md S13.5): cargo placement = EVENT 4
@@ -345,16 +361,25 @@ Enforced statically by gate 3n/3n3.
   (app log); a composite built without the log arg truthfully prints
   "None n=0" — verdicts unaffected, but pass the log for a gradeable strip.
 
-## PITFALL tNGS3 (2026-11-22): the bundled x11vnc is DEAD on this build.
-  work/r1/localdeb/root/usr/bin/x11vnc fails at exec:
+## PITFALL tNGS3 (2026-11-22; CORRECTED tADJ-BRANCH 2026-11-30): the bundled
+## x11vnc is DEAD **WITHOUT ITS LIB PATH**, not dead full-stop.
+  work/r1/localdeb/root/usr/bin/x11vnc fails at bare exec:
   "error while loading shared libraries: libvncserver.so.1" (verbatim in
-  each dbg-*/x11vnc.out). Consequence: every scripts/r287_vncinput.py
-  move/click/key is a SILENT NO-OP (connect fails or never lands) and
-  captured frames stay byte-identical — diff _raw shots before blaming
-  the game. Use xsend warp-clicks via the debugger session's send(["click",
-  x, y]) channel (t292 law; works on a fresh private Xvfb with no stale
-  hover). r287_vncinput.py now honours RFB_PORT env (default 5910, the
-  production port, unchanged for existing callers).
+  each dbg-*/x11vnc.out). MEASURED 2026-11-30: the libs SHIP alongside it at
+  work/r1/localdeb/root/usr/lib/x86_64-linux-gnu/{libvncserver.so.1,
+  libvncclient.so.1}; `LD_LIBRARY_PATH=<that dir> .../x11vnc -version` prints
+  "x11vnc: 0.9.17 lastmod: 2025-04-11" RC=0. scripts/r1_playcap_vnc.sh:158
+  exports exactly that path, which is why production playcap always worked.
+  No system x11vnc exists (dpkg: neither `x11vnc` nor `libvncserver1`).
+  Consequence of the bare-exec failure IN A HAND-LAUNCH (scratch session that
+  skips the playcap script): every scripts/r287_vncinput.py move/click/key is
+  a SILENT NO-OP (connect fails or never lands) and captured frames stay
+  byte-identical — diff _raw shots before blaming the game. Runbook: either go
+  through r1_playcap_vnc.sh, or export the lib dir yourself. Prefer anyway:
+  xsend warp-clicks via the debugger session's send(["click", x, y]) channel
+  (t292 law; works on a fresh private Xvfb with no stale hover; this is what
+  tTITLE-WITNESS used). r287_vncinput.py now honours RFB_PORT env (default
+  5910, the production port, unchanged for existing callers).
 ## PITFALL tNGS3: NEVER `pkill -x Xvfb -u <user>` — it matches production
   Xvfb :9 as well as scratch displays. Kill by DISPLAY-specific pid
   (pgrep -f "Xvfb :97") instead. An -u kill on 2026-11-22 took production
