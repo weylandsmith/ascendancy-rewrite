@@ -133,9 +133,16 @@ uint32_t chromePaletteArgb(int index);
 // Return >=0 accepted slot index; kLoadCancel (Esc); kLoadQuit (SDL_QUIT).
 constexpr int kLoadCancel = -1;
 constexpr int kLoadQuit = -2;
+// tTITLE-SAVE: saveMode paints the SAVE GAME SCREEN flavour of the SAME
+// window (windows.txt LOADSCREEN/LOADLIST carry STATE "3 2 4 15" — one screen
+// serving state 2 = save and state 4 = load; help ids savescr/loadscr at
+// payload 0x846da/0x846e2). In saveMode a slot pick is REFUSED with the reason
+// "no campaign writer (t382)" — the vendor's law (help savescr: "Clicking on an
+// entry will save the current game in that slot, and take you to the Galactic
+// Display") needs a state writer the rewrite does not have.
 int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                   const std::string& dataRoot,
-                  const std::vector<SaveSlot>& slots);
+                  const std::vector<SaveSlot>& slots, bool saveMode = false);
 
 // t412: the race-intro screen (docs/re/raceintro.h + _wip_t412.md F3-F5 +
 // _wip_t415.md F1-F5). Reads history.txt (supply-your-own; a refusal

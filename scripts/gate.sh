@@ -614,9 +614,11 @@ else
 
     # 4c-c (t387): the LOAD screen. Title click (159,360)-(477,390) centre
     # opens it; the log must show the open line with the REAL slot count of
-    # a supply-your-own dir and the 4loadgam.shp backdrop decoded — then an
-    # Esc returns to Title and RESUME still reaches the campaign (the
-    # load screen must not trap the state machine).
+    # a supply-your-own dir and the named-seam backdrop line (tTITLE-LOAD-ART:
+    # 4loadgam.shp is NO LONGER loaded — no cited state-4 shape lib exists,
+    # docs/re/_wip_tTITLE.md F7) — then Esc returns to Title, the SAVE row
+    # opens the state-2 screen and refuses its pick, and RESUME still reaches
+    # the campaign (these screens must not trap the state machine).
     if [ -x "$ROOT/tools/xsend" ]; then
       rm -rf /tmp/gate_saves_t387 && mkdir -p /tmp/gate_saves_t387
       printf '\x2a\x04\x00\x00' > /tmp/gate_saves_t387/01.sav  # day 1066
@@ -637,12 +639,34 @@ else
       sleep 1
       grep -q 'ui title click LOAD -> load' /tmp/gate_ui_load.log \
         || { cat /tmp/gate_ui_load.log; err "title LOAD click never routed"; }
-      grep -q 'ui load open slots=1 backdrop=4loadgam' /tmp/gate_ui_load.log \
-        || { cat /tmp/gate_ui_load.log; err "load screen did not open with the slot list + backdrop"; }
+      # tTITLE-LOAD-ART (D34): the load screen must NOT paint 4loadgam.shp —
+      # no cited route loads it (docs/re/_wip_tTITLE.md F7). The pin is the
+      # honest seam line, and a regression to the guess FAILS this stage.
+      grep -q 'ui load open slots=1 backdrop=none' /tmp/gate_ui_load.log \
+        || { cat /tmp/gate_ui_load.log; err "load screen did not open with the slot list (named-seam backdrop line missing)"; }
+      grep -q 'backdrop=4loadgam' /tmp/gate_ui_load.log \
+        && err "tTITLE-LOAD-ART regression: load screen loaded 4loadgam.shp (uncited)"
       DISPLAY=:80 "$ROOT/tools/xsend" "Ascendancy" key Escape || err "xsend esc failed"
       sleep 1
       grep -q 'ui load cancel' /tmp/gate_ui_load.log \
         || { cat /tmp/gate_ui_load.log; err "load Esc never cancelled"; }
+      # tTITLE-SAVE (D34 "the save game button does nothing"): the SAVE row
+      # must ROUTE (bootClick -> save) and OPEN the same window in saveMode,
+      # and a slot pick must be REFUSED with the named reason (never silent,
+      # never faked). windows.txt SAVE rect (159,400)-(477,430) -> centre
+      # (318,415).
+      DISPLAY=:80 "$ROOT/tools/xsend" "Ascendancy" 318 415 || err "xsend title-save failed"
+      sleep 1
+      grep -q 'ui title click SAVE -> save' /tmp/gate_ui_load.log \
+        || { cat /tmp/gate_ui_load.log; err "title SAVE click never routed"; }
+      grep -q 'ui save open slots=1 backdrop=none' /tmp/gate_ui_load.log \
+        || { cat /tmp/gate_ui_load.log; err "save screen did not open (state-2 window)"; }
+      DISPLAY=:80 "$ROOT/tools/xsend" "Ascendancy" 318 61 || err "xsend save-slot pick failed"
+      sleep 1
+      grep -q 'ui save refuse 01.sav (no campaign writer t382' /tmp/gate_ui_load.log \
+        || { cat /tmp/gate_ui_load.log; err "save slot pick was not refused with the named reason"; }
+      DISPLAY=:80 "$ROOT/tools/xsend" "Ascendancy" key Escape || err "xsend esc save failed"
+      sleep 1
       DISPLAY=:80 "$ROOT/tools/xsend" "Ascendancy" 318 335 || err "xsend resume failed"
       sleep 1
       DISPLAY=:80 "$ROOT/tools/xsend" "Ascendancy" 510 66 || err "xsend next-turn failed"

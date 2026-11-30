@@ -1145,3 +1145,23 @@ YOUR CALL (one line each):
 A. KEEP the vendor cadence exactly (current behaviour, faithful).
 B. SOFTEN for playability (e.g. growth word floor 2-3, or wrap 25) — a named
    deviation from the original, documented as such.
+
+## D40 — TITLE SAVE SCREEN SHIPPED; THE SAVE WRITER IS YOUR CALL (loop -> user, 2026-11-30)
+
+D34's title rows are worked: (1) the LOAD screen no longer paints
+4loadgam.shp (no cited load path for states 2/4 — docs/re/boot.md tTITLE law,
+_wip_tTITLE.md F7); (2) the SAVE button now OPENS the state-2 save screen
+(the same LOADSCREEN/LOADLIST window; windows.txt STATE "3 2 4 15") instead of
+doing nothing.
+
+What the port still cannot do is the vendor's PICK leg: help savescr says a row
+click "will save the current game in that slot, and take you to the Galactic
+Display" — that needs a campaign STATE WRITER, and the rewrite's Observer is
+read-only by contract (t382). Until one exists, every pick is refused on-screen
+with the reason.
+
+>>> ASK (one line): (a) ACCEPT the refusal screen for now (current behaviour,
+recommended — the writer is a separate, large work item: the .SAV format is
+partly unreversed, OQ-003 class); or (b) COMMISSION the campaign save writer
+(name it as a task and we scope it: record map from savegame.md + the R1
+banked saves, plus the write path and its pins).

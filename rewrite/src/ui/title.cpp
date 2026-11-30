@@ -1486,8 +1486,9 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
             seamLoop("tutorial driver absent (seam, docs/re/boot.md §3)");
             st = BootState::Title;
         } else if (st == BootState::Load) {
-            // t387: real load screen over 4loadgam chrome. The vendor's
-            // RESUME.GAM is NOT faked (REFUTED-ROUTES: resume.gam lacks the
+            // t387: real load screen (cited LOADSCREEN/LOADLIST chrome only;
+            // tTITLE-LOAD-ART removed the uncited 4loadgam backdrop). The
+            // vendor's RESUME.GAM is NOT faked (REFUTED-ROUTES: resume.gam lacks the
             // reference metadata; supply-your-own slots only). An accepted
             // slot prints its pick; importing it into a live Campaign is the
             // named seam (Observer is read-only by contract, t382) — so the
@@ -1497,7 +1498,21 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
             if (pick == kLoadQuit) { st = BootState::Quit; break; }
             st = BootState::Title;
         } else if (st == BootState::Save) {
-            seamLoop("save chrome lands t388 (STATUSWND)");
+            // tTITLE-SAVE (D34: "the save game button does nothing"). VENDOR
+            // LAW, cited: windows.txt SAVE is SENDMESSAGE 1 / SENDPARAM1 2 ->
+            // state 2, and help.txt `help savegame` ("Press this button to
+            // enter the Save Game Screen") + `help savescr` ("Clicking on an
+            // entry will save the current game in that slot, and take you to
+            // the Galactic Display") make it a SCREEN with a per-slot WRITE,
+            // not an immediate save and certainly not a no-op. The rewrite has
+            // no campaign state writer (Observer read-only, t382), so the
+            // screen OPENS (same LOADSCREEN/LOADLIST window, STATE "3 2 4 15")
+            // and every pick is refused with the named reason — the button is
+            // demonstrably wired and the gap is on-screen, not silent.
+            const std::vector<SaveSlot> slots = listSaveSlots(savesDir);
+            const int pick = runLoadScreen(ren, txt, dataRoot, slots,
+                                           /*saveMode=*/true);
+            if (pick == kLoadQuit) { st = BootState::Quit; break; }
             st = BootState::Title;
         }
     }

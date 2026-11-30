@@ -97,7 +97,14 @@ def ptr(s, x, y, mask=0):
 
 
 def keyev(s, keysym, down):
-    s.sendall(struct.pack(">BBB3sI", 4, down, 0, b"\x00\x00\x00", keysym))
+    # tTITLE (2026-11-30) FIX: the RFB KeyEvent is EIGHT bytes — u8 type(4),
+    # u8 down, u16 padding, u32 key. The previous ">BBB3sI" form packed NINE
+    # (an extra pad byte after the down flag), which desynced the stream by one
+    # byte per key: x11vnc logged 'keyboard: skipping 0x0 keysym' then
+    # 'rfbProcessClientNormalMessage: unknown message type 255 ... closing
+    # connection' (run work/r1/tTITLE-20261130-044203). Pointer events were
+    # unaffected, which is why the bug hid until a key was ever sent.
+    s.sendall(struct.pack(">BBHI", 4, 1 if down else 0, 0, keysym))
 
 
 def main():

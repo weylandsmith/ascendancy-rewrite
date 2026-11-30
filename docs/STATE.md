@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T04:30
+updated: 2026-11-30T05:45
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,23 +233,80 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
-(derive the vendor title-menu save entry law — likely it opens the save-game
-window 2savegam; wire + pin); LOAD button background = a known-unused image
-("historical curiosity" family — the tA2 four-full-frame census named
-2savegam/4loadgam; evidently the WRONG record or a curiosity image is
-blitted: re-verify which record the vendor load screen paints from
-windows.txt LOAD entry, cite, ship). Budget <=2.
-ORDERING RATIONALE: tHANS-1 LANDED 2026-11-30 — the D35(2) Hanshak law was
-MEASURED to BE the vendor law (scenario-init seeder FUN_00022ce4; state 1 on
-20/20 ability-4 pairs at t=0 across 4 campaigns; port wired, pin inverted,
-mutations 5/5, suite 679/0/0 — see LANDED block + diplomacy.md §24). No
-open OQ row covers it (honest negative; D35(2) disposed in DECISIONS.md).
-tTITLE-SAVE/LOAD is the next standing task (small, independent,
-user-visible; text unchanged from the prior NEXT). D38 re-test ask + D39
-ruling stand in DECISIONS.md; a playcap sitting outranks everything as
-always (work/r1/playcap/live-timeline.jsonl — unchanged 2026-11-26 at this
+tTITLE-WITNESS (D34 residual, control-plane + ONE capture): the vendor's
+state-2 SAVE screen and state-4 LOAD screen have NO cited backdrop (boot.md
+tTITLE LAW 3), and our port now ships the honest named seam. What is still
+unmeasured is what the VENDOR paints behind the cited chrome — decide it with
+the ONE input channel proven to work on the title screen: the r1_adcapture
+BOOT-phase scheduled click (scripts/r1_adcapture.sh SCHEDULE default
+75:318:293 fires the title row in dozens of banked runs, e.g.
+work/r1/r1ad-20261130-022410 click.log 'campaign ENTERED at t=114'). Plan:
+run r1_adcapture with SCHEDULE pointing at the LOAD row then (after a fresh
+boot) the SAVE row, screenshotting before/after each (the harness's cmd_shot
+protocol), and census the repaint against the t391 written/skipped masks of
+2savegam/4loadgam rec0 (they are 85.6% identical, changed bbox (4,7)-(636,241)
+— so the discriminator is the TOP band, _wip_tTITLE.md F5). If the click
+channel is deaf here too, bank the negative and STOP — do NOT build a fourth
+rig; the drift question (below) then becomes the task.
+ORDERING RATIONALE: tTITLE-SAVE/LOAD-ART LANDED 2026-11-30 (LANDED block
+below; law docs/re/boot.md tTITLE section; gate 4c-c now pins both buttons and
+FAILS a 4loadgam regression; suite 679/0/0). The residual is a MEASUREMENT gap
+not a build gap, and D40 (save-writer commission) + D38/D39 stand in
+DECISIONS.md for the user. A playcap sitting outranks everything as always
+(work/r1/playcap/live-timeline.jsonl — unchanged 2026-11-26 at this
 iteration's end).
+HARNESS DRIFT WARNING (this iteration's biggest harness finding, do not
+re-derive): production dosbox-x at a private Xvfb was input-DEAF at the TITLE
+screen in BOTH channels tried today — RFB pointer/keys (work/r1/tTITLE-both-
+20261130-050914, x11vnc received PointerEvent 10 / KeyEvent 4, 0 px changed)
+and tools/xsend warp+click (work/r1/tTITLE-ch-*, teal band steady 240..270) —
+while R-tNGS3c's run c3-20261122-215511 fired the SAME row on the SAME channel
+shape (orange 0.679->0.006). dosbox-x + x11vnc flags verified IDENTICAL by log
+diff; Xvfb geometry ruled out (both 640x480 and 800x600 tried). The r1_adcapture
+driver still works (its clicks enter the campaign), so prefer IT for title
+input; and note xsend's '(window died before release)' stderr line is
+NORMAL here (it prints for every send) — do not treat it as a failure signal.
+LANDED tTITLE-SAVE + tTITLE-LOAD-ART 2026-11-30 (D34 TITLE SCREEN PAIR).
+VENDOR LAW MEASURED (zero capture): (1) ONE window, TWO states — windows.txt
+LOADSCREEN (7,7)-(632,37) + LOADLIST (7,46)-(632,472) both STATE "3 2 4 15";
+title LOAD = SENDMESSAGE 1/SENDPARAM1 4, SAVE = 1/2 (L104-152 verbatim);
+engine carries BOTH screen help ids "savescr" 0x846da / "loadscr" 0x846e2 next
+to slot template "%02d.sav" 0x846f5. (2) THE SAVE BUTTON IS A SCREEN WITH A
+PER-SLOT WRITE, never a no-op: help.txt L122-134 "enter the Save Game Screen"
++ L723-737 "Clicking on an entry will save the current game in that slot, and
+take you to the Galactic Display" (first sentence of the latter is the vendor's
+own copy-paste bug, quoted verbatim). (3) NO CITED BACKDROP FOR STATE 2 OR 4:
+no TYPE-100 block for 2/4/15 (t391 + verbatim re-read at ascend00 bank 0x2c2fe)
+AND the winmgr lib table (payload 0x863a2..0x86450) lists only
+1starmap/3cfgnew/7racesel/8shipdes/9ENDGAME/12start/13negot/16battle/20res/
+10status .tmp; no "%d<word>.shp" printf template exists in the payload; the
+ascend01.cob 0x32-stride path table (2savegam @0x329, 4loadgam @0x38d) is
+ALPHABETICAL = install manifest, not dispatch. => the t387 4loadgam blit was a
+name-match GUESS; the user's own D1 ruling (A6/A7/A8 keep=True, "not used
+anywhere ... historical curiosity") + D34 complaint corroborate.
+PORT SHIPPED: vendortext.cpp runLoadScreen(..., bool saveMode=false) loads NO
+backdrop (prints 'backdrop=none ... named seam'), captions Save/Load per mode,
+saveMode prints the writer-gap line and REFUSES picks with reason "no campaign
+writer t382: vendor pick would write this slot" (never silent, never faked);
+title.cpp BootState::Save opens that screen instead of the dead seamLoop
+("save chrome lands t388") that WAS the user's "does nothing". ui_internal.h
+documents the mode. GATE 4c-c pins BOTH directions + a regression tripwire
+('backdrop=4loadgam' now FAILS the stage). WITNESS scripts/
+tTITLE_loadsave_check.sh real run: LOAD->open->cancel, SAVE->open->refuse
+01.sav, RESUME->campaign 'ui ok: turn 1', APP_RC=0. SUITE 679/0/0.
+TOOLS: scripts/tTITLE_cob_strings.py (overlay-bank path/string scanner,
+read-only), tTITLE_title_ladder.py (8-byte-correct RFB client + rung ladder),
+tTITLE_channel_probe.py, tTITLE_loadsave_check.sh.
+HARNESS LAW BANKED: r287_vncinput.keyev() packs ">BBB3sI" = 9 BYTES; the RFB
+KeyEvent is 8 (u8 type, u8 down, u16 pad, u32 key) — the extra byte desyncs the
+stream (x11vnc: 'keyboard: skipping 0x0 keysym' then 'unknown message type 255
+... closing connection', run tTITLE-20261130-044203).
+LEDGER HONEST NEGATIVE: no OQ row covers the title save/load pair (grep
+tTITLE/4loadgam over the record = only OQ-003's unrelated .gam entropy row and
+the t315 LOADSCREEN-window naming inside OQ-016's body); open=[016,019]
+UNCHANGED — nothing closed (strict-close: the backdrop question is a named
+seam, not a measurement). D40 ASK queued (accept the refusal screen vs
+commission the campaign save writer).
 DONE tHANS-1 HANSHAK DISCOVERED-FROM-START (LANDED 2026-11-30 — see the
 LANDED block; law docs/re/diplomacy.md §24, evidence docs/re/_wip_tHANS1.md,
 tools scripts/tHANS1_corpus_census.py).

@@ -494,10 +494,15 @@ species,intel}.png; census VERDICT PASS 8/8.
   registration shift(+0,+0) 295,063 ramp-matching px / 0 map-conflicts, and
   mass 53,438 over the dominant grey. The t388 FULL-BACKDROP test stands
   (k0 IS the backdrop, not a strip — task question (a) answered).
-- LOAD state 4 ART-BACKED [measured]: 4loadgam k0, shift(0,0) 50,296 px /
-  0 conflicts, mass 59,803. (The dominant (163,163,163) is the ramp value of
-  the backdrop's dominant index — expected, not a wash: conflicts 0 proves
-  per-index fidelity.)
+- LOAD state 4 ART-BACKED [SUPERSEDED tTITLE 2026-11-30 — read this way]: the
+  numbers below (4loadgam k0 shift(0,0) 50,296 px / 0 conflicts, mass 59,803)
+  were a registration of OUR port's own blit against OUR port's screenshot
+  (work/r1/loop/t391-load.png), i.e. "our screen paints the record faithfully"
+  — NOT vendor evidence that the vendor paints it. docs/re/boot.md tTITLE LAW 3
+  shows no cited load path for state 2/4 art (no TYPE-100 block; the winmgr lib
+  table payload 0x863a2..0x86450 omits 2savegam/4loadgam), so the port no
+  longer blits the lib: the state-4 backdrop is a NAMED SEAM. Do not re-cite
+  this row as vendor art.
 - MAP state 1 honestly-vector [verified]: 1starmap k0 158x75 element art;
   NO backdrop record; rail icons ARE cited art (SHAPEITEM law below).
 - FLEET state 18 honestly-vector [verified, decisive]: FLEETWND SHAPEFRAME 0
@@ -515,8 +520,11 @@ species,intel}.png; census VERDICT PASS 8/8.
   carry SHAPEFRAME -1 (no table citation), yet 7racesel.shp k0..k7 are EIGHT
   records of EXACTLY the 158x30 row size — size-match witness, NOT cited;
   do NOT blit without a stronger witness (palette seam compounds).
-- SAVE state 15 art-in-hand seam [verified]: 2savegam k0 639x479 exists;
-  our port has no save screen (no campaign writer, t382 seam).
+- SAVE state 15 art-in-hand seam [SUPERSEDED tTITLE 2026-11-30]: 2savegam k0
+  exists but has no cited load path (boot.md tTITLE LAW 3), and the port's
+  SAVE button now OPENS the state-2 save screen (same LOADSCREEN/LOADLIST
+  window) with every pick refused "no campaign writer t382" — the seam moved
+  from "no screen" to "no writer". DECISIONS.md D40 asks which way to close it.
 - STATE 17 (PLANETALLOC, not implemented): 17np.shp k0 639x479 + k4 625x357
   are the backdrop-per-prefix candidates — banked for whoever implements it.
 

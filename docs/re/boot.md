@@ -363,3 +363,67 @@ of 0x213fc; 'main: fresh-run seed %u' line); --seed is authority everywhere
 seed-identity contract is untouched.
 PINS tests/test_name_seed_tname1.cpp x4; mutations M1-M4 scripts/
 tNAME1_mutate.sh (round log below). WITNESS scripts/tNAME1_name_witness.sh.
+
+## tTITLE-SAVE + tTITLE-LOAD-ART — THE SAVE/LOAD SCREEN PAIR (2026-11-30)
+
+D34 verbatim: "At the title screen, the save game button does nothing, and the
+load game button has incorrect background art - another one of those 'not used
+anywhere, leave as a historical curiosity' pieces." Full derivation:
+docs/re/_wip_tTITLE.md F1-F9. SUPERSEDES §6's 4loadgam-backdrop statement (that
+section's live-witness line 'ui load open slots=4 backdrop=4loadgam.shp k0' is
+kept as history of what OUR port did, not as vendor law).
+
+LAW 1 — ONE WINDOW, TWO STATES [verified, windows.txt verbatim + payload].
+LOADSCREEN (TYPE 11, (7,7)-(632,37)) and LOADLIST (TYPE 10, (7,46)-(632,472))
+both carry STATE "3 2 4 15" — the same window serves the newgame loader (3),
+the SAVE screen (2), the LOAD screen (4) and 15. The title buttons select the
+state by message: LOAD = SENDMESSAGE 1 / SENDPARAM1 4, SAVE = SENDMESSAGE 1 /
+SENDPARAM1 2 (windows.txt L104-152 verbatim; §1's table already had the params).
+The engine carries both screen help ids: "savescr" payload 0x846da, "loadscr"
+0x846e2, adjacent to the slot template "%02d.sav" (0x846f5).
+
+LAW 2 — THE VENDOR SAVE IS A SCREEN WITH A PER-SLOT WRITE [verified,
+extracted/ascend00/help.txt]. `help savegame` (L122-134): "Press this button to
+enter the Save Game Screen, where you can save the current game." `help savescr`
+(L723-737, first sentence is the vendor's own copy-paste bug, verbatim): "The
+Save Game Screen allows you to load previously saved games. Clicking on an entry
+will save the current game in that slot, and take you to the Galactic Display."
+=> SAVE is neither a no-op nor a one-shot immediate write: it opens the state-2
+screen and a row pick WRITES that slot then goes to the map. Our port cannot
+honour the pick (no campaign state writer; Observer read-only, t382), so the
+screen opens and every pick is REFUSED with the named reason — visible, never
+silent, never faked.
+
+LAW 3 — NO CITED BACKDROP FOR STATE 2 OR 4 [verified, two independent tables].
+(a) windows.txt has NO TYPE-100 block for states 2/4/15 (t391 over all 132
+records; re-read verbatim this iteration from the ascend00 bank at 0x2c2fe).
+(b) The winmgr lib table (work/ascend_payload.bin 0x863a2..0x86450) lists
+DATA\1starmap.tmp 3cfgnew 7racesel 8shipdes 9ENDGAME 12start 13negot 16battle
+20res 10status — numeric prefixes are STATE ids 1,3,7,8,9,12,13,16,20,10;
+NO 2savegam, NO 4loadgam. There is also no "%d<word>.shp" printf template in
+the payload (the only .shp format strings are the %02d race/ship families,
+planal%02d, and literals). The ascend01.cob path table (0x9..0x38d, 0x32-byte
+stride, ALPHABETICAL order) is an install manifest, not a dispatch table.
+=> 2savegam.shp / 4loadgam.shp have no cited load path. Consistent with the
+user's own D1 ruling ("I don't think the A series are used anywhere ... a
+historical curiosity", 2026-11-09 12:45:01) and with his D34 complaint. The
+t387 blit was a name-match guess; guesses are not citations, so runLoadScreen
+no longer loads the lib: the backdrop is a NAMED SEAM (vector chrome only) and
+the log line prints 'backdrop=none'.
+
+PORT [shipped tTITLE]: vendortext.cpp runLoadScreen(…, bool saveMode=false) —
+no backdrop load, caption "Save Game"/"Load Game" per mode, saveMode prints the
+writer-gap line in the list area and refuses picks with reason "no campaign
+writer t382"; title.cpp BootState::Save now opens that screen instead of the
+dead seamLoop. gate.sh 4c-c pins BOTH directions: LOAD must print
+'ui load open slots=1 backdrop=none' and a 4loadgam regression FAILS the stage;
+SAVE must route ('ui title click SAVE -> save'), open ('ui save open slots=1'),
+and refuse the pick ('ui save refuse 01.sav (no campaign writer t382').
+Witness scripts/tTITLE_loadsave_check.sh (real run: LOAD->cancel, SAVE->refuse,
+RESUME->campaign turn 1, APP_RC=0). Suite 679/0/0.
+
+NOT MEASURED (honest): what the VENDOR's state-2/4 screens paint behind the
+cited chrome. Two production-dosbox sessions today were input-DEAF at the title
+(_wip_tTITLE.md F6) while R-tNGS3c's Nov-22 run fired the same row on the same
+channel shape — an unresolved environment drift, so the dynamic witness stays
+OPEN and the backdrop stays a named seam rather than a claimed law.

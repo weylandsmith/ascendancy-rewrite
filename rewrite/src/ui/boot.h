@@ -21,7 +21,9 @@ enum class BootState {
                  // user witness: the screen sits between the New Game
                  // screen and the galaxy map — DECISIONS D13)
     Load,        // seam: 4loadgam.shp chrome + slot list (t387)
-    Save,        // seam: STATUSWND save (t388)
+    Save,        // tTITLE-SAVE: SAVE GAME SCREEN (state 2, same
+                 // LOADSCREEN/LOADLIST window; picks refuse until a campaign
+                 // writer exists, t382)
     Campaign,    // runCampaignUi
     Quit,        // terminal (EXITTODOS)
 };

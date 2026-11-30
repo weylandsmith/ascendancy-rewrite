@@ -449,42 +449,57 @@ bool blitShapePalRamp(SDL_Renderer* ren,
 }
 
 // The load screen (t387 windows, t388-reusable). Windows law: LOADSCREEN
-// title strip (7,7)-(632,37) + LOADLIST interior (7,46)-(632,472) over the
-// 4loadgam.shp k0 backdrop (single 639x479 record; [inferred] backdrop role
-// — no TYPE 100 block names it, the engine opens it by name like
-// 0opening.gif). Rows come from listSaveSlots (supply-your-own dir ONLY) via
-// the loadRowAt pitch law.
+// title strip (7,7)-(632,37) + LOADLIST interior (7,46)-(632,472). Rows come
+// from listSaveSlots (supply-your-own dir ONLY) via the loadRowAt pitch law.
+//
+// tTITLE-LOAD-ART (D34: "the load game button has incorrect background art -
+// another one of those 'not used anywhere, leave as a historical curiosity'
+// pieces"): the 4loadgam.shp k0 blit this function used to attempt is REMOVED.
+// The static record (docs/re/_wip_tTITLE.md F7) shows NO route by which the
+// vendor engine loads it: states 2/4 have no TYPE-100 SHAPEFILE block in
+// windows.txt (LOADSCREEN/LOADLIST re-read verbatim at game/ascend00.cob
+// 0x2c2fe..0x2c3f0), and the winmgr lib table (payload 0x863a2..0x86450) lists
+// 1starmap/3cfgnew/7racesel/8shipdes/9ENDGAME/12start/13negot/16battle/20res/
+// 10status .tmp — no 2savegam, no 4loadgam. The t387 blit rested on a
+// name-match guess; a guess is not a citation, so the backdrop is now a NAMED
+// SEAM (vector chrome only) rather than art the record cannot support.
 int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                   const std::string& dataRoot,
-                  const std::vector<SaveSlot>& slots) {
+                  const std::vector<SaveSlot>& slots, bool saveMode) {
     const SDL_Color kChromeBg{10, 12, 26, 255};
     const SDL_Color kInk{235, 235, 235, 255};
     const SDL_Color kBand{150, 130, 110, 255};
     const SDL_Color kSelInk{255, 244, 160, 255};
-    ascend::formats::ShapeLibrary bg;
-    std::string serr;
-    const bool haveBg =
-        bg.load(dataRoot + "/extracted/ascend01/data/4loadgam.shp", &serr);
-    std::printf("ui load open slots=%zu backdrop=%s\n", slots.size(),
-                haveBg ? "4loadgam.shp k0" : serr.c_str());
+    (void)dataRoot;  // tTITLE: no backdrop lib is loaded (named seam, see above)
+    std::printf("ui %s open slots=%zu backdrop=none (named seam: no cited "
+                "state-%d shape lib, docs/re/_wip_tTITLE.md F7)\n",
+                saveMode ? "save" : "load", slots.size(), saveMode ? 2 : 4);
     std::fflush(stdout);
 
     int hover = -1;
     for (;;) {
         SDL_SetRenderDrawColor(ren, kChromeBg.r, kChromeBg.g, kChromeBg.b, 255);
         SDL_RenderClear(ren);
-        if (haveBg) blitShape(ren, bg, 0, 0, 0);
-        // LOADSCREEN strip frame + caption.
+        // LOADSCREEN strip frame + caption. tTITLE-SAVE: the strip doubles as
+        // the SAVE GAME SCREEN caption (windows.txt: ONE LOADSCREEN/LOADLIST
+        // window serves STATE "3 2 4 15"; help savescr/loadscr are the two
+        // screen ids the engine carries, payload 0x846da/0x846e2).
         SDL_Rect strip{kLoadScreen.x0, kLoadScreen.y0,
                        kLoadScreen.x1 - kLoadScreen.x0 + 1,
                        kLoadScreen.y1 - kLoadScreen.y0 + 1};
         SDL_SetRenderDrawColor(ren, kBand.r, kBand.g, kBand.b, 255);
         SDL_RenderDrawRect(ren, &strip);
-        txt.draw(ren, strip.x + 8, strip.y + 8, "Load Game", true, kInk);
+        txt.draw(ren, strip.x + 8, strip.y + 8,
+                 saveMode ? "Save Game" : "Load Game", true, kInk);
         if (slots.empty()) {
             txt.draw(ren, kLoadList.x0 + 8, kLoadList.y0 + 8,
                      "No save slots: supply a saves dir (--saves DIR)", false,
                      kInk);
+        }
+        if (saveMode) {  // honest on-screen state of the writer gap (t382)
+            txt.draw(ren, kLoadList.x0 + 8, kLoadList.y0 + 8 + 20,
+                     "Writing slots is not implemented (no campaign writer)",
+                     false, kBand);
         }
         for (size_t i = 0; i < slots.size(); i++) {
             const int ry = kLoadList.y0 + int(i) * kLoadRowPitch;
@@ -519,6 +534,18 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
             const int idx = loadRowAt(Pt{e.button.x, e.button.y},
                                        int(slots.size()));
             if (idx < 0) continue;  // click in a gutter / outside: no-op
+            if (saveMode) {
+                // Vendor law (help savescr): a pick SAVES into the slot and
+                // goes to the Galactic Display. The rewrite has no campaign
+                // state writer (Observer is read-only by contract, t382), so
+                // the pick is REFUSED with the reason, never silently eaten
+                // and never faked.
+                std::printf("ui save refuse %s (no campaign writer t382: "
+                            "vendor pick would write this slot)\n",
+                            slots[size_t(idx)].name.c_str());
+                std::fflush(stdout);
+                continue;
+            }
             std::string why;
             if (!loadPickAccepts(slots, idx, &why)) {
                 std::printf("ui load refuse %s (%s)\n",
