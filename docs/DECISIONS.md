@@ -1165,3 +1165,9 @@ recommended — the writer is a separate, large work item: the .SAV format is
 partly unreversed, OQ-003 class); or (b) COMMISSION the campaign save writer
 (name it as a task and we scope it: record map from savegame.md + the R1
 banked saves, plus the write path and its pins).
+
+UPDATE tTITLE-WITNESS (2026-11-30, same day): the vendor screens are now
+MEASURED (docs/re/boot.md tTITLE section, _wip_tTITLE_w.md W4/W6) — if you pick
+(b), the row layout to build is pinned by the witness frames: per-slot index,
+race emblem + name, "Day N", file date+time, portrait, Fleet/Colonies/
+Discoveries icon grids, glyphs, over flat navy with the red "Save Game" band.

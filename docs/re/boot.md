@@ -422,8 +422,32 @@ and refuse the pick ('ui save refuse 01.sav (no campaign writer t382').
 Witness scripts/tTITLE_loadsave_check.sh (real run: LOAD->cancel, SAVE->refuse,
 RESUME->campaign turn 1, APP_RC=0). Suite 679/0/0.
 
-NOT MEASURED (honest): what the VENDOR's state-2/4 screens paint behind the
-cited chrome. Two production-dosbox sessions today were input-DEAF at the title
-(_wip_tTITLE.md F6) while R-tNGS3c's Nov-22 run fired the same row on the same
-channel shape — an unresolved environment drift, so the dynamic witness stays
-OPEN and the backdrop stays a named seam rather than a claimed law.
+MEASURED 2026-11-30 tTITLE-WITNESS (runs work/r1/tTITLE-w-20261130-061828 +
+work/r1/tTITLE-wl-20261130-063600, scripts/tTITLE_witness_session.py +
+tTITLE_wl_session.py, production dosbox-x + scratch game-w2 + Xvfb 640x480x24 +
+tools/xsend): the title channel is LIVE — LOAD row (318,375) repainted
+255051/256000 px, SAVE row (318,415) 222357 px, and after the click the teal
+hover band sat at emulator rows 360..390 = EXACTLY the windows.txt LOAD rect.
+The previous iteration's "both channels deaf" did NOT reproduce (this session
+settled to wall-clock t>=80 before its first click, matching the working
+driver's t>=75 law, and re-fired 3x at 4 s; which of those variables mattered
+is unseparated). THE VENDOR STATE-2/4 BACKDROP LAW:
+ - Both screens run 640x480 (dosbox window 640x400 -> 640x480 on entry).
+ - Header band (LOADSCREEN rect region): "Save Game" on SOLID RED RGB(142,0,0)
+   / "Load Game" on SOLID GREEN RGB(0,85,40) — the ONLY mode difference is the
+   band colour + caption + per-slot date fields (load-vs-save diff 24511 px,
+   bbox (7,47)-(633,480)).
+ - Body = FLAT dark navy RGB(12,32,48) (mode colour over ~2659/2700 sampled px
+   in the right gap and ~1930/1930 at left) with DYNAMIC per-slot summary rows:
+   index "1.".., race emblem, race name, "Day N", file date+time, race PORTRAIT
+   circle, "Fleet" / "Colonies" / "Discoveries" icon grids, tech/race glyphs.
+   NO artwork anywhere: no dinosaur, no starfield, no picture.
+ - The RESTORED 2savegam/4loadgam rec0 art is a DIFFERENT layout entirely
+   ("LOAD GAME" band + narrow FILE list panel over black) — neither matches the
+   live screens, so the art family is confirmed UNUSED by the shipped engine
+   (the F7 static negative now has a dynamic witness).
+=> The port's no-backdrop named seam is MEASURED-CORRECT. Faithful port law:
+   flat navy body + mode-coloured band + dynamic summary rows (the rows are
+   per-save data the engine paints itself; no .shp could carry them). The
+   summary-row content is the spec for the campaign save writer if D40 ever
+   commissions one.

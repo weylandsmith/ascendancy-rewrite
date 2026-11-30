@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T05:45
+updated: 2026-11-30T07:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,40 +233,68 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tTITLE-WITNESS (D34 residual, control-plane + ONE capture): the vendor's
-state-2 SAVE screen and state-4 LOAD screen have NO cited backdrop (boot.md
-tTITLE LAW 3), and our port now ships the honest named seam. What is still
-unmeasured is what the VENDOR paints behind the cited chrome — decide it with
-the ONE input channel proven to work on the title screen: the r1_adcapture
-BOOT-phase scheduled click (scripts/r1_adcapture.sh SCHEDULE default
-75:318:293 fires the title row in dozens of banked runs, e.g.
-work/r1/r1ad-20261130-022410 click.log 'campaign ENTERED at t=114'). Plan:
-run r1_adcapture with SCHEDULE pointing at the LOAD row then (after a fresh
-boot) the SAVE row, screenshotting before/after each (the harness's cmd_shot
-protocol), and census the repaint against the t391 written/skipped masks of
-2savegam/4loadgam rec0 (they are 85.6% identical, changed bbox (4,7)-(636,241)
-— so the discriminator is the TOP band, _wip_tTITLE.md F5). If the click
-channel is deaf here too, bank the negative and STOP — do NOT build a fourth
-rig; the drift question (below) then becomes the task.
-ORDERING RATIONALE: tTITLE-SAVE/LOAD-ART LANDED 2026-11-30 (LANDED block
-below; law docs/re/boot.md tTITLE section; gate 4c-c now pins both buttons and
-FAILS a 4loadgam regression; suite 679/0/0). The residual is a MEASUREMENT gap
-not a build gap, and D40 (save-writer commission) + D38/D39 stand in
-DECISIONS.md for the user. A playcap sitting outranks everything as always
-(work/r1/playcap/live-timeline.jsonl — unchanged 2026-11-26 at this
-iteration's end).
-HARNESS DRIFT WARNING (this iteration's biggest harness finding, do not
-re-derive): production dosbox-x at a private Xvfb was input-DEAF at the TITLE
-screen in BOTH channels tried today — RFB pointer/keys (work/r1/tTITLE-both-
-20261130-050914, x11vnc received PointerEvent 10 / KeyEvent 4, 0 px changed)
-and tools/xsend warp+click (work/r1/tTITLE-ch-*, teal band steady 240..270) —
-while R-tNGS3c's run c3-20261122-215511 fired the SAME row on the SAME channel
-shape (orange 0.679->0.006). dosbox-x + x11vnc flags verified IDENTICAL by log
-diff; Xvfb geometry ruled out (both 640x480 and 800x600 tried). The r1_adcapture
-driver still works (its clicks enter the campaign), so prefer IT for title
-input; and note xsend's '(window died before release)' stderr line is
-NORMAL here (it prints for every send) — do not treat it as a failure signal.
-LANDED tTITLE-SAVE + tTITLE-LOAD-ART 2026-11-30 (D34 TITLE SCREEN PAIR).
+tADJ-BRANCH (control-plane, zero capture; SECOND pass — the tCITE-AUDIT hygiene
+slot was SPENT 2026-11-27; never re-run a spent audit class). This is the prior
+"THEN continue prior NEXT" task, PROMOTED: tTITLE-WITNESS LANDED 2026-11-30
+(LANDED block below) and closed the D34 residual with a dynamic witness, so no
+capture work remains in the tTITLE line. grep -n "ADJ OQ-\|ADJ D3\|^USER:"
+docs/DECISIONS.md FIRST:
+(A) A ruling block exists -> THAT is the task: apply it. accept-cited-dead on
+    OQ-019 = apply docs/re/_wip_t329.md S4 verbatim to the row; accept-cited-
+    dead on OQ-016 = write the eight-leg unreachable note (OPEN-QUESTIONS.md
+    :269 + ships.md S52-S57 citations) and close per the ruling's wording;
+    D35 answer (KEEP vs SOFTEN the vendor starvation) = apply the named option
+    (KEEP = append the disposition note under D35, no code change; SOFTEN =
+    implement the named deviation WITH its own labelled docs/re section);
+    D40 answer = (a) accept refusal screen: note it under D40, row stays as
+    shipped; (b) commission the save writer: scope per the D40 UPDATE block
+    (witness-pinned row layout, boot.md tTITLE MEASURED section);
+    name-a-new-capture-target = audit against REFUTED-ROUTES.md BEFORE
+    spending anything, then queue or refuse in writing; D3 answer = rewrite
+    this NEXT ACTION to match (idle = say so plainly and stop).
+(B) NO ruling block -> the ONE remaining thin audit: a BLOCKED.md header-vs-
+    REFUTED-ROUTES drift sweep (tOQ19-AUDIT already corrected the scripted-
+    move header; sweep the REMAINING BLOCKED.md headers and the STATE.md
+    standing-law blocks for premises a later refutation superseded — NOTE the
+    tTITLE "HARNESS DRIFT WARNING" premise below is now SUPERSEDED by the
+    LANDED tTITLE-WITNESS block: the title channel is LIVE, no drift exists).
+    If clean, say so plainly and stop. NEVER invent a capture (t178 +
+    REFUTED-ROUTES); NEVER re-queue a spent class (citation audit tCITE
+    SPENT; ledger/gate cross-audit already runs every gate).
+ORDERING RATIONALE: the tTITLE measurement line is closed; the ledger cannot
+move further without USER input (open=[016,019] both await rulings; D38/D39/D40
+stand in DECISIONS.md), so the branch wake-check is the only productive move —
+and if no ruling arrived, the thin audit + honest stop. A playcap sitting
+outranks everything as always (work/r1/playcap/live-timeline.jsonl — unchanged
+2026-11-26 at this iteration's end).
+LANDED tTITLE-WITNESS 2026-11-30 (D34 RESIDUAL CLOSED WITH A DYNAMIC WITNESS).
+THE VENDOR STATE-2/4 BACKDROP LAW IS MEASURED (runs work/r1/tTITLE-w-
+20261130-061828 + tTITLE-wl-20261130-063600; sessions scripts/
+tTITLE_witness_session.py + tTITLE_wl_session.py; law docs/re/boot.md tTITLE
+MEASURED section; evidence docs/re/_wip_tTITLE_w.md W1-W7): BOTH screens paint
+FLAT navy RGB(12,32,48) + a mode-coloured header band ("Save Game" RED
+RGB(142,0,0) / "Load Game" GREEN RGB(0,85,40)) + DYNAMIC per-slot summary rows
+(index, race emblem+name, "Day N", file date+time, portrait circle, Fleet/
+Colonies/Discoveries icon grids, glyphs) at 640x480. NO .shp backdrop anywhere;
+the RESTORED 2savegam/4loadgam rec0 art is a different layout (narrow FILE
+panel) whose band colours are even INVERTED vs the live screens => the art
+family is confirmed UNUSED (F7 static negative + dynamic witness). The port's
+no-backdrop named seam is now MEASURED-CORRECT, not just uncited. HARNESS: the
+previous iteration's "title input DEAF in both channels" DID NOT REPRODUCE —
+production dosbox-x + scratch game-w2 + Xvfb 640x480x24 + tools/xsend fired
+LOAD (255051 px repaint) and SAVE (222357 px) with hover band landing exactly
+on the windows.txt rects. Working shape: settle to wall-clock t>=80 s before
+the FIRST click (r1_adcapture's t>=75 law), 3x re-fire at 4 s for title rows,
+ONE click for LOAD (a second click picks a slot and LOADS the campaign). The
+title's steady teal band at emu rows 240..270 is the PLAYTUTORIAL idle
+highlight, NOT hover — "band steady" never proved deafness. The save/load
+screen runs 640x480 so the title root +40 offset does not apply there.
+LEDGER HONEST NEGATIVE: still no OQ row covers the title save/load pair;
+open=[016,019] UNCHANGED — the named seam became cited measurement (boot.md),
+which moves the D34/D40 record but closes no ledger row. D40 UPDATE posted
+(witness-pinned row layout for option (b)).
+PRIOR LANDED tTITLE-SAVE + tTITLE-LOAD-ART 2026-11-30 (D34 TITLE SCREEN PAIR;
+its HARNESS DRIFT WARNING paragraph is superseded by the block above):
 VENDOR LAW MEASURED (zero capture): (1) ONE window, TWO states — windows.txt
 LOADSCREEN (7,7)-(632,37) + LOADLIST (7,46)-(632,472) both STATE "3 2 4 15";
 title LOAD = SENDMESSAGE 1/SENDPARAM1 4, SAVE = 1/2 (L104-152 verbatim);
