@@ -233,26 +233,63 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tADJ-BRANCH-3 (control-plane wake-check; TRIGGER-GATED — do NOT launch a
-session on this row unless a trigger actually fired; per t178). The wake
-SURFACE was repaired tADJ-BRANCH-2 (2026-11-30, docs/re/_wip_tADJBRANCH2.md):
-the ruling page now carries all 8 pending asks (was 3), and the production
-capture rig is confirmed dead-of-TL-expiry with its revival gated on D41.
-TRIGGERS, in priority order:
+NEXT tPLACE-1 (D38 item 4, HIGH — USER PLAYTEST 5): STRUCTURES MUST
+COMPLETE ON THE SELECTED SQUARE. Root cause visible: orderProject
+(campaign.cpp:1658) stores ONLY ps.pendingItem, never the clicked cell;
+completion placement runs an auto-picker (+0x52 "completion picker's
+domain" per _wip_t406.md F3/REFUTED-ROUTES t341(2)). USER TERRAIN-BOOST
+LAW (verbatim authority docs/DECISIONS.md D38): RED squares boost
+Factories, BLUE boost Laboratories, GREEN boost Agriplots. RE-DERIVE:
+(a) the click->cell->+0x52 writer chain for HUMAN orders (t341 writer
+census is the map; the census says only +0x52 stores are the picker's —
+find where the human click's cell reaches it, e.g. cmd word or a second
+writer the census scoped out); (b) the boost table (item-vs-terrain
+multiplier: likely the cell-class byte feeding the fill/IND law —
+candidates near the 0x3c2cc fill writer family). Ship: human click
+sticks (pin: order cell X, advance to completion, itemCells entry == X,
+AI path unchanged); boost law pinned from vendor data or cited code,
+NOT from the user law alone (user law grades it). THEN in queue order:
+tSEL-GREY (D38-1: tile turns grey when a project is selected ON it —
+missing), tPROJ-ETA (D38-2: upper-right box shows "30 days until
+completion" form — RE-derive wording, number source = remaining build
+cost / stored IND, wrap law per popup text engine), tPROJ-NONE (D38-3:
+completed + no free pop => "No Project" / "(No Free Population)" TWO
+LINES — RE-derive string pair from the info-text table),
+tRESEARCH-EVENT (D38-5: player research completion must NOT auto-pick
+next tech — researchPhase campaign.cpp:1683-1688 auto-assigns cheapest
+for kPlayer; RE-derive vendor behavior: which notice fires (help.txt
+event family) and whether queuedTech stays -1 until click; AI branch
+untouched), tSTARCLICK (D38-6: clicking a known star opens the
+PLANETARY SYSTEM screen, not the planet directly), then tSYSSCR-1
+(D38-7 PHASE: full-RE derivation of the planetary system screen —
+framing, LEFT system display, ALL buttons (8/many correct per user);
+user prefers deriving everything from RE over description-matching;
+start from the window class/shape family census like t426 did for the
+galaxy plaque). DEFERRED by user: black/blue tile tint slightly dark.
+FALLBACK (only if all D38 rows close): the tADJ-BRANCH wake-check
+sentinel — TRIGGER-GATED, do NOT launch on it without a fired trigger.
+
+(DEMOTED tADJ-BRANCH-4 text follows for history; the queue above is NEXT.)
+tADJ-BRANCH-4 (control-plane wake-check; TRIGGER-GATED — do NOT launch a
+session on this row unless a trigger actually fired; per t178). Both wake
+channels re-verified healthy-or-registered at tADJ-BRANCH-3 (2026-11-30,
+docs/re/_wip_tADJBRANCH3.md W1-W3): the page is LIVE with all 8 rows and the
+rig is down-by-D41. TRIGGERS, in priority order:
 (1) NEW PLAYCAP SITTING — work/r1/playcap/live-timeline.jsonl grew past
-    baseline 10,512,108,087 B / mtime 2026-11-26 00:30. NOTE (tADJ-BRANCH-2):
-    the rig that WRITES that file is down (BLOCKED.md "Production capture rig
-    is DOWN"), so this trigger can only fire if the user revived the rig
-    himself or played elsewhere with a new feed; if it fires anyway, re-run
+    baseline 10,512,108,087 B / mtime 2026-11-26 00:30. NOTE: the rig that
+    WRITES that file is down (BLOCKED.md "Production capture rig is DOWN"),
+    so this trigger can only fire if the user revived the rig himself or
+    played elsewhere with a new feed; if it fires anyway, re-run
     scripts/r1_t85g_sitting.py FIRST, then the sitting's follow-ups.
 (2) A RULING BLOCK in docs/DECISIONS.md (grep -n "^USER:" tail; last answer
-    on record is the 2026-11-15 D11 block). The page (port 8613, 8 rows) is
-    the channel that demonstrably works — three landed rulings carry its
-    "(from ruling page)" signature. Expected labels when answers land:
-    "ADJ OQ-019 disposition", "ADJ OQ-016 disposition", "ADJ D3 loop lifetime",
-    "ADJ D39 growth cadence", "ADJ D40 save writer", "ADJ D38 re-test",
-    "ADJ D2 fleet model", "ADJ D41 capture rig" (partial blocks are normal —
-    unanswered rows are simply absent). APPLY per the wording:
+    on record is the 2026-11-15 D11 batch at :297-301). The page (port 8613,
+    8 rows q0..q7, listener verified UP tADJ-BRANCH-3; fresh-per-request —
+    no restart ever needed) is the channel that demonstrably works. Expected
+    labels when answers land: "ADJ OQ-019 disposition", "ADJ OQ-016
+    disposition", "ADJ D3 loop lifetime", "ADJ D39 growth cadence", "ADJ D40
+    save writer", "ADJ D38 re-test", "ADJ D2 fleet model", "ADJ D41 capture
+    rig" (partial blocks are normal — unanswered rows are simply absent).
+    APPLY per the wording:
     accept-cited-dead OQ-019 = _wip_t329.md S4 verbatim to the row;
     accept-cited-dead OQ-016 = eight-leg unreachable note (OPEN-QUESTIONS.md
     OQ-016 row + ships.md S49-t326b=>/S51/S58) then close per the ruling;
@@ -267,15 +304,31 @@ TRIGGERS, in priority order:
     spending, then queue or refuse in writing.
 (3) NOTHING -> say so plainly and stop; do not manufacture an audit class
     (citation audit SPENT tCITE; BLOCKED.md drift sweep SPENT tADJ-BRANCH;
-    ledger/gate cross-audits run every gate). If a NEW ask is queued in prose
-    this iteration, it MUST get its page row in the same iteration
-    (scripts/tADJ_ruling_page.py; BLOCKED.md header law; verify
-    grep -o 'name=q[0-9]' work/r1/d1page/index.html).
+    wake-checks tADJ-BRANCH/-2/-3 all negative; ledger/gate cross-audits run
+    every gate). If a NEW ask is queued in prose this iteration, it MUST get
+    its page row in the same iteration (scripts/tADJ_ruling_page.py;
+    BLOCKED.md header law; verify grep -o 'name=q[0-9]'
+    work/r1/d1page/index.html).
 ORDERING RATIONALE: open=[016,019] both await USER rulings, every loop-internal
-audit class is spent, and the two wake channels were found DEAD (asks never on
-the page; capture rig expired) — now repaired/registered, so the only honest
-queue entry is wake-check-on-trigger. Hardware note: do NOT relaunch the rig as
-a side effect of any task; it is D41-gated.
+audit class is spent, and the wake channels are repaired/registered — page LIVE
+with 8 rows, rig down pending D41. The only honest queue entry is
+wake-check-on-trigger. Hardware note: do NOT relaunch the rig as a side effect
+of any task; it is D41-gated.
+LANDED tADJ-BRANCH-3 2026-11-30 (WAKE-CHECK BOTH-NEGATIVE, THIRD CONSECUTIVE —
+zero writes beyond banking; detail docs/re/_wip_tADJBRANCH3.md W1-W3). W1:
+playcap byte-exact baseline 10,512,108,087 B / 2026-11-26 00:30:25 — no new
+sitting; r1_t85g_sitting.py correctly NOT run; zero dosbox-x/Xvfb/x11vnc
+processes (pgrep), only orphaned ring watcher 1623919/1623921 alive — trigger
+(1) stays UNMEETABLE pending D41. W2: no USER: line after the 2026-11-15 D11
+batch (DECISIONS.md :297-301; file mtime 07:55 = the tADJ-BRANCH-2 commit's own
+edit); all 8 asks pending. Wake SURFACE verified ready without repair: served
+sheet 16,644 B carries q0..q7 and python3 pid 646702 is UP on :8613
+(fresh-per-request law — answers land on submit, no restart). Tree clean at
+start (nothing to adopt). LEDGER honest negative: no OQ row touched,
+open=[016,019] UNCHANGED. GATE 0; LEDGER AUDIT OK rows=20; LEDGER INDEX OK.
+NEXT = tADJ-BRANCH-4 (same gate; launch ONLY on a fired trigger — three
+negative re-checks in one day is the evidence that between-submit sessions
+are pure burn).
 LANDED tADJ-BRANCH-2 2026-11-30 (WAKE-CHECK BOTH-NEGATIVE — AND THE CAUSE:
 BOTH TRIGGER CHANNELS WERE STRUCTURALLY DEAD; PAGE REPAIRED, RIG REGISTERED,
 LEDGER HONEST NEGATIVE; full detail docs/re/_wip_tADJBRANCH2.md W1-W8).
