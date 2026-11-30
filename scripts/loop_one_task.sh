@@ -117,14 +117,22 @@ while :; do
   # still extracts tNNN; sentinels unaffected (they never carry CYCLE).
   task=$(echo "$next" | awk 'NF{
     tag=$2;
-    if(toupper($2) ~ /^(WAIT|IDLE|PARK)/){ print tag; exit }
-    for(i=3;i<=8 && i<=NF;i++){
+    # (tPOPUPLAYOUT-2 wake miss, 2026-11-29) sessions sometimes OMIT the
+    # leading "NEXT" word, writing "tFOO-2 — prose": then field 2 is the
+    # dash and the tag extracts as "—" -> queue reads drained. Form law:
+    # if $1 looks like a task tag (t-prefix or WAIT/IDLE/PARK/steer
+    # sentinel) and $2 does not, tag from $1.
+    if ($1 ~ /^([tT][A-Za-z0-9_-]|WAIT|IDLE|PARK|steer)/ &&
+        $2 !~ /^([tT][A-Za-z0-9_-]|WAIT|IDLE|PARK|steer)/) { tag=$1 }
+    if(toupper(tag) ~ /^(WAIT|IDLE|PARK)/){ print tag; exit }
+    base=tag;  # cycle anchors ride the RESOLVED tag, never raw $2
+    for(i=2;i<=8 && i<=NF;i++){
       u=toupper($i);
-      if(u ~ /^CYCLE[0-9]+$/){ n=u; gsub(/[^0-9]/,"",n); tag=$2 "C" n; break }
-      if(u=="CYCLE" && $(i+1) ~ /^[0-9]+$/){ tag=$2 "C" $(i+1); break }
+      if(u ~ /^CYCLE[0-9]+$/){ n=u; gsub(/[^0-9]/,"",n); tag=base "C" n; break }
+      if(u=="CYCLE" && $(i+1) ~ /^[0-9]+$/){ tag=base "C" $(i+1); break }
       if(u=="CONT"){
         u2=toupper($(i+1));
-        if(u2 ~ /^CYCLE[0-9]+$/){ n=u2; gsub(/[^0-9]/,"",n); tag=$2 "C" n; break }
+        if(u2 ~ /^CYCLE[0-9]+$/){ n=u2; gsub(/[^0-9]/,"",n); tag=base "C" n; break }
       }
     }
     print tag; exit }' | tr -d ':')
