@@ -248,12 +248,19 @@ TEST(first_contact_second_player_arrival_known_empire_silent) {
     CHECK(countWith(c, "transmission from an unknown species") == 1);
 }
 
-// P7 (S7 MEASURED NEGATIVE, the Hanshak row): SA_KnowRaces pre-contacts NOBODY.
-// The vendor image has ZERO consumers of ability id 4 (_wip_tFIRSTCONTACT.md
-// S7), so the port must not invent one: with the Hanshak ability the player
-// still knows no AI at turn 0, and the first notice arrives only WITH the
-// arrival.
-TEST(know_races_does_not_precontact_tFIRSTCONTACT) {
+// P7 INVERTED by tHANS-1 (docs/re/_wip_tHANS1.md S1-S3). The old pin asserted
+// "SA_KnowRaces pre-contacts NOBODY" from three consumer sweeps that covered
+// the ability dispatcher 0x43b10 and the chooser — and MISSED the scenario
+// init FUN_00022ce4 final ability loop. MEASURED LAW (4/4 fresh vendor
+// campaigns, 19 early saves: state 1 on 20/20 ability-4-touching pairs, zero
+// nonzero on 207 saves without one; attitude arithmetic exact on ck001):
+// every pair touching the ability-4 race starts at relation state 1 with both
+// attitudes seeded to the row-owner's own START_ATTITUDE. Player Hanshak =>
+// playerKnows(e) true at t0 and dipState_[e-1].attitude == e's START; AI
+// Hanshak => contacted_ seeds bidirectionally (playerKnows true) but the two
+// attitude cells sit on rows with no port-side home (dipState_ is AI->player),
+// so attitudes stay unseeded — the documented port residue.
+TEST(know_races_precontacts_everyone_tHANS1) {
     REQUIRE_DATA();
     const FcTables& t = fcTables();
     ag::Galaxy g;
@@ -283,9 +290,56 @@ TEST(know_races_does_not_precontact_tFIRSTCONTACT) {
     c.setStarOwnerForTest(0, 0);
     c.setStarOwnerForTest(2, 2);
     CHECK(c.abilityOf(0) == ag::SpeciesAbility::KnowRaces);
-    CHECK(!c.playerKnows(1));
-    CHECK(!c.playerKnows(2));
+    CHECK(c.playerKnows(1));                       // discovered from the start
+    CHECK(c.playerKnows(2));
+    CHECK(c.dipStateAt(0).attitude == t.ai[0].values.startAttitude);  // 340
+    CHECK(c.dipStateAt(1).attitude == t.ai[1].values.startAttitude);  // 340
+    // State-1 pair: the arrival leg's state!=0 gate SUPPRESSES event04
+    // (vendor EP_FINDRACE 0->1-only law, diplomacy.md §18).
+    c.setFleetForTest({{0, 0, 2}});
+    c.advance();
     CHECK(countWith(c, "transmission from an unknown species") == 0);
+}
+
+// AI-held Hanshak seeds the SAME state matrix (vendor branch has NO player
+// gate) but no port-side attitude cells (dipState_ is AI->player; the seeded
+// cells live on row(o) toward the Hanshak and row(H) — neither maps).
+TEST(know_races_ai_hanshak_seeds_state_only_tHANS1) {
+    REQUIRE_DATA();
+    const FcTables& t = fcTables();
+    ag::Galaxy g;
+    for (int i = 0; i < 5; ++i) {
+        ag::Star st;
+        ag::Planet pl;
+        pl.index = 0;
+        pl.name = "S" + std::to_string(i);
+        st.id = i;
+        st.x = 100 * i;
+        st.name = "S" + std::to_string(i);
+        st.planets.push_back(pl);
+        g.stars.push_back(st);
+    }
+    for (int i = 0; i + 1 < 5; ++i) g.lanes.push_back({i, i + 1});
+    ag::CampaignConfig cfg;
+    cfg.seed = 99;
+    cfg.aiCount = 2;
+    cfg.freeForAll = false;
+    std::vector<ag::SpeciesAbility> ab{
+        ag::SpeciesAbility::KnowRaces, ag::SpeciesAbility::BuildOnBlack};
+    std::string err;
+    ag::Campaign c(cfg, g, &t.tree, t.items, t.gizmos,
+                   {t.ai[0], t.ai[1]}, ab, &err);
+    if (!err.empty()) std::abort();
+    CHECK(c.abilityOf(1) == ag::SpeciesAbility::KnowRaces);
+    CHECK(c.playerKnows(1));    // pair (player, Hanshak) seeded state-1
+    CHECK(!c.playerKnows(2));   // non-touching pair stays state-0
+    // No port home for EITHER seeded cell: dipStateAt(0) is the Hanshak's own
+    // row (vendor seeds ITS cells toward others := Hanshak START — unmapped)
+    // and dipStateAt(1) is owner 2's row toward the PLAYER (vendor seeds
+    // owner 2's cell toward the HANSHAK, not toward the player — must NOT be
+    // seeded here; mutation M2 law).
+    CHECK(c.dipStateAt(0).attitude == 0);
+    CHECK(c.dipStateAt(1).attitude == 0);
 }
 
 TEST(fc_debug_p8) {

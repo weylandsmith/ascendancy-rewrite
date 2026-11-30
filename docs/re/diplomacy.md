@@ -865,12 +865,14 @@ Distilled law (all cites work/ascend_restored.bin; strings extracted/ascend00/he
   event09 @2723 text 2726 (hostile ship enters; WAR relation).
   TRAP: 2744 is event10 ("The %s have become extinct") — an event09 cite at
   2744/2746 is the off-by-one-block error this audit caught and fixed.
-- SA_KnowRaces (ability 4, HANSHAKS): MEASURED NEGATIVE for any code consumer
-  (three whole-image sweeps, 191,438 instr / 185 undecoded bytes; dispatcher
-  0x43b10 keyed row+0x19d-5 cases 5..0xf only). help.txt L1803 "talk to all
-  other races from the start" is TEXT+DATA ONLY in this image. Hanshak gets NO
-  pre-contact port-side; pinned (know_races_does_not_precontact_tFIRSTCONTACT,
-  mutation M5 CAUGHT). User-vs-vendor expectation queued as D35-page material.
+- SA_KnowRaces (ability 4, HANSHAKS): SUPERSEDED BY tHANS-1 (see §24). The
+  three consumer sweeps (191,438 instr; dispatcher 0x43b10 keyed row+0x19d-5
+  cases 5..0xf only) were correct for the DISPATCHER and the chooser, but the
+  ability's consumer is the SCENARIO-INIT loop FUN_00022ce4, which the sweeps
+  did not cover. help.txt L1803 "talk to all other races from the start" IS
+  live vendor law. The pin know_races_does_not_precontact_tFIRSTCONTACT was
+  FALSIFIED by vendor saves and INVERTED to know_races_precontacts_everyone_tHANS1
+  (+ know_races_ai_hanshak_seeds_state_only_tHANS1), mutations M1-M5 CAUGHT.
 - PORT MODEL (campaign.cpp firstContactPhase, runs BEFORE combatPhase per the
   vendor's march-time ordering): noticeStar_ = per-star latch verbatim;
   contacted_ row 0 = relation state; presence proxy = owns target or a
@@ -1059,3 +1061,36 @@ first strike (--player-war-at 50; seed 2024 Extinct t405 MEASURED), the
 expansion guard asserts anti-stall facts (launch + territory change) instead
 of Victory, and an idle headless run idles PEACEFULLY exactly like the
 vendor's unattended game (seeds 2/13, 600t: zero declarations, AI expands).
+
+## §24 — tHANS-1: SA_KnowRaces DISCOVERED-FROM-START IS VENDOR LAW (2026-11-30)
+### Scenario-init seeder FUN_00022ce4 final ability loop; D35 user law == vendor law.
+MEASURED LAW (full evidence docs/re/_wip_tHANS1.md S1-S3):
+- STATE MATRIX (vendor saves, ZERO capture): across 226 early saves (t<=12)
+  from four independent fresh campaigns, EVERY pair touching the ability-4
+  race holds relation state 1 at t=0 (20/20 touching pairs; Hanshak idx 2 in
+  two 7-race campaigns, idx 4 in two 5-race), and NO other pair is nonzero
+  (207 saves without an ability-4 race: zero nonzero cells anywhere early).
+  State 1 at the first checkpoint before any ship moves => scenario-init seed.
+- WRITER FUN_00022ce4 (ghidra decompile), final loop over race rows keyed by
+  struct+0x1a3 (== DS row+0x19d ability byte, +6 struct/DS skew): branch
+  ability==4 has NO player gate (an AI Hanshak seeds too, unlike the
+  ability-3 branch's `race == ds:0x7458e` test). For every other race o:
+  row(H) state[o] := 1, att[o->H] := row(H)+0x1d5 (H's own START_ATTITUDE);
+  row(o) state[H] := 1, att[H->o] := row(o)+0x1d5 (o's own START_ATTITUDE).
+  The attitude law is the t180 contact-transition seeding (diplomacy.md §20.3)
+  applied at t0. ck001 arithmetic EXACT: Hanshak START 440 (race04.dip) lands
+  on all four cells toward it; 340/440/310/320 (each other row's own START)
+  land on the Hanshak's row.
+- PORT (campaign.cpp ctor, after the contacted_ zeroing, before seedVisibility):
+  for each ability-KnowRaces holder h: contacted_[h][o] = contacted_[o][h] = 1;
+  attitude leg ONLY when h == kPlayer (dipState_ carries AI->player cells
+  only — with an AI Hanshak both seeded cells sit on rows with no port-side
+  home; documented residue). Consequences via EXISTING gates: playerKnows(H)
+  true from t0 (campaign.h:255); drift + chooser run for the pair from t1
+  (faithful — the vendor drift skips only state-0 cells 0x3f0d4); the Hanshak's
+  first ARRIVAL does NOT fire event04 (state!=0 gate == EP_FINDRACE 0->1-only,
+  §18). Pins know_races_precontacts_everyone_tHANS1 +
+  know_races_ai_hanshak_seeds_state_only_tHANS1; mutations M1-M5 ALL CAUGHT
+  (loop-off, holder-guard-off, each direction alone, attitude-off); suite
+  679/0/0. DECISION NOTE: the D34 "Hanshak from turn 1 = ruling?" ask is
+  DISSOLVED — implementing it is FAITHFUL, no deviation label needed.

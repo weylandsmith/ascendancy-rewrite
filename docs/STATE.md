@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T03:05
+updated: 2026-11-30T04:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,31 +233,26 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tHANS-1 HANSHAK DISCOVERED-FROM-START (D35 user law verbatim:
-"they're available to be talked to - they've been discovered... When
-the player plays as the Hanshaks, they can see all the AI opponents
-from the beginning"). S7 swept the ABILITY-byte code consumers and
-came up negative but EXPLICITLY banked two residues: the .dip/scenario
-DATA side (0x4460f writes row+0x19d; init writer 0x3e69c stores 0 —
-but check the scenario seed path that runs AFTER for ability-4 races,
-and the dipState seed in fresh saves: the 200-save diplomacy corpus
-ALREADY EXISTS, re-read it for whether pairs vs an ability-4 race sit
-at state!=0) and NO LIVE HANSHAK SESSION EVER RUN. Steps: (1) corpus
-re-read for ability-4 pairs' state bytes; (2) LIVE scratch session
-vs/with Hanshaks: diplomacy chooser at t1 — can the player open comms
-with Hanshaks? as Hanshaks — are all races selectable? (3) if both
-NEGATIVE, do NOT silently keep the state-0 gate: write the cited
-evidence into _wip_tHANS1.md and queue the user ruling (his law vs
-vendor law = his call). If POSITIVE, derive where the state is set
-and port it. Budget <=2.
-ORDERING RATIONALE: tGROW-1 LANDED 2026-11-30 (vendor growth witness
-RAN: player home word 1, +1/turn, pop stepped ONCE ~day 50; AI +2..3/
-turn; port faithful; KEEP-vs-SOFTEN queued as D39 — see LANDED block +
-income-law.md tGROW-1 section). tHANS-1 is the next standing task
-(text unchanged). D38 re-test ask + D39 ruling stand in DECISIONS.md;
-a playcap sitting outranks everything as always (mtime check first:
-work/r1/playcap/live-timeline.jsonl — unchanged 2026-11-26 at this
+tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
+(derive the vendor title-menu save entry law — likely it opens the save-game
+window 2savegam; wire + pin); LOAD button background = a known-unused image
+("historical curiosity" family — the tA2 four-full-frame census named
+2savegam/4loadgam; evidently the WRONG record or a curiosity image is
+blitted: re-verify which record the vendor load screen paints from
+windows.txt LOAD entry, cite, ship). Budget <=2.
+ORDERING RATIONALE: tHANS-1 LANDED 2026-11-30 — the D35(2) Hanshak law was
+MEASURED to BE the vendor law (scenario-init seeder FUN_00022ce4; state 1 on
+20/20 ability-4 pairs at t=0 across 4 campaigns; port wired, pin inverted,
+mutations 5/5, suite 679/0/0 — see LANDED block + diplomacy.md §24). No
+open OQ row covers it (honest negative; D35(2) disposed in DECISIONS.md).
+tTITLE-SAVE/LOAD is the next standing task (small, independent,
+user-visible; text unchanged from the prior NEXT). D38 re-test ask + D39
+ruling stand in DECISIONS.md; a playcap sitting outranks everything as
+always (work/r1/playcap/live-timeline.jsonl — unchanged 2026-11-26 at this
 iteration's end).
+DONE tHANS-1 HANSHAK DISCOVERED-FROM-START (LANDED 2026-11-30 — see the
+LANDED block; law docs/re/diplomacy.md §24, evidence docs/re/_wip_tHANS1.md,
+tools scripts/tHANS1_corpus_census.py).
 DONE tGROW-1 VENDOR POP-GROWTH WITNESS (LANDED 2026-11-30 — see the
 LANDED block; law docs/re/income-law.md tGROW-1 section, evidence
 docs/re/_wip_tGROW1.md + artifacts/tGROW1_witness_t55.png; tools
@@ -311,13 +306,6 @@ only? per-pop-step?). Pins: scripted factory -> event string appears
 once; pop step to free -> event appears. If the vendor has NO such
 event (measure!), say so with citations and route to user ruling
 (D-series law: user-vs-vendor is his call). Budget <=2.
-THEN tTITLE-SAVE + tTITLE-LOAD-ART (D34): title SAVE button does nothing
-(derive the vendor title-menu save entry law — likely it opens the save-game
-window 2savegam; wire + pin); LOAD button background = a known-unused image
-("historical curiosity" family — the tA2 four-full-frame census named
-2savegam/4loadgam; evidently the WRONG record or a curiosity image is
-blitted: re-verify which record the vendor load screen paints from
-windows.txt LOAD entry, cite, ship). Budget <=2.
 THEN continue prior NEXT:
 tADJ-BRANCH (control-plane, zero capture; SECOND pass — the tCITE-AUDIT
 hygiene slot was SPENT 2026-11-27; never re-run a spent audit class).
@@ -330,10 +318,10 @@ grep is the "USER:" prefix):
     D35 answer (KEEP vs SOFTEN the vendor starvation) = apply the named
     option: KEEP = append the disposition note under D35 and no code change;
     SOFTEN = implement the named deviation WITH its own docs/re section (the
-    deviation must be labelled, never silently shipped); D34 Hanshak ask
-    (DECISIONS.md tFIRST-CONTACT disposition, 2026-11-28) = FAITHFUL keeps
-    code as-pinned + note; DEVIATION implements the help.txt L1803 promise
-    as a labelled port choice WITH its own docs/re section; name-a-new-
+    deviation must be labelled, never silently shipped); D34 Hanshak ask:
+    DISSOLVED by tHANS-1 (discovered-from-start = vendor law, shipped; see
+    D35(2) disposition in DECISIONS.md — a late ruling there overrides);
+    name-a-new-
     capture-target = audit the named route against REFUTED-ROUTES.md BEFORE
     spending anything, then queue or refuse in writing; D3 answer = rewrite
     this NEXT ACTION to match (idle = say so plainly and stop).
@@ -354,8 +342,9 @@ every capture route cited-dead, so branch (A) is the only real unlock; (B)
 keeps the loop green honestly until one lands.
 PARKED (do not run without the named ruling): TPF6-CPU-A (mooted by the
 shipped cadence), TPF7-C (user feel-grading), OQ-016/OQ-019 closures,
-D35(b) starvation softening, D34 Hanshak DEVIATION (any deviation needs the
-ruling first).
+D35(b) starvation softening. (D34 Hanshak DEVIATION REMOVED from PARKED by
+tHANS-1 2026-11-30: discovered-from-start is VENDOR LAW, shipped FAITHFUL —
+no ruling gates it any more.)
 NEW tCITE-AUDIT LAW (standing, 2026-11-27): a code-address citation is a
 CANDIDATE not a refutation until POSITIVELY contradicted — ghp5
 functions_full.tsv is an INCOMPLETE boundary oracle (holes: 0x52axx region,
@@ -6573,6 +6562,44 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   tNNN in field 3 for the human reader). Human steering is tag-independent
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
+
+
+## LANDED tHANS-1 — 2026-11-30 (HANSHAK DISCOVERED-FROM-START IS *VENDOR* LAW:
+## SCENARIO-INIT SEEDER FUN_00022ce4 MEASURED, PORT WIRED, PIN INVERTED)
+D35(2) user law ("available to be talked to - they've been discovered... as
+the Hanshaks, they can see all the AI opponents from the beginning") vs the
+tFIRSTCONTACT §22 "MEASURED NEGATIVE for any code consumer". RESOLUTION: the
+sweeps covered the ability dispatcher 0x43b10 + the chooser and MISSED the
+scenario-init consumer. (1) CORPUS (scripts/tHANS1_corpus_census.py + inline
+sweeps, ZERO capture — no new session needed): the 200-save playcap corpus
+holds NO Hanshak (tutorial-only ability-4 at t645), BUT the October + tGROW-1
+checkpoint banks hold FOUR fresh campaigns with one: across 226 early saves
+(t<=12), state 1 on 20/20 ability-4-TOUCHING pairs (both directions, incl.
+AI-held Hanshak idx2/idx4) and ZERO nonzero cells in the 207 saves without
+an ability-4 race. State 1 at ck001/t=0 => scenario-init seed, not contact.
+(2) WRITER FUN_00022ce4 (ghidra) final ability loop, branch ability==4, NO
+player gate: for every other race o — row(H) state[o]:=1 + att[o->H]:=row(H)
++0x1d5 (H's START); row(o) state[H]:=1 + att[H->o]:=row(o)+0x1d5 (o's own
+START). ck001 arithmetic EXACT (440x4 Hanshak row; 340/440/310/320 per-row).
+(3) PORT: Campaign ctor seeds contacted_ bidirectionally for every
+KnowRaces holder (after the contacted_ zeroing, before seedVisibility);
+attitude leg ONLY when the holder IS the player (dipState_ is AI->player —
+AI-Hanshak seeded cells have no port home, documented residue). firstContactPhase
+stale "zero consumers" comment replaced; its state!=0 gates now correctly
+SUPPRESS event04 for Hanshak arrivals (EP_FINDRACE 0->1-only, §18). PINS:
+know_races_precontacts_everyone_tHANS1 (playerKnows from t0, attitudes ==
+race00/01 START 340, arrival silent) + know_races_ai_hanshak_seeds_state_only_tHANS1
+(state-only, non-touching pair stays 0, attitudes 0); falsified pin
+know_races_does_not_precontact_tFIRSTCONTACT INVERTED into the first.
+MUTATIONS 5/5 CAUGHT (M1 loop-off 6 fails; M2 attitude-holder-guard-off;
+M3 reverse-direction-off; M4 forward-direction-off 3 fails; M5 attitude-off;
+md5-verified restores per the tAI-DIPFIX sweep law). SUITE 679/0/0.
+DECISION: the D34 "Hanshak ASK (one line)" is DISSOLVED — user law == vendor
+law, shipped FAITHFUL, no deviation label; disposition appended under D35(2)
+in DECISIONS.md. LEDGER: honest negative — no open OQ row covers the ability
+(open=[016,019] unchanged); the move landed on the D35(2) ruling + diplomacy.md
+§24. LAW docs/re/diplomacy.md §24; evidence docs/re/_wip_tHANS1.md S1-S3.
+NEXT tTITLE-SAVE + tTITLE-LOAD-ART. GATE 0, LEDGER AUDIT OK + INDEX OK.
 
 
 ## LANDED tGROW-1 — 2026-11-30 (VENDOR GROWTH WITNESS RAN: THE EARLY

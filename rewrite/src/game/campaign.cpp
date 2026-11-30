@@ -333,6 +333,36 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     starLaneVis_.assign(galaxy_.stars.size(), 0);
     starSelVis_.assign(galaxy_.stars.size(), 0);
     contacted_.assign(Nowner_ * Nowner_, 0);
+    // tHANS-1 SA_KnowRaces DISCOVERED-FROM-START LAW (docs/re/_wip_tHANS1.md
+    // S2b/S3, MEASURED): vendor scenario init FUN_00022ce4 final ability loop,
+    // branch ability==4 (NO player gate — an AI Hanshak seeds too): every pair
+    // touching the ability-4 race gets BOTH state bytes := 1 and BOTH attitudes
+    // := the OWNER-OF-ROW's own START_ATTITUDE (the t180 contact-transition
+    // seeding applied at t0). Verified 4/4 fresh vendor campaigns (state 1 on
+    // 20/20 touching pairs across 19 early saves; zero nonzero on 207 saves
+    // without an ability-4 race) + ck001 attitude arithmetic (each row's own
+    // START_ATTITUDE lands on its cell vs the Hanshak: 340/440/310/320 and
+    // 440x4 on the Hanshak row). Port mapping: contacted_ row 0 IS the
+    // relation state (firstContactPhase header); dipState_[ai].attitude
+    // carries the AI-row cell via seedContactAttitude (the player-side
+    // attitude cell has no port home — dipState_ is AI->player; banked
+    // residue). freeForAll untouched: war and contact are separate bytes
+    // vendor-side. Placement law: AFTER the contacted_ zeroing above, BEFORE
+    // seedVisibility() (the vendor seeds after the row reset 0x3e648 chain).
+    for (int h = 0; h < Nowner_; ++h) {
+        if (ability_[h] != SpeciesAbility::KnowRaces) continue;
+        for (int o = 0; o < Nowner_; ++o) {
+            if (o == h) continue;
+            contacted_[h * Nowner_ + o] = 1;
+            contacted_[o * Nowner_ + h] = 1;
+            // Attitude leg ONLY when the ability-4 race IS the player: the
+            // vendor writes row(o)'s cell toward h := o's own START, and
+            // dipState_[o-1] carries the o->PLAYER cell — identical only for
+            // h == kPlayer. With an AI Hanshak both attitude cells sit on
+            // rows with no port-side home (dipState_ is AI->player only).
+            if (h == kPlayer && o >= 1) seedContactAttitude(o);
+        }
+    }
     noticeStar_.assign(galaxy_.stars.size(), 0);
     visLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0x5eedu;  // own stream; the
                                     // original's share-rng identity is
@@ -1928,12 +1958,15 @@ void Campaign::firstContactPhase() {
     // stand alongside the live witness.
     // The phase adds ZERO rng draws and touches nothing else.
     //
-    // SA_KnowRaces (Hanshak) gets NO special case: three whole-code sweeps
-    // (_wip_tFIRSTCONTACT.md S7) found ZERO consumers of ability id 4 in the
-    // vendor image — no init pre-set of row+0x1c0, no state-0 bypass in the
-    // chooser (0x447ba/0x449bd/0x44a04), no case in the charged dispatcher
-    // (keyed row+0x19d-5, cases 5..0xf). help.txt L1803 is text/data only in
-    // this image; wiring a pre-contact would ADD behaviour the vendor lacks.
+    // SA_KnowRaces (Hanshak): the ability is NOT a consumer inside THIS phase
+    // — tHANS-1 measured the vendor seeder at scenario init (FUN_00022ce4
+    // final loop; docs/re/_wip_tHANS1.md S3, wired in the Campaign ctor).
+    // The pairs are state-1 BEFORE the first arrival, so the state!=0 gates
+    // above (1945/2001 region) correctly SUPPRESS event04 for the Hanshak —
+    // the vendor's EP_FINDRACE 0->1-only law (§18), now with the missing t0
+    // seed restored. (The old "three sweeps found zero consumers, help.txt
+    // L1803 is text/data only" note was WRONG: the sweeps covered the ability
+    // dispatcher 0x43b10 and the chooser, not FUN_00022ce4.)
     for (const ShipInTransit& sh : fleet_) {
         const int a = sh.owner;
         const int s = sh.target;

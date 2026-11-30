@@ -1034,6 +1034,19 @@ RULINGS:
    cited evidence to the user (his law vs vendor law = his call);
    do NOT silently keep the gate.
 
+D35(2) DISPOSITION — tHANS-1 LANDED 2026-11-30: THE USER LAW IS THE
+VENDOR LAW (no ruling needed, no deviation label). Measured on 4 fresh
+vendor campaigns (20/20 ability-4-touching pairs state 1 at t=0, zero
+nonzero elsewhere in 226 early saves) + writer FUN_00022ce4 decompiled:
+scenario init seeds state 1 BOTH directions for every pair touching an
+ability-4 race, attitudes := each row's own START_ATTITUDE — exactly
+"they've been discovered". The AI-Hanshak mirror case is seeded by the
+same branch (no player gate in the vendor code). Port wired in the
+Campaign ctor; the falsified pin inverted (know_races_precontacts_
+everyone_tHANS1 x2, mutations 5/5, suite 679/0/0). Law
+docs/re/diplomacy.md §24, evidence docs/re/_wip_tHANS1.md. The tFIRST-
+CONTACT "Hanshak ASK (one line)" above is DISSOLVED by this measurement.
+
 ## D36 — PLAYTEST 3: FREE-POP PRESENT BUT LIST LOCKED + STALE PENDING (USER, 2026-11-28, verbatim)
 
 > I just tried again on the latest pushed build, and after 50 days, it
