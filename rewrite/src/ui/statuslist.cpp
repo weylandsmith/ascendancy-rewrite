@@ -73,9 +73,12 @@ int statusDays(int cost, int acc, int ind) {
     // FUN_0x47010 verbatim shape: ind <= 0 -> 0xffff sentinel; else
     // (cost-acc-1)/ind + 1. The Automation x3 leg (FUN_0x394d8 0x39545) is
     // NOT modelled (named seam: needs the +0x52 slot-word equality state).
+    // tPROJ-ETA CLAMP FIX: 0x47029..0x4702e `cmp eax,1 / jge / mov eax,1`
+    // clamps the RESULT TO >= 1 — the old "clamp at 0" was wrong (the vendor
+    // can never render "0 days").
     if (ind <= 0) return -1;
     const int d = (cost - acc - 1) / ind + 1;
-    return d < 0 ? 0 : d;  // labelled clamp (vendor returns <=0 pre-reset)
+    return d < 1 ? 1 : d;
 }
 
 std::vector<StatusRowKey> statusPlanets(const ascend::game::Campaign& camp,

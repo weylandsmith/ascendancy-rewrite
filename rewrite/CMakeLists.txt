@@ -80,6 +80,7 @@ add_library(ascend_ui STATIC
   src/ui/poppanel.cpp
   src/ui/planetwin.cpp
   src/ui/planetstrip.cpp
+  src/ui/projbox.cpp
   src/ui/indpopups.cpp
   src/ui/ui.cpp
   src/ui/audio.cpp
@@ -149,6 +150,7 @@ add_executable(run_tests
   tests/test_statuslist_t402.cpp
   tests/test_planetview_t406.cpp
   tests/test_placecell_tplace1.cpp
+  tests/test_projbox_tprojeta.cpp
   tests/test_planetview_t418b.cpp
   tests/test_humanbuild_thb1.cpp
   tests/test_tileoverlay_tpf3b.cpp
@@ -234,6 +236,7 @@ add_executable(run_tests
   src/ui/poppanel.cpp
   src/ui/planetwin.cpp
   src/ui/planetstrip.cpp
+  src/ui/projbox.cpp
   src/ui/indpopups.cpp
 )
 target_link_libraries(run_tests PRIVATE ascend_core ascend_ui)

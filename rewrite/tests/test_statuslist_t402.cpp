@@ -170,7 +170,9 @@ TEST(statuslist_days_law_t402) {
     // turn the project completes; verified arithmetic shape of 0x47010).
     CHECK(au::statusDays(100, 100, 10) == 1);
     CHECK(au::statusDays(0, 0, 5) == 1);
-    CHECK(au::statusDays(100, 140, 10) == 0);  // far-overpaid clamps at 0
+    CHECK(au::statusDays(100, 140, 10) == 1);  // far-overpaid: vendor
+                                               // clamps >= 1 (0x47029,
+                                               // tPROJ-ETA fix; was == 0)
     CHECK(au::statusDays(30, 0, 7) == 5);      // ceil(30/7)
 }
 

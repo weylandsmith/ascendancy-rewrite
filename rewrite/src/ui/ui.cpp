@@ -27,6 +27,7 @@
 #include "ui/planetwin.h"
 #include "ui/indpopups.h"  // tPL-B2 msg-50 indicator popups
 #include "ui/planetstrip.h"
+#include "ui/projbox.h"
 #include "ui/statuslist.h"
 #include "ui/planetview.h"
 #include "ui/rampfill_law.h"  // tPF-3e ramp-fill law data (docs/re/_wip_tPF3.md F15/F16)
@@ -2746,16 +2747,24 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         for (const auto& pc : sp.popCells)
                             blitShape(ren, kLibs[5], pc.record, pc.pos.x,
                                       pc.pos.y);
-                    // PLBUILD content: WHITE name text top-centre, planitem
-                    // thumbnail below (witness B); "No Project" text when
-                    // pending (static.txt #141, witness A).
+                    // PLBUILD content — tPROJ-ETA (D38 item 2): the box law
+                    // is ui/projbox.h (body 0x3cbb1..0x3d120): NAME always
+                    // when ordered (0x3d096 name draw is UNGATED), PLUS the
+                    // "%d day%s until completion" line (getter 38, plural
+                    // pair 28/29) unless planitem FLAGS&0x20 (0x3cfc0 — the
+                    // special one-shots only; this is what t428 witness B's
+                    // "Scientist Takeover, no days line" frame actually was);
+                    // "No Progress" on the IND<=0 sentinel; "Pick a Location"
+                    // while a list pick awaits the tile click (0x3cf65);
+                    // "No Project" idle. The planitem k[item] thumbnail stays
+                    // (witness B). Vendor y-offsets of the two text lines are
+                    // NOT statically resolved (F7) — name top / ETA bottom is
+                    // a labelled port choice.
                     const Rect& pb = kPlanetPanels[4].rect;
-                    std::string pj;
-                    if (sp.projectItem < 0) {
-                        pj = "No Project";
-                    } else if (const auto* it =
-                                   camp.planetItem(sp.projectItem)) {
-                        pj = it->name;
+                    const auto boxLines =
+                        projectBoxLines(camp, planetStar, planetPick >= 0);
+                    std::string pj = boxLines.empty() ? "?" : boxLines[0];
+                    if (sp.projectItem >= 0 && camp.planetItem(sp.projectItem)) {
                         if (planitemLib.count() == 40) {
                             const auto& tr = planitemLib.record(
                                 sp.projectItem);
@@ -2763,11 +2772,24 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                       (pb.x0 + pb.x1) / 2 - int(tr.width) / 2,
                                       pb.y0 + 30);
                         }
-                    } else
-                        pj = "???";
+                    }
                     txt.draw(ren,
                              (pb.x0 + pb.x1) / 2 - txt.width(pj, false) / 2,
                              pb.y0 + 10, pj, false, kText);
+                    if (boxLines.size() > 1) {
+                        const std::string& ln2 = boxLines[1];
+                        txt.draw(ren, (pb.x0 + pb.x1) / 2 -
+                                           txt.width(ln2, false) / 2,
+                                 pb.y1 - 14, ln2, false, kText);
+                        // Witness line (once per rendered string).
+                        static std::set<std::string> sLoggedEta;
+                        if (!sLoggedEta.count(ln2)) {
+                            sLoggedEta.insert(ln2);
+                            std::printf("ui planet projectbox \"%s\"\n",
+                                        ln2.c_str());
+                            std::fflush(stdout);
+                        }
+                    }
                 }
 
                 // ---- t418b SURFACE TILE GRID (D15 "no planet visible") ---

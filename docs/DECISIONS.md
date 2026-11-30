@@ -1241,3 +1241,19 @@ page (http://127.0.0.1:8613/, label `ADJ D38-1 selected tile`): implement the
 vendor brighten / implement grey as you described it as a named deviation /
 both (grey behind a flag) / defer. Nothing is pre-checked and nothing is
 marked recommended.
+
+## LOOP NOTE — D38 item 2 (tPROJ-ETA) shipped at cited law (LOOP, 2026-11-30)
+
+The upper-right box's vendor law is derived and ported: with a project on
+order the box now reads the item NAME plus "N day(s) until completion"
+(vendor string static.txt #38, built at 0x3cfdc..0x3d004; number =
+ceil((cost - progress)/IND) per FUN_0x47010 with the cited clamp >= 1).
+Runtime witness on seed 5: ordering a Factory logged exactly
+"30 days until completion" — your example shape. The one exception is the
+vendor's own: the four special one-shot projects (Scientist Takeover etc.)
+show name only — that was also what the old t428 "no days line" capture
+actually showed. Law docs/re/planets-ui.md S22; working log
+docs/re/_wip_tPROJETA.md. Item 3 ("No Project / (No Free Population)" two
+lines) is next: its predicate and append site are now cited, only the
+line-break question remains. No ruling needed for these two; re-test on the
+next pushed build.

@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T11:55
+updated: 2026-11-30T14:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,34 +233,33 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPROJ-ETA (D38 item 2, HIGH — USER PLAYTEST 5 verbatim authority
-docs/DECISIONS.md D38: "In the current project box in the upper right, when a
-project is selected, it should display the time to completion (IE, '30 days
-until completion')"). RE-DERIVE the string AND the number; do NOT invent the
-wording. (a) STRING: find the phrase in the vendor info-text table the way
-tLISTLABEL-1 did for the bare row names (planets-ui.md S19) — grep the text
-bank for "until completion"/"days" and read the format string, then confirm
-which table/slot the upper-right box reads (the box is the PLBUILD/status-side
-readout; planetview.cpp planetViewFor is the port site, and docs/re/planets-ui.md
-S8/S9 bank its composition). If the phrase does NOT exist in the bank, that is
-an honest negative: record it, add a ruling row the SAME iteration (standing
-BLOCKED.md page law; scripts/tADJ_ruling_page.py, verify
-grep -o 'name=q[0-9]' work/r1/d1page/index.html — q0..q8 are live as of this
-iteration, so the new row is q9), and leave the item open. (b) NUMBER: the
-remaining-day count must come from the cited fields, not a guess — the build
-cost/remaining-cost pair and the stored-IND rate law are banked in
-docs/re/income-law.md (LEG-B free-pop +0x42/+0x4c reads) and the completion
-chain in docs/re/_wip_t406.md (0x3913d reads +0x52, 0x39290 resets it);
-derive days = f(remaining cost, per-turn production) from the vendor site that
-COMPUTES the completion day, and cite its address. Strict-close: a plausible
-formula does not close the row; only the cited computation does.
-THEN in queue order: tPROJ-NONE (D38-3: completed + no free pop => "No
-Project" / "(No Free Population)" TWO LINES — same text-table hunt, cheaper
-after tPROJ-ETA settles the box's table + wrap law),
-tRESEARCH-EVENT (D38-5: player research completion must NOT auto-pick the next
-tech — researchPhase campaign.cpp:1683-1688 auto-assigns cheapest for kPlayer;
-RE-derive which vendor notice fires (help.txt event family) and whether
-queuedTech stays -1 until click; AI branch untouched),
+NEXT tPROJ-NONE (D38 item 3, HIGH — USER PLAYTEST 5 verbatim authority
+docs/DECISIONS.md D38: "When the project has been completed, and you go to the
+planet, the current project indicator in the upper right should say 'No Project
+(No Free Population)' (split across two lines)"). tPROJ-ETA ALREADY CITED the
+half this row needs: the append SITE 0x3d143/0x3d152 (getter(40) "(No Free
+Population)" appended at buffer+4 iff WORD[PL+0x42]==WORD[PL+0x4c], i.e.
+pop==used) and the predicate are banked in docs/re/planets-ui.md S22 +
+docs/re/_wip_tPROJETA.md F3, and the law module rewrite/src/ui/projbox.h
+exposes projectBoxNoFreePop(). THE REMAINING QUESTION IS THE RENDER SHAPE:
+the vendor appends into ONE draw call at 0x2fb38, so "split across two lines"
+is either (a) a wrap the vendor's text primitive performs at the panel width,
+or (b) the getter(40) string itself carries the break — READ getter(40)'s
+raw bytes in the static.txt pool (extracted/ascend00/static.txt slot 40,
+payload offset via the pool law) for an embedded newline/control, and read
+the draw call 0x2fb38's wrap behaviour (does it split on width? find its
+line-break leg). If neither exists statically, the honest negative is
+"one line, appended, no wrap law found" — record it, and the two-line shape
+becomes a ruling row (q9 — q0..q8 are live as of tSEL-GREY; scripts/
+tADJ_ruling_page.py, verify grep -o 'name=q[0-9]'
+work/r1/d1page/index.html). Do NOT ship the two-line render before the wrap
+law or a ruling lands. SHIP-READY once decided: ui.cpp's PLBUILD block
+already draws boxLines[1] at pb.y1-14; a third line follows the same shape.
+THEN in queue order: tRESEARCH-EVENT (D38-5: player research completion must
+NOT auto-pick the next tech — researchPhase campaign.cpp:1683-1688
+auto-assigns cheapest for kPlayer; RE-derive which vendor notice fires
+(help.txt event family) and whether queuedTech stays -1 until click; AI
+branch untouched),
 tSTARCLICK (D38-6: clicking a known system opens the PLANETARY SYSTEM screen,
 not the planet directly),
 then tSYSSCR-1 (D38-7 PHASE: full-RE derivation of the planetary system screen
@@ -281,15 +280,68 @@ trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 `^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
-ORDERING RATIONALE (tPROJ-ETA next): tSEL-GREY is out of the derivable set as
-of this iteration (the derivation landed NEGATIVE and the residual is a user
-decision, not an RE gap), so the cheapest remaining derivable D38 item is
-tPROJ-ETA — it needs no capture and no user round-trip, just the text bank
-plus banked economy fields, and it settles the upper-right box's text table and
-wrap law, which tPROJ-NONE then reuses for free. tRESEARCH-EVENT changes
-campaign rules and needs the vendor notice text before strict-close allows any
-code; tSTARCLICK and especially tSYSSCR-1 are the largest surfaces and the user
-explicitly wants tSYSSCR-1 as its own phase.
+ORDERING RATIONALE (tPROJ-NONE next): tPROJ-ETA landed this iteration and
+settled the box's ENTIRE vocabulary, its table (static.txt planwin #36-40),
+and the days law — tPROJ-NONE is now the cheapest remaining derivable D38
+item because only ONE question is left (the two-line render shape), and its
+predicate + append site are already cited. tRESEARCH-EVENT changes campaign
+rules and needs the vendor notice text before strict-close allows any code;
+tSTARCLICK and especially tSYSSCR-1 are the largest surfaces and the user
+explicitly wants tSYSSCR-1 as its own phase. tSEL-GREY stays out of the
+derivable set (residual is the q8 ruling, not an RE gap).
+LANDED tPROJ-ETA 2026-11-30 (D38 ITEM 2 SHIPPED AT CITED LAW — THE BOX'S ETA
+STRING AND NUMBER ARE BOTH DERIVED, AND t428's "NO DAYS LINE" WITNESS IS
+RESOLVED AS THE EXCEPTION ARM. Working log docs/re/_wip_tPROJETA.md F1-F8;
+durable law docs/re/planets-ui.md S22.)
+
+PRECONDITIONS: playcap byte-exact at baseline 10,512,108,087 B / mtime
+2026-11-26 00:30:25 => no new sitting, r1_t85g_sitting.py correctly NOT run.
+Tree clean at start (5328876e). REFUTED-ROUTES grep "until completion" = no
+binding negative (only unrelated completion-law rows).
+
+WHAT WAS PROVEN (all static + one vision re-read of an existing capture; zero
+capture, zero new screenshots):
+1. THE PHRASE EXISTS: static.txt slots #38 "%d day%s until completion"
+   (planwin.cpp region, file line 147), #87 (psqwin), #139 " - %d day%s..."
+   (status). Getter census (mov EAX,imm + call 0x21a20): ONE call site each;
+   the planwin family #36 No Project 0x3cf41 / #37 Pick a Location 0x3cf65 /
+   #38 0x3cff4 / #39 No Progress 0x3d00e / #40 (No Free Population) 0x3d152
+   ALL sit in box body 0x3cbb1..0x3d120 — the PLBUILD Current-Project box
+   (windows.txt 463,8-632,106 ln1604; planet.txt ln151 "The rightmost panel
+   at the top of this screen is the Current Project area").
+2. STRING LAW: idle "No Project"; armed (widget+0xab) "Pick a Location";
+   ordered = NAME (tail 0x3d096 name draw UNGATED) + ETA sprintf getter(38)
+   with plural pair getter(28)/getter(29) at 0x3cfdc, NO leading dash;
+   days==0xffff -> "No Progress"; idle+pop==used appends getter(40) at
+   0x3d152 (cited FOR tPROJ-NONE). FLAGS gate 0x3cfc0: WORD[0x73e46+item*40]
+   & 0x20 -> NO ETA; bit-5 rows are exactly the 4 special one-shots
+   (census 4/39 pinned) — no normal structure is skipped.
+3. T428 WITNESS-B RESOLVED (not retracted): vision re-read of the SAME t254
+   capture shows the box held "Scientist Takeover" — a bit-5 row. The port
+   had generalised that exception to "never show days" (ui.cpp comment), which
+   WAS the D38-2 defect.
+4. NUMBER: FUN_0x39558 (PL+0x44 IND, +0x50 acc, cost via 0x394d8 =
+   planitem COST +8, shipyard/Automation legs stay named seams) -> FUN_0x47010
+   ceil((cost-acc)/IND), IND<=0 sentinel, AND the newly-cited clamp 0x47029
+   `cmp eax,1` >= 1 — the port's statusDays clamp-at-0 was WRONG (pin
+   updated to ==1 with the cite).
+=> SHIPPED: rewrite/src/ui/projbox.{h,cpp} (pure law: projectBoxLines/
+projectBoxDays/projectBoxNoFreePop) + ui.cpp PLBUILD paint (name top, line-2
+bottom pb.y1-14, once-per-string log 'ui planet projectbox "<line>"'; armed
+condition = planetPick >= 0; vendor line y-offsets NOT statically resolved —
+labelled choice, strings/number cited). PINS tests/test_projbox_tprojeta.cpp
+x5 (suite 685 -> 690, 0 fail) incl. singular "1 day until completion" exact
+via buildAcc fixture, the bit-5 census, and statement-anchored wiring pins.
+MUTATION scripts/tPROJETA_mutate.sh M1-M5 ALL CAUGHT (drop clamp x2, drop
+gate, plural-always, drop line-2), restore md5-verified, after-restore
+690/0/0. WITNESS scripts/tPROJETA_witness.sh VERDICT PASS (Xvfb :96, seed 5):
+order Factory cell 5 -> 'ui planet projectbox "30 days until completion"' —
+EXACTLY the user's example shape, from cited fields.
+LEDGER (strict-close): moves NO row (D38 items live in the DECISIONS.md
+playtest queue, not OPEN-QUESTIONS.md; same disposition as tPLACE-1);
+open=[016,019] UNCHANGED. GATE 0, LEDGER AUDIT OK, LEDGER INDEX OK, game/
+clean.
+
 LANDED tSEL-GREY 2026-11-30 (D38 ITEM 1 DERIVED TO AN HONEST NEGATIVE — THE
 VENDOR DOES NOT GREY THE SELECTED TILE; IT BRIGHTENS IT. RULING ROW q8 ADDED.
 Working log docs/re/_wip_tSELGREY.md F0..F16; durable law docs/re/planets-ui.md

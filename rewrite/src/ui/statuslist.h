@@ -108,10 +108,10 @@ std::string statusLine2(const std::string& itemName, int days,
 std::string statusLine2NoProject(bool noFreePopulation);
 
 // The days law itself (FUN_0x39558 Automation leg EXCLUDED + FUN_0x47010):
-// ind <= 0 -> -1; else ceil((cost-acc)/ind) clamped >= 0 (acc may exceed
-// cost between the tick and completion; the vendor's formula returns 0 then
-// — verified shape of 0x47010 when ecx-edx <= 0: (n-1)/ind+1 with n<=0
-// yields <= 0 for ind>=1; the port clamps at 0, labelled).
+// ind <= 0 -> -1; else ceil((cost-acc)/ind) clamped >= 1 — tPROJ-ETA cited
+// the vendor clamp 0x47029 `cmp eax,1 / jge / mov eax,1` (a completed-but-
+// unresolved queue can never render "0 days"; the pre-tPROJ-ETA clamp at 0
+// was a labelled default that the cited instructions refute).
 int statusDays(int cost, int acc, int ind);
 
 // ---- the visible-row window (list membership + scroll) -------------------

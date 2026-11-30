@@ -873,3 +873,58 @@ Full working log docs/re/_wip_tSELGREY.md F0-F15. Durable laws:
   table-21 highlight. Whether the user's "grey" is this highlight or a
   different affordance is an OPEN question for the ruling page, not a
   derivation target (docs/re/_wip_tSELGREY.md F15).
+
+
+## 22. THE CURRENT-PROJECT BOX (PLBUILD) SHOWS THE ETA AT MEASURED LAW
+## (tPROJ-ETA, 2026-11-30)
+D38 item 2 (user PLAYTEST 5 verbatim: "In the current project box in the upper
+right, when a project is selected, it should display the time to completion
+(IE, '30 days until completion')"). The box is PLBUILD, windows.txt 463,8-
+632,106 (ln1604, HELPINDEX plbuild) — planet.txt ln151-153 verbatim: "The
+rightmost panel at the top of this screen is the Current Project area."
+- THE STRING LAW [verified disasm work/ascend_restored.bin base-0, box body
+  0x3cbb1..0x3d120; ghp5 attributes the mega-range coarsely to fn 0x3aa0a —
+  cite the BODY; static.txt planwin slots #36..#40, one call site each, found
+  by the t402 getter census pattern (mov EAX,imm + call 0x21a20)]:
+    idle        0x3cf41 getter(36) "No Project"; no-project tail 0x3d143
+                APPENDS getter(40) "(No Free Population)" iff WORD[PL+0x42]
+                == WORD[PL+0x4c] (pop==used) — the SITE cited for tPROJ-NONE.
+    armed       0x3cf65 getter(37) "Pick a Location" (widget BYTE+0xab set:
+                a list pick awaits the tile click).
+    ordered     NAME line ALWAYS (tail 0x3d096..0x3d0e0 loads planitem name
+                0x73e40+item*40+0xa and draws it UNGATED) PLUS the ETA built
+                at 0x3cfdc..0x3d004: sprintf getter(38) "%d day%s until
+                completion" with the plural pair getter(28)"" iff days==1
+                else getter(29)"s". NO leading " - " (the dash is the
+                STATUS-LIST slot #139 law only).
+    FLAGS gate  0x3cfc0..0x3cfd2: WORD[0x73e46 + item*40] (planitem FLAGS
+                u16@+6) & 0x20 != 0 -> NO ETA line. Bit 5 == the special
+                one-shot items ONLY (Alien Hospitality / Interstellar
+                Trucking / Endless Party / Scientist Takeover — planitem.txt
+                flag position 5; census: exactly 4 rows of 39). NO normal
+                structure has bit 5, so every human-orderable structure GETS
+                the ETA line.
+    sentinel    days == 0xffff -> 0x3d00e getter(39) "No Progress".
+- T428 WITNESS-B RETRACTED-AND-RESOLVED (not a retraction of pixels): t428
+  recorded "the vendor panel shows NO days line (witness B)" from the t1086
+  capture — vision re-read this iteration confirms the box reads "Scientist
+  Takeover" + thumbnail. Scientist Takeover IS a bit-5 row: the capture sat
+  on the EXCEPTION arm; generalising it to a law is what made the port drop
+  the ETA line for everything (D38 item 2).
+- THE NUMBER [verified 0x39558 -> 0x394d8 -> 0x47010]: IND := WORD[PL+0x44],
+  acc := WORD[PL+0x50]; cost := WORD[0x73e48 + item*40] (COST u16@+8; the
+  0x394d8 0x17-shipyard and 0x39545 Automation-x3 legs stay named unmodelled
+  seams, inherited from t402); FUN_0x47010: IND <= 0 -> 0xffff, else
+  (cost-acc-1)/IND + 1 == ceil((cost-acc)/IND) — AND NEW: 0x47029..0x4702e
+  `cmp eax,1 / jge / mov eax,1` CLAMPS the result to >= 1 (the port's
+  labelled clamp-at-0 in statusDays was refuted; pinned both ways).
+- SHIPPED: rewrite/src/ui/projbox.{h,cpp} projectBoxLines/projectBoxDays/
+  projectBoxNoFreePop (pure); ui.cpp's PLBUILD paint draws name top + line-2
+  bottom (pb.y1-14) with a once-per-string witness log "ui planet projectbox
+  \"...\""; statusDays clamp fixed. Vendor y-offsets of the two text lines are
+  NOT statically resolved (the pos args are stack copies at 0x2fb38/0x2fed0) —
+  name-top/ETA-bottom is a labelled port choice; the STRINGS and NUMBER are
+  cited. PINS tests/test_projbox_tprojeta.cpp x5 (days law incl. the clamp,
+  idle/armed/ordered strings, singular "1 day until completion" exact, the
+  bit-5 census == 4, paint wiring + anti-hard-code + gate statement);
+  mutation scripts/tPROJETA_mutate.sh; witness scripts/tPROJETA_witness.sh.
