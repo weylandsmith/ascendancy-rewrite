@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
 # tPL-B1b witness helper: parse the app's "home-cb cell C size S surf N" log
-# line and print FOUR integers: adjacent-tile px, non-adjacent-tile px (lattice
-# law F1/F2: cell = cum+C walk, px = 110+c*34+r*17 / 410+c*17-r*34 — the SAME
-# tables as scripts/t418b_witness_census.py, never eyeballed). If every
+# line and print FOUR integers: adjacent-tile px, non-adjacent-tile px.
+# tPLB-R2 (2026-11-29): this law had DRIFTED from the app — it carried the
+# superseded t418 F2 SHORTHAND (x=110+34c+17r, y=410+17c-34r, which
+# transposed the two cursor axes). The CURRENT law is tPL-V1 F1/F3 verbatim,
+# identical to rewrite/src/ui/planetview.cpp tileCenter():
+#   X = 410 + 34*col - 34*row ; Y = 127 + 17*col + 17*row (anchor top vertex
+#   + (0,17); |det| = 1156 exact edge-to-edge tiling). Cell addressing
+#   (cum+C walk, B-table offsets) is unchanged. MEASURED affordance check on
+#   seed 5 (scripts/_wip_tplb_r2_probe.sh): cell 6 center (410,263) ->
+#   "ui planet tile 6 selected", cell 5 center (376,246) -> "tile 5
+#   selected", Factory on active-neighbour cell 5 -> "ordered"; the old
+#   formula's pixels logged NO hit at all. Never eyeballed. If every
 # surface cell is adjacent (tiny grids), prints "ADJ px px NOADJ" with NOADJ
 # replaced by -1 -1 (the refuse leg is then vacuous — the witness says so).
 import re, sys
@@ -38,7 +47,9 @@ def cellat(r, c):
     return sum(C[size][:r]) + c - B[size][r]
 
 def px(r, c):
-    return 110 + c * 34 + r * 17, 410 + c * 17 - r * 34
+    # tPL-V1 F1/F3 == planetview.cpp tileCenter (symmetric-offset axis is X;
+    # Y = anchor top vertex + 17). The old shorthand transposed the axes.
+    return 410 + c * 34 - r * 34, 127 + c * 17 + r * 17
 
 r0, c0 = rowcol(cb)
 nbrs = {cellat(r0 + 1, c0), cellat(r0 - 1, c0),

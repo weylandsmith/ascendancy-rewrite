@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-29T11:40
+updated: 2026-11-29T23:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,7 +233,28 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tPLB-R2 (found 2026-11-29 by tHALT-1): scripts/
+PUSH (THE TASK, promoted from THEN: tPLB-R2 landed 2026-11-29 GREEN, so the
+last known-RED witness no longer gates it — D36 items 1+3 + D37 items 1..6
+are ALL landed at HEAD). Steps: verify HEAD is gate-green (it was at the
+tPLB-R2 commit: gate 0, ledger audit OK), then push explicitly — THIS tree
+has NO git remote configured (git remote -v empty):
+`git push https://github.com/weylandsmith/ascendancy-rewrite.git main`
+(URL verbatim from this file's t389/t383 LANDED history; do not re-derive).
+Tell the user to re-test: build list rows, the two event popups (Go-to-Planet
++ OK), that popup text is CENTRED in the box and wraps at word boundaries
+(D37 item 4, measured +-1.0px tPOPUPLAYOUT-2), that NOTHING queues on his
+planets until he clicks a build row (D37 item 1), that the PLANET ART shows
+through the tile grid outside the pips (D37 item 3, flat-fill frac 0.0000
+tGREY-1), AND the D37 item 6 loop: queue a structure, CONT, counter stops on
+the completion day with the popup, press CONT again. If auth/network blocks
+the push, write docs/BLOCKED.md with the error verbatim; NEXT then falls
+through to tAI-DIPFIX-R2.
+DONE tPLB-R2 (found 2026-11-29 by tHALT-1; LANDED 2026-11-29 — root cause
+was the SUPERSEDED t418 F2 transposed-axis shorthand in tPLB1b_tilepx.py
+px(); re-derived to tileCenter verbatim; witness VERDICT PASS at HEAD incl.
+the non-vacuous refuse leg. Evidence docs/re/_wip_tPLBR2.md. Original
+assignment kept below for history:)
+scripts/
 tPLB1b_buildloop_witness.sh is RED at HEAD — its tilepx lattice geometry has
 DRIFTED from tileHitFor/tileCenter (both tile legs log NO line at the
 derived pixels (297,376)/(246,393) on seed 5; empirical buildable popup was
@@ -501,6 +522,37 @@ own log line (grep -c the click line per press), the order log reads
 cell leaves projectOpen set (recovery = Escape to STATUS + row re-select,
 ui.cpp:899), repro scripts need a cleanup trap, and BIN/DATA must be
 env-overridable before an era-tree A/B is trusted (tPF-1c x11).
+
+LANDED tPLB-R2 2026-11-29 (BUILD-LOOP WITNESS RESTORED GREEN AT HEAD — THE
+DRIFT WAS A SUPERSEDED LAW IN THE HELPER, NOT AN APP BUG; NO OQ ROW MOVED,
+open=[016,019] unchanged; EVIDENCE docs/re/_wip_tPLBR2.md):
+- SITTING CHECK: timeline mtime 2026-11-26 00:30 unchanged since tGREY-1 —
+  no new user sitting, assignment stands.
+- ROOT CAUSE [verified]: scripts/tPLB1b_tilepx.py px() still carried the
+  t418 F2 SHORTHAND (x=110+34c+17r, y=410+17c-34r — the two cursor axes
+  TRANSPOSED). The app law is tPL-V1 F1/F3 (planetview.cpp:198 tileCenter:
+  X=410+34col-34row, Y=127+17col+17row; tileHitFor diamond 17|dx|+34|dy|<=578
+  at :236-248), so the witness pixels landed BETWEEN diamonds and logged NO
+  hit line — the RED verdict was missing log lines, not a placement bug.
+- FIX [shipped]: px() -> tileCenter verbatim + header rewritten citing the
+  drift and the measured check. Witness script itself unchanged (it consumes
+  tilepx output). Affordance probe scripts/_wip_tplb_r2_probe.sh kept: seed 5
+  cell 6 centre (410,263) -> "tile 6 selected", cell 5 centre (376,246) ->
+  "tile 5 selected", Factory-on-active-neighbour -> "ordered".
+- WITNESS AT HEAD: VERDICT PASS, three legs — pick-no-order; cell 0
+  (444,212) refuse "no active neighbour" (rule G 0x386fc, NON-vacuous);
+  cell 3 (444,246) "ordered" (0x386fe).
+- CLASS SWEEP: grep for the transposed formula found t418b_mutate.py (old law
+  = deliberate MUTANT target, correct), tplv1_lattice_witness.py +
+  tplv1f_census_v2.py (old law = deliberate REJECTED arm, correct),
+  t418b_witness_census.py (retired by tGREY-1's fill deletion, untouched).
+  No live consumer of the wrong law remains.
+- LAW BANKED (trap): witness helpers silently rot when the app law they
+  mirror is superseded, and the failure reads as a product bug (missing log
+  lines). When a task supersedes a law, grep scripts/ for the old formula as
+  part of the landing sweep; helper comments must name the law VERSION.
+- Gate 0, ledger audit OK (open=[016,019]). NEXT = PUSH (promoted; D36/D37
+  all landed, no known-RED witness remains).
 
 LANDED tGREY-1 2026-11-29 (D37 ITEM 3 GREY TILES CLOSED AT MEASUREMENT —
 THE PER-CELL pal-150 TILE FILL WAS AN INVENTION; NO OQ ROW MOVED,
