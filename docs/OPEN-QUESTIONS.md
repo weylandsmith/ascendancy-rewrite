@@ -1066,7 +1066,7 @@ OQ-026 | visibility | fogged lane/star gating | CLOSED 2026-10-29 t195 | impleme
 - > OQ-011 POINTER LAW (scripts/r1_pointer_law.py 12/12 slots, gate 3q) -> measurement instrument only, cited by capture scripts + campaign.cpp:593
 - > OQ-017 .fnt codec + UI wiring -> formats/fnt.h (cites docs/re/fnt.md) + ui/ui.cpp wiring
 
-## OQ-POPTEXT — popup text layout law (D37 item 4) — PARTIAL, stays OPEN
+## OQ-POPTEXT — popup text layout law (D37 item 4) — CLOSED 2026-11-29
 LAW CLOSED [verified]: vendor popup text = FUN_0002fb38 flag-bit1
 centre-in-box at REAL ink width, word-wrap at last space (0x2fbd4..0x2fc35),
 line pitch faceH+2 (0x2fc42 `add eax,2`) = 12 logical px for the popup face;
@@ -1080,6 +1080,16 @@ PORT LANDED: layout.{h,cpp} popupDslTransform/popupWrap/popupCentreX/
 kPopupLinePitch; ui.cpp EVENTWIN modal + square/indicator popup block +
 ability dialog + popup button labels routed through real ink metrics;
 pins rewrite/tests/test_poplayout_tPOPUPLAYOUT.cpp x4; suite 671/0.
-HONEST NEGATIVE (why OPEN): mutation sweep killed mid-run by run-time
-budget — NO 6/6 verdict; OURS-side pixel census (scripts/
-tPOPUPLAYOUT_witness.sh, written) never executed. Close requires both.
+EVIDENCE GATES CLOSED (2026-11-29 iteration, verdicts in
+docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
+- MUTATION SWEEP (background + notify): M1-M6 CAUGHT 6/6, every restore
+  md5-ok, post-sweep rebuild + suite 671/0 green. Script defect fixed: the
+  final bare `cd rewrite` poisoned the EXIT trap's restore anchors (subshell
+  fix in scripts/tPOPUPLAYOUT_mutate.sh).
+- OURS-SIDE PIXEL CENSUS (scripts/tPOPUPLAYOUT_witness.sh, seed 5,
+  --species 0): VERDICT PASS. Square-info popup 2 bands offsets -0.5/-1.0;
+  ability dialog 4 bands -0.5/+0.0/-0.5/+0.0 (wrap-at-last-space live);
+  EVENTWIN halt modal on the USER'S SCENARIO ("Construction of Factory is
+  complete on Amoroso I." t15) 1 band -0.5. All |offset| <= 1.0 vs tolerance
+  6, zero overflow. Choreography fixes were harness-side only (two-pop
+  escape chain per tESC-1; map-only ability rail; --species 0).

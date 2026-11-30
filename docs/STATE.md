@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-29T05:40
+updated: 2026-11-29T07:10
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,37 +233,22 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tPOPUPLAYOUT-2 — FINISH tPOPUPLAYOUT-1 EVIDENCE (D37 item 4). The LAW and
-the PORT LANDED this iteration (see LANDED 2026-11-29 tPOPUPLAYOUT block:
-engine FUN_0002fb38 centre-at-real-ink-width + wrap-at-last-space + pitch
-faceH+2=12; layout.{h,cpp} helpers; ui.cpp routes EVENTWIN modal,
-square/indicator popup block, ability dialog, button labels; 4 pins; suite
-671/0; vendor-refcap census PASS offsets +0.0). TWO EVIDENCE GATES remain
-(honest negatives in docs/re/_wip_tPOPUPLAYOUT.md P6 + OQ-POPTEXT):
-  (1) MUTATION SWEEP: run scripts/tPOPUPLAYOUT_mutate.sh IN BACKGROUND with
-      notify (foreground tool-timeout kills the wrapper mid-sweep — that is
-      exactly why the 2026-11-29 run has NO verdict; the tree was verified
-      residue-free afterwards: rebuild + 671/0). Expect M1-M6 CAUGHT 6/6;
-      after it completes verify anchors restored (grep '@' map layout.cpp,
-      npos-break, centre layout.h:95, pitch :106) and append the verdict to
-      _wip_tPOPUPLAYOUT.md P6. If a mutant SURVIVES, add the pin that kills
-      it before anything else.
-  (2) OURS-SIDE CENSUS: run scripts/tPOPUPLAYOUT_witness.sh (square-info
-      popup, ability dialog, EVENTWIN halt modal via the tHALT-1
-      choreography; the census tool is calibrated on the vendor refcap at
-      offset +0.0). Fix any leg whose choreography drifted (tPLB1b precedent
-      — tile pixel (370,240) is the known-good buildable tile seed 5) and
-      any real layout miss it exposes. Append verdicts to P6.
-CLOSE D37 item 4 / OQ-POPTEXT ONLY when BOTH are green. Budget 1 session.
-ORDERING RATIONALE: closing this first keeps the user's re-test queue
-(PUSH-READY below) gated on the quality fix he reported personally; tGREY-1
-cannot start before it per D37 ordering.
-THEN tGREY-1 (D37 item 3, grey tiles REOPENED — D34 close VOID: outside the
-pip, PLANET ART must remain visible; re-derive which record paints what:
-hover grey vs buildable-site marker vs structure footprint; the _wip_t433-1
-note says vendor 'big' overlay is 64x31 (~4 cells) vs 'tiny' 12x6 — we may
-paint the LARGE record per-tile; grade with a grey-pixel pixel census ours
-vs vendor, not a vibe check).
+tGREY-1 (D37 item 3, grey tiles REOPENED — D34 close VOID: outside the pip,
+PLANET ART must remain visible; re-derive which record paints what: hover
+grey vs buildable-site marker vs structure footprint; the _wip_t433-1 note
+says vendor 'big' overlay is 64x31 (~4 cells) vs 'tiny' 12x6 — we may paint
+the LARGE record per-tile; grade with a grey-pixel pixel census ours vs
+vendor, not a vibe check). Vendor-side reference shots: the refcap scratchpad
+under work/r1 (same corpus tPOPUPLAYOUT-1 calibrated on). OURS-side witness
+pattern to copy: scripts/tPOPUPLAYOUT_witness.sh (just landed green) — seed 5,
+--species 0, TWO-pop escape chain (tESC-1: a third Escape ejects to title!),
+ability rail map-only, census boxes inside dialog fills.
+ORDERING RATIONALE: tPOPUPLAYOUT-2 CLOSED this iteration (both evidence
+gates green — sweep 6/6 CAUGHT + ours-census PASS +-1.0px; see LANDED
+2026-11-29 tPOPUPLAYOUT-2 block), so D37 ordering promotes tGREY-1 — it is
+the only remaining REOPENED D37 item and the user's re-test queue below
+already carries every other fix. tGREY-1 must precede the push so the grey
+fix ships in the same batch the user re-tests.
 THEN tPLB-R2 (NEW, found 2026-11-29 by tHALT-1): scripts/
 tPLB1b_buildloop_witness.sh is RED at HEAD — its tilepx lattice geometry has
 DRIFTED from tileHitFor/tileCenter (both tile legs log NO line at the
@@ -273,14 +258,17 @@ tileCenter/tileHitFor law (planetview.cpp:236 diamond hit-test
 17|dx|+34|dy|<=578), fix tilepx.py + the witness, restore it green. Small,
 1 session, and it unblocks honest build-loop witnessing for every future
 planet task.
-THEN PUSH-READY (D36 items 1+3 + D37 items 1+2+5): HEAD carries the label
+THEN PUSH-READY (D36 items 1+3 + D37 items 1+2+5, AND item 4 closed
+2026-11-29 tPOPUPLAYOUT-2): HEAD carries the label
 fix, the two event popups, the no-auto-build fix, AND the halt-on-notice
 law. NOTE (found 2026-11-29): THIS tree has NO git remote configured (git
 remote -v empty) — the push must target the documented URL explicitly:
 `git push https://github.com/weylandsmith/ascendancy-rewrite.git main`
 (the URL is verbatim in this file's t389/t383 LANDED history; do not
 re-derive). When pushing, tell the user to re-test: build list rows, the
-two event popups (Go-to-Planet + OK), that nothing queues on his planets
+two event popups (Go-to-Planet + OK), that popup text is CENTRED in the
+box and wraps at word boundaries (D37 item 4, measured +-1.0px this
+iteration), that nothing queues on his planets
 until he clicks a build row, AND the D37 item 6 loop: queue a structure,
 CONT, counter stops on the completion day with the popup, press CONT again.
 THEN tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — law DECODED, code shape
@@ -6516,6 +6504,31 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
 
+
+## LANDED tPOPUPLAYOUT-2 — 2026-11-29 (BOTH EVIDENCE GATES GREEN: OQ-POPTEXT
+## CLOSED AT MEASUREMENT, D37 ITEM 4 DONE)
+GATE 1 MUTATION SWEEP: scripts/tPOPUPLAYOUT_mutate.sh run IN BACKGROUND with
+notify (P6 trap honoured) — M1-M6 CAUGHT 6/6, every restore md5-ok, log
+/tmp/tpoplayout_sweep.log. Script defect found+fixed: the FINAL bare
+`cd rewrite` (4th witness of the CWD-anchor trap class) poisoned the EXIT
+trap's restore paths after the verdict printed; subshelled. Post-sweep tree
+verified residue-free (git diff rewrite/ empty, all 5 anchors verbatim) then
+full rebuild + suite 671/0 green.
+GATE 2 OURS-SIDE PIXEL CENSUS: scripts/tPOPUPLAYOUT_witness.sh VERDICT PASS
+(seed 5, --species 0): square-info popup 2 bands offsets -0.5/-1.0; ability
+dialog 4 bands -0.5/+0.0/-0.5/+0.0 (wrap-at-last-space live: full-width band
+then remainder); EVENTWIN halt modal on the USER'S SCENARIO (Factory armed
+cell -> CONT -> halt t15 'Construction of Factory is complete on Amoroso I.'
+verbatim in app.log) 1 band -0.5. All |offset| <= 1.0 vs tolerance 6, zero
+overflow. First run FAILED 3 legs — ALL harness-side, zero layout bugs:
+(1) pressed a THIRD Escape from planet view -> tESC-1 eject to title, every
+later leg clicked a dead title screen; the chain is TWO pops; (2) ability leg
+without --species 0 -> abilityOf(player)==-1 seam, dialog never opens (t409
+precedent); (3) ability rail is MAP-only (railActive statuslaw.cpp:34-38).
+Witness header now carries these facts for the next planet/popup task.
+LEDGER: OQ-POPTEXT open -> CLOSED (both gates cited above; law text
+docs/re/ui-runtime.md POPUP TEXT LAYOUT LAW, verdicts _wip_tPOPUPLAYOUT.md
+P6-P7). GATE 0 LEDGER OK open=[016,019]. NEXT tGREY-1.
 
 ## LANDED tPOPUPLAYOUT-1 — 2026-11-29 (POPUP TEXT LAYOUT LAW DERIVED + PORTED;
 EVIDENCE GATES OPEN — SEE tPOPUPLAYOUT-2 NEXT ACTION BEFORE CLOSING)

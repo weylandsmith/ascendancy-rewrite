@@ -167,3 +167,31 @@ full-width centred (tPF-2d D5). The user's law matches the vendor bytes.
   (engine bytes + vendor refcap census +0.0), and the port code + 4 pins
   are green; the row stays OPEN until the mutation sweep catches 6/6 and
   the OURS-side census passes on real screenshots.
+
+
+## P7 — OURS-SIDE CENSUS VERDICT (2026-11-29 iteration, GATE 2 GREEN)
+scripts/tPOPUPLAYOUT_witness.sh executed against HEAD's build. VERDICT PASS,
+all three popup legs centred at real-ink width within +-1.0 px (tolerance 6):
+- square-info popup (tile 5, seed 5): 2 bands offsets -0.5 / -1.0.
+- ability dialog (ABILITYWIN 60,100-395,355): 4 bands offsets -0.5/+0.0/
+  -0.5/+0.0 (title + 3 wrapped body lines; wrap-at-last-space visible live:
+  band y225..232 spans 79..376 = full text-box width, next band is the
+  remainder).
+- EVENTWIN halt modal, the USER'S EXACT SCENARIO: Factory ordered on the
+  armed tile-5 cell, CONT, halt at t15 "Construction of Factory is complete
+  on Amoroso I." (log verbatim), 1 band offset -0.5.
+Choreography fixes made to the witness (NOT layout bugs — the first run's
+failures were all harness-side):
+1. THIRD Escape removed: from planet view the escape chain is TWO pops
+   (Planet Display -> Planets -> map) and a third EJECTS TO TITLE (tESC-1
+   law). The first run clicked every later leg against a title screen
+   ("window died before release" x N).
+2. Ability leg needs `--species 0` (t409 precedent): without it
+   abilityOf(player) == -1 and the seam prints instead of opening.
+3. Ability rail is MAP-ONLY (railActive, statuslaw.cpp:34-38) — the leg
+   runs over the map, and leg 3 re-enters planet view via STATUS rail + row.
+4. Census boxes sit INSIDE the dialog fills (dark fill sum 44 < census ink
+   threshold 250 suppresses background; boxes avoid the 1px border and the
+   button bands).
+GATE STATUS: gate (2) OURS-SIDE CENSUS = GREEN. Gate (1) mutation sweep =
+running in background with notify (P6 trap honoured this time).

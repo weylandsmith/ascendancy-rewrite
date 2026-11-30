@@ -92,6 +92,9 @@ open(p,'w').write(s.replace(old,"                    txt.draw(ren, 70, ly, s, fa
 EOF
 run_mutant 6
 
-cd rewrite && cmake --build build -j8 >/dev/null 2>&1
+( cd rewrite && cmake --build build -j8 >/dev/null 2>&1 )   # subshell: the
+# EXIT trap's restore() uses rewrite/-relative anchors — a bare `cd rewrite`
+# here made the final restore miss its paths (witnessed 2026-11-29: verdict
+# printed fine, then 6x "No such file or directory" from the trap).
 echo "fails=$fails"
 [ "$fails" = "0" ] && echo "SWEEP PASS 6/6" || echo "SWEEP FAIL"
