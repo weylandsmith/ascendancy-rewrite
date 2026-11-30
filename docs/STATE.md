@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T01:40
+updated: 2026-11-30T03:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,33 +233,7 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tGROW-1 VENDOR POP-GROWTH WITNESS (D35: tBUILD-LOCK closure
-a28bc31 is PROVISIONAL — it replayed OUR counter law; the vendor-side
-witness was never run). MEASURE ON THE VENDOR: fresh campaign(s)
-(production ring if alive via t439 recovery, else scratch DOSBox-X),
-PLAYER-owned home world, read the growth counter + pop every turn for
-~30 turns (debugger read of the planet record fields cited in
-PLANETALLOC/income-law; scripts/r1_pros_growth.py exists — extend to
-PLAYER-owned planets per the wip H1 note). DECIDE: if vendor pop
-steps every 2-4 turns at pros 1, OUR storedProsFor (pop>>2 deduction,
-50-wrap, campaign.cpp:1071-1082) is WRONG — fix the increment law,
-re-run the tBUILD-LOCK replay (lock must dissolve), pins. If vendor
-genuinely steps ~50 turns at pros 1, write the measured numbers into
-the wip doc and ONLY THEN queue the KEEP-vs-SOFTEN ruling for the
-user. Budget <=2. NO ruling-page item until this runs.
-ORDERING RATIONALE: tAI-FREEZE LANDED 2026-11-30 (census: the idle
-freeze is SATURATION — every frontier target owned, g4taken 3300-15300
-/window with IND 7k-530k unspent; arm B --player-war-at 50 resolves
-Extinct t1174; adjudicated, no engine fix — see LANDED block +
-ships.md S71), which closes the last engine-audit row gating this
-chain. tGROW-1 is next in the standing order (unchanged text above);
-tHANS-1 follows it (unchanged, kept below). D38 user re-test ask
-stands in DECISIONS.md; a playcap sitting outranks everything as
-always (mtime check first: work/r1/playcap/live-timeline.jsonl —
-unchanged 2026-11-26 at this iteration's start).
-(tGROW-1's full assignment text is the block above — the old duplicate
-"THEN tGROW-1" queue entry was folded into it 2026-11-30.)
-THEN tHANS-1 HANSHAK DISCOVERED-FROM-START (D35 user law verbatim:
+tHANS-1 HANSHAK DISCOVERED-FROM-START (D35 user law verbatim:
 "they're available to be talked to - they've been discovered... When
 the player plays as the Hanshaks, they can see all the AI opponents
 from the beginning"). S7 swept the ABILITY-byte code consumers and
@@ -276,6 +250,21 @@ NEGATIVE, do NOT silently keep the state-0 gate: write the cited
 evidence into _wip_tHANS1.md and queue the user ruling (his law vs
 vendor law = his call). If POSITIVE, derive where the state is set
 and port it. Budget <=2.
+ORDERING RATIONALE: tGROW-1 LANDED 2026-11-30 (vendor growth witness
+RAN: player home word 1, +1/turn, pop stepped ONCE ~day 50; AI +2..3/
+turn; port faithful; KEEP-vs-SOFTEN queued as D39 — see LANDED block +
+income-law.md tGROW-1 section). tHANS-1 is the next standing task
+(text unchanged). D38 re-test ask + D39 ruling stand in DECISIONS.md;
+a playcap sitting outranks everything as always (mtime check first:
+work/r1/playcap/live-timeline.jsonl — unchanged 2026-11-26 at this
+iteration's end).
+DONE tGROW-1 VENDOR POP-GROWTH WITNESS (LANDED 2026-11-30 — see the
+LANDED block; law docs/re/income-law.md tGROW-1 section, evidence
+docs/re/_wip_tGROW1.md + artifacts/tGROW1_witness_t55.png; tools
+scripts/tGROW1_drive.py, tGROW1_census.py, tGROW1_run.sh. Harness laws
+banked: r1_step2_drive's 2x10 s stall window false-stalls on LATE press
+landing and never drains popups (tGROW1_drive.py replaces it for long
+chases); PIL exists ONLY in ~/tools/revenv (system python3 crash).
 DONE tLISTLABEL-1 BUILD-LIST FAILURE ATTRIBUTION + STALE PENDING (LANDED
 2026-11-28 — see the LANDED block; law docs/re/planets-ui.md S19, evidence
 docs/re/_wip_tLISTLABEL.md. Original assignment kept below for history:)
@@ -6585,6 +6574,41 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
 
+
+## LANDED tGROW-1 — 2026-11-30 (VENDOR GROWTH WITNESS RAN: THE EARLY
+## BUILD-LOCK IS THE ORIGINAL'S OWN ECONOMY; PORT FAITHFUL; D39 QUEUED)
+D35 flagged the a28bc31 tBUILD-LOCK closure PROVISIONAL because the VENDOR
+player-home cadence was never witnessed. It ran, twice, on fresh vendor
+campaigns (scratch copies, headless Xvfb :93, golden-tour entry; NEVER
+game/): run-1 r1ad-20261130-020233 (10 ck, turns 0..3 —
+DIRECT +1/turn cadence 0,1,2,-,3,- with S6c freezes; histogram {(1,1),(1,2),
+(1,3)} only; word(+0x48)=1 on ALL player samples) and run-2
+r1ad-20261130-022410 driven 0->55 (tGROW1_drive.py: per-turn popup drain +
+turn-verified presses, 55/55 advances zero stalls; screen witness artifacts/
+tGROW1_witness_t55.png day 00055). T55 CENSUS: player home Crell III pop 3,
+word 1, counter 5 (=> wrap at ~day 50; pop stepped EXACTLY ONCE in 55 turns;
+wrap turn itself inferred from the directly-witnessed +1/turn — ring holds
+2 slots); AI homes pop 4, word 2, counter 42, +2..3/turn (alien boost live;
+port leg campaign.cpp incomeAndGrow `o != kPlayer && pros < 4` CONFIRMED).
+DECISION shape (B) of the assignment: vendor pop does NOT step 2-4 turns ->
+storedProsFor (grant floor 1, pop>>2, 50-wrap) is FAITHFUL — NO code change,
+NO pin change; tBUILD-LOCK vendor-law half no longer provisional (annotation
+appended to _wip_tBUILDLOCK.md; the D36 falsifier stands independently — the
+user's day-50 locked list was the label bug, already fixed). KEEP-vs-SOFTEN
+queued as docs/DECISIONS.md D39 (his call: faithful starvation vs named
+deviation). OQ-016: cadence sub-question moved, row STAYS OPEN (D3+D39,
+strict-close — honest negative: no row CLOSED this iteration).
+HARNESS LAWS banked: (1) r1_step2_drive's 2x10 s no-advance window
+FALSE-stalls when presses land LATE (run-1: screen showed the advance after
+the driver exited) and it never drains popups — scripts/tGROW1_drive.py is
+the long-chase replacement (drain -> press -> poll newest-slot u16 turn ->
+3-strike STOP-AND-LOOK); (2) PIL lives ONLY in ~/tools/revenv (system
+python3 ModuleNotFoundError killed run-2's first driver attempt); (3)
+autosave ring retains ~2 turns — checkpoint-per-press (ck/) or bank before
+mining long horizons; census reads the LIVE ring instead. gate green,
+ledger audit OK. NEXT tHANS-1 (standing order; corpus re-read first, then
+LIVE Hanshak session — the r1ad+tGROW1_drive chain is now a proven pattern
+for that session too).
 
 ## LANDED tAI-FREEZE — 2026-11-30 (THE IDLE FREEZE IS SATURATION, ADJUDICATED
 ### AT CENSUS; NO ENGINE FIX; INSTRUMENT REVERTED GREEN)

@@ -2783,3 +2783,37 @@ seed 2024 Extinct t604 -> t405, seed 23 t497 -> t1224, seed 13 t536 -> t654
 (PLAYTHROUGH.md regenerated 2026-11-29; all FINITE). The gate 3l '^VICTORY '
 grep still passes; there is no headless Control exemplar (pre-existing
 tAI-LAUNCH finding, unchanged — a passive player cannot flood 34/50).
+
+## tGROW-1 LIVE VENDOR GROWTH WITNESS (2026-11-30) — S6b cadence CONFIRMED
+## END-TO-END ON THE PLAYER HOME; storedProsFor faithful; KEEP-vs-SOFTEN =
+## user ruling D39
+
+D35 provisional flag said the a28bc31 build-lock closure replayed OUR law and
+never witnessed the VENDOR's player-home cadence. Witnessed now (full detail
+docs/re/_wip_tGROW1.md):
+
+- Fresh vendor campaign (r1ad-20261130-022410, golden-tour entry, random map,
+  player home "Crell III"), driven turn 0->55 with per-turn popup drain and
+  turn-verified End-Turn presses (scripts/tGROW1_drive.py; 55 advances, 0
+  stalls; screen witness artifacts/tGROW1_witness_t55.png day 00055).
+- RAM at t55 (pointer law; current-player byte ds:0x7458e == 0):
+  PLAYER HOME Crell III pop(+0x42)=3, stored PROS word(+0x48)=1,
+  growth counter(+0x4e)=5, cap 27, used 1.
+  AI homes (own 1..4): pop 4, word 2, counter 42, used 3.
+- Run-1 (r1ad-20261130-020233, turns 0..3, 10 checkpoints,
+  scripts/tGROW1_census.py): player-home counter trajectory 0,1,2,-,3,-
+  == +1/turn accrual with S6c freeze boundaries; counter-delta histogram
+  over all owned planets {(1,1):3,(1,2):6,(1,3):6} — no planet accrues >=4.
+- CONSEQUENCE (the D35 question answered at measurement): the vendor player
+  home steps pop EXACTLY ONCE in 55 turns (2->3 at ~turn 50: +1/turn x 50
+  threshold, counter 5 at t55 closes the window; the wrap turn itself is
+  outside the 20-slot ring, honestly inferred from the DIRECTLY witnessed
+  +1/turn cadence). AI homes, +2..+3/turn (alien boost, S6b), reached pop 4.
+  The vendor's own early-game starvation is REAL, not our modelling error:
+  storedProsFor (grant floor 1, pop>>2 deduction) and the 50-wrap reproduce
+  the live vendor numbers on the exact state D34/D36 complained about.
+- The player-vs-AI asymmetry is live-confirmed: `o != kPlayer && pros < 4`
+  (campaign.cpp incomeAndGrow) matches the +1 boost leg at 0x3933b.
+- NO code change. Whether to keep the vendor starvation in the rewrite is
+  USER RULING D39 (docs/DECISIONS.md); tBUILD-LOCK closure a28bc31 is no
+  longer provisional in its VENDOR-LAW half.

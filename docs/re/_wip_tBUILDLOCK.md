@@ -177,3 +177,12 @@ the build had not completed (pin indicator_key_matches_the_queue_key_and_complet
 Net: one display defect (the label), not a second lock mechanism. The
 starvation question and this defect are INDEPENDENT; a player with plenty of
 free pop hit the label bug the moment anything was queued.
+
+## tGROW-1 CLOSED THE PROVISIONAL FLAG'S VENDOR-HALF (2026-11-30)
+The vendor-side growth witness D35 demanded RAN (docs/re/_wip_tGROW1.md +
+income-law.md tGROW-1 section): fresh vendor campaign to day 55 — player home
+word 1, +1/turn, pop stepped ONCE (~day 50); AI homes +2..3/turn, pop 4.
+Shape (B): the vendor genuinely starves the player home ~50 turns; our
+storedProsFor/50-wrap are FAITHFUL. KEEP-vs-SOFTEN queued as D39. (The D36
+falsifier above stands: the user's day-50 locked LIST with visible free pop
+was the label defect, a separate bug already fixed.)

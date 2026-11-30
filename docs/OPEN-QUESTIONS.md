@@ -303,6 +303,14 @@ is VERIFIED on a scratch server (all three fields append verbatim USER: lines;
 real DECISIONS.md untouched). The OQ-016 ask (accept cited-dead x8 legs / name
 a new capture target / defer) is live at http://<this-host>:8613/. Row STAYS
 OPEN — shipping the mechanism closes nothing (strict-close).
+tGROW-1 2026-11-30 (docs/re/income-law.md "tGROW-1 LIVE VENDOR GROWTH
+WITNESS", docs/re/_wip_tGROW1.md, tools scripts/tGROW1_drive.py +
+tGROW1_census.py): the D35-missing VENDOR player-home growth witness RAN —
+fresh campaign to day 55; home word(+0x48)=1, +1/turn, pop stepped ONCE
+(2->3 ~day 50), AI homes +2..3/turn at pop 4; the port's storedProsFor +
+50-wrap + alien-boost legs all match the live vendor. The build-lock's
+VENDOR-LAW half is no longer provisional; the growth CADENCE sub-question
+moved (KEEP-vs-SOFTEN = user ruling D39). Row status unchanged (D3 + D39).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

@@ -1111,3 +1111,24 @@ one line each suffices:
 Also new in this build (no grade needed, just don't be surprised): on a
 fresh clone WITHOUT the vendor data extracted, the test suite now reports
 skips instead of 17 failures (672 tests / 341 skipped / 0 failed).
+
+## D39 — VENDOR GROWTH WITNESS RAN: THE EARLY BUILD-LOCK IS THE ORIGINAL'S
+## OWN ECONOMY — KEEP or SOFTEN? (loop -> user, 2026-11-30, tGROW-1)
+
+D35 said no KEEP/SOFTEN ask until the vendor-side growth witness ran. It ran
+(fresh vendor campaign driven 55 turns; docs/re/income-law.md "tGROW-1 LIVE
+VENDOR GROWTH WITNESS" + docs/re/_wip_tGROW1.md). Measured vendor behaviour:
+
+- Your home world's growth word is 1 with no PROS structures -> the pop
+  counter takes ~50 turns PER POP POINT (witnessed directly: +1/turn,
+  counter 5 at day 55, pop stepped exactly once: 2->3 at ~day 50).
+- The AI races grow ~2-3x faster from turn 1 (alien +1 boost law; their
+  homes were at pop 4 by day 55).
+- Consequence in the original: home pop 2 + Colony Base (1 pop) + first
+  Factory (1 pop) => ZERO free pop until ~day 50. The original shows you the
+  same locked build list you saw; it is not a port bug.
+
+YOUR CALL (one line each):
+A. KEEP the vendor cadence exactly (current behaviour, faithful).
+B. SOFTEN for playability (e.g. growth word floor 2-3, or wrap 25) — a named
+   deviation from the original, documented as such.
