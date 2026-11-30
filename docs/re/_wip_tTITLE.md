@@ -125,6 +125,12 @@ own Xvfb + own x11vnc, kills own pids only:
   hover at (250,295) -> 0 px changed; click pair -> 0; Alt-L -> 0; SAVE row
   click pair -> 0; Alt-S -> 0. x11vnc RECEIVED everything (statistics:
   PointerEvent 10, KeyEvent 4) so the wire is live; the game never reacted.
+- work/r1/tTITLE-save-20261130-045550 (800x600, game-wp): the SAVE-row leg on
+  its own — rung A hover (250,295 channel proof) 0 px, B click pair on the SAVE
+  row (318,415) 0 px, C press-HOLD 1.2 s 0 px, D Alt-S hotkey 0 px; x11vnc
+  statistics PointerEvent 10 / KeyEvent 4 (the wire delivered, the game never
+  reacted). So the SAVE row was probed with FOUR distinct input shapes across
+  two sessions, all negative.
 - work/r1/tTITLE-ch-20261130-051439 (Xvfb 640x480x24 = the r1_adcapture
   geometry, scratch work/r1/game): tools/xsend warp(250,295) -> 0 px; click x2
   -> 0 px (xsend stderr: "window died before release"); title teal band steady
