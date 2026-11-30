@@ -150,21 +150,37 @@ bool DipFile::loadFromFile(const std::string& path, std::string* err) {
     return true;
 }
 
-AttitudeModel::AttitudeModel(const DipValues& v) : v_(v) {
-    coeffAbsSum_ = std::abs(v.bioSinX) + std::abs(v.bioSinHalfX) +
-                   std::abs(v.bioSinTwiceX);
-}
+AttitudeModel::AttitudeModel(const DipValues& v) : v_(v) {}
 
 double AttitudeModel::mood(int turn) const {
-    if (!v_.hasOscillation || v_.bioPeriod <= 0 || coeffAbsSum_ == 0) return 0.0;
-    double x = 2.0 * M_PI * static_cast<double>(turn) / v_.bioPeriod;
-    double s = v_.bioSinX * std::sin(x) + v_.bioSinHalfX * std::sin(x / 2.0) +
-               v_.bioSinTwiceX * std::sin(2.0 * x);
-    // Scale the unit-range blend into the species' [neg, pos] envelope:
-    // positive blends map to bioMaxPositive, negative to bioMaxNegative
-    // (docs/re/diplomacy.md §1, [inferred] exact mapping).
-    double unit = s / coeffAbsSum_;
-    return unit >= 0 ? unit * v_.bioMaxPositive : unit * -v_.bioMaxNegative;
+    // §23.3 BLEND (0x3ef93..0x3f000): raw coefficient-weighted sines, NO
+    // normalisation (the pre-§23 port divided by the |coefficient| sum —
+    // §23.4 error (b), deleted). theta uses the idiv REMAINDER (§23.3 PHASE:
+    // turn mod BIO_PERIOD), which for turn < period equals the plain phase.
+    if (!v_.hasOscillation || v_.bioPeriod <= 0) return 0.0;
+    const int phase = ((turn % v_.bioPeriod) + v_.bioPeriod) % v_.bioPeriod;
+    const double x = 2.0 * M_PI * static_cast<double>(phase) / v_.bioPeriod;
+    return v_.bioSinX * std::sin(x) + v_.bioSinHalfX * std::sin(x / 2.0) +
+           v_.bioSinTwiceX * std::sin(2.0 * x);
+}
+
+int AttitudeModel::driftDelta(int turn, int govByte) const {
+    // §23.3 CADENCE (0x3ef35): mov eax,ds:0x12e10 / idiv 0xa / test edx,edx
+    // / jne epilogue — the drift step applies ONLY on turn % 10 == 0.
+    if (turn % 10 != 0) return 0;
+    double d = mood(turn);
+    // ROUND BIAS (0x3f004..): blend < 0 -> add ds:0x200c = -0.5, else add
+    // ds:0x2004 = +0.5. NOT symmetric rounding of the raw blend.
+    d += (d < 0.0) ? -0.5 : +0.5;
+    // CLAMP (0x3f004..0x3f061): above by fild WORD[+0x1d9] BIO_MAXPOSITVE,
+    // below by fild WORD[+0x1db] BIO_MAXNEGATIVE.
+    if (d > v_.bioMaxPositive) d = v_.bioMaxPositive;
+    if (d < v_.bioMaxNegative) d = v_.bioMaxNegative;
+    // GOV TERM AFTER THE CLAMP (0x3f086..0x3f0b3, byte ds:0x13bc4):
+    // ==2 -> +ds:0x2010 = -2.0; ==0 -> +ds:0x2008 = +2.0; else fld1 = +1.0.
+    d += (govByte == 2) ? -2.0 : (govByte == 0) ? 2.0 : 1.0;
+    // WRITE-BACK rounds to nearest (0x76e08 frndint + fistp, income-law:52).
+    return static_cast<int>(std::lround(d));
 }
 
 std::string renderDialogue(const std::string& body, const std::string& me,
@@ -203,7 +219,21 @@ const char* dipActionName(DipAction a) {
 }
 
 DipAction decideDipAction(const DipValues& v, const AttitudeModel& mood,
-                          int turn, DipPolicyState* st) {
+                          int turn, DipPolicyState* st,
+                          bool contacted, int govByte) {
+    // §23.3 WRITE-BACK loop (0x3f0d4..0x3f114) SKIPS cells with relation
+    // state byte 0 (NO CONTACT): an un-contacted pair has no attitude cell in
+    // play at all (the baseline is seeded AT the 0->1 transition, §20.3), so
+    // there is nothing to evaluate and nothing to write.
+    if (!contacted) return DipAction::None;
+    // THE CITED ATTITUDE FEED (§23.3/§23.5): exactly one cumulative add per
+    // cadence tick (turn % 10 == 0), raw blend + round bias, clamped, plus
+    // the gov term. The pre-§23 channel (fold-every-turn + normalisation +
+    // m*2 doubling) is DELETED — §23.4 adjudicated it a divergence (a secular
+    // walk that declares war on the player at t143 with no grievance; the
+    // vendor at the measured gov byte drifts UP).
+    st->attitude += mood.driftDelta(turn, govByte);
+
     // MEASURED chooser (docs/re/diplomacy.md §7 FUN_00044a44 + §8 field
     // map): thresholds are the vendor DIPVALUES weights, loaded POSITIONALLY
     // from raceNN.dip (loader FUN_00044290; DECLARE_WAR->+0x1c9 ...
@@ -218,12 +248,7 @@ DipAction decideDipAction(const DipValues& v, const AttitudeModel& mood,
     // trade/third-party offer engine — §9 preserves the measured law for
     // future wiring; decideDipAction stays the threshold-exact two-party
     // main-branch model (scope decision, not a silent stub).
-    double m = mood.mood(turn);
-    int att = st->attitude + static_cast<int>(m);
-    // NEG_PLAYER_TURNS: a negative excursion sticks (drags the baseline
-    // proportionally longer) — [inferred] reading: apply full mood while |m|
-    // pushes down, decay otherwise.
-    if (m < 0) att = st->attitude + static_cast<int>(m * 2);
+    int att = st->attitude;
 
     DipAction act = DipAction::None;
     if (!st->atWar && !st->allied) {

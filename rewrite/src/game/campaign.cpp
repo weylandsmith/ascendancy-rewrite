@@ -285,11 +285,10 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     techProgress.assign(owners, 0.0);
     techRate_.assign(owners, 0.0);  // t408 ETA denominator (display-only)
     dipState_.assign(cfg_.aiCount, DipPolicyState{});
-    // Relationship starts at the race's own START_ATTITUDE [verified field,
-    // docs/re/diplomacy.md §1; start-at-zero is a campaign-level choice that
-    // would put EVERY race under its DECLARE_WAR threshold on turn 1].
-    for (int i = 0; i < cfg_.aiCount; ++i)
-        dipState_[i].attitude = aiDip_[i].values.startAttitude;
+    // tAI-DIPFIX-R2 (§23.5 leg 4, §20.3 measured 34/34): the attitude
+    // baseline is seeded at the 0->1 CONTACT transition (seedContactAttitude),
+    // NOT at game start. The old t1 seed loop is DELETED — pre-contact drift
+    // against a START-seeded cell was §23.4 error (e).
     Nowner_ = cfg_.aiCount + 1;
     war_.assign(Nowner_ * Nowner_, 0);
     fortify_.assign(galaxy_.stars.size(), 0);
@@ -1869,6 +1868,11 @@ int Campaign::driveHopsFor(int owner) const {
 // recovered, so repeating the call every turn would over-grant against the
 // t193 witness "masks md5-STATIC across a window with no alliance
 // transition").
+void Campaign::seedContactAttitude(int ai) {
+    if (ai < 1 || ai > cfg_.aiCount) return;
+    dipState_[ai - 1].attitude = aiDip_[ai - 1].values.startAttitude;
+}
+
 void Campaign::firstContactPhase() {
     // tFIRSTCONTACT (D34) — the vendor's ARRIVAL NOTIFICATION, cited law
     // docs/re/_wip_tFIRSTCONTACT.md S8. Dispatch FUN_0004a74c 0x4a8c2..0x4a937
@@ -1945,6 +1949,7 @@ void Campaign::firstContactPhase() {
                 if (!seen) continue;
                 contacted_[kPlayer * Nowner_ + e] = 1;            // 0x45f13
                 contacted_[e * Nowner_ + kPlayer] = 1;            // 0x3e98c shape
+                seedContactAttitude(e);                           // §20.3 att := START
                 noticeStar_[s] = 1;                               // 0x4611c
                 // help.txt `help event04` (EP_FINDRACE), text 2615-2616,
                 // verbatim across the vendor wrap. The first operand (vendor
@@ -1973,6 +1978,7 @@ void Campaign::firstContactPhase() {
         if (!contacted_[kPlayer * Nowner_ + a]) {
             contacted_[kPlayer * Nowner_ + a] = 1;                // 0x461a8
             contacted_[a * Nowner_ + kPlayer] = 1;
+            seedContactAttitude(a);                               // §20.3 att := START
             noticeStar_[s] = 1;                                   // 0x4623e
             // help.txt `help event08` (EP_RACEFINDUS), text 2702-2703 verbatim.
             events_.push_back({turn_, "An unidentified ship has entered the " +
@@ -1995,6 +2001,7 @@ void Campaign::visibilityPhase() {
         if (contacted_[kPlayer * Nowner_ + e]) continue;
         if (!contactSeen(kPlayer, e)) continue;
         contacted_[kPlayer * Nowner_ + e] = 1;
+        seedContactAttitude(e);   // §20.3: the 0->1 transition seeds the cell
         const int allied = dipState_[e - 1].allied ? true : false;
         const int n = shareLaneVision(kPlayer, e, /*bidirectional=*/false, allied);
         shareStarVision(kPlayer, e, /*bidirectional=*/false, allied);
@@ -2010,7 +2017,12 @@ void Campaign::diplomacyPhase() {
         const DipValues& v = aiDip_[i].values;
         AttitudeModel mood(v);
         DipPolicyState& st = dipState_[i];
-        DipAction act = decideDipAction(v, mood, turn_, &st);
+        // §23.3/§23.5: drift applies only to CONTACTED cells (state byte != 0
+        // skip at 0x3f0d4), and the gov term reads the live government byte
+        // ds:0x13bc4 (cfg_.govByte, measured ==1 in 20/20 playcap saves).
+        DipAction act = decideDipAction(v, mood, turn_, &st,
+                                        contacted_[kPlayer * Nowner_ + (i + 1)] != 0,
+                                        cfg_.govByte);
         const int owner = i + 1;
         if (act == DipAction::DeclareWar && !war_[owner * Nowner_ + kPlayer]) {
             setWar(owner, kPlayer, true);

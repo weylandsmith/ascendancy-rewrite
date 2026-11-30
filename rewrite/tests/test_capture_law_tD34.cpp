@@ -177,6 +177,12 @@ TEST(repelled_invasion_burns_and_clamps_tD34) {
     CHECK(df.values.declareWar == 290);
     auto c = fixtureD34();
     c.addItemForTest(1, itemIdD34("Surface Shield"));   // shields = 1
+    // tAI-DIPFIX-R2 (§20.3): contact FIRST (advance 1 seeds att := START
+    // 340; combat precedes visibility — an attack on an unseeded cell is
+    // overwritten by the seed).
+    CHECK(c.dipStateAt(0).attitude == 0);
+    c.advance();
+    CHECK(c.dipStateAt(0).attitude == 340);          // CONTACT SEED
     c.setWarForTest(ag::kPlayer, 1, true);
     c.setInvasionModulesForTest(ag::kPlayer, 1);
     c.advance();

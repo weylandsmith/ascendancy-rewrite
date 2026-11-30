@@ -41,21 +41,34 @@ struct DipFile {
     bool loadFromFile(const std::string& path, std::string* err);
 };
 
-// The documented mood model (docs/re/diplomacy.md §1, [inferred] phase
-// arithmetic): attitude(t) = base + A(t), A(t) = maxPos*sin^2-ish blend...
-// Kept EXPLICIT: A(t) = bioSinX*sin(x) + bioSinHalfX*sin(x/2) +
-// bioSinTwiceX*sin(2x), x = 2*pi*t/bioPeriod, linearly scaled so the sum of
-// |coefficients| maps into [bioMaxNegative, bioMaxPositive].
+// Live-measured scenario value of the subtrahend key byte [0x13bc4]
+// (20/20 saves in work/r1/playcap/save, pointer law, t204 S3). Declared
+// BEFORE AttitudeModel (tAI-DIPFIX-R2): driftDelta's govByte default uses it.
+constexpr int kAttackDipGovByte = 1;
+
+// THE CITED MOOD BLEND (docs/re/diplomacy.md §23.3, FUN_0003ef2c):
+// theta = 2*PI*(turn mod BIO_PERIOD)/BIO_PERIOD (idiv-remainder leg
+// 0x3ef4e..0x3ef63); blend = BIO_SIN_X*sin(theta) +
+// BIO_SIN_HALF_X*sin(theta/2) + BIO_SIN_TWICE_X*sin(2*theta)
+// (0x3ef93..0x3f000). NO coefficient normalisation anywhere (the pre-§23
+// port divided by |SX|+|SH|+|ST|; the vendor does not — §23.4 error (b)).
 class AttitudeModel {
 public:
     explicit AttitudeModel(const DipValues& v);
-    // Multiplicative factor in [-1..1]*scale applied to interactions; 0 means
-    // neutral. Races without oscillation keys return 0 for all t.
+    // Raw blend at `turn` (no clamp, no bias, no gov term — legs 2 only).
+    // Races without oscillation keys return 0 for all t.
     double mood(int turn) const;
+    // The FULL per-cadence-tick drift step (legs 1-4 of §23.5): 0 unless
+    // turn % 10 == 0 (cadence 0x3ef35); else d = blend + (blend<0 ? -0.5 :
+    // +0.5) (round bias ds:0x200c/0x2004), clamped ABOVE by bioMaxPositive
+    // and BELOW by bioMaxNegative (0x3f004..0x3f061), THEN the government
+    // term (0x3f086..0x3f0b3, order read off the section addresses: the
+    // clamp PRECEDES gov): gov==2 -> d-2, gov==0 -> d+2, else d+1. Rounded
+    // to nearest (fistp semantics, 0x76e08 frndint).
+    int driftDelta(int turn, int govByte = kAttackDipGovByte) const;
 
 private:
     DipValues v_;
-    double coeffAbsSum_ = 0;
 };
 
 // Dialogue rendering: replace %m %y %s %t; any OTHER %x stays literal
@@ -79,8 +92,15 @@ struct DipPolicyState {
     int attitude = 0;  // running relationship score
 };
 // Evaluate one turn: adjusts state, returns the action to communicate.
+// `contacted` (§23.5 leg 4/§20.3): the vendor's drift loop SKIPS cells whose
+// relation state byte is 0 (NO CONTACT, 0x3f0d4..0x3f114), and the attitude
+// baseline is seeded at the 0->1 contact transition, not at game start — so
+// an un-contacted cell must not drift at all. `govByte` feeds the drift's
+// government term (0x3f086).
 DipAction decideDipAction(const DipValues& v, const AttitudeModel& mood,
-                          int turn, DipPolicyState* st);
+                          int turn, DipPolicyState* st,
+                          bool contacted = true,
+                          int govByte = kAttackDipGovByte);
 
 // t204 DIPLOMACY-ON-ATTACK hostility cost — FUN_00043a4c verbatim
 // (0x43a4c..0x43b0e, restored image; callers 0x4b875 damage-apply,
@@ -107,9 +127,5 @@ bool applyAttackDipCost(const DipValues& v, bool victimAtWar, bool victimAllied,
 // the t180 chooser (att < +0x1c9 -> DA_DeclareWar) then guarantees war.
 // No-op on the at-war path (the original skips on the handler's 0 return).
 void guaranteeWarOnInvasion(const DipValues& v, bool victimAtWar, int* attitude);
-
-// Live-measured scenario value of the subtrahend key byte [0x13bc4]
-// (20/20 saves in work/r1/playcap/save, pointer law, t204 S3).
-constexpr int kAttackDipGovByte = 1;
 
 }  // namespace ascend::game

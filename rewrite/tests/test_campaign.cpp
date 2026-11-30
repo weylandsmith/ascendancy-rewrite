@@ -760,6 +760,13 @@ TEST(campaign_visibility_law_oq026_t195) {
                     {df}, ab, &err);
     CHECK(err.empty());
     CHECK(!c2.starSelectableBy(4, 0));   // player blind to AI home pre-share
+    // tAI-DIPFIX-R2 (§23.5 leg 4): the chooser is INERT for an un-contacted
+    // pair (vendor drift/eval loop skips state-byte-0 cells, 0x3f0d4) and the
+    // 5-star chain s0..s4 never joins a P star to an A star, so the
+    // alliance-on-advance leg needs REAL contact first: stage an AI-owned
+    // star on the player's lane -> lane0 joins s0(P)/s1(A) -> contact at
+    // advance 1 seeds att := START 340 > proposeAlliance 100 -> alliance t1.
+    c2.setStarOwnerForTest(1, 1);
     bool sawAllianceEvent = false;
     for (int t = 0; t < 5 && !sawAllianceEvent; ++t) {
         c2.advance();

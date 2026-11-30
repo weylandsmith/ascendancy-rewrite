@@ -1,6 +1,6 @@
 # Headless playthrough record
 
-Regenerated 2026-11-29T03:35:55-05:00 by scripts/record_playthrough.sh from the
+Regenerated 2026-11-30T01:02:59-05:00 by scripts/record_playthrough.sh from the
 current binary. Victory conditions and their vendor files: docs/re/turnloop.md §1.
 
 ## Run A — headless, seed 2024 (t295 home draw: Extinct t285 — uniform homes put real lethal neighbours on the player; the old spread-BFS never could)
@@ -12,7 +12,7 @@ SDL 2.32.4 initialised (video driver: (null))
 campaign seed=2024 stars=50 lanes=53 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (484 lines elided)
+  ... (479 lines elided)
   [t405] owner 2 researched Power Conversion
   [t405] owner 6 captured Highbeam
   [t405] VICTORY: Extinct (end-xtnc.txt)
@@ -28,7 +28,7 @@ SDL 2.32.4 initialised (video driver: (null))
 campaign seed=23 stars=50 lanes=53 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (1371 lines elided)
+  ... (1365 lines elided)
   [t1223] owner 2 colonised Tensoric
   [t1224] owner 2 captured Lanesend
   [t1224] VICTORY: Extinct (end-xtnc.txt)
@@ -44,7 +44,7 @@ SDL 2.32.4 initialised (video driver: x11)
 campaign seed=13 stars=50 lanes=53 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (753 lines elided)
+  ... (747 lines elided)
   [t653] owner 4 colonised Ajax
   [t654] owner 4 captured Menthol
   [t654] VICTORY: Extinct (end-xtnc.txt)

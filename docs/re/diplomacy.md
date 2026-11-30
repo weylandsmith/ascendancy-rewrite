@@ -1043,3 +1043,19 @@ only; (iii) whether the vendor's tech-word gate (§7 DAT_00013b9c hi>2) ever
 BLOCKS a declaration in play is unmeasured (no live AI declarations exist in
 the corpus to check against); (iv) the ds:0x7458c player mood word's UI
 consumer is undecoded (display-only assumption, not cited).
+
+### 23.6 THE FIX LANDED (tAI-DIPFIX-R2, 2026-11-29)
+Legs (1)-(4) of §23.5 are ported verbatim: AttitudeModel::driftDelta
+(cadence 0x3ef35, raw blend, +-0.5 bias, clamp, gov term after clamp) is the
+ONLY attitude writer in decideDipAction (campaign wiring passes
+contacted_ && cfg_.govByte); the t1 seed loop is deleted and
+Campaign::seedContactAttitude fires at ALL THREE contact writers (0x45f13
+site, 0x461a8 site, visibilityPhase receive leg). Pins test_dipdrift_taidf
+L1-L6; mutations M1-M5 (cadence, bias sign, gov term, contact seed, contact
+gate) 5/5 CAUGHT (scripts/tAIdf2_mutate.sh). CONSEQUENCE ADJUDICATED (the
+one real decision; doctrine in _wip_tAI-dipfix.md): headless VICTORY requires
+player hostility — gate 3l and the playthrough recorder run the scripted
+first strike (--player-war-at 50; seed 2024 Extinct t405 MEASURED), the
+expansion guard asserts anti-stall facts (launch + territory change) instead
+of Victory, and an idle headless run idles PEACEFULLY exactly like the
+vendor's unattended game (seeds 2/13, 600t: zero declarations, AI expands).

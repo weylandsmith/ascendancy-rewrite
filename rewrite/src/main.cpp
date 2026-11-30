@@ -68,6 +68,11 @@ struct Options {
     int introFrames = -1;                       // -1 off; >=0: play intro, cap N frames (0=all)
     std::string saveFile;                       // t382: --save OBSERVER boot
     std::string savesDir;                       // t387: --saves DIR (load list)
+    int playerWarAt = -1;                       // tAI-DIPFIX-R2: scripted
+                                                // player-hostility prefix —
+                                                // declare war on every AI at
+                                                // turn N (headless victory
+                                                // shape, see runCampaign)
 };
 
 bool parseArgs(int argc, char** argv, Options* o) {
@@ -81,6 +86,8 @@ bool parseArgs(int argc, char** argv, Options* o) {
             o->headless = true;
         else if (a == "--campaign" && i + 1 < argc)
             o->campaign = std::atoi(argv[++i]);
+        else if (a == "--player-war-at" && i + 1 < argc)
+            o->playerWarAt = std::atoi(argv[++i]);
         else if (a == "--seed" && i + 1 < argc) {
             o->seed = static_cast<unsigned>(std::atol(argv[++i]));
             o->seedExplicit = true;  // tNAME-1
@@ -355,7 +362,22 @@ int runCampaign(const Options& o) {
     c->setDbgRes(o.dbgRes);  // tRS-V2w instrument
     std::printf("campaign seed=%u stars=%zu lanes=%zu ai=6\n", o.seed,
                 c->galaxy().stars.size(), c->galaxy().lanes.size());
+    // tAI-DIPFIX-R2 SCRIPTED-HOSTILITY PREFIX (§23.4 adjudication, doctrine in
+    // docs/re/_wip_tAI-dipfix.md): under the CITED drift law at the measured
+    // gov byte the AI drifts UP and NEVER declares war — matching the vendor
+    // corpus (16/16 player-party wars, ZERO AI-initiated in trusted rows; the
+    // corpus sessions all have a human provoking). So a headless run that must
+    // RESOLVE needs the same thing every corpus session has: player
+    // hostility. --player-war-at N opens war on every AI at turn N (the
+    // human's first strike; the AI then answers through the cited channels
+    // applyAttackDipCost 0x43a4c / guaranteeWarOnInvasion 0x3a25a / chooser).
+    // This is scenario input, NOT a law change: without the flag the galaxy
+    // idles peacefully exactly like the vendor's unattended game.
     for (int t = 0; t < o.campaign && !c->over(); ++t) {
+        if (o.playerWarAt >= 0 && c->turn() >= o.playerWarAt) {
+            for (int e = 1; e < c->ownerCount(); ++e)
+                if (c->starsOwned(e) > 0) c->setWarForTest(ascend::game::kPlayer, e, true);
+        }
         c->advance();
         std::printf("%s\n", c->traceLine().c_str());
     }

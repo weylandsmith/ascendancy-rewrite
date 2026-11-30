@@ -184,10 +184,16 @@ TEST(invasion_combat_phase_clamp_t207) {
     auto c = buildFixture207({df, df2},
                              {ag::SpeciesAbility::SuperMarines,
                               ag::SpeciesAbility::HealShips});
-    CHECK(c.dipStateAt(0).attitude == 340);
-    c.setWarForTest(ag::kPlayer, 1, true);   // engagement gate open (t204 style)
-    c.advance();                              // one s0->s1 engagement, repelled
-    CHECK(c.dipStateAt(0).attitude == 320);   // -20 handler, NO clamp (no capture)
+    // tAI-DIPFIX-R2 (§20.3/§23.5 leg 4): advance 1 = CONTACT (lane0 joins
+    // s0(P)/s1(A)) seeds att := START 340. The attack must come AFTER
+    // contact: combatPhase runs BEFORE visibilityPhase, so charging an
+    // unseeded cell would just be overwritten by the contact seed.
+    CHECK(c.dipStateAt(0).attitude == 0);
+    c.advance();
+    CHECK(c.dipStateAt(0).attitude == 340);      // CONTACT SEED
+    c.setWarForTest(ag::kPlayer, 1, true);       // engagement gate open (t204 style)
+    c.advance();                                 // one s0->s1 engagement, repelled
+    CHECK(c.dipStateAt(0).attitude == 320);      // -20 handler, NO clamp (no capture)
     CHECK((c.attackedMarks() & (1 << 1)) != 0);
 }
 
@@ -215,7 +221,12 @@ TEST(invasion_capture_war_e2e_t208) {
                               ag::SpeciesAbility::HealShips},
                              /*playerSpecies=*/static_cast<int>(
                                  ag::SpeciesAbility::SuperMarines));
-    CHECK(c.dipStateAt(0).attitude == 340);
+    // tAI-DIPFIX-R2: contact FIRST (advance 1 seeds att := START 340; see
+    // T3's note — combat precedes visibility, an attack on an unseeded cell
+    // is overwritten by the seed).
+    CHECK(c.dipStateAt(0).attitude == 0);
+    c.advance();
+    CHECK(c.dipStateAt(0).attitude == 340);      // CONTACT SEED
     CHECK(!c.dipStateAt(0).atWar);            // diplo STATE still peace
     c.setWarForTest(ag::kPlayer, 1, true);    // engagement gate (scenario war bit)
     c.setIndustryForTest(ag::kPlayer, 50.0);  // clears the 1895 ship-cost gate

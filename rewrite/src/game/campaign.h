@@ -746,6 +746,13 @@ private:
     // joins a star the player holds to a star that empire holds
     // [documented default site — the rewrite has no per-race event loop].
     void visibilityPhase();
+    // tAI-DIPFIX-R2 (§23.5 leg 4, §20.3): seed dipState_[ai].attitude :=
+    // START_ATTITUDE at the 0->1 contact transition. Called at ALL THREE
+    // contact writers (firstContactPhase leg A 0x45f13 site, leg B 0x461a8
+    // site, visibilityPhase receive leg) — the tFIRSTCONTACT P6 pin proved
+    // arrival-based contact sets contacted_ OUTSIDE visibilityPhase, so
+    // seeding only there leaves cells evaluated at att 0 < DW = instant war.
+    void seedContactAttitude(int ai);
     // tFIRSTCONTACT (D34): the vendor's arrival-notification EMITTER. Cited law
     // docs/re/_wip_tFIRSTCONTACT.md S8 (dispatch 0x4a8c2..0x4a937 fires ONLY at
     // the lane-progress==endpoint point; bodies 0x45e48 my-ship / 0x46144

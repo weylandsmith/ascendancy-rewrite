@@ -116,6 +116,7 @@ add_executable(run_tests
   tests/test_hoverselect_tpf10.cpp
   tests/test_campaign_fleet_t365.cpp
   tests/test_diponattack_t204.cpp
+  tests/test_dipdrift_taidf.cpp
   tests/test_invasion_war_t207.cpp
   tests/test_peace_start_txt1.cpp
   tests/test_capture_law_tD34.cpp

@@ -233,81 +233,31 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tAI-DIPFIX-R2 — FINISH THE MOOD-DRIFT PORT (law DECODED, code shape PROVEN,
-mechanical integration + adjudication, ZERO research). The FULL five-step
-resume map (re-apply port verbatim from docs/re/_wip_tAI-dipfix.md RUN LOG
-2026-11-28; fix the 5 fixture pins; ADJUDICATE the peaceful-galaxy
-consequence — pick ONE option, never weaken the ported law; mutation sweep
-§23.4; 600t x 2 seeds witness: no war before player hostility, AI still
-launches) is verbatim in git history of this file (commit bde8894, lines
-249-286) — do NOT re-derive. Budget <=2 sessions.
-ORDERING RATIONALE: PUSH LANDED 2026-11-29 (this session; remote main ==
-e090de4f7616054c88bf07875264afc165b82af5 ls-remote-verified — see LANDED
-2026-11-29 tPUSH block; D38 re-test ask in DECISIONS.md, the user answers in
-his own time and a playcap sitting outranks this row as always). The queue
-says NEXT falls through to tAI-DIPFIX-R2, and it also gates tAI-FREEZE (the
-dip fix changes the economy-of-war dynamics the freeze lives in — measuring
-the freeze first would audit a bug artifact). tAI-FREEZE (SECOND half of old
-tAI-AGGRESSION, keep the name): seeds 3/5/31 end UNRESOLVED past 4000t with
-star counts FROZEN from ~t1000 — instrument one 2000t seed-3 run's per-owner
-ind_ + launch-gate inputs (temporary print, removed before ship, FC_DEBUG
-precedent) and name which gate goes permanently false. Budget <=1.
-DONE (history, was tPLB-R2; found 2026-11-29 by tHALT-1, LANDED 2026-11-29
-— root cause was the SUPERSEDED t418 F2 transposed-axis shorthand in
-tPLB1b_tilepx.py px(); re-derived to tileCenter verbatim; witness VERDICT
-PASS at HEAD incl. the non-vacuous refuse leg. Evidence
-docs/re/_wip_tPLBR2.md. Original assignment kept below for history:)
-scripts/
-tPLB1b_buildloop_witness.sh is RED at HEAD — its tilepx lattice geometry has
-DRIFTED from tileHitFor/tileCenter (both tile legs log NO line at the
-derived pixels (297,376)/(246,393) on seed 5; empirical buildable popup was
-found at (370,240) = tile 5). Re-derive the px() table against the CURRENT
-tileCenter/tileHitFor law (planetview.cpp:236 diamond hit-test
-17|dx|+34|dy|<=578), fix tilepx.py + the witness, restore it green. Small,
-1 session, and it unblocks honest build-loop witnessing for every future
-planet task. NOTE for the fixer: scripts/tGREY1_witness.sh (landed
-2026-11-29) is a GREEN seed-5 planet-view nav model right now — RESUME
-(318,335) -> STATUS rail (553,145) -> row 0 (300,100); tile 5 popup =
-(370,240); and pass-1 per-cell fill is DELETED, so any pixel census that
-assumed the flat teal field must be re-anchored (tGREY1_census.py shows the
-pattern).
-ORDERING RATIONALE: tGREY-1 CLOSED this iteration (D37 item 3 at
-measurement — per-cell pal-150 fill was an invention, deleted; overlay
-interior now maps the disc pixel; pins+mutation 3/3+witness PASS; see LANDED
-2026-11-29 tGREY-1 block). D37's six items are ALL now landed pending the
-user's re-test, so the push must not be delayed: tPLB-R2 is the one
-known-RED witness (cheap, restores witness-honesty for the build loop the
-user's D37 item 6 acceptance scenario exercises), then PUSH.
-THEN PUSH-READY (D36 items 1+3 + D37 items 1..6 ALL landed at HEAD incl.
-the grey-tile fix of THIS iteration): HEAD carries the label fix, the two
-event popups, the no-auto-build fix, the halt-on-notice law, the popup text
-layout (+-1.0px measured), AND the planet-shows-through-tiles fix. NOTE
-(found 2026-11-29): THIS tree has NO git remote configured (git
-remote -v empty) — the push must target the documented URL explicitly:
-`git push https://github.com/weylandsmith/ascendancy-rewrite.git main`
-(the URL is verbatim in this file's t389/t383 LANDED history; do not
-re-derive). When pushing, tell the user to re-test: build list rows, the
-two event popups (Go-to-Planet + OK), that popup text is CENTRED in the
-box and wraps at word boundaries (D37 item 4, measured +-1.0px tPOPUPLAYOUT-2),
-that NOTHING queues on his planets until he clicks a build row, that the
-PLANET ART shows through the tile grid outside the pips (D37 item 3, closed
-at census 0.0000 flat-fill frac this iteration), AND the D37 item 6 loop:
-queue a structure, CONT, counter stops on the completion day with the
-popup, press CONT again.
-THEN tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — law DECODED, code shape
-PROVEN, mechanical integration + adjudication, ZERO research). The FULL
-five-step resume map (re-apply port verbatim from docs/re/_wip_tAI-dipfix.md
-RUN LOG 2026-11-28; fix the 5 fixture pins; ADJUDICATE the peaceful-galaxy
-consequence — pick ONE option, never weaken the ported law; mutation sweep
-§23.4; 600t x 2 seeds witness: no war before player hostility, AI still
-launches) is verbatim in git history of this file (commit bde8894, lines
-249-286) — do NOT re-derive. Budget <=2 sessions. THEN tAI-FREEZE (SECOND half of old tAI-AGGRESSION, keep the name): seeds
+tAI-FREEZE (SECOND half of old tAI-AGGRESSION, keep the name): seeds
 3/5/31 end UNRESOLVED past 4000t with star counts FROZEN from ~t1000 —
 instrument one 2000t seed-3 run's per-owner ind_ + launch-gate inputs
 (temporary print, removed before ship, FC_DEBUG precedent) and name which
-gate goes permanently false. RUN IT AFTER tAI-DIPFIX: the dip fix changes
-the economy-of-war dynamics the freeze lives in; measuring first would
-audit a bug artifact. Budget <=1.
+gate goes permanently false. RUN IT AFTER tAI-DIPFIX — LANDED 2026-11-29
+(see LANDED tAI-DIPFIX-R2 block below), so the dynamics the freeze lives in
+are now the cited ones: measure the freeze against the PEACEFUL-drift engine
+(the AI drifts UP at gov==1, no AI-initiated war; conquest happens only
+after player hostility). NOTE the freeze's shape may PARTLY BE the peaceful
+galaxy: an idle headless run with no player strike has no war economy at all
+(§23.5/§23.6). The assignment therefore runs TWO arms: (A) idle 2000t seed 3
+— census per-owner ind_, shipyard queue state, launch counts every 100t
+(print, not gdb; FC_DEBUG precedent); (B) --player-war-at 50 2000t seed 3 —
+same census. The freeze is REAL (needs a fix) iff stars freeze in arm B
+while both empires still have ships+IND; if they only freeze in arm A, the
+"freeze" is the documented peaceful-idle and the row closes as adjudicated
+with the census cited. Budget <=1.
+ORDERING RATIONALE: tAI-DIPFIX-R2 LANDED this session (suite 678/0/0,
+mutations 5/5, gate 0, PLAYTHROUGH re-recorded with the hostility prefix).
+The freeze audit is the only remaining engine-audit row that the dip fix
+gated, and its two-arm design prevents re-auditing the bug artifact the
+ordering note worried about. After it: tGROW-1 (vendor pop-growth witness,
+unchanged below), then tHANS-1 (unchanged below). D38 user re-test ask
+stands in DECISIONS.md; a playcap sitting outranks everything as always
+(mtime check first: work/r1/playcap/live-timeline.jsonl).
 THEN tGROW-1 VENDOR POP-GROWTH WITNESS (D35: tBUILD-LOCK closure
 a28bc31 is PROVISIONAL — it replayed OUR counter law; the vendor-side
 witness was never run). MEASURE ON THE VENDOR: fresh campaign(s)
@@ -6648,6 +6598,54 @@ STANDING LAWS FOR EVERY ITERATION HERE (beyond TASK_CONTRACT):
   (dirty tree / LOOPSTEER.txt / FORCE_RUN), and IDLE_GATE=1 polls without
   launching, so a WAIT tag costs nothing and loses no wake route.
 
+
+## LANDED tAI-DIPFIX-R2 — 2026-11-29 (CITED MOOD-DRIFT LAW PORTED END-TO-END;
+### PEACEFUL-GALAXY CONSEQUENCE ADJUDICATED; MUTATIONS 5/5; THE SWEEP SCRIPT
+### ITSELF WAS THE BUG CLASS)
+The five-leg port (docs/re/diplomacy.md §23.3/§23.5) applied VERBATIM per the
+_wip RUN LOG (zero re-derivation): AttitudeModel::driftDelta (cadence 0x3ef35,
+RAW blend no-normalisation, +-0.5 bias, clamp [BIO_MAXNEGATIVE,
+BIO_MAXPOSITVE], gov term AFTER clamp 0x3f086), the fold-every-turn + m*2
+channel DELETED from decideDipAction, t1 seed loop DELETED,
+Campaign::seedContactAttitude at ALL THREE contact writers, diplomacyPhase
+passes contacted_ && cfg_.govByte. LAW DOC: diplomacy.md §23.6 added.
+ADJUDICATION (the one real decision, doctrine in _wip_tAI-dipfix.md):
+"headless VICTORY requires player hostility; idle scenarios assert anti-stall
+FACTS, never Victory" — basis §23.4 corpus (16/16 player-party wars, ZERO
+AI-initiated; every corpus session has a human provoking). Executed: NEW
+--player-war-at N scripted-hostility flag (main.cpp, scenario input NOT law);
+gate 3l + record_playthrough runs A/B/C carry --player-war-at 50;
+ship_expansion_survives_gates re-aimed to anti-stall facts (fleet non-empty +
+some AI gains a star). --autoplay CANNOT be the victory shape: 1600t x 250ms
+= 400s wall > the 240s gate timeout (measured arithmetic).
+PINS: test_dipdrift_taidf.cpp L1-L6 (cadence zero off-ticks; raw blend peak
+3.0 EXACT vs the retired normalised 4.0; bias+clamp order via synthetic +-4;
+gov ladder 3/2/-1 at a non-half base; contacted=false fully inert WITH the
+war-fires contacted=true discriminator; cumulative +2@t10 flat t5-t9/t11,
++2@t20). dip_mood envelope re-pinned to the raw peak. 5 fixture sites
+re-keyed to contact-BEFORE-attack ordering (combatPhase precedes
+visibilityPhase — an attack on an unseeded cell is overwritten by the seed;
+t195 stages real contact via setStarOwnerForTest(1,1) so lane0 joins P/A).
+MUTATION SWEEP scripts/tAIdf2_mutate.sh 5/5 CAUGHT (M1 cadence 209 fails,
+M2 bias 13, M3 gov 5, M4 seed 33, M5 gate 3). TWO SWEEP-SCRIPT BUGS FOUND
+(false NOT-CAUGHT verdicts): verdict pattern `*"0 failed"` SUFFIX-matches
+"10 failed"; and the M5 restore line `cp "$DIP" "$BAKD"` overwrote the backup
+WITH THE MUTANT so the md5-verify was mutant-to-mutant — the M5 mutant
+shipped into the tree and was caught ONLY by the post-sweep suite run going
+red. LAW banked in _wip: after any sweep, rebuild + suite + grep anchors
+before believing the script's own restore line.
+WITNESS AT HEAD (restored binary): idle seed 2024 1600t NO victory (peaceful,
+§23.5 confirmed live); seeds 2/13 600t ZERO declared-war events, AI EXPANDS
+1 -> 5/3/2/11/4/3 / 1 -> 7/5/5/3/5/5 (launches INTACT — step-5 condition, no
+re-queue); with prefix: 2024 Extinct t405, 23 Extinct t1224, 13 Extinct t654
+(all FINITE). PLAYTHROUGH.md re-recorded honestly (A/B/C with the prefix).
+SUITE 678/0/0 (672+6). GATE_EXIT=0, LEDGER AUDIT OK + INDEX OK. HONEST
+NEGATIVE: open=[016,019] unchanged — no OQ row covers the drift writer (§23
+owns it); the row moved is the STATE queue, not the ledger.
+NEXT tAI-FREEZE (two-arm design: idle vs --player-war-at census on seed 3 —
+the dip fix landed, so the freeze is now measured against the cited engine;
+if stars freeze ONLY in the idle arm, the row closes ADJUDICATED at the
+census, since a peaceful idle galaxy has no war economy by law).
 
 ## LANDED tPOPUPLAYOUT-2 — 2026-11-29 (BOTH EVIDENCE GATES GREEN: OQ-POPTEXT
 ## CLOSED AT MEASUREMENT, D37 ITEM 4 DONE)

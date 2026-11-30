@@ -163,13 +163,17 @@ TEST(diponattack_combat_phase_t204) {
     if (!df.loadFromFile((kRepo / "extracted/ascend00/race00.dip").string(), &err))
         std::abort();
     auto c = buildFixture({df}, {ag::SpeciesAbility::HealShips});
-    CHECK(c.dipStateAt(0).attitude == 340);      // START_ATTITUDE
+    // tAI-DIPFIX-R2 (§23.5 leg 4, §20.3): the attitude cell is seeded at the
+    // 0->1 CONTACT transition, not at construction. Pre-contact the cell is
+    // 0 AND inert (the vendor drift loop skips state-byte-0 cells).
+    CHECK(c.dipStateAt(0).attitude == 0);
     CHECK(c.dipStateAt(0).atWar == false);
     CHECK(c.attackedMarks() == 0);               // mirrors [0x48304]==0 census
 
-    // No war yet -> combatPhase engages nothing -> firing costs nothing.
+    // Advance 1: visibilityPhase sees the lane-join (s0 P / s1 A) -> contact
+    // -> attitude := START_ATTITUDE 340 (no drift: turn 1 misses %10).
     c.advance();
-    CHECK(c.dipStateAt(0).attitude == 340);
+    CHECK(c.dipStateAt(0).attitude == 340);      // CONTACT SEED
     CHECK(c.attackedMarks() == 0);
 
     // The player fires on a non-at-war power (symmetric war bit set is the
@@ -203,7 +207,11 @@ TEST(diponattack_combat_phase_t204) {
     CHECK(c.dipStateAt(0).attitude == 256);
     c.setWarForTest(ag::kPlayer, 1, true);
     c.advance();
-    CHECK(c.dipStateAt(0).attitude == 256);      // at-war state still sticks
+    // t10 = the first cadence tick (§23.3 0x3ef35): the cited drift adds
+    // +2 (race00 blend 3*sin(2pi*10/400)=0.47, +0.5 bias -> 0.97 clamped 4,
+    // +gov1 term 1 -> lround(1.97)=+2 — the RUN LOG probe value). The old
+    // 256 pin measured the DELETED fold-every-turn channel.
+    CHECK(c.dipStateAt(0).attitude == 258);      // 256 + the t10 drift tick
     CHECK((c.attackedMarks() & ~static_cast<unsigned char>(1 << 1)) == 0);
     // No spurious bits: only victim owner 1 was ever marked.
 }

@@ -124,10 +124,14 @@ TEST(dip_mood_oscillates_within_envelope) {
         double v = m.mood(t);
         lo = std::min(lo, v);
         hi = std::max(hi, v);
-        CHECK(v >= -4.0001 && v <= 4.0001);  // +-4 envelope
+        // RAW blend (§23.3, tAI-DIPFIX-R2): race00 is BIO_SIN_X=3, HALF=0,
+        // TWICE=0, so |blend| peaks at EXACTLY 3.0 — the retired normalised
+        // model peaked at maxPositive=4 (unit fraction * envelope). +-3 is
+        // the distinguishing witness.
+        CHECK(v >= -3.0001 && v <= 3.0001);
     }
-    CHECK(hi > 1.0);   // actually oscillates, not flat
-    CHECK(lo < -1.0);
+    CHECK(std::abs(hi - 3.0) < 1e-9);   // actually oscillates, raw peak
+    CHECK(std::abs(lo + 3.0) < 1e-9);
     CHECK(std::abs(m.mood(0) - m.mood(400)) < 1e-12);  // period 400
 }
 

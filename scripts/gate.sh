@@ -544,8 +544,17 @@ if [ -x "$ROOT/rewrite/build/ascendancy" ]; then
   # seed 2024 now resolves Control at t1255 (CLI --headless --campaign 1500
   # --seed 2024 — FINITE, verified this session; the guard's target remains
   # stall/deadlock; exit-0 + '^VICTORY ' assertions stay intact).
+  # tAI-DIPFIX-R2 ADJUDICATION (diplomacy.md §23.4, doctrine
+  # _wip_tAI-dipfix.md): with the CITED drift law at the measured gov byte the
+  # AI drifts UP and NEVER declares war — matching the vendor corpus (16/16
+  # player-party wars, ZERO AI-initiated). The old victory here rode the
+  # port's DIVERGENT mood walk. A headless run that must RESOLVE now supplies
+  # what every corpus session has: player hostility (--player-war-at 50, the
+  # scripted first strike; scenario input, not a law change). MEASURED this
+  # iteration: seed 2024 resolves Extinct t405 WITH the flag; WITHOUT it the
+  # run idles peaceful past 1600 exactly as §23.5 predicts.
   if ! timeout 240 "$ROOT/rewrite/build/ascendancy" --headless --campaign 1600 \
-       --seed 2024 >/tmp/gate_campaign.log 2>&1; then
+       --seed 2024 --player-war-at 50 >/tmp/gate_campaign.log 2>&1; then
     tail -20 /tmp/gate_campaign.log; err "seeded campaign did not reach victory"
   fi
   grep -q '^VICTORY ' /tmp/gate_campaign.log \

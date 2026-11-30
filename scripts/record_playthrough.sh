@@ -52,9 +52,18 @@ capture() { # capture <name> <expected-substring> <cmd...>
 # Extinct t604; several seeds run UNRESOLVED past 4000t (tAI-AGGRESSION
 # audit owns that tail). Run titles below are as-recorded; the gate greps
 # for a victory, not a Control victory (amended in gate.sh 3l, same law).
-capture A "VICTORY"          "$BIN" --headless --campaign 1600 --seed 2024
-capture B "VICTORY"          "$BIN" --headless --campaign 2000 --seed 23
-capture C "VICTORY"          xvfb-run -a "$BIN" --campaign 1600 --seed 13
+# tAI-DIPFIX-R2 (2026-11-29): the cited drift law (docs/re/diplomacy.md §23,
+# ported this iteration) makes the headless galaxy PEACEFUL — the AI drifts UP
+# at the measured gov byte and never declares war (corpus: 16/16 player-party
+# wars, zero AI-initiated). Every VICTORY this recorder ever printed rode the
+# port's divergent mood-walk. Doctrine (_wip_tAI-dipfix.md): headless victory
+# requires player hostility, so runs A/B/C carry the scripted-hostility prefix
+# (--player-war-at 50, the human's first strike — scenario input, not a law
+# change). Idle (no-flag) runs are witnessed separately in the LANDED block
+# (seeds 2/13: zero declarations, AI expands — 600t).
+capture A "VICTORY"          "$BIN" --headless --campaign 1600 --seed 2024 --player-war-at 50
+capture B "VICTORY"          "$BIN" --headless --campaign 2000 --seed 23 --player-war-at 50
+capture C "VICTORY"          xvfb-run -a "$BIN" --campaign 1600 --seed 13 --player-war-at 50
 capture D "ui ok: turn 3"    xvfb-run -a "$BIN" --ui --resume --campaign 3 --autoplay --seed 9
 capture E "audio ok: 86 sfx chunks, music 8191719 B" \
         env SDL_AUDIODRIVER=dummy xvfb-run -a "$BIN" --ui --resume --audio --campaign 1 --autoplay --seed 4

@@ -127,23 +127,26 @@ TEST(ship_drive_hops_gate_launches) {
 
 TEST(ship_expansion_survives_gates) {
     REQUIRE_DATA();
-    // The gate-critical invariant: Shipyard launch precondition + drive-range
-    // BFS must not stall expansion to the point of no-victory (mirrors the
-    // frozen-front bug the fortify fix addressed). T37: the class-cell
-    // channel law shifted this seed past 600 (finite resolve — CLI proxy
-    // wins on seed 2024); guard is against infinite stall, bar now 1200.
-    // T202B 1200 -> 1600: measured usedPopFor (item-UPOP sum) activates the
-    // 0x3f220 no-free-pop law — AI builds serialize behind pop growth and
-    // this seed resolves at ~t1420 (CLI --campaign 1600 --seed 2024), still
-    // FINITE, which is what this guard actually tests. Window widens; law
-    // stands.
-    // tD34 1600 -> 2400: the capture law (FUN_0003a174 0x3a45c) slows
-    // conquest — this fixture resolves FINITE inside 2400 (test green;
-    // CLI seed 2024 proxy: Extinct t1436).
+    // tAI-DIPFIX-R2 ADJUDICATION (docs/re/diplomacy.md §23.4/§23.5, doctrine
+    // in _wip_tAI-dipfix.md): headless VICTORY requires player hostility —
+    // under the cited drift law at the measured gov byte the AI drifts UP and
+    // never declares war (corpus: 16/16 player-party wars, zero AI-initiated).
+    // This guard's PURPOSE (per its own history) is anti-infinite-stall, and
+    // under a peaceful galaxy "no victory" is NOT a stall signal — so it now
+    // asserts expansion FACTS instead of Victory: ships LAUNCH and territory
+    // CHANGES (a frozen galaxy stays red; the peaceful-but-alive galaxy the
+    // port now produces stays green). The victory-producing headless shape is
+    // the scripted-hostility campaign leg (gate 3l, --player-war-at).
     auto c = makeShipCampaign(2024);
-    ag::Victory v = ag::Victory::None;
-    int t = 0;
-    for (; t < 2400 && v == ag::Victory::None; ++t) v = c.advance();
-    CHECK(v != ag::Victory::None);
+    const int aiHome = 1;                      // every AI starts at 1 star
+    bool sawLaunch = false;
+    int aiStarsMax = aiHome;
+    for (int t = 0; t < 2400 && !c.over(); ++t) {
+        c.advance();
+        if (!c.fleet().empty()) sawLaunch = true;
+        for (int o = 1; o <= 6; ++o) aiStarsMax = std::max(aiStarsMax, c.starsOwned(o));
+    }
+    CHECK(sawLaunch);                                   // FUN_0003f758 channel alive
+    CHECK(aiStarsMax > aiHome);                         // territory actually moved
     CHECK(c.turn() >= 2);
 }
