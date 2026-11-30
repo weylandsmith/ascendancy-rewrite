@@ -7,6 +7,15 @@ t48/t49/t51/t52/t55/t57/t70/t82/t89a/t186):
 archive/state-v2-full/2026-11-03/BLOCKED.md (md5 2e7c0940e11e839390abb7c9ebf4c1a6).
 THE USER-FACING ASK SURFACE IS docs/DECISIONS.md — read that to see what needs a
 human. This file is what the loop itself cannot close, plus the safety runbook.
+CORRECTION tADJ-BRANCH-2 (2026-11-30): the sentence above is TRUE for authoring
+and FALSE for ANSWERING. The user answers asks on the ruling page
+(work/r1/d1page/index.html served at :8613; a submit appends `USER:` lines to
+DECISIONS.md), not by editing markdown — so an ask that lives only in prose is
+an ask nobody sees, and the loop's `grep "^USER:"` wake-check can never fire.
+LAW: when you queue an ask in DECISIONS.md, ADD ITS ROW TO THE PAGE in the same
+iteration (scripts/tADJ_ruling_page.py; the live server serves index.html fresh
+per request, so no restart is needed), and verify with
+`grep -o 'name=q[0-9]' work/r1/d1page/index.html`.
 
 ## Standing decision (NOT re-openable)
 Option C hybrid, B-priority, chosen by the user 2026-10-04: data-first work plus
@@ -79,6 +88,27 @@ in-session activator. t339 closed the last named edge statically: no poster of
 msg 0x1c01 to slot 61 exists (ships.md S58). RESIDUE STATUS: cited-dead class
 (EIGHT named legs, DECISIONS.md D3 OQ-016 entry). MOVEMENT NOW = USER RULING
 (accept-cited-dead on OQ-016 — the D3/OQ-016 ask in DECISIONS.md), not capture.
+
+### Production capture rig is DOWN — TL expiry, revival is user-sanctioned work
+### (tADJ-BRANCH-2 2026-11-30; default named = STAY DOWN)
+`scripts/r1_game_health.py` -> `UNHEALTHY | G:DEATH(pid 1623906 gone, zero
+harness dosbox-x in /proc); F:FEED-STALE(newest slot 51.sav 370997s old > 60s)`;
+watcher 1623921 alive, Xvfb :9 and x11vnc (pid 1623889) BOTH gone.
+CAUSE, not a crash: launch `dosbox.pid` mtime 2026-11-24 00:29:59, last feed
+write 2026-11-26 00:30:25 = 172,826 s of life vs TL default 172,800 s
+(r1_playcap_vnc.sh:47). The runbook's own rule applies verbatim: "A dead session
+with ~2880 saves per 8 h of life died of TL expiry; do NOT open a crash
+investigation for it." dosbox.log ends `LOG: Active save slot: 1 [Empty]` with
+NO farewell line (t277 signature).
+CONSEQUENCE FOR THE LOOP: STATE.md trigger (1) "new playcap sitting" is
+UNMEETABLE — there is no game on :9 and no feed banking one. Recorded campaign
+(turn 1086, ring work/r1/playcap/save) is banked and resumable.
+BEST DEFAULT to proceed under: STAY DOWN. Do not relaunch unattended — revival
+puts a 48 h dosbox-x on the user's machine and the campaign is his. Ask =
+DECISIONS.md D41 (also row 8 of the ruling page). If D41 comes back
+`revive-rig`, run the runbook sequence IN ORDER: bank ring -> confirm no human
+VNC client -> TERM the recorded pid -> `r1_playcap_vnc.sh start` -> health check
+must show the NEW expiry before any unattended leg.
 
 ### OQ-CARGO AI landing-site chooser (BLOCKED-static, default in force)
 Chain CLOSED except the picker (income-law.md S13.5): cargo placement = EVENT 4

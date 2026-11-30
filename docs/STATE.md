@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T08:30
+updated: 2026-11-30T08:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,38 +233,79 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tADJ-BRANCH-2 (control-plane wake-check; TRIGGER-GATED — do NOT launch a
-session on this row unless a trigger actually fired; per t178, a launched
-session must have work, and the loop-internal work surface is now EMPTY: the
-measurement line is closed, the BLOCKED.md drift sweep SPENT 2026-11-30
-(LANDED tADJ-BRANCH below), citation audit spent (tCITE 2026-11-27), ledger/
-gate cross-audits run every gate). TRIGGERS, in priority order:
+tADJ-BRANCH-3 (control-plane wake-check; TRIGGER-GATED — do NOT launch a
+session on this row unless a trigger actually fired; per t178). The wake
+SURFACE was repaired tADJ-BRANCH-2 (2026-11-30, docs/re/_wip_tADJBRANCH2.md):
+the ruling page now carries all 8 pending asks (was 3), and the production
+capture rig is confirmed dead-of-TL-expiry with its revival gated on D41.
+TRIGGERS, in priority order:
 (1) NEW PLAYCAP SITTING — work/r1/playcap/live-timeline.jsonl grew past
-    baseline 10,512,108,087 B / mtime 2026-11-26 00:30 (re-run
-    scripts/r1_t85g_sitting.py FIRST, then the sitting's own follow-ups).
+    baseline 10,512,108,087 B / mtime 2026-11-26 00:30. NOTE (tADJ-BRANCH-2):
+    the rig that WRITES that file is down (BLOCKED.md "Production capture rig
+    is DOWN"), so this trigger can only fire if the user revived the rig
+    himself or played elsewhere with a new feed; if it fires anyway, re-run
+    scripts/r1_t85g_sitting.py FIRST, then the sitting's follow-ups.
 (2) A RULING BLOCK in docs/DECISIONS.md (grep -n "^USER:" tail; last answer
-    on record is the 2026-11-15 D11 block; pending asks: D35/D39 KEEP-vs-
-    SOFTEN, D40 (a) refusal vs (b) save-writer, OQ-016 + OQ-019
-    accept-cited-dead, D2 aggregate-removal clause, D3 definition-of-done).
-    Apply the ruling: accept-cited-dead OQ-019 = _wip_t329.md S4 verbatim to
-    the row; accept-cited-dead OQ-016 = eight-leg unreachable note
-    (OPEN-QUESTIONS.md OQ-016 row + ships.md S49-t326b=>/S51/S58; the
-    "S52-S57" pointer in older text names the t333-t338 state-16 sections —
-    real chain evidence, but the decisive cites are the three just listed)
-    then close per the ruling's wording; D39/D35 SOFTEN = implement
-    the named deviation WITH its labelled docs/re section; D40(b) = scope the
-    campaign save writer per the D40 UPDATE block (witness row layout,
-    boot.md tTITLE MEASURED section); name-a-new-capture-target = audit
-    against REFUTED-ROUTES.md BEFORE spending, then queue or refuse in
-    writing.
-(3) NOTHING -> say so plainly and stop; do not manufacture an audit class.
-ORDERING RATIONALE: open=[016,019] both await USER rulings and every
-zero-capture hygiene class is now spent, so no loop-internal task exists that
-a fresh session could do productively; wake-check-on-trigger is the only
-honest queue entry. If the harness requires an always-runnable task, the
-smallest real one is verifying the t368 ring probe (work/r1/t368_ring_turn.py)
-still parses 20/20 after any game restart — but that is a health check, not
-ledger movement, and should ride the gate, not a session.
+    on record is the 2026-11-15 D11 block). The page (port 8613, 8 rows) is
+    the channel that demonstrably works — three landed rulings carry its
+    "(from ruling page)" signature. Expected labels when answers land:
+    "ADJ OQ-019 disposition", "ADJ OQ-016 disposition", "ADJ D3 loop lifetime",
+    "ADJ D39 growth cadence", "ADJ D40 save writer", "ADJ D38 re-test",
+    "ADJ D2 fleet model", "ADJ D41 capture rig" (partial blocks are normal —
+    unanswered rows are simply absent). APPLY per the wording:
+    accept-cited-dead OQ-019 = _wip_t329.md S4 verbatim to the row;
+    accept-cited-dead OQ-016 = eight-leg unreachable note (OPEN-QUESTIONS.md
+    OQ-016 row + ships.md S49-t326b=>/S51/S58) then close per the ruling;
+    D39/D35 SOFTEN = implement the named deviation WITH its labelled docs/re
+    section (KEEP = disposition note, no code); D40(b) = scope the campaign
+    save writer per the D40 UPDATE block (witness row layout, boot.md tTITLE
+    MEASURED section); D38 some-fail = one defect row per failed check;
+    D41 revive-rig = run the BLOCKED.md runbook sequence IN ORDER (bank ring
+    -> confirm no human VNC client -> TERM recorded pid -> r1_playcap_vnc.sh
+    start -> health check shows NEW expiry) — nothing unattended before that;
+    name-a-new-capture-target = audit against REFUTED-ROUTES.md BEFORE
+    spending, then queue or refuse in writing.
+(3) NOTHING -> say so plainly and stop; do not manufacture an audit class
+    (citation audit SPENT tCITE; BLOCKED.md drift sweep SPENT tADJ-BRANCH;
+    ledger/gate cross-audits run every gate). If a NEW ask is queued in prose
+    this iteration, it MUST get its page row in the same iteration
+    (scripts/tADJ_ruling_page.py; BLOCKED.md header law; verify
+    grep -o 'name=q[0-9]' work/r1/d1page/index.html).
+ORDERING RATIONALE: open=[016,019] both await USER rulings, every loop-internal
+audit class is spent, and the two wake channels were found DEAD (asks never on
+the page; capture rig expired) — now repaired/registered, so the only honest
+queue entry is wake-check-on-trigger. Hardware note: do NOT relaunch the rig as
+a side effect of any task; it is D41-gated.
+LANDED tADJ-BRANCH-2 2026-11-30 (WAKE-CHECK BOTH-NEGATIVE — AND THE CAUSE:
+BOTH TRIGGER CHANNELS WERE STRUCTURALLY DEAD; PAGE REPAIRED, RIG REGISTERED,
+LEDGER HONEST NEGATIVE; full detail docs/re/_wip_tADJBRANCH2.md W1-W8).
+(1) playcap baseline byte-exact (10,512,108,087 B / 2026-11-26 00:30); ring
+census shows only this loop's own scratch sessions after the baseline. (2) no
+USER: line after the 2026-11-15 D11 batch; tree clean. FINDING W3a: the served
+ruling sheet (mtime 2026-11-27 20:31) carried ONLY q0/q1/q2 =
+OQ-019/OQ-016/D3;
+D38, D39, D40, D2 were queued AFTER that as markdown-only
+(grep -c "D35|D39|D40" index.html = 0) — the leading explanation for zero
+submits since 2026-11-15 (the page channel is PROVEN: DECISIONS.md :184/:191/
+:296 are "(from ruling page)" blocks). FINDING W3b: production rig DEAD —
+health UNHEALTHY G:DEATH/F:FEED-STALE, life 172,826 s vs TL 172,800
+(r1_playcap_vnc.sh:47), no farewell line = the documented t277 TL-expiry
+signature (runbook: do NOT investigate); x11vnc + Xvfb :9 also gone, watcher
+1623921 orphaned; trigger (1) currently UNMEETABLE; campaign turn 1086 banked.
+FIX SHIPPED (zero capture, zero rewrite code): scripts/tADJ_ruling_page.py
+extended to 8 rows (original three verbatim; D39/D35(1) collapsed to one
+question with the tGROW-1 witness quoted; D40 with the MEASURED save-screen
+frame; D38 six checks; D2 a/b/c; NEW D41 capture-rig revive/stay-down), submit
+JS 3->8 labels; regenerated sheet 16,554 B served live on :8613 with NO restart
+(fresh-per-request law), PNG 200/24,987 B; SUBMIT round-trip VERIFIED against a
+SCRATCH decisions file (t397 law) — all 8 USER: lines appended, real
+DECISIONS.md git-clean throughout, scratch server killed via ss-reported pid.
+D41 + channel NOTE appended to DECISIONS.md; rig block + NEW STANDING LAW
+(queued ask => page row same iteration) into BLOCKED.md; BLOCKED.md header
+premise corrected (DECISIONS.md = authoring surface; page = answering surface).
+LEDGER honest negative: no OQ row touched, open=[016,019] UNCHANGED — visibility
+is not measurement. GATE 0; ledger_audit + ledger_index_check OK. NEXT =
+tADJ-BRANCH-3 (same gate, updated triggers above).
 LANDED tADJ-BRANCH 2026-11-30 (BLOCKED.MD DRIFT SWEEP: TWO REAL DRIFTS FIXED,
 THREE CANDIDATES CLEARED, LEDGER HONEST NEGATIVE). Branch (A) wake-check
 NEGATIVE: no USER: ruling after the 2026-11-15 D11 block; D35/D39, D40,

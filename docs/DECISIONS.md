@@ -1171,3 +1171,33 @@ MEASURED (docs/re/boot.md tTITLE section, _wip_tTITLE_w.md W4/W6) — if you pic
 (b), the row layout to build is pinned by the witness frames: per-slot index,
 race emblem + name, "Day N", file date+time, portrait, Fleet/Colonies/
 Discoveries icon grids, glyphs, over flat navy with the red "Save Game" band.
+
+## D41 — THE CAPTURE RIG IS DEAD: REVIVE IT OR LEAVE IT DOWN (loop -> user, 2026-11-30)
+
+The production playcap session died 2026-11-26 00:30 at 172,826 s of life — the
+documented 48 h dosbox-x runaway-guard expiry (t277 signature: no farewell line,
+poll /proc). Nothing crashed. Its Xvfb :9 and its x11vnc are gone too, and only
+the ring watcher is still running. So right now there is no Ascendancy to play on
+this box, and no feed banking one if you start it elsewhere — which also means
+the loop's "new play sitting" wake-check cannot fire until this is settled.
+Your recorded campaign (turn 1086) is banked in work/r1/playcap/save and
+resumable either way.
+
+>>> ASK (one line): revive-rig (the loop relaunches the production session per
+the BLOCKED.md runbook — bank ring, confirm no human VNC client, TERM the
+recorded pid, health-check the new expiry; an unattended dosbox-x on this
+machine for another 48 h); or stay-down (no background dosbox here; capture
+sessions only when you ask for one).
+
+## NOTE — EVERY PENDING ASK NOW HAS A PAGE ROW (tADJ-BRANCH-2, 2026-11-30)
+
+The sheet the loop has been serving on port 8613 (file work/r1/d1page/index.html,
+live since 2026-11-09 per DECISIONS.md:181) carried
+only three rows — OQ-019, OQ-016, D3 — written 2026-11-27 20:31. D38, D39, D40 and
+D2 have all been queued since, as markdown only, and `grep -c "D35|D39|D40" `
+over the served page returned 0. That is the best available explanation for zero
+submits since the 2026-11-15 batch, and it is the loop's fault, not a slow
+answer. The sheet now has eight rows (D39/D35(1) collapsed into one question,
+D40, D38, D2, and D41 above); submitting any subset appends `USER:` lines here
+exactly as before. Standing law banked in docs/BLOCKED.md: a new ask must get its
+page row in the same iteration it is written.

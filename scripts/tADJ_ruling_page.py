@@ -36,8 +36,16 @@ os.makedirs(ADJ, exist_ok=True)
 
 # One witness image: the live state-16 (battle control) screen recorded by the
 # t338 session — the very screen whose chain legs are cited-dead for both rows.
+# tADJ-BRANCH-2 (2026-11-30) additions: the asks queued AFTER this sheet was
+# first written (2026-11-27 20:31) existed ONLY as markdown prose, and
+# grep -c "D35|D39|D40|CARGO" over the served index.html returned 0 — which is
+# the leading explanation for zero submits since the 2026-11-15 batch. The
+# three original rows are kept VERBATIM; rows 4-8 below carry the ripe asks so
+# the working channel (a visual page at a local URL) actually holds them.
 SHOTS = [("work/r1/dbg-t338-20261107-224027/10_state16_screen.png",
-          "tadj-state16.png")]
+          "tadj-state16.png"),
+         # D40: the MEASURED state-2 save screen (tTITLE-WITNESS witness run).
+         ("work/r1/tTITLE-w-20261130-061828/20_save.png", "tadj-save-screen.png")]
 for src, name in SHOTS:
     s = os.path.join(ROOT, src)
     if os.path.exists(s):
@@ -50,7 +58,7 @@ if os.path.exists(idx):
     shutil.copyfile(idx, os.path.join(PAGE, "index-d17r2.html"))
 
 HTML = """<!doctype html><html><head><meta charset="utf-8">
-<title>D2/D3 adjudication — OQ-016, OQ-019, loop lifetime (tADJ)</title>
+<title>Ascendancy ruling sheet — 8 open asks (tADJ, updated 2026-11-30)</title>
 <style>
 body{background:#14161a;color:#d8dce0;font:14px/1.55 system-ui,sans-serif;margin:24px auto;max-width:980px}
 h1{font-size:20px} h2{font-size:16px;margin-top:30px;border-bottom:1px solid #333;padding-bottom:4px}
@@ -66,8 +74,8 @@ textarea{width:100%;height:52px;background:#1d2023;color:#d8dce0;border:1px soli
 button{background:#2d6cdf;color:#fff;border:0;padding:10px 22px;font-size:15px;margin-top:18px;cursor:pointer}
 code{background:#222127;padding:1px 4px}
 </style></head><body>
-<h1>D2/D3 adjudication: OQ-016, OQ-019, and how long the loop runs</h1>
-<p class="hint">Three questions. The loop has run out of work it can close by
+<h1>Ruling sheet: OQ-016, OQ-019, growth cadence, the save writer, the re-test, the fleet model, the capture rig</h1>
+<p class="hint">Eight questions, one line each. The loop has run out of work it can close by
 itself: strict-close means only cited measurement closes a row, and every
 capture route on the two open rows is now a <em>cited-dead</em> route. Your
 answer here appends a dated block to docs/DECISIONS.md and the very next loop
@@ -172,12 +180,102 @@ hardware is slow; idling loses nothing that a ruling can't restart.</pre></detai
 </fieldset>
 <textarea id=q2n placeholder="notes"></textarea>
 
+<h2>4. D39 / D35(1) — the early build-lock is the ORIGINAL's economy: KEEP or SOFTEN</h2>
+<p><strong>Question:</strong> the vendor-side growth witness D35(1) asked for
+has now RUN (tGROW-1, 2026-11-30). It confirmed the lock is faithful. Keep the
+vendor cadence or soften it for playability? (This is one question, asked once
+here — the D35(1) and D39 prose blocks are the same decision.)</p>
+<details><summary>the witness (verbatim)</summary>
+<pre>Fresh vendor campaigns, scratch sessions r1ad-20261130-020233 (turns 0..3
+directly witnessed) + r1ad-20261130-022410 (driven 0-&gt;55):
+- Player home Crell III at day 55: pop 3, growth word 1, counter 5. The pop
+  counter takes ~50 turns PER POP POINT; pop stepped EXACTLY ONCE in 55 turns
+  (2-&gt;3 at ~day 50).
+- AI homes at day 55: pop 4, word 2, counter 42 (+2..3/turn) — the alien-boost
+  leg (o!=player &amp;&amp; pros&lt;4) is live-confirmed.
+- Consequence: home pop 2 + Colony Base (1 pop) + first Factory (1 pop) =&gt;
+  ZERO free pop until ~day 50. The original shows you the same locked build
+  list you saw; it is not a port bug.
+Evidence: docs/re/income-law.md tGROW-1 section, docs/re/_wip_tGROW1.md,
+screen witness artifacts/tGROW1_witness_t55.png.</pre></details>
+<fieldset><legend>D39 — growth cadence</legend>
+<label><input type=radio name=q3 value="KEEP"> KEEP the vendor cadence exactly (current behaviour, faithful — the lock dissolves on its own around day 50)</label>
+<label><input type=radio name=q3 value="SOFTEN"> SOFTEN for playability (e.g. growth word floor 2-3, or wrap 25) — a named deviation from the original, documented as such in docs/re/</label>
+<label><input type=radio name=q3 value="defer"> defer</label>
+</fieldset>
+<textarea id=q3n placeholder="notes (e.g. the exact floor/wrap you want if SOFTEN)"></textarea>
+
+<h2>5. D40 — the title Save screen cannot WRITE yet: accept the refusal, or commission the writer</h2>
+<p><strong>Question:</strong> the vendor's save-screen row click "will save the
+current game in that slot, and take you to the Galactic Display" needs a
+campaign STATE WRITER; the rewrite's Observer is read-only by contract (t382).
+Until one exists, every pick is refused on-screen with the reason.</p>
+<div><img src="d11/tadj-save-screen.png" width="640"><div class="hint">The
+MEASURED vendor state-2 save screen (witness run tTITLE-w-20261130-061828):
+flat navy, red "Save Game" band, per-slot rows (index, race emblem + name,
+"Day N", file date+time, portrait, Fleet/Colonies/Discoveries grids). If you
+pick (b), this is the layout to build.</div></div>
+<fieldset><legend>D40 — save writer</legend>
+<label><input type=radio name=q4 value="accept-refusal"> ACCEPT the refusal screen for now (current behaviour; the writer is a separate, large work item — the .SAV format is partly unreversed, OQ-003 class)</label>
+<label><input type=radio name=q4 value="commission-save-writer"> COMMISSION the campaign save writer (scoped per the D40 UPDATE block: record map from savegame.md + the R1 banked saves, the witness row layout above, plus the write path and its pins)</label>
+<label><input type=radio name=q4 value="defer"> defer</label>
+</fieldset>
+<textarea id=q4n placeholder="notes"></textarea>
+
+<h2>6. D38 — eyes-on re-test of the pushed build e090de4 (six checks, one line each)</h2>
+<p><strong>Question:</strong> everything from D36 items 1+3 and D37 items 1..6
+is pushed (github.com/weylandsmith/ascendancy-rewrite main == e090de4f7616,
+ls-remote verified). Pull, rebuild, and grade the six checks below.</p>
+<details><summary>the six checks (verbatim from DECISIONS.md D38)</summary>
+<pre>1. BUILD LIST ROWS: bare names, no misleading '(no free population)' label.
+2. EVENT POPUPS: the two event popups appear (Go-to-Planet + OK).
+3. POPUP TEXT: centred, wraps at word boundaries, never overflows.
+4. NO AUTO-BUILD: nothing queues on your planets until you click a build row.
+5. PLANET ART: the planet shows through the tile grid outside the pips —
+   no grey squares.
+6. HALT LOOP: queue a structure, click continuous advance, the counter STOPS
+   on the completion day with the event popup; press CONT and it resumes.</pre></details>
+<fieldset><legend>D38 — re-test verdict</legend>
+<label><input type=radio name=q5 value="all-six-pass"> all six pass</label>
+<label><input type=radio name=q5 value="some-fail"> some fail (write which numbers in the notes — each becomes its own defect row)</label>
+<label><input type=radio name=q5 value="not-yet"> not yet (no time — the loop keeps the items open)</label>
+</fieldset>
+<textarea id=q5n placeholder="notes (which checks fail, what you saw)"></textarea>
+
+<h2>7. D2 — the aggregate-fleet boundary: the removal clause is unblocked but deferred</h2>
+<p><strong>Question:</strong> the per-ship flip decision (D2) landed t365, and
+the aggregate-oracle removal clause is unblocked — but OQ-019's ruling (row 1
+above) gates what "done" means here. Restating D2 so it lives on the page too:</p>
+<fieldset><legend>D2 — fleet model</legend>
+<label><input type=radio name=q6 value="aggregate-stays"> (a) aggregate stays — status quo, unless gameplay fidelity of fleets matters for its own sake</label>
+<label><input type=radio name=q6 value="commission-per-ship-sim"> (b) commission the per-ship sim — large but well-specified (docs/re/ai-dossier.md is effectively the spec)</label>
+<label><input type=radio name=q6 value="middle-slice"> (c) middle slice — per-ship transport/invasion layer only (carriers + landings), the smallest piece that changes observed behaviour</label>
+<label><input type=radio name=q6 value="defer"> defer</label>
+</fieldset>
+<textarea id=q6n placeholder="notes"></textarea>
+
+<h2>8. D41 — the capture rig on this machine is DEAD: revive it or not</h2>
+<p><strong>Question:</strong> the production playcap session died 2026-11-26
+00:30 at exactly 172,826 s of life — the documented 48 h dosbox-x runaway-guard
+expiry (t277 signature: no farewell line). Nothing crashed; the game, its Xvfb
+:9 and its vnc are simply gone, so <em>there is currently no Ascendancy to
+play on this box and no feed banking one if you start it elsewhere</em>. The
+recorded campaign (turn 1086) is banked and resumable.</p>
+<fieldset><legend>D41 — capture rig</legend>
+<label><input type=radio name=q7 value="revive-rig"> REVIVE it: the loop relaunches the production session per the BLOCKED.md runbook (bank ring, confirm no human VNC client, TERM the recorded pid, health-check the new expiry) — unattended dosbox-x on this machine for another 48 h</label>
+<label><input type=radio name=q7 value="stay-down"> STAY DOWN: leave it off (no background dosbox on this box; capture sessions only when you ask for one)</label>
+<label><input type=radio name=q7 value="defer"> defer</label>
+</fieldset>
+<textarea id=q7n placeholder="notes"></textarea>
+
 <button onclick="post()">Submit adjudication</button>
 <script>
 function post(){
-  const labels=["ADJ OQ-019 disposition","ADJ OQ-016 disposition","ADJ D3 loop lifetime"];
+  const labels=["ADJ OQ-019 disposition","ADJ OQ-016 disposition","ADJ D3 loop lifetime",
+                "ADJ D39 growth cadence","ADJ D40 save writer","ADJ D38 re-test",
+                "ADJ D2 fleet model","ADJ D41 capture rig"];
   const fields=[];
-  for(let i=0;i<3;i++){
+  for(let i=0;i<8;i++){
     const r=document.querySelector('input[name=q'+i+']:checked');
     if(!r) continue;
     let v=r.value;
@@ -187,7 +285,7 @@ function post(){
   }
   if(!fields.length){alert('answer at least one row');return;}
   fetch('/ruling',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({title:"D2/D3 adjudication (OQ-016 + OQ-019 + loop lifetime)", fields:fields})})
+    body:JSON.stringify({title:"Adjudication (8 rows: OQ-016/019, D39, D40, D38, D2, D3, rig)", fields:fields})})
    .then(r=>{document.body.innerText=r.ok?'Posted. The next loop session will act on it.':'POST failed '+r.status;});
 }
 </script>
