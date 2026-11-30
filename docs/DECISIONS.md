@@ -1220,3 +1220,24 @@ NEW DEFECTS (all user-law authoritative):
 7. tSYSSCR-1 (PHASE, after 1-6): full RE derivation of the planetary system screen — framing, LEFT system display, all buttons (only 8 currently correct). User explicitly prefers deriving everything from RE over description-matching.
 
 STATE: loop healthy (it491-503 landed 12 rows incl. tGREY-1, tGROW-1 build-lock-is-vendor-law-with-witness, tHANS-1 discovered-from-start seeder, title save/load); public push e090de4 (it494). PLAYTEST 5 WAS AGAINST e090de4+.
+
+## LOOP NOTE — D38 item 1 (tSEL-GREY) derived to a NEGATIVE; ruling row q8 (LOOP, 2026-11-30)
+
+Per your law ("derive all the correct behaviors from reverse engineering" rather
+than description-matching), tSEL-GREY derived the vendor's selected-tile
+behaviour from the planet paint body instead of implementing the sentence. The
+derivation came back against the sentence: the vendor has exactly ONE
+selection-gated colour channel on a tile and it BRIGHTENS it — the grey ramps
+are gated by the tile's CLASS (red/green/blue structure), never by selection.
+Cited law + measurement: docs/re/planets-ui.md S21 (0x3bf2f..0x3c118 gate and
+pen; `0x5cf77` = memcpy of a 256-entry translation table into ds:0x8308 where
+the blitters read it; TABLE 21 = [ds:0x48c33]+0x1500 measured from 40 banked
+saves, stable 40/40, 242 -> 193 i.e. lighter, while its neighbour blocks 20/22
+ARE greys). Working log docs/re/_wip_tSELGREY.md F0-F16.
+
+Because strict-close forbids shipping non-vendor behaviour, NO code change was
+made this iteration. The ask is now a decision, and it is row 9 on the ruling
+page (http://127.0.0.1:8613/, label `ADJ D38-1 selected tile`): implement the
+vendor brighten / implement grey as you described it as a named deviation /
+both (grey behind a flag) / defer. Nothing is pre-checked and nothing is
+marked recommended.

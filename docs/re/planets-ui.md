@@ -830,3 +830,46 @@ rewrite/tests/test_events_tEVENTS.cpp; MUTATION 8/8 CAUGHT (M1 level-test
 E6, M2 invert E1, M3 owner E8, M4 latch E4, M5 consume E9, M6 star E7,
 M7 text E4, M8 suppress-all E1; scripts/tEVENTS_mutate.sh, restore md5
 8ce406ea... verified, AFTER-RESTORE 668/0).
+
+## 21. THE SELECTED-TILE HIGHLIGHT IS A TRANSLATION-TABLE SWAP, NOT A GREY
+## FILL (tSEL-GREY, 2026-11-30)
+Full working log docs/re/_wip_tSELGREY.md F0-F15. Durable laws:
+
+- 0x5cf77 IS `memcpy(ds:0x8308, arg, 256)` [verified bytes 0x5cf77..0x5cf95
+  == 558bec53565706fc1e078b7508bf08830000b940000000f3a5075f5e5bc9c3,
+  self-checked against work/ascend_restored.bin]: `esi := arg; edi := 0x8308;
+  ecx := 0x40; rep movs DWORD`. ds:0x8308 is the ACTIVE 256-entry COLOUR
+  TRANSLATION TABLE that the blitters consume (14 x `mov al,[eax+0x8308]` in
+  0x5d1c1..0x5e5b9, the 0x5cf96/0x5caac family). The t427 label "palette
+  update" for this callee is WRONG — it touches no palette. The swap is
+  GLOBAL and STICKY (static buffer, no save/restore anywhere).
+- 0x76e30(al=pen, ebx=count, eax=dst) IS a byte-fill [verified bytes
+  0x76e30..0x76e47: replicates al across a dword then calls 0x7a0c0], i.e. it
+  builds a FLAT table mapping every source index to one pen entry.
+- SELECTED-CELL LAW [verified asm 0x3bf2f..0x3c118]: gate is
+  cellIdx == BYTE[DAT_0043508+0x52] (the cell the UI points at; +0x50 is its
+  companion coord, scaled *0x22). Pen := 0xf2, and 0x96 if
+  cellIdx == widget WORD[+0xac]; flat-table(pen) installed, blit #1 via
+  0x5cf96; THEN, only when cellIdx == widget WORD[+0xac],
+  `0x5cf77([ds:0x48c33] + 0x1500)` installs TABLE 21 before blit #2. The
+  non-pointing arm 0x3c0cf does the same table-21 install on the same
+  widget+0xac equality, else a plain 0x5caac blit.
+- TABLE 21 MEASURED [scripts/tSELGREY_block21.py, 40 saves across
+  bank-play-20261111-t377 + bank-t1086-preplay; every save self-verified
+  (639/479/640/480 + 'DATA'), [ds:0x48c33] == 0xfcdc7c everywhere, blocks
+  20/21/22 + the seven ramp slots each ONE variant across 40/40]:
+  21[150]=150, 21[242]=193, 87 distinct outputs, grey_frac 0.258. Neighbours
+  are degenerate: idx20 4 outputs {14,15,79,87} grey_frac .996; idx22 20
+  outputs grey_frac 1.000. (grey_frac = share of mapped outputs whose
+  game.pal entry has channel spread max-min <= 8.)
+- CONSEQUENCE FOR THE D38 "turn grey" ASK [inferred from the two above]: the
+  vendor's selected-tile affordance is a BRIGHTEN (0xf2 -> 0x96 pen plus a
+  table that maps 242 -> 193, i.e. up), NOT a grey fill. The grey ramps
+  7/8/9/10/13 remain CLASS-gated (0x3bbd6 is gated only by +0x18b bit0 — the
+  selector computes ramp and edge colour as one pair: default 13/12, class 0
+  -> 7/0, 2 -> 8/117, 3 -> 9/146, 4 -> 10/255), never selection-gated. So
+  implementing D38 item 1 as "paint the selected tile grey" would ADD a
+  behaviour the vendor does not have; the cited vendor difference is the
+  table-21 highlight. Whether the user's "grey" is this highlight or a
+  different affordance is an OPEN question for the ruling page, not a
+  derivation target (docs/re/_wip_tSELGREY.md F15).

@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T08:20
+updated: 2026-11-30T11:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,101 +233,116 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSEL-GREY (D38 item 1, HIGH — USER PLAYTEST 5, verbatim authority
-docs/DECISIONS.md D38: "When a project is selected on a tile, it should turn
-grey, the latest build is missing that"). RE-DERIVE the grey-on-select tile
-rendering from the vendor paint body, NOT from the description: start from the
-paint body FUN_0003bb19..0x3c274 (banked lattice law, planets-ui.md S14) and
-find the SELECT/hilight branch — the cited edge-colour compares (0x3bbd6..
-0x3bc52: class 0->pal 0, 2->117 red, 3->146 green, 4->255 blue, default 12)
-are the UNSELECTED path; the selected path must be a second compare/fill gated
-by the widget's hovered/selected cell (PLANETALLOC +0xac/+0xae analog — the
-port tracks planetCell in ui.cpp and tileHitFor already resolves it). Candidates
-already named and NOT to be re-censused: the grey-ramp FILL selector (pal
-7/8/9/10/13) gated by widget byte +0x18b bit0 (0x3bbcb je 0x3be53) drew ZERO
-pixels in the tPL-V1 witness (planets-ui.md S14) — so grey-on-select is either
-(a) that ramp becoming live once a project is armed, or (b) a distinct
-fill/outline override. Decide between (a) and (b) by reading the paint body's
-gates around 0x3bb19..0x3be53 and by a RUNTIME witness that arms a cell
-(scripts/tPLACE1_witness.sh already walks to a BUILD-popup cell and logs the
-armed cell + class; reuse its Xvfb skeleton, DISP=:97, PID-only kills) and
-dumps the tile pixels before/after arming. Ship: the selected tile greys while
-a project pick is pending on it, and un-greys when the order lands or the pick
-clears (0x3b487/0x3b4ab clear sites); pin the law + mutation-verify. Do NOT
-touch the DEFERRED black/blue tint (user deferred it at D38) — if the grey work
-naturally fixes it, say so in the bank rather than expanding scope.
-THEN in queue order: tPROJ-ETA (D38-2: upper-right box shows the "30 days
-until completion" form — RE-derive wording; number source = remaining build
-cost / stored IND, statusDays + the popup text engine's wrap law),
-tPROJ-NONE (D38-3: completed + no free pop => "No Project" / "(No Free
-Population)" TWO LINES — RE-derive the string pair from the info-text table),
+NEXT tPROJ-ETA (D38 item 2, HIGH — USER PLAYTEST 5 verbatim authority
+docs/DECISIONS.md D38: "In the current project box in the upper right, when a
+project is selected, it should display the time to completion (IE, '30 days
+until completion')"). RE-DERIVE the string AND the number; do NOT invent the
+wording. (a) STRING: find the phrase in the vendor info-text table the way
+tLISTLABEL-1 did for the bare row names (planets-ui.md S19) — grep the text
+bank for "until completion"/"days" and read the format string, then confirm
+which table/slot the upper-right box reads (the box is the PLBUILD/status-side
+readout; planetview.cpp planetViewFor is the port site, and docs/re/planets-ui.md
+S8/S9 bank its composition). If the phrase does NOT exist in the bank, that is
+an honest negative: record it, add a ruling row the SAME iteration (standing
+BLOCKED.md page law; scripts/tADJ_ruling_page.py, verify
+grep -o 'name=q[0-9]' work/r1/d1page/index.html — q0..q8 are live as of this
+iteration, so the new row is q9), and leave the item open. (b) NUMBER: the
+remaining-day count must come from the cited fields, not a guess — the build
+cost/remaining-cost pair and the stored-IND rate law are banked in
+docs/re/income-law.md (LEG-B free-pop +0x42/+0x4c reads) and the completion
+chain in docs/re/_wip_t406.md (0x3913d reads +0x52, 0x39290 resets it);
+derive days = f(remaining cost, per-turn production) from the vendor site that
+COMPUTES the completion day, and cite its address. Strict-close: a plausible
+formula does not close the row; only the cited computation does.
+THEN in queue order: tPROJ-NONE (D38-3: completed + no free pop => "No
+Project" / "(No Free Population)" TWO LINES — same text-table hunt, cheaper
+after tPROJ-ETA settles the box's table + wrap law),
 tRESEARCH-EVENT (D38-5: player research completion must NOT auto-pick the next
 tech — researchPhase campaign.cpp:1683-1688 auto-assigns cheapest for kPlayer;
 RE-derive which vendor notice fires (help.txt event family) and whether
 queuedTech stays -1 until click; AI branch untouched),
-tSTARCLICK (D38-6: clicking a known star opens the PLANETARY SYSTEM screen,
+tSTARCLICK (D38-6: clicking a known system opens the PLANETARY SYSTEM screen,
 not the planet directly),
 then tSYSSCR-1 (D38-7 PHASE: full-RE derivation of the planetary system screen
 — framing, the LEFT system display, ALL buttons (8/many correct per user);
 start from the window class/shape family census the way t426 did for the galaxy
 plaque). DEFERRED by user: black/blue tile tint slightly dark.
-FALLBACK (only if all D38 rows close): the tADJ-BRANCH wake-check sentinel —
-TRIGGER-GATED, do NOT launch on it without a fired trigger.
-ORDERING RATIONALE (tSEL-GREY first among the D38 remainder): it is the only
-remaining D38 item that is pure PAINT and therefore derivable from banked asm
-with one runtime witness — no new capture, no user round-trip; the tPLACE-1
-witness skeleton + tileHitFor + armed-cell plumbing it needs all exist as of
-this iteration (docs/re/_wip_t406.md P6/P7), so its marginal cost is the
-lowest of the six. tPROJ-ETA/tPROJ-NONE are string+number derivations that
-share the PLBUILD readout site (planetview.cpp planetViewFor) and are cheaper
-after that site is settled; tRESEARCH-EVENT changes campaign rules (strict-close
-needs the vendor notice text); tSTARCLICK and especially tSYSSCR-1 are the
-largest surfaces and the user explicitly wants tSYSSCR-1 as its own phase.
-(DEMOTED tADJ-BRANCH-4 text follows for history; the queue above is NEXT.)
-tADJ-BRANCH-4 (control-plane wake-check; TRIGGER-GATED — do NOT launch a
-session on this row unless a trigger actually fired; per t178). Both wake
-channels re-verified healthy-or-registered at tADJ-BRANCH-3 (2026-11-30,
-docs/re/_wip_tADJBRANCH3.md W1-W3): the page is LIVE with all 8 rows and the
-rig is down-by-D41. TRIGGERS, in priority order:
-(1) NEW PLAYCAP SITTING — work/r1/playcap/live-timeline.jsonl grew past
-    baseline 10,512,108,087 B / mtime 2026-11-26 00:30. NOTE: the rig that
-    WRITES that file is down (BLOCKED.md "Production capture rig is DOWN"),
-    so this trigger can only fire if the user revived the rig himself or
-    played elsewhere with a new feed; if it fires anyway, re-run
-    scripts/r1_t85g_sitting.py FIRST, then the sitting's follow-ups.
-(2) A RULING BLOCK in docs/DECISIONS.md (grep -n "^USER:" tail; last answer
-    on record is the 2026-11-15 D11 batch at :297-301). The page (port 8613,
-    8 rows q0..q7, listener verified UP tADJ-BRANCH-3; fresh-per-request —
-    no restart ever needed) is the channel that demonstrably works. Expected
-    labels when answers land: "ADJ OQ-019 disposition", "ADJ OQ-016
-    disposition", "ADJ D3 loop lifetime", "ADJ D39 growth cadence", "ADJ D40
-    save writer", "ADJ D38 re-test", "ADJ D2 fleet model", "ADJ D41 capture
-    rig" (partial blocks are normal — unanswered rows are simply absent).
-    APPLY per the wording:
-    accept-cited-dead OQ-019 = _wip_t329.md S4 verbatim to the row;
-    accept-cited-dead OQ-016 = eight-leg unreachable note (OPEN-QUESTIONS.md
-    OQ-016 row + ships.md S49-t326b=>/S51/S58) then close per the ruling;
-    D39/D35 SOFTEN = implement the named deviation WITH its labelled docs/re
-    section (KEEP = disposition note, no code); D40(b) = scope the campaign
-    save writer per the D40 UPDATE block (witness row layout, boot.md tTITLE
-    MEASURED section); D38 some-fail = one defect row per failed check;
-    D41 revive-rig = run the BLOCKED.md runbook sequence IN ORDER (bank ring
-    -> confirm no human VNC client -> TERM recorded pid -> r1_playcap_vnc.sh
-    start -> health check shows NEW expiry) — nothing unattended before that;
-    name-a-new-capture-target = audit against REFUTED-ROUTES.md BEFORE
-    spending, then queue or refuse in writing.
-(3) NOTHING -> say so plainly and stop; do not manufacture an audit class
-    (citation audit SPENT tCITE; BLOCKED.md drift sweep SPENT tADJ-BRANCH;
-    wake-checks tADJ-BRANCH/-2/-3 all negative; ledger/gate cross-audits run
-    every gate). If a NEW ask is queued in prose this iteration, it MUST get
-    its page row in the same iteration (scripts/tADJ_ruling_page.py;
-    BLOCKED.md header law; verify grep -o 'name=q[0-9]'
-    work/r1/d1page/index.html).
-ORDERING RATIONALE: open=[016,019] both await USER rulings, every loop-internal
-audit class is spent, and the wake channels are repaired/registered — page LIVE
-with 8 rows, rig down pending D41. The only honest queue entry is
-wake-check-on-trigger. Hardware note: do NOT relaunch the rig as a side effect
-of any task; it is D41-gated.
+BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
+tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
+vendor greys nothing on select: its one selection-gated channel BRIGHTENS
+(pen 0xf2 -> 0x96 plus translation TABLE 21, measured 242 -> 193, stable
+40/40 saves) and the grey ramps are CLASS-gated. Law docs/re/planets-ui.md S21,
+working log docs/re/_wip_tSELGREY.md F0-F16, ask row q8 on the page. Act on it
+ONLY when a `USER: ADJ D38-1 selected tile` block lands (vendor-brighten /
+grey-as-asked / both / defer).
+FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
+sentinel — TRIGGER-GATED, do NOT launch a session on it without a fired
+trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
+`^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
+that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
+the user revived it himself).
+ORDERING RATIONALE (tPROJ-ETA next): tSEL-GREY is out of the derivable set as
+of this iteration (the derivation landed NEGATIVE and the residual is a user
+decision, not an RE gap), so the cheapest remaining derivable D38 item is
+tPROJ-ETA — it needs no capture and no user round-trip, just the text bank
+plus banked economy fields, and it settles the upper-right box's text table and
+wrap law, which tPROJ-NONE then reuses for free. tRESEARCH-EVENT changes
+campaign rules and needs the vendor notice text before strict-close allows any
+code; tSTARCLICK and especially tSYSSCR-1 are the largest surfaces and the user
+explicitly wants tSYSSCR-1 as its own phase.
+LANDED tSEL-GREY 2026-11-30 (D38 ITEM 1 DERIVED TO AN HONEST NEGATIVE — THE
+VENDOR DOES NOT GREY THE SELECTED TILE; IT BRIGHTENS IT. RULING ROW q8 ADDED.
+Working log docs/re/_wip_tSELGREY.md F0..F16; durable law docs/re/planets-ui.md
+S21.)
+
+PRECONDITIONS: playcap byte-exact at baseline 10,512,108,087 B / mtime
+2026-11-26 00:30:25 => no new sitting, scripts/r1_t85g_sitting.py correctly NOT
+run. REFUTED-ROUTES.md carries no grey/tile-paint/0x3bb19 negative (only an
+unrelated intro65a line). Tree clean at start (1316f094).
+
+WHAT WAS PROVEN (all static + save-state measurement, zero capture):
+1. THE RAMP AND THE EDGE COLOUR ARE ONE SELECTOR, not two (0x3bbd6..0x3bc52):
+   default ramp 13 / edge 12; class 0 -> 7/0, 2 -> 8/117, 3 -> 9/146,
+   4 -> 10/255. tPL-V1 banked the edge half; the ramp half is new. It is gated
+   ONLY by widget byte +0x18b bit0 — never by selection. So the assignment's
+   hypothesis (a) ("the grey ramp goes live once a project is armed") is FALSE:
+   the per-cell prologue 0x3c29c..0x3c318 runs the legality checker with the
+   ITEM arg pinned to $0xff (0x3c2c7) and jumps to the NORMAL path whenever
+   widget+0xac/+0xab or the class byte disagree.
+2. THE SELECTION AFFORDANCE IS A TRANSLATION-TABLE SWAP (0x3bf2f..0x3c118):
+   gate cell == BYTE[DAT_0043508+0x52]; pen := 0xf2, and 0x96 when
+   cell == widget WORD[+0xac]; flat table installed via 0x5cf77 then blit;
+   the SELECTED cell additionally installs TABLE 21 = [ds:0x48c33]+0x1500
+   before its blit (both arms agree: 0x3c03e and 0x3c0cf).
+3. 0x5cf77 = memcpy(ds:0x8308, arg, 256) [bytes self-checked against
+   work/ascend_restored.bin; ds:0x8308 is where the blitters read the active
+   map — 14 x `mov al,[eax+0x8308]` in 0x5d1c1..0x5e5b9]. t427's "palette
+   update" label for this callee is WRONG (corrected in S21). 0x76e30 = a
+   byte-fill (0x76e30..0x76e47), i.e. a FLAT table, not a map builder.
+   CENSUS: 24 install/blit sites in t198_planwin.asm; inside the tile loop the
+   order is install-then-blit, and ds:0x8308 has no save/restore, so the
+   selected cell's table LEAKS to plain-blit cells (F16).
+4. TABLE 21 MEASURED (scripts/tSELGREY_block21.py, NEW): 40 saves across
+   bank-play-20261111-t377 + bank-t1086-preplay, every save self-verified
+   (639/479/640/480 + 'DATA'), [ds:0x48c33] == 0xfcdc7c everywhere, blocks
+   20/21/22 + the seven ramp slots ONE variant across 40/40. 21[150]=150,
+   21[242]=193 (LIGHTER), 87 distinct outputs, grey_frac 0.258 — while
+   neighbour block 20 is 4 outputs all grey (.996) and block 22 is a pure grey
+   ramp (1.000). The vendor had grey tables and chose a brightening one.
+=> Implementing "turn it grey" would ADD non-vendor behaviour, which strict-close
+   and the user's own law ("derive from RE, not description") forbid, so NO
+   rewrite code shipped. The residual is a decision, not an RE gap.
+
+CONTROL PLANE: row 9 added to scripts/tADJ_ruling_page.py the SAME iteration
+(standing page law) — label "ADJ D38-1 selected tile", four options
+(vendor-brighten / grey-as-asked / both / defer), nothing pre-checked, none
+recommended; sheet regenerated 19,188 B and verified SERVED on :8613 carrying
+q0..q8 (fresh-per-request, no restart, server pid 646702). LOOP NOTE appended
+to docs/DECISIONS.md pointing at S21 + the row.
+LEDGER honest negative: no OQ row touched (D38 items live in the DECISIONS.md
+playtest queue, not OPEN-QUESTIONS.md); open=[016,019] UNCHANGED.
+GATE 0, LEDGER AUDIT OK, LEDGER INDEX OK.
+
 LANDED tPLACE-1 2026-11-30 (D38 ITEM 4 SHIPPED — STRUCTURES NOW COMPLETE ON
 THE SQUARE THE PLAYER CLICKED, AND THE TERRAIN-BOOST LAW IS CITED, not just
 asserted. Full working log docs/re/_wip_t406.md P1..P7.)

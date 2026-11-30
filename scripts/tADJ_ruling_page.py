@@ -268,14 +268,52 @@ recorded campaign (turn 1086) is banked and resumable.</p>
 </fieldset>
 <textarea id=q7n placeholder="notes"></textarea>
 
+<h2>9. D38-1 — "selected tile should turn grey": the vendor does something
+else, so which behaviour do you want?</h2>
+<p><strong>Question:</strong> tSEL-GREY derived the vendor's selected-tile
+affordance from the paint body rather than from the description, and the
+derivation came back a <em>negative</em>. The vendor's planet painter has
+exactly one selection-gated colour channel, and it BRIGHTENS the selected
+cell — it never greys it. Details in the collapsed box; the short form is
+that the grey ramps you may be thinking of are gated by the tile's
+<em>class</em> (red/green/blue structure), not by selection.</p>
+<details><summary>the cited derivation (measured 2026-11-30)</summary>
+<pre>GATE   cell == BYTE[DAT_0043508+0x52] (the cell the UI points at).
+PEN    := 0xf2, and 0x96 when cell == widget WORD[+0xac]  (0x3bfa2/0x3bfa8)
+         -> a FLAT 256-entry translation table is installed via 0x5cf77.
+SELECT -> a SECOND install: table 21 = [ds:0x48c33]+0x1500  (0x3c03e..0x3c049),
+         and the same install in the other arm at 0x3c0cf..0x3c110.
+0x5cf77 is memcpy(ds:0x8308, arg, 256) -- the active colour-translation table
+the blitters read (14 x "mov al,[eax+0x8308]" in 0x5d1c1..0x5e5b9).
+TABLE 21, read from 40 banked saves (stable 40/40): 21[150]=150, 21[242]=193,
+87 distinct outputs, 25.8% of its outputs near-neutral. Its neighbours ARE
+grey (block 20: 4 outputs, all grey; block 22: a pure grey ramp) -- so the
+vendor had grey tables available and chose a brightening one for selection.
+NOT SELECTION-GATED: the grey-ramp fill selector 0x3bbd6 (gated only by
+widget byte +0x18b bit0), which pairs ramp+edge by CLASS: 0->ramp7/edge black,
+2->8/117 red, 3->9/146 green, 4->10/255 blue, default 13/12.</pre></details>
+<fieldset><legend>D38-1 — selected tile</legend>
+<label><input type=radio name=q8 value="vendor-brighten"> implement the VENDOR
+law (the cited brighten above) and let the "grey" wording go — faithful to the
+original, but the selected tile will read as lighter teal, not grey</label>
+<label><input type=radio name=q8 value="grey-as-asked"> implement GREY as you
+asked for it, documented as a named deviation — the loop can build it from the
+vendor's own grey table family (block 20/22 style), so it stays in-vendor
+vocabulary while deviating from the selection law</label>
+<label><input type=radio name=q8 value="both"> BOTH: vendor brighten as the
+default, grey behind a flag</label>
+<label><input type=radio name=q8 value="defer"> defer</label>
+</fieldset>
+<textarea id=q8n placeholder="notes (e.g. what you saw on screen when a project was armed)"></textarea>
+
 <button onclick="post()">Submit adjudication</button>
 <script>
 function post(){
   const labels=["ADJ OQ-019 disposition","ADJ OQ-016 disposition","ADJ D3 loop lifetime",
                 "ADJ D39 growth cadence","ADJ D40 save writer","ADJ D38 re-test",
-                "ADJ D2 fleet model","ADJ D41 capture rig"];
+                "ADJ D2 fleet model","ADJ D41 capture rig","ADJ D38-1 selected tile"];
   const fields=[];
-  for(let i=0;i<8;i++){
+  for(let i=0;i<9;i++){
     const r=document.querySelector('input[name=q'+i+']:checked');
     if(!r) continue;
     let v=r.value;
@@ -285,7 +323,7 @@ function post(){
   }
   if(!fields.length){alert('answer at least one row');return;}
   fetch('/ruling',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({title:"Adjudication (8 rows: OQ-016/019, D39, D40, D38, D2, D3, rig)", fields:fields})})
+    body:JSON.stringify({title:"Adjudication (9 rows: OQ-016/019, D39, D40, D38, D38-1, D2, D3, rig)", fields:fields})})
    .then(r=>{document.body.innerText=r.ok?'Posted. The next loop session will act on it.':'POST failed '+r.status;});
 }
 </script>
