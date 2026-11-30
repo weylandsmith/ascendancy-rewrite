@@ -200,3 +200,19 @@ Add an entry HERE the moment you retract something, citing both sides.
     from whatever was on disk (bless-the-tamper hole)
     (scripts/gate.sh stage-1 comment, docs/re/stop-report.md §55).
     CURRENT: bidirectional check + never-regenerate rule.
+
+25. "the port's uniform pal[150] per-tile fill IS the cited vendor law".
+    SAID: t421 F5 (planets-ui.md S12 CONSEQUENCE), built on t418b reading the
+    four 0x960000 stores at 0x3c280..0x3c295 as a full-diamond fill.
+    BY: tGREY-1 (docs/re/_wip_tGREY1.md P2c): those stores write the COLOR
+    WORDS of the 24B-stride vertex records — the hover leg 0x3bea5..0x3bec4
+    pushes pal 0x96 from the SAME slots into the LINE primitive 0x5bf71, and
+    the inset/tiny legs push `mov ax,di` class-pen into the same slot; the
+    paint fn 0x3bb19..0x3c335 contains NO full-diamond polygon fill (its only
+    fills are the overlay 0x62d15 calls). Vendor pixels: 0/72 flat conv-150
+    cell-interior patches on the 433 composite RIGHT half. The D37 symptom
+    ("still grey around the non-adjacent tiles") was the invented fill.
+    CURRENT: NO per-cell fill; the planet picture IS the tile field; the
+    overlay interior maps the decoded disc pixel under the diamond
+    (dst := TABLE[idx][screen], tPF-3e F15/F18). The 0x892ac per-class TABLE
+    refutation itself STANDS — only the fill POSITIVE fell.

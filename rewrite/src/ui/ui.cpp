@@ -79,15 +79,17 @@ void filledCircle(SDL_Renderer* r, int cx, int cy, int rad) {
                 SDL_RenderDrawPoint(r, cx + dx, cy + dy);
 }
 
-// t418b: F2 tile diamond 68x34 (x cx±0x22, y cy±0x11 — the corners the
-// paint body pushes at 0x3c224/0x3c252/0x3bc78). Scanline fill; the hit
-// region matches tileHitFor's |dx|/34+|dy|/17<=1 law exactly.
-void filledDiamond(SDL_Renderer* r, int cx, int cy) {
-    for (int dy = -17; dy <= 17; ++dy) {
-        const int half = 34 - 2 * std::abs(dy);  // |dy|/17 + |dx|/34 <= 1
-        SDL_RenderDrawLine(r, cx - half, cy + dy, cx + half, cy + dy);
-    }
-}
+// tGREY-1: filledDiamond (the per-cell pal-150 tile fill, t418b) is DELETED.
+// Its citation was the t421 F5 reading of 0x3c274 `mov eax,0x960000` + four
+// stores as a FILL — retraction docs/re/_wip_tGREY1.md P2c: those stores write
+// the COLOR WORDS of the four vertex records of the 24B-stride vertex table
+// (hover leg 0x3bea5..0x3bec4 pushes pal 0x96 from the same slots into the
+// LINE primitive 0x5bf71; the inset/tiny legs 0x3bcd5..0x3bd28/0x3bdcb..0x3be1e
+// push `mov ax,di` class-pen colour into the same slot — slot+8 is a per-call
+// colour ARGUMENT). The paint fn 0x3bb19..0x3c335 contains NO polygon fill for
+// the full diamond; its only fills are the overlay 0x62d15 calls. Vendor
+// pixels (433 composite RIGHT half, 0/72 flat conv-150 cell-interior patches)
+// confirm: planet art shows through every cell.
 int ipow10(int e) { int v = 1; while (e-- > 0) v *= 10; return v; }
 
 // t394 WM-SCALE FIX (D10 "everything small/wonky"; diagnosis _wip_t394.md
@@ -2773,34 +2775,34 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // THE PLANET PICTURE under the grid (F4 [inferred]:
                     // terrainRow picks the lib, sizeIdx the rung).
                     const int trow = psv.terrainRow;
+                    // tGREY-1 DISC-SOURCE LAYER: the vendor overlay filler
+                    // 0x62d15 maps the ACTUAL screen under the diamond
+                    // (dst := TABLE[idx][dst], tPF-3e F15/F18). The port
+                    // keeps the decoded disc record as that source: screen
+                    // (px,py) == buffer (px-(bx+rec.left), py-(by+rec.top))
+                    // per the blitShape anchor law; skipped/unwritten px and
+                    // px outside the record read 0 (the field under the disc).
+                    std::vector<uint8_t> discPix;
+                    int dbx = 0, dby = 0, dLeft = 0, dTop = 0, dW = 0, dH = 0;
                     if (trow >= 0 && trow < 11 && planalLibs[trow].count() == 5) {
                         const auto& dr = planalLibs[trow].record(psize);
                         blitShape(ren, planalLibs[trow], psize,
                                   gcx - int(dr.width) / 2,
                                   gcy - int(dr.height) / 2);
+                        dLeft = dr.left; dTop = dr.top;
+                        dW = int(dr.width); dH = int(dr.height);
+                        dbx = gcx - int(dr.width) / 2;
+                        dby = gcy - int(dr.height) / 2;
+                        discPix.assign(size_t(dr.width) * size_t(dr.height), 0);
+                        planalLibs[trow].decode(psize, discPix);
                     }
-                    // Tiles (F1 valid cells). tPL-V1: bare fill pal[150]
-                    // (immediate 0x960000 stored to ALL FOUR vertex colour
-                    // slots @0x3c274; t421 refuted the per-class reading),
-                    // edges = the CLASS-COLOUR selector law
-                    // tileEdgePaletteIndex (0x3bbd6..0x3bc52: black/red/
-                    // green/blue/white in game.pal-conv) — replaces the
-                    // t418b invented (24,24,32) outline and the rock-darker
-                    // fill default (no vendor basis; t421: uniform fill).
-                    const uint32_t bare = chromePaletteArgb(150);
-                    // PASS 1: fills (uniform pal[150] per t421).
-                    for (int row = 0; row < 15; row++)
-                        for (int col = ptt.rowOffset[psize][row];
-                             col < ptt.rowOffset[psize][row] +
-                                   ptt.rowWidth[psize][row]; col++) {
-                            const int cell = gridCellFor(ptt, psize, row, col);
-                            if (cell < 0) continue;
-                            const Pt c = tileCenter(psize, row, col);
-                            SDL_SetRenderDrawColor(
-                                ren, (bare >> 16) & 0xFF, (bare >> 8) & 0xFF,
-                                bare & 0xFF, 255);
-                            filledDiamond(ren, c.x, c.y);
-                        }
+                    // Tiles (F1 valid cells). tGREY-1: PASS 1 (per-cell
+                    // filledDiamond pal-150) is DELETED — no per-cell fill
+                    // exists in the vendor paint fn (see the filledDiamond
+                    // retraction above; D37 item 3 "still grey around the
+                    // non-adjacent tiles — should be seeing planet"). The
+                    // planet picture above IS the tile field; the vendor
+                    // paints ONLY the overlay diamond per cell (pass 3).
                     // PASS 2 DELETED (tPL-V1g, D34 "still drawing the larger
                     // grey squares around them, where it shouldn't be"). The
                     // tPF-3b F11 KEEP was a MISREAD of its own witness: the
@@ -2922,12 +2924,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         he.left * (he.top - dy) / he.top;
                                     for (int x = c.x - span; x <= c.x + span;
                                          ++x) {
-                                        const int src =
-                                            edge[size_t(y - c.y + he.top) *
-                                                     size_t(w) +
-                                                 size_t(x - c.x + he.left)]
-                                                ? penIdx
-                                                : 150;
+                                    // tGREY-1: the interior SOURCE is the
+                                    // actual screen under the diamond = the
+                                    // disc record pixel (vendor filler reads
+                                    // the screen, tPF-3e F15; NOT the deleted
+                                    // pass-1 constant 150).
+                                    int dsrc = 0;
+                                    const int sx = x - (dbx + dLeft);
+                                    const int sy = y - (dby + dTop);
+                                    if (sx >= 0 && sx < dW && sy >= 0 &&
+                                        sy < dH)
+                                        dsrc = discPix[size_t(sy) *
+                                                           size_t(dW) +
+                                                       size_t(sx)];
+                                    const int src =
+                                        edge[size_t(y - c.y + he.top) *
+                                                 size_t(w) +
+                                             size_t(x - c.x + he.left)]
+                                            ? penIdx
+                                            : dsrc;
                                         const uint32_t ma = chromePaletteArgb(
                                             rmap[src]);
                                         SDL_SetRenderDrawColor(

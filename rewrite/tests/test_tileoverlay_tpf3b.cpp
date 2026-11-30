@@ -284,6 +284,9 @@ TEST(tileoverlay_paint_wiring_tpf3b) {
     // tileEdgePaletteIndex survives ONLY inside the pass-3 overlay body.
     CHECK(src.find("tileEdgePaletteIndex(cell < int(psv.cellClasses.size())") ==
           std::string::npos);
+    // tGREY-1: the per-cell pal-150 fill (pass 1) is likewise DELETED — the
+    // filledDiamond definition and its paint call are both gone from the tree.
+    CHECK(src.find("filledDiamond(") == std::string::npos);
 }
 
 TEST(tiny_fill_law_tpf3c) {
@@ -298,4 +301,44 @@ TEST(tiny_fill_law_tpf3c) {
     CHECK(src.find("rampFillRow(") != std::string::npos);
     // The superseded stopgap stays gone.
     CHECK(src.find("tileOverlaySolidFill(") == std::string::npos);
+}
+
+TEST(disc_source_fill_tgrey1) {
+    // tGREY-1 (D37 item 3): the overlay interior maps the ACTUAL screen under
+    // the diamond — the decoded planet-disc record pixel — not the deleted
+    // pass-1 constant. Vendor filler law 0x62d15 dst := TABLE[idx][dst]
+    // (docs/re/_wip_tPF3.md F15/F18, docs/re/_wip_tGREY1.md P1/P2): the map
+    // reads what is on screen, so with pass 1 gone the port must sample the
+    // disc layer (0 outside the record = the field under the disc).
+    const std::string src = slurp(kRepoDir() + "/rewrite/src/ui/ui.cpp");
+    REQUIRE(!src.empty());
+    // Statement-anchored (anti-comment, tSPEC-1 law): the interior source is
+    // the disc pixel read, and the pen/interior select feeds it.
+    CHECK(src.find("dsrc = discPix[size_t(sy) *") != std::string::npos);
+    CHECK(src.find(": dsrc;") != std::string::npos);
+    // The disc layer is DECODED (not just blitted) exactly once in the painter.
+    CHECK(src.find("planalLibs[trow].decode(psize, discPix)") !=
+          std::string::npos);
+    // NO per-cell fill anywhere in the painter window: from the disc blit to
+    // the orbital section, the ONLY 'SDL_RenderDrawLine(ren, c.x -' line is
+    // the selected-tile affordance's first edge (the overlay is an edge-set
+    // point pass; tPL-V1g + tGREY-1). An inlined per-cell fill loop re-adds
+    // a second occurrence.
+    const size_t w0 = src.find("THE PLANET PICTURE under the grid");
+    const size_t w1 = src.find("tPL-V2 ORBITAL SLOTS");
+    REQUIRE(w0 != std::string::npos && w1 != std::string::npos && w1 > w0);
+    size_t cellLines = 0;
+    for (size_t p = src.find("SDL_RenderDrawLine(ren, c.x -", w0);
+         p != std::string::npos && p < w1;
+         p = src.find("SDL_RenderDrawLine(ren, c.x -", p + 1))
+        cellLines++;
+    CHECK(cellLines == 1);
+    // Anti-vacuity: the ramp map still consumes the selected source.
+    CHECK(src.find("chromePaletteArgb(\n                                            rmap[src])") !=
+              std::string::npos ||
+          src.find("rmap[src]") != std::string::npos);
+    // The interior is NOT a constant palette index any more (tGREY-1): the
+    // pen/interior ternary's false arm is the sampled source, never "150".
+    CHECK(src.find("? penIdx\n                                            : 150;") ==
+          std::string::npos);
 }

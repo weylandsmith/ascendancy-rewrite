@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-29T07:10
+updated: 2026-11-29T11:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,23 +233,7 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-tGREY-1 (D37 item 3, grey tiles REOPENED — D34 close VOID: outside the pip,
-PLANET ART must remain visible; re-derive which record paints what: hover
-grey vs buildable-site marker vs structure footprint; the _wip_t433-1 note
-says vendor 'big' overlay is 64x31 (~4 cells) vs 'tiny' 12x6 — we may paint
-the LARGE record per-tile; grade with a grey-pixel pixel census ours vs
-vendor, not a vibe check). Vendor-side reference shots: the refcap scratchpad
-under work/r1 (same corpus tPOPUPLAYOUT-1 calibrated on). OURS-side witness
-pattern to copy: scripts/tPOPUPLAYOUT_witness.sh (just landed green) — seed 5,
---species 0, TWO-pop escape chain (tESC-1: a third Escape ejects to title!),
-ability rail map-only, census boxes inside dialog fills.
-ORDERING RATIONALE: tPOPUPLAYOUT-2 CLOSED this iteration (both evidence
-gates green — sweep 6/6 CAUGHT + ours-census PASS +-1.0px; see LANDED
-2026-11-29 tPOPUPLAYOUT-2 block), so D37 ordering promotes tGREY-1 — it is
-the only remaining REOPENED D37 item and the user's re-test queue below
-already carries every other fix. tGREY-1 must precede the push so the grey
-fix ships in the same batch the user re-tests.
-THEN tPLB-R2 (NEW, found 2026-11-29 by tHALT-1): scripts/
+tPLB-R2 (found 2026-11-29 by tHALT-1): scripts/
 tPLB1b_buildloop_witness.sh is RED at HEAD — its tilepx lattice geometry has
 DRIFTED from tileHitFor/tileCenter (both tile legs log NO line at the
 derived pixels (297,376)/(246,393) on seed 5; empirical buildable popup was
@@ -257,20 +241,35 @@ found at (370,240) = tile 5). Re-derive the px() table against the CURRENT
 tileCenter/tileHitFor law (planetview.cpp:236 diamond hit-test
 17|dx|+34|dy|<=578), fix tilepx.py + the witness, restore it green. Small,
 1 session, and it unblocks honest build-loop witnessing for every future
-planet task.
-THEN PUSH-READY (D36 items 1+3 + D37 items 1+2+5, AND item 4 closed
-2026-11-29 tPOPUPLAYOUT-2): HEAD carries the label
-fix, the two event popups, the no-auto-build fix, AND the halt-on-notice
-law. NOTE (found 2026-11-29): THIS tree has NO git remote configured (git
+planet task. NOTE for the fixer: scripts/tGREY1_witness.sh (landed
+2026-11-29) is a GREEN seed-5 planet-view nav model right now — RESUME
+(318,335) -> STATUS rail (553,145) -> row 0 (300,100); tile 5 popup =
+(370,240); and pass-1 per-cell fill is DELETED, so any pixel census that
+assumed the flat teal field must be re-anchored (tGREY1_census.py shows the
+pattern).
+ORDERING RATIONALE: tGREY-1 CLOSED this iteration (D37 item 3 at
+measurement — per-cell pal-150 fill was an invention, deleted; overlay
+interior now maps the disc pixel; pins+mutation 3/3+witness PASS; see LANDED
+2026-11-29 tGREY-1 block). D37's six items are ALL now landed pending the
+user's re-test, so the push must not be delayed: tPLB-R2 is the one
+known-RED witness (cheap, restores witness-honesty for the build loop the
+user's D37 item 6 acceptance scenario exercises), then PUSH.
+THEN PUSH-READY (D36 items 1+3 + D37 items 1..6 ALL landed at HEAD incl.
+the grey-tile fix of THIS iteration): HEAD carries the label fix, the two
+event popups, the no-auto-build fix, the halt-on-notice law, the popup text
+layout (+-1.0px measured), AND the planet-shows-through-tiles fix. NOTE
+(found 2026-11-29): THIS tree has NO git remote configured (git
 remote -v empty) — the push must target the documented URL explicitly:
 `git push https://github.com/weylandsmith/ascendancy-rewrite.git main`
 (the URL is verbatim in this file's t389/t383 LANDED history; do not
 re-derive). When pushing, tell the user to re-test: build list rows, the
 two event popups (Go-to-Planet + OK), that popup text is CENTRED in the
-box and wraps at word boundaries (D37 item 4, measured +-1.0px this
-iteration), that nothing queues on his planets
-until he clicks a build row, AND the D37 item 6 loop: queue a structure,
-CONT, counter stops on the completion day with the popup, press CONT again.
+box and wraps at word boundaries (D37 item 4, measured +-1.0px tPOPUPLAYOUT-2),
+that NOTHING queues on his planets until he clicks a build row, that the
+PLANET ART shows through the tile grid outside the pips (D37 item 3, closed
+at census 0.0000 flat-fill frac this iteration), AND the D37 item 6 loop:
+queue a structure, CONT, counter stops on the completion day with the
+popup, press CONT again.
 THEN tAI-DIPFIX-R2 (FINISH THE MOOD-DRIFT PORT — law DECODED, code shape
 PROVEN, mechanical integration + adjudication, ZERO research). The FULL
 five-step resume map (re-apply port verbatim from docs/re/_wip_tAI-dipfix.md
@@ -502,6 +501,54 @@ own log line (grep -c the click line per press), the order log reads
 cell leaves projectOpen set (recovery = Escape to STATUS + row re-select,
 ui.cpp:899), repro scripts need a cleanup trap, and BIN/DATA must be
 env-overridable before an era-tree A/B is trusted (tPF-1c x11).
+
+LANDED tGREY-1 2026-11-29 (D37 ITEM 3 GREY TILES CLOSED AT MEASUREMENT —
+THE PER-CELL pal-150 TILE FILL WAS AN INVENTION; NO OQ ROW MOVED,
+open=[016,019] unchanged; CODE SHIPPED: ui.cpp; law docs/re/_wip_tGREY1.md
+P1-P4 + planets-ui.md S12 RETRACTION + retractions.md 25):
+- SITTING CHECK FIRST: timeline mtime 2026-11-26 00:30 predates the last
+  iteration -> assignment stood. No ruling block; route not refuted.
+- ROOT CAUSE [verified bytes + vendor pixels]: the port's PASS 1 filled every
+  valid cell with conv(pal 150) citing t421 F5, which MISREAD 0x3c274 `mov
+  eax,0x960000` + four stores (0x3c280..0x3c295) as a fill — they write the
+  COLOR WORDS of the 24B-stride vertex records: the hover leg 0x3bea5..0x3bec4
+  pushes pal 0x96 from the SAME slots into the LINE primitive 0x5bf71, and
+  the inset/tiny legs push `mov ax,di` class-pen into the same slot => slot+8
+  is a per-call colour ARGUMENT. The paint fn 0x3bb19..0x3c335 has NO
+  full-diamond polygon fill; its only fills are the overlay 0x62d15 calls.
+  VENDOR PIXELS (the assignment's own grading method): 433 composite RIGHT
+  half at 72 pip-lattice cell midpoints, conv(150) +-4 3x3 patches = 0/72
+  flat; vision on the 1.6x crop: disc art fills the whole grid, pips ride on
+  it, the only large diamonds are structure-ADJACENT inset overlays whose
+  textured interiors are the TABLE-map of ART (tPF-3e F15 mechanism).
+- SHIPPED: (1) filledDiamond + pass 1 DELETED (planet picture = the tile
+  field); (2) the overlay interior now maps the ACTUAL screen source: the
+  disc record is decoded (discPix; screen->buffer via the blitShape anchor
+  law, 0 outside the record) and interior px = TABLE[idx][discPix] — the
+  constant-150 interior was a pass-1 consequence (P2).
+- PINS: tpf3b wiring += filledDiamond-absent; NEW disc_source_fill_tgrey1
+  (statement-anchored dsrc/ternary/decode + painter-window cell-line count
+  == 1 affordance-only + ': 150;' gone); rampfill_paint_wiring re-anchored
+  (interior arm dsrc; ': 150;' negatively pinned). SUITE 671 -> 672/0/0.
+- MUTATION scripts/tGREY1_mutate.sh run BACKGROUND+notify: M1 re-add fill /
+  M2 constant-150 interior / M3 drop decode ALL CAUGHT (1/4/1 fails),
+  restore md5 dcb4c611 x3, AFTER-RESTORE rebuild 672/0 (tESC-1 stale-binary
+  trap honoured). work/r1/tGREY1_mutations.out.
+- RUNTIME WITNESS scripts/tGREY1_witness.sh + tGREY1_census.py (seed 5,
+  --species 0, RESUME->STATUS->row 0, box 250,150-580,420): flat conv150
+  px=1 frac 0.0000 (pre-fix ~34k = the whole field; vendor control 0/72),
+  class-pen px 347 (overlay survives), VERDICT PASS; vision: textured disc
+  across the grid, pips visible, inset overlays ramp-map the art.
+- TRAPS BANKED: (1) a vertex-table colour slot is NOT a fill spec — before
+  calling an immediate a fill, enumerate the consumers of the table and
+  check whether the word is a per-call argument (this retraction sat load-
+  bearing for 8 iterations and produced a user-visible defect twice: t418b
+  shipped it, t421 ratified it); (2) a DENSE capture cannot discriminate
+  fill-art from fill-pixel either — the t254 teal field was structure-plate
+  art (same failure mode as tPL-V1g's line-pass trap; SPARSE states again
+  the deciding witness).
+NEXT tPLB-R2 (the one known-RED witness), THEN PUSH (all six D37 items now
+landed pending the user's re-test).
 
 LANDED tAI-AGGRESSION (WAR HALF) 2026-11-28 (VENDOR MOOD-DRIFT WRITER
 FUN_0003ef2c DECODED + PORT CHANNEL ADJUDICATED A DIVERGENCE — NO OQ ROW

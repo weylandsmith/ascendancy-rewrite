@@ -136,7 +136,11 @@ TEST(rampfill_paint_wiring_tpf3e) {
     const std::string body = src.substr(pass3, end - pass3);
     CHECK(body.find("rampFillRow(") != std::string::npos);
     CHECK(body.find("? penIdx") != std::string::npos);
-    CHECK(body.find(": 150;") != std::string::npos);
+    // tGREY-1 SUPERSEDES the interior-150 arm: with pass 1 deleted there is
+    // no constant screen value to assume — the interior is the decoded disc
+    // pixel under the diamond (docs/re/_wip_tGREY1.md P2).
+    CHECK(body.find(": dsrc;") != std::string::npos);
+    CHECK(body.find(": 150;") == std::string::npos);
     // F19: no raw line pass left inside the overlay (edge-set law).
     CHECK(body.find("SDL_RenderDrawLine(ren, c.x - he.left") ==
           std::string::npos);

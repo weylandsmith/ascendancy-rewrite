@@ -435,6 +435,16 @@ r1_t421_referrer_census.py + r1_t421_c3_runtime.py (RC=0).
   (+ deepest slot 60); no writer in any captured state.
 - CONSEQUENCE: the port's uniform pal[150] fill (t418b) MATCHES the cited
   law; no rewrite delta; the seam leaves the live re-check list.
+  [tGREY-1 RETRACTION, 2026-11-29: the 0x892ac per-class TABLE refutation
+  STANDS, but F5's POSITIVE "uniform pal[150] fill IS the vendor law" is
+  RETRACTED — the four 0x960000 stores write the COLOR WORDS of the vertex
+  records (the hover leg 0x3bea5..0x3bec4 pushes pal 0x96 from the same
+  slots into the LINE primitive 0x5bf71; the inset/tiny legs push `mov ax,di`
+  class-pen into the same slot). The paint fn 0x3bb19..0x3c335 has NO
+  full-diamond polygon fill — its only fills are the overlay 0x62d15 calls.
+  The port's per-cell pal-150 fill was therefore an invention (D37 item 3
+  "still grey around the non-adjacent tiles"); DELETED, with the overlay
+  interior now mapping the decoded disc pixel (docs/re/_wip_tGREY1.md).]
 
 ## 13. THE FOURTH PAINT-BODY BLIT: 17np k5, PLANLIST-GATED (t428e, 2026-11-19)
 
