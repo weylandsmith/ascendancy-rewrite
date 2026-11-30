@@ -68,6 +68,7 @@ TEST(indicatorPopupFrameRect_isContentMinusTen_tPF5A) {
 }
 
 TEST(helpShpK0_dimsAre336x256_tPF5A) {
+    REQUIRE_DATA();
     // The frame extents are a MEASURED property of the shipped file under
     // the port loader (tPF-10 law: pin pixels via ShapeLibrary::decode,
     // never raw .idx words). k1 is the 171x76 help-text box — a second

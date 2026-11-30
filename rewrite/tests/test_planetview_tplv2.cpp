@@ -115,6 +115,7 @@ TEST(orbital_slot_hit_tPLV2) {
 
 // ---- occupancy + hover-outline gate -----------------------------------------
 TEST(orbital_hover_outline_tPLV2) {
+    REQUIRE_DATA();
     auto campOpt = seededCampaign();
     CHECK(campOpt.has_value());
     if (!campOpt) return;

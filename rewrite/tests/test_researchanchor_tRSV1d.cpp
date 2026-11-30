@@ -82,6 +82,7 @@ TEST(researchanchor_ui_wiring_uses_bbox_offset_tRSV1d) {
 }
 
 TEST(researchanchor_hit_and_draw_share_the_word_tRSV1d) {
+    REQUIRE_DATA();
     // The hit law (0x474fb..0x4752d, +-24 square) reads the SAME projected
     // words the draw passes to the blitter; under the anchor law the drawn
     // content centres on that word, so a click on the VISIBLE disk centre

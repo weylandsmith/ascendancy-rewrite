@@ -33,6 +33,7 @@ TEST(ship_shape_file_law_tpf4) {
 }
 
 TEST(ship_shape_corpus_files_tpf4) {
+    REQUIRE_DATA();
     // The permutation must name files that EXIST in the corpus (the registry
     // names were read FROM the running game; the port must be able to load
     // what it names). smhome.shp is slot specnum 20's name — out of the

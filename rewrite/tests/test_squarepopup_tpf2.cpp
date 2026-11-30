@@ -76,6 +76,7 @@ std::optional<ag::Campaign> seededCampaign() {
 }  // namespace
 
 TEST(square_popup_content_law_tpf2) {
+    REQUIRE_DATA();
     auto campOpt = seededCampaign();
     REQUIRE(campOpt.has_value());
     ag::Campaign& camp = *campOpt;
@@ -132,6 +133,7 @@ TEST(square_popup_content_law_tpf2) {
 }
 
 TEST(square_popup_button_law_tpf2) {
+    REQUIRE_DATA();
     auto campOpt = seededCampaign();
     REQUIRE(campOpt.has_value());
     ag::Campaign& camp = *campOpt;

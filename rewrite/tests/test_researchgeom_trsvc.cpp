@@ -39,6 +39,7 @@ ag::ResearchTree loadedTree() {
 }  // namespace
 
 TEST(researchgeom_ctable_esi_trsvc) {
+    REQUIRE_DATA();
     auto tree = loadedTree();
     if (tree.mainCount() != 66) { CHECK(tree.mainCount() == 66); return; }
     const auto G = au::researchTreeGeometry(tree);
@@ -68,6 +69,7 @@ TEST(researchgeom_ctable_esi_trsvc) {
 }
 
 TEST(researchgeom_worked_columns_trsvc) {
+    REQUIRE_DATA();
     auto tree = loadedTree();
     if (tree.mainCount() != 66) { CHECK(tree.mainCount() == 66); return; }
     const auto G = au::researchTreeGeometry(tree);
@@ -125,6 +127,7 @@ TEST(researchgeom_chop_rounding_trsvc) {
 }
 
 TEST(researchgeom_scope_law_trsvc) {
+    REQUIRE_DATA();
     // THE SCOPE GATE (0x46d3c via 0x48566 draw + 0x474fb hit): BLOCKED rows
     // are neither drawn nor hittable. Scenario: all Available EXCEPT one
     // Blocked row placed at a busy centre — clicking that centre must never
@@ -176,6 +179,7 @@ TEST(researchgeom_scope_law_trsvc) {
 }
 
 TEST(researchgeom_scan_order_trsvc) {
+    REQUIRE_DATA();
     // HIGH->low FIRST-hit law (SELECT sub 0x47478 walks the row list
     // downward): find an OVERLAPPING pair (lower row r, higher row q with
     // centres within the +-24 box), click q's centre — the scan meets q
@@ -222,6 +226,7 @@ TEST(researchgeom_scan_order_trsvc) {
 }
 
 TEST(researchgeom_latch_pump_trsvc) {
+    REQUIRE_DATA();
     // dat_764c4 transition table (0x47b44..0x47c42 raw immediates;
     // tPF-7a P6 CORRECTION — the first pin of this table had the pairs'
     // (1,1) legs swapped: pair A 0xf7/0xfd clears DIR (FLIP), pair B
