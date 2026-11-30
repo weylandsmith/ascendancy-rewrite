@@ -434,3 +434,30 @@ trivially satisfied — nothing closable and nothing closed).
   200). D16 ask block appended to docs/DECISIONS.md.
 - LEDGER: 17 closed / 3 open UNCHANGED (strict-close: verify+push+sheet
   moves no measurement).
+
+## tPUSH LANDED 2026-11-29 (D36/D37 HEAD PUSHED; DATA-LESS SUITE FIXED RED->GREEN)
+
+- PUSH: export /tmp/pubpush-tpush2 (publish_public.sh, GITHUB_USER set BEFORE
+  the run), 846 commits uniform noreply, vendor-free/blob-scan/keep-list gates
+  all pass. Remote tip b597ba8 had DIVERGED from local by construction (no
+  merge-base; the t396 law: privacy rewrite rewrites every SHA) — zero foreign
+  commits (subjects-only-on-remote = 1, the t383 row's scrubbed twin), zero
+  deletions vs the export tree (diff --diff-filter=D = 0 files). Lease-pinned
+  `--force-with-lease=main:b597ba8b234f...` landed b597ba8..e090de4;
+  POST-PUSH ls-remote == e090de4f7616054c88bf07875264afc165b82af5 (verified).
+  Askpass recreated from ~/.config/gh-pub-token, used once, DELETED, verified
+  absent.
+- THE REAL WORK (fresh-clone verify leg caught it): data-less suite was
+  672/330-skipped/17-FAILED. 11 TEST bodies (test_indframe_tpf5a,
+  test_rowart_tpf4 corpus leg, test_planetview_tplv2, test_squarepopup_tpf2 x2,
+  test_researchgeom_trsvc x5, test_researchanchor_tRSV1d) read vendor paths
+  with NO REQUIRE_DATA() — guards were never written for them; gate.sh runs
+  WITH data so the class shipped silently (the skill's guard-census warning,
+  third hit). Fixed: guard inserted in exactly the 11 measured-failing bodies.
+  Scripts added: scripts/tGUARD_census.py (drift alarm, INFORMATIONAL — the
+  regex flags 60 files but only the measured failures get guards; blanket
+  guarding would skip ~300 passing data-less tests). POST: with-data
+  672/0/0, data-less clone 672/341/0. Commit 30aa5da0.
+- LEDGER: NO row closed (strict-close honest negative: push+guard-fix ships no
+  measurement; open=[016,019] unchanged). D38 re-test ask appended to
+  DECISIONS.md. Full account docs/re/_wip_tPUSH.md P0-P4.

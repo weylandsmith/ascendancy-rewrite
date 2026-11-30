@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-29T23:30
+updated: 2026-11-29T23:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,27 +233,30 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-PUSH (THE TASK, promoted from THEN: tPLB-R2 landed 2026-11-29 GREEN, so the
-last known-RED witness no longer gates it — D36 items 1+3 + D37 items 1..6
-are ALL landed at HEAD). Steps: verify HEAD is gate-green (it was at the
-tPLB-R2 commit: gate 0, ledger audit OK), then push explicitly — THIS tree
-has NO git remote configured (git remote -v empty):
-`git push https://github.com/weylandsmith/ascendancy-rewrite.git main`
-(URL verbatim from this file's t389/t383 LANDED history; do not re-derive).
-Tell the user to re-test: build list rows, the two event popups (Go-to-Planet
-+ OK), that popup text is CENTRED in the box and wraps at word boundaries
-(D37 item 4, measured +-1.0px tPOPUPLAYOUT-2), that NOTHING queues on his
-planets until he clicks a build row (D37 item 1), that the PLANET ART shows
-through the tile grid outside the pips (D37 item 3, flat-fill frac 0.0000
-tGREY-1), AND the D37 item 6 loop: queue a structure, CONT, counter stops on
-the completion day with the popup, press CONT again. If auth/network blocks
-the push, write docs/BLOCKED.md with the error verbatim; NEXT then falls
-through to tAI-DIPFIX-R2.
-DONE tPLB-R2 (found 2026-11-29 by tHALT-1; LANDED 2026-11-29 — root cause
-was the SUPERSEDED t418 F2 transposed-axis shorthand in tPLB1b_tilepx.py
-px(); re-derived to tileCenter verbatim; witness VERDICT PASS at HEAD incl.
-the non-vacuous refuse leg. Evidence docs/re/_wip_tPLBR2.md. Original
-assignment kept below for history:)
+tAI-DIPFIX-R2 — FINISH THE MOOD-DRIFT PORT (law DECODED, code shape PROVEN,
+mechanical integration + adjudication, ZERO research). The FULL five-step
+resume map (re-apply port verbatim from docs/re/_wip_tAI-dipfix.md RUN LOG
+2026-11-28; fix the 5 fixture pins; ADJUDICATE the peaceful-galaxy
+consequence — pick ONE option, never weaken the ported law; mutation sweep
+§23.4; 600t x 2 seeds witness: no war before player hostility, AI still
+launches) is verbatim in git history of this file (commit bde8894, lines
+249-286) — do NOT re-derive. Budget <=2 sessions.
+ORDERING RATIONALE: PUSH LANDED 2026-11-29 (this session; remote main ==
+e090de4f7616054c88bf07875264afc165b82af5 ls-remote-verified — see LANDED
+2026-11-29 tPUSH block; D38 re-test ask in DECISIONS.md, the user answers in
+his own time and a playcap sitting outranks this row as always). The queue
+says NEXT falls through to tAI-DIPFIX-R2, and it also gates tAI-FREEZE (the
+dip fix changes the economy-of-war dynamics the freeze lives in — measuring
+the freeze first would audit a bug artifact). tAI-FREEZE (SECOND half of old
+tAI-AGGRESSION, keep the name): seeds 3/5/31 end UNRESOLVED past 4000t with
+star counts FROZEN from ~t1000 — instrument one 2000t seed-3 run's per-owner
+ind_ + launch-gate inputs (temporary print, removed before ship, FC_DEBUG
+precedent) and name which gate goes permanently false. Budget <=1.
+DONE (history, was tPLB-R2; found 2026-11-29 by tHALT-1, LANDED 2026-11-29
+— root cause was the SUPERSEDED t418 F2 transposed-axis shorthand in
+tPLB1b_tilepx.py px(); re-derived to tileCenter verbatim; witness VERDICT
+PASS at HEAD incl. the non-vacuous refuse leg. Evidence
+docs/re/_wip_tPLBR2.md. Original assignment kept below for history:)
 scripts/
 tPLB1b_buildloop_witness.sh is RED at HEAD — its tilepx lattice geometry has
 DRIFTED from tileHitFor/tileCenter (both tile legs log NO line at the
@@ -522,6 +525,48 @@ own log line (grep -c the click line per press), the order log reads
 cell leaves projectOpen set (recovery = Escape to STATUS + row re-select,
 ui.cpp:899), repro scripts need a cleanup trap, and BIN/DATA must be
 env-overridable before an era-tree A/B is trusted (tPF-1c x11).
+
+LANDED tPUSH 2026-11-29 (PUBLIC PUSH LANDED b597ba8..e090de4, VERIFIED; THE
+FRESH-CLONE VERIFY LEG CAUGHT A REAL RED: DATA-LESS SUITE 17 FAILED -> 0;
+NO OQ ROW MOVED, open=[016,019] unchanged; EVIDENCE docs/re/_wip_tPUSH.md
+P0-P4 + packaging.md tPUSH block):
+- SITTING CHECK: timeline mtime 2026-11-26 00:30 unchanged — no new user
+  sitting, assignment stood.
+- DIVERGENCE SHAPE [verified, expected]: local main (845) and remote main
+  (833) share NO merge-base — the privacy rewrite (t383/t396) rewrites every
+  SHA, so histories diverge BY CONSTRUCTION (t396 law verbatim ~line 5829).
+  Zero foreign/user commits on the remote (subjects-only-on-remote = 1, the
+  t383 row's scrubbed twin); export tree deletes nothing remote has
+  (diff --diff-filter=D = 0 files). Route = export + lease-pinned force, NOT
+  a plain push of the private tree (that would clobber with unsanitized
+  history — game/ work/ ISP tokens).
+- THE REAL WORK [shipped, commit 30aa5da0]: the export's fresh-clone build
+  (no vendor data) ran 672 tests / 330 skipped / 17 FAILED. 11 TEST bodies
+  read vendor paths with NO REQUIRE_DATA(): helpShpK0_dimsAre336x256_tPF5A,
+  ship_shape_corpus_files_tpf4, orbital_hover_outline_tPLV2,
+  square_popup_content/button_law_tpf2, researchgeom_*_trsvc x5,
+  researchanchor_hit_and_draw_share_the_word_tRSV1d. Guards were NEVER
+  written for them (creation commits: 0 REQUIRE_DATA) — gate.sh runs WITH
+  data so the class shipped silently in prior pushes (skill
+  publish-sanitized-repo guard-census class, third occurrence). FIX: guard as
+  first statement in exactly the 11 MEASURED-failing bodies; scripts/
+  tGUARD_census.py added as the drift alarm (INFORMATIONAL: its regex flags
+  60 files but blanket-guarding would skip ~300 tests that pass data-less —
+  measured, not assumed). POST: with-data 672/0/0; data-less clone
+  672/341-skipped/0-failed.
+- PUSH MECHANICS: publish_public.sh with GITHUB_USER exported BEFORE the run
+  (identity-skip pitfall); set-url BEFORE the deciding fetch (t389 trap);
+  --force-with-lease pinned to the fetched b597ba8b234f...; POST-PUSH
+  ls-remote == e090de4f7616054c88bf07875264afc165b82af5 (verified); askpass
+  deleted, verified absent. D38 re-test ask (the six D36/D37 checks verbatim)
+  appended to DECISIONS.md.
+- LAW BANKED (trap): a push's verify leg must RUN THE SUITE DATA-LESS on the
+  export tree, not trust gate.sh (which has data). The suite count being
+  identical (672) both ways is the integrity check; skips must rise, failures
+  must be zero.
+- Gate 0 (pre-guard HEAD c70347c, /tmp/tPUSH_gate_head.log ALL CHECKS PASS),
+  ledger audit OK. NEXT = tAI-DIPFIX-R2 (queue fall-through; also gates
+  tAI-FREEZE).
 
 LANDED tPLB-R2 2026-11-29 (BUILD-LOOP WITNESS RESTORED GREEN AT HEAD — THE
 DRIFT WAS A SUPERSEDED LAW IN THE HELPER, NOT AN APP BUG; NO OQ ROW MOVED,

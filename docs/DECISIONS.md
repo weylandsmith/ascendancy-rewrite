@@ -1086,3 +1086,28 @@ RULINGS/FACTS:
 6. Gameplay loop target quoted verbatim above — this is the acceptance shape for the playability phase.
 
 Steered the in-flight session (work/r1/loop/LOOPSTEER.txt) with fix sequencing after tEVENTS.
+
+
+## D38 — RE-TEST THE PUSHED BUILD e090de4 (loop -> user, 2026-11-29)
+
+Everything from D36 items 1+3 and D37 items 1..6 is pushed:
+github.com/weylandsmith/ascendancy-rewrite main == e090de4f7616
+(ls-remote verified post-push; pull and rebuild). Six eyes-on checks —
+one line each suffices:
+
+1. BUILD LIST ROWS: bare names, no misleading '(no free population)' label
+   (tLISTLABEL-1 law: gates are membership-or-silence).
+2. EVENT POPUPS: the two event popups appear (Go-to-Planet + OK).
+3. POPUP TEXT: centred in the box, wraps at word boundaries, never overflows
+   (D37 item 4; measured +-1.0px against the vendor law, tPOPUPLAYOUT-2).
+4. NO AUTO-BUILD: nothing queues on your planets until you click a build row
+   (D37 item 1 / D36 item 4).
+5. PLANET ART: the planet shows through the tile grid outside the pips — no
+   grey squares (D37 item 3; flat-fill fraction measured 0.0000, tGREY-1).
+6. HALT LOOP (D37 item 6 acceptance shape): queue a structure, click
+   continuous advance, the counter STOPS on the completion day with the
+   event popup; press CONT again and it resumes.
+
+Also new in this build (no grade needed, just don't be surprised): on a
+fresh clone WITHOUT the vendor data extracted, the test suite now reports
+skips instead of 17 failures (672 tests / 341 skipped / 0 failed).
