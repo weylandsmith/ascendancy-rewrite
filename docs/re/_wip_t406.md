@@ -188,3 +188,154 @@ deliverables, witnessed by F8, dispositioned when the OWNER re-plays. OQ-027
 still awaits the user's final audio verdict. No REFUTED-ROUTES additions
 needed (no dead route was re-tried; the t341/t342 writer census was REUSED
 as banked law, not re-run).
+
+---
+# tPLACE-1 CORRECTION TO F3/F2b (2026-11-30, this session) — the F3 reading
+# of fn 0x38840 was INCOMPLETE and is superseded for the placement question.
+# Source: work/r331_disasm.txt (objdump of work/ascend_restored.bin), verbatim
+# addresses below. No re-census performed (t341(2) respected): this reads the
+# ALREADY-CENSUS'D writer fn's internal dispatch, which the census did not cover.
+
+## P1 — fn 0x38840 SIGNATURE AND DISPATCH [verified from disasm]
+  EAX = planet rec (-> ESI); EDX = CELL WORD (word-saved 0x38852, re-read
+  0x388a2); CL = CMD BYTE (dispatch 0x38b8a cmd0 / 0x388ba / 0x388c3 / 0x388c9);
+  BL = ITEM BYTE (saved 0x3884c to [esp+0x20]).
+  ENTRY GATE 0x38857: if cell == 0xffff then 0x3887c `je 0x38b92` REQUIRES table
+  field6 bit 0x2 SET AND cmd == 2 (0x38882 jne->reject). So cell==0xffff is legal
+  ONLY for bit-0x2 (cell-less/orbital) items via cmd 2; a REAL cell (!=0xffff)
+  passes freely for any cmd.
+  0x3888f: [esp+0x18] := (cell < U16[rec+0x18]) - 1  (cell-in-range flag).
+  0x388a7-0x388b8: EDI := U32[rec+0x10] + (cell==0xffff ? 0 : cell*4)
+    => THE QUEUE SLOT IS PER-CELL, STRIDE 4. Slot layout:
+       +0 u32 (item byte at bits 24-31; 0x38c3b reads U32[slot+1]>>24)
+       +1 u8  item id (0xff = empty)
+       +2 u16 acc/build flags: bit0, bit1, bit2 set at 0x38a92/0x38b6f family
+       +3 u8  written 0 at 0x38999/0x38b60
+  CMD DISPATCH: cmd<1 -> 0x38b8a (test cl: cmd==0 -> 0x388e2 ARM leg; else
+  reject). cmd<=1 -> 0x389be (CANCEL leg). cmd<=2 -> 0x38a38. cmd==3 -> 0x38a9f
+  (PLACEMENT leg, below). cmd>3 -> 0x38ba4 + return -1.
+
+## P2 — THE +0x52 WRITER IS THE HUMAN PLACEMENT LEG (cmd 3) [verified]
+  0x38af5 writes +0x52 := 0xffff UNCONDITIONALLY, then 0x38b0e
+  `+0x52 := ax (the passed CELL)` executes ONLY when the item-table WORD
+  flag 0x2 is CLEAR (0x38b05 `and al,0x2` / 0x38b0c `jne` skips the store).
+  => LAW: for items WITHOUT bit 0x2 (surface items) the ORDERED cell is stored
+  TWICE: +0x52 := cell (0x38b12) AND the per-cell slot 0x38b1b
+  `BYTE[edi+0x1] := item` where EDI = slotbase+cell*4 (item 0x23 exempt from the
+  slot store). For bit-0x2 items (cell-less/orbital) +0x52 stays 0xffff and no
+  slot is reserved. PLACEMENT IS THEREFORE RECORDED AT ORDER TIME, not at
+  completion — the vendor's human click sticks by construction.
+  So the human click's cell DOES reach the record — F3's "completion picker's
+  domain" claim is wrong for surface items: the cell is recorded at order time
+  in the per-cell slot, NOT at completion time.
+  0x38a13/0x38a19 (cancel leg): clearing only resets +0x52/+0x54 when the
+  cancelled cell matches.
+
+## P3 — THE cmd-2 SUB-LEG (0x38a3a) AND THE VALIDATOR [verified]
+  Dispatch resolved precisely: 0x38b8a handles cmd==0 (ARM); 0x389be handles
+  cmd==1 (CANCEL); BOTH cmd 2 and 3 enter 0x38a38, where `je 0x38a9f` (flags
+  from cmp cl,3) sends cmd==3 to the placement leg and cmd==2 falls through.
+  cmd==2 sub-leg 0x38a3a: 0x38a55 `jne` -> if item flag 0x2 is SET (orbital /
+  cell-less item) jump 0x38a9f, i.e. VALIDATION IS SKIPPED; when flag 0x2 is
+  CLEAR (surface item) 0x38a60 loads BX := the passed CELL and 0x38a65 calls
+  fn 0x3830c(rec, cell) — return 0 => REJECT 0x38b92. Then 0x38a72 slot flag
+  bit0: clear -> 0x38a9f; set -> item must == 0x23 else reject; 0x38a92 slot
+  flag bit2 clear -> 0x38a9f else reject.
+  FLAG 0x2 SEMANTICS [inferred from the three sites]: bit 0x2 of item-table
+  WORD (item*0x28 + 0x73e46) == "needs no surface cell" (orbital): entry gate
+  0x3887c REQUIRES it set when cell==0xffff; P2's +0x52 store requires it
+  CLEAR; the validator call requires it CLEAR.
+  ## OPEN: fn 0x3830c = the CELL-LEGALITY validator for an ordered surface
+  ## cell = prime candidate home of the RED/BLUE/GREEN terrain-boost law.
+
+## P4 — THE BOOST LAW IS THE T35 CLASS-CELL BONUS, INDEPENDENTLY WITNESSED
+  Recalc FUN_00038ba4 (work/r331_disasm.txt, verbatim): for each item it calls
+  fn 0x3958c(rec, itemId) -> the item's CELL index, then reads the slot flags
+  WORD [slotbase + cell*4 + 2] bit 0 (ACTIVE) before counting
+  (0x38d57/0x38d61 for item 12, 0x38d92/0x38d9c for 13, 0x38dcd/0x38dd7 for 14
+  — the three doubler items; and 0x38cc4/0x38cce, 0x38cde/0x38cf2,
+  0x38d07/0x38d17 for the +1 class bonuses). Bonus classes (income-law.md S
+  lines 31-33, already cited): IND +1 iff slot cls==2; PROS +1 iff cls==3;
+  RES +1 iff cls==4.
+  EDGE-COLOUR law (planets-ui.md S14, verified asm 0x3bbd6..0x3bc52): class
+  2 -> pal 117 RED, class 3 -> pal 146 GREEN, class 4 -> pal 255 BLUE.
+  ITEM CHANNELS: Factory = IND, Laboratory = RES, Agriplot = PROS.
+  ==> USER D38 LAW (red->Factory, blue->Laboratory, green->Agriplot) IS THE
+  T35 CLASS-CELL BONUS LAW. Two independent witnesses (vendor asm + 2026-11-30
+  playtest) now agree on the class->channel mapping and on the colour->class
+  mapping. This is a CORROBORATION, not new measurement of the +1 magnitude.
+  ==> THE DEFECT IS THEREFORE PLACEMENT, NOT ECONOMY: the port already applies
+  the class bonus, but assigns the cell itself (T40 "lowest free cell on
+  completion"), so the player's chosen terrain never reaches the economy.
+
+## P5 — THE FULL HUMAN ORDER CHAIN, CALLER SIDE [verified, fn 0x3aa0a msg legs]
+  PLANETALLOC widget fields: +0xab BYTE = selected item (0xff none),
+  +0xae WORD = selected CELL (0xffff none), +0xb0 WORD = ship-item cell latch.
+  msg 0x1c01 leg 0x3b3b6: item := [w+0xb2] (list row), cell := [w+0xae].
+    (i) cell==0xffff leg 0x3b3d6: item flag bit 0x2 must be SET (0x3b3fc je
+        0x3b4ab) -> 0x3b411 call fn 0x38840(rec, EDX=0xffff, ECX=2, BL=item),
+        accept-clear [w+0xab]:=0xff at 0x3b419. CELL-LESS ITEMS ONLY.
+    (ii) CELL-SELECTED leg 0x3b425: 0x3b43d call CHECKER fn 0x3830c(rec, EDX=
+        item) — LEGAL == return -1 (0x3b442 `cmp eax,0xffffffff; jne 0x3b487`
+        -> reject-and-clear). item 0x17 latches [w+0xb0] := cell (0x3b45d).
+        0x3b482 call fn 0x38840(rec, EDX=[w+0xae] CELL, ECX=2, BL=item).
+        0x3b487 unconditional [w+0xab]:=0xff.
+  ==> THE HUMAN BUILD ORDER IS CMD 2 WITH THE CLICKED CELL IN EDX. cmd 2 enters
+  0x38a38, falls through the validator leg and lands on the placement leg
+  0x38a9f, which stores +0x52 := cell (0x38b12) AND BYTE slot[cell]+1 := item
+  (0x38b1b, item 0x23 exempt). cmd 3 (0x3a3f0/0x3a455/... callers) jumps
+  straight to 0x38a9f, SKIPPING validation.
+  CMD 0 (0x388e2) is a DIFFERENT command: it reserves a cell for an item
+  directly (slot+1 := item 0x38948, slot+2 flags |= 1 @0x38958) and does NOT
+  touch +0x52/+0x54 — it is NOT the build queue arm. The queue arm is cmd 2.
+  fn 0x38718 (chain 0x38818->0x3875c->0x38718) dispatches on incoming ECX:
+  ECX==-1 -> cmd 0 (0x38731), else cmd 2 (0x3873f) — and it only fires when the
+  target slot is EMPTY (0x38725). fn 0x3875c = the candidate-collector picker
+  (enumerate cells, checker 0x3830c, collect, 0x7824f draw) used by fn 0x38818
+  and the AI selector callers 0x3f344/0x3f481/0x3f747/...
+  COMPLETION TAIL (fn 0x392a2 leg, 0x3913b..0x3917a) [verified]: reads +0x52,
+  indexes the slot, tests the slot's CLASS byte rock bit (0x39149/0x3914b);
+  rock path clears the bit (0x39156) + frees slot item (0x39164) + free-tech
+  grant; NON-rock path 0x3917a `or BYTE [slot+2],0x1` = ACTIVATE THE RESERVED
+  SLOT. +0x52 := 0xffff reset at 0x39290. fn 0x394d8 (the per-turn cost probe,
+  called 0x390a3 with EDX=+0x52) reads slot[cell]+1 for the pending item id
+  (0x394f1/0x394f4) — i.e. the vendor's own cost calc already keys off the
+  ORDERED cell.
+
+## P6 — PORT WIRING SHIPPED THIS ITERATION (tPLACE-1)
+ - PlanetState.pendingCell (+0x52 analog, -1 == 0xffff) + Campaign::pendingCellFor.
+ - Campaign::orderProject(star, item, cell = -1): stores the cell when the item
+   table flag bit 0x2 is CLEAR (0x38b12 polarity), else -1.
+ - buildPhase completion: `orderedOk ? ordered : drawItemCell(ps)` on BOTH the
+   dig leg and the surface leg; orderedOk = in cellClasses range AND (surface
+   item => cell < surfaceCells). +0x52 reset at completion (0x39290).
+ - ui.cpp: the cell-selected leg 0x3b425 passes `hit`, the armed-cell leg passes
+   `planetCell`; both log `cell N class C` (the class is the byte the tile EDGE
+   COLOUR law renders, planets-ui.md S14 — so a witness can grade the user's
+   red/blue/green law without a second model read).
+ - campaign.cpp logs `build complete star S item I cell N` at completion
+   (console-only witness hook).
+ - PINS tests/test_placecell_tplace1.cpp x6 (suite 685/0): click sticks to
+   completion; cell-less order still uses the picker; class2->IND +1; class4->
+   RES +1; class3->PROS +1 (each against a same-seed class-0 control, and each
+   asserting the OTHER channels do not move); the AI selector arms with
+   pendingCell == -1. Seeds: the frontier of legal cells on a fresh home planet
+   covers only part of {0,1,2,3,4} — seed 2024 {0,1,4}, seed 11 {2,3,0}
+   (tests/probe_tplace1_cells.cpp).
+ - MUTATION-VERIFIED: (A) forcing the completion to always drawItemCell ->
+   10 failures incl. the click-sticks pin; (B) deleting the class-2 +1 leg ->
+   exactly the red/IND pin. Both reverted; suite re-run green.
+
+## P7 — END-TO-END WITNESS (scripts/tPLACE1_witness.sh) VERDICT PASS
+Xvfb :97, seed 5, `--ui --campaign 160`. Chain: RESUME -> STATUS -> row 0 ->
+planet view -> walk tile centres to the first BUILD-popup cell -> Build bar ->
+PLANLIST row 0 (Factory) -> Esc Esc to the map (NEXTTURN's STATE is "1 1",
+map-only) -> pump NEXT TURN to completion. Log lines (verbatim from the run):
+  ui planet popup build cell 5
+  ui planet project Amoroso I Factory (ordered armed cell 5 class 0)
+  build complete star 13 item 0 cell 5
+=> the ordered cell 5 is the completed cell 5, and the class the order logged
+matches the app's own `ui planet classes` array at index 5. Screenshots in
+/tmp/tplace1_shots (popup-build, list-open, after-order, completed).
+NOTE the earlier `--campaign 1` run silently capped the run at turn 1, which is
+why the completion line never appeared — a harness instrument, not law.

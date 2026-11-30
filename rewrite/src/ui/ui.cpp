@@ -1275,13 +1275,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             projectOrderable(camp, planetStar,
                                                              planetPick) &&
                                             camp.orderProject(planetStar,
-                                                              planetPick);
+                                                              planetPick,
+                                                              planetCell);
                             const auto* pi = camp.planetItem(planetPick);
-                            std::printf("ui planet project %s %s (%s armed cell %d)\n",
-                                        planetName.c_str(),
-                                        pi ? pi->name.c_str() : "?",
-                                        ok ? "ordered" : "rejected",
-                                        planetCell);
+                            std::printf(
+                                "ui planet project %s %s (%s armed cell %d "
+                                "class %d)\n",
+                                planetName.c_str(),
+                                pi ? pi->name.c_str() : "?",
+                                ok ? "ordered" : "rejected", planetCell,
+                                planetCell >= 0 &&
+                                        planetCell < int(camp.planetAt(planetStar)
+                                                             .cellClasses
+                                                             .size())
+                                    ? camp.planetAt(planetStar)
+                                          .cellClasses[planetCell]
+                                    : -1);
                             std::fflush(stdout);
                             planetPick = -1;   // 0x3b487 unconditional clear
                             planetCell = -1;   // rec+0xae := 0xffff
@@ -1368,14 +1377,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                              ? PlacementBlock::None
                                              : placementBlock(camp, planetStar,
                                                               item, hit);
+                        // tPLACE-1: the clicked tile reaches +0x52 at order
+                        // time (0x3b482 passes [widget+0xae] verbatim; the
+                        // writer stores it for bit-0x2-clear items) so the
+                        // structure lands on the square the player chose.
                         const bool ok = blk == PlacementBlock::None &&
                                         projectOrderable(camp, planetStar, item) &&
-                                        camp.orderProject(planetStar, item);
-                        std::printf("ui planet project %s %s (%s%s)\n",
-                                    planetName.c_str(),
-                                    pi ? pi->name.c_str() : "?",
-                                    ok ? "ordered" : "rejected",
-                                    ok ? ""
+                                        camp.orderProject(planetStar, item, hit);
+                        // tPLACE-1: the cell AND its class byte are logged so a
+                        // witness can grade that the completed structure sits on
+                        // the clicked square, on the colour the user chose
+                        // (class -> edge colour law, planets-ui.md S14).
+                        std::printf(
+                            "ui planet project %s %s (%s%s cell %d class %d)\n",
+                            planetName.c_str(),
+                            pi ? pi->name.c_str() : "?",
+                            ok ? "ordered" : "rejected",
+                            ok ? ""
                                        : blk == PlacementBlock::SurfaceVsRing
                                              ? ", cell refuses: surface/ring"
                                              : blk == PlacementBlock::RockMismatch
@@ -1384,7 +1402,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                          ? ", cell refuses: not barren+empty"
                                                          : blk == PlacementBlock::NoActiveNeighbour
                                                                ? ", cell refuses: no active neighbour"
-                                                               : "");
+                                                               : "",
+                            hit,
+                            hit >= 0 && hit < int(camp.planetAt(planetStar)
+                                                      .cellClasses.size())
+                                ? camp.planetAt(planetStar).cellClasses[hit]
+                                : -1);
                         std::fflush(stdout);
                         planetPick = -1;  // 0x3b487 unconditional clear
                         planetCell = -1;  // rec+0xae := 0xffff (0x3b49a)

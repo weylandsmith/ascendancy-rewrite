@@ -233,42 +233,56 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPLACE-1 (D38 item 4, HIGH — USER PLAYTEST 5): STRUCTURES MUST
-COMPLETE ON THE SELECTED SQUARE. Root cause visible: orderProject
-(campaign.cpp:1658) stores ONLY ps.pendingItem, never the clicked cell;
-completion placement runs an auto-picker (+0x52 "completion picker's
-domain" per _wip_t406.md F3/REFUTED-ROUTES t341(2)). USER TERRAIN-BOOST
-LAW (verbatim authority docs/DECISIONS.md D38): RED squares boost
-Factories, BLUE boost Laboratories, GREEN boost Agriplots. RE-DERIVE:
-(a) the click->cell->+0x52 writer chain for HUMAN orders (t341 writer
-census is the map; the census says only +0x52 stores are the picker's —
-find where the human click's cell reaches it, e.g. cmd word or a second
-writer the census scoped out); (b) the boost table (item-vs-terrain
-multiplier: likely the cell-class byte feeding the fill/IND law —
-candidates near the 0x3c2cc fill writer family). Ship: human click
-sticks (pin: order cell X, advance to completion, itemCells entry == X,
-AI path unchanged); boost law pinned from vendor data or cited code,
-NOT from the user law alone (user law grades it). THEN in queue order:
-tSEL-GREY (D38-1: tile turns grey when a project is selected ON it —
-missing), tPROJ-ETA (D38-2: upper-right box shows "30 days until
-completion" form — RE-derive wording, number source = remaining build
-cost / stored IND, wrap law per popup text engine), tPROJ-NONE (D38-3:
-completed + no free pop => "No Project" / "(No Free Population)" TWO
-LINES — RE-derive string pair from the info-text table),
-tRESEARCH-EVENT (D38-5: player research completion must NOT auto-pick
-next tech — researchPhase campaign.cpp:1683-1688 auto-assigns cheapest
-for kPlayer; RE-derive vendor behavior: which notice fires (help.txt
-event family) and whether queuedTech stays -1 until click; AI branch
-untouched), tSTARCLICK (D38-6: clicking a known star opens the
-PLANETARY SYSTEM screen, not the planet directly), then tSYSSCR-1
-(D38-7 PHASE: full-RE derivation of the planetary system screen —
-framing, LEFT system display, ALL buttons (8/many correct per user);
-user prefers deriving everything from RE over description-matching;
-start from the window class/shape family census like t426 did for the
-galaxy plaque). DEFERRED by user: black/blue tile tint slightly dark.
-FALLBACK (only if all D38 rows close): the tADJ-BRANCH wake-check
-sentinel — TRIGGER-GATED, do NOT launch on it without a fired trigger.
-
+NEXT tSEL-GREY (D38 item 1, HIGH — USER PLAYTEST 5, verbatim authority
+docs/DECISIONS.md D38: "When a project is selected on a tile, it should turn
+grey, the latest build is missing that"). RE-DERIVE the grey-on-select tile
+rendering from the vendor paint body, NOT from the description: start from the
+paint body FUN_0003bb19..0x3c274 (banked lattice law, planets-ui.md S14) and
+find the SELECT/hilight branch — the cited edge-colour compares (0x3bbd6..
+0x3bc52: class 0->pal 0, 2->117 red, 3->146 green, 4->255 blue, default 12)
+are the UNSELECTED path; the selected path must be a second compare/fill gated
+by the widget's hovered/selected cell (PLANETALLOC +0xac/+0xae analog — the
+port tracks planetCell in ui.cpp and tileHitFor already resolves it). Candidates
+already named and NOT to be re-censused: the grey-ramp FILL selector (pal
+7/8/9/10/13) gated by widget byte +0x18b bit0 (0x3bbcb je 0x3be53) drew ZERO
+pixels in the tPL-V1 witness (planets-ui.md S14) — so grey-on-select is either
+(a) that ramp becoming live once a project is armed, or (b) a distinct
+fill/outline override. Decide between (a) and (b) by reading the paint body's
+gates around 0x3bb19..0x3be53 and by a RUNTIME witness that arms a cell
+(scripts/tPLACE1_witness.sh already walks to a BUILD-popup cell and logs the
+armed cell + class; reuse its Xvfb skeleton, DISP=:97, PID-only kills) and
+dumps the tile pixels before/after arming. Ship: the selected tile greys while
+a project pick is pending on it, and un-greys when the order lands or the pick
+clears (0x3b487/0x3b4ab clear sites); pin the law + mutation-verify. Do NOT
+touch the DEFERRED black/blue tint (user deferred it at D38) — if the grey work
+naturally fixes it, say so in the bank rather than expanding scope.
+THEN in queue order: tPROJ-ETA (D38-2: upper-right box shows the "30 days
+until completion" form — RE-derive wording; number source = remaining build
+cost / stored IND, statusDays + the popup text engine's wrap law),
+tPROJ-NONE (D38-3: completed + no free pop => "No Project" / "(No Free
+Population)" TWO LINES — RE-derive the string pair from the info-text table),
+tRESEARCH-EVENT (D38-5: player research completion must NOT auto-pick the next
+tech — researchPhase campaign.cpp:1683-1688 auto-assigns cheapest for kPlayer;
+RE-derive which vendor notice fires (help.txt event family) and whether
+queuedTech stays -1 until click; AI branch untouched),
+tSTARCLICK (D38-6: clicking a known star opens the PLANETARY SYSTEM screen,
+not the planet directly),
+then tSYSSCR-1 (D38-7 PHASE: full-RE derivation of the planetary system screen
+— framing, the LEFT system display, ALL buttons (8/many correct per user);
+start from the window class/shape family census the way t426 did for the galaxy
+plaque). DEFERRED by user: black/blue tile tint slightly dark.
+FALLBACK (only if all D38 rows close): the tADJ-BRANCH wake-check sentinel —
+TRIGGER-GATED, do NOT launch on it without a fired trigger.
+ORDERING RATIONALE (tSEL-GREY first among the D38 remainder): it is the only
+remaining D38 item that is pure PAINT and therefore derivable from banked asm
+with one runtime witness — no new capture, no user round-trip; the tPLACE-1
+witness skeleton + tileHitFor + armed-cell plumbing it needs all exist as of
+this iteration (docs/re/_wip_t406.md P6/P7), so its marginal cost is the
+lowest of the six. tPROJ-ETA/tPROJ-NONE are string+number derivations that
+share the PLBUILD readout site (planetview.cpp planetViewFor) and are cheaper
+after that site is settled; tRESEARCH-EVENT changes campaign rules (strict-close
+needs the vendor notice text); tSTARCLICK and especially tSYSSCR-1 are the
+largest surfaces and the user explicitly wants tSYSSCR-1 as its own phase.
 (DEMOTED tADJ-BRANCH-4 text follows for history; the queue above is NEXT.)
 tADJ-BRANCH-4 (control-plane wake-check; TRIGGER-GATED — do NOT launch a
 session on this row unless a trigger actually fired; per t178). Both wake
@@ -314,6 +328,64 @@ audit class is spent, and the wake channels are repaired/registered — page LIV
 with 8 rows, rig down pending D41. The only honest queue entry is
 wake-check-on-trigger. Hardware note: do NOT relaunch the rig as a side effect
 of any task; it is D41-gated.
+LANDED tPLACE-1 2026-11-30 (D38 ITEM 4 SHIPPED — STRUCTURES NOW COMPLETE ON
+THE SQUARE THE PLAYER CLICKED, AND THE TERRAIN-BOOST LAW IS CITED, not just
+asserted. Full working log docs/re/_wip_t406.md P1..P7.)
+
+WHAT THE OLD BANKED READING GOT WRONG (this is why the defect survived t406):
+F3/F2b recorded "+0x52 is the completion picker's domain". Reading the ALREADY
+CENSUS'D writer fn 0x38840's internal dispatch (work/r331_disasm.txt — NOT a
+re-census, so t341(2) was respected) shows the opposite for human orders:
+EDX is the CELL word, and the cmd2 leg stores it — 0x38af5 clears +0x52, then
+0x38b12 `mov WORD [esi+0x52],ax` runs when the item-table flag bit 0x2 is CLEAR
+(0x38b05/0x38b0c), plus 0x38b1b writes the item byte into the per-cell slot
+(slotbase = U32[rec+0x10], stride 4). The caller side closes it: msg 0x1c01
+cell-selected leg 0x3b482 passes [widget+0xae] with ECX=2 (cmd 2), and the
+completion tail reads +0x52 (0x3913d) and activates THAT slot (0x3917a `or BYTE
+[slot+2],0x1`), resetting +0x52 at 0x39290. So the vendor records placement AT
+ORDER TIME; the picker (FUN_0003875c) is only the cell-less fallback. cmd 0 is a
+DIFFERENT command (reserves a slot, never touches +0x52/+0x54) — t406's
+"cmd0 gates" label on the arm was a misnomer; the gates are the same legs.
+
+THE BOOST LAW (user law graded against cited code, D38 "red boosts factories,
+blue labs, green agriplots"): it IS the T35 class-cell bonus — a slot adds +1 to
+IND iff its cell class == 2 (@0x38cc4/0x38cce), +1 PROS iff class == 3
+(@0x38cde/0x38cf2), +1 RES iff class == 4 (@0x38d07/0x38d17), each NESTED inside
+the item's own non-zero channel-field test; and the class->COLOUR law
+(planets-ui.md S14, compares 0x3bbd6..0x3bc52) renders 2 RED / 3 GREEN / 4 BLUE.
+planitem.txt rows: FACTORY IND 2, AGRIOPLOT PROS 2, LABORATORY RES 1. Two
+independent witnesses (vendor asm + the playtest) now agree; the +1 MAGNITUDE
+stays a banked-corpus reading, not new capture. The port ALREADY applied the
+bonus — the defect was purely that it assigned the cell itself.
+
+PORT: PlanetState.pendingCell (+0x52 analog) + pendingCellFor; orderProject
+(star,item,cell=-1) stores the cell under the 0x38b12 flag polarity; buildPhase
+uses `orderedOk ? ordered : drawItemCell(ps)` on the dig AND surface legs and
+resets +0x52 at completion; ui.cpp's two order legs pass the clicked tile and
+log "cell N class C"; completion logs "build complete star S item I cell N".
+PINS tests/test_placecell_tplace1.cpp x6 (suite 685/0/0): click sticks to
+completion; cell-less order still uses the picker; class2->IND+1, class4->RES+1,
+class3->PROS+1 each against a same-seed class-0 CONTROL with the other two
+channels pinned unchanged; the AI selector arms with pendingCell == -1 (path
+untouched). Fixture note: a fresh home planet's frontier of checker-legal cells
+covers only part of {0,1,2,3,4} — seed 2024 {0,1,4}, seed 11 {2,3,0} — so the
+boost legs name their seed. MUTATION-VERIFIED: (A) always-picker -> 10 failures
+incl. the click-sticks pin; (B) delete the class-2 +1 -> exactly the red/IND
+pin. Both reverted, suite re-green.
+
+WITNESS scripts/tPLACE1_witness.sh VERDICT PASS (Xvfb :97, seed 5, --campaign
+160): "ui planet popup build cell 5" -> "ui planet project Amoroso I Factory
+(ordered armed cell 5 class 0)" -> "build complete star 13 item 0 cell 5", with
+the logged class matching the app's own `ui planet classes` array at index 5.
+Two harness traps banked the hard way: NEXTTURN's STATE is "1 1" (map-only) so
+the script must Esc twice (planet view -> Planets -> map), and `--campaign 1`
+silently caps the run at turn 1 so the completion line can never land.
+
+LEDGER (strict-close): moves NO row. No OQ row owns the D38 defect rows (same
+disposition as t402..t406/tLISTLABEL-1) — they are queue-row deliverables graded
+when the OWNER re-plays (D38 "ADJ D38 re-test" ask is still pending on the page).
+open=[016,019] UNCHANGED. GATE 0, LEDGER AUDIT OK, LEDGER INDEX OK, game/ clean.
+
 LANDED tADJ-BRANCH-3 2026-11-30 (WAKE-CHECK BOTH-NEGATIVE, THIRD CONSECUTIVE —
 zero writes beyond banking; detail docs/re/_wip_tADJBRANCH3.md W1-W3). W1:
 playcap byte-exact baseline 10,512,108,087 B / 2026-11-26 00:30:25 — no new

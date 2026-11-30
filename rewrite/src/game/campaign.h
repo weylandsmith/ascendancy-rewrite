@@ -95,6 +95,11 @@ struct PlanetState {
     // (FUN_0003f130) runs ONLY on planets with no pending item (caller law
     // 0x3ea: `cmp byte [edx+0x54],0xff; jne skip`).
     int pendingItem = -1;
+    // tPLACE-1: the ORDERED CELL (+0x52 WORD analog, -1 == 0xffff). The vendor
+    // writes it at ORDER time, not at completion: fn 0x38840 cmd2 leg 0x38af5
+    // clears it then 0x38b12 stores the clicked cell for every item WITHOUT
+    // table flag bit 0x2 (docs/re/_wip_t406.md P2/P5). Cell-less items keep -1.
+    int pendingCell = -1;
     int buildAcc = 0;
     // TERRAIN WEIGHT-ROW INDEX (+0x16 analog, income-law.md S10 world-gen):
     // the ctor's `rng % 11` draw (0x23a97/aa8), stored t281 because the cited
@@ -348,6 +353,8 @@ public:
         return static_cast<int>(planets_[star].items.size());
     }
     int pendingItemFor(int star) const { return planets_[star].pendingItem; }
+    // tPLACE-1: the ordered cell (+0x52 analog, -1 == 0xffff).
+    int pendingCellFor(int star) const { return planets_[star].pendingCell; }
     int buildAccFor(int star) const { return planets_[star].buildAcc; }
     // t402: read-only planitem-table row for the PLANETS LIST display law
     // (ui/statuslist.h: item name + COST feed "Building %s%s"). Null out of
@@ -373,16 +380,21 @@ public:
     // t406: the player's owned-tech vector for the PROJECT LIST membership
     // law (ui/planetview.h; requiresAvailable gate, income-law.md S4).
     const std::vector<bool>& playerTechs() const { return ownedTech[kPlayer]; }
-    // t406 PROJECT SET (ui/planetview.h PROJECT-SET LAW, fn 0x38840 cmd0
-    // legs 0x388e2/0x388ec/0x388f7 verbatim): arm pendingItem iff (a) the
-    // queue is empty, (b) item < 39, (c) free pop >= item UPOP. The ACC
-    // word is NOT touched (resets live at completion 0x39290 / worldgen
-    // 0x37f8d); the CELL stays the cited completion picker (t43). Returns
-    // false (silent reject, vendor shape) on any gate failure. Player-only:
-    // the vendor legs are reachable only through the planet-window UI
-    // messages (t342 S2.7) and the selector never runs here for kPlayer
-    // (t341 gate).
-    bool orderProject(int star, int item);
+    // t406 PROJECT SET (ui/planetview.h PROJECT-SET LAW) + tPLACE-1 CELL LAW.
+    // Gates (fn 0x38840 0x388e2/0x388ec/0x388f7 verbatim): arm iff (a) the
+    // queue is empty, (b) item < 39, (c) free pop >= item UPOP. The ACC word
+    // is NOT touched (resets live at completion 0x39290 / worldgen 0x37f8d).
+    // tPLACE-1: `cell` is the clicked square (widget +0xae analog) and is
+    // STORED at order time into pendingCell (+0x52) for every item WITHOUT
+    // table flag bit 0x2 — 0x38af5 clears +0x52 then 0x38b12 stores the cell
+    // (docs/re/_wip_t406.md P2/P5). Completion then activates THAT cell
+    // (0x3917a `or BYTE [slot+2],0x1` reads +0x52); the picker is the
+    // fallback ONLY when +0x52 == 0xffff (cell-less items, governor/gift
+    // arms, and the AI selector path). Returns false (silent reject, vendor
+    // shape) on any gate failure. Player-only: the vendor legs are reachable
+    // only through the planet-window UI messages (t342 S2.7) and the selector
+    // never runs here for kPlayer (t341 gate).
+    bool orderProject(int star, int item, int cell = -1);
     // Public +0x4a analog for tests/UI (income-law.md S10 seed law).
     int popCapAt(int star) const { return storedCapFor(star); }
     // Per-planet channel words +0x44/+0x46/+0x48 incl. the t45 governor

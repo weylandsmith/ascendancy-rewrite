@@ -1233,6 +1233,18 @@ void Campaign::buildPhase() {
                 // queue into one): lowest free non-rock — keeps
                 // itemCells/channelAccFor in sync [documented default,
                 // degenerate case only].
+                // tPLACE-1: the vendor's completion tail reads +0x52 (0x3913d)
+                // and activates/resets THAT slot (0x3917a / 0x39156..0x39164);
+                // the picker (FUN_0003875c) is only reached when the order left
+                // +0x52 == 0xffff (cell-less items, selector/gift arms). So a
+                // human-ordered cell WINS and is used verbatim; the t43 picker
+                // law below governs the fallback.
+                const int ordered = ps.pendingCell;
+                const bool orderedOk = ordered >= 0 &&
+                                       ordered < int(ps.cellClasses.size()) &&
+                                       (itemIsSurface(ps.pendingItem)
+                                            ? (ordered < ps.surfaceCells)
+                                            : true);
                 if (ps.pendingItem == 38) {
                     // t203 DIG COMPLETION (completion tail 0x3913b..0x3917a
                     // verbatim + checker rule D 0x38533): the dig PLACES on a
@@ -1245,7 +1257,7 @@ void Campaign::buildPhase() {
                     // -1, or the drawn slot already lost its bit): the
                     // activator reads non-rock -> normal activation tail
                     // 0x3917a, item STANDS, no grant [faithful: slot view].
-                    const int cell = drawItemCell(ps);  // rock-only set
+                    const int cell = orderedOk ? ordered : drawItemCell(ps);
                     if (cell >= 0 && (ps.cellClasses[cell] & 8)) {
                         ps.cellClasses[cell] &= ~8;      // 0x39156
                         ps.items.pop_back();             // 0x39164 slot freed
@@ -1254,7 +1266,7 @@ void Campaign::buildPhase() {
                         ps.itemCells.push_back(cell);    // 0xffff = unplaced
                     }                        // view keeps items/itemCells 1:1
                 } else if (itemIsSurface(ps.pendingItem)) {
-                    int cell = drawItemCell(ps);
+                    int cell = orderedOk ? ordered : drawItemCell(ps);
                     if (cell < 0) {
                         std::vector<char> used(ps.surfaceCells, 0);
                         for (size_t k = 0; k < ps.items.size() - 1; ++k)
@@ -1322,7 +1334,16 @@ void Campaign::buildPhase() {
                         " is complete on " + pname + ".", static_cast<int>(s)});
                     completionNotice = true;  // 0x39131: event01 ran this tick
                 }
+                // tPLACE-1 witness hook: name the cell the build ACTUALLY took
+                // (0x3913d reads +0x52; -1 = the picker path for cell-less
+                // orders). Console-only, zero gameplay effect.
+                std::printf("build complete star %d item %d cell %d\n", s,
+                            ps.pendingItem, ps.itemCells.empty()
+                                ? -2
+                                : ps.itemCells[ps.itemCells.size() - 1]);
+                std::fflush(stdout);
                 ps.pendingItem = -1;
+                ps.pendingCell = -1;  // 0x39290 +0x52 := 0xffff
                 ps.buildAcc = 0;
             }
             // tEVENTS-1: the edge gate runs on the pending path too
@@ -1655,10 +1676,10 @@ void Campaign::buildPhase() {
     }
 }
 
-bool Campaign::orderProject(int star, int item) {
-    // t406 PROJECT SET — fn 0x38840 cmd0 gates, verbatim order (see header;
-    // citations docs/re/_wip_t406.md F3). Silent reject = the vendor shape
-    // (recalc + return; SOUNDCHANNEL 0 on every PLANETALLOC child).
+bool Campaign::orderProject(int star, int item, int cell) {
+    // t406 PROJECT SET — fn 0x38840 cmd2 gates, verbatim order (see header;
+    // citations docs/re/_wip_t406.md F3 + P2/P5). Silent reject = the vendor
+    // shape (recalc + return; SOUNDCHANNEL 0 on every PLANETALLOC child).
     if (star < 0 || star >= int(planets_.size())) return false;
     if (item < 0 || item >= 39) return false;                       // 0x388ec
     PlanetState& ps = planets_[star];
@@ -1667,9 +1688,15 @@ bool Campaign::orderProject(int star, int item) {
     if (!pi) return false;
     const int freePop = static_cast<int>(ps.pop) - usedPopFor(star); // 0x388f7
     if (freePop < pi->upop) return false;                           // 0x38922
-    // 0x38b26: +0x54 := item. The +0x52 cell word is the completion
-    // picker's domain (t43); the acc word is untouched (resets 0x39290).
+    // 0x38b26: +0x54 := item; the acc word is untouched (resets 0x39290).
+    // tPLACE-1 +0x52 LAW (0x38af5 clears, 0x38b12 stores the cell ONLY when
+    // table flag bit 0x2 is clear): the human click's cell is RECORDED AT
+    // ORDER TIME. Cell-less items (flags & 0x2) keep -1 (== 0xffff) and take
+    // the picker at completion; a surface item ordered with no cell (-1) also
+    // falls back to the picker [port default — the vendor UI always supplies
+    // one for bit-0x2-clear items, checker 0x3830c runs first at 0x3b43d].
     ps.pendingItem = item;
+    ps.pendingCell = (pi->flags & 0x2) ? -1 : cell;
     return true;
 }
 

@@ -148,6 +148,7 @@ add_executable(run_tests
   tests/test_statuslaw_t388.cpp
   tests/test_statuslist_t402.cpp
   tests/test_planetview_t406.cpp
+  tests/test_placecell_tplace1.cpp
   tests/test_planetview_t418b.cpp
   tests/test_humanbuild_thb1.cpp
   tests/test_tileoverlay_tpf3b.cpp
