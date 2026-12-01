@@ -19,16 +19,31 @@ int projectBoxDays(int cost, int acc, int ind) {
 }
 
 std::vector<std::string> projectBoxLines(const ascend::game::Campaign& camp,
-                                         int star, bool pickArmed) {
-    // ARMED leg 0x3cf56..0x3cf91: a list pick awaits the tile click.
-    if (pickArmed) return {"Pick a Location"};
+                                         int star, int armedItem) {
+    // ARMED leg 0x3cf56..0x3cf91 + the F9 fallthrough: widget BYTE[+0xab] !=
+    // 0xff draws the ARMED ITEM'S NAME as line 1 (name stash 0x3d096..0x3d0c1
+    // runs with byte[S+0x68]=armed item) and "Pick a Location" as line 2.
+    if (armedItem >= 0) {
+        const auto* ai = camp.planetItem(armedItem);
+        if (!ai) return {"No Project"};  // refuse-not-crash
+        return {ai->name, "Pick a Location"};
+    }
     const int item = camp.pendingItemFor(star);
-    if (item < 0) return {"No Project"};  // default leg 0x3cf41
+    if (item < 0) {
+        // IDLE arm 0x3d143: line 1 "No Project" (getter 36); line 2 getter(40)
+        // iff WORD[PL+0x42]==WORD[PL+0x4c] (pop==used, 0x3d148; jne 0x3d150
+        // skips it). THE D38-3 TWO-LINE SHAPE.
+        if (projectBoxNoFreePop(camp, star))
+            return {"No Project", "(No Free Population)"};
+        return {"No Project"};  // default leg 0x3cf41
+    }
     const auto* it = camp.planetItem(item);
     if (!it) return {"No Project"};       // refuse-not-crash
     std::vector<std::string> lines{it->name};  // name draw is UNGATED (F7)
     // FLAGS gate 0x3cfc0..0x3cfd2: WORD[0x73e46 + item*40] & 0x20 skips the
-    // ETA leg entirely (special one-shot items; no normal structure).
+    // ETA leg entirely (special one-shot items; no normal structure). The
+    // vendor's line-2 stack buffer stays STALE there (t428 witness B saw
+    // nothing); the port renders name-only — honest residual.
     if ((it->flags & 0x20) != 0) return lines;
     const auto cw = camp.channelWordsFor(star);
     const int days = projectBoxDays(it->cost, camp.buildAccFor(star), cw.ind);
@@ -39,6 +54,20 @@ std::vector<std::string> projectBoxLines(const ascend::game::Campaign& camp,
                         // getter(38) + plural pair getter(28)/getter(29)
                         // at 0x3cfdc..0x3d004
     return lines;
+}
+
+int projectBoxLine2Y(const ascend::game::Campaign& camp, int star,
+                     int armedItem) {
+    // Draw1 ebx anchors, cited: 0x3d133 mov ebx,0x50 (armed/ordered line 2,
+    // joined via jmp 0x3d17f) and 0x3d162 mov ebx,0x19 (idle no-pop line 2);
+    // 0x2f8a0 adds ebx to the rect y0 (0x2f935..0x2f94f rect copy).
+    if (armedItem >= 0) return 80;
+    const int item = camp.pendingItemFor(star);
+    if (item < 0)
+        return projectBoxNoFreePop(camp, star) ? 25 : -1;
+    const auto* it = camp.planetItem(item);
+    if (!it || (it->flags & 0x20) != 0) return -1;  // stale-buffer arm
+    return 80;
 }
 
 bool projectBoxNoFreePop(const ascend::game::Campaign& camp, int star) {

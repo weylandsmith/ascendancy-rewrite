@@ -110,22 +110,33 @@ TEST(projbox_eta_lines_tprojeta) {
     const int star = homeStar(*camp);
     CHECK(star >= 0);
     if (star < 0) return;
-    // Idle: "No Project" (getter 36), ONE line.
+    // Idle: line 1 "No Project" (getter 36). tPROJ-NONE F9: line 2
+    // "(No Free Population)" appears IFF pop == used (0x3d148); the seeded
+    // home world has free pop, so ONE line here — the pair is pinned in
+    // projbox_nofreepop_pair_tprojnone below.
     CHECK(camp->pendingItemFor(star) < 0);
-    auto idle = au::projectBoxLines(*camp, star, false);
-    CHECK(idle.size() == 1);
+    auto idle = au::projectBoxLines(*camp, star, -1);
     CHECK(!idle.empty() && idle[0] == "No Project");
-    // Armed (a list pick awaits the tile click): getter 37 verbatim.
-    auto armed = au::projectBoxLines(*camp, star, true);
-    CHECK(armed.size() == 1);
-    CHECK(!armed.empty() && armed[0] == "Pick a Location");
+    CHECK(idle.size() == (au::projectBoxNoFreePop(*camp, star) ? 2u : 1u));
+    // Armed (a list pick awaits the tile click): F9 — line 1 = the ARMED
+    // ITEM'S NAME (name stash 0x3d0c1 runs in the armed arm too), line 2 =
+    // getter 37 "Pick a Location" verbatim.
+    auto armed = au::projectBoxLines(*camp, star, 0);
+    CHECK(armed.size() == 2);
+    if (armed.size() == 2) {
+        const auto* fac0 = camp->planetItem(0);
+        CHECK(armed[0] == (fac0 ? fac0->name : std::string("?")));
+        CHECK(armed[1] == "Pick a Location");
+    }
+    CHECK(au::projectBoxLine2Y(*camp, star, 0) == 80);  // ebx=0x50 at 0x3d133
     // Order Factory (cost 30, flags bit 0 only): name + ETA line. Set pop
     // first (tPF-6b trap: a zero-pop fixture makes the free-pop leg vacuous).
     auto& ps = const_cast<ag::PlanetState&>(camp->planetAt(star));  // t204
     ps.pop = 5;
     CHECK(camp->orderProject(star, 0));
-    auto lines = au::projectBoxLines(*camp, star, false);
+    auto lines = au::projectBoxLines(*camp, star, -1);
     CHECK(lines.size() == 2);
+    CHECK(au::projectBoxLine2Y(*camp, star, -1) == 80);  // ordered arm -> 0x50
     if (lines.size() == 2) {
         const auto* fac = camp->planetItem(0);
         CHECK(lines[0] == (fac ? fac->name : std::string("?")));
@@ -139,7 +150,7 @@ TEST(projbox_eta_lines_tprojeta) {
         if (cw0.ind > 0 && fac) {
             auto& psx = const_cast<ag::PlanetState&>(camp->planetAt(star));
             psx.buildAcc = fac->cost - cw0.ind;
-            const auto one = au::projectBoxLines(*camp, star, false);
+            const auto one = au::projectBoxLines(*camp, star, -1);
             CHECK(one.size() == 2);
             if (one.size() == 2)
                 CHECK(one[1] == "1 day until completion");
@@ -187,17 +198,95 @@ TEST(projbox_no_progress_leg_tprojeta) {
     // fixture would need campaign internals the law module does not own.)
 }
 
+TEST(projbox_nofreepop_pair_tprojnone) {
+    // D38 item 3 (USER PLAYTEST 5 verbatim): "When the project has been
+    // completed, and you go to the planet, the current project indicator in
+    // the upper right should say 'No Project (No Free Population)' (split
+    // across two lines)". Vendor law (docs/re/_wip_tPROJNONE.md F0-F9):
+    // idle arm 0x3d143 tests WORD[PL+0x42]==WORD[PL+0x4c]; EQUAL -> draw
+    // getter(40) "(No Free Population)" at y-anchor 25 (0x3d162 ebx=0x19),
+    // fall through 0x3d186 -> draw getter(36) "No Project" at y-anchor 10
+    // (0x3d18b ebx=0xa). UNEQUAL (free pop) -> jne 0x3d150, ONE line. No
+    // wrap involved: bound = x1-x0 = 169 px (windows.txt 463,8..632,106)
+    // > 99/109 px measured string widths (smfont/bigfont .fnt advances).
+    REQUIRE_DATA();
+    auto camp = seededCampaign();
+    CHECK(camp.has_value());
+    if (!camp) return;
+    const int star = homeStar(*camp);
+    if (star < 0) { CHECK(!"home star"); return; }
+    auto& ps = const_cast<ag::PlanetState&>(camp->planetAt(star));  // t204
+    const int used = camp->usedPopFor(star);
+    // HALF 1 — pop == used (the D38 state): the TWO-LINE PAIR, in draw order
+    // line1 "No Project" (anchor 10) / line2 "(No Free Population)" (25).
+    ps.pop = double(used);
+    CHECK(camp->pendingItemFor(star) < 0);
+    CHECK(au::projectBoxNoFreePop(*camp, star));
+    const auto pair = au::projectBoxLines(*camp, star, -1);
+    CHECK(pair.size() == 2);
+    if (pair.size() == 2) {
+        CHECK(pair[0] == "No Project");               // getter(36), 0x3d18b
+        CHECK(pair[1] == "(No Free Population)");     // getter(40), 0x3d152
+        CHECK(pair[1].find('\n') == std::string::npos);  // F0: NO embedded
+        // newline — the split is TWO DRAW CALLS, not a wrapped string.
+    }
+    CHECK(au::projectBoxLine2Y(*camp, star, -1) == 25);  // ebx=0x19 @ 0x3d162
+    // HALF 2 — free pop exists: the jne 0x3d150 leg, ONE line only.
+    ps.pop = double(used + 1);
+    CHECK(!au::projectBoxNoFreePop(*camp, star));
+    const auto one = au::projectBoxLines(*camp, star, -1);
+    CHECK(one.size() == 1);
+    CHECK(!one.empty() && one[0] == "No Project");
+    CHECK(au::projectBoxLine2Y(*camp, star, -1) == -1);  // no second draw
+    // The predicate is pop==used EXACTLY (0x3d148 cmp/jne), not >=: overshoot
+    // (pop > used, reachable via growth past a demolished cap) does NOT draw
+    // the line — equality is equality.
+    ps.pop = double(used + 2);
+    CHECK(!au::projectBoxNoFreePop(*camp, star));
+    ps.pop = double(used);
+    CHECK(au::projectBoxNoFreePop(*camp, star));
+}
+
+TEST(projbox_paint_wiring_tprojnone) {
+    // The paint site draws line 2 from the CITED anchor law, not a guess:
+    // projectBoxLine2Y(camp, planetStar, planetPick) feeding pb.y0 + anchor,
+    // and the tPROJ-ETA labelled guess pb.y1-14 is gone. Statement-anchored
+    // (tESC-1 law: anchor the CALL, comments are not evidence).
+    const std::string kUi = readFile(kRepo + "/rewrite/src/ui/ui.cpp");
+    if (kUi.empty()) { CHECK(!"ui.cpp unreadable"); return; }
+    CHECK(kUi.find("projectBoxLine2Y(camp, planetStar, planetPick)") !=
+          std::string::npos);
+    CHECK(kUi.find("pb.y0 + (y2 > 0 ? y2 : 80), ln2, false,") !=
+          std::string::npos);
+    CHECK(kUi.find("pb.y1 - 14, ln2") == std::string::npos);
+    // The law module owns the anchors (0x3d162 ebx=0x19=25, 0x3d133
+    // ebx=0x50=80) — deleting either anchor must fail this pin.
+    const std::string kLaw = readFile(kRepo + "/rewrite/src/ui/projbox.cpp");
+    if (kLaw.empty()) { CHECK(!"projbox.cpp unreadable"); return; }
+    CHECK(kLaw.find("return projectBoxNoFreePop(camp, star) ? 25 : -1;") !=
+          std::string::npos);
+    CHECK(kLaw.find("return {\"No Project\", \"(No Free Population)\"};") !=
+          std::string::npos);
+}
+
 TEST(projbox_paint_wiring_tprojeta) {
     const std::string kUi = readFile(kRepo + "/rewrite/src/ui/ui.cpp");
     if (kUi.empty()) { CHECK(!"ui.cpp unreadable"); return; }
-    // The box body is the single string source: the paint site CALLS the law.
-    CHECK(kUi.find("projectBoxLines(camp, planetStar, planetPick >= 0)") !=
+    // The box body is the single string source: the paint site CALLS the law
+    // (tPROJ-NONE: armed item id passes through, -1 = idle).
+    CHECK(kUi.find("projectBoxLines(camp, planetStar, planetPick)") !=
           std::string::npos);
-    // The second line draws only when the law produced one, at the panel
-    // bottom, and the statement is not a comment (tESC-1 anti-comment law:
-    // anchor on the draw call, not the constant).
+    // The second line draws only when the law produced one, at the CITED
+    // anchor from projectBoxLine2Y (0x3d133 ebx=0x50 / 0x3d162 ebx=0x19),
+    // and the statement is not a comment (tESC-1 anti-comment law: anchor
+    // on the draw call, not the constant). The old labelled-guess anchor
+    // pb.y1-14 must be GONE.
     CHECK(kUi.find("if (boxLines.size() > 1) {") != std::string::npos);
-    CHECK(kUi.find("pb.y1 - 14, ln2, false, kText") != std::string::npos);
+    CHECK(kUi.find("projectBoxLine2Y(camp, planetStar, planetPick)") !=
+          std::string::npos);
+    CHECK(kUi.find("pb.y0 + (y2 > 0 ? y2 : 80), ln2, false,") !=
+          std::string::npos);
+    CHECK(kUi.find("pb.y1 - 14, ln2") == std::string::npos);
     // The hard-coded "No Project" default for THIS panel is gone: the only
     // remaining literal in the strip block region is inside comments, so the
     // draw statement must take pj from boxLines instead.

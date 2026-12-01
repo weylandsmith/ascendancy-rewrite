@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T14:40
+updated: 2026-11-30T21:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,33 +233,28 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPROJ-NONE (D38 item 3, HIGH — USER PLAYTEST 5 verbatim authority
-docs/DECISIONS.md D38: "When the project has been completed, and you go to the
-planet, the current project indicator in the upper right should say 'No Project
-(No Free Population)' (split across two lines)"). tPROJ-ETA ALREADY CITED the
-half this row needs: the append SITE 0x3d143/0x3d152 (getter(40) "(No Free
-Population)" appended at buffer+4 iff WORD[PL+0x42]==WORD[PL+0x4c], i.e.
-pop==used) and the predicate are banked in docs/re/planets-ui.md S22 +
-docs/re/_wip_tPROJETA.md F3, and the law module rewrite/src/ui/projbox.h
-exposes projectBoxNoFreePop(). THE REMAINING QUESTION IS THE RENDER SHAPE:
-the vendor appends into ONE draw call at 0x2fb38, so "split across two lines"
-is either (a) a wrap the vendor's text primitive performs at the panel width,
-or (b) the getter(40) string itself carries the break — READ getter(40)'s
-raw bytes in the static.txt pool (extracted/ascend00/static.txt slot 40,
-payload offset via the pool law) for an embedded newline/control, and read
-the draw call 0x2fb38's wrap behaviour (does it split on width? find its
-line-break leg). If neither exists statically, the honest negative is
-"one line, appended, no wrap law found" — record it, and the two-line shape
-becomes a ruling row (q9 — q0..q8 are live as of tSEL-GREY; scripts/
-tADJ_ruling_page.py, verify grep -o 'name=q[0-9]'
-work/r1/d1page/index.html). Do NOT ship the two-line render before the wrap
-law or a ruling lands. SHIP-READY once decided: ui.cpp's PLBUILD block
-already draws boxLines[1] at pb.y1-14; a third line follows the same shape.
-THEN in queue order: tRESEARCH-EVENT (D38-5: player research completion must
-NOT auto-pick the next tech — researchPhase campaign.cpp:1683-1688
-auto-assigns cheapest for kPlayer; RE-derive which vendor notice fires
-(help.txt event family) and whether queuedTech stays -1 until click; AI
-branch untouched),
+NEXT tRESEARCH-EVENT (D38 item 5, HIGH — USER PLAYTEST 5 verbatim authority
+docs/DECISIONS.md D38: "there was no event popup when a research item was
+complete, it instead auto-selected another technology to research"). The
+rewrite's DEFECT is already located: researchPhase campaign.cpp:1683-1688
+auto-assigns the cheapest available tech to kPlayer whenever the queue is
+empty (the kBuildOrder auto-queue family — campaign.cpp:1542 `if (!aiPick)
+continue` says the VENDOR selector never runs on human planets, so the
+player-side auto-pick has NO vendor counterpart; the tLISTLABEL-1 note at
+DECISIONS.md already flagged the build-side twin as a port default with no
+vendor law). DERIVE, do not invent: (1) the vendor NOTICE on player research
+completion — help.txt event family + the events_ push sites 0x43b50-adjacent
+(aicode.md SA_ ability census is the map; the completion event is eventNN or
+the "granted free tech" family campaign.cpp:859 — find the VENDOR site that
+pushes a research-completion notice for the HUMAN player and whether it also
+picks a next tech); (2) whether the vendor queue simply goes IDLE (queuedTech
+= -1 until the player opens the research screen — research.txt/help.txt
+text is the evidence) and what the research screen shows while idle; (3) the
+AI branch stays UNTOUCHED (selector laws income-law.md S-T341/T342). SHIP
+only after (1)+(2) are cited: remove the kPlayer auto-pick, push the cited
+notice event. The notice MODAL already exists (tEVENTS-1, ui.cpp ~789, EVENT
+buttons 70,320-180,345 / 275,320-385,345) — wiring a new event into it is the
+cheap path. THEN in queue order:
 tSTARCLICK (D38-6: clicking a known system opens the PLANETARY SYSTEM screen,
 not the planet directly),
 then tSYSSCR-1 (D38-7 PHASE: full-RE derivation of the planetary system screen
@@ -280,15 +275,72 @@ trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 `^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
-ORDERING RATIONALE (tPROJ-NONE next): tPROJ-ETA landed this iteration and
-settled the box's ENTIRE vocabulary, its table (static.txt planwin #36-40),
-and the days law — tPROJ-NONE is now the cheapest remaining derivable D38
-item because only ONE question is left (the two-line render shape), and its
-predicate + append site are already cited. tRESEARCH-EVENT changes campaign
-rules and needs the vendor notice text before strict-close allows any code;
-tSTARCLICK and especially tSYSSCR-1 are the largest surfaces and the user
-explicitly wants tSYSSCR-1 as its own phase. tSEL-GREY stays out of the
-derivable set (residual is the q8 ruling, not an RE gap).
+ORDERING RATIONALE (tRESEARCH-EVENT next): tPROJ-NONE LANDED this iteration
+(the last open D38 derivable item — items 1 blocked on q8, 3 landed, 4 landed
+tPLACE-1; 5/6/7 remain in user-stated queue order and 5 is the smallest: one
+event-push site + deleting a port-default auto-pick, vs tSTARCLICK's screen
+routing and tSYSSCR-1's whole-screen phase). D38 item 2's tPROJ-ETA and item
+3's tPROJ-NONE together settled the ENTIRE Current-Project box.
+LANDED tPROJ-NONE 2026-11-30 (D38 ITEM 3 SHIPPED AT CITED LAW — THE
+TWO-LINE "No Project / (No Free Population)" IS THE VENDOR LAW, AND IT IS TWO
+DRAW CALLS, NOT A WRAP. Working log docs/re/_wip_tPROJNONE.md F0-F10; durable
+law docs/re/planets-ui.md S23. Adopted-and-finished the prior killed session's
+F0-F4 (its _wip file was the dirty tree at session start).
+
+PRECONDITIONS: playcap byte-exact at baseline 10,512,108,087 B / mtime
+2026-11-26 00:30:25 => no new sitting, r1_t85g_sitting.py correctly NOT run.
+Dirty tree at start = the prior session's _wip_tPROJNONE.md (adopted).
+
+WHAT WAS PROVEN (static disasm + measured widths + runtime witness; zero
+capture):
+1. THE TWO-LINE SHAPE (0x3d143..0x3d1b7, full esp-accounted trace): the idle
+   no-project arm tests WORD[PL+0x42]==WORD[PL+0x4c] (pop==used); EQUAL draws
+   getter(40) "(No Free Population)" at Y-ANCHOR 25 (ebx=0x19, 0x3d162) THEN
+   falls through 0x3d186 into the getter(36) "No Project" draw at anchor 10
+   (ebx=0xa) — TWO independent centre draws (flags 2, ink -1->0xf3, bound 0).
+   UNEQUAL -> jne 0x3d150, one line. The tPROJ-ETA "appended at buffer+4" note
+   is REFUTED: the movsd x5 at 0x3d181 copies the widget RECT into template
+   0x7d3aa, not text. getter(40)'s raw bytes carry NO break char (static.txt
+   slot 40).
+2. THE TEXT PRIMITIVE 0x2fb38 (ecx=TEXT proved via the 0x788ab clone scan;
+   ebx=Y-anchor added to rect y0 by 0x2f8a0's rect copy 0x2f935..0x2f94f;
+   W-rect x0@+0xc/x1@+0x14 — the same 20-byte widget+4 block the blit arg-map
+   shp.md S12 uses). bound<1 recomputes to x1-x0 = 169 px for PLBUILD
+   (windows.txt 463,8..632,106); the greedy word-wrap 0x2fc0e CANNOT fire —
+   widest box string "(No Free Population)" measures 99 px (smfont) / 109 px
+   (bigfont) (.fnt advance==width sums). NO WRAP LAW, NO RULING NEEDED (q9
+   NOT opened).
+3. FULL ARM TABLE (F9): line1 anchor 10 = name-stash [frame+0x44] (getter(36)
+   idle / planitem name30 0x73e40+item*40+0xa stored 0x3d0c1 in BOTH armed and
+   ordered arms); line2 anchor 80 = the sprintf buffer (ETA / "No Progress" /
+   "Pick a Location", joined via jmp 0x3d141->0x3d17f). REFINES tPROJ-ETA: the
+   ARMED arm draws the armed item's NAME + "Pick a Location" (was: name-less);
+   the FLAGS&0x20 ordered arm leaves the line-2 buffer STALE (t428 witness B);
+   the ETA anchor 0x50 is now CITED (tPROJ-ETA's pb.y1-14 labelled guess
+   retired -> pb.y0+80).
+4. SHIPPED: projbox.{h,cpp} idle arm returns {"No Project","(No Free
+   Population)"} iff pop==used; projectBoxLine2Y (25 idle-pair / 80
+   armed-ordered / -1 none); armed arm {name,"Pick a Location"}; ui.cpp draws
+   line2 at pb.y0 + cited anchor. SUITE 692/0 (pins
+   projbox_nofreepop_pair_tprojnone + projbox_paint_wiring_tprojnone + the
+   re-scoped tPROJETA pins). MUTATION scripts/tPROJNONE_mutate.sh 6/6 CAUGHT
+   (drop-pair, invert-predicate, anchor 25->80, paint-guess restore, armed-
+   name-drop, anchor 80->25), restore md5-verified, after-restore 692/0/0.
+   WITNESS scripts/tPROJNONE_witness.sh VERDICT PASS (seed 5: order Factory
+   on Amoroso I pop=2/used=1 -> completion makes pop==used -> re-enter planet
+   view -> 'ui planet projectbox "(No Free Population)"' logged, round 4).
+LEDGER (strict-close): moves NO OPEN-QUESTIONS row (D38 items live in the
+DECISIONS.md playtest queue; same disposition as tPLACE-1/tPROJ-ETA);
+open=[016,019] UNCHANGED. No new ruling row needed (the two-line question the
+prior session flagged as possible-q9 is ANSWERED statically).
+WITNESS-HARNESS LAWS LEARNED (banked F10; candidate for the witness skill):
+Escape on the MAP QUITS (tPF-1d) and a completion NOTICE swallows the FIRST
+Escape as dismiss — blind double-Escape after a build-complete day KILLS the
+app (two witness deaths before the fix); dismiss notices via the OK rect
+330,332 and press Escape only from a known non-map screen. Needle must be
+POSITIONAL (after the newest home-planet entry): 'build complete ... item 0'
+also fires for AI colonies whose boxes render the same string.
+
 LANDED tPROJ-ETA 2026-11-30 (D38 ITEM 2 SHIPPED AT CITED LAW — THE BOX'S ETA
 STRING AND NUMBER ARE BOTH DERIVED, AND t428's "NO DAYS LINE" WITNESS IS
 RESOLVED AS THE EXCEPTION ARM. Working log docs/re/_wip_tPROJETA.md F1-F8;

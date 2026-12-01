@@ -2762,7 +2762,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // a labelled port choice.
                     const Rect& pb = kPlanetPanels[4].rect;
                     const auto boxLines =
-                        projectBoxLines(camp, planetStar, planetPick >= 0);
+                        projectBoxLines(camp, planetStar, planetPick);
                     std::string pj = boxLines.empty() ? "?" : boxLines[0];
                     if (sp.projectItem >= 0 && camp.planetItem(sp.projectItem)) {
                         if (planitemLib.count() == 40) {
@@ -2776,11 +2776,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     txt.draw(ren,
                              (pb.x0 + pb.x1) / 2 - txt.width(pj, false) / 2,
                              pb.y0 + 10, pj, false, kText);
+                    // tPROJ-NONE F9: line-2 anchor is CITED, not a guess —
+                    // draw1 ebx=0x50 (armed/ordered, 0x3d133) or ebx=0x19
+                    // (idle no-pop pair, 0x3d162), added to the rect y0 by
+                    // 0x2f8a0's rect copy (0x2f935..0x2f94f). The vendor
+                    // draws line 2 FIRST then line 1 (fall-through 0x3d186);
+                    // order is irrelevant for opaque text.
                     if (boxLines.size() > 1) {
                         const std::string& ln2 = boxLines[1];
+                        const int y2 =
+                            projectBoxLine2Y(camp, planetStar, planetPick);
                         txt.draw(ren, (pb.x0 + pb.x1) / 2 -
                                            txt.width(ln2, false) / 2,
-                                 pb.y1 - 14, ln2, false, kText);
+                                 pb.y0 + (y2 > 0 ? y2 : 80), ln2, false,
+                                 kText);
                         // Witness line (once per rendered string).
                         static std::set<std::string> sLoggedEta;
                         if (!sLoggedEta.count(ln2)) {

@@ -920,11 +920,62 @@ rightmost panel at the top of this screen is the Current Project area."
   labelled clamp-at-0 in statusDays was refuted; pinned both ways).
 - SHIPPED: rewrite/src/ui/projbox.{h,cpp} projectBoxLines/projectBoxDays/
   projectBoxNoFreePop (pure); ui.cpp's PLBUILD paint draws name top + line-2
-  bottom (pb.y1-14) with a once-per-string witness log "ui planet projectbox
-  \"...\""; statusDays clamp fixed. Vendor y-offsets of the two text lines are
-  NOT statically resolved (the pos args are stack copies at 0x2fb38/0x2fed0) —
-  name-top/ETA-bottom is a labelled port choice; the STRINGS and NUMBER are
-  cited. PINS tests/test_projbox_tprojeta.cpp x5 (days law incl. the clamp,
-  idle/armed/ordered strings, singular "1 day until completion" exact, the
-  bit-5 census == 4, paint wiring + anti-hard-code + gate statement);
-  mutation scripts/tPROJETA_mutate.sh; witness scripts/tPROJETA_witness.sh.
+  with a once-per-string witness log "ui planet projectbox \"...\"";
+  statusDays clamp fixed. PINS tests/test_projbox_tprojeta.cpp (days law incl.
+  the clamp, idle/armed/ordered strings, singular "1 day until completion"
+  exact, the bit-5 census == 4, paint wiring + anti-hard-code + gate
+  statement); mutation scripts/tPROJETA_mutate.sh; witness
+  scripts/tPROJETA_witness.sh. SUPERSEDED by S23: the two-line y-offsets ARE
+  statically resolved (the tPROJ-ETA "labelled port choice" note and the
+  pb.y1-14 paint guess are both retired by the tPROJNONE esp trace below).
+
+## 23. THE CURRENT-PROJECT BOX IS A THREE-ARM TWO-LINE RENDERER (tPROJNONE,
+## 2026-11-30) — D38 item 3 "No Project (No Free Population)" split across two
+## lines IS the vendor law. Working log docs/re/_wip_tPROJNONE.md F0-F9.
+- THE RENDER IS TWO DRAW CALLS, NOT ONE WRAPPED STRING [verified disasm
+  0x3d143..0x3d1b7, work/ascend_restored.bin base-0]. getter(40)'s raw bytes
+  carry NO newline/control (static.txt slot 40 payload is exactly
+  "(No Free Population)"), and the wrap bound cannot fire (below), so the
+  earlier tPROJ-ETA note "appends getter(40) at buffer+4" is REFUTED — the
+  movsd x5 at 0x3d181/0x3d1b2 copies the WIDGET RECT into the static template
+  0x7d3aa, not text.
+- TEXT PRIMITIVE FUN_0002fb38 regparm: eax=draw struct W, ecx=TEXT (proved:
+  0x2fb48 stores ecx->[esp+8], 0x2fbbf clones it and scans NUL), ebx=Y ANCHOR
+  (added to rect y0 by the per-line draw 0x2f8a0's rect copy 0x2f935..0x2f94f),
+  edx=0, pushes (flags=2 CENTRE, ink=-1->0xf3, screen=0xff, bound=0). bound<1
+  => 0x2fbaa recomputes bound := [W+0x14]-[W+0xc] = x1-x0. Greedy wrap 0x2fc0e
+  breaks at the LAST SPACE (0x2fc2b tracks it); forced break only on 0x0a
+  (0x2fbf8). W rect x0@+0xc y0@+0x10 x1@+0x14 y1@+0x18 (0x2f8a0 clip cmps
+  0x2f973/0x2f98c/0x2f999; the widget+4 20-byte copy is the same block the
+  blit arg-map shp.md S12 uses as a clip rect).
+- THE THREE ARMS (line 1 = draw2 0x3d18b ebx=0xa; line 2 = draw1 0x3d123/
+  0x3d162, falls THROUGH into line 1):
+    IDLE (0x3d143, byte[S+0x68]==0xff): IF WORD[PL+0x42]==WORD[PL+0x4c]
+      (pop==used, 0x3d148) draw getter(40) "(No Free Population)" at y0+25
+      (ebx=0x19, 0x3d162) THEN fall through 0x3d186 to draw getter(36) "No
+      Project" at y0+10. UNEQUAL (free pop) -> jne 0x3d150 skips line 2. THE
+      D38-3 SHAPE, fully derived, no ruling needed.
+    ORDERED: line 1 = planitem name30 (0x73e40+item*40+0xa stashed [S+0x44]
+      at 0x3d0c1), line 2 = ETA sprintf / "No Progress" at y0+80 (ebx=0x50,
+      joined via jmp 0x3d141->0x3d17f). FLAGS&0x20 skips the sprintf (0x3cfd2)
+      leaving the line-2 stack buffer STALE (t428 witness B).
+    ARMED (widget BYTE[+0xab]!=0xff): line 1 = the ARMED ITEM'S NAME (same
+      stash 0x3d0c1 runs armed, bx=0xffff helper 0x3c84c), line 2 = getter(37)
+      "Pick a Location" at y0+80. REFINES tPROJ-ETA's "Pick a Location ONLY".
+- NO-WRAP MEASURED: bound = x1-x0 = 632-463 = 169 px (windows.txt PLBUILD
+  463,8..632,106); widest box string "(No Free Population)" = 99 px (smfont) /
+  109 px (bigfont) by .fnt per-glyph advance sum (fnt.md advance==width). 60+
+  px margin => the greedy wrap 0x2fc0e cannot fire on ANY box string. The
+  .shp font record (slot WORD[0x6fd9c]=44=17np.shp) face is undecoded
+  (tPOPUPLAYOUT residue, measured pitch 12 between the two .fnt faces); the
+  proxy faces bound it, so "wraps" is REFUTED within that bound, "no wrap" is
+  the honest reading.
+- SHIPPED: projbox.{h,cpp} projectBoxLines idle arm returns
+  {"No Project","(No Free Population)"} iff pop==used; projectBoxLine2Y
+  returns the cited anchor (25 idle-pair / 80 armed-ordered / -1 none); the
+  armed arm returns {armed-name,"Pick a Location"}. ui.cpp PLBUILD paint draws
+  line 2 at pb.y0 + projectBoxLine2Y (retires the pb.y1-14 guess). Pins
+  tests/test_projbox_tprojeta.cpp projbox_nofreepop_pair_tprojnone +
+  projbox_paint_wiring_tprojnone; mutation scripts/tPROJNONE_mutate.sh.
+  RESIDUAL: the .shp face's exact glyph widths (does not affect the no-wrap
+  conclusion given the 60px margin).

@@ -1257,3 +1257,22 @@ docs/re/_wip_tPROJETA.md. Item 3 ("No Project / (No Free Population)" two
 lines) is next: its predicate and append site are now cited, only the
 line-break question remains. No ruling needed for these two; re-test on the
 next pushed build.
+
+## LOOP NOTE — D38 item 3 (tPROJ-NONE) derived and shipped at cited law (LOOP, 2026-11-30)
+
+Your "No Project (No Free Population)" two-line ask IS the vendor law, and it
+is NOT a wrapped string — the vendor makes TWO centred draw calls: "No
+Project" at y+10, and when the colony has no free population an additional
+"(No Free Population)" line at y+25 (planet box body 0x3d143..0x3d1b7; the
+predicate WORD[PL+0x42]==WORD[PL+0x4c] tPROJ-ETA already cited). The earlier
+"appended into one draw call" note was wrong (the movsd x5 copies the widget
+RECT, not text), and no wrap is involved: the wrap bound is the panel width
+(169 px) and the widest string measures 99/109 px, so the vendor's greedy
+word-wrap cannot fire there. The same trace resolved the box's whole line-2
+anchor law (ETA/"Pick a Location" at y+80 — the tPROJ-ETA "labelled guess"
+pb.y1-14 is retired) and REFINES one detail: while a build pick is armed the
+box shows the armed item's NAME plus "Pick a Location", not just the latter.
+Shipped: projbox.{h,cpp} + the paint site; pins 692/0, mutations 6/6 caught
+(scripts/tPROJNONE_mutate.sh). Working log docs/re/_wip_tPROJNONE.md F0-F9;
+law docs/re/planets-ui.md S23. No ruling needed; re-test on the next pushed
+build.

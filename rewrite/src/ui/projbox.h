@@ -31,12 +31,36 @@
 //             t428 "witness B shows no days line" tension: t1086's box held
 //             Scientist Takeover — the exception arm, not the law.
 //             days == 0xffff -> 0x3d00e getter(39) "No Progress" (capital P).
-//     IDLE    0x3cf41 getter(36) "No Project"; the no-project tail 0x3d143
-//             APPENDS getter(40) "(No Free Population)" at buffer+4 iff
-//             WORD[PL+0x42] == WORD[PL+0x4c] (pop == used). The append SITE
-//             is cited here; whether/how it renders on a SECOND line is
-//             tPROJ-NONE's wrap question — noFreePopSuffix() exposes it, the
-//             paint site keeps drawing "No Project" alone until that lands.
+//     IDLE    0x3cf41 getter(36) "No Project" at y-anchor 10; IF
+//             WORD[PL+0x42] == WORD[PL+0x4c] (pop == used) a SECOND draw at
+//             0x3d152..0x3d186 puts getter(40) "(No Free Population)" at
+//             y-anchor 25 (ebx=0x19) and falls through into the "No Project"
+//             draw at 0x3d18b (ebx=0xa). Two INDEPENDENT centred draws —
+//             tPROJ-NONE F8/F9 REFUTE the earlier "appended into one draw
+//             call at buffer+4" note (the movsd x5 at 0x3d181 copies the
+//             RECT struct, not text). No wrap law and no embedded newline
+//             are involved: getter(40)'s raw bytes carry no break char
+//             (static.txt slot 40, F0) and the wrap bound x1-x0 = 169 px
+//             (windows.txt 463,8..632,106) exceeds the widest string
+//             ("(No Free Population)" = 99/109 px on the .fnt proxy faces,
+//             smfont/bigfont measured) so the greedy wrap 0x2fc0e cannot
+//             fire. jne 0x3d150 skips line 2 when free pop exists.
+//     THE TWO-LINE PAIR LAW (tPROJ-NONE F9, full esp-accounted trace
+//             0x3cbb1..0x3d1b7; 0x2fb38 ret 0x10 verified 0x2fdd9): the box
+//             draws line 1 at y-anchor 0xa (draw2 0x3d18b, ecx = the ptr
+//             stashed at frame+0x44: getter(36) idle, planitem name30 table
+//             ptr 0x73e40+item*40+0xa stored 0x3d0c1 in BOTH armed and
+//             ordered arms) and line 2 at y-anchor 0x50=80 (draw1 preamble
+//             0x3d123, ebx=0x50, ecx = the S buffer holding the sprintf'd
+//             ETA / "No Progress" / "Pick a Location") — EXCEPT the idle
+//             no-pop arm, whose line 2 sits at y-anchor 0x19=25. ARMED
+//             (widget BYTE[+0xab] != 0xff) ALSO draws the armed item's NAME
+//             as line 1: the armed path falls through 0x3d045 (its
+//             frame+0x68 byte holds the item id, not 0xff) into the shared
+//             name-stash 0x3d096..0x3d0c1 with bx=0xffff -> helper 0x3c84c.
+//             FLAGS&0x20 ordered rows skip the sprintf (0x3cfd2), leaving
+//             buffer S stale — t428 witness B (Scientist Takeover) saw
+//             nothing there; the port renders name-only (honest residual).
 //
 //   THE NUMBER [verified 0x39558 -> 0x394d8 -> 0x47010, re-read verbatim for
 // this leg]: IND := WORD[PL+0x44] (port channelWordsFor().ind), acc :=
@@ -60,19 +84,29 @@ namespace ascend::ui {
 // ceil((cost-acc)/ind) clamped >= 1 (0x47029).
 int projectBoxDays(int cost, int acc, int ind);
 
-// The box's lines for one planet, top to bottom, vendor strings verbatim:
-//   pickArmed            -> {"Pick a Location"}
+// The box's lines for one planet, top to bottom, vendor strings verbatim
+// (tPROJ-NONE F9 arm table: line 1 at y-anchor 10 = name/"No Project",
+// line 2 at y-anchor 80 (armed/ordered) or 25 (idle no-pop)):
+//   armedItem >= 0       -> {armed-name, "Pick a Location"}
 //   ordered, flags&0x20  -> {name}                    (no ETA — special item)
 //   ordered, days == -1  -> {name, "No Progress"}
 //   ordered, else        -> {name, "<n> day(s) until completion"}
-//   idle                 -> {"No Project"}  (suffix see below)
-// Out-of-domain star: {"No Project"} (refuse-not-crash).
+//   idle, free pop       -> {"No Project"}
+//   idle, pop == used    -> {"No Project", "(No Free Population)"}
+// Out-of-domain star / unknown armed item: {"No Project"} (refuse-not-crash).
 std::vector<std::string> projectBoxLines(const ascend::game::Campaign& camp,
-                                         int star, bool pickArmed);
+                                         int star, int armedItem);
 
-// True iff the idle box must append getter(40) "(No Free Population)"
-// (0x3d143/0x3d152: WORD[PL+0x42] == WORD[PL+0x4c]). Exposed for
-// tPROJ-NONE; NOT drawn until that row's wrap law lands.
+// Line-2 y-anchor within the PLBUILD panel: 25 for the idle no-pop pair
+// (draw1 ebx=0x19 at 0x3d162), 80 for the armed/ordered line 2 (draw1
+// ebx=0x50 at 0x3d133; 0x2fb38 adds it to the rect y0 via 0x2f8a0).
+// Returns -1 when the arm has no second line (idle-with-free-pop, and the
+// FLAGS&0x20 ordered arm whose line-2 buffer stays stale — t428 witness B).
+int projectBoxLine2Y(const ascend::game::Campaign& camp, int star,
+                     int armedItem);
+
+// True iff the idle box must draw line 2 getter(40) "(No Free Population)"
+// (0x3d148: WORD[PL+0x42] == WORD[PL+0x4c], pop == used; jne 0x3d150 skips).
 bool projectBoxNoFreePop(const ascend::game::Campaign& camp, int star);
 
 }  // namespace ascend::ui
