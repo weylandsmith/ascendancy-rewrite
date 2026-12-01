@@ -1124,12 +1124,25 @@ STAYS OPEN (seams, honest): S1 device-mode faces k12..k15 (needs a
 ship-selected vendor capture — the port has no ship model, t256c) + the
 dynamic My^Items emblem glyph (composite residual); S2 header owner emblem
 (no record fit); S2b header sun-disc draw law (suns.shp native fit FAILED,
-F16; tSYSSCR-3: record-at-scale REFUTED by exhaustive corpus census — every
-.shp record bbox 10..60 at scales 0.10..1.00, exact + ramp-map scoring, best
-64.2% ramp-map = restree k61 semantically impossible, suns.shp best k10
-49.7%; disc = radial ramp families 243/127 core -> 230/228 -> 231/232 ->
-233/118/83 rim = the SAME palette ramp as the field sun glow (tSYSSCR2 F1) —
-LEAD: procedural glow re-invoke, not a sprite; docs/re/_wip_tSYSSCR3.md F5);
+F16; tSYSSCR-3 census + tSYSSCR-4 NARROWING, docs/re/_wip_tSYSSCR4.md F0-F10):
+the disc is MEASURED as a dithered radial ramp — 14x14 at x482..496 y15..28,
+adjacent-index PAIRS from {82..87}/{113..119}/{228..233} + core 15/87 (F2).
+The tSYSSCR-3 "record-at-scale REFUTED" claim is WEAKENED: its ramp-map model
+was single-value-per-source-index, which caps any dithered sprite at ~50% (its
+49.7% best IS that cap); a top-2-pair re-score (scripts/tSYSSCR4_sundither.py)
+tops suns k12 s=0.18 pair 0.808/top1 0.541 nsrc 28 — suggestive, not closure.
+The named glow-routine lead is REFUTED: call pair 0x2840f/0x28419 is the DIAL
+ORIENTATION WRITER (radian factor [0x9f108], matrix [win+0x14e], world-Y/X
+rotations 0x53584/0x53554 — the tNGS-named fn), NOT a sun lift (F0). No
+windows.txt window covers the disc rect (F5); the paint fn's only table-capable
+blit is the EMBLEM path (F8: slot word [lib+0x6fd44+4*(race+1)], lib ptr
+[0x4846a+4*race], table 0x48c44 / installed 0x4a233 when slot==-1, blit
+0x2837d via FUN_0005d5a1 which takes a TRANSLATION TABLE when flag bit0 set —
+FUN_0005cf96 path; all slot/table globals are runtime fixups = ZERO in the
+restored image, so a static census CANNOT close it). NEXT LEAD (named):
+debugger-leg witness of the 0x2837d blit args during a live state-16 paint
+(slot word, 256B table, blit rect); if the rect is not (482,15) the source is
+the child-widget vtable paint 0x26ec1..0x26ee1 (F10);
 S3 list-row sphere art (tSYSSCR1 F16 native fit FAILED; tSYSSCR-3: vendor
 list-row blit CALL SITE CITED at 0x2cdcc — slot table [0x6fd44+2*state],
 selector 5*[planet+0x16]+[planet+0x14] (planets.shp 5*terrain+size law

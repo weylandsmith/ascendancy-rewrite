@@ -1708,3 +1708,23 @@ exhausted — the answer is the table swap above (docs/re/planets-ui.md S21, log
 docs/re/_wip_tSELGREY.md F0-F16); (ii) shipping a grey selected-tile is a
 NAMED DEVIATION that requires the user's ruling (page row q8, label
 "ADJ D38-1 selected tile") — under strict-close it must not be coded first.
+
+## tSYSSCR-4 (2026-12-01) — S2b GLOW-ROUTINE ROUTE IS DEAD (do not re-trace)
+The tSYSSCR-3 lead "the header sun disc is the field-sun glow routine
+re-invoked via the sun-lift call pair 0x2840f/0x28419 into FUN_00053374" is
+REFUTED AT THE DISASSEMBLY (docs/re/_wip_tSYSSCR4.md F0): 0x283e4..0x28422 is
+the tNGS-NAMED dial ORIENTATION WRITER (radian factor [0x9f108], matrix
+[win+0x14e], edx==-1 -> FUN_00053584 world-Y else FUN_00053554 world-X,
+RET 0x4, no drawing side effect). FUN_00053374 is the pinhole PROJECTOR, never
+called for the header. ALSO DEAD THIS ITERATION: (a) any STATIC census route
+to the header disc / list sphere — the slot words and colour tables the only
+table-capable header blit reads ([lib+0x6fd44+4*(race+1)], lib ptr
+[0x4846a+4*race], table 0x48c44 / 0x4a233) are RUNTIME FIXUP globals, zero in
+the restored image (F8); (b) the raceflag ramp FUN_00053e58 as the disc source
+— it builds a 4-byte DESCENDING ramp pal[race*0x1ee+8]*4+0x13-k, cannot produce
+the measured 3-family pair pattern {82..87}/{113..119}/{228..233} (F2/F9);
+(c) windows.txt child-window source for the disc rect (full 133-block census,
+F5). CAUTION for future censuses (shp.md S30): a single-value-per-index
+ramp-map model CAPS any dithered sprite at ~50% — "49.7% best" is NOT a sprite
+refutation; use the pair model (scripts/tSYSSCR4_sundither.py). Live route =
+tSYSSCR-5 debugger leg at 0x2837d/0x2cdcc.

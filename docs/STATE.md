@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-01T03:40
+updated: 2026-12-01T05:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,33 +233,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-4 (D38 item 7 CONTINUATION — S2b HEADER SUN DISC = GLOW-ROUTINE
-TRACE). tSYSSCR-3 (2026-12-01, docs/re/_wip_tSYSSCR3.md F0-F7) REFUTED the
-record-at-scale hypothesis for BOTH seams by exhaustive corpus census (every
-.shp record x every 16.16 scale x ramp/exact scoring: header disc best 64.2%
-on an impossible restree match, suns.shp best 49.7%; list sphere best exact
-23.2%) and MEASURED the blitter law (0x5caac = record size, 0x5d5a1 = 16.16
-fixed-point scale; banked docs/re/shp.md SS29). THE S2b LEAD IS NAMED: the
-header disc's palette IS the field-sun glow ramp (idx 230..233/82..85, core
-243/127/79 — tSYSSCR2 F1 orange glow family) and the state-16 paint fn
-0x26b8f..0x28e6e contains NO sun shape blit — so the disc is the field-sun
-GLOW routine re-invoked at small radius. TRACE: the sun-lift call pair
-0x2840f/0x28419 (inside the paint fn, after the emblem fn 0x28262..0x283e3)
-into the FUN_00053374 family (the tSYSSCR-2 shared pinhole/glow fn); recover
-the radius/centre arguments and the ramp-table install, then reproduce the
-14x14 disc at x482..495 y15..28 (t338) at exact-colour score >= t402 precedent
-level, port draw updated in rewrite/src/ui/sysview.cpp, witness extended in
-scripts/tSYSSCR1_witness.sh. ACCEPTANCE: cited glow-routine call law
-(call site + args + ramp table) reproducing the disc; OR an honest negative
-(the call pair provably draws elsewhere) keeping S2b open with that narrowed
-census. S3 residual (record-selection/translation-table for the 38px list
-sphere via 0x2cdcc scale-1/3 blit, selector 5*terrain+size CONFIRMED) stays
-queued BEHIND S2b — its blit law is already cited, only the palette transform
-is open, and the S2b ramp-table find likely unlocks both. S5 (selection-ring
-visual) still needs a user capture WITH selection active (user-play ask, not
-derivation). tSTARVIS (map-click KNOWN gate +0x17 grant census, 14 write
-sites banked _wip_tSTARCLICK F8) queued after that. Do NOT gate
-starSelectableBy before the grant model lands.
+NEXT tSYSSCR-5 (D38 item 7 CONTINUATION — S2b/S3 RUNTIME WITNESS AT THE
+0x2837d TABLED-BLIT; STATIC ROUTE EXHAUSTED). tSYSSCR-4 (2026-12-01,
+docs/re/_wip_tSYSSCR4.md F0-F10) CLOSED the static route to the header sun
+disc: the named glow lead is REFUTED (0x2840f/0x28419 = the tNGS dial
+orientation writer, F0); the disc is a DITHERED radial ramp 14x14 at
+x482..496 y15..28, adjacent-index pairs {82..87}/{113..119}/{228..233} + core
+15/87 (F2); tSYSSCR-3's single-map census could not refute a dithered sprite
+(pair-model tops suns k12 s=0.18 0.808 nsrc28, F7, shp.md S30); NO windows.txt
+window covers the rect (F5); the paint fn's ONLY table-capable blit is the
+emblem path 0x2837d (FUN_0005d5a1 with flag bit0 = table blit via 0x5cf96;
+slot word [lib+0x6fd44+4*(race+1)], lib ptr [0x4846a+4*race], table 0x48c44 /
+installed 0x4a233 when slot==-1; F8) and ALL those slot/table globals are
+RUNTIME FIXUPS (zero in the restored image) — a static census CANNOT close
+S2b or the S3 slot. THE TASK: debugger-leg witness (t299-style rig,
+docs/re/r1-savestate.md pointer law; scratch copy, headless, -time-limit,
+pkill -x dosbox-x only) armed at 0x2837d AND 0x2cdcc during a live state-16
+paint: dump (1) lib ptr [0x4846a+4*race] and the slot word at lib+0x6fd44 +
+4*(race+1), (2) the 256-byte translation table at 0x48c44 (and 0x4a233 if the
+slot==-1 branch fires), (3) the blit rect args (x=[ebp+0x10]-0x82,
+y=[ebp+0x14]-0xc, scale pair, flag word), (4) at 0x2cdcc the list-slot word
+[0x6fd44+2*state] + the resolved lib. ACCEPTANCE: resolve the slot -> WHICH
+lib+record the header disc blit actually reads; reproduce the 14x14 disc
+offline at exact-colour score >= t402 precedent with that record+table, port
+the draw in rewrite/src/ui/sysview.cpp, extend scripts/tSYSSCR1_witness.sh;
+the SAME dump resolves the S3 list-sphere record identity (same slot table).
+IF the 0x2837d rect is NOT (482,15): the disc source is OUTSIDE the paint fn —
+next trace = child-widget vtable paint 0x26ec1..0x26ee1 (F10). Ordering
+rationale: S2b+S3 share the one runtime slot table, one debug session closes
+or narrows both; S5/tSTARVIS stay queued behind (S5 needs a user capture).
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
 tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
 vendor greys nothing on select: its one selection-gated channel BRIGHTENS
@@ -280,10 +282,46 @@ trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 `^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
-D38 STATUS after tSYSSCR-3: items 2/3/4/5/6 LANDED; item 1 blocked on
+D38 STATUS after tSYSSCR-4: items 2/3/4/5/6 LANDED; item 1 blocked on
 ruling q8; item 7: framing + field camera LANDED (tSYSSCR-1, tSYSSCR-2);
-S2b/S3 stayed OPEN with cited negative censuses + named leads (tSYSSCR-3,
-docs/re/_wip_tSYSSCR3.md F0-F7) — S2b glow-path trace is NEXT.
+S2b/S3 stayed OPEN — tSYSSCR-4 killed the glow-path lead and the static
+census route (runtime slot/table globals are fixups), next = debugger-leg
+witness at 0x2837d/0x2cdcc (tSYSSCR-5, docs/re/_wip_tSYSSCR4.md F0-F10).
+
+LANDED tSYSSCR-4 2026-12-01 (D38 ITEM 7 PART 4 — S2b STATIC ROUTE CLOSED AS
+A NEGATIVE WITH A NAMED RUNTIME LEAD; NO PORT CHANGE). Working log
+docs/re/_wip_tSYSSCR4.md F0-F10; census-model correction banked durably at
+docs/re/shp.md S30. PROVED: (1) NAMED LEAD REFUTED (F0, disasm 0x283e4..
+0x28422): the "sun-lift pair" 0x2840f/0x28419 is the tNGS-NAMED DIAL
+ORIENTATION WRITER (radian factor [0x9f108], matrix [win+0x14e], edx==-1 ->
+0x53584 world-Y else 0x53554 world-X, RET 4, no draw) — not a sun lift; the
+glow-routine hypothesis as stated is dead. (2) DISC MEASURED (F2): 14x14 at
+x482..496 y15..28 (t338, palette law (v<<2)|(v>>4) EXACT 0 unmapped px), a
+DITHERED radial ramp of adjacent-index PAIRS {82..87}/{113..119}/{228..233} +
+core 15/87, centre (489.5,21.5). (3) CENSUS-MODEL CORRECTION (F7, shp.md S30):
+tSYSSCR-3's ramp-map = single value per source index, which CAPS a dithered
+sprite at ~50% (its 49.7% best IS the cap); top-2-pair re-score
+scripts/tSYSSCR4_sundither.py: suns k12 s=0.18 (13x13) pair 0.808/top1 0.541
+nsrc 28, k10 s=0.18 0.796 nsrc 45 — sprite hypothesis SURVIVES behind a
+translation table, and FUN_0005d5a1 HAS one (flag bit0 set -> 0x5cf96 table
+blit, clear -> 0x5caac raw; decompile cited). (4) EMBLEM PATH FULLY READ (F8,
+disasm 0x28262..0x283e2): per-race loop stride 0x1ee from 0x12e18, SLOT WORD
+word[[lib]+0x6fd44+EDI] EDI=4*(race+1), lib ptr [0x4846a+4*race] — a PER-RACE
+slot table (tSYSSCR-3's single [0x6fd86] = race-16 entry); blit 0x2837d via
+0x5d5a1 scale 0x10000 table 0x48c44 (or installed 0x4a233 when slot==-1); ALL
+slot/table globals read ZERO in the restored image = runtime fixups => S2b
+closure REQUIRES a live-RAM witness; the raceflag ramp 0x53dd8 (4-byte
+descending ramp pal[race*0x1ee+8]*4+0x13-k, FUN_00053e58) CANNOT produce the
+3-family measured pattern. (5) NO windows.txt window covers the disc rect
+(full 133-block census; only SHIPDESSCREEN/WEAPONS state 1 8 does; F5) and no
+extracted lib has a 14-px record (16battle.shp = 31px faces, smraces.shp =
+100x100). (6) CALL-CENSUS FALSE-POSITIVE FIXED (F9): the 0xE8 at 0x27eef is an
+imm8 byte of cmp [ebp+0xd4],-1 — no call to 0x5eedc exists there (bogus
+Ghidra function deleted). Ledger OQ-SYSSCR S2b row rewritten honestly (open,
+runtime lead named: debugger-leg witness at 0x2837d slot+table+rect; fallback
+child-widget vtable paint 0x26ec1..0x26ee1). S3 inherits the same runtime-slot
+finding ([0x6fd44+2*state] is in the same fixup table). No port change, no
+pin change (nothing new shipped is testable without the runtime witness).
 
 LANDED tSYSSCR-3 2026-12-01 (D38 ITEM 7 PART 3 — SCALED-DRAW SEAMS: THE
 SCALED BLITTER LAW IS MEASURED; S2b/S3 RECORD-AT-SCALE FITS REFUTED, SEAMS

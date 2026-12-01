@@ -1353,3 +1353,17 @@ IS the field-sun glow ramp family (tSYSSCR2 F1) = procedural glow lead, NOT a
 sprite; (b) the list-row sphere (38x38 at 525,166; best exact 23.2% k11@0.9,
 ramp-map 46.6% k54/k14@0.6 over all 55 records, all scales). Record-at-scale
 is REFUTED for both; the seams stay open with the cited call sites.
+
+## S30 (tSYSSCR-4, 2026-12-01) — THE tSYSSCR-3 "RECORD-AT-SCALE REFUTED"
+RESULT IS WEAKER THAN STATED: the ramp-map model was single-value-per-source-
+index, which CAPS any dithered-sprite fit near 50% (its reported best, suns
+k10 49.7%, is exactly that cap). The measured header disc alternates index
+PAIRS from families {82..87}/{113..119}/{228..233} + core 15/87 (measured px
+map docs/re/_wip_tSYSSCR4.md F2) — a dithered radial ramp. Re-scored suns.shp
+with a top-2-pair model (scripts/tSYSSCR4_sundither.py): best suns k12 s=0.18
+(13x13) pair-score 0.808 top1 0.541 nsrc=28; k10 s=0.18 (14x13) 0.796 nsrc 45
+— suggestive size match, NOT closure (over-flexible map). AND the scaled
+blitter CAN blit through a translation table: FUN_0005d5a1 flag bit0 set ->
+FUN_0005cf96 (table blit), clear -> FUN_0005caac raw (decompile cited,
+_wip_tSYSSCR4 F3/F7). So "no shp record at any scale" holds ONLY for
+single-map models; the sprite hypothesis survives behind a RUNTIME table.
