@@ -1706,15 +1706,38 @@ void Campaign::researchPhase() {
         // main-tree rows, so variants are not in play -> includeVariants=false.
         auto avail = tree_->available(ownedTech[o], /*includeVariants=*/false);
         if (queuedTech[o] < 0 || ownedTech[o][queuedTech[o]]) {
-            if (avail.empty()) continue;
-            if (o == kPlayer) {
-                int best = avail[0];
-                for (int t : avail)
-                    if (tree_->all()[t].runtimeCost() < tree_->all()[best].runtimeCost() ||
-                        (tree_->all()[t].runtimeCost() == tree_->all()[best].runtimeCost() && t < best))
-                        best = t;
-                queuedTech[o] = best;
-            } else {
+            // tRESEARCH-EVENT PICK GATE (D38 item 5; fn 0x3ea54
+            // 0x3eaef..0x3eb1d, docs/re/_wip_tRESEVENT.md F1/F4): the picker
+            // 0x40018 runs for a row whose target word (DAT_0x76492) is
+            // 0xffff, and for the PLAYER row ONLY when the SELF-MANAGED
+            // toggle DAT_0x764ae == -1. The shipped scenario MEASURES the
+            // toggle at 0 (bank-t1086-preplay/50.sav pointer-law read,
+            // cadence control exact) => the HUMAN queue stays IDLE until the
+            // research-window picker writes the target (0x47e34). The old
+            // kPlayer cheapest-available auto-pick was a PORT DEFAULT with NO
+            // vendor counterpart (the tLISTLABEL-1 note's build-side twin).
+            // IDLE leg is the vendor's own: 0x46bb9/0x46bcb target==0xffff ->
+            // progress := 0 (0x46b90) and NO accrual; the RES bucket is a
+            // per-turn REBUILD (0x46af5 zeroes it every turn), so an idle
+            // turn CONSUMES the bucket — res[o] = 0 below, no carry-over.
+            const bool mayPick = (o != static_cast<size_t>(kPlayer)) ||
+                                 autoResearch_;
+            if (!mayPick) {
+                queuedTech[o] = -1;
+                techProgress[o] = 0;
+                res[o] = 0;  // bucket rebuild consumed (0x46af5..0x46b22)
+                continue;
+            }
+            if (avail.empty()) {
+                // Vendor 0x40093 count==0 -> the picker returns WITHOUT
+                // writing the target word (0x4016c), and the apply loop's
+                // bucket is a per-turn REBUILD consumed regardless
+                // (0x46af5 zeroes it every turn) — so the stockpile zeroes
+                // too, and a previously-stale queue is NOT cleared here.
+                res[o] = 0;
+                continue;
+            }
+            {
                 // t93 (OQ-016): AI PICK LAW = FUN_00040018 (body
                 // 0x40018..0x40175, disassembly re-verified t93 —
                 // docs/re/aicode.md §3c/§3d). Replaces the UNCITED
@@ -1768,8 +1791,22 @@ void Campaign::researchPhase() {
         if (techProgress[o] >= tq.runtimeCost()) {
             ownedTech[o][queuedTech[o]] = true;
             events_.push_back({turn_, "owner " + std::to_string(o) + " researched " + tq.name});
-            queuedTech[o] = -1;
-            techProgress[o] = 0;
+            // tRESEARCH-EVENT (D38 item 5) event00 NOTICE: FUN_0x46aec
+            // completion tail posts ring topic 0 (0x55a60, eax=0x7a35c,
+            // edx=ecx=0) ONLY when the completing race is the player
+            // (gate 0x46c70 cmp byte[0x7458e]); AI completions post NOTHING.
+            // Text VERBATIM help.txt event00 (extracted/ascend00/help.txt
+            // lines 2513-2528): "%s Science Report: Our researchers have
+            // discovered %s." (race, tech). Race word "player" follows the
+            // event25 precedent above (the core holds no species roster —
+            // named seam, same as event25's). docs/re/_wip_tRESEVENT.md F3.
+            if (o == static_cast<size_t>(kPlayer))
+                events_.push_back({turn_,
+                    std::string("player Science Report: Our researchers have") +
+                        " discovered " + tq.name + ".",
+                    -1, 0});
+            queuedTech[o] = -1;  // 0x46c67 target := 0xffff (IDLE until the
+            techProgress[o] = 0; // player clicks a disk, 0x47e34 — NO re-pick)
         }
     }
 }

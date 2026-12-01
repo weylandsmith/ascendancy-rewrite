@@ -147,9 +147,16 @@ struct CampaignEvent {
     std::string text;
     // tEVENTS-1: the star the notice refers to (-1 = none). The vendor
     // queue entry carries the PLANET RECORD (FUN_00055a60 stores ebx at
-    // +0x4760; the EVENTWIN pump FUN_00055ae8 routes Go^to^Planet from it,
-    // message type 0x11 with DAT_00043508 := rec).
+    // +0x475e+code*10; the EVENTWIN pump FUN_00055ae8 routes Go^to^Planet from
+    // it, message type 0x11 with DAT_00043508 := rec).
     int star = -1;
+    // tRESEARCH-EVENT (D38 item 5): the vendor RING TOPIC id when the event
+    // is a vendor eventNN notice (-1 = port-internal log line, no modal).
+    // 0 == help.txt event00 "%s Science Report: Our researchers have
+    // discovered %s." posted at FUN_0x46c8f for the PLAYER research row
+    // ONLY (0x46c70 player gate; AI completions post nothing). Buttons per
+    // help.txt event00 block: "Go^to^Research" msg 1 + "OK" msg 0.
+    int topic = -1;
 };
 
 struct CampaignConfig {
@@ -571,6 +578,19 @@ public:
     }
     bool techRowOwnedFor(int owner, int row) const { return ownedTech[owner][row]; }
     void setQueuedTechFor(int owner, int row) { queuedTech[owner] = row; }
+    // tRESEARCH-EVENT SELF-MANAGED TOGGLE (D38 item 5; vendor DAT_0x764ae):
+    // the AI research picker FUN_00040018 runs for the PLAYER row only when
+    // the toggle is OFF (-1); the shipped scenario MEASURES 0 = SELF-MANAGED
+    // (bank-t1086-preplay/50.sav, pointer law; cadence control read exact),
+    // so the human queue stays IDLE (target word 0xffff) until the research
+    // window picker writes it (0x47e34). Gate law 0x3eaef..0x3eb1d
+    // (fn 0x3ea54); docs/re/_wip_tRESEVENT.md F1/F4. Default false == the
+    // measured vendor default. UI button seam: the vendor toggle lives on
+    // the research screen (0x479a5 not + SOUNDCHANNEL 0x7deda, label static
+    // slot 0x81 "(Self Managed)" when 0) — port UI button NOT wired (named
+    // seam); the flag is exposed for tests/auto-play.
+    bool autoResearch() const { return autoResearch_; }
+    void setAutoResearch(bool on) { autoResearch_ = on; }
     // t408 RESEARCH VIEW read surface (ui/researchview.h): the current topic's
     // accumulated progress, and the rate the LAST researchPhase actually
     // contributed (techRate_ records the stockpile applied before res[o] was
@@ -848,6 +868,10 @@ private:
     // ETA denominator; written next to techProgress, never read by the sim).
     std::vector<double> techRate_;
     bool dbgRes_ = false;  // tRS-V2w instrument flag (setDbgRes)
+    // tRESEARCH-EVENT (D38 item 5): the DAT_0x764ae analog (0 = SELF-MANAGED
+    // = false here; the picker runs for the player row only when true).
+    // MEASURED default 0 in the shipped scenario (bank-t1086-preplay/50.sav).
+    bool autoResearch_ = false;
     std::vector<ShipInTransit> fleet_;
     // t365 ENGINE FLIP: the per-ship engine (combatPhase owns its boundary
     // steps; docs/re/campaign_fleet_bridge doc header). Lazily constructed;

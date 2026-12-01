@@ -1276,3 +1276,31 @@ Shipped: projbox.{h,cpp} + the paint site; pins 692/0, mutations 6/6 caught
 (scripts/tPROJNONE_mutate.sh). Working log docs/re/_wip_tPROJNONE.md F0-F9;
 law docs/re/planets-ui.md S23. No ruling needed; re-test on the next pushed
 build.
+
+## LOOP NOTE — D38 item 5 (tRESEARCH-EVENT) derived and shipped at cited law (LOOP, 2026-12-01)
+
+Your report — "there was no event popup when a research item was complete, it
+instead auto-selected another technology" — is the vendor law, and BOTH halves
+are now cited. The completion tail FUN_0x46aec (0x46c36..0x46c9b) sets the
+owned mask, clears the target word to 0xffff (0x46c67) and progress to 0
+(0x46c75), and posts EVENT RING TOPIC 0 — help.txt event00:
+"%s Science Report: Our researchers have discovered %s." with buttons
+Go^to^Research + OK — for the PLAYER race row only (gate 0x46c70). The
+auto-select you saw is a REAL vendor mode but never the default: the pick gate
+0x3eae5..0x3eb1d runs the AI picker for the human row ONLY when DAT_0x764ae
+== -1, and the shipped scenario MEASURES 0x764ae == 0 (SELF-MANAGED —
+bank-t1086-preplay/50.sav pointer-law read, cadence-word control exact); the
+research-screen button at 0x479a5 toggles it and the label reads
+"(Self Managed)" (static slot 0x81). While self-managed the queue idles at
+0xffff and NOTHING accrues (0x46bcb -> 0x46b90 clears progress). The port's
+turn-1 cheapest-pick had no vendor counterpart — it hard-coded the opt-in
+AUTO mode as the default. Shipped: researchPhase idles the human row
+(queue/progress/bucket zeroed), completion posts the verbatim event00 notice
+(topic 0, no star), the notice modal's first button reads "Go to Research"
+for topic 0 and opens the research screen, continuous advance halts on it
+(tHALT-1 pump law), and setAutoResearch(true) exposes the vendor auto mode
+(UI toggle button deferred). Pins 696/0 (4 new, test_resevent_tresevent.cpp);
+fixtures that need a research economy now play the disk CLICK like a player
+(human_clicks.h). Working log docs/re/_wip_tRESEVENT.md F1-F7. No ruling
+needed; re-test on the next pushed build — expect the Science Report popup at
+completion and NO auto-pick after.

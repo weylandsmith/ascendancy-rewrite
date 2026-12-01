@@ -233,31 +233,19 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tRESEARCH-EVENT (D38 item 5, HIGH — USER PLAYTEST 5 verbatim authority
-docs/DECISIONS.md D38: "there was no event popup when a research item was
-complete, it instead auto-selected another technology to research"). The
-rewrite's DEFECT is already located: researchPhase campaign.cpp:1683-1688
-auto-assigns the cheapest available tech to kPlayer whenever the queue is
-empty (the kBuildOrder auto-queue family — campaign.cpp:1542 `if (!aiPick)
-continue` says the VENDOR selector never runs on human planets, so the
-player-side auto-pick has NO vendor counterpart; the tLISTLABEL-1 note at
-DECISIONS.md already flagged the build-side twin as a port default with no
-vendor law). DERIVE, do not invent: (1) the vendor NOTICE on player research
-completion — help.txt event family + the events_ push sites 0x43b50-adjacent
-(aicode.md SA_ ability census is the map; the completion event is eventNN or
-the "granted free tech" family campaign.cpp:859 — find the VENDOR site that
-pushes a research-completion notice for the HUMAN player and whether it also
-picks a next tech); (2) whether the vendor queue simply goes IDLE (queuedTech
-= -1 until the player opens the research screen — research.txt/help.txt
-text is the evidence) and what the research screen shows while idle; (3) the
-AI branch stays UNTOUCHED (selector laws income-law.md S-T341/T342). SHIP
-only after (1)+(2) are cited: remove the kPlayer auto-pick, push the cited
-notice event. The notice MODAL already exists (tEVENTS-1, ui.cpp ~789, EVENT
-buttons 70,320-180,345 / 275,320-385,345) — wiring a new event into it is the
-cheap path. THEN in queue order:
-tSTARCLICK (D38-6: clicking a known system opens the PLANETARY SYSTEM screen,
-not the planet directly),
-then tSYSSCR-1 (D38-7 PHASE: full-RE derivation of the planetary system screen
+NEXT tSTARCLICK (D38 item 6, HIGH — USER PLAYTEST 5 verbatim authority
+docs/DECISIONS.md D38: clicking a KNOWN SYSTEM opens the PLANETARY SYSTEM
+screen, not the planet directly). tRESEARCH-EVENT LANDED this iteration (see
+LANDED block below) — D38 items now: 1 blocked on q8 ruling, 2/3/4/5 LANDED,
+6/7 remain in user-stated queue order. DERIVE, do not invent: (1) find the
+vendor map-click dispatch that branches on KNOWN-system vs planet (the map
+pump 0x54650 family / click handler chain — the t426 galaxy-plaque census and
+ships.md S35 map-pump notes are the starting map; window-class census is the
+tool t426 used); (2) the PLANETARY SYSTEM screen's open path + what it shows
+for a known-but-unvisited system vs an owned one; (3) the port's current
+click routing (ui.cpp star-click -> planet screen) and the minimal re-route.
+THEN in queue order:
+tSYSSCR-1 (D38-7 PHASE: full-RE derivation of the planetary system screen
 — framing, the LEFT system display, ALL buttons (8/many correct per user);
 start from the window class/shape family census the way t426 did for the galaxy
 plaque). DEFERRED by user: black/blue tile tint slightly dark.
@@ -269,18 +257,74 @@ vendor greys nothing on select: its one selection-gated channel BRIGHTENS
 working log docs/re/_wip_tSELGREY.md F0-F16, ask row q8 on the page. Act on it
 ONLY when a `USER: ADJ D38-1 selected tile` block lands (vendor-brighten /
 grey-as-asked / both / defer).
+ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if tSTARCLICK stalls):
+the "(Self Managed)" AUTO-RESEARCH toggle BUTTON on the research screen
+(vendor 0x479a5 toggle + static slot 0x81 label; engine flag setAutoResearch
+already shipped — UI seam only), and the event00 race-name word (core uses
+"player" per the event25 precedent; species-name substitution is a named
+seam, NOT measured). Neither gates D38 item 5 as shipped.
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
 sentinel — TRIGGER-GATED, do NOT launch a session on it without a fired
 trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 `^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
-ORDERING RATIONALE (tRESEARCH-EVENT next): tPROJ-NONE LANDED this iteration
-(the last open D38 derivable item — items 1 blocked on q8, 3 landed, 4 landed
-tPLACE-1; 5/6/7 remain in user-stated queue order and 5 is the smallest: one
-event-push site + deleting a port-default auto-pick, vs tSTARCLICK's screen
-routing and tSYSSCR-1's whole-screen phase). D38 item 2's tPROJ-ETA and item
-3's tPROJ-NONE together settled the ENTIRE Current-Project box.
+ORDERING RATIONALE (tSTARCLICK next): tRESEARCH-EVENT LANDED this iteration,
+closing D38 item 5 — the last open DERIVABLE queue item before item 6. Of the
+remainder, item 6 (known-system click routing) is bounded (one dispatch
+branch + one screen-open call) while item 7 (tSYSSCR-1) is a whole-screen
+phase that item 6's dispatch derivation feeds directly — do 6 first, its
+finders feed 7. D38 items 2+3 settled the Current-Project box; item 5 settled
+research completion.
+LANDED tRESEARCH-EVENT 2026-12-01 (D38 ITEM 5 SHIPPED AT CITED LAW — THE
+VENDOR NEVER AUTO-PICKS RESEARCH FOR THE HUMAN AND COMPLETION POSTS THE
+event00 SCIENCE REPORT NOTICE. Working log docs/re/_wip_tRESEVENT.md F1-F7;
+LOOP NOTE docs/DECISIONS.md D38 item 5.
+
+PRECONDITIONS: playcap byte-exact at baseline 10,512,108,087 B / mtime
+2026-11-26 00:30:25 => no new sitting, r1_t85g_sitting.py correctly NOT run.
+
+WHAT WAS PROVEN (static disasm + one measured save read; zero capture):
+1. COMPLETION SITE FUN_0x46aec tail 0x46c36..0x46c9b: owned mask set, target
+   word := 0xffff (0x46c67), progress := 0 (0x46c75), and ring post topic 0
+   (0x46c86 call 0x55a60, eax=0x7a35c, ecx=edx=0 = NO planet record) BEHIND
+   the player gate 0x46c70 (cmp byte[0x7458e],race; AI completions post
+   NOTHING). No pick anywhere in 0x46aec. help.txt 2513-2528: event00 =
+   "%s Science Report: Our researchers have discovered %s." buttons
+   Go^to^Research (msg 1) + OK (msg 0).
+2. PICK GATE 0x3eae5..0x3eb1d (fn 0x3ea54) has THREE legs: player row AND
+   human controls ([0x10ba4]==0) AND [0x764ae]==-1, else the AI picker
+   0x40018 is SKIPPED for the player row. MEASURED 0x764ae == 0
+   (SELF-MANAGED) in bank-t1086-preplay/50.sav via the pointer law (anchor
+   \x1e\x00Factory, cadence-word control reproduced the t100 table EXACTLY
+   in the same read); the same save shows the player target word 0x3b = a
+   real human-chosen row. The research-screen button 0x479a5 toggles
+   0x764ae (label slot 0x81 "(Self Managed)" when 0). => the port's turn-1
+   cheapest-pick hard-coded the vendor OPT-IN auto mode as the default.
+3. IDLE LAW: target 0xffff -> no accrual (0x46bcb cmp/jge -> 0x46b90 clears
+   progress); the RES bucket is a per-turn rebuild consumed regardless.
+4. Init loop 0x22db1..0x22dd7: SEVEN races, target array 0x76492[7] := 0xffff,
+   progress 0x764a0[7] := 0 (race-7 read would alias progress[0]; scenario
+   uses 7 races, race0 = player).
+
+SHIPPED: researchPhase mayPick gate ((o!=kPlayer)||autoResearch_,
+autoResearch_ = 0x764ae analog DEFAULT FALSE = measured 0); idle leg zeroes
+queue+progress+bucket; completion posts event00 verbatim (topic 0, star -1,
+player row only) then IDLES (no re-pick); CampaignEvent gained topic field;
+ui.cpp notice drain admits topic>=0, modal first button "Go to Research" for
+topic 0 opens the research screen (0x55bae msg-0x14 arm analogue),
+contAdvanceHalts honours the topic leg; setAutoResearch(true) exposes the
+vendor auto mode (UI toggle button deferred, named seam). Fixture law:
+human_clicks.h now plays the RESEARCH DISK CLICK (lowest legal row) because
+the vendor picks for nobody — fixtures needing a research economy must click
+like the player; setResearchClicks(false) opts out for the idle-law pins.
+TESTS: 696/0 (4 new test_resevent_tresevent.cpp: idle law 60 turns, click ->
+completion -> exactly-one verbatim topic-0 notice + re-idle + AI posts
+nothing, auto-toggle self-arms via 0x3eaf8 fall-through, wiring statements).
+UNRESOLVED (honest, carried above): race-name word ("player" = event25
+precedent, species substitution unmeasured); the auto-mode UI BUTTON not
+built; tRSV2w_witness.sh not re-run (not a gate member; its own disk-clicks
+still arm the queue and its clicks all precede the ~t77 completion).
 LANDED tPROJ-NONE 2026-11-30 (D38 ITEM 3 SHIPPED AT CITED LAW — THE
 TWO-LINE "No Project / (No Free Population)" IS THE VENDOR LAW, AND IT IS TWO
 DRAW CALLS, NOT A WRAP. Working log docs/re/_wip_tPROJNONE.md F0-F10; durable

@@ -120,7 +120,10 @@ void applyLogicalSize(SDL_Renderer* ren) {
 // never at the test site. sfxForEvent stays sound-only (audio.md §5).
 bool contAdvanceHalts(const ascend::game::CampaignEvent& ev) {
     if (ev.text.rfind("VICTORY", 0) == 0) return true;  // end of campaign
-    return ev.star >= 0;  // ring-B entry analogue: a notice was queued
+    // tRESEARCH-EVENT: a ring entry is a star-BEARING record OR a vendor
+    // eventNN TOPIC record (event00 research-complete posts ebx=race,
+    // ecx=0 — no planet record — and the pump still displays it, 0x55bae).
+    return ev.star >= 0 || ev.topic >= 0;
 }
 
 int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
@@ -769,7 +772,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             // the loop forever on the first star-less line (war/declaration
             // events) — gate 4c-b caught it at 100% CPU 2026-11-29.
             while (noticeSeen < allEv.size()) {
-                if (allEv[noticeSeen].star >= 0)
+                // tRESEARCH-EVENT: the vendor ring carries entries with NO
+                // planet record too — event00 (research complete) posts
+                // ebx=race/ecx=0 (0x46c8f) and the EVENTWIN pump displays it
+                // anyway (topic-0 arm 0x55bae). Port: star>=0 (planet-record
+                // notices) OR topic>=0 (vendor eventNN notice, tRESEARCH-EVENT
+                // field) queues a modal; port-internal log lines (both -1)
+                // never do. A conditional increment here spins the loop
+                // forever on the first star-less line (war/declaration
+                // events) — gate 4c-b caught it at 100% CPU 2026-11-29.
+                if (allEv[noticeSeen].star >= 0 ||
+                    allEv[noticeSeen].topic >= 0)
                     noticeQueue.push_back(allEv[noticeSeen]);
                 ++noticeSeen;
             }
@@ -798,8 +811,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 const Pt np{ev.button.x, ev.button.y};
                 const Rect goRect{70, 320, 180, 345}, okRect{275, 320, 385, 345};
                 if (inRect(goRect, np)) {
-                    const int st = noticeQueue.front().star;
+                    const auto front = noticeQueue.front();
                     noticeQueue.erase(noticeQueue.begin());
+                    // tRESEARCH-EVENT GO-TO ROUTING (help.txt event blocks +
+                    // the EVENTWIN pump's topic->msg-type arms, FUN_00055ae8):
+                    // topic 0 (event00 research-complete) arms msg type 0x14
+                    // (0x55bae) == screen state 20 = the RESEARCH screen, and
+                    // its button title is "Go^to^Research"; topics 1/2/15 arm
+                    // 0x11 == state 17 = the PLANET view from the record's
+                    // star. The port's state ids match numerically
+                    // (kScreenResearch 20 / kScreenPlanet 17, statuslaw.h).
+                    if (front.topic == 0) {
+                        stack.push(kScreenResearch);
+                        screen = kScreenResearch;
+                        std::printf("ui notice goto research\n");
+                        std::fflush(stdout);
+                    } else {
+                    const int st = front.star;
                     if (st >= 0 && st < int(camp.galaxy().stars.size())) {
                         const auto& s = camp.galaxy().stars[size_t(st)];
                         planetStar = st;
@@ -815,6 +843,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     }
                     std::printf("ui notice goto planet %d\n", st);
                     std::fflush(stdout);
+                    }
                 } else if (inRect(okRect, np)) {
                     noticeQueue.erase(noticeQueue.begin());
                     std::printf("ui notice dismiss (ok)\n");
@@ -4101,8 +4130,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 }
             }
             for (const auto& [br, label] :
-                 std::vector<std::pair<Rect, const char*>>{
-                     {{70, 320, 180, 345}, "Go to Planet"},
+                 std::vector<std::pair<Rect, std::string>>{
+                     // tRESEARCH-EVENT: the FIRST button's title is the
+                     // event block's own (help.txt): event00 (topic 0) is
+                     // "Go^to^Research", the planet-record events (01/15/17/
+                     // 18 ...) are "Go^to^Planet". Rects unchanged (the
+                     // EVENTBUTTON geometry is block-independent, windows.txt).
+                     {{70, 320, 180, 345},
+                      noticeQueue.front().topic == 0 ? std::string("Go to Research")
+                                                     : std::string("Go to Planet")},
                      {{275, 320, 385, 345}, "OK"}}) {
                 SDL_Rect bb{br.x0, br.y0, br.x1 - br.x0 + 1,
                             br.y1 - br.y0 + 1};
