@@ -329,6 +329,9 @@ capture):
    WITNESS scripts/tPROJNONE_witness.sh VERDICT PASS (seed 5: order Factory
    on Amoroso I pop=2/used=1 -> completion makes pop==used -> re-enter planet
    view -> 'ui planet projectbox "(No Free Population)"' logged, round 4).
+   REPRODUCED 2/2: a second clean run (no competing app on :97, commit
+   72418608 tree) passed identically at round 4 — the first PASS had an
+   overlapping older-script run, so the clean re-run is the citable one.
 LEDGER (strict-close): moves NO OPEN-QUESTIONS row (D38 items live in the
 DECISIONS.md playtest queue; same disposition as tPLACE-1/tPROJ-ETA);
 open=[016,019] UNCHANGED. No new ruling row needed (the two-line question the
