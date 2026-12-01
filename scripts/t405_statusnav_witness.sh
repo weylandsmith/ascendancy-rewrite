@@ -31,6 +31,10 @@ X 318 335            # RESUME -> campaign map
 X 553 145            # STATUS rail button -> status screen
 shot status-open
 X 580 60             # old-arrow zone -> must be ROW select, not scroll
+X key Escape         # t406 law: the row click OPENS the planet view (state
+                     # 17), so Escape back to the status screen before the
+                     # arrow probes (witness fix tSTARCLICK: pre-t406 the row
+                     # click was a seam print and stayed on the screen)
 X 628 70             # measured up-arrow box -> scroll up
 X 628 450            # measured down box -> scroll down
 X 628 250            # trough -> inert

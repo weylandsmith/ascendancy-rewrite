@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-11-30T21:30
+updated: 2026-12-01T03:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,22 +233,40 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSTARCLICK (D38 item 6, HIGH — USER PLAYTEST 5 verbatim authority
-docs/DECISIONS.md D38: clicking a KNOWN SYSTEM opens the PLANETARY SYSTEM
-screen, not the planet directly). tRESEARCH-EVENT LANDED this iteration (see
-LANDED block below) — D38 items now: 1 blocked on q8 ruling, 2/3/4/5 LANDED,
-6/7 remain in user-stated queue order. DERIVE, do not invent: (1) find the
-vendor map-click dispatch that branches on KNOWN-system vs planet (the map
-pump 0x54650 family / click handler chain — the t426 galaxy-plaque census and
-ships.md S35 map-pump notes are the starting map; window-class census is the
-tool t426 used); (2) the PLANETARY SYSTEM screen's open path + what it shows
-for a known-but-unvisited system vs an owned one; (3) the port's current
-click routing (ui.cpp star-click -> planet screen) and the minimal re-route.
-THEN in queue order:
-tSYSSCR-1 (D38-7 PHASE: full-RE derivation of the planetary system screen
-— framing, the LEFT system display, ALL buttons (8/many correct per user);
-start from the window class/shape family census the way t426 did for the galaxy
-plaque). DEFERRED by user: black/blue tile tint slightly dark.
+NEXT tSYSSCR-1 (D38 item 7, PHASE — USER PLAYTEST 5 verbatim authority
+docs/DECISIONS.md D38: the planetary system screen "is almost completely
+wrong, from the framing, to the system display on the LEFT, even down to many
+of the buttons shown. Eight buttons are shown correctly". Full-RE derivation:
+framing, the LEFT system display, ALL buttons. STARTING MAP (tSTARCLICK
+landed this iteration — its findings feed this directly, docs/re/
+_wip_tSTARCLICK.md): (1) the state-16 window FAMILY is 20 records
+(_wip_t410 F-law, windows.txt STATENUMBER 16) with the clickable children
+censed in _wip_t338 S1 (Pass/Auto/Repeat/W/S/Z/I/My^Items/Other^Items/
+BatListWnd/TOGGRID/BATROTLEFT/BATROTRIGHT/BATZOOMIN/TOGELEV/RECENTER — the
+port's kSysCtl has 7; the 8-buttons-correct user datum is the acceptance
+target); (2) the STATUS-row KIND TABLE (kind 4 sun -> state 16 with
+DAT_43504 := star; kinds 1/2/3 planet -> 17; kind 5 -> state 3; the sibling
+msg-ecx==5 arm opens SHIPDESSCREEN via RING-A code 8 at 0x51f5d) — the
+system screen's own message handler family is the fn 0x51cc7 sibling set
+(fns around 0x51b04/0x51cc7/0x520ec share the window-object shape [obj+0xab]
+window ptr, [obj+0xaf] field — start the handler census there and at the
+t338-censed BatControlWnd children); (3) planet.txt info01 LAW: in the
+system display the FIRST planet click SELECTS, the click AGAIN opens the
+planet screen (the port opens on the first click — _wip_tSTARCLICK F10 seam
+3, fix it inside this phase). Start from the window class/shape family
+census the way t426 did for the galaxy plaque (windows.txt STATE-16 records
++ 16battle.shp face census + the t338 click-census rects). DEFERRED by user:
+black/blue tile tint slightly dark.
+SMALLER ALTERNATIVE (only if tSYSSCR-1 stalls early): tSTARVIS — the map-
+click KNOWN-gate grant census: the vendor gates the map star-click on
+star+0x17 & viewer mask (fn 0x28e70 0x28ea7..0x28eb2, unknown = silent no-op;
+F8 banked the 14 +0x17 write sites: 0x231f9, 0x2430d, 0x27f37, 0x28d79,
+0x298fb/0x29a02/0x29b02/0x29dcc, 0x2b075, 0x4466f, 0x460eb, 0x46482/0x46496,
+0x51024 — the 0x46xxx pair sits beside research-completion fn 0x46aec,
+astronomy-reveals-stars hypothesis); derive the GRANT model, then gate
+Campaign::starSelectableBy at the ui.cpp map click. Do NOT gate before the
+grant model lands (it would lock players out of stars the vendor opens —
+_wip_tSTARCLICK F10 seam 1).
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
 tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
 vendor greys nothing on select: its one selection-gated channel BRIGHTENS
@@ -257,25 +275,86 @@ vendor greys nothing on select: its one selection-gated channel BRIGHTENS
 working log docs/re/_wip_tSELGREY.md F0-F16, ask row q8 on the page. Act on it
 ONLY when a `USER: ADJ D38-1 selected tile` block lands (vendor-brighten /
 grey-as-asked / both / defer).
-ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if tSTARCLICK stalls):
-the "(Self Managed)" AUTO-RESEARCH toggle BUTTON on the research screen
-(vendor 0x479a5 toggle + static slot 0x81 label; engine flag setAutoResearch
-already shipped — UI seam only), and the event00 race-name word (core uses
-"player" per the event25 precedent; species-name substitution is a named
-seam, NOT measured). Neither gates D38 item 5 as shipped.
+ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if tSYSSCR-1 and
+tSTARVIS both stall): the "(Self Managed)" AUTO-RESEARCH toggle BUTTON on the
+research screen (vendor 0x479a5 toggle + static slot 0x81 label; engine flag
+setAutoResearch already shipped — UI seam only), and the event00 race-name
+word (core uses "player" per the event25 precedent; species-name substitution
+is a named seam, NOT measured). Neither gates D38 item 5 as shipped.
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
 sentinel — TRIGGER-GATED, do NOT launch a session on it without a fired
 trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 `^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
-ORDERING RATIONALE (tSTARCLICK next): tRESEARCH-EVENT LANDED this iteration,
-closing D38 item 5 — the last open DERIVABLE queue item before item 6. Of the
-remainder, item 6 (known-system click routing) is bounded (one dispatch
-branch + one screen-open call) while item 7 (tSYSSCR-1) is a whole-screen
-phase that item 6's dispatch derivation feeds directly — do 6 first, its
-finders feed 7. D38 items 2+3 settled the Current-Project box; item 5 settled
-research completion.
+D38 STATUS after this iteration: items 2/3/4/5/6 LANDED; item 1 blocked on
+ruling q8; item 7 (tSYSSCR-1) is the last open DERIVABLE queue item — it is
+NEXT. ORDERING RATIONALE: tSTARCLICK landed this iteration (the row-click
+kind table + sun/planet split are cited and witnessed), and its findings are
+the starting map for tSYSSCR-1 (the state-16 family, the kind table, the
+info01 select-then-open law) — start the phase while the map is fresh.
+tSTARVIS (the map-click KNOWN gate) stays queued behind it: correct shipping
+needs the +0x17 grant census first, and the census is a smaller read-only
+job that can slot in if the phase stalls.
+LANDED tSTARCLICK 2026-12-01 (D38 ITEM 6 SHIPPED AT CITED LAW — THE VENDOR
+PLANETS-LIST ROW CLICK IS KIND-TYPED: THE SUN ITEM OPENS THE SYSTEM SCREEN
+(state 16), THE PLANET ITEMS OPEN THE PLANET SCREEN (17). Working log
+docs/re/_wip_tSTARCLICK.md F1-F12; LOOP NOTE docs/DECISIONS.md D38 item 6.
+
+PRECONDITIONS: playcap byte-exact at baseline 10,512,108,087 B / mtime
+2026-11-26 00:30:25 => no new sitting, r1_t85g_sitting.py correctly NOT run.
+
+WHAT WAS PROVEN (static disasm of work/ascend_restored.bin + one byte-table
+read + one live witness; zero capture sessions):
+1. MAP CLICK (fn 0x28e70, sole caller 0x27332 COSMOS msg chain; t307/t308
+witnessed this fn live): state==1 gate, then KNOWN-mask test [star+0x17] &
+[0x6774] (viewer mask == 1<<player race, ships.md L1106 20/20 saves) — pass:
+DAT_43504 := star + RING-A code1 param 0x10 (SET-STATE 16, t338 witnessed);
+FAIL: silent no-op return. The port's map leg already pushes state 16 (t410);
+the KNOWN gate is the UNIMPLEMENTED half — deferred as tSTARVIS because the
+port's starSelVis_ model has NO scout-discovery grant yet (grants: owner
+seed, KnowHomeWorlds, colonisation, shareStarVision only) — gating today
+would lock the player out of stars the vendor opens after scouting. The 14
+[star+0x17] write sites are banked (F8) for the grant census.
+2. STATUS/PLANETS ROW CLICK (fn 0x51cc7, the STATSHIPLST handler; msg 0x1c01
+arm 0x51f3b -> item kind byte [item+0x58] -> 5-dword jump table INLINE at
+restored-file 0x51cb0..0x51cc4, located by byte-scan since the cs:0x3d100
+operand is a relocated data-segment address): kinds 1/2/3 -> 0x51fb5
+DAT_43508 := item + STATE 17 (PLANET); kind 4 -> 0x51ff6 DAT_43504 := item
+(the selected-STAR datum, SAME datum as the map star click — the kind-4 ==
+sun/star identification) + STATE 16 (SYSTEM); kind 5 -> 0x52037 STATE 3;
+sibling msg-ecx==5 arm 0x51f5d resolves "SHIPDESSCREEN" (payload 0x8571b) +
+RING-A code 8 (ship design; the vendor list carries SHIP rows — port Planets
+tab doesn't, named seam). help planet.txt info12 ln 288-292 is the text law.
+The vendor per-item hit RECTS are runtime-built (fn 0x56890 [win+0x67]) — NOT
+statically readable; the port splits at the MEASURED sun-art bbox instead.
+3. SHIPPED: statuslist.h kStatusSunX0/X1/Y0/Y1 (16/145/+2/+127, t427 F5/F6
+warm-pixel bbox) + statusSunHit(); ui.cpp status-row branch splits on it
+BEFORE the t406 planet route — sun -> selected=key.star + push
+kScreenSystemView + "ui status sun <name> -> system view (state 16)"; every
+other row point keeps the t406 planet route verbatim (STRICT RULE: no new
+routing without positive sub-rect evidence).
+4. TESTS 699/0 (3 new test_starclick_tstarclick.cpp: bbox law incl. row-1
+translation + planet-centre exclusion + the t405/t427 witness clicks stay
+planet-side; hit-map precedence intact; ui.cpp wiring pins). WITNESS
+scripts/tSTARCLICK_witness.sh VERDICT PASS: sun click (80,121) ->
+"ui status sun Amoroso -> system view (state 16)", Escape pops to status,
+planet-zone click (300,100) -> "ui status select Amoroso I -> planet view
+(state 17)", zero laser01, sun-line-before-planet-line. t427 re-run PASS
+(its own measured sun bbox x16..145 / planet art x150..245 brackets the
+split); t410 re-run PASS (map-click chain untouched).
+5. WITNESS ROT FIXED (pre-existing, NOT caused by this change):
+t405_statusnav_witness.sh was RED at HEAD (baseline re-run on the stashed
+tree VERDICT FAIL identical) — since t406 made the row click OPEN state 17,
+its arrow probes after the row click landed on the planet screen; added the
+Escape-back. Now 9/9 PASS incl. the exact trough-inert count.
+UNRESOLVED (honest, carried to NEXT): the vendor item-rect law for the
+status row sub-items (runtime-built, needs a live capture or the item-list
+builder census — tSYSSCR-1 scope); the kind-1/2/3 tri-split (all three arms
+target 0x51fb5 so the port needs nothing for it); the +0x17 GRANT-SITE model
+(tSTARVIS, banked addresses F8); the info01 select-then-open dot law
+(tSYSSCR-1); the vendor row list carries ship rows (STATSHIPLST) the port
+doesn't model.
 LANDED tRESEARCH-EVENT 2026-12-01 (D38 ITEM 5 SHIPPED AT CITED LAW — THE
 VENDOR NEVER AUTO-PICKS RESEARCH FOR THE HUMAN AND COMPLETION POSTS THE
 event00 SCIENCE REPORT NOTICE. Working log docs/re/_wip_tRESEVENT.md F1-F7;

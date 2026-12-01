@@ -1047,13 +1047,38 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const auto win = statusWindow(all, statusScroll);
                         if (h.row < int(win.size())) {
                             statusSel = statusScroll + h.row;
+                            // tSTARCLICK (D38-6): the row click is KIND-TYPED,
+                            // not row-typed. Vendor fn 0x51cc7 msg-0x1c01 arm
+                            // 0x51f3b reads the clicked ITEM's kind byte and
+                            // dispatches via the table at file 0x51cb0: kinds
+                            // 1/2/3 (PLANET items) -> 0x51fb5 DAT_43508 + STATE
+                            // 17; kind 4 (the STAR/sun item) -> 0x51ff6
+                            // DAT_43504 (the selected-star datum, same as the
+                            // map star-click fn 0x28e70) + STATE 16. planet.txt
+                            // info12: "click on either the planet or the star to
+                            // go directly to them". The port splits at the
+                            // MEASURED sun-art bbox (t427 F5/F6; statuslist.h
+                            // statusSunHit) — sun -> SYSTEM view (state 16),
+                            // everything else keeps the planet route (t406).
+                            const auto& key = win[h.row];
+                            const auto& s = camp.galaxy().stars[key.star];
+                            const int rowTop = kStatusRowsTop +
+                                               h.row * kStatusRowPitch;
+                            if (statusSunHit(p, rowTop)) {
+                                // Kind-4 leg (0x51ff6): DAT_43504 analog =
+                                // the session's selected star; STATE 16 push.
+                                selected = key.star;
+                                stack.push(kScreenSystemView);
+                                screen = kScreenSystemView;
+                                std::printf("ui status sun %s -> system view "
+                                            "(state 16)\n", s.name.c_str());
+                                std::fflush(stdout);
+                            } else {
                             // t406: the row click OPENS the planet view
                             // (state 17) — planet.txt info05: from the
                             // Planets screen "click on either the planet or
                             // the star to go directly to them". (The old
                             // line printed a state-17 seam instead.)
-                            const auto& key = win[h.row];
-                            const auto& s = camp.galaxy().stars[key.star];
                             planetStar = key.star;
                             planetName = key.planetIndex < int(s.planets.size())
                                              ? s.planets[key.planetIndex].name
@@ -1092,6 +1117,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 }
                             std::printf("ui status select %s -> planet view "
                                         "(state 17)\n", planetName.c_str());
+                            }  // tSTARCLICK sun/planet split
                         }
                     }
                 } else if (screen == kScreenStatus) {

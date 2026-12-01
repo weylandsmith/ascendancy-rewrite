@@ -1304,3 +1304,41 @@ fixtures that need a research economy now play the disk CLICK like a player
 (human_clicks.h). Working log docs/re/_wip_tRESEVENT.md F1-F7. No ruling
 needed; re-test on the next pushed build — expect the Science Report popup at
 completion and NO auto-pick after.
+
+## LOOP NOTE — D38 item 6 (tSTARCLICK) derived and shipped at cited law (LOOP, 2026-12-01)
+
+Your report — "in the original game, the rewrite here will go to the planet
+when the star is clicked, that's another thing that needs to be fixed" — is
+now cited to the vendor dispatch and fixed. The vendor's planets-list row
+click is KIND-TYPED, not row-typed: the message handler fn 0x51cc7's click
+arm 0x51f3b reads the clicked ITEM's kind byte ([item+0x58]) and dispatches
+through the 5-dword table stored inline at restored-file 0x51cb0..0x51cc4 —
+kinds 1/2/3 (the PLANET items) -> 0x51fb5 stores DAT_43508 and posts RING-A
+STATE 17 (the planet screen); kind 4 (the STAR/sun item — it stores
+DAT_43504, the same selected-star datum the galaxy-MAP star click fn 0x28e70
+stores, t308 witnessed) -> 0x51ff6 posts RING-A STATE 16 (the SYSTEM screen,
+the "Planetary System screen" you named); kind 5 -> state 3, and a sibling
+arm opens SHIPDESSCREEN (0x51f5d -> RING-A code 8) — the vendor list carries
+ship rows too (STATSHIPLST), which the port's Planets tab does not model
+(named seam, feeds tSYSSCR-1). help planet.txt info12 ln 288-292 is the text
+of this law: "the ability to click on either the planet or the star to go
+directly to them". The map-click half was already right (t410 law). The
+vendor's per-item hit RECTS are runtime-built and not statically readable, so
+the port splits at the MEASURED sun-art bbox (t427: sun warm pixels x16..145,
+planet art starts x150): clicking the row's SUN now opens the SYSTEM view
+(state 16), clicking the planet/text zone keeps the planet view (t406).
+Witness scripts/tSTARCLICK_witness.sh VERDICT PASS: "ui status sun Amoroso ->
+system view (state 16)", Escape pops back, planet-zone click still opens
+state 17, zero laser01. Pins 699/0 (3 new test_starclick_tstarclick.cpp).
+Also fixed: scripts/t405_statusnav_witness.sh was RED at HEAD (pre-existing
+rot since t406 made the row click OPEN the planet screen — the script never
+Escaped back before probing the scroll arrows); it now Escapes and passes
+9/9. Working log docs/re/_wip_tSTARCLICK.md F1-F12. No ruling needed; on the
+next pushed build, click the SUN in a Planets-list row and expect the system
+screen, click the planet and expect the planet screen. NOT shipped (named
+seam tSTARVIS): the vendor map click additionally gates on the KNOWN mask
+(star+0x17 & viewer mask, fn 0x28e70 0x28ea7..0x28eb2 — unknown star = silent
+no-op). The port's visibility model has no scout-discovery GRANT yet (only
+owner/ability/share grants), so gating today would lock you out of stars the
+vendor opens after scouting — the grant-site census (banked addresses in
+_wip_tSTARCLICK.md F8) must land first.

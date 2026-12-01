@@ -162,6 +162,7 @@ add_executable(run_tests
   tests/test_statusbg_t417b.cpp
   tests/test_reschrome_tpf11.cpp
   tests/test_statusrow_t427.cpp
+  tests/test_starclick_tstarclick.cpp
   tests/test_planetstrip_t428.cpp
   tests/test_indpopups_tplb2.cpp
   tests/test_squarepopup_tpf2.cpp

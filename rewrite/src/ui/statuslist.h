@@ -241,6 +241,32 @@ struct StatusHitResult {
 };
 StatusHitResult statusHitFor(Pt p, int topY);
 
+// ---- tSTARCLICK (D38-6) ROW SUB-PART LAW: SUN vs PLANET ------------------
+// The vendor row click is KIND-TYPED, not row-typed (docs/re/_wip_tSTARCLICK.md
+// F7, fn 0x51cc7 msg-0x1c01 arm 0x51f3b -> kind byte [item+0x58] -> jump table
+// the 5 dwords inline at file 0x51cb0..0x51cc4): kinds 1/2/3 -> 0x51fb5
+// (DAT_43508 := item, RING-A STATE 17 = PLANET screen), kind 4 -> 0x51ff6
+// (DAT_43504 := item — the SAME selected-STAR datum the galaxy-map star-click
+// fn 0x28e70 stores (t308 witnessed Icarus->Vega) — then RING-A STATE 16 =
+// SYSTEM screen), kind 5 -> 0x52037 (STATE 3). help planet.txt info12
+// ln 288-292 is the text of this law: "the ability to click on either the
+// planet or the star to go directly to them."
+// The vendor's per-item hit rects are RUNTIME-built (fn 0x56890 reads
+// [win+0x67]) and are NOT statically readable — the split below is MEASURED
+// art geometry instead (t427 F5/F6 warm-pixel bbox of the row-0 sun:
+// x 16..145, y rowTop+2..rowTop+127; kStatusSunCx=80 centre, suns k1 bbox
+// 130x127). STRICT RULE: only the measured sun bbox routes to the system
+// screen; every other point in the row keeps the pre-existing planet route
+// (the text/pip-zone items are unmeasured, so they get no new routing).
+inline constexpr int kStatusSunX0 = 16, kStatusSunX1 = 145;  // row-rel x
+inline constexpr int kStatusSunY0 = 2, kStatusSunY1 = 127;   // rowTop-rel y
+// True iff p is inside the MEASURED sun art of row top `rowTop` (the kind-4
+// sub-item; tSTARCLICK F7/F10).
+inline bool statusSunHit(Pt p, int rowTop) {
+    return p.x >= kStatusSunX0 && p.x <= kStatusSunX1 &&
+           p.y >= rowTop + kStatusSunY0 && p.y <= rowTop + kStatusSunY1;
+}
+
 // Hit-map: which visible row owns point p (0..2), nullopt outside rows.
 // `topY` = native y of row 0's top (the port anchors row 0 at interior y0).
 // DEPRECATED for click routing (use statusHitFor, which honours the arrow
