@@ -271,8 +271,8 @@ TEST(sysview_orbit_dots_campaign_t410) {
     REQUIRE_DATA();
     const auto camp = seededCampaign();
     if (!camp) { CHECK(!"fixture failed"); return; }
-    au::Camera3d cam;
-    cam.bounds = au::kBatModeWnd;
+    au::SysFieldCam cam;  // tSYSSCR-2: the measured field camera replaces
+                          // the cosmos Camera3d for the system field
     // Find one owned star and one neutral star (seeded 2024 campaign).
     int owned = -1, neutral = -1;
     for (const auto& s : camp->galaxy().stars) {

@@ -233,42 +233,29 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-2 (D38 item 7 CONTINUATION — the LEFT-FIELD camera model).
-tSYSSCR-1 (2026-12-01, docs/re/_wip_tSYSSCR1.md F0-F20) shipped the state-16
-FRAMING, all 17 button faces, toggles, header text, list rows, and the
-two-click select law; the remaining measured delta vs the t338 capture is
-THE LEFT FIELD (88.1% exact): the vendor plane is a PERSPECTIVE GRID RECEDING
-TO A HORIZON (F10) with the sun glow at x158..349 y213..247 and planet
-spheres riding it (green sphere art bands y190..290), while the port draws
-concentric orbit rings on a flat plane (port law sysview.h). DERIVE THE
-CAMERA: the vendor system-view projection is the same pinhole family as the
-galaxy field (cam3d.h) — measure the vendor grid geometry on the t338 capture
-(ring ellipses: centres, axis ratios, horizon y) and the body positions vs
-the t299 save's planet data, then fit rotation/pitch/focal. The port Camera3d
-already has yaw/pitch/focal (t244 spin/zoom controls wired). Field colours
-are SHIPPED (grid pal97, stalks pal144, black interior). The header sun-disc
-draw law (seam S2b: suns.shp native fit FAILED, F16 — the header sun is a
-SCALED/RECOLOURED draw; measure the scale law against suns.shp[type] with
-the t338 Red-Dwarf disc x482..495 y15..28) rides THIS task. ALSO in scope:
-list-row sphere art + row-click routing (S3, no native fit at native scale —
-the list sphere is SCALED like the status row's t402 ladder, measure the
-scale) and the selection-ring visual (S5). ACCEPTANCE: field exact-% vs the
-t338 capture materially above 88.1% with the camera law cited, witness
-extended. STARTING POINTS: docs/re/_wip_tSYSSCR1.md F10/F13/F15/F16/F18/F19
-(measurements + scores), scripts/tSYSSCR1_witness.sh (17 assertions, extend
-it), /tmp/tmpdump/16battle_tmp.png (decoded backdrop), the t338 capture
-work/r1/dbg-t338-20261107-224027/10_state16_screen.png. DEFERRED by user:
-black/blue tile tint slightly dark.
-SMALLER ALTERNATIVE (only if tSYSSCR-2 stalls early): tSTARVIS — the map-
-click KNOWN-gate grant census: the vendor gates the map star-click on
-star+0x17 & viewer mask (fn 0x28e70 0x28ea7..0x28eb2, unknown = silent no-op;
-F8 banked the 14 +0x17 write sites: 0x231f9, 0x2430d, 0x27f37, 0x28d79,
-0x298fb/0x29a02/0x29b02/0x29dcc, 0x2b075, 0x4466f, 0x460eb, 0x46482/0x46496,
-0x51024 — the 0x46xxx pair sits beside research-completion fn 0x46aec,
-astronomy-reveals-stars hypothesis); derive the GRANT model, then gate
-Campaign::starSelectableBy at the ui.cpp map click. Do NOT gate before the
-grant model lands (it would lock players out of stars the vendor opens —
-_wip_tSTARCLICK F10 seam 1).
+NEXT tSYSSCR-3 (D38 item 7 CONTINUATION — THE SCALED-DRAW SEAMS: S2b header
+sun-disc + S3 list-row spheres). tSYSSCR-2 (2026-12-01, docs/re/_wip_tSYSSCR2.md
+F1-F9) CLOSED the left-field perspective camera (square grid, tilted pinhole,
+H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843; 27/27 ladder rows exact, grid-
+pixel F1 0.812, field exact 95.1% / disc band 92.3% vs t338). The REMAINING
+state-16 seams are both SCALED-DRAW problems with the same method: the vendor
+draws an shp record SCALED, and native-scale fits FAILED (tSYSSCR-1 F16).
+S2b: the HEADER sun disc x482..495 y15..28 (14x14 px) vs suns.shp[type] —
+measure which record + what scale/recolor reproduces it (the t402 status-row
+sphere ladder is the precedent method: scale ladder search over records,
+exact-colour score). S3: the LIST-ROW sphere art at row centres (~x495,
+y147+84i) + the row-click routing already shipped kind-typed (tSTARCLICK F2:
+planet zone -> state 17) — only the ART is open. ACCEPTANCE: a cited scale
+law (record id + scale factor + palette mapping) reproducing both discs at
+exact-colour score >= the t402 precedent level, port draw updated, witness
+extended; or an honest NEGATIVE (no shp record reproduces at any scale) banked
+with the search census, seams kept open. ORDERING RATIONALE: same capture
+(t338), same method (record-fit at scale), both were explicitly deferred INTO
+the tSYSSCR task family; S5 (selection-ring visual) stays queued BEHIND this —
+it needs a vendor capture WITH a selection active, which we don't have (would
+be a user-play ask, not a derivation). tSTARVIS (map-click KNOWN gate +0x17
+grant census, 14 write sites banked in _wip_tSTARCLICK F8) stays queued after
+that. Do NOT gate starSelectableBy before the grant model lands.
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
 tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
 vendor greys nothing on select: its one selection-gated channel BRIGHTENS
@@ -277,9 +264,9 @@ vendor greys nothing on select: its one selection-gated channel BRIGHTENS
 working log docs/re/_wip_tSELGREY.md F0-F16, ask row q8 on the page. Act on it
 ONLY when a `USER: ADJ D38-1 selected tile` block lands (vendor-brighten /
 grey-as-asked / both / defer).
-ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if tSYSSCR-2 and
-tSTARVIS both stall): the "(Self Managed)" AUTO-RESEARCH toggle BUTTON on the
-research screen (vendor 0x479a5 toggle + static slot 0x81 label; engine flag
+ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if the D38 rows close
+or block): the "(Self Managed)" AUTO-RESEARCH toggle BUTTON on the research
+screen (vendor 0x479a5 toggle + static slot 0x81 label; engine flag
 setAutoResearch already shipped — UI seam only), and the event00 race-name
 word (core uses "player" per the event25 precedent; species-name substitution
 is a named seam, NOT measured). Neither gates D38 item 5 as shipped.
@@ -290,14 +277,40 @@ trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
 D38 STATUS after this iteration: items 2/3/4/5/6 LANDED; item 1 blocked on
-ruling q8; item 7 (tSYSSCR-1) is the last open DERIVABLE queue item — it is
-NEXT. ORDERING RATIONALE: tSTARCLICK landed this iteration (the row-click
-kind table + sun/planet split are cited and witnessed), and its findings are
-the starting map for tSYSSCR-1 (the state-16 family, the kind table, the
-info01 select-then-open law) — start the phase while the map is fresh.
-tSTARVIS (the map-click KNOWN gate) stays queued behind it: correct shipping
-needs the +0x17 grant census first, and the census is a smaller read-only
-job that can slot in if the phase stalls.
+ruling q8; item 7: framing + field camera LANDED (tSYSSCR-1, tSYSSCR-2), the
+scaled-draw seams S2b/S3 are the last open DERIVABLE queue work — they are
+NEXT.
+
+LANDED tSYSSCR-2 2026-12-01 (D38 ITEM 7 PART 2 — THE STATE-16 LEFT FIELD IS A
+MEASURED PERSPECTIVE CAMERA; FIELD EXACT 88.1 -> 95.1%). THE LAW (t338
+capture, docs/re/_wip_tSYSSCR2.md F1-F9): a SQUARE GRID of unit cells on a
+plane through a tilted pinhole — constant-depth rows y = H + B/(DC+Y)
+(27 measured rows 253..440 reproduced EXACT 27/27), constant-X spines are
+STRAIGHT with spacing s0*(y-H) (6-row fit +-0.8 px), the disc silhouette is
+the circle |r|<=R projected; horizon row H is OFF-SCREEN above the window
+(no horizon is ever visible). FIT CONSTANTS (scripts/tSYSSCR2_fidelity.py —
+hill-climb of grid-pixel F1 vs the capture, the LSQ fit on 1-px-quantised
+rows sat in a worse optimum, F1 0.40 -> 0.812): H=-4.50 B=15831.7 DC=48.60
+R=13.98 s0=0.04843 cx=238; 30-deg gauge h=17.88 C=10.32 D=38.28 f=664; sun
+lift 5.4 cells lands the core row 238.5 (measured 237.4). HONEST NEGATIVE
+(F2/F7): polar-web fits REFUTED — the grid is square, proven pixel-by-pixel;
+R=13 (the 27-line ladder) is the GRID extent, the visible rim is R=13.98
+(ladder sits just inside the rim; constrained-fit family topped 0.6635 vs
+free 0.812 — the rim rows 249..253/452..453 lie OUTSIDE the outer chords).
+VENDOR TRACE (F4): state-16 painter 0x284bc via msg-chain 0x27332-family,
+shared pinhole FUN_00053374, window fields +0x102 zoom / +0x106,+0x10a z-
+window / +0x574,+0x576 origin. PORT: SysFieldCam replaces Camera3d for the
+system field (sysview.h/cpp fieldRowY/fieldDepthY/fieldChord/fieldProject,
+ui.cpp draws ladder+spines+rim pal97 + sun/bodies through the law; dial
+latch law; witness log kept). WITNESS tSYSSCR1_witness.sh 17/17 PASS (dot-0
+click moved to (287,284) per the new law; 3 new field assertions: 27/27
+ladder rows at x=238, fan spacing 17px at row 346, sun core near (238,237)).
+SCORES (scripts/tSYSSCR2_score.py): FIELD exact 95.1% (baseline 88.1), DISC
+BAND 92.3% (residual = rim-antialias band, seam S10). Pins
+test_sysfield_tsysscr2.cpp 4 tests; SUITE 705/0. OPEN seams: S10 rim AA,
+sun-disc SCALE law (S2b — NEXT), list sphere art (S3), selection ring (S5,
+needs a with-selection capture — user-play ask).
+
 LANDED tSTARCLICK 2026-12-01 (D38 ITEM 6 SHIPPED AT CITED LAW — THE VENDOR
 PLANETS-LIST ROW CLICK IS KIND-TYPED: THE SUN ITEM OPENS THE SYSTEM SCREEN
 (state 16), THE PLANET ITEMS OPEN THE PLANET SCREEN (17). Working log

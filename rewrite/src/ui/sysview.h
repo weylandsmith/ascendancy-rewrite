@@ -185,20 +185,83 @@ inline constexpr double kOrbitPitch = 34.0;
 double orbitAngle(int i);   // wrapped into [0, 2pi)
 double orbitRadius(int i);  // px in field space
 
+// ---- tSYSSCR-2 THE MEASURED FIELD CAMERA (docs/re/_wip_tSYSSCR2.md F5/F8) --
+// The vendor state-16 field is a SQUARE GRID of unit cells on a plane, drawn
+// through a TILTED PINHOLE (measured on the t338 capture: constant-depth rows
+// are FLAT horizontal lines at y = H + B/(DC+Y) — 27 rows fit rms 0.72 px;
+// constant-X spines are straight with spacing s(y) = s0*(y-H), 6-row fit
+// resid +-0.5 px; disc chord w(y) = s0*(y-H)*sqrt(R^2-Y^2), 5-chord fit rms
+// 3.1 px). GAUGE HONESTY (F8): a single image fixes ONLY the observables
+// (H,B,DC,R,s0,cx); the pitch/height/focal split is a 1-parameter family
+// (sin th = C*s0; pitch 15..45 deg all reproduce the rest image). The port
+// renders the GAUGE-FREE 2D law; the gauge 30 deg (sin th = 0.5 exactly,
+// h = 18.70 cells, D = 40.97 cells, f = 722 px) is a DOCUMENTED choice used
+// only to project heights above the plane (sun lift, body stalks).
+struct SysFieldCam {
+    // Measured constants (screen px = full-screen coords, BatModeWnd space).
+    // FIT (docs/re/_wip_tSYSSCR2.md F9, scripts/tSYSSCR2_fidelity.py): the
+    // 27-row depth ladder reproduced EXACT (27/27 rows), fan spacing within
+    // 0.8 px, disc chords within 12 px, grid-pixel F1 vs the t338 capture
+    // 0.812 (supersedes the LSQ-seed fit H=-26.11/B=18004/DC=51.76, grid F1
+    // 0.40 — the LSQ on 1-px-quantised rows sat in a worse local optimum).
+    double H = -4.50;     // horizon row: ABOVE the window top y=7 — no
+                          // horizon is ever visible (fan-law zero crossing)
+    double B = 15831.7;   // px*cells  (row law y = H + zs*B/(DC + Y))
+    double DC = 48.60;    // D + C cells (camera-foot-to-disc-centre + h*tan)
+    double R = 13.98;     // disc radius in grid cells; the 27 depth lines
+                          // j=-13..13 sit JUST INSIDE the rim (outermost-line
+                          // chord 64 px vs measured dense run 62 px at y253;
+                          // rim tangent rows 252.5/452.8 vs measured blue
+                          // extents 249..253 / 452..453)
+    double s0 = 0.04843;  // spine slope: px-per-px-of-y per cell
+    int cx = 238;         // principal column (central spine, every row)
+    // Zoom (BATZOOMIN/OUT msgs 54/55 = the cosmos dial family t416): the
+    // vendor scales the PINHOLE focal, i.e. scales (y-H) and (x-cx) about
+    // the PRINCIPAL POINT (cx,H) — NOT the window centre.
+    double zs = 1.0;
+    // Spin (BATROTLEFT/RIGHT msgs 50/51): the vendor latches the cosmos pump
+    // (same SENDMESSAGE ids, t416 law). [INFERRED] the system view spins the
+    // field about the disc centre; the port rotates the LAYOUT (visually
+    // equivalent for yaw; pitch tilt stays seam S7).
+    double yaw = 0.0;
+};
+// Screen row of a plane point at depth Y (cells from the disc centre,
+// POSITIVE = AWAY from the camera): y = H + zs*B/(DC + Y).
+double fieldRowY(const SysFieldCam& fc, double Y);
+// Inverse: plane depth (cells) of a screen row (0 outside the disc band).
+double fieldDepthY(const SysFieldCam& fc, double y);
+// Disc chord half-width in px at row y (0 outside the disc).
+double fieldChord(const SysFieldCam& fc, double y);
+// Project a plane point (X,Y cells, z cells ABOVE the plane) to screen px.
+// z-law uses the 30-deg gauge (F8 seam S7): with h = cos30/s0 = 18.705,
+// tan30, denom = (DC + Y) - C + (h - z)*tan30 (C = h*tan30 = 10.800, so
+// z=0 reduces to DC+Y exactly):
+//   y = H + zs*(B/h)*(h - z)/denom ; x = cx + zs*B*s0*X/denom.
+Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z = 0.0);
+// The sun floats above the disc centre (t338 F8: stalk bottom (236,322)
+// projects to plane (0,0); core row 237.4 => lift 5.39 cells AT THE GAUGE).
+inline constexpr double kSunLiftCells = 5.4;
+// Body lift above the plane: the vendor floats spheres on vertical screen
+// stalks 40..110 px tall (F1); the per-body height is GAME DATA (seam S9) —
+// port default 2.5 cells.
+inline constexpr double kBodyLiftCells = 2.5;
+
 struct OrbitDot {
     int planetIndex = -1;
-    Pt pos{};
+    Pt pos{};           // screen px (sphere centre, lift applied)
+    Pt base{};          // screen px of the PLANE point (stalk foot)
     int radius = 0;
     bool colonised = false;
     int owner = -1;  // Campaign::starOwner semantics (-1 neutral, 0 player)
 };
 
 // One dot per star-record planet name (the vendor view shows every body;
-// the t244 dossier: "planet-icons row selects planet"). `cam` is a
-// Camera3d whose bounds are kBatModeWnd — the same vendor pinhole law as
-// the galaxy field (cam3d.h), re-centred on the system.
+// the t244 dossier: "planet-icons row selects planet"). PORT LAYOUT LAW:
+// golden-angle spiral, radius ladder 3.0 + 2.0*i cells capped inside the
+// rim (R=13) — the vendor per-planet positions are game data (t408-class
+// seam); the PROJECTION is the measured tSYSSCR-2 law above.
 std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
-                                   int star, const Camera3d& cam);
+                                   int star, const SysFieldCam& fc);
 
 // Nearest dot within `radius` px of p, or -1 (the planet.txt info00 click).
 int hitOrbitDot(const std::vector<OrbitDot>& dots, Pt p, int radius = 9);

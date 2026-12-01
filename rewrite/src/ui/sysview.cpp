@@ -99,18 +99,45 @@ double orbitRadius(int i) {
     return kOrbitBase + kOrbitPitch * i;
 }
 
+// ---- tSYSSCR-2 measured field camera (docs/re/_wip_tSYSSCR2.md F5/F8) ------
+// Pinhole over the plane: y = H + zs*B/(DC + Y) (27-row ladder fit rms
+// 0.72 px on the t338 capture), x = cx + zs*(y-H)*s0*X (spine law, 6-row fit
+// resid +-0.5 px), disc chord w = s0*(y-H)*sqrt(R^2-Y^2) (5-chord rms 3.1 px).
+double fieldRowY(const SysFieldCam& fc, double Y) {
+    return fc.H + fc.zs * fc.B / (fc.DC + Y);
+}
+double fieldDepthY(const SysFieldCam& fc, double y) {
+    if (y <= fc.H) return 1e30;
+    return fc.zs * fc.B / (y - fc.H) - fc.DC;
+}
+double fieldChord(const SysFieldCam& fc, double y) {
+    // At zoom zs: y-H = zs*B/(DC+Y) and x-cx = zs*B*s0*X/den = (y-H)*s0*X,
+    // so the chord law keeps its zs-free form with the zs-aware depth.
+    const double Y = fieldDepthY(fc, y);
+    if (std::fabs(Y) >= fc.R) return 0.0;
+    return fc.s0 * (y - fc.H) * std::sqrt(fc.R * fc.R - Y * Y);
+}
+Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z) {
+    // 30-deg gauge constants (F8; sin th = 0.5 EXACTLY, h = cos th / s0,
+    // C = h tan th). den(0) == DC + Y exactly, so the plane law is unchanged.
+    constexpr double kCosTh = 0.8660254037844387;   // cos 30
+    constexpr double kTanTh = 0.5773502691896257;   // tan 30
+    const double h = kCosTh / fc.s0;                // 18.705 cells
+    const double C = h * kTanTh;                    // 10.800 cells
+    const double den = (fc.DC + Y) - C + (h - z) * kTanTh;
+    if (den <= 1e-9) return Pt{fc.cx, int(fc.H)};
+    const double y = fc.H + fc.zs * fc.B * (h - z) / (h * den);
+    const double x = fc.cx + fc.zs * fc.B * fc.s0 * X / den;
+    return Pt{int(std::lround(x)), int(std::lround(y))};
+}
+
 std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
-                                   int star, const Camera3d& cam) {
+                                   int star, const SysFieldCam& fc) {
     std::vector<OrbitDot> out;
     const auto& g = camp.galaxy();
     if (star < 0 || star >= int(g.stars.size())) return out;
     const auto& s = g.stars[size_t(star)];
     const int owner = camp.starOwner(s.id);
-    const int cx = (cam.bounds.x0 + cam.bounds.x1) / 2;
-    const int cy = (cam.bounds.y0 + cam.bounds.y1) / 2;
-    // Zoom scales the field around the centre (the same pinhole intuition
-    // as cam3d.h at a fixed standoff; documented port layout, header).
-    const double zs = cam.focal / Camera3d().focal;
     out.reserve(s.planets.size());
     for (const auto& pl : s.planets) {
         OrbitDot d;
@@ -120,10 +147,16 @@ std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
         d.colonised = owner >= 0 && pl.index == 0;
         d.radius = d.colonised ? 7 : 4;
         d.owner = owner;
-        const double a = orbitAngle(pl.index);
-        const double r = orbitRadius(pl.index) * zs;
-        d.pos = Pt{cx + int(std::round(r * std::cos(a))),
-                   cy + int(std::round(r * std::sin(a)))};
+        // PORT LAYOUT LAW (header): golden-angle spiral in PLANE CELLS,
+        // radius 3 + 2*i capped inside the rim (measured planet radii 3.3..
+        // 13.9 cells, _wip_tSYSSCR2 F8; the port's small N never reaches the
+        // cap). Yaw spins the LAYOUT (screen spin of a plane about its
+        // centre is equivalent for yaw; seam S7 covers pitch).
+        const double a = orbitAngle(pl.index) + fc.yaw;
+        const double r = std::min(3.0 + 2.0 * pl.index, 12.0);
+        d.base = fieldProject(fc, r * std::cos(a), r * std::sin(a), 0.0);
+        d.pos = fieldProject(fc, r * std::cos(a), r * std::sin(a),
+                             kBodyLiftCells);
         out.push_back(std::move(d));
     }
     return out;

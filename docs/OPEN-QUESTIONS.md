@@ -1126,6 +1126,10 @@ dynamic My^Items emblem glyph (composite residual); S2 header owner emblem
 (no record fit); S2b header sun-disc draw law (suns.shp native fit FAILED,
 F16); S3 list-row sphere art + row-click routing (no native fit F16; row
 law name-only shipped); S5 selection-ring visual (uncited); the LEFT-FIELD
-perspective-plane camera model (field exact 88.1%, port uses the concentric
-port-law layout — NEXT ACTION tSYSSCR-2). Law text: docs/re/_wip_tSYSSCR1.md
+perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
+tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder
+rows exact, grid-pixel F1 0.812 vs t338, field exact 88.1->95.1%, disc band
+92.3%; docs/re/_wip_tSYSSCR2.md F1-F9, pins test_sysfield_tsysscr2.cpp;
+residual seam S10: rim-antialias band ~7% of disc-band px, sun-disc scale
+law still uncited). Law text: docs/re/_wip_tSYSSCR1.md
 F0-F20; port law ui/sysview.h header.

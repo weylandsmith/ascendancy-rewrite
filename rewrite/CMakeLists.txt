@@ -190,6 +190,7 @@ add_executable(run_tests
   tests/test_speciesmenu_t436.cpp
   tests/test_speciesportrait_t441.cpp
   tests/test_sysview_t410.cpp
+  tests/test_sysfield_tsysscr2.cpp
   tests/test_maplook_t411.cpp
   tests/test_raceintro_t412.cpp
   tests/test_introspeckle_t424b.cpp

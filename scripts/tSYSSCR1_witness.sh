@@ -45,14 +45,16 @@ sleep 1
 X 80 121
 sleep 1
 shot sysview
-# TWO-CLICK SELECT LAW (planet.txt info01): the colonised dot 0 sits at
-# orbitAngle(0)=0, orbitRadius(0)=60, centre ((7+465)/2,(7+472)/2) =
-# (296,239). Click 1 SELECTS (log "ui system select dot 0", NO open line);
-# click 2 OPENS (log "-> planet view (state 17)").
-X 296 239
+# TWO-CLICK SELECT LAW (planet.txt info01): the colonised dot 0 rides the
+# tSYSSCR-2 measured field camera (docs/re/_wip_tSYSSCR2.md F8): layout r =
+# 3+2*i cells golden-angle, projected y = H + B/(DC+Y) => dot 0 sphere centre
+# (288,284) (base (286,322); python-computed from the pinned constants).
+# Click 1 SELECTS (log "ui system select dot 0", NO open line); click 2 OPENS
+# (log "-> planet view (state 17)").
+X 288 284
 sleep 0.5
 shot sysview-sel1
-X 296 239
+X 288 284
 sleep 0.5
 shot sysview-open
 K Escape
@@ -123,6 +125,40 @@ lb = sum(1 for x in range(480,630,5) for y in range(150,392,5) if sp[x,y] == (0,
 need(lb > 0.8*30*49, f"list interior black ({lb}/{30*49})")
 gr = sum(1 for x in range(477,632) for y in range(147,160) if near(sp[x,y], (0,170,81), 30) and sp[x,y][1] > 120)
 need(gr > 10, f"owned-planet row green text at y147 ({gr})")
+
+# 8 tSYSSCR-2 FIELD LAW (docs/re/_wip_tSYSSCR2.md F5/F8): the grid is the
+#   measured square-grid-in-perspective: constant-depth rows at
+#   y = H + B/(DC+Y) (H=-26.11 B=18004.5 DC=51.76, 27 rows j=-13..13).
+#   Assert the ladder rows in the CENTRAL column x=238 (grid-blue within 30
+#   of pal97 ramp OR pal98/99) and the measured fan spacing at row 346 (~17px).
+LAD = [252,256,261,265,270,275,280,286,291,297,303,309,315,322,329,336,343,
+       351,359,367,376,385,395,405,416,427,438]
+def gridish(p):
+    r,g,b = p
+    return b > 90 and b > r + 40 and g > r + 20 and r < 160
+hit = sum(1 for yy in LAD if any(gridish(sp[x,y]) for x in (228,233,238,243,248)
+                                 for y in (yy-1,yy,yy+1)))
+need(hit >= 24, f"ladder rows present at x=238 (+-1px) ({hit}/27)")
+row346 = [x for x in range(60,420) if gridish(sp[x,346])]
+gaps = [b-a for a,b in zip(row346, row346[1:]) if 5 < b-a < 40]
+med = sorted(gaps)[len(gaps)//2] if gaps else 0
+need(len(gaps) >= 15 and 14 <= med <= 20,
+     f"fan spacing at row 346 ~17px (median {med}, {len(gaps)} gaps)")
+# sun core near (238,237) (F8: white core centroid (234,237); port lift 5.4
+# cells -> (238,237)); assert a bright core within +-6 px of (238,237).
+sun = [(x,y) for y in range(225,250) for x in range(222,255)
+       if min(sp[x,y]) > 170]
+need(len(sun) >= 4, f"sun white core near (238,237) ({len(sun)} px)")
+# stalk verticality: pal144 (211,255,8) run of >=10 px in ONE column
+best_run, col = 0, -1
+for x in range(20, 460):
+    run = 0
+    for y in range(150, 460):
+        if near(sp[x,y], (211,255,8), 30):
+            run += 1; best_run = max(best_run, run); col = x
+        else:
+            run = 0
+need(best_run >= 10, f"vertical pal144 stalk exists (col {col}, {best_run}px)")
 
 # 7 TWO-CLICK SELECT LAW (planet.txt info01): log order — exactly ONE
 #   "select dot" line before the FIRST "-> planet view", and the open line

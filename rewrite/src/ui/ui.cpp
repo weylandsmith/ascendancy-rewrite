@@ -342,11 +342,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // updates BOTH it and the stack; a reference to topRef() would dangle
     // the first time push() resizes the vector).
     int screen = stack.top();
-    Camera3d systemCam;
-    systemCam.bounds = kBatModeWnd;
-    // FIT LAW (pinned test_sysview_t410): at the DEFAULT focal (zs=1) the
-    // outer ring of a 5-body system is orbitRadius(4) = 60+34*4 = 196 px,
-    // inside the kBatModeWnd half-height (472-7)/2 = 232. Zoom is user-driven.
+    // tSYSSCR-2: the system field rides the MEASURED field camera
+    // (SysFieldCam, sysview.h — t338-capture fit, docs/re/_wip_tSYSSCR2.md
+    // F5/F8), NOT the cosmos Camera3d. Dials: BATZOOMIN/OUT scale zs about
+    // the principal point; BATROTLEFT/RIGHT spin the layout (yaw); RECENTER
+    // restores the measured rest constants. Latch/pump law = the cosmos dial
+    // law (same SENDMESSAGE ids 50/51/54/55, t416): press starts, press-again
+    // stops, opposite flips; pump kFireLoopMs 34 ms, 2 deg/tick.
+    SysFieldCam systemCam;
+    int sysLatchSpin = 0, sysLatchZoom = 0;
+    // FIT LAW (pinned test_sysview_t410): at the DEFAULT zoom (zs=1) the
+    // field is the measured t338 geometry (disc rows 253..440, chord 221 px
+    // at y=346). Zoom is user-driven.
     bool gridOn = true;
     // tSYSSCR-1: TOGELEV is a TYPE 25 BUTTONSTATE 1 toggle (windows.txt) —
     // default ON like TOGGRID; the ON well is the maroon pal80 swap (F9 fit
@@ -1732,11 +1739,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const SysCtlControl& cc =
                             kSysCtl[static_cast<int>(ctl)];
                         switch (ctl) {
-                            case SysCtl::RotateLeft:  systemCam.pressSpin(+1); break;
-                            case SysCtl::RotateRight: systemCam.pressSpin(-1); break;
-                            case SysCtl::ZoomIn:      systemCam.zoom(+1); break;
-                            case SysCtl::ZoomOut:     systemCam.zoom(-1); break;
-                            case SysCtl::Recenter:    systemCam.reset(); break;
+                            case SysCtl::RotateLeft:
+                                // tSYSSCR-2: cosmos dial LATCH law (same msg
+                                // ids 50/51 as COSMOSWnd, t416 0x27d6f chain):
+                                // press starts (dir), press-again stops,
+                                // opposite flips. Pump applies 2 deg/tick.
+                                sysLatchSpin = Camera3d::dialLatch(
+                                    sysLatchSpin, +1);
+                                break;
+                            case SysCtl::RotateRight:
+                                sysLatchSpin = Camera3d::dialLatch(
+                                    sysLatchSpin, -1);
+                                break;
+                            case SysCtl::ZoomIn:
+                                sysLatchZoom = Camera3d::dialLatch(
+                                    sysLatchZoom, +1);
+                                break;
+                            case SysCtl::ZoomOut:
+                                sysLatchZoom = Camera3d::dialLatch(
+                                    sysLatchZoom, -1);
+                                break;
+                            case SysCtl::Recenter:
+                                systemCam = SysFieldCam();
+                                sysLatchSpin = sysLatchZoom = 0;
+                                break;
                             case SysCtl::TogGrid:     gridOn = !gridOn; break;
                             case SysCtl::TogElevation:
                                 // tSYSSCR-1: TYPE 25 BUTTONSTATE 1 toggle
@@ -1758,8 +1784,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 break;
                         }
                         std::printf("ui sysview cam yaw %.2f pitch %.2f focal %.0f grid %d\n",
-                                    systemCam.yawLog(), systemCam.pitchLog(),
-                                    systemCam.focal, gridOn ? 1 : 0);
+                                    systemCam.yaw, 30.0,
+                                    722.0 * systemCam.zs, gridOn ? 1 : 0);
                         std::fflush(stdout);
                     } else if (inRect(kBatModeWnd, p)) {
                         const auto dots = systemOrbits(camp, selected,
@@ -3919,47 +3945,108 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
                         SDL_RenderFillRect(ren, &bf);
                     }
-                    const int ccx = (kBatModeWnd.x0 + kBatModeWnd.x1) / 2;
-                    const int ccy = (kBatModeWnd.y0 + kBatModeWnd.y1) / 2;
                     if (gridOn) {
-                        // Wireframe plane rings + spokes (t244 "blue
-                        // wireframe plane"; tSYSSCR-1 F13: the measured grid
-                        // colour is pal97 (20,93,142) — 13,006 px dominate
-                        // the field, the same blue ramp 97/98/99 the TOGGRID
-                        // glyph uses; replaces the invented (40,40,160)).
+                        // tSYSSCR-2 MEASURED FIELD [docs/re/_wip_tSYSSCR2.md
+                        // F5/F8, t338 capture]: a SQUARE GRID of unit cells
+                        // on a plane through a tilted pinhole — constant-depth
+                        // rows y = H + zs*B/(DC+Y) (27 rows fit rms 0.72 px),
+                        // constant-X spines straight to the off-screen
+                        // horizon H=-26.11, clipped to the disc |plane r|<=R
+                        // =13 cells (silhouette top 252/bottom 438 vs measured
+                        // 253/440). Replaces the invented concentric-ring +
+                        // 8-spoke drawing (t244 "wireframe plane"). Grid
+                        // colour pal97 (20,93,142) unchanged (tSYSSCR-1 F13).
                         SDL_SetRenderDrawColor(ren, 20, 93, 142, 255);
-                        for (int i = 0; i < 6; i++) {
-                            const int rr = int(orbitRadius(i) *
-                                               systemCam.focal / Camera3d().focal);
-                            int x = rr, y = 0, err = 1 - rr;
-                            while (x >= y) {
-                                const SDL_Point pts[8] = {
-                                    {ccx + x, ccy + y}, {ccx + y, ccy + x},
-                                    {ccx - y, ccy + x}, {ccx - x, ccy + y},
-                                    {ccx - x, ccy - y}, {ccx - y, ccy - x},
-                                    {ccx + y, ccy - x}, {ccx + x, ccy - y}};
-                                SDL_RenderDrawPoints(ren, pts, 8);
-                                y++;
-                                if (err < 0) err += 2 * y + 1;
-                                else { x--; err += 2 * (y - x) + 1; }
-                            }
+                        // constant-depth lines j = -13..13 (the measured 27):
+                        for (int j = -int(systemCam.R); j <= int(systemCam.R);
+                             ++j) {
+                            const int yy = int(std::lround(fieldRowY(systemCam, j)));
+                            if (yy < kBatModeWnd.y0 || yy > kBatModeWnd.y1)
+                                continue;
+                            const double w = fieldChord(systemCam, yy);
+                            if (w <= 0.0) continue;
+                            SDL_RenderDrawLine(
+                                ren,
+                                std::max(kBatModeWnd.x0, systemCam.cx - int(w)),
+                                yy,
+                                std::min(kBatModeWnd.x1, systemCam.cx + int(w)),
+                                yy);
                         }
-                        for (int k = 0; k < 8; k++) {
-                            const double a = k * 6.283185307179586 / 8.0;
-                            const double r = orbitRadius(5) *
-                                             systemCam.focal / Camera3d().focal;
-                            SDL_RenderDrawLine(ren, ccx, ccy,
-                                               ccx + int(r * std::cos(a)),
-                                               ccy + int(r * std::sin(a)));
+                        // constant-X spines i = -13..13: straight screen
+                        // segments x = cx + s0*(y-H)*i (F5: uniform spacing
+                        // ALONG every row), drawn row-by-row clipped to the
+                        // disc chord, segments flushed at disc edges.
+                        for (int i = -int(systemCam.R); i <= int(systemCam.R);
+                             ++i) {
+                            int px0 = 0, py0 = 0, px1 = 0, py1 = 0;
+                            bool have = false;
+                            for (int yy = kBatModeWnd.y0;
+                                 yy <= kBatModeWnd.y1 + 1; ++yy) {
+                                bool inside = false;
+                                int xi = 0;
+                                if (yy <= kBatModeWnd.y1) {
+                                    const double Y = fieldDepthY(systemCam, yy);
+                                    if (std::fabs(Y) < systemCam.R) {
+                                        const double w =
+                                            systemCam.s0 * (yy - systemCam.H) *
+                                            std::sqrt(systemCam.R * systemCam.R -
+                                                      Y * Y);
+                                        const double xx =
+                                            systemCam.cx + systemCam.s0 *
+                                                (yy - systemCam.H) * i;
+                                        if (std::fabs(xx - systemCam.cx) <= w &&
+                                            xx >= kBatModeWnd.x0 &&
+                                            xx <= kBatModeWnd.x1) {
+                                            inside = true;
+                                            xi = int(std::lround(xx));
+                                        }
+                                    }
+                                }
+                                if (inside) {
+                                    if (!have) { px0 = xi; py0 = yy; have = true; }
+                                    px1 = xi; py1 = yy;
+                                } else if (have) {
+                                    SDL_RenderDrawLine(ren, px0, py0,
+                                                       px1, py1);
+                                    have = false;
+                                }
+                            }
                         }
                     }
                     const auto dots = systemOrbits(camp, selected, systemCam);
+                    // tSYSSCR-2 SUN [F8]: the sun floats ABOVE THE DISC
+                    // CENTRE (stalk bottom (236,322) projects to plane
+                    // (0,0); white core row 237.4 vs plane-centre row 321.7
+                    // => lift 5.4 cells at the 30-deg gauge). Glow disc +
+                    // white core (measured core (255,255,255) n=37, glow
+                    // bbox x154..349 y197..247 — the port draws a compact
+                    // core+glow, exact glow texture stays seam S2b).
+                    {
+                        const Pt sun = fieldProject(systemCam, 0.0, 0.0,
+                                                    kSunLiftCells);
+                        if (sun.y >= kBatModeWnd.y0 && sun.y <= kBatModeWnd.y1) {
+                            SDL_SetRenderDrawColor(ren, 97, 36, 24, 255);
+                            filledCircle(ren, sun.x, sun.y, 12);
+                            SDL_SetRenderDrawColor(ren, 255, 158, 66, 255);
+                            filledCircle(ren, sun.x, sun.y, 6);
+                            SDL_SetRenderDrawColor(ren, 255, 255, 243, 255);
+                            filledCircle(ren, sun.x, sun.y, 2);
+                        }
+                    }
+                    // Painter order: far plane rows first (descending depth
+                    // = ascending row y); stalks are VERTICAL screen lines
+                    // from the plane point UP to the body (F1: stalk bottoms
+                    // = plane positions, tops = spheres).
                     for (const auto& d : dots) {
-                        // stalk star->body (t244 "bodies on yellow stalks";
-                        // tSYSSCR-1 F13: measured pal144 (211,255,8), 563 px
-                        // in the field — replaces the invented (150,140,60))
+                        // stalk (t244 "bodies on yellow stalks"; tSYSSCR-1
+                        // F13: measured pal144 (211,255,8) — replaces the
+                        // invented (150,140,60)). VERTICAL, not radial: the
+                        // vendor stalks hang from the sphere straight down to
+                        // the plane point (F1: bottom ends 265..448 at the
+                        // body plane coords).
                         SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);
-                        SDL_RenderDrawLine(ren, ccx, ccy, d.pos.x, d.pos.y);
+                        SDL_RenderDrawLine(ren, d.base.x, d.base.y,
+                                           d.pos.x, d.pos.y);
                         SDL_Color c = d.owner >= 0
                                           ? toSdl(kOwnerRgb[d.owner % 7])
                                           : toSdl(kNeutralRgb);
@@ -4193,11 +4280,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 std::printf("ui cosmos pump yaw %.3f\n", cam.yawLog());
                 std::fflush(stdout);
             }
-            if (systemCam.moving() &&
+            if ((sysLatchSpin != 0 || sysLatchZoom != 0) &&
                 nowMs - lastSysPumpMs >= (Uint32)Camera3d::kFireLoopMs) {
-                systemCam.tick();
+                // tSYSSCR-2: same pump law as the cosmos camera (t416/tPF-7b:
+                // 2 deg/tick at the 34 ms fire-loop period); spin rotates the
+                // system layout (yaw), zoom scales zs about the principal
+                // point. Latch semantics = Camera3d::dialLatch (press/stop/
+                // flip) applied at the click sites above.
+                if (sysLatchSpin != 0)
+                    systemCam.yaw += sysLatchSpin * Camera3d::kRotStepDeg *
+                                     (3.14159265358979 / 180.0);
+                if (sysLatchZoom != 0)
+                    systemCam.zs *= sysLatchZoom > 0 ? Camera3d::kZoomStep
+                                                     : 1.0 / Camera3d::kZoomStep;
                 lastSysPumpMs = nowMs;
-                std::printf("ui sysview pump yaw %.3f\n", systemCam.yawLog());
+                std::printf("ui sysview pump yaw %.3f\n", systemCam.yaw);
                 std::fflush(stdout);
             }
             // tPF-7 RESEARCH PUMP: fires at the framework fire-loop period
