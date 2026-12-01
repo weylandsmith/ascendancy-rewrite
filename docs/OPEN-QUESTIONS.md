@@ -1124,8 +1124,21 @@ STAYS OPEN (seams, honest): S1 device-mode faces k12..k15 (needs a
 ship-selected vendor capture — the port has no ship model, t256c) + the
 dynamic My^Items emblem glyph (composite residual); S2 header owner emblem
 (no record fit); S2b header sun-disc draw law (suns.shp native fit FAILED,
-F16); S3 list-row sphere art + row-click routing (no native fit F16; row
-law name-only shipped); S5 selection-ring visual (uncited); the LEFT-FIELD
+F16; tSYSSCR-3: record-at-scale REFUTED by exhaustive corpus census — every
+.shp record bbox 10..60 at scales 0.10..1.00, exact + ramp-map scoring, best
+64.2% ramp-map = restree k61 semantically impossible, suns.shp best k10
+49.7%; disc = radial ramp families 243/127 core -> 230/228 -> 231/232 ->
+233/118/83 rim = the SAME palette ramp as the field sun glow (tSYSSCR2 F1) —
+LEAD: procedural glow re-invoke, not a sprite; docs/re/_wip_tSYSSCR3.md F5);
+S3 list-row sphere art (tSYSSCR1 F16 native fit FAILED; tSYSSCR-3: vendor
+list-row blit CALL SITE CITED at 0x2cdcc — slot table [0x6fd44+2*state],
+selector 5*[planet+0x16]+[planet+0x14] (planets.shp 5*terrain+size law
+re-confirmed), scale pair 0x5555 = 1/3 FIXED-POINT via FUN_0005d5a1 (100-px
+frame x 0.38 = the measured 38-px sphere; scaled blitter law CITED, Ghidra
+entry guard 0x10000-passthrough); pixel match still unclosed: best exact
+23.2%/ramp-map 46.6% over all 55 records — the record identity/corpus match
+remains open; row law name-only shipped; docs/re/_wip_tSYSSCR3.md F6);
+S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder
 rows exact, grid-pixel F1 0.812 vs t338, field exact 88.1->95.1%, disc band

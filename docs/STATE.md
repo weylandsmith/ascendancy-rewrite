@@ -233,29 +233,33 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-3 (D38 item 7 CONTINUATION — THE SCALED-DRAW SEAMS: S2b header
-sun-disc + S3 list-row spheres). tSYSSCR-2 (2026-12-01, docs/re/_wip_tSYSSCR2.md
-F1-F9) CLOSED the left-field perspective camera (square grid, tilted pinhole,
-H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843; 27/27 ladder rows exact, grid-
-pixel F1 0.812, field exact 95.1% / disc band 92.3% vs t338). The REMAINING
-state-16 seams are both SCALED-DRAW problems with the same method: the vendor
-draws an shp record SCALED, and native-scale fits FAILED (tSYSSCR-1 F16).
-S2b: the HEADER sun disc x482..495 y15..28 (14x14 px) vs suns.shp[type] —
-measure which record + what scale/recolor reproduces it (the t402 status-row
-sphere ladder is the precedent method: scale ladder search over records,
-exact-colour score). S3: the LIST-ROW sphere art at row centres (~x495,
-y147+84i) + the row-click routing already shipped kind-typed (tSTARCLICK F2:
-planet zone -> state 17) — only the ART is open. ACCEPTANCE: a cited scale
-law (record id + scale factor + palette mapping) reproducing both discs at
-exact-colour score >= the t402 precedent level, port draw updated, witness
-extended; or an honest NEGATIVE (no shp record reproduces at any scale) banked
-with the search census, seams kept open. ORDERING RATIONALE: same capture
-(t338), same method (record-fit at scale), both were explicitly deferred INTO
-the tSYSSCR task family; S5 (selection-ring visual) stays queued BEHIND this —
-it needs a vendor capture WITH a selection active, which we don't have (would
-be a user-play ask, not a derivation). tSTARVIS (map-click KNOWN gate +0x17
-grant census, 14 write sites banked in _wip_tSTARCLICK F8) stays queued after
-that. Do NOT gate starSelectableBy before the grant model lands.
+NEXT tSYSSCR-4 (D38 item 7 CONTINUATION — S2b HEADER SUN DISC = GLOW-ROUTINE
+TRACE). tSYSSCR-3 (2026-12-01, docs/re/_wip_tSYSSCR3.md F0-F7) REFUTED the
+record-at-scale hypothesis for BOTH seams by exhaustive corpus census (every
+.shp record x every 16.16 scale x ramp/exact scoring: header disc best 64.2%
+on an impossible restree match, suns.shp best 49.7%; list sphere best exact
+23.2%) and MEASURED the blitter law (0x5caac = record size, 0x5d5a1 = 16.16
+fixed-point scale; banked docs/re/shp.md SS29). THE S2b LEAD IS NAMED: the
+header disc's palette IS the field-sun glow ramp (idx 230..233/82..85, core
+243/127/79 — tSYSSCR2 F1 orange glow family) and the state-16 paint fn
+0x26b8f..0x28e6e contains NO sun shape blit — so the disc is the field-sun
+GLOW routine re-invoked at small radius. TRACE: the sun-lift call pair
+0x2840f/0x28419 (inside the paint fn, after the emblem fn 0x28262..0x283e3)
+into the FUN_00053374 family (the tSYSSCR-2 shared pinhole/glow fn); recover
+the radius/centre arguments and the ramp-table install, then reproduce the
+14x14 disc at x482..495 y15..28 (t338) at exact-colour score >= t402 precedent
+level, port draw updated in rewrite/src/ui/sysview.cpp, witness extended in
+scripts/tSYSSCR1_witness.sh. ACCEPTANCE: cited glow-routine call law
+(call site + args + ramp table) reproducing the disc; OR an honest negative
+(the call pair provably draws elsewhere) keeping S2b open with that narrowed
+census. S3 residual (record-selection/translation-table for the 38px list
+sphere via 0x2cdcc scale-1/3 blit, selector 5*terrain+size CONFIRMED) stays
+queued BEHIND S2b — its blit law is already cited, only the palette transform
+is open, and the S2b ramp-table find likely unlocks both. S5 (selection-ring
+visual) still needs a user capture WITH selection active (user-play ask, not
+derivation). tSTARVIS (map-click KNOWN gate +0x17 grant census, 14 write
+sites banked _wip_tSTARCLICK F8) queued after that. Do NOT gate
+starSelectableBy before the grant model lands.
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
 tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
 vendor greys nothing on select: its one selection-gated channel BRIGHTENS
@@ -276,10 +280,43 @@ trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 `^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
-D38 STATUS after this iteration: items 2/3/4/5/6 LANDED; item 1 blocked on
-ruling q8; item 7: framing + field camera LANDED (tSYSSCR-1, tSYSSCR-2), the
-scaled-draw seams S2b/S3 are the last open DERIVABLE queue work — they are
-NEXT.
+D38 STATUS after tSYSSCR-3: items 2/3/4/5/6 LANDED; item 1 blocked on
+ruling q8; item 7: framing + field camera LANDED (tSYSSCR-1, tSYSSCR-2);
+S2b/S3 stayed OPEN with cited negative censuses + named leads (tSYSSCR-3,
+docs/re/_wip_tSYSSCR3.md F0-F7) — S2b glow-path trace is NEXT.
+
+LANDED tSYSSCR-3 2026-12-01 (D38 ITEM 7 PART 3 — SCALED-DRAW SEAMS: THE
+SCALED BLITTER LAW IS MEASURED; S2b/S3 RECORD-AT-SCALE FITS REFUTED, SEAMS
+KEPT OPEN WITH CITED LEADS; NO PORT CHANGE). Working log
+docs/re/_wip_tSYSSCR3.md F0-F7; blitter law banked durably at
+docs/re/shp.md SS29. PROVED: (1) BLITTER LAW [verified disasm + Ghidra
+decompile 0x5d5a1]: FUN_0005caac draws at RECORD SIZE (no scale arg — the
+t427-B "2x scale law" question CLOSED as identity; status-row sun push pair
+(75,75) and planet (200,75) match t427 measurements exactly); FUN_0005d5a1 IS
+the scaled blitter, 16.16 fixed-point scale pair, census values 1.0 (0x2837d
+emblem), 0.5 (x8 sites), 0.3333=0x5555 (0x2cb72/0x2cdcc/0x2ce9c), 0.25=0x4000
+(0x509fd pop-pips). (2) S2b REFUTED as record-at-scale: exhaustive corpus
+census (every .shp record x scale 0.15..1.0 x exact+ramp-map scoring,
+scripts/tSYSSCR3_sunfit.py/fit_v2.py/allfit.py) tops 64.2% ramp-map on an
+impossible restree match; suns.shp best 49.7%. The header disc's palette IS
+the field-sun glow ramp family (idx 230..233/82..85 core 243/127/79) and the
+state-16 paint fn (0x26b8f..0x28e6e, message dispatch 0x27dcc) contains NO
+sun shape blit — only name+class text (0x27f93/0x27fd1, class buffer
+0x48368+type*60) and the emblem (0x2837d, slot [0x6fd86] scale 1.0). LEAD:
+glow-routine re-invoke at small radius via the sun-lift call pair
+0x2840f/0x28419 -> FUN_00053374 family. (3) S3 REFUTED as corpus-record fit:
+measured row-0 sphere 38x38 at x525..562 y166..203 (warm mottle = terrain
+planet, NOT gas giant); all 55 planets.shp records x scales 0.3..1.0 x
+pen-0-opaque/transparent x centre sweep: best exact 23.2%, ramp-map 46.6%.
+BUT the vendor list painter 0x2cdcc IS a planets.shp scaled blit [verified
+disasm]: slot table [0x6fd44+2*state], selector 5*[planet+0x16]+[planet+0x14]
+(= 5*terrain+size, t427 F1 CONFIRMED at a 2nd site), scale 0x5555=1/3 — and
+the class-1 records are 100x100 frames, 100x0.38=38 EXACT geometry. The
+residual is the RECORD SELECTION/translation table, not the blit law. (4)
+DECODER CORRECTION: the ta1c skip-1 shortcut MANGLES planets.shp rows —
+C==1 skips img[i++] COUNT bytes (golden walkRows law rewrite/src/formats/
+shp.cpp:52-57); all fits re-run with walk_rows from scripts/
+tSYSSCR3_fit_v2.py. Ledger row D38-7 updated honestly (open, leads cited).
 
 LANDED tSYSSCR-2 2026-12-01 (D38 ITEM 7 PART 2 — THE STATE-16 LEFT FIELD IS A
 MEASURED PERSPECTIVE CAMERA; FIELD EXACT 88.1 -> 95.1%). THE LAW (t338

@@ -1321,3 +1321,35 @@ causes it is UNDETERMINED and NOT re-opened: the ruling accepted the art
 keep/junk-wise; render fidelity of accepted art is not a ledger row. The
 X-class mechanism is the prime suspect if anyone ever revisits the dumper.
 
+
+## 29. THE SCALED BLITTER FUN_0005d5a1 — 16.16 FIXED-POINT SCALE LAW (tSYSSCR-3, 2026-12-01)
+CITED (Ghidra decompile 0x5d5a1 + call-site census scripts/tSYSSCR3_blitcensus.py):
+FUN_0005d5a1(surface, slotrec, rec, x, y, off, offXY, SX, SY, flags) with the
+entry guard `SX==0x10000 && SY==0x10000 && off==0` PASSING THROUGH to the plain
+blitter FUN_0005caac (flags&1 -> FUN_0005cf96 tonal/translation-table variant);
+otherwise it builds a 4-corner affine step setup (FUN_000604e9) and runs a
+fixed-point step blit skipping source byte -1 (transparent). SX/SY are 16.16:
+0x10000=1.0, 0x8000=0.5, 0x5555=0.3333, 0x4000=0.25 (census immediates);
+computed scales exist too (0x50a1f..0x50aca: fistp(count*0.45-double) as the
+pop-pip-strip scale pair). FUN_0005caac takes NO scale argument (t427-B CLOSED:
+status-row sun blit 0x50535 pushes (75,75,starType,slot[0x8957e]); planet blit
+0x5058d pushes (75,200,5*[PL+0x16]+[PL+0x14],slot[0x69d0]) — RECORD-SIZE draws;
+the "2x sun" was the record's own 130x127 content bbox, tA1).
+LIST-ROW ART CALL SITE (state-16 list, fn 0x2c150..0x2ceb0): 0x2cdcc blits
+slot-table word [0x6fd44 + 2*state] selector 5*[planet+0x16] + [planet+0x14]
+at scale 0x5555/0x5555 pushed 0x2cd73/0x2cd78 — the planets.shp 5*terrain+size
+selector law (t427 F1) CONFIRMED at a second call site, SCALED 1/3 (100-px
+frame -> 33 px; the t338 list sphere measures 38x38, x 0.38). Header emblem
+painter (state-16 window fn 0x26b8f..0x28e6e, fn 0x28262): raceflag slot
+[0x6fd86] via 0x5d5a1 scale 0x10000 (identity) per owning race, TABLE-22
+variant via 0x5cf77 [0x48c33]+0x1600 (tSELGREY table-21 family, index 22).
+NEGATIVES (census, scripts/tSYSSCR3_sunfit.py / tSYSSCR3_fit_v2.py /
+tSYSSCR3_allfit.py, decoder = shp.cpp:41-95 walkRows law — the ta1c skip-1
+shortcut MANGLES rows, C==1 skips img[i++] COUNT bytes): NO .shp record at ANY
+scale reproduces (a) the state-16 header sun disc (14x14 at 482,15; best
+64.2% ramp-map restree k61 semantically impossible, suns.shp best k10 49.7%)
+— the disc's palette ramp 243/127 core -> 230/228 -> 231/232 -> 233/118/83 rim
+IS the field-sun glow ramp family (tSYSSCR2 F1) = procedural glow lead, NOT a
+sprite; (b) the list-row sphere (38x38 at 525,166; best exact 23.2% k11@0.9,
+ramp-map 46.6% k54/k14@0.6 over all 55 records, all scales). Record-at-scale
+is REFUTED for both; the seams stay open with the cited call sites.
