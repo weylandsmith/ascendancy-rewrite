@@ -65,13 +65,27 @@ SysCtl sysCtlFor(Pt p) {
 
 int sysCtlShapeRecord(SysCtl c) {
     if (c == SysCtl::None) return -1;
-    const int fr = kSysCtl[static_cast<int>(c)].shapeFrame;
-    // The two named-seam faces (_wip_t410 F3): SHAPEFRAME exists but its
-    // record fails the t394 dims-parity law (My^Items FR7 65x28 vs 69x30;
-    // ABANDON FR8 67x29 vs 69x30 — k7/k8/k9 is a size ladder). Refuse the
-    // face rather than guess a frame.
-    if (c == SysCtl::MyItems || c == SysCtl::Abandon) return -1;
-    return fr;
+    // tSYSSCR-1 [measured, _wip_tSYSSCR1 F9/F13]: the t410 dims-parity
+    // REFUSAL of MyItems FR7 / Abandon FR8 is REFUTED — both faces fit the
+    // live capture 1.00 at the record's OWN bbox offset (k7 left=3,top=1
+    // content 63x28 in rect 70x31; k8 left=2,top=1 66x29 in 70x31; the
+    // shp.cpp bbox-quad placement law, F13). IDENTITY law (t394) holds for
+    // ALL 17 controls; the caller blits at rect + record left/top.
+    return kSysCtl[static_cast<int>(c)].shapeFrame;
+}
+
+const char* sysStarClass(int typeIdx) {
+    // static.txt slots 178..190 (ln 502-515 VERBATIM, file order == runtime
+    // slot order — the statuslist.h census law) == the 13 starstat
+    // TYPE_0..TYPE_12 rows. Capture self-verifies: Icarus (type 12) header
+    // reads "Red Dwarf" (t338, _wip_tSYSSCR1 F12/F15).
+    static const char* const kClassNames[13] = {
+        "Blue Giant",         "Pink-Red Giant", "Red Giant",
+        "Orange Giant",       "Blue Medium",    "White Medium",
+        "Yellow Medium",      "Light Yellow Medium", "Orange Medium",
+        "Pink-Red Medium",    "Blue Dwarf",     "White Dwarf",
+        "Red Dwarf"};
+    return (typeIdx >= 0 && typeIdx < 13) ? kClassNames[typeIdx] : nullptr;
 }
 
 double orbitAngle(int i) {

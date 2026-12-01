@@ -176,20 +176,72 @@ TEST(sysview_shape_identity_parity_t410) {
         const au::SysCtl c = static_cast<au::SysCtl>(i);
         const au::SysCtlControl& cc = au::kSysCtl[i];
         const int rec = au::sysCtlShapeRecord(c);
-        if (c == au::SysCtl::MyItems || c == au::SysCtl::Abandon) {
-            // The two named-seam faces (off-parity ladder, F3): refused.
-            CHECK(rec == -1);
-            CHECK(cc.shapeFrame == 7 || cc.shapeFrame == 8);
-            continue;
-        }
-        CHECK(rec == cc.shapeFrame);  // IDENTITY law (t394)
+        // tSYSSCR-1 [measured, docs/re/_wip_tSYSSCR1.md F9/F13]: ALL 17
+        // SHAPEFRAME identities CONFIRMED by exact-colour fit vs the t338
+        // live capture. MyItems FR7 / Abandon FR8 are NO LONGER refused:
+        // their records carry NONZERO bbox offsets (k7 left=3 top=1 content
+        // 63x28 inside rect 70x31; k8 left=2 top=1 66x29) and fit 1.00 at
+        // that offset — the t410 dims-parity REFUSE was the heuristic being
+        // wrong, not the mapping.
+        CHECK(rec == cc.shapeFrame);  // IDENTITY law (t394, now 17/17)
         if (rec < 0 || rec >= lib.count()) continue;
         const auto& r = lib.record(rec);
+        if (c == au::SysCtl::MyItems) {
+            CHECK(r.width == 63 && r.height == 28 && r.left == 3 &&
+                  r.top == 1);
+            continue;
+        }
+        if (c == au::SysCtl::Abandon) {
+            CHECK(r.width == 66 && r.height == 29 && r.left == 2 &&
+                  r.top == 1);
+            continue;
+        }
         // DIMS PARITY: shape == rect minus 1 on both axes (t394 law re-run).
         // tA1 BBOX-DIFF LAW: content == the full inclusive rect span.
         CHECK(int(r.width) == cc.rect.x1 - cc.rect.x0 + 1);
         CHECK(int(r.height) == cc.rect.y1 - cc.rect.y0 + 1);
     }
+    // tSYSSCR-1: the W/S/Z/I records (k12/k13/k15/k14) are the DEVICE-MODE
+    // faces — exactly the 31x31 rects; in the no-ship OBJECT mode the vendor
+    // paints the wide k7/k9 faces over that row (F11 rect algebra, F13 fit:
+    // k12..k15 match NOTHING in the t338 capture, 0.17..0.44 best).
+    for (au::SysCtl c : {au::SysCtl::W, au::SysCtl::S, au::SysCtl::Z,
+                         au::SysCtl::I}) {
+        const auto& r = lib.record(au::sysCtlShapeRecord(c));
+        CHECK(int(r.width) == 31 && int(r.height) == 31);
+    }
+}
+
+// ---- tSYSSCR-1: the 16battle.TMP full-screen chrome record ---------------
+TEST(sysview_tmp_backdrop_tsysscr1) {
+    REQUIRE_DATA();
+    ascend::formats::ShapeLibrary lib;
+    std::string e;
+    if (!lib.load(kRepo + "/extracted/ascend01/data/16battle.tmp", &e)) {
+        CHECK(!"16battle.tmp failed to load");
+        return;
+    }
+    // F3: the .tmp files are shape containers (magic '1.10'), n=1, record 0
+    // full-screen 640x480 — the state-16 chrome (geometry EXACT vs the t338
+    // capture at frame/divider/console: F4; palette bit-replication: F5).
+    CHECK(lib.count() == 1);
+    const auto& r = lib.record(0);
+    CHECK(r.width == 640 && r.height == 480);
+    // decode walks (the V-law k==0 stream at rec+8): must complete.
+    std::vector<uint8_t> px;
+    CHECK(lib.decode(0, px));
+    CHECK(px.size() == size_t(640) * 480);
+}
+
+// ---- tSYSSCR-1: spectral-class names (static.txt 178..190 verbatim) ------
+TEST(sysview_star_class_tsysscr1) {
+    // The 13 starstat TYPE_0..TYPE_12 names in slot order; the t338 capture
+    // self-verifies slot 12: Icarus (type 12) header reads "Red Dwarf".
+    CHECK(std::string(au::sysStarClass(0)) == "Blue Giant");
+    CHECK(std::string(au::sysStarClass(1)) == "Pink-Red Giant");
+    CHECK(std::string(au::sysStarClass(12)) == "Red Dwarf");
+    CHECK(au::sysStarClass(13) == nullptr);
+    CHECK(au::sysStarClass(-1) == nullptr);
 }
 
 // ---- orbital layout law ----------------------------------------------------

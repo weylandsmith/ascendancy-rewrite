@@ -38,14 +38,44 @@
 //
 //   CHROME [verified TYPE-100 ln1140-1142]: STATENUMBER 16 SHAPEFILE
 //   DATA\16BATTLE.SHP — the system view IS art-backed (unlike FLEET, t391:
-//   no 18*.shp exists). The lib has NO full-screen record (dims census
-//   work/r1/t410_16battle_dims.py: n=20, largest 173x141) => the blue
-//   orbital-grid plane is CODE-DRAWN (the t244 live dossier: "orbital grid:
-//   blue wireframe plane, bodies on yellow stalks"). Console faces map
-//   SHAPEFRAME -> record IDENTITY (t394 law) with dims parity verified
-//   14/16 (_wip_t410 F3); My^Items FR7 (65x28 vs 69x30) and ABANDON FR8
-//   (67x29 vs 69x30) are OFF-PARITY — k7/k8/k9 is a size ladder and the
-//   mapping of those two is a NAMED SEAM (vector + label, no face).
+//   no 18*.shp exists).
+//   tSYSSCR-1 CORRECTION [measured, docs/re/_wip_tSYSSCR1.md F3/F4/F5]: the
+//   full-screen chrome is DATA\16BATTLE.TMP record 0 (640x480, magic '1.10'
+//   — the .tmp files are shape containers; t410's "no full-screen record"
+//   was a .shp-only census). Geometry agreement with the t338 live capture
+//   is EXACT at three independent regions (outer frame x0..6/x633..639/
+//   y0..6/y473..479, divider x466..473, console bezels y403..472 x474..632:
+//   3360+2704+4026 px, zero disagreement); the unpainted interior (field,
+//   header, button rows, list) is BLACK in the capture (BatModeWnd
+//   BACKGRNDCOLOR 0 windows.txt). Palette law: live rgb == game.pal[idx]
+//   bit-replicated (v<<2)|(v>>4) — EXACT on 31 indices / 21,389 px across
+//   two independent captures (F5/F9); the port's chrome palette already
+//   applies this law (t425c "bit-exact 900/900").
+//   CONSOLE FACES [F9/F13, exact-colour fit vs the t338 capture at the
+//   windows.txt rects, best offset +-4]: ALL 17 SHAPEFRAME->record
+//   IDENTITIES CONFIRMED — k1..k6, k9, k16..18 fit 1.00 at offset (0,0);
+//   k7 (My^Items) fits 1.00 at the record's OWN bbox offset (left=3, top=1;
+//   content 63x28 inside rect 70x31) and k8 (ABANDON) at (2,1) (66x29 in
+//   70x31) — the t410 "off-parity refuse" was WRONG: the bbox offsets
+//   (Record.left/top, the shp.cpp placement law) close the parity. The two
+//   TYPE-25 TOGGLES (TOGGRID k0, TOGELEV k6, windows.txt BUTTONSTATE 1) fit
+//   1.00 ONLY through the t425c well swap 242->80 (ON well maroon
+//   (89,24,56)=pal80; raw navy pal242 fit 0.00). W/S/Z/I (k12/k13/k15/k14)
+//   fit NOTHING in the capture because in the no-ship OBJECT mode the vendor
+//   paints the WIDE faces k7 (rect My^Items spans W+S) and k9 (Other^Items
+//   spans Z+I) over that row (F11 rect algebra); k12..15 are the DEVICE-mode
+//   faces (seam S1, needs a ship-selected capture).
+//   FIELD [F10/F13]: interior PURE BLACK; grid lines pal97 (20,93,142)
+//   (13,006 px dominant, blue ramp 97/98/99); stalks pal144 (211,255,8).
+//   HEADER (rail y0..49, backdrop paints nothing there): star NAME green
+//   pal19 (0,170,81) at (515,10), spectral CLASS white at (515,19) — class
+//   names static.txt slots 178..190 = the 13 starstat TYPE_0..TYPE_12 names
+//   (capture self-verifies: Icarus type 12 -> "Red Dwarf"). Sun disc +
+//   owner emblem = SEAMS S2b/S2 (no native-record fit found).
+//   LIST (BatListWnd 474,142-632,394, interior black): My^Items default =
+//   OWNED objects (help myitem verbatim); row i name pal19 at (477,
+//   147+84*i) (measured bands 147/231/315, pitch 84). Row sphere art +
+//   row-click routing = seams S3.
 //
 //   ORBITAL LAYOUT [PORT LAW — no vendor per-planet position datum exists
 //   in the rewrite model]: centre = viewport centre, ring radius
@@ -139,9 +169,14 @@ inline constexpr int kSysCtlCount = 17;
 SysCtl sysCtlFor(Pt p);
 
 // The 16battle.shp record for a control under the SHAPEFRAME->record
-// IDENTITY law (t394 dims parity verified 14/16, _wip_t410 F3). -1 for the
-// two off-parity named seams (MyItems FR7, Abandon FR8) and None.
+// IDENTITY law (t394; tSYSSCR-1: ALL 17 identities CONFIRMED by exact-
+// colour fit vs the t338 capture, header). -1 only for None.
 int sysCtlShapeRecord(SysCtl c);
+
+// tSYSSCR-1: the spectral-class name for a star type (0..12) — static.txt
+// slots 178..190 verbatim, the starstat TYPE_0..TYPE_12 order. nullptr out
+// of domain (never fabricate a name).
+const char* sysStarClass(int typeIdx);
 
 // ---- orbital layout (PORT law; header cites the witnesses) ----------------
 inline constexpr double kGoldenAngle = 2.399963229728653;  // pi*(3-sqrt(5))

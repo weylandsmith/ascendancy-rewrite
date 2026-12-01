@@ -348,6 +348,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // outer ring of a 5-body system is orbitRadius(4) = 60+34*4 = 196 px,
     // inside the kBatModeWnd half-height (472-7)/2 = 232. Zoom is user-driven.
     bool gridOn = true;
+    // tSYSSCR-1: TOGELEV is a TYPE 25 BUTTONSTATE 1 toggle (windows.txt) —
+    // default ON like TOGGRID; the ON well is the maroon pal80 swap (F9 fit
+    // 1.00 with swap / 0.00 raw on the t338 capture, where BOTH toggles read
+    // ON). Elevation of the camera model itself = seam (tSYSSCR-2 camera);
+    // the toggle STATE + well are what's measured.
+    bool elevOn = true;
+    // tSYSSCR-1 TWO-CLICK SELECT (planet.txt info01 + help batmode p2,
+    // _wip_tSTARCLICK F10 seam 3): in the system display the FIRST planet
+    // click SELECTS, the click AGAIN opens the planet screen. -1 = nothing
+    // selected; reset on every entry into state 16. The selection RING is
+    // an uncited visual (seam S5, _wip_tSYSSCR1 F20) — behaviour first.
+    int sysSelDot = -1;
     int played = 0;
     // tPF-1b: >0 when the harness turn cap ended the run; the final line
     // (after "ui ok: turn N") names it so it can never read like game-over.
@@ -403,12 +415,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // tRS-V2p: restree.shp joins at index 9 — the 66-record PER-ROW disk
     // PICTURE library (record index == live row; every record bbox
     // (-25,-25) 24x24 measured this iteration; law research.md S9(a)).
-    const char* kLibFiles[10] = {"1starmap.shp", "10status.shp", "14intel.shp",
+    // tSYSSCR-1: 16battle.TMP joins at index 10 — the state-16 FULL-SCREEN
+    // CHROME record (640x480 rec0; geometry EXACT vs the t338 capture at
+    // frame/divider/console bezels, docs/re/_wip_tSYSSCR1.md F3/F4/F5).
+    // Outside the libFor() scan (screenShapeLib never names a .tmp).
+    const char* kLibFiles[11] = {"1starmap.shp", "10status.shp", "14intel.shp",
                                 "20res.shp", "planets.shp", "17np.shp",
                                 "16battle.shp", "suns.shp", "resring.shp",
-                                "restree.shp"};
-    ascend::formats::ShapeLibrary kLibs[10];
-    for (int i = 0; i < 10; i++) {
+                                "restree.shp", "16battle.tmp"};
+    ascend::formats::ShapeLibrary kLibs[11];
+    for (int i = 0; i < 11; i++) {
         std::string lerr;
         if (!kLibs[i].load(dataRoot + "/extracted/ascend01/data/" + kLibFiles[i],
                            &lerr))
@@ -1070,6 +1086,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 selected = key.star;
                                 stack.push(kScreenSystemView);
                                 screen = kScreenSystemView;
+                                sysSelDot = -1;  // tSYSSCR-1 two-click select
                                 std::printf("ui status sun %s -> system view "
                                             "(state 16)\n", s.name.c_str());
                                 std::fflush(stdout);
@@ -1698,6 +1715,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // one to a planet. Silent like every map click (t404).
                         stack.push(kScreenSystemView);
                         screen = kScreenSystemView;
+                        sysSelDot = -1;  // tSYSSCR-1: fresh entry, no dot
+                                         // selected (two-click select law)
                         std::printf("ui system view %s (state 16)\n",
                                     camp.galaxy().stars[selected].name.c_str());
                     }
@@ -1719,6 +1738,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             case SysCtl::ZoomOut:     systemCam.zoom(-1); break;
                             case SysCtl::Recenter:    systemCam.reset(); break;
                             case SysCtl::TogGrid:     gridOn = !gridOn; break;
+                            case SysCtl::TogElevation:
+                                // tSYSSCR-1: TYPE 25 BUTTONSTATE 1 toggle
+                                // (windows.txt) — the well swaps pal242->80
+                                // with the state (t425c law, F9 fit 1.00);
+                                // the camera-elevation EFFECT is tSYSSCR-2.
+                                elevOn = !elevOn;
+                                break;
                             case SysCtl::Abandon:
                                 // REFUSED (header): msg 84 DESTROYS the planet
                                 // (t369 live hazard). No sim mutation, ever.
@@ -1740,7 +1766,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                        systemCam);
                         const int hit = hitOrbitDot(dots, p);
                         if (hit >= 0 && hit < int(dots.size()) &&
-                            dots[size_t(hit)].colonised) {
+                            dots[size_t(hit)].colonised &&
+                            hit == sysSelDot) {
+                            // tSYSSCR-1 TWO-CLICK SELECT [verified text law,
+                            // planet.txt info01 + help batmode p2 verbatim]:
+                            // the FIRST click SELECTS, the click AGAIN opens
+                            // the planet screen. The port opens COLONISED
+                            // dots only (one PlanetState per star, t406); an
+                            // uncolonised dot selects but never opens (port
+                            // data-model seam).
                             const auto& s = camp.galaxy().stars[selected];
                             planetStar = selected;
                             planetName = hit < int(s.planets.size())
@@ -1757,12 +1791,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         "(state 17)\n", planetName.c_str());
                             std::fflush(stdout);
                         } else if (hit >= 0) {
-                            // Bare body: the port models ONE PlanetState per
-                            // star (t406) — opening state 17 here would show
-                            // data that does not exist. Honest inert + seam
-                            // line, never a fabricated readout.
-                            std::printf("ui system planet seam (bare body "
-                                        "%d: no per-orbit model)\n", hit);
+                            // FIRST click SELECTS (tSYSSCR-1 two-click law).
+                            // A bare body selects but can never open: the
+                            // port models ONE PlanetState per star (t406) —
+                            // opening state 17 there would show data that
+                            // does not exist (port data-model seam).
+                            sysSelDot = hit;
+                            std::printf("ui system select dot %d%s\n", hit,
+                                        dots[size_t(hit)].colonised
+                                            ? "" : " (bare body)");
                             std::fflush(stdout);
                         }
                     }
@@ -1888,6 +1925,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             ? libFor(screen)
                             : -1;
         if (lib >= 0) blitShape(ren, kLibs[lib], 0, 0, 0);
+        // tSYSSCR-1 STATE-16 BACKDROP [measured, docs/re/_wip_tSYSSCR1 F3/
+        // F4/F5]: 16battle.TMP record 0 (640x480) IS the system-display
+        // chrome — outer frame bands x0..6/x633..639/y0..6/y473..479, the
+        // field/rail divider x466..473, console bezels y403..472: 10,090 px
+        // geometry-exact vs the t338 live capture at three independent
+        // regions, palette bit-replication-exact (F5). libFor() can never
+        // return it (screenShapeLib names the .shp), so it is addressed by
+        // index and painted ONLY on state 16; everything the .tmp leaves
+        // unpainted (field, header, button rows, list interior) stays the
+        // kBg clear, which the field law below overpaints BLACK.
+        if (screen == kScreenSystemView && kLibs[10].count() > 0)
+            blitShape(ren, kLibs[10], 0, 0, 0);
         // t417b STATUS CODE-DRAWN CHROME [measured law ui/statusbg.h]: black
         // interior (the vendor rows zone is p_black 0.925 outside art — the
         // kBg (16,16,24) clear is NOT it), perimeter texture bands, header
@@ -3858,12 +3907,27 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     SDL_SetRenderDrawColor(ren, kLane.r, kLane.g, kLane.b, 255);
                     SDL_RenderDrawRect(ren, &vf);
                     SDL_RenderSetClipRect(ren, &vf);
+                    // tSYSSCR-1 FIELD INTERIOR [measured, _wip_tSYSSCR1 F10/
+                    // F13]: BatModeWnd BACKGRNDCOLOR 0 (windows.txt verbatim)
+                    // verified in pixels — pure black 3608/3608 sampled non-
+                    // art px of the t338 capture. The kBg (16,16,24) clear is
+                    // NOT this screen's interior.
+                    {
+                        SDL_Rect bf{kBatModeWnd.x0, kBatModeWnd.y0,
+                                    kBatModeWnd.x1 - kBatModeWnd.x0 + 1,
+                                    kBatModeWnd.y1 - kBatModeWnd.y0 + 1};
+                        SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                        SDL_RenderFillRect(ren, &bf);
+                    }
                     const int ccx = (kBatModeWnd.x0 + kBatModeWnd.x1) / 2;
                     const int ccy = (kBatModeWnd.y0 + kBatModeWnd.y1) / 2;
                     if (gridOn) {
                         // Wireframe plane rings + spokes (t244 "blue
-                        // wireframe plane"; colour/pitch = port law).
-                        SDL_SetRenderDrawColor(ren, 40, 40, 160, 255);
+                        // wireframe plane"; tSYSSCR-1 F13: the measured grid
+                        // colour is pal97 (20,93,142) — 13,006 px dominate
+                        // the field, the same blue ramp 97/98/99 the TOGGRID
+                        // glyph uses; replaces the invented (40,40,160)).
+                        SDL_SetRenderDrawColor(ren, 20, 93, 142, 255);
                         for (int i = 0; i < 6; i++) {
                             const int rr = int(orbitRadius(i) *
                                                systemCam.focal / Camera3d().focal);
@@ -3891,8 +3955,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     }
                     const auto dots = systemOrbits(camp, selected, systemCam);
                     for (const auto& d : dots) {
-                        // stalk star->body (t244 "bodies on yellow stalks")
-                        SDL_SetRenderDrawColor(ren, 150, 140, 60, 255);
+                        // stalk star->body (t244 "bodies on yellow stalks";
+                        // tSYSSCR-1 F13: measured pal144 (211,255,8), 563 px
+                        // in the field — replaces the invented (150,140,60))
+                        SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);
                         SDL_RenderDrawLine(ren, ccx, ccy, d.pos.x, d.pos.y);
                         SDL_Color c = d.owner >= 0
                                           ? toSdl(kOwnerRgb[d.owner % 7])
@@ -3922,33 +3988,117 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     }
                     SDL_RenderSetClipRect(ren, nullptr);
                 }
-                // console: faces where cited, vector box + initial elsewhere
+                // console: tSYSSCR-1 FACE LAW [measured exact-colour fit vs
+                // the t338 capture, docs/re/_wip_tSYSSCR1 F9/F11/F13]: all 17
+                // SHAPEFRAME identities CONFIRMED; content blits at
+                // rect + record bbox (left/top) — k7 My^Items (3,1) and k8
+                // ABANDON (2,1) fit 1.00 there (the t410 dims-parity refuse
+                // is REFUTED). The two TYPE-25 toggles (TOGGRID k0, TOGELEV
+                // k6, windows.txt BUTTONSTATE 1) render through the t425c
+                // well swap 242->80 when ON (maroon (89,24,56)=pal80; raw
+                // navy fit 0.00). OBJECT MODE (no ship selected — the port
+                // has no ship model, t256c): the vendor paints the WIDE k7
+                // (rect spans W+S) + k9 (spans Z+I) faces over the 103..133
+                // row (F11 rect algebra), so the four 31x31 device faces
+                // k12..k15 are NOT painted (device mode = seam S1); their
+                // HIT rects stay (windows.txt file order, t264 last-match).
                 const int batLib = libFor(kScreenSystemView);
-                for (int i = 0; i < kSysCtlCount; i++) {
-                    const SysCtlControl& cc = kSysCtl[i];
+                // tSYSSCR-1 WIDE-ROW COMPOSITE [measured composite exact
+                // 0.849 (MyItems) / 0.902 (Abandon) vs the t338 capture]:
+                // the vendor paints the k9 70x31 button FRAME at the rect
+                // FIRST, then overlays the content record — k7 at its bbox
+                // (3,1), k8 at (2,1). k7/k8 carry almost NO well pixels
+                // (idx242: 14/6 of 759/1133) — the navy well comes from k9.
+                // Residual mismatch = the dynamic My^Items emblem glyph
+                // (help myitem: the list fills with the SELECTED object's
+                // class; the port models no ships, t256c — seam S1).
+                auto blitFace = [&](SysCtl ctl) {
+                    const SysCtlControl& cc = kSysCtl[int(ctl)];
+                    const int rec = sysCtlShapeRecord(ctl);
+                    if (rec < 0 || batLib < 0) return;
+                    const auto& fr = kLibs[batLib].record(rec);
+                    const bool toggle = ctl == SysCtl::TogGrid ||
+                                        ctl == SysCtl::TogElevation;
+                    const bool on = ctl == SysCtl::TogGrid ? gridOn : elevOn;
+                    const bool painted =
+                        toggle ? blitShapePalSwap(
+                                     ren, kLibs[batLib], rec,
+                                     cc.rect.x0 + fr.left, cc.rect.y0 + fr.top,
+                                     kToggleWellIdx,
+                                     on ? kToggleWellOnIdx : kToggleWellIdx)
+                               : blitShape(ren, kLibs[batLib], rec,
+                                           cc.rect.x0 + fr.left,
+                                           cc.rect.y0 + fr.top);
+                    if (painted) return;
                     SDL_Rect rr{cc.rect.x0, cc.rect.y0,
                                 cc.rect.x1 - cc.rect.x0 + 1,
                                 cc.rect.y1 - cc.rect.y0 + 1};
-                    const int rec = sysCtlShapeRecord(static_cast<SysCtl>(i));
-                    if (rec >= 0 && batLib >= 0 &&
-                        blitShape(ren, kLibs[batLib], rec, rr.x, rr.y))
-                        continue;
                     SDL_SetRenderDrawColor(ren, 12, 32, 48, 255);
                     SDL_RenderFillRect(ren, &rr);
                     SDL_SetRenderDrawColor(ren, kText.r, kText.g, kText.b, 255);
                     SDL_RenderDrawRect(ren, &rr);
                     const std::string lbl(1, cc.name[0]);
                     txt.draw(ren, rr.x + 4, rr.y + 8, lbl, false, kText);
+                };
+                for (int i = 0; i < kSysCtlCount; i++) {
+                    const SysCtl ctl = static_cast<SysCtl>(i);
+                    if (ctl == SysCtl::W || ctl == SysCtl::S ||
+                        ctl == SysCtl::Z || ctl == SysCtl::I)
+                        continue;  // covered by the wide object-mode faces
+                    if (ctl == SysCtl::MyItems || ctl == SysCtl::Abandon) {
+                        // wide-row composite: k9 frame under the content
+                        const SysCtlControl& cc = kSysCtl[i];
+                        if (batLib >= 0)
+                            blitShape(ren, kLibs[batLib],
+                                      kSysCtl[int(SysCtl::OtherItems)]
+                                          .shapeFrame,
+                                      cc.rect.x0, cc.rect.y0);
+                        blitFace(ctl);
+                        continue;
+                    }
+                    blitFace(ctl);
                 }
-                // BatListWnd: honest frame + the honest zero (t256c: no
-                // per-ship presence in the model; vendor orbit rows = seam).
-                SDL_Rect bl{kBatListWnd.x0, kBatListWnd.y0,
-                            kBatListWnd.x1 - kBatListWnd.x0 + 1,
-                            kBatListWnd.y1 - kBatListWnd.y0 + 1};
-                SDL_SetRenderDrawColor(ren, kLane.r, kLane.g, kLane.b, 255);
-                SDL_RenderDrawRect(ren, &bl);
-                txt.draw(ren, kBatListWnd.x0 + 6, kBatListWnd.y0 + 6,
-                         "ships: seam (t256c)", false, kDim);
+                // tSYSSCR-1 HEADER (rail y0..49; the .tmp backdrop paints
+                // NOTHING there — code-drawn zone, F3/F12): star NAME green
+                // pal19 (0,170,81) at (515,10), spectral CLASS white at
+                // (515,19) (measured bands y10..18 / y19..31, x515; class
+                // names static.txt slots 178..190 = starstat TYPE_0..12).
+                // Sun disc (x482..495 y15..28) + owner emblem (x615..629)
+                // = SEAMS S2b/S2 (no native-record fit found — not drawn).
+                if (selected >= 0 &&
+                    selected < int(camp.galaxy().stars.size())) {
+                    const auto& s = camp.galaxy().stars[selected];
+                    static const SDL_Color kSysNameGreen{0, 170, 81, 255};
+                    static const SDL_Color kSysClassWhite{255, 255, 255, 255};
+                    txt.draw(ren, 515, 10, s.name, false, kSysNameGreen);
+                    if (const char* cls = sysStarClass(s.type))
+                        txt.draw(ren, 515, 19, cls, false, kSysClassWhite);
+                }
+                // BatListWnd (TYPE 10 474,142-632,394): interior BLACK (the
+                // backdrop paints nothing inside it, F3; BACKGRNDCOLOR 0).
+                // Rows = OWNED objects in this system (help myitem verbatim
+                // "fill the list with ... you own"), name pal19 at (477,
+                // 147 + 84*i) — measured text bands 147/231/315, pitch 84
+                // (F12/F15). The port models ONE colonised world per star
+                // (t406): exactly one row when the star is the player's.
+                // Ships = seam S1 (no per-ship model, t256c); row sphere art
+                // + row-click routing = seam S3.
+                {
+                    SDL_Rect bl{kBatListWnd.x0 + 1, kBatListWnd.y0 + 1,
+                                kBatListWnd.x1 - kBatListWnd.x0 - 1,
+                                kBatListWnd.y1 - kBatListWnd.y0 - 1};
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                    SDL_RenderFillRect(ren, &bl);
+                    static const SDL_Color kSysNameGreen{0, 170, 81, 255};
+                    if (selected >= 0 &&
+                        selected < int(camp.galaxy().stars.size()) &&
+                        camp.starOwner(selected) == ag::kPlayer) {
+                        const auto& s = camp.galaxy().stars[selected];
+                        if (!s.planets.empty())
+                            txt.draw(ren, 477, 147, s.planets[0].name, false,
+                                     kSysNameGreen);
+                    }
+                }
             } else {
                 txt.draw(ren, interior.x0 + 8, interior.y0 + 8,
                          "frame + title only: content law seam", false, kDim);

@@ -233,31 +233,33 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-1 (D38 item 7, PHASE — USER PLAYTEST 5 verbatim authority
-docs/DECISIONS.md D38: the planetary system screen "is almost completely
-wrong, from the framing, to the system display on the LEFT, even down to many
-of the buttons shown. Eight buttons are shown correctly". Full-RE derivation:
-framing, the LEFT system display, ALL buttons. STARTING MAP (tSTARCLICK
-landed this iteration — its findings feed this directly, docs/re/
-_wip_tSTARCLICK.md): (1) the state-16 window FAMILY is 20 records
-(_wip_t410 F-law, windows.txt STATENUMBER 16) with the clickable children
-censed in _wip_t338 S1 (Pass/Auto/Repeat/W/S/Z/I/My^Items/Other^Items/
-BatListWnd/TOGGRID/BATROTLEFT/BATROTRIGHT/BATZOOMIN/TOGELEV/RECENTER — the
-port's kSysCtl has 7; the 8-buttons-correct user datum is the acceptance
-target); (2) the STATUS-row KIND TABLE (kind 4 sun -> state 16 with
-DAT_43504 := star; kinds 1/2/3 planet -> 17; kind 5 -> state 3; the sibling
-msg-ecx==5 arm opens SHIPDESSCREEN via RING-A code 8 at 0x51f5d) — the
-system screen's own message handler family is the fn 0x51cc7 sibling set
-(fns around 0x51b04/0x51cc7/0x520ec share the window-object shape [obj+0xab]
-window ptr, [obj+0xaf] field — start the handler census there and at the
-t338-censed BatControlWnd children); (3) planet.txt info01 LAW: in the
-system display the FIRST planet click SELECTS, the click AGAIN opens the
-planet screen (the port opens on the first click — _wip_tSTARCLICK F10 seam
-3, fix it inside this phase). Start from the window class/shape family
-census the way t426 did for the galaxy plaque (windows.txt STATE-16 records
-+ 16battle.shp face census + the t338 click-census rects). DEFERRED by user:
+NEXT tSYSSCR-2 (D38 item 7 CONTINUATION — the LEFT-FIELD camera model).
+tSYSSCR-1 (2026-12-01, docs/re/_wip_tSYSSCR1.md F0-F20) shipped the state-16
+FRAMING, all 17 button faces, toggles, header text, list rows, and the
+two-click select law; the remaining measured delta vs the t338 capture is
+THE LEFT FIELD (88.1% exact): the vendor plane is a PERSPECTIVE GRID RECEDING
+TO A HORIZON (F10) with the sun glow at x158..349 y213..247 and planet
+spheres riding it (green sphere art bands y190..290), while the port draws
+concentric orbit rings on a flat plane (port law sysview.h). DERIVE THE
+CAMERA: the vendor system-view projection is the same pinhole family as the
+galaxy field (cam3d.h) — measure the vendor grid geometry on the t338 capture
+(ring ellipses: centres, axis ratios, horizon y) and the body positions vs
+the t299 save's planet data, then fit rotation/pitch/focal. The port Camera3d
+already has yaw/pitch/focal (t244 spin/zoom controls wired). Field colours
+are SHIPPED (grid pal97, stalks pal144, black interior). The header sun-disc
+draw law (seam S2b: suns.shp native fit FAILED, F16 — the header sun is a
+SCALED/RECOLOURED draw; measure the scale law against suns.shp[type] with
+the t338 Red-Dwarf disc x482..495 y15..28) rides THIS task. ALSO in scope:
+list-row sphere art + row-click routing (S3, no native fit at native scale —
+the list sphere is SCALED like the status row's t402 ladder, measure the
+scale) and the selection-ring visual (S5). ACCEPTANCE: field exact-% vs the
+t338 capture materially above 88.1% with the camera law cited, witness
+extended. STARTING POINTS: docs/re/_wip_tSYSSCR1.md F10/F13/F15/F16/F18/F19
+(measurements + scores), scripts/tSYSSCR1_witness.sh (17 assertions, extend
+it), /tmp/tmpdump/16battle_tmp.png (decoded backdrop), the t338 capture
+work/r1/dbg-t338-20261107-224027/10_state16_screen.png. DEFERRED by user:
 black/blue tile tint slightly dark.
-SMALLER ALTERNATIVE (only if tSYSSCR-1 stalls early): tSTARVIS — the map-
+SMALLER ALTERNATIVE (only if tSYSSCR-2 stalls early): tSTARVIS — the map-
 click KNOWN-gate grant census: the vendor gates the map star-click on
 star+0x17 & viewer mask (fn 0x28e70 0x28ea7..0x28eb2, unknown = silent no-op;
 F8 banked the 14 +0x17 write sites: 0x231f9, 0x2430d, 0x27f37, 0x28d79,
@@ -275,7 +277,7 @@ vendor greys nothing on select: its one selection-gated channel BRIGHTENS
 working log docs/re/_wip_tSELGREY.md F0-F16, ask row q8 on the page. Act on it
 ONLY when a `USER: ADJ D38-1 selected tile` block lands (vendor-brighten /
 grey-as-asked / both / defer).
-ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if tSYSSCR-1 and
+ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if tSYSSCR-2 and
 tSTARVIS both stall): the "(Self Managed)" AUTO-RESEARCH toggle BUTTON on the
 research screen (vendor 0x479a5 toggle + static slot 0x81 label; engine flag
 setAutoResearch already shipped — UI seam only), and the event00 race-name
@@ -11013,3 +11015,37 @@ discrimination. NEXT tPF6-CPU orbital hover CPU (re-measure baselines —
 pass 2 is gone).
 
 
+
+## LANDED tSYSSCR-1 — 2026-12-01 — D38 item 7: SYSTEM DISPLAY (state 16) framing, faces, header, list, two-click select
+
+MEASURED (docs/re/_wip_tSYSSCR1.md F0-F20, primary source the t338 live
+capture work/r1/dbg-t338-20261107-224027/10_state16_screen.png):
+- BACKDROP: 16battle.TMP rec0 IS the state-16 chrome (t410's "no full-screen
+  record" was .shp-only myopia) — frame bands/divider x466..473/console
+  bezels EXACT 10,090 px vs the capture; palette law live=(v<<2)|(v>>4) EXACT
+  31 idx/21,389 px (F5). Port: kLibs[10]="16battle.tmp" painted state-16-only.
+- FACES 17/17: SHAPEFRAME->record identity CONFIRMED by exact-colour fit;
+  t410's k7/k8 dims-parity REFUSE REFUTED (bbox offsets (3,1)/(2,1) close it,
+  F13); wide-row COMPOSITE k9-frame-under-k7/k8 (0.849/0.902 exact, F18);
+  TOGGRID/TOGELEV ON = well swap 242->80 (BUTTONSTATE 1, fit 1.00 vs 0.00);
+  object mode paints wide k7/k9 over the W/S/Z/I row (rect algebra F11),
+  k12..k15 = device-mode faces (seam S1, needs a ship-selected capture).
+- FIELD: interior BLACK (BACKGRNDCOLOR 0), grid pal97 (20,93,142) 13,006 px,
+  stalks pal144 (211,255,8) — replaces the invented (40,40,160)/(150,140,60).
+- HEADER: name pal19 (0,170,81) @ (515,10), class white @ (515,19); class
+  names static.txt 178..190 = starstat TYPE_0..12 (capture self-verifies
+  Icarus=12 "Red Dwarf"). Sun disc + emblem = seams S2b/S2 (native fits
+  FAILED, F16 — honest, not shipped).
+- LIST: BatListWnd black interior, owned-object rows pal19 @ (477,147+84i)
+  (bands 147/231/315 pitch 84); row sphere art + click routing = seam S3.
+- TWO-CLICK SELECT shipped (planet.txt info01): first dot click SELECTS,
+  click AGAIN opens state 17 (was: opened on first click).
+PORT: sysview.h/cpp (identity 17/17, sysStarClass), ui.cpp (backdrop, black
+field, pal97/pal144, face loop + composite + toggle wells + elevOn, header,
+list rows, two-click select), test_sysview_t410 pins UPDATED + 2 new tests
+(tmp backdrop, class names), scripts/tSYSSCR1_witness.sh 17/17 PASS on the
+live port render. SUITE 701/0. Fidelity vs capture: console rail 98.1%
+exact, button row 87.5%, field 88.1% (camera = tSYSSCR-2), full screen
+81.9%. Ledger: OQ-SYSSCR added (slice closed by measurement, seams named).
+NEXT: tSYSSCR-2 (perspective-plane camera + sun-disc scale law + list-row
+sphere art) — see NEXT ACTION.

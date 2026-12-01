@@ -1106,3 +1106,26 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   complete on Amoroso I." t15) 1 band -0.5. All |offset| <= 1.0 vs tolerance
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
+
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01)
+CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
+16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
+frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
+31 idx/21,389 px — docs/re/_wip_tSYSSCR1.md F3/F4/F5); ALL 17 console-face
+SHAPEFRAME identities confirmed by exact-colour fit (k7 bbox (3,1)/k8 (2,1)
+close the t410 "off-parity" — F9/F13); wide-row COMPOSITE k9-frame-under-
+content 0.849/0.902 (F18); toggle well swap 242->80 ON (BUTTONSTATE 1, F9);
+field BLACK + grid pal97 + stalks pal144 (F10/F13); header name pal19@(515,10)
++ class white@(515,19), class names static.txt 178..190 (F12/F15); object-mode
+wide faces k7/k9 over the W/S/Z/I row (rect algebra F11); TWO-CLICK select
+law (planet.txt info01) shipped. Witness scripts/tSYSSCR1_witness.sh 17/17
+PASS on the live port render; pins in test_sysview_t410; suite 701/0.
+STAYS OPEN (seams, honest): S1 device-mode faces k12..k15 (needs a
+ship-selected vendor capture — the port has no ship model, t256c) + the
+dynamic My^Items emblem glyph (composite residual); S2 header owner emblem
+(no record fit); S2b header sun-disc draw law (suns.shp native fit FAILED,
+F16); S3 list-row sphere art + row-click routing (no native fit F16; row
+law name-only shipped); S5 selection-ring visual (uncited); the LEFT-FIELD
+perspective-plane camera model (field exact 88.1%, port uses the concentric
+port-law layout — NEXT ACTION tSYSSCR-2). Law text: docs/re/_wip_tSYSSCR1.md
+F0-F20; port law ui/sysview.h header.
