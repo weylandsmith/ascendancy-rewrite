@@ -233,35 +233,39 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-5 (D38 item 7 CONTINUATION — S2b/S3 RUNTIME WITNESS AT THE
-0x2837d TABLED-BLIT; STATIC ROUTE EXHAUSTED). tSYSSCR-4 (2026-12-01,
-docs/re/_wip_tSYSSCR4.md F0-F10) CLOSED the static route to the header sun
-disc: the named glow lead is REFUTED (0x2840f/0x28419 = the tNGS dial
-orientation writer, F0); the disc is a DITHERED radial ramp 14x14 at
-x482..496 y15..28, adjacent-index pairs {82..87}/{113..119}/{228..233} + core
-15/87 (F2); tSYSSCR-3's single-map census could not refute a dithered sprite
-(pair-model tops suns k12 s=0.18 0.808 nsrc28, F7, shp.md S30); NO windows.txt
-window covers the rect (F5); the paint fn's ONLY table-capable blit is the
-emblem path 0x2837d (FUN_0005d5a1 with flag bit0 = table blit via 0x5cf96;
-slot word [lib+0x6fd44+4*(race+1)], lib ptr [0x4846a+4*race], table 0x48c44 /
-installed 0x4a233 when slot==-1; F8) and ALL those slot/table globals are
-RUNTIME FIXUPS (zero in the restored image) — a static census CANNOT close
-S2b or the S3 slot. THE TASK: debugger-leg witness (t299-style rig,
-docs/re/r1-savestate.md pointer law; scratch copy, headless, -time-limit,
-pkill -x dosbox-x only) armed at 0x2837d AND 0x2cdcc during a live state-16
-paint: dump (1) lib ptr [0x4846a+4*race] and the slot word at lib+0x6fd44 +
-4*(race+1), (2) the 256-byte translation table at 0x48c44 (and 0x4a233 if the
-slot==-1 branch fires), (3) the blit rect args (x=[ebp+0x10]-0x82,
-y=[ebp+0x14]-0xc, scale pair, flag word), (4) at 0x2cdcc the list-slot word
-[0x6fd44+2*state] + the resolved lib. ACCEPTANCE: resolve the slot -> WHICH
-lib+record the header disc blit actually reads; reproduce the 14x14 disc
-offline at exact-colour score >= t402 precedent with that record+table, port
-the draw in rewrite/src/ui/sysview.cpp, extend scripts/tSYSSCR1_witness.sh;
-the SAME dump resolves the S3 list-sphere record identity (same slot table).
-IF the 0x2837d rect is NOT (482,15): the disc source is OUTSIDE the paint fn —
-next trace = child-widget vtable paint 0x26ec1..0x26ee1 (F10). Ordering
-rationale: S2b+S3 share the one runtime slot table, one debug session closes
-or narrows both; S5/tSTARVIS stay queued behind (S5 needs a user capture).
+NEXT tSYSSCR-6 (D38 item 7 CONTINUATION — POINTER-DISPATCH WITNESS AT BLOB
+ENTRY 0x26b34; THE BLIT-SITE WITNESS ROUTE IS REFUTED). tSYSSCR-5 (2026-12-01,
+docs/re/_wip_tSYSSCR5.md F5-F10) ran the 7-leg debugger session twice:
+CONTROL leg 0x28ec2 (DAT_43504 writer, inside the 0x26b34..0x28e6e blob) FIRED
+2x (view entry + forced repaint: star re-click + dial keys, core=normal,
+BPLIST-verified, detector proven by raw-pty census) while ALL FIVE blit/paint
+legs (0x2837d, 0x283cd, 0x26eda, 0x2cdcc, 0x26b8f-entry) stayed ZERO both
+attempts. The blob IS live; its blit branches are NOT taken on view
+entry/repaint. Static cross-checks: ZERO direct E8/E9 call/jmp anywhere in
+restored.bin into those five sites; the blob is entered ONLY by pointer
+dispatch — 60 absolute dwords point INTO it (data offsets 0x2e4..0x88608;
+entry 0x26b34 referenced at data-seg 0x88604 = live 0x247a54,
+docs/re/debugflags.md:51); the tSYSSCR-4 "256-byte table 0x48c44" is actually
+a 640x480 GIF87a image in data-seg whose pixels AT THE DISC RECT are
+{248,251,252,253} NOT the ramp (scripts/tSYSSCR5_gifcheck.py); slot table
+[0x6fd44+2i] is IDENTITY in saves AND live. THE TASK: one debugger session
+(same rig scripts/tSYSSCR5_session.py — legs/phases/bank_stop5 all reusable;
+FIX first: bank_stop5's mgr/lib dumps read ds offsets WITHOUT the BDA shift,
+use the D_BASE+off+H law from scripts/tSYSSCR5_slotread.py) armed at blob
+ENTRY 0x26b34 (dump msg dx=[esp+0x38], window esi, [esi+0x67] child list,
+[esi+0x6b] count per hit) plus 0x56ad4 (44-caller common fn called at
+0x28ed8 right after the DAT_43504 write — candidate invalidate/paint-request;
+hit 1 of the ctrl leg banked ret0=0x28ed8) plus the blob's OTHER pointer
+entries reachable from data-seg 0x88604-area. ACCEPTANCE: an EMPIRICAL
+handler map — which msg values arrive at 0x26b34 on view entry/repaint, and
+from that which in-blob branch paints the header; if msg=paint arrives and NO
+in-blob blit fires, the disc is painted by another window proc — dump the
+pointer table region and correlate handlers to name the real painter.
+Ordering rationale: every static route to S2b/S3 is exhausted or refuted;
+the dispatcher map is the only witness-shaped route left that also covers S3
+(the list blit 0x2cdcc has 25-caller-sibling blitter FUN_0005d5a1 — finding
+WHICH caller fires on list paint answers S3 in the same session).
+S5/tSTARVIS stay queued behind (S5 needs a user capture).
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
 tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
 vendor greys nothing on select: its one selection-gated channel BRIGHTENS
@@ -282,11 +286,39 @@ trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 `^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
-D38 STATUS after tSYSSCR-4: items 2/3/4/5/6 LANDED; item 1 blocked on
+D38 STATUS after tSYSSCR-5: items 2/3/4/5/6 LANDED; item 1 blocked on
 ruling q8; item 7: framing + field camera LANDED (tSYSSCR-1, tSYSSCR-2);
-S2b/S3 stayed OPEN — tSYSSCR-4 killed the glow-path lead and the static
-census route (runtime slot/table globals are fixups), next = debugger-leg
-witness at 0x2837d/0x2cdcc (tSYSSCR-5, docs/re/_wip_tSYSSCR4.md F0-F10).
+S2b/S3 stayed OPEN — tSYSSCR-5's control-leg debugger session REFUTED the
+blit-site attribution (0x2837d/0x2cdcc/0x26eda/0x26b8f never fire on view
+entry/repaint while the control leg in the same blob fires 2x); next =
+pointer-dispatch witness at blob entry 0x26b34 (tSYSSCR-6,
+docs/re/_wip_tSYSSCR5.md F5-F10).
+
+LANDED tSYSSCR-5 2026-12-01 (D38 ITEM 7 PART 5 — BLIT-SITE WITNESS RUN:
+CONTROL LEG FIRED, ALL FIVE BLIT LEGS ZERO — ATTRIBUTION REFUTED; NO PORT
+CHANGE). Two full debugger sessions (rig scripts/tSYSSCR5_session.py,
+core=normal, 7 legs BPLIST-verified, phases baseline/star1/viewrepaint with
+forced repaints = star re-click + dial keys inside the armed window):
+control leg 0x28ec2 (DAT_43504 writer INSIDE the 0x26b34..0x28e6e blob) fired
+2x per attempt (view entry at 18:20:18 + viewrepaint), while embl1 0x2837d,
+embl2 0x283cd, child4 0x26eda, listblit 0x2cdcc, paint16 0x26b8f, backdrop
+0x26f10 ALL stayed ZERO both attempts — the blob is live but its blit
+branches are never taken on view entry/repaint. Session 1 (4-leg, no control)
++ raw-pty census had already ruled out detector misses. STATIC CROSS-CHECKS:
+(1) ZERO direct E8/E9 call/jmp in restored.bin into any of the five sites —
+the blob is entered ONLY via pointer dispatch (60 absolute dwords into it at
+data offsets 0x2e4..0x88608; entry 0x26b34 <- data-seg 0x88604 = live
+0x247a54); (2) the tSYSSCR-4 "256-byte translation table at 0x48c44" is a
+640x480 GIF87a IMAGE in data-seg (102,790 B; pixels at the disc rect
+{248,251,252,253} NOT the ramp — scripts/tSYSSCR5_gifcheck.py); (3) slot
+table [0x6fd44+2i] is IDENTITY (saves 41-43 + live debugger bank agree);
+(4) blitter caller census: 0x5d5a1 25 callers (incl. 0x2837d, 0x2cdcc),
+0x5cf96 18 callers NONE in the blob, 0x56ad4 44 callers (called at 0x28ed8
+right after the DAT_43504 write — candidate invalidate fn, ctrl-hit ret0
+banked). REFUTED-ROUTES updated (d)(e)(f). NEXT = tSYSSCR-6 dispatcher
+witness at 0x26b34 + 0x56ad4 (empirical msg->handler map; rig reusable,
+bank_stop5 BDA-shift bug noted for the next session). Evidence:
+docs/re/_wip_tSYSSCR5.md F0-F10, work/r1/dbg-tSYSSCR5{,b}-a*/.
 
 LANDED tSYSSCR-4 2026-12-01 (D38 ITEM 7 PART 4 — S2b STATIC ROUTE CLOSED AS
 A NEGATIVE WITH A NAMED RUNTIME LEAD; NO PORT CHANGE). Working log

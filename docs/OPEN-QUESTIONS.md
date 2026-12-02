@@ -1139,10 +1139,24 @@ blit is the EMBLEM path (F8: slot word [lib+0x6fd44+4*(race+1)], lib ptr
 [0x4846a+4*race], table 0x48c44 / installed 0x4a233 when slot==-1, blit
 0x2837d via FUN_0005d5a1 which takes a TRANSLATION TABLE when flag bit0 set —
 FUN_0005cf96 path; all slot/table globals are runtime fixups = ZERO in the
-restored image, so a static census CANNOT close it). NEXT LEAD (named):
-debugger-leg witness of the 0x2837d blit args during a live state-16 paint
-(slot word, 256B table, blit rect); if the rect is not (482,15) the source is
-the child-widget vtable paint 0x26ec1..0x26ee1 (F10);
+restored image, so a static census CANNOT close it). tSYSSCR-5 DEBUGGER-WITNESS
+RUN (2026-12-01, docs/re/_wip_tSYSSCR5.md F5-F10) REFUTES the attribution:
+7-leg armed session (control leg 0x28ec2 DAT_43504 writer FIRED 2x — view
+entry + forced repaint via star re-click + dial keys; core=normal, BPLIST
+verified, detector proven by raw-pty census) while ALL FIVE blit/paint legs
+(0x2837d, 0x283cd, 0x26eda, 0x2cdcc, 0x26b8f-entry) stayed ZERO on both
+attempts — the 0x26b34..0x28e6e blob IS live (ctrl hit is inside it) but its
+blit branches are NOT taken on view entry/repaint; STATIC: zero direct
+call/jmp into those sites, blob entered ONLY via pointer dispatch (60 absolute
+pointers into it; entry 0x26b34 referenced from data-seg 0x88604 = live
+0x247a54); the "256-byte table 0x48c44" is actually a 640x480 GIF87a image in
+data-seg whose pixels at the disc rect are {248,251,252,253} NOT the disc ramp
+(GIF check script scripts/tSYSSCR5_gifcheck.py); slot table
+[0x6fd44+2i] is IDENTITY (save-state + live both). NEXT LEAD (named):
+tSYSSCR-6 dispatcher witness — arm blob entry 0x26b34 (+0x56ad4, the
+DAT_43504-adjacent 44-caller fn) dumping msg dx + window esi per hit, derive
+which handler branch paints the header; if no in-blob blit under msg=paint,
+the disc is painted by another window proc from the pointer table;
 S3 list-row sphere art (tSYSSCR1 F16 native fit FAILED; tSYSSCR-3: vendor
 list-row blit CALL SITE CITED at 0x2cdcc — slot table [0x6fd44+2*state],
 selector 5*[planet+0x16]+[planet+0x14] (planets.shp 5*terrain+size law
@@ -1151,6 +1165,9 @@ frame x 0.38 = the measured 38-px sphere; scaled blitter law CITED, Ghidra
 entry guard 0x10000-passthrough); pixel match still unclosed: best exact
 23.2%/ramp-map 46.6% over all 55 records — the record identity/corpus match
 remains open; row law name-only shipped; docs/re/_wip_tSYSSCR3.md F6);
+tSYSSCR-5 adds: the 0x2cdcc leg did NOT fire on system-view entry/forced
+repaint (control leg fired 2x same session) — the list-row blit runs under a
+different dispatch path/message than view entry (docs/re/_wip_tSYSSCR5.md F8);
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder

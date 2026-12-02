@@ -1726,5 +1726,17 @@ the measured 3-family pair pattern {82..87}/{113..119}/{228..233} (F2/F9);
 (c) windows.txt child-window source for the disc rect (full 133-block census,
 F5). CAUTION for future censuses (shp.md S30): a single-value-per-index
 ramp-map model CAPS any dithered sprite at ~50% — "49.7% best" is NOT a sprite
-refutation; use the pair model (scripts/tSYSSCR4_sundither.py). Live route =
-tSYSSCR-5 debugger leg at 0x2837d/0x2cdcc.
+refutation; use the pair model (scripts/tSYSSCR4_sundither.py).
+tSYSSCR-5 (2026-12-01, docs/re/_wip_tSYSSCR5.md F8-F10) REFUTES the blit-site
+route itself: DEAD (witness-level, control-leg-verified) — (d) header-disc
+blit at 0x2837d/0x283cd, child-dispatch 0x26eda, list blit 0x2cdcc, and
+0x26b8f-entry as the VIEW-ENTRY/REPAINT painter: 7-leg armed debugger session
+(control leg 0x28ec2 fired 2x proving arms+detector+view-entry; dial-key and
+re-click forced repaints) — all five legs ZERO both attempts; (e) data-seg
+0x48c44 as a 256-byte TRANSLATION TABLE: it is a 640x480 GIF87a image whose
+pixels at the disc rect are {248,251,252,253}, not the ramp; (f) slot table
+[0x6fd44+2i] as a selector worth resolving: IDENTITY map (save + live).
+LIVE route now = tSYSSCR-6 pointer-dispatch witness at blob entry 0x26b34
+(msg dx + window esi dump; 60 pointer entries into the blob, entry 0x26b34
+from data-seg 0x88604) — blit sites are branch targets the entry/repaint
+messages never take.
