@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-01T05:30
+updated: 2026-12-02T08:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,49 +233,79 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-7b (D38 item 7 CONTINUATION — RUN THE PATCHED CORE-PIXEL BPLM
-SESSION; READY-TO-RUN, NO NEW ANALYSIS NEEDED). tSYSSCR-7 part A (2026-12-02,
-docs/re/_wip_tSYSSCR7.md F0-F10, run dbg-tSYSSCR7-a1 rc=0) built the
-framebuffer-watchpoint rig and NAMED THE HEADER-BAND WRITERS, but the watch
-pixel (489,21) sat 7 rows ABOVE the disc core: the live surface strip shows
-the disc core {87,15} at SURFACE (487..488, 28) (screen->surface offset
-(-2,-7)). THE TASK: run the ALREADY-PATCHED rig
-  ~/tools/revenv/bin/python scripts/tSYSSCR7_session.py --tag tSYSSCR7b
-      --disp 96 --port 55991 --attempts 2
-(watches core pixel surface-(487,28); fire-line regex fixed; banks esp
-code-range chain + [ebp+8] blit-struct src ptr; live strip y13..44; ~5 min/
-attempt). ACCEPTANCE: the core-pixel fire EIP + blit_struct source RECORD
-names the disc draw law — expected candidates (a1-measured header-band
-writers): 0x5d5a1 scaled TABLE blitter (translation tables [ebx*4+0x8b008]/
-[ebx*4+0x8458] — the t5 translation-table lead), 0x5ceb0 RLE sprite copy (NEW,
-not in the t5 caller census), 0x5e940 solid fill. If the core fires from
-0x5d5a1 with a record ptr, dump the record (stride-9 table walk law, t5 F8)
-and match it against the t3/t4 dither-ramp corpus -> S2b closes or the corpus
-gains its first true sprite. If the core fires ONLY from 0x5e940 fill or a
-value-only source, S2b closes as PROCEDURAL. Ordering rationale: the rig, the
-target pixel, and the acceptance rule all exist; this is one run + one dump,
-the cheapest possible closure step, and S2b gates the D38-7 sun-disc law.
-S5/tSTARVIS stay queued behind (S5 needs a user capture).
+NEXT tSYSSCR-7c (D38 item 7 CONTINUATION — PORT THE MEASURED SUN-DISC LAW +
+CLOSE S2b IN THE LEDGER ROW HEADER). S2b IS CLOSED BY MEASUREMENT
+(2026-12-02, docs/re/_wip_tSYSSCR7.md F11-F16, runs dbg-tSYSSCR7b-a1 +
+dbg-tSYSSCR7b2-a1 rc=0): the header disc = suns.shp RECORD [WORD star+0x0]
+(census 15 stars 0..12 < 13 = record count; Vega=11; RAM table 0x3bbb24
+magic '1.10' byte-identical to extracted/ascend01/data/suns.shp), drawn RAW
+(no palette map — the 0x8458/0x8b008 tables are SUB-PIXEL STEP-DELTAS added
+to esi, disasm 0x5dda2/0x5ddbd) at scale 0x3333=0.2 by FN 0x5d5a1 at call
+site 0x165b3 in WINDOW PROC 0x16420 msg-0x1c01 paint (order: fill 0x5e940 ->
+backdrop 0x5caac rec-idx [win+0x18] -> SUN BLIT LAST; BPLM chain
+fill(0)->backdrop(200)->blit(87 FINAL) 2/2 cycles, written pixel = EDI+1 =
+surface (487,15)); dest rect {474,7,632,37} SURFACE coords (screen =
+surface+(2,7) F12 correction). THE TASK: (1) port — sysview.h/cpp header-disc
+paint = decode suns.shp record [star.sunType] (walk_rows_FIX law, shp.cpp
+grammar), scale 0.2 raw-index copy into rect x474..632 y7..37 (+2/+7 screen
+offset), draw AFTER backdrop, before text; pin test (record 11 row-10 run
+9,10,11,11,12,11,12,238,87,87,15x8,87,238,12,11,11,10,9,8,173,173,6,176
+byte-exact from walk_rows_FIX — the captured fire row); witness: port header
+shows the suns-rec disc at (489,22)-ish for seed-5 home star. (2) LEDGER:
+mark S2b CLOSED in the OQ-SYSSCR row header (the closure paragraph is
+ALREADY WRITTEN into OPEN-QUESTIONS.md this iteration — edit only the row
+header/seam list). NAMED RESIDUALS (do NOT block): dest-origin formula inside
+0x5d5a1 unread (measured landing rect.x0+13/rect.y0+8, NOT naive corner/
+centre — derive or fit from the measured landing, label honestly); S1/S2/S3/
+S5 seams stay open (S3 list-row art = same 0x5d5a1+lib machinery, the b2
+arg-map + record-table law TRANSFERS directly — likely cheap next).
+Ordering rationale: the law is fully in hand (zero RE risk, pure build+pin),
+and the same rig+laws unlock S3 next. S5 needs a user capture (queued).
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
-tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
-vendor greys nothing on select: its one selection-gated channel BRIGHTENS
-(pen 0xf2 -> 0x96 plus translation TABLE 21, measured 242 -> 193, stable
-40/40 saves) and the grey ramps are CLASS-gated. Law text docs/re/planets-ui.md S21,
-working log docs/re/_wip_tSELGREY.md F0-F16, ask row q8 on the page. Act on it
-ONLY when a `USER: ADJ D38-1 selected tile` block lands (vendor-brighten /
-grey-as-asked / both / defer).
-ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if the D38 rows close
-or block): the "(Self Managed)" AUTO-RESEARCH toggle BUTTON on the research
-screen (vendor 0x479a5 toggle + static slot 0x81 label; engine flag
-setAutoResearch already shipped — UI seam only), and the event00 race-name
-word (core uses "player" per the event25 precedent; species-name substitution
-is a named seam, NOT measured). Neither gates D38 item 5 as shipped.
+tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION (law
+docs/re/planets-ui.md S21, ask row q8 on the ruling page; act ONLY on a
+`USER: ADJ D38-1 selected tile` block).
+ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if D38 rows close):
+the "(Self Managed)" auto-research UI toggle (vendor 0x479a5 + slot 0x81;
+engine flag shipped), event00 race-name word (species substitution unmeasured).
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
-sentinel — TRIGGER-GATED, do NOT launch a session on it without a fired
-trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
-`^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
-that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
-the user revived it himself).
+sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
+growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
+after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
+down pending D41).
+
+LANDED tSYSSCR-7B 2026-12-02 (D38 ITEM 7 PART 7B — S2b CLOSED BY MEASUREMENT:
+THE HEADER SUN DISC IS suns.shp RECORD [star+0] SCALED 0.2 RAW, DRAWN LAST
+BY FN 0x5d5a1 AT CALL SITE 0x165b3 IN WINDOW PROC 0x16420 MSG-0x1c01; NO
+PORT CODE SHIPPED YET — the law lands, the port is tSYSSCR-7c). Working log
+docs/re/_wip_tSYSSCR7.md F11-F16; runs dbg-tSYSSCR7b-a1 (chrome pixel,
+named the painter) + dbg-tSYSSCR7b2-a1 (core pixel 0x2f525f = surface
+(487,15), rc=0). PROVED: (1) THE PAINTER — window proc 0x16420 msg 0x1c01
+(class-table data dword 0x8840c; msg family of the tSTARCLICK STATSHIPLST
+handler): fill 0x5e940 @0x1646a -> backdrop 0x5caac rec [win+0x18] @0x1650e
+-> SUN 0x5d5a1 @0x165b3 LAST-WRITER (BPLM chain fill(0)->backdrop(200)->
+blit(87), 2/2 repaint cycles IDENTICAL regs; ret 0x165b8/0x16513/0x1646f in
+the fire stacks). (2) THE RECORD — suns.shp IN RAM at 0x3bbb24 (magic '1.10'
+count 13, rec offsets == file offsets, rec-11 first 4096 B byte-identical to
+extracted/ascend01/data/suns.shp); record index = [WORD star+0x0] (DAT_43504
+-> Vega [star+0]=11; 15-star census 0..12 = record count); the t3 "best fit
+rec 12" near-miss = a different star's sun. (3) RAW COPY — captured source
+row at fire-esi matches walk_rows_FIX(suns rec11) row10 cols29..56 EXACTLY;
+0x8458/0x8b008 = sub-pixel STEP-DELTA tables (add to esi), NOT palette maps
+— the t3/t4 translation-table hypothesis is DEAD, t4's 0.808 pair-fit was
+subsample phase at scale 0.2; FIRST TRUE corpus sprite match. (4) GEOMETRY —
+fire store 'mov [edi+1],bl' -> written px = EDI+1 = (487,15) = armed core;
+disc span rows 13..29 = 86*0.2; screen = surface + (2,7) (F12: a1's (-2,-7)
+was a strip-LABEL bug — a1 base was row-0 x478 indexed as row-13; t338
+(489.5,21.5) reconciles). (5) HARNESS LAWS (banked F14/F15/F16): fire EIP =
+insn AFTER store; return addr = code-range dword in esp+0x140 scan (CODE =
+linear [0x1d4000,0x242000) file=v-P0 — the P0-relative scan FALSE-MATCHED
+data dwords in b1); artifact rule old==00 only when arm-value nonzero; the
+0x9f10c lib-mgr pointer is heap (NOT readable via static global in save
+banks — read it from the fire stack table ptr instead). LEDGER: S2b closure
+paragraph WRITTEN into the OQ-SYSSCR row (OPEN-QUESTIONS.md); row stays
+OPEN (S1/S2/S3/S5 seams). NEXT = tSYSSCR-7c port+pin (above). GATE_EXIT=0,
+LEDGER AUDIT OK.
 
 LANDED tSYSSCR-7A 2026-12-02 (D38 ITEM 7 PART 7A — THE NAMED 0x5a1e4/0x2fb38
 LEAD IS REFUTED; THE DISC IS COMPOSITED INTO THE VISIBLE SURFACE AT

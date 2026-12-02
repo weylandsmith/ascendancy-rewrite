@@ -1188,6 +1188,38 @@ which of {0x5ceb0 RLE, 0x5d5a1 table-scaled, 0x5e940 fill} writes core pixel
 surface-(487,28) and with what source record. NEXT = a2 RUN READY (script
 patched: watch pixel (487,28), fire-line regex fixed, esp code-chain +
 [ebp+8] blit-struct dumps): command in _wip F10.
+tSYSSCR-7b (2026-12-02, docs/re/_wip_tSYSSCR7.md F11-F16, runs
+dbg-tSYSSCR7b-a1 + dbg-tSYSSCR7b2-a1 rc=0) CLOSED S2b BY MEASUREMENT: the
+header sun disc is suns.shp RECORD [WORD star+0x0] (star-record sun-type
+index, census 15 stars all <13 = record count; Vega=11) drawn by FN 0x5d5a1
+(scaled blitter, scale pair 0x3333 = 0.2/0.2 FIXED-POINT) at call site
+0x165b3 INSIDE WINDOW PROC 0x16420 msg-0x1c01 paint (fill 0x5e940 @0x1646a
+-> backdrop record blit 0x5caac @0x1650e -> SUN BLIT 0x165b3 LAST WRITER,
+BPLM fire chain at the core pixel fill(0)->backdrop(200)->blit(87 FINAL),
+2/2 repaint cycles identical, fire EIP 0x5ddb3 = store 'mov [edi+1],bl' ->
+written pixel = EDI+1 = surface (487,15) = the armed core); record table =
+suns.shp IN RAM at 0x3bbb24 (magic '1.10' count 13, rec-11 first 4096 B
+byte-identical to the file, rec offsets == FILE offsets); SRC PIXELS RAW —
+0x8458/0x8b008 are SUB-PIXEL STEP-DELTA TABLES added to esi (disasm
+0x5dda2/0x5ddbd), NOT palette maps: the t3/t4 'sprite behind a translation
+table' hypothesis is DEAD and the captured source row matches
+walk_rows_FIX(suns.shp rec11) row10 cols29..56 EXACTLY (9,10,11,11,12,11,12,
+238,87,87,15x8,87,238,12,11,11,10,9,8,173,173,6,176) — FIRST TRUE CORPUS
+SPRITE MATCH; the 'dither' = subsample phase at scale 0.2 (F16). Record
+selected via lib mgr [0x9f10c] slot [win+0x19c8] (0x1fc34 entry stride 13
+dwords); dest rect {474,7,632,37} surface coords (screen = surface+(2,7),
+F12 OFFSET CORRECTION: a1's (-2,-7) reading was a strip-label bug, a1 labels
+were +13 rows); core measured at surface (487,15) = screen (489,22) ~ t338
+(489.5,21.5). RESIDUALS (named, non-gating): (i) the dest-origin arithmetic
+inside 0x5d5a1 (rect+record-subrect) is NOT derived to a formula — measured
+landing core=(rect.x0+13, rect.y0+8) matches neither naive corner nor centre;
+(ii) THE PORT SHIPS NO CODE for this seam yet — closure is of the LAW (which
+record, which blit, raw copy, 0.2 scale, draw order), the port-side sun-disc
+paint is follow-on build work. BPLM HARNESS LAWS: fire EIP = insn AFTER the
+store (add the store's displacement to EDI); return addr = the code-range
+dword in the esp+0x140 scan (CODE = linear [0x1d4000,0x242000), file=v-P0);
+artifact rule old==00 only when arm-time value nonzero; mapidle noise writer
+0x4fa7d once/session at the core pixel (role unestablished, pre-entry).
 S3 list-row sphere art (tSYSSCR1 F16 native fit FAILED; tSYSSCR-3: vendor
 list-row blit CALL SITE CITED at 0x2cdcc — slot table [0x6fd44+2*state],
 selector 5*[planet+0x16]+[planet+0x14] (planets.shp 5*terrain+size law

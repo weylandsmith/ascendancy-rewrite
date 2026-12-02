@@ -350,6 +350,7 @@ core value 87. If the core pixel fires at 0x5dde9/0x5cf5c with new=87, the
 disc writer IS NAMED (blitter + caller via stack scan); if it fires ONLY from
 the chrome trio with the final value written last, attribution = last writer.
 
+
 ## F10 — a1 VERDICT + a2 READY-TO-RUN STATE (iteration 2026-12-02 close)
 a1 (dbg-tSYSSCR7-a1-20261202-035127, rc=0) PROVED: (1) surface 0x2f2af8 IS
 the visible backbuffer — live strip AFTER view entry shows the disc core
@@ -381,3 +382,311 @@ different game state); BPLM baseline took live 0 so a1 fire '00 -> 01' was a
 REAL change, n_artifact=0. If a2 arms at value 0 again, first fire old==00 is
 still real (value genuinely changes 0->chrome); artifact rejection stays
 armed but expect 0 artifacts.
+
+## F11 — b1 RUN + FULL FIRE DECODE: THE DISC DRAW LAW IS STATICALLY NAMED
+(run dbg-tSYSSCR7b-a1-20261202-043109 rc=0; core pixel armed at surface
+(487,28) — SEE F12 BUG: that is NOT the core, but the fires still decode the
+whole draw path). mapidle 0 fires; view-entry 5 fires alternating
+0x5ddb3 (FN 0x5d5a1 scaled-table blitter, 2nd sub-pixel store 'mov [edi+3],bl'
+-> blitted byte bl=0xb=11 == final surface value) and 0x5ea0d (FN 0x5e940
+fill, writes 0). NOTE artifact filter old==0 mislabels the 0->11 blit fires
+(arm-time live value was 0): REAL sequence per repaint = blit writes 11, fill
+overwrites 0, blit rewrites 11.
+
+FIRE DECODE (registers + esp-frame dump; blitter prologue pushes es => frame
+args sit at [ebp+0x20..], NOT [ebp+8] — the rig's blit_struct dump read the
+callee-saved block, which is why blit_struct looked bogus):
+  0x5ddb3 fires: ebp=0 (frame trashed), esp frame = [0x168, SURF 0x2f2af8,
+    0xb, 0x278, 0x7, 0x1da, 0x280, SURF 0x2f2af8] => args (ebp+0x20)=0xb,
+    (+0x24)=0x278=632, (+0x28)=7, (+0x2c)=0x1da=474, (+0x30)=0x280=640,
+    (+0x34)=surface. edi=0x2f72de = surface+28*640+486 -> the 4-px group
+    486..489 row 28; armed pixel hit by the +3 store, value 11.
+  0x5ea0d fire: full frame [ebp+0x20]=0x8d=141, (+0x24)=0x27f=639,
+    (+0x28)=0, (+0x2c)=0x1d2=466; color reg ebx=0xae; code_stack holds the
+    REAL return address 0x1d58bf (file 0x1646f) — the ONLY code-range dword
+    in either stack dump; the rest of 'code_stack' entries (0x129xxx) were
+    DATA dwords (0x1d4000 code-range test in the rig was against P0+rel,
+    but the dwords are already linear — rig bug, harmless: the real addr
+    0x1d58bf-0x1d4000=0x1646f still surfaced via the ret0-file_off path...
+    NO: ret0 was None; the 0x1646f came from esp+0x34 raw = linear, file =
+    linear-P0? NO: file = 0x1646f DIRECTLY (code segment linear base
+    0x1d4000). Rig code-stack law must be: linear in [0x1d4000,0x242000) ->
+    file = v-0x1d4000.)
+
+CALLER IDENTIFIED (static, work/ascend_restored.bin): 0x1646f is 5 bytes
+after 'call 0x5e940' inside fn 0x16420 = WINDOW PROC msg 0x1c01 handler
+(cmp edx,0x1c01 @0x1642a; else call 0x16754). Window record = [ebp+4] (the
+0x1c01 handler copies [ebp+0xb5]->rect at 0x16487..; window+0x18 = msg word).
+THE PAINT SEQUENCE (disasm 0x16420..0x165b8):
+  0x16437 build rect[5] from [ebp+4] (window rect)
+  0x1646a call 0x5e940 FILL (surface, y?, 0, 0x1d2=466, w 0x27f/0x280,
+        color 0xae... args partially resolved) = header-band clear
+  0x164ee call 0x14bc0 (frame/box draw, sprite id 0xb or 0x13 by [win+0xb9]
+        ==2/else; rect from [win+0xb5]+4; lib 0x9f10c slot via 0x1fc34 with
+        idx [win+0x18])
+  0x1650e call 0x5caac (RECORD-SIZE blit, args from [esp+0x50] rect +
+        lib-slot record eax = 0x1fc34(0x9f10c, [win+0x18]))
+  0x165b3 call 0x5d5a1 SCALED TABLE BLIT: sprite id 0xf (=15) from lib
+        table [0x9f10c] via 0x1fc34 idx [win+0x18]; SCALE ARG = WORD
+        [win+0x19c8] (and edx,0xffff); dest rect rect+{0x3333,0x3333,0x3333,0}
+        (+0x50=0x1da=474, +0x54=7, +0x58=0x278=632); table arg = 0x48c44;
+        surface [ebp+0xbb]->[0] (same 0x2f2af8).
+  => THE HEADER SUN-DISC DRAW CALL SITE IS 0x165b3: SPRITE ID 15 FROM THE
+     LIB TABLE [0x9f10c] (runtime fixup — static image zeros), SCALED BY
+     WORD [win+0x19c8], COMPOSITED THROUGH TABLE 0x48c44. The t5 'table
+     0x48c44 = GIF' finding stands STATICALLY: at runtime 0x5d5a1 indexes
+     TRANSLATION tables ds+0x8458/ds+0x8b008 by carry bits (disasm
+     0x5dda2/0x5ddbd) — the GIF bytes at static 0x48c44 are NOT what the
+     blitter reads as its table; the 0x48c44 arg is a DIFFERENT table slot
+     consumed elsewhere in the fn (t5's 'GIF refutation' stays valid).
+  Window proc 0x16420 registration: data dword 0x8840c == 0x16420 RAW
+  (unrelocated) in the class-table region (neighbours 0x15630/0x156d4/
+  0x311b8/0x316f0 + router 0x30d08 — same shape as the COSMOS record
+  {0x26818,0x30d08,0x26b34,0x27e80}); the window class of THE SYSTEM-VIEW
+  HEADER (msg 0x1c01 = same msg family as the STATSHIPLST handler 0x51f3b).
+OPEN FOR b2/a3: (1) THE CORE PIXEL IS SURFACE (487,15) NOT (487,28) — F12;
+(2) dump [ebp+0x20..0x38] (blitter args, es-pushed frame) + sprite record
+    [ [lib]+8 ] + id*8 -> record [ptr,w,h] + lib table [0x4846a] family —
+    sprite id 15 record = THE SUN SPRITE IDENTITY; (3) code-range scan fix
+    [0x1d4000,0x242000).
+
+## F12 — b1 STRIP READING + ARM-PIXEL STATUS (correction to F11's F12 ref)
+b1 live strip (rows y13..44, x478..509, base 0x2f4d4e = pix+13*640+470 —
+indexing verified against the code, NO label shift): the header band rows
+13..29 carry a DITHERED DISC BLOB: ramp family {5..15,87,173,176,238} spans
+surface rows ~13..29 x cols ~482..496 with TWO hot clusters {87,15} at
+(487,15) and (491,24); rows 30+ are chrome {196,200}, rows 38..44 the map
+gradient {55,56,62,59,7}. The armed pixel (487,28) fired with blitted value
+0xb=11 = a RAMP value, NOT chrome — F10's '(487,28) = chrome' reading was
+wrong; (487,28) is on the disc blob's lower edge. a1's strip showed 87 at
+the same coordinate: the disc PULSES (values cycle 87/15/11/0 across repaints
+— matches the alternating blit-11/fill-0 fire sequence). Screen->surface
+offset law stands from F9: screen = surface + (2,7) (t338 disc centre screen
+(489.5,21.5) <-> surface ~(487.5,14.5) = the b1 (487,15) hot cluster).
+a3 ARM: TWO BPLMs — (487,15) hot core + (491,24) second cluster — plus
+frame-args dump (blitter prologue pushes es+ds => caller args at [ebp+0x18],
+dump esp-0x18 0x40 bytes), code-range scan FIXED to linear
+[0x1d4000,0x242000) -> file = v-0x1d4000, source-pointer dump esi-0x20..
++0x40, and the lib-table [0x9f10c]+8*15 sprite-record pointer dump (the
+0x165b3 call site reads sprite id 0xf through it). Artifact rule: old==00 is
+an artifact ONLY for the FIRST fire (arm-time stored value).
+
+## F13 — b1 FIRE DECODE: THE HEADER PAINTER IS WINDOW PROC 0x16420 MSG 0x1c01
+(caller chain resolved statically from the b1 fire stacks; run
+dbg-tSYSSCR7b-a1):
+1. THE FILL FIRE (0x5ea0d, FN 0x5e940) stack carries the ONLY code-range
+   dword LINEAR 0x1d58bf = FILE 0x1646f = RET AFTER 'call 0x5e940' in FN
+   0x16420 (functions_full.tsv gap covers 0x156d4..0x16754; 0x16420 prologue
+   'cmp edx,0x1c01' at 0x1642a, else call 0x16754 — MSG 0x1c01 WINDOW PROC,
+   the SAME msg family as the STATSHIPLST item handler 0x51f3b tSTARCLICK).
+   Registration: data dword 0x8840c == 0x16420 RAW (unrelocated), inside the
+   class-table region next to {0x15630,0x30d08 router,0x156d4,0x311b8,0x316f0}
+   — same 6-dword shape as the COSMOS record {0x26818,0x30d08,0x26b34,0x27e80}
+   (t6 F1). Window record = [ebp+4] (msg-handler convention: 5-dword rect
+   copied at 0x16437/0x16491 from [ebp+4]/[ebp+0xb5]+4).
+2. THE PAINT SEQUENCE (disasm 0x16420..0x165b8, restored.bin):
+   a. 0x1646a call 0x5e940 FILL rect = window rect + fields {0x1d2,0,0x27f,
+      0x8d} = x466..639 y0..141 — THE HEADER BAND IN SURFACE COORDS
+      (screen = surface+(2,7) => screen x468..641 y7..148 — matches the
+      header band the b1 strip shows). THE FILL FIRE'S DEST edi=0x2f72ec =
+      surface row 28 x500 IS INSIDE THAT RECT. Color arg reg ebx=0xae at
+      fire (0x5e940 reads colour [ebp+0xc]; ebx set inside).
+   b. 0x164ee call 0x14bc0 frame/box draw, sprite id esi=0xb if [win+0xb9]
+      ==2 else 0x13, rect from [win+0xb5]+4, lib slot via 0x1fc34(eax=lib
+      global 0x9f10c, edx=[win+0x18]).
+   c. 0x1650e call 0x5caac RECORD-SIZE blit: rect [esp+0x50] + record
+      eax=0x1fc34(lib 0x9f10c, [win+0x18]), edx=ecx=0 (unscaled, top-left).
+   d. 0x165b3 call 0x5d5a1 SCALED TABLE BLIT behind [win+0xb9] in {1,4}:
+      pushes scale pair 0x3333/0x3333 (=0.2 in 16.16!), 0, TABLE 0x48c44,
+      0xf/0xf, esi (0xb or 0x13 by the [win+0xb9]==2 leg at 0x164d1),
+      record = 0x1fc34(lib 0x9f10c, [win+0x18]), dest rect {x0=0x1da=474,
+      y0=7, x1=0x278=632, ...}, scale WORD [win+0x19c8] ANDed 0xffff as edx.
+      THE DISC = THIS BLIT: scale 0.2 of a ~70px record = the 14px disc
+      (t3 measured 14x14; t3's '0.2-scale suns.shp fit' family: suns k12
+      s=0.18 0.808 pair-fit — RESURRECTED, see F14).
+3. THE BLIT FIRE (0x5ddb3 inside 0x5d5a1) STACK CARRIES THE CALLER ARGS:
+   [esp+0x20..0x3c] = {0x168, 0x2e8af8, 0xb, 0x278, 7, 0x1da, 0x280,
+   0x2f2af8} — 0xb, 0x278=632, 7, 0x1da=474, 0x280=640, SURFACE PTR: the
+   0x165b3 call args verbatim (0xb = esi sprite-id arg from the ==2 leg =>
+   [win+0xb9]==2 at view entry, and the 0x164ee frame-draw leg ALSO ran
+   with id 0xb). edi=0x2f72de = surface row 28 col 486: the 4-byte
+   transparent store [edi..edi+3] covers cols 486..489 row 28 — THE DISC.
+   esi=0x28c69d = SOURCE PIXEL POINTER inside the sprite record (heap).
+4. b1 ARTIFACT-FILTER BUG FIXED IN RIG: old==00 is an artifact ONLY if the
+   arm-time live value was non-zero (b1 armed at value 0 => 0->11 fires REAL;
+   n_real was undercounted 2/5 — all 5 fires are real: blit 11, fill 0, blit
+   11, fill 0, blit 11 = repaint loop per pulse-click, each paint = FILL then
+   BLIT, the blit writes the LAST value => the DISC IS THE LAST WRITER AT THE
+   PIXEL (blit 11 final; live strip row 28 x487=11 CONFIRMS)).
+5. THE LIB MANAGER 0x9f10c: static image dword at 0x9f10c+P0 = 0xff0000
+   (fixup), runtime dword at linear 0x9f10c = 0 in the b1 save bank, at
+   0x242000+0x9f10c = 0 — THE MANAGER POINTER IS RUNTIME-ALLOCATED and NOT
+   REACHABLE from the save bank at the static global (fixup target unknown;
+   the a3 run must dump [0x9f10c] LIVE). 0x1fc34 = lib slot getter: entry
+   stride 13 dwords at mgr+0x7d0, validity byte (entry+0x7cd)>>24, record
+   offset field per entry; mgr+0x2eec = load-count check.
+6. a2/a3 RIG PATCHES (scripts/tSYSSCR7_session.py): arm CORE (487,15) hot
+   cluster (F12); code_stack scan widened to 0x140 bytes + CODE range fixed
+   to LINEAR [0x1d4000,0x242000) file=v-P0; esi-relative source-header dump
+   (esi-0x40, 24 dwords + rec_ptr candidates); artifact rule per (4).
+
+## F14 — b2 RUN (dbg-tSYSSCR7b2-a1-20261202-075539, rc=0): THE DISC CORE WRITER
+IS THE SCALED BLIT AT 0x165b3 — THE 0x16420 WINDOW-PROC PAINT SEQUENCE IS
+MEASURED END-TO-END AT PIXEL (487,15).
+ARMED (487,15) live value 200 (map state had been repainted once — one
+mapidle fire 0->200 by eip 0x4fa7d, an AUDIO-side writer (esi=0x2ba638 = the
+static audio object, OQ-027) — mapidle noise, not the disc; n_artifact rule
+kept it REAL but it is pre-entry background). VIEW ENTRY (diff 94712) 6 fires,
+PER-PULSE CYCLE (2 full cycles, 3 pulses, cap not hit):
+  (1) 0x5ea0d FILL writes 0   — ret chain 0x1646f = RET AFTER 'call 0x5e940'
+      at 0x1646a in WINDOW PROC 0x16420 (msg 0x1c01). [second cycle chain
+      0x551e6/0x56fc5/0x55ea8 = the generic invalidate path — same fill fn
+      called from the window-manager repaint too]
+  (2) 0x5cf30 (inner copy loop shared by FN 0x5ceb0/0x5caac) writes 200 —
+      ret chain 0x5cc24 + 0x16513 = RET AFTER 'call 0x5caac' at 0x1650e:
+      the RECORD-SIZE BACKDROP blit (lib slot [ebp+0x18] = window msg word,
+      rect = window rect + {0x1d2,0x27f,0x8d} fields) paints the header
+      backdrop (value 200 = chrome grey at the core pixel).
+  (3) 0x5ddb3 (FN 0x5d5a1 SCALED BLIT) writes 87 — code_stack [0x165b8] =
+      RET AFTER 'call 0x5d5a1' AT 0x165b3 — THE STATICALLY-PREDICTED DISC
+      CALL SITE (F13 2d) CONFIRMED AS THE CORE'S FINAL WRITER, twice
+      (ve#2, ve#5 identical regs: esi=0x28afc5, ebx=0x57=87=blitted byte).
+PAINT ORDER AT THE CORE PIXEL: fill(0) -> backdrop record blit(200) ->
+SCALED DISC BLIT(87 = FINAL). Live strip row15 x485..491 = 7,11,87,15,238,9,
+176 CONFIRMS final 87 at (487,15).
+THE 0x5d5a1 ARGS (from the 0x165b3 call site, disasm 0x16541..0x165b3):
+  dest rect {x0=0x1da=474, y0=7, x1=0x278=632, y1=0x25=37} (surface coords —
+  the header band sub-rect); scale pair 0x3333/0x3333 = 0.2/0.2 pushed at
+  0x16556/0x16563; args 0xf,0xf; TABLE ARG 0x48c44; record = 0x1fc34(lib mgr
+  0x9f10c, WORD [win+0x19c8]) — A PER-WINDOW LIB SLOT INDEX, and esi=[0x43504]
+  (the SELECTED STAR pointer) is live into the call; second scale arg WORD
+  [win+0x19c8] AND 0xffff (0x16595) is passed in edx to 0x1fc34 — SAME word:
+  the slot index IS [win+0x19c8].
+** THE "TRANSLATION TABLE" READING IS WRONG (disasm 0x5dd8f..0x5dde9, re-read
+  with the fire context): [ebx*4+0x8458]/[ebx*4+0x8b008] are ADDED TO esi (the
+  SOURCE POINTER) — they are SUB-PIXEL STEP-DELTA TABLES (0..4 byte steps from
+  the fractional accumulators edx/ecx+adc), NOT palette maps. dest byte =
+  SOURCE BYTE RAW. t3/t4's "sprite behind a translation table" caveat is DEAD:
+  the disc IS a raw indexed sprite at scale 0.2. t3's best fit suns k12 @
+  s=0.18 (pair-fit 0.808) RESURRECTS — re-score at EXACTLY s=0.2.
+SOURCE PIXELS (src_hdr dump esi-0x40, ve#2/ve#5 identical — stable heap
+sprite): bytes around esi (esi at the core, [esi]=0x57=87 the written byte):
+  ... ff ff c0 04 | 05 06 07 09 | 09 0a 0b 0b | 0c 0b 0c ee | 57 57 [57=esi]
+  0f 0f | 0f 0f 0f 0f | 0f 0f 57 ee | 0c 0b 0b 0a | 09 08 ad ad | 06 b0 04 ff
+  | ff ff ff ff | ff ff 9d c0 ...
+  = a RADIAL RAMP {5,6,7,9,a,b,c,ee(238),57(87),0f(15)} with 0xff
+  transparent padding — EXACTLY the t3-measured disc palette family. The
+  sprite is a decoded .shp record in the heap (b1 esi 0x28c69d vs b2 0x28afc5
+  = per-run heap address; CONTENT identical).
+LIB MANAGER 0x9f10c: RAW LINEAR 0x9f10c and P0+0x9f10c AND DS+0x9f10c all
+read 0/0xff0000/garbage in the save banks — the manager struct is heap
+(runtime-allocated; mgr@0xff0000 = fd-filled in the map-state bank). Slot
+identity must come from the SPRITE BYTES vs the corpus (offline) or a live
+dump DURING the fire (next iteration option).
+MAPIDLE NOISE LAW (b2): pixel (487,15) gets ONE map-state write per session
+(0->200) from eip 0x4fa7d (audio-object housekeeping path, esi=0x2ba638) —
+not the disc; arm-value-0 artifact rule now keyed on arm_val (rig patched).
+
+## F15 — S2b CLOSED (MEASURED): THE HEADER DISC IS suns.shp RECORD [star+0],
+### SCALED 0.2, DRAWN RAW — b2 run dbg-tSYSSCR7b2-a1-20261202-075539 +
+### offline record match.
+THE FIRE CHAIN AT THE CORE PIXEL (487,15) surface, per repaint (2/2 cycles
+identical, regs bit-identical ve#2 vs ve#5):
+  1. FILL 0   0x5ea0d (FN 0x5e940) ret 0x1646f  (header-band clear)
+  2. BACKDROP 200 0x5cf30 (inside FN 0x5ceb0 RLE copier, 0x5ceb0..0x5cf77)
+     CALLED FROM FN 0x5caac (ret 0x5cc24 inside 0x5caac) CALLED FROM ret
+     0x16513 = AFTER 'call 0x5caac' at 0x1650e; chain also shows 0x15b39
+     (inside window-proc fn 0x156d4..0x160cb — the msg dispatcher that
+     entered 0x16420) + wm path 0x55226/0x3119e/0x551e6/0x56fc5/0x55ea8
+  3. DISC 87  0x5ddb3 (FN 0x5d5a1 SCALED BLITTER) ret 0x165b8 = RET AFTER
+     'call 0x5d5a1' AT 0x165b3 — THE PREDICTED SITE (F13). FINAL WRITER.
+CALL SITE 0x16541..0x165b3 ARGS — ARG MAP DERIVED FROM THE CALL-SITE PUSH
+SEQUENCE (disasm), CONFIRMED AS A VALUE PATTERN in the fire stack: the fire
+dump holds [0x1d5a08, 0x2e8ae4, 0x3bbb24, 0xb, 0xf, 0xf, 0x28ac44] =
+[ret, rect*, table, recidx, 0xf, 0xf, scratch0x48c44] (the unique value pair
+0xf,0xf,0x28ac44 in call-site order; the stack offset esp+0x124 vs the
+prologue-math esp+0x110 means the inner loop has UNACCOUNTED pushes between
+0x5d5b1 and 0x5ddb3 — the map is call-site-derived + pattern-matched, NOT
+prologue-derived).
+  rect {x0=0x1da=474, y0=7, x1=0x278=632, y1=0x25=37} SURFACE coords (header
+  band); scale pair 0x3333/0x3333 = 0.2/0.2 (16.16, 0x5d5b1 cmp 0x10000);
+  flag 0; TABLE arg 0x48c44 (DS) = RUNTIME SCRATCH (below); record INDEX esi
+  = [DAT_43504 + 0x0] = THE STAR RECORD WORD +0 — LIVE MEASURED: DAT_43504 ->
+  star record with [star+0]=0xb and name 'Vega' at +0x1c (b2 bank 50.sav);
+  table ptr eax = 0x1fc34(mgr@0x9f10c, edx=WORD [win+0x19c8]) = 0x3bbb24.
+THE RECORD TABLE IS suns.shp IN RAM (b2 bank 59.sav, byte-verified):
+  0x3bbb24 magic '1.10' count 13, entry table 8+idx*8, record 11 offset
+  0x19c35 = THE FILE OFFSET IN extracted/ascend01/data/suns.shp; FIRST 4096
+  BYTES OF RAM REC11 == FILE REC11 (4096/4096 byte-equal); header canvas
+  149x149 anchor(75,75) subrect (-45,-45)..(40,43) = 86x89 -> x0.2 = 17.2x17.8
+  px. THE SUN LIB = suns.shp, SELECTED PER-WINDOW via slot [win+0x19c8]; THE
+  RECORD = [WORD star+0x0] (MEASURED Vega=11; census 15 named stars spans
+  0..12 = suns.shp's 13-record range — an INDEX into the sun lib is measured,
+  "sun type" is the reading label; t3's best-fit rec 12 may have been the
+  t338 capture's own star — UNVERIFIED).
+SOURCE PIXELS RAW (fire esi=0x28afc5, src_hdr dump): the bytes AT/around the
+core are the DECODED suns.shp rec11 ROW — captured esi-16..esi+15 =
+[ff ff c0 04 05 06 07 09|09 0a 0b 0b 0c 0b 0c ee 57 57 0f0f0f0f0f0f0f0f 57 ee
+0c 0b 0b 0a ...] == walk_rows_FIX(suns.shp rec11) ROW 10 COLS 29..56 EXACT
+(9,10,11,11,12,11,12,238,87,87,15x8,87,238,12,11,11,10,9,8,173,173,6,176,4,
+-1=transparent). THE BLIT COPIES RAW INDEX BYTES — 0x8458/0x8b008 ARE
+SUB-PIXEL STEP-DELTA TABLES (they ADD to esi, disasm 0x5dda2/0x5ddbd), NOT
+palette maps: THE t3/t4 "sprite behind a translation table" HYPOTHESIS IS
+DEAD; the corpus gains its FIRST TRUE SPRITE MATCH (no ramp-map needed).
+SCRATCH LAW: the blitter decompresses the RLE record INTO the DS:0x48c44
+scratch (esi=0x28afc5 = DS+0x48c44+0x381, inside the region t5 called a
+'GIF87a' — the STATIC image bytes there are OVERWRITTEN AT RUNTIME by the
+decompressed sprite; t5's GIF reading was of the static image, still valid
+AS STATIC CONTENT, but the 0x48c44 ARGUMENT TO 0x5d5a1 IS THIS SCRATCH, and
+the runtime content is the sun record — no contradiction, both true).
+DRAW ORDER LAW (per msg-0x1c01 repaint): fill(0) -> backdrop-record blit
+(0x5caac @0x1650e, record = 0x1fc34(mgr,[win+0x18]), paints chrome 200 over
+the band) -> SUN BLIT (0x165b3, last writer, raw suns pixels). The map-state
+200 write at the core pixel (mapidle fire 0x4fa7d) = the map paint covering
+the header — not disc-related.
+MAPIDLE NOISE: one map-state write at (487,15) per session by eip 0x4fa7d
+(FN 0x4fa54; esi=0x2ba638 = the static audio object of OQ-027 — ROLE NOT
+ESTABLISHED, some paint-family writer active in MAP state) — ignore for disc
+attribution (paint-order law above; fires once in mapidle, pre-entry).
+PORT LAW (S2b closure text for the ledger): header sun disc = suns.shp
+record [star.sunType] (13 records, canvas 149x149 anchor 75,75, per-record
+signed subrect), drawn RAW (no palette translation) at scale 0.2 into rect
+x474..632 y7..37 SURFACE coords (= screen +2,+7 per F12), after the band
+fill + backdrop record; disc centre lands at rect origin + anchor*0.2
+(474+15=489, 7+15=22 surface) — measured core cluster (487..489, 13..29)
+consistent within the dither+scale rounding.
+
+## F16 — RECORD-SELECTION LAW MEASURED + GEOMETRY RECONCILIATION
+STAR RECORD WORD +0 = SUN-TYPE INDEX (suns.shp record number). CENSUS (b2
+bank 50.sav, star table stride 96 name-anchored at +0x1c around the selected
+star Vega 0x255bc5): 15 named stars, [star+0] in 0..12 (Vega 11, Ephemera 9,
+Atropos 4, Smorgasbord 0, Delphinius 1, Phoebe 8, Gasball 5, Corncob 0, Hope
+6, Mukwonago 5, Buntrusol 6, Gravitus 12, Vernunft 0, Zilker 5, Pindentry 11)
+— ALL < 13 = suns.shp record count. The header disc ART IS PER-STAR from the
+star record; t3's "suns k12 best" was Gravitus-type (12), the b2 star Vega is
+record 11 — the census explains the earlier near-miss.
+GEOMETRY (store-offset corrected): the fire EIP 0x5ddb3 FOLLOWS 'mov byte
+[edi+1],bl' at 0x5ddb0 (disasm: 0x5ddae je 0x5ddb3 / 0x5ddb0 mov [edi+1],bl),
+so the written pixel is EDI+1 = 0x2f525f = SURFACE (487,15) = THE ARMED CORE;
+the 4-subpixel group stores [edi..edi+3] = cols 486..489, each skipped when
+its source byte == 0xff. Screen (489,22) under the F12 (2,7) offset vs t338
+(489.5,21.5) — CONSISTENT. Disc row span surface 13..29 = 17 rows = 86*0.2 =
+17.2 (rec-11 subrect 86x89 scaled) — t3's "14x14" was the solid-core measure,
+the dither skirt adds rows each side.
+DEST-ORIGIN RESIDUAL (honest, NOT derived): the call site passes dest rect
+{474,7,632,37} + scale 0.2; 0x5d5a1 computes the sprite origin from rect +
+record subrect/anchor (helpers 0x61058/0x6108c read record +8..+0x14), and
+the measured landing (core (487,15) = rect.x0+13, rect.y0+8) does NOT match
+a naive rect-corner or rect-centre formula — the origin arithmetic inside
+0x5d5a1 (0x5d5cd..0x5dd00) is UNREAD and stays a NAMED RESIDUAL (non-gating:
+sprite identity + scale + raw-copy law are measured; only placement is open). NAMED RESIDUAL for S2b-port:
+derive the dest-origin arithmetic from 0x5d5a1 prologue (0x5d5cd..0x5d659 +
+the 0x5dd00 inner-loop setup read partially at F13) if centring must be exact.
+DITHER MECHANISM (explains t3's adjacent-index PAIRS with NO palette map):
+0x5d5a1 is a 4-pixel-group blitter (0x5dd8f..0x5dde9: 4 source bytes at
+esi..esi+3, each skipped if 0xff, each dest advanced by a STEP-DELTA TABLE
+[ebx*4+0x8458]/[ebx*4+0x8b008] built from the fractional scale accumulators
+edx/ecx via add/adc) — at scale 0.2 only ~1 of every 5 source columns lands;
+ADJACENT DEST PIXELS SAMPLE DIFFERENT SOURCE PIXELS whose palette indices
+differ by 1-2 — the "dither" IS SUBSAMPLE PHASE, not a palette map. The
+t4 top-2-pair score 0.808 was fitting this subsample with a map model.

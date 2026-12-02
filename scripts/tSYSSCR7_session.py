@@ -47,9 +47,11 @@ P0 = L.P0
 EXPECT_BASE = L.EXPECT_BASE
 D_SEG = (EXPECT_BASE - 0x88) + 0x82bb0      # = 0x242000
 RECTBLK_MEMBER = D_SEG + 0x4850C + 0x88     # member offset of rect block
-PX, PY, STRIDE = 487, 28, 640   # a2 law: live disc core {87,15} at surface
-                                # (487,28) (a1 live strip); screen coords are
-                                # surface -2,-7 (t338 disc centre 489.5,21.5)
+PX, PY, STRIDE = 487, 15, 640   # b2 law (F12): HOT CORE cluster {87,15} at
+                                # surface (487,15); b1 armed (487,28) = lower
+                                # disc edge (still fired, ramp value 11).
+                                # screen = surface + (2,+7) (F12 corrected).
+PX2, PY2 = 491, 24              # second hot cluster (b1 strip {87,15})
 FIRE_RE = re.compile(
     r"-\s*([0-9A-Fa-f]{1,2})\s*->\s*([0-9A-Fa-f]{1,2})")
 
@@ -93,6 +95,8 @@ class Wp7(D.DbgSession):
         self.fire_lin = None
         self.fires = []
         self.artifact = 0
+        self.arm_val = None   # live pixel value at arm time (b1 law: when 0,
+                              # first '00 -> v' fire is REAL, not artifact)
 
     # ---------- BPLM arm/disarm ----------
     def arm_wp(self, lin):
@@ -141,7 +145,7 @@ class Wp7(D.DbgSession):
                 rec["code_before_eip"] = cb.hex()
         esp = regs.get("esp")
         if esp and 0x1000 < esp < 0x10000000:
-            eb = s.dump_mem(esp, 0x40, f"fire{len(self.fires)}_esp")
+            eb = s.dump_mem(esp, 0x140, f"fire{len(self.fires)}_esp")
             if eb and len(eb) >= 8:
                 r0 = struct.unpack_from("<I", eb, 0)[0]
                 rec["ret0"] = hex(r0)
@@ -151,9 +155,13 @@ class Wp7(D.DbgSession):
                 # junk (a1 law). SCAN the stack for code-range dwords = the
                 # real return chain (0x5ceb0/0x5d5a1 take [ebp+8] blit struct).
                 chain = []
-                for o in range(0, 0x40, 4):
+                for o in range(0, 0x110, 4):
                     v = struct.unpack_from("<I", eb, o)[0]
-                    if P0 <= v < P0 + 0x200000:
+                    # CODE segment is LINEAR [0x1d4000,0x242000) = P0+[0x14bb0,
+                    # 0x82bb0) (OQ-011); file = v - P0 (b1: 0x1d58bf -> 0x1646f
+                    # = ret after 'call 0x5e940' in window proc 0x16420). Scan
+                    # 0x110 bytes: 0x5d5a1 frame = -240 locals + 6 pushes.
+                    if 0x1d4000 <= v < 0x242000:
                         chain.append(hex(v - P0))
                 rec["code_stack"] = chain
         ebp = regs.get("ebp")
@@ -168,12 +176,34 @@ class Wp7(D.DbgSession):
                     if sb:
                         rec["blit_struct"] = [hex(x) for x in
                                               struct.unpack_from("<8I", sb, 0)]
+        # a3 (F13): at the 0x5d5a1 fire ebp is CLOBBERED by the inner loop
+        # (push ebp; mov ebp,[ebp-0xcc]) — frame args are unreachable; the
+        # SOURCE PIXEL POINTER esi is live. Dump esi-0x40..esi+0x20: the
+        # sprite record header {.., h-1@+4, w-1@+8, sub-rect +8..+14,
+        # pixel base} sits before the source pointer (0x5caac/0x61058 law).
+        esi = regs.get("esi")
+        if esi and 0x10000 < esi < 0x10000000:
+            sb2 = s.dump_mem(esi - 0x40, 0x60, f"fire{len(self.fires)}_srchdr")
+            if sb2 and len(sb2) >= 0x60:
+                rec["src_hdr_dwords"] = [hex(x) for x in
+                                         struct.unpack_from("<24I", sb2, 0)]
+                rec["esi_off_in_rec"] = None
+                # if a dword in the header window == (esi - k) pixel base,
+                # record base = that dword's position; flag candidates:
+                cands = []
+                for o in range(0, 0x40, 4):
+                    v = struct.unpack_from("<I", sb2, o)[0]
+                    if v and esi - 0x40 <= v <= esi and (esi - v) >= 8:
+                        cands.append({"hdr_off": o, "ptr": hex(v),
+                                      "pxoff": esi - v})
+                rec["rec_ptr_cands"] = cands
         if self.fire_lin:
             rb = s.dump_mem(self.fire_lin - 33, 66, f"fire{len(self.fires)}_row")
             if rb and len(rb) >= 66:
                 rec["row456_522"] = list(rb[0:33])
                 rec["row_x489_on"] = list(rb[33:66])
-        artifact = rec.get("old") == 0x00
+        artifact = (rec.get("old") == 0x00 and self.arm_val != 0
+                    and not self.fires)
         rec["artifact"] = artifact
         self.fires.append(rec)
         with open(op.join(s.out, "wp_fires.json"), "w") as fh:
@@ -232,6 +262,7 @@ class Wp7(D.DbgSession):
         if lin is None:
             return {"fail": f"resolve failed hdr={hdr and hex(hdr)}"}
         self.fire_lin = lin
+        self.arm_val = pix[1]
         s.log(f"TARGET pixel({PX},{PY}) linear={lin:#x} (hdr={hdr:#x} "
               f"pixels={pix[0]:#x} map-value={pix[1]})")
         if pix[1] != 128:
