@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-02T11:30
+updated: 2026-12-02T18:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,49 +233,97 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9B (D38 item 7 CONTINUATION — S3b ROW-1 OVERLAY FIRE WITH THE
-PROVEN RIG; THE LIBRARY QUESTION IS CLOSED, THE FIRE IS WHAT REMAINS).
-CLOSED SINCE tSYSSCR-8 (docs/re/_wip_tSYSSCR8.md F20..F30 — read F20/F21/F28/
-F29/F30 FIRST): (i) ship-row LIBRARIES RESOLVED FROM LIVE SAVE RAM — slot
-[0x6fd60+2r] = per-race SMSHIP/DKSHIP registry ids (r0..6 SMSHIP19/02/11/00/
-09/05/06, tPF4 P6 confirmed; [0x6fd84]=raceflag.shp owner pip; [0x6fd8a]=
-shipicon.shp own-row ship-column pips 5-px pitch cap 10); (ii) THE RIG WORKS:
-tSYSSCR9c-a1 rc=0 on FRESH Xvfb :97 — the t9a/t9b FAILURE WAS THE STALE-XVFB
-TRAP (F29: stale :96 makes the title click land on Play-Tutorial; orange/ring
-checks do NOT catch it — ALWAYS fresh display + star_candidates entry gate,
-BOTH NOW BAKED INTO scripts/tSYSSCR9_session.py); (iii) THE t9a ARM PIXEL
-(571,261) WAS INSIDE THE ROW-1 SPHERE FOOTPRINT — the fire chain eip 0x5ccf9
-via 0x14c75 = planets.shp rec44 file@135359 EXACT (decoder tSYSSCR9_decode.py
-self-tested on t8 rec11 ground truth; row-1 sphere = rec44, chain reconfirmed;
-the F25/F26 "ship box x496..591" prediction was the big-record reach, WRONG).
-THE TASK: fire on the OVERLAY ITSELF. Arm MULTIPLE watchpoints (arm_wp loop
-already exists in the rig; arm 3-4 pixels) OUTSIDE the row-1 sphere footprint
-x496..592 y243..294: (A) bottom sliver y291 x505 and x560 (blob colour exists
-at y285..295 outside sphere y-range per t8-a4 ve_after map); (B) left sliver
-x492 y260; (C) row-0 pip strip y211 x525..565 (row 0 is player-owned seed-5 —
-the own-row paths paint raceflag pip + shipicon pips there for sure IF ships/
-owner-gate pass; if row-0 pip zone is grey in ve_after, skip C). Decode every
-fire with tSYSSCR9_decode.py (file-verbatim match against smship*/shipicon/
-raceflag/planets); a fire at 0x53dd8/0x53e58-family eip = pip paint, at
-0x5caac/0x5cf96 with smship/shipicon esi = ship paint. OPERATIONAL RULES
-(F28/F29): fresh Xvfb display number EVERY launch (kill stale Xvfb + /tmp/
-.X<disp>-lock first), entry gate ON, budget 5 attempts, rc=0 on first landing
-then STOP (do not burn more attempts). IF ALL ARMS FIRE SPHERE-ONLY OR NOTHING:
-bank the negative — the t338 row-1 overlay may be NPC-gated (F20 ownership
-gate 0x14d3a) — and name the state requirement (arm a row of an OWNED planet
-WITH ships; needs a save-state where a listed planet has docked ships).
-PORT ONLY AFTER a fire names the library+record; then sysview.h constants +
-ui.cpp paint order fill->sphere->pip->name->ships + pins + witness. S1/S2/S5
-need USER captures (queued, not this task); tSEL-GREY stays BLOCKED PENDING
-USER RULING (act ONLY on a `USER: ADJ D38-1 selected tile` block).
+NEXT tSYSSCR-9C (D38 item 7 CONTINUATION — S3b: ARM THE CHROME WHERE IT
+MUST PAINT: A PLANET ROW WITH DOCKED SHIPS; THE PIXEL-OUTSIDE-THE-MASK
+ROUTE IS REFUTED, THE CHAIN-MARKER ROUTE IS THE LAW).
+WHY THIS ORDER: tSYSSCR-9B (run dbg-tSYSSCR9d-a1, rc=0) fired THREE arms
+outside the rec44 opaque mask and ALL THREE fired SPHERE-ONLY (chain
+0x14c75, esi = rec44 verbatim; two full repaint cycles, NO second write at
+any arm = zero chrome-chain fires). THE CAUSE (docs/re/_wip_tSYSSCR8.md F34,
+read FIRST): the 0x5caac blitter PAINTS RUN PIXELS (no pen test; only C==1
+skip-tokens skip), so the sphere's painted footprint = rec44 STREAM EXTENT
+MINUS SKIPS — bigger than the opaque mask — and chrome paints OVER the
+sphere, so chrome fires are SECOND WRITES at already-sphere-painted pixels,
+never pixels outside the mask. THE TEST THAT MATTERS IS THE CHAIN MARKER,
+NOT THE PIXEL. THE TASK:
+(1) OFFLINE FIRST (no debugger): from a ring save (bank-play-20261111-t377
+    60.sav or the run's own ring save work/r1/dbg-tSYSSCR9d-a1-*/save), read
+    the STAR TABLE (stride 96, name-anchored; [star+0x5a]=colonized count)
+    and the PLANET records of the star the rig clicks ((182,284) star;
+    row order = the list painter's order; planet NAME+0x33=owner race), and
+    read per listed planet [pl+0x57] (pip gate !=0xff), [pl+0x88] (ship
+    count >0), [pl+0x54]>>16 (owner race vs byte[0x7458e]) and [pl+0xa7]
+    (record = byte3). IF the clicked star's rows are ALL shipless/gate-closed
+    (the t9d evidence says yes), FIND A STAR whose listed planet HAS docked
+    ships and map its screen ROW (row rect y = 166+84i screen / 159+84i
+    surface, x 525..562/523..560 — t8 law; star->screen-xy from
+    star_candidates + the t338 list-order law).
+(2) RUN scripts/tSYSSCR9b_session.py (bugs F33 FIXED: fire-line address
+    regex + live-strip KeyError) WITH ARMS MOVED: arm 2-3 pixels INSIDE the
+    target row's sphere footprint (any sphere pixel fires; chrome = a SECOND
+    fire per repaint cycle at the same or nearby pixel) — plus one pixel on
+    the shipicon pip band y=rect.y0+0x34 (row rect +52) x0+5*i and one on
+    the pip dest band if the pip gate opens. Classify EVERY fire by
+    code_stack chain marker: 0x14c75=sphere (known), 0x14f28=ship raw blit
+    (non-own), 0x5cf96-translated ret 0x53ed3=own-row team-block ship,
+    0x53dd8/0x53e58=pip/shipicon, 0x2fb38=text. Decode esi via
+    scripts/tSYSSCR9_decode.py (smship*/shipicon/raceflag libs already in
+    LIBS). OPERATIONAL (F28/F29): fresh Xvfb display EVERY launch (kill
+    stale + lock), entry gate ON, budget <=3 attempts, rc=0 first landing
+    then STOP.
+(3) IF the save has NO ship-bearing listed planet reachable by star click:
+    bank that census as the honest negative with the field values, and name
+    the requirement as a USER-capture ask (queued, not this loop).
+DO NOT re-arm "outside the mask" — F34 refutes that geometry. PORT ONLY
+AFTER a chrome fire names library+record+dest; then sysview.h + ui.cpp
+paint order fill->sphere->pip->name->ships + pins + witness.
+S1/S2/S5 need USER captures (queued). tSEL-GREY stays BLOCKED PENDING USER
+RULING (act ONLY on a `USER: ADJ D38-1 selected tile` block).
 ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if D38 rows close):
 the "(Self Managed)" auto-research UI toggle (vendor 0x479a5 + slot 0x81;
-engine flag shipped), event00 race-name word (species substitution unmeasured).
+engine flag shipped), event00 race-name word (species substitution
+unmeasured).
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
 sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-9B 2026-12-02 (D38 ITEM 7 PART 9B — S3b OVERLAY FIRE ATTEMPT:
+ALL THREE OUTSIDE-MASK ARMS FIRED SPHERE-ONLY; THE BLITTER PAINTS RUNS, SO
+THE MASK-OUTSIDE ARM GEOMETRY IS REFUTED AND THE CHROME IS PROVEN GATE-CLOSED
+IN THE TEST SAVE STATE — ROW STAYS OPEN WITH THE STATE REQUIREMENT NAMED).
+(1) THE RUN (dbg-tSYSSCR9d-a1-20261202-171757, rig scripts/tSYSSCR9b_session.py
+new: 3-pixel multi-BPLM, per-arm artifact rule, F29 fresh-display law): fresh
+Xvfb :98, entry gate 23 star candidates FIRST TRY, star click (182,284), view
+diff 94712, rc=0 FIRST ATTEMPT. Arms surf (585,281)/(581,296)/(505,291) (F31
+map = outside the rec44 OPAQUE mask per the walkRows mask). RESULT: 12 ve
+fires = 3 arms x 2 repaint cycles x (clear 0x5ea0d + blit); every blit fire
+eip 0x5cccf/0x5ccf9/0x5ccfb chain [0x14c75,0x32c2f,0x32aa2] = THE SPHERE
+CHAIN; esi 256B EXACT planets.shp rec44 (file@137936/138784/139261); ZERO
+chrome-chain fires (0x14f28/0x53dd8/0x53e58/0x2fb38/shipicon) at any arm in
+any cycle. (2) THE LAW CORRECTION (F34 — why the arms landed on the sphere):
+0x5caac's inner loop (disasm 0x5ccc0..0x5cd06) is rep stosb/stosd + rep
+movsb/movsd with NO pen-transparency test — RUN PIXELS ARE PAINTED (pen-0
+runs paint pen-0), only C==1 skip-tokens skip; the blitted footprint = rec44
+stream extent MINUS SKIP GAPS, and the t338 row-1 blob "overflow" x500..591
+y245..310 IS SPHERE PAINT (skip-gap interior, NOT chrome). Chrome paints
+OVER the sphere => a chrome fire = SECOND WRITE per cycle; t9d's single
+sphere-write-per-cycle IS the negative. (3) THE HONEST NEGATIVE: the
+ship-row arm (0x14d07, gates 0x14d3a own/contact + record [pl+0xa7]>>24),
+the owner pip (0x14c89, gate [pl+0x57]!=0xff) and the shipicon column (gate
+flag==-1 + count 0x4a96c(rec,0x12)>0) ARE ALL GATE-CLOSED (or zero-count)
+for this save's clicked-star row 1 — the t338 row-1 blob = SPHERE ALONE in
+this state; the state requirement is NAMED: a listed planet with docked
+ships ([pl+0x88]>0, own-race or 0x4aa84 contact). (4) RIG FIXES (F33):
+FIRE_RE address token (colon-prefixed 6-8 hex — t9 regex silently nulled
+arm/old/new attribution; offline recovery from fire_lines worked), live-strip
+dump KeyError. (5) NEXT = tSYSSCR-9C: offline planet-record census of the
+CLICKED STAR's listed planets ([pl+0x57]/[pl+0x88]/[pl+0x54]>>16/[pl+0xa7]
+via pointer law) BEFORE arming; arm INSIDE the sphere footprint and classify
+by CHAIN MARKER (chrome = second per-cycle fire), never by outside-mask
+pixels (F34). Ledger OQ-SYSSCR S3b progress paragraph appended; row STAYS
+OPEN (S1/S2/S5 user-capture-gated). GATE_EXIT=0, LEDGER AUDIT OK.
 
 LANDED tSYSSCR-9 2026-12-02 (D38 ITEM 7 PART 9 — S3b LIBRARIES CLOSED FROM
 LIVE SAVE RAM + FIRST REAL ROW-1 FIRE CHAIN LANDED; OVERLAY FIRE ITSELF STILL

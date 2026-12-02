@@ -734,3 +734,96 @@ model would have missed by 7 px on both axes). S3 CLOSED.
 ## from a SHIP-list row, not the planet-list row. RUN ARTIFACTS:
 ## work/r1/dbg-tSYSSCR9c-a1-20261202-161353 (wp_fires.json, MEM_FIRE*_SRC/
 ## SRCHDR dumps, verdict.json rc=0).
+
+## F31 — tSYSSCR-9B ARM MAP (offline, from t9c-a1 live_surface.json, 2026-12-02):
+rec44 opaque-disc mask fit onto the live strip gives dest origin SURFACE
+(489,217)..(492,214) (best-IoD 0.997 at (489,217) restricted to the visible
+strip window; law dest (492,212) leaves 1701 unexplained nonzero px vs 1433 —
+the fit is window-clipped, treat footprint as x492..591 y212..311 with the
+DISC MASK, not the square). Overlay clusters OUTSIDE rec44-opaque (8-conn,
+coloured vs game.pal, >=8px from any opaque px): CLUSTER-2 surf x551..591
+y245..309 (right lobe, dark-blue family idx 36/37/105/106/204..211 — THE SHIP
+ART CANDIDATE; deepest point surf (581,296) fully outside the record canvas
+opaque area; F26's t8-a4 bright-blue lobe x566..592 y248..292 screen = surf
+x564..590 y241..285 sits inside this cluster); CLUSTER-3 surf x500..524
+y284..300 + x510..551 y302..317 = NAME-TEXT family (idx 195/201/203/48/199/
+249 — same palette family as row-0 name text) = the 0x2fb38 second-name-text
+candidate. ROW-0 PIP STRIP screen y205..215 x515..574 = ZERO coloured px in
+ve_after -> ASSIGNMENT ARM C SKIPPED per its own rule. ARMS CHOSEN: A surf
+(585,281) cluster-2 dense, B surf (581,296) cluster-2 deep tail, C surf
+(505,291) cluster-3 text. BPLM arms 3 addresses (BPLM x3, BPLIST==3 gate);
+ve cap raised 10->24 (3 px x clear+blit x 4 pulses).
+
+## F32 — tSYSSCR-9B RUN RESULT (run dbg-tSYSSCR9d-a1-20261202-171757, rc=0,
+## fresh Xvfb :98, entry gate 23 candidates, star click (182,284), view diff
+## 94712): ALL THREE OVERLAY ARMS FIRED SPHERE-ONLY. ARMS A surf(585,281)
+## 0x320471, B (581,296) 0x32113D, C (505,291) 0x31EBC1 (F31 map). Fire log
+## (address regex fixed offline from fire_lines; rig regex bug F33):
+##   mapidle 00->f2/1b/3a eip 0x5b6ae chain 0x55162 (map-fill family, known
+##   arm artifact); ve clear pass 0x5ea0d (chain 0x551e6 / 0x3296c->0x1651f);
+##   ve BLIT 0x5cccf/0x5ccf9/0x5ccfb chain ['0x14c75','0x32c2f','0x32aa2'] =
+##   THE SPHERE PATH of fn 0x14bc0 (t8/t9c chain); decoder tSYSSCR9_decode:
+##   esi 256B prefix EXACT-match planets.shp rec44 for all three (file@137936/
+##   138784/139261, rec-offsets 4984/5832/6309). TWO full repaint cycles,
+##   exactly clear+blit per arm per cycle = NO SECOND WRITE at any arm:
+##   ZERO fires with chrome chains (0x14f28 ship raw-blit site, 0x14f51 pip
+##   0x53dd8 site, 0x2fb38 text, 0x14fd8 shipicon column) across 3 arms x 2
+##   cycles. CONCLUSION (honest negative per the assignment's fallback): IN
+##   THIS SAVE STATE (bank-play-20261111-t377 ring, star click (182,284),
+##   row 1) THE SHIP-ROW ARM OF FN 0x14bc0 PAINTS NOTHING at surf
+##   x505..585/y281..296 — the t338 row-1 blob OVERFLOW (x500..591 y245..309)
+##   IS THE SPHERE ITSELF: rec44's 100-px canvas dest rect spans x492..591
+##   y212..311 (dest origin (492,212) + 100), and the blitter paints RLE
+##   SKIPPED pixels too (0x5caac codec fills runs; the walkRows opaque-mask
+##   UNDERESTIMATES the painted footprint — F31's "cluster-2/3 outside mask"
+##   was mask error, the fires prove sphere coverage). The chrome (pip
+##   0x14c89 gated [pl+0x57]!=0xff, ship art 0x14d07 gated own/contact
+##   0x14d3a, shipicon column gated flag==-1 + count 0x4a96c>0) DID NOT FIRE
+##   = STATE-GATED OFF: row 1 of this star has no docked ships / fails the
+##   0x14d3a gate. STATE REQUIREMENT NAMED: a save whose clicked star lists a
+##   planet with [pl+0x88] ship-count > 0 AND (own race byte[0x7458e] OR
+##   0x4aa84 contact > 0). NEXT: read [pl+0x57]/[pl+0x88] per listed planet
+##   from the ring save RAM (pointer law) BEFORE arming; arm at the chrome
+##   DEST MATH pixels (pip x=4*T18[mode]+0x13 form, text y=rect.y0+0x34,
+##   shipicon x0+5i) and classify by CHAIN MARKER, not pixel position (the
+##   chrome paints OVER the sphere — a chrome pixel fires twice per cycle:
+##   sphere then chrome).
+
+## F33 — RIG BUGS FIXED IN scripts/tSYSSCR9b_session.py (t9d run): (1) FIRE_RE
+## must match '0000:320471 - 00 -> F2' — the address token is 6-8 hex AFTER a
+## colon (the t9 regex required 8 hex with no colon -> arm/old/new all None;
+## offline recovery from fire_lines worked, fix baked); (2) live-strip dump
+## keyed self.lin_of by NAME instead of LINEAR (KeyError 'A_lobe' killed the
+## post-window live dump — fires were already banked, no data lost); (3) the
+## per-arm artifact rule (old==0 && arm_val!=0) mislabels the mapidle map-fill
+## fires when the arm pixel was 0 at arm time — harmless (mapidle is a
+## no-fires-expected phase), noted.
+
+## F34 — CORRECTION TO F31/F32 ARM-PIXEL LOGIC (the mask law was WRONG):
+the 0x5caac RLE blitter PAINTS RUN PIXELS (rep stosb/stosd with the run value
+AT THE PEN VALUE — 0x5ccc3..0x5ccf9 has NO pen-transparency test; pen-0 runs
+PAINT pen-0) and skips ONLY the C==1 skip-tokens. So the blitted footprint =
+THE FULL STREAM EXTENT MINUS SKIP GAPS, not the opaque-pixel mask. Evidence
+(both runs, ground truth): t9c fire (569,254) and t9d arm C (505,291) both
+sit at walk-positions marked TRANSPARENT (-1) yet the blitter fired there;
+F31's "cluster-2/3 outside rec44 mask" = interior SKIP-GAPS of rec44, NOT
+chrome. Consequences: (1) the t338 row-1 blob overflow x500..591 y245..310
+IS THE SPHERE PAINT (rec44 full-extent incl pen-0 runs; dest origin 492,212
+law stands — t9d esi calibration 137936/139261 -> rec44 stream, dest y-origin
+232 reading is run-offset-ambiguous, DO NOT re-derive dest from esi mid-run);
+(2) ARMING OUTSIDE THE OPAQUE MASK IS THE WRONG TEST — chrome pixels live
+UNDER the sphere paint (chrome paints AFTER the sphere in fn 0x14bc0 order),
+so a chrome fire shows as a SECOND fire at a pixel the sphere already paints
+(cycle = clear(0x5ea0d) -> sphere(0x14c75 chain) -> CHROME(chain 0x14f28/
+0x53dd8/0x53e58/0x2fb38) per pulse; t9d showed EXACTLY clear+sphere per arm,
+NO second write); (3) THE NEGATIVE STANDS ON THE CHAIN TEST, NOT THE PIXEL:
+zero fires with chrome chains across 3 arms x 2 full repaint cycles = the
+ship-row arm + pip + shipicon column ALL GATES-CLOSED (or dest-outside-strip)
+in THIS save state for the clicked star's row 1; (4) NEXT-ITERATION ARM LAW:
+arm INSIDE the sphere footprint (it will fire twice per cycle when chrome is
+live — count fires per cycle, classify by code_stack chain marker), pick the
+star whose row-1 planet HAS DOCKED SHIPS (read [pl+0x88] ship count + [pl+0x57]
+owner byte + [pl+0xa7] from ring-save RAM via the pointer law BEFORE arming —
+all three fields are already named in F20/F23), and arm at the pip dest
+(0x14f4c call, x built inside 0x53e58 from ebx=4) and the shipicon column
+(x0+5*i, y = row rect y0+0x34 = 250+52=302 screen / 295 surface band).

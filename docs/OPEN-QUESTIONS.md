@@ -1289,6 +1289,30 @@ star_candidates>0 after enter_campaign. NEXT ARM RULE: arm OUTSIDE row-1
 sphere footprint (x496..592 y243..294): sliver x500..523 y250..287 or pip
 strip zone; decode rig scripts/tSYSSCR9_decode.py proven (file-verbatim
 match). Run artifacts work/r1/dbg-tSYSSCR9c-a1-20261202-161353.
+S3b PROGRESS tSYSSCR-9B (2026-12-02, HONEST NEGATIVE — row stays open):
+multi-arm BPLM run dbg-tSYSSCR9d-a1 (rig scripts/tSYSSCR9b_session.py, fresh
+Xvfb :98, entry gate 23 candidates, rc=0): 3 arms OUTSIDE the rec44 opaque
+mask (surf (585,281)/(581,296)/(505,291)) ALL fired, ALL on the SPHERE chain
+0x14c75->0x32c2f->0x32aa2 eip 0x5cccf/0x5ccf9/0x5ccfb, esi 256B EXACT-match
+planets.shp rec44 (file@137936/138784/139261) — and TWO full repaint cycles
+showed EXACTLY clear(0x5ea0d)+sphere per arm, NO SECOND WRITE: zero chrome
+chains (0x14f28 ship raw-blit, 0x53dd8/0x53e58 pip, 0x2fb38 text, shipicon
+column) fired anywhere. MASK LAW CORRECTION (F34, decisive): the 0x5caac RLE
+blitter PAINTS RUN PIXELS (rep stosb/stosd, no pen-transparency test — pen-0
+runs paint pen-0) and skips ONLY C==1 skip-tokens, so the blitted footprint =
+stream extent MINUS SKIP GAPS, not the opaque-pixel mask; the t338 row-1 blob
+"overflow" x500..591 y245..310 IS SPHERE PAINT (rec44 skip-gap interior), so
+arming outside the opaque mask was the WRONG test — chrome paints OVER the
+sphere and would fire as a SECOND fire per cycle. THE NEGATIVE STANDS ON THE
+CHAIN TEST: the ship-row arm + pip + shipicon column are GATE-CLOSED in this
+save state for the clicked star's row 1 (0x14d3a own/contact gate, [pl+0x57]
+pip gate, 0x4a96c ship-count>0). STATE REQUIREMENT NAMED: a save whose
+clicked star lists a planet with docked ships ([pl+0x88]>0 AND own-race or
+0x4aa84 contact) — read [pl+0x57]/[pl+0x88]/[pl+0xa7] from ring-save RAM via
+the pointer law BEFORE arming; arm INSIDE the sphere footprint and classify
+by CHAIN MARKER (chrome = a second per-cycle fire), not pixel position.
+Rig bugs fixed (F33): FIRE_RE address token after colon; live-strip dump
+KeyError. F31/F32/F33/F34: docs/re/_wip_tSYSSCR8.md.
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder
