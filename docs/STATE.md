@@ -233,38 +233,36 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-6 (D38 item 7 CONTINUATION — POINTER-DISPATCH WITNESS AT BLOB
-ENTRY 0x26b34; THE BLIT-SITE WITNESS ROUTE IS REFUTED). tSYSSCR-5 (2026-12-01,
-docs/re/_wip_tSYSSCR5.md F5-F10) ran the 7-leg debugger session twice:
-CONTROL leg 0x28ec2 (DAT_43504 writer, inside the 0x26b34..0x28e6e blob) FIRED
-2x (view entry + forced repaint: star re-click + dial keys, core=normal,
-BPLIST-verified, detector proven by raw-pty census) while ALL FIVE blit/paint
-legs (0x2837d, 0x283cd, 0x26eda, 0x2cdcc, 0x26b8f-entry) stayed ZERO both
-attempts. The blob IS live; its blit branches are NOT taken on view
-entry/repaint. Static cross-checks: ZERO direct E8/E9 call/jmp anywhere in
-restored.bin into those five sites; the blob is entered ONLY by pointer
-dispatch — 60 absolute dwords point INTO it (data offsets 0x2e4..0x88608;
-entry 0x26b34 referenced at data-seg 0x88604 = live 0x247a54,
-docs/re/debugflags.md:51); the tSYSSCR-4 "256-byte table 0x48c44" is actually
-a 640x480 GIF87a image in data-seg whose pixels AT THE DISC RECT are
-{248,251,252,253} NOT the ramp (scripts/tSYSSCR5_gifcheck.py); slot table
-[0x6fd44+2i] is IDENTITY in saves AND live. THE TASK: one debugger session
-(same rig scripts/tSYSSCR5_session.py — legs/phases/bank_stop5 all reusable;
-FIX first: bank_stop5's mgr/lib dumps read ds offsets WITHOUT the BDA shift,
-use the D_BASE+off+H law from scripts/tSYSSCR5_slotread.py) armed at blob
-ENTRY 0x26b34 (dump msg dx=[esp+0x38], window esi, [esi+0x67] child list,
-[esi+0x6b] count per hit) plus 0x56ad4 (44-caller common fn called at
-0x28ed8 right after the DAT_43504 write — candidate invalidate/paint-request;
-hit 1 of the ctrl leg banked ret0=0x28ed8) plus the blob's OTHER pointer
-entries reachable from data-seg 0x88604-area. ACCEPTANCE: an EMPIRICAL
-handler map — which msg values arrive at 0x26b34 on view entry/repaint, and
-from that which in-blob branch paints the header; if msg=paint arrives and NO
-in-blob blit fires, the disc is painted by another window proc — dump the
-pointer table region and correlate handlers to name the real painter.
-Ordering rationale: every static route to S2b/S3 is exhausted or refuted;
-the dispatcher map is the only witness-shaped route left that also covers S3
-(the list blit 0x2cdcc has 25-caller-sibling blitter FUN_0005d5a1 — finding
-WHICH caller fires on list paint answers S3 in the same session).
+NEXT tSYSSCR-7 (D38 item 7 CONTINUATION — OUT-OF-BLOB PRIMITIVE WITNESS:
+0x5a1e4 / 0x2fb38 + THE [win+0xbb] CLIP RECT; THE IN-BLOB PAINT ROUTE IS
+REFUTED). tSYSSCR-6 (2026-12-01, docs/re/_wip_tSYSSCR6.md F0-F7, runs
+dbg-tSYSSCR6a/b/c + scripts/tSYSSCR6_session.py) delivered the empirical
+msg->arm map for blob entry 0x26b34: msg 0x3b pump -> arm3b 0x27a18 (15x);
+view-entry PAINT MSG IS dx=8 -> arm_lo 0x27dca -> sub-block 0x2773e (fires
+every view-entry, win=COSMOSWnd, screen diff 94712); ctrl 0x28ec2 msg=0x1
+1x/entry; arm1a 0x271da NEVER fires on entry. With painter 0x284bc, slot3
+0x27e80, emblloop 0x28264, subc 0x271ed ALL ARMED, 3 independent view-entries
+fired NONE of them (fire_pats census zero) — the msg-8 sub-block calls ONLY
+0x5bf71 (line prim), 0x55208 and tail 0x28bd8, and tail 0x28bd8 (gate
+[win+0xd4]==-1, rect clip via [win+0xbb]) calls ONLY out-of-blob primitives
+0x5a1e4 x2 + 0x2fb38 x2 (static call census 0x28bd8..0x28e70). THE TASK:
+(1) static — disassemble 0x5a1e4 and 0x2fb38 (out-of-blob, restored.bin):
+which is a blit vs a rect-fill vs a line; what record/table does 0x5a1e4
+consume (does it take a shp record pointer, a palette ramp, or a procedural
+radial fill?); read the [win+0xbb] clip-rect struct layout from the 0x28bd8
+disasm (fields [ebx+3]/[ebx+5] sar 16 = x/y, [ebx+4] mode byte ==2 seen).
+(2) dynamic — one debugger session (rig scripts/tSYSSCR6_session.py, legs
+0x5a1e4/0x2fb38 + tail 0x28bd8, bank eax/ebx/edx args + [win+0xbb] struct
+dump) during view entry; ACCEPTANCE: the draw call that covers the disc rect
+x482..496 y15..28 (tSYSSCR-4 F2 measurement) is NAMED with its arg struct, or
+a cited negative that the disc pixels come from the GIF/overlay layer, not
+this call chain. Ordering rationale: this is the ONLY callee chain the
+witnessed paint msg actually reaches; every in-blob blit route is refuted
+(REFUTED-ROUTES (d)-(h)); S3's list blit 0x2cdcc stays open behind the same
+primitive layer (if 0x5a1e4 is the scaled blit, S3 closes from the same
+session). NOTE for the session: arm ENTRY legs ALONE, never with downstream
+legs (REFUTED-ROUTES (h): entry leg steals every stop); BREAK lottery ~50%
+loss/attempt, budget 5-6 attempts.
 S5/tSTARVIS stay queued behind (S5 needs a user capture).
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
 tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
@@ -293,6 +291,35 @@ blit-site attribution (0x2837d/0x2cdcc/0x26eda/0x26b8f never fire on view
 entry/repaint while the control leg in the same blob fires 2x); next =
 pointer-dispatch witness at blob entry 0x26b34 (tSYSSCR-6,
 docs/re/_wip_tSYSSCR5.md F5-F10).
+
+LANDED tSYSSCR-6 2026-12-01 (D38 ITEM 7 PART 6 — EMPIRICAL MSG->ARM MAP AT
+BLOB ENTRY 0x26b34; THE IN-BLOB PAINT ROUTE IS RUNTIME-DEAD; NO PORT CHANGE).
+Working log docs/re/_wip_tSYSSCR6.md F0-F7; rig scripts/tSYSSCR6_session.py +
+scripts/tSYSSCR6_analyse.py; runs dbg-tSYSSCR6a/b/c (a: 3 full, b: 1 full, c:
+3 full; BREAK lottery ~50%/attempt). PROVED: (1) STATIC DISPATCH MAP (F0):
+0x26b34 is a msg-range dispatcher (dx<0x1a -> arm_lo 0x27dca sub-dispatch
+dx==6->0x27ca0, 8->0x2773e, 0xc->0x271ed; 0x1a->0x271da; 0x3b->0x27a18;
+0x3c-3d->0x27cce; 0x3e->0x27824; 0x3f->0x27ad2; 0x42->0x27b87; else 0x26b8f).
+(2) CLASS TABLE FOUND (F1): live 0x489a54 / member 0x247adc holds the COSMOS
+record {0x26818, 0x30d08 router, 0x26b34, 0x27e80}; slot-3 handler 0x27e80
+calls emblem loop 0x28264 behind [win+0xd4]==-1. (3) EMPIRICAL MSG MAP (F4/F6/
+F7): pump msg 0x3b -> arm3b 0x27a18 15x/session; VIEW-ENTRY PAINT MSG IS
+dx=0x8 -> arm_lo -> sub-block 0x2773e (fires EVERY view-entry, win=COSMOSWnd,
+screen diff 94712 deterministic); ctrl 0x28ec2 msg=0x1 1x/entry (t5's 2nd
+forced-repaint ctrl fire NOT reproduced — dial-keys rp window banked 0 stops).
+(4) THE DECISIVE NEGATIVE (F7, 3 independent view-entries, fire_pats census):
+painter 0x284bc, slot3 0x27e80, emblem loop 0x28264, arm1a 0x271da, subc
+0x271ed ALL armed, ALL ZERO-fired; only sub8 0x2773e + sub6 0x27ca0 + tail
+0x28bd8 + ctrl fired. msg-8 sub-block calls ONLY 0x5bf71/0x55208/tail 0x28bd8;
+tail 0x28bd8 (gate [win+0xd4]==-1, clip rect [win+0xbb]: [ebx+3]/[ebx+5] sar16
+x/y, [ebx+4]==2 mode) calls ONLY out-of-blob 0x5a1e4 x2 + 0x2fb38 x2. THE
+HEADER DISC IS NOT DRAWN BY ANY IN-BLOB BLIT — next lead = witness
+0x5a1e4/0x2fb38 + read the [win+0xbb] clip struct. (5) METHODOLOGY (REFUTED-
+ROUTES (h)): the entry leg 0x26b34 STEALS every downstream stop (15/15 pump
+stops banked at cosmsg, arm3b starved) — arm entry legs ALONE or not at all;
+msg_stack is only meaningful at the entry frame. t5's bank_stop5 BDA-shift
+note was WRONG (dumps are guest-linear; the real t5 misread was MGR+0x0 vs
++0x7d0). S2b/S3 STAY OPEN. NEXT = tSYSSCR-7 out-of-blob primitive witness.
 
 LANDED tSYSSCR-5 2026-12-01 (D38 ITEM 7 PART 5 — BLIT-SITE WITNESS RUN:
 CONTROL LEG FIRED, ALL FIVE BLIT LEGS ZERO — ATTRIBUTION REFUTED; NO PORT

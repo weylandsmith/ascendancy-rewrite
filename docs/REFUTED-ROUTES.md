@@ -1740,3 +1740,17 @@ LIVE route now = tSYSSCR-6 pointer-dispatch witness at blob entry 0x26b34
 (msg dx + window esi dump; 60 pointer entries into the blob, entry 0x26b34
 from data-seg 0x88604) — blit sites are branch targets the entry/repaint
 messages never take.
+tSYSSCR-6 (2026-12-01, docs/re/_wip_tSYSSCR6.md F4/F6/F7, runs
+dbg-tSYSSCR6a/b/c) EXECUTES that witness and REFUTES the remaining in-blob
+routes: (g) painter 0x284bc, slot3 handler 0x27e80, emblem loop 0x28264,
+arm1a 0x271da and msg-0xc sub-block 0x271ed as the VIEW-ENTRY painter — with
+ALL of them armed simultaneously, 3 independent view-entries (screen diff
+94712 each) fired ONLY msg-8 sub-block 0x2773e + msg-6 sub-block 0x27ca0 +
+tail 0x28bd8 + ctrl 0x28ec2 (fire_pats census, 1 fire each); the msg-8
+sub-block calls only 0x5bf71/0x55208/tail 0x28bd8, and 0x28bd8 calls only
+out-of-blob 0x5a1e4 x2 + 0x2fb38 x2 (static call census, disasm 0x28bd8..
+0x28e70). LIVE route = witness 0x5a1e4/0x2fb38 at view entry + read the
+[win+0xbb] clip rect struct. Also DEAD: (h) 0x26b34-entry-armed census as a
+measurement technique — the entry leg STEALS every downstream stop (run a1:
+15 cosmsg stops msg=0x3b ret0=0x21612d, arm3b starved to 0; arm entry legs
+alone, never with downstream legs).

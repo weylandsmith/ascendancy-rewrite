@@ -1152,11 +1152,22 @@ pointers into it; entry 0x26b34 referenced from data-seg 0x88604 = live
 0x247a54); the "256-byte table 0x48c44" is actually a 640x480 GIF87a image in
 data-seg whose pixels at the disc rect are {248,251,252,253} NOT the disc ramp
 (GIF check script scripts/tSYSSCR5_gifcheck.py); slot table
-[0x6fd44+2i] is IDENTITY (save-state + live both). NEXT LEAD (named):
-tSYSSCR-6 dispatcher witness — arm blob entry 0x26b34 (+0x56ad4, the
-DAT_43504-adjacent 44-caller fn) dumping msg dx + window esi per hit, derive
-which handler branch paints the header; if no in-blob blit under msg=paint,
-the disc is painted by another window proc from the pointer table;
+[0x6fd44+2i] is IDENTITY (save-state + live both). tSYSSCR-6 DISPATCHER
+WITNESS RUN (2026-12-01, docs/re/_wip_tSYSSCR6.md F0-F7, scripts/
+tSYSSCR6_session.py): EMPIRICAL msg->arm map for blob entry 0x26b34 — msg
+0x3b pump -> arm3b 0x27a18 (15x, ret0 0x56cdd); view-entry PAINT MSG IS dx=8:
+entry -> arm_lo 0x27dca -> dx==8 sub-block 0x2773e (FIRED every view-entry,
+win=COSMOSWnd, screen diff 94712); ctrl 0x28ec2 msg=0x1 1x/entry. THE
+DISPATCHER ANSWER IS NO: with painter 0x284bc, slot3 0x27e80, emblloop
+0x28264, arm1a 0x271da, sub6/subc, tail 0x28bd8 ALL ARMED, 3 independent
+view-entries fired ONLY sub8+ctrl — no in-blob blit runs under msg=paint, so
+per the named lead the disc is NOT painted by this blob's painter/emblem
+paths. The msg-8 sub-block calls ONLY 0x5bf71 (line prim), 0x55208 and tail
+0x28bd8; tail 0x28bd8 (gate [win+0xd4]==-1, rect clip via [win+0xbb]) calls
+ONLY out-of-blob primitives 0x5a1e4 x2 + 0x2fb38 x2 — NEXT LEAD (named):
+disassemble 0x5a1e4/0x2fb38 and witness them at view entry; if the disc draws
+through them the t3 glow-routine lead is confirmed at primitive level and the
+disc rect comes from the [win+0xbb] clip struct, NOT a shp record.
 S3 list-row sphere art (tSYSSCR1 F16 native fit FAILED; tSYSSCR-3: vendor
 list-row blit CALL SITE CITED at 0x2cdcc — slot table [0x6fd44+2*state],
 selector 5*[planet+0x16]+[planet+0x14] (planets.shp 5*terrain+size law
