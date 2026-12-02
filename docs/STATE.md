@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-02T08:40
+updated: 2026-12-02T11:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,34 +233,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-7c (D38 item 7 CONTINUATION — PORT THE MEASURED SUN-DISC LAW +
-CLOSE S2b IN THE LEDGER ROW HEADER). S2b IS CLOSED BY MEASUREMENT
-(2026-12-02, docs/re/_wip_tSYSSCR7.md F11-F16, runs dbg-tSYSSCR7b-a1 +
-dbg-tSYSSCR7b2-a1 rc=0): the header disc = suns.shp RECORD [WORD star+0x0]
-(census 15 stars 0..12 < 13 = record count; Vega=11; RAM table 0x3bbb24
-magic '1.10' byte-identical to extracted/ascend01/data/suns.shp), drawn RAW
-(no palette map — the 0x8458/0x8b008 tables are SUB-PIXEL STEP-DELTAS added
-to esi, disasm 0x5dda2/0x5ddbd) at scale 0x3333=0.2 by FN 0x5d5a1 at call
-site 0x165b3 in WINDOW PROC 0x16420 msg-0x1c01 paint (order: fill 0x5e940 ->
-backdrop 0x5caac rec-idx [win+0x18] -> SUN BLIT LAST; BPLM chain
-fill(0)->backdrop(200)->blit(87 FINAL) 2/2 cycles, written pixel = EDI+1 =
-surface (487,15)); dest rect {474,7,632,37} SURFACE coords (screen =
-surface+(2,7) F12 correction). THE TASK: (1) port — sysview.h/cpp header-disc
-paint = decode suns.shp record [star.sunType] (walk_rows_FIX law, shp.cpp
-grammar), scale 0.2 raw-index copy into rect x474..632 y7..37 (+2/+7 screen
-offset), draw AFTER backdrop, before text; pin test (record 11 row-10 run
-9,10,11,11,12,11,12,238,87,87,15x8,87,238,12,11,11,10,9,8,173,173,6,176
-byte-exact from walk_rows_FIX — the captured fire row); witness: port header
-shows the suns-rec disc at (489,22)-ish for seed-5 home star. (2) LEDGER:
-mark S2b CLOSED in the OQ-SYSSCR row header (the closure paragraph is
-ALREADY WRITTEN into OPEN-QUESTIONS.md this iteration — edit only the row
-header/seam list). NAMED RESIDUALS (do NOT block): dest-origin formula inside
-0x5d5a1 unread (measured landing rect.x0+13/rect.y0+8, NOT naive corner/
-centre — derive or fit from the measured landing, label honestly); S1/S2/S3/
-S5 seams stay open (S3 list-row art = same 0x5d5a1+lib machinery, the b2
-arg-map + record-table law TRANSFERS directly — likely cheap next).
-Ordering rationale: the law is fully in hand (zero RE risk, pure build+pin),
-and the same rig+laws unlock S3 next. S5 needs a user capture (queued).
+NEXT tSYSSCR-8 (D38 item 7 CONTINUATION — S3 LIST-ROW SPHERE ART, THE SAME
+0x5d5a1 + LIB-MGR MACHINERY tSYSSCR-7 MEASURED FOR THE SUN DISC). THE LAW
+IS HALF-IN-HAND: the vendor list-row blit CALL SITE IS CITED at 0x2cdcc
+(tSYSSCR-3 F3: slot table [0x6fd44+2*state], selector 5*[planet+0x16] +
+[planet+0x14] = 5*terrain+size, scale pair 0x5555 = 1/3 via FUN_0005d5a1;
+100-px planets.shp frames x 0.38 = the measured 38-px sphere at list row-0
+x525..562 y166..203 SURFACE). WHAT CLOSED SINCE: the b2 fire-decode
+playbook (BPLM core-pixel arm -> fire EIP = insn AFTER store -> esp+0x140
+code-range scan [0x1d4000,0x242000) file=v-P0 for the return addr -> call-
+site push order gives the arg map), the RAW-copy law (0x8458/0x8b008 are
+sub-pixel step-deltas, NOT palette maps — the t3 "record fit failed"
+census was score-model-fitted, not pixel-exact), and the CANVAS-ANCHOR
+PLACEMENT LAW (F17: canvas quad (149,149,75,75)-style header + signed bbox
+= anchor-relative; dest = origin + scale*anchor + scale*(L,T) — verified
+EXACT against the measured Vega core). THE TASK: (1) arm a BPLM pixel at
+the list-row-0 sphere core (surface (543,185)-ish = the measured 38-px blob
+centre; the BatListWnd rows are at 474,142-632,394, row-0 sphere x525..562
+y166..203 per tSYSSCR-3 F3 — ARM THE CORE, not the edge: b1-vs-b2 lesson)
+on a view-entry that has an owned planet in the list (seed 5 home star does;
+rig scripts/tSYSSCR7_session.py pattern, new run dir dbg-tSYSSCR8-a1);
+(2) decode the fire: expect ret-chain through 0x2cdcc; read the record
+pointer from the fire stack (the [0x9f10c] mgr pointer is heap — read it
+FROM THE STACK TABLE PTR, F16 law; the record table for planets.shp is a
+'1.10' blob in RAM like suns at 0x3bbb24 — scan save banks for magic+count
+55); (3) match fire-esi source bytes to walk_rows(planets.shp rec
+5*terrain+size) EXACTLY (the suns match method — byte-exact beats any fit
+score); (4) PORT: sysview list-row paint = planets.shp record
+5*[planet terrain]+size at scale 1/3 canvas-anchor law, pin the row-0
+landing vs the measured 38-px blob, witness on the port render. NAMED
+RISKS: the row blit may only fire when the list is non-empty AND the
+planet-screen state differs from system-view (tSYSSCR-5: 0x2cdcc did NOT
+fire on system-view entry — it is the STATUS-list painter; arm during
+STATUS-screen repaint instead, the 38-px measurement was row-0 of the
+PLANETS LIST which lives on the status screen x525..562 y166..203); the
+slot table [0x6fd44+2*state] was measured IDENTITY in saves (tSYSSCR-5) —
+if identity, selector = the record index directly. ORDERING: everything
+needed is in hand (rig, decode method, placement law, selector law); zero
+new RE risk beyond one fire decode; S5 (selection ring) needs a user
+capture (queued, not this task); S1/S2 need ship-model captures.
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
 tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION (law
 docs/re/planets-ui.md S21, ask row q8 on the ruling page; act ONLY on a
@@ -273,6 +284,47 @@ sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-7C 2026-12-02 (D38 ITEM 7 PART 7C — THE SUN-DISC LAW IS
+PORTED, PINNED, MUTATION-VERIFIED AND LIVE-WITNESSED; THE F16 DEST-ORIGIN
+RESIDUAL RESOLVED OFFLINE; LEDGER S2b MARKED CLOSED IN THE ROW HEADER).
+(1) THE PORT: sysview.h sysSunDiscAnchor() + kSysSun* constants (rect
+origin 474,7 surface; canvas anchor 75; scale 0.2 = 0x3333/0x10000;
+surface->screen +(2,7) => anchor screen (491,29)); ui.cpp system-view
+header paints blitShapeScaleF(suns lib 7, statusSunSelector(star.type),
+anchor, 0.2) AFTER the backdrop, BEFORE the name/class text (vendor order
+fill->backdrop->SUN last; text order unobservable, no overlap), with the
+change-only witness log 'ui sysview sun rec N anchor 491,29 scale 0.2'.
+(2) THE RESIDUAL CLOSED (docs/re/_wip_tSYSSCR7.md F17, file-verified):
+every suns.shp k>=1 record carries the canvas header u16 quad (149,149,
+75,75) and the signed bbox IS canvas-relative anchor coords; the vendor
+lands the anchor at rect.origin + scale*anchor (rec11: (489,22) surface =
+screen (491,29)) and content at anchor + scale*(L,T) — EXACTLY the port's
+existing blitShapeScaleF convention. FIT: rec11 core src (37,10) -> screen
+(489,22) == the BPLM-armed core EXACTLY; blob surface x480..496 y13..30 vs
+measured 482..496/13..29 (edge cols sample transparent padding); max-extent
+record k3 (139x142 -> 28x28 px) provably inside the clip rect — no clipping
+needed. Residual honestly kept: the law is a FIT to the measured Vega
+landing + file-verified quad, NOT a read of 0x5d5a1's origin arithmetic
+(0x5d5cd..0x5dd00 unread). (3) PINS test_sundisc_tsysscr7.cpp x4: rec11
+row-10 fire row byte-exact via ShapeLibrary::decode (the F15 captured esi
+row); canvas quad on ALL 11 k>=1 records + clip-rect containment per record;
+anchor/geometry constants + selector domain (11/12 in, 13 out); ui.cpp
+statement-anchored wiring pin (anti-comment law honoured). SUITE 709/0.
+(4) MUTATION 4/4 CAUGHT (scripts/tSYSSCR7c_mutate.sh: drop-blit, scale-1.0,
+record-0, anchor-shift-474->464; restore md5-verified; after-restore 709/0).
+TRAP REPEAT (tPF-10): the first M4 attempt patched sysview.cpp for a
+constant that lives in sysview.h = silent no-op mutation; verify the patch
+APPLIED before calling the run. (5) RUNTIME WITNESS scripts/
+tSYSSCR7c_witness.sh VERDICT PASS (seed 5, home star Amoroso type 8 = suns
+rec 8; dest box (480,18) 21x21 from bbox (-53,-54,107x107); 349/349 opaque
+dest px == the decoded-record SDL-nearest downsample through game.pal bit-
+replication EXACT; 42 distinct colours in the box; header text regression
+intact). (6) LEDGER: OQ-SYSSCR row header now reads "S2b sun-disc CLOSED +
+PORTED tSYSSCR-7c"; the closure paragraph tSYSSCR-7b wrote stands; the
+stale "sun-disc scale law still uncited" tail phrase on the S10 seam line
+corrected. Row STAYS OPEN (S1 device faces + emblem glyph, S2 owner emblem,
+S3 list-row art, S5 selection ring). NEXT = tSYSSCR-8 (above).
 
 LANDED tSYSSCR-7B 2026-12-02 (D38 ITEM 7 PART 7B — S2b CLOSED BY MEASUREMENT:
 THE HEADER SUN DISC IS suns.shp RECORD [star+0] SCALED 0.2 RAW, DRAWN LAST

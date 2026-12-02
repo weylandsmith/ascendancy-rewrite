@@ -173,4 +173,15 @@ int hitOrbitDot(const std::vector<OrbitDot>& dots, Pt p, int radius) {
     return best;
 }
 
+// tSYSSCR-7c (docs/re/_wip_tSYSSCR7.md F15/F17): the canvas-anchor point in
+// SCREEN coords. Surface rect origin (474,7) + scale*canvas-anchor(75,75) =
+// (489,22) surface (the b2-measured core pixel of the Vega rec11 disc lands
+// there: content top-left (480,13) + round(0.2*37), round(0.2*10)), plus the
+// F12 surface->screen offset (+2,+7).
+Pt sysSunDiscAnchor() {
+    const int ax = kSysSunRectX0 + int(kSysSunScale * kSysSunCanvasAnchor + 0.5);
+    const int ay = kSysSunRectY0 + int(kSysSunScale * kSysSunCanvasAnchor + 0.5);
+    return Pt{ax + kSysSunScreenDx, ay + kSysSunScreenDy};
+}
+
 }  // namespace ascend::ui

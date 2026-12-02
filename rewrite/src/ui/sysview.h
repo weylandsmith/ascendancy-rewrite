@@ -271,4 +271,42 @@ inline constexpr Rect kBatModeWnd{7, 7, 465, 472};      // TYPE 4 ln1178
 inline constexpr Rect kBatControlWnd{0, 0, 0, 0};       // TYPE 19 (never hit)
 inline constexpr Rect kBatListWnd{474, 142, 632, 394};  // TYPE 10 FR7
 
+// ---- tSYSSCR-7c HEADER SUN DISC (MEASURED law, docs/re/_wip_tSYSSCR7.md
+// F13..F17; BPLM runs dbg-tSYSSCR7b-a1 + dbg-tSYSSCR7b2-a1 rc=0) ----------
+// The header disc is suns.shp RECORD [star sun-type] (star-record WORD +0;
+// census 15 stars span 0..12 < 13 = record count, Vega=11; RAM table
+// 0x3bbb24 magic '1.10' byte-identical to extracted/ascend01/data/suns.shp),
+// drawn RAW (no palette translation — the vendor's 0x8458/0x8b008 tables are
+// SUB-PIXEL STEP-DELTAS added to the source pointer, disasm 0x5dda2/0x5ddbd,
+// NOT palette maps) at scale pair 0x3333 = 0.2/0.2 16.16 by FN 0x5d5a1 at
+// call site 0x165b3 in window proc 0x16420 msg-0x1c01, AFTER the band fill
+// (0x5e940 @0x1646a) and the backdrop record blit (0x5caac @0x1650e) —
+// LAST WRITER at the core pixel (BPLM chain fill(0)->backdrop(200)->
+// blit(87), 2/2 repaint cycles identical).
+// DEST RECT {474,7,632,37} SURFACE coords (screen = surface + (2,7), F12
+// correction); CANVAS-ANCHOR LAW (F17, fit to the measured landing): every
+// suns.shp k>=1 record carries the canvas header u16 quad (149,149,75,75)
+// and the signed bbox (L,T,R,B) is canvas-relative ANCHOR coords, so the
+// vendor lands the canvas anchor at rect.origin + scale*anchor and the
+// content at anchor + scale*(L,T) — exactly blitShapeScaleF's convention.
+// FIT CHECK (Vega rec11, bbox -45,-45..40,43 = 86x89): anchor
+// (474+15, 7+15) = (489,22) surface, content top-left (480,13), core source
+// (col 37, row 10) value 87 lands surface (487,15) == THE BPLM-ARMED CORE
+// PIXEL EXACTLY (screen (489,22) vs t338-measured (489.5,21.5)); blob
+// surface x480..496 y13..30 vs measured blob cols 482..496 rows 13..29
+// (left cols sample transparent padding). Max-extent record k3 (bbox
+// -70,-71, 139x142 -> 28x28 px) still lands INSIDE the clip rect — no
+// clipping needed.
+inline constexpr double kSysSunScale = 0.2;           // 0x3333/0x10000
+inline constexpr int kSysSunRectX0 = 474;             // surface coords (F15)
+inline constexpr int kSysSunRectY0 = 7;
+inline constexpr int kSysSunCanvasAnchor = 75;        // canvas 149x149 (75,75)
+inline constexpr int kSysSunScreenDx = 2;             // surface->screen (F12)
+inline constexpr int kSysSunScreenDy = 7;
+// The canvas-anchor point in SCREEN coords: rect origin + round(0.2*75) +
+// (2,7) = (491, 29). Pass as the ANCHOR to blitShapeScaleF with
+// kSysSunScale; the record's own bbox places the content (rec11 -> dest
+// (482,20) size 17x18, core screen (489,22)).
+Pt sysSunDiscAnchor();
+
 }  // namespace ascend::ui

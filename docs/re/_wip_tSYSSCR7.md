@@ -690,3 +690,77 @@ edx/ecx via add/adc) — at scale 0.2 only ~1 of every 5 source columns lands;
 ADJACENT DEST PIXELS SAMPLE DIFFERENT SOURCE PIXELS whose palette indices
 differ by 1-2 — the "dither" IS SUBSAMPLE PHASE, not a palette map. The
 t4 top-2-pair score 0.808 was fitting this subsample with a map model.
+
+## F17 — tSYSSCR-7c PORT ITERATION: DEST-ORIGIN RESIDUAL RESOLVED (offline,
+### file-verified), LAW READY TO SHIP
+The F16 "dest-origin arithmetic unread" residual RESOLVES by the CANVAS-ANCHOR
+LAW, verified against the suns.shp FILE (extracted/ascend01/data/suns.shp,
+record table re-walked with the shp.h directory law starts[0]=0x10+tsz,
+starts[k]=entry k-1): EVERY record k>=1 carries a canvas header u16 quad
+(149,149,75,75) = canvas 149x149, ANCHOR (75,75), and the signed bbox
+(L,T,R,B) at rec+0x08..0x14 is CANVAS-RELATIVE ANCHOR COORDS (rec11
+L=-45,T=-45,R=40,B=43 -> content 86x89 — the F15 header numbers verbatim).
+LAW (fit, labelled honestly): the vendor places the CANVAS ANCHOR at
+P = dest-rect.origin + scale*anchor (surface coords), then the content at
+P + scale*(L,T) — i.e. EXACTLY the port's existing blitShapeScaleF anchor
+convention (vendortext.cpp: dest = anchor + round(scale*bbox corner)).
+FIT CHECK (rec11, rect {474,7,..} surface, scale 0.2):
+  P = (474+round(0.2*75), 7+round(0.2*75)) = (489,22) surface
+  content topleft = (489-9, 22-9) = (480,13) surface = screen (482,20)
+  blob extent surface x480..496 y13..30 vs MEASURED blob cols 482..496
+    rows 13..29 (left cols 480/481 sample source cols 0..9 = transparent
+    padding, never painted — consistent)
+  CORE: src (col 37, row 10) value 87 -> dest surface
+    (480+round(37*0.2), 13+round(10*0.2)) = (487,15) == THE BPLM-ARMED CORE
+    PIXEL EXACTLY; screen (489,22) vs t338 (489.5,21.5). The F16 note
+    "rect.x0+13, rect.y0+8" IS this law (13 = round(0.2*(75-45))).
+  NEAREST-SAMPLE CHECK: SDL nearest downscale src=floor((d+0.5)/0.2): dest
+    col 7 -> src 37, dest row 2 -> src 12; rec11 row10 core col 37 -> dest
+    col 7 EXACT (round(37*0.2)=7). Core row: src row 10 -> dest row 2.
+FILE-VERIFIED RECORD FACTS (this iteration, python walk_rows per shp.md S9):
+  count 13; rec11 start 0x19c35 (== F15 RAM rec offset law); row10 cols
+  29..52 = [9,10,11,11,12,11,12,238,87,87,15x8,87,238,12,11,11,10,9,8,173,
+  173,6,176] == THE CAPTURED FIRE esi ROW (F15) EXACT; rec11 opaque bbox
+  = full content 86x89, hot {15,87} px span rows 8..78 cols 12..76 (the
+  glow is a DIAMOND BAND, two hot clusters upper-left + lower-right — the
+  b1 strip's two hot clusters {87,15} at surface (487,15)+(491,24) map to
+  src cols ~35/55 rows ~10/55: consistent with the band, no contradiction).
+  RECORD 0 IS DIFFERENT (dims 61x68 u32@+0 law, hot px centroid OFF-CENTRE
+  (27,66) vs centre (34,30)) — the anchor law is the k>=1 canvas-header
+  family; rec0 is the library canvas master, NOT a header disc candidate
+  (the header selector is star-type 0..12 = records k1..k12? NO — census
+  values 0..12 index records DIRECTLY (rec0 included); rec0's off-centre
+  hot band is a port-side UNKNOWN for type-0 stars, honest seam: the
+  MEASURED star Vega=11 pins rec11 only).
+PORT PLAN (this iteration): sysview.h sysSunDiscAnchor() = (491,29) SCREEN
+(surface rect origin (474,7) + round(0.2*75) each, + (2,7) surface->screen);
+ui.cpp header paints blitShapeScaleF(suns lib idx 7, record
+statusSunSelector(star.type), anchor, 0.2) AFTER the backdrop, BEFORE the
+name/class text (vendor order fill->backdrop->SUN last; text order vs sun
+unread, sun-before-text chosen: text is at x515+, disc ends x498 — no
+overlap, order unobservable). Log line 'ui sysview sun rec N' once for the
+witness. Pins: record-11 captured row byte-exact via ShapeLibrary::decode;
+canvas-anchor law recs 1..12; anchor/dest geometry (491,29)->(482,20);
+wiring statement pin. Witness: seed 5 header disc hot-pixel cluster at the
+predicted cell, expected idx decoded from suns.shp at the sampled src coord.
+
+## F18 — PORT LANDED + LIVE WITNESS PASS (tSYSSCR-7c close-out)
+PORT: sysview.h kSysSun* constants + sysSunDiscAnchor() (= (491,29) screen);
+ui.cpp system-view header paints blitShapeScaleF(suns lib 7, sun-type
+record, anchor, 0.2) after the backdrop, before the name/class text, with
+the change-only log 'ui sysview sun rec N anchor 491,29 scale 0.2'.
+PINS test_sundisc_tsysscr7.cpp x4 SUITE 709/0; MUTATION 4/4 CAUGHT
+(scripts/tSYSSCR7c_mutate.sh; M4 first attempt was a NO-OP — patched
+sysview.cpp for a constant living in sysview.h (tPF-10 trap repeat)).
+WITNESS scripts/tSYSSCR7c_witness.sh VERDICT PASS (seed 5, Xvfb :98,
+nav RESUME->STATUS->row0-sun per tSYSSCR1 law): log line rec=8 anchor
+(491,29) scale 0.2 (home star Amoroso type 8 = suns rec 8 — dimsCheck
+row0-sun 107x107 corroborates); dest box (480,18) 21x21 (bbox -53,-54
+107x107 x 0.2); 349/349 OPAQUE dest pixels == decoded-rec8 SDL-nearest
+downsample through game.pal bit-replication EXACT (the exact-match rate is
+possible because the port IS the law — the witness grades the RENDER against
+the record, not against the vendor); 42 distinct colours in the box (not a
+flat fill); header name green (0,170,81) at (515,10) intact (regression).
+WITNESS HARNESS NOTE: 'window died before release' xsend notes at startup
+are benign here (the app was still booting; the shots + log lines landed —
+the PASS assertions are log+pixel, not xsend acks).

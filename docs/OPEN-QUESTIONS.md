@@ -1107,7 +1107,7 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
 
-## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01)
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02)
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
@@ -1123,7 +1123,8 @@ PASS on the live port render; pins in test_sysview_t410; suite 701/0.
 STAYS OPEN (seams, honest): S1 device-mode faces k12..k15 (needs a
 ship-selected vendor capture — the port has no ship model, t256c) + the
 dynamic My^Items emblem glyph (composite residual); S2 header owner emblem
-(no record fit); S2b header sun-disc draw law (suns.shp native fit FAILED,
+(no record fit); S2b header sun-disc draw law — CLOSED BY MEASUREMENT
+tSYSSCR-7b + PORTED+PINNED tSYSSCR-7c 2026-12-02 (history: suns.shp native fit FAILED,
 F16; tSYSSCR-3 census + tSYSSCR-4 NARROWING, docs/re/_wip_tSYSSCR4.md F0-F10):
 the disc is MEASURED as a dithered radial ramp — 14x14 at x482..496 y15..28,
 adjacent-index PAIRS from {82..87}/{113..119}/{228..233} + core 15/87 (F2).
@@ -1220,6 +1221,29 @@ store (add the store's displacement to EDI); return addr = the code-range
 dword in the esp+0x140 scan (CODE = linear [0x1d4000,0x242000), file=v-P0);
 artifact rule old==00 only when arm-time value nonzero; mapidle noise writer
 0x4fa7d once/session at the core pixel (role unestablished, pre-entry).
+tSYSSCR-7c (2026-12-02) PORTED + PINNED + WITNESSED the S2b law: sysview.h
+sysSunDiscAnchor() + ui.cpp header paint blitShapeScaleF(suns lib 7,
+statusSunSelector(star.type), anchor, 0.2) AFTER backdrop BEFORE text; the
+F16 dest-origin RESIDUAL RESOLVED offline (docs/re/_wip_tSYSSCR7.md F17):
+every suns k>=1 record carries canvas header (149,149,75,75) and the signed
+bbox is canvas-relative ANCHOR coords — the vendor lands the anchor at
+rect.origin + scale*75 ((489,22) surface = screen (491,29)) and the content
+at anchor + scale*(L,T); rec11 core src (37,10) lands screen (489,22) == the
+BPLM-armed core EXACTLY, blob surface x480..496 y13..30 vs measured
+482..496/13..29 (edge cols sample transparent padding). Pins
+test_sundisc_tsysscr7.cpp x4 (rec11 row-10 fire row byte-exact via decode;
+canvas quad 11/11 records + clip-rect containment; anchor/geometry constants
++ selector domain; ui.cpp statement-anchored wiring) — 709/0 suite;
+MUTATION-VERIFIED 4/4 CAUGHT (drop-blit, scale-1.0, record-0, anchor-shift;
+restore md5-verified, after-restore 709/0). RUNTIME WITNESS
+scripts/tSYSSCR7c_witness.sh VERDICT PASS (seed 5 home star Amoroso = suns
+rec 8, log 'ui sysview sun rec 8 anchor 491,29 scale 0.2'; dest box
+(480,18) 21x21; 349/349 opaque pixels == decoded-rec8 SDL-nearest downsample
+through game.pal bit-replication; header text regression intact). RESIDUAL
+(named, non-gating): the anchor law is a FIT to the measured Vega landing
++ the file-verified canvas quad, not a read of 0x5d5a1's origin arithmetic
+(0x5d5cd..0x5dd00 unread); every suns record provably lands inside the clip
+rect so the fit is exact where it matters.
 S3 list-row sphere art (tSYSSCR1 F16 native fit FAILED; tSYSSCR-3: vendor
 list-row blit CALL SITE CITED at 0x2cdcc — slot table [0x6fd44+2*state],
 selector 5*[planet+0x16]+[planet+0x14] (planets.shp 5*terrain+size law
@@ -1236,6 +1260,6 @@ perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder
 rows exact, grid-pixel F1 0.812 vs t338, field exact 88.1->95.1%, disc band
 92.3%; docs/re/_wip_tSYSSCR2.md F1-F9, pins test_sysfield_tsysscr2.cpp;
-residual seam S10: rim-antialias band ~7% of disc-band px, sun-disc scale
-law still uncited). Law text: docs/re/_wip_tSYSSCR1.md
+residual seam S10: rim-antialias band ~7% of disc-band px; the sun-disc
+scale law it named was since CLOSED by tSYSSCR-7b/7c above). Law text: docs/re/_wip_tSYSSCR1.md
 F0-F20; port law ui/sysview.h header.

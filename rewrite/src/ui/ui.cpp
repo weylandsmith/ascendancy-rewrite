@@ -226,6 +226,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     int planetPick = -1;
     int planetListShipLogged = -1;  // tPF-4 witness instrument (change-only)
     int planetListOptsLogged = -1;  // tPF-4 debug: list membership once
+    int sysSunLogged = -2;  // tSYSSCR-7c witness: header sun record id,
+                            // logged once per change (change-only law)
     // tPL-B2 INDICATOR POPUP session state (msg-50 arm 0x3d80b + builder
     // FUN_0x3db80, law ui/indpopups.h): the lines the builder queued for
     // the last panel click (empty = no popup) and the popup RECT (builder
@@ -4150,11 +4152,32 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // pal19 (0,170,81) at (515,10), spectral CLASS white at
                 // (515,19) (measured bands y10..18 / y19..31, x515; class
                 // names static.txt slots 178..190 = starstat TYPE_0..12).
-                // Sun disc (x482..495 y15..28) + owner emblem (x615..629)
-                // = SEAMS S2b/S2 (no native-record fit found — not drawn).
+                // tSYSSCR-7c SUN DISC (S2b CLOSED BY MEASUREMENT, law
+                // ui/sysview.h + docs/re/_wip_tSYSSCR7.md F13..F17): suns.shp
+                // record [star sun-type] RAW at scale 0.2, canvas-anchor
+                // placed at sysSunDiscAnchor() (screen (491,29)); the vendor
+                // paints it AFTER the band fill + backdrop record and LAST
+                // (BPLM chain fill(0)->backdrop(200)->blit(87) at the core
+                // pixel), so it composites here BEFORE the name/class text
+                // (text is at x515+, the disc ends x498 — order unobservable,
+                // vendor order kept anyway). Owner emblem stays seam S2.
                 if (selected >= 0 &&
                     selected < int(camp.galaxy().stars.size())) {
                     const auto& s = camp.galaxy().stars[selected];
+                    const int sunRec = statusSunSelector(s.type);
+                    const int sunLib = 7;  // suns.shp (kLibFiles order, t427)
+                    if (sunRec >= 0 && sunLib < 11 &&
+                        kLibs[sunLib].count() > sunRec) {
+                        const Pt an = sysSunDiscAnchor();
+                        blitShapeScaleF(ren, kLibs[sunLib], sunRec, an.x,
+                                        an.y, kSysSunScale);
+                        if (sysSunLogged != sunRec) {
+                            sysSunLogged = sunRec;
+                            std::printf("ui sysview sun rec %d anchor %d,%d "
+                                        "scale %g\n",
+                                        sunRec, an.x, an.y, kSysSunScale);
+                        }
+                    }
                     static const SDL_Color kSysNameGreen{0, 170, 81, 255};
                     static const SDL_Color kSysClassWhite{255, 255, 255, 255};
                     txt.draw(ren, 515, 10, s.name, false, kSysNameGreen);
