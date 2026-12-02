@@ -1168,6 +1168,26 @@ ONLY out-of-blob primitives 0x5a1e4 x2 + 0x2fb38 x2 — NEXT LEAD (named):
 disassemble 0x5a1e4/0x2fb38 and witness them at view entry; if the disc draws
 through them the t3 glow-routine lead is confirmed at primitive level and the
 disc rect comes from the [win+0xbb] clip struct, NOT a shp record.
+tSYSSCR-7 (2026-12-02, docs/re/_wip_tSYSSCR7.md F0-F10, run
+dbg-tSYSSCR7-a1) REFUTED the named 0x5a1e4/0x2fb38 lead statically (0x5a1e4 =
+guarded no-op with ecx=0 as both call sites pass it; 0x2fb38 = the TEXT
+primitive; F0/F3) AND pivoted to the DECISIVE instrument: a BPLM
+framebuffer-write watchpoint on the visible surface (rect block data:0x4850c
+-> surface 0x28a4f8 -> pixels 0x2f2af8, 640x480 'DATA\VESA480.DLL'; pointer
+law member=linear+0x88 re-verified). MEASURED (a1, rc=0): mapidle 40 s ZERO
+writes to pixel (489,21); view entry (star click, diff 94712) = 5 WRITES by
+0x5cf5c (RLE-copy blitter FN 0x5ceb0, NEW — not in the t5 caller census),
+0x5dde9 (FN 0x5d5a1 SCALED TABLE BLITTER, translation tables
+[ebx*4+0x8b008]/[ebx*4+0x8458]) and 0x5e940 (solid fill). LIVE SURFACE STRIP
+post-entry: THE DISC CORE {87,15} SITS AT SURFACE (487..488,28) — screen->
+surface offset (-2,-7) — so the watched pixel was the CHROME BAND 7 rows
+above the core: the three writers name the header-band paint, NOT yet the
+disc core itself. .tmp winmgr frames REFUTED for the disc (F6: 1starmap.tmp
+decodes 640x480 exact-RLE, disc rect fully transparent). S2b NARROWED to:
+which of {0x5ceb0 RLE, 0x5d5a1 table-scaled, 0x5e940 fill} writes core pixel
+surface-(487,28) and with what source record. NEXT = a2 RUN READY (script
+patched: watch pixel (487,28), fire-line regex fixed, esp code-chain +
+[ebp+8] blit-struct dumps): command in _wip F10.
 S3 list-row sphere art (tSYSSCR1 F16 native fit FAILED; tSYSSCR-3: vendor
 list-row blit CALL SITE CITED at 0x2cdcc — slot table [0x6fd44+2*state],
 selector 5*[planet+0x16]+[planet+0x14] (planets.shp 5*terrain+size law

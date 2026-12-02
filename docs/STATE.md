@@ -233,42 +233,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-7 (D38 item 7 CONTINUATION — OUT-OF-BLOB PRIMITIVE WITNESS:
-0x5a1e4 / 0x2fb38 + THE [win+0xbb] CLIP RECT; THE IN-BLOB PAINT ROUTE IS
-REFUTED). tSYSSCR-6 (2026-12-01, docs/re/_wip_tSYSSCR6.md F0-F7, runs
-dbg-tSYSSCR6a/b/c + scripts/tSYSSCR6_session.py) delivered the empirical
-msg->arm map for blob entry 0x26b34: msg 0x3b pump -> arm3b 0x27a18 (15x);
-view-entry PAINT MSG IS dx=8 -> arm_lo 0x27dca -> sub-block 0x2773e (fires
-every view-entry, win=COSMOSWnd, screen diff 94712); ctrl 0x28ec2 msg=0x1
-1x/entry; arm1a 0x271da NEVER fires on entry. With painter 0x284bc, slot3
-0x27e80, emblloop 0x28264, subc 0x271ed ALL ARMED, 3 independent view-entries
-fired NONE of them (fire_pats census zero) — the msg-8 sub-block calls ONLY
-0x5bf71 (line prim), 0x55208 and tail 0x28bd8, and tail 0x28bd8 (gate
-[win+0xd4]==-1, rect clip via [win+0xbb]) calls ONLY out-of-blob primitives
-0x5a1e4 x2 + 0x2fb38 x2 (static call census 0x28bd8..0x28e70). THE TASK:
-(1) static — disassemble 0x5a1e4 and 0x2fb38 (out-of-blob, restored.bin):
-which is a blit vs a rect-fill vs a line; what record/table does 0x5a1e4
-consume (does it take a shp record pointer, a palette ramp, or a procedural
-radial fill?); read the [win+0xbb] clip-rect struct layout from the 0x28bd8
-disasm (fields [ebx+3]/[ebx+5] sar 16 = x/y, [ebx+4] mode byte ==2 seen).
-(2) dynamic — one debugger session (rig scripts/tSYSSCR6_session.py, legs
-0x5a1e4/0x2fb38 + tail 0x28bd8, bank eax/ebx/edx args + [win+0xbb] struct
-dump) during view entry; ACCEPTANCE: the draw call that covers the disc rect
-x482..496 y15..28 (tSYSSCR-4 F2 measurement) is NAMED with its arg struct, or
-a cited negative that the disc pixels come from the GIF/overlay layer, not
-this call chain. Ordering rationale: this is the ONLY callee chain the
-witnessed paint msg actually reaches; every in-blob blit route is refuted
-(REFUTED-ROUTES (d)-(h)); S3's list blit 0x2cdcc stays open behind the same
-primitive layer (if 0x5a1e4 is the scaled blit, S3 closes from the same
-session). NOTE for the session: arm ENTRY legs ALONE, never with downstream
-legs (REFUTED-ROUTES (h): entry leg steals every stop); BREAK lottery ~50%
-loss/attempt, budget 5-6 attempts.
+NEXT tSYSSCR-7b (D38 item 7 CONTINUATION — RUN THE PATCHED CORE-PIXEL BPLM
+SESSION; READY-TO-RUN, NO NEW ANALYSIS NEEDED). tSYSSCR-7 part A (2026-12-02,
+docs/re/_wip_tSYSSCR7.md F0-F10, run dbg-tSYSSCR7-a1 rc=0) built the
+framebuffer-watchpoint rig and NAMED THE HEADER-BAND WRITERS, but the watch
+pixel (489,21) sat 7 rows ABOVE the disc core: the live surface strip shows
+the disc core {87,15} at SURFACE (487..488, 28) (screen->surface offset
+(-2,-7)). THE TASK: run the ALREADY-PATCHED rig
+  ~/tools/revenv/bin/python scripts/tSYSSCR7_session.py --tag tSYSSCR7b
+      --disp 96 --port 55991 --attempts 2
+(watches core pixel surface-(487,28); fire-line regex fixed; banks esp
+code-range chain + [ebp+8] blit-struct src ptr; live strip y13..44; ~5 min/
+attempt). ACCEPTANCE: the core-pixel fire EIP + blit_struct source RECORD
+names the disc draw law — expected candidates (a1-measured header-band
+writers): 0x5d5a1 scaled TABLE blitter (translation tables [ebx*4+0x8b008]/
+[ebx*4+0x8458] — the t5 translation-table lead), 0x5ceb0 RLE sprite copy (NEW,
+not in the t5 caller census), 0x5e940 solid fill. If the core fires from
+0x5d5a1 with a record ptr, dump the record (stride-9 table walk law, t5 F8)
+and match it against the t3/t4 dither-ramp corpus -> S2b closes or the corpus
+gains its first true sprite. If the core fires ONLY from 0x5e940 fill or a
+value-only source, S2b closes as PROCEDURAL. Ordering rationale: the rig, the
+target pixel, and the acceptance rule all exist; this is one run + one dump,
+the cheapest possible closure step, and S2b gates the D38-7 sun-disc law.
 S5/tSTARVIS stay queued behind (S5 needs a user capture).
 BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
 tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION. The
 vendor greys nothing on select: its one selection-gated channel BRIGHTENS
 (pen 0xf2 -> 0x96 plus translation TABLE 21, measured 242 -> 193, stable
-40/40 saves) and the grey ramps are CLASS-gated. Law docs/re/planets-ui.md S21,
+40/40 saves) and the grey ramps are CLASS-gated. Law text docs/re/planets-ui.md S21,
 working log docs/re/_wip_tSELGREY.md F0-F16, ask row q8 on the page. Act on it
 ONLY when a `USER: ADJ D38-1 selected tile` block lands (vendor-brighten /
 grey-as-asked / both / defer).
@@ -284,13 +276,38 @@ trigger (playcap growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a
 `^USER:` line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the rig
 that WRITES the playcap is down pending D41, so channel (1) cannot fire unless
 the user revived it himself).
-D38 STATUS after tSYSSCR-5: items 2/3/4/5/6 LANDED; item 1 blocked on
-ruling q8; item 7: framing + field camera LANDED (tSYSSCR-1, tSYSSCR-2);
-S2b/S3 stayed OPEN — tSYSSCR-5's control-leg debugger session REFUTED the
-blit-site attribution (0x2837d/0x2cdcc/0x26eda/0x26b8f never fire on view
-entry/repaint while the control leg in the same blob fires 2x); next =
-pointer-dispatch witness at blob entry 0x26b34 (tSYSSCR-6,
-docs/re/_wip_tSYSSCR5.md F5-F10).
+
+LANDED tSYSSCR-7A 2026-12-02 (D38 ITEM 7 PART 7A — THE NAMED 0x5a1e4/0x2fb38
+LEAD IS REFUTED; THE DISC IS COMPOSITED INTO THE VISIBLE SURFACE AT
+VIEW-ENTRY BY THREE NAMED BLITTERS; WATCH PIXEL MOVED TO THE DISC CORE; NO
+PORT CHANGE). Working log docs/re/_wip_tSYSSCR7.md F0-F10; new scripts
+tSYSSCR7_session.py (BPLM surface-watchpoint rig on the tSYSSCR6 base),
+tSYSSCR7_gifscan.py, tSYSSCR7_ramscan.py, tSYSSCR7_libprobe.py,
+tSYSSCR7_tmpscan.py; run dbg-tSYSSCR7-a1-20261202-035127 rc=0. PROVED:
+(1) STATIC REFUTATIONS: 0x5a1e4 is a guarded no-op with ecx=0 (both call
+sites pass 0) and 0x2fb38 is the TEXT primitive — the t6 "out-of-blob blit"
+lead is DEAD (F0/F3); the msg-8 chain is hover/tooltip (F0/F3); the data-seg
+GIF 0x48c44 palette {248,251,252,253} cannot make the ramp (F1, gifscan);
+1starmap.tmp/10status.tmp decode EXACT-RLE 640x480 ('1.10' magic, dims u16
+(w-1,h-1)@0x10, shp row-RLE from 0x28) and are TRANSPARENT/chrome at the disc
+rect (F6); no raw ramp sprite anywhere in save RAM (F5b ramscan, 0 candidates).
+(2) SURFACE RESOLVED (F7b, bank-verified): rect block data:0x4850c -> surface
+0x28a4f8 -> pixels LINEAR 0x2f2af8 640x480 'DATA\VESA480.DLL'; pointer law
+member = linear + 0x88 RE-VERIFIED (F5's +0x88 arithmetic was off).
+(3) BPLM RUN (a1, rc=0): watch pixel (489,21) mapidle 40 s ZERO writes; view
+entry (star click, diff 94712) = 5 WRITES by 0x5cf5c (FN 0x5ceb0 RLE sprite
+copy — NEW blitter, absent from the t5 caller census), 0x5dde9 (FN 0x5d5a1
+SCALED TABLE BLITTER transparent-4B path, translation tables
+[ebx*4+0x8b008]/[ebx*4+0x8458]) and 0x5ea0d (FN 0x5e940 solid fill).
+(4) LIVE SURFACE STRIP POST-ENTRY: disc core {87,15} AT SURFACE (487..488,
+28) => the watched pixel was the chrome band 7 rows above the core; the three
+writers name the HEADER-BAND paint, S2b narrows to which of the three writes
+core (487,28) with what record. BPLM LAWS LEARNED (banked F9/F10): fire line
+'LOG: DEBUG: Memory breakpoint : 0000:ADDR - old -> new'; EIP = insn AFTER the
+store, [esp] mid-function junk — scan esp+0x40 for code-range dwords;
+blit struct arg at [ebp+8]; BPLM baseline = arm-time value (live map pixel was
+0, bank said 128 — banks are different game states). S2b/S3 STAY OPEN.
+NEXT = tSYSSCR-7b core-pixel run (above).
 
 LANDED tSYSSCR-6 2026-12-01 (D38 ITEM 7 PART 6 — EMPIRICAL MSG->ARM MAP AT
 BLOB ENTRY 0x26b34; THE IN-BLOB PAINT ROUTE IS RUNTIME-DEAD; NO PORT CHANGE).
