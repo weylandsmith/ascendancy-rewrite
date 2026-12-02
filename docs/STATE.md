@@ -233,46 +233,41 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9 (D38 item 7 CONTINUATION — S3b LIST-ROW OVERLAY CHROME: THE
-SHIP ROW + OWNER-RACE PIP; THE SPHERE LAW IS CLOSED, THE OVERLAY IS THE
-LAST UNNAMED PAINT IN FN 0x14bc0). tSYSSCR-8 CLOSED the row sphere
-(docs/re/_wip_tSYSSCR8.md F7..F14, pins test_rowplanet_tsysscr8.cpp,
-witness scripts/tSYSSCR8_witness.sh PASS 2048/2048) but left the t338 ROW-1
-RESIDUAL: row 1 (Icarus II, blob 91x84 — BIGGER than any size-1/2 record)
-fits NO planets.shp record at its law dest (best 386/443 = noise) because
-fn 0x14bc0 draws TWO MORE things after the sphere: (a) THE OWNER-RACE PIP —
-call 0x53dd8 mode 2 ebx 4 gated [pl+0x57] != 0xff (raceflag.shp analog: the
-status-list BLIT #3 uses slot [0x6fd84] = raceflag rec species, t427); (b)
-THE SHIP ROW — arm at 0x14d07 keyed by [pl+0x54]>>16 = ship-kind index into
-slot table [0x6fd60] (t3 banked the slot; the LIBRARY behind [0x6fd60] is
-UNNAMED — that is the task). THE TASK: (1) static — read fn 0x14bc0
-0x14d07..0x14d80 fully (the ship-row arm loop: how many ships, per-ship
-record selector, dest offsets relative to the row rect) and 0x14c75..0x14d07
-(the pip call args: which slot, which dest); resolve slot [0x6fd60] to a
-shape library by save-bank scan (the t377 bank planets-table method: scan
-for '1.10' magic + record-count census + byte-identity vs an extracted
-extracted/ascend01/data/*.shp — candidates 16battle.shp / 10status.shp;
-the status-list ship icons are the prior art t427 BLIT #1/#2/#3 law);
-(2) BPLM — re-run the t8 rig (scripts/tSYSSCR8_session.py, a4 rc=0
-template; BREAK lottery ~50%, budget 5 attempts) armed at the t338 row-1
-OVERLAY pixel (row-1 rect {525,250,562,287} + the overflow x500..590 y227..
-310 — arm a pixel OUTSIDE the sphere rect that the overlay paints, e.g.
-(515,240) — the sphere CANNOT touch it, so any fire IS the overlay); decode
-fire stack -> lib base + record + dest per the t8 playbook (P0=0x1bf450,
-file = v - P0); (3) MATCH fire-esi bytes to the decoded record EXACT (walk_
-rows_FIX); (4) PORT if closed (sysview.h row-overlay constants + ui.cpp
-paint order fill->sphere->pip->name->ships) + pins + witness. NAMED RISKS:
-the t338 row-1 ships belong to an NPC-owned planet — if the pip/ship paints
-are GATED on ownership the rig's seed-5 home row may paint NOTHING (arm the
-row of an OWNED planet with ships; the t8 rig's seed-5 system view row 0 is
-player-owned); the ship-row arm may iterate a SHIP LIST that is empty in
-the vendor capture state (then the fire simply does not land — bank the
-negative and name the state requirement). ORDERING: this is the last
-unnamed paint in the fn-0x14bc0 chain (everything else in the row is
-closed); S1/S2/S5 need USER captures (ship-selected view, header emblem
-state, selection ring) — queued not this task; tSEL-GREY stays BLOCKED
-PENDING USER RULING (do NOT re-derive, do NOT ship code for; act ONLY on a
-`USER: ADJ D38-1 selected tile` block).
+NEXT tSYSSCR-9B (D38 item 7 CONTINUATION — S3b ROW-1 OVERLAY FIRE WITH THE
+PROVEN RIG; THE LIBRARY QUESTION IS CLOSED, THE FIRE IS WHAT REMAINS).
+CLOSED SINCE tSYSSCR-8 (docs/re/_wip_tSYSSCR8.md F20..F30 — read F20/F21/F28/
+F29/F30 FIRST): (i) ship-row LIBRARIES RESOLVED FROM LIVE SAVE RAM — slot
+[0x6fd60+2r] = per-race SMSHIP/DKSHIP registry ids (r0..6 SMSHIP19/02/11/00/
+09/05/06, tPF4 P6 confirmed; [0x6fd84]=raceflag.shp owner pip; [0x6fd8a]=
+shipicon.shp own-row ship-column pips 5-px pitch cap 10); (ii) THE RIG WORKS:
+tSYSSCR9c-a1 rc=0 on FRESH Xvfb :97 — the t9a/t9b FAILURE WAS THE STALE-XVFB
+TRAP (F29: stale :96 makes the title click land on Play-Tutorial; orange/ring
+checks do NOT catch it — ALWAYS fresh display + star_candidates entry gate,
+BOTH NOW BAKED INTO scripts/tSYSSCR9_session.py); (iii) THE t9a ARM PIXEL
+(571,261) WAS INSIDE THE ROW-1 SPHERE FOOTPRINT — the fire chain eip 0x5ccf9
+via 0x14c75 = planets.shp rec44 file@135359 EXACT (decoder tSYSSCR9_decode.py
+self-tested on t8 rec11 ground truth; row-1 sphere = rec44, chain reconfirmed;
+the F25/F26 "ship box x496..591" prediction was the big-record reach, WRONG).
+THE TASK: fire on the OVERLAY ITSELF. Arm MULTIPLE watchpoints (arm_wp loop
+already exists in the rig; arm 3-4 pixels) OUTSIDE the row-1 sphere footprint
+x496..592 y243..294: (A) bottom sliver y291 x505 and x560 (blob colour exists
+at y285..295 outside sphere y-range per t8-a4 ve_after map); (B) left sliver
+x492 y260; (C) row-0 pip strip y211 x525..565 (row 0 is player-owned seed-5 —
+the own-row paths paint raceflag pip + shipicon pips there for sure IF ships/
+owner-gate pass; if row-0 pip zone is grey in ve_after, skip C). Decode every
+fire with tSYSSCR9_decode.py (file-verbatim match against smship*/shipicon/
+raceflag/planets); a fire at 0x53dd8/0x53e58-family eip = pip paint, at
+0x5caac/0x5cf96 with smship/shipicon esi = ship paint. OPERATIONAL RULES
+(F28/F29): fresh Xvfb display number EVERY launch (kill stale Xvfb + /tmp/
+.X<disp>-lock first), entry gate ON, budget 5 attempts, rc=0 on first landing
+then STOP (do not burn more attempts). IF ALL ARMS FIRE SPHERE-ONLY OR NOTHING:
+bank the negative — the t338 row-1 overlay may be NPC-gated (F20 ownership
+gate 0x14d3a) — and name the state requirement (arm a row of an OWNED planet
+WITH ships; needs a save-state where a listed planet has docked ships).
+PORT ONLY AFTER a fire names the library+record; then sysview.h constants +
+ui.cpp paint order fill->sphere->pip->name->ships + pins + witness. S1/S2/S5
+need USER captures (queued, not this task); tSEL-GREY stays BLOCKED PENDING
+USER RULING (act ONLY on a `USER: ADJ D38-1 selected tile` block).
 ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if D38 rows close):
 the "(Self Managed)" auto-research UI toggle (vendor 0x479a5 + slot 0x81;
 engine flag shipped), event00 race-name word (species substitution unmeasured).
@@ -281,6 +276,32 @@ sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-9 2026-12-02 (D38 ITEM 7 PART 9 — S3b LIBRARIES CLOSED FROM
+LIVE SAVE RAM + FIRST REAL ROW-1 FIRE CHAIN LANDED; OVERLAY FIRE ITSELF STILL
+OPEN — ROW STAYS OPEN). (1) STATIC (F20/F21): fn 0x14bc0 ship-row arm
+0x14d07..0x15052 fully read — kind=[pl+0x54]>>16 IS THE RACE INDEX (own-race
+test cmp byte[0x7458e]); libraries RESOLVED FROM LIVE SAVE RAM (bank-t377
+60.sav registry chain-walk): [0x6fd60+2r] = SMSHIP19/02/11/00/09/05/06 (r0..6)
+then DKSHIP (r7..13); [0x6fd84]=raceflag.shp (pip helper 0x53dd8 mode 2 ebx 4);
+[0x6fd8a]=shipicon.shp (own-row ship-column pips, 5-px pitch, cap 10, call
+0x53e58). Own-row ship paints go through [0x48c33]+block TRANSLATION blocks
+(team colours), record = [rec+0xa7]>>24. (2) THE FIRE (tSYSSCR9c-a1, rc=0):
+arm (569,254)surf was INSIDE THE ROW-1 SPHERE FOOTPRINT — all 4 blit fires
+eip 0x5ccf9 chain [0x14c75,0x32c2f,0x32aa2], esi row 0x40..0x220 EXACT-match
+planets.shp rec44 file@135359 rec-off 2407; clear-pass fires 0x5ea0d (212->0)
+between repaints; row-1 sphere = rec44, t8 sphere law RECONFIRMED on row 1.
+OVERLAY CHROME WAS NOT UNDER THE ARM — S3b stays open with a NAMED NEXT ARM
+(bottom/left slivers + row-0 pip strip, see NEXT ACTION). (3) OPERATIONAL
+LAWS (F28/F29, generalise beyond this task): the title Return-to-Current-Game
+click (318,333) SILENTLY lands on the Play-Tutorial menu when the Xvfb is
+STALE (stale pointer grab; neither the orange<0.2 check nor the ring t=1086
+check catches it — ring is stale-autosave); fix = fresh display number every
+launch + kill stale Xvfb/lock + star_candidates>0 entry gate (both BAKED into
+tSYSSCR9_session.py). DECODER tSYSSCR9_decode.py PROVEN (file-verbatim match
+reproduces the t8 rec11 ground truth). Artifacts: work/r1/dbg-tSYSSCR9c-a1-
+20261202-161353 (wp_fires.json, MEM_FIRE*_SRC/SRCHDR, verdict rc=0), run.out
+work/r1/tSYSSCR9c_run.out. GATE_EXIT=0.
 
 LANDED tSYSSCR-8 2026-12-02 (D38 ITEM 7 PART 8 — S3 LIST-ROW SPHERE LAW
 CLOSED BY MEASUREMENT, PORTED, PINNED, LIVE-WITNESSED; THE 0x2cdcc 1/3-SCALE

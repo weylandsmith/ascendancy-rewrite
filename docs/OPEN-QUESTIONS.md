@@ -1269,6 +1269,26 @@ RESIDUAL (S3b, non-gating): t338 row 1 fits NO record at its law dest
 the sphere by the same fn (ship-row arm 0x14d07 at 0x14d07, owner-race pip
 0x53dd8 mode 2 gated [pl+0x57]!=0xff): the ship/pip overlay identities are
 a separate seam, the sphere law stands on rows 0/2 exact.
+S3b PROGRESS tSYSSCR-9 (2026-12-02, PARTIAL — row stays open): static read
+CLOSED the library question (docs/re/_wip_tSYSSCR8.md F20/F21: [0x6fd60+2r] =
+per-race SMSHIP/DKSHIP registry ids (r0..6 SMSHIP19/02/11/00/09/05/06, tPF4
+P6 confirmed from live save RAM bank-t377); [0x6fd84]=raceflag.shp (owner
+pip); [0x6fd8a]=shipicon.shp (own-row ship-column pips, 5-px pitch, cap 10)).
+BPLM rig tSYSSCR9_session.py LANDED a real fire chain on row 1 (tSYSSCR9c-a1,
+rc=0) but the ARM PIXEL (571,261) turned out to be INSIDE THE ROW-1 SPHERE
+FOOTPRINT: all 4 blit fires = eip 0x5ccf9 chain 0x14c75->0x32c2f->0x32aa2,
+esi row EXACT-matches planets.shp rec44 file@135359 rec-off 2407 (decoder
+self-tested on t8 rec11 ground truth) — i.e. row-1 sphere = rec44, the
+0x14c75 sphere chain RECONFIRMED on row 1; the overlay chrome was NOT under
+the arm. F25/F26 ship-box prediction x496..591 WRONG (= big-record reach).
+OPERATIONAL LAWS BANKED (F28/F29): the title Return-to-Current-Game click
+(318,333) silently lands on the Play-Tutorial menu when Xvfb is STALE (stale
+pointer grab; orange<0.2 + ring checks both pass on the trap) — ALWAYS kill
+leftover Xvfb :96 + /tmp/.X96-lock or use a fresh display; entry gate =
+star_candidates>0 after enter_campaign. NEXT ARM RULE: arm OUTSIDE row-1
+sphere footprint (x496..592 y243..294): sliver x500..523 y250..287 or pip
+strip zone; decode rig scripts/tSYSSCR9_decode.py proven (file-verbatim
+match). Run artifacts work/r1/dbg-tSYSSCR9c-a1-20261202-161353.
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder

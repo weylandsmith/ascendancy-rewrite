@@ -465,3 +465,272 @@ replication at (518,159) (name band y146..162 masked); row name text still
 paints (100 green px). SEED 5 EXERCISES SIZE CLASS 2 (52 px) — an
 independent confirmation of the per-record-dims rule (a 38-px constant
 model would have missed by 7 px on both axes). S3 CLOSED.
+
+== tSYSSCR-9 WIP (S3b overlay chrome) =====================================
+## F20 — FULL STATIC READ OF FN 0x14bc0 SHIP-ROW ARM 0x14d07..0x15052
+(disasm work/ascend_restored.bin, this iteration; ALL verified at bytes):
+1. TABLE: kind = [pl+0x54]>>16; dx = WORD [0x6fd60 + 2*kind]; table =
+   0x1fc34(0x9f10c, dx). THE LIBRARY IS ALREADY RESOLVED — tPF4 P6
+   (docs/re/_wip_tPF4.md, UNANIMOUS 60/60 saves bank-t377/-late/t1086):
+   WORD[0x6fd60+2r] r=0..6 = registry ids for SMSHIP19, SMSHIP02, SMSHIP11,
+   SMSHIP00, SMSHIP09, smship05, smship06 (per-race smshipNNN.shp, files IN
+   extracted/ascend01/data/, 4 records each). [0x6fd60] IS THE PER-RACE
+   SMSHIP TABLE; kind = [pl+0x54]>>16 indexes it the same way tPF4's item-23
+   Ship row indexes it by race => [pl+0x54]>>16 IS THE RACE INDEX (t8's
+   "ship-kind" label was wrong; the 0x14d52 cmp with byte[0x7458e] = current
+   race CONFIRMS: OWN-RACE TEST).
+2. OWNERSHIP GATE 0x14d3a..0x14d63: flag = -1 (own row) IF kind ==
+   byte[0x7458e] (current race) ELSE IF call 0x4aa84(rec) > 0 (visibility/
+   contact fn, NOT yet read). flag != -1 (NOT own) -> 0x14f07: UNSCALED blit
+   0x5caac, table = smship lib, RECORD = byte[0x12e17 + 2*31*kind] (T17
+   table stride 31; static bytes give kind0->7 kind1->0 kind2->6 ... but the
+   0x12e17 region bytes LOOK LIKE CODE (01 92 91 06 00 07 10 e4 09...) — the
+   table is RUNTIME-FIXED (relocated at load; static bytes are a fixup
+   blob). Record value must be read from LIVE RAM, not restored.bin.
+3. OWN ROW (flag==-1) PATH (0x14dbb..0x14f05): if [rec+0x88] <= 0 -> 0x5cf96
+   TRANSLATED blit with table [0x48c33]+0x1600 (team-colour translation
+   block, tPF3 law); elif [rec+0x8c]*4 >= [rec+0x98] && [rec+0x8c] >= 5 ->
+   sub-branch on T17[kind]: ==0 -> [0x48c33]+0x300 block blit; ==0xd ->
+   UNSCALED 0x5caac smship blit; else -> [0x48c33]+0x600 block blit; else
+   [0x48c33]+0x800 block blit. All own-row paths paint via TRANSLATION
+   BLOCKS (team colours), record = byte 3 of [rec+0xa7] ([rec+0xa7]>>24).
+4. AFTER THE SHIP BLIT (0x14f2d): pip call 0x53dd8 mode edx=2 ebx=4 ecx=kind
+   (= [rec+0x54]>>16) — the 0x53dd8 helper loads slot [0x6fd84] = raceflag
+   (t427 F3) and builds a 4-px-wide shaded strip via 0x53e58; dest x from
+   [esp+0x78] (the surface-desc arg — the pip x is INSIDE the helper:
+   x = 4*T18[mode*31]+0x13 style, t8 F6 form). THEN a SECOND NAME TEXT
+   0x2fb38 desc 0x7d382 y = [esp+0x60]+0x34 (text under the ship row).
+5. THE SHIP COLUMN LOOP 0x14f81..0x14ffc (OWN ROWS ONLY, flag==-1): table =
+   0x1fc34(0x9f10c, WORD [0x6fd8a]) (NEW SLOT — UNRESOLVED, tPF4 mapped
+   0x6fd80=planitem/0x6fd90..9c; 0x6fd86 sibling noted tSYSSCR3); count =
+   0x4a96c(rec, edi=0x12) (ship count for the row, cap 10); per ship i:
+   call 0x53e58(surface, 0x11, kind, ...) with edi = x + 5*i (5-px pitch)
+   — THE SHIP ROW = up to 10 small ship pips at 5-px pitch from a
+   [0x6fd8a]-slot library.
+6. THE ROW-1 (ICARUS II, NPC? player?) t338 OVERLAY = per this read: one of
+   {smship blit (non-own), [0x48c33]-block translated ship (own), raceflag
+   pip strip (0x53dd8), ship-column pips via [0x6fd8a]}. WHICH ONE PAINTED
+   t338 row 1 needs the BPLM fire (task step 2).
+
+## F21 — OVERLAY LIBRARIES RESOLVED FROM LIVE SAVE RAM (tSYSSCR-9, this
+## iteration; method = tPF4 registry join, base found by stride-0x32 chain
+## walk from the 'planets.shp' occurrence at member 0x2e1f13 in
+## bank-play-20261111-t377/60.sav, H=0x88, sig DATA 639/479/640/480 PASS;
+## registry base 0x2e1969, 150 names, id0 = SMRACE19.SHP — NOTE the ctx+0x7d0
+## formula does NOT hold for this ctx value (0x4adf68 -> garbage); the chain
+## walk is the working method. MEASURED WORDs (ds base 0x242000+H):
+  WORD[0x6fd7e] = 29 = 'planets.shp'      (the t8 sphere slot — CONFIRMS t8)
+  WORD[0x6fd80] = 30 = 'planitem.shp'     (tPF4 confirm)
+  WORD[0x6fd84] = 32 = 'raceflag.shp'     -> THE OWNER-PIP LIB [VERIFIED]
+  WORD[0x6fd8a] = 35 = 'shipicon.shp'     -> THE SHIP-COLUMN PIP LIB [VERIFIED]
+  WORD[0x6fd60 + 2r] r=0..20 = 14,15,...,34 SEQUENTIAL (measured) =
+      r0..6 SMSHIP19/02/11/00/09/05/06 (tPF4 P6 permutation CONFIRMED),
+      r7..13 DKSHIP19/02/11/00/09/05/06, r14..20 gizmos/planets/planitem/
+      restree/raceflag/racering/smhome -> THE SHIP-ROW LIB = smship{P[race]}
+      (tPF4's item-23 law is the SAME table; the system-view row arm indexes
+      it by [pl+0x54]>>16, and the 0x14d52 ownership test compares that word
+      against byte[0x7458e] = CURRENT RACE -> [pl+0x54]>>16 IS THE OWNER RACE
+      INDEX, not a ship-kind index (t8 F6 label corrected). Corroboration:
+      debugflags.md ship-hover readout uses [+0x54]>>16 as a RACE-ROW lookup
+      into the 0x12e17 race-record table.)
+## F22 — RACE-RECORD TABLE STRIDE IS 494, NOT 57 (correction). At 0x14d96:
+## eax = k; shl5/sub k -> 31k; shl3/sub k -> 247k; then mov al,[eax*2+0x12e17]
+## => byte at 0x12e17 + 494*k. Same 494 stride at 0x14cad ([0x12e18+494*race])
+## and in 0x53dd8/0x53e58. aicode.md's "stride-57" note is WRONG for these
+## sites (my first read used 57 and got garbage: [19,0,0,0,...]).
+## F23 — THE THREE OVERLAY PAINTS OF FN 0x14bc0 (static, complete):
+## (a) OWNER PIP 0x14c89..0x14cbf: 0x53dd8(surface, edx=2, ebx=4,
+##     ecx=byte[pl+0x57]) gated [pl+0x57]!=0xff. Helper 0x53dd8: bound cx vs
+##     word[0x13b98]; lib = lib[WORD[0x6fd84]] = raceflag.shp; builds a
+##     4-byte SHADE RAMP at [0x7d37e] from colour = byte[0x12e18 + 494*idx]
+##     (idx = (247*race)>>16 = 0 for all shipped races 0..20 — the ramp is
+##     colour, colour-1, colour-2, colour-3 DESCENDING) then calls 0x5cf96
+##     TRANSLATED blit with that ramp (same family as t423's 0x53ee0 tinted
+##     chip blit). DEST X: the pip x is built INSIDE 0x53e58 from the pushed
+##     4 (ebx) — the t8 F6 x-formula 4*T18+0x13 is the ramp INDEX math, not a
+##     screen x (correction).
+## (b) SHIP ART 0x14d07..0x14f2d: table = lib[WORD[0x6fd60+2*race]];
+##     record = [pl+0xa7]>>24 (SAME record both paths). OWN-ROW TEST
+##     0x14d3a: flag = -1 (own) if race == byte[0x7458e] OR call 0x4aa84(rec)
+##     > 0 (visibility/contact fn, unread). OWN rows paint via 0x5cf96
+##     TRANSLATED with team-colour block [0x48c33]+0x1600 (no ships,
+##     [pl+0x88]<=0), +0x800, +0x300 (T17[kind]==0), +0x600 (T17==0xd) chosen
+##     by [pl+0x88]/[pl+0x8c]/[pl+0x98]; NON-OWN rows paint UNSCALED 0x5caac
+##     at 0x14f28 (the t8 sphere blitter family). Dest x/y = the SAME
+##     centering-helper 0x2fed0 out-rect [esp+0x44] computed with the ship
+##     record, x-offset = byte 3 of [pl+0xa7] >> 24 pushed as the y-arg —
+##     i.e. THE SHIP IS DRAWN AT THE ROW'S CENTERED SHIP-ART POSITION.
+## (c) SHIP-COLUMN PIPS 0x14f81..0x14ffc (OWN ROWS ONLY, flag==-1): lib =
+##     lib[WORD[0x6fd8a]] = shipicon.shp; count = call 0x4a96c(rec, edi=0x12)
+##     capped 10; per ship i: 0x53e58(surface, rec=0x11, race, x = edi0+5*i,
+##     ...) — A 5-px-PITCH ROW OF <=10 TINY SHIP PIPS. Plus a SECOND NAME
+##     TEXT 0x2fb38 desc 0x7d382 at y = [esp+0x60]+0x34 (own rows).
+## CONSEQUENCE FOR t338 ROW 1: the 91x84 blob = sphere + (a) and/or (b)
+## and/or (c). WHICH ONE needs the BPLM fire (step 2).
+
+## F24 — THE 0x12e17 TABLE IS STRIDE-494 AND IS THE SHIP-ART RECORD SELECTOR
+## (MEASURED tSYSSCR-9). The arm math shl5/sub,shl3/sub = k*247, then
+## [eax*2+0x12e17] => byte at 0x12e17 + 494*k. MEASURED T17 = byte[0x12e17 +
+## 494*r] r=0..20 in bank-play-20261111-t377/41,42,60 + bank-t1086-preplay/41
+## (ALL UNANIMOUS): [19, 2, 11, 0, 9, 255, 255, 0, 0, 38, 255, 254, 0, 0, 37,
+## 1, 205, 0,0,0,0]. r0..4 = 19,2,11,0,9 = EXACTLY THE SMSHIP SUB-INDEX
+## PERMUTATION tPF4 P6 measured from the [0x6fd60] registry join (ids
+## 14,15,16,17,18 = SMSHIP19/02/11/00/09) -> THE SHIP-ART RECORD =
+## T17[owner-race] INTO lib[WORD(0x6fd60+2*race)] = smship{P[race]}.shp rec
+## T17[race] (4 records/file; 19/2/11/0/9 span 0..3 for the 7 human races —
+## CONSISTENT). [0x12e18 + 494*r] = the pip x-offset byte (t8 F6 x-form
+## x = 4*byte+0x13 CONFIRMED by the t8 fire measurement 4*13+0x13=63 = fire
+## x 542-479) — a per-race pip nudge, NOT a colour (correction to F23(a):
+## the 0x53dd8 ramp colour comes from byte 3 of [rec+0xa7] per 0x53e67..
+## 0x53e81, and the raceflag RECORD = (mode31value) via 0x53e43 = mode*31
+## into the SAME 494-byte table -> raceflag rec = [0x12e17+494*race]?? NO —
+## 0x53dd8 indexes [eax*2+0x12e17] with eax = edx*31 (edx = mode arg 2) =>
+## byte at 0x12e17+62*mode: MEASURED stride-62 read = [19,0,0,...] i.e. mode2
+## -> 0 -> raceflag RECORD 0 for the row pip (mode 2); mode 3 -> 0 too. The
+## stride-62 read is the MODE-indexed use, stride-494 the race-indexed use —
+## SAME table 0x12e17, two indexings (a 494-byte race record whose first
+## bytes double as a 62-byte-stride mode table — odd but MEASURED; treat
+## record-selection values as measured, not explained).
+
+## F25 — FN 0x14bc0 IS A TWO-MODE PAINTER (edi = arg1 SIGN SELECTS THE PATH;
+## tSYSSCR-9 static, verified at bytes 0x14bf2): test edi,0x80000000 / je
+## 0x14d07. edi SIGN SET -> sphere path (0x14bfe..0x14d06: planets.shp blit +
+## owner pip + name) — the t8-fire path; edi SIGN CLEAR -> SHIP-ROW ARM
+## (0x14d07..0x14f2d): smship-lib ship art + pip + SECOND name text +
+## shipicon pip column. THE ROW REPAINT CALLS FN 0x14bc0 IN BOTH MODES.
+## SHIP-ART RECORD = byte3 of [rec+0xa7] ([rec+0xa7]>>24) — NOT T17; T17[race]
+## = byte[0x12e17+494*race] ONLY SELECTS THE TRANSLATION BLOCK VARIANT:
+## own-row gate 0x14d3a: flag=-1 (own) IF race==byte[0x7458e] (current race)
+## OR 0x4aa84(rec)>0 (contact fn, unread). OWN PATH: 0x5cf96 TRANSLATED blit,
+## team block [0x48c33]+0x1600 when [rec+0x88]<=0, else +0x800, else by
+## T17[race]==0 -> +0x300 / ==0xd -> +0x600 / else +0x600 (branch 0x14e13
+## [rec+0x8c]*4 vs [rec+0x98] + [rec+0x8c] vs 5). NON-OWN PATH 0x14f07:
+## UNSCALED 0x5caac RAW smship blit. BOTH paths center via 0x2fed0(table,
+## recidx=byte3([rec+0xa7]), ecx=[esp+0x40], eax=rect arg, out=[esp+0x44])
+## -> dest = row-rect origin + trunc-half (rectW-contentW)/2 PER AXIS (the
+## t8 centering law). THEN pip 0x53dd8 mode2 ebx4 ecx=race + name text y =
+## [esp+0x60]+0x34 + OWN-rows shipicon.shp pip column (slot [0x6fd8a]=35,
+## rec 0x11=17, x = x0+5*i, count = 0x4a96c(rec, edi=0x12) cap 10).
+## GEOMETRIC PREDICTION FOR t338 ROW 1 (inferred from F20+F25, to be tested
+## offline then by BPLM): smship19.shp rec1 canvas 112x158 bbox (-46,-26,49,
+## 15) = CONTENT 96x42; centered in row-1 rect {525,250,562,287}: off =
+## ((37-96) halved) = -29 x, -2/-3 y -> dest ~(496,247) spanning x496..591
+## y247..288 — MATCHES the t338 row-1 overflow extent (x500..590) far better
+## than any planets.shp record. t338 row1 = Icarus II = PLAYER-OWN -> the
+## TRANSLATED path (team block) => raw-palette offline match EXPECTED to
+## FAIL; the BPLM fire at surface (500,255) [screen (502,262), INSIDE the
+## ship-art dest box, OUTSIDE the sphere rect x525..562] names the writer.
+
+## F26 — BPLM ARM CHOICE (t9 rig): t8-a4's OWN ve_after grab
+## (work/r1/dbg-tSYSSCR8-a4-20261202-113706/10_ve_after.png, scripts/
+## tSYSSCR9_row1map.py map) shows ROW 1 FULLY OVERLAID: coloured blob
+## x490..591 y226..311 — ship-art box predicted x496..591 y248..289 (F25) +
+## second name text ~y295..311 + first name band y226..244. ARM PIXEL:
+## SURFACE (505,255) = SCREEN (507,262): INSIDE the ship-art predicted box,
+## OUTSIDE the sphere rect surface {523,243,560,280} and OUTSIDE both name
+## bands (y231..244, ~y302) and outside the row-fill rect (x523..560) — ANY
+## FIRE THERE IS THE SHIP-ROW ARM (0x5caac raw or 0x5cf96 translated family)
+## or the pip/text (classify() names them). CORRECTION (a1/a2 aborted):
+## (507,262) is GREY (28,28,28) in the rig's OWN ve_after grab — the ship-art
+## CONTENT bbox is (-46,-26,49,15) but the LEFT lobe is transparent there;
+## the COLOURED matter sits x566..592 y248..292 (right lobe, colours
+## (89,101,170) (56,158,255) (48,48,146) = a TRANSLATED ramp, not raw
+## smship19 cols {16,17,19} — consistent with the OWN-ROW translated path
+## [0x48c33]+block). ARM RE-SET to screen (571,261) = SURFACE (569,254)
+## (densest coloured row 261, 26 px; sample (56,158,255)). Runs a1/a2 of the
+## first launch killed cleanly (wrong pixel), rerun with corrected PX,PY. Rig = tSYSSCR9_session.py cloned
+## from tSYSSCR8_session.py (PX,PY 505,255; live strip y240..315 x490..600;
+## esi dump widened 0x40..0x220 for 96-px ship rows). Decode: tSYSSCR9_decode
+## .py — fire code_stack + table ptr ('1.10' verbatim-copy law) + esi row
+## byte-match vs smship19/shipicon/raceflag/planets candidate libs.
+
+## F27 — BPLM RUN STATE (tSYSSCR-9, in flight at bank time): rig
+## scripts/tSYSSCR9_session.py (t8 clone, PX/PY 569,254 surface = screen
+## (571,261) row-1 ship-lobe; live strip widened y240..314 x500..599; esi
+## dump widened 0x40..0x220; decoder scripts/tSYSSCR9_decode.py SELF-TESTED:
+## file_match() reproduces the t8 fire = planets.shp rec11 file@32447
+## rec-offset 381 EXACT — the decoder is proven on known ground truth).
+## ATTEMPT LOG: a1/a2 of the FIRST launch killed (arm pixel 507,262 was GREY
+## — F26 correction). RESTARTED (run.out work/r1/tSYSSCR9_run.out, tag
+## tSYSSCR9): a1 arm-lottery LOST; a2 ARMED OK at 0x31A831 but VIEWENTRY
+## FAILED (screen diff 0, live strip y240..314 x500..599 ALL 242 = map fill —
+## the star click did not open the system view that attempt; mapidle fire was
+## the known 0->242 arm artifact eip 0x4fa56). ATTEMPTS 3-5 pending — a
+## viewentry that lands (t8 a4 landed on attempt 4) is required for ANY
+## overlay fire. IF ALL 5 FAIL TO ENTER THE VIEW: the arm pixel and rig are
+## sound (F26/F27), the failure is the star-click lottery — bank the negative,
+## next iteration re-runs the SAME rig (no redesign needed).
+
+## F28 — ROOT CAUSE OF ALL 5 t9 ATTEMPT FAILURES: THE TUTORIAL-MENU TRAP
+## (tSYSSCR-9, 2026-12-02, MEASURED). The 5-attempt run (tag tSYSSCR9,
+## run.out work/r1/tSYSSCR9_run.out) failed identically a2/a3/a5 (armed, 0 ve
+## fires, viewentry_diff=0, live strip y240..314 x500..599 ALL 242) and a4
+## (arm lottery). ROOT CAUSE (vision-verified on dbg-tSYSSCR9-a2/04_entered.png
+## ..10_ve_after.png — ALL SEVEN grabs show the "Play Tutorial" tutorial-list
+## screen, dark blue (12,32,48) fill, NOT the star map): the title-menu click
+## (318,333) = "Return to Current Game" is a LOTTERY, not deterministic — on
+## these runs the menu landed with "Tutorial" under the cursor (t8-a4 title
+## grab shows the hover band one row higher at y~246; rows are 46px pitch,
+## Return-to-Current-Game center ~333). enter_campaign() was fooled twice over:
+## (1) its orange<0.20 post-click check PASSES on the tutorial menu (dark blue,
+## no orange), and (2) the ring check passed on the STALE AUTOSAVE ring
+## (t=1086 ships=30 — autosave=10 41-60 ring persists from a previous session
+## state). So the rig armed the wp on stale-map pixel 0x31a831, never clicked a
+## star (star_candidates found 0 greens on the tutorial screen — verified
+## count=0 vs t8-a4 09_ve_map.png count=687), and the ve window saw nothing.
+## mapidle fires in these runs are the known 0->242 arm artifacts (eip 0x4fa56/
+## 0x4fab5/0x672cb = the same map-fill family as t8). NOT A RIG-DESIGN FAILURE:
+## the arm pixel and decode rig are sound (decoder self-test passes on the t8
+## fire). FIX APPLIED (tSYSSCR9_session.py): ENTRY GATE after enter_campaign —
+## grab, run star_candidates; if 0 candidates: Escape + re-click (318,333),
+## up to 3 tries, fail-fast if still off-map. The gate makes the tutorial trap
+## loud instead of silent. NEXT: rerun rig (same arm pixel 569,254 surface);
+## if the gate lands on the map, the ve window has a real chance; the decode
+## path is already proven. NOTE for t8-style rigs generally: ANY session that
+## trusts enter_campaign() alone can silently run its whole body on the
+## tutorial menu — the ring check does NOT save you (stale ring). This is a
+## REFINEMENT OF THE t292 "motion-warp click enters campaign" LAW: it enters
+## ~some of the time; gate on star candidates before trusting.
+
+## F29 — THE t9b GATE FAILURE WAS A STALE-XVFB ARTIFACT, NOT A GAME LAW
+## (2026-12-02, MEASURED). t9b run (fresh rig + entry gate) failed ALL entry
+## gates identically: Escape+reclick 3x never left the Play-Tutorial screen.
+## ROOT CAUSE: xvfb.out of every t9b attempt says "Server is already active
+## for display 96" — Xvfb :96 (pid 2604366) was LEFT OVER from my first killed
+## t9 launch at 15:04; every subsequent attempt attached to the STALE display
+## with stale pointer/focus state, so the (318,333) click landed on the
+## Tutorial row every time (t9b-a2 gate2 grab: tutorial list still up, cursor
+## at (318,~246)). t8-a4 ran on a FRESH :96 and its click entered fine. THE
+## t292 MOTION-WARP-CLICK LAW SURVIVES, CONDITIONED: it requires a FRESH Xvfb
+## (no stale pointer grab state). RECOVERY APPLIED: killed stale Xvfb + removed
+## /tmp/.X96-lock, relaunched tag tSYSSCR9c on FRESH DISPLAY :97 (port 55999).
+## Operational law banked: ALWAYS kill leftover Xvfb :96 + lock before
+## launching a :96 session, or launch on a fresh display number.
+
+## F30 — tSYSSCR-9 FIRE LANDED (tSYSSCR9c-a1, fresh Xvfb :97): ARM PIXEL
+## (569,254)surface = ROW-1 PLANET SPHERE (planets.shp rec44), NOT THE SHIP
+## OVERLAY. MEASURED 2026-12-02 16:16. ENTRY-GATE ok (23 star candidates on
+## fresh display — F29 fix works first try); star click (182,284); 8 ve fires,
+## screen diff 94712 (system view opened). FIRE CHAIN (ve#1/3/5/7, repeat per
+## pulse): eip_file 0x5ccf9 (blitter-family), code_stack file offs
+## ['0x14c75','0x32c2f','0x32aa2'] = THE T8 SPHERE-ROW CHAIN (0x14c75 marker);
+## clear pass between repaints = eip 0x5ea0d (212->0, stack 0x3296c/0x314e4/
+## 0x1651f). DECODE (scripts/tSYSSCR9_decode.py, file-verbatim match, proven on
+## t8 rec11 ground truth): esi row 0x40..0x220 MATCHES planets.shp rec44
+## file@135359 rec-offset 2407, 256B prefix EXACT, all four blit fires
+## identical. CONCLUSION: (1) t8 S3 sphere LAW RECONFIRMED ON ROW 1: row-1
+## sphere = planets.shp rec44 (row-0 was rec37 seed5), same 0x14c75->0x5ccf9
+## chain, repaint cycle clear(0x5ea0d,212->0)/blit(0x5ccf9,0->212) per pulse
+## click; record width ~96 so dest spans x496..592 y243..294 (arith-half law
+## 525+(37-96)/2=-29) — pixel (571,261) sits inside the SPHERE footprint, which
+## is why the "ship-arm" arm pixel hit sphere art. (2) THE F25/F26 "ship-art
+## box x496..591" PREDICTION WAS WRONG — that box is the big planet record's
+## reach, not overlay chrome; the row-1 overlay chrome (ship/pip) is NOT under
+## the coloured blob right of the sphere. S3b STAYS OPEN. NEXT ARM RULE: arm
+## OUTSIDE the row-1 sphere footprint (x496..592 y243..294) — candidates: row
+## left-edge sliver x500..523 y250..287 (grey/pip zone left of sphere reach)
+## and the row-fill boundary pixels; or arm the 0x50525-family status-list
+## ship-icon chain (t427 prior art BLIT #1 0x50525 BIG ART) with a pixel chosen
+## from a SHIP-list row, not the planet-list row. RUN ARTIFACTS:
+## work/r1/dbg-tSYSSCR9c-a1-20261202-161353 (wp_fires.json, MEM_FIRE*_SRC/
+## SRCHDR dumps, verdict.json rc=0).
