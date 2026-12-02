@@ -124,7 +124,14 @@ and 2025.02.01 predates the MCP protocol anyway. Route 2 executed sudo-free:
 - core=normal in the conf for watchpoint/stepping fidelity.
 - Expect heavy slowdown; budget wall time accordingly, and never let the scratch
   session inherit production's TL or autosave slot range.
-- First BPLM fire may be the 0x00-initialization artifact, not the writer.
+- BPLM ARTIFACT RULE (tSYSSCR-7b, refined): the arm-time stored value is the
+  LIVE pixel value at BPLM time, NOT 0 — so a first fire '00 -> v' is an
+  ARTIFACT only when the arm-time value was NONZERO (arm-time 0 means the
+  0->v change is REAL; key the filter on the recorded arm value, e.g.
+  Wp7.arm_val). Fire EIP = the insn AFTER the store: add the store's own
+  displacement to EDI (at 0x5ddb3 the store was [edi+1]). Return address =
+  the only dword in an esp+0x140 scan inside CODE linear [0x1d4000,0x242000)
+  (file = v - P0); a P0-relative range test false-matches data dwords.
 - Production :9 stays untouched; the user's Oct-29 campaign save is the
   md5-verified backup (RESUME.GAM.user-oct29), never the live RESUME.GAM.
 
