@@ -1107,7 +1107,7 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
 
-## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02)
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02)
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
@@ -1244,17 +1244,31 @@ through game.pal bit-replication; header text regression intact). RESIDUAL
 + the file-verified canvas quad, not a read of 0x5d5a1's origin arithmetic
 (0x5d5cd..0x5dd00 unread); every suns record provably lands inside the clip
 rect so the fit is exact where it matters.
-S3 list-row sphere art (tSYSSCR1 F16 native fit FAILED; tSYSSCR-3: vendor
-list-row blit CALL SITE CITED at 0x2cdcc — slot table [0x6fd44+2*state],
-selector 5*[planet+0x16]+[planet+0x14] (planets.shp 5*terrain+size law
-re-confirmed), scale pair 0x5555 = 1/3 FIXED-POINT via FUN_0005d5a1 (100-px
-frame x 0.38 = the measured 38-px sphere; scaled blitter law CITED, Ghidra
-entry guard 0x10000-passthrough); pixel match still unclosed: best exact
-23.2%/ramp-map 46.6% over all 55 records — the record identity/corpus match
-remains open; row law name-only shipped; docs/re/_wip_tSYSSCR3.md F6);
-tSYSSCR-5 adds: the 0x2cdcc leg did NOT fire on system-view entry/forced
-repaint (control leg fired 2x same session) — the list-row blit runs under a
-different dispatch path/message than view entry (docs/re/_wip_tSYSSCR5.md F8);
+S3 list-row sphere art — CLOSED BY MEASUREMENT + PORTED + PINNED +
+WITNESSED tSYSSCR-8 2026-12-02 (history: tSYSSCR1 F16 native fit FAILED;
+tSYSSCR-3 named the 0x2cdcc 1/3-scale site — THAT SITE IS REFUTED FOR LIST
+ROWS: it never fired (tSYSSCR-5 F8 + tSYSSCR-8 a4 run); the REAL painter is
+fn 0x14bc0 (system-view list row, called from the 0x16420 window-proc
+msg-0x1c01 repaint chain — same proc as the sun disc): fill 0x96 -> planets
+lib slot [0x6fd7e] -> rec 5*[pl+0x16]+[pl+0x14] -> centering helper 0x2fed0
+-> UNSCALED blit 0x5caac @0x14c70 (BPLM fire dbg-tSYSSCR8-a4 ve#1: eip in
+the 0x5d5a1-family blitter, stack table 0x3d79bc + file-off 0x7d42 =
+planets.shp rec 11 EXACTLY, esi source row == decoded rec-11 content row 11
+cols 17..28 BYTE-EXACT, dest cursor == surface (542,177)). LAW (docs/re/
+_wip_tSYSSCR8.md F7..F14): row rect {525,166+84i,562,203+84i} (fire stack
+esp+0x74..0x80 == t338 blob bbox EXACT); content top-left = rect origin +
+off, off = trunc-toward-zero half of (37 - rec dim) per axis (0x2ff3f form);
+SIZE VARIATION = THE RECORD BBOX (24/38/52/70-72/95-96 px quads, per-record
++-1/2 deviations real), NOT a scale. WITNESS: t338 OFFLINE row0 rec11
+(terr2 size1) @ (525,166) 0/1175 opaque-px mismatch + row2 rec31 @ (525,334)
+0/1119; LIVE PORT scripts/tSYSSCR8_witness.sh PASS (seed 5 row0 rec 37
+size2 52px dest (518,159) = law value, 2048/2048 = 1.000 px exact, name-text
+regression intact); pins tests/test_rowplanet_tsysscr8.cpp, suite 713/0.
+RESIDUAL (S3b, non-gating): t338 row 1 fits NO record at its law dest
+(best 386/443 noise) — the row-1 blob carries OVERLAY chrome drawn AFTER
+the sphere by the same fn (ship-row arm 0x14d07 at 0x14d07, owner-race pip
+0x53dd8 mode 2 gated [pl+0x57]!=0xff): the ship/pip overlay identities are
+a separate seam, the sphere law stands on rows 0/2 exact.
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder

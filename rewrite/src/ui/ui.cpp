@@ -4204,6 +4204,37 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         selected < int(camp.galaxy().stars.size()) &&
                         camp.starOwner(selected) == ag::kPlayer) {
                         const auto& s = camp.galaxy().stars[selected];
+                        // tSYSSCR-8 S3 SPHERE (law sysview.h +
+                        // docs/re/_wip_tSYSSCR8.md F7..F13): planets.shp
+                        // rec 5*terrain+size UNSCALED, content top-left =
+                        // (525+off(W), 166+84*i+off(H)), off = vendor arith
+                        // halve of (37-dim). Vendor fn 0x14bc0 order: fill ->
+                        // sphere -> name (sphere BEFORE text). Witness:
+                        // t338 row 0 rec11 0/1175 px, row 2 rec31 0/1119.
+                        const auto& ps = camp.planetAt(selected);
+                        const int srec = statusPlanetSelector(
+                            ps.terrainRow,
+                            ag::Campaign::sizeClassFor(ps.surfaceCells));
+                        if (srec >= 0 && kLibs[4].count() == 55) {
+                            const auto& r = kLibs[4].record(srec);
+                            blitShape(ren, kLibs[4], srec,
+                                      kSysRowRectX0 +
+                                          sysRowCenterOff(int(r.width)),
+                                      kSysRowRectY0 +
+                                          sysRowCenterOff(int(r.height)));
+                            static int sysRowLogged = -1;
+                            if (sysRowLogged != srec) {
+                                sysRowLogged = srec;
+                                std::printf("ui sysview row0 sphere rec %d "
+                                            "dest %d,%d size %dx%d\n",
+                                            srec,
+                                            kSysRowRectX0 +
+                                                sysRowCenterOff(int(r.width)),
+                                            kSysRowRectY0 +
+                                                sysRowCenterOff(int(r.height)),
+                                            int(r.width), int(r.height));
+                            }
+                        }
                         if (!s.planets.empty())
                             txt.draw(ren, 477, 147, s.planets[0].name, false,
                                      kSysNameGreen);

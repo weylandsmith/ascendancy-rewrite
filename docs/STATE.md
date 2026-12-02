@@ -233,48 +233,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-8 (D38 item 7 CONTINUATION — S3 LIST-ROW SPHERE ART, THE SAME
-0x5d5a1 + LIB-MGR MACHINERY tSYSSCR-7 MEASURED FOR THE SUN DISC). THE LAW
-IS HALF-IN-HAND: the vendor list-row blit CALL SITE IS CITED at 0x2cdcc
-(tSYSSCR-3 F3: slot table [0x6fd44+2*state], selector 5*[planet+0x16] +
-[planet+0x14] = 5*terrain+size, scale pair 0x5555 = 1/3 via FUN_0005d5a1;
-100-px planets.shp frames x 0.38 = the measured 38-px sphere at list row-0
-x525..562 y166..203 SURFACE). WHAT CLOSED SINCE: the b2 fire-decode
-playbook (BPLM core-pixel arm -> fire EIP = insn AFTER store -> esp+0x140
-code-range scan [0x1d4000,0x242000) file=v-P0 for the return addr -> call-
-site push order gives the arg map), the RAW-copy law (0x8458/0x8b008 are
-sub-pixel step-deltas, NOT palette maps — the t3 "record fit failed"
-census was score-model-fitted, not pixel-exact), and the CANVAS-ANCHOR
-PLACEMENT LAW (F17: canvas quad (149,149,75,75)-style header + signed bbox
-= anchor-relative; dest = origin + scale*anchor + scale*(L,T) — verified
-EXACT against the measured Vega core). THE TASK: (1) arm a BPLM pixel at
-the list-row-0 sphere core (surface (543,185)-ish = the measured 38-px blob
-centre; the BatListWnd rows are at 474,142-632,394, row-0 sphere x525..562
-y166..203 per tSYSSCR-3 F3 — ARM THE CORE, not the edge: b1-vs-b2 lesson)
-on a view-entry that has an owned planet in the list (seed 5 home star does;
-rig scripts/tSYSSCR7_session.py pattern, new run dir dbg-tSYSSCR8-a1);
-(2) decode the fire: expect ret-chain through 0x2cdcc; read the record
-pointer from the fire stack (the [0x9f10c] mgr pointer is heap — read it
-FROM THE STACK TABLE PTR, F16 law; the record table for planets.shp is a
-'1.10' blob in RAM like suns at 0x3bbb24 — scan save banks for magic+count
-55); (3) match fire-esi source bytes to walk_rows(planets.shp rec
-5*terrain+size) EXACTLY (the suns match method — byte-exact beats any fit
-score); (4) PORT: sysview list-row paint = planets.shp record
-5*[planet terrain]+size at scale 1/3 canvas-anchor law, pin the row-0
-landing vs the measured 38-px blob, witness on the port render. NAMED
-RISKS: the row blit may only fire when the list is non-empty AND the
-planet-screen state differs from system-view (tSYSSCR-5: 0x2cdcc did NOT
-fire on system-view entry — it is the STATUS-list painter; arm during
-STATUS-screen repaint instead, the 38-px measurement was row-0 of the
-PLANETS LIST which lives on the status screen x525..562 y166..203); the
-slot table [0x6fd44+2*state] was measured IDENTITY in saves (tSYSSCR-5) —
-if identity, selector = the record index directly. ORDERING: everything
-needed is in hand (rig, decode method, placement law, selector law); zero
-new RE risk beyond one fire decode; S5 (selection ring) needs a user
-capture (queued, not this task); S1/S2 need ship-model captures.
-BLOCKED PENDING USER RULING (do NOT re-derive, do NOT ship code for):
-tSEL-GREY / D38 item 1 — CLOSED AS A DERIVATION, OPEN AS A DECISION (law
-docs/re/planets-ui.md S21, ask row q8 on the ruling page; act ONLY on a
+NEXT tSYSSCR-9 (D38 item 7 CONTINUATION — S3b LIST-ROW OVERLAY CHROME: THE
+SHIP ROW + OWNER-RACE PIP; THE SPHERE LAW IS CLOSED, THE OVERLAY IS THE
+LAST UNNAMED PAINT IN FN 0x14bc0). tSYSSCR-8 CLOSED the row sphere
+(docs/re/_wip_tSYSSCR8.md F7..F14, pins test_rowplanet_tsysscr8.cpp,
+witness scripts/tSYSSCR8_witness.sh PASS 2048/2048) but left the t338 ROW-1
+RESIDUAL: row 1 (Icarus II, blob 91x84 — BIGGER than any size-1/2 record)
+fits NO planets.shp record at its law dest (best 386/443 = noise) because
+fn 0x14bc0 draws TWO MORE things after the sphere: (a) THE OWNER-RACE PIP —
+call 0x53dd8 mode 2 ebx 4 gated [pl+0x57] != 0xff (raceflag.shp analog: the
+status-list BLIT #3 uses slot [0x6fd84] = raceflag rec species, t427); (b)
+THE SHIP ROW — arm at 0x14d07 keyed by [pl+0x54]>>16 = ship-kind index into
+slot table [0x6fd60] (t3 banked the slot; the LIBRARY behind [0x6fd60] is
+UNNAMED — that is the task). THE TASK: (1) static — read fn 0x14bc0
+0x14d07..0x14d80 fully (the ship-row arm loop: how many ships, per-ship
+record selector, dest offsets relative to the row rect) and 0x14c75..0x14d07
+(the pip call args: which slot, which dest); resolve slot [0x6fd60] to a
+shape library by save-bank scan (the t377 bank planets-table method: scan
+for '1.10' magic + record-count census + byte-identity vs an extracted
+extracted/ascend01/data/*.shp — candidates 16battle.shp / 10status.shp;
+the status-list ship icons are the prior art t427 BLIT #1/#2/#3 law);
+(2) BPLM — re-run the t8 rig (scripts/tSYSSCR8_session.py, a4 rc=0
+template; BREAK lottery ~50%, budget 5 attempts) armed at the t338 row-1
+OVERLAY pixel (row-1 rect {525,250,562,287} + the overflow x500..590 y227..
+310 — arm a pixel OUTSIDE the sphere rect that the overlay paints, e.g.
+(515,240) — the sphere CANNOT touch it, so any fire IS the overlay); decode
+fire stack -> lib base + record + dest per the t8 playbook (P0=0x1bf450,
+file = v - P0); (3) MATCH fire-esi bytes to the decoded record EXACT (walk_
+rows_FIX); (4) PORT if closed (sysview.h row-overlay constants + ui.cpp
+paint order fill->sphere->pip->name->ships) + pins + witness. NAMED RISKS:
+the t338 row-1 ships belong to an NPC-owned planet — if the pip/ship paints
+are GATED on ownership the rig's seed-5 home row may paint NOTHING (arm the
+row of an OWNED planet with ships; the t8 rig's seed-5 system view row 0 is
+player-owned); the ship-row arm may iterate a SHIP LIST that is empty in
+the vendor capture state (then the fire simply does not land — bank the
+negative and name the state requirement). ORDERING: this is the last
+unnamed paint in the fn-0x14bc0 chain (everything else in the row is
+closed); S1/S2/S5 need USER captures (ship-selected view, header emblem
+state, selection ring) — queued not this task; tSEL-GREY stays BLOCKED
+PENDING USER RULING (do NOT re-derive, do NOT ship code for; act ONLY on a
 `USER: ADJ D38-1 selected tile` block).
 ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if D38 rows close):
 the "(Self Managed)" auto-research UI toggle (vendor 0x479a5 + slot 0x81;
@@ -284,6 +281,43 @@ sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-8 2026-12-02 (D38 ITEM 7 PART 8 — S3 LIST-ROW SPHERE LAW
+CLOSED BY MEASUREMENT, PORTED, PINNED, LIVE-WITNESSED; THE 0x2cdcc 1/3-SCALE
+ROUTE IS DEAD FOR LIST ROWS). (1) THE FIRE: BPLM run dbg-tSYSSCR8-a4-
+20261202-113706 rc=0 (attempts a1-a3 lost the BREAK lottery, a4 landed):
+armed surface (542,177) = row-0 sphere core; the FIRE IS THE UNSCALED
+BLITTER 0x5caac-FAMILY CALLED 0x14c70 FROM LIST-ROW PAINTER FN 0x14bc0
+(window proc 0x16420 msg-0x1c01 repaint chain, same proc as the sun disc) —
+NOT the 0x2cdcc 1/3-scale site (t5 F8 + this run: 0 fire there; the t3
+"100-px frame x 0.38" numerology is DEAD). Fire stack: table 0x3d79bc +
+file-off 0x7d42 = planets.shp REC 11 EXACTLY (terr2 size1); fire-esi source
+row == decoded rec-11 content row 11 cols 17..28 BYTE-EXACT; dest cursor
+edx = surface (542,177). (2) THE LAW (wip F7..F13): row rect
+{525,166+84i,562,203+84i} SCREEN (fire stack esp+0x74..0x80 == the t338
+blob bbox EXACT); content top-left = rect origin + off, off =
+trunc-toward-zero half of (37 - rec dim) per axis (0x2ff3f arith-halve form;
+off(24)=+6 off(38)=0 off(52)=-7 off(72)=-17 off(96)=-29); SIZE VARIATION =
+THE RECORD BBOX (planets.shp quads 24/38/52/70-72/95-96, per-record +-1/2
+deviations REAL — port uses the record's own w/h), NOT a scale. FN 0x14bc0
+ORDER: fill 0x96 -> sphere -> owner pip 0x53dd8 mode2 ebx4 gated [pl+0x57]
+-> name text 0x2fb38 y=rect.y0+19 (= measured 147) -> ship-row arm 0x14d07
+(slot [0x6fd60] by [pl+0x54]>>16). (3) WITNESS: t338 OFFLINE row0 rec11 @
+(525,166) 0/1175 opaque-px mismatch + row2 rec31 @ (525,334) 0/1119 (unique
+fits in +-4 sweeps); LIVE PORT scripts/tSYSSCR8_witness.sh PASS (seed 5
+row0 rec 37 size2 52px dest (518,159) == law value, 2048/2048 = 1.000 px
+exact vs decoded rec37 through game.pal, name-text regression intact).
+(4) THE PORT: sysview.h kSysRowRectX0/Y0/Pitch/RectExtent +
+sysRowCenterOff(); ui.cpp BatListWnd block paints blitShape(libs[4]
+planets.shp, statusPlanetSelector(terrainRow, sizeClassFor(surfaceCells)))
+UNSCALED at (525+off(W), 166+off(H)) BEFORE the name text; pins
+tests/test_rowplanet_tsysscr8.cpp (4 tests; suite 713/0). (5) RESIDUAL
+S3b (NON-GATING, now the NEXT ACTION): t338 row 1 (Icarus II) fits NO
+record at its law dest (386/443 noise) — the row-1 blob is the sphere PLUS
+OVERLAY CHROME (ship row / owner pip) drawn after the sphere by the same
+fn; overlay identities unnamed. (6) LEDGER: OQ-SYSSCR header updated (S3
+CLOSED + PORTED). GATE_EXIT=0, LEDGER AUDIT OK.
+
 
 LANDED tSYSSCR-7C 2026-12-02 (D38 ITEM 7 PART 7C — THE SUN-DISC LAW IS
 PORTED, PINNED, MUTATION-VERIFIED AND LIVE-WITNESSED; THE F16 DEST-ORIGIN

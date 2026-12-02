@@ -192,6 +192,7 @@ add_executable(run_tests
   tests/test_sysview_t410.cpp
   tests/test_sysfield_tsysscr2.cpp
   tests/test_sundisc_tsysscr7.cpp
+  tests/test_rowplanet_tsysscr8.cpp
   tests/test_maplook_t411.cpp
   tests/test_raceintro_t412.cpp
   tests/test_introspeckle_t424b.cpp

@@ -309,4 +309,31 @@ inline constexpr int kSysSunScreenDy = 7;
 // (482,20) size 17x18, core screen (489,22)).
 Pt sysSunDiscAnchor();
 
+// tSYSSCR-8 (docs/re/_wip_tSYSSCR8.md F7..F13): SYSTEM-VIEW LIST-ROW PLANET
+// SPHERE (S3 CLOSED BY MEASUREMENT). BPLM fire dbg-tSYSSCR8-a4 (ve#1, eip
+// 0x5d5a1-family unscaled blit 0x5caac called 0x14c70 from list-row painter
+// fn 0x14bc0): the row sphere is planets.shp RECORD 5*terrain+size drawn
+// UNSCALED (the t3 "100px x 0.38" 1/3-scale numerology at 0x2cdcc is a
+// DIFFERENT painter — it never fired at a list row). DEST LAW: row rect
+// {525, 166+84*i, 562, 203+84*i} SCREEN coords (row-0 rect == the t338
+// blob bbox EXACTLY, fire-stack esp+0x74..0x80 {203,562,166,525}); content
+// top-left = rect origin + centering off, off = trunc-toward-zero half of
+// (rect-extent 37 - record dim) per axis (vendor 0x2ff3f form
+// (dd-(dd>>31))>>1): off(24)=+6 off(38)=0 off(52)=-7 off(72)=-17 off(96)=-29.
+// SIZE VARIATION IS THE RECORD BBOX (24/38/52/70-72/95-96 px quads; the
+// +-1 per-record deviations are REAL — use the record's own w/h, never a
+// class constant). WITNESS (t338 capture, offline, 2026-12-02): row 0 rec11
+// (terr2 size1) dest (525,166) 0/1175 opaque-px mismatch; row 2 rec31
+// (terr6 size1) dest (525,334) 0/1119. Row 1 residual = ship-row overlay
+// chrome drawn AFTER the sphere by the same fn (ship arm 0x14d07) — seam
+// S3b, does not gate this law.
+inline constexpr int kSysRowRectX0 = 525;
+inline constexpr int kSysRowRectY0 = 166;
+inline constexpr int kSysRowPitch = 84;      // name bands 147/231/315 (F12)
+inline constexpr int kSysRowRectExtent = 37; // x1-x0 == y1-y0 (fire stack)
+inline int sysRowCenterOff(int dim) {
+    const int dd = kSysRowRectExtent - dim;
+    return (dd - (dd >> 31)) >> 1;  // vendor arith halve (F10)
+}
+
 }  // namespace ascend::ui
