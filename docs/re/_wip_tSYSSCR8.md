@@ -1251,3 +1251,72 @@ all three fields are already named in F20/F23), and arm at the pip dest
 ## [+0x54]>>16==0). SECOND LEG (cheap, same run): after the Icarus-style row
 ## click, ONE MORE repaint click then watch ship_arm for the build-slot
 ## mode-0 row (the F48 second-writer consequence).
+
+## F50 — t9G RUN dbg-tSYSSCR9gA-a1-20261203-021902 (rc=0, FIRST ATTEMPT):
+## THE SHIP ARM 0x14d07 FIRES AT THE CRELL VIEW ENTRY, esi = SHIP-TABLE
+## REC33 — WITNESS CAPTURED; THE ORACLE SCAN PIP-ID TECHNIQUE WORKS.
+(1) PRE-RUN OFFLINE (F50a/b in _wip_tSYSSCR9g.md): rest-camera projection
+pip-ID REFUTED (1/24 match; camera not at rest); F49 ship census RE-VERIFIED
+verbatim on the t9F a3 save (rec33 owner0 kind4 sysptr 0x256945=Crell).
+(2) PIP ID (NEW TECHNIQUE, leg-free): star_candidates() deterministic list
+(23 cands this session) clicked NEAREST-FIRST, each entry confirmed by the
+AUTOSAVE ORACLE (new .sav newer than click -> DAT_43504 name): Vega(182,284),
+Phoebe(274,353), Fomalhaut(337,243), Crimea(346,317), Mukwonago(231,401),
+Delphinius(345,199), Atropos(324,170), Corpuscle(365,218), Gravitus(257,424),
+Barataria(389,328), Terpsichore(337,145), Smorgasbord(421,269), Elwyssen(428,
+310), Tonklinus(302,93), **CRELL = (377,124)** at candidate #19 (diff 94740,
+oracle DAT_43504=0x256945 'Crell'). 5 candidates diff~300-400 = non-entries
+(lane-endpoint annuli). Whole scan ~2.5 min leg-free, escape_to_map ladder
+clean every time.
+(3) ARMED CRELL ENTRY (legs fn_entry/ship_arm/mode_setter; entry PROVEN
+viewentry_diff 94740 + oracle Crell before AND after):
+  ve#0 mode_setter 0x32ee0 mode ebx=0x0 SIGN-CLEAR idx=0 eax=0xfdbf40(list)
+    chain ret 0x1683d = **LOOP A SHIP-ROW SETTER** (0x16823-38 call site, the
+    F46 ship-mode writer — FIRST LIVE CONFIRMATION); caller-side edi AT THE
+    CALL STILL HOLDS 0x27ee37 = THE SHIP RECORD (prologue not yet run).
+  post-rearm fn_entry 0x14bc0 ebx=0x80000001 edx=0x2701d4='Crell II' chain
+    ret 0x32aa2<-0x88820<-0x168b9 = planet row idx1 painter (sphere arm).
+  ve#1 STUCK-GUARD BREAK landed eip=0x1d4157 = P0+0x14d07 **ship_arm BP**:
+    esi=0x27ee37 rec58=4 chain ret 0x32c2f<-0x32aa2<-0x88820<-0x168b9 = THE
+    SHIP ARM AT VIEW ENTRY (same painter loop, ship call-site 0x32c2f).
+    pty census ship_arm=0 — RE-ARM LOTTERY LOWER BOUND (F48 note holds): the
+    BP 0160:1D4157 was armed (mcp-pty REQ 8) and the BREAK landed exactly on
+    it = the fire was pending; census under-counts, banked stop is genuine.
+  row#0 click fn_entry ebx=0x80000001 edx=0x2701d4 Crell II chain 0x33299
+    (vtable painter, planet row); row#1 fn_entry ebx=0xffffffff edx=0x2701d4
+    chain 0x164f3 (msg-pump repaint, mode word -1 = un-set slot).
+  ROW LIST AT CRELL = [ship row idx0 (mode 0, F46 LOOP A), Crell II planet
+  row idx1] — Crell I absent (row list keeps own-race planets; Crell I was
+  planet[0] 0x270159 — only 2 rows painted in windows; honest note).
+(4) esi RECORD VERIFIED OFFLINE (a1 save 52.sav, ship_array_law base
+0x27c11d member-space): esi 0x27ee37 + 0x88 = 0x27eebf = base+33*0x162 =
+rec33 EXACTLY: [+0x54]>>16 = 0 = race byte ds:0x7458e (=0 at linear
+B+0x82bb0+0x7458e=0x2b6616 — the rig's ship=False was a RACE-BYTE READOUT
+BUG: rig read P0+0x7458E (code-seg space, garbage 205); ds datum = B+OFF+
+0x7458e = 0 -> is_ship_record TRUE by the F46 gate), [+0x58]=4 kind, [+0x59]
+= 0x256945 Crell, [+0x10] design 12, [+0x88]=1 (>0 -> F25 OWN-row gate: team
+block +0x800 branch 'flag=-1 own' path per 0x14d3a race==byte[0x7458e]),
+[+0x8c]=0x28 [+0x98]=0x28 (branch 0x14e13 [rec+0x8c]*4 vs [rec+0x98] ->
+EQUAL path), [+0xa7]=0x03c47000 -> byte3 = SHIP-ART RECORD INDEX 3 (F25:
+recidx=byte3([rec+0xa7]) into smship table via 0x2fed0), T17[race]=
+byte[0x12e17+0]=19 (≠0,≠0xd -> +0x600 team-block branch per F25).
+(5) F25 CHROME BRANCH DECODED FOR REC33: own-row (race match) -> 0x5cf96
+TRANSLATED blit, team block [0x48c33]+0x600 (T17=19), content-centering via
+0x2fed0(recidx=3), then pip 0x53dd8 mode2 ebx4 ecx=race + name text +
+shipicon column (slot [0x6fd8a]=35). PORT TARGET = this branch (sysview.h/
+ui.cpp t8 pattern).
+(6) PHASE 3 (Icarus build-slot mode-0 repaint probe) SKIPPED — ship_arm
+already banked (rig gate fired=True). The F48 second-writer question stays
+open-but-demoted (non-gating; the ship arm is witnessed without it).
+NEXT: PORT the ship-row arm per F25 + this witness; pin; then S3b closure
+paragraph. Rig fix: RACE_BYTE_LINEAR must be B+OFF+0x7458e (ds base), not
+P0+0x7458e (fixed in scripts/tSYSSCR9g_session.py).
+
+## F51 — t9G REPLICATION dbg-tSYSSCR9gB-a1-20261203-024148 (rc=0, 2/2):
+## IDENTICAL FIRING with the FIXED race-byte readout — ship_arm esi=0x27ee37
+## rec58=4 ship=TRUE (owner>>16 == race ds:0x7458e read via save ds base).
+Same scan (Crell = candidate #19 (377,124)), same ve#0 mode_setter ebx=0
+chain ret 0x1683d (LOOP A), same ve#1 ship_arm chain ret 0x32c2f, same
+planet-row fn_entry Crell II ebx=0x80000001. THE CRELL SHIP-ROW WITNESS IS
+REPRODUCIBLE 2/2. (a1's ship=False was ONLY the rig race-byte bug; the
+record fields verified offline on a1's own 52.sav match B exactly.)

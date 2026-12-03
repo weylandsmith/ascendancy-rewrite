@@ -1771,3 +1771,15 @@ Vega or Icarus for ship_arm. The live sign-clear mode writer IS the third
 site 0x16c0d (build-slot-array arm in fn 0x16741's mode-2 branch, fires on
 row click, chain ret 0x16c12). LIVE witness route = CRELL system view
 (t9G), or a repaint AFTER the mode-0 build-slot write.
+
+tSYSSCR-9G (2026-12-03, docs/re/_wip_tSYSSCR8.md F50a) REFUTES rest-camera
+projection as a pip-identification route: the t416 rest pinhole (standoff
+1500 zoom 35) maps only 1/24 green-annulus candidates to its nearest star
+(the two VERIFIED pip<->star pairs t308 Vega/Icarus are both off-model by
+tens of px — the RESUME.GAM camera basis is NOT at rest). WORKING ROUTE
+(reusable): leg-free ORACLE SCAN — click star_candidates nearest-first,
+confirm each entry via the autosave oracle DAT_43504 name (new .sav newer
+than the click), escape_to_map between misses (scripts/tSYSSCR9g_session.py;
+15 stars named in ~2.5 min, Crell found at candidate #19 (377,124)). The
+t9G CRELL witness itself CONFIRMS route (the CRELL system view) from the
+t9E/9F entry above: ship_arm 0x14d07 FIRED 2/2 with esi = ship rec33.

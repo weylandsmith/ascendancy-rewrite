@@ -1419,6 +1419,33 @@ check 'Crell') armed fn_entry/ship_arm/mode_setter — EXPECT LOOP A
 mode_setter SIGN-CLEAR + fn_entry ebx sign-clear + ship_arm FIRE esi=ship
 record; second leg: repaint AFTER the row click to test the build-slot
 mode-0 row against the ship arm. F48/F49: docs/re/_wip_tSYSSCR8.md.
+S3b PROGRESS tSYSSCR-9G (2026-12-03, BPX RUN rc=0 FIRST ATTEMPT — THE SHIP
+ARM 0x14d07 IS WITNESSED FIRING AT THE CRELL VIEW ENTRY WITH esi = THE
+PLAYER SHIP RECORD; ROW STAYS OPEN (PORT PENDING), WITNESS CLOSED): rig
+scripts/tSYSSCR9g_session.py (legs fn_entry/ship_arm/mode_setter; NEW
+leg-free ORACLE-SCAN pip identification — star_candidates nearest-first +
+autosave-oracle DAT_43504 name per entry, 15 stars named in ~2.5 min, CRELL
+PIP = (377,124) candidate #19, entry PROVEN diff 94740 + oracle 'Crell'
+0x256945 before/after; rest-camera projection pip-ID REFUTED offline first,
+1/24 match, camera not at rest — F50a in docs/re/_wip_tSYSSCR9g.md). LIVE
+(dbg-tSYSSCR9gA-a1-20261203-021902, F50 in _wip_tSYSSCR8.md): mode_setter
+ebx=0x0 SIGN-CLEAR idx=0 chain ret 0x1683d = LOOP A SHIP-ROW SETTER FIRST
+LIVE CONFIRMATION (caller edi still holds the ship record 0x27ee37);
+ship_arm 0x14d07 FIRED with esi=0x27ee37 chain ret 0x32c2f<-0x32aa2<-
+0x168b9 = the SAME painter loop ship call-site; esi VERIFIED OFFLINE =
+ship-table rec33 (member 0x27eebf = base 0x27c11d + 33*0x162; [+0x54]>>16=0
+=race ds:0x7458e=0, [+0x58]=4, [+0x59]=0x256945 Crell, design [+0x10]=12,
+[+0x88]=1>0 OWN-row gate, [+0x8c]=[+0x98]=0x28, [+0xa7] byte3=3 = F25
+SHIP-ART RECORD INDEX, T17[race]=byte[0x12e17]=19 -> team block +0x600
+branch); planet row idx1 = Crell II 0x2701d4 (ebx=0x80000001 both paints).
+RACE-BYTE RIG BUG FIXED (rig read P0+0x7458E code-seg garbage; ds datum =
+B+0x82bb0+0x7458e=0 — is_ship_record TRUE by the F46 gate, verified offline
+on the run's own autosave 52.sav). pty_census ship_arm=0 = RE-ARM LOTTERY
+lower bound (F48 note; BP 0160:1D4157 armed REQ 8, BREAK landed ON it).
+NEXT: PORT the ship-row chrome arm per F25 (own-row translated blit 0x5cf96,
+team block [0x48c33]+0x600, recidx=byte3([rec+0xa7])=3 via 0x2fed0, pip
+0x53dd8 mode2 ebx4 ecx=race, name text, shipicon column slot [0x6fd8a]) +
+pins + witness; F48 build-slot mode-0 repaint question demoted non-gating.
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder
