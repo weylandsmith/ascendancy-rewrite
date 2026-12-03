@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-03T03:00
+updated: 2026-12-03T04:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,54 +233,96 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9H (D38 item 7 CONTINUATION — PORT THE SHIP-ROW CHROME ARM
-(F25 + THE t9G WITNESS) INTO rewrite/src/ui/sysview.{h,cpp}, PIN, WITNESS).
-WHY THIS ORDER: t9G (2/2 runs dbg-tSYSSCR9gA-a1 + dbg-tSYSSCR9gB-a1,
-docs/re/_wip_tSYSSCR8.md F50/F51) WITNESSED THE SHIP ARM FIRING: at the CRELL
-view entry (pip (377,124), oracle 'Crell' 0x256945) mode_setter 0x32ee0 fired
-ebx=0x0 SIGN-CLEAR idx=0 chain ret 0x1683d (LOOP A FIRST LIVE CONFIRMATION)
-and ship_arm 0x14d07 fired esi=0x27ee37 = ship-table rec33 (member 0x27eebf;
-[+0x54]>>16=0=race, [+0x58]=4, [+0x59]=0x256945, design [+0x10]=12,
-[+0x88]=1>0, [+0x8c]=[+0x98]=0x28, [+0xa7] byte3=3, T17[race]=byte[0x12e17]
-=19) chain ret 0x32c2f<-0x32aa2<-0x168b9. THE WITNESS EXISTS — the row's
-remaining closure work is the PORT per the t8 pattern.
-THE TASK (offline port + pins + one witness render, budget ~3 probes):
-(1) READ F25 (docs/re/_wip_tSYSSCR8.md F25 + F50(5)) + sysview.h S3/S3b seam
-    comments; implement the ship-row arm for a row whose ship record is
-    present: own-row gate (race==current race OR contact>0 -> flag -1);
-    TRANSLATED blit 0x5cf96 team block [0x48c33]+0x600 branch (T17=19:
-    neither 0 nor 0xd), content-centering via 0x2fed0 (table, recidx=
-    byte3([rec+0xa7]), dest = row-rect origin + trunc-half per axis, t8
-    centering law), pip 0x53dd8 mode2 ebx4 ecx=race, name text y=[esp+0x60]
-    +0x34, shipicon.shp pip column slot [0x6fd8a]=35 rec 0x11 x=x0+5*i count
-    cap 10. NON-OWN path 0x14f07 unscaled 0x5caac raw smship blit.
-(2) DATA PATH: the port has NO per-ship state (t256c GAP ROW 16, sysview.h
-    :90) — the ship-row list entry must come from whatever ship data the
-    rewrite DOES carry (Campaign ships at stars? check ships.md S23/OQ-019
-    boundary). IF the rewrite has no ship-at-star model, the honest port
-    shape is: sysview row list = [own ships at star (from whatever ship
-    list exists), own-race planets...] with the ship chrome drawn from a
-    SHIP-ART RECORD INDEX field; document the seam where design->smship
-    recidx mapping is uncited ([rec+0xa7] byte3 semantics design 12 -> art 3
-    is NOT yet decoded — do NOT invent the mapping; ship art 0x2fed0 table
-    identity IS cited via F25).
-(3) PIN: test_rowship_tsysscr9h.cpp — row-mode table law (mode sign selects
-    arm, F46), own-row gate truth table, centering law on the measured rec33
-    values (recidx 3, rect {525,166,562,203}), mutation-verify.
-(4) WITNESS: render the port's Crell-equivalent row vs the t9G-a1 screenshot
-    work/r1/dbg-tSYSSCR9gA-a1-*/11_cre... (grab 11_* in that dir) — pixel
-    diff ONLY over the row-1 chrome rect; honest-negative allowed (seam).
-DO NOT re-run the capture loop (witness banked 2/2). DO NOT re-drive Vega/
-Icarus (REFUTED-ROUTES (i)/(ii)). DO NOT re-derive F25/F46. F48 build-slot
-mode-0 repaint question = demoted non-gating (only if 9H closes early).
-S1/S2/S5 need USER captures (queued). tSEL-GREY stays BLOCKED PENDING USER
-RULING.
+NEXT tSYSSCR-9I (D38 item 7 CONTINUATION — CLOSE S3b RESIDUE R1: DUMP THE
+TEAM-COLOUR TRANSLATION BLOCK [0x48c33]+0x600 LIVE AT THE SHIP-ARM FIRE,
+VERIFY IT AGAINST THE t9G WITNESS PIXELS OFFLINE, PORT THE TRANSLATION).
+WHY THIS ORDER: t9H (this session) PORTED the ship-row arm (law + pins +
+live-render witness PASS 8/8) but left R1 (docs/OPEN-QUESTIONS.md S3b t9H
+paragraph): the vendor own-row path blits through the 256-byte team block
+[0x48c33]+0x600 (RUNTIME heap, zero in every banked save tPF3 F6), so the
+port draws RAW art and the t9G-a1 witness fit caps at consensus 0.25
+(F53/F54 in docs/re/_wip_tSYSSCR8.md). THE BLOCK IS READABLE LIVE: the t9G
+rig already BREAKS ON ship_arm 0x14d07 (esi=rec33) — add ONE memory-read leg
+(mcp-pty read of [0x48c33] then +0x600..0x700, ds-linear = B+0x82bb0+off per
+the t9G race-byte law) at the SAME stop; the block is ALREADY SET before the
+0x5cf77 install call (0x14ed7 pushes [0x48c33]+0x600, the install precedes
+the blit — read at the 0x14d07 stop is valid only if the block was installed
+by an earlier paint; IF the block at the 0x14d07 stop is stale/zero, re-arm
+the BP at 0x14f00 (post-0x5cf77-install, pre-blit) and read there — the rig
+supports re-arms, t9G ran 2/2 deterministic (oracle-scan Crell pip (377,124)
+candidate #19, same flood order)). OFFLINE THEN: per-src-index modal mapping
+of smship19 rec3 source indices -> witness pixels at the law dest (471,320)
+row 2 (scripts/tSYSSCR9h_rowfit.py already computes the per-src modal
+table; the dumped block must EXPLAIN >=90% of classifiable px, else name the
+residual honestly); if it does, PORT the translation (dst = block[src] per
+0x5cf96 — verify the direction 0x5cf77/0x5cf96 args first, capstone) and
+re-run tSYSSCR9h_witness.sh expecting >=0.95 pixel match on the RAW->
+TRANSLATED render path (port-side: apply the captured table only to the
+ship-row arm; the table itself becomes cited data with the live-capture
+provenance, like the t423 ramp tables). Budget ~1 live run + offline work.
+FALLBACKS IN ORDER: (1) if the block read shows the 0x600 block is NOT the
+ship-row table (0x5cf77 semantics differ), read [0x48c33]+0/0x300/0x800/
+0x1600 too and fit each; (2) R3 shipicon pip-column x-form via capstone
+0x53e58 disasm (offline, cheap, but secondary to R1); (3) F48 build-slot
+mode-0 repaint question stays DEMOTED non-gating. DO NOT re-run the Crell
+oracle-scan legs without adding the memory-read leg (pure re-run wastes the
+iteration). DO NOT re-drive Vega/Icarus (REFUTED-ROUTES (i)/(ii)). S1/S2/S5
+need USER captures (queued). tSEL-GREY stays BLOCKED PENDING USER RULING.
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
 sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
 
+LANDED tSYSSCR-9H 2026-12-03 (D38 ITEM 7 PART 9H — THE SHIP-ROW ARM IS
+PORTED: sysview.h SHIP-ARM LAW BLOCK + ui.cpp ROW-LIST REWIRE + 6 MUTATION-
+VERIFIED PINS + LIVE-RENDER WITNESS PASS 8/8; S3b STAYS OPEN WITH 4 NAMED
+RESIDUES R1..R4).
+(1) OFFLINE LAW PORT (capstone re-verified 0x14bf2/0x14d3a/0x14dbb..0x14ffc
+this session, work/ascend_restored.bin): sysRowIsShip (test sign/je 0x14d07:
+mode>=0 SHIP arm, sign-set planet arm — the t9F ebx=-1 repaint painted the
+PLANET row, so -1 is sign-SET planet-side, NOT 'unset ship slot' as F46
+glossed), systemRowList (F46 LOOP A ships-first then LOOP B own-race planets;
+port data path = the t256c GAP-ROW-16 seam fleet from==star, NO invented
+per-ship state), sysShipRowOwn (0x14d3a race||contact, contact fn 0x4aa84
+UNREAD -> Campaign::playerKnows named seam), sysShipBlit team-block selector
+(!own RAW / +0x1600 / +0x300 T17==0 / RAW T17==0xd / +0x600; witness rec33
+(1,0x28,0x28,T17=19)->+0x600 = live 0x14e06 fallthrough), sysShipT17 (the
+F24 stride-494 table, 21 values 4-save unanimous), sysShipRowDest (the SAME
+0x2fed0 centering as the planet row), kSysShipArtRecIdx=3 (rec33
+[rec+0xa7]>>24 WITNESS CONSTANT — design->art mapping UNDECODED, NOT
+invented), pip constants pitch 5/cap 10 (0x14fd5/0x14fdd). ui.cpp: the
+system-view row loop is now the F46 row list (planet rows keep the t8 sphere
+law at row-index-pitch 84; ship rows draw smship{kShipShapeFile[race]} rec 3
+RAW at sysShipRowDest; name band y=147+84*row law shared).
+(2) GEOMETRY WITNESS vs the VENDOR grab (scripts/tSYSSCR9h_rowfit.py NEW, on
+dbg-tSYSSCR9gA-a1 79_crell_after.png): smship19 rec3 = 145x65 (bbox
+-77,-42,67,22), law dest row2 (471,320) — blob LEFT EDGE x471 EXACT, whole-
+interior dx/dy modal-consensus scan put the law dest at the GLOBAL MAXIMUM
+(0.2515 vs next 0.124). THE GRAB ALSO CORRECTS F50: it shows THREE rows
+(Crell I/Crell II/'Escutcheon B'+ship+shipicon pip column, ship at band idx2,
+name band y315..322=147+168) = a post-scroll state, NOT the entry-paint
+[ship 0, Crell II 1] of the mode trace; dest law is row-parametric so it
+holds either way (F54). COLOUR: no single-index mapping fits (hull-ramp
+raw-identity 26/2344; consensus 0.25) — team block [0x48c33]+0x600 is
+runtime heap, NOT recoverable offline: R1 NAMED, port draws RAW.
+(3) LIVE-RENDER WITNESS scripts/tSYSSCR9h_witness.sh PASS 8/8 (seed 5, new
+--dbg-fleet-home hook = witness-only instrumentation, --dbg-res precedent:
+one player ship AT home, since fleet_ is transit-only and cleared every
+turn): log 'ui sysview row0 ship art smship19 rec 3 dest 471,152 145x65',
+RAW rec3 5967/5967 = 1.000 opaque-px match at the law dest, planet row
+shifted to row 1 (name band y231 green), row-0 name band empty (no ship-name
+datum = R4). t8 WITNESS RE-RUN PASS (row0 sphere 2048/2048) — the row-loop
+rewire did NOT regress the planet path (seed-5 fleet empty by default).
+(4) PINS test_rowship_tsysscr9h.cpp (6 tests, mutation-verified x3: mode
+>0-vs->=0, own-gate &&-vs-||, dest W/H swap each broke exactly its own pin);
+t8 rowplanet_paint_wiring pin retargeted for the row-index rewire; suite
+720/0. Ledger: OQ-SYSSCR S3b t9H paragraph appended (residues R1 team-block
+colour / R2 design->art-recidx / R3 shipicon pip column x-form-in-0x53e58 +
+rec 0x11 not in extracted lib / R4 per-ship name datum). NEXT t9I = R1:
+memory-read leg on the t9G rig reads [0x48c33]+blocks LIVE at the ship_arm
+stop, fit offline vs the witness, port the translation if >=90% explained.
+GATE_EXIT=0, LEDGER AUDIT OK, LEDGER INDEX OK.
 LANDED tSYSSCR-9G 2026-12-03 (D38 ITEM 7 PART 9G — THE SHIP ARM 0x14d07 IS
 WITNESSED FIRING: CRELL VIEW ENTRY, esi = PLAYER SHIP RECORD rec33, LOOP A
 MODE SETTER SIGN-CLEAR CONFIRMED LIVE — WITNESS CLOSED 2/2, ROW STAYS OPEN

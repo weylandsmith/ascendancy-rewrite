@@ -135,13 +135,16 @@ TEST(rowplanet_paint_wiring_tsysscr8) {
         CHECK(name != std::string::npos && pos < name);
     }
     // Selector wired from terrainRow + sizeClassFor(surfaceCells), and the
-    // dest uses the law constants (not literals).
-    CHECK(ui.find("statusPlanetSelector(\n                            ps.terrainRow,") !=
+    // dest uses the law constants (not literals). tSYSSCR-9h UPDATE: the
+    // row block moved into the systemRowList loop (row index variable, the
+    // F46 [ships..., planets...] list) — the pin tracks the rewired call.
+    CHECK(ui.find("statusPlanetSelector(\n                                    ps.terrainRow,") !=
           std::string::npos);
     CHECK(ui.find("kSysRowRectX0 +") != std::string::npos);
-    CHECK(ui.find("sysRowCenterOff(int(r.width))") != std::string::npos);
+    CHECK(ui.find("sysRowCenterOff(\n                                                      int(r.width))") !=
+          std::string::npos);
     // Witness log statement present and live.
-    const std::string logStmt = "\"ui sysview row0 sphere rec %d \"";
+    const std::string logStmt = "\"ui sysview row%d sphere \"";
     const size_t lp = ui.find(logStmt);
     CHECK(lp != std::string::npos);
     if (lp != std::string::npos) {

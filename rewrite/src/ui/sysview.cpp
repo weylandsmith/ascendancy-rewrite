@@ -184,4 +184,30 @@ Pt sysSunDiscAnchor() {
     return Pt{ax + kSysSunScreenDx, ay + kSysSunScreenDy};
 }
 
+// tSYSSCR-9 (F46 LOOP A/B population law, live-confirmed 2/2 at the CRELL
+// entry t9G: ship-mode setter idx0 THEN planet rows; the vendor list is
+// [own ships..., own-race planets...]). Port data path = the t256c GAP-ROW-16
+// seam: a fleet entry with from==star && owner==kPlayer is the port's only
+// representation of "own ship at this star" (ShipInTransit is the entire
+// ship state; the vendor's kind-4 at-station records have no richer port
+// analogue — named seam, never stubbed with invented per-ship state).
+std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
+                                  int star) {
+    std::vector<SysRow> out;
+    const auto& g = camp.galaxy();
+    if (star < 0 || star >= int(g.stars.size())) return out;
+    // LOOP A (0x167cb): own ships at the star, insert order first.
+    for (const auto& sh : camp.fleet())
+        if (sh.owner == ascend::game::kPlayer && sh.from == star)
+            out.push_back(SysRow{true, sh.owner, -1});
+    // LOOP B (0x1683f): the star's own-race planets in planet order. The
+    // port models ONE colonised world per star (t406), owned iff
+    // starOwner(star) == player.
+    if (camp.starOwner(star) == ascend::game::kPlayer)
+        for (const auto& pl : g.stars[size_t(star)].planets)
+            if (pl.index == 0)  // the colonised world (t406 model)
+                out.push_back(SysRow{false, 0, pl.index});
+    return out;
+}
+
 }  // namespace ascend::ui

@@ -4204,40 +4204,110 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         selected < int(camp.galaxy().stars.size()) &&
                         camp.starOwner(selected) == ag::kPlayer) {
                         const auto& s = camp.galaxy().stars[selected];
-                        // tSYSSCR-8 S3 SPHERE (law sysview.h +
-                        // docs/re/_wip_tSYSSCR8.md F7..F13): planets.shp
-                        // rec 5*terrain+size UNSCALED, content top-left =
-                        // (525+off(W), 166+84*i+off(H)), off = vendor arith
-                        // halve of (37-dim). Vendor fn 0x14bc0 order: fill ->
-                        // sphere -> name (sphere BEFORE text). Witness:
-                        // t338 row 0 rec11 0/1175 px, row 2 rec31 0/1119.
-                        const auto& ps = camp.planetAt(selected);
-                        const int srec = statusPlanetSelector(
-                            ps.terrainRow,
-                            ag::Campaign::sizeClassFor(ps.surfaceCells));
-                        if (srec >= 0 && kLibs[4].count() == 55) {
-                            const auto& r = kLibs[4].record(srec);
-                            blitShape(ren, kLibs[4], srec,
-                                      kSysRowRectX0 +
-                                          sysRowCenterOff(int(r.width)),
-                                      kSysRowRectY0 +
-                                          sysRowCenterOff(int(r.height)));
-                            static int sysRowLogged = -1;
-                            if (sysRowLogged != srec) {
-                                sysRowLogged = srec;
-                                std::printf("ui sysview row0 sphere rec %d "
-                                            "dest %d,%d size %dx%d\n",
-                                            srec,
-                                            kSysRowRectX0 +
-                                                sysRowCenterOff(int(r.width)),
-                                            kSysRowRectY0 +
-                                                sysRowCenterOff(int(r.height)),
-                                            int(r.width), int(r.height));
+                        // tSYSSCR-9 ROW LIST (F46 LOOP A/B: own ships first,
+                        // then own-race planets; sysview.h systemRowList —
+                        // the t9G CRELL witness list [ship idx0, Crell II
+                        // idx1]). t8's row-0 sphere drawing generalises to
+                        // the planet rows; ship rows draw the SHIP ARM chrome.
+                        const auto rows = systemRowList(camp, selected);
+                        int row = 0;
+                        for (const auto& sr : rows) {
+                            if (sr.ship) {
+                                // tSYSSCR-9 SHIP ARM (sysview.h S3b law,
+                                // witnesses dbg-tSYSSCR9gA/B-a1 2/2): art =
+                                // smship{kShipShapeFile[race]} rec
+                                // kSysShipArtRecIdx (the [rec+0xa7]>>24
+                                // witness constant — design->art mapping
+                                // UNDECODED, named seam), dest = the SAME
+                                // 0x2fed0 centering law as the planet row
+                                // (witness: smship19 rec3 145x65 at
+                                // (471,320) row 2, left edge EXACT). The
+                                // vendor own-row path translates through
+                                // team block [0x48c33]+0x600 (RUNTIME heap,
+                                // tPF3) — port draws RAW (S3b-colour seam);
+                                // the shipicon pip column is seamed-not-drawn
+                                // (x-form built inside 0x53e58, rec 0x11 not
+                                // in the extracted lib — sysview.h).
+                                const int owner = sr.shipOwner;
+                                const bool have =
+                                    owner >= 0 && owner < 7 &&
+                                    smshipLibs[owner].count() >
+                                        kSysShipArtRecIdx;
+                                if (have) {
+                                    const auto& ar = smshipLibs[owner].record(
+                                        kSysShipArtRecIdx);
+                                    const Pt d = sysShipRowDest(
+                                        int(ar.width), int(ar.height), row);
+                                    blitShape(ren, smshipLibs[owner],
+                                              kSysShipArtRecIdx, d.x, d.y);
+                                    static int shipRowLogged = -1;
+                                    if (shipRowLogged != row) {
+                                        shipRowLogged = row;
+                                        std::printf(
+                                            "ui sysview row%d ship art "
+                                            "smship%02d rec %d dest %d,%d "
+                                            "%dx%d (raw, team-block seam)\n",
+                                            row, kShipShapeFile[owner],
+                                            kSysShipArtRecIdx, d.x, d.y,
+                                            int(ar.width), int(ar.height));
+                                    }
+                                }
+                                // Ship name band y=147+84*row (witness
+                                // 'Escutcheon B' band y315..322 == 147+168):
+                                // the port's ShipInTransit carries NO NAME
+                                // (t256c GAP ROW 16) — band left empty,
+                                // named seam.
+                            } else {
+                                // tSYSSCR-8 S3 SPHERE (law sysview.h +
+                                // docs/re/_wip_tSYSSCR8.md F7..F13):
+                                // planets.shp rec 5*terrain+size UNSCALED,
+                                // content top-left = (525+off(W),
+                                // 166+84*i+off(H)), off = vendor arith halve
+                                // of (37 - dim). Vendor fn 0x14bc0 order:
+                                // fill -> sphere -> name (sphere BEFORE
+                                // text). Witness: t338 row 0 rec11 0/1175 px,
+                                // row 2 rec31 0/1119.
+                                const auto& ps = camp.planetAt(selected);
+                                const int srec = statusPlanetSelector(
+                                    ps.terrainRow,
+                                    ag::Campaign::sizeClassFor(
+                                        ps.surfaceCells));
+                                if (srec >= 0 && kLibs[4].count() == 55) {
+                                    const auto& r = kLibs[4].record(srec);
+                                    blitShape(ren, kLibs[4], srec,
+                                              kSysRowRectX0 +
+                                                  sysRowCenterOff(
+                                                      int(r.width)),
+                                              kSysRowRectY0 +
+                                                  kSysRowPitch * row +
+                                                  sysRowCenterOff(
+                                                      int(r.height)));
+                                    static int sysRowLogged = -1;
+                                    if (sysRowLogged != srec) {
+                                        sysRowLogged = srec;
+                                        std::printf("ui sysview row%d sphere "
+                                                    "rec %d dest %d,%d "
+                                                    "size %dx%d\n",
+                                                    row, srec,
+                                                    kSysRowRectX0 +
+                                                        sysRowCenterOff(
+                                                            int(r.width)),
+                                                    kSysRowRectY0 +
+                                                        kSysRowPitch * row +
+                                                        sysRowCenterOff(
+                                                            int(r.height)),
+                                                    int(r.width),
+                                                    int(r.height));
+                                    }
+                                }
+                                if (!s.planets.empty() &&
+                                    sr.planetIndex < int(s.planets.size()))
+                                    txt.draw(ren, 477, 147 + kSysRowPitch * row,
+                                             s.planets[sr.planetIndex].name,
+                                             false, kSysNameGreen);
                             }
+                            ++row;
                         }
-                        if (!s.planets.empty())
-                            txt.draw(ren, 477, 147, s.planets[0].name, false,
-                                     kSysNameGreen);
                     }
                 }
             } else {

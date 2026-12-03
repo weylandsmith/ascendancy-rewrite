@@ -1320,3 +1320,95 @@ chain ret 0x1683d (LOOP A), same ve#1 ship_arm chain ret 0x32c2f, same
 planet-row fn_entry Crell II ebx=0x80000001. THE CRELL SHIP-ROW WITNESS IS
 REPRODUCIBLE 2/2. (a1's ship=False was ONLY the rig race-byte bug; the
 record fields verified offline on a1's own 52.sav match B exactly.)
+
+## F52 — t9H PORT PREP (offline, 2026-12-03): GEOMETRY + SCOPE FOR THE
+## SHIP-ROW ARM PORT. smship19.shp bbox quads (L,T,R,B int32 @rec+8, k>=1
+## V/A law): rec0 (dims 32x9, k0 no-bbox), rec1 (-46,-26,49,15)=96x42,
+## rec2 (-66,-41,49,17)=116x59, rec3 (-77,-42,67,22)=145x65. THE CRELL REC33
+## ART = smship19 rec3 -> sysRowCenterOff(145)=-54, off(65)=-14 -> content
+## dest row0 (525-54,166-14)=(471,152) 145x65. shipicon.shp count=12 — THE
+## 0x53e58 rec 0x11 IS A LIB-INTERNAL RECORD ID > FILE COUNT (F20(5) 'rec
+## 0x11=17'); the extracted file has rec10 (7x6) — SEAM, do not invent.
+## T17[0]=19 -> lib smship19.shp (kShipShapeFile[0]=19 planetview.h:419,
+## tPF4 P6). PORT SCOPE (t9H): row-mode table law (F46), own-row gate
+## (F20/F25 0x14d3a; contact fn 0x4aa84 UNREAD = named seam, own==race
+## match ONLY in the port), team-block SELECTOR law (F20(3): [rec+0x88]<=0 ->
+## +0x1600; elif [8c]*4>=[98]&&[8c]>=5 -> T17==0?+0x300:T17==0xd?raw:+0x600;
+## else +0x800) — SELECTOR is ported+pinnable, BLOCK CONTENT is runtime-heap
+## ([0x48c33] zero in every save, tPF3 F6) = SEAMED (raw art drawn); recidx =
+## [rec+0xa7]>>24 seam (game-data, port maps design->art 0); name2 y =
+## rowrect.y0+0x34 (0x2fb38 y=[esp+0x60]+0x34); pip x SEAM (F24 correction:
+## the 4*T18+0x13 form is ramp-index math, x built inside 0x53e58 — uncited
+## at this call site); shipicon column x0=x, pitch 5, cap 10 (F20(5)).
+
+## F53 — t9H WITNESS GEOMETRY CHECK (offline, 79_crell_after.png, BEFORE
+## writing the port — scripts/tSYSSCR9h_rowfit.py): the screenshot's ship row
+## is the THIRD painted row band ("Escutcheon B" text row 2 — the t9G note
+## 'row list = [ship row 0, Crell II row 1]' describes the pre-scroll paint;
+## 79_crell_after shows Crell I/Crell II/ship = post-click scroll state,
+## rows pitch 84: name bands ~147/231/315). SHIP ART BLOB MEASURED (nonblack
+## x-scan): x471..614 y325..393 + name band y315..322; LAW PREDICTION row i=2:
+## dest (525-54, 166+168-14) = (471,320) extent 145x65 -> x471..615 y320..384:
+## LEFT EDGE EXACT (471), bottom clipped by list interior y393, top ~5px low
+## (scroll offset or bbox-vs-ink gap — honest +-5). PAIR-MAPPING FIT AT THE
+## LAW DEST: consensus 0.25 — NO single-palette-index translation fits
+## (tSYSSCR-4 lesson: translated-sprite fit needs the PAIR model; even pairs
+## give 0.25 here because the team block [0x48c33]+0x600 is RUNTIME HEAP
+## (tPF3: zero in every save) — the ramp is generated, NOT a file table).
+## CONCLUSION: witness = GEOMETRY law confirmed at the law dest; COLOR path =
+## named seam (team-block block-content unportable) — the port draws RAW art
+## and the witness asserts geometry + raw-art presence, NOT colour. smship19
+## rec3 full bbox CONTENT is 145x65 (no transparent margin: opaque px span
+## the whole bbox), so dest==ink-bbox prediction.
+
+## F54 — t9H WITNESS-SCREENSHOT ROW-ORDER SURPRISE (79_crell_after.png,
+## vision + pixel census): the painted rows are THREE: name bands y147/231/315
+## = 'Crell I' (+small sphere row0), 'Crell II' (+big sphere row1),
+## 'Escutcheon B' (+SHIP ART + blue pip COLUMN x~605-611 y320..390, ~8 pips
+## 5px pitch = the F20(5) shipicon column LIVE) = ship row painted in ROW
+## BAND idx 2, NOT idx 0 — CONTRADICTS the F50 mode-trace inference
+## '[ship row 0, Crell II 1]' (mode_setter idx0 sign-clear). Resolution
+## [inferred]: either the list SCROLLED between entry paint and the grab, or
+## mode-table index != paint slot. PORT LAW KEEPS F46 ORDER (LOOP A ships
+## first, insert-order cited) and the DEST LAW is ROW-INDEX-PARAMETRIC, so
+## the measured dest (471,320)=rowRect(2)+off(145,65) holds for idx 2; the
+## idx itself is not pinned by the screenshot. CRELL I PRESENT in the grab
+## (F50's 'Crell I absent' note = pre-scroll paint state only). SHIP NAME
+## TEXT 'Escutcheon B' band y315..322 = row name band 147+84i (SAME band law
+## as planet names, NOT +0x34 below rect — F20(4) [esp+0x60]+0x34 resolves
+## to the SAME band; [esp+0x60] = rowTop-19 [inferred]).
+## COLOR-SEAM CONFIRMATION: observed ship-row top colours (105,89,60)
+## (85,73,48) (121,105,69) (65,56,40) = game.pal idx 34/33/35/32 == the
+## smship19 rec3 TOP source indices — the +0x600 team block maps the HULL
+## ramp NEAR-IDENTITY (per-src modal consensus 0.25 overall = occlusion by
+## name text/pips/overdraw + non-hull ramp shift, NOT a wrong sprite). The
+## geometry fit AT THE LAW DEST (471,320) scored the GLOBAL MAXIMUM consensus
+## of the whole list-interior scan (0.2515 vs next-best 0.124) — GEOMETRY
+## CONFIRMED, COLOUR = RUNTIME TEAM-BLOCK SEAM (block content runtime heap,
+## tPF3). Port draws RAW art; witness = geometry + hull-ramp identity note.
+
+## F55 — t9H PORT DESIGN (locked, this iteration; disasm re-verified
+## 0x14d3a..0x14ffc capstone): (1) MODE LAW sysRowIsShip(mode)= sign-clear
+## (0x14bf2; live witnesses mode 0x0 ship t9G / 0x80000001 planet t9F+t9G /
+## -1 unset-slot repaints planet t9F). (2) OWN GATE own = race==cur ||
+## contact (contact fn 0x4aa84 UNREAD -> port predicate Campaign::playerKnows
+## = NAMED SEAM). (3) TEAM-BLOCK SELECTOR (0x14dbb..0x14f05 verified bytes):
+## !own->RAW(0x14f07 0x5caac); c88<=0->0x1600; elif c8c*4>=c98 && c8c>=5 ->
+## T17==0?0x300 : T17==0xd?RAW : 0x600; else 0x800. Witness rec33
+## (1,0x28,0x28,T17=19)->0x600 MATCHES t9G. BLOCK CONTENT RUNTIME HEAP
+## ([0x48c33]==0 every save, tPF3) = SEAM -> port draws RAW art; selector
+## pinned as pure law. T17 table pinned (F24 4-save unanimous, 21 entries).
+## (4) DEST = same centering law as planet row (0x2fed0 both paths):
+## (525+off(W),166+84i+off(H)); witness dest (471,320) EXACT at row i=2
+## (F53/F54). (5) NAME band 147+84i (witness 'Escutcheon B' y315..322).
+## (6) SHIPCOLUMN SEAMED-NOT-DRAWN: pip origin built INSIDE 0x53e58 (uncited
+## x-form, F23a/F24 correction) + shipicon.shp file has 12 recs, blit rec
+## 0x11 = lib-internal ID (F52); constants pinned (pitch 5, cap 10, 0x4a96c
+## count) drawing deferred. (7) ART REC = [rec+0xa7]>>24 per-ship GAME DATA
+## (rec33->3); design->art mapping UNDECODED (task-named seam) -> port
+## constant kSysShipArtRecIdx=3 (witness value), lib = smship{kShipShapeFile
+## [race]} (tPF4 P6). (8) PORT DATA PATH seam: ShipInTransit{owner,from,
+## target} (t256c GAP ROW 16) -> at-star ship = fleet entry from==star,
+## owner==player; LOOP A order ships-then-planets (F46). ui.cpp planet row
+## index becomes row-variable (row==0 identical to t8 -> no witness
+## regression; seed-5 turn-0 fleet empty).

@@ -59,6 +59,15 @@ struct Options {
     bool mute = false;                          // load everything, volume 0
     bool audioTrace = false;                    // t388b: print per played sound
     bool dbgRes = false;                        // tRS-V2w: dbg-res lines per turn
+    bool dbgFleetHome = false;                  // tSYSSCR-9h: witness hook —
+                                                // inject one player ship AT
+                                                // the home star (the port's
+                                                // fleet_ is transit-only and
+                                                // the player never launches
+                                                // one, so the system-view
+                                                // ship row (F46 LOOP A) has
+                                                // no live data path until
+                                                // OQ-019; witness-only)
     int playerSpecies = -1;                     // specnum 0..20 (docs/re/species.md)
     int stars = 50;                             // galaxy density (t78 ladder
                                                 // 15/25/50/75/100; mapgen.md
@@ -108,6 +117,8 @@ bool parseArgs(int argc, char** argv, Options* o) {
             o->audioTrace = true;  // t388b headless SFX wiring instrument
         else if (a == "--dbg-res")
             o->dbgRes = true;  // tRS-V2w per-turn research-channel instrument
+        else if (a == "--dbg-fleet-home")
+            o->dbgFleetHome = true;  // tSYSSCR-9h witness hook (see Options)
         else if (a == "--species" && i + 1 < argc)
             o->playerSpecies = std::atoi(argv[++i]);
         else if (a == "--stars" && i + 1 < argc)
@@ -620,6 +631,19 @@ int main(int argc, char** argv) {
             return 1;
         }
         camp->setDbgRes(o.dbgRes);  // tRS-V2w instrument (witness leg)
+        // tSYSSCR-9h WITNESS HOOK: one player ship AT the home star so the
+        // system-view ship row (F46 LOOP A, sysview.h systemRowList) has a
+        // data path on screen. The port's ShipInTransit is transit-only and
+        // expansionPhase clears fleet_ every turn (campaign.h GAP ROW 16),
+        // so this is witness-only instrumentation (the --dbg-res precedent),
+        // NOT a game-law change.
+        if (o.dbgFleetHome) {
+            for (int s = 0; s < int(camp->galaxy().stars.size()); ++s)
+                if (camp->starOwner(s) == ascend::game::kPlayer) {
+                    camp->setFleetForTest({{ascend::game::kPlayer, s, s}});
+                    break;
+                }
+        }
         // t385 (D8 user ruling 2026-11-14): --ui boots to the TITLE SCREEN;
         // the campaign is reached through ONE transition (vendor RESUME
         // button, msg 1/1), not the constructor path. --resume pre-selects

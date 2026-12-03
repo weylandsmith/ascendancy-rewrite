@@ -1446,7 +1446,63 @@ NEXT: PORT the ship-row chrome arm per F25 (own-row translated blit 0x5cf96,
 team block [0x48c33]+0x600, recidx=byte3([rec+0xa7])=3 via 0x2fed0, pip
 0x53dd8 mode2 ebx4 ecx=race, name text, shipicon column slot [0x6fd8a]) +
 pins + witness; F48 build-slot mode-0 repaint question demoted non-gating.
-S5 selection-ring visual (uncited); the LEFT-FIELD
+S3b PROGRESS tSYSSCR-9H (2026-12-03, OFFLINE PORT + PINS + LIVE RENDER
+WITNESS — THE SHIP-ROW ARM IS PORTED; S3b STAYS OPEN, THREE NAMED RESIDUES):
+PORTED into ui/sysview.h + ui.cpp system-view row loop (t8 pattern): (a) MODE
+LAW sysRowIsShip = test sign / je 0x14d07 (mode>=0 -> SHIP arm; -1 sign-SET
+paints the planet row per the t9F live ebx=0xffffffff repaint) — capstone
+re-verified 0x14bf2; (b) POPULATION LAW systemRowList = LOOP A own-ships
+first then LOOP B own-race planets (F46, live CRELL [ship idx0, Crell II
+idx1]); the port's DATA PATH is the t256c GAP-ROW-16 seam (a fleet entry
+with from==star && owner==player is the ONLY at-star ship state — no invented
+per-ship state, OQ-019 owns it); (c) TEAM-BLOCK SELECTOR sysShipBlit
+(0x14dbb..0x14f05 capstone-verified byte-by-byte this iteration: !own->RAW,
+[+0x88]<=0->+0x1600, [+0x8c]*4>=[+0x98]&&[+0x8c]>=5 -> T17==0?+0x300:
+T17==0xd?RAW:+0x600, else +0x800; witness rec33 (1,0x28,0x28,T17=19) -> +0x600
+= the live 0x14e06 fallthrough); (d) T17 TABLE byte[0x12e17+494*r] 21 values
+(F22 stride correction, F24 4-save unanimous); (e) DEST LAW = the SAME
+0x2fed0 centering as the planet row (sysShipRowDest, kSysShipArtRecIdx=3 =
+rec33's [rec+0xa7]>>24). PINS test_rowship_tsysscr9h.cpp (6 tests: mode-law
+truth table, own-gate 0x14d3a truth table, block-selector incl. the strict
+0x14e19 jl boundary c8c*4>=c98, T17 table, dest law 145x65->(471,152)/(471,
+320), row-list law on the seed-2024 fixture incl. ships-first + from!=star +
+non-player-star cases); MUTATION-VERIFIED 3/3 (mode >0 vs >=0, own-gate && vs
+||, dest W/H swap each broke exactly its own pin); suite 720/0 (t8's
+rowplanet_paint_wiring pin updated for the row-index rewire — its literal
+'row0 sphere' log string became 'row%d sphere'). WITNESS
+scripts/tSYSSCR9h_witness.sh PASS 8/8 on the LIVE port render (seed 5 + the
+new --dbg-fleet-home hook = witness-only instrumentation, the --dbg-res
+precedent, since the transit-only fleet model has no at-star ship): log
+'ui sysview row0 ship art smship19 rec 3 dest 471,152 145x65', RAW smship19
+rec3 matches the render 5967/5967 opaque px (1.000) at the law dest, planet
+row shifted to row 1 (name band y231 green 89 px), row-0 name band empty.
+GEOMETRY WITNESS vs the VENDOR (scripts/tSYSSCR9h_rowfit.py on
+dbg-tSYSSCR9gA-a1 79_crell_after.png, F53/F54 in docs/re/_wip_tSYSSCR8.md):
+the vendor ship-art blob LEFT EDGE x471 == 525+off(145) EXACT, band
+y325..393 == law dest row 2 (166+168-14=320) clipped by the list interior
+y393; a whole-list-interior dx/dy consensus scan put the law dest at the
+GLOBAL MAXIMUM (0.2515 vs next-best 0.124). THE VENDOR SCREENSHOT ALSO
+CORRECTS F50's ROW ORDER: 79_crell_after shows THREE rows Crell I / Crell II
+/ 'Escutcheon B'+ship+shipicon pip column (the ship in band idx 2, name band
+y315..322 == 147+84*2), i.e. the grab is a POST-SCROLL/repaint state, not the
+entry-paint [ship idx0, Crell II idx1] the mode trace recorded — the DEST LAW
+is row-index-parametric so it holds either way; the row INDEX is not pinned
+by the screenshot. NAMED RESIDUES (S3b stays OPEN under strict-close): (R1)
+TEAM-BLOCK COLOUR — the vendor own-row path translates through
+[0x48c33]+block (RUNTIME heap, zero in every banked save, tPF3 F6); no
+per-index mapping is recoverable from the witness (best consensus 0.25 at the
+law dest, per-src modal mapping NOT a permutation — the hull ramp 32..35
+raw-identity is only 26/2344 px), so the PORT DRAWS RAW ART and the colour
+path stays a seam; (R2) design->art-recidx mapping UNDECODED ([rec+0xa7]>>24
+is per-ship game data; rec33 design 12 -> art 3; port carries the witness
+CONSTANT 3, does NOT invent a mapping); (R3) SHIPCOLUMN PIP COLUMN
+NOT DRAWN — the pip origin is built INSIDE 0x53e58 (x-form uncited at this
+call site, F24 correction) and the extracted shipicon.shp holds 12 records
+while the blit rec is 0x11 (lib-internal id); constants pinned (pitch 5
+0x14fd5, cap 10 0x14fdd, slot [0x6fd8a]=35) drawing deferred; (R4) the
+vendor's SECOND name text (0x2fb38 desc 0x7d382 y=[esp+0x60]+0x34 = the
+witness 'Escutcheon B' band) needs a per-ship NAME the port does not carry
+(GAP ROW 16). S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder
 rows exact, grid-pixel F1 0.812 vs t338, field exact 88.1->95.1%, disc band

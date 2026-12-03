@@ -86,14 +86,18 @@
 //   PlanetState per star, the per-star colonised world). The vendor organic
 //   positions are the same class of seam t408 named for the research tree.
 //
-//   SHIPS: the port cannot show them — ShipInTransit{owner,from,target} is
-//   the ENTIRE ship state (t256c GAP ROW 16) and per-ship selection in the
-//   vendor's own system view is the measured-dead OQ-019 hole (t312). The
-//   order family (My^Items/Other^Items/W/S/Z/I/Pass/Auto/Repeat) therefore
-//   seam-logs, and BatListWnd paints its frame with ZERO rows + the reason.
-//   ABANDON (TYPE 31, msg 84) is REFUSED, never wired: t369 live, a misaimed
-//   console click opened "Are you sure you want to abandon Vega II?" — this
-//   button destroys planets.
+//   SHIPS: tSYSSCR-9h PORTED the ship list-row arm (S3b, see the
+//   tSYSSCR-9 section at the bottom of this header): the BatListWnd row
+//   list is [own ships at star, own-race planets] per the F46 LOOP A/B law,
+//   ships drawn via smship{kShipShapeFile[race]} rec 3 at the t8 centering
+//   law dest. The DATA PATH remains the t256c GAP ROW 16 seam —
+//   ShipInTransit{owner,from,target} is the ENTIRE ship state (per-ship
+//   design/idle state = OQ-019); per-ship name and the design->art-recidx
+//   mapping are named seams. The order family (My^Items/Other^Items/W/S/Z/I/
+//   Pass/Auto/Repeat) therefore still seam-logs. ABANDON (TYPE 31, msg 84)
+//   is REFUSED, never wired: t369 live, a misaimed console click opened
+//   "Are you sure you want to abandon Vega II?" — this button destroys
+//   planets.
 
 #include <optional>
 #include <vector>
@@ -335,5 +339,98 @@ inline int sysRowCenterOff(int dim) {
     const int dd = kSysRowRectExtent - dim;
     return (dd - (dd >> 31)) >> 1;  // vendor arith halve (F10)
 }
+
+// ---- tSYSSCR-9 THE LIST-ROW SHIP ARM (S3b; docs/re/_wip_tSYSSCR8.md
+// F20/F23/F25/F46/F50..F55; BPLM witnesses dbg-tSYSSCR9gA-a1 + 9gB-a1 2/2,
+// dbg-tSYSSCR9eA 3/3) -------------------------------------------------------
+// MODE LAW (F46, live 3/3+2/2): fn 0x14bc0 branches test edi,0x80000000/je
+// 0x14d07 — je taken means the SIGN BIT IS CLEAR -> SHIP ARM: the per-row
+// mode WORD (list+0xcb+8*idx, setter 0x32ee0) routes: mode >= 0 (LOOP A
+// ship writer 0x16823-38 stores ebx=0; t9G LIVE ebx=0 -> ship arm fired) =
+// SHIP ARM; SIGN SET (0x80000000|planet_idx, LOOP B writer 0x16877; live
+// ebx=0x80000001 = Crell II idx1 t9G; and the -1 insert-default repaint
+// ebx=0xffffffff painted the PLANET row live t9F) = planet arm.
+inline bool sysRowIsShip(int mode) { return mode >= 0; }
+
+// ROW-LIST POPULATION LAW (F46 LOOP A/B, live: at the CRELL entry the setter
+// fired idx0 ship-mode THEN the painter ran ship arm at idx0; Crell II took
+// idx1, mode 0x80000001): ships first (records kind==4 && owner==current
+// race, 0x167cb/0x1681e), then own-race planets (0x1683f/0x1686e). The port
+// DATA PATH is the t256c GAP-ROW-16 seam: ShipInTransit{owner,from,target}
+// is the entire ship state (campaign.h:130), so "own ship AT this star" ==
+// fleet entry owner==kPlayer && from==star; the vendor's at-station ship
+// records (kind 4, [rec+0x59]==star ptr) have no port-side analogue beyond
+// this (named seam — no per-ship design/idle state exists to model).
+struct SysRow {
+    bool ship = false;
+    int shipOwner = 0;    // race index (rec+0x54>>16 semantics)
+    int planetIndex = -1;  // planet row only
+};
+std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
+                                  int star);
+
+// OWN-ROW GATE (0x14d3a..0x14d63, capstone re-verified t9H): flag=-1 (own)
+// iff race == byte[0x7458e] (current race) OR contact-fn 0x4aa84(rec) > 0.
+// The contact fn is UNREAD — the port predicate Campaign::playerKnows is the
+// NAMED SEAM for that branch (rows the vendor lists are own-race anyway;
+// LOOP A filters owner==race before insert).
+inline bool sysShipRowOwn(bool raceIsCurrent, bool contact) {
+    return raceIsCurrent || contact;
+}
+
+// TEAM-BLOCK SELECTOR (0x14dbb..0x14f05, capstone-verified t9H; F20(3)):
+// NOT own -> RAW unscaled blit (0x14f07/0x5caac). Own: [rec+0x88]<=0 ->
+// block [0x48c33]+0x1600; else if [rec+0x8c]*4 >= [rec+0x98] AND [rec+0x8c]
+// >= 5 -> T17[race]==0 -> +0x300, ==0xd -> RAW, else -> +0x600; else ->
+// +0x800. WITNESS rec33 (t9G a1+a2 offline-verified: c88=1, c8c=c98=0x28,
+// T17[race0]=19) selects +0x600 — matches the live 0x14e06 fallthrough.
+// THE BLOCK CONTENT IS RUNTIME HEAP ([0x48c33] == 0 in every banked save,
+// tPF3 F6): the port has no translation table to apply and draws the RAW
+// art (named seam S3b-colour; t9H witness F53/F54: geometry exact at the
+// law dest, per-index colour mapping NOT recoverable — consensus 0.25).
+enum class SysShipBlit { Raw, Block1600, Block800, Block300, Block600 };
+inline SysShipBlit sysShipBlit(bool own, int c88, int c8c, int c98,
+                               int t17) {
+    if (!own) return SysShipBlit::Raw;
+    if (c88 <= 0) return SysShipBlit::Block1600;
+    if (c8c * 4 >= c98 && c8c >= 5) {
+        if (t17 == 0) return SysShipBlit::Block300;
+        if (t17 == 0xd) return SysShipBlit::Raw;
+        return SysShipBlit::Block600;
+    }
+    return SysShipBlit::Block800;
+}
+
+// T17 = byte[0x12e17 + 494*race] (F22 stride correction 57->494; F24 values
+// MEASURED unanimous across 4 banked saves; r0..4 = 19,2,11,0,9 == the tPF4
+// P6 smship permutation kShipShapeFile). Values 255/254/205 = non-human
+// race slots (measured, uninterpreted). Out-of-domain -> -1 (never invent).
+inline int sysShipT17(int race) {
+    static const int kT17[21] = {19, 2, 11, 0, 9, 255, 255, 0, 0, 38, 255,
+                                 254, 0, 0, 37, 1, 205, 0, 0, 0, 0};
+    return (race >= 0 && race < 21) ? kT17[race] : -1;
+}
+
+// SHIP ART RECORD = byte3 of [rec+0xa7] (0x14d84 sar 0x18; F25). Per-ship
+// game data: rec33 (design 12) held art-recidx 3. The design->art-recidx
+// mapping is UNDECODED (task-named seam — do NOT invent); the port carries
+// the WITNESS constant (rec33/Crell -> smship19 rec 3).
+inline constexpr int kSysShipArtRecIdx = 3;
+// Ship-row art dest = the SAME centering law as the planet row (both arms
+// call 0x2fed0(table, recidx=byte3[rec+0xa7], rect) — F25; witness: smship19
+// rec3 content 145x65 at row 2 -> (525-54, 166+168-14) = (471,320), blob
+// left edge x471 EXACT in dbg-tSYSSCR9gA-a1 79_crell_after.png (F53/F54).
+inline Pt sysShipRowDest(int artW, int artH, int row) {
+    return Pt{kSysRowRectX0 + sysRowCenterOff(artW),
+              kSysRowRectY0 + kSysRowPitch * row + sysRowCenterOff(artH)};
+}
+// Ship-column pips (F20(5)/F23(c), OWN rows only): shipicon.shp slot
+// [0x6fd8a]=35, blit rec 0x11 at x = x0 + 5*i, count = 0x4a96c(rec,0x12)
+// capped 10. SEAMED NOT DRAWN: the pip origin is built INSIDE 0x53e58 (x
+// form uncited at this call site — F24 correction) and the extracted
+// shipicon.shp holds 12 records while the blit rec is 0x11 (lib-internal id,
+// F52). Constants pinned from the disasm; drawing deferred.
+inline constexpr int kSysShipPipPitch = 5;
+inline constexpr int kSysShipPipCap = 10;
 
 }  // namespace ascend::ui
