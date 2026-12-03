@@ -827,3 +827,75 @@ owner byte + [pl+0xa7] from ring-save RAM via the pointer law BEFORE arming —
 all three fields are already named in F20/F23), and arm at the pip dest
 (0x14f4c call, x built inside 0x53e58 from ebx=4) and the shipicon column
 (x0+5*i, y = row rect y0+0x34 = 250+52=302 screen / 295 surface band).
+
+== tSYSSCR-9C WIP (offline chrome-gate census) ============================
+## F35 — STAR->ROW->RECORD IDENTIFICATION LAW VERIFIED OFFLINE (t9c census,
+## scripts/tSYSSCR9c_census.py, run dbg-tSYSSCR9d-a1 slot 46.sav B=0x1bf4d8
+## H=0x88): star k=0 = VEGA at name-grid 0x255be1+H; star u32[5] at name+0x2A
+## point at planet NAME-0x24; planet terrain/size WORDS at (name-0x24)+0x14/
+## +0x16 give rec = 5*size + terrain (fn 0x14bc0 0x14c28..0x14c41 math:
+## edi = word[esi+0x14] + 5*word[esi+0x16] — CONFIRMED operand order). Vega
+## rows: row0 Vega I rec11, row1 Vega II rec44, row2 Vega III rec6, row3 Vega
+## IV rec54, row4 Vega V rec16. THE t9d CLICKED STAR IS VEGA (k=0): t9d banked
+## fire esi = planets.shp rec44 EXACT == Vega row-1 rec44 (independent
+## confirmation of the t8 rec11 row-0 law). All 5 Vega rows race=0 (OWN,
+## byte[ds+0x7458e]=0 at this slot; t248 offset law linear = B + 0x82bb0 +
+## 0x7458e CONFIRMED = 0). pip byte [name-0x24+0x57] = 0x00 on all 5 rows
+## (NOT 0xff -> pip gate OPEN by the 0x14c81 test — see F36 caveat).
+## F36 — ROW-OBJECT IDENTITY: GRID-RECORD-ROOTED (strong, not frame-proven) +
+## t9d NEGATIVE RE-CAUSED (final, this iteration): fn 0x14bc0's row object is
+## ROOTED AT THE GRID PLANET RECORD (base = NAME-0x24). EVIDENCE: (i) t9d
+## FIRE12 (sphere fire, banked esi 256B == planets.shp rec44) stack window
+## holds 0x26d0d2 = VEGA II grid base (name-0x24) at esp_fire+0x0c/+0xc8;
+## (ii) [0x26d0d2+0x14]/[+0x16] u16 = (terrain 4, size 8) -> rec = word[+0x14]
+## + 5*word[+0x16] (fn 0x14bc0 0x14c28..0x14c41 math) = 44 == the banked fire
+## record EXACT. Frame-math for the saved-esi slot is +/-0x10 ambiguous
+## (blitter push count), so treat as STRONG, to be byte-proven by the t9D BPX
+## on 0x14d07 dumping esi directly. CONSEQUENCES:
+## (1) OWNER/PIP LAW CONSISTENT WITH CENSUS: word@+0x56 (=u32[+0x54]>>16)
+##     reads {0,256,512,65280} = owner<<8 (byte+0x57 = owner 0/1/2 or 0xFF
+##     unowned; pip gate [esi+0x57]!=0xff at 0x14c81). Census Vega (k=0, the
+##     t9d star): all 5 rows owner=0 = current race (byte ds+0x82bb0+0x7458e
+##     = 0, t248 offset law), pip byte 0 -> PIP GATE OPEN, yet t9d fired ZERO
+##     pip chains (0x53dd8/0x53e58).
+## (2) THE +0x88/+0xa7 ANOMALY (open): IF esi = grid base, the vendor's
+##     [esi+0x88]/[+0x98]/[+0xa7] reads CROSS the 123-B stride into the NEXT
+##     record (for Vega II: +0xa7 lands inside "Vega III"'s name bytes) —
+##     either the vendor genuinely reads cross-stride (the values ARE then the
+##     gate inputs: Vega II [esi+0x88]=0x75000200 > 0 -> ships>0 branch ->
+##     0x5cf96 +0x600 block-blit path) OR the row object is a LARGER per-row
+##     struct that embeds the grid record at +0 (the t9D BPX dump of esi+0x80.
+##     .0xa8 settles this in one hit). Do NOT bank either reading as law yet.
+## (3) THE t9d ZERO-CHROME NEGATIVE IS NOT PROVEN GATE CLOSURE: fn 0x14bc0's
+##     single caller 0x164ee picks the arm via mode byte [ebp+0xb9]: mode2
+##     (0x164c3, ebx=0 -> edi=0 -> `test edi,0x80000000; je 0x14d07`) = SHIP
+##     ARM; mode3 (0x164d8, ebx=-1 sign-set) = SPHERE ARM (0x14bfe). t9d saw
+##     ONLY sphere-arm chains => the MODE-2 CALL EITHER NEVER RAN IN THE WATCH
+##     WINDOW OR ITS DEST/BLITTER (0x5cf96 TRANSLATED path — t9d's BPLM armed
+##     pixel linears; a translated-blit fire visibility at those arms is
+##     UNTESTED) EVADING THE PIXEL ARMS. F34's "gates closed in this save
+##     state" claim is DOWNGRADED to unproven.
+## NEXT (t9D, NO pixel arms): BPX directly on 0x14d07 (ship-arm entry),
+## 0x14f28 (raw smship blit), 0x53dd8 (pip), 0x53e58 (pip helper) during Vega
+## view entry + repaint pulses; on the 0x14d07 hit dump esi+0x00..0xb0 (settles
+## (2) AND the identity in (i)) + the mode path. The 0x32fa4/msg-0x1c02
+## row-object-builder theory from the first F36 draft is DEAD (row object is
+## grid-record-rooted, not a message-fed window object).
+## F37 — SUPERSEDED by F36 (final): the row-object-builder theory is DEAD;
+## esi = grid planet record. The NEXT STEP is the F36(t9D) BPX plan: direct
+## breakpoints at 0x14d07 (ship-arm entry) / 0x14f28 (raw smship blit) /
+## 0x53dd8 / 0x53e58 (pip) during Vega view entry + repaint pulses, dumping
+## esi row fields +0x54/+0x57/+0x88/+0xa7 and the [ebp+0xb9] mode path on the
+## 0x14d07 hit. NO pixel arms (F34+F36: pixel arms cannot see a chrome fire
+## whose dest math they don't share; BPX sees the arm run at all or not).
+## F38 — MISC MEASURED THIS ITERATION: (a) fn 0x14bc0 has EXACTLY ONE caller
+## (0x164ee, capstone scan of 0x14000..0x34000); mode byte [ebp+0xb9]==2 ->
+## ebx=0 ecx=0 (sphere path, edi=0 sign-clear? NO: ebx=0 is edi=0 -> SHIP-ROW
+## arm per F25 test edi,0x80000000/je 0x14d07 — edi=0 jumps to the SHIP-ROW
+## ARM; mode 3 -> ebx=-1, esi=0x13) — the CALLER sets which arm runs: mode 2
+## at 0x164c3 (ecx=0,ebx=0) and mode 3 at 0x164d8 (ebx=-1); (b) 0x4a96c ship
+## count fn CONFIRMED = clamp((turn_counter[ds:0x12e10] - [obj+0x52])/100,
+## 0..10) — an AGE-based count (turns since field +0x52, /100), NOT a docked-
+## ship list; (c) t9d run slot 46.sav turn=1086, current race 0; (d) the star
+## table name grid + u32[5] planet ptrs + stride 123 law re-confirmed on this
+## slot (50 stars, 147 planets, idx==k all rows).

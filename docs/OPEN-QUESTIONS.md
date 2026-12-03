@@ -1313,6 +1313,27 @@ the pointer law BEFORE arming; arm INSIDE the sphere footprint and classify
 by CHAIN MARKER (chrome = a second per-cycle fire), not pixel position.
 Rig bugs fixed (F33): FIRE_RE address token after colon; live-strip dump
 KeyError. F31/F32/F33/F34: docs/re/_wip_tSYSSCR8.md.
+S3b PROGRESS tSYSSCR-9C (2026-12-03, STRUCTURE CORRECTION + t9d RE-CAUSE —
+row stays open): offline census scripts/tSYSSCR9c_census.py (run dbg-
+tSYSSCR9d-a1 slot 46) + FIRE12 stack decode pin the fn-0x14bc0 ROW OBJECT as
+GRID-RECORD-ROOTED (base = NAME-0x24; FIRE12 stack holds 0x26d0d2 = Vega II
+grid base, terrain/size (4,8) -> sphere rec 5*size+terr = 44 == the t9d
+banked fire record EXACT — the clicked star IS VEGA k=0; frame-slot math
++/-0x10 ambiguous, BPX-provable t9D). CENSUS (F35): all 5 Vega rows owner=0 =
+current race (byte ds+0x82bb0+0x7458e=0), pip byte [row+0x57]=0x00 (gate OPEN
+per the 0x14c81 !=0xff test); the +0x88/+0xa7 gate fields CROSS the 123-B
+stride (open anomaly F36(2): vendor reads cross-stride OR row obj is a larger
+struct embedding the record — t9D esi dump settles). THE t9d ZERO-CHROME
+NEGATIVE IS NOT PROVEN GATE CLOSURE (F36(3)): fn 0x14bc0's single caller
+0x164ee picks the arm via mode byte [ebp+0xb9] (mode2 ebx=0 -> SHIP ARM at
+0x14d07; mode3 ebx=-1 -> SPHERE ARM) — t9d saw ONLY sphere-arm chains, so the
+MODE-2 CALL EITHER NEVER RAN IN THE WATCH WINDOW OR THE 0x5cf96 TRANSLATED
+BLIT EVADED THE PIXEL ARMS (visibility untested). F34's "gates closed in this
+save state" DOWNGRADED to unproven. NEXT t9D (no pixel arms): BPX
+0x14d07/0x14f28/0x53dd8/0x53e58 during Vega view entry + repaint; on the
+0x14d07 hit dump esi+0x00..0xb0 + mode path. F38: 0x4a96c ship-count fn =
+clamp((turn[ds:0x12e10] - [obj+0x52])/100, 0, 10) (AGE-based, not a docked-
+ship list). F35/F36/F37/F38: docs/re/_wip_tSYSSCR8.md.
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder

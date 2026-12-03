@@ -233,61 +233,90 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9C (D38 item 7 CONTINUATION — S3b: ARM THE CHROME WHERE IT
-MUST PAINT: A PLANET ROW WITH DOCKED SHIPS; THE PIXEL-OUTSIDE-THE-MASK
-ROUTE IS REFUTED, THE CHAIN-MARKER ROUTE IS THE LAW).
-WHY THIS ORDER: tSYSSCR-9B (run dbg-tSYSSCR9d-a1, rc=0) fired THREE arms
-outside the rec44 opaque mask and ALL THREE fired SPHERE-ONLY (chain
-0x14c75, esi = rec44 verbatim; two full repaint cycles, NO second write at
-any arm = zero chrome-chain fires). THE CAUSE (docs/re/_wip_tSYSSCR8.md F34,
-read FIRST): the 0x5caac blitter PAINTS RUN PIXELS (no pen test; only C==1
-skip-tokens skip), so the sphere's painted footprint = rec44 STREAM EXTENT
-MINUS SKIPS — bigger than the opaque mask — and chrome paints OVER the
-sphere, so chrome fires are SECOND WRITES at already-sphere-painted pixels,
-never pixels outside the mask. THE TEST THAT MATTERS IS THE CHAIN MARKER,
-NOT THE PIXEL. THE TASK:
-(1) OFFLINE FIRST (no debugger): from a ring save (bank-play-20261111-t377
-    60.sav or the run's own ring save work/r1/dbg-tSYSSCR9d-a1-*/save), read
-    the STAR TABLE (stride 96, name-anchored; [star+0x5a]=colonized count)
-    and the PLANET records of the star the rig clicks ((182,284) star;
-    row order = the list painter's order; planet NAME+0x33=owner race), and
-    read per listed planet [pl+0x57] (pip gate !=0xff), [pl+0x88] (ship
-    count >0), [pl+0x54]>>16 (owner race vs byte[0x7458e]) and [pl+0xa7]
-    (record = byte3). IF the clicked star's rows are ALL shipless/gate-closed
-    (the t9d evidence says yes), FIND A STAR whose listed planet HAS docked
-    ships and map its screen ROW (row rect y = 166+84i screen / 159+84i
-    surface, x 525..562/523..560 — t8 law; star->screen-xy from
-    star_candidates + the t338 list-order law).
-(2) RUN scripts/tSYSSCR9b_session.py (bugs F33 FIXED: fire-line address
-    regex + live-strip KeyError) WITH ARMS MOVED: arm 2-3 pixels INSIDE the
-    target row's sphere footprint (any sphere pixel fires; chrome = a SECOND
-    fire per repaint cycle at the same or nearby pixel) — plus one pixel on
-    the shipicon pip band y=rect.y0+0x34 (row rect +52) x0+5*i and one on
-    the pip dest band if the pip gate opens. Classify EVERY fire by
-    code_stack chain marker: 0x14c75=sphere (known), 0x14f28=ship raw blit
-    (non-own), 0x5cf96-translated ret 0x53ed3=own-row team-block ship,
-    0x53dd8/0x53e58=pip/shipicon, 0x2fb38=text. Decode esi via
-    scripts/tSYSSCR9_decode.py (smship*/shipicon/raceflag libs already in
-    LIBS). OPERATIONAL (F28/F29): fresh Xvfb display EVERY launch (kill
-    stale + lock), entry gate ON, budget <=3 attempts, rc=0 first landing
-    then STOP.
-(3) IF the save has NO ship-bearing listed planet reachable by star click:
-    bank that census as the honest negative with the field values, and name
-    the requirement as a USER-capture ask (queued, not this loop).
-DO NOT re-arm "outside the mask" — F34 refutes that geometry. PORT ONLY
-AFTER a chrome fire names library+record+dest; then sysview.h + ui.cpp
-paint order fill->sphere->pip->name->ships + pins + witness.
-S1/S2/S5 need USER captures (queued). tSEL-GREY stays BLOCKED PENDING USER
-RULING (act ONLY on a `USER: ADJ D38-1 selected tile` block).
-ALSO OPEN FROM tRESEARCH-EVENT (small seams, take only if D38 rows close):
-the "(Self Managed)" auto-research UI toggle (vendor 0x479a5 + slot 0x81;
-engine flag shipped), event00 race-name word (species substitution
-unmeasured).
+NEXT tSYSSCR-9D (D38 item 7 CONTINUATION — S3b: BPX THE SHIP ARM DIRECTLY;
+PIXEL ARMS ARE BLIND TO THE QUESTION AT HAND, tSYSSCR-9C PROVED IT).
+WHY THIS ORDER: t9c (offline, this iteration) pinned the fn-0x14bc0 row object
+as GRID-RECORD-ROOTED (FIRE12 stack holds 0x26d0d2 = Vega II grid base
+name-0x24; terrain/size (4,8) -> rec 5*size+terr = 44 = the banked fire
+record EXACT; docs/re/_wip_tSYSSCR8.md F35/F36) and DOWNGRADED the t9d
+"chrome gates closed in this save state" claim to UNPROVEN: the census says
+Vega rows 0/1/3/4 are OWN-race with pip gate OPEN ([row+0x57]=0x00 != 0xff)
+and [row+0x88]>0, yet t9d fired zero chrome chains — the only consistent
+readings left are (a) the mode-2 SHIP-ARM call (caller 0x164ee, mode byte
+[ebp+0xb9]==2 -> ebx=0 -> je 0x14d07) NEVER RAN during the t9d watch window,
+or (b) the chrome blit (0x5cf96 translated path / 0x53dd8/0x53e58 pip) wrote
+destinations OUTSIDE the three armed pixels. Both are settled by BREAKPOINTING
+THE CODE, not the pixels.
+THE TASK (one run, budget <=3 attempts, fresh Xvfb every launch per F28/F29):
+(1) OFFLINE PREP (~4 probes): reuse scripts/tSYSSCR9b_session.py plumbing but
+    replace the BPLM pixel arms with BPX breakpoints at payload file-offsets
+    0x14d07 (ship-arm entry), 0x14f28 (raw smship blit), 0x53dd8 (pip call
+    site), 0x53e58 (pip helper) — on hit dump eip + code_stack + esi and the
+    176-byte esi+0x00..0xb0 window + [esp-args per F20] (the esi dump settles
+    F36(2): cross-stride reads vs embedded-record struct, in ONE hit).
+    Remember the dosbox-x BPX address convention the rig already uses
+    (guest-linear = payload file offset + P0 0x1bf450 + H; t9 banked eips as
+    file-offset 0x21c11f = linear 0x21c11f? CHECK the rig's addr convention
+    in tSYSSCR9b_session.py FIRE_RE/bank_fire BEFORE arming — the banked
+    eip_file_off 380111 = 0x5cccf + 0x1bf450 shows the guest-absolute form).
+(2) RUN: entry gate ON, star click Vega (star_candidates cands[0] = the t9d
+    star), 4 repaint pulses; EXPECTED OUTCOMES: (i) 0x14d07 NEVER hits ->
+    the ship arm does not run on view entry at all -> the S3b chrome must come
+    from a DIFFERENT trigger (scroll/refresh/hover msg) — bank that negative
+    with the hit-count table; (ii) 0x14d07 HITS -> dump names the record +
+    mode + gate values LIVE (settles F36(2)) and the 0x14f28/0x53dd8/0x53e58
+    hit flags name WHICH chrome paints; decode esi via tSYSSCR9_decode.py.
+(3) BANK: append F39.. to docs/re/_wip_tSYSSCR8.md either way; update the
+    OQ-SYSSCR S3b paragraph; if chrome fires, PORT per the t8 pattern
+    (sysview.h + ui.cpp paint order fill->sphere->pip->name->ships + pins +
+    witness); if it never fires on view entry, the row STAYS OPEN with the
+    trigger-question named (next candidate: hover/scroll msg handler chain
+    from window proc 0x16420 msg table).
+DO NOT re-arm pixels (F34+F36 refuted that geometry twice). DO NOT re-derive
+the sphere law (t8 CLOSED). S1/S2/S5 need USER captures (queued). tSEL-GREY
+stays BLOCKED PENDING USER RULING (act ONLY on a `USER: ADJ D38-1 selected
+tile` block).
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
 sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-9C 2026-12-03 (D38 ITEM 7 PART 9C — S3b OFFLINE CENSUS: THE
+ROW OBJECT IS GRID-RECORD-ROOTED (rec 44 = Vega II PROVEN FROM THE t9d FIRE
+STACK), THE CLICKED STAR IS IDENTIFIED (VEGA k=0), THE t9d "GATES CLOSED"
+CLAIM IS DOWNGRADED TO UNPROVEN, AND THE NEXT PROBE IS RE-SHAPED FROM PIXEL
+ARMS TO CODE BPX — ROW STAYS OPEN).
+(1) THE CLICKED STAR IDENTIFIED (F35, offline census
+scripts/tSYSSCR9c_census.py on run dbg-tSYSSCR9d-a1 slot 46): star k=0 VEGA
+(name grid 0x255be1+H, stride 96, planet ptrs u32[5] at name+0x2A -> NAME-
+0x24 base); row1 Vega II terrain/size u16 pair at base+0x14/+0x16 = (4,8) ->
+sphere rec = word[+0x14] + 5*word[+0x16] = 44 == the t9d banked fire record
+EXACT (independent re-confirmation of the t8 5*size+terrain selector on row
+1). All 5 Vega rows owner=0 = current race (byte ds+0x82bb0+0x7458e = 0; the
+t248 offset law linear = B + 0x82bb0 + 0x7458e re-confirmed: reads 0 vs the
+B+0x7458e misread 205). (2) THE ROW-OBJECT IDENTITY (F36): the t9d FIRE12
+stack window holds 0x26d0d2 = VEGA II GRID BASE at esp_fire+0x0c/+0xc8 —
+fn 0x14bc0's row object is grid-record-rooted (STRONG; the saved-esi frame
+slot is +/-0x10 ambiguous, BPX settles it). Owner/pip law consistent: word
+@base+0x56 = owner<<8, pip gate byte @+0x57 (0x00 on all Vega rows = OPEN
+per 0x14c81 !=0xff). THE +0x88/+0xa7 GATE FIELDS CROSS THE 123-B STRIDE into
+the next record (Vega II +0xa7 lands in "Vega III" name bytes) — OPEN ANOMALY
+F36(2): either the vendor reads cross-stride (then the census values ARE the
+gate inputs and Vega row1 takes the ships>0 -> 0x5cf96 +0x600 block-blit
+branch) or the row object is a larger struct embedding the record; ONE esi
+dump settles it. (3) THE t9d RE-CAUSE (F36(3)): fn 0x14bc0 has EXACTLY ONE
+caller 0x164ee; mode byte [ebp+0xb9]: mode2 (0x164c3 ebx=0 -> je 0x14d07) =
+SHIP ARM, mode3 (0x164d8 ebx=-1) = SPHERE ARM (0x14bfe). t9d saw ONLY sphere
+chains => the mode-2 call never ran in the watch window OR the translated
+0x5cf96/pip blits evaded the 3 armed pixels. F34's "gates closed in this save
+state" is DOWNGRADED to unproven — the t9d negative narrows to "no chrome-
+chain write hit the 3 armed pixels in 2 cycles". (4) F38: 0x4a96c ship-count
+fn = clamp((turn[ds:0x12e10] - [obj+0x52])/100, 0, 10) — an AGE-based count,
+not a docked-ship list. (5) NEXT = t9D above: BPX 0x14d07/0x14f28/0x53dd8/
+0x53e58 (guest-linear = file+0x1bf450+H), dump esi+0x00..0xb0 on hit; NO
+pixel arms. Ledger OQ-SYSSCR S3b paragraph appended; row STAYS OPEN (S1/S2/S5
+user-capture-gated). GATE_EXIT=0, LEDGER AUDIT OK.
 
 LANDED tSYSSCR-9B 2026-12-02 (D38 ITEM 7 PART 9B — S3b OVERLAY FIRE ATTEMPT:
 ALL THREE OUTSIDE-MASK ARMS FIRED SPHERE-ONLY; THE BLITTER PAINTS RUNS, SO
