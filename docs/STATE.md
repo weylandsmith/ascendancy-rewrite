@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-03T21:30
+updated: 2026-12-03T23:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,45 +233,44 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9M (D38 ITEM 7 CONTINUATION — S3c RESIDUE: PLANET-ROW NAME INK
-RAMP 0x13+4*T18[race], SAVE-READ T18 PATH, PORT OR CLOSE-INELIGIBLE).
-WHY THIS ORDER: t9L (this session) CLOSED R4 — the per-ship name law is FULLY
-MEASURED (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet
-0x13+4*T18[race], x494 y rowbase+3 both arms, witness ship-white/planet-green
-split EXACT; docs/re/_wip_tSYSSCR9l.md F2-F7, ships.md S72). The port half of
-R4 is MODEL-BLOCKED (ShipInTransit has no name datum, GAP ROW 16; hull-name
-default REFUTED by the 13,395-row census — drawing 'Enormous' on player rows
-would contradict the witness 'Escutcheon B'). S3b IS CLOSED at the RE level;
-the ONLY open S3-series residue is S3c: the planet-row name ink is the RACE
-RAMP 0x13+4*T18[race] (0x14c7d/0x14cbf; T18 = byte[0x12e18+494*race], save-
-readable — t9J censused T18=[0,1,6,2,1,0,0...] at race0=0 -> 0x13 = palette
-19 (0,170,81) = the port's current kSysNameGreen = race-0-correct), NOT a
-constant. PORT TASK: read T18 per race from the banked-save law (same
-pointer-law family as t9I teamblock / t9K census: base B + 0x82bb0 + 0x12e18
-stride 494) and drive the planet-row name ink through it; races with T18=0
-render green (current behaviour), races 1/2/3/4 render 0x17/0x1b/0x1f/0x23
-= ramp greens/blues — VERIFY palette values from game.pal before porting
-(T18=1 -> 0x17: check pal[23]). If T18 proves RUN-VARIABLE across saves at
-the same race (t9J flagged races 4/11 vary by RUN), the law is NOT
-save-stable -> close S3c as 'constant green = race-0 witnessed value, ramp
-not portable' with the census as evidence (honest negative, NO invented
-per-race table). PALETTE VALUES MEASURED t9L (game.pal 6-bit scaled): ink
-0x13+4*T18 -> T18=0 (0,170,81) GREEN (= the port constant, race 0), 1
-(158,81,174) PURPLE, 2 (255,235,97) YELLOW, 4 (121,105,69) BROWN, 6
-(235,121,4) ORANGE, 11 (134,195,195) CYAN — the ramp IS the per-race colour
-family; a save-stable T18 census across the 17 banks decides port-vs-close. Witness: extend t9h row-1 band assertion to the per-race
-ink (port renders race 0 only in the seed-5 witness — the assertion stays
-green, pins carry the law). DO NOT re-run the Crell oracle-scan legs without
-a new leg. DO NOT re-drive Vega/Icarus (REFUTED-ROUTES (i)/(ii)). tSEL-GREY
-stays BLOCKED PENDING USER RULING (q8). tADJ-BRANCH wake-check trigger NOT
-fired (playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25; no USER:
-line after the 2026-11-15 D11 batch; rig down pending D41) — do NOT launch.
-FALLBACK (if S3c closes ineligible): OQ-016 is the only open ledger row with
-OFFLINE-attackable residues (per-cell terrain/nuke wiring, home-placement
-verification, +2 residual minutiae — income-law.md S-T326 banked the
-known-tech mask field ds:0x7478e+0x4b*i).
+NEXT tSYSSCR-10 (D38 ITEM 7 CONTINUATION — S2 HEADER OWNER EMBLEM:
+BANKED-SAVE SLOT/LIB READ + fn 0x16420 OFFLINE WALK, NO CAPTURE NEEDED).
+WHY THIS ORDER: t9M (this session) CLOSED S3c INELIGIBLE (T18 = per-game
+randomised team colour, census 642 saves/34 runs; port constant green =
+census-correct for the modelled scenario; docs/re/_wip_tSYSSCR9m.md +
+ships.md S73). The S3-series is DONE. Of the remaining OQ-SYSSCR seams,
+S1 device faces k12..k15 + S5 selection ring are USER-CAPTURE-GATED, but S2
+(owner emblem) was gated on the t4-F8 premise "all slot/table globals are
+runtime fixups = ZERO in the restored image, so a static census CANNOT close
+it" — THAT PREMISE IS THE EXACT ONE t9i REFUTED for the [0x48c33] family
+(runtime-heap-looking ds globals ARE readable from banked saves via the
+pointer law; block family byte-identical across 602 saves). ATTACK PLAN
+(offline, ~30 probes): (1) READ from a banked save (any bank-play-20261111*/
+60.sav, pointer law member = B + 0x82bb0 + X): the emblem LIB POINTER
+ds:0x4846a+4*race and the SLOT TABLE [lib]+0x6fd44 + 4*(race+1) (t4 F8
+emblem path 0x28262..0x283e2: slot word, lib ptr, blit 0x2837d via 0x5d5a1
+scale 0x10000, table 0x48c44 / installed 0x4a233 when slot==-1); the pointer
+target is heap — heap IS in saves (t9i read [0x48c33] blocks at 0xfcdc7c);
+identify the lib by matching its records to extracted/*.shp (t7b method:
+magic '1.10' + record-offset byte-compare, suns.shp precedent). (2) WALK fn
+0x16420 msg-0x1c01 OFFLINE (capstone work/ascend_restored.bin 0x16420..
+0x16650: t7b witnessed fill 0x1646a / backdrop 0x1650e / SUN 0x165b3 — find
+the EMBLEM blit call site if any, or prove the header painter has none).
+(3) FIT the emblem record vs the EXISTING captures (dbg-tSYSSCR9gA-a1
+79_crell_after.png header region; t338) at the law dest. The t5 armed-zero
+of 0x2837d says the blob emblem loop does NOT fire on view entry — if fn
+0x16420 has no emblem blit either, S2 closes as PAINTED-ELSEWHERE-CLOSED or
+stays capture-gated with the negative banked. DO NOT re-arm debugger legs
+without a new hypothesis (t5/t6/t9d armed-zero history). DO NOT re-run the
+Crell oracle-scan legs. tSEL-GREY stays BLOCKED PENDING USER RULING (q8).
+tADJ-BRANCH wake-check trigger NOT fired (playcap byte-exact 10,512,108,087
+B / 2026-11-26 00:30:25; no USER: line after the 2026-11-15 D11 batch; rig
+down pending D41) — do NOT launch.
+FALLBACK (if S2 closes negative): OQ-016 residues (income-law.md S-T326
+known-tech mask ds:0x7478e+0x4b*i banked; Phase-Bomb residue 1 is cited-dead
+pending user ruling D2-c — do NOT re-walk t332..t339's chain).
 
-SUPERSEDED ASSIGNMENT (done this session):
+SUPERSEDED ASSIGNMENT (done session t9L):
 NEXT tSYSSCR-9L (D38 ITEM 7 CONTINUATION — S3b RESIDUE R4: THE PER-SHIP NAME
 LAW, OFFLINE RE ATTACK, THEN PORT DECISION OR NAMED BLOCKER).
 WHY THIS ORDER: t9K (this session) CLOSED R2 (design->art recidx: the art
@@ -308,6 +307,39 @@ only open ledger row with OFFLINE-attackable residues (per-cell terrain/nuke
 wiring, home-placement verification, +2 residual minutiae — income-law.md
 S-T326 banked the known-tech mask field ds:0x7478e+0x4b*i).
 
+LANDED tSYSSCR-9M 2026-12-03 (D38 ITEM 7 PART 9M — S3c PLANET-NAME INK RAMP
+CLOSED-INELIGIBLE BY SAVE CENSUS: T18 IS A PER-GAME RANDOMISED TEAM COLOUR,
+THE PORT'S CONSTANT GREEN IS THE CENSUS-CORRECT VALUE; NO PORT CHANGE).
+(1) INK LAW RE-VERIFIED IN BYTES (capstone 0x14c9c..0x14cbf): ink =
+0x13 + 4*byte[0x12e18+494*owner] (owner [esi+0x57]; 0xff -> 0xf3 DEFAULT =
+pal243 WHITE = same ink as ship rows — F4b bonus fact); palette values
+game.pal 6-bit scaled tabulated (0 green (0,170,81) .. 12). (2) CENSUS
+(scripts/tSYSSCR9m_t18.py NEW, pointer law B+0x82bb0+0x12e16 stride 0x1ee,
+642 saves / 34 banked runs / 0 undecodable, read path validated byte+0 ==
+row index 642/642): T18 STABLE WITHIN EVERY RUN (0 internal disagreements
+over 20 saves x 34 runs), RUN-VARIABLE ACROSS RUNS — slot 4 is specnum 9
+(byte+1) in EVERY run yet holds SIX values {1..6}; SEVEN banks sharing the
+IDENTICAL star-name grid (md5 e2b1e53f, 960 B at guest 0x255bc5+H) carry
+slot4 = 5,3,4,1,3,4,1 = SAME MAP DIFFERENT COLOUR; tutorial bank
+(bank-t273-tutorial645) reshuffles slot<->species (slot0 spec20 colour 5)
+and is the ONLY non-zero player colour (5 = pal 0x27 (36,117,207) blue) in
+642 saves. (3) WRITER CENSUS: all 36 refs to 0x12e18 in the restored image
+are READS; the only 0x12e1x write is BYTE ds:0x12e17 at 0x52ccc (current-race
+mirror, not the colour byte) -> T18 enters via the scenario load above the
+static image = NEW-GAME TEAM-COLOUR ASSIGNMENT (randomiser itself named as
+an unclosed sub-question, not needed for the verdict). (4) VERDICT = the
+assignment's named honest-negative branch FIRED: ramp NOT portable as data
+(baking the census vector 0,1,6,2,?,0,0 would be an invented per-race table,
+not even stable at slot 4); port constant kSysNameGreen = game.pal[0*4+0x13]
+= census value for 622/622 DEFAULT-scenario player rows (player slot race 0,
+byte[0x7458e]=0 in every banked run incl. tutorial) — the port is ALREADY
+census-correct for the scenario it models; S3c CLOSED-INELIGIBLE, no port
+change, nothing to pin (suite 733/0 untouched). (5) LEDGER: OQ-SYSSCR header
+rewritten — S3b + S3c CLOSED; row stays open ONLY on user-capture-gated
+seams S1 device faces + My^Items emblem glyph, S2 owner emblem, S5 selection
+ring. REFUTED-ROUTES entry kills the 'port the census vector' + 're-census
+T18 for stability' routes. Law text docs/re/_wip_tSYSSCR9m.md F1-F5 +
+ships.md S73. GATE_EXIT=0, LEDGER AUDIT OK, LEDGER INDEX OK.
 LANDED tSYSSCR-9L 2026-12-03 (D38 ITEM 7 PART 9L — S3b RESIDUE R4 PER-SHIP
 NAME LAW CLOSED BY MEASUREMENT; PORT MODEL-BLOCKED WITH CITED REASON; NO
 CODE BEHAVIOUR CHANGE). (1) CODE LAW (esp-tracked disasm, reusable tool

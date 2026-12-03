@@ -1783,3 +1783,18 @@ than the click), escape_to_map between misses (scripts/tSYSSCR9g_session.py;
 15 stars named in ~2.5 min, Crell found at candidate #19 (377,124)). The
 t9G CRELL witness itself CONFIRMS route (the CRELL system view) from the
 t9E/9F entry above: ship_arm 0x14d07 FIRED 2/2 with esi = ship rec33.
+
+tSYSSCR-9M (2026-12-03, docs/re/_wip_tSYSSCR9m.md F1-F2b) REFUTES porting
+the S3c planet-name ink RAMP as data: T18 = byte[0x12e18+494*race] is a
+PER-GAME RANDOMISED team colour, not a species attribute — census
+scripts/tSYSSCR9m_t18.py 642 saves / 34 runs: slot 4 is specnum 9 in every
+run yet carries SIX values {1..6}; seven banks with the IDENTICAL star-name
+grid (md5 e2b1e53f at guest 0x255bc5+H) carry slot4 = 5,3,4,1,3,4,1 (same
+map, different colour); stable within a run (0/34 internal disagreements).
+Writer census: every 0x12e18 reference in the restored image is a READ (the
+only 0x12e1x write is the current-race mirror byte 0x12e17 at 0x52ccc) — the
+value enters via the scenario load, above the static image. DO NOT bake the
+census vector (0,1,6,2,?,0,0) into the port (not a law; not stable at slot 4)
+and DO NOT re-census T18 expecting save-stability. The port constant green
+game.pal[0*4+0x13] stands (census value for 622/622 default-scenario player
+rows; tutorial blue 5 = unmodelled scenario). S3c CLOSED-INELIGIBLE.

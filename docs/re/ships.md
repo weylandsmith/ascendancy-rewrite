@@ -3421,3 +3421,47 @@ hull-name-table read at paint time. Full working log docs/re/_wip_tSYSSCR9l.md
    ink = the race ramp 0x13+4*T18[race] (port draws constant green =
    race-0-correct; T18 is run-variable per the t9J census, porting needs the
    save-read T18 path).
+
+## S73 tSYSSCR-9M (2026-12-03) — S3c CLOSED-INELIGIBLE: THE PLANET-ROW NAME INK RAMP 0x13+4*T18 IS A PER-GAME RANDOM DATUM (port constant green = census-correct)
+
+LAW (re-verified in bytes this session, work/ascend_restored.bin 0x14c9c..
+0x14cbf): planet-row name ink = 0x13 + 4*T18[owner], T18 = byte[0x12e18 +
+494*race] (owner byte [esi+0x57]; owner==0xff -> ink stays the 0xf3 DEFAULT
+0x14c6b/0x14c81; 0xf3 = pal243 = (255,255,255) WHITE = same ink as ship rows).
+T18 = race-record byte +2 of the stride-0x1ee diplo table at 0x12e16 (t425b
+F6, independent census agrees). Palette values game.pal 6-bit scaled:
+T18 0=(0,170,81) 1=(158,81,174) 2=(255,235,97) 3=(239,154,174) 4=(121,105,69)
+5=(36,117,207) 6=(235,121,4) 7=(158,121,211) 8=(48,77,81) 9=(77,113,117)
+10=(105,154,154) 11=(134,195,195) 12=(138,85,73).
+
+CENSUS (scripts/tSYSSCR9m_t18.py NEW, 642 saves / 34 banked runs / 0
+undecodable; read path pointer law B+0x82bb0+0x12e16, validated byte+0 == row
+index 642/642): T18 IS SAVE-STABLE WITHIN A RUN (zero internal disagreement
+across 20 saves x 34 runs) and RUN-VARIABLE ACROSS RUNS. Per-slot:
+slot0 {0:622, 5:20} slot1 {1:622, 3:20} slot2 {6:642} slot3 {2:642}
+slot4 {1:260, 2:61, 3:99, 4:162, 5:40, 6:20} slots 5/6 absent (0xff rows).
+THE PROOF IT IS NOT A SPECIES ATTRIBUTE: slot 4 is specnum 9 in EVERY run
+(byte+1 census) yet carries SIX different T18 values across runs; and seven
+banks sharing the IDENTICAL star-name grid (md5 e2b1e53f of the 960 B at
+guest 0x255bc5+H, t9F grid law) carry T18[slot4] = 5,3,4,1,3,4,1 — same map,
+different colour. The tutorial bank (bank-t273-tutorial645) reshuffles the
+slot<->species binding too (slot0 spec20 colour 5, slot1 spec4 colour 3,
+slot2 spec18 colour 6 vs the default scenario's spec19/2/11 = 0/1/6).
+WRITER CENSUS (work/r331_disasm.txt): 36 refs to 0x12e18, ALL reads; the only
+write in the whole 0x12e1x window is BYTE ds:0x12e17 at 0x52ccc (current-race
+mirror, NOT the colour byte) — T18 enters via the scenario load, above the
+static image (the window is zero-filled in work/ascend_restored.bin itself).
+=> T18 IS A NEW-GAME TEAM-COLOUR ASSIGNMENT (randomised; the randomiser
+itself is a named unclosed sub-question, NOT needed for this verdict).
+
+VERDICT (the assignment's named honest-negative branch FIRED): the ramp INPUT
+is not save-stable and has no file-derived source, so the ramp is NOT
+PORTABLE as data; baking the census vector (0,1,6,2,?,0,0) would be an
+invented per-race table that is not even stable at slot 4 — FORBIDDEN. THE
+PORT'S CONSTANT kSysNameGreen (0,170,81) = game.pal[0*4+0x13] IS THE CENSUS-
+CORRECT VALUE FOR EVERY DEFAULT-SCENARIO SAVE: the player slot is race 0
+(byte[0x7458e]=0 in every banked run incl. the tutorial) and slot0 T18=0 in
+622/622 DEFAULT-scenario saves; the only non-zero player value (5 = pal 0x27
+(36,117,207) blue) belongs to the TUTORIAL scenario the port does not model.
+S3c = CLOSED-INELIGIBLE (census = evidence, no port-side behaviour change,
+nothing to pin). Full working log docs/re/_wip_tSYSSCR9m.md F1-F5.

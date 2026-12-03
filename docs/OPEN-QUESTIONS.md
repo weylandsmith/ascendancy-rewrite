@@ -1107,7 +1107,7 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
 
-## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus); R4 per-ship name RE LAW CLOSED BY MEASUREMENT tSYSSCR-9L 2026-12-03 (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet 0x13+4*T18[race], x494 y rowbase+3, witness-confirmed ship-white/planet-green split; PORT MODEL-BLOCKED — ShipInTransit carries no name datum, GAP ROW 16 = OQ-019 owns it; hull-name-always-drawn REFUTED by 13,395-row census) — S3b CLOSED at the RE level; row stays OPEN on S3c planet-name INK RAMP ONLY (port draws constant green = race-0-correct; T18 ramp run-variable, needs the save-read path — the sole remaining S3-series port seam))
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus); R4 per-ship name RE LAW CLOSED BY MEASUREMENT tSYSSCR-9L 2026-12-03 (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet 0x13+4*T18[race], x494 y rowbase+3, witness-confirmed ship-white/planet-green split; PORT MODEL-BLOCKED — ShipInTransit carries no name datum, GAP ROW 16 = OQ-019 owns it; hull-name-always-drawn REFUTED by 13,395-row census); S3c planet-name INK RAMP CLOSED-INELIGIBLE tSYSSCR-9M 2026-12-03 (ink law MEASURED ink=0x13+4*T18[owner], 0x14c9c..0x14cbf; the INPUT T18=byte[0x12e18+494r] is a PER-GAME RANDOMISED team colour — census 642 saves/34 runs: stable within a run, six values at slot4/spec9 across runs, same-map-md5-different-colour; port constant green = game.pal[0*4+0x13] = the census value for 622/622 default-scenario player rows, tutorial blue 5 = unmodelled scenario; ships.md S73, scripts/tSYSSCR9m_t18.py) — S3b + S3c CLOSED; row stays OPEN on S1 device faces + My^Items emblem glyph, S2 owner emblem, S5 selection ring (user-capture-gated seams))
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
@@ -1668,3 +1668,31 @@ row name ink = race ramp 0x13+4*T18[race] (port draws constant green =
 race-0-correct; T18 run-variable per t9J census — porting needs the save-
 read T18 path). tools: scripts/tSYSSCR9l_esp.py (esp-tracked disassembler
 for arg-slot re-audits).
+
+S3c CLOSED-INELIGIBLE tSYSSCR-9M (2026-12-03, OFFLINE CENSUS — THE PLANET-ROW
+NAME INK RAMP LAW IS MEASURED, ITS INPUT IS A PER-GAME RANDOM DATUM, THE PORT
+CONSTANT IS THE CENSUS-CORRECT VALUE): ink law re-verified in bytes (0x14c9c..
+0x14cbf: al=byte[247*owner*2+0x12e18], ink=al*4+0x13; owner 0xff -> 0xf3
+DEFAULT = pal243 WHITE). CENSUS scripts/tSYSSCR9m_t18.py (642 saves / 34 banked
+runs / 0 undecodable, pointer-law read at B+0x82bb0+0x12e16, read path
+validated byte+0==row-index 642/642): T18 STABLE WITHIN every run (0 internal
+disagreements over 20 saves x 34 runs), RUN-VARIABLE across runs — slot 4 is
+specnum 9 in EVERY run (byte+1) yet holds SIX values {1,2,3,4,5,6}; seven banks
+with the IDENTICAL star-name grid (md5 e2b1e53f, 960 B at guest 0x255bc5+H)
+carry slot4 = 5,3,4,1,3,4,1 (same map, different colour). Writer census: 36
+refs to 0x12e18 ALL reads; the only 0x12e1x write is BYTE ds:0x12e17 at 0x52ccc
+(current-race mirror, not the colour byte) — T18 enters via the scenario load
+above the static image => NEW-GAME TEAM-COLOUR ASSIGNMENT (randomiser itself =
+named unclosed sub-question, not needed for this verdict). VERDICT: the ramp is
+NOT portable as data (the census vector 0,1,6,2,?,0,0 is not a law and is not
+even stable at slot 4 — inventing it is forbidden); the port's constant
+kSysNameGreen (0,170,81) = game.pal[0*4+0x13] IS the census value for the
+player slot in 622/622 DEFAULT-scenario saves (player slot = race 0,
+byte[0x7458e]=0 in every banked run); the only non-zero player value (5 = pal
+0x27 (36,117,207) blue) belongs to the TUTORIAL scenario (bank-t273-
+tutorial645) which the port does not model. NO PORT CHANGE, nothing to pin;
+the t9L 'T18 run-variable, needs the save-read path' open question is ANSWERED
+and closes INELIGIBLE. Law text docs/re/ships.md S73 + docs/re/_wip_tSYSSCR9m.md
+F1-F5. REMAINING OQ-SYSSCR seams: S1 device-mode faces k12..k15 + My^Items
+emblem glyph, S2 header owner emblem, S5 selection ring — ALL user-capture-
+gated (need vendor captures the offline corpus does not contain).
