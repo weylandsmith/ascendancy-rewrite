@@ -384,10 +384,16 @@ inline bool sysShipRowOwn(bool raceIsCurrent, bool contact) {
 // >= 5 -> T17[race]==0 -> +0x300, ==0xd -> RAW, else -> +0x600; else ->
 // +0x800. WITNESS rec33 (t9G a1+a2 offline-verified: c88=1, c8c=c98=0x28,
 // T17[race0]=19) selects +0x600 — matches the live 0x14e06 fallthrough.
-// THE BLOCK CONTENT IS RUNTIME HEAP ([0x48c33] == 0 in every banked save,
-// tPF3 F6): the port has no translation table to apply and draws the RAW
-// art (named seam S3b-colour; t9H witness F53/F54: geometry exact at the
-// law dest, per-index colour mapping NOT recoverable — consensus 0.25).
+// t9H called the block contents a RUNTIME-HEAP seam ("zero in every save");
+// t9i REFUTED that: the [ds:0x48c33] family is readable from banked saves by
+// the pointer law and block +0x600 is byte-identical across 30 run dirs / 602
+// saves — the tables are embedded law data in ui/teamblock_law.h, and the
+// blit direction screen := TABLE[src] is verified in bytes (0x5cf77 install +
+// 0x5cf96 read at 0x5d1c1). Pixel witness: +0x600 reproduces 0.7579 of the
+// vendor ship-row pixels at the law dest (471,320) vs 0.0427 raw, 0.9455 with
+// the post-blit painters (name text, pip column) masked; the other arms score
+// 0.000..0.061 (docs/re/_wip_tSYSSCR9i.md F2). Residual named seam: blocks
+// are measured for the DEFAULT-RACE (race 0) corpus only.
 enum class SysShipBlit { Raw, Block1600, Block800, Block300, Block600 };
 inline SysShipBlit sysShipBlit(bool own, int c88, int c8c, int c98,
                                int t17) {
@@ -400,6 +406,33 @@ inline SysShipBlit sysShipBlit(bool own, int c88, int c8c, int c98,
     }
     return SysShipBlit::Block800;
 }
+
+// Selector arm -> the [ds:0x48c33] block OFFSET the vendor pushes to 0x5cf77
+// (0x14dc8:+0x1600 / 0x14e24:+0x800 / 0x14e66:+0x300 / 0x14ecc:+0x600); Raw
+// -> 0 (no install, the 0x5caac untranslated blit).
+inline int sysShipBlitBlockOffset(SysShipBlit b) {
+    switch (b) {
+    case SysShipBlit::Block1600: return 0x1600;
+    case SysShipBlit::Block800: return 0x800;
+    case SysShipBlit::Block300: return 0x300;
+    case SysShipBlit::Block600: return 0x600;
+    case SysShipBlit::Raw: return 0;
+    }
+    return 0;
+}
+
+// SELECTOR ARGS for the port's single ship-row datum. The port has no
+// per-ship damage/fuel state (t256c GAP-ROW-16: ShipInTransit{owner,from,
+// target} is the whole model), so the selector inputs are the WITNESS record
+// values — rec33 read live at the ship-arm fire (dbg-tSYSSCR9gA-a1 esi=
+// 0x27ee37, fields offline-verified on its own save: [+0x88]=1, [+0x8c]=
+// [+0x98]=0x28 -> the 0x14e06 fallthrough, T17[race] picks the block). These
+// are the values that SELECT the +0x600 block the pixel witness fit
+// (docs/re/_wip_tSYSSCR9i.md F2); a future per-ship state replaces them and
+// the selector law above already covers every arm.
+inline constexpr int kSysShipWitnessC88 = 1;
+inline constexpr int kSysShipWitnessC8c = 0x28;
+inline constexpr int kSysShipWitnessC98 = 0x28;
 
 // T17 = byte[0x12e17 + 494*race] (F22 stride correction 57->494; F24 values
 // MEASURED unanimous across 4 banked saves; r0..4 = 19,2,11,0,9 == the tPF4

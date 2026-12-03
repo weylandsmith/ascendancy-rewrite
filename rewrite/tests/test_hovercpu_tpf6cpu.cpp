@@ -61,18 +61,27 @@ int countOf(const std::string& s, const std::string& needle) {
 
 TEST(blit_texture_cache_law_tpf6cpu) {
     const std::string src = stripComments(slurp("rewrite/src/ui/vendortext.cpp"));
-    // All FOUR composition paths consult the cache before decoding.
-    CHECK(countOf(src, "blitCacheGet(ren, &lib, rec,") == 4);
-    // ... and cache the composed texture INSTEAD of destroying it: four
+    // Every composition path consults the cache before decoding. FOUR at the
+    // tPF6-CPU measurement (circular/scaled, palswap, palramp, scaleF) plus
+    // the tSYSSCR-9i TEAM-BLOCK INDEXED path (mode 4, keyed by the [ds:0x48c33]
+    // block OFFSET — never a pointer, so two tables can never alias under one
+    // key): five sites as of t9i.
+    CHECK(countOf(src, "blitCacheGet(ren, &lib, rec,") == 5);
+    // ... and cache the composed texture INSTEAD of destroying it: five
     // stores, and NO per-frame SDL_DestroyTexture(tex) left in the file
     // (the release path uses kv.second).
-    CHECK(countOf(src, "blitCacheStore(ren, &lib, rec,") == 4);
+    CHECK(countOf(src, "blitCacheStore(ren, &lib, rec,") == 5);
     CHECK(src.find("SDL_DestroyTexture(tex);") == std::string::npos);
     // The circular path's key carries SCALE (clip maths + texture dims both
     // track it) — get AND store legs.
     CHECK(src.find("blitCacheGet(ren, &lib, rec, 0, clipR, scale)") !=
           std::string::npos);
     CHECK(src.find("blitCacheStore(ren, &lib, rec, 0, clipR, scale,") !=
+          std::string::npos);
+    // t9i: the indexed path's key carries the BLOCK OFFSET (mode 4).
+    CHECK(src.find("blitCacheGet(ren, &lib, rec, 4, blockOffset, 0)") !=
+          std::string::npos);
+    CHECK(src.find("blitCacheStore(ren, &lib, rec, 4, blockOffset, 0,") !=
           std::string::npos);
     // Palette readiness is part of the key (composed pixels bake it).
     CHECK(countOf(src, "g_chromePal.ready()}") >= 2);

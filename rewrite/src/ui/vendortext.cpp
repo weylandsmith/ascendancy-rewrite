@@ -13,6 +13,7 @@
 
 #include "ui/mapchrome.h"  // t415: textureColourAt (the chrome page law)
 #include "ui/raceintro.h"
+#include "ui/teamblock_law.h"  // tSYSSCR-9i: ship-row team-block tables
 
 namespace ascend::ui {
 
@@ -444,6 +445,65 @@ bool blitShapePalRamp(SDL_Renderer* ren,
     SDL_Rect dst{x, y, int(r.width), int(r.height)};
     SDL_RenderCopy(ren, tex, nullptr, &dst);
     blitCacheStore(ren, &lib, rec, 2, family, 0,
+                   tex);  // tPF6-CPU: cache instead of destroy
+    return true;
+}
+
+// tSYSSCR-9i TEAM-BLOCK TRANSLATED BLIT (ui/teamblock_law.h). The vendor's
+// own-row ship painter installs a 256-byte team block into the static
+// active-map buffer ds:0x8308 (0x5cf77: esi:=arg; edi:=0x8308; ecx:=0x40;
+// rep movsd) and then blits through the TRANSLATING blitter 0x5cf96, whose
+// inner loop reads the INSTALLED table: 0x5d1be..0x5d1c1 `al:=[src];
+// al:=[eax+0x8308]; store` => SCREEN := TABLE[SOURCE] (direction verified in
+// bytes, docs/re/_wip_tSYSSCR9i.md F1). Composition is blitShapeCircular at
+// scale 1 with the palette index replaced by block[index] BEFORE the game.pal
+// lookup; transparent-skip semantics unchanged (a[k]==b[k] marks written px).
+// blockOffset = the [ds:0x48c33] block the vendor pushes (0x300/0x600/0x800/
+// 0x1600, i.e. sysShipBlitBlockOffset); 0 or an unmeasured offset draws
+// UNTRANSLATED (identity), which is the vendor's Raw arm (0x14f07 -> 0x5caac
+// blits with whatever table is ambient — the port has no ambient-table model,
+// so identity is the honest reading and reproduces the raw draw exactly).
+// Keyed by OFFSET, never a pointer, so the tPF6-CPU cache key stays sound.
+bool blitShapeIndexed(SDL_Renderer* ren,
+                      const ascend::formats::ShapeLibrary& lib, int rec,
+                      int x, int y, int blockOffset) {
+    const uint8_t* table = ui::kShipTeamBlockTable(blockOffset);
+    if (SDL_Texture* ct = blitCacheGet(ren, &lib, rec, 4, blockOffset, 0)) {
+        const auto& cr = lib.record(rec);
+        SDL_Rect cdst{x, y, int(cr.width), int(cr.height)};
+        SDL_RenderCopy(ren, ct, nullptr, &cdst);
+        return true;
+    }
+    std::vector<uint8_t> a, b;
+    if (!lib.decode(rec, a) || a.empty()) return false;
+    b = a;
+    std::fill(b.begin(), b.end(), uint8_t(0x55));
+    std::fill(a.begin(), a.end(), uint8_t(0xAA));
+    if (!lib.decode(rec, a) || !lib.decode(rec, b)) return false;
+    const auto& r = lib.record(rec);
+    std::vector<uint32_t> argb(a.size());
+    for (size_t k = 0; k < a.size(); k++) {
+        const uint8_t idx = table ? table[a[k]] : a[k];
+        uint32_t rgb;
+        if (g_chromePal.ready()) {
+            rgb = g_chromePal.argb(idx) & 0x00FFFFFFu;
+        } else {
+            const uint32_t lum = 40u + (uint32_t(idx) * 185u) / 255u;
+            rgb = (lum << 16) | (lum << 8) | lum;
+        }
+        const uint32_t alpha = a[k] == b[k] ? 0xFF000000u : 0x00000000u;
+        argb[k] = alpha | rgb;
+    }
+    SDL_Texture* tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
+                                         SDL_TEXTUREACCESS_STATIC,
+                                         int(r.width), int(r.height));
+    if (!tex) return false;
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);  // t411 law
+    SDL_UpdateTexture(tex, nullptr, argb.data(),
+                      int(r.width) * int(sizeof(uint32_t)));
+    SDL_Rect dst{x, y, int(r.width), int(r.height)};
+    SDL_RenderCopy(ren, tex, nullptr, &dst);
+    blitCacheStore(ren, &lib, rec, 4, blockOffset, 0,
                    tex);  // tPF6-CPU: cache instead of destroy
     return true;
 }

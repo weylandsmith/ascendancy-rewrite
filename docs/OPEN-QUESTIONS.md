@@ -1107,7 +1107,7 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
 
-## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02)
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03 — S3b stays open on R2/R3/R4 only)
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
@@ -1510,3 +1510,46 @@ rows exact, grid-pixel F1 0.812 vs t338, field exact 88.1->95.1%, disc band
 residual seam S10: rim-antialias band ~7% of disc-band px; the sun-disc
 scale law it named was since CLOSED by tSYSSCR-7b/7c above). Law text: docs/re/_wip_tSYSSCR1.md
 F0-F20; port law ui/sysview.h header.
+
+S3b PROGRESS tSYSSCR-9I (2026-12-03, OFFLINE FIT + PORT + WITNESS + PINS —
+RESIDUE R1 TEAM-BLOCK COLOUR CLOSED BY MEASUREMENT): THE t9H PREMISE "RUNTIME
+heap, zero in every banked save" IS REFUTED — the [ds:0x48c33] block family is
+READABLE from every banked save at base 0xfcdc7c (pointer law: base u32 at
+linear 0x242000+0x48c33+H, H = the BDA-signature slot, surface-descriptor
+639/479/640/480 self-check; scripts/tSELGREY_block21.py read it first,
+tSYSSCR9i_gen_teamblock.py generates cited tables from it), and block +0x600 is
+BYTE-IDENTICAL across 30 run dirs / 602 saves (sha1-prefix 77caee3d03e7) =
+boot-static law data. LAW (capstone, work/ascend_restored.bin): the selector
+0x14dbb..0x14f05 pushes [0x48c33]+OFF to installer 0x5cf77 (esi:=arg,
+edi:=ds:0x8308, ecx=0x40, rep movsd = INSTALL 256 B), then blit 0x5cf96 reads
+0x5d1c1 mov al,[eax+0x8308] — screen := TABLE[source], DIRECTION VERIFIED in
+bytes. FIT vs the t9G witness (dbg-tSYSSCR9gA-a1/79_crell_after.png,
+scripts/tSYSSCR9i_blockfit.py + _discriminate.py): block +0x600 reproduces
+5111/6744 = 0.7579 of the ship-row pixels at the law dest (471,320) — vs 0.0427
+raw, 0.043 identity, 0.043 +0x1600, 0.061 +0x300, 0.000 +0x800; the model scan
+peaks EXACTLY at the law dest; masked agreement with the post-blit painters
+(name text + green race-pip ramp idx16-19 x483-492 y325-335, 186 px, and the
+y336-345 1-px-offset repaint band = 0.853 at dx+1) EXCLUDED = 0.9455 >= 0.90
+PORT BAR. PORT: rewrite/src/ui/teamblock_law.h (generator-emitted cited tables
++0x300/+0x600/+0x800/+0x1600 + sha256 provenance; +0x800 sha c987d6c0...374f
+MATCHES rampfill_law.h idx8 independently generated = cross-validation) +
+blitShapeIndexed (vendortext.cpp, cache mode 4 keyed by block offset,
+ui_internal.h decl) + sysShipBlitBlockOffset (sysview.h: 0x14dc8:+0x1600 /
+0x14e24:+0x800 / 0x14e66:+0x300 / 0x14ecc:+0x600, Raw->0 untranslated) +
+ui.cpp ship row wired through it. WITNESS scripts/tSYSSCR9i_witness.sh PASS
+14/14: translated render game.pal[BLOCK6[src]] 5967/5967 = 1.000 at the law
+dest, NEGATIVE CONTROL raw 306/5967 = 0.051; tSYSSCR9h_witness.sh REWIRED (it
+had pinned the now-refuted raw-draw law) to re-read block +0x600 FROM A BANKED
+SAVE BY THE POINTER LAW (independent of the embedded table) and assert
+translated paint 5967/5967 = 1.000 — PASS. PINS test_teamblock_tsysscr9i.cpp
+(5 tests, suite 725/0): selector->offset law, four tables distinct +
+Raw/unknown->nullptr, block600 measured bytes (head 24, t[74]=34 t[75]=35
+t[33]=249 t[34]=32 — hull ramp COLLAPSES, distinct==123), sha256 handle
+(block600 ed0496ac...539271), witness selector args + T17 boundaries;
+MUTATION-VERIFIED 3/3 (offset swap breaks exactly the offset pins, table-byte
+corruption breaks exactly the byte pin, ui.cpp wiring swap to raw blitShape
+breaks the live witness VERDICT). tPF6-CPU cache pin updated to five consult
+sites. Law text docs/re/_wip_tSYSSCR9i.md F1-F6. S3b REMAINING RESIDUES: R2
+design->art-recidx mapping (port carries witness constant 3), R3 shipicon pip
+column (pip origin built inside 0x53e58, x-form uncited at this call site), R4
+per-ship name (GAP ROW 16).

@@ -31,6 +31,7 @@
 #include "ui/statuslist.h"
 #include "ui/planetview.h"
 #include "ui/rampfill_law.h"  // tPF-3e ramp-fill law data (docs/re/_wip_tPF3.md F15/F16)
+#include "ui/teamblock_law.h"  // tSYSSCR-9i ship-row team-block tables (docs/re/_wip_tSYSSCR9i.md)
 #include "ui/abilitylaw.h"
 #include "ui/speciesmenu.h"
 
@@ -4221,13 +4222,29 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // UNDECODED, named seam), dest = the SAME
                                 // 0x2fed0 centering law as the planet row
                                 // (witness: smship19 rec3 145x65 at
-                                // (471,320) row 2, left edge EXACT). The
-                                // vendor own-row path translates through
-                                // team block [0x48c33]+0x600 (RUNTIME heap,
-                                // tPF3) — port draws RAW (S3b-colour seam);
-                                // the shipicon pip column is seamed-not-drawn
-                                // (x-form built inside 0x53e58, rec 0x11 not
-                                // in the extracted lib — sysview.h).
+                                // (471,320) row 2, left edge EXACT).
+                                // t9i TEAM-BLOCK TRANSLATION (was the t9H
+                                // "runtime heap" seam, now REFUTED): the
+                                // vendor own-row path installs the
+                                // [ds:0x48c33] block its selector picks
+                                // (0x14dbb..0x14ecc) into ds:0x8308 (0x5cf77)
+                                // and blits through 0x5cf96, whose inner loop
+                                // reads screen := TABLE[src] (0x5d1c1). The
+                                // blocks are measured law data
+                                // (ui/teamblock_law.h, byte-identical across
+                                // 30 run dirs / 602 saves); rec33's arm
+                                // (+0x600) reproduces 0.7579 of the vendor
+                                // ship-row pixels vs 0.0427 raw, 0.9455 with
+                                // the post-blit painters masked
+                                // (docs/re/_wip_tSYSSCR9i.md F2/F4). The
+                                // selector ARGS are the witness record values
+                                // (c88=1, c8c=c98=0x28, t9G offline-verified)
+                                // — the port's ShipInTransit carries no
+                                // per-ship damage/fuel state (GAP-ROW-16), so
+                                // the record fields are the named seam, NOT
+                                // the table. The shipicon pip column stays
+                                // seamed-not-drawn (x-form built inside
+                                // 0x53e58, rec 0x11 not in the extracted lib).
                                 const int owner = sr.shipOwner;
                                 const bool have =
                                     owner >= 0 && owner < 7 &&
@@ -4238,18 +4255,27 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         kSysShipArtRecIdx);
                                     const Pt d = sysShipRowDest(
                                         int(ar.width), int(ar.height), row);
-                                    blitShape(ren, smshipLibs[owner],
-                                              kSysShipArtRecIdx, d.x, d.y);
+                                    const SysShipBlit arm = sysShipBlit(
+                                        true, kSysShipWitnessC88,
+                                        kSysShipWitnessC8c,
+                                        kSysShipWitnessC98,
+                                        sysShipT17(owner));
+                                    const int blockOff =
+                                        sysShipBlitBlockOffset(arm);
+                                    blitShapeIndexed(ren, smshipLibs[owner],
+                                                     kSysShipArtRecIdx, d.x,
+                                                     d.y, blockOff);
                                     static int shipRowLogged = -1;
                                     if (shipRowLogged != row) {
                                         shipRowLogged = row;
                                         std::printf(
                                             "ui sysview row%d ship art "
                                             "smship%02d rec %d dest %d,%d "
-                                            "%dx%d (raw, team-block seam)\n",
+                                            "%dx%d (team block 0x%x)\n",
                                             row, kShipShapeFile[owner],
                                             kSysShipArtRecIdx, d.x, d.y,
-                                            int(ar.width), int(ar.height));
+                                            int(ar.width), int(ar.height),
+                                            blockOff);
                                     }
                                 }
                                 // Ship name band y=147+84*row (witness

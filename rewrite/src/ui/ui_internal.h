@@ -106,6 +106,26 @@ bool blitShapePalRamp(SDL_Renderer* ren,
                       const ascend::formats::ShapeLibrary& lib, int rec,
                       int x, int y, int family);
 
+// tSYSSCR-9i TEAM-BLOCK TRANSLATED BLIT (law docs/re/_wip_tSYSSCR9i.md F1:
+// installer 0x5cf77 memcpy's a 256-byte team block into the static active-map
+// buffer ds:0x8308, then the translating blitter 0x5cf96 reads it at 0x5d1c1
+// as `al:=[eax+0x8308]` => SCREEN := TABLE[SOURCE]). Composes exactly like
+// blitShapeCircular at scale 1 but looks the palette entry up as
+// game.pal[block[index]]; transparent-skip semantics unchanged. The argument
+// is the [ds:0x48c33] BLOCK OFFSET the vendor pushes to 0x5cf77
+// (0x300/0x600/0x800/0x1600 = sysShipBlitBlockOffset in ui/sysview.h); 0 or
+// an unmeasured offset draws UNTRANSLATED, which is exactly the vendor's Raw
+// arm (0x14f07 -> 0x5caac, no install). Keying on the OFFSET (never a
+// pointer) keeps the tPF6-CPU cache key sound: one cached texture per
+// (lib,rec,block). Tables: ui/teamblock_law.h (measured [ds:0x48c33] blocks).
+// Witness: block +0x600 reproduces 0.7579 of the vendor ship-row pixels at
+// the law dest (471,320) of dbg-tSYSSCR9gA-a1/79_crell_after.png vs 0.0427
+// raw, 0.9455 with the post-blit painters masked
+// (scripts/tSYSSCR9i_blockfit.py).
+bool blitShapeIndexed(SDL_Renderer* ren,
+                      const ascend::formats::ShapeLibrary& lib, int rec,
+                      int x, int y, int blockOffset);
+
 // t398: load DATA\game.pal for blitShape's colour path (process-wide; the
 // data root never changes mid-session — only the FIRST call in a process
 // reads the file and prints the diagnostic line; later calls just report

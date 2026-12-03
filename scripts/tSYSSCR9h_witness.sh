@@ -1,19 +1,29 @@
 #!/usr/bin/env bash
 # tSYSSCR-9h witness (D38 item 7 / OQ-SYSSCR S3b port): the SYSTEM-VIEW
-# LIST-ROW SHIP ARM. Law ui/sysview.h + docs/re/_wip_tSYSSCR8.md F20/F25/
-# F46/F50..F55 (BPLM witnesses dbg-tSYSSCR9gA/B-a1 2/2: CRELL entry, ship
-# arm 0x14d07 fired esi=rec33; geometry witness scripts/tSYSSCR9h_rowfit.py:
-# smship19 rec3 145x65 blob LEFT EDGE x471 EXACT at the law dest row 2).
+# LIST-ROW SHIP ARM GEOMETRY + ROW-LIST LAW. Law ui/sysview.h +
+# docs/re/_wip_tSYSSCR8.md F20/F25/F46/F50..F55 (BPLM witnesses dbg-tSYSSCR9gA/B-a1 2/2: CRELL
+# entry, ship arm 0x14d07 fired esi=rec33; geometry witness
+# scripts/tSYSSCR9h_rowfit.py: smship19 rec3 145x65 blob LEFT EDGE x471 EXACT
+# at the law dest row 2).
+# t9i CORRECTION (docs/re/_wip_tSYSSCR9i.md F1/F2): assertion 2 of the t9h
+# version asserted a RAW (identity) pixel match, because t9H believed the team
+# block [0x48c33]+0x600 was runtime heap. That premise is REFUTED — the block
+# is boot-static save-readable law data, and the port now translates through
+# it. Colour is asserted by scripts/tSYSSCR9i_witness.sh (translated
+# 5967/5967 = 1.000, raw control 0.051); THIS witness keeps the GEOMETRY +
+# ROW-LIST + planet-row-regression job and asserts the ship row paints
+# THROUGH team block +0x600 at the law dest (the block is re-read from a
+# banked save by the pointer law inside this script, so the assertion is
+# independent of the port's embedded table).
 # PROVES on the LIVE port render (seed 5 + --dbg-fleet-home witness hook:
 # one player ship AT home — the transit-only fleet model has no live at-star
 # ship until OQ-019):
 #   1 the log line 'ui sysview row0 ship art smship19 rec 3 dest 471,152
 #     145x65' appears (LOOP A ships-first: ship row idx0, planet pushed to
 #     row 1 — the t9G CRELL list shape);
-#   2 the smship19 rec3 decoded art matches the render at the law dest
-#     (525+off(145), 166+84*0+off(65)) = (471,152) on >=95% of opaque px
-#     (PORT DRAWS RAW — the vendor team-block translation is the named
-#     S3b-colour seam, [0x48c33] runtime heap, tPF3);
+#   2 the smship19 rec3 art TRANSLATED through team block +0x600 matches the
+#     render at the law dest (525+off(145), 166+84*0+off(65)) = (471,152) on
+#     >=95% of opaque px (block re-read from a banked save in-script);
 #   3 the planet row shifted: row-1 name band y=147+84=231 has green text
 #     (regression: the t8 sphere law still paints, at row 1).
 set -u
@@ -40,7 +50,7 @@ shot sysview
 kill $APP 2>/dev/null; kill $XV 2>/dev/null; wait 2>/dev/null
 
 ~/tools/revenv/bin/python - "$OUT" <<'PYEOF'
-import sys, struct, re
+import sys, struct, re, glob, os, zipfile
 from PIL import Image
 import numpy as np
 out = sys.argv[1]
@@ -94,6 +104,28 @@ grid = walk(lib, s_off, RW, RH)
 pal = open("extracted/ascend01/data/game.pal", "rb").read()
 lut = np.array([[(v << 2) | (v >> 4) for v in pal[i*3:i*3+3]] for i in range(256)], dtype=np.int32)
 shot = np.array(Image.open(out + "/sysview.png").convert("RGB"), dtype=np.int32)
+# The port paints this row THROUGH team block +0x600 (t9i), so the geometry
+# assertion compares against the TRANSLATED palette: read the block by the
+# pointer law exactly as scripts/tSYSSCR9i_gen_teamblock.py does (self-check
+# the surface descriptor first). A plain "non-black" test would be WRONG here:
+# the translated hull indices 0/1/2 map to (0,0,0)/(12,12,12)/(12,12,16), so
+# real sprite pixels are near-black by law.
+D_BASE, SIG = 0x242000, (639, 479, 640, 480)
+savs = sorted(glob.glob("work/r1/dbg-tSYSSCR9g*-*/save/*.sav"),
+              key=os.path.getmtime)
+need(bool(savs), "a banked save dir exists to read team block +0x600 from")
+mem = zipfile.ZipFile(savs[-1]).read("Memory")
+hs = [h for h in range(0, 0x2000)
+      if struct.unpack_from("<H", mem, h + 0x413)[0] == 0x280
+      and struct.unpack_from("<H", mem, h + 0x44A)[0] == 80]
+need(len(hs) == 1, "BDA signature H unique in the banked save")
+_h = hs[0]
+need(tuple(struct.unpack_from("<4I", mem, D_BASE + 0x48518 + _h)) == SIG,
+     "surface-descriptor signature verifies (pointer law self-check)")
+_base = struct.unpack_from("<I", mem, D_BASE + 0x48c33 + _h)[0]
+blk6 = np.frombuffer(
+    mem[_base + 0x600 + _h: _base + 0x600 + _h + 256],
+    dtype=np.uint8).astype(np.int32)
 tot = okm = 0
 for r_ in range(RH):
     sy = dy + r_
@@ -105,10 +137,13 @@ for r_ in range(RH):
         sx = dx + c_
         if not (0 <= sx < 640 and 0 <= sy < 480): continue
         tot += 1
-        if tuple(shot[sy, sx]) == tuple(lut[v]): okm += 1
+        if tuple(shot[sy, sx]) == tuple(lut[blk6[v]]): okm += 1
 frac = okm / tot if tot else 0
 need(tot > 3000 and frac >= 0.95,
-     f"raw smship19 rec3 at ({dx},{dy}) matches render {okm}/{tot} = {frac:.3f} opaque px (RAW port draw; vendor team-block = named seam)")
+     f"smship19 rec3 translated through team block +0x600 matches the render "
+     f"at the law dest ({dx},{dy}): {okm}/{tot} = {frac:.3f} opaque px "
+     f"(geometry + paint law; the raw-vs-translated discrimination is "
+     f"scripts/tSYSSCR9i_witness.sh)")
 
 # planet row shifted to row 1: green name pixels in band y231..243 x477..520
 band = shot[231:244, 477:521]

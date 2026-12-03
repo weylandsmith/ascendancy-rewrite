@@ -233,46 +233,82 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9I (D38 item 7 CONTINUATION — CLOSE S3b RESIDUE R1: DUMP THE
-TEAM-COLOUR TRANSLATION BLOCK [0x48c33]+0x600 LIVE AT THE SHIP-ARM FIRE,
-VERIFY IT AGAINST THE t9G WITNESS PIXELS OFFLINE, PORT THE TRANSLATION).
-WHY THIS ORDER: t9H (this session) PORTED the ship-row arm (law + pins +
-live-render witness PASS 8/8) but left R1 (docs/OPEN-QUESTIONS.md S3b t9H
-paragraph): the vendor own-row path blits through the 256-byte team block
-[0x48c33]+0x600 (RUNTIME heap, zero in every banked save tPF3 F6), so the
-port draws RAW art and the t9G-a1 witness fit caps at consensus 0.25
-(F53/F54 in docs/re/_wip_tSYSSCR8.md). THE BLOCK IS READABLE LIVE: the t9G
-rig already BREAKS ON ship_arm 0x14d07 (esi=rec33) — add ONE memory-read leg
-(mcp-pty read of [0x48c33] then +0x600..0x700, ds-linear = B+0x82bb0+off per
-the t9G race-byte law) at the SAME stop; the block is ALREADY SET before the
-0x5cf77 install call (0x14ed7 pushes [0x48c33]+0x600, the install precedes
-the blit — read at the 0x14d07 stop is valid only if the block was installed
-by an earlier paint; IF the block at the 0x14d07 stop is stale/zero, re-arm
-the BP at 0x14f00 (post-0x5cf77-install, pre-blit) and read there — the rig
-supports re-arms, t9G ran 2/2 deterministic (oracle-scan Crell pip (377,124)
-candidate #19, same flood order)). OFFLINE THEN: per-src-index modal mapping
-of smship19 rec3 source indices -> witness pixels at the law dest (471,320)
-row 2 (scripts/tSYSSCR9h_rowfit.py already computes the per-src modal
-table; the dumped block must EXPLAIN >=90% of classifiable px, else name the
-residual honestly); if it does, PORT the translation (dst = block[src] per
-0x5cf96 — verify the direction 0x5cf77/0x5cf96 args first, capstone) and
-re-run tSYSSCR9h_witness.sh expecting >=0.95 pixel match on the RAW->
-TRANSLATED render path (port-side: apply the captured table only to the
-ship-row arm; the table itself becomes cited data with the live-capture
-provenance, like the t423 ramp tables). Budget ~1 live run + offline work.
-FALLBACKS IN ORDER: (1) if the block read shows the 0x600 block is NOT the
-ship-row table (0x5cf77 semantics differ), read [0x48c33]+0/0x300/0x800/
-0x1600 too and fit each; (2) R3 shipicon pip-column x-form via capstone
-0x53e58 disasm (offline, cheap, but secondary to R1); (3) F48 build-slot
-mode-0 repaint question stays DEMOTED non-gating. DO NOT re-run the Crell
-oracle-scan legs without adding the memory-read leg (pure re-run wastes the
-iteration). DO NOT re-drive Vega/Icarus (REFUTED-ROUTES (i)/(ii)). S1/S2/S5
-need USER captures (queued). tSEL-GREY stays BLOCKED PENDING USER RULING.
+NEXT tSYSSCR-9J (D38 item 7 CONTINUATION — S3b RESIDUE R3: THE SHIPCOLUMN
+PIP COLUMN — DECODE THE PIP-BLIT X-FORM AND THE shipicon.shp REC MAPPING,
+OFFLINE, THEN PORT OR NAME THE BLOCKER).
+WHY THIS ORDER: t9I (this session) CLOSED R1 (team-block colour: block
++0x600 readable from every banked save, fit 0.9455 masked, ported +
+witnessed 1.000 + 5 pins — docs/re/_wip_tSYSSCR9i.md F1-F6). S3b's remaining
+residues: R3 pip column, R4 per-ship name (needs GAP ROW 16 per-ship state =
+OQ-019 territory, blocked on game-state model not on RE), R2 design->art-recidx
+(needs a SECOND owned ship to disambiguate design 12->art 3 — the census
+t9F proved the player owns exactly ONE ship in the banked saves, so R2 is
+DATA-BLOCKED until a capture yields two ships or a design->art table is found
+in the vendor data). R3 is the only residue fully attackable OFFLINE with
+what is in hand: capstone the pip call site 0x53e58 (x-form built INSIDE it;
+t9H F24 correction) + resolve the shipicon.shp rec 0x11 lib-internal-id
+question (extracted lib has 12 recs; constants already pinned pitch 5
+0x14fd5, cap 10 0x14fdd, slot [0x6fd8a]=35), and the witness pixels exist:
+the vendor 79_crell_after.png shows the pip column at x483-492 y325-335
+(the 186-px green ramp cluster t9I isolated as post-blit painters —
+ramp idx 16-19, colours (0,85,40)..(0,170,81)). FIT BAR: reproduce pip
+position+colour for the witness (1 own ship, race 0) from the decoded form;
+port needs the pip x-origin law + rec selection; if the rec-0x11 mapping stays
+ambiguous after the disasm, name the exact residual and stop (no invention).
+FALLBACKS IN ORDER: (1) if 0x53e58's x-form depends on live state not in the
+save, dump it live at the t9G stop (rig supports re-arms, one leg); (2) R2:
+grep the vendor DATA dir for a design->art table (smship* rec counts vs
+design count 40 — a stride-494 T17-style table would show offline); (3) if
+both block, S3b closes as far as data allows and the remaining rows go to the
+USER-capture queue with S1/S2/S5. DO NOT re-run the Crell oracle-scan legs
+without a new leg (pure re-run wastes the iteration). DO NOT re-drive
+Vega/Icarus (REFUTED-ROUTES (i)/(ii)). tSEL-GREY stays BLOCKED PENDING USER
+RULING.
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
 sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-9I 2026-12-03 (D38 ITEM 7 PART 9I — S3b RESIDUE R1 TEAM-BLOCK
+COLOUR CLOSED BY MEASUREMENT + PORTED + WITNESSED 1.000 + 5 MUTATION-VERIFIED
+PINS; THE 'RUNTIME HEAP, ZERO IN EVERY SAVE' PREMISE IS REFUTED).
+(1) PREMISE REFUTED: the [ds:0x48c33] block family READS from every banked
+save at base 0xfcdc7c (pointer law: u32 at linear 0x242000+0x48c33+H, H =
+BDA-signature slot, surface-descriptor 639/479/640/480 self-check;
+scripts/tSYSSCR9i_gen_teamblock.py) — tPF3 F6's 'runtime heap' gloss was wrong
+for this family. Block +0x600 BYTE-IDENTICAL across 30 run dirs / 602 saves
+(sha1-prefix 77caee3d03e7) = boot-static law data, portable as cited bytes.
+(2) LAW (capstone work/ascend_restored.bin): selector 0x14dbb..0x14f05 pushes
+[0x48c33]+OFF to installer 0x5cf77 (esi:=arg, edi:=ds:0x8308, ecx=0x40 rep
+movsd = install 256 B), blit 0x5cf96 inner 0x5d1c1 mov al,[eax+0x8308] —
+screen := TABLE[SOURCE], direction verified in bytes. Selector offsets
+0x14dc8:+0x1600 / 0x14e24:+0x800 / 0x14e66:+0x300 / 0x14ecc:+0x600, Raw arm
+0x5caac untranslated. (3) FIT vs the t9G-a1 witness at the law dest (471,320)
+(scripts/tSYSSCR9i_blockfit/_residual/_discriminate/_attrib/_hyp): block +0x600
+0.7579 exact vs raw 0.0427 / identity 0.043 / +0x1600 0.043 / +0x300 0.061 /
++0x800 0.000; model scan peaks EXACTLY at the law dest; masked agreement with
+post-blit painters excluded (186-px green race-pip ramp x483-492 y325-335 +
+y336-345 1-px-offset repaint band) = 0.9455 >= 0.90 PORT BAR. (4) PORT:
+ui/teamblock_law.h (generator-emitted cited tables 0x300/0x600/0x800/0x1600 +
+sha256 provenance; +0x800 sha c987d6c0...374f MATCHES rampfill_law.h idx8 =
+independent cross-validation) + blitShapeIndexed (vendortext.cpp cache mode 4
+keyed by block offset; tPF6-CPU cache pin updated to five consult sites) +
+sysShipBlitBlockOffset (sysview.h) + ui.cpp ship-row wired through it. (5)
+WITNESS scripts/tSYSSCR9i_witness.sh PASS 14/14: translated render
+game.pal[BLOCK6[src]] 5967/5967 = 1.000 at the law dest, NEGATIVE CONTROL raw
+306/5967 = 0.051; tSYSSCR9h_witness.sh REWIRED from the refuted raw-draw law
+to assert translated paint against block +0x600 RE-READ FROM A BANKED SAVE by
+the pointer law (independent of the embedded table) — PASS. (6) PINS
+test_teamblock_tsysscr9i.cpp 5 tests, suite 725/0, MUTATION-VERIFIED 3/3
+(offset-law swap broke exactly the 2 offset pins; table byte t[75] corruption
+broke exactly the byte pin; ui.cpp wiring swap to raw blitShape broke the
+live witness VERDICT). Note: hull ramp COLLAPSES under block600 (t[33]=249,
+t[34]=32, t[74]=34, t[75]=35; 123 distinct outputs). GATE_EXIT=0, LEDGER
+AUDIT OK. S3b REMAINING: R2 design->art-recidx (DATA-BLOCKED: player owns
+exactly ONE ship in all banked saves, t9F census), R3 shipicon pip column
+(NEXT = tSYSSCR-9J, offline-attackable), R4 per-ship name (GAP ROW 16 /
+OQ-019).
 
 LANDED tSYSSCR-9H 2026-12-03 (D38 ITEM 7 PART 9H — THE SHIP-ROW ARM IS
 PORTED: sysview.h SHIP-ARM LAW BLOCK + ui.cpp ROW-LIST REWIRE + 6 MUTATION-
