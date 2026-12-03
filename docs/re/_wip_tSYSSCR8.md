@@ -899,3 +899,157 @@ all three fields are already named in F20/F23), and arm at the pip dest
 ## ship list; (c) t9d run slot 46.sav turn=1086, current race 0; (d) the star
 ## table name grid + u32[5] planet ptrs + stride 123 law re-confirmed on this
 ## slot (50 stars, 147 planets, idx==k all rows).
+
+== tSYSSCR-9D WIP (BPX the ship arm) ======================================
+## F39 — t9D LEG SET STATIC-VERIFIED (capstone vs work/ascend_payload.bin,
+## this iteration; code-linear = file+P0 0x1bf450, NO +H):
+##   mode_gate 0x164ba `cmp byte [ebp+0xb9],2` — THE MODE DISCRIMINATOR at the
+##     sole caller fn 0x16420 (msg handler: 0x1642a cmp edx,0x1c01; 0x16474
+##     mov ah,[ebp+0xb9]; ah==2||3 -> copy rect [ebp+0xb5]+4 (5 dwords) ->
+##     0x164ba: byte[ebp+0xb9]==2 -> ebx=0 esi=0xb jmp 0x164ee call 0x14bc0
+##     (SHIP ARM, edi=ebx=0 sign-clear); else ebx=-1 esi=0x13 (SPHERE ARM);
+##     other ah -> 0x164f3 skip entirely). AT THE mode_gate STOP ebp=window
+##     rec (mov ebp,eax @0x16428), [ebp+0xac] = the edx ARG to fn 0x14bc0 =
+##     THE ROW OBJECT POINTER — dumping [ebp+0xac] settles F36(2) EVEN IF
+##     ship_arm NEVER FIRES (the arm-never-ran negative gets a positive
+##     row-object identity witness). [ebp+0xb5]+0x8c9*2+8 -> [esp+0x38] =
+##     screen-open snapshot count (t249 law) +8.
+##   ship_arm 0x14d07 `mov eax,[esi+0x54]` (prologue 0x14bcd mov esi,edx done
+##     -> esi = row object = [ebp+0xac] verifiable in-run);
+##   raw_blit 0x14f28 `call 0x5caac` (non-own smship);
+##   pip_call 0x53dd8 ENTRY — ret0 DISAMBIGUATES the caller: 0x14c9c =
+##     sphere-arm pip (mode3 path), 0x14f51 = SHIP-ARM pip (mode2 path);
+##   pip_helper 0x53e58 — ret0 0x53exx = pip-internal, 0x14fdd = shipicon
+##     column (own-rows only). Last-4 tokens 590a/4157/4378/3228/32a8 unique.
+## RIG: scripts/tSYSSCR9d_session.py (r299 census mode; per-leg bank QUOTAS
+## mode_gate 3 / ship_arm 3 / raw_blit 1 / pip_call 2 / pip_helper 1 so hot
+## legs cannot starve ship_arm; custom bank dumps esi-0x40..+0x180 +
+## ebp+0xa0..0xdf + DEREF [ebp+0xac] row window; whole-log pty census =
+## authoritative counts). rc0 = mode_gate>=1.
+## F39b — OFFLINE EXPECTED esi VALUES FOR THE t9D DUMP (computed while the
+## run goes; slot 46.sav of run dbg-tSYSSCR9d-a1-20261202-171757, B=0x1bf4d8,
+## Vega II grid base PHYSICAL 0x26d0d2 = member 0x26d15a): if the live esi at
+## the ship_arm stop == 0x26d0d2 the F36 grid-rooted reading is PROVEN and the
+## gate fields are: +0x14=0x00080004 (terr4/size8 -> rec44), +0x52=0x1408001a,
+## +0x54=0x00001408 (owner>>16 = 0 = own race), +0x56..57 bytes 00 00 01 01
+## (pip byte +0x57 = 0 OPEN), +0x88=0x75000200 (>0 -> the 0x14dbf jg branch
+## TAKEN if cross-stride), +0x8c=0x01002599, +0x98=0x00000600, +0xa7=0x49004900
+## ('I''I' = cross-stride into "Vega III" name bytes — the F36(2) anomaly
+## literally visible). name@+0x24 = "Vega II". A DIFFERENT esi whose +0xa7
+## decodes as a sane record = the embedded-struct reading instead.
+## F40 — t9dA-a1 LIVE RESULT + TWO RIG LAWS (run dbg-tSYSSCR9dA-a1-
+## 20261202-211349, rc=1, view NEVER opened diff=452): (1) FIRST STOP BANKED:
+## pip_call 0x53dd8 fired DURING VIEW-ENTRY CLICK with chain ret0
+## 0x1d944 -> 0x76f8c -> 0x50bb0 — caller fn 0x1d85a (`mov cl,[0x7458e]; lea
+## eax,[ebp+4]; mov edx,ebx; call 0x53dd8` @0x1d93f, capstone-verified) = A
+## NON-ROW-PAINTER pip user (a different 0x53dd8 caller, esi=0xfdc8b4 =
+## heap-window object NOT a grid record). fn 0x14bc0's own pip sites
+## (0x14c97/0x14f4c) were NOT reached in the a1 window. (2) FREEZE LAW
+## (GENERAL, belongs in dosbox-debugger.md): pip_helper 0x53e58 is the call
+## TARGET inside 0x53dd8's body — banking pip_call then RUN re-stopped
+## INSTANTLY at pip_helper; ncurses redrew only the 2-char fragment "A8"
+## (0x213228/0x2132A8 share prefix 2132; FirePat floor len>=4) -> INVISIBLE to
+## pty-pattern detection -> guest froze mid-window, the 4 pulses went to a
+## frozen guest, view never opened. LAWS: (a) never arm a caller AND its
+## direct callee in one set; (b) stop DETECTION = bare HL_STOP marker
+## (debug.cpp:1586-87, token-length independent) + EV-eip ATTRIBUTION, not
+## FirePat patterns; (c) a stuck-guard BREAK every ~20 s idles recovers any
+## undetected stop. (3) a2 died of dosbox-x-dbg `malloc(): unaligned tcache
+## chunk` at debugger entry (harness flake, retry). (4) t9dA-a1 pty census:
+## fn 0x14bc0 legs (mode_gate/ship_arm/raw_blit) 0 FIRES through the
+## frozen-window click — NOT yet a negative (guest frozen; view never opened).
+## RIG FIX v2 (scripts/tSYSSCR9d_session.py): legs fn_entry 0x14bc0 (NEW —
+## fires BOTH arms, edi sign = mode, edx = row-object ARG before prologue;
+## 0x14bc0 is reached through a vtable `call dword [esi+0x8fa]`@0x32a9c per
+## the t9d sphere-fire stack, so the E8-caller mode_gate 0x164ba may be OFF
+## the view-entry path — fn_entry is mode-agnostic insurance), mode_gate,
+## ship_arm, raw_blit, pip_call (pip_helper DROPPED); HL-marker detection +
+## stuck-guard BREAK + arm-time stop-render drain; per-leg quotas.
+## F41 — t9D LIVE BPX RESULT (runs dbg-tSYSSCR9dB-a1/-a2-20261202-21*, DECISIVE
+## on both open F36 questions; legs fn_entry 0x14bc0 / mode_gate 0x164ba /
+## ship_arm 0x14d07 / raw_blit 0x14f28 / pip_call 0x53dd8, HL-marker
+## detection + stuck-guard, whole-log pty census):
+## (1) THE SHIP ARM NEVER RUNS ON VIEW ENTRY — NEGATIVE BANKED: fn_entry
+##     0x14bc0 FIRED (a1 banked 3 stops, chain ret0 0x32aa2 = the vtable-painter
+##     loop `call dword [esi+0x8fa]` @0x32a9c, grandcallers 0x88820<-0x168b9),
+##     and AT EVERY fn_entry STOP ebx = 0x80000000 (edi := ebx at 0x14bcf ->
+##     SIGN SET -> SPHERE path 0x14bfe). ship_arm 0x14d07 and raw_blit 0x14f28:
+##     ZERO fires in BOTH attempts (whole-log census + zero banked stops).
+##     mode_gate 0x164ba (the sole E8 caller fn 0x16420, mode byte [ebp+0xb9])
+##     ALSO ZERO — the mode-2 SHIP-ARM CALLER NEVER RUNS during view entry +
+##     4 repaint pulses. THE t9d QUESTION ANSWERS (i): the ship-row chrome does
+##     NOT paint on view entry AT ALL; the sphere arm + its pip (0x14c97) is
+##     ALL the row paint. The F34 "gates closed in this save state" claim is
+##     now SUPERSEDED: it was never the gates — the CALLER never fires.
+## (2) F36(2) ROW-OBJECT SETTLED — GRID-RECORD-ROOTED PROVEN LIVE: fn_entry
+##     stop edx (the row-object ARG, esi before prologue) = 0x26d057 = VEGA I
+##     GRID BASE (name@+0x24 "Vega I" read LIVE from the dumped window; = Vega
+##     II base 0x26d0d2 - 123 stride EXACT; +0x14 u16 pair (1,2) -> rec
+##     5*2+1 = 11 = F35 census row-0 rec EXACT). AND THE pip_call stop
+##     ret0=0x14c9c (THE SPHERE-ARM PIP SITE 0x14c97, chain 0x14c9c<-0x32c2f<-
+##     0x32aa2) stopped with esi = 0x26d057 = THE SAME GRID BASE. The vendor's
+##     [esi+0x88]/[+0xa7] reads ARE CROSS-STRIDE (live values at Vega I base:
+##     +0x88=0x29000100, +0xa7=0x00490049 "I.I." bytes from the NEXT record's
+##     name area) — the cross-stride reading IS the vendor behaviour; there is
+##     no larger embedded struct. pip byte +0x57=0 -> pip gate OPEN and the pip
+##     DID FIRE (ret0 0x14c9c) — consistent with F36(1).
+## (3) SECOND 0x53dd8 CALLER MEASURED: ret0 0x1d944 = fn 0x1d85a (map-side pip
+##     painter, `mov cl,[0x7458e]; lea eax,[ebp+4]; mov edx,ebx; call 0x53dd8`
+##     at 0x1d93f; esi=0xfdc8b4 HEAP window object, NOT a grid record; fired
+##     during the view-entry click BEFORE fn_entry). fn 0x1d85a reads the SAME
+##     [ebp+0xb7] mode byte (2/3 gate at 0x1d8cb) — the BatModeWnd-family mode
+##     byte family (0x1b71f writes [ebp+0xb7],2).
+## (4) RIG LAWS (F40 + this run): bare-HL stop detection + stuck-guard BREAK
+##     WORKED (2 of the 5 banked stops were stuck-guard recoveries at
+##     fn_entry); caller+callee dual-arming (0x53dd8+0x53e58) is BANNED (a1
+##     freeze law); a2/a1 pty census UNDERCOUNTS fn_entry (render-token
+##     fragmentation) — banked-stop counts are the authoritative per-leg
+##     counts for THIS rig.
+## NEXT (t9E): the ship-arm TRIGGER QUESTION — what msg/what writer sets
+## [win+0xb9]=2 (fn 0x16420 mode byte at 0x164ba) and when does fn 0x16420
+## run at all? Static: grep writers of +0xb9 (mov byte [reg+0xb9],2 family)
+## + msg-id census into fn 0x16420 (entry 0x16420 cmp edx,0x1c01); likely a
+## HOVER/SELECT msg not present in a pure view-entry+repaint session. The
+## row-1 t338 chrome residual therefore needs the SELECT/HOVER msg, not view
+## entry — OQ-SYSSCR S3b trigger question NAMED precisely.
+## F42 — t9D FINAL VERDICT TABLE (3/3 identical runs a1/a2/a3, viewentry_diff
+## 94712 EVERY attempt = the t9d view-entry diff EXACT; banked counts
+## authoritative, pty census undercounts fragmented tokens): fn_entry 3,
+## pip_call 2 (one per attempt from 0x1d944 map-painter + one FROM 0x14c9c =
+## THE SPHERE-ARM PIP SITE with esi = 0x26d057 Vega I grid base — the pip
+## GATE OPEN and FIRING; t9d's zero-pip was pixel geometry, NOT gates),
+## mode_gate 0, ship_arm 0, raw_blit 0. fn_entry stop regs: ebx=0x80000000
+## (edi:=ebx at 0x14bcf, SIGN SET -> SPHERE arm EVERY row paint; edx = row
+## object = grid base; chain 0x32aa2<-0x88820<-0x168b9 = the vtable row-painter
+## loop 0x32a40..0x32aa2 `call dword [esi+0x8fa]` iterating rows word[esi+0x8c7]
+## — the SYSTEM-VIEW painter always passes the sphere mode). CONCLUSION: the
+## SHIP-ROW ARM 0x14d07 IS UNREACHABLE FROM SYSTEM-VIEW ENTRY/REPAINT; its
+## ONLY caller fn 0x16420 (mode byte [ebp+0xb9]==2 at 0x164ba) is a DIFFERENT
+## WINDOW (msg 0x1c01 pre-dispatch at 0x1642a, BatModeWnd-family [ebp+0xb5]/
+## [+0xb7]/[+0xb9] field family per t306/t310). THE S3b TRIGGER QUESTION IS
+## NOW PRECISE: what runs fn 0x16420 with [ebp+0xb9]==2. STATIC RECON (this
+## iteration, capstone whole-payload): writers of byte[reg+0xb9]=2: EXACTLY
+## TWO — 0x15b1e and 0x15f35 (both `mov byte [ebp+0xb9],2`); fn 0x16420 has
+## ZERO E8 callers (vtable-dispatched, like 0x14bc0). NEXT t9E: BPX 0x15b1e +
+## 0x15f35 (+ fn 0x16420 entry 0x16420 itself) during (a) view entry, (b) a
+## STAR-ROW CLICK inside the system view, (c) FLEET open — whichever driver
+## fires them names the ship-row chrome trigger; the writers' surrounding fn
+## (0x15b1e in a fn ending 0x15b1d; 0x15f35 preceded by `mov byte [ebp+0xab],3`)
+## read the msg id from the same dispatch.
+## F43 — t9E STATIC RECON (this iteration, capstone whole-payload): the two
+## [reg+0xb9]=2 writers LOCALIZED. 0x15f35 sits in a JUMP-TABLE MSG DISPATCHER
+## (`cmp al,3; ja; jmp dword [eax*4+0xb04]` @0x15eec — al = msg id 0..3; the
+## 0x15ef9 arm additionally gates esi==4 (mouse msg id 4 per ships.md S24 msg-4
+## router law), reads [ebp+0xb5] (the SAME window field family as fn 0x16420:
+## +0xb5 rect src, +0xb7/+0xb9 mode bytes, +0xab pair byte), calls 0x32f34
+## (hit-test, arg word [esp+0x84]) and sets (+0xab,+0xb9) = (2,3) when
+## 0x32f34 result sign SET else (3,2) — i.e. THE MODE BYTE IS A HIT-TEST
+## RESULT: a CLICK INSIDE THE ROW RECT selects mode 2 = SHIP-ROW ARM, then
+## calls 0x16cf0(0x53) + 0x32fa4. 0x15b1e = the other writer (tail of a fn
+## ending 0x15b1d; disasm alignment garbage at 0x15a90 — decode in t9E).
+## PREDICTION FOR t9E: a CLICK INSIDE THE SYSTEM-VIEW ROW (not view entry)
+## fires 0x15f35 -> sets [win+0xb9]=2 -> fn 0x16420 paint pass -> mode_gate
+## 0x164ba mode2 -> ship_arm 0x14d07 LIVE. Legs t9E: 0x16420 entry, 0x15b1e,
+## 0x15f35, fn_entry 0x14bc0, ship_arm 0x14d07; drivers: view entry (expect
+## 0 on the mode writers), IN-VIEW ROW CLICK at the Vega row rect (~543,268),
+## FLEET open control.

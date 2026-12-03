@@ -461,3 +461,22 @@ VERIFIED POSITIVES (measured 2026-11-07, zero drift vs recorded census):
 - LIVE end-to-end (t308 legset through the tool): see
   docs/re/_wip_t327.md S5 + work/r1/t327/live-verify.out for the recorded
   result (run dir work/r1/dbg-t327v-20261107-050546: attempt 1 rc=0 PASS (census w43504_28ec2 1, btn_hdlr 2; witness delta Icarus->Vega reproduced byte-identical; verdict.json pass=true; offline replay 0 drift)).
+
+## tSYSSCR-9D CALLER/CALLEE FREEZE LAW (2026-12-03, runs dbg-tSYSSCR9dA-a1 +
+## dbg-tSYSSCR9dB-a1/-a2/-a3, rig scripts/tSYSSCR9d_session.py)
+1. NEVER ARM A CALLER AND ITS DIRECT CALLEE TOGETHER. Arming pip_call 0x53dd8
+   + pip_helper 0x53e58 (the call target INSIDE 0x53dd8's body) froze the
+   guest: banking the caller then RUN re-stopped INSTANTLY at the callee, and
+   because 0x213228/0x2132A8 share the prefix "2132", ncurses redrew only the
+   2-char token "A8" — BELOW THE FirePat 4-CHAR FLOOR (t305 render law) — so
+   the stop was INVISIBLE to pty-pattern detection while the guest sat frozen
+   (the t9dA-a1 pulse clicks went nowhere, view never opened, diff=452).
+2. STOP DETECTION = BARE HL_STOP MARKER (PAIR_BLACK_GREEN, debug.cpp:1586-87,
+   emitted ONLY on the stop line, token-length independent) + EV-eip
+   ATTRIBUTION in the bank handler — not FirePat patterns. Pair it with a
+   STUCK-GUARD: every ~20 idle seconds BREAK (lands on a frozen stop at a leg
+   if frozen; EV-eip attributes it and bank it), else RUN again. DRAIN the pty
+   after resume_and_rearm's own BREAK render (it carries an HL marker too, or
+   the detector banks phantom stops at the BREAK landing site).
+3. EXEC EV answers on this build even while RUNNING (r299 BPDEL note) — a
+   responding EXEC is NOT proof of a freeze; only BREAK landing + EV-eip is.

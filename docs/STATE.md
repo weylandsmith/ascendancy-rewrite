@@ -233,54 +233,96 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9D (D38 item 7 CONTINUATION — S3b: BPX THE SHIP ARM DIRECTLY;
-PIXEL ARMS ARE BLIND TO THE QUESTION AT HAND, tSYSSCR-9C PROVED IT).
-WHY THIS ORDER: t9c (offline, this iteration) pinned the fn-0x14bc0 row object
-as GRID-RECORD-ROOTED (FIRE12 stack holds 0x26d0d2 = Vega II grid base
-name-0x24; terrain/size (4,8) -> rec 5*size+terr = 44 = the banked fire
-record EXACT; docs/re/_wip_tSYSSCR8.md F35/F36) and DOWNGRADED the t9d
-"chrome gates closed in this save state" claim to UNPROVEN: the census says
-Vega rows 0/1/3/4 are OWN-race with pip gate OPEN ([row+0x57]=0x00 != 0xff)
-and [row+0x88]>0, yet t9d fired zero chrome chains — the only consistent
-readings left are (a) the mode-2 SHIP-ARM call (caller 0x164ee, mode byte
-[ebp+0xb9]==2 -> ebx=0 -> je 0x14d07) NEVER RAN during the t9d watch window,
-or (b) the chrome blit (0x5cf96 translated path / 0x53dd8/0x53e58 pip) wrote
-destinations OUTSIDE the three armed pixels. Both are settled by BREAKPOINTING
-THE CODE, not the pixels.
-THE TASK (one run, budget <=3 attempts, fresh Xvfb every launch per F28/F29):
-(1) OFFLINE PREP (~4 probes): reuse scripts/tSYSSCR9b_session.py plumbing but
-    replace the BPLM pixel arms with BPX breakpoints at payload file-offsets
-    0x14d07 (ship-arm entry), 0x14f28 (raw smship blit), 0x53dd8 (pip call
-    site), 0x53e58 (pip helper) — on hit dump eip + code_stack + esi and the
-    176-byte esi+0x00..0xb0 window + [esp-args per F20] (the esi dump settles
-    F36(2): cross-stride reads vs embedded-record struct, in ONE hit).
-    Remember the dosbox-x BPX address convention the rig already uses
-    (banked eip is GUEST-ABSOLUTE CODE-LINEAR: eip 0x21c11f = file offset
-    0x5cccf + 0x1bf450 (eip_file_off 380111 in wp_fires.json; NO +H on code);
-    DATA linear = member index - H. CHECK tSYSSCR9b_session.py arm/bank code
-    BEFORE arming for the exact BPX argument form).
-(2) RUN: entry gate ON, star click Vega (star_candidates cands[0] = the t9d
-    star), 4 repaint pulses; EXPECTED OUTCOMES: (i) 0x14d07 NEVER hits ->
-    the ship arm does not run on view entry at all -> the S3b chrome must come
-    from a DIFFERENT trigger (scroll/refresh/hover msg) — bank that negative
-    with the hit-count table; (ii) 0x14d07 HITS -> dump names the record +
-    mode + gate values LIVE (settles F36(2)) and the 0x14f28/0x53dd8/0x53e58
-    hit flags name WHICH chrome paints; decode esi via tSYSSCR9_decode.py.
-(3) BANK: append F39.. to docs/re/_wip_tSYSSCR8.md either way; update the
-    OQ-SYSSCR S3b paragraph; if chrome fires, PORT per the t8 pattern
-    (sysview.h + ui.cpp paint order fill->sphere->pip->name->ships + pins +
-    witness); if it never fires on view entry, the row STAYS OPEN with the
-    trigger-question named (next candidate: hover/scroll msg handler chain
-    from window proc 0x16420 msg table).
-DO NOT re-arm pixels (F34+F36 refuted that geometry twice). DO NOT re-derive
-the sphere law (t8 CLOSED). S1/S2/S5 need USER captures (queued). tSEL-GREY
-stays BLOCKED PENDING USER RULING (act ONLY on a `USER: ADJ D38-1 selected
-tile` block).
+NEXT tSYSSCR-9E (D38 item 7 CONTINUATION — NAME THE SHIP-ROW CHROME TRIGGER;
+tSYSSCR-9D PROVED VIEW ENTRY IS NOT IT).
+WHY THIS ORDER: t9d (3/3 identical BPX runs dbg-tSYSSCR9dB-a1/-a2/-a3,
+viewentry_diff 94712 = t9d EXACT) settled F36(2) LIVE (row object = the GRID
+RECORD at Vega I base 0x26d057, [esi+0x88]/[+0xa7] reads ARE cross-stride, pip
+gate OPEN and FIRING from 0x14c9c) AND banked the negative: fn 0x14bc0 enters
+ONLY in SPHERE mode (ebx=edi=0x80000000 at every fn_entry stop; vtable loop
+0x32a40 `call [esi+0x8fa]`), while ship_arm 0x14d07 / raw_blit 0x14f28 /
+mode_gate 0x164ba fired ZERO — the SHIP-ROW ARM NEVER RUNS ON VIEW ENTRY. The
+S3b chrome must therefore come from the mode-2 path of caller fn 0x16420, and
+F43 localized its TRIGGER: writer 0x15f35 sits in a msg-id jump-table
+dispatcher (`jmp [eax*4+0xb04]`, al=msg 0..3; the arm also gates esi==4 =
+mouse msg) that runs 0x32f34 HIT-TEST on [ebp+0xb5] rect + word [esp+0x84] and
+sets ([+0xab],[+0xb9])=(3,2) when the hit-test result sign is CLEAR — a CLICK
+INSIDE THE ROW RECT selects mode 2 = ship-row arm. THE TASK: prove or refute
+that an IN-VIEW ROW CLICK drives fn 0x16420 with [ebp+0xb9]==2 and fires
+ship_arm 0x14d07 LIVE (which chrome paints, at what dest).
+THE TASK (one run, budget <=3 attempts, fresh Xvfb per F28/F29; rig =
+scripts/tSYSSCR9d_session.py v3 — REUSE IT, do not rewrite):
+(1) LEGS (payload file offsets; code-linear = file+P0 0x1bf450): w_b9_15b1e
+    (0x15b1e), w_b9_15f35 (0x15f35), fn16420_entry (0x16420 — dump edx=msg id
+    + ebp window-rec +0xa4..0xd0 incl. [+0xb5] rect src and [+0xb7]/[+0xb9]
+    mode bytes), fn_entry 0x14bc0 (keep: mode split witness ebx sign),
+    ship_arm 0x14d07 (dump esi row window + ret0). NEVER arm caller+callee
+    pairs (F40 freeze law); HL-marker detection + stuck-guard already in the
+    rig.
+(2) DRIVERS in order inside one armed window: (a) view entry Vega cands[0]
+    (expect: fn_entry hits ebx sign-set, ZERO mode-writer hits — the t9d
+    negative as positive control); (b) IN-VIEW ROW CLICK at the Vega-II row
+    rect ~ (543,268) screen (F25 geometry: row-1 rect {525,250,562,287}; the
+    16battle.TMP divider geometry in _wip_tSYSSCR1) — EXPECT w_b9_15f35 +
+    fn16420_entry + mode_gate/ship_arm chain IF the hit-test hypothesis holds;
+    (c) Escape back to galaxy map + FLEET button (553,184) as control.
+    Bank per stop: regs + esi/[ebp+0xac] row window + esp code-stack scan
+    (rig does this already).
+(3) BANK F44.. into docs/re/_wip_tSYSSCR8.md; if ship_arm FIRES on the row
+    click: decode the chrome branch taken (own-row [rec+0x88]>0 -> 0x5cf96
+    +0x600 block per F25; the live Vega-I row reads +0x88=0x29000100 > 0) and
+    PORT per the t8 pattern (sysview.h + ui.cpp fill->sphere->pip->name->ships
+    + pins + witness). If NO driver fires the mode writers, the row stays open
+    with the named negative: the ship-row chrome needs a driver OUTSIDE
+    view-entry/row-click/fleet (next candidate: the FLEETWND ship-select msg
+    path 0x51cc4 or the 0x15b1e writer's dispatcher — decode 0x15b1e's
+    enclosing fn first, its disasm alignment was garbage at 0x15a90).
+DO NOT re-arm pixels (F34+F36+F40 refute pixel arms three times over). DO NOT
+re-derive the sphere law (t8 CLOSED) or re-verify F36(2) (CLOSED by t9d).
+S1/S2/S5 need USER captures (queued). tSEL-GREY stays BLOCKED PENDING USER
+RULING (act ONLY on a `USER: ADJ D38-1 selected tile` block).
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
 sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-9D 2026-12-03 (D38 ITEM 7 PART 9D — SHIP-ARM BPX: THE SHIP-ROW
+ARM NEVER RUNS ON SYSTEM-VIEW ENTRY (3/3 RUNS), THE ROW OBJECT IS THE GRID
+RECORD (F36(2) SETTLED LIVE), THE PIP GATE IS OPEN AND FIRING, AND THE S3b
+TRIGGER QUESTION IS PINNED TO THE 0x15f35 HIT-TEST WRITER — ROW STAYS OPEN).
+(1) THE RUN (rig scripts/tSYSSCR9d_session.py NEW: legs fn_entry 0x14bc0/
+mode_gate 0x164ba/ship_arm 0x14d07/raw_blit 0x14f28/pip_call 0x53dd8, code-
+linear = file+0x1bf450, per-leg bank quotas, HL-marker stop detection +
+stuck-guard BREAK; 3/3 identical runs dbg-tSYSSCR9dB-a1/-a2/-a3-20261202-21*,
+viewentry_diff 94712 = t9d EXACT every attempt; banked 5 stops/attempt).
+(2) THE NEGATIVE (F41/F42): fn_entry 0x14bc0 FIRED 3x per attempt with
+ebx=0x80000000 (edi sign SET -> SPHERE arm every paint; chain ret0
+0x32aa2<-0x88820<-0x168b9 = vtable row-painter loop 0x32a40 `call
+[esi+0x8fa]`); ship_arm/raw_blit/mode_gate ZERO in ALL 3 attempts => THE
+SHIP-ROW ARM IS UNREACHABLE FROM VIEW ENTRY/REPAINT; F36(3) resolves to "the
+mode-2 call never ran"; F34's gate-closure reading stays superseded — the
+gates were NEVER the problem. (3) F36(2) SETTLED: pip_call fired from 0x14c9c
+(THE SPHERE-ARM PIP SITE) with esi = 0x26d057 = VEGA I GRID BASE (live name@
++0x24 "Vega I"; +0x14 (1,2) -> rec 5*2+1=11 = F35 row-0 EXACT; = Vega II base
+0x26d0d2 - 123 stride) — the row object IS the 123-B grid record and the
+vendor [esi+0x88]/[+0xa7] reads ARE CROSS-STRIDE (live +0xa7 = 0x00490049 =
+next record's name bytes); pip byte +0x57=0 -> gate OPEN and the pip FIRED
+(t9d's zero pip fires were pixel-geometry, not gates). (4) SECOND 0x53dd8
+CALLER MEASURED: ret0 0x1d944 = fn 0x1d85a map-side pip painter (esi=heap
+window obj 0xfdc8b4, NOT a grid record; same [ebp+0xb7] mode family).
+(5) RIG LAWS BANKED (docs/re/dosbox-debugger.md §tSYSSCR-9D): never arm
+caller+callee pairs (0x53dd8+0x53e58 froze a1 on an undetectable 2-char
+render token "A8" below the FirePat floor); stop detection = bare HL_STOP
+marker + EV-eip attribution + stuck-guard BREAK; drain the resume BREAK
+render or the detector banks phantoms. (6) t9E RECON STATIC (F43): writers of
+byte[reg+0xb9]=2 = EXACTLY TWO (0x15b1e, 0x15f35); 0x15f35 is inside a
+msg-id-0..3 jump-table dispatcher (`jmp [eax*4+0xb04]`) whose esi==4 arm runs
+hit-test 0x32f34([ebp+0xb5] rect, word [esp+0x84]) and sets (+0xab,+0xb9)=
+(3,2) on sign-CLEAR -> THE MODE BYTE IS A ROW-RECT HIT-TEST RESULT = the
+predicted ship-row trigger is AN IN-VIEW ROW CLICK; fn 0x16420 has ZERO E8
+callers (vtable-dispatched). Ledger OQ-SYSSCR S3b paragraph appended; row
+STAYS OPEN (S1/S2/S5 user-capture-gated). GATE_EXIT=0, LEDGER AUDIT OK.
 
 LANDED tSYSSCR-9C 2026-12-03 (D38 ITEM 7 PART 9C — S3b OFFLINE CENSUS: THE
 ROW OBJECT IS GRID-RECORD-ROOTED (rec 44 = Vega II PROVEN FROM THE t9d FIRE

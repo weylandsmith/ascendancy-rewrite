@@ -1334,6 +1334,29 @@ save state" DOWNGRADED to unproven. NEXT t9D (no pixel arms): BPX
 0x14d07 hit dump esi+0x00..0xb0 + mode path. F38: 0x4a96c ship-count fn =
 clamp((turn[ds:0x12e10] - [obj+0x52])/100, 0, 10) (AGE-based, not a docked-
 ship list). F35/F36/F37/F38: docs/re/_wip_tSYSSCR8.md.
+S3b PROGRESS tSYSSCR-9D (2026-12-03, BPX RUN, DECISIVE x3 — row stays open
+with the trigger question ANSWERED-SHIFTED): rig scripts/tSYSSCR9d_session.py
+(legs fn_entry 0x14bc0/mode_gate 0x164ba/ship_arm 0x14d07/raw_blit 0x14f28/
+pip_call 0x53dd8; HL-marker stop detection + stuck-guard BREAK after the a1
+freeze law F40: caller+callee dual-arming 0x53dd8+0x53e58 froze the guest on
+an UNDETECTABLE stop — FirePat token floor). 3/3 identical runs (dbg-
+tSYSSCR9dB-a1/-a2/-a3, viewentry_diff 94712 = t9d EXACT): fn_entry FIRED 3x
+ebx=0x80000000 (edi sign SET = SPHERE arm every paint; chain 0x32aa2<-0x88820
+<-0x168b9 vtable row-painter loop `call [esi+0x8fa]`); pip_call FIRED from
+0x14c9c = THE SPHERE-ARM PIP SITE with esi=0x26d057 = VEGA I GRID BASE
+(name@+0x24 "Vega I" live; +0x14 (1,2)->rec 11 = F35 row-0 EXACT) — F36(2)
+SETTLED: ROW OBJECT IS THE GRID RECORD, the [esi+0x88]/[+0xa7] reads ARE
+CROSS-STRIDE (live +0xa7=0x00490049 = next record's name bytes), pip gate
+OPEN and FIRING (t9d's zero-pip was pixel geometry, NOT gates); SHIP ARM
+0x14d07 + raw_blit 0x14f28 + mode_gate 0x164ba ZERO across all 3 attempts =
+THE SHIP-ROW ARM NEVER RUNS ON SYSTEM-VIEW ENTRY/REPAINT (F36(3) resolves to
+"the mode-2 call never ran"; F34's gate-closure reading stays superseded).
+SECOND 0x53dd8 CALLER MEASURED: 0x1d944 fn 0x1d85a map-side pip painter
+(esi=heap window obj, same [ebp+0xb7] mode family). STATIC (t9E recon):
+writers of byte[reg+0xb9]=2 EXACTLY TWO (0x15b1e, 0x15f35); fn 0x16420 has
+ZERO E8 callers (vtable-dispatched). NEXT t9E: BPX 0x15b1e/0x15f35/0x16420
+entry across view entry + in-view row click + FLEET open to name the
+ship-row-chrome trigger. F39-F42: docs/re/_wip_tSYSSCR8.md.
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder
