@@ -1357,6 +1357,36 @@ writers of byte[reg+0xb9]=2 EXACTLY TWO (0x15b1e, 0x15f35); fn 0x16420 has
 ZERO E8 callers (vtable-dispatched). NEXT t9E: BPX 0x15b1e/0x15f35/0x16420
 entry across view entry + in-view row click + FLEET open to name the
 ship-row-chrome trigger. F39-F42: docs/re/_wip_tSYSSCR8.md.
+S3b PROGRESS tSYSSCR-9E (2026-12-03, BPX RUN 3/3 + STATIC DECODE — THE
+SHIP/SPHERE ROW CHOICE IS A PER-ROW TABLE WORD SET AT VIEW ENTRY, NOT A CLICK;
+ROW STAYS OPEN, TRIGGER RE-NAMED): rig scripts/tSYSSCR9e_session.py (legs
+w_b9_15b1e/w_b9_15f35/fn16420@0x1642a/fn_entry/ship_arm; drivers view-entry,
+IN-VIEW ROW CLICK (543,268 Vega-II row rect), pulses; 3/3 identical verdicts
+dbg-tSYSSCR9eA-a1/-a2/-a3, viewentry_diff 94712 = t9d EXACT). NEGATIVE x3:
+BOTH [ebp+0xb9]=2 writers ZERO and ship_arm ZERO under view-entry+row-click —
+THE F43 ROW-CLICK HYPOTHESIS IS REFUTED (the msg-4 hit-test writer 0x15f35
+belongs to another window class's msg pump; fn 0x16420 ran mode 1 on entry and
+mode 3 later, NEVER 2). POSITIVE x3: the row click DID repaint fn 0x14bc0 via
+a SECOND vtable chain (ret 0x33299<-0x32922<-0x56cdd, ebx=0x80000001 = SPHERE
+arm) and the screen changed 32449 px — vision-confirmed the click SELECTED the
+row and opened the "Orbital Missile Base" detail panel, a DIFFERENT paint path.
+THE MECHANISM (F46 static, capstone-verified): fn 0x32d1c = row-LIST INSERT
+(table list+0xc7+8*idx {record, mode}, count [list+0x8c7]); fn 0x32ee0 =
+per-row MODE SETTER ([list+0xcb+8*idx]); the VIEW-ENTRY POPULATION LOOP (fn
+with ret 0x168b9 = t9d's fn_entry caller) inserts OWN SHIPS ([rec+0x58]==4 &&
+[rec+0x54]>>16==race, 0x167fe-0x1683d) with mode ebx SIGN CLEAR = SHIP-ROW,
+and OWN-RACE PLANETS ([0x43504]+0x46+4i, byte+0x57==race, 0x1683f-0x1688b)
+with mode ebx = 0x80000000|idx = SPHERE-ROW; the vtable painter 0x33293 reads
+ebx=[esi+idx*8+0xcb] per row -> fn 0x14bc0's `test edi,0x80000000/je 0x14d07`
+arm split (F25) IS THIS TABLE. LIVE CONFIRMATION: t9d ebx=0x80000000 = Vega I
+(planet idx 0), t9E ebx=0x80000001 = Vega II (idx 1) — EVERY fired row was a
+PLANET row because THE CLICKED STAR VEGA HAS NO OWN SHIPS; the ship arm is
+STRUCTURALLY UNREACHABLE there (t338's witness row "Icarus II" is a HOME-STAR
+ship row). NEXT t9F: enter ICARUS system view (pip ~238,282, excluded from
+star_candidates by the d_ic<50 law) armed fn_entry+ship_arm+raw_blit — ship
+rows exist there by construction; expect ship_arm FIRE with esi = SHIP record
+(type-4, resolves the F36(2) cross-stride anomaly: planet rows pass PLANET
+records). F45/F46: docs/re/_wip_tSYSSCR8.md.
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder

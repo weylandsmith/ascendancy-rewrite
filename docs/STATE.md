@@ -233,52 +233,54 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9E (D38 item 7 CONTINUATION — NAME THE SHIP-ROW CHROME TRIGGER;
-tSYSSCR-9D PROVED VIEW ENTRY IS NOT IT).
-WHY THIS ORDER: t9d (3/3 identical BPX runs dbg-tSYSSCR9dB-a1/-a2/-a3,
-viewentry_diff 94712 = t9d EXACT) settled F36(2) LIVE (row object = the GRID
-RECORD at Vega I base 0x26d057, [esi+0x88]/[+0xa7] reads ARE cross-stride, pip
-gate OPEN and FIRING from 0x14c9c) AND banked the negative: fn 0x14bc0 enters
-ONLY in SPHERE mode (ebx=edi=0x80000000 at every fn_entry stop; vtable loop
-0x32a40 `call [esi+0x8fa]`), while ship_arm 0x14d07 / raw_blit 0x14f28 /
-mode_gate 0x164ba fired ZERO — the SHIP-ROW ARM NEVER RUNS ON VIEW ENTRY. The
-S3b chrome must therefore come from the mode-2 path of caller fn 0x16420, and
-F43 localized its TRIGGER: writer 0x15f35 sits in a msg-id jump-table
-dispatcher (`jmp [eax*4+0xb04]`, al=msg 0..3; the arm also gates esi==4 =
-mouse msg) that runs 0x32f34 HIT-TEST on [ebp+0xb5] rect + word [esp+0x84] and
-sets ([+0xab],[+0xb9])=(3,2) when the hit-test result sign is CLEAR — a CLICK
-INSIDE THE ROW RECT selects mode 2 = ship-row arm. THE TASK: prove or refute
-that an IN-VIEW ROW CLICK drives fn 0x16420 with [ebp+0xb9]==2 and fires
-ship_arm 0x14d07 LIVE (which chrome paints, at what dest).
+NEXT tSYSSCR-9F (D38 item 7 CONTINUATION — ENTER THE ICARUS SYSTEM VIEW ARMED
+AND FIRE THE SHIP-ROW ARM; t9E DECODED THE GATE, THE WITNESS MUST BE A SYSTEM
+WITH OWN SHIPS).
+WHY THIS ORDER: t9E (3/3 identical runs dbg-tSYSSCR9eA-a1/-a2/-a3,
+viewentry_diff 94712 = t9d EXACT) REFUTED the F43 row-click hypothesis: both
+[ebp+0xb9]=2 writers (0x15b1e, 0x15f35) and ship_arm 0x14d07 fired ZERO under
+view-entry AND in-view row click; the row click DID repaint fn 0x14bc0 via a
+second vtable chain (ret 0x33299, ebx=0x80000001 = SPHERE arm) and opened the
+"Orbital Missile Base" detail panel (32449 px diff, vision-confirmed) — a
+different paint path. F46 STATIC DECODE (capstone, docs/re/_wip_tSYSSCR8.md
+F45/F46): the ship-vs-sphere row choice is the PER-ROW MODE TABLE written at
+VIEW ENTRY by the population loop (fn containing ret 0x168b9 = t9d's fn_entry
+caller): LOOP A 0x167cb inserts OWN SHIPS ([rec+0x58]==4 &&
+[rec+0x54]>>16==byte[0x7458e]) via fn 0x32d1c + mode-setter fn 0x32ee0 with
+ebx SIGN CLEAR = SHIP-ROW; LOOP B 0x1683f inserts own-race planets
+([0x43504]+0x46+4i, byte[+0x57]==race) with ebx=0x80000000|idx = SPHERE-ROW;
+the vtable painter 0x33293 loads ebx=[esi+idx*8+0xcb] per row into fn 0x14bc0
+(`test edi,0x80000000; je 0x14d07` = F25 arm split). LIVE CONFIRMATION: t9d
+ebx=0x80000000 = Vega I (planet 0), t9E ebx=0x80000001 = Vega II (planet 1).
+VEGA HAS NO OWN SHIPS -> ship_arm STRUCTURALLY UNREACHABLE THERE; t338's
+witness row "Icarus II" IS a home-star ship row. THE TASK: fire the ship arm
+on its natural witness.
 THE TASK (one run, budget <=3 attempts, fresh Xvfb per F28/F29; rig =
-scripts/tSYSSCR9d_session.py v3 — REUSE IT, do not rewrite):
-(1) LEGS (payload file offsets; code-linear = file+P0 0x1bf450): w_b9_15b1e
-    (0x15b1e), w_b9_15f35 (0x15f35), fn16420_entry (0x16420 — dump edx=msg id
-    + ebp window-rec +0xa4..0xd0 incl. [+0xb5] rect src and [+0xb7]/[+0xb9]
-    mode bytes), fn_entry 0x14bc0 (keep: mode split witness ebx sign),
-    ship_arm 0x14d07 (dump esi row window + ret0). NEVER arm caller+callee
-    pairs (F40 freeze law); HL-marker detection + stuck-guard already in the
-    rig.
-(2) DRIVERS in order inside one armed window: (a) view entry Vega cands[0]
-    (expect: fn_entry hits ebx sign-set, ZERO mode-writer hits — the t9d
-    negative as positive control); (b) IN-VIEW ROW CLICK at the Vega-II row
-    rect ~ (543,268) screen (F25 geometry: row-1 rect {525,250,562,287}; the
-    16battle.TMP divider geometry in _wip_tSYSSCR1) — EXPECT w_b9_15f35 +
-    fn16420_entry + mode_gate/ship_arm chain IF the hit-test hypothesis holds;
-    (c) Escape back to galaxy map + FLEET button (553,184) as control.
-    Bank per stop: regs + esi/[ebp+0xac] row window + esp code-stack scan
-    (rig does this already).
-(3) BANK F44.. into docs/re/_wip_tSYSSCR8.md; if ship_arm FIRES on the row
-    click: decode the chrome branch taken (own-row [rec+0x88]>0 -> 0x5cf96
-    +0x600 block per F25; the live Vega-I row reads +0x88=0x29000100 > 0) and
-    PORT per the t8 pattern (sysview.h + ui.cpp fill->sphere->pip->name->ships
-    + pins + witness). If NO driver fires the mode writers, the row stays open
-    with the named negative: the ship-row chrome needs a driver OUTSIDE
-    view-entry/row-click/fleet (next candidate: the FLEETWND ship-select msg
-    path 0x51cc4 or the 0x15b1e writer's dispatcher — decode 0x15b1e's
-    enclosing fn first, its disasm alignment was garbage at 0x15a90).
-DO NOT re-arm pixels (F34+F36+F40 refute pixel arms three times over). DO NOT
-re-derive the sphere law (t8 CLOSED) or re-verify F36(2) (CLOSED by t9d).
+scripts/tSYSSCR9e_session.py — REUSE, minimal edit):
+(1) LEGS: fn_entry 0x14bc0, ship_arm 0x14d07, raw_blit 0x14f28 (own-row
+    translated blit is call 0x5cf96 at ~0x14e13-block per F25 — arm 0x14f28
+    NON-OWN raw path only if quota allows), mode_setter 0x32ee0 (dump edx=idx,
+    ebx=mode at entry: EXPECT ebx sign-CLEAR for ship rows, sign-SET|idx for
+    planets — the DIRECT witness of F46), row_painter 0x33293 call site is
+    OPTIONAL (fn_entry ebx already carries the table word). NEVER arm
+    caller+callee pairs (F40 freeze law). Dump esi row window at ship_arm
+    (EXPECT a SHIP record [rec+0x58]==4, NOT a grid record — resolves the
+    F36(2) cross-stride anomaly).
+(2) DRIVER: at the galaxy map, click the ICARUS pip DIRECTLY at ~(238,282)
+    (star_candidates EXCLUDES d_ic<50 — bypass it, hardcode the click; verify
+    entry by screen-diff > 15000 + grab). Then 2-3 pulses INSIDE the row list
+    (~543,268) to catch repaints. EXPECT: mode_setter fires with ebx sign-
+    CLEAR rows present, fn_entry ebx sign-clear, ship_arm FIRES.
+(3) BANK F47.. into docs/re/_wip_tSYSSCR8.md; if ship_arm fires: dump esi
+    record fields ([+0x54]>>16 ship count, [+0x58]==4, [+0x88]/[+0xa7] F25
+    gate fields ON A SHIP RECORD), decode which chrome branch (own-row
+    [rec+0x88]>0 -> 0x5cf96 +0x600 block per F25), PORT per the t8 pattern
+    (sysview.h + ui.cpp + pins + witness). If ship_arm STILL zero at Icarus,
+    the row stays open with the named negative and the next candidate is the
+    mode_setter ebx dump itself (which rows did it mark ship-mode?).
+DO NOT re-arm pixels (F34+F36+F40 refute pixel arms 3x). DO NOT re-test the
+row-click hypothesis at Vega (refuted 3/3, F45). DO NOT re-derive the sphere
+law (t8 CLOSED) or re-verify F36(2) (CLOSED by t9d).
 S1/S2/S5 need USER captures (queued). tSEL-GREY stays BLOCKED PENDING USER
 RULING (act ONLY on a `USER: ADJ D38-1 selected tile` block).
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
@@ -286,6 +288,45 @@ sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-9E 2026-12-03 (D38 ITEM 7 PART 9E — THE ROW-CLICK HYPOTHESIS IS
+REFUTED 3/3; THE SHIP-vs-SPHERE ROW CHOICE IS A PER-ROW MODE TABLE WRITTEN AT
+VIEW ENTRY BY THE POPULATION LOOP (F46 STATIC DECODE, capstone-verified); THE
+SHIP ARM IS STRUCTURALLY UNREACHABLE AT VEGA (NO OWN SHIPS) — ROW STAYS OPEN,
+WITNESS RE-NAMED TO THE ICARUS SYSTEM VIEW).
+(1) THE RUN (rig scripts/tSYSSCR9e_session.py NEW: legs w_b9_15b1e 0x15b1e /
+w_b9_15f35 0x15f35 / fn16420 0x1642a (post-mov ebp,eax; pre cmp edx,0x1c01) /
+fn_entry 0x14bc0 / ship_arm 0x14d07; drivers: view-entry cands[0], IN-VIEW
+ROW CLICK (543,268) + 3 pulses; 3/3 IDENTICAL verdicts dbg-tSYSSCR9eA-a1/-a2/-
+a3-20261202-23*, viewentry_diff 94712 = t9d EXACT; rc=1 = zero mode-2 writers,
+the decisive negative). (2) THE NEGATIVE (F45): w_b9_15b1e 0 / w_b9_15f35 0 /
+ship_arm 0 in ALL 3 runs under view-entry AND row-click; fn16420 ran mode 1 on
+entry (chain ret 0x55226<-0x3119e<-0x88868<-0x30d5a<-0x16d25 = generic child-
+dispatcher fn 0x16cf0 msg-0x13e loop over children [ecx+0x67]) and mode 3 on a
+later paint (chain 0x1a364<-0x88498<-0x1d839) — NEVER mode 2; THE F43 HIT-TEST
+HYPOTHESIS IS DEAD: writer 0x15f35 belongs to another window class's msg pump
+(F46: fn 0x32f34 hit-test writes the SAME +0xcb table family, not this
+window's [ebp+0xb9]). (3) THE POSITIVE: the row click DID repaint fn 0x14bc0
+via a SECOND vtable chain (ret 0x33299<-0x32922<-0x56cdd, ebx=0x80000001 =
+SPHERE arm, rowp Vega II 0x26d0d2) and the screen changed 32449 px — vision
+check: the mid-right panel shows "Orbital Missile Base" ship name+sprite = the
+click SELECTED the row and opened the detail panel (a DIFFERENT paint path,
+not fn 0x14bc0's ship arm). (4) F46 MECHANISM (static, all capstone-verified
+this iteration): fn 0x32d1c = row-LIST INSERT (table list+0xc7+8*idx
+{+0xc7=record,+0xcb=mode}, count [list+0x8c7]); fn 0x32ee0 = per-row MODE
+SETTER; VIEW-ENTRY POPULATION LOOP (fn with ret 0x168b9 = t9d's fn_entry
+caller) LOOP A 0x167cb keeps [rec+0x58]==4 AND ([rec+0x54]>>16)==race (OWN
+SHIPS) -> insert ebx=-1 + mode-setter ebx SIGN CLEAR = SHIP-ROW; LOOP B
+0x1683f keeps byte[planet+0x57]==race -> mode ebx=0x80000000|idx = SPHERE-ROW;
+the vtable painter 0x33293 loads ebx=[esi+idx*8+0xcb] per row -> fn 0x14bc0's
+test edi,0x80000000/je 0x14d07 (F25) IS THIS TABLE. LIVE: t9d ebx=0x80000000=
+Vega I, t9E ebx=0x80000001=Vega II — EVERY fired row was a PLANET row because
+VEGA HAS NO OWN SHIPS. (5) CONSEQUENCE: ship_arm 0x14d07 is UNREACHABLE in any
+Vega-system driver; the natural witness is the ICARUS home system (t338 row 1
+"Icarus II" = LOOP-A ship row) -> NEXT t9F clicks the Icarus pip (238,282,
+excluded from star_candidates by d_ic<50) armed fn_entry/ship_arm/mode_setter
+0x32ee0. Ledger OQ-SYSSCR S3b paragraph appended; row STAYS OPEN (S1/S2/S5
+user-capture-gated). GATE_EXIT=0, LEDGER AUDIT OK.
 
 LANDED tSYSSCR-9D 2026-12-03 (D38 ITEM 7 PART 9D — SHIP-ARM BPX: THE SHIP-ROW
 ARM NEVER RUNS ON SYSTEM-VIEW ENTRY (3/3 RUNS), THE ROW OBJECT IS THE GRID

@@ -1053,3 +1053,120 @@ all three fields are already named in F20/F23), and arm at the pip dest
 ## 0x15f35, fn_entry 0x14bc0, ship_arm 0x14d07; drivers: view entry (expect
 ## 0 on the mode writers), IN-VIEW ROW CLICK at the Vega row rect (~543,268),
 ## FLEET open control.
+
+## F44 — t9E STATIC RECON (capstone on work/ascend_payload.bin, file offsets =
+## code-linear − P0 0x1bf450; all disasm verified THIS iteration): BOTH mode-2
+## writers sit in ONE window-message handler fn (frame epilogue `add esp,0x8c;
+## pop ebp/edi/esi; ret` at 0x15b39-47 AND 0x15f8c-95 — same frame). THE MODE
+## BYTE [ebp+0xb9] IS SET FROM THE MESSAGE ARG BYTE [esp+0x84]: 0x15b72
+## `mov al,[esp+0x84]; mov [ebp+0xab],al` then a 4-way branch on al:
+## al==0 -> 0x15b51 sets mode 1; al==2 -> 0x15b48 sets mode 3; al==3 -> 0x15b1e
+## sets MODE 2 (writer #1 = MESSAGE-ARG-3 PATH). Every mode-set path then does
+## `mov eax,ebp; call 0x16cf0` + `mov ebx,[ebp+0xa7]; call [ebx+0xc]` (vtable
+## repaint slot) — THE PAINT FN fn 0x16420 IS REACHED VIA THE VTABLE, matching
+## t9d's vtable-loop finding and the ZERO E8-callers of 0x16420.
+## WRITER #2 0x15f35 = HIT-TEST PATH (F43 confirmed exactly): dispatcher tail
+## 0x15ebf `cmp byte [eax+0xb7],4; je bail` -> `al=[ebp+0xb9]; dec al; cmp al,3;
+## ja bail; jmp [eax*4+0xb04]` (jump table lives at LINEAR 0xb04 = BELOW P0,
+## i.e. in guest-RAM data, NOT in the payload file — its 4 arms are RAM
+## addresses); the esi==4 (mouse msg) arm 0x15ef9: hit-test `call 0x32f34`
+## (eax=[ebp+0xb5] rect, dx=word [esp+0x84] msg coord); result SIGN SET ->
+## (+0xab,+0xb9)=(2,3) at 0x15f1e/25; SIGN CLEAR -> (+0xab,+0xb9)=(3,2) at
+## 0x15f2e/15f35 = MODE 2 = SHIP-ROW. Then 0x16cf0 + 0x32fa4 + vtable [ebx+0xc].
+## GATE SIDE (fn 0x16420): 0x164ba `cmp byte [ebp+0xb9],2; jne 0x164d8`;
+## MODE2 arm 0x164c3: ebx=0, edx=[ebp+0xac], esi=0xb -> jmp 0x164ee `call
+## 0x14bc0`; MODE3 arm: ebx=-1, esi=0x13 -> same call. (t9d's live
+## ebx=0x80000000 sphere stop = the mode-3 path — CONSISTENT.) fn 0x16420 entry
+## at 0x16428 does `mov ebp,eax` (window rec) then `cmp edx,0x1c01` — LEG ARMED
+## AT 0x1642a (post-mov, pre-cmp) so ebp IS the window record at the stop.
+## t9E PREDICTION: a mouse msg (esi==4) INSIDE the row rect [ebp+0xb5] -> sign
+## CLEAR hit-test -> writer 0x15f35 sets mode2 -> vtable repaint -> mode_gate
+## mode2 -> ship_arm 0x14d07 FIRES. Writer 0x15b1e additionally fires for ANY
+## msg whose arg byte == 3 (driver unknown — the witness will name it).
+
+## F45 — t9E RUN a1 (dbg-tSYSSCR9eA-a1-20261202-230302, rc=1): THE IN-VIEW ROW
+## CLICK DOES NOT FIRE THE MODE WRITERS; SHIP-ARM STILL ZERO; THE ROW REPAINT
+## ON CLICK RUNS fn 0x14bc0 VIA A SECOND ENTRY WHOSE MODE ARG IS A PER-ROW ebx
+## TABLE, NOT [ebp+0xb9]. LEGS w_b9_15b1e/w_b9_15f35/fn16420 0x1642a/fn_entry/
+## ship_arm; drivers P1 view-entry cands[0] (182,284; diff 94712 = t9d EXACT),
+## P2 ROW CLICK (543,268) + 3 pulses. RESULTS (pty census/banked):
+## w_b9_15b1e 0/0, w_b9_15f35 0/0, fn16420 2/1, fn_entry 2/2, ship_arm 0/0.
+## (1) P1 view-entry: fn16420 FIRED with [ebp+0xb9]=1 (mode 1, NOT 2/3),
+## ebp=window 0xfdbe34, chain ret 0x55226<-0x3119e<-0x88868<-0x30d5a<-
+## 0x16d25 — fn 0x16420 is driven by the GENERIC CHILD-WINDOW MSG DISPATCHER
+## fn 0x16cf0 loop (0x16cfb loop over children table [ecx+0x67], `call 0x76ce0`
+## at 0x16d20 msg 0x13e+0x20; ret addr 0x16d25 under fn16420's frame), NOT via
+## the 0x15f35/0x15b1e writer fn. Mode 1 (0x15e7e default writer) fails the
+## 0x164ba `cmp ,2` gate -> jne 0x164d8 ebx=-1 SPHERE arm — t9d's sphere-only
+## result now EXPLAINED statically + live: the paint pass always carries mode
+## 1 unless a writer fn runs first. (2) P2 ROW CLICK: fn_entry FIRED again
+## (row#0) but via a DIFFERENT CHAIN ret 0x33299<-0x32922<-0x88820<-0x56cdd —
+## the VTABLE row-painter loop 0x33293 `call [esi+0x8fa]` (esi=list obj
+## 0xfdbf40) whose ebx (the edi mode arg, `mov edi,ebx` 0x14bcf) comes from
+## `mov ebx,[esi+eax*8+0xcb]` 0x33283 = A PER-ROW MODE TABLE indexed by
+## [esi+0xc5]; live ebx=0x80000001 sign SET = SPHERE arm for the clicked Vega
+## II row (edx=0x26d0d2 = Vega II grid base, name@+0x24 live). THE SHIP-ARM
+## SELECTION FOR THIS PAINT PATH IS [esi+0xcb+8*row] SIGN, INDEPENDENT OF
+## [ebp+0xb9]. (3) THE CLICK DID DO SOMETHING: row_after vs ve_after diff
+## 32449 px over the WHOLE right panel x174-637 y7-393; vision check: the
+## mid-right panel now shows "Orbital Missile Base" SHIP-NAME + ship sprite +
+## small sphere = the click SELECTED the row and opened the planet-detail/ship
+## panel — a DIFFERENT paint path than fn 0x14bc0's ship arm (ship_arm 0x14d07
+## ZERO, pty census confirms). (4) fn16420 mode-2 gate side untouched: still
+## ZERO mode-2 entries; BOTH writers (msg-arg-3 path 0x15b1e, hit-test path
+## 0x15f35) ZERO under view-entry + row-click + idle. CONCLUSION: THE S3b
+## TRIGGER IS NOT [ebp+0xb9]-MODE-2 VIA ROW CLICK. NEXT CANDIDATE (named):
+## WHAT WRITES THE VTABLE-PAINTER MODE TABLE [esi+0xcb+8*rowidx] (esi = row
+## list object; live obj 0xfdbf40, row idx byte [esi+0xc5], ebx values seen
+## 0x80000001 sphere) — a static scan for stores to +0xc7..+0xd2 offsets of
+## that object + a live dump of the table at 0xfdbf40+0xc7 would name which
+## UI state selects the ship-arm rows; the 0x15f35 hit-test writer's msg-4
+## gate (esi==4 mouse msg) never ran => that writer belongs to a DIFFERENT
+## window class or a msg pump the system view doesn't route row clicks to.
+
+## F46 — t9E RUN 3/3 + STATIC CLOSE (dbg-tSYSSCR9eA-a1/-a2/-a3, 3/3 IDENTICAL
+## verdict dicts): THE SHIP-ROW MODE IS A PER-ROW TABLE WORD, NOT [ebp+0xb9];
+## THE ROW-LIST POPULATION LOOP DECIDES SHIP-vs-SPHERE AT VIEW ENTRY, BY
+## RECORD TYPE + OWNER. RUNS (all 3): w_b9_15b1e 0, w_b9_15f35 0, ship_arm 0;
+## fn16420 fired 2x (mode 1 on view entry, chain ret 0x55226<-0x3119e<-
+## 0x88868<-0x30d5a<-0x16d25 = GENERIC CHILD-DISPATCHER 0x16cf0 msg-0x13e loop
+## over children [ecx+0x67]; mode 3 on a LATER paint, chain ret 0x1a364<-
+## 0x88498<-0x1d839); fn_entry 2x BOTH ebx=0x80000001 (edi sign SET = sphere,
+## rowp Vega II 0x26d0d2): view-entry chain 0x32aa2 (t9d's) AND ROW-CLICK
+## chain ret 0x33299<-0x32922<-0x88820<-0x56cdd. THE ROW CLICK DID PAINT:
+## row_after vs ve_after diff 32449 px right panel; vision: mid-right panel
+## now shows "Orbital Missile Base" ship name+sprite (row SELECT opened the
+## detail panel) — but the ROW ITSELF repainted sphere-mode again. THE
+## MECHANISM (static, capstone, all verified this iteration):
+## (A) fn 0x32d1c = row-LIST INSERT (eax=list, edx=record, ebx=mode, ecx=0;
+##     table at list+0xc7+8*idx {+0xc7=record,+0xcb=mode}, count word
+##     [list+0x8c7]); fn 0x32ee0 = row-mode SETTER (eax=list, edx=idx,
+##     ebx=mode -> [list+0xcb+8*idx]); fn 0x32f34 = hit-test (reads +0xc7
+##     slot!=0 gate, writes +0xcb=edi — the F43 0x15f35 writer belongs to
+##     THIS family, a DIFFERENT window class's msg pump, NOT the system view).
+## (B) THE VIEW-ENTRY POPULATION LOOP (fn containing ret 0x168b9 = t9d's
+##     fn_entry caller): LOOP A 0x167cb iterates a sorted record list, keeps
+##     records with [rec+0x58]==4 AND ([rec+0x54]>>16)==byte[0x7458e] (owner
+##     == current race) = OWN SHIPS -> insert ebx=-1 (0x1681e) then mode
+##     SETTER ebx=[esp+0x37a]>>16 SIGN CLEAR (0x16823-38) = SHIP-ROW; LOOP B
+##     0x1683f iterates the current star's planets ([0x43504]+0x46+4i, count
+##     +0x5a), keeps byte[planet+0x57]==race -> insert ebx=-1 (0x1686e), mode
+##     ebx = 0x80000000|planet_idx SIGN SET (0x16877 or) = SPHERE-ROW.
+## (C) THE VTABLE PAINTER 0x33293 `call [esi+0x8fa]` reads ebx =
+##     [esi+idx*8+0xcb] PER ROW (0x33283) -> SIGN routes fn 0x14bc0's arms —
+##     LIVE CONFIRMED: t9E row-click stop ebx=0x80000001 = planet index 1 =
+##     Vega II (t9d's ebx=0x80000000 = index 0 Vega I). THE SYSTEM-VIEW ROW
+##     LIST = [own-ships..., own-race planets...]; SHIP ROWS EXIST ONLY WHEN
+##     OWN SHIPS ARE IN THE SYSTEM. Vega (clicked star) has ZERO own ships
+##     (all fired rows sphere-mode) -> ship_arm 0x14d07 UNREACHABLE THERE,
+##     PERIOD — no click/msg can set [ebp+0xb9]=2 for this window (writers
+##     0x15b1e/0x15f35 belong to another class's msg pump; fn 0x16420's
+##     mode-gate path never ran mode 2 in ANY driver: view entry mode 1,
+##     later paint mode 3). THE S3b TRIGGER = OPEN THE SYSTEM VIEW OF A STAR
+##     WITH OWN SHIPS (home ICARUS — t338's witness row "Icarus II" row 1 IS
+##     a ship row: loop-A record, [rec+0x54]>>16 ship-count feeds F25's own-
+##     row gate). NEXT t9F: click the ICARUS pip (star_candidates EXCLUDES
+##     d_ic<50 — click (238,282) directly), arm fn_entry+ship_arm, EXPECT
+##     ship_arm FIRE with esi = SHIP RECORD (not grid record — loop A passes
+##     the type-4 record ptr; resolves F36 cross-stride weirdness: planet
+##     rows pass planet records, ship rows pass SHIP records).
