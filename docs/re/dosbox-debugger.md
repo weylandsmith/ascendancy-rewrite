@@ -480,3 +480,13 @@ VERIFIED POSITIVES (measured 2026-11-07, zero drift vs recorded census):
    the detector banks phantom stops at the BREAK landing site).
 3. EXEC EV answers on this build even while RUNNING (r299 BPDEL note) — a
    responding EXEC is NOT proof of a freeze; only BREAK landing + EV-eip is.
+
+## CAPSTONE WHOLE-PAYLOAD SWEEP LAW (tSYSSCR-9E, 2026-12-03)
+A linear `md.disasm(data, 0)` over work/ascend_payload.bin STOPS at the first
+undecodable byte (data islands between fns) — a whole-file operand scan
+returned 0 hits TWICE for offsets that provably exist (0xc7 stores at 0x32e90).
+Correct sweep: restart at addr+1 on any gap —
+`while a<n: for i in md.disasm(data[a:a+15],a): ...; a=i.address+i.size; if no insn: a+=1`.
+Also: `jmp [eax*4+0xb04]`-style jump tables whose operand is BELOW P0 0x1bf450
+live in guest RAM, NOT in the payload file — never read them from the file
+(the 0x15eec dispatcher table is one).
