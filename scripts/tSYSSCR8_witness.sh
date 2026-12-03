@@ -11,7 +11,9 @@
 #     planets.shp record through game.pal bit-replication at >=95% of its
 #     opaque pixels (backdrop there is BatList BLACK 0 + name text band —
 #     neither equals planet ramp colours except black, so mask text rows);
-#   3 the row name text still paints at (477,147) (regression: sphere did
+#   3 the row name text still paints at (494,147) (t9j: owner flag
+#     glyph now occupies x477..491 green ramp; name first column is 494;
+#     regression: sphere did
 #     not eat the row).
 set -u
 cd "$(dirname "$0")/.."
@@ -98,7 +100,7 @@ shot = np.array(Image.open(out + "/sysview.png").convert("RGB"), dtype=np.int32)
 tot = 0; okm = 0
 for r_ in range(RH):
     sy = dy + r_
-    if 146 <= sy <= 162:  # name-text band (477.. x, y147..160): x>=525 rows
+    if 146 <= sy <= 162:  # name-text band (494.. x t9j, y147..160): x>=525 rows
         continue
     for c_ in range(RW):
         v = grid[r_][c_] if c_ < len(grid[r_]) else None
@@ -110,8 +112,9 @@ for r_ in range(RH):
 frac = okm / tot if tot else 0
 need(tot > 300 and frac >= 0.95,
      f"row-0 sphere pixels: {okm}/{tot} = {frac:.3f} match decoded rec {rec} @ ({dx},{dy})")
-# regression: name text still paints at (477,147) band (green pixels)
-band = shot[147:161, 477:600]
+# regression: name text still paints at (494,147) band (green pixels;
+# x>=494 t9j — owner flag 477..491 is legitimately green now)
+band = shot[147:161, 494:600]
 green = int(((band[:,:,1] > 120) & (band[:,:,0] < 90) & (band[:,:,2] < 120)).sum())
 need(green > 40, f"row name text still paints (green px {green})")
 print("VERDICT", "FAIL" if fails else "PASS")

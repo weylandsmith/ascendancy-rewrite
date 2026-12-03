@@ -1552,4 +1552,43 @@ breaks the live witness VERDICT). tPF6-CPU cache pin updated to five consult
 sites. Law text docs/re/_wip_tSYSSCR9i.md F1-F6. S3b REMAINING RESIDUES: R2
 design->art-recidx mapping (port carries witness constant 3), R3 shipicon pip
 column (pip origin built inside 0x53e58, x-form uncited at this call site), R4
-per-ship name (GAP ROW 16).
+per-ship name (GAP ROW 16). [t9J UPDATE: R3 CLOSED BY MEASUREMENT — the
+'0x11 rec' premise was an arg-slot misread; see the t9J block below.]
+
+S3b PROGRESS tSYSSCR-9J (2026-12-03, STATIC BYTE-TRACE + SAVE READ +
+OFFLINE FIT + PORT + PINS — RESIDUE R3 (SHIPCOLUMN PIP COLUMN) CLOSED BY
+MEASUREMENT): the R3 premise was WRONG in both of its halves. (a) 'rec 0x11'
+was NEVER a record id: callee 0x53e58 prologue (3 push + sub esp,4) puts
+arg1 at [E+4] = the PUSHED 0x11 = Y, X in ecx (=edi), REC in saved ebx (=0)
+— the F20 'lib-internal rec 0x11' reading was an arg-slot misread;
+shipicon.shp rec 0 (8x7, indices {16,17,19} only) IS the pip glyph (F12).
+(b) the pip origin is NOT 'built inside 0x53e58 with an uncited x-form': the
+CALLER 0x14f81..0x14ffc builds everything — edi0=0x12 pitch add edi,5 AFTER
+the ecx=edi read (0x14fd5), Y=0x11 constant, count = 0x4a96c(rec) =
+clamp((turn[ds:0x12e10] - [rec+0x52]) idiv 100, 0, 10) (loop bound 0x14ff8 +
+cap 0x14fdd), ship-row-only gate 0x14fa9. OWNER FLAG 0x53dd8 pushes
+(race, 4): Y=4, X=2, REC = byte[0x12e17+494*race] = T17[race] (same table as
+the team-block selector; race0 -> rec19) — the flag draws on EVERY row incl.
+planet rows (planet arm 0x14c97 calls the same helper). TEMPLATE: race arg =
+sar16 of arg1 high half = CONSTANT at both call sites (0x11/4) -> sar16 = 0
+-> c = byte[0x12e18] = 0 -> template buf[16..19]={16,17,18,19} identity; the
+0x7d37e template deref is a POINTER whose target is 256/256 identity in the
+banked save (F10b) — pip/flag paints are RAW, matching the witness (flag
+f2->242 observed untranslated). WITNESS FIT (dbg-tSYSSCR9gA-a1/
+79_crell_after.png): raceflag rec19 fits 375/375 = 1.000 at (477, 147+84*row)
+rows 0/1/2; shipicon rec0 fits 0.824 at (492,328) row 2 ONLY (other rows
+0.000 = ship-row gate), pitch slot (497,328) fits 0.000 -> count 1; SAVE
+CROSS-CHECK: 60.sav rec33 [rec+0x52]=970, turn 1086 -> clamp((1086-970)/100)
+= 1 = the witnessed pip count EXACTLY (F8). Name text first column x494
+(flag occupies 477..491) — the t8/t9h/t9i witness name bands shifted 477 ->
+494 accordingly, all three witnesses re-run PASS (t9i fit 0.978 -> 0.997 with
+the vendor-order flag overlay masked). PORT: sysview.h law block
+(kSysShipFlagX=477, kSysShipPipX0=492, pitch 5, cap 10, sysShipPipCount,
+sysShipT17), ShipInTransit.birthTurn (vendor [rec+0x52] analogue, set =
+launch turn at campaign.cpp fleet_.push_back), ui.cpp paints flag both arms
++ pip loop + name-x 477->494. PINS test_shippip_tsysscr9j.cpp 5 tests,
+mutation-verified 3/3 (cap 10->9 kills 4, pip-rec 0->1 kills 1, name-x
+494->477 kills 3); suite 730/0. WITNESSES t8/t9h/t9i all PASS post-change
+(t9i 5837/5852 = 0.997). Law text docs/re/_wip_tSYSSCR9j.md F0-F13. S3b
+REMAINING RESIDUES: R2 design->art-recidx mapping (port carries witness
+constant 3), R4 per-ship name (GAP ROW 16).

@@ -195,6 +195,7 @@ add_executable(run_tests
   tests/test_rowplanet_tsysscr8.cpp
   tests/test_rowship_tsysscr9h.cpp
   tests/test_teamblock_tsysscr9i.cpp
+  tests/test_shippip_tsysscr9j.cpp
   tests/test_maplook_t411.cpp
   tests/test_raceintro_t412.cpp
   tests/test_introspeckle_t424b.cpp

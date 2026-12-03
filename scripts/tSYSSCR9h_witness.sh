@@ -146,12 +146,12 @@ need(tot > 3000 and frac >= 0.95,
      f"scripts/tSYSSCR9i_witness.sh)")
 
 # planet row shifted to row 1: green name pixels in band y231..243 x477..520
-band = shot[231:244, 477:521]
+band = shot[231:244, 494:521]  # t9j: x>=494 (owner flag glyph now occupies 477..491, green ramp)
 green = int(((band[:,:,1] > 120) & (band[:,:,0] < 100) & (band[:,:,2] < 140)).sum())
 need(green > 20, f"row-1 planet name band y231 has green text ({green} px) — t8 law at row 1")
 # row-0 name band: ship rows have NO name in the port (no name datum, seam) —
 # only a planet would paint there; assert it stayed empty (ship row present).
-band0 = shot[147:160, 477:521]
+band0 = shot[147:160, 494:521]  # t9j: x>=494 (flag 477..491 is legitimately green now)
 green0 = int(((band0[:,:,1] > 120) & (band0[:,:,0] < 100) & (band0[:,:,2] < 140)).sum())
 need(green0 < 5, f"row-0 name band EMPTY (ship row, name seam) got {green0} green px")
 print("VERDICT", "FAIL" if fails else "PASS")

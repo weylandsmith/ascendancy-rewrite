@@ -199,7 +199,7 @@ std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
     // LOOP A (0x167cb): own ships at the star, insert order first.
     for (const auto& sh : camp.fleet())
         if (sh.owner == ascend::game::kPlayer && sh.from == star)
-            out.push_back(SysRow{true, sh.owner, -1});
+            out.push_back(SysRow{true, sh.owner, -1, sh.birthTurn});
     // LOOP B (0x1683f): the star's own-race planets in planet order. The
     // port models ONE colonised world per star (t406), owned iff
     // starOwner(star) == player.

@@ -129,6 +129,10 @@ for r_ in range(RH):
         if v is None: continue
         sx = dx + c_
         if not (0 <= sx < 640 and 0 <= sy < 480): continue
+        # t9j owner-flag overlay mask: raceflag rec19 14x24 at (477,147)
+        # paints AFTER the blit (vendor order art->flag->name->pips,
+        # _wip_tSYSSCR9j F11/F13) — those px are flag, not BLOCK6.
+        if 147 <= sy <= 170 and 477 <= sx <= 491: continue
         tot += 1
         if tuple(shot[sy, sx]) == tuple(lut[blk6[v]]): okT += 1
         if tuple(shot[sy, sx]) == tuple(lut[v]): okR += 1
@@ -139,10 +143,10 @@ need(fT >= 0.95, f"TRANSLATED render game.pal[BLOCK6[src]] matches {okT}/{tot} =
 need(fR < 0.95, f"NEGATIVE CONTROL: raw identity draw matches only {okR}/{tot} = {fR:.3f} (< 0.95, so the translation is doing the work)")
 
 # planet row shifted to row 1: green name pixels in band y231..243 x477..520
-band = shot[231:244, 477:521]
+band = shot[231:244, 494:521]  # t9j: x>=494 (owner flag glyph now occupies 477..491, green ramp)
 green = int(((band[:,:,1] > 120) & (band[:,:,0] < 100) & (band[:,:,2] < 140)).sum())
 need(green > 20, f"row-1 planet name band y231 has green text ({green} px) — t8 law at row 1")
-band0 = shot[147:160, 477:521]
+band0 = shot[147:160, 494:521]  # t9j: x>=494 (flag 477..491 is legitimately green now)
 green0 = int(((band0[:,:,1] > 120) & (band0[:,:,0] < 100) & (band0[:,:,2] < 140)).sum())
 need(green0 < 5, f"row-0 name band EMPTY (ship row, name seam) got {green0} green px")
 print("VERDICT", "FAIL" if fails else "PASS")

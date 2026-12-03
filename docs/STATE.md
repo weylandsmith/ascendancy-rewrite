@@ -233,42 +233,67 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9J (D38 item 7 CONTINUATION — S3b RESIDUE R3: THE SHIPCOLUMN
-PIP COLUMN — DECODE THE PIP-BLIT X-FORM AND THE shipicon.shp REC MAPPING,
-OFFLINE, THEN PORT OR NAME THE BLOCKER).
-WHY THIS ORDER: t9I (this session) CLOSED R1 (team-block colour: block
-+0x600 readable from every banked save, fit 0.9455 masked, ported +
-witnessed 1.000 + 5 pins — docs/re/_wip_tSYSSCR9i.md F1-F6). S3b's remaining
-residues: R3 pip column, R4 per-ship name (needs GAP ROW 16 per-ship state =
-OQ-019 territory, blocked on game-state model not on RE), R2 design->art-recidx
-(needs a SECOND owned ship to disambiguate design 12->art 3 — the census
-t9F proved the player owns exactly ONE ship in the banked saves, so R2 is
-DATA-BLOCKED until a capture yields two ships or a design->art table is found
-in the vendor data). R3 is the only residue fully attackable OFFLINE with
-what is in hand: capstone the pip call site 0x53e58 (x-form built INSIDE it;
-t9H F24 correction) + resolve the shipicon.shp rec 0x11 lib-internal-id
-question (extracted lib has 12 recs; constants already pinned pitch 5
-0x14fd5, cap 10 0x14fdd, slot [0x6fd8a]=35), and the witness pixels exist:
-the vendor 79_crell_after.png shows the pip column at x483-492 y325-335
-(the 186-px green ramp cluster t9I isolated as post-blit painters —
-ramp idx 16-19, colours (0,85,40)..(0,170,81)). FIT BAR: reproduce pip
-position+colour for the witness (1 own ship, race 0) from the decoded form;
-port needs the pip x-origin law + rec selection; if the rec-0x11 mapping stays
-ambiguous after the disasm, name the exact residual and stop (no invention).
-FALLBACKS IN ORDER: (1) if 0x53e58's x-form depends on live state not in the
-save, dump it live at the t9G stop (rig supports re-arms, one leg); (2) R2:
-grep the vendor DATA dir for a design->art table (smship* rec counts vs
-design count 40 — a stride-494 T17-style table would show offline); (3) if
-both block, S3b closes as far as data allows and the remaining rows go to the
-USER-capture queue with S1/S2/S5. DO NOT re-run the Crell oracle-scan legs
-without a new leg (pure re-run wastes the iteration). DO NOT re-drive
-Vega/Icarus (REFUTED-ROUTES (i)/(ii)). tSEL-GREY stays BLOCKED PENDING USER
-RULING.
+NEXT tSYSSCR-9K (D38 item 7 CONTINUATION — S3b RESIDUE R2: DESIGN->ART
+RECIDX TABLE, OFFLINE SEARCH, THEN CLOSE R2 OR NAME THE DATA BLOCKER).
+WHY THIS ORDER: t9J (this session) CLOSED R3 (pip column: 'rec 0x11' was the
+Y ARG — arg-slot misread; full caller law 0x14f81..0x14ffc byte-traced, count
+law clamp((turn-[rec+0x52])/100,0,10) verified against save 60.sav rec33
+(1086-970)/100=1 = witness EXACTLY; flag rec = T17[race]; ported + 5 pins +
+t8/t9h/t9i witnesses all re-run PASS — docs/re/_wip_tSYSSCR9j.md F0-F13).
+S3b now has exactly TWO residues: R2 (design->art recidx: rec33 design 12
+-> art rec 3, port carries the witness CONSTANT 3) and R4 (per-ship NAME,
+vendor 0x2fb38 desc 0x7d382 — needs per-ship name state = GAP ROW 16 =
+OQ-019 territory, blocked on the game-state model NOT on RE). R4 is not
+attackable offline this iteration; R2 HAS a defined offline attack the t9J
+predecessor note already named: grep the vendor DATA dir for a design->art
+table — smship*.shp per-race libs hold N recs; designs number ~40 (t9F
+census); a stride-494 T17-style table or an in-save design->art mapping
+(both design 12 and art 3 are readable in 60.sav rec33: find WHERE art 3
+is STORED — if the save carries the art recidx per ship, R2 is a READ not a
+DECODE and closes immediately; if not, hunt a vendor table indexed by
+design). FIT BAR: art recidx for rec33 = 3 must be reproducible from save
+bytes or a vendor table for >= 1 further ship from the banked saves (t9F
+census ships); if neither exists, R2 closes as DATA-BLOCKED with the exact
+residual named (second owned ship needed -> USER-capture queue with S1/S2/S5)
+and STATE.md hands R4/GAP ROW 16 as the next actionable. DO NOT re-run the
+Crell oracle-scan legs without a new leg. DO NOT re-drive Vega/Icarus
+(REFUTED-ROUTES (i)/(ii)). tSEL-GREY stays BLOCKED PENDING USER RULING.
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
 sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-9J 2026-12-03 (D38 ITEM 7 PART 9J — S3b RESIDUE R3 SHIPCOLUMN
+PIP COLUMN CLOSED BY MEASUREMENT, PORTED, 5 MUTATION-VERIFIED PINS, ALL THREE
+WITNESSES RE-RUN PASS). (1) THE 'rec 0x11' PREMISE WAS AN ARG-SLOT MISREAD:
+callee 0x53e58 prologue (3 push + sub esp,4) -> arg1=[E+4]=Y (the 0x11),
+X=ecx(=edi), REC=saved ebx(=0); shipicon.shp rec 0 (8x7, opaque indices
+{16,17,19} only) IS the pip glyph. (2) CALLER LAW (capstone byte-trace
+0x14f81..0x14ffc): pip loop edi0=0x12, add edi,5 AFTER the ecx=edi read
+(0x14fd5) -> screen pitch 5; Y=0x11 const; ship-row gate 0x14fa9; COUNT =
+0x4a96c(rec) = clamp((turn[ds:0x12e10] - [rec+0x52]) idiv 100, 0, 10)
+(loop bound 0x14ff8, cap 0x14fdd). OWNER FLAG 0x53dd8 pushes (race,4): Y=4
+X=2 REC = byte[0x12e17+494*race] = T17[race] (same stride-494 table as the
+t9I team-block selector; race0 -> rec19); planet arm 0x14c97 calls the SAME
+flag helper -> flags on EVERY row. (3) TEMPLATE IDENTITY: race arg = sar16
+of arg1 high half = const (0x11/4) -> c=byte[0x12e18]=0 -> template
+[16..19]={16,17,18,19}; [0x7d37e] is a POINTER whose 256 B target is
+256/256 IDENTITY in save 60.sav -> pip/flag paints RAW (witness flag
+f2->242 untranslated confirms). (4) WITNESS FIT (79_crell_after.png):
+raceflag rec19 375/375=1.000 at (477,147+84*row) rows 0/1/2; shipicon rec0
+0.824 at (492,328) row 2 ONLY (gate), slot (497,328) 0.000 -> count 1;
+save 60.sav rec33 [rec+0x52]=970 turn 1086 -> clamp=1 = witness EXACTLY;
+name first column x494 (flag 477..491). (5) PORT: sysview.h law constants +
+sysShipPipCount + sysShipT17; ShipInTransit.birthTurn ([rec+0x52] analogue,
+= launch turn, campaign.cpp); ui.cpp flag both arms + pip loop + name-x
+477->494. (6) PINS test_shippip_tsysscr9j.cpp 5 tests mutation-verified 3/3
+(cap->9 kills 4, pip rec 0->1 kills 1, name-x kills 3); suite 730/0. (7)
+WITNESSES post-change: t8 PASS 2048/2048, t9h PASS 0.978, t9i PASS 0.997
+(flag overlay 147..170 x 477..491 masked per vendor paint order
+art->flag->name->pips; name bands 477->494 in all three scripts). Law text
+docs/re/_wip_tSYSSCR9j.md F0-F13. S3b REMAINING: R2 (design->art recidx —
+NEXT ACTION above), R4 (per-ship name, GAP ROW 16/OQ-019).
 
 LANDED tSYSSCR-9I 2026-12-03 (D38 ITEM 7 PART 9I — S3b RESIDUE R1 TEAM-BLOCK
 COLOUR CLOSED BY MEASUREMENT + PORTED + WITNESSED 1.000 + 5 MUTATION-VERIFIED

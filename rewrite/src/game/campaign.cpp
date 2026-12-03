@@ -1882,7 +1882,12 @@ void Campaign::expansionPhase() {
                         continue;
                     }
                     ind_[o] -= shipCost;
-                    fleet_.push_back({o, static_cast<int>(s), nb});
+                    // tSYSSCR-9j: birth day = launch turn (vendor [rec+0x52]
+                    // analogue; the pip-count law 0x4a96c reads ONLY this
+                    // field; aggregate init would leave 0 = wrong for
+                    // mid-game launches).
+                    fleet_.push_back(
+                        {o, static_cast<int>(s), nb, turn_});
                     launched = true;
                     break;
                 }

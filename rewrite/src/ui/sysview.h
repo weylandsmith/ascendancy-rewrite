@@ -365,6 +365,9 @@ struct SysRow {
     bool ship = false;
     int shipOwner = 0;    // race index (rec+0x54>>16 semantics)
     int planetIndex = -1;  // planet row only
+    // tSYSSCR-9j: pip-count age input (ShipInTransit.birthTurn, vendor
+    // [rec+0x52] analogue) — feeds sysShipPipCount ONLY.
+    int shipBirth = 0;
 };
 std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
                                   int star);
@@ -457,13 +460,48 @@ inline Pt sysShipRowDest(int artW, int artH, int row) {
     return Pt{kSysRowRectX0 + sysRowCenterOff(artW),
               kSysRowRectY0 + kSysRowPitch * row + sysRowCenterOff(artH)};
 }
-// Ship-column pips (F20(5)/F23(c), OWN rows only): shipicon.shp slot
-// [0x6fd8a]=35, blit rec 0x11 at x = x0 + 5*i, count = 0x4a96c(rec,0x12)
-// capped 10. SEAMED NOT DRAWN: the pip origin is built INSIDE 0x53e58 (x
-// form uncited at this call site — F24 correction) and the extracted
-// shipicon.shp holds 12 records while the blit rec is 0x11 (lib-internal id,
-// F52). Constants pinned from the disasm; drawing deferred.
-inline constexpr int kSysShipPipPitch = 5;
-inline constexpr int kSysShipPipCap = 10;
+// SHIP-COLUMN PIPS + OWNER FLAG (tSYSSCR-9j, docs/re/_wip_tSYSSCR9j.md
+// F2/F5/F11/F12/F13 — R3 CLOSED BY MEASUREMENT). THE '0x11 rec' MYSTERY IS
+// DEAD: 0x11 is the Y ARGUMENT of the helper 0x53e58, not a record id (the
+// F20(5)/F23 'rec 0x11 not in the 12-record lib' seam was an arg-slot
+// misread; byte-trace 0x53e58 prologue: arg1=[E+4]=Y, X=ecx, REC=ebx).
+// LAW (all byte-verified + witness-fitted 1.000/0.824 vs
+// dbg-tSYSSCR9gA-a1/79_crell_after.png):
+//  OWNER FLAG (every row, ship AND planet): raceflag.shp REC = T17[race]
+//    (the SAME stride-494 table as the team-block selector; race 0 -> rec
+//    19, rect (0,0,14,24)), blitted RAW through helper 0x53dd8 whose ramp
+//    template is IDENTITY for every race (the race arg is dead: callee
+//    reads arg1's high half = a constant at both call sites, F5), at screen
+//    (477, 147+84*row) — raceflag rec19 fits 375/375 = 1.000 at rows 0/1/2
+//    (477,147/231/315), next candidate 0.699.
+//  PIP COLUMN (ship rows only, own-row gate): shipicon.shp rec 0 (8x7,
+//    indices {16,17,19} = the green-ramp glyph), pitch 5 (0x14fd5 add edi,5
+//    AFTER the ecx=edi read), first pip content origin (492, 160+84*row)
+//    (fit 0.824 row 2, pitch slot x=497 fit 0.000 -> COUNT 1 witnessed;
+//    all other rows 0.000 = ship-row-only gate), count =
+//    clamp((turn - birthTurn)/100, 0, 10) (0x4a96c idiv 0x64 clamp 0..10;
+//    witnessed turn 1086 - birth 970 = 116 -> 1 pip).
+//  PAINT ORDER: art -> flag -> name text -> pips (0x14f00/0x14f30/0x14f7c/
+//    0x14fba ship arm; 0x14c70/0x14c97/0x14cf8 planet arm — flag BEFORE
+//    text, pips LAST). Name text X CORRECTION: vendor first text column is
+//    x494 (flag rect occupies 477..491; the t8 477 was band-start), y law
+//    147+84*i unchanged (F13).
+// Residuals (named, non-gating): the per-row desc-clip origin of the two
+// helper descs [esp+0x78]/[esp+0x80] is witnessed row-invariant on ONE
+// screenshot (3 rows of flags, 1 row of pips); non-race-0 flag recs use
+// T17[race] (255/254/205 slots = non-human, draw nothing — out of domain).
+inline constexpr int kSysShipFlagRecBase = 0;  // rec = sysShipT17(race)
+inline constexpr int kSysShipFlagX = 477;      // F11 fit rows 0/1/2 exact
+inline constexpr int kSysShipPipX0 = 492;      // F11 fit row 2 (ship row)
+inline constexpr int kSysShipPipPitch = 5;     // 0x14fd5 add edi,5
+inline constexpr int kSysShipPipCap = 10;      // 0x4a96c clamp + 0x14fdd
+// count = clamp((turn - birth)/100, 0, 10) — 0x4a96c byte-verified:
+// (turn[ds:0x12e10] - [rec+0x52]) idiv 100, negative -> 0, >10 -> 10.
+inline int sysShipPipCount(int turn, int birthTurn) {
+    const int age = turn - birthTurn;
+    if (age < 0) return 0;
+    const int c = age / 100;
+    return c > kSysShipPipCap ? kSysShipPipCap : c;
+}
 
 }  // namespace ascend::ui

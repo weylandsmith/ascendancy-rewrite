@@ -130,7 +130,11 @@ TEST(rowplanet_paint_wiring_tsysscr8) {
         const std::string line = ui.substr(ls + 1, pos - ls - 1);
         CHECK(line.find("//") == std::string::npos);
         const size_t list = ui.find("BatListWnd (TYPE 10 474,142-632,394)");
-        const size_t name = ui.find("txt.draw(ren, 477, 147", pos);
+        const size_t name = ui.find("txt.draw(ren, 494, 147", pos);
+        // tSYSSCR-9j X CORRECTION: the vendor name-text first column is
+        // x494 (witness tSYSSCR9j F13: first text column 494 on rows 0/1;
+        // the OWNER FLAG glyph occupies 477..491 — the old 477 was the
+        // band start, not the text origin). y law 147+84*i UNCHANGED.
         CHECK(list != std::string::npos && list < pos);
         CHECK(name != std::string::npos && pos < name);
     }

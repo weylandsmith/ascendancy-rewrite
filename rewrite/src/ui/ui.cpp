@@ -503,6 +503,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                               &ferr))
             std::printf("ui raceflag lib refused: %s\n", ferr.c_str());
     }
+    // tSYSSCR-9j: shipicon.shp — the system-view SHIP-ROW pip column lib
+    // (slot [0x6fd8a]=35; 12 records, rec 0 = 8x7 green-ramp pip glyph,
+    // indices {16,17,19}; law ui/sysview.h + docs/re/_wip_tSYSSCR9j.md).
+    ascend::formats::ShapeLibrary shipiconLib;
+    {
+        std::string ferr;
+        if (!shipiconLib.load(
+                dataRoot + "/extracted/ascend01/data/shipicon.shp", &ferr))
+            std::printf("ui shipicon lib refused: %s\n", ferr.c_str());
+    }
     // t436b SPECIES-SCREEN PORTRAIT ART [measured t252, _wip_t436.md F5/F7]:
     // the ringed home-star portraits are smrace<specnum> record 0 (49x49)
     // scaled 2x clipped to r49, ringed by racering k<colour idx> (53x53)
@@ -4265,6 +4275,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     blitShapeIndexed(ren, smshipLibs[owner],
                                                      kSysShipArtRecIdx, d.x,
                                                      d.y, blockOff);
+                                    // tSYSSCR-9j OWNER FLAG (0x14f30 ->
+                                    // 0x53dd8; ship arm paints flag AFTER
+                                    // the art, BEFORE the name text):
+                                    // raceflag.shp rec T17[race] RAW at
+                                    // (477, 147+84*row) — rec19 fit 375/375
+                                    // = 1.000 at all three witness rows
+                                    // (docs/re/_wip_tSYSSCR9j.md F11). T17
+                                    // 255/254/205 = non-human slots: draw
+                                    // nothing (out of domain, named seam).
+                                    const int frec = sysShipT17(owner);
+                                    if (frec >= 0 &&
+                                        frec < int(raceflagLib.count()))
+                                        blitShape(ren, raceflagLib, frec,
+                                                  kSysShipFlagX,
+                                                  147 + kSysRowPitch * row);
                                     static int shipRowLogged = -1;
                                     if (shipRowLogged != row) {
                                         shipRowLogged = row;
@@ -4283,6 +4308,38 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // the port's ShipInTransit carries NO NAME
                                 // (t256c GAP ROW 16) — band left empty,
                                 // named seam.
+                                // tSYSSCR-9j SHIP-COLUMN PIPS (0x14fba loop,
+                                // OWN rows only, painted LAST after the name
+                                // text): shipicon.shp rec 0 (8x7, indices
+                                // {16,17,19}) at (492 + 5*i, 160 + 84*row),
+                                // count = clamp((turn - birth)/100, 0, 10)
+                                // (0x4a96c; WITNESSED age 116 -> 1 pip at
+                                // x=492, pitch slot x=497 EMPTY — witness fit
+                                // 0.824 at row 2, 0.000 all other rows;
+                                // docs/re/_wip_tSYSSCR9j.md F11). RAW paint:
+                                // the helper's ramp template is IDENTITY at
+                                // this call site (F5/F10b — the 0x11 arg is
+                                // the Y coordinate, the race arg is dead).
+                                const int npips = sysShipPipCount(
+                                    camp.turn(), sr.shipBirth);
+                                if (npips > 0 && shipiconLib.count() > 0) {
+                                    for (int pi = 0; pi < npips; pi++)
+                                        blitShape(ren, shipiconLib, 0,
+                                                  kSysShipPipX0 +
+                                                      kSysShipPipPitch * pi,
+                                                  147 + kSysRowPitch * row +
+                                                      13);
+                                    static int pipLogged = -1;
+                                    if (pipLogged != row) {
+                                        pipLogged = row;
+                                        std::printf(
+                                            "ui sysview row%d ship pips %d "
+                                            "at %d,%d pitch %d\n",
+                                            row, npips, kSysShipPipX0,
+                                            147 + kSysRowPitch * row + 13,
+                                            kSysShipPipPitch);
+                                    }
+                                }
                             } else {
                                 // tSYSSCR-8 S3 SPHERE (law sysview.h +
                                 // docs/re/_wip_tSYSSCR8.md F7..F13):
@@ -4308,6 +4365,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                   kSysRowPitch * row +
                                                   sysRowCenterOff(
                                                       int(r.height)));
+                                    // tSYSSCR-9j OWNER FLAG on PLANET rows
+                                    // too (planet arm 0x14c97 calls the SAME
+                                    // 0x53dd8 helper, gate [pl+0x57]!=0xff =
+                                    // has-owner — LOOP B rows are own-race
+                                    // so always drawn): raceflag rec
+                                    // T17[owner] RAW at (477, 147+84*row),
+                                    // BEFORE the name text (0x14c97 <
+                                    // 0x14cf8). Witness: rec19 fits 1.000 at
+                                    // (477,147) and (477,231) — the t8 grab
+                                    // rows (_wip_tSYSSCR9j.md F11).
+                                    {
+                                        const int pfrec =
+                                            sysShipT17(sr.shipOwner);
+                                        if (pfrec >= 0 &&
+                                            pfrec < int(raceflagLib.count()))
+                                            blitShape(ren, raceflagLib, pfrec,
+                                                      kSysShipFlagX,
+                                                      147 + kSysRowPitch *
+                                                                  row);
+                                    }
                                     static int sysRowLogged = -1;
                                     if (sysRowLogged != srec) {
                                         sysRowLogged = srec;
@@ -4328,7 +4405,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 }
                                 if (!s.planets.empty() &&
                                     sr.planetIndex < int(s.planets.size()))
-                                    txt.draw(ren, 477, 147 + kSysRowPitch * row,
+                                    txt.draw(ren, 494, 147 + kSysRowPitch * row,
                                              s.planets[sr.planetIndex].name,
                                              false, kSysNameGreen);
                             }

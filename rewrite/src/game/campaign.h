@@ -140,6 +140,13 @@ struct ShipInTransit {
     int owner = 0;
     int from = 0;
     int target = 0;
+    // tSYSSCR-9j PAINT-SIDE AGE (vendor [rec+0x52] birth-day analogue, the
+    // ONLY field the system-view pip-count law 0x4a96c reads:
+    // count = clamp((turn - [rec+0x52])/100, 0, 10), WITNESSED turn 1086,
+    // birth 970 -> 1 pip, pitch slot 2 empty (docs/re/_wip_tSYSSCR9j.md
+    // F8/F11). NOT AI/order state — the GAP-ROW-16 boundary above stays
+    // intact; this field feeds the pip column law only.
+    int birthTurn = 0;
 };
 
 struct CampaignEvent {
