@@ -4227,9 +4227,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // tSYSSCR-9 SHIP ARM (sysview.h S3b law,
                                 // witnesses dbg-tSYSSCR9gA/B-a1 2/2): art =
                                 // smship{kShipShapeFile[race]} rec
-                                // kSysShipArtRecIdx (the [rec+0xa7]>>24
-                                // witness constant — design->art mapping
-                                // UNDECODED, named seam), dest = the SAME
+                                // sysShipArtRec(sr.shipHull) — tSYSSCR-9k:
+                                // the recidx IS the hull size class, byte3
+                                // of [rec+0xa7] (0x14d7a mov + 0x14d84 sar
+                                // 0x18 -> 0x2fed0 recidx arg; cap law 780/780
+                                // + AI-name law 360/360 across 5 banks,
+                                // docs/re/_wip_tSYSSCR9k.md F4-F7; smship
+                                // libs hold exactly 4 records, dims grow
+                                // with class). Witness rec33 hull 3 -> rec 3.
+                                // dest = the SAME
                                 // 0x2fed0 centering law as the planet row
                                 // (witness: smship19 rec3 145x65 at
                                 // (471,320) row 2, left edge EXACT).
@@ -4256,13 +4262,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // seamed-not-drawn (x-form built inside
                                 // 0x53e58, rec 0x11 not in the extracted lib).
                                 const int owner = sr.shipOwner;
+                                const int arec = sysShipArtRec(sr.shipHull);
                                 const bool have =
-                                    owner >= 0 && owner < 7 &&
-                                    smshipLibs[owner].count() >
-                                        kSysShipArtRecIdx;
+                                    owner >= 0 && owner < 7 && arec >= 0 &&
+                                    smshipLibs[owner].count() > arec;
                                 if (have) {
-                                    const auto& ar = smshipLibs[owner].record(
-                                        kSysShipArtRecIdx);
+                                    const auto& ar =
+                                        smshipLibs[owner].record(arec);
                                     const Pt d = sysShipRowDest(
                                         int(ar.width), int(ar.height), row);
                                     const SysShipBlit arm = sysShipBlit(
@@ -4273,7 +4279,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     const int blockOff =
                                         sysShipBlitBlockOffset(arm);
                                     blitShapeIndexed(ren, smshipLibs[owner],
-                                                     kSysShipArtRecIdx, d.x,
+                                                     arec, d.x,
                                                      d.y, blockOff);
                                     // tSYSSCR-9j OWNER FLAG (0x14f30 ->
                                     // 0x53dd8; ship arm paints flag AFTER
@@ -4298,7 +4304,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             "smship%02d rec %d dest %d,%d "
                                             "%dx%d (team block 0x%x)\n",
                                             row, kShipShapeFile[owner],
-                                            kSysShipArtRecIdx, d.x, d.y,
+                                            arec, d.x, d.y,
                                             int(ar.width), int(ar.height),
                                             blockOff);
                                     }

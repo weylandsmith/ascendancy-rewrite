@@ -368,6 +368,9 @@ struct SysRow {
     // tSYSSCR-9j: pip-count age input (ShipInTransit.birthTurn, vendor
     // [rec+0x52] analogue) — feeds sysShipPipCount ONLY.
     int shipBirth = 0;
+    // tSYSSCR-9k: hull class (ShipInTransit.hullClass, vendor [rec+0xa7]
+    // byte3 analogue) — feeds sysShipArtRec ONLY (art recidx == hull class).
+    int shipHull = 3;
 };
 std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
                                   int star);
@@ -447,10 +450,23 @@ inline int sysShipT17(int race) {
     return (race >= 0 && race < 21) ? kT17[race] : -1;
 }
 
-// SHIP ART RECORD = byte3 of [rec+0xa7] (0x14d84 sar 0x18; F25). Per-ship
-// game data: rec33 (design 12) held art-recidx 3. The design->art-recidx
-// mapping is UNDECODED (task-named seam — do NOT invent); the port carries
-// the WITNESS constant (rec33/Crell -> smship19 rec 3).
+// SHIP ART RECORD = byte3 of [rec+0xa7] (0x14d7a mov + 0x14d84 sar 0x18 ->
+// the 0x2fed0 recidx arg; F25 + tSYSSCR-9k F4). tSYSSCR-9k CLOSED the
+// design->art question: byte3 IS the HULL SIZE CLASS, not an opaque design
+// mapping (docs/re/_wip_tSYSSCR9k.md F4-F7): cap[rec+0x15a] ==
+// u16_live(0x6842 + 2*byte3) holds 780/780 kind-4 rows across 5 banks and
+// AI-ship names@rec+0x34 == hull-name table DAT_00078484 + hull*0x14
+// ('Small','Medium','Large','Enormous') holds 360/360; every smship*.shp
+// lib holds EXACTLY 4 records with monotonically growing dims (rec1 96x42,
+// rec2 116x59, rec3 145x65 for smship19 — rec3 = the t9H witness blob), so
+// the art domain == hull domain == 0..3. The port carries the class on
+// ShipInTransit.hullClass (paint-side datum, default 3 = the witness ship
+// rec33 'Escutcheon B' hull 3); out-of-domain -> -1 (never invent).
+inline int sysShipArtRec(int hullClass) {
+    return (hullClass >= 0 && hullClass <= 3) ? hullClass : -1;
+}
+// The witnessed hull class (rec33 byte3 == 3 == 'Enormous' hull-name table
+// entry; cap 25 via u16@0x6842+2*3). Default ShipInTransit.hullClass.
 inline constexpr int kSysShipArtRecIdx = 3;
 // Ship-row art dest = the SAME centering law as the planet row (both arms
 // call 0x2fed0(table, recidx=byte3[rec+0xa7], rect) — F25; witness: smship19

@@ -147,6 +147,19 @@ struct ShipInTransit {
     // F8/F11). NOT AI/order state — the GAP-ROW-16 boundary above stays
     // intact; this field feeds the pip column law only.
     int birthTurn = 0;
+    // tSYSSCR-9k PAINT-SIDE HULL CLASS (vendor [rec+0xa7] byte3 analogue).
+    // THE ART RECIDX IS THE HULL CLASS (docs/re/_wip_tSYSSCR9k.md F4-F7):
+    // ship-row arm 0x14d7a mov ebx,[rec+0xa7]; 0x14d84 sar ebx,0x18 -> the
+    // 0x2fed0 centering/blit recidx ARG; byte3 is the HULL SIZE CLASS
+    // 0..3 (Small/Medium/Large/Enormous — hull-name table DAT_00078484 +
+    // hull*0x14, cap table u16@0x6842+2*hull = [5,10,15,25]) — cap law
+    // 780/780 + AI-name law 360/360 across 5 banks (tSYSSCR9k_crossval).
+    // Every smship*.shp lib holds EXACTLY 4 records (dims grow with class;
+    // smship19 rec3 145x65 = the t9H witness blob). DEFAULT 3 = the
+    // Enormous-class witness ship (rec33 'Escutcheon B' hull 3); the
+    // aggregate model has no design step, so the class is a per-ship
+    // paint-side datum like birthTurn, NOT invented design state.
+    int hullClass = 3;
 };
 
 struct CampaignEvent {

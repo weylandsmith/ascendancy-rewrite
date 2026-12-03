@@ -1107,7 +1107,7 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
 
-## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03 — S3b stays open on R2/R3/R4 only)
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus) — S3b stays open on R4 per-ship name ONLY (GAP ROW 16 / OQ-019 territory, not an RE gap))
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
@@ -1592,3 +1592,49 @@ mutation-verified 3/3 (cap 10->9 kills 4, pip-rec 0->1 kills 1, name-x
 (t9i 5837/5852 = 0.997). Law text docs/re/_wip_tSYSSCR9j.md F0-F13. S3b
 REMAINING RESIDUES: R2 design->art-recidx mapping (port carries witness
 constant 3), R4 per-ship name (GAP ROW 16).
+
+S3b PROGRESS tSYSSCR-9K (2026-12-03, OFFLINE READ + CORPUS CROSS-VALIDATION —
+RESIDUE R2 design->art-recidx CLOSED BY MEASUREMENT; THE "design 12 -> art 3"
+PREMISE WAS A FIELD MISREAD): THE ART RECIDX IS THE HULL SIZE CLASS, NOT an
+opaque design mapping. CODE LAW (capstone work/ascend_restored.bin, ship-row
+arm 0x14d07): 0x14d7a `mov ebx,[rec+0xa7]` + 0x14d84 `sar ebx,0x18` feed the
+0x2fed0 centering recidx ARG DIRECTLY — byte3 of [rec+0xa7] IS the art record
+index, read straight off the ship record (t9G F25 re-verified verbatim). MEANING
+(byte3 == hull class, ships.md S18 t184 law RE-VERIFIED this iteration): cap
+[rec+0x15a] == u16_live(0x6842 + 2*hull) holds 780/780 kind-4 rows across 5
+banked save dirs (scripts/tSYSSCR9k_crossval.py; cap table live [5,10,15,25],
+hull histogram {1:580,2:20,3:180}); AI-ship names at rec+0x34 == hull-name
+table DAT_00078484 + hull*0x14 ('Small','Medium','Large','Enormous', zeros at
+hull 4+ = exactly 4 classes) hold 360/360 non-player rows. DOMAIN: every
+smship*.shp lib holds EXACTLY 4 records with monotonically growing dims
+(smship19 rec1 96x42 / rec2 116x59 / rec3 145x65 — rec3 = the t9H witness blob
+at (471,320)) — art domain == hull domain == 0..3. THE 'design [+0x10]=12'
+label (t9G) was a FIELD MISREAD: [+0x10] = HULL POINTS (t184 recalc law
+[ship+0x10] := hull base [+0x14]; rec33 hp=12, rec1 hp=2, rec31 hp=6); hp does
+NOT determine hull (hp6 -> hull1 rec7 AND hull2 rec31), so hull is a design-
+RECORD attribute copied into the ship at build, and byte3 is per-ship SAVE
+state (rec7 0x1c48400 hull1 vs rec8 0x3c48000 hull3 share low-24 design ptr
+with DIFFERENT byte3 across saves). FIT BAR MET (>=1 further ship): hull-3
+ships 'Stradivarian' rec0, 'Excelsior B' rec5, 'Enterprise B' rec8,
+'Guarnarian' rec10, 'Stainer' rec14, 'Guandagnini' rec28, 'Gofriller' rec34;
+hull-2 'Ignatz B' rec31; hull-1 AI 'Medium' + player-named 'Adirondack',
+'Erebor', 'Escutcheon', 'Sparrowhawk', 'Ipshitz', 'Ichor', 'Aztec',
+'Erchamion', 'Ignatz' — art recidx reproducible from save byte3 for EVERY
+kind-4 ship in every bank. NO vendor design->art TABLE exists to hunt (the low-
+24 design pointer is runtime heap, zero in every save member at value+0x88; the
+build caller 0x40358 derives the class from race-class datums 0x747d6/0x74d1c/
+0x750a0, NOT a table — R2 was NEVER a decode, the byte is IN the save). PORT:
+sysview.h sysShipArtRec(hullClass) (domain 0..3, out->-1 never-invent),
+ShipInTransit.hullClass (paint-side datum like birthTurn, default 3 = witness
+rec33 'Escutcheon B' hull 3), SysRow.shipHull threaded, ui.cpp draws via
+sysShipArtRec(sr.shipHull) not the constant (kSysShipArtRecIdx kept as the
+DEFAULT constant). PINS test_shipart_tsysscr9k.cpp 3 tests, mutation-verified
+3/3 (scripts/tSYSSCR9k_mutate.sh: M1 artrec->constant3 CAUGHT, M2 draw-arg->
+constant CAUGHT after tightening the pin to statement form 'arec =
+sysShipArtRec(sr.shipHull)' — tPF-10 comment-match trap re-hit and fixed, M3
+row-list drops hullClass CAUGHT); suite 733/0. WITNESSES t8/t9h/t9i all PASS
+post-change (default hull 3 keeps the witness pixel-identical: t9h 5837/5967,
+t9i 5837/5852=0.997). Law text docs/re/_wip_tSYSSCR9k.md F0-F7. S3b REMAINING
+RESIDUE: R4 per-ship NAME only (vendor 0x2fb38 desc 0x7d382 needs per-ship name
+state = GAP ROW 16 = OQ-019 territory, BLOCKED on the game-state model NOT on
+RE). R2 CLOSED, R3 CLOSED (t9j), R1 CLOSED (t9i).

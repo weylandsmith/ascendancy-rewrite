@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-03T04:30
+updated: 2026-12-03T13:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,37 +233,87 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9K (D38 item 7 CONTINUATION — S3b RESIDUE R2: DESIGN->ART
-RECIDX TABLE, OFFLINE SEARCH, THEN CLOSE R2 OR NAME THE DATA BLOCKER).
-WHY THIS ORDER: t9J (this session) CLOSED R3 (pip column: 'rec 0x11' was the
-Y ARG — arg-slot misread; full caller law 0x14f81..0x14ffc byte-traced, count
-law clamp((turn-[rec+0x52])/100,0,10) verified against save 60.sav rec33
-(1086-970)/100=1 = witness EXACTLY; flag rec = T17[race]; ported + 5 pins +
-t8/t9h/t9i witnesses all re-run PASS — docs/re/_wip_tSYSSCR9j.md F0-F13).
-S3b now has exactly TWO residues: R2 (design->art recidx: rec33 design 12
--> art rec 3, port carries the witness CONSTANT 3) and R4 (per-ship NAME,
-vendor 0x2fb38 desc 0x7d382 — needs per-ship name state = GAP ROW 16 =
-OQ-019 territory, blocked on the game-state model NOT on RE). R4 is not
-attackable offline this iteration; R2 HAS a defined offline attack the t9J
-predecessor note already named: grep the vendor DATA dir for a design->art
-table — smship*.shp per-race libs hold N recs; designs number ~40 (t9F
-census); a stride-494 T17-style table or an in-save design->art mapping
-(both design 12 and art 3 are readable in 60.sav rec33: find WHERE art 3
-is STORED — if the save carries the art recidx per ship, R2 is a READ not a
-DECODE and closes immediately; if not, hunt a vendor table indexed by
-design). FIT BAR: art recidx for rec33 = 3 must be reproducible from save
-bytes or a vendor table for >= 1 further ship from the banked saves (t9F
-census ships); if neither exists, R2 closes as DATA-BLOCKED with the exact
-residual named (second owned ship needed -> USER-capture queue with S1/S2/S5)
-and STATE.md hands R4/GAP ROW 16 as the next actionable. DO NOT re-run the
-Crell oracle-scan legs without a new leg. DO NOT re-drive Vega/Icarus
-(REFUTED-ROUTES (i)/(ii)). tSEL-GREY stays BLOCKED PENDING USER RULING.
-FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
-sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
-growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
-after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
-down pending D41).
+NEXT tSYSSCR-9L (D38 ITEM 7 CONTINUATION — S3b RESIDUE R4: THE PER-SHIP NAME
+LAW, OFFLINE RE ATTACK, THEN PORT DECISION OR NAMED BLOCKER).
+WHY THIS ORDER: t9K (this session) CLOSED R2 (design->art recidx: the art
+recidx IS the HULL CLASS = byte3 of [rec+0xa7], 0x14d7a/0x14d84 read
+straight off the ship record; hull-meaning cross-validated cap law 780/780 +
+hull-name law 360/360 across 5 banks; port now reads
+ShipInTransit.hullClass via sysShipArtRec, 3 pins mutation-verified 3/3,
+witnesses t8/t9h/t9i all PASS — docs/re/_wip_tSYSSCR9k.md F0-F7). S3b has
+exactly ONE residue: R4, the vendor ship-row SECOND name text (0x2fb38 desc
+0x7d382, y=[esp+0x60]+0x34, witness 'Escutcheon B' band y315..322). t9J
+called R4 "blocked on the game-state model NOT on RE" — the RE HALF is still
+offline-attackable: (a) the name SOURCE law (rec+0x34 name string: t184
+cited the AI hull-name copy DAT_00078484+hull*0x14 stride-2 SKIPPED for
+player-designed ships byte3[rec+0x31]!=0 && owner==race — verify what the
+SHIP-ROW painter 0x14bc0 arm actually reads at 0x2fb38: rec+0x34 directly or
+a desc-buffer copy, and the truncation/length law); (b) the desc 0x7d382
+template (compare the planet-row name desc 0x7d381 family from t8); (c) THE
+PORT DECISION after the RE: the port's ShipInTransit has NO name datum
+(GAP ROW 16 boundary, t256c — do NOT invent per-ship state), so either the
+law closes as "name = hull-class name for AI ships / custom string for
+player ships, port draws NOTHING until OQ-019 carries a name" (honest
+negative, R4 closes as MODEL-BLOCKED with the RE law banked) or a cited
+name-less vendor behaviour exists (e.g. hull name always drawn — then the
+port CAN draw hullClass->hull-name from the measured table
+'Small/Medium/Large/Enormous' with ZERO invented state — that would be a
+real port win). DO NOT re-run the Crell oracle-scan legs without a new leg.
+DO NOT re-drive Vega/Icarus (REFUTED-ROUTES (i)/(ii)). tSEL-GREY stays
+BLOCKED PENDING USER RULING (q8). tADJ-BRANCH wake-check trigger NOT fired
+(playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25 all session; no
+USER: line after the 2026-11-15 D11 batch at DECISIONS.md:297-301; rig down
+pending D41) — do NOT launch it.
+FALLBACK (if R4 closes model-blocked and no new leg exists): OQ-016 is the
+only open ledger row with OFFLINE-attackable residues (per-cell terrain/nuke
+wiring, home-placement verification, +2 residual minutiae — income-law.md
+S-T326 banked the known-tech mask field ds:0x7478e+0x4b*i).
 
+LANDED tSYSSCR-9K 2026-12-03 (D38 ITEM 7 PART 9K — S3b RESIDUE R2
+DESIGN->ART RECIDX CLOSED BY MEASUREMENT: THE ART RECIDX IS THE HULL SIZE
+CLASS, READ STRAIGHT OFF THE SHIP RECORD; THE 'design 12 -> art 3' PREMISE
+WAS A FIELD MISREAD; PORTED + 3 MUTATION-VERIFIED PINS + 3 WITNESSES PASS).
+(1) CODE LAW (capstone work/ascend_restored.bin, ship-row arm 0x14d07):
+0x14d7a mov ebx,[rec+0xa7] + 0x14d84 sar ebx,0x18 feed the 0x2fed0 centering
+recidx ARG — byte3 of [rec+0xa7] IS the art record index (F4). Full code-seg
+writer census: NO direct [reg+0xa7] hull writer exists (0x49359 = the
+FUN_0004929c slot-init ZERO loop, the t184 note re-read; window-class vtable
+imms only) — the dword enters wholesale at build. (2) MEANING (F3/F5): byte3
+== HULL CLASS, cross-validated INDEPENDENTLY across 5 banks
+(scripts/tSYSSCR9k_crossval.py): cap[rec+0x15a] == u16_live(0x6842+2*hull)
+780/780 kind-4 rows (cap table [5,10,15,25], hull hist {1:580,2:20,3:180});
+AI-ship names rec+0x34 == DAT_00078484+hull*0x14 ('Small','Medium','Large',
+'Enormous', zeros at hull 4+) 360/360. smship*.shp libs hold EXACTLY 4
+records, dims grow with class (smship19 rec1 96x42/rec2 116x59/rec3 145x65 =
+the t9H witness blob) — art domain == hull domain == 0..3. FIT BAR MET:
+hull-3 'Stradivarian'/'Excelsior B'/'Enterprise B'/'Guarnarian'/'Stainer'/
+'Guandagnini'/'Gofriller', hull-2 'Ignatz B', hull-1 x20 AI 'Medium' +
+player-named — art recidx reproducible from save byte3 for EVERY kind-4 ship
+in every bank. THE 'design [+0x10]=12' LABEL WAS HULL POINTS (t184 recalc
+[ship+0x10]:=[hull base +0x14]); hp does NOT determine hull (hp6 -> hull1
+rec7 AND hull2 rec31); byte3 is per-ship saved state (rec7 0x1c48c00-class
+vs rec8 0x3c48000 share low-24 design ptr, differ in byte3). NO vendor
+design->art TABLE EXISTS (low-24 design pointer = runtime heap, zero at
+value+0x88 in every save member; build caller 0x40358 derives class from
+race-class datums 0x747d6/0x74d1c/0x750a0) — R2 was a READ all along.
+CENSUS PITFALL BANKED: the t184 n=hi16([0x43489])=30 range CLAMPS SHORT —
+valid records live at indices 31..33; scan ALL 107 slots
+(scripts/tSYSSCR9k_census.py). (3) PORT: sysview.h sysShipArtRec(hullClass)
+(domain 0..3, out -> -1 never-invent) + kSysShipArtRecIdx kept as the DEFAULT
+constant; ShipInTransit.hullClass (paint-side datum like birthTurn, default
+3 = witness rec33 'Escutcheon B' hull 3 — GAP-ROW-16 boundary intact, no
+invented design state); SysRow.shipHull threaded; ui.cpp draws via
+sysShipArtRec(sr.shipHull) NOT the constant. (4) PINS test_shipart_
+tsysscr9k.cpp 3 tests; scripts/tSYSSCR9k_mutate.sh mutation-verified 3/3
+(M1 artrec->constant3 CAUGHT, M2 draw-arg->constant CAUGHT AFTER tightening
+the pin to statement form 'arec = sysShipArtRec(sr.shipHull)' — tPF-10
+comment-match trap re-hit and fixed same iteration, M3 row-list drops
+hullClass CAUGHT); suite 733/0. (5) WITNESSES post-change ALL PASS: t8 2048/
+2048, t9h 5837/5967=0.978 (default hull 3 keeps the witness pixel-identical),
+t9i 5837/5852=0.997. Law text docs/re/_wip_tSYSSCR9k.md F0-F7 + ships.md S18
+tSYSSCR-9k ADDENDUM. Ledger OQ-SYSSCR header updated: S3b stays open on R4
+per-ship name ONLY (GAP ROW 16 / OQ-019 territory, not an RE gap). GATE_EXIT=0,
+LEDGER AUDIT OK, LEDGER INDEX OK.
 LANDED tSYSSCR-9J 2026-12-03 (D38 ITEM 7 PART 9J — S3b RESIDUE R3 SHIPCOLUMN
 PIP COLUMN CLOSED BY MEASUREMENT, PORTED, 5 MUTATION-VERIFIED PINS, ALL THREE
 WITNESSES RE-RUN PASS). (1) THE 'rec 0x11' PREMISE WAS AN ARG-SLOT MISREAD:

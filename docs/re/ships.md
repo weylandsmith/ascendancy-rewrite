@@ -702,6 +702,20 @@ STATUS vs OQ-019: this closes the row's named residue "the build/redesign
 inventory path" with cited measurement (static law + 1234/1234 runtime).
 Row itself STAYS OPEN — sugar-cube flight-delta closure still blocked per
 t48/BLOCKED (needs a capture window with actual flight).
+tSYSSCR-9k ADDENDUM (2026-12-03, docs/re/_wip_tSYSSCR9k.md F1-F7): THE
+byte3-of-[rec+0xa7] HULL CLASS IS ALSO THE SYSTEM-VIEW SHIP-ROW ART RECORD
+INDEX (ship-row arm 0x14d7a mov ebx,[rec+0xa7] + 0x14d84 sar 0x18 -> the
+0x2fed0 recidx arg; smship*.shp libs hold EXACTLY 4 records, dims grow with
+class: smship19 rec1 96x42 / rec2 116x59 / rec3 145x65). Hull domain 0..3
+MEASURED = the four hull-name table entries DAT_00078484+hull*0x14
+'Small'/'Medium'/'Large'/'Enormous' (zeros at hull 4+; AI-ship name law
+360/360 across 5 banks, scripts/tSYSSCR9k_crossval.py; cap law 780/780).
+[rec+0x10] is HULL POINTS (this section's recalc law [ship+0x10]:=[hull base
++0x14]) — the t9G label "rec33 design [+0x10]=12" was that field, NOT a
+design index; hull is a design-record attribute copied at build (build
+caller 0x40358 class gate via race-class datums 0x747d6/0x74d1c/0x750a0 ->
+FUN_00049534 kind arg), and byte3 persists per-ship in saves (rec7/rec8
+share low-24 design ptr 0x448c00 with byte3 1 vs 3).
 
 ## 19. KIND-5 PLACEMENT CONSUMERS: MAGNETRON USE-SITE FOUND; RESOLVER BRANCH = RECALLER (t185)
 
