@@ -255,10 +255,10 @@ THE TASK (one run, budget <=3 attempts, fresh Xvfb every launch per F28/F29):
     176-byte esi+0x00..0xb0 window + [esp-args per F20] (the esi dump settles
     F36(2): cross-stride reads vs embedded-record struct, in ONE hit).
     Remember the dosbox-x BPX address convention the rig already uses
-    (guest-linear = payload file offset + P0 0x1bf450 + H; t9 banked eips as
-    file-offset 0x21c11f = linear 0x21c11f? CHECK the rig's addr convention
-    in tSYSSCR9b_session.py FIRE_RE/bank_fire BEFORE arming — the banked
-    eip_file_off 380111 = 0x5cccf + 0x1bf450 shows the guest-absolute form).
+    (banked eip is GUEST-ABSOLUTE CODE-LINEAR: eip 0x21c11f = file offset
+    0x5cccf + 0x1bf450 (eip_file_off 380111 in wp_fires.json; NO +H on code);
+    DATA linear = member index - H. CHECK tSYSSCR9b_session.py arm/bank code
+    BEFORE arming for the exact BPX argument form).
 (2) RUN: entry gate ON, star click Vega (star_candidates cands[0] = the t9d
     star), 4 repaint pulses; EXPECTED OUTCOMES: (i) 0x14d07 NEVER hits ->
     the ship arm does not run on view entry at all -> the S3b chrome must come
