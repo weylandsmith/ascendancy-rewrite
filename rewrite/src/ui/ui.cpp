@@ -4309,11 +4309,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             blockOff);
                                     }
                                 }
-                                // Ship name band y=147+84*row (witness
-                                // 'Escutcheon B' band y315..322 == 147+168):
-                                // the port's ShipInTransit carries NO NAME
-                                // (t256c GAP ROW 16) — band left empty,
-                                // named seam.
+                                // Ship name band (vendor 0x14f51..0x14f7c):
+                                // 0x2fb38 draws rec+0x34 UNCONDITIONALLY in
+                                // ink 0xf = WHITE (witness row2 'Escutcheon
+                                // B' white y318..324 x494..557; planet rows
+                                // draw rec+0x24 in race-ramp ink 0x13+4*T18
+                                // = green). LAW CLOSED tSYSSCR-9L (docs/re/
+                                // _wip_tSYSSCR9l.md F2-F7): x = box.x0+18
+                                // (=494), y = box.y0+7 (=rowbase+3), wrap
+                                // box width, pitch fh+2. The port's
+                                // ShipInTransit carries NO name datum (t256c
+                                // GAP ROW 16) and the corpus REFUTES any
+                                // name-less default (13,395-row census:
+                                // player ships ALWAYS custom-named) — band
+                                // left empty, named seam, OQ-019 owns the
+                                // name datum.
                                 // tSYSSCR-9j SHIP-COLUMN PIPS (0x14fba loop,
                                 // OWN rows only, painted LAST after the name
                                 // text): shipicon.shp rec 0 (8x7, indices

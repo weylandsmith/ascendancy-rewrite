@@ -1107,7 +1107,7 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
 
-## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus) — S3b stays open on R4 per-ship name ONLY (GAP ROW 16 / OQ-019 territory, not an RE gap))
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus); R4 per-ship name RE LAW CLOSED BY MEASUREMENT tSYSSCR-9L 2026-12-03 (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet 0x13+4*T18[race], x494 y rowbase+3, witness-confirmed ship-white/planet-green split; PORT MODEL-BLOCKED — ShipInTransit carries no name datum, GAP ROW 16 = OQ-019 owns it; hull-name-always-drawn REFUTED by 13,395-row census) — S3b CLOSED at the RE level; row stays OPEN on S3c planet-name INK RAMP ONLY (port draws constant green = race-0-correct; T18 ramp run-variable, needs the save-read path — the sole remaining S3-series port seam))
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
@@ -1638,3 +1638,33 @@ t9i 5837/5852=0.997). Law text docs/re/_wip_tSYSSCR9k.md F0-F7. S3b REMAINING
 RESIDUE: R4 per-ship NAME only (vendor 0x2fb38 desc 0x7d382 needs per-ship name
 state = GAP ROW 16 = OQ-019 territory, BLOCKED on the game-state model NOT on
 RE). R2 CLOSED, R3 CLOSED (t9j), R1 CLOSED (t9i).
+
+S3b PROGRESS tSYSSCR-9L (2026-12-03, OFFLINE BYTE-TRACE + SAVE CENSUS +
+WITNESS PIXELS — RESIDUE R4 PER-SHIP NAME LAW CLOSED BY MEASUREMENT; PORT
+MODEL-BLOCKED, no code delta): THE NAME LAW (docs/re/_wip_tSYSSCR9l.md F2-F7,
+esp-tracked disasm scripts/tSYSSCR9l_esp.py): ship-row name call 0x14f51..
+0x14f7c = 0x2fb38(eax=desc 0x7d382, edx=0x12 X-ANCHOR 18, ebx=7 Y-ANCHOR,
+ecx=RECPTR+0x34 NAME STRING, pushes FLAGS 0 / INK 0xf / SCREEN 0xff / BOUND
+0); the t9J 'y=[esp+0x60]+0x34' was an ARG-SLOT MISREAD ([esp+0x60] = recptr
+slot, +0x34 = the name FIELD OFFSET on the string arg). NAME SOURCE: rec+
+0x34 UNCONDITIONAL (no designed-flag branch, no hull-name-table read at paint
+time); CENSUS 13,395 owner<20 rows x 17 banks: NEVER empty (player kind4 3025
+custom names, AI kind4 2397 hull-names = the t9K BUILD-time law, kind5 cargo
+named) — 'hull name always drawn' REFUTED. INK LAW WITNESS-CONFIRMED
+(79_crell_after.png): SHIP names ink 0xf = palette 15 = WHITE (row2 94 white
+px x>=494, ZERO green); PLANET names ink 0x13+4*T18[race] (0x14c7d/0x14cbf,
+race0 -> 0x13 = palette 19 = (0,170,81) green, rows 0/1 61/72 px exact).
+GEOMETRY: name first-ink x494 BOTH arms (box.x0 476 + X anchor 18 — the t9J
+x494 CONFIRMED), y band rowbase+3..+9 (box.y0 rowbase-4 + Y anchor 7; t9J
+band y315..322 was 3 rows low — flag rows); wrap = box width, greedy last-
+space, pitch face-height+2 (0x2fc42); paint order art->flag->NAME->pips
+(t9J F13 unchanged). PORT DECISION = MODEL-BLOCKED (the assignment's named
+honest-negative branch): the law needs the per-ship CUSTOM name = GAP ROW 16
+(OQ-019); drawing hullClass->'Enormous' on player rows would CONTRADICT the
+witness ('Escutcheon B' white at row2). ui.cpp ship-row seam comment cited
+to the law; no behaviour change (suite 733/0 unchanged, no pins added — the
+law has no port-side behaviour to pin yet). NEW NAMED RESIDUE S3c: planet-
+row name ink = race ramp 0x13+4*T18[race] (port draws constant green =
+race-0-correct; T18 run-variable per t9J census — porting needs the save-
+read T18 path). tools: scripts/tSYSSCR9l_esp.py (esp-tracked disassembler
+for arg-slot re-audits).

@@ -3386,3 +3386,38 @@ docs/re/_wip_tAI-freeze.md).
    drifts up, never initiates war; idle player has no war economy), NOT a bug
    to fix in the launch loop. Late-game AI aggression, if ever wanted, is a
    chooser/war-law question, not a launch-gate question.
+
+## S72 tSYSSCR-9L (2026-12-03) — THE SYSTEM-VIEW PER-SHIP NAME LAW (S3b R4 CLOSED)
+
+The vendor ship-row name paint (fn 0x14bc0 ship arm 0x14f51..0x14f7c, text
+engine 0x2fb38) reads rec+0x34 UNCONDITIONALLY — no designed-flag branch, no
+hull-name-table read at paint time. Full working log docs/re/_wip_tSYSSCR9l.md
+(F2-F7); esp-tracked disassembler scripts/tSYSSCR9l_esp.py.
+
+1. NAME SOURCE = rec+0x34 (ship rows; planet rows rec+0x24), 20-byte NUL
+   field. Save census 17 banks 13,395 owner<20 rows: NEVER empty; player
+   kind-4 rows custom-named ('Escutcheon B', 'Stradivarian'), AI kind-4 rows
+   ALL hull-named ('Medium' = the t9K BUILD-time naming law — build-time,
+   NOT paint-time). 'Hull name always drawn' REFUTED.
+2. INK LAW (witness-decisive, 79_crell_after.png): the ONLY push differing
+   between the ship-arm and planet-arm name calls is the ink word — ship
+   CONSTANT 0xf = palette 15 = WHITE (witness row-2 name (255,255,255),
+   94 px, zero green); planet 0xf3 default OR 0x13+4*T18[race] (T18 =
+   byte[0x12e18+494r]; race 0 -> 0x13 = palette 19 = (0,170,81) GREEN,
+   witness rows 0/1 exact). Ship names WHITE, planet names race-ramp.
+3. GEOMETRY (witness-anchored, both arms IDENTICAL): name first-ink column
+   x494 = box.x0 476 + X anchor edx 18; y band rowbase+3..+9 = box.y0
+   (rowbase-4, the t9J clip origin) + Y anchor ebx 7; box = the 5x movsd
+   copy of the row surface desc+8..+0x1c; wrap = box width, greedy
+   last-space, pitch face-height+2; paint order art->flag->NAME->pips.
+   t9J CITATION FIXES: 'y=[esp+0x60]+0x34' was an arg-slot misread ([esp+
+   0x60] = recptr slot; +0x34 = the name FIELD OFFSET on the string arg);
+   the t9J name band y315..322 measured 3 rows low (true 318..324).
+4. PORT = MODEL-BLOCKED (honest-negative branch of the task): ShipInTransit
+   carries no name datum (GAP ROW 16, t256c) and the corpus REFUTES any
+   name-less default (player ships are never unnamed and never hull-named —
+   drawing hullClass->'Enormous' would contradict the witness). Seam cited
+   at ui.cpp; no behaviour change. S3c RESIDUE (new, named): planet-row name
+   ink = the race ramp 0x13+4*T18[race] (port draws constant green =
+   race-0-correct; T18 is run-variable per the t9J census, porting needs the
+   save-read T18 path).

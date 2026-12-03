@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-03T13:30
+updated: 2026-12-03T21:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,6 +233,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
+NEXT tSYSSCR-9M (D38 ITEM 7 CONTINUATION — S3c RESIDUE: PLANET-ROW NAME INK
+RAMP 0x13+4*T18[race], SAVE-READ T18 PATH, PORT OR CLOSE-INELIGIBLE).
+WHY THIS ORDER: t9L (this session) CLOSED R4 — the per-ship name law is FULLY
+MEASURED (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet
+0x13+4*T18[race], x494 y rowbase+3 both arms, witness ship-white/planet-green
+split EXACT; docs/re/_wip_tSYSSCR9l.md F2-F7, ships.md S72). The port half of
+R4 is MODEL-BLOCKED (ShipInTransit has no name datum, GAP ROW 16; hull-name
+default REFUTED by the 13,395-row census — drawing 'Enormous' on player rows
+would contradict the witness 'Escutcheon B'). S3b IS CLOSED at the RE level;
+the ONLY open S3-series residue is S3c: the planet-row name ink is the RACE
+RAMP 0x13+4*T18[race] (0x14c7d/0x14cbf; T18 = byte[0x12e18+494*race], save-
+readable — t9J censused T18=[0,1,6,2,1,0,0...] at race0=0 -> 0x13 = palette
+19 (0,170,81) = the port's current kSysNameGreen = race-0-correct), NOT a
+constant. PORT TASK: read T18 per race from the banked-save law (same
+pointer-law family as t9I teamblock / t9K census: base B + 0x82bb0 + 0x12e18
+stride 494) and drive the planet-row name ink through it; races with T18=0
+render green (current behaviour), races 1/2/3/4 render 0x17/0x1b/0x1f/0x23
+= ramp greens/blues — VERIFY palette values from game.pal before porting
+(T18=1 -> 0x17: check pal[23]). If T18 proves RUN-VARIABLE across saves at
+the same race (t9J flagged races 4/11 vary by RUN), the law is NOT
+save-stable -> close S3c as 'constant green = race-0 witnessed value, ramp
+not portable' with the census as evidence (honest negative, NO invented
+per-race table). PALETTE VALUES MEASURED t9L (game.pal 6-bit scaled): ink
+0x13+4*T18 -> T18=0 (0,170,81) GREEN (= the port constant, race 0), 1
+(158,81,174) PURPLE, 2 (255,235,97) YELLOW, 4 (121,105,69) BROWN, 6
+(235,121,4) ORANGE, 11 (134,195,195) CYAN — the ramp IS the per-race colour
+family; a save-stable T18 census across the 17 banks decides port-vs-close. Witness: extend t9h row-1 band assertion to the per-race
+ink (port renders race 0 only in the seed-5 witness — the assertion stays
+green, pins carry the law). DO NOT re-run the Crell oracle-scan legs without
+a new leg. DO NOT re-drive Vega/Icarus (REFUTED-ROUTES (i)/(ii)). tSEL-GREY
+stays BLOCKED PENDING USER RULING (q8). tADJ-BRANCH wake-check trigger NOT
+fired (playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25; no USER:
+line after the 2026-11-15 D11 batch; rig down pending D41) — do NOT launch.
+FALLBACK (if S3c closes ineligible): OQ-016 is the only open ledger row with
+OFFLINE-attackable residues (per-cell terrain/nuke wiring, home-placement
+verification, +2 residual minutiae — income-law.md S-T326 banked the
+known-tech mask field ds:0x7478e+0x4b*i).
+
+SUPERSEDED ASSIGNMENT (done this session):
 NEXT tSYSSCR-9L (D38 ITEM 7 CONTINUATION — S3b RESIDUE R4: THE PER-SHIP NAME
 LAW, OFFLINE RE ATTACK, THEN PORT DECISION OR NAMED BLOCKER).
 WHY THIS ORDER: t9K (this session) CLOSED R2 (design->art recidx: the art
@@ -269,6 +308,38 @@ only open ledger row with OFFLINE-attackable residues (per-cell terrain/nuke
 wiring, home-placement verification, +2 residual minutiae — income-law.md
 S-T326 banked the known-tech mask field ds:0x7478e+0x4b*i).
 
+LANDED tSYSSCR-9L 2026-12-03 (D38 ITEM 7 PART 9L — S3b RESIDUE R4 PER-SHIP
+NAME LAW CLOSED BY MEASUREMENT; PORT MODEL-BLOCKED WITH CITED REASON; NO
+CODE BEHAVIOUR CHANGE). (1) CODE LAW (esp-tracked disasm, reusable tool
+scripts/tSYSSCR9l_esp.py): ship-row name call 0x14f51..0x14f7c = 0x2fb38(
+eax=desc 0x7d382, edx=0x12 X-anchor 18, ebx=7 Y-anchor, ecx=RECPTR+0x34 NAME
+STRING UNCONDITIONAL, pushes (0,0xff,INK,0)); the t9J 'y=[esp+0x60]+0x34'
+was an ARG-SLOT MISREAD ([esp+0x60] = recptr slot [F-0x5c]; +0x34 = the name
+FIELD OFFSET on the string arg). Planet arm 0x14ccb same shape, ecx=rec+0x24,
+INK = 0xf3 default OR 0x13+4*T18[race] (0x14c7d/0x14cbf). THE ONLY push that
+differs between arms IS the ink word. (2) INK LAW WITNESS-DECISIVE
+(79_crell_after.png): ship ink 0xf = pal15 WHITE (row-2 name 94 px
+(255,255,255) x>=494, ZERO green); planet ink race-0 0x13 = pal19 (0,170,81)
+GREEN (rows 0/1 61/72 px exact). game.pal 6-bit scaled: ramp 0x13+4*T18 =
+the per-race colour family (1 purple, 2 yellow, 4 brown, 6 orange, 11 cyan).
+(3) NAME SOURCE CENSUS 17 banks 13,395 owner<20 rows: rec+0x34 NEVER EMPTY
+(player kind4 3025 custom names, AI kind4 2397 hull-names = t9K BUILD-time
+law, cargo named) — 'HULL NAME ALWAYS DRAWN' REFUTED; the hull-name table is
+a BUILD-TIME naming law, not a paint-time law. (4) GEOMETRY both arms
+IDENTICAL: x first ink 494 = box.x0 476+18 (t9J x494 CONFIRMED), y band
+rowbase+3..+9 = box.y0(rowbase-4)+7 (t9J band 315..322 was 3 rows LOW); box
+= 5x movsd surface-desc copy; wrap box-width greedy last-space, pitch fh+2.
+(5) PORT DECISION = MODEL-BLOCKED (the assignment's named honest-negative
+branch): ShipInTransit carries NO name datum (GAP ROW 16) and the corpus
+REFUTES any name-less default (drawing hullClass->'Enormous' contradicts the
+witness 'Escutcheon B' WHITE at row 2). ui.cpp seam comment cited to the
+law; suite 733/0 unchanged; no pins (no port-side behaviour to pin yet).
+(6) NEW NAMED RESIDUE S3c: planet-row name ink RACE RAMP (port constant
+green = race-0-correct; T18 run-variable per t9J census at races 4/11 —
+save-stability census across the 17 banks decides port-vs-close-ineligible,
+NEXT ACTION 9M). Ledger OQ-SYSSCR: S3b CLOSED at the RE level; row stays
+open on S3c ink ramp ONLY. Law text docs/re/_wip_tSYSSCR9l.md F0-F7 +
+ships.md S72. GATE_EXIT=0, LEDGER AUDIT OK, LEDGER INDEX OK.
 LANDED tSYSSCR-9K 2026-12-03 (D38 ITEM 7 PART 9K — S3b RESIDUE R2
 DESIGN->ART RECIDX CLOSED BY MEASUREMENT: THE ART RECIDX IS THE HULL SIZE
 CLASS, READ STRAIGHT OFF THE SHIP RECORD; THE 'design 12 -> art 3' PREMISE
