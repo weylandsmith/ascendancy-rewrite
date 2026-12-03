@@ -1754,3 +1754,20 @@ out-of-blob 0x5a1e4 x2 + 0x2fb38 x2 (static call census, disasm 0x28bd8..
 measurement technique — the entry leg STEALS every downstream stop (run a1:
 15 cosmsg stops msg=0x3b ret0=0x21612d, arm3b starved to 0; arm entry legs
 alone, never with downstream legs).
+
+tSYSSCR-9E/9F (2026-12-03, docs/re/_wip_tSYSSCR8.md F45-F49, runs
+dbg-tSYSSCR9eA-a1/-a2/-a3 + dbg-tSYSSCR9fA-a2/-a3) REFUTE two witness routes
+for the S3b ship-row arm 0x14d07 of painter fn 0x14bc0: (i) IN-VIEW ROW CLICK
+AT VEGA as the [ebp+0xb9]=2 trigger — both writers 0x15b1e/0x15f35 and
+ship_arm fired ZERO x3 under view-entry + row-click (the writers belong to
+another window class's msg pump); (ii) THE ICARUS SYSTEM VIEW as the natural
+ship-row witness — OFFLINE SHIP-TABLE CENSUS (ds:0x3a095 stride 0x162, fn
+0x22304 bound [0x43489]>>16=30, [rec+0x58]==4, owner=[rec+0x54]>>16, system
+=[rec+0x59]): the player race owns EXACTLY ONE ship record (rec33 @0x3ce37)
+AT STAR CRELL 0x256945; Icarus has ZERO kind-4 records (its t338 'Icarus II'
+row is PLANET[1] 0x26fe77 — t9F fn_entry edx PROVES it), so LOOP A inserts
+nothing there and the ship arm is structurally unreachable. DO NOT re-drive
+Vega or Icarus for ship_arm. The live sign-clear mode writer IS the third
+site 0x16c0d (build-slot-array arm in fn 0x16741's mode-2 branch, fires on
+row click, chain ret 0x16c12). LIVE witness route = CRELL system view
+(t9G), or a repaint AFTER the mode-0 build-slot write.

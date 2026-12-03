@@ -1387,6 +1387,38 @@ star_candidates by the d_ic<50 law) armed fn_entry+ship_arm+raw_blit — ship
 rows exist there by construction; expect ship_arm FIRE with esi = SHIP record
 (type-4, resolves the F36(2) cross-stride anomaly: planet rows pass PLANET
 records). F45/F46: docs/re/_wip_tSYSSCR8.md.
+S3b PROGRESS tSYSSCR-9F (2026-12-03, BPX RUN 2/2 + OFFLINE CENSUS — THE ICARUS
+PREMISE IS REFUTED: ICARUS HAS NO OWN SHIPS EITHER; THE TRUE SHIP-ROW WITNESS
+IS THE CRELL SYSTEM; AND THE SIGN-CLEAR MODE WRITER IS A THIRD SITE, THE
+BUILD-SLOT ARM — ROW STAYS OPEN, WITNESS RE-NAMED TO CRELL): rig
+scripts/tSYSSCR9f_session.py (legs fn_entry/ship_arm/mode_setter 0x32ee0
+entry-ABI capstone-verified esi=eax list/ecx=edx idx/edi=ebx mode BEFORE any
+write; Icarus pip (238,282) DIRECT click; runs dbg-tSYSSCR9fA-a2/-a3 2/2
+IDENTICAL, a1 BREAK-lottery; entry PROVEN diff 94504 + oracle DAT_43504
+'Icarus'). LIVE (F48): fn_entry fired ebx=0x80000001 edx=0x26fe77 = ICARUS
+PLANET[1] (name@+0x24 'Icarus II') — THE t338 'ICARUS II' ROW IS A PLANET ROW,
+NOT A SHIP ROW; mode_setter ve#0 ebx=0x80000000 idx=0 chain ret 0x1688b =
+LOOP-B FIRST PLANET (F46 LOOP-B FIRST LIVE CONFIRMATION); THE IN-VIEW ROW
+CLICK FIRED mode_setter ebx=0x0 SIGN-CLEAR idx=1 chain ret 0x16c12 = A THIRD
+WRITER inside fn 0x16741's [esi+0xb9]-1 jump-table MODE-2 ARM (gated
+[esi+0xab]==2 0x16ae5): the 0x16b2b loop inserts the SELECTED RECORD's
+BUILD-SLOT ARRAY [edi+0x10] (count [edi+0x1a], entry flag [+2]&1, item byte
+[+1]*0x28 planitem FLAGS 0x73e46 &4) with mode 0|1 SIGN CLEAR — F45's 'other
+window class' guess SUPERSEDED (the 0x15b1e/0x15f35 pair stays another class).
+ship_arm ZERO: LOOP A inserted NOTHING at Icarus + no fn 0x14bc0 repaint
+banked AFTER the mode-0 write. OFFLINE (F49, a3 slot 46.sav, pointer law):
+SHIP TABLE = ds:0x3a095 stride 0x162 (fn 0x22304: bound [0x43489]>>16=30,
+invalid [r+0x54]>>16==0xffff, per-system match [r+0x59]==star ptr, owner
+=[r+0x54]>>16); CENSUS 30 valid = kind4 x3 / kind5 x23 / kind3 x4; THE THREE
+SHIPS: rec1 owner RACE1 @Vernunft, rec13 owner RACE1 @Atropos, rec33 @0x3ce37
+owner RACE 0 (PLAYER) design 0 @CRELL 0x256945 (star k=36, colonized 2,
+planets 0x270159/0x2701d4). ICARUS kind-4 count = ZERO -> ship_arm
+structurally unreachable there too; THE NATURAL SHIP-ROW WITNESS = THE CRELL
+SYSTEM VIEW. NEXT t9G: CRELL pip battery (star_candidates pips + oracle name
+check 'Crell') armed fn_entry/ship_arm/mode_setter — EXPECT LOOP A
+mode_setter SIGN-CLEAR + fn_entry ebx sign-clear + ship_arm FIRE esi=ship
+record; second leg: repaint AFTER the row click to test the build-slot
+mode-0 row against the ship arm. F48/F49: docs/re/_wip_tSYSSCR8.md.
 S5 selection-ring visual (uncited); the LEFT-FIELD
 perspective-plane camera model CLOSED tSYSSCR-2 (measured: square grid on a
 tilted pinhole, H=-4.50 B=15831.7 DC=48.60 R=13.98 s0=0.04843, 27/27 ladder

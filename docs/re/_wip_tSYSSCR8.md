@@ -1170,3 +1170,84 @@ all three fields are already named in F20/F23), and arm at the pip dest
 ##     ship_arm FIRE with esi = SHIP RECORD (not grid record — loop A passes
 ##     the type-4 record ptr; resolves F36 cross-stride weirdness: planet
 ##     rows pass planet records, ship rows pass SHIP records).
+
+## F47 — t9F PLAN + STATIC PRE-CHECK (2026-12-03, pre-run): MODE-SETTER ABI
+## CONFIRMED AT ENTRY. capstone 0x32ee0..0x32f31: prologue push ecx/esi/edi;
+## esi=eax (LIST obj), ecx=edx (idx u16), edi=ebx (MODE WORD) BEFORE any write;
+## bound check ax<=0x100 (bad-arg trap 0x2a428 ebx=0x66b edx=0x18b8); store
+## [esi+8*(idx&0xffff)+0xcb]=edi at 0x32f28 gated [esi+slot+0xc7]!=0 (inserted
+## rows only), ret 0x32f31. => A BP AT 0x32ee0 ENTRY READS eax/edx/ebx DIRECTLY
+## = (list, idx, mode) — the DIRECT F46 witness, no frame math. RUN t9F RIG
+## scripts/tSYSSCR9f_session.py: legs fn_entry 0x14bc0 / ship_arm 0x14d07 /
+## mode_setter 0x32ee0 (last-4 C0/07/E0 pairwise unique); DRIVER clicks the
+## ICARUS pip (238,282) DIRECTLY (star_candidates excludes d_ic<50; t338
+## measured ENTER at that px), then row clicks (543,250)/(543,334) + pulses.
+## EXPECT: mode_setter ebx sign-CLEAR for LOOP-A ship rows (ebx = idx, from
+## [esp+0x37a]>>16 at 0x16823-38) then sign-SET|planet-idx for LOOP-B planets;
+## fn_entry ebx sign-clear -> ship_arm FIRES with esi = SHIP record
+## ([rec+0x58]==4, [rec+0x54]>>16==race) — resolves F36(2) for the ship arm.
+## rc=0 iff ship_arm banked >=1. Vega never fires mode_setter ship-mode (no own
+## ships, F46) so a Vega-shaped run is the negative control, not a pass.
+
+## F48 — t9F RUN (dbg-tSYSSCR9fA-a2/-a3-20261203-0012*/0020*, 2/2 IDENTICAL
+## verdicts; a1 lost the BREAK lottery): ICARUS VIEW-ENTRY ARMED RUN, ship_arm
+## 0x14d07 STILL ZERO — AND THE REASON IS F49 (ICARUS HAS NO OWN SHIPS). THE
+## DECISIVE NEW LIVE DATUM: THE SIGN-CLEAR MODE WRITER IS A THIRD SITE
+## 0x16c0d (chain ret 0x16c12) THAT FIRES ON THE IN-VIEW ROW CLICK.
+## RIG scripts/tSYSSCR9f_session.py (legs fn_entry 0x14bc0/ship_arm 0x14d07/
+## mode_setter 0x32ee0; Icarus pip (238,282) DIRECT click; row clicks
+## (543,250)+(543,292)x2). ENTRY PROVEN: viewentry_diff 94504, oracle
+## DAT_43504='Icarus' 0x256825 before AND after (autosave held Icarus from the
+## prior session — the click re-entered the same system, entry paints fired).
+## RESULTS 2/2: mode_setter ve#0 ebx=0x80000000 idx=0 edx=0 eax=0xfdbf40 chain
+## ret 0x1688b = LOOP B FIRST PLANET ROW (F46 LOOP-B FIRST LIVE CONFIRMATION,
+## Icarus planet[0] 0x26fdfc); fn_entry post-entry ebx=0x80000001 edx=0x26fe77
+## = ICARUS PLANET[1] (record +0x24 name 'Icarus II', +0x57 owner=0) — THE
+## t338 'ICARUS II' WITNESS ROW IS A PLANET ROW, NOT A SHIP ROW; ROW CLICK
+## fired fn_entry again (chain 0x33299 vtable painter, ebx sign SET) THEN
+## mode_setter SECOND HIT ebx=0x0 (SIGN CLEAR) idx=1 eax=0xfdbf40 chain ret
+## 0x16c12 — A NEW THIRD WRITER INSIDE FN 0x16741's [esi+0xb9]-1 JUMP-TABLE
+## MODE-2 ARM (gated [esi+0xab]==2 at 0x16ae5): the 0x16b2b LOOP iterates the
+## SELECTED RECORD's BUILD-SLOT ARRAY [edi+0x10] (count [edi+0x1a], entry
+## flag word [+2]&1, item byte [+1]*0x28 into planitem FLAGS 0x73e46 &4),
+## inserts rows (0x32d1c ebx=-1) and SETS MODE ebx=0|1 SIGN CLEAR via 0x16c0d
+## (capstone-verified this iteration; ebp=0/1 at 0x16b60/0x16b6b). F45's
+## guess that the sign-clear writer 'belongs to another window class' is
+## SUPERSEDED: it is THIS window's build-slot arm; the 0x15b1e/0x15f35 pair
+## stays another class's. ship_arm ZERO because (a) LOOP A inserted NOTHING
+## at Icarus (F49) and (b) NO fn 0x14bc0 repaint banked AFTER the mode-0
+## write (the row#0 repaint PRECEDED it; the two row-1 pulses at (543,292)
+## produced NO fn_entry/mode_setter stop at all). pty census is a
+## LOWER BOUND (re-arm lottery): LOOP B fired 4 inserts but only 1 mode_setter
+## stop banked per view-entry burst.
+## SECOND-WRITER NOTE: mode 0/1 rows point the painter's test
+## edi,0x80000000/je 0x14d07 AT THE SHIP ARM with esi = BUILD-SLOT ENTRY
+## (stride-4 record, [edi+0x10] array) — whether a post-click repaint really
+## takes 0x14d07 with a slot entry is UNTESTED (next probe: repaint AFTER the
+## click, e.g. second-row click, then watch ship_arm; a garbage design index
+## [slot+0x54]>>16 through [0x6fd60+2i] would itself be informative).
+
+## F49 — OFFLINE SAVE CENSUS (a3 slot 46.sav, pointer law, scripts inline):
+## THE SHIP TABLE IS ds:0x3a095 stride 0x162 (fn 0x22304 loop bound 0x6b,
+## invalid = [r+0x54]>>16==0xffff, per-system match [r+0x59]==star ptr, owner
+## = [r+0x54]>>16; colony rows kind 3 match via [[r+0x59]+0xa]>>16*0x60+0x13bc5).
+## FULL CENSUS 30 VALID RECORDS (loop bound [0x43489]>>16=30): kind4 x3,
+## kind5 x23, kind3 x4. THE THREE SHIPS: rec1 owner RACE 1 @ Vernunft
+## 0x256045; rec13 owner RACE 1 @ Atropos 0x255c85; rec33 @0x3ce37 owner RACE
+## 0 (PLAYER) design 0 ([r+0x54]=0) AT CRELL 0x256945. ICARUS HAS ZERO kind-4
+## RECORDS => LOOP A EMPTY AT ICARUS, ship_arm STRUCTURALLY UNREACHABLE THERE
+## TOO — F46's 'ICARUS IS THE NATURAL WITNESS' PREMISE IS REFUTED (its row 1
+## 'Icarus II' = planet[1] 0x26fe77, t9F fn_entry edx PROVES it). THE REAL
+## SHIP-ROW WITNESS = THE CRELL SYSTEM VIEW (star k=36, grid base 0x256945,
+## colonized 2, planets 0x270159/0x2701d4); enemy ships at Vernunft/Atropos
+## are OTHER-race (LOOP A owner-gated, kind-4 rows for them appear only under
+## contact per F25's 0x4aa84 arm). Star-grid law re-confirmed: stride 96,
+## NAME at ptr+0x1c POINTER-VALUE space (member = ptr+0x88), planets u32[5]
+## @+0x46, count u16 @+0x5a, owner byte planet+0x57 (all Icarus planets 0).
+## NEXT t9G: CRELL PIP BATTERY — click star_candidates pips, oracle name
+## check ('Crell'), enter its view armed fn_entry/ship_arm/mode_setter;
+## EXPECT LOOP A insert+mode_setter SIGN-CLEAR fire + fn_entry ebx sign-clear
+## + ship_arm FIRE with esi = P0+0x3ce37-class ship record ([+0x58]==4,
+## [+0x54]>>16==0). SECOND LEG (cheap, same run): after the Icarus-style row
+## click, ONE MORE repaint click then watch ship_arm for the build-slot
+## mode-0 row (the F48 second-writer consequence).

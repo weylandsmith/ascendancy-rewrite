@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-02T18:20
+updated: 2026-12-03T00:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,54 +233,58 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-9F (D38 item 7 CONTINUATION — ENTER THE ICARUS SYSTEM VIEW ARMED
-AND FIRE THE SHIP-ROW ARM; t9E DECODED THE GATE, THE WITNESS MUST BE A SYSTEM
-WITH OWN SHIPS).
-WHY THIS ORDER: t9E (3/3 identical runs dbg-tSYSSCR9eA-a1/-a2/-a3,
-viewentry_diff 94712 = t9d EXACT) REFUTED the F43 row-click hypothesis: both
-[ebp+0xb9]=2 writers (0x15b1e, 0x15f35) and ship_arm 0x14d07 fired ZERO under
-view-entry AND in-view row click; the row click DID repaint fn 0x14bc0 via a
-second vtable chain (ret 0x33299, ebx=0x80000001 = SPHERE arm) and opened the
-"Orbital Missile Base" detail panel (32449 px diff, vision-confirmed) — a
-different paint path. F46 STATIC DECODE (capstone, docs/re/_wip_tSYSSCR8.md
-F45/F46): the ship-vs-sphere row choice is the PER-ROW MODE TABLE written at
-VIEW ENTRY by the population loop (fn containing ret 0x168b9 = t9d's fn_entry
-caller): LOOP A 0x167cb inserts OWN SHIPS ([rec+0x58]==4 &&
-[rec+0x54]>>16==byte[0x7458e]) via fn 0x32d1c + mode-setter fn 0x32ee0 with
-ebx SIGN CLEAR = SHIP-ROW; LOOP B 0x1683f inserts own-race planets
-([0x43504]+0x46+4i, byte[+0x57]==race) with ebx=0x80000000|idx = SPHERE-ROW;
-the vtable painter 0x33293 loads ebx=[esi+idx*8+0xcb] per row into fn 0x14bc0
-(`test edi,0x80000000; je 0x14d07` = F25 arm split). LIVE CONFIRMATION: t9d
-ebx=0x80000000 = Vega I (planet 0), t9E ebx=0x80000001 = Vega II (planet 1).
-VEGA HAS NO OWN SHIPS -> ship_arm STRUCTURALLY UNREACHABLE THERE; t338's
-witness row "Icarus II" IS a home-star ship row. THE TASK: fire the ship arm
-on its natural witness.
+NEXT tSYSSCR-9G (D38 item 7 CONTINUATION — FIRE THE SHIP-ROW ARM AT THE CRELL
+SYSTEM VIEW: THE ONLY SYSTEM THE PLAYER RACE OWNS A SHIP IN (t9F CENSUS); THE
+ICARUS PREMISE IS REFUTED).
+WHY THIS ORDER: t9F (2/2 identical runs dbg-tSYSSCR9fA-a2/-a3, docs/re/
+_wip_tSYSSCR8.md F48/F49) REFUTED THE ICARUS PREMISE: offline ship-table
+census of the a3 save slot (SHIP TABLE = ds:0x3a095 stride 0x162 per fn
+0x22304: bound [0x43489]>>16=30, kind=[r+0x58], owner=[r+0x54]>>16, system
+ptr=[r+0x59]==star ptr) shows the player race (race 0) owns EXACTLY ONE
+type-4 SHIP record — rec33 @0x3ce37 AT STAR CRELL (grid base 0x256945,
+colonized 2, planets 0x270159/0x2701d4); the other two ships are RACE 1 at
+Vernunft/Atropos. ICARUS HAS ZERO SHIPS (live fn_entry edx=0x26fe77 =
+Icarus PLANET[1] name@+0x24 'Icarus II' — the t338 'ship row' was a PLANET
+row), so LOOP A inserts nothing there and ship_arm stays structurally
+unreachable (confirmed: ship_arm ZERO a2/a3, mode_setter fired LOOP-B planet
+modes ONLY: ebx=0x80000000 idx=0 chain ret 0x1688b, then the ROW CLICK fired
+a THIRD mode writer 0x16c0d (fn 0x16741 [esi+0xb9]-1 jump-table mode-2 arm,
+gated [esi+0xab]==2) with ebx=0x0 SIGN-CLEAR — the BUILD-SLOT-array writer
+(inserts selected record's [edi+0x10] build slots, item byte [+1]*0x28 into
+planitem FLAGS 0x73e46 &4, flag [+2]&1) — F45's 'other class' guess
+superseded; no 0x14bc0 repaint banked after that write, so its ship-arm
+consequence stays untested). THE TASK: fire ship_arm at its ONLY natural
+witness — the CRELL system view.
 THE TASK (one run, budget <=3 attempts, fresh Xvfb per F28/F29; rig =
-scripts/tSYSSCR9e_session.py — REUSE, minimal edit):
-(1) LEGS: fn_entry 0x14bc0, ship_arm 0x14d07, raw_blit 0x14f28 (own-row
-    translated blit is call 0x5cf96 at ~0x14e13-block per F25 — arm 0x14f28
-    NON-OWN raw path only if quota allows), mode_setter 0x32ee0 (dump edx=idx,
-    ebx=mode at entry: EXPECT ebx sign-CLEAR for ship rows, sign-SET|idx for
-    planets — the DIRECT witness of F46), row_painter 0x33293 call site is
-    OPTIONAL (fn_entry ebx already carries the table word). NEVER arm
-    caller+callee pairs (F40 freeze law). Dump esi row window at ship_arm
-    (EXPECT a SHIP record [rec+0x58]==4, NOT a grid record — resolves the
-    F36(2) cross-stride anomaly).
-(2) DRIVER: at the galaxy map, click the ICARUS pip DIRECTLY at ~(238,282)
-    (star_candidates EXCLUDES d_ic<50 — bypass it, hardcode the click; verify
-    entry by screen-diff > 15000 + grab). Then 2-3 pulses INSIDE the row list
-    (~543,268) to catch repaints. EXPECT: mode_setter fires with ebx sign-
-    CLEAR rows present, fn_entry ebx sign-clear, ship_arm FIRES.
-(3) BANK F47.. into docs/re/_wip_tSYSSCR8.md; if ship_arm fires: dump esi
-    record fields ([+0x54]>>16 ship count, [+0x58]==4, [+0x88]/[+0xa7] F25
-    gate fields ON A SHIP RECORD), decode which chrome branch (own-row
-    [rec+0x88]>0 -> 0x5cf96 +0x600 block per F25), PORT per the t8 pattern
-    (sysview.h + ui.cpp + pins + witness). If ship_arm STILL zero at Icarus,
-    the row stays open with the named negative and the next candidate is the
-    mode_setter ebx dump itself (which rows did it mark ship-mode?).
-DO NOT re-arm pixels (F34+F36+F40 refute pixel arms 3x). DO NOT re-test the
-row-click hypothesis at Vega (refuted 3/3, F45). DO NOT re-derive the sphere
-law (t8 CLOSED) or re-verify F36(2) (CLOSED by t9d).
+scripts/tSYSSCR9f_session.py — REUSE, minimal edit):
+(1) LEGS: fn_entry 0x14bc0, ship_arm 0x14d07, mode_setter 0x32ee0 (entry ABI
+    capstone-verified: dump eax=list/edx=idx/ebx=mode BEFORE any write;
+    sign-clear ebx = SHIP row, sign-set = planet idx). Do NOT arm
+    caller+callee pairs (F40 freeze law). Dump esi row window at ship_arm:
+    EXPECT a SHIP record [rec+0x58]==4 owner [rec+0x54]>>16==0 (rec33-class,
+    NOT a 123-B grid record — resolves F36(2) for the ship arm).
+(2) DRIVER: at the galaxy map, star_candidates pips in NEAREST-FIRST order
+    with the sel_oracle NAME CHECK (oracle DAT_43504_name == 'Crell' = entry
+    confirmed; Crell is star k=36 in the 0x255bc5 grid, NOT the Icarus pip —
+    try candidates until the oracle says Crell, max ~6 clicks, Escape back to
+    map between misses; screen-diff >15000 per entry). Once in the Crell
+    view: 2 row clicks INSIDE the row list ((543,250)/(543,292)) to catch
+    repaints AFTER the view-entry inserts. EXPECT: mode_setter fires with an
+    ebx SIGN-CLEAR entry at view entry (LOOP A ship row), fn_entry ebx
+    sign-clear, ship_arm FIRES.
+(3) BANK F50.. into docs/re/_wip_tSYSSCR8.md; if ship_arm fires: dump esi
+    record fields ([+0x54]>>16 owner, [+0x58]==4, [+0x88]/[+0xa7] F25 gate
+    fields ON A SHIP RECORD), decode which chrome branch (own-row [rec+0x88]
+    >0 -> 0x5cf96 +0x600 block per F25), PORT per the t8 pattern (sysview.h +
+    ui.cpp + pins + witness). If Crell entry is unreachable by pip clicks in
+    3 attempts, the row stays open with the named negative and the next
+    candidate is the mode-0 build-slot row repaint path (click a row, THEN
+    force a repaint — fn 0x16741 mode-2 arm sets mode 0 on the SLOT rows, a
+    path to ship_arm that does NOT need any ship at all).
+DO NOT re-arm pixels (F34+F36+F40 refute pixel arms 3x). DO NOT re-drive Vega
+or ICARUS for ship_arm (F45 refuted Vega 3/3; F49 refutes Icarus — REFUTED-
+ROUTES (i)/(ii)). DO NOT re-derive the sphere law (t8 CLOSED) or F36(2)
+(CLOSED by t9d). NOTE the a1 BREAK-lottery loss: attempt budget 3 covers it.
 S1/S2/S5 need USER captures (queued). tSEL-GREY stays BLOCKED PENDING USER
 RULING (act ONLY on a `USER: ADJ D38-1 selected tile` block).
 FALLBACK (only if all D38 rows close or block): the tADJ-BRANCH wake-check
@@ -288,6 +292,47 @@ sentinel — TRIGGER-GATED, do NOT launch without a fired trigger (playcap
 growth past 10,512,108,087 B / mtime 2026-11-26 00:30, or a `^USER:` line
 after the 2026-11-15 D11 batch at DECISIONS.md:297-301; the playcap rig is
 down pending D41).
+
+LANDED tSYSSCR-9F 2026-12-03 (D38 ITEM 7 PART 9F — THE ICARUS PREMISE IS
+REFUTED BY THE OFFLINE SHIP-TABLE CENSUS: THE PLAYER OWNS EXACTLY ONE SHIP, AT
+STAR CRELL; THE SIGN-CLEAR MODE WRITER IS A THIRD SITE (BUILD-SLOT ARM) THAT
+THE IN-VIEW ROW CLICK FIRES LIVE — ROW STAYS OPEN, WITNESS RE-NAMED TO CRELL).
+(1) THE RUN (rig scripts/tSYSSCR9f_session.py NEW: legs fn_entry 0x14bc0/
+ship_arm 0x14d07/mode_setter 0x32ee0 — entry ABI capstone-verified BEFORE the
+run: esi=eax list, ecx=edx idx, edi=ebx mode before any write, store
+[list+8*idx+0xcb] @0x32f28; drivers: Icarus pip (238,282) DIRECT click + row
+clicks (543,250)/(543,292)x2; dbg-tSYSSCR9fA-a2/-a3 2/2 IDENTICAL verdicts,
+a1 lost the BREAK lottery; entry PROVEN viewentry_diff 94504 + oracle
+DAT_43504='Icarus' 0x256825 before/after). (2) LIVE (F48): fn_entry fired
+ebx=0x80000001 edx=0x26fe77 = ICARUS PLANET[1] (record name@+0x24 'Icarus II',
+owner byte +0x57=0) BOTH on the entry paint (chain ret 0x32aa2<-0x88820<-
+0x168b9) and the row-click repaint (0x33299 vtable chain) — THE t338 'ICARUS
+II' WITNESS ROW IS A PLANET ROW, NOT A SHIP ROW; mode_setter ve#0 ebx=
+0x80000000 idx=0 eax=0xfdbf40 chain ret 0x1688b = F46 LOOP-B FIRST LIVE
+CONFIRMATION (planet row); THE ROW CLICK FIRED mode_setter ebx=0x0 SIGN-CLEAR
+idx=1 chain ret 0x16c12 = A THIRD MODE WRITER inside fn 0x16741's [esi+0xb9]-1
+JUMP-TABLE MODE-2 ARM (gate [esi+0xab]==2 @0x16ae5; loop 0x16b2b iterates the
+SELECTED RECORD's BUILD-SLOT ARRAY [edi+0x10] count [edi+0x1a], entry flag
+word [+2]&1, item byte [+1]*0x28 into planitem FLAGS 0x73e46 &4; insert
+0x32d1c ebx=-1 + setter 0x16c0d ebx=0|1) — F45's '0x15f35 belongs to another
+class' guess SUPERSEDED for the sign-clear writer; ship_arm ZERO (a: LOOP A
+inserted NOTHING at Icarus, F49; b: NO fn 0x14bc0 repaint banked AFTER the
+mode-0 write — the 2 row-1 pulses produced no 0x14bc0 stop; the mode-0->
+ship-arm consequence stays UNTESTED, named next). (3) OFFLINE CENSUS (F49,
+a3 slot 46.sav, pointer law member=value+0x88): THE SHIP TABLE IS ds:0x3a095
+stride 0x162 (fn 0x22304: bound [0x43489]>>16=30, invalid [r+0x54]>>16==0xffff,
+per-system match [r+0x59]==star ptr, owner=[r+0x54]>>16, colony kind-3 match
+via [[r+0x59]+0xa]>>16*0x60+0x13bc5); 30 valid = kind4 x3/kind5 x23/kind3 x4;
+THE THREE SHIPS: rec1 owner RACE1 @Vernunft 0x256045, rec13 owner RACE1
+@Atropos 0x255c85, rec33 @0x3ce37 owner RACE 0 design 0 @CRELL 0x256945
+(star-grid k=36, colonized 2, planets 0x270159/0x2701d4). THE PLAYER'S ONLY
+SHIP IS AT CRELL -> the ship arm is structurally unreachable at BOTH Vega AND
+Icarus; REFUTED-ROUTES (i)/(ii) written. Star-grid law re-confirmed: stride
+96 base 0x255bc5, NAME at ptr+0x1c POINTER-VALUE space, planets u32[5]@+0x46,
+count u16@+0x5a. (4) LEDGER: OQ-SYSSCR S3b paragraph appended; row STAYS OPEN
+(S1/S2/S5 user-capture-gated). NEXT t9G = CRELL pip battery with oracle name
+check (armed fn_entry/ship_arm/mode_setter), fallback leg = post-click
+repaint for the build-slot mode-0 path. GATE_EXIT=0, LEDGER AUDIT OK.
 
 LANDED tSYSSCR-9E 2026-12-03 (D38 ITEM 7 PART 9E — THE ROW-CLICK HYPOTHESIS IS
 REFUTED 3/3; THE SHIP-vs-SPHERE ROW CHOICE IS A PER-ROW MODE TABLE WRITTEN AT
