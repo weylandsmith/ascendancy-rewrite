@@ -314,8 +314,8 @@ state" is DOWNGRADED to unproven — the t9d negative narrows to "no chrome-
 chain write hit the 3 armed pixels in 2 cycles". (4) F38: 0x4a96c ship-count
 fn = clamp((turn[ds:0x12e10] - [obj+0x52])/100, 0, 10) — an AGE-based count,
 not a docked-ship list. (5) NEXT = t9D above: BPX 0x14d07/0x14f28/0x53dd8/
-0x53e58 (guest-linear = file+0x1bf450+H), dump esi+0x00..0xb0 on hit; NO
-pixel arms. Ledger OQ-SYSSCR S3b paragraph appended; row STAYS OPEN (S1/S2/S5
+0x53e58 (code-linear = file+0x1bf450), dump esi+0x00..0xb0 on hit; NO pixel
+arms. Ledger OQ-SYSSCR S3b paragraph appended; row STAYS OPEN (S1/S2/S5
 user-capture-gated). GATE_EXIT=0, LEDGER AUDIT OK.
 
 LANDED tSYSSCR-9B 2026-12-02 (D38 ITEM 7 PART 9B — S3b OVERLAY FIRE ATTEMPT:
