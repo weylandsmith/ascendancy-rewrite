@@ -831,3 +831,92 @@ clamp bound and BOTH buttons are legitimately inert until techs are owned
 clamped at min (row-0 seed) and legitimately inert, while DOWN
 travels to the frontier's top Y (fresh game: depth-0 rows Y in {0,15} ->
 ~100 px of slide, matching the witness 128 px).
+
+## 18. tSYSSCR-11 (2026-12-03) — THE TWO OWNED-MASK BYTES: KNOWN vs SEEN (OQ-016 residue (1) census)
+Zero-capture census over 4478 decoded saves (scripts/tSYSSCR11_maskcensus.py;
+samples tSYSSCR11b/c/d/e/h; pointer law member = B + 0x82bb0 + X, turn word
+via the H-map law B + 0x254e10 - 0x1bf450 — the data-segment law reads 0
+there, banked pitfall). Full working notes docs/re/_wip_tSYSSCR11.md.
+
+F1 OFFSET IDENTITY (resolves the three-way doc discrepancy): the cheat body
+0x47828 read `mov ch,[eax+0x7478e]` + post-increment write
+`mov [eax+0x74743],ch` (= 0x74743+0x4b*(i+1)) and the legality reader 0x46d73
+`mov eax,[esi+0x4b*i+0x47]; sar 0x18` (esi=0x74744) all land on the SAME
+byte 0x7478e + 0x4b*i = rec+0x4a. t326's offset was right; the "three
+offsets" scare was the post-increment spelling.
+
+F2 TWO BYTES, TWO SEMANTICS. rec+0x4a (0x7478e+0x4b*i) = KNOWN: read by
+every gameplay gate (legality 0x46d3c@0x46d73, AI picker 0x4004f, gizmo/gift
+gates 0x3f54b/0x3fa99/0x3fb9b/0x4a4a9/0x4dcff, steal counter 0x43f12, disk
+fill 0x481ba). rec+0x4b (0x7478f+0x4b*i) = SEEN-BY-RACE: EXACTLY ONE reader
+in the image, 0x4843d `mov eax,[eax+0x7478c]; sar 0x18` -> ring frame 3 at
+0x48452. WRITERS: both set at research completion 0x46c4d/0x46c5d and free-
+tech grant 0x46f5f/0x46f64; A ONLY set by StealResearch 0x43f3c (gate 0x43f26
+holders>=2) and the debug-gated bodies 0x4785f/0x478f7 (gate
+`cmp DWORD ds:0x10ba0,0; je skip` — flag MEASURED 0 in 266/277 ordinary
+saves, 0xffffffff only in bank-t261/dbg debug saves; read via the
+data-segment law). B is CLEARED for the LOCAL race only (ds:0x7458e) across
+ALL rows by the research-window msg arm 0x47d7f (`cmp dx,2/jbe 0x47721`) ->
+loop 0x47749..0x47759 (and ~(1<<race) over count-word rows) — UNGATED. =>
+0x4b is the "NEW technology" badge: set at acquisition, wiped when the
+research window handles msg 2/3. MEASURED population asymmetry (255-317
+games): B STRICT SUBSET OF A (0 B-only bits everywhere); AI races B==A
+EXACTLY (r2 4711/4711, r3 3142/3142; r1 4866/4886 — the 20 exceptions ALL
+inside the steal gate holders>=2 set); local race A=11115 vs B=12 (6/317
+saves carry race-0 B=2 = freshly acquired, window not since opened; onset
+witness bank-t261-final-1150 t1136 row 58 'Snooping' A+B co-set with target
+word already 0xffff = the grant signature).
+
+F3 CORRECTION to S8(b)/S13: ring frame 3 is keyed on the SEEN byte (dword
+0x7478c top byte), NOT "the SAME owned-mask field" — at 0x4843d the read is
+[eax+0x7478c] (rec+0x4b) while the owned test at 0x4841d reads [eax+0x7478b]
+(rec+0x4a). Frame esi chain verbatim 0x483fa..0x48470: 1 default; 0 iff
+row==studied([esp+0x134] <- 0x48141) AND NOT owned; 3 iff SEEN byte bit;
+2 hover override LAST. SIBLING CORRECTION (0x46d3c return value, banked
+wrong in S7 as "already-owned -> FALSE"): VERBATIM 0x46d81 mov ebp,0xffff
+ffff / 0x46d86 test mask,bit / 0x46d88 je (not-owned -> prereq loop) /
+0x46d8a jmp 0x46dd5 returns ebp — OWNED -> TRUE (0xffffffff); not-owned +
+all prereqs owned -> TRUE; missing prereq -> 0. So 0x46d3c = OWNED-OR-LEGAL.
+Consequences: (a) the S7/S8(e) drawn-set wording "only rows passing 0x46d3c
+= frontier" is right in EXTENT (drawn = owned ∪ frontier = complement of
+blocked; port ui.cpp "Blocked rows are NOT DRAWN" matches) but the function
+itself is not a frontier predicate; commit-time rejection of owned rows is
+the SEPARATE OWNED gate 0x47718 (port setStudy matches behaviourally);
+(b) frame 3 (SEEN) is therefore reachable ON OWNED rows — but every owned
+local-race row has B CLEARED whenever the research window proc handles msg
+2 or 3 (arm 0x47d7f `cmp dx,2; jb 0x47e44; jbe 0x47721` -> clear-all-B loop
+0x47749..0x4776a, then invalidate calls 0x336b4 + 0x56434(0x41=client rect)
+and RET — the arm does NOT fall through to the dx<=7 select arm 0x47797), so
+the STEADY-STATE tree draws owned rows
+with frame 1 (k1 dim blue-grey) and frame 3 (k3 warm red-brown) shows ONLY
+rows acquired since the window was last touched = a NEW badge. Weak capture
+corroboration: work/screens/t252/research_open_game.png field crop has ONE
+k3-family cluster (~43 px within tol 60, bbox x233..284 y111..164) while
+k1-family pixels are widespread — one NEW node, not one red ring per owned
+row. [inferred] the cluster is a frame-3 node (palette collision possible);
+pixel-level node attribution needs the tPR-U composite workflow.
+PORT CONSEQUENCE (named, NOT landed this iteration): rewrite
+resNodeFrame(row,studied,owned,hover) maps owned->3; the vendor maps
+SEEN->3 with SEEN cleared on window input. The port therefore paints k3 on
+every owned node where the vendor paints k1 except for just-acquired rows.
+Fix shape (offline-portable): per-row NEW flag in the port's research model
+(set at research completion / grant / steal — the three A+B or A-only
+writers; cleared on research-screen input event), resNodeFrame keys frame 3
+on it; pins test_hoverselect_tpf10.cpp frame-colour pins stay valid (they
+pin colours, not the state mapping). OQ-SYSSCR seam list + STATE NEXT ACTION.
+
+F4 CENSUS VERDICTS (OQ-016 residue (1) "does the port's known-tech seeding
+need the field"): NO. (i) count word == 66 in 4478/4478 saves; variant rows
+66..99 mask bytes ZERO in 4478/4478 (widens 6c from 27x13 slots to the whole
+corpus); (ii) BOOT LAW: 872 saves at turn<=1 have the mask ALL ZERO for
+every race — the port's zero-seed (campaign.cpp tPF-8 block) is
+measured-correct at corpus scale (tPF8 had 72); (iii) monotonicity: ZERO bit
+re-clears across 317 multi-save runs (A never unset outside the debug
+bodies); (iv) prereq strict-AND over 4478-save-equivalent samples: 2265
+violations on rows [30,39,46,49,50,55,56,58,62,64] races {0,2} — ALL
+explained by the two prereq-free grant writers (free-tech FUN_00046e84 per
+aicode.md t203 S1, StealResearch 0x43eec), which the port already
+reproduces prereq-free (campaign.cpp:2305/:2404); the mask is the legality
+INPUT, not a legality invariant; (v) the port models A as ownedTech[o][t]
+— the right byte (every gate reads A). No port change for seeding; the only
+delta is the F3 display seam.

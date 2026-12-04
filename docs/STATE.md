@@ -233,32 +233,97 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-11 (D38 ITEM 7 CONTINUATION — FALLBACK ORDER PER t9M/t10:
-OQ-SYSSCR'S REMAINING SEAMS ARE CAPTURE-GATED; TAKE THE OQ-016 OFFLINE
-RESIDUES).
-WHY THIS ORDER: t10 (this session) CLOSED S2 HEADER OWNER EMBLEM
-(OFFLINE, 375/375 witness; docs/re/_wip_tSYSSCR10.md F1-F7 + ships.md S74).
-OQ-SYSSCR now stays open ONLY on S1 device-mode faces k12..k15 + the
-My^Items emblem glyph and S5 selection ring — ALL user-capture-gated (need
-vendor captures the offline corpus lacks; the t338 capture has no
-with-selection ring frame, no device-mode face state). tADJ-BRANCH wake
-trigger NOT fired (playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25;
-no USER: line after the 2026-11-15 D11 batch; rig down pending D41) — do NOT
-launch. WORK ITEMS (offline, income-law.md S-T326 banked): (1) OQ-016
-known-tech mask field ds:0x7478e+0x4b*i LOCATED t326 — census it across the
-banked corpus (scripts/r1_sav_scan.py pointer law, 600+ saves) and decide
-whether the port's known-tech seeding needs the field; (2) per-cell
-terrain/nuke WIRING for the port (economy.md §4 laws cited, engine unwired —
-size the work first, cite PLAN.md); (3) home-placement verification against
-the banked saves (mapgen (c)/(d) laws). Phase-Bomb residue 1 is CITED-DEAD
-pending user ruling D2-c — do NOT re-walk t332..t339's chain. DO NOT re-arm
-debugger legs without a new hypothesis (t5/t6/t9d armed-zero history). If a
-USER ruling or new playcap lands mid-session, that outranks this list.
-FALLBACK (if OQ-016 residues all close negative): OQ-019 ship-design model
-hull+gizmo inventory (t9K/t9L banked the hull-class + name laws; the low-24
-design pointer = runtime heap was named zero-in-saves — RE-OPEN ONLY with a
-new named read path, else write the honest negative and close the iteration
-on residues).
+NEXT tSYSSCR-12 (D38 ITEM 7 CONTINUATION — LAND THE S6 RESEARCH-TREE
+NEW-BADGE SEAM OPENED BY tSYSSCR-11; LAW FULLY CITED OFFLINE, PORT DELTA
+SMALL, PINS OFFLINE-TESTABLE).
+WHY THIS ORDER: tSYSSCR-11 (this session) CLOSED OQ-016 residue (1) by
+census (4478 saves; docs/re/research.md S18 + docs/re/_wip_tSYSSCR11.md
+F1-F5) and DISCOVERED a live port delta with a fully-cited law: the vendor
+research-tree ring frame 3 (resring k3, warm red-brown) keys on the SEEN
+byte rec+0x4b (0x7478f+0x4b*i, sole reader 0x4843d -> esi=3 at 0x48452),
+NOT the owned byte rec+0x4a; SEEN is set at completion 0x46c4d/0x46c5d and
+grant 0x46f5f/0x46f64, NEVER by StealResearch 0x43f3c, and is CLEARED for
+the LOCAL race only by the research-window msg 2/3 arm 0x47d7f -> clear-all
+loop 0x47749..0x4776a (invalidate 0x336b4 + 0x56434, then ret). Measured: B
+strict subset of A (0 B-only bits, 255+317+4478 saves), AI races B==A
+exactly, local race A=11115/B=12 with 6/317 saves showing fresh B=2 — the
+NEW-badge semantics are MEASURED, not inferred. The port's
+resNodeFrame(row,studied,owned,hover) maps owned->3 (researchview.cpp:327,
+ui.cpp:3771) where the vendor draws k1 dim-blue for steady-state owned rows.
+WORK ITEMS: (1) port model: per-row NEW flag (set at research completion /
+free grant / steal — mirror the three vendor writer classes; cleared when
+the research screen is opened — port event = the RESWIN open/handler entry
+that the tPF-10 hover law already hooks); resNodeFrame gains a `seen`
+parameter, frame 3 iff seen (NOT owned), k1 otherwise; pins
+test_hoverselect_tpf10.cpp colours stay valid, ADD pins for the flag law +
+MUTATION-verify (flip owned->3 back = CAUGHT). (2) WITNESS: offline-first —
+the t252 capture has exactly ONE k3 cluster (bbox x233..284 y111..164 field
+crop, ~43px tol-60) consistent with one NEW node; a port render with zero
+owned-and-unseen rows drawing k3 must show ZERO k3 clusters; live witness
+capture-gated (tPF8 method) — name it, don't force it. (3) THEN the
+remaining tSYSSCR-11 assignment items in order: per-cell terrain/nuke WIRING
+size-up for the port (economy.md §4 laws cited, engine unwired — size first,
+cite PLAN.md), then home-placement verification vs banked saves (mapgen
+(c)/(d) laws). DO NOT re-walk the Phase-Bomb residue-1 chain (CITED-DEAD,
+user ruling D2-c pending). tADJ-BRANCH wake trigger NOT fired as of this
+session (playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25; no
+USER: line after the 2026-11-15 D11 batch; rig down pending D41) — do NOT
+launch. If a USER ruling or new playcap lands mid-session, that outranks
+this list.
+FALLBACK (if the S6 port delta resists pinning offline): OQ-019 ship-design
+model hull+gizmo inventory (t9K/t9L banked hull-class + name laws; the
+low-24 design pointer = runtime heap was named zero-in-saves — RE-OPEN ONLY
+with a new named read path, else honest negative).
+
+LANDED tSYSSCR-11 2026-12-03 (D38 ITEM 7 PART 11 — OQ-016 RESIDUE (1)
+KNOWN-TECH MASK FIELD CENSUSED 4478 SAVES; FIELD SPLIT IN TWO: rec+0x4a
+KNOWN vs rec+0x4b SEEN; PORT-SEEDING QUESTION ANSWERED NO; S6 NEW-BADGE
+SEAM OPENED). (1) OFFSET IDENTITY: the three banked spellings ds:0x7478e+
+0x4b*i / 0x74743+i*0x4b / dword[rec+0x47]>>24 are ONE byte (post-increment
+spelling; cheat body 0x47853/0x4785f + legality reader 0x46d73 re-verified
+verbatim). (2) CENSUS (scripts/tSYSSCR11_maskcensus.py 4478 saves decoded +
+tSYSSCR11b/c/d/e/h samples): count word 66 in 4478/4478; variant rows 66..99
+mask ZERO 4478/4478 (6c widened to corpus); BOOT LAW all-zero masks 872/872
+turn<=1 saves (tPF8 had 72 — port zero-seed measured-correct); MONOTONICITY
+zero A-bit re-clears in 317 multi-save runs; prereq strict-AND 2265
+violations rows [30,39,46,49,50,55,56,58,62,64] races {0,2} = the prereq-free
+grant/steal writers (aicode t203 S1), port reproduces both prereq-free
+(campaign.cpp:2305/:2404) — mask = legality INPUT not invariant. NOTE my
+first census pass mis-parsed prereqs (parts[2:] includes the cost column —
+correct slice parts[3:]; fixed in 11d; t326's numbers were on the t326
+parser). (3) THE SPLIT: rec+0x4a = KNOWN (readers: legality 0x46d3c, AI
+picker 0x4004f, gizmo gates, steal counter 0x43f12, disk fill 0x481ba);
+rec+0x4b = SEEN (SOLE reader 0x4843d -> ring frame 3 at 0x48452). B STRICT
+SUBSET OF A (0 B-only bits everywhere); AI races B==A EXACTLY (r2 4711/4711,
+r3 3142/3142; r1 4866/4886, the 20 exceptions ALL inside the steal-gate set
+holders>=2 — StealResearch 0x43f3c writes A only, MEASURED attribution);
+local race A=11115 B=12; B cleared for the LOCAL race only by research-window
+msg 2/3 arm 0x47d7f -> loop 0x47749..0x4776a (UNGATED; cheat bodies gated
+ds:0x10ba0 = 0 in 266/277 ordinary saves, 0xffffffff only in dbg/bank-t261
+runs; H-map-law read of 0x10ba0 is garbage 0xcccccccc — banked pitfall:
+debug-flag/turn-word reads need the data-segment law B+0x82bb0+X, EXCEPT the
+turn word itself which needs B+X-IMG). => rec+0x4b = the vendor NEW-technology
+badge; AI races never clear it (window unopened). (4) SIBLING CORRECTION
+(research.md S18 F3): 0x46d3c returns TRUE for owned (0x46d81/0x46d8a jmp
+0x46dd5 ebp=0xffffffff) — the S7 wording "already-owned -> FALSE" was WRONG;
+drawn-set extent (owned UNION frontier) unchanged; commit-time owned
+rejection is the separate gate 0x47718 (port setStudy matches behaviourally).
+Frame-3 keying CORRECTED: S13's "frame 3 iff owned" was reading the wrong
+byte (0x4843d reads 0x7478c=rec+0x4b); weak capture corroboration: t252
+research_open_game.png has ONE k3-family cluster (~43px tol60, bbox
+x233..284 y111..164) vs widespread k1 — one NEW node, not one red ring per
+owned row [inferred attribution]. (5) PORT DECISION (the assigned question):
+known-tech SEEDING needs NOTHING (zero-seed measured 872/872; ownedTech[o][t]
+models byte A; grant/steal already prereq-free) — NO seeding change landed;
+the S6 display seam (frame 3 on SEEN not OWNED, msg-2/3 clear) is OPENED in
+OQ-SYSSCR as the next port delta with its law fully cited. Row statuses:
+OQ-016 residue (1) CLOSED as a question (row status UNCHANGED, D3
+adjudication pending); OQ-SYSSCR gains seam S6. No port code changed this
+session; suite untouched (737/0 stands). NEXT tSYSSCR-12 = land S6 (flag +
+frame law + pins + offline witness; live witness capture-gated) then the
+remaining assignment items (terrain/nuke wiring size-up; home-placement
+verification). GATE_EXIT=0, LEDGER AUDIT OK, LEDGER INDEX OK.
+SUPERSEDED ASSIGNMENT (done session tSYSSCR-10):
 
 LANDED tSYSSCR-10 2026-12-04 (D38 ITEM 7 PART 10 — S2 HEADER OWNER EMBLEM
 CLOSED BY MEASUREMENT + PORTED: THE EMBLEM IS fn 0x16420's OWN TAIL CALL

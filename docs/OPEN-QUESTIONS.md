@@ -311,6 +311,40 @@ fresh campaign to day 55; home word(+0x48)=1, +1/turn, pop stepped ONCE
 50-wrap + alien-boost legs all match the live vendor. The build-lock's
 VENDOR-LAW half is no longer provisional; the growth CADENCE sub-question
 moved (KEEP-vs-SOFTEN = user ruling D39). Row status unchanged (D3 + D39).
+tSYSSCR-11 2026-12-03 (zero capture, docs/re/research.md S18 +
+docs/re/_wip_tSYSSCR11.md F1-F5, tools scripts/tSYSSCR11_maskcensus.py
+(4478 saves decoded) + tSYSSCR11b/d/e/h): RESIDUE (1) KNOWN-TECH MASK FIELD
+CENSUSED, PORT-SEEDING QUESTION ANSWERED NO, and the field SPLIT IN TWO.
+(a) OFFSET IDENTITY: the three banked spellings (0x7478e+0x4b*i /
+0x74743+i*0x4b / dword[rec+0x47]>>24) are ONE byte rec+0x4a (post-increment
+spelling; cheat body 0x47853/0x4785f + legality reader 0x46d73 verified).
+(b) THE FIELD IS A PAIR: rec+0x4a = KNOWN (read by every gameplay gate:
+legality 0x46d3c, AI picker 0x4004f, gizmo gates, steal counter 0x43f12,
+disk fill 0x481ba); rec+0x4b = SEEN (sole reader 0x4843d -> research-tree
+ring frame 3 at 0x48452). MEASURED 4478/255/317-save samples: B STRICT
+SUBSET OF A (0 B-only bits); AI races B==A EXACTLY (r2 4711/4711, r3
+3142/3142; r1 4866/4886 — the 20 exceptions ALL inside the steal gate
+holders>=2); local race A=11115 B=12 (6/317 saves carry race-0 B=2 = fresh
+acquisition; onset witness bank-t261-final-1150 t1136 row 58 grant
+signature). B cleared for the LOCAL race only by the research-window msg
+2/3 arm 0x47d7f->0x47721 clear-all loop (UNGATED; cheat bodies gated
+ds:0x10ba0 measured 0 in 266/277 ordinary saves). => B = the vendor's "NEW
+technology" badge. (c) BOOT LAW WIDENED: mask all-zero for every race in
+872/872 turn<=1 saves (tPF8 had 72) — the port's zero-seed is
+measured-correct; (d) MONOTONICITY: zero A-bit re-clears in 317 multi-save
+runs; (e) prereq strict-AND 2265 violations rows [30,39,46,49,50,55,56,58,
+62,64] races {0,2} = the prereq-free grant/steal writers (aicode t203 S1),
+port already reproduces both prereq-free — mask is the legality INPUT not an
+invariant; variant rows 66..99 mask zero 4478/4478 (6c widened to corpus).
+(f) SIBLING CORRECTION: 0x46d3c returns TRUE for owned (0x46d81/0x46d8a
+jmp 0x46dd5 ebp=0xffffffff) — S7's "already-owned -> FALSE" wording is
+WRONG; drawn-set extent (owned UNION frontier) unchanged. (g) PORT DELTAS
+NAMED NOT LANDED: resNodeFrame maps owned->frame 3 where the vendor maps
+SEEN->frame 3 (steady-state owned rings are k1 dim blue, k3 red = NEW-only;
+weak capture corroboration: one k3 cluster in t252 capture); needs a NEW
+flag in the port model + a capture witness — OQ-SYSSCR seam list. Row
+status UNCHANGED (D3 adjudication pending; residue (1) CLOSED as a question
+(the field needs nothing from the port; seeding law re-confirmed 872/872)).
 tADJ-BRANCH 2026-11-30 (zero capture, docs/re/_wip_tADJ-BRANCH.md D1): the
 BLOCKED.md "Nuke law" header still advertised a LIVE one-run Phase-Bomb capture
 after t326b/t332/t339 had retired it — header re-labelled CITED-DEAD with the
@@ -1107,7 +1141,7 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
 
-## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus); R4 per-ship name RE LAW CLOSED BY MEASUREMENT tSYSSCR-9L 2026-12-03 (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet 0x13+4*T18[race], x494 y rowbase+3, witness-confirmed ship-white/planet-green split; PORT MODEL-BLOCKED — ShipInTransit carries no name datum, GAP ROW 16 = OQ-019 owns it; hull-name-always-drawn REFUTED by 13,395-row census); S3c planet-name INK RAMP CLOSED-INELIGIBLE tSYSSCR-9M 2026-12-03 (ink law MEASURED ink=0x13+4*T18[owner], 0x14c9c..0x14cbf; the INPUT T18=byte[0x12e18+494r] is a PER-GAME RANDOMISED team colour — census 642 saves/34 runs: stable within a run, six values at slot4/spec9 across runs, same-map-md5-different-colour; port constant green = game.pal[0*4+0x13] = the census value for 622/622 default-scenario player rows, tutorial blue 5 = unmodelled scenario; ships.md S73, scripts/tSYSSCR9m_t18.py) — S3b + S3c CLOSED; S2 HEADER OWNER EMBLEM CLOSED + PORTED tSYSSCR-10 2026-12-04 (fn 0x16420 tail call 0x16672 -> 0x53dd8 -> raceflag.shp rec T17[owner] translated blit at rect(474,7)+(0x8d,3)=(615,10); owner loop sole/co-owner law; name-ink law 0xf3-white-default/0x13+4*T18[owner]-override CLOSED; witness 79_crell_after.png fit 375/375 EXACT at the law dest + live port render 375/375; docs/re/_wip_tSYSSCR10.md; the t4 'runtime fixups' premise applied ONLY to the 0x28264 blob path, NOT this path); row stays OPEN on S1 device faces + My^Items emblem glyph, S5 selection ring (user-capture-gated seams))
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus); R4 per-ship name RE LAW CLOSED BY MEASUREMENT tSYSSCR-9L 2026-12-03 (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet 0x13+4*T18[race], x494 y rowbase+3, witness-confirmed ship-white/planet-green split; PORT MODEL-BLOCKED — ShipInTransit carries no name datum, GAP ROW 16 = OQ-019 owns it; hull-name-always-drawn REFUTED by 13,395-row census); S3c planet-name INK RAMP CLOSED-INELIGIBLE tSYSSCR-9M 2026-12-03 (ink law MEASURED ink=0x13+4*T18[owner], 0x14c9c..0x14cbf; the INPUT T18=byte[0x12e18+494r] is a PER-GAME RANDOMISED team colour — census 642 saves/34 runs: stable within a run, six values at slot4/spec9 across runs, same-map-md5-different-colour; port constant green = game.pal[0*4+0x13] = the census value for 622/622 default-scenario player rows, tutorial blue 5 = unmodelled scenario; ships.md S73, scripts/tSYSSCR9m_t18.py) — S3b + S3c CLOSED; S2 HEADER OWNER EMBLEM CLOSED + PORTED tSYSSCR-10 2026-12-04 (fn 0x16420 tail call 0x16672 -> 0x53dd8 -> raceflag.shp rec T17[owner] translated blit at rect(474,7)+(0x8d,3)=(615,10); owner loop sole/co-owner law; name-ink law 0xf3-white-default/0x13+4*T18[owner]-override CLOSED; witness 79_crell_after.png fit 375/375 EXACT at the law dest + live port render 375/375; docs/re/_wip_tSYSSCR10.md; the t4 'runtime fixups' premise applied ONLY to the 0x28264 blob path, NOT this path); S6 RESEARCH-TREE NEW-BADGE SEAM OPENED tSYSSCR-11 2026-12-03 (ring frame 3 keys on the SEEN byte rec+0x4b NOT the owned byte rec+0x4a — sole reader 0x4843d, cleared for the local race by research-window msg 2/3 arm 0x47d7f->0x47721; port resNodeFrame maps owned->3 where vendor steady-state owned = frame 1, k3 red = acquired-since-window-visit only; port fix needs a NEW flag + capture witness; law docs/re/research.md S18, census scripts/tSYSSCR11*.py); row stays OPEN on S1 device faces + My^Items emblem glyph, S5 selection ring (user-capture-gated seams))
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
