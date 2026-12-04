@@ -165,10 +165,19 @@ TEST(homeorbit_naming_and_rows_tsysscr16) {
             for (const auto& r : au::systemRowList(*c, hs))
                 if (!r.ship) { sysSeen = true; CHECK(r.planetIndex == k); }
             CHECK(sysSeen);
-            // A non-home owned star (if any) keeps record 0.
+            // A non-home owned star uses the COLONISATION ARGMAX record
+            // (tSYSSCR-18 superseded the record-0 default: the vendor picks
+            // the target at launch by argmax of FUN_00039b28, 0x410e3..
+            // 0x41116 — docs/re/income-law.md S-TSYSSCR17/18). The fresh
+            // campaign owns no non-home stars, so this loop is vacuously
+            // true here; the argmax itself is pinned in
+            // test_colonorbit_tsysscr18.cpp (P2 law table, P4 agreement,
+            // P7 display). Kept as a domain fence: the index must stay a
+            // valid record index.
             for (const auto& s : c->galaxy().stars)
                 if (c->starOwner(s.id) == ag::kPlayer && s.id != hs)
-                    CHECK(c->colonisedOrbit(s.id) == 0);
+                    CHECK(c->colonisedOrbit(s.id) >= 0 &&
+                          c->colonisedOrbit(s.id) < int(s.planets.size()));
             return;  // found a discriminating seed
         }
     }

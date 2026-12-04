@@ -189,6 +189,11 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     // t295: isolated home-draw stream (same form, different seed salt so the
     // streams never alias; pickHomeStars is the SOLE consumer).
     homeLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0x295u;
+    // tSYSSCR-18: isolated per-ORBIT terrain stream (seedColonisationOrbits
+    // is the SOLE consumer; worldLcg_ keeps its one-planet-per-star shape so
+    // gate 3l trajectories stay byte-identical — draw LAW ported, stream
+    // POSITION named non-port per the t295 precedent).
+    colonLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0xc012u;
     // tPL-D1: homes must exist BEFORE the terrain loop so the per-spec home
     // TABLE can feed size/row (law block at the terrain loop below).
     pickHomeStars();
@@ -387,6 +392,11 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
                                     // unmapped [unverified], so it provably
                                     // cannot perturb campaign rng_ draws
     seedVisibility();
+    // tSYSSCR-18: per-orbit terrain for the colonised-orbit argmax (needs
+    // homeStar_ from pickHomeStars; the trait leg reads ability_, which is
+    // final by here; display-only — PlanetState/worldLcg_ untouched, so the
+    // gate-3l campaign trajectory stays byte-identical).
+    seedColonisationOrbits();
     for (int s = 0; s < n; ++s) {
         if (owner_[s] >= 0) planets_[s].pop = cfg_.initialPop;
     }
@@ -717,6 +727,80 @@ int Campaign::homeNext() {
     // t295: same FUN_0007824f form on the isolated homeLcg_ stream.
     homeLcg_ = homeLcg_ * 0x41C64E6Du + 0x3039u;
     return static_cast<int>((homeLcg_ >> 16) & 0x7fffu);
+}
+
+int Campaign::colonNext() {
+    // tSYSSCR-18: same FUN_0007824f form on the isolated colonLcg_ stream.
+    colonLcg_ = colonLcg_ * 0x41C64E6Du + 0x3039u;
+    return static_cast<int>((colonLcg_ >> 16) & 0x7fffu);
+}
+
+void Campaign::seedColonisationOrbits() {
+    // tSYSSCR-18 PER-ORBIT TERRAIN SEED for the colonisation argmax
+    // (docs/re/income-law.md S-TSYSSCR17/18, law docs/re/_wip_tSYSSCR17.md
+    // F0/F4/F6/F7). The vendor draws size = rng%5 (0x23a86/95) and row =
+    // rng%11 (0x23a97/aa8) PER PLANET RECORD inside the star sub-loop (the
+    // sub-loop index esp+0x114 counts against ebx = nplanets, verified in the
+    // banked disasm 0x23a2a..0x23a97); the HOME record's size/row are
+    // OVERRIDDEN from the spec tables 0x88f90/0x88fe4 at 0x23ab4..0x23af1
+    // WITHOUT consuming draws. The port's worldLcg_ terrain loop models ONE
+    // PlanetState per star (the colonised record) — the per-record shape is
+    // needed ONLY for the colonised-orbit argmax, so it runs on the isolated
+    // colonLcg_ stream: the DRAW LAW (size%5, row%11, one class draw per
+    // surface cell, rock rng%7 — same 0x37d80 chain as the main terrain loop)
+    // is ported; the stream POSITION is a named non-port (t295 precedent).
+    // Home stars are SKIPPED (their display record is the drawn homeOrbit_,
+    // law 0x239af, tSYSSCR-16 — no argmax runs there).
+    const int (&kRows)[11][4] = cfg_.terrain.weights;
+    const int (&kSurfaceBySize)[5] = cfg_.terrain.surfaceBySize;
+    const int n = static_cast<int>(galaxy_.stars.size());
+    colonTerrain_.assign(n, {});
+    colonOrbit_.assign(n, 0);
+    colonOrbitSet_.assign(n, 0);
+    for (int s = 0; s < n; ++s) {
+        bool home = false;
+        for (int hs : homeStar_)
+            if (hs == s) { home = true; break; }
+        if (home) continue;  // drawn-orbit star: 0x239af law owns the record
+        const int np = static_cast<int>(galaxy_.stars[size_t(s)].planets.size());
+        if (np <= 0) continue;
+        auto& ter = colonTerrain_[size_t(s)];
+        ter.reserve(np);
+        for (int k = 0; k < np; ++k) {
+            const int size = colonNext() % 5;   // 0x23a86/95 per RECORD
+            const int row = colonNext() % 11;   // 0x23a97/aa8 per RECORD
+            const int cells = kSurfaceBySize[size < 0 ? 0 : (size > 4 ? 4 : size)];
+            auto scaled = [](int w) { return (w * 32768 - w) / 100; };
+            const int lim[4] = {scaled(kRows[row][0]), scaled(kRows[row][1]),
+                                scaled(kRows[row][2]), scaled(kRows[row][3])};
+            const int s1 = lim[0] + lim[1], s2 = s1 + lim[2], s3 = s2 + lim[3];
+            OrbitTerrain t;
+            std::vector<int> cls(cells, 1);
+            for (int c = 0; c < cells; ++c) {
+                const int r = colonNext();
+                int k = r < s1 ? 2 : (r < s2 ? 3 : (r < s3 ? 4 : 1));
+                if (r < lim[0]) k = 0;  // barren overrides class 2 (0x37f24)
+                cls[c] = k;
+            }
+            // Rock event (0x37f4d, income-law T38): rng%7 per record, a hit
+            // ORs bit 3 into cls[rng%cells]. The score reads the RAW byte0
+            // (`mov cl,[edx]` / `cmp ecx,2` at 0x39b5d/0x39b5f, ZERO-extended),
+            // so a rock cell scores +2 whatever its class — including class
+            // 1|8 == 9, which the score's `test cl,cl` never even reaches.
+            // (Contrast FUN_00038ba4, which uses strict CMP 2/3/4 and so
+            // forfeits the channel bonus on a |8 byte — different function,
+            // different comparison; income-law T38.)
+            if (cells > 0 && colonNext() % 7 == 0)
+                cls[size_t(colonNext() % cells)] |= 8;
+            for (int c = 0; c < cells; ++c) {
+                const int k = cls[c];
+                if (k >= 2) ++t.rich;
+                else if (k == 1) ++t.temperate;
+                else ++t.barren;
+            }
+            ter.push_back(t);
+        }
+    }
 }
 
 void Campaign::seedColonyBaseColony(int star) {

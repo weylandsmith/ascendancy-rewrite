@@ -202,6 +202,7 @@ add_executable(run_tests
   tests/test_terraform_tsysscr13.cpp
   tests/test_automation_tsysscr14.cpp
   tests/test_homeorbit_tsysscr16.cpp
+  tests/test_colonorbit_tsysscr18.cpp
   tests/test_maplook_t411.cpp
   tests/test_raceintro_t412.cpp
   tests/test_introspeckle_t424b.cpp

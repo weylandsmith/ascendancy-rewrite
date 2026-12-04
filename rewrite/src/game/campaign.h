@@ -331,23 +331,108 @@ public:
                    ? homeOrbit_[owner] : 0;
     }
     // The index of the star's colonised planet RECORD for display: the drawn
-    // home orbit on an owner's home star, else 0. NAMED NON-PORT (tSYSSCR-17,
-    // docs/re/income-law.md S-TSYSSCR17): the vendor colonisation orbit is
-    // NOT a draw — FUN_004105c picks the target planet at LAUNCH by argmax of
-    // the terrain score FUN_0039b28 (2/cell class>=2; trait leg dead: race
-    // byte +0x19d==0 on all 5 observed races), lowest-index tie-break, end-
-    // state validated 4144/4182 = 99.1% (AI races 0 misses; 38 mismatches =
-    // one human override replayed). Record 0 matches the argmax in 58.4% of
-    // colonised non-home stars; wiring the argmax needs per-ORBIT terrain
-    // counts the port's one-PlanetState-per-star model does not carry
-    // (deferred task; display-naming cost measured, not assumed).
+    // home orbit on an owner's home star (law 0x239af, tSYSSCR-16), else the
+    // COLONISATION ARGMAX orbit (tSYSSCR-18, docs/re/income-law.md
+    // S-TSYSSCR17/18): FUN_004105c picks the target planet at LAUNCH by
+    // argmax of the terrain score FUN_0039b28 with a lowest-index tie-break
+    // (0x4110d `jbe` keeps the first best). Score law (0x39b28 verbatim,
+    // tSYSSCR-18 correction F4): per slot byte0 (rock bit INCLUDED, raw read
+    // `mov cl,[edx]`/`cmp ecx,2`): >=2 -> +2; ==1 -> +1 UNCONDITIONALLY
+    // (0x39b3a test cl,cl falls through); ==0 (barren) -> +1 ONLY when the
+    // coloniser's ability byte row+0x19d == 2 == SA_BuildOnBlack (the trait
+    // leg is BARREN-ONLY; base 0x12e16 fixed in tSYSSCR-18 F6 — the leg is
+    // LIVE for BuildOnBlack races, 838/838 end-state matches, and DEAD for
+    // every other observed race). End-state validation 4145/4182 = 99.1%,
+    // AI races 100% (0 strict misses), multi-planet greedy set match 67.4%
+    // (work/tSYSSCR18_argmax_law2_traitfix.out). The vendor's 30/15 score
+    // THRESHOLD (0x41118 / shr 0x411df / accept 0x411ec) decides WHETHER to
+    // colonise, not WHERE — it is deliberately NOT ported here (display
+    // shows where the colony is; the port's expansion phase decides whether).
+    // Per-orbit terrain is drawn per PLANET RECORD (vendor 0x23a86 size%5 /
+    // 0x23a97 row%11 run per record inside the star sub-loop, verified in
+    // the banked disasm: sub-loop index esp+0x114 vs ebx=nplanets; the home
+    // record's size/row are OVERRIDDEN from tables 0x88f90/0x88fe4 at
+    // 0x23ab4..0x23af1 without consuming draws) on an ISOLATED stream
+    // colonLcg_ (t295 precedent: the DRAW LAW is ported, the stream
+    // POSITION is a named non-port — worldLcg_/rng_ positions are untouched,
+    // gate 3l byte identity preserved). NAMED NON-PORT: the port models ONE
+    // PlanetState per star, so the argmax runs over the star's planet RECORDS
+    // (name/terrain shape) rather than the vendor's live planet list.
     int colonisedOrbit(int star) const {
+        if (star < 0 || star >= static_cast<int>(galaxy_.stars.size()))
+            return 0;
         for (size_t o = 0; o < homeStar_.size(); ++o)
             if (homeStar_[o] == star)
                 return homeOrbit_[o] < static_cast<int>(
                            galaxy_.stars[size_t(star)].planets.size())
                        ? homeOrbit_[o] : 0;
-        return 0;
+        // NAMED NON-PORT (launch-time latch): the vendor fixes the target
+        // record at LAUNCH (0x40228 stores the argmax into transport+0x5e),
+        // so conquest does NOT re-pick; the port latches the argmax on the
+        // star's FIRST owned observation (the first coloniser's ability
+        // selects; later owners keep the record, as the vendor's planet
+        // record keeps its owner byte). Unowned stars have no pick yet.
+        const int own = owner_[size_t(star)];
+        if (own < 0) return 0;
+        if (colonOrbitSet_.size() > static_cast<size_t>(star) &&
+            colonOrbitSet_[size_t(star)])
+            return colonOrbit_[size_t(star)];
+        const int np = static_cast<int>(
+            galaxy_.stars[size_t(star)].planets.size());
+        if (np <= 0) return 0;
+        const bool trait =
+            own < static_cast<int>(ability_.size()) &&
+            ability_[size_t(own)] == SpeciesAbility::BuildOnBlack;
+        const int idx = colonArgmaxOrbit(colonTerrainFor(star), trait);
+        const int clamped = idx < np ? idx : 0;
+        if (colonOrbitSet_.size() > static_cast<size_t>(star)) {
+            colonOrbitSet_[size_t(star)] = 1;
+            colonOrbit_[size_t(star)] = clamped;
+        }
+        return clamped;
+    }
+    // tSYSSCR-18 law surface (pin-visible): per-orbit terrain cell-class
+    // COUNTS for a non-home star's planet records (raw class bytes, rock bit
+    // included: rich = #{cls >= 2}, temperate = #{cls == 1}, barren =
+    // #{cls == 0}). Empty for home stars (their record is the drawn k, law
+    // 0x239af — not an argmax).
+    struct OrbitTerrain {
+        int rich = 0, temperate = 0, barren = 0;
+    };
+    std::vector<OrbitTerrain> colonTerrainFor(int star) const {
+        return star >= 0 && star < static_cast<int>(colonTerrain_.size())
+                   ? colonTerrain_[size_t(star)] : std::vector<OrbitTerrain>();
+    }
+    // FUN_00039b28 score, verbatim (0x39b3a..0x39b69): per slot byte0 RAW
+    // (rock bit included): >=2 -> +2 (0x39b5f cmp/jl + 0x39b64 add 2); ==1 ->
+    // +1 unconditional (0x39b3a test cl,cl falls through to 0x39b3e inc eax);
+    // ==0 -> +1 iff traitLive (0x39b41 test ebp,ebp / 0x39b45 inc eax), where
+    // traitLive == (race row+0x19d == 2 == SA_BuildOnBlack) per 0x410ca..
+    // 0x410dd setne/dec -> ebp != 0. Static for pinning (law-table pin
+    // test_colonorbit_tsysscr18 P1).
+    static int colonTerrainScore(const std::vector<int>& classes,
+                                 bool traitLive) {
+        int score = 0;
+        for (int c : classes) {
+            if (c >= 2) score += 2;
+            else if (c == 1) ++score;
+            else if (traitLive) ++score;
+        }
+        return score;
+    }
+    static int colonTerrainScore(const OrbitTerrain& t, bool traitLive) {
+        return 2 * t.rich + t.temperate + (traitLive ? t.barren : 0);
+    }
+    // FUN_0004105c argmax (0x410e3..0x41116): first STRICTLY-better candidate
+    // wins; `jbe` at 0x4110d skips equals, so ties keep the LOWEST orbit index.
+    static int colonArgmaxOrbit(const std::vector<OrbitTerrain>& t,
+                                bool traitLive) {
+        int best = -1, bi = 0;
+        for (size_t i = 0; i < t.size(); ++i) {
+            const int s = colonTerrainScore(t[i], traitLive);
+            if (best < 0 || s > best) { best = s; bi = static_cast<int>(i); }
+        }
+        return best < 0 ? 0 : bi;
     }
     // t204 pin surface (established harness idiom — planetAt const_cast,
     // freeTechGrantFor PUBLIC): force a star's owner for wiring an attack
@@ -957,6 +1042,14 @@ private:
     // t295 home-draw stream (same FUN_0x7824f form, isolated state; see
     // pickHomeStars). Seeded from cfg.seed at construction.
     uint32_t homeLcg_ = 0;
+    // tSYSSCR-18: isolated per-ORBIT terrain draw stream (same FUN_0x7824f
+    // form; seeded cfg.seed ^ 0xc012u). The vendor draws size%5/row%11 PER
+    // PLANET RECORD (0x23a86/0x23a97 inside the star sub-loop); the port's
+    // worldLcg_ keeps the t29b one-planet-per-star shape (gate 3l byte
+    // identity), so the per-record draws run on THIS stream — draw LAW
+    // ported, stream position named non-port (t295 precedent).
+    uint32_t colonLcg_ = 0;
+    int colonNext();
 
     std::vector<int> owner_;                   // per star
     std::vector<PlanetState> planets_;         // per star (only owned stars use it)
@@ -993,6 +1086,13 @@ private:
     // tSYSSCR-16: per-owner home ORBIT index (0-based) drawn by
     // pickHomeOrbits() right after homeStar_ is fixed (law 0x239af).
     std::vector<int> homeOrbit_;
+    // tSYSSCR-18: per-star colonisation argmax orbit (0 for home stars, where
+    // the drawn homeOrbit_ owns the record) + the per-orbit terrain counts
+    // the argmax consumed. Seeded once at construction (seedColonisationOrbits).
+    mutable std::vector<int> colonOrbit_;
+    mutable std::vector<char> colonOrbitSet_;
+    std::vector<std::vector<OrbitTerrain>> colonTerrain_;
+    void seedColonisationOrbits();
     std::vector<char> war_;
     // t204: attacked-mark array analog of [0x48304] — t205 CORRECTED the
     // index identity: one byte PER STAR (0x43afa writes

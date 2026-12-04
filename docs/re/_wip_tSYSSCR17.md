@@ -119,3 +119,143 @@ The law needs per-planet terrain-cell-class counts the port does not model
 (mapgen Planet = {index,name} only) -> wiring the argmax needs a terrain
 count per planet at mapgen. Options recorded in STATE; the display accessor
 colonisedOrbit is the only consumer today.
+
+## F4 CORRECTION (tSYSSCR-18, 2026-12-04) — THE FUN_0039b28 SCORE LAW AS BANKED
+## IN F0/F3 IS A MISREAD. Re-read of the banked disasm (work/r331_disasm.txt
+## 44650..44679, addresses verbatim):
+
+   39b4a  xor esi,esi / movsx ecx,bx / mov si,[edi+0x18] / cmp ecx,esi / jge exit
+   39b5b  xor ecx,ecx ; mov cl,[edx]        ; cl = slot byte0 (zero-extended)
+   39b5f  cmp ecx,0x2 ; jl 0x39b3a          ; class < 2 -> small leg
+   39b64  add eax,0x2 ; jmp 0x39b46         ; class >= 2 -> +2
+   39b3a  test cl,cl  ; je 0x39b41          ; *** class == 0 (BARREN) goes to the
+                                           *** trait leg; class == 1 falls THROUGH
+   39b3e  inc eax     ; jmp 0x39b46         ; *** class == 1 -> +1 UNCONDITIONALLY
+   39b41  test ebp,ebp; je 0x39b46          ; barren + trait-dead -> +0
+   39b45  inc eax                           ; barren + trait-live -> +1
+
+THE TRAIT LEG IS BARREN-ONLY. F0/F3 wrote "class>=2 -> +2, else +1 iff trait
+leg live" — the `test cl,cl / je` at 0x39b3a/0x39b3c is the discriminator the
+banking skipped. Correct law (ebp = (race row +0x19d == 2) ? -1 : 0 per
+0x410ca..0x410dd, so trait-live means +0x19d == 2):
+
+    score(planet) = 2*#{byte0 >= 2}  +  1*#{byte0 == 1}
+                                   +  (trait ? 1*#{byte0 == 0} : 0)
+
+With the measured trait byte == 0 for ALL observed races (F3: races 0..4, every
+save), the live law is score = 2*rich + 1*class1 = nonbarren + rich, where rich
+= cells with byte0 >= 2. NOTE the byte is RAW, rock bit included: `mov cl,[edx]`
++ `cmp ecx,2` means a rock cell (class|8 >= 2) scores +2 whatever its class —
+same reading rule the port's cellClasses already stores.
+COROLLARY (sanity): score = nonbarren + rich, and capBase = nonbarren/3 + 5
+(0x37f8b) — the vendor's colonisation preference is capacity-shaped, which is
+the behaviour the 2*rich-only reading under-determines.
+
+IMPACT: scripts/tSYSSCR17_argmax_endstate.py score() implements the STALE law
+(mode 0 = 2*rich only; mode 1 = 2*rich + 1*(class<2)). Mode 1 is correct ONLY
+for a trait-live race; for the measured trait-dead races NEITHER mode is the
+vendor law. The 99.1% T1 figure and the T3 58.4% orbit-0 cost were therefore
+measured against a wrong scorer and MUST be re-measured before tSYSSCR-18 wires
+anything on top of them.
+
+## F5 MEASURED (tSYSSCR-18, scripts/tSYSSCR18_lawdelta.py + tSYSSCR18_tiecheck.py
+## + tSYSSCR18_tiedbg.py; work/tSYSSCR18_lawdelta.out, tSYSSCR18_argmax_law{0,2}
+## .out) — THE CORRECTION IS REAL BUT THE CORPUS CANNOT DISCRIMINATE IT, and
+## THE PORT COST IS UNCHANGED:
+  - LAW-A re-run reproduces the banked numbers EXACTLY (mode 0: T1 4144/4182 =
+    99.1%, T3 orbit0==argmax 2441/4182, T2 892/2568, 38 strict mismatches all
+    human race-0 Zoroaster) -> the re-run harness is faithful.
+  - LAW-B (corrected, barren +0 / class1 +1 / class>=2 +2 for the measured
+    trait-dead races): T1 4145/4182 = 99.1%, T3 orbit0==argmax 2442/4182 =
+    58.4%, T2 892/2568, 37 strict mismatches (same human Zoroaster family).
+  - DISCRIMINATOR (the only stars where the two argmaxes differ): n = 3 of
+    4182 (99.9% agreement). LAW-B picks the owned planet in 2/3, LAW-A in 1/3,
+    neither 0/3. n=3 is NOT evidence either way -> the correction rests on the
+    DISASSEMBLY (primary source, 0x39b3a `test cl,cl/je`), not on corpus fit.
+    HONEST READ: the corpus is insensitive to the score-law correction because
+    the argmax is dominated by the rich-cell term; the correction DOES change
+    the score VALUES (A has 23 distinct values, B 60; e.g. Yorbins orbit0 A=28
+    B=48) which is what the 30/15 THRESHOLD leg consumes, so the correction
+    matters for the accept/reject gate, not for the argmax ordering.
+  - TIE STRUCTURE (tiedbg joint, 580 singleton-owned non-home stars, avail =
+    own+unowned): (tieA,tieB) = (F,F) 460, (F,T) 100, (T,T) 20 -> argmax ties
+    are 3.4% under A and 20.7% under B, so the LOWEST-INDEX tie-break
+    (0x4110d jbe) is LOAD-BEARING under the corrected law (1 in 5 stars needs
+    it) — the port's tie-break must be lowest-index, not arbitrary.
+  - Threshold leg re-read (0x41118..0x411f6, verbatim): ebx=30 stored at
+    esp+0xc; if the owner ALREADY owns the star (0x4112f test owner-bit) the
+    relation==2 branch 0x411a3..0x411dd requires SOME race r with relation
+    byte [edi+0x1c0+r]==2 AND that race's owner bit == the star's owner bit
+    EXACTLY (cmp ebp,edx / jne), then `shr WORD[esp+0xc],1` -> 15; accept iff
+    best > threshold (0x411e8 cmp ax,[esp+0xc] / 0x411ed jbe -> return 0). The
+    0x41137..0x4119f leg (star+0x44 list walk) returns 1 (error) when a list
+    entry's star is owned by the launcher — NOT part of the score.
+
+## F6 CORRECTION #2 (tSYSSCR-18) — THE "TRAIT LEG IS DEAD" CONCLUSION WAS A
+## ROW-BASE BUG (6 bytes). scripts/tSYSSCR18_traitbase.py, 1147 saves:
+tSYSSCR-17 read the trait byte at B+OFF+0x12e10 + r*0x1ee + 0x19d and got 0 for
+every race, concluding "+0x19d == 0 for EVERY owning race -> the +1 leg is
+dead". 0x12e10 is the TURN COUNTER (r1_slot.py:92 `"turn": u32(0x12e10)`), NOT
+the race-row base. The documented race-row base is 0x12e16:
+  * docs/re/aicode.md 8.2: "esi = 0x12e16 + ds:0x7458e * 0x1ee (LOCAL race row)"
+  * docs/re/diplomacy.md:667 (MEASURED 20/20 playcap saves): scale-2 disp
+    [eax*2 + 0x12fb3] with eax = 247*a IS diplo-row(a)+0x19d -> base =
+    0x12fb3 - 0x19d = 0x12E16.
+  * scripts/r270_homeplace.py:129 home-star pointer at 0x12e1d + r*0x1ee ==
+    row+7 under the SAME base (independently verified law).
+MEASURED at the doc base (1147 saves, 4881 race-samples):
+  byte histogram = {0:1100, 1:6, 2:987, 3:21, 4:39, 5:100, 6:10, 7:84, 8:8,
+  9:148, 10:33, 11:944, 12:25, 13:162, 14:14, 15:9, 16:100, 17:8, 18:28,
+  19:1021, 20:34} — i.e. the SPECIAL-ABILITY NUMBER 0..20, exactly the
+  SpeciesAbility enum (rewrite/src/game/species.h), NOT a constant zero.
+  IDENTITY CHECK: dword[row+0x19a]>>24 == doc-base byte in 4881/4881 samples
+  (aicode.md 6.2 identity) -> the base is CONFIRMED, the old read was the bug.
+  987/1147 saves contain a race with ability == 2.
+SEMANTIC LOCK: +0x19d == 2 is SA_BuildOnBlack (SpeciesAbility::BuildOnBlack ==
+2, species.h:20). The barren-cell leg of FUN_0039b28 therefore reads: a
+BUILD-ON-BLACK race scores BARREN cells at +1. The ability name and the score
+leg agree — this is the trait leg's meaning, not an anonymous flag.
+OWNERS COLONISING NON-HOME STARS BY ABILITY (same script): owner 1 == ability 2
+(BuildOnBlack) in 838 save-star pairs -> THE BARREN LEG IS LIVE FOR AN AI RACE
+THAT COLONISES. owner 0 == ability 19 (FreeResearch) 865 pairs (leg dead for
+the player's observed races), owner 2 == ability 11 838 pairs (leg dead).
+CONSEQUENCE FOR THE SCORE LAW: the correct per-coloniser score is
+    score = 2*#{byte0 >= 2} + 1*#{byte0 == 1} + (ability(row)==2 ? 1*#{byte0==0} : 0)
+The tSYSSCR-17 T1 99.1% figure was measured with the leg forced DEAD for every
+race including the BuildOnBlack AI (838 of the colonising observations) — so
+that AI's colonisation choices were scored under the WRONG law and the 99.1%
+is an upper bound measured on partly-wrong inputs. RE-RUN required with the
+per-owner leg (below).
+
+## F7 MEASURED (tSYSSCR-18) — THE CORRECTED LAW + CORRECTED ROW BASE LIFTS THE
+## END-STATE VALIDATION; AI RACES HIT 100% (work/tSYSSCR18_argmax_law2_traitfix
+## .out, same 1147 saves / 4182 singleton targets as tSYSSCR-17):
+Per-coloniser score applied (mode 3 barren+1 iff row+0x19d == 2 else mode 2
+barren+0; row base 0x12e16):
+  trait census on colonising owners: {(0,19):16937, (0,0):150, (1,2):4190,
+  (2,11):3784, (2,10):27, (3,13):27, (4,11):27} — owner 1 is ability 2
+  (BuildOnBlack, barren leg LIVE) in 4190 owner-star samples.
+  T1 SINGLETON argmax match BY ABILITY:
+     ability 11 (BumpShipsInLanes, leg dead)   2973/2973 = 100.0%
+     ability  2 (BuildOnBlack,  leg LIVE)       838/ 838 = 100.0%
+     ability 10 (Cornucopia,     leg dead)        27/  27 = 100.0%
+     ability 13 (ShieldPlanets,  leg dead)         27/  27 = 100.0%
+     ability 19 (FreeResearch, human, leg dead)   300/ 327 =  91.7%
+     ability  0 (SuperMarines, human, leg dead)     7/  17 =  41.2%
+     TOTAL                                     4145/4182 =  99.1%
+     strict mismatches 37, AI-ONLY COUNT = 0 (all 37 are human race 0 — the
+     bank-play Zoroaster family plus 10 SuperMarines human picks).
+  T2 MULTI-PLANET greedy top-m SET EQUALITY: 1730/2568 = 67.4% under the
+     corrected law vs 892/2568 = 34.7% under the stale banked law — the fix
+     nearly DOUBLES the multi-planet explanatory power, the strongest single
+     piece of evidence that the barren leg and the row base were both wrong
+     before (tSYSSCR-17's "multi-planet sequence not derivable" conclusion was
+     an artefact of the wrong scorer, not a capture limitation).
+  T3 port-default orbit-0 == argmax: 2442/4182 = 58.4% (UNCHANGED by the law
+     fix — the rich-cell term dominates the ordering, so the port's record-0
+     abstraction still misnames ~42% of colonised non-home stars).
+VERDICT: the chooser law is CONFIRMED at 100% on every AI race once the score
+reads (a) barren cells +1 only for ability-2 SA_BuildOnBlack colonisers and
+(b) the trait byte at row base 0x12e16. The residual human misses are player
+choice, not law. HUMAN SuperMarines 7/17 = 41% is small-n (17) and human picks
+are known to override (the Zoroaster family).

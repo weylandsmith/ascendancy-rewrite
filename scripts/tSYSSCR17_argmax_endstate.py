@@ -42,6 +42,8 @@ import r1_slot as S
 import r270_homeplace as HP
 
 OFF = 0x82bb0
+# Which score reading the trait-dead races are scored with (see score()).
+LAW = int(os.environ.get("T17_LAW", "2"))
 
 
 def analyse(path, anch):
@@ -71,18 +73,46 @@ def analyse(path, anch):
             return None
         if cnt == 0 or cnt > 64 or ptr + 4 * cnt > len(mem):
             return None
-        s0 = s1 = 0
+        # tSYSSCR-18 CORRECTION: the banked law ("class>=2 -> +2 else +1 iff
+        # trait") MISREAD 0x39b3a. Verbatim: `mov cl,[edx]` (zero-ext) ->
+        # `cmp ecx,2 / jl` -> class>=2: add 2; class<2 falls to `test cl,cl`:
+        #   je  -> class==0 (BARREN) -> +1 iff trait-live (ebp!=0)
+        #   else-> class==1          -> +1 UNCONDITIONALLY
+        # so the trait leg is BARREN-ONLY. mode0 = stale banked law (kept for
+        # the delta record), mode1 = trait-live variant, mode2 = CORRECT law
+        # for the measured trait-dead races (byte0==0 -> +0).
+        s0 = s1 = s2 = s3 = 0
         for i in range(cnt):
-            if mem[ptr + 4 * i] >= 2:
+            b = mem[ptr + 4 * i]
+            if b >= 2:
                 s0 += 2
                 s1 += 2
-            else:
+                s2 += 2
+                s3 += 2
+            elif b == 1:
                 s1 += 1
-        return (s0, s1)   # (trait!=2 score, trait==2 score)
+                s2 += 1
+                s3 += 1
+            else:                       # barren (byte0 == 0)
+                s1 += 1
+                s3 += 1                 # only when the trait leg is LIVE
+        # mode 0 = STALE banked law (class<2 -> 0 for trait-dead)
+        # mode 1 = barren+1 (the trait-live reading; the tSYSSCR-17 script's
+        #          "trait==2" branch, which its wrong row base never selected)
+        # mode 2 = CORRECTED law, trait-dead coloniser (barren +0, class1 +1)
+        # mode 3 = CORRECTED law, trait-LIVE coloniser SA_BuildOnBlack (+1 barren)
+        return (s0, s1, s2, s3)
 
+    # tSYSSCR-18 F6 FIX: the race-row base is 0x12e16 (aicode.md 8.2 "esi =
+    # 0x12e16 + ds:0x7458e*0x1ee"; diplomacy.md:667 pins 0x12fb3 = row+0x19d
+    # measured 20/20; r270_homeplace.py:129 home ptr 0x12e1d == row+7). The
+    # tSYSSCR-17 read used 0x12e10 = THE TURN COUNTER (r1_slot.py:92) -> read
+    # row+0x197, six bytes low, always 0, which is what produced the wrong
+    # "trait leg dead for all races" conclusion. Identity dword[row+0x19a]
+    # >>24 == row+0x19d verified 4881/4881 (scripts/tSYSSCR18_traitbase.py).
     traits = {}
     for r in range(min(races, 8)):
-        traits[r] = mem[B + OFF + 0x12e10 + r * 0x1ee + 0x19d]
+        traits[r] = mem[B + OFF + 0x12e16 + r * 0x1ee + 0x19d]
     homes = {}
     for r in range(min(races, 8)):
         ptr = st.unpack_from("<I", mem, B + OFF + 0x12e1d + r * 0x1ee)[0]
@@ -143,7 +173,8 @@ def main():
         targets.append((run, ps[-1]))
     for run in ("work/r1/r1ad-20261011-132306", "work/r1/r1ad-20261011-180908"):
         targets += [(run, p) for p in sorted(glob.glob(run + "/ck/*.sav"))]
-    print(f"targets: {len(targets)} saves")
+    print(f"targets: {len(targets)} saves ; trait-dead score mode index = {LAW}"
+          f" (0=stale banked, 2=CORRECTED 0x39b3a barren-only trait leg)")
 
     t1 = collections.Counter()
     t2 = collections.Counter()
@@ -172,7 +203,14 @@ def main():
             for o, owned in by_owner.items():
                 if a["homes"].get(o) == row["k"]:
                     continue          # home star: 0x239af law, not this one
-                mode = 1 if a["traits"].get(o) == 2 else 0
+                # LAW selector: index 1 = trait-live leg (byte0==0 counts +1),
+                # index 0 = the STALE banked reading (class<2 counts 0), index
+                # 2 = CORRECTED law for trait-dead races (0x39b3a: class==1 +1
+                # unconditional, barren +0). tSYSSCR-18 runs the script twice,
+                # T17_LAW=0 (reproduce the banked numbers) and T17_LAW=2.
+                # Trait leg selector, per COLONISER (tSYSSCR-18 F6: row base
+                # fixed to 0x12e16, so this now selects the real ability).
+                mode = 3 if a["traits"].get(o) == 2 else LAW
                 trait_hist[(o, a["traits"].get(o))] += 1
                 if not others:
                     # every planet owned -> argmax test impossible; count only
@@ -187,6 +225,13 @@ def main():
                 if len(owned) == 1:
                     am = argmax(slots, mode, avail)
                     t1["total"] += 1
+                    # tSYSSCR-18: per-owner split -- the trait leg is LIVE only
+                    # for ability 2 (SA_BuildOnBlack); owner 0 measured ability
+                    # 19/0/20 (dead), owner 1 measured ability 2 (LIVE, 838
+                    # save-star pairs, scripts/tSYSSCR18_traitbase.py).
+                    t1[f"total_abil{a['traits'].get(o)}"] += 1
+                    if am == owned[0]:
+                        t1[f"match_abil{a['traits'].get(o)}"] += 1
                     if am == owned[0]:
                         t1["argmax_match"] += 1
                     elif slots[owned[0]]["score"][mode] == slots[am]["score"][mode]:
