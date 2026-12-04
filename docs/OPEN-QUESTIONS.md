@@ -439,6 +439,37 @@ star 13 item 0 cell 5'). Full scripts/ sweep: tPROJNONE was the ONLY fixture
 grepping an orbit numeral (research.md S20 witness-health law applied
 proactively, not after rot). Row status UNCHANGED (D3
 adjudication pending; this closes the queued (B) delta, not the row).
+tSYSSCR-17 2026-12-04 (zero capture; docs/re/income-law.md S-TSYSSCR17 +
+_wip_tSYSSCR17.md): THE tSYSSCR-16 COLONISED-ORBIT NAMED NON-PORT CLOSED AS A
+CITED LAW — the vendor draws NOTHING; FUN_004105c (0x4105c..0x411fe, banked
+disasm) picks the target PLANET at LAUNCH: among the star's unowned records
+([planet+0x57]==0xff) ARGMAX of FUN_0039b28 terrain score ([rec+0x10] slot
+byte0: class>=2 -> +2, else +1 iff race trait [row+0x19d]==2 — trait byte 0
+on ALL 5 observed races -> leg dead, score = 2x rich-cell count), ties ->
+lowest orbit index (0x4110d jbe), threshold 30 halved to 15 off-own-star
+(0x41118/0x411df shr/0x411ec jbe), alliance-owns-star guard 0x4107c..0x410c5;
+arrival 0x41ce3..0x41d7b just consumes transport+0x5e (owner store 0x41d64,
+pop:=2 0x41d5e, CB picker 0x41d7b = t41 law). VALIDATED end-state (score
+reads only static terrain bytes): 1147 saves, singleton non-home owned planet
+== argmax 4144/4182 = 99.1%, AI races ZERO strict misses, 38 mismatches =
+ONE human override replayed (bank-play Zoroaster, orbit0 score4 vs orbit1
+score10, saves 41..60); multi-planet end-state sets match greedy top-m only
+892/2568 (arrival contention 0x41ce6 abort + conquest + human picks — honest
+negative: sequence needs per-turn captures, corpus has NONE: all 872
+255->owner deltas sit on each run's FIRST save transition, pass-2 histogram
+is a materialisation artefact). BRANCH VERDICT: (a) always-orbit-0 REFUTED
+(orbit0 == argmax 2441/4182 = 58.4% -> port's record-0 default names the
+wrong planet ~42% of colonised non-home stars); (b) lowest-vacant REFUTED
+(gapped owned sets (1,3)x1692, (0,2)x900); (c) uniform draw REFUTED (no draw
+site on the path); (d) multi-planet-per-star is the corpus SHAPE (61.4% of
+non-home owned stars, gapped). PORT NOT WIRED (named non-port REFINED, cost
+measured not assumed): argmax needs per-ORBIT terrain counts; port models
+ONE PlanetState per star (cellClasses seeded per star, campaign.cpp
+~:235-265) — wiring = per-orbit terrain model, its own task. colonisedOrbit
+comment now cites S-TSYSSCR17 (comment-only, zero behaviour delta, no pins
+changed; suite unchanged 753/0). Scripts tSYSSCR17_colonycensus.py /
+tSYSSCR17_land2.py / tSYSSCR17_argmax_endstate.py; verdicts
+work/tSYSSCR17_*.out/.json. Row status UNCHANGED (D3 adjudication pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

@@ -2985,4 +2985,91 @@ determinism per seed + cross-seed variation; naming roman(k+1) + status/sysview
 row keys agree with colonisedOrbit; wiring text-pins). Mutation
 scripts/tSYSSCR16_mutate.py (M1 draw dropped->0, M2 wrong modulus (star count
 -> domain violations), M3 accessor pinned 0, M4 statuslist wiring, M5 sysview
-wiring, M6 notice-goto wiring, M7 both campaign event-name sites).
+wiring M6 notice-goto wiring, M7 both campaign event-name sites).
+
+## S-TSYSSCR17 — COLONISED-ORBIT INDEX LAW CITED: TERRAIN-ARGMAX, NOT A DRAW
+(tSYSSCR-16 residual CLOSED AS A LAW; port delta DEFERRED — see PORT below,
+2026-12-04)
+
+The tSYSSCR-16 named non-port ("colonised non-home stars keep record 0, the
+vendor colonisation path draws no orbit index") is now REPLACED by a cited
+mechanism: the vendor draws NOTHING — it picks the target planet record at
+LAUNCH time by argmax of a terrain score. Cited chain (work/r331_disasm.txt,
+banked disasm, no Ghidra spin):
+
+  ARRIVAL (does NOT choose the orbit): 0x41ce3 reads the target planet record
+    pointer straight out of the transport record `[transport+0x5e]`, aborts if
+    `[planet+0x57] != 0xff` (already owned), then on transport type 3
+    (0x41cf9): 0x41d2f call 0x49768(planet,0) planet-count, 0x41d57 call
+    0x496e4 (remove from star list), `mov al,[edi]` carrier owner ->
+    0x41d64 `mov [ecx+0x57],al` OWNER ASSIGNMENT (record+0x57 == name+0x33,
+    the owner-byte pitfall in S6g), pop := 2 at 0x41d5e (`WORD[ecx+0x42]=2`,
+    == the t41/t42 ported settlement law), CB picker 0x38818 at 0x41d7b.
+  TARGET CHOSEN AT LAUNCH: transport+0x5e is written at 0x40228 from the
+    return of FUN_004105c (sole call site 0x4021b).
+  FUN_004105c 0x4105c..0x411fe: guard 0x4107c..0x410c5 — if ANY other race
+    with relation byte `[state+0x1c0 + r*stride]==3` (ALLIANCE) owns the star
+    (`[esi+0x14]` bit r) return 1 = do not colonise an ally's system. Loop
+    0x410e3..0x41116 over the star's planet list `[esi+0x46 + i*4]`,
+    count `[esi+0x5a]`: candidate iff `[planet+0x57]==0xff` (unowned) AND
+    `FUN_0039b28(planet, ebp)` STRICTLY > best (`0x4110d jbe` skips equals ->
+    FIRST/lowest-index argmax wins ties). Threshold WORD[esp+0xc] = 30
+    (0x41118), halved to 15 by `shr` at 0x411df on the branch taken when the
+    owner does NOT already own the star (owner-bit test 0x4112f); accept iff
+    best > threshold else return 0 = no target (0x411ec jbe).
+  FUN_0039b28 0x39b28..0x39b69 (THE SCORE): walk the planet slot array
+    `[rec+0x10]`, count WORD `[rec+0x18]`, per slot dword byte0 = TERRAIN
+    CLASS (S6g slot shape): `class >= 2 -> +2`; else `+1 only if ebp != 0`.
+    ebp comes from 0x410d1 `setne al` on `[race_row+0x19d] != 2` then `dec`
+    -> ebp = -1 (leg live) iff trait byte +0x19d == 2, else 0 (leg dead).
+
+MEASURED (scripts/tSYSSCR17_argmax_endstate.py, 1147 saves = last save of
+every banked run + both r1ad checkpoint chains; end-state validation because
+the score reads ONLY static terrain bytes):
+  * trait byte +0x19d == 0 for EVERY owning race (races 0..4) in every save
+    analysed -> the +1 leg is DEAD for all observed races: score = 2 x (cells
+    with class >= 2), i.e. a pure rich-terrain count.
+  * T1 (owner holds EXACTLY ONE planet at a NON-home star = first
+    colonisation; candidate set = own + still-unowned): the owned planet IS
+    the argmax with lowest-index tie-break in 4144/4182 = 99.1%. The 38
+    strict mismatches are ONE HUMAN decision (race 0) replayed across saves
+    41..60 of the bank-play-20261111 lineage dirs (star Zoroaster, scores
+    orbit0=4 vs orbit1=10 — 42.sav appears in 7 lineage dirs): a human
+    overrode the AI chooser, NOT a law violation. AI races (1..4): ZERO
+    strict T1 mismatches (mismatch counter keyed by (run-family, star, race):
+    every entry has race 0).
+  * T2 (owner holds m>=2 planets): owner set == greedy top-m under the same
+    tie-break in 892/2568 = 34.7% — the SINGLE-colonisation law does not
+    explain multi-planet end states (arrival contention aborts a pre-picked
+    target at 0x41ce6 when claimed first, conquest re-assigns, humans pick
+    by hand). Honest negative banked: multi-planet SEQUENCE needs per-turn
+    captures the corpus does not contain.
+  * T3 (port cost): orbit 0 IS the argmax in only 2441/4182 = 58.4% of the
+    singleton cases -> the port's `colonisedOrbit()==0` default names the
+    wrong planet in ~42% of colonised non-home stars.
+
+CENSUS (branch discrimination from the assignment): scripts/
+tSYSSCR17_colonycensus.py (5141 saves) + tSYSSCR17_land2.py (delta census).
+Branch (a) always-orbit-0 REFUTED (58.4%); branch (b) lowest-vacant REFUTED
+(gapped owned sets exist: (1,3) x1692, (0,2) x900 in the pass-1 census);
+branch (c) uniform DRAW REFUTED (no draw site exists anywhere on the
+0x4021b/0x4105c path — the chooser is a deterministic argmax); branch (d)
+colonies-fill-every-orbit is the SHAPE the corpus shows (61.4% of non-home
+owned stars hold MULTIPLE planets, np hist 1..5 all populated) but the
+LANDING ORDER is the argmax, not a fill rule. The delta census could NOT
+observe landings: all 872 255->owner transitions in the corpus sit on a run's
+FIRST save transition (turn 0 -> 1086/1254/1255 — captures are short), so no
+mid-game landing event exists to time (honest negative; the pass-2 orbit
+histogram is a materialisation artefact and must NOT be cited as a law).
+
+PORT: NOT WIRED THIS ITERATION, named non-port REFINED (not left vague): the
+argmax needs per-ORBIT terrain class counts; the port models ONE PlanetState
+per star (campaign.h `planets_[star]`, cellClasses seeded per STAR by the
+t36/capBase draw loop at campaign.cpp ~:235-265), so the other orbits of a
+star have no terrain to score. Wiring = giving PlanetState per-orbit cell
+classes (a mapgen change touching the tPL-D1 size/row + capBase seeding
+chain), which is a task of its own. `colonisedOrbit()` keeps returning 0 and
+its comment now cites THIS section; the display consequence (wrong planet
+name for ~42% of colonised non-home stars) is quantified above, so the cost
+of the abstraction is measured rather than assumed.
+

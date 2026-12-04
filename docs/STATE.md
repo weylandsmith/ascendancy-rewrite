@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T13:40
+updated: 2026-12-04T09:45
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,54 +233,94 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-17 (D38 ITEM 7 CONTINUATION — OFFLINE-FIRST QUEUE):
-COLONISED-ORBIT INDEX LAW — THE ONE NAMED NON-PORT tSYSSCR-16 LEFT OPEN.
-tSYSSCR-16 ported the HOME-orbit draw (0x239af k = rng % nplanets, gated on
-the home-owner join; consumer 0x23aaa..0x23af1 gives the k-th record the
-tPL-D1 spec tables — income-law.md S-TSYSSCR16) but LEFT the COLONISED-star
-orbit index at record 0, because the 0x238e6..0x23dfc setup loop draws k ONLY
-for home stars (gate `test ecx,ecx / jl 0x239c9`). The open question is the
-MID-GAME colonisation writer: when a colony ship settles a star, WHICH planet
-record of that star gets the owner byte (planet record +0x33)? Offline census
-route (no capture needed, locators already banked): reuse
-scripts/tSYSSCR13_homeorbit.py scaffolding (r1_sav_scan/r1_slot/r270_homeplace
-.chain; planets u32[5] @ base(k)+0x46+H, H = B - 0x1BF450; owner byte +0x33)
-over the banked save corpus and count, for every NON-home owned star with
->=2 owned planets, the SET and the LOWEST/HIGHEST orbit index per owner —
-predictions to discriminate: (a) always the lowest free orbit -> the port's
-record-0 default is nearly right (differs only when orbit 1 is taken);
-(b) lowest-vacant (fills gaps) -> port needs a first-free rule; (c) uniform
-random -> a draw law like the home one; (d) all-owned (colonies fill every
-orbit) -> the port's ONE-planet-per-star model is the named abstraction and
-the index question is moot. Report the census + which branch fires; if (a)/(b)
-is cited, wire first-free/lowest in ONE place (Campaign::colonisedOrbit +
-seedColonyBaseColony) with pins; if (c), the draw needs its own cited site
-before any wire; if (d), close as model-abstraction with the census numbers.
-WHY THIS ORDER: it is the residual THIS iteration created (tSYSSCR-16 named it
-in income-law.md S-TSYSSCR16 + the colonisedOrbit comment), it is fully
-offline (rig down pending D41), and it is the last open piece of the
-home/colonisation placement family (t295 star law CLOSED, tPL-D1 size/row
-CLOSED, 0x239af orbit CLOSED this iteration).
-FALLBACK (if the corpus has NO multi-planet owned star — the census cannot
-discriminate): close the colonised-orbit index as a NAMED NON-PORT with the
-zero-sample honest negative banked, then take the OQ-SYSSCR S4 seam audit
-(what remains besides S1/S2/S5 capture-gated seams) or the OQ-019 named
-blocker write-up (hull+gizmo inventory needs a runtime read path — likely a
-BLOCKED.md entry, not a landing).
-DO NOT: re-measure the home-orbit law (tSYSSCR-13(B) MEASURED + tSYSSCR-16
-PORTED — 7/7 mutation-verified, do not re-litigate); re-walk Phase-Bomb
-residue-1 (CITED-DEAD, D2-c pending); re-open S6 (CLOSED+PORTED), the item-36
-terraform branch (CLOSED+PORTED tSYSSCR-13), or the item-35 x3 leg
-(CLOSED+PORTED tSYSSCR-14); re-litigate the 0x17 shipyard design branch as
-'part of x3' (separate branch, OQ-019-owned); start S1/S5 (user-capture-gated);
-launch tADJ-BRANCH (wake trigger NOT fired: playcap byte-exact
-10,512,108,087 B / 2026-11-26 00:30:25, no USER: line after the 2026-11-15 D11
-batch, rig down pending D41). If a USER ruling or new playcap lands
-mid-session, that outranks this list.
-DO NOT: re-fix the research witnesses (tSYSSCR-15) or re-fix
-tPROJNONE_witness.sh's orbit-name anchor (tSYSSCR-16 relaxed it to the star
-BASE name and re-ran VERDICT PASS — witness-health law research.md S20:
-fixtures match advertised coordinates/base names, never derived numerals).
+NEXT tSYSSCR-18 (D38 ITEM 7 CONTINUATION — OFFLINE-FIRST QUEUE):
+WIRE THE COLONISED-ORBIT ARGMAX (the tSYSSCR-17 law): colonisedOrbit()
+currently returns 0 for non-home stars; S-TSYSSCR17 cited the vendor law
+(FUN_004105c argmax of FUN_0039b28 terrain score, lowest-index tie-break,
+threshold 30/15, alliance guard) and MEASURED the port's record-0 default
+names the wrong planet in ~42% of colonised non-home stars (2441/4182 orbit-0
+== argmax). Wiring needs PER-ORBIT TERRAIN the port lacks: PlanetState +
+cellClasses are seeded per STAR (campaign.cpp ~:235-265, t36/tPL-D1 chain),
+while the vendor draws size rng%5 + row rng%11 PER PLANET RECORD (0x23a86/
+0x23a97, cited in S-TSYSSCR16 context) for ALL planets of every star.
+TASK SCOPE: (1) port per-orbit size/row draws for non-home planets (the
+0x23a86..0x23a97 draws already run per star-record in the vendor loop —
+port them per planet on the isolated homeLcg_/worldLcg_ stream per the t295
+DRAW-LAW precedent; stream position stays named non-port); (2) terrainScore
+(score = 2*count(class>=2) + (trait? count(class<2) : 0); trait byte +0x19d
+== 0 on ALL observed races -> score = 2x rich-cell count, keep the trait leg
+data-driven not hardwired); (3) colonisedOrbit(star) = argmax over the
+star's planets with lowest-index tie-break, threshold-gate NOT ported for
+display (display shows WHERE the colony is, the gate decides WHETHER to
+colonise — note the distinction in the comment); expansionPhase claim path
+unchanged (port models one PlanetState per star; the orbit index is a
+DISPLAY/naming concern today — statuslist/sysview/notice-goto consumers from
+tSYSSCR-16); (4) PINS: argmax law table (hand-built cellClasses -> expected
+orbit), tie-break lowest-index, home-star orbit still drawn k (tSYSSCR-16
+pins must stay green), mutation campaign. VALIDATION: re-run
+scripts/tSYSSCR17_argmax_endstate.py logic against the PORT (same law, port
+terrain) is NOT possible (terrain draws are stream-position-dependent —
+compare DISTRIBUTIONS not identities: port argmax-orbit distribution over
+seeds vs vendor 58.4% orbit-0 baseline is the acceptance signal, plus the
+law-table pins). WHY THIS ORDER: it is the direct delta tSYSSCR-17 unlocked
+(the cited chooser was the blocker; the cost of NOT wiring is now measured);
+it is fully offline (rig down pending D41). FALLBACK (if the per-orbit draw
+port destabilises the seeded mapgen byte-identity gates — gate 3l): land the
+law as a REFINED named abstraction (comment cites S-TSYSSCR17 + measured
+42% naming cost) and take the OQ-SYSSCR S4 seam audit (what remains besides
+S1/S2/S5 capture-gated seams) instead.
+DO NOT: re-measure the home-orbit law (tSYSSCR-13B/16 CLOSED) or the
+colonisation chooser law (tSYSSCR-17 S-TSYSSCR17 cited + 99.1% validated —
+do not re-litigate); re-run the corpus censuses (scripts banked, verdicts in
+work/tSYSSCR17_*.out); re-litigate branches (a)/(b)/(c) (all REFUTED with
+numbers in S-TSYSSCR17); re-fix research witnesses (tSYSSCR-15) or the
+tPROJNONE anchor (tSYSSCR-16); start S1/S5 (user-capture-gated); launch
+tADJ-BRANCH (wake trigger NOT fired: playcap byte-exact 10,512,108,087 B /
+2026-11-26 00:30:25, no USER: line after the 2026-11-15 D11 batch, rig down
+pending D41). If a USER ruling or new playcap lands mid-session, that
+outranks this list.
+
+LANDED tSYSSCR-17 2026-12-04 (D38 QUEUE ITEM — COLONISED-ORBIT INDEX LAW
+CITED; PORT DELTA DEFERRED WITH MEASURED COST). (1) THE LAW (banked disasm,
+no Ghidra spin): the vendor draws NOTHING for colonised orbits. Arrival
+0x41ce3..0x41d7b consumes the target planet pointer from transport+0x5e
+(owner store 0x41d64 [ecx+0x57]=al; pop:=2 0x41d5e; CB picker 0x41d7b = the
+t41 law; abort 0x41ce6 if already owned). The TARGET was chosen at LAUNCH:
+0x40228 stores FUN_004105c's return; FUN_004105c (0x4105c..0x411fe) =
+alliance-owns-star guard (0x4107c..0x410c5) + ARGMAX over unowned planet
+records of FUN_0039b28 terrain score, ties -> lowest orbit index (0x4110d
+jbe), accept iff best > threshold 30 / 15-off-own-star (0x41118/0x411df
+shr/0x411ec jbe). FUN_0039b28 score = per slot dword byte0 (terrain class):
+class>=2 -> +2, else +1 iff trait leg live; trait leg DEAD for all observed
+races (race-row +0x19d == 0 in every save, races 0..4) -> score = 2 x rich-
+cell count. (2) MEASURED (scripts/tSYSSCR17_argmax_endstate.py, 1147 saves):
+singleton non-home owned planet == argmax 4144/4182 = 99.1%; AI races ZERO
+strict misses; all 38 mismatches = ONE human override replayed (bank-play
+Zoroaster orbit0 score4 vs orbit1 score10, saves 41..60 across lineage
+dirs). Multi-planet end-state sets match greedy top-m only 892/2568 —
+arrival contention/conquest/human perturbations; multi-planet SEQUENCE not
+derivable offline (honest negative). (3) CENSUS BRANCH VERDICT (scripts/
+tSYSSCR17_colonycensus.py 5141 saves + tSYSSCR17_land2.py delta census):
+(a) always-orbit-0 REFUTED (orbit0==argmax only 2441/4182 = 58.4% -> port
+record-0 misnames ~42% of colonised non-home stars); (b) lowest-vacant
+REFUTED (gapped owned sets (1,3)x1692, (0,2)x900); (c) uniform draw REFUTED
+(no draw site on the path); (d) multi-planet-per-star is the corpus SHAPE
+(61.4% of non-home owned stars hold >=2 planets). NEGATIVE CONTROL: the
+delta census found NO genuine mid-game landings — all 872 255->owner
+transitions sit on a run's FIRST save transition (short captures); the
+pass-2 orbit histogram is a materialisation artefact, banked as such.
+(4) PORT: comment-only delta — colonisedOrbit comment now cites S-TSYSSCR17
+(zero behaviour change, suite unchanged 753/0 pending gate); wiring needs
+per-orbit terrain (port models ONE PlanetState/star) -> NEXT ACTION
+tSYSSCR-18. (5) LEDGER: OQ-016 row block appended, status UNCHANGED (D3
+adjudication pending). Law docs/re/income-law.md S-TSYSSCR17 +
+_wip_tSYSSCR17.md F0-F3. Verdicts work/tSYSSCR17_{census,land2,land2_analyse}
+*.{out,json}. GATE/LEDGER results in the commit message.
+DO NOT (carry-overs still standing): re-walk Phase-Bomb residue-1
+(CITED-DEAD, D2-c pending); re-open S6 (CLOSED+PORTED), the item-36 terraform
+branch (CLOSED+PORTED tSYSSCR-13), the item-35 x3 leg (CLOSED+PORTED
+tSYSSCR-14), or the 0x17 shipyard design branch as 'part of x3' (separate
+branch, OQ-019-owned).
 
 LANDED tSYSSCR-16 2026-12-04 (D38 QUEUE ITEM — HOME-ORBIT NAMING DELTA
 CLOSED AS A PORT, branch (a): THE DRAW ORDER PROVED CITABLE, so the honest-

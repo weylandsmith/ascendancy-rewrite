@@ -331,9 +331,16 @@ public:
                    ? homeOrbit_[owner] : 0;
     }
     // The index of the star's colonised planet RECORD for display: the drawn
-    // home orbit on an owner's home star, else 0 (colonisation lands on an
-    // orbit index the vendor path never draws for non-home stars — NAMED
-    // NON-PORT, the vendor colonisation orbit choice is unmeasured).
+    // home orbit on an owner's home star, else 0. NAMED NON-PORT (tSYSSCR-17,
+    // docs/re/income-law.md S-TSYSSCR17): the vendor colonisation orbit is
+    // NOT a draw — FUN_004105c picks the target planet at LAUNCH by argmax of
+    // the terrain score FUN_0039b28 (2/cell class>=2; trait leg dead: race
+    // byte +0x19d==0 on all 5 observed races), lowest-index tie-break, end-
+    // state validated 4144/4182 = 99.1% (AI races 0 misses; 38 mismatches =
+    // one human override replayed). Record 0 matches the argmax in 58.4% of
+    // colonised non-home stars; wiring the argmax needs per-ORBIT terrain
+    // counts the port's one-PlanetState-per-star model does not carry
+    // (deferred task; display-naming cost measured, not assumed).
     int colonisedOrbit(int star) const {
         for (size_t o = 0; o < homeStar_.size(); ++o)
             if (homeStar_[o] == star)
