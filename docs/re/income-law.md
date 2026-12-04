@@ -2857,3 +2857,85 @@ confound. Home-STAR census re-run clean: distinct 46/46, own-byte exact
 PORT DELTA NAMED NOT LANDED: the port's home planet is always orbit I
 (planets_[0]); the orbit index carries zero sim surface under the per-star
 PlanetState model (naming-only) — queued candidate, no gameplay effect.
+
+## tSYSSCR-14 — AUTOMATION x3 COST LAW CLOSED + WIRED (2026-12-04)
+
+S8's sentence "FUN_000394d8 ... item 23 (Ship) costing the ship-design value
+(FUN_000396cc/FUN_0a41c) and TRIPLED when the queried cell == +0x52"
+CONFLATED two separate branches of the resolver. CORRECTED (verbatim bytes,
+work/r331_disasm.txt 0x394d8..0x39556, work/ascend_restored.bin file offset
+0x394d8 == VA, verified byte-for-byte this session):
+
+  0x394d8 FUN_000394d8(eax = planet record, edx = slot index)
+    0x394e4 eax := 0xffff (default return)
+    0x394e9 if (slot == 0xffff) -> 0x39553 return 0xffff   [free slot]
+    0x394f4 bl := BYTE[[rec+0x10] + slot*4 + 1]            [ITEM ID AT SLOT]
+    0x394f8 if (bl == 0xff) -> 0x39553 return 0xffff
+    0x394fd if (bl == 0x17) SHIP BRANCH: FUN_000396cc(rec,slot) -> rec;
+            [rec+0x58]==2 -> ax := WORD[rec+0x77] (0x39516)
+            else FUN_000396cc + FUN_0004a41c (design cost); jmp 0x39545
+    0x3952c else ax := WORD[itemIdx*0x14 + 0x73e48]        [TABLE COST u16]
+    0x39545 cmp bl, 0x23          <-- 35 = AUTOMATION, NOT Ship (0x17)
+    0x39548 jne 0x39553
+    0x3954a cmp si, WORD[ecx+0x52]      (edx arg == pending-slot word)
+    0x3954e jne 0x39553
+    0x39550 imul eax, eax, 3            <-- x3
+    0x39553 return
+So: item 23 Ship gets the DESIGN cost and is NEVER tripled (the 0x17 branch
+jumps into 0x39545 where cmp bl,0x23 fails). Item 35 AUTOMATION gets the
+TABLE COST TRIPLED. Item index 35 == Automation is cited by the vendor help
+mapping (extracted/ascend00/planhelp.txt:797 "#Automation" -> "help
+plitem35", neighbours #Endless^Party->plitem33 / #Scientist^Takeover->
+plitem34 / #Terraforming->plitem36) and by the planitem.txt row order
+(row 35 "Automation 0 0 0 0 1 1 51 0 255" -> COST 1). Vendor Automation
+build therefore costs 3 INDUSTRY / 3 INDUSTRY-DAYS where the raw table says 1.
+
+CALL-SITE CENSUS IS EXHAUSTIVE (`grep -c "call 0x394d8" work/r331_disasm.txt`
+== 6): 0x390a3 completion gate (bl := [rec+0x54] pending item, edx :=
+[rec+0x52]); 0x39573 FUN_00039558 days helper (bl := [rec+0x54], dx :=
+[rec+0x52]); 0x3bf78 and 0x3c669 planet-window paint (ebx preloaded 0xff,
+edx = hovered slot, BOTH gated on hovered == [rec+0x52]); 0x3dd8b status-list
+row (al := byte1 of the PENDING slot, edx := [rec+0x52]); 0x3e08f the "No
+progress is being made" line (0x3e06d skips unless that slot's word2 == 0, so
+bl stays 0xff and the x3 leg cannot fire). EVERY site passes edx == [rec+0x52]
+=> the `cmp si,[ecx+0x52]` equality is SATISFIED BY CONSTRUCTION everywhere:
+the resolver only ever prices the PENDING slot. The statuslist.cpp seam note
+"needs the +0x52 slot-word equality state" was a MISLABEL — +0x52 is the
+planet-record pending-slot word (port analog pendingCell, shipped tPLACE-1),
+not a per-slot word, and no per-slot word vector is needed.
+
+word2 |= 2 (0x3920d, the item-35 COMPLETION write) HAS NO CONSUMER: all 27
+slot-word2 accesses in the image read bit0 (`xor ah,ah; and al,1` at 0x38679
+0x3869e 0x38d5a 0x38d95 0x38dd0 0x39ae5 0x4ad87 0x509ab), the upper byte
+(charge count) at 0x396f2/0x397fa, or the whole word != 0 at 0x3e06d; writers
+are 0x21f37/0x391ce (=0), 0x3895e (=1), 0x389aa (|=count<<8), 0x3920d (|=2),
+0x3928b (|=shield<<8), 0x3ca2c (and 0xfe), 0x35cd6 (byte=dl). NO bit1 test
+exists -> the Automation word2|=2 is DEAD STATE, same class as the T271 S4
+shield byte. The tSYSSCR-13 "item-35 needs per-SLOT word state" deferral is
+RETIRED by these two censuses: the live Automation law is the x3 COST leg,
+keyed on the pending item id, which the port already models.
+
+AI NEVER SEES THE x3: the selector FUN_0003f130 candidate rows are surface
+0..21 ([0x73e3c]==22 bound, 0x3f535) plus the named special legs 0x3f7eb
+(item 22), 0x3f837 (23 Ship), 0x3f909 (25), 0x3f997 (24); item 35 is never
+AI-ordered, and the selector's 70-day abort test 0x3f6eb reads the RAW table
+word (0x3f6d8 mov dx,[itemIdx*8+0x73e48]) — never 0x394d8. The x3 is a
+human-order-only pricing law.
+
+PORT WIRING (tSYSSCR-14, game::buildCostWord(tableCost,item) = item==35 ?
+3*cost : cost, one definition = mutation anchor): the completion gate
+buildPhase `ps.buildAcc >= buildCostWord(pend->cost, ps.pendingItem)` (vendor
+0x390a3 compares the ACCUMULATOR against the resolver RESULT, so the x3 is
+BEHAVIOURAL: 3 turns at IND 1, not display-only) + the three days readouts
+(planetview statusDays <- vendor 0x5080d->0x39558; ui.cpp status-list row <-
+0x3dd8b; indpopups PlInd KEY-1 <- 0x3dd17 body; projbox projectBoxDays <-
+0x3cfa6->0x39558). NOT wired: ship-launch cost legs (item 23 = the 0x17
+design branch) and the AI selector 70-day abort (raw table word). SEAM
+TPLB2-A CLOSED on the x3 half (the 0x17 ship-design half stays out of scope:
+the port never queues item 23 as a planet project). Pins
+tests/test_automation_tsysscr14.cpp x4 (law fn value table incl the NOT-x3
+ids 23/36/38/34; completion-gate turn count; the three display seams against
+a LITERAL 3*COST expectation with a discriminating-fixture guard; wiring
+text-pins). Mutation scripts/tSYSSCR14_mutate.py (M1 law passthrough, M2 x3
+every item, M3 wrong id 36, M4 gate wiring dropped, M5-M8 each display-site
+wiring dropped).

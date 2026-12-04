@@ -378,6 +378,36 @@ all-turns P4 skew was the colonisation confound mine[0]=lowest owned orbit;
 NOT LANDED: port home planet is always orbit I (planets_[0]); orbit index
 has zero sim surface under the per-star PlanetState model (naming-only
 delta) — queued candidate. Row status UNCHANGED (D3 adjudication pending).
+tSYSSCR-14 2026-12-04 (zero capture; docs/re/_wip_tSYSSCR14.md F0-F8 +
+income-law.md tSYSSCR-14 block): THE ITEM-35 x3 DEFERRAL RETIRED — WIRED.
+tSYSSCR-13's deferral ('needs per-SLOT word state') rested on a misread, now
+measured out: the 0x39545 leg keys on bl == 0x23 == 35 == AUTOMATION at the
+PRICED SLOT (bl = slot item-id byte, loaded 0x394f4), and the
+`cmp si,[ecx+0x52]` guard is SATISFIED AT ALL SIX CALL SITES of FUN_000394d8
+(0x390a3 completion, 0x39573 days, 0x3bf78/0x3c669 gated hovered==pending,
+0x3dd8b status row, 0x3e08f bl:=0xff leg-inert) — the resolver only ever
+prices the PENDING slot, so the port's pendingItem IS the guard; no slot-word
+vector needed. word2|=2 (0x3920d completion write) has ZERO consumers (all
+27 slot-word2 readers take bit0 / the charge byte / whole-word != 0) — DEAD
+STATE, same class as the T271 S4 shield byte. S8's 'item 23 (Ship) ...
+TRIPLED' in income-law.md was a 0x17/0x23 conflation, CORRECTED there: Ship
+takes the separate 0x17 design branch (design-pointer state, OQ-019-owned)
+and is never tripled. WIRED game::buildCostWord(cost,item)= item==35 ? x3 :
+cost at FIVE cited sites (completion gate 0x390a3; planetview 0x5080d,
+status-list row 0x3dd8b, PlInd KEY-1 0x3dd17->0x3dd8b = SEAM TPLB2-A CLOSED
+for the x3 half, projbox 0x3cfa6 days); NOT wired with reason: ship-launch
+budget (0x17 branch), AI 70-day abort 0x3f6d8 (reads RAW table word),
+shopping-list price column (prices the not-yet-pending item), 0x3e08f
+'No progress' row (bl preset 0xff). PINS test_automation_tsysscr14 x4
+(law-fn value table; completion-gate TURN COUNT at IND 1..2 vs tick-1
+passthrough; three display seams vs literal 3*COST with discriminating-
+fixture guard; wiring text-pins), suite 744->748/0, MUTATION 8/8 CAUGHT
+(scripts/tSYSSCR14_mutate.py, verdict work/r1/tSYSSCR14_mutate.out,
+AFTER-RESTORE GREEN, five touched files md5-verified). HONEST NEGATIVE:
+ZERO vendor witnesses of an item-35 completion exist corpus-wide (t271
+census: item 35 in ZERO slots of 1074 saves) — this wire is LAW-DRIVEN from
+the cited branch tables + the exhaustive 6/6 call-site census, NOT
+witness-driven. Row status UNCHANGED (D3 adjudication pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

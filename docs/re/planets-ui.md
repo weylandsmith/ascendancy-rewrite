@@ -323,7 +323,10 @@ status painter/click branch. Laws, all cited in statuslist.h headers:
   "No Project" (#141) + "   (No Free Population)" (#142, THREE leading spaces,
   appended iff pop==used, 0x508da).
 - DAYS LAW = FUN_0x47010 verbatim shape: ind<=0 -> 0xffff sentinel, else
-  (cost-acc-1)/ind+1. Automation x3 leg (FUN_0x394d8) NOT modelled — named seam.
+  (cost-acc-1)/ind+1. Automation x3 leg (FUN_0x394d8) NOT modelled — named seam
+  [SUPERSEDED tSYSSCR-14 2026-12-04: the x3 leg IS modelled — item 35 at the
+  priced slot triples cost before 0x47010; game::buildCostWord; the 0x17 ship
+  design branch stays unmodelled. See income-law.md tSYSSCR-14 block].
 - MEMBERSHIP t249 law (owner==player planets only); HEADER = #151 via
   planetwin::formatPlanetHeader (t248 PROOF 3 maintained counter); row pitch 112
   + three visible rows MEASURED on work/screens/t3/planets_header_t1086_after_open.png
@@ -914,7 +917,11 @@ rightmost panel at the top of this screen is the Current Project area."
 - THE NUMBER [verified 0x39558 -> 0x394d8 -> 0x47010]: IND := WORD[PL+0x44],
   acc := WORD[PL+0x50]; cost := WORD[0x73e48 + item*40] (COST u16@+8; the
   0x394d8 0x17-shipyard and 0x39545 Automation-x3 legs stay named unmodelled
-  seams, inherited from t402); FUN_0x47010: IND <= 0 -> 0xffff, else
+  seams, inherited from t402) [SUPERSEDED for the x3 leg tSYSSCR-14 2026-12-04:
+  0x39545 `cmp bl,0x23 / imul eax,3` is item 35 AUTOMATION and the guard holds
+  at all 6 call sites -> WIRED as game::buildCostWord; the 0x17 shipyard design
+  branch stays unmodelled (needs OQ-019 design-pointer state); income-law.md
+  tSYSSCR-14 block carries the 6/6 call-site census]; FUN_0x47010: IND <= 0 -> 0xffff, else
   (cost-acc-1)/IND + 1 == ceil((cost-acc)/IND) — AND NEW: 0x47029..0x4702e
   `cmp eax,1 / jge / mov eax,1` CLAMPS the result to >= 1 (the port's
   labelled clamp-at-0 in statusDays was refuted; pinned both ways).

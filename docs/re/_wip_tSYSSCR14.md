@@ -176,3 +176,36 @@ TRIPLED. The cmp si,[ecx+0x52] is a tautology-guard at every site
 ## REFUTED t271 amendment: the "needs per-SLOT word state" deferral is
 ## RETIRED by F4+F5 (equality tautological at all 6 sites; bit-1 consumer
 ## census = ZERO of 27 word2 sites); reopen-(a) already satisfied t13.
+
+## F8 — LANDED + MUTATION 8/8 (2026-12-04)
+WIRED: game::buildCostWord(tableCost,item) (campaign.cpp, single definition
+= mutation anchor; item==kAutomationItem(35) ? cost*3 : cost) at FIVE cited
+sites: buildPhase completion gate (vendor 0x390a3), planetview statusDays
+(0x5080d->0x39558), ui.cpp status-list row (0x3dd8b), indpopups PlInd KEY-1
+(0x3dd17->0x3dd8b; SEAM TPLB2-A CLOSED for the x3 half), projbox
+projectBoxDays (0x3cfa6->0x39558). NOT wired (with reason): ship-launch cost
+(campaign.cpp ship budget — item 23 takes the separate 0x17 design branch,
+x3 unreachable), the AI selector 70-day abort (0x3f6d8 reads the RAW table
+word), the project-list price column (shopping list prices the not-yet-
+pending item), 0x3e08f "No progress" row (bl preset 0xff -> leg cannot fire).
+PINS tests/test_automation_tsysscr14.cpp x4 (suite 744->748/0): P1 law-fn
+value table (35 -> x3; 23/36/38/34/-1 passthrough); P2 COMPLETION-GATE turn
+count (order 35 at IND 1..2 -> still armed after tick 1, completes at
+ceil(3*cost/IND); a passthrough gate completes on tick 1); P3 the three
+display seams vs a LITERAL 3*COST expectation with a discriminating-fixture
+guard (table-days != x3-days at the fixture's acc/ind); P4 wiring text-pins
+(gate expression + fn body + all four display sites).
+MUTATION scripts/tSYSSCR14_mutate.py (work/r1/tSYSSCR14_mutate.out): PRE-
+FLIGHT GREEN, 8/8 CAUGHT — M1 law passthrough (P1/P3/P4), M2 x3-every-item
+(P1/P2-via-campaign_build_queue_law_oq016/P4), M3 wrong id 36 (P1/P3/P4),
+M4 gate wiring dropped (P4), M5 planetview wiring (P3/P4), M6 indpopups
+wiring (P3/P4), M7 projbox wiring (P3/P4), M8 status-row wiring (P4).
+AFTER-RESTORE GREEN, all five touched files md5-verified against the
+pre-campaign snapshot. NOTE M2's catcher set includes the PRE-EXISTING
+campaign_build_queue_law_oq016 pin (an x3-on-everything build breaks the
+general queue law) — the general suite already guards against over-tripling.
+HONEST NEGATIVE: ZERO vendor witnesses of an item-35 completion exist in the
+capture corpus (t271 census: item 35 appears in ZERO slots across 1074
+saves), so this wire is LAW-DRIVEN from cited branch tables + the exhaustive
+6/6 call-site census, not witness-driven; strict-close of the OQ-016 row
+still awaits the D3 user adjudication, not this slice.

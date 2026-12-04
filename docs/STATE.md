@@ -233,34 +233,81 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-14 (D38 ITEM 7 CONTINUATION — OFFLINE-FIRST QUEUE, PICK (A):
-(A) ITEM-35 AUTOMATION SLOT-WORD SLICE (the named deferral of tSYSSCR-13's
-size-up): the vendor T39b branch word2|=2 on Automation completion + the
-FUN_0x394d8 0x39545 x3-DAYS consumer (statuslist.cpp:74 named seam 'needs
-the +0x52 slot-word equality state'). The port NOW has pendingCell
-(tPLACE-1) but items are a vector, not the vendor slot array — SIZE FIRST:
-read FUN_0x394d8 0x39540..0x39560 in the restored image (work/
-ascend_restored.bin via Ghidra headless or r1 disasm banks — check
-work/tRSV2w_46aec.asm lineage / existing disasm banks BEFORE spinning
-Ghidra), decide the minimal slot-state model (a per-item slotFlags vector
-keyed like itemCells is the candidate), wire + pin IF the cited slice is
-small; else bank the size-up and take (B).
-(B) FIX THE NAMED PRE-EXISTING DEFECT t408_research_witness.sh (FAILS at
-HEAD — 'no study line', tRESEARCH-EVENT fixture-law rot per tSYSSCR-12
-note; gate.sh does not include it). Fix the fixture so its clicks land on a
-legal Available disk again; the script doubles as the research-witness
-harness the S6 seam already uses.
+NEXT tSYSSCR-15 (D38 ITEM 7 CONTINUATION — OFFLINE-FIRST QUEUE, PICK (B):
+(B) FIX THE NAMED PRE-EXISTING DEFECT scripts/t408_research_witness.sh
+(FAILS at HEAD — 'no study line'; fixture-law rot per the tSYSSCR-12 note;
+gate.sh does NOT include it, so it rots silently). The witness clicks the
+FIRST SLOT of each depth column (y=76, x=40+d*96, researchview.h derived
+law) expecting 'ui research study' in the --audio-trace log; the layout or
+the study-log signature has moved since t408. DIAGNOSE FIRST (cheap): run
+the script, read the trace, decide whether the fixture clicks are landing on
+legal Available nodes (layout drift after tSYSSCR-12's seen-tech changes /
+seed-5 tech availability) or the log signature changed; fix the FIXTURE
+(clicks/seed/wait) so it lands on a legal Available disk again — do NOT
+change product code to satisfy a witness unless the product is provably
+wrong against the cited law. The script doubles as the research-witness
+harness the S6 seam already uses, so its health matters beyond itself.
+ORDERING RATIONALE: (A) of the prior assignment (item-35 Automation x3) is
+DONE this iteration (LANDED tSYSSCR-14 below — wired, pinned x4, mutation
+8/8), so (B) is the only open item on the prior queue; it is small, offline,
+and unblocks future research-screen witnesses.
 DO NOT: re-walk Phase-Bomb residue-1 (CITED-DEAD, D2-c pending); re-open
-S6 (CLOSED+PORTED) or the item-36 terraform branch (CLOSED+PORTED this
-session, t271 amend in REFUTED-ROUTES); start S1/S5 (user-capture-gated);
-launch tADJ-BRANCH (wake trigger NOT fired as of tSYSSCR-13: playcap
+S6 (CLOSED+PORTED), the item-36 terraform branch (CLOSED+PORTED tSYSSCR-13),
+or the item-35 x3 leg (CLOSED+PORTED tSYSSCR-14 — 6/6 call-site census,
+word2|=2 dead state, REFUTED-ROUTES t271 amended twice); re-litigate the
+0x17 shipyard design branch as 'part of x3' (separate branch, needs the
+OQ-019 design-pointer state — named, not this slice); start S1/S5
+(user-capture-gated); launch tADJ-BRANCH (wake trigger NOT fired: playcap
 byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER: line after the
 2026-11-15 D11 batch, rig down pending D41). If a USER ruling or new
 playcap lands mid-session, that outranks this list.
-FALLBACK (if both stall): OQ-019 ship-design model hull+gizmo inventory
-(t9K/t9L banked hull-class + name laws; the low-24 design pointer = runtime
-heap named zero-in-saves — RE-OPEN ONLY with a new named read path, else
-honest negative).
+FALLBACK (if (B) stalls): the home-orbit naming delta (tSYSSCR-13 (B): port
+home = orbit I always; vendor = uniform over 1..nplanets, chi2 NOT rejected)
+— naming-only delta, zero sim surface, honest-negative candidate; else OQ-019
+ship-design model hull+gizmo inventory (low-24 design pointer = runtime heap,
+named zero-in-saves — RE-OPEN ONLY with a new named read path).
+
+LANDED tSYSSCR-14 2026-12-04 (D38 ITEM 7 PART 14 — ITEM-35 AUTOMATION x3
+COST LAW MEASURED, WIRED, PINNED; the tSYSSCR-13 deferral RETIRED on
+measurement, not on argument). LAW (docs/re/_wip_tSYSSCR14.md F0-F8 +
+income-law.md tSYSSCR-14 block; disasm bank work/r331_disasm.txt, no Ghidra
+spin needed): FUN_000394d8 0x39545 `cmp bl,0x23 / je / imul eax,3` — bl is
+the PRICED slot's item-id byte (loaded 0x394f4), 0x23 = 35 = AUTOMATION
+(extracted/ascend00/planhelp.txt '#Automation' -> 'help plitem35'); the
+`cmp si,[ecx+0x52]` pending-slot guard is SATISFIED AT ALL SIX CALL SITES
+(exhaustive `call 0x394d8` census: 0x390a3 completion in FUN_00038f68,
+0x39573 days in FUN_0x39558, 0x3bf78/0x3c669 gated hovered==pending, 0x3dd8b
+status row, 0x3e08f bl:=0xff leg-inert) — the resolver ONLY ever prices the
+PENDING slot, so the port's pendingItem IS the guard and NO per-slot word
+vector is needed (the tSYSSCR-13 deferral premise was a misread of which
+byte bl loads). word2|=2 completion write (0x3920d): ZERO consumers (all 27
+slot-word2 readers take bit0 / upper charge byte / whole-word != 0) — DEAD
+STATE, same class as the T271 S4 shield byte. S8's 'item 23 (Ship) ...
+TRIPLED' corrected IN PLACE in income-law.md: 0x17 (23, Ship) takes the
+separate design branch, never tripled; the conflation was 0x17-vs-0x23.
+WIRED game::buildCostWord(tableCost,item) = item==35 ? cost*3 : cost at
+FIVE cited sites: buildPhase completion gate (vendor 0x390a3), planetview
+statusDays (0x5080d->0x39558), ui.cpp status row (0x3dd8b), indpopups PlInd
+KEY-1 (0x3dd17->0x3dd8b; SEAM TPLB2-A CLOSED for the x3 half — the 0x17
+design half stays named, OQ-019-owned), projbox projectBoxDays (0x3cfa6).
+NOT wired with reason: ship-launch budget (0x17 branch), AI 70-day abort
+0x3f6d8 (reads the RAW table word — vendor-faithful), shopping-list price
+column (prices the not-yet-pending item), 0x3e08f 'No progress' row
+(bl preset 0xff, leg cannot fire). PINS test_automation_tsysscr14 x4
+(744->748/0): law-fn value table (35 x3; 23/36/38/34/-1 passthrough);
+completion-gate TURN COUNT at IND 1..2 (still armed after tick 1, completes
+at ceil(3*cost/IND) — a passthrough gate completes on tick 1); three display
+seams vs a LITERAL 3*COST expectation with discriminating-fixture guard;
+wiring text-pins on all five sites. MUTATION scripts/tSYSSCR14_mutate.py:
+PRE-FLIGHT GREEN, 8/8 CAUGHT (M1 passthrough, M2 x3-every-item — also
+caught by the pre-existing campaign_build_queue_law_oq016, M3 wrong-id 36,
+M4-M8 each wiring site dropped), AFTER-RESTORE GREEN with all five touched
+files md5-verified against the pre-campaign snapshot. REFUTED-ROUTES t271
+AMENDED AGAIN in place (item-35 deferral retired; zero-vendor-witness
+framing STANDS — item 35 appears in ZERO slots across 1074 saves, so both
+the 36 and 35 wires are law-driven from cited branch tables, not
+witness-driven). OQ-016 row block appended, status UNCHANGED (D3 pending).
+planets-ui.md seam notes superseded in place (x2). Suite 748/0.
 
 LANDED tSYSSCR-13 2026-12-04 (D38 ITEM 7 PART 13 — OQ-016 TAIL BOTH ITEMS
 DONE: (A) TERRAIN/NUKE SIZE-UP + ITEM-36 TERRAFORM BRANCH WIRED (t271

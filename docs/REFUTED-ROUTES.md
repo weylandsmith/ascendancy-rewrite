@@ -313,6 +313,23 @@ state the port does not model — deferred by size, not refuted), and the
 zero-witness framing: still ZERO vendor completions of item 36 witnessed
 corpus-wide (the wire is law-driven from the cited branch table, not
 witness-driven; a live witness stays a nice-to-have). AI-unreachability
+*** AMENDED AGAIN tSYSSCR-14 (2026-12-04): the item-35 DEFERRAL IS RETIRED —
+it rested on a misread that has now been measured out. The 0x39545 x3 leg
+keys on bl == 0x23 = 35 = AUTOMATION at the PRICED SLOT (bl is the slot's
+item-id byte, loaded 0x394f4), and the `cmp si,[ecx+0x52]` guard is
+SATISFIED AT ALL SIX CALL SITES of FUN_000394d8 (0x390a3, 0x39573, 0x3bf78
+and 0x3c669 gated on hovered==pending, 0x3dd8b, 0x3e08f where bl is preset
+0xff so the leg cannot fire) — the resolver only ever prices the PENDING
+slot, so NO per-slot word vector is needed; the port's pendingItem IS the
+guard. The word2|=2 completion write (0x3920d) has ZERO consumers (all 27
+slot-word2 sites read bit0, the upper charge byte, or the whole word != 0) —
+dead state, same class as the T271 S4 shield byte. WIRED: game::buildCostWord
+(completion gate 0x390a3 + the three days readouts); income-law.md
+tSYSSCR-14 block carries the census and corrects S8's "item 23 (Ship) ...
+TRIPLED" conflation (Ship takes the separate 0x17 design branch and is never
+tripled). WHAT STILL STANDS HERE: the zero-witness framing (no vendor
+item-35 or item-36 completion has ever been witnessed in the corpus — both
+wires are law-driven from cited branch tables), and the AI-unreachability
 (scorer excludes rows >= 22) stands — the branch is human-UI-only by
 construction. ***
 The route "OQ-016 per-cell residue: implement item-36 completion (word2:=0,
