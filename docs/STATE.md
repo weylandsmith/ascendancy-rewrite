@@ -314,9 +314,14 @@ warm in BOTH shots — measured), warm->blue transition 349 px, blue
 measured from the first run, not guessed. (6) LEDGER: OQ-SYSSCR row header
 S6 CLOSED + PORTED; row stays OPEN on S1 device faces + My^Items glyph +
 S5 selection ring (user-capture-gated). ships.md S75. Suite 737->741/0.
-GATE_EXIT, LEDGER AUDIT: see below. NEXT tSYSSCR-13 = OQ-016 tail: (A)
+GATE_EXIT=0, LEDGER AUDIT OK, LEDGER INDEX OK. NEXT tSYSSCR-13 = OQ-016
+tail: (A)
 per-cell terrain/nuke WIRING size-up (cite PLAN.md), (B) home-placement
-verification vs banked saves.
+verification vs banked saves. NAMED PRE-EXISTING DEFECT (not this
+session's): t408_research_witness.sh FAILS at HEAD too (stash re-run
+proved it — 'no study line', likely the tRESEARCH-EVENT fixture-law rot:
+its column-scan clicks no longer land on a legal Available disk); gate.sh
+does not include it; fix it alongside the next research-witness touch.
 SUPERSEDED ASSIGNMENT (done session tSYSSCR-12):
 
 
