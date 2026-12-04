@@ -3465,3 +3465,42 @@ CORRECT VALUE FOR EVERY DEFAULT-SCENARIO SAVE: the player slot is race 0
 (36,117,207) blue) belongs to the TUTORIAL scenario the port does not model.
 S3c = CLOSED-INELIGIBLE (census = evidence, no port-side behaviour change,
 nothing to pin). Full working log docs/re/_wip_tSYSSCR9m.md F1-F5.
+
+## S74 tSYSSCR-10 (2026-12-04) — S2 CLOSED: THE SYSTEM-VIEW HEADER OWNER EMBLEM IS fn 0x16420's OWN TAIL CALL, raceflag rec T17[owner] AT (615,10)
+
+The t4 chase (blob emblem loop 0x28264, "runtime fixups, static census
+cannot close") was the WRONG PATH — the header emblem is drawn by the header
+window proc itself, fully readable offline (the t5 armed-zero at 0x2837d was
+consistent all along). OWNER LOOP fn 0x16420 0x165b8..0x16633
+(hexdump-verified): mask = byte[star+0x14] (t248 OR-mask); skip absent races
+([0x12e19+0x1ee*r]==-1); ACCEPT idx iff mask==(1<<idx) (SOLE owner) OR
+(race-rec ptr [0x12e1d+0x1ee*r]==star AND mask&(1<<idx)); no owner -> NO
+EMBLEM (0x1663a je 0x16677) AND name ink stays 0xf3 WHITE. EMBLEM = call
+0x16672 0x53dd8(rect{474,7,632,37}, X=0x8d=141, race, Y=3) -> raceflag.shp
+(lib slot word[0x6fd84], SAME lib + T17 table as the t9J row flags) rec
+T17[race]=byte[0x12e17+494*race], TRANSLATED blit 0x5cf96 through
+TABLE[0x10..0x13]=(c-3,c-2,c-1,c), c=0x13+4*T18[race] (0x53e87 loop counter
+CLOBBERS ebx -> index is 0x13-a, NOT 0x13-c+a); race 0 (T18=0, t9M census
+622/622) -> IDENTITY on glyph indices 16..19 -> RAW blit exact. DEST = rect
+origin+(X,Y)=(474+141,7+3)=(615,10) SCREEN (0x5d02b/0x5d034 add
+[ebp+0x14]/[ebp+0x18] to the clip origin; flag-record bbox L=T=0). WITNESS:
+raceflag rec19 (15x25, src {16:7,17:21,18:25,19:131,242:191}) identity fits
+79_crell_after.png 375/375 opaque px EXACT at (615,10), witness glyph bbox
+x615..629 y10..34 = 15x25 EXACT, sweep max (next 0.560 at +-1px) —
+scripts/tSYSSCR10_flagfit.py; save 60.sav Crell owner-mask 0x1 sole race 0
+-> rec T17[0]=19 (pointer law, star grid ds 0x13bc5, name inline +0x1c).
+BONUS LAW: header NAME ink 0xf3 white DEFAULT (0x165b8), overridden
+0x13+4*T18[owner] ONLY when an owner was found (0x16669) — tSYSSCR1-F12
+pal19 name fit DERIVED; the port's always-green name was WRONG for unowned
+stars. PORT: sysview.h kSysHeaderEmblemX/Y + sysHeaderEmblemRec +
+sysHeaderNameInk; ui.cpp header draws raceflagLib rec erec at (615,10)
+BEFORE the name text (vendor order 0x16672 before 0x166c4); pins
+test_sysheader_tsysscr10.cpp x4 mutation-verified 3/3
+(scripts/tSYSSCR10_mutate.sh); live witness scripts/tSYSSCR10_witness.sh
+PASS 375/375=1.000; regressions t8 2048/2048 + t9i 0.997 PASS; suite 737/0.
+AI-team ink = the t9M ineligible seam (census vector REFUTED; port models
+census-default race-0 green). Parser pitfall BANKED: raceflag.shp record
+headers repeat the '1.10' magic pattern (rec19 starts 31 2e 31 30 15) — an
+ad-hoc dims-at-+0x10 read MISREADS; use the port's shp.cpp parse law (bbox-
+diff dims, stream rec+0x18, bbox quad rec-8). Full log
+docs/re/_wip_tSYSSCR10.md F1-F7.

@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-03T23:55
+updated: 2026-12-04T01:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,43 +233,78 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-10 (D38 ITEM 7 CONTINUATION — S2 HEADER OWNER EMBLEM:
-BANKED-SAVE SLOT/LIB READ + fn 0x16420 OFFLINE WALK, NO CAPTURE NEEDED).
-WHY THIS ORDER: t9M (this session) CLOSED S3c INELIGIBLE (T18 = per-game
-randomised team colour, census 642 saves/34 runs; port constant green =
-census-correct for the modelled scenario; docs/re/_wip_tSYSSCR9m.md +
-ships.md S73). The S3-series is DONE. Of the remaining OQ-SYSSCR seams,
-S1 device faces k12..k15 + S5 selection ring are USER-CAPTURE-GATED, but S2
-(owner emblem) was gated on the t4-F8 premise "all slot/table globals are
-runtime fixups = ZERO in the restored image, so a static census CANNOT close
-it" — THAT PREMISE IS THE EXACT ONE t9i REFUTED for the [0x48c33] family
-(runtime-heap-looking ds globals ARE readable from banked saves via the
-pointer law; block family byte-identical across 602 saves). ATTACK PLAN
-(offline, ~30 probes): (1) READ from a banked save (any bank-play-20261111*/
-60.sav, pointer law member = B + 0x82bb0 + X): the emblem LIB POINTER
-ds:0x4846a+4*race and the SLOT TABLE [lib]+0x6fd44 + 4*(race+1) (t4 F8
-emblem path 0x28262..0x283e2: slot word, lib ptr, blit 0x2837d via 0x5d5a1
-scale 0x10000, table 0x48c44 / installed 0x4a233 when slot==-1); the pointer
-target is heap — heap IS in saves (t9i read [0x48c33] blocks at 0xfcdc7c);
-identify the lib by matching its records to extracted/*.shp (t7b method:
-magic '1.10' + record-offset byte-compare, suns.shp precedent). (2) WALK fn
-0x16420 msg-0x1c01 OFFLINE (capstone work/ascend_restored.bin 0x16420..
-0x16650: t7b witnessed fill 0x1646a / backdrop 0x1650e / SUN 0x165b3 — find
-the EMBLEM blit call site if any, or prove the header painter has none).
-(3) FIT the emblem record vs the EXISTING captures (dbg-tSYSSCR9gA-a1
-79_crell_after.png header region; t338) at the law dest. The t5 armed-zero
-of 0x2837d says the blob emblem loop does NOT fire on view entry — if fn
-0x16420 has no emblem blit either, S2 closes as PAINTED-ELSEWHERE-CLOSED or
-stays capture-gated with the negative banked. DO NOT re-arm debugger legs
-without a new hypothesis (t5/t6/t9d armed-zero history). DO NOT re-run the
-Crell oracle-scan legs. tSEL-GREY stays BLOCKED PENDING USER RULING (q8).
-tADJ-BRANCH wake-check trigger NOT fired (playcap byte-exact 10,512,108,087
-B / 2026-11-26 00:30:25; no USER: line after the 2026-11-15 D11 batch; rig
-down pending D41) — do NOT launch.
-FALLBACK (if S2 closes negative): OQ-016 residues (income-law.md S-T326
-known-tech mask ds:0x7478e+0x4b*i banked; Phase-Bomb residue 1 is cited-dead
-pending user ruling D2-c — do NOT re-walk t332..t339's chain).
+NEXT tSYSSCR-11 (D38 ITEM 7 CONTINUATION — FALLBACK ORDER PER t9M/t10:
+OQ-SYSSCR'S REMAINING SEAMS ARE CAPTURE-GATED; TAKE THE OQ-016 OFFLINE
+RESIDUES).
+WHY THIS ORDER: t10 (this session) CLOSED S2 HEADER OWNER EMBLEM
+(OFFLINE, 375/375 witness; docs/re/_wip_tSYSSCR10.md F1-F7 + ships.md S74).
+OQ-SYSSCR now stays open ONLY on S1 device-mode faces k12..k15 + the
+My^Items emblem glyph and S5 selection ring — ALL user-capture-gated (need
+vendor captures the offline corpus lacks; the t338 capture has no
+with-selection ring frame, no device-mode face state). tADJ-BRANCH wake
+trigger NOT fired (playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25;
+no USER: line after the 2026-11-15 D11 batch; rig down pending D41) — do NOT
+launch. WORK ITEMS (offline, income-law.md S-T326 banked): (1) OQ-016
+known-tech mask field ds:0x7478e+0x4b*i LOCATED t326 — census it across the
+banked corpus (scripts/r1_sav_scan.py pointer law, 600+ saves) and decide
+whether the port's known-tech seeding needs the field; (2) per-cell
+terrain/nuke WIRING for the port (economy.md §4 laws cited, engine unwired —
+size the work first, cite PLAN.md); (3) home-placement verification against
+the banked saves (mapgen (c)/(d) laws). Phase-Bomb residue 1 is CITED-DEAD
+pending user ruling D2-c — do NOT re-walk t332..t339's chain. DO NOT re-arm
+debugger legs without a new hypothesis (t5/t6/t9d armed-zero history). If a
+USER ruling or new playcap lands mid-session, that outranks this list.
+FALLBACK (if OQ-016 residues all close negative): OQ-019 ship-design model
+hull+gizmo inventory (t9K/t9L banked the hull-class + name laws; the low-24
+design pointer = runtime heap was named zero-in-saves — RE-OPEN ONLY with a
+new named read path, else write the honest negative and close the iteration
+on residues).
 
+LANDED tSYSSCR-10 2026-12-04 (D38 ITEM 7 PART 10 — S2 HEADER OWNER EMBLEM
+CLOSED BY MEASUREMENT + PORTED: THE EMBLEM IS fn 0x16420's OWN TAIL CALL
+(raceflag rec T17[owner] at (615,10)), NOT the 0x28264 blob path t4 chased;
+BONUS HEADER NAME-INK LAW CLOSED; SUITE 737/0, MUTATION 3/3, LIVE WITNESS
+375/375). (1) THE PATH (capstone + hexdump work/ascend_restored.bin): the
+header window proc fn 0x16420 msg-0x1c01 tail 0x165b8..0x16672 = OWNER LOOP
+(mask = byte[star+0x14] t248 OR-mask; skip absent races [0x12e19+0x1ee*r]
+==-1; ACCEPT idx iff mask==(1<<idx) sole-owner OR race-rec-ptr
+[0x12e1d+0x1ee*r]==star AND mask&(1<<idx); NO owner -> NO EMBLEM 0x1663a +
+name ink stays 0xf3 WHITE) -> call 0x53dd8(rect{474,7,632,37}, X=0x8d=141,
+race, Y=3) -> raceflag.shp (lib slot word[0x6fd84], SAME lib+T17 table as
+the t9J row flags) rec T17[race]=byte[0x12e17+494*race] TRANSLATED blit
+0x5cf96 through TABLE[0x10..0x13]=(c-3,c-2,c-1,c), c=0x13+4*T18[race] (loop
+counter CLOBBERS ebx at 0x53eaa -> index 0x13-a; race 0 T18=0 -> IDENTITY on
+glyph indices 16..19 -> RAW blit exact); DEST = rect origin+(X,Y)=(615,10)
+SCREEN (0x5d02b/0x5d034). THE t4 "runtime fixups, static census cannot
+close" premise applied ONLY to the 0x28264 blob path — REFUTED as an
+obstacle for S2 (REFUTED-ROUTES scope note). (2) WITNESS: raceflag rec19
+(15x25, src {16:7,17:21,18:25,19:131,242:191}) identity fits
+79_crell_after.png 375/375 opaque px EXACT at (615,10), witness glyph bbox
+x615..629 y10..34 = 15x25 EXACT, sweep max (next 0.560 at +-1px) —
+scripts/tSYSSCR10_flagfit.py; save 60.sav Crell owner-mask 0x1 sole race 0
+-> T17[0]=19 (pointer law, star grid ds 0x13bc5 name inline +0x1c — an
+ad-hoc pointer read at +0x1c MISREADS, banked pitfall; raceflag.shp record
+headers repeat the '1.10' magic, use the port shp.cpp parse law). (3) BONUS
+LAW: header NAME ink = 0xf3 WHITE default (0x165b8), overridden
+0x13+4*T18[owner] ONLY when an owner was found (0x16669) — tSYSSCR1-F12
+pal19 name fit now DERIVED; the port's always-green name was WRONG for
+UNOWNED stars (fixed). (4) PORT: sysview.h kSysHeaderEmblemX/Y +
+sysHeaderEmblemRec + sysHeaderNameInk; ui.cpp header draws raceflagLib rec
+erec at (615,10) BEFORE the name text (vendor order 0x16672 before 0x166c4),
+name ink law-driven; pins test_sysheader_tsysscr10.cpp x4, MUTATION-VERIFIED
+3/3 (scripts/tSYSSCR10_mutate.sh: rec-law const19 CAUGHT, draw-dropped
+CAUGHT, ink-always-green CAUGHT; restore md5-verified); LIVE WITNESS
+scripts/tSYSSCR10_witness.sh PASS (log 'ui sysview emblem rec 19 at 615,10',
+375/375=1.000 game.pal[rec19] at the law dest, name band green 89px);
+REGRESSIONS t8 witness 2048/2048 + t9i witness 0.997 PASS; suite 737/0.
+AI-team ink = the t9M ineligible seam (census vector REFUTED t9M; port
+models census-default race-0 green). (5) LEDGER: OQ-SYSSCR header + seam
+line + tail updated (S2 CLOSED+PORTED); ships.md S74; REFUTED-ROUTES scope
+note on the 0x28264 legs. Row stays OPEN on S1 device faces + My^Items
+emblem glyph + S5 selection ring (user-capture-gated). NEXT tSYSSCR-11 =
+OQ-016 offline residues (known-tech mask census ds:0x7478e+0x4b*i, terrain/
+nuke wiring sizing, home-placement verification). GATE_EXIT=0, LEDGER AUDIT
+OK, LEDGER INDEX OK.
 SUPERSEDED ASSIGNMENT (done session t9L):
 NEXT tSYSSCR-9L (D38 ITEM 7 CONTINUATION — S3b RESIDUE R4: THE PER-SHIP NAME
 LAW, OFFLINE RE ATTACK, THEN PORT DECISION OR NAMED BLOCKER).

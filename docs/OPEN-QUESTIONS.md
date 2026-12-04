@@ -1107,7 +1107,7 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   6, zero overflow. Choreography fixes were harness-side only (two-pop
   escape chain per tESC-1; map-only ability rail; --species 0).
 
-## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus); R4 per-ship name RE LAW CLOSED BY MEASUREMENT tSYSSCR-9L 2026-12-03 (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet 0x13+4*T18[race], x494 y rowbase+3, witness-confirmed ship-white/planet-green split; PORT MODEL-BLOCKED — ShipInTransit carries no name datum, GAP ROW 16 = OQ-019 owns it; hull-name-always-drawn REFUTED by 13,395-row census); S3c planet-name INK RAMP CLOSED-INELIGIBLE tSYSSCR-9M 2026-12-03 (ink law MEASURED ink=0x13+4*T18[owner], 0x14c9c..0x14cbf; the INPUT T18=byte[0x12e18+494r] is a PER-GAME RANDOMISED team colour — census 642 saves/34 runs: stable within a run, six values at slot4/spec9 across runs, same-map-md5-different-colour; port constant green = game.pal[0*4+0x13] = the census value for 622/622 default-scenario player rows, tutorial blue 5 = unmodelled scenario; ships.md S73, scripts/tSYSSCR9m_t18.py) — S3b + S3c CLOSED; row stays OPEN on S1 device faces + My^Items emblem glyph, S2 owner emblem, S5 selection ring (user-capture-gated seams))
+## OQ-SYSSCR — system display (state 16) port fidelity (D38 item 7) — OPEN (measured slice shipped 2026-12-01; S2b sun-disc CLOSED + PORTED tSYSSCR-7c 2026-12-02; S3 list-row sphere CLOSED + PORTED tSYSSCR-8 2026-12-02; S3b residue R1 team-block colour CLOSED + PORTED tSYSSCR-9i 2026-12-03; R3 pip column CLOSED + PORTED tSYSSCR-9j 2026-12-03; R2 design->art-recidx CLOSED + PORTED tSYSSCR-9k 2026-12-03 (art recidx == hull class, byte3 of [rec+0xa7], 780/780 + 360/360 corpus); R4 per-ship name RE LAW CLOSED BY MEASUREMENT tSYSSCR-9L 2026-12-03 (name = rec+0x34 UNCONDITIONAL, ink ship 0xf WHITE / planet 0x13+4*T18[race], x494 y rowbase+3, witness-confirmed ship-white/planet-green split; PORT MODEL-BLOCKED — ShipInTransit carries no name datum, GAP ROW 16 = OQ-019 owns it; hull-name-always-drawn REFUTED by 13,395-row census); S3c planet-name INK RAMP CLOSED-INELIGIBLE tSYSSCR-9M 2026-12-03 (ink law MEASURED ink=0x13+4*T18[owner], 0x14c9c..0x14cbf; the INPUT T18=byte[0x12e18+494r] is a PER-GAME RANDOMISED team colour — census 642 saves/34 runs: stable within a run, six values at slot4/spec9 across runs, same-map-md5-different-colour; port constant green = game.pal[0*4+0x13] = the census value for 622/622 default-scenario player rows, tutorial blue 5 = unmodelled scenario; ships.md S73, scripts/tSYSSCR9m_t18.py) — S3b + S3c CLOSED; S2 HEADER OWNER EMBLEM CLOSED + PORTED tSYSSCR-10 2026-12-04 (fn 0x16420 tail call 0x16672 -> 0x53dd8 -> raceflag.shp rec T17[owner] translated blit at rect(474,7)+(0x8d,3)=(615,10); owner loop sole/co-owner law; name-ink law 0xf3-white-default/0x13+4*T18[owner]-override CLOSED; witness 79_crell_after.png fit 375/375 EXACT at the law dest + live port render 375/375; docs/re/_wip_tSYSSCR10.md; the t4 'runtime fixups' premise applied ONLY to the 0x28264 blob path, NOT this path); row stays OPEN on S1 device faces + My^Items emblem glyph, S5 selection ring (user-capture-gated seams))
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
@@ -1122,8 +1122,12 @@ law (planet.txt info01) shipped. Witness scripts/tSYSSCR1_witness.sh 17/17
 PASS on the live port render; pins in test_sysview_t410; suite 701/0.
 STAYS OPEN (seams, honest): S1 device-mode faces k12..k15 (needs a
 ship-selected vendor capture — the port has no ship model, t256c) + the
-dynamic My^Items emblem glyph (composite residual); S2 header owner emblem
-(no record fit); S2b header sun-disc draw law — CLOSED BY MEASUREMENT
+dynamic My^Items emblem glyph (composite residual); S2 header owner emblem —
+CLOSED BY MEASUREMENT + PORTED tSYSSCR-10 2026-12-04 (the t4 "runtime fixups,
+static census cannot close" premise was about the 0x28264 BLOB emblem path —
+the HEADER emblem is a DIFFERENT path: fn 0x16420 tail 0x16672 -> 0x53dd8 ->
+raceflag.shp rec T17[owner] translated blit at (615,10), fully readable
+offline; docs/re/_wip_tSYSSCR10.md F1-F7); S2b header sun-disc draw law — CLOSED BY MEASUREMENT
 tSYSSCR-7b + PORTED+PINNED tSYSSCR-7c 2026-12-02 (history: suns.shp native fit FAILED,
 F16; tSYSSCR-3 census + tSYSSCR-4 NARROWING, docs/re/_wip_tSYSSCR4.md F0-F10):
 the disc is MEASURED as a dithered radial ramp — 14x14 at x482..496 y15..28,
@@ -1694,5 +1698,36 @@ tutorial645) which the port does not model. NO PORT CHANGE, nothing to pin;
 the t9L 'T18 run-variable, needs the save-read path' open question is ANSWERED
 and closes INELIGIBLE. Law text docs/re/ships.md S73 + docs/re/_wip_tSYSSCR9m.md
 F1-F5. REMAINING OQ-SYSSCR seams: S1 device-mode faces k12..k15 + My^Items
-emblem glyph, S2 header owner emblem, S5 selection ring — ALL user-capture-
-gated (need vendor captures the offline corpus does not contain).
+emblem glyph, S5 selection ring — user-capture-gated (need vendor captures
+the offline corpus does not contain). S2 header owner emblem CLOSED + PORTED
+tSYSSCR-10 (the t4 runtime-fixup premise applied to the 0x28264 blob path
+only; the header emblem path 0x16672 was fully readable offline).
+tSYSSCR-10 (2026-12-04, docs/re/_wip_tSYSSCR10.md F1-F7, offline, no
+capture): THE HEADER OWNER EMBLEM IS fn 0x16420's OWN TAIL CALL, not the
+0x28264 blob path t4 chased (which is why the t5 armed-zero at 0x2837d was
+consistent all along). OWNER LOOP 0x165b8..0x16633 (hexdump-verified):
+mask = byte[star+0x14] (t248 OR-mask); skip absent races ([0x12e19+0x1ee*r]
+==-1); ACCEPT idx iff mask==(1<<idx) (sole owner) OR (race-rec ptr
+[0x12e1d+0x1ee*r]==star AND mask&(1<<idx)); no owner -> NO EMBLEM (0x1663a)
+AND name ink stays 0xf3 WHITE. EMBLEM = call 0x53dd8(rect{474,7,632,37},
+X=0x8d=141, race, Y=3) -> raceflag.shp (lib slot word[0x6fd84], SAME lib +
+T17 table as the t9J row flags) rec T17[race]=byte[0x12e17+494*race],
+TRANSLATED blit 0x5cf96 through TABLE[0x10..0x13]=(c-3,c-2,c-1,c),
+c=0x13+4*T18[race]; race 0 (T18=0, t9M census 622/622) -> IDENTITY on the
+glyph indices 16..19 -> RAW blit exact. DEST = rect origin+(X,Y) = (615,10)
+SCREEN (0x5d02b/0x5d034 add [ebp+0x14]/[ebp+0x18]; flag-record bbox L=T=0).
+WITNESS: raceflag rec19 identity fits dbg-tSYSSCR9gA-a1/79_crell_after.png
+375/375 opaque px EXACT at (615,10), glyph bbox x615..629 y10..34 = 15x25
+EXACT, sweep max (next 0.560 at +-1px; scripts/tSYSSCR10_flagfit.py); save
+60.sav Crell owner-mask 0x1 sole race 0 -> rec T17[0]=19 (pointer law,
+star grid ds 0x13bc5). BONUS LAW: header NAME ink = 0xf3 white DEFAULT
+(0x165b8), overridden to 0x13+4*T18[owner] ONLY when an owner was found
+(0x16669) — the tSYSSCR1-F12 pal19 name fit is now DERIVED, and the port's
+always-green name was WRONG for unowned stars. PORT: sysview.h
+kSysHeaderEmblemX/Y + sysHeaderEmblemRec + sysHeaderNameInk; ui.cpp header
+draws raceflagLib rec erec at (615,10) before the name text, name ink via
+the law; pins test_sysheader_tsysscr10.cpp x4 mutation-verified 3/3
+(scripts/tSYSSCR10_mutate.sh); live witness scripts/tSYSSCR10_witness.sh
+PASS 375/375=1.000 + green name band; regressions t8 2048/2048 + t9i 0.997
+PASS; suite 737/0. AI-team ink = the t9M ineligible seam (census vector
+REFUTED; port models census-default race-0).

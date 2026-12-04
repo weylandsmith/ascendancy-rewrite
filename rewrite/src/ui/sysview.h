@@ -450,6 +450,49 @@ inline int sysShipT17(int race) {
     return (race >= 0 && race < 21) ? kT17[race] : -1;
 }
 
+// tSYSSCR-10 (docs/re/_wip_tSYSSCR10.md F1-F7): SYSTEM-VIEW HEADER OWNER
+// EMBLEM (S2 CLOSED BY MEASUREMENT). Window proc fn 0x16420 msg-0x1c01 tail
+// (0x165b8..0x16672, capstone + hexdump): owner loop over races 0..count
+// (word[0x13b98]) skips absent races ([0x12e19+0x1ee*r]==-1) and ACCEPTS idx
+// iff star owner-mask byte[star+0x14] == (1<<idx) (SOLE owner) OR
+// (race-record ptr [0x12e1d+0x1ee*r] == star AND mask&(1<<idx)); NO owner ->
+// NO EMBLEM (0x1663a je 0x16677). EMBLEM = call 0x53dd8(rect{474,7,632,37},
+// X=0x8d=141, race, Y=3) -> record raceflag.shp (lib slot word[0x6fd84]) rec
+// T17[race] (byte[0x12e17+494*race], the SAME table + lib as the row flags),
+// TRANSLATED blit 0x5cf96 through TABLE[0x10..0x13] = (c-3,c-2,c-1,c) with
+// c = 0x13+4*T18[race]; race 0 (T18=0, t9M census 622/622) c=0x13 ->
+// IDENTITY on the glyph indices 16..19 -> RAW blit is race-0 exact. DEST =
+// rect origin + (X,Y) = (474+141, 7+3) = (615,10) SCREEN (0x5d02b/0x5d034
+// add [ebp+0x14]/[ebp+0x18] to the clip origin; flag records carry bbox
+// L=T=0 so no bbox offset). WITNESS: dbg-tSYSSCR9gA-a1 79_crell_after.png
+// raceflag rec19 identity fits (615,10) 375/375 non-transparent px EXACT,
+// glyph bbox x615..629 y10..34 == 15x25 EXACT, sweep max (next 0.560 at
+// +-1px) — scripts/tSYSSCR10_flagfit.py. Save check (same run 60.sav):
+// Crell owner-mask 0x1 sole race 0 -> rec T17[0]=19 identity.
+inline constexpr int kSysHeaderEmblemX = 474 + 141;  // 615 (0x8d offset)
+inline constexpr int kSysHeaderEmblemY = 7 + 3;      // 10
+// Emblem record = T17[owner] (same table as the row flags); owner < 0 (no
+// owner -> no emblem) or a non-human T17 slot (255/254/205) -> -1, draw
+// nothing (named seam, same rule as the row flag).
+inline int sysHeaderEmblemRec(int owner) {
+    if (owner < 0) return -1;
+    const int r = sysShipT17(owner);
+    return (r >= 0 && r < 21) ? r : -1;
+}
+// Header NAME ink (0x165b8 default 0xf3 WHITE, 0x16669 override
+// 0x13+4*T18[owner] only when an owner was found): unowned -> 0xf3 white
+// (THE NEW LAW this iteration: the port's old always-green was WRONG for
+// unowned stars); owned -> game.pal[0x13 + 4*T18[owner]] (t9M ramp). T18 is
+// RUN-RANDOM per t9M CLOSED-INELIGIBLE — only T18[race 0] = 0 is census-
+// stable (622/622 default-scenario saves), so the port models the player-
+// owned star as pal 0x13 GREEN (the tSYSSCR1-F12 fit, now DERIVED) and an
+// AI-owned star's team ink is the named t9M seam (keep the census-default
+// green; baking the per-race census vector is REFUTED by t9M).
+inline int sysHeaderNameInk(int owner) {
+    return owner < 0 ? 0xf3 : 0x13;  // 0xf3 white / 0x13 pal19 green
+}
+
+
 // SHIP ART RECORD = byte3 of [rec+0xa7] (0x14d7a mov + 0x14d84 sar 0x18 ->
 // the 0x2fed0 recidx arg; F25 + tSYSSCR-9k F4). tSYSSCR-9k CLOSED the
 // design->art question: byte3 IS the HULL SIZE CLASS, not an opaque design

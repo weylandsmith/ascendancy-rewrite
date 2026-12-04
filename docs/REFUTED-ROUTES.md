@@ -1754,6 +1754,11 @@ out-of-blob 0x5a1e4 x2 + 0x2fb38 x2 (static call census, disasm 0x28bd8..
 measurement technique — the entry leg STEALS every downstream stop (run a1:
 15 cosmsg stops msg=0x3b ret0=0x21612d, arm3b starved to 0; arm entry legs
 alone, never with downstream legs).
+  SUPERSEDED SCOPE NOTE tSYSSCR-10 (2026-12-04): the OQ-SYSSCR S2 header
+  owner emblem was NEVER in this blob — it is fn 0x16420's own tail call
+  0x16672 -> 0x53dd8 (raceflag rec T17[owner] at (615,10), CLOSED + PORTED,
+  docs/re/_wip_tSYSSCR10.md F1-F7). Do NOT re-arm 0x28264/0x2837d for S2;
+  those legs stay dead AND irrelevant.
 
 tSYSSCR-9E/9F (2026-12-03, docs/re/_wip_tSYSSCR8.md F45-F49, runs
 dbg-tSYSSCR9eA-a1/-a2/-a3 + dbg-tSYSSCR9fA-a2/-a3) REFUTE two witness routes

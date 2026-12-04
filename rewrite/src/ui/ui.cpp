@@ -4191,7 +4191,36 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     }
                     static const SDL_Color kSysNameGreen{0, 170, 81, 255};
                     static const SDL_Color kSysClassWhite{255, 255, 255, 255};
-                    txt.draw(ren, 515, 10, s.name, false, kSysNameGreen);
+                    // tSYSSCR-10 OWNER EMBLEM (S2 CLOSED; law ui/sysview.h +
+                    // docs/re/_wip_tSYSSCR10.md): fn 0x16420 tail 0x16672 ->
+                    // 0x53dd8 -> raceflag.shp rec T17[owner] TRANSLATED blit
+                    // at rect(474,7)+(X 0x8d, Y 3) = (615,10), BEFORE the
+                    // name text (0x166c4). Owner loop 0x165b8: sole owner
+                    // (mask==1<<r) or co-owner; NO owner -> NO EMBLEM and
+                    // the name ink stays 0xf3 WHITE. Witness: raceflag rec19
+                    // identity fits (615,10) 375/375 px EXACT
+                    // (79_crell_after.png, scripts/tSYSSCR10_flagfit.py).
+                    const int owner = camp.starOwner(selected);
+                    const int erec = sysHeaderEmblemRec(owner);
+                    if (erec >= 0 && erec < int(raceflagLib.count())) {
+                        blitShape(ren, raceflagLib, erec, kSysHeaderEmblemX,
+                                  kSysHeaderEmblemY);
+                        static int sysEmblemLogged = -2;
+                        if (sysEmblemLogged != erec) {
+                            sysEmblemLogged = erec;
+                            std::printf("ui sysview emblem rec %d at %d,%d\n",
+                                        erec, kSysHeaderEmblemX,
+                                        kSysHeaderEmblemY);
+                        }
+                    }
+                    // NAME INK LAW (0x165b8 default 0xf3, 0x16669 override
+                    // 0x13+4*T18[owner]): owned = pal 0x13 green (race-0
+                    // census value, t9M), unowned = WHITE 0xf3.
+                    const int nink = sysHeaderNameInk(owner);
+                    const SDL_Color nameCol = nink == 0x13
+                        ? kSysNameGreen
+                        : SDL_Color{0xff, 0xff, 0xff, 0xff};
+                    txt.draw(ren, 515, 10, s.name, false, nameCol);
                     if (const char* cls = sysStarClass(s.type))
                         txt.draw(ren, 515, 19, cls, false, kSysClassWhite);
                 }
