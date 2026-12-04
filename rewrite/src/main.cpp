@@ -299,16 +299,26 @@ std::unique_ptr<ascend::game::Campaign> buildCampaign(
     // the race-count global 0x13b98, B2/t295 S1), capped by NUMCONTROLS 7.
     const int aiWant =
         apply && apply->set ? std::max(0, std::min(7, apply->owners) - 1) : 6;
+    // tSYSSCR-21 ROSTER LAW (docs/re/income-law.md S-TSYSSCR21): the
+    // owner->specnum map is the vendor rejection sample (fn 0x22ce4 tail
+    // 0x22f6c), NOT ascending order. The dip files + abilities must follow
+    // the roster (owner i+1 takes ai[i]) the way the vendor's 0x44290
+    // parameter-load hook keys off row+1 (specnum). The roster draw consumes
+    // its OWN isolated LCG (speciesRosterDraw, salted cfg.seed) — mapgen and
+    // world-gen streams untouched. Seed must be final here: the Begin
+    // handoff seed (tNAME-1) is the game seed on the apply path.
+    const unsigned gameSeed = (apply && apply->set) ? apply->seed : o.seed;
+    const std::vector<int> rosterSpecs =
+        ag::speciesRosterDraw(gameSeed, aiWant + 1, playerSpecies);
     std::vector<ag::DipFile> ai;
     std::vector<ag::SpeciesAbility> abilities;
-    for (const ag::SpeciesInfo& si : roster) {
-        if (static_cast<int>(abilities.size()) >= aiWant) break;
-        if (playerSpecies >= 0 && si.specnum == playerSpecies) continue;
+    for (int ri = 1; ri < int(rosterSpecs.size()); ++ri) {
+        const int specnum = rosterSpecs[size_t(ri)];
         char name[32];
-        std::snprintf(name, sizeof(name), "/race%02d.dip", si.specnum);
+        std::snprintf(name, sizeof(name), "/race%02d.dip", specnum);
         ag::DipFile df;
         if (!df.loadFromFile(d0.string() + name, err)) return nullptr;
-        abilities.push_back(si.ability);
+        abilities.push_back(roster[std::clamp(specnum, 0, int(roster.size()) - 1)].ability);
         ai.push_back(std::move(df));
     }
     ag::CampaignConfig cfg;

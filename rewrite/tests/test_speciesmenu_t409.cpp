@@ -12,8 +12,9 @@
 //     the whole window, msg 50 family).
 //  3. The species menu header is the static.txt #11 shape
 //     "K of T Species Known"; rows = CONTACTED owners only; an owner with
-//     0 stars reads "Extinct" (static #12); flag face == the scenario
-//     specnum (owner i+1 takes the i-th non-player roster entry).
+//     0 stars reads "Extinct" (static #12); flag face == the campaign
+//     ROSTER specnum (tSYSSCR-21: vendor rejection draw fn 0x22ce4 tail
+//     0x22f6c, income-law.md S-TSYSSCR21 — NOT ascending owner order).
 //  4. The t409 Campaign accessors are display-only: reading them every
 //     turn must not perturb the dynamics (md5-visible state identical).
 #include "ui/abilitylaw.h"
@@ -263,9 +264,10 @@ TEST(species_menu_membership_t409) {
         for (const auto& r : rows) {
             CHECK(camp->playerKnows(r.owner));
             CHECK(r.owner >= 1 && r.owner <= 6);
-            // flag face = scenario specnum (owner i+1 takes the i-th
-            // non-player roster entry): owners 1..6 -> specnums 1..6.
-            CHECK(r.flagSpecnum == r.owner);
+            // tSYSSCR-21 RE-KEY: flag face = the campaign ROSTER specnum for
+            // this owner (vendor rejection law fn 0x22ce4 tail 0x22f6c,
+            // income-law.md S-TSYSSCR21) — not ascending owner order.
+            CHECK(r.flagSpecnum == camp->speciesOfOwner(r.owner));
             CHECK(r.extinct == (camp->starsOwned(r.owner) == 0));
         }
         camp->advance();

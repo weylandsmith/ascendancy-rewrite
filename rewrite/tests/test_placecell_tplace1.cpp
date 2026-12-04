@@ -180,9 +180,14 @@ TEST(cellless_order_still_uses_the_picker_tplace1) {
 // P3 — TERRAIN BOOST (the user's D38 colour law). The bonus classes are
 // 2/3/4 (income-law.md S8) and the frontier of legal cells on a fresh home
 // planet only covers a subset of them, so each leg names the seed whose
-// seed-2024/seed-11 frontier contains the class under test (measured with
-// tests/probe_tplace1.cpp: seed 11 legal cells carry classes {2,3,0}; seed
-// 2024's carry {0,1,4}). Control = class 0 (barren, no bonus on any channel).
+// frontier contains the class under test. tSYSSCR-21 RE-KEY: the roster law
+// port (income-law.md S-TSYSSCR21) changes AI home TABLE values, which
+// shifts worldLcg_ cell-draw consumption for every later star — the OLD
+// seeds (11 = classes {2,3,0}, 2024 = {0,1,4}, probe_tplace1.cpp) moved.
+// RE-MEASURED under the roster law (tests/probe_tsysscr21.cpp sweep):
+// seed 33 frontier {0@3,1@6,2@4,3@2} (red+green legs + barren control),
+// seed 2024 frontier {0@9,4@8} (blue leg still holds). Control = class 0
+// (barren, no bonus on any channel).
 struct Words { int ind = 0, res = 0, pros = 0; };
 
 // Order `item` on a legal cell of class `wantClass` and run to completion.
@@ -221,8 +226,8 @@ TEST(red_cell_boosts_factory_ind_tplace1) {
     REQUIRE_DATA();
     Words boost, ctrl;
     int bc = -1, cc = -1;
-    const bool okB = runOrderedOn(11, 0, 2, &boost, &bc);
-    const bool okC = runOrderedOn(11, 0, 0, &ctrl, &cc);
+    const bool okB = runOrderedOn(33, 0, 2, &boost, &bc);  // tSYSSCR-21 re-key
+    const bool okC = runOrderedOn(33, 0, 0, &ctrl, &cc);
     CHECK(okB);
     CHECK(okC);
     CHECK(boost.ind == ctrl.ind + 1);
@@ -250,8 +255,8 @@ TEST(green_cell_boosts_agriplot_pros_tplace1) {
     REQUIRE_DATA();
     Words boost, ctrl;
     int bc = -1, cc = -1;
-    const bool okB = runOrderedOn(11, 1, 3, &boost, &bc);
-    const bool okC = runOrderedOn(11, 1, 0, &ctrl, &cc);
+    const bool okB = runOrderedOn(33, 1, 3, &boost, &bc);  // tSYSSCR-21 re-key
+    const bool okC = runOrderedOn(33, 1, 0, &ctrl, &cc);
     CHECK(okB);
     CHECK(okC);
     CHECK(boost.pros == ctrl.pros + 1);

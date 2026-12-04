@@ -197,32 +197,25 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     // tPL-D1: homes must exist BEFORE the terrain loop so the per-spec home
     // TABLE can feed size/row (law block at the terrain loop below).
     pickHomeStars();
-    // tPL-D1 owner->specnum: same documented default as main.cpp buildCampaign
-    // / ui/speciesmenu.cpp speciesSpecnumOfOwner ("AI races = first specnums
-    // that are not the player's", roster in specnum order). owner 0 = player
-    // (-1 human -> NO table entry: the human home keeps the rng path, which
-    // is the honest default — the vendor always plays a species [unverified
-    // for a species-less game; no capture exists]).
-    // NAMED NON-PORT (tSYSSCR-19/20, docs/re/_wip_tSYSSCR20.md F2a/F5/F6):
-    // the VENDOR roster is a PER-RUN RANDOM PERMUTATION: fn 0x22ce4 roster
-    // loop 0x22f6c — owner 0 = player species (NO draw), owners 1..N-1 each
-    // draw rng()%21 (0x7824f LCG) REJECTION-SAMPLED against all previously
-    // assigned rows (retry loop 0x22fba, modulus stays 21; writer 0x3e6bc
-    // writes row+0 = owner index, row+1 = specnum). Seed source is the DOS
-    // CLOCK at new-game (0x213fc <- 0x7821c) and RE-SEEDED at every load
-    // (0x59aa9) — same-seed vendor parity is IMPOSSIBLE for any port; the
-    // portable object is the LAW (uniform ordered distinct subset of the 20
-    // non-player specs), and ascending order here is the port's deterministic
-    // stand-in pending tSYSSCR-21 (port the draw law on an isolated stream;
-    // blast radius inventoried in _wip_tSYSSCR20.md F7). Per-spec LAWS
-    // (home T1/T2 tables, ability, dip params) are honoured for whichever
-    // owner holds the spec; only the owner->identity assignment diverges.
-    std::vector<int> specOf(cfg_.aiCount + 1, -1);
-    specOf[0] = cfg_.playerSpecies;
-    for (int sp = 0, o = 1; sp < 21 && o < int(specOf.size()); ++sp) {
-        if (sp == cfg_.playerSpecies) continue;
-        specOf[size_t(o++)] = sp;
-    }
+    // tSYSSCR-21 ROSTER LAW PORT (vendor fn 0x22ce4 tail 0x22f6c..0x22ff6,
+    // docs/re/income-law.md S-TSYSSCR21 + _wip_tSYSSCR20.md F1-F6): the
+    // owner->specnum roster is a REJECTION SAMPLE on the FUN_0007824f LCG
+    // form, NOT the ascending stand-in this ctor used to build. owner 0 =
+    // player species NO DRAW (0x22f8d); owners r=1..N-1 draw rng()%21
+    // (modulus stays 21 incl. the player spec — excluded by the collision
+    // scan vs rows 0..r-1 at 0x22fd8..0x22feb; collision REDRAWS the same
+    // owner, 0x22ff4). Seed: the vendor seeds from the DOS clock and
+    // RE-SEEDED at every load (0x213fc<-0x7821c, 0x59aa9) — vendor-parity
+    // seeds are IMPOSSIBLE (tSYSSCR-20 corpus replay: proven negative);
+    // the portable object is LAW + DISTRIBUTION, drawn here on the ISOLATED
+    // rosterLcg_ stream (t295 precedent: homeLcg_ ^0x295, colonLcg_ ^0xc012
+    // — worldLcg_ stays byte-identical, gate 3l trajectories untouched; the
+    // salt value itself is a named non-port). main.cpp loads the raceNN.dip
+    // files + abilities IN ROSTER ORDER (owner i+1 -> aiDip_[i]) mirroring
+    // the vendor's 0x44290 parameter-load hook keyed on row+1 (specnum).
+    specOf_ = speciesRosterDraw(static_cast<uint32_t>(cfg.seed),
+                                cfg_.aiCount + 1, cfg_.playerSpecies);
+    const std::vector<int>& specOf = specOf_;
     auto next = [this]() { return worldNext(); };
     {
         // t294 (OQ-016 residue 3 CLOSED): the rows below are NO LONGER a
@@ -747,6 +740,52 @@ int Campaign::colonNext() {
     // tSYSSCR-18: same FUN_0007824f form on the isolated colonLcg_ stream.
     colonLcg_ = colonLcg_ * 0x41C64E6Du + 0x3039u;
     return static_cast<int>((colonLcg_ >> 16) & 0x7fffu);
+}
+
+std::vector<int> speciesRosterDraw(uint32_t seed, int ownerCount,
+                                   int playerSpecies) {
+    // tSYSSCR-21 ROSTER LAW, vendor fn 0x22ce4 tail 0x22f6c..0x22ff6
+    // (docs/re/income-law.md S-TSYSSCR20/21, disasm work/r331_disasm.txt):
+    //   0x22f6c bx = race count N; ecx = r = 0
+    //   0x22f8d r==0 -> bl = [esp+0x10] = the PLAYER SPECIES, NO DRAW
+    //   0x22fba r>=1 -> call rng 0x7824f; idiv 21 -> bl = out % 21
+    //   0x22fd8 scan i=0..r-1: bl == row[i].specnum -> collision
+    //   0x22ff4 collision -> jmp 0x22fba REDRAW (same owner, r++ pending)
+    //   accept -> row r (writer 0x3e6bc: row+0 = r, row+1 = specnum)
+    // ROW 0 IS NOT AN EXCLUSION during the scan: the loop writes the player
+    // species into row 0 (0x22f8d), but the NEW-GAME CALLER overwrites
+    // row+1 = 0 AFTER the loop (0x52ccc `mov BYTE ds:0x12e17, dl` with dl=0,
+    // corpus owner0==spec0 28/28) — so AI rows scan against a row 0 the
+    // caller later replaces, and spec 0 is ELIGIBLE for AI rows. Corpus
+    // arbitration (income-law.md S-TSYSSCR20 item 3): AI rows never hold
+    // spec 0 across ~140 draws (p~8e-4 if eligible) while spec 9 appears
+    // 5/28 — the observed exclusion is the CALLER's row-0 value at scan
+    // time, i.e. the scan-time row 0 held the picked species. The port
+    // models the caller-forced reading: scan against playerSpecies (the
+    // value the loop itself wrote at 0x22f8d), which reproduces the corpus
+    // (AI rows never hold the player's spec) while row 0 keeps the player.
+    // Domain stays 0..20 for every draw (modulus NEVER shrinks — L1
+    // Fisher-Yates / L3 shuffle-all REFUTED by construction); the idiv-21
+    // bias over 0..32767 (32768 % 21 = 8) is FAITHFUL.
+    // Isolated stream: state := seed ^ kRosterStreamSalt, FUN_0007824f form
+    // (t295 precedent; the vendor stream is clock-seeded and re-seeded at
+    // every load, tSYSSCR-20 F4/F5 — parity seed reproduction is a proven
+    // negative, so only LAW + DISTRIBUTION port).
+    std::vector<int> row(size_t(ownerCount < 0 ? 0 : ownerCount), -1);
+    if (row.empty()) return row;
+    row[0] = playerSpecies;  // NO DRAW (0x22f8d)
+    uint32_t s = seed ^ kRosterStreamSalt;
+    for (int r = 1; r < int(row.size()); ++r) {
+        for (;;) {
+            s = s * 0x41C64E6Du + 0x3039u;
+            const int v = int((s >> 16) & 0x7fffu) % 21;  // idiv 21 @0x22fba
+            bool collision = false;
+            for (int i = 0; i < r; ++i)
+                if (row[size_t(i)] == v) { collision = true; break; }
+            if (!collision) { row[size_t(r)] = v; break; }
+        }
+    }
+    return row;
 }
 
 void Campaign::seedColonisationOrbits() {

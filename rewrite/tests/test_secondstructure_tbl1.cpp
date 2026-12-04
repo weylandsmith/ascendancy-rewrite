@@ -39,7 +39,7 @@ inline const std::string& kRepoDir() {
     return s;
 }
 
-std::optional<ag::Campaign> seededCampaign() {
+std::optional<ag::Campaign> seededCampaign(int seed = 2024) {
     static ag::StarStats stats;
     static std::vector<std::string> names;
     static ag::ResearchTree tree;
@@ -68,11 +68,11 @@ std::optional<ag::Campaign> seededCampaign() {
     }
     if (!loaded) return std::nullopt;
     ag::CampaignConfig cfg;
-    cfg.seed = 2024;
+    cfg.seed = seed;
     cfg.aiCount = 6;
     cfg.freeForAll = true;
     ag::MapConfig mc;
-    mc.seed = 2024;
+    mc.seed = seed;
     std::string err;
     ag::Galaxy g = ag::MapGenerator(mc, stats, names).generate();
     if (g.stars.empty()) return std::nullopt;
@@ -172,7 +172,16 @@ TEST(second_structure_growth_law_tbl1) {
 // assignment's slot-law and adjacency-law suspects at the mechanism.)
 TEST(buildlock_is_pop_leg_not_requires_tbl1) {
     REQUIRE_DATA();
-    auto copt = seededCampaign();
+    // tSYSSCR-21 RE-KEY (seed 2024 -> 33): the roster law port
+    // (income-law.md S-TSYSSCR21) changes AI home TABLE values, shifting
+    // worldLcg_ cell-draw consumption for every later star; under the new
+    // terrain seed 2024's CB has no free non-rock grid neighbour at the
+    // locked moment (the anti-vacuity walk finds none), so the leg moved to
+    // seed 33 — MEASURED (probe_tsysscr21b.cpp): factory completes t30,
+    // growth step t50 (inside the 40..60 cadence window), CB-neighbour free
+    // cell exists, and the option list is empty at the lock / 5 rows after
+    // growth. Same law, same legs; only the witness terrain moved.
+    auto copt = seededCampaign(33);
     CHECK(copt.has_value());
     if (!copt) return;
     ag::Campaign& c = *copt;

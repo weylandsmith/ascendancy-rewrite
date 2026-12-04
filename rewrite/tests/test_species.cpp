@@ -312,9 +312,9 @@ TEST(species_cornucopia_repaints_min_pop_colony_t281) {
     auto s8 = makeCrafted(10, 1, ag::SpeciesAbility::Cornucopia);
     auto s8ctrl = makeCrafted(10, 1, ag::SpeciesAbility::Unknown);
     // tPL-D1 FIXTURE UPDATE: under the MEASURED home-table law (payload
-    // 0x88fe4; docs/re/income-law.md S10 tPL-D1 block) an AI home can never
-    // sit on rng row 10 — owner 1 is specnum 0, whose home row is table
-    // value 5. The skip-leg premise is therefore forced directly: pin
+    // 0x88fe4; docs/re/income-law.md S10 tPL-D1 block) an AI home sits on
+    // table row T2[specOf(1)] — the tSYSSCR-21 roster draw makes that spec
+    // seed-dependent, so the skip-leg premise is forced DIRECTLY: pin
     // terrainRow = 10 on owner-1's home in BOTH campaigns (t204 planetAt
     // const_cast idiom), preserving the original intent — the Cornucopia AI
     // owns exactly one colony, it sits on a zero-barren (row-10) world, the

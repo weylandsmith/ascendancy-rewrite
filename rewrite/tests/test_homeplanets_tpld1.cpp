@@ -120,23 +120,32 @@ TEST(homeplanet_chamachies_45_cells_tpld1) {
 }
 
 TEST(homeplanet_ai_species_table_tpld1) {
-    // owner i+1 = specnum i (skip the player's), same mapping as
-    // speciesSpecnumOfOwner: with player 19, AI specs are 0..5. Each AI home
-    // carries ITS spec's table size/row.
+    // tSYSSCR-21 RE-KEY: the roster is the vendor REJECTION DRAW (fn 0x22ce4
+    // tail 0x22f6c, income-law.md S-TSYSSCR21), not ascending order — the
+    // table law is keyed by the owner's ACTUAL spec: T1[specOf(o)] /
+    // T2[specOf(o)] (tPL-D1 measured the TABLE by specnum; the owner->spec
+    // map is the tSYSSCR-19 per-run permutation, now ported). With the old
+    // ascending assumption this pin read T1[0..5]; it now reads the drawn
+    // permutation and still must match the home world's size/row.
     REQUIRE_DATA();
     auto c = mk(19, 7u);
     REQUIRE(bool(c));
     static const int T1[21] = {4,4,3,4,3,4,3,3,4,3,3,3,4,4,4,3,4,3,2,3,3};
     static const int T2[21] = {5,1,1,6,3,2,8,6,4,4,10,2,7,8,9,7,3,5,3,7,9};
-    int sp = 0;
     for (int o = 1; o < c->ownerCount(); ++o) {
-        while (sp == 19) ++sp;
+        const int sp = c->speciesOfOwner(o);
+        REQUIRE(sp >= 0 && sp < 21 && sp != 19);
         const int h = c->homeStarFor(o);
         REQUIRE(h >= 0);
         CHECK(c->planetAt(h).surfaceCells == kSurface[T1[sp]]);
         CHECK(c->planetAt(h).terrainRow == T2[sp]);
-        ++sp;
     }
+    // Roster-law invariants on the same campaign (S-TSYSSCR21): owner 0 is
+    // the player, AI specs distinct, none equals the player's.
+    CHECK(c->speciesOfOwner(0) == 19);
+    for (int a = 1; a < c->ownerCount(); ++a)
+        for (int b = a + 1; b < c->ownerCount(); ++b)
+            CHECK(c->speciesOfOwner(a) != c->speciesOfOwner(b));
 }
 
 TEST(homeplanet_human_rng_default_tpld1) {

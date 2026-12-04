@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T15:30
+updated: 2026-12-04T17:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,42 +233,86 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-21 (OFFLINE QUEUE — PORT THE ROSTER-SHUFFLE LAW, spawned by
-tSYSSCR-20; THE SHUFFLE LAW IS PINNED, DO THIS, the law-hunt is CLOSED):
-tSYSSCR-20 PINNED the vendor roster law from disasm (docs/re/income-law.md
-S-TSYSSCR20 + _wip_tSYSSCR20.md F1-F7): fn 0x22ce4 tail 0x22f6c — owner 0 =
-player species NO DRAW (0x22f8d); owners r=1..N-1 each draw rng()%21 (0x7824f
-LCG s'=s*0x41c64e6d+0x3039, out=(s>>16)&0x7fff) REJECTION-SAMPLED against
-rows 0..r-1 (retry 0x22fba, modulus stays 21); accept -> writer 0x3e6bc
-row+0=owner-index + row+1=specnum. Seed = DOS CLOCK at new game, RE-SEEDED
-FROM CLOCK AT EVERY LOAD (0x59aa9) — same-seed vendor parity is IMPOSSIBLE
-for any port (measured: backward-LCG scan of banked saves is noise-floor,
-the five 7-owner runs match ZERO vs FP floor 0.017/run — the load-reseed
-destroys the setup stream). TASK: PORT THE LAW (draw law + distribution =
-uniform ordered distinct subset of the 20 non-player specs), NOT the seed.
-BLAST RADIUS (_wip_tSYSSCR20.md F7): rewrite/src/game/campaign.cpp:216-221
-specOf build (ascending stand-in -> rosterLcg_ rejection draw, t295 isolated-
-stream precedent so gate-3l worldLcg_ trajectories stay byte-identical);
-rewrite/src/ui/speciesmenu.cpp speciesSpecnumOfOwner MUST agree with the
-campaign roster (UI flags/names desync otherwise — expose the campaign's
-specOf or share the law fn); AUDIT tests asserting ascending order:
-test_homeplanets_tpld1.cpp ("owner i+1 = specnum i" P-block),
-test_speciesportrait_t441, test_speciesmenu_t409, test_newgame_t393/t401,
-test_species.cpp; any gate-3l/PLAYTHROUGH golden containing per-owner
-species NAMES changes identity (isolated stream keeps trajectories, names
-shuffle). PINS: owner0==player always; AI specs distinct + != player;
-coverage of all 20 non-player specs across seeds (chi-square or coverage
-bound); determinism per seed; mutation campaign per the mutation-campaign
-skill. ORDERING RATIONALE: the law is fully pinned (no RE left), the blast
-radius is inventoried, and this is the only open OFFLINE work that changes
-port behaviour — everything else open is capture-gated (S1/S5, tADJ-BRANCH)
-or D3-pending. DO NOT: re-litigate the shuffle law or seed source (CLOSED
-tSYSSCR-20 — clock-seeded, load-reseeded, unwitnessable from saves); touch
-the tSYSSCR-18 colonised-orbit law or the tPL-D1 join (both closed); start
-S1/S5 (user-capture-gated); launch tADJ-BRANCH (wake trigger NOT fired:
-playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER: line
-after the 2026-11-15 D11 batch, rig down pending D41). If a USER ruling or
-new playcap lands mid-session, that outranks this list.
+NEXT tSYSSCR-22 (OFFLINE QUEUE — PIN THE 0x44290 SPECIES PARAM-LOAD HOOK,
+spawned by tSYSSCR-20 F1, disasm-only, no capture needed): the roster writer
+0x3e6bc calls 0x44290(row+1) IFF row+1 CHANGED (banked work/r331_disasm.txt
+call site 0x3e6d7; fn body at 0x44290, 140902-line dump — tSYSSCR-20 note:
+"specnum-arg 0x21f0-format init = the raceNN parameter load hook (NOT yet
+read; check whether it copies the raceNN.dip parameter set)"; tHANS1 read a
+piece: raceneg loader 0x44290 -> 0x4460f writes the SA_ token). TASK: read
+0x44290..end-of-function from work/r331_disasm.txt (no Ghidra spin needed),
+answer ONE question: what per-owner state does the specnum-change hook
+(initialise/copy) — dip params, ability byte, colours, names — and does the
+port's roster port (tSYSSCR-21, speciesRosterDraw + main.cpp roster-ordered
+dip load) already cover every field it writes, or is there a field the vendor
+re-initialises at CHANGE time the port sets only once (divergence candidate:
+mid-game row+1 changes — the hook fires when row+1 CHANGES, so find whether
+ANY code path writes row+1 after setup; grep the disasm for writes to
+STATE+0x12e17 stride 0x1ee row+1 sites). Bank to docs/re/income-law.md
+S-TSYSSCR22 (or abilities.md if it is the ability byte); ledger OQ-016 row
+append; status likely UNCHANGED (D3 pending). ORDERING RATIONALE: tSYSSCR-21
+landed the roster LAW + wiring this session; the 0x44290 hook is the ONE
+named unread callee of the roster writer chain, it is the vendor's own
+"roster changed -> reload params" contract, and it is the only offline
+work left that the roster campaign opened. Everything else open is
+capture-gated (OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table) or
+D3/user-gated (tADJ-BRANCH wake trigger NOT fired: playcap byte-exact
+10,512,108,087 B / 2026-11-26 00:30:25, no USER: line after the 2026-11-15
+D11 batch, rig down pending D41). If a USER ruling or new playcap lands
+mid-session, that outranks this list. DO NOT: re-litigate the roster law or
+seed source (CLOSED tSYSSCR-20); re-open the tSYSSCR-21 port decisions
+(port + wiring + pins landed, MUTATION 7/7); touch the tSYSSCR-18
+colonised-orbit law or the tPL-D1 join (closed); start S1/S5 or tADJ-BRANCH
+(capture/user-gated).
+
+LANDED tSYSSCR-21 2026-12-04 (ROSTER LAW PORTED — rejection draw wired,
+ascending stand-in RETIRED; zero capture; docs/re/income-law.md S-TSYSSCR21 +
+_wip_tSYSSCR21.md W1-W5). (1) LAW CODE: campaign.cpp speciesRosterDraw(seed,
+N, ps) = vendor 0x22ce4 tail 0x22f6c VERBATIM (row0=playerSpecies NO DRAW
+0x22f8d; owners 1..N-1 s'=s*0x41C64E6D+0x3039, v=(s>>16)&0x7fff %21,
+collision scan rows 0..r-1, redraw 0x22ff4; modulus stays 21 incl. player
+spec — corpus arbitration S-TSYSSCR20 item 3; idiv bias 32768%21=8
+faithful). Isolated stream state := seed ^ kRosterStreamSalt 0x5205 (t295
+precedent; salt+position = NAMED NON-PORT, vendor stream clock-seeded and
+unwitnessable per tSYSSCR-20 F4/F5 — parity correctly NOT attempted).
+(2) WIRING BEYOND F7 (the F7 list was INCOMPLETE — found before wiring by
+tracing aiDip_[owner-1] indexing): main.cpp buildCampaign loads raceNN.dip +
+abilities IN ROSTER ORDER (vendor 0x44290 param-load hook keys per-owner
+params off row+1=specnum; ascending dip order desyncs params from spec);
+PREFIX PROPERTY (law corollary: owners draw in order from one stream ->
+roster(k) prefix of roster(k'), the aiWant clamp stays consistent);
+speciesSpecnumOfOwner DELEGATES to camp.speciesRoster() (single source; the
+old ascending mirror desynced flags/names); Campaign::speciesOfOwner()/
+speciesRoster() accessors. worldLcg_/homeLcg_/colonLcg_ untouched — gate-3l
+terrain draw streams byte-identical (player-home terrain seed-2024 star 42
+cells 11 row 7 unchanged). (3) FIXTURE RE-KEYS (law preserved, witness
+terrain moved — the roster shuffle changes AI home T1/T2 TABLE values ->
+worldLcg_ cell-draw consumption shifts -> downstream terrain geography
+moves; MEASURED via rewrite/tests/probe_tsysscr21{,b}.cpp sweeps):
+tplace1 red/green legs seed 11->33 (frontier {0,1,2,3}; blue 2024 {0,4}
+holds), tbl1 buildlock seed 2024->33 (factory t30, growth t50, CB-neighbour
+free), homeplanets_tpld1 AI-table pin re-keyed by speciesOfOwner(o), t409
+flagSpecnum == speciesOfOwner(owner). (4) PINS x7
+test_roster_tsysscr21.cpp: P1 owner0==player; P2 distinct/domain; P3
+determinism; P3b stream GOLDEN {1,ps0}=[0,20,8,7,1,4,2] {2024,ps0}=
+[0,1,5,9,11,12,4] {1,ps19}=[19,20,8,7,1,4,2] (guards salt/LCG/no-draw); P4
+PREFIX; P5 COVERAGE all 20 non-player specs over 400 seeds (ascending stand-
+in could NEVER do this); P6 anti-ascending >half of 400 (corpus 0/28); P7
+campaign+UI wiring equality; P8 main.cpp dip-order SOURCE pin. SUITE 767/0
+(was 760). MUTATION 7/7 CAUGHT (scripts/tSYSSCR21_mutate.py +
+tSYSSCR21_mutname.py; AFTER-RESTORE md5-green): M1 modulus 20, M2 rejection
+removed, M3 row-0 draw, M4 scan off-by-one, M5 UI re-ascending (caught by
+roster_campaign_wiring + roster_dip_order + t409), M6 main dip-loop ascending
+(source pin), M7 salt off-by-one (golden). SKILL TRAP REPLAY
+(mutation-campaign 8b): first sweep launch RACED the still-running gate on
+the shared build tree — gate log said PASS but the process lived; killed
+mid-M2 left a MUTANT ON DISK, recovered by md5-diff vs /tmp snapshot +
+copy-back, serial re-sweep 7/7. PREVENTION: check the gate via its process
+RECORD (process tool), never pgrep -f (self-matches the checking shell).
+(5) GATE: GATE_EXIT=0 (full gate incl. 3l campaign smoke seed 2024 --
+player-war-at 50 RESOLVED under the shuffled roster — dynamics shifted but
+still finite-resolve). LEDGER: OQ-016 row appended, status UNCHANGED (D3
+pending). GATE_EXIT=0, LEDGER AUDIT OK, LEDGER INDEX OK.
 
 SUPERSEDED ASSIGNMENT (done session tSYSSCR-20):
 NEXT tSYSSCR-20 (OFFLINE QUEUE — OWNER->SPECNUM ROSTER-SHUFFLE LAW, spawned

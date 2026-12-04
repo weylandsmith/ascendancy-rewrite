@@ -3316,3 +3316,75 @@ speciesSpecnumOfOwner mirror, tests test_homeplanets_tpld1 /
 test_speciesportrait_t441 / test_speciesmenu_t409 / test_newgame_t393/t401 /
 test_species, gate 3l identity holds via the isolated stream but per-owner
 identity changes).
+
+## S-TSYSSCR21 — ROSTER LAW PORTED (rejection draw wired; ascending stand-in retired, 2026-12-04)
+
+PORT OF THE S-TSYSSCR20 LAW (no new RE; the law citation lives in
+S-TSYSSCR20): rewrite/src/game/campaign.cpp speciesRosterDraw(seed, N, ps) =
+vendor fn 0x22ce4 tail 0x22f6c VERBATIM — row0 = playerSpecies NO DRAW
+(0x22f8d); owners r=1..N-1: s'=s*0x41C64E6D+0x3039, out=(s>>16)&0x7fff,
+v=out%21 (0x22fba idiv 21 — modulus STAYS 21 incl. the player spec; the
+idiv bias 32768%21=8 is faithful), collision scan vs rows 0..r-1 (0x22fd8),
+collision -> redraw same owner (0x22ff4). Isolated stream state :=
+seed ^ kRosterStreamSalt (0x5205, t295 precedent salt family; the vendor
+stream is clock-seeded and unwitnessable — S-TSYSSCR20 replay negative).
+
+WIRING (the F7 blast radius, executed):
+- campaign.cpp ctor: specOf_ = speciesRosterDraw(cfg.seed, aiCount+1,
+  playerSpecies) REPLACES the ascending loop; accessor speciesOfOwner()/
+  speciesRoster() (campaign.h). worldLcg_/homeLcg_/colonLcg_ untouched —
+  the roster draws consume NOTHING from them (gate-3l terrain trajectories
+  byte-identical; verified: seed-2024 home star 42 cells 11 row 7 unchanged
+  for the PLAYER home, probe_tsysscr21).
+- main.cpp buildCampaign: dip files + abilities load IN ROSTER ORDER
+  (owner i+1 -> ai[i], mirroring the vendor 0x44290 param-load hook keyed
+  on row+1=specnum). F7 MISSED THIS SITE (it named the UI mirror only):
+  ascending dip order would desync dip params/abilities from the owner's
+  spec. PREFIX PROPERTY (law corollary, pinned P4): owners draw in order
+  from one stream, so the aiWant-clamp loading fewer dips stays consistent.
+- ui/speciesmenu.cpp speciesSpecnumOfOwner: DELEGATES to
+  camp.speciesRoster() (single source of truth; the old ascending mirror
+  desynced flags/names).
+- TESTS RE-KEYED (ascending assumption casualties, all law-preserving):
+  test_homeplanets_tpld1 AI-table pin reads T1/T2[speciesOfOwner(o)];
+  test_speciesmenu_t409 flagSpecnum == camp->speciesOfOwner(owner);
+  test_placecell_tplace1 red/green legs seed 11 -> 33 (the roster shuffle
+  changes AI home TABLE values -> worldLcg_ cell-draw consumption shifts ->
+  player-home frontier classes move; MEASURED sweep probe_tsysscr21: seed
+  33 frontier {0,1,2,3} covers both legs + barren control; blue leg seed
+  2024 frontier {0,4} still holds); test_secondstructure_tbl1 buildlock
+  seed 2024 -> 33 (probe_tsysscr21b: factory done t30, growth t50 in the
+  40..60 window, CB-neighbour free cell exists; seed 2024 lost the free
+  neighbour under the new terrain). PINS x6 test_roster_tsysscr21.cpp:
+  P1 owner0==player; P2 AI distinct/!=player/domain; P3 determinism;
+  P4 PREFIX property; P5 COVERAGE all 20 non-player specs across 400 seeds
+  (the ascending stand-in could never produce this — same subset always);
+  P6 anti-ascending (roster != ascending on >half of 400 seeds; corpus
+  measured 0/28 ascending); P7 campaign/UI wiring equality; P8 main.cpp
+  dip-order source pin. SUITE 767/0 (was 760/0 + 7 new pins incl. the P3b
+  stream golden). MUTATION 7/7 CAUGHT (scripts/tSYSSCR21_mutate.py +
+  tSYSSCR21_mutname.py naming pass; AFTER-RESTORE md5-green, suite 767/0):
+  M1 modulus 21->20 (P2/P5/P3b), M2 rejection removed (P2/P3b), M3 row-0
+  consumes a draw (P1 tail-equality + P3b golden), M4 collision scan
+  off-by-one (P2/P3b), M5 UI mirror re-ascending (roster_campaign_wiring +
+  roster_dip_order_wiring + species_menu_membership_t409), M6 main.cpp dip
+  loop ascending (roster_dip_order_wiring source pin), M7 salt off-by-one
+  (P3b golden). SKILL TRAP REPLAY (mutation-campaign 8b): the first sweep
+  launch RACED the still-running gate on the shared build tree (gate log
+  said PASS but the process lived); killed mid-M2 left the MUTANT ON DISK —
+  recovered by md5-diff vs /tmp/t21_snap snapshot + copy-back, re-swept
+  serially to 7/7. Prevention re-learned: pgrep -f matches your own shell —
+  check the gate via its process record, not pgrep.
+
+CORPUS CROSS-CHECK (free witness, tSYSSCR-20 corpus): the 28 banked vendor
+maps were 23 DISTINCT permutations, ascending 0/28; the port's distribution
+(P5/P6) matches that SHAPE (never-ascending, full support). Per-run parity
+is impossible by construction (clock seed, S-TSYSSCR20) — correctly NOT
+attempted.
+
+RESIDUAL (named, not blocking): the port's roster stream SALT (0x5205) and
+stream POSITION are named non-ports (vendor = clock-seeded, roster draws
+inside 0x226e4 before mapgen; the port draws AFTER mapgen on a separate
+stream — the t295 precedent). The vendor human player always plays a
+SPECIES; the port's playerSpecies==-1 sentinel keeps row0=-1 and lets AI
+draw the full 0..20 (documented default, no vendor capture exists).

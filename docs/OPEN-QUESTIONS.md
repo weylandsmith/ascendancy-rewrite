@@ -591,6 +591,31 @@ named stand-in (campaign.cpp comment updated, ZERO behaviour change); law
 port on an isolated stream QUEUED tSYSSCR-21 (blast radius F7: specOf,
 speciesSpecnumOfOwner mirror, 6 test files, gate-3l identity via isolation).
 Row status UNCHANGED (D3 adjudication pending).
+tSYSSCR-21 2026-12-04 (zero capture; docs/re/income-law.md S-TSYSSCR21 +
+_wip_tSYSSCR21.md): ROSTER LAW PORTED (the queued tSYSSCR-20 half).
+speciesRosterDraw(seed,N,ps) = vendor 0x22f6c rejection law VERBATIM (row0=
+player NO DRAW; owners 1..N-1 rng()%21 rejection-sampled vs rows 0..r-1,
+redraw 0x22ff4; modulus stays 21; idiv bias faithful) on an isolated stream
+state := seed^0x5205 (t295 precedent; vendor stream clock-seeded =
+unwitnessable, parity correctly NOT attempted). Wiring beyond the F7 list:
+main.cpp buildCampaign loads raceNN.dip+abilities IN ROSTER ORDER (the
+0x44290 param-load-hook analogue — F7 named only the UI mirror; ascending
+dip order desyncs dip params from the owner's spec); PREFIX PROPERTY (law
+corollary: owners draw in order from one stream -> roster(k) is a prefix of
+roster(k'), the dip-load clamp stays consistent); speciesSpecnumOfOwner
+DELEGATES to camp.speciesRoster() (single source). Fixture re-keys (law
+preserved, witness terrain moved — the roster shuffle changes AI home T1/T2
+table values -> worldLcg_ cell-draw counts shift -> downstream terrain
+moves): tplace1 red/green 11->33 (measured frontier {0,1,2,3} seed 33; blue
+2024 {0,4} holds), tbl1 buildlock 2024->33 (probe_tsysscr21b: done t30,
+growth t50, CB-neighbour free). PINS x6 test_roster_tsysscr21.cpp (owner0/
+distinct/domain/determinism/PREFIX/COVERAGE-20-specs-over-400-seeds/anti-
+ascending/campaign+UI wiring/main dip-order source + P3b stream golden);
+SUITE 767/0. MUTATION 7/7 CAUGHT (scripts/tSYSSCR21_mutate.py: M1 modulus
+21->20, M2 rejection removed, M3 row-0 draw, M4 scan off-by-one, M5 UI
+mirror re-ascending [caught by roster_campaign_wiring + t409], M6 main dip
+loop ascending [source pin], M7 salt off-by-one [golden]; AFTER-RESTORE
+md5-green). Row status UNCHANGED (D3 adjudication pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

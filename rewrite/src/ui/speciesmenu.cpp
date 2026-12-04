@@ -9,22 +9,15 @@ namespace ag = ascend::game;
 
 std::vector<int> speciesSpecnumOfOwner(
     const ag::Campaign& camp, const std::vector<ag::SpeciesInfo>* roster) {
-    // owner -> specnum: the scenario build law (main.cpp buildCampaign —
-    // "six AI races = first six specnums that are not the player's",
-    // documented default policy; owner i+1 takes the i-th roster entry
-    // that survives the skip).
-    std::vector<int> specnumOfOwner(size_t(camp.ownerCount()), -1);
-    specnumOfOwner[0] = camp.playerSpecies();  // owner 0 = player
-    if (roster)
-        for (const auto& si : *roster) {
-            size_t next = 1;
-            while (next < specnumOfOwner.size() && specnumOfOwner[next] != -1)
-                next++;
-            if (next >= specnumOfOwner.size()) break;
-            if (si.specnum == camp.playerSpecies()) continue;
-            specnumOfOwner[next] = si.specnum;
-        }
-    return specnumOfOwner;
+    // tSYSSCR-21: owner -> specnum IS the campaign's roster draw (vendor
+    // rejection law, fn 0x22ce4 tail 0x22f6c, docs/re/income-law.md
+    // S-TSYSSCR21). The campaign ctor built the dip files/abilities in that
+    // order (main.cpp), so the UI MUST read the campaign's map — the old
+    // ascending mirror here desynced flags/names from the actual owner's
+    // spec the moment the roster stopped being ascending. `roster` stays
+    // for signature stability (null-roster callers get the campaign map
+    // unchanged; the name lookup below is its only remaining use).
+    return camp.speciesRoster();
 }
 
 Pt speciesPortraitSlot(const Rect& fld, int k, int nslots) {

@@ -250,6 +250,38 @@ int resFreeloaderAdd(int storedResWord, int govByte);
 constexpr int kAutomationItem = 35;
 int buildCostWord(int tableCost, int item);
 
+// tSYSSCR-21 ROSTER LAW (vendor fn 0x22ce4 tail 0x22f6c..0x22ff6, cited
+// docs/re/income-law.md S-TSYSSCR20 + docs/re/_wip_tSYSSCR20.md F2a): the
+// owner->specnum roster is a REJECTION SAMPLE, not an ordered assignment.
+// row[0] = playerSpecies with NO draw consumed (0x22f8d bl=[esp+0x10]);
+// owners r=1..N-1 each draw rng()%21 on the FUN_0007824f LCG form
+// (s'=s*0x41C64E6D+0x3039, out=(s>>16)&0x7fff) — modulus stays 21, the
+// player's own spec is in the domain and is excluded by the collision scan
+// against rows 0..r-1 (0x22fd8..0x22feb), a collision REDRAWS the same
+// owner (0x22ff4, r++ not yet executed). L1 Fisher-Yates / L3 shuffle-all
+// are REFUTED BY CONSTRUCTION (no swap array, constant modulus). The idiv-21
+// modulo bias (32768 % 21 = 8) is FAITHFUL — the vendor idiv has it.
+// SEED: the vendor seeds from the DOS clock and RE-SEEDED at every load
+// (0x213fc<-0x7821c; 0x59aa9) so vendor-parity seeds are IMPOSSIBLE to
+// reproduce (tSYSSCR-20 F4/F5: corpus replay is a proven negative). The
+// portable object is the LAW + DISTRIBUTION (uniform ordered distinct
+// subset of the 20 non-player specs); the port draws on its OWN seeded
+// stream: state := seed ^ kRosterStreamSalt (salt applied INSIDE this fn so
+// no caller can diverge; isolated-stream precedent homeLcg_ ^0x295 /
+// colonLcg_ ^0xc012 — the salt value itself is a named non-port, the vendor
+// stream position is clock-seeded and unwitnessable).
+// playerSpecies == -1 (human, no vendor analogue): row 0 = -1 collides with
+// nothing, AI draws span the full 0..20 [documented default — no vendor
+// capture of a species-less game exists].
+// PREFIX PROPERTY (law consequence, pinned tSYSSCR-21): owners draw in
+// order 1..N-1 from one stream, so roster(k owners) is a prefix of
+// roster(k' owners), k<k' — a caller may load per-owner parameters for a
+// clamped owner count and owner i+1 keeps the same spec.
+inline constexpr uint32_t kRosterStreamSalt = 0x5205u;
+// `seed` is the GAME seed (cfg.seed); the salt is applied here.
+std::vector<int> speciesRosterDraw(uint32_t seed, int ownerCount,
+                                   int playerSpecies);
+
 class Campaign {
 public:
     // All tables must be loaded and well-formed; errOut on failure. Home
@@ -303,6 +335,18 @@ public:
     // dip-header display name for owner 1..N. Display-only, zero rng —
     // same posture as fleet()/gizmoAt() (t407/t408).
     int ownerCount() const { return Nowner_; }
+    // tSYSSCR-21 ROSTER LAW accessor (docs/re/income-law.md S-TSYSSCR21):
+    // owner -> specnum for THIS campaign, built by speciesRosterDraw (the
+    // vendor rejection law, fn 0x22ce4 tail 0x22f6c) in the ctor from
+    // cfg.seed ^ kRosterStreamSalt. Index 0 = playerSpecies. The UI rail
+    // (ui/speciesmenu.cpp speciesSpecnumOfOwner) and main.cpp's dip-file
+    // order MUST read this map — aiDip_[i]/abilities[i] are OWNER-ORDERED
+    // (owner i+1), so the caller loads them in roster order.
+    int speciesOfOwner(int owner) const {
+        return owner >= 0 && owner < int(specOf_.size()) ? specOf_[size_t(owner)]
+                                                         : -1;
+    }
+    const std::vector<int>& speciesRoster() const { return specOf_; }
     bool playerKnows(int owner) const {
         return owner > 0 && owner < Nowner_ &&
                contacted_[kPlayer * Nowner_ + owner] != 0;
@@ -1050,6 +1094,11 @@ private:
     // ported, stream position named non-port (t295 precedent).
     uint32_t colonLcg_ = 0;
     int colonNext();
+    // tSYSSCR-21 ROSTER LAW result: owner -> specnum, built in the ctor by
+    // speciesRosterDraw (a PURE fn on its own isolated LCG state seeded
+    // cfg.seed ^ kRosterStreamSalt — no member stream, worldLcg_/rng_
+    // untouched; see the declaration's law block).
+    std::vector<int> specOf_;
 
     std::vector<int> owner_;                   // per star
     std::vector<PlanetState> planets_;         // per star (only owned stars use it)
