@@ -963,3 +963,34 @@ open with badge row 0 -> warm k3 family 487 px at the badge centre; Escape
 k1 dim ring back. MUTATE-SCRIPT TRAP re-hit (tSYSSCR7c law): an inline
 function lives in the .h — patch the file that HOLDS the body or the
 assert fails silently and the run reports the unmutated build.
+
+## 20. tSYSSCR-15 (2026-12-04) — RESEARCH-WITNESS FIXTURE LAW: CLICK THE ADVERTISED CENTRE, NEVER A STATIC GRID
+
+The pre-tRS-V1c fixture click law in scripts/t408_research_witness.sh
+(y=76, x=40+d*96, d=0..6 — the retired 2D derived grid) is DEAD: the tree is
+the 3D projection (researchNodeScreen via 0x53324/0x53374 + ResCam), so no
+static coordinate is legal. The fixture failed 'no study line' at HEAD with
+the PRODUCT FINE (measured tSYSSCR-15: app alive, research open, zero hits —
+diagnosis before fix, per the assignment).
+
+FIXTURE LAW (both t408 and t419 fixed identically): read the product's own
+advertisement line
+    "ui research center <row> <x> <y> available|offframe"
+(ui.cpp: FIRST Available node whose centre is inside the RESWIN clip rect
+7..476 x 46..472, re-logged on camera/state CHANGE) and click (x,y); on
+'offframe' nudge with RESMOVE-DOWN (578,465) until a centre is advertised.
+The fixture follows the product instead of re-deriving the projection.
+MEASURED seed 5: advertised (64,240) row 0 -> click -> 'ui research study
+Orbital Structures'.
+
+SECOND ROT ROOT (independent of the layout): the script's pan assertion
+grepped 'ui research pan' — a signature that NEVER EXISTED in the product
+(git log -S 'ui research pan' hits only the script; the pan buttons log
+'ui research latch R M' per the t416 latch law, ui.cpp ResHit latch printf).
+Fixed to 'ui research latch'.
+
+WITNESS HEALTH LAW (generalises): a witness fixture must consume the
+product's advertised coordinates/log signatures, never re-derive geometry or
+invent grep strings — re-derived geometry rots silently the day the layout
+law is upgraded, and gate.sh does not run these scripts. t419 carried the
+same dead scan (fixed in the same pass; VERDICT PASS re-run).

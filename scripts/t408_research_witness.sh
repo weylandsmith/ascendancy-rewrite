@@ -1,13 +1,23 @@
 #!/usr/bin/env bash
 # t408 witness: the RESEARCH screen (state 20) renders the tree and a click
 # on an Available node SETS the study topic (help reswin law).
-# Layout is the port's DETERMINISTIC derived law (researchview.h):
-#   centre(row) = (40 + depth*96 + panX, 76 + slot*78 + panY), r=30.
-# The witness therefore clicks the FIRST SLOT of each depth column
-# (y=76, x=40+d*96, d=0..6) — a centre click on an Available node logs
-# "ui research study"; on an Owned node "ui research readout". Turn 1 of
-# any campaign has >=1 studyable tech (the roots or their children), so the
-# scan terminates. Pan buttons are the windows.txt verbatim rects.
+# CLICK TARGET LAW (tSYSSCR-15 FIX -- the OLD law is DEAD): the pre-tRS-V1c
+# fixture scanned the 2D derived grid (y=76, x=40+d*96). That layout was
+# REPLACED by the 3D projection (researchview.h researchNodeScreen via
+# 0x53324/0x53374 + ResCam), so no static coordinate is legal any more --
+# the scan clicked empty space and the witness failed 'no study line'
+# WITHOUT any product regression (measured tSYSSCR-15: app alive, research
+# open, zero hits). The product now ADVERTISES the legal target: ui.cpp logs
+#   "ui research center <row> <x> <y> available|offframe"
+# = the FIRST Available node whose centre is inside the RESWIN clip rect
+# (7..476 x 46..472), re-logged on every camera/state change. The witness
+# therefore READS that line and clicks the advertised centre -- the fixture
+# follows the product instead of re-deriving the projection.
+# A centre click on an Available node logs "ui research study"; on an Owned
+# node "ui research readout" (help reswin law). Pan buttons are the
+# windows.txt verbatim rects and log "ui research latch R M" (t416 latch
+# law -- the t408 'ui research pan' signature NEVER EXISTED in the product:
+# git log -S 'ui research pan' hits only this script).
 set -u
 cd "$(dirname "$0")/.."
 BIN=./rewrite/build/ascendancy
@@ -28,10 +38,21 @@ sleep 1
 X 553 223            # rail Research -> state 20
 sleep 0.5
 shot research-open
+# Click the ADVERTISED centre (see header law). Retry a few times: the line
+# is re-logged when the camera or the Available set changes, and an 'offframe'
+# verdict means the first Available node projects outside the RESWIN clip --
+# nudge the camera with the move pair until a centre is advertised.
 studied=0
-for d in 0 1 2 3 4 5 6; do
-    x=$((40 + d * 96))
-    X "$x" 76          # first slot of depth column d (centre click)
+for try in 1 2 3 4 5 6; do
+    line=$(grep "ui research center" "$OUT/app.log" | tail -1)
+    cx=$(awk '{print $5}' <<<"$line"); cy=$(awk '{print $6}' <<<"$line")
+    st=$(awk '{print $7}' <<<"$line")
+    if [ "$st" = "available" ] && [ -n "$cx" ] && [ -n "$cy" ]; then
+        echo "clicking advertised centre $cx,$cy (row $(awk '{print $4}' <<<"$line"))" >> "$OUT/probe.log"
+        X "$cx" "$cy"
+    else
+        X 578 465      # RESMOVE DOWN nudge -> camera dollies, centre re-logs
+    fi
     sleep 0.4          # the study line flushes on click; grep must not race
     if grep -q "ui research study" "$OUT/app.log"; then studied=1; break; fi
 done
@@ -60,9 +81,9 @@ grep -q "ui screen" "$OUT/app.log" || true
 grep -q "ui research study" "$OUT/app.log" \
   && echo "PASS  empty-disk click SETS the study topic (help reswin)" \
   || { echo "FAIL  no study line (screen dead or hit-map cold)"; pass=0; }
-grep -q "ui research pan" "$OUT/app.log" \
-  && echo "PASS  pan buttons land (windows.txt msg-50..53 rects)" \
-  || { echo "FAIL  no pan line"; pass=0; }
+grep -q "ui research latch" "$OUT/app.log" \
+  && echo "PASS  pan buttons land (windows.txt msg-50..53 rects, t416 latch law)" \
+  || { echo "FAIL  no latch line"; pass=0; }
 if grep -q "laser01" "$OUT/app.log"; then echo "FAIL  laser01 regression (t404 law)"; pass=0
 else echo "PASS  zero laser01"; fi
 [ $pass = 1 ] && echo VERDICT PASS || echo VERDICT FAIL

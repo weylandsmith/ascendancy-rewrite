@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T05:30
+updated: 2026-12-04T06:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,24 +233,25 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-15 (D38 ITEM 7 CONTINUATION — OFFLINE-FIRST QUEUE, PICK (B):
-(B) FIX THE NAMED PRE-EXISTING DEFECT scripts/t408_research_witness.sh
-(FAILS at HEAD — 'no study line'; fixture-law rot per the tSYSSCR-12 note;
-gate.sh does NOT include it, so it rots silently). The witness clicks the
-FIRST SLOT of each depth column (y=76, x=40+d*96, researchview.h derived
-law) expecting 'ui research study' in the --audio-trace log; the layout or
-the study-log signature has moved since t408. DIAGNOSE FIRST (cheap): run
-the script, read the trace, decide whether the fixture clicks are landing on
-legal Available nodes (layout drift after tSYSSCR-12's seen-tech changes /
-seed-5 tech availability) or the log signature changed; fix the FIXTURE
-(clicks/seed/wait) so it lands on a legal Available disk again — do NOT
-change product code to satisfy a witness unless the product is provably
-wrong against the cited law. The script doubles as the research-witness
-harness the S6 seam already uses, so its health matters beyond itself.
-ORDERING RATIONALE: (A) of the prior assignment (item-35 Automation x3) is
-DONE this iteration (LANDED tSYSSCR-14 below — wired, pinned x4, mutation
-8/8), so (B) is the only open item on the prior queue; it is small, offline,
-and unblocks future research-screen witnesses.
+NEXT tSYSSCR-16 (D38 ITEM 7 CONTINUATION — OFFLINE-FIRST QUEUE):
+HOME-ORBIT NAMING DELTA (the tSYSSCR-13 (B) queued candidate, now first in
+queue since tSYSSCR-14 AND tSYSSCR-15 both landed). The measured vendor law
+(tSYSSCR-13, scripts/tSYSSCR13_homeorbit.py): home-planet orbit at turn<=2
+is UNIFORM over 1..nplanets (chi2 1.7 < crit 13.28, n=29); the port ALWAYS
+homes at orbit I (planets_[0]). The orbit index has ZERO sim surface under
+the per-star PlanetState model — the delta is NAMING-ONLY (which orbit letter
+the home planet is called). Decide and land: either (a) port the draw
+(rnge % nplanets at home placement, honest RNG-order note vs the vendor's
+0x239af position in the home-placement sequence) so home-orbit naming matches
+the vendor distribution, or (b) close the delta as a NAMED NON-PORT with the
+zero-sim-surface argument banked in income-law.md. Either branch is one
+iteration; pick (a) only if the RNG-draw ORDER at home placement is citable
+from the vendor sequence (0x239af neighbours), else the draw would be
+invented sequencing — that is the honest-negative test.
+FALLBACK (if the draw order is not citable): OQ-019 ship-design model
+hull+gizmo inventory (low-24 design pointer = runtime heap, named
+zero-in-saves — RE-OPEN ONLY with a new named read path; likely a named
+blocker, not a landing).
 DO NOT: re-walk Phase-Bomb residue-1 (CITED-DEAD, D2-c pending); re-open
 S6 (CLOSED+PORTED), the item-36 terraform branch (CLOSED+PORTED tSYSSCR-13),
 or the item-35 x3 leg (CLOSED+PORTED tSYSSCR-14 — 6/6 call-site census,
@@ -261,11 +262,40 @@ OQ-019 design-pointer state — named, not this slice); start S1/S5
 byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER: line after the
 2026-11-15 D11 batch, rig down pending D41). If a USER ruling or new
 playcap lands mid-session, that outranks this list.
-FALLBACK (if (B) stalls): the home-orbit naming delta (tSYSSCR-13 (B): port
-home = orbit I always; vendor = uniform over 1..nplanets, chi2 NOT rejected)
-— naming-only delta, zero sim surface, honest-negative candidate; else OQ-019
-ship-design model hull+gizmo inventory (low-24 design pointer = runtime heap,
-named zero-in-saves — RE-OPEN ONLY with a new named read path).
+DO NOT: re-fix the research witnesses (t408/t419 fixture rot FIXED
+tSYSSCR-15 — click-the-advertised-centre law banked research.md S20); re-do
+the home-orbit measurement (tSYSSCR-13 (B) MEASURED — this is the port
+DECISION, not a re-measure).
+
+LANDED tSYSSCR-15 2026-12-04 (D38 QUEUE ITEM (B) — THE NAMED PRE-EXISTING
+DEFECT scripts/t408_research_witness.sh FIXED: VERDICT PASS, PRODUCT CODE
+UNCHANGED (zero product delta this iteration — the defect was FIXTURE ROT on
+two independent axes, both measured before fixing). (1) DIAGNOSIS (run +
+trace, per the assignment): app alive, research open
+('ui screen map -> Research'), zero hits from the static column scan
+(y=76, x=40+d*96) — the 2D derived grid was REPLACED by the 3D projection
+(researchNodeScreen via 0x53324/0x53374 + ResCam, tRS-V1c), so no static
+coordinate is legal; the product ADVERTISES the legal target as
+'ui research center <row> <x> <y> available|offframe' (ui.cpp, FIRST Available
+node inside the RESWIN clip 7..476x46..472, re-logged on camera/state change;
+measured seed 5: (64,240) row 0). (2) SECOND ROT ROOT: the pan assertion
+grepped 'ui research pan' — a signature that NEVER EXISTED in the product
+(git log -S hits ONLY the script); the pan buttons log 'ui research latch
+R M' (t416 latch law). (3) FIX (fixture-only): both t408 and its sibling
+t419 (same dead scan, fixed in the same pass) now READ the advertised centre
+and click it, nudging RESMOVE-DOWN (578,465) on 'offframe', and the pan
+assertion greps 'latch'. VERIFIED: t408 VERDICT PASS (study line
+'ui research study Orbital Structures' at the advertised (64,240), latch
+lines, zero laser01); t419 VERDICT PASS (study PASS, corner popup shown+
+hidden PASS, Esc 204 ms, CPU 166 ticks/4s PASS). WITNESS HEALTH LAW banked
+docs/re/research.md S20: fixtures consume the product's advertised
+coordinates/log signatures, never re-derive geometry or invent grep strings
+(gate.sh does not run these scripts — silent-rot class). LEDGER: NO OQ row
+moved (honest negative — the witness-harness defect has no OQ owner; the S6
+research row OQ-SYSSCR is unaffected, its tSYSSCR12 witness used its own
+coordinates and was unaffected). Suite UNCHANGED 748/0 (no product code
+touched; gate re-run green). NEXT = tSYSSCR-16 home-orbit naming DECISION
+above.
 
 LANDED tSYSSCR-14 2026-12-04 (D38 ITEM 7 PART 14 — ITEM-35 AUTOMATION x3
 COST LAW MEASURED, WIRED, PINNED; the tSYSSCR-13 deferral RETIRED on

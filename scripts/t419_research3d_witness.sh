@@ -26,12 +26,22 @@ X 553 223            # rail Research -> state 20
 sleep 1
 shot research-open
 
-# Study click FIRST (rest basis: t408 column scan; centres are the EXACT 2D
-# law at rest — pins prove it — so the old coordinates still land).
+# Study click FIRST. tSYSSCR-15 FIX: the t408 static column scan (y=76,
+# x=40+d*96) is DEAD — the 2D grid was replaced by the 3D projection
+# (researchNodeScreen + ResCam), so click the centre the product ADVERTISES
+# via 'ui research center <row> <x> <y> available' (the first Available node
+# inside the RESWIN clip rect, re-logged on camera change).
 studied=0
-for d in 0 1 2 3 4 5 6; do
-    x=$((40 + d * 96))
-    X "$x" 76
+for try in 1 2 3 4 5 6; do
+    line=$(grep "ui research center" "$OUT/app.log" | tail -1)
+    cx=$(awk '{print $5}' <<<"$line"); cy=$(awk '{print $6}' <<<"$line")
+    st=$(awk '{print $7}' <<<"$line")
+    if [ "$st" = "available" ] && [ -n "$cx" ] && [ -n "$cy" ]; then
+        X "$cx" "$cy"
+    else
+        X 578 465      # RESMOVE DOWN nudge -> camera dollies, centre re-logs
+    fi
+    sleep 0.4
     if grep -q "ui research study" "$OUT/app.log"; then studied=1; break; fi
 done
 sleep 1.2
