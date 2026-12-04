@@ -99,7 +99,11 @@ std::vector<StatusRowKey> statusPlanets(const ascend::game::Campaign& camp,
     for (const auto& s : g.stars) {
         if (camp.starOwner(s.id) != owner) continue;
         if (s.planets.empty()) continue;
-        out.push_back({s.id, s.planets.front().index});
+        // tSYSSCR-16: the row names the star's COLONISED orbit record — the
+        // drawn home orbit on the owner's home star (law 0x239af), else record 0
+        // (colonised-orbit index for non-home stars is a NAMED non-port: the
+        // vendor colonisation path never draws an orbit index).
+        out.push_back({s.id, camp.colonisedOrbit(s.id)});
     }
     std::sort(out.begin(), out.end(), [](const StatusRowKey& a,
                                          const StatusRowKey& b) {

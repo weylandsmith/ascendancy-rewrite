@@ -408,6 +408,37 @@ ZERO vendor witnesses of an item-35 completion exist corpus-wide (t271
 census: item 35 in ZERO slots of 1074 saves) — this wire is LAW-DRIVEN from
 the cited branch tables + the exhaustive 6/6 call-site census, NOT
 witness-driven. Row status UNCHANGED (D3 adjudication pending).
+tSYSSCR-16 2026-12-04 (zero capture; docs/re/_wip_tSYSSCR16.md + income-law.md
+S-TSYSSCR16): THE tSYSSCR-13(B) HOME-ORBIT DELTA CLOSED AS A PORT (branch (a)
+— the draw ORDER proved citable from banked disasm, work/r331_disasm.txt
+17080..17420): per star-record the vendor draws nplanets rng%5+1 (0x23da4);
+the k = rng%n draw at 0x239af is GATED on the home-owner join match (`test
+ecx,ecx/jl 0x239c9` — non-home stars consume NO draw); CONSUMER 0x23aaa..
+0x23af1 compares k against the orbit sub-loop index and hands the MATCHING
+record the tPL-D1 spec tables 0x88f90/0x88fe4 by specnum — the k-th orbit
+RECORD of the home star IS the home world, so the home world is NAMED
+"X <roman(k+1)>" (uniform 1..n, chi2 1.7 n=29 measured tSYSSCR-13(B)); the
+port was always "X I". WIRED: pickHomeOrbits() (homeNext()%nplanets per owner,
+isolated homeLcg_, draw LAW ported / stream position named non-port per t295),
+homeOrbitFor + colonisedOrbit accessors, five display sites switched from
+planets[0]/front() (free-pop event + Laboratory notice campaign.cpp,
+statuslist row key, sysview row, ui notice-goto). NAMED NON-PORT: colonised
+non-home stars keep record 0 (0x239af is home-gated; the vendor colonisation
+path draws no orbit index). PINS test_homeorbit_tsysscr16 x5 (domain+spread
+200 seeds kills always-orbit-I; determinism; roman(k+1) naming + row-key
+agreement; wiring text-pins), suite 748->753/0. MUTATION 7/7 CAUGHT
+(scripts/tSYSSCR16_mutate.py, verdict work/r1/tSYSSCR16_mutate.out,
+AFTER-RESTORE GREEN, five touched files md5-verified; M7 both-event-sites
+caught by the BEHAVIOURAL free-pop-name pin P5 + text-pin — first campaign
+run aborted at M3 anchor-in-header (skill rule 12), re-ran with campaign.h in
+FILES). WITNESS HEALTH: tPROJNONE_witness.sh grepped the literal 'ui status
+select Amoroso I' — seed 5 now draws Amoroso II (measured: seed5 home star
+Amoroso nplanets=2 orbit=1), anchor relaxed to the star BASE name; witness
+RE-RUN after the change: VERDICT PASS (pair-witness round 4, 'build complete
+star 13 item 0 cell 5'). Full scripts/ sweep: tPROJNONE was the ONLY fixture
+grepping an orbit numeral (research.md S20 witness-health law applied
+proactively, not after rot). Row status UNCHANGED (D3
+adjudication pending; this closes the queued (B) delta, not the row).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

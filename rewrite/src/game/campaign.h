@@ -319,6 +319,29 @@ public:
         return owner >= 0 && owner < static_cast<int>(homeStar_.size())
                    ? homeStar_[owner] : -1;
     }
+    // tSYSSCR-16 HOME-ORBIT LAW (0x239af, docs/re/income-law.md S-TSYSSCR16):
+    // the vendor draws k = rng % nplanets for the HOME star only (draw gated
+    // on the home-owner match at 0x239ad) and the k-th planet record of that
+    // star is the home world (consumer 0x23aaa..0x23af1: the k-th record gets
+    // the spec home size/row tables 0x88f90/0x88fe4). The home world is
+    // therefore named "X <roman(k+1)>", NOT always "X I". Returns the drawn
+    // 0-based orbit index for the owner (0 when no draw happened).
+    int homeOrbitFor(int owner) const {
+        return owner >= 0 && owner < static_cast<int>(homeOrbit_.size())
+                   ? homeOrbit_[owner] : 0;
+    }
+    // The index of the star's colonised planet RECORD for display: the drawn
+    // home orbit on an owner's home star, else 0 (colonisation lands on an
+    // orbit index the vendor path never draws for non-home stars — NAMED
+    // NON-PORT, the vendor colonisation orbit choice is unmeasured).
+    int colonisedOrbit(int star) const {
+        for (size_t o = 0; o < homeStar_.size(); ++o)
+            if (homeStar_[o] == star)
+                return homeOrbit_[o] < static_cast<int>(
+                           galaxy_.stars[size_t(star)].planets.size())
+                       ? homeOrbit_[o] : 0;
+        return 0;
+    }
     // t204 pin surface (established harness idiom — planetAt const_cast,
     // freeTechGrantFor PUBLIC): force a star's owner for wiring an attack
     // scenario. Does NOT seed pop/CB (the engagement math only needs owner).
@@ -829,6 +852,9 @@ public:
 
 private:
     void pickHomeStars();
+    // tSYSSCR-16: draws homeOrbit_ (one homeNext() % nplanets per owner, law
+    // 0x239af); called at the end of pickHomeStars().
+    void pickHomeOrbits();
     void incomeAndGrow();
     void buildPhase();
     void researchPhase();
@@ -957,6 +983,9 @@ private:
     // War table (symmetric bits, owner x owner) + capture fortify counter
     // per star. Model + constants: docs/re/turnloop.md §5 [inferred].
     std::vector<int> homeStar_;                   // per owner, fixed pickHomeStars id
+    // tSYSSCR-16: per-owner home ORBIT index (0-based) drawn by
+    // pickHomeOrbits() right after homeStar_ is fixed (law 0x239af).
+    std::vector<int> homeOrbit_;
     std::vector<char> war_;
     // t204: attacked-mark array analog of [0x48304] — t205 CORRECTED the
     // index identity: one byte PER STAR (0x43afa writes

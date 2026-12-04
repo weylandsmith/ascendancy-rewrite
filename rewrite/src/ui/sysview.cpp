@@ -203,11 +203,14 @@ std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
                                  sh.hullClass});
     // LOOP B (0x1683f): the star's own-race planets in planet order. The
     // port models ONE colonised world per star (t406), owned iff
-    // starOwner(star) == player.
-    if (camp.starOwner(star) == ascend::game::kPlayer)
-        for (const auto& pl : g.stars[size_t(star)].planets)
-            if (pl.index == 0)  // the colonised world (t406 model)
-                out.push_back(SysRow{false, 0, pl.index});
+    // starOwner(star) == player. tSYSSCR-16: the record is the star's
+    // COLONISED orbit (drawn home orbit 0x239af on the home star, else 0).
+    if (camp.starOwner(star) == ascend::game::kPlayer) {
+        const int oi = camp.colonisedOrbit(star);
+        const auto& pls = g.stars[size_t(star)].planets;
+        if (oi >= 0 && oi < int(pls.size()))
+            out.push_back(SysRow{false, 0, oi});
+    }
     return out;
 }
 

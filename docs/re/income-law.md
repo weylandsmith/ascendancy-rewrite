@@ -2857,6 +2857,7 @@ confound. Home-STAR census re-run clean: distinct 46/46, own-byte exact
 PORT DELTA NAMED NOT LANDED: the port's home planet is always orbit I
 (planets_[0]); the orbit index carries zero sim surface under the per-star
 PlanetState model (naming-only) — queued candidate, no gameplay effect.
+[SUPERSEDED tSYSSCR-16: delta LANDED — see S-TSYSSCR16 below.]
 
 ## tSYSSCR-14 — AUTOMATION x3 COST LAW CLOSED + WIRED (2026-12-04)
 
@@ -2939,3 +2940,49 @@ a LITERAL 3*COST expectation with a discriminating-fixture guard; wiring
 text-pins). Mutation scripts/tSYSSCR14_mutate.py (M1 law passthrough, M2 x3
 every item, M3 wrong id 36, M4 gate wiring dropped, M5-M8 each display-site
 wiring dropped).
+
+## S-TSYSSCR16 — HOME-ORBIT DRAW LAW CITED + WIRED (tSYSSCR-13(B) delta CLOSED, 2026-12-04)
+
+The tSYSSCR-13(B) delta ("port home planet always orbit I vs vendor uniform
+1..nplanets") is CLOSED AS A PORT (branch (a): the draw ORDER turned out to be
+citable from the banked disasm — no new capture needed). Function
+0x238e6..0x23dfc (work/r331_disasm.txt lines 17080..17420), per STAR RECORD
+(outer loop 0x23d89, bound [state+0x3333]>>16 = star count, stride 0x60):
+
+  0x23da4 call 0x7824f; idiv 5; inc edx; clamp<=5   -> nplanets (EVERY record)
+  0x23955..0x23973 race-row scan (stride 0x1ee): `cmp ecx,[eax+0xd]` = the
+          t295 home-pointer join; match -> [esp+0x108] = race index
+  0x239ad `test ecx,ecx / jl 0x239c9`               -> THE K-DRAW IS GATED:
+          a star that is NOT a race's home consumes NO draw
+  0x239af call 0x7824f; sar edx,0x1f; idiv esi(=n); mov [esp+0xf8],edx
+          -> k = rng % nplanets (0-based home-orbit index)
+  0x23a86/0x23a97 per-planet size rng%5 / row rng%11 (the S10 draws)
+  0x23aaa..0x23af1 THE CONSUMER OF k: `cmp [esp+0xf8], orbit-index / jne skip`,
+          on match copies 21 dwords from 0x88f90 + 21 from 0x88fe4 and indexes
+          BOTH by `mov dl,[race_row+7]` = SPECNUM -> the tPL-D1 home size/row
+          tables. So k selects WHICH ORBIT RECORD of the home star is the home
+          world — this site is the tPL-D1 tables' consumer (previously the
+          tables were measured statistically 85/85 but their consumer site was
+          uncited).
+
+CONSEQUENCE: the vendor's home world is NAMED "X <roman(k+1)>", k uniform over
+the star's planets (measured chi2 1.7 < 13.28, n=29, tSYSSCR-13(B)); the port
+was always "X I". PORT WIRED (tSYSSCR-16): Campaign::pickHomeOrbits() draws
+homeNext() % nplanets(homeStar) per owner on the isolated homeLcg_ stream
+right after pickHomeStars (t295 precedent: the DRAW LAW ports — one draw per
+home star, modulus = that star's planet count, uniform remainder — the
+vendor's stream POSITION across the setup chain stays UNMEASURED, named
+non-port); accessor homeOrbitFor(owner) + colonisedOrbit(star) (home orbit on
+an owner's home star, else record 0). Display consumers switched from
+planets[0]/front() to colonisedOrbit: free-pop event name + Laboratory notice
+(campaign.cpp), status-list row key (statuslist.cpp), system-view row
+(sysview.cpp), notice goto-planet name (ui.cpp). NAMED NON-PORT REMAINING: the
+COLONISED-star orbit index (non-home stars keep record 0 — the vendor
+colonisation path draws no orbit index anywhere in 0x238e6..0x23dfc; the
+0x239af draw is home-gated, cited above). Pins tests/test_homeorbit_tsysscr16
+x4 (domain+spread over 200 seeds — kills the always-orbit-I default;
+determinism per seed + cross-seed variation; naming roman(k+1) + status/sysview
+row keys agree with colonisedOrbit; wiring text-pins). Mutation
+scripts/tSYSSCR16_mutate.py (M1 draw dropped->0, M2 wrong modulus (star count
+-> domain violations), M3 accessor pinned 0, M4 statuslist wiring, M5 sysview
+wiring, M6 notice-goto wiring, M7 both campaign event-name sites).

@@ -92,9 +92,11 @@ echo "ORDER LINE: $ORDER_LINE"
 
 # --- L2/L3: pump days, re-entering the planet view until the PAIR renders.
 # "build complete star N item 0" fires for AI colonies too, so the needle is
-# POSITIONAL: it must appear AFTER the newest "ui status select Amoroso I"
+# POSITIONAL: it must appear AFTER the newest "ui status select Amoroso <orbit>"
 # (the home planet view), else another colony's identical box could
-# false-positive. ESCAPE DISCIPLINE (run 2 died at turn 30 exactly this way):
+# false-positive. tSYSSCR-16: the orbit NUMERAL is now the drawn home orbit
+# (0x239af law; seed 5 draws Amoroso II), so the anchor matches the star BASE
+# name only — never the numeral (witness health law, research.md S20). ESCAPE DISCIPLINE (run 2 died at turn 30 exactly this way):
 # a completion NOTICE is modal over the map; Escape DISMISSES it and the NEXT
 # Escape hits the map-quit ("ui quit cause=escape-key-at-bottom", tPF-1d). So
 # notices are dismissed ONLY via the OK button rect 275,320-385,345 (center
@@ -139,7 +141,7 @@ for round in $(seq 1 14); do
   sleep 1
   X 300 100                   # ROW 0 -> home planet view
   # needle AFTER the newest home-planet entry (positional, home-specific)
-  if awk '/ui status select Amoroso I/{n=NR} /ui planet projectbox "\(No Free Population\)"/{if(NR>n)hit=1} END{exit !hit}' "$OUT/app.log"; then
+  if awk '/ui status select Amoroso/{n=NR} /ui planet projectbox "\(No Free Population\)"/{if(NR>n)hit=1} END {exit !hit}' "$OUT/app.log"; then
     FOUND=1; break
   fi
   ensureMap || { echo "WITNESS ABORT: app quit or stuck off-map at round $round"; kill $APP $XV 2>/dev/null; echo VERDICT FAIL; exit 1; }

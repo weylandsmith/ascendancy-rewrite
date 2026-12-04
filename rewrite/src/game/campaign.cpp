@@ -466,6 +466,38 @@ void Campaign::pickHomeStars() {
         assigned.push_back(k);
     }
     homeStar_ = assigned;  // fixed at setup; Captured tests these ids (§1)
+    pickHomeOrbits();      // tSYSSCR-16: home ORBIT draw right after the stars
+}
+
+void Campaign::pickHomeOrbits() {
+    // HOME-ORBIT LAW tSYSSCR-16 (0x239af, docs/re/income-law.md S-TSYSSCR16):
+    // in the vendor per-star-record loop, a star that IS some race's home
+    // (join `cmp ecx,[eax+0xd]` 0x23970) draws k = rng % nplanets (call
+    // 0x239af, idiv esi=n drawn at 0x23da4; the draw is GATED — `test
+    // ecx,ecx / jl 0x239c9` — non-home stars consume NO draw). The k-th
+    // planet record of the home star is the home world: the consumer
+    // 0x23aaa..0x23af1 compares k against the sub-loop orbit index and gives
+    // the MATCHING record the spec home size/row tables (0x88f90/0x88fe4
+    // indexed by specnum — the tPL-D1 tables, 85/85 measured; this site is
+    // their consumer). So the home world is NAMED "X <roman(k+1)>", uniform
+    // over the star's planets (measured chi2 1.7 < 13.28, n=29,
+    // scripts/tSYSSCR13_homeorbit.py) — NOT always "X I" (the old port
+    // default, planets[0]).
+    // Stream: ONE homeNext() draw per owner on the isolated homeLcg_ stream,
+    // drawn AFTER the pickHomeStars rejections (same t295 precedent: the
+    // vendor's interleave across the setup chain is UNMEASURED, so the ported
+    // law is the DRAW LAW — one draw per home star, modulus = that star's
+    // planet count, uniform remainder — not the stream position). The vendor
+    // draws in star-record order; on an isolated stream owner order yields the
+    // identical distribution (named non-port: stream position only).
+    homeOrbit_.assign(homeStar_.size(), 0);
+    for (size_t o = 0; o < homeStar_.size(); ++o) {
+        const int s = homeStar_[o];
+        if (s < 0 || s >= static_cast<int>(galaxy_.stars.size())) continue;
+        const int n = static_cast<int>(galaxy_.stars[size_t(s)].planets.size());
+        if (n <= 0) continue;  // vacuous (mapgen always >= 1)
+        homeOrbit_[o] = homeNext() % n;  // k = rng % nplanets @0x239af/0x23c0
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1235,11 +1267,16 @@ void Campaign::buildPhase() {
                 (ps.pendingItem >= 0 &&
                  !((*items_)[ps.pendingItem].flags & 0x20));
             if (o == kPlayer && !suppress) {
+                // tSYSSCR-16: the named planet is the star's COLONISED orbit
+                // record (home orbit on the home star — law 0x239af), not
+                // always record 0.
+                const auto& srec = galaxy_.stars[s];
+                const int oi = colonisedOrbit(int(s));
                 const auto& pl =
-                    galaxy_.stars[s].planets.empty()
-                        ? nullptr : &galaxy_.stars[s].planets[0];
+                    oi < static_cast<int>(srec.planets.size())
+                        ? &srec.planets[size_t(oi)] : nullptr;
                 events_.push_back({turn_, "Colony " +
-                    (pl ? pl->name : galaxy_.stars[s].name) +
+                    (pl ? pl->name : srec.name) +
                     " has free population.", static_cast<int>(s)});
             }
         };
@@ -1364,11 +1401,15 @@ void Campaign::buildPhase() {
                 // on a zero-free-pop planet; the fill rule for the pair is
                 // named residue in _wip_tEVENTS.md, NOT invented.
                 if (o == kPlayer) {
+                    // tSYSSCR-16: colonised-orbit record (0x239af home-orbit
+                    // law), not always record 0.
+                    const auto& srec = galaxy_.stars[s];
+                    const int oi = colonisedOrbit(int(s));
                     const auto& pl =
-                        galaxy_.stars[s].planets.empty()
-                            ? nullptr : &galaxy_.stars[s].planets[0];
+                        oi < static_cast<int>(srec.planets.size())
+                            ? &srec.planets[size_t(oi)] : nullptr;
                     const std::string pname =
-                        pl ? pl->name : galaxy_.stars[s].name;
+                        pl ? pl->name : srec.name;
                     if (ps.pendingItem == itemId("Laboratory") &&
                         !labNoticeSeen_) {
                         // 0x390bd item==2 leg: first lab ever (u16 player

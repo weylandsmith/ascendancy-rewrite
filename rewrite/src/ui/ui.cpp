@@ -875,8 +875,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     if (st >= 0 && st < int(camp.galaxy().stars.size())) {
                         const auto& s = camp.galaxy().stars[size_t(st)];
                         planetStar = st;
-                        planetName = s.planets.empty()
-                                         ? s.name : s.planets[0].name;
+                        // tSYSSCR-16: colonised-orbit record (0x239af
+                        // home-orbit law), not always record 0.
+                        const int oi = camp.colonisedOrbit(st);
+                        planetName = oi < int(s.planets.size())
+                                         ? s.planets[size_t(oi)].name : s.name;
                         projectOpen = false;
                         planetCell = -1;
                         planetPick = -1;
