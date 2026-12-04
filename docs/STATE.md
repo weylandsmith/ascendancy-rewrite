@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T13:30
+updated: 2026-12-04T15:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,58 +233,88 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
+NEXT tSYSSCR-21 (OFFLINE QUEUE — PORT THE ROSTER-SHUFFLE LAW, spawned by
+tSYSSCR-20; THE SHUFFLE LAW IS PINNED, DO THIS, the law-hunt is CLOSED):
+tSYSSCR-20 PINNED the vendor roster law from disasm (docs/re/income-law.md
+S-TSYSSCR20 + _wip_tSYSSCR20.md F1-F7): fn 0x22ce4 tail 0x22f6c — owner 0 =
+player species NO DRAW (0x22f8d); owners r=1..N-1 each draw rng()%21 (0x7824f
+LCG s'=s*0x41c64e6d+0x3039, out=(s>>16)&0x7fff) REJECTION-SAMPLED against
+rows 0..r-1 (retry 0x22fba, modulus stays 21); accept -> writer 0x3e6bc
+row+0=owner-index + row+1=specnum. Seed = DOS CLOCK at new game, RE-SEEDED
+FROM CLOCK AT EVERY LOAD (0x59aa9) — same-seed vendor parity is IMPOSSIBLE
+for any port (measured: backward-LCG scan of banked saves is noise-floor,
+the five 7-owner runs match ZERO vs FP floor 0.017/run — the load-reseed
+destroys the setup stream). TASK: PORT THE LAW (draw law + distribution =
+uniform ordered distinct subset of the 20 non-player specs), NOT the seed.
+BLAST RADIUS (_wip_tSYSSCR20.md F7): rewrite/src/game/campaign.cpp:216-221
+specOf build (ascending stand-in -> rosterLcg_ rejection draw, t295 isolated-
+stream precedent so gate-3l worldLcg_ trajectories stay byte-identical);
+rewrite/src/ui/speciesmenu.cpp speciesSpecnumOfOwner MUST agree with the
+campaign roster (UI flags/names desync otherwise — expose the campaign's
+specOf or share the law fn); AUDIT tests asserting ascending order:
+test_homeplanets_tpld1.cpp ("owner i+1 = specnum i" P-block),
+test_speciesportrait_t441, test_speciesmenu_t409, test_newgame_t393/t401,
+test_species.cpp; any gate-3l/PLAYTHROUGH golden containing per-owner
+species NAMES changes identity (isolated stream keeps trajectories, names
+shuffle). PINS: owner0==player always; AI specs distinct + != player;
+coverage of all 20 non-player specs across seeds (chi-square or coverage
+bound); determinism per seed; mutation campaign per the mutation-campaign
+skill. ORDERING RATIONALE: the law is fully pinned (no RE left), the blast
+radius is inventoried, and this is the only open OFFLINE work that changes
+port behaviour — everything else open is capture-gated (S1/S5, tADJ-BRANCH)
+or D3-pending. DO NOT: re-litigate the shuffle law or seed source (CLOSED
+tSYSSCR-20 — clock-seeded, load-reseeded, unwitnessable from saves); touch
+the tSYSSCR-18 colonised-orbit law or the tPL-D1 join (both closed); start
+S1/S5 (user-capture-gated); launch tADJ-BRANCH (wake trigger NOT fired:
+playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER: line
+after the 2026-11-15 D11 batch, rig down pending D41). If a USER ruling or
+new playcap lands mid-session, that outranks this list.
+
+SUPERSEDED ASSIGNMENT (done session tSYSSCR-20):
 NEXT tSYSSCR-20 (OFFLINE QUEUE — OWNER->SPECNUM ROSTER-SHUFFLE LAW, spawned
-by tSYSSCR-19; DO THIS, the skew audit it replaced is CLOSED NEGATIVE):
-tSYSSCR-19 MEASURED (28/28 fresh lineages, docs/re/_wip_tSYSSCR19.md F2 +
-income-law.md S-TSYSSCR19): the vendor owner->specnum roster is a PER-RUN
-RANDOM PERMUTATION (owner0 == player species 28/28 via ds:0x7458e == row0+1;
-owners 1..N shuffled: [0,7,5,16,14], [0,17,16,14,8], ...). The port's
-ascending specOf (campaign.cpp:206-211, main.cpp:295-308, speciesmenu.cpp
-speciesSpecnumOfOwner) matches the vendor in 0/28 runs — every AI's identity
-(home size/row via T1/T2, ability, dip params) is assigned to the WRONG owner
-vs a same-seed vendor run. MAP STRUCTURE (tSYSSCR19_rowbase.out +
-grid-md5 probe): 28 runs show 23 DISTINCT maps; five runs share map
-[0,2,4,3,12,13,19] YET HAVE DIFFERENT STAR GRIDS (md5 989157d5/473c33a8/
-cfc71548) -> the roster draw is NOT derived from the map-generation seed
-(it repeats when the map does not; three of the five share the grid too, so
-at least two seed sources or a coarse seed space). TASK: PIN THE SHUFFLE LAW
-+ ITS SEED SOURCE offline, then port it.
-LAW-HUNT START POINTS (banked disasm work/r331_disasm.txt, no Ghidra spin):
-the setup chain that WRITES the roster: 0x2142e call 0x226e4(eax=0x12e10) ->
-0x22878 -> 0x22728 (edx=9; rng 0x7824f at 0x227d7, idiv [esp+0x1c] where
-[esp+0x1c] = 0x168/n-ish arithmetic at 0x22775..0x227b0; loop 0x227b9..0x22860
-writes [esi+0x3067d] etc. — WHICH fn writes the ROW byte STATE+0x1ee*r+7 is
-NOT yet pinned: the row+0 owner-index write 0x22f08 sits in fn 0x22ce4 (called
-0x2271e from 0x226e4 AFTER 0x22728) — start there: walk 0x22ce4..0x234a4 for
-the byte+7 writer + its rng draw sequence (0x22eb4 rng star-pick loop is
-INSIDE 0x22ce4: rng%T star pick per owner, 0x22eba). THE SEED QUESTION: the
-five same-map runs have DIFFERENT star grids (measured above), so the roster
-either consumes a SEPARATE stream (time-seeded rng 0x7824f seed source —
-check the rng seed init site) or a coarse seed; replay the draw sequence
-against 0x7824f's seed law offline before porting ANY permutation.
-MEASURE FIRST (rule that closed tSYSSCR-19): candidate laws to falsify
-against the 28 measured maps BEFORE porting: (L1) Fisher-Yates over the
-non-player spec list with rng%k draws in a stated order; (L2) pick-with-
-replacement retry; (L3) shuffle of the FULL 21 then take first N. The five
-identical maps give a seed->map equivalence class to test determinism; the
-23 distinct maps falsify any law that cannot produce e.g. [0,1,3,6,12]
-(adjacent 0,1 = spec1 present at owner1 while spec2 absent — constrains
-whether the pool is all-21-minus-player or a chosen subset). ALSO MEASURE:
-does the port even need the shuffle for its CONTRACT (the port ships its own
-deterministic roster; the fidelity question is same-seed vendor parity —
-state the blast radius in the doc before porting: specOf feeds home T1/T2,
-ability_, aiDip_ per-owner identity).
-IF THE LAW WILL NOT CLOSE offline in one session: bank the 28 maps + the
-writer-chain walk into _wip_tSYSSCR20.md and queue the rng-stream question;
-the named-non-port comment in campaign.cpp (:203-213) already carries the
-finding so the port stays honest either way.
-DO NOT: re-litigate the row-base skew or the tPL-D1 join (CLOSED tSYSSCR-19:
-join correct as-keyed T1/T2 90/90, index byte == row+0x01 == specnum ==
-ability byte, 150/150); touch the tSYSSCR-18 colonised-orbit law; start S1/S5
-(user-capture-gated); launch tADJ-BRANCH (wake trigger NOT fired: playcap
-byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER: line after the
-2026-11-15 D11 batch, rig down pending D41). If a USER ruling or new playcap
-lands mid-session, that outranks this list.
+by tSYSSCR-19): pin the shuffle law + seed source offline, then port. LAW
+NOW PINNED (see LANDED tSYSSCR-20); the port half became tSYSSCR-21.
+
+LANDED tSYSSCR-20 2026-12-04 (ROSTER-SHUFFLE LAW PINNED FROM DISASM + SEED
+SOURCE = DOS CLOCK WITH LOAD-RESEED; CORPUS REPLAY PROVEN IMPOSSIBLE; PORT
+DELTA QUEUED, COMMENT-ONLY DELTA THIS ITERATION). (1) THE LAW (fn 0x22ce4
+tail 0x22f6c..0x22ff6, work/r331_disasm.txt, no Ghidra spin): owner 0 =
+PLAYER SPECIES NO DRAW (0x22f86/0x22f8d bl=[esp+0x10]); owners r=1..N-1 each
+DRAW rng()%21 (0x7824f; domain 21 not 20 — the player spec is excluded by the
+collision scan not the modulus) REJECTION-SAMPLED against rows 0..r-1
+(0x22fd8..0x22feb scan, 0x22ff4 redraw-same-owner); accept -> 0x3e6bc writes
+row+0 = OWNER INDEX (THE writer behind tSYSSCR-19's row+0==r 62/62) and iff
+changed row+1 = specnum + 0x44290 param-load hook. L1 Fisher-Yates + L3
+shuffle-all REFUTED BY CONSTRUCTION (modulus stays 21, no swap array; L1/L2
+distributionally identical — disasm sole discriminator). RNG LAW CONFIRMED
+EMPIRICALLY: ds:0x9730 state, s'=s*0x41c64e6d+0x3039, out=(s>>16)&0x7fff —
+24/28 lineages save-to-save exact LCG advance <=40 draws
+(scripts/tSYSSCR20b_rngtraj.py). (2) SEED SOURCE (cited): DOS CLOCK at new
+game (0x213fc <- 0x7821c int-21h AH=2A/2C -> 0x7b683 combine), scenario-
+record seed (0x21490), RE-SEEDED FROM CLOCK AT EVERY LOAD (0x59aa9, load-flag
+gated [ecx+0x48aa]). THE tSYSSCR-19 "separate seed source" READING IS
+SUPERSEDED: ONE stream, roster draws inside 0x226e4 BEFORE mapgen 0x238e8,
+grids further depend on size/density params; five same-roster runs = same-
+second clock starts. (3) CORPUS REPLAY IMPOSSIBLE (honest negative,
+scripts/tSYSSCR20d_deepscan.py depth 400k, work/tSYSSCR20d_deep400k.out):
+backward-LCG roster-signature scan = 21/28 matches vs N=5 FALSE-POSITIVE
+FLOOR 3.4/run, and the five 7-OWNER runs match ZERO vs 0.017/run floor —
+real negative; the load-reseed destroys the setup stream in every banked
+capture (also explains tSYSSCR20b's 4 advance-inconsistent lineages = loads
+inside the capture window). SAME-SEED VENDOR PARITY IMPOSSIBLE FOR ANY PORT;
+portable object = LAW + DISTRIBUTION (uniform ordered distinct subset of the
+20 non-player specs). Corpus arbitration of the statically-ambiguous row-0
+arg (0x22ced bx clobbered at 0x22711): AI rows NEVER hold spec 0 (~140 draws,
+p~8e-4 if eligible) and hold spec 9 in 5/28 -> row 0 held the PLAYER species
+during the scan; caller 0x52ccc re-forces row0=player after the loop.
+(4) PORT: comment-only delta (campaign.cpp named-non-port now cites the law
++ seed source; ZERO behaviour change, suite unchanged 760/0 pending gate);
+law port on an isolated rosterLcg_ stream QUEUED tSYSSCR-21 with the blast
+radius inventoried (_wip_tSYSSCR20.md F7: specOf, speciesSpecnumOfOwner
+mirror, 6 test files, gate-3l identity preserved by stream isolation).
+DOCS: income-law.md S-TSYSSCR20 + _wip_tSYSSCR20.md F1-F7; OQ-016 row
+appended (tSYSSCR-19 seed-source claim SUPERSEDED-in-place), status
+UNCHANGED (D3 pending). GATE_EXIT=0, LEDGER AUDIT OK, LEDGER INDEX OK.
 
 SUPERSEDED ASSIGNMENT (done session tSYSSCR-19):
 NEXT tSYSSCR-19 (OFFLINE QUEUE — ROW-BASE SKEW AUDIT, spawned by tSYSSCR-18):

@@ -555,9 +555,41 @@ chain 0x2142e->0x226e4->0x22728 rng 0x7824f->0x234a4->0x22ce4 (body banked
 work/t295_22ce4.txt) QUEUED, inventing a shuffle = forbidden approximation;
 seed-source probe: 23 distinct maps/28 runs, FIVE runs share map
 [0,2,4,3,12,13,19] with DIFFERENT star-name grids -> the roster draw does NOT
-continue the mapgen stream, seed source separate/coarse). PORT RAW-ADDRESS
+continue the mapgen stream, seed source separate/coarse [SUPERSEDED
+tSYSSCR-20: ONE clock-seeded stream, roster BEFORE mapgen in 0x226e4; grids
+further depend on size/density params — see tSYSSCR-20 block]). PORT
+RAW-ADDRESS
 EXPOSURE ZERO (grep
 0x12e10/0x12e16/0x12fb3 in rewrite/src = comments only, all correct bases).
+tSYSSCR-20 2026-12-04 (zero capture; docs/re/income-law.md S-TSYSSCR20 +
+_wip_tSYSSCR20.md F1-F7; scripts/tSYSSCR20b_rngtraj.py +
+tSYSSCR20d_deepscan.py, work/tSYSSCR20d_deep400k.out): THE ROSTER SHUFFLE
+LAW IS PINNED FROM DISASM (fn 0x22ce4 tail 0x22f6c, work/r331_disasm.txt):
+owner0 = player species NO DRAW (0x22f8d), owners 1..N-1 each draw rng()%21
+(0x7824f LCG state ds:0x9730, s'=s*0x41c64e6d+0x3039, out=(s>>16)&0x7fff)
+REJECTION-SAMPLED against assigned rows 0..r-1 (retry 0x22fba, modulus stays
+21), accept -> writer 0x3e6bc row+0=owner-index (THE writer behind the
+tSYSSCR-19 row+0==r 62/62) + row+1=specnum + 0x44290 param-load hook. L1
+Fisher-Yates/L3 shuffle-all REFUTED BY CONSTRUCTION (L1/L2 distributionally
+identical — disasm is the sole discriminator). LCG law CONFIRMED EMPIRICALLY
+on saved state (24/28 lineages save-to-save exact LCG advance <=40 draws).
+SEED SOURCE CITED: DOS CLOCK at new-game (0x213fc <- 0x7821c int-21h
+date+time -> 0x7b683 combine), scenario-record seed (0x21490), RE-SEEDED
+FROM CLOCK AT EVERY LOAD (0x59aa9, load-flag gated). CONSEQUENCES: the
+tSYSSCR-19 "separate seed source" reading SUPERSEDED (one stream, roster
+draws precede mapgen, grids further depend on size/density); the roster
+stream is UNWITNESSABLE from banked saves (load-reseed destroys it —
+backward-LCG scan: 21/28 matches at depth 400k = the N=5 false-positive
+floor 3.4/run, the five 7-owner runs match ZERO vs 0.017/run floor = real
+negative); SAME-SEED VENDOR PARITY IS IMPOSSIBLE FOR ANY PORT (wall-clock
+seed) — the portable object is the LAW + DISTRIBUTION (uniform ordered
+distinct subset of the 20 non-player specs). Corpus arbitration of the
+statically-ambiguous row-0 arg: AI rows never hold spec 0 (~140 draws,
+p~8e-4) and hold spec 9 in 5/28 -> row 0 held the player species during the
+scan; caller 0x52ccc re-forces row0=player. PORT: ascending specOf stays as
+named stand-in (campaign.cpp comment updated, ZERO behaviour change); law
+port on an isolated stream QUEUED tSYSSCR-21 (blast radius F7: specOf,
+speciesSpecnumOfOwner mirror, 6 test files, gate-3l identity via isolation).
 Row status UNCHANGED (D3 adjudication pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id

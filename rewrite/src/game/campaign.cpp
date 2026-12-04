@@ -203,16 +203,20 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     // (-1 human -> NO table entry: the human home keeps the rng path, which
     // is the honest default — the vendor always plays a species [unverified
     // for a species-less game; no capture exists]).
-    // NAMED NON-PORT (tSYSSCR-19, docs/re/_wip_tSYSSCR19.md F2): the VENDOR
-    // roster is a PER-RUN RANDOM PERMUTATION of the chosen specnums over
-    // owners 1..N (measured 28/28 fresh lineages disagree with ascending
-    // order: e.g. [0,7,5,16,14], [0,2,4,3,12,13,19]; race-row byte
-    // [0x12e10+0x1ee*r+7] == specnum, vendor index byte 0x23aeb). The
-    // shuffle's RNG law is UNPINNED, so ascending order stays as the port's
-    // deterministic choice — per-spec LAWS (home T1/T2 tables, ability, dip
-    // params) are honoured for whichever owner holds the spec; only the
-    // owner->identity assignment diverges run-to-run. Queued: shuffle law
-    // (setup chain 0x2142e->0x226e4->0x22728 rng region).
+    // NAMED NON-PORT (tSYSSCR-19/20, docs/re/_wip_tSYSSCR20.md F2a/F5/F6):
+    // the VENDOR roster is a PER-RUN RANDOM PERMUTATION: fn 0x22ce4 roster
+    // loop 0x22f6c — owner 0 = player species (NO draw), owners 1..N-1 each
+    // draw rng()%21 (0x7824f LCG) REJECTION-SAMPLED against all previously
+    // assigned rows (retry loop 0x22fba, modulus stays 21; writer 0x3e6bc
+    // writes row+0 = owner index, row+1 = specnum). Seed source is the DOS
+    // CLOCK at new-game (0x213fc <- 0x7821c) and RE-SEEDED at every load
+    // (0x59aa9) — same-seed vendor parity is IMPOSSIBLE for any port; the
+    // portable object is the LAW (uniform ordered distinct subset of the 20
+    // non-player specs), and ascending order here is the port's deterministic
+    // stand-in pending tSYSSCR-21 (port the draw law on an isolated stream;
+    // blast radius inventoried in _wip_tSYSSCR20.md F7). Per-spec LAWS
+    // (home T1/T2 tables, ability, dip params) are honoured for whichever
+    // owner holds the spec; only the owner->identity assignment diverges.
     std::vector<int> specOf(cfg_.aiCount + 1, -1);
     specOf[0] = cfg_.playerSpecies;
     for (int sp = 0, o = 1; sp < 21 && o < int(specOf.size()); ++sp) {

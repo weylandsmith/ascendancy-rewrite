@@ -3262,3 +3262,57 @@ init = next probe, QUEUED tSYSSCR-20). PORT EXPOSURE: zero raw
 row-address reads in rewrite/src (grep 0x12e10/0x12e16/0x12fb3 = comments
 only, all correct); the structural ability_/aiDip_ vectors key off specOf, so
 the roster order is the ONLY exposure and it is now cited.
+
+## S-TSYSSCR20 — ROSTER SHUFFLE LAW PINNED (disasm) + SEED SOURCE = CLOCK (2026-12-04)
+
+tSYSSCR-19 queued the shuffle law. Working log docs/re/_wip_tSYSSCR20.md
+F1-F7; tools scripts/tSYSSCR20b_rngtraj.py, tSYSSCR20d_deepscan.py, output
+work/tSYSSCR20d_deep400k.out.
+
+LAW (disasm, work/r331_disasm.txt, fn 0x22ce4 tail — the roster loop):
+0x22f6c bx=[STATE+0xd88] race count, ecx=r=0; r==0 -> bl = [esp+0x10] = the
+PLAYER SPECIES arg, NO DRAW (0x22f86/0x22f8d); r>=1 -> call rng 0x7824f,
+idiv 21, bl = rng()%21 (0x22fba..0x22fcd); collision scan 0x22fd8..0x22feb
+against rows 0..r-1 byte +7, HIT -> redraw the SAME owner (0x22ff4 ->
+0x22fba); accept -> 0x3e6bc(eax=STATE+6+0x1ee*r): [row+0]=r (owner index —
+THE writer behind the tSYSSCR-19 row+0==r 62/62 measurement) and iff [row+1]
+!= bl then [row+1]=bl (specnum) + call 0x44290 (raceNN param-load hook).
+LAW = PICK-WITH-REPLACEMENT over the FULL 21-domain with rejection against
+assigned rows (L1 Fisher-Yates REFUTED by construction — modulus stays 21,
+no swap array; note L1/L2 are distributionally IDENTICAL, so only the disasm
+discriminates; L3 shuffle-all-take-N REFUTED — retry loop, no swap pass).
+RNG (0x7824f verbatim): state DWORD at ds:0x9730 (getter 0x78249, sole ref;
+setter 0x78273); s' = s*0x41c64e6d + 0x3039; out = (s>>16)&0x7fff. LCG law
+CONFIRMED EMPIRICALLY on saved state: 24/28 lineages' save-to-save ds:0x9730
+progression is an exact LCG advance within <=40 draws (tSYSSCR20b).
+CORPUS ARBITRATION of the row-0 arg (0x22ced bx statically ambiguous after
+the 0x22728 cx-clobber at 0x22711): AI rows NEVER hold spec 0 (~140 draws,
+p~8e-4 if eligible) and DO hold spec 9 in 5/28 -> row 0 held the PLAYER
+species during the scan (corpus player spec 0 in 28/28); caller 0x52ccc
+(mov BYTE ds:0x12e17, dl) re-forces row0=player after the loop.
+
+SEED SOURCE (cited): NEW GAME seeds FROM THE CLOCK — 0x213fc calls 0x7821c
+(DOS int 21h AH=2A date + AH=2C time, combined at 0x7b683) then 0x78273
+(state setter); scenario path 0x21490 seeds from the scenario record value;
+GAME LOAD RE-SEEDS FROM THE CLOCK 0x59aa4/0x59aa9 (load-flag gated
+[ecx+0x48aa]). CONSEQUENCES: (1) five runs sharing roster [0,2,4,3,12,13,19]
+= same-second starts (coarse clock seed), and the tSYSSCR-19 "same roster +
+different grids => separate seed source" reading is SUPERSEDED — one stream:
+roster draws happen in 0x226e4 BEFORE mapgen 0x238e8 on the 0x2142e/0x21438
+entry, and grids further depend on size/density params; (2) the roster draw
+stream is UNWITNESSABLE from banked saves (every r1ad/r1deep capture LOADED
+a save, destroying the setup stream — backward LCG scans from saved states
+hit only noise: 21/28 "matches" at depth 400k vs a 3.4-per-run false-
+positive floor at N=5, and the five 7-owner runs — FP floor 0.017/run —
+match ZERO, a real negative; tSYSSCR20d_deep400k.out); (3) SAME-SEED VENDOR
+PARITY IS IMPOSSIBLE FOR ANY PORT — the portable object is the LAW +
+DISTRIBUTION (uniform ordered distinct subset of the 20 non-player specs).
+
+PORT STATUS: ascending specOf stays as the named stand-in (comment updated
+campaign.cpp:206+); porting the draw law on an isolated stream (rosterLcg_,
+t295 precedent) is QUEUED tSYSSCR-21 with the blast radius inventoried
+(_wip_tSYSSCR20.md F7: campaign.cpp specOf, speciesmenu.cpp
+speciesSpecnumOfOwner mirror, tests test_homeplanets_tpld1 /
+test_speciesportrait_t441 / test_speciesmenu_t409 / test_newgame_t393/t401 /
+test_species, gate 3l identity holds via the isolated stream but per-owner
+identity changes).
