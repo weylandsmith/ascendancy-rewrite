@@ -818,10 +818,18 @@ int Campaign::drawItemCell(const PlanetState& ps) {
     // completion-tail free-tech grant (FUN_00046e84 @0x39173) reads that rock
     // bit, so the dig draw must reach rock cells or the grant channel is dead.
     const bool digDraw = (ps.pendingItem == 38);
+    // tSYSSCR-13 TERRAFORM DRAW (checker 0x38554, cited in planetview.cpp:
+    // item 36 is legal ONLY on an EMPTY BARREN SURFACE cell). The picker's
+    // legality set follows the checker: for item 36 the legal empties are
+    // class-0 cells (barren; bit 8 clear by definition) with rule-G
+    // adjacency (the 0x385f6/0x385ff exemptions are items 5/35 only).
+    const bool tfDraw = (ps.pendingItem == 36);
     std::vector<int> legal;
     for (int c = 0; c < ps.surfaceCells; ++c) {
         if (used[c]) continue;
-        if (digDraw ? !(ps.cellClasses[c] & 8) : (ps.cellClasses[c] & 8))
+        if (tfDraw) {
+            if (ps.cellClasses[c] != 0) continue;  // barren-only (0x38554)
+        } else if (digDraw ? !(ps.cellClasses[c] & 8) : (ps.cellClasses[c] & 8))
             continue;
         if (szc >= 0 && !cellActiveNeighbour(active, szc, ps.surfaceCells, c))
             continue;
@@ -1272,6 +1280,29 @@ void Campaign::buildPhase() {
                     } else {
                         ps.itemCells.push_back(cell);    // 0xffff = unplaced
                     }                        // view keeps items/itemCells 1:1
+                } else if (ps.pendingItem == 36) {
+                    // tSYSSCR-13 TERRAFORMING COMPLETION (T39b branch table,
+                    // FUN_00038f68 completion chain, income-law.md T39b:
+                    // item '$'=36 -> word2:=0, byte1:=0xFF, byte0:=1 — the
+                    // slot STAYS EMPTY (nothing built) and the cell's CLASS
+                    // becomes 1; exactly the S10 banked terrain-mutation
+                    // observation, site now pinned). REOPEN CONDITION (a) of
+                    // REFUTED-ROUTES t271 is satisfied: the human build-order
+                    // UI shipped (t406 PROJECT SET + tPLACE-1 cell click,
+                    // ui.cpp orderProject), so the branch table is wired
+                    // verbatim. Cell = ordered +0x52 else picker (checker
+                    // 0x38554: barren surface only — drawItemCell tfDraw).
+                    // No legal cell (picker -1): the vendor's slot write
+                    // targets slot 0xffff = no-op (FUN_00038718 no-op, t42
+                    // CB precedent) — build consumed, nothing mutated
+                    // [documented default for the degenerate case].
+                    const int cell =
+                        (ordered >= 0 && ordered < ps.surfaceCells)
+                            ? ordered : drawItemCell(ps);
+                    ps.items.pop_back();  // byte1 := 0xFF (slot freed)
+                    if (cell >= 0 && cell < int(ps.cellClasses.size()) &&
+                        ps.cellClasses[cell] == 0)
+                        ps.cellClasses[cell] = 1;  // byte0 := 1 (barren->1)
                 } else if (itemIsSurface(ps.pendingItem)) {
                     int cell = orderedOk ? ordered : drawItemCell(ps);
                     if (cell < 0) {

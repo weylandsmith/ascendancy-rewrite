@@ -199,6 +199,7 @@ add_executable(run_tests
   tests/test_shipart_tsysscr9k.cpp
   tests/test_sysheader_tsysscr10.cpp
   tests/test_seenbadge_tsysscr12.cpp
+  tests/test_terraform_tsysscr13.cpp
   tests/test_maplook_t411.cpp
   tests/test_raceintro_t412.cpp
   tests/test_introspeckle_t424b.cpp
