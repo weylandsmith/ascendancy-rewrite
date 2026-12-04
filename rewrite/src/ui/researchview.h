@@ -83,6 +83,11 @@ enum class TechNodeState { Owned, Study, Available, Blocked };
 struct TechNode {
     int row = -1;
     TechNodeState state = TechNodeState::Blocked;
+    // tSYSSCR-12 S6 (research.md S18): the rec+0x4b SEEN byte — the NEW
+    // badge. Set at completion/grant, cleared for the local race when the
+    // research window HIDES (msg 2, 0x47721). Frame 3 keys on THIS, not on
+    // owned (sole reader 0x4843d).
+    bool seen = false;
 };
 
 // Partition law: Owned == ownedTech; Study == queued && !owned; Available ==
@@ -298,13 +303,18 @@ ResHitResult researchHit(const ascend::game::ResearchTree& tree,
                          const ResCam& cam = ResCam{});
 
 // The node FRAME index (resring.shp record) per the P10 esi law VERBATIM
-// (0x483fa..0x48470): 1 default; 0 iff row==studied && !owned; 3 iff owned;
-// 2 iff row==word[win+0x9db] — the HOVER word (tPF-10: 0x47478 tracks the
+// (0x483fa..0x48470): 1 default; 0 iff row==studied && !owned (the owned
+// test reads rec+0x4a at 0x4841d); 3 iff the SEEN byte bit (0x4843d reads
+// dword[0x7478c] top byte = rec+0x4b, NOT the owned byte — tSYSSCR-12
+// correction, S18 F2/F3: steady-state owned rows draw frame 1, frame 3
+// k3 warm red-brown shows ONLY rows acquired since the window was last
+// hidden = a NEW badge); 2 iff row==word[win+0x9db] — the HOVER word
+// (tPF-10: 0x47478 tracks the
 // legal row under the cursor, so frame 2 = the bright-blue hover highlight,
 // MEASURED resring k2 mean (76,157,198) on the port decode plane; the old
 // "gold" label was a misread
 // of the 0x5caac blitter choice, docs/re/_wip_tPF10.md P3).
-int resNodeFrame(int row, bool studied, bool owned, bool hover);
+int resNodeFrame(int row, bool studied, bool owned, bool seen, bool hover);
 
 // tPF-10 HOVER-WORD LAW (sub 0x47478 VERBATIM, work/tRS_reswin_fn.asm
 // 0x47484..0x47555): the select sub re-hits the projected table from the

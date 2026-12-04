@@ -292,13 +292,15 @@ TEST(researchgeom_latch_pump_trsvc) {
 
 TEST(researchgeom_frame_edge_laws_trsvc) {
     // Frame esi law (0x483fa..0x48470): 1 default; 0 studied-unowned; 3
-    // owned; 2 selected overrides.
-    CHECK(au::resNodeFrame(5, false, false, false) == 1);
-    CHECK(au::resNodeFrame(5, true, false, false) == 0);
-    CHECK(au::resNodeFrame(5, false, true, false) == 3);
-    CHECK(au::resNodeFrame(5, true, true, false) == 3);
-    CHECK(au::resNodeFrame(5, false, true, true) == 2);
-    CHECK(au::resNodeFrame(5, false, false, true) == 2);
+    // SEEN (rec+0x4b, tSYSSCR-12 S6 correction — owned steady-state is 1);
+    // 2 hover overrides last.
+    CHECK(au::resNodeFrame(5, false, false, false, false) == 1);
+    CHECK(au::resNodeFrame(5, true, false, false, false) == 0);
+    CHECK(au::resNodeFrame(5, false, true, false, false) == 1);
+    CHECK(au::resNodeFrame(5, false, true, true, false) == 3);
+    CHECK(au::resNodeFrame(5, true, true, false, false) == 1);    // studied+owned unseen -> 1 (owned test jumps past the 0-set)
+    CHECK(au::resNodeFrame(5, false, true, true, true) == 2);
+    CHECK(au::resNodeFrame(5, false, false, true, true) == 2);
     // Edge colour (P11 corrected): 0x6b - clamp(chop(0.25*(0.5*(zt+zp)+posz)),
     // -3, +3). At rest posz=-150, depths ~[127,173]: equal depths give k=0.
     CHECK(au::resEdgeColorIndex(150.0, 150.0, -150.0) == 0x6b - 0);

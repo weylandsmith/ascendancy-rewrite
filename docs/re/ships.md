@@ -3504,3 +3504,15 @@ headers repeat the '1.10' magic pattern (rec19 starts 31 2e 31 30 15) — an
 ad-hoc dims-at-+0x10 read MISREADS; use the port's shp.cpp parse law (bbox-
 diff dims, stream rec+0x18, bbox quad rec-8). Full log
 docs/re/_wip_tSYSSCR10.md F1-F7.
+
+## S75 tSYSSCR-12 (2026-12-03) — S6 CLOSED+PORTED: THE RESEARCH-TREE NEW BADGE IS THE SEEN BYTE, CLEARED ON WINDOW HIDE
+Full law docs/re/research.md S18 (census) + S19 (port) + docs/re/_wip_tSYSSCR12.md
+F1-F6. Headline: resNodeFrame frame 3 keys on rec+0x4b SEEN (0x4843d), NOT
+owned; steady-state owned rows draw k1 dim; the msg-2 clear arm is the
+WINDOW-HIDE message (0x30f40/0x3cb00 parent->child propagation pair), msg 2
+ONLY (msg 3 -> 0x47aa1) — a CORRECTION to the tSYSSCR-11 "msg 2/3" wording.
+Port: seenTech_ vector + BOTH-bytes writers (completion 0x46c4d+0x46c5d,
+grant 0x46f5f, FreeResearch tail) + A-only steal + edge-triggered
+clearSeenTechFor on the research->away ui transition; TechNode.seen; frame
+chain 5-param verbatim. Suite 741/0, mutation 5/5, witness PASS (warm k3
+487px -> clear -> warm->blue 349px flip). Witness hook --dbg-seen-tech N.

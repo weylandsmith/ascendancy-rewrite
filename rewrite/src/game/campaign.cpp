@@ -279,6 +279,11 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     const int owners = cfg_.aiCount + 1;
     ownedTech.resize(owners);
     for (auto& o : ownedTech) o.assign(tree_->all().size(), false);
+    // tSYSSCR-12 S6: SEEN starts zeroed exactly like the vendor mask —
+    // BOOT LAW 872/872 turn<=1 saves have the rec+0x4b mask ALL ZERO
+    // (research.md S18 F4(i)); the port's zero-seed is measured-correct.
+    seenTech.resize(owners);
+    for (auto& o : seenTech) o.assign(tree_->all().size(), false);
     res.assign(owners, 0.0);
     ind_.assign(owners, 0.0);  // IND accumulates as a stockpile (§3)
     queuedTech.assign(owners, -1);
@@ -854,6 +859,8 @@ int Campaign::freeTechGrantFor(int owner) {
     if (cand.empty()) return -1;  // 0x46f1c
     const int pick = cand[static_cast<size_t>(rng_() % cand.size())];  // 0x46f23
     ownedTech[owner][pick] = true;  // 0x46f4f..0x46f64 (+0x4a AND +0x4b)
+    seenTech[owner][pick] = true;   // tSYSSCR-12 S6: the grant sets BOTH
+                            // bytes (0x46f55/0x46f5d read-modify-write pair)
     if (owner == kPlayer)  // 0x46f77 cmp DAT_0007458e; UI event quirk modelled
                            // as a campaign event (vendor event text unrecovered)
         events_.push_back({turn_, "granted free tech " + tree_->all()[pick].name});
@@ -1790,6 +1797,8 @@ void Campaign::researchPhase() {
                         static_cast<int>(add), techProgress[o], tq.runtimeCost());
         if (techProgress[o] >= tq.runtimeCost()) {
             ownedTech[o][queuedTech[o]] = true;
+            seenTech[o][queuedTech[o]] = true;  // tSYSSCR-12 S6: completion
+                            // sets BOTH bytes (0x46c4d + 0x46c5d)
             events_.push_back({turn_, "owner " + std::to_string(o) + " researched " + tq.name});
             // tRESEARCH-EVENT (D38 item 5) event00 NOTICE: FUN_0x46aec
             // completion tail posts ring topic 0 (0x55a60, eax=0x7a35c,
@@ -2403,6 +2412,11 @@ void Campaign::abilityPhase() {
                 const int t = queuedTech[o];
                 if (t >= 0 && !ownedTech[o][t]) {
                     ownedTech[o][t] = true;
+                    // tSYSSCR-12 S6: the vendor ability body 0x4414e sets
+                    // progress:=cost; the completion tail 0x46aec then sets
+                    // BOTH mask bytes on the tick — this port site IS the
+                    // completion, so SEEN is set too (0x46c4d+0x46c5d).
+                    seenTech[o][t] = true;
                     events_.push_back({turn_, who + "completed " + tree_->all()[t].name});
                 } else {
                     events_.push_back({turn_, who + "nothing pending to complete"});

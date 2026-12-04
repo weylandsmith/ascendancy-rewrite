@@ -311,6 +311,17 @@ public:
         starSelVis_[star] |= static_cast<char>(viewerMaskFor(viewer));
     }
     void setFleetForTest(std::vector<ShipInTransit> f) { fleet_ = std::move(f); }
+    // tSYSSCR-12 WITNESS HOOK (--dbg-seen-tech): mark one row KNOWN+SEEN
+    // for the owner exactly like the vendor completion pair 0x46c4d+0x46c5d
+    // (BOTH bytes), so the research tree renders the frame-3 NEW badge on
+    // demand. Witness-only instrumentation (the --dbg-fleet-home precedent),
+    // NOT a game-law change.
+    void dbgSetSeenTech(int owner, int row) {
+        if (owner < 0 || owner >= int(seenTech.size())) return;
+        if (row < 0 || row >= int(seenTech[owner].size())) return;
+        ownedTech[owner][row] = true;
+        seenTech[owner][row] = true;
+    }
     // tD34 (D33-L1): the invasion-module stockpile (cidx-0x49 aggregate; the
     // port has no per-ship inventory, gap row 16). Law docs/re/_wip_tD34.md.
     int invasionModules(int owner) const { return invModules_[owner]; }
@@ -597,6 +608,22 @@ public:
                                                             : -1;
     }
     bool techRowOwnedFor(int owner, int row) const { return ownedTech[owner][row]; }
+    // tSYSSCR-12 S6 (research.md S18): the SEEN byte (rec+0x4b) readback —
+    // the research-tree NEW-badge input (ring frame 3 keys on THIS byte,
+    // sole reader 0x4843d -> esi=3 at 0x48452, NOT the owned byte).
+    bool techRowSeenFor(int owner, int row) const {
+        return owner >= 0 && owner < int(seenTech.size()) &&
+               row >= 0 && row < int(seenTech[owner].size()) &&
+               seenTech[owner][row];
+    }
+    // The msg-2 CLEAR-ALL arm (0x47721..0x4776a): and~(1<<race) over every
+    // count-word row for the LOCAL race only. AI rows are never cleared
+    // (measured B==A exactly for AI races — window never opened for them).
+    void clearSeenTechFor(int owner) {
+        if (owner < 0 || owner >= int(seenTech.size())) return;
+        for (size_t i = 0; i < seenTech[owner].size(); ++i)
+            seenTech[owner][i] = false;
+    }
     void setQueuedTechFor(int owner, int row) { queuedTech[owner] = row; }
     // tRESEARCH-EVENT SELF-MANAGED TOGGLE (D38 item 5; vendor DAT_0x764ae):
     // the AI research picker FUN_00040018 runs for the PLAYER row only when
@@ -880,6 +907,14 @@ private:
     std::vector<int> owner_;                   // per star
     std::vector<PlanetState> planets_;         // per star (only owned stars use it)
     std::vector<std::vector<bool>> ownedTech;  // per owner, indexed by Tech id
+    // tSYSSCR-12 S6: the rec+0x4b SEEN byte analog (research.md S18 F2/F3).
+    // Set WITH ownedTech at the THREE completion/grant writers (0x46c4d+
+    // 0x46c5d, 0x46f55+0x46f64, and the FreeResearch completion tail),
+    // NEVER by StealResearch (0x43f3c writes rec+0x4a only — census: the
+    // steal-gate holders are the only B<A exceptions). Cleared for the
+    // LOCAL race only on the research-window HIDE message (msg 2 arm
+    // 0x47721..0x4776a; _wip_tSYSSCR12 F1b) — the UI loop fires that edge.
+    std::vector<std::vector<bool>> seenTech;
     std::vector<double> res;                   // research stockpile per owner
     std::vector<double> ind_;                  // per-turn industry budget (buildPhase)
     std::vector<int> queuedTech;               // per owner, Tech id or -1

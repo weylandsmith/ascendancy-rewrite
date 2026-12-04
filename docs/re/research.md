@@ -859,7 +859,14 @@ data-segment law). B is CLEARED for the LOCAL race only (ds:0x7458e) across
 ALL rows by the research-window msg arm 0x47d7f (`cmp dx,2/jbe 0x47721`) ->
 loop 0x47749..0x47759 (and ~(1<<race) over count-word rows) — UNGATED. =>
 0x4b is the "NEW technology" badge: set at acquisition, wiped when the
-research window handles msg 2/3. MEASURED population asymmetry (255-317
+research window handles msg 2 (tSYSSCR-12 CORRECTION: msg 2 ONLY — the
+0x47624 dispatch `cmp dx,6/jb 0x47d7f` feeds 0x47d7f's `cmp dx,2/jbe
+0x47721`, so msg==2 enters the clear loop and msg==3 routes to the 0x47aa1
+sub-dispatch; msg 2 = the WINDOW-HIDE message: fn 0x30f40 msg>5 arm sends
+it to children behind the visibility-flag gate 0x30f71, and RESWIN's own
+msg-1 arm 0x47679 is the lib-load INIT — clear-on-HIDE, NOT on-open; the
+t252 capture shows a k3 badge WHILE the window is open, which open-clear
+could never show). MEASURED population asymmetry (255-317
 games): B STRICT SUBSET OF A (0 B-only bits everywhere); AI races B==A
 EXACTLY (r2 4711/4711, r3 3142/3142; r1 4866/4886 — the 20 exceptions ALL
 inside the steal gate holders>=2 set); local race A=11115 vs B=12 (6/317
@@ -884,10 +891,11 @@ itself is not a frontier predicate; commit-time rejection of owned rows is
 the SEPARATE OWNED gate 0x47718 (port setStudy matches behaviourally);
 (b) frame 3 (SEEN) is therefore reachable ON OWNED rows — but every owned
 local-race row has B CLEARED whenever the research window proc handles msg
-2 or 3 (arm 0x47d7f `cmp dx,2; jb 0x47e44; jbe 0x47721` -> clear-all-B loop
+2 (arm 0x47d7f `cmp dx,2; jb 0x47e44; jbe 0x47721` -> clear-all-B loop
 0x47749..0x4776a, then invalidate calls 0x336b4 + 0x56434(0x41=client rect)
-and RET — the arm does NOT fall through to the dx<=7 select arm 0x47797), so
-the STEADY-STATE tree draws owned rows
+and RET — the arm does NOT fall through to the dx<=7 select arm 0x47797;
+msg 2 = WINDOW HIDE per the 0x30f40/0x3cb00 parent->child hide-propagation
+pair, tSYSSCR-12 F1b), so the STEADY-STATE tree draws owned rows
 with frame 1 (k1 dim blue-grey) and frame 3 (k3 warm red-brown) shows ONLY
 rows acquired since the window was last touched = a NEW badge. Weak capture
 corroboration: work/screens/t252/research_open_game.png field crop has ONE
@@ -895,9 +903,9 @@ k3-family cluster (~43 px within tol 60, bbox x233..284 y111..164) while
 k1-family pixels are widespread — one NEW node, not one red ring per owned
 row. [inferred] the cluster is a frame-3 node (palette collision possible);
 pixel-level node attribution needs the tPR-U composite workflow.
-PORT CONSEQUENCE (named, NOT landed this iteration): rewrite
-resNodeFrame(row,studied,owned,hover) maps owned->3; the vendor maps
-SEEN->3 with SEEN cleared on window input. The port therefore paints k3 on
+PORT CONSEQUENCE (named tSYSSCR-11, LANDED tSYSSCR-12 — see S19): rewrite
+resNodeFrame(row,studied,owned,hover) mapped owned->3; the vendor maps
+SEEN->3 with SEEN cleared on window HIDE. The port therefore painted k3 on
 every owned node where the vendor paints k1 except for just-acquired rows.
 Fix shape (offline-portable): per-row NEW flag in the port's research model
 (set at research completion / grant / steal — the three A+B or A-only
@@ -921,3 +929,37 @@ reproduces prereq-free (campaign.cpp:2305/:2404); the mask is the legality
 INPUT, not a legality invariant; (v) the port models A as ownedTech[o][t]
 — the right byte (every gate reads A). No port change for seeding; the only
 delta is the F3 display seam.
+
+## 19. tSYSSCR-12 (2026-12-03) — S6 SEEN-BADGE SEAM PORTED (frame 3 = SEEN byte, cleared on window HIDE)
+S18's named port delta is LANDED. The law re-verified in bytes this session
+(_wip_tSYSSCR12 F1-F3) plus one CORRECTION (F1b): the clear arm 0x47721
+runs on msg 2 ONLY (0x47624 dispatch: msg<=6 -> 0x477e4, msg 3 -> 0x47aa1
+sub-dispatch), and msg 2 is the WINDOW-HIDE message — fn 0x30f40's msg>5
+arm sends msg 2 to the child window behind the visibility-flag gate
+(0x30f71), fn 0x3cb00 (data-ref 0x889bc) forwards msg 6 -> child msg 2 /
+msg 7 -> child msg 1 = the show/hide propagation pair; RESWIN's own msg-1
+arm 0x47679 is the lib-load INIT and msg-7 arm 0x47797 the child-create/
+SHOW arm. The badge is therefore visible from acquisition until the player
+LEAVES the research screen (the t252 capture shows a k3 badge while the
+window is open — clear-on-open could never show it).
+PORT (all landed + pinned): Campaign::seenTech_ (rec+0x4b analog, zero-seed
+per the 872/872 BOOT LAW); writers = researchPhase completion + freeTech-
+GrantFor + FreeResearch-ability completion set BOTH bytes (0x46c4d+0x46c5d
+/ 0x46f55+0x46f64 / 0x4414e-tail pair law), StealResearch stays A-ONLY
+(0x43f3c); clearSeenTechFor(owner) = msg-2 clear-all arm, fired from the ui
+loop on the research->away TRANSITION EDGE (level-triggered would wipe
+badges acquired while away — completions land on the map screen);
+TechNode.seen + resNodeFrame(row,studied,owned,seen,hover) frame chain
+verbatim 0x483fa..0x48470 (0-leg = studied AND NOT owned — 0x4842c jumps
+PAST the 0-set when owned, so studied+owned+unseen = frame 1; 3 iff seen,
+ungated; 2 hover LAST). PINS test_seenbadge_tsysscr12.cpp x4 + the two
+existing frame-pin tables corrected (owned steady-state 3->1); SUITE 741/0.
+MUTATION 5/5 CAUGHT (tSYSSCR12_mutate.sh: pre-fix owned->3 law, ui arg
+swap-back, edge-guard dropped, completion writer dropped, clear-body
+inverted; restore md5-verified). WITNESS tSYSSCR12_witness.sh PASS
+(--dbg-seen-tech hook + change-only "ui research badges/badgepos" log):
+open with badge row 0 -> warm k3 family 487 px at the badge centre; Escape
+(hide edge) + reopen -> badge line EMPTY, warm->blue transition 349 px,
+k1 dim ring back. MUTATE-SCRIPT TRAP re-hit (tSYSSCR7c law): an inline
+function lives in the .h — patch the file that HOLDS the body or the
+assert fails silently and the run reports the unmutated build.

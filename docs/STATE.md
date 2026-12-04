@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T01:30
+updated: 2026-12-04T03:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,47 +233,92 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-12 (D38 ITEM 7 CONTINUATION — LAND THE S6 RESEARCH-TREE
-NEW-BADGE SEAM OPENED BY tSYSSCR-11; LAW FULLY CITED OFFLINE, PORT DELTA
-SMALL, PINS OFFLINE-TESTABLE).
-WHY THIS ORDER: tSYSSCR-11 (this session) CLOSED OQ-016 residue (1) by
-census (4478 saves; docs/re/research.md S18 + docs/re/_wip_tSYSSCR11.md
-F1-F5) and DISCOVERED a live port delta with a fully-cited law: the vendor
-research-tree ring frame 3 (resring k3, warm red-brown) keys on the SEEN
-byte rec+0x4b (0x7478f+0x4b*i, sole reader 0x4843d -> esi=3 at 0x48452),
-NOT the owned byte rec+0x4a; SEEN is set at completion 0x46c4d/0x46c5d and
-grant 0x46f5f/0x46f64, NEVER by StealResearch 0x43f3c, and is CLEARED for
-the LOCAL race only by the research-window msg 2/3 arm 0x47d7f -> clear-all
-loop 0x47749..0x4776a (invalidate 0x336b4 + 0x56434, then ret). Measured: B
-strict subset of A (0 B-only bits, 255+317+4478 saves), AI races B==A
-exactly, local race A=11115/B=12 with 6/317 saves showing fresh B=2 — the
-NEW-badge semantics are MEASURED, not inferred. The port's
-resNodeFrame(row,studied,owned,hover) maps owned->3 (researchview.cpp:327,
-ui.cpp:3771) where the vendor draws k1 dim-blue for steady-state owned rows.
-WORK ITEMS: (1) port model: per-row NEW flag (set at research completion /
-free grant / steal — mirror the three vendor writer classes; cleared when
-the research screen is opened — port event = the RESWIN open/handler entry
-that the tPF-10 hover law already hooks); resNodeFrame gains a `seen`
-parameter, frame 3 iff seen (NOT owned), k1 otherwise; pins
-test_hoverselect_tpf10.cpp colours stay valid, ADD pins for the flag law +
-MUTATION-verify (flip owned->3 back = CAUGHT). (2) WITNESS: offline-first —
-the t252 capture has exactly ONE k3 cluster (bbox x233..284 y111..164 field
-crop, ~43px tol-60) consistent with one NEW node; a port render with zero
-owned-and-unseen rows drawing k3 must show ZERO k3 clusters; live witness
-capture-gated (tPF8 method) — name it, don't force it. (3) THEN the
-remaining tSYSSCR-11 assignment items in order: per-cell terrain/nuke WIRING
-size-up for the port (economy.md §4 laws cited, engine unwired — size first,
-cite PLAN.md), then home-placement verification vs banked saves (mapgen
-(c)/(d) laws). DO NOT re-walk the Phase-Bomb residue-1 chain (CITED-DEAD,
-user ruling D2-c pending). tADJ-BRANCH wake trigger NOT fired as of this
-session (playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25; no
-USER: line after the 2026-11-15 D11 batch; rig down pending D41) — do NOT
-launch. If a USER ruling or new playcap lands mid-session, that outranks
-this list.
-FALLBACK (if the S6 port delta resists pinning offline): OQ-019 ship-design
-model hull+gizmo inventory (t9K/t9L banked hull-class + name laws; the
-low-24 design pointer = runtime heap was named zero-in-saves — RE-OPEN ONLY
-with a new named read path, else honest negative).
+NEXT tSYSSCR-13 (D38 ITEM 7 CONTINUATION — OQ-016 REMAINING ASSIGNMENT
+ITEMS, OFFLINE-FIRST: (A) PER-CELL TERRAIN/NUKE WIRING SIZE-UP FOR THE
+PORT, THEN (B) HOME-PLACEMENT VERIFICATION VS BANKED SAVES).
+WHY THIS ORDER: tSYSSCR-12 (this session) LANDED seam S6 (SEEN-badge law
+ported + pinned + witnessed; docs/re/research.md S19 +
+docs/re/_wip_tSYSSCR12.md F1-F6; the 'msg 2/3' wording CORRECTED to msg-2-
+only = WINDOW-HIDE, 0x30f40/0x3cb00 propagation pair). The remaining
+OQ-SYSSCR seams S1 (device faces + My^Items glyph) and S5 (selection ring)
+are USER-CAPTURE-GATED — do NOT start them without a new capture. That
+leaves the OQ-016 assignment tail, both items OFFLINE-attackable:
+(A) TERRAIN/NUKE WIRING SIZE-UP (size FIRST, cite PLAN.md — the assignment
+wording): economy.md §4 has the PLANITEM per-cell laws MEASURED but the
+port has no cell model wired; produce the SIZE-UP doc (what the port has:
+tPLACE-1 pendingCell + cellActiveNeighbour gates; what the vendor laws
+require: per-cell terrain modifiers + nuke effects per economy.md §4; the
+delta + a named implementation plan with pin surface). NO code expected
+unless the size-up shows a trivially-portable cited slice.
+(B) HOME-PLACEMENT VERIFICATION: mapgen laws (c)/(d) closed (shell position
+law 06p/06q, sphere extent 06k refined) — verify the port's home-star
+placement against the banked-save home triples (star grid law stride 96
+base 0x255bc5+H, name inline +0x1c, planets u32[5]@+0x46; home = the star
+whose planet records owner==race AND the race's start record — income-law.md
+S-T326 banked the Phase-Bomb residue HOME as the ring field + carriesCode,
+NOT this; use the banked-save census scripts r1_star_table.py /
+r1_sav_scan.py lineage). Deliverable: a cited PASS, or a named delta.
+DO NOT re-walk the Phase-Bomb residue-1 chain (CITED-DEAD, user ruling D2-c
+pending). DO NOT re-open S6 (CLOSED+PORTED this session; row header
+updated). tADJ-BRANCH wake trigger NOT fired as of this session (playcap
+byte-exact 10,512,108,087 B / 2026-11-26 00:30:25; no USER: line after the
+2026-11-15 D11 batch; rig down pending D41) — do NOT launch. If a USER
+ruling or new playcap lands mid-session, that outranks this list.
+FALLBACK (if both items stall): OQ-019 ship-design model hull+gizmo
+inventory (t9K/t9L banked hull-class + name laws; the low-24 design pointer
+= runtime heap was named zero-in-saves — RE-OPEN ONLY with a new named read
+path, else honest negative).
+
+LANDED tSYSSCR-12 2026-12-03 (D38 ITEM 7 PART 12 — S6 RESEARCH-TREE
+NEW-BADGE SEAM CLOSED + PORTED: FRAME 3 KEYS ON THE SEEN BYTE rec+0x4b,
+CLEARED ON WINDOW HIDE (msg 2 ONLY — the tSYSSCR-11 'msg 2/3' wording
+CORRECTED); SUITE 741/0, MUTATION 5/5, LIVE WITNESS PASS). (1) LAW RE-
+VERIFIED + CORRECTED (docs/re/_wip_tSYSSCR12.md F1-F3, research.md S18
+amended + S19 added): clear arm 0x47721 runs on msg==2 ONLY (0x47624
+dispatch cmp dx,6/jb 0x47d7f -> 0x47d7f cmp dx,2/jbe 0x47721; msg 3 ->
+0x47aa1 sub-dispatch; jump-target scan: 0x47d7f has EXACTLY one inbound
+0x47628). MSG 2 = WINDOW-HIDE: fn 0x30f40 msg>5 arm sends msg 2 to the
+child behind the visibility-flag gate 0x30f71; fn 0x3cb00 (sole data-ref
+0x889bc) forwards msg 6 -> child-msg-2 / msg 7 -> child-msg-1 (show/hide
+pair); RESWIN msg-1 arm 0x47679 = lib-load INIT, msg-7 arm 0x47797 =
+child-create/SHOW. OBSERVATIONAL CORROBORATION: the t252 capture shows a k3
+badge WHILE the window is OPEN — clear-on-open could never show it. Badge
+visible from acquisition until the player LEAVES. (2) WRITERS RE-VERIFIED
+IN BYTES: completion 0x46c4d+0x46c5d BOTH bytes; grant 0x46f55..0x46f64
+read-modify-write BOTH; steal 0x43f2b..0x43f3c A-ONLY (bh=[edi+0x7478e]).
+(3) PORT: Campaign::seenTech_ (rec+0x4b analog, zero-seed per BOOT LAW
+872/872); writers mirrored (researchPhase completion, freeTechGrantFor,
+FreeResearch ability tail — steal loop untouched A-only); clearSeenTechFor
+= msg-2 clear-all arm, fired on the research->away TRANSITION EDGE in the
+ui loop (LEVEL-clear would wipe badges acquired while away — completions
+land on the map screen); TechNode.seen; resNodeFrame 5-param frame chain
+verbatim 0x483fa..0x48470 (0-leg = studied AND NOT owned — 0x4842c jumps
+PAST the 0-set when owned: studied+owned+unseen = frame 1, three existing
+pins corrected 3->1; 3 iff seen UNGATED; hover LAST). (4) PINS
+test_seenbadge_tsysscr12.cpp x4 (frame table incl the studied+owned edge;
+completion BOTH-bytes + clear touches SEEN only + AI SEEN survives local
+clear; grant BOTH + steal-loop A-only grep + seenTech write-site count==3;
+wiring statement pins incl the resWasOpen guard within 200 chars of the
+clear call); MUTATION 5/5 CAUGHT (tSYSSCR12_mutate.sh: pre-fix owned->3 9
+fails, ui arg swap-back 2, edge-guard dropped 2, completion writer dropped
+4, clear-body inverted 1; restore md5-verified). TRAP REPEAT (tSYSSCR7c
+law, re-hit): clearSeenTechFor is INLINE in the .h — mutating the .cpp made
+M5 a silent no-op NOT-CATCHED; patch the file that HOLDS the body. (5)
+WITNESS tSYSSCR12_witness.sh VERDICT PASS (--dbg-seen-tech N witness hook
+= completion-pair semantics, --dbg-fleet-home precedent; change-only log
+'ui research badges ...' + 'badgepos row x y'): open with badge row 0 ->
+k3 warm-family 487 px at badgepos (64,240) box +-30; Escape (hide edge) +
+reopen -> badge line EMPTY, warm 487->28 (28 residual px STATIC disk art,
+warm in BOTH shots — measured), warm->blue transition 349 px, blue
+468->1020 = k1 dim ring replaced the k3 badge ring. Census thresholds
+measured from the first run, not guessed. (6) LEDGER: OQ-SYSSCR row header
+S6 CLOSED + PORTED; row stays OPEN on S1 device faces + My^Items glyph +
+S5 selection ring (user-capture-gated). ships.md S75. Suite 737->741/0.
+GATE_EXIT, LEDGER AUDIT: see below. NEXT tSYSSCR-13 = OQ-016 tail: (A)
+per-cell terrain/nuke WIRING size-up (cite PLAN.md), (B) home-placement
+verification vs banked saves.
+SUPERSEDED ASSIGNMENT (done session tSYSSCR-12):
+
 
 LANDED tSYSSCR-11 2026-12-03 (D38 ITEM 7 PART 11 — OQ-016 RESIDUE (1)
 KNOWN-TECH MASK FIELD CENSUSED 4478 SAVES; FIELD SPLIT IN TWO: rec+0x4a

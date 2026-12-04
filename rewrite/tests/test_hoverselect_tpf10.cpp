@@ -59,18 +59,27 @@ TEST(hoverword_law_tpf10) {
 }
 
 // 2. Frame law with HOVER semantics: frame 2 is the LAST write (0x48460),
-//    overriding owned (3) AND studied (0) — a hovered disk of any state
+//    overriding seen (3) AND studied (0) — a hovered disk of any state
 //    draws the blue frame; unhovered states keep their law values.
+//    tSYSSCR-12 S6 CORRECTION (research.md S18 F3): the frame-3 key is the
+//    SEEN byte rec+0x4b (0x4843d), NOT owned (rec+0x4a, read at 0x4841d
+//    only for the studied-and-not-owned 0-leg): an OWNED row that has been
+//    SEEN (acquired since the window last hid) draws 3; owned-and-unseen
+//    steady-state draws 1.
 TEST(frame_hover_lastwrite_tpf10) {
-    CHECK(au::resNodeFrame(5, false, false, false) == 1);
-    CHECK(au::resNodeFrame(5, true, false, false) == 0);
-    CHECK(au::resNodeFrame(5, false, true, false) == 3);
-    CHECK(au::resNodeFrame(5, true, true, false) == 3);
+    CHECK(au::resNodeFrame(5, false, false, false, false) == 1);
+    CHECK(au::resNodeFrame(5, true, false, false, false) == 0);
+    CHECK(au::resNodeFrame(5, false, true, false, false) == 1);   // S6: owned
+                                                                  // steady-state = k1, NOT k3
+    CHECK(au::resNodeFrame(5, false, true, true, false) == 3);    // owned+seen NEW badge
+    CHECK(au::resNodeFrame(5, false, false, true, false) == 3);   // seen ungated on owned (0x4843d has no owned gate)
+    CHECK(au::resNodeFrame(5, true, true, false, false) == 1);    // studied+owned unseen -> 1 (0x4842c jumps past the 0-set when owned)
     // hover overrides EVERY earlier write:
-    CHECK(au::resNodeFrame(5, false, false, true) == 2);
-    CHECK(au::resNodeFrame(5, true, false, true) == 2);
-    CHECK(au::resNodeFrame(5, false, true, true) == 2);
-    CHECK(au::resNodeFrame(5, true, true, true) == 2);
+    CHECK(au::resNodeFrame(5, false, false, false, true) == 2);
+    CHECK(au::resNodeFrame(5, true, false, false, true) == 2);
+    CHECK(au::resNodeFrame(5, false, true, false, true) == 2);
+    CHECK(au::resNodeFrame(5, false, true, true, true) == 2);
+    CHECK(au::resNodeFrame(5, true, true, true, true) == 2);
 }
 
 // 3. COLOUR MEASUREMENT pin: frame 2 is blue at pixels (R < G < B with a

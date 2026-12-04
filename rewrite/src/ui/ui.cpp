@@ -292,6 +292,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // (D28 item 17 "latch on when clicked once"). Cleared on screen exit too
     // (vendor window-init 0x47679 zeroes the whole latch word).
     int resHold = 0;
+    // tSYSSCR-12 S6 NEW-BADGE EDGE (research.md S18 F2/F3 + _wip_tSYSSCR12
+    // F1b): the vendor clears the local race's SEEN bytes (rec+0x4b, the
+    // frame-3 NEW badge) when RESWIN receives msg 2 = the WINDOW-HIDE
+    // message (arm 0x47721..0x4776a; msg 2 is the hide leg — msg 1 is init
+    // 0x47679, msg 7 the show/child-create arm 0x47797). EDGE-triggered:
+    // completions land while the map screen is up, so a LEVEL-triggered
+    // "clear while away" would wipe every badge before the player returns.
+    bool resWasOpen = false;
     Uint32 lastResPumpMs = 0;
     int resCenterLogged = -1;  // row of the last "ui research center" line
     int resCenterX = -1, resCenterY = -1;  // its centre (change-detector)
@@ -3764,6 +3772,34 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                   return centres[a].z2 > centres[b].z2;
                               });
                     const int resRingLib = 8;  // kLibFiles index (above)
+                    // tSYSSCR-12 S6 WITNESS INSTRUMENT (change-only, same
+                    // discipline as "ui research hover"): the frame-3 SEEN
+                    // set as a sorted row list; one line per CHANGE. The
+                    // open->away clear and a grant/completion both surface.
+                    static std::vector<int> resBadgeRows;
+                    {
+                        std::vector<int> badges;
+                        for (const auto& nd : nodes)
+                            if (nd.seen) badges.push_back(nd.row);
+                        if (badges != resBadgeRows) {
+                            resBadgeRows = badges;
+                            std::printf("ui research badges");
+                            for (int r : badges) std::printf(" %d", r);
+                            std::printf("\n");
+                            // Witness leg: the FIRST visible badge row's
+                            // projected centre (change-only, same rule).
+                            for (size_t oi = 0; oi < order.size(); ++oi)
+                                if (nodes[order[oi]].seen &&
+                                    centres[order[oi]].visible) {
+                                    std::printf("ui research badgepos %d %d %d\n",
+                                                nodes[order[oi]].row,
+                                                centres[order[oi]].x,
+                                                centres[order[oi]].y);
+                                    break;
+                                }
+                            std::fflush(stdout);
+                        }
+                    }
                     for (size_t oi = 0; oi < order.size(); ++oi) {
                         const auto& nd = nodes[order[oi]];
                         const auto& c = centres[order[oi]];
@@ -3771,7 +3807,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const int frame = resNodeFrame(
                             nd.row, nd.row == queuedRow,
                             nd.state == TechNodeState::Owned,
-                            nd.row == resSel);
+                            nd.seen, nd.row == resSel);
                         if (kLibs[resRingLib].count() > 0 &&
                             frame < int(kLibs[resRingLib].count())) {
                             const auto& rr =
@@ -4583,6 +4619,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 resFillLogged.clear();
                 resCam.latchRot = resCam.latchMove = 0;
                 resHold = 0;
+                // tSYSSCR-12 S6: the msg-2 HIDE EDGE (open -> away exactly
+                // once) clears the player's SEEN bytes = the frame-3 NEW
+                // badges (0x47721..0x4776a and~(1<<race) over all rows).
+                // NOT level-triggered: badges acquired while AWAY (turn
+                // completion) must survive until the next visit.
+                if (resWasOpen) {
+                    camp.clearSeenTechFor(ag::kPlayer);
+                    resWasOpen = false;
+                }
+            } else {
+                resWasOpen = true;
             }
             if (resCam.moving() &&
                 nowMs - lastResPumpMs >= (Uint32)ResCam::kPumpMs) {

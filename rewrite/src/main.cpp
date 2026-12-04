@@ -68,6 +68,13 @@ struct Options {
                                                 // ship row (F46 LOOP A) has
                                                 // no live data path until
                                                 // OQ-019; witness-only)
+    int dbgSeenTech = -1;                       // tSYSSCR-12: mark this row
+                                                // KNOWN+SEEN at boot (the
+                                                // vendor completion pair
+                                                // 0x46c4d+0x46c5d) so the
+                                                // research tree shows the
+                                                // frame-3 NEW badge; -1 off;
+                                                // witness-only
     int playerSpecies = -1;                     // specnum 0..20 (docs/re/species.md)
     int stars = 50;                             // galaxy density (t78 ladder
                                                 // 15/25/50/75/100; mapgen.md
@@ -119,6 +126,8 @@ bool parseArgs(int argc, char** argv, Options* o) {
             o->dbgRes = true;  // tRS-V2w per-turn research-channel instrument
         else if (a == "--dbg-fleet-home")
             o->dbgFleetHome = true;  // tSYSSCR-9h witness hook (see Options)
+        else if (a == "--dbg-seen-tech" && i + 1 < argc)
+            o->dbgSeenTech = std::atoi(argv[++i]);  // tSYSSCR-12 witness hook
         else if (a == "--species" && i + 1 < argc)
             o->playerSpecies = std::atoi(argv[++i]);
         else if (a == "--stars" && i + 1 < argc)
@@ -637,6 +646,8 @@ int main(int argc, char** argv) {
         // expansionPhase clears fleet_ every turn (campaign.h GAP ROW 16),
         // so this is witness-only instrumentation (the --dbg-res precedent),
         // NOT a game-law change.
+        if (o.dbgSeenTech >= 0)  // tSYSSCR-12 witness hook (S6 NEW badge):
+            camp->dbgSetSeenTech(ascend::game::kPlayer, o.dbgSeenTech);
         if (o.dbgFleetHome) {
             for (int s = 0; s < int(camp->galaxy().stars.size()); ++s)
                 if (camp->starOwner(s) == ascend::game::kPlayer) {

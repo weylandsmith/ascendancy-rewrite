@@ -24,6 +24,7 @@ std::vector<TechNode> researchNodes(const ag::Campaign& camp,
     for (int r = 0; r < n; ++r) {
         TechNode nd;
         nd.row = r;
+        nd.seen = camp.techRowSeenFor(owner, r);  // tSYSSCR-12 S6 rec+0x4b
         if (camp.techRowOwnedFor(owner, r)) {
             nd.state = TechNodeState::Owned;
         } else {
@@ -324,13 +325,18 @@ double resClampPosY(const ResearchGeom& geom,
     return posY;
 }
 
-int resNodeFrame(int row, bool studied, bool owned, bool hover) {
-    // 0x483fa..0x48470 VERBATIM (P10): esi=1 default; studied-and-not-owned
-    // -> 0; owned -> 3; the HOVER word (win+0x9db, tPF-10) overrides with 2
-    // LAST (0x48460..0x4846b) — a hovered owned row draws frame 2.
+int resNodeFrame(int row, bool studied, bool owned, bool seen, bool hover) {
+    // 0x483fa..0x48470 VERBATIM (P10 + tSYSSCR-12 S18-F3 correction):
+    // esi=1 default; studied-and-not-owned -> 0 (owned test 0x4841d reads
+    // the KNOWN byte rec+0x4a); SEEN -> 3 (0x4843d reads rec+0x4b, the
+    // NEW-badge byte — sole reader, set at completion/grant 0x46c4d+ /
+    // 0x46f5f+, cleared on window-hide msg 2 0x47721; steady-state owned
+    // rows draw frame 1 k1 dim, NOT frame 3); the HOVER word (win+0x9db,
+    // tPF-10) overrides with 2 LAST (0x48460..0x4846b) — a hovered row of
+    // ANY state draws frame 2.
     int esi = 1;
     if (studied && !owned) esi = 0;
-    if (owned) esi = 3;
+    if (seen) esi = 3;
     if (hover) esi = 2;
     (void)row;
     return esi;
