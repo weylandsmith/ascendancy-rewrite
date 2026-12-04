@@ -912,8 +912,9 @@ corpus); (ii) BOOT LAW: 872 saves at turn<=1 have the mask ALL ZERO for
 every race — the port's zero-seed (campaign.cpp tPF-8 block) is
 measured-correct at corpus scale (tPF8 had 72); (iii) monotonicity: ZERO bit
 re-clears across 317 multi-save runs (A never unset outside the debug
-bodies); (iv) prereq strict-AND over 4478-save-equivalent samples: 2265
-violations on rows [30,39,46,49,50,55,56,58,62,64] races {0,2} — ALL
+bodies); (iv) prereq strict-AND over the full 4478-save census: 31,130
+violations / 377,169 checks (8.25%), 15 distinct (row,pre,race) triples on
+rows [30,39,46,49,50,55,56,58,62,64] races {0,2} — ALL
 explained by the two prereq-free grant writers (free-tech FUN_00046e84 per
 aicode.md t203 S1, StealResearch 0x43eec), which the port already
 reproduces prereq-free (campaign.cpp:2305/:2404); the mask is the legality

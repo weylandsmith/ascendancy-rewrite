@@ -85,10 +85,16 @@ Q1 count word == 66 in 4478/4478; variant rows 66..99 mask bytes ZERO in
 Q3 MONOTONICITY: 0 bit re-clears across 317 multi-save runs (A never unset).
 Q4 BOOT LAW: 872 saves at turn<=1 -> mask ALL ZERO for every race (widens
    tPF8's 72-save boot census to 872; the port's zero-seed is measured-correct).
+   Q6 sanity: race bit usage r0..r4 nonzero across buckets (maxes r0=58
+   r1=23 r2=24 r3=13 r4=11 in the t450-499/1000-1049 buckets), r5..r7 ZERO
+   in every bucket of the 4478-save corpus — consistent with <=5-race games;
+   the 8-race scan window costs nothing and cross-validates the 0x4b stride
+   (r5..r7 bytes never light spuriously).
 Q5 strict-AND prereq closure (CORRECT parse parts[3:]; my first pass used
    parts[2:] and counted the COST column as a prereq — fixed in 11d, the
-   t326 "10 violations" number was on the t326 parse): 2265 violations /
-   distinct rows [30,39,46,49,50,55,56,58,62,64], races 0 and 2 — the rows
+   t326 "10 violations" number was on the t326 parse): FULL-CENSUS 31,130
+   violations / 377,169 checks (8.25%), 15 distinct (row,pre,race) triples,
+   rows [30,39,46,49,50,55,56,58,62,64], races 0 and 2 — the rows
    are exactly deep-tree rows reachable WITHOUT the missing prereq only via
    a NON-prereq-checked writer: the free-tech grant FUN_00046e84 (aicode.md
    t203 S1: "grants bypass the prereq chain") and StealResearch 0x43eec.

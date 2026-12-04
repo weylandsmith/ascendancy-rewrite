@@ -285,8 +285,8 @@ verbatim). (2) CENSUS (scripts/tSYSSCR11_maskcensus.py 4478 saves decoded +
 tSYSSCR11b/c/d/e/h samples): count word 66 in 4478/4478; variant rows 66..99
 mask ZERO 4478/4478 (6c widened to corpus); BOOT LAW all-zero masks 872/872
 turn<=1 saves (tPF8 had 72 — port zero-seed measured-correct); MONOTONICITY
-zero A-bit re-clears in 317 multi-save runs; prereq strict-AND 2265
-violations rows [30,39,46,49,50,55,56,58,62,64] races {0,2} = the prereq-free
+zero A-bit re-clears in 317 multi-save runs; prereq strict-AND 31,130
+violations / 377,169 checks (8.25%) rows [30,39,46,49,50,55,56,58,62,64] races {0,2} = the prereq-free
 grant/steal writers (aicode t203 S1), port reproduces both prereq-free
 (campaign.cpp:2305/:2404) — mask = legality INPUT not invariant. NOTE my
 first census pass mis-parsed prereqs (parts[2:] includes the cost column —
