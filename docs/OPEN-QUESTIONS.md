@@ -615,7 +615,21 @@ SUITE 767/0. MUTATION 7/7 CAUGHT (scripts/tSYSSCR21_mutate.py: M1 modulus
 21->20, M2 rejection removed, M3 row-0 draw, M4 scan off-by-one, M5 UI
 mirror re-ascending [caught by roster_campaign_wiring + t409], M6 main dip
 loop ascending [source pin], M7 salt off-by-one [golden]; AFTER-RESTORE
-md5-green). Row status UNCHANGED (D3 adjudication pending).
+md5-green). tSYSSCR-22 2026-12-04 (zero capture, docs/re/income-law.md
+S-TSYSSCR22 + _wip_tSYSSCR22.md W1-W6): the 0x44290 specnum-change param-load
+hook READ IN FULL (last unread callee of the roster-writer chain). Write set
+censused: 14 DIPVALUES param fields (t13 positional map, writer now cited),
++0x19d ability mirror (SOLE writer in image — the tSYSSCR-19 row+1==+0x19d
+identity is a static consequence), +0x19e zero, 3 parser sentinels; NO
+colour/name/home/relation/attitude writes. Hook fires for ROW 0 (player) too.
+MID-GAME CHANGE QUESTION CLOSED NEGATIVE BOTH WAYS: static — row+1 writers =
+roster draw 0x3e6d4 (setup chain only) + one setup force 0x52ccc row0; MEASURED
+— corpus 28 lineages/558 saves consecutive-save row-triple compare 0 changes
+/530 comparisons. PORT COVERAGE COMPLETE: tSYSSCR-21 setup-time roster-ordered
+dip load covers 100% of firing occasions and consumed fields; residue named
+(vendor loads player-row dip params, port has no owner-0 dip consumer —
+banked gap-row-12 residue, no divergence in practice). No code delta (port
+already covers); row status UNCHANGED (D3 adjudication pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

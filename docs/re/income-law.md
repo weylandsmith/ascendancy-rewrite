@@ -3388,3 +3388,63 @@ inside 0x226e4 before mapgen; the port draws AFTER mapgen on a separate
 stream — the t295 precedent). The vendor human player always plays a
 SPECIES; the port's playerSpecies==-1 sentinel keeps row0=-1 and lets AI
 draw the full 0..20 (documented default, no vendor capture exists).
+
+## S-TSYSSCR22 — SPECNUM-CHANGE PARAM-LOAD HOOK 0x44290 READ IN FULL; SETUP-ONLY; PORT COVERAGE COMPLETE (2026-12-04, zero capture)
+
+THE LAST UNREAD CALLEE of the roster-writer chain (spawned tSYSSCR-20 F1).
+work/r331_disasm.txt 57191..57427 (fn 0x44290..0x44631 ret); sole caller 0x3e6d7
+inside writer 0x3e6bc (the tSYSSCR-20 roster-draw writer, sole call site 0x22fa6).
+
+HOOK CONTRACT (write set CENSUSED exhaustively over the fn body — mechanical
+regex sweep, 14 record fields + 2 tail + 3 globals, nothing else):
+(1) build filename from pool format 0x21f0 with al=[row+1] (RACE%02d.DIP — pool
+    decoded t13, diplomacy.md S8; the ONLY push of 0x21f0 in the image), open
+    0x206c0 (fail -> error box 0x55@0x21fd, continues);
+(2) parse the DIPVALUES ladder POSITIONALLY through 0x77fe1 into
+    row+0x1c9/1cb/1cd/1cf/1d1/1d3 (DECLARE_WAR..PROPOSE_ALLIANCE, six strictly-
+    ascending guards, errors 0x64/0x68/0x6c/0x70/0x74 at 0x2222/37/4c/61/76),
+    +0x1d5 START_ATTITUDE (unguarded), +0x1b0 SHIP_PATIENCE, +0x1d7/1d9/1db
+    BIO_PERIOD/MAXPOSITVE/MAXNEGATIVE, +0x1dd/1e1/1e5 BIO_SIN floats (fild/fstp),
+    +0x1c7 NEG_PLAYER_TURNS — EXACTLY the t13 positional map, now with the
+    writer cited;
+(3) TAIL 0x4460c: BYTE[row+0x19d] := row+1 (ability mirror — THE SOLE WRITER of
+    +0x19d in the entire image; the tSYSSCR-19 identity row+1==+0x19d is a
+    STATIC CONSEQUENCE of this hook, no runtime law needed), then
+    DWORD[row+0x19e] := 0, close file 0x773be.
+(4) NO writes to colours, names, home pointer, relation bytes (+0x1c0..), or
+    attitude cells (+0x1b2..) — the hook reloads DIP PARAMS ONLY.
+Hook fires for ROW 0 (player) TOO: the draw-tail 0x22f8d leg calls the writer
+for owner 0 with bl=player-spec; writer 0x3e6bc writes row+0 UNCONDITIONALLY
+(0x3e6c6, the tSYSSCR-19 row+0==r writer) and the hook iff row+1 CHANGED
+(0x3e6d0 cmp; reset helper 0x3e648 does NOT touch row+0/+1, so the hook fires
+whenever prior row+1 != player spec — boot-zeroed rows: always unless pspec==0).
+
+MID-GAME CHANGE QUESTION — ANSWERED NEGATIVE BOTH WAYS:
+STATIC: row+1 writers in the whole 140902-line image = (a) 0x3e6d4 (roster draw,
+    setup chain 0x2142e/0x214b0/0x24f8f/0x52cb6->0x226e4->0x22ce4 only), (b) ONE
+    direct write 0x52ccc `mov BYTE ds:0x12e17,dl` dl=0 (xor dl,dl 0x52cbb, right
+    after call 0x226e4; zeroes ds:0x7458e alongside — a setup-path force of ROW 0).
+    No computed-pointer write to row+1 near any 0x1ee-stride site (census).
+MEASURED (this iteration, corpus sweep): 28 lineages / 558 saves, consecutive-
+    save compare of (row+0, row+1, row+0x19d) for owners 0..n-1 length-guarded:
+    CHANGES = 0/530 comparisons; row+1 FROZEN after setup in every lineage.
+    (Naive first pass counted 35 changed — artefact of owner-count growth
+    changing the compared row-set; length-guarded = 0.)
+
+PORT COVERAGE (tSYSSCR-21 audit): setup-time roster-ordered dip load
+(main.cpp:314-321) + abilities vector covers 100% of the hook's firing
+occasions and 100% of its fields as CONSUMED by the port. RESIDUE (named,
+non-blocking, no divergence-in-practice): the vendor loads dip params for the
+PLAYER ROW too; the port loads dips for owners 1..N only — every port-side
+DIPVALUES consumer reads owner>=1 cells (dipState_ is AI->player; the player-
+row dip fields feed AI->AI/pair-cell paths outside the port model, the banked
+gap-row-12 residue t204 D2/t280). NO field the vendor re-initialises at change
+time is set-only-once by the port: the divergence candidate is CLOSED NEGATIVE.
+
+SIDEBANK: sibling fn 0x441e8 (callers 0x25a14/0x26144) = scenario row SAVE/LOAD
+(rep movs 0x7b dwords + 1 word = 0x1ee stride; 0x3e5e0 name-array refresh from
+ds:0x74590 20 entries stride 0x14; +0x7 home-pointer fixup via star table
+0x13bc5). Save-format law, no port delta. Reset helper 0x3e648 field map banked
+in _wip_tSYSSCR22.md W3. tSYSSCR-19 stable exception (r1ad-20261011-102543
+row2 +1=5 vs +0x19d=16) NOT explained by the hook (sole writer, unconditional
+mirror predicts 150/150); stays banked, no static writer bypass exists.

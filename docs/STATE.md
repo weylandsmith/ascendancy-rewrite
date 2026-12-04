@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T17:30
+updated: 2026-12-04T19:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,37 +233,81 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-22 (OFFLINE QUEUE — PIN THE 0x44290 SPECIES PARAM-LOAD HOOK,
-spawned by tSYSSCR-20 F1, disasm-only, no capture needed): the roster writer
-0x3e6bc calls 0x44290(row+1) IFF row+1 CHANGED (banked work/r331_disasm.txt
-call site 0x3e6d7; fn body at 0x44290, 140902-line dump — tSYSSCR-20 note:
-"specnum-arg 0x21f0-format init = the raceNN parameter load hook (NOT yet
-read; check whether it copies the raceNN.dip parameter set)"; tHANS1 read a
-piece: raceneg loader 0x44290 -> 0x4460f writes the SA_ token). TASK: read
-0x44290..end-of-function from work/r331_disasm.txt (no Ghidra spin needed),
-answer ONE question: what per-owner state does the specnum-change hook
-(initialise/copy) — dip params, ability byte, colours, names — and does the
-port's roster port (tSYSSCR-21, speciesRosterDraw + main.cpp roster-ordered
-dip load) already cover every field it writes, or is there a field the vendor
-re-initialises at CHANGE time the port sets only once (divergence candidate:
-mid-game row+1 changes — the hook fires when row+1 CHANGES, so find whether
-ANY code path writes row+1 after setup; grep the disasm for writes to
-STATE+0x12e17 stride 0x1ee row+1 sites). Bank to docs/re/income-law.md
-S-TSYSSCR22 (or abilities.md if it is the ability byte); ledger OQ-016 row
-append; status likely UNCHANGED (D3 pending). ORDERING RATIONALE: tSYSSCR-21
-landed the roster LAW + wiring this session; the 0x44290 hook is the ONE
-named unread callee of the roster writer chain, it is the vendor's own
-"roster changed -> reload params" contract, and it is the only offline
-work left that the roster campaign opened. Everything else open is
-capture-gated (OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table) or
-D3/user-gated (tADJ-BRANCH wake trigger NOT fired: playcap byte-exact
-10,512,108,087 B / 2026-11-26 00:30:25, no USER: line after the 2026-11-15
-D11 batch, rig down pending D41). If a USER ruling or new playcap lands
-mid-session, that outranks this list. DO NOT: re-litigate the roster law or
-seed source (CLOSED tSYSSCR-20); re-open the tSYSSCR-21 port decisions
-(port + wiring + pins landed, MUTATION 7/7); touch the tSYSSCR-18
-colonised-orbit law or the tPL-D1 join (closed); start S1/S5 or tADJ-BRANCH
-(capture/user-gated).
+NEXT tSYSSCR-23 (OFFLINE QUEUE — THE RACE-ROW +0x1aa/+0x1ac/+0x1ae FIELD TRIPLE,
+spawned by tSYSSCR-22 W3, disasm-only, no capture needed): the reset helper
+0x3e648 (tSYSSCR-22 W3) initialises row+0x1aa=18, row+0x1ac=0x16(22),
+row+0x1ae=0 at every row reset — these three fields have NEVER been named in
+docs/re (grep: zero hits outside _wip_tSYSSCR22). READERS EXIST: dword-readers
+0x3fb60 (+0x1aa), 0x2d042/0x2d04d/0x2dff2/0x2e1f0/0x2e292/0x2e309 (+0x1ac),
+0x4047d (+0x1ae); WRITERS 0x2cf32 (=0), 0x2d277/0x2d293 (reg stores) in the
+0x2cf00..0x2e3xx cluster — which docs/re/selfplay.md:209 already tied to the
+race block (stride 0x1ee, intra 0x1ac, in the t247 u16@0x131b4 refutation).
+TASK: read the reader functions (0x3fb60, 0x2d042 context, 0x4047d) from
+work/r331_disasm.txt and NAME the three fields (candidate semantics to test
+against the disasm, in priority order: diplomacy-timer triple — the 0x2d2xx
+cluster sits in the dip-decision region near 0x2dfae row+0x1c0 relation writes;
+treaty/cooldown counters; per-row AI tick bookkeeping), cross-check against
+banked save values via the r1_slot recipe (row base 0x12e16 stride 0x1ee,
+28 lineages — scripts/tSYSSCR19_rowbase.py pattern), and bank to
+docs/re/diplomacy.md (or aicode.md) with a new S-section; ledger append to the
+owning row (likely OQ-016 or OQ-023, decide from what the fields DO). ORDERING
+RATIONALE: it is the only offline-attackable unknown the tSYSSCR-22 hook read
+exposed (three init'd-but-unnamed fields on the very row this campaign
+characterised; readers are cheap disasm reads and the corpus can falsify any
+naming for free); everything else open is capture-gated (OQ-016 S1/S5, OQ-019
+residue, OQ-027(a) heap tune-table) or D3/user-gated (tADJ-BRANCH wake trigger
+NOT fired: playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER:
+line after the 2026-11-15 D11 batch, rig down pending D41). If a USER ruling or
+new playcap lands mid-session, that outranks this list. DO NOT: re-litigate the
+roster law, the 0x44290 hook, or the setup-only finding (CLOSED tSYSSCR-22,
+0/530 corpus); re-open the tSYSSCR-18 colonised-orbit law or the tPL-D1 join
+(closed); start S1/S5 or tADJ-BRANCH (capture/user-gated).
+
+LANDED tSYSSCR-22 2026-12-04 (0x44290 SPECNUM-CHANGE PARAM-LOAD HOOK READ IN
+FULL — SETUP-ONLY, PORT COVERAGE COMPLETE; zero capture; docs/re/income-law.md
+S-TSYSSCR22 + _wip_tSYSSCR22.md W1-W6). (1) HOOK CONTRACT (work/r331_disasm.txt
+57191..57427; sole caller 0x3e6d7 in roster writer 0x3e6bc, sole call site
+0x22fa6): opens RACE%02d.DIP via pool format 0x21f0 (sole push site 0x442a8,
+pool decoded t13 diplomacy.md S8), parses the DIPVALUES ladder POSITIONALLY
+through 0x77fe1 into row+0x1c9/1cb/1cd/1cf/1d1/1d3 (six strictly-ascending
+guards, error ids 0x64/68/6c/70/74) +0x1d5/1b0/1d7/1d9/1db words,
++0x1dd/1e1/1e5 floats (fild/fstp), +0x1c7 tail; TAIL 0x4460c BYTE[row+0x19d] :=
+row+1 — THE SOLE +0x19d WRITER IN THE IMAGE, so the tSYSSCR-19 identity
+row+1==+0x19d is a STATIC CONSEQUENCE of this hook, not a runtime law — then
+DWORD[row+0x19e]=0, close 0x773be. Write set CENSUSED mechanically: 14 record
+fields + 0x19d/0x19e + 3 parser sentinels ONLY (no colour/name/home/relation/
+attitude writes). Hook fires for ROW 0 too (draw tail 0x22f8d leg calls the
+writer with bl=player-spec; writer writes row+0 unconditionally 0x3e6c6 — the
+tSYSSCR-19 row+0==r writer — hook iff row+1 changed 0x3e6d0). Reset helper
+0x3e648 field map banked W3 (+0x1aa=18/+0x1ac=22/+0x1ae=0/+0x19b=0/+0x1d9/1db=0/
++0x1e9=0xe/+0x1ea=0, 7x relation bytes + 4x attitude words zeroed).
+(2) MID-GAME CHANGE QUESTION CLOSED NEGATIVE BOTH WAYS: STATIC — row+1 writers
+in the whole image = roster draw 0x3e6d4 (setup chain 0x226e4->0x22ce4 callers
+0x2142e/0x214b0/0x24f8f/0x52cb6/0x52dfe only) + ONE direct force 0x52ccc
+(mov BYTE ds:0x12e17,dl dl=0 row0, setup path alongside ds:0x7458e zeroing);
+no computed-pointer row+1 write near any 0x1ee-stride site (regex census over
+140902 lines). MEASURED — corpus 28 lineages/558 saves, consecutive-save
+(row+0,row+1,+0x19d) compare length-guarded: 0 CHANGES /530 comparisons; a
+naive unguarded first pass counted 35 (owner-count-growth artefact — the
+guarded re-run is the measurement). (3) PORT COVERAGE AUDIT COMPLETE: the
+tSYSSCR-21 setup-time roster-ordered dip load covers 100% of the hook's firing
+occasions (setup-only) and 100% of its fields as consumed by the port; residue
+NAMED non-blocking: vendor loads dip params for the PLAYER ROW too, port loads
+owners 1..N only (aiDip_[owner-1]); every port-side DIPVALUES consumer reads
+owner>=1 cells (dipState_ AI->player, gap-row-12 residue t204 D2/t280) — NO
+field the vendor re-inits at change time is set-only-once port-side; the
+divergence candidate the assignment asked about is CLOSED NEGATIVE. NO CODE
+DELTA (port already covers; adding a dead mid-game reload path = forbidden
+approximation). tSYSSCR-19 stable exception (r1ad-20261011-102543 row2 +1=5 vs
++0x19d=16) NOT explained by the hook (sole writer, unconditional mirror
+predicts 150/150; no bypass writer exists statically or across saves) — stays
+banked as-is. SIDEBANK: sibling 0x441e8 (callers 0x25a14/0x26144) = scenario
+row SAVE/LOAD (rep movs 0x7b dword + 1 word = 0x1ee stride, name-array refresh
+ds:0x74590 20x0x14, +0x7 home-ptr fixup via 0x13bc5) — save-format, no port
+delta. (4) SPAWNED tSYSSCR-23: the reset-helper field triple +0x1aa(=18)/
++0x1ac(=22)/+0x1ae(=0) has readers (0x3fb60, 0x2d042 cluster, 0x4047d) but was
+NEVER NAMED in docs/re — next offline task. (5) GATE: GATE_EXIT=0, LEDGER AUDIT
+OK, LEDGER INDEX OK. OQ-016 row appended, status UNCHANGED (D3 pending).
 
 LANDED tSYSSCR-21 2026-12-04 (ROSTER LAW PORTED — rejection draw wired,
 ascending stand-in RETIRED; zero capture; docs/re/income-law.md S-TSYSSCR21 +
