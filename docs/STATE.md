@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T03:30
+updated: 2026-12-04T05:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,41 +233,70 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-13 (D38 ITEM 7 CONTINUATION — OQ-016 REMAINING ASSIGNMENT
-ITEMS, OFFLINE-FIRST: (A) PER-CELL TERRAIN/NUKE WIRING SIZE-UP FOR THE
-PORT, THEN (B) HOME-PLACEMENT VERIFICATION VS BANKED SAVES).
-WHY THIS ORDER: tSYSSCR-12 (this session) LANDED seam S6 (SEEN-badge law
-ported + pinned + witnessed; docs/re/research.md S19 +
-docs/re/_wip_tSYSSCR12.md F1-F6; the 'msg 2/3' wording CORRECTED to msg-2-
-only = WINDOW-HIDE, 0x30f40/0x3cb00 propagation pair). The remaining
-OQ-SYSSCR seams S1 (device faces + My^Items glyph) and S5 (selection ring)
-are USER-CAPTURE-GATED — do NOT start them without a new capture. That
-leaves the OQ-016 assignment tail, both items OFFLINE-attackable:
-(A) TERRAIN/NUKE WIRING SIZE-UP (size FIRST, cite PLAN.md — the assignment
-wording): economy.md §4 has the PLANITEM per-cell laws MEASURED but the
-port has no cell model wired; produce the SIZE-UP doc (what the port has:
-tPLACE-1 pendingCell + cellActiveNeighbour gates; what the vendor laws
-require: per-cell terrain modifiers + nuke effects per economy.md §4; the
-delta + a named implementation plan with pin surface). NO code expected
-unless the size-up shows a trivially-portable cited slice.
-(B) HOME-PLACEMENT VERIFICATION: mapgen laws (c)/(d) closed (shell position
-law 06p/06q, sphere extent 06k refined) — verify the port's home-star
-placement against the banked-save home triples (star grid law stride 96
-base 0x255bc5+H, name inline +0x1c, planets u32[5]@+0x46; home = the star
-whose planet records owner==race AND the race's start record — income-law.md
-S-T326 banked the Phase-Bomb residue HOME as the ring field + carriesCode,
-NOT this; use the banked-save census scripts r1_star_table.py /
-r1_sav_scan.py lineage). Deliverable: a cited PASS, or a named delta.
-DO NOT re-walk the Phase-Bomb residue-1 chain (CITED-DEAD, user ruling D2-c
-pending). DO NOT re-open S6 (CLOSED+PORTED this session; row header
-updated). tADJ-BRANCH wake trigger NOT fired as of this session (playcap
-byte-exact 10,512,108,087 B / 2026-11-26 00:30:25; no USER: line after the
-2026-11-15 D11 batch; rig down pending D41) — do NOT launch. If a USER
-ruling or new playcap lands mid-session, that outranks this list.
-FALLBACK (if both items stall): OQ-019 ship-design model hull+gizmo
-inventory (t9K/t9L banked hull-class + name laws; the low-24 design pointer
-= runtime heap was named zero-in-saves — RE-OPEN ONLY with a new named read
-path, else honest negative).
+NEXT tSYSSCR-14 (D38 ITEM 7 CONTINUATION — OFFLINE-FIRST QUEUE, PICK (A):
+(A) ITEM-35 AUTOMATION SLOT-WORD SLICE (the named deferral of tSYSSCR-13's
+size-up): the vendor T39b branch word2|=2 on Automation completion + the
+FUN_0x394d8 0x39545 x3-DAYS consumer (statuslist.cpp:74 named seam 'needs
+the +0x52 slot-word equality state'). The port NOW has pendingCell
+(tPLACE-1) but items are a vector, not the vendor slot array — SIZE FIRST:
+read FUN_0x394d8 0x39540..0x39560 in the restored image (work/
+ascend_restored.bin via Ghidra headless or r1 disasm banks — check
+work/tRSV2w_46aec.asm lineage / existing disasm banks BEFORE spinning
+Ghidra), decide the minimal slot-state model (a per-item slotFlags vector
+keyed like itemCells is the candidate), wire + pin IF the cited slice is
+small; else bank the size-up and take (B).
+(B) FIX THE NAMED PRE-EXISTING DEFECT t408_research_witness.sh (FAILS at
+HEAD — 'no study line', tRESEARCH-EVENT fixture-law rot per tSYSSCR-12
+note; gate.sh does not include it). Fix the fixture so its clicks land on a
+legal Available disk again; the script doubles as the research-witness
+harness the S6 seam already uses.
+DO NOT: re-walk Phase-Bomb residue-1 (CITED-DEAD, D2-c pending); re-open
+S6 (CLOSED+PORTED) or the item-36 terraform branch (CLOSED+PORTED this
+session, t271 amend in REFUTED-ROUTES); start S1/S5 (user-capture-gated);
+launch tADJ-BRANCH (wake trigger NOT fired as of tSYSSCR-13: playcap
+byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER: line after the
+2026-11-15 D11 batch, rig down pending D41). If a USER ruling or new
+playcap lands mid-session, that outranks this list.
+FALLBACK (if both stall): OQ-019 ship-design model hull+gizmo inventory
+(t9K/t9L banked hull-class + name laws; the low-24 design pointer = runtime
+heap named zero-in-saves — RE-OPEN ONLY with a new named read path, else
+honest negative).
+
+LANDED tSYSSCR-13 2026-12-04 (D38 ITEM 7 PART 13 — OQ-016 TAIL BOTH ITEMS
+DONE: (A) TERRAIN/NUKE SIZE-UP + ITEM-36 TERRAFORM BRANCH WIRED (t271
+reopen-(a) SATISFIED), (B) HOME-ORBIT LAW MEASURED + PORT DELTA NAMED.
+SUITE 744/0, MUTATION 5/5, GATE_EXIT=0, LEDGER OK). (A) SIZE-UP
+(decomposition in docs/re/_wip_tSYSSCR13.md A0-A2 + income-law.md
+tSYSSCR-13 block): the per-cell seam is item-36 Terraforming completion
+(TRIVIAL PORTABLE CITED SLICE — WIRED: T39b byte1:=0xFF slot-freed +
+byte0:=1 barren->class-1, cell = ordered +0x52 else picker, picker leg
+barren-only per checker 0x38554 + rule-G (exemptions 5/35 only), campaign.
+cpp completion tail + drawItemCell tfDraw; t271 reopen condition (a) —
+human build-order UI — satisfied by t406/tPLACE-1, REFUTED-ROUTES t271
+AMENDED in place); item-35 Automation word2|=2 + 0x39545 x3-days consumer
+NEEDS per-SLOT word state (port items are a vector not the slot array) —
+NAMED, DEFERRED = next action (A); generic flag&8 shield byte: T271 S4
+no-consumer decision STANDS; T39a mid-game rock-consume NOT portable (T271
+S6); NUKE gizmo 70 CITED-DEAD (BLOCKED.md, untouched). PINS
+test_terraform_tsysscr13 x3 (ordered-cell mutation + consumed + 1:1
+itemCells; picker barren-only exactly-one-transition; wiring text-pin);
+MUTATION 5/5 CAUGHT (scripts/tSYSSCR13_mutate.py: M1 branch 3F, M2 consume
+3F, M3 class 2F, M4 picker-leg 2F, M5 ordered-leg 1F; AFTER-RESTORE GREEN,
+md5-verified; foreground-timeout re-run hygiene per mutation skill rules
+8/9 — pgrep-waited, file untouched mid-run). (B) HOME-PLACEMENT: STAR law
+re-confirmed (r295_home_draw re-run: distinct 46/46, own-byte 30/30 t<=2,
+index chi2 36.5 < 74.92 NOT rejected, work/r1/tSYSSCR13_home_draw.out);
+NEW MEASUREMENT scripts/tSYSSCR13_homeorbit.py: HOME-PLANET ORBIT at
+turn<=2 UNIFORM over 1..nplanets (0x239af k=rng%nplanets now MEASURED:
+obs {1:12,2:6,3:6,4:4,5:1} n=29 vs exp {14.28,6.28,4.78,2.45,1.2}, chi2=1.7
+df=4 crit 13.28 NOT rejected; the all-turns P4 skew was the mine[0]=
+lowest-owned-orbit colonisation confound; 1 violation listed r1deep-
+20261005-233706 race1 nmine=2). PORT DELTA NAMED NOT LANDED: port home =
+orbit I always (planets_[0]); orbit index has ZERO sim surface under the
+per-star PlanetState model (naming-only) — queued candidate behind (A)/(B).
+OQ-016 row: status UNCHANGED (D3 adjudication pending), tSYSSCR-13 block
+appended to the row. Suite 741->744/0. NEXT = tSYSSCR-14 above.
+SUPERSEDED ASSIGNMENT (done session tSYSSCR-13):
 
 LANDED tSYSSCR-12 2026-12-03 (D38 ITEM 7 PART 12 — S6 RESEARCH-TREE
 NEW-BADGE SEAM CLOSED + PORTED: FRAME 3 KEYS ON THE SEEN BYTE rec+0x4b,

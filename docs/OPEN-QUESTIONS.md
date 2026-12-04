@@ -350,6 +350,34 @@ BLOCKED.md "Nuke law" header still advertised a LIVE one-run Phase-Bomb capture
 after t326b/t332/t339 had retired it — header re-labelled CITED-DEAD with the
 superseding chain (ships.md S49-t326b =>, S51, S58); closure of the residue
 named as the accept-cited-dead ruling (D3/D2 ask), not capture. No row movement.
+tSYSSCR-13 2026-12-04 (zero capture; docs/re/_wip_tSYSSCR13.md A0-A3/B0-B1):
+OQ-016 ASSIGNED TAIL BOTH WORKED. (A) PER-CELL TERRAIN/NUKE WIRING SIZE-UP +
+TRIVIAL SLICE WIRED: T39b branch-table decomposition — item-36 Terraforming
+completion (word2:=0, byte1:=0xFF, byte0:=1 per income-law T39b) is the
+trivially-portable cited slice and REFUTED-ROUTES t271 reopen condition (a)
+IS NOW SATISFIED (human build-order UI shipped: t406 PROJECT SET + tPLACE-1
+cell click, ui.cpp orderProject); WIRED: buildPhase completion branch +
+drawItemCell tfDraw barren-only picker leg (checker 0x38554 legality; rule-G
+applies — exemptions are items 5/35 only); pins test_terraform_tsysscr13 x3,
+suite 741->744/0, mutation scripts/tSYSSCR13_mutate.py (verdict in
+work/r1/tSYSSCR13_mutate.out). Item-35 Automation word2|=2 + FUN_0x394d8
+0x39545 x3-days consumer: needs per-SLOT word state (port items are a
+vector, not the vendor slot array) — SIZE NAMED, not wired. Shield byte:
+T271 S4 no-consumer decision STANDS. T39a mid-game rock-consume: NOT
+portable (T271 S6 — no mid-game rock writer). NUKE gizmo 70: CITED-DEAD,
+no route (BLOCKED.md). (B) HOME-PLACEMENT VERIFICATION: home-STAR law
+re-confirmed on the corpus (r295_home_draw re-run: distinct 46/46, own-byte
+30/30 turn<=2, index chi2=36.5 < 74.92 NOT rejected;
+work/r1/tSYSSCR13_home_draw.out). NEW MEASUREMENT scripts/
+tSYSSCR13_homeorbit.py: HOME-PLANET ORBIT at turn<=2 (pre-colonisation
+mine[0]) observed {1:12,2:6,3:6,4:4,5:1} n=29 vs uniform-over-nplanets
+expectation {14.28,6.28,4.78,2.45,1.2}: chi2=1.7 df=4 crit@.01=13.28 ->
+UNIFORM-OVER-NPLANETS NOT REJECTED (0x239af static law now MEASURED; the
+all-turns P4 skew was the colonisation confound mine[0]=lowest owned orbit;
+1 violation listed: r1deep-20261005-233706 race1 nmine=2). PORT DELTA NAMED
+NOT LANDED: port home planet is always orbit I (planets_[0]); orbit index
+has zero sim surface under the per-star PlanetState model (naming-only
+delta) — queued candidate. Row status UNCHANGED (D3 adjudication pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

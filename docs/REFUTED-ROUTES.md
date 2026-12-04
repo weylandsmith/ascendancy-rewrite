@@ -302,6 +302,19 @@ engine anomalies otherwise. Evidence + quantified ~150 s oscillation:
 docs/re/selfplay.md t266 block.
 
 ## t271 — WIRING the T39b Terraforming/Automation completion branches into the rewrite NOW — DEAD (zero-witness class)
+*** AMENDED tSYSSCR-13 (2026-12-04): REOPEN CONDITION (a) IS SATISFIED — the
+human build-order UI SHIPPED (t406 PROJECT SET + tPLACE-1 cell click,
+ui.cpp orderProject), so the ITEM-36 branch was wired verbatim per this
+entry's own terms (T39b: byte1:=0xFF slot freed + byte0:=1 cell->class 1;
+picker barren-only leg per checker 0x38554; pins test_terraform_tsysscr13;
+docs/re/income-law.md tSYSSCR-13 block). WHAT REMAINS DEAD HERE: the
+item-35 Automation word2|=2 + 0x39545 x3-days leg (needs per-SLOT word
+state the port does not model — deferred by size, not refuted), and the
+zero-witness framing: still ZERO vendor completions of item 36 witnessed
+corpus-wide (the wire is law-driven from the cited branch table, not
+witness-driven; a live witness stays a nice-to-have). AI-unreachability
+(scorer excludes rows >= 22) stands — the branch is human-UI-only by
+construction. ***
 The route "OQ-016 per-cell residue: implement item-36 completion (word2:=0,
 byte1:=0xFF, byte0:=1 terrain mutation) and item-35 completion (word2|=2) in
 buildPhase" is dead until re-open conditions hold. MEASURED (scripts/

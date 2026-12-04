@@ -2817,3 +2817,43 @@ docs/re/_wip_tGROW1.md):
 - NO code change. Whether to keep the vendor starvation in the rewrite is
   USER RULING D39 (docs/DECISIONS.md); tBUILD-LOCK closure a28bc31 is no
   longer provisional in its VENDOR-LAW half.
+
+## tSYSSCR-13 TERRAFORMING COMPLETION WIRED + HOME-ORBIT MEASURED (2026-12-04)
+
+(A) T39b ITEM-36 BRANCH WIRED (t271 reopen condition (a) satisfied). The
+human build-order UI shipped (t406 PROJECT SET + tPLACE-1 cell click ->
+ui.cpp orderProject), which is exactly the reopen condition REFUTED-ROUTES
+t271 set for wiring the T39b completion branch table. Wired slice (port
+campaign.cpp buildPhase completion tail + drawItemCell): item 36
+Terraforming completion per T39b — slot byte1 := 0xFF (slot freed, NOTHING
+built; same consume shape as dig-38 0x39164) and byte0 := 1 (barren cell
+BECOMES class 1). Cell = ordered +0x52 (tPLACE-1) else the picker; picker
+leg for item 36 = checker 0x38554 legality (EMPTY BARREN SURFACE cells,
+class 0; rule-G adjacency APPLIES — the 0x385f6/0x385ff exemptions are items
+5/35 only). Degenerate no-legal-cell: build consumed, nothing mutated (slot
+0xffff write no-ops, FUN_00038718 t42 precedent) [documented default].
+NOT wired (size-up verdicts, this session): item-35 Automation word2|=2 +
+FUN_0x394d8 0x39545 x3-days consumer needs per-SLOT word state (port items
+are a vector, not the vendor slot array; the x3 leg keys slot-word == +0x52)
+— named, deferred; generic flag&8 shield byte: T271 S4 no-consumer decision
+stands; T39a mid-game rock-consume: NOT portable (T271 S6 — with 36 mutating
+to class 1 there is still no mid-game ROCK writer). Pins
+tests/test_terraform_tsysscr13.cpp x3 (ordered-cell mutation + consumed +
+1:1 itemCells; picker barren-only with exactly-one barren->1 transition;
+wiring text-pin). Mutation scripts/tSYSSCR13_mutate.py M1 branch-dropped /
+M2 consume-dropped / M3 wrong-class / M4 picker-leg / M5 ordered-leg.
+
+(B) HOME-PLANET ORBIT LAW MEASURED (scripts/tSYSSCR13_homeorbit.py,
+work/r1/tSYSSCR13_homeorbit.out): at turn<=2 (pre-colonisation, so the
+race's ONLY owned planet at its home star IS the home planet; 29/30 rows,
+1 violation listed r1deep-20261005-233706 race1 nmine=2), the home-planet
+orbit index is UNIFORM over 1..nplanets — observed {1:12,2:6,3:6,4:4,5:1}
+vs uniform-over-nplanets expectation {14.28,6.28,4.78,2.45,1.2}, chi2=1.7
+df=4 crit@.01=13.28 NOT REJECTED. This MEASURES the 0x239af k = rng %
+nplanets static reading (t295 docstring) that the all-turns P4 histogram
+({1:93,...}) had masked via the mine[0]-is-lowest-owned-ORBIT colonisation
+confound. Home-STAR census re-run clean: distinct 46/46, own-byte exact
+30/30 at turn<=2, index chi2=36.5 < 74.92 (work/r1/tSYSSCR13_home_draw.out).
+PORT DELTA NAMED NOT LANDED: the port's home planet is always orbit I
+(planets_[0]); the orbit index carries zero sim surface under the per-star
+PlanetState model (naming-only) — queued candidate, no gameplay effect.
