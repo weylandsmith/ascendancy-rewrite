@@ -233,52 +233,127 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-18 (D38 ITEM 7 CONTINUATION — OFFLINE-FIRST QUEUE):
-WIRE THE COLONISED-ORBIT ARGMAX (the tSYSSCR-17 law): colonisedOrbit()
-currently returns 0 for non-home stars; S-TSYSSCR17 cited the vendor law
-(FUN_004105c argmax of FUN_0039b28 terrain score, lowest-index tie-break,
-threshold 30/15, alliance guard) and MEASURED the port's record-0 default
-names the wrong planet in ~42% of colonised non-home stars (2441/4182 orbit-0
-== argmax). Wiring needs PER-ORBIT TERRAIN the port lacks: PlanetState +
-cellClasses are seeded per STAR (campaign.cpp ~:235-265, t36/tPL-D1 chain),
-while the vendor draws size rng%5 + row rng%11 PER PLANET RECORD (0x23a86/
-0x23a97, cited in S-TSYSSCR16 context) for ALL planets of every star.
-TASK SCOPE: (1) port per-orbit size/row draws for non-home planets (the
-0x23a86..0x23a97 draws already run per star-record in the vendor loop —
-port them per planet on the isolated homeLcg_/worldLcg_ stream per the t295
-DRAW-LAW precedent; stream position stays named non-port); (2) terrainScore
-(score = 2*count(class>=2) + (trait? count(class<2) : 0); trait byte +0x19d
-== 0 on ALL observed races -> score = 2x rich-cell count, keep the trait leg
-data-driven not hardwired); (3) colonisedOrbit(star) = argmax over the
-star's planets with lowest-index tie-break, threshold-gate NOT ported for
-display (display shows WHERE the colony is, the gate decides WHETHER to
-colonise — note the distinction in the comment); expansionPhase claim path
-unchanged (port models one PlanetState per star; the orbit index is a
-DISPLAY/naming concern today — statuslist/sysview/notice-goto consumers from
-tSYSSCR-16); (4) PINS: argmax law table (hand-built cellClasses -> expected
-orbit), tie-break lowest-index, home-star orbit still drawn k (tSYSSCR-16
-pins must stay green), mutation campaign. VALIDATION: re-run
-scripts/tSYSSCR17_argmax_endstate.py logic against the PORT (same law, port
-terrain) is NOT possible (terrain draws are stream-position-dependent —
-compare DISTRIBUTIONS not identities: port argmax-orbit distribution over
-seeds vs vendor 58.4% orbit-0 baseline is the acceptance signal, plus the
-law-table pins). WHY THIS ORDER: it is the direct delta tSYSSCR-17 unlocked
-(the cited chooser was the blocker; the cost of NOT wiring is now measured);
-it is fully offline (rig down pending D41). FALLBACK (if the per-orbit draw
-port destabilises the seeded mapgen byte-identity gates — gate 3l): land the
-law as a REFINED named abstraction (comment cites S-TSYSSCR17 + measured
-42% naming cost) and take the OQ-SYSSCR S4 seam audit (what remains besides
-S1/S2/S5 capture-gated seams) instead.
-DO NOT: re-measure the home-orbit law (tSYSSCR-13B/16 CLOSED) or the
-colonisation chooser law (tSYSSCR-17 S-TSYSSCR17 cited + 99.1% validated —
-do not re-litigate); re-run the corpus censuses (scripts banked, verdicts in
-work/tSYSSCR17_*.out); re-litigate branches (a)/(b)/(c) (all REFUTED with
-numbers in S-TSYSSCR17); re-fix research witnesses (tSYSSCR-15) or the
-tPROJNONE anchor (tSYSSCR-16); start S1/S5 (user-capture-gated); launch
+NEXT tSYSSCR-19 (OFFLINE QUEUE — ROW-BASE SKEW AUDIT, spawned by tSYSSCR-18):
+tSYSSCR-18 FOUND A BUG CLASS while fixing the trait census: the race-row base
+is 0x12e16 (aicode.md 8.2 "esi = 0x12e16 + ds:0x7458e*0x1ee"; diplomacy.md:667
+MEASURED 20/20 pins disp 0x12fb3 == row+0x19d; identity dword[row+0x19d at
+0x12e16] == dword[row+0x19a]>>24 holds 4881/4881, scripts/tSYSSCR18_traitbase.
+py), but MANY census scripts read rows at 0x12e10 + r*0x1ee — SIX BYTES LOW
+(0x12e10 itself is the turn counter, r1_slot.py:92). The stride 0x1ee matches
+the disasm (imul 0x1ee at 0x23a47) so ONLY the base is wrong; fields read at
+0x12e10+r*0x1ee+offset are actually row+(offset-6). CONFIRMED CASUALTY: the
+trait-byte census in tSYSSCR-17 (wrong base read row+0x197 == 0 always ->
+"trait leg dead for all races" was FALSE; at the true base +0x19d is the
+ability number and == 2 SA_BuildOnBlack for the colonising AI, 838/838
+end-state matches with the corrected law). SUSPECT LIST (grep 0x12e10 in
+scripts/ — audit each READ OFFSET, not the base per se, since some scripts
+read 0x12e10 AS the turn counter correctly):
+  (1) PRIORITY tPL-D1 JOIN KEY: scripts/tpld1_race_join.py:55 +
+      tpld1_spec_home.py:58/101 read "specnum = row[0x07]" and "colour =
+      row[0x08]" at the 0x12e10 base -> those bytes are physically row+0x01
+      and row+0x02 AT THE TRUE BASE 0x12e16, and aicode.md 6.2 states
+      "+0x19d == byte+1 == dword[+0x19a]>>24" — i.e. row+0x01 IS THE ABILITY
+      BYTE. tSYSSCR-18 probe (150 saves, this iteration): row+0x01@0x12e16
+      histogram {0:130, 2:130, 9:20, 10:20, 11:150, 13:20, 19:150} and
+      identity row+0x01 == dword[row+0x19a]>>24 holds 620/620 — the byte
+      tpld1 calls specnum has the ability byte's identity. Whether the
+      vendor's 0x88f90/0x88fe4 TABLE INDEX is that same byte or a different
+      field is OPEN: the vendor site 0x23ae7 indexes with mov dl,[eax+0x7]
+      where eax = [esp+0xe4] = the race-row base (0x23a47 imul 0x1ee +
+      [esp+0x110]) — row+7 at the VENDOR's base. Reconcile: r270_homeplace
+      validates the home POINTER at 0x12e1d + r*0x1ee == row+7 (dword) at the
+      0x12e16 base, which cannot also be a 0..20 table index byte — so EITHER
+      the scenario-init row base differs from 0x12e16 (a DIFFERENT structure,
+      check what [esp+0x110] is loaded from at function entry 0x238e6..
+      0x23a4d) OR r270's +7 reading coincidentally matches. Resolve from the
+      disasm (banked work/r331_disasm.txt, function 0x238e6..0x23dfc — no
+      Ghidra spin needed), then RE-RUN the tPL-D1 85/85 join with the
+      corrected key across the 26 lineage dirs. IF the join breaks, the
+      port's specOf roster-order assumption (campaign.cpp specOf[owner] =
+      first specnums not the player's; kHomeSizeIdx/kHomeTerrainRow keyed by
+      it) is WRONG for AI races — blast radius: home size/row -> terrain +
+      capBase for every AI home. MEASURE FIRST; change nothing in the port
+      until the corrected join is measured. tSPEC-1 witnessed the PLAYER's
+      species via RACELIST only; the AI owner->specnum map has no independent
+      witness.
+  (2) scripts/tname1_homename_census.py:46 (same row[0x07] read).
+  (3) grep -rn "0x12e10" scripts/ docs/re/ and triage every row-field read
+      (turn-counter reads at 0x12e10 are CORRECT — only row-field reads are
+      skewed); docs claims built on skewed reads get CORRECTED or RETRACTED
+      in place (mark SUPERSEDED inline, do not delete), same style as the
+      S-TSYSSCR17 supersession banner tSYSSCR-18 added.
+  (4) The port itself: grep rewrite/src for the race-row base — the port
+      models rows structurally (aiDip_/ability_ vectors), so exposure is
+      expected to be ZERO, but PROVE it (grep 0x12e10/0x12fb3 in rewrite/).
+WHY THIS ORDER: the bug class just burned a law (trait leg) and the same
+skew sits under tPL-D1, which the PORT SHIPS (home size/row tables); the
+corpus is banked, it is fully offline (rig down pending D41), and it is
+read-mostly until a corrected join is measured. DO NOT: re-litigate the
+colonisation chooser law or the trait-leg correction (tSYSSCR-18 S-TSYSSCR18
+cited + 100% per AI race, mutation 10/10); touch the port home tables before
+the corrected join is MEASURED; start S1/S5 (user-capture-gated); launch
 tADJ-BRANCH (wake trigger NOT fired: playcap byte-exact 10,512,108,087 B /
 2026-11-26 00:30:25, no USER: line after the 2026-11-15 D11 batch, rig down
 pending D41). If a USER ruling or new playcap lands mid-session, that
 outranks this list.
+
+LANDED tSYSSCR-18 2026-12-04 (COLONISED-ORBIT ARGMAX WIRED; THE BANKED SCORE
+LAW WAS A MISREAD AND THE TRAIT CENSUS A ROW-BASE BUG — BOTH CORRECTED AT
+MEASUREMENT). (1) SCORE-LAW CORRECTION (banked disasm re-read, no Ghidra
+spin): FUN_0039b28 0x39b3a test cl,cl/je gates the +1 leg on BARREN ONLY —
+class==1 scores +1 UNCONDITIONALLY (0x39b3e inc eax), class>=2 +2 on the RAW
+zero-extended byte0 (0x39b5d mov cl,[edx] -> rock class|8 scores +2; contrast
+FUN_00038ba4 strict CMP 2/3/4 forfeits on |8). tSYSSCR-17 banked "else +1 iff
+trait" — conflated barren with class-1. (2) ROW-BASE BUG: the "trait byte
++0x19d == 0 for every race" census read base 0x12e10 = THE TURN COUNTER
+(r1_slot.py:92), SIX BYTES BELOW the documented race-row base 0x12e16
+(aicode.md 8.2; diplomacy.md:667 pins 0x12fb3 == row+0x19d measured 20/20;
+identity dword[row+0x19a]>>24 == row+0x19d verified 4881/4881 this iteration,
+scripts/tSYSSCR18_traitbase.py). At the true base +0x19d IS THE ABILITY
+NUMBER 0..20 and == 2 == SA_BuildOnBlack for the colonising AI (owner 1, 838
+save-star pairs): THE BARREN LEG IS LIVE, the ability name and the score leg
+agree (semantic lock). (3) RE-MEASURED (tSYSSCR17_argmax_endstate.py
+T17_LAW=2 + per-ability split, 1147 saves, work/tSYSSCR18_argmax_law2_traitfix
+.out): T1 4145/4182 = 99.1%, 100.0% EVERY AI RACE (abil11 2973/2973, abil2
+838/838, abil10 27/27, abil13 27/27, ZERO AI strict misses; 37 misses all
+human race-0); T2 multi-planet greedy set 34.7% -> 67.4% (1730/2568) — the
+"sequence not derivable" reading was an artefact of the WRONG SCORER; T3
+orbit-0 == argmax 2442/4182 = 58.4% UNCHANGED (the rich term dominates the
+ordering, so the ~42% naming cost stands -> wired away). Discriminator
+(tSYSSCR18_lawdelta.py): stale-vs-corrected argmax differ on 3/4182 stars —
+the corpus is INSENSITIVE to the correction (it rests on the disasm; score
+values 23 -> 60 distinct matter for the 30/15 threshold leg); tie rate 3.4% ->
+20.7% makes the 0x4110d lowest-index tie-break LOAD-BEARING. (4) VENDOR LOOP
+SHAPE CONFIRMED for the port: size%5 (0x23a86) / row%11 (0x23a97) draw PER
+PLANET RECORD inside the star sub-loop (index esp+0x114 vs ebx=nplanets); the
+home record's size/row are OVERRIDDEN from 0x88f90/0x88fe4 at 0x23ab4..0x23af1
+WITHOUT consuming draws. (5) PORT: seedColonisationOrbits() per-record
+terrain on the ISOLATED colonLcg_ stream (t295 precedent, worldLcg_/rng_
+untouched -> gate-3l identity preserved); colonTerrainScore = 0x39b28 legs
+verbatim (barren leg gated on ability == SA_BuildOnBlack per 0x410ca);
+colonArgmaxOrbit strict->, ties LOWEST index; colonisedOrbit = home star
+drawn orbit (tSYSSCR-16 unchanged) else argmax, LATCHED on first ownership
+(vendor fixes the target at LAUNCH 0x40228 -> transport+0x5e, conquest does
+NOT re-pick); threshold 30/15 + alliance guard NOT ported (WHETHER not
+WHERE). PINS x7 test_colonorbit_tsysscr18.cpp (P1 score law table incl
+rock-on-class-1 == +2 + barren trait gate; P2 argmax/tie table; P3 terrain
+domain + argmax spread kills record-0-only; P4 law-table agreement + latch;
+P5 conquest keeps latched orbit; P6 wiring incl isolated-stream text-pin;
+P7 display names the argmax not record 0); suite 753 -> 760/0; MUTATION
+10/10 CAUGHT (scripts/tSYSSCR18_mutate.py: M1 drop class-1 leg, M2 class-1
+trait-gated = the tSYSSCR-17 misread, M3 barren unconditional, M4 rich
++2->+1, M5 rock-bit masked, M6 tie-break highest-index, M7 seed site removed,
+M8 accessor->record-0 (1892 failures), M9 draws off worldLcg_, M10 wrong-
+ability trait leg (205 failures); AFTER-RESTORE green md5-verified).
+tSYSSCR-16 P3 pin superseded -> domain fence (was vacuous). (6) LEDGER:
+OQ-016 row block appended, status UNCHANGED (D3 pending); S-TSYSSCR17 carries
+a SUPERSEDED banner on its two wrong claims. SPIN-OFF QUEUED tSYSSCR-19: the
+row-base skew hits the tPL-D1 join scripts (tpld1 reads "specnum" = row+0x01
+at 0x12e16 = the ABILITY byte per aicode.md 6.2 + 620/620 identity probe) —
+resolve the vendor table-index base at 0x23ae7 from the disasm BEFORE
+re-keying; blast radius if wrong = AI home size/row (terrain+capBase x6
+homes); MEASURE FIRST, port untouched. GATE_EXIT=0, LEDGER AUDIT OK, LEDGER
+INDEX OK.
 
 LANDED tSYSSCR-17 2026-12-04 (D38 QUEUE ITEM — COLONISED-ORBIT INDEX LAW
 CITED; PORT DELTA DEFERRED WITH MEASURED COST). (1) THE LAW (banked disasm,

@@ -441,7 +441,9 @@ proactively, not after rot). Row status UNCHANGED (D3
 adjudication pending; this closes the queued (B) delta, not the row).
 tSYSSCR-17 2026-12-04 (zero capture; docs/re/income-law.md S-TSYSSCR17 +
 _wip_tSYSSCR17.md): THE tSYSSCR-16 COLONISED-ORBIT NAMED NON-PORT CLOSED AS A
-CITED LAW — the vendor draws NOTHING; FUN_004105c (0x4105c..0x411fe, banked
+CITED LAW — [SUPERSEDED IN PART by tSYSSCR-18 below: the score reading here
+mis-gated the +1 leg and the trait-byte census used the wrong row base; the
+argmax mechanism, the branch refutations and the 58.4% cost STAND] the vendor draws NOTHING; FUN_004105c (0x4105c..0x411fe, banked
 disasm) picks the target PLANET at LAUNCH: among the star's unowned records
 ([planet+0x57]==0xff) ARGMAX of FUN_0039b28 terrain score ([rec+0x10] slot
 byte0: class>=2 -> +2, else +1 iff race trait [row+0x19d]==2 — trait byte 0
@@ -470,6 +472,54 @@ comment now cites S-TSYSSCR17 (comment-only, zero behaviour delta, no pins
 changed; suite unchanged 753/0). Scripts tSYSSCR17_colonycensus.py /
 tSYSSCR17_land2.py / tSYSSCR17_argmax_endstate.py; verdicts
 work/tSYSSCR17_*.out/.json. Row status UNCHANGED (D3 adjudication pending).
+tSYSSCR-18 2026-12-04 (zero capture; docs/re/income-law.md S-TSYSSCR18 +
+_wip_tSYSSCR17.md F4-F7): THE S-TSYSSCR17 LAW WAS TWO CLAIMS WRONG AND ONE
+MEASUREMENT WRONG-BASE, AND THE PORT DELTA IS NOW WIRED. (1) SCORE MISREAD
+(disasm re-read, primary source): 0x39b3a test cl,cl/je gates the +1 leg on
+BARREN only — class==1 scores +1 UNCONDITIONALLY (0x39b3e), class>=2 +2 on the
+RAW zero-extended byte0 (0x39b5d mov cl,[edx] — a rock cell class|8 scores +2,
+contrast FUN_00038ba4's strict CMP 2/3/4); the stale "else +1 iff trait"
+reading conflated barren with class-1. (2) ROW-BASE BUG: the "+0x19d == 0 on
+all 5 observed races" census read base 0x12e10 = THE TURN COUNTER (r1_slot.py:
+92), six bytes below the documented race-row base 0x12e16 (aicode.md 8.2;
+diplomacy.md:667 pins 0x12fb3 == row+0x19d measured 20/20; identity dword
+[row+0x19a]>>24 == row+0x19d verified 4881/4881, scripts/tSYSSCR18_traitbase.
+py). At the right base +0x19d IS the ability number 0..20 (SpeciesAbility) and
+== 2 == SA_BuildOnBlack for the colonising AI (owner 1, 838 save-star pairs):
+THE BARREN LEG IS LIVE (the ability name and the score leg agree — semantic
+lock). (3) RE-MEASURED with both fixes (tSYSSCR17_argmax_endstate.py
+T17_LAW=2, 1147 saves): T1 4145/4182 = 99.1% overall, 100.0% for EVERY AI
+race (abil11 2973/2973, abil2 838/838, abil10 27/27, abil13 27/27, ZERO AI
+strict misses; 37 misses all human race-0 choice); T2 multi-planet greedy set
+match 34.7% -> 67.4% (1730/2568) — the "sequence not derivable" reading was
+an artefact of the wrong scorer; T3 port-default orbit-0 == argmax 2442/4182
+= 58.4% UNCHANGED (the rich term dominates ordering), so the ~42% naming cost
+stands and is now wired away. DISCRIMINATOR: stale vs corrected argmax differ
+on 3/4182 stars (corpus INSENSITIVE to the correction; it rests on the
+disasm; score VALUES 23 -> 60 distinct values matter for the 30/15 threshold
+leg); tie rate 3.4% -> 20.7% makes the 0x4110d lowest-index tie-break
+load-bearing. (4) PORT WIRED: per-RECORD terrain draws (size%5 0x23a86 /
+row%11 0x23a97 verified per-planet inside the star sub-loop esp+0x114 vs
+ebx=nplanets; home record overridden from 0x88f90/0x88fe4 at 0x23ab4 WITHOUT
+consuming draws) on an isolated colonLcg_ stream (t295 precedent — DRAW LAW
+ported, stream POSITION named non-port; worldLcg_/rng_ untouched, gate 3l
+byte identity preserved); seedColonisationOrbits per non-home star;
+colonTerrainScore = 0x39b28 legs verbatim (barren leg gated on ability ==
+SA_BuildOnBlack per 0x410ca); colonArgmaxOrbit = strict->, ties lowest index;
+colonisedOrbit = home star drawn orbit (tSYSSCR-16 unchanged) else argmax,
+LATCHED on first ownership (vendor fixes the target at LAUNCH 0x40228 ->
+transport+0x5e, conquest does NOT re-pick); threshold 30/15 + alliance guard
+NOT ported (decide WHETHER, colonisedOrbit says WHERE). PINS x7
+test_colonorbit_tsysscr18.cpp; suite 753 -> 760/0. MUTATION 10/10 CAUGHT
+(scripts/tSYSSCR18_mutate.py: M1 drop class-1 leg, M2 class-1 trait-gated =
+the tSYSSCR-17 misread, M3 barren unconditional, M4 rich +2->+1, M5 rock-bit
+masked (caught by the raw-byte rows), M6 tie-break -> highest index, M7 seed
+site removed, M8 accessor reverted to record-0 (1892 failures — the display
+delta is real), M9 draws off worldLcg_ (isolation text-pin), M10 trait leg
+wrong ability (205 failures); AFTER-RESTORE green, md5-verified). tSYSSCR-16
+P3 pin (non-home star keeps record 0) superseded -> domain fence (it was
+vacuous: fresh campaigns own no non-home stars). Row status UNCHANGED (D3
+adjudication pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

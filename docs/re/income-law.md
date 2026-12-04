@@ -2990,6 +2990,16 @@ wiring M6 notice-goto wiring, M7 both campaign event-name sites).
 ## S-TSYSSCR17 — COLONISED-ORBIT INDEX LAW CITED: TERRAIN-ARGMAX, NOT A DRAW
 (tSYSSCR-16 residual CLOSED AS A LAW; port delta DEFERRED — see PORT below,
 2026-12-04)
+**TWO CLAIMS IN THIS SECTION ARE SUPERSEDED BY S-TSYSSCR18 (read that one
+first): (a) the FUN_0039b28 score reading "class>=2 -> +2, else +1 iff trait"
+MISREAD 0x39b3a — the +1 leg is BARREN-ONLY and class-1 scores +1
+unconditionally; (b) "trait byte +0x19d == 0 for EVERY owning race" was read
+at the WRONG ROW BASE (0x12e10 = the turn counter); at the documented base
+0x12e16 the byte is the ability number 0..20 and == 2 (SA_BuildOnBlack) for
+the colonising AI in 838 save-star pairs, so the barren leg is LIVE. The
+argmax/tie-break/threshold mechanism, the "no draw" conclusion, the branch
+refutations (a)(b)(c), and the 58.4% record-0 cost all STAND (S-TSYSSCR18
+re-measured them: T1 99.1% overall / 100% per AI race, T2 34.7% -> 67.4%).**
 
 The tSYSSCR-16 named non-port ("colonised non-home stars keep record 0, the
 vendor colonisation path draws no orbit index") is now REPLACED by a cited
@@ -3073,3 +3083,114 @@ its comment now cites THIS section; the display consequence (wrong planet
 name for ~42% of colonised non-home stars) is quantified above, so the cost
 of the abstraction is measured rather than assumed.
 
+
+## S-TSYSSCR18 — COLONISED-ORBIT LAW CORRECTED + WIRED (2026-12-04)
+[SUPERSEDES parts of S-TSYSSCR17 above: the FUN_0039b28 score reading and the
+"trait byte +0x19d == 0 for every race" census. Both were wrong; the argmax
+CONCLUSION survives, strengthened. Working log: _wip_tSYSSCR17.md F4-F7.]
+
+### THE SCORE, READ AGAIN OFF THE DISASSEMBLY (0x39b28..0x39b69, verbatim)
+    0x39b5d mov cl,[edx]        ; slot dword byte0 = terrain class, ZERO-EXT
+    0x39b5f cmp ecx,0x2
+    0x39b62 jl  0x39b3a         ; class < 2 -> the small leg
+    0x39b64 add eax,0x2         ; class >= 2 -> +2   (rock class|8 >= 2 too!)
+    0x39b3a test cl,cl / 0x39b3c je 0x39b41
+    0x39b3e inc eax             ; class == 1 -> +1 UNCONDITIONALLY
+    0x39b41 test ebp,ebp / je 0x39b46
+    0x39b45 inc eax             ; class == 0 (BARREN) -> +1 iff trait live
+S-TSYSSCR17 banked "class>=2 -> +2, else +1 iff trait" and MISSED the
+`test cl,cl` gate at 0x39b3a: the trait leg is BARREN-ONLY, and a class-1 cell
+scores +1 whatever the race. Because the read at 0x39b5d is zero-extended, a
+ROCK cell (class|8 >= 2) scores +2 like any rich cell — contrast FUN_00038ba4,
+which uses strict CMP 2/3/4 and forfeits its channel bonus on a |8 byte
+(T38): different functions, different comparisons, both cited.
+score(planet) = 2*#{byte0>=2} + 1*#{byte0==1} + (trait ? 1*#{byte0==0} : 0)
+
+### THE TRAIT-BYTE CENSUS WAS A ROW-BASE BUG (6 bytes low)
+S-TSYSSCR17 read +0x19d at base 0x12e10 and got 0 for every race, concluding
+"the +1 leg is dead for all observed races". 0x12e10 is the TURN COUNTER
+(r1_slot.py:92). The documented race-row base is 0x12e16:
+  * aicode.md 8.2 "esi = 0x12e16 + ds:0x7458e * 0x1ee (LOCAL race row)";
+  * diplomacy.md:667 MEASURED 20/20 playcap saves: scale-2 disp [eax*2 +
+    0x12fb3] with eax = 247*a IS diplo-row(a)+0x19d  =>  base = 0x12e16;
+  * r270_homeplace.py:129 home-star pointer 0x12e1d + r*0x1ee == row+7, same base.
+IDENTITY CHECK (scripts/tSYSSCR18_traitbase.py, 1147 saves, 4881 race rows):
+aicode.md's dword[row+0x19a]>>24 == row+0x19d holds 4881/4881 at 0x12e16. The
+byte is the SPECIAL-ABILITY NUMBER 0..20 (SpeciesAbility): histogram
+{0:1100, 1:6, 2:987, 3:21, 4:39, 5:100, 6:10, 7:84, 8:8, 9:148, 10:33,
+11:944, 12:25, 13:162, 14:14, 15:9, 16:100, 17:8, 18:28, 19:1021, 20:34}.
++0x19d == 2 IS SA_BuildOnBlack (species.h BuildOnBlack == 2), and the leg it
+gates scores BARREN cells — the ability name and the score leg agree, which is
+the semantic lock. THE LEG IS LIVE: owners colonising non-home stars carry
+ability 2 in 838 save-star pairs (owner 1), 19/0/20 for the player's observed
+races (leg dead), 11/10/13 for the other AI races (leg dead).
+
+### MEASURED WITH BOTH FIXES (scripts/tSYSSCR17_argmax_endstate.py T17_LAW=2,
+### 1147 saves / 4182 singleton colonisations, work/tSYSSCR18_argmax_law2_traitfix.out)
+T1 argmax match BY COLONISER ABILITY: ability 11 2973/2973, ability 2
+(BUILD-ON-BLACK, leg live) 838/838, ability 10 27/27, ability 13 27/27 = 100.0%
+for EVERY AI RACE (0 strict misses); ability 19 (human) 300/327, ability 0
+(human) 7/17; TOTAL 4145/4182 = 99.1%. All 37 strict misses are human race 0
+(the bank-play Zoroaster family plus 10 SuperMarines picks) = player choice.
+T2 MULTI-PLANET greedy top-m SET match 1730/2568 = 67.4% vs 892/2568 = 34.7%
+under the stale law — the fix nearly DOUBLES explanatory power, so
+S-TSYSSCR17's "multi-planet sequence not derivable offline" was an artefact of
+the WRONG SCORER, not of the capture corpus.
+T3 port-default orbit-0 == argmax 2442/4182 = 58.4% (UNCHANGED by the law fix:
+the rich-cell term dominates the ORDERING), so the record-0 abstraction's
+~42% naming cost stands and is now wired away.
+DISCRIMINATOR (scripts/tSYSSCR18_lawdelta.py): the stale and corrected laws
+disagree on the ARGMAX in only 3 of 4182 cases (99.9% agreement; 2 favour the
+corrected law) — the corpus is INSENSITIVE to the score correction, so the
+correction rests on the DISASSEMBLY (primary source), not on corpus fit; it
+does change score VALUES (23 distinct values under the stale law vs 60
+corrected), which is what the 30/15 threshold leg consumes.
+TIE STRUCTURE (tSYSSCR18_tiedbg.py, 580 singleton-owned non-home stars):
+argmax ties 3.4% under the stale law, 20.7% under the corrected law — the
+LOWEST-INDEX tie-break (0x4110d `jbe` skips equals) is LOAD-BEARING (1 in 5
+stars needs it); the port's tie-break must be lowest-index, not arbitrary.
+
+### PORT (WIRED THIS ITERATION; the named non-port is now stream POSITION only)
+VENDOR SHAPE (banked disasm 0x23a2a..0x23af1): the size%5 (0x23a86) and row%11
+(0x23a97) draws run PER PLANET RECORD inside the star sub-loop (sub-loop index
+esp+0x114 counted against ebx = nplanets), and the HOME record's size/row are
+OVERWRITTEN from the spec tables 0x88f90/0x88fe4 at 0x23ab4..0x23af1 WITHOUT
+consuming draws. The port's worldLcg_ loop models ONE PlanetState per star, so
+per-record terrain exists ONLY for the argmax and is drawn on a NEW ISOLATED
+stream colonLcg_ (seed cfg.seed ^ 0xc012, same FUN_0007824f form; t295
+precedent): the DRAW LAW is ported, the stream POSITION is the named non-port,
+and worldLcg_/rng_ positions are untouched so every existing trajectory
+(gate 3l) stays byte-identical.
+  Campaign::seedColonisationOrbits() (campaign.cpp, after seedVisibility —
+    needs homeStar_ and the final ability_): per NON-HOME star, per planet
+    record: size = colonNext()%5, row = colonNext()%11, one class draw per
+    surface cell through the SAME 0x37d80 chain + the rock rng%7 (0x37f4d),
+    counted into OrbitTerrain{rich= #{cls>=2}, temperate= #{cls==1},
+    barren= #{cls==0}} with the RAW class (rock class|8 counts rich). Home
+    stars are SKIPPED (their display record is the drawn homeOrbit_, law
+    0x239af / S-TSYSSCR16).
+  Campaign::colonTerrainScore(classes|OrbitTerrain, traitLive) — the 0x39b28
+    legs verbatim (static, pinned).
+  Campaign::colonArgmaxOrbit(terrain, traitLive) — 0x410e3..0x41116: strict
+    '>' wins, ties keep the lowest index.
+  Campaign::colonisedOrbit(star) — home star -> drawn homeOrbit_ (unchanged);
+    else the argmax over the star's records with traitLive = (the coloniser's
+    ability == SA_BuildOnBlack), LATCHED on the star's first owned observation
+    (the vendor fixes the target at LAUNCH, 0x40228 -> transport+0x5e, and the
+    arrival handler only consumes it, so CONQUEST DOES NOT RE-PICK).
+  NOT PORTED, deliberately: the 30/15 score THRESHOLD (0x41118 mov 0x1e;
+  0x4112f owner-bit test -> 0x411a3 relation==2 branch -> 0x411df shr -> 15;
+  accept iff best > threshold at 0x411e8/0x411ed) and the alliance guard
+  (0x4107c..0x410c5). They decide WHETHER to colonise; colonisedOrbit() only
+  says WHERE. The port's expansion phase owns the whether.
+DISPLAY: the five tSYSSCR-16 consumer sites (event15/event01 names,
+statuslist row key, sysview row, ui notice-goto) already routed through
+colonisedOrbit(), so the argmax reaches every name site with no consumer edit;
+the tSYSSCR-16 P3 "non-home star keeps record 0" pin is superseded and kept as
+a domain fence (it was vacuous — fresh campaigns own no non-home stars).
+PINS: rewrite/tests/test_colonorbit_tsysscr18.cpp P1 score law table (incl.
+rock-on-class-1 == +2 and the barren trait gate), P2 argmax/tie table, P3
+per-record terrain domain + argmax spread (kills a record-0-only build), P4
+agreement with the law table + latch stability, P5 conquest keeps the latched
+orbit, P6 wiring text-pins (isolated stream: the seed body must NOT call
+worldNext), P7 behavioural display names the argmax record not record 0.

@@ -259,3 +259,29 @@ reads (a) barren cells +1 only for ability-2 SA_BuildOnBlack colonisers and
 (b) the trait byte at row base 0x12e16. The residual human misses are player
 choice, not law. HUMAN SuperMarines 7/17 = 41% is small-n (17) and human picks
 are known to override (the Zoroaster family).
+
+## F8 LANDED (tSYSSCR-18) — PORT WIRED + MUTATION-PROVEN + SPIN-OFF SUSPECT.
+PORT: campaign.h colonisedOrbit() = home star -> drawn homeOrbit_ (tSYSSCR-16
+unchanged); else argmax over colonTerrain_[star] under traitLive = (ability_
+[owner] == SA_BuildOnBlack), latched on first ownership (vendor fixes the
+target at LAUNCH 0x40228 -> transport+0x5e; conquest does NOT re-pick);
+colonTerrainScore = 0x39b28 legs verbatim (>=2 -> +2 RAW incl rock |8; ==1 ->
++1; ==0 -> +1 iff trait); colonArgmaxOrbit strict->, ties lowest index
+(0x4110d jbe); seedColonisationOrbits() draws per-RECORD size%5/row%11 +
+class cells + rock rng%7 on the ISOLATED colonLcg_ stream (t295 precedent;
+worldLcg_/rng_ untouched -> gate-3l byte identity preserved); threshold 30/15
++ alliance guard NOT ported (WHETHER not WHERE). PINS x7
+test_colonorbit_tsysscr18.cpp; suite 753 -> 760/0; MUTATION 10/10 CAUGHT
+(scripts/tSYSSCR18_mutate.py; M8 accessor->record-0 = 1892 failures, M10
+wrong-ability trait leg = 205, AFTER-RESTORE md5-verified green). tSYSSCR-16
+P3 pin (non-home keeps record 0) superseded -> domain fence (was vacuous:
+fresh campaigns own no non-home stars).
+SPIN-OFF SUSPECT (queued tSYSSCR-19, NOT acted here): the tpld1 scripts read
+"specnum = row[0x07]" at the 0x12e10 base = row+0x01 at the TRUE base 0x12e16,
+which is the ABILITY byte (aicode.md 6.2 identity; probe 150 saves: row+0x01
+histogram {0:130,2:130,9:20,10:20,11:150,13:20,19:150}, identity row+0x01 ==
+dword[row+0x19a]>>24 620/620). The vendor table index at 0x23ae7 is mov
+dl,[eax+0x7] where eax = race-row base + r*0x1ee (0x23a47 imul + [esp+0x110])
+— needs a disasm reconciliation against r270's home-pointer-at-row+7 before
+the tPL-D1 join can be re-keyed; blast radius if wrong = AI home size/row =
+terrain+capBase for 6 homes/game. MEASURE FIRST, port untouched.
