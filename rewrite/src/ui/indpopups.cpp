@@ -150,10 +150,17 @@ std::vector<PopupLine> popupLinesFor(const ascend::game::Campaign& camp,
                     c.subject = it->name.c_str();
                     c.verb = "be completed";
                     c.noProgress = "No progress is being made on %s.";
-                    // SEAM TPLB2-A (Ship/Automation cost legs, statuslist
-                    // precedent): plain-file cost leg 0x39531..0x39544
-                    // == planitem COST word.
-                    c.days = countdownDays(it->cost, ps.buildAcc, cw.ind);
+                    // CLOSED SEAM TPLB2-A (tSYSSCR-14): the vendor KEY-1 body
+                    // 0x3dd17 loads edx=[PL+0x52] (the PENDING slot) and calls
+                    // FUN_0x394d8 at 0x3dd8b, so the Automation x3 leg
+                    // (0x39545 cmp bl,0x23 / 0x39550 imul eax,3) APPLIES here.
+                    // The old "plain-file cost leg, x3 not modelled" note was
+                    // wrong: the +0x52 equality guard holds at every 0x394d8
+                    // call site (docs/re/_wip_tSYSSCR14.md F5), so the x3 is
+                    // keyed on the pending item id, not extra slot state.
+                    c.days = countdownDays(ascend::game::buildCostWord(
+                                               it->cost, ps.pendingItem),
+                                           ps.buildAcc, cw.ind);
                 }
             }
             break;

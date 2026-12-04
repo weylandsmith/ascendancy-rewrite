@@ -46,7 +46,15 @@ std::vector<std::string> projectBoxLines(const ascend::game::Campaign& camp,
     // nothing); the port renders name-only — honest residual.
     if ((it->flags & 0x20) != 0) return lines;
     const auto cw = camp.channelWordsFor(star);
-    const int days = projectBoxDays(it->cost, camp.buildAccFor(star), cw.ind);
+    // tSYSSCR-14: the vendor days helper FUN_0x39558 calls FUN_0x394d8 at
+    // 0x39573 with edx=[PL+0x52] (the PENDING slot), so the Automation x3
+    // leg (0x39545 cmp bl,0x23 / 0x39550 imul eax,3) rides EVERY days
+    // readout — this box included (call site 0x3cfa6). The old "two named
+    // unmodelled legs" note is CLOSED for the x3 half (the 0x17 ship-design
+    // leg stays out of scope: the port never queues item 23 as a project).
+    const int days = projectBoxDays(
+        ascend::game::buildCostWord(it->cost, item),
+        camp.buildAccFor(star), cw.ind);
     if (days < 0) lines.push_back("No Progress");  // 0x3d00e getter(39)
     else
         lines.push_back(std::to_string(days) + " day" +

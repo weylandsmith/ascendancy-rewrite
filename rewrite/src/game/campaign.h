@@ -228,6 +228,27 @@ double colonyChannel(int acc, bool firstDoubleActive, bool compress);
 // and the gov-gated freeloader +1. Exposed for pins.
 int researchProgressAdd(double resBucket);
 int resFreeloaderAdd(int storedResWord, int govByte);
+// tSYSSCR-14 AUTOMATION x3 COST LAW (FUN_000394d8 0x39545..0x39550, cited
+// docs/re/_wip_tSYSSCR14.md F0-F5): the build-cost resolver returns the
+// item-table COST word, TRIPLED iff the priced item is 35 Automation
+// (0x23). The `cmp si,[PL+0x52]` equality guard is SATISFIED AT EVERY ONE
+// OF THE SIX CALL SITES (0x390a3 completion gate, 0x39573 days, 0x3bf78/
+// 0x3c669 paint gated on hovered==pending, 0x3dd8b status row, 0x3e08f
+// "No progress" where bl is preset 0xff so the leg cannot fire) — the
+// resolver only ever prices the PENDING slot, so the port's pendingItem IS
+// the guard. Table COST of Automation is 1 (planitem row 35), so the
+// vendor charges 3 IND / 3 INDUSTRY-DAYS where the raw table says 1.
+// NOT applied to: the ship-launch cost legs (item 23 takes the separate
+// 0x17 design-cost branch, x3 unreachable) and the AI selector 70-day
+// abort (0x3f6d8 reads the RAW table word, never 0x394d8).
+// Item index 35 == Automation: CITED by the vendor help-file mapping
+// (extracted/ascend00/planhelp.txt "#Automation" -> "help plitem35", with
+// #Endless^Party->plitem33 / #Scientist^Takeover->plitem34 /
+// #Terraforming->plitem36 as neighbours) and by the loader row order
+// (economy.cpp loadPlanItems reads planitem.txt rows in order; row 35 =
+// "Automation" — same index campaign.h:483 governor==35 already uses).
+constexpr int kAutomationItem = 35;
+int buildCostWord(int tableCost, int item);
 
 class Campaign {
 public:

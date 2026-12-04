@@ -2765,8 +2765,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     } else if (const auto* pi = camp.planetItem(pend)) {
                         // IND word = channelWordsFor().ind (the cited
                         // +0x44 analog, incl. the Hyperpower leg).
+                        // tSYSSCR-14: the vendor status row 0x3dd8b calls
+                        // FUN_0x394d8 with edx=[PL+0x52] (the pending slot),
+                        // so the Automation x3 leg applies to the row's day
+                        // count too.
                         l2 = statusLine2(pi->name,
-                                         statusDays(pi->cost,
+                                         statusDays(ag::buildCostWord(
+                                                        pi->cost, pend),
                                                     camp.buildAccFor(key.star),
                                                     cw0.ind),
                                          (pi->flags & 0x2) != 0);

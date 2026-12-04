@@ -50,8 +50,11 @@
 //         copy is stride 40 with the name at +0xa — 0x5088f reads 10 chars);
 //         if item flags bit 2 (0x507fc and al,2) -> progress leg SKIPPED;
 //         else days = FUN_0x39558: cost WORD (planitem COST@+8) with the
-//         Automation x3 leg (slot item 35 && +0x52 match, 0x39545 — NOT
-//         modelled, named), then FUN_0x47010: IND <= 0 -> 0xffff sentinel;
+//         Automation x3 leg (item 35 at the priced slot, 0x39545 — LANDED
+//         tSYSSCR-14 via game::buildCostWord at the CALL SITE; the +0x52
+//         equality guard holds at every 0x394d8 call site, so the x3 keys on
+//         the pending item id — docs/re/_wip_tSYSSCR14.md F5), then
+//         FUN_0x47010: IND <= 0 -> 0xffff sentinel;
 //         else days = (cost - acc - 1)/IND + 1 == ceil((cost-acc)/IND)
 //         [instruction-exact: sub ecx,edx; lea edx,[ecx-1]; idiv ebx; inc].
 //           0xffff -> append #138 " - No Progress"

@@ -77,6 +77,19 @@ int resFreeloaderAdd(int storedResWord, int govByte) {
     return (govByte == 2 && storedResWord < 15) ? 1 : 0;
 }
 
+// tSYSSCR-14 AUTOMATION x3 COST (FUN_000394d8, cited in campaign.h). Verbatim
+// shape of the resolver's tail 0x39545..0x39550:
+//     cmp bl,0x23 / jne 0x39553 / cmp si,WORD [ecx+0x52] / jne 0x39553 /
+//     imul eax,eax,0x3
+// where bl = the item id at the priced slot (0x394f4 mov bl,[slotbase+idx*4+1])
+// and eax = the item-table COST word. The slot-equality guard holds at all six
+// call sites (campaign.h note), so `item` IS the guard in the port: the caller
+// passes the PENDING item id. Item 23 Ship never reaches the leg (its cost
+// comes from the separate 0x394fd cmp bl,0x17 design branch).
+int buildCostWord(int tableCost, int item) {
+    return item == kAutomationItem ? tableCost * 3 : tableCost;
+}
+
 double colonyChannel(int acc, bool firstDoubleActive, bool compress) {
     if (acc == 0 && compress) return kColonyIncomeGrant;  // IND-only grant
     // (t19; IND-at-acc-0 is UNOBSERVABLE in captures — no owned planet ever
@@ -1233,7 +1246,13 @@ void Campaign::buildPhase() {
         // --- tick (FUN_00038f68 0x3907b) ---
         if (pend) {
             ps.buildAcc += storedIndFor(s);
-            if (ps.buildAcc >= pend->cost) {
+            // tSYSSCR-14: the vendor gate 0x390a3 compares the ACCUMULATOR
+            // against FUN_000394d8's RESULT, which carries the Automation x3
+            // leg (0x39545 cmp bl,0x23 / 0x39550 imul eax,3) — so an
+            // Automation build costs 3x its table COST (1 -> 3) before it
+            // completes. Non-35 items are unchanged (buildCostWord passes
+            // the table word through).
+            if (ps.buildAcc >= buildCostWord(pend->cost, ps.pendingItem)) {
             ps.items.push_back(ps.pendingItem);
                 // CELL ASSIGNMENT on completion — LAW CLOSED t43
                 // (income-law.md S13): the original routes EVERY build

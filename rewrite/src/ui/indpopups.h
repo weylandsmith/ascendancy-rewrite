@@ -45,9 +45,12 @@
 //     eax=0x394d8 cost, edx=u16[+0x50] buildAcc, ebx=u16[+0x44]),
 //     +0x6a=getter(69)"be completed", +0x62=getter(67).
 //     No pending item -> +0x6e stays 0 -> L-D only.
-//     SEAM TPLB2-A: 0x394d8's Ship-design leg (item 23 -> 0x396cc
-//     design cost) and the Automation x3 leg (item 35 && +0x52 match,
-//     0x39545) are NOT modelled (same named seam as statuslist.h).
+//     SEAM TPLB2-A CLOSED (tSYSSCR-14): the Automation x3 leg IS modelled —
+//     the vendor KEY-1 body calls 0x394d8 with edx=[PL+0x52] so the x3 keys
+//     on the pending item id (game::buildCostWord at the call site;
+//     docs/re/_wip_tSYSSCR14.md F5). The 0x394d8 Ship-design leg (item 23 ->
+//     0x396cc design cost) stays out of scope: the port never queues item 23
+//     as a planet project.
 //   PROSPERITY +0x72=getter(70)"Prosperity", +0x7e=u16[+0x48] (PROS/day),
 //     +0x5a=getter(71)"Population", +0x6a=getter(72)"grow", +0x6e=-1;
 //     if u16[+0x42] pop >= u16[+0x4a] maxpop (0x3de08 `cmp %bx,%dx; jae`):

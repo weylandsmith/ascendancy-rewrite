@@ -39,7 +39,10 @@ PlanetView planetViewFor(const ascend::game::Campaign& camp, int star,
     v.noFreePopulation = (v.pop == v.used);    // the 0x508da predicate
     if (v.pendingItem >= 0) {
         if (const auto* pi = camp.planetItem(v.pendingItem))
-            v.days = statusDays(pi->cost, camp.buildAccFor(star),
+            // tSYSSCR-14: vendor days path FUN_0x39558 -> FUN_0x394d8 (the
+            // x3 Automation leg rides the cost, 0x39545..0x39550).
+            v.days = statusDays(ascend::game::buildCostWord(pi->cost, v.pendingItem),
+                                camp.buildAccFor(star),
                                 camp.channelWordsFor(star).ind);
     }
     return v;
