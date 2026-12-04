@@ -3194,3 +3194,71 @@ per-record terrain domain + argmax spread (kills a record-0-only build), P4
 agreement with the law table + latch stability, P5 conquest keeps the latched
 orbit, P6 wiring text-pins (isolated stream: the seed body must NOT call
 worldNext), P7 behavioural display names the argmax record not record 0.
+
+## S-TSYSSCR19 — ROW-BASE SKEW AUDIT CLOSED + ROSTER-ORDER FINDING (2026-12-04)
+
+Spawned by tSYSSCR-18 (the trait-census base bug). Working log
+docs/re/_wip_tSYSSCR19.md F0-F5; tool scripts/tSYSSCR19_rowbase.py, output
+work/tSYSSCR19_rowbase.out (28 fresh lineages, 150 race rows).
+
+LAW 1 (disasm, work/r331_disasm.txt fn 0x238e8..0x23dfc scenario-init): the
+scenario-init base [esp+0x110] is THE STATE BASE 0x12e10 (anchors inside the
+fn: count word [base+0xd88] 0x2395c, star count [base+0x3333] 0x23d90, star
+table base+0xdb5==0x13bc5 0x238fb; all four callers 0x21438/0x214ba/0x24f9d/
+0x52a67 pass the 0x12e10 immediate). The home-table index 0x23aeb
+`mov dl,[eax+0x7]` with eax = STATE+0x1ee*owner indexes the 0x88f90/0x88fe4
+tables with STATE+7 == the DOCUMENTED race-row base 0x12e16's row+0x01 (aicode
+8.2). ONE byte, three names: specnum == ability index (row+0x01 == dword
+[row+0x19a]>>24 == row+0x19d, bijection raceNN.dip header token == kTokens[N]
+20/21 + Orfa no-token/ability-2). The tSYSSCR-18 collision worry (index byte
+vs home-pointer dword) DISSOLVES: the home STAR POINTER is the DWORD at
+STATE+0xd (0x22edd `mov [eax+0xd],edx`; r270's 0x12e1d law) — a DIFFERENT
+address from the index BYTE at STATE+7 (measured row+7-at-0x12e16 == ability
+byte 0/150: it is the pointer's low byte).
+
+MEASURED (tSYSSCR19_rowbase.py): byte[STATE+0x1ee*r+7] == byte[0x12e16+r*
+0x1ee+1] 150/150 (same address); row+0x01 == row+0x19d == dword[row+0x19a]>>24
+149/150 (ONE exception r1ad-20261011-102543 row2 +1=5(Fludentri) vs +0x19d=16,
+stable across all that run's saves — a mid-game divergence between the
+0x4460f load-time copy and the live byte; the home-table join still keyed +1
+and HIT); THE tPL-D1 HOME-TABLE JOIN RE-MEASURED CORRECT AS-KEYED: home size
+== T1[k] AND terrain row == T2[k] for k = byte[STATE+0x1ee*r+7], T1 90/90,
+T2 90/90 (non-template lineages, all owned-home rows). row+0 == owner index
+62/62 (writer 0x22f08 `mov [eax+0x6],dl` in the same setup chain). NO RE-KEY
+OF THE tPL-D1 JOIN IS NEEDED — the tSYSSCR-18 spin-off question CLOSES
+NEGATIVE (the tpld1 "wrong base" was a naming hazard whose VALUES were always
+the vendor's own bytes; clarified in tpld1_race_join.py header).
+
+TRIAGE (82 grep hits scripts/): the STATE base 0x12e10 is CORRECT for
+STATE-level fields (turn +0, count +0xd88, T +0x3333, star table +0xdb5, home
+ptr +0xd, spec byte +7, colour +8); SIX BYTES LOW only for row-INTERNAL
+offsets (+0x19d-style) taken at the STATE base. Exactly ONE prior casualty —
+tSYSSCR17_argmax_test.py:97 (already superseded by tSYSSCR-18; banner added to
+the script this iteration). No other skewed read survives in scripts/. Docs:
+the only doc claim built on a skewed read was the tSYSSCR-17 trait claim,
+already SUPERSEDED-bannered.
+
+LAW 2 (THE REAL FINDING, MEASURED 28/28): THE VENDOR'S OWNER->SPECNUM ROSTER
+IS A PER-RUN RANDOM PERMUTATION. Owner 0 == player species (pspec byte
+ds:0x7458e == spec byte row0+1 in 28/28); owners 1..N hold a RANDOM
+PERMUTATION of N distinct non-player specnums ([0,7,5,16,14], [0,2,4,3,12,13,
+19], ...). The port's ascending specOf (campaign.cpp:206-211, main.cpp,
+speciesmenu.cpp "first specnums not the player's") matches the vendor in 0/28
+lineages. The tPL-D1 per-spec LAWS still hold for whichever owner holds the
+spec (T1/T2 90/90 keyed by the MEASURED byte); the divergence is owner->
+identity assignment ONLY (which AI gets which home size/row/ability/dip set).
+NAMED NON-PORT in campaign.cpp (comment-only delta this iteration, zero
+behaviour change): the shuffle's RNG law is UNPINNED (candidates in the
+new-game setup chain 0x2142e->0x226e4->0x22878->0x22728 (rng call 0x7824f at
+0x227d7) ->0x234a4->0x22ce4 (FUN_00022ce4 body ALREADY DISASSEMBLED in
+work/t295_22ce4.txt — t295 banked 0x22eb4..0x22f55, the rng%T star-pick loop;
+row+0 owner-index write 0x22f08 sits in this chain); inventing a shuffle would
+be approximation. SEED-SOURCE PROBE (tSYSSCR-19 follow-up): 23 distinct maps
+over 28 runs; FIVE runs share map [0,2,4,3,12,13,19] with DIFFERENT star-name
+grid md5s (989157d5 x3 / 473c33a8 / cfc71548) -> the roster draw does NOT
+simply continue the mapgen stream (shared roster + divergent grids impossible
+on a shared post-mapgen position); seed source separate/coarse (0x7824f seed
+init = next probe, QUEUED tSYSSCR-20). PORT EXPOSURE: zero raw
+row-address reads in rewrite/src (grep 0x12e10/0x12e16/0x12fb3 = comments
+only, all correct); the structural ability_/aiDip_ vectors key off specOf, so
+the roster order is the ONLY exposure and it is now cited.

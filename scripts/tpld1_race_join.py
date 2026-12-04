@@ -8,6 +8,13 @@ Laws (all banked):
    specnum (race id, t270 race-row table data 0x12e1d + race*0x1ee is the
    same table keyed by specnum); row home-star pointer (t270/t441: lands at
    the star record base = STATE+0xd8d+0x60*j).
+   tSYSSCR-19 CLARIFICATION: "STATE + r*0x1ee + 0x07" IS the vendor's index
+   byte [0x23aeb mov dl,[eax+0x7], eax = 0x12e10 + 0x1ee*owner] == the
+   documented race-row base 0x12e16's row+0x01 (ability byte, aicode 6.2) --
+   ONE byte, three names (specnum == ability index, bijection 20/21 + Orfa).
+   The join keys here are CORRECT AS-KEYED (90/90 T1/T2 re-measure,
+   docs/re/_wip_tSYSSCR19.md F1); only row-INTERNAL offsets (+0x19d-style)
+   taken at 0x12e10 are skewed 6 bytes low.
  - member addr = B + 0x82bb0 + X (pointer law OQ-011).
  - race id -> name: extracted/ascend00/raceNN.dip first comment line.
  - home planet = the race's owned planet at the earliest in-game save

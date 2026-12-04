@@ -520,6 +520,45 @@ wrong ability (205 failures); AFTER-RESTORE green, md5-verified). tSYSSCR-16
 P3 pin (non-home star keeps record 0) superseded -> domain fence (it was
 vacuous: fresh campaigns own no non-home stars). Row status UNCHANGED (D3
 adjudication pending).
+tSYSSCR-19 2026-12-04 (zero capture; docs/re/income-law.md S-TSYSSCR19 +
+_wip_tSYSSCR19.md F0-F5; scripts/tSYSSCR19_rowbase.py, work/tSYSSCR19_rowbase
+.out): THE SPIN-OFF QUESTION CLOSES NEGATIVE — NO tPL-D1 JOIN BUG EXISTED —
+AND A NEW PORT DELTA IS FOUND AND NAMED. (1) CRUX RESOLVED FROM DISASM: fn
+0x238e8's [esp+0x110] is THE STATE BASE 0x12e10 (anchors [base+0xd88] count
+word 0x2395c, [base+0x3333] star count 0x23d90, base+0xdb5==0x13bc5 star
+table, 0x12e10 immediates at all four callers 0x21438/0x214ba/0x24f9d/
+0x52a67), so the home-table index byte 0x23aeb [STATE+0x1ee*r+7] IS the
+documented row base 0x12e16's row+0x01 — ONE byte, three names (specnum ==
+ability index: raceNN.dip header token == kTokens[N] 20/21 + Orfa tokenless/
+ability-2). The tSYSSCR-18 collision worry dissolves: home STAR POINTER =
+DWORD at STATE+0xd (0x22edd mov [eax+0xd],edx; r270 0x12e1d law), a DIFFERENT
+address from the index BYTE at STATE+7 (row+7-at-0x12e16 == ability byte
+0/150 — it is the pointer low byte). (2) MEASURED 28 lineages/150 rows:
+byte[STATE+0x1ee*r+7] == byte[0x12e16+r*0x1ee+1] 150/150; identity row+1 ==
++0x19d == dword[+0x19a]>>24 149/150 (ONE stable exception r1ad-20261011-102543
+row2 +1=5 vs +0x19d=16, home join still keyed +1 and HIT); THE HOME-TABLE JOIN
+RE-MEASURED CORRECT AS-KEYED T1 90/90 T2 90/90 (home size==T1[k], terrain row
+==T2[k], k = the vendor index byte, non-template lineages); row+0 == owner
+index 62/62 (writer 0x22f08). TRIAGE: the 0x12e10 base is CORRECT for
+STATE-level fields (turn +0, count +0xd88, T +0x3333, star table +0xdb5, home
+ptr +0xd, spec byte +7, colour +8); six-bytes-low ONLY for row-internal
+(+0x19d-style) offsets — exactly ONE prior casualty (tSYSSCR17_argmax_test.py:
+97, already superseded; banner added). No tpld1 re-key needed (clarified in
+tpld1_race_join.py header). (3) NEW FINDING LAW 2 MEASURED 28/28: THE VENDOR
+OWNER->SPECNUM ROSTER IS A PER-RUN RANDOM PERMUTATION (owner0 == player
+species 28/28; owners 1..N shuffled, e.g. [0,7,5,16,14], [0,2,4,3,12,13,19])
+— the port's ascending specOf (campaign.cpp:206-211/main.cpp/speciesmenu.cpp)
+matches 0/28. Per-spec LAWS hold for whichever owner holds the spec (T1/T2
+90/90); divergence = owner->identity assignment ONLY. NAMED NON-PORT comment
+in campaign.cpp (zero behaviour change; shuffle RNG law unpinned — setup
+chain 0x2142e->0x226e4->0x22728 rng 0x7824f->0x234a4->0x22ce4 (body banked
+work/t295_22ce4.txt) QUEUED, inventing a shuffle = forbidden approximation;
+seed-source probe: 23 distinct maps/28 runs, FIVE runs share map
+[0,2,4,3,12,13,19] with DIFFERENT star-name grids -> the roster draw does NOT
+continue the mapgen stream, seed source separate/coarse). PORT RAW-ADDRESS
+EXPOSURE ZERO (grep
+0x12e10/0x12e16/0x12fb3 in rewrite/src = comments only, all correct bases).
+Row status UNCHANGED (D3 adjudication pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

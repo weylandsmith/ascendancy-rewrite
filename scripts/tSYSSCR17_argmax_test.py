@@ -4,6 +4,12 @@
 """tSYSSCR-17 pass-3: TEST THE CITED CHOOSER LAW (FUN_004105c argmax +
 FUN_0039b28 terrain score) AGAINST CLEAN LANDING EVENTS from pass 2.
 
+SUPERSEDED (tSYSSCR-18/19): the trait read below at 0x12e10 + r*0x1ee + 0x19d
+is SIX BYTES LOW (0x12e10 is the STATE base; the race-row base is 0x12e16, so
+this reads row+0x197) AND the banked score law it tests conflated barren with
+class-1. Use scripts/tSYSSCR17_argmax_endstate.py (T17_LAW=2, corrected base)
+-- see docs/re/income-law.md S-TSYSSCR18 and docs/re/_wip_tSYSSCR19.md F3.
+
 Cited law (work/r331_disasm.txt, banked; see docs/re/_wip_tSYSSCR17.md F0):
   FUN_004105c 0x410e3..0x41116: over planet slots i with owner byte
     [planet+0x57]==0xff, pick ARGMAX of FUN_0039b28(planet, ebp); ties ->

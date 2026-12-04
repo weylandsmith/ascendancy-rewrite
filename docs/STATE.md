@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T09:45
+updated: 2026-12-04T13:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,6 +233,60 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
+NEXT tSYSSCR-20 (OFFLINE QUEUE — OWNER->SPECNUM ROSTER-SHUFFLE LAW, spawned
+by tSYSSCR-19; DO THIS, the skew audit it replaced is CLOSED NEGATIVE):
+tSYSSCR-19 MEASURED (28/28 fresh lineages, docs/re/_wip_tSYSSCR19.md F2 +
+income-law.md S-TSYSSCR19): the vendor owner->specnum roster is a PER-RUN
+RANDOM PERMUTATION (owner0 == player species 28/28 via ds:0x7458e == row0+1;
+owners 1..N shuffled: [0,7,5,16,14], [0,17,16,14,8], ...). The port's
+ascending specOf (campaign.cpp:206-211, main.cpp:295-308, speciesmenu.cpp
+speciesSpecnumOfOwner) matches the vendor in 0/28 runs — every AI's identity
+(home size/row via T1/T2, ability, dip params) is assigned to the WRONG owner
+vs a same-seed vendor run. MAP STRUCTURE (tSYSSCR19_rowbase.out +
+grid-md5 probe): 28 runs show 23 DISTINCT maps; five runs share map
+[0,2,4,3,12,13,19] YET HAVE DIFFERENT STAR GRIDS (md5 989157d5/473c33a8/
+cfc71548) -> the roster draw is NOT derived from the map-generation seed
+(it repeats when the map does not; three of the five share the grid too, so
+at least two seed sources or a coarse seed space). TASK: PIN THE SHUFFLE LAW
++ ITS SEED SOURCE offline, then port it.
+LAW-HUNT START POINTS (banked disasm work/r331_disasm.txt, no Ghidra spin):
+the setup chain that WRITES the roster: 0x2142e call 0x226e4(eax=0x12e10) ->
+0x22878 -> 0x22728 (edx=9; rng 0x7824f at 0x227d7, idiv [esp+0x1c] where
+[esp+0x1c] = 0x168/n-ish arithmetic at 0x22775..0x227b0; loop 0x227b9..0x22860
+writes [esi+0x3067d] etc. — WHICH fn writes the ROW byte STATE+0x1ee*r+7 is
+NOT yet pinned: the row+0 owner-index write 0x22f08 sits in fn 0x22ce4 (called
+0x2271e from 0x226e4 AFTER 0x22728) — start there: walk 0x22ce4..0x234a4 for
+the byte+7 writer + its rng draw sequence (0x22eb4 rng star-pick loop is
+INSIDE 0x22ce4: rng%T star pick per owner, 0x22eba). THE SEED QUESTION: the
+five same-map runs have DIFFERENT star grids (measured above), so the roster
+either consumes a SEPARATE stream (time-seeded rng 0x7824f seed source —
+check the rng seed init site) or a coarse seed; replay the draw sequence
+against 0x7824f's seed law offline before porting ANY permutation.
+MEASURE FIRST (rule that closed tSYSSCR-19): candidate laws to falsify
+against the 28 measured maps BEFORE porting: (L1) Fisher-Yates over the
+non-player spec list with rng%k draws in a stated order; (L2) pick-with-
+replacement retry; (L3) shuffle of the FULL 21 then take first N. The five
+identical maps give a seed->map equivalence class to test determinism; the
+23 distinct maps falsify any law that cannot produce e.g. [0,1,3,6,12]
+(adjacent 0,1 = spec1 present at owner1 while spec2 absent — constrains
+whether the pool is all-21-minus-player or a chosen subset). ALSO MEASURE:
+does the port even need the shuffle for its CONTRACT (the port ships its own
+deterministic roster; the fidelity question is same-seed vendor parity —
+state the blast radius in the doc before porting: specOf feeds home T1/T2,
+ability_, aiDip_ per-owner identity).
+IF THE LAW WILL NOT CLOSE offline in one session: bank the 28 maps + the
+writer-chain walk into _wip_tSYSSCR20.md and queue the rng-stream question;
+the named-non-port comment in campaign.cpp (:203-213) already carries the
+finding so the port stays honest either way.
+DO NOT: re-litigate the row-base skew or the tPL-D1 join (CLOSED tSYSSCR-19:
+join correct as-keyed T1/T2 90/90, index byte == row+0x01 == specnum ==
+ability byte, 150/150); touch the tSYSSCR-18 colonised-orbit law; start S1/S5
+(user-capture-gated); launch tADJ-BRANCH (wake trigger NOT fired: playcap
+byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER: line after the
+2026-11-15 D11 batch, rig down pending D41). If a USER ruling or new playcap
+lands mid-session, that outranks this list.
+
+SUPERSEDED ASSIGNMENT (done session tSYSSCR-19):
 NEXT tSYSSCR-19 (OFFLINE QUEUE — ROW-BASE SKEW AUDIT, spawned by tSYSSCR-18):
 tSYSSCR-18 FOUND A BUG CLASS while fixing the trait census: the race-row base
 is 0x12e16 (aicode.md 8.2 "esi = 0x12e16 + ds:0x7458e*0x1ee"; diplomacy.md:667
@@ -296,6 +350,49 @@ tADJ-BRANCH (wake trigger NOT fired: playcap byte-exact 10,512,108,087 B /
 2026-11-26 00:30:25, no USER: line after the 2026-11-15 D11 batch, rig down
 pending D41). If a USER ruling or new playcap lands mid-session, that
 outranks this list.
+
+LANDED tSYSSCR-19 2026-12-04 (ROW-BASE SKEW AUDIT CLOSED NEGATIVE — THE
+tPL-D1 JOIN NEVER BROKE — AND THE VENDOR ROSTER IS A PER-RUN PERMUTATION,
+MEASURED 28/28, NAMED NON-PORT). (1) CRUX (disasm fn 0x238e8, no Ghidra spin):
+[esp+0x110] IS THE STATE BASE 0x12e10 (in-fn anchors: count word [base+0xd88]
+0x2395c, star count [base+0x3333] 0x23d90, star table base+0xdb5==0x13bc5;
+0x12e10 immediates at ALL FOUR callers 0x21438/0x214ba/0x24f9d/0x52a67), so
+the home-table index 0x23aeb [STATE+0x1ee*r+7] IS the documented row base
+0x12e16's row+0x01 — ONE byte three names: specnum == ability index (raceNN.dip
+header token == kTokens[N] 20/21, Orfa tokenless/ability-2). The tSYSSCR-18
+collision worry DISSOLVES: home star pointer = DWORD at STATE+0xd (0x22edd
+mov [eax+0xd],edx — inside FUN_00022ce4, body banked work/t295_22ce4.txt) is a
+DIFFERENT ADDRESS from the index BYTE at STATE+7; row+7-at-0x12e16 == ability
+byte 0/150 (it is the pointer's low byte). (2) MEASURED (scripts/
+tSYSSCR19_rowbase.py, 28 lineages/150 rows, work/tSYSSCR19_rowbase.out):
+byte[STATE+0x1ee*r+7] == byte[0x12e16+r*0x1ee+1] 150/150 (same address — the
+tpld1 join keys WERE the vendor's bytes all along); identity row+1==+0x19d==
+dword[+0x19a]>>24 149/150 (ONE stable exception r1ad-20261011-102543 row2 +1=5
+vs +0x19d=16 across all its saves — load-copy vs live byte divergence, home
+join still keyed +1 and HIT); HOME-TABLE JOIN RE-MEASURED CORRECT AS-KEYED
+T1 90/90 + T2 90/90 (home size==T1[k], terrain row==T2[k], k = the vendor
+index byte); row+0 == owner index 62/62 (writer 0x22f08). TRIAGE of the 82
+grep-0x12e10 sites: STATE-level fields (turn +0, count +0xd88, T +0x3333, star
+table +0xdb5, home ptr +0xd, spec byte +7, colour +8) are CORRECT at 0x12e10;
+six-bytes-low ONLY for row-internal (+0x19d-style) offsets — EXACTLY ONE prior
+casualty (tSYSSCR17_argmax_test.py:97, already superseded by tSYSSCR-18;
+banner added to the script this iteration); tpld1_race_join.py header
+clarified (values always correct). (3) THE REAL FINDING: OWNER->SPECNUM ROSTER
+= PER-RUN RANDOM PERMUTATION (owner0==player species 28/28 pspec ds:0x7458e ==
+row0+1; owners 1..N shuffled — 23 distinct maps over 28 runs; FIVE runs share
+map [0,2,4,3,12,13,19] with DIFFERENT star-name grids (md5 989157d5x3/
+473c33a8/cfc71548) -> roster draw does NOT continue the mapgen stream, seed
+source separate/coarse — QUEUED tSYSSCR-20). The port's ascending specOf
+(campaign.cpp:206-211/main.cpp/speciesmenu.cpp) matches the vendor 0/28;
+per-spec LAWS hold for whichever owner holds the spec (T1/T2 90/90 measured
+keyed by the MEASURED byte), so the divergence is owner->identity assignment
+ONLY (which AI gets which home size/row/ability/dip set). NAMED NON-PORT
+comment in campaign.cpp (comment-only delta, ZERO behaviour change; inventing
+a shuffle = forbidden approximation). PORT RAW-ADDRESS EXPOSURE ZERO (grep
+0x12e10/0x12e16/0x12fb3 rewrite/src = comments only, all correct bases).
+LEDGER: OQ-016 row block appended, status UNCHANGED (D3 pending). Docs:
+income-law.md S-TSYSSCR19 + _wip_tSYSSCR19.md F0-F5. GATE_EXIT=0, LEDGER
+AUDIT OK, LEDGER INDEX OK.
 
 LANDED tSYSSCR-18 2026-12-04 (COLONISED-ORBIT ARGMAX WIRED; THE BANKED SCORE
 LAW WAS A MISREAD AND THE TRAIT CENSUS A ROW-BASE BUG — BOTH CORRECTED AT
