@@ -265,3 +265,60 @@ planet snapshot, the gate is never the limiter).
  arm-A threshold leg NOT corpus-discriminable (self-limiting divisor);
  no mismatch localised. OQ-016 build-order sub-law: evidence ADDED, row
  stays OPEN (S1/S5 capture-gated; strict-close).
+
+## W5 — tADJ-AI-ONSET: onset analysis for the arm-A threshold (this iteration)
+SITTING CHECK FIRST: save-bank-20261204 unchanged (dir mtime 2026-12-04
+21:03), no USER: line after D42 — timeline growth is the idle rig watcher;
+r1_t85g_sitting re-run performed (no new sitting events; ring max 1335
+transient slots, bank max_turn 1086 unchanged). Assignment stands.
+METHOD (scripts/tADJAI_onset.py, reuses tADJAI_corpus_census save-walk +
+arm operands + tADJAI_lanetable BFS matrix verbatim):
+ - per lineage dir, saves sorted by mtime (real capture cadence); per-save
+   AI planet snapshot dict {planet: (owner, ind, res, d59, d58, qbyte,
+   ring_empty, star, has26, has28, own9)}.
+ - ONSET(item) at save k: planet present in k and k-1 (kills the new-colony
+   artefact), item absent at k-1, present at k. Decision snapshot = k
+   (pending-entry semantics: the queue array holds the item WHILE building —
+   if instead onsets show qbyte busy at k, lag slack k-1/k-2 reported).
+ - TEST: onset rate among idle(qbyte==0xFF)+ring>=2 snapshots bucketed
+   q > T-adj vs <= (arm A T=18 items{26,27}; arm B T=22 items{28,29,30}
+   research-conditioned owned(req9/37/61)). Arm B = built-in control (steady
+   state separates 60x per W4.1 T3).
+ - PENDING-SLOT PROBE: qbyte value at onset vs the onset item (tests
+   "+0x54 = pending item id" — if true, arm-channel starts are directly
+   identifiable vs scorer-channel buys).
+ - ring<2-at-decision counted (expect ~0 per W4.1 T4).
+ W5.0 PILOT STRUCTURAL FINDING (scripts/tADJAI_onset.py pilot, 57 dirs /
+ 784 saves): adjacent-save item-set diffs found ZERO arm onsets because the
+ 57 alphabetically-first dirs are IDLE-RIG/FROZEN captures — turn static
+ 1086 or 0, IND=1 RES=0 new-game state (e.g. c3-*, dbg-* dirs). The
+ turn-advancing lineages (r1deep-20261007-224831 t35-42, r1ad-20261011-*)
+ ALSO showed zero item-set changes across their ~8-turn windows: builds take
+ 10-60 turns, so an ONSET (item absent->present) is only observable across a
+ window LONGER than one build time, or across the 20-save ring when saves
+ span >1 build. DIAGNOSTIC RUNNING: scripts/tADJAI_onset_profile.py over the
+ WHOLE corpus (682 dirs) counts per-dir turn-transitions + ANY item-add
+ events + ARM-item(26-30) adds — tells whether the corpus contains ANY
+ adjacent-save build-completion event at all. If arm-adds total 0 corpus-
+ wide, the onset route is corpus-blocked (honest negative: capture cadence
+ never spans a build completion for arm items) and the arm-A threshold leg
+ stays on disasm 0x3fa58/0x3fa66 + W3 mutation pins.
+ W5.1 ONSET PROFILE RESULT (scripts/tADJAI_onset_profile.py, FULL CORPUS PASS
+ budget 1200s, exit 0, no budget stop; artifact work/r1/tadjai-onset-
+ profile.out): 232 dirs with >=2 distinct saves, 68 adjacent-save TURN
+ transitions total, 543 any-item adds, 134 ARM(26..30) adds — but the arm
+ adds are CONCENTRATED in 2 dirs whose transitions are scenario SWAPS not
+ builds: t288-probe-rel-a0-20261103-104942 (66 arm-adds over 2 transitions,
+ turn STAYS 1255) and tTITLE-w-20261130-061828 (65 arm-adds on ONE
+ 1086->1254 jump = a different scenario loaded into the same dir). The only
+ genuine build-shaped events are 3 single adds (t288-probe-rel/dbg 110123/
+ 104330: 1 each over 1255->1086 = also a reload) and t298-order-20261104-
+ 174236 (1 arm-add, 1087->1089). => CORPUS-BLOCKED, CONFIRMED: no dir in the
+ save bank holds a turn-advancing lineage LONG ENOUGH to span an arm-item
+ build completion (longest clean runs r1deep/r1ad = 7-8 turn transitions,
+ arm items need 10-60 turns). The onset route CANNOT discriminate the arm-A
+ threshold 18 from this corpus; the leg stays on cited disasm 0x3fa58/
+ 0x3fa66 + the W3 mutation pins. OQ-016 S1/S5 stay capture-gated (strict-
+ close). HONEST NEGATIVE BANKED — tADJ-AI-ONSET CLOSED-AS-NEGATIVE (the
+ route, not the OQ row).
+
