@@ -1678,11 +1678,16 @@ void Campaign::buildPhase() {
                 // tPLACE-1 witness hook: name the cell the build ACTUALLY took
                 // (0x3913d reads +0x52; -1 = the picker path for cell-less
                 // orders). Console-only, zero gameplay effect.
-                std::printf("build complete star %d item %d cell %d\n",
+                // tADJ-AI-CORPUS: owner attribution appended (grep needle
+                // "build complete star" prefix unchanged) so headless-campaign
+                // build streams can be bucketed player-vs-AI against the
+                // vendor-save arm census (scripts/tADJAI_corpus_census.py).
+                std::printf("build complete star %d item %d cell %d owner %d\n",
                             static_cast<int>(s),
                             ps.pendingItem, ps.itemCells.empty()
                                 ? -2
-                                : ps.itemCells[ps.itemCells.size() - 1]);
+                                : ps.itemCells[ps.itemCells.size() - 1],
+                            o);
                 std::fflush(stdout);
                 ps.pendingItem = -1;
                 ps.pendingCell = -1;  // 0x39290 +0x52 := 0xffff

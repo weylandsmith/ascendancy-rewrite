@@ -660,6 +660,22 @@ requiresAvailable. NAMED DIVERGENCES (unported, ai-dossier S12 standing):
 branches a/b (items 25/24, per-turn rng draws) and branch 2 (AI ship-item
 placement via 0x40de0/0x40358/0x39760). Row status UNCHANGED (OQ-016 keeps
 its capture-gated sub-laws).
+tADJ-AI-CORPUS 2026-12-05 (zero capture, docs/re/_wip_tADJAI.md W4.1/W4.2):
+CORPUS VALIDATION of the ported arms — scripts/tADJAI_corpus_census.py over
+2969 unique saves / 235 lineages / 66037 AI planet-snapshots: (1) research
+owned-bit filter law 0 violations (AI never owns item 27/29/30 whose req rows
+43/37/61 are unowned — AI arm lists EFFECTIVELY reduce to {26}/{28}; vendor
+AI item_hist {26:46165, 28:33068}, 27/29/30 zero); (2) ARM-B THRESHOLD
+QUANTIFIED: presence of {28,29,30} among idle ring>=2 research-conditioned
+AI snapshots 10776/10776 (100%) ABOVE q_B=(IND+RES)/max(1,+0x58) > 22-adj vs
+44/2751 (1.6%) BELOW — 60x separation at the ported 22-adj law (self-
+limiting divisor: +0x58 counts arm-B items themselves); (3) ARM-A threshold
+18 NOT corpus-discriminable (divisor +0x59 self-limits q_A below band in
+steady state — honest negative, leg rests on cited disasm + W3 pins);
+(4) ring gate +0x1e>=2 never the limiter (0/66037 snapshots below). Rewrite
+headless census (build-complete witness +owner field, seeds 11/2024/7/99,
+1200t): same qualitative shape — 26 dominant, 28 present, 27/29/30 never.
+Build-order sub-law: evidence ADDED; row stays OPEN (S1/S5 capture-gated).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues

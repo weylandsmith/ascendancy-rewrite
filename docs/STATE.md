@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T23:58
+updated: 2026-12-05T05:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,34 +233,68 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tADJ-AI-CORPUS (OFFLINE VALIDATION TASK — tADJ-AI-BUILD LANDED
-2026-12-05: fn 0x3f758 orbital arms ported + pinned, mutation 7/7, suite
-773/0; docs/re/_wip_tADJAI.md W0-W3): VALIDATE the ported AI build channels
-(shipyard channel tAI-LAUNCH + orbital arms tADJ-AI-BUILD) against the
-CORPUS of banked saves (work/r1/playcap/save-bank-20261204 + the 2108-save
-census corpus scripts/r3f758_globals_census.py already parses — reuse its
-save-walk + AI-owner logic). Measure per AI-owned planet: presence rate of
-items 26/27 (arm A) and 28/29/30 (arm B) vs (IND+RES)/threat thresholds
-18/22 minus lane adj, and arm-research availability; then run the rewrite
-headless long-campaign (gate 334-style --campaign seed) and compare AI
-orbital-item census distributions. A match pins OQ-016's "build order"
-sub-law evidence; a mismatch localises (threshold? adj? gate?) and feeds the
-next RE iteration. ORDERING RATIONALE: everything RE-side left is
-capture-gated (OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table);
-the rig is UP (TL expiry 2026-12-06 21:03) but sittings need the user
-in-person and the tADJ-BRANCH wake trigger has NOT fired (no USER: line
-after the 2026-11-15 D11 batch; growing timeline = idle rig, ring max_turn
-1086); the corpus census is the last offline-attackable move that exercises
-the just-landed code before capture work resumes. CAUTION: a CONCURRENT
-writer exists (resumed session 20261022 left edits at 04:17 2026-12-05,
-adopted in the tADJAI LANDED block) — git status FIRST and adopt/reconcile
-foreign dirt before starting. IF a capture sitting lands mid-session (ring
-max_turn > 1086 or a USER: line), re-run scripts/r1_t85g_sitting.py FIRST
-and that outranks this list.
+NEXT tADJ-AI-ONSET (OFFLINE, sharpens the tADJ-AI-CORPUS honest negative —
+docs/re/_wip_tADJAI.md W4.1): the steady-state corpus census could NOT
+discriminate the ARM-A threshold 18 (divisor +0x59 self-limits q_A below the
+band in steady state; the q>18-adj bucket was EMPTY 0/0) while arm B showed
+100% vs 1.6% separation at 22-adj. The discriminating measurement is ONSET,
+not steady state: WITHIN a lineage (saves sorted by mtime within each save
+dir — mtimes are real capture cadence), for each AI planet find the FIRST
+save where item 26 (arm A) or 28 (arm B) appears, then evaluate the arm
+operands q_A=(IND+RES)/max(1,+0x59), q_B=(IND+RES)/max(1,+0x58), adj (BFS
+matrix ds:0x45beb), owned-mask and idle-gate at the save ONE STEP BEFORE
+onset (the build STARTS then; completion lags 1+ turns — treat lag as
+named slack). Prediction under the ported law: at build-start q > T-adj
+(mostly; scorer-channel buys of item 26 dilute — arm A item 26 is ALSO a
+need-class scorer purchase target, income-law S9, so require the onset
+population to sit ABOVE 18-adj significantly more than matched
+non-onset planets, and report arm B as the control where the law already
+separates 60x). Reuse scripts/tADJAI_corpus_census.py save-walk + arm
+operands verbatim (it is budget-bounded, CENSUS_BUDGET_S env; full pass
+~1050s/2969 saves — run background, notify). If onset separates, arm-A
+threshold leg gains corpus support (still NOT closing OQ-016 — strict-close,
+S1/S5 stay capture-gated); if it does NOT, localise (threshold? adj? the
+scorer channel as alternative supplier? build-lag?) and bank the honest
+negative. ORDERING RATIONALE: everything else RE-side is capture-gated
+(OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table); rig TL expiry
+2026-12-06 21:03 but sittings need the user in-person and tADJ-BRANCH has
+NOT fired (no USER: line after the 2026-11-15 D11 batch; ring max_turn still
+1086 — verified this iteration, timeline growth = idle rig); onset analysis
+is the last offline move that can still move the arms evidence. CAUTION:
+CONCURRENT writer exists — git status FIRST. IF a capture sitting lands
+mid-session (ring max_turn > 1086 or a USER: line), re-run
+scripts/r1_t85g_sitting.py FIRST and that outranks this list.
 DO NOT: re-litigate the roster law, the 0x44290 hook, the triple naming, the
-tSYSSCR-19 exception, or the 0x3f758 arm law (all CLOSED, corpus-cited);
-start S1/S5 or tADJ-BRANCH (capture/user-gated). If a USER ruling or new
-playcap lands mid-session, that outranks this list.
+tSYSSCR-19 exception, the 0x3f758 arm law, or the steady-state arm-A
+negative (all CLOSED/cited this arc); start S1/S5 or tADJ-BRANCH
+(capture/user-gated). If a USER ruling or new playcap lands mid-session,
+that outranks this list.
+
+LANDED tADJ-AI-CORPUS 2026-12-05 (CORPUS VALIDATION OF THE PORTED ARMS,
+ZERO CAPTURE; docs/re/_wip_tADJAI.md W4.0-W4.2; artifacts
+work/r1/tadjai-corpus-20261205/): scripts/tADJAI_corpus_census.py (budget-
+bounded, reuse of r3f758 save-walk + tADJAI_lanetable BFS/matrix laws) over
+2969 unique saves / 235 lineages / 66037 AI planet-snapshots: (1) RESEARCH
+owned-bit filter law 0 VIOLATIONS — AI item_hist {26:46165, 28:33068},
+items 27/29/30 ZERO across all AI snapshots (req rows 43/37/61 never owned
+by AI races; req37 ownedbyte 0x01 = race-bit-0 only) — the vendor AI arm
+lists EFFECTIVELY REDUCE to {26}/{28}; player side 26:73266 27:924 28:48844
+29:21552 30:616 (UI buys). (2) ARM-B THRESHOLD 22-adj QUANTIFIED: presence
+{28,29,30} among idle(+0x54==0xFF) ring>=2 research-conditioned AI snapshots
+= 10776/10776 ABOVE q_B=(IND+RES)/max(1,+0x58)>22-adj vs 44/2751 (1.6%)
+BELOW — 60x separation; mechanism: +0x58 counts arm-B items themselves
+(self-limiting divisor → idle-above-threshold planets get built the same
+turn; below-band presence = legacy builds). (3) HONEST NEGATIVE: ARM-A
+threshold 18 NOT corpus-discriminable (q>18-adj bucket EMPTY 0/0 — +0x59
+self-limit keeps steady-state q_A <= band; leg rests on cited disasm
+0x3fa58/0x3fa66 + W3 mutation pins; onset reanalysis = NEXT ACTION).
+(4) ring gate +0x1e>=2 NEVER the limiter (0/66037). REWRITE SIDE: build-
+complete witness gained owner attribution (campaign.cpp, grep-needle
+prefix unchanged, suite 773/0); seeded headless census (1200t, war@50,
+seeds 11/2024/7/99) reproduces the vendor shape — 26 dominant, 28 present,
+27/29/30 never (port AI research never reaches req 43/37/61). NO OQ ROW
+MOVED (open=[016,019] unchanged; evidence appended to OQ-016 block).
+GATE_EXIT=0, LEDGER AUDIT OK. NEXT tADJ-AI-ONSET (assignment above).
 
 LANDED tADJ-AI-BUILD 2026-12-05 (fn 0x3f758 ORBITAL ARMS PORTED+PINNED,
 MUTATION 7/7 CAUGHT, SUITE 773/0; docs/re/_wip_tADJAI.md W0-W3): lane-table

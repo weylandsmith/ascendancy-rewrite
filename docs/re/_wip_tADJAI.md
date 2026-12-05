@@ -185,3 +185,83 @@ test_humanbuild_thb1.cpp H4 baseline CHECK (items.size()==items0+1). This
 session verified both green (773/0 suite + GATE_EXIT=0) and left them in
 place; mutation-campaign snapshot drift explained (edits landed AFTER M7
 restore; all 7 restores md5-verified at restore time).
+
+## W4 — tADJ-AI-CORPUS: corpus validation of the ported arms (this iteration)
+W4.0 PRIMITIVES VERIFIED on save-bank-20261204/41.sav (scripts/tADJAI_corpus_probe.py):
+ P1 planitem req bytes BYTE[0x73e45+item*0x28] = {26:0,27:43,28:9,29:37,30:61}
+    == planitem.txt 5/5. P2 research owned bytes readable (req0 0x0f, req9
+    0x0f, req37 0x01, req43/61 0x00 in the banked late save). P3 nstar=50,
+    nrow=4, homes 25/27/18/2 (matches tADJAI_lanetable C3); owners {0:80,
+    1:11, 2:13} planets. P4 star idx sar16([rb+0xa]) 0/104 out-of-range.
+ P5 arm presence (owner,item)->planets: player {26:27,28:18,29:8}; owner1
+    {26:13,28:5}; owner2 {26:4,28:7}. Item 27/29/30 absent bank-wide
+    (req 43/37/61 techs: req37 owned by bit0 only, req43/61 nobody — the
+    research filter ALONE explains 27/30 absence; 29 needs q_B>22-adj AND
+    the rng/queue path).
+
+W4.2 REWRITE-SIDE CENSUS (this iteration): build-complete witness gained an
+"owner %d" suffix (campaign.cpp, needle prefix "build complete star"
+unchanged — tPLACE1/tPROJNONE greppers unaffected). Seeded headless
+campaigns (--campaign 1200, --player-war-at 50; scripts run via
+/tmp/tadjai_camp_census.sh, logs /tmp/tadjai_camp_s*.log):
+  seed 11  (victory t1051, 974 builds): AI builds item22 x31 (owners 1-6),
+           item26 x6 (owners 1,2,3,4,6), item28 x6 (owners 1,2,6)
+  seed 2024(victory t769,  576 builds): 22 x22, 26 x6 (1,2,3,5,6), 28 x2 (5)
+  seed 7  (no vic t1200,  800 builds): 22 x36, 26 x4 (1,4,6), 28 x4 (1,6)
+  seed 99  (victory t306,   93 builds): 22 x3 only (short game, arms never
+           reached threshold — consistent: 93 builds/6 AIs, yards just landed)
+  items 27/29/30 NEVER built by any AI in any seed: req rows 43/37/61 are
+  deep-tree techs the port's AI research never reaches in 1200t — SAME
+  qualitative shape as the vendor corpus (W4.1 below).
+  QUALITATIVE MATCH vs vendor banked save: vendor AI {26:13,28:5}(o1)
+  {26:4,28:7}(o2), 27/30 absent bank-wide, 29 player-only (req37 ownedbyte
+  0x01 = race bit0 = player). Rewrite reproduces: arm A (26) dominant, arm B
+  (28) present, 27/29/30 gated out by research ownership. QUANTITATIVE
+  presence-rate split vs thresholds is W4.1 (corpus census running).
+
+W4.1 VENDOR-CORPUS CENSUS (scripts/tADJAI_corpus_census.py, ZERO CAPTURE):
+2969 unique saves / 235 lineages / 66037 AI planet-snapshots (idle = queue
+byte +0x54==0xFF; ring>=2 held on 66037/66037 — ring<2 NEVER occurs on an AI
+planet snapshot, the gate is never the limiter).
+ T1 RESEARCH-FILTER NECESSITY: item 27 present without owned req-43 row,
+    29 without req-37, 30 without req-61: ZERO violations in 66037 AI
+    snapshots. The W0/W2(e) owned-bit filter law holds corpus-wide.
+    COROLLARY (availability law): AI item_hist = {26: 46165, 28: 33068} and
+    27/29/30 ZERO — the AI races never own req rows 43/37/61 (ownedbyte
+    masks: req37 0x01 = race-bit-0 only, req43/61 0x00), so the vendor arm
+    lists EFFECTIVELY REDUCE to {26} and {28} for AI owners. Player side
+    shows 26:73266 27:924 28:48844 29:21552 30:616 (UI buys, not the arms).
+ T3 ARM-B THRESHOLD — QUANTITATIVE MATCH: among idle, ring>=2, research-
+    conditioned AI snapshots, presence of any of {28,29,30} vs q_B =
+    (IND+RES)/max(1,BYTE[+0x58]) > 22-adj: ABOVE 10776/10776 (100.0%),
+    BELOW 44/2751 (1.6%) — a 60x separation at the ported threshold.
+    Mechanism of the clean signature: divisor +0x58 COUNTS arm-B items
+    themselves (flags&4, income-law S4), so any planet above threshold
+    without an arm-B item gets one the same idle turn (selector runs only
+    when queue empty); the 1.6% below-band presence is legacy builds whose
+    q dropped after construction. This is the equilibrium fingerprint the
+    port's law predicts.
+ T2 ARM-A — EQUILIBRIUM SELF-LIMITING, current-state stats UNINFORMATIVE:
+    q_A > 18-adj bucket EMPTY (0/0) while below-band presence is 8126/13546
+    (60%). Divisor +0x59 counts shield-side items (flags&8) which include
+    26/27 themselves + scorer-channel shields, so mature AI planets sit at
+    shield counts 2-3 with compressed IND+RES ~8-14 — q_A never exceeds
+    12-18 in steady state. Presence below threshold = legacy builds (built
+    when q was high early game) + the need-class scorer channel (income-law
+    S9 can also buy defense items; the arms are not the sole supplier).
+    HONEST NEGATIVE: the corpus CURRENT STATE cannot discriminate the arm-A
+    threshold 18; that leg rests on the cited disasm (0x3fa58/0x3fa66) +
+    the mutation-verified pins (W3), not on this census. A threshold-SWEEP
+    reanalysis (per-snapshot TSV dump + separation curve T=10..30, arm B
+    pinned first) is the follow-up that could sharpen it.
+ T4 DIVISOR CENSUS: BYTE[+0x58]==0 on 41466/66037 (63%) AI snapshots
+    (store-1-if-zero clamp 0x3fb3e is the live path most of the time);
+    BYTE[+0x59]>0 on 56583/66037 (86%) — shields are near-universal,
+    consistent with the T2 equilibrium reading.
+ REWRITE-SIDE MATCH (W4.2 above): same qualitative shape — 26 dominant, 28
+ present, 27/29/30 never (AI research never reaches req 43/37/61 in 1200t).
+ VERDICT: ported arms VALIDATED against corpus to the level the corpus can
+ see: filter law 66037/66037, arm-B threshold law 100-vs-1.6% separation,
+ arm-A threshold leg NOT corpus-discriminable (self-limiting divisor);
+ no mismatch localised. OQ-016 build-order sub-law: evidence ADDED, row
+ stays OPEN (S1/S5 capture-gated; strict-close).
