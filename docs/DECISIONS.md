@@ -1342,3 +1342,11 @@ no-op). The port's visibility model has no scout-discovery GRANT yet (only
 owner/ability/share grants), so gating today would lock you out of stars the
 vendor opens after scouting — the grant-site census (banked addresses in
 _wip_tSTARCLICK.md F8) must land first.
+
+## D42 — RIG REVIVED BY USER ORDER + PUSH GATE (USER, 2026-12-04, verbatim)
+
+> Let's do a push after tSYSSCR-23 lands. After that, if the loop is unable to stand the vendor rig up itself, let's get that going so the loop can keep working.
+
+RULINGS:
+1. D41 ANSWERED = REVIVE-RIG (standing). Assistant executed the BLOCKED.md runbook at once: ring banked (work/r1/playcap/save-bank-20261204, 20 slots), no human VNC clients on any 590x port, no stale recorded pid to TERM (session had TL-expired 11-26), r1_playcap_vnc.sh start -> HEALTHY: game pid 2836775, TL expiry 2026-12-06 21:03:59, ring banking live (44.sav age 0s, watcher 2836791). The D41 STAY-DOWN DEFAULT IS SUPERSEDED: the loop may keep the production capture session up and may restart it per the runbook (bank ring -> no-VNC check -> recorded-pid TERM -> start -> health-check new expiry) WITHOUT a fresh ask, until the user says otherwise. Capture sittings for OQ-021/023/010 remain user-invited events; the idle game at title is harmless.
+2. PUSH GATE: push public main to HEAD as soon as tSYSSCR-23 lands (or the next OK iteration if 23 closes first). 65 local commits are unpushed since e090de4; user is playtesting stale builds. Push law unchanged: publish_public.sh with GITHUB_USER=weylandsmith, gates green, --force-with-lease with the ls-remote-READ sha (never from memory).
