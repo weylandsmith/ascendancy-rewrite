@@ -461,3 +461,29 @@ trivially satisfied — nothing closable and nothing closed).
 - LEDGER: NO row closed (strict-close honest negative: push+guard-fix ships no
   measurement; open=[016,019] unchanged). D38 re-test ask appended to
   DECISIONS.md. Full account docs/re/_wip_tPUSH.md P0-P4.
+
+## tPUSH4 LANDED 2026-12-04 (D42 PUSH GATE: e090de4..a7f3861 PUSHED, 69 COMMITS; DATA-LESS RED CAUGHT AGAIN AND FIXED)
+
+- SITTING CHECK: timeline growing = revived rig idling (ring max_turn 1086
+  unchanged) — no new user sitting, assignment stood.
+- PUSH: export /tmp/pubpush-tpush4 (publish_public.sh, GITHUB_USER set BEFORE
+  the run; 10480 objects, 9.9M .git, vendor-free gate 0, identity uniform);
+  lease sha READ LIVE via ls-remote = e090de4f7616... (remote unmoved since
+  tPUSH 2026-11-29); set-url BEFORE fetch (t389 trap); FAST_FORWARD_OK,
+  foreign commits 0, tree deletions 0; --force-with-lease=main:e090de4f
+  landed e090de4..a7f3861 (69 commits incl. the whole tSYSSCR-9e..23 arc);
+  POST-PUSH ls-remote == a7f38613abfd0ef2eea7a67a2b54240b3b7378ff (verified);
+  askpass deleted, verified absent. FRESH CLONE from GitHub: tip matches,
+  vendor paths 0, tree identical to export, cmake+build exit 0, data-less
+  run_tests 767/383-skipped/0-failed exit 0.
+- THE REAL WORK (verify-leg caught it, guard-census class 4th occurrence):
+  first export's data-less suite 767/381/2-FAILED —
+  pip_glyph_shipicon_rec0_tsysscr9j + flag_rec_t17_raceflag_domain_tsysscr9j
+  load extracted/ascend01/data/{shipicon,raceflag}.shp with NO REQUIRE_DATA()
+  (tests added by tSYSSCR-9j AFTER the tPUSH guard pass). Fix commit 2933b7f8:
+  guards in exactly the 2 measured-failing bodies (tGUARD_census.py stays an
+  INFORMATIONAL alarm — 74 flagged files, blanket-guarding would skip ~300
+  data-less-passing tests). With-data 767/0/0; data-less total IDENTICAL 767
+  (guard-integrity check).
+- LEDGER: NO row closed (push ships no measurement; open=[016,019] unchanged).
+  Full account docs/re/_wip_tPUSH4.md P0-P5.

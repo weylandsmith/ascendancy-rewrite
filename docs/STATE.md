@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-04T19:30
+updated: 2026-12-04T23:58
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,31 +233,71 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tADJ-AI-BUILD (OFFLINE PORT TASK — PORT fn 0x3f758 AI PER-PLANET ORBITAL
-BUILD CHOOSER, law fully RE'd this iteration in docs/re/_wip_tSYSSCR23.md
-W1b/W4): implement in rewrite/src/game a per-planet orbital build choice for
-AI owners per the cited law — gates: shipyard-available skip (0x3f766 item 22
-availability analogue), ARM A threshold 18 vs (IND+RES)/shieldThreatFor(star)
-(items 26,27,0), ARM B threshold 22 vs (IND+RES)/orbitalThreatFor(star)
-(items 28,29,30), researched-filter via Tech::requiresAvailable, queue via the
-existing build-queue path; thresholds are corpus-CONSTANT 18/22 (5444/5444
-rows, 62 lineages) so NO new field is needed — pass as named constants.
+NEXT tADJ-AI-BUILD (OFFLINE PORT TASK — the tPUSH steering detour LANDED
+2026-12-04, so this assignment from the tSYSSCR-23 session stands; PORT fn
+0x3f758 AI PER-PLANET ORBITAL BUILD CHOOSER, law fully RE'd in
+docs/re/_wip_tSYSSCR23.md W1b/W4): implement in rewrite/src/game a
+per-planet orbital build choice for AI owners per the cited law — gates:
+shipyard-available skip (0x3f766 item 22 availability analogue), ARM A
+threshold 18 vs (IND+RES)/shieldThreatFor(star) (items 26,27,0), ARM B
+threshold 22 vs (IND+RES)/orbitalThreatFor(star) (items 28,29,30),
+researched-filter via Tech::requiresAvailable, queue via the existing
+build-queue path; thresholds are corpus-CONSTANT 18/22 (5444/5444 rows,
+62 lineages) so NO new field is needed — pass as named constants.
 SUB-PROBLEM to solve first (probe budget ~1h): the lane-distance adjustment
 table ds:0x45beb is NOT in work/ascend_payload.bin (file-offset 0xc879b beyond
 EOF — the ds data segment lands in RAM, not the payload file); dump it from a
 banked save Memory blob at base+0x82bb0+0x45beb (r1_slot recipe, scripts/
 tSYSSCR23_rowtriple.py anchors) and pin a checksum; if the table turns out to
 be runtime-computed (not static), port arm A WITHOUT the adjustment and name
-the residue. ORDERING RATIONALE: tSYSSCR-23 closed the last offline-attackable
+the residue. ORDERING RATIONALE: tPUSH is DONE (public main == a7f3861,
+user playtesting current code); tSYSSCR-23 closed the last offline-attackable
 RE unknown of the roster-hook chain; everything RE-side left is capture-gated
-(OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table) or D3/user-gated
-(tADJ-BRANCH wake NOT fired — playcap byte-exact 10,512,108,087 B /
-2026-11-26 00:30:25, no USER: line after the 2026-11-15 D11 batch), so the
-productive move is converting a finished RE law into ported+pinned code.
+(OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table) — the rig is UP
+(D41/D42 REVIVE-RIG standing, TL expiry 2026-12-06 21:03) but capture
+sittings for OQ-021/023/010 still need the user in-person, and the
+tADJ-BRANCH wake trigger has NOT fired (no USER: line after the 2026-11-15
+D11 batch; the growing timeline is the idle rig, ring max_turn 1086
+unchanged) — so the productive move stays converting a finished RE law into
+ported+pinned code. IF a capture sitting lands mid-session (ring max_turn
+> 1086 or a USER: line), re-run scripts/r1_t85g_sitting.py FIRST and that
+outranks this list.
 DO NOT: re-litigate the roster law, the 0x44290 hook, the triple naming, or
-the tSYSSCR-19 exception (all CLOSED this/last iteration, corpus-cited); start
-S1/S5 or tADJ-BRANCH (capture/user-gated). If a USER ruling or new playcap
-lands mid-session, that outranks this list.
+the tSYSSCR-19 exception (all CLOSED, corpus-cited); start S1/S5 or
+tADJ-BRANCH (capture/user-gated). If a USER ruling or new playcap lands
+mid-session, that outranks this list.
+
+LANDED tPUSH4 2026-12-04 (D42 PUSH GATE EXECUTED: PUBLIC MAIN e090de4..
+a7f3861, 69 COMMITS, VERIFIED; DATA-LESS SUITE RED->GREEN (4th occurrence of
+the guard-census class); NO OQ ROW MOVED, open=[016,019] unchanged; full
+account docs/re/_wip_tPUSH4.md P0-P5 + packaging.md tPUSH4 block). (1)
+SITTING CHECK: timeline growing = the REVIVED rig (pid 2836775, D42) idling
+at title, NOT a sitting — ring banked save-bank-20261204 max_turn 1086
+UNCHANGED vs the 2026-11-26 sitting; no r1_t85g_sitting re-run owed.
+(2) GATE 0 at HEAD d343961f: ALL CHECKS PASS GATE_EXIT=0. (3) THE VERIFY LEG
+EARNED ITS KEEP AGAIN: export #1 (/tmp/pubpush-tpush3, vendor-free gate 0,
+identity uniform) data-less suite 767/381/2-FAILED —
+pip_glyph_shipicon_rec0_tsysscr9j + flag_rec_t17_raceflag_domain_tsysscr9j
+load extracted/ascend01/data/{shipicon,raceflag}.shp with NO REQUIRE_DATA()
+(tSYSSCR-9j tests added AFTER the 2026-11-29 guard pass; gate.sh runs WITH
+data so only the export run sees this class). FIX 2933b7f8: guards in
+exactly the 2 MEASURED-failing bodies (tGUARD_census.py flags 74 files —
+per the banked law it stays INFORMATIONAL, blanket guarding would skip ~300
+data-less-passing tests). With-data 767/0/0. (4) EXPORT #2
+(/tmp/pubpush-tpush4: 10480 objects, 9.9M .git, vendor-free 0, keep-list
+OK) data-less 767/383-skipped/0-failed, TOTAL IDENTICAL to with-data (the
+guard-integrity law). (5) PUSH MECHANICS per the D42 law: lease sha READ
+LIVE via ls-remote = e090de4f7616... (remote unmoved since tPUSH 2026-11-29
+— the remembered-sha trap avoided by construction); set-url BEFORE fetch
+(t389 trap); merge-base == remote tip -> FAST_FORWARD_OK; foreign commits
+0; tree deletions 0; --force-with-lease=main:e090de4f landed 69 commits
+(the whole tSYSSCR-9e..23 arc + tPUSH4); POST-PUSH ls-remote == a7f3861 ==
+export tip VERIFIED; askpass deleted verified-absent. (6) FRESH CLONE from
+GitHub (not the export dir): tip a7f3861, 915 commits, vendor paths 0, tree
+identical to export, stranger-simulation cmake Debug + build + run_tests
+767/383/0 exit 0 — a stranger cloning public main today builds and passes.
+NEXT = tADJ-AI-BUILD (above; the steering detour is consumed).
+
 
 LANDED tSYSSCR-23 2026-12-04 (RACE-ROW +0x1aa/+0x1ac/+0x1ae TRIPLE NAMED —
 AI BUILD THRESHOLDS 18/22 + SHIP_PATIENCE; tSYSSCR-19 STABLE EXCEPTION
