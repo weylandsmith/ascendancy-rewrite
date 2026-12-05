@@ -89,8 +89,11 @@ TEST(sundisc_canvas_anchor_law_tsysscr7) {
         return uint16_t(uint8_t(img[o])) | uint16_t(uint8_t(img[o + 1])) << 8;
     };
     const auto rd32s = [&](size_t o) { return int32_t(rd32(o)); };
-    const uint32_t count = rd32(4), tsz = rd32(8);
+    const uint32_t count = rd32(4);
     CHECK(count == 13);
+    // tsz (table slot size, dword at +8) is INTENTIONALLY NOT READ here:
+    // starts[0] is read straight from the directory, so the pad arithmetic
+    // below is documentation, not a computation.
     // Directory (shp.h): starts[0] = 0x10+tsz, starts[k] = ENTRY k-1 at
     // 0x10+8*(k-1); there are N-1 ENTRIES (tsz = 8*(N+1) pads two slots —
     // reading entry N-1 reads padding: the k-loop must stop at count-1).

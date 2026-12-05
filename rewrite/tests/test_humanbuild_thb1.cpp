@@ -150,6 +150,10 @@ TEST(manual_order_arms_once_and_never_requeues_thb1) {
     CHECK(star >= 0);
     if (star < 0) return;
     const int factory = 0;  // planitem.txt row 0, UPOP 1, ungated (REQ 255)
+    // H4 baseline: item count BEFORE the order, so the 200-turn no-click
+    // stretch asserts the count is EXACTLY unchanged from pre-order (the
+    // factory completing is already pinned by `holds` above; anything
+    // beyond that count is an auto-requeue — the kBuildOrder regression).
     const size_t items0 = c.planetAt(star).items.size();
 
     // H3: the click lands on t0 (pop 2, CB UPOP 1 -> free 1).
@@ -181,8 +185,12 @@ TEST(manual_order_arms_once_and_never_requeues_thb1) {
         if (c.starOwner(star) != ag::kPlayer) break;  // conquered: channel gone
         CHECK(c.pendingItemFor(star) < 0);
     }
-    if (c.starOwner(star) == ag::kPlayer)
+    if (c.starOwner(star) == ag::kPlayer) {
+        // items0 (pre-order) + exactly the one factory; itemsAfter is the
+        // same number re-read post-completion — both must hold.
         CHECK(c.planetAt(star).items.size() == itemsAfter);
+        CHECK(c.planetAt(star).items.size() == items0 + 1);
+    }
 }
 
 }  // namespace

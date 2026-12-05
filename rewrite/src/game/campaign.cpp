@@ -1678,7 +1678,8 @@ void Campaign::buildPhase() {
                 // tPLACE-1 witness hook: name the cell the build ACTUALLY took
                 // (0x3913d reads +0x52; -1 = the picker path for cell-less
                 // orders). Console-only, zero gameplay effect.
-                std::printf("build complete star %d item %d cell %d\n", s,
+                std::printf("build complete star %d item %d cell %d\n",
+                            static_cast<int>(s),
                             ps.pendingItem, ps.itemCells.empty()
                                 ? -2
                                 : ps.itemCells[ps.itemCells.size() - 1]);
