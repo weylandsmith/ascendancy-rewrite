@@ -1350,3 +1350,58 @@ _wip_tSTARCLICK.md F8) must land first.
 RULINGS:
 1. D41 ANSWERED = REVIVE-RIG (standing). Assistant executed the BLOCKED.md runbook at once: ring banked (work/r1/playcap/save-bank-20261204, 20 slots), no human VNC clients on any 590x port, no stale recorded pid to TERM (session had TL-expired 11-26), r1_playcap_vnc.sh start -> HEALTHY: game pid 2836775, TL expiry 2026-12-06 21:03:59, ring banking live (44.sav age 0s, watcher 2836791). The D41 STAY-DOWN DEFAULT IS SUPERSEDED: the loop may keep the production capture session up and may restart it per the runbook (bank ring -> no-VNC check -> recorded-pid TERM -> start -> health-check new expiry) WITHOUT a fresh ask, until the user says otherwise. Capture sittings for OQ-021/023/010 remain user-invited events; the idle game at title is harmless.
 2. PUSH GATE: push public main to HEAD as soon as tSYSSCR-23 lands (or the next OK iteration if 23 closes first). 65 local commits are unpushed since e090de4; user is playtesting stale builds. Push law unchanged: publish_public.sh with GITHUB_USER=weylandsmith, gates green, --force-with-lease with the ls-remote-READ sha (never from memory).
+
+## D43 — PLAYTEST 6 NOTES FILE + AI-ONSET PARK OVERruled (USER, 2026-12-05, verbatim file scratchpad/t551-build-notes.txt)
+
+> Ships:
+> Ships can be objects in a system, or they can be orbiting a planet. When a ship is orbiting a planet, it doesn't show up in the list of objects in the system. After a ship has been built, it remains in orbit around the planet it was built on. 
+> 
+> System screen:
+> 1. Frame is missing around the buttons in the upper right.
+> 2. I can't select anything in the object window under the buttons.
+> 3. The sun should be an object in the system, with a line showing its relation to the grid, and planets should orbit around it.
+> 4. There are no star lanes or red links displayed.
+> 5. The rotation and zoom buttons are latching here. As everywhere else, they should not latch.
+> 6. There should be some decorative background art rendered behind the system - galaxies, stars, nebulae. This background art should rotatte behind the system when the system is rotated, but is not affected by zooming.
+> 
+> On planet screen:
+> 1. When selecting an existing structure, instead of information about that structure, the window popup talks about the square under the structure. If I click "abandon" the UI does nothing, and the console pops up a message "ui planet popup refused Abandon (no model)".
+> 2. Hovering over a planet tile should highlight that tile grey. When a project has been selected on a tile, there should be a greyed-out outline of that structure on the tile.
+> 3. When selecting a project for an orbital square, the art for ship is wrong - the displayed art is for the orbital missile base.
+> 4. Xeno Archeological Dig is displayed as an orbital project, but that's actually a planet project that can only be selected when there are Xenoarcheological Ruins on the planet.
+> 5. When ship is selected as a project, it should bring up the shipbuilder screen.
+> 
+> Research:
+> 1. It seems like research completions don't always pop up a notification. There have been a couple of occasions where a research item quietly finished, and then my research sat idle until I happened to check the research screen.
+> 2. The research tree is a bit flaky - when scrolling down, the lines to the previous technologies disappear (they should stay as the previous circles scroll off the screen), and it often draws extraneous lines going straight down that connect to the top of the circle.
+> 3. The Chamachies special ability (finish current project in one day) doesn't work.
+> 
+
+RULINGS / QUEUE ORDER (user-reported defects outrank offline RE census work):
+SHIPS-MODEL (foundational, gates the system screen): ships are either SYSTEM
+objects OR orbiting a planet; a ship in orbit does NOT appear in the system
+object list; a newly built ship stays in orbit around its build planet.
+SYSTEM SCREEN (tSYS2-*): (1) missing frame around the upper-right buttons;
+(2) object list under the buttons is not selectable; (3) the SUN must be a
+system object with its grid-relation line, and planets orbit it; (4) no star
+lanes and no red (enemy) links drawn; (5) rotate/zoom buttons LATCH here —
+they must not (matches the earlier research-scroll latch law: hold-not-latch);
+(6) decorative background art (galaxies/stars/nebulae) behind the system,
+which ROTATES with the system and is NOT affected by zoom.
+PLANET SCREEN (tPLN2-*): (1) clicking an existing structure must describe the
+STRUCTURE, not the square under it, and Abandon must work (console currently:
+"ui planet popup refused Abandon (no model)"); (2) hover highlights the tile
+grey, and a selected project shows a greyed-out OUTLINE of the structure on
+the tile; (3) orbital-square ship project shows the wrong art (missile base);
+(4) Xeno Archeological Dig is wrongly offered as an ORBITAL project — it is a
+PLANET project gated on Xenoarchaeological Ruins present; (5) selecting Ship
+as a project must open the SHIPBUILDER screen.
+RESEARCH (tRES2-*): (1) research completion does not always notify (silent
+completions, research then sits idle); (2) tree lines disappear as earlier
+circles scroll off + spurious straight-down lines touching circle tops;
+(3) Chamachi special ability (finish current project in one day) does not
+work.
+PARK OVERRIDE: tADJ-AI-ONSET (AI orbital-threshold onset census) is an
+OFFLINE nicety on an already-honest negative; it is DEMOTED below all D43
+rows per the standing rule that user-reported defects outrank offline
+census work. It stays queued, not cancelled.
