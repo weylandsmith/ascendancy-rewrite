@@ -2029,6 +2029,31 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // kBg clear, which the field law below overpaints BLACK.
         if (screen == kScreenSystemView && kLibs[10].count() > 0)
             blitShape(ren, kLibs[10], 0, 0, 0);
+        // tSYS2-FRAME (D43 item 1 "Frame is missing around the buttons in the
+        // upper right") [MEASURED, docs/re/_wip_tSYS2FRAME.md F2-F6]: the .tmp
+        // backdrop paints ZERO px above y141 (per-y-band census of
+        // 16battle.tmp rec0 over the rail x474..632: header y0..50 0/8109,
+        // button row 1 y55..85 0/4929, gutter y86..102 0/2703, button row 2
+        // y103..133 0/4929, gutter y134..141 0/1272; it DOES paint y395..472).
+        // THE UPPER-RAIL CHROME IS 16battle.shp RECORD 10 BLIT AT (466,0):
+        // exact-colour fit vs the t338 live capture 13756/14132 painted px =
+        // 0.9734 with a SHARP +-1px optimum (13445 -> 5411/5365 one px off),
+        // and the 376 mismatched + 194 unpainted live px are ALL inside the
+        // dynamic header band y10..33 x482..629 (the pal19 name text, the
+        // white class line, the sun disc, the emblem well) which paints OVER
+        // the chrome. The two chrome records TILE the rail with ZERO overlap
+        // (k10 rows y0..140, .tmp rows y141..478) and their UNION is
+        // 3824/3824 = 1.0000 exact over the divider column x466..473, so
+        // their relative order is unobservable; the observable order is
+        // chrome UNDER the button faces and UNDER the header text, which is
+        // where this blit sits. Record 10's bbox is left=0/top=0 (the tA1
+        // bbox-diff law gives 174x142), so the anchor IS the content corner —
+        // no bbox offset, unlike k7 (3,1)/k8 (2,1). k10 paints NO px inside
+        // any of the five upper button rects (0 px in all five: the wells are
+        // transparent), so the faces land on it unchanged.
+        if (screen == kScreenSystemView && kLibs[6].count() > 10)
+            blitShape(ren, kLibs[6], kSysRailFrameRec, kSysRailFrameX,
+                      kSysRailFrameY);
         // t417b STATUS CODE-DRAWN CHROME [measured law ui/statusbg.h]: black
         // interior (the vendor rows zone is p_black 0.925 outside art — the
         // kBg (16,16,24) clear is NOT it), perimeter texture bands, header
@@ -4053,12 +4078,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     txt.draw(ren, kBatModeWnd.x0 + 8, kBatModeWnd.y0 + 8,
                              "no system selected", false, kDim);
                 {
-                    // viewport frame + clip (rail never paints through)
+                    // CLIP ONLY (tSYS2-FRAME): the t410 code also DREW a
+                    // kLane(120,120,120) rect at x6..466 y6..473 here. That
+                    // line is an INVENTION — measured on the t338 capture,
+                    // ZERO (120,120,120) px exist on any of the four edges
+                    // (x=6 top3 (36,56,60)/(48,48,48)/(40,65,69); x=466 top3
+                    // (81,81,81)/(89,89,89)/(69,105,109); y=6 top3
+                    // (28,28,28)/(12,12,16)/(24,48,40); y=473 top3
+                    // (85,125,125)/(77,113,117)/(97,97,97) — the .tmp frame
+                    // colours). Worse, its right edge x=466 sits ON the real
+                    // divider chrome column, which k10 (y0..140) + the .tmp
+                    // (y141..478) paint 3824/3824 EXACT (docs/re/
+                    // _wip_tSYS2FRAME.md F6) — the grey line was overwriting
+                    // measured vendor chrome. Clip stays (the field must not
+                    // paint through the rail); the drawn rect is gone.
                     SDL_Rect vf{kBatModeWnd.x0 - 1, kBatModeWnd.y0 - 1,
                                 kBatModeWnd.x1 - kBatModeWnd.x0 + 3,
                                 kBatModeWnd.y1 - kBatModeWnd.y0 + 3};
-                    SDL_SetRenderDrawColor(ren, kLane.r, kLane.g, kLane.b, 255);
-                    SDL_RenderDrawRect(ren, &vf);
                     SDL_RenderSetClipRect(ren, &vf);
                     // tSYSSCR-1 FIELD INTERIOR [measured, _wip_tSYSSCR1 F10/
                     // F13]: BatModeWnd BACKGRNDCOLOR 0 (windows.txt verbatim)

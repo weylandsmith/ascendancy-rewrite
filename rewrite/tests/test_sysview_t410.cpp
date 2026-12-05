@@ -423,3 +423,154 @@ TEST(sysview_rowclick_wiring_tsys2a) {
     CHECK(dotReset >= 2);
     CHECK(dotReset == rowReset);
 }
+
+// ---- tSYS2-FRAME (D43 item 1): the upper-right button FRAME --------------
+// MEASURED law (docs/re/_wip_tSYS2FRAME.md F2-F6, offline on the t338 live
+// capture dbg-t338-20261107-224027/10_state16_screen.png + the decoded
+// 16battle.shp/.tmp planes; scripts/tSYS2frame_attr.py, tSYS2frame_k10.py,
+// tSYS2frame_tiling.py, tSYS2frame_bbox.py):
+//   * 16battle.tmp rec0 paints ZERO px above y141 over the rail x474..632
+//     (band census header 0/8109, row1 0/4929, gutter 0/2703, row2 0/4929,
+//     gutter 0/1272) — that hole IS the user's "frame is missing around the
+//     buttons in the upper right".
+//   * 16battle.shp RECORD 10 blitted at (466,0) IS the upper-rail chrome:
+//     exact-colour fit 13756/14132 painted px = 0.9734 with a SHARP +-1px
+//     optimum (13445 -> 5411/5365 one px off), residual entirely inside the
+//     dynamic header band y10..33 x482..629 (name/class/sun/emblem, painted
+//     OVER the chrome).
+//   * the two chrome records TILE the rail with ZERO overlap (k10 rows
+//     y0..140, .tmp rows y141..478) and their union is 3824/3824 = 1.0000
+//     exact on the divider column x466..473.
+TEST(sysview_rail_frame_tsys2frame) {
+    REQUIRE_DATA();
+    ascend::formats::ShapeLibrary lib;
+    std::string e;
+    if (!lib.load(kRepo + "/extracted/ascend01/data/16battle.shp", &e)) {
+        CHECK(!"16battle.shp failed to load");
+        return;
+    }
+    CHECK(lib.count() > au::kSysRailFrameRec);
+    // THE MEASURED CONSTANTS (F4/F5): record 10 at anchor (466,0). Mutating
+    // any of them moves the pin — the fit is a sharp +-1px optimum (13445
+    // exact at (466,0) vs 5411/5365 one px off) and k11/k19 fail the identity
+    // checks below, so a wrong constant cannot pass this test.
+    CHECK(au::kSysRailFrameRec == 10);
+    CHECK(au::kSysRailFrameX == 466);
+    CHECK(au::kSysRailFrameY == 0);
+    const auto& r = lib.record(au::kSysRailFrameRec);
+    // The ANCHOR IS THE CONTENT CORNER: bbox left/top are zero, so the blit
+    // needs no bbox offset (contrast k7 MyItems (3,1) / k8 ABANDON (2,1)).
+    CHECK(r.left == 0 && r.top == 0);
+    // The record covers the measured rail region x466..638 y0..140 from the
+    // anchor (the tA1 bbox-diff dims read gives 174x142; the walk yields the
+    // same extent).
+    CHECK(int(r.width) >= 173);
+    CHECK(int(r.height) >= 141);
+    CHECK(au::kSysRailFrameX + int(r.width) >= 639);  // x466+173 = x638 inclusive
+    CHECK(au::kSysRailFrameY + int(r.height) >= 141);
+    // The measured chrome plane: decode and check the painted footprint spans
+    // the full rail width in the gutter rows AND paints ZERO px inside the
+    // five upper button rects (windows.txt verbatim rects) — the wells are
+    // transparent, so the button faces land on the chrome unchanged.
+    std::vector<uint8_t> px;
+    if (!lib.decode(au::kSysRailFrameRec, px)) { CHECK(!"k10 decode"); return; }
+    const int W = int(r.width), H = int(r.height);
+    CHECK(px.size() == size_t(W) * size_t(H));
+    auto paintedAt = [&](int sx, int sy) {
+        const int x = sx - au::kSysRailFrameX, y = sy - au::kSysRailFrameY;
+        return x >= 0 && y >= 0 && x < W && y < H && px[size_t(y) * W + x] != 0;
+    };
+    // full-width chrome rows (the measured full-paint rows: 0..6, 38..54,
+    // 86..102, 134..140 — tSYS2-FRAME F5): every column painted.
+    for (int sy : {0, 3, 40, 50, 90, 100, 135, 140})
+        for (int sx = 466; sx <= 638; sx++)
+            if (!paintedAt(sx, sy)) { CHECK(!"rail frame gutter row unpainted"); sx = 639; }
+    // ZERO paint inside each button rect (the wells belong to the FACE
+    // records) — and this is the IDENTITY discriminator among the THREE
+    // 174x142 records the lib holds: k11 paints 496 px and k19 paints 4340 px
+    // inside those same rects, and only k10 fills all eight measured gutter
+    // rows (1384 px vs 907 for both k11 and k19); tools/tframe_ident.cpp.
+    const au::Rect kBtns[] = {{479, 55, 522, 85},   {531, 55, 574, 85},
+                              {583, 55, 626, 85},   {479, 103, 548, 133},
+                              {557, 103, 626, 133}};
+    for (const auto& b : kBtns) {
+        int n = 0;
+        for (int y = b.y0; y <= b.y1; y++)
+            for (int x = b.x0; x <= b.x1; x++)
+                if (paintedAt(x, y)) n++;
+        CHECK(n == 0);
+    }
+    // The eight measured full-width chrome rows (0..6, 38..54, 86..102,
+    // 134..140) are FULLY painted: 8 rows x 173 columns = 1384 px (k11/k19
+    // paint only 907 — the identity discriminator above).
+    {
+        int gut = 0;
+        for (int sy : {0, 3, 40, 50, 90, 100, 135, 140})
+            for (int sx = 466; sx <= 638; sx++)
+                if (paintedAt(sx, sy)) gut++;
+        CHECK(gut == 8 * 173);
+    }
+    // The divider column x466..473 is painted for the record's WHOLE height
+    // (the .tmp paints y141..478 of the same column: 3824/3824 union exact).
+    for (int y = 0; y < H; y++)
+        for (int x = 466; x <= 473; x++)
+            if (!paintedAt(x, y)) { CHECK(!"divider column unpainted"); y = H; }
+    // The .tmp backdrop must NOT paint the upper rail (else the two records
+    // would overlap and the tiling law would be wrong).
+    ascend::formats::ShapeLibrary tmp;
+    if (!tmp.load(kRepo + "/extracted/ascend01/data/16battle.tmp", &e)) {
+        CHECK(!"16battle.tmp failed to load");
+        return;
+    }
+    std::vector<uint8_t> tp;
+    if (!tmp.decode(0, tp)) { CHECK(!"tmp rec0 decode"); return; }
+    int overlap = 0;
+    for (int y = 0; y < H; y++)
+        for (int x = 466; x <= 638; x++)
+            if (paintedAt(x, y) && tp[size_t(y) * 640 + x] != 0) overlap++;
+    CHECK(overlap == 0);
+}
+
+// WIRING PIN (grep-style precedent sysview_rowclick_wiring_tsys2a): the frame
+// blit must stay WIRED into the state-16 paint path, before the console faces,
+// and the invented kLane viewport rect must stay REMOVED (measured: zero
+// (120,120,120) px on any of the four viewport edges; its right edge sat ON
+// the divider chrome column the two records paint 3824/3824 exact).
+TEST(sysview_rail_frame_wiring_tsys2frame) {
+    std::ifstream f(std::string(ASCENDANCY_SOURCE_DIR) + "/rewrite/src/ui/ui.cpp");
+    std::string src((std::istreambuf_iterator<char>(f)),
+                    std::istreambuf_iterator<char>());
+    CHECK(!f.fail());
+    // (1) the blit call exists EXACTLY ONCE.
+    const std::string call =
+        "blitShape(ren, kLibs[6], kSysRailFrameRec, kSysRailFrameX";
+    size_t frameBlit = src.find(call);
+    CHECK(frameBlit != std::string::npos);
+    CHECK(src.find(call, frameBlit + 1) == std::string::npos);
+    // (2) THE GUARD IS LIVE: the immediately-preceding statement is the
+    // un-negated state-16 gate (a `false &&`/`!(...)` guard would keep the
+    // text and kill the paint — the mutation this pin exists to catch).
+    const size_t ifPos = src.rfind("if (", frameBlit);
+    CHECK(ifPos != std::string::npos);
+    const std::string guard = src.substr(ifPos, frameBlit - ifPos);
+    CHECK(guard.find("screen == kScreenSystemView") != std::string::npos);
+    CHECK(guard.find("kLibs[6].count() > 10") != std::string::npos);
+    CHECK(guard.find("false") == std::string::npos);
+    CHECK(guard.find("!") == std::string::npos);
+    CHECK(guard.find("//") == std::string::npos);  // the call is not commented out
+    // (3) ORDER: the .tmp full-screen backdrop first, then the rail frame,
+    // then the console faces + header text (all downstream of `faces`).
+    const size_t tmpBlit = src.find("blitShape(ren, kLibs[10], 0, 0, 0)");
+    const size_t faces = src.find("const int batLib = libFor(kScreenSystemView)");
+    CHECK(tmpBlit != std::string::npos && faces != std::string::npos);
+    if (tmpBlit == std::string::npos || faces == std::string::npos) return;
+    CHECK(tmpBlit < frameBlit);
+    CHECK(frameBlit < faces);
+    // (4) the invented grey viewport rect stays GONE from the state-16 branch
+    // (the clip stays): no RenderDrawRect(&vf) and no kLane colour in it.
+    const size_t vfx = src.find("SDL_Rect vf{kBatModeWnd.x0 - 1");
+    CHECK(vfx != std::string::npos);
+    const std::string vblk = src.substr(vfx, 700);
+    CHECK(vblk.find("SDL_RenderDrawRect(ren, &vf)") == std::string::npos);
+    CHECK(vblk.find("kLane.r") == std::string::npos);
+}

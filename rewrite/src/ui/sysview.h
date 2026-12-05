@@ -310,6 +310,24 @@ inline constexpr Rect kBatModeWnd{7, 7, 465, 472};      // TYPE 4 ln1178
 inline constexpr Rect kBatControlWnd{0, 0, 0, 0};       // TYPE 19 (never hit)
 inline constexpr Rect kBatListWnd{474, 142, 632, 394};  // TYPE 10 FR7
 
+// ---- tSYS2-FRAME UPPER-RAIL CHROME (D43 item 1; docs/re/_wip_tSYS2FRAME.md
+// F2-F6, MEASURED on the t338 live capture dbg-t338-20261107-224027/
+// 10_state16_screen.png) ------------------------------------------------------
+// The 16battle.tmp rec0 backdrop paints ZERO px above y141 over the rail
+// (band census: header 0/8109, row1 0/4929, gutter 0/2703, row2 0/4929,
+// gutter 0/1272; it DOES paint y395..472) — the missing upper-right button
+// FRAME is 16battle.shp RECORD 10 BLIT AT (466,0): exact-colour fit
+// 13756/14132 = 0.9734 with a sharp +-1px optimum; every residual px lies in
+// the dynamic header band y10..33 x482..629 that paints OVER the chrome; the
+// two chrome records tile with ZERO overlap (k10 rows y0..140, .tmp y141..478)
+// and their union is 3824/3824 = 1.0000 exact on the divider column x466..473.
+// k10's bbox is left=0/top=0 (174x142 under the tA1 bbox-diff law) so the
+// anchor IS the content corner, and it paints ZERO px inside the five upper
+// button rects — the faces land on it unchanged.
+inline constexpr int kSysRailFrameRec = 10;  // 16battle.shp record index
+inline constexpr int kSysRailFrameX = 466;   // measured anchor (sharp +-1px)
+inline constexpr int kSysRailFrameY = 0;
+
 // ---- tSYS2-A ROW HIT LAW (D43 item 2) -------------------------------------
 // BatListWnd interior 474,142-632,394 (windows.txt verbatim); rows are the
 // 84-px pitch bands (name bands measured 147/231/315, pitch 84 — tSYSSCR-1

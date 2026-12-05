@@ -233,33 +233,27 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-FRAME (D43 item 1; tSYS2-A LANDED 2026-12-05 — the object-list
-SELECTION law is ported+measured, see the LANDED block below):
-USER LAW (scratchpad/t551-build-notes.txt, authority docs/DECISIONS.md D43):
-"(1) Frame is missing around the buttons in the upper right." The upper-right
-button cluster is My^Items/Other^Items (rects 479,103-548,133 / 557,103-626,133,
-SHAPEFRAME 7/9) + W/S/Z/I (810/811/813/812, FR 12/13/15/14) + Pass/Repeat/Auto
-(807/809/808, FR 16/17/18) + TOGGRID/TOGELEV/ABANDON/RECENTER lower right —
-windows.txt state-16 records (scripts/tSYS2a_windows16.py dumps all 20
-verbatim). tSYSSCR-1 already MEASURED the SHAPEFRAME->16battle.shp record
-IDENTITY for all 17 controls (exact-colour fit vs t338, _wip_tSYSSCR1 F9/F13)
-AND the OBJECT-vs-DEVICE face-pair question is now MEASURED by tSYS2-A F4b:
-the row click TOGGLES the mode (Pass/Auto faces CLEARED, Repeat/MyItems/
-OtherItems repainted; bottom console ABANDON/RECENTER/TOGGRID untouched, diff
-0). D43-1 = the port must DRAW the button FRAMES (the SHAPEFRAME frame art)
-around the upper-right cluster, which the port currently omits. RE the frame
-art source + the OBJECT-vs-DEVICE face selection from the t9G/t9E witness
-pairs ALREADY ON DISK (79_crell_after vs 81_row_after, 11_ve_after vs
-13_row_after — offline, no capture) + 16battle.shp records; do NOT invent a
-frame. THEN the rest of D43 in user order: (3) sun-as-object with grid line +
-planets orbit it (tSYSSCR-7C/8 laws, wire into the object model not just
-paint); (4) star lanes + red enemy links NOT DRAWN; (5) rotate/zoom LATCH ->
+NEXT tSYS2-DETAIL (D43 item 2's queued residue; ORDERING: tSYS2-A's residue was
+explicitly queued BEHIND D43-1, and D43-1 LANDED 2026-12-05 — see the LANDED
+block below — so the residue is now the head of the queue, ahead of D43 item 3.
+It is also the cheapest next step: same screen, same two banked witness pairs
+(79_crell_after vs 81_row_after, 11_ve_after vs 13_row_after), no new capture.)
+THE TASK: the object-DETAIL panel repaint. When a row is clicked, the vendor
+repaints the detail panel: the object-art rect + the list->build-slot row list.
+tSYS2-A F4b measured this at BBOX level only (which rects change); the ART-RECT
+LAW (which 16battle/object-art record, which anchor, which scale, and what the
+build-slot row list is sourced from) is UNMEASURED, so it cannot be ported yet.
+Measure offline from the two witness pairs + 16battle.shp / the object art libs;
+RE the law, do not approximate. Precedent for the method: the D43-1 rail-frame
+fit (docs/re/_wip_tSYS2FRAME.md F4/F5 — exhaustive offset sweep of candidate
+records against the live capture, sharp-+-1px criterion, then a record-identity
+discriminator among same-size records).
+THEN the rest of D43 in user order: (3) sun-as-object with grid line + planets
+orbit it (tSYSSCR-7C/8 laws, wire into the object model not just paint);
+(4) star lanes + red enemy links NOT DRAWN; (5) rotate/zoom LATCH ->
 hold-not-latch (same law family as the research scroll fix); (6) decorative
 background art that ROTATES with the system, UNAFFECTED by zoom (RE the art
-source + rotation coupling, no approximation). tSYS2-A RESIDUE queued behind
-(1): the object-DETAIL panel repaint (header object-art rect law + the list->
-build-slot row list) — measured at bbox level in _wip_tSYS2A.md F4b, its
-art-rect law still needs measuring before it can be ported.
+source + rotation coupling, no approximation).
 THEN tPLN2-* (planet screen, all five D43 items): (1) clicking an EXISTING
 STRUCTURE describes the STRUCTURE, not the square under it, and Abandon must
 work (console says "ui planet popup refused Abandon (no model)"); (2) hover
@@ -278,6 +272,62 @@ honest-negative nicety; user-reported defects outrank it (standing rule).
 Standing laws: RE over approximation; user defects close only by
 reproduction+fix+pin, never by blaming the reporter; commit subjects
 human-readable per TASK_CONTRACT step (e).
+
+LANDED tSYS2-FRAME 2026-12-05 (D43 item 1 UPPER-RIGHT BUTTON FRAME MEASURED +
+PORTED; docs/re/_wip_tSYS2FRAME.md F1-F9; OQ-SYSSCR D43-1 slice CLOSED, row
+stays OPEN on its other seams).
+SITTING CHECK FIRST: live-timeline tail turn 1086 = the ring banked max, no new
+sitting, r1_t85g_sitting.py ran clean, assignment stood.
+THE DEFECT MEASURED (F2): the port drew an INVENTED grey kLane(120,120,120)
+rectangle at x6..466 y6..473 as the "viewport frame"; the vendor draws NO such
+rect (ZERO (120,120,120) px on any of its four edges in the t338 capture) and
+instead paints a chrome panel around the upper-right button cluster.
+THE LAW (F4/F5, offline, no capture): the missing frame is 16battle.shp RECORD
+10 ("k10") blitted at SCREEN (466,0). Exhaustive offset sweep over all 20
+records: k10 exact-fit 13445 px at (466,0), a SHARP +-1px optimum (5411/5365
+one px off); k11/k19 fit NOTHING. Anchor is the CONTENT CORNER (record header
+quad L=0,T=0, so no bbox offset — contrast k7 (3,1) / k8 (2,1)). Current-lib
+k10 is 174x142 (the stale tools/shp_pngdump plane said 173x141) and fits the
+capture 0.9734 exact.
+RECORD IDENTITY (F9, tools/tframe_ident.cpp, current lib): all three of
+k10/k11/k19 decode 174x142, so size alone cannot pick the frame. Discriminators
+now pinned: k10 paints 14132 px, fills all eight full-width gutter rows
+(1384 px) and paints ZERO px inside the five button wells; k11/k19 paint 907
+gutter px and 496/4340 px inside the wells.
+TILING LAW (F6/F8): k10 and 16battle.tmp rec0 tile the right rail with ZERO
+overlap — k10 owns the divider columns x466..473 y0..140 and the outer band
+x633..639 y0..141 (142/142 exact), the .tmp owns y141..478 of the same columns
+(3824/3824 union-exact). The port's grey rect sat ON that divider column,
+overwriting measured vendor chrome.
+PORT COMPOSITE (F7, scripts/tSYS2frame_composite.py): compositing what the port
+now paints (tmp backdrop + k10 + the measured face records) against the vendor
+capture on the upper rail: 0.4191 exact BEFORE the k10 blit -> 0.9836 AFTER.
+The residual is FACE content, not frame: the dynamic My^Items emblem glyph
+inside the k7 well (already named as a seam in _wip_tSYSSCR1 F9), 292 px.
+PORTED: rewrite/src/ui/sysview.h kSysRailFrameRec=10 / kSysRailFrameX=466 /
+kSysRailFrameY=0; rewrite/src/ui/ui.cpp state-16 paint = k10 blit immediately
+after the .tmp backdrop and BEFORE the console faces + header text, and the
+invented kLane viewport rect REMOVED (the clip is kept).
+PINS: sysview_rail_frame_tsys2frame (constants rec/x/y; bbox L/T==0 anchor law;
+the three-record identity discriminators; gutter rows; zero-in-wells; divider
+column; the .tmp-paints-zero-of-k10's-region tiling law — all against the REAL
+16battle.shp/.tmp) + sysview_rail_frame_wiring_tsys2frame (blit exists exactly
+once, its immediately-preceding `if (` guard is LIVE — contains
+`screen == kScreenSystemView` + `kLibs[6].count() > 10`, no `false`, no `!`, no
+`//` — order tmp->frame->faces, and the kLane rect stays removed). SUITE
+781/0 (779 before the two pins). MUTATION PROOF: rec 10->11 = 7 checks fail;
+x 466->464 = 17 fail; disabling the blit with `if (false && ...)` = the FIRST
+version of the wiring pin MISSED it (text-order grep), the rewritten pin CATCHES
+it. LESSON BANKED: a grep-style wiring pin must assert the GUARD is live, not
+just that the call text sits in the right place.
+SEAMS LEFT OPEN (honest, not closed): (a) the dynamic My^Items emblem glyph in
+the k7 well (292 px residual, tSYSSCR-1 F9 seam, now the ONLY upper-rail
+residual); (b) header band y10..33 paint unchanged here; (c) k11/k19 (the other
+two 174x142 records) fit NOTHING in state 16 — their owning state is
+UNIDENTIFIED, not needed for D43-1; (d) NO live port-screenshot-vs-vendor
+comparison was run (no scripted star-click entry into the port's system view);
+the F7 composite is the paint-path measurement this iteration ships on, so
+D43-1 is closed at MEASUREMENT+PIN, not at live-screenshot witness.
 
 LANDED tSYS2-A 2026-12-05 (D43 item 2 OBJECT-LIST SELECTION MEASURED +
 PORTED; docs/re/_wip_tSYS2A.md F1-F6; OQ-SYSSCR S5 selection marker CLOSED).
