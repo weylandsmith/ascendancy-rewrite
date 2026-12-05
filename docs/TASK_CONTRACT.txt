@@ -28,8 +28,37 @@ FINISH SEQUENCE (mandatory, in order, before you stop):
      resume from STATE.md ALONE — assume you will not be remembered.
   d. bash scripts/gate.sh > /dev/null 2>&1; echo GATE_EXIT=$? — must be 0.
      Also python3 scripts/ledger_audit.py must print LEDGER AUDIT OK.
-  e. git add the docs/scripts you touched and git commit (message names the
-     task id, e.g. "t86: ..."). Never commit game/ changes or secrets.
+  e. git add the docs/scripts you touched and git commit. Never commit
+     game/ changes or secrets.
+
+     COMMIT MESSAGE LAW (USER 2026-12-04, verbatim complaint: "the commit
+     comments in Github tend to be some verbiage about the push process ...
+     I think it would be nice for anyone browsing the project if they
+     summarized what changed since the last commit instead"). The reader is
+     a HUMAN BROWSING THE PUBLIC REPO, not the loop's state machine.
+       SUBJECT LINE (<=72 chars): what the GAME or the CODE now DOES that
+       it did not before, in plain English. Verb first. A reader who knows
+       nothing about this project's task numbering must learn something
+       true and useful from this line alone.
+         GOOD: "Structures now build on the tile you clicked, not a
+                machine-picked one"
+         GOOD: "Research no longer auto-selects the next tech for the player"
+         BAD:  "tPLACE-1: SELECTED-SQUARE PLACEMENT CLOSED AT MEASUREMENT"
+         BAD:  "tPUSH: REQUIRE_DATA() guards on the 2 measured data-less
+                failures (guard-census class 4th occurrence)"
+       SECOND PART (blank line, then body): the evidence and the task id —
+       cited addresses/measurements, gate/suite numbers, and "task:
+       tPLACE-1" on its own line. Internal bookkeeping (CLOSED AT
+       MEASUREMENT, WIP checkpoint, gate exits, ledger audits, guard
+       censuses, iteration numbers) belongs in the BODY or in
+       docs/STATE.md, NEVER in the subject.
+       Push/housekeeping commits: subject names the effect ("Adds the
+       system-screen ship rows to the public build"), never the process.
+       If a commit has no player-visible or code-visible effect, say what
+       was LEARNED in plain terms ("Confirms the ship-row art index is the
+       hull class, not the design index").
+       NO ALL-CAPS HEADLINES. NO task-id-only subjects. One commit that
+       needs "and" twice in its subject should be two commits.
 
 NEVER: modify game/ (gate enforces checksums); mount the pristine game dir for
 capture runs (scratch copies only, see docs/BLOCKED.md); run a second
