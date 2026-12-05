@@ -178,9 +178,10 @@ restore md5-verified each mutant, suite summary verdict per rule 1b):
      then B divides by 2 -> q<=20 -> no queue).
 AFTER-RESTORE suite green (gate.sh GATE_EXIT below).
 ADOPTED FOREIGN EDITS (this session, found dirty at gate time, timestamps
-04:17 — a concurrent writer, likely the resumed session 20261022): (1)
-campaign.cpp tPLACE-1 witness printf `static_cast<int>(s)` format fix
-(harmless, warning hygiene); (2) test_humanbuild_thb1.cpp H4 baseline
-CHECK (items.size()==items0+1, test hardening). Both verified green
-(773/0) and committed; mutation-campaign snapshot drift explained (edits
-landed AFTER M7 restore; all 7 restores md5-verified at restore time).
+04:17 — a CONCURRENT SESSION (resumed 20261022) which then COMMITTED THEM
+ITSELF (f92c7840 "fix three compile warnings" + 92007777): (1) campaign.cpp
+tPLACE-1 witness printf `static_cast<int>(s)` format fix; (2)
+test_humanbuild_thb1.cpp H4 baseline CHECK (items.size()==items0+1). This
+session verified both green (773/0 suite + GATE_EXIT=0) and left them in
+place; mutation-campaign snapshot drift explained (edits landed AFTER M7
+restore; all 7 restores md5-verified at restore time).
