@@ -137,3 +137,50 @@ whole before the cap/demolish path): aiOrbitalBuildPick(owner, star) =
   shape as the tAI-LAUNCH shipyard channel). Thresholds named constants
   kOrbitalShieldThreshold=18 / kOrbitalWeaponThreshold=22 (corpus-constant
   5444/5444, tSYSSCR23 W4 — no new state fields).
+
+## W3 — PORT + PINS + MUTATION CAMPAIGN (this iteration, LANDED)
+PORT LANDED: Campaign::aiOrbitalBuildPick(owner, star) + laneHopsFromHome
+(campaign.cpp, after orbitalThreatFor) + selector wiring right after the
+tAI-LAUNCH shipyard channel (0x3f162 twin: pick>=0 -> pendingItem, consume
+turn). Header surface: orbitalLaneAdjustForHops (static law), laneHopsFrom-
+Home, aiOrbitalBuildPick PUBLIC, storedIndForTest/storedResForTest +
+setTechRowOnlyForTest pin surfaces. Ring gate handles BOTH itemCells modes
+(parallel + positional fallback, same dual mode as channelAccFor T40).
+PINS: rewrite/tests/test_orbitalbuild_tadjai.cpp 6 tests, suite 773/0:
+ 1 lane-adjust law 0/1/2/3/9/-1 -> 6/4/2/0/0/0 + BFS home/neighbours/sym.
+ 2 ADJ FIRES THROUGH THRESHOLD: home adj 6 fires arm A at measured q=13
+   (13>12, would FAIL unadjusted 18); hops-2 adj 2 fires at q=17 (17>16);
+   hops>=3 control q<=18 does NOT fire.
+ 3 research filter: zero techs -> kept 0 both arms -> -1; row 0 only ->
+   keeps {26}, 27 (req 43) filtered; all-kept-queued rng leg deterministic
+   single-candidate returns 26 ANYWAY.
+ 4 ring gate >=2: 9/10 ring occupied -> -1 despite firing quotient; 8 free
+   -> fires (pins the jl-not-jle correction W2(c)).
+ 5 source pins (thresholds 18/22, adj law, gate, lists, cap 2/3, wiring).
+ 6 ARM-B BAND + FALL-THROUGH: shT=2/orbT=1 fixtures at hops>=3 — q 19..22
+   fires NEITHER arm (kills T_B=18 mutant); q 24..36 fires B -> queues 28
+   via rng leg; hops-2 no-shield fixture: arm A kept-empty (tech row 9) ->
+   falls through to arm B (0x3fab6 jg continues, does not exit) -> 28.
+MUTATION 7/7 CAUGHT (scripts/r_tadjai_mutate.py, checkpoint-committed,
+restore md5-verified each mutant, suite summary verdict per rule 1b):
+  M1 T_A 18->22 CAUGHT 5 fails (fires-through pins 2+3)
+  M2 T_B 22->18 CAUGHT 2 fails (arm-B band sA fixture + source pin)
+  M3 adj 2*(3-h)->2*(2-h) CAUGHT 9 fails (law pin + fires-through)
+  M4 ring gate >=2->>=1 CAUGHT 2 fails (ring-gate pin + source pin)
+  M5 arm-A cap 2->3 CAUGHT BY SOURCE PIN ONLY — behavioural blindness
+     documented: item 0 (req 255) would be kept AFTER 26 in list order, so
+     first-absent still returns 26; the all-queued rng leg is
+     non-deterministic with 2 kept. The cap-3 leak is only observable via
+     the rng draw — source pin is the correct catcher (skill rule 6).
+  M6 wiring call removed CAUGHT by source pin (rule 12 corollary).
+  M7 threat divisors swapped CAUGHT 1 fail (arm-B band sF fixture: with
+     shT=0/orbT=1 the swap makes arm A divide by 1 -> fires A-kept-empty
+     then B divides by 2 -> q<=20 -> no queue).
+AFTER-RESTORE suite green (gate.sh GATE_EXIT below).
+ADOPTED FOREIGN EDITS (this session, found dirty at gate time, timestamps
+04:17 — a concurrent writer, likely the resumed session 20261022): (1)
+campaign.cpp tPLACE-1 witness printf `static_cast<int>(s)` format fix
+(harmless, warning hygiene); (2) test_humanbuild_thb1.cpp H4 baseline
+CHECK (items.size()==items0+1, test hardening). Both verified green
+(773/0) and committed; mutation-campaign snapshot drift explained (edits
+landed AFTER M7 restore; all 7 restores md5-verified at restore time).

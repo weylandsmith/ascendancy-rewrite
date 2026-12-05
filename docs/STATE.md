@@ -233,39 +233,61 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tADJ-AI-BUILD (OFFLINE PORT TASK — the tPUSH steering detour LANDED
-2026-12-04, so this assignment from the tSYSSCR-23 session stands; PORT fn
-0x3f758 AI PER-PLANET ORBITAL BUILD CHOOSER, law fully RE'd in
-docs/re/_wip_tSYSSCR23.md W1b/W4): implement in rewrite/src/game a
-per-planet orbital build choice for AI owners per the cited law — gates:
-shipyard-available skip (0x3f766 item 22 availability analogue), ARM A
-threshold 18 vs (IND+RES)/shieldThreatFor(star) (items 26,27,0), ARM B
-threshold 22 vs (IND+RES)/orbitalThreatFor(star) (items 28,29,30),
-researched-filter via Tech::requiresAvailable, queue via the existing
-build-queue path; thresholds are corpus-CONSTANT 18/22 (5444/5444 rows,
-62 lineages) so NO new field is needed — pass as named constants.
-SUB-PROBLEM to solve first (probe budget ~1h): the lane-distance adjustment
-table ds:0x45beb is NOT in work/ascend_payload.bin (file-offset 0xc879b beyond
-EOF — the ds data segment lands in RAM, not the payload file); dump it from a
-banked save Memory blob at base+0x82bb0+0x45beb (r1_slot recipe, scripts/
-tSYSSCR23_rowtriple.py anchors) and pin a checksum; if the table turns out to
-be runtime-computed (not static), port arm A WITHOUT the adjustment and name
-the residue. ORDERING RATIONALE: tPUSH is DONE (public main == a7f3861,
-user playtesting current code); tSYSSCR-23 closed the last offline-attackable
-RE unknown of the roster-hook chain; everything RE-side left is capture-gated
-(OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table) — the rig is UP
-(D41/D42 REVIVE-RIG standing, TL expiry 2026-12-06 21:03) but capture
-sittings for OQ-021/023/010 still need the user in-person, and the
-tADJ-BRANCH wake trigger has NOT fired (no USER: line after the 2026-11-15
-D11 batch; the growing timeline is the idle rig, ring max_turn 1086
-unchanged) — so the productive move stays converting a finished RE law into
-ported+pinned code. IF a capture sitting lands mid-session (ring max_turn
-> 1086 or a USER: line), re-run scripts/r1_t85g_sitting.py FIRST and that
-outranks this list.
-DO NOT: re-litigate the roster law, the 0x44290 hook, the triple naming, or
-the tSYSSCR-19 exception (all CLOSED, corpus-cited); start S1/S5 or
-tADJ-BRANCH (capture/user-gated). If a USER ruling or new playcap lands
-mid-session, that outranks this list.
+NEXT tADJ-AI-CORPUS (OFFLINE VALIDATION TASK — tADJ-AI-BUILD LANDED
+2026-12-05: fn 0x3f758 orbital arms ported + pinned, mutation 7/7, suite
+773/0; docs/re/_wip_tADJAI.md W0-W3): VALIDATE the ported AI build channels
+(shipyard channel tAI-LAUNCH + orbital arms tADJ-AI-BUILD) against the
+CORPUS of banked saves (work/r1/playcap/save-bank-20261204 + the 2108-save
+census corpus scripts/r3f758_globals_census.py already parses — reuse its
+save-walk + AI-owner logic). Measure per AI-owned planet: presence rate of
+items 26/27 (arm A) and 28/29/30 (arm B) vs (IND+RES)/threat thresholds
+18/22 minus lane adj, and arm-research availability; then run the rewrite
+headless long-campaign (gate 334-style --campaign seed) and compare AI
+orbital-item census distributions. A match pins OQ-016's "build order"
+sub-law evidence; a mismatch localises (threshold? adj? gate?) and feeds the
+next RE iteration. ORDERING RATIONALE: everything RE-side left is
+capture-gated (OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table);
+the rig is UP (TL expiry 2026-12-06 21:03) but sittings need the user
+in-person and the tADJ-BRANCH wake trigger has NOT fired (no USER: line
+after the 2026-11-15 D11 batch; growing timeline = idle rig, ring max_turn
+1086); the corpus census is the last offline-attackable move that exercises
+the just-landed code before capture work resumes. CAUTION: a CONCURRENT
+writer exists (resumed session 20261022 left edits at 04:17 2026-12-05,
+adopted in the tADJAI LANDED block) — git status FIRST and adopt/reconcile
+foreign dirt before starting. IF a capture sitting lands mid-session (ring
+max_turn > 1086 or a USER: line), re-run scripts/r1_t85g_sitting.py FIRST
+and that outranks this list.
+DO NOT: re-litigate the roster law, the 0x44290 hook, the triple naming, the
+tSYSSCR-19 exception, or the 0x3f758 arm law (all CLOSED, corpus-cited);
+start S1/S5 or tADJ-BRANCH (capture/user-gated). If a USER ruling or new
+playcap lands mid-session, that outranks this list.
+
+LANDED tADJ-AI-BUILD 2026-12-05 (fn 0x3f758 ORBITAL ARMS PORTED+PINNED,
+MUTATION 7/7 CAUGHT, SUITE 773/0; docs/re/_wip_tADJAI.md W0-W3): lane-table
+sub-problem CLOSED BY MEASUREMENT — ds:0x45beb grid == BFS hop-distance over
+the lane pool 5000/5000 cells on two banked saves (scripts/
+tADJAI_lanetable.py): port computes BFS (laneHopsFromHome), adj = hops<3 ?
+2*(3-hops) : 0, NO static dump needed. W2 corrections vs tSYSSCR-23 W1b:
+arms run when item 22 IS available OR a queue-22 gate fails; pre-arm ring
+gate +0x1e >= 2 (jl, NOT >2 — >2 is branch a's 0x3f894 gate); arm-A list
+cap 2 (0x3fa76, third list byte never read); research filter = owned-bit
+(1<<race) == requiresAvailable; item reqs measured planitem.txt: 26 req0,
+27 req43, 28 req9, 29 req37, 30 req61. PORT: Campaign::aiOrbitalBuildPick +
+laneHopsFromHome (campaign.cpp after orbitalThreatFor), selector wiring
+right after the tAI-LAUNCH shipyard channel (0x3f162 consume twin); named
+divergences: branches a/b (items 25/24 per-turn rng draws) + branch 2 (AI
+ship-item placement) unported (ai-dossier S12 standing). PINS
+test_orbitalbuild_tadjai.cpp 6 tests (lane law, adj-fires-through-threshold
+q=13@home/17@hops2, research filter, ring gate >=2, arm-B band + fall-
+through, source pins); MUTATION 7/7 CAUGHT (scripts/r_tadjai_mutate.py:
+T_A/T_B thresholds, adj law, ring gate, cap 2->3 [source-pin catcher only —
+behaviourally blind, documented W3 W5], wiring removal, threat-divisor
+swap). NEW PIN SURFACES: setTechRowOnlyForTest, storedIndForTest/
+storedResForTest. FOREIGN EDITS ADOPTED (concurrent writer, resumed session
+20261022, 04:17): campaign.cpp printf static_cast<int>(s) + test_humanbuild
+H4 baseline CHECK — verified green, committed. NO OQ ROW MOVED
+(open=[016,019] unchanged; tADJAI note appended to OQ-016 block).
+GATE_EXIT=0, LEDGER AUDIT OK. NEXT tADJ-AI-CORPUS (assignment above).
 
 LANDED tPUSH4 2026-12-04 (D42 PUSH GATE EXECUTED: PUBLIC MAIN e090de4..
 a7f3861, 69 COMMITS, VERIFIED; DATA-LESS SUITE RED->GREEN (4th occurrence of
