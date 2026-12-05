@@ -194,6 +194,7 @@ add_executable(run_tests
   tests/test_sundisc_tsysscr7.cpp
   tests/test_rowplanet_tsysscr8.cpp
   tests/test_rowship_tsysscr9h.cpp
+  tests/test_shiporbit_tshiporbit.cpp
   tests/test_teamblock_tsysscr9i.cpp
   tests/test_shippip_tsysscr9j.cpp
   tests/test_shipart_tsysscr9k.cpp

@@ -1671,9 +1671,19 @@ void Campaign::buildPhase() {
                         ps.pendingItem >= 0 &&
                                 ps.pendingItem < int(items_->size())
                             ? (*items_)[ps.pendingItem].name : std::string();
+                    // tSHIP-ORBIT: the 0x39117 gate `cmp BYTE [planet+0x54],
+                    // 0x17 / je 0x3913b` SKIPS event01 when the completed
+                    // item is 23 SHIP (the ship's own notice is the 0x49c9d/
+                    // 0x49cc2 new-ship event instead, not modelled — named
+                    // seam W2(b)). The old comment claimed this was INHERENT
+                    // ("the rewrite never queues item 23"); the planet-view
+                    // project list DOES offer item 23 (planetview
+                    // vendorShipLegAllowed), so the gate is now explicit.
+                    if (ps.pendingItem != itemId("Ship")) {
                     events_.push_back({turn_, "Construction of " + iname +
                         " is complete on " + pname + ".", static_cast<int>(s)});
                     completionNotice = true;  // 0x39131: event01 ran this tick
+                    }
                 }
                 // tPLACE-1 witness hook: name the cell the build ACTUALLY took
                 // (0x3913d reads +0x52; -1 = the picker path for cell-less
@@ -1689,6 +1699,31 @@ void Campaign::buildPhase() {
                                 : ps.itemCells[ps.itemCells.size() - 1],
                             o);
                 std::fflush(stdout);
+                // tSHIP-ORBIT (D43 SHIPS-MODEL; docs/re/_wip_tSHIPORBIT.md
+                // W1.1): the vendor's build-completion tail 0x3917e tests
+                // pending item == 0x17 (Ship) and calls 0x49c14 on the ship
+                // record resolved from the build slot (0x396cc), which sets
+                // BYTE [+0x58] := 3 (ORBIT kind, 0x49cd6) with [+0x59] = the
+                // BUILD PLANET record (read at 0x49cd3; 0x49c5e asserts the
+                // planet owner == the ship owner), stamps the birth day
+                // [+0x52] := turn for the kind-1 arm (0x49c7c), and only
+                // ORs the owner's visibility bits into the parent's STAR and
+                // lane ends (0x21f58 kind-3 leg skips the placement jitter).
+                // A newly built ship therefore STAYS IN ORBIT around the
+                // planet it was built on — the user law is the vendor law.
+                // The port creates the record HERE rather than at order
+                // time (named seam W2(a)); orbitStar >= 0 is the kind-3
+                // analog and keeps it out of fleet_ (the kind-4/5 vector),
+                // which is what the system-screen filter 0x1d6bb needs.
+                if (ps.pendingItem == itemId("Ship")) {
+                    ShipInTransit sh;
+                    sh.owner = o;
+                    sh.from = static_cast<int>(s);
+                    sh.target = static_cast<int>(s);  // no destination: in orbit
+                    sh.birthTurn = turn_;             // 0x49c7c [+0x52] stamp
+                    sh.orbitStar = static_cast<int>(s);  // 0x49cd6 kind 3
+                    orbiters_.push_back(sh);
+                }
                 ps.pendingItem = -1;
                 ps.pendingCell = -1;  // 0x39290 +0x52 := 0xffff
                 ps.buildAcc = 0;
@@ -2054,6 +2089,34 @@ bool Campaign::orderProject(int star, int item, int cell) {
     // one for bit-0x2-clear items, checker 0x3830c runs first at 0x3b43d].
     ps.pendingItem = item;
     ps.pendingCell = (pi->flags & 0x2) ? -1 : cell;
+    return true;
+}
+
+bool Campaign::shipLeaveOrbit(size_t idx) {
+    // LEAVE-ORBIT LAW (0x49d30 fn 0x49db9..0x49de5 + FUN_000220a8
+    // 0x22112..0x22130, docs/re/_wip_tSHIPORBIT.md W1.3): kind byte +0x58
+    // goes 3 -> 4 and the parent pointer +0x59 RE-POINTS from the PLANET
+    // record to that planet's STAR record ([parent+0xa]>>16 -> star base
+    // 0x13bc5), then the planet's item-23 slot is FREED (0x49de0: slot
+    // byte1 := 0xFF, word2 := 0xffff via 0x396cc(planet, +0x52)). Port
+    // analog: move the record out of orbiters_ into fleet_ (kind-4 analog),
+    // clear orbitStar, and free the build planet's Ship item slot. The
+    // record's star (its `from`) IS the system — the port's star analog of
+    // the star-record re-point.
+    if (idx >= orbiters_.size()) return false;
+    ShipInTransit sh = orbiters_[idx];
+    orbiters_.erase(orbiters_.begin() + idx);
+    sh.orbitStar = -1;
+    sh.target = sh.from;  // kind-4 analog: the record's system (no lane)
+    fleet_.push_back(sh);
+    // Free the planet's Ship slot (0x49de0 slot-free leg).
+    if (sh.from >= 0 && sh.from < int(planets_.size())) {
+        PlanetState& ps = planets_[size_t(sh.from)];
+        for (size_t i = 0; i < ps.items.size(); ++i)
+            if (ps.items[i] == itemId("Ship")) { ps.items.erase(ps.items.begin() + i);
+                if (i < ps.itemCells.size()) ps.itemCells.erase(ps.itemCells.begin() + i);
+                break; }
+    }
     return true;
 }
 
@@ -3076,6 +3139,8 @@ Victory Campaign::checkVictory() const {
     const int total = static_cast<int>(galaxy_.stars.size());
     const int mine = starsOwned(kPlayer);
     const bool fleetPending = std::any_of(fleet_.begin(), fleet_.end(),
+                                          [&](const ShipInTransit& x) { return x.owner == kPlayer; }) ||
+                              std::any_of(orbiters_.begin(), orbiters_.end(),
                                           [&](const ShipInTransit& x) { return x.owner == kPlayer; });
     if (mine == 0 && turn_ > 0 && !fleetPending) return Victory::Extinct;  // end-xtnc
     // ORDER [documented choice, turnloop.md §1 — vendor priority unknown]:

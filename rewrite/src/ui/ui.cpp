@@ -3593,7 +3593,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                      uint8_t(argb & 0xff), 255};
                 };
                 for (size_t i = 0; i < win.size(); i++) {
-                    const auto& sh = camp.fleet()[win[i].fleetIndex];
+                    // tSHIP-ORBIT: a row is EITHER a transit record
+                    // (fleetIndex, LOCATION leg kind-2 #146 "In Starlane...")
+                    // OR an orbiting record (orbitIndex, LOCATION leg kind-1
+                    // #143 "Orbiting %s" — fn 0x50d12 0x50dc5; the orbiting
+                    // ship's parent planet name is the vendor operand
+                    // [rec+0x24], the port analog is the orbit star's
+                    // colonised-planet name). The census gate 0x40f0c is
+                    // kind-agnostic, so both kinds are rows.
+                    const bool orbitRow = win[i].orbitIndex >= 0;
+                    const auto& sh = orbitRow
+                        ? camp.orbiters()[size_t(win[i].orbitIndex)]
+                        : camp.fleet()[size_t(win[i].fleetIndex)];
                     const int y = kFleetRowsTop + int(i) * kFleetRowPitch;
                     const bool sel = fleetScroll + int(i) == fleetSel;
                     const SDL_Color ink =
@@ -3611,8 +3622,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // (t253 location band census: (0,170,82) green, zero
                     // cyan px) — the previous fixed-cyan was a port defect.
                     txt.draw(ren, 159, y + 10, shipName, true, ink);
-                    const auto& dest = camp.galaxy().stars[sh.target];
-                    const std::string loc = fleetLaneLocation(dest.name, 1);
+                    std::string loc;
+                    if (orbitRow) {
+                        // #143 "Orbiting %s" (kind-1 leg 0x50dc5): the parent
+                        // planet name — the port's orbit star's colonised
+                        // world (t406 one-colonised-world-per-star model).
+                        const auto& gs = camp.galaxy().stars;
+                        const int os = sh.orbitStar;
+                        std::string pname;
+                        if (os >= 0 && os < int(gs.size())) {
+                            const int oi = camp.colonisedOrbit(os);
+                            pname = oi >= 0 && oi < int(gs[os].planets.size())
+                                        ? gs[size_t(os)].planets[size_t(oi)].name
+                                        : gs[size_t(os)].name;
+                        }
+                        loc = fleetOrbitLocation(pname);
+                    } else {
+                        const auto& dest = camp.galaxy().stars[sh.target];
+                        loc = fleetLaneLocation(dest.name, 1);
+                    }
                     // multi-line draw: split on '\n' (the renderer draws one
                     // line per call; the vendor string IS multi-line)
                     int ly = y + 10;

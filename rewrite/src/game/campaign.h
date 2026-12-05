@@ -160,6 +160,21 @@ struct ShipInTransit {
     // aggregate model has no design step, so the class is a per-ship
     // paint-side datum like birthTurn, NOT invented design state.
     int hullClass = 3;
+    // tSHIP-ORBIT (D43 SHIPS-MODEL, docs/re/_wip_tSHIPORBIT.md W1): the
+    // vendor's TWO-STATE ship model — kind byte +0x58 == 3 (orbiting) with
+    // +0x59 = the PARENT PLANET record, vs kind 4 (in-system) with +0x59 =
+    // the STAR record. Store census (work/r331_disasm.txt): kind 3 is
+    // written ONLY at build completion 0x49cd6 and landing 0x39859; kind 4
+    // at leave-orbit 0x22127 (parent re-points PLANET->STAR), placement
+    // tail 0x2202f, and the two no-landing scatter branches. The SYSTEM
+    // screen's clip builder 0x1d6bb admits ONLY kind 4 (`cmp BYTE
+    // [ship+0x58],0x4; jne skip`), so an orbiting ship is structurally
+    // ABSENT from the system object list. Port mapping: orbitStar >= 0 is
+    // the kind-3 analog (parent = that star's colonised planet record; the
+    // port models one colonised world per star, t406) and lives in the
+    // SEPARATE orbiters_ vector — fleet_ holds only kind-4/5 analogs, so
+    // the 0x1d6bb filter holds by construction.
+    int orbitStar = -1;  // -1 = in transit/in-system (kind 4/5 analog)
 };
 
 struct CampaignEvent {
@@ -552,6 +567,25 @@ public:
     // (t256c boundary) — the list shows what exists, honestly zero when the
     // model holds nothing. No mutation, no derived state.
     const std::vector<ShipInTransit>& fleet() const { return fleet_; }
+    // tSHIP-ORBIT (D43 SHIPS-MODEL, docs/re/_wip_tSHIPORBIT.md W1/W2): the
+    // ORBITING ship records (vendor kind-3, +0x59 = parent planet). These
+    // are LIVE SHIP RECORDS — the vendor fleet list census counts every
+    // owned record including orbiters (ships.md item 3, 14 named owner-0
+    // records == the FLEET header count), and the fleet-list LOCATION law
+    // fn 0x50d12 kind-1 leg emits #143 "Orbiting %s" for them — but they
+    // are NEVER in fleet() (the kind-4/5 analog vector), so the system
+    // screen's clip-builder filter 0x1d6bb ("only kind 4 gets a clip")
+    // holds by construction.
+    const std::vector<ShipInTransit>& orbiters() const { return orbiters_; }
+    // LEAVE-ORBIT (0x220a8 0x22112..0x22130, cited W1.3): kind 3 -> 4 and
+    // the parent pointer re-points PLANET -> STAR. Port: moves the record
+    // out of orbiters_ into fleet_ with orbitStar cleared; the record's
+    // star (its `from`) becomes its system, exactly like the vendor's
+    // [parent+0xa]>>16 star derivation. Returns false if index invalid.
+    bool shipLeaveOrbit(size_t idx);
+    void setOrbitersForTest(std::vector<ShipInTransit> v) {
+        orbiters_ = std::move(v);
+    }
     // --- read-only inspection (tests + UI; docs/re/abilities.md §5) ---
     // tEVENTS: the by-NAME lookup is a pure read of the item table
     // (verified rows, not index); promoted from the private law block
@@ -1154,6 +1188,10 @@ private:
     // MEASURED default 0 in the shipped scenario (bank-t1086-preplay/50.sav).
     bool autoResearch_ = false;
     std::vector<ShipInTransit> fleet_;
+    // tSHIP-ORBIT: kind-3 analog records (orbiting a planet; the vendor's
+    // +0x59 parent pointer maps to orbitStar). fleet_ holds ONLY kind-4/5
+    // analogs so the system-list filter 0x1d6bb holds by construction.
+    std::vector<ShipInTransit> orbiters_;
     // t365 ENGINE FLIP: the per-ship engine (combatPhase owns its boundary
     // steps; docs/re/campaign_fleet_bridge doc header). Lazily constructed;
     // destructor out-of-line (incomplete type in this header).

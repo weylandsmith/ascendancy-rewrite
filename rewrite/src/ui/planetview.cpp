@@ -66,8 +66,13 @@ bool vendorShipLegAllowed(const ascend::game::Campaign& camp, int star) {
     for (const auto& s : camp.galaxy().stars)
         if (camp.starOwner(s.id) == race) soleStars++;  // sole-owner analog
     int ships = 0;
+    // tSHIP-ORBIT: the 0x40ec0 census gates ONLY on owner != 0xffff
+    // (0x40f0c/0x40f16) — NO kind filter — so ORBITING (kind-3) records
+    // count too. The port keeps them in orbiters(); both vectors count.
     for (const auto& sh : camp.fleet())
         if (sh.owner == race) ships++;                  // 0x40ec0 analog
+    for (const auto& sh : camp.orbiters())
+        if (sh.owner == race) ships++;                  // kind-3 records
     int homeBit = 0;
     const int home = camp.homeStarFor(race);
     if (home >= 0 && camp.starOwner(home) == race) homeBit = 1;

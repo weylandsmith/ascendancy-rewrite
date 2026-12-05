@@ -3516,3 +3516,67 @@ grant 0x46f5f, FreeResearch tail) + A-only steal + edge-triggered
 clearSeenTechFor on the research->away ui transition; TechNode.seen; frame
 chain 5-param verbatim. Suite 741/0, mutation 5/5, witness PASS (warm k3
 487px -> clear -> warm->blue 349px flip). Witness hook --dbg-seen-tech N.
+
+## S76 tSHIP-ORBIT (2026-12-05) — THE TWO-STATE SHIP MODEL: KIND 3 = ORBITING A PLANET, KIND 4 = IN THE SYSTEM (D43 ships-model, ported)
+
+USER LAW (D43): a ship is either a SYSTEM object OR orbiting a planet; while
+orbiting it does NOT appear in the system object list; a newly built ship
+STAYS in orbit around the planet it was built on. THE VENDOR LAW IS EXACTLY
+THIS — the two states are kind byte +0x58 + parent pointer +0x59; there is
+no separate orbit flag to invent. Full working log docs/re/_wip_tSHIPORBIT.md.
+
+W1.1 BUILD COMPLETION -> ORBIT (0x391ba -> 0x49c14; sole caller 0x391ba is
+the build-completion tail's `cmp BYTE [planet+0x54],0x17` item-23 leg):
+0x49c1a/0x49c20 assert kind in {1,2}; 0x49c37 asserts [+0x59] != 0 and
+0x49c5e asserts [planet+0x57] owner == ship owner — +0x59 IS THE BUILD
+PLANET. 0x49c7c stamps [+0x52] := ds:0x12e10 (birth day, the pip-count
+operand). 0x49cd3-0x49cd6: BYTE [+0x58] := 3 with [+0x59] = the build
+planet record; then [planet+0xc]-derived STAR -> 0x21f58(ship,star) whose
+kind-3 leg SKIPS the placement jitter (0x21f7d jne -> 0x22035 cmp 4 jne
+0x2203d) and only ORs the owner bit into the star +0x15/+0x17 and the lane
+ends +0x20/+0x16. Notice 0x11/0x12 via 0x55a60 (0x49c9d/0x49cc2, player
+only). 0x49cfb art register, 0x49d0d POWER refill 0x4a74c.
+W1.2 LANDING 0x39859 (§10 law re-read): free ring slot -> kind := 3,
+[+0x59] := planet, ring slot byte1 := 0x17 word2 := 1. An orbiting ship IS
+an item-23 ACTIVE slot entry of the planet.
+W1.3 LEAVE-ORBIT FUN_000220a8 0x220f2..0x22133 (callers 0x2222e/0x22286
+issuer loop, 0x49a6f, 0x49dc7, 0x4cd0d Magnetron, 0x4d038): kind in {3,1,2}
+-> 0x39894 targetability == 0 -> 0x22112 re-reads the parent, derives its
+star ([parent+0xa]>>16, base 0x13bc5), 0x22127 kind := 4 + 0x22130
+[+0x59] := STAR record; assert kind==4 && parent==star-arg (0x22133,
+0x836b0:148). The slot-free leg 0x49db9..0x49de5 (0x49d30 fn): 0x49de0
+slot byte1 := 0xff, word2 := 0xffff — the planet's item-23 entry is FREED.
+W1.4 SYSTEM-LIST FILTER 0x1d6bb (S24 G1, re-read): `cmp BYTE
+[ship+0x58],0x4; jne skip` — ONLY kind 4 gets a clip (kind := 2 @0x1d6e6);
+kind 3 = the planet clip class (0x1d745 leg). An orbiting ship is
+STRUCTURALLY absent from the system object list.
+W1.5 STORE CENSUS EXHAUSTIVE: kind-3 stores (c6 4? 58 03) = {0x39859
+landing, 0x49cd6 build}; kind-4 stores = {0x2202f placement tail, 0x22127
+leave-orbit, 0x398f5 no-slot scatter, 0x4989c move-no-landing, 0x49db9
+init-at-star}. No other writer — the two-state law is exhaustive.
+W1.6 CENSUS KIND-BLIND: fn 0x40ec0 (0x40f0c..0x40f2a) counts EVERY record
+with owner != 0xffff — NO kind filter — so orbiters count toward the ship
+allowance and ARE fleet-list rows; the LOCATION law fn 0x50d12 kind-1 leg
+(0x50dc5, static #143) draws them "Orbiting %s".
+W1.7 EVENT GATE 0x39117: `cmp BYTE [planet+0x54],0x17 / je 0x3913b` — a
+completed SHIP skips the event01 construction notice (the ship's own notice
+is the 0x49c9d/0x49cc2 new-ship event instead).
+
+PORT (tSHIP-ORBIT): ShipInTransit gains orbitStar (kind-3 analog; parent =
+that star's colonised planet, t406 one-world-per-star model); orbiters_ is
+the kind-3 vector so fleet_ holds ONLY kind-4/5 analogs and the 0x1d6bb
+filter holds BY CONSTRUCTION. buildPhase item-23 completion pushes the
+orbiter (campaign.cpp, 0x49cd6/0x49c7c cited) and SKIPS event01 (0x39117);
+Campaign::shipLeaveOrbit = 0x22127/0x22130 + the 0x49de0 slot free;
+fleetRows + the fleet painter count and draw orbit rows (#143 leg);
+vendorShipLegAllowed counts orbiters (0x40f0c kind-blind); checkVictory
+fleetPending counts them too. NAMED SEAMS (not invented): under-construction
+kind-1 record at order time (0x391a6 pop subtract) — the port creates the
+record at completion; the new-ship notice 0x11/0x12 is not modelled; the
+vendor interleaves records by index across kinds (the split vectors order
+transit-then-orbit); AI expansionPhase launches synthesize kind-4 transit
+(the vendor builds to orbit then issues the order; the port's launch IS the
+order). PINS test_shiporbit_tshiporbit.cpp x3 (build->orbit + absent from
+systemRowList + no event01; leave-orbit -> in the list; kind-blind census),
+mutation 4/4 CAUGHT (drop push, push-to-fleet_, drop 0x39117 skip,
+kind-filtered census), suite 776/0.

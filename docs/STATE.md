@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-05T05:20
+updated: 2026-12-05T11:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,19 +233,28 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSHIP-ORBIT (D43 SHIPS-MODEL, FOUNDATIONAL — gates tSYS2 object list):
-USER LAW (scratchpad/t551-build-notes.txt, authority docs/DECISIONS.md D43):
-a ship is either a SYSTEM object OR ORBITING A PLANET; while orbiting it must
-NOT appear in the system object list; a newly built ship STAYS in orbit around
-the planet it was built on. RE the vendor two-state representation FIRST —
-ships.md already laws kind 5 = ordered/in-port vs kind 4 = on-map (0x4cd16 /
-0x22035 re-points +0x59), and the F49 census read 3 kind-4 + 23 kind-5 + 4
-kind-3 from the 30-record table; find the ORBIT parent field / orbit-vs-system
-pointer in the ship record, do NOT invent a flag. Port: build completion puts
-the ship in orbit of its build planet; the system-screen object list filters
-orbiting ships out; leaving orbit follows the cited departure law. Pin: build
-a ship -> orbit of that planet, ABSENT from the system object list.
-THEN tSYS2-* (system screen, all six D43 items): (1) frame missing around the
+NEXT tSYS2-SYSTEM-SCREEN (D43 items 1-6; tSHIP-ORBIT LANDED 2026-12-05 —
+the ships-model foundation it gated is DONE, see the LANDED block below):
+USER LAW (scratchpad/t551-build-notes.txt, authority docs/DECISIONS.md D43),
+six defects on the SYSTEM screen, work them in this order:
+(1) frame missing around the upper-right buttons;
+(2) object list under the buttons NOT SELECTABLE (the tSYSSCR-9 row/arm
+    machinery exists — wire the click; the row LIST is now correct per
+    tSHIP-ORBIT: orbiters excluded by construction 0x1d6bb);
+(3) the SUN is an object with its grid-relation line and planets ORBIT it
+    (tSYSSCR-7C sun-disc + tSYSSCR-8 row-sphere laws exist — wire into the
+    object model, not just paint);
+(4) star lanes and red enemy links NOT DRAWN at all;
+(5) rotate/zoom buttons LATCH — must be hold-not-latch (same law family as
+    the research scroll fix);
+(6) decorative background art (galaxies/stars/nebulae) behind the system
+    that ROTATES with the system and is UNAFFECTED by zoom — RE the art
+    source and the rotation coupling, no approximation.
+ORDERING RATIONALE: (2) rides the row-list law just landed (systemRowList +
+0x1d6bb filter) so its selection wiring is fresh; (1)(3)(4)(6) are the
+system-screen paint/model surface (sysview.cpp), (5) is the same latch fix
+family already banked for the research scroll.
+THEN tPLN2-* (system screen, all six D43 items): (1) frame missing around the
 upper-right buttons; (2) object list under the buttons NOT SELECTABLE (the
 tSYSSCR-9 row/arm machinery exists — wire the click); (3) the SUN is an object
 with its grid-relation line and planets ORBIT it (tSYSSCR-7C sun-disc +
@@ -273,6 +282,44 @@ honest-negative nicety; user-reported defects outrank it (standing rule).
 Standing laws: RE over approximation; user defects close only by
 reproduction+fix+pin, never by blaming the reporter; commit subjects
 human-readable per TASK_CONTRACT step (e).
+
+LANDED tSHIP-ORBIT 2026-12-05 (VENDOR TWO-STATE SHIP MODEL MEASURED +
+PORTED; docs/re/_wip_tSHIPORBIT.md + ships.md S76; D43 ships-model CLOSED
+at measurement). THE LAW: the two states ARE kind byte +0x58 + parent ptr
++0x59 — kind 3 = ORBITING (parent = PLANET record), kind 4 = IN-SYSTEM
+(parent = STAR record); no separate orbit flag exists (the D43 note's "do
+NOT invent a flag" was right — the vendor pair suffices). BUILD COMPLETION
+0x391ba->0x49c14: item-23 leg sets kind:=3 (0x49cd6) + [+0x59]=build planet
+(0x49c5e asserts planet owner == ship owner) + [+0x52] birth stamp
+(0x49c7c); 0x21f58 kind-3 leg skips the placement jitter and ORs the owner
+bits into the star/lane masks ONLY — a built ship STAYS IN ORBIT (the user
+law verbatim). LIST FILTER 0x1d6bb: only kind 4 gets a system-screen clip —
+orbiting ships are STRUCTURALLY absent (the user complaint IS the vendor
+law; the port violated it by listing every fleet entry). LEAVE-ORBIT
+0x220a8 0x22127: kind 3->4, parent re-points PLANET->STAR, 0x49de0 frees
+the planet item-23 slot. CENSUS 0x40f0c gates OWNER ONLY (no kind filter) —
+orbiters count toward the ship allowance and ARE fleet-list rows (#143
+"Orbiting %s" leg 0x50dc5). EVENT GATE 0x39117: a completed Ship SKIPS the
+event01 construction notice. STORE CENSUS EXHAUSTIVE: kind-3 stores =
+{0x39859 landing, 0x49cd6 build}; kind-4 stores = {0x2202f, 0x22127,
+0x398f5, 0x4989c, 0x49db9}. PORT: ShipInTransit.orbitStar + orbiters_
+vector (fleet_ = kind-4/5 ONLY, so the 0x1d6bb filter holds BY
+CONSTRUCTION); buildPhase item-23 completion pushes the orbiter + skips
+event01; Campaign::shipLeaveOrbit = 0x22127+0x49de0; fleetRows/painter
+count+draw orbit rows (kind-blind census, #143 leg); vendorShipLegAllowed +
+checkVictory fleetPending count orbiters. PINS test_shiporbit_tshiporbit
+x3, MUTATION 4/4 CAUGHT (drop push / push-to-fleet_ / drop 0x39117 skip /
+kind-filtered census), SUITE 776/0, GATE_EXIT=0. NAMED SEAMS: record
+created at completion not order-time (0x391a6 pop-subtract unmodelled);
+new-ship notice 0x11/0x12 (0x49c9d/0x49cc2) not ported; AI launch channel
+synthesizes kind-4 transit (order==launch in the port model). NO OQ ROW
+MOVED (open=[016,019] unchanged; the D43 ships-model row is a user-defect
+row, closed here at measurement + pin per the standing rule). ALSO LANDED
+SAME COMMIT (adopted prior-session work): tADJ-AI-ONSET closed-as-NEGATIVE
+— full-corpus profile 232 dirs/68 turn-transitions: the 134 arm-item adds
+are scenario RELOADS not builds; no lineage spans an arm build completion;
+arm-A threshold 18 stays on disasm 0x3fa58/0x3fa66 + W3 pins
+(docs/re/_wip_tADJAI.md W5.0/W5.1).
 
 (DEMOTED prior NEXT tADJ-AI-ONSET text follows for history; the D43 queue above is NEXT.)
 NEXT tADJ-AI-ONSET (OFFLINE, sharpens the tADJ-AI-CORPUS honest negative —

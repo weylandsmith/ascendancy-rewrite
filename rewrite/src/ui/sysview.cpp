@@ -196,7 +196,15 @@ std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
     std::vector<SysRow> out;
     const auto& g = camp.galaxy();
     if (star < 0 || star >= int(g.stars.size())) return out;
-    // LOOP A (0x167cb): own ships at the star, insert order first.
+    // LOOP A (0x167cb): own ships at the star, insert order first. tSHIP-ORBIT
+    // (D43, docs/re/_wip_tSHIPORBIT.md W1.4): the vendor clip builder 0x1d6bb
+    // admits ONLY kind-4 (in-system) ships (`cmp BYTE [ship+0x58],0x4; jne
+    // skip`, entry kind := 2 @0x1d6e6) — an ORBITING (kind-3) ship is
+    // structurally ABSENT from the system object list. The port enforces the
+    // filter BY CONSTRUCTION: fleet_ holds only kind-4/5 analogs (in-system
+    // or in-transit); orbiting records live in Campaign::orbiters() and are
+    // never iterated here. A ship that LEAVES orbit (shipLeaveOrbit, the
+    // 0x22127 kind 3->4 + parent-repoint law) enters fleet_ and appears.
     for (const auto& sh : camp.fleet())
         if (sh.owner == ascend::game::kPlayer && sh.from == star)
             out.push_back(SysRow{true, sh.owner, -1, sh.birthTurn,

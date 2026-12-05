@@ -66,12 +66,25 @@
 
 namespace ascend::ui {
 
-// One row = one ship record index into Campaign::fleet() (the port census).
-struct FleetRowKey { int fleetIndex = -1; };
+// One row = one ship record. tSHIP-ORBIT: the vendor's census (fn 0x40ec0,
+// 0x40f0c..0x40f2a) walks EVERY ship record and gates ONLY on
+// owner != 0xffff — NO kind filter — so ORBITING ships (kind 3) are rows
+// too, and the LOCATION law fn 0x50d12 kind-1 leg (0x50dc5, static #143)
+// renders them "Orbiting %s". Port: transit rows index Campaign::fleet()
+// (kind-4/5 analogs) and orbit rows index Campaign::orbiters().
+struct FleetRowKey {
+    int fleetIndex = -1;
+    // >= 0: index into Campaign::orbiters() (kind-3 analog, kind-1 LOCATION
+    // leg). -1: index into Campaign::fleet() (transit, kind-2 LOCATION leg).
+    int orbitIndex = -1;
+};
 
 // Membership law: every live ship of `owner`, array order (the vendor sort
 // law is UNKNOWN — ships.md correction 2 — so array order is the labelled
-// port default, same posture as the t402 planets order seam).
+// port default, same posture as the t402 planets order seam). tSHIP-ORBIT:
+// transit records FIRST then orbiting records, both owner-filtered — the
+// census is kind-agnostic (0x40f0c owner gate only), so dropping the
+// orbiters undercounted the header and hid built ships from the screen.
 std::vector<FleetRowKey> fleetRows(const ascend::game::Campaign& camp,
                                    int owner);
 

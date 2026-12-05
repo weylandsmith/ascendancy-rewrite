@@ -12,11 +12,21 @@ std::vector<FleetRowKey> fleetRows(const ascend::game::Campaign& camp,
                                    int owner) {
     // Membership: every live ship record of the owner, array order (the
     // vendor sort law is UNKNOWN — ships.md correction 2 — labelled default,
-    // same posture as the t402 planets order seam).
+    // same posture as the t402 planets order seam). tSHIP-ORBIT: the census
+    // fn 0x40ec0 gates ONLY on owner (0x40f0c mov edi,[rec+0x54];
+    // 0x40f16 cmp -1 je skip) — NO kind filter — so kind-3 orbiters are
+    // rows too (the kind-1 LOCATION leg 0x50dc5 draws them "Orbiting %s").
+    // The port keeps the two vendor kinds in separate vectors (fleet_ =
+    // kind-4/5, orbiters_ = kind-3); transit rows first, then orbit rows,
+    // each in array order [named order default — the vendor interleaves by
+    // record index, which the split vector cannot reproduce].
     std::vector<FleetRowKey> out;
     const auto& f = camp.fleet();
     for (size_t i = 0; i < f.size(); i++)
-        if (f[i].owner == owner) out.push_back({int(i)});
+        if (f[i].owner == owner) out.push_back({int(i), -1});
+    const auto& orb = camp.orbiters();
+    for (size_t i = 0; i < orb.size(); i++)
+        if (orb[i].owner == owner) out.push_back({-1, int(i)});
     return out;
 }
 
