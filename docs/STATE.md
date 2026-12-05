@@ -315,11 +315,13 @@ column; the .tmp-paints-zero-of-k10's-region tiling law — all against the REAL
 once, its immediately-preceding `if (` guard is LIVE — contains
 `screen == kScreenSystemView` + `kLibs[6].count() > 10`, no `false`, no `!`, no
 `//` — order tmp->frame->faces, and the kLane rect stays removed). SUITE
-781/0 (779 before the two pins). MUTATION PROOF: rec 10->11 = 7 checks fail;
-x 466->464 = 17 fail; disabling the blit with `if (false && ...)` = the FIRST
-version of the wiring pin MISSED it (text-order grep), the rewritten pin CATCHES
-it. LESSON BANKED: a grep-style wiring pin must assert the GUARD is live, not
-just that the call text sits in the right place.
+781/0 (779 before the two pins). MUTATION CAMPAIGN 5/5 CAUGHT (docs/re/
+_wip_tSYS2FRAME.md F9): rec 10->11 = 7 checks fail; x 466->464 = 17 fail;
+`if (false && ...)` on the guard = 1 fail (the FIRST wiring pin MISSED this —
+text-order grep cannot see a dead guard); deleting the blit call = 5 fail;
+re-adding the invented grey rect = 2 fail. LESSON BANKED to the
+mutation-campaign skill: a grep-style wiring pin must assert the GUARD is live,
+not just that the call text sits in the right place.
 SEAMS LEFT OPEN (honest, not closed): (a) the dynamic My^Items emblem glyph in
 the k7 well (292 px residual, tSYSSCR-1 F9 seam, now the ONLY upper-rail
 residual); (b) header band y10..33 paint unchanged here; (c) k11/k19 (the other

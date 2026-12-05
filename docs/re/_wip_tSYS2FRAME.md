@@ -214,13 +214,20 @@ paints NO pixel inside a button well and fills all eight full-width chrome rows
 (8 rows x 173 px = 1384). Both discriminators are asserted in
 sysview_rail_frame_tsys2frame, plus CHECKs pinning the constants themselves
 (rec==10, x==466, y==0).
-MUTATION TESTS (each rebuilt + run, then reverted from /tmp backups):
-  rec 10 -> 11                     : 7 failed checks   (identity discriminators bite)
-  x  466 -> 464                    : 17 failed checks  (fit is a sharp +-1px optimum)
-  blit guard -> `if (false && ...)` : the FIRST wiring pin MISSED this (grep-style
-  pin only checked text order); pin rewritten to assert the call exists exactly
-  once, that the immediately-preceding `if (` guard contains
-  `screen == kScreenSystemView` + `kLibs[6].count() > 10` and contains no
-  `false`, no `!`, no `//` -> now FAILS on the mutation (line 558). Both pins
-  pass again after revert. LESSON: a text-order wiring pin must assert the
-  GUARD is live, not just that the call text sits in the right place.
+MUTATION CAMPAIGN 5/5 CAUGHT (each mutant applied to a pristine snapshot copy,
+rebuilt, `run_tests rail_frame`, then restored UNCONDITIONALLY and md5-verified
+against the pristine hash — mutation-campaign skill rules 8/11; after-restore
+suite 781/0 and `git status --porcelain` clean):
+  M1 rec 10 -> 11                       CAUGHT, 7 checks (identity discriminators)
+  M2 x  466 -> 464                      CAUGHT, 17 checks (sharp +-1px optimum)
+  M3 blit guard -> `if (false && ...)`  the FIRST wiring pin MISSED this — a
+      text-order grep cannot see a dead guard. Pin rewritten to assert the call
+      exists EXACTLY ONCE, that the immediately-preceding `if (` guard contains
+      `screen == kScreenSystemView` + `kLibs[6].count() > 10`, and contains no
+      `false`, no `!`, no `//` -> CAUGHT, 1 check (line 558)
+  M4 blit call deleted outright         CAUGHT, 5 checks
+  M5 invented grey viewport rect RESTORED (SetRenderDrawColor(kLane) +
+      RenderDrawRect(ren,&vf) re-added after the clip)  CAUGHT, 2 checks
+LESSON (banked to the mutation-campaign skill): a grep-style wiring pin must
+assert the GUARD is live, not merely that the call's text sits in the right
+place — deleting the call is caught by any grep, neutralising it is not.
