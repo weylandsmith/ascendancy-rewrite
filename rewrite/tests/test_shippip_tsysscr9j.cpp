@@ -65,6 +65,7 @@ TEST(pip_anchor_constants_tsysscr9j) {
 // ONLY (the green ramp band — the same family the t9I F4(b) witness strip
 // measured; identity template F5/F10b means RAW paint is correct).
 TEST(pip_glyph_shipicon_rec0_tsysscr9j) {
+    REQUIRE_DATA();  // tPUSH4: loads extracted/ascend01/data/shipicon.shp
     ascend::formats::ShapeLibrary lib;
     std::string err;
     if (!lib.load(kRepo + "/extracted/ascend01/data/shipicon.shp", &err)) {
@@ -99,6 +100,7 @@ TEST(pip_glyph_shipicon_rec0_tsysscr9j) {
 // fit 1.000 at (477, 147+84*row). Non-human T17 slots (255/254/205) are out
 // of the 21-record lib domain -> the ui guard draws nothing.
 TEST(flag_rec_t17_raceflag_domain_tsysscr9j) {
+    REQUIRE_DATA();  // tPUSH4: loads extracted/ascend01/data/raceflag.shp
     ascend::formats::ShapeLibrary lib;
     std::string err;
     if (!lib.load(kRepo + "/extracted/ascend01/data/raceflag.shp", &err)) {
