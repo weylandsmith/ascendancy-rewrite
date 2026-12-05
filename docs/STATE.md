@@ -233,35 +233,65 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-23 (OFFLINE QUEUE — THE RACE-ROW +0x1aa/+0x1ac/+0x1ae FIELD TRIPLE,
-spawned by tSYSSCR-22 W3, disasm-only, no capture needed): the reset helper
-0x3e648 (tSYSSCR-22 W3) initialises row+0x1aa=18, row+0x1ac=0x16(22),
-row+0x1ae=0 at every row reset — these three fields have NEVER been named in
-docs/re (grep: zero hits outside _wip_tSYSSCR22). READERS EXIST: dword-readers
-0x3fb60 (+0x1aa), 0x2d042/0x2d04d/0x2dff2/0x2e1f0/0x2e292/0x2e309 (+0x1ac),
-0x4047d (+0x1ae); WRITERS 0x2cf32 (=0), 0x2d277/0x2d293 (reg stores) in the
-0x2cf00..0x2e3xx cluster — which docs/re/selfplay.md:209 already tied to the
-race block (stride 0x1ee, intra 0x1ac, in the t247 u16@0x131b4 refutation).
-TASK: read the reader functions (0x3fb60, 0x2d042 context, 0x4047d) from
-work/r331_disasm.txt and NAME the three fields (candidate semantics to test
-against the disasm, in priority order: diplomacy-timer triple — the 0x2d2xx
-cluster sits in the dip-decision region near 0x2dfae row+0x1c0 relation writes;
-treaty/cooldown counters; per-row AI tick bookkeeping), cross-check against
-banked save values via the r1_slot recipe (row base 0x12e16 stride 0x1ee,
-28 lineages — scripts/tSYSSCR19_rowbase.py pattern), and bank to
-docs/re/diplomacy.md (or aicode.md) with a new S-section; ledger append to the
-owning row (likely OQ-016 or OQ-023, decide from what the fields DO). ORDERING
-RATIONALE: it is the only offline-attackable unknown the tSYSSCR-22 hook read
-exposed (three init'd-but-unnamed fields on the very row this campaign
-characterised; readers are cheap disasm reads and the corpus can falsify any
-naming for free); everything else open is capture-gated (OQ-016 S1/S5, OQ-019
-residue, OQ-027(a) heap tune-table) or D3/user-gated (tADJ-BRANCH wake trigger
-NOT fired: playcap byte-exact 10,512,108,087 B / 2026-11-26 00:30:25, no USER:
-line after the 2026-11-15 D11 batch, rig down pending D41). If a USER ruling or
-new playcap lands mid-session, that outranks this list. DO NOT: re-litigate the
-roster law, the 0x44290 hook, or the setup-only finding (CLOSED tSYSSCR-22,
-0/530 corpus); re-open the tSYSSCR-18 colonised-orbit law or the tPL-D1 join
-(closed); start S1/S5 or tADJ-BRANCH (capture/user-gated).
+NEXT tADJ-AI-BUILD (OFFLINE PORT TASK — PORT fn 0x3f758 AI PER-PLANET ORBITAL
+BUILD CHOOSER, law fully RE'd this iteration in docs/re/_wip_tSYSSCR23.md
+W1b/W4): implement in rewrite/src/game a per-planet orbital build choice for
+AI owners per the cited law — gates: shipyard-available skip (0x3f766 item 22
+availability analogue), ARM A threshold 18 vs (IND+RES)/shieldThreatFor(star)
+(items 26,27,0), ARM B threshold 22 vs (IND+RES)/orbitalThreatFor(star)
+(items 28,29,30), researched-filter via Tech::requiresAvailable, queue via the
+existing build-queue path; thresholds are corpus-CONSTANT 18/22 (5444/5444
+rows, 62 lineages) so NO new field is needed — pass as named constants.
+SUB-PROBLEM to solve first (probe budget ~1h): the lane-distance adjustment
+table ds:0x45beb is NOT in work/ascend_payload.bin (file-offset 0xc879b beyond
+EOF — the ds data segment lands in RAM, not the payload file); dump it from a
+banked save Memory blob at base+0x82bb0+0x45beb (r1_slot recipe, scripts/
+tSYSSCR23_rowtriple.py anchors) and pin a checksum; if the table turns out to
+be runtime-computed (not static), port arm A WITHOUT the adjustment and name
+the residue. ORDERING RATIONALE: tSYSSCR-23 closed the last offline-attackable
+RE unknown of the roster-hook chain; everything RE-side left is capture-gated
+(OQ-016 S1/S5, OQ-019 residue, OQ-027(a) heap tune-table) or D3/user-gated
+(tADJ-BRANCH wake NOT fired — playcap byte-exact 10,512,108,087 B /
+2026-11-26 00:30:25, no USER: line after the 2026-11-15 D11 batch), so the
+productive move is converting a finished RE law into ported+pinned code.
+DO NOT: re-litigate the roster law, the 0x44290 hook, the triple naming, or
+the tSYSSCR-19 exception (all CLOSED this/last iteration, corpus-cited); start
+S1/S5 or tADJ-BRANCH (capture/user-gated). If a USER ruling or new playcap
+lands mid-session, that outranks this list.
+
+LANDED tSYSSCR-23 2026-12-04 (RACE-ROW +0x1aa/+0x1ac/+0x1ae TRIPLE NAMED —
+AI BUILD THRESHOLDS 18/22 + SHIP_PATIENCE; tSYSSCR-19 STABLE EXCEPTION
+EXPLAINED; zero capture; docs/re/_wip_tSYSSCR23.md W1-W6). (1) TRIPLE =
+UNALIGNED-DWORD MISREAD: reset helper 0x3e648 writes WORDs +0x1aa=18,
++0x1ac=22, +0x1ae=0 (disasm 50260..50264); every dword reader sar-16s (reads
+HIGH half) so the real fields are WORD +0x1aa/+0x1ac/+0x1b0; +0x1ae has ZERO
+own readers (2 image hits: the reset writer + one unaligned read). (2) READERS
+NAMED: fn 0x3f758 = AI PER-PLANET ORBITAL BUILD CHOOSER (chain 0x3ea54 planet
+loop -> 0x3f130 -> 0x3f758): ARM A (0x3fa2b) threshold WORD[row+0x1aa]=18
+minus lane-distance adj vs (IND+RES)/BYTE[planet+0x59], items {26,27,0} =
+Orbital Shields/Mega Shields/Factory (payload 0x89360 bytes confirmed); ARM B
+(0x3fb33) threshold WORD[row+0x1ac]=22 vs (IND+RES)/BYTE[planet+0x58], items
+{28,29,30} = Orbital Missile Base / SR+LR Whopper (planhelp plitem28/29/30);
+WORD[row+0x1b0]=SHIP_PATIENCE gates hull-class accept in 0x40358/0x4047d and
+a peace-floor at 0x3ee98. 0x2d042-cluster "+0x1ac" readers REFUTED (>=0x94e
+object, heap pointer). (3) CORPUS (scripts/tSYSSCR23_rowtriple.py, 62
+lineages/1200 saves/5444 rows): +0x1aa=18, +0x1ac=22, +0x1ae=0 5444/5444
+(CONSTANTS, no mid-game writers); +0x1b0 == raceNN.dip DIPVALUES[7] keyed by
+row+1 in 5424/5444. (4) THE 20 EXCEPTIONS = THE tSYSSCR-19 STABLE EXCEPTION
+AND THEY EXPLAIN IT: all 20 are lineage r1ad-20261011-102543 row 2 (row+1=5,
++0x19d=16), constant across all 20 saves; that row's FULL 11-word DIP ladder
+matches race16.dip 10/11 (race05 0/11) -> the hook loaded race16 params while
+row+1 was 16, then the setup re-key path (0x226e4 re-call at 0x52cb6 + direct
+force ds:0x12e17=dl at 0x52ccc) changed row+1 WITHOUT re-firing the hook
+(fires iff row+1 changes, 0x3e6d0). No +0x19d writer bypass exists
+(tSYSSCR-22 law stands); the exception is a load-then-reassign SEQUENCE
+effect. Vendor-only quirk, not ported (tSYSSCR-21 roster-order load
+reproduces the first pass). (5) PORT SURFACE: campaign.h:763-764
+shieldThreatFor/orbitalThreatFor already model the +0x59/+0x58 divisor
+counters; thresholds/consumer NOT ported -> queued as tADJ-AI-BUILD. Residue
+NAMED: lane-distance table ds:0x45beb absent from payload file (RAM-only
+segment), dump recipe banked. OQ-016 row appended; status UNCHANGED (D3
+pending). GATE: see below.
 
 LANDED tSYSSCR-22 2026-12-04 (0x44290 SPECNUM-CHANGE PARAM-LOAD HOOK READ IN
 FULL — SETUP-ONLY, PORT COVERAGE COMPLETE; zero capture; docs/re/income-law.md

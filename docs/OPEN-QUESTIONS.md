@@ -630,6 +630,22 @@ dip load covers 100% of firing occasions and consumed fields; residue named
 (vendor loads player-row dip params, port has no owner-0 dip consumer —
 banked gap-row-12 residue, no divergence in practice). No code delta (port
 already covers); row status UNCHANGED (D3 adjudication pending).
+tSYSSCR-23 2026-12-04 (zero capture, docs/re/_wip_tSYSSCR23.md W1-W6): the
+0x3e648 reset-helper triple NAMED. +0x1aa/+0x1ac are WORD build thresholds
+(18/22, corpus-constant 5444/5444 rows over 62 lineages/1200 saves; readers
+0x3fa58/0x3fb60 inside fn 0x3f758 = AI per-planet ORBITAL BUILD CHOOSER:
+(IND+RES)/BYTE[planet+0x59|0x58] vs threshold-minus-lane-adj, arm A items
+{26,27,0} shields, arm B {28,29,30} weapons, payload 0x89360 confirmed);
++0x1ae has ZERO own readers (dword-read artefact; the real field is WORD
++0x1b0 = SHIP_PATIENCE, gates hull-class accept 0x4047d + peace-floor 0x3ee98).
+0x2d042-cluster "+0x1ac" readers REFUTED (different object, >=0x94e stride).
+STABLE-EXCEPTION EXPLAINED: the 20/5444 +0x1b0 mismatches are ALL
+r1ad-20261011-102543 row2 (row+1=5, +0x19d=16) whose FULL 11-word DIP ladder
+matches race16.dip 10/11 (0/11 race05) -> the hook loaded race16 params when
+row+1 was 16; a later setup re-key (0x226e4 re-call 0x52cb6 + direct force
+ds:0x12e17=dl at 0x52ccc) changed row+1 WITHOUT re-firing the hook (fires iff
+row+1 changes, 0x3e6d0). tSYSSCR-19 exception = sequence effect, not a writer
+bypass; tSYSSCR-22 hook law stands. Row status UNCHANGED (D3 pending).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues
