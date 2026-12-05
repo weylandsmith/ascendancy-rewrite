@@ -270,10 +270,56 @@ std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
 // Nearest dot within `radius` px of p, or -1 (the planet.txt info00 click).
 int hitOrbitDot(const std::vector<OrbitDot>& dots, Pt p, int radius = 9);
 
+// ---- tSYS2-A THE FIELD SELECTION MARKER (D43 item 2; MEASURED law,
+// docs/re/_wip_tSYS2A.md F3/F4b/F6) ----------------------------------------
+// The vendor marks the SELECTED system object with a 1-px PURE-WHITE (255,
+// 255, 255) HOLLOW RECTANGLE in BatModeWnd, measured on TWO independent
+// row-click witness pairs (t9G gB CRELL 79->81, t9E a1 VEGA 11->13; offline
+// scripts/tSYS2a_rowclick_measure{2,3,4,5}.py):
+//   GEOMETRY: 25x24 px BOTH witnesses (CRELL (279,204)-(303,227), VEGA
+//     (231,203)-(255,226)); top+bottom rows full 25 px, side columns 1 px
+//     (24 px each); fill ratio 0.14-0.16 = hollow; ZERO such pixels in the
+//     BEFORE frames (drawn only for the selection).
+//   ANCHOR: CENTRED on the body's floating (lifted) position, NOT the stalk
+//     foot: CRELL sphere-blob centre (292.0,214.5) vs box centre (291.0,
+//     215.5) = +1/+1; VEGA (245.0,217.0) vs (243.0,214.5) = -2/-2.5 (blob
+//     asymmetry; the stalk-column-centre hypothesis is REFUTED as anchor —
+//     it coincides in x only). PORT MAPPING: centre = OrbitDot.pos (the
+//     lift-applied projected point).
+//   PAINT ORDER: under the body art (VEGA's bottom border row is 15/25 px —
+//     the sphere overpaints it), so draw marker BEFORE the body.
+// SELECTION STATE LAW (same witnesses, F4b): the row click selects (fn
+// 0x16741 mode-2 arm; live chain fn_entry ebx=0x80000001 THEN mode_setter
+// 0x16c0d), the FIELD otherwise stays identical blob-for-blob. The detail-
+// panel repaint (header object name+art, list -> build slots) is a NAMED
+// SEAM pending its own measurement — port scope here is the selection +
+// marker (the D43-2 complaint "I can't select anything" is the missing
+// selection state + marker).
+inline constexpr int kSysSelBoxW = 25;  // measured, both witnesses
+inline constexpr int kSysSelBoxH = 24;  // measured, both witnesses
+// The marker rect for a body at its floating position pos (INCLUSIVE
+// corners): x pos.x-12..pos.x+12 (25 px), y pos.y-12..pos.y+11 (24 px).
+// Reproduces BOTH witnesses exactly: CRELL box (279,204)-(303,227) at dot
+// pos (291,216); VEGA (231,203)-(255,226) at pos (243,215).
+inline Rect sysSelBox(Pt pos) {
+    return Rect{pos.x - 12, pos.y - 12, pos.x + 12, pos.y + 11};
+}
+
 // ---- cited state-16 chrome rects (windows.txt, verbatim) ------------------
 inline constexpr Rect kBatModeWnd{7, 7, 465, 472};      // TYPE 4 ln1178
 inline constexpr Rect kBatControlWnd{0, 0, 0, 0};       // TYPE 19 (never hit)
 inline constexpr Rect kBatListWnd{474, 142, 632, 394};  // TYPE 10 FR7
+
+// ---- tSYS2-A ROW HIT LAW (D43 item 2) -------------------------------------
+// BatListWnd interior 474,142-632,394 (windows.txt verbatim); rows are the
+// 84-px pitch bands (name bands measured 147/231/315, pitch 84 — tSYSSCR-1
+// F12/F15). Row band i spans y [142+84i, 142+84(i+1)) across the interior:
+// the witness clicks (543,250) and (543,268) both land in band 1 (226..310)
+// = the row-1 objects (Crell II / Vega II) — CONFIRMED by the banked
+// fn_entry edx = the row-1 record in both runs (t9G gB / t9E a1;
+// docs/re/_wip_tSYS2A.md F4b). Returns the row index or -1 outside the list.
+// (kSysRowPitch is declared with the row-rect constants below.)
+int sysRowHit(Pt p);
 
 // ---- tSYSSCR-7c HEADER SUN DISC (MEASURED law, docs/re/_wip_tSYSSCR7.md
 // F13..F17; BPLM runs dbg-tSYSSCR7b-a1 + dbg-tSYSSCR7b2-a1 rc=0) ----------

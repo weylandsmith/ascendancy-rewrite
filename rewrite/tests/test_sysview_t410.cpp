@@ -9,6 +9,7 @@
 #include "ui/statuslaw.h"
 
 #include <cstdio>
+#include <fstream>
 #include <optional>
 #include <string>
 #include <vector>
@@ -321,4 +322,104 @@ TEST(sysview_screen_law_t410) {
                               au::kScreenSystemView));
     // 13 (NEGSCREEN) stays unknown; 16 joins the known set.
     CHECK(!au::screenKnown(13));
+}
+
+// ---- tSYS2-A: the row-click selection law + the measured field marker ------
+// Witnesses (docs/re/_wip_tSYS2A.md F3/F4b/F6, offline pixel measurement of
+// the banked debugger captures): t9G gB CRELL 79_crell_after -> 81_row_after
+// (click (543,250) row band 1, banked fn_entry edx=0x2701d4 Crell II) and
+// t9E a1 VEGA 11_ve_after -> 13_row_after (click (543,268), banked row-1
+// Vega II). The marker: 25x24 px 1-px white hollow rect, CRELL
+// (279,204)-(303,227), VEGA (231,203)-(255,226), centred on the body's
+// floating position, painted UNDER the body art.
+TEST(sysview_rowhit_tsys2a) {
+    // Witness clicks both land in ROW BAND 1 (the banked fn_entry record is
+    // the row-1 object in both runs).
+    CHECK(au::sysRowHit(au::Pt{543, 250}) == 1);
+    CHECK(au::sysRowHit(au::Pt{543, 268}) == 1);
+    // Band algebra: interior 474,142-632,394 / pitch 84 (name bands
+    // 147/231/315). Row 0 = the top band, row 2 ends exactly at 394.
+    CHECK(au::sysRowHit(au::Pt{480, 142}) == 0);
+    CHECK(au::sysRowHit(au::Pt{480, 225}) == 0);
+    CHECK(au::sysRowHit(au::Pt{480, 226}) == 1);
+    CHECK(au::sysRowHit(au::Pt{480, 310}) == 2);
+    CHECK(au::sysRowHit(au::Pt{480, 393}) == 2);
+    // Outside the list = no row (the console buttons are hit FIRST in the
+    // ui.cpp chain; sysRowHit itself must stay list-local).
+    CHECK(au::sysRowHit(au::Pt{480, 394}) == -1);   // y1 exclusive
+    CHECK(au::sysRowHit(au::Pt{480, 141}) == -1);   // above the list
+    CHECK(au::sysRowHit(au::Pt{474, 200}) == -1);   // frame column x0
+    CHECK(au::sysRowHit(au::Pt{475, 200}) == 0);    // interior starts x0+1
+    CHECK(au::sysRowHit(au::Pt{632, 200}) == 0);
+    CHECK(au::sysRowHit(au::Pt{633, 200}) == -1);
+    CHECK(au::sysRowHit(au::Pt{238, 250}) == -1);   // the field, not the list
+}
+
+TEST(sysview_selmarker_tsys2a) {
+    // THE WITNESS RECTS (measured px, both pairs): box = pos - (12,12) ..
+    // pos + (12,11) inclusive => 25 px wide, 24 px tall.
+    const au::Rect c = au::sysSelBox(au::Pt{291, 216});  // CRELL dot pos
+    CHECK(c.x0 == 279 && c.y0 == 204 && c.x1 == 303 && c.y1 == 227);
+    const au::Rect v = au::sysSelBox(au::Pt{243, 215});  // VEGA dot pos
+    CHECK(v.x0 == 231 && v.y0 == 203 && v.x1 == 255 && v.y1 == 226);
+    CHECK(c.x1 - c.x0 + 1 == au::kSysSelBoxW);  // 25 measured
+    CHECK(c.y1 - c.y0 + 1 == au::kSysSelBoxH);  // 24 measured
+}
+
+// WIRING PINS (the grep-style precedent = starclick_wiring_tstarclick): the
+// row-click selection + marker paint must stay WIRED in ui.cpp, not just
+// available as pure functions.
+TEST(sysview_rowclick_wiring_tsys2a) {
+    std::ifstream f(std::string(ASCENDANCY_SOURCE_DIR) +
+                    "/rewrite/src/ui/ui.cpp");
+    std::string src((std::istreambuf_iterator<char>(f)),
+                    std::istreambuf_iterator<char>());
+    CHECK(!f.fail());
+    // (1) the state-16 click chain consults sysRowHit AFTER the console
+    // buttons (the else-if chain order = console first, list second, field
+    // third — the windows.txt hit-order law).
+    const size_t ctl = src.find("const SysCtl ctl = sysCtlFor(p);");
+    const size_t row = src.find("sysRowHit(p)");
+    const size_t dots = src.find("const auto dots = systemOrbits(camp, selected,");
+    CHECK(ctl != std::string::npos && row != std::string::npos &&
+          dots != std::string::npos);
+    if (ctl == std::string::npos || row == std::string::npos ||
+        dots == std::string::npos)
+        return;
+    CHECK(ctl < row && row < dots);
+    // (2) the row branch SETS the selection state (sysSelRow + sysSelDot).
+    const std::string blk = src.substr(row, 1600);
+    CHECK(blk.find("sysSelRow = row;") != std::string::npos);
+    CHECK(blk.find("sysSelDot = rows[size_t(row)].ship") != std::string::npos);
+    // (3) the field painter draws the marker when d.planetIndex == sysSelDot
+    // (the measured 25x24 white hollow rect, sysSelBox).
+    const size_t mk = src.find("if (d.planetIndex == sysSelDot)");
+    CHECK(mk != std::string::npos);
+    if (mk != std::string::npos) {
+        const std::string mblk = src.substr(mk, 400);
+        CHECK(mblk.find("sysSelBox(d.pos)") != std::string::npos);
+        CHECK(mblk.find("255, 255, 255") != std::string::npos);
+    }
+    // (4) the OLD uncited colonised-dot ring is GONE (the witness entry frames
+    // show no ring around colonised bodies — _wip_tSYS2A F3/F6).
+    CHECK(src.find("colonised ring (CVD: shape, not colour alone)") ==
+          std::string::npos);
+    // (5) fresh-entry resets: the sysSelDot reset sites and the sysSelRow
+    // reset sites are the SAME COUNT (fresh-entry law: the row selection must
+    // never leak across system-view entries; both reset together at every
+    // entry site — two entry sites + the declarations).
+    auto count = [&src](const std::string& needle) {
+        int n = 0;
+        size_t p = 0;
+        while ((p = src.find(needle, p)) != std::string::npos) {
+            ++n;
+            p += needle.size();
+        }
+        return n;
+    };
+    const int dotReset = count("sysSelDot = -1") +
+                         count("sysSelDot = sysSelRow = -1");
+    const int rowReset = count("sysSelRow = -1");  // incl. the paired site
+    CHECK(dotReset >= 2);
+    CHECK(dotReset == rowReset);
 }

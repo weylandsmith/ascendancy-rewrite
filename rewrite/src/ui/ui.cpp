@@ -375,9 +375,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // tSYSSCR-1 TWO-CLICK SELECT (planet.txt info01 + help batmode p2,
     // _wip_tSTARCLICK F10 seam 3): in the system display the FIRST planet
     // click SELECTS, the click AGAIN opens the planet screen. -1 = nothing
-    // selected; reset on every entry into state 16. The selection RING is
-    // an uncited visual (seam S5, _wip_tSYSSCR1 F20) — behaviour first.
+    // selected; reset on every entry into state 16. THE SELECTION MARKER IS
+    // NOW CITED (tSYS2-A, docs/re/_wip_tSYS2A.md F3/F4b/F6 — supersedes the
+    // uncited seam-S5 ring): a 25x24 1-px WHITE hollow rect centred on the
+    // selected body's floating position, measured on the t9G-CRELL + t9E-VEGA
+    // row-click witness pairs; the vendor BEFORE-frames have NO always-on
+    // ring around any body, so the old colonised-dot ring is REMOVED (it
+    // contradicted the measured entry frames).
     int sysSelDot = -1;
+    // tSYS2-A (D43 item 2): the selected OBJECT-LIST row (systemRowList
+    // index), -1 = none. The vendor row click selects via fn 0x16741's
+    // mode-2 arm (0x16c0d mode-set, F4b); the port mirrors the SELECTION
+    // (marker + row identity). The vendor's detail-panel repaint (header
+    // object art + list->build-slots) is a NAMED SEAM pending its own
+    // measurement — do not invent it.
+    int sysSelRow = -1;
     int played = 0;
     // tPF-1b: >0 when the harness turn cap ended the run; the final line
     // (after "ui ok: turn N") names it so it can never read like game-over.
@@ -1117,7 +1129,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 selected = key.star;
                                 stack.push(kScreenSystemView);
                                 screen = kScreenSystemView;
-                                sysSelDot = -1;  // tSYSSCR-1 two-click select
+                                sysSelDot = sysSelRow = -1;  // fresh entry
                                 std::printf("ui status sun %s -> system view "
                                             "(state 16)\n", s.name.c_str());
                                 std::fflush(stdout);
@@ -1748,6 +1760,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         screen = kScreenSystemView;
                         sysSelDot = -1;  // tSYSSCR-1: fresh entry, no dot
                                          // selected (two-click select law)
+                        sysSelRow = -1;  // tSYS2-A: fresh entry, no row
                         std::printf("ui system view %s (state 16)\n",
                                     camp.galaxy().stars[selected].name.c_str());
                     }
@@ -1811,6 +1824,35 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     systemCam.yaw, 30.0,
                                     722.0 * systemCam.zs, gridOn ? 1 : 0);
                         std::fflush(stdout);
+                    } else if (const int row = sysRowHit(p); row >= 0) {
+                        // tSYS2-A (D43 item 2) ROW CLICK SELECTS. Measured on
+                        // the t9G-CRELL + t9E-VEGA witness pairs (docs/re/
+                        // _wip_tSYS2A.md F4b): the click selects the row's
+                        // object (vendor fn 0x16741 mode-2 arm; live chain
+                        // fn_entry ebx=0x80000001 THEN mode_setter 0x16c0d),
+                        // MARKS the body in the field (25x24 white hollow box,
+                        // sysSelBox law) and repaints the panel into object-
+                        // DETAIL mode (header object art + list -> build
+                        // slots). The detail-mode repaint is a NAMED SEAM
+                        // pending its own measurement (header art rect law);
+                        // what IS ported here: the selection state + the
+                        // measured field marker. A SHIP row selects but draws
+                        // no field marker (ShipInTransit has no field
+                        // position — the t256c GAP-ROW-16 seam); the vendor
+                        // marks the ship sprite in the field, the port has no
+                        // field sprite for it yet.
+                        const auto rows = systemRowList(camp, selected);
+                        if (row < int(rows.size())) {
+                            sysSelRow = row;
+                            sysSelDot = rows[size_t(row)].ship
+                                            ? -1
+                                            : rows[size_t(row)].planetIndex;
+                            std::printf("ui sysview row %d select %s%s\n", row,
+                                        rows[size_t(row)].ship ? "ship"
+                                                               : "planet",
+                                        sysSelDot >= 0 ? " (marker)" : "");
+                            std::fflush(stdout);
+                        }
                     } else if (inRect(kBatModeWnd, p)) {
                         const auto dots = systemOrbits(camp, selected,
                                                        systemCam);
@@ -4132,20 +4174,32 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);
                         SDL_RenderDrawLine(ren, d.base.x, d.base.y,
                                            d.pos.x, d.pos.y);
+                        // tSYS2-A SELECTION MARKER (D43 item 2; docs/re/
+                        // _wip_tSYS2A.md F3/F4b/F6, witnesses t9G-CRELL 79->81
+                        // + t9E-VEGA 11->13): the selected body gets a 25x24
+                        // 1-px PURE-WHITE hollow rect CENTRED on its floating
+                        // position (box centres on the lifted dot: CRELL
+                        // blob-centre (292,214.5) vs box centre (291,215.5);
+                        // VEGA (245,217) vs (243,214.5)); PAINTED UNDER the
+                        // body art (VEGA's bottom border row reads 15/25 px
+                        // white — the sphere overpaints it). The BEFORE
+                        // frames have zero such px: no marker unless selected.
+                        // This REPLACES the tSYSSCR-1 seam-S5 uncited
+                        // colonised-dot ring (the witness entry frames show NO
+                        // ring around colonised bodies — the old ring was an
+                        // invention the measurement contradicts).
+                        if (d.planetIndex == sysSelDot) {
+                            const Rect m = sysSelBox(d.pos);
+                            SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+                            SDL_Rect r{m.x0, m.y0, m.x1 - m.x0 + 1,
+                                       m.y1 - m.y0 + 1};
+                            SDL_RenderDrawRect(ren, &r);
+                        }
                         SDL_Color c = d.owner >= 0
                                           ? toSdl(kOwnerRgb[d.owner % 7])
                                           : toSdl(kNeutralRgb);
                         SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255);
                         filledCircle(ren, d.pos.x, d.pos.y, d.radius);
-                        if (d.colonised) {
-                            // colonised ring (CVD: shape, not colour alone)
-                            SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
-                            SDL_Rect cr{d.pos.x - d.radius - 3,
-                                        d.pos.y - d.radius - 3,
-                                        2 * (d.radius + 3) + 1,
-                                        2 * (d.radius + 3) + 1};
-                            SDL_RenderDrawRect(ren, &cr);
-                        }
                     }
                     if (selected >= 0) {
                         const auto& s = camp.galaxy().stars[selected];
@@ -4303,8 +4357,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // 147 + 84*i) — measured text bands 147/231/315, pitch 84
                 // (F12/F15). The port models ONE colonised world per star
                 // (t406): exactly one row when the star is the player's.
-                // Ships = seam S1 (no per-ship model, t256c); row sphere art
-                // + row-click routing = seam S3.
+                // Row sphere art = tSYSSCR-8/9 (ported); ROW-CLICK ROUTING =
+                // tSYS2-A (ported: sysRowHit -> selection + field marker;
+                // the detail-panel repaint stays seam S3-detail pending its
+                // own measurement, docs/re/_wip_tSYS2A.md F4b).
                 {
                     SDL_Rect bl{kBatListWnd.x0 + 1, kBatListWnd.y0 + 1,
                                 kBatListWnd.x1 - kBatListWnd.x0 - 1,

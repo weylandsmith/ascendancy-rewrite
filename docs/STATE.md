@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-05T11:30
+updated: 2026-12-05T14:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,37 +233,33 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-SYSTEM-SCREEN (D43 items 1-6; tSHIP-ORBIT LANDED 2026-12-05 —
-the ships-model foundation it gated is DONE, see the LANDED block below):
-USER LAW (scratchpad/t551-build-notes.txt, authority docs/DECISIONS.md D43),
-six defects on the SYSTEM screen, work them in this order:
-(1) frame missing around the upper-right buttons;
-(2) object list under the buttons NOT SELECTABLE (the tSYSSCR-9 row/arm
-    machinery exists — wire the click; the row LIST is now correct per
-    tSHIP-ORBIT: orbiters excluded by construction 0x1d6bb);
-(3) the SUN is an object with its grid-relation line and planets ORBIT it
-    (tSYSSCR-7C sun-disc + tSYSSCR-8 row-sphere laws exist — wire into the
-    object model, not just paint);
-(4) star lanes and red enemy links NOT DRAWN at all;
-(5) rotate/zoom buttons LATCH — must be hold-not-latch (same law family as
-    the research scroll fix);
-(6) decorative background art (galaxies/stars/nebulae) behind the system
-    that ROTATES with the system and is UNAFFECTED by zoom — RE the art
-    source and the rotation coupling, no approximation.
-ORDERING RATIONALE: (2) rides the row-list law just landed (systemRowList +
-0x1d6bb filter) so its selection wiring is fresh; (1)(3)(4)(6) are the
-system-screen paint/model surface (sysview.cpp), (5) is the same latch fix
-family already banked for the research scroll.
-THEN tPLN2-* (system screen, all six D43 items): (1) frame missing around the
-upper-right buttons; (2) object list under the buttons NOT SELECTABLE (the
-tSYSSCR-9 row/arm machinery exists — wire the click); (3) the SUN is an object
-with its grid-relation line and planets ORBIT it (tSYSSCR-7C sun-disc +
-tSYSSCR-8 row-sphere laws exist — wire into the object model, not just paint);
-(4) star lanes and red enemy links NOT DRAWN at all; (5) rotate/zoom buttons
-LATCH — must be hold-not-latch (same law family as the research scroll fix);
-(6) decorative background art (galaxies/stars/nebulae) behind the system that
-ROTATES with the system and is UNAFFECTED by zoom — RE the art source and the
-rotation coupling, no approximation.
+NEXT tSYS2-FRAME (D43 item 1; tSYS2-A LANDED 2026-12-05 — the object-list
+SELECTION law is ported+measured, see the LANDED block below):
+USER LAW (scratchpad/t551-build-notes.txt, authority docs/DECISIONS.md D43):
+"(1) Frame is missing around the buttons in the upper right." The upper-right
+button cluster is My^Items/Other^Items (rects 479,103-548,133 / 557,103-626,133,
+SHAPEFRAME 7/9) + W/S/Z/I (810/811/813/812, FR 12/13/15/14) + Pass/Repeat/Auto
+(807/809/808, FR 16/17/18) + TOGGRID/TOGELEV/ABANDON/RECENTER lower right —
+windows.txt state-16 records (scripts/tSYS2a_windows16.py dumps all 20
+verbatim). tSYSSCR-1 already MEASURED the SHAPEFRAME->16battle.shp record
+IDENTITY for all 17 controls (exact-colour fit vs t338, _wip_tSYSSCR1 F9/F13)
+AND the OBJECT-vs-DEVICE face-pair question is now MEASURED by tSYS2-A F4b:
+the row click TOGGLES the mode (Pass/Auto faces CLEARED, Repeat/MyItems/
+OtherItems repainted; bottom console ABANDON/RECENTER/TOGGRID untouched, diff
+0). D43-1 = the port must DRAW the button FRAMES (the SHAPEFRAME frame art)
+around the upper-right cluster, which the port currently omits. RE the frame
+art source + the OBJECT-vs-DEVICE face selection from the t9G/t9E witness
+pairs ALREADY ON DISK (79_crell_after vs 81_row_after, 11_ve_after vs
+13_row_after — offline, no capture) + 16battle.shp records; do NOT invent a
+frame. THEN the rest of D43 in user order: (3) sun-as-object with grid line +
+planets orbit it (tSYSSCR-7C/8 laws, wire into the object model not just
+paint); (4) star lanes + red enemy links NOT DRAWN; (5) rotate/zoom LATCH ->
+hold-not-latch (same law family as the research scroll fix); (6) decorative
+background art that ROTATES with the system, UNAFFECTED by zoom (RE the art
+source + rotation coupling, no approximation). tSYS2-A RESIDUE queued behind
+(1): the object-DETAIL panel repaint (header object-art rect law + the list->
+build-slot row list) — measured at bbox level in _wip_tSYS2A.md F4b, its
+art-rect law still needs measuring before it can be ported.
 THEN tPLN2-* (planet screen, all five D43 items): (1) clicking an EXISTING
 STRUCTURE describes the STRUCTURE, not the square under it, and Abandon must
 work (console says "ui planet popup refused Abandon (no model)"); (2) hover
@@ -282,6 +278,43 @@ honest-negative nicety; user-reported defects outrank it (standing rule).
 Standing laws: RE over approximation; user defects close only by
 reproduction+fix+pin, never by blaming the reporter; commit subjects
 human-readable per TASK_CONTRACT step (e).
+
+LANDED tSYS2-A 2026-12-05 (D43 item 2 OBJECT-LIST SELECTION MEASURED +
+PORTED; docs/re/_wip_tSYS2A.md F1-F6; OQ-SYSSCR S5 selection marker CLOSED).
+SITTING CHECK FIRST: live-timeline tail = turn 1086 (8438 recs, max_turn 1086
+= the ring banked max), rig pid 2836775 idling at title; NO new sitting,
+r1_t85g_sitting.py not owed, assignment stood. THE LAW (all from the TWO
+banked row-click witness pairs, OFFLINE — scripts/tSYS2a_rowclick_measure
+{2,3,4,5}.py, zero capture): (1) THE FIELD MARKER = a 25x24 px 1-px PURE-WHITE
+(255,255,255) HOLLOW RECTANGLE centred on the selected body's LIFTED position
+(CRELL box (279,204)-(303,227), VEGA (231,203)-(255,226); top/bottom rows full
+25px, sides 1px, fill 0.14-0.16; ZERO such px in either BEFORE frame; painted
+UNDER the body art — VEGA bottom row 15/25px, sphere overpaints; anchor =
+lifted dot centre, blob-centre vs box-centre +1/+1 & -2/-2.5; the
+stalk-column-centre hypothesis REFUTED, coincides in x only). The tSYSSCR-1
+colonised-dot RING the port drew is REFUTED by both BEFORE frames (no ring on
+any body at entry) and REMOVED. (2) ROW-CLICK LAW: click band i =
+[142+84i,142+84(i+1)) inside BatListWnd (witness clicks (543,250)/(543,268)
+both band 1 = the banked fn_entry edx row-1 record Crell II / Vega II);
+selects via fn 0x16741 mode-2 arm (live chain fn_entry ebx=0x80000001 THEN
+mode_setter 0x16c0d ebx=0x0 idx=1, F48) and repaints the panel into OBJECT-
+DETAIL mode (header object name+art, console Pass/Auto faces CLEARED, Repeat/
+MyItems/OtherItems repainted, bottom console diff 0; list -> the selected
+record's build slots — VEGA after = one "Orbital Missile Base" row, CRELL
+after = pure black 39190/39190 interior px). PORT: sysSelBox (25x24 centred,
+sysview.h) + sysRowHit (84px band, sysview.cpp) + ui.cpp wiring (sysSelRow/
+sysSelDot state, marker painted under body art, colonised ring removed); ship
+rows select but draw no field marker (ShipInTransit has no field position,
+GAP-ROW-16 seam cited). PINS test_sysview_tsys2a x3 + wiring pin
+(sysview_rowclick_wiring_tsys2a, grep-style precedent starclick_wiring),
+MUTATION 5/5 CAUGHT (marker removed / selection-write removed / row branch
+dropped / marker geometry off-by-one / row pitch 42), SUITE 779/0, GATE_EXIT=0.
+NAMED SEAM (S3-detail, still open): the object-DETAIL panel repaint (header
+object-art rect law + build-slot row list) is measured only at bbox level —
+NOT ported (do not invent the art rect). NO OQ ROW CLOSED (open=[016,019]
+unchanged; OQ-SYSSCR S5 sub-seam closed-in-row, the row stays open on S1 +
+S3-detail; D43-2 is a user-defect row, closed at measurement+pin per the
+standing rule).
 
 LANDED tSHIP-ORBIT 2026-12-05 (VENDOR TWO-STATE SHIP MODEL MEASURED +
 PORTED; docs/re/_wip_tSHIPORBIT.md + ships.md S76; D43 ships-model CLOSED

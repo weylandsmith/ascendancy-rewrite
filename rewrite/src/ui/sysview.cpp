@@ -173,6 +173,16 @@ int hitOrbitDot(const std::vector<OrbitDot>& dots, Pt p, int radius) {
     return best;
 }
 
+// tSYS2-A (D43 item 2): row band hit inside BatListWnd — see sysview.h for
+// the witness citations (band i = [142+84i, 142+84(i+1)); witness clicks
+// (543,250)/(543,268) both land in band 1 = the row-1 record in both the
+// CRELL and VEGA debugger runs).
+int sysRowHit(Pt p) {
+    if (p.x < kBatListWnd.x0 + 1 || p.x > kBatListWnd.x1) return -1;
+    if (p.y < kBatListWnd.y0 || p.y >= kBatListWnd.y1) return -1;
+    return (p.y - kBatListWnd.y0) / kSysRowPitch;
+}
+
 // tSYSSCR-7c (docs/re/_wip_tSYSSCR7.md F15/F17): the canvas-anchor point in
 // SCREEN coords. Surface rect origin (474,7) + scale*canvas-anchor(75,75) =
 // (489,22) surface (the b2-measured core pixel of the Vega rec11 disc lands
