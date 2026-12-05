@@ -233,6 +233,48 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
+NEXT tSHIP-ORBIT (D43 SHIPS-MODEL, FOUNDATIONAL — gates tSYS2 object list):
+USER LAW (scratchpad/t551-build-notes.txt, authority docs/DECISIONS.md D43):
+a ship is either a SYSTEM object OR ORBITING A PLANET; while orbiting it must
+NOT appear in the system object list; a newly built ship STAYS in orbit around
+the planet it was built on. RE the vendor two-state representation FIRST —
+ships.md already laws kind 5 = ordered/in-port vs kind 4 = on-map (0x4cd16 /
+0x22035 re-points +0x59), and the F49 census read 3 kind-4 + 23 kind-5 + 4
+kind-3 from the 30-record table; find the ORBIT parent field / orbit-vs-system
+pointer in the ship record, do NOT invent a flag. Port: build completion puts
+the ship in orbit of its build planet; the system-screen object list filters
+orbiting ships out; leaving orbit follows the cited departure law. Pin: build
+a ship -> orbit of that planet, ABSENT from the system object list.
+THEN tSYS2-* (system screen, all six D43 items): (1) frame missing around the
+upper-right buttons; (2) object list under the buttons NOT SELECTABLE (the
+tSYSSCR-9 row/arm machinery exists — wire the click); (3) the SUN is an object
+with its grid-relation line and planets ORBIT it (tSYSSCR-7C sun-disc +
+tSYSSCR-8 row-sphere laws exist — wire into the object model, not just paint);
+(4) star lanes and red enemy links NOT DRAWN at all; (5) rotate/zoom buttons
+LATCH — must be hold-not-latch (same law family as the research scroll fix);
+(6) decorative background art (galaxies/stars/nebulae) behind the system that
+ROTATES with the system and is UNAFFECTED by zoom — RE the art source and the
+rotation coupling, no approximation.
+THEN tPLN2-* (planet screen, all five D43 items): (1) clicking an EXISTING
+STRUCTURE describes the STRUCTURE, not the square under it, and Abandon must
+work (console says "ui planet popup refused Abandon (no model)"); (2) hover
+greys the tile, and a selected project shows a greyed-out OUTLINE of the
+structure on the tile; (3) orbital ship project draws MISSILE BASE art — wrong
+record; (4) Xeno Archeological Dig is offered ORBITAL but is a PLANET project
+gated on Xenoarchaeological Ruins present; (5) choosing Ship opens the
+SHIPBUILDER screen.
+THEN tRES2-* (research, all three D43 items): (1) completions sometimes notify
+NOT AT ALL and research sits idle — hole in the tRESEARCH-EVENT notice path;
+(2) tree connector lines vanish as circles scroll off + spurious straight-down
+lines touching circle tops; (3) CHAMACHI ABILITY (finish current project in
+one day) does not work — RE the ability law.
+DEMOTED (do NOT run before all D43 rows): tADJ-AI-ONSET offline census — an
+honest-negative nicety; user-reported defects outrank it (standing rule).
+Standing laws: RE over approximation; user defects close only by
+reproduction+fix+pin, never by blaming the reporter; commit subjects
+human-readable per TASK_CONTRACT step (e).
+
+(DEMOTED prior NEXT tADJ-AI-ONSET text follows for history; the D43 queue above is NEXT.)
 NEXT tADJ-AI-ONSET (OFFLINE, sharpens the tADJ-AI-CORPUS honest negative —
 docs/re/_wip_tADJAI.md W4.1): the steady-state corpus census could NOT
 discriminate the ARM-A threshold 18 (divisor +0x59 self-limits q_A below the
