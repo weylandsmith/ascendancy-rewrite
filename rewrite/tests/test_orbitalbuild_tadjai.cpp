@@ -171,6 +171,62 @@ TEST(campaign_orbital_ring_gate_tadjai) {
     CHECK(c.aiOrbitalBuildPick(1, home) == c.itemByName("Orbital Shield"));
 }
 
+// (6) ARM B BAND + FALL-THROUGH (0x3fb33..0x3fc40): the arms divide by
+//     DIFFERENT threats (0x3fa4f /div [59] shields vs arm-B /div [58]
+//     orbital weapons), so arm B fires exactly when qA <= 18-adj AND
+//     qB > 22-adj. Fixtures on stars at hops>=3 (adj 0) with shT=2
+//     (items 26+27, flags bit8) + orbT=1 (item 28, flags bit4):
+//       IR ~19..22: qA=IR/2<=11 fails A; qB=IR/1<=22 fails B -> -1
+//                   (MUTATION: T_B=18 would fire here).
+//       IR ~24..30: qB>22 fires B; kept (tech row 9 = item 28 req only)
+//                   = {28} already in slots -> rng leg queues 28 ANYWAY.
+//     Fall-through fixture (hops==2, adj 2, NO shields -> shT 0): tech row
+//     9 only makes arm A kept-EMPTY at a firing qA -> clean falls to arm B
+//     (q=IR > 20) and queues 28; a break-instead-of-continue mutant returns
+//     -1 (0x3fab6 jg is a CONTINUE to arm B, not an exit).
+TEST(campaign_orbital_arm_b_band_tadjai) {
+    REQUIRE_DATA();
+    auto c = makeCampaignSized(2, 6, 50);
+    const int home = aiHomeStar(c, 1);
+    const int n = static_cast<int>(c.galaxy().stars.size());
+    int sA = -1, sB = -1, sF = -1;
+    for (int s = 0; s < n && (sA < 0 || sB < 0 || sF < 0); ++s) {
+        if (s == home) continue;
+        const int h = c.laneHopsFromHome(1, s);
+        if (h >= 3) { if (sA < 0) sA = s; else if (sB < 0) sB = s; }
+        else if (h == 2 && sF < 0) sF = s;
+    }
+    if (sA < 0 || sB < 0 || sF < 0) return;  // map shape without both bands
+    const int sh26 = c.itemByName("Orbital Shield"),
+              sh27 = c.itemByName("Orbital Mega Shield"),
+              mb28 = c.itemByName("Orbital Missile Base");
+    auto& pA = const_cast<ag::PlanetState&>(c.planetAt(sA));
+    auto& pB = const_cast<ag::PlanetState&>(c.planetAt(sB));
+    for (auto* p : {&pA, &pB}) {
+        p->items.push_back(sh26); p->items.push_back(sh27);  // shT = 2
+        p->items.push_back(mb28);                            // orbT = 1
+    }
+    c.setTechRowOnlyForTest(1, 9);  // keeps ONLY item 28 (req 9)
+    // sA: raise to just over 18 (qA fails, qB must still fail clean).
+    raiseIndRes(c, sA, 19);
+    const int qa = c.storedIndForTest(sA) + c.storedResForTest(sA);
+    CHECK(qa >= 19 && qa <= 22);  // band: A fails (<=18), B fails clean (<=22)
+    if (qa >= 19 && qa <= 22)
+        CHECK(c.aiOrbitalBuildPick(1, sA) == -1);
+    // sB: raise past 22 -> arm B fires, kept {28} all-queued -> rng queues 28.
+    raiseIndRes(c, sB, 24);
+    const int qb = c.storedIndForTest(sB) + c.storedResForTest(sB);
+    CHECK(qb >= 24 && qb <= 36);  // qB>22 fires; qA=qb/2<=18 keeps A silent
+    if (qb >= 24 && qb <= 36)
+        CHECK(c.aiOrbitalBuildPick(1, sB) == mb28);
+    // sF: fall-through (arm A kept-empty -> arm B). No shields/weapons.
+    raiseIndRes(c, sF, 21);
+    const int qf = c.storedIndForTest(sF) + c.storedResForTest(sF);
+    CHECK(qf >= 21 && qf <= 22);  // qA=IR>16 fires A (kept 0); qB>20 fires B
+    if (qf >= 21 && qf <= 22)
+        CHECK(c.aiOrbitalBuildPick(1, sF) == mb28);
+}
+
 // (5) SOURCE PINS (tSPEC-1 idiom: anchor statements, skip comments).
 TEST(campaign_orbital_source_tadjai) {
     const fs::path p = kRepo / "rewrite/src/game/campaign.cpp";
