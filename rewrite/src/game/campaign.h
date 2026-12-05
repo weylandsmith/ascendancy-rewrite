@@ -634,6 +634,10 @@ public:
         const ChannelAcc a = channelAccFor(star);
         return a.ind + (a.dblI ? a.ind >> 1 : 0);
     }
+    // tADJ-AI-BUILD pin surface: stored-channel readback for the arms'
+    // (IND+RES)/threat fire test (0x3fa3e..0x3fa4f).
+    int storedIndForTest(int star) const { return storedIndFor(star); }
+    int storedResForTest(int star) const { return storedResFor(star); }
     // +0x4c USED-POP analog. LAW UPGRADED t202b (docs/re/_wip_t202.md S11,
     // scripts/r202d_usedpop_models.py RC=0 over 2900 corpus planet records):
     // +0x4c = SUM OF ITEM UPOP over ALL SLOTTED items, skipping item 23
@@ -761,6 +765,24 @@ public:
     // defences 17/28/29/30).
     int shieldThreatFor(int star) const;   // +0x59 analog
     int orbitalThreatFor(int star) const;  // +0x58 analog
+    // tADJ-AI-BUILD: FUN_0003f758 ORBITAL ARMS (docs/re/_wip_tADJAI.md).
+    // Lane-distance threshold adjust (0x3f9cf..0x3fa28): the vendor reads
+    // BYTE[ds:0x45beb + home*100 + star]; W1 MEASURED that grid == BFS
+    // hop-distance over the lane pool 5000/5000 cells (two banked saves,
+    // scripts/tADJAI_lanetable.py), so the port computes BFS. adj =
+    // hops<3 ? 2*(3-hops) : 0 (hops 0 -> 6, 1 -> 4, 2 -> 2, >=3/unreachable
+    // -> 0); BOTH arms subtract the same adj (0x3fa5e / 0x3fb66).
+    static int orbitalLaneAdjustForHops(int hops) {
+        return hops >= 0 && hops < 3 ? 2 * (3 - hops) : 0;
+    }
+    // BFS hops owner-home -> star over Galaxy::lanes (ds:0x45beb analog);
+    // -1 == unreachable (adj 0). PUBLIC for pins.
+    int laneHopsFromHome(int owner, int star) const;
+    // The arms proper (0x3f88e..0x3fc40): returns the item id the vendor
+    // would QUEUE via 0x38818, or -1 (selector continues). Consumes rng_
+    // ONLY on the all-kept-already-queued leg (0x3fb03/0x3fc10). PUBLIC
+    // for pins (t204 harness idiom).
+    int aiOrbitalBuildPick(int owner, int star);
     int fleetDamageFor(int owner) const { return fleetDamage_[owner]; }
     bool invadesAlwaysSucceeds(int owner) const {
         return ability_[owner] == SpeciesAbility::SuperMarines;
@@ -774,6 +796,14 @@ public:
     int shieldChargesFor(int owner) const;
     // Set every research row for one owner (law-pinning + scenario hook).
     void setAllTechs(int owner, bool owned);
+    // tADJ-AI-BUILD pin surface (same harness idiom as setAllTechs): own
+    // EXACTLY one research row (clear all, set `row`) so the arms'
+    // owned-bit filter (0x3faa1, tSYSSCR-11 byte-A) keeps a known subset.
+    void setTechRowOnlyForTest(int owner, int row) {
+        if (owner < 0 || owner >= int(ownedTech.size())) return;
+        for (size_t i = 0; i < ownedTech[owner].size(); ++i)
+            ownedTech[owner][i] = (static_cast<int>(i) == row);
+    }
     // t203 pin surface: total table rows, queued-target readback, single-row
     // owned readback (mirror of ownedTech / queuedTech; docs/re/_wip_t203.md).
     int techCountTotal() const { return static_cast<int>(tree_->all().size()); }

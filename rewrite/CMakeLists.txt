@@ -199,6 +199,7 @@ add_executable(run_tests
   tests/test_shipart_tsysscr9k.cpp
   tests/test_sysheader_tsysscr10.cpp
   tests/test_seenbadge_tsysscr12.cpp
+  tests/test_orbitalbuild_tadjai.cpp
   tests/test_terraform_tsysscr13.cpp
   tests/test_automation_tsysscr14.cpp
   tests/test_homeorbit_tsysscr16.cpp

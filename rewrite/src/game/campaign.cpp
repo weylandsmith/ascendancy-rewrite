@@ -1198,6 +1198,112 @@ int Campaign::orbitalThreatFor(int star) const {
     return n;
 }
 
+// tADJ-AI-BUILD (docs/re/_wip_tADJAI.md W1): BFS hop distance from the
+// owner's home star to `star` over Galaxy::lanes — the port analog of the
+// vendor lane matrix BYTE[ds:0x45beb + home*100 + star], MEASURED to be
+// exactly the BFS hop grid over the lane pool (5000/5000 cells across two
+// banked saves, scripts/tADJAI_lanetable.py; self=0, lane pair=1,
+// unreachable 0xFF). -1 = unreachable (vendor 0xFF fails the v<3 test ->
+// adj 0 either way).
+int Campaign::laneHopsFromHome(int owner, int star) const {
+    const int n = static_cast<int>(galaxy_.stars.size());
+    const int home = homeStarFor(owner);
+    if (home < 0 || home >= n || star < 0 || star >= n) return -1;
+    if (home == star) return 0;
+    std::vector<int> dist(n, -1);
+    std::vector<int> frontier;
+    frontier.push_back(home);
+    dist[home] = 0;
+    for (size_t fi = 0; fi < frontier.size(); ++fi) {
+        const int cur = frontier[fi];
+        for (int nb : galaxy_.neighbours(cur))
+            if (nb >= 0 && nb < n && dist[nb] < 0) {
+                dist[nb] = dist[cur] + 1;
+                frontier.push_back(nb);
+            }
+    }
+    return dist[star];
+}
+
+// tADJ-AI-BUILD: FUN_0003f758 ORBITAL ARMS 0x3f88e..0x3fc40 (full read
+// W0, corrections W2 — docs/re/_wip_tADJAI.md). Returns the item id the
+// vendor queues via 0x38818, or -1 (0x3fc40, selector continues).
+// NAMED DIVERGENCES (ai-dossier S12 standing): branches a/b (items 25
+// Orbital Cloaker / 24 Orbital Docks, per-turn rng%100 draws) and branch
+// 2 (AI ship-item 0x17 placement via 0x40de0/0x40358/0x39760) are NOT
+// ported — none gates launches, and a/b's unconditional rng draws would
+// shift every downstream stream draw.
+int Campaign::aiOrbitalBuildPick(int owner, int star) {
+    // Corpus-CONSTANT arm thresholds (row+0x1aa / row+0x1ac, 5444/5444
+    // rows across 62 lineages — tSYSSCR-23 W4; no per-race field).
+    constexpr int kOrbitalShieldThreshold = 18;  // arm A, 0x3fa58 sar16
+    constexpr int kOrbitalWeaponThreshold = 22;  // arm B, 0x3fb60 sar16
+    PlanetState& ps = planets_[star];
+    // 0x3f9aa PRE-ARM GATE: WORD[+0x1e] EMPTY ORBITAL RING SLOTS >= 2
+    // (jl 0x3fc40; income-law.md S6: +0x1e counts EMPTY slots with index
+    // >= +0x18 surfaceCells; ring = [surfaceCells, surfaceCells+10)).
+    int occupiedRing = 0;
+    if (ps.itemCells.size() == ps.items.size()) {
+        for (size_t k = 0; k < ps.items.size(); ++k)
+            if (ps.itemCells[k] >= ps.surfaceCells) ++occupiedRing;
+    } else {
+        // Positional fallback (same dual mode as channelAccFor T40): count
+        // non-surface items in slot order.
+        for (int it : ps.items)
+            if (!itemIsSurface(it)) ++occupiedRing;
+    }
+    if (10 - occupiedRing < 2) return -1;
+    // 0x3f9cf..0x3fa28 lane adjustment (same value for BOTH arms).
+    const int adj = orbitalLaneAdjustForHops(laneHopsFromHome(owner, star));
+    const int techCount = static_cast<int>(tree_->all().size());
+    const int indRes = storedIndFor(star) + storedResFor(star);  // 0x3fa3e..48
+    for (int arm = 0; arm < 2; ++arm) {
+        // Arm lists VERBATIM from payload 0x89360 / ds:0x67b4 (W0/W6):
+        // A = {Orbital Shield, Orbital Mega Shield} CAP 2 (0x3fa76 cmp 2 —
+        // the third list byte is NEVER read); B = {Orbital Missile Base,
+        // Short Range Orbital Whopper, Long Range Orbital Whopper} CAP 3.
+        static const char* const kArmA[2] = {"Orbital Shield",
+                                             "Orbital Mega Shield"};
+        static const char* const kArmB[3] = {"Orbital Missile Base",
+                                             "Short Range Orbital Whopper",
+                                             "Long Range Orbital Whopper"};
+        // FIRE TEST 0x3fa36..68: BYTE[+0x59]/[+0x58] store-1-if-zero is a
+        // divide guard -> q = (IND+RES)/max(1,threat); q <= T-adj -> next
+        // arm (0x3fa68 jle / arm-B twin). +0x59 = shieldThreatFor (flags
+        // bit 0x8), +0x58 = orbitalThreatFor (flags bit 0x4).
+        const int threat = arm == 0 ? shieldThreatFor(star)
+                                    : orbitalThreatFor(star);
+        const int thresh = (arm == 0 ? kOrbitalShieldThreshold
+                                     : kOrbitalWeaponThreshold) - adj;
+        if (indRes / std::max(1, threat) <= thresh) continue;
+        // FILTER 0x3fa73/0x3fb7b: keep item iff its REQUIRES row is OWNED
+        // (planitem[+5] row, owned-bit (1<<race) — tSYSSCR-11 byte-A test
+        // == requiresAvailable, economy.h).
+        const int cap = arm == 0 ? 2 : 3;
+        std::vector<int> kept;
+        for (int k = 0; k < cap; ++k) {
+            const int id = itemId(arm == 0 ? kArmA[k] : kArmB[k]);
+            if (id < 0) continue;
+            if (requiresAvailable((*items_)[id].reqByte, techCount,
+                                  ownedTech[owner]))
+                kept.push_back(id);
+        }
+        if (kept.empty()) continue;  // 0x3fab6 kept==0 -> next arm
+        // QUEUE LEG: first kept item NOT in the slot array (0x3958c item ==
+        // 0xffff) queues; if ALL kept are already in slots, rng()%kept
+        // queues one ANYWAY (0x3fb03/0x3fc10 — the ONLY rng draws in the
+        // arms; 0x38818 tolerates a duplicate order).
+        for (int id : kept) {
+            bool inSlots = false;
+            for (int it : ps.items)
+                if (it == id) { inSlots = true; break; }
+            if (!inSlots) return id;
+        }
+        return kept[static_cast<size_t>(rng_() % kept.size())];
+    }
+    return -1;  // 0x3fc40
+}
+
 int Campaign::needClassFor(int star) const {
     // FUN_0003fec4 verbatim (income-law.md S9 t28). EAX field analogues:
     // +0x44 IND, +0x46 RES, +0x48 PROS, +0x42 pop, +0x4a cap, +0x4c USED-POP
@@ -1650,6 +1756,16 @@ void Campaign::buildPhase() {
                     ps.buildAcc = 0;
                     continue;  // 0x3f162: channel return consumes the turn
                 }
+            }
+            // tADJ-AI-BUILD: FUN_0003f758 ORBITAL ARMS (0x3f88e..0x3fc40)
+            // run in the SAME selector call when the yard channel did not
+            // consume (yard present, or any queue-22 gate failed — every
+            // failure jumps to 0x3f80b; W2(b)). Return >= 0 = the vendor
+            // queued via 0x38818 and consumed the turn (ret 1).
+            if (const int pick = aiOrbitalBuildPick(o, s); pick >= 0) {
+                ps.pendingItem = pick;
+                ps.buildAcc = 0;
+                continue;  // 0x3f162 twin
             }
         }
         // ------------------------------------------------------------------

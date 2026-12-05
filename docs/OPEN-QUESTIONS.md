@@ -646,6 +646,20 @@ row+1 was 16; a later setup re-key (0x226e4 re-call 0x52cb6 + direct force
 ds:0x12e17=dl at 0x52ccc) changed row+1 WITHOUT re-firing the hook (fires iff
 row+1 changes, 0x3e6d0). tSYSSCR-19 exception = sequence effect, not a writer
 bypass; tSYSSCR-22 hook law stands. Row status UNCHANGED (D3 pending).
+tADJ-AI-BUILD 2026-12-05 (zero capture, docs/re/_wip_tADJAI.md W0-W2): fn
+0x3f758 ORBITAL ARMS PORTED + PINNED (rewrite aiOrbitalBuildPick +
+laneHopsFromHome, campaign.cpp; test_orbitalbuild_tadjai.cpp 5/5, suite
+772/0). Lane-table sub-problem CLOSED BY MEASUREMENT: ds:0x45beb grid ==
+BFS hop-distance over the lane pool 5000/5000 cells on two banked saves
+(scripts/tADJAI_lanetable.py) — port computes BFS, no static dump. Control-
+flow corrections vs tSYSSCR-23 W1b banked (W2): arms run when item 22 IS
+available OR a queue-22 gate fails; pre-arm gate +0x1e >= 2 (jl 0x3fc40,
+NOT >2 — >2 is branch a's 0x3f894 gate); arm-A list cap 2 (0x3fa76 cmp 2,
+third list byte never read); research filter = owned-bit (1<<race) ==
+requiresAvailable. NAMED DIVERGENCES (unported, ai-dossier S12 standing):
+branches a/b (items 25/24, per-turn rng draws) and branch 2 (AI ship-item
+placement via 0x40de0/0x40358/0x39760). Row status UNCHANGED (OQ-016 keeps
+its capture-gated sub-laws).
 
 OQ-027 | audio | intro TUNEID index base + per-button vendor SFX id
 | CLOSED 2026-11-20 t440 | OPENED t388b 2026-11-14 (docs/re/audio.md §6). Two named residues
