@@ -233,6 +233,21 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
+STEERING (sitting triage OUTRANKS stale assignment, loop rule): the sitting
+check that completed at 08:38 2026-12-06 shows the live timeline grew to
+TURN 1335 (banked ring bank-t438-ring-2200 max turn 1086) — a NEW SITTING
+t=1087..1335 EXISTS. FIRST ACTION THIS ITERATION: run
+scripts/r1_t85g_sitting.py to full output and bank/triage the new sitting
+(saves in work/r1/playcap/save/, ring bank rotation per the standing t438
+procedure). OBSERVED IN THE CHECK'S PARTIAL OUTPUT (triage these): t=1254
+owner-changes slots 4/11/12/15 (65535 -> owner 2) + slots 33..37 appear
+owner=0 state 3/5 + slots 19/21/23 vanish (owner 65535 state 0) + relation
+row0 states [0,1,1,2]->[0,1,2,2] at t1254 -> back at t1255 (attitude
+att0 600->590, att1 487->526, att2 473->437 — a one-turn war-flicker?);
+t=1256 slot 19 appears owner=2 state=1, slot 38 appear owner=0 state=4;
+t=1335 slots 21/39 appear owner=0 state 1/3 then VANISH same turn. THEN
+proceed to tPLN2-1 below (or whatever the triage surfaces as a higher-rank
+user-defect signal).
 NEXT tPLN2-1 (D43 planet-screen item 1, first item of the next D43 group:
 clicking an EXISTING STRUCTURE must describe the STRUCTURE — not the square
 under it — and the Abandon button must WORK (console today prints "ui planet
@@ -292,8 +307,13 @@ H+f*tan30 anchors the horizon at the object gauge's H; BG-3 the vendor axis
 map (G2) unmeasured — port uses its x,y=plane z=height map; probe3 (t338
 capture dot census) INCONCLUSIVE (blobs were text artifacts) so the
 capture-side corroboration of WHICH half-field shows stays open. SITTING
-CHECK: live-timeline max turn 1086 = banked ring max, zero USER lines — no
-new sitting, assignment stood.
+CHECK: at assignment the live-timeline tail scan showed max turn 1086 =
+banked ring max, zero USER lines (assignment stood). CORRECTION after the
+background sitting check completed at 08:38 (post-commit): the timeline had
+ALREADY grown to TURN 1335 (banked ring max still 1086) — a NEW SITTING
+t=1087..1335 exists and is triaged in the STEERING block at the top of NEXT
+ACTION. The tSYS2-BG code/docs landed this iteration are unaffected (the
+background law is static RE, independent of the new sitting).
 
 LANDED tSYS2-ROTATE 2026-12-06 (D43 item 5 ROTATE/ZOOM HOLD-NOT-LATCH: THE
 VENDOR LAW MEASURED END-TO-END AND PORTED; docs/re/_wip_tSYS2ROTATE.md
