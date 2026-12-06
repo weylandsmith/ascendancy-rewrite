@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-06T14:30
+updated: 2026-12-06T18:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,46 +233,82 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPLN2-4 (D43 planet item 4, the user's own next defect: "Xeno
-Archeological Dig is offered ORBITAL but is a PLANET project gated on
-Xenoarchaeological Ruins present").
-ORDERING: tPLN2-3 LANDED 2026-12-06 (LANDED block below) — the orbital ship
-slot now draws the race smship art at hull class, pinned 804/0, mutation 8/8.
-Item 4 is next in the USER'S OWN D43 ORDER; item 5 (Ship pick must open the
-SHIPBUILDER screen) queues behind it; the Automate-button model
+NEXT tPLN2-5 (D43 planet item 5, the user's last open planet-screen defect:
+"choosing Ship from the planet build list must open the SHIPBUILDER screen").
+ORDERING: tPLN2-4 LANDED 2026-12-06 (LANDED block below) — the Xeno Dig is
+offered ONLY on a ruins surface cell and refused on every ring slot, pinned
+808/0, mutation 4/4. Item 5 is the LAST item in the USER'S OWN D43 PLANET
+ORDER, so it goes next; then the D43 research group tRES2-1..3 (research
+completion notices, tree connector lines, Chamachi ability) and only after
+all D43 rows the demoted tADJ-AI-ONSET census. Automate-button model
 (governor-set order 0x3da8e mapped in _wip_tPLN2-1 P3b) stays a SMALL
-follow-on candidate behind both. Seam G3 (lane+0x23 bit0 clear site) and
-tSYS2-BG seams BG-2/BG-3 remain SECONDARY (named, no user-visible defect).
+follow-on candidate; seam G3 (lane+0x23 bit0 clear site) and tSYS2-BG seams
+BG-2/BG-3 remain SECONDARY (named, no user-visible defect).
 THE TASK:
-(a) RE the vendor's BUILD-LIST GATE for item 38 Xeno^Archeological^Dig: the
-    planitem.txt row is "0 0 0 0 1 50 6 0" (REQ 6, FLAG 0) and checker rule
-    C (0x385b7 area, income-law S-T43) puts item >= WORD ds:0x73e3c (=22) in
-    ORBITAL slots — yet the completion tail 0x3913b..0x3917a (t203,
-    income-law) places a completed dig on a ROCK SURFACE cell and grants
-    free tech, so the vendor must FILTER/PLACE dig as a surface project
-    gated on ruins. Find WHERE the vendor list (PLANLIST feed producer for
-    the build popup — the fn feeding rec+0x44..0x4c y/count fields,
-    consumers 0x3db80 popup / 0x3d07e list bodies, producer chain via
-    ds:0x43508) excludes item 38 from the orbital offering and gates it on
-    the RUINS condition (grep 0x26==item 38 legs: 0x38602 rule-G exemption,
-    0x3913b completion leg, and the ruination/ruins cell-class flag —
-    cellClasses byte0 bit? the ruins event writer — find it).
-(b) PORT: the port's project-list offering (planetview.cpp projectOptions /
-    vendorShipLegAllowed precedent at planetview.cpp:124) must offer dig
-    ONLY on planets with ruins and as a SURFACE placement; check the port's
-    dig completion already places on rock (t203 law ported — income-law
-    S-T203) and the ruins gate exists (grep ruins/Xenoarchaeology in
-    campaign.cpp). (c) PIN with mutation proof; suite green (804 baseline).
-DO NOT re-litigate D43 system-screen items 1-6, tPLN2-1/2/3 (closed; law
+(a) RE the vendor's SHIP-PICK PATH in the planet build popup: the item-23
+    legs already banked are the LIST leg (0x38422 0x39a9c revoke, tPF-6a F6)
+    and the CELL-ARM leg 0x3b44a..0x3b464 (pick item 0x17 -> WORD[widget+0xb0]
+    := WORD[widget+0xae] the armed cell, THEN 0x38840 cmd2 — i.e. the vendor
+    stores a CELL, it does not open a builder there). FIND what the vendor
+    does when the player picks item 23 with NO cell armed: candidate sites
+    fn 0x3d2fe popup dispatch (0x3d343..0x3d377 map banked tPLN2-1 P4) has no
+    ship leg, so the SHIPBUILDER open is likely a msg-0x1c02/0x1c01 LIST-ROW
+    leg (0x3b3b6..0x3b4ab re-read — 0x3b3d4 flags-bit1 branch and the
+    0x3b425 armed branch are banked, the item==0x17 branch of the ROW handler
+    is NOT) or a window-open (fn 0x32fdc/0x314e8 family, windows.txt SHIPBUILD
+    window name). Trace: grep 0x3b3b6..0x3b4ab for cmp dl,0x17 legs, and grep
+    windows.txt for the shipbuilder window name + its opener call site.
+    Establish WHAT opens (window name + which fields pre-fill from the planet)
+    and WHETHER the build order is placed by that window (0x38840 cmd2 from
+    the builder) or by the planet popup afterwards.
+(b) PORT: ui.cpp planet row-pick leg for item 23 opens the port's ship
+    builder (grep shipbuilder/ShipBuild in rewrite/src/ui/) instead of
+    arming the tile; keep the armed-cell leg (0x3b44a) for the tile-first
+    flow. Pin with mutation proof; suite green (808 baseline).
+DO NOT re-litigate D43 system-screen items 1-6, tPLN2-1/2/3/4 (closed; law
 docs docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md,
-docs/re/_wip_tPLN2-{1,2,3}.md). DO NOT re-read the orbital art law
-(tPLN2-3 closed: 0x3c8b0 ship branch 0x3c91a, hull-class record, half scale,
-pins test_orbitalship_tpln23). DO NOT re-run tPLN2-3 probes (scripts/
-tPLN23_orbital_ship_probe.py reproduces the save census).
+docs/re/_wip_tPLN2-{1,2,3,4}.md). DO NOT re-read the dig gate (tPLN2-4
+closed: rule C skips items > 30 at 0x384e0, rule D 0x38519 is the ruins gate
+and runs on ring slots too, ring byte0 == 1 5790/5790, pins
+test_diggate_tpln24). DO NOT re-run tPLN24_dig_offer.py (it reproduces the
+census).
 SITTING CHECK (do first): tail-scan work/r1/playcap/live-timeline.jsonl
 filtered by CAPTURE DATE (lesson S-3) — if max(turn) rows dated AFTER the
 last banked sitting exceed ring max 1086 or a USER: line appears, re-run
 scripts/r1_t85g_sitting.py and that outranks this assignment.
+
+LANDED tPLN2-4 2026-12-06 (D43 PLANET ITEM 4: THE XENO DIG ORBITAL OFFERING
+CLOSED AT MEASUREMENT + PORTED; docs/re/_wip_tPLN2-4.md T1..T6; suite 804->
+808/0 incl. pins test_diggate_tpln24 x4; mutation 4/4 CAUGHT scripts/
+tPLN24_mutate.py md5-verified restore). THE LAW: THERE IS NO DIG-SPECIFIC
+LIST FILTER — the build list (fn 0x3aa0a msg-0x33 fill 0x3b76a, loop 0..0x26
+skip item 5) IS checker 0x3830c(planet, item, armed cell widget+0xae), and
+the checker's slot-cap exit 0x3843a (bx >= WORD[rec+0x1a] = surf+10) RUNS
+RULES A..G FOR RING SLOT INDICES TOO. RULE C 0x384db GUARD `cmp dl,0x1e / ja
+0x38519`: ITEMS > 30 SKIP THE SURFACE/ORBITAL XOR — dig (38) was never forced
+orbital by rule C (the assignment's "rule C puts item >= 22 in ORBITAL slots"
+premise held ONLY for items <= 30; ds:0x73e3c=22 / 0x73e3e=9 confirmed 48/48
+saves, loader 0x38137). RULE D 0x38519 IS THE RUINS GATE AND RUNS ON RING
+SLOTS: veto iff (slot byte0 & 8) != (item == 38) over the SAME stride-4 slot
+array [planet+0x10]+0x88. MEASURED (scripts/tPLN24_dig_offer.py, 48 saves /
+579 owned planets / 5790 ring slots): ring byte0 == class 1 bit3-CLEAR
+5790/5790 -> rule D VETOES dig on EVERY orbital slot and is a no-op for every
+other item there; surface byte0 hist {0:7346,1:12466,2:2473,3:2041,4:2646,
+8:3,9:51,10:3,12:4}, 61/579 owned planets carry a ruins cell; DIRECT WITNESS:
+the only 3 item-38 records in the corpus (t340-shieldc slot 62 of a 73-cell
+planet) sit on byte0 == 9 (class 1 + RUINS bit) on a SURFACE slot. Cell-less
+list open (bx=0xffff, PLBUILD param1==1 law 0x3b70d) skips rules A..G
+entirely -> dig shows on the REQUIRES(6)+free-pop legs alone, ruins or not
+(vendor parity; the port mirrors it — named seam, NOT a defect). RULE G
+adjacency applies to dig (exemptions 0x385f6/0x385ff are items 5/35 only).
+Ruins-bit writer 0x37f77 (1/7 planet draw) = the port's campaign.cpp
+cls[..]|=8 draw, UNCHANGED. PORT FIX (planetview.cpp placementBlock): the
+rule-D block was guarded `cell < surf` ("ring slots skip, T36 class-1 ==
+dig-equal" — WRONG per the 5790/5790 census: bit3-clear != item==38 IS a
+veto); the guard is widened to the whole slot array so rule D runs on ring
+slots exactly as the vendor. Completion tail + picker already restricted dig
+to ruins cells (t203) — unchanged. SITTING CHECK: timeline tail 168 recs max
+turn 1086 == banked ring max, zero USER lines — assignment stood.
 
 LANDED tPLN2-3 2026-12-06 (D43 PLANET ITEM 3: ORBITAL SHIP DREW THE PLANITEM
 ICON — THE BANKED "NO ITEM-23 BRANCH" CLAIM WAS A PARTIAL READ AND THE DEFECT

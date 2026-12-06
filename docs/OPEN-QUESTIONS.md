@@ -2211,7 +2211,7 @@ PASS; suite 737/0. AI-team ink = the t9M ineligible seam (census vector
 REFUTED; port models census-default race-0).
 
 
-## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3)
+## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg
 id map was RE-MEASURED byte-exact (fn 0x3d2fe dispatch 0x3d343..0x3d377:
 0x33 Cancel->0x3daae, 0x34 CreateColony->0x3d828, 0x35 ABANDON->0x3d84c,
@@ -2278,3 +2278,44 @@ items 4-5 (Xeno Dig offered orbital instead of planet-gated-on-ruins; Ship
 pick should open the SHIPBUILDER) + Automate button (no governor-set order
 model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams named
 above.
+D43 ITEM 4 XENO DIG RUINS GATE CLOSED AT MEASUREMENT + PORTED tPLN2-4
+2026-12-06 (docs/re/_wip_tPLN2-4.md T1..T6; planitem row 38 "0 0 0 0 1 50 6
+0": REQ 6, FLAG 0). THE VENDOR LAW: there is NO dig-specific list filter —
+the build list (fn 0x3aa0a msg-0x33 fill 0x3b76a, loop 0..0x26 skip 5) IS
+checker 0x3830c(planet, item, armed cell widget+0xae), and the checker's
+slot-cap exit 0x3843a (bx >= WORD[rec+0x1a]=surf+10) runs rules A..G for RING
+slot indices TOO. RULE C 0x384db GUARD `cmp dl,0x1e / ja 0x38519`: items > 30
+SKIP the surface/orbital XOR — dig (38) is NOT forced orbital by rule C (the
+"item >= 22 -> ORBITAL" reading holds ONLY for items <= 30). RULE D 0x38519
+IS the ruins gate and RUNS ON RING SLOTS: veto iff (slot byte0 & 8) != (item
+== 38) over the SAME stride-4 slot array [planet+0x10]+0x88. MEASURED
+(scripts/tPLN24_dig_offer.py, 48 saves / 579 owned planets / 5790 ring
+slots): ring byte0 == class 1 bit3-CLEAR 5790/5790, so rule D VETOES dig on
+EVERY orbital slot and is a no-op for every other item there; surface byte0
+hist {0:7346,1:12466,2:2473,3:2041,4:2646,8:3,9:51,10:3,12:4}, 61/579 owned
+planets carry a ruins cell; DIRECT WITNESS: the only 3 item-38 records in the
+corpus (t340-shieldc slot 62 of a 73-cell planet) sit on byte0==9 (class 1 +
+RUINS bit) on a SURFACE slot. Cell-less list open (bx=0xffff, PLBUILD
+param1==1 law 0x3b70d) skips rules A..G entirely — dig shows on the
+REQUIRES(6)+free-pop legs alone, ruins or not (vendor parity, port mirrors
+it). RULE G adjacency applies to dig (exemptions 0x385f6/0x385ff are items
+5/35 only). Ruins-bit writer 0x37f77 (1/7 planet draw) = the port's
+campaign.cpp cls[..]|=8 draw, unchanged. PORT FIX (planetview.cpp
+placementBlock): the rule-D block was guarded `cell < surf` ("ring slots
+skip, T36 class-1 == dig-equal" — WRONG per the 5790/5790 census: bit3-clear
+!= item==38 is a VETO); guard widened to the whole slot array, rule D now
+runs on ring slots exactly as the vendor. Pins test_diggate_tpln24.cpp x4
+(dig legal on ruins surface w/ rule-G neighbour + vetoed on every non-ruins
+surface cell; dig RockMismatch on ALL 10 ring slots; non-dig items unchanged
+— Orbital Docks ring pass, Factory ring = SurfaceVsRing, Factory on ruins =
+RockMismatch; list-level arms: cell-less shows dig, ring-armed hides it,
+ruins-armed shows it), suite 808/0 (804 baseline + 4), mutation 4/4 CAUGHT
+(scripts/tPLN24_mutate.py: M1 ring-skip-restored = the defect 11 fail, M2
+rule-D-deleted 21, M3 inverted 53, M4 rule-C-deleted 33; md5-verified
+restore). SEAMS (named, unchanged scope): the cell-less PLBUILD open showing
+dig without a ruins cell is VENDOR behaviour (slot-cap exit skips rules A..G)
+— the port mirrors it; completion tail already places dig on the ruins cell
+and grants free tech (t203, unchanged). ROW STAYS OPEN on D43 planet item 5
+(Ship pick should open the SHIPBUILDER) + Automate button (no governor-set
+order model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams
+named above.

@@ -315,12 +315,22 @@ PlacementBlock placementBlock(const ascend::game::Campaign& camp, int star,
         const bool itemSurface = item < kSurfaceItemCount;  // 0x384f5 setl
         if (cellSurface != itemSurface) return PlacementBlock::SurfaceVsRing;
     }
-    // ROCK 0x38519: veto iff (byte0 bit3) != (item == 38) — Xeno Dig is
-    // legal ONLY ON ROCK (dig arm 0x38546 sete), normal items refuse on
-    // rock. Ring slots skip (T36 forces class 1 == dig-equal reading).
-    if (cell < surf && cell < int(ps.cellClasses.size())) {
-        const bool rock = ps.cellClasses[size_t(cell)] & 8;
-        if (rock != (item == 38)) return PlacementBlock::RockMismatch;
+    // ROCK/RUINS RULE D 0x38519: veto iff (slot byte0 & 8) != (item == 38)
+    // — Xeno Dig is legal ONLY on a RUINS cell, every other item refuses on
+    // one. RUNS ON RING SLOTS TOO (tPLN2-4): the checker's slot-cap exit
+    // 0x3843a bounds the rule block at WORD[rec+0x1a] == surf+10, and the
+    // byte read is the SAME stride-4 slot array for ring slots. MEASURED
+    // (scripts/tPLN24_dig_offer.py, 48 saves / 5790 ring slots): ring byte0
+    // == class 1 (bit3 CLEAR) in EVERY slot of EVERY save, so rule D VETOES
+    // dig on every orbital slot (bit3-clear != item==38) and is a no-op for
+    // every other item there (bit3 clear == item!=38 -> equal -> pass). The
+    // old `cell < surf` guard ("T36 forces class 1 == dig-equal") inverted
+    // that: it let dig be offered/ghosted on ring slots — the D43-4 defect.
+    // Corpus witness: the only 3 item-38 records (t340-shieldc slot 62 of a
+    // 73-cell planet) sit on byte0 == 9 (class 1 + ruins bit) SURFACE.
+    if (cell < int(ps.cellClasses.size())) {
+        const bool ruins = ps.cellClasses[size_t(cell)] & 8;
+        if (ruins != (item == 38)) return PlacementBlock::RockMismatch;
     }
     // 0x38554 item 36 Terraforming: requires byte0==0 (barren) AND
     // byte1==0xff (empty) AND a surface cell (ring class 1 vetoes).

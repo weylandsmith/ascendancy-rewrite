@@ -169,6 +169,7 @@ add_executable(run_tests
   tests/test_popuplaw_tpf2d.cpp
   tests/test_abandon_tpln2.cpp
   tests/test_hover_tpln2.cpp
+  tests/test_diggate_tpln24.cpp
   tests/test_poplayout_tPOPUPLAYOUT.cpp
   tests/test_homeplanets_tpld1.cpp
   tests/test_species_pick_tspec1.cpp
