@@ -233,37 +233,39 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-LANES (D43 item 4; ORDERING: tSYS2-SUN LANDED 2026-12-05 and it
-MEASURED THE LANE RECORDS ALREADY — the stride-39 pool ds:0x16147
-count ds:0x177d3=58, FUN_00028fc0 loop 2, kind-1 LINE items, 58/58 endpoints
-resolve to STAR RECORD addresses (record base = star name - 0x1c; Icarus
-lanes = Vega/Pulveran/Willy) — so item 4 starts from banked structure, not
-from zero. D43 items 5/6 follow, then tPLN2-*, then tRES2-*.)
-THE TASK: the vendor draws STAR LANES as the two DIAGONAL yellow streaks in
-the t338 field (F3: left streak screen (141,177)->(145,265), right
-(397,219)->(393,278); kind-1 projector arm 0x285fa projects BOTH endpoints
-[p]+8 through pinhole 0x53374 and draws the LINE) and RED enemy links; the
-port draws NEITHER. RE FROM BANKED MATERIAL (no new capture): (a) the lane
-ENDPOINT law — the stride-39 record holds cached floats at +8..+0x10 and
-+0x14..+0x1c that are EXACT NEGATIONS of each other in a +-1845 space, NOT
-the +-440 strategic xyz space (tSYS2SUN F5): find the producer that fills
-those floats (grep writers of the pool record +8 in work/r331_disasm.txt;
-the two endpoints are the two END SYSTEMS' projected/anchored points, so the
-producer must map star xyz -> the lane space) and the ds:0x89324 mask gate
-(reads 0x00 in 56.sav while TWO lanes are visible — writer 0x21aa6
-dl=1<<(race|0xff); reconcile read-vs-visible, the mask likely selects the
-PLAYER's lane subset); (b) lane COLOUR law — yellow pal144 for non-hostile
-links, RED for enemy links (user wording "red (enemy) links"): find the
-colour selector in the kind-1 draw path (FUN_000284bc arm 0x285fa -> the
-line-draw call) and the relation input; (c) PORT: draw lanes in ui.cpp
-system-view field between the grid and the bodies, endpoints from the port's
-own lane/star data projected through systemCam, colour from the relation
-state the port already models; pins + mutation. NAMED SEAM LEFT BY
-tSYS2-SUN (do NOT invent): the per-PLANET field-position law — the vendor
-planet stalks exist but the orbit-pair-minus-star hypothesis is REFUTED
-(probe6 angle spread 247 deg at every save); the port's golden-angle spiral
-stays until a producer is found (candidates: writers of the stride-39 pool
-+8 floats, or a per-star planet-position table).
+NEXT tSYS2-LANES-R (D43 item 4 ROUND 2; ORDERING: tSYS2-LANES round 1 landed
+2026-12-05 evening and CLOSED the lane endpoint law, the mask gate, and the
+0x29bb0 lane colour law, but MEASURED that the t338 yellow streaks are NOT
+drawn by the 0x29bb0 lane renderer (pure pal144 211,255,8; no colour-law
+branch of 0x29bb0 can emit 144; race ramps measured from 56.sav contain no
+144). The remaining question gates the port: WHAT DRAWS THE STREAKS. Do this
+BEFORE porting any lane rendering — porting the 0x29bb0 law while the field's
+visible lanes are painted by another path would ship a wrong field.
+THE TASK (docs/re/_wip_tSYS2LANES.md F1-F7 is the state; do not re-derive):
+(a) SEAM G1 — the line-drawer 0x5bf71 has 10 call sites; three are accounted
+(0x29cb9 lane law, 0x277b1 cursor box colour 0xf1, 0x2986d kind-0 star arm).
+The other EIGHT (0x1a56d, 0x1a66c, 0x1a6a5, 0x1a6ce, 0x1aa6c, 0x1b374,
+0x1e34f, 0x1e65d) pass the colour from ITEM FIELDS ([esi+0x29]/[+0x27]/
+[+0x2b] or stack slots) — a generic stored-colour line family, the same
+family that draws the pal144 planet/sun stalks (tSYS2-SUN F4: kind-1 stalk
+items from the stride-39 pool). READ the fn heads of those eight (family
+0x1a4f8..0x1a6e0 first), find the item producer that stores colour 0x90, and
+decide: are the streaks LANE lines drawn by this family (then the 0x29bb0
+law belongs to the COSMOS-map lane renderer, a different window, and D43-4's
+port draws pal144 lines between projected endpoint stars), or body drop/
+anchor lines (then restate item 4's premise from evidence before porting)?
+(b) THEN the port per the round-1 laws (endpoints = endpoint STAR records'
+xyz through the port's systemCam; visibility = lane rec+0x20 & viewer mask;
+colour per whichever family the measurement assigns; red enemy links =
+lane+0x23 bit0 red ramp 0x70+(c>>1) IF the 0x29bb0 law owns the field, else
+the stored-colour law G1 finds); pins + mutation.
+(c) seam G3 (lane+0x23 bit0 clear site; writer 0x247f7 in fn 0x2446c, clear
+site NOT found — check the per-turn event pump next) is secondary; skip if
+(a) consumes the iteration.
+DO NOT re-run probes 1-3 (scripts/tSYS2lanes_probe1..3.py reproduce F3/F6/F7
+censuses). The 0x68-ramp blue (1233 px) and red (118 px flat over 0x70..73)
+censuses say chrome, not lanes — do not chase them as lane evidence.
+
 REST OF THE D43 QUEUE (carry text, user order): (5) rotate/zoom LATCH ->
 hold-not-latch (same law family as the research scroll fix); (6) decorative
 background art that ROTATES with the system, UNAFFECTED by zoom (RE the art
@@ -284,6 +286,45 @@ law. DEMOTED (do NOT run before all D43 rows): tADJ-AI-ONSET offline census.
 Standing laws: RE over approximation; user defects close only by
 reproduction+fix+pin, never by blaming the reporter; commit subjects
 human-readable per TASK_CONTRACT step (e).
+
+
+LANDED tSYS2-LANES 2026-12-05 (D43 item 4 ROUND 1: LANE ENDPOINT LAW, MASK
+GATE, AND THE 0x29bb0 LANE COLOUR LAW MEASURED; THE YELLOW-STREAK PREMISE
+FALSIFIED — docs/re/_wip_tSYS2LANES.md F1-F7, scripts/tSYS2lanes_probe1..3.py;
+OQ-SYSSCR D43-4 slice MEASURED, row stays OPEN, port NOT yet done).
+SITTING CHECK: live-timeline max turn 1086 = ring banked max, no USER: line —
+no new sitting, assignment stood.
+MEASURED/CLOSED:
+- ENDPOINT LAW: kind-1 lane item drawn by FUN_000284bc arm 0x285fa projects
+  [lane+0]+8 and [lane+4]+8 = the endpoint STAR RECORDS' own xyz triples
+  (0x28603/0x28619 -> 0x53324 pinhole). The cached f32 pairs at lane +8..+1c
+  are exact negations in 58/58 records (|c| 2096..2200), equal NEITHER
+  endpoint nor A-B, and are NOT READ by the draw path — the tSYS2SUN
+  "cached-float space" seam dissolves. Depth = (depthA+depthB)*ds:0xfd4.
+- MASK GATE RESOLVED: 0x2914e admits lane i iff rec+0x20 & viewer mask at
+  DATA-SEG 0x6774 (image 0x89324 IS payload 0x6774 — the tSYS2SUN read
+  double-offset; ships.md L9 trap, second occurrence). 56.sav mask 0x01
+  admits 49/58 lanes incl ALL THREE Icarus lanes (masks 0x03/0x01/0x01).
+- COLOUR LAW (lane renderer 0x29bb0..0x29c95, exact): depth band c in 0..7
+  from (int)(item depth + ds:0x105e) thresholds 220/147/73/0/-73/-147/-220;
+  mode = [wnd+0x58a] (init 0 @0x26e03; key-toggle 0<->-1 @0x27b29):
+  mode -1 & lane w21!=0 -> race ramp 0x10+4*T18[viewer]+(c>>1); mode -1 &
+  w21==0 -> 0x30+c; mode 0 -> 0x68+c; OVERRIDE mode 0 & BYTE[lane+0x23]&1 ->
+  RED 0x70+(c>>1). RED FLAG writer 0x247f7 (fn 0x2446c ship-in-lane search:
+  lane+0x23|=1 AND starA/B+0x18|=1). 56.sav census: w21=1 22/58, b23=1 8/58.
+- FALSIFIED: the t338 yellow streaks are NOT this renderer's output — they
+  are 564 px PURE pal144 (211,255,8); no branch of the colour law emits 144
+  (race ramps measured from 56.sav race rows 0x12e16+0x1ee*r byte+2:
+  race0=0 green, race1=1 purple, race2=6 orange, race3=2 gold, race4=4
+  brown — none contains 144; race0 viewer mask 0x01 -> race ramp would be
+  GREEN). The 0x5bf71 caller survey shows a generic stored-colour line
+  family (colour from item +0x27/+0x29/+0x2b) at 0x1a5xx/0x1b3xx/0x1e3xx —
+  the stalk-family painter — as the prime streak suspect (seam G1, round 2).
+- Pixel honesty: full-frame census (exact game.pal, scale (v<<2)|(v>>4),
+  307200/307200 px match — the *255//63 scale is WRONG by 1, banked pitfall):
+  blue 0x68..6f 1233 px and red 0x70..73 118 px FLAT over four bands =
+  chrome/sprite, not lane lines; UI chrome occupies the ramp index range.
+
 
 LANDED tSYS2-SUN 2026-12-05 (D43 item 3 SUN-AS-OBJECT MEASURED + SUN STALK
 PORTED; docs/re/_wip_tSYS2SUN.md F0-F6 + scripts tSYS2sun_probe1..9.py;
