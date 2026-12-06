@@ -2092,6 +2092,62 @@ bool Campaign::orderProject(int star, int item, int cell) {
     return true;
 }
 
+bool Campaign::abandonCell(int star, int cell) {
+    // tPLN2-1 ABANDON LAW (fn 0x38840 mode 1, 0x389be..0x38a37; popup msg
+    // 0x35 handler 0x3d84c). Citations docs/re/_wip_tPLN2-1.md P4/P5/P7.
+    if (star < 0 || star >= int(planets_.size())) return false;
+    PlanetState& ps = planets_[star];
+    // Locate the cell's item (port analog of the slot record BYTE[edi+1]:
+    // items/itemCells hold ACTIVE slots only; an unlisted cell is EMPTY).
+    int idx = -1;
+    for (size_t i = 0; i < ps.items.size() && i < ps.itemCells.size(); ++i)
+        if (ps.itemCells[i] == cell) { idx = int(i); break; }
+    if (idx < 0) {
+        // 0x389c1: BYTE[edi+1] == 0xff -> 0x38b92 recalc, return 0. A ship
+        // sitting in orbit is NOT a cell item until built here; the vendor
+        // ship leg (0x3d867) resolves the cell's SHIP SLOT (0x396cc), which
+        // in the port is the orbiters_ record for this star (the build tail
+        // 0x3917e/0x49c14 puts a built Ship in orbit with the planet as
+        // parent). The cell itself carries item 23 only while in construction
+        // or docked; port model: ships orbit, so an empty cell holding no
+        // item is the vendor empty-slot no-op.
+        return false;
+    }
+    const int item = ps.items[idx];
+    // Ship leg (0x3d84c: cell item == 0x17 -> 0x396cc -> 0x49d2c death
+    // handler BEFORE the general destroy leg). Port analog: erase the orbiting
+    // record parented to this star (SEAM A1: 0x49d2c internals unread; the
+    // death handler's observable effect is the ship leaving play, same as
+    // shipLeaveOrbit's erase minus the transfer to fleet_).
+    if (item == itemId("Ship")) {
+        for (size_t i = 0; i < orbiters_.size(); ++i)
+            if (orbiters_[i].orbitStar == star) {
+                orbiters_.erase(orbiters_.begin() + i);
+                break;
+            }
+    }
+    // REFUSAL GATE (0x389e1..0x389ff, SILENT): signext(MPOP) > cap - pop.
+    // The port vector holds ACTIVE slots only, so the vendor's active-bit
+    // conjunct is always true here.
+    if (item >= 0 && item < int(items_->size())) {
+        const int mpop = (*items_)[item].mpop;   // item row byte +3 (P7)
+        const int capMinusPop = storedCapFor(star) - static_cast<int>(ps.pop);
+        if (mpop > capMinusPop) return false;    // 0x38b92: recalc, return 0
+    }
+    // DESTROY (0x38a05/0x38a09): slot byte := 0xff, word := 0.
+    ps.items.erase(ps.items.begin() + idx);
+    if (idx < int(ps.itemCells.size()))
+        ps.itemCells.erase(ps.itemCells.begin() + idx);
+    // BUILD-QUEUE CANCEL (0x38a13: cmp cx, WORD[esi+0x52]) — the queued
+    // project is keyed BY CELL and dies with it: +0x52 := 0xffff AND
+    // +0x54 := 0xff (pendingCell + pendingItem).
+    if (ps.pendingCell == cell) {
+        ps.pendingCell = -1;
+        ps.pendingItem = -1;
+    }
+    return true;  // 0x38a23: ebp := -1 -> return -1 (SUCCESS) after recalc
+}
+
 bool Campaign::shipLeaveOrbit(size_t idx) {
     // LEAVE-ORBIT LAW (0x49d30 fn 0x49db9..0x49de5 + FUN_000220a8
     // 0x22112..0x22130, docs/re/_wip_tSHIPORBIT.md W1.3): kind byte +0x58

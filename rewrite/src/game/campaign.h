@@ -524,6 +524,15 @@ public:
     // tD34: grant a planitem row to a star's planet (queue-completion stand-in
     // for producer pins; the item vector is not otherwise public).
     void addItemForTest(int star, int item) { planets_[star].items.push_back(item); }
+    // tPLN2-1 PIN SURFACE (abandon law pins): place an ACTIVE item on an
+    // explicit cell (items/itemCells stay parallel — the vendor slot model)
+    // and set the pop counter (+0x42 analog) so the MPOP refusal gate
+    // mpop > cap - pop is reachable in a test.
+    void addItemAtCellForTest(int star, int item, int cell) {
+        planets_[star].items.push_back(item);
+        planets_[star].itemCells.push_back(cell);
+    }
+    void setPopForTest(int star, int pop) { planets_[star].pop = pop; }
     void recomputeScoreStarsForTest() { recomputeScoreStars(); }
     // t291 PIN SURFACE: the end-ctrl comparator arm of checkVictory, callable
     // directly after staging scoreStars_/owner_ (the vendor evaluator is a pure
@@ -647,6 +656,31 @@ public:
     // only through the planet-window UI messages (t342 S2.7) and the selector
     // never runs here for kPlayer (t341 gate).
     bool orderProject(int star, int item, int cell = -1);
+    // tPLN2-1 ABANDON (D43 planet item 1; fn 0x38840 MODE 1 leg
+    // 0x389be..0x38a37 + popup msg-0x35 handler 0x3d84c, citations
+    // docs/re/_wip_tPLN2-1.md P4/P5/P7). LAW, byte-exact:
+    //   1. EMPTY CELL (cell byte 0xff) -> silent no-op (0x389c1 je 0x38b92:
+    //      recalc + return 0; NO refusal UI).
+    //   2. SHIP CELL (item byte 0x17) -> the ship at the cell is SCUTTLED
+    //      first (0x3d867 0x396cc(world,cell) -> ship rec -> 0x49d2c the ship
+    //      DEATH handler, docs/re/combat.md:98/230), THEN the general leg
+    //      runs on the cell (SEAM A1: 0x49d2c internals unread; port analog =
+    //      erase the orbiting record at this star, shipLeaveOrbit's erase).
+    //   3. REFUSAL (0x389e1..0x389ff, SILENT): signext(MPOP[item]) >
+    //      WORD[rec+0x4a](cap) - WORD[rec+0x42](pop) AND the cell is ACTIVE
+    //      (WORD slot+2 bit0) -> return false, NOTHING changes. MPOP is item
+    //      row BYTE +3 (0x389d6 loads row dword +0, sar 24; the BUILD leg
+    //      0x38916 loads +4 = UPOP — P7 correction). Semantics: abandoning
+    //      would drop the cap below the pop.
+    //   4. DESTROY: slot byte := 0xff, word := 0 (port: erase from items +
+    //      itemCells); if the BUILD-QUEUE cell +0x52 == this cell then
+    //      +0x52 := 0xffff AND +0x54 := 0xff (0x38a13..0x38a1f: the queued
+    //      project is cancelled too); recalc (0x38ba4; port: the stored
+    //      getters recompute on read). Returns true.
+    // The port's items vector holds ACTIVE slots only (storedCapFor comment),
+    // so the vendor's "cell occupied but inactive" state has no port analog:
+    // an occupied cell is always active, the refusal gate is the MPOP test.
+    bool abandonCell(int star, int cell);
     // Public +0x4a analog for tests/UI (income-law.md S10 seed law).
     int popCapAt(int star) const { return storedCapFor(star); }
     // Per-planet channel words +0x44/+0x46/+0x48 incl. the t45 governor

@@ -2209,3 +2209,36 @@ the law; pins test_sysheader_tsysscr10.cpp x4 mutation-verified 3/3
 PASS 375/375=1.000 + green name band; regressions t8 2048/2048 + t9i 0.997
 PASS; suite 737/0. AI-team ink = the t9M ineligible seam (census vector
 REFUTED; port models census-default race-0).
+
+
+## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06)
+D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg
+id map was RE-MEASURED byte-exact (fn 0x3d2fe dispatch 0x3d343..0x3d377:
+0x33 Cancel->0x3daae, 0x34 CreateColony->0x3d828, 0x35 ABANDON->0x3d84c,
+0x36 Build->0x3dae2, 0x37 LeaveOrbit->0x3d8b0, 0x38 Refit->0x3d8f9, 0x39
+Invade->0x3d93d, 0x3a Automate->0x3da8e; the earlier P3 band read was off by
+one leg and is corrected in docs/re/_wip_tPLN2-1.md P4). THE ABANDON LAW
+(0x3d84c -> fn 0x38840 mode 1, 0x389be..0x38a37): empty cell -> silent no-op;
+ship cell -> ship death handler 0x49d2c FIRST (combat.md:98/230 identity,
+internals = SEAM A1); REFUSAL is SINGLE and SILENT — signext(MPOP item row
+byte +3) > WORD[rec+0x4a](cap) - WORD[rec+0x42](pop) AND slot-active bit0 ->
+recalc + return 0, NOTHING changes (P7: MPOP not UPOP — 0x389d6 loads row
+dword +0/sar 24 vs the build leg 0x38916 loading +4); else slot byte := 0xff,
+word := 0, and if the build-queue cell WORD[+0x52] == this cell then +0x52 :=
+0xffff AND +0x54 := 0xff (the queued project dies WITH the cell); the popup
+dismisses UNCONDITIONALLY after the call (parent msg 0x32). PORT LANDED:
+Campaign::abandonCell + ui.cpp kPbAbandon wiring (was "refused (no model)");
+pins rewrite/tests/test_abandon_tpln2.cpp x5, suite 795/0, mutation 4/4
+CAUGHT (refusal-gate, queue-cancel, ship-scuttle, empty-no-op; the first
+empty-no-op mutant was UB not semantic and was re-run clean). D43-1 TEXT HALF
+MEASURED (P8): fn 0x3db80 SQUARE case draws square-type/owner/max-pop lines
+and names the STRUCTURE ONLY inside the "Automated <name> on <type> Square"
+line (getter 0x394d8 item-name at 0x3e08f) — a NON-automated structure is NOT
+named by the vendor popup: the defect text's "describe the STRUCTURE" premise
+is REFUTED for the non-automated case; text-painter y-ladder + getter
+0x56/0x57/0x58 runtime strings = named seams. ROW STAYS OPEN on D43 planet
+items 2-5 (hover grey + project outline; orbital ship-project wrong art record
+(MISSILE BASE); Xeno Dig offered orbital instead of planet-gated-on-ruins;
+Ship pick should open the SHIPBUILDER) + Automate button (no governor-set
+order model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams
+named above.

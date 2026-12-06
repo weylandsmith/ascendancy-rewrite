@@ -1343,8 +1343,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             planetSquarePopup = false;
                             std::printf("ui planet popup build cell %d\n",
                                         planetCell);
-                        } else if (id == ascend::ui::kPbAbandon ||
-                                   id == ascend::ui::kPbAutomate) {
+                        } else if (id == ascend::ui::kPbAbandon) {
+                            // tPLN2-1 ABANDON (D43 item 1): vendor msg-0x35
+                            // handler 0x3d84c — call the destroy fn 0x38840
+                            // mode 1 on the cell, THEN dismiss the popup
+                            // UNCONDITIONALLY (parent msg 0x32 arg 0,
+                            // 0x3d888). Refusal is SILENT: the cell simply
+                            // does not change (no dialog, no log in the
+                            // vendor; the printf here is port instrumentation
+                            // only). Law docs/re/_wip_tPLN2-1.md P4/P5/P7.
+                            const bool ok = camp.abandonCell(planetStar, planetCell);
+                            std::printf("ui planet popup abandon %s cell %d %s\n",
+                                        planetName.c_str(), planetCell,
+                                        ok ? "destroyed" : "refused");
+                            planetPopup.clear();
+                            planetPopupIds.clear();
+                            planetSquarePopup = false;
+                        } else if (id == ascend::ui::kPbAutomate) {
                             std::printf("ui planet popup refused %s "
                                         "(no model)\n",
                                         ascend::ui::popupButtonLabel(id));

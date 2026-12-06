@@ -233,50 +233,66 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-STEERING (sitting triage OUTRANKS stale assignment, loop rule): the sitting
-check that completed at 08:38 2026-12-06 shows the live timeline grew to
-TURN 1335 (banked ring bank-t438-ring-2200 max turn 1086) — a NEW SITTING
-t=1087..1335 EXISTS. FIRST ACTION THIS ITERATION: run
-scripts/r1_t85g_sitting.py to full output and bank/triage the new sitting
-(saves in work/r1/playcap/save/, ring bank rotation per the standing t438
-procedure). OBSERVED IN THE CHECK'S PARTIAL OUTPUT (triage these): t=1254
-owner-changes slots 4/11/12/15 (65535 -> owner 2) + slots 33..37 appear
-owner=0 state 3/5 + slots 19/21/23 vanish (owner 65535 state 0) + relation
-row0 states [0,1,1,2]->[0,1,2,2] at t1254 -> back at t1255 (attitude
-att0 600->590, att1 487->526, att2 473->437 — a one-turn war-flicker?);
-t=1256 slot 19 appears owner=2 state=1, slot 38 appear owner=0 state=4;
-t=1335 slots 21/39 appear owner=0 state 1/3 then VANISH same turn. THEN
-proceed to tPLN2-1 below (or whatever the triage surfaces as a higher-rank
-user-defect signal).
-NEXT tPLN2-1 (D43 planet-screen item 1, first item of the next D43 group:
-clicking an EXISTING STRUCTURE must describe the STRUCTURE — not the square
-under it — and the Abandon button must WORK (console today prints "ui planet
-popup refused Abandon (no model)", rewrite/src/ui/ui.cpp:1349). ORDERING:
-ALL SIX D43 system-screen items are now closed+ported (item 6 background art
-LANDED 2026-12-06, LANDED block below); the user's D43 order puts the planet
-screen next, and item 1 is the user-visible defect at the head of it. Seam
-G3 (lane+0x23 bit0 clear site) and the tSYS2-BG capture-side seams BG-2/
-BG-3 stay SECONDARY — named, no user-visible defect; do NOT chase them
-first.)
+NEXT tPLN2-2 (D43 planet-screen item 2, the user's next planet-screen defect;
+docs/DECISIONS.md D43 planet list item 2: "hover greys the tile, and a
+selected project shows a greyed-out OUTLINE of the structure on the tile").
+ORDERING: tPLN2-1 LANDED 2026-12-06 (LANDED block below) — the Abandon half
+is measured+ported+pinned, and the "describe the STRUCTURE" half is CLOSED
+REFUTED (the vendor popup names the structure ONLY in the "Automated <name>
+on <type> Square" line; fn 0x3db80 SQUARE case, docs/re/_wip_tPLN2-1.md P8);
+so the next user-visible planet defect is item 2. Items 3 (orbital ship
+project draws MISSILE BASE art - wrong record), 4 (Xeno Dig offered orbital
+instead of planet-gated-on-ruins) and 5 (Ship pick must open the SHIPBUILDER)
+stay queued behind it in the user's own order. Seam G3 (lane+0x23 bit0 clear
+site) and tSYS2-BG seams BG-2/BG-3 remain SECONDARY (named, no user-visible
+defect). Automate-button model (governor-set order 0x38840 mode 2, handler
+0x3da8e already mapped in _wip_tPLN2-1 P3b) is a SMALL follow-on candidate
+for the same file area - fold it into tPLN2-2 ONLY if the hover work lands
+first; otherwise queue as tPLN2-3.
 THE TASK:
-(a) RE the vendor planet-window STRUCTURE popup: find the popup/tooltip
-    drawer for a clicked planet tile in the planet-window family (windows.
-    txt planet window SHAPEFILE/STATENUMBER family; the tile-square popup
-    the port currently shows is the port's own invention per the defect
-    report). Measure: what identifies the STRUCTURE on a tile in the save
-    (the build-slot record the tPF3 work already reads for orbital projects
-    — check whether the tile record carries the built-structure id), what
-    text the vendor shows for a structure (name from planitem + level?
-    owner? damage?), and the ABANDON message path (which window msg id,
-    what it writes to the save, what it refuses when). Name what stays
-    capture-gated.
-(b) PORT per the measurement (popup content + working Abandon); PIN with
-    mutation proof per house standard; suite green (790 baseline).
-DO NOT re-litigate D43 system-screen items 1-6 (all closed+ported; law docs
-docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md).
+(a) RE the vendor planet-window HOVER law: find where the planet window's
+    tile-grid widget (PLSQUARE family, windows.txt ln1519 X0 152 Y0 120)
+    reacts to MOUSE-MOVE (msg 2 paint vs msg 6/7 move handlers - fn 0x3d2fe's
+    vtable 0x5e50 msg legs 0x3d800/0x3d7b5 are unread; the tile-grid owner
+    window proc is the parent at 0x3d240's owner), and MEASURE: (i) does a
+    hovered tile grey (which palette/blend, which rect), (ii) what draws the
+    greyed-out OUTLINE of the SELECTED project on a tile while a build pick
+    is pending (the port's t418b tile-select outline is the starting point -
+    determine whether the vendor draws an item ART silhouette greyed, an
+    outline box, or both, and what gates it on pick-pending).
+(b) PORT per measurement + PIN with mutation proof; suite green (795
+    baseline).
+DO NOT re-litigate D43 system-screen items 1-6 or tPLN2-1 (closed; law docs
+docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md and
+docs/re/_wip_tPLN2-1.md).
 DO NOT re-run tSYS2lanes probes 1-6, tSYS2sun probes 1-9, or tSYS2bg probes
 1-4 (scripts/reproduce them).
 
+LANDED tPLN2-1 2026-12-06 (D43 PLANET ITEM 1: THE ABANDON BUTTON WORKS;
+docs/re/_wip_tPLN2-1.md P1..P9; suite 795/0 incl. pins
+abandon_*_tpln2 x5; mutation 4/4 CAUGHT). THE LAW (fn 0x38840 mode 1
+0x389be..0x38a37 + popup msg-0x35 handler 0x3d84c, dispatch bands re-read
+byte-exact 0x3d343..0x3d377 - the tPF-2d-era band map was off by one leg and
+is corrected in P4): empty cell -> SILENT no-op; ship cell -> ship DEATH
+handler 0x49d2c first (SEAM A1 internals unread; combat.md:98/230 identity);
+THE ONLY REFUSAL is signext(MPOP row byte +3) > cap(+0x4a) - pop(+0x42) AND
+slot-active bit0 -> recalc + return 0, NO UI (P7: MPOP not UPOP - 0x389d6 vs
+build-leg 0x38916); else slot byte := 0xff word := 0, and the build queue
+dies WITH the cell when +0x52 == cell (+0x52 := 0xffff, +0x54 := 0xff); the
+popup dismisses UNCONDITIONALLY after the call (parent msg 0x32). Port:
+Campaign::abandonCell + ui.cpp kPbAbandon wiring (the "refused (no model)"
+line is GONE; Automate stays refused - no governor model, named seam).
+TEXT HALF CLOSED REFUTED (P8): the vendor SQUARE-case popup (fn 0x3db80
+0x3de5a..0x3e4db) draws square-type/owner/max-pop lines and names the
+structure ONLY inside "Automated <item> on <type> Square" (item-name getter
+0x394d8 at 0x3e08f) - a non-automated structure is NOT named; the D43-1
+"describe the STRUCTURE not the square" premise is REFUTED for the
+non-automated case (the port's square-info text already IS the vendor text).
+SITTING TRIAGE (S-1..S-4 in _wip_tPLN2-1.md): the 08:38 steering "new sitting
+t=1087..1335" was the t152 stale-timeline trap - every row since 2026-11-20
+is turn 1086; max_turn 1335 is a 2026-10-28 artifact of the accumulating
+live-timeline.jsonl; harness lesson S-3: sitting checks MUST filter rows by
+capture date before comparing max(turn) to the banked ring max.
 LANDED tSYS2-BG 2026-12-06 (D43 item 6 DECORATIVE BACKGROUND ART: CLOSED AT
 MEASUREMENT + PORTED; docs/re/_wip_tSYS2BG.md F1-F16, probes scripts/
 tSYS2bg_probe1..4; suite 790/0 incl. pins bgstars_law/cull_law_tsys2bg;
