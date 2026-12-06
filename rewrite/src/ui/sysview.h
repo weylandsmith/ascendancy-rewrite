@@ -310,6 +310,57 @@ struct LaneDrop {
 std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
                                       int star, const SysFieldCam& fc);
 
+// ---- tSYS2-BG THE DECORATIVE BACKGROUND STAR FIELD (D43 item 6; MEASURED
+// law, docs/re/_wip_tSYS2BG.md F1..F14) ------------------------------------
+// The vendor state-16 frame painter 0x1d85d calls fn 0x1e698 (0x1d89a) as
+// LAYER 3 — after the fill, BEFORE the object lists. That pass iterates ALL
+// T galaxy stars (0x1e7e8 count = T), skips the current star (the all-zero
+// triple cull 0x53018 — the sun never appears in its own field), rotates
+// (star - current) by the CAMERA 3x3 (0x530b4) and projects through the
+// pinhole 0x53374 WITHOUT the camera-position subtract 0x53324 that the
+// object pass inserts (F13). Both screen coords are therefore PURE RATIOS
+// (F14): the field ROTATES with yaw and NEVER ZOOMS (grep-proof: the pass
+// body 0x1e698..0x1e9d9 reads the yaw/pitch pair 0x4f20/0x4f22 and zero
+// times the zoom scalars 0x4f16/0x4f1a — F5). The D43-6 datum is the coded
+// law, not an approximation.
+// SPRITE = 4*star-type + distance-class (0x1e97b reads the star record's
+// first WORD = the star type; 0x1e786 shl 2 + class), class from the
+// camera-space RANGE d = |star - current| (rotation-invariant):
+//   d > 660 -> 0 (farthest), 440 < d <= 660 -> 1, 220 < d <= 440 -> 2,
+//   d <= 220 -> 3 (nearest)   (0x1e98a fadd -440.0, thresholds 0/220 at
+//   0x1e9b5/0x1e9ba; probe2: all four classes exercised, 2730/4970/3810/740
+//   over 250 viewpoints of 5 banked saves).
+// SPRITE LIBRARY = cos_star.shp ("STAR_SHAPES", windows.txt:208): 55
+// records, the first 52 = 13 types x 4 classes of dots (rec 0..15 4x4,
+// 16..39 2x2, 40..51 dims-zero = blit NOTHING; F7 — the same 4*type+cls law
+// the port already ships for the new-game preview, title.cpp t200/tNG-F).
+// SEAMS (named, docs/re/_wip_tSYS2BG.md): BG-2 the vendor focal [win+0x4e6e]
+// has no writer in the image (construction-time constant) — the port uses
+// its OWN pinhole (f = B*s0 = 766.7 px, principal row Hc = H + f*tan30 =
+// 438.2 anchoring the horizon at the object gauge's horizon row H, F15) so
+// the field shares the object field's frame; BG-3 the vendor's axis map for
+// the star triple (G2) is unmeasured — the port uses its established map
+// (x,y = plane, z = height, the systemLaneDrops convention), camera at the
+// current star tilted 30 deg below horizontal.
+struct BgStar {
+    Pt pos{};      // screen px (BatModeWnd coords)
+    int starIdx = 0;  // galaxy star index (fallback tint needs the type)
+    int type = 0;  // star type (the sprite index base word, 0x1e97b)
+    int rec = 0;   // cos_star record = 4*type + class
+    int cls = 0;   // 0 farthest .. 3 nearest (tint dimmer when blit fails)
+    bool blips = true;  // false for dims-zero records (types 10..12): the
+                        // vendor blit walks zero rows = draws NOTHING (the
+                        // t200 law the port already ships in title.cpp)
+};
+// The background field for viewpoint star `star`: every OTHER galaxy star
+// (no visibility test — F12: the pass iterates all T, no lane/mask test),
+// culled when the rotated depth <= 0 (the vendor z>0 gate 0x1e900) or when
+// the point falls outside BatModeWnd (the 0x5caac window clip). fc.zs is
+// DELIBERATELY IGNORED (the measured no-zoom law). Pure: same inputs ->
+// same outputs.
+std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
+                                     int star, const SysFieldCam& fc);
+
 // ---- tSYS2-A THE FIELD SELECTION MARKER (D43 item 2; MEASURED law,
 // docs/re/_wip_tSYS2A.md F3/F4b/F6) ----------------------------------------
 // The vendor marks the SELECTED system object with a 1-px PURE-WHITE (255,

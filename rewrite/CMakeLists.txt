@@ -191,6 +191,7 @@ add_executable(run_tests
   tests/test_speciesportrait_t441.cpp
   tests/test_sysview_t410.cpp
   tests/test_sysfield_tsysscr2.cpp
+  tests/test_bgstars_tsys2bg.cpp
   tests/test_sundisc_tsysscr7.cpp
   tests/test_rowplanet_tsysscr8.cpp
   tests/test_rowship_tsysscr9h.cpp

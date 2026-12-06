@@ -219,6 +219,98 @@ std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
     return out;
 }
 
+// tSYS2-BG (D43 item 6; docs/re/_wip_tSYS2BG.md F1..F14). The vendor
+// background star-field pass fn 0x1e698, ported per the measured law:
+// every OTHER galaxy star, rotated (star - current) by the camera yaw,
+// projected as PURE RATIOS (the camera-position subtract 0x53324 that the
+// object pass inserts is ABSENT here — F13), classed by camera-space range
+// (rotation-invariant |rel|: thresholds 220/440/660 strategic units, F4),
+// sprite = 4*type + class (F4/F7 = the cos_star.shp 13x4 dot grid), culled
+// at rotated-depth <= 0 (0x1e900) and outside BatModeWnd (0x5caac clip).
+// fc.zs (zoom) is DELIBERATELY UNUSED: the pass body reads the yaw pair
+// 0x4f20/0x4f22 and NEVER the zoom scalars 0x4f16/0x4f1a (F5, grep-proof).
+std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
+                                     int star, const SysFieldCam& fc) {
+    std::vector<BgStar> out;
+    const auto& g = camp.galaxy();
+    if (star < 0 || star >= int(g.stars.size())) return out;
+    const auto& cur = g.stars[size_t(star)];
+    // The port gauge's trig constants (fieldProject's 30-deg gauge, F8/S7;
+    // seam BG-3: the vendor axis map for the star triple is the open G2
+    // seam — the port uses its established x,y = plane, z = height map).
+    // F15 (caught by test bgstars_law_tsys2bg): LITERAL-PINHOLE FORM with
+    // the vendor's SINGLE focal operand (F2: both passes call 0x53374 with
+    // the ONE scale arg [win+0x4e6e], no writer — seam BG-2). Port gauge:
+    // the SAME 30-deg tilt as fieldProject (camera tilted 30 deg below
+    // horizontal, up = (0, sin30, cos30)); f = B*s0 = 766.7 px (the fitted
+    // spine focal, seam BG-2); principal row Hc = H + f*tan30 = 438.2 ANCHORS
+    // THE HORIZON (plane-parallel direction, elevation 0) AT THE OBJECT
+    // GAUGE'S HORIZON ROW H = -4.5 (tSYSSCR-2 fan-law zero crossing): row =
+    // Hc - f*tan(e+30) gives row -4.5 at e=0. SCREEN Y IS DOWN-POSITIVE and
+    // the vertical numerator is +(r.up) with up = (0, sin t, cos t), so the
+    // row is Hc MINUS f*(r.up)/(r.view): stars at elevation e in
+    // (-32.5, +29.3) deg land inside BatModeWnd (rows 7..472); in-plane
+    // stars sit AT the horizon row (off-window top — a camera at plane
+    // height sees every in-plane direction at its horizon). F14's sign was
+    // inverted (its field came out empty in the fixture test); its
+    // two-focal form contradicted the vendor's one-operand law.
+    constexpr double kCosTh = 0.8660254037844387;   // cos 30
+    constexpr double kSinTh = 0.5;                  // sin 30
+    constexpr double kTanTh = 0.5773502691896257;   // tan 30
+    const double focal = fc.B * fc.s0;              // 766.7 px, ONE focal
+                                                    // both axes (F2/BG-2)
+    const double centreRow = fc.H + focal * kTanTh; // 438.2 view-axis row
+    const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
+    for (size_t si = 0; si < g.stars.size(); ++si) {
+        if (int(si) == star) continue;  // 0x53018 all-zero cull: the current
+                                        // star (the sun) is never in its own
+                                        // background field (250/250 probe2).
+                                        // MUTATION NOTE: removing this cull
+                                        // is EQUIVALENT in the port (the
+                                        // zero vector fails the depth>0 gate
+                                        // anyway) — the pin below therefore
+                                        // guards the DEPTH gate too.
+        const auto& s = g.stars[si];
+        const double dx = double(s.x) - cur.x, dy = double(s.y) - cur.y,
+                   dz = double(s.z) - cur.z;
+        // RANGE CLASS (0x1e959..0x1e9c8): d = |rel| (rotation-invariant),
+        // v = round(d - 440): v>220 -> 0, 0<v<=220 -> 1, -220<v<=0 -> 2,
+        // v<=-220 -> 3 (F4 ladder; probe2: all four classes live).
+        const double d = std::sqrt(dx * dx + dy * dy + dz * dz);
+        const long v = std::lround(d - 440.0);
+        const int cls = v > 220 ? 0 : (v > 0 ? 1 : (v > -220 ? 2 : 3));
+        // CAMERA ROTATION (0x530b4, pure 3x3 no translation): yaw about the
+        // vertical, same convention as systemOrbits/systemLaneDrops.
+        const double Xp = dx * ca - dy * sa;
+        const double Yp = dx * sa + dy * ca;
+        // Pinhole WITHOUT camera standoff (F13/F15): both screen axes are
+        // PURE RATIOS, so the strategic-unit scale cancels and ZOOM CANNOT
+        // ENTER (D43-6). Camera at the current star tilted 30 deg below
+        // horizontal: depth = r.view (view = (0, cos t, -sin t)), vertical
+        // numerator r.up (up = (0, sin t, cos t)); row = Hc - f*up/depth
+        // (screen y DOWN-positive, F15 — F14's sign was inverted).
+        const double depth = Yp * kCosTh - dz * kSinTh;
+        if (depth <= 1e-9) continue;    // 0x1e900: draw only if z > 0
+        const double up = Yp * kSinTh + dz * kCosTh;
+        const double px = fc.cx + focal * Xp / depth;
+        const double py = centreRow - focal * up / depth;
+        const int ix = int(std::lround(px)), iy = int(std::lround(py));
+        // Window clip (0x5caac clips per-record to the window rect).
+        if (ix < kBatModeWnd.x0 || ix > kBatModeWnd.x1 ||
+            iy < kBatModeWnd.y0 || iy > kBatModeWnd.y1)
+            continue;
+        BgStar b;
+        b.pos = Pt{ix, iy};
+        b.starIdx = int(si);
+        b.type = s.type;
+        b.cls = cls;
+        b.rec = 4 * s.type + cls;       // 0x1e97b + 0x1e786 (t200 law)
+        b.blips = !(b.rec >= 40 && b.rec <= 51);  // dims-zero records
+        out.push_back(b);               // (types 10..12) blit NOTHING
+    }
+    return out;
+}
+
 // tSYS2-A (D43 item 2): row band hit inside BatListWnd — see sysview.h for
 // the witness citations (band i = [142+84i, 142+84(i+1)); witness clicks
 // (543,250)/(543,268) both land in band 1 = the row-1 record in both the

@@ -458,6 +458,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 "16battle.shp", "suns.shp", "resring.shp",
                                 "restree.shp", "16battle.tmp"};
     ascend::formats::ShapeLibrary kLibs[11];
+    // tSYS2-BG (D43 item 6): the BACKGROUND STAR FIELD sprite library =
+    // cos_star.shp ("STAR_SHAPES", windows.txt:208; 55 records, first 52 =
+    // 13 star types x 4 distance classes of dots, docs/re/_wip_tSYS2BG.md
+    // F7). Same file the new-game preview loads (title.cpp t200 law).
+    ascend::formats::ShapeLibrary cosStarBgLib;
+    {
+        std::string serr;
+        if (!cosStarBgLib.load(
+                dataRoot + "/extracted/ascend01/data/cos_star.shp", &serr))
+            std::printf("ui sysview cos_star refused: %s\n", serr.c_str());
+        std::fflush(stdout);
+    }
     for (int i = 0; i < 11; i++) {
         std::string lerr;
         if (!kLibs[i].load(dataRoot + "/extracted/ascend01/data/" + kLibFiles[i],
@@ -4172,6 +4184,37 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     kBatModeWnd.y1 - kBatModeWnd.y0 + 1};
                         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
                         SDL_RenderFillRect(ren, &bf);
+                    }
+                    // tSYS2-BG (D43 item 6; docs/re/_wip_tSYS2BG.md F1..F14):
+                    // THE DECORATIVE BACKGROUND STAR FIELD. Vendor frame
+                    // painter 0x1d85d calls the background pass 0x1e698 as
+                    // LAYER 3 — after the fill, BEFORE the object lists — so
+                    // it paints here, ahead of the grid/lanes/sun. Every
+                    // OTHER galaxy star (no visibility test, F12) as a
+                    // cos_star dot 4*type+class, rotated by yaw and NEVER
+                    // scaled by zoom (the pass reads the yaw pair 0x4f20/
+                    // 0x4f22 and zero times the zoom scalars — F5). Sprite
+                    // art is the vendor's own STAR_SHAPES library; where a
+                    // record is dims-zero (types 10..12, t200) the vendor
+                    // blit walks zero rows = draws NOTHING, so we draw
+                    // nothing there either; where the library is missing we
+                    // fall back to the port's per-type tint dimmed by the
+                    // distance class (no invented art).
+                    for (const auto& bg : systemBackground(camp, selected,
+                                                           systemCam)) {
+                        if (bg.blips && cosStarBgLib.count() > bg.rec &&
+                            blitShape(ren, cosStarBgLib, bg.rec, bg.pos.x - 1,
+                                      bg.pos.y - 1))
+                            continue;
+                        if (!bg.blips) continue;   // dims-zero record: NOTHING
+                        const RGB tint = neutralTint(bg.type);
+                        const uint8_t dim = uint8_t(60 + 65 * bg.cls);
+                        SDL_SetRenderDrawColor(ren, uint8_t(tint.r * dim / 255),
+                                               uint8_t(tint.g * dim / 255),
+                                               uint8_t(tint.b * dim / 255),
+                                               255);
+                        SDL_Rect dq{bg.pos.x - 1, bg.pos.y - 1, 2, 2};
+                        SDL_RenderFillRect(ren, &dq);
                     }
                     if (gridOn) {
                         // tSYSSCR-2 MEASURED FIELD [docs/re/_wip_tSYSSCR2.md
