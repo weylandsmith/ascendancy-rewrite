@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-05T14:30
+updated: 2026-12-05T21:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,39 +233,100 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYSSCR-7C SUN-AS-OBJECT (D43 item 3; ORDERING: tSYS2-DETAIL LANDED
-2026-12-05 — see the LANDED block below — so D43 item 3 is the head of the
-queue.)
-THE TASK: the vendor system field draws the SUN as an OBJECT on the grid with
-a grid line under it, and the planets ORBIT it; the port draws the sun as a
-fixed header disc only. RE the law from the tSYSSCR-7/8 banked material + the
-t338 capture (no new capture needed): where the sun sits on the grid plane,
-what grid line/dash it carries, and the planet orbit geometry coupling (the
-port already has systemCam/systemOrbits — the defect is the SUN object + its
-grid line, per D43 user wording "sun-as-object with grid line + planets orbit
-it"). THEN the rest of D43 in user order: (4) star lanes + red enemy links
-NOT DRAWN; (5) rotate/zoom LATCH ->
+NEXT tSYS2-LANES (D43 item 4; ORDERING: tSYS2-SUN LANDED 2026-12-05 and it
+MEASURED THE LANE RECORDS ALREADY — the stride-39 pool ds:0x16147
+count ds:0x177d3=58, FUN_00028fc0 loop 2, kind-1 LINE items, 58/58 endpoints
+resolve to STAR RECORD addresses (record base = star name - 0x1c; Icarus
+lanes = Vega/Pulveran/Willy) — so item 4 starts from banked structure, not
+from zero. D43 items 5/6 follow, then tPLN2-*, then tRES2-*.)
+THE TASK: the vendor draws STAR LANES as the two DIAGONAL yellow streaks in
+the t338 field (F3: left streak screen (141,177)->(145,265), right
+(397,219)->(393,278); kind-1 projector arm 0x285fa projects BOTH endpoints
+[p]+8 through pinhole 0x53374 and draws the LINE) and RED enemy links; the
+port draws NEITHER. RE FROM BANKED MATERIAL (no new capture): (a) the lane
+ENDPOINT law — the stride-39 record holds cached floats at +8..+0x10 and
++0x14..+0x1c that are EXACT NEGATIONS of each other in a +-1845 space, NOT
+the +-440 strategic xyz space (tSYS2SUN F5): find the producer that fills
+those floats (grep writers of the pool record +8 in work/r331_disasm.txt;
+the two endpoints are the two END SYSTEMS' projected/anchored points, so the
+producer must map star xyz -> the lane space) and the ds:0x89324 mask gate
+(reads 0x00 in 56.sav while TWO lanes are visible — writer 0x21aa6
+dl=1<<(race|0xff); reconcile read-vs-visible, the mask likely selects the
+PLAYER's lane subset); (b) lane COLOUR law — yellow pal144 for non-hostile
+links, RED for enemy links (user wording "red (enemy) links"): find the
+colour selector in the kind-1 draw path (FUN_000284bc arm 0x285fa -> the
+line-draw call) and the relation input; (c) PORT: draw lanes in ui.cpp
+system-view field between the grid and the bodies, endpoints from the port's
+own lane/star data projected through systemCam, colour from the relation
+state the port already models; pins + mutation. NAMED SEAM LEFT BY
+tSYS2-SUN (do NOT invent): the per-PLANET field-position law — the vendor
+planet stalks exist but the orbit-pair-minus-star hypothesis is REFUTED
+(probe6 angle spread 247 deg at every save); the port's golden-angle spiral
+stays until a producer is found (candidates: writers of the stride-39 pool
++8 floats, or a per-star planet-position table).
+REST OF THE D43 QUEUE (carry text, user order): (5) rotate/zoom LATCH ->
 hold-not-latch (same law family as the research scroll fix); (6) decorative
 background art that ROTATES with the system, UNAFFECTED by zoom (RE the art
-source + rotation coupling, no approximation).
-THEN tPLN2-* (planet screen, all five D43 items): (1) clicking an EXISTING
-STRUCTURE describes the STRUCTURE, not the square under it, and Abandon must
-work (console says "ui planet popup refused Abandon (no model)"); (2) hover
-greys the tile, and a selected project shows a greyed-out OUTLINE of the
-structure on the tile; (3) orbital ship project draws MISSILE BASE art — wrong
-record; (4) Xeno Archeological Dig is offered ORBITAL but is a PLANET project
-gated on Xenoarchaeological Ruins present; (5) choosing Ship opens the
-SHIPBUILDER screen.
-THEN tRES2-* (research, all three D43 items): (1) completions sometimes notify
-NOT AT ALL and research sits idle — hole in the tRESEARCH-EVENT notice path;
-(2) tree connector lines vanish as circles scroll off + spurious straight-down
-lines touching circle tops; (3) CHAMACHI ABILITY (finish current project in
-one day) does not work — RE the ability law.
-DEMOTED (do NOT run before all D43 rows): tADJ-AI-ONSET offline census — an
-honest-negative nicety; user-reported defects outrank it (standing rule).
+source + rotation coupling, no approximation). THEN tPLN2-* (planet screen,
+all five D43 items): (1) clicking an EXISTING STRUCTURE describes the
+STRUCTURE, not the square under it, and Abandon must work (console says "ui
+planet popup refused Abandon (no model)"); (2) hover greys the tile, and a
+selected project shows a greyed-out OUTLINE of the structure on the tile;
+(3) orbital ship project draws MISSILE BASE art — wrong record; (4) Xeno
+Archeological Dig is offered ORBITAL but is a PLANET project gated on
+Xenoarchaeological Ruins present; (5) choosing Ship opens the SHIPBUILDER
+screen. THEN tRES2-* (research, all three D43 items): (1) completions
+sometimes notify NOT AT ALL and research sits idle — hole in the
+tRESEARCH-EVENT notice path; (2) tree connector lines vanish as circles
+scroll off + spurious straight-down lines touching circle tops; (3) CHAMACHI
+ABILITY (finish current project in one day) does not work — RE the ability
+law. DEMOTED (do NOT run before all D43 rows): tADJ-AI-ONSET offline census.
 Standing laws: RE over approximation; user defects close only by
 reproduction+fix+pin, never by blaming the reporter; commit subjects
 human-readable per TASK_CONTRACT step (e).
+
+LANDED tSYS2-SUN 2026-12-05 (D43 item 3 SUN-AS-OBJECT MEASURED + SUN STALK
+PORTED; docs/re/_wip_tSYS2SUN.md F0-F6 + scripts tSYS2sun_probe1..9.py;
+OQ-SYSSCR D43-3 slice MEASURED, row stays OPEN on its other seams + the two
+NEW named seams below).
+SITTING CHECK FIRST: live-timeline tail-scan 847 recs max turn 1086 = the
+ring banked max, no USER: line after D11 — no new sitting, assignment stood.
+MEASURED (t338 capture 10_state16_screen.png + its OWN save 56.sav
+per state_hist.json; star in the header = Icarus, 6-glyph name ink x515..546):
+- THE SUN IS AN OBJECT ON THE PLANE: column x236 carries 69 PURE pal144
+  (211,255,8) stalk px y248..322; neighbours x233..235/237..239 hold ONLY
+  warm disc colours; the stalk foot projects through the F9 camera law to
+  plane (-0.13,-0.11) = THE DISC CENTRE (0,0); first stalk px sits 10 px
+  BELOW the core row 237.4 -> draw order stalk UNDER disc. The port drew
+  glow circles with NO stalk — FIXED (ui.cpp dropline
+  fieldProject(0,0,0)->sun, pal144, BEFORE the glow circles; pin
+  sysview_sunstalk_wiring_tsys2sun, MUTATION 2/2 CAUGHT: stalk-removed and
+  glow-before-stalk order swap; restore md5-verified; suite 782/0).
+- ORBIT-PAIR HYPOTHESIS FOR PLANET FIELD POSITIONS REFUTED (honest negative):
+  (orbit pair - star_xy) from 56.sav fits the vertical stalk bottoms with
+  angle spread 247 deg at EVERY save of the t338 bank (no single yaw; scale
+  0.00594+-0.0006) — the planet stalk feet are NOT the galacto-centric orbit
+  pair minus star position. PLANET FIELD-POSITION LAW = NAMED OPEN SEAM (the
+  port's golden-angle spiral stays, explicitly named, NOT vendor law).
+- STRIDE-39 POOL ds:0x16147 (count ds:0x177d3=58, FUN_00028fc0 loop 2 kind-1
+  LINE items, projector arm 0x285fa projects BOTH [p]+8 points through
+  pinhole 0x53374) = STAR-LANE RECORDS: 58/58 endpoint u32s resolve to star
+  record addresses (record base = star NAME - 0x1c; rec0 = Vega<->Icarus;
+  Icarus lanes also Pulveran + Willy); cached endpoint floats +8..+0x10 /
+  +0x14..+0x1c are EXACT NEGATIONS in a +-1845 space (NOT the +-440
+  strategic xyz space); mask byte +0x20 bit0 set 49/58, gate ds:0x89324
+  reads 0x00 in 56.sav (writer 0x21aa6 dl=1<<(race|0xff)) — read-vs-visible
+  unreconciled, NAMED for tSYS2-LANES (the two visible diagonal streaks in
+  the capture ARE the kind-1 lane lines — D43 item 4 corroborated in the
+  same capture).
+- Pointer-law pitfall banked: pool pointer VALUES are MEMBER-space
+  (0x255bc5-class, use value AS-IS), NOT guest-physical +0x88 (t298 law
+  applies to ds-segment values; the pool holds member indices) — probe9
+  0/58 -> 58/58 by fixing this.
+SUITE 782/0 (781 + the new pin). GATE + LEDGER: see commit. NO OQ ROW CLOSED
+(OQ-SYSSCR stays OPEN: S1 device faces, My^Items glyph, ship-detail k11
+witness, detail-row art/grey-state, + NEW per-planet field-position seam +
+star-lane endpoint/mask/colour seam (D43-4, the NEXT ACTION)).
 
 LANDED tSYS2-DETAIL 2026-12-05 (D43 item 2 RESIDUE OBJECT-DETAIL PANEL
 MEASURED + PORTED; docs/re/_wip_tSYS2DETAIL.md F1-F14; OQ-SYSSCR S3-detail

@@ -578,3 +578,35 @@ TEST(sysview_rail_frame_wiring_tsys2frame) {
     CHECK(vblk.find("SDL_RenderDrawRect(ren, &vf)") == std::string::npos);
     CHECK(vblk.find("kLane.r") == std::string::npos);
 }
+
+// WIRING PIN tSYS2-SUN (D43 item 3; docs/re/_wip_tSYS2SUN.md F1/F6, t338
+// capture column census x233..239 y230..330): the SUN is an OBJECT standing
+// on the plane at the disc CENTRE (stalk foot plane (-0.13,-0.11) via the
+// F9 camera law) with its OWN 1-px pal144 (211,255,8) dropline under the
+// disc (69 pure stalk px at x236 y248..322; neighbours hold only warm disc
+// colours -> the disc overpaints the stalk top => draw stalk BEFORE disc).
+// The port previously drew glow circles with NO stalk.
+TEST(sysview_sunstalk_wiring_tsys2sun) {
+    std::ifstream f(std::string(ASCENDANCY_SOURCE_DIR) + "/rewrite/src/ui/ui.cpp");
+    std::string src((std::istreambuf_iterator<char>(f)),
+                    std::istreambuf_iterator<char>());
+    CHECK(!f.fail());
+    const size_t sun = src.find("const Pt sun = fieldProject(systemCam, 0.0, 0.0,\n                                                    kSunLiftCells);");
+    CHECK(sun != std::string::npos);
+    if (sun == std::string::npos) return;
+    // (1) the foot projection fieldProject(systemCam, 0, 0, 0) exists and
+    // (2) a pal144 stalk line foot->sun is drawn BEFORE the glow circles
+    // (the stalk-first order is the measured overpaint law).
+    const size_t foot = src.find("fieldProject(systemCam, 0.0, 0.0, 0.0)", sun);
+    CHECK(foot != std::string::npos && foot - sun < 1200);
+    const size_t stalkCol = src.find("SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);", sun);
+    const size_t stalkLine = src.find("SDL_RenderDrawLine(ren, sunFoot.x, sunFoot.y, sun.x, sun.y);", sun);
+    const size_t glow = src.find("filledCircle(ren, sun.x, sun.y, 12)", sun);
+    CHECK(stalkCol != std::string::npos);
+    CHECK(stalkLine != std::string::npos);
+    CHECK(glow != std::string::npos);
+    if (stalkCol == std::string::npos || stalkLine == std::string::npos ||
+        glow == std::string::npos) return;
+    CHECK(stalkCol < stalkLine);
+    CHECK(stalkLine < glow);   // stalk UNDER the disc (t338 overpaint law)
+}

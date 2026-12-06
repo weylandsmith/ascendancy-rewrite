@@ -4229,6 +4229,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     {
                         const Pt sun = fieldProject(systemCam, 0.0, 0.0,
                                                     kSunLiftCells);
+                        // tSYS2-SUN (D43 item 3; docs/re/_wip_tSYS2SUN.md F1
+                        // +F6, t338 capture column census x233..239 y230..330):
+                        // the SUN IS AN OBJECT — it stands on the plane at the
+                        // disc CENTRE (its stalk foot measures plane
+                        // (-0.13,-0.11) through the tSYSSCR-2 F9 camera law)
+                        // and carries its OWN 1-px pal144 (211,255,8) dropline
+                        // from the disc down to that foot: 69 pure stalk px
+                        // at x236 y248..322, neighbours x233..235/237..239
+                        // hold only warm disc colours. Draw order: stalk
+                        // UNDER the disc (first stalk px sits 10 px below the
+                        // core row 237.4 — the disc overpaints the top).
+                        // The port drew glow circles with NO stalk: fixed.
+                        const Pt sunFoot = fieldProject(systemCam, 0.0, 0.0, 0.0);
+                        SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);
+                        SDL_RenderDrawLine(ren, sunFoot.x, sunFoot.y, sun.x, sun.y);
                         if (sun.y >= kBatModeWnd.y0 && sun.y <= kBatModeWnd.y1) {
                             SDL_SetRenderDrawColor(ren, 97, 36, 24, 255);
                             filledCircle(ren, sun.x, sun.y, 12);
