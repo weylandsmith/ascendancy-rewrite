@@ -451,6 +451,44 @@ int orbitalSlotItem(const ascend::game::Campaign& camp, int star, int k) {
     return -1;
 }
 
+SurfaceHover planetSurfaceHover(const ascend::game::Campaign& camp, int star,
+                                Pt p, int pendingItem) {
+    // tPLN2-2 (docs/re/_wip_tPLN2-2.md T3..T7). Hover WRITE law 0x3ac02 +
+    // paint GATES 0x3c2f3/0x3be53/0x3ba72 reduce to: a cell is reported iff
+    // the mouse hits it, the cell is EMPTY (all three paint gates test the
+    // cell item byte == 0xff), and the foreign-planet guard passes.
+    SurfaceHover out;
+    if (star < 0 || star >= int(camp.galaxy().stars.size())) return out;
+    const auto& ps = camp.planetAt(star);
+    const int size = ascend::game::Campaign::sizeClassFor(ps.surfaceCells);
+    if (size < 0) return out;
+    // Hit-test: the vendor 0x3a880 tests the ORBITAL RECT first (x in
+    // (13,152] y in (119,469]), then the surface ellipse-map 0x3a820 ->
+    // 0x395c4. The port's surface hit is the diamond lattice test
+    // tileHitFor (edge-to-edge diamonds, unique strict hit).
+    const int cell = tileHitFor(camp.terrainTables(), size, ps.surfaceCells, p);
+    if (cell < 0 || cell >= ps.surfaceCells) return out;
+    // Cell EMPTY gate (paint gates 0x3baa8 / 0x3c303 / 0x3be71: cell item
+    // byte == 0xff; occupied cells draw NOTHING for hover — seam TPLN2-2a).
+    for (int oc : ps.itemCells)
+        if (oc == cell) return out;
+    // FOREIGN-PLANET GUARD (0x3ac02): hover survives on a foreign planet
+    // only in Create-Colony mode (+0xab == 5) or on a player-OWNED ship cell
+    // (item 0x17). Port: PlanetState items carry no per-item owner (SEAM
+    // TPLN2-2d), and ship cells are occupied so the empty-gate already
+    // rejects them -> the Create-Colony exemption is the only live leg.
+    if (camp.starOwner(star) != ascend::game::kPlayer && pendingItem != 5)
+        return out;
+    out.cell = cell;
+    // GHOST GATE (prologue 0x3ba72): pending item (+0xab != 0xff) AND the
+    // placement checker 0x3830c(world, cell, item) returns != 0 (its -1 =
+    // legal; port polarity: placementBlock None == 0x3830c -1).
+    if (pendingItem >= 0 &&
+        placementBlock(camp, star, pendingItem, cell) == PlacementBlock::None)
+        out.ghost = true;
+    return out;
+}
+
 int shipShapeFileNum(int item, int specnum) {
     // 0x3c888 `cmp byte,0x17` -> 0x3c88e swaps the shape word for the Ship
     // item; every other item falls through with the planitem default (the

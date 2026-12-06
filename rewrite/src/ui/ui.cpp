@@ -3351,18 +3351,79 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             const Pt d = structureBlitPos(c, sr.left, sr.top);
                             blitShape(ren, planitemLib, item, d.x, d.y);
                         }
-                    // Selected tile: bright outline (port affordance — the
-                    // vendor PLSQUARE cell-select, ln1520).
-                    if (planetCell >= 0) {
-                        int row = 0, col = 0;
-                        if (gridRowCol(ptt, psize, psv.surfaceCells, planetCell,
-                                       &row, &col)) {
-                            const Pt c = tileCenter(psize, row, col);
-                            SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
-                            SDL_RenderDrawLine(ren, c.x - 34, c.y, c.x, c.y - 17);
-                            SDL_RenderDrawLine(ren, c.x, c.y - 17, c.x + 34, c.y);
-                            SDL_RenderDrawLine(ren, c.x + 34, c.y, c.x, c.y + 17);
-                            SDL_RenderDrawLine(ren, c.x, c.y + 17, c.x - 34, c.y);
+                    // tPLN2-2: THE VENDOR HOVER LAW (replaces the t418b white
+                    // click-diamond affordance). PLANETALLOC msg 7 (0x3ac02)
+                    // tracks the mouse into widget +0xac; the paint fn 0x3b96c
+                    // then draws on the HOVERED EMPTY cell (helper
+                    // planetSurfaceHover = hit-test + empty gate + foreign-
+                    // planet guard, docs/re/_wip_tPLN2-2.md T3..T7):
+                    //  * NO pick pending (+0xab == 0xff): pal-150 OUTLINE at
+                    //    the full cell corners (0x3be53, four 0x5bf71 lines
+                    //    colour 0x96) + pal-150 FILL iff the checker says the
+                    //    empty cell is buildable (0x3c2f3 gate
+                    //    0x3830c(cell,0xff) == -1 == tileOverlayInset).
+                    //    THE USER'S "hover greys the tile".
+                    //  * Pick pending: the item's OWN planitem sprite blitted
+                    //    PLAIN (0x3c176..0x3c1ab, no tint) at the cell-top
+                    //    anchor iff placementBlock None — "a selected project
+                    //    shows a greyed-out OUTLINE of the structure" (the
+                    //    planitem glyphs ARE outline-style art over the dark
+                    //    tile). Fill/outline and ghost are mutually exclusive
+                    //    (gates +0xab==0xff vs !=0xff).
+                    // Hover FROZEN while a popup/list is open (vendor +0x35
+                    // gate at 0x3abb2: msg 7 defers while a child popup owns).
+                    if (planetPopup.empty() && !projectOpen) {
+                        int hmx = 0, hmy = 0;
+                        SDL_GetMouseState(&hmx, &hmy);
+                        const auto hov = ascend::ui::planetSurfaceHover(
+                            camp, planetStar, Pt{hmx, hmy}, planetPick);
+                        if (hov.cell >= 0) {
+                            int hrow = 0, hcol = 0;
+                            if (gridRowCol(ptt, psize, psv.surfaceCells,
+                                           hov.cell, &hrow, &hcol)) {
+                                const Pt hc = tileCenter(psize, hrow, hcol);
+                                if (planetPick < 0) {
+                                    const uint32_t ga =
+                                        chromePaletteArgb(150);
+                                    SDL_SetRenderDrawColor(
+                                        ren, (ga >> 16) & 0xFF,
+                                        (ga >> 8) & 0xFF, ga & 0xFF, 255);
+                                    if (tileOverlayInset(camp, planetStar,
+                                                         hov.cell)) {
+                                        // Solid pal-150 diamond, full corners
+                                        // (0x3c2f3 fill at esp+0x260..0x2b8,
+                                        // colour word 0x960000 at 0x3c274).
+                                        for (int dy = -17; dy <= 17; ++dy) {
+                                            const int span =
+                                                34 * (17 - std::abs(dy)) / 17;
+                                            SDL_RenderDrawLine(
+                                                ren, hc.x - span, hc.y + dy,
+                                                hc.x + span, hc.y + dy);
+                                        }
+                                    }
+                                    SDL_RenderDrawLine(ren, hc.x - 34, hc.y,
+                                                       hc.x, hc.y - 17);
+                                    SDL_RenderDrawLine(ren, hc.x, hc.y - 17,
+                                                       hc.x + 34, hc.y);
+                                    SDL_RenderDrawLine(ren, hc.x + 34, hc.y,
+                                                       hc.x, hc.y + 17);
+                                    SDL_RenderDrawLine(ren, hc.x, hc.y + 17,
+                                                       hc.x - 34, hc.y);
+                                }
+                                if (hov.ghost && planetPick >= 0 &&
+                                    planetPick < 40 &&
+                                    planitemLib.count() == 40) {
+                                    // Plain blit, same anchor law as the
+                                    // placed-art pass above (0x3c13e pushes
+                                    // the SAME V0 corner esp+0x264/0x260).
+                                    const auto& gr =
+                                        planitemLib.record(planetPick);
+                                    const Pt gd = structureBlitPos(
+                                        hc, gr.left, gr.top);
+                                    blitShape(ren, planitemLib, planetPick,
+                                              gd.x, gd.y);
+                                }
+                            }
                         }
                     }
                 }

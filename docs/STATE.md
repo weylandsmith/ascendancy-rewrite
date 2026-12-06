@@ -233,41 +233,86 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPLN2-2 (D43 planet-screen item 2, the user's next planet-screen defect;
-docs/DECISIONS.md D43 planet list item 2: "hover greys the tile, and a
-selected project shows a greyed-out OUTLINE of the structure on the tile").
-ORDERING: tPLN2-1 LANDED 2026-12-06 (LANDED block below) — the Abandon half
-is measured+ported+pinned, and the "describe the STRUCTURE" half is CLOSED
-REFUTED (the vendor popup names the structure ONLY in the "Automated <name>
-on <type> Square" line; fn 0x3db80 SQUARE case, docs/re/_wip_tPLN2-1.md P8);
-so the next user-visible planet defect is item 2. Items 3 (orbital ship
-project draws MISSILE BASE art - wrong record), 4 (Xeno Dig offered orbital
-instead of planet-gated-on-ruins) and 5 (Ship pick must open the SHIPBUILDER)
-stay queued behind it in the user's own order. Seam G3 (lane+0x23 bit0 clear
+NEXT tPLN2-3 (D43 planet-screen item 3, the user's own next defect: "orbital
+ship project draws MISSILE BASE art — wrong record").
+ORDERING: tPLN2-2 LANDED 2026-12-06 (LANDED block below) — the planet-screen
+hover/grey/ghost law is measured, ported, pinned (suite 800/0, mutation 3/3);
+items 4 (Xeno Dig offered orbital instead of planet-gated-on-ruins) and 5
+(Ship pick must open the SHIPBUILDER) stay queued behind item 3 in the user's
+own order. The Automate-button model (governor-set order 0x38840 mode 2,
+handler 0x3da8e mapped in _wip_tPLN2-1 P3b) stays a SMALL follow-on candidate,
+queue as tPLN2-4 unless item 3 lands early. Seam G3 (lane+0x23 bit0 clear
 site) and tSYS2-BG seams BG-2/BG-3 remain SECONDARY (named, no user-visible
-defect). Automate-button model (governor-set order 0x38840 mode 2, handler
-0x3da8e already mapped in _wip_tPLN2-1 P3b) is a SMALL follow-on candidate
-for the same file area - fold it into tPLN2-2 ONLY if the hover work lands
-first; otherwise queue as tPLN2-3.
+defect).
 THE TASK:
-(a) RE the vendor planet-window HOVER law: find where the planet window's
-    tile-grid widget (PLSQUARE family, windows.txt ln1519 X0 152 Y0 120)
-    reacts to MOUSE-MOVE (msg 2 paint vs msg 6/7 move handlers - fn 0x3d2fe's
-    vtable 0x5e50 msg legs 0x3d800/0x3d7b5 are unread; the tile-grid owner
-    window proc is the parent at 0x3d240's owner), and MEASURE: (i) does a
-    hovered tile grey (which palette/blend, which rect), (ii) what draws the
-    greyed-out OUTLINE of the SELECTED project on a tile while a build pick
-    is pending (the port's t418b tile-select outline is the starting point -
-    determine whether the vendor draws an item ART silhouette greyed, an
-    outline box, or both, and what gates it on pick-pending).
-(b) PORT per measurement + PIN with mutation proof; suite green (795
+(a) RE the orbital-slot item ART law: the paint loop 2 leg 0x3c546..0x3c5d7
+    draws the OCCUPIED orbital slot's item via the 0x3c8b0 selector — banked
+    reading (docs/re/_wip_tPLV2.md + _wip_tPF4.md P4/P6): 0x3c8b0 defaults to
+    WORD ds:0x6fd80 (= planitem.shp lib 30) with selector == the cell's item
+    byte, and ONLY item 0x17 Ship swaps to race lib ds:0x6fd60[race] rec 0.
+    tPF-4 CLOSED AT BYTES that 0x3c8b0 has NO item-23 branch (only 0x3c84c,
+    the tile/list producer, swaps the race table) — yet the USER SEES MISSILE
+    BASE art on an orbital ship slot. MEASURE: (i) what item byte the vendor
+    actually stores in the CELL SLOT for an orbital ship (save-RAM cell slot
+    array world+0x10 stride 4, byte1 = item; check a banked save with an
+    orbital ship — the slot may store 23 while the ART comes from elsewhere,
+    or the slot may store a different id than the port's itemCells keeps);
+    (ii) whether the orbital leg reads a DIFFERENT selector for ships after
+    all (re-read 0x3c546..0x3c5d7 end-to-end, every call in the leg, not just
+    the 0x3c8b0 hop); (iii) the port side: orbitalSlotItem (planetview.cpp
+    ~line 444) returns ps.items[i] and ui.cpp blits planitemLib.record(item) —
+    find where "MISSILE BASE" (planitem record index?) enters for a ship.
+    The tPF4-B seam note (selector = the item-record SUB-TABLE byte
+    [rec+0x10]+4*idx+1, else byte[0]&8, NOT the raw item) is the PRIME
+    SUSPECT — measure it against planitem records + a save with an orbital
+    ship.
+(b) PORT per measurement + PIN with mutation proof; suite green (800
     baseline).
-DO NOT re-litigate D43 system-screen items 1-6 or tPLN2-1 (closed; law docs
-docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md and
-docs/re/_wip_tPLN2-1.md).
-DO NOT re-run tSYS2lanes probes 1-6, tSYS2sun probes 1-9, or tSYS2bg probes
-1-4 (scripts/reproduce them).
+DO NOT re-litigate D43 system-screen items 1-6, tPLN2-1, or tPLN2-2 (closed;
+law docs docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md,
+docs/re/_wip_tPLN2-1.md, docs/re/_wip_tPLN2-2.md T1..T8).
+DO NOT re-run tSYS2lanes probes 1-6, tSYS2sun probes 1-9, tSYS2bg probes 1-4,
+or the tPLN2-2 mutation set (scripts reproduce them; the hover law is pinned
+by rewrite/tests/test_hover_tpln2.cpp).
+DO NOT re-derive the PLANETALLOC widget map (class factory 0x56e13, vtable
+0x5e1c = [ctor 0x3a76c, 0x30d08, msg 0x3aa08, paint 0x3b96c, 0x311b8,
+0x3ca80], PLSQUARE TYPE 14 vtable 0x5e50; data-seg pointer law file =
+0x82bb0 + X) — all in _wip_tPLN2-2.md T1.
 
+LANDED tPLN2-2 2026-12-06 (D43 PLANET ITEM 2: HOVER GREYS THE TILE +
+SELECTED PROJECT SHOWS ITS OUTLINE; docs/re/_wip_tPLN2-2.md T1..T8; suite
+800/0 incl. pins hover_*_tpln2 x5; mutation 3/3 CAUGHT: guard->false,
+ghost-gate placementBlock->true, empty-gate dead). THE LAW: the tile grid is
+the PLANETALLOC window TYPE 7 (vtable 0x5e1c; msg handler 0x3aa08, paint
+0x3b96c — NOT the PLSQUARE popup TYPE 14/0x5e50). MSG 7 HOVER WRITE 0x3ac02:
+hit-test 0x3a880 (orbital rect x(13,152] y(119,469] pitch 70 FIRST, else the
+surface ellipse 0x3a820 -> mask map 0x395c4) -> widget +0xac; guards: FOREIGN
+planet (world+0x57 != player) kills the hover unless mode +0xab==5
+(Create-Colony, set by parent msg-0x32 param 0xc at 0x3b600) or the cell holds
+own ship 0x17; hover FROZEN while a child popup owns (+0x35 gate 0x3abb2);
+msg 6 leave clears +0xab/+0xae. PAINT 0x3b96c PER-CELL GATES (all three
+require the cell EMPTY, item byte 0xff): (1) no-pick (+0xab==0xff) -> pal-150
+FULL-corner OUTLINE 0x3be53 + pal-150 diamond FILL 0x3c2f3 gated on checker
+0x3830c(cell,0xff)==-1 (the SAME predicate as the tile-overlay inset; fill
+colour word 0x960000 at 0x3c274 -> vertex +8 -> 0x61803); (2) pick-pending
+(prologue 0x3ba72: +0xab!=0xff AND empty AND 0x3830c(cell,pending)!=0) ->
+0x3c84c resolves lib (WORD ds:0x6fd80 = planitem; Ship 0x17 -> race lib
+ds:0x6fd60[race] rec 0) and 0x3c176..0x3c1ab BLITS THE ITEM SPRITE PLAIN — NO
+TINT PARAMETER — at the cell-top V0 anchor (same anchor as placed art); THE
+USER'S "greyed-out OUTLINE of the structure" IS THE OUTLINE-STYLE PLANITEM
+GLYPH ART ITSELF; (3) the two branches are MUTUALLY EXCLUSIVE on +0xab. THE
+t418b WHITE CLICK-DIAMOND WAS A CLICK-PINNED APPROXIMATION OF EXACTLY THIS
+HOVER LAW — replaced by planetSurfaceHover (planetview.{h,cpp}) + the paint
+block (hover-frozen-while-popup-open, pal-150 outline+fill no-pick, plain
+planitem ghost on pick); source-pins in test_tileoverlay_tpf3b retargeted
+(c.x -> hc.x, white-diamond-stays-gone pin added). SEAMS TPLN2-2a occupied-
+hover second surface 0x3c033 (ds:0x48c33+0x1500 swap, unported), TPLN2-2c
+ellipse-vs-lattice hit constants (same partition for well-formed grids),
+TPLN2-2d ship-owner hover exemption (no per-item owner in PlanetState).
+LESSON (mutation design): the RockMismatch veto leg is SEED-DEPENDENT (seed
+2024 home planet has NO empty rock cell — mutation survived the first rock-
+based test); Terraforming(36)-on-non-barren is the seed-independent veto leg
+for placementBlock-gated pins.
 LANDED tPLN2-1 2026-12-06 (D43 PLANET ITEM 1: THE ABANDON BUTTON WORKS;
 docs/re/_wip_tPLN2-1.md P1..P9; suite 795/0 incl. pins
 abandon_*_tpln2 x5; mutation 4/4 CAUGHT). THE LAW (fn 0x38840 mode 1

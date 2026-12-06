@@ -270,15 +270,23 @@ TEST(tileoverlay_paint_wiring_tpf3b) {
     CHECK(src.find("structureBlitPos(c, sr.left, sr.top)") != std::string::npos);
     // The invented centring of tile art must stay gone.
     CHECK(src.find("c.x - int(sr.width) / 2") == std::string::npos);
-    // tPL-V1g: full-boundary line calls exist ONLY at the selected-tile
-    // affordance (1 site). Statement-anchored on the SDL call (comment-safe:
-    // the deletion note above does not contain this literal).
+    // tPL-V1g: full-boundary line calls exist ONLY at the HOVER affordance
+    // (1 site). tPLN2-2 (docs/re/_wip_tPLN2-2.md T5/T6): the t418b selected-
+    // tile WHITE diamond was the vendor HOVER law (msg 7 -> 0x3ac02 stores
+    // the hovered cell; paint 0x3be53 draws the full-corner outline pal 150
+    // on the hovered EMPTY cell only) — the affordance now keys on the
+    // mouse, not the click, so the literal moved from `c.x` to `hc.x`.
+    // Statement-anchored on the SDL call (comment-safe).
     size_t full_lines = 0;
-    for (size_t p = src.find("SDL_RenderDrawLine(ren, c.x - 34");
+    for (size_t p = src.find("SDL_RenderDrawLine(ren, hc.x - 34");
          p != std::string::npos;
-         p = src.find("SDL_RenderDrawLine(ren, c.x - 34", p + 1))
+         p = src.find("SDL_RenderDrawLine(ren, hc.x - 34", p + 1))
         full_lines++;
     CHECK(full_lines == 1);
+    // tPLN2-2: the WHITE click-diamond must stay gone (the vendor outline is
+    // pal 150, never white 255).
+    CHECK(src.find("SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);\n                            SDL_RenderDrawLine(ren, c.x") ==
+          std::string::npos);
     // The pass-2 class-pen product (tileEdgePaletteIndex feeding a
     // SetRenderDrawColor immediately before a full-boundary line) is gone:
     // tileEdgePaletteIndex survives ONLY inside the pass-3 overlay body.
@@ -320,17 +328,21 @@ TEST(disc_source_fill_tgrey1) {
     CHECK(src.find("planalLibs[trow].decode(psize, discPix)") !=
           std::string::npos);
     // NO per-cell fill anywhere in the painter window: from the disc blit to
-    // the orbital section, the ONLY 'SDL_RenderDrawLine(ren, c.x -' line is
-    // the selected-tile affordance's first edge (the overlay is an edge-set
-    // point pass; tPL-V1g + tGREY-1). An inlined per-cell fill loop re-adds
-    // a second occurrence.
+    // the orbital section, the ONLY 'SDL_RenderDrawLine(ren, hc.x -' line is
+    // the HOVER affordance's first edge (tPLN2-2 renamed c.x -> hc.x when the
+    // affordance became the vendor hover law; the overlay is an edge-set
+    // point pass; tPL-V1g + tGREY-1). The tPLN2-2 HOVER FILL (0x3c2f3 pal-150
+    // diamond) is a HOVERED-CELL-ONLY scanline loop anchored on "hc.x - span"
+    // — a single gated cell, not a per-cell pass — so the pin anchors on the
+    // full-boundary edge literal. An inlined PER-CELL fill re-adds an
+    // occurrence.
     const size_t w0 = src.find("THE PLANET PICTURE under the grid");
     const size_t w1 = src.find("tPL-V2 ORBITAL SLOTS");
     REQUIRE(w0 != std::string::npos && w1 != std::string::npos && w1 > w0);
     size_t cellLines = 0;
-    for (size_t p = src.find("SDL_RenderDrawLine(ren, c.x -", w0);
+    for (size_t p = src.find("SDL_RenderDrawLine(ren, hc.x - 34", w0);
          p != std::string::npos && p < w1;
-         p = src.find("SDL_RenderDrawLine(ren, c.x -", p + 1))
+         p = src.find("SDL_RenderDrawLine(ren, hc.x - 34", p + 1))
         cellLines++;
     CHECK(cellLines == 1);
     // Anti-vacuity: the ramp map still consumes the selected source.

@@ -341,6 +341,37 @@ bool orbitalHoverOutline(const ascend::game::Campaign& camp, int star,
 // The active item occupying ring cell (surfaceCells + k), or -1.
 int orbitalSlotItem(const ascend::game::Campaign& camp, int star, int k);
 
+// ---- tPLN2-2 SURFACE HOVER LAW (docs/re/_wip_tPLN2-2.md T3..T7) ----------
+// The vendor PLANETALLOC window tracks the mouse (msg 7 -> handler 0x3ac02)
+// into widget +0xac (hovered cell) and +0xab (pending build item, 0xff =
+// none); the paint fn 0x3b96c then draws, per cell:
+//  * HOVER FILL (0x3c2f3): hovered==cell AND +0xab==0xff AND cell EMPTY AND
+//    checker 0x3830c(cell, 0xff) == -1 (buildable-empty) -> solid pal-150
+//    diamond at the FULL cell corners (fill BEFORE outline, 0x3c335->0x3be53).
+//  * HOVER OUTLINE (0x3be53): hovered==cell AND +0xab==0xff AND cell EMPTY
+//    -> four lines colour 0x96 (pal 150) at the FULL corners (no
+//    buildability gate on the outline, only on the fill).
+//  * PICK GHOST (0x3c148, prologue 0x3ba72): iff +0xab != 0xff AND cell
+//    EMPTY AND 0x3830c(cell, pending item) != 0 -> the PENDING ITEM'S OWN
+//    planitem sprite (lib WORD ds:0x6fd80 = planitem; Ship 0x17 -> race lib
+//    0x6fd60[race] rec 0) blitted plain (no tint, 0x3c176..0x3c1ab) at the
+//    cell-top anchor. The fill/outline and the ghost are MUTUALLY EXCLUSIVE
+//    (gates +0xab==0xff vs !=0xff). THE USER'S "greyed-out outline of the
+//    structure" IS THE planitem GLYPH ART (outline-style art) over the tile.
+// HOVER GUARDS (0x3ac02): on a FOREIGN planet (world+0x57 owner != player
+// ds:0x7458e) the hover survives ONLY when +0xab == 5 (Create-Colony mode)
+// or the hovered cell holds item 0x17 Ship owned by the player (SEAM
+// TPLN2-2d: PlanetState items carry no per-item owner, so the port exempts
+// only Create-Colony mode). Hover on an OCCUPIED cell paints nothing
+// (every paint gate requires the cell item byte 0xff; the vendor's
+// occupied-hover surface swap 0x3c033 is SEAM TPLN2-2a, unported).
+struct SurfaceHover {
+    int cell = -1;    // hovered EMPTY surface cell (guarded), -1 = none
+    bool ghost = false;  // pending pick legal on this cell (0x3ba72 gate)
+};
+SurfaceHover planetSurfaceHover(const ascend::game::Campaign& camp, int star,
+                                Pt p, int pendingItem);
+
 // ---- tPF-3b TILE-OVERLAY LAW (docs/re/_wip_tPF3.md F8..F11) --------------
 // The surface painter's overlay pass calls the placement checker 0x3830c with
 // ITEM ARG 0xff (mov edx,0xff @0x3c2c7) and picks the diamond SIZE from the

@@ -2236,9 +2236,26 @@ and names the STRUCTURE ONLY inside the "Automated <name> on <type> Square"
 line (getter 0x394d8 item-name at 0x3e08f) — a NON-automated structure is NOT
 named by the vendor popup: the defect text's "describe the STRUCTURE" premise
 is REFUTED for the non-automated case; text-painter y-ladder + getter
-0x56/0x57/0x58 runtime strings = named seams. ROW STAYS OPEN on D43 planet
-items 2-5 (hover grey + project outline; orbital ship-project wrong art record
-(MISSILE BASE); Xeno Dig offered orbital instead of planet-gated-on-ruins;
-Ship pick should open the SHIPBUILDER) + Automate button (no governor-set
-order model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams
-named above.
+0x56/0x57/0x58 runtime strings = named seams. D43 ITEM 2 HOVER+GHOST CLOSED
+AT MEASUREMENT + PORTED tPLN2-2 2026-12-06 (docs/re/_wip_tPLN2-2.md T1..T8):
+the tile grid is the PLANETALLOC window TYPE 7 (class vtable 0x5e1c, msg
+handler 0x3aa08, paint 0x3b96c — NOT the PLSQUARE popup); msg 7 hover writes
++0xac via hit-test 0x3a880 with the foreign-planet guard (survives only in
+Create-Colony mode +0xab==5 or on own ship cells); PAINT LAW per hovered EMPTY
+cell: no-pick -> pal-150 full-corner OUTLINE (0x3be53) + pal-150 diamond FILL
+gated on checker 0x3830c(cell,0xff)==-1 (0x3c2f3, fill colour word 0x960000 at
+0x3c274); pick-pending -> the item's OWN planitem sprite PLAIN blit (0x3c176..
+0x3c1ab, NO tint parameter — the "greyed-out outline" IS the outline-style
+planitem glyph art), gates mutually exclusive on +0xab==0xff; hover FROZEN
+while a child popup owns (+0x35 gate 0x3abb2). PORT: planetSurfaceHover helper
++ paint block replacing the t418b white click-diamond (which was a
+click-pinned approximation of exactly this hover law); suite 800/0 incl. pins
+hover_*_tpln2 x5; mutation 3/3 CAUGHT (guard, ghost-gate, empty-gate; the
+RockMismatch veto leg is SEED-DEPENDENT — seed 2024 home planet has no empty
+rock cell, Terraforming-on-non-barren is the deterministic veto leg). SEAMS
+TPLN2-2a occupied-hover surface swap 0x3c033, TPLN2-2c ellipse-vs-lattice hit
+constants, TPLN2-2d ship-owner hover exemption. ROW STAYS OPEN on D43 planet
+items 3-5 (orbital ship-project wrong art record (MISSILE BASE); Xeno Dig
+offered orbital instead of planet-gated-on-ruins; Ship pick should open the
+SHIPBUILDER) + Automate button (no governor-set order model, still refused) +
+SEAM A1 (0x49d2c internals) + popup-text seams named above.
