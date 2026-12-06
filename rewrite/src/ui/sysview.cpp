@@ -173,6 +173,52 @@ int hitOrbitDot(const std::vector<OrbitDot>& dots, Pt p, int radius) {
     return best;
 }
 
+// tSYS2-LANES-P (D43 item 4; docs/re/_wip_tSYS2LANES.md F14/F15/F16): one
+// dropline per visible lane of `star`. Vendor law (updater 0x1bfa4 kind-3
+// arm 0x1c607 + 0x1c7b4 + colour test 0x1c9a7, renderer 0x1a4f8 0x1a525):
+// line = stub point -> (stub.x, PLANE, stub.z), pal144 iff stub above the
+// plane. Stub = lane DIRECTION at fixed radius (probe4: cached triple =
+// unit(B-A)*(25/22|B-A|+2000) EXACT 58/58 — direction exact, radius is the
+// G2-seam scale; port radius kLaneStubCells from the probe5 solved streak
+// stubs 12.58/13.55 cells). Slot law 0x1d659: direction points from the
+// CURRENT star to the far endpoint. Yaw spins the layout (same law as
+// systemOrbits). Axis map strategic z -> field height = [UNVERIFIED] G2
+// seam, stated explicitly here, never hidden.
+std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
+                                      int star, const SysFieldCam& fc) {
+    std::vector<LaneDrop> out;
+    const auto& g = camp.galaxy();
+    if (star < 0 || star >= int(g.stars.size())) return out;
+    const auto& cur = g.stars[size_t(star)];
+    for (size_t li = 0; li < g.lanes.size(); ++li) {
+        const auto& ln = g.lanes[li];
+        if (ln.a != star && ln.b != star) continue;
+        // Visibility: lane rec+0x20 & viewer mask (F3 56.sav 49/58 witness)
+        // = the port's cited lane-visibility law.
+        if (!camp.laneVisibleTo(int(li), ascend::game::kPlayer)) continue;
+        const int other = ln.a == star ? ln.b : ln.a;
+        if (other < 0 || other >= int(g.stars.size())) continue;
+        const auto& far = g.stars[size_t(other)];
+        double dx = double(far.x) - cur.x, dy = double(far.y) - cur.y,
+               dz = double(far.z) - cur.z;
+        const double n = std::sqrt(dx * dx + dy * dy + dz * dz);
+        if (n < 1e-9) continue;   // degenerate lane: vendor draws nothing
+        dx /= n; dy /= n; dz /= n;
+        // Yaw spins the LAYOUT (systemOrbits law): rotate the horizontal
+        // direction; height component unchanged.
+        const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
+        const double X = (dx * ca - dy * sa) * kLaneStubCells;
+        const double Y = (dx * sa + dy * ca) * kLaneStubCells;
+        const double z = dz * kLaneStubCells;
+        LaneDrop d;
+        d.top = fieldProject(fc, X, Y, z);
+        d.foot = fieldProject(fc, X, Y, 0.0);   // 0x1c7b4: y := PLANE
+        d.abovePlane = z >= 0.0;                // 0x1c9a7 stub.y - plane >= 0
+        out.push_back(d);
+    }
+    return out;
+}
+
 // tSYS2-A (D43 item 2): row band hit inside BatListWnd — see sysview.h for
 // the witness citations (band i = [142+84i, 142+84(i+1)); witness clicks
 // (543,250)/(543,268) both land in band 1 = the row-1 record in both the

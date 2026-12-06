@@ -233,49 +233,90 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-LANES-P (D43 item 4 ROUND 3 = THE PORT; ORDERING: round 2 landed
-2026-12-05 and CLOSED seam G1 BY MEASUREMENT — the t338 yellow streaks ARE
-system-view LANE lines (docs/re/_wip_tSYS2LANES.md F8-F12): producer 0x1d60c
-builds kind-3 items from the lane pointer table (ds:0x43504+0x2c, 8-byte
-endpoint-pair records, endpoint-star xyz at +8), frame updater fn 0x1bfa4
-projects BOTH endpoint stars through the systemCam (0x53324/0x53374 -> item
-+0x25/+0x27 and +0x29/+0x2b) and sets item+0x1f by the depth test (source z
->= cam plane [esp+0x108] -> 0xffffffff), renderer fn 0x1a4f8 draws every item
-a 1-px line pal144 (211,255,8) when +0x1f!=0 else pal114 (0x72). NO red path
-exists in this family — lane+0x23 bits0-1 feed only the config-982
-named-colour table (wnd+0x19c6 via fn 0x1fe20 strcmp) into item+5/7 which
-gate sprite/label, never the line colour; red enemy links belong to the
-cosmos-map 0x29bb0 law only. THE GATE IS OPEN: port now.
-THE TASK (all laws measured; do NOT re-derive — F1-F12 in
-docs/re/_wip_tSYS2LANES.md is the state):
-(a) PORT: in the port's system view (rewrite/src/ui.cpp field renderer), draw
-    a 1-px line between the two endpoint stars of every lane of the current
-    system, both endpoints through the port systemCam (the same projection the
-    sun/planet stalks use), colour pal144 when the source endpoint is on/above
-    the camera depth plane and pal114 below (match the vendor test: source z
-    vs cam z + the [esp+0x108] plane constant — reuse the stalk-projector's
-    depth value; if the port has no depth plane concept, the vendor test
-    reduces to: endpoint z >= camera-relative plane -> pal144).
-    Visibility gate: lane rec+0x20 & viewer mask (round-1 law, 56.sav mask
-    0x01 admits 49/58). Lanes connect the endpoint STARS' field positions —
-    the port currently places planets on a golden-angle spiral (named seam
-    from tSYS2-SUN); draw lanes between the two endpoint stars' CURRENT port
-    positions (whatever they are), NOT invented coordinates: the lane law is
-    endpoint-star-to-endpoint-star regardless of where the port places them.
-(b) WITNESS: against the t338 capture frames (work/r1/playcap bank), census
-    the pal144 streak pixels vs the port's rendered lanes; pin the wiring
-    (sysview_lanes_*_tsys2lanesp) + mutation proof per house standard.
-(c) THEN (same task if context allows, else next iteration): seam G3
-    (lane+0x23 bit0 clear site; writer 0x247f7 in fn 0x2446c, clear site NOT
-    found — check the per-turn event pump next) is secondary.
-DO NOT re-run probes 1-3 (scripts/tSYS2lanes_probe1..3.py reproduce F3/F6/F7
-censuses). The 0x68-ramp blue (1233 px) and red (118 px flat over 0x70..73)
-censuses say chrome, not lanes — do not chase them as lane evidence.
+NEXT tSYS2-ROTATE (D43 item 5: ROTATE/ZOOM LATCH -> HOLD-NOT-LATCH; ORDERING:
+D43-4 LANDED 2026-12-06 round 3 — the system view now draws lane droplines
+(LANDED block below); the user's D43 order continues with item 5. Seam
+G3 (lane+0x23 bit0 CLEAR site; setter 0x247f7 in fn 0x2446c found, clear NOT
+found — check the per-turn event pump next) stays SECONDARY per the D43-4
+assignment text; G2 (strategic->field scale/axis map of the systemCam) is a
+named seam with no user-visible defect attached — do NOT chase it first.)
+THE TASK:
+(a) RE the vendor rotate/zoom INPUT law for the system view (state 16
+    BatModeWnd): buttons BATROTLEFT/BATROTRIGHT msgs 50/51, BATZOOMIN/OUT
+    msgs 54/55 (windows.txt; the port's t416 law says the same SENDMESSAGE
+    ids as the cosmos dial). The user defect: pressing rotate/zoom LATCHES
+    (one press = one full animated turn/zoom step that keeps going or
+    re-fires) instead of moving ONLY while held. Find in work/r331_disasm.txt
+    the msg 50/51/54/55 handlers on the state-16 window (search the msg-id
+    jump table for BatModeWnd; the cosmos pump family around 0x27xxx-0x28xxx
+    is the analogue — the t416 law cites the shared ids) and measure the
+    hold-vs-latch law: KEYDOWN/KEYUP (or button press/release) start/stop of
+    the rotation/zoom velocity vs a one-shot latch; the same law family as
+    the research-scroll hold fix already ported (grep rewrite/ for that fix
+    and reuse its input-plumbing shape).
+(b) PORT: the port's system-view rotate/zoom (ui.cpp kSysCtl RotateLeft/
+    RotateRight/ZoomIn/ZoomOut -> systemCam.yaw/zs) must move ONLY while the
+    button/message is held, stop on release (per the measured vendor law —
+    MEASURE FIRST, do not port the guess).
+(c) PIN sysview_rotate_hold_tsys2rotate (+ mutation proof per house standard)
+    and suite green; the pixel witness is limited without a live capture —
+    pin the INPUT-STATE LAW (velocity nonzero iff held) from the disasm,
+    name what stays capture-gated.
+DO NOT re-litigate D43-4 (closed slice: droplines, stub law
+unit(B-A)*(25/22|d|+2000), pal144/pal114 depth colour, mask gate; G2/G3 are
+named open seams recorded in OQ-SYSSCR + docs/re/_wip_tSYS2LANES.md F13-F16).
+DO NOT re-run probes 1-6 (scripts/tSYS2lanes_probe1..6.py reproduce the F3/
+F6/F7/F15/F16 censuses).
+
+LANDED tSYS2-LANES-P 2026-12-06 (D43 item 4 ROUND 3 = THE PORT, WITH THE
+ROUND-2 PREMISE CORRECTED BY MEASUREMENT: THE SYSTEM-VIEW LANE ITEM IS A
+VERTICAL DROPLINE stub->plane-foot, NOT a star-to-star chord; docs/
+re/_wip_tSYS2LANES.md F13-F16, scripts/tSYS2lanes_probe4/5/6.py; suite 784/0,
+pins sysview_lanes_law_tsys2lanesp + sysview_lanes_wiring_tsys2lanesp,
+mutation 3/3 CAUGHT; OQ-SYSSCR D43-4 slice PORTED, row stays OPEN on G2/G3).
+SITTING CHECK: ring t368_ring_turn parsed=20/20 max_turn=1086 = banked max;
+live-timeline tail 168 recs all turn 1086, zero USER: lines — no new sitting,
+assignment stood. (NOTE: the timeline file grows from the idle rig's
+watcher; the RING is the sitting authority, as prior iterations state.)
+MEASURED/CORRECTED (all static work/r331_disasm.txt + 56.sav + t338 capture):
+- KIND-3 UPDATER ARM (kind table at file 0x1bfc4: kind3 -> 0x1c607): source
+  point = the LANE RECORD'S OWN CACHED TRIPLE (lane+8/+c/+10 iff lane+0 ==
+  current star, slot bit set at producer 0x1d662; else +0x14/18/1c) — NOT
+  the endpoint stars' xyz (that's the cosmos drawer 0x285fa; F12's
+  "both endpoint stars projected" reading CORRECTED).
+- STUB LAW (probe4, 58/58 EXACT): cached triple T = unit(B-A)*(25/22*|B-A| +
+  2000) — cos(T, B-A) = 1.00000000 all 58 lanes, lstsq |T| = 1.1363638|d| +
+  2000.0 resid 2e-4, |T| 2022.8..2371.9, T1 = -T0 exact. The triple is the
+  lane DIRECTION at a slightly-extended radius.
+- THE LINE IS A DROPLINE (0x1c7b4): second endpoint = (stub.x, PLANE,
+  stub.z) — same x/z, y := plane constant [esp+0x108] = wnd+0x4f16*ds:0x83056
+  (0.125) + wnd+0x1d22; colour 0x1c9a7: stub.y - plane >= 0 -> 0xffffffff ->
+  renderer 0x1a525/0x1a531 colour 0x90 = pal144, else 0x72 = pal114. The
+  renderer line args decode cdecl as line(surface, WORD+0x2b, WORD+0x2d,
+  WORD+0x27, WORD+0x29, 0, colour) — point2 -> point1, y/x stored swapped.
+- CAPTURE FIT (probe5): inverting the two t338 streaks as droplines through
+  the F9 camera gives feet (-7.13,10.14)/(11.33,7.44) cells, heights +7.10/
+  +4.34 ABOVE the plane (both pal144 — the capture shows zero pal114 px in
+  the field), top-end fit err 2.98/3.29 px. probe6 NEGATIVE: no single
+  rotation+uniform scale maps strategic stub triples into the F9 field frame
+  (best spread 2.64) — the vendor systemCam scale/axis map stays seam G2.
+- PORT (rewrite/src/ui/sysview.cpp systemLaneDrops + ui.cpp draw pass): per
+  visible lane of the current star (laneVisibleTo = the F3 mask gate), stub =
+  lane direction x kLaneStubCells=13 cells (probe5 solved radii 12.58/13.55;
+  strategic-unit scale is seam G2, port radius NAMED not hidden), yaw spins
+  the layout (systemOrbits law), line stub->plane-foot pal144 (211,255,8)
+  above plane / pal114 (121,0,0) below, drawn BEFORE the sun/stalk pass;
+  axis map strategic-z->height = [UNVERIFIED] G2 seam stated in the header.
+- MUTATION PROOF 3/3: drop the z-component (abovePlane pin fires), remove
+  the visibility gate (count pin fires), paint-order swap (wiring pin fires);
+  restore md5-verified, suite 784/0 (782 + 2 new pins).
 
 LANDED tSYS2-LANES-R2 2026-12-05 (D43 item 4 ROUND 2: SEAM G1 CLOSED BY
 MEASUREMENT — THE YELLOW STREAKS ARE SYSTEM-VIEW LANE LINES; docs/
 re/_wip_tSYS2LANES.md F8-F12; OQ-SYSSCR D43-4 seam G1 slice CLOSED, row
-stays OPEN, port = NEXT ACTION tSYS2-LANES-P).
+stays OPEN, port = NEXT ACTION tSYS2-LANES-P. ROUND 3 NOTE: the round-2
+claim "projects BOTH endpoint stars" is CORRECTED above by the kind-3 arm
+re-read — the drawn line is the CACHED-STUB dropline, not a chord).
 SITTING CHECK: live-timeline max turn 1086 = ring banked max, no USER: line —
 no new sitting, assignment stood.
 MEASURED/CLOSED (all from work/r331_disasm.txt, static):

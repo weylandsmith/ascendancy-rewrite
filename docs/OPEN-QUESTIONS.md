@@ -1481,7 +1481,28 @@ table (wnd+0x19c6, resolved by fn 0x1fe20 palette-name strcmp) into item+5/7
 which gates sprite/label ONLY — the renderer never feeds item+5 to the line
 colour, so NO RED PATH EXISTS in the system-view family: red enemy links are
 cosmos-map (0x29bb0) only; docs/re/_wip_tSYS2LANES.md F8-F12,
-scripts tSYS2lanes_probe1..3)
+scripts tSYS2lanes_probe1..3); D43-4 ROUND 3 PORTED 2026-12-06 (tSYS2-LANES-P:
+the round-2 "lane lines between endpoint stars" premise is SUPERSEDED BY
+MEASUREMENT — the kind-3 updater arm 0x1c607 reads the lane record's OWN
+CACHED TRIPLE (+8/+c/+10 iff lane+0 == current star, slot bit set at 0x1d662;
+else +0x14/18/1c) — probe4: that triple IS unit(B-A)*(25/22*|B-A|+2000),
+parallel 58/58 cos=1.00000 lstsq-resid 2e-4 — and 0x1c7b4 draws the line from
+the projected stub to (stub.x, PLANE, stub.z): a VERTICAL DROPLINE to the
+camera plane, colour pal144 iff stub.y-plane >= 0 (0x1c9a7) else pal114
+(0x1a525/0x1a531); probe5 inverts the two t338 streaks through the F9 camera
+as droplines: feet (-7.13,10.14)/(11.33,7.44) cells, heights +7.10/+4.34
+ABOVE the plane (both pal144 — matches the all-pal144 streak census; zero
+pal114 px in the field), top-end fit err 2.98/3.29 px. PORT:
+systemLaneDrops (ui/sysview.cpp) draws per visible lane (laneVisibleTo = the
+F3 mask gate) a dropline stub->plane-foot, stub = lane direction at
+kLaneStubCells=13 (probe5 solved radii 12.58/13.55), pal144/pal114 by the
+height test, drawn BEFORE the sun/stalk pass; pins
+sysview_lanes_law_tsys2lanesp + sysview_lanes_wiring_tsys2lanesp, mutation
+3/3 CAUGHT (drop z-component, drop visibility gate, paint-order swap), suite
+784/0. OPEN SEAMS G2 (the strategic->field scale/axis map: probe6 refutes any
+single rotation+uniform scale into the F9 camera, spread 2.64 — port uses
+fixed 13-cell radius + strategic-z->height, NAMED not hidden) and G3
+(lane+0x23 bit0 clear site) — row stays OPEN)
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT

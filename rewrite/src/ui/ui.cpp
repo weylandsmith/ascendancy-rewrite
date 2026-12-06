@@ -4218,6 +4218,29 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             }
                         }
                     }
+                    // tSYS2-LANES-P (D43 item 4; docs/re/_wip_tSYS2LANES.md
+                    // F14/F15/F16): STAR-LANE DROPLINES. The vendor system
+                    // view draws each visible lane of the current system as
+                    // a VERTICAL line from a stub point (lane direction at
+                    // a fixed radius, updater kind-3 arm 0x1c607 reading the
+                    // lane record's cached triple) down to its foot on the
+                    // camera plane (0x1c7b4: same x/z, y := plane), colour
+                    // pal144 (211,255,8) when the stub is ABOVE the plane,
+                    // pal114 (121,0,0) below (0x1c9a7 depth test, renderer
+                    // 0x1a525/0x1a531). The t338 yellow streaks ARE these
+                    // droplines (probe5: F9-camera inversion fits the two
+                    // streaks as vertical droplines, top-end err 2.98/3.29
+                    // px, both stubs above the plane = pal144 211,255,8 —
+                    // the measured streak colour). Draw BEFORE the sun and
+                    // stalks: the t338 streaks abut but never overpaint the
+                    // sun glow bbox.
+                    for (const auto& ld : systemLaneDrops(camp, selected,
+                                                          systemCam)) {
+                        if (ld.abovePlane) SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);
+                        else SDL_SetRenderDrawColor(ren, 121, 0, 0, 255);
+                        SDL_RenderDrawLine(ren, ld.foot.x, ld.foot.y,
+                                           ld.top.x, ld.top.y);
+                    }
                     const auto dots = systemOrbits(camp, selected, systemCam);
                     // tSYSSCR-2 SUN [F8]: the sun floats ABOVE THE DISC
                     // CENTRE (stalk bottom (236,322) projects to plane

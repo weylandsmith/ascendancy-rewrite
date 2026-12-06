@@ -270,6 +270,46 @@ std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
 // Nearest dot within `radius` px of p, or -1 (the planet.txt info00 click).
 int hitOrbitDot(const std::vector<OrbitDot>& dots, Pt p, int radius = 9);
 
+// ---- tSYS2-LANES-P STAR-LANE DROPLINES (D43 item 4; MEASURED law,
+// docs/re/_wip_tSYS2LANES.md F14/F15/F16) ----------------------------------
+// The vendor system view draws each lane of the CURRENT system as a VERTICAL
+// DROPLINE from a stub point down to its foot on the camera plane — NOT a
+// star-to-star chord (that law is the cosmos-map drawer 0x284bc; the system-
+// view kind-3 arm supersedes it): updater fn 0x1bfa4 kind-3 arm 0x1c607
+// reads the lane record's CACHED TRIPLE (lane+8/+c/+10 if lane+0 == current
+// star, else +0x14/18/1c — 0x1c613/0x1c63c, slot bit set at producer
+// 0x1d662), projects it (0x53324/0x53374), and 0x1c7b4 draws the line from
+// that point to (stub.x, PLANE, stub.z) — same x/z, y := the plane constant
+// [esp+0x108]. COLOUR (0x1c9a7): stub.y - plane >= 0 -> pal144 (211,255,8),
+// else pal114 (121,0,0) — a depth test, not a per-lane colour (0x1a525/
+// 0x1a531: colour 0x90 iff item+0x1f != 0 else 0x72). NO red path in this
+// family (F12: lane+0x23 bit0 red is the cosmos 0x29bb0 law only).
+// THE STUB (probe4, 56.sav 58/58 EXACT): the cached triple is the lane
+// DIRECTION at radius 25/22*|B-A| + 2000 strategic units (cos(dir)=1.00000
+// all 58 lanes, lstsq resid 2e-4, |T| 2023..2372), pointing FROM the current
+// star TOWARD the far endpoint (slot choice 0x1d659). The port's field frame
+// has no strategic-unit scale (G2 seam open: probe6 refuted any single
+// rotation+uniform scale into the F9 camera — spread 2.64), so the stub is
+// placed at a FIXED FIELD-CIRCLE radius kLaneStubCells along the lane
+// direction: probe5 solved the two t338 streaks' stubs at horizontal radius
+// 12.58/13.55 cells (dropline inversion of the F9 camera, top-end fit err
+// 2.98/3.29 px) — 13.0 cells, inside the disc rim R=13.98. AXIS MAP
+// strategic (x,y)->plane, z->height = [UNVERIFIED] G2 seam (t338 fits need
+// different axis perms per streak; the port states its map explicitly).
+// VISIBILITY: lane rec+0x20 & viewer mask (F3: 56.sav mask 0x01 admits
+// 49/58 incl all three Icarus lanes) = Campaign::laneVisibleTo.
+// PAINT ORDER: before the sun/stalk pass (t338: the streaks abut but never
+// overpaint the sun glow bbox x154..349 y197..247; vendor lanes-vs-sun item
+// order unmeasured — the witness frames are non-overlapping).
+inline constexpr double kLaneStubCells = 13.0;
+struct LaneDrop {
+    Pt top{};           // stub point projected (lift kLaneStubCells)
+    Pt foot{};          // its foot on the plane (z=0) projected
+    bool abovePlane = true;  // pal144 iff true (0x1c9a7 depth test)
+};
+std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
+                                      int star, const SysFieldCam& fc);
+
 // ---- tSYS2-A THE FIELD SELECTION MARKER (D43 item 2; MEASURED law,
 // docs/re/_wip_tSYS2A.md F3/F4b/F6) ----------------------------------------
 // The vendor marks the SELECTED system object with a 1-px PURE-WHITE (255,

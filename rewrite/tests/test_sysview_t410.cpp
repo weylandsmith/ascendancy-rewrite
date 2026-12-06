@@ -610,3 +610,103 @@ TEST(sysview_sunstalk_wiring_tsys2sun) {
     CHECK(stalkCol < stalkLine);
     CHECK(stalkLine < glow);   // stalk UNDER the disc (t338 overpaint law)
 }
+
+// ---- tSYS2-LANES-P: the lane dropline LAW (docs/re/_wip_tSYS2LANES.md
+// F14/F15/F16) ---------------------------------------------------------------
+// Vendor: system-view kind-3 lane items are VERTICAL droplines stub ->
+// plane-foot (updater 0x1bfa4 arm 0x1c607 reads the lane cached triple =
+// unit(B-A)*(25/22|B-A|+2000), direction EXACT 58/58 in 56.sav; 0x1c7b4
+// replaces y with the plane constant; 0x1c9a7 colour test stub-above-plane),
+// pal144 above / pal114 below, visibility = lane+0x20 & viewer mask (F3).
+TEST(sysview_lanes_law_tsys2lanesp) {
+    REQUIRE_DATA();
+    const auto camp = seededCampaign();
+    if (!camp) { CHECK(!"fixture failed"); return; }
+    au::SysFieldCam cam;
+    int home = camp->homeStarFor(ag::kPlayer);
+    if (home < 0) { CHECK(!"no home star"); return; }
+    const auto drops = au::systemLaneDrops(*camp, home, cam);
+    // Every drop corresponds to a lane INCIDENT to home and visible; count
+    // matches the incident-and-visible census.
+    int expect = 0;
+    for (size_t li = 0; li < camp->galaxy().lanes.size(); ++li)
+        if ((camp->galaxy().lanes[li].a == home ||
+             camp->galaxy().lanes[li].b == home) &&
+            camp->laneVisibleTo(int(li), ag::kPlayer))
+            ++expect;
+    CHECK(int(drops.size()) == expect);
+    // Stub radius: the horizontal radius of every stub is kLaneStubCells
+    // (the stub lies ON the lane direction at fixed field radius).
+    const auto& hs = camp->galaxy().stars[size_t(home)];
+    size_t k = 0;
+    for (size_t li = 0; li < camp->galaxy().lanes.size() && k < drops.size(); ++li) {
+        const auto& ln = camp->galaxy().lanes[li];
+        if (!(ln.a == home || ln.b == home) ||
+            !camp->laneVisibleTo(int(li), ag::kPlayer)) continue;
+        const int other = ln.a == home ? ln.b : ln.a;
+        const auto& fs = camp->galaxy().stars[size_t(other)];
+        double dx = double(fs.x) - hs.x, dy = double(fs.y) - hs.y,
+               dz = double(fs.z) - hs.z;
+        const double n = std::sqrt(dx*dx + dy*dy + dz*dz);
+        if (n < 1e-9) continue;
+        dx /= n; dy /= n; dz /= n;
+        const double ca = std::cos(cam.yaw), sa = std::sin(cam.yaw);
+        // foot projects the plane point (R*rot(dir), 0); invert the field
+        // camera depth from the foot row to check the horizontal radius.
+        const double Yf = au::fieldDepthY(cam, drops[k].foot.y);
+        const double Xf = (drops[k].foot.x - cam.cx) /
+                          ((drops[k].foot.y - cam.H) * cam.s0);
+        // The stub is at 3-D radius kLaneStubCells (z = dz*R), so its
+        // HORIZONTAL radius is R*sqrt(dx^2+dy^2) <= R — the invariant the
+        // screen pins is DIRECTION: the foot's plane point is parallel to
+        // the yaw-rotated lane direction (cross product ~0 within the
+        // +-0.5 px quantisation of the foot, ~+-1.1 cells at Y=13).
+        const double rX = dx * ca - dy * sa, rY = dx * sa + dy * ca;
+        const double rn = std::sqrt(rX * rX + rY * rY);
+        const double cross = std::fabs(Xf * rY - Yf * rX) / (rn + 1e-9);
+        CHECK(std::fabs(cross) < 1.5);
+        // The horizontal radius never exceeds the stub radius.
+        CHECK(std::sqrt(Xf * Xf + Yf * Yf) <= au::kLaneStubCells + 1.5);
+        // abovePlane flag == sign of the strategic z component (axis map
+        // z->height, the named G2 seam).
+        CHECK(drops[k].abovePlane == (dz >= 0.0));
+        ++k;
+    }
+    // Yaw law: rotating the layout spins the lane stubs.
+    au::SysFieldCam cam2; cam2.yaw = 1.5707963267948966;
+    const auto d2 = au::systemLaneDrops(*camp, home, cam2);
+    CHECK(d2.size() == drops.size());
+    if (d2.size() == drops.size() && !drops.empty()) {
+        bool anyDiffers = false;
+        for (size_t i = 0; i < d2.size(); ++i)
+            if (d2[i].foot.x != drops[i].foot.x || d2[i].foot.y != drops[i].foot.y)
+                anyDiffers = true;
+        CHECK(anyDiffers);  // yaw really spins the lane layout
+    }
+    // Out-of-domain: empty, never a crash.
+    CHECK(au::systemLaneDrops(*camp, -1, cam).empty());
+    CHECK(au::systemLaneDrops(*camp,
+          int(camp->galaxy().stars.size()) + 5, cam).empty());
+}
+
+// Wiring pin: ui.cpp draws the lane droplines pal144/pal114 BEFORE the sun
+// pass (the t338 streaks never overpaint the sun glow bbox).
+TEST(sysview_lanes_wiring_tsys2lanesp) {
+    std::ifstream f(std::string(ASCENDANCY_SOURCE_DIR) + "/rewrite/src/ui/ui.cpp");
+    std::string src((std::istreambuf_iterator<char>(f)),
+                    std::istreambuf_iterator<char>());
+    CHECK(!f.fail());
+    const size_t lanes = src.find("systemLaneDrops(camp, selected,");
+    CHECK(lanes != std::string::npos);
+    if (lanes == std::string::npos) return;
+    const size_t colAbove = src.find("SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);", lanes);
+    const size_t colBelow = src.find("SDL_SetRenderDrawColor(ren, 121, 0, 0, 255);", lanes);
+    const size_t line = src.find("SDL_RenderDrawLine(ren, ld.foot.x, ld.foot.y,", lanes);
+    CHECK(colAbove != std::string::npos);
+    CHECK(colBelow != std::string::npos);
+    CHECK(line != std::string::npos);
+    // Drawn BEFORE the sun/stalk pass (systemOrbits + sun block follow).
+    const size_t orbits = src.find("const auto dots = systemOrbits(camp, selected, systemCam);", lanes);
+    CHECK(orbits != std::string::npos);
+    CHECK(line < orbits);
+}

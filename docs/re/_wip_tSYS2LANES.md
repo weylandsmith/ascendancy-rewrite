@@ -391,3 +391,115 @@ item==[wnd+0xb3] selected -> white box 0x2fe04 (the tSYS2-A marker);
    (c) colour = pal144 above / pal114 below the depth plane, (d) the
    named-colour table (config key 982) only gates sprite/label, not lines.
    RED ENEMY LINKS: cosmos map only.
+
+## F13 (PORT tSYS2-LANES-P, 2026-12-06) — READ-BEFORE-WRITE NOTES.
+- Producer re-read CONFIRMS F11 shape (disasm 9916..10070 of
+  work/r331_disasm.txt): loop over lanes (count [state+0x44], table
+  ds:0x43504+0x2c); kind=3, parent=lane rec; flagword = lane+0x23 bits0-1 ->
+  builder 0x1ce1c class 2 (sprite/label gate only, F12). THE SOURCE POINT THE
+  UPDATER PROJECTS IS THE LANE RECORD'S OWN CACHED TRIPLE, CHOSEN BY ENDPOINT
+  IDENTITY: 0x1d659 `cmp current-system-ptr, [lane+0]`; MATCH -> triple at
+  lane+8/+c/+10 AND item+0x33 |= 1 (0x1d662); NO MATCH -> triple at
+  lane+0x14/18/1c (0x1d533). With F3's exact-negation law (triple2 = -triple1,
+  |c| 2096..2200) this IS "the FAR endpoint's position relative to the
+  current star, fixed length ~2148" — a DIRECTION STUB of constant radius,
+  not the strategic A-B vector. The updater then projects that triple
+  (0x53324) and the item's line runs source-point -> second projected point
+  (updater 0x1c792 branch; +0x23 set by the dist test 0x1c4f2..0x1c505).
+- PORT SHAPE (per STATE.md assignment): ui/src/ui/sysview.{h,cpp} pure fn
+  systemLaneLines(camp, star, fc): for each lane incident to `star` and
+  visible via camp.laneVisibleTo (port law mirroring lane+0x20 & viewer mask,
+  F3), dir = normalize(far.xyz - cur.xyz) in strategic units (Star.x,y,z —
+  the t399 z exists), point = cur-plane-centre + dir * kLaneStubCells; line =
+  fieldProject(sun foot) -> fieldProject(stub point); colour pal144
+  (211,255,8) when the far point's depth Y >= 0 (camera-plane reduction of
+  the z >= [esp+0x108] test; t338 capture: BOTH visible streaks pal144 and
+  both far endpoints are on the far side), else pal114. Draw BEFORE stalks
+  (streak px abut bodies without overpainting them — F3 census).
+
+## F14 (MEASURED 2026-12-06 port-round, work/r331_disasm.txt 0x1c607/0x1c7b4/
+## 0x1c9a7/0x1a4f8 re-read at the instruction level) — THE KIND-3 LANE ITEM
+## IS A DROPLINE FROM THE CACHED-STUB POINT TO THE CAMERA PLANE, NOT A
+## STAR-TO-STAR CHORD. F12'S SECOND-ENDPOINT READING IS CORRECTED.
+- KIND DISPATCH (jump table found at file 0x1bfc4, arms of the updater
+  switch 0x1c73b): kind3 -> 0x1c607: `if item+0x33 bit0 -> source triple =
+  [parent+8,+c,+10] (0x1c613..0x1c62d) else [parent+0x14,+18,+1c] (0x1c63c),
+  parent = the LANE RECORD ([esi+1]); bit0 was set at producer 0x1d662 iff
+  lane+0 == current-system ptr. THE SOURCE POINT IS THE LANE RECORD'S OWN
+  CACHED TRIPLE (the F3 exact-negation pair), NOT [lane+0]+8 star xyz —
+  F1's star-xyz law is the COSMOS drawer (0x285fa); the SYSTEM-VIEW kind-3
+  item uses the cached stub. (The stub is the far-endpoint DIRECTION at
+  constant radius ~2148 per the F3 58/58 negation census.)
+- POINT 1 = the stub triple projected (0x1c3c5 0x53324 camera-rel -> 0x1c565
+  0x53374 pinhole -> WORD item+0x27=y, +0x29=x).
+- POINT 2 (0x1c7b4, gated item+0x23!=0): point (src.x, [esp+0x108], src.z) —
+  SAME x/z, Y REPLACED BY THE PLANE CONSTANT [esp+0x108] =
+  wnd+0x4f16 * ds:0x83056 + wnd+0x1d22 (0x1c780..0x1c795) — projected ->
+  WORD item+0x2b=y, +0x2d=x. THE LINE IS VERTICAL IN WORLD SPACE: endpoint
+  stub -> its foot on the camera plane. item+0x23 (draw 2nd point) = source
+  DISTANCE test 0x1c4f2: sqrt(camera-rel |p|^2) <= [esp+0x138].
+- RENDERER LINE ARGS decoded (0x1a54d..0x1a56d pushes vs 0x5bf71 cdecl):
+  line(surface, x=WORD+0x2b, y=WORD+0x2d, x=WORD+0x27, y=WORD+0x29) — i.e.
+  point2 -> point1 (y/x stored swapped in the item dwords; the >>16 reads
+  take the HIGH word of each dword: dword+0x27>>16 = WORD+0x29).
+- COLOUR (0x1c9a7): item+0x1f = 0xffffffff iff stub.y - plane >= 0 (pal144),
+  else 0 (pal114) — THE STUB HEIGHT vs THE PLANE, not a depth-along-view.
+- GEOMETRY CHECK vs t338: streaks 111px/60px NEAR-VERTICAL (1px/5 rows) ABUT
+  the plane near the body cluster — DROPLINES, not chords (a chord between two
+  plane-side stars cannot run 110 rows vertically). The F11/F12 "lane lines
+  between endpoint stars" phrasing is SUPERSEDED: the streaks are LANE
+  DROPLINES from the far-endpoint stubs.
+
+## F15 (MEASURED 2026-12-06, scripts/tSYS2lanes_probe4/5.py on 56.sav +
+## t338 capture) — THE STUB LAW IS EXACT: T = unit(B-A) * (25/22*|B-A| +
+## 2000), PARALLEL 58/58, |T| 2022.8..2371.9.
+- probe4: cos(T0, B-A) = 1.00000000 for ALL 58 resolvable lanes (T1 = -T0
+  exact); lstsq |T| = 1.1363638*|d| + 2000.0 (resid max 0.00023 = float32
+  noise; 1.13636 = 25/22). THE CACHED TRIPLE IS THE LANE DIRECTION AT A
+  RADIUS SLIGHTLY LONGER THAN THE LANE — a stub, exactly what the kind-3
+  arm projects (F14). Icarus lanes: Vega |T| 2191.4 (|d| 168.4), Pulveran
+  2172.6 (151.9), Willy 2103.0 (90.6) — all mask-admitted (F3).
+- probe5 (b): INVERTING THE PORT FIELD CAMERA (F9 law, fieldProject inverse)
+  on the two t338 streaks treating them as VERTICAL droplines (foot = bottom
+  end at plane z=0, top = stub): left (145,265)->(141,170): foot plane
+  (-7.13,10.14) height +7.10 cells, top-end fit err 2.98 px; right
+  (393,278)->(397,219): foot (11.33,7.44) height +4.34, err 3.29 px. BOTH
+  heights POSITIVE = ABOVE the plane = pal144 branch — matches the capture
+  (both streaks pure pal144; probe5 (e): ZERO pal114 pixels in the field,
+  the below-plane colour never fires in this frame).
+- probe6 (honest negative): NO single proper rotation + uniform scale maps
+  the strategic stub triples onto the solved stubs (best scale-consistency
+  spread 2.64 across the two streaks; per-streak scales 150.1 vs 80.8
+  strategic-units/cell). The vendor's systemCam (0x53324 affine + zoom
+  wnd+0x102 + the plane constant wnd+0x4f16*0.125+wnd+0x1d22) is NOT the F9
+  ground-plane camera at strategic scale — seam G2 (full 3D system-camera
+  fit) STAYS OPEN. WHAT IS SETTLED: the streak GEOMETRY CLASS (vertical
+  dropline from a stub above the plane to its plane foot), the stub DIRECTION
+  (lane direction, exact), and the colour branch law.
+
+## F16 (PORT DECISION 2026-12-06, tSYS2-LANES-P) — PORT THE MEASURED LAW,
+## NAME THE UNMEASURED SCALE.
+The STATE.md assignment text ("draw a line between the two endpoint stars'
+CURRENT port positions") was written from F11/F12; F14 SUPERSEDES it: the
+vendor line is NOT a star-to-star chord, it is stub -> plane-foot. Port law
+(ui/sysview systemLaneLines):
+  for every lane of the current system admitted by camp.laneVisibleTo
+  (port analogue of lane+0x20 & viewer mask, F3 49/58 witness):
+    dir = unit(far.xyz - cur.xyz) in strategic units (Star.x,y,z, t399);
+    stub plane point = (dir.x, dir.y) * kLaneStubCells rotated by fc.yaw
+      (yaw spins the LAYOUT, the same law systemOrbits uses);
+    stub height z = dir.z * kLaneStubCells (axis map strategic-z -> port
+      height = [UNVERIFIED] named seam — G2; colour branch unaffected: the
+      t338 stubs both solved +h -> pal144);
+    kLaneStubCells = 14.0 = the solved left-streak horizontal radius 12.58
+      and the probe4 fits' solved radius band ~13-14 cells; the STRATEGIC
+      scale 25/22|d|+2000 is scale-free after normalisation — the cell
+      radius is the G2-seam constant (NOT vendor-cited; named, not hidden);
+    line = fieldProject(plane point, z) -> fieldProject(plane point, 0):
+      the VERTICAL dropline (vendor 0x1c7b4: same x/z, y := plane);
+    colour pal144 (211,255,8) iff z >= 0 (the 0x1c9a7 stub.y - plane >= 0
+      test; port plane IS z=0), else pal114 (121,0,0) [game.pal idx 114 via
+      the (v<<2)|(v>>4) law];
+    draw BEFORE the sun/stalk pass (the t338 streaks abut but never overpaint
+      the sun glow bbox x154..349 y197..247; vendor item-list order for
+      lanes-vs-sun is UNMEASURED — non-overlapping in the witness, named).
