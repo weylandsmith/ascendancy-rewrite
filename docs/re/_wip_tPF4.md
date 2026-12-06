@@ -72,6 +72,14 @@ So the ROW-ART SOURCE LAW = shape-id slot -> .shp lib; the selector = the ITEM
 INDEX. The port's tPF-2b premise (planitem record == itemIdx) is CONFIRMED at
 bytes — upgraded [inferred] -> [verified] — and the Ship row takes a per-race
 lib with selector 0 (SEAM TPLV2-A material).
+SUPERSEDED PARTIALLY (tPLN2-3, 2026-12-06, docs/re/_wip_tPLN2-3.md T1/T2): the
+claim "0x3c8b0 has NO item-23 branch" was a PARTIAL READ — the branch EXISTS at
+0x3c91a (item 23 -> lib WORD[ds:0x6fd60+2*specnum], selector = BYTE[ship+0xaa]
+hull class, caller scale 0x8000 at 0x3c632); and the "sub-table at [rec+0x10] +
+4*idx" IS the CELL ARRAY indexed by the cell (the assert idx <= word[rec+0x1a]
+= cell count proves it), so for OCCUPIED cells the selector == the cell's item
+byte — which is why the planitem-record==item default was correct for every
+NON-Ship item. The tile/list producer 0x3c84c reading above stands.
 
 ## P5 — RUNTIME JUMP TABLE RECOVERED FROM BANKED SAVES (D10 CLOSED)
 scripts/tPF4_jt_and_registry.py + the whole-member value-law scan: the table

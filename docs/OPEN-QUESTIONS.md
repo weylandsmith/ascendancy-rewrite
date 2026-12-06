@@ -2211,7 +2211,7 @@ PASS; suite 737/0. AI-team ink = the t9M ineligible seam (census vector
 REFUTED; port models census-default race-0).
 
 
-## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06)
+## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg
 id map was RE-MEASURED byte-exact (fn 0x3d2fe dispatch 0x3d343..0x3d377:
 0x33 Cancel->0x3daae, 0x34 CreateColony->0x3d828, 0x35 ABANDON->0x3d84c,
@@ -2254,8 +2254,27 @@ hover_*_tpln2 x5; mutation 3/3 CAUGHT (guard, ghost-gate, empty-gate; the
 RockMismatch veto leg is SEED-DEPENDENT — seed 2024 home planet has no empty
 rock cell, Terraforming-on-non-barren is the deterministic veto leg). SEAMS
 TPLN2-2a occupied-hover surface swap 0x3c033, TPLN2-2c ellipse-vs-lattice hit
-constants, TPLN2-2d ship-owner hover exemption. ROW STAYS OPEN on D43 planet
-items 3-5 (orbital ship-project wrong art record (MISSILE BASE); Xeno Dig
-offered orbital instead of planet-gated-on-ruins; Ship pick should open the
-SHIPBUILDER) + Automate button (no governor-set order model, still refused) +
-SEAM A1 (0x49d2c internals) + popup-text seams named above.
+constants, TPLN2-2d ship-owner hover exemption. D43 ITEM 3 ORBITAL SHIP ART
+CLOSED AT MEASUREMENT + PORTED tPLN2-3 2026-12-06 (docs/re/_wip_tPLN2-3.md
+T1..T7): the tPF-4 claim "0x3c8b0 has NO item-23 branch" was a PARTIAL READ —
+the branch EXISTS at 0x3c91a (orbital-slot producer: ship via cell word+2
+index 0x3c929, lib = WORD[ds:0x6fd60+2*specnum] smship permutation, RECORD =
+BYTE[ship+0xaa] hull class asserted <4 at 0x3c94e, caller half-scale 0x3c632);
+MEASURED 169/169 kind-3 orbiters across 34 banked saves parent-match an
+item-23 orbital cell, hull histogram {1:106,2:7,3:56} all in 0..3
+(scripts/tPLN23_orbital_ship_probe.py); TPF4-B CLOSED (the "sub-table" is the
+cell array indexed by the cell — occupied selector == item byte, so planitem
+was right for all NON-Ship items). PORT: ShipInTransit.orbitCell stamped at
+build completion (cell word+2 analog), orbitalShipForCell + orbitalGhostVisible
+(planetview.{h,cpp}); ui.cpp orbital loop: ship slot -> smshipLibs[specnum]
+record hullClass at 0.5 scale, ghost arm (0x3c3c3, previously UNPORTED) draws
+the pending item plain (Ship -> race smship rec 0 half scale via 0x3c84c
+0x3c88e/0x3c3ec); pins test_orbitalship_tpln23 x4, suite 804/0, mutation 8/8
+CAUGHT (md5-verified restore). SEAMS: build-progress text overlay 0x3c637
+(string 0x4850c) unported; under-construction ship cell falls back to planitem
+rec 23 until the completion stamp (W2(a)); 0x3c8b0 empty-cell generic-39 leg
+serves other callers only. ROW STAYS OPEN on D43 planet
+items 4-5 (Xeno Dig offered orbital instead of planet-gated-on-ruins; Ship
+pick should open the SHIPBUILDER) + Automate button (no governor-set order
+model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams named
+above.

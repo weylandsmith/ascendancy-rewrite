@@ -175,6 +175,14 @@ struct ShipInTransit {
     // SEPARATE orbiters_ vector — fleet_ holds only kind-4/5 analogs, so
     // the 0x1d6bb filter holds by construction.
     int orbitStar = -1;  // -1 = in transit/in-system (kind 4/5 analog)
+    // tPLN2-3 (D43 item 3): the ORBITAL CELL this orbiter's record is hung
+    // on — the vendor stores the ship-record index in the CELL's word+2
+    // (0x396cc: shipIdx = (WORD[cell*4+2] >> 8) & 0x7f, stride 0x162) and
+    // the orbital paint resolves the SHIP RECORD through it (0x3c929). Port
+    // analog: the cell number, stamped at build completion from
+    // ps.pendingCell (the cell the order took). Paint-side datum like
+    // birthTurn/hullClass; -1 = no cell (pre-tPLN2-3 records).
+    int orbitCell = -1;
 };
 
 struct CampaignEvent {

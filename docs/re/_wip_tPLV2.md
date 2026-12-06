@@ -158,12 +158,25 @@ perimeter walk; census counts >= 200 as hit.
 
 ## SEAMS (unchanged, carried forward)
 - TPLV2-A CLOSED tPF-4 (2026-11-25): DAT_0x6fd60 read from 60 banked saves
-  (= ids 14..34, registry names smship{19,2,11,0,9,5,6} for specnums 0..6);
+  (= ids 14..34, registry names smship{19,2,11,0,9,5,6}.shp for specnums 0..6);
   decisively, producer 0x3c8b0 (the ORBITAL leg this seam was about) has NO
   item-23 branch — only 0x3c84c (tile/build-list) swaps the race table, so
   the orbital Ship drawing its planitem icon is CORRECT vendor behavior,
   now cited (docs/re/_wip_tPF4.md P4/P6; port list-row leg shipped + pinned
   test_rowart_tpf4). Residual named-open TPF4-B: 0x3c8b0 selector is the
-  item-record sub-table byte ([rec+0x10]+4*idx+1 else byte[0]&8), not raw
+  item-record SUB-TABLE byte ([rec+0x10]+4*idx+1 else byte[0]&8), not raw
   item — unported, no witness distinguishes them yet.
+  SUPERSEDED tPLN2-3 (2026-12-06, docs/re/_wip_tPLN2-3.md T1/T2/T4): the
+  "NO item-23 branch" claim was a PARTIAL READ — 0x3c8b0 DOES swap the race
+  lib for item 23 (0x3c91a..0x3c970: lib = WORD[ds:0x6fd60+2*specnum] via the
+  cell's ship index 0x3c929, selector = BYTE[ship+0xaa] hull class 0..3,
+  caller half-scale 0x3c632), MEASURED 169/169 kind-3 orbiters in 34 banked
+  saves (scripts/tPLN23_orbital_ship_probe.py; hull histogram {1:106,2:7,
+  3:56}). The orbital Ship drawing the planitem icon was the D43 item-3
+  DEFECT, not vendor behaviour; the port now draws smship{specnum} rec =
+  hull class at 0.5 scale (ui.cpp orbital loop, pins
+  test_orbitalship_tpln23, mutation 8/8). TPF4-B CLOSED too: the "sub-table"
+  IS the cell array indexed by the CELL (assert idx <= word[rec+0x1a] = cell
+  count), so for occupied cells the selector == the item byte — the planitem
+  default was right for every non-Ship item.
 - flag334 tutorial ghost-mode leg not modelled (orbitalHoverOutline false).

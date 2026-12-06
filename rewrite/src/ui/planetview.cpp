@@ -451,6 +451,41 @@ int orbitalSlotItem(const ascend::game::Campaign& camp, int star, int k) {
     return -1;
 }
 
+int orbitalShipForCell(const ascend::game::Campaign& camp, int star, int k) {
+    // tPLN2-3 (0x396cc cell->ship-record resolution; port analog =
+    // orbitCell stamped at build completion, campaign.cpp Ship-completion
+    // tail). Multiple orbiters share orbitStar; the CELL disambiguates —
+    // exactly the vendor's WORD[cell+2] ship-index indirection.
+    if (star < 0 || k < 0 || k >= kOrbitalSlots) return -1;
+    if (star >= int(camp.galaxy().stars.size())) return -1;
+    const int cell = camp.planetAt(star).surfaceCells + k;
+    const auto& orbs = camp.orbiters();
+    for (size_t i = 0; i < orbs.size(); ++i)
+        if (orbs[i].orbitStar == star && orbs[i].orbitCell == cell)
+            return int(i);
+    return -1;
+}
+
+bool orbitalGhostVisible(const ascend::game::Campaign& camp, int star,
+                         int slot, Pt p, int pendingItem) {
+    // Ghost arm 0x3c3c3 gates on the SAME prologue word +0x36c the surface
+    // ghost uses (tPLN2-2 T7: pending +0xab != 0xff, cell EMPTY, checker
+    // 0x3830c pass), and the hover write 0x3ac02 kills +0xac on a FOREIGN
+    // planet unless Create-Colony mode (param 0xc -> +0xab == 5). The
+    // outline arm additionally requires NO pending pick — the two arms are
+    // mutually exclusive on +0xab (tPLN2-2 law, loop-2 twin at 0x3c56a).
+    if (pendingItem < 0) return false;
+    if (star < 0 || star >= int(camp.galaxy().stars.size())) return false;
+    if (slot < 0 || slot >= kOrbitalSlots) return false;
+    const int surf = camp.planetAt(star).surfaceCells;
+    if (orbitalSlotHitFor(surf, p) != surf + slot) return false;
+    if (orbitalSlotItem(camp, star, slot) >= 0) return false;  // EMPTY gate
+    if (camp.starOwner(star) != ascend::game::kPlayer && pendingItem != 5)
+        return false;  // 0x3ac02 foreign-planet guard (tPLN2-2 T5 twin)
+    return placementBlock(camp, star, pendingItem, surf + slot) ==
+           PlacementBlock::None;
+}
+
 SurfaceHover planetSurfaceHover(const ascend::game::Campaign& camp, int star,
                                 Pt p, int pendingItem) {
     // tPLN2-2 (docs/re/_wip_tPLN2-2.md T3..T7). Hover WRITE law 0x3ac02 +

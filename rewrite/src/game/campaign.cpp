@@ -1722,6 +1722,14 @@ void Campaign::buildPhase() {
                     sh.target = static_cast<int>(s);  // no destination: in orbit
                     sh.birthTurn = turn_;             // 0x49c7c [+0x52] stamp
                     sh.orbitStar = static_cast<int>(s);  // 0x49cd6 kind 3
+                    // tPLN2-3: the vendor hangs the ship record on the BUILD
+                    // CELL (0x396cc resolves the orbital-slot art through the
+                    // cell's word+2 ship index); the port stores the cell
+                    // number (ps.itemCells.back() == the ring slot the
+                    // completion tail just pushed at 0x3917a).
+                    sh.orbitCell = ps.itemCells.empty()
+                                       ? -1
+                                       : ps.itemCells.back();
                     orbiters_.push_back(sh);
                 }
                 ps.pendingItem = -1;

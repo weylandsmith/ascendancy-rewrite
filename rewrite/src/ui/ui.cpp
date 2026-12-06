@@ -3431,34 +3431,124 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // 2, LEFT of the planet, NOT isometric") ------------------
                 // Law ui/planetview.h orbitalSlotOrigin (paint body
                 // FUN_0003b96c loop 2, 0x3c33a seed X=13 Y=119, +70 pitch;
-                // docs/re/_wip_tPLV2.md F1). Occupied slot: the vendor
-                // blits the item art (0x3c8b0 selector -> cache [0x6fd80],
-                    // selector == item for normal items; tPF-4 CLOSED AT
-                    // BYTES: 0x3c8b0 has NO item-23 branch (only 0x3c84c,
-                    // the tile/list producer, swaps the race table), so the
-                    // orbital Ship slot legitimately draws its planitem
-                    // icon — SEAM TPLV2-A CLOSED (docs/re/_wip_tPF4.md).
-                    // Nuance named-open TPF4-B: 0x3c8b0's selector is the
-                    // item-record SUB-TABLE byte ([rec+0x10]+4*idx+1, else
-                    // byte[0]&8), not the raw item — unported, no witness
-                    // yet distinguishing the two). Empty slot at rest: NOTHING
-                // (0x3c546 arm only paints hover; witness t254: the eight
-                // empty slots are starfield). HOVER (0x3c546..0x3c5d7):
-                // 69x69 box outline, pal 150 — D26's "thin greyish box".
+                // docs/re/_wip_tPLV2.md F1). Occupied slot (tPLN2-3 REWRITE
+                // of the tPF-4 reading — docs/re/_wip_tPLN2-3.md T1/T2,
+                // 0x3c8b0 re-read VERBATIM): the producer DOES have an
+                // item-23 branch (0x3c91a): lib := WORD[ds:0x6fd60 +
+                // 2*specnum] (the smship permutation, specnum =
+                // [ship+0x54]>>16 via the cell's ship index 0x396cc) and
+                // RECORD := BYTE[ship+0xaa] hull class (assert <4 at
+                // 0x3c94e; smship*.shp hold exactly 4 records), drawn at
+                // HALF scale (0x3c632 esi=0x8000). Non-ship items keep the
+                // planitem default: selector == the cell's item byte for
+                // every OCCUPIED cell (0x3c8ed reads the cell itself; the
+                // tPF4-B "sub-table" reading was wrong — T2). The old "no
+                // item-23 branch, planitem icon is correct vendor behaviour"
+                // claim is REFUTED; D43 item 3 (orbital ship drew the
+                // planitem record 23 icon) is the defect this closes.
+                // Empty slot at rest: NOTHING (0x3c546 arm only paints
+                // hover; witness t254: the eight empty slots are starfield).
+                // HOVER NO-PICK (0x3c546..0x3c5d7): 69x69 box outline, pal
+                // 150 — D26's "thin greyish box". HOVER GHOST (0x3c3c3 arm,
+                // prologue gate 0x3ba72, tPLN2-3): pick pending + cell EMPTY
+                // + checker pass -> 0x3c84c selector: item -> planitem
+                // record item; item 23 -> smship{planet owner specnum}
+                // RECORD 0 at HALF scale (0x3c88e indexes with the PLANET's
+                // byte+0x57, 0x3c3ec scale). Arms are mutually exclusive on
+                // +0xab (tPLN2-2 law, loop-2 twin 0x3c56a/0x3c3d4).
                 if (planetStar >= 0) {
                     int mx = 0, my = 0;
                     SDL_GetMouseState(&mx, &my);
+                    const auto specnumOfPlanet = speciesSpecnumOfOwner(
+                        camp, roster);
+                    const int planetSpec =
+                        camp.starOwner(planetStar) >= 0 &&
+                                size_t(camp.starOwner(planetStar)) <
+                                    specnumOfPlanet.size()
+                            ? specnumOfPlanet[size_t(camp.starOwner(
+                                  planetStar))]
+                            : -1;
+                    auto shipLibOk = [&](int spec) {
+                        return spec >= 0 && spec < 7 &&
+                               smshipLibs[spec].count() > 0;
+                    };
                     for (int k = 0; k < kOrbitalSlots; k++) {
                         const Pt o = orbitalSlotOrigin(k);
                         const int item = orbitalSlotItem(camp, planetStar, k);
-                        if (item >= 0 && planitemLib.count() == 40) {
+                        const int shipIdx = item == kShipItem
+                                                ? orbitalShipForCell(
+                                                      camp, planetStar, k)
+                                                : -1;
+                        const auto& orbs = camp.orbiters();
+                        // 0x3c936 indexes WORD[ds:0x6fd60 + 2*specnum] with
+                        // [ship+0x54]>>16 = SPECNUM (tSYSSCR-9j G3: equals
+                        // the viewer specnum for own ships). smshipLibs is
+                        // indexed by SPECNUM (the tPF-4 witness hazard:
+                        // file number != specnum, ui.cpp:3577 note).
+                        const int shipSpec =
+                            shipIdx >= 0 &&
+                                    size_t(orbs[size_t(shipIdx)].owner) <
+                                        specnumOfPlanet.size()
+                                ? specnumOfPlanet[orbs[size_t(shipIdx)].owner]
+                                : -1;
+                        if (shipIdx >= 0 && shipLibOk(shipSpec)) {
+                            // tPLN2-3 SHIP ART: smship{specnum} record =
+                            // hull class, HALF scale (0x3c936/0x3c968/
+                            // 0x3c632), centred in the 70px slot like the
+                            // planitem arm (t254 witness centring).
+                            const auto& sh = orbs[size_t(shipIdx)];
+                            const int rec = sh.hullClass >= 0 &&
+                                                    sh.hullClass < 4
+                                                ? sh.hullClass
+                                                : 3;
+                            const auto& sr = smshipLibs[shipSpec].record(rec);
+                            blitShapeScaleF(
+                                ren, smshipLibs[shipSpec], rec,
+                                o.x + (kOrbitalPitch - int(sr.width * 0.5)) / 2,
+                                o.y + (kOrbitalPitch - int(sr.height * 0.5)) / 2,
+                                0.5);
+                        } else if (item >= 0 && planitemLib.count() == 40) {
                             const auto& sr = planitemLib.record(item);
                             // Witness t254: the col1-row0 blob spans
                             // x83..151 y127..183 inside box (83,119)+70x70
                             // => art CENTRED in the slot box (+-1 px).
+                            // Ship cells with NO orbiter record (under
+                            // construction — seam T6(b)) fall back here.
                             blitShape(ren, planitemLib, item,
                                       o.x + (kOrbitalPitch - int(sr.width)) / 2,
                                       o.y + (kOrbitalPitch - int(sr.height)) / 2);
+                        } else if (item < 0 && planetPick >= 0 &&
+                                   orbitalGhostVisible(camp, planetStar, k,
+                                                       Pt{mx, my},
+                                                       planetPick)) {
+                            // tPLN2-3 GHOST ARM (0x3c3c3): the picked item's
+                            // sprite plain at the slot centre; Ship -> race
+                            // smship record 0 half scale (0x3c84c 0x3c88e
+                            // indexes the PLANET owner's specnum, 0x3c3ec
+                            // scale 0x8000), else planitem record item.
+                            if (planetPick == kShipItem &&
+                                shipLibOk(planetSpec)) {
+                                const auto& sr =
+                                    smshipLibs[planetSpec].record(0);
+                                blitShapeScaleF(
+                                    ren, smshipLibs[planetSpec], 0,
+                                    o.x +
+                                        (kOrbitalPitch -
+                                         int(sr.width * 0.5)) / 2,
+                                    o.y +
+                                        (kOrbitalPitch -
+                                         int(sr.height * 0.5)) / 2,
+                                    0.5);
+                            } else if (planetPick < 40 &&
+                                       planitemLib.count() == 40) {
+                                const auto& sr =
+                                    planitemLib.record(planetPick);
+                                blitShape(ren, planitemLib, planetPick,
+                                          o.x + (kOrbitalPitch -
+                                                 int(sr.width)) / 2,
+                                          o.y + (kOrbitalPitch -
+                                                 int(sr.height)) / 2);
+                            }
                         } else if (item < 0 &&
                                    orbitalHoverOutline(camp, planetStar, k,
                                                        Pt{mx, my},

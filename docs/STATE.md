@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-05T21:30
+updated: 2026-12-06T14:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,51 +233,84 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPLN2-3 (D43 planet-screen item 3, the user's own next defect: "orbital
-ship project draws MISSILE BASE art — wrong record").
-ORDERING: tPLN2-2 LANDED 2026-12-06 (LANDED block below) — the planet-screen
-hover/grey/ghost law is measured, ported, pinned (suite 800/0, mutation 3/3);
-items 4 (Xeno Dig offered orbital instead of planet-gated-on-ruins) and 5
-(Ship pick must open the SHIPBUILDER) stay queued behind item 3 in the user's
-own order. The Automate-button model (governor-set order 0x38840 mode 2,
-handler 0x3da8e mapped in _wip_tPLN2-1 P3b) stays a SMALL follow-on candidate,
-queue as tPLN2-4 unless item 3 lands early. Seam G3 (lane+0x23 bit0 clear
-site) and tSYS2-BG seams BG-2/BG-3 remain SECONDARY (named, no user-visible
-defect).
+NEXT tPLN2-4 (D43 planet item 4, the user's own next defect: "Xeno
+Archeological Dig is offered ORBITAL but is a PLANET project gated on
+Xenoarchaeological Ruins present").
+ORDERING: tPLN2-3 LANDED 2026-12-06 (LANDED block below) — the orbital ship
+slot now draws the race smship art at hull class, pinned 804/0, mutation 8/8.
+Item 4 is next in the USER'S OWN D43 ORDER; item 5 (Ship pick must open the
+SHIPBUILDER screen) queues behind it; the Automate-button model
+(governor-set order 0x3da8e mapped in _wip_tPLN2-1 P3b) stays a SMALL
+follow-on candidate behind both. Seam G3 (lane+0x23 bit0 clear site) and
+tSYS2-BG seams BG-2/BG-3 remain SECONDARY (named, no user-visible defect).
 THE TASK:
-(a) RE the orbital-slot item ART law: the paint loop 2 leg 0x3c546..0x3c5d7
-    draws the OCCUPIED orbital slot's item via the 0x3c8b0 selector — banked
-    reading (docs/re/_wip_tPLV2.md + _wip_tPF4.md P4/P6): 0x3c8b0 defaults to
-    WORD ds:0x6fd80 (= planitem.shp lib 30) with selector == the cell's item
-    byte, and ONLY item 0x17 Ship swaps to race lib ds:0x6fd60[race] rec 0.
-    tPF-4 CLOSED AT BYTES that 0x3c8b0 has NO item-23 branch (only 0x3c84c,
-    the tile/list producer, swaps the race table) — yet the USER SEES MISSILE
-    BASE art on an orbital ship slot. MEASURE: (i) what item byte the vendor
-    actually stores in the CELL SLOT for an orbital ship (save-RAM cell slot
-    array world+0x10 stride 4, byte1 = item; check a banked save with an
-    orbital ship — the slot may store 23 while the ART comes from elsewhere,
-    or the slot may store a different id than the port's itemCells keeps);
-    (ii) whether the orbital leg reads a DIFFERENT selector for ships after
-    all (re-read 0x3c546..0x3c5d7 end-to-end, every call in the leg, not just
-    the 0x3c8b0 hop); (iii) the port side: orbitalSlotItem (planetview.cpp
-    ~line 444) returns ps.items[i] and ui.cpp blits planitemLib.record(item) —
-    find where "MISSILE BASE" (planitem record index?) enters for a ship.
-    The tPF4-B seam note (selector = the item-record SUB-TABLE byte
-    [rec+0x10]+4*idx+1, else byte[0]&8, NOT the raw item) is the PRIME
-    SUSPECT — measure it against planitem records + a save with an orbital
-    ship.
-(b) PORT per measurement + PIN with mutation proof; suite green (800
-    baseline).
-DO NOT re-litigate D43 system-screen items 1-6, tPLN2-1, or tPLN2-2 (closed;
-law docs docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md,
-docs/re/_wip_tPLN2-1.md, docs/re/_wip_tPLN2-2.md T1..T8).
-DO NOT re-run tSYS2lanes probes 1-6, tSYS2sun probes 1-9, tSYS2bg probes 1-4,
-or the tPLN2-2 mutation set (scripts reproduce them; the hover law is pinned
-by rewrite/tests/test_hover_tpln2.cpp).
-DO NOT re-derive the PLANETALLOC widget map (class factory 0x56e13, vtable
-0x5e1c = [ctor 0x3a76c, 0x30d08, msg 0x3aa08, paint 0x3b96c, 0x311b8,
-0x3ca80], PLSQUARE TYPE 14 vtable 0x5e50; data-seg pointer law file =
-0x82bb0 + X) — all in _wip_tPLN2-2.md T1.
+(a) RE the vendor's BUILD-LIST GATE for item 38 Xeno^Archeological^Dig: the
+    planitem.txt row is "0 0 0 0 1 50 6 0" (REQ 6, FLAG 0) and checker rule
+    C (0x385b7 area, income-law S-T43) puts item >= WORD ds:0x73e3c (=22) in
+    ORBITAL slots — yet the completion tail 0x3913b..0x3917a (t203,
+    income-law) places a completed dig on a ROCK SURFACE cell and grants
+    free tech, so the vendor must FILTER/PLACE dig as a surface project
+    gated on ruins. Find WHERE the vendor list (PLANLIST feed producer for
+    the build popup — the fn feeding rec+0x44..0x4c y/count fields,
+    consumers 0x3db80 popup / 0x3d07e list bodies, producer chain via
+    ds:0x43508) excludes item 38 from the orbital offering and gates it on
+    the RUINS condition (grep 0x26==item 38 legs: 0x38602 rule-G exemption,
+    0x3913b completion leg, and the ruination/ruins cell-class flag —
+    cellClasses byte0 bit? the ruins event writer — find it).
+(b) PORT: the port's project-list offering (planetview.cpp projectOptions /
+    vendorShipLegAllowed precedent at planetview.cpp:124) must offer dig
+    ONLY on planets with ruins and as a SURFACE placement; check the port's
+    dig completion already places on rock (t203 law ported — income-law
+    S-T203) and the ruins gate exists (grep ruins/Xenoarchaeology in
+    campaign.cpp). (c) PIN with mutation proof; suite green (804 baseline).
+DO NOT re-litigate D43 system-screen items 1-6, tPLN2-1/2/3 (closed; law
+docs docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md,
+docs/re/_wip_tPLN2-{1,2,3}.md). DO NOT re-read the orbital art law
+(tPLN2-3 closed: 0x3c8b0 ship branch 0x3c91a, hull-class record, half scale,
+pins test_orbitalship_tpln23). DO NOT re-run tPLN2-3 probes (scripts/
+tPLN23_orbital_ship_probe.py reproduces the save census).
+SITTING CHECK (do first): tail-scan work/r1/playcap/live-timeline.jsonl
+filtered by CAPTURE DATE (lesson S-3) — if max(turn) rows dated AFTER the
+last banked sitting exceed ring max 1086 or a USER: line appears, re-run
+scripts/r1_t85g_sitting.py and that outranks this assignment.
+
+LANDED tPLN2-3 2026-12-06 (D43 PLANET ITEM 3: ORBITAL SHIP DREW THE PLANITEM
+ICON — THE BANKED "NO ITEM-23 BRANCH" CLAIM WAS A PARTIAL READ AND THE DEFECT
+WAS REAL; docs/re/_wip_tPLN2-3.md T1..T7; suite 804/0 incl. pins
+orbital_ship_cell_resolution / orbital_ship_build_stamps_cell /
+orbital_ghost_gate / orbital_ship_art_wiring _tPLN23; mutation 8/8 CAUGHT
+scripts/tPLN23_mutate.sh, md5-verified restore). THE LAW (0x3c8b0 re-read
+verbatim, work/r331_disasm.txt 47945..): the orbital producer HAS an item-23
+branch at 0x3c91a — ship resolved through the CELL's word+2 ship index
+(0x396cc (WORD[cell*4+2]>>8)&0x7f, stride 0x162), lib := WORD[ds:0x6fd60 +
+2*([ship+0x54]>>16)] = smship{P[specnum]}, RECORD := BYTE[ship+0xaa] HULL
+CLASS (assert <4 at 0x3c94e; smship*.shp hold exactly 4 records 111x157),
+caller scale 0x8000 HALF (0x3c632). TPF4-B CLOSED: the "sub-table
+[rec+0x10]+4*idx" IS the CELL ARRAY indexed by the CELL (assert idx <=
+WORD[rec+0x1a] cell-count proves it) — occupied-cell selector == the item
+byte, so planitem-record==item was right for every NON-Ship item; the empty
+cell generic-39 leg (byte0&8 rock) serves other callers only (0x3bf0d,
+0x3d07e). MEASUREMENT (scripts/tPLN23_orbital_ship_probe.py, 34 banked
+saves): 169/169 kind-3 orbiters' +0x59 parent (+0x88 pointer law) == a planet
+holding an item-23 orbital cell; hull-class histogram {1:106, 2:7, 3:56} all
+inside the 0..3 assert domain; specnum 0/169 (player ships). GHOST ARM
+0x3c3c3 (loop-2 twin of the tPLN2-2 surface ghost, previously UNPORTED): pick
+pending + EMPTY cell + checker 0x3830c pass -> 0x3c84c selector art — Ship ->
+smship{PLANET owner specnum (byte[rec+0x57], NOT the ship's)} RECORD 0 at
+half scale (0x3c88e/0x3c3ec), else planitem record == item; mutually
+exclusive with the pal-150 outline on +0xab (0x3c56a vs 0x3c3d4). PORT:
+ShipInTransit.orbitCell (campaign.h, stamped at build completion from
+ps.itemCells.back() = the cell word+2 analog), planetview.{h,cpp}
+orbitalShipForCell + orbitalGhostVisible, ui.cpp orbital loop rewritten
+(ship slot -> smshipLibs[specnum].record(hullClass) 0.5x centred; ghost arm;
+specnum via speciesSpecnumOfOwner — the tPF-4 specnum-vs-filenumber hazard
+respected). SUPERSEDED banners written into _wip_tPF4.md P4 + _wip_tPLV2.md
+SEAMS. SEAMS (named): build-progress TEXT overlay on the queue cell 0x3c637
+(string 0x4850c, pal 0x96 hover/0xf2) unported; under-construction ship cell
+falls back to planitem rec 23 until completion (port creates the record at
+completion, vendor at order time — tSHIP-ORBIT W2(a)); 0x3c8b0 empty-cell
+generic-39 leg not ported (no caller in the port). SITTING CHECK: timeline
+tail max turn 1086 == banked ring max, zero USER lines — assignment stood.
 
 LANDED tPLN2-2 2026-12-06 (D43 PLANET ITEM 2: HOVER GREYS THE TILE +
 SELECTED PROJECT SHOWS ITS OUTLINE; docs/re/_wip_tPLN2-2.md T1..T8; suite

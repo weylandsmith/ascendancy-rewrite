@@ -341,6 +341,28 @@ bool orbitalHoverOutline(const ascend::game::Campaign& camp, int star,
 // The active item occupying ring cell (surfaceCells + k), or -1.
 int orbitalSlotItem(const ascend::game::Campaign& camp, int star, int k);
 
+// tPLN2-3 ORBITAL SHIP ART LAW (D43 item 3; 0x3c8b0 ship branch
+// 0x3c91a..0x3c970, docs/re/_wip_tPLN2-3.md T1/T2). The vendor resolves the
+// orbital slot's SHIP through the cell: 0x396cc reads the ship-record index
+// out of the cell's WORD+2 (>>8 & 0x7f) and 0x3c936 swaps the shape lib to
+// WORD[ds:0x6fd60 + 2*specnum] (specnum = [ship+0x54]>>16), record =
+// BYTE[ship+0xaa] = hull class (asserted < 4 at 0x3c94e; smship*.shp hold
+// exactly 4 records). The port's analog of the cell's ship index is
+// ShipInTransit::orbitCell (stamped at build completion): returns the
+// index into camp.orbiters() whose orbitStar == star AND orbitCell ==
+// surfaceCells + k, or -1 (no record -> planitem fallback, seam T6(b): the
+// vendor has an order-time record, the port creates at completion).
+int orbitalShipForCell(const ascend::game::Campaign& camp, int star, int k);
+
+// tPLN2-3 ORBITAL GHOST GATE (paint prologue 0x3ba72 + loop-2 ghost arm
+// 0x3c3c3..0x3c451): an EMPTY ring cell shows the PICKED item's ghost iff a
+// pick is pending (+0xab != 0xff) and the placement checker 0x3830c admits
+// it on that cell. The hovered-cell gate is the SAME +0xac word the hover
+// write fills (hit-test 0x3a880 tests the orbital rect FIRST). True iff the
+// ghost paints in ring slot k for pending item `pendingItem`.
+bool orbitalGhostVisible(const ascend::game::Campaign& camp, int star,
+                         int slot, Pt p, int pendingItem);
+
 // ---- tPLN2-2 SURFACE HOVER LAW (docs/re/_wip_tPLN2-2.md T3..T7) ----------
 // The vendor PLANETALLOC window tracks the mouse (msg 7 -> handler 0x3ac02)
 // into widget +0xac (hovered cell) and +0xab (pending build item, 0xff =
