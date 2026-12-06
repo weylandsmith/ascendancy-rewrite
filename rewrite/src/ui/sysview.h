@@ -667,4 +667,92 @@ inline int sysShipPipCount(int turn, int birthTurn) {
     return c > kSysShipPipCap ? kSysShipPipCap : c;
 }
 
+// ---- tSYS2-ROTATE: the vendor HOLD law for the rotate/zoom buttons -------
+// BatModeWnd msg 50/51/54/55 handlers 0x1b3ab (work/r331_disasm.txt; law
+// docs/re/_wip_tSYS2ROTATE.md F2/F3/F3b). STATE DWORD wnd+0x4f2f (init 0 at
+// window-init 0x1b05d): bit0 ROTATE-ACTIVE, bit1 ROTATE-DIR, bit2
+// ZOOM-ACTIVE, bit3 ZOOM-DIR. THE MOTION RUNS WHILE THE BITS ARE SET: the
+// interval-0 pump msg 58 (registered at window init 0x1b041 via 0x56374,
+// fires every fire-loop pass) applies one step per pass at 0x1b513; the
+// button release fires the one-shot msg 59 (armed by the press tail 0x1b4e6
+// through the deferred queue 0x5669c) whose handler 0x1b578 CLEARS the axis
+// pair unconditionally. A RIGHT-button press does NOT arm the release ->
+// the latch runs continuously (help.txt batspin verbatim: "Use the right
+// mouse button if you want to zoom or rotate continuously").
+enum SysHold : unsigned {
+    kSysHoldRotActive = 0x1,   // bit0: rotate axis active (0x1b3cc test ah,0x1)
+    kSysHoldRotRight  = 0x2,   // bit1: direction (0x1b3d7 test ah,0x2)
+    kSysHoldZoomActive = 0x4,  // bit2 (0x1b46c test bl,0x4)
+    kSysHoldZoomIn     = 0x8,  // bit3 (0x1b474 test bl,0x8)
+    kSysHoldRotMask  = 0x3,
+    kSysHoldZoomMask = 0xc,
+};
+// Press transition table 0x1b3c7..0x1b4e1 VERBATIM: press-while-active in the
+// SAME direction clears the active bit (STOP); press-while-active in the
+// OPPOSITE direction flips the direction bit (motion CONTINUES); press while
+// idle sets active + direction. (The old port used the cosmos dialLatch
+// press/stop/flip toggle here — WRONG WINDOW: BatModeWnd is a hold, the
+// cosmos dial 0x27d6f is the latch. Shared msg ids, different law.)
+inline int sysHoldPress(int state, int msg) {
+    switch (msg) {
+        case 50:  // BATROTLEFT 0x1b3c7: act&R -> clear R; act&!R -> STOP;
+                  // !act -> set act, clear R
+            if (state & kSysHoldRotActive)
+                return (state & kSysHoldRotRight) ? state & ~kSysHoldRotRight
+                                                  : state & ~kSysHoldRotActive;
+            return (state | kSysHoldRotActive) & ~kSysHoldRotRight;
+        case 51:  // BATROTRIGHT 0x1b417: act&R -> STOP; act&!R -> set R;
+                  // !act -> set act|R
+            if (state & kSysHoldRotActive)
+                return (state & kSysHoldRotRight) ? state & ~kSysHoldRotActive
+                                                  : state | kSysHoldRotRight;
+            return state | (kSysHoldRotActive | kSysHoldRotRight);
+        case 54:  // BATZOOMIN 0x1b464: mirror of 50 on bits 2/3 (dir bit3)
+            if (state & kSysHoldZoomActive)
+                return (state & kSysHoldZoomIn) ? state & ~kSysHoldZoomIn
+                                                : state & ~kSysHoldZoomActive;
+            return (state | kSysHoldZoomActive) & ~kSysHoldZoomIn;
+        case 55:  // BATZOOMOUT 0x1b4a7: mirror of 51 on bits 2/3
+            if (state & kSysHoldZoomActive)
+                return (state & kSysHoldZoomIn) ? state & ~kSysHoldZoomActive
+                                                : state | kSysHoldZoomIn;
+            return state | (kSysHoldZoomActive | kSysHoldZoomIn);
+        default:
+            return state;
+    }
+}
+// Release handler 0x1b578: state &= ~mask UNCONDITIONALLY (mask 3 rotate /
+// 0xc zoom — the axis value the press arm 0x1b4e6 queued with msg 0x3b).
+inline int sysHoldRelease(int state, int mask) { return state & ~mask; }
+// Pump step decoder 0x1b513: vendor edx = bit1 ? +2 : -2 iff bit0 set (fn
+// 0x1ca00: fild edx; fmul ds:0x9f108 game-speed scalar -> yaw add 0x206a0).
+// MAGNITUDE 2/pass is measured; the sign's mapping to screen rotation
+// direction runs through the unmeasured systemCam camera convention (seam
+// G2), so the port PRESERVES its established mapping (left held = +yaw,
+// tSYSSCR-2) and takes only the magnitude from the measurement.
+inline int sysHoldSpinDir(int state) {
+    if (!(state & kSysHoldRotActive)) return 0;
+    return (state & kSysHoldRotRight) ? -1 : +1;  // port sign (see above)
+}
+// Zoom step fn 0x1ce68: raw edx = bit3 ? +10 : -10 iff bit2 (0x1b536),
+// clamped [-50,+50] (f32 ds:0x4e0=50.0 / 0x4e4=-50.0), then factor =
+// 1 + edx*0.01 (ds:0x4e8) * speed (ds:0x9f108, init 1.0 at 0x3580f; the
+// game-speed scalar is NOT modelled in the port — named seam). The factor
+// MULTIPLIES wnd+0x4f16 — the CAMERA-TO-PLANE DISTANCE scalar (the same
+// field the tSYS2-LANES dropline plane law reads: plane = 0x4f16*0.125 +
+// wnd+0x1d22), clamped to [wnd+0x4f1a .. wnd+0x4e6e] (0x1ced2..0x1cefc;
+// bounds runtime-computed, named seam). BIGGER 0x4f16 = FARTHER = SMALLER
+// on screen, so the port's screen-SCALE zs maps as zs *= 1/factor:
+// BATZOOMIN (bit3 clear, edx=-10, factor 0.9) -> zs *= 1/0.9 (GROW);
+// BATZOOMOUT (bit3 set, edx=+10, factor 1.1) -> zs *= 1/1.1. THE PER-PASS
+// FACTOR IS 1+-0.1, NOT the cosmos camera's kZoomStep 1.25 (different
+// camera, different law — the old port wrongly reused kZoomStep here).
+inline double sysHoldZoomFactor(int state, double speed = 1.0) {
+    if (!(state & kSysHoldZoomActive)) return 1.0;
+    int edx = (state & kSysHoldZoomIn) ? +10 : -10;
+    if (edx > 50) edx = 50;    // f32 ds:0x4e0 clamp (verbatim structure;
+    if (edx < -50) edx = -50;  // ds:0x4e4 — inert for the +-10 step)
+    return 1.0 + double(edx) * 0.01 * speed;
+}
+
 }  // namespace ascend::ui

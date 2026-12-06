@@ -353,15 +353,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // updates BOTH it and the stack; a reference to topRef() would dangle
     // the first time push() resizes the vector).
     int screen = stack.top();
-    // tSYSSCR-2: the system field rides the MEASURED field camera
-    // (SysFieldCam, sysview.h — t338-capture fit, docs/re/_wip_tSYSSCR2.md
-    // F5/F8), NOT the cosmos Camera3d. Dials: BATZOOMIN/OUT scale zs about
-    // the principal point; BATROTLEFT/RIGHT spin the layout (yaw); RECENTER
-    // restores the measured rest constants. Latch/pump law = the cosmos dial
-    // law (same SENDMESSAGE ids 50/51/54/55, t416): press starts, press-again
-    // stops, opposite flips; pump kFireLoopMs 34 ms, 2 deg/tick.
+    // tSYS2-ROTATE HOLD LAW (BatModeWnd 0x1b3ab/0x1b513/0x1b578, docs/re/
+    // _wip_tSYS2ROTATE.md): the rotate/zoom dials are HOLD, not latch — the
+    // vendor state dword wnd+0x4f2f (bit0 rot-active/bit1 rot-dir, bit2
+    // zoom-active/bit3 zoom-dir) is stepped by the interval-0 pump msg 58
+    // every fire-loop pass and CLEARED by the release msg 59 the press
+    // armed (0x1b4e6 -> queue 0x5669c). The right button does not arm the
+    // release (help.txt batspin: right = continuous). sysHold mirrors
+    // wnd+0x4f2f; sysHoldBtn = the axis mask the release clears (0 = button
+    // not held). Dials: BATZOOMIN/OUT scale zs about the principal point;
+    // BATROTLEFT/RIGHT spin the layout (yaw); RECENTER restores the
+    // measured rest constants. Pump cadence kFireLoopMs 34 ms (tPF-7b).
     SysFieldCam systemCam;
-    int sysLatchSpin = 0, sysLatchZoom = 0;
+    int sysHold = 0, sysHoldBtn = 0;
     // FIT LAW (pinned test_sysview_t410): at the DEFAULT zoom (zs=1) the
     // field is the measured t338 geometry (disc rows 253..440, chord 221 px
     // at y=346). Zoom is user-driven.
@@ -983,6 +987,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         std::fflush(stdout);
                     }
                 }
+            } else if (ev.type == SDL_MOUSEBUTTONUP &&
+                       ev.button.button == SDL_BUTTON_LEFT && sysHoldBtn) {
+                // tSYS2-ROTATE RELEASE LEG (vendor msg-0x3b handler 0x1b578:
+                // state &= ~axis-mask UNCONDITIONALLY, armed by the press at
+                // 0x1b4e6 through the deferred queue 0x5669c — the slot
+                // fires on the first frame the button is no longer held,
+                // dispatcher 0x56798/0x567be input-state gate). The port
+                // fires it on SDL_MOUSEBUTTONUP wherever the pointer
+                // drifted (same grab-to-control law as the tPF-7 research
+                // release leg below).
+                sysHold = ascend::ui::sysHoldRelease(sysHold, sysHoldBtn);
+                sysHoldBtn = 0;
+                std::printf("ui sysview hold %d\n", sysHold);
+                std::fflush(stdout);
             } else if (ev.type == SDL_MOUSEBUTTONUP &&
                        ev.button.button == SDL_BUTTON_LEFT && resHold) {
                 // tPF-7 RELEASE LEG (vendor msg 0x38/0x39 handler 0x47d3b:
@@ -1777,28 +1795,33 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             kSysCtl[static_cast<int>(ctl)];
                         switch (ctl) {
                             case SysCtl::RotateLeft:
-                                // tSYSSCR-2: cosmos dial LATCH law (same msg
-                                // ids 50/51 as COSMOSWnd, t416 0x27d6f chain):
-                                // press starts (dir), press-again stops,
-                                // opposite flips. Pump applies 2 deg/tick.
-                                sysLatchSpin = Camera3d::dialLatch(
-                                    sysLatchSpin, +1);
-                                break;
                             case SysCtl::RotateRight:
-                                sysLatchSpin = Camera3d::dialLatch(
-                                    sysLatchSpin, -1);
-                                break;
                             case SysCtl::ZoomIn:
-                                sysLatchZoom = Camera3d::dialLatch(
-                                    sysLatchZoom, +1);
+                            case SysCtl::ZoomOut: {
+                                // tSYS2-ROTATE HOLD LAW (BatModeWnd msg
+                                // 50/51/54/55 handler 0x1b3ab, docs/re/
+                                // _wip_tSYS2ROTATE.md F2/F3b): press sets the
+                                // axis active+direction bits (same-direction
+                                // press while active STOPS, opposite FLIPS);
+                                // the interval-0 pump msg 58 (0x1b513) moves
+                                // ONE STEP PER PASS while the bits are set,
+                                // and the press arms a ONE-SHOT release msg
+                                // 59 (0x1b4e6 -> queue 0x5669c) whose
+                                // handler 0x1b578 CLEARS the axis pair when
+                                // the button is no longer held. The port
+                                // tracks the held axis (sysHoldBtn) so
+                                // SDL_MOUSEBUTTONUP applies the release leg.
+                                sysHold = sysHoldPress(sysHold,
+                                                       kSysCtl[int(ctl)].sendMessage);
+                                sysHoldBtn = (ctl == SysCtl::RotateLeft ||
+                                              ctl == SysCtl::RotateRight)
+                                                 ? kSysHoldRotMask
+                                                 : kSysHoldZoomMask;
                                 break;
-                            case SysCtl::ZoomOut:
-                                sysLatchZoom = Camera3d::dialLatch(
-                                    sysLatchZoom, -1);
-                                break;
+                            }
                             case SysCtl::Recenter:
                                 systemCam = SysFieldCam();
-                                sysLatchSpin = sysLatchZoom = 0;
+                                sysHold = 0; sysHoldBtn = 0;
                                 break;
                             case SysCtl::TogGrid:     gridOn = !gridOn; break;
                             case SysCtl::TogElevation:
@@ -4857,19 +4880,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 std::printf("ui cosmos pump yaw %.3f\n", cam.yawLog());
                 std::fflush(stdout);
             }
-            if ((sysLatchSpin != 0 || sysLatchZoom != 0) &&
+            const int sysSpinDir = ascend::ui::sysHoldSpinDir(sysHold);
+            const double sysZoomF = ascend::ui::sysHoldZoomFactor(sysHold);
+            if ((sysSpinDir != 0 || sysZoomF != 1.0) &&
                 nowMs - lastSysPumpMs >= (Uint32)Camera3d::kFireLoopMs) {
-                // tSYSSCR-2: same pump law as the cosmos camera (t416/tPF-7b:
-                // 2 deg/tick at the 34 ms fire-loop period); spin rotates the
-                // system layout (yaw), zoom scales zs about the principal
-                // point. Latch semantics = Camera3d::dialLatch (press/stop/
-                // flip) applied at the click sites above.
-                if (sysLatchSpin != 0)
-                    systemCam.yaw += sysLatchSpin * Camera3d::kRotStepDeg *
+                // tSYS2-ROTATE PUMP (vendor msg 0x3a handler 0x1b513, the
+                // interval-0 pump registered at window init 0x1b041 — one
+                // step EVERY fire-loop pass, kFireLoopMs 34 ms tPF-7b):
+                // spin = +-2 deg/pass (fn 0x1ca00 fild edx x speed scalar
+                // ds:0x9f108 init 1.0; port keeps the tSYSSCR-2 yaw sign
+                // mapping, seam G2); zoom factor 1 +- 0.1 (fn 0x1ce68: raw
+                // edx +-10 clamped [-50,50] x 0.01 x speed) applied to the
+                // vendor DISTANCE scalar -> zs *= 1/factor (screen-scale
+                // inverse; NOT the cosmos kZoomStep 1.25 — different camera,
+                // different law). Motion runs ONLY while the hold bits are
+                // set: the release leg (msg-0x3b law) clears them.
+                if (sysSpinDir != 0)
+                    systemCam.yaw += sysSpinDir * Camera3d::kRotStepDeg *
                                      (3.14159265358979 / 180.0);
-                if (sysLatchZoom != 0)
-                    systemCam.zs *= sysLatchZoom > 0 ? Camera3d::kZoomStep
-                                                     : 1.0 / Camera3d::kZoomStep;
+                if (sysZoomF != 1.0)
+                    systemCam.zs *= 1.0 / sysZoomF;
                 lastSysPumpMs = nowMs;
                 std::printf("ui sysview pump yaw %.3f\n", systemCam.yaw);
                 std::fflush(stdout);
