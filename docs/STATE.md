@@ -233,24 +233,18 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-DETAIL (D43 item 2's queued residue; ORDERING: tSYS2-A's residue was
-explicitly queued BEHIND D43-1, and D43-1 LANDED 2026-12-05 — see the LANDED
-block below — so the residue is now the head of the queue, ahead of D43 item 3.
-It is also the cheapest next step: same screen, same two banked witness pairs
-(79_crell_after vs 81_row_after, 11_ve_after vs 13_row_after), no new capture.)
-THE TASK: the object-DETAIL panel repaint. When a row is clicked, the vendor
-repaints the detail panel: the object-art rect + the list->build-slot row list.
-tSYS2-A F4b measured this at BBOX level only (which rects change); the ART-RECT
-LAW (which 16battle/object-art record, which anchor, which scale, and what the
-build-slot row list is sourced from) is UNMEASURED, so it cannot be ported yet.
-Measure offline from the two witness pairs + 16battle.shp / the object art libs;
-RE the law, do not approximate. Precedent for the method: the D43-1 rail-frame
-fit (docs/re/_wip_tSYS2FRAME.md F4/F5 — exhaustive offset sweep of candidate
-records against the live capture, sharp-+-1px criterion, then a record-identity
-discriminator among same-size records).
-THEN the rest of D43 in user order: (3) sun-as-object with grid line + planets
-orbit it (tSYSSCR-7C/8 laws, wire into the object model not just paint);
-(4) star lanes + red enemy links NOT DRAWN; (5) rotate/zoom LATCH ->
+NEXT tSYSSCR-7C SUN-AS-OBJECT (D43 item 3; ORDERING: tSYS2-DETAIL LANDED
+2026-12-05 — see the LANDED block below — so D43 item 3 is the head of the
+queue.)
+THE TASK: the vendor system field draws the SUN as an OBJECT on the grid with
+a grid line under it, and the planets ORBIT it; the port draws the sun as a
+fixed header disc only. RE the law from the tSYSSCR-7/8 banked material + the
+t338 capture (no new capture needed): where the sun sits on the grid plane,
+what grid line/dash it carries, and the planet orbit geometry coupling (the
+port already has systemCam/systemOrbits — the defect is the SUN object + its
+grid line, per D43 user wording "sun-as-object with grid line + planets orbit
+it"). THEN the rest of D43 in user order: (4) star lanes + red enemy links
+NOT DRAWN; (5) rotate/zoom LATCH ->
 hold-not-latch (same law family as the research scroll fix); (6) decorative
 background art that ROTATES with the system, UNAFFECTED by zoom (RE the art
 source + rotation coupling, no approximation).
@@ -272,6 +266,59 @@ honest-negative nicety; user-reported defects outrank it (standing rule).
 Standing laws: RE over approximation; user defects close only by
 reproduction+fix+pin, never by blaming the reporter; commit subjects
 human-readable per TASK_CONTRACT step (e).
+
+LANDED tSYS2-DETAIL 2026-12-05 (D43 item 2 RESIDUE OBJECT-DETAIL PANEL
+MEASURED + PORTED; docs/re/_wip_tSYS2DETAIL.md F1-F14; OQ-SYSSCR S3-detail
+slice CLOSED, row stays OPEN on S1 device faces + emblem glyph + named seams).
+SITTING CHECK FIRST: live-timeline 126 records, max turn 1086 = the banked
+max, no new sitting, assignment stood.
+THE LAW MEASURED (fn 0x16420 mode byte [win+0xb9]; msg dispatcher 0x15b61:
+msg 2 -> b9=3 PLANET detail, msg 3 -> b9=2 SHIP detail):
+- FRAME RECORD: b9 default 0 -> k10, b9=2 -> k11, b9=3 -> k19 (0x1646f/
+  0x164d1/0x164e9), all 174x142 at (466,0). MEASURED: k19 fits BOTH row-click
+  witnesses (81_row_after, 13_row_after) 6190/6190 = 1.0000 with sharp +-1px;
+  k10 drops to 0.27 in detail mode. The tSYS2FRAME F9 "k11/k19 owning state
+  UNIDENTIFIED" seam CLOSES: k19 = planet-detail frame, k11 = ship-detail
+  frame (static law, no ship-row witness in hand — named seam).
+- PAINT ORDER: black-fill the upper rail, THEN body art (0x164ee), THEN the
+  frame record (0x164f3). Witness: the after-frame row-1 button band y55..85
+  is PURE BLACK except where the planet disc paints through k19's transparent
+  wells (k19 paints 0 px there); row-2 band y103..133 = k19 chrome EXACT
+  5394/5394 both witnesses. NO button faces in detail mode.
+- BODY ART (fn 0x14bc0 ebx=-1 planet arm 0x14bfe): planets.shp rec
+  5*terrain+size UNSCALED centred in rect x474..632 y7..94: x = 474+(158-W)/2,
+  y = 7+((87-H)>>1) ARITHMETIC shift (H95->3 and H96->2 both MEASURED — a
+  truncating halve gives H96->3 WRONG). F6 exhaustive sweep (all 55 planets.shp
+  records x every position, visible-vs-frame px): Crell rec39 at (505,3)
+  98.6%, Vega rec44 at (505,2) 98.65%; F7 SAVE-RAM CROSS-CHECK: 60.sav Crell
+  II WORD+0x14=4/+0x16=7 -> 5*7+4=39 EXACT, Vega II 4/8 -> 44 EXACT. Residual
+  1.4% = the name text + emblem painted AFTER the frame.
+- HEADER REPAINT: the star name/class/sun-disc are REPLACED by the OBJECT:
+  emblem rec T17[owner] MOVES (615,10) -> (476,11) (raceflag rec19 fits
+  375/375 EXACT at BOTH positions on BOTH witnesses — same record, moved
+  anchor; the green box x476..512 y11..35 is rec19's own painted px, k19
+  paints 0 px there), object NAME at (493,12) in the name ink (exact-pal19
+  band y14..21, x493 start both witnesses; widths match "Crell II"/"Vega II").
+- BUILD-SLOT LIST (fn 0x16741 mode-2 arm 0x16b2b..0x16c12): rows = the
+  selected planet's OCCUPIED build slots (WORD[entry+2]&1) whose item has
+  planitem FLAG bit 0x4; runtime FLAGS u16@+6 is a BITMAP over the file FLAG
+  column (bit k iff file FLAG value k present; 60.sav census: bit-4 set =
+  {17 Tractor Beam, 28 Orbital Missile Base, 29 SR Whopper, 30 LR Whopper} =
+  the port table's flags&4 census). WITNESS-CONFIRMED END TO END: Vega II
+  (one flag&4 slot, item 28, word 0x101 high-byte -> row mode NORMAL via
+  0x39b6c) shows EXACTLY ONE row "Orbital Missile Base" (green pal19 text
+  band y145..151 x481..572); Crell II (no flag&4 slot) shows an EMPTY list.
+PORTED (rewrite/src/ui/ui.cpp): frame record mode-select k10/k11/k19, detail
+black-fill + body disc (rec 5*terrain+size, centring law above), header
+emblem-move + object-name-at-(493,12), button faces suppressed in detail mode,
+build-slot list (text-only rows, pal19 at (481,145+84i)). Suite 781/0 (the
+tSYS2FRAME rail-frame wiring pin re-anchored to the mode-selecting call head —
+the old exact-string pin predated the mode law; rowplanet pin kept unique by
+naming the header blit's record hdrec). NAMED SEAMS: ship-detail k11 (no
+witness), detail-row item ART (VEGA band y158..210 x518..586) + grey cost
+cluster (0x33299 row-renderer family unrecovered), detail list pitch 84
+(one-row witness cannot measure it), 0x39b6c grey-state 'a' semantics,
+emblem-box ink for non-race-0 owners (T18 ramp, t9M seam).
 
 LANDED tSYS2-FRAME 2026-12-05 (D43 item 1 UPPER-RIGHT BUTTON FRAME MEASURED +
 PORTED; docs/re/_wip_tSYS2FRAME.md F1-F9; OQ-SYSSCR D43-1 slice CLOSED, row

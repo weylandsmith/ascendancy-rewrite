@@ -541,12 +541,16 @@ TEST(sysview_rail_frame_wiring_tsys2frame) {
     std::string src((std::istreambuf_iterator<char>(f)),
                     std::istreambuf_iterator<char>());
     CHECK(!f.fail());
-    // (1) the blit call exists EXACTLY ONCE.
-    const std::string call =
-        "blitShape(ren, kLibs[6], kSysRailFrameRec, kSysRailFrameX";
+    // (1) the blit call exists EXACTLY ONCE. tSYS2-DETAIL UPDATE: the call
+    // is now MODE-SELECTING (frame record k10 default / k19 planet-detail /
+    // k11 ship-detail per wip_tSYS2DETAIL F3, fit 1.0000 on both row-click
+    // witnesses); the pinned anchor is the call head + the default record.
+    const std::string call = "blitShape(ren, kLibs[6],";
     size_t frameBlit = src.find(call);
     CHECK(frameBlit != std::string::npos);
     CHECK(src.find(call, frameBlit + 1) == std::string::npos);
+    CHECK(src.find("kSysRailFrameRec,\n                      kSysRailFrameX") !=
+          std::string::npos);
     // (2) THE GUARD IS LIVE: the immediately-preceding statement is the
     // un-negated state-16 gate (a `false &&`/`!(...)` guard would keep the
     // text and kill the paint — the mutation this pin exists to catch).

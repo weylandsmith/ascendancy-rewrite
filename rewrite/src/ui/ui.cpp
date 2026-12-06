@@ -2051,9 +2051,51 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // no bbox offset, unlike k7 (3,1)/k8 (2,1). k10 paints NO px inside
         // any of the five upper button rects (0 px in all five: the wells are
         // transparent), so the faces land on it unchanged.
+        // tSYS2-DETAIL OBJECT-DETAIL MODE (docs/re/_wip_tSYS2DETAIL.md
+        // F2/F3/F13): clicking a row sets mode byte [win+0xb9] (fn 0x16741
+        // dispatcher; msg 2 -> b9=3 planet, msg 3 -> b9=2 ship at 0x15b48/
+        // 0x15b1e) and fn 0x16420 REPAINTS the upper rail: black-fill, then
+        // body art (0x164ee), then frame record k19 planet / k11 ship / k10
+        // default (0x164d1/0x164e9/0x1646f). MEASURED: k19 fits both row-
+        // click witnesses (81_row_after, 13_row_after) 1.0000 at (466,0)
+        // (scripts/tSYS2D_framefit.py) and the after-frame row-1 button band
+        // y55..85 is PURE BLACK except the disc (k19 paints 0 px there) —
+        // the black fill behind the transparent wells is the measured law,
+        // not an invention. Body art (planet arm fn 0x14bc0 ebx=-1 ->
+        // 0x14bfe): planets.shp rec 5*terrain+size UNSCALED centred in rect
+        // x474..632 y7..94: x = 474+(158-W)/2, y = 7+((87-H)>>1) ARITHMETIC
+        // shift (H95->3, H96->2 both MEASURED on the two witnesses;
+        // scripts/tSYS2D_headerfit.py + F7 save-RAM cross-check Crell
+        // 5*7+4=39, Vega 5*8+4=44 = the fitted records).
+        const bool sysDetail = (screen == kScreenSystemView) &&
+                               (sysSelRow >= 0);
+        const bool sysDetailShip =
+            sysDetail && selected >= 0 &&
+            selected < int(camp.galaxy().stars.size()) &&
+            sysSelRow < int(systemRowList(camp, selected).size()) &&
+            systemRowList(camp, selected)[size_t(sysSelRow)].ship;
+        if (screen == kScreenSystemView && sysDetail) {
+            SDL_Rect rail{466, 0, 174, 142};
+            SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+            SDL_RenderFillRect(ren, &rail);
+            if (!sysDetailShip) {
+                const auto& ps = camp.planetAt(selected);
+                const int hdrec = statusPlanetSelector(
+                    ps.terrainRow,
+                    ag::Campaign::sizeClassFor(ps.surfaceCells));
+                if (hdrec >= 0 && hdrec < int(kLibs[4].count())) {
+                    const auto& r = kLibs[4].record(hdrec);
+                    blitShape(ren, kLibs[4], hdrec,
+                              474 + (158 - int(r.width)) / 2,
+                              7 + ((87 - int(r.height)) >> 1));
+                }
+            }
+        }
         if (screen == kScreenSystemView && kLibs[6].count() > 10)
-            blitShape(ren, kLibs[6], kSysRailFrameRec, kSysRailFrameX,
-                      kSysRailFrameY);
+            blitShape(ren, kLibs[6],
+                      sysDetail ? (sysDetailShip ? 11 : 19)
+                                : kSysRailFrameRec,
+                      kSysRailFrameX, kSysRailFrameY);
         // t417b STATUS CODE-DRAWN CHROME [measured law ui/statusbg.h]: black
         // interior (the vendor rows zone is p_black 0.925 outside art — the
         // kBg (16,16,24) clear is NOT it), perimeter texture bands, header
@@ -4302,7 +4344,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     const std::string lbl(1, cc.name[0]);
                     txt.draw(ren, rr.x + 4, rr.y + 8, lbl, false, kText);
                 };
-                for (int i = 0; i < kSysCtlCount; i++) {
+                // tSYS2-DETAIL: in object-DETAIL mode the vendor paints NO
+                // button faces (k19 fills row 2 y103..133 EXACT 5394/5394
+                // with its own chrome and row 1 y55..85 reads pure black
+                // under the disc — wip_tSYS2DETAIL F11, both witnesses).
+                for (int i = 0; !sysDetail && i < kSysCtlCount; i++) {
                     const SysCtl ctl = static_cast<SysCtl>(i);
                     if (ctl == SysCtl::W || ctl == SysCtl::S ||
                         ctl == SysCtl::Z || ctl == SysCtl::I)
@@ -4337,6 +4383,40 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 if (selected >= 0 &&
                     selected < int(camp.galaxy().stars.size())) {
                     const auto& s = camp.galaxy().stars[selected];
+                    const int owner = camp.starOwner(selected);
+                    const int nink = sysHeaderNameInk(owner);
+                    const SDL_Color nameCol = nink == 0x13
+                        ? SDL_Color{0, 170, 81, 255}
+                        : SDL_Color{0xff, 0xff, 0xff, 255};
+                    if (sysDetail && !sysDetailShip) {
+                        // tSYS2-DETAIL HEADER (docs/re/_wip_tSYS2DETAIL.md
+                        // F12, both witnesses): the detail header shows the
+                        // OBJECT at the LEFT anchor — emblem rec T17[owner]
+                        // at (476,11) (raceflag rec19 fits (476,11) 375/375
+                        // px EXACT on 81_row_after AND 13_row_after; the
+                        // same rec at (615,10) on the before-frames), the
+                        // ink-coloured BOX outline the record itself draws
+                        // (181 exact-pal19 px outline x476..512 y11..35 =
+                        // rec19's own painted px, 0 from k19), and the
+                        // OBJECT NAME at (493,12) in the name ink (green
+                        // band y14..21, x493 start on BOTH witnesses;
+                        // widths 32/35 px = "Crell II"/"Vega II"). The star
+                        // name/class/sun-disc are GONE in detail mode (the
+                        // fn 0x16420 repaint covers the whole band).
+                        const int erec = sysHeaderEmblemRec(owner);
+                        if (erec >= 0 && erec < int(raceflagLib.count()))
+                            blitShape(ren, raceflagLib, erec, 476, 11);
+                        std::string objName = s.name;
+                        const auto drows = systemRowList(camp, selected);
+                        if (sysSelRow < int(drows.size())) {
+                            const SysRow& sr = drows[size_t(sysSelRow)];
+                            if (!sr.ship && sr.planetIndex >= 0 &&
+                                sr.planetIndex < int(s.planets.size()))
+                                objName = s.planets[size_t(sr.planetIndex)]
+                                              .name;
+                        }
+                        txt.draw(ren, 493, 12, objName, false, nameCol);
+                    } else {
                     const int sunRec = statusSunSelector(s.type);
                     const int sunLib = 7;  // suns.shp (kLibFiles order, t427)
                     if (sunRec >= 0 && sunLib < 11 &&
@@ -4351,7 +4431,6 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         sunRec, an.x, an.y, kSysSunScale);
                         }
                     }
-                    static const SDL_Color kSysNameGreen{0, 170, 81, 255};
                     static const SDL_Color kSysClassWhite{255, 255, 255, 255};
                     // tSYSSCR-10 OWNER EMBLEM (S2 CLOSED; law ui/sysview.h +
                     // docs/re/_wip_tSYSSCR10.md): fn 0x16420 tail 0x16672 ->
@@ -4362,7 +4441,6 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // the name ink stays 0xf3 WHITE. Witness: raceflag rec19
                     // identity fits (615,10) 375/375 px EXACT
                     // (79_crell_after.png, scripts/tSYSSCR10_flagfit.py).
-                    const int owner = camp.starOwner(selected);
                     const int erec = sysHeaderEmblemRec(owner);
                     if (erec >= 0 && erec < int(raceflagLib.count())) {
                         blitShape(ren, raceflagLib, erec, kSysHeaderEmblemX,
@@ -4377,14 +4455,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     }
                     // NAME INK LAW (0x165b8 default 0xf3, 0x16669 override
                     // 0x13+4*T18[owner]): owned = pal 0x13 green (race-0
-                    // census value, t9M), unowned = WHITE 0xf3.
-                    const int nink = sysHeaderNameInk(owner);
-                    const SDL_Color nameCol = nink == 0x13
-                        ? kSysNameGreen
-                        : SDL_Color{0xff, 0xff, 0xff, 0xff};
+                    // census value, t9M), unowned = WHITE 0xf3. (nink/nameCol
+                    // hoisted to the shared header scope by tSYS2-DETAIL.)
                     txt.draw(ren, 515, 10, s.name, false, nameCol);
                     if (const char* cls = sysStarClass(s.type))
                         txt.draw(ren, 515, 19, cls, false, kSysClassWhite);
+                    }
                 }
                 // BatListWnd (TYPE 10 474,142-632,394): interior BLACK (the
                 // backdrop paints nothing inside it, F3; BACKGRNDCOLOR 0).
@@ -4404,7 +4480,34 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
                     SDL_RenderFillRect(ren, &bl);
                     static const SDL_Color kSysNameGreen{0, 170, 81, 255};
-                    if (selected >= 0 &&
+                    if (sysDetail && !sysDetailShip) {
+                        // tSYS2-DETAIL BUILD-SLOT LIST (fn 0x16741 mode-2 arm
+                        // 0x16b2b..0x16c12, wip_tSYS2DETAIL F5/F7/F8/F11):
+                        // rows = the SELECTED PLANET's occupied build slots
+                        // whose item carries planitem FLAG bit 0x4 (runtime
+                        // FLAGS u16@+6 bit k == file FLAG-column value k —
+                        // the port table's flags&4 census is exactly the four
+                        // orbital specials, campaign.cpp:1197). WITNESS:
+                        // Vega II (one flag&4 slot, item 28) shows EXACTLY
+                        // ONE row "Orbital Missile Base" (green pal19 text
+                        // band y145..151 x481..572); Crell II (no flag&4
+                        // slot) shows an EMPTY list (border residue only) —
+                        // both after-frames confirm. Row pitch 84 is the
+                        // object-row pitch DEFAULT (one-row witness cannot
+                        // measure it — named seam); text anchor (481,145)
+                        // MEASURED. Item ART (VEGA band y158..210 x518..586)
+                        // + grey cost cluster stay NAMED SEAMS (row renderer
+                        // 0x33299 family not yet RE'd) — text-only rows.
+                        const auto& ps = camp.planetAt(selected);
+                        int drow = 0;
+                        for (int it : ps.items) {
+                            const auto* pi = camp.planetItem(it);
+                            if (!pi || (pi->flags & 4) == 0) continue;
+                            txt.draw(ren, 481, 145 + 84 * drow, pi->name,
+                                     false, kSysNameGreen);
+                            ++drow;
+                        }
+                    } else if (selected >= 0 &&
                         selected < int(camp.galaxy().stars.size()) &&
                         camp.starOwner(selected) == ag::kPlayer) {
                         const auto& s = camp.galaxy().stars[selected];
