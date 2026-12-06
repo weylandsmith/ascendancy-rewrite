@@ -247,3 +247,147 @@ clear site found; named seam G3: bit0 stickiness across turns).
   and the 0x29bb0 law is the COSMOS-map lane renderer, a DIFFERENT window) or
   from body->plane drop points (then the streaks are not lanes at all and
   D43 item 4's premise needs restating from the vendor evidence).
+
+## F8 (MEASURED 2026-12-05 round2, work/r331_disasm.txt 0x1a4f8..0x1a70a) —
+## THE 0x1a4f8 FAMILY IS THE GENERIC DISPLAY-LIST LINE RENDERER; COLOUR 0x90
+## IS A PER-ITEM FIELD [esi+0x1f], NOT AN IMMEDIATE.
+fn 0x1a4f8(eax=obj, edx=list) loops items esi; per item:
+  0x1a525 ebx = [esi+0x1f]
+  0x1a528 eax = 0x72 ; if ebx != 0 -> eax = 0x90      <-- pal114/pal144 pair
+  0x1a536 if BYTE[esi]==6 AND BYTE[wnd+0xb7]==3 -> eax = 0xf3 (white override)
+  0x1a54d..0x1a572 line(item+4, sar16(item+0x25/0x27), sar16(+0x29/0x2b), 0, eax)
+  0x1a575 bit tests [esi+0x33]&8 / &4 -> 0x18590 sub-draw
+  0x1a5a3 if WORD[esi+5]==0xffff -> skip; kind 8 -> 0x1a6d8 text path (0x1fc34
+          font + 0x5d5a1 drawtext); kind 8 branch 0x1a63b/0x1a674/0x1a6ad draws
+          THREE lines colour IMMEDIATE 0x6a/0x6a/0x6d between item and [esi+1]
+          partner (the drop-line/leader family).
+=> THE STREAK COLOUR SOURCE IS FOUND AT THE RENDERER: any item whose +0x1f
+   pointer != 0 draws pal144. NEXT: who allocates these items and what writes
+   +0x1f (the discriminator between LANE lines and body drop-lines).
+
+## F9 (MEASURED, disasm 0x1c9c7/0x1c9e1 census + 0x1d7dc/0x1d815/0x1d92f) —
+## THE +0x1f COLOUR FIELD HAS EXACTLY TWO WRITERS, BOTH IN fn 0x1bfa4, THE
+## SYSTEM-VIEW FIELD ITEM BUILDER (obj+0x1d36 list, stride 0x35).
+- Whole-image census `mov DWORD PTR [reg+0x1f]`: ONLY 0x1c9c7 (=0xffffffff)
+  and 0x1c9e1 (=0), both inside fn 0x1bfa4 (0x1bfe0..0x1c9fe), the per-item
+  tail after projecting via 0x53324/0x53374. Renderer 0x1a525: ebx=[esi+0x1f];
+  ebx==0 -> colour 0x72 (pal114), ebx!=0 -> 0x90 (pal144); kind==6 &&
+  wnd+0xb7==3 overrides 0xf3 white; kind 8 = text (0x1fc34/0x5d5a1).
+  0xffffffff != 0 -> THE pal144 LINES ARE ITEMS BUILT BY fn 0x1bfa4.
+- SELECTOR at 0x1c9a7..0x1c9e8: float [esp+0xbc] (computed per item in the
+  builder) >= 0.0 -> +0x1f=0xffffffff (pal144) else 0 (pal114); kind==6 leg
+  first stores WORD[ecx+0xbc]=[ecx+0x4e42]-1 (a frame counter).
+- THE LIST IS THE SYSTEM VIEW'S: fn 0x1d7dc clears obj+0x1d36/0x253a/0x2d3e
+  (0x1a338) then BUILDS 0x1d36 via 0x1bfa4; the frame fn 0x1d85d renders
+  0x2d3e, 0x253a via 0x1a4f8 and 0x1d36 via 0x1a4f8 at 0x1d92f (ebx=3).
+  SHIP ITEMS ARE IN THIS LIST: 0x1d6bb `cmp BYTE[ebp+0x58],4` (kind-4
+  in-system ship per tSHIP-ORBIT) -> item kind 2, [esi+1]=ship rec, art idx
+  WORD[[ebp+0x54]>>16 + 0x6fd60] via 0x1a270. Kind 4 items from table
+  0x4348d stride 0xd (ds:0x43502 count) = another member family.
+=> NEXT: what source records does 0x1bfa4 iterate (its [ecx+...] loop) and
+   does the lane pool ds:0x16147 feed it? If yes the streaks ARE lanes.
+
+## F10 (MEASURED, fn 0x1bfa4 item-list updater + fn 0x1a4f8 renderer full read)
+## — THE +0x1f COLOUR FLAG IS A PER-ITEM DEPTH TEST SET EVERY FRAME BY THE
+## SYSTEM-VIEW LIST UPDATER; THE 0x1d36 LIST IS THE SYSTEM-VIEW FIELD LIST.
+fn 0x1bfa4 (eax = system-view window obj; list = [obj+0x1d2a] stride 0x35,
+count [obj+0x1d32], capacity [obj+0x1d2e]=0x80 set at init 0x1cfd0):
+- iterates items; kind [esi] 6 = sun item (skip when wnd+0xb7 in {2,3}); 0xff
+  = free slot; 4 = SHIP (parent [esi+1], kind check [parent+0x58]==4 at
+  0x1d6bb, art WORD[[ship+0x54]>>16*2+0x6fd60]); kind-4 items get +0x25/+0x27
+  = projected parent-star pos (0x530b4/0x53374) + +0x2f = z.
+- kind != 4 (0x1c37a): source point = 12-byte table [obj+0x4f80] indexed
+  ([item+0x31]>>24)*12 when [item+0x33]&0x10; projected 0x53324; camera-rel
+  delta vs [esp+0xdc..e4]; 0x76da0 sqrt vs radius [obj+0x4f2a]*ds:0x49e.
+- THE COLOUR SELECTOR (0x1c9a7..0x1c9e8): float [esp+0xbc] (source z) vs
+  [esp+0x108]: >= -> item+0x1f = 0xffffffff (renderer colour 0x90 = PAL144);
+  < -> +0x1f = 0 (colour 0x72 = pal114). kind==6 additionally stores
+  WORD[wnd+0xbc] = [wnd+0x4e42]-1 (frame counter).
+fn 0x1a4f8 renderer item loop (0x1a51f entry, loop head 0x1a85d, item count
+[wnd+0x800], items via pointer array): EVERY item draws a line (item+4,
+(x1,y1)=(+0x25>>16,+0x27>>16) -> (x2,y2)=(+0x29>>16,+0x2b>>16), colour
+0x72/0x90 by [esi+0x1f], 0xf3 if kind 6 && wnd+0xb7==3). kind 8 = leader
+lines to partner [esi+1] (0x6a/0x6a/0x6d); kind != 8 draws TEXT [esi+0xf]
+font 0x48c44 colour 0x9f10c; kind 1 with 0x39a00([esi+1])==-1 draws the body
+DISC 0x5efb8 colour 0x13+4*T18[owner] (0x1a725..0x1a796 — the body art path);
+item==[wnd+0xb3] selected -> white box 0x2fe04 (the tSYS2-A marker);
+[esi+0x23]!=0 items skipped unless wnd+0x5042.
+=> THE pal144 LINE IS THE DROP LINE OF A DISPLAY-LIST ITEM (body/ship),
+   drawn from the item's projected point to its +0x29/+0x2b second point,
+   pal144 when the source z passes the +0xbc-vs-[esp+0x108] test. THE LONG
+   DIAGONAL STREAKS (111 px, 1px/5row drift = near-vertical) FIT A LONG DROP
+   LINE, NOT A STAR-TO-STAR CHORD. STILL OPEN: who creates kind-1 items in
+   the 0x1d36 list (the 0x1d4fa..0x1d6a0 producer window, unread) — if they
+   come from the LANE pool the streaks are lanes-with-stalks.
+
+## F11 (MEASURED, producer window 0x1d4fa..0x1d6a0 fully read) — THE SYSTEM
+## VIEW'S 0x1d36 LIST GETS KIND-3 ITEMS BUILT DIRECTLY FROM THE LANE RECORDS:
+## THE STREAKS ARE LANES. DECIDES G1 = LANES-WITH-STALKS.
+- 0x1d608: `ebp = ds:0x43504 + ([esp+0x1c6]>>16)*4 + 0x2c` — a POINTER TABLE
+  at game-state+0x2c (state base in ds:0x43504). 0x1d60c: `BYTE[esi]=3`
+  (KIND 3 = LANE ITEM), `DWORD[esi+1]=ebp` (parent = the endpoint record).
+- THE RECORD WALK CONFIRMS THE ROUND-1 ENDPOINT LAW: loop 0x1d659/0x1d67d:
+  `cmp eax,[ebp+0]` vs the current-system pointer, `add ebp,8`, and on match
+  `ebp+8/+c/+10` (f32 xyz) -> esp+0x1ac/b0/b4 — endpoint records are 8-byte
+  ptr-pairs + 12-byte xyz, exactly [lane+0]+8 / [lane+4]+8 xyz of F-round-1.
+- FLAGS: 0x1d612..0x1d627 reads `BYTE[ebp+0x23]` bits 0,1 -> value (bit0) +
+  2*(bit1) passed as cx to builder fn 0x1ce1c (edi=window, esi=item,
+  edx=item, ebx=2, ecx=flagword). THIS IS THE SAME +0x23 BYTE THE 0x29bb0
+  COSMOS LANE LAW TESTS (bit0 = red enemy link) — system-view lane items get
+  their flag word from the SAME lane record flags.
+- DISTANCE: for each endpoint candidate, |xyz - (ebp+14/18/1c)| via 0x76da0
+  (sqrt); running MIN kept at [wnd+0x4f1e] (0x1d585..0x1d59e: if new < min,
+  store); after the loop [wnd+0x4f1e] += ds:0x5fa (0x1d68b) — nearest-endpoint
+  distance + a constant, used as a view metric.
+- 0x1d6bb: same loop walks ship records ([ebp+0x58]==4) -> kind-2 items
+  (matches F10). Kind-4 items = the other table (ds:0x43502, stride 0xd).
+=> CHAIN CLOSED: producer 0x1d60c builds kind-3 lane items from lane records
+   (parent = endpoint star record) -> updater fn 0x1bfa4 projects endpoint xyz
+   each frame and sets item+0x1f by the z-depth test (>= [esp+0x108] ->
+   0xffffffff) -> renderer fn 0x1a4f8 draws EVERY item a line
+   (+0x25>>16,+0x27>>16)->(+0x29>>16,+0x2b>>16) in 0x90=pal144 when
+   item+0x1f!=0, 0x72=pal114 otherwise. THE YELLOW STREAKS = SYSTEM-VIEW LANE
+   LINES, pal144/pal114 by depth — the 0x29bb0 law is the COSMOS-map lane
+   renderer, a different window, exactly the branch G1 asked to decide.
+   RED-LINK QUESTION FOR THE PORT: whether kind-3 items ever draw red =
+   whether the flagword from lane+0x23 bits0-1 reaches a colour in fn 0x1ce1c
+   (open: read fn 0x1ce1c's use of ecx flagword; renderer colour sites seen
+   so far only 0x72/0x90/0xf3/0x6a — no red seen yet).
+
+## F12 (MEASURED, fn 0x1ce1c item builder + fn 0x1a270 + config table load
+## 0x1ae13..0x1ae5f + renderer tail 0x1a5a3/0x1c792) — THE LANE FLAG WORD
+## DOES NOT REACH A LINE COLOUR IN THE SYSTEM VIEW: THE SYSTEM-VIEW LANE
+## LINE IS pal144/pal114 BY DEPTH ONLY. G1 DECIDED.
+- fn 0x1ce1c (item builder called by the lane producer with ebx=2,
+  ecx=lane+0x23 bits0-1 flagword): edx = WORD[wnd+0x19c6 + 2*ebx] — a
+  NAMED-COLOUR TABLE at wnd+0x19c6, count [wnd+0x1a8e], loaded at window init
+  0x1ae13..0x1ae5f: config key 982 (0x3d6) list, each entry string resolved
+  via fn 0x1fe20 (strcmp 0x775aa against the palette name table at
+  pal+0x7d0, count [pal+0x2ede]>>16) -> palette index. So the builder maps
+  caller-class 2 (lane) -> a config-named palette colour stored at
+  item+5/WORD and item+7 (fn 0x1a270 0x1a318/0x1a321), plus item+0xb=1.0f.
+- BUT THE RENDERER NEVER USES item+5 FOR THE LINE COLOUR: 0x1a5a3 reads WORD
+  [esi+5] ONLY as a sprite/text gate (`==0xffff -> skip to 0x1a70a`, i.e. skip
+  the body-disc/label tail; the LINE at 0x1a56d was already drawn at
+  0x1a52f..0x1a54d with colour 0x72/0x90/0xf3 chosen solely from [esi+0x1f]
+  and kind). The flagword reaches item+7 (text/sprite arg via 0x5e14d), not
+  the 0x5bf71 colour arg.
+- Updater 0x1c792: [item+0x23]==0 -> straight to the colour test 0x1c9a7
+  (single-point item, line is a zero-length stalk unless +0x23 set); nonzero
+  -> second endpoint projected (0x1c7b4..0x1c86b: camera-rel xyz via
+  0x53324 then screen via 0x53374 -> WORD item+0x2b/0x2d; first endpoint at
+  0x1c571/0x1c57c -> +0x27/+0x29). Renderer line = (+0x25,>>16 x1 / +0x27 y1)
+  -> (+0x29 x2 / +0x2b y2).
+=> SEAM G1 ANSWER: the t338 yellow streaks ARE system-view LANE lines —
+   producer 0x1d60c builds kind-3 items from the lane pointer table
+   (ds:0x43504+0x2c, 8-byte endpoint-pair records with xyz at +8), the frame
+   updater 0x1bfa4 projects both endpoint stars and sets item+0x1f by the
+   depth test (source z >= [esp+0x108] = cam z + ds:0x5fa-adjacent const ->
+   0xffffffff), and renderer 0x1a4f8 draws them pal144 (211,255,8) when
+   +0x1f!=0 else pal114. NO red path in this family: lane+0x23 bit0 red ramp
+   belongs EXCLUSIVELY to the 0x29bb0 cosmos-map lane law (round 1).
+   PORT CONSEQUENCE: the system-view field needs (a) kind-3 lane items from
+   the lane record pair, (b) both endpoints through the port systemCam,
+   (c) colour = pal144 above / pal114 below the depth plane, (d) the
+   named-colour table (config key 982) only gates sprite/label, not lines.
+   RED ENEMY LINKS: cosmos map only.
