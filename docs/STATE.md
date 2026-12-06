@@ -233,40 +233,66 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-ROTATE (D43 item 5: ROTATE/ZOOM LATCH -> HOLD-NOT-LATCH; ORDERING:
-D43-4 LANDED 2026-12-06 round 3 — the system view now draws lane droplines
-(LANDED block below); the user's D43 order continues with item 5. Seam
-G3 (lane+0x23 bit0 CLEAR site; setter 0x247f7 in fn 0x2446c found, clear NOT
-found — check the per-turn event pump next) stays SECONDARY per the D43-4
-assignment text; G2 (strategic->field scale/axis map of the systemCam) is a
-named seam with no user-visible defect attached — do NOT chase it first.)
+NEXT tSYS2-BG (D43 item 6, the LAST system-view item in the user's D43
+order: DECORATIVE BACKGROUND ART that ROTATES WITH THE SYSTEM but is
+UNAFFECTED by zoom. ORDERING: D43-5 rotate/zoom HOLD landed 2026-12-06
+(LANDED block below); item 6 is the only system-view item left, then the
+queue moves to tPLN2-* (planet screen, five items) and tRES2-* (research,
+three items). Seam G3 (lane+0x23 bit0 CLEAR site) stays SECONDARY; G2
+(strategic->field scale map) named, no user-visible defect — do NOT chase
+them first.)
 THE TASK:
-(a) RE the vendor rotate/zoom INPUT law for the system view (state 16
-    BatModeWnd): buttons BATROTLEFT/BATROTRIGHT msgs 50/51, BATZOOMIN/OUT
-    msgs 54/55 (windows.txt; the port's t416 law says the same SENDMESSAGE
-    ids as the cosmos dial). The user defect: pressing rotate/zoom LATCHES
-    (one press = one full animated turn/zoom step that keeps going or
-    re-fires) instead of moving ONLY while held. Find in work/r331_disasm.txt
-    the msg 50/51/54/55 handlers on the state-16 window (search the msg-id
-    jump table for BatModeWnd; the cosmos pump family around 0x27xxx-0x28xxx
-    is the analogue — the t416 law cites the shared ids) and measure the
-    hold-vs-latch law: KEYDOWN/KEYUP (or button press/release) start/stop of
-    the rotation/zoom velocity vs a one-shot latch; the same law family as
-    the research-scroll hold fix already ported (grep rewrite/ for that fix
-    and reuse its input-plumbing shape).
-(b) PORT: the port's system-view rotate/zoom (ui.cpp kSysCtl RotateLeft/
-    RotateRight/ZoomIn/ZoomOut -> systemCam.yaw/zs) must move ONLY while the
-    button/message is held, stop on release (per the measured vendor law —
-    MEASURE FIRST, do not port the guess).
-(c) PIN sysview_rotate_hold_tsys2rotate (+ mutation proof per house standard)
-    and suite green; the pixel witness is limited without a live capture —
-    pin the INPUT-STATE LAW (velocity nonzero iff held) from the disasm,
-    name what stays capture-gated.
-DO NOT re-litigate D43-4 (closed slice: droplines, stub law
-unit(B-A)*(25/22|d|+2000), pal144/pal114 depth colour, mask gate; G2/G3 are
-named open seams recorded in OQ-SYSSCR + docs/re/_wip_tSYS2LANES.md F13-F16).
-DO NOT re-run probes 1-6 (scripts/tSYS2lanes_probe1..6.py reproduce the F3/
-F6/F7/F15/F16 censuses).
+(a) RE the vendor background-art DRAW path for the state-16 system view:
+    the user-observed defect is that the port's background either does not
+    rotate with the system yaw or scales with zoom, while the vendor art
+    rotates WITH the system and ignores zoom. Find the drawer in
+    work/r331_disasm.txt in the BatModeWnd paint family (state-16 render
+    ~0x1cxxx-0x1exxx per tSYS2-SUN/LANES: kind-table 0x1bfc4, drawer
+    family 0x1c607 kind-3 / 0x1c7b4 dropline; the background art is another
+    item kind or a pre-pass BEFORE the object pass). Measure: WHICH art
+    resource (shp/TMP record), the transform it takes (does it read the yaw
+    scalar the rotate pump writes at 0x206a0? does it read the zoom scalar
+    wnd+0x4f16?), and the draw order. Name what stays capture-gated.
+(b) PORT per the measurement; PIN with mutation proof per house standard;
+    suite green (788 baseline).
+DO NOT re-litigate D43-5 (closed+ported same day: HOLD law wnd+0x4f2f,
+docs/re/_wip_tSYS2ROTATE.md F1-F5, pins test_sysviewhold_tsys2rotate).
+DO NOT re-run tSYS2lanes probes 1-6 or tSYS2sun probes 1-9 (scripts/
+reproduce them).
+
+LANDED tSYS2-ROTATE 2026-12-06 (D43 item 5 ROTATE/ZOOM HOLD-NOT-LATCH: THE
+VENDOR LAW MEASURED END-TO-END AND PORTED; docs/re/_wip_tSYS2ROTATE.md
+F1-F5; suite 788/0 incl. pins test_sysviewhold_tsys2rotate P1-P4, mutation
+4/4 CAUGHT: stop-arm-clears-dir 1, pump-ignores-active 3, release-ignores-
+mask 5, zoom-flips-dir 4). THE LAW (BatModeWnd handlers, work/r331_disasm.txt):
+msg 50/51/54/55 handler 0x1b3ab is a HOLD state machine on dword wnd+0x4f2f
+(bit0 rot-active/bit1 rot-dir, bit2 zoom-active/bit3 zoom-dir, init 0
+@0x1b05d). Press table 0x1b3c7..0x1b4e1 VERBATIM: same-direction press while
+active clears ONLY the ACTIVE bit (0x1b3e1/0x1b42c/0x1b478/0x1b4bc — the dir
+bit PERSISTS, so stopping with LEFT then pressing RIGHT resumes the STOPPED
+LEFT direction until the pump's next step flips it: the vendor quirk is
+REAL, ported verbatim); opposite-direction press FLIPS the dir bit (motion
+continues); idle press sets act|dir. Pump msg 58 = interval-0 registered at
+window init 0x1b041 (framework 0x56374): handler 0x1b513 applies ONE STEP PER
+FIRE-LOOP PASS while the bits are set — spin edx = bit1?+2:-2 iff bit0 (fn
+0x1ca00 fild x speed scalar ds:0x9f108 init 1.0 @0x3580f -> yaw add 0x206a0);
+zoom edx = bit3?+10:-10 iff bit2, clamp +-50 (f32 ds:0x4e0/0x4e4), factor
+1+edx*0.01 (ds:0x4e8) x speed on the CAMERA-TO-PLANE DISTANCE wnd+0x4f16
+(same field the tSYS2-LANES plane law reads; bigger=farther -> port zs takes
+1/factor; NOT the cosmos kZoomStep 1.25 — the OLD PORT'S BUG was reusing the
+cosmos dialLatch toggle + kZoomStep here). Release: press tail 0x1b4e6 gates
+on send-type==4 (cmp [esp+0x10],4 — LEFT button only) and arms a ONE-SHOT
+msg 59 via deferred queue 0x5669c; handler 0x1b578 state &= ~mask (3 rot /
+0xc zoom) UNCONDITIONALLY -> motion stops on release; RIGHT button never
+arms the release = the continuous mode help.txt batspin documents verbatim.
+PORT: sysHoldPress/sysHoldRelease/sysHoldSpinDir/sysHoldZoomFactor
+(ui/sysview.h) wired at the ui.cpp press/release/pump legs (sysHold mirrors
+wnd+0x4f2f, sysHoldBtn the armed axis mask; Recenter zeroes both). SEAMS:
+spin-sign->screen mapping rides the unmeasured systemCam convention (G2 —
+port preserves its established mapping, magnitude 2/pass measured); zoom
+clamp bounds wnd+0x4f1a/0x4e6e runtime-computed (named); game-speed scalar
+unmodelled. SITTING CHECK: live-timeline tail scan 84 recs max turn 1086 =
+banked ring max, zero USER: lines — no new sitting, assignment stood.
 
 LANDED tSYS2-LANES-P 2026-12-06 (D43 item 4 ROUND 3 = THE PORT, WITH THE
 ROUND-2 PREMISE CORRECTED BY MEASUREMENT: THE SYSTEM-VIEW LANE ITEM IS A
@@ -354,10 +380,9 @@ MEASURED/CLOSED (all from work/r331_disasm.txt, static):
    is a different window and stays for the cosmos map. Seam G3 (lane+0x23
    bit0 clear site) still open, secondary.
 
-REST OF THE D43 QUEUE (carry text, user order): (5) rotate/zoom LATCH ->
-hold-not-latch (same law family as the research scroll fix); (6) decorative
-background art that ROTATES with the system, UNAFFECTED by zoom (RE the art
-source + rotation coupling, no approximation). THEN tPLN2-* (planet screen,
+REST OF THE D43 QUEUE (carry text, user order; item 5 rotate/zoom HOLD
+LANDED 2026-12-06 tSYS2-ROTATE, item 6 background art = the current NEXT
+ACTION): tPLN2-* (planet screen,
 all five D43 items): (1) clicking an EXISTING STRUCTURE describes the
 STRUCTURE, not the square under it, and Abandon must work (console says "ui
 planet popup refused Abandon (no model)"); (2) hover greys the tile, and a

@@ -1502,7 +1502,37 @@ sysview_lanes_law_tsys2lanesp + sysview_lanes_wiring_tsys2lanesp, mutation
 784/0. OPEN SEAMS G2 (the strategic->field scale/axis map: probe6 refutes any
 single rotation+uniform scale into the F9 camera, spread 2.64 — port uses
 fixed 13-cell radius + strategic-z->height, NAMED not hidden) and G3
-(lane+0x23 bit0 clear site) — row stays OPEN)
+(lane+0x23 bit0 clear site) — row stays OPEN); D43-5 SYSTEM ROTATE/ZOOM
+HOLD LAW CLOSED + PORTED tSYS2-ROTATE 2026-12-06 (the dials were ported with
+the COSMOS dialLatch toggle law — WRONG WINDOW. BatModeWnd msg 50/51/54/55
+handler 0x1b3ab is a HOLD state machine on dword wnd+0x4f2f (bit0 rot-active,
+bit1 rot-dir, bit2 zoom-active, bit3 zoom-dir; init 0 @0x1b05d): press table
+0x1b3c7..0x1b4e1 verbatim — same-direction press-while-active clears ONLY the
+ACTIVE bit (0x1b3e1 and cl,0xfd / 0x1b42c and dh,0xfe / 0x1b478 and ah,0xf7 /
+0x1b4bc and cl,0xfb — the dir bit PERSISTS, so a re-press of the other button
+after a stop resumes the STOPPED direction), opposite-direction press FLIPS
+the dir bit (motion continues), idle press sets act|dir; the interval-0 pump
+msg 58 (registered at window init 0x1b041) applies ONE STEP PER PASS at
+0x1b513 while the bits are set — spin edx = bit1?+2:-2 iff bit0 (fn 0x1ca00
+fild x ds:0x9f108 speed scalar init 1.0 @0x3580f -> yaw add 0x206a0), zoom
+edx = bit3?+10:-10 iff bit2 clamped +-50 (f32 ds:0x4e0/0x4e4) x 0.01 (ds:0x4e8)
+x speed -> factor 1+-0.1 on the CAMERA-TO-PLANE DISTANCE scalar wnd+0x4f16
+(the same field the tSYS2-LANES plane law reads; bigger = farther -> the
+port's screen-scale zs takes 1/factor; NOT the cosmos kZoomStep 1.25); the
+press tail 0x1b4e6 arms a ONE-SHOT release msg 59 through deferred queue
+0x5669c whose handler 0x1b578 does state &= ~mask UNCONDITIONALLY (mask 3
+rotate / 0xc zoom) -> motion STOPS on button release; a RIGHT-button press
+does NOT arm the release (cmp [esp+0x10],4) = the continuous mode help.txt
+batspin documents verbatim. Port: sysHoldPress/sysHoldRelease/sysHoldSpinDir/
+sysHoldZoomFactor in ui/sysview.h wired at ui.cpp press/release/pump legs
+(sysHold mirrors wnd+0x4f2f, sysHoldBtn the armed axis mask); pins
+test_sysviewhold_tsys2rotate P1-P4 (press table verbatim incl. the
+dir-bit-persists stop, release mask law, pump decoders incl. speed scaling,
+live wiring grep incl. the old sysLatch names GONE), suite 788/0; law doc
+docs/re/_wip_tSYS2ROTATE.md F1-F5; SEAMS: spin-sign->screen mapping rides the
+unmeasured systemCam convention (G2, port preserves its own mapping), zoom
+clamp bounds wnd+0x4f1a/0x4e6e runtime-computed (named), game-speed scalar
+unmodelled)
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT
