@@ -1532,7 +1532,36 @@ live wiring grep incl. the old sysLatch names GONE), suite 788/0; law doc
 docs/re/_wip_tSYS2ROTATE.md F1-F5; SEAMS: spin-sign->screen mapping rides the
 unmeasured systemCam convention (G2, port preserves its own mapping), zoom
 clamp bounds wnd+0x4f1a/0x4e6e runtime-computed (named), game-speed scalar
-unmodelled)
+unmodelled); D43-6 DECORATIVE BACKGROUND ART CLOSED AT MEASUREMENT + PORTED
+tSYS2-BG 2026-12-06 (the background IS THE GALAXY'S OTHER STARS drawn as
+cos_star.shp dots, NOT a nebula bitmap: state-16 frame painter 0x1d85d calls
+fn 0x1e698 as LAYER 3 (after fill, before object lists); iterates ALL T
+stars (0x1e7e8) with the all-zero cull 0x53018 removing the viewpoint star
+(probe2: 250/250 viewpoints cull exactly 1); rotates (star-current) by the
+camera 3x3 0x530b4 and projects via 0x53374 WITHOUT the object pass's camera
+subtract 0x53324 -> both screen axes are PURE RATIOS: ROTATES WITH YAW,
+NEVER ZOOMS (grep-proof: fn body reads yaw pair 0x4f20/0x4f22, ZERO reads of
+zoom scalars 0x4f16/0x4f1a); sprite = 4*star-type + class (0x1e97b/0x1e786;
+star-block WORD+0 = type, census 0..12 over 5 saves x 50 stars), class
+ladder on |rel| 220/440/660 (0x1e98a -440.0; census 2730/4970/3810/740 all
+four live); sprite library cos_star.shp (windows.txt:208 STAR_SHAPES; 55
+recs, first 52 = 13 types x 4 classes: 4x4/2x2/dims-zero = the t200 law
+already shipped for the new-game preview); NO visibility gate (F12: iterates
+all T, known or not). PORT systemBackground (ui/sysview.{h,cpp}) wired after
+the field fill before the grid (vendor layer order), cos_star.shp blit
+4*type+class with tint fallback; gauge seam BG-2 (vendor focal [win+0x4e6e]
+has NO writer in the image - probe4: the window-struct signature has ZERO
+hits in 20 state-16 saves) = port pinhole f=B*s0=766.7, principal row
+H+f*tan30 anchoring the horizon at the object gauge's H; seam BG-3 the
+vendor axis map (G2) unmeasured, port uses its x,y=plane z=height map;
+probe3 (t338 capture dot census) INCONCLUSIVE - the blobs were text
+artifacts, so the capture-side corroboration of WHICH half-field shows
+stays open. Pins bgstars_law/cull_law_tsys2bg (viewpoint-never-in-own-field,
+window clip, 4*type+class ladder, zs-invariance = the D43-6 datum, yaw moves
+the field, determinism); mutation depth-gate CAUGHT 7x, yaw-removal CAUGHT,
+viewpoint-cull removal an honest EQUIVALENT mutant (zero vector fails the
+depth gate anyway - documented in code); suite 790/0; law doc
+docs/re/_wip_tSYS2BG.md F1-F16, probes scripts/tSYS2bg_probe1..4)
 CLOSED BY MEASUREMENT (cited, pinned): the state-16 chrome backdrop IS
 16battle.TMP rec0 (640x480; geometry EXACT vs the t338 capture at
 frame/divider/console 10,090 px, palette bit-replication (v<<2)|(v>>4) EXACT

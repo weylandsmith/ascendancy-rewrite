@@ -233,32 +233,67 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-BG (D43 item 6, the LAST system-view item in the user's D43
-order: DECORATIVE BACKGROUND ART that ROTATES WITH THE SYSTEM but is
-UNAFFECTED by zoom. ORDERING: D43-5 rotate/zoom HOLD landed 2026-12-06
-(LANDED block below); item 6 is the only system-view item left, then the
-queue moves to tPLN2-* (planet screen, five items) and tRES2-* (research,
-three items). Seam G3 (lane+0x23 bit0 CLEAR site) stays SECONDARY; G2
-(strategic->field scale map) named, no user-visible defect — do NOT chase
-them first.)
+NEXT tPLN2-1 (D43 planet-screen item 1, first item of the next D43 group:
+clicking an EXISTING STRUCTURE must describe the STRUCTURE — not the square
+under it — and the Abandon button must WORK (console today prints "ui planet
+popup refused Abandon (no model)", rewrite/src/ui/ui.cpp:1349). ORDERING:
+ALL SIX D43 system-screen items are now closed+ported (item 6 background art
+LANDED 2026-12-06, LANDED block below); the user's D43 order puts the planet
+screen next, and item 1 is the user-visible defect at the head of it. Seam
+G3 (lane+0x23 bit0 clear site) and the tSYS2-BG capture-side seams BG-2/
+BG-3 stay SECONDARY — named, no user-visible defect; do NOT chase them
+first.)
 THE TASK:
-(a) RE the vendor background-art DRAW path for the state-16 system view:
-    the user-observed defect is that the port's background either does not
-    rotate with the system yaw or scales with zoom, while the vendor art
-    rotates WITH the system and ignores zoom. Find the drawer in
-    work/r331_disasm.txt in the BatModeWnd paint family (state-16 render
-    ~0x1cxxx-0x1exxx per tSYS2-SUN/LANES: kind-table 0x1bfc4, drawer
-    family 0x1c607 kind-3 / 0x1c7b4 dropline; the background art is another
-    item kind or a pre-pass BEFORE the object pass). Measure: WHICH art
-    resource (shp/TMP record), the transform it takes (does it read the yaw
-    scalar the rotate pump writes at 0x206a0? does it read the zoom scalar
-    wnd+0x4f16?), and the draw order. Name what stays capture-gated.
-(b) PORT per the measurement; PIN with mutation proof per house standard;
-    suite green (788 baseline).
-DO NOT re-litigate D43-5 (closed+ported same day: HOLD law wnd+0x4f2f,
-docs/re/_wip_tSYS2ROTATE.md F1-F5, pins test_sysviewhold_tsys2rotate).
-DO NOT re-run tSYS2lanes probes 1-6 or tSYS2sun probes 1-9 (scripts/
-reproduce them).
+(a) RE the vendor planet-window STRUCTURE popup: find the popup/tooltip
+    drawer for a clicked planet tile in the planet-window family (windows.
+    txt planet window SHAPEFILE/STATENUMBER family; the tile-square popup
+    the port currently shows is the port's own invention per the defect
+    report). Measure: what identifies the STRUCTURE on a tile in the save
+    (the build-slot record the tPF3 work already reads for orbital projects
+    — check whether the tile record carries the built-structure id), what
+    text the vendor shows for a structure (name from planitem + level?
+    owner? damage?), and the ABANDON message path (which window msg id,
+    what it writes to the save, what it refuses when). Name what stays
+    capture-gated.
+(b) PORT per the measurement (popup content + working Abandon); PIN with
+    mutation proof per house standard; suite green (790 baseline).
+DO NOT re-litigate D43 system-screen items 1-6 (all closed+ported; law docs
+docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md).
+DO NOT re-run tSYS2lanes probes 1-6, tSYS2sun probes 1-9, or tSYS2bg probes
+1-4 (scripts/reproduce them).
+
+LANDED tSYS2-BG 2026-12-06 (D43 item 6 DECORATIVE BACKGROUND ART: CLOSED AT
+MEASUREMENT + PORTED; docs/re/_wip_tSYS2BG.md F1-F16, probes scripts/
+tSYS2bg_probe1..4; suite 790/0 incl. pins bgstars_law/cull_law_tsys2bg;
+mutation depth-gate CAUGHT 7x, yaw-removal CAUGHT, viewpoint-cull removal an
+honest EQUIVALENT mutant — the zero vector fails the depth gate anyway,
+documented in code). THE LAW: the background IS THE GALAXY'S OTHER STARS
+drawn as cos_star.shp dots ("STAR_SHAPES", windows.txt:208) — NOT a nebula
+bitmap. State-16 frame painter 0x1d85d calls fn 0x1e698 as LAYER 3 (after
+fill, before object lists). It iterates ALL T stars (0x1e7e8) with the
+all-zero cull 0x53018 removing the viewpoint star (probe2: 250/250
+viewpoints cull exactly 1 — the sun is never in its own field), rotates
+(star-current) by the camera 3x3 0x530b4 and projects via 0x53374 WITHOUT
+the object pass's camera subtract 0x53324 -> BOTH SCREEN AXES ARE PURE
+RATIOS: the field ROTATES WITH YAW AND NEVER ZOOMS — grep-proof: the fn body
+reads the yaw pair 0x4f20/0x4f22 and ZERO times the zoom scalars 0x4f16/
+0x4f1a. THE USER'S D43-6 DATUM IS THE CODED LAW. Sprite = 4*star-type +
+class (0x1e97b/0x1e786; star-block WORD+0 = type, census 0..12 over 5 saves
+x 50 stars), class ladder on |rel| thresholds 220/440/660 (0x1e98a -440.0;
+probe2 census 2730/4970/3810/740 — all four live); library cos_star.shp 55
+recs, first 52 = 13 types x 4 classes 4x4/2x2/dims-zero (the t200 law the
+port already ships for the new-game preview). NO visibility gate (F12).
+PORT: systemBackground (ui/sysview.{h,cpp}) wired after the field fill
+before the grid (vendor layer order), cos_star blit 4*type+class, tint
+fallback, dims-zero records draw NOTHING. SEAMS (named): BG-2 vendor focal
+[win+0x4e6e] has NO writer in the image (probe4: window-struct signature
+zero hits in 20 state-16 saves) — port pinhole f=B*s0=766.7, principal row
+H+f*tan30 anchors the horizon at the object gauge's H; BG-3 the vendor axis
+map (G2) unmeasured — port uses its x,y=plane z=height map; probe3 (t338
+capture dot census) INCONCLUSIVE (blobs were text artifacts) so the
+capture-side corroboration of WHICH half-field shows stays open. SITTING
+CHECK: live-timeline max turn 1086 = banked ring max, zero USER lines — no
+new sitting, assignment stood.
 
 LANDED tSYS2-ROTATE 2026-12-06 (D43 item 5 ROTATE/ZOOM HOLD-NOT-LATCH: THE
 VENDOR LAW MEASURED END-TO-END AND PORTED; docs/re/_wip_tSYS2ROTATE.md
@@ -380,9 +415,9 @@ MEASURED/CLOSED (all from work/r331_disasm.txt, static):
    is a different window and stays for the cosmos map. Seam G3 (lane+0x23
    bit0 clear site) still open, secondary.
 
-REST OF THE D43 QUEUE (carry text, user order; item 5 rotate/zoom HOLD
-LANDED 2026-12-06 tSYS2-ROTATE, item 6 background art = the current NEXT
-ACTION): tPLN2-* (planet screen,
+REST OF THE D43 QUEUE (carry text, user order; ALL SIX system-screen items
+LANDED by 2026-12-06, item 6 background art = tSYS2-BG LANDED 2026-12-06;
+item tPLN2-1 = the current NEXT ACTION): tPLN2-* (planet screen,
 all five D43 items): (1) clicking an EXISTING STRUCTURE describes the
 STRUCTURE, not the square under it, and Abandon must work (console says "ui
 planet popup refused Abandon (no model)"); (2) hover greys the tile, and a
