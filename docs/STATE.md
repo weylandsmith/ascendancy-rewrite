@@ -233,55 +233,107 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tRES2-3 (D43 RESEARCH item 3: the CHAMACHI ability "finish current
-project in one day" does not work). ORDERING: tRES2-2 LANDED 2026-12-06
-(LANDED block appended below) — the tree connector-line half of the user's
-D43 research list is closed at measurement, so the queue advances in the
-user's own order; tRES2-3 is the LAST D43 research row. Only after ALL D43
-rows comes the demoted tADJ-AI-ONSET census. Automate-button model
-(governor-set order 0x3da8e mapped in _wip_tPLN2-1 P3b) and seam G3
-(lane+0x23 bit0 clear site) + tSYS2-BG seams BG-2/BG-3 stay SECONDARY.
+NEXT tPLN2-6 (the LAST user-defect row of the whole D43 list: the planet
+popup AUTOMATE button — the console still refuses it, "ui planet popup
+refused Automate (no model)"; ui.cpp kPbAutomate branch). ORDERING: ALL
+EIGHTEEN D43 rows are now closed at measurement (system 1-6, planet 1-5,
+research 1-3 — LANDED blocks below through tRES23 2026-12-07; OQ-PLNSCR is
+the only D43 row still OPEN and it stays open on exactly this button +
+SEAM A1 + popup-text seams). Automate is USER-VISIBLE (a dead button on the
+planet popup), so it outranks the demoted tADJ-AI-ONSET census and the
+secondary seams G3 / tSYS2-BG BG-2/BG-3.
 THE TASK:
-(a) MEASURE THE VENDOR HUMAN ABILITY-FIRE PATH FIRST. The Chamachies are
-    species 19 (campaign.cpp:238 comment; abilities.md §2 SA_FreeResearch
-    help.txt L2429 "immediately achieve any discovery you are pursuing",
-    L2457 "complete in one day"). The turn-loop body is ALREADY measured:
-    FUN_00043b50 jump table, FreeResearch body 0x4414e (`if own target
-    != 0xffff: progress := WORD cost`), cadence count-up row+0x19e vs WORD
-    [0x6780+2*ab] (t100 census, abilities.md §3; FreeResearch cad 89), and
-    _wip_t99 F7 found the turn-loop tail EXCLUDES the player row from
-    auto-fire. So the HUMAN fire path is the BUTTON, not the turn loop:
-    measure it from the SPECIALAB window item (windows.txt NAME SPECIALAB;
-    the t409 note in ui.cpp:352 records the vendor opener msg-5 path
-    0x55ffb -> 0x37b14 sprintf "abil%02d" into ABILITYWIN). Find the
-    ABILITYWIN confirm-button message handler and follow it to the ability
-    body call: which fn dispatches the player's ability (does it call the
-    0x43b50 body directly, or set a flag the turn loop consumes?), what
-    happens to the charge counter row+0x19e on a manual fire, and what the
-    button disabled/greyed state is when the ability is not yet charged or
-    nothing is queued (0x4414e gates on target != 0xffff). Cite addresses.
-(b) COMPARE against the port: rewrite/src/game/campaign.cpp:2945
-    SpeciesAbility::FreeResearch case (the cited 0x4414e body, t256) fires
-    ONLY via abilityPhase() auto-fire; ui.cpp:352-637 t409 shows the port
-    OPENS the ABILITYWIN modal from the SPECIALAB press but the refusal log
-    says the press "logs the seam and no-ops" — i.e. the human button never
-    reaches the ability body. Name the divergence precisely (button ->
-    effect wiring, charge gating, and the empty-queue refusal text).
-(c) PORT + PIN: wire the port's Special-Ability press to the measured
-    vendor fire path (respecting cadence + the 0xffff gate), pin with tests
-    (computed, not screenshotted), mutation-proof (scripts/tRES23_mutate.py
-    pattern = scripts/tRES22_mutate.py), keep the suite green (822 baseline).
-DO NOT re-litigate tRES2-1/tRES2-2 (laws docs/re/_wip_tRES2-1.md T1..T11 and
-docs/re/_wip_tRES22.md T1..T5 + research.md S21; pins
-test_researchnotice_tres21.cpp + test_researchedge_tres22.cpp; mutation 5/5
-each). DO NOT re-measure the ring-post census (19 sites, _wip_tRES2-1.md T6),
-the event-flag dword (ds:0x10ba4 == 0 in 317/317 saves), or the tree edge/clip
-law (REFUTED-ROUTES tRES2-2 entry: no unsigned word read, no visibility skip).
-DO NOT re-litigate tPLN2-1/2/3/4/5 or D43 system-screen items 1-6.
+(a) MEASURE THE VENDOR AUTOMATE ORDER LAW. The dispatch is ALREADY mapped
+    (docs/re/_wip_tPLN2-1.md P4: msg 0x3a 'Automate' -> handler 0x3da8e =
+    `call 0x38840(world, ebx=0x23 item 35, edx=cell, ecx=2)` THEN parent
+    msg 0x32 dismiss; popup list-builder leg 0x3d... appends 0x3a only when
+    checker(35) passes — re-read that gate too). MEASURE fn 0x38840 mode
+    ecx=2: what cell state it writes (the "governor-set build order" — cell
+    item field? which offset, what value 0x23 means in the item table base
+    0x73e40 — income-law.md:451), what the checker(35) eligibility gate is
+    (terrain/item constraints — P2/P3 notes in _wip_tPLN2-1.md list the
+    popup button gates, cite them), and what the popup TEXT line becomes
+    once automated: getter 0x53 "Orbital" / 0x54 "Automated " / 0x55 " on
+    %s Square" composed at 0x3e08f via item-name getter 0x394d8 (P8 law —
+    the structure name appears ONLY inside the Automated line). Cite
+    addresses for the write, the gate, and the automated-flag the text
+    painter reads (0x3dff cmp dx,[rec+0x18] surface/orbital test).
+(b) COMPARE against the port: ui.cpp kPbAutomate refusal (~line 1501) +
+    whatever cell/structure model campaign.cpp carries (planet tiles with
+    structures; NO per-cell build-order field exists yet — name the model
+    gap precisely; the port's popup text path from tPLN2-1 already paints
+    the square/owner/max-pop lines).
+(c) PORT + PIN: wire the port's Automate press to the measured order law
+    (set the cell's automated state + whatever the vendor write does), make
+    the popup show the vendor "Automated <item> on <type> Square" line,
+    keep Abandon/Build interactions consistent with tPLN2-1's law, pin with
+    computed tests (pattern: test_planetpopup_* tPLN2-1 pins), mutation-
+    proof (copy scripts/tRES23_mutate.py pattern), keep the suite green
+    (832 baseline).
+DO NOT re-litigate tPLN2-1..5 or tRES2-1/-2/tRES23 (laws
+docs/re/_wip_tPLN2-1.md P1..P8, docs/re/ability-fire-tres23.md F1..F11 +
+research.md S21; pins test_abilityfire_tres23.cpp x10 mutation 6/6
+scripts/tRES23_mutate.py). DO NOT re-measure the ABILITYWIN chain
+(handler 0x37b6c, three-caller census of 0x43b50, autoplay gate [0x10ba4]==0
+in 317/317 saves) or the ring-post census (19 sites, _wip_tRES2-1.md T6).
 SITTING CHECK (do first): tail-scan work/r1/playcap/live-timeline.jsonl
 filtered by CAPTURE DATE (lesson S-3) — if max(turn) rows dated AFTER the
-last banked sitting exceed ring max 1086 or a USER: line appears, re-run
-scripts/r1_t85g_sitting.py and that outranks this assignment.
+last banked sitting (file mtime 2026-12-06 21:04, max turn 1086, no USER:
+line as of 2026-12-07 03:49) exceed ring max 1086 or a USER: line appears,
+re-run scripts/r1_t85g_sitting.py and that outranks this assignment.
+
+LANDED tRES23 2026-12-07 (D43 RESEARCH ITEM 3: THE CHAMACHI ABILITY
+"finish current project in one day" — CLOSED AT MEASUREMENT + PORTED; law
+docs/re/ability-fire-tres23.md F1..F11 + abilities.md §2/§3 amendment;
+ledger OQ-RESEARCH item 3 CLOSED, row stays OPEN on named residues S1/S5/
+F11/msg-forwarding). THE DEFECT WAS STRUCTURAL: the port had the ability
+BODY (0x4414e, t256) firing only via the turn-loop auto-fire — a path the
+VENDOR DOES NOT HAVE FOR THE HUMAN. MEASURED (raw capstone
+work/tRES23_opener.asm + work/tRES23_handler.asm): (1) FUN_00043b50 has
+EXACTLY THREE callers image-wide (E8-rel32 scan): 0x37baf + 0x37cb1 inside
+the ABILITYWIN msg handler 0x37b6c (class-record slot file 0x8893c), and
+0x3eb3c the turn loop. (2) THE TURN LOOP NEVER FIRES THE PLAYER: 0x3e7cf
+counts row+0x19e up for EVERY row incl. the player's, 0x3eb22
+`cmp dh,[0x7458e]` skips the player row unless autoplay dword [0x10ba4]==-1
+(measured 0 in 317/317 banked saves, scripts/tRES21_eventflag.py); at EXACT
+equality 0x3e803 the player gets ring event TOPIC 24 (0x3e807 edx=0x18 =
+help.txt 2982..2991 "Your species has amassed enough energy to use its
+special ability.", ONE OK button msg 0, no goto). (3) THE HUMAN FIRE IS THE
+DIALOG CONFIRM LEG: msg in [1,0x32] -> 0x37bab QUERY (edx=0 probe leg
+0x43b93: verdict only, touches nothing; not-ready rebuilds the "%d day%s"
+line 0x37bc5); msg 50 && param1 1 -> 0x37cad FIRE (`edx=1, call 0x43b50`)
+then sprintf "abres%02d" + 0x33f40 SWAPS the panel to the result block
+EITHER WAY; else 0x33ff8 dismiss. windows.txt ABILBUTTON0/1 = full-rect
+msg-50/param1-0 dismiss backdrop; the help-block buttons carry msg 1
+(Use^Ability)/0 (Cancel/OK). (4) THE GATE IS THE BODY'S OWN 0x43b7c
+(`cad > counter` -> return 0 touching NOTHING); a ready fire pre-stores 0
+at 0x441c9 and every case exits via 0x4400a `mov [row+0x19e],temp` — A FIRE
+CONSUMES THE CHARGE EVEN WHEN THE BODY NO-OPS (FreeResearch empty-queue leg
+0x44165 jumps straight to the reset). (5) abres result blocks: 14 in
+help.txt == exactly the charged indices {5..14,16,17,19,20} (corroborates
+the t100 cadence census from an independent data file). PORT:
+Campaign::fireAbilityFor (gate 0x43b7c -> body -> reset 0x4400a) with the
+body switch extracted verbatim to abilityBodyFor shared with abilityPhase;
+abilityPhase player leg counts up but NEVER auto-fires, posts the topic-24
+readiness notice at exact equality once; ui.cpp routes the DRAWN button
+face's msg (Use^Ability -> fire + abresNN result-panel swap via
+loadAbilityResultPanels, 21-slot normalised; any other inside click ->
+dismiss; outside inert), "%d day%s" line drawn only while NOT ready;
+layout.h topic-24 notice goto. PINS tests/test_abilityfire_tres23.cpp x10
+(counts-never-fires; notice once at turn 89 verbatim; not-ready fire
+touches nothing; ready fire completes the QUEUED row + consumes; EMPTY-
+QUEUE FIRE STILL CONSUMES; AI rows still auto-fire; abres census + abres19
+verbatim; button-hit routing; topic-24 one-OK-no-goto; wiring greps) —
+SUITE 822->832/0; MUTATION 6/6 CAUGHT scripts/tRES23_mutate.py md5-verified
+restore; gate GREEN (GATE_EXIT=0). RESIDUES (row stays OPEN): S1 the
+vendor's per-button split of the ABILBUTTON0/1 full rect unmapped (the port
+hits the drawn faces); S5 what window byte +0xccb=2 paints unmapped (sole
+reference 0x37bb9); F11 the vendor's FreeResearch sets progress:=cost and
+COMPLETION runs on the NEXT research tick (0x46c4d/0x46c5d/0x46c67/0x46c8f)
+while the port completes inline at the fire site (the t256 law, pinned
+there) — one tick early, its own row if tick-exact ordering is ever wanted;
+the window library's msg->param1 forwarding site is not measured (the
+dispatch endpoints and the help/windows.txt msg fields ARE).
 
 LANDED tRES2-2 2026-12-06 (D43 RESEARCH ITEM 2: TREE CONNECTOR LINES VANISH
 AS CIRCLES SCROLL OFF + SPURIOUS STRAIGHT-DOWN LINES TOUCHING CIRCLE TOPS —
@@ -720,7 +772,10 @@ MEASURED/CLOSED (all from work/r331_disasm.txt, static):
 
 REST OF THE D43 QUEUE (carry text, user order; ALL SIX system-screen items
 LANDED by 2026-12-06, item 6 background art = tSYS2-BG LANDED 2026-12-06;
-item tPLN2-1 = the current NEXT ACTION): tPLN2-* (planet screen,
+ALL FIVE planet items LANDED by 2026-12-06 (tPLN2-1..5); ALL THREE research
+items LANDED by 2026-12-07 (tRES2-1, tRES2-2, tRES23); the ONLY D43 residue
+is the planet-popup Automate button = the current NEXT ACTION tPLN2-6):
+tPLN2-* (planet screen,
 all five D43 items): (1) clicking an EXISTING STRUCTURE describes the
 STRUCTURE, not the square under it, and Abandon must work (console says "ui
 planet popup refused Abandon (no model)"); (2) hover greys the tile, and a

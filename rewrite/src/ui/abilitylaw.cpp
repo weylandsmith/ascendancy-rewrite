@@ -22,10 +22,15 @@ std::string trim(const std::string& s) {
     size_t b = s.find_last_not_of(" \t\r\n");
     return s.substr(a, b - a + 1);
 }
-}  // namespace
 
-bool loadAbilityPanels(const std::string& helpTxtPath,
-                       std::vector<AbilityPanel>* out, std::string* err) {
+// Shared block walker for the two help.txt ability families (tRES23):
+// `help abilNN` (the panel the rail press opens) and `help abresNN` (the
+// result panel the FIRE leg swaps in). Same grammar: text blocks in order,
+// then `button` / `title` / `msg` triples. prefix is "help abil" or
+// "help abres"; the index is the digits after the prefix.
+bool parseAbilityBlocks(const std::string& helpTxtPath,
+                        const std::string& prefix,
+                        std::vector<AbilityPanel>* out, std::string* err) {
     std::ifstream f(helpTxtPath, std::ios::binary);
     if (!f) {
         if (err) *err = helpTxtPath + ": cannot open";
@@ -39,12 +44,12 @@ bool loadAbilityPanels(const std::string& helpTxtPath,
     size_t i = 0;
     while (i < raw.size()) {
         const std::string t = trim(raw[i]);
-        if (t.rfind("help abil", 0) != 0) { ++i; continue; }
+        if (t.rfind(prefix, 0) != 0) { ++i; continue; }
         AbilityPanel p;
         try {
-            p.index = std::stoi(t.substr(9));
+            p.index = std::stoi(t.substr(prefix.size()));
         } catch (...) {
-            if (err) *err = "help.txt: malformed abil header '" + t + "'";
+            if (err) *err = "help.txt: malformed " + prefix + " header '" + t + "'";
             return false;
         }
         ++i;
@@ -85,7 +90,7 @@ bool loadAbilityPanels(const std::string& helpTxtPath,
             }
         }
         if (texts.empty()) {
-            if (err) *err = "help.txt: abil" + std::to_string(p.index) +
+            if (err) *err = "help.txt: " + prefix + std::to_string(p.index) +
                             " has no text block";
             return false;
         }
@@ -98,6 +103,13 @@ bool loadAbilityPanels(const std::string& helpTxtPath,
         p.chargeLine = ascend::game::cp437ToUtf8(p.chargeLine);
         out->push_back(std::move(p));
     }
+    return true;
+}
+}  // namespace
+
+bool loadAbilityPanels(const std::string& helpTxtPath,
+                       std::vector<AbilityPanel>* out, std::string* err) {
+    if (!parseAbilityBlocks(helpTxtPath, "help abil", out, err)) return false;
     // Census law: exactly 21 blocks, indices 0..20 contiguous (gate 3m
     // ability_probe.py asserts the same over the raw file).
     if (out->size() != 21) {
@@ -111,6 +123,46 @@ bool loadAbilityPanels(const std::string& helpTxtPath,
                             std::to_string(k);
             return false;
         }
+    return true;
+}
+
+bool loadAbilityResultPanels(const std::string& helpTxtPath,
+                             std::vector<AbilityPanel>* out, std::string* err) {
+    std::vector<AbilityPanel> parsed;
+    // "help abil" is NOT a prefix of "help abres", so the two walks are
+    // disjoint by construction (verified: abilNN and abresNN never share a
+    // header prefix).
+    if (!parseAbilityBlocks(helpTxtPath, "help abres", &parsed, err))
+        return false;
+    // CENSUS LAW (tRES23, help.txt grep): exactly 14 result blocks, at the
+    // CHARGED indices {5..14,16,17,19,20} — the passive abilities have no
+    // result panel because they have no Use^Ability button to swap it in.
+    // The OUT vector is normalised to 21 slots (absent index -> index -1)
+    // so panelForIndex() works uniformly across both panel vectors.
+    if (parsed.size() != 14) {
+        if (err) *err = "help.txt: expected 14 abres blocks, found " +
+                        std::to_string(parsed.size());
+        return false;
+    }
+    out->assign(21, AbilityPanel{});
+    for (auto& p : parsed) {
+        if (p.index < 0 || p.index > 20 || (*out)[p.index].index != -1) {
+            if (err) *err = "help.txt: abres block index out of domain/dup " +
+                            std::to_string(p.index);
+            return false;
+        }
+        (*out)[p.index] = std::move(p);
+    }
+    for (int k = 0; k < 21; k++) {
+        const bool expect = (k >= 5 && k <= 14) || k == 16 || k == 17 ||
+                            k == 19 || k == 20;
+        const bool present = (*out)[k].index == k;
+        if (expect != present) {
+            if (err) *err = "help.txt: abres block set mismatch at index " +
+                            std::to_string(k);
+            return false;
+        }
+    }
     return true;
 }
 

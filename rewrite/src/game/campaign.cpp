@@ -2717,23 +2717,82 @@ void Campaign::abilityPhase() {
 
     for (int o = 0; o < Nowner_; ++o) {
         const SpeciesAbility ab = ability_[o];
-        if (ab == SpeciesAbility::Unknown) continue;
+        if (ab == SpeciesAbility::Unknown) continue;  // 0x3e7c0 [+0x14]&0x80 gate
         if (abilityIsCharged(ab)) {
             // MEASURED CADENCE LAW (t100, docs/re/aicode.md §6.4 + _wip_t99
-            // F7/F9): charge_ == original row+0x19e COUNT-UP. The FUN_0003e6e0
-            // tail bumps it +1/turn; FUN_00043b50 fires iff counter == cadence
-            // word EXACTLY (gate 0x43b58 rejects cad > counter; equality routes
-            // to the jump-table body). Reset-on-fire == 0x441c9 pre-stores
+            // F7/F9): charge_ == original row+0x19e COUNT-UP. The turn tail
+            // 0x3e7cf/0x3e7db/0x3e7df bumps it +1 EVERY ability row EACH
+            // TURN — the PLAYER ROW INCLUDED (tRES23 F6; the increment is
+            // gated only by the has-ability bit, not by row identity).
+            // FUN_0x43b50 fires iff counter >= cadence word (gate 0x43b82
+            // `cmp cad,counter / jg` returns WITHOUT touching the counter
+            // when cad > counter). Reset-on-fire == 0x441c9 pre-stores
             // temp=0 -> exit T1 0x4400a stores row+0x19e := 0. The T2 variant
             // (0x43fe5, profile 13 ShieldPlanets: counter := cad - counter)
             // also stores 0 at the equality point — under the cited law it
             // only preserves phase on the not-due leg, so one reset models
-            // both. The original EXCLUDES the player row from firing (tail
-            // exit after the bump, F7); the rewrite auto-fires the player's
-            // species ability as the documented sim model (abilities.md §2).
-            if (++charge_[o] != abilityChargeTurns(ab)) continue;
-            charge_[o] = 0;
+            // both.
+            ++charge_[o];
+            if (o == kPlayer) {
+                // tRES23 F6/F8 (CITED, replaces the documented auto-fire
+                // default): the turn loop fires the body for AI rows only —
+                // 0x3eb22 `cmp dh,[0x7458e]` skips the player row unless the
+                // autoplay toggle dword [0x10ba4] == -1, and tRES2-1
+                // MEASURED that toggle 0 in 317/317 banked saves
+                // (scripts/tRES21_eventflag.py). What the player's row DOES
+                // get at EXACT equality (0x3e803 `cmp cad,ebx / jne skip`)
+                // is ring event TOPIC 24 (0x3e807 call 0x55a60, edx=0x18):
+                // help.txt event24 2982..2991 "Your species has amassed
+                // enough energy to use its special ability." (ONE button OK
+                // msg 0, no goto) — the readiness NOTICE. Exact-equality
+                // means it posts ONCE per charge cycle, and the human fires
+                // the ability from the ABILITYWIN dialog (fireAbilityFor,
+                // 0x37cad FIRE leg) — never the turn loop.
+                if (charge_[o] == abilityChargeTurns(ab))
+                    events_.push_back({turn_,
+                        std::string("Your species has amassed enough energy") +
+                            " to use its special ability.", -1, 24});
+                continue;  // 0x3e7e7 jne 0x3e81a: the player row NEVER auto-fires
+            }
+            if (charge_[o] < abilityChargeTurns(ab)) continue;  // 0x43b82 gate
+            charge_[o] = 0;  // 0x441c9/0x4400a reset-on-fire
         }
+        abilityBodyFor(o);
+    }
+}
+
+// tRES23 THE HUMAN FIRE PATH (docs/re/ability-fire-tres23.md F2/F5/F7). The vendor's
+// only human route to FUN_00043b50 is the ABILITYWIN dialog's confirm leg:
+// handler 0x37b6c, `msg == 50 && param1 == 1` -> 0x37cad `edx=1; eax = the
+// PLAYER row; call 0x43b50`. THE GATE IS THE BODY'S OWN: 0x43b7c
+// `mov eax,WORD[0x6780+2*ab] ; cmp eax,[row+0x19e] ; jg 0x44017` — NOT ready
+// returns 0 and touches NOTHING (no effect, no counter write); ready runs the
+// effect switch and the exit at 0x4400a stores row+0x19e := [esp+0x6c8],
+// which the edx==1 leg pre-set to 0 at 0x441c9 — SO A FIRE CONSUMES THE
+// CHARGE EVEN WHEN THE BODY DOES NOTHING (F5: FreeResearch with an empty
+// queue takes `cmp edx,0xffff / je 0x4400a`, still resets). The confirm leg
+// IGNORES the return value (0x37cb1..0x37cef: fire, then swap the panel to
+// the abresNN result, repaint) — the "not ready" feedback is the QUERY leg's
+// remaining-days text, not a refusal of the click.
+bool Campaign::fireAbilityFor(int owner) {
+    const SpeciesAbility ab = ability_[owner];
+    if (ab == SpeciesAbility::Unknown) return false;   // no row, no fire
+    const int cad = abilityChargeTurns(ab);
+    if (cad > charge_[owner]) return false;            // 0x43b7c/0x43b82
+    abilityBodyFor(owner);                             // 0x441c1 switch
+    charge_[owner] = 0;                                // 0x441c9 -> 0x4400a
+    return true;
+}
+
+// tRES23: the FUN_0x43b50 EFFECT BODY (edx==1 leg, jump table 0x2ef60 ->
+// file 0x43b10, cases 0x43baf..0x4418e — the same switch abilityPhase used
+// inline before this extraction; bodies and citations unchanged). Reached by
+// the AI turn-loop fire (0x3eb3c, edx=1) and by the HUMAN dialog fire
+// (fireAbilityFor, 0x37cad, edx=1). Passives index no-op exits (0x4400a) —
+// the switch itself has no cadence gate; the CALLER owns it (0x43b7c).
+void Campaign::abilityBodyFor(int o) {
+    {
+        const SpeciesAbility ab = ability_[o];
         const std::string who = std::string(abilityName(ab)) + " (owner " +
                                 std::to_string(o) + "): ";
         switch (ab) {

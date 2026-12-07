@@ -355,7 +355,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // then WAIT). Modal: while open, clicks inside the full window rect are
     // the ABILBUTTON msg-50 dismiss (both buttons cover 60,100-395,355),
     // clicks outside are inert, Escape also dismisses.
+    // tRES23 UPDATES THIS: a click on a DRAWN BUTTON FACE routes the
+    // button's declared msg instead (Use^Ability msg 1 = FIRE,
+    // Cancel/OK msg 0 = dismiss; handler 0x37b6c dispatch, abilitylaw.h
+    // header law). abilityResult is the abresNN swap state: after a fire
+    // the vendor replaces the panel with the result block (0x37cad's
+    // sprintf("abres%02d") + 0x33f40), whose only button (OK msg 0)
+    // dismisses.
     bool abilityOpen = false;
+    bool abilityResult = false;  // tRES23: showing the abresNN panel
     // t410 THE SCREEN STACK (ui/sysview.h): the chain the owner never found.
     // The map is the bottom level; a star click pushes the System Display
     // (state 16, t338-measured entry), a colonised-dot click pushes the
@@ -629,12 +637,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // Refusal = the Special Ability press logs the seam and no-ops (never
     // a blank/garbled modal).
     std::vector<AbilityPanel> abilityPanels;
+    // tRES23: the abresNN RESULT panels (the FIRE leg's swap target,
+    // 0x37cad sprintf("abres%02d") + 0x33f40). 14 blocks, charged indices
+    // only; refusal clears BOTH sets (a result panel without its abil
+    // partner is meaningless).
+    std::vector<AbilityPanel> abilityResultPanels;
     {
         std::string aerr;
         if (!loadAbilityPanels(dataRoot + "/extracted/ascend00/help.txt",
                                &abilityPanels, &aerr)) {
             std::printf("ui ability panels refused: %s\n", aerr.c_str());
             abilityPanels.clear();
+        }
+        if (!loadAbilityResultPanels(dataRoot + "/extracted/ascend00/help.txt",
+                                     &abilityResultPanels, &aerr)) {
+            std::printf("ui ability result panels refused: %s\n", aerr.c_str());
+            abilityResultPanels.clear();
         }
     }
     // t400 FRAME TEXTURE (mapchrome.h law): one static texture over the
@@ -816,6 +834,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     auto doEscape = [&](const char* escCause) {
         if (abilityOpen) {
             abilityOpen = false;
+            abilityResult = false;  // tRES23: Escape == the generic dismiss
+                                    // (0x33ff8), which tears the dialog down
+                                    // including any swapped-in abresNN panel
             std::printf("ui ability dialog dismiss (esc)\n");
             std::fflush(stdout);
         } else if (screen == kScreenShipDesign) {
@@ -1088,13 +1109,52 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             } else if (ev.type == SDL_MOUSEBUTTONDOWN && ev.button.button == SDL_BUTTON_LEFT) {
                 Pt p{ev.button.x, ev.button.y};
                 if (abilityOpen) {
-                    // t409 MODAL LAW: ABILBUTTON0/1 both cover the full
-                    // ABILITYWIN rect (windows.txt ln2152-2185) — any click
-                    // inside dismisses (msg 50 family); outside, the click
-                    // is inert (the vendor waits; nothing else is live).
+                    // t409 MODAL LAW + tRES23 FIRE LEG: a click on a DRAWN
+                    // BUTTON FACE routes that button's declared msg (help.txt
+                    // `Use^Ability` msg 1 / `Cancel`/`OK` msg 0); any OTHER
+                    // click inside the full ABILITYWIN rect is the
+                    // ABILBUTTON0/1 msg-50-param1-0 DISMISS (windows.txt
+                    // ln2152-2185), outside is inert (handler 0x37b6c:
+                    // msg 50 && p1==1 -> 0x37cad FIRE, else 0x33ff8 dismiss;
+                    // docs/re/ability-fire-tres23.md F7). msg 1 = FIRE:
+                    // Campaign::fireAbilityFor == the vendor's `edx=1 call
+                    // 0x43b50` (cadence gate 0x43b7c, charge reset
+                    // 0x441c9->0x4400a EVEN IF the body no-opped), then the
+                    // panel SWAPS to the abresNN result (0x37cad's
+                    // sprintf("abres%02d")+0x33f40) — the swap happens
+                    // whether or not the body did anything (the confirm leg
+                    // ignores the return value, F5/F7).
                     if (abilityDialogHit(p.x, p.y)) {
-                        abilityOpen = false;
-                        std::printf("ui ability dialog dismiss\n");
+                        const int ai = int(camp.abilityOf(ag::kPlayer));
+                        const AbilityPanel* shown =
+                            abilityResult
+                                ? panelForIndex(abilityResultPanels, ai)
+                                : panelForIndex(abilityPanels, ai);
+                        const int msg = shown
+                            ? abilityButtonHit(shown->buttons,
+                                               [&](const std::string& s) {
+                                                   return txt.width(s, false);
+                                               },
+                                               p.x, p.y)
+                            : -1;
+                        if (msg == 1 && shown == panelForIndex(abilityPanels, ai)) {
+                            // THE FIRE (0x37cad). fireAbilityFor returns the
+                            // body's readiness verdict; the vendor ignores it
+                            // here and swaps the panel either way.
+                            const bool fired = camp.fireAbilityFor(ag::kPlayer);
+                            std::printf("ui ability fire (abil%02d, %s)\n",
+                                        ai, fired ? "charged" : "NOT charged");
+                            if (!abilityResultPanels.empty() &&
+                                panelForIndex(abilityResultPanels, ai))
+                                abilityResult = true;  // 0x37cad panel swap
+                            else
+                                abilityOpen = false;
+                        } else {
+                            // msg 0 / no-face inside click: dismiss (0x33ff8).
+                            abilityOpen = false;
+                            abilityResult = false;
+                            std::printf("ui ability dialog dismiss\n");
+                        }
                         std::fflush(stdout);
                     }
                 } else if (exitCornerFor(p.x, p.y, kDisplayW, kDisplayH) != ExitCorner::None &&
@@ -1155,6 +1215,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const int abIdx = int(camp.abilityOf(ag::kPlayer));
                         if (abIdx >= 0 && panelForIndex(abilityPanels, abIdx)) {
                             abilityOpen = true;
+                            abilityResult = false;  // tRES23: rail press opens
+                                                    // the abilNN panel (the
+                                                    // 0x37b14 opener always
+                                                    // sprintf's "abil%02d")
                             std::printf("ui ability dialog open (abil%02d)\n",
                                         abIdx);
                         } else {
@@ -5202,10 +5266,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // pos 10 50 (title) / 10 125 (body) / 10 160 (charge line),
         // WINDOW-RELATIVE. Button faces: the block's `title` strings; the
         // per-button split of the full-rect hit law is unmapped (S1 seam) —
-        // every inside click dismisses.
+        // the DRAWN face is the hit target (abilityButtonHit), any other
+        // inside click is the msg-50-param1-0 dismiss.
+        // tRES23: after a FIRE the panel shown is the abresNN RESULT block
+        // (0x37cad swaps it via sprintf("abres%02d")+0x33f40): title + body
+        // ("Done.  Your research will be complete in one day." for Chamachies)
+        // + ONE OK button; result blocks carry NO charge line (14/14 have
+        // exactly two text blocks — loadAbilityResultPanels census).
         if (abilityOpen) {
             const int ai = int(camp.abilityOf(ag::kPlayer));
-            const AbilityPanel* ap = panelForIndex(abilityPanels, ai);
+            const AbilityPanel* ap =
+                abilityResult ? panelForIndex(abilityResultPanels, ai)
+                              : panelForIndex(abilityPanels, ai);
             if (ap) {
                 SDL_Rect win{kAbilityWin.x0, kAbilityWin.y0,
                              kAbilityWin.x1 - kAbilityWin.x0 + 1,
@@ -5241,9 +5313,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     const int cad = ascend::game::abilityChargeTurns(
                         camp.abilityOf(ag::kPlayer));
                     const int rem = cad - camp.chargeFor(ag::kPlayer);
-                    txt.draw(ren, kAbilityWin.x0 + 10, kAbilityWin.y0 + 160,
-                             formatChargeLine(ap->chargeLine, rem), false,
-                             kDim);
+                    // tRES23 QUERY-LEG LAW (0x37bab/0x37bc5): the handler
+                    // rebuilds the "%d day%s" line ONLY on the NOT-READY leg
+                    // (probe eax==0); the READY leg (0x37bb9) sets window
+                    // state byte +0xccb=2 and repaints WITHOUT touching the
+                    // text. What state 2 draws is unmapped (seam S5, the
+                    // field has no other reader in the image) — the port
+                    // omits the countdown line once charged (rem <= 0) and
+                    // draws nothing in its place.
+                    if (rem > 0)
+                        txt.draw(ren, kAbilityWin.x0 + 10, kAbilityWin.y0 + 160,
+                                 formatChargeLine(ap->chargeLine, rem), false,
+                                 kDim);
                 }
                 int bx = kAbilityWin.x0 + 10;
                 for (const auto& b : ap->buttons) {

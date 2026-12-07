@@ -124,12 +124,19 @@ inline constexpr int kPopupLinePitch = 12;
 inline int noticeGoto(int topic) {
     if (topic == 0 || topic == 22) return 20;  // 0x14 = kScreenResearch
     if (topic == 21) return 0;                 // edi stays 0: NO goto armed
+    if (topic == 24) return 0;  // tRES23 event24 (ability READY notice,
+                                // 0x3e807 posts it): help.txt 2982..2991 has
+                                // ONE button "OK" msg 0 — no goto button, so
+                                // the pump arms nothing (0x55d9c test edi,edi
+                                // skips the goto; same shape as topic 21).
     return 17;                                 // 0x11 = kScreenPlanet
 }
 inline std::vector<std::pair<Rect, std::string>> noticeButtons(int topic) {
     const Rect go{70, 320, 180, 345}, ok{275, 320, 385, 345};
     if (topic == 0 || topic == 22) return {{go, "Go to Research"}, {ok, "OK"}};
     if (topic == 21) return {{ok, "OK"}};  // event21: one button, no goto
+    if (topic == 24) return {{ok, "OK"}};  // tRES23 event24: ONE button OK
+                                          // (help.txt 2989..2991), no goto
     return {{go, "Go to Planet"}, {ok, "OK"}};
 }
 

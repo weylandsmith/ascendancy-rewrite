@@ -30,15 +30,37 @@
 // faces at the cited body column; the vendor's per-button split of the full
 // rect is unmapped).
 //
-// USE-ABILITY (button msg 1) is the PLAYER-triggered fire path: dispatcher
-// 0x37b6a legs DX==1 -> CALL 0x43b50 with edx=1 (the cadence fn's probe
-// arg). The rewrite's documented model AUTO-FIRES the player's ability on
-// cadence (abilities.md §3 — the vendor EXCLUDES the player row from the AI
-// firing loop, so click-to-use vs auto-fire is a SIM-semantics choice that
-// would move the seed-regression md5). This iteration ships the DIALOG as
-// read-only: the Use Ability face is drawn per the block, pressing it inside
-// the dialog still dismisses, and the seam is named. Firing law stays
-// abilities.md §3 until a dedicated sim row re-records the seeds.
+// USE-ABILITY (button msg 1) IS THE PLAYER FIRE PATH [tRES23 CLOSED — the
+// seam note below is SUPERSEDED; law docs/re/ability-fire-tres23.md F2/F5/F7]:
+// ABILITYWIN's message handler is 0x37b6c (the class record at file 0x8893c
+// holds 0x37b6c for this window family). It dispatches on dx (msg) / ebx
+// (param1):
+//   dx in [1,0x32]  -> 0x37bab QUERY: `edx=0, call 0x43b50` = the body's
+//     PROBE leg (0x43b93 `cmp edx,1` fails -> returns the readiness verdict
+//     -1/0 and runs NO effect, touches NO counter). NOT ready -> rebuild the
+//     panel's second text slot with the "%d day%s" line (ebx=[row+0x19e],
+//     edx=WORD[0x6780+2*ab]-ebx, `cmp edx,1` picks static.txt id 0x1c ""
+//     else 0x1d "s"). READY -> 0x37bb9 sets window state byte +0xccb=2
+//     (its ONLY reference in the image) and repaints WITHOUT rebuilding.
+//   dx == 50 && ebx == 1 -> 0x37cad FIRE: `edx=1, call 0x43b50` (the effect
+//     leg; cadence gate 0x43b7c, counter reset 0x441c9->0x4400a), then
+//     sprintf("abres%02d", ability index) + 0x33f40 = SWAP THE PANEL to the
+//     result block, then repaint. THE RETURN VALUE IS IGNORED: an unready
+//     fire shows the same "Done." panel and consumes nothing (0x43b82
+//     returns before any write).
+//   anything else (incl. msg 50 param1 0 = the full-rect ABILBUTTON0/1)
+//     -> 0x33ff8, the generic dialog dismiss.
+// So: a click on the Use^Ability face FIRES, any other inside click
+// DISMISSES, outside is inert. The fire is Campaign::fireAbilityFor().
+// [seam S4 CLOSED] the dialog is no longer read-only.
+// [seam S1 STILL OPEN] the per-button split of the full-rect hit law is
+// unmapped (ABILBUTTON0/1 both cover 60,100-395,355 in windows.txt); the
+// port hits the DRAWN faces (bottom row, the only cited geometry) first and
+// treats any other inside click as the msg-50-param1-0 dismiss.
+// [seam S5 NEW] what the ready-state paint at 0x37bb9 (+0xccb = 2) draws is
+// unmapped — the field has no other reader in the image. The port omits the
+// "%d day%s" line once ready (the query leg rebuilds that line ONLY on the
+// not-ready branch 0x37bc5) and draws nothing in its place.
 #include <string>
 #include <vector>
 
@@ -73,10 +95,51 @@ const AbilityPanel* panelForIndex(const std::vector<AbilityPanel>& panels,
 // 100 x1 395 y1 355.
 extern const Rect kAbilityWin;
 
+// tRES23: the `help abresNN` RESULT BLOCKS (help.txt — 14 of them, exactly
+// the CHARGED ability indices {5..14,16,17,19,20}; passives have none). The
+// vendor swaps one in AFTER A FIRE: the confirm leg 0x37cad sprintf's
+// "abres%02d" (pool 0x1ca1 -> file 0x84851) + "help.txt" and calls the same
+// panel loader 0x33f40 the opener used for "abil%02d" — so the dialog
+// REPLACES itself with the result panel (abres19: "Done.  Your research
+// will be complete in one day." + ONE button OK msg 0, help.txt 2449..2463).
+// The text is STATIC per ability: 0x37cad..0x37cef branches on nothing —
+// firing an unready ability shows the same "Done." panel (the body's 0x43b82
+// not-ready return is not consulted by the confirm leg).
+// Census law enforced: exactly 14 blocks, indices == the charged set.
+bool loadAbilityResultPanels(const std::string& helpTxtPath,
+                             std::vector<AbilityPanel>* out, std::string* err);
+
 // Dialog hit law [verified]: ABILBUTTON0/1 BOTH cover the full ABILITYWIN
 // rect (windows.txt ln2152-2185) — every click inside the modal is a
 // dialog-button press (msg 50 dismiss family). Outside the rect: no-op.
 bool abilityDialogHit(int x, int y);
+
+// tRES23 BUTTON-FACE LAYOUT + HIT LAW. windows.txt gives ABILBUTTON0/1 the
+// SAME full rect (60,100-395,355) with SENDMESSAGE 50 / SENDPARAM1 0, so the
+// table cannot say where the help-block buttons (Use^Ability msg 1, Cancel
+// msg 0) sit — seam S1 stays open. What IS cited is the DISPATCH: msg 50 +
+// param1 1 -> FIRE, anything else -> dismiss (0x37b6c 0x37b9c/0x37c9c). The
+// port therefore keeps the full-rect dismiss as the DEFAULT and carves the
+// DRAWN faces out of it, first face wins, so a click is unambiguous:
+//   face i occupies x = kAbilityWin.x0+10 + sum(w_j + 10 for j<i), width
+//   textWidth(title_i)+12, y = kAbilityWin.y1-40 .. y1-19 (the geometry the
+//   draw loop uses — the ONLY geometry available; seam S1).
+// Returns the button's declared msg (1 = fire, 0 = dismiss) or -1 for a
+// click inside the modal that hit no face (the ABILBUTTON msg-50-param1-0
+// dismiss). `titles` in draw order; `widthOf` is the port's text metric.
+template <class WidthFn>
+int abilityButtonHit(const std::vector<AbilityButton>& buttons,
+                     WidthFn widthOf, int x, int y) {
+    if (!abilityDialogHit(x, y)) return -2;  // outside: inert (vendor waits)
+    int bx = kAbilityWin.x0 + 10;
+    const int by0 = kAbilityWin.y1 - 40, by1 = by0 + 21;  // draw loop geometry
+    for (const auto& b : buttons) {
+        const int w = widthOf(b.title) + 12;
+        if (x >= bx && x < bx + w && y >= by0 && y <= by1) return b.msg;
+        bx += w + 10;
+    }
+    return -1;  // inside, no face: the ABILBUTTON msg-50-param1-0 dismiss
+}
 
 // Format the charged block's "%d day%s" line (vendor template verbatim in
 // the parsed chargeLine): remaining days + the plural law used across the

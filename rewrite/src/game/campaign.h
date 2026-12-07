@@ -211,6 +211,14 @@ struct CampaignEvent {
     //     picked row, ecx = the dig planet record from caller 0x39162).
     //     Pump arms 0x14 == RESEARCH screen (0x55d12 je leg), button title
     //     "Go^to^Research".
+    // 24 == help.txt event24 ABILITY READY (tRES23: the turn tail posts it
+    //     for the PLAYER ROW ONLY at exact charge maturity, 0x3e807 `call
+    //     0x55a60` with edx=0x18 behind 0x3e7e5 player-gate + 0x3e803
+    //     `cmp cad,counter` EXACT equality — once per charge cycle). help.txt
+    //     2982..2991: ONE button "OK" msg 0, no goto. This is how the vendor
+    //     tells the human the ability is charged: the turn loop NEVER
+    //     auto-fires the player (0x3eb2c autoplay gate, toggle 0 in 317/317
+    //     saves); the human fires it from the ABILITYWIN dialog.
     int topic = -1;
 };
 
@@ -1107,12 +1115,28 @@ public:
     // 0x15) once the owner holds restree rows 0..3 (FUN_0x46cf0's four
     // ownership dwords). Latched by firstShipNoticeDone_.
     void maybePostFirstShipNotice(int owner);
+    // tRES23 THE HUMAN ABILITY FIRE (docs/re/ability-fire-tres23.md F2/F5/F7): the
+    // ABILITYWIN confirm leg 0x37cad (`edx=1, call 0x43b50`) is the ONLY
+    // human route to an ability body — the turn loop skips the player row
+    // (0x3eb2c autoplay gate, toggle measured 0 in 317/317 saves). Gate is
+    // the body's own 0x43b7c `cad > counter -> return 0 touching NOTHING`;
+    // a ready fire runs the effect switch and CONSUMES THE CHARGE EVEN IF
+    // THE BODY NO-OPPED (0x441c9 pre-store 0 -> exit 0x4400a stores it;
+    // FreeResearch with an empty queue takes je 0x4400a, still resets).
+    // Returns ready-ness (== the vendor's eax; the vendor's confirm leg
+    // IGNORES it and swaps the panel to abresNN either way — ui.cpp does).
+    bool fireAbilityFor(int owner);
     // FUN_0x46cf0's four ownership dwords [rec+0x47/+0x92/+0xdd/+0x128] at
     // restree stride 0x4b = ROWS 0,1,2,3 (Orbital Structures, Interplanetary
     // Exploration, Tonklin Diary, Spacetime Surfing).
     static constexpr int kFirstShipRows[4] = {0, 1, 2, 3};
 
 private:
+    // tRES23: the FUN_0x43b50 EFFECT BODY (edx==1 leg, jump table file
+    // 0x43b10, cases 0x43baf..0x4418e). NO cadence gate inside — the caller
+    // owns 0x43b7c (abilityPhase for the AI turn-loop fire 0x3eb3c,
+    // fireAbilityFor for the human dialog fire 0x37cad).
+    void abilityBodyFor(int owner);
     void pickHomeStars();
     // tSYSSCR-16: draws homeOrbit_ (one homeNext() % nplanets per owner, law
     // 0x239af); called at the end of pickHomeStars().

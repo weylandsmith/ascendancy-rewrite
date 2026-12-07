@@ -28,9 +28,29 @@ the identity.
 Charged abilities fire on the MEASURED cadence law (t100): a per-owner
 counter counts up from 0 and the body runs on the turn it equals
 abilityChargeTurns() exactly (first activation turn == cad), then resets.
-One-shot flags clear at every turn boundary in abilityPhase(). Every
-token's one-line note lives in species.cpp `kNotes` (probe asserts 21/21
-cite `[help.txt L`).
+THE PLAYER ROW IS EXCLUDED FROM THAT AUTO-FIRE AND FIRES FROM ITS DIALOG
+(tRES23, docs/re/ability-fire-tres23.md F2/F5/F6/F7/F8): the turn tail 0x3e7cf/
+0x3e7db/0x3e7df increments row+0x19e for EVERY ability row INCLUDING the
+player's, but the body call 0x3eb3c skips the player row unless the autoplay
+toggle dword [0x10ba4] == -1 (measured 0 in 317/317 banked saves,
+scripts/tRES21_eventflag.py); at EXACT equality 0x3e803 the player instead
+gets ring event TOPIC 24 (0x3e807 `call 0x55a60` edx=0x18 = help.txt
+2982..2991 "Your species has amassed enough energy to use its special
+ability.", ONE button OK msg 0, no goto). THE HUMAN FIRE PATH is the
+ABILITYWIN dialog confirm leg (handler 0x37b6c — class-record slot file
+0x8893c; msg 50 + param1 1 -> 0x37cad `edx=1, call 0x43b50`; the query leg
+0x37bab probes with edx=0 and rebuilds the "%d day%s" line only on the
+not-ready branch 0x37bc5). THE GATE IS THE BODY'S OWN 0x43b7c (`cad >
+counter` returns 0 touching NOTHING); a ready fire runs the effect switch
+and stores counter := 0 via 0x441c9 -> 0x4400a EVEN WHEN THE BODY NO-OPS,
+and the confirm leg IGNORES the verdict — it swaps the panel to the abresNN
+result block either way (0x37cad sprintf "abres%02d" + 0x33f40; 14 result
+blocks = the charged indices {5..14,16,17,19,20}). Port:
+Campaign::fireAbilityFor + the topic-24 notice + the dialog fire/swap in
+ui.cpp; pins tests/test_abilityfire_tres23.cpp x10, mutation 6/6
+(scripts/tRES23_mutate.py). One-shot flags clear at every turn boundary in
+abilityPhase(). Every token's one-line note lives in species.cpp `kNotes`
+(probe asserts 21/21 cite `[help.txt L`).
 
 | ability | help.txt | wired effect |
 |---|---|---|
@@ -53,7 +73,7 @@ cite `[help.txt L`).
 | SA_BlockStarLanes | L2314 "block all star lanes entering your colonized systems" | launches and invasions into blocked stars forbidden this turn (one-shot). |
 | SA_CauseWar | L2361 "alien species to strongly dislike any species at war with you" | t256 wiring RETIRED t280: the corrected body law 0x440b5 (aicode.md §6.3 amendment E3) ceilings att[x->k] (third party x toward enemy k) at x's OWN DECLARE_WAR — every cell is AI->AI, state the rewrite does not carry, so the case ANNOUNCES ONLY under every owner. Retired pin species_cause_war_hatred_ceiling_t256 -> species_cause_war_two_party_boundary_t280 (control differential). |
 | SA_FastLaneTravel | L2409 "move quickly through star lanes" | +1 launch hop in driveHopsFor before the [1..3] clamp (hop scale itself OQ-019). |
-| SA_FreeResearch | L2429 "immediately achieve any discovery you are pursuing" | the QUEUED tech completes instantly (L2457 "complete in one day"); NOTHING happens with an empty queue — the cited body law 0x4414e gates on target != 0xffff (t256 removed the uncited "cheapest available" fallback leg). Pinned species_free_research_completes_only_the_queued_row_t256. |
+| SA_FreeResearch | L2429 "immediately achieve any discovery you are pursuing" | the QUEUED tech completes instantly (L2457 "complete in one day"); NOTHING happens with an empty queue — the cited body law 0x4414e gates on target != 0xffff (t256 removed the uncited "cheapest available" fallback leg) — YET AN EMPTY-QUEUE PRESS STILL CONSUMES THE WHOLE CHARGE (0x44165 `je 0x4400a` lands on the reset that the edx==1 leg pre-stored 0 into at 0x441c9; tRES23 F5). FOR A HUMAN PLAYER THIS IS A DIALOG ACTION, NOT AN AUTO-FIRE: Use^Ability (help.txt msg 1) -> ABILITYWIN handler 0x37cad -> the body, then the panel swaps to the abres19 result block "Done.  Your research will be complete in one day." (help.txt 2449..2463, ONE button OK msg 0). Pinned species_free_research_completes_only_the_queued_row_t256 + tres23_* x10 (docs/re/ability-fire-tres23.md). |
 | SA_IndustryBoost | L2476 "boost the progress on all your colonies' projects" | every owned planet WITH a pending project gains +100 on its build accumulator (cited body law 0x4418e `WORD [p+0x50] += 100` behind the [p+0x54]!=0xff pending gate, income-law.md S8; t256 replaced the wrong-operand ind_+=20 default — ind_ is the ship-launch budget). Pinned species_industry_boost_is_per_planet_accumulator_t256 (control differential). |
 
 ## §3 Numeric defaults and RNG discipline
@@ -64,10 +84,17 @@ cite `[help.txt L`).
   writers image-wide): cad = {5:60, 6:100, 7:62, 8:77, 9:90, 10:150, 11:70,
   12:63, 13:66, 14:72, 16:92, 17:100, 19:89, 20:68}, zero exactly at
   {0..4,15,18,21} == the passives. Semantics (campaign.cpp abilityPhase):
-  counter counts UP from 0 (original row+0x19e), fires iff counter == cad
-  EXACTLY, resets to 0 on fire (exit T1 0x4400a). The earlier 30-turn
-  "a month" default is FALSIFIED per-ability. Verify tool:
-  scripts/r1_t100_cad_verify.py (C++ table == FILE leg == LIVE save leg).
+  counter counts UP from 0 (original row+0x19e) for EVERY row including the
+  player's (0x3e7cf/0x3e7db/0x3e7df, gated only by the has-ability bit); an
+  AI row fires iff counter == cad EXACTLY and resets to 0 on fire (exit T1
+  0x4400a). THE PLAYER ROW NEVER AUTO-FIRES (0x3eb2c autoplay gate, toggle
+  [0x10ba4] measured 0 in 317/317 banked saves) — it gets the topic-24
+  readiness notice at exact equality and fires manually, where the gate is
+  the body's `cad > counter -> return 0` (0x43b7c), i.e. AT-OR-AFTER cadence,
+  and the reset happens on any accepted fire (tRES23, ability-fire-tres23.md F2/F6).
+  The earlier 30-turn "a month" default is FALSIFIED per-ability. Verify
+  tool: scripts/r1_t100_cad_verify.py (C++ table == FILE leg == LIVE save
+  leg).
 - **Turn order**: abilityPhase runs FIRST in advance() so ForcePeace shields
   the user from that turn's combat and BlockStarLanes gates that turn's
   launches. One-shot flags cleared here.

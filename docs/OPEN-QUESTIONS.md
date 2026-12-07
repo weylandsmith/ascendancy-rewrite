@@ -2338,7 +2338,7 @@ ROW STAYS OPEN on the Automate button (no governor-set
 order model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams
 named above.
 
-## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06; item 2 tree connector lines CLOSED AT MEASUREMENT + PORTED tRES2-2 2026-12-06)
+## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06; item 2 tree connector lines CLOSED AT MEASUREMENT + PORTED tRES2-2 2026-12-06; item 3 Chamachi human ability-fire path CLOSED AT MEASUREMENT + PORTED tRES23 2026-12-07)
 D43 ITEM 1 "COMPLETIONS SOMETIMES NOTIFY NOT AT ALL, AND RESEARCH THEN SITS
 IDLE" CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06
 (docs/re/_wip_tRES2-1.md T1..T11). THE DEFECT WAS NOT THE IDLE QUEUE: the
@@ -2441,5 +2441,63 @@ fire — replaced by the clamp-removal mutant). SUITE 822/0 (817 baseline + 5;
 test_starttech_tpf8's wiring pin reseated from the refuted `.visible` grep to
 the measured legal&&legal gate).
 
-ROW STAYS OPEN on D43 research item 3 (the CHAMACHI ability "finish current
-project in one day" does not work) = tRES2-3.
+D43 ITEM 3 "THE CHAMACHI ABILITY (finish current project in one day) DOES
+NOT WORK" CLOSED AT MEASUREMENT + PORTED tRES23 2026-12-07 (docs/re/
+ability-fire-tres23.md F1..F11). THE DEFECT WAS STRUCTURAL, NOT NUMERIC: the port had
+the ability BODY (0x4414e, t256) but NO HUMAN FIRE PATH — ui.cpp opened the
+ABILITYWIN panel and every inside click dismissed it, while the port's own
+auto-fire stood in for a vendor path the vendor does not have for the human.
+MEASURED (raw capstone work/tRES23_opener.asm, work/tRES23_handler.asm):
+(a) FUN_00043b50 has EXACTLY THREE callers image-wide (E8-rel32 scan):
+0x37baf + 0x37cb1 (both inside the ABILITYWIN msg handler 0x37b6c, whose
+class-record slot is file 0x8893c) and 0x3eb3c (the turn loop). (b) THE TURN
+LOOP NEVER FIRES THE PLAYER: 0x3e7cf/0x3e7db/0x3e7df increments row+0x19e for
+EVERY ability row INCLUDING the player's, then 0x3eb22 `cmp dh,[0x7458e]`
+skips the player row unless the autoplay toggle dword [0x10ba4] == -1 —
+measured 0 in 317/317 banked saves (scripts/tRES21_eventflag.py) — and what
+the player row gets at EXACT equality 0x3e803 instead is ring event TOPIC 24
+(0x3e807 call 0x55a60 edx=0x18) = help.txt 2982..2991 "Your species has
+amassed enough energy to use its special ability." (ONE button OK msg 0, no
+goto). (c) THE HUMAN FIRE IS THE DIALOG CONFIRM LEG: handler 0x37b6c dispatch
+on msg/param1 — msg in [1,0x32] -> 0x37bab QUERY (`edx=0` probe: the body's
+0x43b93 leg returns the readiness verdict and runs NO effect/touches NO
+counter; not-ready rebuilds the "%d day%s" line with static.txt 0x1c/0x1d
+plural, ready sets window byte +0xccb=2 at 0x37bb9, sole reference in the
+image); msg 50 && param1 1 -> 0x37cad FIRE (`edx=1, call 0x43b50`) then
+sprintf("abres%02d")+0x33f40 SWAPS the panel to the result block; anything
+else -> 0x33ff8 generic dismiss. windows.txt ln2152-2185 ABILBUTTON0/1
+SENDMESSAGE 50 SENDPARAM1 0 = the full-rect dismiss backdrop; the help-block
+buttons carry msg 1 (Use^Ability) / msg 0 (Cancel/OK). (d) THE GATE IS THE
+BODY'S OWN: 0x43b7c `cmp cad,[row+0x19e] / jg 0x44017` — not-ready returns 0
+touching NOTHING; the ready leg pre-stores 0 at 0x441c9 and EVERY case exits
+through 0x4400a `mov [row+0x19e],temp`, so A FIRE CONSUMES THE CHARGE EVEN
+WHEN THE BODY NO-OPS (FreeResearch's empty-queue leg 0x44165 jumps straight
+to 0x4400a) and the confirm leg IGNORES the return value — an unready press
+shows the same "Done." panel (abres19 help.txt 2449..2463) and wastes the
+charge. (e) pool->file delta 0x82bb0 (cadence table 0x6780 -> file 0x89330):
+0x1c8f="abil%02d", 0x1ca1="abres%02d", 0x1cab/0x1c98="help.txt"; the jump
+table 0x2ef60 -> file 0x43b10 lists the 16 case bodies incl. FreeResearch
+0x4414e. PORT: Campaign::fireAbilityFor (gate 0x43b7c -> body -> reset
+0x4400a) + the body switch extracted verbatim to abilityBodyFor + abilityPhase
+player leg counts-up-never-fires + topic-24 readiness notice at exact
+equality; ui.cpp routes the DRAWN button face's msg (Use^Ability -> fire +
+abresNN result-panel swap; any other inside click -> dismiss; outside inert),
+result panels parsed by loadAbilityResultPanels (census 14 == the charged
+indices {5..14,16,17,19,20}), the "%d day%s" line draws only while NOT ready
+(0x37bc5 rebuilds it on that branch only). PINS tests/
+test_abilityfire_tres23.cpp x10 (counts-never-fires; notice once at turn 89
+verbatim; not-ready fire touches nothing; ready fire completes the QUEUED row
++ consumes; EMPTY-QUEUE FIRE STILL CONSUMES; AI rows still auto-fire; abres
+census + abres19 verbatim; button-hit routing; topic-24 one-OK-no-goto;
+wiring greps) — SUITE 822->832/0; MUTATION 6/6 CAUGHT scripts/
+tRES23_mutate.py md5-verified restore. RESIDUES (named, row stays OPEN): S1
+the vendor's per-button split of the ABILBUTTON0/1 full rect is still
+unmapped (the port hits the drawn faces); S5 what the ready-state window byte
++0xccb=2 paints is unmapped (no reader in the image); F11 the vendor's
+FreeResearch sets progress:=cost and the COMPLETION (owned/seen bytes +
+target clear + event00) runs on the NEXT research tick 0x46c4d/0x46c5d/
+0x46c67/0x46c8f — the port completes inline at the fire site (the t256 law,
+pinned there), one tick early, its own row if tick-exact ordering is ever
+wanted; and the window library's msg->param1 forwarding SITE is not measured
+(the dispatch endpoints 0x37b9c/0x37c9c and the help/windows.txt msg fields
+ARE).
