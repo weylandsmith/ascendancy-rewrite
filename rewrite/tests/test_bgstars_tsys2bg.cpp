@@ -27,9 +27,13 @@ namespace ag = ascend::game;
 ag::Campaign makeCampaignForDemolish(unsigned seed);
 
 TEST(bgstars_law_tsys2bg) {
+    // REQUIRE_DATA() MUST be the first statement: makeCampaignForDemolish()
+    // loads the vendor tables and std::abort()s without them, so a guard
+    // placed after it never runs (MEASURED: the data-less public-clone suite
+    // aborted here, exit 134).
+    REQUIRE_DATA();
     ag::Campaign camp = makeCampaignForDemolish(202);
     const auto& g = camp.galaxy();
-    REQUIRE_DATA();
     au::SysFieldCam cam;
     // The visible band is the depression-angle wedge the camera gauge
     // exposes (window rows 7..472 = elevations -32.5..-0.65 deg under the

@@ -61,6 +61,39 @@ def test_spans(src):
         yield m.group(1), i, j
 
 
+# tPUSH5 (2026-12-07): a guard that runs AFTER the call which aborts is no
+# guard at all. MEASURED on the public-clone data-less suite: test_bgstars_
+# tsys2bg placed REQUIRE_DATA() after makeCampaignForDemolish(), which loads
+# the vendor tables and std::abort()s -> exit 134, suite truncated, and the
+# existing "first line of the body" census reported the file as guarded.
+# LOADER_SIG names the symbols that read vendor data (and abort or return an
+# unusable object) when the corpus is absent. Deliberately narrow: CHECK()s
+# and plain locals before the guard are harmless, a loader is not.
+LOADER_SIG = re.compile(
+    r"\bmakeCampaign\w*\s*\(|\btables\s*\(\s*\)|\bload[A-Z]\w*\s*\("
+    r"|\bDipFile\b|\.load\s*\(|\.loadFromFile\s*\("
+)
+
+
+def misordered_guards():
+    """TEST bodies that DO guard, but not before their first data-loading
+    call. Complements unguarded_files(): that one asks 'is there a guard',
+    this one asks 'is it early enough'."""
+    out = []
+    for f in sorted(glob.glob(os.path.join(TESTS, "*.cpp"))):
+        src = open(f, encoding="utf-8", errors="replace").read()
+        for name, open_i, close_i in test_spans(src):
+            body = src[open_i + 1:close_i]
+            req = body.find("REQUIRE_DATA")
+            if req < 0:
+                continue  # unguarded_files() already reports it
+            loader = LOADER_SIG.search(body[:req])
+            if loader:
+                line = src[: open_i + 1 + req].count("\n") + 1
+                out.append((f, name, line, loader.group(0)))
+    return out
+
+
 def unguarded_files():
     """Data-reading files containing TEST bodies whose first line lacks
     REQUIRE_DATA (partial guards count — the skill's law is EVERY test in a
@@ -111,11 +144,17 @@ def main():
     if mode == "apply":
         apply_guards()
         mode = "census"  # re-verify after applying
+    mis = misordered_guards()
+    for f, name, line, sym in mis:
+        print(f"MISORDERED GUARD  {os.path.relpath(f, ROOT)}::{name} "
+              f"(line {line}): REQUIRE_DATA() runs AFTER {sym}")
     bad = unguarded_files()
     for f, n in bad:
         print(f"UNGUARDED {n:3d} tests  {os.path.relpath(f, ROOT)}")
-    if bad:
-        print(f"GUARD CENSUS FAIL: {len(bad)} data-reading file(s) without REQUIRE_DATA")
+    if mis or bad:
+        print(f"GUARD CENSUS FAIL: {len(bad)} data-reading file(s) without "
+              f"REQUIRE_DATA, {len(mis)} guard(s) placed after a data-loading "
+              f"call (tPUSH5 class — the guard never runs)")
         return 1
     print("GUARD CENSUS OK: every data-reading test file guards with REQUIRE_DATA")
     return 0
