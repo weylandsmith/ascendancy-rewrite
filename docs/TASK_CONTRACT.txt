@@ -26,6 +26,32 @@ FINISH SEQUENCE (mandatory, in order, before you stop):
      task, with its ordering rationale inline, and append a dated LANDED block
      summarizing what this iteration proved. The next session must be able to
      resume from STATE.md ALONE — assume you will not be remembered.
+     ROTATION LAW (added 2026-12-07 tROTATE-1, measured cause: STATE.md had
+     grown to 921,905 chars / 190 LANDED blocks because each session appended
+     its block at the BOTTOM and nested the superseded queue text under the
+     live NEXT row; sessions doing ranged reads dragged 13-30 KB of dead prose
+     into context):
+       - Append a new LANDED block at the TOP of STATE.md's block region (the
+         region is NEWEST-FIRST; appending at the bottom makes the next
+         rotation archive your own fresh work). If that leaves STATE.md holding
+         MORE THAN 10 blocks, run scripts/rotate_landed.py --keep 10 and prove
+         nothing was lost with scripts/verify_rotation.py <pre-rotation copy>;
+         the moved blocks land in docs/LANDED-ARCHIVE.md (append-only,
+         newest-first, verbatim). STATE.md keeps AT MOST 10.
+       - NEXT ACTION carries ONE task and MUST stay under ~120 lines. Any
+         queue below it is FLAT, one row per task. Superseded queue text is
+         DELETED, never nested under the live row — git history is the
+         archive. The "preserved next row (do not lose)" habit is retired.
+       - Never write bookkeeping/marker lines INSIDE the LANDED block region:
+         a block starts at any line matching ^(#{2,4} )?LANDED\b that carries a
+         date, so any prose between two blocks is absorbed into the preceding
+         block and breaks its byte-verbatim guarantee (measured the day this law
+         was written — tROTATE-1 W4/3b).
+       - scripts/gate.sh FAILS if docs/STATE.md exceeds 250 KB, or if
+         docs/LANDED-ARCHIVE.md is missing/empty (deleting instead of moving is
+         the one unrecoverable failure). Without the guard the file grows
+         straight back — the 2026-11-03 docs-slim in archive/state-v2-full/
+         already happened once and regrew.
   d. bash scripts/gate.sh > /dev/null 2>&1; echo GATE_EXIT=$? — must be 0.
      Also python3 scripts/ledger_audit.py must print LEDGER AUDIT OK.
   e. git add the docs/scripts you touched and git commit. Never commit

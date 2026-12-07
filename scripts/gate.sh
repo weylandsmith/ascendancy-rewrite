@@ -100,6 +100,30 @@ for f in docs/PLAN.md docs/STATE.md docs/FINDINGS.md; do
   [ -s "$ROOT/$f" ] || err "$f missing or empty"
 done
 
+# 3b. CONTROL-FILE SIZE GUARD (2026-12-07 rotation, tROTATE-1). MEASURED cause:
+# STATE.md had grown to 921,905 chars / 190 LANDED blocks because every session
+# appended its LANDED block and preserved the superseded NEXT-ACTION prose below
+# the live one. The scheduler extractor (loop_one_task.sh) only reads the first
+# non-blank line under NEXT ACTION so it never noticed, but a session doing a
+# ranged or offset read of STATE.md dragged 13-30 KB of dead queue prose and
+# stale LANDED blocks into context. A 2026-11-03 one-off slim
+# (archive/state-v2-full/) fixed it once and the file grew straight back, so the
+# rule is enforced HERE: LANDED blocks older than the 10 most recent belong in
+# docs/LANDED-ARCHIVE.md (rotate: scripts/rotate_landed.py --keep 10; prove
+# losslessness: scripts/verify_rotation.py <pre-rotation copy>).
+STATE_BYTES=$(wc -c < "$ROOT/docs/STATE.md" 2>/dev/null || echo 0)
+if [ "${STATE_BYTES:-0}" -gt 256000 ]; then
+  err "docs/STATE.md is $STATE_BYTES bytes (>250 KB) — rotate LANDED blocks to docs/LANDED-ARCHIVE.md (scripts/rotate_landed.py --keep 10, then scripts/verify_rotation.py to prove nothing was lost)"
+fi
+# The archive must exist and be non-empty once STATE.md has been rotated; an
+# empty/absent archive plus a slim STATE.md would mean blocks were DELETED
+# rather than moved (the rotation's one unrecoverable failure mode).
+if [ -f "$ROOT/docs/STATE.md" ]; then
+  if [ ! -s "$ROOT/docs/LANDED-ARCHIVE.md" ]; then
+    err "docs/LANDED-ARCHIVE.md missing or empty — LANDED blocks may have been deleted instead of moved (see the 3b rotation law)"
+  fi
+fi
+
 # 3-pre. BUILD FIRST (t343 fix). The build used to live at the bottom of this
 # script, AFTER the build-dependent stages (3m ability smoke, 3l campaign,
 # 4e pixel, 4c UI, 4d audio). Every one of those guards on
