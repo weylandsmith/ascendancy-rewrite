@@ -2527,3 +2527,95 @@ pinned there), one tick early, its own row if tick-exact ordering is ever
 wanted; and the window library's msg->param1 forwarding SITE is not measured
 (the dispatch endpoints 0x37b9c/0x37c9c and the help/windows.txt msg fields
 ARE).
+
+## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — OPEN (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED tABIL-USE 2026-12-07; item 2 ability-completion notice OPEN)
+D44 ITEM 1 "THE SPECIAL ABILITY SCREEN SHOULDN'T EXPOSE A 'USE' BUTTON WHILE
+THE ABILITY IS CHARGING" — CLOSED AT MEASUREMENT + PORTED AS A CITED
+DEVIATION 2026-12-07 tABIL-USE (law docs/re/_wip_tABILUSE.md W1..W6). THE
+REPORT'S PREMISE IS NOT THE VENDOR'S BEHAVIOUR, AND THAT IS THE FINDING: the
+vendor DOES expose the Use^Ability face while the ability charges, and lets an
+unready press fire anyway. MEASURED (work/ascend_restored.bin):
+(a) THE DIALOG IS A PARSED RECORD ARRAY, NOT FIXED LAYOUT. The block loader
+    FUN_00034148 builds 10 records of stride 0x1b at window-record+0xc95
+    (`local_58 = local_24 + 0xc95` at 0x342d0-ish; the zero-init loop
+    0x34155..0x34168 zeroes [obj+0xcac + 0x1b*k] k=0..9, i.e. record field
+    +0x17; 0x10e/0x1b == 10 EXACTLY). Record layout from the loader's own
+    writes: +0 TYPE byte (0 = text block, 1 = button block), +1/+3 shorts,
+    +5 text pointer, +9 short, +0xb style ptr, +0xf flag word (|=1/2/0x10/0x20
+    from the keyword table), +0x13/+0x15 position shorts, +0x17 next-link
+    (0x349ce writes -1 and bumps obj+0xdab).
+(b) THE PAINTER'S TYPE DISPATCH IS THE SUPPRESSION MECHANISM. FUN_00034a04
+    (0x34a04..0x34d18) walks the array (`ADD EBP,0xc95` 0x34bcd, advance
+    `ADD EBP,0x1b` 0x34cec, bound obj+0xda3 0x34bdd/0x34cf0) and branches on
+    the TYPE byte: 0x34bfb `MOV AH,byte ptr [EBP]`; AH==0 -> TEXT draw
+    (0x34c02..0x34c43, x=WORD[rec+0x13] y=WORD[rec+0x15], text [rec+5], font
+    table 0x6fd44, CALL 0x5caac); AH==1 -> BUTTON draw (0x34c48..0x34ccc:
+    flag word [rec+0xf] bit1 selects the centring branch, rec+5 text, rec+9,
+    rec+0x11/+0x13 into a 20-byte draw struct, CALL 0x2fb38 — THE BUTTON PATH
+    TAKES NO STATE/DISABLED OPERAND OF ANY KIND); AH==2 -> 0x34cce
+    `CMP AH,2 / JZ 0x34ce4` = DRAW NOTHING and fall into the loop tail, which
+    advances the cursor anyway (a suppressed record KEEPS ITS SLOT — records
+    carry absolute coords, so nothing slides); any other type -> 0x34cd3 CALL
+    0x2a438 EDX=0x1afd = the parse trap, so 2 is an intended first-class value.
+(c) THE ONLY TYPE-BYTE WRITE IN THE IMAGE IS ON THE CHARGE-LINE RECORD, AND IT
+    FIRES WHEN THE ABILITY IS READY. 0x37bb9 `MOV byte ptr [EBP+0xccb],2`
+    inside the ABILITYWIN handler 0x37b6c. scripts/tABILUSE_recscan.py proves
+    uniqueness TWO ways: the disp32 `cb 0c 00 00` has exactly ONE hit
+    image-wide (0x37bbb), and only THREE stride-0x1b walks exist near the
+    array (0x34176 the loader, 0x34ba1/0x34cec the painter) — none of which
+    writes a type byte. 0xccb == 0xc95 + 2*27 == records[2].TYPE, and the same
+    handler sprintf's the countdown into obj+0xcd0 == records[2]+5 == THAT
+    RECORD'S TEXT POINTER (0x37c15/0x37c2b) — vendor-attested record identity.
+    For a charged ability block records[2] IS the third text block, help.txt
+    abilNN "It will take %d day%s to amass the energy needed to use your
+    ability." (abil19 = extracted/ascend00/help.txt 2434..2437; the census is
+    14 of 21 abil blocks carry it == exactly the 14 with a msg-1 Use^Ability
+    button, and the 7 passives carry neither). The write sits on the READY leg
+    of the 0x43b50 probe (0x37bb4 `CMP EAX,-1 / JNZ 0x37bc5`: -1 = not-ready
+    -> rebuild the line from static.txt 0x1c ""/0x1d "s" with the day count
+    WORD[0x6780+2*ab] - [rec+0x19e]; READY -> set type 2, repaint). SO THE
+    VENDOR HIDES THE COUNTDOWN WHEN READY AND SHOWS IT WHILE CHARGING — THE
+    OPPOSITE OF HIDING THE BUTTON.
+(d) NO READINESS GATE EXISTS ON EITHER PATH. The rail press 0x55ffb looks the
+    window up by name (0x85975 "ABILITYWIN" via 0x56d1c) and calls the opener
+    0x37b14 with no readiness test anywhere on that path (the gates at
+    0x55fcb/0x55fd8 test [EBP+0x48a6]/[EBP+0x48aa], a different branch). The
+    FIRE arm 0x37c9c `CMP EBX,1 / JZ 0x37cad` calls `edx=1, call 0x43b50` and
+    IGNORES the return (0x37cb6..0x37cef goes straight to sprintf("abres%02d")
+    + 0x33f40), so an unready press consumes nothing (0x43b82 returns before
+    any write) yet STILL swaps in the abresNN "Done." panel. THAT LIE TO THE
+    PLAYER IS WHAT D44 ITEM 1 REPORTED, now reproduced from code rather than
+    inferred. The button msg fields ARE msg 50's param1 (help.txt abil19
+    2439..2445 `title Use^Ability / msg 1` + `title Cancel / msg 0`; dispatch
+    0x37b90/0x37b9c/0x37c9c) — the bare msg==1 arm at 0x37b9a is the
+    panel-prime leg that builds the charge line, not the button.
+PORT (a CITED DEVIATION, the vendor's own mechanism, NOT an invented grey-out):
+ui/abilitylaw.h gains `abilityIsReady(charge,cadence) == !(cadence > charge)`
+(the 0x43b7c gate inverted) and `abilityFaceVisible(button,ready) ==
+ready || button.msg != 1`, plus `abilityButtonHitReady(...)` = the existing hit
+law with the predicate applied INSIDE the walk so a hidden face still consumes
+its slot (0x34ce4 semantics) and a click on it returns -1 = the vendor's
+ABILBUTTON0/1 msg-50-param1-0 full-rect dismiss (windows.txt ln2152-2185) — no
+new click semantics. ui.cpp: the draw loop skips an invisible face but still
+advances `bx += w + 10` (Cancel does NOT slide into the hidden Use slot), and
+the click path calls abilityButtonHitReady so draw and hit cannot drift. The
+parsed table is UNTOUCHED (panelForIndex still returns Use+Cancel verbatim),
+the vendor's own charge-line cue is UNTOUCHED (draws only while not ready), and
+no greyed variant was invented because the vendor's button draw path has no
+disabled operand to grey. Net player-visible effect: while charging the dialog
+shows the countdown and Cancel only, and the misleading "Done." panel can no
+longer appear from an ungated click; when ready, Use draws and fires exactly as
+tRES23 pinned. PINS tests/test_abilitygate_tabiluse.cpp x6 (ready predicate =
+the gate inverted incl. the cadence-0 passive case, which satisfies the gate
+harmlessly because the 7 passive blocks carry only `OK msg 0`; fire face hidden
+while charging / Cancel never hidden / result-panel OK never hidden; hit on the
+hidden face -> -1 dismiss while Cancel stays at its own slot in BOTH states;
+parsed table still carries both buttons + the 14-charged/14-charge-line census;
+an unready fireAbilityFor still consumes nothing 0x43b82; wiring pins that BOTH
+the draw loop and the hit law consult the predicate). SUITE 838->844, 0 FAILED,
+zero compiler warnings. SEAM S5 IN THE OQ-RESEARCH ROW IS CLOSED BY (b)+(c)
+(seam S1 the per-button split of the ABILBUTTON full rect, and F11 the
+tick-exact FreeResearch completion, stay open). ROW STAYS OPEN on D44 ITEM 2
+(the Chamachi ability completes research with NO next-day event popup — the
+completion-notice path misses the ability-triggered route; help.txt event
+family first, do NOT invent text).

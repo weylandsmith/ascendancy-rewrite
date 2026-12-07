@@ -237,109 +237,223 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tABIL-USE (D44 item 1, USER 2026-12-07 scratchpad/t575-build-notes.txt,
-authority docs/DECISIONS.md D44): "The special ability screen shouldn't expose
-a 'use' button while the ability is charging (IE, when it's not available to
-use)." RE the vendor's button STATE for a charging ability — derive WHICH the
-vendor does (not drawn / drawn-but-inert / greyed variant of the shape record)
-from the ability-dialog painter and its enable-state test, do NOT invent a
-grey-out. Pin: charging ability -> button inert or absent per the cited law;
-ready ability -> usable; the Chamachi ability still fires when ready.
-NOTE tWARN-PUSH5 IS ALREADY FIXED (commit a67bb6aa, zero-warning build,
-838/0) — if it resurfaces as NEXT, VERIFY the clone builds warning-free and
-close it without redoing the analysis.
-THEN, in D44 order:
- tABIL-EVENT — using the Chamachi ability completes research but NO event
-   popup arrives the next day; the completion-notice path misses the
-   ability-triggered route. RE the vendor notice for ability-completion; do
-   not invent text (help.txt event family first).
- tSYS2-PLANET-ART — system-screen planets have NO art; wire the per-planet
-   identity through the row-sphere law already law'd in tSYSSCR-8.
- tSYS2-HOVER — hover popup text for EVERY system object. User witnesses
-   (verbatim): "Planet Highbeam IV / Owned by Minions" (two lines), "Sun
-   Highbeam", "Planet Highbeam II" (NO ownership line when unowned), "Star
-   Lane", "Red Link". Derive the text law + which objects carry which lines.
- tSYS2-LANES — two stray lines draw but the LANES themselves are absent and
-   their ENDS have nothing clickable: the lane objects and click targets are
-   missing, not merely mis-painted.
- tSYS2-ROWCLICK — clicking a planet ROW in the right list navigates nowhere
-   AND blanks ALL right-hand button art. Reproduce first; the blanking is the
-   clue (button-layer state corruption).
- tSYS2-BG2 — background art incomplete: galaxies/nebulae pictures missing
-   (star behaviour under camera confirmed correct by the user).
- tSYS2-SHIPART — REPEAT DEFECT (second report, prior fix it568 did not take
-   in the shipped build): orbital-square "ship" project STILL shows Orbital
-   Missile Base art. Reproduce from the PUSHED build first; if it568 fixed a
-   different surface, find the one the user sees.
- THEN tSHIPYARD-PHASE (PHASE, user: "this needs all the work. Let's kick off a
- loop series to map this one out - UI, framing, art, buttons, etc"). Known
- broken: NO hull-type selection at all; module placement likely absent (user
- suspects unusable even if hulls were selectable); some upper-right buttons
- have correct art but their dropdowns offer UNRESEARCHED modules (research-gate
- the option lists). DERIVE THE WHOLE SCREEN FROM RE the way tSYSSCR did the
- system screen: window-class + shape-family census FIRST, then framing, hull
- selector, module grid + placement law, research-gated option lists, buttons,
- cost/stat readout. Break it into tSHIPYARD-1..N rows one law at a time.
-STANDING RULES: RE over approximation; user-reported defects close only by
-reproduction + fix + pin, never by blaming the reporter; commit subjects
-human-readable per TASK_CONTRACT step (e); STATE.md stays under 250 KB (gate
-enforces; rotate LANDED blocks with scripts/rotate_landed.py --keep 10 then
-scripts/verify_rotation.py).
-DEMOTED (do NOT run before the D43/D44 user rows): tADJ-AI-ONSET offline
-census, SEAM G3, OQ-PLNSCR named seams — offline census work ranks below
-user-reported defects.
+NEXT tABIL-EVENT (D44 item 2, scratchpad/t575-build-notes.txt "General" 2,
+authority docs/DECISIONS.md D44): "There is no event popup the next day after
+the using the Chamachies special ability, notifying that the reasearch is
+done." ORDERING RATIONALE: user-reported defects outrank offline census work
+(standing rule), and this is item 2 in the user's own order; it is also the
+direct successor to tABIL-USE, which just measured the fire path end to end
+(docs/re/_wip_tABILUSE.md W1..W6) and left the completion-notice seam open as
+OQ-RESEARCH residue F11.
+WHAT tABIL-USE ALREADY HANDS YOU (do not re-derive): the human fire is
+Campaign::fireAbilityFor == 0x37cad `edx=1, call 0x43b50` (cadence gate 0x43b7c,
+body switch 0x441c1, charge reset 0x441c9->0x4400a); the FreeResearch body is
+0x4414e; the confirm leg IGNORES the return value and swaps the panel to
+abres19 ("Done.  Your research will be complete in one day.", help.txt
+2449..2463). F11 (docs/OPEN-QUESTIONS.md OQ-RESEARCH residue) says the vendor's
+FreeResearch sets progress:=cost and the ACTUAL COMPLETION — owned/seen bytes +
+target clear + the event00 notice — runs on the NEXT research tick at
+0x46c4d/0x46c5d/0x46c67/0x46c8f, while the port completes inline at the fire
+site. THAT IS ALMOST CERTAINLY THE DEFECT: the port finishes the tech at the
+fire site and so never runs the completion leg that posts the notice.
+MEASURE, DO NOT ASSUME: (1) read 0x46c4d..0x46c96 and name the notice the
+completion posts (tRES2-1 established topic 0 -> 0x14 RESEARCH goto, event00
+text, and 0x46cac first-ship-ready topic 0x15 one-shot); (2) confirm whether
+the vendor's ability path defers completion by one tick (F11) and whether the
+notice therefore arrives "the next day" exactly as the user describes; (3) find
+where the port's fireAbilityFor completes inline and make it defer to the same
+tick leg the vendor uses, so the SAME notice fires on the same tick. Do NOT
+invent notice text — the event family is in extracted/ascend00/help.txt.
+Deliverable: RE'd notice law + the deferral ported + pins (the notice arrives
+on the tick AFTER the fire, exactly once, with the vendor's text and goto),
+suite green from 844, zero warnings. Do NOT touch game/.
+THEN, in D44 order (queue below): tSYS2-PLANET-ART, tSYS2-HOVER, tSYS2-LANES,
+tSYS2-ROWCLICK, tSYS2-BG2, tSYS2-SHIPART (repeat defect — reproduce from the
+PUSHED build first), then the tSHIPYARD-PHASE series.
+STANDING RULES: RE over approximation; a user-reported defect closes only by
+reproduction + fix + pin, never by blaming the reporter — but when the
+MEASUREMENT contradicts the report's premise, say so in docs/DECISIONS.md and
+mark the fix as a cited deviation (the tABIL-USE precedent). Commit subjects
+human-readable per TASK_CONTRACT step (e). STATE.md stays under 250 KB; LANDED
+blocks go at the TOP of the block region, keep at most 10, rotate with
+scripts/rotate_landed.py --keep 10 + scripts/verify_rotation.py.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(A) D44 USER-REPORTED DEFECTS 2026-12-07 (scratchpad/t575-build-notes.txt,
-    docs/DECISIONS.md D44) — these RANK ABOVE the offline rows below per the
-    standing rule: (1) tABIL-USE ability Use-button hidden/inert while
-    charging [NEXT]; (2) tABIL-EVENT no research-completion popup after the
-    Chamachi ability; (3) tSYS2-PLANET-ART planets have no art on the system
-    screen; (4) tSYS2-HOVER hover text for every system object incl. "Star
-    Lane"/"Red Link"; (5) tSYS2-LANES lanes absent + no clickable ends;
-    (6) tSYS2-ROWCLICK planet row click blanks right button art, navigates
-    nowhere; (7) tSYS2-BG2 galaxy/nebula background art missing; (8)
-    tSYS2-SHIPART REPEAT — orbital ship project still shows missile-base art
-    (reproduce from the PUSHED build first); (9) tSHIPYARD-PHASE the ship
-    design screen, full RE derivation (hull select, module placement,
-    research-gated dropdowns) as tSHIPYARD-1..N.
-(1) SEAM G3 — lane+0x23 bit0 CLEAR site (OQ-SYSSCR D43-4 round-3 residue):
-    the red-flag WRITER is measured (0x247f7 inside ship-in-lane fn 0x2446c
-    sets lane+0x23|=1 and starA/B+0x18|=1) and the COLOUR law is read exact
-    (0x29bb0..0x29c95: mode 0 && BYTE[lane+0x23]&1 -> RED 0x70+(c>>1)), but
-    the site that ever CLEARS bit0 has never been found, so the port cannot
-    say when a lane stops drawing red. Search the whole image for read-
-    modify-write forms on +0x23 (and, per the round-2 finding, on the
-    item-list field +0x1f which is the DRAW-side colour flag written only
-    at 0x1c9c7/0x1c9e1 by updater fn 0x1bfa4 as a DEPTH test — the two are
-    different bits in different records and round 3 must not conflate them).
-    If no clear site exists image-wide, that is a legitimate honest negative:
-    record it as "bit0 is sticky for the life of the session" with the
-    whole-image search as the evidence and the row stays OPEN on the residue.
-(2) tSYS2-BG BG-2/BG-3 background-art residues (OQ-SYSSCR D43 item 6).
-(3) OQ-PLNSCR named seams: SEAM A1 (0x49d2c internals) + the popup-text seams
-    named in the OQ-PLNSCR item-6 block (colour-word table 0x56/0x57/0x58
-    runtime strings).
+(1) tSYS2-PLANET-ART (D43/D44 item 3) — system-screen planets have NO art; wire
+    the per-planet identity through the row-sphere law already law'd in
+    tSYSSCR-8, and the detail-panel body law from tSYS2-DETAIL (planets.shp rec
+    5*terrain+size UNSCALED, centred x=474+(158-W)/2, y=7+((87-H)>>1)).
+(2) tSYS2-HOVER (D44 item 4) — hover popup text for EVERY system object. User
+    witnesses verbatim: "Planet Highbeam IV / Owned by Minions" (two lines),
+    "Sun Highbeam", "Planet Highbeam II" (NO ownership line when unowned),
+    "Star Lane", "Red Link". Derive the text law + which objects carry which
+    lines; the name-ink law (0xf white ship / 0x13+4*T18[owner] planet) and the
+    owner-emblem law from tSYSSCR-9L/-10 are the nearest measured neighbours.
+(3) tSYS2-LANES (D44 item 5) — two stray lines draw but the LANES are absent
+    and their ENDS are not clickable. The lane ENDPOINT law and the mask gate
+    are already measured (drawer FUN_000284bc kind-1 arm 0x285fa projects the
+    endpoint STAR records' own xyz at [lane+0]+8/[lane+4]+8; mask gate 0x2914e
+    reads rec+0x20 & viewer mask at DATA-seg 0x6774 — image 0x89324
+    double-offset trap); the colour law 0x29bb0..0x29c95 is read exact. What is
+    missing is the port DRAWING them + click targets at the ends. Seam G3 (the
+    lane+0x23 bit0 CLEAR site) is folded in here as sub-work, not a row.
+(4) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
+    blanks ALL right-hand button art. Reproduce first; the blanking is the clue
+    (button-layer state corruption). The row-click SELECT law + 84-px row-band
+    hit law + detail-mode repaint are already measured (tSYS2-A/tSYS2-DETAIL),
+    so compare port behaviour against those rather than starting cold.
+(5) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
+    pictures missing (star behaviour under camera confirmed correct by the
+    user). The background-star work tSYS2-BG BG-2/BG-3 residues are the base.
+(6) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
+    the shipped build) — orbital-square "ship" project STILL shows Orbital
+    Missile Base art. Reproduce from the PUSHED build first; if it568 fixed a
+    different surface, find the one the user sees.
+(7) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
+    Let's kick off a loop series to map this one out - UI, framing, art,
+    buttons, etc"). Known broken: NO hull-type selection at all; module
+    placement likely absent; some upper-right buttons have correct art but their
+    dropdowns offer UNRESEARCHED modules (research-gate the option lists).
+    Derive the whole screen from RE the way tSYSSCR did the system screen:
+    window-class + shape-family census FIRST (windows.txt + the shape libs),
+    then framing, the hull selector, the module grid + placement law, the
+    research-gated option lists, buttons, cost/stat readout. Break it into
+    tSHIPYARD-1..N, one law per row. OQ-019 (per-ship design model) owns the
+    data side.
 CLOSED — DO NOT RE-RUN: tADJ-AI-ONSET (closed-as-NEGATIVE in the LANDED
 history: full-corpus profile 232 dirs / 68 turn-transitions, the 134 arm-item
 adds are scenario RELOADS not builds, arm-A threshold 18 stays on disasm
-0x3fa58/0x3fa66 + W3 pins, docs/re/_wip_tADJAI.md W5.0/W5.1). All eighteen D43
-user-defect items are closed at measurement (system 1-6, planet 1-6,
-research 1-3), so none of the queue rows above is a user-visible dead control.
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there, not
-# in STATE.md. STATE.md keeps only the 10 most recent LANDED blocks. Rotation
-# law: docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh (STATE.md size).
+0x3fa58/0x3fa66 + W3 pins, docs/re/_wip_tADJAI.md W5.0/W5.1); tABIL-USE (D44
+item 1, closed at measurement 2026-12-07 — the vendor DOES show the Use button
+while charging, docs/re/_wip_tABILUSE.md, so re-asking "what does the vendor
+do" is re-treading a closed measurement); tWARN-PUSH5 (the five compile
+warnings, commit a67bb6aa, zero-warning build verified).
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tABIL-USE 2026-12-07 (D44 ITEM 1 "DON'T SHOW THE USE BUTTON WHILE
+CHARGING": THE VENDOR DOES SHOW IT — MEASURED; THE FIX SHIPS AS A CITED
+DEVIATION BUILT FROM THE VENDOR'S OWN SUPPRESSION MECHANISM; SEAM S5 CLOSED;
+NEW LEDGER ROW OQ-ABILUI OPEN ON D44 ITEM 2; SUITE 838->844/0 ZERO WARNINGS).
+(1) THE MEASUREMENT (docs/re/_wip_tABILUSE.md W1..W6, work/ascend_restored.bin
+via Ghidra + raw disasm). THE DIALOG IS A PARSED RECORD ARRAY: loader
+FUN_00034148 builds 10 records of stride 0x1b at window-record+0xc95 (zero-init
+loop 0x34155..0x34168 zeroes [obj+0xcac+0x1b*k] k=0..9 = field +0x17;
+0x10e/0x1b == 10 exactly). Record layout from the loader's own writes: +0 TYPE
+(0 text / 1 button), +1/+3 shorts, +5 text ptr, +9 short, +0xb style ptr, +0xf
+flag word (|=1/2/0x10/0x20), +0x13/+0x15 position shorts, +0x17 next-link
+(0x349ce writes -1, bumps obj+0xdab). THE PAINTER FUN_00034a04 walks it (ADD
+EBP,0xc95 @0x34bcd; advance ADD EBP,0x1b @0x34cec; bound obj+0xda3) and
+DISPATCHES ON THE TYPE BYTE: 0x34bfb MOV AH,[EBP]; AH==0 text draw
+0x34c02..0x34c43 (x=WORD[rec+0x13] y=WORD[rec+0x15], text [rec+5], font table
+0x6fd44, CALL 0x5caac); AH==1 button draw 0x34c48..0x34ccc (flag [rec+0xf]
+bit1 = centring branch, CALL 0x2fb38 — NO state/disabled operand ANYWHERE in
+the button path, so A GREYED BUTTON DOES NOT EXIST in this engine); AH==2 ->
+0x34cce CMP AH,2 / JZ 0x34ce4 = DRAW NOTHING, falling into the loop tail so the
+suppressed record STILL CONSUMES ITS SLOT (records carry absolute coords ->
+nothing slides); any other type -> 0x34cd3 CALL 0x2a438 EDX=0x1afd parse trap,
+so 2 is first-class and intended.
+(2) THE ONLY TYPE-BYTE WRITE IN THE IMAGE LANDS ON THE CHARGE-LINE RECORD, ON
+THE READY LEG. 0x37bb9 `MOV byte ptr [EBP+0xccb],2`. scripts/tABILUSE_recscan.py
+proves uniqueness two ways: disp32 `cb 0c 00 00` has EXACTLY ONE hit image-wide
+(0x37bbb), and only THREE stride-0x1b walks exist near the array (0x34176
+loader, 0x34ba1/0x34cec painter), none writing a type byte. 0xccb == 0xc95 +
+2*27 == records[2].TYPE, and the same handler sprintf's the countdown into
+obj+0xcd0 == records[2]+5 == THAT RECORD'S TEXT POINTER (0x37c15/0x37c2b) —
+vendor-attested record identity. For a charged block records[2] IS the third
+text block, help.txt "It will take %d day%s to amass the energy needed to use
+your ability." (abil19 = extracted/ascend00/help.txt 2434..2437; census 14 of
+21 abil blocks carry it == exactly the 14 with a msg-1 Use^Ability button; the
+7 passives carry neither). The write sits on the READY leg of the 0x43b50 probe
+(0x37bb4 CMP EAX,-1 / JNZ 0x37bc5: not-ready rebuilds the line from static.txt
+0x1c ""/0x1d "s" with the day count WORD[0x6780+2*ab] - [rec+0x19e]). SO THE
+VENDOR HIDES THE COUNTDOWN WHEN READY AND SHOWS IT WHILE CHARGING — THE
+OPPOSITE OF HIDING THE BUTTON. SEAM S5 (abilitylaw.h "what +0xccb=2 paints is
+unmapped") IS CLOSED BY THIS.
+(3) NO READINESS GATE EXISTS ON EITHER PATH. Rail press 0x55ffb -> 0x56d1c
+"ABILITYWIN" (0x85975) -> opener 0x37b14, no readiness test anywhere on it
+(0x55fcb/0x55fd8 gate [EBP+0x48a6]/[EBP+0x48aa], a different branch). Fire arm
+0x37c9c CMP EBX,1 / JZ 0x37cad -> `edx=1, call 0x43b50`, return IGNORED
+(0x37cb6..0x37cef goes straight to sprintf("abres%02d")+0x33f40), so an unready
+press consumes nothing (0x43b82 returns before any write) yet STILL swaps in the
+abres19 "Done. Your research will be complete in one day." panel. THAT LIE TO
+THE PLAYER is what D44 item 1 reported, now reproduced from code. The help-block
+button msg fields ARE msg 50's param1 (abil19 2439..2445 Use^Ability msg 1 /
+Cancel msg 0; dispatch 0x37b90/0x37b9c/0x37c9c), which means the bare msg==1
+arm at 0x37b9a is the PANEL-PRIME leg (builds the charge line / hides record 2
+when already ready), not the button — that is why the countdown is on screen the
+moment the dialog opens.
+(4) THE PORT CHANGE (a CITED DEVIATION using the vendor's own mechanism, NOT an
+invented grey-out): ui/abilitylaw.h gains abilityIsReady(charge,cadence) ==
+!(cadence > charge) (the 0x43b7c gate inverted) and abilityFaceVisible(b,ready)
+== ready || b.msg != 1, plus abilityButtonHitReady() = the existing hit law with
+the predicate INSIDE the walk so a hidden face still consumes its slot (0x34ce4
+semantics) and a click on it returns -1 = the vendor's ABILBUTTON0/1
+msg-50-param1-0 full-rect dismiss (windows.txt ln2152-2185) — no new click
+semantics. ui.cpp draw loop skips an invisible face but still advances
+bx += w + 10 (Cancel does NOT slide left); the click path calls
+abilityButtonHitReady so draw and hit cannot drift. The parsed table is
+UNTOUCHED (panelForIndex still returns Use+Cancel verbatim) and the vendor's own
+charge-line cue is UNTOUCHED (draws only while not ready). Net player-visible
+effect: while charging the dialog shows the countdown and Cancel only, and the
+misleading "Done." panel can no longer appear from an ungated click; when ready,
+Use draws and fires exactly as tRES23 pinned. PINS
+tests/test_abilitygate_tabiluse.cpp x6 (predicate = the gate inverted incl. the
+cadence-0 passive case which satisfies it harmlessly because the 7 passive
+blocks carry only OK msg 0; fire face hidden while charging / Cancel never /
+result-panel OK never; hit-on-hidden-face -> -1 dismiss while Cancel holds its
+own slot in BOTH states; parsed table still carries both buttons + the
+14-charged/14-charge-line census; unready fireAbilityFor consumes nothing
+0x43b82; wiring pins that BOTH draw and hit consult the predicate). SUITE
+844/0, zero compiler warnings.
+(5) THE DISAGREEMENT IS ON THE RECORD, NOT BURIED: D44 asked "RE the vendor
+button state (gated draw vs disabled draw — derive which)". THE ANSWER IS
+NEITHER. Recorded in docs/DECISIONS.md under D44 with the one-line revert
+(ui/abilitylaw.h::abilityFaceVisible) if the user prefers vendor-exact
+behaviour. This is the first D44 item where vendor fidelity and the user's
+request point in opposite directions — expect the same shape again and record
+it the same way.
+(6) LEDGER: new row OQ-ABILUI opened in docs/OPEN-QUESTIONS.md with item 1
+CLOSED AT MEASUREMENT + PORTED, and the row STAYS OPEN on D44 ITEM 2 (no
+research-completion popup the day after a Chamachi fire — almost certainly the
+OQ-RESEARCH F11 residue: the vendor's FreeResearch sets progress:=cost and runs
+the completion (owned/seen bytes + target clear + event00 notice) on the NEXT
+research tick 0x46c4d/0x46c5d/0x46c67/0x46c8f, while the port completes inline
+at the fire site, so the notice leg never runs). ledger_audit +
+ledger_index_check both OK (rows=20 closed=18 open=[OQ-016,OQ-019] — OQ-ABILUI
+is a D-group row like OQ-SYSSCR/OQ-PLNSCR/OQ-RESEARCH, which the numeric-row
+auditor does not index).
+(7) HARNESS NOTES FOR THE NEXT SESSION: (a) the Ghidra MCP is LIVE on
+127.0.0.1:8089 with ascend_restored.bin loaded — decompile_function /
+disassemble_bytes / get_function_by_address all worked this iteration, so
+prefer them over raw capstone and use raw byte-scans only for uniqueness proofs
+(capstone 5.0.7 lives in /home/hrethric/tools/revenv/bin/python, NOT the
+project .venv); (b) scripts/tABILUSE_recscan.py is reusable for any
+"who touches this window-record field" question (disp32 sweep over a field
+range + stride-walk finder + string-pool dump) — NOTE its string-pool dump
+printed garbage for the 0x1a0d/0x1acd pool addresses: those are POOL INDICES,
+not file offsets (the pool->file delta 0x82bb0 from tRES23 applies; do not read
+pool indices as file offsets); (c) the sitting check was run and NO new sitting
+is owed — live-timeline.jsonl mtime 2026-12-06 21:04 predates the last commit;
+(d) STATE.md is at 11 blocks after this landing -> rotate --keep 10 + verify.
+(8) MUTATION PROOF 3/3 CAUGHT, md5-verified restore (the first wiring pin MISSED
+mutant 3 and was tightened for it — see docs/re/_wip_tABILUSE.md W7: pin the
+ARGUMENT `shown->buttons, abilReady,`, not the callee name, and count both live
+abilityIsReady call sites). (9) ROTATION HARNESS FIX: rotate_landed.py refused
+to run because docs/LANDED-ARCHIVE.md had LOST its "Rotations performed (newest
+first):" header line (the tROTATE-1 write dropped it) — restored, and the
+script's marker insert moved from the BOTTOM of the marker list to the TOP so
+the header keeps the newest-first order it promises. Markers live only in the
+header, so this cannot touch block bytes; verify_rotation.py against
+/tmp/STATE.pre-tABILUSE.md prints VERIFIED ROTATION OK (10 kept + 1 moved,
+archive 181 -> 182 blocks, zero deleted lines in the archive diff).
 
 LANDED tROTATE-1 2026-12-07 (STATE.md CONTROL-FILE ROTATION: 925,029 BYTES ->
 56 KB, 191 LANDED BLOCKS -> 10 IN PLACE + 181 IN docs/LANDED-ARCHIVE.md,
@@ -782,38 +896,3 @@ falls back to planitem rec 23 until completion (port creates the record at
 completion, vendor at order time — tSHIP-ORBIT W2(a)); 0x3c8b0 empty-cell
 generic-39 leg not ported (no caller in the port). SITTING CHECK: timeline
 tail max turn 1086 == banked ring max, zero USER lines — assignment stood.
-
-LANDED tPLN2-2 2026-12-06 (D43 PLANET ITEM 2: HOVER GREYS THE TILE +
-SELECTED PROJECT SHOWS ITS OUTLINE; docs/re/_wip_tPLN2-2.md T1..T8; suite
-800/0 incl. pins hover_*_tpln2 x5; mutation 3/3 CAUGHT: guard->false,
-ghost-gate placementBlock->true, empty-gate dead). THE LAW: the tile grid is
-the PLANETALLOC window TYPE 7 (vtable 0x5e1c; msg handler 0x3aa08, paint
-0x3b96c — NOT the PLSQUARE popup TYPE 14/0x5e50). MSG 7 HOVER WRITE 0x3ac02:
-hit-test 0x3a880 (orbital rect x(13,152] y(119,469] pitch 70 FIRST, else the
-surface ellipse 0x3a820 -> mask map 0x395c4) -> widget +0xac; guards: FOREIGN
-planet (world+0x57 != player) kills the hover unless mode +0xab==5
-(Create-Colony, set by parent msg-0x32 param 0xc at 0x3b600) or the cell holds
-own ship 0x17; hover FROZEN while a child popup owns (+0x35 gate 0x3abb2);
-msg 6 leave clears +0xab/+0xae. PAINT 0x3b96c PER-CELL GATES (all three
-require the cell EMPTY, item byte 0xff): (1) no-pick (+0xab==0xff) -> pal-150
-FULL-corner OUTLINE 0x3be53 + pal-150 diamond FILL 0x3c2f3 gated on checker
-0x3830c(cell,0xff)==-1 (the SAME predicate as the tile-overlay inset; fill
-colour word 0x960000 at 0x3c274 -> vertex +8 -> 0x61803); (2) pick-pending
-(prologue 0x3ba72: +0xab!=0xff AND empty AND 0x3830c(cell,pending)!=0) ->
-0x3c84c resolves lib (WORD ds:0x6fd80 = planitem; Ship 0x17 -> race lib
-ds:0x6fd60[race] rec 0) and 0x3c176..0x3c1ab BLITS THE ITEM SPRITE PLAIN — NO
-TINT PARAMETER — at the cell-top V0 anchor (same anchor as placed art); THE
-USER'S "greyed-out OUTLINE of the structure" IS THE OUTLINE-STYLE PLANITEM
-GLYPH ART ITSELF; (3) the two branches are MUTUALLY EXCLUSIVE on +0xab. THE
-t418b WHITE CLICK-DIAMOND WAS A CLICK-PINNED APPROXIMATION OF EXACTLY THIS
-HOVER LAW — replaced by planetSurfaceHover (planetview.{h,cpp}) + the paint
-block (hover-frozen-while-popup-open, pal-150 outline+fill no-pick, plain
-planitem ghost on pick); source-pins in test_tileoverlay_tpf3b retargeted
-(c.x -> hc.x, white-diamond-stays-gone pin added). SEAMS TPLN2-2a occupied-
-hover second surface 0x3c033 (ds:0x48c33+0x1500 swap, unported), TPLN2-2c
-ellipse-vs-lattice hit constants (same partition for well-formed grids),
-TPLN2-2d ship-owner hover exemption (no per-item owner in PlanetState).
-LESSON (mutation design): the RockMismatch veto leg is SEED-DEPENDENT (seed
-2024 home planet has NO empty rock cell — mutation survived the first rock-
-based test); Terraforming(36)-on-non-barren is the seed-independent veto leg
-for placementBlock-gated pins.

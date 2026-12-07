@@ -1476,3 +1476,29 @@ NEW DEFECT QUEUE (D44, user-law authoritative; ordering below):
    the user hits them constantly), but it is the NEXT PHASE after them.
 STATE: push landed it575 (public now carries D43 batch, zero-warning build);
 loop healthy; STATE.md rotation landed it576.
+
+D44 ITEM 1 RESOLVED 2026-12-07 tABIL-USE — AND THE MEASUREMENT CONTRADICTS THE
+PREMISE, so it is recorded here rather than buried in the code. The instruction
+was "RE the vendor button state (gated draw vs disabled draw — derive which)".
+The answer is NEITHER: the vendor draws the Use^Ability face WHILE CHARGING and
+lets an unready press fire, which consumes nothing yet still pops the "Done.
+Your research will be complete in one day." panel. Measured: the dialog is a
+parsed record array (10 records, stride 0x1b, at window+0xc95) whose TYPE byte
+selects the painter's branch — 0 text, 1 button, 2 = draw nothing (FUN_00034a04
+0x34bfb/0x34c00/0x34c48/0x34cce); the button branch takes no disabled/state
+operand at all; the only type-byte write in the whole image is 0x37bb9, and it
+lands on the CHARGE-LINE record (window+0xccb == records[2]) on the READY leg —
+i.e. the vendor hides the countdown when ready and shows it while charging, the
+opposite of hiding the button. Full law docs/re/_wip_tABILUSE.md W1..W6, ledger
+row OQ-ABILUI.
+WHAT SHIPPED: your request as a CITED DEVIATION, built from the vendor's own
+suppression mechanism (type-2 "draw nothing") rather than an invented grey-out —
+while charging the dialog shows the countdown and Cancel only, the hidden face
+keeps its slot so Cancel does not slide, a click where Use was falls through to
+the vendor's own full-rect dismiss, and the parsed help.txt table is untouched.
+When the ability is ready, Use draws and fires exactly as before. Full suite
+844/0, zero warnings. FLAG FOR YOU: this is the first D44 item where fidelity to
+the vendor and your request point in opposite directions; the deviation is
+marked as such in the code and the ledger, so if you would rather match the
+vendor exactly (button always shown, unready press silently no-ops) that is a
+one-line revert of ui/abilitylaw.h::abilityFaceVisible.
