@@ -4193,17 +4193,31 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             resCenterY = cy2;
                         }
                     }
-                    // PREREQ EDGES first (under the disks): DRAWN rows only
-                    // (P5 scope), endpoint law CORRECTED per P11 — from
-                    // (this.x, this.y-27) to (prereq.x, prereq.y+27); colour
-                    // 0x6b - k z-shaded, prereq==selected -> 0xf3.
+                    // PREREQ EDGES first (under the disks): the vendor edge
+                    // loop 0x48275..0x48383 gates ONLY on the 0x46d3c draw
+                    // scope — the current row at the outer loop (0x48566) and
+                    // the PREREQ row per edge (0x48298, illegal -> 0x482ec
+                    // skip-and-continue). There is NO on-screen visibility
+                    // gate on either endpoint: an ancestor that has scrolled
+                    // above the window STILL gets its line, and the line
+                    // primitive 0x5bf71 clips it PER PIXEL to the window rect
+                    // (0x5bf81..0x5c015: clamp to the rect, whole-segment bbox
+                    // reject only at 0x5bffb, then Bresenham under the rect).
+                    // The pre-tRES2-2 port skipped edges whose prereq was
+                    // off-screen and passed UNSIGNED projected words (y=-555
+                    // -> 64981), which is exactly D43 research item 2: lines
+                    // vanishing on scroll + a stub running straight DOWN out
+                    // of the top of a circle. Endpoints (tRS-V1b P11):
+                    // (this.x, this.y-27) -> (prereq.x, prereq.y+27), SIGNED
+                    // (0x48334/0x48353 operate on the sar-16 read-back);
+                    // colour 0x6b - k z-shaded, prereq==hovered -> 0xf3.
                     for (size_t i = 0; i < nodes.size(); ++i) {
-                        if (!centres[i].visible) continue;
                         const auto& c = centres[i];
                         for (int pr : tree->all()[nodes[i].row].prereqs) {
                             if (pr < 0 || pr >= int(centres.size())) continue;
-                            if (!centres[size_t(pr)].visible) continue;
                             const auto& pc = centres[size_t(pr)];
+                            const auto e = resPrereqEdge(c, pc);
+                            if (!e.draw) continue;  // 0x48566 && 0x48298
                             const int idx = pr == resSel
                                 ? 0xf3
                                 : resEdgeColorIndex(c.z2, pc.z2, resCam.posZ);
@@ -4212,8 +4226,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 ren, uint8_t((argb >> 16) & 0xff),
                                 uint8_t((argb >> 8) & 0xff),
                                 uint8_t(argb & 0xff), 255);
-                            SDL_RenderDrawLine(ren, c.x, c.y - 27,
-                                               pc.x, pc.y + 27);
+                            SDL_RenderDrawLine(ren, e.x0, e.y0, e.x1, e.y1);
                         }
                     }
                     // NODES: resring.shp frames 0..3 blitted 1:1 at the

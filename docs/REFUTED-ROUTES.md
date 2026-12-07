@@ -1833,3 +1833,18 @@ census vector (0,1,6,2,?,0,0) into the port (not a law; not stable at slot 4)
 and DO NOT re-census T18 expecting save-stability. The port constant green
 game.pal[0*4+0x13] stands (census value for 622/622 default-scenario player
 rows; tutorial blue 5 = unmodelled scenario). S3c CLOSED-INELIGIBLE.
+
+tRES2-2 (2026-12-06, docs/re/_wip_tRES22.md T3/T5) REFUTES TWO research-tree
+edge premises. (1) THE UNSIGNED PROJECTED WORD: reading 0x53374's stored word
+as uint16 (the pre-tRES2-2 port u16wrap) is WRONG — every consumer loads the
+dword two bytes BELOW the word array and `sar 16` (0x48327/0x4832f draw,
+0x48496..0x484a5 blit, 0x474fd/0x47503 hit), so the word is a SIGNED int16;
+a node above the window is negative (-556), not +64980. The unsigned reading
+was the direct cause of both D43 item-2 symptoms. (2) THE ON-SCREEN EDGE GATE:
+skipping a prereq edge because an endpoint is off-screen (the port's
+`!centres[pr].visible` skip) is INVENTED — the vendor edge loop gates ONLY on
+the 0x46d3c draw scope (0x48566 outer, 0x48298 per-prereq) and lets the line
+primitive 0x5bf71 clip it per-pixel to the window rect (its only reject 0x5bffb
+tests rect degeneracy, never the segment). DO NOT re-add a visibility skip to
+the edge loop and DO NOT read the projection words unsigned. Mutation-proof:
+scripts/tRES22_mutate.py M1/M2 CAUGHT.

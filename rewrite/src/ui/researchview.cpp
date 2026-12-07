@@ -214,9 +214,22 @@ int resVendorRound(double v) {
     return int(v);
 }
 
-// The vendor word arithmetic of 0x53374's trailing `add word[...]`: the
-// projection value and the +235/+240 centres are u16 WORDS.
-static int u16wrap(long v) { return int(std::uint16_t(v & 0xffff)); }
+// tRES2-2 THE PROJECTED WORD IS SIGNED (0x53374 + the drawer's read-back).
+// 0x53374 STORES 16 bits: `mov word ptr [ebx], ax` (0x533b4) after
+// `add word ptr [ebx], ax` (0x533cb) adds the 235/240 centre. Every consumer
+// READS IT BACK AS A SIGNED int16: the draw path loads a DWORD two bytes
+// BELOW the word array and arithmetic-shifts (`mov edx,[ebp+2*i+0x6b9]` /
+// `sar edx,0x10` at 0x48327/0x4832f and 0x48337/0x4833f; same shape for the
+// X array +0x5f1 at 0x4834a..0x48364 and for the node blit at
+// 0x48496..0x484a5), and the hit sub does the same at 0x474fd/0x47503 and
+// 0x47514/0x4751a before comparing against the SIGNED mouse dwords
+// ds:0x484ec/0x484f0. So a node projected above the window is a NEGATIVE
+// coordinate at the line primitive (0x5bf71 clips it per-pixel to the window
+// rect 0x5bf81..0x5c015), NOT a huge positive one. Reading the word as
+// UNSIGNED (the pre-tRES2-2 port) turned y=-555 into 64981, which is what
+// made prereq lines vanish on scroll and stub straight DOWN out of the top of
+// a circle (D43 research item 2). Store law = word, read-back law = sar 16.
+static int resVendorWord(long v) { return int(std::int16_t(v & 0xffff)); }
 
 std::vector<ResPoint3> researchNodeScreen(const ResearchGeom& geom,
                                           const std::vector<TechNode>& nodes,
@@ -246,9 +259,9 @@ std::vector<ResPoint3> researchNodeScreen(const ResearchGeom& geom,
             // a u16 word (wraps); never draw/hit a row at or behind the eye.
             if (s.legal && vZ >= 1.0) {
                 s.visible = true;
-                const int px = u16wrap(
+                const int px = resVendorWord(
                     resVendorRound(focal * vX / vZ + 0.5) + 235);
-                const int py = u16wrap(
+                const int py = resVendorWord(
                     resVendorRound(focal * vY / vZ + 0.5) + 240);
                 // Vendor absolute -> this frame: the RESWIN rect sits at the
                 // full-frame origin (windows.txt 7,46-476,472), so the word
@@ -273,10 +286,11 @@ ResPoint researchNodePos(const ag::ResearchTree& tree, int row, int panX,
     const double vY = double(w.y) - cam.posY;  // tRS-SC scroll leg
     const double vZ = double(w.x) * sn + double(w.z) * cs - cam.posZ;
     if (vZ < 1.0) return ResPoint{0, 0};
-    return ResPoint{u16wrap(resVendorRound(resFocal() * vX / vZ + 0.5) + 235) +
+    return ResPoint{resVendorWord(resVendorRound(resFocal() * vX / vZ + 0.5) +
+                                  235) +
                         panX,
-                    u16wrap(resVendorRound(resFocal() * vY / vZ + 0.5) +
-                            240) +
+                    resVendorWord(resVendorRound(resFocal() * vY / vZ + 0.5) +
+                                  240) +
                         panY};
 }
 

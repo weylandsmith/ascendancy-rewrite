@@ -994,3 +994,62 @@ product's advertised coordinates/log signatures, never re-derive geometry or
 invent grep strings — re-derived geometry rots silently the day the layout
 law is upgraded, and gate.sh does not run these scripts. t419 carried the
 same dead scan (fixed in the same pass; VERDICT PASS re-run).
+
+## 21. tRES2-2 (2026-12-06) — TREE CONNECTOR-LINE LAW: THE PROJECTED WORD IS
+## SIGNED, AND THE EDGE GATE IS DRAW-SCOPE ONLY (D43 research item 2)
+User law: "when scrolling down, the lines to the previous technologies
+disappear (they should stay as the previous circles scroll off the screen),
+and it often draws extraneous lines going straight down that connect to the
+top of the circle." Working record docs/re/_wip_tRES22.md T1..T5 (raw
+capstone dumps work/tRES22_edge.asm, tRES22_proj.asm, tRES22_line.asm via
+scripts/t442_disasm.py; stack-slot normaliser scripts/tRES22_stacknorm.py).
+
+(a) EDGE DRAW (draw fn 0x47eac, edge loop 0x48275..0x48383): one line per
+    prereq byte (0xff-terminated, <=5), GATE = 0x46d3c on the PREREQ ROW ONLY
+    (0x48298; illegal -> 0x482ec skip-and-continue) inside the outer loop's
+    own 0x46d3c gate (0x48566). THERE IS NO ON-SCREEN VISIBILITY GATE on
+    either endpoint — an ancestor scrolled above the window STILL gets its
+    line. Endpoints 0x48327..0x48367: (this.x, this.y-27) -> (prereq.x,
+    prereq.y+27) (0x48353 sub 0x1b CURRENT / 0x48334 add 0x1b PREREQ — the
+    S8-CORRECTION direction confirmed at raw bytes), colour 0x6b - clamp(chop
+    (0.25*(0.5*(z_this+z_pre)+posz)),+-3), prereq==hovered word -> 0xf3.
+(b) THE PROJECTED WORD IS SIGNED. 0x53374 STORES 16 bits (`mov word[ebx],ax`
+    0x533b4 after `add word[ebx],ax` 0x533cb adds the 235/240 centre; args
+    VERBATIM focal win+0xd3 / 0xf0 / 0xeb / X-array win+0x5f3 / Y-array
+    win+0x6bb, ret 0x14). EVERY consumer reads it back SIGNED: dword load TWO
+    BYTES BELOW the word array + `sar 16` (draw path 0x48327/0x4832f and
+    0x48337/0x4833f, node blit 0x48496..0x484a5, HIT sub 0x474fd/0x47503 +
+    0x47514/0x4751a vs the signed mouse dwords ds:0x484ec/0x484f0). A node
+    projected above the window reaches the line primitive as a NEGATIVE
+    coordinate (e.g. world Y=0 at posY=100, vZ=150 -> -556), never +64980.
+(c) THE LINE PRIMITIVE 0x5bf71 CLIPS PER-PIXEL, NEVER BY SEGMENT. Rect arg =
+    the WINDOW STRUCT +4 (caller 0x48369 lea [ebp+4]; [win+4]=surface,
+    +8=W, +0xc=H, +0x10.. clip x0,y0,x1,y1 = RESWIN 7,46,476,472 from
+    windows.txt). Clamp lo=max(rect,0) (0x5bf94/0x5bfa7), hi=min(rect,W-1/
+    H-1) (0x5bfba/0x5bfca); the ONLY reject (0x5bffb, -2) tests the CLAMPED
+    RECT against ITSELF (hi<lo) — never the segment; the raw endpoints are
+    kept (0x5c006..0x5c015 adds the raw rect origin back) and the rasteriser
+    clips per-pixel. THAT is why vendor lines keep running to the window edge
+    as circles scroll off.
+(d) THE PORT DEFECT (both symptoms, ONE cause): researchview.cpp u16wrap read
+    the word UNSIGNED (uint16_t(v&0xffff)) — y=-556 became +64980 — so the
+    ancestor end landed far BELOW and the segment ran straight DOWN out of the
+    child's top (symptom 2), while the port's invented `!visible` skip on the
+    prereq endpoint dropped the line that should run up through the top edge
+    (symptom 1). SDL2 2.32.4 RenderDrawLineBresenham pre-clips only against
+    the VIEWPORT bbox (SDL_render.c:2852..2872) and rasterises under
+    renderer->clip_rect, so passing the signed endpoint reproduces the
+    vendor's edge-clipped line exactly under the existing RESWIN clip
+    {7,46,470,427}.
+(e) PORT: resVendorWord = int16_t(v&0xffff) (store law word, read-back law
+    sar 16) at both projection sites; edge gates = legal&&legal via
+    resPrereqEdge (0x48566 && 0x48298), NO visibility skip; endpoints from
+    resPrereqEdge (0x48353/0x48334 offsets). PINS tests/
+    test_researchedge_tres22.cpp x5 (signed word incl. the -556 worked
+    example; endpoint/gate law; clip law incl. rect-degeneracy-only reject;
+    scrolled-line-survives regression; wiring greps). MUTATION 5/5 CAUGHT
+    (scripts/tRES22_mutate.py; M4 note: an added reject clause
+    hi<0||lo>479 SURVIVED as a TRUE EQUIVALENT mutant — after the clamps it
+    can never fire — replaced by the clamp-removal mutant). Suite 822/0
+    (817 baseline + 5; tPF8's wiring pin reseated from the refuted `.visible`
+    grep to the measured legal&&legal gate).

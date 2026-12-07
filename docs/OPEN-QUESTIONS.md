@@ -2338,7 +2338,7 @@ ROW STAYS OPEN on the Automate button (no governor-set
 order model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams
 named above.
 
-## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06)
+## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06; item 2 tree connector lines CLOSED AT MEASUREMENT + PORTED tRES2-2 2026-12-06)
 D43 ITEM 1 "COMPLETIONS SOMETIMES NOTIFY NOT AT ALL, AND RESEARCH THEN SITS
 IDLE" CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06
 (docs/re/_wip_tRES2-1.md T1..T11). THE DEFECT WAS NOT THE IDLE QUEUE: the
@@ -2401,7 +2401,45 @@ event22's race word uses the port's standing "player" placeholder (same seam
 as event00/event25 — no species roster in the core) and its planet word is
 formatted from the dig star via colonisedOrbit() rather than a planet-record
 pointer; event21's help block is TWO blocks (text + newpage + text) joined
-with the '@' paragraph DSL into one modal instead of paging. ROW STAYS OPEN
-on D43 research item 2 (tree connector lines vanish as circles scroll off +
-spurious straight-down lines touching circle tops) and item 3 (the CHAMACHI
-ability "finish current project in one day" does not work).
+with the '@' paragraph DSL into one modal instead of paging.
+
+D43 ITEM 2 "TREE CONNECTOR LINES VANISH AS THE CIRCLES SCROLL OFF + SPURIOUS
+STRAIGHT-DOWN LINES TOUCHING THE TOP OF THE CIRCLE" CLOSED AT MEASUREMENT +
+PORTED tRES2-2 2026-12-06. ONE CAUSE, TWO SYMPTOMS. THE VENDOR LAW
+(docs/re/_wip_tRES22.md T1..T5; raw capstone work/tRES22_edge.asm,
+tRES22_proj.asm, tRES22_line.asm; law docs/re/research.md S21): (a) the
+research edge loop 0x48275..0x48383 gates ONLY on the 0x46d3c DRAW SCOPE
+(outer 0x48566 + per-prereq 0x48298) — there is NO on-screen visibility gate
+on either endpoint, so an ancestor scrolled above the window KEEPS its line;
+(b) THE PROJECTED WORD IS SIGNED: 0x53374 stores 16 bits (0x533b4 `mov
+word[ebx],ax` after the 235/240 centre add 0x533cb) and EVERY consumer reads
+it back with a dword load two bytes below the array + `sar 16` (draw path
+0x48327/0x4832f, node blit 0x48496..0x484a5, hit sub 0x474fd/0x47503 vs the
+signed mouse dwords ds:0x484ec/0x484f0) — a node above the window is a
+NEGATIVE coordinate at the line primitive (worked example: world Y=0 at
+camera posY=100, vZ=150 -> -556, NOT +64980); (c) the line primitive 0x5bf71
+clips PER PIXEL to the window rect (rect arg = window struct +4, RESWIN
+7,46-476,472 from windows.txt; clamps 0x5bf94..0x5bfe7; its ONLY reject
+0x5bffb tests rect degeneracy, NEVER the segment; raw endpoints kept at
+0x5c006..0x5c015). THE PORT DEFECT: researchview.cpp read the word UNSIGNED
+(uint16_t(v&0xffff)) so y=-556 became +64980 -> the ancestor endpoint landed
+far BELOW and the segment ran straight DOWN out of the child's top (symptom
+2), while an invented `!centres[pr].visible` skip dropped the line that
+should run up through the top edge (symptom 1). PORT: resVendorWord =
+int16_t(v&0xffff) at both projection sites; edge gates legal&&legal via
+resPrereqEdge (0x48566 && 0x48298, no visibility skip); endpoints (this.x,
+this.y-27)->(prereq.x, prereq.y+27) from 0x48353/0x48334; the existing RESWIN
+clip {7,46,470,427} is the vendor window clip (SDL2 2.32.4
+RenderDrawLineBresenham SDL_render.c:2852..2872 pre-clips only the viewport
+bbox, then rasterises under renderer->clip_rect — the vendor's per-pixel
+behaviour). PINS tests/test_researchedge_tres22.cpp x5 (signed word with the
+-556 worked example; endpoint + gate law; clip law incl. rect-degeneracy-only
+reject; the scrolled-line-survives regression; wiring greps). MUTATION 5/5
+CAUGHT (scripts/tRES22_mutate.py; M4 note: adding `hi<0||lo>479` to the clip
+reject SURVIVED as a TRUE EQUIVALENT mutant — after the clamps it can never
+fire — replaced by the clamp-removal mutant). SUITE 822/0 (817 baseline + 5;
+test_starttech_tpf8's wiring pin reseated from the refuted `.visible` grep to
+the measured legal&&legal gate).
+
+ROW STAYS OPEN on D43 research item 3 (the CHAMACHI ability "finish current
+project in one day" does not work) = tRES2-3.

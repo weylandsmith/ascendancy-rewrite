@@ -269,13 +269,16 @@ struct ResPoint3 {
 
 // Screen centres for every node via the vendor chain: v = B*(world) - pos
 // (0x53324 affine, B rows right/up/fwd per the 0x5324c yaw mix), then
-// 0x53374: X = word(chop(focal*vX/vZ + 0.5) + 235) + panX mapped into the
-// RESWIN interior, Y likewise +240. The u16 word-wrap of the vendor's
-// `add word[...]` is replicated (int16 result). Blocked rows get
-// legal=false and are NEVER drawn or hittable (P5/P10: 0x48566 gates the
-// draw with the SAME 0x46d3c predicate as the hit sub). panX/panY are a
-// labelled PORT affordance (post-projection screen offsets; the vendor has
-// none — its scroll law is the ResCam basis yaw + posY scroll above, tRS-SC).
+// 0x53374: X = SIGNED word(chop(focal*vX/vZ + 0.5) + 235) + panX mapped into
+// the RESWIN interior, Y likewise +240. THE STORED WORD IS READ BACK SIGNED
+// (tRES2-2: every consumer loads the dword below the word array and `sar 16`
+// — 0x48327/0x4832f draw path, 0x474fd/0x47503 hit sub), so a node projected
+// above the window is a NEGATIVE coordinate, not a wrapped positive one.
+// Blocked rows get legal=false and are NEVER drawn or hittable (P5/P10:
+// 0x48566 gates the draw with the SAME 0x46d3c predicate as the hit sub).
+// panX/panY are a labelled PORT affordance (post-projection screen offsets;
+// the vendor has none — its scroll law is the ResCam basis yaw + posY scroll
+// above, tRS-SC).
 std::vector<ResPoint3> researchNodeScreen(const ResearchGeom& geom,
                                           const std::vector<TechNode>& nodes,
                                           int panX, int panY,
@@ -333,6 +336,56 @@ inline int resHoverWord(int prev, const ResHitResult& h) {
 // (0x48314..0x48321 VERBATIM). z values are camera-space depths (ResPoint3
 // z2); posz the camera position z.
 int resEdgeColorIndex(double z_this, double z_prereq, double posz);
+
+// ---- tRES2-2: THE PREREQ-EDGE LAW (draw fn 0x47eac edge loop 0x48275..0x48383)
+// One line per prereq edge, endpoints VERBATIM 0x48327..0x48367:
+//   from (this.x, this.y - 27)  (0x48353 `sub eax,0x1b` on the CURRENT node)
+//   to   (prereq.x, prereq.y + 27)  (0x48334 `add edx,0x1b` on the PREREQ)
+// both read back SIGNED from the projection word arrays (see resVendorWord).
+// GATE (0x48566 outer + 0x48298 per-edge): the 0x46d3c draw scope ONLY —
+// `legal` on both ends. THERE IS NO ON-SCREEN VISIBILITY GATE: an ancestor
+// scrolled above the window still gets its line, and the line primitive
+// clips it to the window rect (resLineClipRect). draw=false ONLY when an
+// endpoint's row is out of the draw scope (Blocked).
+struct ResEdge {
+    int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    bool draw = false;
+};
+inline ResEdge resPrereqEdge(const ResPoint3& cur, const ResPoint3& pre) {
+    ResEdge e;
+    e.draw = cur.legal && pre.legal;  // 0x48566 && 0x48298
+    e.x0 = cur.x;
+    e.y0 = cur.y - 27;  // 0x48353
+    e.x1 = pre.x;
+    e.y1 = pre.y + 27;  // 0x48334
+    return e;
+}
+
+// THE LINE PRIMITIVE'S CLIP LAW (0x5bf71 0x5bf81..0x5bfe7, VERBATIM): the
+// rect argument is the WINDOW STRUCT +4 (caller 0x48369 `lea eax,[ebp+4]` at
+// 0x48148/0x48152) = {surface, W, H, x0, y0, x1, y1}. The primitive clamps
+//   lo_x = max(x0,0) (0x5bf94..0x5bfa4), lo_y = max(y0,0) (0x5bfa7..0x5bfb7),
+//   hi_x = min(x1, W-1) (0x5bfba..0x5bfc7), hi_y = min(y1, H-1) (0x5bfca..).
+// Its ONLY reject test (0x5bfd9..0x5bfe7 -> -2 at 0x5bffb) compares the
+// CLAMPED RECT to ITSELF (hi < lo) — never the segment. So a segment with an
+// endpoint far outside the window is NOT dropped: the raw endpoints are kept
+// (0x5c006..0x5c015 adds the RAW rect origin back) and the rasteriser clips
+// PER PIXEL to [lo,hi]. That is why the vendor's tree lines keep running to
+// the window edge as circles scroll off, instead of vanishing.
+struct ResClip {
+    int lo_x = 0, lo_y = 0, hi_x = 0, hi_y = 0;
+    bool degenerate = false;  // 0x5bffb reject (rect degeneracy only)
+};
+inline ResClip resLineClipRect(int rx0, int ry0, int rx1, int ry1, int surfW,
+                               int surfH) {
+    ResClip c;
+    c.lo_x = rx0 > 0 ? rx0 : 0;                       // 0x5bf94
+    c.lo_y = ry0 > 0 ? ry0 : 0;                       // 0x5bfa7
+    c.hi_x = rx1 < surfW - 1 ? rx1 : surfW - 1;       // 0x5bfba
+    c.hi_y = ry1 < surfH - 1 ? ry1 : surfH - 1;       // 0x5bfca
+    c.degenerate = c.hi_x < c.lo_x || c.hi_y < c.lo_y;  // 0x5bfd9/0x5bfe9
+    return c;
+}
 
 // ---- tRS-V2p: THE DISK FILL LAW (research.md S9; D27 user law) -----------
 // Per-row picture value q, VERBATIM 0x481aa..0x48239 (raw-stepper cited):

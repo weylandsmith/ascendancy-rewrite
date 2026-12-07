@@ -233,46 +233,96 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tRES2-2 (D43 RESEARCH item 2: the research tree's CONNECTOR LINES vanish
-as the circles scroll off, and spurious straight-down lines appear touching
-the tops of circles). ORDERING: tRES2-1 LANDED 2026-12-06 (LANDED block
-appended below) — the research NOTICE half of the user's D43 research list is
-closed at measurement, so the queue advances in the user's own order: tRES2-2
-(tree connector-line rendering), then tRES2-3 (the CHAMACHI ability "finish
-current project in one day" does not work). Only after ALL D43 rows comes the
-demoted tADJ-AI-ONSET census. Automate-button model (governor-set order
-0x3da8e mapped in _wip_tPLN2-1 P3b) and seam G3 (lane+0x23 bit0 clear site) +
-tSYS2-BG seams BG-2/BG-3 stay SECONDARY.
+NEXT tRES2-3 (D43 RESEARCH item 3: the CHAMACHI ability "finish current
+project in one day" does not work). ORDERING: tRES2-2 LANDED 2026-12-06
+(LANDED block appended below) — the tree connector-line half of the user's
+D43 research list is closed at measurement, so the queue advances in the
+user's own order; tRES2-3 is the LAST D43 research row. Only after ALL D43
+rows comes the demoted tADJ-AI-ONSET census. Automate-button model
+(governor-set order 0x3da8e mapped in _wip_tPLN2-1 P3b) and seam G3
+(lane+0x23 bit0 clear site) + tSYS2-BG seams BG-2/BG-3 stay SECONDARY.
 THE TASK:
-(a) MEASURE THE VENDOR LINE LAW FIRST. The research tree drawer draws a line
-    per prereq edge. Start from the tree draw fn family: grep
-    work/r331_disasm.txt for the callers of the line primitive 0x5bf71 (the
-    stalk/line family, 10 callers surveyed in D43-4 — the 0x1a5xx/0x1b3xx/
-    0x1e3xx family passes colour from item fields) and for the restree-record
-    base walker (restree record stride 0x4b, prereq list is the trailing
-    255-terminated column, restree.txt). Establish: what CLIPS a line (is the
-    clip the CIRCLE'S rect, the node's visible rect, or the window clip?),
-    and what makes a line go STRAIGHT DOWN (a prereq whose x is equal/clamped?
-    a default/fallback endpoint when the target node is off-screen?). Cite
-    addresses for both halves.
-(b) COMPARE against the port's tree renderer (rewrite/src/ui/researchview.cpp
-    — the tSYSSCR-12 resNodeFrame chain already lives there, and
-    docs/re/research.md holds the node/frame law) and name the divergence
-    precisely before editing.
-(c) PORT + PIN: fix the clip/endpoint law, pin with tests (line endpoints +
-    the clip predicate, computed not screenshotted), mutation-proof the pins
-    (scripts/tRES22_mutate.py pattern = scripts/tRES21_mutate.py), keep the
-    suite green (817 baseline).
-DO NOT re-litigate tRES2-1 (closed: notices event00/event21/event22 + the
-EVENTWIN button/goto law; law docs/re/_wip_tRES2-1.md T1..T11; pins
-test_researchnotice_tres21.cpp; mutation 5/5). DO NOT re-measure the ring-post
-census (19 sites, in _wip_tRES2-1.md T6) or the event-flag dword (ds:0x10ba4
-== 0 in 317/317 saves, scripts/tRES21_eventflag.py). DO NOT re-litigate
-tPLN2-1/2/3/4/5 or D43 system-screen items 1-6.
+(a) MEASURE THE VENDOR HUMAN ABILITY-FIRE PATH FIRST. The Chamachies are
+    species 19 (campaign.cpp:238 comment; abilities.md §2 SA_FreeResearch
+    help.txt L2429 "immediately achieve any discovery you are pursuing",
+    L2457 "complete in one day"). The turn-loop body is ALREADY measured:
+    FUN_00043b50 jump table, FreeResearch body 0x4414e (`if own target
+    != 0xffff: progress := WORD cost`), cadence count-up row+0x19e vs WORD
+    [0x6780+2*ab] (t100 census, abilities.md §3; FreeResearch cad 89), and
+    _wip_t99 F7 found the turn-loop tail EXCLUDES the player row from
+    auto-fire. So the HUMAN fire path is the BUTTON, not the turn loop:
+    measure it from the SPECIALAB window item (windows.txt NAME SPECIALAB;
+    the t409 note in ui.cpp:352 records the vendor opener msg-5 path
+    0x55ffb -> 0x37b14 sprintf "abil%02d" into ABILITYWIN). Find the
+    ABILITYWIN confirm-button message handler and follow it to the ability
+    body call: which fn dispatches the player's ability (does it call the
+    0x43b50 body directly, or set a flag the turn loop consumes?), what
+    happens to the charge counter row+0x19e on a manual fire, and what the
+    button disabled/greyed state is when the ability is not yet charged or
+    nothing is queued (0x4414e gates on target != 0xffff). Cite addresses.
+(b) COMPARE against the port: rewrite/src/game/campaign.cpp:2945
+    SpeciesAbility::FreeResearch case (the cited 0x4414e body, t256) fires
+    ONLY via abilityPhase() auto-fire; ui.cpp:352-637 t409 shows the port
+    OPENS the ABILITYWIN modal from the SPECIALAB press but the refusal log
+    says the press "logs the seam and no-ops" — i.e. the human button never
+    reaches the ability body. Name the divergence precisely (button ->
+    effect wiring, charge gating, and the empty-queue refusal text).
+(c) PORT + PIN: wire the port's Special-Ability press to the measured
+    vendor fire path (respecting cadence + the 0xffff gate), pin with tests
+    (computed, not screenshotted), mutation-proof (scripts/tRES23_mutate.py
+    pattern = scripts/tRES22_mutate.py), keep the suite green (822 baseline).
+DO NOT re-litigate tRES2-1/tRES2-2 (laws docs/re/_wip_tRES2-1.md T1..T11 and
+docs/re/_wip_tRES22.md T1..T5 + research.md S21; pins
+test_researchnotice_tres21.cpp + test_researchedge_tres22.cpp; mutation 5/5
+each). DO NOT re-measure the ring-post census (19 sites, _wip_tRES2-1.md T6),
+the event-flag dword (ds:0x10ba4 == 0 in 317/317 saves), or the tree edge/clip
+law (REFUTED-ROUTES tRES2-2 entry: no unsigned word read, no visibility skip).
+DO NOT re-litigate tPLN2-1/2/3/4/5 or D43 system-screen items 1-6.
 SITTING CHECK (do first): tail-scan work/r1/playcap/live-timeline.jsonl
 filtered by CAPTURE DATE (lesson S-3) — if max(turn) rows dated AFTER the
 last banked sitting exceed ring max 1086 or a USER: line appears, re-run
 scripts/r1_t85g_sitting.py and that outranks this assignment.
+
+LANDED tRES2-2 2026-12-06 (D43 RESEARCH ITEM 2: TREE CONNECTOR LINES VANISH
+AS CIRCLES SCROLL OFF + SPURIOUS STRAIGHT-DOWN LINES TOUCHING CIRCLE TOPS —
+CLOSED AT MEASUREMENT + PORTED; law docs/re/_wip_tRES22.md T1..T5 +
+research.md S21; REFUTED-ROUTES tRES2-2 entry; suite 817->822/0 incl. pins
+test_researchedge_tres22.cpp x5; mutation 5/5 CAUGHT scripts/tRES22_mutate.py
+md5-verified restore; probe scripts/tRES22_stacknorm.py = esp-relative slot
+normaliser for capstone dumps). ONE CAUSE, TWO SYMPTOMS. THE VENDOR LAW
+(raw capstone of work/ascend_restored.bin: edge loop 0x48275..0x48383 in
+work/tRES22_edge.asm, projection 0x53374 in tRES22_proj.asm, line primitive
+0x5bf71 in tRES22_line.asm): (1) the research edge loop gates ONLY on the
+0x46d3c DRAW SCOPE (outer 0x48566 + per-prereq 0x48298) — NO on-screen
+visibility gate on either endpoint; an ancestor scrolled above the window
+KEEPS its line. (2) THE PROJECTED WORD IS SIGNED: 0x53374 stores 16 bits
+(0x533b4 `mov word[ebx],ax` after the 235/240 centre add 0x533cb) and every
+consumer reads it back as a SIGNED int16 via a dword load TWO BYTES BELOW the
+array + `sar 16` (draw 0x48327/0x4832f, blit 0x48496..0x484a5, hit sub
+0x474fd/0x47503 vs signed mouse dwords ds:0x484ec/0x484f0) — a node above the
+window reaches the line primitive NEGATIVE (worked example: world Y=0 at
+posY=100, vZ=150 -> -556, NOT +64980). (3) The line primitive 0x5bf71 clips
+PER PIXEL to the window rect (rect arg = window struct +4 = RESWIN
+7,46-476,472 windows.txt; clamps 0x5bf94..0x5bfe7; its ONLY reject 0x5bffb
+tests RECT DEGENERACY, never the segment; raw endpoints kept 0x5c006..0x5c015)
+— THAT is why vendor lines keep running to the window edge as circles scroll
+off. THE PORT DEFECT: researchview.cpp u16wrap read the word UNSIGNED so
+y=-556 became +64980 — the ancestor endpoint landed far BELOW and the segment
+ran straight DOWN out of the child's top (symptom 2) — while an invented
+`!centres[pr].visible` skip dropped the line that should run up through the
+top edge (symptom 1). SDL2 2.32.4 RenderDrawLineBresenham (SDL_render.c
+2852..2872) pre-clips only the viewport bbox then rasterises under
+renderer->clip_rect, so the signed endpoints under the existing RESWIN clip
+{7,46,470,427} reproduce the vendor per-pixel clip. PORT: resVendorWord =
+int16_t(v&0xffff) at both projection sites (researchview.cpp); edge gates
+legal&&legal via new resPrereqEdge (0x48566 && 0x48298, no visibility skip;
+endpoints (this.x,this.y-27)->(prereq.x,prereq.y+27) 0x48353/0x48334) consumed
+at ui.cpp; test_starttech_tpf8's wiring pin RESEATED from the refuted
+`.visible` grep to the measured gate. MUTATION NOTE: an M4 that added
+`hi<0||lo>479` to the clip reject SURVIVED as a TRUE EQUIVALENT mutant (after
+the clamps it can never fire) — replaced by the clamp-removal mutant, CAUGHT.
+SITTING CHECK THIS ITERATION: tail 400 KB = 16 rows all turn 1086 = ring
+banked max, zero USER: lines — no new sitting, assignment stood.
 
 LANDED tRES2-1 2026-12-06 (D43 RESEARCH ITEM 1: COMPLETIONS NOTIFY NOT AT
 ALL + RESEARCH SITS IDLE — CLOSED AT MEASUREMENT + PORTED; law

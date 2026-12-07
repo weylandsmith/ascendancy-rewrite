@@ -186,7 +186,11 @@ TEST(starttech_roots_onframe_tpf8) {
 
 // (5) RETIRED-NAME + WIRING PIN: the uncited opening grant must never
 //     re-creep into the constructor, and the ui.cpp edge loop must gate
-//     BOTH endpoints on .visible (0x4856d + 0x4829f).
+//     BOTH endpoints on the 0x46d3c draw scope (tRES2-2 CORRECTION: the
+//     vendor gates on the DRAW SCOPE 0x48566/0x48298, NOT on-screen
+//     visibility — an ancestor scrolled off-window still draws its line,
+//     clipped by the 0x5bf71 window rect; the old `.visible` grep pinned
+//     the refuted law).
 TEST(starttech_wiring_retired_tpf8) {
     REQUIRE_DATA();
     const std::string R = ASCENDANCY_SOURCE_DIR;
@@ -206,8 +210,9 @@ TEST(starttech_wiring_retired_tpf8) {
     CHECK(camp.find("techSet[1] = true") == std::string::npos);
     const std::string ui = slurp(R + "/rewrite/src/ui/ui.cpp");
     CHECK(!ui.empty());
-    // Both endpoint gates present verbatim in the edge loop.
-    CHECK(ui.find("if (!centres[i].visible) continue;") != std::string::npos);
-    CHECK(ui.find("if (!centres[size_t(pr)].visible) continue;") !=
+    // Both endpoint gates present verbatim in the edge loop (0x46d3c scope
+    // via resPrereqEdge's legal&&legal, cited 0x48566 && 0x48298).
+    CHECK(ui.find("resPrereqEdge(c, pc)") != std::string::npos);
+    CHECK(ui.find("if (!e.draw) continue;  // 0x48566 && 0x48298") !=
           std::string::npos);
 }
