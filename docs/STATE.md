@@ -237,45 +237,76 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tWARN-PUSH5 (the five compile warnings THIS push shipped — the direct
-successor to the user's own defect report f92c7840 "fix three compile
-warnings reported by the user from the pushed build", and the push row that
-preceded this one is DONE and VERIFIED: public main = 84af3ef, tree-equal to
-the export tip, 2026-12-07). A fresh clone of public main builds clean of
-ERRORS but emits exactly 5 warnings (cmake Debug -j4,
-/tmp/tpush5_clone_build.log), all in test files that shipped in THIS batch:
-  rewrite/tests/test_abandon_tpln2.cpp:135:34, 152:34, 180:34, 187:34
-    -Wsign-compare 'int' vs 'long unsigned int'/'const size_t'. MEASURED
-    DIRECTION (do not re-derive): Campaign::builtItemCount returns **int**
-    (rewrite/src/game/campaign.h:651) while the test's local is declared
-    `const size_t before` (declarations at 130/149/178; the four comparisons
-    are at 135/152/180/187 - 152 and 180 compare the const lvalue, 135 and 187
-    compare `before - 1` which is a non-const prvalue, hence the two wording
-    variants of the same warning), so
-    `CHECK(c.builtItemCount(star) == before - 1)` converts the signed return
-    to UNSIGNED. ROOT CAUSE = the test's declaration, not the API: change the
-    local to `const int before` (the count is a count; the API is int and is
-    not this row's business) and apply that ONE law at all four sites. Do NOT
-    silence with a cast at each comparison.
-  rewrite/tests/test_automate_tpln26.cpp:246:15 -Wunused-variable
-    'usedBefore' (the pre-order pop reading is taken then never compared;
-    the comment above it says "measured pre-order below").
-FIX THE ROOT CAUSE, NOT THE SYMPTOM: for usedBefore decide whether the pin
-was MEANT to assert the queued-35 UPOP charge (0x38e16: +UPOP(35)=1 while
-BYTE[+0x54]==35 - the comment says so) and if so ADD the comparison the
-comment promises (a real pin; cite 0x38e16 from docs/re/_wip_tPLN26.md), or
-delete the dead local if that law is already pinned elsewhere in the file.
-Rebuild the clone to prove 0 warnings, keep the suite at 838/0 with data.
-Do NOT touch game/. ORDERING RATIONALE: standing rule — a defect the USER
-reported from the public build outranks offline census work. It is also the
-smallest honest row, and it touches the same two test files the planet rows
-below would extend, so it cannot be parallelised with them.
+NEXT tABIL-USE (D44 item 1, USER 2026-12-07 scratchpad/t575-build-notes.txt,
+authority docs/DECISIONS.md D44): "The special ability screen shouldn't expose
+a 'use' button while the ability is charging (IE, when it's not available to
+use)." RE the vendor's button STATE for a charging ability — derive WHICH the
+vendor does (not drawn / drawn-but-inert / greyed variant of the shape record)
+from the ability-dialog painter and its enable-state test, do NOT invent a
+grey-out. Pin: charging ability -> button inert or absent per the cited law;
+ready ability -> usable; the Chamachi ability still fires when ready.
+NOTE tWARN-PUSH5 IS ALREADY FIXED (commit a67bb6aa, zero-warning build,
+838/0) — if it resurfaces as NEXT, VERIFY the clone builds warning-free and
+close it without redoing the analysis.
+THEN, in D44 order:
+ tABIL-EVENT — using the Chamachi ability completes research but NO event
+   popup arrives the next day; the completion-notice path misses the
+   ability-triggered route. RE the vendor notice for ability-completion; do
+   not invent text (help.txt event family first).
+ tSYS2-PLANET-ART — system-screen planets have NO art; wire the per-planet
+   identity through the row-sphere law already law'd in tSYSSCR-8.
+ tSYS2-HOVER — hover popup text for EVERY system object. User witnesses
+   (verbatim): "Planet Highbeam IV / Owned by Minions" (two lines), "Sun
+   Highbeam", "Planet Highbeam II" (NO ownership line when unowned), "Star
+   Lane", "Red Link". Derive the text law + which objects carry which lines.
+ tSYS2-LANES — two stray lines draw but the LANES themselves are absent and
+   their ENDS have nothing clickable: the lane objects and click targets are
+   missing, not merely mis-painted.
+ tSYS2-ROWCLICK — clicking a planet ROW in the right list navigates nowhere
+   AND blanks ALL right-hand button art. Reproduce first; the blanking is the
+   clue (button-layer state corruption).
+ tSYS2-BG2 — background art incomplete: galaxies/nebulae pictures missing
+   (star behaviour under camera confirmed correct by the user).
+ tSYS2-SHIPART — REPEAT DEFECT (second report, prior fix it568 did not take
+   in the shipped build): orbital-square "ship" project STILL shows Orbital
+   Missile Base art. Reproduce from the PUSHED build first; if it568 fixed a
+   different surface, find the one the user sees.
+ THEN tSHIPYARD-PHASE (PHASE, user: "this needs all the work. Let's kick off a
+ loop series to map this one out - UI, framing, art, buttons, etc"). Known
+ broken: NO hull-type selection at all; module placement likely absent (user
+ suspects unusable even if hulls were selectable); some upper-right buttons
+ have correct art but their dropdowns offer UNRESEARCHED modules (research-gate
+ the option lists). DERIVE THE WHOLE SCREEN FROM RE the way tSYSSCR did the
+ system screen: window-class + shape-family census FIRST, then framing, hull
+ selector, module grid + placement law, research-gated option lists, buttons,
+ cost/stat readout. Break it into tSHIPYARD-1..N rows one law at a time.
+STANDING RULES: RE over approximation; user-reported defects close only by
+reproduction + fix + pin, never by blaming the reporter; commit subjects
+human-readable per TASK_CONTRACT step (e); STATE.md stays under 250 KB (gate
+enforces; rotate LANDED blocks with scripts/rotate_landed.py --keep 10 then
+scripts/verify_rotation.py).
+DEMOTED (do NOT run before the D43/D44 user rows): tADJ-AI-ONSET offline
+census, SEAM G3, OQ-PLNSCR named seams — offline census work ranks below
+user-reported defects.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
+(A) D44 USER-REPORTED DEFECTS 2026-12-07 (scratchpad/t575-build-notes.txt,
+    docs/DECISIONS.md D44) — these RANK ABOVE the offline rows below per the
+    standing rule: (1) tABIL-USE ability Use-button hidden/inert while
+    charging [NEXT]; (2) tABIL-EVENT no research-completion popup after the
+    Chamachi ability; (3) tSYS2-PLANET-ART planets have no art on the system
+    screen; (4) tSYS2-HOVER hover text for every system object incl. "Star
+    Lane"/"Red Link"; (5) tSYS2-LANES lanes absent + no clickable ends;
+    (6) tSYS2-ROWCLICK planet row click blanks right button art, navigates
+    nowhere; (7) tSYS2-BG2 galaxy/nebula background art missing; (8)
+    tSYS2-SHIPART REPEAT — orbital ship project still shows missile-base art
+    (reproduce from the PUSHED build first); (9) tSHIPYARD-PHASE the ship
+    design screen, full RE derivation (hull select, module placement,
+    research-gated dropdowns) as tSHIPYARD-1..N.
 (1) SEAM G3 — lane+0x23 bit0 CLEAR site (OQ-SYSSCR D43-4 round-3 residue):
     the red-flag WRITER is measured (0x247f7 inside ship-in-lane fn 0x2446c
     sets lane+0x23|=1 and starA/B+0x18|=1) and the COLOUR law is read exact
