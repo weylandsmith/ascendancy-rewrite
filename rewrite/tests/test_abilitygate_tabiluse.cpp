@@ -269,12 +269,22 @@ TEST(tabiluse_wiring_pins) {
                            std::istreambuf_iterator<char>());
     };
     const std::string ui = slurp("/rewrite/src/ui/ui.cpp");
-    // The HIT law is the gated one (not the raw abilityButtonHit), and the
-    // DRAW loop consults the same predicate — if either is dropped the pin
-    // fails, which is what keeps draw and hit from drifting apart.
-    CHECK(ui.find("abilityButtonHitReady(") != std::string::npos);
-    CHECK(ui.find("abilityFaceVisible(b, abilReady)") != std::string::npos);
+    // The HIT law is the gated one AND is handed the live readiness value —
+    // grepping only for the callee name would survive a mutation that passes
+    // `true` at the call site (mutant 3, caught only after this pin was
+    // tightened), so pin the argument itself and the value it comes from.
+    CHECK(ui.find("shown->buttons, abilReady,") != std::string::npos);
     CHECK(ui.find("abilityButtonHit(shown->buttons,") == std::string::npos);
+    // BOTH call sites compute readiness live (draw loop + hit law) — one of
+    // the two being dropped is exactly how draw and hit drift apart.
+    size_t readySites = 0;
+    for (size_t p = ui.find("const bool abilReady = ascend::ui::abilityIsReady(");
+         p != std::string::npos;
+         p = ui.find("const bool abilReady = ascend::ui::abilityIsReady(",
+                     p + 1))
+        ++readySites;
+    CHECK(readySites == size_t(2));
+    CHECK(ui.find("abilityFaceVisible(b, abilReady)") != std::string::npos);
     // The slot still advances for a suppressed face (no neighbour slide).
     CHECK(ui.find("bx += w + 10;  // slot advances even when suppressed") !=
           std::string::npos);
