@@ -233,7 +233,18 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPLN2-6 (the LAST user-defect row of the whole D43 list: the planet
+NEXT tPUSH-D43 (USER ORDER 2026-12-07: "approaching a good checkpoint to
+push... queue that soon" — run this PUSH ROW as soon as the in-flight
+tPLN2-6 iteration lands, BEFORE any other row). Procedure: publish_public.sh
+with GITHUB_USER=weylandsmith, gates green, push --force-with-lease with the
+lease sha READ FROM git ls-remote (never from memory), verify ls-remote +
+fresh clone clean. What ships: the whole D43 batch (ship orbit model, system
+screen x6, planet screen x5, research x3) + warning fixes + commit-message
+law, ~20 commits since a7f3861. AFTER the push lands, rewrite this NEXT block
+to name tPLN2-6 (if it has not landed) or the next queued row, preserving the
+preserved-text block below. Commit subjects human-readable per TASK_CONTRACT
+step (e).
+--- preserved next row (do not lose): tPLN2-6 (the LAST user-defect row of the whole D43 list: the planet
 popup AUTOMATE button — the console still refuses it, "ui planet popup
 refused Automate (no model)"; ui.cpp kPbAutomate branch). ORDERING: ALL
 EIGHTEEN D43 rows are now closed at measurement (system 1-6, planet 1-5,
