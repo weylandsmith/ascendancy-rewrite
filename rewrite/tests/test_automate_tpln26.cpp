@@ -242,8 +242,11 @@ TEST(automate_completion_tpln26) {
     const int cellItem0 = c.cellItemAt(star, cell);
     REQUIRE(c.automateCell(star, cell));
     // The queued-35 UPOP charge (0x38e16: +UPOP(35)=1 while BYTE[+0x54]==35)
-    // is live while the order is queued.
-    const int usedBefore = c.usedPopFor(star);  // measured pre-order below
+    // is live WHILE the order is queued, and gone once it completes (the
+    // after-state is pinned at the end of this test). Measured pre-advance so
+    // the charge is observed while BYTE[+0x54] is still 35.
+    const int usedBefore = c.usedPopFor(star);
+    CHECK(usedBefore == itemCount0 + 1);         // UPOP(35)==1 charge LIVE
     int turns = 0;
     while (c.pendingItemFor(star) >= 0 && turns < 400) { c.advance(); ++turns; }
     CHECK(c.pendingItemFor(star) < 0);           // 0x39296 +0x54 := 0xff

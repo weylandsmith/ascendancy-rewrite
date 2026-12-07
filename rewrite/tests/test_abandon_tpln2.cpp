@@ -127,7 +127,7 @@ TEST(abandon_removes_item_and_frees_cell_tpln2) {
     const int cell = freeCell(c, star);
     if (cell < 0) return;
     c.addItemAtCellForTest(star, factory, cell);
-    const size_t before = c.builtItemCount(star);
+    const int before = c.builtItemCount(star);
     // Factory MPOP 0 (planitem.txt row 0): the refusal gate 0 > cap-pop can
     // never fire, so this abandon MUST succeed whatever the pop.
     const bool ok = c.abandonCell(star, cell);
@@ -146,7 +146,7 @@ TEST(abandon_empty_cell_is_silent_noop_tpln2) {
     const int star = playerHome(c);
     const int cell = freeCell(c, star);
     if (star < 0 || cell < 0) return;
-    const size_t before = c.builtItemCount(star);
+    const int before = c.builtItemCount(star);
     // 0x389c1: empty slot byte -> recalc, return 0. No change, no crash.
     CHECK(!c.abandonCell(star, cell));
     CHECK(c.builtItemCount(star) == before);
@@ -175,7 +175,7 @@ TEST(abandon_refuses_when_mpop_would_drop_cap_below_pop_tpln2) {
     c.addItemAtCellForTest(star, hydro, cell);
     const int cap = c.popCapAt(star);           // includes hydro's mpop
     c.setPopForTest(star, cap - (mpop - 1));    // mpop > cap-pop = mpop-1
-    const size_t before = c.builtItemCount(star);
+    const int before = c.builtItemCount(star);
     CHECK(!c.abandonCell(star, cell));          // 0x38b92 silent refusal
     CHECK(c.builtItemCount(star) == before);    // nothing changed
     // Relax the gate to the boundary: pop = cap - mpop -> mpop > 0 is the
