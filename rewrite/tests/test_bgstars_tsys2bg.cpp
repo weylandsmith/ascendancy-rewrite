@@ -110,6 +110,10 @@ TEST(bgstars_law_tsys2bg) {
 }
 
 TEST(bgstars_cull_law_tsys2bg) {
+    // REQUIRE_DATA() FIRST (tPUSH5): makeCampaignForDemolish() loads the
+    // vendor tables and std::abort()s when they are absent, so on a public
+    // clone (code + docs, no extracted/) this aborted the whole suite.
+    REQUIRE_DATA();
     // The depth cull 0x1e900 (draw only camera-space z > 0): at yaw 0 the
     // rotated depth is Y'*cos30 - z*sin30, so a star behind the viewpoint
     // (-Y) is culled. Pin: EVERY star the law KEEPS has positive rotated

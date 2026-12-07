@@ -75,6 +75,16 @@ LOADER_SIG = re.compile(
 )
 
 
+# tPUSH5 SECOND HOLE (MEASURED same iteration): DATA_SIG alone never matched
+# test_bgstars_tsys2bg.cpp AT ALL — that file reads vendor data only through
+# makeCampaignForDemolish(), never naming kRepo/extracted/a media extension —
+# so `if not DATA_SIG.search(src): continue` classified it as a non-data file
+# and it was invisible to BOTH checks (bgstars_cull_law_tsys2bg has NO guard
+# and aborted the data-less suite). A file is data-reading if EITHER
+# signature hits.
+DATA_READING = re.compile(DATA_SIG.pattern + "|" + LOADER_SIG.pattern)
+
+
 def misordered_guards():
     """TEST bodies that DO guard, but not before their first data-loading
     call. Complements unguarded_files(): that one asks 'is there a guard',
@@ -82,6 +92,8 @@ def misordered_guards():
     out = []
     for f in sorted(glob.glob(os.path.join(TESTS, "*.cpp"))):
         src = open(f, encoding="utf-8", errors="replace").read()
+        if not DATA_READING.search(src):
+            continue
         for name, open_i, close_i in test_spans(src):
             body = src[open_i + 1:close_i]
             req = body.find("REQUIRE_DATA")
@@ -104,7 +116,7 @@ def unguarded_files():
         spans = list(test_spans(src))
         if not spans:
             continue  # probes/helpers without TEST bodies
-        if not DATA_SIG.search(src):
+        if not DATA_READING.search(src):   # tPUSH5: loader-only files count
             continue
         bad = 0
         for _n, open_i, _c in spans:
