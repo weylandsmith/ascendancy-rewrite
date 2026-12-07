@@ -262,6 +262,10 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
             const int s1 = lim[0] + lim[1], s2 = s1 + lim[2], s3 = s2 + lim[3];
             auto& cls = planets_[s].cellClasses;
             cls.assign(cells + 10, 1);  // orbital ring is class 1, no draw
+            // tPLN2-6: cell state word bit1 (AUTOMATED) parallel vector,
+            // same sizing as cellClasses; only writer is the completion leg
+            // 0x3920d (set), abandon 0x38a09 word2:=0 clears it.
+            planets_[s].cellAutomated.assign(cells + 10, 0);
             int nonbarren = 0;
             for (int c = 0; c < cells; ++c) {
                 const int r = next();  // one draw per SURFACE cell
@@ -1585,14 +1589,53 @@ void Campaign::buildPhase() {
         // --- tick (FUN_00038f68 0x3907b) ---
         if (pend) {
             ps.buildAcc += storedIndFor(s);
-            // tSYSSCR-14: the vendor gate 0x390a3 compares the ACCUMULATOR
-            // against FUN_000394d8's RESULT, which carries the Automation x3
-            // leg (0x39545 cmp bl,0x23 / 0x39550 imul eax,3) — so an
-            // Automation build costs 3x its table COST (1 -> 3) before it
-            // completes. Non-35 items are unchanged (buildCostWord passes
-            // the table word through).
-            if (ps.buildAcc >= buildCostWord(pend->cost, ps.pendingItem)) {
-            ps.items.push_back(ps.pendingItem);
+            // tSYSSCR-14 + tPLN2-6 A12: the vendor gate 0x390a3 compares the
+            // ACCUMULATOR against FUN_000394d8's RESULT — and 0x394d8 PRICES
+            // THE CELL'S ITEM BYTE (0x394f1 bl = BYTE[world+0x10+4*[+0x52]+1]),
+            // tripling ONLY when that byte == 35 (0x39545/0x39550). A mode-0
+            // item-35 build writes byte1 := 35 at order time (0x38948) so it
+            // costs 3x; a popup Automate leaves the STRUCTURE's byte in place
+            // (0x38b16 skip) so it costs the structure's table COST. The
+            // pending-item-keyed buildCostWord stands for cell-less queues
+            // (the vendor returns 0xffff there — seam S4, _wip_tPLN26 A13).
+            if (ps.buildAcc >= pendingCostFor(int(s))) {
+                // tPLN2-6 AUTOMATION COMPLETION (0x391fe..0x3920d): item 35
+                // sets the QUEUE CELL's state bit1 (`or BYTE[+2],0x2` — the
+                // ONLY bit-1 writer image-wide), adds NO item, picks NO cell,
+                // then the standard 0x39290 queue reset. The structure stays
+                // where it is; the flag is display + refusal only (A14: zero
+                // bit-1 reads in the recalc 0x38ba4..0x38f70).
+                if (ps.pendingItem == kAutomationItem) {
+                    const int acell = ps.pendingCell;
+                    if (acell >= 0 && acell < int(ps.cellAutomated.size()))
+                        ps.cellAutomated[size_t(acell)] = 1;  // 0x3920d
+                    // EVENT01 fires for item 35 too: the vendor's notice
+                    // gate 0x39117 skips ONLY item 23 (`cmp BYTE[+0x54],0x17
+                    // je 0x3913b`), so "Construction of Automation is
+                    // complete on <planet>." is emitted before the item-35
+                    // effect leg 0x391fe (player-owned only, 0x390b2).
+                    if (o == kPlayer) {
+                        const auto& srec = galaxy_.stars[s];
+                        const int oi = colonisedOrbit(int(s));
+                        const auto& pl =
+                            oi < static_cast<int>(srec.planets.size())
+                                ? &srec.planets[size_t(oi)] : nullptr;
+                        events_.push_back(
+                            {turn_,
+                             "Construction of " +
+                                 (*items_)[kAutomationItem].name +
+                                 " is complete on " +
+                                 (pl ? pl->name : srec.name) + ".",
+                             static_cast<int>(s)});
+                        completionNotice = true;  // 0x39131 latch
+                    }
+                    ps.pendingItem = -1;
+                    ps.pendingCell = -1;  // 0x39290 +0x52 := 0xffff
+                    ps.buildAcc = 0;      // 0x3929a +0x50 := 0
+                    fireEdgeNotice();
+                    continue;             // 0x392a2 tail: no item, no picker
+                }
+                ps.items.push_back(ps.pendingItem);
                 // CELL ASSIGNMENT on completion — LAW CLOSED t43
                 // (income-law.md S13): the original routes EVERY build
                 // completion through the picker (FUN_0003875c ignores the
@@ -2159,6 +2202,102 @@ bool Campaign::orderProject(int star, int item, int cell) {
     return true;
 }
 
+// tPLN2-6 ACCESSORS (vendor cell-record view; docs/re/_wip_tPLN26.md A6/A8).
+int Campaign::cellItemAt(int star, int cell) const {
+    if (star < 0 || star >= int(planets_.size())) return -1;
+    const PlanetState& ps = planets_[size_t(star)];
+    for (size_t i = 0; i < ps.items.size() && i < ps.itemCells.size(); ++i)
+        if (ps.itemCells[i] == cell) return ps.items[i];
+    return -1;  // vendor slot byte1 == 0xff (empty)
+}
+
+bool Campaign::cellIsAutomated(int star, int cell) const {
+    if (star < 0 || star >= int(planets_.size())) return false;
+    const PlanetState& ps = planets_[size_t(star)];
+    return cell >= 0 && cell < int(ps.cellAutomated.size()) &&
+           ps.cellAutomated[size_t(cell)] != 0;
+}
+
+// tPLN2-6 COST OPERAND (fn 0x394d8 verbatim, A8/A12): price the queue from
+// THE CELL'S item byte; triple ONLY when that byte == 35 AND the priced cell
+// is the queue cell (the 0x3954a cmp si,[+0x52] is tautological at every
+// production call site — tSYSSCR-14 F2). Cell-less queue: the vendor returns
+// 0xffff (never completes, A13 seam S4); the port keeps the tSYSSCR-14
+// pending-item law there.
+int Campaign::pendingCostFor(int star) const {
+    if (star < 0 || star >= int(planets_.size())) return 0;
+    const PlanetState& ps = planets_[size_t(star)];
+    if (ps.pendingItem < 0) return 0;
+    if (ps.pendingItem != kAutomationItem)
+        return buildCostWord((*items_)[ps.pendingItem].cost, ps.pendingItem);
+    // MODE-2 AUTOMATE queue (pendingItem == 35): the vendor prices from the
+    // QUEUE CELL'S item byte (0x394f1) — the structure being automated —
+    // tripling ONLY when THAT byte is 35 (0x39545). Automating a cell that
+    // literally carries item 35 (the mode-0 build of 35, 0x38948 wrote it)
+    // costs 3xCOST(35); automating a normal structure costs ITS table COST
+    // (A12). An empty priced cell (port defers the mode-0 byte1 write to
+    // completion; the vendor prices the ALREADY-WRITTEN byte) prices the
+    // pending item — buildCostWord's x3-on-35 is exactly the vendor's byte-
+    // 35 x3 there (tSYSSCR-14 P2/P3). Cell-less queue: same path (the
+    // vendor returns 0xffff and never completes — seam S4, A13).
+    const int cellItem = ps.pendingCell >= 0 ? cellItemAt(star, ps.pendingCell)
+                                             : -1;
+    const int priced = cellItem >= 0 ? cellItem : ps.pendingItem;
+    const int base = (*items_)[size_t(priced)].cost;
+    return priced == kAutomationItem ? base * 3 : base;
+}
+
+bool Campaign::automateCell(int star, int cell) {
+    // tPLN2-6 AUTOMATE LAW (fn 0x38840 MODE 2 0x38a38..0x38b89 + completion
+    // 0x391fe..0x3920d; popup msg-0x3a handler 0x3da8e; law block + citations
+    // on the declaration in campaign.h; measurement docs/re/_wip_tPLN26.md
+    // A2/A3/A6/A8/A11/A12). Silent refusal (0x38b92 recalc-return-0; the
+    // popup dismisses either way, 0x3da8e parent msg 0x32).
+    if (star < 0 || star >= int(planets_.size())) return false;
+    PlanetState& ps = planets_[size_t(star)];
+    // GATE 1 — checker 0x3830c(world, cell, 35) (0x38a65 je-refuse). The
+    // popup composes the button under the SAME call (0x3d533), so button
+    // visibility and order legality are ONE predicate. Legs (rule letters
+    // per _wip_tPLN24/A5): REQUIRES row 51; pop headroom pop - used >=
+    // UPOP(35) = 1 with the QUEUED project's UPOP given BACK (0x383dd);
+    // rule D ruins refusal; RULE F 0x38576 (item 35 only): cell ACTIVE,
+    // cell item != Ship, NOT already automated. Rule G adjacency is a no-op
+    // for item 35 (0x385ff skip) — placementBlock exempts it.
+    const int surf = ps.surfaceCells;
+    if (cell < 0 || cell >= surf + 10) return false;  // 0x3843a slot cap
+    if (!(ps.cellClasses.size() > size_t(cell) &&
+          !(ps.cellClasses[size_t(cell)] & 8)))
+        return false;  // rule D 0x38519: ruins XOR non-dig -> veto
+    const int cellItem = cellItemAt(star, cell);
+    if (cellItem < 0) return false;      // 0x3859c: cell not ACTIVE
+    if (cellItem == itemId("Ship")) return false;  // 0x385a0
+    if (cellIsAutomated(star, cell)) return false;  // 0x385a6/0x38a8c
+    const PlanetItem* pi = planetItem(kAutomationItem);
+    if (!pi) return false;
+    // LEG A REQUIRES (0x38364..0x383ad): restree row 51 owned by this race,
+    // else the checker exits ILLEGAL (ebp == 0) before rule F.
+    if (!requiresAvailable(pi->reqByte, techCountTotal(), playerTechs()))
+        return false;
+    // Pop headroom 0x383b3..0x3841d: pop - WORD[+0x4c] + UPOP(BYTE[+0x54])
+    // >= UPOP(35). The vendor's +0x4c INCLUDES the queued item's UPOP (the
+    // 0x38e16 leg charges UPOP(35) while +0x54==35 — now also modelled in
+    // usedPopFor) and the checker ADDS IT BACK here. The port's usedPopFor
+    // charges only a QUEUED 35 (active items + governor35 + pending-35), so
+    // the add-back cancels exactly that charge: headroom = pop - used +
+    // (pending==35 ? UPOP(35) : 0).
+    int used = usedPopFor(star);
+    if (ps.pendingItem == kAutomationItem) used -= pi->upop;  // 0x383dd
+    if (int(ps.pop) - used < pi->upop) return false;
+    // GATE 2 PASSES. TAIL 0x38a9f: DISPLACE the current queue (the vendor
+    // scuttles a queued ship 0x38ab0 and erases an inactive old queue cell's
+    // item byte 0x38ae2; the port keeps pending items OFF cells until
+    // completion, so both collapse to the queue replace — seam S2), then
+    // queue (cell, 35) WITHOUT touching the cell's item byte (0x38b16).
+    ps.pendingItem = kAutomationItem;  // 0x38b26 BYTE[+0x54] := 35
+    ps.pendingCell = cell;             // 0x38b12 WORD[+0x52] := cell
+    return true;  // 0x38b75 ebp := -1 after the 0x38ba4 recalc
+}
+
 bool Campaign::abandonCell(int star, int cell) {
     // tPLN2-1 ABANDON LAW (fn 0x38840 mode 1, 0x389be..0x38a37; popup msg
     // 0x35 handler 0x3d84c). Citations docs/re/_wip_tPLN2-1.md P4/P5/P7.
@@ -2201,10 +2340,14 @@ bool Campaign::abandonCell(int star, int cell) {
         const int capMinusPop = storedCapFor(star) - static_cast<int>(ps.pop);
         if (mpop > capMinusPop) return false;    // 0x38b92: recalc, return 0
     }
-    // DESTROY (0x38a05/0x38a09): slot byte := 0xff, word := 0.
+    // DESTROY (0x38a05/0x38a09): slot byte := 0xff, word := 0 — word2 := 0
+    // ALSO CLEARS the AUTOMATED bit1 (tPLN2-6: an abandoned-then-rebuilt
+    // cell is NOT automated; the only bit-1 writer is completion 0x3920d).
     ps.items.erase(ps.items.begin() + idx);
     if (idx < int(ps.itemCells.size()))
         ps.itemCells.erase(ps.itemCells.begin() + idx);
+    if (cell >= 0 && cell < int(ps.cellAutomated.size()))
+        ps.cellAutomated[size_t(cell)] = 0;  // 0x38a09 word2 := 0
     // BUILD-QUEUE CANCEL (0x38a13: cmp cx, WORD[esi+0x52]) — the queued
     // project is keyed BY CELL and dies with it: +0x52 := 0xffff AND
     // +0x54 := 0xff (pendingCell + pendingItem).

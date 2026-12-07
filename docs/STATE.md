@@ -234,64 +234,53 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
 
 ## NEXT ACTION (exactly one)
 NEXT tPUSH-D43 (USER ORDER 2026-12-07: "approaching a good checkpoint to
-push... queue that soon" — run this PUSH ROW as soon as the in-flight
-tPLN2-6 iteration lands, BEFORE any other row). Procedure: publish_public.sh
-with GITHUB_USER=weylandsmith, gates green, push --force-with-lease with the
-lease sha READ FROM git ls-remote (never from memory), verify ls-remote +
-fresh clone clean. What ships: the whole D43 batch (ship orbit model, system
-screen x6, planet screen x5, research x3) + warning fixes + commit-message
-law, ~20 commits since a7f3861. AFTER the push lands, rewrite this NEXT block
-to name tPLN2-6 (if it has not landed) or the next queued row, preserving the
-preserved-text block below. Commit subjects human-readable per TASK_CONTRACT
-step (e).
---- preserved next row (do not lose): tPLN2-6 (the LAST user-defect row of the whole D43 list: the planet
-popup AUTOMATE button — the console still refuses it, "ui planet popup
-refused Automate (no model)"; ui.cpp kPbAutomate branch). ORDERING: ALL
-EIGHTEEN D43 rows are now closed at measurement (system 1-6, planet 1-5,
-research 1-3 — LANDED blocks below through tRES23 2026-12-07; OQ-PLNSCR is
-the only D43 row still OPEN and it stays open on exactly this button +
-SEAM A1 + popup-text seams). Automate is USER-VISIBLE (a dead button on the
-planet popup), so it outranks the demoted tADJ-AI-ONSET census and the
-secondary seams G3 / tSYS2-BG BG-2/BG-3.
-THE TASK:
-(a) MEASURE THE VENDOR AUTOMATE ORDER LAW. The dispatch is ALREADY mapped
-    (docs/re/_wip_tPLN2-1.md P4: msg 0x3a 'Automate' -> handler 0x3da8e =
-    `call 0x38840(world, ebx=0x23 item 35, edx=cell, ecx=2)` THEN parent
-    msg 0x32 dismiss; popup list-builder leg 0x3d... appends 0x3a only when
-    checker(35) passes — re-read that gate too). MEASURE fn 0x38840 mode
-    ecx=2: what cell state it writes (the "governor-set build order" — cell
-    item field? which offset, what value 0x23 means in the item table base
-    0x73e40 — income-law.md:451), what the checker(35) eligibility gate is
-    (terrain/item constraints — P2/P3 notes in _wip_tPLN2-1.md list the
-    popup button gates, cite them), and what the popup TEXT line becomes
-    once automated: getter 0x53 "Orbital" / 0x54 "Automated " / 0x55 " on
-    %s Square" composed at 0x3e08f via item-name getter 0x394d8 (P8 law —
-    the structure name appears ONLY inside the Automated line). Cite
-    addresses for the write, the gate, and the automated-flag the text
-    painter reads (0x3dff cmp dx,[rec+0x18] surface/orbital test).
-(b) COMPARE against the port: ui.cpp kPbAutomate refusal (~line 1501) +
-    whatever cell/structure model campaign.cpp carries (planet tiles with
-    structures; NO per-cell build-order field exists yet — name the model
-    gap precisely; the port's popup text path from tPLN2-1 already paints
-    the square/owner/max-pop lines).
-(c) PORT + PIN: wire the port's Automate press to the measured order law
-    (set the cell's automated state + whatever the vendor write does), make
-    the popup show the vendor "Automated <item> on <type> Square" line,
-    keep Abandon/Build interactions consistent with tPLN2-1's law, pin with
-    computed tests (pattern: test_planetpopup_* tPLN2-1 pins), mutation-
-    proof (copy scripts/tRES23_mutate.py pattern), keep the suite green
-    (832 baseline).
-DO NOT re-litigate tPLN2-1..5 or tRES2-1/-2/tRES23 (laws
-docs/re/_wip_tPLN2-1.md P1..P8, docs/re/ability-fire-tres23.md F1..F11 +
-research.md S21; pins test_abilityfire_tres23.cpp x10 mutation 6/6
-scripts/tRES23_mutate.py). DO NOT re-measure the ABILITYWIN chain
-(handler 0x37b6c, three-caller census of 0x43b50, autoplay gate [0x10ba4]==0
-in 317/317 saves) or the ring-post census (19 sites, _wip_tRES2-1.md T6).
-SITTING CHECK (do first): tail-scan work/r1/playcap/live-timeline.jsonl
-filtered by CAPTURE DATE (lesson S-3) — if max(turn) rows dated AFTER the
-last banked sitting (file mtime 2026-12-06 21:04, max turn 1086, no USER:
-line as of 2026-12-07 03:49) exceed ring max 1086 or a USER: line appears,
-re-run scripts/r1_t85g_sitting.py and that outranks this assignment.
+push... queue that soon" — tPLN2-6 LANDED 2026-12-07 (LANDED block below),
+so this push row is now the head of the queue). Procedure:
+publish_public.sh with GITHUB_USER=weylandsmith, gates green, push
+--force-with-lease with the lease sha READ FROM git ls-remote (never from
+memory), verify ls-remote + fresh clone clean. What ships: the whole D43
+batch (ship orbit model, system screen x6, planet screen x6, research x3) +
+warning fixes + commit-message law, ~21 commits since a7f3861. AFTER the
+push lands, rewrite this NEXT block to name the next queued row, preserving
+the preserved-text block below. Commit subjects human-readable per
+TASK_CONTRACT step (e).
+--- preserved next row (do not lose): after the push, the remaining queue is
+(1) tADJ-AI-ONSET census (demoted below Automate by the old ordering note;
+Automate has now landed), (2) SEAM G3 (lane+0x23 bit0 clear site,
+OQ-SYSSCR D43-4 round 3 residue), (3) tSYS2-BG BG-2/BG-3 background-art
+residues, (4) OQ-PLNSCR named seams: SEAM A1 (0x49d2c internals) + the
+popup-text seams named in the OQ-PLNSCR item-6 block (colour-word table
+0x56/0x57/0x58 runtime strings). None is a USER-VISIBLE dead control any
+more — all eighteen D43 user-defect items are now closed at measurement
+(system 1-6, planet 1-6, research 1-3).
+LANDED tPLN2-6 2026-12-07 (D43 PLANET ITEM 6: THE PLANET POPUP "AUTOMATE"
+BUTTON — CLOSED AT MEASUREMENT + PORTED; law docs/re/_wip_tPLN26.md A1..A17;
+ledger OQ-PLNSCR item 6 CLOSED, row stays OPEN on SEAM A1 + popup-text
+seams). THE EARLIER "GOVERNOR-SET ORDER" GUESS IS REFUTED: Automate is a
+QUEUED BUILD ORDER. MEASURED (work/r331_disasm.txt byte-exact): handler
+0x3da8e = call fn 0x38840 MODE 2 (0x38a38..0x38a99) then parent msg 0x32
+dismiss UNCONDITIONAL (refusal silent, 0x38b92). GATE = the generic build
+checker 0x3830c(world, cell, 35) == -1 — RULE F 0x38576..0x385b5: cell
+ACTIVE, not Ship, NOT ALREADY AUTOMATED (state-word bit1); pop headroom
+0x383b3 pops - [0x4c] + UPOP(queued) >= UPOP(35). THE TAIL 0x38a9f..0x38b89
+QUEUES world +0x52=cell / +0x54=35; the cell item byte is NOT touched at
+press time (0x38b16). THE AUTOMATED FLAG LANDS AT BUILD COMPLETION (0x3920d
+`or word[rec+2],2`), cleared only by Abandon's destroy (0x38a09 word:=0);
+the recalc NEVER READS bit1 (A14: display + refusal only). COST: completion
+picker 0x394d8 prices from the QUEUE CELL'S item byte (0x394f1), x3 ONLY
+when THAT byte is 35 (0x39545) — the x3 is keyed on the CELL not the order
+item (A12); cell-less queue 0xffff = never completes (A13, seam S4). POPUP
+TEXT 0x3df4c fallthrough: an item-carrying cell shows ONE line "Automated "
+(static 0x54) + name + " on %s Square" (0x55) iff bit1-set AND surface
+(0x3dff); orbital drops the suffix (0x3dffc). PORT: Campaign::automateCell,
+PlanetState.cellAutomated, completion leg, pendingCostFor cell-operand,
+RULE F in placementBlock, popup text in squareInfoLines, kPbAutomate
+dispatch (refusal gone); pins test_automate_tpln26.cpp (6 tests) mutation
+4/4 KILLED (RULE F gate, active-cell gate, completion leg, cost operand);
+suite 838/0 (was 832). Two earlier pins updated to the measured law:
+test_planetview_t418b (item 35 IS RULE-F-gated — the old exempt pin was
+wrong; 35 is NOT the Growth Bomb, planitem row 35 = Automation) and
+test_automation_tsysscr14 x3-wiring (gate now routes pendingCostFor).
 
 LANDED tRES23 2026-12-07 (D43 RESEARCH ITEM 3: THE CHAMACHI ABILITY
 "finish current project in one day" — CLOSED AT MEASUREMENT + PORTED; law

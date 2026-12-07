@@ -271,10 +271,16 @@ TEST(planetgrid_placement_t418b) {
     ps.itemCells.clear();
     CHECK(au::placementBlock(c, star, 0, 0) ==
           au::PlacementBlock::NoActiveNeighbour);
-    // exempt items still order on a bare planet: 5 Colony Base (0x385f6),
-    // 35 Automation (0x385ff cmp dl,0x23 — NOT 38; F9 correction).
+    // exempt items still order on a bare planet: 5 Colony Base (0x385f6).
     CHECK(au::placementBlock(c, star, 5, 0) == au::PlacementBlock::None);
-    CHECK(au::placementBlock(c, star, 35, 0) == au::PlacementBlock::None);
+    // 35 Automation on a BARE (inactive) cell: tPLN2-6 RULE F CORRECTION.
+    // The old pin read the rule-G adjacency skip (0x385f6/0x385ff `cmp
+    // dl,0x23`) WITHOUT the rule F that runs FIRST: 0x38576 gates on item
+    // 35, 0x3859c tests the cell's word+2 ACTIVE bit, je 0x385b5 = xor
+    // edi,edi = VETO (docs/re/_wip_tPLN26.md A5). An item-35 order needs an
+    // ACTIVE cell holding a non-Ship structure; a bare cell is refused.
+    CHECK(au::placementBlock(c, star, 35, 0) ==
+          au::PlacementBlock::NotAutomatable);
     // 38 Xeno Dig is NOT adjacency-exempt, and its rock leg REQUIRES rock
     // (F10: veto iff rock XOR dig) — on non-rock cell 0 it refuses:
     CHECK(au::placementBlock(c, star, 38, 0) ==

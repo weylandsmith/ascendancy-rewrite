@@ -297,7 +297,7 @@ int tileHitFor(const ascend::game::TerrainTables& tt, int size,
 // skip leg). tPL-B1b: renamed from t418b's OrderCellBlock{None,
 // ActiveNeighbour}, which encoded the INVERTED polarity (F5).
 enum class PlacementBlock { None, SurfaceVsRing, RockMismatch,
-                            TerraformSite, NoActiveNeighbour };
+                            TerraformSite, NoActiveNeighbour, NotAutomatable };
 PlacementBlock placementBlock(const ascend::game::Campaign& camp, int star,
                               int item, int cell);
 

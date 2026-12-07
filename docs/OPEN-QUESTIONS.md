@@ -2211,7 +2211,7 @@ PASS; suite 737/0. AI-team ink = the t9M ineligible seam (census vector
 REFUTED; port models census-default race-0).
 
 
-## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06)
+## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg
 id map was RE-MEASURED byte-exact (fn 0x3d2fe dispatch 0x3d343..0x3d377:
 0x33 Cancel->0x3daae, 0x34 CreateColony->0x3d828, 0x35 ABANDON->0x3d84c,
@@ -2334,8 +2334,34 @@ that the cell-less leg stays closed). NAMED SEAMS: per-row gizmo icon art
 record indices, equipped-slot column, per-ship design STATE (OQ-019 — the
 port shows the tab's category list, no design model yet); no live-game
 witness of the opened screen yet (geometry from windows.txt + t253 witness).
-ROW STAYS OPEN on the Automate button (no governor-set
-order model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams
+D43 ITEM 6 AUTOMATE BUTTON CLOSED AT MEASUREMENT + PORTED tPLN2-6
+2026-12-07 [verified, docs/re/_wip_tPLN26.md A1..A17]: the earlier
+"governor-set order" guess is REFUTED — the vendor AUTOMATE IS A QUEUED BUILD
+ORDER, not a governor write. Handler 0x3da8e calls fn 0x38840 MODE 2
+(0x38a38..0x38a99): gate = the GENERIC BUILD CHECKER 0x3830c(world, cell, 35)
+== -1, then the tail 0x38a9f..0x38b89 queues world +0x52 = cell / +0x54 = 35
+and the popup dismisses UNCONDITIONALLY (refusal silent, 0x38b92). Checker
+RULE F 0x38576..0x385b5: cell must be ACTIVE (byte1 != 0xff), not carry Ship,
+and NOT ALREADY AUTOMATED (state-word bit1); rules A/B/D/E apply as for
+Build; pop headroom 0x383b3 pops - [0x4c] + UPOP(queued) >= UPOP(35). THE
+AUTOMATED FLAG IS SET AT BUILD COMPLETION (0x3920d `or word[rec+2],2`), NOT
+at press time, and is CLEARED only by Abandon's destroy (0x38a09 word:=0);
+the recalc (0x38ba4..0x38f68 scan) NEVER READS bit1 — display + refusal only
+(A14). COST: the completion-cost picker 0x394d8 prices from the QUEUE CELL'S
+item byte (0x394f1), tripling ONLY when THAT byte is 35 (0x39545) — the x3 is
+keyed on the CELL, not the order item (A12); a cell-less queue returns 0xffff
+= never completes (A13, seam S4). POPUP TEXT (0x3df4c fallthrough): a cell
+carrying an item shows ONE line "Automated " (static 0x54) + item name +
+" on %s Square" (0x55) when the cell is bit1-set and surface; orbital cells
+drop the suffix (0x3dffc). PORT: Campaign::automateCell + cellAutomated
+parallel vector + completion leg + pendingCostFor cell-operand + RULE F gate
+in placementBlock + popup text + kPbAutomate dispatch; pins
+test_automate_tpln26.cpp 6 tests, mutation 4/4 KILLED (M1 RULE F gate, M2
+active-cell gate, M3 completion leg, M4 cost operand), suite 838/0. NAMED
+SEAMS: mode-0 immediate-place shape for item 35 (0x388e2 writes byte1+word2
+at order time, the port queues; A16 seam S4), cell-less-queue 0xffff
+never-completes (A13), owner-race FLAG rule A unexercised (Automation FLAG=0,
+no witness). ROW STAYS OPEN on SEAM A1 (0x49d2c internals) + popup-text seams
 named above.
 
 ## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06; item 2 tree connector lines CLOSED AT MEASUREMENT + PORTED tRES2-2 2026-12-06; item 3 Chamachi human ability-fire path CLOSED AT MEASUREMENT + PORTED tRES23 2026-12-07)

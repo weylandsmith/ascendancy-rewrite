@@ -209,7 +209,15 @@ TEST(automation_x3_wiring_pin_tsysscr14) {
     };
     const std::string camp = slurp("/rewrite/src/game/campaign.cpp");
     // The completion gate routes the gate comparison, not a display copy.
-    CHECK(camp.find("ps.buildAcc >= buildCostWord(pend->cost, ps.pendingItem)") !=
+    // tPLN2-6: the gate now calls Campaign::pendingCostFor (fn 0x394d8's
+    // COST-OPERAND law: the x3 rides the QUEUE CELL'S item byte 0x394f1/
+    // 0x39545, so a popup Automate of a Factory costs 30 not 3; the
+    // pending-item-keyed buildCostWord x3 is the MODE-0 shape, where
+    // 0x38948 wrote byte1 := 35 at order time — pendingCostFor delegates to
+    // it for every non-35 pending item and for the cell-less/empty-cell
+    // case). The mutation anchor MOVES with the gate: kill pendingCostFor
+    // in the gate and the P2 turn-count leg fails.
+    CHECK(camp.find("ps.buildAcc >= pendingCostFor(int(s))") !=
           std::string::npos);
     // The law fn itself: 35 -> x3 (mutation anchor lives in campaign.cpp).
     const size_t fn = camp.find("int buildCostWord(int tableCost, int item)");
@@ -218,6 +226,20 @@ TEST(automation_x3_wiring_pin_tsysscr14) {
         const std::string win = camp.substr(fn, 400);
         CHECK(win.find("kAutomationItem ? tableCost * 3 : tableCost") !=
               std::string::npos);
+    }
+    // pendingCostFor delegates non-35 pendings through buildCostWord and
+    // prices mode-2 automates from the CELL'S item (0x394f1 operand).
+    {
+        const size_t pc = camp.find("int Campaign::pendingCostFor(int star) const");
+        CHECK(pc != std::string::npos);
+        if (pc != std::string::npos) {
+            const std::string win = camp.substr(pc, 1400);
+            CHECK(win.find("buildCostWord") != std::string::npos);
+            CHECK(win.find("cellItemAt(star, ps.pendingCell)") !=
+                  std::string::npos);
+            CHECK(win.find("priced == kAutomationItem ? base * 3 : base") !=
+                  std::string::npos);
+        }
     }
     CHECK(slurp("/rewrite/src/ui/planetview.cpp").find(
               "buildCostWord(pi->cost, v.pendingItem)") != std::string::npos);

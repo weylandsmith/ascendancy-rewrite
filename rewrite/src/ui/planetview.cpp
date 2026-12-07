@@ -104,8 +104,11 @@ std::vector<ProjectOption> projectOptionsFor(
     // LEG-B free-pop budget: vendor acc = pop - used(+0x4c incl. pending)
     // + UPOP(pending) == pop - ACTIVE-used; usedPopFor stores ACTIVE items
     // only, so the port's expression needs no pending term.
-    const int freePop =
-        int(camp.planetAt(star).pop) - camp.usedPopFor(star);
+    // tPLN2-6 ADD-BACK (0x383dd): the vendor's headroom test is
+    // pop - [0x4c] + UPOP(queued item); usedPopFor now carries the 0x38e16
+    // queued-35 charge, so the checker call sites add it back.
+    const int freePop = int(camp.planetAt(star).pop) - camp.usedPopFor(star) +
+                        (camp.pendingItemFor(star) == 35 ? 1 : 0);
     for (int id = 0; id < n && id < 39; ++id) {
         if (id == 5) continue;  // 0x3b76a: Colony Base is never a list row
         const auto* pi = camp.planetItem(id);
@@ -338,6 +341,27 @@ PlacementBlock placementBlock(const ascend::game::Campaign& camp, int star,
         const bool barren = cell < surf && cell < int(ps.cellClasses.size()) &&
                             ps.cellClasses[size_t(cell)] == 0;
         if (!barren || own) return PlacementBlock::TerraformSite;
+    }
+    // RULE F 0x38576 (tPLN2-6, docs/re/_wip_tPLN26.md A5 — THE ITEM-35
+    // AUTOMATE RULE; the T2 note in _wip_tPLN2-4.md mislabelled 35 as the
+    // Lush Growth Bomb, planitem.txt row 35 IS Automation): applies to item
+    // 35 ONLY (0x38576 cmp dl,0x23 / jne 0x385b7 falls to rule G). VETOES
+    // (0x385b5 xor edi,edi): cell NOT ACTIVE (0x3859c word+2 bit0 clear),
+    // cell item == Ship (0x385a0), cell ALREADY AUTOMATED (0x385a6 bit1).
+    // A cell that PASSES rule F falls through to rule G, whose own-ACTIVE
+    // test 0x385e0 (`test word+2,#1 / jne 0x386fe`) EXITS LEGAL — so an
+    // active non-ship un-automated cell never reaches the 0x385f6/0x385ff
+    // item-5/35 adjacency skips. THE ITEM-35 ADJACENCY SKIP IS THEREFORE
+    // DEAD CODE (its only reachable input — item 35 on an inactive cell —
+    // was vetoed two instructions earlier); the t418b pin "35 exempt on a
+    // bare planet" read the rule-G skip without rule F — corrected there.
+    if (item == 35) {
+        if (!own) return PlacementBlock::NotAutomatable;  // 0x3859e je 0x385b5
+        if (camp.cellItemAt(star, cell) == kShipItem)
+            return PlacementBlock::NotAutomatable;        // 0x385a4 je 0x385b5
+        if (camp.cellIsAutomated(star, cell))
+            return PlacementBlock::NotAutomatable;        // 0x385b5
+        return PlacementBlock::None;  // 0x385b3 -> rule G -> 0x385e0 legal
     }
     // ADJACENCY 0x385b7..0x386fc. Ring cells skip (0x385b7 jae).
     if (cell >= surf) return PlacementBlock::None;

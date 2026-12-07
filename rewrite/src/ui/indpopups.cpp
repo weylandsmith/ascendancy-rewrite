@@ -266,6 +266,29 @@ SquareInfo squareInfoLines(const ascend::game::Campaign& camp, int star,
         case 4: colour = "Blue";  producer = "research";    break;   // 81/82
         default: break;  // 1 and anything else take the White default
     }
+    // tPLN2-6 NON-EMPTY-CELL BRANCH (0x3df4c `cmp ecx(item byte),0xff;
+    // je 0x3e12f` — the square-description branch below is the EMPTY-CELL
+    // branch ONLY). A cell carrying an item shows EXACTLY ONE LINE
+    // (0x3df52..0x3e054, drawn y=2 hold 0xf): the item NAME from the item
+    // table (0x73e40+item*40+0xa), prefixed getter(84) "Automated " IFF the
+    // cell state word bit1 is set (0x3dfbf and al,0x2; else the empty string
+    // 0x1ff2), suffixed getter(85) " on %s Square" with the COLOUR word for
+    // SURFACE cells only (0x3dffc cmp cell,WORD[+0x18] jae skips the suffix
+    // for orbital). Ship cells name the SHIP RECORD (0x3df85 0x396cc; the
+    // port's ShipInTransit has no name field — seam S3, the item name
+    // "Ship" stands in). Ruins title is EMPTY-branch-only (this branch
+    // precedes 0x3e12f): a cell carrying an item is named, not titled.
+    const int cellItem = camp.cellItemAt(star, cell);
+    if (cellItem >= 0) {
+        const auto* pi = camp.planetItem(cellItem);
+        std::string name = pi ? pi->name : std::string("?");
+        if (camp.cellIsAutomated(star, cell)) name = "Automated " + name;
+        if (!orbital) name += " on " + std::string(colour) + " Square";
+        out.lines.push_back({name, 0xf});  // 0x3e054 draw y=2, hold 0xf
+        return out;  // 0x3e078: ACTIVE cell -> 0x3e4db DONE (one line only;
+                     // the port models no cell-resident in-progress state,
+                     // seam S4 — an ACTIVE cell word is always nonzero here)
+    }
     // TITLE (0x3e12f): ruins+owner -> getter(88) verbatim, NO body.
     if (ruinsTitle) {
         out.lines.push_back({"Xenoarcheological Ruins", 0x14});

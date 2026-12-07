@@ -88,6 +88,16 @@ struct PlanetState {
     // channel bonuses (class-2 home IND=2 x14, class-3 home PROS=2 x6,
     // income-law.md T40).
     std::vector<int> itemCells;
+    // CELL STATE WORD BIT 1 = AUTOMATED (tPLN2-6, docs/re/_wip_tPLN26.md
+    // A6/A8: the vendor cell record is (byte0 class, byte1 item, word2 state)
+    // and bit1 of word2 is set ONLY at 0x3920d — the completion leg of a
+    // queued item-35 Automation order (`or BYTE[world+0x10+4*WORD[+0x52]+2],
+    // 0x2`, the single bit-1 writer image-wide). OR-only => NO UN-AUTOMATE
+    // PATH (0x38a8c refuses a second Automate on an automated cell). The port
+    // keeps it as a parallel per-cell flag vector (sized like cellClasses,
+    // surface + 10 ring) beside the ACTIVE-only items/itemCells vectors:
+    // active == "listed in items", automated == this flag.
+    std::vector<char> cellAutomated;
     // BUILD QUEUE (income-law.md S8+t28): pending item id or -1 (original
     // +0x54 == 0xFF) and the industry accumulator (+0x50). The original pays
     // stored IND into +0x50 EVERY turn a pending item exists (tick law
@@ -709,8 +719,61 @@ public:
     // so the vendor's "cell occupied but inactive" state has no port analog:
     // an occupied cell is always active, the refusal gate is the MPOP test.
     bool abandonCell(int star, int cell);
+    // tPLN2-6 AUTOMATE (D43 planet item 6; fn 0x38840 MODE 2 leg
+    // 0x38a38..0x38a99 + tail 0x38a9f..0x38b89 + completion 0x391fe..0x3920d;
+    // popup msg-0x3a handler 0x3da8e; citations docs/re/_wip_tPLN26.md
+    // A2/A3/A6/A8/A11/A12). LAW, byte-exact:
+    //   1. GATE = the SAME build checker the Build button uses: checker
+    //      0x3830c(world, cell, 35) must pass (0x38a65 je-refuse). For item
+    //      35 that is: REQUIRES tech (restree row 51), pop headroom
+    //      pop - used >= UPOP(35) = 1, NOT a ruins cell (rule D 0x38519),
+    //      RULE F 0x38576: cell ACTIVE (word+2 bit0 — an item sits there),
+    //      cell item != Ship (0x385a0), NOT already automated (bit1,
+    //      0x385a6); adjacency rule G is a NO-OP for item 35 (0x385ff skip).
+    //      Exposed as au::automateEligible (ui/planetview.h).
+    //   2. NO EMPTY-QUEUE REQUIREMENT (contrast mode 0's 0x388e2): the tail
+    //      DISPLACES the current queue (0x38a9f: a queued ship is scuttled,
+    //      an inactive old queue cell's item byte erased — the port keeps
+    //      pending items OFF cells until completion, so the displacement is
+    //      a plain queue replace, seam S2).
+    //   3. THE CELL'S ITEM BYTE IS NOT TOUCHED (0x38b16 `cmp item,0x23; je
+    //      skip`): the structure STAYS on the cell while it is automated.
+    //      Queue := (cell, item 35) (0x38b0e/0x38b26); no progress seed
+    //      (item 35 FLAG bit4 clear, 0x38b29 skip).
+    //   4. COST = THE CELL'S STRUCTURE COST, not 3x: the cost getter 0x394d8
+    //      prices from the CELL'S item byte (0x394f1) and triples only when
+    //      THAT byte == 35 (0x39545) — the x3 belongs to the mode-0 item-35
+    //      BUILD (which writes byte1 := 35 at order time, 0x38948), not this
+    //      order (A12). pendingCostFor carries the cell operand.
+    //   5. COMPLETION (0x391fe): set cell state bit 1 (0x3920d, the ONLY
+    //      bit-1 writer image-wide => NO un-automate path; 0x38a8c refuses a
+    //      second Automate), add NO item, pick NO cell, then the standard
+    //      queue reset 0x39290. The flag earns NOTHING in the recalc (A14:
+    //      zero bit-1 reads in 0x38ba4..0x38f70) — it is the popup's
+    //      "Automated " prefix and the refusal gate, exactly.
+    // Returns false (SILENT refusal, vendor shape: the popup still closes,
+    // 0x3da8e dismisses unconditionally) on any gate failure.
+    bool automateCell(int star, int cell);
+    // The cell's ACTIVE item index, or -1 (vendor slot byte1: the port's
+    // items/itemCells vectors hold ACTIVE slots only). 0x394f1's operand.
+    int cellItemAt(int star, int cell) const;
+    // The cell's AUTOMATED flag (cell state word bit1, 0x3920d writer).
+    bool cellIsAutomated(int star, int cell) const;
     // Public +0x4a analog for tests/UI (income-law.md S10 seed law).
     int popCapAt(int star) const { return storedCapFor(star); }
+    // tPLN2-6 COST OPERAND LAW (fn 0x394d8, docs/re/_wip_tPLN26.md A8/A12):
+    // the vendor prices the PENDING queue from THE CELL'S ITEM BYTE
+    // (0x394f1 bl = BYTE[world+0x10 + 4*WORD[+0x52] + 1]) and triples ONLY
+    // when THAT byte == 35 (0x39545 cmp bl,0x23 / 0x39550 imul 3). A popup
+    // Automate order leaves the cell's item byte = the STRUCTURE (0x38b16
+    // je-skip for item 35), so automating a Factory (COST 30) costs 30, NOT
+    // 3; the x3 belongs to the mode-0 item-35 build (0x38948 writes
+    // byte1 := 35 at order time — the AI selector's direct placement). A
+    // cell-less queue (pendingCell < 0, +0x52 == 0xffff) returns the
+    // pending-item cost via the tSYSSCR-14 buildCostWord law (the vendor
+    // would return 65535 and never complete — seam S4 in
+    // _wip_tPLN26.md A13; the port's picker-fallback completion stands).
+    int pendingCostFor(int star) const;
     // Per-planet channel words +0x44/+0x46/+0x48 incl. the t45 governor
     // branch (the original's recalc produces exactly these three words;
     // the city screen reads them). Public for law-pin tests, precedent
@@ -761,6 +824,19 @@ public:
             u += (*items_)[it].upop;
         }
         if (ps.governor == 35) u += (*items_)[35].upop;  // Automation UPOP
+        // tPLN2-6 (+0x4c block leg 0x38e16): the used-pop word gets
+        // +UPOP(35) EVERY recalc WHILE THE QUEUE BYTE +0x54 HOLDS 35
+        // (`cmp BYTE[+0x54],0x23` — the corpus "governor 35" rows ARE parked
+        // +0x54==35 queues, income-law S14/S-T342: acc 45->60->75 Mukwonago
+        // I). The port's governor field models the corpus-parked rows; a
+        // LIVE automation order is pendingItem==35 — same vendor byte, same
+        // charge, gone at the 0x39296 queue reset. (governor==35 AND
+        // pending==35 is unreachable: governor is corpus-ingest-only.)
+        // CHECKER ADD-BACK 0x383dd: callers testing pop headroom against a
+        // NEW order add UPOP(pending) back (ui popup lambda,
+        // projectOptionsFor, automateCell).
+        if (ps.pendingItem == kAutomationItem)
+            u += (*items_)[kAutomationItem].upop;
         return u;
     }
     // ------------------------------------------------------------------

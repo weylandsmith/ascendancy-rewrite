@@ -215,6 +215,7 @@ add_executable(run_tests
   tests/test_orbitalbuild_tadjai.cpp
   tests/test_terraform_tsysscr13.cpp
   tests/test_automation_tsysscr14.cpp
+  tests/test_automate_tpln26.cpp
   tests/test_homeorbit_tsysscr16.cpp
   tests/test_colonorbit_tsysscr18.cpp
   tests/test_roster_tsysscr21.cpp

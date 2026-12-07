@@ -1499,9 +1499,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             planetPopupIds.clear();
                             planetSquarePopup = false;
                         } else if (id == ascend::ui::kPbAutomate) {
-                            std::printf("ui planet popup refused %s "
-                                        "(no model)\n",
-                                        ascend::ui::popupButtonLabel(id));
+                            // tPLN2-6 AUTOMATE (D43 item 6): vendor msg-0x3a
+                            // handler 0x3da8e — call fn 0x38840 MODE 2 on the
+                            // cell, THEN dismiss the popup UNCONDITIONALLY
+                            // (parent msg 0x32 arg 0, same tail as Abandon).
+                            // Refusal is SILENT (0x38b92 recalc-return-0):
+                            // the popup closes either way. The order QUEUES
+                            // item 35 on the cell (queue pair +0x52/+0x54;
+                            // the cell's item byte is NOT touched, 0x38b16)
+                            // and the AUTOMATED flag lands at completion
+                            // (0x3920d) — the popup's "Automated " prefix
+                            // appears when the project finishes, not on
+                            // click. Law docs/re/_wip_tPLN26.md A2/A3/A6/A8.
+                            const bool ok = camp.automateCell(planetStar,
+                                                              planetCell);
+                            std::printf("ui planet popup automate %s cell %d %s\n",
+                                        planetName.c_str(), planetCell,
+                                        ok ? "queued" : "refused");
+                            planetPopup.clear();
+                            planetPopupIds.clear();
+                            planetSquarePopup = false;
                         } else if (planetPopupIds.size() == 1) {
                             // OK: dismiss the popup only (cell stays).
                             planetPopup.clear();
@@ -1810,9 +1827,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // pop-short one), so 23 is NOT exempt here.
                                 if (item != 0xff) {
                                     const auto* pi = camp.planetItem(item);
+                                    // 0x383dd add-back (tPLN2-6).
                                     const int fp = int(camp.planetAt(
                                                            planetStar).pop) -
-                                                   camp.usedPopFor(planetStar);
+                                                   camp.usedPopFor(planetStar) +
+                                                   (camp.pendingItemFor(
+                                                        planetStar) == 35);
                                     if (!pi || fp < pi->upop) return false;
                                     if (!ascend::game::requiresAvailable(
                                             pi->reqByte,
