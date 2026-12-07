@@ -57,10 +57,12 @@
 // unmapped (ABILBUTTON0/1 both cover 60,100-395,355 in windows.txt); the
 // port hits the DRAWN faces (bottom row, the only cited geometry) first and
 // treats any other inside click as the msg-50-param1-0 dismiss.
-// [seam S5 NEW] what the ready-state paint at 0x37bb9 (+0xccb = 2) draws is
-// unmapped — the field has no other reader in the image. The port omits the
-// "%d day%s" line once ready (the query leg rebuilds that line ONLY on the
-// not-ready branch 0x37bc5) and draws nothing in its place.
+// [seam S5 CLOSED tABIL-USE 2026-12-07] the ready-state paint at 0x37bb9 sets
+// the record TYPE byte of records[2] (obj+0xccb == 0xc95 + 2*27, the charge
+// line's record) to 2, and the dialog painter FUN_00034a04 at 0x34cce draws
+// NOTHING for type 2 (0 = text, 1 = button, 2 = suppressed, else the parse
+// trap at 0x34cd3). The port omitting the "%d day%s" line once ready was
+// therefore the vendor law all along; see docs/re/_wip_tABILUSE.md W1..W5.
 #include <string>
 #include <vector>
 
@@ -139,6 +141,63 @@ int abilityButtonHit(const std::vector<AbilityButton>& buttons,
         bx += w + 10;
     }
     return -1;  // inside, no face: the ABILBUTTON msg-50-param1-0 dismiss
+}
+
+// tABIL-USE (D44 item 1) THE FIRE-FACE VISIBILITY LAW. The VENDOR exposes the
+// Use^Ability face while the ability is still charging — MEASURED, not
+// assumed (docs/re/_wip_tABILUSE.md W1..W6):
+//   * The dialog painter FUN_00034a04 walks the parsed help-block records at
+//     obj+0xc95 stride 0x1b (0x34bcd `ADD EBP,0xc95`, advance 0x34cec
+//     `ADD EBP,0x1b`, bound obj+0xda3) and dispatches on the record TYPE byte
+//     0x34bfb `MOV AH,[EBP]`: 0 -> draw text (0x34c02..0x34c43), 1 -> draw
+//     button (0x34c48..0x34ccc, CALL 0x2fb38 — NO state/disabled operand),
+//     2 -> 0x34cce `CMP AH,2 / JZ 0x34ce4` = DRAW NOTHING, then advance to the
+//     NEXT record all the same (0x34ce4 is the loop tail, so a suppressed
+//     record still consumes its slot).
+//   * The only write to any record type byte in the whole image is 0x37bb9
+//     `MOV byte ptr [EBP+0xccb],2` (byte-scan of the restored image for the
+//     disp32 `cb 0c 00 00`: exactly one hit), and +0xccb == records[2]+0 —
+//     the CHARGE-LINE record of a charged ability block (0xc95+2*27=0xccb;
+//     the same handler sprintf's the countdown into obj+0xcd0 == records[2]+5,
+//     that record's text pointer). It fires on the READY leg of the 0x43b50
+//     probe, so the vendor HIDES THE COUNTDOWN WHEN READY and draws it while
+//     charging — the opposite of hiding the button.
+//   * No readiness gate exists anywhere on the open path (0x55ffb ->
+//     0x56d1c "ABILITYWIN" -> 0x37b14) nor on the fire path (msg 50 param1 1
+//     -> 0x37cad, whose 0x43b50 return value is IGNORED, so an unready fire
+//     still swaps in the "Done." result panel while consuming nothing).
+// So hiding the face is a DELIBERATE DEVIATION the user asked for (D44 item
+// 1), implemented with the vendor's OWN suppression mechanism (type 2 = not
+// drawn) rather than an invented grey-out: while the ability is NOT ready the
+// msg==1 (fire) face is absent. Suppression follows the vendor's walk — the
+// SLOT IS STILL RESERVED (a hidden face does not slide its neighbours), and a
+// click landing on a hidden face falls through to -1 = the vendor's
+// ABILBUTTON msg-50-param1-0 full-rect dismiss, so no new click semantics are
+// invented either. Draw and hit MUST both ask this predicate or they drift.
+inline bool abilityIsReady(int charge, int cadenceTurns) {
+    return !(cadenceTurns > charge);  // 0x43b7c `cmp cadence,charge / jg`
+}
+inline bool abilityFaceVisible(const AbilityButton& b, bool ready) {
+    return ready || b.msg != 1;  // fire face suppressed while charging
+}
+
+// The hit law above WITH the readiness gate: walks every face (advancing the
+// slot for hidden ones exactly as the vendor's record walk advances past a
+// type-2 record), returning the face's msg ONLY if it is visible, else the
+// -1 full-rect dismiss. -2 still means outside the modal.
+template <class WidthFn>
+int abilityButtonHitReady(const std::vector<AbilityButton>& buttons, bool ready,
+                          WidthFn widthOf, int x, int y) {
+    if (!abilityDialogHit(x, y)) return -2;
+    int bx = kAbilityWin.x0 + 10;
+    const int by0 = kAbilityWin.y1 - 40, by1 = by0 + 21;
+    for (const auto& b : buttons) {
+        const int w = widthOf(b.title) + 12;
+        if (x >= bx && x < bx + w && y >= by0 && y <= by1)
+            return abilityFaceVisible(b, ready) ? b.msg : -1;
+        bx += w + 10;
+    }
+    return -1;
 }
 
 // Format the charged block's "%d day%s" line (vendor template verbatim in

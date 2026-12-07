@@ -1130,12 +1130,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             abilityResult
                                 ? panelForIndex(abilityResultPanels, ai)
                                 : panelForIndex(abilityPanels, ai);
+                        // tABIL-USE (D44 item 1): the hit law runs over the
+                        // SAME readiness predicate the draw loop uses, so a
+                        // click on the hidden fire face returns -1 = the
+                        // vendor's ABILBUTTON msg-50-param1-0 full-rect
+                        // DISMISS (windows.txt ln2152-2185) instead of firing.
+                        // This is the deviation the user asked for; the vendor
+                        // itself fires unconditionally and swaps in the "Done."
+                        // panel anyway (0x37cad ignores the 0x43b50 verdict —
+                        // docs/re/_wip_tABILUSE.md W4/W5).
+                        const bool abilReady = ascend::ui::abilityIsReady(
+                            camp.chargeFor(ag::kPlayer),
+                            ascend::game::abilityChargeTurns(
+                                camp.abilityOf(ag::kPlayer)));
                         const int msg = shown
-                            ? abilityButtonHit(shown->buttons,
-                                               [&](const std::string& s) {
-                                                   return txt.width(s, false);
-                                               },
-                                               p.x, p.y)
+                            ? abilityButtonHitReady(
+                                  shown->buttons, abilReady,
+                                  [&](const std::string& s) {
+                                      return txt.width(s, false);
+                                  },
+                                  p.x, p.y)
                             : -1;
                         if (msg == 1 && shown == panelForIndex(abilityPanels, ai)) {
                             // THE FIRE (0x37cad). fireAbilityFor returns the
@@ -5337,25 +5351,44 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // rebuilds the "%d day%s" line ONLY on the NOT-READY leg
                     // (probe eax==0); the READY leg (0x37bb9) sets window
                     // state byte +0xccb=2 and repaints WITHOUT touching the
-                    // text. What state 2 draws is unmapped (seam S5, the
-                    // field has no other reader in the image) — the port
-                    // omits the countdown line once charged (rem <= 0) and
-                    // draws nothing in its place.
+                    // text. SEAM S5 IS NOW MEASURED (tABIL-USE W4): +0xccb is
+                    // records[2].TYPE and the dialog painter 0x34cce draws
+                    // NOTHING for record type 2 — so "omit the line once
+                    // ready" was the vendor law, not a guess.
                     if (rem > 0)
                         txt.draw(ren, kAbilityWin.x0 + 10, kAbilityWin.y0 + 160,
                                  formatChargeLine(ap->chargeLine, rem), false,
                                  kDim);
                 }
+                // tABIL-USE (D44 item 1, docs/re/_wip_tABILUSE.md W4/W6): the
+                // fire face is SUPPRESSED while the ability charges. The
+                // VENDOR draws it unconditionally (painter 0x34c48 takes no
+                // state operand; the only record-type write in the image is
+                // 0x37bb9, on the CHARGE-LINE record) and lets an unready fire
+                // no-op while still showing the "Done." result panel — the
+                // exact lie the user reported. The port suppresses it with the
+                // vendor's own record-type-2 "draw nothing" semantics: the
+                // SLOT IS STILL RESERVED (the vendor's record walk advances
+                // past a suppressed record all the same, 0x34ce4, and each
+                // record carries absolute coords rec+0x11/+0x13 — so Cancel
+                // does NOT slide left into the hidden Use face). The same
+                // predicate gates the hit law above.
+                const bool abilReady = ascend::ui::abilityIsReady(
+                    camp.chargeFor(ag::kPlayer),
+                    ascend::game::abilityChargeTurns(camp.abilityOf(ag::kPlayer)));
                 int bx = kAbilityWin.x0 + 10;
                 for (const auto& b : ap->buttons) {
                     const int w = txt.width(b.title, false) + 12;
-                    SDL_Rect br{bx, kAbilityWin.y1 - 40, w, 22};
-                    SDL_SetRenderDrawColor(ren, 24, 48, 96, 255);
-                    SDL_RenderFillRect(ren, &br);
-                    SDL_SetRenderDrawColor(ren, kText.r, kText.g, kText.b, 255);
-                    SDL_RenderDrawRect(ren, &br);
-                    txt.draw(ren, br.x + 6, br.y + 5, b.title, false, kText);
-                    bx += w + 10;
+                    if (ascend::ui::abilityFaceVisible(b, abilReady)) {
+                        SDL_Rect br{bx, kAbilityWin.y1 - 40, w, 22};
+                        SDL_SetRenderDrawColor(ren, 24, 48, 96, 255);
+                        SDL_RenderFillRect(ren, &br);
+                        SDL_SetRenderDrawColor(ren, kText.r, kText.g, kText.b,
+                                               255);
+                        SDL_RenderDrawRect(ren, &br);
+                        txt.draw(ren, br.x + 6, br.y + 5, b.title, false, kText);
+                    }
+                    bx += w + 10;  // slot advances even when suppressed
                 }
             }
         }
