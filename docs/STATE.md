@@ -14,7 +14,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-06T18:40
+updated: 2026-12-07T10:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -233,26 +233,129 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPUSH-D43 (USER ORDER 2026-12-07: "approaching a good checkpoint to
-push... queue that soon" — tPLN2-6 LANDED 2026-12-07 (LANDED block below),
-so this push row is now the head of the queue). Procedure:
-publish_public.sh with GITHUB_USER=weylandsmith, gates green, push
---force-with-lease with the lease sha READ FROM git ls-remote (never from
-memory), verify ls-remote + fresh clone clean. What ships: the whole D43
-batch (ship orbit model, system screen x6, planet screen x6, research x3) +
-warning fixes + commit-message law, ~21 commits since a7f3861. AFTER the
-push lands, rewrite this NEXT block to name the next queued row, preserving
-the preserved-text block below. Commit subjects human-readable per
-TASK_CONTRACT step (e).
---- preserved next row (do not lose): after the push, the remaining queue is
-(1) tADJ-AI-ONSET census (demoted below Automate by the old ordering note;
-Automate has now landed), (2) SEAM G3 (lane+0x23 bit0 clear site,
-OQ-SYSSCR D43-4 round 3 residue), (3) tSYS2-BG BG-2/BG-3 background-art
-residues, (4) OQ-PLNSCR named seams: SEAM A1 (0x49d2c internals) + the
-popup-text seams named in the OQ-PLNSCR item-6 block (colour-word table
-0x56/0x57/0x58 runtime strings). None is a USER-VISIBLE dead control any
-more — all eighteen D43 user-defect items are now closed at measurement
-(system 1-6, planet 1-6, research 1-3).
+NEXT tWARN-PUSH5 (the five compile warnings THIS push shipped — the direct
+successor to the user's own defect report f92c7840 "fix three compile
+warnings reported by the user from the pushed build", and the push row that
+preceded this one is DONE: public main = 84af3ef, 2026-12-07). A fresh clone
+of public main builds clean of ERRORS but emits exactly 5 warnings
+(cmake Debug -j4, /tmp/tpush5_clone_build.log), all in test files that
+shipped in THIS batch:
+  rewrite/tests/test_abandon_tpln2.cpp:135:34, 152:34, 180:34, 187:34
+    -Wsign-compare 'int' vs 'long unsigned int'/'const size_t'. MEASURED
+    DIRECTION (do not re-derive): Campaign::builtItemCount returns **int**
+    (rewrite/src/game/campaign.h:651) while the test's local is declared
+    `const size_t before` (declarations at 130/149/178; the four comparisons
+    are at 135/152/180/187 — 152 and 180 compare the const lvalue, 135 and 187
+    compare `before - 1` which is a non-const prvalue, hence the two wording
+    variants of the same warning), so
+    `CHECK(c.builtItemCount(star) == before - 1)` converts the signed return
+    to UNSIGNED. ROOT CAUSE = the test's declaration, not the API: change the
+    local to `const int before` (the count is a count; the API is int and is
+    not this row's business) and apply that ONE law at all four sites. Do NOT
+    silence with a cast at each comparison.
+  rewrite/tests/test_automate_tpln26.cpp:246:15 -Wunused-variable
+    'usedBefore' (the pre-order pop reading is taken then never compared;
+    the comment above it says "measured pre-order below").
+FIX THE ROOT CAUSE, NOT THE SYMPTOM: for usedBefore decide whether the pin
+was MEANT to assert the queued-35 UPOP charge (0x38e16: +UPOP(35)=1 while
+BYTE[+0x54]==35 — the comment says so) and if so ADD the comparison the
+comment promises (a real pin; cite 0x38e16 from docs/re/_wip_tPLN26.md), or
+delete the dead local if that law is already pinned elsewhere in the file.
+Rebuild the clone to prove 0 warnings, keep the suite at
+838/0 with data. Do NOT touch game/. ORDERING RATIONALE: it is the smallest
+honest row, it is a defect the public repo received today from this push,
+and the user reads the public repo to judge progress — a build that emits
+warnings on their machine is the visible surface. It also cannot be
+parallelised with an RE row because it touches the same two test files the
+next planet rows would extend.
+--- preserved queue (do not lose; item 1 of the OLD preserved queue,
+tADJ-AI-ONSET, is CLOSED-AS-NEGATIVE — STATE.md "ALSO LANDED SAME COMMIT:
+tADJ-AI-ONSET closed-as-NEGATIVE", full-corpus profile 232 dirs / 68
+turn-transitions, the 134 arm-item adds are scenario RELOADS not builds, arm-A
+threshold 18 stays on disasm 0x3fa58/0x3fa66 + W3 pins, docs/re/_wip_tADJAI.md
+W5.0/W5.1 — do NOT re-run it). After tWARN-PUSH5 the queue is:
+(1) SEAM G3 — lane+0x23 bit0 CLEAR site (OQ-SYSSCR D43-4 round-3 residue):
+    the red-flag WRITER is measured (0x247f7 inside ship-in-lane fn 0x2446c
+    sets lane+0x23|=1 and starA/B+0x18|=1) and the COLOUR law is read exact
+    (0x29bb0..0x29c95: mode 0 && BYTE[lane+0x23]&1 -> RED 0x70+(c>>1)), but
+    the site that ever CLEARS bit0 has never been found, so the port cannot
+    say when a lane stops drawing red. Search the whole image for read-
+    modify-write forms on +0x23 (and, per the round-2 finding, on the
+    item-list field +0x1f which is the DRAW-side colour flag written only
+    at 0x1c9c7/0x1c9e1 by updater fn 0x1bfa4 as a DEPTH test — the two are
+    different bits in different records and round 3 must not conflate them).
+    If no clear site exists image-wide, that is a legitimate honest negative:
+    record it as "bit0 is sticky for the life of the session" with the
+    whole-image search as the evidence and the row stays OPEN on the residue.
+(2) tSYS2-BG BG-2/BG-3 background-art residues. (3) OQ-PLNSCR named seams:
+SEAM A1 (0x49d2c internals) + the popup-text seams named in the OQ-PLNSCR
+item-6 block (colour-word table 0x56/0x57/0x58 runtime strings). None is a
+USER-VISIBLE dead control any more — all eighteen D43 user-defect items are
+now closed at measurement (system 1-6, planet 1-6, research 1-3).
+LANDED tPUSH5 2026-12-07 (D43 PUSH GATE: PUBLIC main a7f3861 -> 84af3ef,
+39 COMMITS SHIPPED; law docs/re/_wip_tPUSH5.md; NO OQ ROW MOVED — strict-close,
+a push ships code and measures nothing; open=[OQ-016, OQ-019] unchanged).
+SITTING CHECK: work/r1/playcap/live-timeline.jsonl mtime 2026-12-06 21:04 is
+OLDER than the last commit (2026-12-07 08:39) = the rig recording, NOT a new
+sitting; no r1_t85g_sitting.py re-run owed; assignment stood.
+PUSH (per the D42 law, every leg measured): lease sha READ FROM
+`git ls-remote` = a7f38613abfd0ef2eea7a67a2b54240b3b7378ff (identical to the
+tPUSH4 post-push record — remote unmoved since 2026-12-04); set-url origin
+BEFORE fetch (t389 trap); fetch -> FETCH_HEAD == lease == merge-base =>
+FAST_FORWARD, foreign commits 0, tree deletions vs remote 0 (95 added / 39
+modified); `--force-with-lease=main:a7f3861...` -> PUSH_EXIT=0; POST-PUSH
+ls-remote == 84af3effb23eba96d0d1219a0453520098c3b6ed == export tip;
+throwaway GIT_ASKPASS reading ~/.config/gh-pub-token DELETED + verified
+absent (token never in argv/URL/config). EXPORT x3 (publish_public.sh
+GITHUB_USER=weylandsmith): final /tmp/pubpush-tpush5c "OK: vendor-free
+history, 10974 objects, 11M .git, tree intact", 954 commits, identity
+uniform weylandsmith@users.noreply.github.com / "Weyland Smith" (1 value
+each), vendor paths in ls-files 0. FRESH CLONE FROM GITHUB: tip 84af3ef,
+954 commits, `diff -rq` vs the export EMPTY, cmake Debug build exit 0,
+./run_tests 838 tests / 434 skipped / 0 FAILED — a stranger with no vendor
+data builds and passes public main today (with-data total identical:
+838 == 838, 434 skips = the guarded subset).
+THE VERIFY LEG CAUGHT A NEW GUARD CLASS (5th occurrence of the data-less
+family, 1st of the MISORDERED/UNCLASSIFIED kind — docs/re/_wip_tPUSH5.md
+P3): export #1 ABORTED (exit 134) instead of skipping. stdout is
+BLOCK-BUFFERED so the last name printed is NOT the aborter — re-run under
+`stdbuf -o0` to name it. Culprit test_bgstars_tsys2bg.cpp::bgstars_law_tsys2bg:
+its REQUIRE_DATA() sat on the line AFTER
+`makeCampaignForDemolish(202)` (test_campaign.cpp:78 -> tables(), aborts
+without the corpus) — a guard after the call that dies is not a guard. Fixing
+it exposed a SECOND offender in the same file, bgstars_cull_law_tsys2bg, with
+NO guard at all. WHY THE DRIFT ALARM SAW NEITHER (MEASURED by loading
+scripts/tGUARD_census.py and running its regexes against the original file):
+DATA_SIG match = False, LOADER_SIG = True — the file reaches the corpus PURELY
+through the shim, never naming kRepo/extracted//a media extension, so
+`if not DATA_SIG.search(src): continue` classified the whole FILE as
+non-data-reading and BOTH checks skipped it. The census is also INFORMATIONAL
+(no tGUARD reference in gate.sh), so the export's data-less suite run is the
+ONLY enforcement of this class — that leg is load-bearing, keep it.
+HARNESS WORK (so this stops costing one export cycle per offender):
+scripts/tPUSH5_find_dataless_aborters.py runs all 838 test names in separate
+processes through the runner's t295 substring filter, turning "first crash"
+into a complete census in ONE pass. Its first run found exactly the two
+offenders plus ONE FALSE POSITIVE (scroll_clamp_wired_painter_tRS_SC) caused
+by the harness's own cwd — source-grepping pins resolve "src/ui/ui.cpp"
+relative to cwd and gate.sh runs run_tests from the REPO ROOT, so the census
+now defaults to cwd=build/.. (argv[3] override); re-run on the shipped export:
+"ran 838 tests individually; 0 non-skip non-pass". tGUARD_census.py gains
+misordered_guards() (a guard that runs after a data-loading call:
+makeCampaign*/tables()/load[A-Z]*/DipFile/.load(/.loadFromFile() — POSITIVE
+CONTROL: names test_bgstars_tsys2bg.cpp::bgstars_law_tsys2bg against the
+unfixed copy, 0 hits on the fixed tree) and the DATA_READING =
+DATA_SIG|LOADER_SIG classifier (80 -> 81 data-reading files; the newly-listed
+test_speciesportrait_t441.cpp passes data-less and stays in the informational
+backlog — per the standing law only MEASURED failures get guards, blanket
+guarding would skip ~300 data-less-passing tests). FIX COMMITS 0dbf7dc3
+(bgstars_law guard + misordered_guards) and ad7e3c42 (bgstars_cull guard +
+DATA_READING + the census runner); both are IN the pushed history and the
+fixed scripts ship. Working repo with-data suite 838/0; final gate
+GATE_EXIT=0; ledger_audit OK (rows=20 closed=18 open=[OQ-016, OQ-019]).
+OPENED BY THIS ITERATION: the 5 fresh compile warnings the pushed build
+emits = NEXT ACTION tWARN-PUSH5 above.
+
 LANDED tPLN2-6 2026-12-07 (D43 PLANET ITEM 6: THE PLANET POPUP "AUTOMATE"
 BUTTON — CLOSED AT MEASUREMENT + PORTED; law docs/re/_wip_tPLN26.md A1..A17;
 ledger OQ-PLNSCR item 6 CLOSED, row stays OPEN on SEAM A1 + popup-text
