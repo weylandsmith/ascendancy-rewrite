@@ -1405,3 +1405,74 @@ PARK OVERRIDE: tADJ-AI-ONSET (AI orbital-threshold onset census) is an
 OFFLINE nicety on an already-honest negative; it is DEMOTED below all D43
 rows per the standing rule that user-reported defects outrank offline
 census work. It stays queued, not cancelled.
+
+## D44 — PLAYTEST 7 NOTES + STATE.MD ROTATION LANDED (USER, 2026-12-07, file scratchpad/t575-build-notes.txt)
+
+> General:
+> 
+> 1. The special ability screen shouldn't expose a "use" button while the ability is charging (IE, when it's not available to use).
+> 2. There is no event popup the next day after the using the Chamachies special ability, notifying that the reasearch is done.
+> 
+> System screen:
+> The system screen is an improvement in some ways - the sun is in the middle of the system, and the planets rotate around it. It still needs some work though:
+> 1. The planets have no art
+> 2. When hovering over any object in the system, there should be some popup text with some information about that object - for example "Planet Highbeam IV/Owned by Minions" (two lines), "Sun Highbeam", "Planet Highbeam II" (no ownership text if it's not owned), "Star Lane", "Red Link"
+> 3. There are what appears to be two lines drawn for star lanes or red links, but the star lanes themselves are not present, and there's nothing at the end of the lines for me to click on.
+> 4. When I click the planet in the object list on the right, it doesn't take me anywhere, but all the button art on the right disappears.
+> 5. The art in the background behind the system isn't all there - there should be pictures of galaxies, nebulae, etc. The stars that are drawn do appear (at a glance) to behave correctly with respect to the camera controls, though.
+> 6. When selecting a project on an orbital square, the "ship" option is still displaying the art for Orbital Missile Base, not a picture of a ship.
+> 
+> Ship builder screen - this needs all the work. Let's kick off a loop series to map this one out - UI, framing, art, buttons, etc. In its present form, there's no way for me to select a hull type, and I suspect there would be no way for me to place modules on the ship even if I could select a hull type. Some of the buttons in the upper right are displaying the right art, but the dropdowns presented when they're clicked are displaying modules I haven't reasearched yet.
+> 
+
+HANDLED BEFORE RECORDING: the five compile warnings in the same file
+(test_abandon_tpln2 sign-compare x4, test_automate_tpln26 unused usedBefore)
+were fixed directly (commit a67bb6aa; the unusedBefore became a REAL assertion
+pinning the queued-35 UPOP charge while BYTE[+0x54]==35 — the test header
+claimed the law but never checked it). Build zero-warning, suite 838/0.
+
+STATE ROTATION LANDED SAME DAY (it576, per user order): docs/STATE.md
+921,905 -> 56,179 bytes; 109 LANDED blocks MOVED verbatim to git-tracked
+docs/LANDED-ARCHIVE.md (880,832 B); superseded NEXT prose deleted (git
+history is the archive); TASK_CONTRACT step (c) amended; gate.sh fails over
+250 KB with scripts/rotate_landed.py --keep 10 + verify_rotation.py (move-not-
+delete proof).
+
+NEW DEFECT QUEUE (D44, user-law authoritative; ordering below):
+1. tABIL-USE: the special-ability screen must NOT show a usable "Use" button
+   while the ability is CHARGING (not available). RE the vendor button state
+   (gated draw vs disabled draw — derive which).
+2. tABIL-EVENT: using the Chamachi ability completes research but NO event
+   popup arrives the next day — the research-completion notice path (tRES2-1
+   family) misses the ability-completion route. RE the vendor notice for
+   ability-triggered completion; do NOT invent a notice.
+3. tSYS2-PLANET-ART: planets on the system screen have NO ART (the row-sphere
+   law exists from tSYSSCR-8 — wire the art, per-planet identity).
+4. tSYS2-HOVER: hovering ANY system object shows popup text — witnesses given:
+   "Planet Highbeam IV / Owned by Minions" (two lines), "Sun Highbeam",
+   "Planet Highbeam II" (NO ownership line when unowned), "Star Lane",
+   "Red Link". RE the popup text law + which objects carry which lines.
+5. tSYS2-LANES: two stray lines draw (star-lane/red-link family) but the
+   LANES THEMSELVES are absent and the line ENDS have nothing clickable —
+   the lane objects + their click targets are missing, not just the paint.
+6. tSYS2-ROWCLICK: clicking a planet ROW in the right list does nothing AND
+   blanks ALL button art on the right (state corruption in the button layer —
+   reproduce first, it is a clue).
+7. tSYS2-BG2: background art incomplete — galaxies/nebulae pictures missing
+   (star behaviour under camera already correct per user).
+8. tSYS2-SHIPART (REPEAT DEFECT, second report): orbital-square "ship"
+   project STILL shows Orbital Missile Base art. Previous fix (it568) did not
+   take in the shipped build — reproduce from the pushed build FIRST; if the
+   fix was for a different surface, find the one the user sees.
+9. tSHIPYARD-PHASE (PHASE, biggest item, user: "this needs all the work...
+   kick off a loop series to map this one out — UI, framing, art, buttons"):
+   the ship design screen. Known-broken: no hull-type selection at all; module
+   placement likely absent; some upper-right buttons have correct art but
+   their dropdowns offer UNRESEARCHED modules (research-gate the option
+   lists). Derive the whole screen from RE like tSYSSCR did for the system
+   screen: window class + shape family census first, then framing, the hull
+   selector, the module grid/placement law, the research-gated option lists,
+   buttons, and the cost/stat readout. Order AFTER 1-8 (they are smaller and
+   the user hits them constantly), but it is the NEXT PHASE after them.
+STATE: push landed it575 (public now carries D43 batch, zero-warning build);
+loop healthy; STATE.md rotation landed it576.
