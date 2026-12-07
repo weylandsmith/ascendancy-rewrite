@@ -11,7 +11,46 @@ step (c); size guard: scripts/gate.sh (STATE.md over 250 KB fails the gate).
 Marker lines below are the ONLY non-block text; they live in this header so
 they can never be absorbed into a block's text.
 
+Rotations performed (newest first):
+
+2026-12-07 (tABIL-USE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place). Restored the header's "newest first" order (rotate_landed.py had been appending markers at the BOTTOM; fixed same day) and re-added the marker header line itself, which the tROTATE-1 write had dropped — rotate_landed.py refuses to run without it.
+
 2026-12-07 (tROTATE-1): moved 181 LANDED blocks out of STATE.md into this archive, rebuilt byte-verbatim after the first pass absorbed a marker line into a block tail (rotate_landed.py fixed the same day). Kept the 10 most recent in STATE.md.
+
+LANDED tPLN2-2 2026-12-06 (D43 PLANET ITEM 2: HOVER GREYS THE TILE +
+SELECTED PROJECT SHOWS ITS OUTLINE; docs/re/_wip_tPLN2-2.md T1..T8; suite
+800/0 incl. pins hover_*_tpln2 x5; mutation 3/3 CAUGHT: guard->false,
+ghost-gate placementBlock->true, empty-gate dead). THE LAW: the tile grid is
+the PLANETALLOC window TYPE 7 (vtable 0x5e1c; msg handler 0x3aa08, paint
+0x3b96c — NOT the PLSQUARE popup TYPE 14/0x5e50). MSG 7 HOVER WRITE 0x3ac02:
+hit-test 0x3a880 (orbital rect x(13,152] y(119,469] pitch 70 FIRST, else the
+surface ellipse 0x3a820 -> mask map 0x395c4) -> widget +0xac; guards: FOREIGN
+planet (world+0x57 != player) kills the hover unless mode +0xab==5
+(Create-Colony, set by parent msg-0x32 param 0xc at 0x3b600) or the cell holds
+own ship 0x17; hover FROZEN while a child popup owns (+0x35 gate 0x3abb2);
+msg 6 leave clears +0xab/+0xae. PAINT 0x3b96c PER-CELL GATES (all three
+require the cell EMPTY, item byte 0xff): (1) no-pick (+0xab==0xff) -> pal-150
+FULL-corner OUTLINE 0x3be53 + pal-150 diamond FILL 0x3c2f3 gated on checker
+0x3830c(cell,0xff)==-1 (the SAME predicate as the tile-overlay inset; fill
+colour word 0x960000 at 0x3c274 -> vertex +8 -> 0x61803); (2) pick-pending
+(prologue 0x3ba72: +0xab!=0xff AND empty AND 0x3830c(cell,pending)!=0) ->
+0x3c84c resolves lib (WORD ds:0x6fd80 = planitem; Ship 0x17 -> race lib
+ds:0x6fd60[race] rec 0) and 0x3c176..0x3c1ab BLITS THE ITEM SPRITE PLAIN — NO
+TINT PARAMETER — at the cell-top V0 anchor (same anchor as placed art); THE
+USER'S "greyed-out OUTLINE of the structure" IS THE OUTLINE-STYLE PLANITEM
+GLYPH ART ITSELF; (3) the two branches are MUTUALLY EXCLUSIVE on +0xab. THE
+t418b WHITE CLICK-DIAMOND WAS A CLICK-PINNED APPROXIMATION OF EXACTLY THIS
+HOVER LAW — replaced by planetSurfaceHover (planetview.{h,cpp}) + the paint
+block (hover-frozen-while-popup-open, pal-150 outline+fill no-pick, plain
+planitem ghost on pick); source-pins in test_tileoverlay_tpf3b retargeted
+(c.x -> hc.x, white-diamond-stays-gone pin added). SEAMS TPLN2-2a occupied-
+hover second surface 0x3c033 (ds:0x48c33+0x1500 swap, unported), TPLN2-2c
+ellipse-vs-lattice hit constants (same partition for well-formed grids),
+TPLN2-2d ship-owner hover exemption (no per-item owner in PlanetState).
+LESSON (mutation design): the RockMismatch veto leg is SEED-DEPENDENT (seed
+2024 home planet has NO empty rock cell — mutation survived the first rock-
+based test); Terraforming(36)-on-non-barren is the seed-independent veto leg
+for placementBlock-gated pins.
 
 LANDED tPLN2-1 2026-12-06 (D43 PLANET ITEM 1: THE ABANDON BUTTON WORKS;
 docs/re/_wip_tPLN2-1.md P1..P9; suite 795/0 incl. pins

@@ -135,7 +135,16 @@ def main():
         marker_list = body_lines + [marker.rstrip("\n")]
         old_blocks = ""
     else:
-        marker_list = body_lines[:first_block] + [marker.rstrip("\n")]
+        # NEWEST FIRST (the header promises it). Measured 2026-12-07
+        # (tABIL-USE): appending here put rotation #2's marker BELOW rotation
+        # #1's, i.e. oldest-first, contradicting MARKER_HEAD. Insert at the TOP
+        # of the marker list instead; markers live only in the header so this
+        # cannot touch a block's bytes (verify_rotation checks blocks only).
+        insert_at = 0
+        while insert_at < first_block and body_lines[insert_at].strip() == "":
+            insert_at += 1
+        marker_list = (body_lines[:insert_at] + [marker.rstrip("\n")]
+                       + body_lines[insert_at:first_block])
         old_blocks = "\n".join(body_lines[first_block:]).lstrip("\n")
     blocks_blob = "\n".join(move).rstrip("\n") + "\n"
     if old_blocks:
