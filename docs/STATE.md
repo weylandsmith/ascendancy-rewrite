@@ -233,46 +233,114 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tRES2-1 (D43 RESEARCH item 1, the first of the three remaining D43
-rows now that the whole D43 PLANET group is closed: "research completions
-sometimes notify NOT AT ALL and research sits idle"). ORDERING: tPLN2-5
-LANDED 2026-12-06 (LANDED block appended below) — items 1..5 of the user's
-D43 planet list are all CLOSED AT MEASUREMENT, so the queue advances to the
-D43 research group in the user's own order: tRES2-1 completion notices +
-idle research, then tRES2-2 (tree connector lines vanish as circles scroll
-off + spurious straight-down lines touching circle tops), then tRES2-3 (the
-CHAMACHI ability "finish current project in one day" does not work). Only
-after ALL D43 rows comes the demoted tADJ-AI-ONSET census. Automate-button
-model (governor-set order 0x3da8e mapped in _wip_tPLN2-1 P3b) and seam G3
-(lane+0x23 bit0 clear site) + tSYS2-BG seams BG-2/BG-3 stay SECONDARY.
+NEXT tRES2-2 (D43 RESEARCH item 2: the research tree's CONNECTOR LINES vanish
+as the circles scroll off, and spurious straight-down lines appear touching
+the tops of circles). ORDERING: tRES2-1 LANDED 2026-12-06 (LANDED block
+appended below) — the research NOTICE half of the user's D43 research list is
+closed at measurement, so the queue advances in the user's own order: tRES2-2
+(tree connector-line rendering), then tRES2-3 (the CHAMACHI ability "finish
+current project in one day" does not work). Only after ALL D43 rows comes the
+demoted tADJ-AI-ONSET census. Automate-button model (governor-set order
+0x3da8e mapped in _wip_tPLN2-1 P3b) and seam G3 (lane+0x23 bit0 clear site) +
+tSYS2-BG seams BG-2/BG-3 stay SECONDARY.
 THE TASK:
-(a) REPRODUCE the defect in the port first: the existing notice path is
-    test_resevent_tresevent.cpp + the tRESEARCH-EVENT notice path in
-    rewrite/src/game (grep the completion->notice edge). Find the case where
-    a tech completes and NO notice fires, and the case where the queue then
-    sits idle (no auto-next / no pending-project re-arm after completion).
-    Reproduce with a deterministic scenario script, not a playthrough.
-(b) RE THE VENDOR LAW for both halves: the completion notify path (start
-    from the research-completion writer — grep the tech-completion site in
-    work/r331_disasm.txt for the popup/message sender) and what the vendor
-    does with the research queue when it empties (does it auto-select, or
-    does it leave the queue empty and only repaint?). Cite addresses.
-(c) PORT + PIN: fix the notice edge and the idle edge, pin with tests,
-    mutation-proof the pins, keep the suite green (813 baseline).
-DO NOT re-litigate D43 system-screen items 1-6, tPLN2-1/2/3/4/5 (closed; law
-docs docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md,
-docs/re/_wip_tPLN2-{1,2,3,4,5}.md). DO NOT re-read the dig gate (tPLN2-4
-closed: rule C skips items > 30 at 0x384e0, rule D 0x38519 is the ruins gate
-and runs on ring slots too, ring byte0 == 1 5790/5790, pins
-test_diggate_tpln24). DO NOT re-run tPLN24_dig_offer.py (it reproduces the
-census). DO NOT re-trace the ship-design chain (tPLN2-5 closed: arm 0x3b44a
-cmp 0x17 after checker 0x3830c, tail 0x3b4ab msg 0x34, handler 0x3b80d opens
-"SHIPDESSCREEN", cell-less leg 0x3b3d6 never arms, w+0xb0 written at exactly
-0x3b324/0x3b453/0x3b871).
+(a) MEASURE THE VENDOR LINE LAW FIRST. The research tree drawer draws a line
+    per prereq edge. Start from the tree draw fn family: grep
+    work/r331_disasm.txt for the callers of the line primitive 0x5bf71 (the
+    stalk/line family, 10 callers surveyed in D43-4 — the 0x1a5xx/0x1b3xx/
+    0x1e3xx family passes colour from item fields) and for the restree-record
+    base walker (restree record stride 0x4b, prereq list is the trailing
+    255-terminated column, restree.txt). Establish: what CLIPS a line (is the
+    clip the CIRCLE'S rect, the node's visible rect, or the window clip?),
+    and what makes a line go STRAIGHT DOWN (a prereq whose x is equal/clamped?
+    a default/fallback endpoint when the target node is off-screen?). Cite
+    addresses for both halves.
+(b) COMPARE against the port's tree renderer (rewrite/src/ui/researchview.cpp
+    — the tSYSSCR-12 resNodeFrame chain already lives there, and
+    docs/re/research.md holds the node/frame law) and name the divergence
+    precisely before editing.
+(c) PORT + PIN: fix the clip/endpoint law, pin with tests (line endpoints +
+    the clip predicate, computed not screenshotted), mutation-proof the pins
+    (scripts/tRES22_mutate.py pattern = scripts/tRES21_mutate.py), keep the
+    suite green (817 baseline).
+DO NOT re-litigate tRES2-1 (closed: notices event00/event21/event22 + the
+EVENTWIN button/goto law; law docs/re/_wip_tRES2-1.md T1..T11; pins
+test_researchnotice_tres21.cpp; mutation 5/5). DO NOT re-measure the ring-post
+census (19 sites, in _wip_tRES2-1.md T6) or the event-flag dword (ds:0x10ba4
+== 0 in 317/317 saves, scripts/tRES21_eventflag.py). DO NOT re-litigate
+tPLN2-1/2/3/4/5 or D43 system-screen items 1-6.
 SITTING CHECK (do first): tail-scan work/r1/playcap/live-timeline.jsonl
 filtered by CAPTURE DATE (lesson S-3) — if max(turn) rows dated AFTER the
 last banked sitting exceed ring max 1086 or a USER: line appears, re-run
 scripts/r1_t85g_sitting.py and that outranks this assignment.
+
+LANDED tRES2-1 2026-12-06 (D43 RESEARCH ITEM 1: COMPLETIONS NOTIFY NOT AT
+ALL + RESEARCH SITS IDLE — CLOSED AT MEASUREMENT + PORTED; law
+docs/re/_wip_tRES2-1.md T1..T11; suite 813->817/0 incl. pins
+test_researchnotice_tres21.cpp x4; mutation 5/5 CAUGHT
+scripts/tRES21_mutate.py md5-verified restore; both binaries build clean).
+THE REPORTED "SITS IDLE" HALF IS NOT A DEFECT: the vendor leaves the human
+research queue EMPTY after a completion (target word := 0xffff at 0x46c67, no
+re-pick; the picker 0x40018 runs for the player row only when ds:0x10ba4 != 0
+OR DAT_0x764ae == -1, and ds:0x10ba4 == 0 in 317/317 banked saves —
+scripts/tRES21_eventflag.py, which also reads the human target word
+0x76492[0] = 0xffff in 81/317 and a live row in 236/317). The first hypothesis
+this iteration (that the port's idle leg early-continue starved an armed row)
+was REFUTED by re-reading 0x46bb9/0x46bcb and is recorded as such in
+_wip_tRES2-1.md T1. WHAT WAS ACTUALLY BROKEN — three things, all measured:
+(1) THE RUINS-DISCOVERY NOTICE NEVER SHOWED. FUN_00046e84 (free-tech grant,
+    sole caller 0x39173 = the Xeno Dig completion tail) posts ring topic 0x16
+    at 0x46f8e (eax 0x7a35c, ebx = picked row, ecx = the dig planet record the
+    caller stashes at 0x39162 and the callee saves at 0x46e98), player-gated
+    0x46f71/0x46f77 cmp BYTE ds:0x7458e, text = help.txt 2533..2551 event22
+    "%s Science Report: Excavation and analysis of ruins on %s has led to the
+    discovery of %s!" (Go^to^Research msg 1 + OK msg 0). The port posted
+    "granted free tech <name>" with topic=-1/star=-1 and the ui drain admits
+    only star>=0 || topic>=0 => NO MODAL EVER. THE PORT COMMENT "vendor event
+    text unrecovered" IS REFUTED — the text is in extracted/ascend00/help.txt.
+    PORT: freeTechGrantFor(owner, digStar=-1) posts topic 22 + event22 text +
+    star = the dig star.
+(2) THE FIRST-SHIP-READY NOTICE DID NOT EXIST. FUN_0x46cac runs at 0x46c96
+    after EVERY player completion (inside the 0x46c80 player gate): once-ever
+    latch on state dword +0x1d6e (test 0x46cb2, set 0xffffffff at 0x46cdf
+    AFTER the post), gate FUN_0x46cf0 returns -1 only when ALL FOUR ownership
+    dwords [rec+0x47]/+0x92/+0xdd/+0x128 (restree stride 0x4b => ROWS 0..3 =
+    Orbital Structures, Interplanetary Exploration, Tonklin Diary, Spacetime
+    Surfing — exactly the "generators, engines, and star lane drives" set
+    event21's own text names, restree.txt rows 0..3) carry bit 1<<race; posts
+    0x46cda topic 0x15 ebx=ecx=0 (help.txt 2935..2950, ONE button OK). PORT:
+    Campaign::maybePostFirstShipNotice from the player-only completion leg.
+(3) THE EVENTWIN BUTTON/GOTO LAW. Pump FUN_0x55ae8 arms edi = goto msg type
+    (0 = none; 0x55d9c test ebx,ebx / je skips it): topic 0 -> 0x14 (0x55bae)
+    RESEARCH; topic 22 -> 0x14 via 0x55d12 cmp ecx,0x16 WHOSE FLAGS SURVIVE
+    THE UNCONDITIONAL jmp 0x55d69 into je 0x55bae (an earlier read of this
+    iteration called this "no goto" — CORRECTED by re-reading the flag
+    fall-through, and the correction is self-consistent with help.txt: event22
+    HAS a Go^to^Research button, event21 has only OK); topic 21 falls through
+    to 0x55d69 with edi=0 = NO GOTO; topics 1/2/15/16/17/18 -> 0x11 PLANET;
+    23 -> 0xd; 25 -> 0x14. The port titled the left button "Go to Research"
+    for topic 0 ONLY and routed every other topic to the planet view — so a
+    topic-22 notice showed "Go to Planet" and a topic-21 notice a DEAD button
+    (star -1). PORT: ui/layout.h noticeButtons(topic)/noticeGoto(topic)
+    consumed by ui.cpp (the tRESEVENT wiring pin was reseated to grep the
+    layout.h home — the law moved, the assertion did not weaken).
+RING-POST CENSUS (all 19 call 0x55a60 sites, edx = topic): 390f7 0x19,
+39136 1, 393a4 0xf, 3a492 0xd, 3e763 0xb, 3e815 0x18, 3e9ee 0x17, 41c17 0x10,
+44823 2, 4612a 0x14, 46233 9, 46c8f 0, 46cda 0x15, 46f8e 0x16, 499e0 0x10,
+49cce 0x12, 4b8d3 0xc, 55ef7 0x13, 55fb6 0x13. PORTED TOPICS: 0, 1, 0x15,
+0x16. THE OTHER 11 TOPICS ARE AN UNPORTED-NOTICE ROW OF WORK, NOT PART OF
+D43 — named so the next session does not re-derive it. EVENT-RING ABI
+(0x55a60 post / 0x55ae8 pump): entry stride 10 at +0x475e (word topic, dword
+payload, dword aux), count +0x475a, cursor +0x475c, cap 0x20; guard
+ds:0x10ba4 == -1 DROPS every event (writer 0x2132b only when config string
+0x94f exists; game/ascend.cfg is 12 zero bytes, and the dword is 0 in 317/317
+saves -> events are LIVE in real play, so the port's silence was a port gap,
+not a vendor-quiet state). NAMED SEAMS: event22's race word uses the port's
+standing "player" placeholder (same seam as event00/event25 — the core holds
+no species roster) and its planet word is formatted from the dig star via
+colonisedOrbit() rather than a planet-record pointer; event21's help block is
+TWO blocks (text + newpage + text) joined with the '@' paragraph DSL into one
+modal instead of paging.
 
 LANDED tPLN2-5 2026-12-06 (D43 PLANET ITEM 5: THE SHIP PICK OPENS THE SHIP
 DESIGN SCREEN — CLOSED AT MEASUREMENT + PORTED; docs/re/_wip_tPLN2-5.md

@@ -2337,3 +2337,71 @@ witness of the opened screen yet (geometry from windows.txt + t253 witness).
 ROW STAYS OPEN on the Automate button (no governor-set
 order model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams
 named above.
+
+## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06)
+D43 ITEM 1 "COMPLETIONS SOMETIMES NOTIFY NOT AT ALL, AND RESEARCH THEN SITS
+IDLE" CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06
+(docs/re/_wip_tRES2-1.md T1..T11). THE DEFECT WAS NOT THE IDLE QUEUE: the
+idle leg is vendor law — completion sets the target word to 0xffff at
+0x46c67 with NO re-pick for the human (the picker 0x40018 runs for the player
+row only when ds:0x10ba4 != 0 OR DAT_0x764ae == -1, and ds:0x10ba4 == 0 in
+317/317 banked saves, scripts/tRES21_eventflag.py), so the queue staying
+empty until the player clicks a disk is FAITHFUL. The reported silence was TWO
+NOTICES THE PORT NEVER POSTED, plus a third defect that would have hidden any
+notice that did post:
+(1) RUINS-DISCOVERY GRANT NOTICE. FUN_00046e84 (free-tech grant, sole caller
+    0x39173 = the Xeno Dig completion tail) posts RING TOPIC 0x16 at 0x46f8e
+    (eax 0x7a35c, ebx = picked row, ecx = the dig PLANET RECORD — caller
+    stashes esi in ebx at 0x39162, callee saves it 0x46e98, posts it 0x46f8e),
+    PLAYER-GATED 0x46f71/0x46f77 cmp BYTE ds:0x7458e. Text = help.txt
+    2533..2551 event22 "%s Science Report: Excavation and analysis of ruins on
+    %s has led to the discovery of %s!" buttons Go^to^Research(msg 1)+OK(0).
+    The port posted "granted free tech <name>" with topic=-1/star=-1 and the
+    ui drain admits only star>=0 || topic>=0 => NO MODAL EVER. The old port
+    comment "vendor event text unrecovered" is REFUTED — the text is in
+    extracted/ascend00/help.txt. PORT: freeTechGrantFor(owner, digStar) posts
+    topic 22 + event22 text + star = the dig star.
+(2) FIRST-SHIP-READY NOTICE (topic 0x15 = help.txt 2935..2950 event21, ONE
+    button OK). FUN_0x46cac is called at 0x46c96 after EVERY player research
+    completion (inside the 0x46c80 player gate): once-ever latch on state
+    dword +0x1d6e (test 0x46cb2, set 0xffffffff 0x46cdf AFTER the post), gate
+    FUN_0x46cf0 returns -1 only when ALL FOUR ownership dwords [rec+0x47],
+    +0x92, +0xdd, +0x128 (restree stride 0x4b => ROWS 0,1,2,3 = Orbital
+    Structures / Interplanetary Exploration / Tonklin Diary / Spacetime
+    Surfing — exactly the "generators, engines, and star lane drives" set
+    event21's own text names) carry bit 1<<race; post 0x46cda edx=0x15,
+    ebx=ecx=0 (no planet payload). THE PORT HAD NO EQUIVALENT AT ALL.
+    PORT: Campaign::maybePostFirstShipNotice called from the player-only
+    completion leg.
+(3) EVENTWIN BUTTON/GOTO LAW (pump FUN_0x55ae8, edi = goto msg type, 0 = none,
+    0x55d9c test ebx,ebx/je skips it): topic 0 -> 0x14 (0x55bae) RESEARCH;
+    topic 22 -> 0x14 via 0x55d12 cmp ecx,0x16 WHOSE FLAGS SURVIVE THE
+    UNCONDITIONAL jmp 0x55d69 into je 0x55bae; topic 21 falls through to
+    0x55d69 with edi=0 = NO GOTO (which is why event21's help block has only
+    an OK button); topics 1/2/15/16/17/18 -> 0x11 PLANET. The port titled the
+    left button "Go to Research" for topic 0 ONLY and sent every other topic
+    to the planet view — a DEAD button for topics 21/22 (star -1). PORT:
+    ui/layout.h noticeButtons(topic)/noticeGoto(topic), consumed by ui.cpp.
+PINS tests/test_researchnotice_tres21.cpp x4 (visible topic-22 grant notice
+with event22 text + dig star; AI grant posts nothing 0x46f77; event21 fires
+exactly once on the 4th drive row, NOT on three of four (0x46cf0 all-four
+gate), never re-posts (0x1d6e latch); the button/goto table incl. the static
+EVENTWIN wells windows.txt 2204..2233). SUITE 817/0 (813 baseline + 4; one
+pre-existing wiring pin reseated — it grepped ui.cpp for the button literal,
+which now lives in layout.h). MUTATION 5/5 CAUGHT (scripts/tRES21_mutate.py:
+M1 grant notice invisible again = the defect, M2 first-ship call removed =
+the defect, M3 all-four gate weakened to any-one, M4 latch removed, M5
+button/goto law reverted; md5-verified restore). RING-POST CENSUS (all 19
+call 0x55a60 sites, edx=topic): 390f7 0x19, 39136 1, 393a4 0xf, 3a492 0xd,
+3e763 0xb, 3e815 0x18, 3e9ee 0x17, 41c17 0x10, 44823 2, 4612a 0x14, 46233 9,
+46c8f 0, 46cda 0x15, 46f8e 0x16, 499e0 0x10, 49cce 0x12, 4b8d3 0xc, 55ef7
+0x13, 55fb6 0x13 — ported: 0, 1, 0x15, 0x16; the other 11 topics are a
+SEPARATE unported-notice row, NOT this one. NAMED SEAMS (unchanged scope):
+event22's race word uses the port's standing "player" placeholder (same seam
+as event00/event25 — no species roster in the core) and its planet word is
+formatted from the dig star via colonisedOrbit() rather than a planet-record
+pointer; event21's help block is TWO blocks (text + newpage + text) joined
+with the '@' paragraph DSL into one modal instead of paging. ROW STAYS OPEN
+on D43 research item 2 (tree connector lines vanish as circles scroll off +
+spurious straight-down lines touching circle tops) and item 3 (the CHAMACHI
+ability "finish current project in one day" does not work).
