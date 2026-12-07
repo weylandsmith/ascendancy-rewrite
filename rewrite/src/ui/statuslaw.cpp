@@ -16,6 +16,9 @@ bool screenKnown(int screen) {
         case kScreenPlanet:   // t406 PLANETALLOC (opener = status row click)
         case kScreenSystemView:  // t410 the System Display (opener = map star
                                  // click, t338 measured; STATE "1 16" x20)
+        case kScreenShipDesign:  // tPLN2-5 SHIPDESSCREEN STATE "1 8" (opener
+                                 // = the planet build-list Ship pick, vendor
+                                 // msg-52 0x3b80d; docs/re/_wip_tPLN2-5.md)
             return true;
         default:
             return false;  // 13 NEGSCREEN (t409 seam), 0 title, ...: no chrome
@@ -80,6 +83,9 @@ const char* screenName(int screen) {
     // t410: state 17's help.txt name verbatim ("Planet Display", ln1501-7)
     // so the Escape-chain log line names the screen instead of "?".
     if (screen == kScreenPlanet) return "Planet Display";
+    // tPLN2-5: SHIPDESSCREEN has no TEXTITEM either; the name is help.txt
+    // ln809 "Ship Design Screen" verbatim (the window-open log names it).
+    if (screen == kScreenShipDesign) return "Ship Design Screen";
     const char* t = screenTitle(screen);
     return *t ? t : "?";
 }

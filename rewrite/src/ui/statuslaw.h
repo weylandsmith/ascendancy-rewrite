@@ -59,6 +59,12 @@ enum Screen : int {
     // star-pip click). No rail button targets it either — the opener is the
     // star click on the map (planet.txt info00 route 1).
     kScreenSystemView = 16,
+    // tPLN2-5 (D43 item 5): SHIPDESSCREEN windows.txt ln867 TYPE 8 STATE
+    // "1 8" rect 7,114-476,472, TYPE-100 STATENUMBER 8 art DATA\8SHIPDES.SHP
+    // (ln 862-864). NO rail button targets it (STATE census t405); the ONLY
+    // in-game opener is the planet build-list Ship pick (vendor msg-52
+    // handler 0x3b80d, docs/re/_wip_tPLN2-5.md T6/T9).
+    kScreenShipDesign = 8,
 };
 
 // True iff the port renders chrome for `screen` (the known set). Presses

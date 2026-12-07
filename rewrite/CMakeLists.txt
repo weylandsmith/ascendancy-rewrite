@@ -81,6 +81,7 @@ add_library(ascend_ui STATIC
   src/ui/planetwin.cpp
   src/ui/planetstrip.cpp
   src/ui/projbox.cpp
+  src/ui/shipdesign.cpp
   src/ui/indpopups.cpp
   src/ui/ui.cpp
   src/ui/audio.cpp
@@ -170,6 +171,8 @@ add_executable(run_tests
   tests/test_abandon_tpln2.cpp
   tests/test_hover_tpln2.cpp
   tests/test_diggate_tpln24.cpp
+  tests/test_shipbuilder_t5.cpp
+  tests/test_tpln25_wiring_t5.cpp
   tests/test_poplayout_tPOPUPLAYOUT.cpp
   tests/test_homeplanets_tpld1.cpp
   tests/test_species_pick_tspec1.cpp
@@ -261,6 +264,7 @@ add_executable(run_tests
   src/ui/planetwin.cpp
   src/ui/planetstrip.cpp
   src/ui/projbox.cpp
+  src/ui/shipdesign.cpp
   src/ui/indpopups.cpp
 )
 target_link_libraries(run_tests PRIVATE ascend_core ascend_ui)

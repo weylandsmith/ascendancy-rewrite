@@ -233,49 +233,84 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tPLN2-5 (D43 planet item 5, the user's last open planet-screen defect:
-"choosing Ship from the planet build list must open the SHIPBUILDER screen").
-ORDERING: tPLN2-4 LANDED 2026-12-06 (LANDED block below) — the Xeno Dig is
-offered ONLY on a ruins surface cell and refused on every ring slot, pinned
-808/0, mutation 4/4. Item 5 is the LAST item in the USER'S OWN D43 PLANET
-ORDER, so it goes next; then the D43 research group tRES2-1..3 (research
-completion notices, tree connector lines, Chamachi ability) and only after
-all D43 rows the demoted tADJ-AI-ONSET census. Automate-button model
-(governor-set order 0x3da8e mapped in _wip_tPLN2-1 P3b) stays a SMALL
-follow-on candidate; seam G3 (lane+0x23 bit0 clear site) and tSYS2-BG seams
-BG-2/BG-3 remain SECONDARY (named, no user-visible defect).
+NEXT tRES2-1 (D43 RESEARCH item 1, the first of the three remaining D43
+rows now that the whole D43 PLANET group is closed: "research completions
+sometimes notify NOT AT ALL and research sits idle"). ORDERING: tPLN2-5
+LANDED 2026-12-06 (LANDED block appended below) — items 1..5 of the user's
+D43 planet list are all CLOSED AT MEASUREMENT, so the queue advances to the
+D43 research group in the user's own order: tRES2-1 completion notices +
+idle research, then tRES2-2 (tree connector lines vanish as circles scroll
+off + spurious straight-down lines touching circle tops), then tRES2-3 (the
+CHAMACHI ability "finish current project in one day" does not work). Only
+after ALL D43 rows comes the demoted tADJ-AI-ONSET census. Automate-button
+model (governor-set order 0x3da8e mapped in _wip_tPLN2-1 P3b) and seam G3
+(lane+0x23 bit0 clear site) + tSYS2-BG seams BG-2/BG-3 stay SECONDARY.
 THE TASK:
-(a) RE the vendor's SHIP-PICK PATH in the planet build popup: the item-23
-    legs already banked are the LIST leg (0x38422 0x39a9c revoke, tPF-6a F6)
-    and the CELL-ARM leg 0x3b44a..0x3b464 (pick item 0x17 -> WORD[widget+0xb0]
-    := WORD[widget+0xae] the armed cell, THEN 0x38840 cmd2 — i.e. the vendor
-    stores a CELL, it does not open a builder there). FIND what the vendor
-    does when the player picks item 23 with NO cell armed: candidate sites
-    fn 0x3d2fe popup dispatch (0x3d343..0x3d377 map banked tPLN2-1 P4) has no
-    ship leg, so the SHIPBUILDER open is likely a msg-0x1c02/0x1c01 LIST-ROW
-    leg (0x3b3b6..0x3b4ab re-read — 0x3b3d4 flags-bit1 branch and the
-    0x3b425 armed branch are banked, the item==0x17 branch of the ROW handler
-    is NOT) or a window-open (fn 0x32fdc/0x314e8 family, windows.txt SHIPBUILD
-    window name). Trace: grep 0x3b3b6..0x3b4ab for cmp dl,0x17 legs, and grep
-    windows.txt for the shipbuilder window name + its opener call site.
-    Establish WHAT opens (window name + which fields pre-fill from the planet)
-    and WHETHER the build order is placed by that window (0x38840 cmd2 from
-    the builder) or by the planet popup afterwards.
-(b) PORT: ui.cpp planet row-pick leg for item 23 opens the port's ship
-    builder (grep shipbuilder/ShipBuild in rewrite/src/ui/) instead of
-    arming the tile; keep the armed-cell leg (0x3b44a) for the tile-first
-    flow. Pin with mutation proof; suite green (808 baseline).
-DO NOT re-litigate D43 system-screen items 1-6, tPLN2-1/2/3/4 (closed; law
+(a) REPRODUCE the defect in the port first: the existing notice path is
+    test_resevent_tresevent.cpp + the tRESEARCH-EVENT notice path in
+    rewrite/src/game (grep the completion->notice edge). Find the case where
+    a tech completes and NO notice fires, and the case where the queue then
+    sits idle (no auto-next / no pending-project re-arm after completion).
+    Reproduce with a deterministic scenario script, not a playthrough.
+(b) RE THE VENDOR LAW for both halves: the completion notify path (start
+    from the research-completion writer — grep the tech-completion site in
+    work/r331_disasm.txt for the popup/message sender) and what the vendor
+    does with the research queue when it empties (does it auto-select, or
+    does it leave the queue empty and only repaint?). Cite addresses.
+(c) PORT + PIN: fix the notice edge and the idle edge, pin with tests,
+    mutation-proof the pins, keep the suite green (813 baseline).
+DO NOT re-litigate D43 system-screen items 1-6, tPLN2-1/2/3/4/5 (closed; law
 docs docs/re/_wip_tSYS2{FRAME,A,DETAIL,SUN,LANES,ROTATE,BG}.md,
-docs/re/_wip_tPLN2-{1,2,3,4}.md). DO NOT re-read the dig gate (tPLN2-4
+docs/re/_wip_tPLN2-{1,2,3,4,5}.md). DO NOT re-read the dig gate (tPLN2-4
 closed: rule C skips items > 30 at 0x384e0, rule D 0x38519 is the ruins gate
 and runs on ring slots too, ring byte0 == 1 5790/5790, pins
 test_diggate_tpln24). DO NOT re-run tPLN24_dig_offer.py (it reproduces the
-census).
+census). DO NOT re-trace the ship-design chain (tPLN2-5 closed: arm 0x3b44a
+cmp 0x17 after checker 0x3830c, tail 0x3b4ab msg 0x34, handler 0x3b80d opens
+"SHIPDESSCREEN", cell-less leg 0x3b3d6 never arms, w+0xb0 written at exactly
+0x3b324/0x3b453/0x3b871).
 SITTING CHECK (do first): tail-scan work/r1/playcap/live-timeline.jsonl
 filtered by CAPTURE DATE (lesson S-3) — if max(turn) rows dated AFTER the
 last banked sitting exceed ring max 1086 or a USER: line appears, re-run
 scripts/r1_t85g_sitting.py and that outranks this assignment.
+
+LANDED tPLN2-5 2026-12-06 (D43 PLANET ITEM 5: THE SHIP PICK OPENS THE SHIP
+DESIGN SCREEN — CLOSED AT MEASUREMENT + PORTED; docs/re/_wip_tPLN2-5.md
+T1..T11; suite 808->813/0 incl. pins test_shipbuilder_t5 x4 +
+test_tpln25_wiring_t5 static wiring pins; both binaries build clean).
+THE VENDOR LAW (all cited, flat disassembly primary — Ghidra decompiler
+degraded on the flat binary): the row-pick handler fn 0x3aa08 msg-0x1c01
+ARMS at 0x3b425..0x3b45d — checker 0x3830c(planet,item,cell) runs FIRST
+(-1 = AVAILABLE per the list-fill test at 0x3b786), then `cmp BYTE
+[w+0xab],0x17` at 0x3b44a arms WORD[w+0xb0] := the cell; the order 0x38840
+(cmd 2) runs UNCONDITIONALLY after (0x3b464) and the popup-close tail 0x3b4ab
+sends msg 0x34 whenever w+0xb0 != 0xffff — THE BUILDER OPENS ON THE ARM, NOT
+ON THE ORDER'S SUCCESS. The msg-52 handler 0x3b80d gets/creates the orbital
+ship record (0x39760, cell must be an orbital slot 0x39780), finds window
+NAME "SHIPDESSCREEN" (0x56d1c, string 0x84aa8), binds the ship (0x4da1c),
+SHOW state 8 (0x56ad4(1,8,1)). THE CELL-LESS LEG 0x3b3d6 NEVER ARMS (never
+touches w+0xb0) — picking Ship with no cell armed does NOT open the designer.
+w+0xb0 is written at EXACTLY three sites (0x3b324 cell-click, 0x3b453
+row-pick, 0x3b871 msg-52 p2!=0): these are the ONLY builder opens from the
+planet screen. WINDOW: windows.txt ln867 SHIPDESSCREEN TYPE 8 STATE "1 8"
+rect 7,114-476,472, seven tabs ln897..1002 (WEAPONS 51 HULL 50 DEFENSES 52
+ENGINES 54 SENSORS 53 ENERGY 55 SPECIAL 57 — the t264 53/54 swap preserved),
+GIZLIST rect 485,86-632,471 with rows at y89 pitch 64 MEASURED on the t253
+witness (six 46-px bands 89/153/217/281/345/409; DEFENSES category count 6
+fills six). ART: 8shipdes.shp recs 1..7 widths 30/69/30/30/30/30/30 match
+the seven tab rects IN FILE ORDER (T10 width census; rec0 dims words are
+garbage — shp.md S16 residual class — so NO backdrop blit, honest-vector
+frame). PORT: kScreenShipDesign=8 + screenName "Ship Design Screen"
+(help.txt ln809); openShipDesign fires on BOTH armed order legs (arm probed
+before orderProject, opens on the arm per the vendor) and NEVER on the
+cell-less leg; Escape closes and clears the binding; tabs draw from
+8shipdes.shp recs 1..7, tab press re-fills the GIZLIST via the t264
+category law. NAMED SEAMS (not faked): per-row gizmo ICON art record
+indices unmeasured (names drawn); equipped-slot column + cargo band
+geometric id only; per-ship design STATE = OQ-019 (no design model — the
+panel shows the tab category list); no live-game witness of the opened
+screen yet (geometry from windows.txt + t253 witness). THE D43 PLANET GROUP
+IS NOW FULLY CLOSED (items 1..5); queue advances to tRES2-1.
 
 LANDED tPLN2-4 2026-12-06 (D43 PLANET ITEM 4: THE XENO DIG ORBITAL OFFERING
 CLOSED AT MEASUREMENT + PORTED; docs/re/_wip_tPLN2-4.md T1..T6; suite 804->

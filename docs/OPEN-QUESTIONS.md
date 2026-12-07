@@ -2211,7 +2211,7 @@ PASS; suite 737/0. AI-team ink = the t9M ineligible seam (census vector
 REFUTED; port models census-default race-0).
 
 
-## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4)
+## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg
 id map was RE-MEASURED byte-exact (fn 0x3d2fe dispatch 0x3d343..0x3d377:
 0x33 Cancel->0x3daae, 0x34 CreateColony->0x3d828, 0x35 ABANDON->0x3d84c,
@@ -2315,7 +2315,25 @@ rule-D-deleted 21, M3 inverted 53, M4 rule-C-deleted 33; md5-verified
 restore). SEAMS (named, unchanged scope): the cell-less PLBUILD open showing
 dig without a ruins cell is VENDOR behaviour (slot-cap exit skips rules A..G)
 — the port mirrors it; completion tail already places dig on the ruins cell
-and grants free tech (t203, unchanged). ROW STAYS OPEN on D43 planet item 5
-(Ship pick should open the SHIPBUILDER) + Automate button (no governor-set
+and grants free tech (t203, unchanged). D43 ITEM 5 SHIP PICK OPENS THE SHIP DESIGN SCREEN CLOSED AT MEASUREMENT +
+PORTED tPLN2-5 2026-12-06 (docs/re/_wip_tPLN2-5.md T1..T11): the vendor chain
+is byte-cited — row-pick arm 0x3b44a (`cmp BYTE [w+0xab],0x17` after checker
+0x3830c returns AVAILABLE, stores the armed cell at w+0xb0), popup-close tail
+0x3b4ab sends msg 0x34, handler 0x3b80d gets/creates the orbital ship record
+(0x39760) and SHOWS window NAME "SHIPDESSCREEN" (0x56d1c, string 0x84aa8;
+windows.txt ln867 TYPE 8 STATE "1 8" rect 7,114-476,472). The CELL-LESS leg
+0x3b3d6 NEVER arms (it never touches w+0xb0) — picking Ship with no cell
+armed does NOT open the designer. w+0xb0 is written at exactly three sites
+(0x3b324, 0x3b453, 0x3b871), so these are the ONLY builder opens from the
+planet screen. PORT: kScreenShipDesign=8 + openShipDesign on both armed order
+legs (never the cell-less leg), seven windows.txt tabs drawn from
+8shipdes.shp recs 1..7 (width census 30/69/30/30/30/30/30 == tab rects file
+order, T10), GIZLIST rows at witness-measured y89 pitch 64 via the t264
+category law, Escape closes. Suite 813/0 (+5 tests incl. static wiring pins
+that the cell-less leg stays closed). NAMED SEAMS: per-row gizmo icon art
+record indices, equipped-slot column, per-ship design STATE (OQ-019 — the
+port shows the tab's category list, no design model yet); no live-game
+witness of the opened screen yet (geometry from windows.txt + t253 witness).
+ROW STAYS OPEN on the Automate button (no governor-set
 order model, still refused) + SEAM A1 (0x49d2c internals) + popup-text seams
 named above.

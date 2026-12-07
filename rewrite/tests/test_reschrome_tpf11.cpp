@@ -144,9 +144,11 @@ TEST(reschromewiring_tpf11) {
     CHECK(src.find("if (hdr.x1 > hdr.x0 && screen != kScreenStatus &&\n"
                    "                screen != kScreenResearch) {") !=
           std::string::npos);
-    // (c) gray interior rect declines research.
+    // (c) gray interior rect declines research (tPLN2-5 added
+    // kScreenShipDesign to the decline list — the design screen draws its
+    // own windows.txt panel frame; the pin tracks the list).
     CHECK(src.find("screen != kScreenSystemView && screen != kScreenStatus &&\n"
-                   "                screen != kScreenResearch) {") !=
+                   "                screen != kScreenResearch && screen != kScreenShipDesign) {") !=
           std::string::npos);
     // (d) the invented panel border colour is gone (de-literalised comment
     //     law: this numeric triple must not appear ANYWHERE in ui.cpp).

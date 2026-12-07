@@ -28,6 +28,7 @@
 #include "ui/indpopups.h"  // tPL-B2 msg-50 indicator popups
 #include "ui/planetstrip.h"
 #include "ui/projbox.h"
+#include "ui/shipdesign.h"  // tPLN2-5 SHIPDESSCREEN (D43 item 5)
 #include "ui/statuslist.h"
 #include "ui/planetview.h"
 #include "ui/rampfill_law.h"  // tPF-3e ramp-fill law data (docs/re/_wip_tPF3.md F15/F16)
@@ -249,6 +250,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // Armed) so the list pick orders on that cell directly.
     std::vector<int> planetPopupIds;
     bool planetCellArmed = false;
+    // tPLN2-5 SHIP-DESIGN BINDING (D43 item 5; law docs/re/_wip_tPLN2-5.md
+    // T6/T9): the vendor's row-pick tail 0x3b4ab sends msg 0x34 with the
+    // ship-arm cell w+0xb0, and the handler 0x3b80d opens window NAME
+    // "SHIPDESSCREEN" (windows.txt ln867, STATE 1 8) BOUND to the planet's
+    // ship (0x39760 get/create). The port has no per-ship design model
+    // (ships.md:80), so the binding is the STAR whose ship the window shows;
+    // -1 = no window. Set on the arm (item 23 + checker-available, BEFORE
+    // the order — the vendor opens on the ARM, not on order success),
+    // cleared on Escape with the window.
+    int designShipStar = -1;
+    // Selected tab message (windows.txt tab SENDMESSAGE; default WEAPONS 51
+    // — the vendor's opened-tab state is unrecovered, named seam).
+    int designTabMsg = ascend::ui::kShipDesignTabs[0].sendMessage;
     // True iff the CURRENT popup is the square-info popup (msg-50
     // indicator popups share the planetPopup vector but have NO buttons).
     bool planetSquarePopup = false;
@@ -494,6 +508,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         lerr.c_str());
     }
     ascend::formats::ShapeLibrary planitemLib;
+    // tPLN2-5: 8shipdes.shp — the SHIPDESSCREEN tab tile library (windows.txt
+    // TYPE-100 STATENUMBER 8 ln862-864 names DATA\8SHIPDES.SHP; records 1..7
+    // widths 30/69/30/30/30/30/30 match the seven tab rects 485,7-632,76 in
+    // FILE ORDER, the SHAPEFRAME n -> record n-1 family; rec0 dims words are
+    // garbage (shp.md S16 residual class) so NO backdrop blit — measured
+    // docs/re/_wip_tPLN2-5.md T10). Refusal degrades to vector tab boxes.
+    ascend::formats::ShapeLibrary shipdesLib;
+    {
+        std::string lerr;
+        if (!shipdesLib.load(
+                dataRoot + "/extracted/ascend01/data/8shipdes.shp", &lerr))
+            std::printf("ui shipdes lib refused: %s\n", lerr.c_str());
+    }
     // tPF-4 SHIP ROW ART (docs/re/_wip_tPF4.md P4/P6): item 23 swaps the
     // shape word WORD[ds:0x6fd80] for WORD[ds:0x6fd60+2*specnum]; measured
     // 60/60 the race slots name smship{19,2,11,0,9,5,6}.shp (a permutation,
@@ -788,6 +815,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             abilityOpen = false;
             std::printf("ui ability dialog dismiss (esc)\n");
             std::fflush(stdout);
+        } else if (screen == kScreenShipDesign) {
+            // tPLN2-5: SHIPDESSCREEN is a WINDOW, not a chain level — the
+            // vendor ESC pops the state stack (t252 live: "fleet list <-
+            // design screen") and the window closes WITH its level. The
+            // binding dies with the window (msg-52 handler 0x3b80d binds a
+            // fresh ship per open; no persistent window state survives).
+            designShipStar = -1;  // the vendor closes the window
+            stack.escape();
+            screen = stack.top();
+            std::printf("ui screen %s -> %s (esc)\n",
+                        screenName(kScreenShipDesign), screenName(screen));
+            std::fflush(stdout);
         } else if (stack.escape()) {
             const int from = screen;
             screen = stack.top();
@@ -807,6 +846,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             toTitle = true;
             quit = true;
         }
+    };
+
+    // tPLN2-5 THE SHIP-ORDER -> SHIP-DESIGN OPEN (D43 item 5; the vendor's
+    // msg-0x34 tail 0x3b4ab -> handler 0x3b80d opens window "SHIPDESSCREEN"
+    // bound to the ordered cell's ship). Port: push state 8 (windows.txt
+    // STATE "1 8") bound to the star; Escape pops it (t252 live: ESC unwinds
+    // one level). The vendor binds a SHIP RECORD (0x39760 get/create on the
+    // orbital cell); the port's ship record exists only after completion, so
+    // the binding is the STAR (named seam: per-ship design state OQ-019).
+    auto openShipDesign = [&](const char* why) {
+        designShipStar = planetStar;
+        designTabMsg = ascend::ui::kShipDesignTabs[0].sendMessage;  // WEAPONS
+        stack.push(kScreenShipDesign);
+        screen = kScreenShipDesign;
+        std::printf("ui ship-design open (%s) star %d\n", why, planetStar);
+        std::fflush(stdout);
     };
 
     while (!quit) {
@@ -1049,6 +1104,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     std::printf("ui corner exit popup click\n");
                     std::fflush(stdout);
                     doEscape("corner-exit-click");  // tPF-1d
+                } else if (screen == kScreenShipDesign) {
+                    // tPLN2-5 (D43 item 5): the SHIPDESSCREEN tab tiles
+                    // (windows.txt ln 897..1002 rects + SENDMESSAGE 51/50/52/
+                    // 54/53/55/57). t253 LIVE measured a tab press REDRAWS
+                    // the GIZLIST (ui-runtime.md 6c: "17.8k-185k px incl. the
+                    // GIZLIST"), so the press switches the selected tab and
+                    // the GIZLIST re-fills from the t264-pinned category map.
+                    // HULL (msg 50) IS a tab but has NO gizmo category (t264:
+                    // pressing it left the GIZLIST unchanged) — the press
+                    // selects it and the list goes empty, the vendor law.
+                    if (const auto* tab = ascend::ui::shipDesignTabHit(p)) {
+                        designTabMsg = tab->sendMessage;
+                        std::printf("ui ship-design tab %s (%d)\n",
+                                    tab->name, tab->sendMessage);
+                        std::fflush(stdout);
+                    }
                 } else {
                 // t388: the rail is the screen switch. railButtonForScreen
                 // honours the STATE id-list law, so on a non-map screen no
@@ -1429,15 +1500,31 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // (checker 0x3830c + writer 0x38840 cmd2) run here
                         // instead of waiting for a second tile click.
                         if (planetCellArmed && planetCell >= 0 &&
-                            !ordersWithoutCell(camp, planetPick)) {
+                            (!ordersWithoutCell(camp, planetPick) ||
+                             planetPick == 23)) {
+                            // tPLN2-5: item 23 joins the ARMED leg (vendor
+                            // 0x3b425 runs the cell-armed leg for EVERY item
+                            // incl. the bit-1 Ship). The pick-leg CHECKER
+                            // 0x3b43d runs for every item too — the bit-1
+                            // skip is INSIDE the order writer 0x38840 at
+                            // 0x38a5a, NOT here — so placementBlock gates
+                            // Ship as well (rule C: item 23 <= 30 takes the
+                            // surface/orbital XOR, orbital-only). The ARM
+                            // (0x3b44a) fires iff checker == AVAILABLE AND
+                            // item == 23; the open rides the ARM, not the
+                            // order (0x3b487 tail sends msg 0x34 whenever
+                            // w+0xb0 != 0xffff).
                             const auto blk = placementBlock(
                                 camp, planetStar, planetPick, planetCell);
-                            const bool ok = blk == PlacementBlock::None &&
-                                            projectOrderable(camp, planetStar,
-                                                             planetPick) &&
-                                            camp.orderProject(planetStar,
-                                                              planetPick,
-                                                              planetCell);
+                            const bool avail =
+                                blk == PlacementBlock::None &&
+                                projectOrderable(camp, planetStar, planetPick);
+                            const bool arm = ascend::ui::shipBuilderArm(
+                                planetPick, avail);
+                            const bool ok =
+                                avail && camp.orderProject(planetStar,
+                                                           planetPick,
+                                                           planetCell);
                             const auto* pi = camp.planetItem(planetPick);
                             std::printf(
                                 "ui planet project %s %s (%s armed cell %d "
@@ -1453,6 +1540,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                           .cellClasses[planetCell]
                                     : -1);
                             std::fflush(stdout);
+                            if (arm)
+                                openShipDesign("row pick on armed cell");
                             planetPick = -1;   // 0x3b487 unconditional clear
                             planetCell = -1;   // rec+0xae := 0xffff
                             planetCellArmed = false;
@@ -1545,6 +1634,29 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const bool ok = blk == PlacementBlock::None &&
                                         projectOrderable(camp, planetStar, item) &&
                                         camp.orderProject(planetStar, item, hit);
+                        // tPLN2-5 TILE-CLICK ARM (vendor msg-4 leg 0x3b2f0:
+                        // pending item 0x17 AND the clicked cell byte EMPTY
+                        // -> w+0xb0 := cell; the order 0x38840 runs either
+                        // way; the tail 0x3b36a opens the builder whenever
+                        // w+0xb0 is armed). Port "cell empty" = no item
+                        // occupies the cell; availability added so a refused
+                        // order does not open an empty designer (named
+                        // deviation: the vendor arms before its writer's
+                        // internal gates).
+                        if (ascend::ui::shipBuilderArm(
+                                item,
+                                blk == PlacementBlock::None &&
+                                    projectOrderable(camp, planetStar, item) &&
+                                    [&] {
+                                        const auto& ps =
+                                            camp.planetAt(planetStar);
+                                        for (size_t ci = 0;
+                                             ci < ps.itemCells.size(); ++ci)
+                                            if (ps.itemCells[ci] == hit)
+                                                return false;
+                                        return true;
+                                    }()))
+                            openShipDesign("tile click with Ship pending");
                         // tPLACE-1: the cell AND its class byte are logged so a
                         // witness can grade that the completed structure sits on
                         // the clicked square, on the colour the user chose
@@ -2687,6 +2799,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     hdr = Rect{};          // batmode titles the screen
                     interior = kBatModeWnd;  // itself); the viewport frame is
                     break;                 // drawn by the content branch
+                case kScreenShipDesign:
+                    // tPLN2-5: SHIPDESSCREEN (windows.txt ln867-877) has NO
+                    // TEXTITEM — the window IS the panel rect 7,114-476,472;
+                    // the content branch draws the panel frame + the seven
+                    // tab tiles, so no generic header/interior box.
+                    hdr = Rect{};
+                    interior = kShipDesignPanel;
+                    break;
                 case kScreenSpecies: hdr = Rect{};  // NO cited header: the
                                      interior = Rect{}; break;          // menu
                                                                         // is rows
@@ -2715,7 +2835,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             }
             if (screen != kScreenSpecies && screen != kScreenPlanet &&
                 screen != kScreenSystemView && screen != kScreenStatus &&
-                screen != kScreenResearch) {
+                screen != kScreenResearch && screen != kScreenShipDesign) {
                 // t406: the planet screen's frame IS the 17np k0 backdrop
                 // (outer frame measured on the decode) — no vector overlay.
                 // t410: the system view draws its own viewport frame.
@@ -4994,6 +5114,57 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             ++row;
                         }
                     }
+                }
+            } else if (screen == kScreenShipDesign) {
+                // tPLN2-5 SHIPDESSCREEN (D43 item 5, windows.txt ln 862-1002;
+                // law docs/re/_wip_tPLN2-5.md T6/T9/T10). LAYOUT (measured):
+                // panel rect 7,114-476,472 (ln 871-874; drawn honestly-vector
+                // — the lib's rec0 dims words are garbage (T10), so NO
+                // backdrop blit, t391 precedent); the SEVEN tab tiles at the
+                // windows.txt rects with 8shipdes.shp records 1..7 (rec width
+                // 30/69/30/30/30/30/30 matches the rect widths FILE-ORDER,
+                // T10 — the SHAPEFRAME n -> record n-1 family); GIZLIST
+                // 485,86-632,471 rows at y 89 pitch 64 (t253 witness band
+                // census), rows = the t264-pinned category list for the
+                // selected tab. NAMED SEAMS: per-row gizmo ICON art (record
+                // indices unmeasured — names only), the equipped-slot column
+                // and cargo band (t253 geometric id only), per-ship design
+                // STATE (OQ-019 — the port has no design model; the panel
+                // shows the tab's AVAILABLE gizmo list, the same list law the
+                // research ALLOWS join uses).
+                SDL_Rect dp{kShipDesignPanel.x0, kShipDesignPanel.y0,
+                            kShipDesignPanel.x1 - kShipDesignPanel.x0 + 1,
+                            kShipDesignPanel.y1 - kShipDesignPanel.y0 + 1};
+                SDL_SetRenderDrawColor(ren, kLane.r, kLane.g, kLane.b, 255);
+                SDL_RenderDrawRect(ren, &dp);
+                for (int t = 0; t < 7; ++t) {
+                    const auto& tb = kShipDesignTabs[t];
+                    SDL_Rect tr{tb.rect.x0, tb.rect.y0,
+                                tb.rect.x1 - tb.rect.x0 + 1,
+                                tb.rect.y1 - tb.rect.y0 + 1};
+                    if (t < int(shipdesLib.count()))
+                        blitShape(ren, shipdesLib, t + 1, tb.rect.x0,
+                                  tb.rect.y0);
+                    else
+                        SDL_RenderDrawRect(ren, &tr);
+                    if (tb.sendMessage == designTabMsg)
+                        SDL_RenderDrawRect(ren, &tr);  // selection box
+                }
+                // GIZLIST rows for the selected tab (t264 category law).
+                std::vector<ascend::game::Gizmo> gizmos;
+                for (int gi = 0; gi < camp.gizmoCount(); ++gi)
+                    if (const auto* g = camp.gizmoAt(gi)) gizmos.push_back(*g);
+                const auto rows = ascend::ui::shipDesignGizmoRows(
+                    gizmos, designTabMsg);
+                for (int r = 0; r < int(rows.size()) &&
+                                r < kGizListRowsVisible; ++r) {
+                    const auto* g = camp.gizmoAt(rows[size_t(r)]);
+                    if (!g) continue;
+                    std::string nm = g->name;
+                    for (auto& c : nm)
+                        if (c == '^') c = ' ';  // loader display law
+                    txt.draw(ren, kGizListX, kGizListTop + r * kGizListPitch,
+                             nm, false, kText);
                 }
             } else {
                 txt.draw(ren, interior.x0 + 8, interior.y0 + 8,
