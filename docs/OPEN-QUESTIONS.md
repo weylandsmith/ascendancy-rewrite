@@ -2211,6 +2211,54 @@ PASS; suite 737/0. AI-team ink = the t9M ineligible seam (census vector
 REFUTED; port models census-default race-0).
 
 
+S4 FIELD PLANET ART — CLOSED AT MEASUREMENT tSYS2PLANETART 2026-12-07 (the
+field painter's art law is measured end to end; PORT NOT YET DONE, it is the
+next assignment). REFUTED THE INHERITED LEAD: fn 0x2c150..0x2ceb0 (tSYSSCR-8
+"loop B", named by the prior assignment as the field-painter candidate) HAS NO
+ENTRY POINT — zero E8 rel32 calls and zero u32 pointers (raw or P0=0x1bf450
+relative) to 0x2c150/0x2c156/0x2c385 anywhere in work/ascend_restored.bin
+(scripts/tSYS2PLANET_xref.py, tSYS2PLANET_xref2.py); the pointers landing in
+that range are mid-function or relocation noise below code start 0x14bb0. THE
+FIELD PAINTER IS THE DISPLAY-LIST RENDERER fn 0x1a4f8 (list win+0x1d36, called
+0x1d92f), shape arm 0x1a6d8..0x1a707; branch read CORRECTED (0x1a5b3 cmp BYTE
+[item],8 / JNZ 0x1a6d8 => kind 8 falls through to the leader lines, 0x1a6d8 is
+the NON-kind-8 shape arm; tSYS2LANES F8 had it backwards). LAW: slotfile = the
+batfx.txt name-table index (entry 0 = "data\planets.shp"); the sysview window
+loads all 81 names at 0x1ad37..0x1aef6 storing WORD[wnd+0x19c6+2*i] (0x1ae4c),
+count -> [wnd+0x1a8e] (0x1ade9); slot = WORD[wnd+0x19c6+2*slotfile] (helper
+0x1ce1c read 0x1ce4d, bounds-checked against the NAME COUNT 0x1ce2a — so the
+index is the FILE index, every planet shares the one planets.shp slot); 0xffff =
+NO ART (renderer skip gate 0x1a5a3); record = 5*WORD[planet+0x16](TYPE) +
+WORD[planet+0x14](SIZE) assert <55 at 0x1d4db — and planets.shp IS the matching
+11 TYPE x 5 SIZE grid (all 55 records decoded: content px cycle 24/38/52/71/95
+with period 5), independent confirmation of the t427 selector at a 4th site;
+scale = clamp(round(16384.0*zoom/z), 32768.0, 131072.0) -> 16.16 in [0.5,2.0]
+(updater 0x1bfa4 0x1c5a3..0x1c77d -> DWORD[item+0xf], FLOAT[item+0xb]=1.0 set
+0x1a281); blit 0x5d5a1(surface, 0x1fc34(mgr 0x9f10c,slot), rec, x, y, 0, 0x48c44,
+0, SX=SY, flags) with x=WORD[item+0x25]>>16 y=WORD[item+0x27]>>16; placement =
+anchor + bbox(L,T)*scale (tA1 F2) with bbox halves cached to item+0x13/15/17/19
+by 0x1a270 via 0x5e14d. 0x48c44 CONFIRMED the GIF87a surface descriptor (as
+data it is code bytes) — re-confirming t5's refutation of the palette-table
+reading. THE SUN/star item is built by the SAME helper one loop earlier (kind 0,
+parent [0x43504], same slot table): one seam covers body and star art.
+HONEST NEGATIVE (row does NOT close the WHICH-RECORD question): the offline
+pixel fit does not identify the witness body's (type,size) — best exact-RGB over
+all 55 records x scale 0.20..2.04 is 3.7% (rec11 @0.52) and palette-INDEX match
+>90% miss, on dbg-tSYSSCR9gB-a1/79_crell_after.png (blob chroma bbox
+(280,205)-(301,225), 175 px, all 175 exact 6-bit game.pal colours under the
+(v<<2)|(v>>4) law). Caveats that keep this from refuting the law: the chroma
+mask kept 175 of a ~360-px disc (dark half under threshold) so the compare was
+PARTIAL, and silhouette IoU CANNOT discriminate (all 11 types are the same disc
+outline at 5 sizes — every size-matched candidate ~0.48 IoU / 0.92 coverage).
+ALSO NEGATIVE: the 25x24 selection box is NOT rec20/rec50 (both 25x24 but SOLID;
+the box is hollow, fill 94/600 — consistent with tSYS2-A S5's drawn rect).
+Un-read helper if a shading stage is ever suspected: fn 0x5bf71, called from
+0x1a4f8 at 0x1a56d/0x1a66c/0x1a6a5/0x1a6ce (one per kind arm). docs/re/
+_wip_tSYS2PLANETART.md F0..F9 + scripts/tSYS2PLANET_{xref,xref2,producer,
+builder,dump_builder,fieldstores,fieldfit}.py. Row STAYS OPEN (port pending +
+the pre-existing named seams).
+
+
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg
 id map was RE-MEASURED byte-exact (fn 0x3d2fe dispatch 0x3d343..0x3d377:
