@@ -1502,3 +1502,24 @@ the vendor and your request point in opposite directions; the deviation is
 marked as such in the code and the ledger, so if you would rather match the
 vendor exactly (button always shown, unready press silently no-ops) that is a
 one-line revert of ui/abilitylaw.h::abilityFaceVisible.
+
+D44 ITEM 2 RESOLVED 2026-12-07 tABILEVENT — YOUR REPORT WAS EXACT, AND THE
+VENDOR EXPLAINS WHY THE POPUP IS "THE NEXT DAY". Reading the vendor's Chamachi
+ability body (0x4414e) end to end: it is EIGHT INSTRUCTIONS and it writes
+EXACTLY ONE WORD — research progress := the cost of the row you are already
+pursuing (0x44182). It does NOT mark the tech owned, does NOT mark it seen,
+does NOT clear your research target, and posts NO message. The completion
+itself — owned + seen bytes, target cleared, and the "%s Science Report: Our
+researchers have discovered %s." popup with its Go^to^Research button — is done
+by the ordinary per-turn research pass (FUN_00046aec: 0x46c4d owned, 0x46c5d
+seen, 0x46c67 target := idle, and 0x46c8f posts the popup behind the player-
+only gate 0x46c7e). So in the original the ability only FILLS THE BAR and the
+NOTICE ARRIVES ON TOMORROW'S TICK, which is precisely what you described. Our
+port had been finishing the tech at the moment you clicked, which skipped the
+completion pass entirely — hence the "Done. Your research will be complete in
+one day." panel followed by silence. FIXED to the vendor's shape: the fire now
+only fills progress, and the next research tick completes the row and shows you
+the Science Report popup with the Go^to^Research button, exactly once. No
+invented text — the popup is the same event00 the normal research completion
+already uses. Suite 844/0, mutation 4/4 caught. No decision needed from you;
+this is fidelity, not a deviation.

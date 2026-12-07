@@ -944,9 +944,9 @@ LEAVES the research screen (the t252 capture shows a k3 badge while the
 window is open — clear-on-open could never show it).
 PORT (all landed + pinned): Campaign::seenTech_ (rec+0x4b analog, zero-seed
 per the 872/872 BOOT LAW); writers = researchPhase completion + freeTech-
-GrantFor + FreeResearch-ability completion set BOTH bytes (0x46c4d+0x46c5d
-/ 0x46f55+0x46f64 / 0x4414e-tail pair law), StealResearch stays A-ONLY
-(0x43f3c); clearSeenTechFor(owner) = msg-2 clear-all arm, fired from the ui
+GrantFor set BOTH bytes (0x46c4d+0x46c5d / 0x46f55+0x46f64), StealResearch
+stays A-ONLY (0x43f3c); clearSeenTechFor(owner) = msg-2 clear-all arm, fired
+from the ui
 loop on the research->away TRANSITION EDGE (level-triggered would wipe
 badges acquired while away — completions land on the map screen);
 TechNode.seen + resNodeFrame(row,studied,owned,seen,hover) frame chain

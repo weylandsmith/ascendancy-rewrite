@@ -3512,7 +3512,10 @@ owned; steady-state owned rows draw k1 dim; the msg-2 clear arm is the
 WINDOW-HIDE message (0x30f40/0x3cb00 parent->child propagation pair), msg 2
 ONLY (msg 3 -> 0x47aa1) — a CORRECTION to the tSYSSCR-11 "msg 2/3" wording.
 Port: seenTech_ vector + BOTH-bytes writers (completion 0x46c4d+0x46c5d,
-grant 0x46f5f, FreeResearch tail) + A-only steal + edge-triggered
+grant 0x46f5f — tABILEVENT CORRECTION 2026-12-07: the FreeResearch ability is
+NOT a third writer; body 0x4414e writes only progress := cost at 0x44182 and
+its completion rides the next research tick, docs/re/_wip_tABILEVENT.md W1)
++ A-only steal + edge-triggered
 clearSeenTechFor on the research->away ui transition; TechNode.seen; frame
 chain 5-param verbatim. Suite 741/0, mutation 5/5, witness PASS (warm k3
 487px -> clear -> warm->blue 349px flip). Witness hook --dbg-seen-tech N.

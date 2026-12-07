@@ -3145,27 +3145,39 @@ void Campaign::abilityBodyFor(int o) {
             case SpeciesAbility::FastLaneTravel:
                 break;  // passive: +1 launch hop in driveHopsFor
             case SpeciesAbility::FreeResearch: {  // L2429-2430 "immediately achieve any discovery you are pursuing"
-                // CITED BODY LAW SA_FreeResearch 0x4414e (aicode.md §6.3 t99
-                // + t105 stride-75 correction): `if own target t != 0xffff:
-                // progress := WORD cost(75*t)` — i.e. it completes the row
-                // YOU ARE ALREADY PURSUING and does NOTHING when no row is
-                // queued. The rewrite's earlier "pick the cheapest available
-                // row if none queued" leg was an UNCITED bonus (t256 removal)
-                // that made the Dubtak-free-research race jump tiers.
+                // CITED BODY LAW SA_FreeResearch 0x4414e, FULL BODY re-read
+                // tABILEVENT (docs/re/_wip_tABILEVENT.md W1; supersedes the
+                // t256 "completes at the fire site" reading and the tSYSSCR-12
+                // S6 note that put a seen-byte writer here). The body is
+                // EIGHT instructions and writes EXACTLY ONE WORD:
+                //   0x4414e mov bl,[ebp] / add ebx,ebx      ; 2*race
+                //   0x44155 mov ax,[ebx+0x76492]            ; target word
+                //   0x4415f cmp edx,0xffff / 0x44165 jz 0x4400a   ; no target
+                //   0x4416b..0x44179 75*t -> restree rec+62      ; RUNTIME cost
+                //   0x44182 mov [ebx+0x764a0],ax            ; PROGRESS := cost
+                //   0x44189 jmp 0x4400a                     ; charge reset
+                // NO owned byte, NO seen byte, NO target clear, NO event post.
+                // 0x764a0/0x76492 are the research tick's OWN progress/target
+                // words (0x74744+0x1d5c / +0x1d4e — the same two the tick
+                // accrues at 0x46c0d and reads at 0x46bb9), so the ability
+                // only FILLS THE ACCUMULATOR and the ordinary tick
+                // FUN_00046aec does the completion on its NEXT run:
+                // 0x46c4d owned |= 1<<race, 0x46c5d seen |= 1<<race, 0x46c67
+                // target := 0xffff, 0x46c75 progress := 0, and — player row
+                // only, gate 0x46c7e — 0x46c8f posts ring topic 0 == help.txt
+                // event00 "Science Report: Our researchers have discovered".
+                // THAT IS D44 ITEM 2: completing here instead meant the
+                // notice leg never ran, so the human got the abres19 "Done.
+                // Your research will be complete in one day." panel and then
+                // silence. The vendor's notice arrives the next day because
+                // the tick is what delivers it.
                 const int t = queuedTech[o];
-                if (t >= 0 && !ownedTech[o][t]) {
-                    ownedTech[o][t] = true;
-                    // tSYSSCR-12 S6: the vendor ability body 0x4414e sets
-                    // progress:=cost; the completion tail 0x46aec then sets
-                    // BOTH mask bytes on the tick — this port site IS the
-                    // completion, so SEEN is set too (0x46c4d+0x46c5d).
-                    seenTech[o][t] = true;
-                    events_.push_back({turn_, who + "completed " + tree_->all()[t].name});
-                } else {
-                    events_.push_back({turn_, who + "nothing pending to complete"});
-                }
-                queuedTech[o] = -1;   // the original's re-pick-next-turn slot
-                techProgress[o] = 0;
+                if (t >= 0) techProgress[o] = tree_->all()[t].runtimeCost();
+                events_.push_back({turn_, who + (t >= 0
+                        ? "set research progress to full (completes on the next research tick)"
+                        : "nothing pending to complete")});
+                // 0x44165 empty-target leg jumps to the SAME exit: no target
+                // clear, no progress write, and the charge is still consumed.
                 break;
             }
             case SpeciesAbility::IndustryBoost: {  // L2476-2477 "boost the progress on all your colonies' projects"

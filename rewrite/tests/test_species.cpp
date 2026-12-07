@@ -416,26 +416,32 @@ TEST(species_industry_boost_is_per_planet_accumulator_t256) {
 TEST(species_free_research_completes_only_the_queued_row_t256) {
     REQUIRE_DATA();
     // PIN for the t256 upgrade of SA_FreeResearch to the CITED body law
-    // 0x4414e (aicode.md §6.3 t99 + t105): completes the row ALREADY
-    // being pursued (target != 0xffff -> progress := cost); with nothing
-    // queued it does NOTHING (the old "pick cheapest available" leg was
-    // uncited). cad[19] == 89. AI owner 1.
+    // 0x4414e (aicode.md §6.3 t99 + t105), tABILEVENT-revised: the body
+    // writes ONLY progress := cost (0x44182) — completion (owned/seen bits,
+    // target clear) happens in the research tick 0x46aec. With the port's
+    // abilityPhase-before-researchPhase order the queued row still completes
+    // IN THE SAME advance() for an AI row (fire fills the accumulator, the
+    // tick then completes it); what changed is WHO completes and the event
+    // text: the fire line now says progress was filled, and the completion
+    // line is the tick's "owner N researched X". cad[19] == 89. AI owner 1.
     auto c = makeCrafted(34, 1, ag::SpeciesAbility::FreeResearch);
     for (int t = 0; t < 88; ++t) c.advance();
     int queued = -1;
     for (int r = 0; r < c.techCountTotal(); ++r)
         if (c.isTechQueuedFor(1, r)) queued = r;
     CHECK(queued >= 0);  // researchPhase must have a target by t88
-    c.advance();         // turn 89 fires
+    c.advance();         // turn 89: ability fires, tick completes
     CHECK(c.techRowOwnedFor(1, queued));  // the QUEUED row completed
-    CHECK(hasEvent(c, "SA_FreeResearch (owner 1): completed"));
+    CHECK(hasEvent(c, "SA_FreeResearch (owner 1): set research progress to full"));
+    CHECK(hasEvent(c, "owner 1 researched"));  // the tick's completion line
     // No extra rows jumped the queue at the fire: the completion is the
     // single queued row (techProgress reset + re-pick happen in the same
     // turn's researchPhase; the count only moved by that row + normal RES
     // progress, asserted as: queued row owned and event fired once).
     int fires = 0;
     for (const auto& e : c.events())
-        if (e.text.find("SA_FreeResearch (owner 1): completed") != std::string::npos) ++fires;
+        if (e.text.find("SA_FreeResearch (owner 1): set research progress") !=
+            std::string::npos) ++fires;
     CHECK(fires == 1);
 }
 

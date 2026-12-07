@@ -165,13 +165,17 @@ TEST(seen_wiring_tsysscr12) {
         CHECK(guard != std::string::npos && clr - guard < 200);
     }
     const std::string cp = slurp("/rewrite/src/game/campaign.cpp");
-    // completion + grant + free-research ability set seenTech (3 sites);
-    // the file must NOT set seenTech inside the steal loop (0x43f3c A-only).
+    // TWO seenTech sites: the research completion (0x46c5d) and the free-tech
+    // grant (0x46f64). tABILEVENT CORRECTION (docs/re/_wip_tABILEVENT.md W1):
+    // this pin used to count THREE, crediting the FreeResearch ability body
+    // 0x4414e with a seen-byte write. The full body re-read shows 0x4414e is
+    // eight instructions writing EXACTLY ONE WORD (0x44182 progress := cost) —
+    // its completion (owned 0x46c4d + seen 0x46c5d + target clear 0x46c67)
+    // happens on the NEXT research tick like any other, so the ability is NOT
+    // an independent B-writer. The steal loop 0x43f3c stays A-ONLY.
     size_t n = 0, p = 0;
     while ((p = cp.find("seenTech[", p)) != std::string::npos) { ++n; ++p; }
-    CHECK(n == 3);  // completion + grant + FreeResearch ability (the THREE
-                    // vendor B-writers 0x46c5d/0x46f64/0x4414e-tail; the
-                    // steal loop 0x43f3c is A-ONLY and must NOT appear)
+    CHECK(n == 2);  // completion 0x46c5d + grant 0x46f64, nothing else
     CHECK(cp.find("ownedTech[o][t] = true;\n                        ++n;") !=
           std::string::npos);  // steal loop: ownedTech only, ++n (no seenTech line between)
 }

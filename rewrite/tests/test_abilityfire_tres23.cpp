@@ -184,13 +184,21 @@ TEST(tres23_fire_gate_not_ready_touches_nothing) {
     CHECK(countEvents(c, "SA_FreeResearch") == 0);
 }
 
-// ---- 4. a ready fire completes the QUEUED row and consumes the charge -----
-TEST(tres23_ready_fire_completes_queued_row_and_consumes_charge) {
+// ---- 4. tABILEVENT: a ready fire FILLS THE ACCUMULATOR; the TICK completes
+//         it and posts the notice the NEXT turn (D44 item 2) ---------------
+TEST(tres23_ready_fire_defers_completion_and_the_notice_arrives_next_turn) {
     REQUIRE_DATA();
-    // 0x4414e body: target != 0xffff -> progress := cost (the port completes
-    // at the fire site, the t256 law; the vendor's completion tail 0x46aec
-    // runs it on the next research tick — ability-fire-tres23.md F11 note). Exit
-    // 0x4400a stores the counter := 0 REGARDLESS.
+    // 0x4414e IS EIGHT INSTRUCTIONS AND WRITES ONE WORD: progress := cost
+    // (0x44182 `mov [ebx+0x764a0],ax`). It does NOT set the owned byte, the
+    // seen byte, or clear the target, and it posts NO event — the completion
+    // is the research tick FUN_00046aec (0x46c4d owned |= 1<<race, 0x46c5d
+    // seen, 0x46c67 target := 0xffff, 0x46c75 progress := 0) and the NOTICE
+    // lives on that tick behind the player gate 0x46c7e: 0x46c8f posts ring
+    // TOPIC 0 = help.txt event00 "... Science Report: Our researchers have
+    // discovered %s." docs/re/_wip_tABILEVENT.md W1/W2/W5. D44 ITEM 2 WAS
+    // EXACTLY THIS DEFECT: the port completed at the fire site, so the tick
+    // never ran the completion leg and the human got the abres19 "Done. Your
+    // research will be complete in one day." panel and then NOTHING.
     auto c = makePlayerAbility(ag::SpeciesAbility::FreeResearch);
     c.setAutoResearch(true);
     for (int t = 0; t < 89; ++t) c.advance();
@@ -199,13 +207,38 @@ TEST(tres23_ready_fire_completes_queued_row_and_consumes_charge) {
     for (int r = 0; r < c.techCountTotal(); ++r)
         if (c.isTechQueuedFor(0, r)) queued = r;
     CHECK(queued >= 0);
+    const int cost = c.researchTree()->all()[queued].runtimeCost();
     CHECK(c.fireAbilityFor(0));               // 0x37cad leg: ready
-    CHECK(c.techRowOwnedFor(0, queued));      // the QUEUED row, nothing else
+    // THE FIRE ITSELF COMPLETES NOTHING (0x4414e writes only progress):
+    CHECK(!c.techRowOwnedFor(0, queued));     // not owned at the fire site
+    CHECK(!c.techRowSeenFor(0, queued));      // 0x46c5d has not run
+    CHECK(c.queuedTechFor(0) == queued);      // target NOT cleared (0x46c67)
+    CHECK(c.techProgressFor(0) == double(cost));  // 0x44182 progress := cost
     CHECK(c.chargeFor(0) == 0);               // 0x441c9 -> 0x4400a reset
     CHECK(countEvents(c, "SA_FreeResearch") == 1);
-    // the counter restarts from 0 (chargeFor after one more advance == 1)
+    int notices = 0;
+    for (const auto& e : c.events())
+        if (e.topic == 0) ++notices;
+    CHECK(notices == 0);  // no notice at the fire site (0x46c8f not reached)
+    // THE NEXT RESEARCH TICK COMPLETES IT AND POSTS THE NOTICE (D44's "the
+    // next day"). The tick is the sole poster of topic 0 (player-gated).
     c.advance();
-    CHECK(c.chargeFor(0) == 1);
+    CHECK(c.techRowOwnedFor(0, queued));      // 0x46c4d ran
+    CHECK(c.techRowSeenFor(0, queued));       // 0x46c5d ran (NEW badge)
+    CHECK(c.queuedTechFor(0) != queued);      // 0x46c67 target cleared/re-picked
+    notices = 0;
+    for (const auto& e : c.events()) {
+        if (e.topic != 0) continue;
+        ++notices;
+        CHECK(e.text.find(" Science Report: Our researchers have discovered ") !=
+              std::string::npos);
+        CHECK(e.text.find(c.researchTree()->all()[queued].name) !=
+              std::string::npos);
+        CHECK(e.star == -1);                  // 0x46c8f posts ecx=0
+        CHECK(e.turn == 90);                  // ONE turn after the fire
+    }
+    CHECK(notices == 1);                      // exactly once
+    CHECK(c.chargeFor(0) == 1);               // counter restarted from 0
 }
 
 // ---- 5. THE CHARGE IS CONSUMED EVEN WHEN THE BODY NO-OPS (F5) -------------

@@ -289,13 +289,16 @@ restore of campaign.cpp/ui.cpp/abilitylaw.cpp.
 * S5 (new): the ready-state window byte +0xccb=2 (0x37bb9) — sole write in
   the image, no reader found; the port omits the countdown line when ready
   and draws nothing in its place.
-* F11: the vendor's FreeResearch sets progress := cost and the COMPLETION
-  (owned/seen bytes + target clear + event00) runs on the NEXT research tick
-  (0x46c4d/0x46c5d/0x46c67/0x46c8f); the port completes inline at the fire
-  site (t256 law, pinned there). One-tick-early vs the vendor; the t256 pin
-  stands, re-litigating it would move the AI completion turn — own row if
-  anyone wants the tick-exact ordering (would also route the player's
-  ability completion through the event00 notice).
+* F11 [CLOSED tABILEVENT 2026-12-07 — was: the vendor's FreeResearch sets
+  progress := cost and the COMPLETION (owned/seen bytes + target clear +
+  event00) runs on the NEXT research tick (0x46c4d/0x46c5d/0x46c67/0x46c8f);
+  the port completed inline at the fire site]: D44 item 2 reported exactly
+  the symptom this residue predicted — no completion notice after a Chamachi
+  fire. The port now defers: the body writes ONLY progress := cost (0x44182,
+  the vendor body's single write) and the tick does the completion + the
+  topic-0 event00 post behind the player gate. docs/re/_wip_tABILEVENT.md
+  W1..W6 is the authority; the t256 "completes at the fire site" reading is
+  SUPERSEDED (the t256 pin now asserts the deferred shape).
 * The msg-50 param1 forwarding site in the window library (how a pressed
   help-block button's `msg` field becomes param1) is NOT measured; the
   p1==1 FIRE / else dismiss dispatch at 0x37b9c/0x37c9c is directly measured
