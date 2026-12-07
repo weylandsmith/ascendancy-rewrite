@@ -13,11 +13,46 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABILEVENT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABIL-USE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place). Restored the header's "newest first" order (rotate_landed.py had been appending markers at the BOTTOM; fixed same day) and re-added the marker header line itself, which the tROTATE-1 write had dropped — rotate_landed.py refuses to run without it.
 
 2026-12-07 (tROTATE-1): moved 181 LANDED blocks out of STATE.md into this archive, rebuilt byte-verbatim after the first pass absorbed a marker line into a block tail (rotate_landed.py fixed the same day). Kept the 10 most recent in STATE.md.
 
+
+
+LANDED tPLN2-4 2026-12-06 (D43 PLANET ITEM 4: THE XENO DIG ORBITAL OFFERING
+CLOSED AT MEASUREMENT + PORTED; docs/re/_wip_tPLN2-4.md T1..T6; suite 804->
+808/0 incl. pins test_diggate_tpln24 x4; mutation 4/4 CAUGHT scripts/
+tPLN24_mutate.py md5-verified restore). THE LAW: THERE IS NO DIG-SPECIFIC
+LIST FILTER — the build list (fn 0x3aa0a msg-0x33 fill 0x3b76a, loop 0..0x26
+skip item 5) IS checker 0x3830c(planet, item, armed cell widget+0xae), and
+the checker's slot-cap exit 0x3843a (bx >= WORD[rec+0x1a] = surf+10) RUNS
+RULES A..G FOR RING SLOT INDICES TOO. RULE C 0x384db GUARD `cmp dl,0x1e / ja
+0x38519`: ITEMS > 30 SKIP THE SURFACE/ORBITAL XOR — dig (38) was never forced
+orbital by rule C (the assignment's "rule C puts item >= 22 in ORBITAL slots"
+premise held ONLY for items <= 30; ds:0x73e3c=22 / 0x73e3e=9 confirmed 48/48
+saves, loader 0x38137). RULE D 0x38519 IS THE RUINS GATE AND RUNS ON RING
+SLOTS: veto iff (slot byte0 & 8) != (item == 38) over the SAME stride-4 slot
+array [planet+0x10]+0x88. MEASURED (scripts/tPLN24_dig_offer.py, 48 saves /
+579 owned planets / 5790 ring slots): ring byte0 == class 1 bit3-CLEAR
+5790/5790 -> rule D VETOES dig on EVERY orbital slot and is a no-op for every
+other item there; surface byte0 hist {0:7346,1:12466,2:2473,3:2041,4:2646,
+8:3,9:51,10:3,12:4}, 61/579 owned planets carry a ruins cell; DIRECT WITNESS:
+the only 3 item-38 records in the corpus (t340-shieldc slot 62 of a 73-cell
+planet) sit on byte0 == 9 (class 1 + RUINS bit) on a SURFACE slot. Cell-less
+list open (bx=0xffff, PLBUILD param1==1 law 0x3b70d) skips rules A..G
+entirely -> dig shows on the REQUIRES(6)+free-pop legs alone, ruins or not
+(vendor parity; the port mirrors it — named seam, NOT a defect). RULE G
+adjacency applies to dig (exemptions 0x385f6/0x385ff are items 5/35 only).
+Ruins-bit writer 0x37f77 (1/7 planet draw) = the port's campaign.cpp
+cls[..]|=8 draw, UNCHANGED. PORT FIX (planetview.cpp placementBlock): the
+rule-D block was guarded `cell < surf` ("ring slots skip, T36 class-1 ==
+dig-equal" — WRONG per the 5790/5790 census: bit3-clear != item==38 IS a
+veto); the guard is widened to the whole slot array so rule D runs on ring
+slots exactly as the vendor. Completion tail + picker already restricted dig
+to ruins cells (t203) — unchanged. SITTING CHECK: timeline tail 168 recs max
+turn 1086 == banked ring max, zero USER lines — assignment stood.
 
 LANDED tPLN2-3 2026-12-06 (D43 PLANET ITEM 3: ORBITAL SHIP DREW THE PLANITEM
 ICON — THE BANKED "NO ITEM-23 BRANCH" CLAIM WAS A PARTIAL READ AND THE DEFECT
