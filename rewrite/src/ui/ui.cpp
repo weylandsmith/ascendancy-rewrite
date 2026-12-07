@@ -108,6 +108,9 @@ void applyLogicalSize(SDL_Renderer* ren) {
     SDL_RenderSetLogicalSize(ren, kDisplayW, kDisplayH);
 }
 
+// tRES2-1 NOTICE BUTTON LAW helpers moved to ui/layout.h (ascend::ui::) so
+// the unit pin can reach them; ui.cpp is inside namespace ascend::ui already.
+
 }  // namespace
 
 // tHALT-1 (D37 item 2): the continuous-advance HALT predicate — the port
@@ -937,23 +940,24 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                        ev.button.button == SDL_BUTTON_LEFT) {
                 const Pt np{ev.button.x, ev.button.y};
                 const Rect goRect{70, 320, 180, 345}, okRect{275, 320, 385, 345};
-                if (inRect(goRect, np)) {
+                if (inRect(goRect, np) && noticeGoto(noticeQueue.front().topic)) {
                     const auto front = noticeQueue.front();
                     noticeQueue.erase(noticeQueue.begin());
-                    // tRESEARCH-EVENT GO-TO ROUTING (help.txt event blocks +
-                    // the EVENTWIN pump's topic->msg-type arms, FUN_00055ae8):
-                    // topic 0 (event00 research-complete) arms msg type 0x14
-                    // (0x55bae) == screen state 20 = the RESEARCH screen, and
-                    // its button title is "Go^to^Research"; topics 1/2/15 arm
-                    // 0x11 == state 17 = the PLANET view from the record's
-                    // star. The port's state ids match numerically
-                    // (kScreenResearch 20 / kScreenPlanet 17, statuslaw.h).
-                    if (front.topic == 0) {
+                    // tRES2-1 GOTO LAW (see noticeGoto above): the destination
+                    // is the EVENTWIN pump's ARM, not the button's own choice.
+                    // topic 0 (event00) AND topic 22 (event22 ruins-discovery
+                    // grant) arm 0x14 = the RESEARCH screen (0x55bae /
+                    // 0x55d12->0x55d69 je); topic 21 (event21 first-ship-ready)
+                    // arms NOTHING (edi stays 0, 0x55d9c `test ebx,ebx / je`
+                    // skips the goto) and its help block has no goto button at
+                    // all; the planet-record topics arm 0x11 = PLANET view.
+                    const int gotoState = noticeGoto(front.topic);
+                    if (gotoState == kScreenResearch) {
                         stack.push(kScreenResearch);
                         screen = kScreenResearch;
                         std::printf("ui notice goto research\n");
                         std::fflush(stdout);
-                    } else {
+                    } else if (gotoState == kScreenPlanet) {
                     const int st = front.star;
                     if (st >= 0 && st < int(camp.galaxy().stars.size())) {
                         const auto& s = camp.galaxy().stars[size_t(st)];
@@ -5401,16 +5405,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 }
             }
             for (const auto& [br, label] :
-                 std::vector<std::pair<Rect, std::string>>{
-                     // tRESEARCH-EVENT: the FIRST button's title is the
-                     // event block's own (help.txt): event00 (topic 0) is
-                     // "Go^to^Research", the planet-record events (01/15/17/
-                     // 18 ...) are "Go^to^Planet". Rects unchanged (the
-                     // EVENTBUTTON geometry is block-independent, windows.txt).
-                     {{70, 320, 180, 345},
-                      noticeQueue.front().topic == 0 ? std::string("Go to Research")
-                                                     : std::string("Go to Planet")},
-                     {{275, 320, 385, 345}, "OK"}}) {
+                 noticeButtons(noticeQueue.front().topic)) {
                 SDL_Rect bb{br.x0, br.y0, br.x1 - br.x0 + 1,
                             br.y1 - br.y0 + 1};
                 SDL_SetRenderDrawColor(ren, 8, 32, 49, 255);

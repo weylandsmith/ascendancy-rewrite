@@ -1021,7 +1021,7 @@ int Campaign::drawItemCell(const PlanetState& ps) {
     return legal[worldNext() % legal.size()];
 }
 
-int Campaign::freeTechGrantFor(int owner) {
+int Campaign::freeTechGrantFor(int owner, int digStar) {
     // FREE-TECH GRANT LAW, FUN_00046e84 verbatim 0x46e84..0x46f9d (t203,
     // docs/re/_wip_t203.md S1/S3). Candidate loop 0x46ec7..0x46f1a over rows
     // 0..word[base] (the 66-row live count, OQ-013) skipping (a) the owner's
@@ -1051,10 +1051,69 @@ int Campaign::freeTechGrantFor(int owner) {
     ownedTech[owner][pick] = true;  // 0x46f4f..0x46f64 (+0x4a AND +0x4b)
     seenTech[owner][pick] = true;   // tSYSSCR-12 S6: the grant sets BOTH
                             // bytes (0x46f55/0x46f5d read-modify-write pair)
-    if (owner == kPlayer)  // 0x46f77 cmp DAT_0007458e; UI event quirk modelled
-                           // as a campaign event (vendor event text unrecovered)
-        events_.push_back({turn_, "granted free tech " + tree_->all()[pick].name});
+    if (owner == kPlayer) {  // 0x46f77 cmp eax,ds:0x7458e — PLAYER ONLY
+        // tRES2-1 (was: "vendor event text unrecovered" — REFUTED). The grant
+        // posts RING TOPIC 0x16 at 0x46f8e (eax=0x7a35c, ebx=picked row,
+        // ecx=the dig planet record the caller stashed at 0x39162). Text VERBATIM
+        // help.txt event22 (extracted/ascend00/help.txt 2533..2551):
+        //   "%s Science Report: Excavation and analysis of ruins on %s has led
+        //    to the discovery of %s!"  buttons Go^to^Research (msg 1) + OK (0).
+        // Race word "player" follows the event00 precedent below (no species
+        // roster in the core). star = the dig's star so the modal names the
+        // planet; the pump arms the RESEARCH screen for topic 22 (0x55d12 je
+        // leg -> 0x55bae edi=0x14), NOT the planet view.
+        std::string pname;
+        if (digStar >= 0 && digStar < int(galaxy_.stars.size())) {
+            const auto& srec = galaxy_.stars[size_t(digStar)];
+            const int oi = colonisedOrbit(digStar);
+            pname = oi < int(srec.planets.size()) ? srec.planets[size_t(oi)].name
+                                                  : srec.name;
+        }
+        events_.push_back({turn_,
+            std::string("player Science Report: Excavation and analysis of") +
+                " ruins on " + (pname.empty() ? "a world" : pname) +
+                " has led to the discovery of " + tree_->all()[pick].name + "!",
+            digStar, 22});
+    }
+    // tRES2-1 FIRST-SHIP-READY CHECK (0x46c96 calls 0x46cac after EVERY
+    // completion; the GRANT path 0x46f84 does NOT call it — verified: 0x46e84
+    // ..0x46f9d contains one 0x55a60 call at 0x46f8e and no call to 0x46cac).
     return pick;
+}
+
+// tRES2-1 FUN_0x46cac (0x46cac..0x46ced) verbatim: a ONCE-EVER latch on the
+// state dword at +0x1d6e; if clear and FUN_0x46cf0 says the player owns ALL
+// FOUR of restree rows 0..3, post RING TOPIC 0x15 (help.txt event21, ONE
+// button "OK", pump arms NO goto) and set the latch to 0xffffffff.
+// FUN_0x46cf0 (0x46cf0..0x46d38) tests [rec+0x47], +0x92, +0xdd, +0x128 (each
+// `sar 0x18` then bit 1<<race) and returns -1 only when ALL FOUR are set —
+// restree stride 0x4b, so rows 0,1,2,3 = Orbital^Structures,
+// Interplanetary^Exploration, Tonklin^Diary, Spacetime^Surfing: exactly the
+// "generators, engines, and star lane drives" set event21's text names.
+void Campaign::maybePostFirstShipNotice(int owner) {
+    if (firstShipNoticeDone_) return;  // 0x46cb2 test / 0x46cdf latch
+    // 0x46cbc reads BYTE ds:0x7458e (the player race). The CALLER site 0x46c96
+    // is already inside the player-only leg (0x46c80 `jne 0x46b99` skips both
+    // the event00 post and this call for AI races), so the latch can only
+    // ever be set by the player — mirror that by checking BEFORE the latch.
+    if (owner != kPlayer) return;
+    for (int row : kFirstShipRows)
+        if (row >= int(ownedTech[owner].size()) || !ownedTech[owner][row])
+            return;  // 0x46d34 return 0 (not all four owned)
+    firstShipNoticeDone_ = true;  // 0x46cdf: set ONLY after the notice fires
+    // 0x46cda: eax=0x7a35c, edx=0x15, ebx=ecx=0 (no planet payload). Text
+    // VERBATIM help.txt event21 (2935..2950), two paragraphs (the vendor's
+    // second block is a `newpage` — '@' is the port's paragraph break).
+    events_.push_back({turn_,
+        std::string("player Scientist Report: We now have all technology") +
+            " needed to build our first ship to explore other stars. This" +
+            " includes generators, engines, and star lane drives.@@Generators" +
+            " provide power for all components on a ship, engines provide" +
+            " movement within star systems, and star drives provide movement" +
+            " through star lanes.@@With continued research we'll be able to" +
+            " improve these.@@Ships can be built by clicking on an empty" +
+            " orbital square on a planet that has a Shipyard.",
+        -1, 21});
 }
 
 int Campaign::storedIndFor(int star) const {
@@ -1575,7 +1634,7 @@ void Campaign::buildPhase() {
                     if (cell >= 0 && (ps.cellClasses[cell] & 8)) {
                         ps.cellClasses[cell] &= ~8;      // 0x39156
                         ps.items.pop_back();             // 0x39164 slot freed
-                        freeTechGrantFor(o);             // 0x39173
+                        freeTechGrantFor(o, int(s));       // 0x39173
                     } else {
                         ps.itemCells.push_back(cell);    // 0xffff = unplaced
                     }                        // view keeps items/itemCells 1:1
@@ -2286,11 +2345,16 @@ void Campaign::researchPhase() {
             // discovered %s." (race, tech). Race word "player" follows the
             // event25 precedent above (the core holds no species roster —
             // named seam, same as event25's). docs/re/_wip_tRESEVENT.md F3.
-            if (o == static_cast<size_t>(kPlayer))
+            if (o == static_cast<size_t>(kPlayer)) {
                 events_.push_back({turn_,
                     std::string("player Science Report: Our researchers have") +
                         " discovered " + tq.name + ".",
                     -1, 0});
+                // tRES2-1: the vendor runs FUN_0x46cac at 0x46c96 IMMEDIATELY
+                // after the event00 post (inside the player-only leg — the
+                // jne at 0x46c80 skips both for AI races).
+                maybePostFirstShipNotice(int(o));
+            }
             queuedTech[o] = -1;  // 0x46c67 target := 0xffff (IDLE until the
             techProgress[o] = 0; // player clicks a disk, 0x47e34 — NO re-pick)
         }

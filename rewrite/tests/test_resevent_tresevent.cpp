@@ -210,7 +210,14 @@ TEST(resevent_wiring_tresevent) {
     std::string usrc((std::istreambuf_iterator<char>(g)), std::istreambuf_iterator<char>());
     CHECK(!g.fail());
     CHECK(usrc.find("allEv[noticeSeen].topic >= 0") != std::string::npos);
-    CHECK(usrc.find("Go to Research") != std::string::npos);
+    // tRES2-1: the button/goto LAW moved to ui/layout.h (noticeButtons /
+    // noticeGoto) so the unit pin can reach it; ui.cpp CONSUMES both.
+    CHECK(usrc.find("noticeButtons(noticeQueue.front().topic)") !=
+          std::string::npos);
+    std::ifstream lh(std::string(ASCENDANCY_SOURCE_DIR) + "/rewrite/src/ui/layout.h");
+    std::string lsrc((std::istreambuf_iterator<char>(lh)), std::istreambuf_iterator<char>());
+    CHECK(!lh.fail());
+    CHECK(lsrc.find("\"Go to Research\"") != std::string::npos);
     // contAdvanceHalts honours the topic leg (a topic-0 notice HALTS motion —
     // the vendor pump stops on ANY ring entry, tHALT-1 law).
     CHECK(usrc.find("return ev.star >= 0 || ev.topic >= 0;") != std::string::npos);

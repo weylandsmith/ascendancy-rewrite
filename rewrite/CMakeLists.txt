@@ -192,6 +192,7 @@ add_executable(run_tests
   tests/test_researchfill_trsv2p.cpp
   tests/test_resapply_trsv2w.cpp
   tests/test_resevent_tresevent.cpp
+  tests/test_researchnotice_tres21.cpp
   tests/test_speciesmenu_t409.cpp
   tests/test_speciesmenu_t436.cpp
   tests/test_speciesportrait_t441.cpp

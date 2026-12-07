@@ -199,6 +199,18 @@ struct CampaignEvent {
     // discovered %s." posted at FUN_0x46c8f for the PLAYER research row
     // ONLY (0x46c70 player gate; AI completions post nothing). Buttons per
     // help.txt event00 block: "Go^to^Research" msg 1 + "OK" msg 0.
+    // tRES2-1 adds the two research notices that were missing:
+    // 21 == help.txt event21 FIRST-SHIP-READY (posted once ever at
+    //     FUN_0x46cda after a PLAYER completion once restree rows 0..3 are
+    //     all owned — gate FUN_0x46cf0; latch dword state+0x1d6e). help.txt
+    //     event21 has ONE button ("OK") — the EVENTWIN pump arms NO goto for
+    //     topic 21 (0x55d12 cmp ecx,0x16 falls through the jmp into 0x55d69
+    //     with edi=0).
+    // 22 == help.txt event22 RUINS DISCOVERY GRANT (posted by the free-tech
+    //     grant FUN_0x46e84 at 0x46f8e, player-gated 0x46f77; payload ebx =
+    //     picked row, ecx = the dig planet record from caller 0x39162).
+    //     Pump arms 0x14 == RESEARCH screen (0x55d12 je leg), button title
+    //     "Go^to^Research".
     int topic = -1;
 };
 
@@ -1090,7 +1102,15 @@ public:
     // S4): uniform rng over rows not owned and != the owner's queued TARGET,
     // NO prereq gate; marks owned, never touches the target. -1 + no draw
     // when zero candidates. Mutates campaign rng_. PUBLIC for the t203 pin.
-    int freeTechGrantFor(int owner);
+    int freeTechGrantFor(int owner, int digStar = -1);
+    // tRES2-1 FUN_0x46cac: once-ever event21 (FIRST-SHIP-READY, ring topic
+    // 0x15) once the owner holds restree rows 0..3 (FUN_0x46cf0's four
+    // ownership dwords). Latched by firstShipNoticeDone_.
+    void maybePostFirstShipNotice(int owner);
+    // FUN_0x46cf0's four ownership dwords [rec+0x47/+0x92/+0xdd/+0x128] at
+    // restree stride 0x4b = ROWS 0,1,2,3 (Orbital Structures, Interplanetary
+    // Exploration, Tonklin Diary, Spacetime Surfing).
+    static constexpr int kFirstShipRows[4] = {0, 1, 2, 3};
 
 private:
     void pickHomeStars();
@@ -1311,6 +1331,11 @@ private:
     // 0x390c7 u16[0x76492+2*player]==0xffff "no lab yet" slot, cleared on
     // first fire).
     char labNoticeSeen_ = 0;
+    // tRES2-1: mirror of the vendor's once-ever latch dword at state+0x1d6e
+    // (test 0x46cb2, set 0xffffffff at 0x46cdf) for the event21 first-ship
+    // notice. Vendor latches GLOBALLY (one dword, not per-race) and the post
+    // is player-gated, so one flag is faithful.
+    char firstShipNoticeDone_ = 0;
     int Nowner_ = 0;
     int turn_ = 0;
     // t284: DAT_000482fb analog ("STARS CONTROLLED"). 0 at construction/load

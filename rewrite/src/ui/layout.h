@@ -105,4 +105,32 @@ inline int popupCentreX(int boxX0, int boxW, int lineWidth) {
 // named seam, the .shp font record is undecoded).
 inline constexpr int kPopupLinePitch = 12;
 
+// tRES2-1 NOTICE BUTTON LAW (event21/event22, docs/re/_wip_tRES2-1.md T8):
+// the EVENTWIN carries TWO static button wells (windows.txt EVENTBUTTON0
+// 70,320-180,345 / EVENTBUTTON1 275,320-385,345, both SENDMESSAGE 50) but the
+// TITLES come from the event's help block, and a block may carry only ONE
+// button. help.txt measured:
+//   event00 (topic 0)  -> "Go^to^Research" msg 1 + "OK" msg 0    (2 buttons)
+//   event21 (topic 21) -> "OK" msg 0 ONLY                       (1 button)
+//   event22 (topic 22) -> "Go^to^Research" msg 1 + "OK" msg 0    (2 buttons)
+//   event01 (topic 1)  -> "Go^to^Planet" + "OK"                  (2 buttons)
+// The goto TARGET is not the button's own choice but the EVENTWIN pump's ARM
+// (FUN_00055ae8 sets edi = destination msg type; 0 = NO goto, 0x55d9c
+// `test ebx,ebx / je 0x55db1` skips it): topic 0 -> 0x14 (0x55bae) and topic
+// 22 -> 0x14 (0x55d12 `cmp ecx,0x16`, whose FLAGS SURVIVE the unconditional
+// `jmp 0x55d69` into `je 0x55bae`) = the RESEARCH screen; topics 1/2/15/16/
+// 17/18 -> 0x11 = the PLANET view; topic 21 falls through to 0x55d69 with
+// edi = 0 = NO goto, which is exactly why its help block has no goto button.
+inline int noticeGoto(int topic) {
+    if (topic == 0 || topic == 22) return 20;  // 0x14 = kScreenResearch
+    if (topic == 21) return 0;                 // edi stays 0: NO goto armed
+    return 17;                                 // 0x11 = kScreenPlanet
+}
+inline std::vector<std::pair<Rect, std::string>> noticeButtons(int topic) {
+    const Rect go{70, 320, 180, 345}, ok{275, 320, 385, 345};
+    if (topic == 0 || topic == 22) return {{go, "Go to Research"}, {ok, "OK"}};
+    if (topic == 21) return {{ok, "OK"}};  // event21: one button, no goto
+    return {{go, "Go to Planet"}, {ok, "OK"}};
+}
+
 }  // namespace ascend::ui
