@@ -2519,16 +2519,18 @@ wiring greps) — SUITE 822->832/0; MUTATION 6/6 CAUGHT scripts/
 tRES23_mutate.py md5-verified restore. RESIDUES (named, row stays OPEN): S1
 the vendor's per-button split of the ABILBUTTON0/1 full rect is still
 unmapped (the port hits the drawn faces); S5 what the ready-state window byte
-+0xccb=2 paints is unmapped (no reader in the image); F11 the vendor's
++0xccb=2 paints is unmapped (CLOSED tABIL-USE — it is the charge-line record's
+TYPE byte, 0x37bb9 writes 2 = draw-nothing on the READY leg); F11 THE VENDOR'S
 FreeResearch sets progress:=cost and the COMPLETION (owned/seen bytes +
 target clear + event00) runs on the NEXT research tick 0x46c4d/0x46c5d/
-0x46c67/0x46c8f — the port completes inline at the fire site (the t256 law,
-pinned there), one tick early, its own row if tick-exact ordering is ever
-wanted; and the window library's msg->param1 forwarding SITE is not measured
+0x46c67/0x46c8f — CLOSED tABILEVENT 2026-12-07: the port now defers exactly
+like the vendor (body writes ONLY progress := cost; the tick completes and
+posts the notice), D44 item 2 fixed, docs/re/_wip_tABILEVENT.md W1..W6; and
+the window library's msg->param1 forwarding SITE is not measured
 (the dispatch endpoints 0x37b9c/0x37c9c and the help/windows.txt msg fields
 ARE).
 
-## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — OPEN (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED tABIL-USE 2026-12-07; item 2 ability-completion notice OPEN)
+## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — CLOSED (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED tABIL-USE 2026-12-07; item 2 ability-completion notice CLOSED AT MEASUREMENT + PORTED tABILEVENT 2026-12-07)
 D44 ITEM 1 "THE SPECIAL ABILITY SCREEN SHOULDN'T EXPOSE A 'USE' BUTTON WHILE
 THE ABILITY IS CHARGING" — CLOSED AT MEASUREMENT + PORTED AS A CITED
 DEVIATION 2026-12-07 tABIL-USE (law docs/re/_wip_tABILUSE.md W1..W6). THE
@@ -2615,7 +2617,55 @@ an unready fireAbilityFor still consumes nothing 0x43b82; wiring pins that BOTH
 the draw loop and the hit law consult the predicate). SUITE 838->844, 0 FAILED,
 zero compiler warnings. SEAM S5 IN THE OQ-RESEARCH ROW IS CLOSED BY (b)+(c)
 (seam S1 the per-button split of the ABILBUTTON full rect, and F11 the
-tick-exact FreeResearch completion, stay open). ROW STAYS OPEN on D44 ITEM 2
-(the Chamachi ability completes research with NO next-day event popup — the
-completion-notice path misses the ability-triggered route; help.txt event
-family first, do NOT invent text).
+tick-exact FreeResearch completion, stay open).
+
+D44 ITEM 2 "THERE IS NO EVENT POPUP THE NEXT DAY AFTER USING THE CHAMACHIES
+SPECIAL ABILITY, NOTIFYING THAT THE RESEARCH IS DONE" — CLOSED AT MEASUREMENT
++ PORTED 2026-12-07 tABILEVENT (law docs/re/_wip_tABILEVENT.md W1..W6). THE
+REPORT WAS EXACT AND THE CAUSE WAS THE OQ-RESEARCH F11 RESIDUE, NOW MEASURED
+CLOSED AT THE INSTRUCTION LEVEL (Ghidra on work/ascend_restored.bin):
+(a) THE ABILITY BODY IS EIGHT INSTRUCTIONS AND WRITES ONE WORD. 0x4414e..
+    0x44189: read target WORD[0x76492+2r], `jz 0x4400a` on 0xffff (empty queue
+    -> exit, charge still consumed), compute 75*t, read the restree RUNTIME
+    cost WORD[0x74744+75*t+0x3e], and `mov [0x764a0+2r],ax` = PROGRESS :=
+    COST. NO owned byte, NO seen byte, NO target clear, NO event post. The
+    old port reading ("completes at the fire site", t256) is SUPERSEDED.
+(b) THE COMPLETION IS THE ORDINARY RESEARCH TICK. FUN_00046aec (sole caller
+    0x2502f in the turn resolver FUN_00024f24): completion tail 0x46c4d owned
+    |= 1<<race, 0x46c5d seen |= 1<<race, 0x46c67 target := 0xffff, 0x46c75
+    progress := 0, player gate 0x46c7e, then 0x46c8f posts RING TOPIC 0 =
+    help.txt event00 "%s Science Report: Our researchers have discovered %s."
+    (Go^to^Research msg 1 + OK msg 0) and 0x46c96 calls the topic-0x15
+    first-ship hook. THE NOTICE HAS ONE POSTER IMAGE-WIDE, AND IT IS ON THE
+    TICK — an ability that completed inline could never show it. THE POPUP IS
+    "THE NEXT DAY" BECAUSE THE TICK IS WHAT DELIVERS IT.
+(c) ORDERING MEASURED, NOT ASSUMED: in FUN_00024f24 the research tick call at
+    0x2502f runs BEFORE the per-race ability leg (0x25083/0x250a5 -> 0x3e6e0
+    -> 0x3ea54 -> 0x3eb3c), and the human fires from the dialog BETWEEN turns,
+    so fire -> next tick -> completion + notice == exactly one day later.
+PORT: FreeResearch body is now what 0x4414e is — `techProgress[o] = cost` and
+NOTHING ELSE (campaign.cpp; no owned/seen write, no target clear, no inline
+completion event). The existing researchPhase completion leg (0x46c4d/4b/67/
+0x75 analog, tRESEARCH-EVENT) does the completion and posts the topic-0 event00
+notice behind the player gate on the NEXT tick; the abres19 "Done. Your
+research will be complete in one day." panel the confirm leg already swaps in
+(tABIL-USE) remains the fire-time feedback, so nothing new is said at the fire
+site. RECONCILED PINS: tres23_ready_fire_* rewritten to assert the DEFERRED
+shape (fire: not owned, not seen, target intact, progress == cost, ZERO topic-0
+notices; one advance later: owned + seen + exactly ONE topic-0 notice naming
+the tech at turn fire+1); t256 species pin now expects the tick's completion
+line; the tSYSSCR-12 seenTech-writer census drops 3->2 (0x4414e is NOT a
+rec+0x4b writer — W1 refutes the "0x4414e-tail pair" note in research.md S19 /
+ships.md S75, both corrected). SEEN-BYTE VISIBLE EFFECT: the research-tree NEW
+badge (frame 3) now appears for an ability-completed tech exactly like a
+normal completion — previously the inline write set it at the fire, same tick,
+which was right by accident and is now right by law. SUITE 844/0 zero
+warnings; MUTATION 4/4 CAUGHT scripts/tABILEVENT_mutate.py (M1 inline
+completion restored, M2 progress write dropped, M3 target cleared at the fire
+site, M4 notice leg dropped), md5-verified restore
+(25f281543dd1a47c7e5349b258d0f5b6). RESIDUE (named, player-invisible): the
+port runs abilityPhase BEFORE researchPhase inside one advance(), so an AI-row
+FreeResearch completes one tick earlier than the vendor's tick-then-ability
+order; notices are player-gated (0x46c7e) so nothing observable differs —
+do NOT reorder without re-measuring the ForcePeace/BlockStarLanes-vs-combat
+order documented in docs/re/abilities.md "Turn order".

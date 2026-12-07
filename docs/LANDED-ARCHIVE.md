@@ -13,9 +13,49 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tABILEVENT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABIL-USE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place). Restored the header's "newest first" order (rotate_landed.py had been appending markers at the BOTTOM; fixed same day) and re-added the marker header line itself, which the tROTATE-1 write had dropped — rotate_landed.py refuses to run without it.
 
 2026-12-07 (tROTATE-1): moved 181 LANDED blocks out of STATE.md into this archive, rebuilt byte-verbatim after the first pass absorbed a marker line into a block tail (rotate_landed.py fixed the same day). Kept the 10 most recent in STATE.md.
+
+
+LANDED tPLN2-3 2026-12-06 (D43 PLANET ITEM 3: ORBITAL SHIP DREW THE PLANITEM
+ICON — THE BANKED "NO ITEM-23 BRANCH" CLAIM WAS A PARTIAL READ AND THE DEFECT
+WAS REAL; docs/re/_wip_tPLN2-3.md T1..T7; suite 804/0 incl. pins
+orbital_ship_cell_resolution / orbital_ship_build_stamps_cell /
+orbital_ghost_gate / orbital_ship_art_wiring _tPLN23; mutation 8/8 CAUGHT
+scripts/tPLN23_mutate.sh, md5-verified restore). THE LAW (0x3c8b0 re-read
+verbatim, work/r331_disasm.txt 47945..): the orbital producer HAS an item-23
+branch at 0x3c91a — ship resolved through the CELL's word+2 ship index
+(0x396cc (WORD[cell*4+2]>>8)&0x7f, stride 0x162), lib := WORD[ds:0x6fd60 +
+2*([ship+0x54]>>16)] = smship{P[specnum]}, RECORD := BYTE[ship+0xaa] HULL
+CLASS (assert <4 at 0x3c94e; smship*.shp hold exactly 4 records 111x157),
+caller scale 0x8000 HALF (0x3c632). TPF4-B CLOSED: the "sub-table
+[rec+0x10]+4*idx" IS the CELL ARRAY indexed by the CELL (assert idx <=
+WORD[rec+0x1a] cell-count proves it) — occupied-cell selector == the item
+byte, so planitem-record==item was right for every NON-Ship item; the empty
+cell generic-39 leg (byte0&8 rock) serves other callers only (0x3bf0d,
+0x3d07e). MEASUREMENT (scripts/tPLN23_orbital_ship_probe.py, 34 banked
+saves): 169/169 kind-3 orbiters' +0x59 parent (+0x88 pointer law) == a planet
+holding an item-23 orbital cell; hull-class histogram {1:106, 2:7, 3:56} all
+inside the 0..3 assert domain; specnum 0/169 (player ships). GHOST ARM
+0x3c3c3 (loop-2 twin of the tPLN2-2 surface ghost, previously UNPORTED): pick
+pending + EMPTY cell + checker 0x3830c pass -> 0x3c84c selector art — Ship ->
+smship{PLANET owner specnum (byte[rec+0x57], NOT the ship's)} RECORD 0 at
+half scale (0x3c88e/0x3c3ec), else planitem record == item; mutually
+exclusive with the pal-150 outline on +0xab (0x3c56a vs 0x3c3d4). PORT:
+ShipInTransit.orbitCell (campaign.h, stamped at build completion from
+ps.itemCells.back() = the cell word+2 analog), planetview.{h,cpp}
+orbitalShipForCell + orbitalGhostVisible, ui.cpp orbital loop rewritten
+(ship slot -> smshipLibs[specnum].record(hullClass) 0.5x centred; ghost arm;
+specnum via speciesSpecnumOfOwner — the tPF-4 specnum-vs-filenumber hazard
+respected). SUPERSEDED banners written into _wip_tPF4.md P4 + _wip_tPLV2.md
+SEAMS. SEAMS (named): build-progress TEXT overlay on the queue cell 0x3c637
+(string 0x4850c, pal 0x96 hover/0xf2) unported; under-construction ship cell
+falls back to planitem rec 23 until completion (port creates the record at
+completion, vendor at order time — tSHIP-ORBIT W2(a)); 0x3c8b0 empty-cell
+generic-39 leg not ported (no caller in the port). SITTING CHECK: timeline
+tail max turn 1086 == banked ring max, zero USER lines — assignment stood.
 
 LANDED tPLN2-2 2026-12-06 (D43 PLANET ITEM 2: HOVER GREYS THE TILE +
 SELECTED PROJECT SHOWS ITS OUTLINE; docs/re/_wip_tPLN2-2.md T1..T8; suite

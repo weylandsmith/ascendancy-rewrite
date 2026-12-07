@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-07T10:53
+updated: 2026-12-07T14:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,63 +237,82 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tABIL-EVENT (D44 item 2, scratchpad/t575-build-notes.txt "General" 2,
-authority docs/DECISIONS.md D44): "There is no event popup the next day after
-the using the Chamachies special ability, notifying that the reasearch is
-done." ORDERING RATIONALE: user-reported defects outrank offline census work
-(standing rule), and this is item 2 in the user's own order; it is also the
-direct successor to tABIL-USE, which just measured the fire path end to end
-(docs/re/_wip_tABILUSE.md W1..W6) and left the completion-notice seam open as
-OQ-RESEARCH residue F11.
-WHAT tABIL-USE ALREADY HANDS YOU (do not re-derive): the human fire is
-Campaign::fireAbilityFor == 0x37cad `edx=1, call 0x43b50` (cadence gate 0x43b7c,
-body switch 0x441c1, charge reset 0x441c9->0x4400a); the FreeResearch body is
-0x4414e; the confirm leg IGNORES the return value and swaps the panel to
-abres19 ("Done.  Your research will be complete in one day.", help.txt
-2449..2463). F11 (docs/OPEN-QUESTIONS.md OQ-RESEARCH residue) says the vendor's
-FreeResearch sets progress:=cost and the ACTUAL COMPLETION — owned/seen bytes +
-target clear + the event00 notice — runs on the NEXT research tick at
-0x46c4d/0x46c5d/0x46c67/0x46c8f, while the port completes inline at the fire
-site. THAT IS ALMOST CERTAINLY THE DEFECT: the port finishes the tech at the
-fire site and so never runs the completion leg that posts the notice.
-MEASURE, DO NOT ASSUME: (1) read 0x46c4d..0x46c96 and name the notice the
-completion posts (tRES2-1 established topic 0 -> 0x14 RESEARCH goto, event00
-text, and 0x46cac first-ship-ready topic 0x15 one-shot); (2) confirm whether
-the vendor's ability path defers completion by one tick (F11) and whether the
-notice therefore arrives "the next day" exactly as the user describes; (3) find
-where the port's fireAbilityFor completes inline and make it defer to the same
-tick leg the vendor uses, so the SAME notice fires on the same tick. Do NOT
-invent notice text — the event family is in extracted/ascend00/help.txt.
-Deliverable: RE'd notice law + the deferral ported + pins (the notice arrives
-on the tick AFTER the fire, exactly once, with the vendor's text and goto),
+NEXT tSYS2-PLANET-ART (docs/DECISIONS.md D44, System-screen item 1: "The
+planets have no art"). ORDERING RATIONALE: user-reported defects outrank
+offline census work (standing rule) and this is the first System-screen item in
+the user's own order; the two "General" items (tABIL-USE, tABIL-EVENT) are both
+CLOSED AT MEASUREMENT, so D44 moves to the system screen.
+THE DEFECT: the system view FIELD painter draws each planet as a FLAT
+OWNER-COLOUR DISC (`filledCircle(ren, d.pos.x, d.pos.y, d.radius)` in
+rewrite/src/ui/ui.cpp ~4780; dots from sysview.h systemOrbits()) — the vendor
+draws PLANET ART there. The port already has that art on the OTHER TWO
+SURFACES, so this is not a missing-asset problem: (a) the BatListWnd ROW sphere
+(ui.cpp ~5163, tSYSSCR-8 law: planets.shp record 5*terrain+size UNSCALED,
+content top-left = row-rect origin + trunc-half off(37-dim); witness row0 rec11
+0/1175 px mismatch, docs/re/_wip_tSYSSCR8.md F7..F13) and (b) the right-rail
+DETAIL body art (ui.cpp ~2329, docs/re/_wip_tSYS2DETAIL.md F6: same record law
+UNSCALED, centred x = 474+(158-W)/2, y = 7+((87-H)>>1); fitted witnesses rec39
+98.6% @ (505,3) CRELL / rec44 98.65% @ (505,2) VEGA).
+THE MEASURED LEAD FOR THE FIELD SURFACE IS ALREADY BANKED — DO NOT START COLD:
+docs/re/_wip_tSYSSCR8.md F0 censused fn 0x2c150..0x2ceb0 and found THREE
+scaled-blit loops. LOOP B (0x2ccc6..0x2cdd4, blit 0x2cdcc, 16.16 scale pair
+0x5555 = 1/3) selects its record as `5*WORD[rec+0x16] + WORD[rec+0x14]` == THE
+SAME planets.shp 5*terrain+size law, over a row/column grid geometry, with a
+per-row colour-TABLE install (0x2cd14..0x2cd26 installs [0x48c33]+ebp, ebp =
+0x700 stepping +0x100 per row-group) feeding the 0x5cf96 table blitter.
+tSYSSCR-8 PROVED 0x2cdcc is NOT the list-row painter (that fires UNSCALED
+0x5caac from 0x14c70) but never identified which surface loop B paints; the
+system-view field is the unclaimed candidate (1/3 of the 95/96-px big records
+~= the field-dot size). If it is the field painter, THE FIELD DOTS ARE PER-
+PLANET RECORDS TOO, not flat discs.
+MEASURE, DO NOT ASSUME: (1) confirm loop B is the field painter. Its per-item
+gate is `[edi+0x57]&0xff == BYTE[0x7458e]` (owner byte == PLAYER race) — a
+testable prediction that the vendor paints this art ONLY for the player's own
+planets; if it holds, part of "planets have no art" is "unowned planets get
+different/no art", and the fix must say so rather than paint art everywhere.
+Read the loop's dest-rect math (0x2cc4f/0x2cc5f divisors >=2, [esp+0x318]/
+[esp+0x310]/[esp+0x328]) for the grid law and settle the arg-6 0x48c44 role
+(t5 REFUTED it being a palette table — it is a GIF image; role unresolved,
+same caveat as t7b). (2) Live witness recipe: the t7 SURFACE-PIXEL BPLM (arm
+the pixel, let the writer name itself). ARMING 0x2cdcc DIRECTLY IS A PROVEN
+DEAD ROUTE (_wip_tSYSSCR8 F0: control leg fired, all five blit legs zero), and
+so is arming the blob ENTRY leg (starves downstream legs). Scratch copies only;
+production :9 pids untouched. (3) THEN port: the field dot becomes a planets.shp
+blit at the projected OrbitDot position with the measured scale + owner tint,
+keeping the measured paint order (selection box UNDER the body art, tSYS2-A
+F3/F6; stalk under the disc). Lane drops (systemLaneDrops) and the sun stalk
+are already measured — the missing LANES are queue row tSYS2-LANES, not here.
+Deliverable: the field-sphere law cited to instructions + the port + pins,
 suite green from 844, zero warnings. Do NOT touch game/.
-THEN, in D44 order (queue below): tSYS2-PLANET-ART, tSYS2-HOVER, tSYS2-LANES,
-tSYS2-ROWCLICK, tSYS2-BG2, tSYS2-SHIPART (repeat defect — reproduce from the
-PUSHED build first), then the tSHIPYARD-PHASE series.
+THEN, in D44 order (queue below): tSYS2-HOVER, tSYS2-LANES, tSYS2-ROWCLICK,
+tSYS2-BG2, tSYS2-SHIPART (repeat defect — reproduce from the PUSHED build
+first), then the tSHIPYARD-PHASE series.
 STANDING RULES: RE over approximation; a user-reported defect closes only by
 reproduction + fix + pin, never by blaming the reporter — but when the
 MEASUREMENT contradicts the report's premise, say so in docs/DECISIONS.md and
 mark the fix as a cited deviation (the tABIL-USE precedent). Commit subjects
 human-readable per TASK_CONTRACT step (e). STATE.md stays under 250 KB; LANDED
 blocks go at the TOP of the block region, keep at most 10, rotate with
-scripts/rotate_landed.py --keep 10 + scripts/verify_rotation.py.
+scripts/rotate_landed.py --keep 10 + scripts/verify_rotation.py. HARNESS: the
+Ghidra MCP is live on 127.0.0.1:8089 with ascend_restored.bin loaded
+(decompile_function / disassemble_bytes / get_function_by_address /
+get_function_callers all worked tABILEVENT); tool_call accepts ONE local tool
+per call, so issue parallel Ghidra reads as separate tool_call entries.
+run_tests takes a substring filter arg (tests/main.cpp t295) — mutation loops
+should filter, not run all 844 per mutant.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(1) tSYS2-PLANET-ART (D43/D44 item 3) — system-screen planets have NO art; wire
-    the per-planet identity through the row-sphere law already law'd in
-    tSYSSCR-8, and the detail-panel body law from tSYS2-DETAIL (planets.shp rec
-    5*terrain+size UNSCALED, centred x=474+(158-W)/2, y=7+((87-H)>>1)).
-(2) tSYS2-HOVER (D44 item 4) — hover popup text for EVERY system object. User
+(1) tSYS2-HOVER (D44 item 4) — hover popup text for EVERY system object. User
     witnesses verbatim: "Planet Highbeam IV / Owned by Minions" (two lines),
     "Sun Highbeam", "Planet Highbeam II" (NO ownership line when unowned),
     "Star Lane", "Red Link". Derive the text law + which objects carry which
     lines; the name-ink law (0xf white ship / 0x13+4*T18[owner] planet) and the
     owner-emblem law from tSYSSCR-9L/-10 are the nearest measured neighbours.
-(3) tSYS2-LANES (D44 item 5) — two stray lines draw but the LANES are absent
+(2) tSYS2-LANES (D44 item 5) — two stray lines draw but the LANES are absent
     and their ENDS are not clickable. The lane ENDPOINT law and the mask gate
     are already measured (drawer FUN_000284bc kind-1 arm 0x285fa projects the
     endpoint STAR records' own xyz at [lane+0]+8/[lane+4]+8; mask gate 0x2914e
@@ -301,19 +320,19 @@ scripts/rotate_landed.py --keep 10 + scripts/verify_rotation.py.
     double-offset trap); the colour law 0x29bb0..0x29c95 is read exact. What is
     missing is the port DRAWING them + click targets at the ends. Seam G3 (the
     lane+0x23 bit0 CLEAR site) is folded in here as sub-work, not a row.
-(4) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
+(3) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
     blanks ALL right-hand button art. Reproduce first; the blanking is the clue
     (button-layer state corruption). The row-click SELECT law + 84-px row-band
     hit law + detail-mode repaint are already measured (tSYS2-A/tSYS2-DETAIL),
     so compare port behaviour against those rather than starting cold.
-(5) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
+(4) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
     pictures missing (star behaviour under camera confirmed correct by the
     user). The background-star work tSYS2-BG BG-2/BG-3 residues are the base.
-(6) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
+(5) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
     the shipped build) — orbital-square "ship" project STILL shows Orbital
     Missile Base art. Reproduce from the PUSHED build first; if it568 fixed a
     different surface, find the one the user sees.
-(7) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
+(6) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
     Let's kick off a loop series to map this one out - UI, framing, art,
     buttons, etc"). Known broken: NO hull-type selection at all; module
     placement likely absent; some upper-right buttons have correct art but their
@@ -330,13 +349,94 @@ adds are scenario RELOADS not builds, arm-A threshold 18 stays on disasm
 0x3fa58/0x3fa66 + W3 pins, docs/re/_wip_tADJAI.md W5.0/W5.1); tABIL-USE (D44
 item 1, closed at measurement 2026-12-07 — the vendor DOES show the Use button
 while charging, docs/re/_wip_tABILUSE.md, so re-asking "what does the vendor
-do" is re-treading a closed measurement); tWARN-PUSH5 (the five compile
-warnings, commit a67bb6aa, zero-warning build verified).
+do" is re-treading a closed measurement); tABIL-EVENT (D44 item 2, closed at
+measurement 2026-12-07 — the vendor's FreeResearch body 0x4414e writes ONLY
+progress := cost and the completion + event00 notice run on the next research
+tick; the port now defers identically, docs/re/_wip_tABILEVENT.md W1..W7);
+tWARN-PUSH5 (the five compile warnings, commit a67bb6aa, zero-warning build
+verified).
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tABILEVENT 2026-12-07 (D44 ITEM 2 "NO EVENT POPUP THE NEXT DAY AFTER
+USING THE CHAMACHIES ABILITY": THE VENDOR'S ABILITY BODY WRITES ONE WORD AND
+THE COMPLETION + NOTICE RUN ON THE RESEARCH TICK — MEASURED; THE PORT NOW
+DEFERS THE SAME WAY; OQ-ABILUI CLOSED BOTH ITEMS; SUITE 844/0, MUTATION 4/4).
+(1) THE MEASUREMENT (docs/re/_wip_tABILEVENT.md W1..W7, Ghidra on
+work/ascend_restored.bin). SA_FreeResearch 0x4414e..0x44189 IS EIGHT
+INSTRUCTIONS AND WRITES EXACTLY ONE WORD: read the target WORD[0x76492+2r],
+`cmp edx,0xffff / jz 0x4400a` (no target -> exit, charge STILL consumed by the
+0x441c9 pre-store + 0x4400a store), compute 75*t, read the restree RUNTIME cost
+WORD[0x74744+75t+0x3e] (the same word the tick compares at 0x46c2c), and
+0x44182 `mov [ebx+0x764a0],ax` = PROGRESS := COST. NO owned byte, NO seen byte,
+NO target clear, NO event post. (2) THE COMPLETION IS THE ORDINARY RESEARCH
+TICK FUN_00046aec (SOLE CALLER 0x2502f in the turn resolver FUN_00024f24 —
+get_function_callers count 1): tail 0x46c4d owned |= 1<<race, 0x46c5d seen |=
+1<<race, 0x46c67 target := 0xffff, 0x46c75 progress := 0, PLAYER GATE 0x46c7e
+`cmp al,[0x7458e] / jnz next`, then 0x46c8f `eax=0x7a35c, ecx=0, edx=0, call
+0x55a60` = RING TOPIC 0 = help.txt event00 "%s Science Report: Our researchers
+have discovered %s." (Go^to^Research msg 1 + OK msg 0), then 0x46c96 ->
+0x46cac = the topic-0x15 first-ship one-shot (gate [esi+0x1d6e]==0, four-flag
+test FUN_00046cf0, stores -1). THE NOTICE HAS ONE POSTER IMAGE-WIDE AND IT IS
+ON THE TICK — an ability that completes inline can NEVER show it, which IS the
+user's defect. THE POPUP IS "THE NEXT DAY" BECAUSE THE TICK DELIVERS IT.
+(3) ORDERING MEASURED, NOT ASSUMED: in FUN_00024f24 the research tick call
+0x2502f precedes the per-race ability leg (0x25083 AI loop / 0x250a5 own race ->
+0x3e6e0 -> 0x3ea54 -> 0x3eb3c), and the human fires from the dialog BETWEEN
+turns, so fire -> next tick -> completion + notice == one day later. The port's
+ui.cpp calls fireAbilityFor between advance() calls, so deferring the completion
+to researchPhase reproduces the vendor ORDER for the human path for free.
+(4) THE PORT CHANGE (fidelity, not a deviation): campaign.cpp case
+FreeResearch is now what 0x4414e is — `techProgress[o] = runtimeCost(t)` and
+NOTHING ELSE (no owned/seen write, no queuedTech clear, no inline completion
+event; the empty-target leg writes nothing at all, per 0x44165). The existing
+researchPhase completion leg (0x46c4d/4b/67/75 analog + the tRESEARCH-EVENT
+topic-0 event00 post behind the player gate) completes it on the NEXT tick, and
+the abres19 "Done. Your research will be complete in one day." panel the confirm
+leg already swaps in (tABIL-USE) stays the fire-time feedback — nothing new is
+said at the fire site. PINS: tres23_ready_fire_defers_completion_and_the_notice_
+arrives_next_turn (fire: NOT owned, NOT seen, target intact, progress == cost,
+ZERO topic-0 notices; one advance later: owned + seen + exactly ONE topic-0
+notice naming the tech at turn fire+1, star==-1 per 0x46c8f ecx=0); t256 species
+pin now expects the tick's "owner 1 researched X" line; test_seenbadge_tsysscr12
+seenTech-writer census 3 -> 2. SUITE 844/0 ZERO WARNINGS; MUTATION 4/4 CAUGHT
+scripts/tABILEVENT_mutate.py (M1 inline completion restored, M2 progress write
+dropped, M3 target cleared at the fire site, M4 notice leg dropped -> exactly
+the D44 regression pin), md5-verified restore 25f281543dd1a47c7e5349b258d0f5b6.
+(5) A DOC CLAIM IS REFUTED AND CORRECTED IN PLACE: the tSYSSCR-12 S6 note
+("FreeResearch tail sets BOTH bytes / 0x4414e-tail pair law") is WRONG — 0x4414e
+writes one word, so rec+0x4b SEEN has exactly TWO port writers (completion
+0x46c5d + grant 0x46f64), matching the vendor census. research.md S19 and
+ships.md S75 corrected. VISIBLE UPSHOT: the research-tree NEW badge (frame 3,
+sole reader 0x4843d) now arrives for an ability-completed tech on the SAME tick
+as a normal completion instead of at the fire instant.
+(6) LEDGER: OQ-ABILUI CLOSED on BOTH D44 items (item 1 tABIL-USE as a CITED
+DEVIATION, item 2 tABILEVENT as fidelity); the OQ-RESEARCH residue F11 is
+CLOSED by (1)-(4) and seam S5 by tABIL-USE. ledger_audit + ledger_index_check
+both OK (rows=20 closed=18 open=[OQ-016,OQ-019]; OQ-ABILUI is a D-group row the
+numeric auditor does not index). docs/DECISIONS.md carries the user-facing
+write-up under D44 (no decision needed — this one matches the vendor).
+(7) RESIDUE (named, player-invisible): the port runs abilityPhase BEFORE
+researchPhase inside one advance(), so an AI-row FreeResearch completes one
+tick earlier than the vendor's tick-then-ability order; notices are
+player-gated (0x46c7e) so nothing observable differs. DO NOT reorder the phases
+without re-measuring the ForcePeace/BlockStarLanes-vs-combat order documented
+in docs/re/abilities.md "Turn order".
+(8) HARNESS: the Ghidra MCP is live on 127.0.0.1:8089 with ascend_restored.bin
+(decompile_function / disassemble_bytes / get_function_by_address /
+get_function_callers all worked); tool_call accepts ONE local tool per call, so
+parallel Ghidra reads must be separate tool_call entries. get_function_by_
+address(0x46c4d) returns the ENCLOSING FUN_00046aec — the completion tail is
+not its own function, so read raw ranges with disassemble_bytes. run_tests
+takes a substring filter arg (tests/main.cpp t295).
 
 LANDED tABIL-USE 2026-12-07 (D44 ITEM 1 "DON'T SHOW THE USE BUTTON WHILE
 CHARGING": THE VENDOR DOES SHOW IT — MEASURED; THE FIX SHIPS AS A CITED
@@ -858,41 +958,3 @@ veto); the guard is widened to the whole slot array so rule D runs on ring
 slots exactly as the vendor. Completion tail + picker already restricted dig
 to ruins cells (t203) — unchanged. SITTING CHECK: timeline tail 168 recs max
 turn 1086 == banked ring max, zero USER lines — assignment stood.
-
-LANDED tPLN2-3 2026-12-06 (D43 PLANET ITEM 3: ORBITAL SHIP DREW THE PLANITEM
-ICON — THE BANKED "NO ITEM-23 BRANCH" CLAIM WAS A PARTIAL READ AND THE DEFECT
-WAS REAL; docs/re/_wip_tPLN2-3.md T1..T7; suite 804/0 incl. pins
-orbital_ship_cell_resolution / orbital_ship_build_stamps_cell /
-orbital_ghost_gate / orbital_ship_art_wiring _tPLN23; mutation 8/8 CAUGHT
-scripts/tPLN23_mutate.sh, md5-verified restore). THE LAW (0x3c8b0 re-read
-verbatim, work/r331_disasm.txt 47945..): the orbital producer HAS an item-23
-branch at 0x3c91a — ship resolved through the CELL's word+2 ship index
-(0x396cc (WORD[cell*4+2]>>8)&0x7f, stride 0x162), lib := WORD[ds:0x6fd60 +
-2*([ship+0x54]>>16)] = smship{P[specnum]}, RECORD := BYTE[ship+0xaa] HULL
-CLASS (assert <4 at 0x3c94e; smship*.shp hold exactly 4 records 111x157),
-caller scale 0x8000 HALF (0x3c632). TPF4-B CLOSED: the "sub-table
-[rec+0x10]+4*idx" IS the CELL ARRAY indexed by the CELL (assert idx <=
-WORD[rec+0x1a] cell-count proves it) — occupied-cell selector == the item
-byte, so planitem-record==item was right for every NON-Ship item; the empty
-cell generic-39 leg (byte0&8 rock) serves other callers only (0x3bf0d,
-0x3d07e). MEASUREMENT (scripts/tPLN23_orbital_ship_probe.py, 34 banked
-saves): 169/169 kind-3 orbiters' +0x59 parent (+0x88 pointer law) == a planet
-holding an item-23 orbital cell; hull-class histogram {1:106, 2:7, 3:56} all
-inside the 0..3 assert domain; specnum 0/169 (player ships). GHOST ARM
-0x3c3c3 (loop-2 twin of the tPLN2-2 surface ghost, previously UNPORTED): pick
-pending + EMPTY cell + checker 0x3830c pass -> 0x3c84c selector art — Ship ->
-smship{PLANET owner specnum (byte[rec+0x57], NOT the ship's)} RECORD 0 at
-half scale (0x3c88e/0x3c3ec), else planitem record == item; mutually
-exclusive with the pal-150 outline on +0xab (0x3c56a vs 0x3c3d4). PORT:
-ShipInTransit.orbitCell (campaign.h, stamped at build completion from
-ps.itemCells.back() = the cell word+2 analog), planetview.{h,cpp}
-orbitalShipForCell + orbitalGhostVisible, ui.cpp orbital loop rewritten
-(ship slot -> smshipLibs[specnum].record(hullClass) 0.5x centred; ghost arm;
-specnum via speciesSpecnumOfOwner — the tPF-4 specnum-vs-filenumber hazard
-respected). SUPERSEDED banners written into _wip_tPF4.md P4 + _wip_tPLV2.md
-SEAMS. SEAMS (named): build-progress TEXT overlay on the queue cell 0x3c637
-(string 0x4850c, pal 0x96 hover/0xf2) unported; under-construction ship cell
-falls back to planitem rec 23 until completion (port creates the record at
-completion, vendor at order time — tSHIP-ORBIT W2(a)); 0x3c8b0 empty-cell
-generic-39 leg not ported (no caller in the port). SITTING CHECK: timeline
-tail max turn 1086 == banked ring max, zero USER lines — assignment stood.
