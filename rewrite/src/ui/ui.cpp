@@ -4778,11 +4778,87 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                        m.y1 - m.y0 + 1};
                             SDL_RenderDrawRect(ren, &r);
                         }
-                        SDL_Color c = d.owner >= 0
-                                          ? toSdl(kOwnerRgb[d.owner % 7])
-                                          : toSdl(kNeutralRgb);
-                        SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255);
-                        filledCircle(ren, d.pos.x, d.pos.y, d.radius);
+                        // tSYS2-PLANET-ART (D44 item 1 "The planets have no
+                        // art"; docs/re/_wip_tSYS2PLANETART.md F2/F4/F9/F11/
+                        // F12/F13): the field body is a SCALED planets.shp
+                        // SPRITE, not a filled disc. Vendor renderer fn
+                        // 0x1a4f8 shape arm 0x1a6d8..0x1a707 blits
+                        // 0x5d5a1(surface, record table 0x1fc34(mgr 0x9f10c,
+                        // slot), record, x, y, 0, 0x48c44, 0, SX=SY, 0) with
+                        //   slot   = WORD[sysview_wnd + 0x19c6 + 2*slotfile],
+                        //          slotfile = the batfx.txt NAME-TABLE index
+                        //          of the shape file (entry 0 =
+                        //          "data\planets.shp"; loader 0x1ad37..0x1aef6,
+                        //          count [wnd+0x1a8e] @0x1ade9) — so EVERY
+                        //          planet in the list shares ONE slot and
+                        //          differs only by RECORD (F9);
+                        //   record = 5*[planet+0x16] + [planet+0x14] with the
+                        //          <55 bounds check at 0x1d4db (the library's
+                        //          55 records = 11 terrain rows x 5 size
+                        //          steps, F7) = orbitArtRecord();
+                        //   scale  = 16384.0*zoom/z in 16.16 (updater 0x1c5a3
+                        //          FMUL [0x83052]=16384.0, FSTP 0x1c5da, FISTP
+                        //          0x1c76f -> DWORD[item+0xf] @0x1c77d), i.e.
+                        //          0.25 at the DEFAULT camera (zoom == z),
+                        //          MEASURED: rec39 (95x95 content, the Crell
+                        //          II record 5*7+4) renders as a 23-24 px blob
+                        //          — 39.8% exact-palette fit at scale 0.24 vs
+                        //          21.3% for the best of the other 54 records
+                        //          (F12). The 32768.0 immediate at 0x1c5f7 is
+                        //          the value WRITTEN when the unreadable
+                        //          float-pool trigger [0x4a2] says "too small",
+                        //          NOT a bound the result must respect (F11b),
+                        //          so the port clamps only the CEILING 2.0
+                        //          (131072.0, cited twice: the 0x1c5a9 default
+                        //          and the 0x1c755 clamp). FLOAT[item+0xb] =
+                        //          1.0 for these items (0x1a281) so it drops
+                        //          out; zoom maps to the port's camera zoom zs.
+                        //   dest   = anchor + bbox(L,T)*scale (tA1 F2), which
+                        //          is exactly blitShapeScaleF's anchor law; the
+                        //          anchor is the item's projected point
+                        //          (WORD[item+0x25]/[+0x27] >> 16) = d.pos.
+                        // RESIDUE (named, not invented away): the fit is 39.8%
+                        // exact, not the 0-mismatch the UNSCALED row sphere
+                        // achieves (tSYSSCR-8 rec11 0/1175), so the vendor's
+                        // sub-1.0 resampling (or the unread fn 0x5bf71, called
+                        // once per kind arm at 0x1a56d/0x1a66c/0x1a6a5/0x1a6ce)
+                        // is not nearest-on-content. The port uses nearest.
+                        const int artRec =
+                            camp.orbitArtRecord(selected, d.planetIndex);
+                        const double artScale =
+                            sysFieldSpriteScale(systemCam.zs);
+                        if (artRec >= 0 && kLibs[4].count() > 0 &&
+                            artRec < int(kLibs[4].count()) &&
+                            blitShapeScaleF(ren, kLibs[4], artRec, d.pos.x,
+                                            d.pos.y, artScale)) {
+                            // Sprite drawn: the vendor draws NO owner-colour
+                            // disc here. The flat owner disc is a CONDITIONAL
+                            // overlay the renderer gates on fn 0x39a00 == -1
+                            // (0x1a732), and 0x39a00 is the ACTIVE-BUILD gate
+                            // (combat.md: build-slot array walk, F3) — i.e. it
+                            // marks a planet WITH A BUILD IN PROGRESS, in the
+                            // owner's ink 0x13 + 4*T18[owner] (0x1a756..0x1a778).
+                            // Draw that marker here instead of blanket-painting
+                            // every planet.
+                            if (camp.pendingItemFor(selected) >= 0) {
+                                SDL_Color c = d.owner >= 0
+                                                  ? toSdl(kOwnerRgb[d.owner % 7])
+                                                  : toSdl(kNeutralRgb);
+                                SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255);
+                                filledCircle(ren, d.pos.x, d.pos.y, d.radius);
+                            }
+                        } else {
+                            // HONEST DEGRADED CHROME: no planets.shp (data-less
+                            // harness) or an out-of-domain record (the vendor's
+                            // 0xffff no-art slot, renderer gate 0x1a5a3 skips
+                            // the blit). Keep the pre-tSYS2-PLANET-ART owner
+                            // disc so the field never goes blank.
+                            SDL_Color c = d.owner >= 0
+                                              ? toSdl(kOwnerRgb[d.owner % 7])
+                                              : toSdl(kNeutralRgb);
+                            SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255);
+                            filledCircle(ren, d.pos.x, d.pos.y, d.radius);
+                        }
                     }
                     if (selected >= 0) {
                         const auto& s = camp.galaxy().stars[selected];

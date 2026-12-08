@@ -329,3 +329,54 @@ WHAT THIS SETTLES:
      settled; the exact RESAMPLING/SHADE is the named residue. The port adopts
      nearest resampling (blitShapeScaleF, the tRS-V2p law) and names the shade
      residue rather than inventing a ramp.
+
+## F13 — THE PORT (tSYS2-PLANET-ART, 2026-12-08): field bodies are sprites, not discs
+LANDED in rewrite/:
+  * rewrite/src/ui/ui.cpp (system-view field painter, the per-dot loop after
+    the tSYS2-A selection box): the filledCircle(ren, d.pos...) that drew EVERY
+    planet as an owner-coloured disc is REPLACED by
+    blitShapeScaleF(ren, kLibs[4] /*planets.shp*/, camp.orbitArtRecord(selected,
+    d.planetIndex), d.pos.x, d.pos.y, sysFieldSpriteScale(systemCam.zs)) —
+    blitShapeScaleF is the tRS-V2p anchored fractional-scale blit whose dest law
+    (anchor + bbox(L,T)*scale) IS the vendor 0x5d5a1 law (tA1 F2). Paint order
+    kept: selection box UNDER the body art (tSYS2-A F3/F6), stalk under the
+    disc. The owner-colour disc REMAINS in two places only: (a) the ACTIVE-BUILD
+    marker (renderer 0x1a732 gates the disc on fn 0x39a00 == -1 and 0x39a00 is
+    the active-build gate, F3 — ported as pendingItemFor(selected) >= 0), and
+    (b) the honest no-art fallback when planets.shp is absent or the record is
+    out of domain (the vendor's 0xffff-slot skip, renderer gate 0x1a5a3).
+  * rewrite/src/ui/sysview.h sysFieldSpriteScale + kFieldSpriteUnitScale 0.25 /
+    kFieldSpriteMaxScale 2.0 (the F11 law, citations inline).
+  * rewrite/src/game/campaign.{h,cpp} orbitArtRecord(star, orbit) + the
+    seedOrbitArt table: per-orbit (row<<8|size) pairs drawn PER RECORD on a NEW
+    isolated orbitArtLcg_ stream (salt seed^0x0a21; same FUN_0007824f form), the
+    HOME orbit overridden from the PlanetState pair WITHOUT consuming draws
+    (0x23ab4..0x23af1, tPL-D1). The tSYSSCR-18 colonTerrain_ table CANNOT serve
+    as the art source (it skips home stars entirely) — that is why a separate
+    table exists. DISPLAY-ONLY: no gameplay state reads orbitArtRecord, and no
+    existing stream advances, so gate 3l byte-identity holds by construction.
+  * PINS rewrite/tests/test_planetart_tsys2pa.cpp (4 tests, suite 844 -> 848,
+    0 failed, zero warnings): P1 every orbit's record lands in the decoded
+    55-record grid + out-of-domain -> -1; P2 home-orbit record == 5*terrainRow +
+    sizeClassFor(surfaceCells) and non-home orbits are NOT a per-star constant
+    (spread > 50 across 30 seeds); P3 the scale law incl. NO-FLOOR at 0.24 and
+    the 2.0 ceiling; P4 the ui wiring (blit present, box-before-blit paint order,
+    disc behind the pendingItem gate, live line). MUTATION-VERIFIED: scale
+    0.25->0.5 kills 7 checks; selector 5*row+size -> +1 kills 284; both reverted,
+    suite 848/0 green after revert, gate green.
+NAMED RESIDUES (honest, not invented away):
+  (R1) the pixel fit is 39.8% exact (F12), not the 0-mismatch the UNSCALED row
+      sphere achieves — the vendor's sub-1.0 resampler (and/or the unread fn
+      0x5bf71, called once per kind arm from renderer 0x1a4f8 at
+      0x1a56d/0x1a66c/0x1a6a5/0x1a6ce) is NOT nearest-on-content; the port uses
+      nearest (blitShapeScaleF, the tRS-V2p seam covers the rounding).
+  (R2) the per-orbit DRAW STREAM POSITION is a named non-port (t295/tSYSSCR-18
+      precedent): the vendor draws size/row per record inside the world-gen
+      sub-loop; the port keeps a parallel isolated stream so no existing
+      trajectory moves. The LAW (per-record rng%5 size then rng%11 row, home
+      override without draws) is ported verbatim.
+  (R3) the sun gets art by the SAME law one loop earlier (kind-0 item, F4) —
+      NOT ported this iteration (the port's sun glow stays the tSYS2-SUN
+      circles); queue candidate.
+  (R4) fn 0x5bf71 (one call per kind arm in the renderer) remains unread — the
+      first thing to read if R1's shade is reopened.

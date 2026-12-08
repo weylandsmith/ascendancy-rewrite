@@ -500,6 +500,39 @@ public:
         return star >= 0 && star < static_cast<int>(colonTerrain_.size())
                    ? colonTerrain_[size_t(star)] : std::vector<OrbitTerrain>();
     }
+    // tSYS2-PLANET-ART (D44 system item 1; docs/re/_wip_tSYS2PLANETART.md
+    // F4/F7/F9/F12/F13): the planets.shp RECORD the vendor draws for one orbit
+    // of a star = 5*[planet+0x16] + [planet+0x14], bounds-checked < 55 at
+    // 0x1d4db (the library's record count; Watcom assert text 0x706/0x5be on
+    // violation) and drawn from the ONE slot the batfx.txt name table gives
+    // entry 0 = "data\planets.shp" (loader 0x1ad37..0x1aef6, slot table
+    // WORD[wnd+0x19c6+2*fileIndex], bounds [wnd+0x1a8e] = the 81-entry count).
+    // The two words are the world-gen terrain row (rng%11, 0x23a97) and size
+    // index (rng%5, 0x23a86) drawn PER PLANET RECORD inside the star sub-loop
+    // (0x23a2a..0x23a97) — the SAME draw income-law.md S10 cites for
+    // PlanetState — so EVERY orbit of a star gets its OWN terrain/size pair and
+    // therefore its own sprite. The HOME record's pair is OVERRIDDEN from the
+    // spec home tables WITHOUT consuming draws (0x23ab4..0x23af1, tPL-D1), which
+    // is the PlanetState pair the world-gen loop already stores.
+    // Returns -1 (= the vendor's 0xffff no-art slot, renderer gate 0x1a5a3
+    // skips the blit) for out-of-range star/orbit or an out-of-domain pair.
+    // DISPLAY-ONLY: seeded on its own isolated LCG (orbitArtLcg_), consumes no
+    // campaign rng_/worldLcg_/colonLcg_ draw, so gate 3l's byte-identical
+    // trajectory law is untouched (t295/tSYSSCR-18 precedent: draw LAW ported,
+    // stream POSITION a named non-port).
+    int orbitArtRecord(int star, int orbit) const {
+        if (star < 0 || star >= int(orbitArt_.size())) return -1;
+        const auto& v = orbitArt_[size_t(star)];
+        if (orbit < 0 || orbit >= int(v.size())) return -1;
+        const int rec = v[size_t(orbit)];
+        // Selector law (ui/statuslist.h statusPlanetSelector == the field
+        // producer 0x1d4cf/0x1d4d4 form): 5*type + size over the 55-record
+        // planets.shp, type 0..10 x size 0..4; out of domain -> no art.
+        // Inlined because the game layer cannot include the ui layer.
+        const int row = rec >> 8, sz = rec & 0xff;
+        if (row < 0 || row > 10 || sz < 0 || sz > 4) return -1;
+        return row * 5 + sz;
+    }
     // FUN_00039b28 score, verbatim (0x39b3a..0x39b69): per slot byte0 RAW
     // (rock bit included): >=2 -> +2 (0x39b5f cmp/jl + 0x39b64 add 2); ==1 ->
     // +1 unconditional (0x39b3a test cl,cl falls through to 0x39b3e inc eax);
@@ -1372,6 +1405,17 @@ private:
     mutable std::vector<char> colonOrbitSet_;
     std::vector<std::vector<OrbitTerrain>> colonTerrain_;
     void seedColonisationOrbits();
+    // tSYS2-PLANET-ART: per-orbit ART SELECTOR pair (row<<8 | size) for EVERY
+    // star (home stars included — the vendor draws art for every planet
+    // record, 0x1d4cf runs for all of them). Drawn per record on the isolated
+    // orbitArtLcg_ stream (rng%5 size @0x23a86 THEN rng%11 row @0x23a97, the
+    // order the sub-loop 0x23a2a..0x23a97 shows); the HOME orbit's entry is
+    // OVERWRITTEN with the PlanetState pair WITHOUT consuming draws (0x23ab4..
+    // 0x23af1 override, tPL-D1). orbitArtRecord decodes + domain-checks.
+    std::vector<std::vector<int>> orbitArt_;
+    uint32_t orbitArtLcg_ = 0;
+    int orbitArtNext();
+    void seedOrbitArt();
     std::vector<char> war_;
     // t204: attacked-mark array analog of [0x48304] — t205 CORRECTED the
     // index identity: one byte PER STAR (0x43afa writes

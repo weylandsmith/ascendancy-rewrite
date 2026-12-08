@@ -14,12 +14,52 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABILEVENT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABIL-USE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place). Restored the header's "newest first" order (rotate_landed.py had been appending markers at the BOTTOM; fixed same day) and re-added the marker header line itself, which the tROTATE-1 write had dropped — rotate_landed.py refuses to run without it.
 
 2026-12-07 (tROTATE-1): moved 181 LANDED blocks out of STATE.md into this archive, rebuilt byte-verbatim after the first pass absorbed a marker line into a block tail (rotate_landed.py fixed the same day). Kept the 10 most recent in STATE.md.
 
 
+
+
+LANDED tPLN2-5 2026-12-06 (D43 PLANET ITEM 5: THE SHIP PICK OPENS THE SHIP
+DESIGN SCREEN — CLOSED AT MEASUREMENT + PORTED; docs/re/_wip_tPLN2-5.md
+T1..T11; suite 808->813/0 incl. pins test_shipbuilder_t5 x4 +
+test_tpln25_wiring_t5 static wiring pins; both binaries build clean).
+THE VENDOR LAW (all cited, flat disassembly primary — Ghidra decompiler
+degraded on the flat binary): the row-pick handler fn 0x3aa08 msg-0x1c01
+ARMS at 0x3b425..0x3b45d — checker 0x3830c(planet,item,cell) runs FIRST
+(-1 = AVAILABLE per the list-fill test at 0x3b786), then `cmp BYTE
+[w+0xab],0x17` at 0x3b44a arms WORD[w+0xb0] := the cell; the order 0x38840
+(cmd 2) runs UNCONDITIONALLY after (0x3b464) and the popup-close tail 0x3b4ab
+sends msg 0x34 whenever w+0xb0 != 0xffff — THE BUILDER OPENS ON THE ARM, NOT
+ON THE ORDER'S SUCCESS. The msg-52 handler 0x3b80d gets/creates the orbital
+ship record (0x39760, cell must be an orbital slot 0x39780), finds window
+NAME "SHIPDESSCREEN" (0x56d1c, string 0x84aa8), binds the ship (0x4da1c),
+SHOW state 8 (0x56ad4(1,8,1)). THE CELL-LESS LEG 0x3b3d6 NEVER ARMS (never
+touches w+0xb0) — picking Ship with no cell armed does NOT open the designer.
+w+0xb0 is written at EXACTLY three sites (0x3b324 cell-click, 0x3b453
+row-pick, 0x3b871 msg-52 p2!=0): these are the ONLY builder opens from the
+planet screen. WINDOW: windows.txt ln867 SHIPDESSCREEN TYPE 8 STATE "1 8"
+rect 7,114-476,472, seven tabs ln897..1002 (WEAPONS 51 HULL 50 DEFENSES 52
+ENGINES 54 SENSORS 53 ENERGY 55 SPECIAL 57 — the t264 53/54 swap preserved),
+GIZLIST rect 485,86-632,471 with rows at y89 pitch 64 MEASURED on the t253
+witness (six 46-px bands 89/153/217/281/345/409; DEFENSES category count 6
+fills six). ART: 8shipdes.shp recs 1..7 widths 30/69/30/30/30/30/30 match
+the seven tab rects IN FILE ORDER (T10 width census; rec0 dims words are
+garbage — shp.md S16 residual class — so NO backdrop blit, honest-vector
+frame). PORT: kScreenShipDesign=8 + screenName "Ship Design Screen"
+(help.txt ln809); openShipDesign fires on BOTH armed order legs (arm probed
+before orderProject, opens on the arm per the vendor) and NEVER on the
+cell-less leg; Escape closes and clears the binding; tabs draw from
+8shipdes.shp recs 1..7, tab press re-fills the GIZLIST via the t264
+category law. NAMED SEAMS (not faked): per-row gizmo ICON art record
+indices unmeasured (names drawn); equipped-slot column + cargo band
+geometric id only; per-ship design STATE = OQ-019 (no design model — the
+panel shows the tab category list); no live-game witness of the opened
+screen yet (geometry from windows.txt + t253 witness). THE D43 PLANET GROUP
+IS NOW FULLY CLOSED (items 1..5); queue advances to tRES2-1.
 
 LANDED tPLN2-4 2026-12-06 (D43 PLANET ITEM 4: THE XENO DIG ORBITAL OFFERING
 CLOSED AT MEASUREMENT + PORTED; docs/re/_wip_tPLN2-4.md T1..T6; suite 804->

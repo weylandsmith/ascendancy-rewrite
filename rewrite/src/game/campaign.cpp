@@ -194,6 +194,9 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     // gate 3l trajectories stay byte-identical — draw LAW ported, stream
     // POSITION named non-port per the t295 precedent).
     colonLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0xc012u;
+    // tSYS2-PLANET-ART: isolated per-orbit ART SELECTOR stream (seedOrbitArt
+    // is the SOLE consumer; same discipline as colonLcg_, own salt).
+    orbitArtLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0x0a21u;
     // tPL-D1: homes must exist BEFORE the terrain loop so the per-spec home
     // TABLE can feed size/row (law block at the terrain loop below).
     pickHomeStars();
@@ -408,6 +411,9 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     // final by here; display-only — PlanetState/worldLcg_ untouched, so the
     // gate-3l campaign trajectory stays byte-identical).
     seedColonisationOrbits();
+    // tSYS2-PLANET-ART: the per-orbit art selector table (display-only; needs
+    // homeStar_/homeOrbit_ + PlanetState, all final by here).
+    seedOrbitArt();
     for (int s = 0; s < n; ++s) {
         if (owner_[s] >= 0) planets_[s].pop = cfg_.initialPop;
     }
@@ -744,6 +750,58 @@ int Campaign::colonNext() {
     // tSYSSCR-18: same FUN_0007824f form on the isolated colonLcg_ stream.
     colonLcg_ = colonLcg_ * 0x41C64E6Du + 0x3039u;
     return static_cast<int>((colonLcg_ >> 16) & 0x7fffu);
+}
+
+// tSYS2-PLANET-ART: same FUN_0007824f form (state = state*0x41C64E6D + 0x3039,
+// value = (state>>16)&0x7fff) on its OWN stream, so the art-selector draw cannot
+// perturb worldLcg_/colonLcg_/rng_ (gate 3l byte-identity law holds by
+// construction; t295/tSYSSCR-18 precedent).
+int Campaign::orbitArtNext() {
+    orbitArtLcg_ = orbitArtLcg_ * 0x41C64E6Du + 0x3039u;
+    return static_cast<int>((orbitArtLcg_ >> 16) & 0x7fffu);
+}
+
+// tSYS2-PLANET-ART (D44 item 1; docs/re/_wip_tSYS2PLANETART.md F4/F7/F13): seed
+// the per-orbit ART SELECTOR pair for every star. The vendor's system-view
+// producer builds a display item for EVERY planet record of the system
+// (fn 0x1d4fa..0x1d4f5: KIND 1, parent = the planet record, record =
+// 5*WORD[planet+0x16] + WORD[planet+0x14], bounds-checked < 55 at 0x1d4db), and
+// the two words are the world-gen terrain draw run PER PLANET RECORD inside the
+// star sub-loop (0x23a2a..0x23a97: size = rng%5 @0x23a86, then row = rng%11
+// @0x23a97 — income-law.md S10). The HOME record's pair is OVERWRITTEN from the
+// per-spec home tables WITHOUT consuming draws (0x23ab4..0x23af1, tPL-D1:
+// T1[spec] = size index, T2[spec] = row), which is exactly the pair the
+// world-gen loop stores in PlanetState — so the home orbit reads PlanetState and
+// every OTHER orbit of that star still gets its own drawn pair (the tSYSSCR-18
+// colonTerrain_ table skips home stars entirely, which is why it cannot serve
+// as the art source).
+// DISPLAY-ONLY: no gameplay state reads orbitArtRecord(); the stream salt is a
+// named non-port like colonLcg_'s.
+void Campaign::seedOrbitArt() {
+    const int n = static_cast<int>(galaxy_.stars.size());
+    orbitArt_.assign(n, {});
+    for (int s = 0; s < n; ++s) {
+        const int np = static_cast<int>(galaxy_.stars[size_t(s)].planets.size());
+        auto& v = orbitArt_[size_t(s)];
+        v.reserve(np);
+        for (int k = 0; k < np; ++k) {
+            const int size = orbitArtNext() % 5;   // 0x23a86 per RECORD
+            const int row = orbitArtNext() % 11;   // 0x23a97 per RECORD
+            v.push_back((row << 8) | (size < 0 ? 0 : (size > 4 ? 4 : size)));
+        }
+    }
+    // The home override (0x23ab4..0x23af1): no draws consumed, and it lands on
+    // the OWNER's drawn home orbit (homeOrbit_, law 0x239af), not on orbit 0.
+    for (size_t o = 0; o < homeStar_.size(); ++o) {
+        const int s = homeStar_[o];
+        if (s < 0 || s >= n) continue;
+        const int k = homeOrbit_[o];
+        auto& v = orbitArt_[size_t(s)];
+        if (k < 0 || k >= int(v.size())) continue;
+        const int row = planets_[size_t(s)].terrainRow;   // tPL-D1 T2[spec]
+        const int sz = sizeClassFor(planets_[size_t(s)].surfaceCells);
+        v[size_t(k)] = ((row < 0 ? 0 : row) << 8) | (sz < 0 ? 0 : sz);
+    }
 }
 
 std::vector<int> speciesRosterDraw(uint32_t seed, int ownerCount,

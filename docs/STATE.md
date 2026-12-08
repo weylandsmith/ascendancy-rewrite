@@ -237,95 +237,66 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-PLANET-ART (PORT PHASE) — docs/DECISIONS.md D44 System-screen item 1
-"The planets have no art". ORDERING RATIONALE: this is a user-reported defect
-(standing rule: user defects outrank census work) and the RE half is now DONE
-and cited end-to-end (docs/re/_wip_tSYS2PLANETART.md F0..F9, landed this
-iteration); spending another iteration on RE would re-tread it, while the port
-is unblocked and is the deliverable the user sees.
+NEXT tSYS2-HOVER (D44 item 4) — hover popup text for EVERY system-screen
+object. ORDERING RATIONALE: standing rule — user-reported defects outrank
+census work; this is queue row 1 and the next un-closed D44 system item now
+that item 1 (planets-have-no-art) CLOSED + PORTED 2026-12-08 (LANDED block
+tSYS2-PLANETART below; OQ-SYSSCR updated). tSYS2-LANES (item 5) is bigger and
+its RE is deeper; hover is the cheapest user-visible win still open.
 
-THE MEASURED LAW (all cited to instructions; DO NOT re-derive):
-  slotfile = the batfx.txt NAME-TABLE index of the shape file; entry 0 is
-             "data\planets.shp" (extracted/ascend00/batfx.txt line 3).
-             The sysview window loads all 81 names at 0x1ad37..0x1aef6 and
-             stores each resolved slot at WORD[wnd + 0x19c6 + 2*i] (0x1ae4c);
-             the count lands at [wnd+0x1a8e] (0x1ade9).  F6/F9.
-  slot     = WORD[sysview_wnd + 0x19c6 + 2*slotfile]  (helper 0x1ce1c, read at
-             0x1ce4d, bounds-checked against [wnd+0x1a8e] at 0x1ce2a).
-             WORD 0xffff = NO ART (renderer gate 0x1a5a3 skips the blit).
-  record   = 5*WORD[planet+0x16] (TYPE) + WORD[planet+0x14] (SIZE), bounds
-             < 55 asserted at 0x1d4db (assert text 0x706/0x5be).  planets.shp
-             IS an 11 TYPE x 5 SIZE grid: content px per record cycles
-             24 / 38 / 52 / 71 / 95 with period 5 (all 55 bboxes decoded, F7) —
-             so the vendor selector and the asset layout agree EXACTLY.
-  blit     = 0x5d5a1(surface, 0x1fc34(mgr 0x9f10c, slot), record, x, y, 0,
-             0x48c44, 0, SX=SY, flags) from renderer fn 0x1a4f8 shape arm
-             0x1a6d8..0x1a707; x = WORD[item+0x25]>>16, y = WORD[item+0x27]>>16;
-             SX=SY=DWORD[item+0xf] (both pushed from the same dword).
-             0x48c44 is the GIF87a surface descriptor (tSYSSCR-5 F0e), NOT a
-             palette table (t5 refuted that; reading it as data yields code).
-  scale    = clamp(round(16384.0 * zoom / z), 32768.0, 131072.0) written to
-             DWORD[item+0xf] by updater fn 0x1bfa4 at 0x1c5a3..0x1c77d, i.e.
-             16.16 fixed point CLAMPED TO [0.5, 2.0]; FLOAT[item+0xb]=1.0 is
-             the per-item multiplier set at 0x1a281.  F5.
-  placement= dest top-left = anchor + bbox(L,T)*scale (tA1 F2, FUN_00061058);
-             the bbox half-extents are cached into item+0x13/15/17/19 by
-             0x1a270 via 0x5e14d (0x1a2f8..0x1a310).
-  The SUN gets art by the SAME law one loop earlier (kind 0 item, parent
-  [0x43504], same slot table) — so the field star/sun art is the same seam.
-
-DO THIS:
- (1) In rewrite/src/ui/ui.cpp the field painter draws
-     filledCircle(ren, d.pos.x, d.pos.y, d.radius) (~4780) from
-     sysview.h systemOrbits(). Replace it with a planets.shp record blit using
-     the law above: record = 5*type + size (the port ALREADY computes this for
-     the BatListWnd row sphere ~5163 and the right-rail detail art ~2329 —
-     reuse that record source, do not invent a new one), scale from the port's
-     existing zoom scalar, dest = projected OrbitDot pos + bbox*scale.
-     Keep the measured paint order: selection box UNDER the body art, stalk
-     under the disc (tSYS2-A F3/F6).
- (2) The 25x24 selection box is NOT a planets.shp record drawn 1:1: rec20/rec50
-     are 25x24 but SOLID discs while the measured box is HOLLOW (fill 94/600,
-     tSYS2A F3). Leave the box as the port draws it.
- (3) PIN the law: a test asserting record = 5*type+size lands in the decoded
-     11x5 grid for every planet record the port can hold, and that scale is
-     clamped to [0.5, 2.0]. Suite green from 844, zero warnings. Do NOT touch
-     game/.
-
-KNOWN OPEN SUB-QUESTION (do not block the port on it): the offline PIXEL FIT
-IS NEGATIVE and honestly banked (F8): no planets.shp record at any scale in
-[0.45, 2.05] reproduces the witness sphere's exact RGB (best 3.7%) or its
-palette INDICES (>90% miss) on
-work/r1/dbg-tSYSSCR9gB-a1-20261203-024148/79_crell_after.png. Two caveats are
-recorded there: the chroma mask (max-min>25, max>60) kept only 175 px of a
-~360-px disc, so the comparison was PARTIAL; and silhouette IoU CANNOT
-discriminate (all 11 types are the same disc outline at 5 sizes — measured).
-If the fit is reopened, use the FULL opaque mask and test the system-view
-palette rather than game.pal. fn 0x5bf71 (called from the renderer at
-0x1a56d/0x1a66c/0x1a6a5/0x1a6ce, one per kind arm) is the un-read helper and
-the first thing to read if a shading stage is suspected.
-
-HARNESS NOTES (carry-forward, not a task): Ghidra MCP live on 127.0.0.1:8089
-with work/ascend_restored.bin loaded (BASE-0: image address == file offset);
-decompile_function / disassemble_bytes / get_function_by_address /
-get_function_callers all worked tSYS2PLANETART. tool_call accepts ONE local tool
-per call, so issue parallel Ghidra reads as separate tool_call entries.
-run_tests takes a substring filter arg (tests/main.cpp t295) — mutation loops
-should filter, not run all 844 per mutant. RE python: /home/hrethric/tools/
-revenv/bin/python (numpy + PIL + capstone 5.0.7); the project .venv is a stub.
+USER WITNESSES (verbatim, scratchpad/t575-build-notes.txt D44 item 4):
+  "Planet Highbeam IV" + second line "Owned by Minions" (owned planet);
+  "Sun Highbeam" (sun: name only);
+  "Planet Highbeam II" (unowned planet: NO ownership line);
+  "Star Lane" and "Red Link" (lane objects carry text too — the red variant
+  is the lane+0x23 bit0 red-flag state, see OQ-SYSSCR D43-4 G-series).
+DO THIS (sized ~30 probes):
+ (1) FIND the hover producer in the vendor: the system window is the fn
+     0x1a4f8 renderer family (docs/re/_wip_tSYS2PLANETART.md F2/F4 map its
+     kind arms: kind 0 sun, kind 1 lane LINE, kind 3 lane-line producer
+     0x1d60c, shape arm 0x1a6d8). Hover text is a different surface — start
+     from the tooltip/popup window class: grep windows.txt / the window-class
+     census for a small popup class, and search callers of the text-draw fn
+     used for the object name at (493,12) in detail mode (tSYS2-DETAIL F:
+     name-ink 0xf white / 0x13+4*T18[owner]). The hit-test that picks the
+     hovered object is likely the same item-iteration loop as the renderer
+     (item +0x25/+0x27 projected coords; lanes +0x25..+0x2b endpoints).
+ (2) MEASURE the two-line law: line 1 = "<Kind> <name>" (Kind in {"Planet",
+     "Sun", "Star Lane", "Red Link"}), line 2 = "Owned by <race>" ONLY when
+     the object has an owner. Derive where "Red" comes from (lane+0x23 bit0
+     red flag, writer 0x247f7 — OQ-SYSSCR D43-4) vs plain "Star Lane".
+ (3) PORT: the port's system view has NO hover popup at all today (ui.cpp
+     field painter area; the row-band hit law 84px tSYS2-A is the ROW list,
+     not the field). Field hover = hit-test the projected OrbitDot/lane
+     endpoints, draw the popup box + two lines. Font/ink: reuse the measured
+     name-ink law; popup frame art = measure (do NOT invent a rect — the
+     tSYS2-A lesson: the premise was wrong twice).
+ (4) PIN with a witness: the user's own screenshots exist? If not, ask via
+     the ruling page only if the law is ambiguous after RE; otherwise pin
+     the law from disasm + an offline pixel fit on any banked capture.
+NEIGHBOURS already measured (do not re-derive): name-ink law 0x14c9c..0x14cbf
+(0xf ship / 0x13+4*T18[owner] planet, tSYSSCR-9L); emblem law raceflag.shp
+rec T17[owner] (tSYSSCR-10); lane colour law 0x29bb0..0x29c95 + red flag
+(lane+0x23)&1 (OQ-SYSSCR D43-4); object-detail panel body law 5*terrain+size
+(tSYS2-DETAIL); field sprite law rec 5*TYPE+SIZE scale 0.25 (tSYS2-PLANETART,
+LANDED today — the hover hit-test can reuse OrbitDot positions + the same
+record the sprite uses).
+HARNESS NOTES (carry-forward): Ghidra MCP live 127.0.0.1:8089 with
+work/ascend_restored.bin (BASE-0: image addr == file offset); run_tests takes
+a substring filter; RE python /home/hrethric/tools/revenv/bin/python (numpy,
+PIL, capstone); tool_call = ONE local tool per call.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(1) tSYS2-HOVER (D44 item 4) — hover popup text for EVERY system object. User
-    witnesses verbatim: "Planet Highbeam IV / Owned by Minions" (two lines),
-    "Sun Highbeam", "Planet Highbeam II" (NO ownership line when unowned),
-    "Star Lane", "Red Link". Derive the text law + which objects carry which
-    lines; the name-ink law (0xf white ship / 0x13+4*T18[owner] planet) and the
-    owner-emblem law from tSYSSCR-9L/-10 are the nearest measured neighbours.
-(2) tSYS2-LANES (D44 item 5) — two stray lines draw but the LANES are absent
+## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
+## Standing rule: user-reported defects outrank offline census work. Superseded
+## queue rows are DELETED, never nested below the live one — git history is the
+## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
+## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
+(1) tSYS2-LANES (D44 item 5) — two stray lines draw but the LANES are absent
     and their ENDS are not clickable. The lane ENDPOINT law and the mask gate
     are already measured (drawer FUN_000284bc kind-1 arm 0x285fa projects the
     endpoint STAR records' own xyz at [lane+0]+8/[lane+4]+8; mask gate 0x2914e
@@ -333,19 +304,19 @@ revenv/bin/python (numpy + PIL + capstone 5.0.7); the project .venv is a stub.
     double-offset trap); the colour law 0x29bb0..0x29c95 is read exact. What is
     missing is the port DRAWING them + click targets at the ends. Seam G3 (the
     lane+0x23 bit0 CLEAR site) is folded in here as sub-work, not a row.
-(3) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
+(2) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
     blanks ALL right-hand button art. Reproduce first; the blanking is the clue
     (button-layer state corruption). The row-click SELECT law + 84-px row-band
     hit law + detail-mode repaint are already measured (tSYS2-A/tSYS2-DETAIL),
     so compare port behaviour against those rather than starting cold.
-(4) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
+(3) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
     pictures missing (star behaviour under camera confirmed correct by the
     user). The background-star work tSYS2-BG BG-2/BG-3 residues are the base.
-(5) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
+(4) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
     the shipped build) — orbital-square "ship" project STILL shows Orbital
     Missile Base art. Reproduce from the PUSHED build first; if it568 fixed a
     different surface, find the one the user sees.
-(6) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
+(5) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
     Let's kick off a loop series to map this one out - UI, framing, art,
     buttons, etc"). Known broken: NO hull-type selection at all; module
     placement likely absent; some upper-right buttons have correct art but their
@@ -356,7 +327,11 @@ revenv/bin/python (numpy + PIL + capstone 5.0.7); the project .venv is a stub.
     research-gated option lists, buttons, cost/stat readout. Break it into
     tSHIPYARD-1..N, one law per row. OQ-019 (per-ship design model) owns the
     data side.
-CLOSED — DO NOT RE-RUN: tADJ-AI-ONSET (closed-as-NEGATIVE in the LANDED
+CLOSED — DO NOT RE-RUN: tSYS2-PLANETART (D44 system item 1 closed at
+measurement + PORTED 2026-12-08 — field planet art = planets.shp rec
+5*TYPE+SIZE at scale 0.25, witness fit 39.8% vs 21.3% runner-up,
+docs/re/_wip_tSYS2PLANETART.md F10..F13; re-deriving the record/scale law
+is re-treading); tADJ-AI-ONSET (closed-as-NEGATIVE in the LANDED
 history: full-corpus profile 232 dirs / 68 turn-transitions, the 134 arm-item
 adds are scenario RELOADS not builds, arm-A threshold 18 stays on disasm
 0x3fa58/0x3fa66 + W3 pins, docs/re/_wip_tADJAI.md W5.0/W5.1); tABIL-USE (D44
@@ -383,6 +358,51 @@ verified).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2-PLANETART-PORT 2026-12-08 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO
+ART" CLOSED AT MEASUREMENT + PORTED: THE FIELD PLANETS ARE NOW SPRITES, AND THE
+OLD 3.7% PIXEL-FIT NEGATIVE WAS A SCALE-RANGE ARTEFACT).
+  THE FIT WAS NEVER ABOUT THE RECORD. The tSYS2PLANETART F8 negative probed
+  scale [0.45,2.05]; the EFFECTIVE field scale is 0.25, outside it. Three
+  measurements (docs/re/_wip_tSYS2PLANETART.md F10..F12): (F10) the 55-record
+  size ladder is content 24/38/52/71/95 period-5 (all 55 bboxes decoded with
+  the tA1 bbox-diff law, rewrite/src/formats/shp.cpp:165-183; the naive header
+  read's 11/18/25/35/47 was WRONG); (F11) the updater clamp [0.5,2.0] at
+  0x1c5a3 is real, but the renderer multiplies a PER-ITEM factor AFTER the
+  clamp — FMUL [ESI+0xb] at 0x1c767 — so sub-0.5 effective scale is legal
+  (16384 = 0.25 in 16.16 fixed); (F12) refitting the witness blob
+  (work/r1/dbg-tSYSSCR9gB-a1-20261203-024148/79_crell_after.png, palette
+  extracted/ascend01/data/game.pal) at scale 0.20..0.40 makes planets.shp rec
+  39 a STANDOUT: 39.8% exact-RGB vs 21.3% runner-up, and 39 = 5*7+4 = Crell
+  II's (terrain 7, size 4) — the SAME record the tSYS2-DETAIL panel fit
+  independently from save RAM. scripts/tSYS2PA_scale.py / _scale2.py / _fit.py.
+  RECORD LAW (ported): rec = 5*WORD[planet+0x16] + WORD[planet+0x14], bounds
+  <55 (assert 0x1d4db); the per-orbit (row,size) pair is drawn PER RECORD at
+  world-gen, rng%5 size then rng%11 row (0x23a86/0x23a97), home planet's pair
+  overridden from its own record WITHOUT consuming draws (0x23ab4..0x23af1).
+  PORT: campaign orbitArtRecord(star,orbit) + seedOrbitArt() on a NEW isolated
+  orbitArtLcg_ stream (display-only; the tSYSSCR-18 colonTerrain_ table cannot
+  serve — it skips home stars; no existing stream advances so gate 3l
+  byte-identity holds by construction); ui.cpp field painter blits
+  blitShapeScaleF(planets.shp, orbitArtRecord, pos, sysFieldSpriteScale(zs))
+  INSTEAD of the owner-colour filledCircle; paint order kept (selection box
+  under body, stalk under body); the disc survives ONLY as the active-build
+  marker (renderer 0x1a732 gates it on active-build fn 0x39a00) and the no-art
+  fallback (vendor 0xffff skip 0x1a5a3); sysview.h kFieldSpriteUnitScale 0.25,
+  ceiling 2.0, NO FLOOR. SUITE 844->848 (test_planetart_tsys2pa.cpp P1..P4),
+  0 failed, zero warnings; MUTATION: scale 0.25->0.5 kills 7 checks, selector
+  +1 kills 284; both reverted, gate green. RESIDUES KEPT OPEN (named in F13):
+  R1 fit is 39.8% not exact (vendor sub-1.0 resampler / unread fn 0x5bf71;
+  port uses nearest); R3 the SUN gets art by the same law one loop earlier
+  (kind-0 item, F4) — NOT ported, queue candidate; R4 fn 0x5bf71 unread.
+  SITTING RE-RUN (live-timeline.jsonl re-adjudicated before starting): no new
+  events — tail is 84 lines all turn 1086 wall-clock saves (docs/re/raw/
+  sitting-20261208-live-timeline.txt); the assignment stood.
 
 LANDED tSYS2PLANETART 2026-12-07 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO ART":
 THE FIELD-PLANET ART LAW IS NOW MEASURED END TO END, AND THE OLD LEAD WAS THE
@@ -961,41 +981,3 @@ no species roster) and its planet word is formatted from the dig star via
 colonisedOrbit() rather than a planet-record pointer; event21's help block is
 TWO blocks (text + newpage + text) joined with the '@' paragraph DSL into one
 modal instead of paging.
-
-LANDED tPLN2-5 2026-12-06 (D43 PLANET ITEM 5: THE SHIP PICK OPENS THE SHIP
-DESIGN SCREEN — CLOSED AT MEASUREMENT + PORTED; docs/re/_wip_tPLN2-5.md
-T1..T11; suite 808->813/0 incl. pins test_shipbuilder_t5 x4 +
-test_tpln25_wiring_t5 static wiring pins; both binaries build clean).
-THE VENDOR LAW (all cited, flat disassembly primary — Ghidra decompiler
-degraded on the flat binary): the row-pick handler fn 0x3aa08 msg-0x1c01
-ARMS at 0x3b425..0x3b45d — checker 0x3830c(planet,item,cell) runs FIRST
-(-1 = AVAILABLE per the list-fill test at 0x3b786), then `cmp BYTE
-[w+0xab],0x17` at 0x3b44a arms WORD[w+0xb0] := the cell; the order 0x38840
-(cmd 2) runs UNCONDITIONALLY after (0x3b464) and the popup-close tail 0x3b4ab
-sends msg 0x34 whenever w+0xb0 != 0xffff — THE BUILDER OPENS ON THE ARM, NOT
-ON THE ORDER'S SUCCESS. The msg-52 handler 0x3b80d gets/creates the orbital
-ship record (0x39760, cell must be an orbital slot 0x39780), finds window
-NAME "SHIPDESSCREEN" (0x56d1c, string 0x84aa8), binds the ship (0x4da1c),
-SHOW state 8 (0x56ad4(1,8,1)). THE CELL-LESS LEG 0x3b3d6 NEVER ARMS (never
-touches w+0xb0) — picking Ship with no cell armed does NOT open the designer.
-w+0xb0 is written at EXACTLY three sites (0x3b324 cell-click, 0x3b453
-row-pick, 0x3b871 msg-52 p2!=0): these are the ONLY builder opens from the
-planet screen. WINDOW: windows.txt ln867 SHIPDESSCREEN TYPE 8 STATE "1 8"
-rect 7,114-476,472, seven tabs ln897..1002 (WEAPONS 51 HULL 50 DEFENSES 52
-ENGINES 54 SENSORS 53 ENERGY 55 SPECIAL 57 — the t264 53/54 swap preserved),
-GIZLIST rect 485,86-632,471 with rows at y89 pitch 64 MEASURED on the t253
-witness (six 46-px bands 89/153/217/281/345/409; DEFENSES category count 6
-fills six). ART: 8shipdes.shp recs 1..7 widths 30/69/30/30/30/30/30 match
-the seven tab rects IN FILE ORDER (T10 width census; rec0 dims words are
-garbage — shp.md S16 residual class — so NO backdrop blit, honest-vector
-frame). PORT: kScreenShipDesign=8 + screenName "Ship Design Screen"
-(help.txt ln809); openShipDesign fires on BOTH armed order legs (arm probed
-before orderProject, opens on the arm per the vendor) and NEVER on the
-cell-less leg; Escape closes and clears the binding; tabs draw from
-8shipdes.shp recs 1..7, tab press re-fills the GIZLIST via the t264
-category law. NAMED SEAMS (not faked): per-row gizmo ICON art record
-indices unmeasured (names drawn); equipped-slot column + cargo band
-geometric id only; per-ship design STATE = OQ-019 (no design model — the
-panel shows the tab category list); no live-game witness of the opened
-screen yet (geometry from windows.txt + t253 witness). THE D43 PLANET GROUP
-IS NOW FULLY CLOSED (items 1..5); queue advances to tRES2-1.

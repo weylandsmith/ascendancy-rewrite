@@ -250,6 +250,38 @@ inline constexpr double kSunLiftCells = 5.4;
 // port default 2.5 cells.
 inline constexpr double kBodyLiftCells = 2.5;
 
+// tSYS2-PLANET-ART (D44 item 1; docs/re/_wip_tSYS2PLANETART.md F11/F12/F13):
+// the SHAPE SCALE the system-view renderer applies to a field body, as a float
+// multiplier. Vendor updater fn 0x1bfa4 0x1c5a3..0x1c77d computes, per item,
+//   scale16 = round(16384.0 * zoom / z)          (0x1c5ae FMUL [0x83052] =
+//                                               16384.0, FDIV [item+0x2f] = the
+//                                               item depth at 0x1c5d7, FISTP
+//                                               0x1c76f -> DWORD[item+0xf])
+// with the CEILING 131072.0 (= 2.0 in 16.16) cited twice — the 0x1c5a9 default
+// it initialises to and the 0x1c755 clamp past the 0x1c74a compare against
+// [0x8305e] (verified image bytes 00 00 00 48). The 32768.0 written at 0x1c5f7
+// is the value substituted when the compare against the FLOAT-POOL SLOT
+// [0x4a2] says "too small" — that slot's image bytes are relocation noise
+// (0x36 0x01 0x00 0x6c), so the FLOOR TRIGGER VALUE IS NOT READABLE OFFLINE and
+// the port states NO floor (F11b: the 32768 replacement value is not a bound
+// the result must respect; MEASURED, F12: the witness body renders at ~0.24-0.25,
+// which a 0.5 floor could not produce).
+// 16384/65536 == 0.25, so AT THE DEFAULT CAMERA (zoom == the item depth z) the
+// sprite is a QUARTER size — the measured value: rec39 (95x95 content, Crell II
+// = 5*7+4) renders as a 23-24 px blob, best exact-palette fit at 0.24 with the
+// next-best of all 55 records at half the score (scripts/tSYS2PA_fit.py).
+// FLOAT[item+0xb] (the per-item multiplier applied AFTER both clamps at
+// 0x1c767) is 1.0 for the items 0x1a270 builds (0x1a281), so it drops out of
+// this law. The port's camera zoom scalar zs is the vendor's zoom and the port's
+// field model has no per-item depth (seam S9), so z == zoom and the ratio is
+// the constant quarter — scaling with zs is what the vendor's zoom term does.
+inline constexpr double kFieldSpriteUnitScale = 0.25;   // 16384 / 65536
+inline constexpr double kFieldSpriteMaxScale = 2.0;     // 131072 / 65536 (0x1c755)
+inline double sysFieldSpriteScale(double zoom) {
+    const double s = kFieldSpriteUnitScale * (zoom > 0.0 ? zoom : 1.0);
+    return s > kFieldSpriteMaxScale ? kFieldSpriteMaxScale : s;
+}
+
 struct OrbitDot {
     int planetIndex = -1;
     Pt pos{};           // screen px (sphere centre, lift applied)

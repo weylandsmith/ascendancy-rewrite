@@ -2255,8 +2255,45 @@ the box is hollow, fill 94/600 — consistent with tSYS2-A S5's drawn rect).
 Un-read helper if a shading stage is ever suspected: fn 0x5bf71, called from
 0x1a4f8 at 0x1a56d/0x1a66c/0x1a6a5/0x1a6ce (one per kind arm). docs/re/
 _wip_tSYS2PLANETART.md F0..F9 + scripts/tSYS2PLANET_{xref,xref2,producer,
-builder,dump_builder,fieldstores,fieldfit}.py. Row STAYS OPEN (port pending +
-the pre-existing named seams).
+builder,dump_builder,fieldstores,fieldfit}.py.
+
+D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO ART" CLOSED AT MEASUREMENT + PORTED
+2026-12-08 tSYS2-PLANET-ART. THE PIXEL FIT WAS THE BLOCKER AND IT IS NOW
+POSITIVE — the earlier 3.7% negative (above) was a SCALE-RANGE artefact, not a
+record-identity problem: the effective field scale is 0.25, OUTSIDE the probed
+[0.45,2.05]. Three measurements moved it (all in docs/re/_wip_tSYS2PLANETART.md
+F10..F12): (a) the 55-record size ladder is content 24/38/52/71/95 px period-5
+(all 55 bboxes decoded, tA1 bbox-diff law rewrite/src/formats/shp.cpp:165-183 —
+the earlier naive-header read said 11/18/25/35/47 and that was WRONG); (b) the
+updater's clamp [0.5,2.0] at 0x1c5a3 is real but the renderer applies a PER-ITEM
+MULTIPLIER after it — FMUL [ESI+0xb] at 0x1c767 — so sub-0.5 effective scale is
+legal (16384 = 0.25 in 16.16); (c) refitting the witness blob at scale 0.20..0.40
+makes rec 39 a STANDOUT at 39.8% exact-RGB vs 21.3% for the runner-up, and 39 =
+5*7+4 = Crell II's (terrain 7, size 4) — the same record the tSYS2-DETAIL panel
+fit independently from save RAM. RECORD LAW: planets.shp rec 5*TYPE+SIZE, TYPE =
+[planet+0x16] (11 rows), SIZE = [planet+0x14] (5 cols), bounds <55 asserted
+0x1d4db. The per-orbit (row,size) pair is drawn PER RECORD at world-gen: rng%5
+size then rng%11 row (0x23a86/0x23a97), with the HOME planet's pair overridden
+from its own record WITHOUT consuming draws (0x23ab4..0x23af1). PORT: rewrite/
+src/game/campaign.{h,cpp} orbitArtRecord(star,orbit) + seedOrbitArt() on a NEW
+isolated orbitArtLcg_ stream (display-only — no gameplay reader, no existing
+stream advances, so gate 3l byte-identity holds by construction; the tSYSSCR-18
+colonTerrain_ table CANNOT be the source, it skips home stars); rewrite/src/ui/
+ui.cpp field painter now blits blitShapeScaleF(kLibs[4], orbitArtRecord(...),
+pos, sysFieldSpriteScale(zs)) INSTEAD of the owner-coloured filledCircle, with
+the measured paint order kept (box under body, stalk under body) and the disc
+kept ONLY for the active-build marker (renderer 0x1a732 gates the disc on the
+active-build fn 0x39a00) and as the no-art fallback (vendor 0xffff skip 0x1a5a3);
+rewrite/src/ui/sysview.h kFieldSpriteUnitScale 0.25 / ceiling 2.0 / NO FLOOR.
+PINS rewrite/tests/test_planetart_tsys2pa.cpp (4 tests, suite 844->848, 0
+failed, zero warnings; mutation: scale 0.25->0.5 kills 7 checks, selector +1
+kills 284). RESIDUES KEPT OPEN, named: R1 the fit is 39.8% not exact — the
+vendor sub-1.0 resampler (and/or unread fn 0x5bf71, one call per kind arm from
+renderer 0x1a4f8) is not nearest-on-content, the port uses nearest; R3 the SUN
+gets art by the same law one loop earlier (kind-0 item, F4) — NOT ported,
+queued; R4 fn 0x5bf71 unread. Row STAYS OPEN on the pre-existing named seams
+(S1 device faces, My^Items emblem glyph, ship-detail k11 witness, detail-row
+item art/grey-state, per-planet field-position law, star lanes).
 
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)

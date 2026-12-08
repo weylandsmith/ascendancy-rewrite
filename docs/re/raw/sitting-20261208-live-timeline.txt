@@ -1,0 +1,152 @@
+
+trusted turn-change rows: 45227 (from work/r1/playcap)
+
+== relation first-row snapshots t>=1250 ==
+ t=1250 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 600, 323, 318]] att1=[[483, 0, 444, 423]] att2=[[473, 267, 0, 316]]
+ t=1251 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 600, 323, 318]] att1=[[487, 0, 448, 423]] att2=[[477, 271, 0, 316]]
+ t=1252 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 600, 323, 318]] att1=[[487, 0, 448, 423]] att2=[[477, 271, 0, 316]]
+ t=1253 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 600, 323, 318]] att1=[[487, 0, 448, 423]] att2=[[477, 271, 0, 316]]
+ t=1254 states0=[[0, 1, 2, 2]] states2=[[2, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[526, 0, 448, 423]] att2=[[437, 271, 0, 316]]
+ t=1255 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[526, 0, 448, 423]] att2=[[437, 271, 0, 316]]
+ t=1256 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[526, 0, 448, 423]] att2=[[437, 271, 0, 316]]
+ t=1258 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[526, 0, 448, 423]] att2=[[437, 271, 0, 316]]
+ t=1259 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[526, 0, 448, 423]] att2=[[437, 271, 0, 316]]
+ t=1260 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[526, 0, 448, 423]] att2=[[436, 271, 0, 316]]
+ t=1261 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[529, 0, 451, 423]] att2=[[439, 275, 0, 316]]
+ t=1262 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[529, 0, 451, 423]] att2=[[438, 275, 0, 316]]
+ t=1264 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[529, 0, 451, 423]] att2=[[436, 275, 0, 316]]
+ t=1266 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[529, 0, 451, 423]] att2=[[434, 275, 0, 316]]
+ t=1267 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[529, 0, 451, 423]] att2=[[433, 275, 0, 316]]
+ t=1269 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[529, 0, 451, 423]] att2=[[431, 275, 0, 316]]
+ t=1271 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[532, 0, 454, 423]] att2=[[433, 279, 0, 316]]
+ t=1273 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[532, 0, 454, 423]] att2=[[431, 279, 0, 316]]
+ t=1277 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[532, 0, 454, 423]] att2=[[427, 279, 0, 316]]
+ t=1280 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[532, 0, 454, 423]] att2=[[424, 279, 0, 316]]
+ t=1284 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[535, 0, 457, 423]] att2=[[424, 283, 0, 316]]
+ t=1285 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[569, 0, 457, 423]] att2=[[423, 283, 0, 316]]
+ t=1286 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[572, 0, 457, 423]] att2=[[422, 283, 0, 316]]
+ t=1289 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[572, 0, 457, 423]] att2=[[419, 283, 0, 316]]
+ t=1295 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[575, 0, 460, 423]] att2=[[417, 287, 0, 316]]
+ t=1301 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[577, 0, 462, 423]] att2=[[415, 291, 0, 316]]
+ t=1306 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 590, 323, 318]] att1=[[577, 0, 462, 423]] att2=[[410, 291, 0, 316]]
+ t=1335 states0=[[0, 1, 1, 2]] states2=[[1, 1, 0, 1]]
+      att0=[[0, 595, 323, 318]] att1=[[613, 0, 466, 423]] att2=[[387, 297, 0, 316]]
+
+== ship presence events t>=1240 (79) ==
+  t=626   slot=16  owner-change  (0, 3) -> owner=65535
+  t=631   slot=16  owner-change  (65535, 0) -> owner=0
+  t=780   slot=23  owner-change  (0, 5) -> owner=2
+  t=826   slot=3   owner-change  (0, 4) -> owner=65535
+  t=826   slot=3   owner-change  (65535, 0) -> owner=0
+  t=888   slot=12  owner-change  (3, 5) -> owner=65535
+  t=902   slot=8   owner-change  (3, 5) -> owner=65535
+  t=906   slot=8   owner-change  (65535, 0) -> owner=0
+  t=910   slot=5   owner-change  (3, 5) -> owner=65535
+  t=910   slot=5   owner-change  (65535, 0) -> owner=0
+  t=923   slot=12  owner-change  (65535, 0) -> owner=2
+  t=973   slot=10  owner-change  (0, 4) -> owner=65535
+  t=995   slot=10  owner-change  (65535, 0) -> owner=0
+  t=995   slot=10  owner-change  (0, 1) -> owner=65535
+  t=997   slot=14  owner-change  (0, 4) -> owner=65535
+  t=1017  slot=0   owner-change  (3, 4) -> owner=65535
+  t=1031  slot=28  owner-change  (0, 3) -> owner=65535
+  t=1054  slot=0   owner-change  (65535, 0) -> owner=0
+  t=1054  slot=0   owner-change  (0, 1) -> owner=65535
+  t=1240  slot=40  appear        owner=0 state=1
+  t=1253  slot=11  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=40  vanish        was owner=0 state=1
+  t=1253  slot=4   owner-change  (2, 4) -> owner=65535
+  t=1253  slot=39  vanish        was owner=0 state=1
+  t=1253  slot=15  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=38  vanish        was owner=0 state=4
+  t=1253  slot=19  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=37  vanish        was owner=0 state=5
+  t=1253  slot=21  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=36  vanish        was owner=0 state=5
+  t=1253  slot=23  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=35  vanish        was owner=0 state=5
+  t=1253  slot=4   owner-change  (65535, 0) -> owner=2
+  t=1253  slot=11  owner-change  (65535, 0) -> owner=2
+  t=1253  slot=15  owner-change  (65535, 0) -> owner=2
+  t=1253  slot=19  owner-change  (65535, 0) -> owner=2
+  t=1253  slot=21  owner-change  (65535, 0) -> owner=2
+  t=1253  slot=23  owner-change  (65535, 0) -> owner=2
+  t=1253  slot=35  appear        owner=0 state=5
+  t=1253  slot=36  appear        owner=0 state=5
+  t=1253  slot=37  appear        owner=0 state=5
+  t=1253  slot=38  appear        owner=0 state=4
+  t=1253  slot=39  appear        owner=0 state=1
+  t=1253  slot=40  appear        owner=0 state=1
+  t=1253  slot=19  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=40  vanish        was owner=0 state=1
+  t=1253  slot=11  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=39  vanish        was owner=0 state=1
+  t=1253  slot=15  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=38  vanish        was owner=0 state=4
+  t=1253  slot=21  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=37  vanish        was owner=0 state=5
+  t=1253  slot=4   owner-change  (2, 4) -> owner=65535
+  t=1253  slot=36  vanish        was owner=0 state=5
+  t=1253  slot=12  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=35  vanish        was owner=0 state=5
+  t=1253  slot=23  owner-change  (2, 4) -> owner=65535
+  t=1253  slot=34  vanish        was owner=0 state=4
+  t=1253  slot=2   owner-change  (2, 4) -> owner=65535
+  t=1253  slot=33  vanish        was owner=0 state=3
+  t=1254  slot=2   owner-change  (65535, 0) -> owner=2
+  t=1254  slot=4   owner-change  (65535, 0) -> owner=2
+  t=1254  slot=11  owner-change  (65535, 0) -> owner=2
+  t=1254  slot=12  owner-change  (65535, 0) -> owner=2
+  t=1254  slot=15  owner-change  (65535, 0) -> owner=2
+  t=1254  slot=33  appear        owner=0 state=3
+  t=1254  slot=34  appear        owner=0 state=5
+  t=1254  slot=35  appear        owner=0 state=5
+  t=1254  slot=36  appear        owner=0 state=5
+  t=1254  slot=37  appear        owner=0 state=5
+  t=1254  slot=19  vanish        was owner=65535 state=0
+  t=1254  slot=21  vanish        was owner=65535 state=0
+  t=1254  slot=23  vanish        was owner=65535 state=0
+  t=1256  slot=19  appear        owner=2 state=1
+  t=1256  slot=38  appear        owner=0 state=4
+  t=1335  slot=21  appear        owner=0 state=1
+  t=1335  slot=39  appear        owner=0 state=3
+  t=1335  slot=21  vanish        was owner=0 state=1
+  t=1335  slot=39  vanish        was owner=0 state=3
+
+== mid-turn ship_raw offset diffs: baseline t1100..1239 ==
+  owner=0: +0xa4(x146), +0xa8(x146), +0xa0(x145), +0x7a(x138), +0x82(x136), +0x7e(x126), +0x88(x126), +0x66(x115), +0x15e(x109), +0x58(x100), +0x84(x94), +0x68(x93)
+  owner=1: +0xa8(x2), +0xa0(x1)
+  owner=65535: +0x34(x3), +0x52(x3), +0x58(x3), +0x5a(x3), +0x66(x3), +0x68(x3), +0x6a(x3), +0x7a(x3), +0x82(x3), +0x84(x3), +0x94(x3), +0xa0(x3)
+
+== mid-turn ship_raw offset diffs: sitting t>=1240 ==
+  owner=0: +0x88(x149), +0x7a(x121), +0x82(x119), +0x7e(x109), +0xa0(x103), +0xa4(x96), +0x66(x94), +0xa8(x93), +0x68(x91), +0x84(x89), +0x6a(x70), +0x5c(x63)
+  owner=1: +0x88(x50), +0xa0(x40), +0x7a(x40), +0x7e(x40), +0x82(x40), +0xa4(x37), +0xa8(x37), +0x62(x11), +0x64(x7), +0x78(x7), +0x7c(x7), +0x80(x7)
+  owner=2: +0x88(x57), +0xa0(x53), +0x7a(x49), +0x7e(x49), +0x82(x49), +0xa4(x45), +0xa8(x45), +0x8c(x32), +0x62(x26), +0x5e(x23), +0x68(x22), +0x84(x19)
+  owner=65535: +0x34(x18), +0x58(x18), +0x8c(x17), +0x56(x15), +0xa0(x4), +0xa4(x4), +0xa8(x4), +0x5a(x4), +0x88(x3), +0x0(x3), +0x8(x3), +0x10(x3)
