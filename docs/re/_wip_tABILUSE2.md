@@ -61,6 +61,18 @@ READY leg does not touch that slot, so the label comes from the freshly parsed
 `help abilNN` block (`Use^Ability`) when the dialog is opened in the ready
 state.
 
+EVIDENCE GRADE, stated precisely:
+  [verified] the not-ready leg writes static id 0x1e; static.txt id 0x1e is the
+             literal "OK"; the write happens on the NOT-READY leg only and the
+             ready leg never touches that slot.
+  [inferred] that `[[ebp+0x67]+4]+0x20` is the DRAWN button's label buffer.
+             Corroboration: the screenshot shows exactly one button reading
+             "OK" in precisely this state, and the write is readiness-gated.
+             But a scan for stores to +0x67 inside the panel opener 0x33f40 and
+             the block loader 0x34148 found none, so the object behind +0x67 is
+             NOT yet attributed. Do not cite the slot offset as measured law;
+             cite the write and the screenshot.
+
 ## LAW (supersedes the D44 item-1 closure)
 * Charging: the dialog shows the countdown line and a single button labelled
   **OK**. No fire face. (Mechanism: runtime label overwrite with static id

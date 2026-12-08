@@ -1492,7 +1492,8 @@ msg 1 -> QUERY leg 0x37bab `xor edx,edx; call 0x43b50` readiness probe;
 does TWO writes — rebuilds the "%d day%s" countdown into record[2]'s text
 buffer, THEN at 0x37c49 `mov eax,0x1e` (static.txt id 0x1e = the literal
 "OK") `call 0x21a20` (static-string getter) and strcpy's it into
-[[ebp+0x67]+4]+0x20, the dialog's button LABEL slot. The ready leg (0x37bb9)
+[[ebp+0x67]+4]+0x20 (slot identity inferred, see the
+evidence grade in docs/re/_wip_tABILUSE2.md — the write itself is verified). The ready leg (0x37bb9)
 only sets record[2].TYPE=2 (painter draws nothing) and never touches that slot,
 so a dialog opened while READY keeps the block's `Use^Ability` label.
 => THE USER'S EXPECTATION IS VENDOR LAW, NOT A DEVIATION. The shipped
