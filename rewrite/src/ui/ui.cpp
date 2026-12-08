@@ -412,6 +412,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // ring around any body, so the old colonised-dot ring is REMOVED (it
     // contradicted the measured entry frames).
     int sysSelDot = -1;
+    // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md F1..F9): the
+    // hovered system-field object. The vendor re-runs the painted-list
+    // hit-test 0x1bdb4 + the text builder 0x1d7dc on EVERY hover message
+    // (0x1bb1a) — the popup is bare anchored text redrawn per event, NOT a
+    // window (windows.txt state 16 has no tooltip class). The port mirrors
+    // this: SDL_MOUSEMOTION re-hits (change-only witness printf, the
+    // research-hover-leg discipline) and the field painter draws the text
+    // at the FIXED anchor kSysHoverTextAnchor (265,442). Reset on every
+    // entry into state 16 (same sites as sysSelDot).
+    SysHover sysHover{};
     // tSYS2-A (D43 item 2): the selected OBJECT-LIST row (systemRowList
     // index), -1 = none. The vendor row click selects via fn 0x16741's
     // mode-2 arm (0x16c0d mode-set, F4b); the port mirrors the SELECTION
@@ -1079,6 +1089,63 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         std::fflush(stdout);
                     }
                 }
+                // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md
+                // F1..F9): the SYSTEM-SCREEN HOVER POPUP. The vendor
+                // BatModeWnd handler 0x1b91c re-hits the PAINTED display list
+                // (0x1bdb4 -> 0x1a3b8, BACKWARD = topmost wins) on EVERY
+                // hover msg and ALWAYS re-runs the text builder 0x1d7dc
+                // (0x1bb1a) — bare anchored text at (win.x1-200, win.y1-30),
+                // no tooltip window (windows.txt state 16 has none). The
+                // port mirrors it: re-hit the painted field on motion
+                // (change-only printf, the research-hover-leg discipline);
+                // the draw leg below paints sysHoverText at the fixed
+                // anchor. Hit priority = REVERSE paint order (planets > sun
+                // > lanes); mouse coords are window coords like the vendor's
+                // (0x1bb79/0x1bb99 subtract the window origin — the port's
+                // SDL coords are already logical-window coords, same space
+                // every other system-screen hit rect uses).
+                if (screen == kScreenSystemView && selected >= 0) {
+                    SysHover h;
+                    if (inRect(kBatModeWnd, Pt{ev.motion.x, ev.motion.y})) {
+                        // LOCAL NAME hdots: the starclick/sysview wiring
+                        // pins anchor on the FIRST occurrence of the
+                        // click-chain dots binding — keep this leg's copy
+                        // lexically distinct so those pins keep matching the
+                        // click chain they were written for.
+                        const auto hdots = systemOrbits(camp, selected,
+                                                        systemCam);
+                        // The DRAWN sprite bbox per dot (blitShapeScaleF's
+                        // dst law), so the hit shape IS the painted shape
+                        // (the vendor's one-list law).
+                        const double artScale =
+                            sysFieldSpriteScale(systemCam.zs);
+                        std::vector<SysHoverArt> arts(hdots.size());
+                        if (kLibs[4].count() > 0)
+                            for (size_t i = 0; i < hdots.size(); ++i) {
+                                const int rec = camp.orbitArtRecord(
+                                    selected, hdots[i].planetIndex);
+                                if (rec < 0 || rec >= int(kLibs[4].count()))
+                                    continue;  // no sprite -> fallback circle
+                                const auto& r = kLibs[4].record(rec);
+                                arts[i] = SysHoverArt{int(r.left), int(r.top),
+                                                      int(r.width),
+                                                      int(r.height)};
+                            }
+                        const Pt sunPt = fieldProject(systemCam, 0.0, 0.0,
+                                                      kSunLiftCells);
+                        h = sysHoverHit(hdots, arts, artScale, sunPt,
+                                        systemLaneDrops(camp, selected,
+                                                        systemCam),
+                                        Pt{ev.motion.x, ev.motion.y});
+                    }
+                    if (h.kind != sysHover.kind || h.index != sysHover.index) {
+                        sysHover = h;
+                        std::printf("ui sysview hover %d\n", int(h.kind));
+                        std::fflush(stdout);
+                    }
+                } else if (sysHover.kind != SysHoverKind::None) {
+                    sysHover = SysHover{};
+                }
             } else if (ev.type == SDL_MOUSEBUTTONUP &&
                        ev.button.button == SDL_BUTTON_LEFT && sysHoldBtn) {
                 // tSYS2-ROTATE RELEASE LEG (vendor msg-0x3b handler 0x1b578:
@@ -1313,6 +1380,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 stack.push(kScreenSystemView);
                                 screen = kScreenSystemView;
                                 sysSelDot = sysSelRow = -1;  // fresh entry
+                                sysHover = SysHover{};       // tSYS2-HOVER
                                 std::printf("ui status sun %s -> system view "
                                             "(state 16)\n", s.name.c_str());
                                 std::fflush(stdout);
@@ -2020,6 +2088,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         sysSelDot = -1;  // tSYSSCR-1: fresh entry, no dot
                                          // selected (two-click select law)
                         sysSelRow = -1;  // tSYS2-A: fresh entry, no row
+                        sysHover = SysHover{};  // tSYS2-HOVER-PORT: fresh
+                                                // entry, nothing hovered
                         std::printf("ui system view %s (state 16)\n",
                                     camp.galaxy().stars[selected].name.c_str());
                     }
@@ -4860,16 +4930,63 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             filledCircle(ren, d.pos.x, d.pos.y, d.radius);
                         }
                     }
-                    if (selected >= 0) {
-                        const auto& s = camp.galaxy().stars[selected];
-                        const std::string info =
-                            s.name + (camp.starOwner(selected) == ag::kPlayer
-                                          ? "  [yours]"
-                                          : camp.starOwner(selected) > 0
-                                                ? "  [other]"
-                                                : "  [neutral]");
-                        txt.draw(ren, kBatModeWnd.x0 + 6,
-                                 kBatModeWnd.y1 - 34, info, false, kDim);
+                    // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md
+                    // F4/F8): the vendor's system-field status text is BARE
+                    // ANCHORED TEXT at (win.x1-200, win.y1-30) = (265,442)
+                    // for BatModeWnd 7,7,465,472 (tail 0x1d9ab staging
+                    // EDX=[win+0x10]-0xc8, EBX=[win+0x14]-0x1e; 0x2fb38 flags
+                    // p1=0 = LEFT-aligned; NO frame/box is staged anywhere
+                    // in the path), redrawn per hover event (0x1bb1a) and
+                    // SKIPPED ENTIRELY with no hover (0x1d984 jmp 0x1d9e8).
+                    // This REPLACES the invented '[yours]/[other]/[neutral]'
+                    // star line — F8: that content has NO vendor counterpart
+                    // at this anchor. Text law sysHoverText (static.txt ids
+                    // 3/4/5/8/9/10 verbatim; unowned planet = NO second line
+                    // 0x1db76; lane ' to <star>' gated on endpoint visibility
+                    // 0x1dd9a; ink 0xf3 white except owned planet 0x13 =
+                    // 0x13+4*T18[owner] at the census race-0 value, t9M).
+                    // Line 2 rides +kPopupLinePitch (the 0x2fb38 newline
+                    // split 0x2fbf8). SHIP hover = SEAM H2 (OQ-019 name gap):
+                    // the port draws NOTHING for ships.
+                    if (sysHover.kind != SysHoverKind::None) {
+                        // Owner display name: the same roster dipName path
+                        // the planet window header uses (ui.cpp:~3034); the
+                        // vendor reads the stride-20 race-name table at
+                        // 0x74590 indexed by the planet owner byte.
+                        std::string hOwner;
+                        if (sysHover.kind == SysHoverKind::Planet &&
+                            sysHover.owned) {
+                            const int ho = camp.starOwner(selected);
+                            if (ho == ag::kPlayer) {
+                                const int ps = camp.playerSpecies();
+                                if (roster && ps >= 0 &&
+                                    ps < int(roster->size()) &&
+                                    !roster->at(size_t(ps)).dipName.empty())
+                                    hOwner = roster->at(size_t(ps)).dipName;
+                            } else {
+                                hOwner = camp.ownerName(ho);
+                            }
+                        }
+                        const SysHoverText ht =
+                            sysHoverText(camp, selected, sysHover, hOwner);
+                        if (!ht.line1.empty()) {
+                            // Ink: game.pal index -> rgb (the chromePaletteArgb
+                            // law used by every pal-indexed text in this
+                            // screen; 0xf3 white, 0x13 pal19 green).
+                            const uint32_t argb =
+                                chromePaletteArgb(ht.inkPal);
+                            SDL_Color ink{uint8_t((argb >> 16) & 0xff),
+                                          uint8_t((argb >> 8) & 0xff),
+                                          uint8_t(argb & 0xff), 255};
+                            txt.draw(ren, kSysHoverTextAnchor.x,
+                                     kSysHoverTextAnchor.y, ht.line1, false,
+                                     ink);
+                            if (!ht.line2.empty())
+                                txt.draw(ren, kSysHoverTextAnchor.x,
+                                         kSysHoverTextAnchor.y +
+                                             ascend::ui::kPopupLinePitch,
+                                         ht.line2, false, ink);
+                        }
                     }
                     SDL_RenderSetClipRect(ren, nullptr);
                 }

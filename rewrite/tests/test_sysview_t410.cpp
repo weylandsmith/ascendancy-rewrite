@@ -710,3 +710,215 @@ TEST(sysview_lanes_wiring_tsys2lanesp) {
     CHECK(orbits != std::string::npos);
     CHECK(line < orbits);
 }
+
+// ---- tSYS2-HOVER-PORT (D44 item 4) ---------------------------------------
+// The system-screen hover popup law (docs/re/_wip_tSYS2HOVER.md F1..F9):
+// fn 0x1d7dc kind table 0x1d840 builds the text from static.txt ids
+// 3/4/5/8/9/10 (extracted/ascend00/static.txt:22/25/28/37/40/43 — the five
+// user witnesses ARE these strings) and the tail 0x1d9ab stages it through
+// the text drawer 0x2fb38 at FIXED (win.x1-200, win.y1-30) = (265,442),
+// left-aligned, NO frame (windows.txt state 16 has no tooltip class).
+TEST(sysview_hover_text_tsys2hover) {
+    REQUIRE_DATA();
+    const auto camp = seededCampaign();
+    if (!camp) { CHECK(!"fixture failed"); return; }
+    const int home = camp->homeStarFor(ag::kPlayer);
+    if (home < 0) { CHECK(!"no home star"); return; }
+    const auto& s = camp->galaxy().stars[size_t(home)];
+    CHECK(!s.planets.empty());
+
+    // SUN arm (0x1d989): getter(3) 'Sun %s' with the STAR name, ink 0xf3
+    // (the 0x1de3b default survives the sprintf — F8).
+    {
+        const auto t = au::sysHoverText(*camp, home,
+            au::SysHover{au::SysHoverKind::Sun, -1, false, -1}, "");
+        CHECK(t.line1 == "Sun " + s.name);
+        CHECK(t.line2.empty());
+        CHECK(t.inkPal == 0xf3);
+    }
+    // PLANET arm OWNED (0x1db4f + 0x1db76 fallthrough): 'Planet <name>' +
+    // line2 'Owned by <race>' (getter(5), the 0x1dbdc strcat idiom), ink
+    // 0x13+4*T18[owner] -> the census race-0 value 0x13 (t9M: T18 is
+    // run-random, only T18[0]=0 is census-stable).
+    {
+        const auto t = au::sysHoverText(*camp, home,
+            au::SysHover{au::SysHoverKind::Planet, 0, true, -1}, "Human");
+        CHECK(t.line1 == "Planet " + s.planets[0].name);
+        CHECK(t.line2 == "Owned by Human");
+        CHECK(t.inkPal == 0x13);
+    }
+    // PLANET arm UNOWNED (0x1db76 cmp 0xff -> je tail): NO SECOND LINE.
+    // This is the 'Planet Highbeam II' witness — one line, white.
+    {
+        const auto t = au::sysHoverText(*camp, home,
+            au::SysHover{au::SysHoverKind::Planet, 0, false, -1}, "Human");
+        CHECK(t.line1 == "Planet " + s.planets[0].name);
+        CHECK(t.line2.empty());          // the witness: NO owner line
+        CHECK(t.inkPal == 0xf3);
+    }
+    // PLANET out-of-domain index: no text (never invent a name).
+    {
+        const auto t = au::sysHoverText(*camp, home,
+            au::SysHover{au::SysHoverKind::Planet, 999, true, -1}, "x");
+        CHECK(t.line1.empty() && t.line2.empty());
+    }
+    // LANE arm (0x1dcfd): getter(8) 'Star Lane'; SEAM H4 — 'Red Link'
+    // (lane+0x23 bit0) has no port model field so it is NEVER emitted. The
+    // ' to <far star>' appendage (getter(10) + endpoint name) draws ONLY
+    // when the endpoint star is visible to the viewer (gate 0x1dd9a on the
+    // endpoint's +0x17 twin = starSelectableBy); the gate skips ONLY the
+    // appendage — the name still draws (F6).
+    {
+        int visLane = -1, visFar = -1, invLane = -1, invFar = -1;
+        for (size_t li = 0; li < camp->galaxy().lanes.size(); ++li) {
+            const auto& ln = camp->galaxy().lanes[li];
+            if (ln.a != home && ln.b != home) continue;
+            const int far = ln.a == home ? ln.b : ln.a;
+            const bool v = camp->starSelectableBy(far, ag::kPlayer);
+            if (v && visLane < 0) { visLane = int(li); visFar = far; }
+            if (!v && invLane < 0) { invLane = int(li); invFar = far; }
+        }
+        if (visLane >= 0) {
+            const auto t = au::sysHoverText(*camp, home,
+                au::SysHover{au::SysHoverKind::Lane, visLane, false, visFar},
+                "");
+            CHECK(t.line1 == "Star Lane to " +
+                             camp->galaxy().stars[size_t(visFar)].name);
+            CHECK(t.inkPal == 0xf3);
+        } else {
+            // A fixture with NO visible lane endpoint can still assert the
+            // negative arm below; record the absence rather than pass silently.
+            CHECK(camp->galaxy().lanes.empty() == false);
+        }
+        if (invLane >= 0) {
+            const auto t = au::sysHoverText(*camp, home,
+                au::SysHover{au::SysHoverKind::Lane, invLane, false, invFar},
+                "");
+            // The gate skips the APPENDAGE only: bare 'Star Lane' (the user
+            // witness) and NEVER 'Red Link' (SEAM H4, no port field).
+            CHECK(t.line1 == "Star Lane");
+            CHECK(t.line1.find("Red Link") == std::string::npos);
+        }
+        // Out-of-domain far star -> bare name, never a crash or a name.
+        const auto t = au::sysHoverText(*camp, home,
+            au::SysHover{au::SysHoverKind::Lane, 0, false, -1}, "");
+        CHECK(t.line1 == "Star Lane");
+    }
+    // NONE: the vendor no-hover case stages NOTHING (0x1d984 jmp 0x1d9e8).
+    {
+        const auto t = au::sysHoverText(*camp, home, au::SysHover{}, "");
+        CHECK(t.line1.empty() && t.line2.empty());
+    }
+    // The anchor is the cited fixed (win.x1-200, win.y1-30) = (265, 442).
+    CHECK(au::kSysHoverTextAnchor.x == 265);
+    CHECK(au::kSysHoverTextAnchor.y == 442);
+}
+
+// THE HIT LAW (fn 0x1a3b8): the PAINTED list is iterated BACKWARD so the
+// TOPMOST (last-drawn) item wins; the RECT arm is inclusive on both ends
+// (0x1a44c..0x1a4e3 skip only ja/jb strict-outs). The port's paint order is
+// lanes -> sun -> planets, so priority is planets > sun > lanes.
+TEST(sysview_hover_hit_tsys2hover) {
+    // Synthetic dots/lanes: the law is pure geometry, no campaign needed.
+    std::vector<au::OrbitDot> dots;
+    au::OrbitDot a; a.planetIndex = 3; a.pos = au::Pt{100, 100};
+    au::OrbitDot b; b.planetIndex = 7; b.pos = au::Pt{300, 200};
+    b.colonised = true;
+    dots.push_back(a); dots.push_back(b);
+    // Sprite bboxes scaled by artScale (blitShapeScaleF's dst law): a 95x95
+    // record at scale 0.25 centred bbox (-48,-48) -> 24x24 at (76,76)..(99,99).
+    std::vector<au::SysHoverArt> arts(2);
+    arts[0] = au::SysHoverArt{-48, -48, 95, 95};
+    arts[1] = au::SysHoverArt{-48, -48, 95, 95};
+    const double sc = 0.25;
+    const au::Pt sun{100, 300};
+    std::vector<au::LaneDrop> lanes;
+    au::LaneDrop l; l.top = au::Pt{400, 100}; l.foot = au::Pt{400, 200};
+    l.lane = 5; l.farStar = 11;
+    lanes.push_back(l);
+
+    // Inside a sprite bbox -> that planet, and the OWNED flag rides along.
+    auto h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{90, 90});
+    CHECK(h.kind == au::SysHoverKind::Planet && h.index == 3);
+    CHECK(h.owned == false);
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{310, 210});
+    CHECK(h.kind == au::SysHoverKind::Planet && h.index == 7 && h.owned);
+    // INCLUSIVE bounds: the exact corner hits; one px outside misses. Sprite
+    // bbox at scale 0.25: x0 = 100 + round(0.25*-48) = 88, w = round(0.25*95)
+    // = 24 -> inclusive box (88,88)..(111,111).
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{88, 88});
+    CHECK(h.kind == au::SysHoverKind::Planet && h.index == 3);
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{87, 88});
+    CHECK(h.kind != au::SysHoverKind::Planet);
+    // TOPMOST WINS (0x1a3da backward iteration): a dot painted LATER wins a
+    // overlap. Put a third dot on top of dot 3's box, painted last.
+    au::OrbitDot c; c.planetIndex = 9; c.pos = au::Pt{100, 100};
+    std::vector<au::OrbitDot> three{a, b, c};
+    std::vector<au::SysHoverArt> arts3{arts[0], arts[1], arts[0]};
+    h = au::sysHoverHit(three, arts3, sc, sun, lanes, au::Pt{90, 90});
+    CHECK(h.index == 9);  // last-painted wins, not first-listed
+    // NO-SPRITE fallback: art w==0 -> the DECLARED radius-9 circle (F7: the
+    // kind-5 circle arm belongs to the OTHER hover lists; declared, not
+    // cited). d2 == 81 hits, 100 misses.
+    std::vector<au::SysHoverArt> noart(2);
+    h = au::sysHoverHit(dots, noart, sc, sun, lanes, au::Pt{300, 209});
+    CHECK(h.kind == au::SysHoverKind::Planet && h.index == 7);
+    h = au::sysHoverHit(dots, noart, sc, sun, lanes, au::Pt{300, 210});
+    CHECK(h.kind == au::SysHoverKind::None);
+    // SUN: the drawn 12-px glow disc as a 25x25 inclusive box; a point on
+    // the sun beats a lane but loses to a planet sprite.
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{100, 312});
+    CHECK(h.kind == au::SysHoverKind::Sun);
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{100, 313});
+    CHECK(h.kind == au::SysHoverKind::None);
+    // LANE: the +-4 px band on the SEGMENT (not the infinite line) — SEAM H1
+    // half-width, named not measured.
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{404, 150});
+    CHECK(h.kind == au::SysHoverKind::Lane && h.index == 5 && h.farStar == 11);
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{405, 150});
+    CHECK(h.kind == au::SysHoverKind::None);
+    // Beyond the segment ends: no hit (segment distance, not line distance).
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{400, 210});
+    CHECK(h.kind == au::SysHoverKind::None);
+    // Empty field -> None (the vendor no-hover case draws no text).
+    CHECK(au::sysHoverHit({}, {}, sc, sun, {}, au::Pt{10, 10}).kind ==
+          au::SysHoverKind::None);
+}
+
+// WIRING PIN: ui.cpp re-hits on SDL_MOUSEMOTION inside BatModeWnd and draws
+// the text at the CITED fixed anchor; the invented '[yours]/[other]/[neutral]'
+// star line is GONE (F8: no vendor counterpart at that anchor).
+TEST(sysview_hover_wiring_tsys2hover) {
+    std::ifstream f(std::string(ASCENDANCY_SOURCE_DIR) + "/rewrite/src/ui/ui.cpp");
+    std::string src((std::istreambuf_iterator<char>(f)),
+                    std::istreambuf_iterator<char>());
+    CHECK(!f.fail());
+    // (1) the motion leg re-hits the painted field (the vendor re-runs
+    // 0x1bdb4 + the builder 0x1d7dc on EVERY hover msg, 0x1bb1a).
+    const size_t motion = src.find("if (ev.type == SDL_MOUSEMOTION)");
+    CHECK(motion != std::string::npos);
+    const size_t hitCall = src.find("h = sysHoverHit(hdots, arts, artScale, sunPt,");
+    CHECK(hitCall != std::string::npos);
+    CHECK(hitCall > motion);
+    // (2) the draw leg uses the CITED anchor constant and BOTH lines.
+    const size_t draw = src.find("txt.draw(ren, kSysHoverTextAnchor.x,");
+    CHECK(draw != std::string::npos);
+    const std::string blk = src.substr(draw, 600);
+    CHECK(blk.find("ht.line1") != std::string::npos);
+    CHECK(blk.find("ht.line2") != std::string::npos);
+    CHECK(blk.find("kPopupLinePitch") != std::string::npos);
+    // (3) the invented system-screen status line is REMOVED (F8: no vendor
+    // counterpart at that anchor). The cosmos map (kCosmosWnd, line ~2946)
+    // keeps its OWN '[yours]/[neutral]' info line — a different surface the
+    // F8 finding never covered — so the pin targets what ONLY the deleted
+    // line used: the '[other]' string and the kBatModeWnd.y1 - 34 anchor.
+    CHECK(src.find("\"  [other]\"") == std::string::npos);
+    CHECK(src.find("kBatModeWnd.y1 - 34") == std::string::npos);
+    // (4) the anchor constant is the cited (x1-200, y1-30).
+    std::ifstream h(std::string(ASCENDANCY_SOURCE_DIR) +
+                    "/rewrite/src/ui/sysview.h");
+    std::string hs((std::istreambuf_iterator<char>(h)),
+                   std::istreambuf_iterator<char>());
+    CHECK(hs.find("kBatModeWnd.x1 - 200") != std::string::npos);
+    CHECK(hs.find("kBatModeWnd.y1 - 30") != std::string::npos);
+}

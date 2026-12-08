@@ -338,9 +338,98 @@ struct LaneDrop {
     Pt top{};           // stub point projected (lift kLaneStubCells)
     Pt foot{};          // its foot on the plane (z=0) projected
     bool abovePlane = true;  // pal144 iff true (0x1c9a7 depth test)
+    // tSYS2-HOVER-PORT: the hover text law needs the lane's identity (the
+    // ' to <far star>' appendage names the FAR endpoint, 0x1dd66..0x1dd84
+    // slot law — lane+0 == current star, so [lane+4] is the far one).
+    int lane = -1;      // galaxy lane index
+    int farStar = -1;   // the endpoint star the hover text names
 };
 std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
                                       int star, const SysFieldCam& fc);
+
+// ---- tSYS2-HOVER-PORT THE SYSTEM-SCREEN HOVER POPUP (D44 item 4) ---------
+// THE VENDOR LAW (docs/re/_wip_tSYS2HOVER.md F1..F9, all cited there):
+// the BatModeWnd message handler 0x1b91c hit-tests the PAINTED display list
+// (win+0x1d36 == the list renderer 0x1a4f8 paints — WHAT IS DRAWN IS WHAT IS
+// HOVERABLE, one list) via fn 0x1a3b8, iterated BACKWARD (0x1a3da `dec edi;
+// sub esi,4` — the LAST-DRAWN/topmost item wins), then ALWAYS re-runs the
+// text builder 0x1d7dc (0x1bb1a): the popup is bare anchored text redrawn
+// per hover event, NOT a window (windows.txt state 16 has no tooltip class).
+// HIT GEOMETRY (0x1a44c..0x1a4e3): RECT arm inclusive, scale*bbox + the
+// item's projected point. The system-field builder 0x1d39c emits kinds
+// 0 sun / 1 planet / 3 lane / 2 ship / 4 decor only — ALL RECT-arm; the
+// kind-5 circle arm (d2 <= 0x50, 0x1a433) belongs to the OTHER two hover
+// lists, so the port's radius-9 circle is NOT vendor law here: it stays the
+// DECLARED no-sprite fallback, never cited.
+// PORT MAPPING (paint order lanes -> sun -> planets, so reverse-paint hit
+// priority = planets > sun > lanes; SEAM H1: the vendor lane bbox half-width
+// rides the unreadable scale constant at image offset 0x3a5, BELOW the
+// restored obj0 base 0x14bb0 — the port uses a NAMED +-4 px band on the
+// dropline segment, NOT a measured value):
+//   PLANET: the DRAWN sprite bbox — blitShapeScaleF's own rect law
+//           (dst = pos + round(scale*bbox.left/top), size = round(scale*W/H),
+//           inclusive), scale = sysFieldSpriteScale(zoom). No sprite (artRec
+//           < 0 / lib empty) -> the DECLARED radius-9 fallback circle.
+//   SUN:    the port's drawn 12-px glow disc as a 25x25 box about the
+//           projected sun point (the vendor sun sprite bbox is not ported —
+//           same "drawn shape is the hit shape" law applied to the port's
+//           own drawn shape).
+//   LANE:   +-4 px band (SEAM H1) on the vertical dropline segment.
+enum class SysHoverKind : int { None = -1, Planet = 0, Sun = 1, Lane = 2 };
+struct SysHover {
+    SysHoverKind kind = SysHoverKind::None;
+    int index = -1;    // Planet: planetIndex; Lane: lane index; Sun: -1
+    bool owned = false;   // Planet: the dot's colonised flag (0x1db76 gate)
+    int farStar = -1;     // Lane: the endpoint star ' to <star>' names
+};
+// Unscaled sprite bbox of the drawn planet art (the kLibs[4] record fields);
+// w == 0 means "no sprite drawn" -> the declared circle fallback.
+struct SysHoverArt {
+    int left = 0, top = 0, w = 0, h = 0;
+};
+// TOPMOST-WINS hit test (0x1a3b8 backward iteration mapped onto the port's
+// paint order). Caller gates p inside kBatModeWnd (the vendor hit-tests
+// within the window; mouse coords are window-relative 0x1bb79/0x1bb99).
+SysHover sysHoverHit(const std::vector<OrbitDot>& dots,
+                     const std::vector<SysHoverArt>& arts, double artScale,
+                     Pt sun, const std::vector<LaneDrop>& lanes, Pt p);
+
+// THE TEXT LAW (fn 0x1d7dc kind table 0x1d840, static.txt ids 3/4/5/8/9/10
+// verbatim, extracted/ascend00/static.txt:22/25/28/37/40/43):
+//   SUN    'Sun <starName>'                                    ink 0xf3
+//   PLANET 'Planet <name>'; owner byte 0xff (unowned) -> NO second line
+//          (0x1db76 cmp/je tail — the 'Planet Highbeam II' witness); owned
+//          -> line2 'Owned by <race>' (0x1dbdc strcat idiom), ink
+//          0x13+4*T18[owner] (0x1dbf5..0x1dc13) — T18 is run-random
+//          (t9M CLOSED-INELIGIBLE), the port keeps the census-stable
+//          race-0 value: owned -> 0x13 green, unowned -> 0xf3 white (the
+//          sysHeaderNameInk law).
+//   LANE   'Star Lane'; SEAM H4: the 'Red Link' overwrite (lane+0x23 bit0,
+//          ship-in-lane state) has NO port model field — show 'Star Lane'
+//          only, never invent the flag. Then append ' to <far star>' ONLY
+//          when the far endpoint star is visible to the viewer: the vendor
+//          gate 0x1dd9a tests BYTE[endpoint+0x17] & (1<<viewer), and +0x17
+//          is the starSelVis_ twin per the OQ-026 mask map -> the port gate
+//          is Campaign::starSelectableBy(far, player) (NOT laneVisibleTo:
+//          the gate reads the ENDPOINT STAR's twin, not the lane mask).
+//          The gate skips ONLY the appendage — the lane name still draws
+//          (F6 correction: je 0x1d9ab jumps to the DRAW tail with the name
+//          already in the buffer).
+// SHIP hover = SEAM H2 (OQ-019: ShipInTransit carries no name datum) — the
+// port draws NOTHING for ships. ownerName is resolved by the CALLER from
+// the species roster (ui.cpp dipName pattern); empty -> 'Player'.
+struct SysHoverText {
+    std::string line1, line2;
+    int inkPal = 0xf3;  // game.pal index: 0xf3 white, 0x13 owned-planet
+};
+SysHoverText sysHoverText(const ascend::game::Campaign& camp, int star,
+                          const SysHover& hit, const std::string& ownerName);
+// SEAM H1 lane half-width (named, NOT measured — see the hit-law note above).
+inline constexpr int kSysLaneHoverHalfWidth = 4;
+// DECLARED fallback (NOT vendor law — the system-field items are all
+// RECT-arm; the radius is the kind-5 circle sqrt(0x50) from the OTHER two
+// hover lists): planet hover when no sprite is drawn.
+inline constexpr int kSysHoverFallbackRadius = 9;
 
 // ---- tSYS2-BG THE DECORATIVE BACKGROUND STAR FIELD (D43 item 6; MEASURED
 // law, docs/re/_wip_tSYS2BG.md F1..F14) ------------------------------------
@@ -432,6 +521,14 @@ inline Rect sysSelBox(Pt pos) {
 inline constexpr Rect kBatModeWnd{7, 7, 465, 472};      // TYPE 4 ln1178
 inline constexpr Rect kBatControlWnd{0, 0, 0, 0};       // TYPE 19 (never hit)
 inline constexpr Rect kBatListWnd{474, 142, 632, 394};  // TYPE 10 FR7
+// tSYS2-HOVER-PORT: the FIXED hover-text anchor (win.x1-200, win.y1-30) =
+// (265, 442) for BatModeWnd 7,7,465,472 (tail 0x1d9ab staging:
+// EDX=[win+0x10]-0xc8, EBX=[win+0x14]-0x1e; window rect fields
+// +8/+c/+10/+14 = x0/y0/x1/y1). NOT cursor-following; line 2 rides
+// +kPopupLinePitch (the 0x2fb38 newline split 0x2fbf8); flags p1=0 =
+// LEFT-aligned; NO frame/box is staged anywhere in the vendor path (F8).
+inline constexpr Pt kSysHoverTextAnchor{kBatModeWnd.x1 - 200,
+                                        kBatModeWnd.y1 - 30};
 
 // ---- tSYS2-FRAME UPPER-RAIL CHROME (D43 item 1; docs/re/_wip_tSYS2FRAME.md
 // F2-F6, MEASURED on the t338 live capture dbg-t338-20261107-224027/

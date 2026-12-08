@@ -6,6 +6,7 @@
 #include "ui/sysview.h"
 
 #include <cmath>
+#include <string>
 
 namespace ascend::ui {
 
@@ -214,9 +215,142 @@ std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
         d.top = fieldProject(fc, X, Y, z);
         d.foot = fieldProject(fc, X, Y, 0.0);   // 0x1c7b4: y := PLANE
         d.abovePlane = z >= 0.0;                // 0x1c9a7 stub.y - plane >= 0
-        out.push_back(d);
+        d.lane = int(li);
+        d.farStar = other;                      // hover text ' to <far star>'
+        out.push_back(std::move(d));
     }
     return out;
+}
+
+// tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md F1..F9). The
+// vendor hit-tests the PAINTED display list BACKWARD (fn 0x1a3b8, 0x1a3da
+// `dec edi; sub esi,4` — last-drawn/topmost wins), RECT arm inclusive
+// (0x1a44c..0x1a4e3: scale*bbox + projected point). The system-field builder
+// 0x1d39c emits kinds 0 sun / 1 planet / 3 lane / 2 ship / 4 decor — ALL
+// RECT-arm (the kind-5 circle arm 0x1a433 belongs to the OTHER two hover
+// lists, F7), so the port maps "topmost wins" onto its own paint order:
+// the ui.cpp field painter draws lanes, then the sun, then the planets
+// (ui.cpp 4704/4719/4750 at landing time), so reverse-paint priority is
+// PLANETS (last-drawn first) > SUN > LANES.
+SysHover sysHoverHit(const std::vector<OrbitDot>& dots,
+                     const std::vector<SysHoverArt>& arts, double artScale,
+                     Pt sun, const std::vector<LaneDrop>& lanes, Pt p) {
+    SysHover none;  // kind None: the vendor no-hover case draws NO text
+                    // (0x1d984 `jmp 0x1d9e8` skips the staging tail).
+    // PLANETS, last-painted first (0x1a3da backward iteration).
+    for (size_t i = dots.size(); i-- > 0;) {
+        const auto& d = dots[i];
+        const SysHoverArt a = i < arts.size() ? arts[i] : SysHoverArt{};
+        if (a.w > 0 && a.h > 0 && artScale > 0.0) {
+            // The DRAWN sprite bbox (blitShapeScaleF's own dst law:
+            // pos + round(scale*left/top), size round(scale*W/H)); the
+            // vendor RECT arm is INCLUSIVE both ends (0x1a44c..0x1a4e3
+            // skips only ja/jb strict-outs).
+            const int x0 = d.pos.x + int(std::lround(artScale * a.left));
+            const int y0 = d.pos.y + int(std::lround(artScale * a.top));
+            const int x1 = x0 + int(std::lround(artScale * a.w)) - 1;
+            const int y1 = y0 + int(std::lround(artScale * a.h)) - 1;
+            if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)
+                return SysHover{SysHoverKind::Planet, d.planetIndex,
+                                d.colonised, -1};
+            continue;
+        }
+        // NO SPRITE fallback (artRec < 0 / lib empty — the vendor's 0xffff
+        // no-art slot skips the blit 0x1a5a3; the port keeps the disc). The
+        // radius-9 circle is DECLARED, not cited: sqrt(0x50)=8.94 is the
+        // kind-5 arm of the OTHER two hover lists (F7), not this list's law.
+        const long dx = long(d.pos.x) - p.x, dy = long(d.pos.y) - p.y;
+        if (dx * dx + dy * dy <=
+            long(kSysHoverFallbackRadius) * kSysHoverFallbackRadius)
+            return SysHover{SysHoverKind::Planet, d.planetIndex, d.colonised,
+                            -1};
+    }
+    // SUN: the port's drawn 12-px glow disc = 25x25 inclusive box about the
+    // projected sun point (drawn shape = hit shape law; the vendor sun item
+    // is RECT-arm like every system-field kind, F7).
+    if (std::abs(p.x - sun.x) <= 12 && std::abs(p.y - sun.y) <= 12)
+        return SysHover{SysHoverKind::Sun, -1, false, -1};
+    // LANES: +-kSysLaneHoverHalfWidth band on the vertical dropline segment
+    // (SEAM H1: the vendor lane bbox half-width rides the unreadable scale
+    // constant at image offset 0x3a5 — named, not measured). Distance to
+    // the segment, not the infinite line.
+    for (size_t i = lanes.size(); i-- > 0;) {
+        const LaneDrop& l = lanes[i];
+        const double vx = double(l.foot.x) - l.top.x,
+                     vy = double(l.foot.y) - l.top.y;
+        const double wx = double(p.x) - l.top.x, wy = double(p.y) - l.top.y;
+        const double len2 = vx * vx + vy * vy;
+        double t = len2 > 0.0 ? (wx * vx + wy * vy) / len2 : 0.0;
+        if (t < 0.0) t = 0.0;
+        if (t > 1.0) t = 1.0;
+        const double px = wx - t * vx, py = wy - t * vy;
+        if (px * px + py * py <=
+            double(kSysLaneHoverHalfWidth) * kSysLaneHoverHalfWidth)
+            return SysHover{SysHoverKind::Lane, l.lane, false, l.farStar};
+    }
+    return none;
+}
+
+// tSYS2-HOVER-PORT TEXT LAW (fn 0x1d7dc kind table 0x1d840; strings are
+// static.txt ids 3/4/5/8/9/10 verbatim — extracted/ascend00/static.txt
+// :22/25/28/37/40/43; getter law aicode.md S2h). Ink: default 0xf3 white
+// (0x1de3b before the kind jmp); ONLY the owned-planet arm overrides to
+// 0x13+4*T18[owner] (0x1dbf5..0x1dc13) — T18 run-random (t9M), port keeps
+// the census-stable race-0 value 0x13 (the sysHeaderNameInk law).
+SysHoverText sysHoverText(const ascend::game::Campaign& camp, int star,
+                          const SysHover& hit, const std::string& ownerName) {
+    SysHoverText t;
+    const auto& g = camp.galaxy();
+    if (star < 0 || star >= int(g.stars.size())) return t;  // no text
+    const auto& s = g.stars[size_t(star)];
+    switch (hit.kind) {
+        case SysHoverKind::Sun:
+            // getter(3) 'Sun %s' with the STAR name [obj+1]->name+0x1c
+            // (0x1d989 arm); ink stays the 0xf3 default (F8: sprintf
+            // preserves EDX, 0x76c7a/0x76ca5 push/pop).
+            t.line1 = "Sun " + s.name;
+            t.inkPal = 0xf3;
+            return t;
+        case SysHoverKind::Planet: {
+            // getter(4) 'Planet %s' with the PLANET record name (+0x24).
+            if (hit.index < 0 || hit.index >= int(s.planets.size()))
+                return t;  // no record -> no text (never invent one)
+            t.line1 = "Planet " + s.planets[size_t(hit.index)].name;
+            if (hit.owned) {
+                // Owner byte != 0xff -> append getter(5) '\nOwned by %s'
+                // (0x1db76 cmp/je tail: UNOWNED DRAWS NO SECOND LINE — the
+                // 'Planet Highbeam II' witness) and take the team ink
+                // 0x13+4*T18[owner] (census race-0 = 0x13, t9M).
+                t.line2 = "Owned by " +
+                          (ownerName.empty() ? std::string("Player")
+                                             : ownerName);
+                t.inkPal = 0x13;
+            } else {
+                t.inkPal = 0xf3;
+            }
+            return t;
+        }
+        case SysHoverKind::Lane:
+            // getter(8) 'Star Lane' (0x1dd09). SEAM H4: the 'Red Link'
+            // overwrite on (lane+0x23)&1 (0x1dd33/0x1dd45, ship-in-lane
+            // state) has NO port model field — show 'Star Lane' only.
+            t.line1 = "Star Lane";
+            // The ' to <star>' appendage (getter(10) ' to ' + endpoint
+            // name, 0x1dda0/0x1ddd5) draws ONLY when the CHOSEN endpoint
+            // star is visible to the viewer: gate 0x1dd9a tests
+            // BYTE[endpoint+0x17] & (1<<viewer); +0x17 is the starSelVis_
+            // twin (OQ-026 mask map) -> starSelectableBy. The gate skips
+            // ONLY the appendage — the name still draws (F6).
+            if (hit.farStar >= 0 &&
+                hit.farStar < int(g.stars.size()) &&
+                camp.starSelectableBy(hit.farStar, ascend::game::kPlayer))
+                t.line1 += " to " + g.stars[size_t(hit.farStar)].name;
+            t.inkPal = 0xf3;
+            return t;
+        case SysHoverKind::None:
+            break;
+    }
+    return t;  // no hover -> empty text (the vendor skips the staging)
 }
 
 // tSYS2-BG (D43 item 6; docs/re/_wip_tSYS2BG.md F1..F14). The vendor

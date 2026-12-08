@@ -444,3 +444,44 @@ modulo the constant). H2 ship hover text (no per-ship name datum). H4 lane
 red-flag state has no port model field.
 NOTHING IN rewrite/ CHANGED THIS ITERATION — measurement only, so no
 CHANGELOG line is owed and no pin was written. The row STAYS OPEN.
+
+## F10 — PORTED 2026-12-08 (tSYS2-HOVER-PORT): the popup SHIPS
+The port half landed. rewrite/src/ui/sysview.{h,cpp} gained two pure fns +
+constants; ui.cpp got the motion leg + the draw leg; suite 848 -> 851, 0
+failed, mutation 3/3 CAUGHT (lane-visibility gate, the unowned no-line2 arm,
+and the backward/topmost iteration each kill exactly their pin).
+  HIT LAW (sysHoverHit): reverse-paint priority planets > sun > lanes (the
+vendor iterates the PAINTED list BACKWARD 0x1a3da); planet hit = the DRAWN
+sprite bbox (blitShapeScaleF dst law, scale sysFieldSpriteScale(zs),
+INCLUSIVE both ends per 0x1a44c..0x1a4e3); no-sprite fallback = the DECLARED
+radius-9 circle (kind-5 arm of the OTHER lists, NOT cited for this list —
+F7); sun = the drawn 12-px glow disc as a 25x25 box; lane = +-4 px band on
+the dropline SEGMENT (SEAM H1, named not measured — the vendor bbox scale
+constant sits at image offset 0x3a5, below the restored obj0 base).
+  TEXT LAW (sysHoverText): 'Sun <star>' ink 0xf3 / 'Planet <name>' + line2
+'Owned by <race>' ONLY when owned (0x1db76 je-tail) ink 0x13 (census race-0
+of 0x13+4*T18, t9M) else 0xf3 / 'Star Lane' (+ ' to <far star>' ONLY when
+camp.starSelectableBy(far, player) — the 0x1dd9a gate reads the endpoint
+star's +0x17 twin = the OQ-026 starSelVis_ map, NOT the lane mask) / no
+hover = NO text (0x1d984 jmp). SEAM H4 honoured: 'Red Link' never emitted
+(no port lane-red field). SEAM H2 honoured: ships draw nothing.
+  WIRING: SDL_MOUSEMOTION in kBatModeWnd re-hits every event (vendor 0x1bb1a
+re-runs the builder on EVERY hover msg), change-only printf witness 'ui
+sysview hover <kind>'; drawn at kSysHoverTextAnchor = (kBatModeWnd.x1-200,
+y1-30) = (265,442), line 2 at +kPopupLinePitch, left-aligned, no frame; the
+invented '[yours]/[other]/[neutral]' star line at (x0+6, y1-34) is REMOVED
+(F8: no vendor counterpart at that anchor). Reset to None on every entry
+into state 16. LaneDrop gained lane/farStar fields for the ' to <star>'
+appendage.
+  WIRING-PIN COLLATERAL (measured, fixed): two existing substring-window
+wiring pins broke on my insertions — starclick_wiring_tstarclick's 700-char
+window (else pushed to offset 753; widened to 800 with the reason noted) and
+rowclick_wiring_tsys2a's first-occurrence anchor "const auto dots =
+systemOrbits(camp, selected," (my motion-leg copy shadowed it; renamed to
+hdots). LESSON for wiring pins: a new ui.cpp call site that textually
+duplicates a pinned anchor string steals the pin's first match — name the
+local differently OR grep the pin anchors before adding call sites.
+  NOT DONE / STILL OPEN on this row: H1 (lane band width unmeasured), H2
+(ship hover text, OQ-019), H4 (lane red flag). The lane ENDPOINT click
+targets + lane DRAWING are queue row tSYS2-LANES (the hover band is
+hit-detection only; clicking a lane does nothing yet — that is row 1's job).

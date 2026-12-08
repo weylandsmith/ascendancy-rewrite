@@ -2294,9 +2294,9 @@ gets art by the same law one loop earlier (kind-0 item, F4) — NOT ported,
 queued; R4 fn 0x5bf71 unread. Row STAYS OPEN on the pre-existing named seams
 (S1 device faces, My^Items emblem glyph, ship-detail k11 witness, detail-row
 item art/grey-state, per-planet field-position law, star lanes).
-D44-4 HOVER POPUP LAW CLOSED AT MEASUREMENT tSYS2-HOVER 2026-12-08, PORT NOT
-SHIPPED — ROW STAYS OPEN (the closure bar is the shipped popup; the law half
-is banked docs/re/_wip_tSYS2HOVER.md F1..F9): the popup is static.txt ids
+D44-4 HOVER POPUP CLOSED AT MEASUREMENT tSYS2-HOVER + PORTED tSYS2-HOVER-PORT
+2026-12-08 — PORTION CLOSED, ROW STAYS OPEN ON NAMED SEAMS ONLY (the row's
+other seams are untouched): the popup is static.txt ids
 3..10 (getter law aicode.md S2h) built by fn 0x1d7dc kind table image 0x1d840
 {0 sun 0x1d989 'Sun %s', 1 planet 0x1db4f 'Planet %s' + '\nOwned by %s' ONLY
 when the owner byte != 0xff (0x1db76 je-tail = the unowned-witness arm), ink
@@ -2315,8 +2315,20 @@ windows.txt state 16 has NO tooltip window class. SEAMS: H1 hit-bbox scale
 constant at image offset 0x3a5 below the restored obj0 base (unreadable
 offline — port uses its drawn sprite rect); H2 ship hover text (kind-2 arm
 draws the (250,10) POWER/MOVES/INTEGRITY line, OQ-019 name gap); H4 the lane
-red flag (ship-in-lane state) has no port model field. PORT TASK = STATE.md
-NEXT ACTION tSYS2-HOVER-PORT.
+red flag (ship-in-lane state) has no port model field. PORT SHIPPED
+tSYS2-HOVER-PORT 2026-12-08: sysHoverHit/sysHoverText pure fns
+(ui/sysview.{h,cpp}) + ui.cpp motion leg (re-hit every SDL_MOUSEMOTION in
+kBatModeWnd, vendor 0x1bb1a per-event re-run) + draw leg at the cited FIXED
+anchor (kBatModeWnd.x1-200, y1-30) = (265,442), line 2 +kPopupLinePitch,
+left-aligned, no frame; ink 0xf3 white / 0x13 owned-planet; the invented
+'[yours]/[other]/[neutral]' line at (x0+6,y1-34) REMOVED (F8: no vendor
+counterpart there); lane ' to <far star>' gated on starSelectableBy(far) (the
+0x1dd9a endpoint-star +0x17 twin = OQ-026 starSelVis_ map); lane band +-4 px
+= SEAM H1 declared; 'Red Link' never emitted (SEAM H4); ships draw nothing
+(SEAM H2). Pins sysview_hover_{text,hit,wiring}_tsys2hover, suite 851/0,
+mutation 3/3 caught (lane-gate, unowned-no-line2, backward/topmost iteration).
+docs/re/_wip_tSYS2HOVER.md F10. Lane CLICK targets stay queue row
+tSYS2-LANES (hover is hit-detection + text only).
 
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)

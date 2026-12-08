@@ -73,7 +73,11 @@ TEST(starclick_wiring_tstarclick) {
     const size_t split = src.find("if (statusSunHit(p, rowTop))");
     CHECK(split != std::string::npos);
     if (split == std::string::npos) return;
-    const std::string blk = src.substr(split, 700);
+    // tSYS2-HOVER-PORT widened 700->800: the entry-reset line
+    // `sysHover = SysHover{}` inserted in the sun leg pushed the else past
+    // the old window (else now at ~753); the pin's INTENT (the planet leg
+    // survives inside the else of THIS row branch) is unchanged.
+    const std::string blk = src.substr(split, 800);
     // Sun leg: selected := row's star, push state 16, and the vendor-arm
     // citation string.
     CHECK(blk.find("selected = key.star;") != std::string::npos);

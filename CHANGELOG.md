@@ -4,6 +4,13 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-08
+- Hovering a sun, planet, or star lane in the system view now shows the
+  original's popup text ("Sun Icarus", "Planet Crell II / Owned by Human",
+  "Star Lane to Vega") at the bottom of the field
+- The made-up "[yours]/[other]/[neutral]" label at the bottom of the system
+  view is gone, replaced by that hover text
+
 ## 2026-12-07
 - Research finished by a special ability now pops the Science Report next turn
 - Special ability dialog hides the Use button while still charging

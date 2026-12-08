@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABILEVENT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABIL-USE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place). Restored the header's "newest first" order (rotate_landed.py had been appending markers at the BOTTOM; fixed same day) and re-added the marker header line itself, which the tROTATE-1 write had dropped — rotate_landed.py refuses to run without it.
 
@@ -26,6 +27,48 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tRES2-2 2026-12-06 (D43 RESEARCH ITEM 2: TREE CONNECTOR LINES VANISH
+AS CIRCLES SCROLL OFF + SPURIOUS STRAIGHT-DOWN LINES TOUCHING CIRCLE TOPS —
+CLOSED AT MEASUREMENT + PORTED; law docs/re/_wip_tRES22.md T1..T5 +
+research.md S21; REFUTED-ROUTES tRES2-2 entry; suite 817->822/0 incl. pins
+test_researchedge_tres22.cpp x5; mutation 5/5 CAUGHT scripts/tRES22_mutate.py
+md5-verified restore; probe scripts/tRES22_stacknorm.py = esp-relative slot
+normaliser for capstone dumps). ONE CAUSE, TWO SYMPTOMS. THE VENDOR LAW
+(raw capstone of work/ascend_restored.bin: edge loop 0x48275..0x48383 in
+work/tRES22_edge.asm, projection 0x53374 in tRES22_proj.asm, line primitive
+0x5bf71 in tRES22_line.asm): (1) the research edge loop gates ONLY on the
+0x46d3c DRAW SCOPE (outer 0x48566 + per-prereq 0x48298) — NO on-screen
+visibility gate on either endpoint; an ancestor scrolled above the window
+KEEPS its line. (2) THE PROJECTED WORD IS SIGNED: 0x53374 stores 16 bits
+(0x533b4 `mov word[ebx],ax` after the 235/240 centre add 0x533cb) and every
+consumer reads it back as a SIGNED int16 via a dword load TWO BYTES BELOW the
+array + `sar 16` (draw 0x48327/0x4832f, blit 0x48496..0x484a5, hit sub
+0x474fd/0x47503 vs signed mouse dwords ds:0x484ec/0x484f0) — a node above the
+window reaches the line primitive NEGATIVE (worked example: world Y=0 at
+posY=100, vZ=150 -> -556, NOT +64980). (3) The line primitive 0x5bf71 clips
+PER PIXEL to the window rect (rect arg = window struct +4 = RESWIN
+7,46-476,472 windows.txt; clamps 0x5bf94..0x5bfe7; its ONLY reject 0x5bffb
+tests RECT DEGENERACY, never the segment; raw endpoints kept 0x5c006..0x5c015)
+— THAT is why vendor lines keep running to the window edge as circles scroll
+off. THE PORT DEFECT: researchview.cpp u16wrap read the word UNSIGNED so
+y=-556 became +64980 — the ancestor endpoint landed far BELOW and the segment
+ran straight DOWN out of the child's top (symptom 2) — while an invented
+`!centres[pr].visible` skip dropped the line that should run up through the
+top edge (symptom 1). SDL2 2.32.4 RenderDrawLineBresenham (SDL_render.c
+2852..2872) pre-clips only the viewport bbox then rasterises under
+renderer->clip_rect, so the signed endpoints under the existing RESWIN clip
+{7,46,470,427} reproduce the vendor per-pixel clip. PORT: resVendorWord =
+int16_t(v&0xffff) at both projection sites (researchview.cpp); edge gates
+legal&&legal via new resPrereqEdge (0x48566 && 0x48298, no visibility skip;
+endpoints (this.x,this.y-27)->(prereq.x,prereq.y+27) 0x48353/0x48334) consumed
+at ui.cpp; test_starttech_tpf8's wiring pin RESEATED from the refuted
+`.visible` grep to the measured gate. MUTATION NOTE: an M4 that added
+`hi<0||lo>479` to the clip reject SURVIVED as a TRUE EQUIVALENT mutant (after
+the clamps it can never fire) — replaced by the clamp-removal mutant, CAUGHT.
+SITTING CHECK THIS ITERATION: tail 400 KB = 16 rows all turn 1086 = ring
+banked max, zero USER: lines — no new sitting, assignment stood.
 
 LANDED tRES2-1 2026-12-06 (D43 RESEARCH ITEM 1: COMPLETIONS NOTIFY NOT AT
 ALL + RESEARCH SITS IDLE — CLOSED AT MEASUREMENT + PORTED; law

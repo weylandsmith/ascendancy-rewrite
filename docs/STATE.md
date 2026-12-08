@@ -237,87 +237,56 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-HOVER-PORT (D44 item 4) — SHIP THE SYSTEM-SCREEN HOVER POPUP. The
-VENDOR LAW IS FULLY MEASURED (docs/re/_wip_tSYS2HOVER.md F1..F9 — read that
-file FIRST; every cited address is there). What is left is the PORT, ~10
-probes:
- (1) ui/sysview.{h,cpp}: pure fn sysHoverHit(...) -> Sun|Planet(idx)|Lane(idx)
-     |none: TOPMOST wins = REVERSE paint order (the vendor hit-tests the
-     PAINTED display list BACKWARD, 0x1a3b8 loop 0x1a3da; port paint order is
-     lanes, sun, planets so reverse = planets, sun, lanes — MATCH PAINT ORDER
-     REVERSED, do not re-derive). Planet hit = the drawn sprite bbox
-     (sysFieldSpriteScale * record W/H about d.pos, tSYS2-PLANETART law); the
-     radius-9 circle stays ONLY as a no-sprite fallback, DECLARED not cited
-     (system-field items are all RECT-arm; the kind-5 circle belongs to the
-     other two hover lists, F7). Lane hit = a +-4 px band on the dropline
-     segment = NAMED SEAM H1 (the vendor bbox scale constant sits at image
-     offset 0x3a5, BELOW the restored obj0 base 0x14bb0 — unreadable offline;
-     do NOT present 4 px as measured).
- (2) pure fn sysHoverText(...) -> {line1, line2, inkPalIdx}:
-     SUN 'Sun <starName>' ink 0xf3; PLANET 'Planet <name>' + line2
-     'Owned by <race>' ONLY when owned (0x1db76 cmp 0xff -> je tail), ink
-     0x13+4*T18[owner] owned / 0xf3 unowned; LANE 'Star Lane' or 'Red Link'
-     ((lane+0x23)&1 — the port has NO lane red-flag field: show 'Star Lane'
-     and NAME SEAM H4, do not invent the flag), + ' to <far star>' ONLY when
-     the far star is visible (laneVisibleTo). static.txt ids 3/4/5/8/9/10 are
-     the verbatim strings (extracted/ascend00/static.txt:22/25/28/37/40/43).
-     Ship hover = SEAM H2 (OQ-019 name gap) — draw NOTHING for ships.
- (3) ui.cpp: hover state on SDL_MOUSEMOTION in the system screen (mirror the
-     research hover leg ui.cpp:1067 change-only + printf witness 'ui sysview
-     hover <kind>'), drawn at FIXED (kBatModeWnd.x1-200, kBatModeWnd.y1-30) =
-     (265,442), line 2 at +kPopupLinePitch (12), left-aligned, NO frame/box
-     (F8: the vendor stages no box anywhere in the path). REPLACE the
-     invented '[yours]/[other]/[neutral]' line at ui.cpp:~4862 — it has no
-     vendor counterpart at that anchor (F8).
- (4) PIN: pure-fn tests (string law incl. the unowned no-line2 case, the lane
-     visibility gate, the ink law) + a ui.cpp wiring pin in the
-     test_sysview_t410.cpp house style; run_tests substring 'sysview'.
-DO NOT re-derive the law (F1..F9), do not re-open the static.txt getter
-(aicode.md S2h CLOSED), and do NOT touch the ship status line (kind-2 arm,
-separate surface at (250,10), seam H2).
-CHANGELOG.md line owed (rewrite/src change). ORDERING RATIONALE: the law is
-paid for and only the port remains — cheapest user-visible win still open,
-and it is queue row 1 (user-reported defects outrank census work).
-CONCURRENT-WRITER HAZARD (measured THIS iteration, 2026-12-08): a second
-hermes session (resumed 20261022_024226) committed 0177b322/07cc2fdb and
-overwrote docs/STATE.md at 14:47:59, destroying this session's rewrite of
-this block. Default to proceed under: write STATE.md and COMMIT IN THE SAME
-BREATH, then re-verify with `git show HEAD:docs/STATE.md | grep <your block
-id>`; if it is gone, re-apply and commit again. See docs/BLOCKED.md.
+NEXT tABIL-USE-2 (CORRECTION, D44 item 1) — THE VENDOR HIDES THE FIRE BUTTON
+WHILE THE ABILITY CHARGES; THE PORT MUST MATCH. docs/re/_wip_tABILUSE2.md
+REFUTES the earlier tABIL-USE close (READ IT FIRST; every cited address is
+there): the ABILITYWIN handler 0x37b6c not-ready leg 0x37bc5..0x37c77
+strcpy's static.txt id 0x1e ("OK") into the dialog button LABEL slot
+[[win+0x67]+4]+0x20 after rebuilding the countdown; the ready leg 0x37bb9
+only sets record[2].TYPE=2 and leaves the block's `Use^Ability` label. USER
+SCREENSHOT scratchpad/chamachies-special-ability-charging.png = the charging
+dialog with ONE "OK" bar and NO Use face.
+ (1) ui: while charging draw ONE `OK` bar (NOT suppressed-Use + `Cancel`);
+     a press while charging rebuilds the countdown, does NOT fire, and does
+     NOT show the "Done." panel.
+ (2) Relabel ui/abilitylaw.h::abilityFaceVisible from DEVIATION to VENDOR
+     LAW (the label-slot swap is the mechanism).
+ (3) Update the OQ-ABILUI ledger row (docs/OPEN-QUESTIONS.md ~line 2653
+     still records the REFUTED close — correct it at landing).
+ OPEN SEAM (do not guess): whether Cancel is suppressed or the dialog has
+ one bottom bar whose label is chosen at runtime — settle with ONE
+ READY-state screenshot on the capture rig (D42 standing permission).
+CHANGELOG.md line owed (rewrite/src change). ORDERING RATIONALE: a
+user-reported defect AND a wrong close still standing in the ledger —
+outranks the census-class queue rows below.
+CONCURRENT-WRITER HAZARD (measured 2026-12-08): a second hermes session
+(resumed 20261022_024226) clobbered this block at 14:47:59. Default: write
+STATE.md and COMMIT IN THE SAME BREATH, then verify with
+`git show HEAD:docs/STATE.md | grep tSYS2HOVERPORT` — if gone, re-apply and
+commit again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-tABIL-USE-2 (CORRECTION, HEAD) — docs/re/_wip_tABILUSE2.md REFUTES the D44
-item-1 closure: the vendor DOES hide the fire button while charging. The
-ABILITYWIN handler 0x37b6c not-ready leg 0x37bc5..0x37c77 strcpy's static.txt
-id 0x1e ("OK") into the dialog button LABEL slot [[win+0x67]+4]+0x20 after
-rebuilding the countdown; the ready leg 0x37bb9 only sets record[2].TYPE=2 and
-leaves the block's `Use^Ability` label. USER SCREENSHOT
-scratchpad/chamachies-special-ability-charging.png = charging dialog, ONE
-"OK" bar, no Use face. FIX: while charging draw a single `OK` bar (not
-suppressed-Use + `Cancel`); a press while charging rebuilds the countdown and
-does NOT fire and does NOT show the "Done." panel; relabel
-ui/abilitylaw.h::abilityFaceVisible from DEVIATION to VENDOR LAW and update the
-OQ-ABILUI ledger row. OPEN SEAM (do not guess): whether Cancel is suppressed or
-the dialog has one bottom bar whose label is chosen at runtime — settle with
-one READY-state screenshot on the capture rig (D42 standing permission).
-
 (1) tSYS2-LANES (D44 item 5) — two stray lines draw but the LANES are absent
     and their ENDS are not clickable. The lane ENDPOINT law and the mask gate
     are already measured (drawer FUN_000284bc kind-1 arm 0x285fa projects the
     endpoint STAR records' own xyz at [lane+0]+8/[lane+4]+8; mask gate 0x2914e
     reads rec+0x20 & viewer mask at DATA-seg 0x6774 — image 0x89324
-    double-offset trap); the colour law 0x29bb0..0x29c95 is read exact. What is
-    missing is the port DRAWING them + click targets at the ends. Seam G3 (the
-    lane+0x23 bit0 CLEAR site) is folded in here as sub-work, not a row.
+    double-offset trap); the colour law 0x29bb0..0x29c95 is read exact. What
+    is missing is the port DRAWING them + click targets at the ends. Seam G3
+    (the lane+0x23 bit0 CLEAR site) is folded in here as sub-work, not a row.
+    NOTE tSYS2-HOVER-PORT already ships lane HOVER TEXT + a +-4px hover band
+    (SEAM H1 width unmeasured) — the click-target work starts from
+    sysHoverHit in ui/sysview.cpp, do not rebuild the hit-test.
 (2) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
-    blanks ALL right-hand button art. Reproduce first; the blanking is the clue
-    (button-layer state corruption). The row-click SELECT law + 84-px row-band
-    hit law + detail-mode repaint are already measured (tSYS2-A/tSYS2-DETAIL),
-    so compare port behaviour against those rather than starting cold.
+    blanks ALL right-hand button art. Reproduce first; the blanking is the
+    clue (button-layer state corruption). The row-click SELECT law + 84-px
+    row-band hit law + detail-mode repaint are already measured
+    (tSYS2-A/tSYS2-DETAIL), so compare port behaviour against those rather
+    than starting cold.
 (3) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
     pictures missing (star behaviour under camera confirmed correct by the
     user). The background-star work tSYS2-BG BG-2/BG-3 residues are the base.
@@ -328,30 +297,34 @@ one READY-state screenshot on the capture rig (D42 standing permission).
 (5) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
     Let's kick off a loop series to map this one out - UI, framing, art,
     buttons, etc"). Known broken: NO hull-type selection at all; module
-    placement likely absent; some upper-right buttons have correct art but their
-    dropdowns offer UNRESEARCHED modules (research-gate the option lists).
-    Derive the whole screen from RE the way tSYSSCR did the system screen:
-    window-class + shape-family census FIRST (windows.txt + the shape libs),
-    then framing, the hull selector, the module grid + placement law, the
-    research-gated option lists, buttons, cost/stat readout. Break it into
-    tSHIPYARD-1..N, one law per row. OQ-019 (per-ship design model) owns the
-    data side.
-CLOSED — DO NOT RE-RUN: tSYS2-PLANETART (D44 system item 1 closed at
-measurement + PORTED 2026-12-08 — field planet art = planets.shp rec
-5*TYPE+SIZE at scale 0.25, witness fit 39.8% vs 21.3% runner-up,
-docs/re/_wip_tSYS2PLANETART.md F10..F13; re-deriving the record/scale law
-is re-treading); tADJ-AI-ONSET (closed-as-NEGATIVE in the LANDED
-history: full-corpus profile 232 dirs / 68 turn-transitions, the 134 arm-item
-adds are scenario RELOADS not builds, arm-A threshold 18 stays on disasm
-0x3fa58/0x3fa66 + W3 pins, docs/re/_wip_tADJAI.md W5.0/W5.1); tABIL-USE (D44
-item 1, closed at measurement 2026-12-07 — the vendor DOES show the Use button
-while charging, docs/re/_wip_tABILUSE.md, so re-asking "what does the vendor
-do" is re-treading a closed measurement); tABIL-EVENT (D44 item 2, closed at
-measurement 2026-12-07 — the vendor's FreeResearch body 0x4414e writes ONLY
-progress := cost and the completion + event00 notice run on the next research
-tick; the port now defers identically, docs/re/_wip_tABILEVENT.md W1..W7);
-tWARN-PUSH5 (the five compile warnings, commit a67bb6aa, zero-warning build
-verified).
+    placement likely absent; some upper-right buttons have correct art but
+    their dropdowns offer UNRESEARCHED modules (research-gate the option
+    lists). Derive the whole screen from RE the way tSYSSCR did the system
+    screen: window-class + shape-family census FIRST (windows.txt + the shape
+    libs), then framing, the hull selector, the module grid + placement law,
+    the research-gated option lists, buttons, cost/stat readout. Break it
+    into tSHIPYARD-1..N, one law per row. OQ-019 (per-ship design model)
+    owns the data side.
+CLOSED — DO NOT RE-RUN: tSYS2-HOVER-PORT (D44 item 4 CLOSED AT MEASUREMENT
++ PORTED 2026-12-08 — hover text + hit-test + fixed (265,442) anchor shipped,
+docs/re/_wip_tSYS2HOVER.md F10; the remaining hover seams H1/H2/H4 are named
+IN the OQ-SYSSCR row, re-deriving the law is re-treading); tSYS2-PLANETART
+(D44 system item 1 closed at measurement + PORTED 2026-12-08 — field planet
+art = planets.shp rec 5*TYPE+SIZE at scale 0.25, witness fit 39.8% vs 21.3%
+runner-up, docs/re/_wip_tSYS2PLANETART.md F10..F13; re-deriving the
+record/scale law is re-treading); tADJ-AI-ONSET (closed-as-NEGATIVE in the
+LANDED history: full-corpus profile 232 dirs / 68 turn-transitions, the 134
+arm-item adds are scenario RELOADS not builds, arm-A threshold 18 stays on
+disasm 0x3fa58/0x3fa66 + W3 pins, docs/re/_wip_tADJAI.md W5.0/W5.1);
+tABIL-EVENT (D44 item 2, closed at measurement 2026-12-07 — the vendor's
+FreeResearch body 0x4414e writes ONLY progress := cost and the completion +
+event00 notice run on the next research tick; the port now defers
+identically, docs/re/_wip_tABILEVENT.md W1..W7); tWARN-PUSH5 (the five
+compile warnings, commit a67bb6aa, zero-warning build verified).
+
+
+
+
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
@@ -363,20 +336,59 @@ verified).
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+LANDED tSYS2HOVERPORT 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP SHIPPED: THE
+SYSTEM SCREEN NOW SPEAKS THE VENDOR'S OWN HOVER TEXT — LAW CLOSED AT
+MEASUREMENT tSYS2HOVER THE SAME DAY; THIS ITERATION PORTED IT; SUITE
+848->851, MUTATION 3/3, GATE GREEN).
+  SITTING CHECK FIRST: live-timeline.jsonl tail 120 MB = 5063 obs rows ALL
+turn 1086 (wall 01:48..15:31), ZERO USER: lines, zero turn transitions — NO
+new sitting, r1_t85g_sitting.py not owed, assignment stood.
+  PORT (rewrite/src/ui/sysview.{h,cpp} + ui.cpp): sysHoverHit = the vendor
+0x1a3b8 backward-iteration law mapped onto the port paint order (reverse
+paint = planets > sun > lanes, 0x1a3da topmost-wins); PLANET hit = the DRAWN
+sprite bbox (blitShapeScaleF dst law, scale sysFieldSpriteScale(zs),
+INCLUSIVE ends per 0x1a44c..0x1a4e3), no-sprite fallback = the DECLARED
+radius-9 circle (kind-5 arm of the OTHER hover lists, F7 — declared, never
+cited); SUN = the drawn 12-px glow disc as a 25x25 box; LANE = +-4 px band on
+the dropline SEGMENT (SEAM H1: the vendor bbox scale constant sits at image
+offset 0x3a5, BELOW the restored obj0 base 0x14bb0 — unreadable offline, the
+4 px is NAMED not measured). sysHoverText = static.txt ids 3/4/5/8/9/10
+verbatim: 'Sun <star>' ink 0xf3 / 'Planet <name>' + line2 'Owned by <race>'
+ONLY when owned (0x1db76 je-tail = the Highbeam II witness) ink 0x13 (the
+census race-0 value of 0x13+4*T18, t9M) / 'Star Lane' + ' to <far star>'
+ONLY when starSelectableBy(far, player) — the 0x1dd9a gate reads the
+ENDPOINT STAR's +0x17 twin = the OQ-026 starSelVis_ map, NOT the lane mask
+(this mapping is the one [inferred] step in the law; the gate FIELD is cited,
+its port twin is inferred) / no hover = NO text (0x1d984 jmp). SEAM H4
+honoured: 'Red Link' NEVER emitted (no port lane-red field). SEAM H2
+honoured: ships draw nothing (OQ-019 name gap). WIRING: SDL_MOUSEMOTION in
+kBatModeWnd re-hits EVERY event (vendor 0x1bb1a re-runs the builder per msg),
+change-only printf 'ui sysview hover <kind>'; drawn at kSysHoverTextAnchor =
+(kBatModeWnd.x1-200, y1-30) = (265,442) FIXED, line 2 +kPopupLinePitch,
+left-aligned, NO frame (F8); ink via chromePaletteArgb (0xf3 white / 0x13
+green). The invented '[yours]/[other]/[neutral]' star line at (x0+6,y1-34) is
+REMOVED (F8: no vendor counterpart at that anchor). LaneDrop gained lane/
+farStar fields for the appendage. RESET to None on every entry into state 16.
+  PINS: sysview_hover_text/_hit/_wiring_tsys2hover (string law incl the
+unowned no-line2 case + never-'Red Link', visibility gate both arms, ink law,
+inclusive bbox corners, topmost-wins overlap, segment-not-line lane band,
+anchor constants, wiring order + the removed line's absence). MUTATION 3/3
+CAUGHT: lane-gate->true kills the bare-'Star Lane' arm; owned-always kills
+the 2 unowned checks; forward iteration kills topmost-wins. Suite 851/0,
+zero warnings, gate green (GATE_EXIT=0), ledger audits OK.
+  WIRING-PIN COLLATERAL (a LESSON worth keeping): two EXISTING substring-
+window wiring pins broke on the new ui.cpp insertions — starclick_wiring's
+700-char window (the entry-reset line pushed its `else` to offset 753;
+widened to 800, reason noted in the test) and rowclick_wiring's
+FIRST-OCCURRENCE anchor 'const auto dots = systemOrbits(camp, selected,'
+(my motion-leg copy shadowed it; renamed the local hdots). RULE: before
+adding a ui.cpp call site whose text could match a pinned anchor string,
+grep the tests for the anchor, or name the local differently.
+  LEDGER: the OQ-SYSSCR hover paragraph updated from 'PORT NOT SHIPPED' to
+PORTED with the seams that REMAIN open (H1 band width, H2 ship text, H4 lane
+red flag, lane CLICK targets -> queue row tSYS2-LANES). CHANGELOG: two
+player-terms lines under 2026-12-08. NEXT: tABIL-USE-2 (the ability charging
+correction — a user defect AND a wrong close standing in the ledger).
 
 LANDED tSYS2HOVER-LAW 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP: THE VENDOR
 LAW IS CLOSED AT MEASUREMENT; THE PORT IS THE REMAINING HALF — ROW STAYS OPEN).
@@ -950,44 +962,3 @@ while the port completes inline at the fire site (the t256 law, pinned
 there) — one tick early, its own row if tick-exact ordering is ever wanted;
 the window library's msg->param1 forwarding site is not measured (the
 dispatch endpoints and the help/windows.txt msg fields ARE).
-
-LANDED tRES2-2 2026-12-06 (D43 RESEARCH ITEM 2: TREE CONNECTOR LINES VANISH
-AS CIRCLES SCROLL OFF + SPURIOUS STRAIGHT-DOWN LINES TOUCHING CIRCLE TOPS —
-CLOSED AT MEASUREMENT + PORTED; law docs/re/_wip_tRES22.md T1..T5 +
-research.md S21; REFUTED-ROUTES tRES2-2 entry; suite 817->822/0 incl. pins
-test_researchedge_tres22.cpp x5; mutation 5/5 CAUGHT scripts/tRES22_mutate.py
-md5-verified restore; probe scripts/tRES22_stacknorm.py = esp-relative slot
-normaliser for capstone dumps). ONE CAUSE, TWO SYMPTOMS. THE VENDOR LAW
-(raw capstone of work/ascend_restored.bin: edge loop 0x48275..0x48383 in
-work/tRES22_edge.asm, projection 0x53374 in tRES22_proj.asm, line primitive
-0x5bf71 in tRES22_line.asm): (1) the research edge loop gates ONLY on the
-0x46d3c DRAW SCOPE (outer 0x48566 + per-prereq 0x48298) — NO on-screen
-visibility gate on either endpoint; an ancestor scrolled above the window
-KEEPS its line. (2) THE PROJECTED WORD IS SIGNED: 0x53374 stores 16 bits
-(0x533b4 `mov word[ebx],ax` after the 235/240 centre add 0x533cb) and every
-consumer reads it back as a SIGNED int16 via a dword load TWO BYTES BELOW the
-array + `sar 16` (draw 0x48327/0x4832f, blit 0x48496..0x484a5, hit sub
-0x474fd/0x47503 vs signed mouse dwords ds:0x484ec/0x484f0) — a node above the
-window reaches the line primitive NEGATIVE (worked example: world Y=0 at
-posY=100, vZ=150 -> -556, NOT +64980). (3) The line primitive 0x5bf71 clips
-PER PIXEL to the window rect (rect arg = window struct +4 = RESWIN
-7,46-476,472 windows.txt; clamps 0x5bf94..0x5bfe7; its ONLY reject 0x5bffb
-tests RECT DEGENERACY, never the segment; raw endpoints kept 0x5c006..0x5c015)
-— THAT is why vendor lines keep running to the window edge as circles scroll
-off. THE PORT DEFECT: researchview.cpp u16wrap read the word UNSIGNED so
-y=-556 became +64980 — the ancestor endpoint landed far BELOW and the segment
-ran straight DOWN out of the child's top (symptom 2) — while an invented
-`!centres[pr].visible` skip dropped the line that should run up through the
-top edge (symptom 1). SDL2 2.32.4 RenderDrawLineBresenham (SDL_render.c
-2852..2872) pre-clips only the viewport bbox then rasterises under
-renderer->clip_rect, so the signed endpoints under the existing RESWIN clip
-{7,46,470,427} reproduce the vendor per-pixel clip. PORT: resVendorWord =
-int16_t(v&0xffff) at both projection sites (researchview.cpp); edge gates
-legal&&legal via new resPrereqEdge (0x48566 && 0x48298, no visibility skip;
-endpoints (this.x,this.y-27)->(prereq.x,prereq.y+27) 0x48353/0x48334) consumed
-at ui.cpp; test_starttech_tpf8's wiring pin RESEATED from the refuted
-`.visible` grep to the measured gate. MUTATION NOTE: an M4 that added
-`hi<0||lo>479` to the clip reject SURVIVED as a TRUE EQUIVALENT mutant (after
-the clamps it can never fire) — replaced by the clamp-removal mutant, CAUGHT.
-SITTING CHECK THIS ITERATION: tail 400 KB = 16 rows all turn 1086 = ring
-banked max, zero USER: lines — no new sitting, assignment stood.
