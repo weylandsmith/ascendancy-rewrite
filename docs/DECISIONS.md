@@ -1477,6 +1477,34 @@ NEW DEFECT QUEUE (D44, user-law authoritative; ordering below):
 STATE: push landed it575 (public now carries D43 batch, zero-warning build);
 loop healthy; STATE.md rotation landed it576.
 
+D44 ITEM 1 — **REFUTED 2026-12-08, SUPERSEDED BY docs/re/_wip_tABILUSE2.md.**
+The closure below is KEPT FOR THE RECORD but its central claim is WRONG: the
+user's screenshot scratchpad/chamachies-special-ability-charging.png shows the
+original's charging dialog with a single **OK** button and NO "Use Ability"
+face, and the disassembly confirms it. The error was reasoning from the STATIC
+table (help.txt `help abil19` declares `Use^Ability` msg 1 + `Cancel` msg 0)
+plus the painter's record-type branches, and stopping there: the ABILITYWIN
+message handler REWRITES THE BUTTON LABEL AT RUNTIME on the not-ready leg,
+which neither the block table nor the painter can show. Measured
+(work/ascend_payload.bin, file offsets; handler 0x37b6c, dispatch 0x37b90):
+msg 1 -> QUERY leg 0x37bab `xor edx,edx; call 0x43b50` readiness probe;
+`cmp eax,-1 / jne 0x37bc5` = NOT ready; the not-ready leg 0x37bc5..0x37c77
+does TWO writes — rebuilds the "%d day%s" countdown into record[2]'s text
+buffer, THEN at 0x37c49 `mov eax,0x1e` (static.txt id 0x1e = the literal
+"OK") `call 0x21a20` (static-string getter) and strcpy's it into
+[[ebp+0x67]+4]+0x20, the dialog's button LABEL slot. The ready leg (0x37bb9)
+only sets record[2].TYPE=2 (painter draws nothing) and never touches that slot,
+so a dialog opened while READY keeps the block's `Use^Ability` label.
+=> THE USER'S EXPECTATION IS VENDOR LAW, NOT A DEVIATION. The shipped
+suppression in ui/abilitylaw.h::abilityFaceVisible has the right visible
+outcome for the fire face but is (a) mislabelled as a deviation from the vendor
+and (b) still draws `Cancel` where the vendor shows one `OK` bar. OPEN SEAM
+(recorded, not guessed): whether Cancel is suppressed or the dialog simply has
+one bottom bar whose label is chosen at runtime; settle with one screenshot of
+a READY Chamachi dialog on the capture rig. Full law + fix list
+docs/re/_wip_tABILUSE2.md.
+
+--- SUPERSEDED TEXT (do not cite) ---
 D44 ITEM 1 RESOLVED 2026-12-07 tABIL-USE — AND THE MEASUREMENT CONTRADICTS THE
 PREMISE, so it is recorded here rather than buried in the code. The instruction
 was "RE the vendor button state (gated draw vs disabled draw — derive which)".
@@ -1502,6 +1530,7 @@ the vendor and your request point in opposite directions; the deviation is
 marked as such in the code and the ledger, so if you would rather match the
 vendor exactly (button always shown, unready press silently no-ops) that is a
 one-line revert of ui/abilitylaw.h::abilityFaceVisible.
+--- END SUPERSEDED TEXT ---
 
 D44 ITEM 2 RESOLVED 2026-12-07 tABILEVENT — YOUR REPORT WAS EXACT, AND THE
 VENDOR EXPLAINS WHY THE POPUP IS "THE NEXT DAY". Reading the vendor's Chamachi

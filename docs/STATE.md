@@ -287,6 +287,7 @@ a substring filter; RE python /home/hrethric/tools/revenv/bin/python (numpy,
 PIL, capstone); tool_call = ONE local tool per call.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
+
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
@@ -296,6 +297,21 @@ PIL, capstone); tool_call = ONE local tool per call.
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
+tABIL-USE-2 (CORRECTION, HEAD) — docs/re/_wip_tABILUSE2.md REFUTES the D44
+item-1 closure: the vendor DOES hide the fire button while charging. The
+ABILITYWIN handler 0x37b6c not-ready leg 0x37bc5..0x37c77 strcpy's static.txt
+id 0x1e ("OK") into the dialog button LABEL slot [[win+0x67]+4]+0x20 after
+rebuilding the countdown; the ready leg 0x37bb9 only sets record[2].TYPE=2 and
+leaves the block's `Use^Ability` label. USER SCREENSHOT
+scratchpad/chamachies-special-ability-charging.png = charging dialog, ONE
+"OK" bar, no Use face. FIX: while charging draw a single `OK` bar (not
+suppressed-Use + `Cancel`); a press while charging rebuilds the countdown and
+does NOT fire and does NOT show the "Done." panel; relabel
+ui/abilitylaw.h::abilityFaceVisible from DEVIATION to VENDOR LAW and update the
+OQ-ABILUI ledger row. OPEN SEAM (do not guess): whether Cancel is suppressed or
+the dialog has one bottom bar whose label is chosen at runtime — settle with
+one READY-state screenshot on the capture rig (D42 standing permission).
+
 (1) tSYS2-LANES (D44 item 5) — two stray lines draw but the LANES are absent
     and their ENDS are not clickable. The lane ENDPOINT law and the mask gate
     are already measured (drawer FUN_000284bc kind-1 arm 0x285fa projects the
