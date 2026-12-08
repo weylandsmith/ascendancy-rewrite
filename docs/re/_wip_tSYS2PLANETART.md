@@ -219,3 +219,113 @@ HIGH half = the item loop counter (0x1d439/0x1d44a [wnd+0x1d32] counter).
    i.e. EVERY planet in the loop shares ONE slot (the planets.shp slot) and
    differs only by RECORD. F4's "2*planetIdx" phrasing was wrong; the index is
    the FILE index. The law's substance (planets.shp, 5*type+size) is unchanged.
+
+## F10 — CORRECTION TO F7: THE 55-RECORD SIZE LADDER IS 24/38/52/71/95, NOT 11/18/25/35/47 (MEASURED THIS ITERATION)
+scripts/tSYS2PA_scale2.py re-decodes all 55 records of
+extracted/ascend01/data/planets.shp under the tA1 BBOX-DIFF dims law
+(shp.cpp:165-183: width = R-L+1, height = B-T+1 of the signed quad at
+stream-0x10). The ladder by record is 24,24,25,38,39 ... 95,95,96 with
+rec39 = L-47 T-48 R47 B46 = 95x95, rec44 = 96x96, rec20/rec50 = 25x24.
+An intermediate scratch pass of mine read the RAW u32 pair at rec+0x10
+(47x46 for rec39) and got HALF the true content — that read is the law
+tA1 already REFUTED (shp.cpp:148-162: "the old u32-pair law matched 31 ...
+every one of those is the R,B corner or canvas half of the SAME quad").
+DO NOT re-derive record sizes from the raw u32 pair; use the bbox-diff.
+The ui.cpp:459 comment "55 records = 11 groups x 5-size ladder 11/18/25/35/47"
+is the same stale read and is WRONG in the tree.
+
+## F11 — THE FIELD SPRITE SCALE IS ~0.25 (16384/65536), NOT THE 0.5 CLAMP FLOOR; F5'S "[0.5, 2.0]" IS NOT THE OPERATIVE RANGE (MEASURED + DISASM)
+The witness (work/r1/dbg-tSYSSCR9gB-a1-20261203-024148/79_crell_after.png,
+Crell II, whose record is 5*7+4 = 39 per the tSYS2-DETAIL save-RAM cross-check)
+shows the field body as a 24x23 chromatic blob (scripts/tSYS2PA_scale2.py pixel
+map, rows 205..227, cols 279..302). rec39 content is 95x95 (F10), so the
+rendered scale is 24/95 = 0.253 ~= 0.25. A 38-px record at scale 0.5 (the
+tSYS2-A reading) would be 19 px — the blob is 24 px, so the 95-px record at
+0.25 is the fit and the 38-at-0.5 reading is refuted by the CONTENT size (the
+25x24 SELECTION BOX cannot discriminate: tSYS2-A measured box = 2*round(half*scale)+1,
+and rec39's half-extents 47/48 at s=0.25 give 2*12+1 = 25 x 25 exactly, while a
+38-px record's half 19 at s=0.5 also gives 25 — the box is scale-degenerate, the
+blob size is not).
+
+WHY 0.25 IS REACHABLE despite F5 (re-read 0x1c5a3..0x1c602 + 0x1c743..0x1c77d
+this iteration, verbatim):
+  0x1c5a3 FLD  [ECX+0x4f1a]            ; the zoom scalar
+  0x1c5a9 MOV  EAX, 0x48000000         ; = float 131072.0  (THE CEILING)
+  0x1c5ae FMUL [0x83052]                ; x 16384.0  (verified image bytes
+                                        ;  00 00 80 46 at DS:0x83052)
+  0x1c5b4 MOV  [ESP+0x148], EAX         ; default = the CEILING 131072.0
+  0x1c5bb FSTP [ESP+0x140]              ; t = zoom * 16384.0
+  0x1c5c2 FLD  [ESI+0x2f]               ; item depth z
+  0x1c5c5 FCOMP [ECX+0x4e72] / 0x1c5ce JC 0x1c5e1   ; z < near -> keep ceiling
+  0x1c5d0 FLD [ESP+0x140] / 0x1c5d7 FDIV [ESI+0x2f] / 0x1c5da FSTP [ESP+0x148]
+                                        ; scale = zoom*16384.0/z
+  0x1c5e1 FLD [ESP+0x148] / 0x1c5e8 FCOMP [0x4a2] / 0x1c5f1 JNC 0x1c743
+  0x1c5f7 MOV [ESP+0x148], 0x46800000   ; = float 32768.0 (the BELOW-TRIGGER
+                                        ; replacement value, i.e. the FLOOR
+                                        ; VALUE -- NOT the trigger)
+  0x1c743 FLD [ESP+0x148] / 0x1c74a FCOMP [0x8305e]   ; 131072.0 (verified)
+  0x1c753 JBE 0x1c760 / 0x1c755 MOV [ESP+0x148], 0x48000000  ; ceiling 2.0
+  0x1c760 FLD [ESP+0x148] / 0x1c767 FMUL [ESI+0xb]    ; x per-item multiplier
+  0x1c76a CALL 0x76e08 / 0x1c76f FISTP qword [ESP+0x100]
+  0x1c77d MOV [ESI+0xf], EAX            ; scale16 integer
+THE CORRECTIONS TO F5:
+ (a) the clamp CEILING 131072.0 is cited from TWO immediates (0x1c5a9 default +
+     0x1c755 clamp) and the constant at DS:0x8305e IS 131072.0 in the image.
+ (b) the 32768.0 at 0x1c5f7 is the value WRITTEN when the comparison against
+     the FLOAT-POOL SLOT [0x4a2] says "too small" -- the operative FLOOR TRIGGER
+     is [0x4a2], whose image bytes are relocation noise (0x4a2 reads
+     36 01 00 6c = 6.19e+26 as a float: not a usable constant offline, F5's
+     caveat restated with the bytes). So "clamped to [0.5, 2.0]" is a statement
+     about the REPLACEMENT VALUES, not a bound the result must lie in.
+ (c) THE OPERATIVE SCALE IS 16384*zoom/z IN 16.16, i.e. 0.25 AT zoom == z. The
+     witness sits at exactly that: 95-px record -> 24 px. So the captured states
+     have z == zoom (the default camera) and the 0.5 floor value never fires.
+ (d) FMUL [ESI+0xb] happens AFTER both clamps (0x1c767 > 0x1c743/0x1c755), so
+     the per-item multiplier scales the CLAMPED value -- a per-item scale below
+     1.0 can push the result under 32768 legitimately. 0x1a281 sets it to 1.0
+     for the items 0x1a270 builds (F4), so for field planets it is 1.0 and the
+     scale IS 16384*zoom/z.
+PORT LAW ADOPTED (cited): field sprite scale = zoom * 16384.0 / z in 16.16 =>
+as a float multiplier, zoom/z * 0.25, with the port's zoom scalar zs standing in
+for the vendor's zoom and z == the item depth (the port's field model has no
+per-item depth, so z = zoom => scale 0.25 = the witnessed value; zs then scales
+it as the vendor's zoom does). Ceiling 2.0 cited (0x1c755); the floor is the
+unreadable [0x4a2] trigger and the port states NO floor (honest: the 32768
+replacement value is NOT a bound).
+
+## F12 — THE FIELD SPRITE IS planets.shp rec 5*TYPE+size AT SCALE ~0.25: F8'S PIXEL FIT IS REOPENED AND LARGELY CLOSED (MEASURED)
+F8's negative had two stated caveats (chroma mask kept 175 of ~360 opaque px;
+scales probed 0.45..2.05 — the WRONG RANGE given F11). Re-running the fit with
+the CORRECT tA1 dims (F10), the FULL record mask, scales 0.18..0.34 and a +-
+slide search (scripts/tSYS2PA_fit.py, witness 79_crell_after.png Crell II
+chromatic bbox (279,205)-(302,227)):
+
+    rec39 scale 0.24 -> 23x23 @(279,204)  exact 164/412 = 39.8%  within12 48.1%
+    rec46 scale 0.22 ->  8x8  @(279,210)  exact  10/47  = 21.3%  within12 31.9%   (2nd best)
+    rec39 scale 0.23 -> 22x22 @(280,205)  exact  76/374 = 20.3%
+    rec39 scale 0.26 -> 25x25 @(278,203)  exact  87/487 = 17.9%
+    ... rec39 at 0.25 -> 24x24 @(279,204) exact 69/450 = 15.3%
+  (all 55 records x 17 scales x the slide window scored; the scoring counts
+   EXACT game.pal RGB agreement over the pixels where the RESAMPLED RECORD is
+   opaque, so transparent source px are never scored either way — the F8 mask
+   artefact is gone.)
+
+WHAT THIS SETTLES:
+ (a) RECORD IDENTITY CONFIRMED FROM PIXELS. rec39 is the standout winner at
+     1.9x the runner-up's exact-match rate, and rec39 == 5*7+4 is INDEPENDENTLY
+     the record the tSYS2-DETAIL save-RAM cross-check derived for Crell II
+     (terrain row 7, size 4). Two independent routes (save RAM vs field pixels)
+     land on the same record. F8's "WHICH (type,size) the witness body actually
+     is" is ANSWERED: the record law is right.
+ (b) THE SCALE IS ~0.25, confirming F11 from the pixel side: the winner sits at
+     0.24/0.25, and the whole 0.28..0.34 band collapses monotonically
+     (10.7% -> 6.4%). F8 probed 0.45..2.05 and could not have found it.
+ (c) RESIDUE, HONEST: 39.8% exact is NOT the 0-mismatch fit the ROW-SPHERE
+     witness achieved (tSYSSCR-8: rec11 0/1175 mismatch UNSCALED). So the FIELD
+     path is not a plain unscaled blit: at scale ~0.24 the vendor's affine
+     resampler is not nearest-on-content-bbox, and/or fn 0x5bf71 (called from
+     the renderer at 0x1a56d/0x1a66c/0x1a6a5/0x1a6ce, one per kind arm — still
+     unread) shades the sprite. The GEOMETRY (record, scale, anchor) is
+     settled; the exact RESAMPLING/SHADE is the named residue. The port adopts
+     nearest resampling (blitShapeScaleF, the tRS-V2p law) and names the shade
+     residue rather than inventing a ramp.
