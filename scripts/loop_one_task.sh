@@ -139,9 +139,24 @@ while :; do
   [ -n "$task" ] || task=steer
   queue_wake=""; steer_used=""
   last_ok_tag=$(cat "$LOOPDIR/last_task" 2>/dev/null)
+  # PHASE-COLLISION CLASS (tSYS2-PLANET-ART 2026-12-07): a session may close
+  # one PHASE of a multi-phase row and re-queue the SAME tag for the next
+  # phase ("NEXT tSYS2-PLANET-ART (PORT PHASE)"). Tag equality then reads
+  # "already done" and the queue drains with real work pending — the same
+  # failure class the CYCLE-suffix rule exists for, but spelled as prose
+  # ("(PORT PHASE)", "-2", "cont") instead of CYCLE n. Robust fix: wake when
+  # the tag CHANGES *or* the NEXT line's text changed since the last OK run
+  # (text hash stored beside the tag). Sessions that truly finish a row also
+  # rewrite NEXT to a different row, so the text-hash rule cannot self-arm a
+  # loop: it only fires when a session deliberately re-queued this tag.
+  last_next_hash=$(cat "$LOOPDIR/last_next_hash" 2>/dev/null)
+  this_next_hash=$(printf '%s' "$next" | cksum | awk '{print $1}')
   case "$task" in
     WAIT*|IDLE*|PARK*|steer) : ;;
-    *) if [ -n "$last_ok_tag" ] && [ "$task" != "$last_ok_tag" ]; then queue_wake=1; fi ;;
+    *) if [ -n "$last_ok_tag" ] && { [ "$task" != "$last_ok_tag" ] || \
+           { [ -n "$last_next_hash" ] && [ "$this_next_hash" != "$last_next_hash" ]; }; }; then
+         queue_wake=1
+       fi ;;
   esac
 
   # CHAIN CAP (t243): trigger C self-armed TWENTY-NINE times (t214..t242)
@@ -306,6 +321,7 @@ while :; do
   # different work and MUST NOT mark it. NO_COMMIT/KILLED/GATE_RED never mark.
   if [ "$verdict" = OK ] && [ -z "$steer_used" ]; then
     echo "$task" > "$LOOPDIR/last_task"
+    printf '%s' "$this_next_hash" > "$LOOPDIR/last_next_hash"
   fi
   # CHAIN COUNTER (t243): "substantive" is measured from the COMMIT DIFF, not
   # the commit subject — MEASURED t243: 5/5 idle commits touch exactly
