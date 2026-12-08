@@ -237,32 +237,25 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tABIL-USE-2 (CORRECTION, D44 item 1) — THE VENDOR HIDES THE FIRE BUTTON
-WHILE THE ABILITY CHARGES; THE PORT MUST MATCH. docs/re/_wip_tABILUSE2.md
-REFUTES the earlier tABIL-USE close (READ IT FIRST; every cited address is
-there): the ABILITYWIN handler 0x37b6c not-ready leg 0x37bc5..0x37c77
-strcpy's static.txt id 0x1e ("OK") into the dialog button LABEL slot
-[[win+0x67]+4]+0x20 after rebuilding the countdown; the ready leg 0x37bb9
-only sets record[2].TYPE=2 and leaves the block's `Use^Ability` label. USER
-SCREENSHOT scratchpad/chamachies-special-ability-charging.png = the charging
-dialog with ONE "OK" bar and NO Use face.
- (1) ui: while charging draw ONE `OK` bar (NOT suppressed-Use + `Cancel`);
-     a press while charging rebuilds the countdown, does NOT fire, and does
-     NOT show the "Done." panel.
- (2) Relabel ui/abilitylaw.h::abilityFaceVisible from DEVIATION to VENDOR
-     LAW (the label-slot swap is the mechanism).
- (3) Update the OQ-ABILUI ledger row (docs/OPEN-QUESTIONS.md ~line 2653
-     still records the REFUTED close — correct it at landing).
- OPEN SEAM (do not guess): whether Cancel is suppressed or the dialog has
- one bottom bar whose label is chosen at runtime — settle with ONE
- READY-state screenshot on the capture rig (D42 standing permission).
-CHANGELOG.md line owed (rewrite/src change). ORDERING RATIONALE: a
-user-reported defect AND a wrong close still standing in the ledger —
-outranks the census-class queue rows below.
+NEXT tSYS2-LANES (queue row 1, D44 item 5) — the ability-dialog correction
+tABIL-USE-2 LANDED this iteration (see the LANDED block; the ledger row
+OQ-ABILUI is corrected there, so do NOT re-open it). Two stray lines draw but
+the LANES are absent and their ENDS are not clickable. The lane ENDPOINT law
+and the mask gate are already measured (drawer FUN_000284bc kind-1 arm 0x285fa
+projects the endpoint STAR records' own xyz at [lane+0]+8/[lane+4]+8; mask gate
+0x2914e reads rec+0x20 & viewer mask at DATA-seg 0x6774 — image 0x89324
+double-offset trap); the colour law 0x29bb0..0x29c95 is read exact. What is
+missing is the port DRAWING them + click targets at the ends. Seam G3 (the
+lane+0x23 bit0 CLEAR site) is folded in here as sub-work, not a row. NOTE
+tSYS2-HOVER-PORT already ships lane HOVER TEXT + a +-4px hover band (SEAM H1
+width unmeasured) — the click-target work starts from sysHoverHit in
+ui/sysview.cpp, do not rebuild the hit-test. ORDERING RATIONALE: user-reported
+defect, next in the standing D44 queue; all other user-defect rows (ability
+dialog, hover popup, planet art) are landed.
 CONCURRENT-WRITER HAZARD (measured 2026-12-08): a second hermes session
 (resumed 20261022_024226) clobbered this block at 14:47:59. Default: write
 STATE.md and COMMIT IN THE SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSYS2HOVERPORT` — if gone, re-apply and
+`git show HEAD:docs/STATE.md | grep tSYS2LANES` — if gone, re-apply and
 commit again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -270,31 +263,20 @@ commit again. See docs/BLOCKED.md.
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(1) tSYS2-LANES (D44 item 5) — two stray lines draw but the LANES are absent
-    and their ENDS are not clickable. The lane ENDPOINT law and the mask gate
-    are already measured (drawer FUN_000284bc kind-1 arm 0x285fa projects the
-    endpoint STAR records' own xyz at [lane+0]+8/[lane+4]+8; mask gate 0x2914e
-    reads rec+0x20 & viewer mask at DATA-seg 0x6774 — image 0x89324
-    double-offset trap); the colour law 0x29bb0..0x29c95 is read exact. What
-    is missing is the port DRAWING them + click targets at the ends. Seam G3
-    (the lane+0x23 bit0 CLEAR site) is folded in here as sub-work, not a row.
-    NOTE tSYS2-HOVER-PORT already ships lane HOVER TEXT + a +-4px hover band
-    (SEAM H1 width unmeasured) — the click-target work starts from
-    sysHoverHit in ui/sysview.cpp, do not rebuild the hit-test.
-(2) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
+(1) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
     blanks ALL right-hand button art. Reproduce first; the blanking is the
     clue (button-layer state corruption). The row-click SELECT law + 84-px
     row-band hit law + detail-mode repaint are already measured
     (tSYS2-A/tSYS2-DETAIL), so compare port behaviour against those rather
     than starting cold.
-(3) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
+(2) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
     pictures missing (star behaviour under camera confirmed correct by the
     user). The background-star work tSYS2-BG BG-2/BG-3 residues are the base.
-(4) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
+(3) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
     the shipped build) — orbital-square "ship" project STILL shows Orbital
     Missile Base art. Reproduce from the PUSHED build first; if it568 fixed a
     different surface, find the one the user sees.
-(5) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
+(4) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
     Let's kick off a loop series to map this one out - UI, framing, art,
     buttons, etc"). Known broken: NO hull-type selection at all; module
     placement likely absent; some upper-right buttons have correct art but
@@ -335,6 +317,72 @@ compile warnings, commit a67bb6aa, zero-warning build verified).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tABIL-USE-2 2026-12-08 (D44 ITEM 1 ABILITY-DIALOG CORRECTION SHIPPED:
+THE VENDOR'S CHARGING DIALOG IS A STATE MACHINE — OPEN SHOWS BOTH BARS, THE
+NOT-READY USE PRESS COLLAPSES IT TO ONE "OK" BAR; THE PORT NOW MATCHES; SUITE
+852/0, MUTATION 3/3, GATE GREEN).
+  SITTING CHECK FIRST: live-timeline tail 40 MB = 1687 obs rows ALL turn 1086,
+ZERO USER: lines — no new sitting, r1_t85g_sitting.py not owed, assignment
+stood.
+  THE SEAM THE PREDECESSOR LEFT ("is [win+0x67]+4+0x20 the drawn bar? is
+Cancel suppressed or relabelled?") CLOSED OFFLINE, NO CAPTURE RIG NEEDED
+(scripts/tABILUSE2_bar{,2..13}.py, law docs/re/_wip_tABILUSE2.md W1..W6):
+[obj+0x67] is the CHILD-WINDOW POINTER ARRAY (alloc 0x30c5a after MOV EBX,0x50
+= 20 slots; append 0x30c8a; stride-4 walk to 0x50 at 0x26fb0). The helpwin
+child loader (helpwin.cpp strings 0x845a8) builds ONE CHILD PER `button`
+RECORD: keyword 'BUTTON' 0x845a1 advances the child index (0x3443a ADD
+[EBP+0x72],4 / INC [EBP+0x66]), 'TITLE' 0x845b7 sprintf's child+0x20 (0x344a4
+— THE LABEL SLOT THE HANDLER OVERWRITES; slot identity now MEASURED, the WIP's
+[inferred] step closed), 'MSG' 0x845c3 writes child+0x47 (0x3450f), 'PANE'
+0x845cd sscanf's the rect into child+8/c/10/14. So help abil19's
+`Use^Ability msg 1`/`Cancel msg 0` ARE children [0]/[1]. THE NOT-READY LEG
+0x37bc5 DOES THREE THINGS: WM call 0x56ca4(child[0]+0x41, mode 2) HIDES
+child[0] (vtable+8 state call; mode-2=hide inferred, corroborated by the
+witness showing ONE bar), strcpy static id 0x1e "OK" into child[1]+0x20 (the
+survivor's title), rebuilds the countdown into records[2] text, repaints
+0x37c78. THE OPEN PATH 0x37b14 NEVER PROBES READINESS (full disasm: sprintf
+abil%02d + loader 0x33f40, no 0x43b50 call, no child hiding) — so the dialog
+OPENS WITH BOTH BARS and the collapsed OK state is REACHED BY PRESSING Use
+while not ready. THE USER AND THE tABIL-USE CLOSE WERE EACH RIGHT ABOUT A
+DIFFERENT INSTANT; the screenshot is the post-press state. RESIDUAL SEAM
+(recorded, not guessed): the msg-50-param1-1 FIRE sender is unmapped
+(windows.txt gives BOTH ABILBUTTONs SENDMESSAGE 50 SENDPARAM1 0; the helpwin
+msg keyword writes child+0x47 with no param keyword) — the port keeps the Use
+face as the ready-fire control (the D43-shipped, playtest-confirmed surface).
+  PORT (rewrite/src/ui/abilitylaw.h + ui/ui.cpp): abilityCollapsed session
+flag — SET by a not-ready Use press (the msg-1 leg probes first, exactly like
+0x37bab), CLEARED on every open (0x37b14 rebuilds children); while collapsed
+the msg==1 face is not drawn (slot reserved — hiding a child does not slide
+the survivor) and the survivor's LABEL becomes "OK" via abilityFaceLabel (a
+LABEL change, msg stays 0); every press while collapsed dismisses without
+firing and without the abresNN panel; a READY press still fires (0x37cad path,
+tRES23 unchanged). abilityFaceVisible relabelled from DEVIATION to VENDOR LAW
+keyed on the collapse state, NOT raw readiness; hit law renamed
+abilityButtonHitGated. THE OLD PORT WAS WRONG IN THE OPPOSITE DIRECTION AT
+OPEN TIME (it hid the Use face on every charging open — the vendor shows it
+until pressed).
+  PINS: test_abilitygate_tabiluse.cpp rewritten to the state machine
+(visibility = collapse NOT readiness; survivor label "OK", msg unchanged;
+collapsed fire-slot hit == dismiss never msg 1; slot positions unmoved; table
+untouched 14 charged blocks; wiring pins: draw AND hit both run
+abilityCollapsed, the msg-1 press probes readiness before deciding). MUTATION
+3/3 CAUGHT: abilityFaceVisible->always-visible (2 fail), abilityFaceLabel->
+never-relabel (2 fail), hit-call arg hardcoded true (1 fail). Suite 852/0,
+zero warnings.
+  LEDGER: OQ-ABILUI row corrected IN PLACE (the REFUTED tABIL-USE close is
+kept below the correction marked SUPERSEDED — its record-array/painter
+findings W1..W4 stand; only the "vendor exposes Use while charging" scope is
+narrowed to the open state). DECISIONS.md D44 ITEM 1 correction block updated:
+the OPEN SEAM ("Cancel suppressed or one relabelled bar?") is CLOSED — answer:
+child[0] hidden, child[1] relabelled, no capture-rig screenshot was needed.
+CHANGELOG: one player-terms line under 2026-12-08. NEXT: tSYS2-LANES (queue
+row 1 — the remaining user-defect rows above it all landed this cycle).
 
 LANDED tSYS2HOVERPORT 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP SHIPPED: THE
 SYSTEM SCREEN NOW SPEAKS THE VENDOR'S OWN HOVER TEXT — LAW CLOSED AT
@@ -909,56 +957,3 @@ suite 838/0 (was 832). Two earlier pins updated to the measured law:
 test_planetview_t418b (item 35 IS RULE-F-gated — the old exempt pin was
 wrong; 35 is NOT the Growth Bomb, planitem row 35 = Automation) and
 test_automation_tsysscr14 x3-wiring (gate now routes pendingCostFor).
-
-LANDED tRES23 2026-12-07 (D43 RESEARCH ITEM 3: THE CHAMACHI ABILITY
-"finish current project in one day" — CLOSED AT MEASUREMENT + PORTED; law
-docs/re/ability-fire-tres23.md F1..F11 + abilities.md §2/§3 amendment;
-ledger OQ-RESEARCH item 3 CLOSED, row stays OPEN on named residues S1/S5/
-F11/msg-forwarding). THE DEFECT WAS STRUCTURAL: the port had the ability
-BODY (0x4414e, t256) firing only via the turn-loop auto-fire — a path the
-VENDOR DOES NOT HAVE FOR THE HUMAN. MEASURED (raw capstone
-work/tRES23_opener.asm + work/tRES23_handler.asm): (1) FUN_00043b50 has
-EXACTLY THREE callers image-wide (E8-rel32 scan): 0x37baf + 0x37cb1 inside
-the ABILITYWIN msg handler 0x37b6c (class-record slot file 0x8893c), and
-0x3eb3c the turn loop. (2) THE TURN LOOP NEVER FIRES THE PLAYER: 0x3e7cf
-counts row+0x19e up for EVERY row incl. the player's, 0x3eb22
-`cmp dh,[0x7458e]` skips the player row unless autoplay dword [0x10ba4]==-1
-(measured 0 in 317/317 banked saves, scripts/tRES21_eventflag.py); at EXACT
-equality 0x3e803 the player gets ring event TOPIC 24 (0x3e807 edx=0x18 =
-help.txt 2982..2991 "Your species has amassed enough energy to use its
-special ability.", ONE OK button msg 0, no goto). (3) THE HUMAN FIRE IS THE
-DIALOG CONFIRM LEG: msg in [1,0x32] -> 0x37bab QUERY (edx=0 probe leg
-0x43b93: verdict only, touches nothing; not-ready rebuilds the "%d day%s"
-line 0x37bc5); msg 50 && param1 1 -> 0x37cad FIRE (`edx=1, call 0x43b50`)
-then sprintf "abres%02d" + 0x33f40 SWAPS the panel to the result block
-EITHER WAY; else 0x33ff8 dismiss. windows.txt ABILBUTTON0/1 = full-rect
-msg-50/param1-0 dismiss backdrop; the help-block buttons carry msg 1
-(Use^Ability)/0 (Cancel/OK). (4) THE GATE IS THE BODY'S OWN 0x43b7c
-(`cad > counter` -> return 0 touching NOTHING); a ready fire pre-stores 0
-at 0x441c9 and every case exits via 0x4400a `mov [row+0x19e],temp` — A FIRE
-CONSUMES THE CHARGE EVEN WHEN THE BODY NO-OPS (FreeResearch empty-queue leg
-0x44165 jumps straight to the reset). (5) abres result blocks: 14 in
-help.txt == exactly the charged indices {5..14,16,17,19,20} (corroborates
-the t100 cadence census from an independent data file). PORT:
-Campaign::fireAbilityFor (gate 0x43b7c -> body -> reset 0x4400a) with the
-body switch extracted verbatim to abilityBodyFor shared with abilityPhase;
-abilityPhase player leg counts up but NEVER auto-fires, posts the topic-24
-readiness notice at exact equality once; ui.cpp routes the DRAWN button
-face's msg (Use^Ability -> fire + abresNN result-panel swap via
-loadAbilityResultPanels, 21-slot normalised; any other inside click ->
-dismiss; outside inert), "%d day%s" line drawn only while NOT ready;
-layout.h topic-24 notice goto. PINS tests/test_abilityfire_tres23.cpp x10
-(counts-never-fires; notice once at turn 89 verbatim; not-ready fire
-touches nothing; ready fire completes the QUEUED row + consumes; EMPTY-
-QUEUE FIRE STILL CONSUMES; AI rows still auto-fire; abres census + abres19
-verbatim; button-hit routing; topic-24 one-OK-no-goto; wiring greps) —
-SUITE 822->832/0; MUTATION 6/6 CAUGHT scripts/tRES23_mutate.py md5-verified
-restore; gate GREEN (GATE_EXIT=0). RESIDUES (row stays OPEN): S1 the
-vendor's per-button split of the ABILBUTTON0/1 full rect unmapped (the port
-hits the drawn faces); S5 what window byte +0xccb=2 paints unmapped (sole
-reference 0x37bb9); F11 the vendor's FreeResearch sets progress:=cost and
-COMPLETION runs on the NEXT research tick (0x46c4d/0x46c5d/0x46c67/0x46c8f)
-while the port completes inline at the fire site (the t256 law, pinned
-there) — one tick early, its own row if tick-exact ordering is ever wanted;
-the window library's msg->param1 forwarding site is not measured (the
-dispatch endpoints and the help/windows.txt msg fields ARE).

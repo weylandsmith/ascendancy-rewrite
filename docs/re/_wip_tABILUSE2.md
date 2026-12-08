@@ -104,3 +104,117 @@ width, which suggests the dialog has one generic bottom bar rather than two
 side-by-side faces; the `help` block's two `button` records may both map onto
 that bar with the label chosen at runtime. Resolve against the capture rig
 (one screenshot of a READY Chamachi dialog settles the ready-state label).
+
+## SEAM CLOSED OFFLINE, 2026-12-08 tABIL-USE-2 (scripts/tABILUSE2_bar{,2,3,4,5}.py)
+
+The seam did NOT need the capture rig. `[obj+0x67]` is not a mystery object —
+it is the window's CHILD-WINDOW POINTER ARRAY, and the dialog has exactly two
+children. Measured, base-0 `work/ascend_restored.bin`:
+
+W1 THE +0x67 OBJECT IS THE CHILD ARRAY [verified disasm].
+    Allocate 0x30c5a `MOV [ECX+0x67],EAX` immediately after `MOV EBX,0x50` /
+    `CALL 0x2a51c` (20 slots); append 0x30c8a `MOV EAX,[ECX+0x67]` /
+    `MOV [EAX+EDX*4],ESI`; iterate 0x26fb0..0x26fc7 walks it stride 4 with the
+    bound `CMP EDI,0x50` (20 children). 39 disp8 `+0x67` sites, all child-array
+    shaped. The WIP's "the object behind +0x67 is NOT yet attributed" is
+    RESOLVED.
+
+W2 +0x20 IS THE DRAWN CHILD TITLE SLOT [verified disasm — closes the WIP's
+    one [inferred] step]. The child-config loader at 0x34493 compares the
+    parsed keyword against `0x845b7` = the literal `'TITLE'` (string dump in
+    bar5 output), and on match 0x344a4..0x344ca does
+    `EAX=[[EBP+0x76]+0x67]; EAX+=[EBP+0x72]; EAX=[EAX]; ADD EAX,0x20` then
+    `CALL 0x7739d` (sprintf) into it. So `child[idx]+0x20` is where a child
+    window's TITLE text lands, and the not-ready leg 0x37c53 writes
+    `child[1]+0x20` = static id 0x1e `"OK"`. Sibling keyword branches prove the
+    field map: `'PANE'` (0x845cd) -> sscanf 4 ints into child+0x8/+0xc/+0x10/
+    +0x14 (the child rect) at 0x34517..0x34575.
+
+W3 THE NOT-READY LEG DOES TWO THINGS: HIDES CHILD 0, RELABELS CHILD 1.
+    0x37bc5..0x37be0 `EAX=[EBP+0x67]; EDX=[[EAX]+0x41]` = child[0]'s WINDOW
+    INDEX (field +0x41), `EBX=2`, `EAX=0x7a35c` (window-manager table base),
+    `PUSH 0`, `CALL 0x56ca4`. Callee 0x56ca4: `EAX=[EAX+0x4226]>>16` guard,
+    `EAX=[ESI+EAX*4+4]` (index*3 dword table stride 12) -> `ESI=[EAX+0xa7]`
+    VTABLE -> `CALL [ESI+8]` with the mode sign-extended from DI. So it is a
+    per-window STATE call, mode 2. Then 0x37c49..0x37c75 relabels child[1].
+    The READY leg 0x37bb9 does NEITHER (only records[2].TYPE=2, the countdown
+    suppression already closed as tABIL-USE W4).
+    MODE-2 SEMANTICS [inferred, corroborated by the witness]: hide. The
+    witness screenshot shows exactly ONE bar while charging, and ABILITYWIN
+    has EXACTLY TWO children — windows.txt ln2152-2185 ABILBUTTON0 and
+    ABILBUTTON1, both PARENT ABILITYWIN, both the full rect 60,100-395,355,
+    both SHAPEFRAME -1, both SENDMESSAGE 50 SENDPARAM1 0. Hide one + relabel
+    the other == one bar reading OK. There is no third child to be the
+    "generic bar" the earlier WIP hypothesised.
+
+W4 THE OPENER DOES NOT QUERY READINESS [verified disasm 0x37b14..0x37b69:
+    sprintf "abil%02d" + panel loader 0x33f40, NO 0x43b50 call, NO child
+    hiding; the rail path 0x55ffb..0x56010 likewise never sends msg 1]. So the
+    FIRST paint of a charging dialog carries the block's own titles on both
+    children (`Use^Ability` + `Cancel`), and the OK state is reached by the
+    msg-1 leg [inferred from that absence + the witness being a post-press
+    state; a live open-while-charging screenshot would upgrade this to
+    observed]. Consequence for D44: the user's complaint ("shouldn't expose a
+    'use' button while charging") describes the OPEN state correctly — the
+    vendor DOES expose it on open — and the screenshot shows the POST-PRESS
+    state. Both the tABIL-USE close and the user were right about different
+    instants; the WIP's refutation was right that a relabel exists and wrong
+    that the vendor hides it from the start.
+    Corollary that CONSTRAINS the msg-1 trigger: a passive-ability block has
+    ONE button (`OK msg 0`) and no charge line, so its child[1] does not
+    exist. If the msg-1 leg ever ran for a passive, 0x37c56 `MOV EDI,[EDX+4]`
+    would dereference an empty child slot. So msg 1 must originate from the
+    `msg 1` BUTTON (which passives lack), not from window-open. [inferred,
+    load-bearing: it is why the port must show both faces on open]
+
+W5 CONSEQUENCE FOR THE PORT (the actual fix):
+    * charging: face 0 (the msg==1 fire face) HIDDEN; the OTHER face's label
+      becomes "OK"; a press = dismiss; NO fire, NO "Done." result panel.
+    * ready: both faces with their block titles; countdown line suppressed
+      (existing tABIL-USE W4 law, unchanged).
+    * open-while-charging: both faces still shown (W4) — the port's current
+      always-suppress-while-charging is therefore ALSO wrong, in the opposite
+      direction from the original bug.
+    * the fire face must never fire while charging (the existing
+      `abilityFaceVisible` gate stays), and the relabel is a LABEL change, not
+      a msg change: the OK face keeps msg 0.
+
+## W6 THE MSG CHAIN AND THE COLLAPSE STATE MACHINE (2026-12-08, cont.)
+
+W6a THE HELP BLOCK BUILDS CHILD WINDOWS [verified disasm of the child-config
+    loader, keyword pool decoded via the OQ-011 pool-relative law (imm +
+    0x82bb0 = file offset into the data pool): 'BUTTON' 0x845a1, 'TITLE'
+    0x845b7, 'MSG' 0x845c3, 'PANE' 0x845cd, 'BPOS' 0x845e1, 'BL' 0x845ec,
+    'BR' 0x845ef, plus the text keywords TEXT/ENDTEXT (helpwin.cpp strings
+    0x845a8/0x845f7/0x84606 pin the source file). Each `button` keyword
+    ADVANCES the child index (0x3443a `ADD [EBP+0x72],4 / INC [EBP+0x66]`,
+    bound-checked against [parent+0x69]>>16 at 0x3444a with the '..\helpwin.cpp'
+    line-0x145 assert); `title` sprintf's into child+0x20 (0x34493 keyword ->
+    0x344a4 write); `msg` writes child+0x47 (0x3450f); `PANE` sscanf's the
+    rect into child+8/+0xc/+0x10/+0x14 (0x34553..0x34575); 'BL'/'BR' position
+    the button bar from the PARENT's width/height (0x345d8/0x34622).
+    So help abil19's two `button` records ARE child[0] (`Use^Ability`, msg 1)
+    and child[1] (`Cancel`, msg 0) of the child array at [window+0x67] —
+    which is exactly what the not-ready leg manipulates (hide child[0],
+    relabel child[1]). The alternative reading (windows.txt ABILBUTTON0/1 own
+    slots 0/1) would make the hide invisible — REFUTED by the witness.
+W6b THE COLLAPSE IS A STATE, REACHED BY THE USE PRESS, NOT AN OPEN STATE
+    [verified + corroborated]. The opener 0x37b14..0x37b69 builds the panel
+    and NEVER calls the readiness probe 0x43b50, and the rail path 0x55ffb
+    (lookup 'ABILITYWIN' -> 0x37b14 -> 0x5526c repaint) sends no msg 1. So a
+    dialog OPENED while charging shows BOTH faces with their block titles;
+    msg 1 arrives only from child[0]'s press (its child+0x47 msg field), and
+    the not-ready leg then hides child[0], relabels child[1] "OK", rebuilds
+    the countdown line and repaints (0x37c78 repaint via vtable+0xc). The
+    collapsed state persists until the window closes (every open re-parses
+    the block). The witness screenshot IS this collapsed state: countdown
+    line + ONE wide bar reading OK.
+W6c CONSEQUENCE (supersedes the W5 sketch): the port's pre-press suppression
+    (tABIL-USE: hide the fire face whenever not ready) is wrong in the OPEN
+    state and right in the COLLAPSED state. The vendor law is a state
+    machine: open -> both faces (Use + Cancel); press Use while NOT ready ->
+    COLLAPSED (fire face hidden, survivor labelled "OK", countdown rebuilt,
+    NO fire, NO abresNN panel); press anything while collapsed -> dismiss
+    (msg 0 / the ABILBUTTON msg-50-param1-0 full-rect dismiss); press Use
+    while READY -> msg-50-param1-1 fire path (tRES23, unchanged); the
+    collapse RESETS on every open (0x37b14 rebuilds children).

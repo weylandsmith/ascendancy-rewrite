@@ -2650,10 +2650,45 @@ the window library's msg->param1 forwarding SITE is not measured
 (the dispatch endpoints 0x37b9c/0x37c9c and the help/windows.txt msg fields
 ARE).
 
-## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — CLOSED (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED tABIL-USE 2026-12-07; item 2 ability-completion notice CLOSED AT MEASUREMENT + PORTED tABILEVENT 2026-12-07)
+## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — CLOSED (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED AS THE VENDOR LAW tABIL-USE-2 2026-12-08, superseding the tABIL-USE deviation close; item 2 ability-completion notice CLOSED AT MEASUREMENT + PORTED tABILEVENT 2026-12-07)
+CORRECTION 2026-12-08 tABIL-USE-2 (law docs/re/_wip_tABILUSE2.md W1..W6 — READ
+THIS FIRST; the tABIL-USE block below is kept for the record but its premise
+"the vendor exposes the Use face while charging" is only true at OPEN time).
+THE VENDOR LAW IS A STATE MACHINE, MEASURED: the help-block child loader
+creates ONE CHILD WINDOW per `button` record ('BUTTON' 0x845a1 advances the
+child index 0x3443a; 'TITLE' 0x845b7 sprintf's child+0x20 at 0x344a4; 'MSG'
+0x845c3 writes child+0x47 at 0x3450f) — so help abil19's `Use^Ability msg 1`
+/ `Cancel msg 0` ARE children [0]/[1] of [window+0x67] (alloc 0x30c5a, append
+0x30c8a). The msg-1 QUERY leg 0x37bab probes readiness (0x43b50 edx=0); the
+NOT-ready leg 0x37bc5..0x37c77 HIDES child[0] (WM 0x56ca4 mode 2 on
+child[0]+0x41) and strcpy's static id 0x1e "OK" into child[1]+0x20 (the
+survivor's TITLE slot) and rebuilds the countdown, then repaints 0x37c78 —
+exactly the witness scratchpad/chamachies-special-ability-charging.png (ONE
+bar reading OK, no Use face). The READY leg 0x37bb9 touches no button. The
+OPEN path 0x37b14 NEVER probes, so a dialog opened while charging shows BOTH
+bars with their block titles; the collapse is reached by PRESSING Use. PORT
+(rewrite/src/ui/abilitylaw.h + ui.cpp): abilityCollapsed session flag — set by
+a not-ready Use press, cleared on every open; while collapsed the msg==1 face
+is not drawn (slot reserved — the vendor hides a child, the survivor does not
+slide), the survivor's LABEL is "OK" (abilityFaceLabel, a label change never a
+msg change), and every press dismisses without firing or showing the abresNN
+result; a READY Use press still fires (residual seam, recorded not guessed:
+the msg-50-param1-1 fire sender is unmapped — windows.txt gives BOTH
+ABILBUTTONs SENDMESSAGE 50 SENDPARAM1 0 and the helpwin `msg` keyword writes
+child+0x47 with no param keyword; the port keeps the Use face as the ready fire
+control). abilityFaceVisible relabelled from DEVIATION to VENDOR LAW keyed on
+the collapse state, not raw readiness. Pins test_abilitygate_tabiluse.cpp
+rewritten to the state machine (visibility = collapse not readiness, survivor
+label "OK" msg unchanged, hit law collapsed-fire-slot = dismiss never fire,
+table untouched, wiring pins both draw+hit run abilityCollapsed); mutation
+3/3 caught (visibility-always-visible, label-never-relabelled, hit-arg
+hardcoded). Suite 852/0.
 D44 ITEM 1 "THE SPECIAL ABILITY SCREEN SHOULDN'T EXPOSE A 'USE' BUTTON WHILE
 THE ABILITY IS CHARGING" — CLOSED AT MEASUREMENT + PORTED AS A CITED
-DEVIATION 2026-12-07 tABIL-USE (law docs/re/_wip_tABILUSE.md W1..W6). THE
+DEVIATION 2026-12-07 tABIL-USE (law docs/re/_wip_tABILUSE.md W1..W6;
+SUPERSEDED by the tABIL-USE-2 correction above — the record-array/painter
+findings W1..W4 STAND, the "vendor exposes Use while charging" conclusion
+holds only for the OPEN state). THE
 REPORT'S PREMISE IS NOT THE VENDOR'S BEHAVIOUR, AND THAT IS THE FINDING: the
 vendor DOES expose the Use^Ability face while the ability charges, and lets an
 unready press fire anyway. MEASURED (work/ascend_restored.bin):

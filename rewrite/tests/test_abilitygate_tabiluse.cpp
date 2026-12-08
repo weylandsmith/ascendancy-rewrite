@@ -1,39 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// tABIL-USE — D44 item 1: "The special ability screen shouldn't expose a 'use'
-// button while the ability is charging (IE, when it's not available to use)."
-// LAW: docs/re/_wip_tABILUSE.md W1..W6.
+// tABIL-USE-2 — D44 item 1 CORRECTED: the vendor's charging dialog is a STATE
+// MACHINE, not a static suppression. LAW: docs/re/_wip_tABILUSE2.md W1..W6
+// (supersedes the tABIL-USE reading in docs/re/_wip_tABILUSE.md).
 //
-// WHAT THE VENDOR ACTUALLY DOES (measured, NOT assumed — this is the part that
-// contradicts the report's premise, so it is pinned here rather than buried):
-//  * The dialog painter FUN_00034a04 (0x34a04..0x34d18) walks the parsed
-//    help-block record array at obj+0xc95, stride 0x1b (0x34bcd `ADD EBP,0xc95`,
-//    advance 0x34cec `ADD EBP,0x1b`, bound obj+0xda3) and dispatches on the
-//    record TYPE byte: 0x34bfb `MOV AH,byte ptr [EBP]`; 0 -> draw text
-//    (0x34c02..0x34c43); 1 -> draw button (0x34c48..0x34ccc -> CALL 0x2fb38,
-//    which takes NO state/disabled operand); 2 -> 0x34cce `CMP AH,2 /
-//    JZ 0x34ce4` = DRAW NOTHING, then fall into the loop tail 0x34ce4 which
-//    advances the cursor anyway (so a suppressed record keeps its slot);
-//    anything else -> 0x34cd3 CALL 0x2a438 with EDX=0x1afd = the parse trap,
-//    i.e. 2 is an intended, first-class value.
-//  * The ONLY write to a record type byte in the whole restored image is
-//    0x37bb9 `MOV byte ptr [EBP+0xccb],2` (scripts/tABILUSE_recscan.py: the
-//    disp32 `cb 0c 00 00` has exactly one hit image-wide; the stride-0x1b
-//    walks are 0x34176 the loader, 0x34ba1/0x34cec the painter). +0xccb ==
-//    0xc95 + 2*27 == records[2].TYPE, and the SAME handler sprintf's the
-//    countdown into obj+0xcd0 == records[2]+5 == that record's text pointer —
-//    so the record it suppresses is the "It will take %d day%s ..." CHARGE
-//    LINE, and it suppresses it on the READY leg of the 0x43b50 probe.
-//  * No readiness gate exists on the open path (0x55ffb -> 0x56d1c "ABILITYWIN"
-//    -> 0x37b14) nor on the fire path (msg 50 param1 1 -> 0x37cad, whose
-//    0x43b50 return value is IGNORED — an unready fire still swaps in the
-//    abresNN "Done." panel while consuming nothing, 0x43b82).
-// CONCLUSION: hiding the Use face is a DELIBERATE DEVIATION the user asked
-// for, implemented with the vendor's OWN suppression mechanism (record type 2
-// = draw nothing, slot still reserved) instead of an invented grey-out. These
-// pins hold the deviation to exactly that: fire face absent while charging,
-// slot positions unmoved, click-through to the vendor's full-rect dismiss, and
-// the parsed table untouched.
+// WHAT THE VENDOR DOES (measured, work/ascend_restored.bin):
+//  * The help-block child loader creates ONE CHILD WINDOW per `button` record:
+//    'BUTTON' 0x845a1 advances the child index (0x3443a `ADD [EBP+0x72],4 /
+//    INC [EBP+0x66]`), 'TITLE' 0x845b7 sprintf's into child+0x20 (0x344a4),
+//    'MSG' 0x845c3 writes child+0x47 (0x3450f). help abil19's
+//    `Use^Ability msg 1` / `Cancel msg 0` ARE children [0]/[1] of the array
+//    at [window+0x67] (alloc 0x30c5a, append 0x30c8a, 20 slots).
+//  * The msg-1 QUERY leg 0x37bab probes readiness (0x43b50 edx=0). NOT ready
+//    (0x37bc5): WM 0x56ca4(child[0]+0x41, mode 2) HIDES the Use child, then
+//    0x37c49 strcpy's static id 0x1e "OK" into child[1]+0x20 — the survivor's
+//    TITLE slot — and 0x37bc5..0x37c48 rebuilds the countdown; repaint 0x37c78.
+//    READY (0x37bb9): records[2].TYPE=2 (charge-line draw-nothing) and NO
+//    button is touched. The witness
+//    work/r1/evidence/chamachies-special-ability-charging.png shows exactly
+//    this collapsed state: countdown line + ONE bar reading "OK".
+//  * The OPEN path (0x55ffb -> 0x37b14..0x37b69) NEVER probes readiness, so a
+//    dialog OPENED while charging shows BOTH bars with their block titles;
+//    the collapse is reached by PRESSING the msg-1 bar (residual seam: the
+//    msg-50-param1-1 fire sender is unmapped, see abilitylaw.h).
+// The port models this as the abilityCollapsed flag: set by a not-ready Use
+// press, cleared on every open; while collapsed the fire face is not drawn
+// (slot reserved — the vendor hides a child, it does not slide the survivor),
+// the survivor's LABEL is "OK", and every press dismisses without firing.
 #include "game/campaign.h"
 #include "game/diplomacy.h"
 #include "game/economy.h"
@@ -84,8 +77,6 @@ Shared& shared() {
     return s;
 }
 
-// Player (owner 0) has ability `ab`; AI owners get Unknown. Same fixture shape
-// as test_abilityfire_tres23.cpp so the charge numbers are comparable.
 ag::Campaign makePlayerAbility(ag::SpeciesAbility ab, unsigned seed = 7,
                                int aiCount = 2, int stars = 30) {
     Shared& s = shared();
@@ -129,6 +120,8 @@ std::vector<au::AbilityButton> faces() {
     return {{"Use Ability", 1}, {"Cancel", 0}};
 }
 // x of face i under the draw/hit geometry (kAbilityWin.x0+10, pitch w+10).
+// The hit law widths are computed from b.title (the slot geometry), so the
+// helper matches it regardless of the drawn label.
 int faceX(int i) {
     const int x0 = au::kAbilityWin.x0 + 10;
     int bx = x0;
@@ -140,7 +133,7 @@ const int kFaceY = au::kAbilityWin.y1 - 40;
 }  // namespace
 
 // ---- 1. the readiness predicate IS the vendor's cadence gate, inverted ----
-TEST(tabiluse_ready_predicate_is_the_gate_inverted) {
+TEST(tabiluse2_ready_predicate_is_the_gate_inverted) {
     // 0x43b7c: `mov eax,WORD[0x6780+2*ab] ; cmp eax,[row+0x19e] ; jg not-ready`
     // -> NOT ready iff cadence > charge. abilityIsReady is that inverted.
     CHECK(ag::abilityChargeTurns(kAb) == kCad);
@@ -148,71 +141,87 @@ TEST(tabiluse_ready_predicate_is_the_gate_inverted) {
     CHECK(!au::abilityIsReady(kCad - 1, kCad));   // one day short: charging
     CHECK(au::abilityIsReady(kCad, kCad));        // EXACT equality is ready
     CHECK(au::abilityIsReady(kCad + 1, kCad));    // counts up unbounded
-    // A PASSIVE (cadence 0 in the measured WORD[0x6780+2*ab] table) satisfies
-    // the gate at charge 0 — `cmp 0,charge / jg` cannot fire. That is the
-    // vendor's reading, and it is harmless: the 7 passive blocks carry ONLY an
-    // `OK msg 0` button (tRES23 census: exactly the 14 charged indices have a
-    // msg-1 face), so the suppression predicate has nothing to suppress. Pin
-    // both halves so a future "fix" here can't silently gate a passive.
+    // A PASSIVE (cadence 0) satisfies the gate at charge 0, and the 7 passive
+    // blocks carry ONLY an `OK msg 0` button (tRES23 census: exactly the 14
+    // charged indices have a msg-1 face) — nothing to collapse.
     CHECK(au::abilityIsReady(0, 0));
     CHECK(ag::abilityChargeTurns(ag::SpeciesAbility::KnowStarLanes) == 0);
 }
 
-// ---- 2. the fire face is suppressed while charging; Cancel never is --------
-TEST(tabiluse_fire_face_hidden_while_charging) {
+// ---- 2. face visibility is the COLLAPSE state, not raw readiness ----------
+TEST(tabiluse2_face_visibility_is_collapse_not_readiness) {
     const auto f = faces();
     CHECK(f.size() == size_t(2));
-    CHECK(f[0].msg == 1);   // the FIRE face
-    CHECK(f[1].msg == 0);   // the dismiss face
-    // CHARGING: the msg==1 face is not drawn (vendor record type 2 = draw
-    // nothing, painter 0x34cce); the msg==0 face is unaffected — the vendor's
-    // suppression is per-record, and only ever applied to ONE record.
-    CHECK(!au::abilityFaceVisible(f[0], /*ready=*/false));
-    CHECK(au::abilityFaceVisible(f[1], /*ready=*/false));
-    // READY: both drawn (the vendor always drew both; we restore ours).
-    CHECK(au::abilityFaceVisible(f[0], /*ready=*/true));
-    CHECK(au::abilityFaceVisible(f[1], /*ready=*/true));
-    // A result panel's OK button (msg 0, abres19) is never suppressed, so the
-    // post-fire "Done." panel can never end up with zero buttons.
+    CHECK(f[0].msg == 1);   // the FIRE face (child[0], `Use^Ability msg 1`)
+    CHECK(f[1].msg == 0);   // the dismiss face (child[1], `Cancel msg 0`)
+    // OPEN WHILE CHARGING (collapsed=false): BOTH faces visible — the opener
+    // 0x37b14 never probes readiness, so the vendor shows both bars with their
+    // block titles. This is the tABIL-USE-2 correction: the OLD law hid the
+    // fire face whenever not ready, which the disassembly refutes.
+    CHECK(au::abilityFaceVisible(f[0], /*collapsed=*/false));
+    CHECK(au::abilityFaceVisible(f[1], /*collapsed=*/false));
+    // COLLAPSED (after the not-ready press, 0x37bc5): the fire child is hidden
+    // (WM 0x56ca4 mode 2), the survivor stays visible.
+    CHECK(!au::abilityFaceVisible(f[0], /*collapsed=*/true));
+    CHECK(au::abilityFaceVisible(f[1], /*collapsed=*/true));
+    // A passive's OK button (msg 0) is NEVER hidden, so a collapsed state can
+    // never end up with zero buttons.
     const au::AbilityButton ok{"OK", 0};
     CHECK(au::abilityFaceVisible(ok, false));
     CHECK(au::abilityFaceVisible(ok, true));
 }
 
-// ---- 3. hit law: hidden face -> the vendor's full-rect dismiss, NOT a fire -
-TEST(tabiluse_hit_on_hidden_fire_face_dismisses) {
+// ---- 3. the collapse relabels the SURVIVOR "OK", never the msg ------------
+TEST(tabiluse2_collapse_relabels_survivor_ok) {
+    const auto f = faces();
+    // Not collapsed: the block's own titles (help.txt `title Use^Ability` /
+    // `title Cancel`, '^' already joined by the parser).
+    CHECK(au::abilityFaceLabel(f[0], false) == "Use Ability");
+    CHECK(au::abilityFaceLabel(f[1], false) == "Cancel");
+    // Collapsed: static id 0x1e "OK" (work/r1/game/static.txt id 30) into the
+    // survivor's title slot child[1]+0x20 (write 0x37c49..0x37c75). The
+    // hidden face's label is irrelevant (not drawn) but must not claim OK.
+    CHECK(au::abilityFaceLabel(f[1], true) == "OK");
+    CHECK(au::abilityFaceLabel(f[0], true) == "Use Ability");
+    // A LABEL change, never a msg change: the survivor keeps msg 0 (dismiss).
+    au::AbilityButton keep = f[1];
+    const std::string lbl = au::abilityFaceLabel(keep, true);
+    CHECK(lbl == "OK" && keep.msg == 0);
+    // A block that already says OK is idempotent under collapse.
+    const au::AbilityButton ok{"OK", 0};
+    CHECK(au::abilityFaceLabel(ok, true) == "OK");
+}
+
+// ---- 4. hit law: collapsed fire slot -> full-rect dismiss, NOT a fire ------
+TEST(tabiluse2_hit_law_collapse) {
     const auto f = faces();
     const auto w = faceWidth;
-    // CHARGING: the Use slot returns -1 = "inside, no face" = the ABILBUTTON0/1
-    // msg-50-param1-0 dismiss (windows.txt ln2152-2185), never msg 1. The
-    // click is therefore answered the way the vendor answers any click that
-    // hits no button — no new click semantics invented.
-    CHECK(au::abilityButtonHitReady(f, false, w, faceX(0) + 2, kFaceY) == -1);
-    // Cancel still dismisses while charging (slot unchanged).
-    CHECK(au::abilityButtonHitReady(f, false, w, faceX(1) + 2, kFaceY) == 0);
-    // READY: the Use face is live again and routes msg 1 = the 0x37cad fire.
-    CHECK(au::abilityButtonHitReady(f, true, w, faceX(0) + 2, kFaceY) == 1);
-    CHECK(au::abilityButtonHitReady(f, true, w, faceX(1) + 2, kFaceY) == 0);
-    // SLOT POSITIONS DO NOT MOVE when the fire face is suppressed: the vendor's
-    // record walk advances past a type-2 record anyway (0x34ce4) and every
-    // record carries absolute coords (rec+0x11/+0x13), so Cancel must NOT slide
-    // left into the hidden Use slot. If it had slid, the click at faceX(0)+2
-    // above would have returned Cancel's msg 0 instead of -1. Probe Cancel's own
-    // slot in both states to pin the geometry itself:
-    for (bool ready : {false, true}) {
-        CHECK(au::abilityButtonHitReady(f, ready, w, faceX(1), kFaceY) == 0);
-        CHECK(au::abilityButtonHitReady(f, ready, w, faceX(1) + 2, kFaceY) == 0);
+    // OPEN WHILE CHARGING (not collapsed): the Use slot routes msg 1 — the
+    // QUERY leg 0x37bab, which the click handler runs (probe -> collapse).
+    CHECK(au::abilityButtonHitGated(f, false, w, faceX(0) + 2, kFaceY) == 1);
+    CHECK(au::abilityButtonHitGated(f, false, w, faceX(1) + 2, kFaceY) == 0);
+    // COLLAPSED: the Use slot returns -1 = "inside, no face" = the ABILBUTTON
+    // msg-50-param1-0 dismiss (windows.txt ln2152-2185), NEVER msg 1 — a press
+    // can never fire from the collapsed state.
+    CHECK(au::abilityButtonHitGated(f, true, w, faceX(0) + 2, kFaceY) == -1);
+    // The survivor ("OK") still routes its own msg 0 = dismiss.
+    CHECK(au::abilityButtonHitGated(f, true, w, faceX(1) + 2, kFaceY) == 0);
+    // SLOT POSITIONS DO NOT MOVE when collapsed: the vendor hides a CHILD, it
+    // does not slide the survivor (the survivor keeps its child rect). If the
+    // survivor had slid left into the hidden slot, faceX(1) would miss.
+    for (bool collapsed : {false, true}) {
+        CHECK(au::abilityButtonHitGated(f, collapsed, w, faceX(1), kFaceY) == 0);
+        CHECK(au::abilityButtonHitGated(f, collapsed, w, faceX(1) + 2, kFaceY) == 0);
     }
     // Outside the modal stays inert in both states (-2, the vendor waits).
-    CHECK(au::abilityButtonHitReady(f, false, w, 10, 10) == -2);
-    CHECK(au::abilityButtonHitReady(f, true, w, 10, 10) == -2);
-    // The ungated law is unchanged for callers that need it (a ready dialog
-    // behaves exactly as tRES23 pinned).
+    CHECK(au::abilityButtonHitGated(f, false, w, 10, 10) == -2);
+    CHECK(au::abilityButtonHitGated(f, true, w, 10, 10) == -2);
+    // The ungated law is unchanged for callers that need it.
     CHECK(au::abilityButtonHit(f, w, faceX(0) + 2, kFaceY) == 1);
 }
 
-// ---- 4. the parsed TABLE is untouched: suppression is a render/hit law ------
-TEST(tabiluse_parsed_table_still_carries_both_buttons) {
+// ---- 5. the parsed TABLE is untouched: collapse is a render/hit state ------
+TEST(tabiluse2_parsed_table_still_carries_both_buttons) {
     REQUIRE_DATA();
     std::string err;
     std::vector<au::AbilityPanel> ab;
@@ -221,9 +230,9 @@ TEST(tabiluse_parsed_table_still_carries_both_buttons) {
     const au::AbilityPanel* a19 = au::panelForIndex(ab, 19);
     CHECK(a19 != nullptr);
     if (!a19) return;
-    // The vendor's block still declares BOTH buttons; the deviation lives in
-    // the draw/hit layer, so anything else that reads the table (help viewer,
-    // a future re-host) still sees the vendor's truth.
+    // The vendor's block still declares BOTH buttons; the collapse lives in
+    // the draw/hit state, so anything else that reads the table still sees the
+    // vendor's truth (children [0]/[1] of [window+0x67], loader 0x3442d).
     CHECK(a19->buttons.size() == size_t(2));
     if (a19->buttons.size() == 2) {
         CHECK(a19->buttons[0].title == "Use Ability");
@@ -231,8 +240,8 @@ TEST(tabiluse_parsed_table_still_carries_both_buttons) {
         CHECK(a19->buttons[1].title == "Cancel");
         CHECK(a19->buttons[1].msg == 0);
     }
-    // Every CHARGED block (the 14 with a msg-1 face) is gated by the same one
-    // predicate — no per-ability special case for the Chamachies.
+    // Every CHARGED block (the 14 with a msg-1 face) is collapsed by the same
+    // one predicate — no per-ability special case for the Chamachies.
     int gated = 0;
     for (const auto& p : ab) {
         bool hasFire = false;
@@ -241,16 +250,16 @@ TEST(tabiluse_parsed_table_still_carries_both_buttons) {
         if (hasFire) ++gated;
     }
     CHECK(gated == 14);
-    // The charge line the vendor DOES gate (record 2, hidden when READY) is
-    // still parsed verbatim for all 14 charged blocks.
+    // The charge line the READY leg hides (record 2, type 2, 0x37bb9) is still
+    // parsed verbatim for all 14 charged blocks.
     int withChargeLine = 0;
     for (const auto& p : ab)
         if (p.chargeLine.find("day%s") != std::string::npos) ++withChargeLine;
     CHECK(withChargeLine == 14);
 }
 
-// ---- 5. the game-side gate is unchanged: an unready fire consumes nothing --
-TEST(tabiluse_unready_fire_still_consumes_nothing) {
+// ---- 6. the game-side gate is unchanged: an unready fire consumes nothing --
+TEST(tabiluse2_unready_fire_still_consumes_nothing) {
     REQUIRE_DATA();
     auto c = makePlayerAbility(kAb);
     for (int t = 0; t < 10; ++t) c.advance();
@@ -260,8 +269,8 @@ TEST(tabiluse_unready_fire_still_consumes_nothing) {
     CHECK(c.chargeFor(0) == 10);            // gate touched NOTHING
 }
 
-// ---- 6. wiring pins: BOTH the draw loop and the hit law ask the predicate --
-TEST(tabiluse_wiring_pins) {
+// ---- 7. wiring pins: draw + hit both run the COLLAPSE state ----------------
+TEST(tabiluse2_wiring_pins) {
     REQUIRE_DATA();
     auto slurp = [](const char* rel) {
         std::ifstream f(kRepo + rel, std::ios::binary);
@@ -269,28 +278,36 @@ TEST(tabiluse_wiring_pins) {
                            std::istreambuf_iterator<char>());
     };
     const std::string ui = slurp("/rewrite/src/ui/ui.cpp");
-    // The HIT law is the gated one AND is handed the live readiness value —
+    // The HIT law is the collapse-gated one AND is handed the session state —
     // grepping only for the callee name would survive a mutation that passes
-    // `true` at the call site (mutant 3, caught only after this pin was
-    // tightened), so pin the argument itself and the value it comes from.
-    CHECK(ui.find("shown->buttons, abilReady,") != std::string::npos);
-    CHECK(ui.find("abilityButtonHit(shown->buttons,") == std::string::npos);
-    // BOTH call sites compute readiness live (draw loop + hit law) — one of
-    // the two being dropped is exactly how draw and hit drift apart.
-    size_t readySites = 0;
-    for (size_t p = ui.find("const bool abilReady = ascend::ui::abilityIsReady(");
-         p != std::string::npos;
-         p = ui.find("const bool abilReady = ascend::ui::abilityIsReady(",
-                     p + 1))
-        ++readySites;
-    CHECK(readySites == size_t(2));
-    CHECK(ui.find("abilityFaceVisible(b, abilReady)") != std::string::npos);
-    // The slot still advances for a suppressed face (no neighbour slide).
+    // `false` at the call site, so pin the argument itself.
+    CHECK(ui.find("shown->buttons, abilityCollapsed,") != std::string::npos);
+    CHECK(ui.find("abilityButtonHitReady(") == std::string::npos);
+    // The DRAW loop labels via abilityFaceLabel and gates via
+    // abilityFaceVisible, both on the collapse state — one of the two being
+    // dropped is exactly how draw and hit drift apart.
+    CHECK(ui.find("abilityFaceLabel(b, abilCollapsed)") != std::string::npos);
+    CHECK(ui.find("abilityFaceVisible(b, abilCollapsed)") != std::string::npos);
+    // The collapse is a SESSION flag: cleared on open (the opener 0x37b14
+    // rebuilds the children), set on the not-ready press, and the draw gate
+    // also drops it while the abresNN result panel is up.
+    CHECK(ui.find("abilityCollapsed = false;") != std::string::npos);
+    CHECK(ui.find("abilityCollapsed = true;") != std::string::npos);
+    CHECK(ui.find("const bool abilCollapsed = abilityCollapsed && !abilityResult;") !=
+          std::string::npos);
+    // The msg-1 press PROBES readiness (0x37bab) before deciding collapse vs
+    // fire — a wiring that collapsed unconditionally or fired unconditionally
+    // both fail this pin.
+    CHECK(ui.find("const bool ready = ascend::ui::abilityIsReady(") !=
+          std::string::npos);
+    // The slot still advances for a hidden face (no neighbour slide — the
+    // vendor hides a child, the survivor keeps its rect).
     CHECK(ui.find("bx += w + 10;  // slot advances even when suppressed") !=
           std::string::npos);
     // The vendor's own readiness cue is untouched: the countdown line still
     // draws only while NOT ready (query leg 0x37bc5 / record-type-2 0x37bb9).
     CHECK(ui.find("if (rem > 0)") != std::string::npos);
-    // The fire leg is unchanged: msg 1 still routes to the vendor fire path.
+    // The fire leg is unchanged: a READY msg-1 press still routes to the
+    // vendor fire path.
     CHECK(ui.find("camp.fireAbilityFor(ag::kPlayer)") != std::string::npos);
 }

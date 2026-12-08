@@ -1492,18 +1492,19 @@ msg 1 -> QUERY leg 0x37bab `xor edx,edx; call 0x43b50` readiness probe;
 does TWO writes — rebuilds the "%d day%s" countdown into record[2]'s text
 buffer, THEN at 0x37c49 `mov eax,0x1e` (static.txt id 0x1e = the literal
 "OK") `call 0x21a20` (static-string getter) and strcpy's it into
-[[ebp+0x67]+4]+0x20 (slot identity inferred, see the
-evidence grade in docs/re/_wip_tABILUSE2.md — the write itself is verified). The ready leg (0x37bb9)
-only sets record[2].TYPE=2 (painter draws nothing) and never touches that slot,
-so a dialog opened while READY keeps the block's `Use^Ability` label.
-=> THE USER'S EXPECTATION IS VENDOR LAW, NOT A DEVIATION. The shipped
-suppression in ui/abilitylaw.h::abilityFaceVisible has the right visible
-outcome for the fire face but is (a) mislabelled as a deviation from the vendor
-and (b) still draws `Cancel` where the vendor shows one `OK` bar. OPEN SEAM
-(recorded, not guessed): whether Cancel is suppressed or the dialog simply has
-one bottom bar whose label is chosen at runtime; settle with one screenshot of
-a READY Chamachi dialog on the capture rig. Full law + fix list
-docs/re/_wip_tABILUSE2.md.
+[[ebp+0x67]+4]+0x20. RESOLVED SAME DAY (tABIL-USE-2,
+docs/re/_wip_tABILUSE2.md W1..W6): the slot identity is MEASURED, not inferred
+— [window+0x67] is the CHILD-WINDOW ARRAY (alloc 0x30c5a, append 0x30c8a),
+each help-block `button` record builds one child ('BUTTON'/'TITLE'/'MSG'
+keywords 0x845a1/0x845b7/0x845c3 write child+0x20 title / child+0x47 msg), and
+the not-ready leg HIDES child[0] (WM 0x56ca4 mode 2) before relabelling
+child[1] "OK" — one bar, exactly the screenshot. The OPEN path never probes
+readiness, so the dialog opens with BOTH bars and COLLAPSES on the not-ready
+Use press: the user's complaint and the tABIL-USE close were each right about
+a different instant. The port now models the collapse (abilityCollapsed: fire
+face hidden, survivor labelled "OK", press dismisses without firing; cleared
+on reopen); the OPEN seam named below is CLOSED — no capture-rig screenshot
+was needed. Full law + fix list docs/re/_wip_tABILUSE2.md.
 
 --- SUPERSEDED TEXT (do not cite) ---
 D44 ITEM 1 RESOLVED 2026-12-07 tABIL-USE — AND THE MEASUREMENT CONTRADICTS THE

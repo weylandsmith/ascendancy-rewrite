@@ -364,6 +364,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // dismisses.
     bool abilityOpen = false;
     bool abilityResult = false;  // tRES23: showing the abresNN panel
+    // tABIL-USE-2 (docs/re/_wip_tABILUSE2.md W6): the vendor's COLLAPSED
+    // state — the not-ready msg-1 leg (0x37bc5) hides the Use child
+    // (WM 0x56ca4 mode 2) and relabels the survivor "OK" (static id 0x1e
+    // into child[1]+0x20). Set by a not-ready Use press, CLEARED on every
+    // open (the opener 0x37b14 rebuilds the children).
+    bool abilityCollapsed = false;
     // t410 THE SCREEN STACK (ui/sysview.h): the chain the owner never found.
     // The map is the bottom level; a star click pushes the System Display
     // (state 16, t338-measured entry), a colonised-dot click pushes the
@@ -1197,39 +1203,57 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             abilityResult
                                 ? panelForIndex(abilityResultPanels, ai)
                                 : panelForIndex(abilityPanels, ai);
-                        // tABIL-USE (D44 item 1): the hit law runs over the
-                        // SAME readiness predicate the draw loop uses, so a
-                        // click on the hidden fire face returns -1 = the
-                        // vendor's ABILBUTTON msg-50-param1-0 full-rect
-                        // DISMISS (windows.txt ln2152-2185) instead of firing.
-                        // This is the deviation the user asked for; the vendor
-                        // itself fires unconditionally and swaps in the "Done."
-                        // panel anyway (0x37cad ignores the 0x43b50 verdict —
-                        // docs/re/_wip_tABILUSE.md W4/W5).
-                        const bool abilReady = ascend::ui::abilityIsReady(
-                            camp.chargeFor(ag::kPlayer),
-                            ascend::game::abilityChargeTurns(
-                                camp.abilityOf(ag::kPlayer)));
+                        // tABIL-USE-2 (docs/re/_wip_tABILUSE2.md W6): the hit
+                        // law runs over the COLLAPSE state (the vendor's
+                        // hidden-child state 0x37bc5), NOT raw readiness. An
+                        // open charging dialog is NOT collapsed and its Use
+                        // face is live (the opener 0x37b14 never probes
+                        // readiness); pressing it while not ready runs the
+                        // vendor's msg-1 not-ready leg — HIDE the fire face,
+                        // relabel the survivor "OK", rebuild the countdown,
+                        // and NEITHER fire NOR swap in the abresNN result.
+                        // Pressing anything while collapsed is the msg-0 /
+                        // ABILBUTTON msg-50-param1-0 dismiss (0x33ff8).
                         const int msg = shown
-                            ? abilityButtonHitReady(
-                                  shown->buttons, abilReady,
+                            ? abilityButtonHitGated(
+                                  shown->buttons, abilityCollapsed,
                                   [&](const std::string& s) {
                                       return txt.width(s, false);
                                   },
                                   p.x, p.y)
                             : -1;
                         if (msg == 1 && shown == panelForIndex(abilityPanels, ai)) {
-                            // THE FIRE (0x37cad). fireAbilityFor returns the
-                            // body's readiness verdict; the vendor ignores it
-                            // here and swaps the panel either way.
-                            const bool fired = camp.fireAbilityFor(ag::kPlayer);
-                            std::printf("ui ability fire (abil%02d, %s)\n",
-                                        ai, fired ? "charged" : "NOT charged");
-                            if (!abilityResultPanels.empty() &&
-                                panelForIndex(abilityResultPanels, ai))
-                                abilityResult = true;  // 0x37cad panel swap
-                            else
-                                abilityOpen = false;
+                            // The msg-1 QUERY leg (0x37bab): probe first — the
+                            // vendor probes readiness on EVERY Use press.
+                            const bool ready = ascend::ui::abilityIsReady(
+                                camp.chargeFor(ag::kPlayer),
+                                ascend::game::abilityChargeTurns(
+                                    camp.abilityOf(ag::kPlayer)));
+                            if (!ready) {
+                                // NOT ready -> collapse (0x37bc5 leg): hide the
+                                // Use child, survivor relabels "OK", countdown
+                                // rebuilds (redrawn from `rem` each frame). No
+                                // fire, no result panel.
+                                abilityCollapsed = true;
+                                std::printf("ui ability dialog collapse "
+                                            "(abil%02d not ready)\n", ai);
+                            } else {
+                                // READY -> the vendor's fire path (msg 50 p1 1
+                                // 0x37cad; the port routes the ready Use face
+                                // to it — see the residual-seam note in
+                                // abilitylaw.h). fireAbilityFor returns the
+                                // body's verdict; the vendor swaps the panel
+                                // either way.
+                                const bool fired =
+                                    camp.fireAbilityFor(ag::kPlayer);
+                                std::printf("ui ability fire (abil%02d, %s)\n",
+                                            ai, fired ? "charged" : "NOT charged");
+                                if (!abilityResultPanels.empty() &&
+                                    panelForIndex(abilityResultPanels, ai))
+                                    abilityResult = true;  // 0x37cad panel swap
+                                else
+                                    abilityOpen = false;
+                            }
                         } else {
                             // msg 0 / no-face inside click: dismiss (0x33ff8).
                             abilityOpen = false;
@@ -1300,6 +1324,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                     // the abilNN panel (the
                                                     // 0x37b14 opener always
                                                     // sprintf's "abil%02d")
+                            // tABIL-USE-2: the opener 0x37b14 REBUILDS the
+                            // children, so the collapsed state never survives
+                            // a close/reopen.
+                            abilityCollapsed = false;
                             std::printf("ui ability dialog open (abil%02d)\n",
                                         abIdx);
                         } else {
@@ -5553,33 +5581,33 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                  formatChargeLine(ap->chargeLine, rem), false,
                                  kDim);
                 }
-                // tABIL-USE (D44 item 1, docs/re/_wip_tABILUSE.md W4/W6): the
-                // fire face is SUPPRESSED while the ability charges. The
-                // VENDOR draws it unconditionally (painter 0x34c48 takes no
-                // state operand; the only record-type write in the image is
-                // 0x37bb9, on the CHARGE-LINE record) and lets an unready fire
-                // no-op while still showing the "Done." result panel — the
-                // exact lie the user reported. The port suppresses it with the
-                // vendor's own record-type-2 "draw nothing" semantics: the
-                // SLOT IS STILL RESERVED (the vendor's record walk advances
-                // past a suppressed record all the same, 0x34ce4, and each
-                // record carries absolute coords rec+0x11/+0x13 — so Cancel
-                // does NOT slide left into the hidden Use face). The same
-                // predicate gates the hit law above.
-                const bool abilReady = ascend::ui::abilityIsReady(
-                    camp.chargeFor(ag::kPlayer),
-                    ascend::game::abilityChargeTurns(camp.abilityOf(ag::kPlayer)));
+                // tABIL-USE-2 (D44 item 1 correction, docs/re/_wip_tABILUSE2.md
+                // W1..W6): the vendor's charging state machine. OPENING never
+                // probes readiness (opener 0x37b14), so both bars draw with
+                // their block titles. Pressing Use while NOT ready runs the
+                // msg-1 not-ready leg 0x37bc5: the WM hides the Use CHILD
+                // (0x56ca4 mode 2 on child[0]+0x41) and strcpy's static id 0x1e
+                // "OK" into the SURVIVOR's title slot child[1]+0x20 — one bar
+                // reading OK, the user's screenshot. The port models that as
+                // abilityCollapsed: the msg==1 face is not drawn (slot still
+                // reserved — the vendor hides a child, it does not slide the
+                // survivor) and the survivor's LABEL becomes "OK". The READY
+                // leg 0x37bb9 touches no button (only the countdown record,
+                // already handled by the `rem > 0` line above).
+                const bool abilCollapsed = abilityCollapsed && !abilityResult;
                 int bx = kAbilityWin.x0 + 10;
                 for (const auto& b : ap->buttons) {
-                    const int w = txt.width(b.title, false) + 12;
-                    if (ascend::ui::abilityFaceVisible(b, abilReady)) {
+                    const std::string label =
+                        ascend::ui::abilityFaceLabel(b, abilCollapsed);
+                    const int w = txt.width(label, false) + 12;
+                    if (ascend::ui::abilityFaceVisible(b, abilCollapsed)) {
                         SDL_Rect br{bx, kAbilityWin.y1 - 40, w, 22};
                         SDL_SetRenderDrawColor(ren, 24, 48, 96, 255);
                         SDL_RenderFillRect(ren, &br);
                         SDL_SetRenderDrawColor(ren, kText.r, kText.g, kText.b,
                                                255);
                         SDL_RenderDrawRect(ren, &br);
-                        txt.draw(ren, br.x + 6, br.y + 5, b.title, false, kText);
+                        txt.draw(ren, br.x + 6, br.y + 5, label, false, kText);
                     }
                     bx += w + 10;  // slot advances even when suppressed
                 }

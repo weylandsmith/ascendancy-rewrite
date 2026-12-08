@@ -143,58 +143,76 @@ int abilityButtonHit(const std::vector<AbilityButton>& buttons,
     return -1;  // inside, no face: the ABILBUTTON msg-50-param1-0 dismiss
 }
 
-// tABIL-USE (D44 item 1) THE FIRE-FACE VISIBILITY LAW. The VENDOR exposes the
-// Use^Ability face while the ability is still charging — MEASURED, not
-// assumed (docs/re/_wip_tABILUSE.md W1..W6):
-//   * The dialog painter FUN_00034a04 walks the parsed help-block records at
-//     obj+0xc95 stride 0x1b (0x34bcd `ADD EBP,0xc95`, advance 0x34cec
-//     `ADD EBP,0x1b`, bound obj+0xda3) and dispatches on the record TYPE byte
-//     0x34bfb `MOV AH,[EBP]`: 0 -> draw text (0x34c02..0x34c43), 1 -> draw
-//     button (0x34c48..0x34ccc, CALL 0x2fb38 — NO state/disabled operand),
-//     2 -> 0x34cce `CMP AH,2 / JZ 0x34ce4` = DRAW NOTHING, then advance to the
-//     NEXT record all the same (0x34ce4 is the loop tail, so a suppressed
-//     record still consumes its slot).
-//   * The only write to any record type byte in the whole image is 0x37bb9
-//     `MOV byte ptr [EBP+0xccb],2` (byte-scan of the restored image for the
-//     disp32 `cb 0c 00 00`: exactly one hit), and +0xccb == records[2]+0 —
-//     the CHARGE-LINE record of a charged ability block (0xc95+2*27=0xccb;
-//     the same handler sprintf's the countdown into obj+0xcd0 == records[2]+5,
-//     that record's text pointer). It fires on the READY leg of the 0x43b50
-//     probe, so the vendor HIDES THE COUNTDOWN WHEN READY and draws it while
-//     charging — the opposite of hiding the button.
-//   * No readiness gate exists anywhere on the open path (0x55ffb ->
-//     0x56d1c "ABILITYWIN" -> 0x37b14) nor on the fire path (msg 50 param1 1
-//     -> 0x37cad, whose 0x43b50 return value is IGNORED, so an unready fire
-//     still swaps in the "Done." result panel while consuming nothing).
-// So hiding the face is a DELIBERATE DEVIATION the user asked for (D44 item
-// 1), implemented with the vendor's OWN suppression mechanism (type 2 = not
-// drawn) rather than an invented grey-out: while the ability is NOT ready the
-// msg==1 (fire) face is absent. Suppression follows the vendor's walk — the
-// SLOT IS STILL RESERVED (a hidden face does not slide its neighbours), and a
-// click landing on a hidden face falls through to -1 = the vendor's
-// ABILBUTTON msg-50-param1-0 full-rect dismiss, so no new click semantics are
-// invented either. Draw and hit MUST both ask this predicate or they drift.
+// tABIL-USE (D44 item 1) + tABIL-USE-2 CORRECTION — THE CHARGING COLLAPSE LAW.
+// The vendor does NOT grey anything out and does NOT hide the fire face at
+// OPEN time: pressing Use^Ability while the ability still charges COLLAPSES
+// the dialog into a single bar labelled "OK" (the witness
+// work/r1/evidence/chamachies-special-ability-charging.png). MEASURED,
+// docs/re/_wip_tABILUSE.md W1..W6 + docs/re/_wip_tABILUSE2.md W1..W6:
+//   * The help-block child loader (0x3442d keyword 'BUTTON' 0x845a1) creates
+//     ONE CHILD WINDOW per `button` record — the child index advances per
+//     button (0x3443a `ADD [EBP+0x72],4 / INC [EBP+0x66]`), `title` sprintf's
+//     into child+0x20 ('TITLE' keyword 0x845b7 -> write 0x344a4) and `msg`
+//     writes child+0x47 ('MSG' 0x845c3 -> 0x3450f). So help abil19's
+//     `Use^Ability msg 1` / `Cancel msg 0` ARE children [0] and [1] of the
+//     window's child array at [window+0x67] (alloc 0x30c5a, append 0x30c8a,
+//     stride-4 walk to 20 slots at 0x26fb0).
+//   * The ABILITYWIN msg-1 leg (0x37bab) probes readiness (0x43b50, edx=0).
+//     NOT ready (0x37bc5..0x37c77): (a) WM call 0x56ca4(child[0].index,
+//     mode 2) = HIDE child[0] — the Use^Ability bar; (b) strcpy static id 0x1e
+//     "OK" into child[1]+0x20 = the surviving bar's TITLE slot; (c) rebuilds
+//     the "%d day%s" countdown into records[2]'s text buffer; (d) repaints
+//     (0x37c78 vtable+0xc). READY (0x37bb9): sets records[2].TYPE=2 =
+//     draw-nothing on the CHARGE LINE (tABIL-USE W4: painter 0x34cce, the
+//     only record-type write in the image) and touches NO button.
+//   * The OPEN path (0x55ffb -> 0x56d1c "ABILITYWIN" -> 0x37b14, opener
+//     0x37b14..0x37b69) NEVER probes readiness and never hides anything, so a
+//     dialog opened while charging shows BOTH bars with their block titles;
+//     the collapse is a STATE reached by pressing the msg-1 bar.
+// Port law (this header): the dialog carries a collapsed flag, SET when the
+// msg==1 (fire) face is pressed while NOT ready, CLEARED on every open.
+// While collapsed the fire face is not drawn (the vendor hides that child;
+// the SLOT IS STILL RESERVED so the survivor does not slide), the surviving
+// face draws the label "OK" (static id 0x1e), and any press dismisses — no
+// fire, no "Done." result panel. While NOT ready and not collapsed the faces
+// draw their block titles exactly as the vendor's open state does.
+// RESIDUAL SEAM (recorded, not guessed): the vendor's FIRE leg is msg 50 with
+// param1==1 (0x37b9c/0x37c9c) and no drawn child is attributed as its sender
+// (windows.txt ln2152-2185 gives BOTH ABILBUTTONs SENDMESSAGE 50 SENDPARAM1 0,
+// and the helpwin `msg` keyword writes child+0x47 with no param keyword); the
+// port therefore keeps the Use^Ability face AS the fire control when READY —
+// the user-facing behaviour the D43 fix shipped and the playtest confirmed —
+// and applies only the measured collapse (no fire, no result panel, OK label)
+// to the not-ready press. Draw and hit MUST both ask these predicates.
 inline bool abilityIsReady(int charge, int cadenceTurns) {
     return !(cadenceTurns > charge);  // 0x43b7c `cmp cadence,charge / jg`
 }
-inline bool abilityFaceVisible(const AbilityButton& b, bool ready) {
-    return ready || b.msg != 1;  // fire face suppressed while charging
+// `collapsed` = the vendor's hidden-child[0] state (0x37bc5 leg), NOT the
+// readiness flag: an open charging dialog is NOT collapsed and shows both
+// bars. Only the msg==1 face is ever hidden.
+inline bool abilityFaceVisible(const AbilityButton& b, bool collapsed) {
+    return !collapsed || b.msg != 1;
+}
+// The collapsed survivor's label is the runtime overwrite with static id 0x1e
+// ("OK", work/r1/game/static.txt id 30) into child[1]+0x20 — a LABEL change,
+// never a msg change: the survivor keeps msg 0.
+inline std::string abilityFaceLabel(const AbilityButton& b, bool collapsed) {
+    return (collapsed && b.msg != 1) ? std::string("OK") : b.title;
 }
 
-// The hit law above WITH the readiness gate: walks every face (advancing the
-// slot for hidden ones exactly as the vendor's record walk advances past a
-// type-2 record), returning the face's msg ONLY if it is visible, else the
-// -1 full-rect dismiss. -2 still means outside the modal.
+// The hit law WITH the collapse gate: walks every face (advancing the slot for
+// the hidden one exactly as the vendor's child walk advances), returning the
+// face's msg ONLY if visible, else the -1 full-rect dismiss. -2 = outside.
 template <class WidthFn>
-int abilityButtonHitReady(const std::vector<AbilityButton>& buttons, bool ready,
-                          WidthFn widthOf, int x, int y) {
+int abilityButtonHitGated(const std::vector<AbilityButton>& buttons,
+                          bool collapsed, WidthFn widthOf, int x, int y) {
     if (!abilityDialogHit(x, y)) return -2;
     int bx = kAbilityWin.x0 + 10;
     const int by0 = kAbilityWin.y1 - 40, by1 = by0 + 21;
     for (const auto& b : buttons) {
         const int w = widthOf(b.title) + 12;
         if (x >= bx && x < bx + w && y >= by0 && y <= by1)
-            return abilityFaceVisible(b, ready) ? b.msg : -1;
+            return abilityFaceVisible(b, collapsed) ? b.msg : -1;
         bx += w + 10;
     }
     return -1;

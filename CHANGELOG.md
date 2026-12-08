@@ -5,6 +5,9 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-08
+- The special-ability dialog now matches the original: pressing Use Ability
+  while it's still charging collapses the dialog to a single "OK" bar (no
+  accidental fire, no false "Done." panel); reopening shows both buttons again
 - Hovering a sun, planet, or star lane in the system view now shows the
   original's popup text ("Sun Icarus", "Planet Crell II / Owned by Human",
   "Star Lane to Vega") at the bottom of the field

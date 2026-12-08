@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABILEVENT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABIL-USE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place). Restored the header's "newest first" order (rotate_landed.py had been appending markers at the BOTTOM; fixed same day) and re-added the marker header line itself, which the tROTATE-1 write had dropped — rotate_landed.py refuses to run without it.
 
@@ -28,6 +29,60 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tRES23 2026-12-07 (D43 RESEARCH ITEM 3: THE CHAMACHI ABILITY
+"finish current project in one day" — CLOSED AT MEASUREMENT + PORTED; law
+docs/re/ability-fire-tres23.md F1..F11 + abilities.md §2/§3 amendment;
+ledger OQ-RESEARCH item 3 CLOSED, row stays OPEN on named residues S1/S5/
+F11/msg-forwarding). THE DEFECT WAS STRUCTURAL: the port had the ability
+BODY (0x4414e, t256) firing only via the turn-loop auto-fire — a path the
+VENDOR DOES NOT HAVE FOR THE HUMAN. MEASURED (raw capstone
+work/tRES23_opener.asm + work/tRES23_handler.asm): (1) FUN_00043b50 has
+EXACTLY THREE callers image-wide (E8-rel32 scan): 0x37baf + 0x37cb1 inside
+the ABILITYWIN msg handler 0x37b6c (class-record slot file 0x8893c), and
+0x3eb3c the turn loop. (2) THE TURN LOOP NEVER FIRES THE PLAYER: 0x3e7cf
+counts row+0x19e up for EVERY row incl. the player's, 0x3eb22
+`cmp dh,[0x7458e]` skips the player row unless autoplay dword [0x10ba4]==-1
+(measured 0 in 317/317 banked saves, scripts/tRES21_eventflag.py); at EXACT
+equality 0x3e803 the player gets ring event TOPIC 24 (0x3e807 edx=0x18 =
+help.txt 2982..2991 "Your species has amassed enough energy to use its
+special ability.", ONE OK button msg 0, no goto). (3) THE HUMAN FIRE IS THE
+DIALOG CONFIRM LEG: msg in [1,0x32] -> 0x37bab QUERY (edx=0 probe leg
+0x43b93: verdict only, touches nothing; not-ready rebuilds the "%d day%s"
+line 0x37bc5); msg 50 && param1 1 -> 0x37cad FIRE (`edx=1, call 0x43b50`)
+then sprintf "abres%02d" + 0x33f40 SWAPS the panel to the result block
+EITHER WAY; else 0x33ff8 dismiss. windows.txt ABILBUTTON0/1 = full-rect
+msg-50/param1-0 dismiss backdrop; the help-block buttons carry msg 1
+(Use^Ability)/0 (Cancel/OK). (4) THE GATE IS THE BODY'S OWN 0x43b7c
+(`cad > counter` -> return 0 touching NOTHING); a ready fire pre-stores 0
+at 0x441c9 and every case exits via 0x4400a `mov [row+0x19e],temp` — A FIRE
+CONSUMES THE CHARGE EVEN WHEN THE BODY NO-OPS (FreeResearch empty-queue leg
+0x44165 jumps straight to the reset). (5) abres result blocks: 14 in
+help.txt == exactly the charged indices {5..14,16,17,19,20} (corroborates
+the t100 cadence census from an independent data file). PORT:
+Campaign::fireAbilityFor (gate 0x43b7c -> body -> reset 0x4400a) with the
+body switch extracted verbatim to abilityBodyFor shared with abilityPhase;
+abilityPhase player leg counts up but NEVER auto-fires, posts the topic-24
+readiness notice at exact equality once; ui.cpp routes the DRAWN button
+face's msg (Use^Ability -> fire + abresNN result-panel swap via
+loadAbilityResultPanels, 21-slot normalised; any other inside click ->
+dismiss; outside inert), "%d day%s" line drawn only while NOT ready;
+layout.h topic-24 notice goto. PINS tests/test_abilityfire_tres23.cpp x10
+(counts-never-fires; notice once at turn 89 verbatim; not-ready fire
+touches nothing; ready fire completes the QUEUED row + consumes; EMPTY-
+QUEUE FIRE STILL CONSUMES; AI rows still auto-fire; abres census + abres19
+verbatim; button-hit routing; topic-24 one-OK-no-goto; wiring greps) —
+SUITE 822->832/0; MUTATION 6/6 CAUGHT scripts/tRES23_mutate.py md5-verified
+restore; gate GREEN (GATE_EXIT=0). RESIDUES (row stays OPEN): S1 the
+vendor's per-button split of the ABILBUTTON0/1 full rect unmapped (the port
+hits the drawn faces); S5 what window byte +0xccb=2 paints unmapped (sole
+reference 0x37bb9); F11 the vendor's FreeResearch sets progress:=cost and
+COMPLETION runs on the NEXT research tick (0x46c4d/0x46c5d/0x46c67/0x46c8f)
+while the port completes inline at the fire site (the t256 law, pinned
+there) — one tick early, its own row if tick-exact ordering is ever wanted;
+the window library's msg->param1 forwarding site is not measured (the
+dispatch endpoints and the help/windows.txt msg fields ARE).
 
 LANDED tRES2-2 2026-12-06 (D43 RESEARCH ITEM 2: TREE CONNECTOR LINES VANISH
 AS CIRCLES SCROLL OFF + SPURIOUS STRAIGHT-DOWN LINES TOUCHING CIRCLE TOPS —
