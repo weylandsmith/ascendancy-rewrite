@@ -1,0 +1,97 @@
+# Changelog
+
+Player-visible changes to the Ascendancy rewrite, newest first. This file lists
+what the game now does differently; the commit log holds the reverse-engineering
+evidence behind each change (cited addresses, measurements, pin tests).
+
+## 2026-12-07
+- Research finished by a special ability now pops the Science Report next turn
+- Special ability dialog hides the Use button while still charging
+- Automating a planet square now queues a build and marks the cell
+- Your species ability now fires when you press Use Ability
+- Research tree lines now stay attached as circles scroll off screen
+
+## 2026-12-06
+- Research now announces ruins discoveries and first-ship readiness
+- Picking Ship from a planet's build list now opens the Ship Design screen
+- Xeno Dig is now offered only on ruins squares, never in orbit
+- Orbital ship slots now draw the race's own ship art, not the build icon
+- Planet tiles grey out under the mouse; a picked project ghosts its art
+- Abandon on the planet popup now destroys the structure it points at
+- System view now draws background stars that rotate with yaw, not zoom
+- System view rotate/zoom now move only while the button is held
+- System view now draws star-lane droplines in the vendor's colours
+
+## 2026-12-05
+- System view: the sun now stands on the grid with a stalk under it
+- Clicking a system row now opens the object-detail panel
+- System screen now draws the panel framing its right-side buttons
+- System screen: clicking an object-list row selects it, boxing the body
+- Newly built ships now stay in orbit and are hidden from the system list
+- Confirms the AI orbital-arms thresholds against 2969 vendor saves
+- fix three compile warnings reported by the user from the pushed build
+
+## 2026-12-01
+- tRESEARCH-EVENT: D38-5 shipped — vendor NEVER auto-picks research for the human (0x764ae==0 SELF-MANAGED measured in 50.sav; picker 0x40018 runs for the player row only at -1, gate 0x3eae5..0x3eb1d) and completion posts event00 '%s Science Report: Our researchers have discovered %s.' ring topic 0 player-row-only (0x46c70/0x46c86, help.txt 2513-2528), target:=0xffff no re-pick (0x46c67). researchPhase mayPick gate + idle zeroing; CampaignEvent.topic; modal 'Go to Research' for topic 0; contAdvanceHalts topic leg; setAutoResearch exposes the opt-in auto mode; human_clicks plays the research disk click. Pins 696/0 (4 new). Gate green.
+
+## 2026-11-29
+- tPOPUPLAYOUT-1: D37 ITEM 4 LAW DERIVED + PORTED, EVIDENCE GATES LEFT OPEN. LAW (cited, ui-runtime.md + _wip_tPOPUPLAYOUT.md): popup text engine FUN_0002fb38 — DSL transform ('_'->space '@'->newline), word-wrap at LAST space (0x2fbd4..0x2fc35, never mid-word), pitch faceH+2 (0x2fc42 add eax,2)=12 logical, centre-in-box at REAL ink width (flags bit0/1), EVENTWIN text box window+0xf (painter 0x2b3bc); refcap pixel witness scripts/tPOPUPLAYOUT_census.py offsets +0.0 PASS. PORT: layout.{h,cpp} popupDslTransform/popupWrap/popupCentreX/kPopupLinePitch; ui.cpp EVENTWIN modal + square/indicator block (title y0+34 body y0+91) + ability dialog + button labels real metrics; mid-name 'Amoroso / I.' wrap RETIRED. PINS test_poplayout_tPOPUPLAYOUT H1-H4; SUITE 671/0. HONEST NEGATIVE: mutation sweep budget-killed mid-run NO VERDICT (residue verified clean), OURS census witness written unrun (tools/xsend path to verify) -> OQ-POPTEXT STAYS OPEN, tPOPUPLAYOUT-2 assigned both gates. TRAPS: sweep wrapper dies on foreground tool-timeout (3rd witness); pkill -f self-match kills own shell (bracket a char); cd-in-function breaks sweep anchors.
+- tHALT-1 pre-sweep checkpoint: halt law ported (ring-count gate, toggle, no-nextturn-cancel, disarm-on-popup), 667/0, both witnesses PASS
+- tHUMANBUILD-1: D37 ITEM 1 CLOSED — NO AUTO-BUILD FOR THE HUMAN PLAYER. kBuildOrder stand-in DELETED (its 'if (!aiPick)' branch picked Factory/Lab/Agriplot/Shipyard for the HUMAN player with no click — double violation of our own S-T341/S-T342 +0x5a selector law AND the user law 'it shouldn't auto-build for the human player'); pick site -> 'if (!aiPick) continue;' (vendor shape: FUN_0003ea54 never enters the selector on human planets; pre-selector growth/notice legs keep running for tEVENTS); human queue arms ONLY via orderProject 0x38840 cmd0. AUDIT: campaign.cpp:1145/:1822 were comments only, rewritten/reworded — no human pick path anywhere else. PINS test_humanbuild_thb1.cpp H1-H4 (200t no-click: pending -1 every turn + items 1->1; AI control 200/200 armed + gains; manual arms + 0x388e2 rejects concurrent; completion stands, 200t no re-arm); MUTATION 6/6 CAUGHT restore md5-ok. FIXTURES: t274 pins the cited empty-queue law; tLISTLABEL P6 auto-queue pin RETIRED per its own instruction; 4 economy loops play the user's clicks via new tests/human_clicks.h (test-side policy, not engine law). PLAYTHROUGH re-recorded HONESTLY: passive bot — 2024 Extinct t604->t405, 23 t497->t1224, 13 t536->t654, all FINITE, gate 3l green. TRAPS: mutation sweep leaves the mutant BINARY in build/ (rebuild before re-record); orphan Xvfb :77 makes record_playthrough.sh die rc=1 silently (pkill first). SUITE 669/0 GATE 0 LEDGER OK open=[016,019] honest negative. NEXT tHALT-1 (D37 item 2, tEVENTS dependency now landed)
+- tEVENTS-1 checkpoint: stashed partial adopted, E3 re-pinned to observable law (probe: COST-1 party always completes same tick, FLAGS-0x20 leg unreachable in both engines), E6 edge-not-level + E7 star-operand pins added, suite 666/0 — mutation sweep next
+
+## 2026-11-28
+- tLISTLABEL-1: BUILD-LIST LABEL LAW CLOSED AT MEASUREMENT — vendor renders NO reason suffix for ANY gate (fill 0x3b6f3 writes item index + zero u32, no string path; pixel witness scratchpad/original-planet-screen-build-list.png bare names uniform colour), all four gates are MEMBERSHIP-or-SILENCE incl. QUEUE-BUSY rows unchanged (0x388e2 is in order-cmd fn 0x38840 not checker 0x3830c, reject SILENT); ROOT CAUSE of D36 = paint site labelled rows from projectOrderable whose only reachable failure for a listed row is the queue leg -> '(no free population)' was a 100% misattribution (pin witness pop=30 freePop=30 rows=5 orderable=0); STALE-INDICATOR half measured TRUTHFUL (status key == queue star, completion clears, cost 30/30 turns) so only the label lied; AMPLIFIER MEASURED: port auto-queues PLAYER planets (campaign.cpp:1396 !aiPick kBuildOrder, no vendor counterpart per S-T341/T342) busy 41/60 turns -> mislabel fired most turns, auto-queue KEEP-vs-FAITHFUL ask raised in DECISIONS D36; shipped planetview.h projectRowLabel() + ui.cpp suffix/dim DELETED, click legs already correct; suite 653->659/0, MUTATION 5/5 CAUGHT restore md5-ok, GATE_EXIT=0, LEDGER AUDIT OK + INDEX OK, open=[016,019] unchanged (D36 row not OQ, honest negative); _wip_tBUILDLOCK.md D36 annotation falsifies starvation story for the user case; TRAPS: pre-flight a mutation snapshot (killed sweep poisons it) and never grep '^    FAIL ' (name printed without newline -> M2 false-SURVIVED); PUSH-READY for the user's GitHub re-test; NEXT tEVENTS-1
+- tFIRSTCONTACT-VERIFY: mutations M1-M6 ALL CAUGHT + live witness ASYMMETRIC — event04 verbatim exactly-once over 12 seeds (seed2 t534 Menthol, seed4 t535 Millitrin); leg B (event08/09) MEASURED-UNREACHABLE because the AI NEVER LAUNCHES (0 launches 1600t x 4 seeds, FC_DEBUG census removed before ship; AI selector never queues a Shipyard, every AI at 1 star) -> queued tAI-LAUNCH; star-latch SUPPRESS never fires live either (pinned only). Two doc defects fixed: event09 cite 2746->2726 (2744 is event10) and the FALSE 'PLAYTHROUGH regenerated' claim replaced with the real witness + the file actually regenerated (seed 23 Control t1582->t1639, finite; run-B budget 1600->2000 per T202B precedent; gate seed 2024 unchanged Extinct t1436). Law diplomacy.md S22; _wip S10-S13; Hanshak = user-vs-vendor ASK in DECISIONS D34 disposition. Suite 650/0/0 (code delta = comments only), GATE_EXIT=0, LEDGER AUDIT OK + INDEX OK, open=[016,019] unchanged (D34 row, not OQ).
+- tFIRSTCONTACT partial (session KILLED at wall budget, iteration 480): contactPhase + verbatim event04/event08 strings + pair latch + 4 pins COMMITTED GREEN (650/650, 0 warnings) but mutation sweep + live witness UNRUN - verification owed, row re-queued; S7 SA_KnowRaces pre-contact MEASURED NEGATIVE (three sweeps) -> Hanshak-from-turn-1 is a user-vs-vendor ruling question, not a code gap
+
+## 2026-11-27
+- fix(build): drop unused 'out' binding at campaign.cpp:2204 (resolveEngagement runs for side effects; capture verdict is the D33 module/shield law) - user-reported warning; clean build, 635/635
+- tPF5-A checkpoint: indicator-popup frame law fn + help.shp blit + 4 pins (pre-mutation)
+
+## 2026-11-26
+- tPF6-SHIP CHECKPOINT (mid-mutation-cycle: DO NOT git-checkout touched files) — 0x402d8 body+table ID RECOVERED (1+SOLE_STARS-SHIPS+HOME_BIT; row+7 = t246 home-star ptr; 0x40ec0 = race ship census; 0x39a9c = ACTIVE-yard AND census>0 AND pop-PASS-only), SHIPPED: vendorShipLegAllowed gates item 23 in projectOptionsFor + ui popup lambda; pins ship_leg_tpf6ship + wiring widened; order path 0x38840 gate-free (projectOrderable unchanged). Suite 602/0/0
+- tPF-6a CHECKPOINT (mid-mutation-cycle: DO NOT git-checkout touched files)
+
+## 2026-11-25
+- tPF-5 checkpoint: strip ANCHOR law closed at bytes + fix + 5 pins (569/0/0)
+
+## 2026-11-22
+- tNGS cycle 3c (adopted adoption of killed session): C3 CONTROL FIRED on production (RFB click x2, orange 0.679->0.006) => dbg build input-deaf class CLOSED (R-tNGS3c); W1 CLOSED BY MEASUREMENT — newgame field does NOT auto-spin (run c3-20261122-215511, 6 frames/60 s, centroid median 0.0 px, control 0); P4 PORT LANDED (S15 shell law FUN_00022878 + camera/focal 769.1 + class ladder + no idle spin; shellRadiiFor public; menulaw.h previewDraws/previewStar; 5 pins, mutation-verified, suite 494/494); P5 re-packaged NG-usergrade.png 18/18 PASS t441 rc=0; radial-census pin retired honest-negative (R-tNGS3c-B); gate 0, ledger OK, open=[016,019]
+
+## 2026-11-21
+- tNG-B cycle 3: B4 begin-press -> settings-apply seam CLOSED (state-identity law cited: arms write play state base 0x12e10 at click time; Begin applies ONLY atmosphere byte[0x13bc4] 0x52b3c/0x52b44 + world layer; race-count identity owners=species word verbatim; honest negative: no deferred density/species apply exists) + CampaignConfig.govByte plumbed to dip charge + Begin rebuild w/ LIVE terms + pins x2 + witness GREEN (apply(75,6,2)==live) + mutation 4/4 CAUGHT named; t441 18/18, run_tests 488/488, ctest 0, gate green; NEXT -> tNG-U user-grade package + park
+- tNG-B cycle 2: B2 species wheel -> player-count behavior seam CLOSED (cited 0x52e58 arm + FUN_00022ce4 race-assignment law: positions PRESERVED, wrap 8->3; vendor default 5/k7 defect found+fixed; chip-count hypothesis REFUTED literal-7 loop; pins x1 + log/pixel witness GREEN + mutation 4/4 CAUGHT; t441 18/18, ctest 0 failed, gate green; NEXT -> tNG-B cycle 3 B4 begin-press seam)
+- tNG-B cycle 1: B1 density-wheel REBUILD CLOSED (cited 0x52db9..0x52e57 straddle+regen law in code, wheelGal per-click rebuild, cosmosHash pure gen-key, Begin starfield follows wheel) + B3 anchors verified best-shift-at-origin; pins x6, LOG witness GREEN (regen/cosmos-n/h15 six-distinct), MUTATION 8/8 CAUGHT named, t441 18/18, ctest 0 failed, gate green; NEXT -> tNG-B cycle 2 B2 species arm
+
+## 2026-11-19
+- t427b checkpoint: witness PASS + capsule retired + selector laws pinned (pre-mutation)
+- t426 cycle 2: CHROME-BAND GRADIENT LAW — option (a) confirmed by chi-square. Top band rows 0..6 = per-row census (disjoint bright->mid->dark->near-black families, cross-screen identity 92-99.8% -> same screen-fixed field, census tables not a ramp); chain runs ALONG-band (copy-left 25%, no repeat-up; edge-normal 5/25 blows rows 2-4 chi2 147/182/168 vs 17/14/12). Right field-edge strip x466..472 per-column (idx58/173/59 ridge 133.6/133.7 absent from kRight -> flat law refuted there; no mirror symmetry). Bottom band stays flat: scratchpad census 24-100% OFF, refcaps clip at screen 439 -> named seam. PINS test_bandgrad_t426c x3 mutation x4 CAUGHT, suite 437/0/0; witness t426c_grad_witness.sh PASS (row means 109.0..28.8 vs vendor 106.5..28.3). LEDGER closes NOTHING (no OQ owner). GATE_EXIT=0; audits OK.
+
+## 2026-11-18
+- t423 CONT cycle 2: PLAYER-COLOUR LAW CLOSED + racering index==colour index — racering.shp = 8 colour-tinted rings (palette run-decode census k0 green..k6 orange,k7 NEUTRAL == t414 chip palette order); DESC ring=k<idx> (measured (0,142,69)==k0), RACELIST rows=k7 (zero-chroma ring edges C2-F6); FUN_000232ec capstone reassign law (slot0=clicked verbatim, AI rand()%7 distinct j<i, guard 1<count; decompiler collision-flag INVERTED — capstone settles); MSG 0 != inert (t401 REFUTED, 0x529d2 handler); port: newgameChipAt+assignRaceColours+click+ring sites, tests 423/0/0, witness t423c_chip_shot.sh green->pink 1105px; scale law (d): NO ~98px square record archive-wide (elimination census) => smrace stretched 2x via cited FUN_0005d5a1, TYPE-10 scale SOURCE unfound (string-pointer route DEAD R-t423c) — honest negative, cycle 3 owns vtable hunt + byte+8 campaign plumbing. GATE_EXIT=0; audits OK 17/3 (closes NOTHING)
+- t423 CYCLE 1: NEW GAME LAWS LANDED — wheels k(idx)/k(count+2)/k10-12 (dispatcher 0x528eb, port EQUIVALENT); k12 HOSTILE ORB fixed (truncation IN shipped ascend01.cob blob md5 b2550068.., walkRows partialOk last-record-only, test_shp pin flipped WITH law + content witness); preview = circle r300 x depth 1000+-300 VOLUME (FUN_00022728, LCG) + cos_star sprites SEL=4*K+cls K=0 seam k1..k3 native; spin pump hover zone x379..493 y420..472 (script @0x69b8 SET ds:0x7458e, 43 xrefs zero state-3 writers) x6; rings = racering k0 53x53 @2x both sites; 3cfgnew.tmp = sparse chrome layer NOT screenshot. Defects b,e,f,g FIXED w/ witnesses (t423_hostile_shot.sh red orb; t412 volume starfield); a law-equiv, c no-delta; d 4x-scale + player-colour reassign -> CONT cycle 2. NEXT t423 CONT cycle 2 extracts t423CONT2. 421/0/0; GATE_EXIT=0; audits OK (17/3, closes NOTHING)
+
+## 2026-11-17
+- t418b checkpoint: grid law impl + 4 pins (417/0/0) — pre-mutation snapshot
+
+## 2026-11-16
+- t409 checkpoint: ability dialog + species menu landed, 384/0, witness PASS, seeds exact (pre-mutation)
+
+## 2026-11-15
+- t401 checkpoint: newgame art law + code + witness (pre-mutation)
+- t400 checkpoint: rail placement + species flags + hover + texture laws (pre-mutation)
+
+## 2026-11-14
+- t384 RENAME 'requires' FIELD (user catch 2026-11-14): PlanetItem::requires -> reqByte, minRequiresDemolishPick param -> reqCol + every use-site (one missed by regex, caught by compiler at campaign.cpp:1285). 'requires' is a C++20 keyword: -Wc++20-compat fired 15x per build and any future -std=c++20 consumer hit a hard error. PROVEN: g++ -std=c++20 -fsyntax-only economy.cpp campaign.cpp audio.cpp RC=0 (was error); full rebuild 0 warnings; suite 270/0; gate ALL PASS
+- PORTABILITY FIX (user build athens 2026-11-14, notes/cmake-error.txt): audio.h hand-forward-declared 'struct Mix_Music', but SDL2_mixer 2.8.0 tags it _Mix_Music while 2.8.1 tags it Mix_Music — typedef conflict killed ascend_ui, so build/ascendancy never linked on 2.8.0 boxes (ours is 2.8.1: invisible here). Fix: include <SDL_mixer.h> in audio.h, drop both hand tags. ascendancy builds clean, suite 270/0
+
+## 2026-11-12
+- t382 CHECKPOINT: --save OBSERVER boot (raw .SAV ship-block marker law + star-slot table + savestate import), 6 pins, suite 269/0
+- t381 CHECKPOINT: handler-1 charge law + resolveInvasion count-limited consumption (FUN_0003a174 0x3a2a2..0x3a38b) + 10 witness pins, suite 263/0
+- t380 CHECKPOINT: quantizer rest-on-grid law (walk/placement/scatter stores quantize UNCONDITIONALLY, _wip_t380 S1c/S1d) + 6 pins + census tool r380_grid_census.py, suite 253/0
+- t379 CHECKPOINT: count-window seam (liveCount/countWindow/orphanedShips) + finalizer store-set correction (+0x62/+0x63/+0x68 RETAINED per 5-word corpse witness) + 5 pins, suite 247/0 — mutation campaign next
+- t378 CHECKPOINT: issueDestination/clearDestination seam + 4 pins, suite 242/0 — mutation campaign next
+
+## 2026-11-10
+- t366 checkpoint: write-side writer (serializeRecord/writeShipRecords/rebaseRecord) + 3 pins (226/0) + churn census, BEFORE mutation campaign

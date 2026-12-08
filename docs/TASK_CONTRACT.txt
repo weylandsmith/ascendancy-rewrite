@@ -85,6 +85,16 @@ FINISH SEQUENCE (mandatory, in order, before you stop):
        hull class, not the design index").
        NO ALL-CAPS HEADLINES. NO task-id-only subjects. One commit that
        needs "and" twice in its subject should be two commits.
+       CHANGELOG DUTY (USER 2026-12-08, second complaint: a visitor's
+       landing page showed only bookkeeping subjects — "Records...",
+       "Documents...", "Adds a per-test runner..." — while the game
+       changes were buried three commits down): any commit that changes
+       rewrite/src MUST add one CHANGELOG.md line under a date heading
+       ("## YYYY-MM-DD"), in player terms ("the system view rotates only
+       while you hold the button"), not task terms. Docs/harness commits
+       need no changelog line. The changelog is what the user and any
+       visitor read first; keep it true: one line per shipped change,
+       nothing that did not ship.
 
 NEVER: modify game/ (gate enforces checksums); mount the pristine game dir for
 capture runs (scratch copies only, see docs/BLOCKED.md); run a second
