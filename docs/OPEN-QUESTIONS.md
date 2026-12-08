@@ -2294,6 +2294,29 @@ gets art by the same law one loop earlier (kind-0 item, F4) — NOT ported,
 queued; R4 fn 0x5bf71 unread. Row STAYS OPEN on the pre-existing named seams
 (S1 device faces, My^Items emblem glyph, ship-detail k11 witness, detail-row
 item art/grey-state, per-planet field-position law, star lanes).
+D44-4 HOVER POPUP LAW CLOSED AT MEASUREMENT tSYS2-HOVER 2026-12-08, PORT NOT
+SHIPPED — ROW STAYS OPEN (the closure bar is the shipped popup; the law half
+is banked docs/re/_wip_tSYS2HOVER.md F1..F9): the popup is static.txt ids
+3..10 (getter law aicode.md S2h) built by fn 0x1d7dc kind table image 0x1d840
+{0 sun 0x1d989 'Sun %s', 1 planet 0x1db4f 'Planet %s' + '\nOwned by %s' ONLY
+when the owner byte != 0xff (0x1db76 je-tail = the unowned-witness arm), ink
+0x13+4*T18[owner] else 0xf3, 2 ship 0x1dc1b, 3 lane 0x1dcfd 'Star Lane'
+OVERWRITTEN by 'Red Link' on (lane+0x23)&1 with ' to <star>' appended ONLY
+when the chosen endpoint star is visible (0x1dd9a gate skips only the
+appendage — the bare 'Star Lane'/'Red Link' witness is this arm)}, drawn by
+the text drawer 0x2fb38 at FIXED (win.x1-200, win.y1-30) = (265,442) for
+BatModeWnd, left-aligned, NO FRAME staged anywhere (the 'popup' is bare text
+on the field), no-hover skips the staging entirely (0x1d984). HOVER HIT-TEST
+fn 0x1bdb4 -> 0x1a3b8 on the PAINTED display list (win+0x1d36, the same base
+the renderer 0x1a4f8 paints) iterated BACKWARD (topmost wins), RECT arm
+inclusive scale*bbox+projected point, kind 4 never hoverable, [win+0xaf]
+item / [win+0xb7] mode, text builder re-run on EVERY hover msg (0x1bb1a);
+windows.txt state 16 has NO tooltip window class. SEAMS: H1 hit-bbox scale
+constant at image offset 0x3a5 below the restored obj0 base (unreadable
+offline — port uses its drawn sprite rect); H2 ship hover text (kind-2 arm
+draws the (250,10) POWER/MOVES/INTEGRITY line, OQ-019 name gap); H4 the lane
+red flag (ship-in-lane state) has no port model field. PORT TASK = STATE.md
+NEXT ACTION tSYS2-HOVER-PORT.
 
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)

@@ -237,61 +237,54 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-HOVER (D44 item 4) — hover popup text for EVERY system-screen
-object. ORDERING RATIONALE: standing rule — user-reported defects outrank
-census work; this is queue row 1 and the next un-closed D44 system item now
-that item 1 (planets-have-no-art) CLOSED + PORTED 2026-12-08 (LANDED block
-tSYS2-PLANETART below; OQ-SYSSCR updated). tSYS2-LANES (item 5) is bigger and
-its RE is deeper; hover is the cheapest user-visible win still open.
+NEXT tSYS2-HOVER-PORT (D44 item 4) — SHIP THE SYSTEM-SCREEN HOVER POPUP. The
+VENDOR LAW IS FULLY MEASURED (docs/re/_wip_tSYS2HOVER.md F1..F9 — read that
+file FIRST; every cited address is there). What is left is the PORT, ~10
+probes:
+ (1) ui/sysview.{h,cpp}: pure fn sysHoverHit(...) -> Sun|Planet(idx)|Lane(idx)
+     |none: TOPMOST wins = REVERSE paint order (the vendor hit-tests the
+     PAINTED display list BACKWARD, 0x1a3b8 loop 0x1a3da; port paint order is
+     lanes, sun, planets so reverse = planets, sun, lanes — MATCH PAINT ORDER
+     REVERSED, do not re-derive). Planet hit = the drawn sprite bbox
+     (sysFieldSpriteScale * record W/H about d.pos, tSYS2-PLANETART law); the
+     radius-9 circle stays ONLY as a no-sprite fallback, DECLARED not cited
+     (system-field items are all RECT-arm; the kind-5 circle belongs to the
+     other two hover lists, F7). Lane hit = a +-4 px band on the dropline
+     segment = NAMED SEAM H1 (the vendor bbox scale constant sits at image
+     offset 0x3a5, BELOW the restored obj0 base 0x14bb0 — unreadable offline;
+     do NOT present 4 px as measured).
+ (2) pure fn sysHoverText(...) -> {line1, line2, inkPalIdx}:
+     SUN 'Sun <starName>' ink 0xf3; PLANET 'Planet <name>' + line2
+     'Owned by <race>' ONLY when owned (0x1db76 cmp 0xff -> je tail), ink
+     0x13+4*T18[owner] owned / 0xf3 unowned; LANE 'Star Lane' or 'Red Link'
+     ((lane+0x23)&1 — the port has NO lane red-flag field: show 'Star Lane'
+     and NAME SEAM H4, do not invent the flag), + ' to <far star>' ONLY when
+     the far star is visible (laneVisibleTo). static.txt ids 3/4/5/8/9/10 are
+     the verbatim strings (extracted/ascend00/static.txt:22/25/28/37/40/43).
+     Ship hover = SEAM H2 (OQ-019 name gap) — draw NOTHING for ships.
+ (3) ui.cpp: hover state on SDL_MOUSEMOTION in the system screen (mirror the
+     research hover leg ui.cpp:1067 change-only + printf witness 'ui sysview
+     hover <kind>'), drawn at FIXED (kBatModeWnd.x1-200, kBatModeWnd.y1-30) =
+     (265,442), line 2 at +kPopupLinePitch (12), left-aligned, NO frame/box
+     (F8: the vendor stages no box anywhere in the path). REPLACE the
+     invented '[yours]/[other]/[neutral]' line at ui.cpp:~4862 — it has no
+     vendor counterpart at that anchor (F8).
+ (4) PIN: pure-fn tests (string law incl. the unowned no-line2 case, the lane
+     visibility gate, the ink law) + a ui.cpp wiring pin in the
+     test_sysview_t410.cpp house style; run_tests substring 'sysview'.
+DO NOT re-derive the law (F1..F9), do not re-open the static.txt getter
+(aicode.md S2h CLOSED), and do NOT touch the ship status line (kind-2 arm,
+separate surface at (250,10), seam H2).
+CHANGELOG.md line owed (rewrite/src change). ORDERING RATIONALE: the law is
+paid for and only the port remains — cheapest user-visible win still open,
+and it is queue row 1 (user-reported defects outrank census work).
+CONCURRENT-WRITER HAZARD (measured THIS iteration, 2026-12-08): a second
+hermes session (resumed 20261022_024226) committed 0177b322/07cc2fdb and
+overwrote docs/STATE.md at 14:47:59, destroying this session's rewrite of
+this block. Default to proceed under: write STATE.md and COMMIT IN THE SAME
+BREATH, then re-verify with `git show HEAD:docs/STATE.md | grep <your block
+id>`; if it is gone, re-apply and commit again. See docs/BLOCKED.md.
 
-USER WITNESSES (verbatim, scratchpad/t575-build-notes.txt D44 item 4):
-  "Planet Highbeam IV" + second line "Owned by Minions" (owned planet);
-  "Sun Highbeam" (sun: name only);
-  "Planet Highbeam II" (unowned planet: NO ownership line);
-  "Star Lane" and "Red Link" (lane objects carry text too — the red variant
-  is the lane+0x23 bit0 red-flag state, see OQ-SYSSCR D43-4 G-series).
-DO THIS (sized ~30 probes):
- (1) FIND the hover producer in the vendor: the system window is the fn
-     0x1a4f8 renderer family (docs/re/_wip_tSYS2PLANETART.md F2/F4 map its
-     kind arms: kind 0 sun, kind 1 lane LINE, kind 3 lane-line producer
-     0x1d60c, shape arm 0x1a6d8). Hover text is a different surface — start
-     from the tooltip/popup window class: grep windows.txt / the window-class
-     census for a small popup class, and search callers of the text-draw fn
-     used for the object name at (493,12) in detail mode (tSYS2-DETAIL F:
-     name-ink 0xf white / 0x13+4*T18[owner]). The hit-test that picks the
-     hovered object is likely the same item-iteration loop as the renderer
-     (item +0x25/+0x27 projected coords; lanes +0x25..+0x2b endpoints).
- (2) MEASURE the two-line law: line 1 = "<Kind> <name>" (Kind in {"Planet",
-     "Sun", "Star Lane", "Red Link"}), line 2 = "Owned by <race>" ONLY when
-     the object has an owner. Derive where "Red" comes from (lane+0x23 bit0
-     red flag, writer 0x247f7 — OQ-SYSSCR D43-4) vs plain "Star Lane".
- (3) PORT: the port's system view has NO hover popup at all today (ui.cpp
-     field painter area; the row-band hit law 84px tSYS2-A is the ROW list,
-     not the field). Field hover = hit-test the projected OrbitDot/lane
-     endpoints, draw the popup box + two lines. Font/ink: reuse the measured
-     name-ink law; popup frame art = measure (do NOT invent a rect — the
-     tSYS2-A lesson: the premise was wrong twice).
- (4) PIN with a witness: the user's own screenshots exist? If not, ask via
-     the ruling page only if the law is ambiguous after RE; otherwise pin
-     the law from disasm + an offline pixel fit on any banked capture.
-NEIGHBOURS already measured (do not re-derive): name-ink law 0x14c9c..0x14cbf
-(0xf ship / 0x13+4*T18[owner] planet, tSYSSCR-9L); emblem law raceflag.shp
-rec T17[owner] (tSYSSCR-10); lane colour law 0x29bb0..0x29c95 + red flag
-(lane+0x23)&1 (OQ-SYSSCR D43-4); object-detail panel body law 5*terrain+size
-(tSYS2-DETAIL); field sprite law rec 5*TYPE+SIZE scale 0.25 (tSYS2-PLANETART,
-LANDED today — the hover hit-test can reuse OrbitDot positions + the same
-record the sprite uses).
-HARNESS NOTES (carry-forward): Ghidra MCP live 127.0.0.1:8089 with
-work/ascend_restored.bin (BASE-0: image addr == file offset); run_tests takes
-a substring filter; RE python /home/hrethric/tools/revenv/bin/python (numpy,
-PIL, capstone); tool_call = ONE local tool per call.
-
-## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
-
-## Standing rule: user-reported defects outrank offline census work. Superseded
-## queue rows are DELETED, never nested below the live one — git history is the
-## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
-## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -380,6 +373,75 @@ verified).
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2HOVER-LAW 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP: THE VENDOR
+LAW IS CLOSED AT MEASUREMENT; THE PORT IS THE REMAINING HALF — ROW STAYS OPEN).
+  SITTING CHECK FIRST: live-timeline tail 60 MB = 2531 obs rows ALL turn 1086,
+  wall-clock autosaves 09:31..09:44, ZERO USER: lines, zero turn transitions
+  since t1086 began — NO new sitting, r1_t85g_sitting.py not owed, assignment
+  stood.
+  THE TEXT LAW IS NOT NEW STRINGS — it is static.txt ids 3..10 (getter law
+  aicode.md S2h CLOSED: getter(n) = nth quoted string of
+  extracted/ascend00/static.txt; a raw grep of the restored image for
+  'Star Lane'/'Red Link'/'Owned by' returns ZERO hits, which is why the first
+  probe of this task looked like a dead end). All five user witnesses are the
+  same five strings: 'Sun %s'(:22) 'Planet %s'(:25) '\nOwned by %s'(:28)
+  'Star Lane'(:37) 'Red Link'(:40) + ' to '(:43).
+  BUILDER fn 0x1d7dc (20 rel32 callers in the system-window family), kind
+  table at IMAGE 0x1d840 = {0x1d989 sun, 0x1db4f planet, 0x1dc1b ship,
+  0x1dcfd lane, 0x1d9ab tail, 0x1d9ab tail} — the cs:0x8c90 jmp at 0x1de4f is
+  the SAME table (cs base = code-obj start 0x14bb0, aicode.md S2g-correction).
+  PLANET arm 0x1db76 `cmp BYTE[planetRec+0x57],0xff / je tail` = AN UNOWNED
+  PLANET DRAWS NO SECOND LINE (the 'Planet Highbeam II' witness); owned ->
+  '\nOwned by ' + race name from the stride-57 table 0x74590 indexed by
+  BYTE[0x12e17+494*idx], INK 0x13+4*T18[owner] (0x1dbf5..0x1dc13 — same
+  arithmetic as the CLOSED tSYSSCR-9L list-row ink law). LANE arm 0x1dd33
+  `test BYTE[lane+0x23],1` OVERWRITES 'Star Lane' with 'Red Link', then the
+  endpoint-visibility gate 0x1dd9a (`test BYTE[endpoint+0x17], 1<<ds:0x7458e;
+  je tail`) skips ONLY the ' to <star>' appendage — the lane name still
+  draws, which is exactly the user's bare 'Star Lane'/'Red Link' witness.
+  DRAW 0x1d9ab stages through the text drawer 0x2fb38 (newline split 0x2fbf8,
+  ink byte -> stub+0xf3 at 0x2f914 with the -1 -> 0xf3 default 0x2f904) at
+  FIXED (win.x1-200, win.y1-30) = (265,442) for BatModeWnd 7,7,465,472, flags
+  0 = LEFT-aligned, NO FRAME STAGED ANYWHERE IN THE PATH; no hover -> 0x1d984
+  `jmp 0x1d9e8` skips the staging entirely = NO TEXT.
+  HOVER HIT-TEST fn 0x1bdb4 (window-msg handler 0x1b91c, u32 refs 0x6d5e9 /
+  0x6f663) -> 0x1a3b8 on the PAINTED display list (win+0x1d36 — the SAME base
+  the renderer 0x1a4f8 paints at 0x1d893/0x1d8a7/0x1d92d: what is drawn IS
+  what is hoverable, one list, no separate table), iterated BACKWARD (0x1a3da
+  dec edi / sub esi,4 = topmost/last-drawn wins), RECT arm inclusive
+  scale*bbox + projected point (0x1a44c..0x1d4e3), kind 4 NEVER hoverable
+  (0x1a447), kind>=9 asserts; the kind-5 circle arm d2<=0x50 belongs to the
+  OTHER two lists, NOT the system field (the system-field builder 0x1d39c
+  emits kinds 6/0xff/0/1/3/2/4 only — so the port's radius-9 circle is NOT
+  this law, it stays a DECLARED no-sprite fallback). HOVER STATE [win+0xaf]
+  item / [win+0xb7] mode / [win+b3] previous; every hover msg re-runs the
+  cursor setter 0x1be10 THEN ALWAYS the text builder 0x1d7dc (0x1bb1a) — the
+  text is redrawn per event, anchored. windows.txt state 16 has NO
+  tooltip/popup window class (full STATENUMBER 16 window list read:
+  BatControlWnd/BatListWnd/BatModeWnd + 8 console buttons) — the 'popup' is
+  bare text on the field.
+  SEAMS LEFT OPEN (named, not invented): H1 the hit-bbox scale constant lives
+  at IMAGE OFFSET 0x3a5, BELOW the restored obj0 base 0x14bb0, unreadable
+  from work/ascend_restored.bin; H2 ship hover text (kind-2 arm builds the
+  '<name> POWER/MOVES/INTEGRITY' line at (250,10) — OQ-019 per-ship name
+  gap); H4 the lane RED flag (lane+0x23 bit0, ship-in-lane state) has NO port
+  model field — the port shows 'Star Lane' only until a lane-red model
+  exists.
+  NOTHING IN rewrite/ CHANGED (measurement-only, budget stop) so no CHANGELOG
+  line and no pin; OQ-SYSSCR STAYS OPEN per strict-close — its closure bar is
+  the SHIPPED popup, and the law half is banked docs/re/_wip_tSYS2HOVER.md
+  F1..F9 for the port session (NEXT ACTION above).
+  HOUSEKEEPING: this session's FIRST rewrite of NEXT ACTION + this block was
+  CLOBBERED at 14:47:59 by a concurrent hermes session that committed
+  0177b322/07cc2fdb over it (measured: file mtime 14:47:59 vs this session's
+  14:42-14:44 writes; git showed STATE.md unmodified vs HEAD while the
+  working archive held this session's rotation). Re-applied and committed in
+  one breath; docs/BLOCKED.md records the hazard and the default.
 LANDED tSYS2-PLANETART-PORT 2026-12-08 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO
 ART" CLOSED AT MEASUREMENT + PORTED: THE FIELD PLANETS ARE NOW SPRITES, AND THE
 OLD 3.7% PIXEL-FIT NEGATIVE WAS A SCALE-RANGE ARTEFACT).
@@ -929,71 +991,3 @@ at ui.cpp; test_starttech_tpf8's wiring pin RESEATED from the refuted
 the clamps it can never fire) — replaced by the clamp-removal mutant, CAUGHT.
 SITTING CHECK THIS ITERATION: tail 400 KB = 16 rows all turn 1086 = ring
 banked max, zero USER: lines — no new sitting, assignment stood.
-
-LANDED tRES2-1 2026-12-06 (D43 RESEARCH ITEM 1: COMPLETIONS NOTIFY NOT AT
-ALL + RESEARCH SITS IDLE — CLOSED AT MEASUREMENT + PORTED; law
-docs/re/_wip_tRES2-1.md T1..T11; suite 813->817/0 incl. pins
-test_researchnotice_tres21.cpp x4; mutation 5/5 CAUGHT
-scripts/tRES21_mutate.py md5-verified restore; both binaries build clean).
-THE REPORTED "SITS IDLE" HALF IS NOT A DEFECT: the vendor leaves the human
-research queue EMPTY after a completion (target word := 0xffff at 0x46c67, no
-re-pick; the picker 0x40018 runs for the player row only when ds:0x10ba4 != 0
-OR DAT_0x764ae == -1, and ds:0x10ba4 == 0 in 317/317 banked saves —
-scripts/tRES21_eventflag.py, which also reads the human target word
-0x76492[0] = 0xffff in 81/317 and a live row in 236/317). The first hypothesis
-this iteration (that the port's idle leg early-continue starved an armed row)
-was REFUTED by re-reading 0x46bb9/0x46bcb and is recorded as such in
-_wip_tRES2-1.md T1. WHAT WAS ACTUALLY BROKEN — three things, all measured:
-(1) THE RUINS-DISCOVERY NOTICE NEVER SHOWED. FUN_00046e84 (free-tech grant,
-    sole caller 0x39173 = the Xeno Dig completion tail) posts ring topic 0x16
-    at 0x46f8e (eax 0x7a35c, ebx = picked row, ecx = the dig planet record the
-    caller stashes at 0x39162 and the callee saves at 0x46e98), player-gated
-    0x46f71/0x46f77 cmp BYTE ds:0x7458e, text = help.txt 2533..2551 event22
-    "%s Science Report: Excavation and analysis of ruins on %s has led to the
-    discovery of %s!" (Go^to^Research msg 1 + OK msg 0). The port posted
-    "granted free tech <name>" with topic=-1/star=-1 and the ui drain admits
-    only star>=0 || topic>=0 => NO MODAL EVER. THE PORT COMMENT "vendor event
-    text unrecovered" IS REFUTED — the text is in extracted/ascend00/help.txt.
-    PORT: freeTechGrantFor(owner, digStar=-1) posts topic 22 + event22 text +
-    star = the dig star.
-(2) THE FIRST-SHIP-READY NOTICE DID NOT EXIST. FUN_0x46cac runs at 0x46c96
-    after EVERY player completion (inside the 0x46c80 player gate): once-ever
-    latch on state dword +0x1d6e (test 0x46cb2, set 0xffffffff at 0x46cdf
-    AFTER the post), gate FUN_0x46cf0 returns -1 only when ALL FOUR ownership
-    dwords [rec+0x47]/+0x92/+0xdd/+0x128 (restree stride 0x4b => ROWS 0..3 =
-    Orbital Structures, Interplanetary Exploration, Tonklin Diary, Spacetime
-    Surfing — exactly the "generators, engines, and star lane drives" set
-    event21's own text names, restree.txt rows 0..3) carry bit 1<<race; posts
-    0x46cda topic 0x15 ebx=ecx=0 (help.txt 2935..2950, ONE button OK). PORT:
-    Campaign::maybePostFirstShipNotice from the player-only completion leg.
-(3) THE EVENTWIN BUTTON/GOTO LAW. Pump FUN_0x55ae8 arms edi = goto msg type
-    (0 = none; 0x55d9c test ebx,ebx / je skips it): topic 0 -> 0x14 (0x55bae)
-    RESEARCH; topic 22 -> 0x14 via 0x55d12 cmp ecx,0x16 WHOSE FLAGS SURVIVE
-    THE UNCONDITIONAL jmp 0x55d69 into je 0x55bae (an earlier read of this
-    iteration called this "no goto" — CORRECTED by re-reading the flag
-    fall-through, and the correction is self-consistent with help.txt: event22
-    HAS a Go^to^Research button, event21 has only OK); topic 21 falls through
-    to 0x55d69 with edi=0 = NO GOTO; topics 1/2/15/16/17/18 -> 0x11 PLANET;
-    23 -> 0xd; 25 -> 0x14. The port titled the left button "Go to Research"
-    for topic 0 ONLY and routed every other topic to the planet view — so a
-    topic-22 notice showed "Go to Planet" and a topic-21 notice a DEAD button
-    (star -1). PORT: ui/layout.h noticeButtons(topic)/noticeGoto(topic)
-    consumed by ui.cpp (the tRESEVENT wiring pin was reseated to grep the
-    layout.h home — the law moved, the assertion did not weaken).
-RING-POST CENSUS (all 19 call 0x55a60 sites, edx = topic): 390f7 0x19,
-39136 1, 393a4 0xf, 3a492 0xd, 3e763 0xb, 3e815 0x18, 3e9ee 0x17, 41c17 0x10,
-44823 2, 4612a 0x14, 46233 9, 46c8f 0, 46cda 0x15, 46f8e 0x16, 499e0 0x10,
-49cce 0x12, 4b8d3 0xc, 55ef7 0x13, 55fb6 0x13. PORTED TOPICS: 0, 1, 0x15,
-0x16. THE OTHER 11 TOPICS ARE AN UNPORTED-NOTICE ROW OF WORK, NOT PART OF
-D43 — named so the next session does not re-derive it. EVENT-RING ABI
-(0x55a60 post / 0x55ae8 pump): entry stride 10 at +0x475e (word topic, dword
-payload, dword aux), count +0x475a, cursor +0x475c, cap 0x20; guard
-ds:0x10ba4 == -1 DROPS every event (writer 0x2132b only when config string
-0x94f exists; game/ascend.cfg is 12 zero bytes, and the dword is 0 in 317/317
-saves -> events are LIVE in real play, so the port's silence was a port gap,
-not a vendor-quiet state). NAMED SEAMS: event22's race word uses the port's
-standing "player" placeholder (same seam as event00/event25 — the core holds
-no species roster) and its planet word is formatted from the dig star via
-colonisedOrbit() rather than a planet-record pointer; event21's help block is
-TWO blocks (text + newpage + text) joined with the '@' paragraph DSL into one
-modal instead of paging.

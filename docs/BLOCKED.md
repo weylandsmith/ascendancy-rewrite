@@ -420,3 +420,23 @@ Enforced statically by gate 3n/3n3.
   t439 pattern, new pid 1623906). Age is not an identifier — production has
   been up LONGER than any scratch display. There is no safe predicate
   variant of this command; PID only.
+
+## 2026-12-08 tSYS2-HOVER — CONCURRENT HERMES SESSION CLOBBERS docs/STATE.md
+MEASURED: while this iteration wrote STATE.md (14:42-14:44), a SECOND live
+hermes session (pgrep: `hermes chat --query-file work/r1/loop/prompt-581.txt`
+pid 3443027 started 09:43 AND a resumed session pid 3432356) committed
+0177b322 (14:38) and 07cc2fdb (14:46) and rewrote docs/STATE.md at 14:47:59
+from ITS OWN pre-rotation view — destroying this session's NEXT-ACTION
+rewrite and LANDED block, and re-introducing a LANDED block my rotation had
+already archived (the archive then held the block twice; deduped by hand,
+verify_rotation.py OK after removal).
+DEFAULT TO PROCEED UNDER: (1) write STATE.md and COMMIT IN THE SAME BREATH,
+then verify `git show HEAD:docs/STATE.md | grep <your LANDED id>` — if gone,
+re-apply and re-commit; (2) verify_rotation.py against a pre-rotation copy
+catches the double-move; the fix is deleting the byte-identical duplicate
+from docs/LANDED-ARCHIVE.md (archive is append-only but a duplicate is
+provably lossless to remove — diff the two copies first). ROOT FIX (not this
+iteration's task): the loop harness must not run two sessions on this repo
+concurrently — one prompt-581 run was still alive 5.5 h after start while
+another session was launched; whoever owns the harness should serialize
+launches or lock docs/STATE.md.
