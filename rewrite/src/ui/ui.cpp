@@ -263,9 +263,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // the order — the vendor opens on the ARM, not on order success),
     // cleared on Escape with the window.
     int designShipStar = -1;
-    // Selected tab message (windows.txt tab SENDMESSAGE; default WEAPONS 51
-    // — the vendor's opened-tab state is unrecovered, named seam).
-    int designTabMsg = ascend::ui::kShipDesignTabs[0].sendMessage;
+    // Selected tab message (windows.txt tab SENDMESSAGE). F9 (0x4dfb8 msg-1
+    // init) MEASURED: at open, if no gizmo is selected the window SELECTS
+    // CATEGORY 4 = GENERATOR = the ENERGY tab (msg 55) — the old "default
+    // WEAPONS 51, opened-tab unrecovered" seam is CLOSED by 0x4dfb8.
+    int designTabMsg = ascend::ui::kShipDesignTabs[5].sendMessage;  // ENERGY 55
+    // tSHIPYARD-3 THE SELECTED GIZMO (vendor [win+0xbb], F8/F9: byte 3 of the
+    // dword at [win+0xb8]). Writers: the rail select-change msg 0x1c01 arm
+    // 0x4ddaf (writes [win+0xbb] = the rail row's gizmo id when it CHANGES,
+    // then repaint) and the category selector 0x4e5e4 (resets to 0xff = none,
+    // then auto-selects the rail's FIRST row when the rail is non-empty).
+    // Reader: msg 4 place 0x4e42b `[ebp+0xb8]>>24` + the ghost paint 0x4e84e.
+    // -1 == 0xff none.
+    int designSelGizmo = -1;
+    // tSHIPYARD-3 THE CACHED HOVER CELL (vendor ds:0x6974, F9 click flow):
+    // msg 8 hover (0x4deb8) runs the pick 0x4d748 and CACHES the cell ordinal
+    // (-1 off-grid); the click arms (msg 4 0x4e3bb / msg 5 0x4e485) DO NOT
+    // RE-PICK — they gate on this cached value. Port mirrors that: MOUSEMOTION
+    // updates, the click arms read it.
+    int designHoverCell = -1;
     // True iff the CURRENT popup is the square-info popup (msg-50
     // indicator popups share the planetPopup vector but have NO buttons).
     bool planetSquarePopup = false;
@@ -949,13 +965,79 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // one level). The vendor binds a SHIP RECORD (0x39760 get/create on the
     // orbital cell); the port's ship record exists only after completion, so
     // the binding is the STAR (named seam: per-ship design state OQ-019).
+    auto designGizmos = [&]() {
+        std::vector<ag::Gizmo> gz;
+        for (int gi = 0; gi < camp.gizmoCount(); ++gi)
+            if (const auto* g = camp.gizmoAt(gi)) gz.push_back(*g);
+        return gz;
+    };
+    // 0x4e5e4 TAIL (F9): after a category change (or at open), reset the
+    // selection to NONE, then copy the rail's FIRST row into the selection
+    // when the rail is non-empty (`WORD [[win+0xc5]+0x8c7] != 0` ->
+    // `[win+0xbb] = 0x32f34(gizlist, 0)`).
+    auto designAutoSelect = [&]() {
+        designSelGizmo = -1;
+        const auto rows = ascend::ui::shipDesignRailRows(
+            designGizmos(), designTabMsg, camp.playerTechs());
+        if (!rows.empty()) designSelGizmo = rows.front();
+    };
     auto openShipDesign = [&](const char* why) {
         designShipStar = planetStar;
-        designTabMsg = ascend::ui::kShipDesignTabs[0].sendMessage;  // WEAPONS
+        // F9 (0x4dfb8 msg-1 init): opening with no gizmo selected SELECTS
+        // CATEGORY 4 = Generator = the ENERGY tab (msg 55); the selector
+        // 0x4e5e4 then auto-selects the rail's FIRST row when the rail is
+        // non-empty. The old "default WEAPONS 51, opened-tab unrecovered"
+        // seam is CLOSED by 0x4dfb8.
+        designTabMsg = ascend::ui::kShipDesignTabs[5].sendMessage;  // ENERGY 55
+        designSelGizmo = -1;
+        designHoverCell = -1;
         stack.push(kScreenShipDesign);
         screen = kScreenShipDesign;
         std::printf("ui ship-design open (%s) star %d\n", why, planetStar);
         std::fflush(stdout);
+        designAutoSelect();  // 0x4e5e4 auto-select first rail row (F9)
+    };
+    // tSHIPYARD-3 THE ORBITER RECORD THE WINDOW EDITS: the vendor binds a
+    // ship record (0x39760 get/create on the orbital cell); the port's
+    // binding is the STAR (tPLN2-5 named seam), so the record is the star's
+    // orbiter. -1 when the star has no orbiter (placement is then a no-op).
+    auto designOrbiterIdx = [&]() -> int {
+        const auto& orbs = camp.orbiters();
+        for (size_t i = 0; i < orbs.size(); ++i)
+            if (orbs[i].orbitStar == designShipStar) return int(i);
+        return -1;
+    };
+    // The hull class of the design under edit (vendor [design+0xa7]>>24; the
+    // port's ShipInTransit::hullClass). -1 with no orbiter -> grid inert.
+    auto designHullClass = [&]() -> int {
+        const int idx = designOrbiterIdx();
+        if (idx < 0) return -1;
+        return camp.orbiters()[size_t(idx)].hullClass;
+    };
+    // THE GRID HIT (msg 8 hover 0x4deb8 -> pick 0x4d748, F3/F6/F7). The
+    // handler's click coords are ABSOLUTE (msg 4 clips ebx against the
+    // manifest x0/x1 at [win+8]/[win+0x10] before calling), and the pick's
+    // origins 0x94/0x16f are absolute too — the 55 cell centres land inside
+    // the manifest rect 7,114..476,472 at X 43..439, Y 166..454. The msg-4
+    // rect clip is applied here (0x4e3c6..0x4e3e8); the pick itself has no
+    // rect test.
+    auto designGridHit = [&](Pt p) -> int {
+        const int hc = designHullClass();
+        if (hc < 0) return -1;
+        const auto& r = ascend::ui::kShipDesignPanel;
+        if (p.x < r.x0 || p.x > r.x1 || p.y < r.y0 || p.y > r.y1) return -1;
+        return ascend::ui::hullGridPick(hc, p.x, p.y);
+    };
+    // THE RAIL ROW HIT: GIZLIST rect 485,86..632,471 (windows.txt), six
+    // 46-px bands at pitch 64 from y=89 (t253 witness census, tPLN2-5). The
+    // row index is (y-89)/64 clamped to the visible count; -1 outside.
+    auto designRailRowHit = [&](Pt p) -> int {
+        if (p.x < ascend::ui::kGizListX || p.x > 632) return -1;
+        const int y = p.y - ascend::ui::kGizListTop;
+        if (y < 0) return -1;
+        const int row = y / ascend::ui::kGizListPitch;
+        if (row >= ascend::ui::kGizListRowsVisible) return -1;
+        return row;
     };
 
     while (!quit) {
@@ -1121,6 +1203,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     if (h != projectHover) projectHover = h;
                 } else if (projectHover != -1) {
                     projectHover = -1;
+                }
+                if (screen == kScreenShipDesign) {
+                    // tSHIPYARD-3 MSG-8 HOVER (0x4deb8): the pick runs on
+                    // HOVER and its result is CACHED in ds:0x6974; the click
+                    // arms read the cache, they do NOT re-pick (0x4e3bb /
+                    // 0x4e485 read ds:0x6974 directly, F9). Mirror that: the
+                    // motion leg caches, the click legs read designHoverCell.
+                    const int c = designGridHit(Pt{ev.motion.x, ev.motion.y});
+                    if (c != designHoverCell) designHoverCell = c;
                 }
                 // tPF-10 RESEARCH HOVER WORD (vendor 0x47478 VERBATIM,
                 // docs/re/_wip_tPF10.md P1/P2): word[win+0x9db] is a HOVER
@@ -1377,34 +1468,75 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // init-if-null [win+0xab] = static design object
                             // 0x784d4). The port's binding is the STAR
                             // (tPLN2-5 named seam), so the record cycled is
-                            // the star's orbiter.
-                            const auto& orbs = camp.orbiters();
-                            int idx = -1;
-                            for (size_t i = 0; i < orbs.size(); ++i)
-                                if (orbs[i].orbitStar == designShipStar) {
-                                    idx = int(i);
-                                    break;
-                                }
+                            // the star's orbiter. tSHIPYARD-3 F10: the cycle
+                            // now carries the design's FILLED count so the
+                            // redesign refuse (0x497da new_cap < filled) can
+                            // fire, and a successful change COMPACTS the
+                            // occupied slots (0x497ec sweep).
+                            const int idx = designOrbiterIdx();
                             if (idx >= 0) {
-                                const int cur = orbs[size_t(idx)].hullClass;
+                                const int cur =
+                                    camp.orbiters()[size_t(idx)].hullClass;
+                                const int filled =
+                                    camp.orbiters()[size_t(idx)].designFilled;
                                 const int nxt = ascend::ui::hullCycleNext(
-                                    cur, largeOn, enormOn, /*filled=*/0);
+                                    cur, largeOn, enormOn, filled);
                                 if (nxt != cur &&
                                     camp.setOrbiterHullClass(size_t(idx),
                                                              nxt)) {
                                     std::printf(
                                         "ui ship-design hull cycle %d -> %d "
-                                        "(large %d enormous %d)\n",
-                                        cur, nxt, int(largeOn), int(enormOn));
+                                        "(large %d enormous %d filled %d)\n",
+                                        cur, nxt, int(largeOn), int(enormOn),
+                                        filled);
                                     std::fflush(stdout);
                                 }
                             }
                         } else {
+                            // CATEGORY SELECT 0x4e5e4: set the category, then
+                            // reset the selection and auto-select the rail's
+                            // FIRST row when the rail is non-empty (F9).
                             designTabMsg = tab->sendMessage;
+                            designAutoSelect();
                             std::printf("ui ship-design tab %s (%d)\n",
                                         tab->name, tab->sendMessage);
                             std::fflush(stdout);
                         }
+                    } else if (const int row = designRailRowHit(p); row >= 0) {
+                        // THE RAIL ROW CLICK (msg 0x1c02 arm 0x4dde5 + the
+                        // select-change 0x1c01/0x4ddaf that the rail window
+                        // sends alongside it): the selected gizmo becomes the
+                        // row's gizmo id ([win+0xbb] = [gizlist+idx*8+0xcb],
+                        // accessor 0x32f34) and the window repaints.
+                        const auto rows = ascend::ui::shipDesignRailRows(
+                            designGizmos(), designTabMsg, camp.playerTechs());
+                        if (row < int(rows.size()) &&
+                            designSelGizmo != rows[size_t(row)]) {
+                            designSelGizmo = rows[size_t(row)];
+                            std::printf("ui ship-design select gizmo %d (%s)\n",
+                                        designSelGizmo,
+                                        camp.gizmoAt(designSelGizmo)
+                                            ? camp.gizmoAt(designSelGizmo)
+                                                  ->name.c_str()
+                                            : "?");
+                            std::fflush(stdout);
+                        }
+                    } else if (designHoverCell >= 0 && designSelGizmo >= 0) {
+                        // LEFT-CLICK PLACE (msg 4 arm 0x4e3bb -> 0x49698):
+                        // gates on the CACHED hover cell (ds:0x6974, set by
+                        // the msg-8 pick — the click does NOT re-pick) and on
+                        // a selected gizmo ([win+0xb8]>>24). The write and its
+                        // refuses are campaign-side (placeDesignGizmo).
+                        const int cell = designHoverCell;
+                        const int idx = designOrbiterIdx();
+                        if (idx >= 0 && camp.placeDesignGizmo(
+                                            size_t(idx), cell, designSelGizmo))
+                            std::printf("ui ship-design place gizmo %d cell %d\n",
+                                        designSelGizmo, cell);
+                        else
+                            std::printf("ui ship-design place refused cell %d\n",
+                                        cell);
+                        std::fflush(stdout);
                     }
                 } else {
                 // t388: the rail is the screen switch. railButtonForScreen
@@ -2376,6 +2508,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     }
                 }
                 }  // t409 end: !abilityOpen left-click chain
+            } else if (ev.type == SDL_MOUSEBUTTONDOWN &&
+                       ev.button.button == SDL_BUTTON_RIGHT &&
+                       screen == kScreenShipDesign) {
+                // tSHIPYARD-3 RIGHT-CLICK REMOVE (msg 5 arm 0x4e485 ->
+                // 0x496e4): same gates as place minus the gizmo requirement —
+                // the REMOVE reads only the cached cell ds:0x6974 (the msg-8
+                // hover pick; the click itself does NOT re-pick); it clears
+                // the slot to 0xff and decrements filled iff non-empty
+                // (campaign removeDesignGizmo). Silent on an empty cell, like
+                // the vendor's no-op return.
+                const int cell = designHoverCell;
+                const int idx = designOrbiterIdx();
+                if (cell >= 0 && idx >= 0 &&
+                    camp.removeDesignGizmo(size_t(idx), cell)) {
+                    std::printf("ui ship-design remove cell %d\n", cell);
+                    std::fflush(stdout);
+                }
             } else if (ev.type == SDL_MOUSEBUTTONDOWN &&
                        ev.button.button == SDL_BUTTON_RIGHT &&
                        screen == kScreenFleet) {
@@ -5677,12 +5826,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     if (tb.sendMessage == designTabMsg)
                         SDL_RenderDrawRect(ren, &tr);  // selection box
                 }
-                // GIZLIST rows for the selected tab (t264 category law).
-                std::vector<ascend::game::Gizmo> gizmos;
-                for (int gi = 0; gi < camp.gizmoCount(); ++gi)
-                    if (const auto* g = camp.gizmoAt(gi)) gizmos.push_back(*g);
-                const auto rows = ascend::ui::shipDesignGizmoRows(
-                    gizmos, designTabMsg);
+                // GIZLIST rows for the selected tab (t264 category law +
+                // tSHIPYARD-3 F9 research gate 0x4dcb4: the rail lists ONLY
+                // research-owned gizmos of the category — entry[+0x3]==0xff or
+                // the owner bit on restree row entry[+0x3]). The selected row
+                // carries a box (the vendor paints the selection into the
+                // rail window; the port has no rail art, so the box marks it
+                // — same posture as the tab selection box above).
+                const auto rows = ascend::ui::shipDesignRailRows(
+                    designGizmos(), designTabMsg, camp.playerTechs());
                 for (int r = 0; r < int(rows.size()) &&
                                 r < kGizListRowsVisible; ++r) {
                     const auto* g = camp.gizmoAt(rows[size_t(r)]);
@@ -5690,8 +5842,54 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     std::string nm = g->name;
                     for (auto& c : nm)
                         if (c == '^') c = ' ';  // loader display law
-                    txt.draw(ren, kGizListX, kGizListTop + r * kGizListPitch,
-                             nm, false, kText);
+                    const int ry = kGizListTop + r * kGizListPitch;
+                    txt.draw(ren, kGizListX, ry, nm, false, kText);
+                    if (rows[size_t(r)] == designSelGizmo) {
+                        SDL_Rect sr{kGizListX - 3, ry - 3, 150, 20};
+                        SDL_SetRenderDrawColor(ren, kLane.r, kLane.g,
+                                               kLane.b, 255);
+                        SDL_RenderDrawRect(ren, &sr);
+                    }
+                }
+                // THE HULL GRID (tSHIPYARD-3): every VALID cell of the
+                // hull's silhouette (kHullGridMask) draws at its measured
+                // centre (0x4e7e4/0x4e7ed +0x12/+0x24 column advance); an
+                // OCCUPIED slot draws the gizmo's row number where the vendor
+                // blits the gizmo sprite (the icon art record index is still
+                // the tPLN2-5 named seam — text stands in, same posture as
+                // the rail rows). The hover cell gets a box (the vendor's
+                // ghost paint 0x4e84e draws the SELECTED gizmo at the cached
+                // pick cell; a text-box stands in for the ghost).
+                if (const int oi = designOrbiterIdx(); oi >= 0) {
+                    const auto& orb = camp.orbiters()[size_t(oi)];
+                    const int hc = orb.hullClass;
+                    int cell = 0;
+                    for (int row = 0; row < kHullGridRows; ++row)
+                        for (int bit = 0; bit < kHullGridWidth[row]; ++bit) {
+                            if (((kHullGridMask[hc][row] >> bit) & 1) == 0)
+                                continue;
+                            const Pt c =
+                                ascend::ui::hullGridCellCentre(hc, row, bit);
+                            SDL_SetRenderDrawColor(ren, 120, 120, 120, 255);
+                            SDL_Rect cr{c.x - 2, c.y - 2, 5, 5};
+                            SDL_RenderFillRect(ren, &cr);
+                            if (cell < 25 &&
+                                orb.designSlots[size_t(cell)] !=
+                                    ascend::ui::kHullSlotEmpty) {
+                                const int gid = orb.designSlots[size_t(cell)];
+                                std::string nm =
+                                    "g" + std::to_string(gid);
+                                txt.draw(ren, c.x - 6, c.y - 5, nm, false,
+                                         kText);
+                            }
+                            if (cell == designHoverCell) {
+                                SDL_Rect hr{c.x - 8, c.y - 8, 17, 17};
+                                SDL_SetRenderDrawColor(ren, kLane.r, kLane.g,
+                                                       kLane.b, 255);
+                                SDL_RenderDrawRect(ren, &hr);
+                            }
+                            ++cell;
+                        }
                 }
             } else {
                 txt.draw(ren, interior.x0 + 8, interior.y0 + 8,

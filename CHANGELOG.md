@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-09
+- The ship design screen now lets you actually build the ship: click a module
+  in the list to select it, then click a cell on the hull to bolt it on, and
+  right-click a placed module to remove it. Only cells inside your hull's
+  silhouette take modules (Small 5, Medium 10, Large 15, Enormous 25), the
+  list shows only modules your research has unlocked, the screen opens on the
+  ENERGY tab like the original, and changing hull size keeps your modules —
+  compacting them into the new hull, or refusing the change when the smaller
+  hull cannot hold them all
 - Pressing HULL on the ship design screen now changes the ship's hull size. It
   steps to the next size up — Small, Medium, Large, Enormous, then back to
   Small — skipping any size your research has not unlocked yet (Large needs

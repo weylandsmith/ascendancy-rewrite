@@ -7,6 +7,7 @@
 // (docs/re/combat.md S2d..S2i: deterministic volley, two-layer clamped
 // absorb); aggregate-model caveats in S2i.
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <random>
 #include <string>
@@ -193,6 +194,22 @@ struct ShipInTransit {
     // ps.pendingCell (the cell the order took). Paint-side datum like
     // birthTurn/hullClass; -1 = no cell (pre-tPLN2-3 records).
     int orbitCell = -1;
+    // tSHIPYARD-3 DESIGN SLOTS (docs/re/_wip_tSHIPYARD3.md F2/F10): the
+    // vendor's design record carries its gizmos at [design+0xab] with STRIDE
+    // 7 (0x496a3 `lea edx,[ebx*8]; sub edx,ebx` = 7*idx — 25 slots x 7 = the
+    // 175 bytes up to the cap field +0x15a), slot byte 0 = the GIZMO RECORD
+    // INDEX (the paint bounds it < 0x4c = 76 = gizmos.txt rows, 0x4e8cb),
+    // 0xff = empty. The cell INDEX is the row-major ordinal among the hull
+    // silhouette's VALID cells (pick 0x4d748 popcount law, cross-checked
+    // 55/55 against the paint lattice by scripts/tSHIPYARD3_picklaw.py).
+    // The port models ONLY slot byte 0 (the gizmo id) + the filled counter
+    // [rec+0x15e]; the remaining 6 stride bytes are the vendor's per-slot
+    // stats OQ-019 owns and stays open. Init all-empty.
+    std::array<uint8_t, 25> designSlots{{
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff}};
+    int designFilled = 0;  // vendor [design+0x15e]
 };
 
 struct CampaignEvent {
@@ -683,7 +700,56 @@ public:
     // class already vetted by ui::hullCycleNext. false = bad index.
     bool setOrbiterHullClass(size_t idx, int hullClass) {
         if (idx >= orbiters_.size()) return false;
-        orbiters_[idx].hullClass = hullClass;
+        // tSHIPYARD-3 F10: the vendor's HULL button does NOT simply rewrite
+        // the class byte — it runs REDESIGN 0x497a8, which REFUSES (returns
+        // 0) when the new hull's cap is below the design's filled count
+        // (0x497da `cmp edx,ebx / jl refuse`), and on success SWEEPS the
+        // occupied slots down to indices 0..filled-1 in order (0x497ec..
+        // 0x4981f: remove(esi)+place(edi,gizmo) per occupied old slot, the
+        // remove-then-place pair keeping [rec+0x15e] invariant). Port: same
+        // refuse test against the cap law {5,10,15,25} (ships.md S18), same
+        // compaction. hullCycleNext already applies the cap test, so this is
+        // the belt-and-braces record-side law.
+        auto& o = orbiters_[idx];
+        static const int kCap[4] = {5, 10, 15, 25};  // 0x6842 u16 stride 2
+        if (hullClass < 0 || hullClass >= 4) return false;
+        if (kCap[hullClass] < o.designFilled) return false;  // 0x497da refuse
+        // 0x497ec sweep: compact occupied slots to low indices, in order.
+        int w = 0;
+        for (int r = 0; r < 25; ++r)
+            if (o.designSlots[size_t(r)] != 0xff)
+                o.designSlots[size_t(w++)] = o.designSlots[size_t(r)];
+        for (; w < 25; ++w) o.designSlots[size_t(w)] = 0xff;
+        o.hullClass = hullClass;
+        return true;
+    }
+    // tSHIPYARD-3 PLACE (0x49698 verbatim, docs/re/_wip_tSHIPYARD3.md F2):
+    //   refuse iff ordinal > cap (0x4969b jg — idx==cap is ADMITTED, the
+    //   ships.md phantom-slot off-by-one); refuse iff the SAME gizmo id is
+    //   already in that slot (0x496b4; duplicates ACROSS slots are LEGAL —
+    //   live rows carry 1d 1d / 47 47 / 49 49, ships.md S18); filled++ ONLY
+    //   when the slot was empty 0xff (0x496b8). Slot byte = gizmo id.
+    bool placeDesignGizmo(size_t idx, int cell, int gizmoId) {
+        if (idx >= orbiters_.size()) return false;
+        static const int kCap[4] = {5, 10, 15, 25};
+        auto& o = orbiters_[idx];
+        if (cell < 0 || cell > kCap[o.hullClass]) return false;  // 0x4969b
+        if (cell >= 25) return false;  // the port's slot array bound
+        auto& slot = o.designSlots[size_t(cell)];
+        if (int(slot) == gizmoId) return false;  // 0x496b4 same-id refuse
+        if (slot == 0xff) ++o.designFilled;      // 0x496b8
+        slot = uint8_t(gizmoId & 0xff);
+        return true;
+    }
+    // tSHIPYARD-3 REMOVE (0x496e4 verbatim): clear the slot to 0xff and
+    // decrement filled IFF it was non-empty; refuse (false) on an empty slot.
+    bool removeDesignGizmo(size_t idx, int cell) {
+        if (idx >= orbiters_.size()) return false;
+        if (cell < 0 || cell >= 25) return false;
+        auto& slot = orbiters_[idx].designSlots[size_t(cell)];
+        if (slot == 0xff) return false;  // 0x496f5
+        --orbiters_[idx].designFilled;   // 0x496f7
+        slot = 0xff;                     // 0x496fd
         return true;
     }
     void setOrbitersForTest(std::vector<ShipInTransit> v) {

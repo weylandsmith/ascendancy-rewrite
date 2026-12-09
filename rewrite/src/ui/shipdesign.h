@@ -86,6 +86,16 @@ inline constexpr int kGizListX = 485;       // windows.txt GIZLIST X0
 // gizmoListForTab). Empty for HULL (50) / non-tabs.
 std::vector<int> shipDesignGizmoRows(const std::vector<ascend::game::Gizmo>& gizmos,
                                      int sendMessage);
+// THE RAIL LIST IS RESEARCH-GATED (tSHIPYARD-3 F9, 0x4dcb4 called from the
+// category selector 0x4e5e4): it walks the runtime gizmo table and lists an
+// entry iff entry[+0x0] == the selected CATEGORY **AND** (entry[+0x3] == 0xff
+// **OR** restree row entry[+0x3] carries the owner's bit at byte +3 — the
+// OQ-013 ownership byte, which the port models as requiresAvailable /
+// techRowOwnedFor). Placement itself (0x49698) has NO research gate:
+// availability is enforced at the RAIL, never at the slot.
+std::vector<int> shipDesignRailRows(const std::vector<ascend::game::Gizmo>& gizmos,
+                                    int sendMessage,
+                                    const std::vector<bool>& ownedTech);
 // Rows visible in the window: the t253 DEFENSES witness (6 gizmos, category
 // count 6 per t264) fills SIX bands 89..473 at pitch 64 — so the window shows
 // six rows and the 7th+ need the scroll arrows (SEAM: the GIZLIST arrow rects
@@ -147,5 +157,97 @@ inline constexpr int kHullGateRowEnormous = 31;   // 'Large^Scale^Construction'
 // bound and spins on states the game itself never reaches).
 int hullCycleNext(int current, bool largeUnlocked, bool enormousUnlocked,
                   int filled = 0);
+
+// ---- THE HULL GRID (tSHIPYARD-3, D44 ship-builder "no way to place modules
+// on the ship"). Law docs/re/_wip_tSHIPYARD3.md F3..F7, all read from the
+// SHIPDESSCREEN handler 0x4dd50 with the recursive-descent disassembler:
+//
+// THE LATTICE (pick 0x4d748 msg 8 + repaint 0x4e6f8, cross-checked 55/55 by
+// scripts/tSHIPYARD3_picklaw.py): 14 rows (0x4d7e2 `cmp edx,0xe` / 0x4e7c4
+// `cmp esi,0xe`), per-row LEFT/WIDTH tables (obj1 intra 0x684c/0x685c,
+// file 0x893fc/0x8940c, identical in RAM in 4141/4141 saves):
+//   LEFT  = {0,0,1,2,3,4,5,5,4,3,2,1,2,3}
+//   WIDTH = {2,3,3,3,3,3,3,4,5,5,5,5,3,1}
+// and a per-hull-class per-row MASK byte at obj1 BSS intra 0x764cc
+// (MASK[class + 4*row]); valid cell (row, bit c) iff bit c of that byte is
+// set, c < WIDTH[row]. THE MASK IS THE HULL SILHOUETTE: the popcount of each
+// class's masked bits over the 14 rows is EXACTLY the cap law {5,10,15,25}
+// (tSHIPYARD3_grid.py, 4141 saves, one distinct mask across the corpus) —
+// independent confirmation of ships.md S18's cap table.
+// Cell centre (the pick's hit-diamond centre == the paint's sprite origin,
+// 0x4e7e4/0x4e7ed + the +0x12/+0x24 per-column advance, F7). AXIS
+// ASSIGNMENT (F6 correction, settled by the msg-4 rect test 0x4e3c6 bounds
+// ebx against [win+8]/[win+0x10] = x0/x1 and the handler prologue 0x4dd56
+// stores ebx at [esp+4], ecx at [esp], and msg 8 calls the pick with
+// edx=[esp]=Y, eax=[esp+4]=X): the pick's 18-pitch axis (origin 0x94) is
+// SCREEN Y, its 36-pitch axis (origin 0x16f) is SCREEN X:
+//   SCREEN X = 0x193 + 36*(LEFT[row] + c - row)     (36-pitch)
+//   SCREEN Y = 0xa6  + 18*(LEFT[row] + c + row)     (18-pitch)
+// All 55 valid cells land inside the SHIPDESSCREEN manifest rect
+// 7,114..476,472 (X 43..439, Y 166..454): the grid runs from the panel's
+// bottom-left corner (row 13 at 43,454) up to its top-right (row 0 near
+// 403,166), matching the t253 witness work/screens/t253/design2_defenses.png.
+// THE CELL INDEX the vendor writes is the ROW-MAJOR ORDINAL AMONG VALID CELLS
+// (pick 0x4d83a..0x4d8bf popcount sum, seed ebx=-1 and the clicked bit
+// INCLUSIVE; paint 0x4e934 increments its slot counter only on DRAWN cells —
+// the two agree by construction, 55/55 in the script).
+// THE SLOT WRITE (msg 4 arm 0x4e3bb -> 0x49698, F2): slot byte =
+// design + 0xab + 7*ordinal (0x496a3 `lea edx,[ebx*8]; sub edx,ebx` = 7x —
+// 25 slots x 7 = the 175 bytes up to the cap field +0x15a). Refuse iff
+// ordinal > cap (0x4969b, idx==cap ADMITTED — the ships.md phantom slot) or
+// the SAME gizmo id is already in that slot (0x496b4); filled[+0x15e]++ only
+// when the slot was empty 0xff (0x496b8). Slot byte 0 == gizmo record index,
+// 0xff == empty; the paint refuses ids >= 0x4c = 76 = gizmos.txt's row count
+// (0x4e8cb `cmp bh,0x4c` else error 0x2a428) — the slot byte IS the gizmo id.
+// RIGHT-CLICK REMOVE (msg 5 arm 0x4e485 -> 0x496e4): same pick result in
+// ds:0x6974, clears the slot (0xff) and decrements filled iff it was non-empty.
+inline constexpr int kHullGridRows = 14;  // 0x4d7e2 / 0x4e7c4
+inline constexpr int kHullGridLeft[kHullGridRows] = {0, 0, 1, 2, 3, 4, 5,
+                                                     5, 4, 3, 2, 1, 2, 3};
+inline constexpr int kHullGridWidth[kHullGridRows] = {2, 3, 3, 3, 3, 3, 3, 4,
+                                                      5, 5, 5, 5, 3, 1};
+// MASK[class][row] (bit c = column LEFT[row]+c). MEASURED from obj1 BSS
+// B+0x82bb0+0x764cc in 4141 banked saves — ONE distinct value across the
+// corpus (scripts/tSHIPYARD3_grid.py), popcounts {5,10,15,25} == the cap law.
+// The Enormous hull's mask still leaves envelope cells unusable (e.g. row 1
+// bit 0 and bit 2 clear at class 3): the silhouette is the MASK, not the
+// LEFT/WIDTH envelope.
+inline constexpr int kHullGridMask[kHullClassCount][kHullGridRows] = {
+    {0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x08,
+     0x00, 0x00, 0x02, 0x00, 0x00, 0x01},
+    {0x01, 0x00, 0x01, 0x04, 0x00, 0x04, 0x00, 0x02,
+     0x04, 0x08, 0x08, 0x08, 0x00, 0x01},
+    {0x01, 0x02, 0x02, 0x04, 0x04, 0x00, 0x01, 0x01,
+     0x09, 0x02, 0x09, 0x04, 0x01, 0x01},
+    {0x03, 0x02, 0x05, 0x02, 0x05, 0x02, 0x05, 0x0a,
+     0x0a, 0x15, 0x0a, 0x15, 0x02, 0x01},
+};
+inline constexpr int kHullSlotBytes = 7;   // 0x496a3 lea*8/sub = 7 (F2)
+inline constexpr int kHullSlotEmpty = 0xff;
+inline constexpr int kGizmoCountMax = 0x4c;  // 0x4e8cb paint bound == gizmos.txt rows
+
+// Cell centre for (class,row,bit) — the paint origin AND the pick's
+// hit-diamond centre (F7, 55/55 cross-checked; axes per the F6 AXIS
+// ASSIGNMENT above: SCREEN X = 0x193 + 36*(L+c-row), SCREEN Y = 0xa6 +
+// 18*(L+c+row)).
+inline Pt hullGridCellCentre(int hullClass, int row, int bit) {
+    const int l = kHullGridLeft[row];
+    return Pt{0x193 + 36 * (l + bit - row), 0xa6 + 18 * (l + bit + row)};
+}
+
+// THE PICK 0x4d748 verbatim: screen point -> cell ordinal, or -1. Signed
+// truncating division exactly as the two idiv pairs do it. `outRow/outBit`
+// optional (the paint needs them to draw; the place path needs only the
+// ordinal). Clip to the window rect is the CALLER's job (0x4e3c6..0x4e3e8
+// does it before calling; the pick itself has no rect test).
+int hullGridPick(int hullClass, int x, int y, int* outRow = nullptr,
+                 int* outBit = nullptr);
+
+// Valid-cell test (the mask gate alone; used by the painter).
+inline bool hullGridCellValid(int hullClass, int row, int bit) {
+    return row >= 0 && row < kHullGridRows && bit >= 0 &&
+           bit < kHullGridWidth[row] &&
+           ((kHullGridMask[hullClass][row] >> bit) & 1) != 0;
+}
 
 }  // namespace ascend::ui

@@ -55,7 +55,10 @@ TEST(shipbuilder_wiring_sites_t5) {
     // the windows.txt panel rect constant and the t264-pinned tab->category
     // gizmo list.
     CHECK(ui.find("kShipDesignPanel") != std::string::npos);
-    CHECK(ui.find("shipDesignGizmoRows") != std::string::npos);
+    // tSHIPYARD-3: the rail now draws through shipDesignRailRows, which IS
+    // shipDesignGizmoRows filtered by the 0x4dcb4 research gate — the t264
+    // tab->category pin lives inside it (hudlayout gizmoListForTab).
+    CHECK(ui.find("shipDesignRailRows") != std::string::npos);
     // 5. The tab press re-fills the GIZLIST (t253 live: tab press repaints
     // the GIZLIST region).
     CHECK(ui.find("designTabMsg = tab->sendMessage;") != std::string::npos);
