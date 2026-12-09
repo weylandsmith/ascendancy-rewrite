@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -46,6 +47,61 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2HOVERPORT 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP SHIPPED: THE
+SYSTEM SCREEN NOW SPEAKS THE VENDOR'S OWN HOVER TEXT — LAW CLOSED AT
+MEASUREMENT tSYS2HOVER THE SAME DAY; THIS ITERATION PORTED IT; SUITE
+848->851, MUTATION 3/3, GATE GREEN).
+  SITTING CHECK FIRST: live-timeline.jsonl tail 120 MB = 5063 obs rows ALL
+turn 1086 (wall 01:48..15:31), ZERO USER: lines, zero turn transitions — NO
+new sitting, r1_t85g_sitting.py not owed, assignment stood.
+  PORT (rewrite/src/ui/sysview.{h,cpp} + ui.cpp): sysHoverHit = the vendor
+0x1a3b8 backward-iteration law mapped onto the port paint order (reverse
+paint = planets > sun > lanes, 0x1a3da topmost-wins); PLANET hit = the DRAWN
+sprite bbox (blitShapeScaleF dst law, scale sysFieldSpriteScale(zs),
+INCLUSIVE ends per 0x1a44c..0x1a4e3), no-sprite fallback = the DECLARED
+radius-9 circle (kind-5 arm of the OTHER hover lists, F7 — declared, never
+cited); SUN = the drawn 12-px glow disc as a 25x25 box; LANE = +-4 px band on
+the dropline SEGMENT (SEAM H1: the vendor bbox scale constant sits at image
+offset 0x3a5, BELOW the restored obj0 base 0x14bb0 — unreadable offline, the
+4 px is NAMED not measured). sysHoverText = static.txt ids 3/4/5/8/9/10
+verbatim: 'Sun <star>' ink 0xf3 / 'Planet <name>' + line2 'Owned by <race>'
+ONLY when owned (0x1db76 je-tail = the Highbeam II witness) ink 0x13 (the
+census race-0 value of 0x13+4*T18, t9M) / 'Star Lane' + ' to <far star>'
+ONLY when starSelectableBy(far, player) — the 0x1dd9a gate reads the
+ENDPOINT STAR's +0x17 twin = the OQ-026 starSelVis_ map, NOT the lane mask
+(this mapping is the one [inferred] step in the law; the gate FIELD is cited,
+its port twin is inferred) / no hover = NO text (0x1d984 jmp). SEAM H4
+honoured: 'Red Link' NEVER emitted (no port lane-red field). SEAM H2
+honoured: ships draw nothing (OQ-019 name gap). WIRING: SDL_MOUSEMOTION in
+kBatModeWnd re-hits EVERY event (vendor 0x1bb1a re-runs the builder per msg),
+change-only printf 'ui sysview hover <kind>'; drawn at kSysHoverTextAnchor =
+(kBatModeWnd.x1-200, y1-30) = (265,442) FIXED, line 2 +kPopupLinePitch,
+left-aligned, NO frame (F8); ink via chromePaletteArgb (0xf3 white / 0x13
+green). The invented '[yours]/[other]/[neutral]' star line at (x0+6,y1-34) is
+REMOVED (F8: no vendor counterpart at that anchor). LaneDrop gained lane/
+farStar fields for the appendage. RESET to None on every entry into state 16.
+  PINS: sysview_hover_text/_hit/_wiring_tsys2hover (string law incl the
+unowned no-line2 case + never-'Red Link', visibility gate both arms, ink law,
+inclusive bbox corners, topmost-wins overlap, segment-not-line lane band,
+anchor constants, wiring order + the removed line's absence). MUTATION 3/3
+CAUGHT: lane-gate->true kills the bare-'Star Lane' arm; owned-always kills
+the 2 unowned checks; forward iteration kills topmost-wins. Suite 851/0,
+zero warnings, gate green (GATE_EXIT=0), ledger audits OK.
+  WIRING-PIN COLLATERAL (a LESSON worth keeping): two EXISTING substring-
+window wiring pins broke on the new ui.cpp insertions — starclick_wiring's
+700-char window (the entry-reset line pushed its `else` to offset 753;
+widened to 800, reason noted in the test) and rowclick_wiring's
+FIRST-OCCURRENCE anchor 'const auto dots = systemOrbits(camp, selected,'
+(my motion-leg copy shadowed it; renamed the local hdots). RULE: before
+adding a ui.cpp call site whose text could match a pinned anchor string,
+grep the tests for the anchor, or name the local differently.
+  LEDGER: the OQ-SYSSCR hover paragraph updated from 'PORT NOT SHIPPED' to
+PORTED with the seams that REMAIN open (H1 band width, H2 ship text, H4 lane
+red flag, lane CLICK targets -> queue row tSYS2-LANES). CHANGELOG: two
+player-terms lines under 2026-12-08. NEXT: tABIL-USE-2 (the ability charging
+correction — a user defect AND a wrong close standing in the ledger).
 
 LANDED tSYS2HOVER-LAW 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP: THE VENDOR
 LAW IS CLOSED AT MEASUREMENT; THE PORT IS THE REMAINING HALF — ROW STAYS OPEN).

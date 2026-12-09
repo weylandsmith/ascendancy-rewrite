@@ -1482,6 +1482,41 @@ record-side effects (re-init at the new class, hull-name re-copy, the
 HULL tile's class READOUT is unmeasured. Also NEW for this row: restree.txt
 row k is FILE LINE 3+k (count line + blank line; row 19 = line 22, row 31 =
 line 34) — an off-by-two that bit the pin test on first run.
+tSHIPYARD-3 NOTE 2026-12-09 (zero capture; recursive-descent walk + 4141-save
+runtime witness + 55/55 pick/paint cross-check; docs/re/_wip_tSHIPYARD3.md
+F1..F11) — THE HULL GRID IS CLOSED AT MEASUREMENT AND PORTED. THE LATTICE:
+pick 0x4d748 (msg 8 hover) + paint 0x4e6f8 are exact inverses — 14 rows,
+LEFT {0,0,1,2,3,4,5,5,4,3,2,1,2,3} / WIDTH {2,3,3,3,3,3,3,4,5,5,5,5,3,1}
+(obj1 intra 0x684c/0x685c, identical in RAM in 4141/4141 saves), silhouette
+MASK[class+4*row] at obj1 BSS 0x764cc (ONE distinct value across the corpus),
+cell (row,bit c) valid iff bit c set; MASK popcounts {5,10,15,25} == the S18
+cap law INDEPENDENTLY. Cell centre SCREEN X = 0x193+36*(L+c-row), Y =
+0xa6+18*(L+c+row) (axis assignment settled by the msg-4 rect clip 0x4e3c6
+against the manifest x0/x1 — the swapped pairing puts cells outside the
+window rect); the cell INDEX is the row-major ordinal among valid cells
+(pick popcount seed -1 0x4d83a == paint slot counter 0x4e934, 55/55).
+PLACE 0x49698: slot = design+0xab+7*idx (stride 7), refuse iff idx>cap (idx==
+cap ADMITTED — the S18 phantom slot), refuse same-id-same-slot (0x496b4),
+filled++ only empty->occupied; REMOVE 0x496e4 inverse. REDESIGN 0x497a8:
+refuse iff new_cap < filled (EQUAL admits), else order-preserving compaction
+of occupied slots to 0..filled-1. THE RAIL (0x4dcb4) lists category rows
+gated by resReq==0xff OR owned restree row — availability is enforced at the
+RAIL, placement itself has NO research gate. OPEN STATE 0x4dfb8: the window
+OPENS ON CATEGORY 4 (ENERGY tab 55), REFUTING the tPLN2-5 'default WEAPONS'
+named seam; the category selector auto-selects the rail's first row when
+non-empty. CLICK FLOW: hover (msg 8) caches the pick in ds:0x6974, the click
+arms (0x4e3bb place / 0x4e485 remove) READ THE CACHE and do not re-pick; the
+selected gizmo is byte 3 of [win+0xb8] written by the rail's 0x1c01 arm.
+PORTED: shipdesign.{h,cpp} kHullGrid* tables + hullGridPick/CellCentre +
+shipDesignRailRows; campaign ShipInTransit designSlots[25]+designFilled +
+place/remove/redesign-sweep verbatim; ui.cpp open-on-ENERGY + rail select +
+hover cache + place/remove click arms + grid paint. pins
+rewrite/tests/test_hullgrid_tshipyard3.cpp (5 tests), suite 877/0. ROW STAYS
+OPEN (strict-close): the slot stride bytes 1..6 (per-slot stats) are still
+unmodelled; designSlots are NOT serialised (save/load of the design model is
+OQ-019's own residue); the per-slot gizmo ICON art record and the ghost
+paint's sprite law are unmapped (text/box stand-ins ported); the HULL tile's
+class READOUT is still unmeasured (tSHIPYARD-5).
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

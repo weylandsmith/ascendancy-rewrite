@@ -237,76 +237,49 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSHIPYARD-3 (D44 "Ship builder screen" series, iteration 3) — PLACE
-MODULES ON THE HULL GRID: make clicking a grid cell put the selected module on
-the ship, in the vendor's cell. The user's complaint on this screen names both
-halves ("scratchpad/t575-build-notes.txt" line 49): "there's no way for me to
-select a hull type, and I suspect there would be no way for me to place modules
-on the ship even if I could select a hull type." The FIRST half closed this
-iteration (LANDED tSHIPYARD-2); this row is the second half, and it is now the
-only user-reported interaction defect left on the screen.
-  ORDERING RATIONALE: hull selection is the precondition for placement (the
-grid geometry and the capacity check both key on the hull class), so this row
-was unmeasurable before tSHIPYARD-2 landed and is now the cheapest
-user-visible win. It outranks tSHIPYARD-4 (research-gating the dropdowns: also
-user-reported, but it is a filter over a list the port already draws, whereas
-placement is a missing interaction) and outranks the tSYS2-DETAIL / BG2 residue
-rows, which carry no user report.
-  START FROM THE RIGHT HANDLER (tSHIPYARD-2 measured all of this — do NOT
-re-derive, and do NOT start from 0x26b34, which is COSMOSWnd): the ship-design
-window is CLASS TABLE 0x88ac4 (source "..\shipwin.cpp", pool 0x27b2 -> file
-0x85362), message handler slot2 = 0x4dd50, ctor installer 0x4d8e4/0x4d956, sole
-ctor caller 0x59585 in the winmgr.cpp manifest-create loop. Window fields:
-+0xab design-object pointer (init-if-null to the STATIC object ds:0x784d4 at
-0x4df1e), +0xbb selected gizmo index (ctor 0xff = none), +0xbc selected gizmo
-CATEGORY 0..5, +0xbd dirty stamp, +0xc5 the GIZLIST window pointer (0x56d1c
-lookup of pool "GIZLIST"), +0x233 the HULL-cycle guard (0x4de21 ==-1 -> HULL is
-a no-op). MSG MAP (0x4dd50, dispatch 0x4dd66..0x4e574, matches windows.txt's
-SHIPDESSCREEN children exactly): 50 HULL -> 0x4de1a (the cycle, DONE);
-51 WEAPONS -> 0x4de52, 52 DEFENSES -> 0x4de64, 53 SENSORS -> 0x4e560,
-54 ENGINES -> 0x4de79, 55 ENERGY -> 0x4de8e, 57 SPECIAL -> 0x4dea3 — all six
-call the CATEGORY SELECTOR 0x4e5e4 with edx = the category; msg 56 has no
-button (default 0x4e5b9). THE CATEGORY SELECTOR 0x4e5e4: reject dl<0 or dl>=6;
-no-op if dl == [win+0xbc]; else [win+0xbc]=dl, call 0x4dcb4(win),
-[win+0xbb]=0xff, then if WORD [[win+0xc5]+0x8c7] != 0 copy
-[win+0xbb] = 0x32f34([win+0xc5], 0), then repaint via class slot [+0xc].
-Categories are gizmos.txt's Cat enum Weapon0 Shield1 Drive2 Scanner3
-Generator4 Special5 (VERIFIED against the six arms). THE tSHIPYARD-1 CLAIM that
-the pad buttons toggle a [win+0xc0] bit-pair design-mode field is REFUTED —
-that field is COSMOSWnd's rotate/zoom velocity state (docs/re/_wip_tSHIPYARD2.md
-F6/F8), so tSHIPYARD-4's "[win+0xc0] pair -> gizmo-list mapping" seam is dead,
-not open.
-  DO FIRST (one deliverable): THE GRID. Find (a) the cell geometry — where the
-click->cell mapping lives among the low msgs of 0x4dd50 (0x1 -> 0x4df15 init,
-0x2/0x3 -> 0x4e019, 0x4 -> 0x4e3bb, 0x5 -> 0x4e485, 0x6 -> 0x4e34b, 0x7 ->
-0x4e2f1 repaint-all gate [ebp+0x39]&[0x35]&[0x3d]==-1, 0x8 -> 0x4deb8 — all
-located, none read), and (b) what a placement WRITES to the design object at
-ds:0x784d4 plus the gizmo-occupancy/capacity check. Measured field family to
-start from: [design+0xa7] hull class (byte 3), [design+0x15a] cap,
-[design+0x15e] filled — all three are already pinned by tSHIPYARD-2/the cap
-law. Grid art source: 8shipdes.shp (record index == SHAPEFRAME DIRECTLY per
-tSHIPYARD-1 F11) and gizmos.txt's 76 rows == gizmos.shp's 76 records.
-  METHOD WARNING (measured the hard way, docs/re/_wip_tSHIPYARD2.md F0): LINEAR
-objdump DESYNCS in this code family — it produced a wrong control-flow reading
-of the msg-50 chain and that wrong read is what produced tSHIPYARD-1's wrong
-window-class attribution. Use scripts/tSHIPYARD2_disasm.py (recursive descent
-from a seed address; RANGE="0xLO 0xHI" env var bounds it); Capstone is NOT
-installed in /home/hrethric/tools/revenv. Re-verify recursively any claim that
-came from work/r331_disasm.txt in this region.
-  RELATED LEDGER ROW: OQ-019 (per-ship design model) owns the gizmo-inventory
-side and STAYS OPEN; this task feeds it. Do NOT re-derive the hull selector
-(tSHIPYARD-2, LANDED below), the hull art index (CLOSED: art recidx == hull
-class, byte3 of [rec+0xa7], tSYSSCR-9k), the race ship-lib key (CLOSED: OWNER
-index, 642 saves, tSYS2-SHIPART), or the planitem REQUIRES law (CLOSED OQ-014:
-avail iff req==0xFF || (req<66 && owned) — that IS tSHIPYARD-4's gate input).
-DO NOT: re-derive anything banked in docs/re/_wip_tSHIPYARD2.md F0..F10; re-run
-the lane-sprite sweep (FORBIDDEN, REFUTED-ROUTES amended); re-derive the nebula
-law (tSYS2-BG2), the row-click suppression law (tSYS2-ROWCLICK), or the hover
-law.
+NEXT tSHIPYARD-5 — THE DESIGN RECORD'S PERSISTENCE AND THE HULL-TILE READOUT
+(D44 "Ship builder screen" series, iteration 5). tSHIPYARD-3 (LANDED below)
+gave the design screen a real design model — 25 stride-7 slots, the place/
+remove writers 0x49698/0x496e4, the redesign sweep 0x497a8 — but the port's
+model is SESSION-ONLY: ShipInTransit::designSlots/designFilled are NOT
+serialised, so a player who bolts modules on and quits loses them, while the
+VENDOR persists the design record with the ship (the 4141-save corpus carries
+slot bytes at [rec+0xab+7k] — scripts/tSHIPYARD3_grid.py reads them today).
+  ORDERING RATIONALE: tSHIPYARD-4 (research-gate the module list) is now
+LARGELY SHIPPED by tSHIPYARD-3's shipDesignRailRows (0x4dcb4 gate ported:
+resReq 0xff || owned row; the rail IS the only gate — placement has none,
+F9); its residue (the vendor's dropdown-vs-list chrome) carries no further
+user-reported defect. Persistence instead BLOCKS the feature the user just
+gained: without it the placement is a toy within one session. It outranks
+tSYS2-DETAIL/BG2 residue rows (no user report attached).
+  DO FIRST: (1) find WHERE the vendor serialises the design record — start
+from the save-side readers/writers of [rec+0xab..0x15a] (ships.md S18 already
+pins the record layout cap +0x15a / filled +0x15e; the slot stride 7 is
+tSHIPYARD-3 F2; scripts/tSHIPYARD3_grid.py already locates the record in
+banked saves — extend it to census slot-byte POPULATIONS across the corpus:
+how many live saves carry non-0xff slots, and whether slots hold more than
+byte 0 = the gizmo id (the 6 stride-bytes-1..6 question, F11 seam)).
+(2) port save/load of designSlots/designFilled into the ShipInTransit
+serializer (rewrite/src/game — find the orbiters serializer first; check
+whether the vendor's per-slot stats bytes carry anything the port NEEDS
+before storing them: store what the vendor's READERS read, not the raw 7).
+(3) the HULL tile readout: does the vendor draw the current hull-class NAME
+on the HULL tab (DAT 0x78484 + hull*20 stride-2-char names, re-copied
+unconditionally by redesign 0x49838..0x49867 — tSHIPYARD-3 F10 read the copy,
+NOT its drawer)? Start from 0x49838's callers and the HULL-tab paint, NOT
+from the tab-button art.
+  METHOD WARNING (unchanged): LINEAR objdump DESYNCS in this code family —
+use scripts/tSHIPYARD2_disasm.py (recursive descent, RANGE="0xLO 0xHI").
+  RELATED LEDGER ROW: OQ-019 (per-ship design model) — its note in
+docs/OPEN-QUESTIONS.md now carries the full tSHIPYARD-3 close; persistence is
+its named residue. Do NOT re-derive: the grid lattice/pick/paint/place/
+remove/redesign/rail-gate laws (docs/re/_wip_tSHIPYARD3.md F1..F11), the hull
+selector (tSHIPYARD-2), the hull art index (tSYSSCR-9k), the race ship-lib
+key (tSYS2-SHIPART), the REQUIRES law (OQ-014).
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
-session clobbered this block at 14:47:59. Write STATE.md and COMMIT IN THE
+session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSHIPYARD-3` — if gone, re-apply and commit
+`git show HEAD:docs/STATE.md | grep tSHIPYARD-5` — if gone, re-apply and commit
 again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -314,23 +287,15 @@ again. See docs/BLOCKED.md.
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(1) tSHIPYARD-4 — research-GATE the upper-right option lists (user-reported:
-    "the dropdowns presented when they're clicked are displaying modules I
-    haven't researched yet"). The gate input is the owned-tech set; the
-    REQUIRES law is already CLOSED (OQ-014: avail iff req==0xFF || (req<66 &&
-    owned)) and the category selector 0x4e5e4 + [win+0xbc] + the GIZLIST
-    pointer [win+0xc5] are measured (tSHIPYARD-2 F6), so this row is mostly
-    port-side work now.
-(2) tSHIPYARD-5 — the redesign's RECORD-side effects and the HULL-tile
-    readout: what redesign 0x497a8 re-inits at the new class (record re-init,
-    the hull-name re-copy from the hull-name table DAT_00078484 + hull*0x14,
-    the [win+0xbd]/[win+0xc1] dirty stamps and their consumers), and whether
-    the HULL tile draws the current class name at all. These are the named
-    seams tSHIPYARD-2 left un-ported deliberately rather than invent.
-(3) tSYS2-DETAIL residue set (named seams only, no user report attached): the
+(1) tSHIPYARD-4 RESIDUE — the vendor's design-screen module CHOOSER chrome
+    (dropdown vs list chrome, the rail's selected-row ART): the research GATE
+    itself is shipped (shipDesignRailRows, tSHIPYARD-3 F9); only the visual
+    chrome of the rail rows remains, and no user report attaches to it beyond
+    the gate complaint that shipped this iteration.
+(2) tSYS2-DETAIL residue set (named seams only, no user report attached): the
     detail-panel item ART + grey-state 0x39b6c + row pitch, and the
     ship-detail k11 frame witness.
-(4) BG2-A/B/C residues (named seams on the nebula ring, no user report): the
+(3) BG2-A/B/C residues (named seams on the nebula ring, no user report): the
     per-scenario ring RNG is unpinnable from two observed tables, the
     per-capture yaw is in no banked save, the saved draw gate [win+0x504a] has
     no port analogue. Only worth a row if a future save bank contains a
@@ -382,6 +347,71 @@ verified).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSHIPYARD-3 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 3:
+THE HULL GRID — PLACE MODULES ON THE SHIP. CLOSED AT MEASUREMENT AND PORTED,
+including the axis-assignment correction and the open-on-ENERGY refutation.
+Zero capture; recursive-descent disassembly + a 4141-save runtime witness + a
+55/55 pick-vs-paint cross-check. docs/re/_wip_tSHIPYARD3.md F1..F11.)
+MEASURED (all addresses in work/ascend_restored.bin via
+scripts/tSHIPYARD2_disasm.py): THE LATTICE — pick 0x4d748 (msg 8 hover, arm
+0x4deb8) and paint 0x4e6f8 are EXACT INVERSES: 14 rows (0x4d7e2 cmp 0xe),
+LEFT {0,0,1,2,3,4,5,5,4,3,2,1,2,3} / WIDTH {2,3,3,3,3,3,3,4,5,5,5,5,3,1} at
+obj1 intra 0x684c/0x685c (file 0x893fc/0x8940c; identical in RAM in
+4141/4141 saves — scripts/tSHIPYARD3_grid.py), silhouette MASK[class+4*row]
+at obj1 BSS intra 0x764cc (ONE distinct 56-byte value across the whole save
+corpus; popcounts {5,10,15,25} == the ships.md S18 cap law INDEPENDENTLY —
+the silhouette itself IS the capacity). Cell centre = paint origin =
+0x193+36*(L+c-row) X, 0xa6+18*(L+c+row) Y (F6/F7; the AXIS ASSIGNMENT was the
+one trap — settled by the msg-4 rect clip 0x4e3c6 bounding the click against
+the manifest x0/x1 7/476 x 114/472: all 55 cells land inside under THIS
+pairing (X 43..439, Y 166..454), the swapped pairing puts cells at Y 130
+OUTSIDE the window). Cell INDEX = row-major ordinal among VALID cells (pick
+popcount seed -1 0x4d83a..0x4d8bf == the paint's slot counter 0x4e934,
+55/55 — scripts/tSHIPYARD3_picklaw.py). THE WRITERS: place 0x49698 slot =
+design+0xab+7*idx (STRIDE 7, `lea edx,[ebx*8]; sub edx,ebx` — not 9), refuse
+iff idx > cap (0x4969b jg — idx==cap ADMITTED, the S18 phantom slot), refuse
+same-id-same-slot (0x496b4; duplicates ACROSS slots legal — live saves carry
+1d 1d / 47 47), filled[+0x15e]++ only empty->occupied (0x496b8); remove
+0x496e4 inverse; REDESIGN 0x497a8 refuse iff new_cap < filled (0x497da jl —
+EQUAL ADMITS) else order-preserving COMPACTION of occupied slots to
+0..filled-1 (0x497ec sweep, remove-then-place pairs keep filled invariant),
+then 0x49534 re-init + hull-name re-copy DAT 0x78484+hull*20. THE GATES: the
+rail (0x4dcb4 from category selector 0x4e5e4) lists category rows gated by
+resReq==0xff OR owned restree row (OQ-013 byte+3 owner bit) — availability is
+enforced at the RAIL ONLY, placement has NO research gate. THE CLICK FLOW:
+msg 8 hover CACHES the pick in ds:0x6974; msg 4 (0x4e3bb) place and msg 5
+(0x4e485) remove READ THE CACHE, they do NOT re-pick; the selected gizmo is
+byte 3 of [win+0xb8] ([win+0xbb]) written by the rail's msg-0x1c01 arm 0x4ddaf
+via accessor 0x32f34 ([gizlist+idx*8+0xcb]). OPEN STATE 0x4dfb8: the window
+opens on CATEGORY 4 = ENERGY tab (msg 55) when nothing is selected, and
+0x4e5e4 then auto-selects the rail's FIRST row when non-empty — REFUTES the
+tPLN2-5 "default WEAPONS 51, opened-tab unrecovered" named seam.
+PORTED: shipdesign.{h,cpp} kHullGridLeft/Width/Mask + hullGridPick (the two
+signed idiv pairs verbatim) + hullGridCellCentre + shipDesignRailRows (the
+0x4dcb4 gate over the t264 category list); campaign.h ShipInTransit
+designSlots[25]+designFilled + placeDesignGizmo/removeDesignGizmo verbatim +
+setOrbiterHullClass NOW RUNS THE 0x497a8 SWEEP (refuse + compaction; the
+hull-cycle call passes the REAL filled count, replacing tSHIPYARD-2's
+filled=0 placeholder); ui.cpp opens the screen on ENERGY, rail click selects
+([win+0xbb] analogue), MOUSEMOTION caches the pick (ds:0x6974 analogue),
+left-click PLACE / right-click REMOVE read the cache like the vendor's arms,
+the paint draws every silhouette cell at its measured centre + occupied-slot
+gizmo ids + hover/selection boxes. pins
+rewrite/tests/test_hullgrid_tshipyard3.cpp (5 tests: 55/55 pick inverse +
+off-grid rejects + place laws incl. phantom-slot admit + redesign refuse/
+compaction + rail gate), suite 877/0 (test_tpln25_wiring_t5 pin updated: the
+rail draws via shipDesignRailRows, a superset of shipDesignGizmoRows).
+SEAMS KEPT HONEST (OQ-019 residue, NOT closed): slot stride bytes 1..6
+(per-slot stats) unmodelled; designSlots NOT serialised (save/load of the
+design model — the NEXT ACTION's subject); the per-slot gizmo ICON art record
+and the ghost-paint sprite law unmapped (text/box stand-ins ported); the
+HULL-tile class READOUT unmeasured.
 
 LANDED tSHIPYARD-2 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 2:
 THE HULL SELECTOR — CLOSED AT MEASUREMENT AND PORTED, with a REFUTATION of
@@ -1038,57 +1068,3 @@ the OPEN SEAM ("Cancel suppressed or one relabelled bar?") is CLOSED — answer:
 child[0] hidden, child[1] relabelled, no capture-rig screenshot was needed.
 CHANGELOG: one player-terms line under 2026-12-08. NEXT: tSYS2-LANES (queue
 row 1 — the remaining user-defect rows above it all landed this cycle).
-
-LANDED tSYS2HOVERPORT 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP SHIPPED: THE
-SYSTEM SCREEN NOW SPEAKS THE VENDOR'S OWN HOVER TEXT — LAW CLOSED AT
-MEASUREMENT tSYS2HOVER THE SAME DAY; THIS ITERATION PORTED IT; SUITE
-848->851, MUTATION 3/3, GATE GREEN).
-  SITTING CHECK FIRST: live-timeline.jsonl tail 120 MB = 5063 obs rows ALL
-turn 1086 (wall 01:48..15:31), ZERO USER: lines, zero turn transitions — NO
-new sitting, r1_t85g_sitting.py not owed, assignment stood.
-  PORT (rewrite/src/ui/sysview.{h,cpp} + ui.cpp): sysHoverHit = the vendor
-0x1a3b8 backward-iteration law mapped onto the port paint order (reverse
-paint = planets > sun > lanes, 0x1a3da topmost-wins); PLANET hit = the DRAWN
-sprite bbox (blitShapeScaleF dst law, scale sysFieldSpriteScale(zs),
-INCLUSIVE ends per 0x1a44c..0x1a4e3), no-sprite fallback = the DECLARED
-radius-9 circle (kind-5 arm of the OTHER hover lists, F7 — declared, never
-cited); SUN = the drawn 12-px glow disc as a 25x25 box; LANE = +-4 px band on
-the dropline SEGMENT (SEAM H1: the vendor bbox scale constant sits at image
-offset 0x3a5, BELOW the restored obj0 base 0x14bb0 — unreadable offline, the
-4 px is NAMED not measured). sysHoverText = static.txt ids 3/4/5/8/9/10
-verbatim: 'Sun <star>' ink 0xf3 / 'Planet <name>' + line2 'Owned by <race>'
-ONLY when owned (0x1db76 je-tail = the Highbeam II witness) ink 0x13 (the
-census race-0 value of 0x13+4*T18, t9M) / 'Star Lane' + ' to <far star>'
-ONLY when starSelectableBy(far, player) — the 0x1dd9a gate reads the
-ENDPOINT STAR's +0x17 twin = the OQ-026 starSelVis_ map, NOT the lane mask
-(this mapping is the one [inferred] step in the law; the gate FIELD is cited,
-its port twin is inferred) / no hover = NO text (0x1d984 jmp). SEAM H4
-honoured: 'Red Link' NEVER emitted (no port lane-red field). SEAM H2
-honoured: ships draw nothing (OQ-019 name gap). WIRING: SDL_MOUSEMOTION in
-kBatModeWnd re-hits EVERY event (vendor 0x1bb1a re-runs the builder per msg),
-change-only printf 'ui sysview hover <kind>'; drawn at kSysHoverTextAnchor =
-(kBatModeWnd.x1-200, y1-30) = (265,442) FIXED, line 2 +kPopupLinePitch,
-left-aligned, NO frame (F8); ink via chromePaletteArgb (0xf3 white / 0x13
-green). The invented '[yours]/[other]/[neutral]' star line at (x0+6,y1-34) is
-REMOVED (F8: no vendor counterpart at that anchor). LaneDrop gained lane/
-farStar fields for the appendage. RESET to None on every entry into state 16.
-  PINS: sysview_hover_text/_hit/_wiring_tsys2hover (string law incl the
-unowned no-line2 case + never-'Red Link', visibility gate both arms, ink law,
-inclusive bbox corners, topmost-wins overlap, segment-not-line lane band,
-anchor constants, wiring order + the removed line's absence). MUTATION 3/3
-CAUGHT: lane-gate->true kills the bare-'Star Lane' arm; owned-always kills
-the 2 unowned checks; forward iteration kills topmost-wins. Suite 851/0,
-zero warnings, gate green (GATE_EXIT=0), ledger audits OK.
-  WIRING-PIN COLLATERAL (a LESSON worth keeping): two EXISTING substring-
-window wiring pins broke on the new ui.cpp insertions — starclick_wiring's
-700-char window (the entry-reset line pushed its `else` to offset 753;
-widened to 800, reason noted in the test) and rowclick_wiring's
-FIRST-OCCURRENCE anchor 'const auto dots = systemOrbits(camp, selected,'
-(my motion-leg copy shadowed it; renamed the local hdots). RULE: before
-adding a ui.cpp call site whose text could match a pinned anchor string,
-grep the tests for the anchor, or name the local differently.
-  LEDGER: the OQ-SYSSCR hover paragraph updated from 'PORT NOT SHIPPED' to
-PORTED with the seams that REMAIN open (H1 band width, H2 ship text, H4 lane
-red flag, lane CLICK targets -> queue row tSYS2-LANES). CHANGELOG: two
-player-terms lines under 2026-12-08. NEXT: tABIL-USE-2 (the ability charging
-correction — a user defect AND a wrong close standing in the ledger).
