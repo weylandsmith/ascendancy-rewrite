@@ -238,6 +238,11 @@ void ShipSave::serializeRecord(const Record& rec, uint8_t* r) {
     wr16(r + 0x9c, rec.statusFlags);
     for (int i = 0; i < 3; ++i) wrf(r + 0x9e + 4 * i, rec.pos[i]);
     r[0xaa] = rec.hullKind;
+    // The ring loop runs the FULL 25 slots, NOT `i < rec.invCap`: cap is an
+    // INCLUSIVE max index (tSHIPYARD-5 F7 — 230 corpus rows carry a real
+    // module at slot index == cap, filled counts 0..cap inclusive), so
+    // clipping the write loop to cap would silently drop the phantom slot.
+    // Mutation-pinned by shipsave_phantom_slot_survives_roundtrip_tshipyard5.
     for (uint32_t i = 0; i < kRingSlots && i < rec.ringCidx.size(); ++i)
         r[0xab + 7 * i] = rec.ringCidx[i];
     // tSHIPYARD-5: the slot CHARGE dword (+3..+6, stride 7) is now part of the

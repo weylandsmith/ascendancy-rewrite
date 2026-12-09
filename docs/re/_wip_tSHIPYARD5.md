@@ -173,6 +173,52 @@ MEASURED (save dbg-tSYSSCR9b-a4-20261202-160230/save/41.sav, B=0x1bf4d8):
   entirely when the 0x4a41c cost query returns -1 (0x4ebaf `cmp eax,-1;
   je 0x4ebe5`) or when the window's dirty stamp [win+0x22f] != -1 (0x4eb74).
 
+
+## F7 — CORRECTION TO F1 (found by re-reading the census tail after committing): CAP IS AN INCLUSIVE MAX INDEX, NOT A COUNT
+
+F1 says "the filled invariant holds at 7*idx on 70,810/70,810 rows". That is
+TRUE ONLY FOR THE CAP-INCLUSIVE FORM. scripts/tSHIPYARD5_slots.py printed BOTH:
+  filled == count(byte0 != 0xff over slots 0..cap-1)  -> OK 70580 BAD 230
+  filled == count(byte0 != 0xff over slots 0..cap)    -> OK 70810 BAD  0
+The 230 exceptions are fully characterized by scripts/tSHIPYARD5b_phantomslot.py
+(RC=0, same locator/ownership filter as tSHIPYARD5_slots.py):
+  ALL 230 are cap=10, filled=11, strict count 10; the slot at index == cap holds
+  gizmo 43 (0x2b) with charge 0; NOTHING is occupied beyond index cap in ANY row
+  (past-cap census empty across all 70,810 rows); hull class is 1 (Medium) for
+  all 230; they live in 6 banks only — t261-drive (100), t288-probe-rel-a0
+  20261103-104942 (60), tTITLE-w-20261130-061828 (55), t260-loadstate (5),
+  t288-probe-dbg-a0 (5), t288-probe-rel-a0-110123 (5) — 214 banks have ZERO.
+  The 5 affected ship rows in t261-drive/save/41.sav are rows 2,4,11,12,15, all
+  named "Medium" (the DEFAULT hull-class name, i.e. never renamed by a player)
+  with IDENTICAL slot patterns (29,29,17,43,6,71,71,73,36,73,43 at indices 0..10).
+LAW (corrected): `filled` counts occupied slots over indices 0..cap INCLUSIVE.
+A hull therefore legally carries cap+1 modules, at index == cap. This is exactly
+the phantom slot the PLACE writer admits — 0x4969b is a SIGNED `jg` on
+`cell > [design+0x15a]`, so cell == cap passes (tSHIPYARD-3 F2 already recorded
+it as "idx==cap ADMITTED"); the corpus now shows the vendor's OWN saves contain
+such ships, so it is live state, not a theoretical off-by-one.
+WHO WRITES IT: NOT the grid pick. The pick's ordinal counts DRAWN cells only
+(paint 0x4e934 increments the slot counter on drawn cells, tSHIPYARD-3 F2/F4),
+and the Medium mask popcount is 10, so a click can only yield ordinals 0..9. The
+11th module therefore arrives by a NON-UI path — the AI's ship designer is the
+obvious candidate but is NOT measured here (NAMED SEAM: producer of the
+index==cap slot is unmeasured; a UI click cannot produce it).
+STILL PROVEN BY THE SAME CENSUS: the STRIDE is 7 (both invariant forms are
+computed with 7*idx and the inclusive one is exact on every row, plus the
+writers' `lea edx,[ebx*8]; sub edx,ebx` and 0xab + 7*25 == 0x15a boxing). The
+F1 STRIDE claim stands; the F1 wording overstated which form held, and is
+corrected here.
+PORT CONSEQUENCE (checked, no bug): the port's placeDesignGizmo already refuses
+`cell > kCap[hullClass]` (campaign.h:774, 0x4969b verbatim), so it admits
+cell == cap exactly like the vendor, and its pick can only emit 0..cap-1 exactly
+like the vendor's — so the port reproduces both halves. ShipSave round-trips all
+25 slots unconditionally, so a cap+1 ship survives a parse->write cycle; pinned
+by shipsave_phantom_slot_survives_roundtrip_tshipyard5. NOTE the vendor's own
+overflow this law implies: on an Enormous hull (cap 25) a placement at index 25
+would write slot bytes 0xab+175 == 0x15a, i.e. OVER THE CAP DWORD — unreachable
+from the UI (max ordinal 24) and not produced by any observed save; the port
+guards it with the array bound and does NOT reproduce the overflow.
+
 ## F6 — WHAT THE PORT SHIPS THIS ITERATION (measured-backed only)
 
 1. DESIGN NAME (rec+0x34). Measured law: the field defaults to the HULL-CLASS

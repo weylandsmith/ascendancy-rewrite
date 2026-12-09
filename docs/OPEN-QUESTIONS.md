@@ -1556,7 +1556,17 @@ constant for 27 of 30 ids ({0:580281, 1:109208, 2:543, 3:12072}). The corpus
 proves the charge is live state, not padding: 10,922 of 702,104 occupied slots
 hold -1 and it is gizmo-SELECTIVE (cidx 0x0c 66.4%, 0x0f 6.2%, 0x09 0.4%, every
 other id 0.0%) — scripts/tSHIPYARD5_slotfields.py. STRIDE IS 7 not 9 (filled
-invariant holds at 7*idx on 70,810/70,810 rows; writers compute 7*idx by
+invariant holds at 7*idx on 70,810/70,810 rows ONLY IN ITS CAP-INCLUSIVE FORM
+(filled == count of occupied slots over indices 0..cap INCLUSIVE); the strict
+0..cap-1 form FAILS on 230 rows, which is itself the finding — cap is an
+INCLUSIVE max index, so a hull legally carries cap+1 modules (all 230
+exceptions are cap=10/filled=11 with gizmo 43 at index == cap and nothing
+beyond, in 6 banks, 214 banks zero; scripts/tSHIPYARD5b_phantomslot.py; a UI
+click cannot produce it since the Medium mask popcount is 10, so its producer
+is a non-UI path — NAMED SEAM; the port's placeDesignGizmo already admits
+cell==cap per 0x4969b's signed jg, and the round-trip keeps the slot: pin
+shipsave_phantom_slot_survives_roundtrip_tshipyard5, mutation-pinned). Writers
+compute 7*idx by
 `lea edx,[ebx*8]; sub edx,ebx` at 0x496a3/0x496c3/0x496e7) and 0xab+7*25 ==
 0x15a, exactly the cap field. PORTED: ShipSave::Record::ringCharge parsed from
 +0xab+7i+3 and WRITTEN by serializeRecord, so a parse->mutate->write cycle can

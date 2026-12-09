@@ -109,9 +109,12 @@ TEST(shipsave_slot_charge_roundtrips_tshipyard5) {
     // family, per-gizmo constant in the corpus (tSHIPYARD5_slotfields.py).
     CHECK(buf[0xab + 1] == 0xa5 && buf[0xab + 2] == 0xa5);
     CHECK(buf[0xab + 8] == 0xa5 && buf[0xab + 9] == 0xa5);
-    // STRIDE IS 7, not 9 (tSHIPYARD-5 F1: the corpus satisfies the filled
-    // invariant at stride 7 on 70810/70810 rows, and the writers compute
-    // 7*idx via `lea edx,[ebx*8]; sub edx,ebx` at 0x496a3/0x496c3/0x496e7).
+    // STRIDE IS 7, not 9 (tSHIPYARD-5 F1/F7: the corpus satisfies
+    // filled == count(byte0 != 0xff over slots 0..cap INCLUSIVE) on
+    // 70810/70810 rows at stride 7 — the EXCLUSIVE form fails on 230 rows,
+    // which is the phantom-slot law, see the test below — and the writers
+    // compute 7*idx via `lea edx,[ebx*8]; sub edx,ebx` at
+    // 0x496a3/0x496c3/0x496e7).
     // Slot 2 was never assigned: its cidx byte is 0xff, its use-word +1..+2
     // stayed patterned, and its (zero) charge dword now overwrites +3..+6 —
     // so the slot-base dword reads {ff, a5, a5, 0}, NOT the untouched
@@ -122,5 +125,61 @@ TEST(shipsave_slot_charge_roundtrips_tshipyard5) {
     r.ringCharge[24] = 0x12345678u;
     ShipSave::serializeRecord(r, buf.data());
     CHECK(rd32(0xab + 7 * 24 + 3) == 0x12345678u);
+    CHECK(0xab + 7 * ShipSave::kRingSlots == 0x15a);
+}
+
+// THE PHANTOM SLOT IS LIVE STATE (tSHIPYARD-5 F7, the correction to F1's
+// wording). `filled` counts occupied slots over indices 0..cap INCLUSIVE:
+// scripts/tSHIPYARD5b_phantomslot.py (RC=0, 70,810 owned rows across 4141
+// banked saves) finds the EXCLUSIVE form filled == count(0..cap-1) FAILS on
+// 230 rows while the INCLUSIVE form holds on 70,810/70,810. All 230 are
+// cap=10 / filled=11 with gizmo 43 at slot index == cap and NOTHING beyond it
+// (the past-cap census is empty on every row) — 6 banks only (t261-drive 100,
+// t288-probe-rel 65, tTITLE-w 55, t260-loadstate 5, t288-probe-dbg 5), 214
+// banks zero. That is exactly what the vendor's PLACE writer admits: 0x4969b
+// is a SIGNED `jg` on `cell > [design+0x15a]`, so cell == cap passes
+// (tSHIPYARD-3 F2); the corpus shows the vendor's own saves carry such ships,
+// so cap is an inclusive max INDEX, not a count. The grid pick can never
+// produce it (the Medium mask popcount is 10, so ordinals are 0..9), so its
+// producer is a non-UI path — named seam, NOT ported, only preserved.
+TEST(shipsave_phantom_slot_survives_roundtrip_tshipyard5) {
+    std::vector<uint8_t> buf(ShipSave::kRecordStride, 0xa5);
+    ShipSave::Record r;
+    r.dead = false;
+    r.hullKind = 1;  // Medium, the hull class of all 230 witness rows
+    r.invCap = 10;   // the witness cap
+    r.ringCidx.assign(ShipSave::kRingSlots, 0xFF);
+    r.ringCharge.assign(ShipSave::kRingSlots, 0u);
+    // The witness row t261-drive/save/41.sav ship rows 2/4/11/12/15: 11
+    // occupied slots on a cap-10 hull, the 11th at index == cap holding 43.
+    static const uint8_t kWitness[11] = {29, 29, 17, 43, 6, 71, 71, 73, 36, 73,
+                                         43};
+    for (int i = 0; i < 11; ++i) r.ringCidx[size_t(i)] = kWitness[i];
+    ShipSave::serializeRecord(r, buf.data());
+    // The phantom slot byte survives a serialize pass at 0xab + 7*10.
+    CHECK(buf[0xab + 7 * 10] == 43);
+    CHECK(buf[0xab + 7 * 9] == 73);
+    // ...and round-trips back through the FULL-WINDOW parser without being
+    // clipped to cap (parseShipRecords reads all kArraySlots records, so the
+    // record is written at the array base of a full-size window).
+    // parseShipRecords memsets the window at base + kDataSeg + kShipArrayX
+    // (the ship-array X address), so the record must be laid down THERE.
+    const size_t arr = size_t(ShipSave::kDataSeg) + ShipSave::kShipArrayX;
+    std::vector<uint8_t> win(arr + size_t(ShipSave::kArraySlots) *
+                                 ShipSave::kRecordStride,
+                             0);
+    ShipSave::serializeRecord(r, win.data() + arr);
+    std::vector<ShipSave::Record> recs;
+    std::string err;
+    CHECK(ShipSave::parseShipRecords(win, 0, &recs, &err));
+    CHECK(recs.size() == ShipSave::kArraySlots);
+    CHECK(recs[0].ringCidx.size() == ShipSave::kRingSlots);
+    CHECK(recs[0].ringCidx[10] == 43);
+    CHECK(recs[0].ringCidx[9] == 73);
+    CHECK(recs[0].invCap == 10);  // cap is NOT overwritten by slot 10's bytes
+    // The cap dword starts exactly where slot 24's charge dword ENDS, so the
+    // phantom slot at index==cap(10) is far from it — but a cap-25 hull's
+    // phantom slot WOULD land on it: the guard is the 25-slot array bound,
+    // and the corpus shows no save ever did that (past-cap census empty).
     CHECK(0xab + 7 * ShipSave::kRingSlots == 0x15a);
 }

@@ -384,11 +384,13 @@ runtime witness + a 702,104-slot field census. docs/re/_wip_tSHIPYARD5.md
 F1..F6; scripts/tSHIPYARD5_slots.py, _slotfields.py, _hullname.py, _readout.py,
 _disasm_range.py.)
 
-PROVED F1 (STRIDE). The ring slot stride is 7, NOT 9: the filled invariant
-(filled == count of non-0xff slots) holds at 7*idx on 70,810/70,810 owned rows
-across 4141 banked saves, and the writers compute 7*idx by `lea edx,[ebx*8];
-sub edx,ebx` (0x496a3/0x496c3/0x496e7). 0xab + 7*25 == 0x15a, exactly the cap
-field — the ring is boxed in by construction.
+PROVED F1 (STRIDE, CORRECTED SAME DAY BY F7). The ring slot stride is 7, NOT 9:
+the filled invariant holds at 7*idx on 70,810/70,810 owned rows across 4141
+banked saves IN ITS CAP-INCLUSIVE FORM ONLY, and the writers compute 7*idx by
+`lea edx,[ebx*8]; sub edx,ebx` (0x496a3/0x496c3/0x496e7). 0xab + 7*25 == 0x15a,
+exactly the cap field — the ring is boxed in by construction. F1's original
+wording ("holds on 70,810/70,810") did not say WHICH form; the strict
+0..cap-1 form FAILS on 230 rows and F7 below is that finding.
 PROVED F2 (THE SLOT'S OTHER SIX BYTES). Exactly ONE reader of the stride bytes
 +1..+6 exists in the whole 16-function design-record walk: the upkeep pass
 FUN_0004a658 0x4a6b6..0x4a727 walks the ring (`add ebx,7` 0x4a6cf) and gates
@@ -445,13 +447,44 @@ write-back-into-existing-member idempotence pin
 (shipsave_writeback_idempotent_t366, real saved bytes) still passes, which is
 the independent proof the write is byte-correct. kHullClassName{kHullClassCount}
 now lives in the game layer next to the struct it names.
-pins rewrite/tests/test_shipname_tshipyard5.cpp (3 tests, 15 CHECKs: the name
+pins rewrite/tests/test_shipname_tshipyard5.cpp (4 tests, 22 CHECKs: the name
 table is the measured DAT, redesign renames / refusal keeps the name, the charge
-dword round-trips and stride 7 is respected at slot 24 == 0x15a). SUITE
-880 tests 0 FAILED (was 877/0; +3). t366's patch-law test was UPDATED, not
+dword round-trips and stride 7 is respected at slot 24 == 0x15a, and the
+phantom slot survives a serialize->parse cycle). SUITE
+881 tests 0 FAILED (was 877/0; +4). t366's patch-law test was UPDATED, not
 weakened: it asserted +3..+6 stay patterned, which was only true while the
 field was unmodelled — it now asserts the charge is written AND +1..+2 still
-isn't.
+isn't. MUTATION-CAUGHT 1/1: clipping serializeRecord's ring loop to `i <
+rec.invCap` (the natural cap-as-count misreading) fails 4 assertions across the
+two round-trip pins; restored and re-run green.
+PROVED F7 (SAME-DAY CORRECTION TO F1, from the census output I had not read
+when F1 was written): CAP IS AN INCLUSIVE MAX INDEX, NOT A COUNT.
+scripts/tSHIPYARD5b_phantomslot.py (RC=0, same locator + ownership filter as
+tSHIPYARD5_slots.py, 70,810 owned rows / 4141 saves) measures the invariant in
+BOTH forms: `filled == count(occupied over 0..cap-1)` FAILS on 230 rows while
+`... over 0..cap INCLUSIVE` holds 70,810/70,810. All 230 are cap=10, filled=11,
+hull class 1 (Medium), gizmo 43 (0x2b) at slot index == cap with charge 0, and
+NOTHING is occupied beyond index cap in ANY row of the corpus (past-cap census
+empty). They cluster in 6 banks (t261-drive 100, t288-probe-rel-a0 65,
+tTITLE-w-061828 55, t260-loadstate 5, t288-probe-dbg-a0 5); 214 banks have
+zero. The 5 affected rows in t261-drive/save/41.sav (rows 2/4/11/12/15) all
+carry the DEFAULT name "Medium" and an IDENTICAL slot pattern
+(29,29,17,43,6,71,71,73,36,73,43 at indices 0..10). So the vendor's own saves
+carry ships with cap+1 modules: cap is the max legal INDEX, which is exactly
+what the PLACE writer admits (0x4969b is a SIGNED `jg` on `cell >
+[design+0x15a]`, tSHIPYARD-3 F2) — the phantom slot is LIVE STATE, not a
+theoretical off-by-one. WHO WRITES IT IS UNMEASURED (named seam): the grid pick
+cannot, since its ordinal counts DRAWN cells and the Medium mask popcount is
+10, so a click yields 0..9 only; the AI's designer is the obvious candidate and
+was NOT measured. PORT CONSEQUENCE CHECKED, no bug: placeDesignGizmo already
+refuses `cell > kCap[hullClass]` (campaign.h:774, 0x4969b verbatim) so it
+admits cell==cap like the vendor, and serializeRecord's ring loop runs the FULL
+25 slots (comment added at shipsave.cpp:241 — clipping it to cap would silently
+drop the phantom slot; that is exactly the caught mutation). The vendor's own
+overflow this law implies (a cap-25 hull placing at index 25 would write
+0xab+175 == 0x15a, over the cap dword) is unreachable from the UI (max ordinal
+24) and produced by NO observed save; the port guards it with the array bound
+and does NOT reproduce it.
 NOT DONE, honestly: the player-facing SAVE/LOAD of designSlots is still absent.
 Measured cause: the port has NO campaign-state writer at all (the only ofstream
 in rewrite/src is formats/cob.cpp; ui.cpp:1191 prints the t382 seam notice; the
