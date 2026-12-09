@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABILEVENT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABIL-USE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place). Restored the header's "newest first" order (rotate_landed.py had been appending markers at the BOTTOM; fixed same day) and re-added the marker header line itself, which the tROTATE-1 write had dropped — rotate_landed.py refuses to run without it.
 
@@ -32,6 +33,71 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPUSH5 2026-12-07 (D43 PUSH GATE: PUBLIC main a7f3861 -> 84af3ef,
+39 COMMITS SHIPPED; law docs/re/_wip_tPUSH5.md; NO OQ ROW MOVED — strict-close,
+a push ships code and measures nothing; open=[OQ-016, OQ-019] unchanged).
+SITTING CHECK: work/r1/playcap/live-timeline.jsonl mtime 2026-12-06 21:04 is
+OLDER than the last commit (2026-12-07 08:39) = the rig recording, NOT a new
+sitting; no r1_t85g_sitting.py re-run owed; assignment stood.
+PUSH (per the D42 law, every leg measured): lease sha READ FROM
+`git ls-remote` = a7f38613abfd0ef2eea7a67a2b54240b3b7378ff (identical to the
+tPUSH4 post-push record — remote unmoved since 2026-12-04); set-url origin
+BEFORE fetch (t389 trap); fetch -> FETCH_HEAD == lease == merge-base =>
+FAST_FORWARD, foreign commits 0, tree deletions vs remote 0 (95 added / 39
+modified); `--force-with-lease=main:a7f3861...` -> PUSH_EXIT=0; POST-PUSH
+ls-remote == 84af3effb23eba96d0d1219a0453520098c3b6ed == export tip;
+throwaway GIT_ASKPASS reading ~/.config/gh-pub-token DELETED + verified
+absent (token never in argv/URL/config). EXPORT x3 (publish_public.sh
+GITHUB_USER=weylandsmith): final /tmp/pubpush-tpush5c "OK: vendor-free
+history, 10974 objects, 11M .git, tree intact", 954 commits, identity
+uniform weylandsmith@users.noreply.github.com / "Weyland Smith" (1 value
+each), vendor paths in ls-files 0. FRESH CLONE FROM GITHUB: tip 84af3ef,
+954 commits, `diff -rq` vs the export EMPTY, cmake Debug build exit 0,
+./run_tests 838 tests / 434 skipped / 0 FAILED — a stranger with no vendor
+data builds and passes public main today (with-data total identical:
+838 == 838, 434 skips = the guarded subset).
+THE VERIFY LEG CAUGHT A NEW GUARD CLASS (5th occurrence of the data-less
+family, 1st of the MISORDERED/UNCLASSIFIED kind — docs/re/_wip_tPUSH5.md
+P3): export #1 ABORTED (exit 134) instead of skipping. stdout is
+BLOCK-BUFFERED so the last name printed is NOT the aborter — re-run under
+`stdbuf -o0` to name it. Culprit test_bgstars_tsys2bg.cpp::bgstars_law_tsys2bg:
+its REQUIRE_DATA() sat on the line AFTER
+`makeCampaignForDemolish(202)` (test_campaign.cpp:78 -> tables(), aborts
+without the corpus) — a guard after the call that dies is not a guard. Fixing
+it exposed a SECOND offender in the same file, bgstars_cull_law_tsys2bg, with
+NO guard at all. WHY THE DRIFT ALARM SAW NEITHER (MEASURED by loading
+scripts/tGUARD_census.py and running its regexes against the original file):
+DATA_SIG match = False, LOADER_SIG = True — the file reaches the corpus PURELY
+through the shim, never naming kRepo/extracted//a media extension, so
+`if not DATA_SIG.search(src): continue` classified the whole FILE as
+non-data-reading and BOTH checks skipped it. The census is also INFORMATIONAL
+(no tGUARD reference in gate.sh), so the export's data-less suite run is the
+ONLY enforcement of this class — that leg is load-bearing, keep it.
+HARNESS WORK (so this stops costing one export cycle per offender):
+scripts/tPUSH5_find_dataless_aborters.py runs all 838 test names in separate
+processes through the runner's t295 substring filter, turning "first crash"
+into a complete census in ONE pass. Its first run found exactly the two
+offenders plus ONE FALSE POSITIVE (scroll_clamp_wired_painter_tRS_SC) caused
+by the harness's own cwd — source-grepping pins resolve "src/ui/ui.cpp"
+relative to cwd and gate.sh runs run_tests from the REPO ROOT, so the census
+now defaults to cwd=build/.. (argv[3] override); re-run on the shipped export:
+"ran 838 tests individually; 0 non-skip non-pass". tGUARD_census.py gains
+misordered_guards() (a guard that runs after a data-loading call:
+makeCampaign*/tables()/load[A-Z]*/DipFile/.load(/.loadFromFile() — POSITIVE
+CONTROL: names test_bgstars_tsys2bg.cpp::bgstars_law_tsys2bg against the
+unfixed copy, 0 hits on the fixed tree) and the DATA_READING =
+DATA_SIG|LOADER_SIG classifier (80 -> 81 data-reading files; the newly-listed
+test_speciesportrait_t441.cpp passes data-less and stays in the informational
+backlog — per the standing law only MEASURED failures get guards, blanket
+guarding would skip ~300 data-less-passing tests). FIX COMMITS 0dbf7dc3
+(bgstars_law guard + misordered_guards) and ad7e3c42 (bgstars_cull guard +
+DATA_READING + the census runner); both are IN the pushed history and the
+fixed scripts ship. Working repo with-data suite 838/0; final gate
+GATE_EXIT=0; ledger_audit OK (rows=20 closed=18 open=[OQ-016, OQ-019]).
+OPENED BY THIS ITERATION: the 5 fresh compile warnings the pushed build
+emits = NEXT ACTION tWARN-PUSH5 above.
 
 LANDED tPLN2-6 2026-12-07 (D43 PLANET ITEM 6: THE PLANET POPUP "AUTOMATE"
 BUTTON — CLOSED AT MEASUREMENT + PORTED; law docs/re/_wip_tPLN26.md A1..A17;

@@ -237,39 +237,48 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-LANES-3 (D44 item 5 CONTINUES — tSYS2-LANES-2 2026-12-08 closed
-NOTHING and REFUTED the sprite route; see the LANDED block) — two NAMED reads
-stand between us and a portable lane click target, and both are cheap:
-  (A) the item builder 0x1ce1c shape-slot assignment for KIND 3. The array
-      initialiser 0x1d39c..0x1d482 builds the FIRST item as kind 6 with
-      WORD[+5] FORCED to 0xffff (0x1d3d8 kind, 0x1d3e1 the forced slot) =
-      deliberately spriteless, and the two builder call sites are 0x1d434 and
-      0x1d460. Read what slot/scale each kind gets. If kind 3 also gets
-      0xffff, the lane item is spriteless BY DESIGN and the clickable area is
-      the kind-3 HIT RECT ALONE (0x1a3b8 / 0x1a44c: scale = float(int
-      DWORD[item+0xf]) * [0x3a9], inclusive bbox test against
-      WORD[item+0x27]/[+0x29], backward iteration so the last-drawn item wins)
-      — which is portable TODAY from the dropline law tSYS2-LANES-P already
-      ships, with NO art.
-  (B) what msg 0x326 DOES. A kind-3 click sends it at 0x1baea with ecx=4 and
-      push [item+1] (the lane record) to [win+0xab]+0x41 (0x56ca4). Until the
-      handler is read, NO lane-click BEHAVIOUR can be ported — only the hit
-      target. Read the handler and name the effect.
-  DO NOT re-try the lane SPRITE route: refuted this iteration by palette-index
-      provenance (docs/REFUTED-ROUTES.md tSYS2LANES-2 entry; 21.6% best
-      exact-index agreement for lanes.shp rec2 at the size-matched scale 0.25,
-      and NO record of lanes/suns/nebulae/planets covers the 27 fg indices of
-      the disc at the dropline top). Also DO NOT use footprint/mask matching to
-      ID a sprite — it scores ~0.8 for anything on a near-black background.
-  Seam G3 (the lane+0x23 bit0 CLEAR site) stays folded in here as sub-work.
-  NOTE tSYS2-HOVER-PORT already ships lane hover text + a +-4px hover band
-  (SEAM H1 width unmeasured) — start from sysHoverHit in ui/sysview.cpp, do not
-  rebuild the hit-test.
-  ORDERING RATIONALE: D44 item 5 is a live user-reported defect and is NOT
-  closed; the standing rule is user defects outrank offline census work, and
-  the remaining unknowns are two named disassembly reads rather than an open
-  search — cheaper than re-orienting to queue row (1) and the same defect the
-  last two iterations invested in.
+NEXT tSYS2-LANES-4 (D44 item 5 CONTINUES — tSYS2-LANES-3 2026-12-08 closed
+NOTHING but REFUTED the previous iteration's premise; see the LANDED block).
+Read (A) is ANSWERED: the kind-3 lane item DOES carry a sprite — class 2 =
+lanes.shp, record = lane+0x23 & 3 (builder 0x1ce1c slot table WORD[obj+0x19c6+
+2*class], call site 0x1d638; docs/re/_wip_tSYS2LANES-F20.md). Read (B) is
+BOUNDED: msg 0x326 is a VIRTUAL dispatch (vtable slot 2 of a runtime-registered
+target at [0x7a35c+edx*12+4]) so its EFFECT cannot be read statically.
+DO THE ONE CHEAP MEASUREMENT THAT DECIDES THE ART: re-run the lane-sprite
+witness with the three parameters tSYS2LANES-3 found WRONG, all three at once
+(docs/re/_wip_tSYS2LANES-F21.md S4):
+  P1 RECORD: test lanes.shp rec0 (the 58x58 canvas) — F19 tested only recs 1-3,
+     and lane+0x23 & 3 == 0 selects rec0. Read lane+0x23 from a live save
+     (56.sav / the ring) so the record is CHOSEN, not guessed.
+  P2 SCALE: F19 fixed scale at a guessed 0.25. The real scale is
+     clamp(dist)*[item+0xb] rounded to 16.16 (0x1c743..0x1c77d, else-branch
+     clamp 32768.0; the kind-3 updater arm 0x1c607 flows into it) — derive the
+     expected scale from the stub distance (F15: |T| 2022.8..2371.9) and sweep
+     around it instead of assuming 0.25.
+  P3 POSITION: the blit anchors at WORD[item+0x25]>>16 / WORD[item+0x27]>>16 =
+     the PROJECTED STUB POINT (F14 dropline source), which may be the streak's
+     BOTTOM end, not the top end probe5 solved for. Test BOTH ends.
+     Witness base: work/r1/dbg-t338-20261107-224027/10_state16_screen.png with
+     scripts/tSYS2LANES2_witness5.py's palette-index method (that method is
+     SOUND; only its parameters were wrong).
+  DECISION RULE: match found -> port the sprite (record+scale+anchor) and close
+  D44 item 5's art half. NO match at any record x derived scale x either end ->
+  the lane SPRITE route is CLOSED honestly (a fourth sweep is then forbidden the
+  way the 7th .shp sweep is) and the row reduces to PORTING THE HIT TARGET ONLY,
+  which is portable today: hit-rect law 0x1a3b8/0x1a44c (scale = float(int
+  DWORD[item+0xf]) * [0x3a9], inclusive bbox vs WORD[item+0x27]/[+0x29],
+  backward iteration so the last-drawn item wins) on top of the dropline law
+  tSYS2-LANES-P already ships; start from sysHoverHit in ui/sysview.cpp (D44
+  item 4 shipped lane hover text + a +-4px band) — do NOT rebuild the hit-test.
+DO NOT: re-assert "lane items are spriteless by design" (measured negative,
+REFUTED-ROUTES tSYS2LANES-2 entry amended); re-run footprint/mask matching
+(useless on near-black, witness4 scored 0.86 AND 0.75 on the same disc); or try
+to read msg 0x326's handler statically (queue row (1) owns that, and it needs
+live RAM).
+  ORDERING RATIONALE: D44 item 5 is a live user-reported defect and outranks
+offline census work; this is ONE witness script over an existing capture,
+whereas the msg-0x326 handler needs a live-RAM capture against the running ring
+(queued next). The alternative queue rows are larger features.
 CONCURRENT-WRITER HAZARD (measured 2026-12-08): a second hermes session
 (resumed 20261022_024226) clobbered this block at 14:47:59. Default: write
 STATE.md and COMMIT IN THE SAME BREATH, then verify with
@@ -346,6 +355,72 @@ compile warnings, commit a67bb6aa, zero-warning build verified).
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2LANES-3 2026-12-08 (D44 ITEM 5: THE LANE ITEM IS NOT SPRITELESS —
+THE PREVIOUS ITERATION'S PREMISE IS REFUTED BY ITS OWN CALL SITES; msg 0x326 IS A
+VIRTUAL DISPATCH; NOTHING CLOSED, ROW STAYS OPEN).
+  SITTING CHECK FIRST: live-timeline.jsonl tail (last 8 MB) = turn 1086 only,
+  ZERO USER: lines — the idle rig re-banking, not new play. r1_t85g_sitting.py
+  correctly NOT run; the assignment stood.
+  READ (A) ANSWERED, AND IT REVERSES THE PREMISE (docs/re/_wip_tSYS2LANES-F20.md).
+  The builder 0x1ce1c is an ACCESSOR: class in EBX, record in CX, and
+  0x1ce4d `mov dx,[edi+edx*2+0x19c6]` resolves slot = WORD[obj+0x19c6+2*class];
+  0x1a270 then stores WORD[item+5]=slot (0x1a318) and DWORD[item+7]=record
+  (0x1a321). The LANE call site 0x1d638 passes CLASS 2 with record = lane+0x23&3
+  (0x1d612..0x1d627: bit0 -> +1, bit1 -> +2), and the class->library map is
+  batfx.txt's line order via config key 1000 (loader 0x1ae05..0x1ae5f — 982
+  parses the COUNT, 1000 each NAME, correcting F12): line 2 = data\lanes.shp,
+  which has EXACTLY 4 records = the selector's domain. SO THE LANE ITEM CARRIES
+  A lanes.shp SPRITE. F19's "deliberately spriteless" lead was an INDEXING ERROR
+  of mine: the forced WORD[item+5]=0xffff at 0x1d3e1 is item[0] (kind 6), which
+  never reaches the builder — esi advances +0x35 at 0x1d3f0 and again 0x1d406, so
+  the 0x1d434 builder call acts on item[2] (kind 0 = THE STAR, class 1 = suns.shp,
+  record WORD[system+0]). INDEPENDENT CROSS-CHECK that pins the whole class map:
+  the planet call site 0x1d460 passes class 0 with record 5*TYPE+SIZE
+  (0x1d4cf/0x1d4d4, bound <0x37) — the builder side re-derives the CLOSED
+  tSYS2-PLANETART record law from a different direction.
+  AND NOTHING IN THE PRODUCER/UPDATER SKIPS THE BLIT
+  (docs/re/_wip_tSYS2LANES-F21.md S1/S2): the gate is item+0x33 bit3, then bit2,
+  then slot==0xffff (0x1a575/0x1a585/0x1a5a7), and writes to [reg+0x33] inside
+  0x1a000..0x1e000 are ONLY 0x1d3b8 (clear all), 0x1d52f (clear bit0), 0x1d662
+  (set bit0) and the producer tail &= 0xfb. SCOPE HONESTLY BOUNDED: 23 further
+  `or BYTE [reg+0x33],N` sites live at 0x178c7..0x19f1f (t429 attributes those to
+  the batmode.cpp battle-control window — same offset, different class) and
+  whether any touches a system-view item is UNMEASURED, so this is a
+  producer/updater-scope law, not a whole-image law. Scale is not an excuse
+  either: the only item+0xf writers in range are 0x1c349 (=0x10000) and 0x1c77d
+  (clamp(dist)*[item+0xb], else-branch clamp 32768.0) and the kind-3 arm 0x1c607
+  flows into the latter.
+  WHAT THIS DOES TO F19: its PIXEL MEASUREMENT STANDS (no record of
+  lanes/suns/nebulae/planets.shp covers the disc's 27 fg indices at the ASSUMED
+  scale 0.250) — what falls is its INTERPRETATION. Three named holes carry the
+  row: P1 lanes.shp rec0 (58x58 canvas) was never tested though lane+0x23&3==0
+  selects it; P2 the witness guessed scale 0.25 instead of deriving it from the
+  stub distance (F15 |T| 2022.8..2371.9); P3 the blit anchors at the PROJECTED
+  STUB POINT WORD[item+0x25/0x27]>>16, which per F14's dropline geometry may be
+  the streak's BOTTOM end, not the top end probe5 solved for.
+  READ (B) BOUNDED, NOT SOLVED: msg 0x326 is a VIRTUAL dispatch — 0x56ca4
+  resolves [0x7a35c + edx*12 + 4] (edx = the caller's [[win+0xab]+0x41], NOT the
+  ecx arity — an earlier reading of ecx as the index is corrected) and calls
+  vtable slot 2 ([target+0xa7]+8). The target table is RUNTIME-REGISTERED BY
+  NAME (0x3aaf9..0x3ab1f loop -> 0x56ce4, name-compare helper 0x7892a, 0x400-entry
+  bound; the 5 template dwords at 0x66e8 are packed call args, not pointers), and
+  the 4-byte literal 0x326 occurs at exactly 7 sites with ZERO dense 4-stride
+  runs = no jump table anywhere. So the EFFECT needs a live-RAM read; NO
+  lane-click behaviour may be guessed. The click CONTRACT is portable: gate on
+  click-mode [win+0xb7] in {2,3} (0x1bae1/0x1bae6), clear it (0x1bafb), send
+  msg 0x326 arity 4 with the lane record, then rebuild 0x1d39c + repaint 0x1d7dc.
+  The sibling planet leg 0x1ba71 sends the SAME msg with arity 2 => 0x326 is a
+  generic map-object message discriminated by arity, not a lane message.
+  LEDGER: honest negative, NO row closed (strict-close). REFUTED-ROUTES
+  tSYS2LANES-2 entry AMENDED in place — the footprint/mask-match ban STANDS, the
+  "spriteless by design" inference is withdrawn so a later session cannot re-
+  derive it from the archive. NEXT tSYS2-LANES-4 = the one witness re-run with
+  P1+P2+P3 corrected, plus a decision rule that ends the sprite route either way.
 LANDED tSYS2LANES-2 2026-12-08 (D44 ITEM 5 LANE SPRITE: THE "DRAW lanes.shp AT
 THE DROPLINE'S FAR END" ROUTE IS REFUTED BY PIXEL EVIDENCE; THE CLICK MESSAGE
 IS MEASURED; NOTHING CLOSED, ROW STAYS OPEN).
@@ -937,67 +1012,3 @@ carries the rotation law: LANDED blocks go at the TOP of the block region,
 everything past the 10 most recent goes to the archive, the queue stays FLAT,
 superseded queue text is deleted (git history is the archive) — the "preserved
 next row (do not lose)" habit is retired by name.
-
-LANDED tPUSH5 2026-12-07 (D43 PUSH GATE: PUBLIC main a7f3861 -> 84af3ef,
-39 COMMITS SHIPPED; law docs/re/_wip_tPUSH5.md; NO OQ ROW MOVED — strict-close,
-a push ships code and measures nothing; open=[OQ-016, OQ-019] unchanged).
-SITTING CHECK: work/r1/playcap/live-timeline.jsonl mtime 2026-12-06 21:04 is
-OLDER than the last commit (2026-12-07 08:39) = the rig recording, NOT a new
-sitting; no r1_t85g_sitting.py re-run owed; assignment stood.
-PUSH (per the D42 law, every leg measured): lease sha READ FROM
-`git ls-remote` = a7f38613abfd0ef2eea7a67a2b54240b3b7378ff (identical to the
-tPUSH4 post-push record — remote unmoved since 2026-12-04); set-url origin
-BEFORE fetch (t389 trap); fetch -> FETCH_HEAD == lease == merge-base =>
-FAST_FORWARD, foreign commits 0, tree deletions vs remote 0 (95 added / 39
-modified); `--force-with-lease=main:a7f3861...` -> PUSH_EXIT=0; POST-PUSH
-ls-remote == 84af3effb23eba96d0d1219a0453520098c3b6ed == export tip;
-throwaway GIT_ASKPASS reading ~/.config/gh-pub-token DELETED + verified
-absent (token never in argv/URL/config). EXPORT x3 (publish_public.sh
-GITHUB_USER=weylandsmith): final /tmp/pubpush-tpush5c "OK: vendor-free
-history, 10974 objects, 11M .git, tree intact", 954 commits, identity
-uniform weylandsmith@users.noreply.github.com / "Weyland Smith" (1 value
-each), vendor paths in ls-files 0. FRESH CLONE FROM GITHUB: tip 84af3ef,
-954 commits, `diff -rq` vs the export EMPTY, cmake Debug build exit 0,
-./run_tests 838 tests / 434 skipped / 0 FAILED — a stranger with no vendor
-data builds and passes public main today (with-data total identical:
-838 == 838, 434 skips = the guarded subset).
-THE VERIFY LEG CAUGHT A NEW GUARD CLASS (5th occurrence of the data-less
-family, 1st of the MISORDERED/UNCLASSIFIED kind — docs/re/_wip_tPUSH5.md
-P3): export #1 ABORTED (exit 134) instead of skipping. stdout is
-BLOCK-BUFFERED so the last name printed is NOT the aborter — re-run under
-`stdbuf -o0` to name it. Culprit test_bgstars_tsys2bg.cpp::bgstars_law_tsys2bg:
-its REQUIRE_DATA() sat on the line AFTER
-`makeCampaignForDemolish(202)` (test_campaign.cpp:78 -> tables(), aborts
-without the corpus) — a guard after the call that dies is not a guard. Fixing
-it exposed a SECOND offender in the same file, bgstars_cull_law_tsys2bg, with
-NO guard at all. WHY THE DRIFT ALARM SAW NEITHER (MEASURED by loading
-scripts/tGUARD_census.py and running its regexes against the original file):
-DATA_SIG match = False, LOADER_SIG = True — the file reaches the corpus PURELY
-through the shim, never naming kRepo/extracted//a media extension, so
-`if not DATA_SIG.search(src): continue` classified the whole FILE as
-non-data-reading and BOTH checks skipped it. The census is also INFORMATIONAL
-(no tGUARD reference in gate.sh), so the export's data-less suite run is the
-ONLY enforcement of this class — that leg is load-bearing, keep it.
-HARNESS WORK (so this stops costing one export cycle per offender):
-scripts/tPUSH5_find_dataless_aborters.py runs all 838 test names in separate
-processes through the runner's t295 substring filter, turning "first crash"
-into a complete census in ONE pass. Its first run found exactly the two
-offenders plus ONE FALSE POSITIVE (scroll_clamp_wired_painter_tRS_SC) caused
-by the harness's own cwd — source-grepping pins resolve "src/ui/ui.cpp"
-relative to cwd and gate.sh runs run_tests from the REPO ROOT, so the census
-now defaults to cwd=build/.. (argv[3] override); re-run on the shipped export:
-"ran 838 tests individually; 0 non-skip non-pass". tGUARD_census.py gains
-misordered_guards() (a guard that runs after a data-loading call:
-makeCampaign*/tables()/load[A-Z]*/DipFile/.load(/.loadFromFile() — POSITIVE
-CONTROL: names test_bgstars_tsys2bg.cpp::bgstars_law_tsys2bg against the
-unfixed copy, 0 hits on the fixed tree) and the DATA_READING =
-DATA_SIG|LOADER_SIG classifier (80 -> 81 data-reading files; the newly-listed
-test_speciesportrait_t441.cpp passes data-less and stays in the informational
-backlog — per the standing law only MEASURED failures get guards, blanket
-guarding would skip ~300 data-less-passing tests). FIX COMMITS 0dbf7dc3
-(bgstars_law guard + misordered_guards) and ad7e3c42 (bgstars_cull guard +
-DATA_READING + the census runner); both are IN the pushed history and the
-fixed scripts ship. Working repo with-data suite 838/0; final gate
-GATE_EXIT=0; ledger_audit OK (rows=20 closed=18 open=[OQ-016, OQ-019]).
-OPENED BY THIS ITERATION: the 5 fresh compile warnings the pushed build
-emits = NEXT ACTION tWARN-PUSH5 above.

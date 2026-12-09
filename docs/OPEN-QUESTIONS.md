@@ -2361,6 +2361,53 @@ docs/re/_wip_tSYS2LANES.md F17 (lanes.shp = batfx idx 2), F18 (blit arm +
 hit-rect law, placement claim REFUTED by F19), F19 (the pixel negative + the
 0x1d39c lead).
 
+tSYS2-LANES-3 2026-12-08 — NO CLOSE, but the assignment's premise is REFUTED and
+the row's next probe is now NAMED. Read (A) (the item builder's shape-slot
+assignment) answers the question that was asked and reverses its premise: the
+kind-3 LANE ITEM IS NOT SPRITELESS. Builder 0x1ce1c is an accessor — class in
+EBX, record in CX, slot = WORD[obj+0x19c6 + 2*class] (0x1ce4d) — and 0x1a270
+stores WORD[item+5]=slot (0x1a318) and DWORD[item+7]=record (0x1a321); the lane
+call site 0x1d638 passes CLASS 2 with record = lane+0x23 & 3 (0x1d612..0x1d627).
+The class->library map is batfx.txt's line order read through config key 1000
+(loader 0x1ae05..0x1ae5f: 982 parses the COUNT, 1000 each NAME — corrects F12),
+line 2 = data\lanes.shp, which has exactly 4 records = the selector's domain.
+F19's "deliberately spriteless" lead was an INDEXING ERROR: the forced
+WORD[item+5]=0xffff at 0x1d3e1 belongs to item[0] (kind 6), which never reaches
+the builder; esi advances +0x35 at 0x1d3f0 and 0x1d406, so the builder call at
+0x1d434 acts on item[2] (the kind-0 star, class 1 = suns.shp, record
+WORD[system+0]). Cross-check that pins the mapping independently: the planet call
+site 0x1d460 passes class 0 with record 5*TYPE+SIZE (0x1d4cf/0x1d4d4, bound <0x37)
+— the builder side re-derives the CLOSED tSYS2-PLANETART record law.
+NOTHING IN THE PRODUCER/UPDATER SKIPS THE BLIT: gate = item+0x33 bit3, bit2, then
+slot==0xffff (0x1a575/0x1a585/0x1a5a7); writes to [reg+0x33] in 0x1a000..0x1e000
+are only 0x1d3b8 (clear all), 0x1d52f (clear bit0), 0x1d662 (set bit0) and the
+producer tail &= 0xfb; scope caveat — 23 `or BYTE [reg+0x33],N` sites exist at
+0x178c7..0x19f1f (t429: batmode.cpp window, same offset, different class), so
+this is a producer/updater-scope finding, not a whole-image law. Scale is not an
+excuse either: the only item+0xf writers in range are 0x1c349 (=0x10000) and
+0x1c77d (clamp(dist)*[item+0xb]) and the kind-3 arm 0x1c607 flows into the
+latter. F19's PIXEL MEASUREMENT STANDS (no lanes/suns/nebulae/planets record
+covers the disc's 27 fg indices at scale 0.250) — what is refuted is its
+INTERPRETATION. Three named untested holes carry the row forward: P1 lanes.shp
+rec0 (the 58x58 canvas) was never tested although lane+0x23&3==0 selects it;
+P2 the witness fixed scale at a guessed 0.25 instead of the measured
+distance-dependent law; P3 the blit anchors at the PROJECTED STUB POINT
+WORD[item+0x25/0x27]>>16, which per F14's dropline geometry may be the streak's
+BOTTOM end, not the top end the witness solved for. Read (B) msg 0x326 = VIRTUAL
+DISPATCH, no static handler: 0x56ca4 resolves [0x7a35c + edx*12 + 4] (edx = the
+caller's [[win+0xab]+0x41], NOT the ecx arity) and calls vtable slot 2
+([target+0xa7]+8); the target table is runtime-registered by name (0x3aaf9..
+0x3ab1f loop -> 0x56ce4 name-match walk, 0x400-entry bound) and the 4-byte
+literal 0x326 appears at exactly 7 sites with ZERO jump tables, so the EFFECT
+needs a live-RAM read — do not guess a lane-click behaviour. The click CONTRACT
+is portable: gate on click-mode [win+0xb7] in {2,3}, clear it, send msg 0x326
+arity 4 with the lane record, then rebuild (0x1d39c) + repaint (0x1d7dc); the
+sibling planet leg 0x1ba71 sends the SAME msg with arity 2, so 0x326 is a generic
+map-object message discriminated by arity. docs/re/_wip_tSYS2LANES-F20.md
+(builder/slot law + dispatch law) and _wip_tSYS2LANES-F21.md (gate law + the
+three holes). REFUTED-ROUTES tSYS2LANES-2 entry AMENDED (the footprint-match ban
+stands; the "spriteless by design" inference is withdrawn).
+
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg

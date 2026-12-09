@@ -1868,10 +1868,46 @@ lanes.shp marker at the dropline's far end to make the line clickable" - the
 size coincidence (118x119 at scale 0.25 = 29.75 px) is a coincidence. DO NOT
 re-try footprint/mask matching to identify a sprite either: with a near-black
 background a sparse mask agrees with anything (witness4 scores lanes 0.86 AND
-nebulae 0.75 on the same disc). Use palette-index provenance instead. Open lead
-instead of the sprite: the item-array initialiser 0x1d39c..0x1d482 clears
-lane+0x33 every pass (stride 0x35) and builds the array's FIRST item kind 6 with
-its shape slot FORCED to 0xffff (0x1d3d8/0x1d3e1) - deliberately spriteless -
-so the lane items may be spriteless BY DESIGN, with the clickable area coming
-from the kind-3 hit rect (0x1a3b8/0x1a44c: scale*bbox + WORD[item+0x27/0x29],
-backward iteration so last-drawn wins) rather than from any art.
+nebulae 0.75 on the same disc). Use palette-index provenance instead.
+
+AMENDED 2026-12-08 tSYS2LANES-3 — THE "SPRITELESS BY DESIGN" INFERENCE IN THE
+PARAGRAPH ABOVE IS REFUTED; THE PIXEL MEASUREMENT STANDS. Read (A) of that
+iteration (docs/re/_wip_tSYS2LANES-F20.md, F21) shows the kind-3 lane item gets
+a REAL sprite: builder 0x1ce1c takes class in EBX / record in CX and resolves
+slot = WORD[obj+0x19c6 + 2*class] (0x1ce4d), and 0x1a270 stores
+WORD[item+5] = that slot (0x1a318) and DWORD[item+7] = the record (0x1a321); the
+lane call site 0x1d638 passes class 2 = lanes.shp (batfx.txt line index 2, the
+loader at 0x1ae24 parses the names under config key 1000, NOT 982 as F12 said —
+982 parses the count) with record = lane+0x23 & 3 (0x1d612..0x1d627, matching
+lanes.shp's exactly-4 records). The 0xffff at 0x1d3e1 belongs to item[0] (kind
+6), a DIFFERENT item that never reaches the builder, so its slot legitimately
+stays 0xffff and only ITS sprite is skipped; the lane item is a later slot in the
+same 0x35-stride array and does get a real slot (index walk verified
+0x1d3c8..0x1d434: esi += 0x35 at 0x1d3f0 then 0x1d406, so the 0x1d434 builder
+call acts on item[2] = the kind-0 star, class 1 = suns.shp). The other
+cross-check that pins the class->library mapping: the planet call site 0x1d460
+passes class 0 with record 5*TYPE+SIZE (0x1d4cf/0x1d4d4) — independently
+confirming the CLOSED tSYS2-PLANETART record law from the builder side.
+AND NOTHING IN THE PRODUCER/UPDATER SUPPRESSES THE BLIT
+(docs/re/_wip_tSYS2LANES-F21.md S2): the sprite gate is item+0x33 bit3, bit2,
+then slot==0xffff (0x1a575/0x1a585/0x1a5a7), and a scan of writes to
+[reg+0x33] over the producer/updater range 0x1a000..0x1e000 finds ONLY
+0x1d3b8 (clear all), 0x1d52f (clear bit0), 0x1d662 (set bit0) and the producer
+tail's &= 0xfb — so within that subsystem a lane item's +0x33 is 0x0 or 0x1 and
+its slot is lanes.shp. SCOPE CAVEAT: 23 further `or BYTE [reg+0x33],N` sites
+exist at 0x178c7..0x19f1f (t429 attributes those to the batmode.cpp
+battle-control window, a different class at the same offset); whether any of
+them can touch a system-view item is UNMEASURED, so "the gate is open" is a
+producer/updater-scope finding, not a whole-image law.
+Scale is likewise not an excuse within this subsystem: the only two writers of
+item+0xf in 0x1a000..0x1e000 are 0x1c349 (=0x10000) and 0x1c77d
+(clamp(dist)*[item+0xb]) and the kind-3 arm 0x1c607 flows into the latter.
+SO WHAT IS ACTUALLY REFUTED HERE is narrower: not "the lane sprite route" but
+"the 28x29 disc at probe5's streak top is a lanes.shp record rendered at scale
+0.25". Three untested holes keep the sprite route ALIVE and each is cheap
+(F21 S4: rec0 untested; scale fixed at a guessed 0.25 instead of the measured
+distance law; and the blit anchors at the PROJECTED STUB POINT WORD[item+
+0x25/0x27]>>16, which per F14's dropline geometry may be the streak's BOTTOM
+end, not the top end probe5 solved for). DO NOT re-run footprint/mask matching
+(that half of this entry stands). DO NOT re-assert "lane items are spriteless by
+design" — it is now a measured negative.
