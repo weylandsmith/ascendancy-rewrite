@@ -128,20 +128,31 @@ lineage. THE GENERALISATION WAS THE ERROR, NOT THE MEASUREMENT.
 2. All three ship art sites index by OWNER (the measured key), never specnum.
 3. kShipShapeFile stays 7 wide for the fallback; the roster array is ownerCount
    wide so no index can run off the end.
-PINS: rewrite/tests/test_shipart_ownerkey_tsys2shipart.cpp
-  P1 the measured table law itself: for BOTH measured lineages, the roster->
-     expected-file mapping reproduces the banked registry names (data pinned
-     from this run's output, not from the constant);
-  P2 the lib load is owner-keyed: smshipLibPath(owner) == smship{roster[owner]}
-     for a synthetic non-identity roster, and the OLD double indirection
-     smship{kShipShapeFile[roster[owner]]} is asserted DIFFERENT (the pin fails
-     if someone re-nests the lookup);
-  P3 regression for the reported symptom: with a roster whose owner-0 species
-     has specnum >= 7, the orbital ship arm resolves a lib (the old code
-     returned -1 / fell through to planitem 23);
-  P4 wiring source pins: no smshipLibs[...Spec...] index remains in ui.cpp and
-     the load line uses the roster.
-MUTATION PROOF required before landing.
+PINS (as actually landed, in rewrite/tests/test_rowart_tpf4.cpp — the file that
+carried the REFUTED specnum law, so correcting it in place is the regression):
+  P1 BEHAVIOURAL ship_shape_uses_the_live_roster_tsys2shipart: builds real
+     Campaigns (seeds 1,7,2024,23,99, aiCount 6) and asserts
+     shipShapeFileNum(23, owner, &camp) == camp.speciesRoster()[owner] for every
+     owner. cfg.playerSpecies defaults to -1, so owner 0 must be checked against
+     the roster the campaign actually drew, not an assumed species.
+  P2/P4 wiring pins ship_shape_wiring_tsys2shipart: the orbital arm resolves the
+     OWNER ("shipIdx >= 0 ? orbs[size_t(shipIdx)].owner : -1"), the lib load
+     indexes the roster ("roster[size_t(i)]"), and the refuted keys
+     smshipLibs[shipSpec] / smshipLibs[planetSpec] / smshipLibs[rowSpec] are
+     asserted ABSENT from ui.cpp.
+  NOTE (mutation-campaign lesson, 2nd occurrence): the first pin draft was
+     textual-only and all three mutations SURVIVED it. A pin that greps an
+     anchor string cannot catch a mutant that keeps the string and changes the
+     index expression it feeds. The behavioural P1 is what makes the law stick.
+MUTATION PROOF (scripts/tSYS2SHIPART_mutate.sh, run 2026-12-09, MUT_EXIT=0):
+  M1 orbital arm re-keyed to SPECNUM (the reported defect) -> CAUGHT, 1 failed
+     (test_rowart_tpf4.cpp:228 owner-expression pin).
+  M2 lib load back to the baked constant table -> CAUGHT, 1 failed (:236
+     roster-index pin).
+  M3 shipShapeFileNum ignores the roster -> CAUGHT, 30 failed
+     (test_rowart_tpf4.cpp:185, the behavioural P1).
+  RESTORE OK (md5 match on ui.cpp + planetview.cpp); suite back to
+  863 tests, 0 skipped, 0 failed.
 
 ## S5 — WHAT SHIPPED (this iteration)
 
