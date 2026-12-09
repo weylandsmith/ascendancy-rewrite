@@ -364,6 +364,15 @@ public:
     // t400: the player's species selection (specnum 0..20, -1 = human).
     // The Species-row flag law reads it (ui/hudlayout.h); no new state.
     int playerSpecies() const { return cfg_.playerSpecies; }
+    // tSYS2-BG2 (D44 item 7): the scenario seed, exposed read-only for the
+    // system-view BACKGROUND RING (ui/sysview.cpp systemNebulae). The vendor's
+    // nebula placement table (ds:0x4348d, 9 records) is per-scenario runtime
+    // data whose GENERATOR is unpinned (docs/re/_wip_tSYS2BG2.md F3 residue:
+    // two observed tables agree on the SHAPE law but two samples cannot pin an
+    // RNG), so the port draws its own ring from THIS seed under the measured
+    // shape law. Same display-only posture as playerSpecies()/terrainTables():
+    // no engine state, no rng consumption from any gameplay stream.
+    unsigned scenarioSeed() const { return unsigned(cfg_.seed); }
     // t418: the loaded terrain source tables (grid B/C law, docs/re/_wip_t418
     // .md F1). Display-only surface for the planet-view tile grid —
     // same posture as playerSpecies()/fleet() (no engine state exposed).

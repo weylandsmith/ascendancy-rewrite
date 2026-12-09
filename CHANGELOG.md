@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-09
+- The system view now has galaxies and nebulae behind the star field again. The
+  original paints up to nine background pictures from its own art library on a
+  wide ring around the map centre, so they swing around when you rotate the
+  view and stay put when you jump to another system; the rewrite simply never
+  loaded that library. They sit behind the stars and never grow or shrink as
+  you zoom, exactly as in the original
 - Orbital ship slots and the build list's ship row now draw your own race's
   hull again (reported twice: they were drawing the Orbital Missile Base icon).
   The game picked the ship picture by species number out of a table that is

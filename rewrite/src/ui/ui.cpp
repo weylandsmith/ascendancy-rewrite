@@ -526,6 +526,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             std::printf("ui sysview lanes refused: %s\n", serr.c_str());
         std::fflush(stdout);
     }
+    // tSYS2-BG2 (D44 item 7): nebulae.shp is the vendor's BACKGROUND PICTURE
+    // library -- batfx.txt LINE 3, registered by the system-view loader
+    // 0x1ad96..0x1ae4c into shape-cache slot 54 (measured 20/20 live saves via
+    // the registry law ctx ds:0x9f10c + 0x7d0 + id*0x32), and selected by the
+    // kind-4 item producer with CLASS 3 (`mov ebx,3` @0x1d74a). 9 records
+    // (docs/re/_wip_tSYS2BG2.md F7: bbox-diff dims 56x70 .. 64x73, every bbox
+    // centred on its anchor -- hotspot (-29,-35) of a 72x63 box in the library
+    // metadata slot), so the blit is ANCHORED at scale 1.0 (the vendor writes
+    // item+0xf = 0x10000 every frame, 0x1c349 -- never a depth scale).
+    ascend::formats::ShapeLibrary nebulaeLib;
+    {
+        std::string serr;
+        if (!nebulaeLib.load(
+                dataRoot + "/extracted/ascend01/data/nebulae.shp", &serr))
+            std::printf("ui sysview nebulae refused: %s\n", serr.c_str());
+        std::fflush(stdout);
+    }
     for (int i = 0; i < 11; i++) {
         std::string lerr;
         if (!kLibs[i].load(dataRoot + "/extracted/ascend01/data/" + kLibFiles[i],
@@ -4731,6 +4748,33 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
                         SDL_RenderFillRect(ren, &bf);
                     }
+                    // tSYS2-BG2 (D44 item 7; docs/re/_wip_tSYS2BG2.md
+                    // F1..F14): THE BACKGROUND GALAXY/NEBULA PICTURES. The
+                    // vendor's frame painter 0x1d85d draws DISPLAY LIST A
+                    // FIRST (0x1d893) and list A is where the kind-4 nebula
+                    // items are appended (0x1c350) -- i.e. BEHIND the star
+                    // pass 0x1e698 (0x1d89a), behind list B (0x1d8a7) and
+                    // behind the object list (0x1d92f). So this paints here,
+                    // immediately after the BatModeWnd black fill and BEFORE
+                    // the star field. Library = nebulae.shp (batfx.txt line 3,
+                    // class 3 at producer 0x1d74a, cache slot 54 measured);
+                    // record = the placement-table row index (byte 0 == row,
+                    // F3); position = the ring point projected through the
+                    // SAME pinhole/focal as the star field (0x53374 with
+                    // [win+0x4e6e], F2/F4) with NO current-star subtract
+                    // (0x1c299 raw triple vs the object path's 0x1c43d
+                    // subtract) -- the ring is WORLD-ANCHORED, so it rotates
+                    // with yaw and does not translate between systems; scale
+                    // 1.0 always (item+0xf := 0x10000 every frame, 0x1c349)
+                    // and the record's own centred bbox makes the blit
+                    // CENTRE-anchored (hotspot (-29,-35) of a 72x63 box, the
+                    // library metadata slot). Where the library is missing
+                    // nothing is drawn -- no invented art.
+                    if (nebulaeLib.count() > 0)
+                        for (const auto& nb : systemNebulae(
+                                 camp.scenarioSeed(), systemCam))
+                            blitShapeScaleF(ren, nebulaeLib, nb.rec, nb.pos.x,
+                                            nb.pos.y, 1.0);
                     // tSYS2-BG (D43 item 6; docs/re/_wip_tSYS2BG.md F1..F14):
                     // THE DECORATIVE BACKGROUND STAR FIELD. Vendor frame
                     // painter 0x1d85d calls the background pass 0x1e698 as

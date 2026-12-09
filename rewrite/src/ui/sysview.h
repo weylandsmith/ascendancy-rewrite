@@ -537,6 +537,93 @@ struct BgStar {
 std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
                                      int star, const SysFieldCam& fc);
 
+// ---- tSYS2-BG2 THE BACKGROUND GALAXY/NEBULA RING (D44 item 7; MEASURED law,
+// docs/re/_wip_tSYS2BG2.md F1..F14) ------------------------------------------
+// The vendor paints PICTURES behind the system, not just star dots: a
+// dedicated item KIND 4 whose shape library is nebulae.shp. The producer
+// (system-view item producer FUN_0001d39c, 0x1d716..0x1d759) emits ONE kind-4
+// item per record of a 9-record world table at ds:0x4348d stride 13
+// (count WORD ds:0x43502 == 9 in 702/702 banked saves):
+//     record byte 0  -> the nebulae.shp RECORD INDEX (0x1d754 movsx ecx,[edx])
+//     record +1/+5/+9 -> three floats = the world position (0x1c29c/0x1c2a6/
+//                        0x1c2b1)
+//     class 3        -> TABLE[3] of the batfx.txt library list = nebulae.shp
+//                       (loader 0x1ad96..0x1ae4c stores the slot per LINE;
+//                       batfx.txt line 3 = "data\nebulae.shp"; runtime
+//                       shape-cache slot 54 measured in 20/20 live saves)
+// The projection pass (0x1c299..0x1c350) feeds the triple RAW to the camera
+// rotation 0x530b4 -- NO current-star subtract, unlike the object path at
+// 0x1c43d -- so the ring is anchored to the WORLD ORIGIN: it rotates with yaw
+// and does NOT translate when you change system. It then goes through the SAME
+// pinhole 0x53374 with the SAME single focal [win+0x4e6e] as the star pass, is
+// culled at rotated-depth <= 0 (0x1c2da), is APPENDED TO DISPLAY LIST A
+// (win+0x2d3e) which the frame painter 0x1d85d draws FIRST (0x1d893) BEFORE
+// the star pass 0x1e698 (0x1d89a) -- so nebulae sit BEHIND the star dots and
+// behind everything else in the view -- and its scale is written 0x10000 = 1.0
+// (16.16) on EVERY frame (0x1c349), so a nebula NEVER depth-scales: the art
+// draws at its record size.
+// THE TABLE'S SHAPE LAW (F3, 702/702 saves, two distinct tables):
+//   * count 9, always;
+//   * record byte 0 == the record's own row index (identity, both tables);
+//   * sqrt(slot0^2 + slot2^2) == 1000.0 EXACTLY for all 18 records -> slot0/
+//     slot2 are the IN-PLANE pair and SLOT 1 IS THE HEIGHT (F13: the star
+//     triple is near-isotropic so it cannot break the axis tie; the ring can);
+//   * the azimuth atan2(slot2, slot0) is an EXACT INTEGER NUMBER OF DEGREES
+//     (every one of 18 within 0.01 deg) -> the generator draws an integer
+//     degree, then stores 1000*cos / 1000*sin;
+//   * slot1 is an exact positive INTEGER (observed span 52..588);
+//   * RECORD ORDER IS DESCENDING AZIMUTH in both independent tables
+//     (A: 355,331,268,242,193,148,122,95,27 / B: 349,335,286,252,212,164,
+//     133,90,50) -- 1/9! each, so the sort is the law, not a coincidence.
+// SIGN OF THE HEIGHT (F13, the seam-BG-3 tie-breaker): under the port's
+// PINNED background gauge (F16: f = B*s0, Hc = H + f*tan30, visible band
+// elevations -32.5..-0.65 deg = window rows 7..473), reading slot1 as
+// DEPRESSION below the current star's plane level puts ALL NINE records inside
+// the visible band (measured -5.09..-23.22 deg for the playcap table); reading
+// it as elevation puts ALL NINE above the horizon row H = -4.5, i.e. off-window
+// forever -- contradicted by the vendor capture, which shows one. So the port
+// feeds the projector (x = slot0, y = slot2, z = -slot1).
+// NOT MEASURED, NAMED SEAMS (never stubbed silently):
+//  * the RNG law that picks the 9 azimuths/heights for a NEW scenario. Two
+//    observed tables cannot pin a generator, so the port draws its OWN ring
+//    from campaign.scenarioSeed() under the measured shape law above (n=9,
+//    r=1000, integer degrees, integer height in the observed band, sorted
+//    DESCENDING by azimuth, record index == row index). SEAM BG2-A: the ring's
+//    ABSOLUTE azimuths differ from a vendor game's; its SHAPE law, its radius,
+//    its elevation band, its rotation behaviour and its record choice do not.
+//  * the vendor's camera yaw for a given capture is not recoverable from any
+//    banked save (F14: the kind-4 item array is not resident in the saves), so
+//    the port uses the view's OWN yaw -- the same control that rotates the star
+//    field, which is the behaviour the user reported as already correct.
+//  * which record a vendor game assigns to which row beyond the identity law
+//    (byte 0 == row index) is unmeasured; the port uses the identity.
+//  * the vendor's kind-4 draw gate [win+0x504a] is a SAVED display option,
+//    init 0xffffffff = ON (F8); it has no port analogue and no measured
+//    control, so the port draws unconditionally.
+struct SysNebula {
+    Pt pos{};        // screen px of the projected ring point (the ANCHOR: the
+                     // record's own signed bbox is centred on it, hotspot
+                     // (-29,-35) of a 72x63 box per the library metadata)
+    int rec = 0;     // nebulae.shp record index == the table row index
+    int tableIdx = 0;// the ring slot 0..8 (descending-azimuth order)
+    double depth = 0;// rotated camera depth (>0 kept, the 0x1c2da cull)
+};
+// The ring for a viewpoint. `seed` is the scenario seed (per-scenario ring,
+// like the vendor's per-scenario table). NO star argument: the vendor feeds
+// the ring triple to the camera rotation RAW, with no current-star subtract
+// (0x1c299..0x1c2c9 vs the object path's subtract at 0x1c43d), so the ring is
+// world-origin anchored and does NOT move when you change system. fc.zs is
+// IGNORED exactly as the star pass ignores it (same single focal operand, and
+// scale written 0x10000 every frame). Pure: same inputs -> same outputs.
+std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc);
+// The vendor's ring parameters (exposed for the pins): the n=9 / r=1000 /
+// integer-degree / descending-order law.
+inline constexpr int kBgNebulaCount = 9;         // WORD ds:0x43502, 702/702
+inline constexpr double kBgNebulaRadius = 1000.0;  // exact in all 18 records
+// Observed height band across both measured tables (A 89..429, B 52..588).
+inline constexpr int kBgNebulaHeightMin = 52;
+inline constexpr int kBgNebulaHeightMax = 588;
+
 // ---- tSYS2-A THE FIELD SELECTION MARKER (D43 item 2; MEASURED law,
 // docs/re/_wip_tSYS2A.md F3/F4b/F6) ----------------------------------------
 // The vendor marks the SELECTED system object with a 1-px PURE-WHITE (255,

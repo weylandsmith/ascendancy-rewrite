@@ -468,6 +468,106 @@ std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
     return out;
 }
 
+// tSYS2-BG2 (D44 item 7; docs/re/_wip_tSYS2BG2.md F1..F14) THE BACKGROUND
+// GALAXY/NEBULA RING. Header law in sysview.h (the vendor kind-4 item
+// producer 0x1d730, the world-origin projection 0x1c299, the append-to-list-A
+// layer order 0x1d893, the scale-1.0 write 0x1c349, and the measured table
+// shape law: n=9, radius EXACTLY 1000 in the plane pair, integer-degree
+// azimuth, integer height, DESCENDING azimuth order, record index == row).
+// The port draws its OWN ring from the scenario seed (seam BG2-A: the vendor's
+// per-scenario RNG law is unpinnable from two observed tables); the SHAPE law,
+// radius, elevation band, axis map, rotation behaviour, layer order and record
+// choice are the measured vendor law.
+std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc) {
+    std::vector<SysNebula> out;
+    // The ring: kBgNebulaCount integer azimuths drawn WITHOUT replacement from
+    // 0..359 (the measured tables are distinct-degree sets: A
+    // 355,331,268,242,193,148,122,95,27 / B 349,335,286,252,212,164,133,90,50),
+    // each with an integer height in the OBSERVED band [52, 588] (F3), then
+    // sorted DESCENDING by azimuth (F3: both observed tables are strictly
+    // descending, 1/9! each -- the sort is the law). LCG form = the project's
+    // standing FUN_0007824f form (s = s*0x41C64E6D + 0x3039; out =
+    // (s>>16)&0x7fff, the same form speciesRosterDraw cites); the salt is an
+    // isolated-stream salt per the kRosterStreamSalt/homeLcg_ precedent and is
+    // itself a named non-port (seam BG2-A).
+    uint32_t s = seed ^ 0x4348du;   // salt = the vendor table address, a constant
+    int azs[kBgNebulaCount];
+    int hs[kBgNebulaCount];
+    for (int i = 0; i < kBgNebulaCount; ++i) {
+        for (;;) {
+            s = s * 0x41C64E6Du + 0x3039u;
+            const int v = int((s >> 16) & 0x7fffu) % 360;
+            bool dup = false;
+            for (int j = 0; j < i; ++j)
+                if (azs[j] == v) { dup = true; break; }
+            if (!dup) { azs[i] = v; break; }
+        }
+        s = s * 0x41C64E6Du + 0x3039u;
+        hs[i] = kBgNebulaHeightMin +
+                int((s >> 16) & 0x7fffu) %
+                (kBgNebulaHeightMax - kBgNebulaHeightMin + 1);
+    }
+    // descending azimuth sort (insertion sort; n = 9)
+    for (int i = 1; i < kBgNebulaCount; ++i) {
+        const int a = azs[i], h = hs[i];
+        int j = i - 1;
+        for (; j >= 0 && azs[j] < a; --j) { azs[j + 1] = azs[j]; hs[j + 1] = hs[j]; }
+        azs[j + 1] = a; hs[j + 1] = h;
+    }
+    // THE GAUGE: identical to systemBackground's F16 form (the vendor feeds
+    // BOTH the star pass 0x1e698 and the kind-4 pass 0x1c2c9/0x1c30d to the
+    // SAME pinhole 0x53374 with the SAME single focal operand [win+0x4e6e] --
+    // F2 -- so there is exactly ONE gauge, already pinned by
+    // bgstars_law_tsys2bg). AXIS MAP F13: the ring triple is
+    // (plane_a, HEIGHT, plane_b) in vendor slot order (+1,+5,+9); the port's
+    // projector takes (x, y = plane, z = height), so the port feeds
+    // x = slot0, y = slot2, z = -slot1 (slot1 POSITIVE = DEPRESSED below the
+    // plane level: that reading puts all 9 measured records inside the pinned
+    // visible elevation band -32.5..-0.65 deg; the opposite reading puts all
+    // 9 off-window forever, contradicted by the vendor capture -- F13).
+    // NO current-star subtract (0x1c299 feeds the triple RAW, unlike the
+    // object path 0x1c43d): the ring is world-anchored.
+    constexpr double kCosTh = 0.8660254037844387;   // cos 30
+    constexpr double kSinTh = 0.5;                  // sin 30
+    constexpr double kTanTh = 0.5773502691896257;   // tan 30
+    constexpr double kDeg = 3.14159265358979313 / 180.0;
+    const double focal = fc.B * fc.s0;              // F16: ONE focal, no zoom
+    const double centreRow = fc.H + focal * kTanTh;
+    const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
+    for (int i = 0; i < kBgNebulaCount; ++i) {
+        const double a = double(azs[i]) * kDeg;
+        const double x = kBgNebulaRadius * std::cos(a);   // vendor slot 0
+        const double y = kBgNebulaRadius * std::sin(a);   // vendor slot 2
+        const double z = -double(hs[i]);                  // vendor slot 1, neg
+        const double Xp = x * ca - y * sa;
+        const double Yp = x * sa + y * ca;
+        const double depth = Yp * kCosTh - z * kSinTh;
+        if (depth <= 1e-9) continue;    // 0x1c2da: draw only if rotated z > 0
+        const double up = Yp * kSinTh + z * kCosTh;
+        const double px = fc.cx + focal * Xp / depth;
+        const double py = centreRow - focal * up / depth;
+        const int ix = int(std::lround(px)), iy = int(std::lround(py));
+        // The vendor CLIPS per-record to the window (0x5caac); it does NOT
+        // cull off-window positions (the item is appended to list A
+        // regardless -- 0x1c350), so a partly-visible nebula draws partly.
+        // The port clips via the SDL clip rect at the draw site; here keep
+        // anything whose ANCHOR is within one record box of the window
+        // (a generous +-96 px: the largest nebulae.shp record is 64x73, and
+        // the anchor is the record's CENTRE -- hotspot (-29,-35) of a
+        // 72x63 box, library metadata slot N).
+        if (ix < kBatModeWnd.x0 - 96 || ix > kBatModeWnd.x1 + 96 ||
+            iy < kBatModeWnd.y0 - 96 || iy > kBatModeWnd.y1 + 96)
+            continue;
+        SysNebula nb;
+        nb.pos = Pt{ix, iy};
+        nb.rec = i;                 // F3: record byte 0 == the row index
+        nb.tableIdx = i;
+        nb.depth = depth;
+        out.push_back(nb);
+    }
+    return out;
+}
+
 // tSYS2-A (D43 item 2): row band hit inside BatListWnd — see sysview.h for
 // the witness citations (band i = [142+84i, 142+84(i+1)); witness clicks
 // (543,250)/(543,268) both land in band 1 = the row-1 record in both the
