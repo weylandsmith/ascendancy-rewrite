@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSYS2ROWCLICK): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-08 (tSYS2LANES-4): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -40,6 +41,63 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2PLANETART 2026-12-07 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO ART":
+THE FIELD-PLANET ART LAW IS NOW MEASURED END TO END, AND THE OLD LEAD WAS THE
+WRONG FUNCTION — MEASURED, docs/re/_wip_tSYS2PLANETART.md F0..F9).
+  REFUTED THE INHERITED LEAD (F0): fn 0x2c150..0x2ceb0 (tSYSSCR-8 "loop B", the
+  1/3-scale scaled-blit loop the previous assignment named as the field-painter
+  candidate) has NO ENTRY POINT. Ghidra has no function there; a whole-image
+  scan of work/ascend_restored.bin (scripts/tSYS2PLANET_xref.py,
+  tSYS2PLANET_xref2.py) found ZERO E8 rel32 calls and ZERO u32 pointers (raw or
+  P0=0x1bf450-relative) to 0x2c150/0x2c156/0x2c385. The pointers that do land in
+  that range are mid-function or relocation noise in the object-header region
+  below code start 0x14bb0. THE FIELD PAINTER IS NOT THERE.
+  THE FIELD PAINTER IS fn 0x1a4f8 (F2), the display-list renderer tSYS2LANES
+  F8/F10 already names (list win+0x1d36, called 0x1d92f). Its shape arm
+  0x1a6d8..0x1a707 blits a per-item SCALED .SHP record; branch read CORRECTED
+  here: 0x1a5b3 cmp BYTE[item],8 / JNZ 0x1a6d8 means kind 8 FALLS THROUGH to the
+  leader lines and 0x1a6d8 is the NON-kind-8 shape arm (tSYS2LANES F8 had this
+  backwards). WORD[item+5]==0xffff skips the blit (0x1a5a3) = "no art".
+  THE ART LAW, four cited legs (F4/F6/F7/F9 + F5 + tA1 F2):
+    slotfile = batfx.txt NAME-TABLE index; entry 0 = "data\planets.shp". The
+      sysview window loads all 81 names at 0x1ad37..0x1aef6 (open 0x1ad96,
+      count -> [wnd+0x1a8e] 0x1ade9 bounds <100 assert 0x3d9, resolve 0x7739d,
+      WORD[ESI+0x19c6] <- slot 0x1ae4c, ESI = obj + 2*i).
+    slot     = WORD[wnd + 0x19c6 + 2*slotfile], helper 0x1ce1c read 0x1ce4d,
+      bounds-checked against the NAME COUNT at 0x1ce2a (assert 0x62b) — so the
+      index is the FILE index, NOT a planet index (F9 corrects F4's phrasing;
+      every planet shares the one planets.shp slot and differs only by record).
+    record   = 5*WORD[planet+0x16](TYPE) + WORD[planet+0x14](SIZE), assert < 55
+      at 0x1d4db. planets.shp IS the matching 11 TYPE x 5 SIZE grid: decoded all
+      55 records, content px cycle 24/38/52/71/95 with period 5 (F7) — selector
+      and asset layout agree exactly, which is independent confirmation of the
+      t427 selector law at a fourth site.
+    scale    = clamp(round(16384.0*zoom/z), 32768.0, 131072.0) -> 16.16 in
+      [0.5, 2.0], updater fn 0x1bfa4 0x1c5a3..0x1c77d -> DWORD[item+0xf];
+      FLOAT[item+0xb]=1.0 per-item multiplier set at 0x1a281.
+    blit     = 0x5d5a1(surface, 0x1fc34(mgr 0x9f10c, slot), rec, x, y, 0,
+      0x48c44, 0, SX=SY, flags); 0x48c44 CONFIRMED the GIF87a surface descriptor
+      (reading it as data yields code bytes 00 50 89 f2 8d 84 24 cc — it is NOT
+      a palette table, re-confirming t5's refutation).
+    The SUN/star item is built by the SAME helper one loop earlier (kind 0,
+    parent [0x43504], same slot table) — one seam covers body and star art.
+  NEGATIVE, BANKED NOT PAPERED OVER (F8): the offline pixel fit does NOT confirm
+  which (type,size) the witness body is. Against
+  work/r1/dbg-tSYSSCR9gB-a1-20261203-024148/79_crell_after.png (blob chroma bbox
+  (280,205)-(301,225), 175 px, all 175 exact 6-bit game.pal colours under the
+  (v<<2)|(v>>4) law): best exact-RGB over all 55 records x scale 0.20..2.04 is
+  3.7% (rec11 @0.52) = noise; best palette-INDEX match >90% miss. Two caveats
+  that keep this from refuting the law: the chroma mask kept 175 of a ~360-px
+  disc (the dark half falls under the threshold) so the compare was PARTIAL, and
+  SILHOUETTE IoU CANNOT discriminate here — all 11 types are the same disc
+  outline at 5 sizes (every size-matched candidate scored ~0.48 IoU / 0.92
+  coverage). Also NEGATIVE: the measured 25x24 field selection box is NOT
+  rec20/rec50 (which are 25x24 but SOLID; the box is hollow, fill 94/600).
+  NO PORT CHANGE THIS ITERATION; the law is cited and the port is unblocked —
+  NEXT ACTION is the ui.cpp field-painter swap plus pins. Nothing in game/
+  touched; no capture run (offline witnesses only).
 
 LANDED tABILEVENT 2026-12-07 (D44 ITEM 2 "NO EVENT POPUP THE NEXT DAY AFTER
 USING THE CHAMACHIES ABILITY": THE VENDOR'S ABILITY BODY WRITES ONE WORD AND

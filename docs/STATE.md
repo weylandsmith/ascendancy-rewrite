@@ -237,50 +237,65 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-BG2 (D44 item 7) — background art is incomplete: the galaxies and
-nebulae pictures are MISSING from the system-view background (the user has
-confirmed star behaviour under camera movement is already correct, so this is
-an ART+PLACEMENT task, not a camera task).
-  ORDERING RATIONALE: user-reported defects outrank offline census work
-  (standing queue rule below), and item 7 is the highest-numbered user defect
-  still open now that item 8 (orbital ship art) is CLOSED AT MEASUREMENT +
-  PORTED this iteration (tSYS2-SHIPART, LANDED below). It is also a bounded RE
-  task: the asset is IN HAND and unmeasured, unlike queue row (2)
-  tSHIPYARD-PHASE which is a multi-iteration feature series.
-  WHAT IS ALREADY DONE (do NOT re-derive): the background STAR laws are closed
-  and pinned — docs/re/_wip_tSYS2BG.md F15/F16 (single focal f = B*s0 = 766.7
-  px, principal row Hc = H + f*tan30 = 438.2, visible band elevations
-  -32.5..-0.65 deg, record = 4*type+class, NO zoom, pin bgstars_law_tsys2bg).
-  WHAT IS UNMEASURED (this task): (a) whether extracted/ascend01/data/
-  nebulae.shp (15,973 B) is the galaxy/nebula art AT ALL; (b) its
-  record->placement law (which record, at which screen/world position, at what
-  scale); (c) its layer order relative to the star field. NOTE the asset is NOT
-  loaded anywhere in rewrite/src/ today (grep "nebulae" rewrite/src = 0 hits),
-  so half of this is a load+draw job once the law is measured.
-  START WITH: a windows.txt + shape-library census for the background layer —
-  which window owns it, which shape-lib id the loader registers nebulae.shp
-  under (the shape-cache registry law: ctx ds:0x9f10c + 0x7d0 + id*0x32, name
-  cp437 NUL-terminated; scripts/tSYS2SHIPART_owner_arbiter.py now has a
-  WORKING registry reader to copy from — note scripts/tPF4_jt_and_registry.py
-  is BROKEN, `base` undefined at line 112, do not run it as-is), and which
-  paint fn draws it. NOT a sprite sweep (the lane-sprite lesson: three sweeps
-  were spent before the registry join found the sprite; the registry join is
-  the cheap first move).
-DO NOT: re-derive the orbital ship art law or its lib key (tPLN2-3 +
-tSYS2-SHIPART closed both at measurement, 642 saves; the lib index is the OWNER
-index and WORD[ds:0x6fd60+2*owner] holds the owner's race lib — see
-docs/re/_wip_tSYS2SHIPART.md; docs/re/_wip_tPF4.md P6 still carries the
-superseded "specnum/PERMUTATION" wording and is annotated as corrected there);
-re-derive the system-view detail-mode suppression law (tSYS2-ROWCLICK closed it
-2026-12-09, docs/re/_wip_tSYS2ROWCLICK.md F5b — the discriminator is the
-windows.txt PARENT, BatModeWnd y>=403 paints in detail mode, BatControlWnd
-y<=133 does not); re-derive the lane marker (a fourth lane-sprite sweep is
-FORBIDDEN, docs/re/_wip_tSYS2LANES-F21.md F22..F25); or re-derive the hover text
-law (docs/re/_wip_tSYS2HOVER.md F10).
+NEXT tSHIPYARD-1 (D44 "Ship builder screen", the PHASE row) — the FIRST
+iteration of the ship-design-screen series: the window-class + shape-family
+CENSUS, no porting. The user's words (scratchpad/t575-build-notes.txt, the
+"Ship builder screen" group): "this needs all the work. Let's kick off a loop
+series to map this one out - UI, framing, art, buttons, etc." Known broken
+today: NO hull-type selection at all; module placement likely absent; some
+upper-right buttons have correct art but their dropdowns offer UNRESEARCHED
+modules (the option lists need research-gating).
+  ORDERING RATIONALE: every other D44 user-reported defect is now CLOSED AT
+MEASUREMENT + PORTED (General 1/2 = tABIL-USE-2/tABILEVENT; system-screen 1
+planet art tSYS2-PLANETART, 2 hover tSYS2-HOVER-PORT, 3 lane art tSYS2LANES-4,
+4 row-click tSYS2-ROWCLICK, 5 background galaxy/nebula art tSYS2-BG2 LANDED
+below, 6 orbital ship art tSYS2-SHIPART). The standing rule is user-reported
+defects outrank offline census work, and this is the ONLY user-reported item
+left — it is also the largest, which is why it must start with a census rather
+than a patch.
+  CENSUS FACTS ALREADY MEASURED THIS ITERATION (do NOT re-derive; verify only
+if a later step contradicts them) — extracted/ascend00/windows.txt:
+    :860  TYPE 100 / STATENUMBER 8 / SHAPEFILE DATA\8SHIPDES.SHP   <- the state-8
+          frame record (same pattern as the system screen's state-16/16battle)
+    :867  TYPE 8 NAME SHIPDESSCREEN PARENT NONE STATE "1 8"
+          rect X0 7 Y0 114 X1 476 Y1 472, SENDMESSAGE 1 (params 1,1),
+          HELPINDEX "shipdes"
+    :882  TYPE 10 NAME GIZLIST PARENT SHIPDESSCREEN rect 485,86..632,471
+          SHAPEFRAME 7   <- the module/gizmo list rail
+    :898+ TYPE 0 children WEAPONS (485,7..515,37) and 7 more siblings, all
+          PARENT SHIPDESSCREEN — enumerate them all with their rects first.
+    Shape families to census: 8SHIPDES.SHP (frame), plus whatever the children's
+    SHAPEFILE/SHAPEFRAME keys name. Use the shape-cache registry law (ctx
+    ds:0x9f10c + 0x7d0 + id*0x32, cp437 NUL-terminated name) — a WORKING reader
+    is in scripts/tSYS2BG2_registry.py (also scripts/tSYS2SHIPART_owner_arbiter.py);
+    scripts/tPF4_jt_and_registry.py is BROKEN (`base` undefined ~line 112), do
+    not run it as-is. HELPINDEX "shipdes" means the vendor's own help text
+    describes the screen — check the help table for it before inventing layout.
+  DO FIRST (one deliverable): a census doc docs/re/_wip_tSHIPYARD1.md listing
+  every windows.txt record whose PARENT is SHIPDESSCREEN with its TYPE, rect,
+  SHAPEFILE/SHAPEFRAME, SENDMESSAGE/params and HELPINDEX; the state-8 entry
+  point in the disassembly; and which shape libs hold the hull/module art. NO
+  rewrite/src changes this iteration unless a law is closed at measurement.
+  RELATED LEDGER ROWS: OQ-019 (per-ship design model, hull+gizmo inventory)
+  owns the DATA side and is OPEN with named residues — read it before touching
+  module placement, and do not re-derive the hull art index (CLOSED: the
+  ship-row art index is the HULL CLASS, byte3 of [rec+0xa7], 780/780 + 360/360
+  corpus, tSYSSCR-9k) or the race ship-lib key (CLOSED: indexed by OWNER, not
+  species, 642 saves, tSYS2-SHIPART).
+DO NOT: re-derive the background nebula law or the nebulae.shp identity (tSYS2-
+BG2 closed it at measurement 2026-12-09, docs/re/_wip_tSYS2BG2.md F1..F16 — the
+art is nebulae.shp = batfx.txt line 3 = shape-cache slot 54, kind-4 producer
+0x1d716, 9-record world table ds:0x4348d stride 13, r=1000 exact, integer
+azimuth, DESCENDING order, world-anchored, scale 1.0, behind the star field);
+re-derive the orbital ship art lib key (OWNER index, tSYS2-SHIPART); re-derive
+the detail-mode button suppression (tSYS2-ROWCLICK, discriminator = windows.txt
+PARENT); sweep for lane sprites a fourth time (FORBIDDEN,
+docs/re/_wip_tSYS2LANES-F21.md F22..F25); or re-derive the hover text law
+(docs/re/_wip_tSYS2HOVER.md F10).
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
 session clobbered this block at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSYS2-BG2` — if gone, re-apply and commit
+`git show HEAD:docs/STATE.md | grep tSHIPYARD-1` — if gone, re-apply and commit
 again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -288,63 +303,62 @@ again. See docs/BLOCKED.md.
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(1) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
-    pictures missing (star behaviour under camera confirmed correct by the
-    user). ASSET IS IN HAND: extracted/ascend01/data/nebulae.shp (15,973 B) is
-    NOT loaded by anything in rewrite/src/ (grep "nebulae" rewrite/src = 0
-    hits) — so part of this is a load+draw job, not a RE job. The measured
-    background-star laws are the base and are DONE: docs/re/_wip_tSYS2BG.md
-    F15/F16 (single focal f = B*s0 = 766.7 px, principal row Hc = H + f*tan30 =
-    438.2, visible band elevations -32.5..-0.65 deg, rec = 4*type+class, no
-    zoom, pin bgstars_law_tsys2bg). What is UNMEASURED: whether nebulae.shp is
-    the galaxy/nebula art at all, its record->placement law, and its layer
-    order vs the star field. Start with a windows.txt + shape-library census
-    for the background layer, NOT a sprite sweep.
-(2) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
-    Let's kick off a loop series to map this one out - UI, framing, art,
-    buttons, etc"). Known broken: NO hull-type selection at all; module
-    placement likely absent; some upper-right buttons have correct art but
-    their dropdowns offer UNRESEARCHED modules (research-gate the option
-    lists). Derive the whole screen from RE the way tSYSSCR did the system
-    screen: window-class + shape-family census FIRST (windows.txt + the shape
-    libs), then framing, the hull selector, the module grid + placement law,
-    the research-gated option lists, buttons, cost/stat readout. Break it
-    into tSHIPYARD-1..N, one law per row. OQ-019 (per-ship design model)
-    owns the data side.
-CLOSED — DO NOT RE-RUN: tSYS2-ROWCLICK (D44 item 6 CLOSED AT MEASUREMENT +
-PORTED 2026-12-09 — the detail-mode button suppression is PARENT-BOUNDED, not
-whole-rail: windows.txt puts the 8 BatModeWnd console records (grid/rotate x2/
-zoom x2/elevation y403-433, recenter/abandon y442-472) in the FIELD window that
-fn 0x16420's detail repaint never touches, and the 9 BatControlWnd records
-(y55-85 + y103-133) in the window whose frame k19 replaces; vendor row-click
-diff 0 px in both console bands, port now 0 px too with face px 5394->5394
-each, live witness scripts/tSYS2ROWCLICK_witness.sh PASS incl. rotate-still-
-live, pins test_rowclick_tsys2rowclick x4 mutation 2/2,
+(1) tSHIPYARD-2 — hull-type SELECTOR (the user's headline complaint: "NO
+    hull-type selection at all"). Blocked on tSHIPYARD-1's census. Data side =
+    OQ-019.
+(2) tSHIPYARD-3 — module placement on the hull grid (needs the gizmo/giz-list
+    law from GIZLIST TYPE 10 SHAPEFRAME 7 and the planitem REQUIRES law, already
+    CLOSED: avail iff req==0xFF || (req<66 && owned), OQ-014).
+(3) tSHIPYARD-4 — research-GATE the upper-right option lists (they offer
+    UNRESEARCHED modules; the gate input is the owned-tech set, OQ-013/OQ-014).
+(4) tSYS2-DETAIL residue set (named seams only, no user report attached): the
+    detail-panel item ART + grey-state 0x39b6c + row pitch, and the ship-detail
+    k11 frame witness. Lower priority than the shipyard series.
+(5) BG2-A/B/C residues (named seams on the nebula ring, no user report attached):
+    the vendor's per-scenario ring RNG is unpinnable from two observed tables
+    (BG2-A), the per-capture yaw is in no banked save (BG2-F14 negative), and the
+    saved draw gate [win+0x504a] has no port analogue. Only worth a row if a
+    future save bank happens to contain a system-view-open state.
+CLOSED — DO NOT RE-RUN: tSYS2-BG2 (D44 item 5 CLOSED AT MEASUREMENT + PORTED
+2026-12-09 — background galaxies/nebulae = nebulae.shp, kind-4 item producer
+0x1d716..0x1d759 over the 9-record world table ds:0x4348d stride 13 (count WORD
+ds:0x43502 == 9 in 702/702 saves), world-anchored raw triple into 0x530b4 with
+NO star subtract, same pinhole+focal as the star pass, appended to display list
+A which the frame painter 0x1d85d draws BEFORE the star pass, scale 0x10000=1.0
+every frame; ring shape law r=1000 exact + integer-degree azimuth + DESCENDING
+order, height axis resolved by the ring's own geometry (slot1 = depth-below-
+plane, the reading that puts all 9 inside the pinned visible band); pins
+test_nebring_tsys2bg2.cpp mutation-caught 4/4, live witness 105 exact-palette px
+at the predicted anchor vs 0 in the control band, suite 865/0,
+docs/re/_wip_tSYS2BG2.md F1..F16); tSYS2-ROWCLICK (D44 item 6 CLOSED AT
+MEASUREMENT + PORTED 2026-12-09 — detail-mode button suppression is
+PARENT-BOUNDED, not whole-rail: the 8 BatModeWnd console records (y>=403) sit in
+the window fn 0x16420's detail repaint never touches, the 9 BatControlWnd
+records (y<=133) in the window whose frame k19 replaces; vendor row-click diff
+0 px in both console bands, port now 0 px too, live witness PASS incl.
+rotate-still-live, pins test_rowclick_tsys2rowclick x4 mutation 2/2,
 docs/re/_wip_tSYS2ROWCLICK.md F1..F8; the detail-header/list being SARSER than
 the vendor after a row click is the PRE-EXISTING tSYS2-DETAIL named-seam set,
-still open there, not this defect); tSYS2LANES-4 (D44 item 5 ART HALF CLOSED
-AT MEASUREMENT + PORTED 2026-12-08 — the system-view lane marker IS lanes.shp
-rec 0 at scale16 16100 anchored on the projected stub: 100.0% exact-index
-match, 664/664 painted px, both streaks, docs/re/_wip_tSYS2LANES-F21.md
-F22..F25; ported (draw + sprite-rect hover) and witnessed live at 29 px with
-zero pal218; the EARLIER "no sprite exists" refutations in REFUTED-ROUTES were
-made with three wrong parameters and are AMENDED VOID — a fourth lane-sprite
-sweep is forbidden); tSYS2-HOVER-PORT (D44 item 4 CLOSED AT MEASUREMENT
-+ PORTED 2026-12-08 — hover text + hit-test + fixed (265,442) anchor shipped,
-docs/re/_wip_tSYS2HOVER.md F10; the remaining hover seams H1/H2/H4 are named
-IN the OQ-SYSSCR row, re-deriving the law is re-treading); tSYS2-PLANETART
-(D44 system item 1 closed at measurement + PORTED 2026-12-08 — field planet
-art = planets.shp rec 5*TYPE+SIZE at scale 0.25, witness fit 39.8% vs 21.3%
-runner-up, docs/re/_wip_tSYS2PLANETART.md F10..F13; re-deriving the
-record/scale law is re-treading); tADJ-AI-ONSET (closed-as-NEGATIVE in the
-LANDED history: full-corpus profile 232 dirs / 68 turn-transitions, the 134
-arm-item adds are scenario RELOADS not builds, arm-A threshold 18 stays on
-disasm 0x3fa58/0x3fa66 + W3 pins, docs/re/_wip_tADJAI.md W5.0/W5.1);
-tABIL-EVENT (D44 item 2, closed at measurement 2026-12-07 — the vendor's
-FreeResearch body 0x4414e writes ONLY progress := cost and the completion +
-event00 notice run on the next research tick; the port now defers
-identically, docs/re/_wip_tABILEVENT.md W1..W7); tWARN-PUSH5 (the five
-compile warnings, commit a67bb6aa, zero-warning build verified).
+still open there, not this defect); tSYS2LANES-4 (D44 item 5 ART HALF CLOSED AT
+MEASUREMENT + PORTED 2026-12-08 — the system-view lane marker IS lanes.shp rec 0
+at scale16 16100 anchored on the projected stub: 100.0% exact-index match,
+664/664 painted px, both streaks, docs/re/_wip_tSYS2LANES-F21.md F22..F25; the
+EARLIER "no sprite exists" refutations in REFUTED-ROUTES were made with three
+wrong parameters and are AMENDED VOID — a fourth lane-sprite sweep is forbidden);
+tSYS2-HOVER-PORT (D44 item 4 CLOSED AT MEASUREMENT + PORTED 2026-12-08 — hover
+text + hit-test + fixed (265,442) anchor shipped, docs/re/_wip_tSYS2HOVER.md
+F10); tSYS2-PLANETART (D44 system item 1 closed at measurement + PORTED
+2026-12-08 — field planet art = planets.shp rec 5*TYPE+SIZE at scale 0.25,
+witness fit 39.8% vs 21.3% runner-up, docs/re/_wip_tSYS2PLANETART.md F10..F13);
+tADJ-AI-ONSET (closed-as-NEGATIVE in the LANDED history: full-corpus profile
+232 dirs / 68 turn-transitions, the 134 arm-item adds are scenario RELOADS not
+builds, arm-A threshold 18 stays on disasm 0x3fa58/0x3fa66 + W3 pins,
+docs/re/_wip_tADJAI.md W5.0/W5.1); tABIL-EVENT (D44 item 2, closed at
+measurement 2026-12-07 — the vendor's FreeResearch body 0x4414e writes ONLY
+progress := cost and the completion + event00 notice run on the next research
+tick; the port now defers identically, docs/re/_wip_tABILEVENT.md W1..W7);
+tWARN-PUSH5 (the five compile warnings, commit a67bb6aa, zero-warning build
+verified).
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
@@ -355,6 +369,73 @@ compile warnings, commit a67bb6aa, zero-warning build verified).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2-BG2 2026-12-09 (D44 ITEM 5 SYSTEM-SCREEN "THE ART IN THE
+BACKGROUND ISN'T ALL THERE - THERE SHOULD BE PICTURES OF GALAXIES, NEBULAE":
+CLOSED AT MEASUREMENT + PORTED. THE ART IS nebulae.shp AND NOTHING IN
+rewrite/src LOADED IT. Identity chain: batfx.txt LINE 3 "data\nebulae.shp" ->
+loader 0x1ad96..0x1ae4c stores one shape-cache slot per line -> runtime cache
+slot 54 measured 20/20 live saves (registry law ctx ds:0x9f10c+0x7d0+id*0x32,
+scripts/tSYS2BG2_registry.py) -> kind-4 item producer 0x1d716..0x1d759 selects
+CLASS 3 (`mov ebx,3` @0x1d74a), one item per record of the 9-record world table
+ds:0x4348d stride 13 (count WORD ds:0x43502 == 9 in 702/702 banked saves),
+record byte 0 = the nebulae.shp RECORD index (0x1d754 movsx ecx,[edx]) = the
+table ROW index in both observed tables. PLACEMENT SHAPE LAW (702 saves, 2
+distinct tables): sqrt(slot0^2+slot2^2) == 1000.0 EXACT all 18 records ->
+slot0/slot2 are the IN-PLANE pair and SLOT 1 IS THE HEIGHT;
+atan2(slot2,slot0) an exact INTEGER DEGREE (18/18 within 0.01 deg); slot1 an
+exact positive INTEGER (band 52..588); record order DESCENDING azimuth in both
+tables (1/9! each, so the sort is the law). PROJECTION 0x1c299..0x1c350: the
+triple goes RAW into camera rotation 0x530b4 with NO current-star subtract
+(vs the object path's 0x1c43d) -> the ring is WORLD-ANCHORED, rotates with yaw,
+does NOT translate between systems; same pinhole 0x53374 + same single focal
+[win+0x4e6e] as the star pass so the pinned star gauge (f = B*s0 = 766.7,
+Hc = H + f*tan30 = 438.2, _wip_tSYS2BG.md F16) applies unchanged; culled at
+rotated-depth <= 0 (0x1c2da); APPENDED TO DISPLAY LIST A (win+0x2d3e) which
+frame painter 0x1d85d draws FIRST (0x1d893) BEFORE the star pass 0x1e698
+(0x1d89a) -> BEHIND the star dots; scale written 0x10000 = 1.0 EVERY frame
+(0x1c349) -> never depth-scales, drawn at record size centre-anchored (hotspot
+(-29,-35) of a 72x63 box, library metadata). HEIGHT SIGN settled by the ring's
+own geometry (the seam-BG-3 tie-breaker the near-isotropic star triple could
+not break): slot1 as DEPRESSED below the plane level puts all 9 records inside
+the pinned visible elevation band (-5.09..-23.22 deg for the playcap table);
+the opposite reading puts all 9 above the horizon row H = -4.5, off-window
+forever — contradicted by the vendor capture which shows one. NEGATIVES BANKED
+so nobody re-tries: (N1) the vendor's projected kind-4 item array is NOT
+resident in the turn-1086 playcap bank (producer-signature scan zero hits,
+wider signature scan finds one block with count 0 and focal 0.0) so the
+vendor's own screen positions and per-capture yaw are unreadable from saves
+(F14); (N2) record IDENTITY is NOT settled by pixel correlation on the t338
+capture (best fit not unique, F12) — record choice rests on the byte-0==row
+producer law; (N3) the earlier "26x34 + eight 72x63" record-size reading was
+the WRONG dims law and is WITHDRAWN (bbox-diff gives 44..64 px across, the size
+of the painted pictures). PORT: systemNebulae(seed,fc) in ui/sysview.h/.cpp +
+ui.cpp loads nebulae.shp and draws immediately after the BatModeWnd black fill
+BEFORE the star field (the measured layer order), scale 1.0 centre-anchored,
+no art invented when the library is missing; Campaign::scenarioSeed() added
+(display-only, no engine state, no RNG stream consumed). NAMED SEAMS SHIPPED
+WITH, NOT STUBBED: BG2-A the vendor's per-scenario ring RNG is UNPINNABLE from
+two tables, so the port draws its OWN ring from the scenario seed under the
+measured shape law — absolute azimuths differ from a vendor game's (radius,
+elevation band, rotation, layer order, scale, record choice do not); BG2-B the
+port uses the view's own yaw control (the control the user already confirmed
+correct for stars); BG2-C the vendor's saved draw gate [win+0x504a] init
+0xffffffff = ON has no port analogue, the port draws unconditionally. PINS
+rewrite/tests/test_nebring_tsys2bg2.cpp (nebring_law_tsys2bg2 +
+nebring_elevation_band_tsys2bg2, 25 CHECKs incl. golden anchors) — MUTATION
+CAUGHT 4/4 (flipping z = -h to +h at sysview.cpp:541 -> 865 tests / 4 FAILED;
+restored 865/0). LIVE WITNESS scripts/tSYS2BG2_witness.sh PASS: rec 7 az 81
+anchor (359,236) 105 px EXACT-palette-match of 1321 written vs CONTROL (same
+record shifted +140 px off the predicted anchor) 0 of 1042 — positional, not
+colour-paleness; a visual read of the same frame shows the spiral-galaxy
+picture where none was drawn before. Suite 865/0, gate green.
+docs/re/_wip_tSYS2BG2.md F1..F16.
+
 
 LANDED tSYS2-SHIPART 2026-12-09 (D44 ITEM 8 REPEAT REPORT CLOSED AT MEASUREMENT
 + PORTED: THE RACE SHIP-LIB TABLE WORD[ds:0x6fd60] IS INDEXED BY OWNER, NOT BY
@@ -912,59 +993,3 @@ OLD 3.7% PIXEL-FIT NEGATIVE WAS A SCALE-RANGE ARTEFACT).
   SITTING RE-RUN (live-timeline.jsonl re-adjudicated before starting): no new
   events — tail is 84 lines all turn 1086 wall-clock saves (docs/re/raw/
   sitting-20261208-live-timeline.txt); the assignment stood.
-
-LANDED tSYS2PLANETART 2026-12-07 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO ART":
-THE FIELD-PLANET ART LAW IS NOW MEASURED END TO END, AND THE OLD LEAD WAS THE
-WRONG FUNCTION — MEASURED, docs/re/_wip_tSYS2PLANETART.md F0..F9).
-  REFUTED THE INHERITED LEAD (F0): fn 0x2c150..0x2ceb0 (tSYSSCR-8 "loop B", the
-  1/3-scale scaled-blit loop the previous assignment named as the field-painter
-  candidate) has NO ENTRY POINT. Ghidra has no function there; a whole-image
-  scan of work/ascend_restored.bin (scripts/tSYS2PLANET_xref.py,
-  tSYS2PLANET_xref2.py) found ZERO E8 rel32 calls and ZERO u32 pointers (raw or
-  P0=0x1bf450-relative) to 0x2c150/0x2c156/0x2c385. The pointers that do land in
-  that range are mid-function or relocation noise in the object-header region
-  below code start 0x14bb0. THE FIELD PAINTER IS NOT THERE.
-  THE FIELD PAINTER IS fn 0x1a4f8 (F2), the display-list renderer tSYS2LANES
-  F8/F10 already names (list win+0x1d36, called 0x1d92f). Its shape arm
-  0x1a6d8..0x1a707 blits a per-item SCALED .SHP record; branch read CORRECTED
-  here: 0x1a5b3 cmp BYTE[item],8 / JNZ 0x1a6d8 means kind 8 FALLS THROUGH to the
-  leader lines and 0x1a6d8 is the NON-kind-8 shape arm (tSYS2LANES F8 had this
-  backwards). WORD[item+5]==0xffff skips the blit (0x1a5a3) = "no art".
-  THE ART LAW, four cited legs (F4/F6/F7/F9 + F5 + tA1 F2):
-    slotfile = batfx.txt NAME-TABLE index; entry 0 = "data\planets.shp". The
-      sysview window loads all 81 names at 0x1ad37..0x1aef6 (open 0x1ad96,
-      count -> [wnd+0x1a8e] 0x1ade9 bounds <100 assert 0x3d9, resolve 0x7739d,
-      WORD[ESI+0x19c6] <- slot 0x1ae4c, ESI = obj + 2*i).
-    slot     = WORD[wnd + 0x19c6 + 2*slotfile], helper 0x1ce1c read 0x1ce4d,
-      bounds-checked against the NAME COUNT at 0x1ce2a (assert 0x62b) — so the
-      index is the FILE index, NOT a planet index (F9 corrects F4's phrasing;
-      every planet shares the one planets.shp slot and differs only by record).
-    record   = 5*WORD[planet+0x16](TYPE) + WORD[planet+0x14](SIZE), assert < 55
-      at 0x1d4db. planets.shp IS the matching 11 TYPE x 5 SIZE grid: decoded all
-      55 records, content px cycle 24/38/52/71/95 with period 5 (F7) — selector
-      and asset layout agree exactly, which is independent confirmation of the
-      t427 selector law at a fourth site.
-    scale    = clamp(round(16384.0*zoom/z), 32768.0, 131072.0) -> 16.16 in
-      [0.5, 2.0], updater fn 0x1bfa4 0x1c5a3..0x1c77d -> DWORD[item+0xf];
-      FLOAT[item+0xb]=1.0 per-item multiplier set at 0x1a281.
-    blit     = 0x5d5a1(surface, 0x1fc34(mgr 0x9f10c, slot), rec, x, y, 0,
-      0x48c44, 0, SX=SY, flags); 0x48c44 CONFIRMED the GIF87a surface descriptor
-      (reading it as data yields code bytes 00 50 89 f2 8d 84 24 cc — it is NOT
-      a palette table, re-confirming t5's refutation).
-    The SUN/star item is built by the SAME helper one loop earlier (kind 0,
-    parent [0x43504], same slot table) — one seam covers body and star art.
-  NEGATIVE, BANKED NOT PAPERED OVER (F8): the offline pixel fit does NOT confirm
-  which (type,size) the witness body is. Against
-  work/r1/dbg-tSYSSCR9gB-a1-20261203-024148/79_crell_after.png (blob chroma bbox
-  (280,205)-(301,225), 175 px, all 175 exact 6-bit game.pal colours under the
-  (v<<2)|(v>>4) law): best exact-RGB over all 55 records x scale 0.20..2.04 is
-  3.7% (rec11 @0.52) = noise; best palette-INDEX match >90% miss. Two caveats
-  that keep this from refuting the law: the chroma mask kept 175 of a ~360-px
-  disc (the dark half falls under the threshold) so the compare was PARTIAL, and
-  SILHOUETTE IoU CANNOT discriminate here — all 11 types are the same disc
-  outline at 5 sizes (every size-matched candidate scored ~0.48 IoU / 0.92
-  coverage). Also NEGATIVE: the measured 25x24 field selection box is NOT
-  rec20/rec50 (which are 25x24 but SOLID; the box is hollow, fill 94/600).
-  NO PORT CHANGE THIS ITERATION; the law is cited and the port is unblocked —
-  NEXT ACTION is the ui.cpp field-painter swap plus pins. Nothing in game/
-  touched; no capture run (offline witnesses only).
