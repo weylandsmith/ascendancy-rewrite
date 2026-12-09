@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABILEVENT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tABIL-USE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place). Restored the header's "newest first" order (rotate_landed.py had been appending markers at the BOTTOM; fixed same day) and re-added the marker header line itself, which the tROTATE-1 write had dropped — rotate_landed.py refuses to run without it.
 
@@ -30,6 +31,36 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPLN2-6 2026-12-07 (D43 PLANET ITEM 6: THE PLANET POPUP "AUTOMATE"
+BUTTON — CLOSED AT MEASUREMENT + PORTED; law docs/re/_wip_tPLN26.md A1..A17;
+ledger OQ-PLNSCR item 6 CLOSED, row stays OPEN on SEAM A1 + popup-text
+seams). THE EARLIER "GOVERNOR-SET ORDER" GUESS IS REFUTED: Automate is a
+QUEUED BUILD ORDER. MEASURED (work/r331_disasm.txt byte-exact): handler
+0x3da8e = call fn 0x38840 MODE 2 (0x38a38..0x38a99) then parent msg 0x32
+dismiss UNCONDITIONAL (refusal silent, 0x38b92). GATE = the generic build
+checker 0x3830c(world, cell, 35) == -1 — RULE F 0x38576..0x385b5: cell
+ACTIVE, not Ship, NOT ALREADY AUTOMATED (state-word bit1); pop headroom
+0x383b3 pops - [0x4c] + UPOP(queued) >= UPOP(35). THE TAIL 0x38a9f..0x38b89
+QUEUES world +0x52=cell / +0x54=35; the cell item byte is NOT touched at
+press time (0x38b16). THE AUTOMATED FLAG LANDS AT BUILD COMPLETION (0x3920d
+`or word[rec+2],2`), cleared only by Abandon's destroy (0x38a09 word:=0);
+the recalc NEVER READS bit1 (A14: display + refusal only). COST: completion
+picker 0x394d8 prices from the QUEUE CELL'S item byte (0x394f1), x3 ONLY
+when THAT byte is 35 (0x39545) — the x3 is keyed on the CELL not the order
+item (A12); cell-less queue 0xffff = never completes (A13, seam S4). POPUP
+TEXT 0x3df4c fallthrough: an item-carrying cell shows ONE line "Automated "
+(static 0x54) + name + " on %s Square" (0x55) iff bit1-set AND surface
+(0x3dff); orbital drops the suffix (0x3dffc). PORT: Campaign::automateCell,
+PlanetState.cellAutomated, completion leg, pendingCostFor cell-operand,
+RULE F in placementBlock, popup text in squareInfoLines, kPbAutomate
+dispatch (refusal gone); pins test_automate_tpln26.cpp (6 tests) mutation
+4/4 KILLED (RULE F gate, active-cell gate, completion leg, cost operand);
+suite 838/0 (was 832). Two earlier pins updated to the measured law:
+test_planetview_t418b (item 35 IS RULE-F-gated — the old exempt pin was
+wrong; 35 is NOT the Growth Bomb, planitem row 35 = Automation) and
+test_automation_tsysscr14 x3-wiring (gate now routes pendingCostFor).
 
 LANDED tRES23 2026-12-07 (D43 RESEARCH ITEM 3: THE CHAMACHI ABILITY
 "finish current project in one day" — CLOSED AT MEASUREMENT + PORTED; law

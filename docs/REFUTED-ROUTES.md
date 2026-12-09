@@ -1848,3 +1848,30 @@ primitive 0x5bf71 clip it per-pixel to the window rect (its only reject 0x5bffb
 tests rect degeneracy, never the segment). DO NOT re-add a visibility skip to
 the edge loop and DO NOT read the projection words unsigned. Mutation-proof:
 scripts/tRES22_mutate.py M1/M2 CAUGHT.
+
+
+tSYS2LANES-2 (2026-12-08, docs/re/_wip_tSYS2LANES.md F18/F19) REFUTES THE
+LANE-SPRITE-AT-THE-STUB ROUTE. The system-view renderer really does carry a
+kind-3 (lane) shape blit (fn 0x1a4f8 arm 0x1a6d8, gate WORD[item+5] != 0xffff,
+shape slot item+7, scale dword item+0xf) and lanes.shp really is batfx table
+index 2 with 4 records - but NO lanes.shp record paints the disc at a lane
+dropline's top end. Proof (scripts/tSYS2LANES2_witness5.py): the t338 capture
+work/r1/dbg-t338-20261107-224027/10_state16_screen.png is a TRUE PALETTISED
+frame (203 distinct screen colours, 203/203 exactly present in game.pal under
+(v<<2)|(v>>4), L1 distance 0), so a blit's palette indices must be a subset of
+its source record's; the 28x29 disc at probe5's solved streak top (141,170)
+carries 27 foreground indices that NO record of lanes.shp (best rec2 26/27),
+suns.shp (14/27), nebulae.shp (24/27) or planets.shp (26/27) covers, and the
+size-matched lanes.shp rec2 template reaches only 21.6% exact-index agreement
+at scale 0.250 over 686 painted px (rec1 2.1%, rec3 0.5%). DO NOT port "draw a
+lanes.shp marker at the dropline's far end to make the line clickable" - the
+size coincidence (118x119 at scale 0.25 = 29.75 px) is a coincidence. DO NOT
+re-try footprint/mask matching to identify a sprite either: with a near-black
+background a sparse mask agrees with anything (witness4 scores lanes 0.86 AND
+nebulae 0.75 on the same disc). Use palette-index provenance instead. Open lead
+instead of the sprite: the item-array initialiser 0x1d39c..0x1d482 clears
+lane+0x33 every pass (stride 0x35) and builds the array's FIRST item kind 6 with
+its shape slot FORCED to 0xffff (0x1d3d8/0x1d3e1) - deliberately spriteless -
+so the lane items may be spriteless BY DESIGN, with the clickable area coming
+from the kind-3 hit rect (0x1a3b8/0x1a44c: scale*bbox + WORD[item+0x27/0x29],
+backward iteration so last-drawn wins) rather than from any art.

@@ -2330,6 +2330,37 @@ mutation 3/3 caught (lane-gate, unowned-no-line2, backward/topmost iteration).
 docs/re/_wip_tSYS2HOVER.md F10. Lane CLICK targets stay queue row
 tSYS2-LANES (hover is hit-detection + text only).
 
+tSYS2-LANES-2 2026-12-08 — NO CLOSE, HONEST NEGATIVE, row STAYS OPEN. The D44
+item-5 premise "there is nothing at the end of the lines to click" is NOT
+explained by a lane sprite: the disassembly really does carry a kind-3 shape
+blit (renderer 0x1a4f8 arm 0x1a6d8, gate WORD[item+5]!=0xffff, shape slot
+item+7, scale dword item+0xf) and lanes.shp really IS batfx table index 2 with
+4 records (rec0 58x58 canvas, recs1-3 118x119 content by the bbox-difference
+dims law, exact-span RLE walk 11151/11151, 9149/9149, 9951/9951 —
+scripts/tSYS2LANES2_lanesshp.py), BUT PIXEL EVIDENCE REFUTES the "sprite at the
+dropline's top end" placement: the t338 capture is a true palettised frame (203
+distinct screen colours, 203/203 exactly in game.pal at (v<<2)|(v>>4)), so
+palette-index provenance is a hard test, and NO record of ANY of the four
+system-view sprite libraries covers the 27 foreground indices of the 28x29 disc
+at probe5's solved streak top (141,170) — lanes.shp best rec2 26/27 and only
+**21.6% exact-index agreement** at the size-matched scale 0.250 over 686 painted
+px (rec1 2.1%, rec3 0.5%); suns.shp best 14/27, nebulae.shp 24/27, planets.shp
+26/27, none covering (scripts/tSYS2LANES2_witness5.py; witness4's footprint
+metric is USELESS for sprite ID - near-black background makes a sparse mask
+agree with anything, lanes 0.86 AND nebulae 0.75 both "pass"). Also measured:
+the item-array initialiser 0x1d39c..0x1d482 clears lane+0x33 for every lane
+each pass (stride 0x35, count [edi+0x1d2e]) so lane+0x33 is PER-FRAME state, and
+the FIRST item of that array is built kind 6 with its shape slot FORCED to
+0xffff = deliberately spriteless (0x1d3d8/0x1d3e1) — the leading candidate
+explanation of the pixel negative, and the next probe (read the 0x1d434/0x1d460
+call sites' item kinds + the 0x1ce1c shape-slot assignment for the lane kind).
+The click law is banked and unrefuted: kind-3 click -> 0x1baea sends msg 0x326
+with ecx=4 and push [item+1] (the lane record) to [win+0xab]+0x41 (0x56ca4);
+what 0x326 DOES is unread, so NO lane-click behaviour can be ported yet.
+docs/re/_wip_tSYS2LANES.md F17 (lanes.shp = batfx idx 2), F18 (blit arm +
+hit-rect law, placement claim REFUTED by F19), F19 (the pixel negative + the
+0x1d39c lead).
+
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg

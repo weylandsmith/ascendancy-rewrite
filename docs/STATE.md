@@ -237,21 +237,39 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-LANES (queue row 1, D44 item 5) — the ability-dialog correction
-tABIL-USE-2 LANDED this iteration (see the LANDED block; the ledger row
-OQ-ABILUI is corrected there, so do NOT re-open it). Two stray lines draw but
-the LANES are absent and their ENDS are not clickable. The lane ENDPOINT law
-and the mask gate are already measured (drawer FUN_000284bc kind-1 arm 0x285fa
-projects the endpoint STAR records' own xyz at [lane+0]+8/[lane+4]+8; mask gate
-0x2914e reads rec+0x20 & viewer mask at DATA-seg 0x6774 — image 0x89324
-double-offset trap); the colour law 0x29bb0..0x29c95 is read exact. What is
-missing is the port DRAWING them + click targets at the ends. Seam G3 (the
-lane+0x23 bit0 CLEAR site) is folded in here as sub-work, not a row. NOTE
-tSYS2-HOVER-PORT already ships lane HOVER TEXT + a +-4px hover band (SEAM H1
-width unmeasured) — the click-target work starts from sysHoverHit in
-ui/sysview.cpp, do not rebuild the hit-test. ORDERING RATIONALE: user-reported
-defect, next in the standing D44 queue; all other user-defect rows (ability
-dialog, hover popup, planet art) are landed.
+NEXT tSYS2-LANES-3 (D44 item 5 CONTINUES — tSYS2-LANES-2 2026-12-08 closed
+NOTHING and REFUTED the sprite route; see the LANDED block) — two NAMED reads
+stand between us and a portable lane click target, and both are cheap:
+  (A) the item builder 0x1ce1c shape-slot assignment for KIND 3. The array
+      initialiser 0x1d39c..0x1d482 builds the FIRST item as kind 6 with
+      WORD[+5] FORCED to 0xffff (0x1d3d8 kind, 0x1d3e1 the forced slot) =
+      deliberately spriteless, and the two builder call sites are 0x1d434 and
+      0x1d460. Read what slot/scale each kind gets. If kind 3 also gets
+      0xffff, the lane item is spriteless BY DESIGN and the clickable area is
+      the kind-3 HIT RECT ALONE (0x1a3b8 / 0x1a44c: scale = float(int
+      DWORD[item+0xf]) * [0x3a9], inclusive bbox test against
+      WORD[item+0x27]/[+0x29], backward iteration so the last-drawn item wins)
+      — which is portable TODAY from the dropline law tSYS2-LANES-P already
+      ships, with NO art.
+  (B) what msg 0x326 DOES. A kind-3 click sends it at 0x1baea with ecx=4 and
+      push [item+1] (the lane record) to [win+0xab]+0x41 (0x56ca4). Until the
+      handler is read, NO lane-click BEHAVIOUR can be ported — only the hit
+      target. Read the handler and name the effect.
+  DO NOT re-try the lane SPRITE route: refuted this iteration by palette-index
+      provenance (docs/REFUTED-ROUTES.md tSYS2LANES-2 entry; 21.6% best
+      exact-index agreement for lanes.shp rec2 at the size-matched scale 0.25,
+      and NO record of lanes/suns/nebulae/planets covers the 27 fg indices of
+      the disc at the dropline top). Also DO NOT use footprint/mask matching to
+      ID a sprite — it scores ~0.8 for anything on a near-black background.
+  Seam G3 (the lane+0x23 bit0 CLEAR site) stays folded in here as sub-work.
+  NOTE tSYS2-HOVER-PORT already ships lane hover text + a +-4px hover band
+  (SEAM H1 width unmeasured) — start from sysHoverHit in ui/sysview.cpp, do not
+  rebuild the hit-test.
+  ORDERING RATIONALE: D44 item 5 is a live user-reported defect and is NOT
+  closed; the standing rule is user defects outrank offline census work, and
+  the remaining unknowns are two named disassembly reads rather than an open
+  search — cheaper than re-orienting to queue row (1) and the same defect the
+  last two iterations invested in.
 CONCURRENT-WRITER HAZARD (measured 2026-12-08): a second hermes session
 (resumed 20261022_024226) clobbered this block at 14:47:59. Default: write
 STATE.md and COMMIT IN THE SAME BREATH, then verify with
@@ -322,6 +340,61 @@ compile warnings, commit a67bb6aa, zero-warning build verified).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2LANES-2 2026-12-08 (D44 ITEM 5 LANE SPRITE: THE "DRAW lanes.shp AT
+THE DROPLINE'S FAR END" ROUTE IS REFUTED BY PIXEL EVIDENCE; THE CLICK MESSAGE
+IS MEASURED; NOTHING CLOSED, ROW STAYS OPEN).
+  SITTING CHECK FIRST: live-timeline tail = 13 rows, ZERO USER: lines, all turn
+  [1086] — no new sitting, r1_t85g_sitting.py not owed, assignment stood.
+  WHAT WAS PROVEN (all cited, docs/re/_wip_tSYS2LANES.md F17/F18/F19):
+  1. lanes.shp IS batfx table index 2 (extracted/ascend00/batfx.txt line 7 =
+     "data\lanes.shp") and holds 4 records: rec0 58x58 canvas, recs 1..3
+     118x119 CONTENT by the bbox-difference dims law, whose row-RLE walk
+     consumes the directory span EXACTLY (11151/11151, 9149/9149, 9951/9951)
+     while the u32 pair at rec+0x10 overruns (that pair is the R/B corner, not
+     dims — my first matching attempt read it as dims and produced a false
+     negative). scripts/tSYS2LANES2_lanesshp.py.
+  2. THE RENDERER DOES HAVE A LANE SHAPE ARM: fn 0x1a4f8 kind-3 arm 0x1a6d8,
+     gated on WORD[item+5] != 0xffff, shape slot item+7, scale dword item+0xf.
+     HIT RECT 0x1a3b8/0x1a44c: scale = float(int DWORD[item+0xf]) * [0x3a9],
+     four inclusive inequalities scale*bbox.left/right + WORD[item+0x27] (x) and
+     [item+0x29] (y), iterated BACKWARD (0x1a3da) so the last-drawn item wins.
+     Same scale law as planets (tSYS2PLANETART F2/F5).
+  3. THE CLICK: BatModeWnd mouse handler 0x1b91c re-hit-tests the painted list
+     (0x1bdb4 -> 0x1a3b8, result -> [win+0xaf]) and dispatches BY KIND: ship 2
+     at 0x1b9f6, planet 1 at 0x1ba45, LANE 3 at 0x1bad3 -> 0x1baea sends
+     msg 0x326 with ecx=4 and push [item+1] = the lane record, to
+     [win+0xab]+0x41 (0x56ca4). The handler's BODY is unread = the named seam.
+  4. THE REFUTATION (F19, the iteration's real result). The t338 capture
+     work/r1/dbg-t338-20261107-224027/10_state16_screen.png is a TRUE
+     PALETTISED frame: 203 distinct screen colours, 203/203 EXACTLY present in
+     game.pal under (v<<2)|(v>>4) (L1 distance 0 for all 203). A vendor blit
+     copies palette indices, so a sprite's indices must be a SUBSET of its
+     source record's. The 28x29 disc at probe5's solved streak top (141,170)
+     carries 27 foreground indices over pal-0; NO record of lanes.shp (best
+     rec2 26/27), suns.shp (14/27), nebulae.shp (24/27) or planets.shp (26/27)
+     covers them, and the size-matched lanes.shp rec2 template reaches only
+     21.6% exact-index agreement at scale 0.250 over 686 painted px (rec1 2.1%,
+     rec3 0.5%). So the 118x119 @0.25 = 29.75 px size coincidence is a
+     coincidence: NO system-view sprite library paints that disc.
+     scripts/tSYS2LANES2_witness{,2,3,4,5}.py.
+  5. METHOD NEGATIVE worth keeping: footprint/mask matching CANNOT identify a
+     sprite on this background — witness4 scores lanes.shp 0.86 AND nebulae.shp
+     0.75 on the same disc because a near-black background makes a sparse mask
+     agree with anything. Palette-index provenance (witness5) is the test.
+  6. THE LEAD THAT REPLACES IT: the item-array initialiser 0x1d39c..0x1d482
+     clears BYTE[lane+0x33] for EVERY lane each pass (stride 0x35, count
+     [edi+0x1d2e]) so lane+0x33 is PER-FRAME state, and builds the array's
+     FIRST item as kind 6 with WORD[+5] FORCED to 0xffff (0x1d3d8/0x1d3e1) =
+     deliberately spriteless. Builder call sites 0x1d434 / 0x1d460.
+  NO PORT SHIPPED this iteration (no measured behaviour to ship); no rewrite/
+  src change, so no CHANGELOG line. Ledger: OQ-SYSSCR carries the tSYS2-LANES-2
+  negative; docs/REFUTED-ROUTES.md gains the lane-sprite-at-the-stub negative.
 
 LANDED tABIL-USE-2 2026-12-08 (D44 ITEM 1 ABILITY-DIALOG CORRECTION SHIPPED:
 THE VENDOR'S CHARGING DIALOG IS A STATE MACHINE — OPEN SHOWS BOTH BARS, THE
@@ -928,32 +1001,3 @@ fixed scripts ship. Working repo with-data suite 838/0; final gate
 GATE_EXIT=0; ledger_audit OK (rows=20 closed=18 open=[OQ-016, OQ-019]).
 OPENED BY THIS ITERATION: the 5 fresh compile warnings the pushed build
 emits = NEXT ACTION tWARN-PUSH5 above.
-
-LANDED tPLN2-6 2026-12-07 (D43 PLANET ITEM 6: THE PLANET POPUP "AUTOMATE"
-BUTTON — CLOSED AT MEASUREMENT + PORTED; law docs/re/_wip_tPLN26.md A1..A17;
-ledger OQ-PLNSCR item 6 CLOSED, row stays OPEN on SEAM A1 + popup-text
-seams). THE EARLIER "GOVERNOR-SET ORDER" GUESS IS REFUTED: Automate is a
-QUEUED BUILD ORDER. MEASURED (work/r331_disasm.txt byte-exact): handler
-0x3da8e = call fn 0x38840 MODE 2 (0x38a38..0x38a99) then parent msg 0x32
-dismiss UNCONDITIONAL (refusal silent, 0x38b92). GATE = the generic build
-checker 0x3830c(world, cell, 35) == -1 — RULE F 0x38576..0x385b5: cell
-ACTIVE, not Ship, NOT ALREADY AUTOMATED (state-word bit1); pop headroom
-0x383b3 pops - [0x4c] + UPOP(queued) >= UPOP(35). THE TAIL 0x38a9f..0x38b89
-QUEUES world +0x52=cell / +0x54=35; the cell item byte is NOT touched at
-press time (0x38b16). THE AUTOMATED FLAG LANDS AT BUILD COMPLETION (0x3920d
-`or word[rec+2],2`), cleared only by Abandon's destroy (0x38a09 word:=0);
-the recalc NEVER READS bit1 (A14: display + refusal only). COST: completion
-picker 0x394d8 prices from the QUEUE CELL'S item byte (0x394f1), x3 ONLY
-when THAT byte is 35 (0x39545) — the x3 is keyed on the CELL not the order
-item (A12); cell-less queue 0xffff = never completes (A13, seam S4). POPUP
-TEXT 0x3df4c fallthrough: an item-carrying cell shows ONE line "Automated "
-(static 0x54) + name + " on %s Square" (0x55) iff bit1-set AND surface
-(0x3dff); orbital drops the suffix (0x3dffc). PORT: Campaign::automateCell,
-PlanetState.cellAutomated, completion leg, pendingCostFor cell-operand,
-RULE F in placementBlock, popup text in squareInfoLines, kPbAutomate
-dispatch (refusal gone); pins test_automate_tpln26.cpp (6 tests) mutation
-4/4 KILLED (RULE F gate, active-cell gate, completion leg, cost operand);
-suite 838/0 (was 832). Two earlier pins updated to the measured law:
-test_planetview_t418b (item 35 IS RULE-F-gated — the old exempt pin was
-wrong; 35 is NOT the Growth Bomb, planitem row 35 = Automation) and
-test_automation_tsysscr14 x3-wiring (gate now routes pendingCostFor).

@@ -503,3 +503,210 @@ vendor line is NOT a star-to-star chord, it is stub -> plane-foot. Port law
     draw BEFORE the sun/stalk pass (the t338 streaks abut but never overpaint
       the sun glow bbox x154..349 y197..247; vendor item-list order for
       lanes-vs-sun is UNMEASURED — non-overlapping in the witness, named).
+
+## F17 (MEASURED 2026-12-08 tSYS2LANES-2, D44 item 5 "the LANES THEMSELVES are
+## absent and there's nothing at the end of the lines to click on") — THE
+## KIND-3 LANE ITEM CARRIES A SPRITE: data\lanes.shp, frame = lane+0x23 bits
+## 0/1. F12's "the lane flag word does not reach a line colour" was RIGHT about
+## the colour and the renderer has a SPRITE ARM the port never implemented.
+- RENDERER fn 0x1a4f8 item dispatch (work/r331_disasm.txt 6500..6700):
+  0x1a575 `if (item+0x33 bit3) -> 0x1a70a` (skip sprite), 0x1a585 `if
+  (item+0x33 bit2) -> call 0x18590; skip`, 0x1a5a3 `mov dx,[esi+5]; cmp
+  edx,0xffff; je 0x1a70a` (NO SHAPE SLOT -> no sprite), 0x1a5b3 `cmp BYTE[esi],
+  8; jne 0x1a6d8` -> THE SPRITE ARM for every kind except 8. Kind 3 reaches
+  0x1a6d8 whenever item+5 != 0xffff.
+- SPRITE ARM 0x1a6d8: pushes frame=[item+0x7], x=WORD[item+0x25]>>16,
+  y=WORD[item+0x27]>>16, constant 0x48c44, then `mov eax,0x9f10c; call 0x1fc34`
+  (the shape-cache singleton + slot lookup; edx on entry = item+5, live from
+  0x1a5a3) -> `push eax(shape); push ebp(drawlist); call 0x5d5a1` (add esp,0x28
+  = 10 args). THE SPRITE IS DRAWN AT THE ITEM'S PROJECTED POINT — for a lane
+  item that is THE STUB POINT (item+0x25/+0x27 are the projected cached stub per
+  F14), i.e. ART AT THE END OF THE LINE, exactly the user's complaint.
+- WHERE item+5 / item+7 COME FROM: item builder fn 0x1a270 (disasm 6278..632b):
+  0x1a281 `mov DWORD[eax+0xb],0x3f800000` (item scale = 1.0f), 0x1a288 edx =
+  shape SLOT -> 0x1fc34(cache 0x9f10c) -> 0x1a318 `mov WORD[esi+5],ax` (SLOT),
+  0x1a31c..0x1a321 `mov ax,di; mov DWORD[esi+7],eax` where edi=ebx=THE FRAME
+  INDEX. So item+5 = shape-cache slot, item+7 = frame-within-file.
+- THE LANE PRODUCER CALLS THE BUILDER WITH A FILE AND A FRAME
+  (0x1d60c..0x1d638, disasm 9983..10002): kind=3, parent=lane record, then
+  `ax = (lane+0x23 bit0 ? 1 : 0) + (lane+0x23 bit1 ? 2 : 0)` (0x1d612..0x1d627),
+  `mov ebx,0x2` (THE TABLE INDEX), `mov cx,ax` (THE FRAME), `call 0x1ce1c`.
+  Inside 0x1ce1c: bounds-check the index against [win+0x1a8e] then
+  `mov dx,WORD[edi+edx*2+0x19c6]` = THE NAMED-SHAPE TABLE SLOT, then 0x1a270.
+- THE TABLE IS batfx.txt, NOT a colour table (CORRECTS F12): loader fn 0x1acd0
+  opens "batfx.txt" (string 0x82f6d), `sscanf %d` -> count [win+0x1a8e]
+  (bounds < 100 asserted 0x1adef), then per line `sscanf %s` -> fn 0x1fe20 (name
+  -> shape-cache SLOT INDEX) -> `mov WORD[win+0x19c6 + 2*i]` (0x1ae4c). THE FILE
+  IS SELF-DOCUMENTING: extracted/ascend00/batfx.txt line 3 is the count 81, then
+  one shape-file path per line — index 0 data\planets.shp, 1 data\suns.shp,
+  **2 data\lanes.shp**, 3 data\nebulae.shp, 4 shield, 5/6 destroy, 7/8
+  blue/redexit, 9.. bullet/expl. So the lane item's file IS lanes.shp and the
+  DECOR item's is nebulae.shp (decor producer 0x1d745: kind=4, ebx=3, ecx = the
+  decor record's type byte) — which is why the renderer dispatches kind 4
+  separately at 0x1a876 (a [win+0x504a] gate) and why kind 8 is the only kind
+  with no sprite arm.
+- CONSEQUENCE FOR THE PORT: the port draws the dropline and NOTHING at its end.
+  The vendor draws lanes.shp frame (lane+0x23 bits0-1) AT THE STUB END, and the
+  hover/click hit-test fn 0x1a3b8 RECT arm (0x1a44c..0x1a4e3: scale*bbox + the
+  item's projected point, INCLUSIVE, iterated BACKWARD 0x1a3da so topmost wins)
+  makes that sprite the click target the user is asking for. SEAM H1 (the
+  "unmeasured +-4 px band") is now MEASURABLE from lanes.shp's record headers.
+
+## F18 (MEASURED 2026-12-08 tSYS2LANES-2) — lanes.shp MEASURED; THE LANE
+## SPRITE IS A 118x119 RING AT THE DROPLINE'S TOP END, FRAME = lane+0x23
+## bits0-1, AND THE HIT RECT IS ITS OWN B
+## >>> PARTLY REFUTED BY F19 (same session): the disassembly halves of F18
+## >>> stand (blit arm 0x1a6d8, lanes.shp = batfx idx 2, hit-rect law, msg
+## >>> 0x326), but the PLACEMENT claim "the sprite is visible at the line's
+## >>> top end" does NOT — no lanes.shp record painted that disc in the t338
+## >>> capture (21.6% best exact-index agreement). Read F19 before acting on
+## >>> F18's placement.
+##BOX (SEAM H1 CLOSED).
+- scripts/tSYS2LANES2_lanesshp.py (run: /home/hrethric/tools/revenv/bin/python):
+  lanes.shp has EXACTLY 4 records = the frame law 0..3 range. Records 1..3
+  carry the tA1-F2 bbox header (canvas u16 pair (149,149), bbox i32
+  (-59,-59,58,59)) -> CONTENT 118x119, and their row-RLE walk consumes the
+  directory span EXACTLY at bbox dims (11151/11151, 9149/9149, 9951/9951)
+  while the canvas-pair reading OVERRUNS — the bbox-diff dims law (tA1 F2)
+  re-confirmed on a library never used by the port. rec0 is the k==0 header
+  class (u32 dims 58x58 at rec+0, walk completes at 5013 of 10276 B = the
+  known k0 partial-walk class, NOT exact-span).
+- ASCII SHAPE (all four): a filled DISC/CIRCLE centred on the record anchor
+  (bbox (-59,-59,58,59) = centre-anchored, which is why the sprite lands
+  centred on the lane's projected stub point). So the vendor's lane object is
+  a ROUNDED MARKER AT THE LINE END, not a lane-shaped picture — matching the
+  user's "there's nothing at the end of the lines for me to click on".
+- PALETTE CLASSES BY FRAME (frame = bit0 + 2*bit1 of lane+0x23 per producer
+  0x1d612..0x1d627): rec0 no-flags = BLUE family (pal204 999, pal194 480,
+  pal105 322, no pure red); rec1 bit0 = BROWN/RED family (pal65 (97,36,24)
+  2131, pal64, pal114 (121,0,0) 926, pal80/81) and NO pal218; rec2 bit1 =
+  the rec0 blue family PLUS 796 px of pal218 (255,0,0) PURE RED; rec3 both =
+  the rec1 brown/red family PLUS the SAME 796 px of pal218. So the 796-px
+  pure-red overlay marks bit1 (the same bit the cosmos-map RED-LINK ramp keys
+  on per F4/F5) and bit0 swaps the base family blue->brown. NOTE the honest
+  limit: WHICH semantic (ship-in-lane vs red-link) rides WHICH bit is F4's
+  reading (bit0 set at 0x247f7 by the ship-in-lane fn 0x2446c); the bit1
+  writer F4 cited (0x4cbfd/0x4cc0e) is in a routine that walks a 4-byte-stride
+  list (esi += 4 at 0x4c99f), so it is NOT proven to be a lane record — the
+  bit1 writer is REOPENED as seam G4, and the port must not invent a bit1
+  source.
+- THE SPRITE ARM (renderer 0x1a4f8, disasm 6500..6700): 0x1a5a3 skip when
+  WORD[item+5]==0xffff; 0x1a5b3 `cmp BYTE[item],8; jne 0x1a6d8` = kind 8 is
+  the ONLY kind with no sprite (kind 8 = the three leader lines 0x1a63b/
+  0x1a674/0x1a6ad, colours 0x6a/0x6a/0x6d); 0x1a6d8 pushes frame=[item+7],
+  y=WORD[item+0x27]>>16, x=WORD[item+0x25]>>16, shape=0x1fc34(0x9f10c,
+  DX=WORD[item+5]) -> 0x5d5a1. For a kind-3 lane item +0x25/+0x27 hold THE
+  PROJECTED STUB (F14: the updater writes the projected cached-triple point
+  there at 0x1c571/0x1c57c), so THE SPRITE SITS AT THE TOP END OF THE
+  DROPLINE — the same point the dropline starts from.
+- ITEM SCALE FOR THE SPRITE: 0x1c743..0x1c77d (already banked as the
+  tSYS2PLANETART F5 scale law) writes DWORD[item+0xf] = clamp(round(16384 *
+  zoom / z), floor, 131072) and the sprite arm pushes THAT dword as BOTH
+  scale args (0x1a6dc/0x1a6dd `mov ecx,[esi+0xf]; push ecx` twice) — the lane
+  sprite uses the SAME per-item scale as the planet sprites, so the port's
+  sysFieldSpriteScale(zoom) applies unchanged.
+- THE HIT RECT (0x1a3b8 RECT arm 0x1a44c..0x1a4e3, re-read for the lane kind):
+  scale = float(int WORD[item+5]) * [0x3a9] — NOTE it reads item+5 (the shape
+  SLOT) reinterpreted as the scale float's high word pattern, i.e. THE SAME
+  dword the sprite arm uses at 0x1a6dc for scale (item+5 WORD is the low half
+  of item+0xf's dword? NO — 0x1a44c reads DWORD[item+0xf], see the corrected
+  reading below), then tests the four INCLUSIVE inequalities
+  scale*bbox.left + WORD[item+0x27] <= mouse.x <= scale*bbox.right + ...,
+  same for y with +0x29, iterating BACKWARD (0x1a3da) so the LAST-DRAWN item
+  wins. => THE LANE'S HIT AREA IS ITS OWN SPRITE BBOX (118x119 at scale
+  0.25 = 30x30 px, centre-anchored on the stub), NOT an invented band.
+  CORRECTION TO MY OWN FIRST READING above: 0x1a44c is
+  `mov eax,DWORD PTR [ecx+0xf]` — the SCALE dword, the same field the sprite
+  blit pushes; the shape slot is WORD+5. The scale float is
+  (double)(int)item+0xf * [0x3a9] exactly as the tSYS2PLANETART F2/F5 note
+  records for planets, so lane and planet hit-rects use ONE law.
+- THE CLICK: the BatModeWnd mouse handler 0x1b91c re-hit-tests the painted
+  list (0x1bdb4 -> 0x1a3b8, stored to [win+0xaf]) and on a click dispatches BY
+  ITEM KIND: kind 2 (ship) 0x1b9f6, kind 1 (planet) 0x1ba45, kind 3 (LANE)
+  0x1bad3 `cmp dl,3; je 0x1baea` -> 0x1baea sends msg 0x326 with
+  ecx=4 and push [item+1] = THE LANE RECORD, to the parent (0x56ca4 with
+  [win+0xab]+0x41). So clicking a lane marker sends (msg 0x326, param1 = the
+  lane record, kind 4). WHAT 0x326 DOES IS THIS TASK'S NEXT STEP (not yet
+  read) — banked, not guessed.
+
+## F19 (MEASURED 2026-12-08 tSYS2LANES-2, scripts/tSYS2LANES2_witness{,2,3,4,5}.py
+## on work/r1/dbg-t338-20261107-224027/10_state16_screen.png) — THE DISC AT THE
+## DROPLINE TOP IS **NOT** A lanes.shp SPRITE: F18's "the lane item paints a
+## 118x119 ring at the stub" HYPOTHESIS IS REFUTED BY PIXEL EVIDENCE.
+##
+## WITNESS BASE. The t338 capture is a TRUE PALETTISED FRAME: it has 203
+## distinct RGB colours and ALL 203 are EXACTLY present in
+## extracted/ascend01/data/game.pal under the (v<<2)|(v>>4) scale (L1 distance
+## 0 for 203/203, measured). So palette-INDEX provenance is a hard test: a
+## vendor blit copies indices out of its shape record, therefore whatever
+## painted a region must supply every index that region shows (plus the
+## background it leaves showing). witness5 asserts this and prints the 1.
+##
+## WHAT IS ACTUALLY AT THE STREAK TOP. probe5's solved streak top is (141,170)
+## (docs/re/_wip_tSYS2LANES.md F15). witness2's class map shows a DISC of
+## lanes-family palette pixels spanning x 126..153 (28 px) x y ~144..172
+## (29 px) whose BOTTOM EDGE is the first visible pal-144 dropline row.
+## witness5 measures its content: 27 distinct foreground palette indices over a
+## pal-0 background, top indices 204x53, 105x38, 203x24, 194x24, 144x18, 36x14,
+## 206x10, 96x7, 97x6, 193x5 — i.e. a MULTI-COLOUR, high-entropy blob (27
+## colours), not a 2-3 colour traffic-light marker.
+##
+## THE EXCLUSION (witness5, hard negative). For each batfx table the system view
+## can pull from (batfx.txt lines 5..8 = idx0 planets.shp, 1 suns.shp,
+## 2 lanes.shp, 3 nebulae.shp), the number of records whose palette-index set
+## COVERS all 27 disc indices:
+##     lanes.shp    3 decodable recs -> COVERING: NONE (best rec2: 26/27)
+##     suns.shp    12 decodable recs -> COVERING: NONE (best rec10/rec4: 14/27)
+##     nebulae.shp  8 decodable recs -> COVERING: NONE (best rec1: 24/27)
+##     planets.shp 54 decodable recs -> COVERING: NONE (best rec44/rec41: 26/27)
+## And the necessary-condition scan for H1 specifically: lanes.shp rec2 at the
+## measured field scale 0.250 (30x30 px, matching the disc's size) reaches only
+## **21.6% exact-index agreement** at its best position over 686 painted pixels
+## (rec1 2.1%, rec3 0.5%). A sprite blit would be ~100% on its own painted
+## pixels. So NO record of ANY of the four system-view sprite libraries painted
+## that disc, and the size coincidence (118x119 @0.25 = 29.75 px) is just that:
+## a coincidence.
+##
+## CONSEQUENCE FOR F18. F18's placement claim ("the lane sprite is a 118x119
+## ring centred on the projected stub, so the clickable thing sits at the line's
+## top end") is NOT supported by the capture and must be treated as REFUTED for
+## the t338 frame. What survives from F18, because it is disassembly and not
+## inference:
+##   - the renderer kind-3 arm DOES have a shape blit at 0x1a6d8 gated on
+##     WORD[item+5] != 0xffff, shape slot item+7, scale dword item+0xf;
+##   - lanes.shp IS batfx table index 2 and has 4 records (rec0 58x58 canvas /
+##     recs1-3 118x119 content by the bbox-difference dims law, exact-span RLE
+##     walk 11151/11151, 9149/9149, 9951/9951);
+##   - the hit-rect law at 0x1a3b8/0x1a44c is scale*bbox + WORD[item+0x27/0x29]
+##     with backward iteration so the last-drawn item wins;
+##   - clicking a kind-3 item sends msg 0x326 with ecx=4 and push [item+1]
+##     (the lane record) at 0x1baea -> 0x56ca4 with [win+0xab]+0x41.
+## What does NOT survive: that the sprite is *visible at the dropline's far end*
+## in a normal system view.
+##
+## NEW DISASM LEAD (0x1d39c..0x1d482, read this iteration, NOT yet followed up).
+## The item-array initialiser walks the LANE array with stride 0x35 (lane record
+## size 0x35, matching lane+0x23/lane+0x33 offsets already banked): 0x1d3ae
+## `imul eax,eax,0x35` / 0x1d3b1 `mov edx,[edi+0x1d2a]` (lane array base) /
+## 0x1d3b8 `mov BYTE [edx+eax*1+0x33],0x0` clears lane+0x33 for every lane
+## (count [edi+0x1d2e]) — so lane+0x33 is a PER-FRAME visibility/occupancy flag
+## recomputed each pass, NOT persistent state. Then 0x1d3d8 `mov BYTE [esi],0x6`
+## (kind 6, not 3) with 0x1d3e1 `mov WORD [esi+0x5],0xffff` — the FIRST item
+## gets kind 6 and its shape slot forced to 0xffff, i.e. DELIBERATELY spriteless
+## — and 0x1d41a `mov eax,ds:0x43504` / 0x1d422 `mov cx,[eax]` seeds [esi+1]
+## before calling the item builder 0x1ce1c. THE SHAPE-SLOT-FORCED-0xffff DETAIL
+## IS THE MOST LIKELY EXPLANATION OF THE PIXEL NEGATIVE: at least one item in
+## this array is built spriteless on purpose. Whether kind 3 (lane) items are
+## built with a shape slot at all, or only when a ship occupies the lane, is the
+## NEXT probe (read the 0x1d434/0x1d460 call sites' item-kind and the 0x1ce1c
+## shape-slot assignment for the lane kind).
+##
+## ALSO MEASURED, WORTH KEEPING: witness4's footprint metric is NOT a usable
+## discriminator (lanes.shp 0.80-0.86 AND nebulae.shp 0.75 both pass because a
+## near-black background makes a sparse mask agree with anything) — do not
+## re-run footprint matching to discriminate sprites; use palette-index
+## provenance (witness5) instead. And witness3/witness5 record the SHP dims law
+## again: content dims = bbox difference at rec+8, header 0x18 for k>=1,
+## 0x8 for k==0; the u32 pair at rec+0x10 is the R/B corner, NOT the dims
+## (reading it as dims overruns the RLE walk — my own first witness3 attempt did
+## exactly that and reported a false 45% NO-MATCH, now corrected).
