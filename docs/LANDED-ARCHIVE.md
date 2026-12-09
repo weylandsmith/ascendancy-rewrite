@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSYS2ROWCLICK): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-08 (tSYS2LANES-4): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -42,6 +43,47 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2-PLANETART-PORT 2026-12-08 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO
+ART" CLOSED AT MEASUREMENT + PORTED: THE FIELD PLANETS ARE NOW SPRITES, AND THE
+OLD 3.7% PIXEL-FIT NEGATIVE WAS A SCALE-RANGE ARTEFACT).
+  THE FIT WAS NEVER ABOUT THE RECORD. The tSYS2PLANETART F8 negative probed
+  scale [0.45,2.05]; the EFFECTIVE field scale is 0.25, outside it. Three
+  measurements (docs/re/_wip_tSYS2PLANETART.md F10..F12): (F10) the 55-record
+  size ladder is content 24/38/52/71/95 period-5 (all 55 bboxes decoded with
+  the tA1 bbox-diff law, rewrite/src/formats/shp.cpp:165-183; the naive header
+  read's 11/18/25/35/47 was WRONG); (F11) the updater clamp [0.5,2.0] at
+  0x1c5a3 is real, but the renderer multiplies a PER-ITEM factor AFTER the
+  clamp — FMUL [ESI+0xb] at 0x1c767 — so sub-0.5 effective scale is legal
+  (16384 = 0.25 in 16.16 fixed); (F12) refitting the witness blob
+  (work/r1/dbg-tSYSSCR9gB-a1-20261203-024148/79_crell_after.png, palette
+  extracted/ascend01/data/game.pal) at scale 0.20..0.40 makes planets.shp rec
+  39 a STANDOUT: 39.8% exact-RGB vs 21.3% runner-up, and 39 = 5*7+4 = Crell
+  II's (terrain 7, size 4) — the SAME record the tSYS2-DETAIL panel fit
+  independently from save RAM. scripts/tSYS2PA_scale.py / _scale2.py / _fit.py.
+  RECORD LAW (ported): rec = 5*WORD[planet+0x16] + WORD[planet+0x14], bounds
+  <55 (assert 0x1d4db); the per-orbit (row,size) pair is drawn PER RECORD at
+  world-gen, rng%5 size then rng%11 row (0x23a86/0x23a97), home planet's pair
+  overridden from its own record WITHOUT consuming draws (0x23ab4..0x23af1).
+  PORT: campaign orbitArtRecord(star,orbit) + seedOrbitArt() on a NEW isolated
+  orbitArtLcg_ stream (display-only; the tSYSSCR-18 colonTerrain_ table cannot
+  serve — it skips home stars; no existing stream advances so gate 3l
+  byte-identity holds by construction); ui.cpp field painter blits
+  blitShapeScaleF(planets.shp, orbitArtRecord, pos, sysFieldSpriteScale(zs))
+  INSTEAD of the owner-colour filledCircle; paint order kept (selection box
+  under body, stalk under body); the disc survives ONLY as the active-build
+  marker (renderer 0x1a732 gates it on active-build fn 0x39a00) and the no-art
+  fallback (vendor 0xffff skip 0x1a5a3); sysview.h kFieldSpriteUnitScale 0.25,
+  ceiling 2.0, NO FLOOR. SUITE 844->848 (test_planetart_tsys2pa.cpp P1..P4),
+  0 failed, zero warnings; MUTATION: scale 0.25->0.5 kills 7 checks, selector
+  +1 kills 284; both reverted, gate green. RESIDUES KEPT OPEN (named in F13):
+  R1 fit is 39.8% not exact (vendor sub-1.0 resampler / unread fn 0x5bf71;
+  port uses nearest); R3 the SUN gets art by the same law one loop earlier
+  (kind-0 item, F4) — NOT ported, queue candidate; R4 fn 0x5bf71 unread.
+  SITTING RE-RUN (live-timeline.jsonl re-adjudicated before starting): no new
+  events — tail is 84 lines all turn 1086 wall-clock saves (docs/re/raw/
+  sitting-20261208-live-timeline.txt); the assignment stood.
 
 LANDED tSYS2PLANETART 2026-12-07 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO ART":
 THE FIELD-PLANET ART LAW IS NOW MEASURED END TO END, AND THE OLD LEAD WAS THE

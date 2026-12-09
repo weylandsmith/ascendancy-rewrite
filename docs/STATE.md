@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-09T01:40
+updated: 2026-12-09T08:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,65 +237,55 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSHIPYARD-1 (D44 "Ship builder screen", the PHASE row) — the FIRST
-iteration of the ship-design-screen series: the window-class + shape-family
-CENSUS, no porting. The user's words (scratchpad/t575-build-notes.txt, the
-"Ship builder screen" group): "this needs all the work. Let's kick off a loop
-series to map this one out - UI, framing, art, buttons, etc." Known broken
-today: NO hull-type selection at all; module placement likely absent; some
-upper-right buttons have correct art but their dropdowns offer UNRESEARCHED
-modules (the option lists need research-gating).
-  ORDERING RATIONALE: every other D44 user-reported defect is now CLOSED AT
-MEASUREMENT + PORTED (General 1/2 = tABIL-USE-2/tABILEVENT; system-screen 1
-planet art tSYS2-PLANETART, 2 hover tSYS2-HOVER-PORT, 3 lane art tSYS2LANES-4,
-4 row-click tSYS2-ROWCLICK, 5 background galaxy/nebula art tSYS2-BG2 LANDED
-below, 6 orbital ship art tSYS2-SHIPART). The standing rule is user-reported
-defects outrank offline census work, and this is the ONLY user-reported item
-left — it is also the largest, which is why it must start with a census rather
-than a patch.
-  CENSUS FACTS ALREADY MEASURED THIS ITERATION (do NOT re-derive; verify only
-if a later step contradicts them) — extracted/ascend00/windows.txt:
-    :860  TYPE 100 / STATENUMBER 8 / SHAPEFILE DATA\8SHIPDES.SHP   <- the state-8
-          frame record (same pattern as the system screen's state-16/16battle)
-    :867  TYPE 8 NAME SHIPDESSCREEN PARENT NONE STATE "1 8"
-          rect X0 7 Y0 114 X1 476 Y1 472, SENDMESSAGE 1 (params 1,1),
-          HELPINDEX "shipdes"
-    :882  TYPE 10 NAME GIZLIST PARENT SHIPDESSCREEN rect 485,86..632,471
-          SHAPEFRAME 7   <- the module/gizmo list rail
-    :898+ TYPE 0 children WEAPONS (485,7..515,37) and 7 more siblings, all
-          PARENT SHIPDESSCREEN — enumerate them all with their rects first.
-    Shape families to census: 8SHIPDES.SHP (frame), plus whatever the children's
-    SHAPEFILE/SHAPEFRAME keys name. Use the shape-cache registry law (ctx
-    ds:0x9f10c + 0x7d0 + id*0x32, cp437 NUL-terminated name) — a WORKING reader
-    is in scripts/tSYS2BG2_registry.py (also scripts/tSYS2SHIPART_owner_arbiter.py);
-    scripts/tPF4_jt_and_registry.py is BROKEN (`base` undefined ~line 112), do
-    not run it as-is. HELPINDEX "shipdes" means the vendor's own help text
-    describes the screen — check the help table for it before inventing layout.
-  DO FIRST (one deliverable): a census doc docs/re/_wip_tSHIPYARD1.md listing
-  every windows.txt record whose PARENT is SHIPDESSCREEN with its TYPE, rect,
-  SHAPEFILE/SHAPEFRAME, SENDMESSAGE/params and HELPINDEX; the state-8 entry
-  point in the disassembly; and which shape libs hold the hull/module art. NO
-  rewrite/src changes this iteration unless a law is closed at measurement.
-  RELATED LEDGER ROWS: OQ-019 (per-ship design model, hull+gizmo inventory)
-  owns the DATA side and is OPEN with named residues — read it before touching
-  module placement, and do not re-derive the hull art index (CLOSED: the
-  ship-row art index is the HULL CLASS, byte3 of [rec+0xa7], 780/780 + 360/360
-  corpus, tSYSSCR-9k) or the race ship-lib key (CLOSED: indexed by OWNER, not
-  species, 642 saves, tSYS2-SHIPART).
-DO NOT: re-derive the background nebula law or the nebulae.shp identity (tSYS2-
-BG2 closed it at measurement 2026-12-09, docs/re/_wip_tSYS2BG2.md F1..F16 — the
-art is nebulae.shp = batfx.txt line 3 = shape-cache slot 54, kind-4 producer
-0x1d716, 9-record world table ds:0x4348d stride 13, r=1000 exact, integer
-azimuth, DESCENDING order, world-anchored, scale 1.0, behind the star field);
-re-derive the orbital ship art lib key (OWNER index, tSYS2-SHIPART); re-derive
-the detail-mode button suppression (tSYS2-ROWCLICK, discriminator = windows.txt
-PARENT); sweep for lane sprites a fourth time (FORBIDDEN,
-docs/re/_wip_tSYS2LANES-F21.md F22..F25); or re-derive the hover text law
-(docs/re/_wip_tSYS2HOVER.md F10).
+NEXT tSHIPYARD-2 (D44 "Ship builder screen" series, iteration 2) — the HULL
+SELECTOR: make the HULL button actually change the hull, using the handler law
+tSHIPYARD-1 just measured. The user's headline complaint on this screen is "NO
+hull-type selection at all" (scratchpad/t575-build-notes.txt).
+  ORDERING RATIONALE: tSHIPYARD-1 (the window-class + shape-family CENSUS)
+landed this iteration and its whole purpose was to unblock this row; the census
+found the vendor's own hull-button handler, so the selector is now a port with
+cited law instead of a guess. It stays ahead of tSHIPYARD-3/4 because the hull
+is what the module grid and the option lists hang off.
+  LAW IN HAND (docs/re/_wip_tSHIPYARD1.md — read F9, F10, F11 FIRST; do NOT
+re-derive): the SHIPDESSCREEN window-class message handler is 0x26b34 (class
+table file 0x885fc = installer imm 0x5a4c at 0x2683f; slot2 0x88604 -> 0x26b34;
+ctor 0x26818). msg 50 = HULL arm at 0x27d99: gate `cmp [win+0x39],-1` else
+error 0x2a428 code 0x2ec, then it toggles design-mode bits at [win+0xc0];
+msgs 51..55 toggle the other two bit pairs; msg 57 = SPECIAL arm 0x27b58.
+The design object hangs off [win+0xab] as a POINTER (consumed at +0x34 ->
+ds:0x74520 by 0x3c980, and +0x8cd -> [win+0xaf] by 0x51f92). windows.txt
+facts (already measured, do not re-derive): SHIPDESSCREEN TYPE 8 rect
+7,114..476,472 STATE "1 8"; the 7 pad buttons are its ONLY children (rects +
+SENDMESSAGE + SHAPEFRAME in _wip_tSHIPYARD1 F1); 8shipdes.shp record index ==
+SHAPEFRAME DIRECTLY (rec3 is the 69-wide HULL tile — this CORRECTS
+_wip_tPLN2-5 T10's "n-1" reading, so rewrite/src/ui/ui.cpp:5603 "records 1..7"
+is likely off by one and must be re-checked against rec3's width before the
+port is touched).
+  DO FIRST (one deliverable): find what the HULL press DOES to the design
+object — read forward from 0x27d99 (the msg-50 arm) through 0x283e4/0x28428 and
+the [win+0xab] object, and name the field(s) the hull selection writes plus the
+hull CLASSES available (candidate source: the [win+0xab]+0x34 object at
+ds:0x74520, and/or the dkshipNN/smshipNN per-owner libs, slot 21..27/14..20).
+Then port it into rewrite/src/ui/shipdesign.{h,cpp} with a pin, OR bank an
+honest negative if the hull-class table is not statically decidable. NO rewrite
+change unless a law closes at measurement.
+  RELATED LEDGER ROW: OQ-019 (per-ship design model) owns the data side and
+STAYS OPEN; this iteration's additions are appended to its row. Do NOT re-derive
+the hull art index (CLOSED: ship-row art index = hull class, byte3 of
+[rec+0xa7], tSYSSCR-9k) or the race ship-lib key (CLOSED: OWNER index, 642
+saves, tSYS2-SHIPART).
+DO NOT: re-derive anything banked in _wip_tSHIPYARD1.md F1..F12 (window tree,
+shape residency, the msg 50..57 bit-pair handler, the four string sites being
+close/consumer-only, the SHAPEFRAME-direct record law); re-derive the nebula
+law (tSYS2-BG2), the orbital ship-art key (tSYS2-SHIPART), detail-mode button
+suppression (tSYS2-ROWCLICK), lane sprites (4th sweep FORBIDDEN), or the hover
+law. Note the two named seams tSHIPYARD-1 left that are NOT this task: the
+GIZLIST SHAPEFRAME-7 semantics (tSHIPYARD-3) and the [win+0xc0] pair -> gizmo
+list mapping (tSHIPYARD-4).
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
 session clobbered this block at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSHIPYARD-1` — if gone, re-apply and commit
+`git show HEAD:docs/STATE.md | grep tSHIPYARD-2` — if gone, re-apply and commit
 again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -303,18 +293,17 @@ again. See docs/BLOCKED.md.
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(1) tSHIPYARD-2 — hull-type SELECTOR (the user's headline complaint: "NO
-    hull-type selection at all"). Blocked on tSHIPYARD-1's census. Data side =
-    OQ-019.
-(2) tSHIPYARD-3 — module placement on the hull grid (needs the gizmo/giz-list
-    law from GIZLIST TYPE 10 SHAPEFRAME 7 and the planitem REQUIRES law, already
-    CLOSED: avail iff req==0xFF || (req<66 && owned), OQ-014).
-(3) tSHIPYARD-4 — research-GATE the upper-right option lists (they offer
-    UNRESEARCHED modules; the gate input is the owned-tech set, OQ-013/OQ-014).
-(4) tSYS2-DETAIL residue set (named seams only, no user report attached): the
+(1) tSHIPYARD-3 — module placement on the hull grid (needs the gizmo/giz-list
+    law from GIZLIST TYPE 10 SHAPEFRAME 7 [the SHAPEFRAME-7 semantics seam
+    tSHIPYARD-1 left] and the planitem REQUIRES law, already CLOSED: avail iff
+    req==0xFF || (req<66 && owned), OQ-014).
+(2) tSHIPYARD-4 — research-GATE the upper-right option lists (they offer
+    UNRESEARCHED modules; the gate input is the owned-tech set, OQ-013/OQ-014;
+    the [win+0xc0] pair -> gizmo-list mapping seam tSHIPYARD-1 left lives here).
+(3) tSYS2-DETAIL residue set (named seams only, no user report attached): the
     detail-panel item ART + grey-state 0x39b6c + row pitch, and the ship-detail
     k11 frame witness. Lower priority than the shipyard series.
-(5) BG2-A/B/C residues (named seams on the nebula ring, no user report attached):
+(4) BG2-A/B/C residues (named seams on the nebula ring, no user report attached):
     the vendor's per-scenario ring RNG is unpinnable from two observed tables
     (BG2-A), the per-capture yaw is in no banked save (BG2-F14 negative), and the
     saved draw gate [win+0x504a] has no port analogue. Only worth a row if a
@@ -374,6 +363,78 @@ verified).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSHIPYARD-1 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 1:
+THE WINDOW-CLASS + SHAPE-FAMILY CENSUS — CENSUS ONLY, NO PORT, NOTHING CLOSED.
+Every prior user-reported D44 defect is closed+ported; this is the only one
+left and the largest, so it opened with a census, not a patch. Deliverable
+docs/re/_wip_tSHIPYARD1.md F1..F12 + scripts/tSHIPYARD1_windows.py /
+_SHAPES.py / _entryscan.py. SITTING CHECK FIRST: live-timeline tail 40 MB =
+1687 obs rows ALL turn 1086, ZERO USER: lines = the rig re-banking, not new
+play; r1_t85g_sitting.py correctly NOT run, the assignment stood.
+  F1 WINDOW TREE (windows.txt, complete): SHIPDESSCREEN TYPE 8 rect
+7,114..476,472 STATE "1 8" SENDMESSAGE 1(1,1) HELPINDEX shipdes, EXACTLY 8
+children and ZERO grandchildren (measured: no record parents a child) — the
+GIZLIST rail TYPE 10 rect 485,86..632,471 SHAPEFRAME 7, plus the 7-button 2x4
+pad MINUS one cell (x in {485,524,563,602} pitch 39, HULL 69 wide = 2 cells;
+y in {7,46}): WEAPONS 51/HULL 50/DEFENSES 52/ENGINES 54/SENSORS 53/ENERGY
+55/SPECIAL 57, SHAPEFRAME 2..8, HELPINDEX weapon/hull/defense/engine/scanner/
+energy/special. Everything else on screen (hull grid, gizmo rows, cost readout)
+is CODE-drawn, not manifest. Frame record TYPE 100 STATENUMBER 8 =
+DATA\8SHIPDES.SHP. help.txt:807 `help shipdes` transcribed; `help hull`
+confirms HULL is a hull-SIZE selector.
+  F10 THE BUTTON HANDLER (the census' paydirt, static): the window class is at
+class-table FILE 0x885fc (installer imm 0x5a4c `mov [eax+0xa7],0x5a4c` @0x2683f
+— the table is the ONLY data u32 in the whole image pointing into
+[0x26b00,0x27e80), found by a whole-image u32 scan) and its slot2 MESSAGE
+HANDLER IS 0x26b34. Dispatch is on msg id in dx; the msg-50..55 arms TOGGLE
+THREE MUTUALLY-EXCLUSIVE BIT PAIRS in design-mode BYTE [win+0xc0]: {bit0,bit1}
+msgs 50 HULL / 51 WEAPONS, {bit2,bit3} msgs 52 DEFENSES / 53 SENSORS,
+{bit4,bit5} msgs 54 ENGINES / 55 ENERGY; msg 57 = separate arm 0x27b58; msg 56
+has no button (matches t253's live finding that tab order != message order).
+HULL(50) is GATED `cmp [win+0x39],-1` else error 0x2a428 code 0x2ec = the
+vendor's own "cannot change hull now" guard. After each toggle: repaint 0x284bc
+then parent repaint [ebx+0xc]; gate `test [win+0xc0],0x15`; the pair state
+feeds fild/fstp float args into 0x283e4/0x28428 (the cost/space recompute —
+the gizmos.txt JJTTODO cost-hack hunt enters HERE). Window layout learned:
+[win+0x39] hull gate, [win+0xa7] class table, [win+0xc0] design-mode bitfield,
+[win+0xab] the DESIGN-OBJECT POINTER (consumed as a pointer at +0x34 ->
+ds:0x74520 by 0x3c980, and +0x8cd -> [win+0xaf] by 0x51f92), [win+0xbb] a
+rect-derived extent.
+  F7/F8 ART FAMILY (RAM registry, 20/20 turn-1086 saves, scripts/
+tSHIPYARD1_shapes.py): 8shipdes.shp slot 49, gizmos.shp slot 28, shipicon.shp
+slot 35, dkshipNN slots 21..27 / smshipNN slots 14..20 PER OWNER (consistent
+with tSYS2-SHIPART's OWNER-index law, not re-derived). gizmos.shp has EXACTLY
+76 records == the 76 gizmos.txt rows, so the icon lib is indexed BY GIZMO
+INDEX. 8shipdes.shp container: 9 records, the ONLY non-30-wide record is rec3
+at 69 wide == the 69-wide HULL button rect (the only non-30 rect) => SHAPEFRAME
+indexes the record DIRECTLY (SHAPEFRAME 3 -> rec3), which CORRECTS
+_wip_tPLN2-5 T10's "SHAPEFRAME n -> record n-1"; rec0 is the S16 garbage-dims
+frame class so NO full-window backdrop blit (tPLN2-5's conclusion stands).
+  HONEST NEGATIVES, nothing closed (strict-close): (a) NONE of the four
+SHIPDESSCREEN string sites (0x27bb9, 0x3b878, 0x3c980, 0x51f5d — located via
+the pool-relative immediate law imm = str_off-0x82bb0, since Ghidra
+get_xrefs_to returns ZERO xrefs on this raw binary) OPENS the window: 0x27bb9
+and 0x51f5d post msg 8 (CLOSE), 0x3b878 reads state then closes, 0x3c980 reads
+the design object. The CREATE site is unmapped. (b) the [win+0xc0] pair ->
+gizmo-list mapping is unmapped. (c) GIZLIST's SHAPEFRAME 7 collides with
+ENERGY's SHAPEFRAME 7, so SHAPEFRAME is NOT a universal record index across
+window classes — the TYPE-10 rail's 7 means something else. (d) Ghidra has
+only 1164 functions defined in this raw image; decompiling at a raw address
+returns "No function found" — work from work/r331_disasm.txt + targeted
+decompile of KNOWN functions (0x56d1c = window-lookup-by-name over ctx
+0x7a35c, 0x56ad4 = the msg poster) instead.
+  NEXT = tSHIPYARD-2 (hull selector): read forward from the msg-50 arm 0x27d99
+through 0x283e4/0x28428 and [win+0xab] to name the hull field + the available
+hull CLASSES, then port with a pin or bank an honest negative. OQ-019 row
+NOTES APPENDED, row STAYS OPEN. No rewrite/src change this iteration (census
+only, per the assignment).
+
 
 LANDED tSYS2-BG2 2026-12-09 (D44 ITEM 5 SYSTEM-SCREEN "THE ART IN THE
 BACKGROUND ISN'T ALL THERE - THERE SHOULD BE PICTURES OF GALAXIES, NEBULAE":
@@ -954,42 +1015,3 @@ LAW IS CLOSED AT MEASUREMENT; THE PORT IS THE REMAINING HALF — ROW STAYS OPEN)
   14:42-14:44 writes; git showed STATE.md unmodified vs HEAD while the
   working archive held this session's rotation). Re-applied and committed in
   one breath; docs/BLOCKED.md records the hazard and the default.
-LANDED tSYS2-PLANETART-PORT 2026-12-08 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO
-ART" CLOSED AT MEASUREMENT + PORTED: THE FIELD PLANETS ARE NOW SPRITES, AND THE
-OLD 3.7% PIXEL-FIT NEGATIVE WAS A SCALE-RANGE ARTEFACT).
-  THE FIT WAS NEVER ABOUT THE RECORD. The tSYS2PLANETART F8 negative probed
-  scale [0.45,2.05]; the EFFECTIVE field scale is 0.25, outside it. Three
-  measurements (docs/re/_wip_tSYS2PLANETART.md F10..F12): (F10) the 55-record
-  size ladder is content 24/38/52/71/95 period-5 (all 55 bboxes decoded with
-  the tA1 bbox-diff law, rewrite/src/formats/shp.cpp:165-183; the naive header
-  read's 11/18/25/35/47 was WRONG); (F11) the updater clamp [0.5,2.0] at
-  0x1c5a3 is real, but the renderer multiplies a PER-ITEM factor AFTER the
-  clamp — FMUL [ESI+0xb] at 0x1c767 — so sub-0.5 effective scale is legal
-  (16384 = 0.25 in 16.16 fixed); (F12) refitting the witness blob
-  (work/r1/dbg-tSYSSCR9gB-a1-20261203-024148/79_crell_after.png, palette
-  extracted/ascend01/data/game.pal) at scale 0.20..0.40 makes planets.shp rec
-  39 a STANDOUT: 39.8% exact-RGB vs 21.3% runner-up, and 39 = 5*7+4 = Crell
-  II's (terrain 7, size 4) — the SAME record the tSYS2-DETAIL panel fit
-  independently from save RAM. scripts/tSYS2PA_scale.py / _scale2.py / _fit.py.
-  RECORD LAW (ported): rec = 5*WORD[planet+0x16] + WORD[planet+0x14], bounds
-  <55 (assert 0x1d4db); the per-orbit (row,size) pair is drawn PER RECORD at
-  world-gen, rng%5 size then rng%11 row (0x23a86/0x23a97), home planet's pair
-  overridden from its own record WITHOUT consuming draws (0x23ab4..0x23af1).
-  PORT: campaign orbitArtRecord(star,orbit) + seedOrbitArt() on a NEW isolated
-  orbitArtLcg_ stream (display-only; the tSYSSCR-18 colonTerrain_ table cannot
-  serve — it skips home stars; no existing stream advances so gate 3l
-  byte-identity holds by construction); ui.cpp field painter blits
-  blitShapeScaleF(planets.shp, orbitArtRecord, pos, sysFieldSpriteScale(zs))
-  INSTEAD of the owner-colour filledCircle; paint order kept (selection box
-  under body, stalk under body); the disc survives ONLY as the active-build
-  marker (renderer 0x1a732 gates it on active-build fn 0x39a00) and the no-art
-  fallback (vendor 0xffff skip 0x1a5a3); sysview.h kFieldSpriteUnitScale 0.25,
-  ceiling 2.0, NO FLOOR. SUITE 844->848 (test_planetart_tsys2pa.cpp P1..P4),
-  0 failed, zero warnings; MUTATION: scale 0.25->0.5 kills 7 checks, selector
-  +1 kills 284; both reverted, gate green. RESIDUES KEPT OPEN (named in F13):
-  R1 fit is 39.8% not exact (vendor sub-1.0 resampler / unread fn 0x5bf71;
-  port uses nearest); R3 the SUN gets art by the same law one loop earlier
-  (kind-0 item, F4) — NOT ported, queue candidate; R4 fn 0x5bf71 unread.
-  SITTING RE-RUN (live-timeline.jsonl re-adjudicated before starting): no new
-  events — tail is 84 lines all turn 1086 wall-clock saves (docs/re/raw/
-  sitting-20261208-live-timeline.txt); the assignment stood.

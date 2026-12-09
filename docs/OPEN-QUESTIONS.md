@@ -1409,6 +1409,31 @@ residue / fund-debugger-witness with the named budget consequence / defer) is
 live at http://<this-host>:8613/ alongside the D3 loop-lifetime row. An
 accept ruling is what licenses applying the t329 S4 draft; until then it
 stays DO-NOT-APPLY and the row STAYS OPEN.
+tSHIPYARD-1 NOTE 2026-12-09 (zero capture; static census for the ship-design
+screen series, docs/re/_wip_tSHIPYARD1.md F1..F12) — NEW MEASURED INPUTS to
+this row's design-model side, row STAYS OPEN (strict-close, nothing closed):
+the SHIPDESSCREEN window-class message handler is located at 0x26b34 (class
+table file 0x885fc, slot2 = 0x88604, ctor 0x26818 installer `mov [eax+0xa7],
+0x5a4c`; the table is the ONLY data u32 in the image pointing into
+[0x26b00,0x27e80)); it dispatches the seven pad buttons' SENDMESSAGE 50..57
+and the button arms TOGGLE THREE mutually-exclusive bit PAIRS in design-mode
+byte [win+0xc0] (pair {0,1} msgs 50 HULL/51 WEAPONS, pair {2,3} msgs 52
+DEFENSES/53 SENSORS, pair {4,5} msgs 54 ENGINES/55 ENERGY; msg 57 SPECIAL
+separate arm 0x27b58; msg 56 no button), HULL(50) gated by [win+0x39]==-1 else
+error 0x2a428 code 0x2ec, and the bit state feeds float-arg calls 0x283e4/
+0x28428 (cost/space recompute — the JJTTODO cost-hack hunt enters here); the
+design-object handle is [win+0xab] read as a POINTER at +0x34 (0x3c980 ->
+ds:0x74520) and +0x8cd (0x51f92 -> [win+0xaf]); 8shipdes.shp record index =
+SHAPEFRAME DIRECTLY (rec3 69-wide == the 69-wide HULL button rect, the only
+non-30 rect/record; corrects _wip_tPLN2-5 T10's n-1 reading); gizmos.shp is
+76 records == gizmos.txt rows (icon lib indexed by gizmo index); shape-cache
+residency 20/20 saves: 8shipdes slot 49, gizmos 28, shipicon 35, dkshipNN/
+smshipNN per owner. NEGATIVE: none of the four SHIPDESSCREEN string sites
+(0x27bb9/0x3b878/0x3c980/0x51f5d) OPENS the window (close/consumer paths
+only) — the create site is unmapped; the [win+0xc0] pair->gizmo-list mapping
+is unmapped. NEXT for this row via tSHIPYARD-2: the create site + the hull
+selector (msg 50 arm + [win+0x39] gate + what the HULL press actually changes
+in the design object).
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —
