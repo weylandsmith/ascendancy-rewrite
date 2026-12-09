@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -44,6 +45,72 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2HOVER-LAW 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP: THE VENDOR
+LAW IS CLOSED AT MEASUREMENT; THE PORT IS THE REMAINING HALF — ROW STAYS OPEN).
+  SITTING CHECK FIRST: live-timeline tail 60 MB = 2531 obs rows ALL turn 1086,
+  wall-clock autosaves 09:31..09:44, ZERO USER: lines, zero turn transitions
+  since t1086 began — NO new sitting, r1_t85g_sitting.py not owed, assignment
+  stood.
+  THE TEXT LAW IS NOT NEW STRINGS — it is static.txt ids 3..10 (getter law
+  aicode.md S2h CLOSED: getter(n) = nth quoted string of
+  extracted/ascend00/static.txt; a raw grep of the restored image for
+  'Star Lane'/'Red Link'/'Owned by' returns ZERO hits, which is why the first
+  probe of this task looked like a dead end). All five user witnesses are the
+  same five strings: 'Sun %s'(:22) 'Planet %s'(:25) '\nOwned by %s'(:28)
+  'Star Lane'(:37) 'Red Link'(:40) + ' to '(:43).
+  BUILDER fn 0x1d7dc (20 rel32 callers in the system-window family), kind
+  table at IMAGE 0x1d840 = {0x1d989 sun, 0x1db4f planet, 0x1dc1b ship,
+  0x1dcfd lane, 0x1d9ab tail, 0x1d9ab tail} — the cs:0x8c90 jmp at 0x1de4f is
+  the SAME table (cs base = code-obj start 0x14bb0, aicode.md S2g-correction).
+  PLANET arm 0x1db76 `cmp BYTE[planetRec+0x57],0xff / je tail` = AN UNOWNED
+  PLANET DRAWS NO SECOND LINE (the 'Planet Highbeam II' witness); owned ->
+  '\nOwned by ' + race name from the stride-57 table 0x74590 indexed by
+  BYTE[0x12e17+494*idx], INK 0x13+4*T18[owner] (0x1dbf5..0x1dc13 — same
+  arithmetic as the CLOSED tSYSSCR-9L list-row ink law). LANE arm 0x1dd33
+  `test BYTE[lane+0x23],1` OVERWRITES 'Star Lane' with 'Red Link', then the
+  endpoint-visibility gate 0x1dd9a (`test BYTE[endpoint+0x17], 1<<ds:0x7458e;
+  je tail`) skips ONLY the ' to <star>' appendage — the lane name still
+  draws, which is exactly the user's bare 'Star Lane'/'Red Link' witness.
+  DRAW 0x1d9ab stages through the text drawer 0x2fb38 (newline split 0x2fbf8,
+  ink byte -> stub+0xf3 at 0x2f914 with the -1 -> 0xf3 default 0x2f904) at
+  FIXED (win.x1-200, win.y1-30) = (265,442) for BatModeWnd 7,7,465,472, flags
+  0 = LEFT-aligned, NO FRAME STAGED ANYWHERE IN THE PATH; no hover -> 0x1d984
+  `jmp 0x1d9e8` skips the staging entirely = NO TEXT.
+  HOVER HIT-TEST fn 0x1bdb4 (window-msg handler 0x1b91c, u32 refs 0x6d5e9 /
+  0x6f663) -> 0x1a3b8 on the PAINTED display list (win+0x1d36 — the SAME base
+  the renderer 0x1a4f8 paints at 0x1d893/0x1d8a7/0x1d92d: what is drawn IS
+  what is hoverable, one list, no separate table), iterated BACKWARD (0x1a3da
+  dec edi / sub esi,4 = topmost/last-drawn wins), RECT arm inclusive
+  scale*bbox + projected point (0x1a44c..0x1d4e3), kind 4 NEVER hoverable
+  (0x1a447), kind>=9 asserts; the kind-5 circle arm d2<=0x50 belongs to the
+  OTHER two lists, NOT the system field (the system-field builder 0x1d39c
+  emits kinds 6/0xff/0/1/3/2/4 only — so the port's radius-9 circle is NOT
+  this law, it stays a DECLARED no-sprite fallback). HOVER STATE [win+0xaf]
+  item / [win+0xb7] mode / [win+b3] previous; every hover msg re-runs the
+  cursor setter 0x1be10 THEN ALWAYS the text builder 0x1d7dc (0x1bb1a) — the
+  text is redrawn per event, anchored. windows.txt state 16 has NO
+  tooltip/popup window class (full STATENUMBER 16 window list read:
+  BatControlWnd/BatListWnd/BatModeWnd + 8 console buttons) — the 'popup' is
+  bare text on the field.
+  SEAMS LEFT OPEN (named, not invented): H1 the hit-bbox scale constant lives
+  at IMAGE OFFSET 0x3a5, BELOW the restored obj0 base 0x14bb0, unreadable
+  from work/ascend_restored.bin; H2 ship hover text (kind-2 arm builds the
+  '<name> POWER/MOVES/INTEGRITY' line at (250,10) — OQ-019 per-ship name
+  gap); H4 the lane RED flag (lane+0x23 bit0, ship-in-lane state) has NO port
+  model field — the port shows 'Star Lane' only until a lane-red model
+  exists.
+  NOTHING IN rewrite/ CHANGED (measurement-only, budget stop) so no CHANGELOG
+  line and no pin; OQ-SYSSCR STAYS OPEN per strict-close — its closure bar is
+  the SHIPPED popup, and the law half is banked docs/re/_wip_tSYS2HOVER.md
+  F1..F9 for the port session (NEXT ACTION above).
+  HOUSEKEEPING: this session's FIRST rewrite of NEXT ACTION + this block was
+  CLOBBERED at 14:47:59 by a concurrent hermes session that committed
+  0177b322/07cc2fdb over it (measured: file mtime 14:47:59 vs this session's
+  14:42-14:44 writes; git showed STATE.md unmodified vs HEAD while the
+  working archive held this session's rotation). Re-applied and committed in
+  one breath; docs/BLOCKED.md records the hazard and the default.
 
 LANDED tSYS2-PLANETART-PORT 2026-12-08 (D44 SYSTEM ITEM 1 "THE PLANETS HAVE NO
 ART" CLOSED AT MEASUREMENT + PORTED: THE FIELD PLANETS ARE NOW SPRITES, AND THE

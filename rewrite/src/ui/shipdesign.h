@@ -92,4 +92,60 @@ std::vector<int> shipDesignGizmoRows(const std::vector<ascend::game::Gizmo>& giz
 // are not separable in the witness; rows past 5 are simply not drawn).
 inline constexpr int kGizListRowsVisible = 6;
 
+// ---- THE HULL BUTTON IS A HULL-SIZE CYCLE (tSHIPYARD-2, D44 ship-builder
+// item: "NO hull-type selection at all"). Law docs/re/_wip_tSHIPYARD2.md F6,
+// read instruction-by-instruction out of the SHIP-DESIGN window's message
+// handler 0x4dd50 (class table file 0x88ac4, ctor installer 0x4d8e4
+// `mov [edx+0xa7],0x5f14`; source file ..\shipwin.cpp at pool 0x27b2):
+//   msg 50 (windows.txt HULL button, SENDMESSAGE 50) -> arm 0x4de1a ->
+//   hull cycle 0x4e63c:
+//     ebx = [[win+0xab]+0xa7]>>24            ; the design's CURRENT hull class
+//     if [win+0xc9] != 0: return 0           ; a bound-in-progress state blocks
+//     loop: ebx++ ; if ebx >= 4: ebx = 0     ; DOMAIN 0..3, WRAPS
+//           if ebx==2 && !bit(race, ds:0x74d1c>>24): continue
+//           if ebx==3 && !bit(race, ds:0x750a0>>24): continue
+//           if ebx == current: continue       ; never re-picks the same class
+//           call 0x497a8 REDESIGN(design, ebx) ; refuses (returns 0) iff
+//                                            cap(new) < filled[design+0x15e]
+//           on REFUSE  -> keep cycling to the NEXT class
+//           on SUCCESS (-1) -> set [win+0xbd] = -1 (dirty) and STOP
+//           candidate == current -> STOP WITHOUT CHANGING
+//     return -1 = the hull CHANGED, 0 = no acceptable class found (the caller
+//     0x4de29 repaints either way; it stamps [win+0xbd] = -1 when eax != 0).
+// The two gate datums are RESTREE RUNTIME ROWS, not opaque scenario words:
+// 0x74d1c-0x7478b = 0x591 = 75*19 and 0x750a0-0x7478b = 0x915 = 75*31, and the
+// OQ-013 live-table law says row base 0x7478b + 0x4b*k with byte +3 = the
+// per-race ownership mask (bit = race index ds:0x7458e). So LARGE needs
+// research row 19 'Advanced^Exploration' and ENORMOUS needs row 31
+// 'Large^Scale^Construction' (restree.txt row order); class 1 (Medium) is
+// NEVER gated — the cycle tests only ebx==2 (0x4e675) and ebx==3 (0x4e694).
+// The build-side caller 0x4047d uses the SAME three datums for class 0..3
+// (tSYSSCR-23 W3), so the UI cycle and the AI build gate share one research
+// gate. RUNTIME WITNESS (scripts/tSHIPYARD2_hullgate.py RC=0, 4141 saves:
+// owned-row hull histogram {1:64912, 2:46, 3:5852}, ZERO outside the 0..3
+// domain; tSHIPYARD2_hullgate2.py RC=0, 397 saves / 2809 PLAYER-owned rows:
+// gate bits (0,0) -> {1:4}, gate bits (1,1) -> {1:2259, 2:4, 3:542}, ZERO
+// gate violations).
+// Capacity refuse side (ships.md S18 cap law, 1234/1234 runtime):
+// cap = u16 at 0x6842 + 2*hull = {5,10,15,25} for hull 0..3.
+inline constexpr int kHullClassCount = 4;
+inline constexpr int kHullCapTable[kHullClassCount] = {5, 10, 15, 25};
+// restree rows gating the gated classes (0 Small / 1 Medium: ungated).
+inline constexpr int kHullGateRowLarge = 19;      // 'Advanced^Exploration'
+inline constexpr int kHullGateRowEnormous = 31;   // 'Large^Scale^Construction'
+
+// THE CYCLE from 0x4e63c. Returns the NEXT acceptable hull class, or `current`
+// unchanged when no class is acceptable. The vendor returns eax=ebp: -1 on a
+// successful redesign (0x4e6db) and 0 for the no-change stop (0x4e6c6) — the
+// port collapses both to "return `current`", since a no-change and a
+// same-class re-apply are indistinguishable to the caller. `filled` is the
+// design's gizmo count (vendor [design+0x15e]); the port has no gizmo
+// inventory (OQ-019), so callers pass 0 and the capacity refuse never fires —
+// the parameter keeps the vendor's refusal edge expressible and pinned.
+// The scan is bounded to one turn of the 4-class domain; see the .cpp for why
+// that bound is a port decision and not the vendor's (F8: the vendor has no
+// bound and spins on states the game itself never reaches).
+int hullCycleNext(int current, bool largeUnlocked, bool enormousUnlocked,
+                  int filled = 0);
+
 }  // namespace ascend::ui

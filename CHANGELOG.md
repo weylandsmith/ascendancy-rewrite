@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-09
+- Pressing HULL on the ship design screen now changes the ship's hull size. It
+  steps to the next size up — Small, Medium, Large, Enormous, then back to
+  Small — skipping any size your research has not unlocked yet (Large needs
+  Advanced Exploration, Enormous needs Large Scale Construction), and it stops
+  without changing anything when no other size is available to you. Pressing
+  it no longer switches the component list to a blank category, which is all
+  it did before
 - The system view now has galaxies and nebulae behind the star field again. The
   original paints up to nine background pictures from its own art library on a
   wide ring around the map centre, so they swing around when you rotate the

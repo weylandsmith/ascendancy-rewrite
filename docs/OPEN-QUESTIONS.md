@@ -1434,6 +1434,54 @@ only) — the create site is unmapped; the [win+0xc0] pair->gizmo-list mapping
 is unmapped. NEXT for this row via tSHIPYARD-2: the create site + the hull
 selector (msg 50 arm + [win+0x39] gate + what the HULL press actually changes
 in the design object).
+in the design object).
+tSHIPYARD-2 NOTE 2026-12-09 (zero capture; recursive-descent walk + 640-state
+simulation + 397-save runtime witness; docs/re/_wip_tSHIPYARD2.md F0..F10) —
+THE HULL SELECTOR IS CLOSED AT MEASUREMENT, and it CORRECTS tSHIPYARD-1 F10:
+window class 0x885fc (handler 0x26b34) is COSMOSWnd, not the design screen
+(its error path 0x27d7f raises pool string 0xef0 = "..\coswnd.cpp" and its msg
+map is COSMOSWnd's ROTLEFT/ROTUP/ZOOM children exactly), so the [win+0xc0]
+bit-PAIR toggle is cosmos rotate/zoom velocity, NOT a design-mode field. THE
+SHIP-DESIGN WINDOW IS CLASS 0x88ac4 (..\shipwin.cpp), handler 0x4dd50; msg 50
+HULL -> arm 0x4de1a -> the HULL CYCLE 0x4e63c (NOT the category selector
+0x4e5e4, which msgs 51/52/53/54/55/57 call and msg 50 never does — this is
+why t264's live probe saw the GIZLIST unchanged: HULL is not a category tab).
+CYCLE LAW: hull class byte 3 of [design+0xa7] walks 0->1->2->3->0 (0x4e66e cmp
+4 / 0x4e673 xor), SKIPPING class 2 unless bit(race ds:0x7458e) is set in
+ds:0x74d1c and class 3 unless set in ds:0x750a0 (class 1 is NEVER gated); the
+two datums ARE research rows (0x74d1c-0x7478b = 75*19 'Advanced^Exploration',
+0x750a0-0x7478b = 75*31 'Large^Scale^Construction', OQ-013 row law) and are
+the SAME three datums the build-side gate 0x4047d uses (tSYSSCR-23 W3), so UI
+and AI build share one research gate. Candidate == current -> stop WITHOUT
+changing (0x4e6c2/0x4e6c6); otherwise redesign 0x497a8, which REFUSES when
+cap[new] < filled (cap = u16@0x6842+2*hull = {5,10,15,25}, ships.md S18) and a
+refusal keeps cycling; success sets [win+0xbd] and [win+0xc1] to -1. RUNTIME
+WITNESS: 4141 saves, owned-row hull histogram {1:64912, 2:46, 3:5852} with
+ZERO outside 0..3; 397 saves / 2809 PLAYER-owned rows with ZERO gate
+violations (gate (0,0) -> {1:4}, gate (1,1) -> {1:2259, 2:4, 3:542}) — honest
+residue: no save in the corpus has a half-unlocked gate (1,0)/(0,1), so the
+two gates are corroborated as a PAIR, not independently. LATENT VENDOR DEFECT
+(F8, 640-state instruction-exact simulation, scripts/tSHIPYARD2_hulllaw.py
+RC=0): the loop's ONLY exits are the same-class stop and a redesign success —
+gate-skips and capacity refusals set no stop flag — so if the design's CURRENT
+class is itself gated off AND no admissible class can hold its gizmo count,
+neither exit is reachable and 0x4e665 spins forever (96 of 640 states). All 96
+violate invariants the game itself maintains (a design never exceeds its own
+hull's cap; an owner's hull gate is always set), which is why it never hangs
+in play. PORTED: ui::hullCycleNext (rewrite/src/ui/shipdesign.{h,cpp}) bounded
+to one turn of the domain, agreeing with the vendor loop on all 152 legal
+states (0 mismatches); ui.cpp msg-50 arm runs the cycle + mutates the bound
+star's orbiter hullClass instead of selecting a blank category tab; pins
+rewrite/tests/test_hullcycle_tshipyard2.cpp (7 tests, expectations generated
+from the simulation, not by hand), suite 872/0. ROW STAYS OPEN (strict-close):
+the hull SELECTOR is closed but this row's remaining questions are NOT — the
+gizmo inventory [design+0x15e] the capacity refuse reads is still unmodelled
+(so the port passes filled=0 and the refuse edge cannot fire), the redesign's
+record-side effects (re-init at the new class, hull-name re-copy, the
+[win+0xbd]/[win+0xc1] dirty stamps and their consumers) are unread, and the
+HULL tile's class READOUT is unmeasured. Also NEW for this row: restree.txt
+row k is FILE LINE 3+k (count line + blank line; row 19 = line 22, row 31 =
+line 34) — an off-by-two that bit the pin test on first run.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

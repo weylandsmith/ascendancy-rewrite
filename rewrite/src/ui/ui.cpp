@@ -1349,14 +1349,62 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // the GIZLIST (ui-runtime.md 6c: "17.8k-185k px incl. the
                     // GIZLIST"), so the press switches the selected tab and
                     // the GIZLIST re-fills from the t264-pinned category map.
-                    // HULL (msg 50) IS a tab but has NO gizmo category (t264:
-                    // pressing it left the GIZLIST unchanged) — the press
-                    // selects it and the list goes empty, the vendor law.
+                    // HULL (msg 50) IS NOT A CATEGORY TAB (tSHIPYARD-2,
+                    // docs/re/_wip_tSHIPYARD2.md F6): in the vendor handler
+                    // 0x4dd50 the category selector 0x4e5e4 is called ONLY by
+                    // msgs 51/52/53/54/55/57; the msg-50 arm 0x4de1a never
+                    // calls it — it runs the HULL-SIZE CYCLE 0x4e63c instead
+                    // (cycle the design's hull class 0->1->2->3->0, skipping
+                    // classes the research gates close, then repaint). So a
+                    // HULL press leaves the selected category and the GIZLIST
+                    // exactly as they were.
                     if (const auto* tab = ascend::ui::shipDesignTabHit(p)) {
-                        designTabMsg = tab->sendMessage;
-                        std::printf("ui ship-design tab %s (%d)\n",
-                                    tab->name, tab->sendMessage);
-                        std::fflush(stdout);
+                        if (tab->sendMessage == 50) {
+                            // THE HULL BUTTON (0x4de1a -> 0x4e63c). Gates are
+                            // the research rows the vendor reads at
+                            // ds:0x74d1c / ds:0x750a0 = restree rows 19/31
+                            // (0x74d1c-0x7478b = 75*19, 0x750a0-0x7478b =
+                            // 75*31, OQ-013 row-base law 0x7478b+0x4b*k with
+                            // the ownership mask at byte +3). filled=0: the
+                            // port has no gizmo inventory (OQ-019), so the
+                            // redesign capacity refuse cannot fire.
+                            const bool largeOn = camp.techRowOwnedFor(
+                                ag::kPlayer, ascend::ui::kHullGateRowLarge);
+                            const bool enormOn = camp.techRowOwnedFor(
+                                ag::kPlayer, ascend::ui::kHullGateRowEnormous);
+                            // The vendor binds a SHIP RECORD (0x39760
+                            // get/create on the orbital cell, 0x4df1e
+                            // init-if-null [win+0xab] = static design object
+                            // 0x784d4). The port's binding is the STAR
+                            // (tPLN2-5 named seam), so the record cycled is
+                            // the star's orbiter.
+                            const auto& orbs = camp.orbiters();
+                            int idx = -1;
+                            for (size_t i = 0; i < orbs.size(); ++i)
+                                if (orbs[i].orbitStar == designShipStar) {
+                                    idx = int(i);
+                                    break;
+                                }
+                            if (idx >= 0) {
+                                const int cur = orbs[size_t(idx)].hullClass;
+                                const int nxt = ascend::ui::hullCycleNext(
+                                    cur, largeOn, enormOn, /*filled=*/0);
+                                if (nxt != cur &&
+                                    camp.setOrbiterHullClass(size_t(idx),
+                                                             nxt)) {
+                                    std::printf(
+                                        "ui ship-design hull cycle %d -> %d "
+                                        "(large %d enormous %d)\n",
+                                        cur, nxt, int(largeOn), int(enormOn));
+                                    std::fflush(stdout);
+                                }
+                            }
+                        } else {
+                            designTabMsg = tab->sendMessage;
+                            std::printf("ui ship-design tab %s (%d)\n",
+                                        tab->name, tab->sendMessage);
+                            std::fflush(stdout);
+                        }
                     }
                 } else {
                 // t388: the rail is the screen switch. railButtonForScreen

@@ -672,6 +672,20 @@ public:
     // star (its `from`) becomes its system, exactly like the vendor's
     // [parent+0xa]>>16 star derivation. Returns false if index invalid.
     bool shipLeaveOrbit(size_t idx);
+    // tSHIPYARD-2 (D44 ship builder, docs/re/_wip_tSHIPYARD2.md F6): the
+    // vendor's HULL button mutates the DESIGN RECORD's hull class
+    // (byte 3 of [design+0xa7], the same field hullClass mirrors) via the
+    // redesign path 0x497a8, which re-inits the record at the new class and
+    // re-copies the hull NAME. The port has no gizmo inventory (OQ-019), so
+    // the redesign's capacity refuse cannot fire and the record-side effect
+    // that IS modelled is the paint-side class the system view draws
+    // (sysview.h sysShipArtRec). Narrow setter: index into orbiters(), new
+    // class already vetted by ui::hullCycleNext. false = bad index.
+    bool setOrbiterHullClass(size_t idx, int hullClass) {
+        if (idx >= orbiters_.size()) return false;
+        orbiters_[idx].hullClass = hullClass;
+        return true;
+    }
     void setOrbitersForTest(std::vector<ShipInTransit> v) {
         orbiters_ = std::move(v);
     }
