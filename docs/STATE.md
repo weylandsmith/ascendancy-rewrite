@@ -237,67 +237,51 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — second user report) — the
-orbital-square "ship" project STILL shows Orbital Missile Base art. THIS IS A
-REPRODUCE-FIRST TASK, NOT A RE-DERIVATION: the law is already CLOSED and
-ported. tPLN2-3 (commit df35762e, docs/re/_wip_tPLN2-3.md T1..T7) measured the
-vendor's orbital-slot art producer 0x3c8b0 Ship branch 0x3c91a: resolve the
-ship through the cell's ship index (0x396cc), pick race lib
-WORD[ds:0x6fd60+2*specnum] (the smship permutation), record BYTE[ship+0xaa] ==
-hull class (asserted <4 at 0x3c94e; smship*.shp hold exactly 4 records), drawn
-HALF scale 0x3c632 — 169/169 orbiting ships in 34 banked saves parent-match an
-item-23 orbital cell. The port implements it: rewrite/src/ui/planetview.cpp
-orbitalShipForCell (the cell->orbiter resolution, orbitCell stamped at build
-completion in campaign.cpp) + the draw arm at rewrite/src/ui/ui.cpp:3829
-(smshipLibs[specnum].record(hullClass) at 0.5x, centred in the 70 px slot).
-So the defect is NOT the law. DO THIS IN ORDER, cheapest first, and stop at
-the first one that reproduces:
- (1) REPRODUCE ON THE SHIPPED BUILD the user sees. There is NO git remote here
-     (`git remote -v` is empty, no origin/main), so the "pushed build" is a
-     scripts/publish_public.sh artefact built from a FRESH CLONE of this repo —
-     which means a file the working tree has but the commit does NOT, or vendor
-     data the publish excludes (game/, extracted/), reproduces for the user and
-     not for us. Start with `git status --porcelain` (must be clean) and
-     `git log --oneline -3 -- rewrite/src/ui/planetview.cpp rewrite/src/ui/ui.cpp`
-     (df35762e must be an ancestor of HEAD), then build a publish tree and look
-     at the orbital slot there. If the working tree is dirty or the commit is
-     absent, THAT is the answer: the fix never shipped.
- (2) IF the fix is present and it still misdraws, the suspect is the KEY, not
-     the law: orbitalShipForCell keys on ShipInTransit::orbitCell, which is
-     stamped at BUILD COMPLETION. An orbiter created by any other route
-     (scenario start, capture, refit, a ship that moved into orbit without
-     completing a build) has orbitCell unset/stale -> orbitalShipForCell
-     returns -1 -> the draw arm falls through to the ITEM arm, which draws
-     planitem record 23 = Orbital Missile Base. That is exactly the reported
-     symptom. Probe: count orbiters whose orbitCell is unset or does not match
-     any orbital cell of their orbitStar, across the banked saves
-     (work/r1/playcap/save* + the save banks); a non-zero count is the bug and
-     the fix is the missing stamp site(s), not a new art law.
- (3) ONLY IF (1) and (2) both come up empty: re-open the art law itself, and
-     note tPLN2-3's own named seams first (docs/re/_wip_tPLN2-3.md) before any
-     new capture.
+NEXT tSYS2-BG2 (D44 item 7) — background art is incomplete: the galaxies and
+nebulae pictures are MISSING from the system-view background (the user has
+confirmed star behaviour under camera movement is already correct, so this is
+an ART+PLACEMENT task, not a camera task).
   ORDERING RATIONALE: user-reported defects outrank offline census work
-  (standing queue rule below), and item 8 is a REPEAT report of something we
-  already claimed fixed — the most expensive kind of miss, since our record
-  says it works. It is also bounded (one draw arm + one key), unlike queue row
-  (2) tSHIPYARD-PHASE (a multi-iteration feature series) and row (3)
-  tSYS2-BG2 (art sourcing: the asset exists — extracted/ascend01/data/
-  nebulae.shp, 15,973 B, and it is NOT loaded anywhere in rewrite/src/ — but
-  the galaxy/nebula placement law is unmeasured, so it is a RE task, not a
-  reproduce).
-DO NOT: re-derive the orbital ship art law (tPLN2-3 closed it at measurement,
-0x3c8b0/0x3c91a/0x396cc/0x3c94e/0x3c632, 169/169 corpus); re-derive the
-system-view detail-mode suppression law (tSYS2-ROWCLICK closed it 2026-12-09,
-docs/re/_wip_tSYS2ROWCLICK.md F5b — the discriminator is the windows.txt
-PARENT, BatModeWnd y>=403 paints in detail mode, BatControlWnd y<=133 does
-not); re-derive the lane marker (a fourth lane-sprite sweep is FORBIDDEN,
-docs/re/_wip_tSYS2LANES-F21.md F22..F25); or re-derive the hover text law
-(docs/re/_wip_tSYS2HOVER.md F10).
+  (standing queue rule below), and item 7 is the highest-numbered user defect
+  still open now that item 8 (orbital ship art) is CLOSED AT MEASUREMENT +
+  PORTED this iteration (tSYS2-SHIPART, LANDED below). It is also a bounded RE
+  task: the asset is IN HAND and unmeasured, unlike queue row (2)
+  tSHIPYARD-PHASE which is a multi-iteration feature series.
+  WHAT IS ALREADY DONE (do NOT re-derive): the background STAR laws are closed
+  and pinned — docs/re/_wip_tSYS2BG.md F15/F16 (single focal f = B*s0 = 766.7
+  px, principal row Hc = H + f*tan30 = 438.2, visible band elevations
+  -32.5..-0.65 deg, record = 4*type+class, NO zoom, pin bgstars_law_tsys2bg).
+  WHAT IS UNMEASURED (this task): (a) whether extracted/ascend01/data/
+  nebulae.shp (15,973 B) is the galaxy/nebula art AT ALL; (b) its
+  record->placement law (which record, at which screen/world position, at what
+  scale); (c) its layer order relative to the star field. NOTE the asset is NOT
+  loaded anywhere in rewrite/src/ today (grep "nebulae" rewrite/src = 0 hits),
+  so half of this is a load+draw job once the law is measured.
+  START WITH: a windows.txt + shape-library census for the background layer —
+  which window owns it, which shape-lib id the loader registers nebulae.shp
+  under (the shape-cache registry law: ctx ds:0x9f10c + 0x7d0 + id*0x32, name
+  cp437 NUL-terminated; scripts/tSYS2SHIPART_owner_arbiter.py now has a
+  WORKING registry reader to copy from — note scripts/tPF4_jt_and_registry.py
+  is BROKEN, `base` undefined at line 112, do not run it as-is), and which
+  paint fn draws it. NOT a sprite sweep (the lane-sprite lesson: three sweeps
+  were spent before the registry join found the sprite; the registry join is
+  the cheap first move).
+DO NOT: re-derive the orbital ship art law or its lib key (tPLN2-3 +
+tSYS2-SHIPART closed both at measurement, 642 saves; the lib index is the OWNER
+index and WORD[ds:0x6fd60+2*owner] holds the owner's race lib — see
+docs/re/_wip_tSYS2SHIPART.md; docs/re/_wip_tPF4.md P6 still carries the
+superseded "specnum/PERMUTATION" wording and is annotated as corrected there);
+re-derive the system-view detail-mode suppression law (tSYS2-ROWCLICK closed it
+2026-12-09, docs/re/_wip_tSYS2ROWCLICK.md F5b — the discriminator is the
+windows.txt PARENT, BatModeWnd y>=403 paints in detail mode, BatControlWnd
+y<=133 does not); re-derive the lane marker (a fourth lane-sprite sweep is
+FORBIDDEN, docs/re/_wip_tSYS2LANES-F21.md F22..F25); or re-derive the hover text
+law (docs/re/_wip_tSYS2HOVER.md F10).
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
 session clobbered this block at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSYS2-SHIPART` — if gone, re-apply and
-commit again. See docs/BLOCKED.md.
+`git show HEAD:docs/STATE.md | grep tSYS2-BG2` — if gone, re-apply and commit
+again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -371,6 +355,92 @@ compile warnings, commit a67bb6aa, zero-warning build verified).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2-SHIPART 2026-12-09 (D44 ITEM 8 REPEAT REPORT CLOSED AT MEASUREMENT
++ PORTED: THE RACE SHIP-LIB TABLE WORD[ds:0x6fd60] IS INDEXED BY OWNER, NOT BY
+SPECIES — THE PORT HAD ONE INDIRECTION TOO MANY, WHICH IS WHY THE tPLN2-3 FIX
+SHIPPED AND THE USER CORRECTLY REPORTED THE MISSILE-BASE ICON STILL THERE).
+  SITTING CHECK FIRST: live-timeline.jsonl is 11.2 GB and its mtime moves every
+  ~10 s (the rig re-banks 41..60.sav at turn 1086 continuously); watch.log shows
+  t=1086 SYSTEMS mine_any=26 unchanged across 02:03..02:05 = the SAME turn-1086
+  sitting every recent iteration has recorded, NOT new play. r1_t85g_sitting.py
+  correctly NOT run; the assignment stood.
+  STEP (1) OF THE ASSIGNMENT (did the fix ship?) = NEGATIVE, banked: git status
+  clean, `git merge-base --is-ancestor df35762e HEAD` TRUE (tPLN2-3 landed
+  2026-12-06 with a CHANGELOG line), and publish_public.sh builds from a fresh
+  clone of this repo, so the fix IS in what the user runs. The user was right
+  and our record ("CLOSED tPLN2-3") was wrong in a specific way.
+  STEP (2) FOUND IT, AND IT WAS THE KEY NOT THE LAW. The three ship-art sites
+  disagreed with each other about the index into the SAME vendor table:
+  ui.cpp:5367 (system-view ship row) indexed smshipLibs[OWNER] while ui.cpp:3845
+  (orbital slot) and ui.cpp:4032 (planet build-list row) indexed
+  smshipLibs[SPECNUM]. THE ARBITRATION (scripts/tSYS2SHIPART_owner_arbiter.py,
+  642 banked saves across TWO game lineages, joining the slot table to the
+  shape-cache registry names ctx ds:0x9f10c+0x7d0+id*0x32 and to the roster rows
+  ds:0x12e16=STATE+6 stride 0x1ee [row+0]=owner [row+1]=specnum):
+    lineage A roster owner->spec [19, 2, 11, 0, 9] (622 saves) slots =
+      smship19/02/11/00/09; lineage B roster [20, 4, 18, 0, 9] (20 saves) slots
+      = smship20/04/18/00/09. THE SLOT CONTENT FOLLOWS THE ROSTER.
+    TEST-A owner law name(slot[r]) == smship{roster[r]}: yes 10 no 0.
+    TEST-B specnum law name(slot[s]) == smship{s}: yes 0 no 10.
+  => OWNER-INDEX CONFIRMED, SPECNUM REFUTED. kShipShapeFile (19,2,11,0,9,5,6)
+  is NOT a vendor permutation — it is lineage A's roster baked into the port as
+  a constant, and the port then indexed that constant by SPECIES: a double
+  indirection. THE USER'S OWN GAME IS THE WITNESS: work/r1/playcap/save (39
+  saves, turn 1086) has roster [19,2,11,0,9], so the player is owner 0 with
+  SPECIES 19, the orbital arm computed smshipLibs[19] on a 7-ELEMENT array, the
+  `spec < 7` guard (ui.cpp shipLibOk) failed, the ship arm was skipped and the
+  slot fell through to the ITEM arm = planitem record 23 = the Orbital Missile
+  Base icon. 14 of 21 species have specnum >= 7, so most new games hit it.
+  WHY tPLN2-3 COULD NOT SEE THIS (the general lesson, banked): its 169/169
+  corpus is ONE lineage whose player is owner 0 AND species 19, where owner- and
+  species-indexed lookups resolve to the same file (smship19) — a
+  single-lineage witness cannot arbitrate an index law whose two candidate keys
+  coincide in that lineage. Arbitration needed saves from >=2 rosters; two exist
+  under work/r1/bank-*.
+  PORT: the lib array is now LOADED owner-keyed (ui.cpp ~:578 smshipLibs[i] =
+  smship{roster[i]}.shp from Campaign::speciesRoster(), kShipShapeFile demoted to
+  the no-roster fallback and re-documented as the corpus roster), and all three
+  sites index by OWNER (orbital arm shipOwner = orbs[i].owner directly ~:3850;
+  ghost arm planetOwner = camp.starOwner(planetStar) ~:3893; build-list row
+  rowOwner ~:4040; the dead specnumOfRow local is gone). planetview
+  shipShapeFileNum(item, OWNER, const Campaign*) returns roster[owner].
+  PINS: rewrite/tests/test_rowart_tpf4.cpp REWRITTEN (the old pin PINNED THE
+  REFUTED specnum law — leaving it green would have pinned the bug) + a
+  BEHAVIOURAL pin ship_shape_uses_the_live_roster_tsys2shipart that builds real
+  campaigns and asserts shipShapeFileNum(owner) == that campaign's own
+  roster[owner] with a non-vacuity check (discriminating > 0). SUITE 863/0
+  (was 857/0). MUTATION 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh, md5-verified
+  restore): M1 orbital arm re-keyed to specnum -> wiring pin fails; M2 load back
+  to the baked constant -> wiring pin fails; M3 shipShapeFileNum ignores the
+  roster -> 30 behavioural failures.
+  MUTATION-HARNESS PITFALLS BANKED (both cost a false "SURVIVED" on the first
+  run): (a) grep -q "0 failed" matches INSIDE "30 failed" — the harness must
+  anchor the summary line ('^[0-9]+ tests, [0-9]+ skipped, 0 failed$'); (b) a
+  pin that greps an ANCHOR STRING survives any mutation that keeps the string
+  and changes the expression around it — pin the exact expression
+  ("shipIdx >= 0 ? orbs[size_t(shipIdx)].owner : -1") or go behavioural.
+  MEASUREMENT PITFALLS BANKED: (1) the shape-cache registry names are WINDOWS
+  paths ("data\smship19.shp") and os.path.basename does NOT split backslashes on
+  Linux — the first arbiter run scored the CORRECT law 0/10; split on both
+  separators. (2) The roster row base is ds:0x12e16 (STATE+6), NOT STATE+7;
+  reading STATE+0x1ee*r+7 gives the ability byte and produced an impossible
+  duplicate-species "roster" [4,14,14,14] (the roster law forbids duplicates —
+  that impossibility should have been the tell). (3) scripts/tPF4_jt_and_registry.py
+  is BROKEN as committed (NameError: `base` undefined at line 112) — its 60/60
+  numbers came from an earlier working copy; do not cite it as runnable, use
+  scripts/tSYS2SHIPART_owner_arbiter.py for registry joins.
+  LEFT OPEN (honest residue, recorded in OQ-PLNSCR item 3): (a) the orbitCell
+  KEY seam the assignment also hypothesised is REAL in code but was NOT the
+  cause of this report — orbitalShipForCell keys on ShipInTransit::orbitCell,
+  stamped ONLY at build completion (campaign.cpp:1879 is the sole orbiters_
+  producer), so an orbiter arriving by capture/refit/scenario-start would have
+  orbitCell -1 and still fall through to planitem 23; unmeasured, and the user's
+  roster already explains their symptom. (b) BYTE[ship+0xaa] hull-class record
+  index is unverified for NON-HUMAN hulls (the tPLN2-3 corpus was single-lineage
+  player ships). (c) docs/re/_wip_tPF4.md P6 and _wip_tPLN2-3.md T1/T2 still
+  carry the superseded "specnum"/"PERMUTATION" wording — annotated as corrected
+  in place, not rewritten.
 
 LANDED tSYS2-ROWCLICK 2026-12-09 (D44 ITEM 6 CLOSED AT MEASUREMENT + PORTED:
 DETAIL-MODE BUTTON SUPPRESSION IS PARENT-BOUNDED, NOT WHOLE-RAIL — THE
@@ -898,75 +968,3 @@ WRONG FUNCTION — MEASURED, docs/re/_wip_tSYS2PLANETART.md F0..F9).
   NO PORT CHANGE THIS ITERATION; the law is cited and the port is unblocked —
   NEXT ACTION is the ui.cpp field-painter swap plus pins. Nothing in game/
   touched; no capture run (offline witnesses only).
-
-LANDED tABILEVENT 2026-12-07 (D44 ITEM 2 "NO EVENT POPUP THE NEXT DAY AFTER
-USING THE CHAMACHIES ABILITY": THE VENDOR'S ABILITY BODY WRITES ONE WORD AND
-THE COMPLETION + NOTICE RUN ON THE RESEARCH TICK — MEASURED; THE PORT NOW
-DEFERS THE SAME WAY; OQ-ABILUI CLOSED BOTH ITEMS; SUITE 844/0, MUTATION 4/4).
-(1) THE MEASUREMENT (docs/re/_wip_tABILEVENT.md W1..W7, Ghidra on
-work/ascend_restored.bin). SA_FreeResearch 0x4414e..0x44189 IS EIGHT
-INSTRUCTIONS AND WRITES EXACTLY ONE WORD: read the target WORD[0x76492+2r],
-`cmp edx,0xffff / jz 0x4400a` (no target -> exit, charge STILL consumed by the
-0x441c9 pre-store + 0x4400a store), compute 75*t, read the restree RUNTIME cost
-WORD[0x74744+75t+0x3e] (the same word the tick compares at 0x46c2c), and
-0x44182 `mov [ebx+0x764a0],ax` = PROGRESS := COST. NO owned byte, NO seen byte,
-NO target clear, NO event post. (2) THE COMPLETION IS THE ORDINARY RESEARCH
-TICK FUN_00046aec (SOLE CALLER 0x2502f in the turn resolver FUN_00024f24 —
-get_function_callers count 1): tail 0x46c4d owned |= 1<<race, 0x46c5d seen |=
-1<<race, 0x46c67 target := 0xffff, 0x46c75 progress := 0, PLAYER GATE 0x46c7e
-`cmp al,[0x7458e] / jnz next`, then 0x46c8f `eax=0x7a35c, ecx=0, edx=0, call
-0x55a60` = RING TOPIC 0 = help.txt event00 "%s Science Report: Our researchers
-have discovered %s." (Go^to^Research msg 1 + OK msg 0), then 0x46c96 ->
-0x46cac = the topic-0x15 first-ship one-shot (gate [esi+0x1d6e]==0, four-flag
-test FUN_00046cf0, stores -1). THE NOTICE HAS ONE POSTER IMAGE-WIDE AND IT IS
-ON THE TICK — an ability that completes inline can NEVER show it, which IS the
-user's defect. THE POPUP IS "THE NEXT DAY" BECAUSE THE TICK DELIVERS IT.
-(3) ORDERING MEASURED, NOT ASSUMED: in FUN_00024f24 the research tick call
-0x2502f precedes the per-race ability leg (0x25083 AI loop / 0x250a5 own race ->
-0x3e6e0 -> 0x3ea54 -> 0x3eb3c), and the human fires from the dialog BETWEEN
-turns, so fire -> next tick -> completion + notice == one day later. The port's
-ui.cpp calls fireAbilityFor between advance() calls, so deferring the completion
-to researchPhase reproduces the vendor ORDER for the human path for free.
-(4) THE PORT CHANGE (fidelity, not a deviation): campaign.cpp case
-FreeResearch is now what 0x4414e is — `techProgress[o] = runtimeCost(t)` and
-NOTHING ELSE (no owned/seen write, no queuedTech clear, no inline completion
-event; the empty-target leg writes nothing at all, per 0x44165). The existing
-researchPhase completion leg (0x46c4d/4b/67/75 analog + the tRESEARCH-EVENT
-topic-0 event00 post behind the player gate) completes it on the NEXT tick, and
-the abres19 "Done. Your research will be complete in one day." panel the confirm
-leg already swaps in (tABIL-USE) stays the fire-time feedback — nothing new is
-said at the fire site. PINS: tres23_ready_fire_defers_completion_and_the_notice_
-arrives_next_turn (fire: NOT owned, NOT seen, target intact, progress == cost,
-ZERO topic-0 notices; one advance later: owned + seen + exactly ONE topic-0
-notice naming the tech at turn fire+1, star==-1 per 0x46c8f ecx=0); t256 species
-pin now expects the tick's "owner 1 researched X" line; test_seenbadge_tsysscr12
-seenTech-writer census 3 -> 2. SUITE 844/0 ZERO WARNINGS; MUTATION 4/4 CAUGHT
-scripts/tABILEVENT_mutate.py (M1 inline completion restored, M2 progress write
-dropped, M3 target cleared at the fire site, M4 notice leg dropped -> exactly
-the D44 regression pin), md5-verified restore 25f281543dd1a47c7e5349b258d0f5b6.
-(5) A DOC CLAIM IS REFUTED AND CORRECTED IN PLACE: the tSYSSCR-12 S6 note
-("FreeResearch tail sets BOTH bytes / 0x4414e-tail pair law") is WRONG — 0x4414e
-writes one word, so rec+0x4b SEEN has exactly TWO port writers (completion
-0x46c5d + grant 0x46f64), matching the vendor census. research.md S19 and
-ships.md S75 corrected. VISIBLE UPSHOT: the research-tree NEW badge (frame 3,
-sole reader 0x4843d) now arrives for an ability-completed tech on the SAME tick
-as a normal completion instead of at the fire instant.
-(6) LEDGER: OQ-ABILUI CLOSED on BOTH D44 items (item 1 tABIL-USE as a CITED
-DEVIATION, item 2 tABILEVENT as fidelity); the OQ-RESEARCH residue F11 is
-CLOSED by (1)-(4) and seam S5 by tABIL-USE. ledger_audit + ledger_index_check
-both OK (rows=20 closed=18 open=[OQ-016,OQ-019]; OQ-ABILUI is a D-group row the
-numeric auditor does not index). docs/DECISIONS.md carries the user-facing
-write-up under D44 (no decision needed — this one matches the vendor).
-(7) RESIDUE (named, player-invisible): the port runs abilityPhase BEFORE
-researchPhase inside one advance(), so an AI-row FreeResearch completes one
-tick earlier than the vendor's tick-then-ability order; notices are
-player-gated (0x46c7e) so nothing observable differs. DO NOT reorder the phases
-without re-measuring the ForcePeace/BlockStarLanes-vs-combat order documented
-in docs/re/abilities.md "Turn order".
-(8) HARNESS: the Ghidra MCP is live on 127.0.0.1:8089 with ascend_restored.bin
-(decompile_function / disassemble_bytes / get_function_by_address /
-get_function_callers all worked); tool_call accepts ONE local tool per call, so
-parallel Ghidra reads must be separate tool_call entries. get_function_by_
-address(0x46c4d) returns the ENCLOSING FUN_00046aec — the completion tail is
-not its own function, so read raw ranges with disassemble_bytes. run_tests
-takes a substring filter arg (tests/main.cpp t295).

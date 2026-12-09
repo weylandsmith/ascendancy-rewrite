@@ -234,8 +234,12 @@ TEST(orbital_ship_art_wiring_tPLN23) {
     CHECK(src.find("orbitalShipForCell(") != std::string::npos);
     // Ship art goes through smshipLibs at 0.5 scale (0x3c632 esi=0x8000):
     // anchor on the blit call itself, not the helper call (comments sit
-    // between them).
-    const size_t blit = src.find("smshipLibs[shipSpec].record(rec)");
+    // between them). tSYS2-SHIPART: the index variable is the OWNER
+    // (smshipLibs[shipOwner]) — the vendor's WORD[ds:0x6fd60+2*i] index is the
+    // owner index, measured on 642 saves / 2 lineages
+    // (scripts/tSYS2SHIPART_owner_arbiter.py); the previous shipSpec anchor was
+    // the refuted species key that caused D44 item 8.
+    const size_t blit = src.find("smshipLibs[shipOwner].record(rec)");
     CHECK(blit != std::string::npos);
     CHECK(src.find("blitShapeScaleF", blit) < blit + 400);
     CHECK(src.find("0.5)", blit) != std::string::npos);

@@ -118,6 +118,17 @@ Measured (scripts/tPF4_rowart_runtime.py values x registry names, UNANIMOUS
 Corpus note: extracted/ascend01/data/ HAS smship00..20 (21 files, 4 records
 each) — the files the Ship rows blit.
 
+  >>> CORRECTION (tSYS2-SHIPART, 2026-12-09): the MEASUREMENT above stands
+  >>> (ids 14..34 sequential, those registry names) but the INTERPRETATION of
+  >>> the index is REFUTED. r is the OWNER index, not the species/specnum
+  >>> index, and P = (19,2,11,0,9,5,6) is not a vendor permutation — it is the
+  >>> ROSTER of the banked lineage those 60 saves came from. Measured on 642
+  >>> saves across TWO lineages (scripts/tSYS2SHIPART_owner_arbiter.py): a
+  >>> second lineage with roster owner->spec (20,4,18,0,9) has slots
+  >>> smship20/04/18/00/09 — the slot CONTENT MOVES WITH THE ROSTER, so the
+  >>> table is the race libs loaded in OWNER order. Owner law yes 10 / no 0;
+  >>> specnum law yes 0 / no 10. See docs/re/_wip_tSYS2SHIPART.md S2/S3.
+
 ## P6b — RUNTIME CORROBORATION of the +0x57 race field
 ds:0x43508 pointer value 0x26e21e -> record at member 0x26e2a6 (POINTER-VALUE
 LAW value+0x88): byte+0x57 = 0 (race 0), word+0x1a = 33 (the 0x3c8b0 assert

@@ -558,17 +558,36 @@ SurfaceHover planetSurfaceHover(const ascend::game::Campaign& camp, int star,
     return out;
 }
 
-int shipShapeFileNum(int item, int specnum) {
+int shipShapeFileNum(int item, int owner, const ascend::game::Campaign* camp) {
     // 0x3c888 `cmp byte,0x17` -> 0x3c88e swaps the shape word for the Ship
     // item; every other item falls through with the planitem default (the
     // caller's WORD[ds:0x6fd80] == 30 == planitem.shp, measured 60/60).
-    // specnum = byte[planet rec +0x57] (the value the vendor indexes with at
-    // 0x3c893..0x3c89b); -1/out-of-range -> planitem fallback.
+    // tSYS2-SHIPART: THE INDEX IS THE OWNER, NOT THE SPECIES. Measured on 642
+    // banked saves across TWO game lineages
+    // (scripts/tSYS2SHIPART_owner_arbiter.py): the WORD[ds:0x6fd60] slot table's
+    // CONTENT follows the game's roster — lineage A (owner->spec
+    // 19,2,11,0,9) holds smship19/02/11/00/09, lineage B (20,4,18,0,9) holds
+    // smship20/04/18/00/09. So slot i = smship{species of owner i} and the
+    // vendor's index operand is the owner index (the tPF-4 "r = specnum"
+    // reading, and kShipShapeFile-as-permutation, are REFUTED — that constant is
+    // lineage A's roster baked in, which is why a single-lineage witness could
+    // not tell the two laws apart). Indexing the port's kShipShapeFile-shaped
+    // array by SPECNUM is a double indirection: for the corpus's own roster the
+    // player is owner 0 with species 19, so the lookup runs off the end of a
+    // 7-element array and the draw falls through to planitem record 23 = the
+    // Orbital Missile Base icon (D44 item 8).
     if (item != kShipItem) return -1;
-    if (specnum < 0 ||
-        specnum >= int(sizeof(kShipShapeFile) / sizeof(kShipShapeFile[0])))
+    if (camp && owner >= 0) {
+        const auto& roster = camp->speciesRoster();
+        if (owner < int(roster.size()) && roster[size_t(owner)] >= 0 &&
+            roster[size_t(owner)] < 21)
+            return roster[size_t(owner)];  // the measured law
+    }
+    // No campaign handle: fall back to the banked corpus's roster.
+    if (owner < 0 ||
+        owner >= int(sizeof(kShipShapeFile) / sizeof(kShipShapeFile[0])))
         return -1;
-    return kShipShapeFile[specnum];
+    return kShipShapeFile[owner];
 }
 
 bool orbitalHoverOutline(const ascend::game::Campaign& camp, int star,

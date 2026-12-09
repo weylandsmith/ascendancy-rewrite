@@ -2517,7 +2517,7 @@ _wip_tSYS2ROWCLICK.md F1..F8.
   item 6; it is the same named-seam list already open on this row.
 
 
-## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3; item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)
+## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3, its SHAPE-LIB KEY PARTLY REFUTED and RE-CLOSED AT MEASUREMENT + PORTED tSYS2-SHIPART 2026-12-09 — the D44-8 REPEAT report ("the orbital 'ship' project still shows Orbital Missile Base art", scratchpad/t575-build-notes.txt item 6/8) was caused by the port indexing the race ship-lib array by SPECIES ID instead of OWNER: WORD[ds:0x6fd60+2*i]'s index is the OWNER, measured 642 banked saves / 2 lineages (roster [19,2,11,0,9] -> slots smship19/02/11/00/09; roster [20,4,18,0,9] -> smship20/04/18/00/09 — the slot CONTENT FOLLOWS THE ROSTER, so kShipShapeFile (19,2,11,0,9,5,6) is one game's roster baked in as a constant, not a vendor permutation; owner law yes 10/no 0, specnum law yes 0/no 10; scripts/tSYS2SHIPART_owner_arbiter.py). The user's OWN live game (work/r1/playcap/save, 39 saves, turn 1086) has roster [19,2,11,0,9]: player = owner 0 / species 19, so the pre-fix lookup was smshipLibs[19] on a 7-element array, the `spec < 7` guard failed and the draw fell through to planitem record 23 = the missile-base icon — the repeat report reproduced arithmetically from the user's save. Fix: the lib array is now LOADED owner-keyed from Campaign::speciesRoster() and all three ship-art sites index by owner (ui.cpp load ~:578, orbital arm ~:3850, ghost arm ~:3893, planet build-list row ~:4040); pins test_rowart_tpf4.cpp rewritten (the old pin pinned the REFUTED specnum law) + behavioural pin ship_shape_uses_the_live_roster_tsys2shipart; mutation 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh); suite 863/0; docs/re/_wip_tSYS2SHIPART.md S1..S8. RESIDUE LEFT OPEN: the orbitCell-key seam (orbitalShipForCell keys on ShipInTransit::orbitCell, stamped ONLY at build completion campaign.cpp:1879, so an orbiter arriving by any other route has orbitCell==-1 and still falls through to planitem 23) — REAL in the code, NOT measured this iteration, and NOT the cause of the user's report (their roster explains it); and the hull-class record index BYTE[ship+0xaa] is unverified for non-human hulls (the tPLN2-3 corpus was single-lineage player ships); item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg
 id map was RE-MEASURED byte-exact (fn 0x3d2fe dispatch 0x3d343..0x3d377:
 0x33 Cancel->0x3daae, 0x34 CreateColony->0x3d828, 0x35 ABANDON->0x3d84c,
@@ -2561,8 +2561,20 @@ RockMismatch veto leg is SEED-DEPENDENT — seed 2024 home planet has no empty
 rock cell, Terraforming-on-non-barren is the deterministic veto leg). SEAMS
 TPLN2-2a occupied-hover surface swap 0x3c033, TPLN2-2c ellipse-vs-lattice hit
 constants, TPLN2-2d ship-owner hover exemption. D43 ITEM 3 ORBITAL SHIP ART
-CLOSED AT MEASUREMENT + PORTED tPLN2-3 2026-12-06 (docs/re/_wip_tPLN2-3.md
-T1..T7): the tPF-4 claim "0x3c8b0 has NO item-23 branch" was a PARTIAL READ —
+CLOSED AT MEASUREMENT + PORTED tPLN2-3 2026-12-06, CORRECTED BY tSYS2-SHIPART
+2026-12-09: the cell->ship-record resolution, the RECORD = BYTE[ship+0xaa] hull
+class law and the half-scale 0x3c632 law all STAND; what was WRONG is the shape
+LIB KEY — "[ship+0x54]>>16 = SPECNUM" is REFUTED, that field is the OWNER and
+WORD[ds:0x6fd60+2*owner] holds the OWNER's race lib (the slot table's content
+follows the game's roster; 642 saves / 2 lineages,
+scripts/tSYS2SHIPART_owner_arbiter.py; docs/re/_wip_tSYS2SHIPART.md S2). The
+169/169 corpus could not distinguish the two keys because it is ONE lineage
+whose player is owner 0 with species 19, where both readings resolve to
+smship19. (docs/re/_wip_tPLN2-3.md T1/T2 and docs/re/_wip_tPF4.md P6 still
+carry the superseded "specnum"/"PERMUTATION" wording — read them with this
+correction.)
+The tPLN2-3 text as written: the tPF-4 claim "0x3c8b0 has NO item-23 branch" was
+a PARTIAL READ —
 the branch EXISTS at 0x3c91a (orbital-slot producer: ship via cell word+2
 index 0x3c929, lib = WORD[ds:0x6fd60+2*specnum] smship permutation, RECORD =
 BYTE[ship+0xaa] hull class asserted <4 at 0x3c94e, caller half-scale 0x3c632);

@@ -564,21 +564,43 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             std::printf("ui shipdes lib refused: %s\n", lerr.c_str());
     }
     // tPF-4 SHIP ROW ART (docs/re/_wip_tPF4.md P4/P6): item 23 swaps the
-    // shape word WORD[ds:0x6fd80] for WORD[ds:0x6fd60+2*specnum]; measured
-    // 60/60 the race slots name smship{19,2,11,0,9,5,6}.shp (a permutation,
-    // kShipShapeFile). All seven loaded up front (each ~20 KB; refusal just
-    // falls back to the planitem icon for that race, the lib-refusal
-    // precedent). SEAM TPLV2-A CLOSED.
+    // shape word WORD[ds:0x6fd80] for WORD[ds:0x6fd60 + 2*INDEX].
+    // tSYS2-SHIPART (2026-12-09): INDEX IS THE OWNER, NOT THE SPECIES.
+    // Measured on 642 banked saves across TWO game lineages
+    // (scripts/tSYS2SHIPART_owner_arbiter.py): the slot table's CONTENT is the
+    // game's ROSTER — lineage A (owner->spec 19,2,11,0,9) holds
+    // smship19/02/11/00/09, lineage B (20,4,18,0,9) holds smship20/04/18/00/09,
+    // i.e. slot i = smship{species of owner i} (owner law yes 10 / no 0;
+    // species law yes 0 / no 10). The tPF-4 "r = specnum" reading and the
+    // kShipShapeFile "permutation" were lineage A's roster read as a constant,
+    // so loading kShipShapeFile here baked ONE GAME'S ROSTER into every game.
+    // Load per OWNER from the campaign's measured roster instead
+    // (Campaign::speciesRoster, speciesRosterDraw / income-law S-TSYSSCR21);
+    // refusal just falls back to the planitem icon for that owner, the
+    // lib-refusal precedent. SEAM TPLV2-A CLOSED, then CORRECTED here.
     ascend::formats::ShapeLibrary smshipLibs[7];
-    for (int i = 0; i < 7; i++) {
-        char fname[32];
-        std::snprintf(fname, sizeof(fname), "smship%02d.shp",
-                      kShipShapeFile[i]);
-        std::string lerr;
-        if (!smshipLibs[i].load(
-                dataRoot + "/extracted/ascend01/data/" + fname, &lerr))
-            std::printf("ui smship lib refused %s: %s\n", fname,
-                        lerr.c_str());
+    {
+        const auto& roster = camp.speciesRoster();
+        // Owners are 0..ownerCount-1 with ownerCount <= 7 (NUMCONTROLS 7,
+        // campaign.h aiCount <= 6); clamp to the 7-slot array defensively.
+        const int nOwner = std::max(1, std::min(7, camp.ownerCount()));
+        for (int i = 0; i < nOwner; i++) {
+            // Owner i's lib = smship{roster[i]}.shp (the measured slot law).
+            // kShipShapeFile is the no-roster fallback ONLY (it is the banked
+            // corpus's roster, not a vendor permutation).
+            const int specFile =
+                i < int(roster.size()) && roster[size_t(i)] >= 0 &&
+                        roster[size_t(i)] < 21
+                    ? roster[size_t(i)]
+                    : kShipShapeFile[i];
+            char fname[32];
+            std::snprintf(fname, sizeof(fname), "smship%02d.shp", specFile);
+            std::string lerr;
+            if (!smshipLibs[i].load(
+                    dataRoot + "/extracted/ascend01/data/" + fname, &lerr))
+                std::printf("ui smship lib refused %s: %s\n", fname,
+                            lerr.c_str());
+        }
     }
     // t428: the three STRIP gauge libraries (planetstrip.h: each 21 x
     // 107x99, record == the compressed gauge level; the windows.txt
@@ -3809,19 +3831,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 if (planetStar >= 0) {
                     int mx = 0, my = 0;
                     SDL_GetMouseState(&mx, &my);
-                    const auto specnumOfPlanet = speciesSpecnumOfOwner(
-                        camp, roster);
-                    const int planetSpec =
-                        camp.starOwner(planetStar) >= 0 &&
-                                size_t(camp.starOwner(planetStar)) <
-                                    specnumOfPlanet.size()
-                            ? specnumOfPlanet[size_t(camp.starOwner(
-                                  planetStar))]
-                            : -1;
-                    auto shipLibOk = [&](int spec) {
-                        return spec >= 0 && spec < 7 &&
-                               smshipLibs[spec].count() > 0;
+                    // tSYS2-SHIPART: smshipLibs is loaded OWNER-KEYED (slot i =
+                    // smship{roster[i]}.shp — the measured WORD[ds:0x6fd60]
+                    // slot law, scripts/tSYS2SHIPART_owner_arbiter.py), so every
+                    // ship-art lookup takes the OWNER, never the species id.
+                    // The previous specnum key ran off the end of the 7-slot
+                    // array for any species >= 7 and fell through to planitem
+                    // record 23 = the Orbital Missile Base icon (D44 item 8).
+                    auto shipLibOk = [&](int owner) {
+                        return owner >= 0 && owner < 7 &&
+                               smshipLibs[owner].count() > 0;
                     };
+                    const int planetOwner = camp.starOwner(planetStar);
                     for (int k = 0; k < kOrbitalSlots; k++) {
                         const Pt o = orbitalSlotOrigin(k);
                         const int item = orbitalSlotItem(camp, planetStar, k);
@@ -3830,19 +3851,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                       camp, planetStar, k)
                                                 : -1;
                         const auto& orbs = camp.orbiters();
-                        // 0x3c936 indexes WORD[ds:0x6fd60 + 2*specnum] with
-                        // [ship+0x54]>>16 = SPECNUM (tSYSSCR-9j G3: equals
-                        // the viewer specnum for own ships). smshipLibs is
-                        // indexed by SPECNUM (the tPF-4 witness hazard:
-                        // file number != specnum, ui.cpp:3577 note).
-                        const int shipSpec =
-                            shipIdx >= 0 &&
-                                    size_t(orbs[size_t(shipIdx)].owner) <
-                                        specnumOfPlanet.size()
-                                ? specnumOfPlanet[orbs[size_t(shipIdx)].owner]
-                                : -1;
-                        if (shipIdx >= 0 && shipLibOk(shipSpec)) {
-                            // tPLN2-3 SHIP ART: smship{specnum} record =
+                        // 0x3c936 indexes WORD[ds:0x6fd60 + 2*i] with
+                        // i = [ship+0x54]>>16, which scripts/r1_slot.py:153
+                        // reads as the OWNER field and the 642-save arbiter now
+                        // confirms is the OWNER (slot content follows the
+                        // roster across two lineages). OWNER, not specnum.
+                        const int shipOwner =
+                            shipIdx >= 0 ? orbs[size_t(shipIdx)].owner : -1;
+                        if (shipIdx >= 0 && shipLibOk(shipOwner)) {
+                            // tPLN2-3 SHIP ART: smship{owner} record =
                             // hull class, HALF scale (0x3c936/0x3c968/
                             // 0x3c632), centred in the 70px slot like the
                             // planitem arm (t254 witness centring).
@@ -3851,9 +3868,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                     sh.hullClass < 4
                                                 ? sh.hullClass
                                                 : 3;
-                            const auto& sr = smshipLibs[shipSpec].record(rec);
+                            const auto& sr = smshipLibs[shipOwner].record(rec);
                             blitShapeScaleF(
-                                ren, smshipLibs[shipSpec], rec,
+                                ren, smshipLibs[shipOwner], rec,
                                 o.x + (kOrbitalPitch - int(sr.width * 0.5)) / 2,
                                 o.y + (kOrbitalPitch - int(sr.height * 0.5)) / 2,
                                 0.5);
@@ -3877,11 +3894,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // indexes the PLANET owner's specnum, 0x3c3ec
                             // scale 0x8000), else planitem record item.
                             if (planetPick == kShipItem &&
-                                shipLibOk(planetSpec)) {
+                                shipLibOk(planetOwner)) {
                                 const auto& sr =
-                                    smshipLibs[planetSpec].record(0);
+                                    smshipLibs[planetOwner].record(0);
                                 blitShapeScaleF(
-                                    ren, smshipLibs[planetSpec], 0,
+                                    ren, smshipLibs[planetOwner], 0,
                                     o.x +
                                         (kOrbitalPitch -
                                          int(sr.width * 0.5)) / 2,
@@ -3969,11 +3986,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     const auto opts = projectOptionsFor(
                         camp, planetStar,
                         planetCellArmed ? planetCell : -1);
-                    // tPF-4: owner -> specnum (the vendor's byte[rec+0x57])
-                    // for the Ship shape-table index; same roster law as the
-                    // species rail (speciesSpecnumOfOwner).
-                    const auto specnumOfRow = speciesSpecnumOfOwner(camp,
-                                                                    roster);
+                    // tSYS2-SHIPART: the ship shape-table index is the OWNER
+                    // (measured 642 saves / 2 lineages), so this site no longer
+                    // needs the owner->specnum map; the roster map stays for
+                    // the species rail only.
                     if (planetListOptsLogged != int(opts.size())) {
                         planetListOptsLogged = int(opts.size());
                         std::string ids;
@@ -4014,29 +4030,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // lib record 0 AND scales 0x8000/0x10000 = 0.5,
                         // 0x3d08c..0x3d091 `cmp bl,0x17 / mov edi,0x8000`):
                         int nameX = lr.x0 + 10;
-                        // The r-value indexes smshipLibs (loaded in SPECNUM
-                        // order from the permutation); shipFile is the law
-                        // result (file number) — the witness caught the two
-                        // being conflated (smshipLibs[19] out of range).
-                        const int rowSpec =
-                            (planetStar >= 0 &&
-                             camp.starOwner(planetStar) >= 0 &&
-                             size_t(camp.starOwner(planetStar)) <
-                                 specnumOfRow.size())
-                                ? specnumOfRow[size_t(camp.starOwner(
-                                      planetStar))]
-                                : -1;
+                        // tSYS2-SHIPART: smshipLibs is loaded OWNER-KEYED
+                        // (slot i = smship{roster[i]}.shp — the measured
+                        // WORD[ds:0x6fd60] slot law, 642 saves / 2 lineages,
+                        // scripts/tSYS2SHIPART_owner_arbiter.py), so this site
+                        // indexes by OWNER. The previous key was the SPECIES id:
+                        // for the banked corpus's own roster the player is
+                        // owner 0 with species 19, `rowSpec < 7` failed, the
+                        // ship arm was skipped and the row fell through to
+                        // planitem record 23 = the Orbital Missile Base icon
+                        // (D44 item 8, reported twice). shipFile is the law's
+                        // result (the smship FILE number) for the log line.
+                        const int rowOwner =
+                            planetStar >= 0 ? camp.starOwner(planetStar) : -1;
                         const int shipFile =
-                            shipShapeFileNum(opts[oi].item, rowSpec);
-                        if (shipFile >= 0 && rowSpec >= 0 && rowSpec < 7 &&
-                            smshipLibs[rowSpec].count() > 0) {
+                            shipShapeFileNum(opts[oi].item, rowOwner, &camp);
+                        if (shipFile >= 0 && rowOwner >= 0 && rowOwner < 7 &&
+                            smshipLibs[rowOwner].count() > 0) {
                             if (planetListShipLogged != shipFile) {
                                 planetListShipLogged = shipFile;
                                 std::printf("ui planlist ship row file %d "
                                             "scale 0.5\n", shipFile);
                             }
-                            const auto& sr = smshipLibs[rowSpec].record(0);
-                            blitShapeScaleF(ren, smshipLibs[rowSpec], 0,
+                            const auto& sr = smshipLibs[rowOwner].record(0);
+                            blitShapeScaleF(ren, smshipLibs[rowOwner], 0,
                                             lr.x0 + 12,
                                             ry + (kProjectRowPitch -
                                                   int(sr.height * 0.5)) / 2,
@@ -5402,7 +5419,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             "ui sysview row%d ship art "
                                             "smship%02d rec %d dest %d,%d "
                                             "%dx%d (team block 0x%x)\n",
-                                            row, kShipShapeFile[owner],
+                                            row,
+                                            camp.speciesRoster().size() >
+                                                size_t(owner)
+                                                ? camp.speciesRoster()[
+                                                      size_t(owner)]
+                                                : -1,
                                             arec, d.x, d.y,
                                             int(ar.width), int(ar.height),
                                             blockOff);

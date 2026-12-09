@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSYS2ROWCLICK): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-08 (tSYS2LANES-4): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -38,6 +39,79 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tABILEVENT 2026-12-07 (D44 ITEM 2 "NO EVENT POPUP THE NEXT DAY AFTER
+USING THE CHAMACHIES ABILITY": THE VENDOR'S ABILITY BODY WRITES ONE WORD AND
+THE COMPLETION + NOTICE RUN ON THE RESEARCH TICK — MEASURED; THE PORT NOW
+DEFERS THE SAME WAY; OQ-ABILUI CLOSED BOTH ITEMS; SUITE 844/0, MUTATION 4/4).
+(1) THE MEASUREMENT (docs/re/_wip_tABILEVENT.md W1..W7, Ghidra on
+work/ascend_restored.bin). SA_FreeResearch 0x4414e..0x44189 IS EIGHT
+INSTRUCTIONS AND WRITES EXACTLY ONE WORD: read the target WORD[0x76492+2r],
+`cmp edx,0xffff / jz 0x4400a` (no target -> exit, charge STILL consumed by the
+0x441c9 pre-store + 0x4400a store), compute 75*t, read the restree RUNTIME cost
+WORD[0x74744+75t+0x3e] (the same word the tick compares at 0x46c2c), and
+0x44182 `mov [ebx+0x764a0],ax` = PROGRESS := COST. NO owned byte, NO seen byte,
+NO target clear, NO event post. (2) THE COMPLETION IS THE ORDINARY RESEARCH
+TICK FUN_00046aec (SOLE CALLER 0x2502f in the turn resolver FUN_00024f24 —
+get_function_callers count 1): tail 0x46c4d owned |= 1<<race, 0x46c5d seen |=
+1<<race, 0x46c67 target := 0xffff, 0x46c75 progress := 0, PLAYER GATE 0x46c7e
+`cmp al,[0x7458e] / jnz next`, then 0x46c8f `eax=0x7a35c, ecx=0, edx=0, call
+0x55a60` = RING TOPIC 0 = help.txt event00 "%s Science Report: Our researchers
+have discovered %s." (Go^to^Research msg 1 + OK msg 0), then 0x46c96 ->
+0x46cac = the topic-0x15 first-ship one-shot (gate [esi+0x1d6e]==0, four-flag
+test FUN_00046cf0, stores -1). THE NOTICE HAS ONE POSTER IMAGE-WIDE AND IT IS
+ON THE TICK — an ability that completes inline can NEVER show it, which IS the
+user's defect. THE POPUP IS "THE NEXT DAY" BECAUSE THE TICK DELIVERS IT.
+(3) ORDERING MEASURED, NOT ASSUMED: in FUN_00024f24 the research tick call
+0x2502f precedes the per-race ability leg (0x25083 AI loop / 0x250a5 own race ->
+0x3e6e0 -> 0x3ea54 -> 0x3eb3c), and the human fires from the dialog BETWEEN
+turns, so fire -> next tick -> completion + notice == one day later. The port's
+ui.cpp calls fireAbilityFor between advance() calls, so deferring the completion
+to researchPhase reproduces the vendor ORDER for the human path for free.
+(4) THE PORT CHANGE (fidelity, not a deviation): campaign.cpp case
+FreeResearch is now what 0x4414e is — `techProgress[o] = runtimeCost(t)` and
+NOTHING ELSE (no owned/seen write, no queuedTech clear, no inline completion
+event; the empty-target leg writes nothing at all, per 0x44165). The existing
+researchPhase completion leg (0x46c4d/4b/67/75 analog + the tRESEARCH-EVENT
+topic-0 event00 post behind the player gate) completes it on the NEXT tick, and
+the abres19 "Done. Your research will be complete in one day." panel the confirm
+leg already swaps in (tABIL-USE) stays the fire-time feedback — nothing new is
+said at the fire site. PINS: tres23_ready_fire_defers_completion_and_the_notice_
+arrives_next_turn (fire: NOT owned, NOT seen, target intact, progress == cost,
+ZERO topic-0 notices; one advance later: owned + seen + exactly ONE topic-0
+notice naming the tech at turn fire+1, star==-1 per 0x46c8f ecx=0); t256 species
+pin now expects the tick's "owner 1 researched X" line; test_seenbadge_tsysscr12
+seenTech-writer census 3 -> 2. SUITE 844/0 ZERO WARNINGS; MUTATION 4/4 CAUGHT
+scripts/tABILEVENT_mutate.py (M1 inline completion restored, M2 progress write
+dropped, M3 target cleared at the fire site, M4 notice leg dropped -> exactly
+the D44 regression pin), md5-verified restore 25f281543dd1a47c7e5349b258d0f5b6.
+(5) A DOC CLAIM IS REFUTED AND CORRECTED IN PLACE: the tSYSSCR-12 S6 note
+("FreeResearch tail sets BOTH bytes / 0x4414e-tail pair law") is WRONG — 0x4414e
+writes one word, so rec+0x4b SEEN has exactly TWO port writers (completion
+0x46c5d + grant 0x46f64), matching the vendor census. research.md S19 and
+ships.md S75 corrected. VISIBLE UPSHOT: the research-tree NEW badge (frame 3,
+sole reader 0x4843d) now arrives for an ability-completed tech on the SAME tick
+as a normal completion instead of at the fire instant.
+(6) LEDGER: OQ-ABILUI CLOSED on BOTH D44 items (item 1 tABIL-USE as a CITED
+DEVIATION, item 2 tABILEVENT as fidelity); the OQ-RESEARCH residue F11 is
+CLOSED by (1)-(4) and seam S5 by tABIL-USE. ledger_audit + ledger_index_check
+both OK (rows=20 closed=18 open=[OQ-016,OQ-019]; OQ-ABILUI is a D-group row the
+numeric auditor does not index). docs/DECISIONS.md carries the user-facing
+write-up under D44 (no decision needed — this one matches the vendor).
+(7) RESIDUE (named, player-invisible): the port runs abilityPhase BEFORE
+researchPhase inside one advance(), so an AI-row FreeResearch completes one
+tick earlier than the vendor's tick-then-ability order; notices are
+player-gated (0x46c7e) so nothing observable differs. DO NOT reorder the phases
+without re-measuring the ForcePeace/BlockStarLanes-vs-combat order documented
+in docs/re/abilities.md "Turn order".
+(8) HARNESS: the Ghidra MCP is live on 127.0.0.1:8089 with ascend_restored.bin
+(decompile_function / disassemble_bytes / get_function_by_address /
+get_function_callers all worked); tool_call accepts ONE local tool per call, so
+parallel Ghidra reads must be separate tool_call entries. get_function_by_
+address(0x46c4d) returns the ENCLOSING FUN_00046aec — the completion tail is
+not its own function, so read raw ranges with disassemble_bytes. run_tests
+takes a substring filter arg (tests/main.cpp t295).
 
 LANDED tABIL-USE 2026-12-07 (D44 ITEM 1 "DON'T SHOW THE USE BUTTON WHILE
 CHARGING": THE VENDOR DOES SHOW IT — MEASURED; THE FIX SHIPS AS A CITED

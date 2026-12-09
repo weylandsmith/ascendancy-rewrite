@@ -461,15 +461,25 @@ Pt structureBlitPos(Pt centre, int recLeft, int recTop);
 // cache registry join (ctx ds:0x9f10c + 0x7d0 + id*0x32, shp.md S2):
 //   WORD[ds:0x6fd80] = 30 = 'data\planitem.shp'  (the port's planitemLib;
 //     selector == item index — the tPF-2b 1:1 premise now VERIFIED at bytes)
-//   WORD[ds:0x6fd60 + 2r], r = specnum: ids 14..34 sequential; registry names
-//     r0..6 = SMSHIP19, SMSHIP02, SMSHIP11, SMSHIP00, SMSHIP09, smship05,
-//     smship06 — a PERMUTATION of the 21 extracted smshipNN.shp files, NOT
-//     rNN. SEAM TPLV2-A CLOSED: Ship art = smship{kShipShapeFile[r]} rec 0.
-// Returns the smship file number for item 23 (specnum-indexed), -1 otherwise
-// (item 23 with an unknown specnum ALSO yields -1 = planitem fallback, an
-// honest port default: the vendor table always holds 0..20).
+//   WORD[ds:0x6fd60 + 2r]: ids 14..34 sequential; registry names r0..6 =
+//     SMSHIP19, SMSHIP02, SMSHIP11, SMSHIP00, SMSHIP09, smship05, smship06.
+// tSYS2-SHIPART CORRECTION (2026-12-09, scripts/tSYS2SHIPART_owner_arbiter.py,
+// 642 banked saves / 2 game lineages): the tPF-4 reading "r = specnum" and its
+// "PERMUTATION" description are REFUTED. The table's CONTENT follows the game's
+// ROSTER: lineage A (roster owner->spec 19,2,11,0,9) has slots
+// smship19/02/11/00/09 and lineage B (roster 20,4,18,0,9) has slots
+// smship20/04/18/00/09 — the loader loads each race's ship lib in OWNER order,
+// so slot i holds smship{roster[i]}.shp. Index = the OWNER index, never the
+// species id (a species-indexed table would hold smship{s} at slot s in EVERY
+// game; measured yes 0 / no 10). kShipShapeFile is therefore THIS CORPUS'S
+// ROSTER baked in as a constant, not a vendor permutation — keep it only as
+// the no-roster fallback and index it by OWNER.
+// Returns the smship FILE NUMBER for item 23 belonging to OWNER `owner`, via
+// the campaign's measured owner->specnum roster (Campaign::speciesRoster,
+// speciesRosterDraw / income-law S-TSYSSCR21); falls back to kShipShapeFile
+// when no roster is available. -1 = no lib (planitem fallback).
 constexpr int kShipItem = 23;  // dl==0x17 leg, 0x3c888
 constexpr int kShipShapeFile[7] = {19, 2, 11, 0, 9, 5, 6};
-int shipShapeFileNum(int item, int specnum);
+int shipShapeFileNum(int item, int owner, const ascend::game::Campaign* camp);
 
 }  // namespace ascend::ui

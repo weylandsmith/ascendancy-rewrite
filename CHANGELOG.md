@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-09
+- Orbital ship slots and the build list's ship row now draw your own race's
+  hull again (reported twice: they were drawing the Orbital Missile Base icon).
+  The game picked the ship picture by species number out of a table that is
+  indexed by player slot, so any race whose species number is 7 or higher —
+  fourteen of the twenty-one — fell through to the missile-base icon; the
+  table is now loaded per player slot from the game's own roster, the way the
+  original does it
 - Clicking a planet in the system view no longer wipes the bottom-right
   buttons: rotate, zoom, grid, elevation, recenter and abandon stay visible
   and keep working while the planet's detail panel is open (in the original
