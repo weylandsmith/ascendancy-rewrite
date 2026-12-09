@@ -156,12 +156,44 @@ enum class SysCtl : int {
     I,             // TYPE 0  msg 812 596,103-626,133 FR14
 };
 
+// The windows.txt PARENT of a state-16 console record. tSYS2-ROWCLICK F5:
+// the 17 console records split into TWO parent windows and that split IS the
+// detail-mode suppression boundary (see sysCtlSuppressedInDetail).
+enum class SysCtlParent : int { kBatMode, kBatControl };
+
 struct SysCtlControl {
     const char* name;  // windows.txt NAME verbatim
     Rect rect;         // verbatim
     int sendMessage;   // verbatim SENDMESSAGE
     int shapeFrame;    // verbatim SHAPEFRAME (-1 = none)
+    // windows.txt PARENT verbatim (BatModeWnd / BatControlWnd) — tSYS2-ROWCLICK.
+    SysCtlParent parent;
 };
+
+// tSYS2-ROWCLICK (D44 item 6) — THE DETAIL-MODE SUPPRESSION LAW.
+// Clicking a planet ROW puts the rail in object-DETAIL mode. The vendor's
+// detail repaint (fn 0x16420, mode!=0 arm) BLACK-FILLS the upper rail
+// x466..639 y0..141 and paints the body disc + the k19 frame record
+// (174x141 at (466,0)) — so it STRUCTURALLY CANNOT touch the console below
+// the frame. MEASURED on the banked vendor witness pair
+// work/r1/dbg-tSYSSCR9gA-a1-20261203-021902/79_crell_after.png ->
+// 81_row_after.png (per-band changed px, x466..639):
+//   hdr 0-49 6146 | row1 55-85 5194 | row2 103-133 4885 | list 142-394 16286
+//   gap 395-402 0 | row4 403-433 0 | row5 442-472 0
+// i.e. ZERO pixels change below y=395, and the console face art survives
+// byte-identical (non-bg px 5394 before == 5394 after in each console band).
+// THE DISCRIMINATOR IS THE PARENT WINDOW, not a y threshold: windows.txt
+// (extracted/ascend00/windows.txt ln 1193..1420) puts Pass/Repeat/Auto
+// (y55..85), My^Items/Other^Items and W/S/Z/I (y103..133) under
+// BatControlWnd — the window whose frame the detail repaint replaces — while
+// TogGrid/RotateLeft/RotateRight/ZoomIn/ZoomOut/TogElevation (y403..433) and
+// Recenter/Abandon (y442..472) are children of BatModeWnd, the FIELD window
+// (rect 7,7-465,472), which the repaint never touches. The two sets are
+// exactly separated by the measured y=395/403 boundary, so the parent field
+// is the law and the y cut is its consequence.
+inline bool sysCtlSuppressedInDetail(SysCtlParent p) {
+    return p == SysCtlParent::kBatControl;
+}
 // File order of the state-16 records (_wip_t410 F1 census). Hit law =
 // LAST MATCH WINS (t264): W/S/Z/I (later records) beat the My^Items span
 // they sit inside, exactly as the vendor table orders them.

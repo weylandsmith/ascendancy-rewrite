@@ -5134,8 +5134,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // button faces (k19 fills row 2 y103..133 EXACT 5394/5394
                 // with its own chrome and row 1 y55..85 reads pure black
                 // under the disc — wip_tSYS2DETAIL F11, both witnesses).
-                for (int i = 0; !sysDetail && i < kSysCtlCount; i++) {
+                // tSYS2-ROWCLICK (D44 item 6, docs/re/_wip_tSYS2ROWCLICK.md
+                // F2/F3/F5): that suppression is PARENT-BOUNDED, not
+                // whole-rail. The vendor detail repaint (fn 0x16420 body rect
+                // {466,0,639,94} + the k19 frame record, 174x141 at (466,0))
+                // STRUCTURALLY CANNOT touch the bottom console rows: the
+                // CRELL witness pair diff is 0 px changed in y403..433 and
+                // y442..472 (5394 px of face art per band intact after the
+                // row click), while the port's whole-rail gate blanked them to
+                // backdrop. The discriminator is the windows.txt PARENT: the
+                // BatControlWnd children (Pass/Repeat/Auto y55..85,
+                // My^Items/Other^Items + W/S/Z/I y103..133) are the faces the
+                // detail frame replaces; the BatModeWnd children
+                // (rotate/zoom/grid/elevation y403..433, abandon/recenter
+                // y442..472) belong to the FIELD window and paint in BOTH
+                // modes. sysview.h sysCtlSuppressedInDetail carries the law.
+                for (int i = 0; i < kSysCtlCount; i++) {
                     const SysCtl ctl = static_cast<SysCtl>(i);
+                    if (sysDetail && sysCtlSuppressedInDetail(kSysCtl[i].parent))
+                        continue;
                     if (ctl == SysCtl::W || ctl == SysCtl::S ||
                         ctl == SysCtl::Z || ctl == SysCtl::I)
                         continue;  // covered by the wide object-mode faces

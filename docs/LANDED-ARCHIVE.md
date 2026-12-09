@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-09 (tSYS2ROWCLICK): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-08 (tSYS2LANES-4): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -36,6 +37,124 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tABIL-USE 2026-12-07 (D44 ITEM 1 "DON'T SHOW THE USE BUTTON WHILE
+CHARGING": THE VENDOR DOES SHOW IT — MEASURED; THE FIX SHIPS AS A CITED
+DEVIATION BUILT FROM THE VENDOR'S OWN SUPPRESSION MECHANISM; SEAM S5 CLOSED;
+NEW LEDGER ROW OQ-ABILUI OPEN ON D44 ITEM 2; SUITE 838->844/0 ZERO WARNINGS).
+(1) THE MEASUREMENT (docs/re/_wip_tABILUSE.md W1..W6, work/ascend_restored.bin
+via Ghidra + raw disasm). THE DIALOG IS A PARSED RECORD ARRAY: loader
+FUN_00034148 builds 10 records of stride 0x1b at window-record+0xc95 (zero-init
+loop 0x34155..0x34168 zeroes [obj+0xcac+0x1b*k] k=0..9 = field +0x17;
+0x10e/0x1b == 10 exactly). Record layout from the loader's own writes: +0 TYPE
+(0 text / 1 button), +1/+3 shorts, +5 text ptr, +9 short, +0xb style ptr, +0xf
+flag word (|=1/2/0x10/0x20), +0x13/+0x15 position shorts, +0x17 next-link
+(0x349ce writes -1, bumps obj+0xdab). THE PAINTER FUN_00034a04 walks it (ADD
+EBP,0xc95 @0x34bcd; advance ADD EBP,0x1b @0x34cec; bound obj+0xda3) and
+DISPATCHES ON THE TYPE BYTE: 0x34bfb MOV AH,[EBP]; AH==0 text draw
+0x34c02..0x34c43 (x=WORD[rec+0x13] y=WORD[rec+0x15], text [rec+5], font table
+0x6fd44, CALL 0x5caac); AH==1 button draw 0x34c48..0x34ccc (flag [rec+0xf]
+bit1 = centring branch, CALL 0x2fb38 — NO state/disabled operand ANYWHERE in
+the button path, so A GREYED BUTTON DOES NOT EXIST in this engine); AH==2 ->
+0x34cce CMP AH,2 / JZ 0x34ce4 = DRAW NOTHING, falling into the loop tail so the
+suppressed record STILL CONSUMES ITS SLOT (records carry absolute coords ->
+nothing slides); any other type -> 0x34cd3 CALL 0x2a438 EDX=0x1afd parse trap,
+so 2 is first-class and intended.
+(2) THE ONLY TYPE-BYTE WRITE IN THE IMAGE LANDS ON THE CHARGE-LINE RECORD, ON
+THE READY LEG. 0x37bb9 `MOV byte ptr [EBP+0xccb],2`. scripts/tABILUSE_recscan.py
+proves uniqueness two ways: disp32 `cb 0c 00 00` has EXACTLY ONE hit image-wide
+(0x37bbb), and only THREE stride-0x1b walks exist near the array (0x34176
+loader, 0x34ba1/0x34cec painter), none writing a type byte. 0xccb == 0xc95 +
+2*27 == records[2].TYPE, and the same handler sprintf's the countdown into
+obj+0xcd0 == records[2]+5 == THAT RECORD'S TEXT POINTER (0x37c15/0x37c2b) —
+vendor-attested record identity. For a charged block records[2] IS the third
+text block, help.txt "It will take %d day%s to amass the energy needed to use
+your ability." (abil19 = extracted/ascend00/help.txt 2434..2437; census 14 of
+21 abil blocks carry it == exactly the 14 with a msg-1 Use^Ability button; the
+7 passives carry neither). The write sits on the READY leg of the 0x43b50 probe
+(0x37bb4 CMP EAX,-1 / JNZ 0x37bc5: not-ready rebuilds the line from static.txt
+0x1c ""/0x1d "s" with the day count WORD[0x6780+2*ab] - [rec+0x19e]). SO THE
+VENDOR HIDES THE COUNTDOWN WHEN READY AND SHOWS IT WHILE CHARGING — THE
+OPPOSITE OF HIDING THE BUTTON. SEAM S5 (abilitylaw.h "what +0xccb=2 paints is
+unmapped") IS CLOSED BY THIS.
+(3) NO READINESS GATE EXISTS ON EITHER PATH. Rail press 0x55ffb -> 0x56d1c
+"ABILITYWIN" (0x85975) -> opener 0x37b14, no readiness test anywhere on it
+(0x55fcb/0x55fd8 gate [EBP+0x48a6]/[EBP+0x48aa], a different branch). Fire arm
+0x37c9c CMP EBX,1 / JZ 0x37cad -> `edx=1, call 0x43b50`, return IGNORED
+(0x37cb6..0x37cef goes straight to sprintf("abres%02d")+0x33f40), so an unready
+press consumes nothing (0x43b82 returns before any write) yet STILL swaps in the
+abres19 "Done. Your research will be complete in one day." panel. THAT LIE TO
+THE PLAYER is what D44 item 1 reported, now reproduced from code. The help-block
+button msg fields ARE msg 50's param1 (abil19 2439..2445 Use^Ability msg 1 /
+Cancel msg 0; dispatch 0x37b90/0x37b9c/0x37c9c), which means the bare msg==1
+arm at 0x37b9a is the PANEL-PRIME leg (builds the charge line / hides record 2
+when already ready), not the button — that is why the countdown is on screen the
+moment the dialog opens.
+(4) THE PORT CHANGE (a CITED DEVIATION using the vendor's own mechanism, NOT an
+invented grey-out): ui/abilitylaw.h gains abilityIsReady(charge,cadence) ==
+!(cadence > charge) (the 0x43b7c gate inverted) and abilityFaceVisible(b,ready)
+== ready || b.msg != 1, plus abilityButtonHitReady() = the existing hit law with
+the predicate INSIDE the walk so a hidden face still consumes its slot (0x34ce4
+semantics) and a click on it returns -1 = the vendor's ABILBUTTON0/1
+msg-50-param1-0 full-rect dismiss (windows.txt ln2152-2185) — no new click
+semantics. ui.cpp draw loop skips an invisible face but still advances
+bx += w + 10 (Cancel does NOT slide left); the click path calls
+abilityButtonHitReady so draw and hit cannot drift. The parsed table is
+UNTOUCHED (panelForIndex still returns Use+Cancel verbatim) and the vendor's own
+charge-line cue is UNTOUCHED (draws only while not ready). Net player-visible
+effect: while charging the dialog shows the countdown and Cancel only, and the
+misleading "Done." panel can no longer appear from an ungated click; when ready,
+Use draws and fires exactly as tRES23 pinned. PINS
+tests/test_abilitygate_tabiluse.cpp x6 (predicate = the gate inverted incl. the
+cadence-0 passive case which satisfies it harmlessly because the 7 passive
+blocks carry only OK msg 0; fire face hidden while charging / Cancel never /
+result-panel OK never; hit-on-hidden-face -> -1 dismiss while Cancel holds its
+own slot in BOTH states; parsed table still carries both buttons + the
+14-charged/14-charge-line census; unready fireAbilityFor consumes nothing
+0x43b82; wiring pins that BOTH draw and hit consult the predicate). SUITE
+844/0, zero compiler warnings.
+(5) THE DISAGREEMENT IS ON THE RECORD, NOT BURIED: D44 asked "RE the vendor
+button state (gated draw vs disabled draw — derive which)". THE ANSWER IS
+NEITHER. Recorded in docs/DECISIONS.md under D44 with the one-line revert
+(ui/abilitylaw.h::abilityFaceVisible) if the user prefers vendor-exact
+behaviour. This is the first D44 item where vendor fidelity and the user's
+request point in opposite directions — expect the same shape again and record
+it the same way.
+(6) LEDGER: new row OQ-ABILUI opened in docs/OPEN-QUESTIONS.md with item 1
+CLOSED AT MEASUREMENT + PORTED, and the row STAYS OPEN on D44 ITEM 2 (no
+research-completion popup the day after a Chamachi fire — almost certainly the
+OQ-RESEARCH F11 residue: the vendor's FreeResearch sets progress:=cost and runs
+the completion (owned/seen bytes + target clear + event00 notice) on the NEXT
+research tick 0x46c4d/0x46c5d/0x46c67/0x46c8f, while the port completes inline
+at the fire site, so the notice leg never runs). ledger_audit +
+ledger_index_check both OK (rows=20 closed=18 open=[OQ-016,OQ-019] — OQ-ABILUI
+is a D-group row like OQ-SYSSCR/OQ-PLNSCR/OQ-RESEARCH, which the numeric-row
+auditor does not index).
+(7) HARNESS NOTES FOR THE NEXT SESSION: (a) the Ghidra MCP is LIVE on
+127.0.0.1:8089 with ascend_restored.bin loaded — decompile_function /
+disassemble_bytes / get_function_by_address all worked this iteration, so
+prefer them over raw capstone and use raw byte-scans only for uniqueness proofs
+(capstone 5.0.7 lives in /home/hrethric/tools/revenv/bin/python, NOT the
+project .venv); (b) scripts/tABILUSE_recscan.py is reusable for any
+"who touches this window-record field" question (disp32 sweep over a field
+range + stride-walk finder + string-pool dump) — NOTE its string-pool dump
+printed garbage for the 0x1a0d/0x1acd pool addresses: those are POOL INDICES,
+not file offsets (the pool->file delta 0x82bb0 from tRES23 applies; do not read
+pool indices as file offsets); (c) the sitting check was run and NO new sitting
+is owed — live-timeline.jsonl mtime 2026-12-06 21:04 predates the last commit;
+(d) STATE.md is at 11 blocks after this landing -> rotate --keep 10 + verify.
+(8) MUTATION PROOF 3/3 CAUGHT, md5-verified restore (the first wiring pin MISSED
+mutant 3 and was tightened for it — see docs/re/_wip_tABILUSE.md W7: pin the
+ARGUMENT `shown->buttons, abilReady,`, not the callee name, and count both live
+abilityIsReady call sites). (9) ROTATION HARNESS FIX: rotate_landed.py refused
+to run because docs/LANDED-ARCHIVE.md had LOST its "Rotations performed (newest
+first):" header line (the tROTATE-1 write dropped it) — restored, and the
+script's marker insert moved from the BOTTOM of the marker list to the TOP so
+the header keeps the newest-first order it promises. Markers live only in the
+header, so this cannot touch block bytes; verify_rotation.py against
+/tmp/STATE.pre-tABILUSE.md prints VERIFIED ROTATION OK (10 kept + 1 moved,
+archive 181 -> 182 blocks, zero deleted lines in the archive diff).
 
 LANDED tROTATE-1 2026-12-07 (STATE.md CONTROL-FILE ROTATION: 925,029 BYTES ->
 56 KB, 191 LANDED BLOCKS -> 10 IN PLACE + 181 IN docs/LANDED-ARCHIVE.md,

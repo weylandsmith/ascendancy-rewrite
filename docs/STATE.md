@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-07T14:30
+updated: 2026-12-09T01:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,34 +237,66 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW in the system view
-navigates nowhere AND blanks ALL right-hand button art. Reproduce first: the
-blanking is the clue (button-layer state corruption, not a dead click target).
-Start from the port's own row/hover plumbing that tSYS2-HOVER-PORT and this
-iteration touched: sysHoverHit + SysHoverArt in rewrite/src/ui/sysview.h/.cpp
-(this iteration added the lane-rect arm, so re-read it before editing) and the
-row click path in rewrite/src/ui/ui.cpp. Compare against the LAWFUL side, which
-is already measured — the row-click SELECT law, the 84-px row-band hit law and
-the detail-mode repaint from tSYS2-A / tSYS2-DETAIL (grep OQ-SYSSCR in
-docs/OPEN-QUESTIONS.md and docs/re/_wip_tSYS2*.md) — rather than starting cold.
-A live reproduce costs one Xvfb run: scripts/tSYS2LANES4_port_witness.sh (this
-iteration's script) is the working template for launch -> RESUME -> star click
--> screenshot -> palette-index assertion; reuse its harness, change the clicks.
-  ORDERING RATIONALE: D44 item 5 (lane marker art + hit target) CLOSED this
-iteration, so item 6 is the next user-reported defect and user defects outrank
-the census rows. It is bounded (one screen, one click path, laws already
-measured), unlike queue row (3) tSHIPYARD-PHASE which is a multi-iteration
-feature series, and unlike row (1) tSYS2-BG2 which is art-sourcing.
-DO NOT: re-derive the lane marker (closed 2026-12-08, docs/re/_wip_tSYS2LANES-
-F21.md F22..F25 — lanes.shp rec 0, scale16 16100, anchored on the projected
-stub; a fourth lane-sprite sweep is forbidden); re-derive the hover text law
-(tSYS2-HOVER-PORT closed, docs/re/_wip_tSYS2HOVER.md F10); or read msg 0x326's
-handler statically (it is a virtual dispatch — needs live RAM, and no row owns
-it yet).
-CONCURRENT-WRITER HAZARD (measured 2026-12-08): a second hermes session
-(resumed 20261022_024226) clobbered this block at 14:47:59. Default: write
-STATE.md and COMMIT IN THE SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSYS2-ROWCLICK` — if gone, re-apply and
+NEXT tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — second user report) — the
+orbital-square "ship" project STILL shows Orbital Missile Base art. THIS IS A
+REPRODUCE-FIRST TASK, NOT A RE-DERIVATION: the law is already CLOSED and
+ported. tPLN2-3 (commit df35762e, docs/re/_wip_tPLN2-3.md T1..T7) measured the
+vendor's orbital-slot art producer 0x3c8b0 Ship branch 0x3c91a: resolve the
+ship through the cell's ship index (0x396cc), pick race lib
+WORD[ds:0x6fd60+2*specnum] (the smship permutation), record BYTE[ship+0xaa] ==
+hull class (asserted <4 at 0x3c94e; smship*.shp hold exactly 4 records), drawn
+HALF scale 0x3c632 — 169/169 orbiting ships in 34 banked saves parent-match an
+item-23 orbital cell. The port implements it: rewrite/src/ui/planetview.cpp
+orbitalShipForCell (the cell->orbiter resolution, orbitCell stamped at build
+completion in campaign.cpp) + the draw arm at rewrite/src/ui/ui.cpp:3829
+(smshipLibs[specnum].record(hullClass) at 0.5x, centred in the 70 px slot).
+So the defect is NOT the law. DO THIS IN ORDER, cheapest first, and stop at
+the first one that reproduces:
+ (1) REPRODUCE ON THE SHIPPED BUILD the user sees. There is NO git remote here
+     (`git remote -v` is empty, no origin/main), so the "pushed build" is a
+     scripts/publish_public.sh artefact built from a FRESH CLONE of this repo —
+     which means a file the working tree has but the commit does NOT, or vendor
+     data the publish excludes (game/, extracted/), reproduces for the user and
+     not for us. Start with `git status --porcelain` (must be clean) and
+     `git log --oneline -3 -- rewrite/src/ui/planetview.cpp rewrite/src/ui/ui.cpp`
+     (df35762e must be an ancestor of HEAD), then build a publish tree and look
+     at the orbital slot there. If the working tree is dirty or the commit is
+     absent, THAT is the answer: the fix never shipped.
+ (2) IF the fix is present and it still misdraws, the suspect is the KEY, not
+     the law: orbitalShipForCell keys on ShipInTransit::orbitCell, which is
+     stamped at BUILD COMPLETION. An orbiter created by any other route
+     (scenario start, capture, refit, a ship that moved into orbit without
+     completing a build) has orbitCell unset/stale -> orbitalShipForCell
+     returns -1 -> the draw arm falls through to the ITEM arm, which draws
+     planitem record 23 = Orbital Missile Base. That is exactly the reported
+     symptom. Probe: count orbiters whose orbitCell is unset or does not match
+     any orbital cell of their orbitStar, across the banked saves
+     (work/r1/playcap/save* + the save banks); a non-zero count is the bug and
+     the fix is the missing stamp site(s), not a new art law.
+ (3) ONLY IF (1) and (2) both come up empty: re-open the art law itself, and
+     note tPLN2-3's own named seams first (docs/re/_wip_tPLN2-3.md) before any
+     new capture.
+  ORDERING RATIONALE: user-reported defects outrank offline census work
+  (standing queue rule below), and item 8 is a REPEAT report of something we
+  already claimed fixed — the most expensive kind of miss, since our record
+  says it works. It is also bounded (one draw arm + one key), unlike queue row
+  (2) tSHIPYARD-PHASE (a multi-iteration feature series) and row (3)
+  tSYS2-BG2 (art sourcing: the asset exists — extracted/ascend01/data/
+  nebulae.shp, 15,973 B, and it is NOT loaded anywhere in rewrite/src/ — but
+  the galaxy/nebula placement law is unmeasured, so it is a RE task, not a
+  reproduce).
+DO NOT: re-derive the orbital ship art law (tPLN2-3 closed it at measurement,
+0x3c8b0/0x3c91a/0x396cc/0x3c94e/0x3c632, 169/169 corpus); re-derive the
+system-view detail-mode suppression law (tSYS2-ROWCLICK closed it 2026-12-09,
+docs/re/_wip_tSYS2ROWCLICK.md F5b — the discriminator is the windows.txt
+PARENT, BatModeWnd y>=403 paints in detail mode, BatControlWnd y<=133 does
+not); re-derive the lane marker (a fourth lane-sprite sweep is FORBIDDEN,
+docs/re/_wip_tSYS2LANES-F21.md F22..F25); or re-derive the hover text law
+(docs/re/_wip_tSYS2HOVER.md F10).
+CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
+session clobbered this block at 14:47:59. Write STATE.md and COMMIT IN THE
+SAME BREATH, then verify with
+`git show HEAD:docs/STATE.md | grep tSYS2-SHIPART` — if gone, re-apply and
 commit again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -274,12 +306,17 @@ commit again. See docs/BLOCKED.md.
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
 (1) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
     pictures missing (star behaviour under camera confirmed correct by the
-    user). The background-star work tSYS2-BG BG-2/BG-3 residues are the base.
-(2) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
-    the shipped build) — orbital-square "ship" project STILL shows Orbital
-    Missile Base art. Reproduce from the PUSHED build first; if it568 fixed a
-    different surface, find the one the user sees.
-(3) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
+    user). ASSET IS IN HAND: extracted/ascend01/data/nebulae.shp (15,973 B) is
+    NOT loaded by anything in rewrite/src/ (grep "nebulae" rewrite/src = 0
+    hits) — so part of this is a load+draw job, not a RE job. The measured
+    background-star laws are the base and are DONE: docs/re/_wip_tSYS2BG.md
+    F15/F16 (single focal f = B*s0 = 766.7 px, principal row Hc = H + f*tan30 =
+    438.2, visible band elevations -32.5..-0.65 deg, rec = 4*type+class, no
+    zoom, pin bgstars_law_tsys2bg). What is UNMEASURED: whether nebulae.shp is
+    the galaxy/nebula art at all, its record->placement law, and its layer
+    order vs the star field. Start with a windows.txt + shape-library census
+    for the background layer, NOT a sprite sweep.
+(2) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
     Let's kick off a loop series to map this one out - UI, framing, art,
     buttons, etc"). Known broken: NO hull-type selection at all; module
     placement likely absent; some upper-right buttons have correct art but
@@ -290,8 +327,19 @@ commit again. See docs/BLOCKED.md.
     the research-gated option lists, buttons, cost/stat readout. Break it
     into tSHIPYARD-1..N, one law per row. OQ-019 (per-ship design model)
     owns the data side.
-CLOSED — DO NOT RE-RUN: tSYS2LANES-4 (D44 item 5 ART HALF CLOSED AT
-MEASUREMENT + PORTED 2026-12-08 — the system-view lane marker IS lanes.shp
+CLOSED — DO NOT RE-RUN: tSYS2-ROWCLICK (D44 item 6 CLOSED AT MEASUREMENT +
+PORTED 2026-12-09 — the detail-mode button suppression is PARENT-BOUNDED, not
+whole-rail: windows.txt puts the 8 BatModeWnd console records (grid/rotate x2/
+zoom x2/elevation y403-433, recenter/abandon y442-472) in the FIELD window that
+fn 0x16420's detail repaint never touches, and the 9 BatControlWnd records
+(y55-85 + y103-133) in the window whose frame k19 replaces; vendor row-click
+diff 0 px in both console bands, port now 0 px too with face px 5394->5394
+each, live witness scripts/tSYS2ROWCLICK_witness.sh PASS incl. rotate-still-
+live, pins test_rowclick_tsys2rowclick x4 mutation 2/2,
+docs/re/_wip_tSYS2ROWCLICK.md F1..F8; the detail-header/list being SARSER than
+the vendor after a row click is the PRE-EXISTING tSYS2-DETAIL named-seam set,
+still open there, not this defect); tSYS2LANES-4 (D44 item 5 ART HALF CLOSED
+AT MEASUREMENT + PORTED 2026-12-08 — the system-view lane marker IS lanes.shp
 rec 0 at scale16 16100 anchored on the projected stub: 100.0% exact-index
 match, 664/664 painted px, both streaks, docs/re/_wip_tSYS2LANES-F21.md
 F22..F25; ported (draw + sprite-rect hover) and witnessed live at 29 px with
@@ -314,10 +362,6 @@ event00 notice run on the next research tick; the port now defers
 identically, docs/re/_wip_tABILEVENT.md W1..W7); tWARN-PUSH5 (the five
 compile warnings, commit a67bb6aa, zero-warning build verified).
 
-
-
-
-
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
@@ -328,25 +372,96 @@ compile warnings, commit a67bb6aa, zero-warning build verified).
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+LANDED tSYS2-ROWCLICK 2026-12-09 (D44 ITEM 6 CLOSED AT MEASUREMENT + PORTED:
+DETAIL-MODE BUTTON SUPPRESSION IS PARENT-BOUNDED, NOT WHOLE-RAIL — THE
+windows.txt PARENT FIELD IS THE LAW AND THE y BOUNDARY IS ONLY ITS CONSEQUENCE;
+THE VENDOR'S ROW CLICK CHANGES ZERO PIXELS BELOW y=395).
+  SITTING CHECK FIRST: live-timeline.jsonl mtime 01:13 with tail turn 1086 — the
+  same turn-1086 sitting every recent iteration has already recorded (STATE's
+  tSYS2LANES-4 block: "8439 rows, ALL turn 1086, ZERO USER: lines"). The rig is
+  idle re-banking, not new play; r1_t85g_sitting.py correctly NOT run and the
+  assignment stood. NOTE the timeline is now 11.2 GB (it was 200 MB when that
+  block was written) — read tails with `tail -c`, never whole.
+  ADOPTED PRIOR SESSION'S UNCOMMITTED WORK: rewrite/src/ui/ui.cpp carried an
+  uncommitted gate `if (sysDetail && kSysCtl[i].rect.y1 < 200) continue;` plus
+  a half-written docs/re/_wip_tSYS2ROWCLICK.md (F1..F6, F6 an empty plan). Both
+  adopted and finished: the y<200 threshold was RIGHT BY COINCIDENCE and is
+  replaced by the measured cause (below); F6 was executed, not just planned.
+  (1) DEFECT REPRODUCED LIVE (scripts/tSYS2ROWCLICK_witness.sh, /tmp/trowclick):
+  RESUME -> home star Amoroso -> system view -> row-0 click (543,180). The port
+  LOGS the selection ("ui sysview row 0 select planet (marker)") so the click
+  landed, but the rail before->after diff spans y1..472: y403..433 loses 3844 px
+  and y442..472 loses 3131 px, all to the (16,16,24) backdrop.
+  (2) THE VENDOR DOES NOT BLANK THEM (banked witness pair
+  work/r1/dbg-tSYSSCR9gA-a1-20261203-021902/79_crell_after.png ->
+  81_row_after.png, a real vendor row click on Crell II; per-band changed px
+  over x466..639, re-measured this iteration): hdr 0-49 6146 | row1 55-85 5194 |
+  row2 103-133 4885 | list 142-394 16286 | gap 395-402 0 | row4 403-433 0 |
+  row5 442-472 0. Non-bg px over y395..473: 13746 BEFORE == 13746 AFTER (the
+  port's was 13746 -> 6771). STRUCTURAL CAUSE: fn 0x16420's mode!=0 detail
+  repaint covers body rect {466,0,639,94} + the k19 frame record 174x141 at
+  (466,0) (docs/re/_wip_tSYS2DETAIL.md F6/F13) — it cannot reach y>=403.
+  (3) THE LAW IS THE PARENT WINDOW, NOT A y THRESHOLD (the strongest result of
+  the iteration). Re-reading extracted/ascend00/windows.txt ln 1193..1420
+  record-by-record, the 17 state-16 console records split EXACTLY along the
+  measured boundary by PARENT: PARENT BatModeWnd (the FIELD window, rect
+  7,7-465,472) owns TOGGRID 557,403-587,433 / BATROTLEFT 479,403-493,433 /
+  BATROTRIGHT 494,403-509,433 / BATZOOMIN 518,403-548,418 / BATZOOMOUT
+  518,419-548,433 / TOGELEV 596,403-626,433 / RECENTER 596,442-626,472 /
+  ABANDON 479,442-548,472 (8 records, every one y0>=403); PARENT BatControlWnd
+  (the rail window whose FRAME the detail repaint replaces, its own rect
+  0,0-0,0 parent-only) owns Pass 479,55-522,85 / Repeat 531,55-574,85 / Auto
+  583,55-626,85 / My^Items 479,103-548,133 / Other^Items 557,103-626,133 /
+  W 479,103-509,133 / S 518,103-548,133 / Z 557,103-587,133 / I 596,103-626,133
+  (9 records, every one y1<=133). A y cut works numerically but encodes the
+  symptom; the parent encodes the cause, so the port now carries the parent.
+  (4) PORT: ui/sysview.h gains SysCtlParent + a verbatim `parent` field on
+  SysCtlControl + sysCtlSuppressedInDetail() carrying the law and its numbers;
+  ui/sysview.cpp kSysCtl[] carries the 17 windows.txt PARENT values; ui.cpp's
+  button-face loop gates on the PARENT predicate instead of the whole-rail
+  `!sysDetail` loop condition that caused the defect. PINS
+  rewrite/tests/test_rowclick_tsys2rowclick.cpp x4 (table-vs-hand parent table;
+  the partition law incl. the 8/9 census and the y-band corollary; a
+  windows.txt-PARSING pin that for each of the 17 records requires a record
+  with that NAME + that PARENT + that rect, recurrence-tolerant since NAME W
+  also exists under WMGRDEBUG; a wiring pin that the parent predicate is in
+  ui.cpp AND the whole-rail gate is gone). MUTATION PROOF 2/2 CAUGHT with
+  md5-verified restore: predicate -> `return true` (the defect) = 17 failed
+  checks over 3 tests; the original `for (i = 0; !sysDetail && ...)` gate
+  restored = the wiring pin fails BOTH arms. Suite 861/0 (was 857/0), zero
+  warnings. LIVE WITNESS PASS (/tmp/trowclick4): console bands 0 changed px and
+  5394->5394 face px each = the vendor's numbers; the upper-rail detail laws
+  STILL fire (row1 5220 vs vendor 5194, row2 4881 vs 4885 — the fix did not
+  re-expose the faces it should suppress); and clicking BATROTLEFT after the
+  row click moves the camera ("ui sysview cam yaw 0.00" -> "0.03"), which is
+  the user's "navigates nowhere" made to work again.
+  (5) THE OTHER HALF OF THE USER'S REPORT IS EXPLAINED, NOT SEPARATE: the
+  row-click SELECT law was already ported at tSYS2-A and is witnessed firing
+  (the log line above). "Navigates nowhere" was the console going invisible
+  under the user's cursor, not a dead hit target. sysCtlFor is evaluated before
+  sysRowHit and is not gated by sysSelRow, so the buttons were live but unseen.
+  (6) HONEST RESIDUE, LEFT OPEN (docs/re/_wip_tSYS2ROWCLICK.md F8): the port's
+  detail-mode HEADER and LIST are SPARSER than the vendor's after a row click —
+  non-black px y0..49 port 2912 vs vendor 5654, y55..85 port 835 vs 3071 (same
+  bboxes x466..639), list changed px 1605 vs 16286. Both sides remove the
+  faces; what the vendor PAINTS BACK (detail body disc + emblem + object name,
+  and build-slot row ART) is what the port lacks. That is the PRE-EXISTING
+  tSYS2-DETAIL named-seam set (detail-row item art, the 0x39b6c grey state, the
+  emblem-box owner ramp, detail row pitch) — not a regression from this fix and
+  not part of item 6. OQ-SYSSCR stays OPEN on it.
+  (7) HARNESS NOTES FOR THE NEXT SESSION: (a) the prior session's witness
+  script lived only in /tmp (rowclick_repro.sh) — it is now
+  scripts/tSYS2ROWCLICK_witness.sh with the three assertions IN it, so the next
+  rail change is re-witnessable; keep witness scripts in scripts/, not /tmp.
+  (b) the witness compares a live port screenshot against a BANKED vendor
+  screenshot by per-band changed-pixel counts over x466..639 — that method
+  transfers to any rail change and needs no Ghidra. (c) a second hermes session
+  is still live on this repo (it ran the gate at 01:09-01:11 while this session
+  was mid-edit); STATE.md + commit in the same breath, then verify with
+  `git show HEAD:docs/STATE.md`. (d) STATE.md held 10 blocks before this
+  landing -> 11 -> rotate_landed.py --keep 10 + verify_rotation.py against
+  /tmp/STATE.pre-tSYS2ROWCLICK.md; the 6 duplicated pointer-banner lines in the
+  pre-region (a prior rotation artifact) were collapsed to one.
 
 LANDED tSYS2LANES-4 2026-12-08 (D44 ITEM 5 ART HALF CLOSED AT MEASUREMENT AND
 PORTED: THE SYSTEM-VIEW LANE MARKER IS lanes.shp REC 0 AT scale16 16100 ON THE
@@ -855,120 +970,3 @@ parallel Ghidra reads must be separate tool_call entries. get_function_by_
 address(0x46c4d) returns the ENCLOSING FUN_00046aec — the completion tail is
 not its own function, so read raw ranges with disassemble_bytes. run_tests
 takes a substring filter arg (tests/main.cpp t295).
-
-LANDED tABIL-USE 2026-12-07 (D44 ITEM 1 "DON'T SHOW THE USE BUTTON WHILE
-CHARGING": THE VENDOR DOES SHOW IT — MEASURED; THE FIX SHIPS AS A CITED
-DEVIATION BUILT FROM THE VENDOR'S OWN SUPPRESSION MECHANISM; SEAM S5 CLOSED;
-NEW LEDGER ROW OQ-ABILUI OPEN ON D44 ITEM 2; SUITE 838->844/0 ZERO WARNINGS).
-(1) THE MEASUREMENT (docs/re/_wip_tABILUSE.md W1..W6, work/ascend_restored.bin
-via Ghidra + raw disasm). THE DIALOG IS A PARSED RECORD ARRAY: loader
-FUN_00034148 builds 10 records of stride 0x1b at window-record+0xc95 (zero-init
-loop 0x34155..0x34168 zeroes [obj+0xcac+0x1b*k] k=0..9 = field +0x17;
-0x10e/0x1b == 10 exactly). Record layout from the loader's own writes: +0 TYPE
-(0 text / 1 button), +1/+3 shorts, +5 text ptr, +9 short, +0xb style ptr, +0xf
-flag word (|=1/2/0x10/0x20), +0x13/+0x15 position shorts, +0x17 next-link
-(0x349ce writes -1, bumps obj+0xdab). THE PAINTER FUN_00034a04 walks it (ADD
-EBP,0xc95 @0x34bcd; advance ADD EBP,0x1b @0x34cec; bound obj+0xda3) and
-DISPATCHES ON THE TYPE BYTE: 0x34bfb MOV AH,[EBP]; AH==0 text draw
-0x34c02..0x34c43 (x=WORD[rec+0x13] y=WORD[rec+0x15], text [rec+5], font table
-0x6fd44, CALL 0x5caac); AH==1 button draw 0x34c48..0x34ccc (flag [rec+0xf]
-bit1 = centring branch, CALL 0x2fb38 — NO state/disabled operand ANYWHERE in
-the button path, so A GREYED BUTTON DOES NOT EXIST in this engine); AH==2 ->
-0x34cce CMP AH,2 / JZ 0x34ce4 = DRAW NOTHING, falling into the loop tail so the
-suppressed record STILL CONSUMES ITS SLOT (records carry absolute coords ->
-nothing slides); any other type -> 0x34cd3 CALL 0x2a438 EDX=0x1afd parse trap,
-so 2 is first-class and intended.
-(2) THE ONLY TYPE-BYTE WRITE IN THE IMAGE LANDS ON THE CHARGE-LINE RECORD, ON
-THE READY LEG. 0x37bb9 `MOV byte ptr [EBP+0xccb],2`. scripts/tABILUSE_recscan.py
-proves uniqueness two ways: disp32 `cb 0c 00 00` has EXACTLY ONE hit image-wide
-(0x37bbb), and only THREE stride-0x1b walks exist near the array (0x34176
-loader, 0x34ba1/0x34cec painter), none writing a type byte. 0xccb == 0xc95 +
-2*27 == records[2].TYPE, and the same handler sprintf's the countdown into
-obj+0xcd0 == records[2]+5 == THAT RECORD'S TEXT POINTER (0x37c15/0x37c2b) —
-vendor-attested record identity. For a charged block records[2] IS the third
-text block, help.txt "It will take %d day%s to amass the energy needed to use
-your ability." (abil19 = extracted/ascend00/help.txt 2434..2437; census 14 of
-21 abil blocks carry it == exactly the 14 with a msg-1 Use^Ability button; the
-7 passives carry neither). The write sits on the READY leg of the 0x43b50 probe
-(0x37bb4 CMP EAX,-1 / JNZ 0x37bc5: not-ready rebuilds the line from static.txt
-0x1c ""/0x1d "s" with the day count WORD[0x6780+2*ab] - [rec+0x19e]). SO THE
-VENDOR HIDES THE COUNTDOWN WHEN READY AND SHOWS IT WHILE CHARGING — THE
-OPPOSITE OF HIDING THE BUTTON. SEAM S5 (abilitylaw.h "what +0xccb=2 paints is
-unmapped") IS CLOSED BY THIS.
-(3) NO READINESS GATE EXISTS ON EITHER PATH. Rail press 0x55ffb -> 0x56d1c
-"ABILITYWIN" (0x85975) -> opener 0x37b14, no readiness test anywhere on it
-(0x55fcb/0x55fd8 gate [EBP+0x48a6]/[EBP+0x48aa], a different branch). Fire arm
-0x37c9c CMP EBX,1 / JZ 0x37cad -> `edx=1, call 0x43b50`, return IGNORED
-(0x37cb6..0x37cef goes straight to sprintf("abres%02d")+0x33f40), so an unready
-press consumes nothing (0x43b82 returns before any write) yet STILL swaps in the
-abres19 "Done. Your research will be complete in one day." panel. THAT LIE TO
-THE PLAYER is what D44 item 1 reported, now reproduced from code. The help-block
-button msg fields ARE msg 50's param1 (abil19 2439..2445 Use^Ability msg 1 /
-Cancel msg 0; dispatch 0x37b90/0x37b9c/0x37c9c), which means the bare msg==1
-arm at 0x37b9a is the PANEL-PRIME leg (builds the charge line / hides record 2
-when already ready), not the button — that is why the countdown is on screen the
-moment the dialog opens.
-(4) THE PORT CHANGE (a CITED DEVIATION using the vendor's own mechanism, NOT an
-invented grey-out): ui/abilitylaw.h gains abilityIsReady(charge,cadence) ==
-!(cadence > charge) (the 0x43b7c gate inverted) and abilityFaceVisible(b,ready)
-== ready || b.msg != 1, plus abilityButtonHitReady() = the existing hit law with
-the predicate INSIDE the walk so a hidden face still consumes its slot (0x34ce4
-semantics) and a click on it returns -1 = the vendor's ABILBUTTON0/1
-msg-50-param1-0 full-rect dismiss (windows.txt ln2152-2185) — no new click
-semantics. ui.cpp draw loop skips an invisible face but still advances
-bx += w + 10 (Cancel does NOT slide left); the click path calls
-abilityButtonHitReady so draw and hit cannot drift. The parsed table is
-UNTOUCHED (panelForIndex still returns Use+Cancel verbatim) and the vendor's own
-charge-line cue is UNTOUCHED (draws only while not ready). Net player-visible
-effect: while charging the dialog shows the countdown and Cancel only, and the
-misleading "Done." panel can no longer appear from an ungated click; when ready,
-Use draws and fires exactly as tRES23 pinned. PINS
-tests/test_abilitygate_tabiluse.cpp x6 (predicate = the gate inverted incl. the
-cadence-0 passive case which satisfies it harmlessly because the 7 passive
-blocks carry only OK msg 0; fire face hidden while charging / Cancel never /
-result-panel OK never; hit-on-hidden-face -> -1 dismiss while Cancel holds its
-own slot in BOTH states; parsed table still carries both buttons + the
-14-charged/14-charge-line census; unready fireAbilityFor consumes nothing
-0x43b82; wiring pins that BOTH draw and hit consult the predicate). SUITE
-844/0, zero compiler warnings.
-(5) THE DISAGREEMENT IS ON THE RECORD, NOT BURIED: D44 asked "RE the vendor
-button state (gated draw vs disabled draw — derive which)". THE ANSWER IS
-NEITHER. Recorded in docs/DECISIONS.md under D44 with the one-line revert
-(ui/abilitylaw.h::abilityFaceVisible) if the user prefers vendor-exact
-behaviour. This is the first D44 item where vendor fidelity and the user's
-request point in opposite directions — expect the same shape again and record
-it the same way.
-(6) LEDGER: new row OQ-ABILUI opened in docs/OPEN-QUESTIONS.md with item 1
-CLOSED AT MEASUREMENT + PORTED, and the row STAYS OPEN on D44 ITEM 2 (no
-research-completion popup the day after a Chamachi fire — almost certainly the
-OQ-RESEARCH F11 residue: the vendor's FreeResearch sets progress:=cost and runs
-the completion (owned/seen bytes + target clear + event00 notice) on the NEXT
-research tick 0x46c4d/0x46c5d/0x46c67/0x46c8f, while the port completes inline
-at the fire site, so the notice leg never runs). ledger_audit +
-ledger_index_check both OK (rows=20 closed=18 open=[OQ-016,OQ-019] — OQ-ABILUI
-is a D-group row like OQ-SYSSCR/OQ-PLNSCR/OQ-RESEARCH, which the numeric-row
-auditor does not index).
-(7) HARNESS NOTES FOR THE NEXT SESSION: (a) the Ghidra MCP is LIVE on
-127.0.0.1:8089 with ascend_restored.bin loaded — decompile_function /
-disassemble_bytes / get_function_by_address all worked this iteration, so
-prefer them over raw capstone and use raw byte-scans only for uniqueness proofs
-(capstone 5.0.7 lives in /home/hrethric/tools/revenv/bin/python, NOT the
-project .venv); (b) scripts/tABILUSE_recscan.py is reusable for any
-"who touches this window-record field" question (disp32 sweep over a field
-range + stride-walk finder + string-pool dump) — NOTE its string-pool dump
-printed garbage for the 0x1a0d/0x1acd pool addresses: those are POOL INDICES,
-not file offsets (the pool->file delta 0x82bb0 from tRES23 applies; do not read
-pool indices as file offsets); (c) the sitting check was run and NO new sitting
-is owed — live-timeline.jsonl mtime 2026-12-06 21:04 predates the last commit;
-(d) STATE.md is at 11 blocks after this landing -> rotate --keep 10 + verify.
-(8) MUTATION PROOF 3/3 CAUGHT, md5-verified restore (the first wiring pin MISSED
-mutant 3 and was tightened for it — see docs/re/_wip_tABILUSE.md W7: pin the
-ARGUMENT `shown->buttons, abilReady,`, not the callee name, and count both live
-abilityIsReady call sites). (9) ROTATION HARNESS FIX: rotate_landed.py refused
-to run because docs/LANDED-ARCHIVE.md had LOST its "Rotations performed (newest
-first):" header line (the tROTATE-1 write dropped it) — restored, and the
-script's marker insert moved from the BOTTOM of the marker list to the TOP so
-the header keeps the newest-first order it promises. Markers live only in the
-header, so this cannot touch block bytes; verify_rotation.py against
-/tmp/STATE.pre-tABILUSE.md prints VERIFIED ROTATION OK (10 kept + 1 moved,
-archive 181 -> 182 blocks, zero deleted lines in the archive diff).

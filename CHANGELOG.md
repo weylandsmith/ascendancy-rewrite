@@ -4,6 +4,13 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-09
+- Clicking a planet in the system view no longer wipes the bottom-right
+  buttons: rotate, zoom, grid, elevation, recenter and abandon stay visible
+  and keep working while the planet's detail panel is open (in the original
+  they never disappear — only the top two button rows swap out for the
+  planet's build slots)
+
 ## 2026-12-08
 - Star lanes now end in the original's round lane marker, and that marker is
   what you click: the system view draws the original's marker sprite at the top
