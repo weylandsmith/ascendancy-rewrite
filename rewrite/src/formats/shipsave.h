@@ -81,6 +81,22 @@ class ShipSave {
         float pos[3] = {0, 0, 0};      // +0x9e
         uint8_t hullKind = 0;          // +0xaa
         std::vector<uint8_t> ringCidx; // +0xab, exactly kRingSlots cidx bytes
+        // tSHIPYARD-5: the slot CHARGE dwords, slot stride 7 bytes +3..+6
+        // (exactly kRingSlots entries). MEASURED READER: the upkeep walk
+        // FUN_0004a658 0x4a6b6..0x4a727 iterates the ring `add ebx,7` and for
+        // each occupied slot gates the power draw on `cmp dword [ebx+3], -1`
+        // (0x4a6f9) — a module draws upkeep power ONLY when this dword is
+        // 0xffffffff. Corpus (scripts/tSHIPYARD5_slotfields.py, 4141 saves,
+        // 702,104 occupied slots): 10,922 slots hold -1 and it is
+        // GIZMO-SELECTIVE (cidx 0x0c 66.4% charged, 0x0f 6.2%, 0x09 0.4%, all
+        // other ids 0.0%) — live persisted state, not padding. The u16 at slot
+        // +1..+2 has NO reader in the design-record family (0 hits across the
+        // 16-function recursive walk, docs/re/_wip_tSHIPYARD5.md F2) and is
+        // per-gizmo constant for 27 of 30 ids ({0:580281, 1:109208, 2:543,
+        // 3:12072 over occupied slots}), so it stays UNMODELLED per the
+        // cited-only patch law; write-back into an existing member leaves
+        // those two gap bytes untouched.
+        std::vector<uint32_t> ringCharge;
         uint32_t invCap = 0;           // +0x15a
         uint32_t filled = 0;           // +0x15e (verbatim, see header law)
 
@@ -113,15 +129,18 @@ class ShipSave {
 
     // ---- WRITE SIDE (t366, pership-spec §6 S7) ----
     // Serialize ONE record back into the RESUME.GAM member layout.
-    // CITED-ONLY PATCH LAW (binding, _wip_t366 S3): the writer stores EXACTLY
+    // CITED-ONLY PATCH LAW (_wip_t366 S3, header): the writer stores EXACTLY
     // the field offsets parseShipRecords() reads, and touches NOTHING else in
     // the stride — the unmodelled gap bytes (+0x0a.., +0x32.., the ring-slot
-    // use-word/payload, ...) are neither read nor zeroed. A whole-record emit
+    // use-word +1..+2, ...) are neither read nor zeroed. A whole-record emit
     // into fresh memory therefore cannot yet be faithful in the gaps; the
     // supported operation is write-back into an existing member (idempotence
     // is the pinned property: parse -> write -> byte-identical).
-    // Ring note: slot stride 7 {cidx u8, use u16, payload u32}; only the cidx
-    // byte at +0xab+7*i is written (use/payload are not in the parser's set).
+    // Ring note: slot stride 7 {cidx u8, use u16 @+1, charge u32 @+3}; the
+    // cidx byte AND the charge dword are written (tSHIPYARD-5: the charge is a
+    // vendor READER input — upkeep 0x4a6f9 `cmp dword [ebx+3],-1` gates the
+    // module's power draw), the use-word +1..+2 is not (0 readers measured,
+    // docs/re/_wip_tSHIPYARD5.md F2).
     static void serializeRecord(const Record& rec, uint8_t* r);
 
     // Full-window write-back at base (same geometry checks as the parser).

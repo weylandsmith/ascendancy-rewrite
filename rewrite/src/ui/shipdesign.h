@@ -226,6 +226,40 @@ inline constexpr int kHullSlotBytes = 7;   // 0x496a3 lea*8/sub = 7 (F2)
 inline constexpr int kHullSlotEmpty = 0xff;
 inline constexpr int kGizmoCountMax = 0x4c;  // 0x4e8cb paint bound == gizmos.txt rows
 
+// THE HULL-CLASS NAMES, MEASURED (tSHIPYARD-5 F3, scripts/tSHIPYARD5_hullname.py
+// RC=0 over 4141 banked saves — ONE distinct value across the whole corpus):
+// DAT 0x78484 + hull*0x14, stride-2 characters, 4 entries =
+//   hull 0 "Small", 1 "Medium", 2 "Large", 3 "Enormous".
+// The static image at 0x78484 is CODE (t43 stale-DAT law) — 0x49370..0x493a8
+// BUILDS this table at scenario load from string-pool indices 0x83..0x86
+// through the runtime pool table 0x21a20 (`mov eax,[ecx*4+0x10ba8]`), which is
+// why only a save witness counts. Both writers of the DESIGN NAME read it:
+// build/init 0x49534 (skipped for player-designed ships) and redesign
+// 0x49838..0x49867 (UNCONDITIONAL — tSHIPYARD-3 F10), so changing the hull
+// renames the design even over a player-chosen name. The canonical table is
+// ascend::game::kHullClassNames (campaign.h, next to the field it fills);
+// nothing in this header duplicates it.
+//
+// THE DESIGN-SCREEN READOUT THIS LABELS (repaint 0x4ebe5..0x4ec30, reached
+// from the 0x4e6f8 paint dispatch): sprintf(pool[0x281e] == `%s "%s"%s`,
+//   arg1 = DAT 0x74590 + 20*byte[0x12e17 + 494*byte[0x7458e]]  (a NAME TABLE),
+//   arg2 = [win+0xab design record] + 0x34                      (the name),
+//   arg3 = a suffix built at 0x4ebbb..0x4ebdd from pool[0x1c|0x1d]/pool[0x87]).
+// MEASURED (same 4141-save census + scripts/tSHIPYARD5_readout.py): DAT
+// 0x74590 stride 20 holds the 20 RACE names (Minions..Chamachies, k=0..19)
+// followed by research names (k=20 'Nimbuloids', k=22 'bital Structures',
+// k=26 'anetary Exploration', k=37 'perconductivity'), so the table is a
+// SHARED name pool, not a race-indexed array; and the index byte
+// byte[0x12e17+494*r] is NOT a race permutation (400 saves sampled, 11
+// distinct rows; values 255/254/205/173 appear and repeat) — it indexes that
+// shared pool. ARG 1'S INDEX LAW IS UNRESOLVED, and the suffix's pool indices
+// resolve to tail-shared fragments ('y%s)' / 's you the title of %s') that do
+// not compose into a sentence, so NEITHER is ported. NAMED SEAM (tSHIPYARD-5
+// residue): the readout's DRAW COORDINATES — the string is handed to
+// 0x2fb38(0x7d3a2, 0x7d3aa, buf, ...) with a 20-byte stack struct built at
+// 0x4ec51..0x4ec75, and the 15 stat rows below it draw at x=[ebp+0xe]+0x27,
+// y=20+14*i (0x4ed06..0x4ed78) from locals this walk did not resolve.
+
 // Cell centre for (class,row,bit) — the paint origin AND the pick's
 // hit-diamond centre (F7, 55/55 cross-checked; axes per the F6 AXIS
 // ASSIGNMENT above: SCREEN X = 0x193 + 36*(L+c-row), SCREEN Y = 0xa6 +

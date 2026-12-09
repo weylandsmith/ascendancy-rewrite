@@ -85,6 +85,13 @@ ShipSave::Record synthetic() {
     r.hullKind = 3;
     r.ringCidx.assign(ShipSave::kRingSlots, 0xFF);
     r.ringCidx[0] = 0x10; r.ringCidx[1] = 0x49; r.ringCidx[2] = 0x0c;
+    // tSHIPYARD-5: the slot charge dword (stride 7, +3..+6) is a vendor READER
+    // input (upkeep 0x4a6f9 `cmp dword [ebx+3],-1`), so it is part of the
+    // stored field set. -1 == "charged" (the corpus's 10,922 charged slots all
+    // hold -1); 0 == not charged.
+    r.ringCharge.assign(ShipSave::kRingSlots, 0u);
+    r.ringCharge[0] = 0xffffffffu;  // charged module (the measured live shape)
+    r.ringCharge[1] = 0x00000000u;  // not charged
     r.invCap = 10; r.filled = 3;
     return r;
 }
@@ -174,16 +181,20 @@ TEST(shipsave_synthetic_roundtrip_and_patch_law_t366) {
           buf[0xab + 14] == 0x0c);
     CHECK(rd32(0x15a) == 10u);
     CHECK(rd32(0x15e) == 3u);
-    // PATCH LAW: ring-slot stride 7 -> use-word/payload bytes stay patterned.
+    // PATCH LAW: ring-slot stride 7 -> the use-word bytes +1..+2 stay
+    // patterned (NO reader in the design-record family, tSHIPYARD-5 F2), while
+    // the CHARGE dword +3..+6 is now WRITTEN (tSHIPYARD-5: upkeep 0x4a6f9
+    // `cmp dword [ebx+3],-1` reads it, so it is in the stored field set).
     CHECK(buf[0xab + 1] == 0xa5 && buf[0xab + 2] == 0xa5);
-    CHECK(buf[0xab + 3] == 0xa5 && buf[0xab + 6] == 0xa5);
+    CHECK(rd32(0xab + 3) == 0xffffffffu);   // slot 0 charge round-trips
+    CHECK(rd32(0xab + 7 + 3) == 0x00000000u);  // slot 1 charge round-trips
     // Gaps keep the pattern: +0x32..+0x53, +0x84..+0x87. (+0x0a is NOT a gap —
     // it is the third byte of the +0x08 laneStepX u32, which the parser also
-    // reads as u32. +0xb0 IS a gap: slot 0 spans +0xab..+0xb1, byte +0xb0 is
-    // its payload byte 2, unwritten.)
+    // reads as u32. Slot 0's byte +5/+6 ARE now written (part of the charge
+    // dword); slot 1's byte +1/+2 (record offsets 0xab+8, 0xab+9) stay gap.)
     for (size_t o = 0x32; o < 0x54; ++o) CHECK(buf[o] == 0xa5);
     CHECK(buf[0x84] == 0xa5 && buf[0x87] == 0xa5);
-    CHECK(buf[0xb0] == 0xa5);   // slot-0 payload byte, preserved gap
+    CHECK(buf[0xab + 8] == 0xa5);   // slot-1 use-word byte, preserved gap
     // floats verbatim (bit patterns incl negative and -0.0 class values)
     float got;
     uint32_t u = rd32(0x9e);

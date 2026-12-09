@@ -240,6 +240,16 @@ void ShipSave::serializeRecord(const Record& rec, uint8_t* r) {
     r[0xaa] = rec.hullKind;
     for (uint32_t i = 0; i < kRingSlots && i < rec.ringCidx.size(); ++i)
         r[0xab + 7 * i] = rec.ringCidx[i];
+    // tSHIPYARD-5: the slot CHARGE dword (+3..+6, stride 7) is now part of the
+    // stored field set because the vendor READS it — upkeep walk 0x4a6b6..
+    // 0x4a727 gates a module's power draw on `cmp dword [ebx+3], -1` (0x4a6f9),
+    // and the corpus carries 10,922 charged slots (gizmo-selective: 0x0c 66.4%,
+    // 0x0f 6.2%, 0x09 0.4%, others 0.0%; scripts/tSHIPYARD5_slotfields.py).
+    // Writing it back keeps parse->write byte-identical on that field instead
+    // of silently dropping a value the vendor's own upkeep pass consumes.
+    // Slot bytes +1..+2 remain UNWRITTEN (no reader; cited-only patch law).
+    for (uint32_t i = 0; i < kRingSlots && i < rec.ringCharge.size(); ++i)
+        wr32(r + 0xab + 7 * i + 3, rec.ringCharge[i]);
     wr32(r + 0x15a, rec.invCap);
     wr32(r + 0x15e, rec.filled);
 }
@@ -327,6 +337,13 @@ bool ShipSave::parseShipRecords(const std::vector<uint8_t>& mem, size_t base,
         rec.hullKind = r[0xaa];
         rec.ringCidx.assign(kRingSlots, 0xFF);
         for (uint32_t i = 0; i < kRingSlots; ++i) rec.ringCidx[i] = r[0xab + 7 * i];
+        // tSHIPYARD-5: the slot charge dword (stride 7, bytes +3..+6) is a
+        // READER input, not padding — upkeep 0x4a6f9 `cmp dword [ebx+3], -1`
+        // gates the module's power draw on it. Parse it so a
+        // parse->mutate->write cycle cannot silently drop the upkeep gate.
+        rec.ringCharge.assign(kRingSlots, 0u);
+        for (uint32_t i = 0; i < kRingSlots; ++i)
+            rec.ringCharge[i] = rd32(r + 0xab + 7 * i + 3);
         rec.invCap = rd32(r + 0x15a);
         rec.filled = rd32(r + 0x15e);
     }

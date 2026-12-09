@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-09
+- Your ship designs now have names. A new design starts out named after its
+  hull size ("Small", "Medium", "Large", "Enormous"), and the design screen
+  shows that name in quotes above the hull grid. Changing the hull size renames
+  the design to the new size, exactly like the original, while a hull change
+  the game refuses (too small to hold your modules) leaves the name alone.
+  Module upkeep charge is also no longer silently discarded when ship records
+  are rewritten
 - The ship design screen now lets you actually build the ship: click a module
   in the list to select it, then click a cell on the hull to bolt it on, and
   right-click a placed module to remove it. Only cells inside your hull's

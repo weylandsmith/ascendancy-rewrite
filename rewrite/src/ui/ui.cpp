@@ -5851,6 +5851,34 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_RenderDrawRect(ren, &sr);
                     }
                 }
+                // THE DESIGN-SCREEN READOUT (tSHIPYARD-5, repaint 0x4ebe5..
+                // 0x4ec30): the vendor sprintfs pool[0x281e] == `%s "%s"%s` and
+                // draws it. Of its three args only the MIDDLE one is settled:
+                // arg2 == [[win+0xab]+0x34] = the design NAME field (0x4ebec/
+                // 0x4ebf4), which the corpus shows defaults to the HULL-CLASS
+                // NAME (40608 live rows carry "Small"/"Medium"/"Large"/
+                // "Enormous" verbatim; scripts/tSHIPYARD5_hullname.py, 4141
+                // saves) and which redesign 0x49838 re-copies unconditionally
+                // on every hull change. arg1 (a name table at DAT 0x74590
+                // indexed by byte[0x12e17+494*race]) and arg3 (the suffix from
+                // pool[0x1c|0x1d]/pool[0x87]) are UNRESOLVED — the index table
+                // is not a race permutation (11 distinct rows over 400 saves,
+                // values 255/254/205/173) and the suffix fragments ('y%s)' /
+                // 's you the title of %s') do not compose. NAMED SEAM: the
+                // DRAW POSITION — the vendor passes the string to 0x2fb38 with
+                // style structs built on the stack (0x4ec51..0x4ec75) and the
+                // accompanying stat rows anchor off [ebp+0xe], a runtime
+                // scratch the saves do not carry (block @0x6978 reads all-zero
+                // in every banked save). So the string is drawn at the panel's
+                // top-left, NOT a cited position. The block is NOT tab-gated
+                // (0x4ebe5 is gated only on [win+0xab] != the 0x784d4 static
+                // working copy and the dirty stamp [win+0x22f] == -1), so the
+                // port draws it for every tab.
+                if (const int oi = designOrbiterIdx(); oi >= 0) {
+                    const std::string nm = "\"" +
+                        camp.orbiters()[size_t(oi)].designName + "\"";
+                    txt.draw(ren, dp.x + 8, dp.y + 6, nm, false, kText);
+                }
                 // THE HULL GRID (tSHIPYARD-3): every VALID cell of the
                 // hull's silhouette (kHullGridMask) draws at its measured
                 // centre (0x4e7e4/0x4e7ed +0x12/+0x24 column advance); an

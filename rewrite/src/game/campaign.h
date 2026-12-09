@@ -138,6 +138,18 @@ struct PlanetState {
     int governor = -1;
 };
 
+// THE HULL-CLASS NAMES (tSHIPYARD-5 F3). MEASURED: DAT 0x78484 + hull*0x14,
+// stride-2 chars, 4 entries = Small/Medium/Large/Enormous — identical in
+// 4141/4141 banked saves (scripts/tSHIPYARD5_hullname.py). The static image at
+// 0x78484 is CODE (t43 stale-DAT law): 0x49370..0x493a8 builds the table at
+// scenario load from string-pool indices 0x83..0x86 via 0x21a20. The design
+// NAME field [rec+0x34] defaults to this name (build/init 0x49534, ships.md
+// S18) and redesign 0x49838..0x49867 re-copies it UNCONDITIONALLY, so a hull
+// change renames the design even over a player name. Evidence and the
+// readout's unresolved args: docs/re/_wip_tSHIPYARD5.md F3/F5.
+inline constexpr const char* kHullClassNames[4] = {"Small", "Medium", "Large",
+                                                   "Enormous"};
+
 struct ShipInTransit {
     // GAP ROW 16 BOUNDARY (accepted t256c, docs/re/ai-dossier.md S11): this
     // transit-only struct is the rewrite's ENTIRE ship state. The cited
@@ -210,6 +222,23 @@ struct ShipInTransit {
         0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
         0xff, 0xff, 0xff, 0xff, 0xff}};
     int designFilled = 0;  // vendor [design+0x15e]
+    // tSHIPYARD-5 DESIGN NAME (vendor [design+0x34], a 20-byte stride-2 field).
+    // MEASURED LAW (docs/re/_wip_tSHIPYARD5.md F3, scripts/tSHIPYARD5_hullname.py
+    // over 4141 banked saves): the field DEFAULTS TO THE HULL-CLASS NAME —
+    // 40608 live rows carry "Small"/"Medium"/"Large"/"Enormous" verbatim while
+    // a 2696-row bank carries player names (Adirondack, Excelsior B, Erebor,
+    // Escutcheon, ...). The class names come from kHullClassNames (DAT 0x78484
+    // + hull*0x14, measured {Small, Medium, Large, Enormous} in 4141/4141
+    // saves; the table is BUILT at scenario load by 0x49370..0x493a8 from pool
+    // indices 0x83..0x86, so the static image holds code there — t43 stale-DAT
+    // law). Build/init 0x49534 writes it SKIPPED for player-designed ships
+    // (byte3[rec+0x31] && owner == DAT_0007458e, ships.md S18); redesign
+    // 0x49838..0x49867 re-copies it UNCONDITIONALLY — so changing the hull
+    // RENAMES the design even over a player-chosen name (setOrbiterHullClass
+    // reproduces that). The design screen's readout prints the field quoted
+    // (repaint 0x4ebe5: sprintf pool[0x281e] == `%s "%s"%s`, arg 2 == rec+0x34
+    // at 0x4ebec/0x4ebf4). DEFAULT matches hullClass's default of 3.
+    std::string designName = "Enormous";
 };
 
 struct CampaignEvent {
@@ -721,6 +750,15 @@ public:
                 o.designSlots[size_t(w++)] = o.designSlots[size_t(r)];
         for (; w < 25; ++w) o.designSlots[size_t(w)] = 0xff;
         o.hullClass = hullClass;
+        // 0x49838..0x49867 (tSHIPYARD-3 F10): after a SUCCESSFUL redesign the
+        // vendor re-copies the hull-class name into the design NAME field
+        // [rec+0x34] UNCONDITIONALLY — it bypasses the player-name gate that
+        // build/init 0x49534 honours (byte3[rec+0x31] && owner == DAT_0007458e,
+        // ships.md S18). So HULLING UP RENAMES THE DESIGN even over a
+        // player-chosen name. Measured: 40608 live rows carry the class name
+        // verbatim in [rec+0x34] and the names are exactly
+        // kHullClassNames (scripts/tSHIPYARD5_hullname.py, 4141/4141 saves).
+        o.designName = kHullClassNames[hullClass];
         return true;
     }
     // tSHIPYARD-3 PLACE (0x49698 verbatim, docs/re/_wip_tSHIPYARD3.md F2):
