@@ -334,6 +334,22 @@ int hitOrbitDot(const std::vector<OrbitDot>& dots, Pt p, int radius = 9);
 // overpaint the sun glow bbox x154..349 y197..247; vendor lanes-vs-sun item
 // order unmeasured — the witness frames are non-overlapping).
 inline constexpr double kLaneStubCells = 13.0;
+// tSYS2-LANES-4 (D44 item 5 art half; docs/re/_wip_tSYS2LANES-F21.md F22..F24):
+// the vendor ALSO draws a SPRITE at each lane's projected stub point — the
+// renderer's kind-3 blit arm 0x1a6d8 (library = batfx.txt line 2 = lanes.shp
+// via the class table WORD[wnd+0x19c6+2*class] with class 2 at producer
+// 0x1d62a, record = lane+0x23 & 3 at 0x1d612..0x1d627, scale DWORD[item+0xf],
+// anchor WORD[item+0x25]/[+0x27]>>16 = the projected stub). MEASURED to a
+// 664/664 EXACT palette-index match on BOTH visible streaks of the t338
+// capture (scripts/tSYS2LANES4_witness8.py): lanes.shp REC 0 at scale16
+// 16100..16112 (0.2457), centre-anchored, 29x29 px on screen — see F24.
+// SEAM L1 (named, not invented away): the port's game::Lane has NO flag word,
+// so lane+0x23 & 3 has no port analogue. The MEASURED live value is used:
+// 50 of 58 lanes in the 56.sav sitting carry lane+0x23 == 0 (rec 0) and the
+// three viewer-admitted Icarus lanes are all rec 0 (F23), so the port renders
+// the rec-0 blue marker for every lane. When a lane flag word lands, index
+// with (flags & 3) — the selector law is cited above, its WRITER is seam G4.
+inline constexpr int kLaneShapeRecord = 0;
 struct LaneDrop {
     Pt top{};           // stub point projected (lift kLaneStubCells)
     Pt foot{};          // its foot on the plane (z=0) projected
@@ -390,9 +406,16 @@ struct SysHoverArt {
 // TOPMOST-WINS hit test (0x1a3b8 backward iteration mapped onto the port's
 // paint order). Caller gates p inside kBatModeWnd (the vendor hit-tests
 // within the window; mouse coords are window-relative 0x1bb79/0x1bb99).
+// laneArt/laneScale (tSYS2-LANES-4): the LANES SPRITE's unscaled bbox and the
+// scale it is drawn at. Defaults {}/0 keep the DECLARED +-4 px band (SEAM H1)
+// for callers with no lanes.shp; when supplied, the vendor's RECT arm governs
+// the lane too: hit rect = scale*bbox + the item's projected point, INCLUSIVE
+// (0x1a44c..0x1a4e3), i.e. the clickable thing IS the marker the player sees
+// at the line's end (D44 item 5).
 SysHover sysHoverHit(const std::vector<OrbitDot>& dots,
                      const std::vector<SysHoverArt>& arts, double artScale,
-                     Pt sun, const std::vector<LaneDrop>& lanes, Pt p);
+                     Pt sun, const std::vector<LaneDrop>& lanes, Pt p,
+                     const SysHoverArt& laneArt = {}, double laneScale = 0.0);
 
 // THE TEXT LAW (fn 0x1d7dc kind table 0x1d840, static.txt ids 3/4/5/8/9/10
 // verbatim, extracted/ascend00/static.txt:22/25/28/37/40/43):

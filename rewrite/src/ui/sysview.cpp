@@ -234,7 +234,8 @@ std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
 // PLANETS (last-drawn first) > SUN > LANES.
 SysHover sysHoverHit(const std::vector<OrbitDot>& dots,
                      const std::vector<SysHoverArt>& arts, double artScale,
-                     Pt sun, const std::vector<LaneDrop>& lanes, Pt p) {
+                     Pt sun, const std::vector<LaneDrop>& lanes, Pt p,
+                     const SysHoverArt& laneArt, double laneScale) {
     SysHover none;  // kind None: the vendor no-hover case draws NO text
                     // (0x1d984 `jmp 0x1d9e8` skips the staging tail).
     // PLANETS, last-painted first (0x1a3da backward iteration).
@@ -270,12 +271,34 @@ SysHover sysHoverHit(const std::vector<OrbitDot>& dots,
     // is RECT-arm like every system-field kind, F7).
     if (std::abs(p.x - sun.x) <= 12 && std::abs(p.y - sun.y) <= 12)
         return SysHover{SysHoverKind::Sun, -1, false, -1};
-    // LANES: +-kSysLaneHoverHalfWidth band on the vertical dropline segment
-    // (SEAM H1: the vendor lane bbox half-width rides the unreadable scale
-    // constant at image offset 0x3a5 — named, not measured). Distance to
-    // the segment, not the infinite line.
+    // LANES. TWO regimes, and the vendor's is the SPRITE RECT:
+    //  (a) laneArt supplied (lanes.shp loaded) -> the vendor RECT arm
+    //      0x1a44c..0x1a4e3: hit rect = scale*bbox + the item's projected
+    //      point, INCLUSIVE on all four inequalities, and the projected point
+    //      of a kind-3 lane item IS its stub point (item+0x25/+0x27, F14/F20)
+    //      = LaneDrop::top. With the measured rec-0 bbox (L-59 T-59 W118
+    //      H118, F22) at the measured scale 0.2457 that is a 29x29 box
+    //      CENTRED on the marker the player can see (F24: the sprite is drawn
+    //      centred on the stub, its bottom row abutting the dropline's first
+    //      pixel). The DROPLINE ITSELF is not a hit target: the renderer's
+    //      kind-3 arm (0x1a6d8) pushes ONLY the sprite into the display list
+    //      the hit test walks (0x1bdb4 -> 0x1a3b8), and the line is drawn by
+    //      the updater 0x1c7b4, which adds no list entry — so D44 item 5's
+    //      "nothing at the end of the lines to click on" is fixed by DRAWING
+    //      the marker, and the click area comes from the same rect law.
+    //  (b) no lanes.shp (data-less harness) -> the DECLARED +-4 px band on the
+    //      segment (SEAM H1), kept so the lane stays reachable without art.
     for (size_t i = lanes.size(); i-- > 0;) {
         const LaneDrop& l = lanes[i];
+        if (laneArt.w > 0 && laneArt.h > 0 && laneScale > 0.0) {
+            const int x0 = l.top.x + int(std::lround(laneScale * laneArt.left));
+            const int y0 = l.top.y + int(std::lround(laneScale * laneArt.top));
+            const int x1 = x0 + int(std::lround(laneScale * laneArt.w)) - 1;
+            const int y1 = y0 + int(std::lround(laneScale * laneArt.h)) - 1;
+            if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)
+                return SysHover{SysHoverKind::Lane, l.lane, false, l.farStar};
+            continue;
+        }
         const double vx = double(l.foot.x) - l.top.x,
                      vy = double(l.foot.y) - l.top.y;
         const double wx = double(p.x) - l.top.x, wy = double(p.y) - l.top.y;

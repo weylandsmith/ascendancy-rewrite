@@ -205,6 +205,7 @@ add_executable(run_tests
   tests/test_sundisc_tsysscr7.cpp
   tests/test_rowplanet_tsysscr8.cpp
   tests/test_planetart_tsys2pa.cpp
+  tests/test_lanesprite_tsys2lanes4.cpp
   tests/test_rowship_tsysscr9h.cpp
   tests/test_shiporbit_tshiporbit.cpp
   tests/test_orbitalship_tpln23.cpp

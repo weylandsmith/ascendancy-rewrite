@@ -511,6 +511,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             std::printf("ui sysview cos_star refused: %s\n", serr.c_str());
         std::fflush(stdout);
     }
+    // tSYS2-LANES-4 (D44 item 5 art half): lanes.shp is the vendor's LANE
+    // MARKER library — batfx.txt line index 2, resolved to a shape-cache slot
+    // by the system-view loader 0x1ad96..0x1ae5f (`mov word [esi+0x19c6],ax`)
+    // and selected by the lane producer with class 2 (`mov ebx,2` 0x1d62a,
+    // docs/re/_wip_tSYS2LANES-F20.md sec 3/4). Loaded as its own library (same
+    // pattern as cosStarBgLib) rather than extending kLibFiles, whose libFor()
+    // scan is bounded at 8 by the screenShapeLib name table.
+    ascend::formats::ShapeLibrary lanesLib;
+    {
+        std::string serr;
+        if (!lanesLib.load(
+                dataRoot + "/extracted/ascend01/data/lanes.shp", &serr))
+            std::printf("ui sysview lanes refused: %s\n", serr.c_str());
+        std::fflush(stdout);
+    }
     for (int i = 0; i < 11; i++) {
         std::string lerr;
         if (!kLibs[i].load(dataRoot + "/extracted/ascend01/data/" + kLibFiles[i],
@@ -1139,10 +1154,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             }
                         const Pt sunPt = fieldProject(systemCam, 0.0, 0.0,
                                                       kSunLiftCells);
+                        // tSYS2-LANES-4: the lane HIT TARGET is the lane
+                        // SPRITE's bbox (renderer RECT arm 0x1a44c against the
+                        // display-list entry the kind-3 blit 0x1a6d8 pushes),
+                        // so the hover test must see the same rec-0 bbox the
+                        // draw leg blits. No lanes.shp -> w stays 0 and the
+                        // declared +-4 px band fallback applies.
+                        SysHoverArt laneArt;
+                        if (lanesLib.count() > kLaneShapeRecord) {
+                            const auto& lr =
+                                lanesLib.record(kLaneShapeRecord);
+                            laneArt = SysHoverArt{int(lr.left), int(lr.top),
+                                                  int(lr.width),
+                                                  int(lr.height)};
+                        }
                         h = sysHoverHit(hdots, arts, artScale, sunPt,
                                         systemLaneDrops(camp, selected,
                                                         systemCam),
-                                        Pt{ev.motion.x, ev.motion.y});
+                                        Pt{ev.motion.x, ev.motion.y},
+                                        laneArt, artScale);
                     }
                     if (h.kind != sysHover.kind || h.index != sysHover.index) {
                         sysHover = h;
@@ -4805,6 +4835,36 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         else SDL_SetRenderDrawColor(ren, 121, 0, 0, 255);
                         SDL_RenderDrawLine(ren, ld.foot.x, ld.foot.y,
                                            ld.top.x, ld.top.y);
+                        // tSYS2-LANES-4 (D44 item 5 art half; docs/re/
+                        // _wip_tSYS2LANES-F21.md F22..F24): the vendor ALSO
+                        // blits a sprite at the lane's PROJECTED STUB POINT —
+                        // renderer kind-3 arm 0x1a6d8 pushes frame=[item+7],
+                        // x=WORD[item+0x25]>>16, y=WORD[item+0x27]>>16 (the
+                        // projected stub, F14) and scale DWORD[item+0xf], and
+                        // NOTHING in the producer/updater range suppresses it
+                        // for kind 3 (F21: item+0x33 bit2/bit3 are never set
+                        // here, and the slot is TABLE[2] = lanes.shp, never
+                        // 0xffff). MEASURED 664/664 EXACT palette-index match
+                        // on BOTH visible streaks of the t338 capture:
+                        // lanes.shp REC 0 at scale16 16100..16112 (0.2457),
+                        // centre-anchored (bbox L-59 T-59 R58 B58 -> 29x29 px
+                        // on screen), the disc's bottom row abutting the
+                        // dropline's first pixel (disc y125..154, line from
+                        // y155) — which is why the sprite was invisible to a
+                        // probe aimed at probe5's (15 px low) streak top.
+                        // Record selector law: lane+0x23 & 3 (producer
+                        // 0x1d612..0x1d627). SEAM L1: the port's game::Lane
+                        // has no flag word, so kLaneShapeRecord carries the
+                        // MEASURED live value (all three viewer-admitted Icarus
+                        // lanes of 56.sav are rec 0; 50/58 lanes overall).
+                        // Scale = sysFieldSpriteScale (the SAME item+0xf law
+                        // the planets use, tSYS2PLANETART F11; measured
+                        // 0.2457 vs the law's 0.25 at zoom==z, a 1.7% camera
+                        // ratio difference, not a different law).
+                        if (lanesLib.count() > kLaneShapeRecord)
+                            blitShapeScaleF(ren, lanesLib, kLaneShapeRecord,
+                                            ld.top.x, ld.top.y,
+                                            sysFieldSpriteScale(systemCam.zs));
                     }
                     const auto dots = systemOrbits(camp, selected, systemCam);
                     // tSYSSCR-2 SUN [F8]: the sun floats ABOVE THE DISC
