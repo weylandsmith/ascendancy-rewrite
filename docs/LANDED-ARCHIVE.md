@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-08 (tSYS2LANES-4): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -34,6 +35,85 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tROTATE-1 2026-12-07 (STATE.md CONTROL-FILE ROTATION: 925,029 BYTES ->
+56 KB, 191 LANDED BLOCKS -> 10 IN PLACE + 181 IN docs/LANDED-ARCHIVE.md,
+MULTISET CONSERVATION PROVEN BLOCK-BY-BYTE; THE D43 PUSH VERIFIED
+ALREADY-LANDED (THE STEERING ALARM WAS A FALSE POSITIVE); NO OQ ROW MOVED —
+strict-close, open=[OQ-016,OQ-019] unchanged; law docs/re/_wip_tROTATE1.md).
+(1) STEP 0 PUSH VERIFICATION — THE STEER'S ALARM WAS A FALSE POSITIVE AND NO
+PUSH WAS OWED. `git ls-remote ... refs/heads/main` = 84af3ef vs local HEAD
+17ad2c70 looks like a dead mid-flight push, but the two CAN NEVER BE EQUAL BY
+CONSTRUCTION: scripts/publish_public.sh runs filter-branch three times (vendor
+index strip, ISP-token tree scrub, commit-message scrub) and rewrites
+author/committer to Weyland Smith <weylandsmith@users.noreply.github.com>, so
+every public SHA is a different history from the private repo. MEASURED THE
+RIGHT WAY: fetched FETCH_HEAD tree f92f0620788bd5d6a68df03bb476ad3e94c8ab49 ==
+export /tmp/pubpush-tpush5c tip tree f92f0620..., both 954 commits, remote tip
+subject == local ad7e3c42 subject. Local HEAD is one DOCS-ONLY commit ahead
+(17ad2c70 = the push row's own STATE.md + _wip bookkeeping, written after the
+export was cut — same shape as tPUSH4). LAW BANKED: for this repo compare
+TREE + commit count + subject, never ls-remote SHA vs local HEAD; a future
+"the push died" alarm must re-run this test before pushing.
+(2) THE MEASURED SHAPE (why the file was 925 KB): 190 block starts, not the
+109 the steer counted — the dominant form is a BARE `LANDED ` line (88) not
+`## LANDED` (109), and 8 lines that merely BEGIN with the word LANDED are
+wrapped paragraph continuations, excluded only by requiring a 2026-MM-DD date
+in the first 110 chars (counting by heading level is wrong BOTH ways). Bytes
+295..EOF = 904,183 of the 925,029 were LANDED blocks; the superseded
+NEXT-ACTION pile the steer blamed was only 4,203 bytes (tPUSH5 had already
+collapsed it to one nesting level). File order is NEWEST-FIRST (8 of 189
+date-order violations, all in the tail from out-of-order appends), which is why
+the rotation keeps the TOP 10 and refuses to sort — sorting would reorder those
+stragglers, and this is a move, not a rewrite.
+(3) TOOLING + SAFETY PROOF. scripts/rotate_landed.py enforces, in code: a
+lossless partition check BEFORE writing (pre + all blocks == original bytes); a
+verbatim check after assembly; a newest-first guard that REFUSES to rotate if
+the newest block by date is not inside the kept top-N (catches the write-side
+failure mode of appending a LANDED block at the BOTTOM, which would archive
+fresh work). IT CAUGHT ITS OWN BUG, TWICE, IN THIS ORDER, AND BOTH ARE FIXED:
+  (3a) keep-side inversion — the first draft moved blocks[:N] and kept the
+       TAIL, i.e. it archived the 10 NEWEST and kept the 10 OLDEST. Caught by a
+       --dry-run printout before any write (STATE.md would have gone to 42 KB
+       by discarding current work). STATE.md's own order is NEWEST-FIRST, so
+       the kept set is the TOP N; the script now refuses to sort (sorting would
+       reorder the 8 date-order stragglers in the tail — this is a move).
+  (3b) MARKER ABSORPTION, found by the verifier on the SECOND rotation: the
+       first archive layout put each rotation's marker line between block
+       groups, but block splitting starts a block at a LANDED line, so
+       rotation #1's marker was absorbed into the TAIL of rotation #0's last
+       moved block — content preserved, byte-identity broken (verify reported
+       "block 10 differs", a TRUE positive, not a false alarm). Fixed by keeping
+       ALL marker lines in the archive HEADER, never between blocks
+       (scripts/rebuild_archive.py rebuilt the archive byte-verbatim from
+       /tmp/STATE.md.pre-rotate; 0 blocks now contain marker text).
+  (3c) the verifier itself was wrong first: it assumed ONE rotation
+       ("re-assemble the pre-copy by concatenating STATE.md then archive
+       blocks"), which is meaningless after rotation #2 (reported 191 vs 11).
+       Rewritten to the rotation-count-independent invariant: MULTISET
+       CONSERVATION — every pre-copy block survives byte-identically in
+       exactly one of the two files, nothing in both, nothing duplicated.
+(4) STATE.md NOW: NEXT ACTION carries ONE task (tWARN-PUSH5, unchanged — a
+user-reported public-build defect outranks census work), the nested "---
+preserved queue (do not lose" pile is DELETED and replaced by a FLAT
+`## QUEUE` section (SEAM G3, tSYS2-BG BG-2/BG-3, OQ-PLNSCR seams) plus a
+CLOSED-DO-NOT-RE-RUN line for tADJ-AI-ONSET (confirmed ABSENT from
+docs/REFUTED-ROUTES.md — grep count 0 — so it stays a queue warning, not a
+refuted route). Scheduler extractor re-verified after the edit: `awk '/^#+
+*NEXT ACTION/{f=1;next} f&&NF{print;exit}'` -> "NEXT tWARN-PUSH5 ...", field 2
+= tWARN-PUSH5, so trigger-C queue-drain detection is unaffected. Ledger
+untouched: ledger_audit.py rows=20 open=['OQ-016','OQ-019'] closed=18, LEDGER
+AUDIT OK.
+(5) REGRESSION GUARD (the October slim grew straight back, so the rule is now
+enforced): scripts/gate.sh section 3b FAILS the gate if docs/STATE.md exceeds
+256,000 bytes (message names rotate_landed.py) and FAILS if
+docs/LANDED-ARCHIVE.md is missing or empty — deleting instead of moving is the
+rotation's one unrecoverable failure mode. docs/TASK_CONTRACT.txt step (c) now
+carries the rotation law: LANDED blocks go at the TOP of the block region,
+everything past the 10 most recent goes to the archive, the queue stays FLAT,
+superseded queue text is deleted (git history is the archive) — the "preserved
+next row (do not lose)" habit is retired by name.
 
 LANDED tPUSH5 2026-12-07 (D43 PUSH GATE: PUBLIC main a7f3861 -> 84af3ef,
 39 COMMITS SHIPPED; law docs/re/_wip_tPUSH5.md; NO OQ ROW MOVED — strict-close,

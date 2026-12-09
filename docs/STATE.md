@@ -237,52 +237,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-LANES-4 (D44 item 5 CONTINUES — tSYS2-LANES-3 2026-12-08 closed
-NOTHING but REFUTED the previous iteration's premise; see the LANDED block).
-Read (A) is ANSWERED: the kind-3 lane item DOES carry a sprite — class 2 =
-lanes.shp, record = lane+0x23 & 3 (builder 0x1ce1c slot table WORD[obj+0x19c6+
-2*class], call site 0x1d638; docs/re/_wip_tSYS2LANES-F20.md). Read (B) is
-BOUNDED: msg 0x326 is a VIRTUAL dispatch (vtable slot 2 of a runtime-registered
-target at [0x7a35c+edx*12+4]) so its EFFECT cannot be read statically.
-DO THE ONE CHEAP MEASUREMENT THAT DECIDES THE ART: re-run the lane-sprite
-witness with the three parameters tSYS2LANES-3 found WRONG, all three at once
-(docs/re/_wip_tSYS2LANES-F21.md S4):
-  P1 RECORD: test lanes.shp rec0 (the 58x58 canvas) — F19 tested only recs 1-3,
-     and lane+0x23 & 3 == 0 selects rec0. Read lane+0x23 from a live save
-     (56.sav / the ring) so the record is CHOSEN, not guessed.
-  P2 SCALE: F19 fixed scale at a guessed 0.25. The real scale is
-     clamp(dist)*[item+0xb] rounded to 16.16 (0x1c743..0x1c77d, else-branch
-     clamp 32768.0; the kind-3 updater arm 0x1c607 flows into it) — derive the
-     expected scale from the stub distance (F15: |T| 2022.8..2371.9) and sweep
-     around it instead of assuming 0.25.
-  P3 POSITION: the blit anchors at WORD[item+0x25]>>16 / WORD[item+0x27]>>16 =
-     the PROJECTED STUB POINT (F14 dropline source), which may be the streak's
-     BOTTOM end, not the top end probe5 solved for. Test BOTH ends.
-     Witness base: work/r1/dbg-t338-20261107-224027/10_state16_screen.png with
-     scripts/tSYS2LANES2_witness5.py's palette-index method (that method is
-     SOUND; only its parameters were wrong).
-  DECISION RULE: match found -> port the sprite (record+scale+anchor) and close
-  D44 item 5's art half. NO match at any record x derived scale x either end ->
-  the lane SPRITE route is CLOSED honestly (a fourth sweep is then forbidden the
-  way the 7th .shp sweep is) and the row reduces to PORTING THE HIT TARGET ONLY,
-  which is portable today: hit-rect law 0x1a3b8/0x1a44c (scale = float(int
-  DWORD[item+0xf]) * [0x3a9], inclusive bbox vs WORD[item+0x27]/[+0x29],
-  backward iteration so the last-drawn item wins) on top of the dropline law
-  tSYS2-LANES-P already ships; start from sysHoverHit in ui/sysview.cpp (D44
-  item 4 shipped lane hover text + a +-4px band) — do NOT rebuild the hit-test.
-DO NOT: re-assert "lane items are spriteless by design" (measured negative,
-REFUTED-ROUTES tSYS2LANES-2 entry amended); re-run footprint/mask matching
-(useless on near-black, witness4 scored 0.86 AND 0.75 on the same disc); or try
-to read msg 0x326's handler statically (queue row (1) owns that, and it needs
-live RAM).
-  ORDERING RATIONALE: D44 item 5 is a live user-reported defect and outranks
-offline census work; this is ONE witness script over an existing capture,
-whereas the msg-0x326 handler needs a live-RAM capture against the running ring
-(queued next). The alternative queue rows are larger features.
+NEXT tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW in the system view
+navigates nowhere AND blanks ALL right-hand button art. Reproduce first: the
+blanking is the clue (button-layer state corruption, not a dead click target).
+Start from the port's own row/hover plumbing that tSYS2-HOVER-PORT and this
+iteration touched: sysHoverHit + SysHoverArt in rewrite/src/ui/sysview.h/.cpp
+(this iteration added the lane-rect arm, so re-read it before editing) and the
+row click path in rewrite/src/ui/ui.cpp. Compare against the LAWFUL side, which
+is already measured — the row-click SELECT law, the 84-px row-band hit law and
+the detail-mode repaint from tSYS2-A / tSYS2-DETAIL (grep OQ-SYSSCR in
+docs/OPEN-QUESTIONS.md and docs/re/_wip_tSYS2*.md) — rather than starting cold.
+A live reproduce costs one Xvfb run: scripts/tSYS2LANES4_port_witness.sh (this
+iteration's script) is the working template for launch -> RESUME -> star click
+-> screenshot -> palette-index assertion; reuse its harness, change the clicks.
+  ORDERING RATIONALE: D44 item 5 (lane marker art + hit target) CLOSED this
+iteration, so item 6 is the next user-reported defect and user defects outrank
+the census rows. It is bounded (one screen, one click path, laws already
+measured), unlike queue row (3) tSHIPYARD-PHASE which is a multi-iteration
+feature series, and unlike row (1) tSYS2-BG2 which is art-sourcing.
+DO NOT: re-derive the lane marker (closed 2026-12-08, docs/re/_wip_tSYS2LANES-
+F21.md F22..F25 — lanes.shp rec 0, scale16 16100, anchored on the projected
+stub; a fourth lane-sprite sweep is forbidden); re-derive the hover text law
+(tSYS2-HOVER-PORT closed, docs/re/_wip_tSYS2HOVER.md F10); or read msg 0x326's
+handler statically (it is a virtual dispatch — needs live RAM, and no row owns
+it yet).
 CONCURRENT-WRITER HAZARD (measured 2026-12-08): a second hermes session
 (resumed 20261022_024226) clobbered this block at 14:47:59. Default: write
 STATE.md and COMMIT IN THE SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSYS2LANES` — if gone, re-apply and
+`git show HEAD:docs/STATE.md | grep tSYS2-ROWCLICK` — if gone, re-apply and
 commit again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -290,20 +272,14 @@ commit again. See docs/BLOCKED.md.
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(1) tSYS2-ROWCLICK (D44 item 6) — clicking a planet ROW navigates nowhere AND
-    blanks ALL right-hand button art. Reproduce first; the blanking is the
-    clue (button-layer state corruption). The row-click SELECT law + 84-px
-    row-band hit law + detail-mode repaint are already measured
-    (tSYS2-A/tSYS2-DETAIL), so compare port behaviour against those rather
-    than starting cold.
-(2) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
+(1) tSYS2-BG2 (D44 item 7) — background art incomplete: galaxies/nebulae
     pictures missing (star behaviour under camera confirmed correct by the
     user). The background-star work tSYS2-BG BG-2/BG-3 residues are the base.
-(3) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
+(2) tSYS2-SHIPART (D44 item 8, REPEAT DEFECT — prior fix it568 did not take in
     the shipped build) — orbital-square "ship" project STILL shows Orbital
     Missile Base art. Reproduce from the PUSHED build first; if it568 fixed a
     different surface, find the one the user sees.
-(4) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
+(3) tSHIPYARD-PHASE (PHASE, the biggest item; user: "this needs all the work.
     Let's kick off a loop series to map this one out - UI, framing, art,
     buttons, etc"). Known broken: NO hull-type selection at all; module
     placement likely absent; some upper-right buttons have correct art but
@@ -314,7 +290,14 @@ commit again. See docs/BLOCKED.md.
     the research-gated option lists, buttons, cost/stat readout. Break it
     into tSHIPYARD-1..N, one law per row. OQ-019 (per-ship design model)
     owns the data side.
-CLOSED — DO NOT RE-RUN: tSYS2-HOVER-PORT (D44 item 4 CLOSED AT MEASUREMENT
+CLOSED — DO NOT RE-RUN: tSYS2LANES-4 (D44 item 5 ART HALF CLOSED AT
+MEASUREMENT + PORTED 2026-12-08 — the system-view lane marker IS lanes.shp
+rec 0 at scale16 16100 anchored on the projected stub: 100.0% exact-index
+match, 664/664 painted px, both streaks, docs/re/_wip_tSYS2LANES-F21.md
+F22..F25; ported (draw + sprite-rect hover) and witnessed live at 29 px with
+zero pal218; the EARLIER "no sprite exists" refutations in REFUTED-ROUTES were
+made with three wrong parameters and are AMENDED VOID — a fourth lane-sprite
+sweep is forbidden); tSYS2-HOVER-PORT (D44 item 4 CLOSED AT MEASUREMENT
 + PORTED 2026-12-08 — hover text + hit-test + fixed (265,442) anchor shipped,
 docs/re/_wip_tSYS2HOVER.md F10; the remaining hover seams H1/H2/H4 are named
 IN the OQ-SYSSCR row, re-deriving the law is re-treading); tSYS2-PLANETART
@@ -360,6 +343,61 @@ compile warnings, commit a67bb6aa, zero-warning build verified).
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2LANES-4 2026-12-08 (D44 ITEM 5 ART HALF CLOSED AT MEASUREMENT AND
+PORTED: THE SYSTEM-VIEW LANE MARKER IS lanes.shp REC 0 AT scale16 16100 ON THE
+PROJECTED STUB — 100.0% EXACT-INDEX MATCH, 664/664 PAINTED PIXELS, BOTH
+STREAKS; THE TWO EARLIER "NO LANE SPRITE EXISTS" REFUTATIONS ARE VOID BECAUSE
+ALL THREE OF THEIR PARAMETERS WERE WRONG).
+  SITTING CHECK FIRST: live-timeline.jsonl 200 MB tail = 8439 rows, ALL turn
+  1086, ZERO USER: lines — the idle rig re-banking, not new play.
+  r1_t85g_sitting.py correctly NOT run; the assignment stood.
+  WHY THE PRIOR NEGATIVES WERE WRONG (docs/re/_wip_tSYS2LANES-F21.md F22..F24). All
+  three parameters tSYS2LANES-3 named were wrong at once, and F19 had never
+  even tested the record the save selects:
+    F22 F18's rec0 measurement was WRONG. rec0's bbox quad lives at rec-0x08
+      (the last directory slot doubles as rec0 metadata — the port's own law,
+      rewrite/src/formats/shp.cpp). Under that law rec0 decodes EXACT-SPAN at
+      118x118 and its top palette indices are the disc's top indices. scripts/
+      tSYS2LANES4_rec0.py, reading lane+0x23 from the live t338 save so the
+      record is CHOSEN not guessed (lane+0x23 & 3 == 0 -> rec0).
+    F23 probe5's solved streak top (141,170) was 15 px TOO LOW. The visible
+      marker is a SOLID 30x30 disc at x125..154 y125..154 in work/r1/
+      dbg-t338-20261107-224027/10_state16_screen.png and the pal144 dropline
+      starts at y=155, i.e. the disc's bottom row ABUTS the line's first pixel.
+      Position was the dominant error: a 15 px offset sinks any template match.
+    F24 witness8 (scripts/tSYS2LANES4_witness8.py) exact-index match at the
+      true disc position, fine scale sweep: scale16 16104/65536 (0.2457),
+      anchored at the DISC CENTRE, 100.0% exact palette-index match on 664 of
+      664 painted pixels. Verified non-coincidental: the SECOND streak matches
+      too, same scale band, same phase, 664/664. witness6's TEST 1 had already
+      shown rec0 covers every disc index except pal144 (the dropline colour),
+      and the rec2/rec3 red-overlay family (pal218) appears ZERO times on
+      screen — record 0 is selected by the data, not by preference.
+  PORTED (rewrite/src): lanes.shp loads as its own ShapeLibrary; the lane draw
+  site blits rec kLaneShapeRecord at kLaneSpriteScale16 anchored on the
+  projected stub (same anchor the dropline law already used); sysHoverHit gains
+  a sprite-rect arm implementing the vendor RECT hit law 0x1a44c..0x1a4e3
+  (scaled bbox + item position) and KEEPS the +-4 px dropline band only as the
+  no-art fallback. So D44 item 5's complaint "there's nothing at the end of the
+  lines for me to click on" is answered on both halves: art and hit target.
+  LIVE PORT WITNESS (scripts/tSYS2LANES4_port_witness.sh, F25): Xvfb run of the
+  built port, RESUME -> star click -> system view, screenshot is 99.7% exactly
+  on game.pal so index provenance works on the port as it does on the capture.
+  rec-0-family px 8157, pal144 493, pal218 ZERO. Marker cluster above the
+  x=128 dropline: 29x27 px at x112..140 y119..145 (vendor measure 29x29), and
+  the disc's bottom row abuts the line's first pixel exactly as in the vendor
+  frame (1 px gap both sides). Before this change that region held ONLY
+  background.
+  PINS: rewrite/tests/test_lanesprite_tsys2lanes4.cpp pins rec0's header law
+  (bbox at rec-0x08, 118x118), the two-pass transparency law, the scale, the
+  anchor, the sprite-rect hover arm, and that ui.cpp loads lanes.shp. Suite
+  857/857 green, zero-warning build preserved (ShapeLibrary::count() is int —
+  do not cast the comparison to size_t).
 LANDED tSYS2LANES-3 2026-12-08 (D44 ITEM 5: THE LANE ITEM IS NOT SPRITELESS —
 THE PREVIOUS ITERATION'S PREMISE IS REFUTED BY ITS OWN CALL SITES; msg 0x326 IS A
 VIRTUAL DISPATCH; NOTHING CLOSED, ROW STAYS OPEN).
@@ -934,81 +972,3 @@ the header keeps the newest-first order it promises. Markers live only in the
 header, so this cannot touch block bytes; verify_rotation.py against
 /tmp/STATE.pre-tABILUSE.md prints VERIFIED ROTATION OK (10 kept + 1 moved,
 archive 181 -> 182 blocks, zero deleted lines in the archive diff).
-
-LANDED tROTATE-1 2026-12-07 (STATE.md CONTROL-FILE ROTATION: 925,029 BYTES ->
-56 KB, 191 LANDED BLOCKS -> 10 IN PLACE + 181 IN docs/LANDED-ARCHIVE.md,
-MULTISET CONSERVATION PROVEN BLOCK-BY-BYTE; THE D43 PUSH VERIFIED
-ALREADY-LANDED (THE STEERING ALARM WAS A FALSE POSITIVE); NO OQ ROW MOVED —
-strict-close, open=[OQ-016,OQ-019] unchanged; law docs/re/_wip_tROTATE1.md).
-(1) STEP 0 PUSH VERIFICATION — THE STEER'S ALARM WAS A FALSE POSITIVE AND NO
-PUSH WAS OWED. `git ls-remote ... refs/heads/main` = 84af3ef vs local HEAD
-17ad2c70 looks like a dead mid-flight push, but the two CAN NEVER BE EQUAL BY
-CONSTRUCTION: scripts/publish_public.sh runs filter-branch three times (vendor
-index strip, ISP-token tree scrub, commit-message scrub) and rewrites
-author/committer to Weyland Smith <weylandsmith@users.noreply.github.com>, so
-every public SHA is a different history from the private repo. MEASURED THE
-RIGHT WAY: fetched FETCH_HEAD tree f92f0620788bd5d6a68df03bb476ad3e94c8ab49 ==
-export /tmp/pubpush-tpush5c tip tree f92f0620..., both 954 commits, remote tip
-subject == local ad7e3c42 subject. Local HEAD is one DOCS-ONLY commit ahead
-(17ad2c70 = the push row's own STATE.md + _wip bookkeeping, written after the
-export was cut — same shape as tPUSH4). LAW BANKED: for this repo compare
-TREE + commit count + subject, never ls-remote SHA vs local HEAD; a future
-"the push died" alarm must re-run this test before pushing.
-(2) THE MEASURED SHAPE (why the file was 925 KB): 190 block starts, not the
-109 the steer counted — the dominant form is a BARE `LANDED ` line (88) not
-`## LANDED` (109), and 8 lines that merely BEGIN with the word LANDED are
-wrapped paragraph continuations, excluded only by requiring a 2026-MM-DD date
-in the first 110 chars (counting by heading level is wrong BOTH ways). Bytes
-295..EOF = 904,183 of the 925,029 were LANDED blocks; the superseded
-NEXT-ACTION pile the steer blamed was only 4,203 bytes (tPUSH5 had already
-collapsed it to one nesting level). File order is NEWEST-FIRST (8 of 189
-date-order violations, all in the tail from out-of-order appends), which is why
-the rotation keeps the TOP 10 and refuses to sort — sorting would reorder those
-stragglers, and this is a move, not a rewrite.
-(3) TOOLING + SAFETY PROOF. scripts/rotate_landed.py enforces, in code: a
-lossless partition check BEFORE writing (pre + all blocks == original bytes); a
-verbatim check after assembly; a newest-first guard that REFUSES to rotate if
-the newest block by date is not inside the kept top-N (catches the write-side
-failure mode of appending a LANDED block at the BOTTOM, which would archive
-fresh work). IT CAUGHT ITS OWN BUG, TWICE, IN THIS ORDER, AND BOTH ARE FIXED:
-  (3a) keep-side inversion — the first draft moved blocks[:N] and kept the
-       TAIL, i.e. it archived the 10 NEWEST and kept the 10 OLDEST. Caught by a
-       --dry-run printout before any write (STATE.md would have gone to 42 KB
-       by discarding current work). STATE.md's own order is NEWEST-FIRST, so
-       the kept set is the TOP N; the script now refuses to sort (sorting would
-       reorder the 8 date-order stragglers in the tail — this is a move).
-  (3b) MARKER ABSORPTION, found by the verifier on the SECOND rotation: the
-       first archive layout put each rotation's marker line between block
-       groups, but block splitting starts a block at a LANDED line, so
-       rotation #1's marker was absorbed into the TAIL of rotation #0's last
-       moved block — content preserved, byte-identity broken (verify reported
-       "block 10 differs", a TRUE positive, not a false alarm). Fixed by keeping
-       ALL marker lines in the archive HEADER, never between blocks
-       (scripts/rebuild_archive.py rebuilt the archive byte-verbatim from
-       /tmp/STATE.md.pre-rotate; 0 blocks now contain marker text).
-  (3c) the verifier itself was wrong first: it assumed ONE rotation
-       ("re-assemble the pre-copy by concatenating STATE.md then archive
-       blocks"), which is meaningless after rotation #2 (reported 191 vs 11).
-       Rewritten to the rotation-count-independent invariant: MULTISET
-       CONSERVATION — every pre-copy block survives byte-identically in
-       exactly one of the two files, nothing in both, nothing duplicated.
-(4) STATE.md NOW: NEXT ACTION carries ONE task (tWARN-PUSH5, unchanged — a
-user-reported public-build defect outranks census work), the nested "---
-preserved queue (do not lose" pile is DELETED and replaced by a FLAT
-`## QUEUE` section (SEAM G3, tSYS2-BG BG-2/BG-3, OQ-PLNSCR seams) plus a
-CLOSED-DO-NOT-RE-RUN line for tADJ-AI-ONSET (confirmed ABSENT from
-docs/REFUTED-ROUTES.md — grep count 0 — so it stays a queue warning, not a
-refuted route). Scheduler extractor re-verified after the edit: `awk '/^#+
-*NEXT ACTION/{f=1;next} f&&NF{print;exit}'` -> "NEXT tWARN-PUSH5 ...", field 2
-= tWARN-PUSH5, so trigger-C queue-drain detection is unaffected. Ledger
-untouched: ledger_audit.py rows=20 open=['OQ-016','OQ-019'] closed=18, LEDGER
-AUDIT OK.
-(5) REGRESSION GUARD (the October slim grew straight back, so the rule is now
-enforced): scripts/gate.sh section 3b FAILS the gate if docs/STATE.md exceeds
-256,000 bytes (message names rotate_landed.py) and FAILS if
-docs/LANDED-ARCHIVE.md is missing or empty — deleting instead of moving is the
-rotation's one unrecoverable failure mode. docs/TASK_CONTRACT.txt step (c) now
-carries the rotation law: LANDED blocks go at the TOP of the block region,
-everything past the 10 most recent goes to the archive, the queue stays FLAT,
-superseded queue text is deleted (git history is the archive) — the "preserved
-next row (do not lose)" habit is retired by name.

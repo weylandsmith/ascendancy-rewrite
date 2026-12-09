@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-08
+- Star lanes now end in the original's round lane marker, and that marker is
+  what you click: the system view draws the original's marker sprite at the top
+  of each lane line (the blue disc from the game's own lanes file, at the same
+  size and spot as the original) instead of leaving a bare line with nothing to
+  aim at
 - The special-ability dialog now matches the original: pressing Use Ability
   while it's still charging collapses the dialog to a single "OK" bar (no
   accidental fire, no false "Done." panel); reopening shows both buttons again

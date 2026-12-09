@@ -1911,3 +1911,52 @@ distance law; and the blit anchors at the PROJECTED STUB POINT WORD[item+
 end, not the top end probe5 solved for). DO NOT re-run footprint/mask matching
 (that half of this entry stands). DO NOT re-assert "lane items are spriteless by
 design" — it is now a measured negative.
+
+
+AMENDED 2026-12-08 tSYS2-LANES-4 — THE PIXEL REFUTATION ITSELF IS VOID: THE
+LANE SPRITE EXISTS, IS lanes.shp REC 0, AND IS NOW PORTED. The paragraph above
+refuted a measurement made with THREE WRONG PARAMETERS, all three named by
+tSYS2LANES-3 and all three confirmed wrong by tSYS2-LANES-4
+(docs/re/_wip_tSYS2LANES-F21.md F22/F23/F24, scripts/tSYS2LANES4_rec0.py +
+tSYS2LANES4_witness6.py + tSYS2LANES4_witness8.py):
+  (1) witness5's loader DROPPED rec0. Its k==0 branch read the dims from the raw
+      u32 pair at rec+0 (the law tA1 already REFUTED) and kept a record only if
+      the RLE walk consumed the directory span exactly, so rec0 failed the
+      walk and was silently absent from the tested set — hence "lanes.shp 3
+      decodable recs". Under the SHIPPED law (rewrite/src/formats/shp.cpp:
+      161-183: k==0 stream at rec+0x08, bbox quad at stream-0x10 == rec-0x08,
+      the spare final directory slot) rec0 walks 10276/10276 EXACT at 118x118,
+      bbox L-59 T-59 R58 B58, 10949 opaque px. And the live save SELECTS rec0:
+      lane+0x23 & 3 over 56.sav's 58 lanes is {0: 50, 1: 8}, and all three
+      viewer-admitted Icarus lanes are 0 -> rec 0. rec0 covers every index of
+      the disc except pal144 (the dropline colour the disc sits ON).
+  (2) the scale was fixed at a guessed 0.25; the measured value is scale16
+      16100..16112 (0.2457), which renders 29x29 where 0.25 renders 30x30.
+  (3) THE POSITION WAS WRONG BY 15 PX. probe5's "solved streak top" (141,170)
+      is INSIDE the line: measured with palette index 0 as the only background,
+      the marker is a SOLID 30x30 disc at x125..154 y125..154 and the pal-144
+      dropline's first pixel is (141,155). witness5/witness6 searched around
+      (141,170) +-20 px (y 150..190) and clipped the sprite's top half. (The
+      "29.7% coverage, therefore dithered" reading was witness2's
+      luminance-threshold background class swallowing the marker's dark
+      shading; with pal0 as the only background the disc is 672/900 = 75%
+      filled, a solid disc.)
+  RESULT AT THE CORRECT PARAMETERS: rec0 at scale 0.2457, nearest sampling,
+  phase 0, bbox top-left (125,125) reproduces the marker with 664/664 painted
+  pixels at IDENTICAL palette indices; unique (exactly four scale16 values in
+  16100..16112 reach 1.0, one phase, one placement); runner-up rec2 55.0%
+  (rec0's blue family plus the 796-px pal218 overlay), rec1 2.7%, rec3 0.8%;
+  and it reproduces on the SECOND streak (disc x383..412 y189..218, same scale
+  band, 664/664). The sprite is CENTRE-ANCHORED on the projected stub point,
+  which CONFIRMS F18/F20's placement claim that F19 had retracted.
+  WHAT STILL STANDS IN THIS ENTRY: the footprint/mask-matching ban (witness4's
+  0.86/0.75 both-"pass" result is a real property of a near-black background);
+  the palette-index-provenance method (it is the method that produced the
+  664/664 match once its inputs were right); and the msg-0x326 EFFECT still
+  being unread (virtual dispatch, needs live RAM). DO NOT re-run witness5 or
+  witness6 as a refutation of the lane sprite — their parameters are the ones
+  this amendment voids; re-run tSYS2LANES4_witness8.py if the claim needs
+  re-checking. DO NOT re-litigate "lane items are spriteless by design" (still
+  a measured negative) and DO NOT re-derive the rec0 header law (shp.cpp:161-183
+  already had it; the lesson is to apply the shipped decoder law before
+  declaring a record undecodable).
