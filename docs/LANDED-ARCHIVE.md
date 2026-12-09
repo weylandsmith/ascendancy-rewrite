@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -48,6 +49,68 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tABIL-USE-2 2026-12-08 (D44 ITEM 1 ABILITY-DIALOG CORRECTION SHIPPED:
+THE VENDOR'S CHARGING DIALOG IS A STATE MACHINE — OPEN SHOWS BOTH BARS, THE
+NOT-READY USE PRESS COLLAPSES IT TO ONE "OK" BAR; THE PORT NOW MATCHES; SUITE
+852/0, MUTATION 3/3, GATE GREEN).
+  SITTING CHECK FIRST: live-timeline tail 40 MB = 1687 obs rows ALL turn 1086,
+ZERO USER: lines — no new sitting, r1_t85g_sitting.py not owed, assignment
+stood.
+  THE SEAM THE PREDECESSOR LEFT ("is [win+0x67]+4+0x20 the drawn bar? is
+Cancel suppressed or relabelled?") CLOSED OFFLINE, NO CAPTURE RIG NEEDED
+(scripts/tABILUSE2_bar{,2..13}.py, law docs/re/_wip_tABILUSE2.md W1..W6):
+[obj+0x67] is the CHILD-WINDOW POINTER ARRAY (alloc 0x30c5a after MOV EBX,0x50
+= 20 slots; append 0x30c8a; stride-4 walk to 0x50 at 0x26fb0). The helpwin
+child loader (helpwin.cpp strings 0x845a8) builds ONE CHILD PER `button`
+RECORD: keyword 'BUTTON' 0x845a1 advances the child index (0x3443a ADD
+[EBP+0x72],4 / INC [EBP+0x66]), 'TITLE' 0x845b7 sprintf's child+0x20 (0x344a4
+— THE LABEL SLOT THE HANDLER OVERWRITES; slot identity now MEASURED, the WIP's
+[inferred] step closed), 'MSG' 0x845c3 writes child+0x47 (0x3450f), 'PANE'
+0x845cd sscanf's the rect into child+8/c/10/14. So help abil19's
+`Use^Ability msg 1`/`Cancel msg 0` ARE children [0]/[1]. THE NOT-READY LEG
+0x37bc5 DOES THREE THINGS: WM call 0x56ca4(child[0]+0x41, mode 2) HIDES
+child[0] (vtable+8 state call; mode-2=hide inferred, corroborated by the
+witness showing ONE bar), strcpy static id 0x1e "OK" into child[1]+0x20 (the
+survivor's title), rebuilds the countdown into records[2] text, repaints
+0x37c78. THE OPEN PATH 0x37b14 NEVER PROBES READINESS (full disasm: sprintf
+abil%02d + loader 0x33f40, no 0x43b50 call, no child hiding) — so the dialog
+OPENS WITH BOTH BARS and the collapsed OK state is REACHED BY PRESSING Use
+while not ready. THE USER AND THE tABIL-USE CLOSE WERE EACH RIGHT ABOUT A
+DIFFERENT INSTANT; the screenshot is the post-press state. RESIDUAL SEAM
+(recorded, not guessed): the msg-50-param1-1 FIRE sender is unmapped
+(windows.txt gives BOTH ABILBUTTONs SENDMESSAGE 50 SENDPARAM1 0; the helpwin
+msg keyword writes child+0x47 with no param keyword) — the port keeps the Use
+face as the ready-fire control (the D43-shipped, playtest-confirmed surface).
+  PORT (rewrite/src/ui/abilitylaw.h + ui/ui.cpp): abilityCollapsed session
+flag — SET by a not-ready Use press (the msg-1 leg probes first, exactly like
+0x37bab), CLEARED on every open (0x37b14 rebuilds children); while collapsed
+the msg==1 face is not drawn (slot reserved — hiding a child does not slide
+the survivor) and the survivor's LABEL becomes "OK" via abilityFaceLabel (a
+LABEL change, msg stays 0); every press while collapsed dismisses without
+firing and without the abresNN panel; a READY press still fires (0x37cad path,
+tRES23 unchanged). abilityFaceVisible relabelled from DEVIATION to VENDOR LAW
+keyed on the collapse state, NOT raw readiness; hit law renamed
+abilityButtonHitGated. THE OLD PORT WAS WRONG IN THE OPPOSITE DIRECTION AT
+OPEN TIME (it hid the Use face on every charging open — the vendor shows it
+until pressed).
+  PINS: test_abilitygate_tabiluse.cpp rewritten to the state machine
+(visibility = collapse NOT readiness; survivor label "OK", msg unchanged;
+collapsed fire-slot hit == dismiss never msg 1; slot positions unmoved; table
+untouched 14 charged blocks; wiring pins: draw AND hit both run
+abilityCollapsed, the msg-1 press probes readiness before deciding). MUTATION
+3/3 CAUGHT: abilityFaceVisible->always-visible (2 fail), abilityFaceLabel->
+never-relabel (2 fail), hit-call arg hardcoded true (1 fail). Suite 852/0,
+zero warnings.
+  LEDGER: OQ-ABILUI row corrected IN PLACE (the REFUTED tABIL-USE close is
+kept below the correction marked SUPERSEDED — its record-array/painter
+findings W1..W4 stand; only the "vendor exposes Use while charging" scope is
+narrowed to the open state). DECISIONS.md D44 ITEM 1 correction block updated:
+the OPEN SEAM ("Cancel suppressed or one relabelled bar?") is CLOSED — answer:
+child[0] hidden, child[1] relabelled, no capture-rig screenshot was needed.
+CHANGELOG: one player-terms line under 2026-12-08. NEXT: tSYS2-LANES (queue
+row 1 — the remaining user-defect rows above it all landed this cycle).
 
 LANDED tSYS2HOVERPORT 2026-12-08 (D44 SYSTEM ITEM 4 HOVER POPUP SHIPPED: THE
 SYSTEM SCREEN NOW SPEAKS THE VENDOR'S OWN HOVER TEXT — LAW CLOSED AT

@@ -1517,6 +1517,60 @@ unmodelled; designSlots are NOT serialised (save/load of the design model is
 OQ-019's own residue); the per-slot gizmo ICON art record and the ghost
 paint's sprite law are unmapped (text/box stand-ins ported); the HULL tile's
 class READOUT is still unmeasured (tSHIPYARD-5).
+tSHIPYARD-5 NOTE 2026-12-09 (zero capture; recursive-descent walk + 4141-save
+runtime witness; docs/re/_wip_tSHIPYARD5.md F1..F6) — the two residues this
+row named at tSHIPYARD-3 are ANSWERED, and the row still does NOT close.
+(1) THE HULL-TILE READOUT IS MEASURED (was "still unmeasured"): the design
+screen's repaint 0x4ebe5..0x4ec30 sprintfs pool[0x281e] == `%s "%s"%s` and
+draws it; arg2 is `[[win+0xab]+0x34]` = the DESIGN NAME of the record being
+edited (0x4ebec/0x4ebf4), and the block is skipped for the 0x784d4 static
+working copy (0x4eb62 `cmp ebx,0x784d4; je`) and when the 0x4a41c cost query
+returns -1 (0x4ebaf) or the dirty stamp [win+0x22f] != -1 (0x4eb74) — i.e. it
+is NOT tab-gated. THE NAME FIELD'S LAW IS MEASURED: it DEFAULTS TO THE
+HULL-CLASS NAME — DAT 0x78484 + hull*0x14 = {Small, Medium, Large, Enormous},
+one distinct value in 4141/4141 saves (the static image at 0x78484 is CODE,
+built at scenario load from pool indices 0x83..0x86 through 0x21a20, so only
+the save witness counts — t43 stale-DAT law), and 40,608 live rows carry it
+verbatim while a 2,696-row bank carries player names (Adirondack, Excelsior B,
+Erebor, Ipshitz...). Redesign 0x49838..0x49867 re-copies the class name
+UNCONDITIONALLY — past the player-name gate that build/init 0x49534 honours —
+so CHANGING THE HULL RENAMES THE DESIGN even over a player name, and a REFUSED
+redesign (0x497da new_cap < filled) returns before the copy and keeps the old
+name. PORTED: ShipInTransit::designName (default = the class name for
+hullClass), setOrbiterHullClass re-stamps on accepted change only, and the
+design screen draws `"<designName>"`; pins test_shipname_tshipyard5.cpp, suite
+880/0. STILL UNRESOLVED (named seams, NOT ported): arg1 (race name — table DAT
+0x74590 stride 20 Minions..Chamachies indexed by byte[0x12e17+494*race], and
+that 494-per-race table is NOT a race permutation: 255/254/205 values appear)
+and arg3 (the suffix — pool[0x1c]/[0x1d]/[0x87] fragments 's you the title of
+%s' + 'y%s)' do not compose into English, so the readout's index space is not
+the one that table resolves) and the DRAW POSITION (0x2fb38 style structs on
+the stack, stat rows anchoring off [ebp+0xe], a runtime scratch that reads
+all-zero in every banked save at block @0x6978). (2) THE SLOT STRIDE BYTES
++1..+6 ARE MEASURED (were "still unmodelled"): exactly ONE reader exists across
+the 16-function design-record walk — the upkeep walk FUN_0004a658 0x4a6b6..
+0x4a727 iterates the ring (`add ebx,7` 0x4a6cf) and gates each occupied slot's
+power draw on `cmp dword [ebx+3], -1` (0x4a6f9), so +3..+6 is a CHARGE dword
+and a READER INPUT, while the u16 at +1..+2 has ZERO readers and is per-gizmo
+constant for 27 of 30 ids ({0:580281, 1:109208, 2:543, 3:12072}). The corpus
+proves the charge is live state, not padding: 10,922 of 702,104 occupied slots
+hold -1 and it is gizmo-SELECTIVE (cidx 0x0c 66.4%, 0x0f 6.2%, 0x09 0.4%, every
+other id 0.0%) — scripts/tSHIPYARD5_slotfields.py. STRIDE IS 7 not 9 (filled
+invariant holds at 7*idx on 70,810/70,810 rows; writers compute 7*idx by
+`lea edx,[ebx*8]; sub edx,ebx` at 0x496a3/0x496c3/0x496e7) and 0xab+7*25 ==
+0x15a, exactly the cap field. PORTED: ShipSave::Record::ringCharge parsed from
++0xab+7i+3 and WRITTEN by serializeRecord, so a parse->mutate->write cycle can
+no longer silently drop a value the vendor's upkeep pass consumes (the
+write-back-into-existing-member idempotence pin shipsave_writeback_idempotent_
+t366 passes against real saved bytes, which is the independent proof); +1..+2
+stays an untouched gap per the cited-only patch law. ROW STAYS OPEN
+(strict-close): the player-facing designSlots SAVE/LOAD is still absent — there
+is NO campaign-state writer in the port at all (measured: the only ofstream in
+rewrite/src is formats/cob.cpp; ui.cpp:1191 prints the t382 seam notice), and
+D40 already routes that decision to the USER, so building it unilaterally would
+override a standing ruling. Remaining residues: arg1/arg3/draw-position of the
+readout, the per-slot ICON art record, the ghost paint's sprite law, and the
+campaign writer.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

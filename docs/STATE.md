@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-09T08:05
+updated: 2026-12-09T16:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,49 +237,62 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSHIPYARD-5 — THE DESIGN RECORD'S PERSISTENCE AND THE HULL-TILE READOUT
-(D44 "Ship builder screen" series, iteration 5). tSHIPYARD-3 (LANDED below)
-gave the design screen a real design model — 25 stride-7 slots, the place/
-remove writers 0x49698/0x496e4, the redesign sweep 0x497a8 — but the port's
-model is SESSION-ONLY: ShipInTransit::designSlots/designFilled are NOT
-serialised, so a player who bolts modules on and quits loses them, while the
-VENDOR persists the design record with the ship (the 4141-save corpus carries
-slot bytes at [rec+0xab+7k] — scripts/tSHIPYARD3_grid.py reads them today).
-  ORDERING RATIONALE: tSHIPYARD-4 (research-gate the module list) is now
-LARGELY SHIPPED by tSHIPYARD-3's shipDesignRailRows (0x4dcb4 gate ported:
-resReq 0xff || owned row; the rail IS the only gate — placement has none,
-F9); its residue (the vendor's dropdown-vs-list chrome) carries no further
-user-reported defect. Persistence instead BLOCKS the feature the user just
-gained: without it the placement is a toy within one session. It outranks
-tSYS2-DETAIL/BG2 residue rows (no user report attached).
-  DO FIRST: (1) find WHERE the vendor serialises the design record — start
-from the save-side readers/writers of [rec+0xab..0x15a] (ships.md S18 already
-pins the record layout cap +0x15a / filled +0x15e; the slot stride 7 is
-tSHIPYARD-3 F2; scripts/tSHIPYARD3_grid.py already locates the record in
-banked saves — extend it to census slot-byte POPULATIONS across the corpus:
-how many live saves carry non-0xff slots, and whether slots hold more than
-byte 0 = the gizmo id (the 6 stride-bytes-1..6 question, F11 seam)).
-(2) port save/load of designSlots/designFilled into the ShipInTransit
-serializer (rewrite/src/game — find the orbiters serializer first; check
-whether the vendor's per-slot stats bytes carry anything the port NEEDS
-before storing them: store what the vendor's READERS read, not the raw 7).
-(3) the HULL tile readout: does the vendor draw the current hull-class NAME
-on the HULL tab (DAT 0x78484 + hull*20 stride-2-char names, re-copied
-unconditionally by redesign 0x49838..0x49867 — tSHIPYARD-3 F10 read the copy,
-NOT its drawer)? Start from 0x49838's callers and the HULL-tab paint, NOT
-from the tab-button art.
-  METHOD WARNING (unchanged): LINEAR objdump DESYNCS in this code family —
-use scripts/tSHIPYARD2_disasm.py (recursive descent, RANGE="0xLO 0xHI").
-  RELATED LEDGER ROW: OQ-019 (per-ship design model) — its note in
-docs/OPEN-QUESTIONS.md now carries the full tSHIPYARD-3 close; persistence is
-its named residue. Do NOT re-derive: the grid lattice/pick/paint/place/
-remove/redesign/rail-gate laws (docs/re/_wip_tSHIPYARD3.md F1..F11), the hull
-selector (tSHIPYARD-2), the hull art index (tSYSSCR-9k), the race ship-lib
-key (tSYS2-SHIPART), the REQUIRES law (OQ-014).
+NEXT tSHIPYARD-6 — THE DESIGN SCREEN'S COST/STAT READOUT (D44 "ship builder
+screen" item 9 names it explicitly: "the cost/stat readout"; the hull selector,
+the grid, the placement writers and the design NAME are all landed — this is
+the last unread half of the same paint block).
+  ORDERING RATIONALE: tSHIPYARD-5 (LANDED below) measured the readout block's
+ENTRY and its suppression gates, so this task starts from measured addresses
+instead of a search; it is the only shipyard sub-item with a user report
+attached (D44 item 9). It outranks the queue rows below (no user report on any
+of them) and outranks design persistence, which is BLOCKED ON A USER RULING,
+not on measurement — D40 docs/DECISIONS.md:1163 asks accept-refusal vs
+commission-the-writer and no USER: line answers it; the port has NO campaign
+state writer at all (measured tSHIPYARD-5: the only ofstream in rewrite/src is
+formats/cob.cpp, ui.cpp:1191 prints the t382 seam notice). Do NOT build a save
+writer unilaterally — that overrides a standing ask.
+  DO FIRST (start from these measured anchors, do not re-derive them):
+  (1) THE PAINT BLOCK: 0x4ebe5..0x4ec30 in the design-screen repaint. It
+      sprintfs pool[0x281e] == `%s "%s"%s` (raw pool-offset immediate, payload
+      0x853ce — the OQ-011 pointer law applies to string immediates) and hands
+      the result to 0x2fb38 with style structs built on the STACK
+      (0x4ec51..0x4ec75). arg2 = `[[win+0xab]+0x34]` = the design name (LANDED
+      tSHIPYARD-5, port draws it). arg1 and arg3 are UNRESOLVED: arg1 reads
+      DAT 0x74590 stride 20 (the 20 race names Minions..Chamachies) indexed by
+      byte[0x12e17 + 494*race], and that 494-per-race table is NOT a race
+      permutation (values 255/254/205 appear — scripts/tSHIPYARD5_readout.py);
+      arg3's pool entries (0x1c 's you the title of %s', 0x1d, 0x87 'y%s)')
+      DO NOT COMPOSE into English, so the readout's index space is not the one
+      the 0x21a20/0x10ba8 table resolves. Start by finding the WRITER of the
+      0x10ba8 pointer table (count [0x12e0c] = 191 measured) — the table body
+      overlaps its own lowest entries (0x252c30+191*4 = 0x252f2c vs entry[0] =
+      0x252ec8), which is why naive indexing reads mid-string.
+  (2) THE STAT ROWS: the same block draws stat text anchored off [ebp+0xe], a
+      RUNTIME SCRATCH that reads all-zero in every banked save (block @0x6978)
+      — so the draw POSITION and the stat values need a static walk of the
+      writer, not a save census. The block's gate is measured: it is SKIPPED
+      when the 0x4a41c cost query returns -1 (0x4ebaf) or the window dirty
+      stamp [win+0x22f] != -1 (0x4eb74), and for the 0x784d4 static working
+      copy (0x4eb62). Read 0x4a41c FIRST — it is the cost/stat query the
+      readout displays, and it is also the gate, so it is the substance of the
+      whole readout.
+  (3) If (2)'s scratch turns out to need live RAM, DO NOT fund a capture: the
+      rig is down pending D41 (docs/DECISIONS.md:1175 revive-or-leave-down, no
+      USER answer) and the scripted-mouse capture class is budget-spent
+      (REFUTED-ROUTES.md:465-467). Bank the static law + name the seam instead.
+  METHOD WARNING (unchanged, re-proven tSHIPYARD-5): LINEAR objdump DESYNCS in
+  this code family — use scripts/tSHIPYARD2_disasm.py (recursive descent,
+  RANGE="0xLO 0xHI") or scripts/tSHIPYARD5_disasm_range.py for single sites.
+  RELATED LEDGER ROW: OQ-019 (per-ship design model) — its note now carries
+  the full tSHIPYARD-5 close. Do NOT re-derive: the grid lattice/pick/paint/
+  place/remove/redesign/rail-gate laws (_wip_tSHIPYARD3.md F1..F11), the hull
+  selector (tSHIPYARD-2), the design-name law + slot charge dword + hull-class
+  name table (_wip_tSHIPYARD5.md F1..F6), the hull art index (tSYSSCR-9k), the
+  race ship-lib key (tSYS2-SHIPART), the REQUIRES law (OQ-014).
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
 session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSHIPYARD-5` — if gone, re-apply and commit
+`git show HEAD:docs/STATE.md | grep tSHIPYARD-6` — if gone, re-apply and commit
 again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -287,11 +300,14 @@ again. See docs/BLOCKED.md.
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(1) tSHIPYARD-4 RESIDUE — the vendor's design-screen module CHOOSER chrome
-    (dropdown vs list chrome, the rail's selected-row ART): the research GATE
-    itself is shipped (shipDesignRailRows, tSHIPYARD-3 F9); only the visual
-    chrome of the rail rows remains, and no user report attaches to it beyond
-    the gate complaint that shipped this iteration.
+(BLOCKED-ON-USER, do not spend an iteration on it) design persistence / the
+    campaign save writer: D40 asks accept-refusal vs commission (DECISIONS.md
+    :1163); tSHIPYARD-5 closed everything MEASURABLE about design persistence
+    (name field law, slot charge dword round-trip) and the rest needs the
+    writer, which needs that ruling.
+(1) tSHIPYARD-4 RESIDUE — the design-screen module CHOOSER chrome (dropdown vs
+    list chrome, the rail's selected-row ART); the research GATE itself shipped
+    (shipDesignRailRows, tSHIPYARD-3 F9); no user report beyond the gate.
 (2) tSYS2-DETAIL residue set (named seams only, no user report attached): the
     detail-panel item ART + grey-state 0x39b6c + row pitch, and the
     ship-detail k11 frame witness.
@@ -300,9 +316,15 @@ again. See docs/BLOCKED.md.
     per-capture yaw is in no banked save, the saved draw gate [win+0x504a] has
     no port analogue. Only worth a row if a future save bank contains a
     system-view-open state.
-CLOSED — DO NOT RE-RUN: tSHIPYARD-2 (the hull selector — see the LANDED block
-below and docs/re/_wip_tSHIPYARD2.md F0..F10; it REFUTES tSHIPYARD-1's
-window-class attribution, so do not re-walk 0x26b34 as the design window);
+CLOSED — DO NOT RE-RUN: tSHIPYARD-5 (the design record's persistence + the
+HULL-tile readout — see the LANDED block below and docs/re/_wip_tSHIPYARD5.md
+F1..F6: slot stride is 7 not 9, slot +3..+6 is a CHARGE dword with exactly one
+reader 0x4a6f9, +1..+2 has ZERO readers, the design name defaults to the
+hull-class name DAT 0x78484+hull*0x14 and redesign 0x49838 re-copies it
+unconditionally, the readout format is pool[0x281e] `%s "%s"%s`);
+tSHIPYARD-2 (the hull selector — see the LANDED history and
+docs/re/_wip_tSHIPYARD2.md F0..F10; it REFUTES tSHIPYARD-1's window-class
+attribution, so do not re-walk 0x26b34 as the design window);
 tSYS2-BG2 (D44 item 5 CLOSED AT MEASUREMENT + PORTED 2026-12-09 — background
 galaxies/nebulae = nebulae.shp, kind-4 item producer 0x1d716..0x1d759 over the
 9-record world table ds:0x4348d stride 13 (count WORD ds:0x43502 == 9 in
@@ -352,6 +374,90 @@ verified).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSHIPYARD-5 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 5:
+THE DESIGN RECORD — what the vendor PERSISTS per slot, what the design NAME
+is, and what the HULL-tab readout actually draws. CLOSED AT MEASUREMENT for the
+measurable half, PORTED, and the unmeasurable half NAMED as seams. Zero
+capture; recursive-descent disassembly + a 4141-save / 70,810-owned-row
+runtime witness + a 702,104-slot field census. docs/re/_wip_tSHIPYARD5.md
+F1..F6; scripts/tSHIPYARD5_slots.py, _slotfields.py, _hullname.py, _readout.py,
+_disasm_range.py.)
+
+PROVED F1 (STRIDE). The ring slot stride is 7, NOT 9: the filled invariant
+(filled == count of non-0xff slots) holds at 7*idx on 70,810/70,810 owned rows
+across 4141 banked saves, and the writers compute 7*idx by `lea edx,[ebx*8];
+sub edx,ebx` (0x496a3/0x496c3/0x496e7). 0xab + 7*25 == 0x15a, exactly the cap
+field — the ring is boxed in by construction.
+PROVED F2 (THE SLOT'S OTHER SIX BYTES). Exactly ONE reader of the stride bytes
++1..+6 exists in the whole 16-function design-record walk: the upkeep pass
+FUN_0004a658 0x4a6b6..0x4a727 walks the ring (`add ebx,7` 0x4a6cf) and gates
+each occupied slot's power draw on `cmp dword [ebx+3], -1` (0x4a6f9, jne to the
+next slot). So +3..+6 is a CHARGE dword and a live READER INPUT; the u16 at
++1..+2 has ZERO readers and is per-gizmo constant for 27 of 30 gizmo ids
+({0:580281, 1:109208, 2:543, 3:12072}) — left UNMODELLED per the cited-only
+patch law. The corpus proves the charge is state, not padding: 10,922 of
+702,104 occupied slots hold -1 and it is gizmo-SELECTIVE (cidx 0x0c 66.4%,
+0x0f 6.2%, 0x09 0.4%, every other id 0.0%).
+PROVED F3 (THE DESIGN NAME). [design+0x34] is a 20-byte stride-2 name field
+that DEFAULTS TO THE HULL-CLASS NAME: DAT 0x78484 + hull*0x14 = {Small, Medium,
+Large, Enormous}, ONE distinct value in 4141/4141 saves (the static image at
+0x78484 is CODE — 0x49370..0x493a8 builds it at scenario load from pool indices
+0x83..0x86 through 0x21a20, so only the save witness counts, t43 stale-DAT law).
+40,608 live rows carry the class name verbatim while a 2,696-row bank carries
+player names (Adirondack, Excelsior B, Erebor, Escutcheon, Ipshitz). Redesign
+0x49838..0x49867 re-copies the class name UNCONDITIONALLY — past the
+player-name gate that build/init 0x49534 honours (byte3[rec+0x31] && owner ==
+DAT_0007458e) — so CHANGING THE HULL RENAMES THE DESIGN even over a player
+name; a REFUSED redesign (0x497da new_cap < filled) returns before the copy and
+keeps the old name.
+PROVED F4 (THE READOUT). Design-screen repaint 0x4ebe5..0x4ec30 sprintfs
+pool[0x281e] == `%s "%s"%s` (raw pool-offset immediate push 0x281e at 0x4ec25,
+payload 0x853ce — the OQ-011 immediate=payload-file-offset law holds for string
+immediates) and draws it via 0x2fb38. arg2 = `[[win+0xab]+0x34]` = the record
+being edited, NOT the static working copy (0x4eb62 `cmp ebx,0x784d4; je
+0x4ebe5` skips the whole block for it). Gates: skipped when the 0x4a41c cost
+query returns -1 (0x4ebaf) or the dirty stamp [win+0x22f] != -1 (0x4eb74). NOT
+tab-gated — it draws for every tab.
+NAMED SEAMS (measured to the point of knowing what is unknown; NOT ported, NOT
+guessed). arg1: DAT 0x74590 stride 20 = the 20 race names (Minions..Chamachies)
+indexed 20*dl where dl = byte[0x12e17 + 494*race] (0x4ebf7..0x4ec1f, 247r then
+*2) — but the 494-per-race table is NOT a race permutation (first 20 entries
+[19,2,11,0,9,255,255,0,0,38,255,254,0,0,37,1,205,0,0,0]), so the index's
+meaning is unresolved. arg3: the pool entries that table resolves for the
+candidate indices ('s you the title of %s' at 0x1c/0x1d, 'y%s)' at 0x87) DO NOT
+COMPOSE into English, so the readout's index space is not that table's; the
+0x10ba8 table's body overlaps its own lowest entries (0x252c30+191*4 = 0x252f2c
+vs entry[0] = 0x252ec8, count [0x12e0c] = 191) which is why naive indexing
+reads mid-string. The DRAW POSITION: the style structs are built on the stack
+(0x4ec51..0x4ec75) and the stat rows anchor off [ebp+0xe], a runtime scratch
+that reads ALL-ZERO in every banked save (block @0x6978) — position needs a
+static walk of the writer or live RAM, not a save census. The port draws the
+name at the panel's top-left and says so in the code comment.
+PORTED. (a) ShipInTransit::designName, defaulting to the hull-class name for
+hullClass, re-stamped by setOrbiterHullClass on ACCEPTED changes only (0x49838
+law) — a refused redesign keeps its name; the design screen now draws
+"<designName>" above the grid (the readout's measured second %s). (b)
+ShipSave::Record::ringCharge, parsed from +0xab+7i+3 and WRITTEN by
+serializeRecord, so a parse->mutate->write cycle can no longer silently drop a
+dword the vendor's own upkeep pass consumes; the pre-existing
+write-back-into-existing-member idempotence pin
+(shipsave_writeback_idempotent_t366, real saved bytes) still passes, which is
+the independent proof the write is byte-correct. kHullClassName{kHullClassCount}
+now lives in the game layer next to the struct it names.
+pins rewrite/tests/test_shipname_tshipyard5.cpp (3 tests, 15 CHECKs: the name
+table is the measured DAT, redesign renames / refusal keeps the name, the charge
+dword round-trips and stride 7 is respected at slot 24 == 0x15a). SUITE
+880 tests 0 FAILED (was 877/0; +3). t366's patch-law test was UPDATED, not
+weakened: it asserted +3..+6 stay patterned, which was only true while the
+field was unmodelled — it now asserts the charge is written AND +1..+2 still
+isn't.
+NOT DONE, honestly: the player-facing SAVE/LOAD of designSlots is still absent.
+Measured cause: the port has NO campaign-state writer at all (the only ofstream
+in rewrite/src is formats/cob.cpp; ui.cpp:1191 prints the t382 seam notice; the
+Observer is read-only by contract), and D40 (docs/DECISIONS.md:1163) routes
+exactly that decision to the USER with no answer on file. Building it would
+override a standing ask, so OQ-019 STAYS OPEN on strict-close.
 
 LANDED tSHIPYARD-3 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 3:
 THE HULL GRID — PLACE MODULES ON THE SHIP. CLOSED AT MEASUREMENT AND PORTED,
@@ -1007,64 +1113,3 @@ IS MEASURED; NOTHING CLOSED, ROW STAYS OPEN).
   NO PORT SHIPPED this iteration (no measured behaviour to ship); no rewrite/
   src change, so no CHANGELOG line. Ledger: OQ-SYSSCR carries the tSYS2-LANES-2
   negative; docs/REFUTED-ROUTES.md gains the lane-sprite-at-the-stub negative.
-
-LANDED tABIL-USE-2 2026-12-08 (D44 ITEM 1 ABILITY-DIALOG CORRECTION SHIPPED:
-THE VENDOR'S CHARGING DIALOG IS A STATE MACHINE — OPEN SHOWS BOTH BARS, THE
-NOT-READY USE PRESS COLLAPSES IT TO ONE "OK" BAR; THE PORT NOW MATCHES; SUITE
-852/0, MUTATION 3/3, GATE GREEN).
-  SITTING CHECK FIRST: live-timeline tail 40 MB = 1687 obs rows ALL turn 1086,
-ZERO USER: lines — no new sitting, r1_t85g_sitting.py not owed, assignment
-stood.
-  THE SEAM THE PREDECESSOR LEFT ("is [win+0x67]+4+0x20 the drawn bar? is
-Cancel suppressed or relabelled?") CLOSED OFFLINE, NO CAPTURE RIG NEEDED
-(scripts/tABILUSE2_bar{,2..13}.py, law docs/re/_wip_tABILUSE2.md W1..W6):
-[obj+0x67] is the CHILD-WINDOW POINTER ARRAY (alloc 0x30c5a after MOV EBX,0x50
-= 20 slots; append 0x30c8a; stride-4 walk to 0x50 at 0x26fb0). The helpwin
-child loader (helpwin.cpp strings 0x845a8) builds ONE CHILD PER `button`
-RECORD: keyword 'BUTTON' 0x845a1 advances the child index (0x3443a ADD
-[EBP+0x72],4 / INC [EBP+0x66]), 'TITLE' 0x845b7 sprintf's child+0x20 (0x344a4
-— THE LABEL SLOT THE HANDLER OVERWRITES; slot identity now MEASURED, the WIP's
-[inferred] step closed), 'MSG' 0x845c3 writes child+0x47 (0x3450f), 'PANE'
-0x845cd sscanf's the rect into child+8/c/10/14. So help abil19's
-`Use^Ability msg 1`/`Cancel msg 0` ARE children [0]/[1]. THE NOT-READY LEG
-0x37bc5 DOES THREE THINGS: WM call 0x56ca4(child[0]+0x41, mode 2) HIDES
-child[0] (vtable+8 state call; mode-2=hide inferred, corroborated by the
-witness showing ONE bar), strcpy static id 0x1e "OK" into child[1]+0x20 (the
-survivor's title), rebuilds the countdown into records[2] text, repaints
-0x37c78. THE OPEN PATH 0x37b14 NEVER PROBES READINESS (full disasm: sprintf
-abil%02d + loader 0x33f40, no 0x43b50 call, no child hiding) — so the dialog
-OPENS WITH BOTH BARS and the collapsed OK state is REACHED BY PRESSING Use
-while not ready. THE USER AND THE tABIL-USE CLOSE WERE EACH RIGHT ABOUT A
-DIFFERENT INSTANT; the screenshot is the post-press state. RESIDUAL SEAM
-(recorded, not guessed): the msg-50-param1-1 FIRE sender is unmapped
-(windows.txt gives BOTH ABILBUTTONs SENDMESSAGE 50 SENDPARAM1 0; the helpwin
-msg keyword writes child+0x47 with no param keyword) — the port keeps the Use
-face as the ready-fire control (the D43-shipped, playtest-confirmed surface).
-  PORT (rewrite/src/ui/abilitylaw.h + ui/ui.cpp): abilityCollapsed session
-flag — SET by a not-ready Use press (the msg-1 leg probes first, exactly like
-0x37bab), CLEARED on every open (0x37b14 rebuilds children); while collapsed
-the msg==1 face is not drawn (slot reserved — hiding a child does not slide
-the survivor) and the survivor's LABEL becomes "OK" via abilityFaceLabel (a
-LABEL change, msg stays 0); every press while collapsed dismisses without
-firing and without the abresNN panel; a READY press still fires (0x37cad path,
-tRES23 unchanged). abilityFaceVisible relabelled from DEVIATION to VENDOR LAW
-keyed on the collapse state, NOT raw readiness; hit law renamed
-abilityButtonHitGated. THE OLD PORT WAS WRONG IN THE OPPOSITE DIRECTION AT
-OPEN TIME (it hid the Use face on every charging open — the vendor shows it
-until pressed).
-  PINS: test_abilitygate_tabiluse.cpp rewritten to the state machine
-(visibility = collapse NOT readiness; survivor label "OK", msg unchanged;
-collapsed fire-slot hit == dismiss never msg 1; slot positions unmoved; table
-untouched 14 charged blocks; wiring pins: draw AND hit both run
-abilityCollapsed, the msg-1 press probes readiness before deciding). MUTATION
-3/3 CAUGHT: abilityFaceVisible->always-visible (2 fail), abilityFaceLabel->
-never-relabel (2 fail), hit-call arg hardcoded true (1 fail). Suite 852/0,
-zero warnings.
-  LEDGER: OQ-ABILUI row corrected IN PLACE (the REFUTED tABIL-USE close is
-kept below the correction marked SUPERSEDED — its record-array/painter
-findings W1..W4 stand; only the "vendor exposes Use while charging" scope is
-narrowed to the open state). DECISIONS.md D44 ITEM 1 correction block updated:
-the OPEN SEAM ("Cancel suppressed or one relabelled bar?") is CLOSED — answer:
-child[0] hidden, child[1] relabelled, no capture-rig screenshot was needed.
-CHANGELOG: one player-terms line under 2026-12-08. NEXT: tSYS2-LANES (queue
-row 1 — the remaining user-defect rows above it all landed this cycle).
