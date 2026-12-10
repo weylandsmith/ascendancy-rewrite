@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-09
+- The ship design screen now shows how long the ship will take to build: the
+  design name is followed by "(N Days)", counting the turns your build
+  planet's industry needs to pay for the hull plus every module bolted on
+  (Small 70, Medium 170, Large 240, Enormous 410, plus each module's industry
+  cost). A ship whose modules fill the hull past its last usable cell costs
+  nothing extra for that extra module, matching the original, and the day count
+  disappears when the build planet has no industry to pay with — the name still
+  shows, exactly as the original does
 - Your ship designs now have names. A new design starts out named after its
   hull size ("Small", "Medium", "Large", "Enormous"), and the design screen
   shows that name in quotes above the hull grid. Changing the hull size renames

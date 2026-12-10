@@ -5851,32 +5851,65 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_RenderDrawRect(ren, &sr);
                     }
                 }
-                // THE DESIGN-SCREEN READOUT (tSHIPYARD-5, repaint 0x4ebe5..
-                // 0x4ec30): the vendor sprintfs pool[0x281e] == `%s "%s"%s` and
-                // draws it. Of its three args only the MIDDLE one is settled:
-                // arg2 == [[win+0xab]+0x34] = the design NAME field (0x4ebec/
+                // THE DESIGN-SCREEN READOUT (tSHIPYARD-5 repaint 0x4ebe5..
+                // 0x4ec30 + tSHIPYARD-6 F1..F3 docs/re/_wip_tSHIPYARD6.md):
+                // sprintf(pool[0x281e] == `%s "%s"%s`, RACE, name, suffix).
+                // arg2 == [[win+0xab]+0x34] = the design NAME (0x4ebec/
                 // 0x4ebf4), which the corpus shows defaults to the HULL-CLASS
                 // NAME (40608 live rows carry "Small"/"Medium"/"Large"/
                 // "Enormous" verbatim; scripts/tSHIPYARD5_hullname.py, 4141
                 // saves) and which redesign 0x49838 re-copies unconditionally
-                // on every hull change. arg1 (a name table at DAT 0x74590
-                // indexed by byte[0x12e17+494*race]) and arg3 (the suffix from
-                // pool[0x1c|0x1d]/pool[0x87]) are UNRESOLVED — the index table
-                // is not a race permutation (11 distinct rows over 400 saves,
-                // values 255/254/205/173) and the suffix fragments ('y%s)' /
-                // 's you the title of %s') do not compose. NAMED SEAM: the
-                // DRAW POSITION — the vendor passes the string to 0x2fb38 with
-                // style structs built on the stack (0x4ec51..0x4ec75) and the
-                // accompanying stat rows anchor off [ebp+0xe], a runtime
-                // scratch the saves do not carry (block @0x6978 reads all-zero
-                // in every banked save). So the string is drawn at the panel's
-                // top-left, NOT a cited position. The block is NOT tab-gated
-                // (0x4ebe5 is gated only on [win+0xab] != the 0x784d4 static
-                // working copy and the dirty stamp [win+0x22f] == -1), so the
-                // port draws it for every tab.
+                // on every hull change.
+                // arg3 IS NOW MEASURED (tSHIPYARD-6 F1/F3): a BUILD-TIME
+                // ESTIMATE, not a title. pool[0x87] == " (%d Day%s)" with the
+                // plural pool[0x1c] "" / pool[0x1d] "s" chosen by cmp days,1
+                // (0x4ebb6..0x4ebc2); days = 0x47010(cost, IND, acc) at
+                // 0x4eb98..0x4eba8 from the ORDER DESTINATION's industry
+                // ([dest+0x44]) and production bank ([dest+0x50]) — the port's
+                // buildAccFor/channelWordsFor pair for the star the design
+                // screen was opened from, and statusDays IS 0x47010 (already
+                // pinned in statuslist.h). The cost is 0x4a41c: the per-hull
+                // table {70,170,240,410} at obj1 0x687c (one distinct value in
+                // 4141/4141 saves) plus the gizmo Industry column over the
+                // OCCUPIED slots below cap (0x4a3ec bound is EXCLUSIVE, so the
+                // phantom slot at index == cap costs nothing).
+                // 0x4ebaf `cmp eax,0xffff / je 0x4ebe5` skips ONLY the suffix:
+                // 0x4ebe5 (the name sprintf) is the jump TARGET, so with no
+                // estimate the name still paints. tSHIPYARD-5 F3/F5 read that
+                // compare as -1 and the jump as skipping the whole readout —
+                // both corrected in F3.
+                // arg1 (the race name) STAYS A NAMED SEAM: 0x4ebf7..0x4ec1f
+                // indexes DAT 0x74590 (the 20 race names) with byte +1 of the
+                // PLAYER'S DIPLOMACY ROW (0x12e16 + 0x1ee*r + 1, since 247*2 =
+                // 494 = 0x1ee) — a per-scenario row, 79 distinct rows over
+                // 4172 saves, and Campaign carries no species roster
+                // (campaign.cpp:2809). DRAW POSITION also stays a seam: the
+                // style block is copied from DAT 0x6978 (0x4eb46 `mov esi,
+                // 0x6978; mov ecx,0xc; rep movsd`), which is RUNTIME state
+                // (all-zero in every banked save), so the pixel anchor needs
+                // live RAM — D41 is unanswered, so the port keeps drawing at
+                // the panel's top-left.
                 if (const int oi = designOrbiterIdx(); oi >= 0) {
-                    const std::string nm = "\"" +
-                        camp.orbiters()[size_t(oi)].designName + "\"";
+                    const auto& orb = camp.orbiters()[size_t(oi)];
+                    const int cap = ascend::ui::kHullCapTable[orb.hullClass];
+                    std::vector<int> modCost;
+                    for (int s = 0; s < cap && s < 25; ++s) {  // EXCLUSIVE cap
+                        const int gid = orb.designSlots[size_t(s)];
+                        if (gid == 0xff) continue;  // 0x4a3f5
+                        if (const auto* g = camp.gizmoAt(gid))
+                            modCost.push_back(g->industry);  // gizmo +0x46
+                    }
+                    const int cost = ascend::ui::designBuildCost(orb.hullClass,
+                                                                 modCost);
+                    const int ind = designShipStar >= 0
+                                        ? camp.channelWordsFor(designShipStar).ind
+                                        : 0;
+                    const int acc = designShipStar >= 0
+                                        ? camp.buildAccFor(designShipStar)
+                                        : 0;
+                    const std::string nm = "\"" + orb.designName + "\"" +
+                        ascend::ui::designBuildSuffix(
+                            statusDays(cost, acc, ind));
                     txt.draw(ren, dp.x + 8, dp.y + 6, nm, false, kText);
                 }
                 // THE HULL GRID (tSHIPYARD-3): every VALID cell of the

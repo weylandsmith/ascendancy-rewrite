@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -50,6 +51,57 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-2 2026-12-08 (D44 ITEM 5 LANE SPRITE: THE "DRAW lanes.shp AT
+THE DROPLINE'S FAR END" ROUTE IS REFUTED BY PIXEL EVIDENCE; THE CLICK MESSAGE
+IS MEASURED; NOTHING CLOSED, ROW STAYS OPEN).
+  SITTING CHECK FIRST: live-timeline tail = 13 rows, ZERO USER: lines, all turn
+  [1086] — no new sitting, r1_t85g_sitting.py not owed, assignment stood.
+  WHAT WAS PROVEN (all cited, docs/re/_wip_tSYS2LANES.md F17/F18/F19):
+  1. lanes.shp IS batfx table index 2 (extracted/ascend00/batfx.txt line 7 =
+     "data\lanes.shp") and holds 4 records: rec0 58x58 canvas, recs 1..3
+     118x119 CONTENT by the bbox-difference dims law, whose row-RLE walk
+     consumes the directory span EXACTLY (11151/11151, 9149/9149, 9951/9951)
+     while the u32 pair at rec+0x10 overruns (that pair is the R/B corner, not
+     dims — my first matching attempt read it as dims and produced a false
+     negative). scripts/tSYS2LANES2_lanesshp.py.
+  2. THE RENDERER DOES HAVE A LANE SHAPE ARM: fn 0x1a4f8 kind-3 arm 0x1a6d8,
+     gated on WORD[item+5] != 0xffff, shape slot item+7, scale dword item+0xf.
+     HIT RECT 0x1a3b8/0x1a44c: scale = float(int DWORD[item+0xf]) * [0x3a9],
+     four inclusive inequalities scale*bbox.left/right + WORD[item+0x27] (x) and
+     [item+0x29] (y), iterated BACKWARD (0x1a3da) so the last-drawn item wins.
+     Same scale law as planets (tSYS2PLANETART F2/F5).
+  3. THE CLICK: BatModeWnd mouse handler 0x1b91c re-hit-tests the painted list
+     (0x1bdb4 -> 0x1a3b8, result -> [win+0xaf]) and dispatches BY KIND: ship 2
+     at 0x1b9f6, planet 1 at 0x1ba45, LANE 3 at 0x1bad3 -> 0x1baea sends
+     msg 0x326 with ecx=4 and push [item+1] = the lane record, to
+     [win+0xab]+0x41 (0x56ca4). The handler's BODY is unread = the named seam.
+  4. THE REFUTATION (F19, the iteration's real result). The t338 capture
+     work/r1/dbg-t338-20261107-224027/10_state16_screen.png is a TRUE
+     PALETTISED frame: 203 distinct screen colours, 203/203 EXACTLY present in
+     game.pal under (v<<2)|(v>>4) (L1 distance 0 for all 203). A vendor blit
+     copies palette indices, so a sprite's indices must be a SUBSET of its
+     source record's. The 28x29 disc at probe5's solved streak top (141,170)
+     carries 27 foreground indices over pal-0; NO record of lanes.shp (best
+     rec2 26/27), suns.shp (14/27), nebulae.shp (24/27) or planets.shp (26/27)
+     covers them, and the size-matched lanes.shp rec2 template reaches only
+     21.6% exact-index agreement at scale 0.250 over 686 painted px (rec1 2.1%,
+     rec3 0.5%). So the 118x119 @0.25 = 29.75 px size coincidence is a
+     coincidence: NO system-view sprite library paints that disc.
+     scripts/tSYS2LANES2_witness{,2,3,4,5}.py.
+  5. METHOD NEGATIVE worth keeping: footprint/mask matching CANNOT identify a
+     sprite on this background — witness4 scores lanes.shp 0.86 AND nebulae.shp
+     0.75 on the same disc because a near-black background makes a sparse mask
+     agree with anything. Palette-index provenance (witness5) is the test.
+  6. THE LEAD THAT REPLACES IT: the item-array initialiser 0x1d39c..0x1d482
+     clears BYTE[lane+0x33] for EVERY lane each pass (stride 0x35, count
+     [edi+0x1d2e]) so lane+0x33 is PER-FRAME state, and builds the array's
+     FIRST item as kind 6 with WORD[+5] FORCED to 0xffff (0x1d3d8/0x1d3e1) =
+     deliberately spriteless. Builder call sites 0x1d434 / 0x1d460.
+  NO PORT SHIPPED this iteration (no measured behaviour to ship); no rewrite/
+  src change, so no CHANGELOG line. Ledger: OQ-SYSSCR carries the tSYS2-LANES-2
+  negative; docs/REFUTED-ROUTES.md gains the lane-sprite-at-the-stub negative.
 
 LANDED tABIL-USE-2 2026-12-08 (D44 ITEM 1 ABILITY-DIALOG CORRECTION SHIPPED:
 THE VENDOR'S CHARGING DIALOG IS A STATE MACHINE — OPEN SHOWS BOTH BARS, THE

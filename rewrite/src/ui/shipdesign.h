@@ -31,6 +31,7 @@
 #include "ui/layout.h"
 #include "game/economy.h"
 
+#include <string>
 #include <vector>
 
 namespace ascend::ui {
@@ -276,6 +277,63 @@ inline Pt hullGridCellCentre(int hullClass, int row, int bit) {
 // does it before calling; the pick itself has no rect test).
 int hullGridPick(int hullClass, int x, int y, int* outRow = nullptr,
                  int* outBit = nullptr);
+
+// ---- THE DESIGN SCREEN'S COST / BUILD-TIME READOUT (tSHIPYARD-6, D44 ship
+// builder item 9 "the cost/stat readout"). Law: docs/re/_wip_tSHIPYARD6.md
+// F1..F3, all read from the SHIPDESSCREEN repaint 0x4eb62..0x4ebe2.
+//
+// THE COST (0x4a41c, whole function read): the per-HULL table at obj1 intra
+// 0x687c is copied to the stack (0x4a424 `mov esi,0x687c; 4x movsd`), indexed
+// by the design's hull class `[rec+0xa7]>>24` (0x4a436), then FUN_0004a3d4
+// adds one term per OCCUPIED SLOT (0x4a3f0 stride 7, 0x4a3f5 skips 0xff,
+// 0x4a3ec bound `i < [rec+0x15a]` — EXCLUSIVE, so the phantom slot at
+// index == cap contributes NOTHING) of the gizmo row's +0x46 dword.
+// MEASURED (scripts/tSHIPYARD6_cost.py, 4141 saves): the hull table is
+// {70, 170, 240, 410} with ONE distinct value across the whole corpus, and
+// gizmo row +0x46 IS the Industry column of gizmos.txt — all 76 rows match
+// the file exactly, zero variation between saves.
+inline constexpr int kHullBuildCost[kHullClassCount] = {70, 170, 240, 410};
+
+// FUN_0004a41c: hull cost + sum of the module industry values. The caller
+// supplies ONE value per slot in [0, cap) — the EXCLUSIVE bound above is the
+// caller's loop bound, matching kHullCapTable as the inclusive-max cap law.
+inline int designBuildCost(int hullClass, const std::vector<int>& moduleCost) {
+    const int base = (hullClass >= 0 && hullClass < kHullClassCount)
+                         ? kHullBuildCost[hullClass]
+                         : 0;
+    int sum = 0;
+    for (int c : moduleCost) sum += c;
+    return base + sum;
+}
+
+// FUN_00047010(cost, IND, acc) -> days, and the SUFFIX the readout appends.
+// The vendor (0x4eb98..0x4ebe2): IND = u16 [dest+0x44], acc = u16 [dest+0x50]
+// of the order-destination object (ds:0x43508); days = 0x47010(cost, IND, acc)
+// = IND <= 0 ? 0xffff : max(1, (cost-acc-1)/IND + 1) — the same shape the
+// planet status line already uses (ui/statuslist.h statusDays).
+// `days < 0` IS the 0xffff sentinel: 0x4ebaf `cmp eax,0xffff / je 0x4ebe5`
+// jumps PAST the suffix sprintf INTO the name sprintf, so the sentinel
+// suppresses ONLY the suffix — the name line always paints (tSHIPYARD-6 F3,
+// correcting tSHIPYARD-5 F3/F5, which read the compare as -1 and read the
+// jump target as "skip the whole readout").
+// The suffix text is MEASURED, not guessed: FUN_000218b4 (0x218b4..0x21a1f)
+// BUILDS the string pool DAT 0x10ba8 by parsing "static.txt" (resource 0xa1f
+// = obj1 0x835cf), one entry per QUOTED RECORD, cap 200, terminated by a record
+// starting "end". A RECORD IS NOT A LINE: 0x340e8 hands back one line and the
+// loader keeps scanning to the closing quote, so a record may span lines (four
+// of them do). Emulating that loader over extracted/ascend00/static.txt yields
+// EXACTLY the 191 entries the runtime count [0x12e0c] reports, reproduces
+// 190/190 of a banked save's pointer deltas (ptr[i+1]-ptr[i] == len(entry_i)+1)
+// and agrees with 116/116 of the file's own "// N" index comments
+// (scripts/tSHIPYARD6_pool.py). That resolves the three indices the readout
+// uses:
+//   pool[0x87] = " (%d Day%s)"   the format
+//   pool[0x1c] = ""              days == 1   (0x4ebbb branch)
+//   pool[0x1d] = "s"             days  != 1  (0x4ebc2 branch)
+inline std::string designBuildSuffix(int days) {
+    if (days < 0) return std::string();  // 0xffff: no estimate, no suffix
+    return " (" + std::to_string(days) + (days == 1 ? " Day)" : " Days)");
+}
 
 // Valid-cell test (the mask gate alone; used by the painter).
 inline bool hullGridCellValid(int hullClass, int row, int bit) {

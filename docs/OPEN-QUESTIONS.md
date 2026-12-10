@@ -1578,9 +1578,36 @@ stays an untouched gap per the cited-only patch law. ROW STAYS OPEN
 is NO campaign-state writer in the port at all (measured: the only ofstream in
 rewrite/src is formats/cob.cpp; ui.cpp:1191 prints the t382 seam notice), and
 D40 already routes that decision to the USER, so building it unilaterally would
-override a standing ruling. Remaining residues: arg1/arg3/draw-position of the
-readout, the per-slot ICON art record, the ghost paint's sprite law, and the
-campaign writer.
+override a standing ruling. REMAINING RESIDUES AFTER tSHIPYARD-6 (2026-12-09,
+docs/re/_wip_tSHIPYARD6.md F1..F6): the readout's arg3 IS CLOSED — it is a
+BUILD-TIME ESTIMATE, pool[0x87] " (%d Day%s)" with pool[0x1c]""/0x1d"s" chosen
+by cmp days,1 (0x4ebb6), days = 0x47010(cost, IND, acc). The getter law itself
+was ALREADY CLOSED at aicode.md §2h (t96: getter(n) == nth quoted string of
+static.txt); what tSHIPYARD-5 F5 got wrong was dereferencing the saved POINTER
+TABLE into the arena, which the save does not store — re-read the FILE
+(scripts/tSHIPYARD6_pool.py reproduces count 191 exactly, 190/190 pointer
+deltas == len+1 once multi-line records are joined, 116/116 of the file's own
+//N comments). COST LAW CLOSED: 0x4a41c =
+per-hull table {70,170,240,410} at obj1 0x687c (one distinct value 4141/4141
+saves — the VALUES, where ships.md §18 had banked only the structure) + gizmo
+row +0x46 == the gizmos.txt Industry column over occupied slots
+below cap, EXCLUSIVE (scripts/tSHIPYARD6_cost.py; 76/76 rows match the file,
+zero variation across 4141 saves) — ported (ui/shipdesign.h kHullBuildCost/
+designBuildCost/designBuildSuffix, pins designdays_*_tshipyard6, 4 mutations
+caught). The readout's STAT ROWS are the five design-record fields the recalc
+0x49acc accumulates from gizmo rows +0x52/+0x56/+0x5e/+0x62/+0x66 (F4; field
+identities were banked in this row's closed portion — new here is that the
+paint block's five dwords ARE those fields, that bars advance stat*14/4, and
+that bar 3 seeds from the hull [rec+0x14]) — their
+BAR VALUES are determined; the bar LABELS are sprite art (0x5caac/0x1fc34),
+which is the open seam. STILL OPEN: arg1's row->name map (the index law IS
+measured — byte +1 of the player's diplomacy row, 0x12e16+0x1ee*r+1, resolving
+to DAT 0x74590 in 79/79 distinct save combos with 0 out-of-table hits,
+scripts/tSHIPYARD6_readout.py — but Campaign carries no species roster to index)
+and the readout's DRAW POSITION (the style block is copied at 0x4eb46 from DAT
+0x6978, which is RUNTIME state — all-zero in every banked save, so it needs
+live RAM and D41 is unanswered), the per-slot ICON art record, the ghost
+paint's sprite law, and the campaign writer.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —
