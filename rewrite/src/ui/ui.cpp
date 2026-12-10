@@ -276,6 +276,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // Reader: msg 4 place 0x4e42b `[ebp+0xb8]>>24` + the ghost paint 0x4e84e.
     // -1 == 0xff none.
     int designSelGizmo = -1;
+    // tSHIPYARD-4b F4b THE RAIL CURSOR IS A *SECOND*, SEPARATE FIELD from the
+    // selected gizmo above. The vendor keeps two: [win+0xbb] = the selected
+    // GIZMO ID (auto-set to the rail's first row at open by 0x4e5e4, drives
+    // placement) and [win+0x8cf] = the list's HIGHLIGHTED ROW INDEX, which the
+    // TYPE-10 ctor initialises to 0xffff (0x325d5 / 0x326fd / 0x33135) and
+    // which has exactly ONE writer in the whole image — the list click path
+    // 0x3326a `mov word [esi+0x8cf], di`. The row painter's fill is gated on
+    // THAT field (paint loop 0x32a81..0x32a97 ecx = (row != [win+0x8cf]) - 1,
+    // then 0x4d6cc `test ecx,ecx / je` skips the 0x96 fill when ecx==0), so
+    // the bar appears ONLY AFTER A RAIL CLICK — matching the witness: zero
+    // palette-0x96 pixels in the GIZLIST rect across all twenty t253 screens
+    // (all captured pre-click). -1 == never clicked, no bar.
+    int designRailCursor = -1;
     // tSHIPYARD-3 THE CACHED HOVER CELL (vendor ds:0x6974, F9 click flow):
     // msg 8 hover (0x4deb8) runs the pick 0x4d748 and CACHES the cell ordinal
     // (-1 off-grid); the click arms (msg 4 0x4e3bb / msg 5 0x4e485) DO NOT
@@ -595,6 +608,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         if (!shipdesLib.load(
                 dataRoot + "/extracted/ascend01/data/8shipdes.shp", &lerr))
             std::printf("ui shipdes lib refused: %s\n", lerr.c_str());
+    }
+    // tSHIPYARD-4b F3: gizmos.shp — the GIZLIST row-ICON library. The row
+    // painter 0x4d6e3 fetches cache 0x9f10c slot WORD [0x6fd7c]; slot 28 is
+    // gizmos.shp in every banked save (tSHIPYARD1 F7 residency census) and
+    // the loader 0x3155c fills the [ebx+0x6fd42] name/slot table. count=76 ==
+    // the gizmo table rows, so the record index IS THE GIZMO ID (0-based).
+    // Refusal degrades to text-only rows (the pre-4b posture).
+    ascend::formats::ShapeLibrary gizmoLib;
+    {
+        std::string lerr;
+        if (!gizmoLib.load(
+                dataRoot + "/extracted/ascend01/data/gizmos.shp", &lerr))
+            std::printf("ui gizmo lib refused: %s\n", lerr.c_str());
     }
     // tPF-4 SHIP ROW ART (docs/re/_wip_tPF4.md P4/P6): item 23 swaps the
     // shape word WORD[ds:0x6fd80] for WORD[ds:0x6fd60 + 2*INDEX].
@@ -977,6 +1003,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // `[win+0xbb] = 0x32f34(gizlist, 0)`).
     auto designAutoSelect = [&]() {
         designSelGizmo = -1;
+        // tSHIPYARD-4b F4b: the rail REFILL 0x4dcb4 calls 0x32fdc, whose tail
+        // 0x32fd0..0x33027 clears the item count AND writes [win+0x8cf] =
+        // 0xffff — refilling the rail CLEARS THE LIST CURSOR. So switching
+        // category selects a new gizmo for placement but shows NO bar.
+        designRailCursor = -1;
         const auto rows = ascend::ui::shipDesignRailRows(
             designGizmos(), designTabMsg, camp.playerTechs());
         if (!rows.empty()) designSelGizmo = rows.front();
@@ -1028,12 +1059,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         if (p.x < r.x0 || p.x > r.x1 || p.y < r.y0 || p.y > r.y1) return -1;
         return ascend::ui::hullGridPick(hc, p.x, p.y);
     };
-    // THE RAIL ROW HIT: GIZLIST rect 485,86..632,471 (windows.txt), six
-    // 46-px bands at pitch 64 from y=89 (t253 witness census, tPLN2-5). The
-    // row index is (y-89)/64 clamped to the visible count; -1 outside.
+    // THE RAIL ROW HIT: GIZLIST rect 485,86..632,471 (windows.txt), rows are
+    // RECTS of pitch 64 starting at Y0+1 = 87 (paint loop 0x32a48..0x32aa8,
+    // pitch from init 0x4df95 — tSHIPYARD-4b F3; the tPLN2-5 band starts
+    // 89/153/... were the TEXT tops). -1 outside.
     auto designRailRowHit = [&](Pt p) -> int {
         if (p.x < ascend::ui::kGizListX || p.x > 632) return -1;
-        const int y = p.y - ascend::ui::kGizListTop;
+        const int y = p.y - ascend::ui::kGizListRowTop;
         if (y < 0) return -1;
         const int row = y / ascend::ui::kGizListPitch;
         if (row >= ascend::ui::kGizListRowsVisible) return -1;
@@ -1507,19 +1539,27 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // select-change 0x1c01/0x4ddaf that the rail window
                         // sends alongside it): the selected gizmo becomes the
                         // row's gizmo id ([win+0xbb] = [gizlist+idx*8+0xcb],
-                        // accessor 0x32f34) and the window repaints.
+                        // accessor 0x32f34) and the window repaints. THE LIST
+                        // CURSOR MOVES TOO: the list's own click path 0x3326a
+                        // `mov word [esi+0x8cf], di` sets the HIGHLIGHTED ROW
+                        // INDEX (tSHIPYARD-4b F4b) — a separate field from the
+                        // gizmo id, which is why the bar follows the CLICKED
+                        // ROW, not the auto-selected first row.
                         const auto rows = ascend::ui::shipDesignRailRows(
                             designGizmos(), designTabMsg, camp.playerTechs());
-                        if (row < int(rows.size()) &&
-                            designSelGizmo != rows[size_t(row)]) {
-                            designSelGizmo = rows[size_t(row)];
-                            std::printf("ui ship-design select gizmo %d (%s)\n",
-                                        designSelGizmo,
-                                        camp.gizmoAt(designSelGizmo)
-                                            ? camp.gizmoAt(designSelGizmo)
-                                                  ->name.c_str()
-                                            : "?");
-                            std::fflush(stdout);
+                        if (row < int(rows.size())) {
+                            designRailCursor = row;
+                            if (designSelGizmo != rows[size_t(row)]) {
+                                designSelGizmo = rows[size_t(row)];
+                                std::printf(
+                                    "ui ship-design select gizmo %d (%s)\n",
+                                    designSelGizmo,
+                                    camp.gizmoAt(designSelGizmo)
+                                        ? camp.gizmoAt(designSelGizmo)
+                                              ->name.c_str()
+                                        : "?");
+                                std::fflush(stdout);
+                            }
                         }
                     } else if (designHoverCell >= 0 && designSelGizmo >= 0) {
                         // LEFT-CLICK PLACE (msg 4 arm 0x4e3bb -> 0x49698):
@@ -5829,10 +5869,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // GIZLIST rows for the selected tab (t264 category law +
                 // tSHIPYARD-3 F9 research gate 0x4dcb4: the rail lists ONLY
                 // research-owned gizmos of the category — entry[+0x3]==0xff or
-                // the owner bit on restree row entry[+0x3]). The selected row
-                // carries a box (the vendor paints the selection into the
-                // rail window; the port has no rail art, so the box marks it
-                // — same posture as the tab selection box above).
+                // the owner bit on restree row entry[+0x3]). THE ROW LAW IS
+                // THE VENDOR'S (tSHIPYARD-4b F2..F4, row painter 0x4d6c4
+                // installed by the design init 0x4df8a over the generic
+                // 0x1d8e8): row rect top = Y0+1 = 87 pitch 64 (0x32a48 loop +
+                // init 0x4df95); per row the ICON blits FIRST — gizmos.shp
+                // RECORD == GIZMO ID at anchor (X0+1+0x3f, rowTop+0x2d) plus
+                // the record's signed bbox (0x4d704..0x4d70b; witness: icon
+                // ink 516..583 = the 68px record centred on 549.5, y rowTop+9
+                // ..+60) — THEN the NAME in pen game.pal 0xf3 (0x2fb8f straddle
+                // leg writes 0xf3, not 0xff) with NO background fill, glyph
+                // band at rowTop+2 and CENTRED ON THE ANCHOR COLUMN x=549
+                // (witness: six names 43..90 px wide, centres 548.5..549.5);
+                // and the SELECTED row gets a SOLID palette-0x96 bar over the
+                // whole row rect (0x4d6cc -> 0x5e940 rep-stos of the byte
+                // replicated 4x), gated on the LIST CURSOR [win+0x8cf] — a
+                // field distinct from the selected gizmo [win+0xbb]: it inits
+                // 0xffff, is written ONLY by the row click 0x3326a, and is
+                // cleared by every rail refill (0x32fdc tail), so a fresh-
+                // open or just-tab-switched rail shows NO bar (t253 witness:
+                // zero 0x96 px in the rail on all twenty screens).
                 const auto rows = ascend::ui::shipDesignRailRows(
                     designGizmos(), designTabMsg, camp.playerTechs());
                 for (int r = 0; r < int(rows.size()) &&
@@ -5842,14 +5898,44 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     std::string nm = g->name;
                     for (auto& c : nm)
                         if (c == '^') c = ' ';  // loader display law
-                    const int ry = kGizListTop + r * kGizListPitch;
-                    txt.draw(ren, kGizListX, ry, nm, false, kText);
-                    if (rows[size_t(r)] == designSelGizmo) {
-                        SDL_Rect sr{kGizListX - 3, ry - 3, 150, 20};
-                        SDL_SetRenderDrawColor(ren, kLane.r, kLane.g,
-                                               kLane.b, 255);
-                        SDL_RenderDrawRect(ren, &sr);
+                    const auto g2 = ascend::ui::gizRowGeom(
+                        r, txt.width(nm, false));
+                    const int rowTop = g2.rowTop;
+                    if (r == designRailCursor) {
+                        // 0x5e940 clips the row rect to [x0+1 .. x1-1]
+                        // (paint loop 0x32a0b..0x32a42 builds exactly that).
+                        const uint32_t ba =
+                            chromePaletteArgb(kGizSelBarPal);
+                        SDL_SetRenderDrawColor(
+                            ren, uint8_t((ba >> 16) & 0xff),
+                            uint8_t((ba >> 8) & 0xff), uint8_t(ba & 0xff),
+                            255);
+                        const SDL_Rect bar{kGizListX + 1, rowTop,
+                                           632 - kGizListX - 1,
+                                           kGizListPitch};
+                        SDL_RenderFillRect(ren, &bar);
                     }
+                    // ICON FIRST (text overdraws it on overlap, 0x4d70b then
+                    // 0x4d740). 0x5caac places the record at the ANCHOR plus
+                    // the record's signed bbox (rec+8/+0xc), so the anchor
+                    // (X0+1+0x3f, rowTop+0x2d) gets the bbox offsets added
+                    // explicitly — blitShape takes a TOP-LEFT, unlike
+                    // blitShapeScaleF (the same +rec.left/+rec.top form the
+                    // other call sites use). Witness: anchor (549, rowTop+45)
+                    // with L=-33/R=+34 puts ink at 516..583 (measured 516..583)
+                    // and T=-36/B=+15 at rowTop+9..rowTop+60 (measured).
+                    if (rows[size_t(r)] >= 0 &&
+                        rows[size_t(r)] < int(gizmoLib.count())) {
+                        const auto& gr = gizmoLib.record(rows[size_t(r)]);
+                        blitShape(ren, gizmoLib, rows[size_t(r)],
+                                  g2.anchorX + gr.left,
+                                  rowTop + g2.iconDy + gr.top);
+                    }
+                    const uint32_t ta = chromePaletteArgb(0xf3);
+                    const SDL_Color pen{uint8_t((ta >> 16) & 0xff),
+                                        uint8_t((ta >> 8) & 0xff),
+                                        uint8_t(ta & 0xff), 255};
+                    txt.draw(ren, g2.textX, g2.textY, nm, false, pen);
                 }
                 // THE DESIGN-SCREEN READOUT (tSHIPYARD-5 repaint 0x4ebe5..
                 // 0x4ec30 + tSHIPYARD-6 F1..F3 docs/re/_wip_tSHIPYARD6.md):

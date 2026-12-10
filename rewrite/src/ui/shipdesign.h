@@ -71,16 +71,74 @@ const ShipDesignTab* shipDesignTabHit(Pt p);
 
 // ---- GIZLIST rows (windows.txt NAME GIZLIST TYPE 10 rect 485,86-632,471,
 // SHAPEFRAME 7). CONTENT LAW = the t264-pinned gizmoListForTab (gizmos.txt
-// category groups in file order). ROW GEOMETRY [MEASURED tPLN2-5 on the
-// t253 witness work/screens/t253/design2_defenses.png: six 46-px icon bands
-// at pitch 64 +- 1, band starts 89/153/217/281/345/409] — the DEFENSES tab
-// (6 gizmos, t264 category count) fills SIX bands, so the window shows six
-// rows (kGizListRowsVisible below). NAMED SEAM: the per-row gizmo ICON art
-// record is unmeasured (t253 names icon rows, not record indices); the port
-// draws NAME text only, at the measured row origin.
-inline constexpr int kGizListTop = 89;      // measured first-row text top
-inline constexpr int kGizListPitch = 64;    // measured band pitch
+// category groups in file order). ROW GEOMETRY [MEASURED tSHIPYARD-4b F3: the
+// TYPE-10 list paint loop 0x32a48..0x32aa8 (first row top = win.y0+1, next
+// top = prev bottom+1, bottom = top+pitch-1 clamped to win.y1-1) with the
+// GIZLIST pitch written by the design init 0x4df95 `mov word
+// [gizlist+0x8c9],0x40`]: first ROW RECT top = Y0+1 = 87, pitch 64. The
+// tPLN2-5 witness band starts 89/153/... are the TEXT tops (rowTop+2).
+// ROW CONTENT (row painter 0x4d6c4, installed over the generic 0x1d8e8 by
+// the design init 0x4df8a; tSHIPYARD-4b F2..F4, witness-audited):
+//   ICON FIRST (0x4d704..0x4d70b): gizmos.shp RECORD == THE GIZMO ID (slot
+//     WORD [0x6fd7c] == 28 per the tSHIPYARD1 F7 residency census; count 76
+//     == gizmo rows, no remap) at ANCHOR (rowX+0x3f, rowTop+0x2d) plus the
+//     record's signed bbox; records are centred (L=-33..-34, T=-36) so the
+//     68x52 sprite lands x 516..583 / y rowTop+9..+60 — the witness icon ink
+//     spans exactly that (design2_defenses_game.png, F4d).
+//   NAME SECOND (0x4d710..0x4d740): pen 0xf3 white (the 0x2fb8f straddle leg
+//     writes 0xf3 to [surface+0xf3] — NOT 0xff), NO background fill (flags 8
+//     -> `and al,0x80` false at 0x2fb52), glyph band at rowTop+2, CENTRED ON
+//     THE ANCHOR COLUMN x = X0+1+63 = 549 (F4c: the six witness names span
+//     43..90 px with centres 548.5/549/548.5/549/549.5/549 — REFUTES the
+//     left-aligned reading; the 0x2fb38 alignment branch reads stack-high
+//     halves, statically undecidable, so the witness IS the measurement).
+//   SELECTION: 0x4d6cc `test ecx,ecx / je 0x4d6dc` SKIPS the 0x5e940(0x96)
+//     fill unless the paint loop's ecx != 0; the loop sets ecx = -1 ONLY on
+//     the row index == [win+0x8cf] (0x32a81..0x32a97 setne/dec). [win+0x8cf]
+//     inits 0xffff (0x325d5/0x326fd/0x33135) and is written ONLY by the list
+//     click path 0x3326a — so the bar is a SOLID palette-0x96 row fill that
+//     appears ONLY AFTER A RAIL CLICK; a fresh-open screen shows none (F4a:
+//     zero 0x96 px in the GIZLIST rect across all twenty t253 screens; the
+//     corpus's only 0x96 region is the map RACES window 474,286-632,316).
+//     The port mirrors this with a separate rail cursor (designRailCursor,
+//     -1 = never clicked). WHY the vendor's pre-click fill never lands on
+//     screen stays an OPEN SEAM (F4b) — the bar is ported from the static
+//     law (0x96 over the row rect), not from a witness.
+inline constexpr int kGizListTop = 89;      // first-row TEXT top (rowTop+2)
+inline constexpr int kGizListRowTop = 87;   // first-row RECT top (Y0+1)
+inline constexpr int kGizListPitch = 64;    // [win+0x8c9]=0x40, init 0x4df95
 inline constexpr int kGizListX = 485;       // windows.txt GIZLIST X0
+inline constexpr int kGizTextDx = 63;       // icon/text anchor x offset (0x3f)
+inline constexpr int kGizIconDy = 45;       // icon anchor y offset (0x2d)
+inline constexpr int kGizSelBarPal = 0x96;  // selection bar palette (0x4d6ce)
+
+// THE ROW GEOMETRY LAW as one pure function (tSHIPYARD-4b F2/F3/F4c; pinned
+// test_shipdesignrail_tshipyard4b). Row r's RECT is [Y0+1 + r*pitch,
+// +pitch-1] (paint loop 0x32a48: first top = win.y0+1, next top = prev
+// bottom+1, bottom = top+pitch-1 clamped to Y1-1). Inside the row the vendor
+// paints at the ANCHOR COLUMN x = X0+1+0x3f (0x4d706 push 0x3f, added to the
+// paint struct's x0 at 0x5cb44): the ICON at anchor y = rowTop+0x2d plus the
+// record's signed bbox (0x4d704 push 0x2d + rec+8/+0xc), and the NAME CENTRED
+// on the same anchor column at y = rowTop+2 (0x4d710..0x4d740; the centring
+// is the WITNESS's, not the static path's — 0x2fb38's alignment branch reads
+// stack-high halves and is statically undecidable, while the six t253 names
+// span 43..90 px with centres 548.5..549.5 = anchor 549 +- half-width).
+struct GizRowGeom {
+    int rowTop;    // rect top
+    int anchorX;   // icon/text anchor column
+    int iconDy;    // icon anchor y = rowTop + iconDy (bbox added by caller)
+    int textY;     // name glyph-band top
+    int textX;     // name left x for a name of width textW (centred)
+};
+inline GizRowGeom gizRowGeom(int row, int textW) {
+    GizRowGeom g;
+    g.rowTop = kGizListRowTop + row * kGizListPitch;
+    g.anchorX = kGizListX + 1 + kGizTextDx;
+    g.iconDy = kGizIconDy;
+    g.textY = g.rowTop + 2;
+    g.textX = g.anchorX - textW / 2;
+    return g;
+}
 
 // Rows for tab `sendMessage` as gizmo indices (file order within the
 // category in file order — the t264 GIZLIST ORDER LAW, same table as

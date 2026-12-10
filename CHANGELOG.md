@@ -4,6 +4,16 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-10
+- The ship design screen's module list now looks like the original's: each row
+  shows the module's own picture (the module's sprite from gizmos.shp, centred
+  in the row's icon column) with its name centred under it in white, instead
+  of a grey name pushed to the left edge. Clicking a row now marks it the way
+  the original does — a solid bar across the whole row — and the mark follows
+  your click rather than the auto-picked first row, so a freshly opened design
+  screen shows no highlight until you pick one (switching category clears it,
+  as in the original).
+
 ## 2026-12-09
 - The ship design screen now shows how long the ship will take to build: the
   design name is followed by "(N Days)", counting the turns your build
