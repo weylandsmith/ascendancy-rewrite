@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-09T16:40
+updated: 2026-12-10T13:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,35 +237,41 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2-DETAIL — THE SYSTEM-SCREEN DETAIL-PANEL ITEM ART + GREY-STATE
-(named seams on the detail panel, no user report attached; chosen because it
-is MEASURABLE static-only, while every remaining shipyard residue needs a
-decision D40/D41 or a rig capture: the rail-bar positive witness and the
-readout draw position both need D41, the race-name prefix needs a species-
-roster ruling, the campaign save writer needs D40).
-  DO THIS, IN ORDER (static-only; no capture, no rig):
-  (1) The detail-panel item ART: walk the system-screen detail painter to
-      find where per-item icons come from (planitem.shp slot law? which lib
-      slot via the [0x6fd42+2i] loader table census — gizmos=28,
-      shipicon=35, listbox=36 verified identity in save 41.sav this
-      iteration; planitem is slot 30 in that census). Pin lib+record law.
-  (2) The GREY-STATE 0x39b6c: disassemble recursive-descent (the linear
-      objdump desyncs in this family); pin what makes a row grey (owner/
-      research gate?) and which pen/colour path the grey leg takes.
-  (3) The ROW PITCH of the detail list (which pitch constant, which window,
-      same idiom as the GIZLIST pitch 0x4df95 law from tSHIPYARD-4b).
-  (4) The ship-detail k11 frame witness — ONLY if it is answerable from
-      banked saves/screens; if it needs a fresh capture, record the named
-      seam and stop (no capture funding this iteration).
-  DO NOT: build a campaign save writer (D40 unanswered, DECISIONS.md:1163);
-  re-derive _wip_tSHIPYARD{1,2,3,4b,4c,5,6,6b}.md (hull-grid icon+ghost
-  CLOSED tSHIPYARD-4c — four-leg blit law 0x4e832..0x4e928, ghost = full-
-  opacity selected-gizmo sprite, hover frame = 8shipdes rec1, empty = black);
-  fund a capture.
+NEXT tSYS2LANES-5 — STAR-LANE RESIDUES: THE RED-FLAG CLEAR SITE (seam G3)
+AND msg-0x326's EFFECT (D43-4 thread, the only UNBLOCKED measurement work
+left: every other queue row below is blocked on a user decision D40/D41,
+a rig capture, or a future save bank; OQ-SYSSCR row stays open on these +
+S1 device faces + My^Items glyph + ship-detail k11 witness + the grey-row
+RENDERED appearance (law closed tSYS2-DETAIL-2, no grey-row witness exists)).
+  DO THIS, IN ORDER (static-only + banked saves; no capture, no rig):
+  (1) SEAM G3: the lane red-flag BYTE[lane+0x23] bit0 CLEAR site. Writer
+      0x247f7 (fn 0x2446c ship-in-lane sets |=1) is closed; find the clear
+      (search 0x23 byte writes on the lane record base — lane records are
+      stride-39 pool ds:0x16147, count ds:0x177d3=58, endpoint-star law
+      CLOSED tSYS2-SUN D43-4; the clear is likely turn-boundary, try the
+      turn-update family around 0x1bfa4 frame updater and the end-of-turn
+      evaluator near 0x24a34). Banked saves 41..60 give the census: which
+      lanes carry bit0 at turn N vs N+1 (56.sav has 8/58 set).
+  (2) msg-0x326 EFFECT on lane items (producer 0x1d60c kind-3 items from
+      the lane pointer table ds:0x43504+0x2c): tSYS2-LANES-4 left it unread
+      as "virtual dispatch" — the tSYS2-DETAIL-2 iteration CLOSED the
+      BatListWnd vtable-dispatch idiom (installer arms 0x1678a/0x168fa/
+      0x16aba/0x16c17 write [obj+0x8fa] painter slots via setters
+      0x33458/0x33460/0x33468/0x33470; dispatch 0x33293 call [esi+0x8fa]),
+      so the same message-dispatch walk now has a worked example; if 0x326
+      still needs live RAM, record the named seam and stop.
+  (3) SEAM L1 (port model): Lane has no flag word for lane+0x23 & 3 —
+      ONLY if (1) closes with a real clear law worth modelling; otherwise
+      leave the row open with the honest negative.
+  DO NOT: build a campaign save writer (D40, DECISIONS.md:1163); re-derive
+  tSYS2-DETAIL-2 / tSHIPYARD-4c / tSHIPYARD-6b / tSYS2-BG2 (all CLOSED,
+  LANDED blocks at top); fund a capture; chase the grey-row RENDERED
+  appearance (law closed, no witness exists in the 60-save bank — verified
+  this iteration: row interiors are pure black + text + sprite only).
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
 session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSYS2-DETAIL` — if gone, re-apply and commit
+`git show HEAD:docs/STATE.md | grep tSYS2LANES-5` — if gone, re-apply and commit
 again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -340,6 +346,67 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2-DETAIL-2 2026-12-10 (the system-screen detail-panel ITEM ART +
+GREY-STATE + ROW PITCH — CLOSED AT MEASUREMENT, ITEM ART PORTED. Zero
+capture; recursive-descent disasm (scripts/tSHIPYARD2_disasm.py) + the Vega
+II witness frame + banked-save RAM; docs/re/_wip_tSYS2DETAIL2{,_F2b,_F3,_F5}.md.
+(1) THE ROW PAINTER IS FOUND: the BatListWnd msg-handler 0x16741 has FOUR
+arms that each install a row painter through setter 0x33458 (writes
+[obj+0x8fa]) AND set the row pitch `mov word [list+0x8c9],0x54` = 84 px; the
+BUILD-SLOT arm 0x16aba installs fn 0x15428 and sets pitch 84 at 0x16ac0 —
+THE PITCH IS CLOSED FROM THE INSTALLER, not from the one-row witness (F13's
+seam). Dispatch 0x33293 `call [esi+0x8fa]` with ebx=row mode word
+[list+0xcb+8i], edx=row entry [list+0xc7+8i], ecx=-1 (0x33058 loop).
+(2) ITEM ART LAW (0x1543d..0x154d3): lib = cache slot WORD ds:0x6fd80 =
+loader slot 30 = data\planitem.shp; RECORD INDEX == THE PLANITEM ITEM ID
+(0x15484/0x154b4 `mov bl/al,[esi+1]` = entry byte 1 = the item id, straight
+as the blit record arg); CENTRED in the row rect by helper 0x2fed0 (content
+topleft = rect.xy + (rectWH-bboxWH)/2 sar-rounded, blit adds the record's
+SIGNED bbox back); row rect = (BatListWnd.x0+1, y0+1+84i, x1-1-x0-1, 84).
+WITNESS FIT: item 28 rec28 bbox(-34,-25,34,28) 69x54 -> content corner
+(518,158) = the measured Vega II ink x518..586 y158..210, EXACT-COLOUR FIT
+1.0000 vs runner-up 0.2175 (scripts/tSYS2D2_rowartfit.py, 39-record
+discriminator). PORTED: ui.cpp detail-row loop blits planitemLib rec==item
+at the centred anchor; pins test_detailart_tsys2detail2 (2 tests,
+MUTATION-CAUGHT 2/2 — dropping the bbox correction fails both); suite 895/0;
+CHANGELOG line added.
+(3) GREY-STATE 0x39b6c IS A 4-CASE ITEM PARAMETER TABLE, NOT AN AVAILABILITY
+TEST: 28->(45,7,1) 29->(45,7,3) 30->(90,8,3) 17->(200,0,2), others
+unwritten (unreachable — include gate 0x16b7c admits flag-4 items only);
+caller 0x16bd0 tests the SECOND out-param, so row mode 1 (grey) iff OUT_b !=
+0 AND the slot progress-seed high byte == 0 (Tractor Beam 17, b=0, NEVER
+grey; tPLN26 0x38b54 seeds WORD[cell+2] |= progress<<8).
+(4) GREY-LEG RENDERING (fn 0x15428 grey leg 0x15495..0x154ba/0x15559..):
+sprite via TINTED blit 0x5cf96 tint dword ds:0x48c33+0x700 (runtime value
+0xf000ca60->0xf000d160 in 20/20 banked saves, an allocator pointer — the
+tint STRUCTURE contents stay unread); selection bar 0x96 SKIPPED (0x15462
+tests mode==0); text ink is the SAME 0x13+4*T18[race] green as the normal
+leg; the grey leg ADDS string-table index 0 = "(depleted)". CORRECTION
+TRAIL (F5 supersedes F3's first draft): 0x21a20 is the GLOBAL STRING TABLE
+ACCESSOR (index in eax, table ptr [0x10ba8]+delta, bound [0x12e0c], assert
+0x2a428 file 0xa53 line 0x1ea on out-of-range; table read from save 60.sav
+runtime RAM: 0 '(depleted)' 1 '(insufficient power)' 2 'Unknown' 3 'Sun %s'
+4 'Planet %s' 5 newline-Owned-by 8 'Star Lane' 9 'Red Link' 12 'Extinct'),
+NOT a dim-ink mapper; 0x2fb38 is the TEXT DRAW ROUTINE (ecx=string,
+ebx=x-offset, flags &0x10/&1/&4 = right/centre/left, ink byte -> struct+0xf3).
+(5) NEGATIVE: no grey row exists in any banked save or capture (row
+interiors pure black + text + sprite), so the grey row's RENDERED look
+(strike-through? dim overlay? '(depleted)' placement) stays a NAMED SEAM —
+the grey LAW is closed, the look is not witnessed.
+NAMED SEAM (honest negative): the four installer painter immediates at file
+0x16799/0x16909/0x16ac9/0x16c26 are UNAPPLIED LE fixups in
+ascend_restored.bin (IMAGE-class fixups only, fixup_sites.tsv has no site
+there; the runtime image is not resident in the .sav Memory members —
+payload-code probe finds nothing), so the other three arms' painter
+identities 0x14bc0/0x15218/0x14bc0 rest on the disasm of the arm code
+around the dead immediates, and arm 3's 0x15218 is the least certain.
+scripts tSYS2D2_rowartfit/paintptr/greyingk/settercallers/vslothunt.
 
 LANDED tSHIPYARD-4c 2026-12-10 (D44 item 9's hull-grid PER-SLOT ICON + the
 hover GHOST — CLOSED AT MEASUREMENT AND PORTED. Zero capture; recursive-
@@ -983,89 +1050,3 @@ colour-paleness; a visual read of the same frame shows the spiral-galaxy
 picture where none was drawn before. Suite 865/0, gate green.
 docs/re/_wip_tSYS2BG2.md F1..F16.
 
-
-LANDED tSYS2-SHIPART 2026-12-09 (D44 ITEM 8 REPEAT REPORT CLOSED AT MEASUREMENT
-+ PORTED: THE RACE SHIP-LIB TABLE WORD[ds:0x6fd60] IS INDEXED BY OWNER, NOT BY
-SPECIES — THE PORT HAD ONE INDIRECTION TOO MANY, WHICH IS WHY THE tPLN2-3 FIX
-SHIPPED AND THE USER CORRECTLY REPORTED THE MISSILE-BASE ICON STILL THERE).
-  SITTING CHECK FIRST: live-timeline.jsonl is 11.2 GB and its mtime moves every
-  ~10 s (the rig re-banks 41..60.sav at turn 1086 continuously); watch.log shows
-  t=1086 SYSTEMS mine_any=26 unchanged across 02:03..02:05 = the SAME turn-1086
-  sitting every recent iteration has recorded, NOT new play. r1_t85g_sitting.py
-  correctly NOT run; the assignment stood.
-  STEP (1) OF THE ASSIGNMENT (did the fix ship?) = NEGATIVE, banked: git status
-  clean, `git merge-base --is-ancestor df35762e HEAD` TRUE (tPLN2-3 landed
-  2026-12-06 with a CHANGELOG line), and publish_public.sh builds from a fresh
-  clone of this repo, so the fix IS in what the user runs. The user was right
-  and our record ("CLOSED tPLN2-3") was wrong in a specific way.
-  STEP (2) FOUND IT, AND IT WAS THE KEY NOT THE LAW. The three ship-art sites
-  disagreed with each other about the index into the SAME vendor table:
-  ui.cpp:5367 (system-view ship row) indexed smshipLibs[OWNER] while ui.cpp:3845
-  (orbital slot) and ui.cpp:4032 (planet build-list row) indexed
-  smshipLibs[SPECNUM]. THE ARBITRATION (scripts/tSYS2SHIPART_owner_arbiter.py,
-  642 banked saves across TWO game lineages, joining the slot table to the
-  shape-cache registry names ctx ds:0x9f10c+0x7d0+id*0x32 and to the roster rows
-  ds:0x12e16=STATE+6 stride 0x1ee [row+0]=owner [row+1]=specnum):
-    lineage A roster owner->spec [19, 2, 11, 0, 9] (622 saves) slots =
-      smship19/02/11/00/09; lineage B roster [20, 4, 18, 0, 9] (20 saves) slots
-      = smship20/04/18/00/09. THE SLOT CONTENT FOLLOWS THE ROSTER.
-    TEST-A owner law name(slot[r]) == smship{roster[r]}: yes 10 no 0.
-    TEST-B specnum law name(slot[s]) == smship{s}: yes 0 no 10.
-  => OWNER-INDEX CONFIRMED, SPECNUM REFUTED. kShipShapeFile (19,2,11,0,9,5,6)
-  is NOT a vendor permutation — it is lineage A's roster baked into the port as
-  a constant, and the port then indexed that constant by SPECIES: a double
-  indirection. THE USER'S OWN GAME IS THE WITNESS: work/r1/playcap/save (39
-  saves, turn 1086) has roster [19,2,11,0,9], so the player is owner 0 with
-  SPECIES 19, the orbital arm computed smshipLibs[19] on a 7-ELEMENT array, the
-  `spec < 7` guard (ui.cpp shipLibOk) failed, the ship arm was skipped and the
-  slot fell through to the ITEM arm = planitem record 23 = the Orbital Missile
-  Base icon. 14 of 21 species have specnum >= 7, so most new games hit it.
-  WHY tPLN2-3 COULD NOT SEE THIS (the general lesson, banked): its 169/169
-  corpus is ONE lineage whose player is owner 0 AND species 19, where owner- and
-  species-indexed lookups resolve to the same file (smship19) — a
-  single-lineage witness cannot arbitrate an index law whose two candidate keys
-  coincide in that lineage. Arbitration needed saves from >=2 rosters; two exist
-  under work/r1/bank-*.
-  PORT: the lib array is now LOADED owner-keyed (ui.cpp ~:578 smshipLibs[i] =
-  smship{roster[i]}.shp from Campaign::speciesRoster(), kShipShapeFile demoted to
-  the no-roster fallback and re-documented as the corpus roster), and all three
-  sites index by OWNER (orbital arm shipOwner = orbs[i].owner directly ~:3850;
-  ghost arm planetOwner = camp.starOwner(planetStar) ~:3893; build-list row
-  rowOwner ~:4040; the dead specnumOfRow local is gone). planetview
-  shipShapeFileNum(item, OWNER, const Campaign*) returns roster[owner].
-  PINS: rewrite/tests/test_rowart_tpf4.cpp REWRITTEN (the old pin PINNED THE
-  REFUTED specnum law — leaving it green would have pinned the bug) + a
-  BEHAVIOURAL pin ship_shape_uses_the_live_roster_tsys2shipart that builds real
-  campaigns and asserts shipShapeFileNum(owner) == that campaign's own
-  roster[owner] with a non-vacuity check (discriminating > 0). SUITE 863/0
-  (was 857/0). MUTATION 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh, md5-verified
-  restore): M1 orbital arm re-keyed to specnum -> wiring pin fails; M2 load back
-  to the baked constant -> wiring pin fails; M3 shipShapeFileNum ignores the
-  roster -> 30 behavioural failures.
-  MUTATION-HARNESS PITFALLS BANKED (both cost a false "SURVIVED" on the first
-  run): (a) grep -q "0 failed" matches INSIDE "30 failed" — the harness must
-  anchor the summary line ('^[0-9]+ tests, [0-9]+ skipped, 0 failed$'); (b) a
-  pin that greps an ANCHOR STRING survives any mutation that keeps the string
-  and changes the expression around it — pin the exact expression
-  ("shipIdx >= 0 ? orbs[size_t(shipIdx)].owner : -1") or go behavioural.
-  MEASUREMENT PITFALLS BANKED: (1) the shape-cache registry names are WINDOWS
-  paths ("data\smship19.shp") and os.path.basename does NOT split backslashes on
-  Linux — the first arbiter run scored the CORRECT law 0/10; split on both
-  separators. (2) The roster row base is ds:0x12e16 (STATE+6), NOT STATE+7;
-  reading STATE+0x1ee*r+7 gives the ability byte and produced an impossible
-  duplicate-species "roster" [4,14,14,14] (the roster law forbids duplicates —
-  that impossibility should have been the tell). (3) scripts/tPF4_jt_and_registry.py
-  is BROKEN as committed (NameError: `base` undefined at line 112) — its 60/60
-  numbers came from an earlier working copy; do not cite it as runnable, use
-  scripts/tSYS2SHIPART_owner_arbiter.py for registry joins.
-  LEFT OPEN (honest residue, recorded in OQ-PLNSCR item 3): (a) the orbitCell
-  KEY seam the assignment also hypothesised is REAL in code but was NOT the
-  cause of this report — orbitalShipForCell keys on ShipInTransit::orbitCell,
-  stamped ONLY at build completion (campaign.cpp:1879 is the sole orbiters_
-  producer), so an orbiter arriving by capture/refit/scenario-start would have
-  orbitCell -1 and still fall through to planitem 23; unmeasured, and the user's
-  roster already explains their symptom. (b) BYTE[ship+0xaa] hull-class record
-  index is unverified for NON-HUMAN hulls (the tPLN2-3 corpus was single-lineage
-  player ships). (c) docs/re/_wip_tPF4.md P6 and _wip_tPLN2-3.md T1/T2 still
-  carry the superseded "specnum"/"PERMUTATION" wording — annotated as corrected
-  in place, not rewritten.

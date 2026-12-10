@@ -5604,6 +5604,43 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         for (int it : ps.items) {
                             const auto* pi = camp.planetItem(it);
                             if (!pi || (pi->flags & 4) == 0) continue;
+                            // tSYS2-DETAIL-2 ITEM ART LAW (fn 0x15428
+                            // 0x1543d..0x154d3, docs/re/_wip_tSYS2DETAIL2_F3/
+                            // F5): lib = planitem.shp, RECORD == ITEM ID
+                            // (0x154b4 `mov al,[esi+1]` = the planitem index
+                            // straight as the record arg), CENTRED in the row
+                            // rect by the 0x2fed0 helper: content-topleft =
+                            // rect.x0 + (rectW - bboxW)/2, rect.y0 +
+                            // (rectH - bboxH)/2 (sar-rounded), then the blit
+                            // adds the record's signed bbox offset back
+                            // (blitShape anchor law) — so the ANCHOR passed
+                            // is (cx - rec.left, cy - rec.top). Row rect =
+                            // (BatListWnd.x0+1, y0+1+84*i) x
+                            // ((x1-1)-(x0+1)) x 84; pitch 84 = installer
+                            // `mov word [list+0x8c9],0x54` @0x16ac0.
+                            // WITNESS (Vega II, dbg-tSYSSCR9eA-a1 13_row_
+                            // after.png): item 28 rec28 bbox(-34,-25,34,28)
+                            // 69x54 -> content (518,158), measured ink
+                            // 518..586 x 158..210, exact-colour fit 1.0000
+                            // vs runner-up 0.2175 (scripts/
+                            // tSYS2D2_rowartfit.py). GREY rows (tinted blit
+                            // 0x5cf96 + "(depleted)" string-table index 0,
+                            // SAME green ink) need a per-cell payload model
+                            // the port lacks — named seam, port rows are
+                            // always built/full.
+                            if (planitemLib.count() == 40) {
+                                const auto& sr = planitemLib.record(it);
+                                constexpr int kRowRectX = kBatListWnd.x0 + 1;
+                                constexpr int kRowRectW =
+                                    (kBatListWnd.x1 - 1) - kRowRectX;
+                                const int cx = kRowRectX +
+                                    (kRowRectW - int(sr.width)) / 2;
+                                const int cy = kBatListWnd.y0 + 1 +
+                                               84 * drow +
+                                               (84 - int(sr.height)) / 2;
+                                blitShape(ren, planitemLib, it,
+                                          cx - sr.left, cy - sr.top);
+                            }
                             txt.draw(ren, 481, 145 + 84 * drow, pi->name,
                                      false, kSysNameGreen);
                             ++drow;

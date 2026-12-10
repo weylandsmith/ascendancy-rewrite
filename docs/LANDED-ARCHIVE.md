@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -58,6 +59,93 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2-SHIPART 2026-12-09 (D44 ITEM 8 REPEAT REPORT CLOSED AT MEASUREMENT
++ PORTED: THE RACE SHIP-LIB TABLE WORD[ds:0x6fd60] IS INDEXED BY OWNER, NOT BY
+SPECIES — THE PORT HAD ONE INDIRECTION TOO MANY, WHICH IS WHY THE tPLN2-3 FIX
+SHIPPED AND THE USER CORRECTLY REPORTED THE MISSILE-BASE ICON STILL THERE).
+  SITTING CHECK FIRST: live-timeline.jsonl is 11.2 GB and its mtime moves every
+  ~10 s (the rig re-banks 41..60.sav at turn 1086 continuously); watch.log shows
+  t=1086 SYSTEMS mine_any=26 unchanged across 02:03..02:05 = the SAME turn-1086
+  sitting every recent iteration has recorded, NOT new play. r1_t85g_sitting.py
+  correctly NOT run; the assignment stood.
+  STEP (1) OF THE ASSIGNMENT (did the fix ship?) = NEGATIVE, banked: git status
+  clean, `git merge-base --is-ancestor df35762e HEAD` TRUE (tPLN2-3 landed
+  2026-12-06 with a CHANGELOG line), and publish_public.sh builds from a fresh
+  clone of this repo, so the fix IS in what the user runs. The user was right
+  and our record ("CLOSED tPLN2-3") was wrong in a specific way.
+  STEP (2) FOUND IT, AND IT WAS THE KEY NOT THE LAW. The three ship-art sites
+  disagreed with each other about the index into the SAME vendor table:
+  ui.cpp:5367 (system-view ship row) indexed smshipLibs[OWNER] while ui.cpp:3845
+  (orbital slot) and ui.cpp:4032 (planet build-list row) indexed
+  smshipLibs[SPECNUM]. THE ARBITRATION (scripts/tSYS2SHIPART_owner_arbiter.py,
+  642 banked saves across TWO game lineages, joining the slot table to the
+  shape-cache registry names ctx ds:0x9f10c+0x7d0+id*0x32 and to the roster rows
+  ds:0x12e16=STATE+6 stride 0x1ee [row+0]=owner [row+1]=specnum):
+    lineage A roster owner->spec [19, 2, 11, 0, 9] (622 saves) slots =
+      smship19/02/11/00/09; lineage B roster [20, 4, 18, 0, 9] (20 saves) slots
+      = smship20/04/18/00/09. THE SLOT CONTENT FOLLOWS THE ROSTER.
+    TEST-A owner law name(slot[r]) == smship{roster[r]}: yes 10 no 0.
+    TEST-B specnum law name(slot[s]) == smship{s}: yes 0 no 10.
+  => OWNER-INDEX CONFIRMED, SPECNUM REFUTED. kShipShapeFile (19,2,11,0,9,5,6)
+  is NOT a vendor permutation — it is lineage A's roster baked into the port as
+  a constant, and the port then indexed that constant by SPECIES: a double
+  indirection. THE USER'S OWN GAME IS THE WITNESS: work/r1/playcap/save (39
+  saves, turn 1086) has roster [19,2,11,0,9], so the player is owner 0 with
+  SPECIES 19, the orbital arm computed smshipLibs[19] on a 7-ELEMENT array, the
+  `spec < 7` guard (ui.cpp shipLibOk) failed, the ship arm was skipped and the
+  slot fell through to the ITEM arm = planitem record 23 = the Orbital Missile
+  Base icon. 14 of 21 species have specnum >= 7, so most new games hit it.
+  WHY tPLN2-3 COULD NOT SEE THIS (the general lesson, banked): its 169/169
+  corpus is ONE lineage whose player is owner 0 AND species 19, where owner- and
+  species-indexed lookups resolve to the same file (smship19) — a
+  single-lineage witness cannot arbitrate an index law whose two candidate keys
+  coincide in that lineage. Arbitration needed saves from >=2 rosters; two exist
+  under work/r1/bank-*.
+  PORT: the lib array is now LOADED owner-keyed (ui.cpp ~:578 smshipLibs[i] =
+  smship{roster[i]}.shp from Campaign::speciesRoster(), kShipShapeFile demoted to
+  the no-roster fallback and re-documented as the corpus roster), and all three
+  sites index by OWNER (orbital arm shipOwner = orbs[i].owner directly ~:3850;
+  ghost arm planetOwner = camp.starOwner(planetStar) ~:3893; build-list row
+  rowOwner ~:4040; the dead specnumOfRow local is gone). planetview
+  shipShapeFileNum(item, OWNER, const Campaign*) returns roster[owner].
+  PINS: rewrite/tests/test_rowart_tpf4.cpp REWRITTEN (the old pin PINNED THE
+  REFUTED specnum law — leaving it green would have pinned the bug) + a
+  BEHAVIOURAL pin ship_shape_uses_the_live_roster_tsys2shipart that builds real
+  campaigns and asserts shipShapeFileNum(owner) == that campaign's own
+  roster[owner] with a non-vacuity check (discriminating > 0). SUITE 863/0
+  (was 857/0). MUTATION 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh, md5-verified
+  restore): M1 orbital arm re-keyed to specnum -> wiring pin fails; M2 load back
+  to the baked constant -> wiring pin fails; M3 shipShapeFileNum ignores the
+  roster -> 30 behavioural failures.
+  MUTATION-HARNESS PITFALLS BANKED (both cost a false "SURVIVED" on the first
+  run): (a) grep -q "0 failed" matches INSIDE "30 failed" — the harness must
+  anchor the summary line ('^[0-9]+ tests, [0-9]+ skipped, 0 failed$'); (b) a
+  pin that greps an ANCHOR STRING survives any mutation that keeps the string
+  and changes the expression around it — pin the exact expression
+  ("shipIdx >= 0 ? orbs[size_t(shipIdx)].owner : -1") or go behavioural.
+  MEASUREMENT PITFALLS BANKED: (1) the shape-cache registry names are WINDOWS
+  paths ("data\smship19.shp") and os.path.basename does NOT split backslashes on
+  Linux — the first arbiter run scored the CORRECT law 0/10; split on both
+  separators. (2) The roster row base is ds:0x12e16 (STATE+6), NOT STATE+7;
+  reading STATE+0x1ee*r+7 gives the ability byte and produced an impossible
+  duplicate-species "roster" [4,14,14,14] (the roster law forbids duplicates —
+  that impossibility should have been the tell). (3) scripts/tPF4_jt_and_registry.py
+  is BROKEN as committed (NameError: `base` undefined at line 112) — its 60/60
+  numbers came from an earlier working copy; do not cite it as runnable, use
+  scripts/tSYS2SHIPART_owner_arbiter.py for registry joins.
+  LEFT OPEN (honest residue, recorded in OQ-PLNSCR item 3): (a) the orbitCell
+  KEY seam the assignment also hypothesised is REAL in code but was NOT the
+  cause of this report — orbitalShipForCell keys on ShipInTransit::orbitCell,
+  stamped ONLY at build completion (campaign.cpp:1879 is the sole orbiters_
+  producer), so an orbiter arriving by capture/refit/scenario-start would have
+  orbitCell -1 and still fall through to planitem 23; unmeasured, and the user's
+  roster already explains their symptom. (b) BYTE[ship+0xaa] hull-class record
+  index is unverified for NON-HUMAN hulls (the tPLN2-3 corpus was single-lineage
+  player ships). (c) docs/re/_wip_tPF4.md P6 and _wip_tPLN2-3.md T1/T2 still
+  carry the superseded "specnum"/"PERMUTATION" wording — annotated as corrected
+  in place, not rewritten.
 
 LANDED tSYS2-ROWCLICK 2026-12-09 (D44 ITEM 6 CLOSED AT MEASUREMENT + PORTED:
 DETAIL-MODE BUTTON SUPPRESSION IS PARENT-BOUNDED, NOT WHOLE-RAIL — THE

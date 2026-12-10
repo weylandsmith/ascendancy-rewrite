@@ -5,6 +5,9 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-10
+- The system view's planet detail list now draws each orbital item's sprite
+  next to its name, centred in the row like the original (the item picture
+  from planitem.shp was missing; rows were text-only).
 - The ship design screen's hull grid now draws real art: each filled slot
   shows its module's sprite (gizmos.shp, centred on the slot like the
   original's paint routine), hovering a slot with a module selected shows
