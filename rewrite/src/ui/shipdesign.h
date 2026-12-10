@@ -328,6 +328,47 @@ inline Pt hullGridCellCentre(int hullClass, int row, int bit) {
     return Pt{0x193 + 36 * (l + bit - row), 0xa6 + 18 * (l + bit + row)};
 }
 
+// THE HULL-GRID CELL SPRITE LAW (tSHIPYARD-4c, docs/re/_wip_tSHIPYARD4c.md
+// F1..F8, measured from the SHIPDESSCREEN paint 0x4e6f8's cell loop
+// 0x4e7cd..0x4e93b by recursive descent). Every VALID cell of the hull
+// silhouette blits a sprite at the cell centre (hullGridCellCentre) plus the
+// record's signed bbox (the 0x5caac anchor law — same idiom the rail icon
+// uses, tSHIPYARD-4b); the cell's sprite comes from ONE of four legs:
+//   GHOST    hover cell (designHoverCell == ordinal, the [0x89524] analogue)
+//            AND a gizmo selected -> the SELECTED gizmo's own gizmos.shp
+//            sprite at full opacity (0x4e841: record = [win+0xbb], lib =
+//            gizmos slot [0x6fd7c]; NO translucency arg exists in the
+//            0x5caac call shape — the ghost is the plain sprite, and it
+//            REPLACES the occupant icon on that cell, the legs being the
+//            two branches of the same cmp at 0x4e83c).
+//   HOVERFRAME hover cell, NO selection -> 8shipdes.shp record 1 (0x4e886:
+//            record 1, lib = [win+0x18] = the window's own SHAPEFILE =
+//            DATA\8SHIPDES.SHP per the 0x57cdc ctor writer + windows.txt);
+//            rec1 is the only tall record, bbox (-36,-18)..(37,18) = 74x37
+//            CENTRED.
+//   OCCUPIED slot gizmo != 0xff -> gizmos.shp record == gizmo id (0x4e8b2:
+//            gate byte [slot+3] == the design record's rec+0xab+7*e byte,
+//            the tSHIPYARD-5 slot byte; ids >= 0x4c trip assert 0x27fd).
+//   EMPTY    slot == 0xff -> the vendor blits 8shipdes.shp rec0 (0x4e903),
+//            whose k==0 header has NO bbox in the file (the shp.md k==0 dims
+//            law puts (37,18) where 0x5caac reads the bbox quad — a
+//            loader-synthesised runtime header, NAMED SEAM, unported). The
+//            t253 witness shows empty cells PURE BLACK (design2_defenses
+//            hull-0 cells 1/2: 0/289 non-black px in a 17x17 patch), so the
+//            port draws NOTHING — the measured witness, not a stub.
+enum class HullCellSprite { Ghost, HoverFrame, Occupied, Empty };
+inline HullCellSprite hullCellSprite(int slotGizmo, bool isHoverCell,
+                                     bool gizmoSelected) {
+    if (isHoverCell)
+        return gizmoSelected ? HullCellSprite::Ghost
+                             : HullCellSprite::HoverFrame;
+    return slotGizmo == kHullSlotEmpty ? HullCellSprite::Empty
+                                       : HullCellSprite::Occupied;
+}
+// The hover-frame record inside the window's own shapefile (8shipdes.shp
+// rec1; 0x4e886 pushes record 1 with lib [win+0x18]).
+inline constexpr int kHullHoverFrameRec = 1;
+
 // THE PICK 0x4d748 verbatim: screen point -> cell ordinal, or -1. Signed
 // truncating division exactly as the two idiv pairs do it. `outRow/outBit`
 // optional (the paint needs them to draw; the place path needs only the

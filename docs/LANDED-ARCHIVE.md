@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -56,6 +57,98 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2-ROWCLICK 2026-12-09 (D44 ITEM 6 CLOSED AT MEASUREMENT + PORTED:
+DETAIL-MODE BUTTON SUPPRESSION IS PARENT-BOUNDED, NOT WHOLE-RAIL — THE
+windows.txt PARENT FIELD IS THE LAW AND THE y BOUNDARY IS ONLY ITS CONSEQUENCE;
+THE VENDOR'S ROW CLICK CHANGES ZERO PIXELS BELOW y=395).
+  SITTING CHECK FIRST: live-timeline.jsonl mtime 01:13 with tail turn 1086 — the
+  same turn-1086 sitting every recent iteration has already recorded (STATE's
+  tSYS2LANES-4 block: "8439 rows, ALL turn 1086, ZERO USER: lines"). The rig is
+  idle re-banking, not new play; r1_t85g_sitting.py correctly NOT run and the
+  assignment stood. NOTE the timeline is now 11.2 GB (it was 200 MB when that
+  block was written) — read tails with `tail -c`, never whole.
+  ADOPTED PRIOR SESSION'S UNCOMMITTED WORK: rewrite/src/ui/ui.cpp carried an
+  uncommitted gate `if (sysDetail && kSysCtl[i].rect.y1 < 200) continue;` plus
+  a half-written docs/re/_wip_tSYS2ROWCLICK.md (F1..F6, F6 an empty plan). Both
+  adopted and finished: the y<200 threshold was RIGHT BY COINCIDENCE and is
+  replaced by the measured cause (below); F6 was executed, not just planned.
+  (1) DEFECT REPRODUCED LIVE (scripts/tSYS2ROWCLICK_witness.sh, /tmp/trowclick):
+  RESUME -> home star Amoroso -> system view -> row-0 click (543,180). The port
+  LOGS the selection ("ui sysview row 0 select planet (marker)") so the click
+  landed, but the rail before->after diff spans y1..472: y403..433 loses 3844 px
+  and y442..472 loses 3131 px, all to the (16,16,24) backdrop.
+  (2) THE VENDOR DOES NOT BLANK THEM (banked witness pair
+  work/r1/dbg-tSYSSCR9gA-a1-20261203-021902/79_crell_after.png ->
+  81_row_after.png, a real vendor row click on Crell II; per-band changed px
+  over x466..639, re-measured this iteration): hdr 0-49 6146 | row1 55-85 5194 |
+  row2 103-133 4885 | list 142-394 16286 | gap 395-402 0 | row4 403-433 0 |
+  row5 442-472 0. Non-bg px over y395..473: 13746 BEFORE == 13746 AFTER (the
+  port's was 13746 -> 6771). STRUCTURAL CAUSE: fn 0x16420's mode!=0 detail
+  repaint covers body rect {466,0,639,94} + the k19 frame record 174x141 at
+  (466,0) (docs/re/_wip_tSYS2DETAIL.md F6/F13) — it cannot reach y>=403.
+  (3) THE LAW IS THE PARENT WINDOW, NOT A y THRESHOLD (the strongest result of
+  the iteration). Re-reading extracted/ascend00/windows.txt ln 1193..1420
+  record-by-record, the 17 state-16 console records split EXACTLY along the
+  measured boundary by PARENT: PARENT BatModeWnd (the FIELD window, rect
+  7,7-465,472) owns TOGGRID 557,403-587,433 / BATROTLEFT 479,403-493,433 /
+  BATROTRIGHT 494,403-509,433 / BATZOOMIN 518,403-548,418 / BATZOOMOUT
+  518,419-548,433 / TOGELEV 596,403-626,433 / RECENTER 596,442-626,472 /
+  ABANDON 479,442-548,472 (8 records, every one y0>=403); PARENT BatControlWnd
+  (the rail window whose FRAME the detail repaint replaces, its own rect
+  0,0-0,0 parent-only) owns Pass 479,55-522,85 / Repeat 531,55-574,85 / Auto
+  583,55-626,85 / My^Items 479,103-548,133 / Other^Items 557,103-626,133 /
+  W 479,103-509,133 / S 518,103-548,133 / Z 557,103-587,133 / I 596,103-626,133
+  (9 records, every one y1<=133). A y cut works numerically but encodes the
+  symptom; the parent encodes the cause, so the port now carries the parent.
+  (4) PORT: ui/sysview.h gains SysCtlParent + a verbatim `parent` field on
+  SysCtlControl + sysCtlSuppressedInDetail() carrying the law and its numbers;
+  ui/sysview.cpp kSysCtl[] carries the 17 windows.txt PARENT values; ui.cpp's
+  button-face loop gates on the PARENT predicate instead of the whole-rail
+  `!sysDetail` loop condition that caused the defect. PINS
+  rewrite/tests/test_rowclick_tsys2rowclick.cpp x4 (table-vs-hand parent table;
+  the partition law incl. the 8/9 census and the y-band corollary; a
+  windows.txt-PARSING pin that for each of the 17 records requires a record
+  with that NAME + that PARENT + that rect, recurrence-tolerant since NAME W
+  also exists under WMGRDEBUG; a wiring pin that the parent predicate is in
+  ui.cpp AND the whole-rail gate is gone). MUTATION PROOF 2/2 CAUGHT with
+  md5-verified restore: predicate -> `return true` (the defect) = 17 failed
+  checks over 3 tests; the original `for (i = 0; !sysDetail && ...)` gate
+  restored = the wiring pin fails BOTH arms. Suite 861/0 (was 857/0), zero
+  warnings. LIVE WITNESS PASS (/tmp/trowclick4): console bands 0 changed px and
+  5394->5394 face px each = the vendor's numbers; the upper-rail detail laws
+  STILL fire (row1 5220 vs vendor 5194, row2 4881 vs 4885 — the fix did not
+  re-expose the faces it should suppress); and clicking BATROTLEFT after the
+  row click moves the camera ("ui sysview cam yaw 0.00" -> "0.03"), which is
+  the user's "navigates nowhere" made to work again.
+  (5) THE OTHER HALF OF THE USER'S REPORT IS EXPLAINED, NOT SEPARATE: the
+  row-click SELECT law was already ported at tSYS2-A and is witnessed firing
+  (the log line above). "Navigates nowhere" was the console going invisible
+  under the user's cursor, not a dead hit target. sysCtlFor is evaluated before
+  sysRowHit and is not gated by sysSelRow, so the buttons were live but unseen.
+  (6) HONEST RESIDUE, LEFT OPEN (docs/re/_wip_tSYS2ROWCLICK.md F8): the port's
+  detail-mode HEADER and LIST are SPARSER than the vendor's after a row click —
+  non-black px y0..49 port 2912 vs vendor 5654, y55..85 port 835 vs 3071 (same
+  bboxes x466..639), list changed px 1605 vs 16286. Both sides remove the
+  faces; what the vendor PAINTS BACK (detail body disc + emblem + object name,
+  and build-slot row ART) is what the port lacks. That is the PRE-EXISTING
+  tSYS2-DETAIL named-seam set (detail-row item art, the 0x39b6c grey state, the
+  emblem-box owner ramp, detail row pitch) — not a regression from this fix and
+  not part of item 6. OQ-SYSSCR stays OPEN on it.
+  (7) HARNESS NOTES FOR THE NEXT SESSION: (a) the prior session's witness
+  script lived only in /tmp (rowclick_repro.sh) — it is now
+  scripts/tSYS2ROWCLICK_witness.sh with the three assertions IN it, so the next
+  rail change is re-witnessable; keep witness scripts in scripts/, not /tmp.
+  (b) the witness compares a live port screenshot against a BANKED vendor
+  screenshot by per-band changed-pixel counts over x466..639 — that method
+  transfers to any rail change and needs no Ghidra. (c) a second hermes session
+  is still live on this repo (it ran the gate at 01:09-01:11 while this session
+  was mid-edit); STATE.md + commit in the same breath, then verify with
+  `git show HEAD:docs/STATE.md`. (d) STATE.md held 10 blocks before this
+  landing -> 11 -> rotate_landed.py --keep 10 + verify_rotation.py against
+  /tmp/STATE.pre-tSYS2ROWCLICK.md; the 6 duplicated pointer-banner lines in the
+  pre-region (a prior rotation artifact) were collapsed to one.
 
 LANDED tSYS2LANES-4 2026-12-08 (D44 ITEM 5 ART HALF CLOSED AT MEASUREMENT AND
 PORTED: THE SYSTEM-VIEW LANE MARKER IS lanes.shp REC 0 AT scale16 16100 ON THE

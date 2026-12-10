@@ -1680,6 +1680,49 @@ designStatBarCells + ui.cpp paint (shipiconLib recs 7..11 at
 THE BAR-ART SEAM THIS ROW CALLED OPEN IS CLOSED. ROW STAYS OPEN
 (strict-close): arg1's race-name roster, the readout draw position (D41),
 the per-slot icon, the ghost paint, the campaign writer.
+tSHIPYARD-4c NOTE 2026-12-10 (zero capture; recursive-descent walk of paint
+0x4e6f8's cell loop 0x4e7cd..0x4e93b + the t253 witness; docs/re/
+_wip_tSHIPYARD4c.md F1..F8) — THE PER-SLOT HULL-GRID ICON AND THE GHOST
+PAINT ARE MEASURED AND PORTED. FOUR LEGS into ONE blit (fetch 0x1fc34(cache
+0x9f10c, slot) + blit 0x5caac(struct 0x4850c, lib, record, x=esi, y=edi);
+0x5caac adds struct x0/y0 then the record bbox rec+8/+c/+10/+14; NO
+translucency/remap arg EXISTS in the call shape — the GHOST IS THE PLAIN
+FULL-OPACITY SPRITE): (A) GHOST gate [0x89524]>=0 && ==cell ordinal && byte
+[win+0xbb]!=0xff -> record [win+0xbb] (the selected gizmo, dword [win+0xb8]
+sar 24 — same field tSHIPYARD-3 F9 pinned) lib gizmos.shp slot [0x6fd7c];
+the ghost REPLACES the occupant (legs A/C are the two branches of cmp
+0x4e83c). (B) hover with NO selection (0x4e886) -> record 1 of lib [win+
+0x18] = the window's own SHAPEFILE (writer 0x57cdc mov ax,[manifest+0x30ea]
+-> [win+0x18]; SHIPDESSCREEN SHAPEFILE = DATA\8SHIPDES.SHP, residency slot
+49; rec1 bbox (-36,-18)..(37,18) = 74x37 centred = THE HOVER FRAME).
+(C) OCCUPIED (0x4e8b2): slot=[[win+0xab]+0xab]+7e, gate byte [slot+3] (the
+tSHIPYARD-5 slot byte), record = that gizmo id (ids >=0x4c trip assert
+0x27fd; gizmos.shp count 76 == ids 0..75), lib gizmos.shp — SAME lib and
+record law as the rail icon (tSHIPYARD-4b). (D) EMPTY (0x4e903): record 0
+of [win+0x18] (8shipdes rec0) — rec0's FILE header has no bbox quad (the
+shp.md k==0 dims law puts (37,18) where 0x5caac reads the bbox; loader-
+synthesised runtime header, NAMED SEAM unported); the t253 witness shows
+empty cells PURE BLACK (hull-0 cells 1/2: 0/289 non-black px in a 17x17
+patch at the measured centres), so the port draws NOTHING. Anchor = the
+cell centre (the tSHIPYARD-3 55/55 pick-vs-paint centre); the per-cell
+advance edi+=0x12/esi+=0x24 (0x4e872/0x4e876) and the ordinal e=7c+k
+(0x4e818 imul 7) re-confirmed inside the paint itself. Witness cross-check:
+occupied cell 0 (403,166) ink x 363..437 y 133..206 contains the predicted
+gizmo-icon span x 369..437 y 132..181 (gizmos rec1 bbox -34,-34,34,15) —
+consistent, not pixel-clean (backdrop overlaps the patch). PORT: ui.cpp
+hull-grid block now blits occupied = gizmoLib rec gid, ghost = gizmoLib rec
+designSelGizmo (full opacity), hover-no-selection = shipdesLib rec 1, empty
+= nothing; the grey 5x5 box and "gNN" text stand-ins are DELETED. Pure-law
+helper ui/shipdesign.h hullCellSprite + kHullHoverFrameRec; pins
+test_hullgrid_spritelaw_tshipyard4c (3 tests; mutating Ghost->HoverFrame
+CAUGHT 4 CHECKs), suite 893/0. HONEST NEGATIVES: no POSITIVE witness of the
+ghost itself exists in the t253 corpus (all captures are fresh-open, hover
+cell -1; a post-hover capture needs the rig, D41) — the ghost leg is
+static-law only; the [win+0x18]=49 identity is INFERRED (measured writer +
+manifest SHAPEFILE + residency census, no live window-object read). ROW
+STAYS OPEN (strict-close): arg1's race-name roster, the readout draw
+position (D41), the slot stride bytes 1..6, designSlots serialisation, the
+rec0 empty-cell runtime header seam, the campaign writer.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

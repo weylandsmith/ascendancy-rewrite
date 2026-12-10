@@ -237,41 +237,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSHIPYARD-4c — THE HULL-GRID PER-SLOT GIZMO ICON AND THE GHOST PAINT
-(the last two named seams on the design screen with no user report attached;
-chosen over the race-name prefix half because it is MEASURABLE static-only
-while the roster half needs a model decision D40/D41 has not given).
-tSHIPYARD-4b closed the RAIL icon (gizmos.shp record == gizmo id, lib slot
-WORD [0x6fd7c] == 28, anchor (x0+0x3f, rowTop+0x2d) + record bbox). The
-per-SLOT icon (module art inside the hull grid cell) and the hover GHOST are
-drawn by the SHIPDESSCREEN paint 0x4e6f8 itself — start at 0x4e84e (the ghost
-blit tSHIPYARD-4b already spotted uses the same 0x1fc34 lib-fetch idiom) and
-walk outward 0x4e7e4/0x4e7ed (the hull-cell centres, already ported as the
-text stand-in in ui.cpp "THE HULL GRID").
+NEXT tSYS2-DETAIL — THE SYSTEM-SCREEN DETAIL-PANEL ITEM ART + GREY-STATE
+(named seams on the detail panel, no user report attached; chosen because it
+is MEASURABLE static-only, while every remaining shipyard residue needs a
+decision D40/D41 or a rig capture: the rail-bar positive witness and the
+readout draw position both need D41, the race-name prefix needs a species-
+roster ruling, the campaign save writer needs D40).
   DO THIS, IN ORDER (static-only; no capture, no rig):
-  (1) Disassemble the hull-cell paint block of 0x4e6f8 (recursive descent,
-      scripts/tSHIPYARD2_disasm.py RANGE="0x4e700 0x4e9a0" — LINEAR objdump
-      DESYNCS in this family). Pin: which lib slot the per-slot icon comes
-      from (0x1fc34(slot, gizmo-id)?), the per-cell ANCHOR law (the ported
-      cell centres 0x4e7e4/0x4e7ed +0x12/+0x24 advance), and the bbox add.
-  (2) The GHOST (0x4e84e): what selects the drawn gizmo id (selected-slot
-      local vs hover local), whether a translucency/colour-remap arg differs
-      from the solid per-slot blit, and WHEN it paints (selected-cell gate).
-  (3) Census the per-slot icon record against gizmos.shp (slot WORD table
-      [0x6fd7c] method from tSHIPYARD4b_listwin; the rail census found 28 —
-      the hull grid may use the same slot or a second lib; do NOT assume).
-  (4) PORT ONLY WHAT IS MEASURED (replace the row-number text stand-in in
-      ui.cpp "THE HULL GRID" block with the icon blit; ghost likewise), pin
-      in rewrite/tests/test_*_tshipyard4c.cpp, witness-check against
-      work/screens/t253/design2_defenses_game.png if a slot is filled there.
+  (1) The detail-panel item ART: walk the system-screen detail painter to
+      find where per-item icons come from (planitem.shp slot law? which lib
+      slot via the [0x6fd42+2i] loader table census — gizmos=28,
+      shipicon=35, listbox=36 verified identity in save 41.sav this
+      iteration; planitem is slot 30 in that census). Pin lib+record law.
+  (2) The GREY-STATE 0x39b6c: disassemble recursive-descent (the linear
+      objdump desyncs in this family); pin what makes a row grey (owner/
+      research gate?) and which pen/colour path the grey leg takes.
+  (3) The ROW PITCH of the detail list (which pitch constant, which window,
+      same idiom as the GIZLIST pitch 0x4df95 law from tSHIPYARD-4b).
+  (4) The ship-detail k11 frame witness — ONLY if it is answerable from
+      banked saves/screens; if it needs a fresh capture, record the named
+      seam and stop (no capture funding this iteration).
   DO NOT: build a campaign save writer (D40 unanswered, DECISIONS.md:1163);
-  re-derive _wip_tSHIPYARD4b.md / _wip_tSHIPYARD6.md / _wip_tSHIPYARD6b.md
-  (stat bars CLOSED tSHIPYARD-6b — cell law stat>=4j+1 at (47+14j, 27+14i),
-  shipicon.shp recs 7..11); fund a capture.
+  re-derive _wip_tSHIPYARD{1,2,3,4b,4c,5,6,6b}.md (hull-grid icon+ghost
+  CLOSED tSHIPYARD-4c — four-leg blit law 0x4e832..0x4e928, ghost = full-
+  opacity selected-gizmo sprite, hover frame = 8shipdes rec1, empty = black);
+  fund a capture.
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
 session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSHIPYARD-4c` — if gone, re-apply and commit
+`git show HEAD:docs/STATE.md | grep tSYS2-DETAIL` — if gone, re-apply and commit
 again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -285,36 +279,36 @@ again. See docs/BLOCKED.md.
     needs the writer, which needs that ruling.
 (BLOCKED-ON-RIG, do not spend an iteration on it) the rail selection bar's
     POSITIVE witness (0x96 + full-row extent are static-law only; needs a
-    post-click capture) and the readout's DRAW POSITION (DAT 0x6978 is
-    all-zero in every banked save) — both need D41 (DECISIONS.md:1175).
-(1) tSHIPYARD-4c per-slot hull-grid icon + ghost paint (the NEXT ACTION
-    above): start at 0x4e84e, same 0x1fc34 fetch idiom as the closed rail
-    icon; the race-name-prefix half of the old tSHIPYARD-6b row is NOT here
-    — it needs a species-roster model decision (index law measured: byte +1
-    of the player's diplomacy row 0x12e16+0x1ee*r+1 -> DAT 0x74590, 79/79
-    combos; Campaign has no roster, campaign.cpp:2809).
-(2) tSYS2-DETAIL residue set (named seams only, no user report attached): the
-    detail-panel item ART + grey-state 0x39b6c + row pitch, and the
-    ship-detail k11 frame witness.
-(3) BG2-A/B/C residues (named seams on the nebula ring, no user report): the
+    post-click capture), the hull-grid GHOST positive witness (same rig need),
+    and the readout's DRAW POSITION (DAT 0x6978 is all-zero in every banked
+    save) — all need D41 (DECISIONS.md:1175).
+(BLOCKED-ON-DECISION, do not spend an iteration on it) the readout's race-name
+    prefix: index law measured (byte +1 of the player's diplomacy row
+    0x12e16+0x1ee*r+1 -> DAT 0x74590, 79/79 combos) but Campaign has no
+    species roster (campaign.cpp:2809) — needs a roster-model decision.
+(1) BG2-A/B/C residues (named seams on the nebula ring, no user report): the
     per-scenario ring RNG is unpinnable from two observed tables, the
     per-capture yaw is in no banked save, the saved draw gate [win+0x504a] has
     no port analogue. Only worth a row if a future save bank contains a
     system-view-open state.
-CLOSED — DO NOT RE-RUN: tSHIPYARD-6b (five stat bars — see the LANDED block
-at the TOP of the block region and docs/re/_wip_tSHIPYARD6b.md: caller-locals
-theory REFUTED, clip d1/d2 = constant 7 so bars are SCREEN-absolute
-(47+14j, 27+14i), 15 cells/bar, clip x1 = 46+(stat*14)>>2 => cell j visible
-iff stat >= 4j+1, art = shipicon.shp recs 7..11 (slot [0x6fd8a] census 35 in
-4141/4141 saves), stat sums Level cols +0x52/56/5e/62 per category + Power
-+0x66 over generators, hull drive base [rec+0x14] = 0 in 70791/70791 rows,
-witness t253 fits incl. the clipped drives cell (x1=67 => stat 6); ported
-designStatBarCells + ui.cpp paint, suite 890/0);
+CLOSED — DO NOT RE-RUN: tSHIPYARD-4c (hull-grid per-slot icon + ghost — LANDED
+block at TOP + docs/re/_wip_tSHIPYARD4c.md F1..F8: four legs one blit, ghost =
+selected gizmo full opacity, hover-no-selection = 8shipdes rec1 frame ([win+
+0x18] = window SHAPEFILE slot, writer 0x57cdc), occupied = gizmos.shp rec ==
+gizmo id, empty = 8shipdes rec0 with loader-synthesised header (NAMED seam,
+witness says black so port draws nothing); suite 893/0);
+tSHIPYARD-6b (five stat bars — LANDED block + docs/re/_wip_tSHIPYARD6b.md:
+caller-locals theory REFUTED, clip d1/d2 = constant 7 so bars are
+SCREEN-absolute (47+14j, 27+14i), 15 cells/bar, clip x1 = 46+(stat*14)>>2 =>
+cell j visible iff stat >= 4j+1, art = shipicon.shp recs 7..11 (slot [0x6fd8a]
+census 35 in 4141/4141 saves), stat sums Level cols +0x52/56/5e/62 per
+category + Power +0x66 over generators, hull drive base [rec+0x14] = 0 in
+70791/70791 rows, witness t253 fits incl. the clipped drives cell (x1=67 =>
+stat 6); ported designStatBarCells + ui.cpp paint, suite 890/0);
 tSHIPYARD-4b (module-chooser chrome — LANDED block + docs/re/
 _wip_tSHIPYARD4b.md F0..F4: row painter 0x4d6c4, pitch 64, first row top 87,
 icon gizmos.shp rec == gizmo id at anchor+bbox, name pen 0xf3 centred x=549,
-0x96 bar is a LIST-CURSOR [win+0x8cf] paint; residues = queue row 1 of the
-prior iteration, now tSHIPYARD-4c);
+0x96 bar is a LIST-CURSOR [win+0x8cf] paint);
 tSHIPYARD-6 (cost/stat readout — LANDED block + _wip_tSHIPYARD6.md: cost
 {70,170,240,410}+Industry col, days = statusDays, pool = static.txt quoted
 records; race-name prefix stays open, no species roster);
@@ -341,6 +335,64 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSHIPYARD-4c 2026-12-10 (D44 item 9's hull-grid PER-SLOT ICON + the
+hover GHOST — CLOSED AT MEASUREMENT AND PORTED. Zero capture; recursive-
+descent walk of the SHIPDESSCREEN paint 0x4e6f8 cell loop 0x4e7cd..0x4e93b
+(scripts/tSHIPYARD2_disasm.py RANGE 0x4e6f0..0x4ebc0; linear objdump desyncs
+here) + the t253 witness; docs/re/_wip_tSHIPYARD4c.md F1..F8.
+(1) THE CELL LOOP: columns c=0..13 (0x4e7c4 cmp 0xe), n=WIDTH[c]=byte
+[0x685c+c] cells, ordinal e=7c+k (0x4e818 imul 7), mask bit
+byte[0x764cc+c+4k]>>(e&7) gate (0x4e823/0x4e82e) — the SAME LEFT/WIDTH/MASK
+tables tSHIPYARD-3 closed; per-cell anchor advance edi+=0x12 esi+=0x24
+(0x4e872/0x4e876) re-confirmed inside the paint.
+(2) FOUR LEGS INTO ONE BLIT (fetch 0x1fc34(cache 0x9f10c, slot dx) + blit
+0x5caac(struct 0x4850c, lib, record, x=esi, y=edi) at 0x4e913/0x4e923;
+0x5caac adds struct x0/y0 (0x5cb44/0x5cb4a) then the record bbox rec+8/c/
+10/14 (0x5cb61..0x5cb82); NO translucency/remap arg EXISTS in the call shape
+— the GHOST IS THE PLAIN FULL-OPACITY SPRITE, not a blend):
+  A GHOST (0x4e841) gate [0x89524]>=0 && ==e && byte[win+0xbb]!=0xff ->
+    record [win+0xbb] (selected gizmo, dword [win+0xb8] sar 24 — same field
+    tSHIPYARD-3 F9 pinned), lib gizmos.shp slot WORD[0x6fd7c]; REPLACES the
+    occupant (A/C are the two branches of cmp 0x4e83c).
+  B HOVER-NO-SELECTION (0x4e886) -> record 1 of lib WORD[win+0x18] = the
+    window's own SHAPEFILE (writer 0x57cdc: mov ax,[manifest+0x30ea]; mov
+    [win+0x18],ax; SHIPDESSCREEN SHAPEFILE = DATA\8SHIPDES.SHP windows.txt
+    #52, residency slot 49 tSHIPYARD-1 F7; the loader table [ebx+0x6fd42]
+    is IDENTITY slot==index — verified live-RAM save 41.sav: registry names
+    slot 28 gizmos.shp / 35 shipicon / 36 listbox / 49 8SHIPDES). 8shipdes
+    rec1 bbox (-36,-18)..(37,18) = 74x37 centred = THE HOVER FRAME.
+  C OCCUPIED (0x4e8b2): slot=[[win+0xab]+0xab]+7e, gate byte [slot+3] (the
+    tSHIPYARD-5 slot byte), >=0x4c asserts 0x27fd then draws anyway; record
+    = the gizmo id, lib gizmos.shp — SAME lib+record law as the rail icon
+    (tSHIPYARD-4b), count 76 == ids 0..75.
+  D EMPTY (0x4e903, byte==0xff): record 0 of [win+0x18] (8shipdes rec0) —
+    rec0's FILE header has no bbox quad (shp.md k==0 dims law puts (37,18)
+    where 0x5caac reads bbox L/T; loader-synthesised runtime header, NAMED
+    SEAM unported); t253 WITNESS: empty cells PURE BLACK (design2_defenses
+    hull-0 cells 1/2: 0/289 non-black px in 17x17 patches at the measured
+    centres) -> port draws NOTHING.
+WITNESS CROSS-CHECK: occupied cell 0 (403,166) ink x 363..437 y 133..206
+CONTAINS the predicted gizmo-icon span x 369..437 y 132..181 (gizmos rec1
+bbox (-34,-34,34,15) at the centre) — consistent, not pixel-clean (hull
+backdrop overlaps the patch); the anchor law rests on tSHIPYARD-3's 55/55
+pick-vs-paint cross-check. HONEST NEGATIVE: NO positive witness of the GHOST
+exists in the t253 corpus (all fresh-open captures, hover -1; needs the rig,
+D41) — the ghost leg is static-law only.
+PORT: ui.cpp hull-grid block replaces the grey 5x5 box + "gNN" text stand-ins
+with the four measured legs (occupied = gizmoLib rec gid at centre+bbox;
+ghost = gizmoLib rec designSelGizmo full opacity; hover-no-selection =
+shipdesLib rec 1 frame; empty = nothing); pure-law helper ui/shipdesign.h
+hullCellSprite + kHullHoverFrameRec; pins test_hullgrid_spritelaw_tshipyard4c
+(3 tests; mutation Ghost->HoverFrame CAUGHT 4 CHECKs), suite 893/0.
+docs/OPEN-QUESTIONS.md shipyard row gains the tSHIPYARD-4c note; the row
+STAYS OPEN (arg1 roster, readout draw position D41, slot bytes 1..6,
+designSlots serialisation, rec0 runtime header, campaign writer).
 
 LANDED tSHIPYARD-6b 2026-12-10 (D44 item 9's five STAT BARS — CLOSED AT
 MEASUREMENT AND PORTED. Zero capture; disassembly + save census + the t253
@@ -1017,94 +1069,3 @@ SHIPPED AND THE USER CORRECTLY REPORTED THE MISSILE-BASE ICON STILL THERE).
   player ships). (c) docs/re/_wip_tPF4.md P6 and _wip_tPLN2-3.md T1/T2 still
   carry the superseded "specnum"/"PERMUTATION" wording — annotated as corrected
   in place, not rewritten.
-
-LANDED tSYS2-ROWCLICK 2026-12-09 (D44 ITEM 6 CLOSED AT MEASUREMENT + PORTED:
-DETAIL-MODE BUTTON SUPPRESSION IS PARENT-BOUNDED, NOT WHOLE-RAIL — THE
-windows.txt PARENT FIELD IS THE LAW AND THE y BOUNDARY IS ONLY ITS CONSEQUENCE;
-THE VENDOR'S ROW CLICK CHANGES ZERO PIXELS BELOW y=395).
-  SITTING CHECK FIRST: live-timeline.jsonl mtime 01:13 with tail turn 1086 — the
-  same turn-1086 sitting every recent iteration has already recorded (STATE's
-  tSYS2LANES-4 block: "8439 rows, ALL turn 1086, ZERO USER: lines"). The rig is
-  idle re-banking, not new play; r1_t85g_sitting.py correctly NOT run and the
-  assignment stood. NOTE the timeline is now 11.2 GB (it was 200 MB when that
-  block was written) — read tails with `tail -c`, never whole.
-  ADOPTED PRIOR SESSION'S UNCOMMITTED WORK: rewrite/src/ui/ui.cpp carried an
-  uncommitted gate `if (sysDetail && kSysCtl[i].rect.y1 < 200) continue;` plus
-  a half-written docs/re/_wip_tSYS2ROWCLICK.md (F1..F6, F6 an empty plan). Both
-  adopted and finished: the y<200 threshold was RIGHT BY COINCIDENCE and is
-  replaced by the measured cause (below); F6 was executed, not just planned.
-  (1) DEFECT REPRODUCED LIVE (scripts/tSYS2ROWCLICK_witness.sh, /tmp/trowclick):
-  RESUME -> home star Amoroso -> system view -> row-0 click (543,180). The port
-  LOGS the selection ("ui sysview row 0 select planet (marker)") so the click
-  landed, but the rail before->after diff spans y1..472: y403..433 loses 3844 px
-  and y442..472 loses 3131 px, all to the (16,16,24) backdrop.
-  (2) THE VENDOR DOES NOT BLANK THEM (banked witness pair
-  work/r1/dbg-tSYSSCR9gA-a1-20261203-021902/79_crell_after.png ->
-  81_row_after.png, a real vendor row click on Crell II; per-band changed px
-  over x466..639, re-measured this iteration): hdr 0-49 6146 | row1 55-85 5194 |
-  row2 103-133 4885 | list 142-394 16286 | gap 395-402 0 | row4 403-433 0 |
-  row5 442-472 0. Non-bg px over y395..473: 13746 BEFORE == 13746 AFTER (the
-  port's was 13746 -> 6771). STRUCTURAL CAUSE: fn 0x16420's mode!=0 detail
-  repaint covers body rect {466,0,639,94} + the k19 frame record 174x141 at
-  (466,0) (docs/re/_wip_tSYS2DETAIL.md F6/F13) — it cannot reach y>=403.
-  (3) THE LAW IS THE PARENT WINDOW, NOT A y THRESHOLD (the strongest result of
-  the iteration). Re-reading extracted/ascend00/windows.txt ln 1193..1420
-  record-by-record, the 17 state-16 console records split EXACTLY along the
-  measured boundary by PARENT: PARENT BatModeWnd (the FIELD window, rect
-  7,7-465,472) owns TOGGRID 557,403-587,433 / BATROTLEFT 479,403-493,433 /
-  BATROTRIGHT 494,403-509,433 / BATZOOMIN 518,403-548,418 / BATZOOMOUT
-  518,419-548,433 / TOGELEV 596,403-626,433 / RECENTER 596,442-626,472 /
-  ABANDON 479,442-548,472 (8 records, every one y0>=403); PARENT BatControlWnd
-  (the rail window whose FRAME the detail repaint replaces, its own rect
-  0,0-0,0 parent-only) owns Pass 479,55-522,85 / Repeat 531,55-574,85 / Auto
-  583,55-626,85 / My^Items 479,103-548,133 / Other^Items 557,103-626,133 /
-  W 479,103-509,133 / S 518,103-548,133 / Z 557,103-587,133 / I 596,103-626,133
-  (9 records, every one y1<=133). A y cut works numerically but encodes the
-  symptom; the parent encodes the cause, so the port now carries the parent.
-  (4) PORT: ui/sysview.h gains SysCtlParent + a verbatim `parent` field on
-  SysCtlControl + sysCtlSuppressedInDetail() carrying the law and its numbers;
-  ui/sysview.cpp kSysCtl[] carries the 17 windows.txt PARENT values; ui.cpp's
-  button-face loop gates on the PARENT predicate instead of the whole-rail
-  `!sysDetail` loop condition that caused the defect. PINS
-  rewrite/tests/test_rowclick_tsys2rowclick.cpp x4 (table-vs-hand parent table;
-  the partition law incl. the 8/9 census and the y-band corollary; a
-  windows.txt-PARSING pin that for each of the 17 records requires a record
-  with that NAME + that PARENT + that rect, recurrence-tolerant since NAME W
-  also exists under WMGRDEBUG; a wiring pin that the parent predicate is in
-  ui.cpp AND the whole-rail gate is gone). MUTATION PROOF 2/2 CAUGHT with
-  md5-verified restore: predicate -> `return true` (the defect) = 17 failed
-  checks over 3 tests; the original `for (i = 0; !sysDetail && ...)` gate
-  restored = the wiring pin fails BOTH arms. Suite 861/0 (was 857/0), zero
-  warnings. LIVE WITNESS PASS (/tmp/trowclick4): console bands 0 changed px and
-  5394->5394 face px each = the vendor's numbers; the upper-rail detail laws
-  STILL fire (row1 5220 vs vendor 5194, row2 4881 vs 4885 — the fix did not
-  re-expose the faces it should suppress); and clicking BATROTLEFT after the
-  row click moves the camera ("ui sysview cam yaw 0.00" -> "0.03"), which is
-  the user's "navigates nowhere" made to work again.
-  (5) THE OTHER HALF OF THE USER'S REPORT IS EXPLAINED, NOT SEPARATE: the
-  row-click SELECT law was already ported at tSYS2-A and is witnessed firing
-  (the log line above). "Navigates nowhere" was the console going invisible
-  under the user's cursor, not a dead hit target. sysCtlFor is evaluated before
-  sysRowHit and is not gated by sysSelRow, so the buttons were live but unseen.
-  (6) HONEST RESIDUE, LEFT OPEN (docs/re/_wip_tSYS2ROWCLICK.md F8): the port's
-  detail-mode HEADER and LIST are SPARSER than the vendor's after a row click —
-  non-black px y0..49 port 2912 vs vendor 5654, y55..85 port 835 vs 3071 (same
-  bboxes x466..639), list changed px 1605 vs 16286. Both sides remove the
-  faces; what the vendor PAINTS BACK (detail body disc + emblem + object name,
-  and build-slot row ART) is what the port lacks. That is the PRE-EXISTING
-  tSYS2-DETAIL named-seam set (detail-row item art, the 0x39b6c grey state, the
-  emblem-box owner ramp, detail row pitch) — not a regression from this fix and
-  not part of item 6. OQ-SYSSCR stays OPEN on it.
-  (7) HARNESS NOTES FOR THE NEXT SESSION: (a) the prior session's witness
-  script lived only in /tmp (rowclick_repro.sh) — it is now
-  scripts/tSYS2ROWCLICK_witness.sh with the three assertions IN it, so the next
-  rail change is re-witnessable; keep witness scripts in scripts/, not /tmp.
-  (b) the witness compares a live port screenshot against a BANKED vendor
-  screenshot by per-band changed-pixel counts over x466..639 — that method
-  transfers to any rail change and needs no Ghidra. (c) a second hermes session
-  is still live on this repo (it ran the gate at 01:09-01:11 while this session
-  was mid-edit); STATE.md + commit in the same breath, then verify with
-  `git show HEAD:docs/STATE.md`. (d) STATE.md held 10 blocks before this
-  landing -> 11 -> rotate_landed.py --keep 10 + verify_rotation.py against
-  /tmp/STATE.pre-tSYS2ROWCLICK.md; the 6 duplicated pointer-banner lines in the
-  pre-region (a prior rotation artifact) were collapsed to one.

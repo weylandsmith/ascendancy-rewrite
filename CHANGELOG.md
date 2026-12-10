@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-10
+- The ship design screen's hull grid now draws real art: each filled slot
+  shows its module's sprite (gizmos.shp, centred on the slot like the
+  original's paint routine), hovering a slot with a module selected shows
+  that module as a full-colour ghost over the slot (the original has no
+  translucency — it's the same sprite), hovering with nothing selected shows
+  the 8SHIPDES hover frame, and empty slots draw nothing instead of the old
+  grey dot and "gN" text stand-ins.
 - The ship design screen now draws the five stat bars (weapons, shields,
   drives, sensors, power) under the design name, exactly like the original:
   one row of little ship-part pips per stat from shipicon.shp, one pip per

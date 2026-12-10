@@ -6043,15 +6043,24 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                       27 + 14 * i);
                     }
                 }
-                // THE HULL GRID (tSHIPYARD-3): every VALID cell of the
-                // hull's silhouette (kHullGridMask) draws at its measured
-                // centre (0x4e7e4/0x4e7ed +0x12/+0x24 column advance); an
-                // OCCUPIED slot draws the gizmo's row number where the vendor
-                // blits the gizmo sprite (the icon art record index is still
-                // the tPLN2-5 named seam — text stands in, same posture as
-                // the rail rows). The hover cell gets a box (the vendor's
-                // ghost paint 0x4e84e draws the SELECTED gizmo at the cached
-                // pick cell; a text-box stands in for the ghost).
+                // THE HULL GRID (tSHIPYARD-3 geometry + tSHIPYARD-4c SPRITE
+                // LAW): every VALID cell of the hull's silhouette
+                // (kHullGridMask) blits a sprite at its measured centre
+                // (0x4e7e4/0x4e7ed +0x12/+0x24 advance) plus the record's
+                // signed bbox — the 0x5caac anchor idiom. The four paint
+                // legs (paint 0x4e6f8 0x4e832..0x4e928, docs/re/
+                // _wip_tSHIPYARD4c.md F8): hover cell + selected gizmo ->
+                // the SELECTED gizmo's gizmos.shp sprite at FULL OPACITY
+                // (0x4e841; no translucency arg exists in the blit call
+                // shape) REPLACING the occupant; hover cell + no selection ->
+                // 8shipdes.shp rec1 frame (0x4e886, lib [win+0x18] = the
+                // window's SHAPEFILE per the 0x57cdc ctor writer); occupied
+                // slot -> gizmos.shp record == gizmo id (0x4e8b2, the same
+                // lib the rail rows use); empty slot -> the vendor blits
+                // 8shipdes rec0 whose file header carries no bbox (named
+                // seam) and the t253 witness shows empty cells PURE BLACK,
+                // so the port draws nothing. The grey 5x5 box and "gNN" text
+                // stand-ins this replaces were never vendor art.
                 if (const int oi = designOrbiterIdx(); oi >= 0) {
                     const auto& orb = camp.orbiters()[size_t(oi)];
                     const int hc = orb.hullClass;
@@ -6062,23 +6071,42 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 continue;
                             const Pt c =
                                 ascend::ui::hullGridCellCentre(hc, row, bit);
-                            SDL_SetRenderDrawColor(ren, 120, 120, 120, 255);
-                            SDL_Rect cr{c.x - 2, c.y - 2, 5, 5};
-                            SDL_RenderFillRect(ren, &cr);
-                            if (cell < 25 &&
-                                orb.designSlots[size_t(cell)] !=
-                                    ascend::ui::kHullSlotEmpty) {
-                                const int gid = orb.designSlots[size_t(cell)];
-                                std::string nm =
-                                    "g" + std::to_string(gid);
-                                txt.draw(ren, c.x - 6, c.y - 5, nm, false,
-                                         kText);
-                            }
-                            if (cell == designHoverCell) {
-                                SDL_Rect hr{c.x - 8, c.y - 8, 17, 17};
-                                SDL_SetRenderDrawColor(ren, kLane.r, kLane.g,
-                                                       kLane.b, 255);
-                                SDL_RenderDrawRect(ren, &hr);
+                            const int gid = cell < 25
+                                ? orb.designSlots[size_t(cell)]
+                                : ascend::ui::kHullSlotEmpty;
+                            const bool hover = cell == designHoverCell;
+                            switch (ascend::ui::hullCellSprite(
+                                gid, hover, designSelGizmo >= 0)) {
+                            case ascend::ui::HullCellSprite::Ghost:
+                                if (designSelGizmo >= 0 &&
+                                    designSelGizmo <
+                                        int(gizmoLib.count())) {
+                                    const auto& gr = gizmoLib.record(
+                                        designSelGizmo);
+                                    blitShape(ren, gizmoLib, designSelGizmo,
+                                              c.x + gr.left, c.y + gr.top);
+                                }
+                                break;
+                            case ascend::ui::HullCellSprite::HoverFrame:
+                                if (ascend::ui::kHullHoverFrameRec <
+                                    int(shipdesLib.count())) {
+                                    const auto& fr = shipdesLib.record(
+                                        ascend::ui::kHullHoverFrameRec);
+                                    blitShape(ren, shipdesLib,
+                                              ascend::ui::kHullHoverFrameRec,
+                                              c.x + fr.left, c.y + fr.top);
+                                }
+                                break;
+                            case ascend::ui::HullCellSprite::Occupied:
+                                if (gid < int(gizmoLib.count())) {
+                                    const auto& gr =
+                                        gizmoLib.record(gid);
+                                    blitShape(ren, gizmoLib, gid,
+                                              c.x + gr.left, c.y + gr.top);
+                                }
+                                break;
+                            case ascend::ui::HullCellSprite::Empty:
+                                break;  // witness: empty cells are black
                             }
                             ++cell;
                         }
