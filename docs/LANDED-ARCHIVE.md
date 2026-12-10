@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -52,6 +53,69 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-3 2026-12-08 (D44 ITEM 5: THE LANE ITEM IS NOT SPRITELESS —
+THE PREVIOUS ITERATION'S PREMISE IS REFUTED BY ITS OWN CALL SITES; msg 0x326 IS A
+VIRTUAL DISPATCH; NOTHING CLOSED, ROW STAYS OPEN).
+  SITTING CHECK FIRST: live-timeline.jsonl tail (last 8 MB) = turn 1086 only,
+  ZERO USER: lines — the idle rig re-banking, not new play. r1_t85g_sitting.py
+  correctly NOT run; the assignment stood.
+  READ (A) ANSWERED, AND IT REVERSES THE PREMISE (docs/re/_wip_tSYS2LANES-F20.md).
+  The builder 0x1ce1c is an ACCESSOR: class in EBX, record in CX, and
+  0x1ce4d `mov dx,[edi+edx*2+0x19c6]` resolves slot = WORD[obj+0x19c6+2*class];
+  0x1a270 then stores WORD[item+5]=slot (0x1a318) and DWORD[item+7]=record
+  (0x1a321). The LANE call site 0x1d638 passes CLASS 2 with record = lane+0x23&3
+  (0x1d612..0x1d627: bit0 -> +1, bit1 -> +2), and the class->library map is
+  batfx.txt's line order via config key 1000 (loader 0x1ae05..0x1ae5f — 982
+  parses the COUNT, 1000 each NAME, correcting F12): line 2 = data\lanes.shp,
+  which has EXACTLY 4 records = the selector's domain. SO THE LANE ITEM CARRIES
+  A lanes.shp SPRITE. F19's "deliberately spriteless" lead was an INDEXING ERROR
+  of mine: the forced WORD[item+5]=0xffff at 0x1d3e1 is item[0] (kind 6), which
+  never reaches the builder — esi advances +0x35 at 0x1d3f0 and again 0x1d406, so
+  the 0x1d434 builder call acts on item[2] (kind 0 = THE STAR, class 1 = suns.shp,
+  record WORD[system+0]). INDEPENDENT CROSS-CHECK that pins the whole class map:
+  the planet call site 0x1d460 passes class 0 with record 5*TYPE+SIZE
+  (0x1d4cf/0x1d4d4, bound <0x37) — the builder side re-derives the CLOSED
+  tSYS2-PLANETART record law from a different direction.
+  AND NOTHING IN THE PRODUCER/UPDATER SKIPS THE BLIT
+  (docs/re/_wip_tSYS2LANES-F21.md S1/S2): the gate is item+0x33 bit3, then bit2,
+  then slot==0xffff (0x1a575/0x1a585/0x1a5a7), and writes to [reg+0x33] inside
+  0x1a000..0x1e000 are ONLY 0x1d3b8 (clear all), 0x1d52f (clear bit0), 0x1d662
+  (set bit0) and the producer tail &= 0xfb. SCOPE HONESTLY BOUNDED: 23 further
+  `or BYTE [reg+0x33],N` sites live at 0x178c7..0x19f1f (t429 attributes those to
+  the batmode.cpp battle-control window — same offset, different class) and
+  whether any touches a system-view item is UNMEASURED, so this is a
+  producer/updater-scope law, not a whole-image law. Scale is not an excuse
+  either: the only item+0xf writers in range are 0x1c349 (=0x10000) and 0x1c77d
+  (clamp(dist)*[item+0xb], else-branch clamp 32768.0) and the kind-3 arm 0x1c607
+  flows into the latter.
+  WHAT THIS DOES TO F19: its PIXEL MEASUREMENT STANDS (no record of
+  lanes/suns/nebulae/planets.shp covers the disc's 27 fg indices at the ASSUMED
+  scale 0.250) — what falls is its INTERPRETATION. Three named holes carry the
+  row: P1 lanes.shp rec0 (58x58 canvas) was never tested though lane+0x23&3==0
+  selects it; P2 the witness guessed scale 0.25 instead of deriving it from the
+  stub distance (F15 |T| 2022.8..2371.9); P3 the blit anchors at the PROJECTED
+  STUB POINT WORD[item+0x25/0x27]>>16, which per F14's dropline geometry may be
+  the streak's BOTTOM end, not the top end probe5 solved for.
+  READ (B) BOUNDED, NOT SOLVED: msg 0x326 is a VIRTUAL dispatch — 0x56ca4
+  resolves [0x7a35c + edx*12 + 4] (edx = the caller's [[win+0xab]+0x41], NOT the
+  ecx arity — an earlier reading of ecx as the index is corrected) and calls
+  vtable slot 2 ([target+0xa7]+8). The target table is RUNTIME-REGISTERED BY
+  NAME (0x3aaf9..0x3ab1f loop -> 0x56ce4, name-compare helper 0x7892a, 0x400-entry
+  bound; the 5 template dwords at 0x66e8 are packed call args, not pointers), and
+  the 4-byte literal 0x326 occurs at exactly 7 sites with ZERO dense 4-stride
+  runs = no jump table anywhere. So the EFFECT needs a live-RAM read; NO
+  lane-click behaviour may be guessed. The click CONTRACT is portable: gate on
+  click-mode [win+0xb7] in {2,3} (0x1bae1/0x1bae6), clear it (0x1bafb), send
+  msg 0x326 arity 4 with the lane record, then rebuild 0x1d39c + repaint 0x1d7dc.
+  The sibling planet leg 0x1ba71 sends the SAME msg with arity 2 => 0x326 is a
+  generic map-object message discriminated by arity, not a lane message.
+  LEDGER: honest negative, NO row closed (strict-close). REFUTED-ROUTES
+  tSYS2LANES-2 entry AMENDED in place — the footprint/mask-match ban STANDS, the
+  "spriteless by design" inference is withdrawn so a later session cannot re-
+  derive it from the archive. NEXT tSYS2-LANES-4 = the one witness re-run with
+  P1+P2+P3 corrected, plus a decision rule that ends the sprite route either way.
 
 LANDED tSYS2LANES-2 2026-12-08 (D44 ITEM 5 LANE SPRITE: THE "DRAW lanes.shp AT
 THE DROPLINE'S FAR END" ROUTE IS REFUTED BY PIXEL EVIDENCE; THE CLICK MESSAGE

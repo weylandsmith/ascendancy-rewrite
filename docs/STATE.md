@@ -237,42 +237,41 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSHIPYARD-4b — THE DESIGN SCREEN'S MODULE CHOOSER CHROME (D44 item 9's
-last open sub-item with a USER REPORT attached: "some upper-right buttons have
-correct art but their dropdowns offer UNRESEARCHED modules"). The research GATE
-shipped (shipDesignRailRows, tSHIPYARD-3 F9); what is still unrecreated is the
-CHOOSER's chrome: dropdown-vs-list presentation and the rail's SELECTED-ROW ART.
-  ORDERING RATIONALE: it is the only remaining queue row with a user report
-(D44 item 9), so it outranks the named-seam rows below, which have none. It
-outranks design persistence, which is BLOCKED ON A USER RULING not on
-measurement: D40 docs/DECISIONS.md:1163 asks accept-refusal vs
-commission-the-writer and no USER: line answers it — the port has NO campaign
-state writer at all (measured tSHIPYARD-5: the only ofstream in rewrite/src is
-formats/cob.cpp). Do NOT build a save writer unilaterally.
-  DO FIRST (measured anchors — do not re-derive):
-  (1) THE WINDOW IS BatShipDesignWnd-family painted by the repaint whose frame
-      base is 0x4e6f8 (`mov ebp,esp` at 0x4e6fd, `sub esp,0xf4` +
-      `sub ebp,0x82` at 0x4e705). tSHIPYARD-6 landed its COST/STAT readout half
-      (docs/re/_wip_tSHIPYARD6.md F1..F6) — start from that file, not from a
-      fresh walk. tSHIPYARD-2 landed the hull selector; tSHIPYARD-3 F1..F11 the
-      grid lattice/pick/paint/place/remove/redesign/rail-gate.
-  (2) The chooser's records are the same record-array family as the rail:
-      start at the repaint's record loop and identify which record TYPE renders
-      the dropdown vs the list, the way tABIL-USE-2 did for ABILITYWIN
-      (record TYPE byte selects the painter branch — docs/re/_wip_tABILUSE2.md
-      W1..W6 is the method that worked there).
-  (3) METHOD WARNING (re-proven twice): LINEAR objdump DESYNCS in this code
-      family — use scripts/tSHIPYARD2_disasm.py (recursive descent,
-      RANGE="0xLO 0xHI") or scripts/tSHIPYARD5_disasm_range.py for single sites.
-      PY=/home/hrethric/tools/revenv/bin/python (plain python3 lacks capstone).
-  (4) If a seam needs LIVE RAM, DO NOT fund a capture: the rig is down pending
-      D41 (docs/DECISIONS.md:1175, no USER answer) and the scripted-mouse
-      capture class is budget-spent (REFUTED-ROUTES.md:465-467). Bank the
-      static law + name the seam.
+NEXT tSHIPYARD-6b — THE DESIGN READOUT'S FIVE STAT BARS (queue row 1's first
+half: the readout tSHIPYARD-6 measured but did NOT port, because its X origin
+was an unresolved caller-local). The BAR VALUES are already measured (recalc
+0x49acc sums gizmo +0x52/+0x56/+0x5e/+0x62/+0x66 into the design record; bars
+advance stat*14/4; bar 3 seeds from the hull [rec+0x14] — docs/re/
+_wip_tSHIPYARD6.md F4). The ONE blocker is the bar-row X origin [ebp+0xe], a
+CALLER-LOCALS value with no writer inside repaint 0x4e6f8.
+  DO THIS, IN ORDER (static-only; no capture, no rig):
+  (1) Walk the CALLERS of repaint 0x4e6f8 (class table 0x88ac4 slot +0x0c —
+      find every call site of 0x4e6f8 AND of the class-table slot, since a
+      repaint is normally called THROUGH the vtable `call [ecx+0xc]`). Use
+      scripts/tSHIPYARD2_disasm.py (recursive descent; RANGE="0xLO 0xHI") —
+      LINEAR objdump DESYNCS in this family (re-proven a third time
+      tSHIPYARD-4b). PY=/home/hrethric/tools/revenv/bin/python.
+  (2) Find who initialises the frame local [ebp+0xe] in the CALLER frame
+      (the repaint's own prologue is `mov ebp,esp / sub esp,0xf4 / sub
+      ebp,0x82` at 0x4e6fd/0x4e705, so [ebp+0xe] belongs to the CALLER's
+      frame). A banked-save witness is NOT needed if the initialiser is a
+      windows.txt rect or a constant; if it turns out to be runtime state,
+      NAME THE SEAM and stop (rig down pending D41, docs/DECISIONS.md:1175;
+      scripted-mouse capture class is budget-spent, REFUTED-ROUTES.md:465-467).
+  (3) The bar LABELS are sprite art (0x5caac blit + 0x1fc34 lib fetch, tSHIPYARD-6
+      F4) — same anchor-plus-bbox idiom tSHIPYARD-4b F2/F3 landed for the rail
+      icons (blitShape takes a TOP-LEFT, so add rec.left/rec.top yourself; the
+      anchor offsets are the PUSHED immediates, not the record bbox).
+  (4) PORT ONLY WHAT IS MEASURED; pin it (see rewrite/tests/
+      test_shipdesignrail_tshipyard4b.cpp for the witness-arithmetic pin style,
+      and test_designdays_tshipyard6.cpp for the cost law already pinned).
+  DO NOT: build a campaign save writer (D40 unanswered, DECISIONS.md:1163);
+  re-derive anything in docs/re/_wip_tSHIPYARD4b.md or _wip_tSHIPYARD6.md;
+  fund a capture.
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
 session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSHIPYARD-4b` — if gone, re-apply and commit
+`git show HEAD:docs/STATE.md | grep tSHIPYARD-6b` — if gone, re-apply and commit
 again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -282,85 +281,73 @@ again. See docs/BLOCKED.md.
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
 (BLOCKED-ON-USER, do not spend an iteration on it) design persistence / the
     campaign save writer: D40 asks accept-refusal vs commission (DECISIONS.md
-    :1163); tSHIPYARD-5 closed everything MEASURABLE about design persistence
-    (name field law, slot charge dword round-trip) and the rest needs the
-    writer, which needs that ruling.
-(1) tSHIPYARD-6 RESIDUES (measured, deliberately NOT ported, no user report
-    beyond the readout that shipped): the five STAT BARS (sums of gizmo
-    +0x52/+0x56/+0x5e/+0x62/+0x66 via recalc 0x49acc — port-ready EXCEPT their X
-    origin, which is the F6 caller-locals seam: walk repaint 0x4e6f8's CALLERS),
-    and the readout's race-name prefix (index law measured, but Campaign has no
-    species roster, campaign.cpp:2809). docs/re/_wip_tSHIPYARD6.md F4/F5/F6.
-(2) tSYS2-DETAIL residue set (named seams only, no user report attached): the
+    :1163); tSHIPYARD-5 closed everything MEASURABLE about it and the rest
+    needs the writer, which needs that ruling.
+(BLOCKED-ON-RIG, do not spend an iteration on it) the rail selection bar's
+    POSITIVE witness (0x96 + full-row extent are static-law only; needs a
+    post-click capture) and the readout's DRAW POSITION (DAT 0x6978 is
+    all-zero in every banked save) — both need D41 (DECISIONS.md:1175).
+(1) tSHIPYARD-6b THE FIVE STAT BARS (the NEXT ACTION above): bar values are
+    measured (recalc 0x49acc, docs/re/_wip_tSHIPYARD6.md F4), the bar-row X
+    origin [ebp+0xe] is a caller-locals value — walk repaint 0x4e6f8's CALLERS.
+    Same row also carries the readout's race-name prefix (index law measured,
+    byte +1 of the player's diplomacy row 0x12e16+0x1ee*r+1 -> DAT 0x74590,
+    79/79 combos; Campaign has NO species roster, campaign.cpp:2809 — that
+    half needs a model decision, not a measurement).
+(2) tSHIPYARD-4b RESIDUES (named seams, no user report left open): the
+    hull-grid PER-SLOT gizmo icon and the ghost paint's sprite law (the RAIL
+    icon is CLOSED tSHIPYARD-4b: record == gizmo id in gizmos.shp slot
+    [0x6fd7c]==28, anchor (x0+0x3f, rowTop+0x2d) + record bbox — the same
+    fetch idiom 0x4e84e uses for the ghost, so start there).
+(3) tSYS2-DETAIL residue set (named seams only, no user report attached): the
     detail-panel item ART + grey-state 0x39b6c + row pitch, and the
     ship-detail k11 frame witness.
-(3) BG2-A/B/C residues (named seams on the nebula ring, no user report): the
+(4) BG2-A/B/C residues (named seams on the nebula ring, no user report): the
     per-scenario ring RNG is unpinnable from two observed tables, the
     per-capture yaw is in no banked save, the saved draw gate [win+0x504a] has
     no port analogue. Only worth a row if a future save bank contains a
     system-view-open state.
-CLOSED — DO NOT RE-RUN: tSHIPYARD-6 (the design screen's COST/STAT readout —
-see the LANDED block at the TOP of the block region and
-docs/re/_wip_tSHIPYARD6.md F1..F6: COST = hull table {70,170,240,410} + the
-gizmo Industry column, 76/76 gizmos x 4141 saves; BUILD-TIME = 0x47010 already
-ported as statusDays; the five STAT bars are sums of gizmo +0x52/+0x56/+0x5e/
-+0x62/+0x66 written by recalc 0x49acc; the readout's race-name arg is the
-PLAYER'S OWN diplomacy-row byte, valid in 4141/4141 saves; the static string
-pool is static.txt, CONFIRMING aicode.md 2h with 190/190 pointer deltas and
-116/116 of the file's own `// N` comments — records are QUOTED AND MAY SPAN
-LINES, which is why an earlier line-per-record parse disagreed 4 times. Its
-MEASURED BUT DELIBERATELY NOT PORTED: the five stat bars (their X origin is
-unresolved, F6) and the race-name prefix (Campaign has no species roster). The
-one seam: the stat-row X origin [ebp+0xe] is a CALLER-LOCALS value with no
-writer in repaint 0x4e6f8 — walk repaint CALLERS, not saves);
-tSHIPYARD-5 (the design record's persistence + the
-HULL-tile readout — see the LANDED block below and docs/re/_wip_tSHIPYARD5.md
-F1..F6: slot stride is 7 not 9, slot +3..+6 is a CHARGE dword with exactly one
-reader 0x4a6f9, +1..+2 has ZERO readers, the design name defaults to the
-hull-class name DAT 0x78484+hull*0x14 and redesign 0x49838 re-copies it
-unconditionally, the readout format is pool[0x281e] `%s "%s"%s`);
-tSHIPYARD-2 (the hull selector — see the LANDED history and
-docs/re/_wip_tSHIPYARD2.md F0..F10; it REFUTES tSHIPYARD-1's window-class
-attribution, so do not re-walk 0x26b34 as the design window);
-tSYS2-BG2 (D44 item 5 CLOSED AT MEASUREMENT + PORTED 2026-12-09 — background
-galaxies/nebulae = nebulae.shp, kind-4 item producer 0x1d716..0x1d759 over the
-9-record world table ds:0x4348d stride 13 (count WORD ds:0x43502 == 9 in
-702/702 saves), world-anchored raw triple into 0x530b4 with NO star subtract,
-same pinhole+focal as the star pass, appended to display list A which the frame
-painter 0x1d85d draws BEFORE the star pass, scale 0x10000=1.0 every frame; ring
-shape law r=1000 exact + integer-degree azimuth + DESCENDING order, height axis
-resolved by the ring's own geometry (slot1 = depth-below-plane); pins
-test_nebring_tsys2bg2.cpp mutation-caught 4/4, live witness 105
-exact-palette px at the predicted anchor vs 0 in the control band, suite
-865/0, docs/re/_wip_tSYS2BG2.md F1..F16); tSYS2-ROWCLICK (D44 item 6 CLOSED AT
-MEASUREMENT + PORTED 2026-12-09 — detail-mode button suppression is
-PARENT-BOUNDED, not whole-rail: the 8 BatModeWnd console records (y>=403) sit
-in the window fn 0x16420's detail repaint never touches, the 9 BatControlWnd
-records (y<=133) in the window whose frame k19 replaces; vendor row-click diff
-0 px in both console bands, port now 0 px too, live witness PASS incl.
-rotate-still-live, pins test_rowclick_tsys2rowclick x4 mutation 2/2,
-docs/re/_wip_tSYS2ROWCLICK.md F1..F8; the detail-header/list being SARSER than
-the vendor after a row click is the PRE-EXISTING tSYS2-DETAIL named-seam set,
-still open there, not this defect); tSYS2LANES-4 (D44 item 5 ART HALF CLOSED AT
-MEASUREMENT + PORTED 2026-12-08 — the system-view lane marker IS lanes.shp rec 0
-at scale16 16100 anchored on the projected stub: 100.0% exact-index match,
-664/664 painted px, both streaks, docs/re/_wip_tSYS2LANES-F21.md F22..F25; the
-EARLIER "no sprite exists" refutations in REFUTED-ROUTES were made with three
-wrong parameters and are AMENDED VOID — a fourth lane-sprite sweep is forbidden);
-tSYS2-HOVER-PORT (D44 item 4 CLOSED AT MEASUREMENT + PORTED 2026-12-08 — hover
-text + hit-test + fixed (265,442) anchor shipped, docs/re/_wip_tSYS2HOVER.md
-F10); tSYS2-PLANETART (D44 system item 1 closed at measurement + PORTED
-2026-12-08 — field planet art = planets.shp rec 5*TYPE+SIZE at scale 0.25,
-witness fit 39.8% vs 21.3% runner-up, docs/re/_wip_tSYS2PLANETART.md F10..F13);
-tADJ-AI-ONSET (closed-as-NEGATIVE in the LANDED history: full-corpus profile
-232 dirs / 68 turn-transitions, the 134 arm-item adds are scenario RELOADS not
-builds, arm-A threshold 18 stays on disasm 0x3fa58/0x3fa66 + W3 pins,
-docs/re/_wip_tADJAI.md W5.0/W5.1); tABIL-EVENT (D44 item 2, closed at
-measurement 2026-12-07 — the vendor's FreeResearch body 0x4414e writes ONLY
-progress := cost and the completion + event00 notice run on the next research
-tick; the port now defers identically, docs/re/_wip_tABILEVENT.md W1..W7);
-tWARN-PUSH5 (the five compile warnings, commit a67bb6aa, zero-warning build
-verified).
+CLOSED — DO NOT RE-RUN: tSHIPYARD-4b (the design screen's module-chooser
+chrome — see the LANDED block at the TOP of the block region and docs/re/
+_wip_tSHIPYARD4b.md F0..F4: the window-class array is a LINEAR table at obj1
+0x88400 stride 0x18 (ctor installer/msg/paint triples, SHIPDESIGN at 0x88ac4);
+the TYPE-10 list class is 0x88820 (ctor 0x324f4 discriminates on windows.txt
+TYPE bit2); the GIZLIST row painter is 0x4d6c4 installed over the generic
+0x1d8e8 by the design init 0x4df8a; row pitch 64 from init 0x4df95, first row
+RECT top = Y0+1 = 87; the row ICON is gizmos.shp record == GIZMO ID at anchor
+(x0+0x3f, rowTop+0x2d) plus the record's signed bbox (witness-fit 516..583 /
+rowTop+9..+60 EXACT); the NAME is pen 0xf3 (NOT 0xff — the 0x2fb8f straddle
+leg overwrites it), no background fill, CENTRED on the anchor column x=549
+(the left-aligned reading is REFUTED by the t253 witness: six names 41..90 px
+wide, centres 549.0/549.0/549.0/549.0/549.5/549.0); the 0x96 row bar is a
+LIST-CURSOR paint [win+0x8cf] — inits 0xffff, cleared by every rail refill
+(0x32fdc tail), one writer 0x3326a (the click) — which is WHY no t253 screen
+shows a bar; ported + pinned test_shipdesignrail_tshipyard4b 3/3, suite
+888/0, mutations caught 2/2. Its named residues are queue row 2.);
+tSHIPYARD-6 (the design screen's COST/STAT readout — see the LANDED block
+below and docs/re/_wip_tSHIPYARD6.md F1..F6: COST = hull table {70,170,240,
+410} + the gizmo Industry column, 76/76 gizmos x 4141 saves; BUILD-TIME =
+0x47010 already ported as statusDays; the five STAT bars are sums of gizmo
++0x52/+0x56/+0x5e/+0x62/+0x66 written by recalc 0x49acc; the readout's
+race-name arg is the PLAYER'S OWN diplomacy-row byte, valid in 4141/4141
+saves; the static string pool is static.txt, CONFIRMING aicode.md 2h with
+190/190 pointer deltas and 116/116 of the file's own `// N` comments —
+records are QUOTED AND MAY SPAN LINES. MEASURED BUT DELIBERATELY NOT PORTED:
+the five stat bars (X origin unresolved = queue row 1) and the race-name
+prefix (no species roster in Campaign));
+tSHIPYARD-5 (the design record's persistence + the HULL-tile readout — see
+the LANDED block below and docs/re/_wip_tSHIPYARD5.md F1..F6: slot stride is 7
+not 9, slot +3..+6 is a CHARGE dword with exactly one reader 0x4a6f9, +1..+2
+has ZERO readers, the design name defaults to the hull-class name DAT
+0x78484+hull*0x14 and redesign 0x49838 re-copies it unconditionally, the
+readout format is pool[0x281e] `%s "%s"%s`);
+tSHIPYARD-3 / tSHIPYARD-2 / tSHIPYARD-1 (hull grid, hull selector, window
+map — LANDED blocks below + docs/re/_wip_tSHIPYARD{1,2,3}.md; tSHIPYARD-2
+REFUTES tSHIPYARD-1's window-class attribution, so do not re-walk 0x26b34);
+tSYS2-BG2 / tSYS2-SHIPART / tSYS2-ROWCLICK / tSYS2-PLANETART / tSYS2LANES-4 /
+tSYS2LANES-3 / tADJ-AI-ONSET / tABIL-EVENT / tWARN-PUSH5 (see the LANDED
+blocks below and docs/LANDED-ARCHIVE.md).
+
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
@@ -372,10 +359,52 @@ verified).
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+LANDED tSHIPYARD-4b 2026-12-10 (D44 item 9's module-chooser CHROME — the rail
+row art/selection law — CLOSED AT MEASUREMENT AND PORTED. Zero capture; static
+walk + the t253 screenshot witness. docs/re/_wip_tSHIPYARD4b.md F0..F4.)
+  F0 THE WINDOW CLASS IS FOUND BY A LINEAR TABLE, not a hash: obj1 0x88400
+stride 0x18 ctor/msg/paint triples; SHIPDESIGN at 0x88ac4; the TYPE-10 list
+class 0x88820 ctor 0x324f4 discriminates on windows.txt TYPE bit2. The GIZLIST
+row painter is 0x4d6c4, installed OVER the generic 0x1d8e8 by design init
+0x4df8a on the rail handle [win+0xc5]. LINEAR objdump DESYNCS in this family —
+use scripts/tSHIPYARD2_disasm.py recursive descent.
+  F1 ROW GEOMETRY: pitch 64 (init 0x4df95), first row RECT top = Y0+1 = 87
+(paint loop 0x32a48..0x32aa8). The earlier "bands start 89/153/..." reading was
+TEXT tops (rowTop+2), not row tops.
+  F2 THE ROW ICON RECORD IS THE GIZMO ID ITSELF: 0x4d708 `push edi` into the
+shape fetch, library = cache slot [0x6fd7c] = gizmos.shp (slot 28, count 76 ==
+gizmo rows, no remap), anchor (struct.x0+0x3f, rowTop+0x2d) PLUS the record's
+signed bbox (blitShape takes a TOP-LEFT; add rec.left/top). Witness fit EXACT:
+predicted icon ink x 515..583 / rowTop+9..+60 vs measured 516..583 / +9..+60.
+  F3 THE NAME IS CENTRED ON THE ANCHOR COLUMN x=549, pen 0xf3 (NOT 0xff — the
+0x2fb8f straddle leg overwrites the pushed byte), NO background fill (flags 8
+fails `and al,0x80` at 0x2fb52). The left-aligned-at-anchor reading from the
+WIP draft is REFUTED by the witness: six DEFENSES-tab names, ink widths
+41/83/75/53/90/43 px, centres 549.0/549.0/549.0/549.0/549.5/549.0; predicted
+lefts 529/508/512/523/504/528 vs measured 529/508/512/523/505/528. The 0x2fb38
+alignment branch reads HIGH halves of words written at 0x2fce4/0x2fcef, so it
+is NOT statically decidable — the witness IS the measurement there.
+  F4 THE 0x96 ROW BAR IS A LIST-CURSOR PAINT, NOT A SELECTION PAINT: the paint
+loop hands the row painter ecx = (row != [win+0x8cf]) - 1 (0x32a81..0x32a97)
+and 0x4d6cc `test ecx,ecx/je` skips the 0x5e940(0x96) fill unless ecx==0. The
+cursor [win+0x8cf] is DISTINCT from the selected gizmo [win+0xbb]: it inits
+0xffff (0x325d5/0x326fd/0x33135), is CLEARED to 0xffff by every rail refill
+(0x4dcb4 -> 0x32fdc tail 0x33027), and has exactly ONE writer of a real index
+in the whole image — the list click 0x3326a. That is WHY all twenty t253
+screens show zero 0x96 px in the rail (all fresh-open; the corpus's only 0x96
+region is the map RACES window 474,286-632,316 in baseline_game.png). HONEST
+NEGATIVE: no POSITIVE witness of the bar exists (needs a post-click capture;
+rig down pending D41) — the bar is ported from the static law only.
+  PORT: ui.cpp rail paint = 0x96 bar only while designRailCursor (new field,
+the [win+0x8cf] analogue: -1 at open, set by row click, cleared by every tab
+switch) marks the row; icon blit (gizmos.shp rec = gizmo id at anchor+bbox)
+THEN centred white-0xf3 name at rowTop+2; row hit-rect top moved 89 -> 87.
+Pure geometry in shipdesign.h gizRowGeom(). Pins
+test_shipdesignrail_tshipyard4b 3/3, suite 888 tests 0 failed, mutations
+rowTop 87->89 and left-align both CAUGHT (9 and 7 failures). CHANGELOG 2026-12-10.
+  NAMED RESIDUES (stay open): hull-grid PER-SLOT icon + ghost sprite law
+(same fetch idiom 0x4e84e — start there), the bar's positive witness, arg1's
+race-name roster, the campaign writer (D40).
 
 LANDED tSHIPYARD-6 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 6:
 THE DESIGN SCREEN'S COST/STAT READOUT — the last unread half of the paint block
@@ -1108,64 +1137,3 @@ ALL THREE OF THEIR PARAMETERS WERE WRONG).
   anchor, the sprite-rect hover arm, and that ui.cpp loads lanes.shp. Suite
   857/857 green, zero-warning build preserved (ShapeLibrary::count() is int —
   do not cast the comparison to size_t).
-LANDED tSYS2LANES-3 2026-12-08 (D44 ITEM 5: THE LANE ITEM IS NOT SPRITELESS —
-THE PREVIOUS ITERATION'S PREMISE IS REFUTED BY ITS OWN CALL SITES; msg 0x326 IS A
-VIRTUAL DISPATCH; NOTHING CLOSED, ROW STAYS OPEN).
-  SITTING CHECK FIRST: live-timeline.jsonl tail (last 8 MB) = turn 1086 only,
-  ZERO USER: lines — the idle rig re-banking, not new play. r1_t85g_sitting.py
-  correctly NOT run; the assignment stood.
-  READ (A) ANSWERED, AND IT REVERSES THE PREMISE (docs/re/_wip_tSYS2LANES-F20.md).
-  The builder 0x1ce1c is an ACCESSOR: class in EBX, record in CX, and
-  0x1ce4d `mov dx,[edi+edx*2+0x19c6]` resolves slot = WORD[obj+0x19c6+2*class];
-  0x1a270 then stores WORD[item+5]=slot (0x1a318) and DWORD[item+7]=record
-  (0x1a321). The LANE call site 0x1d638 passes CLASS 2 with record = lane+0x23&3
-  (0x1d612..0x1d627: bit0 -> +1, bit1 -> +2), and the class->library map is
-  batfx.txt's line order via config key 1000 (loader 0x1ae05..0x1ae5f — 982
-  parses the COUNT, 1000 each NAME, correcting F12): line 2 = data\lanes.shp,
-  which has EXACTLY 4 records = the selector's domain. SO THE LANE ITEM CARRIES
-  A lanes.shp SPRITE. F19's "deliberately spriteless" lead was an INDEXING ERROR
-  of mine: the forced WORD[item+5]=0xffff at 0x1d3e1 is item[0] (kind 6), which
-  never reaches the builder — esi advances +0x35 at 0x1d3f0 and again 0x1d406, so
-  the 0x1d434 builder call acts on item[2] (kind 0 = THE STAR, class 1 = suns.shp,
-  record WORD[system+0]). INDEPENDENT CROSS-CHECK that pins the whole class map:
-  the planet call site 0x1d460 passes class 0 with record 5*TYPE+SIZE
-  (0x1d4cf/0x1d4d4, bound <0x37) — the builder side re-derives the CLOSED
-  tSYS2-PLANETART record law from a different direction.
-  AND NOTHING IN THE PRODUCER/UPDATER SKIPS THE BLIT
-  (docs/re/_wip_tSYS2LANES-F21.md S1/S2): the gate is item+0x33 bit3, then bit2,
-  then slot==0xffff (0x1a575/0x1a585/0x1a5a7), and writes to [reg+0x33] inside
-  0x1a000..0x1e000 are ONLY 0x1d3b8 (clear all), 0x1d52f (clear bit0), 0x1d662
-  (set bit0) and the producer tail &= 0xfb. SCOPE HONESTLY BOUNDED: 23 further
-  `or BYTE [reg+0x33],N` sites live at 0x178c7..0x19f1f (t429 attributes those to
-  the batmode.cpp battle-control window — same offset, different class) and
-  whether any touches a system-view item is UNMEASURED, so this is a
-  producer/updater-scope law, not a whole-image law. Scale is not an excuse
-  either: the only item+0xf writers in range are 0x1c349 (=0x10000) and 0x1c77d
-  (clamp(dist)*[item+0xb], else-branch clamp 32768.0) and the kind-3 arm 0x1c607
-  flows into the latter.
-  WHAT THIS DOES TO F19: its PIXEL MEASUREMENT STANDS (no record of
-  lanes/suns/nebulae/planets.shp covers the disc's 27 fg indices at the ASSUMED
-  scale 0.250) — what falls is its INTERPRETATION. Three named holes carry the
-  row: P1 lanes.shp rec0 (58x58 canvas) was never tested though lane+0x23&3==0
-  selects it; P2 the witness guessed scale 0.25 instead of deriving it from the
-  stub distance (F15 |T| 2022.8..2371.9); P3 the blit anchors at the PROJECTED
-  STUB POINT WORD[item+0x25/0x27]>>16, which per F14's dropline geometry may be
-  the streak's BOTTOM end, not the top end probe5 solved for.
-  READ (B) BOUNDED, NOT SOLVED: msg 0x326 is a VIRTUAL dispatch — 0x56ca4
-  resolves [0x7a35c + edx*12 + 4] (edx = the caller's [[win+0xab]+0x41], NOT the
-  ecx arity — an earlier reading of ecx as the index is corrected) and calls
-  vtable slot 2 ([target+0xa7]+8). The target table is RUNTIME-REGISTERED BY
-  NAME (0x3aaf9..0x3ab1f loop -> 0x56ce4, name-compare helper 0x7892a, 0x400-entry
-  bound; the 5 template dwords at 0x66e8 are packed call args, not pointers), and
-  the 4-byte literal 0x326 occurs at exactly 7 sites with ZERO dense 4-stride
-  runs = no jump table anywhere. So the EFFECT needs a live-RAM read; NO
-  lane-click behaviour may be guessed. The click CONTRACT is portable: gate on
-  click-mode [win+0xb7] in {2,3} (0x1bae1/0x1bae6), clear it (0x1bafb), send
-  msg 0x326 arity 4 with the lane record, then rebuild 0x1d39c + repaint 0x1d7dc.
-  The sibling planet leg 0x1ba71 sends the SAME msg with arity 2 => 0x326 is a
-  generic map-object message discriminated by arity, not a lane message.
-  LEDGER: honest negative, NO row closed (strict-close). REFUTED-ROUTES
-  tSYS2LANES-2 entry AMENDED in place — the footprint/mask-match ban STANDS, the
-  "spriteless by design" inference is withdrawn so a later session cannot re-
-  derive it from the archive. NEXT tSYS2-LANES-4 = the one witness re-run with
-  P1+P2+P3 corrected, plus a decision rule that ends the sprite route either way.

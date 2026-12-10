@@ -1608,6 +1608,53 @@ and the readout's DRAW POSITION (the style block is copied at 0x4eb46 from DAT
 0x6978, which is RUNTIME state — all-zero in every banked save, so it needs
 live RAM and D41 is unanswered), the per-slot ICON art record, the ghost
 paint's sprite law, and the campaign writer.
+tSHIPYARD-4b NOTE 2026-12-10 (zero capture; recursive-descent walk + the t253
+screenshot witness; docs/re/_wip_tSHIPYARD4b.md F0..F4) — THE DESIGN SCREEN'S
+MODULE-CHOOSER CHROME (D44 item 9's last chrome sub-item) IS MEASURED AND
+PORTED, and one tSHIPYARD-3/4b-session claim is REFUTED BY THE WITNESS.
+(a) CLOSED: the per-ROW gizmo ICON art record index (the tPLN2-5 named seam
+"per-row gizmo icon art record indices"): row painter 0x4d6c4 (installed over
+the TYPE-10 generic 0x1d8e8 by the design init 0x4df8a on the GIZLIST handle
+[win+0xc5]) blits `push edi` = THE GIZMO ID ITSELF as the shape record index
+(0x4d708, library = cache slot WORD [0x6fd7c] = gizmos.shp, slot 28 per the
+tSHIPYARD1 F7 residency census, count 76 == gizmo rows so no remap) at the
+ANCHOR (struct.x0+0x3f, rowTop+0x2d) plus the record's signed bbox. Witness:
+predicted icon ink 516..583 / rowTop+9..+60 vs measured 516..583 / +9..+60.
+The per-SLOT (hull-grid) icon and the ghost paint stay open.
+(b) ROW GEOMETRY CLOSED: pitch 64 (init 0x4df95), first row RECT top = Y0+1 =
+87 (paint loop 0x32a48..0x32aa8); the tPLN2-5 "band starts 89/153/..." were
+TEXT tops (rowTop+2), not row tops.
+(c) TEXT LAW CLOSED WITH ONE REFUTATION: pen is 0xf3 white (the 0x2fb8f
+straddle leg writes 0xf3 into [surface+0xf3] — the naive read of the pushed
+0xff is WRONG), NO background fill (flags 8 fails the `and al,0x80` test at
+0x2fb52), and the NAME IS CENTRED ON THE ANCHOR COLUMN x=549 — the
+left-aligned-at-anchor reading is REFUTED by the witness (six DEFENSES-tab
+names, ink spans 41/83/75/53/90/43 px, centres 549.0/549.0/549.0/549.0/549.5/
+549.0; predicted lefts 529/508/512/523/504/528 vs measured 529/508/512/523/
+505/528). The 0x2fb38 alignment branch reads the HIGH halves of words written
+at 0x2fce4/0x2fcef, so it is not statically decidable — the witness IS the
+measurement there.
+(d) THE SELECTION BAR IS A LIST-CURSOR PAINT, NOT A SELECTION PAINT: the
+paint loop hands the row painter ecx = (row != [win+0x8cf]) - 1 (0x32a81..
+0x32a97) and 0x4d6cc `test ecx,ecx/je` skips the 0x5e940(0x96) fill when
+ecx==0 — so the SOLID 0x96 row bar paints ONLY on the row equal to the LIST
+CURSOR [win+0x8cf], a field DISTINCT from the selected gizmo [win+0xbb]: the
+cursor inits 0xffff (0x325d5/0x326fd/0x33135), is CLEARED to 0xffff by every
+rail refill (0x4dcb4 -> 0x32fdc tail 0x33027), and has exactly ONE writer of
+a real index in the whole image, the list click 0x3326a. That explains the
+witness corpus (zero 0x96 px in the rail on all twenty t253 screens — all
+fresh-open captures; the corpus's only 0x96 region is the map RACES window
+474,286-632,316). HONEST NEGATIVE: there is NO POSITIVE witness of the bar
+(colour 0x96 + full-row extent are static-law only; a post-click capture
+needs the rig, D41 unanswered) — the bar is ported from the static law.
+PORT: ui.cpp rail paint = icon blit (gizmos.shp rec = gizmo id at anchor+bbox)
+then centred white-0xf3 name at rowTop+2, 0x96 bar only while the new
+designRailCursor (the [win+0x8cf] analogue: -1 at open, set by the row click,
+cleared by every tab switch) marks a row; row hit-rect moved 89 -> 87. Pins
+test_shipdesignrail_tshipyard4b (3 tests; mutations 87->89 and left-align
+both CAUGHT), suite 888/0. ROW STAYS OPEN (strict-close): the bar's positive
+witness, the per-slot icon, the ghost paint, arg1's race-name roster, the
+readout draw position, the campaign writer.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —
