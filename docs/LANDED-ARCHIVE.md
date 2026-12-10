@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -60,6 +61,68 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2-BG2 2026-12-09 (D44 ITEM 5 SYSTEM-SCREEN "THE ART IN THE
+BACKGROUND ISN'T ALL THERE - THERE SHOULD BE PICTURES OF GALAXIES, NEBULAE":
+CLOSED AT MEASUREMENT + PORTED. THE ART IS nebulae.shp AND NOTHING IN
+rewrite/src LOADED IT. Identity chain: batfx.txt LINE 3 "data\nebulae.shp" ->
+loader 0x1ad96..0x1ae4c stores one shape-cache slot per line -> runtime cache
+slot 54 measured 20/20 live saves (registry law ctx ds:0x9f10c+0x7d0+id*0x32,
+scripts/tSYS2BG2_registry.py) -> kind-4 item producer 0x1d716..0x1d759 selects
+CLASS 3 (`mov ebx,3` @0x1d74a), one item per record of the 9-record world table
+ds:0x4348d stride 13 (count WORD ds:0x43502 == 9 in 702/702 banked saves),
+record byte 0 = the nebulae.shp RECORD index (0x1d754 movsx ecx,[edx]) = the
+table ROW index in both observed tables. PLACEMENT SHAPE LAW (702 saves, 2
+distinct tables): sqrt(slot0^2+slot2^2) == 1000.0 EXACT all 18 records ->
+slot0/slot2 are the IN-PLANE pair and SLOT 1 IS THE HEIGHT;
+atan2(slot2,slot0) an exact INTEGER DEGREE (18/18 within 0.01 deg); slot1 an
+exact positive INTEGER (band 52..588); record order DESCENDING azimuth in both
+tables (1/9! each, so the sort is the law). PROJECTION 0x1c299..0x1c350: the
+triple goes RAW into camera rotation 0x530b4 with NO current-star subtract
+(vs the object path's 0x1c43d) -> the ring is WORLD-ANCHORED, rotates with yaw,
+does NOT translate between systems; same pinhole 0x53374 + same single focal
+[win+0x4e6e] as the star pass so the pinned star gauge (f = B*s0 = 766.7,
+Hc = H + f*tan30 = 438.2, _wip_tSYS2BG.md F16) applies unchanged; culled at
+rotated-depth <= 0 (0x1c2da); APPENDED TO DISPLAY LIST A (win+0x2d3e) which
+frame painter 0x1d85d draws FIRST (0x1d893) BEFORE the star pass 0x1e698
+(0x1d89a) -> BEHIND the star dots; scale written 0x10000 = 1.0 EVERY frame
+(0x1c349) -> never depth-scales, drawn at record size centre-anchored (hotspot
+(-29,-35) of a 72x63 box, library metadata). HEIGHT SIGN settled by the ring's
+own geometry (the seam-BG-3 tie-breaker the near-isotropic star triple could
+not break): slot1 as DEPRESSED below the plane level puts all 9 records inside
+the pinned visible elevation band (-5.09..-23.22 deg for the playcap table);
+the opposite reading puts all 9 above the horizon row H = -4.5, off-window
+forever — contradicted by the vendor capture which shows one. NEGATIVES BANKED
+so nobody re-tries: (N1) the vendor's projected kind-4 item array is NOT
+resident in the turn-1086 playcap bank (producer-signature scan zero hits,
+wider signature scan finds one block with count 0 and focal 0.0) so the
+vendor's own screen positions and per-capture yaw are unreadable from saves
+(F14); (N2) record IDENTITY is NOT settled by pixel correlation on the t338
+capture (best fit not unique, F12) — record choice rests on the byte-0==row
+producer law; (N3) the earlier "26x34 + eight 72x63" record-size reading was
+the WRONG dims law and is WITHDRAWN (bbox-diff gives 44..64 px across, the size
+of the painted pictures). PORT: systemNebulae(seed,fc) in ui/sysview.h/.cpp +
+ui.cpp loads nebulae.shp and draws immediately after the BatModeWnd black fill
+BEFORE the star field (the measured layer order), scale 1.0 centre-anchored,
+no art invented when the library is missing; Campaign::scenarioSeed() added
+(display-only, no engine state, no RNG stream consumed). NAMED SEAMS SHIPPED
+WITH, NOT STUBBED: BG2-A the vendor's per-scenario ring RNG is UNPINNABLE from
+two tables, so the port draws its OWN ring from the scenario seed under the
+measured shape law — absolute azimuths differ from a vendor game's (radius,
+elevation band, rotation, layer order, scale, record choice do not); BG2-B the
+port uses the view's own yaw control (the control the user already confirmed
+correct for stars); BG2-C the vendor's saved draw gate [win+0x504a] init
+0xffffffff = ON has no port analogue, the port draws unconditionally. PINS
+rewrite/tests/test_nebring_tsys2bg2.cpp (nebring_law_tsys2bg2 +
+nebring_elevation_band_tsys2bg2, 25 CHECKs incl. golden anchors) — MUTATION
+CAUGHT 4/4 (flipping z = -h to +h at sysview.cpp:541 -> 865 tests / 4 FAILED;
+restored 865/0). LIVE WITNESS scripts/tSYS2BG2_witness.sh PASS: rec 7 az 81
+anchor (359,236) 105 px EXACT-palette-match of 1321 written vs CONTROL (same
+record shifted +140 px off the predicted anchor) 0 of 1042 — positional, not
+colour-paleness; a visual read of the same frame shows the spiral-galaxy
+picture where none was drawn before. Suite 865/0, gate green.
+docs/re/_wip_tSYS2BG2.md F1..F16.
 
 LANDED tSYS2-SHIPART 2026-12-09 (D44 ITEM 8 REPEAT REPORT CLOSED AT MEASUREMENT
 + PORTED: THE RACE SHIP-LIB TABLE WORD[ds:0x6fd60] IS INDEXED BY OWNER, NOT BY

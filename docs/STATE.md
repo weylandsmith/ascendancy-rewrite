@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-10T13:30
+updated: 2026-12-10T15:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,41 +237,57 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2LANES-5 — STAR-LANE RESIDUES: THE RED-FLAG CLEAR SITE (seam G3)
-AND msg-0x326's EFFECT (D43-4 thread, the only UNBLOCKED measurement work
-left: every other queue row below is blocked on a user decision D40/D41,
-a rig capture, or a future save bank; OQ-SYSSCR row stays open on these +
-S1 device faces + My^Items glyph + ship-detail k11 witness + the grey-row
-RENDERED appearance (law closed tSYS2-DETAIL-2, no grey-row witness exists)).
-  DO THIS, IN ORDER (static-only + banked saves; no capture, no rig):
-  (1) SEAM G3: the lane red-flag BYTE[lane+0x23] bit0 CLEAR site. Writer
-      0x247f7 (fn 0x2446c ship-in-lane sets |=1) is closed; find the clear
-      (search 0x23 byte writes on the lane record base — lane records are
-      stride-39 pool ds:0x16147, count ds:0x177d3=58, endpoint-star law
-      CLOSED tSYS2-SUN D43-4; the clear is likely turn-boundary, try the
-      turn-update family around 0x1bfa4 frame updater and the end-of-turn
-      evaluator near 0x24a34). Banked saves 41..60 give the census: which
-      lanes carry bit0 at turn N vs N+1 (56.sav has 8/58 set).
-  (2) msg-0x326 EFFECT on lane items (producer 0x1d60c kind-3 items from
-      the lane pointer table ds:0x43504+0x2c): tSYS2-LANES-4 left it unread
-      as "virtual dispatch" — the tSYS2-DETAIL-2 iteration CLOSED the
-      BatListWnd vtable-dispatch idiom (installer arms 0x1678a/0x168fa/
-      0x16aba/0x16c17 write [obj+0x8fa] painter slots via setters
-      0x33458/0x33460/0x33468/0x33470; dispatch 0x33293 call [esi+0x8fa]),
-      so the same message-dispatch walk now has a worked example; if 0x326
-      still needs live RAM, record the named seam and stop.
-  (3) SEAM L1 (port model): Lane has no flag word for lane+0x23 & 3 —
-      ONLY if (1) closes with a real clear law worth modelling; otherwise
-      leave the row open with the honest negative.
+NEXT tSYS2LANES-6 — THE EIGHT STRUCTURALLY-FLAGGED TAIL LANES: WHAT ARE THEY
+(seam G3b/G3c, D43-4 thread; the only UNBLOCKED measurement work left — every
+other queue row below is blocked on a user decision D40/D41, a rig capture, or
+a future save bank; OQ-SYSSCR row stays open on those + S1 device faces +
+My^Items glyph + ship-detail k11 witness + grey-row RENDERED appearance +
+seam G4 msg-0x326 terminal handler, which needs a live system-view RAM
+capture). tSYS2LANES-5 CLOSED seam G3 AS NONEXISTENT and REFUTED the
+activity-flag semantic: bit0 of lane+0x23 is set on EXACTLY the lanes with
+index >= star count (WORD ds:0x16145 = 50) in every save of 33 campaign banks
+(turns 1086..1255, zero transitions) and in the tutorial bank (56 lanes,
+flagged 50..55) — see docs/re/_wip_tSYS2LANES5.md F1-F5.
+  DO THIS, IN ORDER (banked saves + static disasm only; no capture, no rig):
+  (1) G3c FIRST (cheap): resolve the 5 lane endpoints that do NOT resolve to
+      the 50-star stride-96 grid in t338 56.sav (scripts/tSYS2LANES5_census2.py
+      + the keying star-base = name_addr + H - 0x1c resolves 53/58; print the
+      5 raw pointers, dump 0x40 bytes at each, read the ASCII name at ptr+0x1c
+      — decide: unnamed extra star-pool records, a different record class, or
+      a keying artifact of find_star_names' 50-name window). Report which
+      lanes carry them (F5 says the 8 flagged lanes ALL resolved, so G3c is
+      about the UNFLAGGED lanes 32..38-ish — verify, don't assume).
+  (2) G3b hypotheses to test against the bank (scripts/tSYS2LANES5_census2.py
+      is the harness; 34 banks, bank/save symlink shims auto-created):
+      (a) directed-vs-undirected duplicates: test (A,B) vs (B,A) ORDERED pairs
+          between tail lanes 50..57 and lanes 0..49 (tSYS2LANES-5 tested
+          SORTED pairs only — zero dupes; ordered is untested);
+      (b) the +0x20 visibility-mask byte: flagged lanes carry {1,15,11,1,6,7,
+          11,15} (56.sav) — same value family as unflagged; census across
+          banks whether flagged-lane mask values relate to the viewer-race
+          mask 0x89324 (writer 0x21aa6 dl=1<<(race|0xff));
+      (c) scenario provenance: BOTH lane counts (ds:0x177d3) and star counts
+          (ds:0x16145) have ZERO disp32 writers in the image (11 and 21
+          absolute sites, all reads) — find the BULK LOAD that fills the lane
+          pool ds:0x16147 (search lea 0x16147 + indexed writes, and the loader
+          near 0x250f9/0x22304 which walks star records from 0x13bc5); if the
+          tail lanes arrive from scenario/map data, identify the file and the
+          record that marks them (Ascendancy map files have extra per-star
+          lane lists — check extracted/ascend02/galactic.bin structure).
+  (3) IF (1)+(2) identify the tail-lane class, name the law with citations and
+      decide whether the port needs it (seam L1: port Lane has no flag word;
+      the red-lane colour 0x29c81 `mode 0 && bit0 -> RED 0x70+(c>>1)` is NOT
+      ported at all today — if the flag is structural, the port must draw
+      those lanes red PERMANENTLY, a visible fidelity gap worth a pin).
+      If not identified, write the honest negative, keep the row open, stop.
   DO NOT: build a campaign save writer (D40, DECISIONS.md:1163); re-derive
-  tSYS2-DETAIL-2 / tSHIPYARD-4c / tSHIPYARD-6b / tSYS2-BG2 (all CLOSED,
-  LANDED blocks at top); fund a capture; chase the grey-row RENDERED
-  appearance (law closed, no witness exists in the 60-save bank — verified
-  this iteration: row interiors are pure black + text + sprite only).
+  tSYS2LANES-5 (its sweep + census scripts are the tooling — REUSE them, do
+  not re-sweep); fund a capture; chase the grey-row RENDERED appearance (law
+  closed, no witness in the 60-save bank).
 CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
 session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
 SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSYS2LANES-5` — if gone, re-apply and commit
+`git show HEAD:docs/STATE.md | grep tSYS2LANES-6` — if gone, re-apply and commit
 again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -351,6 +367,65 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2LANES-5 2026-12-10 (SEAM G3 — THE LANE RED-FLAG "CLEAR SITE":
+CLOSED AS NONEXISTENT, AND THE ACTIVITY SEMANTIC REFUTED. Zero capture;
+exhaustive byte sweep + 34-bank save census; docs/re/_wip_tSYS2LANES5.md
+F1..F5; scripts tSYS2LANES5_bytesweep.py / _census.py / _census2.py.
+(1) G3 CLOSED AS NONEXISTENT: an exhaustive 32-bit write-sweep of code
+[0x14bb0,0x82bb0) for every form that can touch byte lane+0x23 (opcodes
+0x80/81/83 grp add/adc/sbb/and/sub/xor, 0x88/0x89 mov, 0xc6/0xc7 mov-imm;
+mod=01 disp8 + SIB + disp32; displacements 0x20..0x23 so overlapping word/
+dword writes are caught) finds NO CLEAR of bit0 anywhere. The only writers:
+0x247f7 or|=1 (fn 0x2446c ship-in-lane), 0x4cbfd/0x4cc0e (bit-1 pair),
+0x440a6 (race-row context, not a lane). The earlier "grep the linear r331
+disasm" method was structurally unable to find an overlapping write; the
+byte sweep is the reusable tool.
+(2) THE F4 "SHIP-TRANSIT ACTIVITY" SEMANTIC IS REFUTED BY CENSUS: bit0 of
+lane+0x23 (stride-0x27 pool ds:0x16147, count WORD ds:0x177d3) is set on
+EXACTLY the lanes with index >= star count (WORD ds:0x16145) in EVERY save
+of 33 campaign banks (turns 1086..1255 across bank-t261-final-1096/1150/
+1236, t289-stall2, t438-ring-2200, the play banks — ZERO cleared/set
+transitions between consecutive saves) AND in the tutorial bank
+(bank-t273-tutorial645 t645: 56 lanes, flagged exactly 50..55). A transit
+flag cannot be invariant across 170 turns and two games with the same
+index rule: the flag is INDEX-STRUCTURAL (the tail entries of the lane
+array, count-minus-star-count of them). Corroboration: the t338 pixel
+census found the red ramp 0x70..0x73 in EIGHT clusters = the eight flagged
+lanes under the 0x29c81 colour law (mode 0 && bit0 -> RED).
+(3) THE 0x2525e TURN-ADVANCE LOOP CLEARS lane+0x21/+0x22, NOT +0x23:
+`66 c7 42 21 00 00 mov WORD [edx+0x21],0` (little-endian word = bytes +0x21
++0x22) in the loop bounded by WORD ds:0x177d3 stride 0x27 base ebp+0x3337
+(= DS+0x16147 lane pool, arithmetic identity proven via the campaign base
+ebp=0x12e10 family); that IS the clear site for the +0x21 visibility byte
+(the re-setter is the 0x24274 call at 0x252bc gated on the diplomacy row
+byte [[0x12e16+494*r]+0x14] bit (1<<race)). The enclosing fn 0x25056..
+0x252fa is a turn-advance pass (diplomacy loop over [ebp+6] stride 0x1ee,
+turn counter inc [ebp+0], end-ctrl 0x24a34 call at 0x252e9). A LINEAR
+objdump desync artifact at 0x2525f (misreads the 0x66 prefix as a dword
+write covering +0x23) is EXPOSED and corrected — the exact failure mode
+the sweep was built to avoid.
+(4) OPENED G3b (named, next task): WHAT the tail lanes ARE. Not a distance
+class (flagged dists 477..776 vs unflagged 85..864, 53/58 endpoints
+resolved to star xyz); no sorted-pair duplicates; both counts have ZERO
+disp32 writers in the image (ds:0x177d3 11 sites all reads, ds:0x16145 21
+sites all reads) -> bulk-load provenance, discriminating needs a second
+distinct map or the scenario lane table. OPENED G3c: 5 lane endpoints in
+56.sav point off the 50-star stride-96 grid. OPENED G4: msg-0x326 helper
+0x56ca4 MEASURED = vtable-slot-2 dispatch into a child-pointer array
+([obj+0x4226]>>16 guard, index edx*3, call [[child]+0xa7 +8]) — same idiom
+as BatListWnd tSYS2-DETAIL-2; the terminal handler lives in the system-view
+window object's runtime vtable, not resident in any banked save (F14
+negative re-confirmed) — needs a live capture, named not chased.
+LEDGER: OQ-SYSSCR row annotated (G3 CLOSED AS NONEXISTENT, G3b/G3c/G4
+named); row stays OPEN. No port change: the red-lane colour is not ported
+today and modelling it waits on G3b (seam L1 unchanged). No rewrite/src
+change, no CHANGELOG line (docs+scripts iteration).
 
 LANDED tSYS2-DETAIL-2 2026-12-10 (the system-screen detail-panel ITEM ART +
 GREY-STATE + ROW PITCH — CLOSED AT MEASUREMENT, ITEM ART PORTED. Zero
@@ -987,66 +1062,4 @@ through 0x283e4/0x28428 and [win+0xab] to name the hull field + the available
 hull CLASSES, then port with a pin or bank an honest negative. OQ-019 row
 NOTES APPENDED, row STAYS OPEN. No rewrite/src change this iteration (census
 only, per the assignment).
-
-
-LANDED tSYS2-BG2 2026-12-09 (D44 ITEM 5 SYSTEM-SCREEN "THE ART IN THE
-BACKGROUND ISN'T ALL THERE - THERE SHOULD BE PICTURES OF GALAXIES, NEBULAE":
-CLOSED AT MEASUREMENT + PORTED. THE ART IS nebulae.shp AND NOTHING IN
-rewrite/src LOADED IT. Identity chain: batfx.txt LINE 3 "data\nebulae.shp" ->
-loader 0x1ad96..0x1ae4c stores one shape-cache slot per line -> runtime cache
-slot 54 measured 20/20 live saves (registry law ctx ds:0x9f10c+0x7d0+id*0x32,
-scripts/tSYS2BG2_registry.py) -> kind-4 item producer 0x1d716..0x1d759 selects
-CLASS 3 (`mov ebx,3` @0x1d74a), one item per record of the 9-record world table
-ds:0x4348d stride 13 (count WORD ds:0x43502 == 9 in 702/702 banked saves),
-record byte 0 = the nebulae.shp RECORD index (0x1d754 movsx ecx,[edx]) = the
-table ROW index in both observed tables. PLACEMENT SHAPE LAW (702 saves, 2
-distinct tables): sqrt(slot0^2+slot2^2) == 1000.0 EXACT all 18 records ->
-slot0/slot2 are the IN-PLANE pair and SLOT 1 IS THE HEIGHT;
-atan2(slot2,slot0) an exact INTEGER DEGREE (18/18 within 0.01 deg); slot1 an
-exact positive INTEGER (band 52..588); record order DESCENDING azimuth in both
-tables (1/9! each, so the sort is the law). PROJECTION 0x1c299..0x1c350: the
-triple goes RAW into camera rotation 0x530b4 with NO current-star subtract
-(vs the object path's 0x1c43d) -> the ring is WORLD-ANCHORED, rotates with yaw,
-does NOT translate between systems; same pinhole 0x53374 + same single focal
-[win+0x4e6e] as the star pass so the pinned star gauge (f = B*s0 = 766.7,
-Hc = H + f*tan30 = 438.2, _wip_tSYS2BG.md F16) applies unchanged; culled at
-rotated-depth <= 0 (0x1c2da); APPENDED TO DISPLAY LIST A (win+0x2d3e) which
-frame painter 0x1d85d draws FIRST (0x1d893) BEFORE the star pass 0x1e698
-(0x1d89a) -> BEHIND the star dots; scale written 0x10000 = 1.0 EVERY frame
-(0x1c349) -> never depth-scales, drawn at record size centre-anchored (hotspot
-(-29,-35) of a 72x63 box, library metadata). HEIGHT SIGN settled by the ring's
-own geometry (the seam-BG-3 tie-breaker the near-isotropic star triple could
-not break): slot1 as DEPRESSED below the plane level puts all 9 records inside
-the pinned visible elevation band (-5.09..-23.22 deg for the playcap table);
-the opposite reading puts all 9 above the horizon row H = -4.5, off-window
-forever — contradicted by the vendor capture which shows one. NEGATIVES BANKED
-so nobody re-tries: (N1) the vendor's projected kind-4 item array is NOT
-resident in the turn-1086 playcap bank (producer-signature scan zero hits,
-wider signature scan finds one block with count 0 and focal 0.0) so the
-vendor's own screen positions and per-capture yaw are unreadable from saves
-(F14); (N2) record IDENTITY is NOT settled by pixel correlation on the t338
-capture (best fit not unique, F12) — record choice rests on the byte-0==row
-producer law; (N3) the earlier "26x34 + eight 72x63" record-size reading was
-the WRONG dims law and is WITHDRAWN (bbox-diff gives 44..64 px across, the size
-of the painted pictures). PORT: systemNebulae(seed,fc) in ui/sysview.h/.cpp +
-ui.cpp loads nebulae.shp and draws immediately after the BatModeWnd black fill
-BEFORE the star field (the measured layer order), scale 1.0 centre-anchored,
-no art invented when the library is missing; Campaign::scenarioSeed() added
-(display-only, no engine state, no RNG stream consumed). NAMED SEAMS SHIPPED
-WITH, NOT STUBBED: BG2-A the vendor's per-scenario ring RNG is UNPINNABLE from
-two tables, so the port draws its OWN ring from the scenario seed under the
-measured shape law — absolute azimuths differ from a vendor game's (radius,
-elevation band, rotation, layer order, scale, record choice do not); BG2-B the
-port uses the view's own yaw control (the control the user already confirmed
-correct for stars); BG2-C the vendor's saved draw gate [win+0x504a] init
-0xffffffff = ON has no port analogue, the port draws unconditionally. PINS
-rewrite/tests/test_nebring_tsys2bg2.cpp (nebring_law_tsys2bg2 +
-nebring_elevation_band_tsys2bg2, 25 CHECKs incl. golden anchors) — MUTATION
-CAUGHT 4/4 (flipping z = -h to +h at sysview.cpp:541 -> 865 tests / 4 FAILED;
-restored 865/0). LIVE WITNESS scripts/tSYS2BG2_witness.sh PASS: rec 7 az 81
-anchor (359,236) 105 px EXACT-palette-match of 1321 written vs CONTROL (same
-record shifted +140 px off the predicted anchor) 0 of 1042 — positional, not
-colour-paleness; a visual read of the same frame shows the spiral-galaxy
-picture where none was drawn before. Suite 865/0, gate green.
-docs/re/_wip_tSYS2BG2.md F1..F16.
 
