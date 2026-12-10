@@ -21,6 +21,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -62,6 +63,73 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-1 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 1:
+THE WINDOW-CLASS + SHAPE-FAMILY CENSUS — CENSUS ONLY, NO PORT, NOTHING CLOSED.
+Every prior user-reported D44 defect is closed+ported; this is the only one
+left and the largest, so it opened with a census, not a patch. Deliverable
+docs/re/_wip_tSHIPYARD1.md F1..F12 + scripts/tSHIPYARD1_windows.py /
+_SHAPES.py / _entryscan.py. SITTING CHECK FIRST: live-timeline tail 40 MB =
+1687 obs rows ALL turn 1086, ZERO USER: lines = the rig re-banking, not new
+play; r1_t85g_sitting.py correctly NOT run, the assignment stood.
+  F1 WINDOW TREE (windows.txt, complete): SHIPDESSCREEN TYPE 8 rect
+7,114..476,472 STATE "1 8" SENDMESSAGE 1(1,1) HELPINDEX shipdes, EXACTLY 8
+children and ZERO grandchildren (measured: no record parents a child) — the
+GIZLIST rail TYPE 10 rect 485,86..632,471 SHAPEFRAME 7, plus the 7-button 2x4
+pad MINUS one cell (x in {485,524,563,602} pitch 39, HULL 69 wide = 2 cells;
+y in {7,46}): WEAPONS 51/HULL 50/DEFENSES 52/ENGINES 54/SENSORS 53/ENERGY
+55/SPECIAL 57, SHAPEFRAME 2..8, HELPINDEX weapon/hull/defense/engine/scanner/
+energy/special. Everything else on screen (hull grid, gizmo rows, cost readout)
+is CODE-drawn, not manifest. Frame record TYPE 100 STATENUMBER 8 =
+DATA\8SHIPDES.SHP. help.txt:807 `help shipdes` transcribed; `help hull`
+confirms HULL is a hull-SIZE selector.
+  F10 THE BUTTON HANDLER (the census' paydirt, static): the window class is at
+class-table FILE 0x885fc (installer imm 0x5a4c `mov [eax+0xa7],0x5a4c` @0x2683f
+— the table is the ONLY data u32 in the whole image pointing into
+[0x26b00,0x27e80), found by a whole-image u32 scan) and its slot2 MESSAGE
+HANDLER IS 0x26b34. Dispatch is on msg id in dx; the msg-50..55 arms TOGGLE
+THREE MUTUALLY-EXCLUSIVE BIT PAIRS in design-mode BYTE [win+0xc0]: {bit0,bit1}
+msgs 50 HULL / 51 WEAPONS, {bit2,bit3} msgs 52 DEFENSES / 53 SENSORS,
+{bit4,bit5} msgs 54 ENGINES / 55 ENERGY; msg 57 = separate arm 0x27b58; msg 56
+has no button (matches t253's live finding that tab order != message order).
+HULL(50) is GATED `cmp [win+0x39],-1` else error 0x2a428 code 0x2ec = the
+vendor's own "cannot change hull now" guard. After each toggle: repaint 0x284bc
+then parent repaint [ebx+0xc]; gate `test [win+0xc0],0x15`; the pair state
+feeds fild/fstp float args into 0x283e4/0x28428 (the cost/space recompute —
+the gizmos.txt JJTTODO cost-hack hunt enters HERE). Window layout learned:
+[win+0x39] hull gate, [win+0xa7] class table, [win+0xc0] design-mode bitfield,
+[win+0xab] the DESIGN-OBJECT POINTER (consumed as a pointer at +0x34 ->
+ds:0x74520 by 0x3c980, and +0x8cd -> [win+0xaf] by 0x51f92), [win+0xbb] a
+rect-derived extent.
+  F7/F8 ART FAMILY (RAM registry, 20/20 turn-1086 saves, scripts/
+tSHIPYARD1_shapes.py): 8shipdes.shp slot 49, gizmos.shp slot 28, shipicon.shp
+slot 35, dkshipNN slots 21..27 / smshipNN slots 14..20 PER OWNER (consistent
+with tSYS2-SHIPART's OWNER-index law, not re-derived). gizmos.shp has EXACTLY
+76 records == the 76 gizmos.txt rows, so the icon lib is indexed BY GIZMO
+INDEX. 8shipdes.shp container: 9 records, the ONLY non-30-wide record is rec3
+at 69 wide == the 69-wide HULL button rect (the only non-30 rect) => SHAPEFRAME
+indexes the record DIRECTLY (SHAPEFRAME 3 -> rec3), which CORRECTS
+_wip_tPLN2-5 T10's "SHAPEFRAME n -> record n-1"; rec0 is the S16 garbage-dims
+frame class so NO full-window backdrop blit (tPLN2-5's conclusion stands).
+  HONEST NEGATIVES, nothing closed (strict-close): (a) NONE of the four
+SHIPDESSCREEN string sites (0x27bb9, 0x3b878, 0x3c980, 0x51f5d — located via
+the pool-relative immediate law imm = str_off-0x82bb0, since Ghidra
+get_xrefs_to returns ZERO xrefs on this raw binary) OPENS the window: 0x27bb9
+and 0x51f5d post msg 8 (CLOSE), 0x3b878 reads state then closes, 0x3c980 reads
+the design object. The CREATE site is unmapped. (b) the [win+0xc0] pair ->
+gizmo-list mapping is unmapped. (c) GIZLIST's SHAPEFRAME 7 collides with
+ENERGY's SHAPEFRAME 7, so SHAPEFRAME is NOT a universal record index across
+window classes — the TYPE-10 rail's 7 means something else. (d) Ghidra has
+only 1164 functions defined in this raw image; decompiling at a raw address
+returns "No function found" — work from work/r331_disasm.txt + targeted
+decompile of KNOWN functions (0x56d1c = window-lookup-by-name over ctx
+0x7a35c, 0x56ad4 = the msg poster) instead.
+  NEXT = tSHIPYARD-2 (hull selector): read forward from the msg-50 arm 0x27d99
+through 0x283e4/0x28428 and [win+0xab] to name the hull field + the available
+hull CLASSES, then port with a pin or bank an honest negative. OQ-019 row
+NOTES APPENDED, row STAYS OPEN. No rewrite/src change this iteration (census
+only, per the assignment).
 
 LANDED tSYS2-BG2 2026-12-09 (D44 ITEM 5 SYSTEM-SCREEN "THE ART IN THE
 BACKGROUND ISN'T ALL THERE - THERE SHOULD BE PICTURES OF GALAXIES, NEBULAE":

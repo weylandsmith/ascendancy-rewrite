@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-10T15:40
+updated: 2026-12-10T18:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,59 +237,48 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSYS2LANES-6 — THE EIGHT STRUCTURALLY-FLAGGED TAIL LANES: WHAT ARE THEY
-(seam G3b/G3c, D43-4 thread; the only UNBLOCKED measurement work left — every
-other queue row below is blocked on a user decision D40/D41, a rig capture, or
-a future save bank; OQ-SYSSCR row stays open on those + S1 device faces +
-My^Items glyph + ship-detail k11 witness + grey-row RENDERED appearance +
-seam G4 msg-0x326 terminal handler, which needs a live system-view RAM
-capture). tSYS2LANES-5 CLOSED seam G3 AS NONEXISTENT and REFUTED the
-activity-flag semantic: bit0 of lane+0x23 is set on EXACTLY the lanes with
-index >= star count (WORD ds:0x16145 = 50) in every save of 33 campaign banks
-(turns 1086..1255, zero transitions) and in the tutorial bank (56 lanes,
-flagged 50..55) — see docs/re/_wip_tSYS2LANES5.md F1-F5.
-  DO THIS, IN ORDER (banked saves + static disasm only; no capture, no rig):
-  (1) G3c FIRST (cheap): resolve the 5 lane endpoints that do NOT resolve to
-      the 50-star stride-96 grid in t338 56.sav (scripts/tSYS2LANES5_census2.py
-      + the keying star-base = name_addr + H - 0x1c resolves 53/58; print the
-      5 raw pointers, dump 0x40 bytes at each, read the ASCII name at ptr+0x1c
-      — decide: unnamed extra star-pool records, a different record class, or
-      a keying artifact of find_star_names' 50-name window). Report which
-      lanes carry them (F5 says the 8 flagged lanes ALL resolved, so G3c is
-      about the UNFLAGGED lanes 32..38-ish — verify, don't assume).
-  (2) G3b hypotheses to test against the bank (scripts/tSYS2LANES5_census2.py
-      is the harness; 34 banks, bank/save symlink shims auto-created):
-      (a) directed-vs-undirected duplicates: test (A,B) vs (B,A) ORDERED pairs
-          between tail lanes 50..57 and lanes 0..49 (tSYS2LANES-5 tested
-          SORTED pairs only — zero dupes; ordered is untested);
-      (b) the +0x20 visibility-mask byte: flagged lanes carry {1,15,11,1,6,7,
-          11,15} (56.sav) — same value family as unflagged; census across
-          banks whether flagged-lane mask values relate to the viewer-race
-          mask 0x89324 (writer 0x21aa6 dl=1<<(race|0xff));
-      (c) scenario provenance: BOTH lane counts (ds:0x177d3) and star counts
-          (ds:0x16145) have ZERO disp32 writers in the image (11 and 21
-          absolute sites, all reads) — find the BULK LOAD that fills the lane
-          pool ds:0x16147 (search lea 0x16147 + indexed writes, and the loader
-          near 0x250f9/0x22304 which walks star records from 0x13bc5); if the
-          tail lanes arrive from scenario/map data, identify the file and the
-          record that marks them (Ascendancy map files have extra per-star
-          lane lists — check extracted/ascend02/galactic.bin structure).
-  (3) IF (1)+(2) identify the tail-lane class, name the law with citations and
-      decide whether the port needs it (seam L1: port Lane has no flag word;
-      the red-lane colour 0x29c81 `mode 0 && bit0 -> RED 0x70+(c>>1)` is NOT
-      ported at all today — if the flag is structural, the port must draw
-      those lanes red PERMANENTLY, a visible fidelity gap worth a pin).
-      If not identified, write the honest negative, keep the row open, stop.
-  DO NOT: build a campaign save writer (D40, DECISIONS.md:1163); re-derive
-  tSYS2LANES-5 (its sweep + census scripts are the tooling — REUSE them, do
-  not re-sweep); fund a capture; chase the grey-row RENDERED appearance (law
-  closed, no witness in the 60-save bank).
-CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
-session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
-SAME BREATH, then verify with
-`git show HEAD:docs/STATE.md | grep tSYS2LANES-6` — if gone, re-apply and commit
-again. See docs/BLOCKED.md.
-
+ NEXT tSYS2LANES-7 — PORT SEAM L1: MODEL THE CONNECTOR-LANE FLAG AND DRAW
+ CONNECTOR LANES PERMANENTLY RED (the law closed this iteration by
+ tSYS2LANES-6; ordering rationale: it is the only UNBLOCKED work left — every
+ other queue row below is blocked on a user decision D40/D41, a rig capture,
+ or a future save bank — and it is pure port code, no capture needed).
+   THE LAW (tSYS2LANES-6, docs/re/_wip_tSYS2LANES6.md F1-F7): the vendor lane
+ pool is BUILT AT MAP BUILD (0x234a4 memsets pool 0x168c=148x0x27, zeroes
+ count DS+0x177d3; generator 0x23e00 appends per-cluster lanes; group-
+ connection pass 0x2446c appends the inter-cluster CONNECTOR edges last and
+ sets lane+0x23 bit0 on each lane it creates, 0x247f7; the flag is NEVER
+ cleared; census: flag == index >= star count in 34 banks, and the tail set
+ is exactly the edge set that merges the head graph to ONE component,
+ 0/8 and 0/6 redundant across two maps; colour law 0x29c81: mode 0 && bit0 ->
+ RED ramp 0x70+(c>>1), so connectors render permanently red).
+   DO THIS, IN ORDER:
+   (1) rewrite/src/game/mapgen.h/.cpp: add `bool connector = false` to struct
+       Lane; in the lane build, mark the lanes whose addition MERGES two
+       components (union-find at generation time, the port's analogue of the
+       vendor group pass — the port's spine+greedy build already produces a
+       connected graph, so the port's "connector" set is the spine edges that
+       join components formed by the intra-cluster edges; if the port's build
+       order means every edge is a spine edge, RESTRUCTURE minimally: build
+       the greedy distance-sorted set first, then the spine last, matching
+       the vendor order intra-cluster-then-connectors).
+   (2) rewrite/src/ui/sysview.cpp lane draw: flagged lanes use the vendor red
+       ramp 0x70+(c>>1) per the 0x29c81 colour law (c = depth band from
+       (depthA+depthB)*ds:0xfd4 — the port already computes the lane colour
+       band; map flagged lanes onto ramp 0x70..0x73 instead of the default
+       0x68+c). Pin test: flagged-lane set == union-find merge edges; red
+       ramp chosen iff connector; mutation-verify.
+   (3) docs/re/mapgen.md new section: the vendor map-build lane law (0x234a4/
+       0x23e00/0x2446c/0x24834 call chain, capacity 148, adjacency guard,
+       connector-flag law) + docs/re/_wip_tSYS2LANES6.md is the evidence file.
+   DO NOT: re-derive tSYS2LANES-5/6 (reuse _wip_tSYS2LANES6.md); fund a
+   capture; chase seam G4 (msg-0x326 terminal handler — needs live-RAM rig
+   capture, D41 class) or the grey-row RENDERED appearance (law closed, no
+   witness in the 60-save bank).
+ CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
+ session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
+ SAME BREATH, then verify with
+ `git show HEAD:docs/STATE.md | grep tSYS2LANES-7` — if gone, re-apply and commit
+ again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -372,6 +361,52 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2LANES-6 2026-12-10 (SEAM G3b + G3c CLOSED AT MEASUREMENT — THE
+EIGHT FLAGGED TAIL LANES ARE THE INTER-CLUSTER CONNECTOR EDGES, APPENDED LAST
+BY THE MAP-BUILD GROUP PASS; THE FLAG IS CREATION-PROVENANCE. Zero capture;
+banked saves + static disasm; docs/re/_wip_tSYS2LANES6.md F1..F7; scripts
+tSYS2LANES6_key.py / _g3c2.py / _g3b.py / _rawcmp.py / _conn.py / _scan.py.
+(1) KEY LAW CORRECTED (F1): lane endpoint pointer == star NAME address + 0x1c
+== record base + 0x38 (tSYS2LANES5_census2 keyed p+H-0x1c but looked up a-H —
+a 2H mismatch that made every lane print RAW; 111/116 endpoints resolve with
+the corrected key). The 5 unresolved endpoints are EMPTY star-array slots -1
+and -2 (all-zero records below index 0; phantom set identical in ALL 34
+banks: campaign lanes 0A/25B/41B -> slot -2, 1A/34B -> slot -1; tutorial 0A,
+1A) — an artifact of the generator's neighbour scan stepping off the array
+edge at 0x23ef4, NOT a second record class and NOT tail-related (all tail
+endpoints resolve to named stars). G3c CLOSED.
+(2) G3b CLOSED — provenance found statically: map build 0x234a4 (caller
+0x22714) memsets the lane pool 0x168c = 148 x 0x27 bytes and zeroes count
+DS+0x177d3 (0x234bf); generator 0x23e00 appends per-cluster lanes; the group-
+connection pass 0x2446c (single caller 0x23513, same build loop) calls
+find-or-create 0x21ad8 -> allocator 0x24834 (append at count*0x27, capacity
+guard cmp 0x94=148, adjacency-matrix guard [game+0x32ddb+ia*100+ib] so no
+duplicate edge can exist — matches 0 dupes in 34 banks ordered AND
+unordered) and sets `or byte [lane+0x23],1` at 0x247f7 on every lane IT
+creates. The tSYS2LANES-5 'no disp32 writer of ds:0x177d3' was an
+absolute-scan artifact — the writers use [ebp+0x49c3] with ebp = game base
+DS+0x12e10 (0x234bf zero, 0x248b4 append-inc, 0x26176 save-LOAD restores
+count+records). MEASURED (tSYS2LANES6_conn.py): t338 56.sav head graph = 50
+lanes / 7 components / 47 stars; tail = 8 lanes, 0/8 redundant (each joins
+two DIFFERENT components), head+tail = exactly 1 component; tutorial bank-
+t273 41.sav: 6 components + 6 tail edges 0/6 redundant -> 1 component. The
+flag means 'edge added to merge star groups into one connected galaxy'.
+(3) NEGATIVES: lane+0x20 mask NOT flag-related (same value families flagged
+vs unflagged across 34 banks; allocator zeroes +0x20 at creation 0x248ab,
+visibility writer 0x273b6 sets it per viewer); no byte other than +0x23 bit0
+separates tail from head in the 39-byte record (tSYS2LANES6_rawcmp.py — the
++0x08/+0x12/+0x14 'separates' hits are float-coordinate value sets, not
+fields). (4) SEAM L1 STAYS OPEN as a port decision, now decision-ready: the
+port's Lane {a,b} has no flag and draws all lanes uniformly; the vendor draws
+flagged lanes permanently RED (0x29c81 mode 0 && bit0 -> 0x70+(c>>1)) —
+next task tSYS2LANES-7 ports it (union-find connector marking at generation
++ red ramp).
 
 LANDED tSYS2LANES-5 2026-12-10 (SEAM G3 — THE LANE RED-FLAG "CLEAR SITE":
 CLOSED AS NONEXISTENT, AND THE ACTIVITY SEMANTIC REFUTED. Zero capture;
@@ -996,70 +1031,3 @@ still unmodelled, so the port passes filled=0 and the refuse edge cannot fire
 in the port yet. Files: docs/re/_wip_tSHIPYARD2.md F0..F10; scripts
 tSHIPYARD2_disasm.py (recursive descent), tSHIPYARD2_hullgate.py,
 tSHIPYARD2_hullgate2.py, tSHIPYARD2_hulllaw.py; OQ-019 row annotated.
-
-LANDED tSHIPYARD-1 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 1:
-THE WINDOW-CLASS + SHAPE-FAMILY CENSUS — CENSUS ONLY, NO PORT, NOTHING CLOSED.
-Every prior user-reported D44 defect is closed+ported; this is the only one
-left and the largest, so it opened with a census, not a patch. Deliverable
-docs/re/_wip_tSHIPYARD1.md F1..F12 + scripts/tSHIPYARD1_windows.py /
-_SHAPES.py / _entryscan.py. SITTING CHECK FIRST: live-timeline tail 40 MB =
-1687 obs rows ALL turn 1086, ZERO USER: lines = the rig re-banking, not new
-play; r1_t85g_sitting.py correctly NOT run, the assignment stood.
-  F1 WINDOW TREE (windows.txt, complete): SHIPDESSCREEN TYPE 8 rect
-7,114..476,472 STATE "1 8" SENDMESSAGE 1(1,1) HELPINDEX shipdes, EXACTLY 8
-children and ZERO grandchildren (measured: no record parents a child) — the
-GIZLIST rail TYPE 10 rect 485,86..632,471 SHAPEFRAME 7, plus the 7-button 2x4
-pad MINUS one cell (x in {485,524,563,602} pitch 39, HULL 69 wide = 2 cells;
-y in {7,46}): WEAPONS 51/HULL 50/DEFENSES 52/ENGINES 54/SENSORS 53/ENERGY
-55/SPECIAL 57, SHAPEFRAME 2..8, HELPINDEX weapon/hull/defense/engine/scanner/
-energy/special. Everything else on screen (hull grid, gizmo rows, cost readout)
-is CODE-drawn, not manifest. Frame record TYPE 100 STATENUMBER 8 =
-DATA\8SHIPDES.SHP. help.txt:807 `help shipdes` transcribed; `help hull`
-confirms HULL is a hull-SIZE selector.
-  F10 THE BUTTON HANDLER (the census' paydirt, static): the window class is at
-class-table FILE 0x885fc (installer imm 0x5a4c `mov [eax+0xa7],0x5a4c` @0x2683f
-— the table is the ONLY data u32 in the whole image pointing into
-[0x26b00,0x27e80), found by a whole-image u32 scan) and its slot2 MESSAGE
-HANDLER IS 0x26b34. Dispatch is on msg id in dx; the msg-50..55 arms TOGGLE
-THREE MUTUALLY-EXCLUSIVE BIT PAIRS in design-mode BYTE [win+0xc0]: {bit0,bit1}
-msgs 50 HULL / 51 WEAPONS, {bit2,bit3} msgs 52 DEFENSES / 53 SENSORS,
-{bit4,bit5} msgs 54 ENGINES / 55 ENERGY; msg 57 = separate arm 0x27b58; msg 56
-has no button (matches t253's live finding that tab order != message order).
-HULL(50) is GATED `cmp [win+0x39],-1` else error 0x2a428 code 0x2ec = the
-vendor's own "cannot change hull now" guard. After each toggle: repaint 0x284bc
-then parent repaint [ebx+0xc]; gate `test [win+0xc0],0x15`; the pair state
-feeds fild/fstp float args into 0x283e4/0x28428 (the cost/space recompute —
-the gizmos.txt JJTTODO cost-hack hunt enters HERE). Window layout learned:
-[win+0x39] hull gate, [win+0xa7] class table, [win+0xc0] design-mode bitfield,
-[win+0xab] the DESIGN-OBJECT POINTER (consumed as a pointer at +0x34 ->
-ds:0x74520 by 0x3c980, and +0x8cd -> [win+0xaf] by 0x51f92), [win+0xbb] a
-rect-derived extent.
-  F7/F8 ART FAMILY (RAM registry, 20/20 turn-1086 saves, scripts/
-tSHIPYARD1_shapes.py): 8shipdes.shp slot 49, gizmos.shp slot 28, shipicon.shp
-slot 35, dkshipNN slots 21..27 / smshipNN slots 14..20 PER OWNER (consistent
-with tSYS2-SHIPART's OWNER-index law, not re-derived). gizmos.shp has EXACTLY
-76 records == the 76 gizmos.txt rows, so the icon lib is indexed BY GIZMO
-INDEX. 8shipdes.shp container: 9 records, the ONLY non-30-wide record is rec3
-at 69 wide == the 69-wide HULL button rect (the only non-30 rect) => SHAPEFRAME
-indexes the record DIRECTLY (SHAPEFRAME 3 -> rec3), which CORRECTS
-_wip_tPLN2-5 T10's "SHAPEFRAME n -> record n-1"; rec0 is the S16 garbage-dims
-frame class so NO full-window backdrop blit (tPLN2-5's conclusion stands).
-  HONEST NEGATIVES, nothing closed (strict-close): (a) NONE of the four
-SHIPDESSCREEN string sites (0x27bb9, 0x3b878, 0x3c980, 0x51f5d — located via
-the pool-relative immediate law imm = str_off-0x82bb0, since Ghidra
-get_xrefs_to returns ZERO xrefs on this raw binary) OPENS the window: 0x27bb9
-and 0x51f5d post msg 8 (CLOSE), 0x3b878 reads state then closes, 0x3c980 reads
-the design object. The CREATE site is unmapped. (b) the [win+0xc0] pair ->
-gizmo-list mapping is unmapped. (c) GIZLIST's SHAPEFRAME 7 collides with
-ENERGY's SHAPEFRAME 7, so SHAPEFRAME is NOT a universal record index across
-window classes — the TYPE-10 rail's 7 means something else. (d) Ghidra has
-only 1164 functions defined in this raw image; decompiling at a raw address
-returns "No function found" — work from work/r331_disasm.txt + targeted
-decompile of KNOWN functions (0x56d1c = window-lookup-by-name over ctx
-0x7a35c, 0x56ad4 = the msg poster) instead.
-  NEXT = tSHIPYARD-2 (hull selector): read forward from the msg-50 arm 0x27d99
-through 0x283e4/0x28428 and [win+0xab] to name the hull field + the available
-hull CLASSES, then port with a pin or bank an honest negative. OQ-019 row
-NOTES APPENDED, row STAYS OPEN. No rewrite/src change this iteration (census
-only, per the assignment).
-
