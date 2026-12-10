@@ -393,6 +393,31 @@ inline std::string designBuildSuffix(int days) {
     return " (" + std::to_string(days) + (days == 1 ? " Day)" : " Days)");
 }
 
+// THE FIVE STAT BARS (tSHIPYARD-6b, design-screen paint 0x4ecf7..0x4ed78).
+// Five bars, one row each, of up to 15 cells of shipicon.shp art. Bar i
+// (0=WEAPONS,1=SHIELDS,2=DRIVES,3=SENSORS,4=POWER) draws record 7+i of the
+// shipicon lib at y = 27 + 14*i (panel-relative, the +7 clip-origin offset
+// folded in), cells at x = 47 + 14*j for j = 0..14. The bar's clip x1 is
+// 46 + (stat*14)>>2 (signed), so cell j is VISIBLE iff 47+14j < x1, i.e.
+// stat >= 4j+1; the boundary cell may paint PARTIALLY (clip cuts mid-sprite).
+// stat <= 0 paints nothing. The five stat values are the design record's
+// sums: rec+0x00 = module Level (gizmo col +0x52) over weapon rows (cat 0),
+// rec+0x04 = Level over shield rows (cat 1), rec+0x10 = hull drive base
+// ([rec+0x14], measured 0 for all 70791 banked ship rows) + Level over drive
+// rows (cat 2), rec+0x20 = Level over scanner rows (cat 3), rec+0x18 = the
+// Power column (+0x66) over generator rows (cat 4) — save-census exact on
+// 5-6 rows per category (scripts/tSHIPYARD6b_statcensus.py).
+// Returns the number of visible cells for one bar's stat value (cells j=0..n-1
+// are the visible prefix; partial-cell counts as visible).
+inline int designStatBarCells(int stat) {
+    if (stat <= 0) return 0;
+    const int x1 = 46 + (stat * 14) / 4;  // 0x4ed3d imul 14 / sar 2
+    int n = 0;
+    for (int j = 0; j < 15; ++j)
+        if (47 + 14 * j < x1) ++n;
+    return n;
+}
+
 // Valid-cell test (the mask gate alone; used by the painter).
 inline bool hullGridCellValid(int hullClass, int row, int bit) {
     return row >= 0 && row < kHullGridRows && bit >= 0 &&

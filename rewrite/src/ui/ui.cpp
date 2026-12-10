@@ -5998,6 +5998,51 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             statusDays(cost, acc, ind));
                     txt.draw(ren, dp.x + 8, dp.y + 6, nm, false, kText);
                 }
+                // THE FIVE STAT BARS (tSHIPYARD-6b, paint 0x4ecf7..0x4ed78,
+                // docs/re/_wip_tSHIPYARD6b.md F3): bar i (WEAPONS, SHIELDS,
+                // DRIVES, SENSORS, POWER) draws shipicon.shp record 7+i at
+                // SCREEN (47+14j, 27+14i) — the clip rect's d1/d2 (7,7) are
+                // SCREEN-absolute (witness t253 design2_defenses_game.png:
+                // red cells ink x 47..81 y 26..38 = three 12-px cells at
+                // pitch 14 from x=47). Cell j (j=0..14) is visible iff
+                // stat >= 4j+1 (clip x1 = 46 + (stat*14)>>2; the boundary
+                // cell clips mid-sprite). Stat values are the design
+                // record's gizmo sums (save census, 5-6 rows per category
+                // exact): Level col over weapon/shield/drive/scanner rows,
+                // POWER col over generator rows; hull drive base [rec+0x14]
+                // is 0 in 70791/70791 banked ship rows so it drops out.
+                if (const int oi = designOrbiterIdx(); oi >= 0 &&
+                        shipiconLib.count() > 11) {
+                    const auto& orb = camp.orbiters()[size_t(oi)];
+                    const int cap = ascend::ui::kHullCapTable[orb.hullClass];
+                    int stats[5] = {0, 0, 0, 0, 0};  // W,S,D,Sn,P
+                    for (int s = 0; s < cap && s < 25; ++s) {
+                        const int gid = orb.designSlots[size_t(s)];
+                        if (gid == 0xff) continue;
+                        const auto* g = camp.gizmoAt(gid);
+                        if (!g) continue;
+                        switch (g->cat) {
+                            case ascend::game::GizmoCat::Weapon:
+                                stats[0] += g->level; break;
+                            case ascend::game::GizmoCat::Shield:
+                                stats[1] += g->level; break;
+                            case ascend::game::GizmoCat::Drive:
+                                stats[2] += g->level; break;
+                            case ascend::game::GizmoCat::Scanner:
+                                stats[3] += g->level; break;
+                            case ascend::game::GizmoCat::Generator:
+                                stats[4] += g->power; break;
+                            default: break;  // Special rows never sum
+                                            // (census: +0x5a never summed)
+                        }
+                    }
+                    for (int i = 0; i < 5; i++) {
+                        const int n = ascend::ui::designStatBarCells(stats[i]);
+                        for (int j = 0; j < n; j++)
+                            blitShape(ren, shipiconLib, 7 + i, 47 + 14 * j,
+                                      27 + 14 * i);
+                    }
+                }
                 // THE HULL GRID (tSHIPYARD-3): every VALID cell of the
                 // hull's silhouette (kHullGridMask) draws at its measured
                 // centre (0x4e7e4/0x4e7ed +0x12/+0x24 column advance); an

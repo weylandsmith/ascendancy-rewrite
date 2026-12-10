@@ -175,6 +175,7 @@ add_executable(run_tests
   tests/test_hullgrid_tshipyard3.cpp
   tests/test_shipdesignrail_tshipyard4b.cpp
   tests/test_designdays_tshipyard6.cpp
+  tests/test_statbars_tshipyard6b.cpp
   tests/test_shipname_tshipyard5.cpp
   tests/test_shipbuilder_t5.cpp
   tests/test_tpln25_wiring_t5.cpp

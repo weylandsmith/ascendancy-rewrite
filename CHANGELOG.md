@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-10
+- The ship design screen now draws the five stat bars (weapons, shields,
+  drives, sensors, power) under the design name, exactly like the original:
+  one row of little ship-part pips per stat from shipicon.shp, one pip per
+  four points of the stat with the edge pip cut off mid-sprite, and an empty
+  row when a stat is zero.
 - The ship design screen's module list now looks like the original's: each row
   shows the module's own picture (the module's sprite from gizmos.shp, centred
   in the row's icon column) with its name centred under it in white, instead
