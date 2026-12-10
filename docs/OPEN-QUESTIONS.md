@@ -1655,6 +1655,31 @@ test_shipdesignrail_tshipyard4b (3 tests; mutations 87->89 and left-align
 both CAUGHT), suite 888/0. ROW STAYS OPEN (strict-close): the bar's positive
 witness, the per-slot icon, the ghost paint, arg1's race-name roster, the
 readout draw position, the campaign writer.
+tSHIPYARD-6b NOTE 2026-12-10 (zero capture; disassembly + save census +
+t253 witness; docs/re/_wip_tSHIPYARD6b.md F1..F3) — THE FIVE STAT BARS ARE
+MEASURED AND PORTED; the "X origin unresolved" residue and the
+caller-locals theory are REFUTED. The blit clip rect is a STACK rect with
+d1/d2 = CONSTANT 7 (0x4eb03/0x4eb07 class writes; [ebp+0xe] is that constant,
+not a window local), so the bars land SCREEN-ABSOLUTE at (47+14j, 27+14i).
+Loop 0x4ed04..0x4ed78 byte-exact: bar i frame 7+i (once per bar, 0x4ed15),
+X reset 40 per bar (0x4ed34) +14 per cell, 15 cells (0x4ed75 cmp esi,0xf),
+per-bar clip x1 = 46 + (stat*14)>>2 (0x4ed24/0x4ed3d); blit 0x5caac indexes
+the lib at [lib+8*frame+8] — frame IS the .shp record index; lib slot
+[0x6fd8a] = gwshare line 35 = data\shipicon.shp (census 35 in 4141/4141
+saves), records 7..11 five 12x12 sprites. CELL LAW: cell j visible iff
+stat >= 4j+1, boundary cell clips mid-sprite, stat 0 paints nothing.
+WITNESS (t253 design2_defenses_game.png): weapons 3 cells x 47..81 y 26..38;
+shields 1 cell; drives cell 0 + 7 CLIPPED px of cell 1 (x1=67 => stat 6 —
+a direct witness of the clip arithmetic); sensors empty (stat 0); power 3
+cells y 82..94. STAT SUMS (save census, exact 5-6 rows/category): Level col
+(+0x52/56/5e/62) over weapon/shield/drive/scanner cats, POWER col (+0x66,
+OQ-019's column) over generators; hull drive base [rec+0x14] = 0 in
+70791/70791 ship rows; +0x5a never summed. PORTED: ui/shipdesign.h
+designStatBarCells + ui.cpp paint (shipiconLib recs 7..11 at
+(47+14j, 27+14i)); pins test_statbars_tshipyard6b (2 tests), suite 890/0.
+THE BAR-ART SEAM THIS ROW CALLED OPEN IS CLOSED. ROW STAYS OPEN
+(strict-close): arg1's race-name roster, the readout draw position (D41),
+the per-slot icon, the ghost paint, the campaign writer.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

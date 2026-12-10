@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -54,6 +55,58 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-4 2026-12-08 (D44 ITEM 5 ART HALF CLOSED AT MEASUREMENT AND
+PORTED: THE SYSTEM-VIEW LANE MARKER IS lanes.shp REC 0 AT scale16 16100 ON THE
+PROJECTED STUB — 100.0% EXACT-INDEX MATCH, 664/664 PAINTED PIXELS, BOTH
+STREAKS; THE TWO EARLIER "NO LANE SPRITE EXISTS" REFUTATIONS ARE VOID BECAUSE
+ALL THREE OF THEIR PARAMETERS WERE WRONG).
+  SITTING CHECK FIRST: live-timeline.jsonl 200 MB tail = 8439 rows, ALL turn
+  1086, ZERO USER: lines — the idle rig re-banking, not new play.
+  r1_t85g_sitting.py correctly NOT run; the assignment stood.
+  WHY THE PRIOR NEGATIVES WERE WRONG (docs/re/_wip_tSYS2LANES-F21.md F22..F24). All
+  three parameters tSYS2LANES-3 named were wrong at once, and F19 had never
+  even tested the record the save selects:
+    F22 F18's rec0 measurement was WRONG. rec0's bbox quad lives at rec-0x08
+      (the last directory slot doubles as rec0 metadata — the port's own law,
+      rewrite/src/formats/shp.cpp). Under that law rec0 decodes EXACT-SPAN at
+      118x118 and its top palette indices are the disc's top indices. scripts/
+      tSYS2LANES4_rec0.py, reading lane+0x23 from the live t338 save so the
+      record is CHOSEN not guessed (lane+0x23 & 3 == 0 -> rec0).
+    F23 probe5's solved streak top (141,170) was 15 px TOO LOW. The visible
+      marker is a SOLID 30x30 disc at x125..154 y125..154 in work/r1/
+      dbg-t338-20261107-224027/10_state16_screen.png and the pal144 dropline
+      starts at y=155, i.e. the disc's bottom row ABUTS the line's first pixel.
+      Position was the dominant error: a 15 px offset sinks any template match.
+    F24 witness8 (scripts/tSYS2LANES4_witness8.py) exact-index match at the
+      true disc position, fine scale sweep: scale16 16104/65536 (0.2457),
+      anchored at the DISC CENTRE, 100.0% exact palette-index match on 664 of
+      664 painted pixels. Verified non-coincidental: the SECOND streak matches
+      too, same scale band, same phase, 664/664. witness6's TEST 1 had already
+      shown rec0 covers every disc index except pal144 (the dropline colour),
+      and the rec2/rec3 red-overlay family (pal218) appears ZERO times on
+      screen — record 0 is selected by the data, not by preference.
+  PORTED (rewrite/src): lanes.shp loads as its own ShapeLibrary; the lane draw
+  site blits rec kLaneShapeRecord at kLaneSpriteScale16 anchored on the
+  projected stub (same anchor the dropline law already used); sysHoverHit gains
+  a sprite-rect arm implementing the vendor RECT hit law 0x1a44c..0x1a4e3
+  (scaled bbox + item position) and KEEPS the +-4 px dropline band only as the
+  no-art fallback. So D44 item 5's complaint "there's nothing at the end of the
+  lines for me to click on" is answered on both halves: art and hit target.
+  LIVE PORT WITNESS (scripts/tSYS2LANES4_port_witness.sh, F25): Xvfb run of the
+  built port, RESUME -> star click -> system view, screenshot is 99.7% exactly
+  on game.pal so index provenance works on the port as it does on the capture.
+  rec-0-family px 8157, pal144 493, pal218 ZERO. Marker cluster above the
+  x=128 dropline: 29x27 px at x112..140 y119..145 (vendor measure 29x29), and
+  the disc's bottom row abuts the line's first pixel exactly as in the vendor
+  frame (1 px gap both sides). Before this change that region held ONLY
+  background.
+  PINS: rewrite/tests/test_lanesprite_tsys2lanes4.cpp pins rec0's header law
+  (bbox at rec-0x08, 118x118), the two-pass transparency law, the scale, the
+  anchor, the sprite-rect hover arm, and that ui.cpp loads lanes.shp. Suite
+  857/857 green, zero-warning build preserved (ShapeLibrary::count() is int —
+  do not cast the comparison to size_t).
 
 LANDED tSYS2LANES-3 2026-12-08 (D44 ITEM 5: THE LANE ITEM IS NOT SPRITELESS —
 THE PREVIOUS ITERATION'S PREMISE IS REFUTED BY ITS OWN CALL SITES; msg 0x326 IS A
