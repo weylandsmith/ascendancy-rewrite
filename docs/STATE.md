@@ -237,53 +237,52 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tNEBRNG-1 — CLOSE BG2-A: THE NEBULA-RING GENERATOR IS FOUND AT
- 0x22728/0x2272c — TRANSRIBE THE RNG LAW AND REPRODUCE THE 40 BANKED TABLES.
- Ordering rationale: the BG2-A queue row said "what remains needs the
- generator (Ghidra on the ring producer 0x1d716..0x1d759)" — that producer is
- the CONSUMER; while verifying FOCAL-5 this iteration the ACTUAL WRITER was
- found in the static disasm: 0x22728/0x2272c writes EXACTLY the ring table —
- count WORD [ebp+0x306f2] (== ds:0x43502 under the game base ebp=0x12e10, the
- same base law tSYS2LANES-6 established: 0x12e10+0x3067d == 0x4348d = the ring
- table base, stride 0xd = 13 = the census stride, loop writes BYTE
- [esi+0x3067d] = cl = the ROW INDEX (matches the census 'row byte == row index
- 40/40'), count clamped to 9 at 0x22743 (matches n==9 in 400/400 dirs),
- constants 0x447a0000 = 1000.0f (the census radius EXACT) at 0x227b9,
- 0x43960000 = 300.0f, caller 0x2270a inside the map-build sequence (right
- after 0x234a4's lane builder neighbourhood). THE RNG IS THE MSVC LCG
- 0x7824f: state @ds:0x9730, next = state*0x41c64e6d + 0x3039, return
- (state>>16)&0x7fff. 0x5324c is a sincos helper (fmul ds:0x88b88 then
- 0x7754a/0x77556 sin/cos).
-   DO THIS, IN ORDER:
-   (1) READ 0x22728 end to end (work/r331_disasm.txt lines ~15840..15976): the
-       arg at [esp+0x26]>>16 (clamped <=9), the two 0x7824f draws per record,
-       the idiv by [esp+0x1c] (= 168/n rounded, derived at 0x22775..0x227b0
-       from 0x168=360), the azimuth law (0x227e1 idiv, +edi -[esp+0x18], fild,
-       sincos 0x5324c), the height law (0x22804 second draw, idiv 0x258=600,
-       -0x12c=300 -> height = rand%600 - 300?? — the census says heights are
-       NON-NEGATIVE integers 0..597, so work the signed/abs handling exactly),
-       and how x/z = 1000*cos/sin(azimuth_deg) land at record +1/+5/+9 (the
-       census slot0/slot2 in-plane pair radius EXACTLY 1000.0, slot1 = height).
-   (2) REPRODUCE: re-run the census corpus (40 distinct tables / 360 records,
-       scripts/tSYSVIEWBANK1* per docs/re/_wip_tSYSVIEWBANK1.md) — replay the
-       LCG from the SEED each table was built under and check azimuth/height/
-       order bit-exact. The seed source needs finding too (the map-build seed:
-       check what 0x2270a's caller passes and where ds:0x9730 is seeded —
-       grep writers of ds:0x9730).
-   (3) IF the 40 tables replay: port the generator into systemNebulae()
-       (sysview.cpp) replacing the port's own seeded ring, pin
-       nebring_generator_tnebrng1 replaying the 40 banked tables, CHANGELOG.
-       IF they do NOT replay (seed unknown or LCG state advanced by other
-       consumers between draws), bank the negative with the exact
-       reproduction-failure census and keep BG2-A open — do NOT port a
-       generator that fails the corpus.
-   DO NOT: touch game/; run a capture; re-census the tables (done, 40/360,
-   REFUTED-ROUTES 2026-12-11 tSYSVIEWBANK-1 says save-scan route closed — this
-   task is STATIC disasm + replay against the ALREADY-BANKED census).
+ NEXT tNEBRNG-2 — CLOSE THE BG2-A SEED RESIDUE: FIND WHERE THE GAME WRITES
+ THE SAVED-RNG-SEED FIELD [game+0x48a6] AND CROSS-CHECK IT AGAINST THE 40
+ WITNESS SEEDS ALREADY BANKED IN work/tNEBRNG1_seeds.txt.
+ Ordering rationale: tNEBRNG-1 (LANDED today) closed the ring GENERATOR LAW —
+ 0x22728 replayed bit-class-exact (720/720 integer values) on all 40 banked
+ tables via brute-forced seeds — and the only residue left in seam BG2-A is
+ the SEED SOURCE. Three srand sites are known (0x213fc and 0x59aa9 seed from
+ the DOS clock via 0x7821c; 0x21490 from a loaded 0x998-byte block; 0x54f0d
+ from [ecx+0x48a6], the game-state seed field). If [game+0x48a6] (game base
+ DS+0x12e10 => DS offset 0x176b6 by the base law tSYS2LANES-6 verified with
+ [ebp+0x49c3]==ds:0x177d3) is the value the vendor stores, then the 40
+ witness seeds — already recovered from the ring tables resident in those
+ same saves — MUST appear at that offset in their own save dirs. A hit CLOSES BG2-A outright (the ring becomes a pure
+ function of saved state, and the port can seed from a saved/replayed seed
+ instead of scenarioSeed()); a miss proves the field is written elsewhere or
+ the ring seed is never persisted, which is also a citable negative that
+ converts BG2-A to CLOSED-AS-CLOCK-SEEDED. Either outcome is terminal for
+ this seam; nothing else in the queue is unblocked.
+   DO THIS, IN ORDER (static + save-scan, NO capture):
+   (1) Grep work/r331_disasm.txt for writers of [reg+0x48a6] (mod-reg-disp
+       forms; remember the base-register law ebp=game base DS+0x12e10 and the
+       overlapping-displacement trap lesson from tSYS2LANES5_bytesweep.py —
+       sweep byte-exact, scripts/tSYS2LANES5_bytesweep.py is the template).
+       Determine WHEN 0x48a6 is written (new game? save? turn tick?) and what
+       feeds it (time() at creation? the LCG state itself?).
+   (2) Read the candidate offset out of the SAME save dirs the 40 ring tables
+       came from (scripts/tNEBRNG1_dump_tables.py already walks the tree and
+       records each table's dir — reuse its walk). Compare against
+       work/tNEBRNG1_seeds.txt. Beware: the saved value may be the state
+       BEFORE the map-build draws, i.e. seed' such that LCG^n(seed') hits the
+       witness; try identity first, then 1..N-step rollback (the LCG is
+       invertible: s_prev = (s - 0x3039) * inv(0x41C64E6D) mod 2^32,
+       inv = 0xB9B33993 — verify the inverse before relying on it).
+   (3) HIT on >=1 save: bank the offset + law, port the seed source (port
+       stores/loads the seed alongside the scenario), pin, CHANGELOG, close
+       BG2-A in docs/OPEN-QUESTIONS.md. MISS on all 40: bank the negative
+       with the offset census (which offsets were tested, what values found),
+       keep the port on scenarioSeed(), and rewrite the BG2-A ledger row to
+       CLOSED-AS-CLOCK-SEEDED with that census as the citation.
+   DO NOT: touch game/; run a capture; re-run the 2^32 sweeps (seeds are
+       banked); re-derive the generator law (docs/re/_wip_tNEBRNG1.md F1-F3
+       is the record; REFUTED-ROUTES discipline applies to re-sweeping).
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tNEBRNG-1` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tNEBRNG-2` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -312,7 +311,8 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
     403 dirs — no save bank can yield the per-capture camera yaw (BG2-B), and
     the kind-4 draw gate is 0xffffffff in 786/786 saves so OFF has never been
     witnessed (BG2-C, needs a live capture with the option toggled). BG2-A
-    PROMOTED to NEXT (generator found 0x22728, see above).
+    GENERATOR CLOSED tNEBRNG-1 (LANDED 2026-12-11); its seed-source residue is
+    the NEXT row tNEBRNG-2 — no capture needed.
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) PER-PLANET
     FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the galactic
     origin (r1-savestate law), the system-view planet placement is unresolved
@@ -436,6 +436,52 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tNEBRNG-1 2026-12-11 (THE NEBULA-RING GENERATOR IS CLOSED AT
+MEASUREMENT AND PORTED — 0x22728 TRANSCRIBED, ALL 40 BANKED TABLES REPLAYED
+FROM BRUTE-FORCED SEEDS, docs/re/_wip_tNEBRNG1.md F1-F3): the generator is
+FUN_00022728 (work/r331_disasm.txt 0x22728..0x22877): count = arg>>16 clamped
+to 9 (0x22743), per record TWO draws of the MSVC LCG FUN_0007824f (state
+ds:0x9730, next = s*0x41C64E6D + 0x3039, out = (s>>16)&0x7fff), azimuth
+az_i = q1*i + (r1 % step) - offset with q1 = 360/n = 40 at [esp+0x20] (0x2277d
+idiv), step = (3*q1)/4 = 30 (0x22794 sar 2), offset = step/2 = 15 (0x227a2 sar
+1) — an earlier draft that used step=30 for BOTH the accumulator and the
+modulus reproduced NOTHING; the accumulator init at 0x227b0 is edi = q1 - step
+= 10; height = r2 % 600 (0x22816 idiv 0x258); row byte = i (0x227be); stored
+slot+1 = 1000*cos(az), slot+9 = -1000*sin(az) via the 0x5324c rotate-about-y of
+(1000,300,0) (fmul ds:0x88b88 = pi/180, sin/cos 0x7754a/0x77556). REPLAY
+(scripts/tNEBRNG1_dump_tables.py -> work/tNEBRNG1_tables.jsonl 40 tables/360
+records; scripts/tNEBRNG1_seedbrute.c full 2^32 sweep per table via
+scripts/tNEBRNG1_brute_all.sh -> work/tNEBRNG1_seeds.txt 40/40 seeds, 0
+failures; scripts/tNEBRNG1_replay.py): every banked table's 9 azimuths AND 9
+heights reproduce EXACTLY in ROW ORDER from its witness seed — 720/720 integer
+values; floats 999/1080 bit-exact, max abs delta 6.1e-05 = the vendor's x87
+MSVC sin/cos vs the host libm, NOT the law (the pin asserts the integer
+lattice only). SEED SOURCE (static): srand sites 0x213fc/0x59aa9 = MSVC
+time() via 0x7821c ((date<<16)|time, year-1900, +1 nudge if low word < 500),
+0x21490 = loaded value from a 0x998-byte block read (0x77fe1), 0x54f0d =
+[ecx+0x48a6] game-state seed field, 0x35800 = srand(0); the 40 recovered seeds
+are NOT unix timestamps (23/40 land 1990..2027, 17 do not) — clock-seed plus
+intervening rand() draws from the 61 call sites, so per-save seeds stay
+brute-force-only and the port seeds from scenarioSeed(). PORT:
+au::nebulaRingTable(seed) (sysview.h) returns the 9 {azDeg,height} rows in
+GENERATION ORDER (the vendor writes row i at record i, never sorts; slot+9 =
+-sin so the port's axis map negates az at the call site); systemNebulae() now
+runs the VENDORED generator — the old reject-and-sort sampler is GONE. Pins:
+nebring_generator_tnebrng1 replays all 40 witness tables + the 10..70 gap /
+0..360 shape law over 399 seeds; nebring_law_tsys2bg2 golden anchors
+RE-GOLDENED under the generator (seed 202 yaw 0: one kept member, rec 7 at
+(449,214); probe tests/probe_tnebrng1_gold.cpp regenerates them); suite
+910/0. SEAM STATUS: BG2-A GENERATOR LAW CLOSED; the SEED-SOURCE residue is
+the next task (tNEBRNG-2: find the writer of [game+0x48a6] (DS offset 0x176b6
+under the tSYS2LANES-6 base law) and cross-check the 40 witness seeds against
+the save dirs that carried the ring tables — hit closes BG2-A, miss converts
+it to CLOSED-AS-CLOCK-SEEDED with the offset census as citation).
 
 LANDED tSYS2FOCAL-5 2026-12-11 (THE 0x5bf71 "ANTIALIAS RAMP" IS REFUTED —
 THE VENDOR LINE RENDERER DRAWS SOLID IN THE MODE THE GRID USES, AND THE
@@ -891,46 +937,3 @@ all four caught. The port head averages 5.92 components (vendor 6); the
 connector-count gap (port ~4.92 vs vendor 8/6) is now precisely F3's
 unmeasured redundant-link law, NOT a head-graph defect.
 docs/re/_wip_tSYS2LANES9.md F1..F4.
-
-LANDED tSYS2LANES-8 2026-12-10 (SEAM CLOSED + PORTED — THE VENDOR PER-STAR
-LANE-CAP TABLE, AND THE tSYS2LANES6 ENDPOINT-KEY BUG THAT ATE IT):
-(1) THE "TWO TABLES" ARE ONE: 0x88f76 - 0x82bb0 == 0x63c6 exactly — the obj0
-site 0x21b2c uses the image displacement, the obj1 sites the DS displacement
-(pointer-law windows on the same WORD table). VALUES MEASURED {6,6,6,6,4,4,4,
-4,4,4,3,3,3} 13 entries (work/ascend_restored.bin 0x88f76; RAM WORDs at
-DS+0x63c6 byte-identical in 643 banked saves, scripts/tSYS2LANES8_measure4.py;
-the alternating zeros after entry 13 are the NEXT table). INDEX = star record
-+0x00 (record base = name-0x1c), domain 0..12 measured over 32150 star samples
-== the 13 starstat types; tier-aligned with the starstat mean-lanes column
-(2.57-2.62->6, 2.05-2.20->4, 1.62-2.04->3) — index IDENTITY is tier
-inference, the cap BINDING is measured: per-class max observed degree never
-exceeds the table and saturates it (class 9 at 4 in 623 star-samples, class 11
-at 3 in 2532). (2) THE CAP BINDS EVERYWHERE: find-or-create 0x21ad8 refuses
-when EITHER endpoint's count [star+0x44] equals cap (0x21b36/0x21b45), the
-generator 0x23e00 skips saturated candidates (0x23e96/0x23f1b), and the group
-pass 0x2446c SELECTS bridge members by remaining slack cap-count
-(0x24558/0x24590) before calling the same capped allocator — THE tSYS2LANES-7
-"connectors bypass the cap" PREMISE IS REFUTED; a no-slack group hits vendor
-assert 0x2a428(0x614,0xc4a) at 0x245a4. (3) KEY-LAW CORRECTION (feeds every
-lane consumer): [star+0x44] == live pool degree 0 violations / 32150 stars
-ONLY under the corrected endpoint key record = endpoint + H (pointer-value law
-t298); the tSYS2LANES6 key name = endpoint - 0x1c was off by 0xC0 = two star
-strides, and that bug IS its phantom-slot story (G3c RESOLVED: the "endpoints
-at empty slots -1/-2" are the first stars' lanes; component/redundancy
-conclusions survive — uniform relabelling is a graph isomorphism). Slot array
-[rec+0x2c+4k] (+H) -> lane records, 0 bad entries / 32150. (4) HEAD LAW
-MEASURED: head lanes == n_stars EXACTLY (census law flag==index>=n_stars +
-50/50 both unique vendor maps), so vendor total mean degree = 2+2*conn/n =
-2.32 campaign / 2.24 tutorial — the old 2.225 band was the starstat lanes-
-COLUMN mean (heads only). (5) PORT: mapgen.h laneClassCap (the table), greedy
-gate deg<cap both endpoints (replacing the mean gate), connector pass gets the
-SAME cap + an assert-analogue fallback that must never fire (pinned), head
-target == starCount. Port mean 2.36-2.72 / conn 9-18 over 40 seeds; NAMED
-SEAM: the vendor head is per-CLUSTER (7 components, conn 8/6) vs the port's
-distance-greedy head — the cluster generator law is tSYS2LANES-9. Pins
-lane_class_cap_table_tsys2lanes8 + lane_class_cap_binds_generated_galaxies_
-tsys2lanes8 + the head-law identity pins replacing the 2.225 band in
-test_mapgen; MUTATION-CAUGHT 4/4 (gate off-by-one 81 fails, connector-bypass
-44, table value 6->7 3, head target n-1 3); test_control_t291 flood seed 2->1
-(new topology: seed 2 floods V=13, seed 1 V=60 >= thr 34, sweep documented in
-the test comment); suite 900/0. docs/re/_wip_tSYS2LANES8.md F1-F6b.

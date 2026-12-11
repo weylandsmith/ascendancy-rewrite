@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-11 (tSYS2FOCAL3): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -86,6 +87,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-8 2026-12-10 (SEAM CLOSED + PORTED — THE VENDOR PER-STAR
+LANE-CAP TABLE, AND THE tSYS2LANES6 ENDPOINT-KEY BUG THAT ATE IT):
+(1) THE "TWO TABLES" ARE ONE: 0x88f76 - 0x82bb0 == 0x63c6 exactly — the obj0
+site 0x21b2c uses the image displacement, the obj1 sites the DS displacement
+(pointer-law windows on the same WORD table). VALUES MEASURED {6,6,6,6,4,4,4,
+4,4,4,3,3,3} 13 entries (work/ascend_restored.bin 0x88f76; RAM WORDs at
+DS+0x63c6 byte-identical in 643 banked saves, scripts/tSYS2LANES8_measure4.py;
+the alternating zeros after entry 13 are the NEXT table). INDEX = star record
++0x00 (record base = name-0x1c), domain 0..12 measured over 32150 star samples
+== the 13 starstat types; tier-aligned with the starstat mean-lanes column
+(2.57-2.62->6, 2.05-2.20->4, 1.62-2.04->3) — index IDENTITY is tier
+inference, the cap BINDING is measured: per-class max observed degree never
+exceeds the table and saturates it (class 9 at 4 in 623 star-samples, class 11
+at 3 in 2532). (2) THE CAP BINDS EVERYWHERE: find-or-create 0x21ad8 refuses
+when EITHER endpoint's count [star+0x44] equals cap (0x21b36/0x21b45), the
+generator 0x23e00 skips saturated candidates (0x23e96/0x23f1b), and the group
+pass 0x2446c SELECTS bridge members by remaining slack cap-count
+(0x24558/0x24590) before calling the same capped allocator — THE tSYS2LANES-7
+"connectors bypass the cap" PREMISE IS REFUTED; a no-slack group hits vendor
+assert 0x2a428(0x614,0xc4a) at 0x245a4. (3) KEY-LAW CORRECTION (feeds every
+lane consumer): [star+0x44] == live pool degree 0 violations / 32150 stars
+ONLY under the corrected endpoint key record = endpoint + H (pointer-value law
+t298); the tSYS2LANES6 key name = endpoint - 0x1c was off by 0xC0 = two star
+strides, and that bug IS its phantom-slot story (G3c RESOLVED: the "endpoints
+at empty slots -1/-2" are the first stars' lanes; component/redundancy
+conclusions survive — uniform relabelling is a graph isomorphism). Slot array
+[rec+0x2c+4k] (+H) -> lane records, 0 bad entries / 32150. (4) HEAD LAW
+MEASURED: head lanes == n_stars EXACTLY (census law flag==index>=n_stars +
+50/50 both unique vendor maps), so vendor total mean degree = 2+2*conn/n =
+2.32 campaign / 2.24 tutorial — the old 2.225 band was the starstat lanes-
+COLUMN mean (heads only). (5) PORT: mapgen.h laneClassCap (the table), greedy
+gate deg<cap both endpoints (replacing the mean gate), connector pass gets the
+SAME cap + an assert-analogue fallback that must never fire (pinned), head
+target == starCount. Port mean 2.36-2.72 / conn 9-18 over 40 seeds; NAMED
+SEAM: the vendor head is per-CLUSTER (7 components, conn 8/6) vs the port's
+distance-greedy head — the cluster generator law is tSYS2LANES-9. Pins
+lane_class_cap_table_tsys2lanes8 + lane_class_cap_binds_generated_galaxies_
+tsys2lanes8 + the head-law identity pins replacing the 2.225 band in
+test_mapgen; MUTATION-CAUGHT 4/4 (gate off-by-one 81 fails, connector-bypass
+44, table value 6->7 3, head target n-1 3); test_control_t291 flood seed 2->1
+(new topology: seed 2 floods V=13, seed 1 V=60 >= thr 34, sweep documented in
+the test comment); suite 900/0. docs/re/_wip_tSYS2LANES8.md F1-F6b.
 
 LANDED tSYS2LANES-7 2026-12-10 (SEAM L1 CLOSED + PORTED — THE CONNECTOR-LANE
 FLAG IS MODELLED IN THE PORT AND THE VENDOR LANE COLOUR LAW DRAWS IT; zero
