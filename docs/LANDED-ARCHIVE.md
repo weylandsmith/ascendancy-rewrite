@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-10 (tSYS2LANES-9): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -78,6 +79,63 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2-DETAIL-2 2026-12-10 (the system-screen detail-panel ITEM ART +
+GREY-STATE + ROW PITCH — CLOSED AT MEASUREMENT, ITEM ART PORTED. Zero
+capture; recursive-descent disasm (scripts/tSHIPYARD2_disasm.py) + the Vega
+II witness frame + banked-save RAM; docs/re/_wip_tSYS2DETAIL2{,_F2b,_F3,_F5}.md.
+(1) THE ROW PAINTER IS FOUND: the BatListWnd msg-handler 0x16741 has FOUR
+arms that each install a row painter through setter 0x33458 (writes
+[obj+0x8fa]) AND set the row pitch `mov word [list+0x8c9],0x54` = 84 px; the
+BUILD-SLOT arm 0x16aba installs fn 0x15428 and sets pitch 84 at 0x16ac0 —
+THE PITCH IS CLOSED FROM THE INSTALLER, not from the one-row witness (F13's
+seam). Dispatch 0x33293 `call [esi+0x8fa]` with ebx=row mode word
+[list+0xcb+8i], edx=row entry [list+0xc7+8i], ecx=-1 (0x33058 loop).
+(2) ITEM ART LAW (0x1543d..0x154d3): lib = cache slot WORD ds:0x6fd80 =
+loader slot 30 = data\planitem.shp; RECORD INDEX == THE PLANITEM ITEM ID
+(0x15484/0x154b4 `mov bl/al,[esi+1]` = entry byte 1 = the item id, straight
+as the blit record arg); CENTRED in the row rect by helper 0x2fed0 (content
+topleft = rect.xy + (rectWH-bboxWH)/2 sar-rounded, blit adds the record's
+SIGNED bbox back); row rect = (BatListWnd.x0+1, y0+1+84i, x1-1-x0-1, 84).
+WITNESS FIT: item 28 rec28 bbox(-34,-25,34,28) 69x54 -> content corner
+(518,158) = the measured Vega II ink x518..586 y158..210, EXACT-COLOUR FIT
+1.0000 vs runner-up 0.2175 (scripts/tSYS2D2_rowartfit.py, 39-record
+discriminator). PORTED: ui.cpp detail-row loop blits planitemLib rec==item
+at the centred anchor; pins test_detailart_tsys2detail2 (2 tests,
+MUTATION-CAUGHT 2/2 — dropping the bbox correction fails both); suite 895/0;
+CHANGELOG line added.
+(3) GREY-STATE 0x39b6c IS A 4-CASE ITEM PARAMETER TABLE, NOT AN AVAILABILITY
+TEST: 28->(45,7,1) 29->(45,7,3) 30->(90,8,3) 17->(200,0,2), others
+unwritten (unreachable — include gate 0x16b7c admits flag-4 items only);
+caller 0x16bd0 tests the SECOND out-param, so row mode 1 (grey) iff OUT_b !=
+0 AND the slot progress-seed high byte == 0 (Tractor Beam 17, b=0, NEVER
+grey; tPLN26 0x38b54 seeds WORD[cell+2] |= progress<<8).
+(4) GREY-LEG RENDERING (fn 0x15428 grey leg 0x15495..0x154ba/0x15559..):
+sprite via TINTED blit 0x5cf96 tint dword ds:0x48c33+0x700 (runtime value
+0xf000ca60->0xf000d160 in 20/20 banked saves, an allocator pointer — the
+tint STRUCTURE contents stay unread); selection bar 0x96 SKIPPED (0x15462
+tests mode==0); text ink is the SAME 0x13+4*T18[race] green as the normal
+leg; the grey leg ADDS string-table index 0 = "(depleted)". CORRECTION
+TRAIL (F5 supersedes F3's first draft): 0x21a20 is the GLOBAL STRING TABLE
+ACCESSOR (index in eax, table ptr [0x10ba8]+delta, bound [0x12e0c], assert
+0x2a428 file 0xa53 line 0x1ea on out-of-range; table read from save 60.sav
+runtime RAM: 0 '(depleted)' 1 '(insufficient power)' 2 'Unknown' 3 'Sun %s'
+4 'Planet %s' 5 newline-Owned-by 8 'Star Lane' 9 'Red Link' 12 'Extinct'),
+NOT a dim-ink mapper; 0x2fb38 is the TEXT DRAW ROUTINE (ecx=string,
+ebx=x-offset, flags &0x10/&1/&4 = right/centre/left, ink byte -> struct+0xf3).
+(5) NEGATIVE: no grey row exists in any banked save or capture (row
+interiors pure black + text + sprite), so the grey row's RENDERED look
+(strike-through? dim overlay? '(depleted)' placement) stays a NAMED SEAM —
+the grey LAW is closed, the look is not witnessed.
+NAMED SEAM (honest negative): the four installer painter immediates at file
+0x16799/0x16909/0x16ac9/0x16c26 are UNAPPLIED LE fixups in
+ascend_restored.bin (IMAGE-class fixups only, fixup_sites.tsv has no site
+there; the runtime image is not resident in the .sav Memory members —
+payload-code probe finds nothing), so the other three arms' painter
+identities 0x14bc0/0x15218/0x14bc0 rest on the disasm of the arm code
+around the dead immediates, and arm 3's 0x15218 is the least certain.
+scripts tSYS2D2_rowartfit/paintptr/greyingk/settercallers/vslothunt.
 
 LANDED tSHIPYARD-4c 2026-12-10 (D44 item 9's hull-grid PER-SLOT ICON + the
 hover GHOST — CLOSED AT MEASUREMENT AND PORTED. Zero capture; recursive-

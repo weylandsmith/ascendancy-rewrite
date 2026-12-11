@@ -209,6 +209,7 @@ add_executable(run_tests
   tests/test_sysview_t410.cpp
   tests/test_sysfield_tsysscr2.cpp
   tests/test_bgstars_tsys2bg.cpp
+  tests/test_focalpin_tsys2focal2.cpp
   tests/test_nebring_tsys2bg2.cpp
   tests/test_sundisc_tsysscr7.cpp
   tests/test_rowplanet_tsysscr8.cpp

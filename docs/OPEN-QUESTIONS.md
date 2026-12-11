@@ -3126,6 +3126,49 @@ _wip_tSYS2ROWCLICK.md F1..F8.
   kSunLiftCells 5.4 -> 5.60) is a SEPARATE measured change with its own
   tSYSSCR2 witness obligations — NOT done this iteration, and the F9 grid fit
   remains the authority for the object pass until it is redone.
+  RESIDUE TESTED, FIT KEPT, NAMED SEAM RENAMED FOCAL-3 — tSYS2FOCAL-2
+  2026-12-11 (docs/re/_wip_tSYS2FOCAL2.md F1-F5; scripts/tSYS2FOCAL2_joint.py,
+  tSYS2FOCAL2_diag.py modes A/B/C/D; offline against
+  work/r1/dbg-t338-20261107-224027/10_state16_screen.png, NO new capture).
+  THE JOINT PREDICTION IS FALSIFIED AS A REPLACEMENT: baseline reproduced
+  (F9 F1 = 0.8121 vs recorded 0.8123; free-5 hill-climb from F9 reaches only
+  0.8130, so F9 SITS AT THE METRIC'S OPTIMUM); the assignment's naive
+  record-derived gauge (H=-3.10, B=f*h/cos t=15808.0, DC=44.81) scores
+  F1 = 0.4208, and its derivation contains an ALGEBRA ERROR — the perspective
+  row law row(Y) = p - f*tan t + f*h*sec^2 t/(D + h*tan t + Y) gives
+  B = f*h/cos^2(t) = 16663.2, NOT f*h/cos(t) (the assignment's 15808.0 is the
+  value implied by s0 = cos t/h); and its D = 38.28 was F9's standoff computed
+  AT THE 30-DEG ASSUMPTION — at the measured tilt the same fit implies
+  D = 42.03 (D is a SCENE parameter the camera record does not pin). Re-solving
+  the fit at the MEASURED tilt with the corrected algebra (f, tilt, principal
+  row 239 pinned; h, D, R free) reaches best F1 = 0.7522 at h=19.4980
+  D=41.9997 R=13.986 (ladder 24/27) — WORSE than the fit's 0.8121, so per the
+  assignment's own rule THE FIT IS KEPT and fieldProject is UNCHANGED; freeing
+  the principal row too reaches 0.8048 at p=237.491 (ladder 26/27), still
+  below. WHAT THE FIT ALREADY AGREES WITH (measured this iteration): the fit's
+  implied tilt through the identity sin t = (p-H)/(B*s0) at p=239 is
+  asin(243.5/766.7293) = 18.518 deg = 0.083 deg from the measured atan(1/3),
+  and B*s0*cos t = 727.383 vs the measured focal 726.2952271 (0.150%) — the
+  tilt and the focal are NOT the disagreement. THE DISAGREEMENT IS THE
+  PRINCIPAL POINT: the DRAWN GRID is anchored at column 238 (per-row blue-run
+  midpoints over 145 rows median 238.0, the central spine column 238 holds the
+  most blue of any column 121 px vs 108 for 237; shifting cx 238->236 alone
+  costs F1 0.8121 -> 0.6714) and at row ~237.4-237.6 (H is integer-quantised
+  sensitive: +-0.5 px on H alone drops F1 to 0.40/0.20), while the 0x53374
+  centre-adds give (236, 239). So (236,239) is the principal point of the
+  PROJECTION ROUTINE 0x53374 (verified for the BACKGROUND pass, which uses it
+  and is pinned) and the t338 GRID is drawn through an origin ~2 px right /
+  ~1.5 px up of it — either the grid pass adds a different origin word or the
+  captured grid is not centred on the camera axis. NAMED SEAM FOCAL-3 (needs
+  Ghidra on the object/grid pass's add sites 0x1e26b/0x1e275 — which words it
+  adds — or a capture whose grid centre is witnessed). PINNED regardless of the
+  port decision: test_focalpin_tsys2focal2.cpp (bg_gauge_is_the_measured_triple
+  — every systemBackground dot re-derived from the record triple bit-exactly,
+  MUTATION-VERIFIED: focal 726.2952271 -> 766.7293 breaks it, 21 failed
+  restored 0; focal_identity_object_gauge_vs_record — B*s0*cos t vs the
+  measured focal to 0.2%, the fit's implied tilt within 0.15 deg of atan(1/3),
+  and the fitted H/B/DC/s0 themselves so no edit moves the horizon without
+  re-scoring the t338 mask); suite 907/0.
 
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3, its SHAPE-LIB KEY PARTLY REFUTED and RE-CLOSED AT MEASUREMENT + PORTED tSYS2-SHIPART 2026-12-09 — the D44-8 REPEAT report ("the orbital 'ship' project still shows Orbital Missile Base art", scratchpad/t575-build-notes.txt item 6/8) was caused by the port indexing the race ship-lib array by SPECIES ID instead of OWNER: WORD[ds:0x6fd60+2*i]'s index is the OWNER, measured 642 banked saves / 2 lineages (roster [19,2,11,0,9] -> slots smship19/02/11/00/09; roster [20,4,18,0,9] -> smship20/04/18/00/09 — the slot CONTENT FOLLOWS THE ROSTER, so kShipShapeFile (19,2,11,0,9,5,6) is one game's roster baked in as a constant, not a vendor permutation; owner law yes 10/no 0, specnum law yes 0/no 10; scripts/tSYS2SHIPART_owner_arbiter.py). The user's OWN live game (work/r1/playcap/save, 39 saves, turn 1086) has roster [19,2,11,0,9]: player = owner 0 / species 19, so the pre-fix lookup was smshipLibs[19] on a 7-element array, the `spec < 7` guard failed and the draw fell through to planitem record 23 = the missile-base icon — the repeat report reproduced arithmetically from the user's save. Fix: the lib array is now LOADED owner-keyed from Campaign::speciesRoster() and all three ship-art sites index by owner (ui.cpp load ~:578, orbital arm ~:3850, ghost arm ~:3893, planet build-list row ~:4040); pins test_rowart_tpf4.cpp rewritten (the old pin pinned the REFUTED specnum law) + behavioural pin ship_shape_uses_the_live_roster_tsys2shipart; mutation 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh); suite 863/0; docs/re/_wip_tSYS2SHIPART.md S1..S8. RESIDUE LEFT OPEN: the orbitCell-key seam (orbitalShipForCell keys on ShipInTransit::orbitCell, stamped ONLY at build completion campaign.cpp:1879, so an orbiter arriving by any other route has orbitCell==-1 and still falls through to planitem 23) — REAL in the code, NOT measured this iteration, and NOT the cause of the user's report (their roster explains it); and the hull-class record index BYTE[ship+0xaa] is unverified for non-human hulls (the tPLN2-3 corpus was single-lineage player ships); item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)

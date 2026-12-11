@@ -237,65 +237,59 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tSYS2FOCAL-2 — RECONCILE THE FITTED OBJECT-PASS GAUGE WITH THE NOW-MEASURED
- CAMERA RECORD (offline; the t338 capture is on disk; NO new capture). Ordering
- rationale: tSYS2FOCAL-1 (LANDED block at TOP) measured the vendor's own camera
- record out of every save AND out of ascend02.cob — focal 726.2952271 =
- float32(229/tan(17.5deg)), tilt atan(1/3) = 18.4349 deg, principal point = the
- BatModeWnd rect centre (236,239) — and ported it to the BACKGROUND pass. The
- OBJECT pass (fieldProject, sysview.cpp:118-133) still runs the tSYSSCR-2 F9
- FIT (H=-4.5, B=15831.7, DC=48.60, R=13.98, s0=0.04843, tilt 30 deg assumed as
- seam S7). FOCAL-1 proved B*s0 = f/cos(tilt) to 0.15%, so the fit and the
- record now make a FALSIFIABLE joint prediction; this iteration tests it and
- either ports the measured gauge to the object pass or records why the fit wins.
+ NEXT tSYS2FOCAL-3 — FIND THE RENDERER OF THE DRAWN FIELD GRID AND ITS SCREEN
+ ORIGIN ADD SITES (offline Ghidra/disasm; NO new capture). Ordering rationale:
+ tSYS2FOCAL-2 (LANDED block at TOP) falsified the joint prediction of the
+ measured camera triple against the t338 grid capture and LOCALISED the whole
+ disagreement to the PRINCIPAL POINT: the fit at the measured tilt/focal scores
+ F1 0.7522 (h,D,R free) vs the F9 fit's 0.8121, while the DRAWN GRID is
+ anchored at COLUMN 238 (145-row blue-run midpoints median 238.0; spine column
+ 238 holds 121 blue px, the most of any column; shifting cx 238->236 alone
+ costs F1 0.8121 -> 0.6714) and ROW ~237.4-237.6, against the 0x53374
+ centre-adds' (236,239). FOCAL-1 F7 measured that the BACKGROUND pass
+ (0x1e936/0x1e93f) and the OBJECT-item pass (0x1e275/0x1e27b) both add
+ sar16[win+0x4f20/0x4f22] = (229,232) -> screen (236,239); and
+ docs/re/_wip_tSYSSCR2.md (~line 92) measured that THE GRID ITSELF IS NOT
+ DRAWN BY THE 0x53374 CALLER FUN_000284bc (no 53374 call in its grid loop).
+ So the grid has its OWN projection/origin path — that path, not the camera
+ record, is what the F9 fit has been measuring all along.
    DO THIS, IN ORDER:
-   (1) RE-SOLVE THE OBJECT GAUGE FROM THE MEASURED TRIPLE. With f = 726.2952271,
-       t = atan(1/3) (cos = 3/sqrt(10), sin = 1/sqrt(10)) and the principal row
-       239 fixed by the rect centre: H = 239 - f*tan(t) = -3.10 (the F9 fit said
-       -4.50); h = cos(t)/s0 = 19.589 cells (F9 said 17.882 at 30 deg);
-       DC = h*tan(t) + 38.28 = 44.81 IF the camera standoff D = 38.28 survives
-       (F9's D = DC - h*tan30); B = f*h/cos(t) = 15808.0 (F9 fit 15831.7,
-       0.15% apart). scripts/tSYSSCR2_fidelity.py scores the DRAWN grid mask
-       (27 ladder chords + 27 spines + rim ellipse, pal97) against
-       work/r1/dbg-t338-20261107-224027/10_state16_screen.png; run it with the
-       F9 constants (reproduce F1 = 0.8123 first — if you cannot reproduce the
-       baseline you cannot claim an improvement) and then with the
-       record-derived constants, varying ONLY R if needed. DECIDE: if the
-       measured gauge scores >= the F9 fit, PORT IT (fieldProject +
-       SysFieldCam defaults + the sun-lift re-solve below); if it scores worse,
-       KEEP the fit and write the discrepancy into docs/re/_wip_tSYS2FOCAL2.md
-       with both F1 numbers — an honest negative closes nothing and changes
-       nothing, and that is a valid outcome.
-   (2) SUN LIFT RE-SOLVE ONLY IF (1) PORTS: kSunLiftCells 5.4 at the measured
-       tilt lands the sun core at row 240.53 against the witness pin "sun core
-       near (238,237), +-2 px" (docs/re/_wip_tSYSSCR2.md F9) — 1.1 px OUTSIDE
-       the pin. Re-solving lift = 5.601 reproduces 237.4 exactly (measured this
-       iteration). Re-run scripts/tSYSSCR1_witness.sh (17 assertions incl. the
-       27/27 ladder rows at x=238 and the 17px fan spacing at row 346) after
-       ANY gauge change; a witness failure vetoes the port.
-   (3) PIN THE MEASURED TRIPLE regardless of (1): a test asserting the
-       background gauge constants equal the vendor record values (focal
-       726.2952271, sin/cos = 1/sqrt(10) and 3/sqrt(10), principal (236,239))
-       AND the identity B*s0*cos(tilt) = focal within 0.2% — so a future edit
-       cannot silently re-introduce a 30-deg tilt or a B*s0 focal into the
-       background pass.
-   (4) BANK findings in docs/re/_wip_tSYS2FOCAL2.md; CHANGELOG line only if the
-       object pass actually changes.
-   DO NOT: re-scan the save tree for a system-view-OPEN save (tSYSVIEWBANK-1 F9
-   measured that dead across 786 blobs); re-derive the nebula ring shape law
-   (40 tables, closed); touch game/; run a second long-running capture; spend
-   an iteration on the BLOCKED-ON-* queue rows below.
-   MEASURED THIS ITERATION, DO NOT REDO: the focal and its bit-exact
-   229/tan(17.5deg) form; the 7-pair COB distribution (one pair per TSV blob,
-   all equal — no per-resolution law); the rect head words (7,7,465,472) and
-   centre-adds (229,232); the camera vector [win+0x4f02/06/0a] =
-   (0,0.3162277,0.9486833); the 0x53374 decode; scripts/tSYS2FOCAL1_cob.py /
-   _win.py / _pitch.py run in seconds and reproduce all of it.
+   (1) DISASSEMBLE THE GRID DRAWER. Start from FUN_000284bc (the strategic
+       lane drawer whose grid loop tSYSSCR2 measured has no 53374) and the
+       state-16 frame painter 0x1d85d's layer order (the grid paints before
+       the star pass 0x1e698 per 0x1d893/0x1d89a); find the routine that emits
+       the ladder chords + spines + rim (the drawn object whose mask
+       scripts/tSYSSCR2_fidelity.py scores) and read ITS origin adds: which
+       window words (or hardcoded constants) does it add to its rounded
+       ratios? A +2-column / -1.5-row difference from (229,232) explains the
+       whole FOCAL-2 residual and CLOSES seam FOCAL-3.
+       Disasm sources: work/r331_disasm.txt (does NOT contain 0x1e2xx — pull
+       ranges via scripts/r1_t283_disasm.py or the ghidra headless,
+       scripts/ghidra_headless_up.sh, 127.0.0.1:8089).
+   (2) IF the grid's origin words are found and differ: re-score
+       scripts/tSYS2FOCAL2_diag.py mode A with p = the grid's own origin
+       (expect >= 0.8121; mode B at free p already reaches 0.8048 with the
+       RECORD tilt, so a found origin near (238,237.4) closes it) and PORT the
+       measured gauge into fieldProject ONLY IF the witness
+       scripts/tSYSSCR1_witness.sh (17 assertions) still passes; else KEEP the
+       F9 fit and record the grid-drawer's origin as the answer to FOCAL-3.
+   (3) IF the grid drawer cannot be located offline this iteration: bank what
+       the disasm DID show; do NOT re-run the FOCAL-2 fits (MEASURED, do not
+       redo: F1 baseline 0.8121 reproduces; record-pinned 0.7522; free-p
+       0.8048; free-5 optimum 0.8130; cx-sensitivity 236->0.6714; the
+       B = f*h/cos^2(t) algebra correction; the fit's implied tilt 18.518 deg
+       vs measured 18.4349; scripts/tSYS2FOCAL2_joint.py + _diag.py reproduce
+       all of it in minutes).
+   DO NOT: re-scan saves for a system-view-OPEN save (786 blobs, dead route,
+   tSYSVIEWBANK-1 F9); re-fit the gauge without the drawer's origin words (the
+   fit-vs-record gap is now EXPLAINED as the origin, re-fitting adds nothing);
+   touch game/; run a second long-running capture.
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tSYS2FOCAL-2` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tSYS2FOCAL-3` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
+
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -430,6 +424,46 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2FOCAL-2 2026-12-11 (THE MEASURED CAMERA TRIPLE TESTED AGAINST THE
+GRID CAPTURE: FIT KEPT, THE DISAGREEMENT IS THE PRINCIPAL POINT, NOT THE TILT
+OR FOCAL — offline, no capture; docs/re/_wip_tSYS2FOCAL2.md F1-F5; scripts/
+tSYS2FOCAL2_joint.py + tSYS2FOCAL2_diag.py modes A-D):
+F1 BASELINE REPRODUCES: F9 fit scores F1 0.8121 on the t338 grid mask (recorded
+0.8123); a free-5 hill-climb from F9 reaches only 0.8130 — F9 SITS AT THE
+METRIC'S OPTIMUM. F2 THE ASSIGNMENT'S NAIVE RECORD-DERIVED GAUGE SCORES 0.4208
+AND ITS DERIVATION HAD AN ALGEBRA ERROR: the tilted-pinhole row law gives
+B = f*h/cos^2(t), not f*h/cos(t) (the assignment's B=15808.0 is the value
+implied by s0 = cos t/h); and its D=38.28 was F9's standoff computed AT THE 30-
+DEG ASSUMPTION — at the measured tilt the fit implies D = 42.03 (D is a SCENE
+parameter the camera record does not pin). F3 DECOMPOSITION (f,tilt,p pinned ->
+h,D,R free): best F1 0.7522 (h=19.4980 D=41.9997 R=13.986, ladder 24/27);
+freeing p too: 0.8048 at p=237.491 (ladder 26/27); both BELOW the fit's 0.8121
+-> per the assignment's rule the FIT IS KEPT, fieldProject UNCHANGED, sun-lift
+re-solve SKIPPED (its gate was the port). F4 THE BINDING DISCREPANCY IS THE
+PRINCIPAL POINT: fit-implied tilt asin((239-H)/(B*s0)) = 18.518 deg vs measured
+atan(1/3) 18.4349 (0.083 deg — the tilt was never the problem; B*s0*cos t =
+727.383 vs focal 726.295, 0.150%); but the DRAWN GRID is anchored at column 238
+(blue-run midpoints median 238.0 over 145 rows; spine column 238 = 121 blue px,
+most of any column; cx 238->236 alone: F1 0.8121->0.6714) and row ~237.4-237.6
+(+-(0.5) px on H alone drops F1 to 0.40/0.20), while 0x53374's centre-adds give
+(236,239) — and _wip_tSYSSCR2 measured the GRID IS NOT DRAWN VIA 0x53374 (no
+call in FUN_000284bc's grid loop), so the grid has its own origin path: NAMED
+SEAM FOCAL-3 (find the grid drawer's origin adds; if they are (238,~237.4) the
+whole gap is explained and the record gauge can port without the F1 loss).
+F5 PINNED regardless: test_focalpin_tsys2focal2.cpp — bg_gauge_is_the_measured_
+triple (every systemBackground dot re-derived bit-exact from the record triple;
+MUTATION-VERIFIED: focal 726.2952271 -> 766.7293 breaks it, 21 failed, restored
+0) + focal_identity_object_gauge_vs_record (B*s0*cos t vs the measured focal to
+0.2%; fit-implied tilt within 0.15 deg of atan(1/3); the fitted H/B/DC/s0
+themselves pinned). Suite 907/0. OQ-SYSSCR BG-2 residue paragraph updated; no
+OQ closed (strict-close: the honest negative is the result, seam FOCAL-3 open).
+
 
 LANDED tSYS2FOCAL-1 2026-12-11 (SEAM BG-2 CLOSED AT MEASUREMENT + PORTED —
 THE VENDOR FOCAL IS A SHIPPED 35-DEGREE-FOV CONSTANT = float32(229/tan(17.5deg));
@@ -880,59 +914,3 @@ LEDGER: OQ-SYSSCR row annotated (G3 CLOSED AS NONEXISTENT, G3b/G3c/G4
 named); row stays OPEN. No port change: the red-lane colour is not ported
 today and modelling it waits on G3b (seam L1 unchanged). No rewrite/src
 change, no CHANGELOG line (docs+scripts iteration).
-
-LANDED tSYS2-DETAIL-2 2026-12-10 (the system-screen detail-panel ITEM ART +
-GREY-STATE + ROW PITCH — CLOSED AT MEASUREMENT, ITEM ART PORTED. Zero
-capture; recursive-descent disasm (scripts/tSHIPYARD2_disasm.py) + the Vega
-II witness frame + banked-save RAM; docs/re/_wip_tSYS2DETAIL2{,_F2b,_F3,_F5}.md.
-(1) THE ROW PAINTER IS FOUND: the BatListWnd msg-handler 0x16741 has FOUR
-arms that each install a row painter through setter 0x33458 (writes
-[obj+0x8fa]) AND set the row pitch `mov word [list+0x8c9],0x54` = 84 px; the
-BUILD-SLOT arm 0x16aba installs fn 0x15428 and sets pitch 84 at 0x16ac0 —
-THE PITCH IS CLOSED FROM THE INSTALLER, not from the one-row witness (F13's
-seam). Dispatch 0x33293 `call [esi+0x8fa]` with ebx=row mode word
-[list+0xcb+8i], edx=row entry [list+0xc7+8i], ecx=-1 (0x33058 loop).
-(2) ITEM ART LAW (0x1543d..0x154d3): lib = cache slot WORD ds:0x6fd80 =
-loader slot 30 = data\planitem.shp; RECORD INDEX == THE PLANITEM ITEM ID
-(0x15484/0x154b4 `mov bl/al,[esi+1]` = entry byte 1 = the item id, straight
-as the blit record arg); CENTRED in the row rect by helper 0x2fed0 (content
-topleft = rect.xy + (rectWH-bboxWH)/2 sar-rounded, blit adds the record's
-SIGNED bbox back); row rect = (BatListWnd.x0+1, y0+1+84i, x1-1-x0-1, 84).
-WITNESS FIT: item 28 rec28 bbox(-34,-25,34,28) 69x54 -> content corner
-(518,158) = the measured Vega II ink x518..586 y158..210, EXACT-COLOUR FIT
-1.0000 vs runner-up 0.2175 (scripts/tSYS2D2_rowartfit.py, 39-record
-discriminator). PORTED: ui.cpp detail-row loop blits planitemLib rec==item
-at the centred anchor; pins test_detailart_tsys2detail2 (2 tests,
-MUTATION-CAUGHT 2/2 — dropping the bbox correction fails both); suite 895/0;
-CHANGELOG line added.
-(3) GREY-STATE 0x39b6c IS A 4-CASE ITEM PARAMETER TABLE, NOT AN AVAILABILITY
-TEST: 28->(45,7,1) 29->(45,7,3) 30->(90,8,3) 17->(200,0,2), others
-unwritten (unreachable — include gate 0x16b7c admits flag-4 items only);
-caller 0x16bd0 tests the SECOND out-param, so row mode 1 (grey) iff OUT_b !=
-0 AND the slot progress-seed high byte == 0 (Tractor Beam 17, b=0, NEVER
-grey; tPLN26 0x38b54 seeds WORD[cell+2] |= progress<<8).
-(4) GREY-LEG RENDERING (fn 0x15428 grey leg 0x15495..0x154ba/0x15559..):
-sprite via TINTED blit 0x5cf96 tint dword ds:0x48c33+0x700 (runtime value
-0xf000ca60->0xf000d160 in 20/20 banked saves, an allocator pointer — the
-tint STRUCTURE contents stay unread); selection bar 0x96 SKIPPED (0x15462
-tests mode==0); text ink is the SAME 0x13+4*T18[race] green as the normal
-leg; the grey leg ADDS string-table index 0 = "(depleted)". CORRECTION
-TRAIL (F5 supersedes F3's first draft): 0x21a20 is the GLOBAL STRING TABLE
-ACCESSOR (index in eax, table ptr [0x10ba8]+delta, bound [0x12e0c], assert
-0x2a428 file 0xa53 line 0x1ea on out-of-range; table read from save 60.sav
-runtime RAM: 0 '(depleted)' 1 '(insufficient power)' 2 'Unknown' 3 'Sun %s'
-4 'Planet %s' 5 newline-Owned-by 8 'Star Lane' 9 'Red Link' 12 'Extinct'),
-NOT a dim-ink mapper; 0x2fb38 is the TEXT DRAW ROUTINE (ecx=string,
-ebx=x-offset, flags &0x10/&1/&4 = right/centre/left, ink byte -> struct+0xf3).
-(5) NEGATIVE: no grey row exists in any banked save or capture (row
-interiors pure black + text + sprite), so the grey row's RENDERED look
-(strike-through? dim overlay? '(depleted)' placement) stays a NAMED SEAM —
-the grey LAW is closed, the look is not witnessed.
-NAMED SEAM (honest negative): the four installer painter immediates at file
-0x16799/0x16909/0x16ac9/0x16c26 are UNAPPLIED LE fixups in
-ascend_restored.bin (IMAGE-class fixups only, fixup_sites.tsv has no site
-there; the runtime image is not resident in the .sav Memory members —
-payload-code probe finds nothing), so the other three arms' painter
-identities 0x14bc0/0x15218/0x14bc0 rest on the disasm of the arm code
-around the dead immediates, and arm 3's 0x15218 is the least certain.
-scripts tSYS2D2_rowartfit/paintptr/greyingk/settercallers/vslothunt.
