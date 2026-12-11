@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-11
+- The background nebula pictures now sit as high and as low above the star
+  plane as the original's do. Reading the original's own nebula table out of
+  40 different saved games (360 nebulae) shows their heights span 0..597, while
+  the rewrite was drawing them from a narrower 52..588 band measured from only
+  two saved games — so the tallest and flattest nebulae the original can place
+  never appeared here. The band now matches the original, and the picture
+  positions shift accordingly.
 - The lanes that bridge star clusters now connect the way the original
   connects them: each isolated cluster reaches out, in cluster order, from its
   star with the most spare lane capacity to the nearest star of the nearest

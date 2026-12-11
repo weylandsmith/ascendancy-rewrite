@@ -7,7 +7,9 @@ checksums the vendor corpus, so a witness must not move files around):
 
  1. re-derive the ring from the seed with the port's law as DOCUMENTED in
     docs/re/_wip_tSYS2BG2.md F1..F14 (n=9, r=1000, integer azimuth degrees
-    drawn without replacement, integer height in [52,588], sorted DESCENDING,
+    drawn without replacement, integer height in the observed band (0..597 per
+    the 40-table census of docs/re/_wip_tSYSVIEWBANK1.md F8; F3's two tables
+    gave 52..588), sorted DESCENDING,
     record index == row index; port gauge f = B*s0, Hc = H + f*tan30, axis map
     (x=slot0, y=slot2, z=-slot1), depth cull, yaw 0);
  2. decode nebulae.shp record i with the port's bbox-diff decoder law;
@@ -40,7 +42,9 @@ SIN30 = 0.5
 FIELD = (1, 7, 465, 472)   # kBatModeWnd
 R = 1000.0
 N = 9
-HMIN, HMAX = 52, 588
+HMIN, HMAX = 0, 597   # measured band, 40 vendor tables / 360 records
+                      # (docs/re/_wip_tSYSVIEWBANK1.md F8; F3's 52..588 was
+                      # the span of two tables only)
 
 
 def ring(seed, yaw=0.0):

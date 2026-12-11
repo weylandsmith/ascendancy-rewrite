@@ -35,7 +35,8 @@
 // TABLE SHAPE LAW (F3 — 702/702 saves decoded, TWO distinct per-game tables):
 // count 9 always; byte0 == row index; sqrt(slot0^2+slot2^2) == 1000.0 EXACT
 // for all 18 records; azimuth an EXACT integer number of degrees; slot1 an
-// exact positive integer (observed 52..588); record order STRICTLY DESCENDING
+// exact NON-NEGATIVE integer (observed 0..597 across the 40 vendor tables,
+// tSYSVIEWBANK-1 F8; F3's 52..588 covered only two tables); record order STRICTLY DESCENDING
 // in azimuth in both tables.
 //
 // HEIGHT SIGN (F13, the seam-BG-3 tie-breaker): slot1 positive = DEPRESSED
@@ -120,7 +121,9 @@ TEST(nebring_law_tsys2bg2) {
 
     // (4) THE MEASURED SHAPE LAW IS WHAT THE PORT DRAWS: nine slots, radius
     // exactly 1000 in the plane pair, INTEGER degrees, integer height inside
-    // the observed band [52,588], STRICTLY DESCENDING azimuth, record index ==
+    // the observed band [0,597] (tSYSVIEWBANK-1 F8, 40 vendor tables; F3's
+    // [52,588] was the span of two tables), STRICTLY DESCENDING azimuth,
+    // record index ==
     // row index. Re-derived from the port's own output by inverting the gauge.
     // (Verified directly on the ring by re-projecting: two different azimuths
     // must give two different screen columns at yaw 0 unless both are culled.)
@@ -145,9 +148,17 @@ TEST(nebring_law_tsys2bg2) {
         // 1000 world units against a 465-px window, so a single yaw shows a
         // FRONT ARC of the nine, exactly as the vendor's own table does at any
         // yaw). Positions are the port gauge's output for this seed.
+        // RE-GOLDENED tSYSVIEWBANK-1 2026-12-11: the height BAND the ring draws
+        // from widened 52..588 -> 0..597 (docs/re/_wip_tSYSVIEWBANK1.md F8, 40
+        // vendor tables / 360 records measured from banked saves, vs the two
+        // tables F3 had), so seed 202's heights changed and with them these
+        // anchors (rec6 (63,252)->(44,83), rec7 (238,269)->(238,201)). The
+        // pin's PURPOSE is unchanged: it pins the gauge (f = B*s0,
+        // Hc = H + f*tan30), the axis map (x = slot0, y = slot2, z = -slot1)
+        // and the height sign together.
         CHECK(g0.size() == 2);
-        const int gx[2] = {63, 238};
-        const int gy[2] = {252, 269};
+        const int gx[2] = {44, 238};
+        const int gy[2] = {83, 201};
         const int gr[2] = {6, 7};
         for (size_t i = 0; i < g0.size() && i < 2; ++i) {
             CHECK(g0[i].rec == gr[i]);
@@ -183,6 +194,31 @@ TEST(nebring_law_tsys2bg2) {
             ringDiffers = true;
     CHECK(ringDiffers);
     for (const auto& n : other) CHECK(n.rec == n.tableIdx);
+}
+
+// THE MEASURED HEIGHT BAND (tSYSVIEWBANK-1 F8, docs/re/_wip_tSYSVIEWBANK1.md).
+// tSYS2-BG2 F3 derived 52..588 from TWO vendor tables. The nebula placement
+// table at ds:0x4348d (count WORD ds:0x43502) is resident in EVERY banked
+// save, so a scan of the whole save tree (scripts/tSYSVIEWBANK1_pass2.py +
+// the census in the F8 writeup: 400 dirs, 40 DISTINCT vendor tables, 360
+// records) measures the real band as 0..597: 23 of the 40 tables contain a
+// height BELOW 52 and 7 contain one ABOVE 588, with 0 and 597 both observed.
+// All 360 heights are exact integers, as F3 measured. Pinning the constants
+// here so a future edit cannot silently re-narrow the band to the two-table
+// sample: the constants ARE the measured law.
+TEST(nebring_height_band_tsysviewbank1) {
+    CHECK(au::kBgNebulaHeightMin == 0);    // observed min, 40-table census
+    CHECK(au::kBgNebulaHeightMax == 597);  // observed max, 40-table census
+    // The band must be wide enough to contain every one of the 360 measured
+    // records; these are the four extremes of that census (min, max, and the
+    // two-table sample F3 saw, which must lie STRICTLY inside the band now).
+    CHECK(au::kBgNebulaHeightMin <= 0 && 0 <= au::kBgNebulaHeightMax);
+    CHECK(au::kBgNebulaHeightMin <= 52 && 588 <= au::kBgNebulaHeightMax);
+    CHECK(au::kBgNebulaHeightMin < 52);   // F3's sample under-ran the truth
+    CHECK(au::kBgNebulaHeightMax > 588);  // and over-ran it at the top
+    // The other shape-law constants the census CONFIRMS (unchanged by F8):
+    CHECK(au::kBgNebulaCount == 9);        // count WORD == 9 in 400/400 dirs
+    CHECK(au::kBgNebulaRadius == 1000.0);  // hypot(slot0,slot2) exact, 360/360
 }
 
 TEST(nebring_elevation_band_tsys2bg2) {

@@ -495,7 +495,10 @@ std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc) {
     // The ring: kBgNebulaCount integer azimuths drawn WITHOUT replacement from
     // 0..359 (the measured tables are distinct-degree sets: A
     // 355,331,268,242,193,148,122,95,27 / B 349,335,286,252,212,164,133,90,50),
-    // each with an integer height in the OBSERVED band [52, 588] (F3), then
+    // each with an integer height in the OBSERVED band [0, 597] (tSYS2-BG2 F3
+    // saw 52..588 from two tables; the 40-table census of
+    // docs/re/_wip_tSYSVIEWBANK1.md F8 measures 0..597 across 360 vendor
+    // records), then
     // sorted DESCENDING by azimuth (F3: both observed tables are strictly
     // descending, 1/9! each -- the sort is the law). LCG form = the project's
     // standing FUN_0007824f form (s = s*0x41C64E6D + 0x3039; out =

@@ -579,7 +579,9 @@ std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
 //   * the azimuth atan2(slot2, slot0) is an EXACT INTEGER NUMBER OF DEGREES
 //     (every one of 18 within 0.01 deg) -> the generator draws an integer
 //     degree, then stores 1000*cos / 1000*sin;
-//   * slot1 is an exact positive INTEGER (observed span 52..588);
+//   * slot1 is an exact NON-NEGATIVE INTEGER (observed span 0..597 across the
+//     40 vendor tables of docs/re/_wip_tSYSVIEWBANK1.md F8 — two records sit
+//     at exactly 0; F3's 52..588 was the span of only two tables);
 //   * RECORD ORDER IS DESCENDING AZIMUTH in both independent tables
 //     (A: 355,331,268,242,193,148,122,95,27 / B: 349,335,286,252,212,164,
 //     133,90,50) -- 1/9! each, so the sort is the law, not a coincidence.
@@ -628,9 +630,14 @@ std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc);
 // integer-degree / descending-order law.
 inline constexpr int kBgNebulaCount = 9;         // WORD ds:0x43502, 702/702
 inline constexpr double kBgNebulaRadius = 1000.0;  // exact in all 18 records
-// Observed height band across both measured tables (A 89..429, B 52..588).
-inline constexpr int kBgNebulaHeightMin = 52;
-inline constexpr int kBgNebulaHeightMax = 588;
+// Observed height band. tSYS2-BG2 F3 measured 52..588 from TWO tables; the
+// 40-table census (docs/re/_wip_tSYSVIEWBANK1.md F8: the ring table at
+// ds:0x4348d is resident in EVERY banked save, so the tree yields 40 distinct
+// vendor tables / 360 records) measures the band as 0..597 — 23 of 40 tables
+// hold a height below 52 and 7 hold one above 588 (extremes 0 and 597 both
+// observed). All 360 heights are exact integers, as F3 said.
+inline constexpr int kBgNebulaHeightMin = 0;
+inline constexpr int kBgNebulaHeightMax = 597;
 
 // ---- tSYS2-A THE FIELD SELECTION MARKER (D43 item 2; MEASURED law,
 // docs/re/_wip_tSYS2A.md F3/F4b/F6) ----------------------------------------
