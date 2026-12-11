@@ -423,12 +423,38 @@ std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
     // height sees every in-plane direction at its horizon). F14's sign was
     // inverted (its field came out empty in the fixture test); its
     // two-focal form contradicted the vendor's one-operand law.
-    constexpr double kCosTh = 0.8660254037844387;   // cos 30
-    constexpr double kSinTh = 0.5;                  // sin 30
-    constexpr double kTanTh = 0.5773502691896257;   // tan 30
-    const double focal = fc.B * fc.s0;              // 766.7 px, ONE focal
-                                                    // both axes (F2/BG-2)
-    const double centreRow = fc.H + focal * kTanTh; // 438.2 view-axis row
+    // THE MEASURED PROJECTION TRIPLE (tSYS2FOCAL-1 F1/F7/F8, supersedes the
+    // fitted F16 gauge f = B*s0 = 766.7 / tilt 30 deg / Hc 438.2):
+    //   FOCAL  [win+0x4e6e] = 726.2952271, measured in 639/786 saves and
+    //     present in all 7 TSV blobs of ascend02.cob, where it is BIT-EXACTLY
+    //     float32(229 / tan(35.0deg/2)) — 229 = half the BatModeWnd width
+    //     (rect 7,7..465,472) and 35.0 = the float immediately before it in
+    //     the record. The vendor's focal is a VIEWPORT FOV constant, not a
+    //     fitted gauge; the port's B*s0 is f/cos(tilt) (766.7293 *
+    //     cos(atan(1/3)) = 727.38, 0.15% off the measured 726.2952), which is
+    //     why the plane-projected fit could not tell them apart.
+    //   PRINCIPAL POINT = the rect centre: 0x53374 adds sar16([win+0x4f20]) =
+    //     229 and sar16([win+0x4f22]) = 232 to the rounded ratios, both passes
+    //     (bg 0x1e936/0x1e92b, object 0x1e275/0x1e26b), so screen = rect origin
+    //     + (229, 232) = (236, 239).
+    //   TILT atan(1/3) = 18.434949 deg, NOT 30. The window block's own camera
+    //     direction [win+0x4f02/06/0a] = (0, 0.3162277, 0.9486833), |v| =
+    //     1.0000000, atan2 = 18.434948 deg, and the same (3,1)/sqrt(10) pair
+    //     ships in the COB camera record at the same relative offsets
+    //     (rotation pair 0.948683/-0.316228 at [win+0x4e56..0x4e6a]).
+    // CROSS-CHECK (independent of all three): with this triple the horizon row
+    //     is 239 - f*tan(atan(1/3)) = -3.10, against the horizon the t338
+    //     capture FIT produced from grid pixels on its own, H = -4.50
+    //     (_wip_tSYSSCR2.md F9, 27/27 ladder rows exact) — 1.4 px. The old
+    //     triple agreed only by construction (Hc was DEFINED as H + f*tan30).
+    // Seam BG-3 (the vendor's axis map for the star triple) is unchanged: the
+    // port still uses x,y = plane, z = height (the systemLaneDrops convention).
+    constexpr double kSinTh = 0.31622776601683794;  // 1/sqrt(10), [win+0x4f06]
+    constexpr double kCosTh = 0.9486832980505138;   // 3/sqrt(10), [win+0x4f0a]
+    constexpr double kFocal = 726.2952271;          // [win+0x4e6e]
+    const double centreCol = double(kBatModeWnd.x0) + 229.0;  // [win+0x4f20]
+    const double centreRow = double(kBatModeWnd.y0) + 232.0;  // [win+0x4f22]
+    const double focal = kFocal;
     const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
     for (size_t si = 0; si < g.stars.size(); ++si) {
         if (int(si) == star) continue;  // 0x53018 all-zero cull: the current
@@ -461,7 +487,7 @@ std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
         const double depth = Yp * kCosTh - dz * kSinTh;
         if (depth <= 1e-9) continue;    // 0x1e900: draw only if z > 0
         const double up = Yp * kSinTh + dz * kCosTh;
-        const double px = fc.cx + focal * Xp / depth;
+        const double px = centreCol + focal * Xp / depth;
         const double py = centreRow - focal * up / depth;
         const int ix = int(std::lround(px)), iy = int(std::lround(py));
         // Window clip (0x5caac clips per-record to the window rect).
@@ -542,12 +568,19 @@ std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc) {
     // 9 off-window forever, contradicted by the vendor capture -- F13).
     // NO current-star subtract (0x1c299 feeds the triple RAW, unlike the
     // object path 0x1c43d): the ring is world-anchored.
-    constexpr double kCosTh = 0.8660254037844387;   // cos 30
-    constexpr double kSinTh = 0.5;                  // sin 30
-    constexpr double kTanTh = 0.5773502691896257;   // tan 30
+    // GAUGE UPDATED tSYS2FOCAL-1: the measured triple replaces the fitted F16
+    // one (focal 726.2952271 = float32(229/tan(17.5deg)) from the vendor
+    // record; principal point = rect origin + (229,232) = (236,239) per the
+    // 0x53374 centre-adds; tilt atan(1/3) = 18.4349 deg from the window's own
+    // camera vector [win+0x4f02/06/0a]). See systemBackground above for the
+    // full citations.
+    constexpr double kSinTh = 0.31622776601683794;  // 1/sqrt(10), [win+0x4f06]
+    constexpr double kCosTh = 0.9486832980505138;   // 3/sqrt(10), [win+0x4f0a]
+    constexpr double kFocal = 726.2952271;          // [win+0x4e6e]
     constexpr double kDeg = 3.14159265358979313 / 180.0;
-    const double focal = fc.B * fc.s0;              // F16: ONE focal, no zoom
-    const double centreRow = fc.H + focal * kTanTh;
+    const double focal = kFocal;
+    const double centreCol = double(kBatModeWnd.x0) + 229.0;  // [win+0x4f20]
+    const double centreRow = double(kBatModeWnd.y0) + 232.0;  // [win+0x4f22]
     const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
     for (int i = 0; i < kBgNebulaCount; ++i) {
         const double a = double(azs[i]) * kDeg;
@@ -559,7 +592,7 @@ std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc) {
         const double depth = Yp * kCosTh - z * kSinTh;
         if (depth <= 1e-9) continue;    // 0x1c2da: draw only if rotated z > 0
         const double up = Yp * kSinTh + z * kCosTh;
-        const double px = fc.cx + focal * Xp / depth;
+        const double px = centreCol + focal * Xp / depth;
         const double py = centreRow - focal * up / depth;
         const int ix = int(std::lround(px)), iy = int(std::lround(py));
         // The vendor CLIPS per-record to the window (0x5caac); it does NOT

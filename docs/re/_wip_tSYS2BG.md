@@ -412,6 +412,12 @@ appears - the D43-6 datum falls out of the algebra.
 ## law / culls / layer order / no visibility gate) are unaffected.
 
 ## F16 (SHIPPED GAUGE, this iteration) — THE PORT'S FINAL BACKGROUND GAUGE
+SUPERSEDED 2026-12-11 by tSYS2FOCAL-1 (docs/re/_wip_tSYS2FOCAL1.md F1-F9): the
+vendor focal is MEASURED (726.2952271 = float32(229/tan(17.5deg)) in all 7 TSV
+blobs + 639/786 saves), the camera tilt is atan(1/3) = 18.4349 deg (the window's
+own camera vector), and the principal point is the rect centre (236,239). B*s0
+= 766.73 is f/cos(tilt), NOT the focal. Read F16 as history; the shipped gauge
+is the measured triple.
 (supersedes the F15 intermediate solve): SINGLE focal f = B*s0 = 766.7 px
 (the vendor passes ONE scale operand [win+0x4e6e] to 0x53374 for BOTH axes —
 F2 — so the port uses ONE focal too), principal row Hc = H + f*tan30 = 438.2

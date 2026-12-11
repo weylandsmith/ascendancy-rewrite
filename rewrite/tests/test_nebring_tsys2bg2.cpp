@@ -157,8 +157,8 @@ TEST(nebring_law_tsys2bg2) {
         // Hc = H + f*tan30), the axis map (x = slot0, y = slot2, z = -slot1)
         // and the height sign together.
         CHECK(g0.size() == 2);
-        const int gx[2] = {44, 238};
-        const int gy[2] = {83, 201};
+        const int gx[2] = {64, 236};
+        const int gy[2] = {68, 168};
         const int gr[2] = {6, 7};
         for (size_t i = 0; i < g0.size() && i < 2; ++i) {
             CHECK(g0[i].rec == gr[i]);
@@ -233,19 +233,30 @@ TEST(nebring_elevation_band_tsys2bg2) {
     const int az[9] = {355, 331, 268, 242, 193, 148, 122, 95, 27};
     const int h[9] = {339, 118, 333, 305, 418, 89, 270, 304, 429};
     au::SysFieldCam cam;
-    const double f = cam.B * cam.s0;
-    const double Hc = cam.H + f * 0.5773502691896257;   // tan 30
+    // GAUGE UPDATED tSYS2FOCAL-1 to the MEASURED triple (docs/re/
+    // _wip_tSYS2FOCAL1.md F1/F7/F8): focal 726.2952271 = the vendor record
+    // field [win+0x4e6e] (bit-exact float32(229/tan(17.5deg)), measured in
+    // 639/786 saves and in all 7 TSV blobs of ascend02.cob), principal row
+    // 7 + 232 = 239 (the 0x53374 centre-add sar16[win+0x4f22] = 232 over the
+    // rect top 7), tilt atan(1/3) = 18.4349 deg (camera vector
+    // [win+0x4f02/06/0a]). The band rows 7..472 map to elevations
+    // -0.72..-36.22 deg under this gauge (the old F16 gauge said
+    // -32.53..-0.65 with f = B*s0 = 766.73 and a 30-deg tilt).
+    const double f = 726.2952271;
+    const double Hc = 7.0 + 232.0;                    // principal row 239
+    const double kSinTh = 0.31622776601683794;        // 1/sqrt(10)
+    const double kCosTh = 0.9486832980505138;         // 3/sqrt(10)
     const double kDeg = 3.14159265358979313 / 180.0;
     int inside = 0;
     for (int i = 0; i < 9; ++i) {
         // elevation of the measured record, depression sign (F13)
         const double elev =
             std::atan2(-double(h[i]), au::kBgNebulaRadius) / kDeg;
-        CHECK(elev > -32.5 && elev < -0.65);   // the pinned band (F16)
-        // and the projected ROW under the port gauge, with the yaw turned so
-        // this ring point faces the camera (yaw = 90deg - az makes the rotated
-        // in-plane depth Yp = r maximal, i.e. dead ahead; Xp = 0 so the point
-        // lands on the principal column). row = Hc - f*up/depth, the F16 form.
+        CHECK(elev > -36.25 && elev < -0.70);   // the pinned band (F9)
+        // and the projected ROW under the measured gauge, with the yaw turned
+        // so this ring point faces the camera (yaw = 90deg - az makes the
+        // rotated in-plane depth Yp = r maximal, i.e. dead ahead; Xp = 0 so
+        // the point lands on the principal column). row = Hc - f*up/depth.
         const double a = double(az[i]) * kDeg;
         const double x = au::kBgNebulaRadius * std::cos(a);
         const double y = au::kBgNebulaRadius * std::sin(a);
@@ -254,11 +265,11 @@ TEST(nebring_elevation_band_tsys2bg2) {
         const double sa = std::sin(kDeg * (90.0 - az[i]));
         const double Yp = x * sa + y * ca;
         CHECK(std::fabs(Yp - au::kBgNebulaRadius) < 1e-6);  // dead ahead
-        const double depth = Yp * 0.8660254037844387 - z * 0.5;
+        const double depth = Yp * kCosTh - z * kSinTh;
         CHECK(depth > 0.0);
-        const double up = Yp * 0.5 + z * 0.8660254037844387;
+        const double up = Yp * kSinTh + z * kCosTh;
         const double row = Hc - f * up / depth;
         if (row >= 7.0 && row <= 473.0) inside++;
     }
-    CHECK(inside == 9);   // ALL NINE visible under the port gauge
+    CHECK(inside == 9);   // ALL NINE visible under the measured gauge
 }

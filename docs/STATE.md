@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-11T03:05
+updated: 2026-12-11T06:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,64 +237,64 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tSYS2FOCAL-1 — RECONCILE THE MEASURED VENDOR FOCAL 726.2952 WITH THE
- PORT'S PINNED GAUGE f = B*s0 = 766.7 (offline, static + save reads, no
- capture). Ordering rationale: tSYSVIEWBANK-1 just MEASURED the vendor's
- system-view focal [win+0x4e6e] = 726.2952270507812 in 639/786 readable saves
- across 403 dirs (docs/re/_wip_tSYSVIEWBANK1.md F1/F5) and found the SAME
- float 14x in game/ascend02.cob — so seam BG-2's "measurable only from a live
- save" premise is dead, and the port now has a vendor focal that DISAGREES
- with the one it uses: the pinned F16 gauge is f = B*s0 = 15831.7*0.04843 =
- 766.73 (docs/re/_wip_tSYS2BG.md F16, pinned by reproducing the visible band
- rows 7..473), and 726.2952/766.73 = 0.94726. One of the two is doing a job the
- other doesn't know about, and this number scales EVERY star and nebula
- position the system view draws, so it is the highest-value open lever in the
- system-display row. Everything else in the queue is BLOCKED-ON-USER/RIG/
- DECISION, and tSYSVIEWBANK-1 just measured that the two save-tree hunt rows
- (BG2-B per-capture yaw, per-planet field positions) are dead for save scans —
- they need a live capture, so do NOT spend an iteration re-scanning saves.
+ NEXT tSYS2FOCAL-2 — RECONCILE THE FITTED OBJECT-PASS GAUGE WITH THE NOW-MEASURED
+ CAMERA RECORD (offline; the t338 capture is on disk; NO new capture). Ordering
+ rationale: tSYS2FOCAL-1 (LANDED block at TOP) measured the vendor's own camera
+ record out of every save AND out of ascend02.cob — focal 726.2952271 =
+ float32(229/tan(17.5deg)), tilt atan(1/3) = 18.4349 deg, principal point = the
+ BatModeWnd rect centre (236,239) — and ported it to the BACKGROUND pass. The
+ OBJECT pass (fieldProject, sysview.cpp:118-133) still runs the tSYSSCR-2 F9
+ FIT (H=-4.5, B=15831.7, DC=48.60, R=13.98, s0=0.04843, tilt 30 deg assumed as
+ seam S7). FOCAL-1 proved B*s0 = f/cos(tilt) to 0.15%, so the fit and the
+ record now make a FALSIFIABLE joint prediction; this iteration tests it and
+ either ports the measured gauge to the object pass or records why the fit wins.
    DO THIS, IN ORDER:
-   (1) ENUMERATE THE FOCAL'S READERS AND HUNT ITS WRITER. work/r331_disasm.txt
-       has 11 READ sites of [reg+0x4e6e] and ZERO writes in the image
-       (grep -nE '\+0x4e6e\],' = 0 hits; reads at 0x1c307/0x1c55f/0x1c848/
-       0x1c945/0x1cc39/0x1ced2/0x1cedd/0x1e283/0x1e2cd/0x1e591/0x1e5db — the
-       0x1c3xx family is the kind-4 nebula path, 0x1e2xx/0x1e5xx the star
-       pass, 0x1ced2 an fcomp). So the field is filled by a STRUCT COPY or a
-       computed-offset store, not a literal mov: find it (Ghidra on the loaded
-       image, or grep for rep movsd / [reg+disp] stores whose base is the
-       window object) and name the SOURCE structure. Head start: the constant
-       sits in game/ascend02.cob 14 times in SEVEN PAIRS, intra-pair delta
-       6690 bytes (0x529de/0x54400, 0x5fed1/0x618f3, 0x7c407/0x7de29, 0x8ff0a/
-       0x9192c, 0xa3e3f/0xa5861, 0xbb858/0xbd27a, 0xc8d4b/0xca76d), each inside
-       the float neighbourhood 0.0, 1.0, 35.0, FOCAL, 1.0, 100000.0 — that
-       sextet is the record signature to search for; 7 pairs = probably one per
-       screen/resolution or per view class.
-   (2) DECIDE THE 0.94726 RATIO. Test the two candidate explanations against
-       the ALREADY-PINNED band, offline, no capture: (a) the vendor focal is
-       726.2952 and F16's 766.7 absorbs a scale the vendor applies elsewhere
-       (B or s0 carries it, so the PRODUCT is right and the vendor's field is a
-       different quantity); (b) the port's B*s0 is wrong and the band pin was
-       fitted at the wrong zoom. Compute the visible-band rows both ways
-       (f=766.73 -> Hc=438.17; f=726.2952 -> Hc=H+f*tan30=414.55) and check
-       each against the pinned band rows 7..473 and against the t338 capture's
-       measured star rows. Say which one the evidence supports; if neither,
-       name the measurement that would settle it.
-   (3) IF (b): re-derive the gauge and re-pin bgstars_law/cull_law_tsys2bg +
-       the nebring goldens, CHANGELOG line included. IF (a): bank the focal as
-       the vendor's own per-view constant with its COB record offset cited, and
-       record WHY the product differs, so nobody "fixes" the gauge later.
-   (4) IF the writer turns out to read a COB field, CITE the file offset and
-       the 7-pair structure, and note whether the other 6 pairs' focals differ
-       (they may be per-resolution — that would be a real find: a zoom/DPI law
-       the port does not model).
-   DO NOT: re-scan the save tree for a system-view-open save (tSYSVIEWBANK-1
-   F9 measured that dead across 786 blobs); re-derive the nebula ring shape law
+   (1) RE-SOLVE THE OBJECT GAUGE FROM THE MEASURED TRIPLE. With f = 726.2952271,
+       t = atan(1/3) (cos = 3/sqrt(10), sin = 1/sqrt(10)) and the principal row
+       239 fixed by the rect centre: H = 239 - f*tan(t) = -3.10 (the F9 fit said
+       -4.50); h = cos(t)/s0 = 19.589 cells (F9 said 17.882 at 30 deg);
+       DC = h*tan(t) + 38.28 = 44.81 IF the camera standoff D = 38.28 survives
+       (F9's D = DC - h*tan30); B = f*h/cos(t) = 15808.0 (F9 fit 15831.7,
+       0.15% apart). scripts/tSYSSCR2_fidelity.py scores the DRAWN grid mask
+       (27 ladder chords + 27 spines + rim ellipse, pal97) against
+       work/r1/dbg-t338-20261107-224027/10_state16_screen.png; run it with the
+       F9 constants (reproduce F1 = 0.8123 first — if you cannot reproduce the
+       baseline you cannot claim an improvement) and then with the
+       record-derived constants, varying ONLY R if needed. DECIDE: if the
+       measured gauge scores >= the F9 fit, PORT IT (fieldProject +
+       SysFieldCam defaults + the sun-lift re-solve below); if it scores worse,
+       KEEP the fit and write the discrepancy into docs/re/_wip_tSYS2FOCAL2.md
+       with both F1 numbers — an honest negative closes nothing and changes
+       nothing, and that is a valid outcome.
+   (2) SUN LIFT RE-SOLVE ONLY IF (1) PORTS: kSunLiftCells 5.4 at the measured
+       tilt lands the sun core at row 240.53 against the witness pin "sun core
+       near (238,237), +-2 px" (docs/re/_wip_tSYSSCR2.md F9) — 1.1 px OUTSIDE
+       the pin. Re-solving lift = 5.601 reproduces 237.4 exactly (measured this
+       iteration). Re-run scripts/tSYSSCR1_witness.sh (17 assertions incl. the
+       27/27 ladder rows at x=238 and the 17px fan spacing at row 346) after
+       ANY gauge change; a witness failure vetoes the port.
+   (3) PIN THE MEASURED TRIPLE regardless of (1): a test asserting the
+       background gauge constants equal the vendor record values (focal
+       726.2952271, sin/cos = 1/sqrt(10) and 3/sqrt(10), principal (236,239))
+       AND the identity B*s0*cos(tilt) = focal within 0.2% — so a future edit
+       cannot silently re-introduce a 30-deg tilt or a B*s0 focal into the
+       background pass.
+   (4) BANK findings in docs/re/_wip_tSYS2FOCAL2.md; CHANGELOG line only if the
+       object pass actually changes.
+   DO NOT: re-scan the save tree for a system-view-OPEN save (tSYSVIEWBANK-1 F9
+   measured that dead across 786 blobs); re-derive the nebula ring shape law
    (40 tables, closed); touch game/; run a second long-running capture; spend
    an iteration on the BLOCKED-ON-* queue rows below.
+   MEASURED THIS ITERATION, DO NOT REDO: the focal and its bit-exact
+   229/tan(17.5deg) form; the 7-pair COB distribution (one pair per TSV blob,
+   all equal — no per-resolution law); the rect head words (7,7,465,472) and
+   centre-adds (229,232); the camera vector [win+0x4f02/06/0a] =
+   (0,0.3162277,0.9486833); the 0x53374 decode; scripts/tSYS2FOCAL1_cob.py /
+   _win.py / _pitch.py run in seconds and reproduce all of it.
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tSYS2FOCAL-1` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tSYS2FOCAL-2` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -425,6 +425,63 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2FOCAL-1 2026-12-11 (SEAM BG-2 CLOSED AT MEASUREMENT + PORTED —
+THE VENDOR FOCAL IS A SHIPPED 35-DEGREE-FOV CONSTANT = float32(229/tan(17.5deg));
+THE CAMERA TILT IS atan(1/3) = 18.4349 deg, NOT 30; THE PORT'S B*s0 = 766.73 IS
+f/cos(tilt), NOT THE FOCAL — offline static + save reads, no capture; docs/re/
+_wip_tSYS2FOCAL1.md F1-F9, scripts/tSYS2FOCAL1_cob.py + _win.py + _pitch.py):
+F1 THE FOCAL IS A CONSTRUCTION, NOT A FIT: [win+0x4e6e] = 726.2952270507812 =
+bits 0x443592e5 = EXACTLY float32(229/tan(35.0deg/2)); the float immediately
+BEFORE it in the vendor record is 35.0 (the FOV), then 1.0 (aspect), 100000.0;
+229 = half the BatModeWnd width (the window's own head words rect 7,7,465,472
+read out of the saves: 465-7 = 458 = 2*229). F4 THE WRITER IS THE RECORD COPY:
+14 copies in ascend02.cob, TWO PER TSV BLOB in all seven (battle/beginnew/
+galactic/planet/ship/species/tutintro — beginnew and tutintro share offsets,
+tutintro is a copy), ALL FOURTEEN the same value — the assignment's
+per-resolution/per-view-class hypothesis is an honest NEGATIVE, no zoom-law
+exists; the save's window block holds the record's float lattice at the SAME
+relative offsets (rotation pair 0.948683/-0.316228 = (3,1)/sqrt(10) at
+win+0x4e56..6a, FOV 35.0 at +0x4e6a, focal, 1.0, 1e5), which is why no
+'mov [reg+0x4e6e]' literal exists anywhere (12 refs, all reads) — BG-2's
+"no writer, live-save-only" premise is dead twice over. F7 THE PROJECTOR
+0x53374 DECODED VERBATIM: out = round(f*coord/depth + 0.5) + centre, ONE f for
+both axes, centre = sar16[win+0x4f20/0x4f22] = (229,232) = the RECT CENTRE ->
+screen principal point (236,239); both passes (bg 0x1e947, object 0x1e283) push
+the same focal and the same centres; the 16.16 pair is a PIXEL CENTRE, which
+independently confirms tSYSVIEWBANK-1 F7's retraction of the yaw/elev reading
+(232.0035 is a row, not an angle). F8 THE TILT: the window's own camera vector
+[win+0x4f02/06/0a] = (0, 0.3162277, 0.9486833), |v| = 1.0000000, atan2 =
+18.434948 deg = atan(1/3) EXACTLY (and 0x1cc62 computes the middle component as
+focal x float32(1/3) — the save's +0x4ee2/+0x4ee6 ratio is 0.33333332); the
+[win+0x4e7a] triple is the same 1:3 direction at the zoom length (|v| = 7048.6
+vs zoom [win+0x4f16] = 7051.63 — zoom moves the CAMERA, corroborating F11).
+F9 THE ANSWER: hypothesis (b) plus a third term — the port's f = B*s0 = 766.7293
+is f/cos(tilt) (726.2952 x 1.0059 = 766.73, 0.15%) AND the port's tilt was
+wrong; the plane row law y = H + B/(DC+Y) is TILT-INDEPENDENT (the -C and
++h*tan t terms cancel at z=0), so the tSYSSCR-2 grid fit never constrained the
+tilt and the error hid in kSunLiftCells (5.4 -> 5.601 re-solves the same sun
+row 237.4). DECISIVE CROSS-CHECK (independent of the record): the measured
+triple puts the horizon at 239 - 726.2952*tan(atan(1/3)) = -3.10 vs the
+capture-fitted H = -4.50 (_wip_tSYSSCR2 F9, 27/27 ladder rows) — 1.4 px, where
+the old triple hit -4.5 only by CONSTRUCTION (Hc was DEFINED as H + f*tan30).
+PORTED: systemBackground + systemNebulae use the measured triple (focal
+726.2952271, principal point rect-origin+(229,232), sin/cos 1/sqrt(10),
+3/sqrt(10)); pins bgstars_law/cull_law_tsys2bg + nebring_elevation_band
+updated to the measured tilt/band (rows 7..472 -> elevations -0.72..-36.22,
+all nine ring records still inside), nebring goldens re-anchored rec6
+(44,83)->(64,68) rec7 (238,201)->(236,168) — the x-shift 238->236 IS the
+measured principal column; suite 905/0, gate green. THE OBJECT PASS
+(fieldProject, the F9 fit H/B/DC/R/s0) IS UNTOUCHED — reconciling it with the
+measured record is tSYS2FOCAL-2 (the F9 fit remains its authority until re-
+scored); the object path's own gauge, the sun-lift re-solve (5.4 -> 5.601 at
+the measured tilt, witness-pinned +-2 px), and the per-planet field-position
+law remain open on OQ-SYSSCR.
 
 LANDED tSYSVIEWBANK-1 2026-12-11 (THE SYSTEM-VIEW WINDOW OBJECT IS IN EVERY
 SAVE — F14'S ABSENCE CLAIM WAS A SCAN BUG; THE VENDOR FOCAL IS MEASURED AND IS
@@ -879,56 +936,3 @@ payload-code probe finds nothing), so the other three arms' painter
 identities 0x14bc0/0x15218/0x14bc0 rest on the disasm of the arm code
 around the dead immediates, and arm 3's 0x15218 is the least certain.
 scripts tSYS2D2_rowartfit/paintptr/greyingk/settercallers/vslothunt.
-
-LANDED tSHIPYARD-4c 2026-12-10 (D44 item 9's hull-grid PER-SLOT ICON + the
-hover GHOST — CLOSED AT MEASUREMENT AND PORTED. Zero capture; recursive-
-descent walk of the SHIPDESSCREEN paint 0x4e6f8 cell loop 0x4e7cd..0x4e93b
-(scripts/tSHIPYARD2_disasm.py RANGE 0x4e6f0..0x4ebc0; linear objdump desyncs
-here) + the t253 witness; docs/re/_wip_tSHIPYARD4c.md F1..F8.
-(1) THE CELL LOOP: columns c=0..13 (0x4e7c4 cmp 0xe), n=WIDTH[c]=byte
-[0x685c+c] cells, ordinal e=7c+k (0x4e818 imul 7), mask bit
-byte[0x764cc+c+4k]>>(e&7) gate (0x4e823/0x4e82e) — the SAME LEFT/WIDTH/MASK
-tables tSHIPYARD-3 closed; per-cell anchor advance edi+=0x12 esi+=0x24
-(0x4e872/0x4e876) re-confirmed inside the paint.
-(2) FOUR LEGS INTO ONE BLIT (fetch 0x1fc34(cache 0x9f10c, slot dx) + blit
-0x5caac(struct 0x4850c, lib, record, x=esi, y=edi) at 0x4e913/0x4e923;
-0x5caac adds struct x0/y0 (0x5cb44/0x5cb4a) then the record bbox rec+8/c/
-10/14 (0x5cb61..0x5cb82); NO translucency/remap arg EXISTS in the call shape
-— the GHOST IS THE PLAIN FULL-OPACITY SPRITE, not a blend):
-  A GHOST (0x4e841) gate [0x89524]>=0 && ==e && byte[win+0xbb]!=0xff ->
-    record [win+0xbb] (selected gizmo, dword [win+0xb8] sar 24 — same field
-    tSHIPYARD-3 F9 pinned), lib gizmos.shp slot WORD[0x6fd7c]; REPLACES the
-    occupant (A/C are the two branches of cmp 0x4e83c).
-  B HOVER-NO-SELECTION (0x4e886) -> record 1 of lib WORD[win+0x18] = the
-    window's own SHAPEFILE (writer 0x57cdc: mov ax,[manifest+0x30ea]; mov
-    [win+0x18],ax; SHIPDESSCREEN SHAPEFILE = DATA\8SHIPDES.SHP windows.txt
-    #52, residency slot 49 tSHIPYARD-1 F7; the loader table [ebx+0x6fd42]
-    is IDENTITY slot==index — verified live-RAM save 41.sav: registry names
-    slot 28 gizmos.shp / 35 shipicon / 36 listbox / 49 8SHIPDES). 8shipdes
-    rec1 bbox (-36,-18)..(37,18) = 74x37 centred = THE HOVER FRAME.
-  C OCCUPIED (0x4e8b2): slot=[[win+0xab]+0xab]+7e, gate byte [slot+3] (the
-    tSHIPYARD-5 slot byte), >=0x4c asserts 0x27fd then draws anyway; record
-    = the gizmo id, lib gizmos.shp — SAME lib+record law as the rail icon
-    (tSHIPYARD-4b), count 76 == ids 0..75.
-  D EMPTY (0x4e903, byte==0xff): record 0 of [win+0x18] (8shipdes rec0) —
-    rec0's FILE header has no bbox quad (shp.md k==0 dims law puts (37,18)
-    where 0x5caac reads bbox L/T; loader-synthesised runtime header, NAMED
-    SEAM unported); t253 WITNESS: empty cells PURE BLACK (design2_defenses
-    hull-0 cells 1/2: 0/289 non-black px in 17x17 patches at the measured
-    centres) -> port draws NOTHING.
-WITNESS CROSS-CHECK: occupied cell 0 (403,166) ink x 363..437 y 133..206
-CONTAINS the predicted gizmo-icon span x 369..437 y 132..181 (gizmos rec1
-bbox (-34,-34,34,15) at the centre) — consistent, not pixel-clean (hull
-backdrop overlaps the patch); the anchor law rests on tSHIPYARD-3's 55/55
-pick-vs-paint cross-check. HONEST NEGATIVE: NO positive witness of the GHOST
-exists in the t253 corpus (all fresh-open captures, hover -1; needs the rig,
-D41) — the ghost leg is static-law only.
-PORT: ui.cpp hull-grid block replaces the grey 5x5 box + "gNN" text stand-ins
-with the four measured legs (occupied = gizmoLib rec gid at centre+bbox;
-ghost = gizmoLib rec designSelGizmo full opacity; hover-no-selection =
-shipdesLib rec 1 frame; empty = nothing); pure-law helper ui/shipdesign.h
-hullCellSprite + kHullHoverFrameRec; pins test_hullgrid_spritelaw_tshipyard4c
-(3 tests; mutation Ghost->HoverFrame CAUGHT 4 CHECKs), suite 893/0.
-docs/OPEN-QUESTIONS.md shipyard row gains the tSHIPYARD-4c note; the row
-STAYS OPEN (arg1 roster, readout draw position D41, slot bytes 1..6,
-designSlots serialisation, rec0 runtime header, campaign writer).

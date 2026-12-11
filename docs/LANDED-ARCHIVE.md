@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-10 (tSYS2LANES-9): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -76,6 +77,60 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-4c 2026-12-10 (D44 item 9's hull-grid PER-SLOT ICON + the
+hover GHOST — CLOSED AT MEASUREMENT AND PORTED. Zero capture; recursive-
+descent walk of the SHIPDESSCREEN paint 0x4e6f8 cell loop 0x4e7cd..0x4e93b
+(scripts/tSHIPYARD2_disasm.py RANGE 0x4e6f0..0x4ebc0; linear objdump desyncs
+here) + the t253 witness; docs/re/_wip_tSHIPYARD4c.md F1..F8.
+(1) THE CELL LOOP: columns c=0..13 (0x4e7c4 cmp 0xe), n=WIDTH[c]=byte
+[0x685c+c] cells, ordinal e=7c+k (0x4e818 imul 7), mask bit
+byte[0x764cc+c+4k]>>(e&7) gate (0x4e823/0x4e82e) — the SAME LEFT/WIDTH/MASK
+tables tSHIPYARD-3 closed; per-cell anchor advance edi+=0x12 esi+=0x24
+(0x4e872/0x4e876) re-confirmed inside the paint.
+(2) FOUR LEGS INTO ONE BLIT (fetch 0x1fc34(cache 0x9f10c, slot dx) + blit
+0x5caac(struct 0x4850c, lib, record, x=esi, y=edi) at 0x4e913/0x4e923;
+0x5caac adds struct x0/y0 (0x5cb44/0x5cb4a) then the record bbox rec+8/c/
+10/14 (0x5cb61..0x5cb82); NO translucency/remap arg EXISTS in the call shape
+— the GHOST IS THE PLAIN FULL-OPACITY SPRITE, not a blend):
+  A GHOST (0x4e841) gate [0x89524]>=0 && ==e && byte[win+0xbb]!=0xff ->
+    record [win+0xbb] (selected gizmo, dword [win+0xb8] sar 24 — same field
+    tSHIPYARD-3 F9 pinned), lib gizmos.shp slot WORD[0x6fd7c]; REPLACES the
+    occupant (A/C are the two branches of cmp 0x4e83c).
+  B HOVER-NO-SELECTION (0x4e886) -> record 1 of lib WORD[win+0x18] = the
+    window's own SHAPEFILE (writer 0x57cdc: mov ax,[manifest+0x30ea]; mov
+    [win+0x18],ax; SHIPDESSCREEN SHAPEFILE = DATA\8SHIPDES.SHP windows.txt
+    #52, residency slot 49 tSHIPYARD-1 F7; the loader table [ebx+0x6fd42]
+    is IDENTITY slot==index — verified live-RAM save 41.sav: registry names
+    slot 28 gizmos.shp / 35 shipicon / 36 listbox / 49 8SHIPDES). 8shipdes
+    rec1 bbox (-36,-18)..(37,18) = 74x37 centred = THE HOVER FRAME.
+  C OCCUPIED (0x4e8b2): slot=[[win+0xab]+0xab]+7e, gate byte [slot+3] (the
+    tSHIPYARD-5 slot byte), >=0x4c asserts 0x27fd then draws anyway; record
+    = the gizmo id, lib gizmos.shp — SAME lib+record law as the rail icon
+    (tSHIPYARD-4b), count 76 == ids 0..75.
+  D EMPTY (0x4e903, byte==0xff): record 0 of [win+0x18] (8shipdes rec0) —
+    rec0's FILE header has no bbox quad (shp.md k==0 dims law puts (37,18)
+    where 0x5caac reads bbox L/T; loader-synthesised runtime header, NAMED
+    SEAM unported); t253 WITNESS: empty cells PURE BLACK (design2_defenses
+    hull-0 cells 1/2: 0/289 non-black px in 17x17 patches at the measured
+    centres) -> port draws NOTHING.
+WITNESS CROSS-CHECK: occupied cell 0 (403,166) ink x 363..437 y 133..206
+CONTAINS the predicted gizmo-icon span x 369..437 y 132..181 (gizmos rec1
+bbox (-34,-34,34,15) at the centre) — consistent, not pixel-clean (hull
+backdrop overlaps the patch); the anchor law rests on tSHIPYARD-3's 55/55
+pick-vs-paint cross-check. HONEST NEGATIVE: NO positive witness of the GHOST
+exists in the t253 corpus (all fresh-open captures, hover -1; needs the rig,
+D41) — the ghost leg is static-law only.
+PORT: ui.cpp hull-grid block replaces the grey 5x5 box + "gNN" text stand-ins
+with the four measured legs (occupied = gizmoLib rec gid at centre+bbox;
+ghost = gizmoLib rec designSelGizmo full opacity; hover-no-selection =
+shipdesLib rec 1 frame; empty = nothing); pure-law helper ui/shipdesign.h
+hullCellSprite + kHullHoverFrameRec; pins test_hullgrid_spritelaw_tshipyard4c
+(3 tests; mutation Ghost->HoverFrame CAUGHT 4 CHECKs), suite 893/0.
+docs/OPEN-QUESTIONS.md shipyard row gains the tSHIPYARD-4c note; the row
+STAYS OPEN (arg1 roster, readout draw position D41, slot bytes 1..6,
+designSlots serialisation, rec0 runtime header, campaign writer).
 
 LANDED tSHIPYARD-6b 2026-12-10 (D44 item 9's five STAT BARS — CLOSED AT
 MEASUREMENT AND PORTED. Zero capture; disassembly + save census + the t253

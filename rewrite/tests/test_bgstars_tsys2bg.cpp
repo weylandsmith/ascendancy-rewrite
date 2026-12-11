@@ -115,9 +115,15 @@ TEST(bgstars_cull_law_tsys2bg) {
     // clone (code + docs, no extracted/) this aborted the whole suite.
     REQUIRE_DATA();
     // The depth cull 0x1e900 (draw only camera-space z > 0): at yaw 0 the
-    // rotated depth is Y'*cos30 - z*sin30, so a star behind the viewpoint
-    // (-Y) is culled. Pin: EVERY star the law KEEPS has positive rotated
-    // depth, and a star placed directly behind the viewpoint never appears.
+    // rotated depth is Y'*cos(tilt) - z*sin(tilt), so a star behind the
+    // viewpoint (-Y) is culled. Pin: EVERY star the law KEEPS has positive
+    // rotated depth, and a star placed directly behind the viewpoint never
+    // appears. TILT UPDATED tSYS2FOCAL-1: the camera tilt is atan(1/3) =
+    // 18.4349 deg (sin 1/sqrt(10) = 0.31622777, cos 3/sqrt(10) = 0.94868330)
+    // from the window block's own camera vector [win+0x4f02/06/0a] =
+    // (0, 0.3162277, 0.9486833), |v| = 1.0000000 — NOT the 30 deg the F16
+    // gauge assumed (docs/re/_wip_tSYS2FOCAL1.md F8; 30 deg was the port's own
+    // seam-S7 assumption, never measured).
     ag::Campaign camp = makeCampaignForDemolish(202);
     au::SysFieldCam cam;
     const auto& g2 = camp.galaxy();

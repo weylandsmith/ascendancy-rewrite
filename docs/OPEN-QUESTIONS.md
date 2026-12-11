@@ -3074,6 +3074,59 @@ _wip_tSYS2ROWCLICK.md F1..F8.
   pitch). Pre-existing, not a regression from this fix, and out of scope for
   item 6; it is the same named-seam list already open on this row.
 
+- SEAM BG-2 (the vendor focal) CLOSED AT MEASUREMENT + PORTED tSYS2FOCAL-1
+  2026-12-11, and the background gauge CORRECTED (docs/re/_wip_tSYS2FOCAL1.md
+  F1-F9; scripts/tSYS2FOCAL1_cob.py, tSYS2FOCAL1_win.py, tSYS2FOCAL1_pitch.py).
+  THE FOCAL IS A SHIPPED VIEWPORT-FOV CONSTANT, NOT A FITTED GAUGE:
+  [win+0x4e6e] = 726.2952270507812 is BIT-EXACTLY float32(229 / tan(35.0deg/2))
+  — 229 = half the BatModeWnd width (the window's own head words rect
+  7,7,465,472 read out of the save: 465-7 = 458 = 2*229), and 35.0 is the float
+  immediately BEFORE it in the vendor record; 14 copies in ascend02.cob, TWO
+  PER TSV BLOB in all seven (battle/beginnew/galactic/planet/ship/species/
+  tutintro — so NO per-resolution/per-view focal law exists, the assignment's
+  per-resolution hypothesis is an honest NEGATIVE), all 14 the same value,
+  neighbourhood {…,1.0, 35.0, FOCAL, 1.0, 100000.0, …}. THE WRITER IS THE
+  RECORD COPY: the save's window block holds that record's float lattice at the
+  SAME relative offsets (rotation pair 0.948683/-0.316228 at win+0x4e56..6a =
+  (3,1)/sqrt(10), FOV at +0x4e6a, focal at +0x4e6e, 1.0, 1e5), which is why no
+  `mov [reg+0x4e6e]` literal exists anywhere in the image (12 refs, all reads).
+  THE PORT'S F16 GAUGE WAS THE WRONG QUANTITY AND THE WRONG TILT: 0x53374 is
+  decoded verbatim (out = round(f*coord/depth + 0.5) + centre, ONE f for both
+  axes, centre = sar16[win+0x4f20/0x4f22] = the RECT CENTRE (229,232) -> screen
+  principal point (236,239), both passes), and the window's OWN camera vector
+  [win+0x4f02/06/0a] = (0, 0.3162277, 0.9486833), |v| = 1.0000000, atan2 =
+  18.434948 deg = atan(1/3) — the camera tilt is 18.43 deg, NOT the 30 deg the
+  port's seam-S7 assumption used. The 0.94726 ratio the assignment asked about
+  IS cos(atan(1/3)) = 0.948683: the port's fitted B*s0 = 766.7293 equals
+  f/cos(tilt) to 0.15% (726.2952*1.0059), and the plane row law y = H + B/(DC+Y)
+  is TILT-INDEPENDENT (the -C and +h*tan t terms cancel at z=0, F13(b)), which
+  is why the t338 grid fit could never see the tilt error — it hid inside the
+  one free parameter (kSunLiftCells 5.4 -> 5.60 re-solves the same sun row
+  237.4 at the true tilt). CROSS-CHECK THE MEASURED TRIPLE AGAINST THE CAPTURE
+  (the decisive evidence, independent of the record): with f = 726.2952, tilt
+  atan(1/3), principal row 239, the horizon (elevation 0) lands at row
+  239 - f*tan(atan(1/3)) = -3.10 vs the horizon the t338 capture fit produced
+  from grid pixels on its own, H = -4.50 (_wip_tSYSSCR2.md F9, 27/27 ladder
+  rows exact) — 1.4 px AGREEMENT, where the old triple (f=766.73, tilt 30,
+  Hc = 438.2) hit -4.5 only BY CONSTRUCTION (Hc was DEFINED as H + f*tan30, no
+  predictive content). PORTED: systemBackground + systemNebulae now use the
+  measured triple (focal 726.2952271, principal point rect-origin + (229,232),
+  sin/cos = 1/sqrt(10), 3/sqrt(10)); pins bgstars_law/cull_law_tsys2bg +
+  nebring_elevation_band updated to the measured tilt and band (rows 7..472 ->
+  elevations -0.72..-36.22, all nine ring records still inside), nebring golden
+  positions re-anchored (rec6 (44,83)->(64,68), rec7 (238,201)->(236,168) — the
+  x-shift 238->236 IS the measured principal column); suite 905/0. The object
+  pass (fieldProject, the capture-fitted grid law H/B/DC/R/s0) is UNTOUCHED:
+  its fit is independent and still reproduces 27/27 ladder rows; what changed
+  is the BACKGROUND pass, which had no capture witness and was using the
+  fitted B*s0 as if it were the vendor focal. RESIDUE (named, row stays OPEN):
+  the object pass still uses the FITTED gauge (H=-4.5/B=15831.7/DC=48.60/
+  R=13.98/s0=0.04843, F9) rather than the vendor's camera record; re-fitting
+  the object pass at tilt atan(1/3) (h = cos30/s0 -> h = cos(t)/s0 = 19.589,
+  kSunLiftCells 5.4 -> 5.60) is a SEPARATE measured change with its own
+  tSYSSCR2 witness obligations — NOT done this iteration, and the F9 grid fit
+  remains the authority for the object pass until it is redone.
+
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3, its SHAPE-LIB KEY PARTLY REFUTED and RE-CLOSED AT MEASUREMENT + PORTED tSYS2-SHIPART 2026-12-09 — the D44-8 REPEAT report ("the orbital 'ship' project still shows Orbital Missile Base art", scratchpad/t575-build-notes.txt item 6/8) was caused by the port indexing the race ship-lib array by SPECIES ID instead of OWNER: WORD[ds:0x6fd60+2*i]'s index is the OWNER, measured 642 banked saves / 2 lineages (roster [19,2,11,0,9] -> slots smship19/02/11/00/09; roster [20,4,18,0,9] -> smship20/04/18/00/09 — the slot CONTENT FOLLOWS THE ROSTER, so kShipShapeFile (19,2,11,0,9,5,6) is one game's roster baked in as a constant, not a vendor permutation; owner law yes 10/no 0, specnum law yes 0/no 10; scripts/tSYS2SHIPART_owner_arbiter.py). The user's OWN live game (work/r1/playcap/save, 39 saves, turn 1086) has roster [19,2,11,0,9]: player = owner 0 / species 19, so the pre-fix lookup was smshipLibs[19] on a 7-element array, the `spec < 7` guard failed and the draw fell through to planitem record 23 = the missile-base icon — the repeat report reproduced arithmetically from the user's save. Fix: the lib array is now LOADED owner-keyed from Campaign::speciesRoster() and all three ship-art sites index by owner (ui.cpp load ~:578, orbital arm ~:3850, ghost arm ~:3893, planet build-list row ~:4040); pins test_rowart_tpf4.cpp rewritten (the old pin pinned the REFUTED specnum law) + behavioural pin ship_shape_uses_the_live_roster_tsys2shipart; mutation 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh); suite 863/0; docs/re/_wip_tSYS2SHIPART.md S1..S8. RESIDUE LEFT OPEN: the orbitCell-key seam (orbitalShipForCell keys on ShipInTransit::orbitCell, stamped ONLY at build completion campaign.cpp:1879, so an orbiter arriving by any other route has orbitCell==-1 and still falls through to planitem 23) — REAL in the code, NOT measured this iteration, and NOT the cause of the user's report (their roster explains it); and the hull-class record index BYTE[ship+0xaa] is unverified for non-human hulls (the tPLN2-3 corpus was single-lineage player ships); item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)
 D43 ITEM 1 ABANDON HALF CLOSED [verified, tPLN2-1 2026-12-06]: the popup msg

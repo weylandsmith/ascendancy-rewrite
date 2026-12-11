@@ -518,14 +518,25 @@ inline constexpr int kSysHoverFallbackRadius = 9;
 // records, the first 52 = 13 types x 4 classes of dots (rec 0..15 4x4,
 // 16..39 2x2, 40..51 dims-zero = blit NOTHING; F7 — the same 4*type+cls law
 // the port already ships for the new-game preview, title.cpp t200/tNG-F).
-// SEAMS (named, docs/re/_wip_tSYS2BG.md): BG-2 the vendor focal [win+0x4e6e]
-// has no writer in the image (construction-time constant) — the port uses
-// its OWN pinhole (f = B*s0 = 766.7 px, principal row Hc = H + f*tan30 =
-// 438.2 anchoring the horizon at the object gauge's horizon row H, F15) so
-// the field shares the object field's frame; BG-3 the vendor's axis map for
-// the star triple (G2) is unmeasured — the port uses its established map
-// (x,y = plane, z = height, the systemLaneDrops convention), camera at the
-// current star tilted 30 deg below horizontal.
+// SEAMS (named, docs/re/_wip_tSYS2BG.md + docs/re/_wip_tSYS2FOCAL1.md): BG-2
+// IS CLOSED (tSYS2FOCAL-1): the vendor focal [win+0x4e6e] = 726.2952271 is
+// measured in 639/786 saves AND in all 7 TSV blobs of ascend02.cob, where it
+// is bit-exactly float32(229 / tan(35.0deg/2)) — half the BatModeWnd width
+// over half the record's 35.0-deg FOV field (the float immediately before it).
+// The window block holds the COB camera record verbatim at the same relative
+// offsets (rotation pair, FOV, focal, aspect 1.0, 1e5), which is why no
+// `mov [reg+0x4e6e]` literal exists. The port now USES the measured triple:
+// focal 726.2952271, principal point = rect origin + (229,232) = (236,239)
+// (the 0x53374 centre-adds sar16[win+0x4f20/0x4f22]), camera tilt atan(1/3) =
+// 18.4349 deg (window camera vector [win+0x4f02/06/0a] = (0,0.3162277,
+// 0.9486833), |v|=1.0). Cross-check: this triple puts the horizon at row
+// -3.10 against the t338 capture's independently-fitted H = -4.50 (1.4 px).
+// The superseded F16 gauge (f = B*s0 = 766.73, tilt 30 deg, Hc = 438.2) was
+// the PLANE-PROJECTED form: B*s0 = f/cos(atan(1/3)) to 0.15%, and the plane
+// row law is tilt-independent, which is why the capture fit could not see the
+// tilt error. BG-3 the vendor's axis map for the star triple (G2) is still
+// unmeasured — the port uses its established map (x,y = plane, z = height,
+// the systemLaneDrops convention), camera at the current star.
 struct BgStar {
     Pt pos{};      // screen px (BatModeWnd coords)
     int starIdx = 0;  // galaxy star index (fallback tint needs the type)
@@ -585,9 +596,11 @@ std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
 //   * RECORD ORDER IS DESCENDING AZIMUTH in both independent tables
 //     (A: 355,331,268,242,193,148,122,95,27 / B: 349,335,286,252,212,164,
 //     133,90,50) -- 1/9! each, so the sort is the law, not a coincidence.
-// SIGN OF THE HEIGHT (F13, the seam-BG-3 tie-breaker): under the port's
-// PINNED background gauge (F16: f = B*s0, Hc = H + f*tan30, visible band
-// elevations -32.5..-0.65 deg = window rows 7..473), reading slot1 as
+// SIGN OF THE HEIGHT (F13, the seam-BG-3 tie-breaker): under the MEASURED
+// background gauge (tSYS2FOCAL-1: f = 726.2952271, principal row 239, tilt
+// atan(1/3); visible band elevations -36.2..-0.7 deg = window rows 7..472 —
+// supersedes the F16 fit f = B*s0, Hc = H + f*tan30, band -32.5..-0.65),
+// reading slot1 as
 // DEPRESSION below the current star's plane level puts ALL NINE records inside
 // the visible band (measured -5.09..-23.22 deg for the playcap table); reading
 // it as elevation puts ALL NINE above the horizon row H = -4.5, i.e. off-window

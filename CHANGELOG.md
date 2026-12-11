@@ -5,6 +5,16 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-11
+- The star field behind the system view now sits at the original's camera
+  angle and scale. The original's own camera record (read out of the saved
+  games and out of `ascend02.cob`) says the system view looks down at 18.4
+  degrees through a 35-degree field of view, and its projection centre is the
+  middle of the 458x465 star window; the rewrite was drawing that field at a
+  30-degree tilt with a focal length fitted from a screenshot, which spread the
+  stars over a narrower, wrongly-tilted band. The background stars and nebulae
+  now land where the original puts them: the same field is now ~5 percent
+  wider, the horizon sits 1.4 px from where the screenshot's grid says it is,
+  and the field is symmetric about the view axis as a real pinhole must be.
 - The background nebula pictures now sit as high and as low above the star
   plane as the original's do. Reading the original's own nebula table out of
   40 different saved games (360 nebulae) shows their heights span 0..597, while
