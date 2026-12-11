@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-11 (tSYS2FOCAL3): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -82,6 +83,48 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-6 2026-12-10 (SEAM G3b + G3c CLOSED AT MEASUREMENT — THE
+EIGHT FLAGGED TAIL LANES ARE THE INTER-CLUSTER CONNECTOR EDGES, APPENDED LAST
+BY THE MAP-BUILD GROUP PASS; THE FLAG IS CREATION-PROVENANCE. Zero capture;
+banked saves + static disasm; docs/re/_wip_tSYS2LANES6.md F1..F7; scripts
+tSYS2LANES6_key.py / _g3c2.py / _g3b.py / _rawcmp.py / _conn.py / _scan.py.
+(1) KEY LAW CORRECTED (F1): lane endpoint pointer == star NAME address + 0x1c
+== record base + 0x38 (tSYS2LANES5_census2 keyed p+H-0x1c but looked up a-H —
+a 2H mismatch that made every lane print RAW; 111/116 endpoints resolve with
+the corrected key). The 5 unresolved endpoints are EMPTY star-array slots -1
+and -2 (all-zero records below index 0; phantom set identical in ALL 34
+banks: campaign lanes 0A/25B/41B -> slot -2, 1A/34B -> slot -1; tutorial 0A,
+1A) — an artifact of the generator's neighbour scan stepping off the array
+edge at 0x23ef4, NOT a second record class and NOT tail-related (all tail
+endpoints resolve to named stars). G3c CLOSED.
+(2) G3b CLOSED — provenance found statically: map build 0x234a4 (caller
+0x22714) memsets the lane pool 0x168c = 148 x 0x27 bytes and zeroes count
+DS+0x177d3 (0x234bf); generator 0x23e00 appends per-cluster lanes; the group-
+connection pass 0x2446c (single caller 0x23513, same build loop) calls
+find-or-create 0x21ad8 -> allocator 0x24834 (append at count*0x27, capacity
+guard cmp 0x94=148, adjacency-matrix guard [game+0x32ddb+ia*100+ib] so no
+duplicate edge can exist — matches 0 dupes in 34 banks ordered AND
+unordered) and sets `or byte [lane+0x23],1` at 0x247f7 on every lane IT
+creates. The tSYS2LANES-5 'no disp32 writer of ds:0x177d3' was an
+absolute-scan artifact — the writers use [ebp+0x49c3] with ebp = game base
+DS+0x12e10 (0x234bf zero, 0x248b4 append-inc, 0x26176 save-LOAD restores
+count+records). MEASURED (tSYS2LANES6_conn.py): t338 56.sav head graph = 50
+lanes / 7 components / 47 stars; tail = 8 lanes, 0/8 redundant (each joins
+two DIFFERENT components), head+tail = exactly 1 component; tutorial bank-
+t273 41.sav: 6 components + 6 tail edges 0/6 redundant -> 1 component. The
+flag means 'edge added to merge star groups into one connected galaxy'.
+(3) NEGATIVES: lane+0x20 mask NOT flag-related (same value families flagged
+vs unflagged across 34 banks; allocator zeroes +0x20 at creation 0x248ab,
+visibility writer 0x273b6 sets it per viewer); no byte other than +0x23 bit0
+separates tail from head in the 39-byte record (tSYS2LANES6_rawcmp.py — the
++0x08/+0x12/+0x14 'separates' hits are float-coordinate value sets, not
+fields). (4) SEAM L1 STAYS OPEN as a port decision, now decision-ready: the
+port's Lane {a,b} has no flag and draws all lanes uniformly; the vendor draws
+flagged lanes permanently RED (0x29c81 mode 0 && bit0 -> 0x70+(c>>1)) —
+next task tSYS2LANES-7 ports it (union-find connector marking at generation
++ red ramp).
 
 LANDED tSYS2LANES-5 2026-12-10 (SEAM G3 — THE LANE RED-FLAG "CLEAR SITE":
 CLOSED AS NONEXISTENT, AND THE ACTIVITY SEMANTIC REFUTED. Zero capture;

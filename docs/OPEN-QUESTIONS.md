@@ -3228,6 +3228,45 @@ _wip_tSYS2ROWCLICK.md F1..F8.
   it pushes sar16[win+0x574]/[win+0x576] + [win+0x102] (0x2859a/0x285a4/
   0x285bb), so BatModeWnd's (236,239) governs the GRID and the BACKGROUND STAR
   PASS only.
+  FOCAL-4 CLOSED AT MEASUREMENT + PORTED — tSYS2FOCAL-4 2026-12-11
+  (docs/re/_wip_tSYS2FOCAL4.md F1-F6; scripts/tSYS2FOCAL4_score.py; static
+  disasm FUN_0001df1c + save reads, NO new capture). THE FIT-GAUGE GRID IS
+  REPLACED BY THE VENDOR LATTICE TRANSCRIPTION. CORRECTIONS TO FOCAL-3'S
+  TRANSCRIPTION (re-read of 0x1dfa3..0x1e034 with the stack-slot trace): the
+  running-x SEED is [esp+0xa0] = 32*((round(R*0.03125)+2)>>1)+16 (0x1dfaf
+  (N>>1)/0x1dfb6 shl5/0x1dfc5 +0x10), NOT the 32*((R*0.00625 round))+16 first
+  drafted — the two coincide at the record R (2256) but not generally; the
+  CAP slot [esp+0xc8] = 160*((round(R*0.00625)+2)>>1)+16 minus 160 while over
+  seed (0x1dfff..0x1e034); the idiv-5 MAJOR test (0x1e2e9) subtracts the
+  equality-LATCH anchor [esp+0xcc] (latched at 0x1e0ca when loopvar == cap,
+  pre-set -1 at 0x1e041/48) — at the record R seed == cap so anchor = 0 and
+  the phase is k%5==0, the 27/27 ladder phase. ds constants RE-VERIFIED from
+  a save under the OQ-011 pointer law WITH the obj1 segment shift (payload
+  offsets >= 0x82bb0 need -0x82bb0; 960.0 found at member 0x2426da =
+  base+(0x83202-0x82bb0)): 0x64a=0.03125, 0x64e=0.00625, 0x65a=-32.0,
+  0x83202=960.0, 0x83206=0.125. CAMERA RECORD (identical in 60/60 banked
+  saves): affine [win+0x4e86] rows (1,0,0|0)(0,.9486833,-.3162278|.0000665)
+  (0,.3162278,.9486833|zoom), focal [win+0x4e6e]=726.2952271, centre
+  (236,239), plane y=zoom*0.125, R=4446.7402, zoom=7051.6289. SEAM FOCAL-4a
+  stays OPEN: every banked save holds the SAME zoom, so R/zoom=0.630598 is a
+  ONE-POINT measurement and the vendor R-recompute writer 0x1cd9e..0x1ce0f
+  (composes R from [win+0x4f26]=0.0 through ds:0x8843c*0.5*zoom*2) cannot
+  produce 4446.7402 from 0 — the dial's R path is unmeasured; the port scales
+  zoom and R together as 1/zs. PORT LANDED: fieldGridLines() sysview.h/.cpp
+  (verbatim law, header cites every address), ui.cpp gridOn block replaces
+  the fieldRowY/fieldChord fit drawing inside the existing field clip
+  (ui.cpp:2856); majors pal97, minors game.pal[104] via chromePaletteArgb
+  (0x1dfe9) gated R<960; fieldProject/fit gauge UNTOUCHED (object pass rides
+  the 0x2859a window-record path, different origin words). VALIDATION: port
+  render scores F1 0.8235 on tSYSSCR2_fidelity.py's own metric vs the t338
+  mask (13658 port px / 13723 vendor px / 11274 intersect) vs the fit gauge's
+  0.8121; the ladder at x=238+-1 reproduces the 27 measured rows 253..440
+  with max |delta| = 0 px; pins sysfield_lattice_rows_tsys2focal4 +
+  sysfield_lattice_gate_and_zoom_tsys2focal4, suite 909/0; witness
+  tSYSSCR1_witness.sh PASS 20/20. SEAM FOCAL-4b OPEN: residual ~2450 vendor
+  px = the 0x5bf71 antialiasing ramp between ladder lines (port draws 1-px
+  Bresenham), and the minors path has NO vendor witness (gate shut at the
+  saved zoom) so pal104's rendered look is code-level only.
 
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3, its SHAPE-LIB KEY PARTLY REFUTED and RE-CLOSED AT MEASUREMENT + PORTED tSYS2-SHIPART 2026-12-09 — the D44-8 REPEAT report ("the orbital 'ship' project still shows Orbital Missile Base art", scratchpad/t575-build-notes.txt item 6/8) was caused by the port indexing the race ship-lib array by SPECIES ID instead of OWNER: WORD[ds:0x6fd60+2*i]'s index is the OWNER, measured 642 banked saves / 2 lineages (roster [19,2,11,0,9] -> slots smship19/02/11/00/09; roster [20,4,18,0,9] -> smship20/04/18/00/09 — the slot CONTENT FOLLOWS THE ROSTER, so kShipShapeFile (19,2,11,0,9,5,6) is one game's roster baked in as a constant, not a vendor permutation; owner law yes 10/no 0, specnum law yes 0/no 10; scripts/tSYS2SHIPART_owner_arbiter.py). The user's OWN live game (work/r1/playcap/save, 39 saves, turn 1086) has roster [19,2,11,0,9]: player = owner 0 / species 19, so the pre-fix lookup was smshipLibs[19] on a 7-element array, the `spec < 7` guard failed and the draw fell through to planitem record 23 = the missile-base icon — the repeat report reproduced arithmetically from the user's save. Fix: the lib array is now LOADED owner-keyed from Campaign::speciesRoster() and all three ship-art sites index by owner (ui.cpp load ~:578, orbital arm ~:3850, ghost arm ~:3893, planet build-list row ~:4040); pins test_rowart_tpf4.cpp rewritten (the old pin pinned the REFUTED specnum law) + behavioural pin ship_shape_uses_the_live_roster_tsys2shipart; mutation 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh); suite 863/0; docs/re/_wip_tSYS2SHIPART.md S1..S8. RESIDUE LEFT OPEN: the orbitCell-key seam (orbitalShipForCell keys on ShipInTransit::orbitCell, stamped ONLY at build completion campaign.cpp:1879, so an orbiter arriving by any other route has orbitCell==-1 and still falls through to planitem 23) — REAL in the code, NOT measured this iteration, and NOT the cause of the user's report (their roster explains it); and the hull-class record index BYTE[ship+0xaa] is unverified for non-human hulls (the tPLN2-3 corpus was single-lineage player ships); item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)

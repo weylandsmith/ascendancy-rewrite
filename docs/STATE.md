@@ -237,70 +237,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tSYS2FOCAL-4 — PORT THE MEASURED VENDOR GRID LATTICE INTO THE PORT'S
- FIELD GRID (build task; the measurement is IN HAND, no new capture). Ordering
- rationale: tSYS2FOCAL-3 (LANDED block at TOP) found the grid drawer FUN_0001df1c
- and REFUTED the "the grid has its own origin path" premise — all four of its
- 0x53374 calls push the SAME sar16[win+0x4f20]/[win+0x4f22] centre words as the
- background star pass (exhaustive read/write census: writers ONLY at
- 0x1cf3a/0x1cf4c/0x1cf5e + 0x1eee6/0x1eef4), so the drawn grid's column-238
- anchor is the LATTICE'S OWN HALF-CELL WORLD OFFSET (+16 units at cell 32,
- lattice centre +16 of a [-2224,+2256] span at the live R), NOT an origin add.
- It then MEASURED that the save record's camera + the vendor lattice reproduce
- the t338 capture's ladder 27/27 rows at mean delta +0.000 px, and a
- parameter-free render of both chord families scores F1 0.8374 on
- scripts/tSYSSCR2_fidelity.py's OWN metric — ABOVE the F9 fit's 0.8121 that the
- port still uses. The port's grid (rewrite/src/ui/ui.cpp ~5071 gridOn block,
- sysview.cpp fieldRowY/fieldDepthY/fieldChord, H/B/DC/R/s0 fit gauge with the
- -13..13 unit ladder) is a WORSE MODEL OF THE SAME LINES than what the record
- gives for free. All constants cited: docs/re/_wip_tSYS2FOCAL3.md F1-F6;
- reference implementation scripts/tSYS2FOCAL3_score.py render().
+ NEXT tSYS2FOCAL-5 — MEASURE AND PORT THE LINE RENDERER'S ANTIALIASING RAMP
+ 0x5bf71 (the last named seam on the system-view grid fidelity chain).
+ Ordering rationale: tSYS2FOCAL-4 (LANDED block at TOP) ported the vendor
+ lattice and the port now scores F1 0.8235 vs the t338 mask while the pure
+ python record render scores 0.8374 — the residual ~2450 vendor px are the
+ ANTIALIAS RAMP ROWS between ladder lines (the vendor line renderer 0x5bf71
+ is a ramped line, ramp core cited at 0x5c06c..0x5c08c; the port draws 1-px
+ Bresenham via SDL_RenderDrawLine). This is the ONLY remaining grid-fidelity
+ gap with a STATIC route: the renderer is in work/r331_disasm.txt and the
+ t338 capture has the ramp pixels to score against. The other two open grid
+ seams are capture-blocked, do NOT chase them offline: FOCAL-4a (the zoom
+ dial's R-recompute writer 0x1cd9e..0x1ce0f composes R from [win+0x4f26]
+ which is 0.0 in every one of the 60 banked saves — needs a save with a
+ non-default zoom) and FOCAL-4b-minors (the minor-line gate ds:0x83202=960.0
+ is shut at the saved zoom, so no capture shows minors; their colour
+ game.pal[104] is code-level only).
    DO THIS, IN ORDER:
-   (1) PORT THE LATTICE (vendor law, every constant cited in F4): R = the
-       [win+0x4f2a] equivalent in port units — MEASURE which port quantity plays
-       that role before writing code (the vendor's is zoom-coupled: R=4446.7402
-       at zoom [win+0x4f16]=7051.6289, ratio 0.63059, and the port's R is in
-       CELLS where the vendor's is in 1/32-cell units — do not assume, read
-       sysview.h SysFieldCam); N = round(R*0.03125)+2 lines; start x =
-       32*((round(R*0.03125)+2)>>1)+16 clamped to ((round(R*0.00625)+2)/2)*160
-       +16; step -32 world units (ds:0x65a); MAJORS every 5th line (idiv 5
-       0x1e2e9), MINORS colour 104 ONLY while R < 960.0 (0x1e056/0x1e302/
-       0x1e313 skip them otherwise — at the live R ONLY MAJORS DRAW, which is
-       itself a visible change: the port today draws 27 lines, the vendor draws
-       29 majors of 141); TWO chord families — family 1 fixes x=start-32k and
-       chords z=+-sqrt((R/2)^2-x^2), family 2 fixes z=start-32k and chords
-       x=+-sqrt((R/2)^2-z^2), skipping |fixed| > R/2; plane y = zoom*0.125 +
-       [win+0x1d22] (=0 in every banked save); world centre 0,0,0; project
-       through the MEASURED camera (focal 726.2952271, affine rows (1,0,0|0)
-       (0,.9486833,-.3162278|.0000665)(0,.3162278,.9486833|zoom) i.e. tilt
-       atan(1/3), principal point rect-origin+(229,232) = screen (236,239);
-       the line renderer adds the rect origin 7,7 — do NOT double-add it).
-   (2) WITNESS GATE (the FOCAL-3 assignment's own port condition, carried
-       forward): scripts/tSYSSCR1_witness.sh (17 assertions) must still pass;
-       if it regresses the port does NOT ship — bank and stop. Expect
-       test_sysfield_tsysscr2.cpp goldens to need RE-ANCHORING to the
-       record-lattice render (they pin the fit gauge this change replaces);
-       re-anchor deliberately and say so in the commit body.
-   (3) PIN + CHANGELOG: a test re-deriving the 27 ladder rows from the record
-       constants and asserting 253,257,261,266,270,275,280,285,291,296,302,
-       308,315,321,328,335,343,350,359,367,376,385,395,406,417,428,440
-       (_wip_tSYSSCR2 F3/F5), mutation-verified (perturb cell size or the
-       half-cell start -> must fail). CHANGELOG.md line under a date heading
-       (rewrite/src change).
-   DO NOT: re-derive the origin words (FOCAL-3 CLOSED them — one path only);
-   re-run the FOCAL-2 fits (0.8121/0.7522/0.8048 reproduce in minutes and the
-   fit is now the KNOWN-worse model); touch the OBJECT item pass's centre words
-   (DIFFERENT window: sar16[win+0x574]/[win+0x576] + focal [win+0x102] at
-   0x2859a/0x285a4/0x285bb — BatModeWnd's (236,239) governs the grid and the
-   background star pass ONLY); re-scan saves for a system-view-OPEN save (786
-   blobs, dead route, tSYSVIEWBANK-1 F9); touch game/; run a second long
-   capture. The AA ramp (residual 2310 vendor px on the rows BETWEEN ladder
-   lines; 0x5bf71's ramped line 0x5c06c..0x5c08c) is the NEXT named seam
-   (FOCAL-5), only if 1-3 land with context remaining.
+   (1) READ 0x5bf71 end to end (the caller survey in docs/re/_wip_tSYS2SUN.md
+       already lists its 10 call sites; the grid calls pass colour from item
+       fields +0x27/+0x29/+0x2b). Extract the ramp law: how the endpoint
+       fractional parts set the two flanking rows' palette blend, and whether
+       the blend is a fixed ramp table (find it in the ds pool like the other
+       constants — read VALUES out of a save under the OQ-011 pointer law,
+       obj1 shift -0x82bb0 for offsets >= 0x82bb0) or arithmetic.
+   (2) SCORE OFFLINE FIRST: extend scripts/tSYS2FOCAL4_score.py with a ramped
+       render of the SAME 54 chords and show the F1 moves from 0.8235 toward
+       0.8374+ before touching the port. If the ramp does NOT close the gap,
+       bank the negative and keep the seam open — do not port an unproven ramp.
+   (3) IF it closes: port a ramped line into the gridOn block only (NOT the
+       global line path — other screens use SDL_RenderDrawLine and their
+       fidelity is already witnessed), pin it, witness scripts/
+       tSYSSCR1_witness.sh must stay 20/20, CHANGELOG line.
+   DO NOT: touch game/; run a capture; re-open FOCAL-1..4 (all CLOSED with
+   citations in docs/OPEN-QUESTIONS.md OQ-SYSSCR); assume the ramp is
+   SDL-like — measure it.
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tSYS2FOCAL-4` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tSYS2FOCAL-5` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -447,6 +422,58 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2FOCAL-4 2026-12-11 (THE FIT-GAUGE GRID IS REPLACED BY THE VENDOR
+LATTICE TRANSCRIPTION — fieldGridLines() draws FUN_0001df1c's world-space
+lattice through the save record's own camera; the 27 ladder rows land 27/27
+EXACT and the port render scores F1 0.8235 vs the fit gauge's 0.8121 on the
+t338 mask; offline disasm + save reads, no capture; docs/re/
+_wip_tSYS2FOCAL4.md F1-F7; scripts/tSYS2FOCAL4_score.py):
+F1 THE CAMERA RECORD is IDENTICAL in all 60 banked saves (zip member Memory,
+DS 0x242000 + obj1 shift -0x82bb0 per the OQ-011 pointer law): affine
+[win+0x4e86] rows (1,0,0|0)(0,.9486833,-.3162278|.0000665)(0,.3162278,
+.9486833|zoom), focal [win+0x4e6e] = 726.2952271, centre words (229,232) ->
+screen (236,239), plane y = zoom*0.125 (ds:0x83206), R [win+0x4f2a] =
+4446.7402, zoom [win+0x4f16] = 7051.6289. R/zoom = 0.630598 in 60/60 — but
+EVERY save holds the SAME zoom, so that ratio is a ONE-POINT measurement
+(seam FOCAL-4a: the R-recompute writer 0x1cd9e..0x1ce0f composes R from
+[win+0x4f26] = 0.0 in every save, cannot produce 4446.7402 — the dial path
+is UNMEASURED).
+F2 LATTICE LAW CORRECTED from FOCAL-3's transcription (re-read 0x1dfa3..
+0x1e034 with full stack-slot trace): running-x SEED [esp+0xa0] = 32*((round
+(R*0.03125)+2)>>1)+16 (0x1dfaf/0x1dfb6 shl5/0x1dfc5 +0x10/0x1dfcf), NOT the
+32*round(R*0.00625)+16 first drafted (coincides at the record R = 2256 only);
+CAP [esp+0xc8] = 160*((round(R*0.00625)+2)>>1)+16 minus 160 while over seed
+(0x1dfff..0x1e034); the idiv-5 MAJOR test 0x1e2e9 subtracts the equality-
+LATCH anchor [esp+0xcc] (latched 0x1e0ca when loopvar == cap, pre-set -1
+0x1e041/48) — at the record R seed == cap so anchor 0 and the phase is k%5,
+the 27/27 ladder phase (the literal entry-slot reading = (R/2)^2 float bits,
+phase 3, is REFUTED by the ladder). ds constants re-verified from a save
+WITH the obj1 shift (960.0 at member 0x2426da = base+(0x83202-0x82bb0)):
+0x64a=0.03125, 0x64e=0.00625, 0x65a=-32.0, 0x83202=960.0, 0x83206=0.125.
+F3 PORT LANDED: fieldGridLines() sysview.h/.cpp (header cites every address);
+ui.cpp gridOn block REPLACES the fieldRowY/fieldChord fit drawing inside the
+existing field clip (ui.cpp:2856); majors pal97 (20,93,142), minors game.pal
+[104] via chromePaletteArgb (0x1dfe9) gated R < 960 (0x1e056); two chord
+families (fixed-x chords in z 0x1e0b7..0x1e375, fixed-z chords in x
+0x1e3c3..0x1e689), sqrt guard 0x1e0f4; zoom/R scale together as 1/fc.zs.
+fieldProject and the fit gauge UNTOUCHED (the object pass rides the 0x2859a
+window-record path, different origin words — FOCAL-3 closing note).
+F4 VALIDATION: port render F1 0.8235 vs the t338 mask (13658 port px / 13723
+vendor / 11274 intersect) vs the OLD fit 0.8121; ladder at x=238+-1 = the 27
+measured rows 253..440 max |delta| 0 px (scripts/tSYS2FOCAL4_score.py);
+suite 909/0 with pins sysfield_lattice_rows_tsys2focal4 +
+sysfield_lattice_gate_and_zoom_tsys2focal4; MUTATION 2/2 CAUGHT (step 32->31
+27 fails; seed half-cell +16 dropped 3 fails incl. both new pins), restored
+909/0; witness tSYSSCR1_witness.sh 20/20 PASS unchanged.
+F5 RESIDUE: ~2450 vendor px = the 0x5bf71 AA ramp between ladder lines
+(seam FOCAL-4b -> tSYS2FOCAL-5 NEXT); minors have NO vendor witness (gate
+shut at the saved zoom).
 
 LANDED tSYS2FOCAL-3 2026-12-11 (THE GRID DRAWER IS FOUND — FUN_0001df1c — AND
 IT HAS NO ORIGIN PATH OF ITS OWN: THE COLUMN-238 ANCHOR IS THE LATTICE'S
@@ -888,44 +915,3 @@ the per-type degree cap; 0x24590 inside the group pass may mean the cap
 binds connectors — unread); the -1500 bias vs kStandoff 1760 is a camera-
 offset mapping, not a law; the mode -1 key-toggle race/neutral ramps
 (0x10+4*T18 / 0x30+c) are not ported (no key-toggle analogue in the port).
-
-LANDED tSYS2LANES-6 2026-12-10 (SEAM G3b + G3c CLOSED AT MEASUREMENT — THE
-EIGHT FLAGGED TAIL LANES ARE THE INTER-CLUSTER CONNECTOR EDGES, APPENDED LAST
-BY THE MAP-BUILD GROUP PASS; THE FLAG IS CREATION-PROVENANCE. Zero capture;
-banked saves + static disasm; docs/re/_wip_tSYS2LANES6.md F1..F7; scripts
-tSYS2LANES6_key.py / _g3c2.py / _g3b.py / _rawcmp.py / _conn.py / _scan.py.
-(1) KEY LAW CORRECTED (F1): lane endpoint pointer == star NAME address + 0x1c
-== record base + 0x38 (tSYS2LANES5_census2 keyed p+H-0x1c but looked up a-H —
-a 2H mismatch that made every lane print RAW; 111/116 endpoints resolve with
-the corrected key). The 5 unresolved endpoints are EMPTY star-array slots -1
-and -2 (all-zero records below index 0; phantom set identical in ALL 34
-banks: campaign lanes 0A/25B/41B -> slot -2, 1A/34B -> slot -1; tutorial 0A,
-1A) — an artifact of the generator's neighbour scan stepping off the array
-edge at 0x23ef4, NOT a second record class and NOT tail-related (all tail
-endpoints resolve to named stars). G3c CLOSED.
-(2) G3b CLOSED — provenance found statically: map build 0x234a4 (caller
-0x22714) memsets the lane pool 0x168c = 148 x 0x27 bytes and zeroes count
-DS+0x177d3 (0x234bf); generator 0x23e00 appends per-cluster lanes; the group-
-connection pass 0x2446c (single caller 0x23513, same build loop) calls
-find-or-create 0x21ad8 -> allocator 0x24834 (append at count*0x27, capacity
-guard cmp 0x94=148, adjacency-matrix guard [game+0x32ddb+ia*100+ib] so no
-duplicate edge can exist — matches 0 dupes in 34 banks ordered AND
-unordered) and sets `or byte [lane+0x23],1` at 0x247f7 on every lane IT
-creates. The tSYS2LANES-5 'no disp32 writer of ds:0x177d3' was an
-absolute-scan artifact — the writers use [ebp+0x49c3] with ebp = game base
-DS+0x12e10 (0x234bf zero, 0x248b4 append-inc, 0x26176 save-LOAD restores
-count+records). MEASURED (tSYS2LANES6_conn.py): t338 56.sav head graph = 50
-lanes / 7 components / 47 stars; tail = 8 lanes, 0/8 redundant (each joins
-two DIFFERENT components), head+tail = exactly 1 component; tutorial bank-
-t273 41.sav: 6 components + 6 tail edges 0/6 redundant -> 1 component. The
-flag means 'edge added to merge star groups into one connected galaxy'.
-(3) NEGATIVES: lane+0x20 mask NOT flag-related (same value families flagged
-vs unflagged across 34 banks; allocator zeroes +0x20 at creation 0x248ab,
-visibility writer 0x273b6 sets it per viewer); no byte other than +0x23 bit0
-separates tail from head in the 39-byte record (tSYS2LANES6_rawcmp.py — the
-+0x08/+0x12/+0x14 'separates' hits are float-coordinate value sets, not
-fields). (4) SEAM L1 STAYS OPEN as a port decision, now decision-ready: the
-port's Lane {a,b} has no flag and draws all lanes uniformly; the vendor draws
-flagged lanes permanently RED (0x29c81 mode 0 && bit0 -> 0x70+(c>>1)) —
-next task tSYS2LANES-7 ports it (union-find connector marking at generation
-+ red ramp).

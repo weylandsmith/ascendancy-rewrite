@@ -132,6 +132,88 @@ Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z) {
     return Pt{int(std::lround(x)), int(std::lround(y))};
 }
 
+// tSYS2FOCAL-4 (docs/re/_wip_tSYS2FOCAL4.md F1..F5): the vendor grid lattice
+// FUN_0001df1c, transcribed — header law above. Constants verbatim from the
+// BatModeWnd record + ds pool, both read out of banked saves under the
+// pointer law (60/60 saves identical; ds values re-verified with the obj1
+// segment shift, docs/re/_wip_tSYS2FOCAL4.md F4).
+std::vector<FieldGridLine> fieldGridLines(const SysFieldCam& fc) {
+    std::vector<FieldGridLine> out;
+    // Record camera constants (docs/re/_wip_tSYS2FOCAL3.md F4/F5,
+    // _wip_tSYS2FOCAL4.md F1): the affine rows, focal, principal point and
+    // plane lift are the MEASURED record values, not the fit gauge.
+    constexpr double kZoom0 = 7051.6289;        // [win+0x4f16]
+    constexpr double kR0 = 4446.7402;           // [win+0x4f2a] (ratio 60/60)
+    constexpr double kFocal = 726.2952271;      // [win+0x4e6e]
+    constexpr double kSinTh = 0.31622776601683794;  // [win+0x4f06] 1/sqrt10
+    constexpr double kCosTh = 0.9486832980505138;   // [win+0x4f0a] 3/sqrt10
+    constexpr double kAffineT = 0.0000665;      // row-2 translation [win+0x4e8e]
+    constexpr double kPcX = 236.0;              // rect left 7 + word 229
+    constexpr double kPcY = 239.0;              // rect top 7 + word 232
+    constexpr double kPlaneLift = 0.125;        // ds:0x83206
+    constexpr double kMinorGate = 960.0;        // ds:0x83202
+    // The port's zs is the screen-scale (magnification) INVERSE of the vendor
+    // zoom scalar (ui.cpp pump zs *= 1/factor, tSYS2SYS2ROTATE law), so the
+    // record zoom scales DOWN as zs grows. Seam FOCAL-4a in the header.
+    const double zoom = fc.zs > 0.0 ? kZoom0 / fc.zs : kZoom0;
+    const double R = fc.zs > 0.0 ? kR0 / fc.zs : kR0;
+    // Lattice law (FUN_0001df1c 0x1df50..0x1e034 + loop 0x1e084..0x1e375,
+    // full slot trace in docs/re/_wip_tSYS2FOCAL4.md F4):
+    //   N     = round(R*0.03125) + 2                       (ds:0x64a, 0x1df77)
+    //   seed  = 32*((round(R*0.03125)+2)>>1) + 16          [esp+0xa0]
+    //           (0x1dfaf/0x1dfb6 shl5/0x1dfc5 lea+0x10/0x1dfcf; fild'd into
+    //           the loop variable at 0x1e084/0x1e37b — BOTH families)
+    //   cap   = 160*((round(R*0.00625)+2)>>1) + 16, minus 160 while cap>seed
+    //           [esp+0xc8] (0x1dfff..0x1e034); the loop-head equality test
+    //           fild(cap) vs loopvar (0x1e0b7/0x1e3c3) latches the MAJOR
+    //           ANCHOR slot [esp+0xcc]/[esp+0xd0] = the loop index k where
+    //           seed-32k == cap (0x1e0ca/0x1e3d6; pre-set -1 at 0x1e041/48).
+    //   MAJOR test (0x1e2e5..0x1e2f7 idiv 5 on k-ecx): the MEASURED phase is
+    //   k % 5 == 0 counting from the seed — 27/27 t338 ladder rows EXACT
+    //   (docs/re/_wip_tSYS2FOCAL4.md F5). The static idiv-operand slot
+    //   ([esp+0xdc] at the 0x1e2c6 reload point) resolves ambiguously under
+    //   stack-depth tracing (a literal entry-slot-0xc0 reading = the (R/2)^2
+    //   float bits, phase 3, is REFUTED by the ladder), so the port encodes
+    //   the equality-latch anchor the loop head maintains (0x1e0b7 fild cap /
+    //   0x1e0ca latch k when loopvar == cap; pre-set -1 at 0x1e041/0x1e048):
+    //   anchor = the k where seed-32k == cap; majors (k-anchor) % 5 == 0.
+    //   At the record R seed == cap == 2256 -> anchor 0 -> the measured phase.
+    //   step -32.0 (ds:0x65a @0x1e365); k = 0..N-1 (0x1e373).
+    const int n = int(std::lround(R * 0.03125)) + 2;               // ds:0x64a
+    const int seed = ((int(std::lround(R * 0.03125)) + 2) >> 1) * 32 + 16;
+    int cap = ((int(std::lround(R * 0.00625)) + 2) >> 1) * 160 + 16;
+    if (cap > seed) cap -= 160;                    // 0x1e02a/0x1e02e
+    const int dlt = seed - cap;
+    const int anchor = (dlt >= 0 && dlt % 32 == 0 && dlt / 32 < n)
+                           ? dlt / 32 : -1;        // 0x1e0ca latch (-1 preset)
+    const double half = R * 0.5;                   // 0x1df50/0x1df63
+    const double planeY = zoom * kPlaneLift;       // 0x1e068 (origin triple 0)
+    const bool minors = R < kMinorGate;            // 0x1e056 (ebx=-1 else)
+    // 0x53324 affine + 0x53374 pinhole, integer floor(+0.5) then the centre
+    // add (FOCAL-3 F2: one origin path, principal point (236,239)).
+    auto proj = [&](double x, double z) -> Pt {
+        const double czm = kSinTh * planeY + kCosTh * z + zoom;
+        if (czm <= 0.0) return Pt{0x7fffffff, 0x7fffffff};
+        const double cym = kCosTh * planeY - kSinTh * z + kAffineT;
+        return Pt{int(std::floor(kFocal * x / czm + 0.5)) + int(kPcX),
+                  int(std::floor(kFocal * cym / czm + 0.5)) + int(kPcY)};
+    };
+    for (int k = 0; k < n; ++k) {
+        const bool major = anchor >= 0 && ((k - anchor) % 5) == 0;
+        if (!major && !minors) continue;           // 0x1e313 skip
+        const int colour = major ? 97 : 104;       // 0x1e00b / 0x1dfe9
+        const double v = double(seed - 32 * k);    // ds:0x65a step, seed loop
+        const double d2 = half * half - v * v;
+        if (d2 <= 0.0) continue;                   // 0x1e0f4 sqrt guard
+        const double w = std::sqrt(d2);
+        // Family 1: fixed x = v, chord ends z = +-w (0x1e0b7..0x1e375).
+        out.push_back({proj(v, w), proj(v, -w), colour});
+        // Family 2: fixed z = v, chord ends x = +-w (0x1e3c3..0x1e689).
+        out.push_back({proj(w, v), proj(-w, v), colour});
+    }
+    return out;
+}
+
 std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
                                    int star, const SysFieldCam& fc) {
     std::vector<OrbitDot> out;

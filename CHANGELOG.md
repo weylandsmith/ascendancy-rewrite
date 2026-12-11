@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-11
+- The system view's ground grid is now the original's own grid, drawn the way
+  the original draws it. The rewrite used to draw a fitted approximation; it
+  now walks the original's world-space lattice — 32-unit cells, a heavier
+  line every fifth cell, the lattice sitting half a cell off the view axis —
+  and projects it through the original's camera record (the one saved in your
+  savegames). The 27 grid rows land on exactly the pixel rows the original's
+  screenshot shows.
 - The star field behind the system view now sits at the original's camera
   angle and scale. The original's own camera record (read out of the saved
   games and out of `ascend02.cob`) says the system view looks down at 18.4

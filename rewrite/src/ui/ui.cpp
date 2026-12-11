@@ -5069,71 +5069,33 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_RenderFillRect(ren, &dq);
                     }
                     if (gridOn) {
-                        // tSYSSCR-2 MEASURED FIELD [docs/re/_wip_tSYSSCR2.md
-                        // F5/F8, t338 capture]: a SQUARE GRID of unit cells
-                        // on a plane through a tilted pinhole — constant-depth
-                        // rows y = H + zs*B/(DC+Y) (27 rows fit rms 0.72 px),
-                        // constant-X spines straight to the off-screen
-                        // horizon H=-26.11, clipped to the disc |plane r|<=R
-                        // =13 cells (silhouette top 252/bottom 438 vs measured
-                        // 253/440). Replaces the invented concentric-ring +
-                        // 8-spoke drawing (t244 "wireframe plane"). Grid
-                        // colour pal97 (20,93,142) unchanged (tSYSSCR-1 F13).
-                        SDL_SetRenderDrawColor(ren, 20, 93, 142, 255);
-                        // constant-depth lines j = -13..13 (the measured 27):
-                        for (int j = -int(systemCam.R); j <= int(systemCam.R);
-                             ++j) {
-                            const int yy = int(std::lround(fieldRowY(systemCam, j)));
-                            if (yy < kBatModeWnd.y0 || yy > kBatModeWnd.y1)
-                                continue;
-                            const double w = fieldChord(systemCam, yy);
-                            if (w <= 0.0) continue;
-                            SDL_RenderDrawLine(
-                                ren,
-                                std::max(kBatModeWnd.x0, systemCam.cx - int(w)),
-                                yy,
-                                std::min(kBatModeWnd.x1, systemCam.cx + int(w)),
-                                yy);
-                        }
-                        // constant-X spines i = -13..13: straight screen
-                        // segments x = cx + s0*(y-H)*i (F5: uniform spacing
-                        // ALONG every row), drawn row-by-row clipped to the
-                        // disc chord, segments flushed at disc edges.
-                        for (int i = -int(systemCam.R); i <= int(systemCam.R);
-                             ++i) {
-                            int px0 = 0, py0 = 0, px1 = 0, py1 = 0;
-                            bool have = false;
-                            for (int yy = kBatModeWnd.y0;
-                                 yy <= kBatModeWnd.y1 + 1; ++yy) {
-                                bool inside = false;
-                                int xi = 0;
-                                if (yy <= kBatModeWnd.y1) {
-                                    const double Y = fieldDepthY(systemCam, yy);
-                                    if (std::fabs(Y) < systemCam.R) {
-                                        const double w =
-                                            systemCam.s0 * (yy - systemCam.H) *
-                                            std::sqrt(systemCam.R * systemCam.R -
-                                                      Y * Y);
-                                        const double xx =
-                                            systemCam.cx + systemCam.s0 *
-                                                (yy - systemCam.H) * i;
-                                        if (std::fabs(xx - systemCam.cx) <= w &&
-                                            xx >= kBatModeWnd.x0 &&
-                                            xx <= kBatModeWnd.x1) {
-                                            inside = true;
-                                            xi = int(std::lround(xx));
-                                        }
-                                    }
-                                }
-                                if (inside) {
-                                    if (!have) { px0 = xi; py0 = yy; have = true; }
-                                    px1 = xi; py1 = yy;
-                                } else if (have) {
-                                    SDL_RenderDrawLine(ren, px0, py0,
-                                                       px1, py1);
-                                    have = false;
-                                }
+                        // tSYS2FOCAL-4 THE VENDOR GRID LATTICE (docs/re/
+                        // _wip_tSYS2FOCAL4.md F1..F5, superseding the tSYSSCR-2
+                        // fit-gauge drawing): FUN_0001df1c draws a WORLD-space
+                        // square lattice (32-unit cells, majors every 5) on the
+                        // plane y = zoom*0.125 through the window's own affine
+                        // + pinhole (centre words (236,239), focal 726.2952271)
+                        // as TWO chord families; at the record R = 4446.7402
+                        // only the 27 MAJORS draw (minor gate ds:0x83202 =
+                        // 960.0) and the ladder reproduces the t338 capture
+                        // 27/27 rows EXACT (mean delta +0.000 px) — the record
+                        // camera beats the old fit (F1 0.8374 vs 0.8121 on
+                        // scripts/tSYSSCR2_fidelity.py's own metric). Colours:
+                        // majors pal97 (20,93,142) (0x1e00b, tSYSSCR-1 F13),
+                        // minors pal104 game.pal[104] (0x1dfe9) only while
+                        // R < 960 (zs > 4.632 at the record zoom).
+                        for (const auto& gl : fieldGridLines(systemCam)) {
+                            if (gl.colour == 97)
+                                SDL_SetRenderDrawColor(ren, 20, 93, 142, 255);
+                            else {
+                                const uint32_t ga = chromePaletteArgb(104);
+                                SDL_SetRenderDrawColor(
+                                    ren, uint8_t((ga >> 16) & 0xff),
+                                    uint8_t((ga >> 8) & 0xff),
+                                    uint8_t(ga & 0xff), 255);
                             }
+                            SDL_RenderDrawLine(ren, gl.a.x, gl.a.y, gl.b.x,
+                                               gl.b.y);
                         }
                     }
                     // tSYS2-LANES-P (D43 item 4; docs/re/_wip_tSYS2LANES.md

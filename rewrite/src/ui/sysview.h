@@ -274,6 +274,72 @@ double fieldChord(const SysFieldCam& fc, double y);
 // z=0 reduces to DC+Y exactly):
 //   y = H + zs*(B/h)*(h - z)/denom ; x = cx + zs*B*s0*X/denom.
 Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z = 0.0);
+
+// ---- tSYS2FOCAL-4 THE VENDOR FIELD GRID LATTICE (docs/re/_wip_tSYS2FOCAL4.md
+// F1..F5) --------------------------------------------------------------
+// THE GRID IS NOT DRAWN THROUGH fieldProject. The vendor grid drawer
+// FUN_0001df1c (called from the state-16 frame painter 0x1d85d at 0x1d905
+// behind the TOGGRID gate + the rotate-inhibit bit [win+0x4f2f]&1 — tSYS2BG
+// F1/F3) walks a WORLD-SPACE SQUARE LATTICE on the plane and projects each
+// chord end through the window's own affine [win+0x4e86] + pinhole 0x53374
+// with the SAME centre words as the background star pass (sar16[+0x4f20]/
+// [+0x4f22] = 229/232 -> screen (236,239) with the line renderer's rect-
+// origin add; tSYS2FOCAL-3 F2/F3 — there is NO separate grid origin).
+// LATTICE (FUN_0001df1c 0x1df50..0x1e034, constants read out of a save under
+// the OQ-011 pointer law, obj1 shift applied):
+//   R      = [win+0x4f2a] = 4446.7402 world units; R/zoom == 0.630598 in
+//            60/60 banked saves — but EVERY banked save holds the SAME zoom
+//            7051.6289, so that ratio is a ONE-POINT measurement (seam
+//            FOCAL-4a). R is in 1/32-cell world units; /320 = 13.896 of the
+//            fit gauge's MAJOR cells — the fit R=13.98 is 0.6% off the record.
+//   N      = round(R*0.03125) + 2                       (0x1df77/0x1df90,
+//            ds:0x64a = 0.03125)
+//   start  = ((round(R*0.00625)+2)>>1)*160 + 16, MINUS 160 if that exceeds
+//            round(R*0.00625)*32 + 16      (0x1dfa3..0x1e034, ds:0x64e;
+//            at the record R: 160*15+16-160 = 2256)
+//   step   = -32.0 world units/line                      (ds:0x65a @0x1e365)
+//   MAJORS every 5th line (idiv 5 @0x1e2e9), colour pal97; MINORS pal104
+//   ONLY while R < 960.0 (ds:0x83202 test @0x1e056; ebx=-1 -> draw skipped
+//   0x1e313). At the record R only the 27 MAJORS of N=141 draw.
+//   TWO CHORD FAMILIES: family 1 fixes x = start-32k and chords
+//   z = +-sqrt((R/2)^2 - x^2) (0x1e0b7..0x1e375); family 2 fixes z and
+//   chords x (0x1e3c3..0x1e689). The lattice centre sits HALF A CELL (+16
+//   world units) off the camera axis — that half cell IS the measured
+//   column-238 anchor (tSYS2FOCAL-3 F4).
+// PROJECTION (0x53324 affine [win+0x4e86] then 0x53374, MEASURED from the
+// BatModeWnd record, identical in all 60 banked saves):
+//   cxm = x ; cym = (3/sqrt10)*y - (1/sqrt10)*z + 0.0000665 ;
+//   czm = (1/sqrt10)*y + (3/sqrt10)*z + zoom        [rows (1,0,0|0)
+//   sx = floor(f*cxm/czm + 0.5) + 236               (0,.9486833,-.3162278|
+//   sy = floor(f*cym/czm + 0.5) + 239                0.0000665)(0,.3162278,
+//   f = 726.2952271 [win+0x4e6e]                     .9486833|zoom)]
+//   plane y = zoom*0.125 + [win+0x1d22], the origin triple [win+0x1d1e/22/26]
+//   = (0,0,0) in every banked save (ds:0x83206 = 0.125).
+// ZOOM COUPLING: the record pairs zoom [win+0x4f16]=7051.6289 with
+// R=4446.7402 (ratio 0.630598 in 60/60 saves). The port's fc.zs is the
+// screen-scale (magnification) inverse of the vendor zoom scalar (ui.cpp
+// pump: zs *= 1/factor), so the grid runs at zoom_port = 7051.6289/zs,
+// R = 4446.7402/zs, plane = 0.125*zoom_port — the disc silhouette stays put
+// on screen while line density scales, and MINORS appear once
+// 4446.7402/zs < 960 i.e. zs > 4.632. Seam FOCAL-4a: the vendor R-recompute
+// writer 0x1cd9e..0x1ce0f composes R from [win+0x4f26] (0.0 in every save)
+// through ds:0x8843c (deg2rad) * 0.5 * zoom * 2, which cannot produce the
+// saved 4446.7402 from 0 — the dial's R-update path is UNMEASURED; the
+// constant ratio is the measured fact and the port keeps it.
+// VALIDATION (F5): at zs=1 this reproduces the t338 ladder 27/27 rows
+// EXACT (253,257,...,440; mean delta +0.000 px), row-346 spine crossings
+// median gap 17.04 px vs measured 17.11, and scores F1 0.8374 on
+// scripts/tSYSSCR2_fidelity.py's OWN metric vs the t338 mask — ABOVE the
+// F9 fit's 0.8121 (scripts/tSYS2FOCAL3_score.py). The fit gauge and this
+// record camera are the SAME model (H/B/DC derived from the record land
+// 0.6-0.9% off the fit); fieldProject KEEPS the fit gauge — this lattice is
+// ADDITIVE and replaces only the gridOn drawing (tSYS2FOCAL-3 F6b gate).
+struct FieldGridLine {
+    Pt a, b;
+    int colour;  // palette index: 97 major, 104 minor (0x1e00b/0x1dfe9)
+};
+std::vector<FieldGridLine> fieldGridLines(const SysFieldCam& fc);
+
 // The sun floats above the disc centre (t338 F8: stalk bottom (236,322)
 // projects to plane (0,0); core row 237.4 => lift 5.39 cells AT THE GAUGE).
 inline constexpr double kSunLiftCells = 5.4;
