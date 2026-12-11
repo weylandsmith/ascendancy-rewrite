@@ -143,23 +143,26 @@ TEST(nebring_law_tsys2bg2) {
     // the gauge is deliberately re-derived (the vendor gauge is seam BG-2).
     {
         const auto g0 = au::systemNebulae(202u, cam);
-        // seed 202 keeps TWO ring members inside the +-96 px window envelope
-        // (the other seven project far outside BatModeWnd: the ring radius is
+        // seed 202 keeps ONE ring member inside the +-96 px window envelope
+        // (the others project far outside BatModeWnd: the ring radius is
         // 1000 world units against a 465-px window, so a single yaw shows a
-        // FRONT ARC of the nine, exactly as the vendor's own table does at any
-        // yaw). Positions are the port gauge's output for this seed.
-        // RE-GOLDENED tSYSVIEWBANK-1 2026-12-11: the height BAND the ring draws
-        // from widened 52..588 -> 0..597 (docs/re/_wip_tSYSVIEWBANK1.md F8, 40
-        // vendor tables / 360 records measured from banked saves, vs the two
-        // tables F3 had), so seed 202's heights changed and with them these
-        // anchors (rec6 (63,252)->(44,83), rec7 (238,269)->(238,201)). The
-        // pin's PURPOSE is unchanged: it pins the gauge (f = B*s0,
+        // FRONT ARC of the nine — under the vendor generator that arc is
+        // often empty and here holds one record). Positions are the port
+        // gauge's output for this seed.
+        // RE-GOLDENED tNEBRNG-1 2026-12-11: systemNebulae() now runs the
+        // VENDORED GENERATOR (0x22728, docs/re/_wip_tNEBRNG1.md F1/F2) instead
+        // of the old reject-and-sort sampler, so seed 202's ring rows changed
+        // and with them these anchors (was rec6 (63,252)+rec7 (238,269) band
+        // 0..597, then (64,68)+(236,168); now ONE member: rec7 at (449,214)).
+        // The vendor ring is a jittered 40-deg lattice, so any yaw shows a
+        // FRONT ARC of the nine — often none, sometimes one or two. The pin's
+        // PURPOSE is unchanged: it pins the gauge (f = B*s0,
         // Hc = H + f*tan30), the axis map (x = slot0, y = slot2, z = -slot1)
         // and the height sign together.
-        CHECK(g0.size() == 2);
-        const int gx[2] = {64, 236};
-        const int gy[2] = {68, 168};
-        const int gr[2] = {6, 7};
+        CHECK(g0.size() == 1);
+        const int gx[1] = {449};
+        const int gy[1] = {214};
+        const int gr[1] = {7};
         for (size_t i = 0; i < g0.size() && i < 2; ++i) {
             CHECK(g0[i].rec == gr[i]);
             CHECK(g0[i].pos.x == gx[i]);
@@ -272,4 +275,118 @@ TEST(nebring_elevation_band_tsys2bg2) {
         if (row >= 7.0 && row <= 473.0) inside++;
     }
     CHECK(inside == 9);   // ALL NINE visible under the measured gauge
+}
+
+
+// tNEBRNG-1 — THE VENDOR NEBULA-RING GENERATOR, REPLAYED.
+//
+// The generator is 0x22728 (transcribed in docs/re/_wip_tNEBRNG1.md F1 from
+// work/r331_disasm.txt:0x22728..0x22877): nine records, each from TWO
+// consecutive draws of the MSVC LCG at 0x7824f (s = s*0x41C64E6D + 0x3039,
+// out = (s>>16)&0x7fff), laid out at ds:0x4348d stride 13 with the count at
+// ds:0x43502:
+//     az_i = 360/n*i + (rand() % (3*(360/n)/4)) - ((3*(360/n)/4))/2
+//     slot+1 = 1000*cos(az), slot+9 = -1000*sin(az)   (0x5324c rotates
+//                                                        (1000,300,0) about y)
+//     slot+5 = rand() % 600                           (0x22816 idiv 0x258)
+//     slot+0 = i                                      (0x227be)
+//
+// WHAT THIS PIN ESTABLISHES. The 40 distinct vendor ring tables recovered from
+// the save tree (scripts/tNEBRNG1_dump_tables.py -> work/tNEBRNG1_tables.jsonl,
+// 360 records) each have a 32-bit LCG seed whose 18 consecutive draws reproduce
+// that table's azimuths and heights EXACTLY, in ROW ORDER (brute-forced by
+// scripts/tNEBRNG1_seedbrute.c over the full 2^32 state space, one pass per
+// table; scripts/tNEBRNG1_brute_all.sh runs all 40 -> work/tNEBRNG1_seeds.txt).
+// The vectors below are those 40 (seed, table) pairs, verbatim from that run.
+//
+// That the same 32-bit state reproduces 9 azimuths AND 9 heights for 40
+// different tables is what makes the law a measurement rather than a fit: 18
+// residue constraints plus 36 float constraints per table, satisfied at once.
+// The float values match to <= 1 ULP (max absolute delta 6.1e-05 on 1080
+// compared floats) — the residual is the vendor's x87 MSVC sin/cos (0x7754a /
+// 0x77556) versus the host libm, NOT the law. So this pin asserts the INTEGER
+// lattice, which is exact, and NOT the float bits.
+//
+// WHAT IT DOES NOT CLAIM: that the port's SEED matches the vendor's. The vendor
+// seeds the LCG from the DOS clock (srand at 0x213fc / 0x59aa9 calling 0x7821c
+// = MSVC time()) or restores it from a saved value (0x21490, 0x54f0d), then
+// advances it through every other rand() caller before the map builder reaches
+// 0x2270a. The port has no clock-seeded global stream, so it seeds from the
+// scenario seed. Seam BG2-A therefore narrows from "the RNG law is unpinnable"
+// to "the seed source is a clock, not a scenario id".
+TEST(nebring_generator_tnebrng1) {
+    struct Case {
+        unsigned seed;
+        int az[9];   // vendor azimuth = atan2(-slot9, slot1), degrees
+        int h[9];    // vendor slot+5 height
+    };
+    static const Case cases[] = {
+    {0x035999dfu, { 11, 25, 74,108,148,196,227,270,310}, {538,447, 52,270,249,474,180,194,588}},  // r1
+    {0x04202f38u, {  0, 53, 86,106,152,193,242,271,325}, {431,597,281, 69,538, 16,450,361,447}},  // r1deep-20261008-190330
+    {0x047e2a40u, {350, 30, 79,127,173,193,245,294,320}, { 45,339,545,367, 74,454,540,256, 48}},  // r1deep-20261007-222504
+    {0x08e76485u, {353, 43, 68,123,167,209,225,265,322}, {166,382,405,242,116,294, 45,531,510}},  // r1dens-20261012-034418
+    {0x0c282886u, {  3, 34, 86,108,145,202,227,269,332}, {425,222, 28,101,105,159,503,353,197}},  // r1size-20261012-041924
+    {0x0da845d7u, { 14, 35, 75,127,172,197,252,294,313}, {418,337,371,496,248,159,129,448,231}},  // r1size-20261012-044658
+    {0x0f38152du, {  9, 36, 68,109,154,196,245,282,309}, {443,173,362,595, 88,368,399,365,290}},  // r1deep-20261005-230146
+    {0x1413ca3cu, {  8, 27, 91,122,160,199,250,282,330}, { 34, 25,265,  9,587,133,103,380,341}},  // r1size-20261012-045501
+    {0x152492b1u, {353, 53, 67,105,169,187,248,270,324}, {236,166, 23,321,461,105, 85,214, 36}},  // r1ad-20261011-122006
+    {0x1552c6a6u, {  4, 45, 81,126,159,194,232,265,311}, {411,596,500,354, 23,133,500,  0,509}},  // r1ad-20261006-135319
+    {0x163058ddu, {  6, 29, 67,122,169,203,245,291,316}, {191, 38,412,426,391,134,562, 54,229}},  // r1deep-20261005-233706
+    {0x17237586u, {  9, 31, 70,110,149,185,240,266,306}, {125,305, 20,221,107,537,343,562,577}},  // r1ad-20261006-131350
+    {0x1a35263cu, {350, 25, 68,105,150,205,229,267,320}, {184,212,231, 18, 37,136,425, 92,338}},  // r1size-20261012-033341
+    {0x1d364638u, { 14, 51, 88,115,174,189,232,292,333}, {108,517,454,431,334,490,149,347,486}},  // r1ad-20261130-020233
+    {0x1d5041a4u, {347, 40, 67,119,157,208,230,291,329}, { 51,345,501, 64, 23,524,  2,225,224}},  // r1size-20261012-043229
+    {0x234da265u, {352, 30, 88,124,146,188,242,267,319}, {158,434,590, 14,595,570,438,588,584}},  // r1ad-20261130-022410
+    {0x265ef36fu, {354, 31, 69,105,153,212,254,271,329}, {108,417, 56,467,481, 75,523,265,229}},  // playcap-20261014-214407
+    {0x288c1f8cu, {  5, 34, 76,107,168,211,238,268,334}, {399, 33,450,468,148,389, 25,172, 53}},  // r1deep-20261005-224916
+    {0x28d16ee1u, {359, 28, 83,109,145,206,251,274,317}, { 63,341,286,368,305,504,483,114, 99}},  // r1size-20261012-042719
+    {0x291c82f5u, {  3, 44, 88,123,154,201,240,266,327}, { 71,583,455,239,382,262,220,365,261}},  // r1ad-20261011-132306
+    {0x2dcaae83u, { 11, 53, 71,117,158,199,233,279,306}, {238,295,173,505,313,417, 79,436,224}},  // r1ad-20261011-102543
+    {0x2ebbda20u, {348, 33, 89,126,151,201,226,291,334}, {527, 68,351,206,577,479, 58, 74,296}},  // r1ad-20261011-180908
+    {0x2fbf4427u, {345, 29, 72,134,162,209,249,291,313}, {380,137, 93,422, 48,165,375,347,411}},  // r1size-20261012-040859
+    {0x30c937b3u, {  6, 53, 87,108,168,188,247,282,309}, {219, 29,  8,569,393,466,220,535,224}},  // playcap-20261013-200402
+    {0x36be1611u, {353, 32, 84,109,157,187,227,271,325}, {595,237,350,492,394,517,524,111,312}},  // r1deep-20261005-221429
+    {0x3a0561b3u, { 10, 27, 89,115,153,212,249,289,327}, {444,  2,522,185,343,335,104, 26,212}},  // r1ad-20261006-144225
+    {0x3dff3e16u, {345, 26, 85,111,145,185,253,288,306}, {305,113,443,103, 62, 85,401,169,412}},  // wp-t272
+    {0x3e9681b4u, {351, 43, 85,114,161,193,242,269,307}, {213,404,383,428, 61,233,546, 15,552}},  // r1size-20261012-042341
+    {0x45486d37u, {  2, 31, 76,112,159,190,239,273,317}, {329,412, 27,337, 75,280,558,513,349}},  // r1ad-20261006-142745
+    {0x47ee6580u, { 13, 36, 81,110,163,204,237,284,314}, {298,244,590,347,275, 14,475, 62,299}},  // r1deep-20261005-204051
+    {0x4e2026e2u, { 14, 46, 78,124,170,193,250,267,307}, { 91,141,363,347,214,148,345,516,393}},  // r1ad-20261011-110013
+    {0x528dac28u, {  3, 47, 94,131,149,186,252,282,319}, {167,285,429,303, 66,258, 62,280,268}},  // r1ad-20261006-153435
+    {0x53f2f06bu, {  2, 42, 81,126,154,209,239,267,313}, {  7,494,539,139,  0,225,212,276,395}},  // r1size-20261012-041459
+    {0x5f098f77u, { 13, 27, 69,134,163,213,236,284,334}, {435,141,449,308,257,412,390,143,171}},  // playcap-20261013-001711
+    {0x5f4c73a7u, {345, 36, 73,116,154,203,228,275,331}, {591,434,541,210,223,179,546,571,260}},  // r1deep-20261006-123049
+    {0x61d7589bu, {351, 47, 80,116,174,191,253,288,318}, {394,400,484,214,101,450,325,347,  5}},  // r1deep-20261008-184751
+    {0x685741c1u, {  2, 53, 91,133,174,193,250,284,329}, {374,421,338, 41,437,431,286,243,564}},  // r1ad-20261006-125117
+    {0x6b24df06u, {349, 41, 94,131,160,188,225,282,310}, {289,231,551,306, 34,230, 87,417,433}},  // r1deep-20261005-215445
+    {0x6b2d5f52u, {  5, 29, 92,118,167,212,238,265,333}, {339,118,333,305,418, 89,270,304,429}},  // playcap
+    {0x799b557bu, {346, 25, 78,130,171,194,246,267,334}, {252,503,198,104,258,456,519,160,284}},  // r1deep-20261007-224831
+    };
+    for (const auto& c : cases) {
+        const auto ring = au::nebulaRingTable(c.seed);
+        for (int i = 0; i < 9; ++i) {
+            CHECK(ring[size_t(i)].azDeg == c.az[i]);
+            CHECK(ring[size_t(i)].height == c.h[i]);
+        }
+    }
+    // The generator's own shape law, independent of any seed: stride 40 deg
+    // with a +-15 deg jitter, so consecutive azimuth gaps lie in [10, 70] and
+    // every azimuth is an exact integer number of degrees. Measured over the
+    // 360 banked records the gaps run 14..68 (docs/re/_wip_tNEBRNG1.md F2).
+    for (unsigned seed = 1; seed < 400; ++seed) {
+        const auto ring = au::nebulaRingTable(seed);
+        for (int i = 0; i < 9; ++i) {
+            CHECK(ring[size_t(i)].azDeg >= 0 && ring[size_t(i)].azDeg < 360);
+            CHECK(ring[size_t(i)].height >= 0 &&
+                  ring[size_t(i)].height < au::kBgNebulaHeightSpan);
+            if (i) {
+                int gap = ring[size_t(i)].azDeg - ring[size_t(i - 1)].azDeg;
+                if (gap < 0) gap += 360;
+                CHECK(gap >= 10 && gap <= 70);
+            }
+        }
+    }
+    // Determinism: the generator is a pure function of its seed.
+    CHECK(au::nebulaRingTable(0x5f098f77u)[0].azDeg ==
+          au::nebulaRingTable(0x5f098f77u)[0].azDeg);
 }

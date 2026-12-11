@@ -12,6 +12,13 @@ evidence behind each change (cited addresses, measurements, pin tests).
   and projects it through the original's camera record (the one saved in your
   savegames). The 27 grid rows land on exactly the pixel rows the original's
   screenshot shows.
+- The system view's nebula ring is now generated the way the original
+  generates it. The rewrite used to invent its own ring of nine nebulae; it
+  now runs the original's generator — a jittered 40-degree lattice (each
+  nebula at 40 degrees times its index, nudged up to 15 degrees off, height
+  under 600) driven by the original's own random-number stream. Every one of
+  the 40 nebula rings found in the original's savegames replays exactly from
+  a seed through this generator.
 - The star field behind the system view now sits at the original's camera
   angle and scale. The original's own camera record (read out of the saved
   games and out of `ascend02.cob`) says the system view looks down at 18.4

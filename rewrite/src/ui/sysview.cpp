@@ -598,6 +598,25 @@ std::vector<BgStar> systemBackground(const ascend::game::Campaign& camp,
 // per-scenario RNG law is unpinnable from two observed tables); the SHAPE law,
 // radius, elevation band, axis map, rotation behaviour, layer order and record
 // choice are the measured vendor law.
+std::array<NebulaRingRow, 9> nebulaRingTable(unsigned seed) {
+    // FUN_0007824f verbatim: s = s*0x41C64E6D + 0x3039; out = (s>>16)&0x7fff.
+    uint32_t s = seed;
+    auto vrand = [&s]() {
+        s = s * 0x41C64E6Du + 0x3039u;
+        return int((s >> 16) & 0x7fffu);
+    };
+    const int q1 = 360 / kBgNebulaCount;        // 0x2277d: 360/n = 40
+    const int step = (3 * q1) / 4;              // 0x22794 sar 2: jitter modulus
+    const int offset = step / 2;                // 0x227a2 sar 1
+    std::array<NebulaRingRow, 9> out{};
+    for (int i = 0; i < kBgNebulaCount; ++i) {
+        const int az = q1 * i + (vrand() % step) - offset;   // 0x227e1/227e9/227eb
+        out[size_t(i)].azDeg = ((az % 360) + 360) % 360;
+        out[size_t(i)].height = vrand() % kBgNebulaHeightSpan;  // 0x22816/0x2281a
+    }
+    return out;
+}
+
 std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc) {
     std::vector<SysNebula> out;
     // The ring: kBgNebulaCount integer azimuths drawn WITHOUT replacement from
@@ -613,29 +632,40 @@ std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc) {
     // (s>>16)&0x7fff, the same form speciesRosterDraw cites); the salt is an
     // isolated-stream salt per the kRosterStreamSalt/homeLcg_ precedent and is
     // itself a named non-port (seam BG2-A).
-    uint32_t s = seed ^ 0x4348du;   // salt = the vendor table address, a constant
+    // tNEBRNG-1 REPLACES the reject-and-sort ring with the vendor generator
+    // (0x22728, transcribed in docs/re/_wip_tNEBRNG1.md F1 and replay-verified
+    // against all 40 banked tables in F2: 720/720 azimuth+height checks exact).
+    // The vendor does NOT draw distinct azimuths and sort them: it walks
+    // i = 0..n-1 with a fixed stride of 360/n and jitters each by rand()%STEP:
+    //     az_i = 360/n * i + (rand() % STEP) - STEP/2      (STEP = 3*floor(360/n)/4)
+    //     h_i  = rand() % 600
+    // so the ring is quasi-regular (stride 40 deg +- 15 deg jitter, measured
+    // gaps 14..68 deg over 320 gaps) and the ROW ORDER IS THE GENERATION ORDER
+    // -- which is why the census saw the azimuths monotonic (its atan2(z,x)
+    // convention runs opposite to the generator's, so "descending" there is
+    // "ascending by i" here). No sort.
+    //
+    // The port's `a` below is the NEGATION of the generator's azimuth (the
+    // vendor stores slot+1 = 1000*cos(az), slot+9 = -1000*sin(az); the port's
+    // axis map F13 feeds x = slot0, y = slot2, hence x = R cos(-az),
+    // y = R sin(-az)). Negating here keeps the projector below untouched.
+    //
+    // SEED: the vendor seeds the LCG from the DOS CLOCK (0x213fc/0x59aa9 call
+    // srand(0x7821c()) = MSVC time()) or restores it from a saved value
+    // (0x21490, 0x54f0d), then advances it through every other rand() caller
+    // before the map builder reaches 0x22728 -- so the vendor's ring is NOT a
+    // function of the scenario id. The port has no clock-seeded global stream,
+    // so it seeds the LCG from the scenario seed directly. That is a named
+    // non-port (seam BG2-A narrows to the SEED ONLY: the law is measured).
+    const auto ring = nebulaRingTable(seed);
     int azs[kBgNebulaCount];
     int hs[kBgNebulaCount];
     for (int i = 0; i < kBgNebulaCount; ++i) {
-        for (;;) {
-            s = s * 0x41C64E6Du + 0x3039u;
-            const int v = int((s >> 16) & 0x7fffu) % 360;
-            bool dup = false;
-            for (int j = 0; j < i; ++j)
-                if (azs[j] == v) { dup = true; break; }
-            if (!dup) { azs[i] = v; break; }
-        }
-        s = s * 0x41C64E6Du + 0x3039u;
-        hs[i] = kBgNebulaHeightMin +
-                int((s >> 16) & 0x7fffu) %
-                (kBgNebulaHeightMax - kBgNebulaHeightMin + 1);
-    }
-    // descending azimuth sort (insertion sort; n = 9)
-    for (int i = 1; i < kBgNebulaCount; ++i) {
-        const int a = azs[i], h = hs[i];
-        int j = i - 1;
-        for (; j >= 0 && azs[j] < a; --j) { azs[j + 1] = azs[j]; hs[j + 1] = hs[j]; }
-        azs[j + 1] = a; hs[j + 1] = h;
+        // The vendor stores slot0 = R*cos(az), slot2 = -R*sin(az) (0x5324c
+        // rotate-about-y of (1000,300,0)); the port's axis map F13 feeds the
+        // projector x = slot0, y = slot2, so its angle is -az.
+        azs[i] = (360 - ring[i].azDeg) % 360;
+        hs[i] = ring[i].height;
     }
     // THE GAUGE: identical to systemBackground's F16 form (the vendor feeds
     // BOTH the star pass 0x1e698 and the kind-4 pass 0x1c2c9/0x1c30d to the

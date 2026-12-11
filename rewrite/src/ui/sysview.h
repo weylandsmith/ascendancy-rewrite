@@ -99,6 +99,7 @@
 //   "Are you sure you want to abandon Vega II?" — this button destroys
 //   planets.
 
+#include <array>
 #include <optional>
 #include <vector>
 
@@ -705,18 +706,31 @@ struct SysNebula {
 // IGNORED exactly as the star pass ignores it (same single focal operand, and
 // scale written 0x10000 every frame). Pure: same inputs -> same outputs.
 std::vector<SysNebula> systemNebulae(unsigned seed, const SysFieldCam& fc);
-// The vendor's ring parameters (exposed for the pins): the n=9 / r=1000 /
-// integer-degree / descending-order law.
+// The ring's vendor parameters (exposed for the pins). tNEBRNG-1 closes the
+// GENERATOR (0x22728, docs/re/_wip_tNEBRNG1.md F1/F2): n = 9 rows
+// (WORD ds:0x43502, clamped at 0x22743), radius EXACTLY 1000.0 (0x227b9
+// 0x447a0000), azimuth az_i = 40*i + (rand()%30) - 15 degrees, height
+// h_i = rand() % 600, row byte = i. The azimuths are therefore quasi-regular
+// (stride 40 deg with a +-15 deg jitter), NOT a sorted random draw: measured
+// consecutive gaps over the 360 banked records run 14..68 deg.
 inline constexpr int kBgNebulaCount = 9;         // WORD ds:0x43502, 702/702
-inline constexpr double kBgNebulaRadius = 1000.0;  // exact in all 18 records
-// Observed height band. tSYS2-BG2 F3 measured 52..588 from TWO tables; the
-// 40-table census (docs/re/_wip_tSYSVIEWBANK1.md F8: the ring table at
-// ds:0x4348d is resident in EVERY banked save, so the tree yields 40 distinct
-// vendor tables / 360 records) measures the band as 0..597 — 23 of 40 tables
-// hold a height below 52 and 7 hold one above 588 (extremes 0 and 597 both
-// observed). All 360 heights are exact integers, as F3 said.
+inline constexpr double kBgNebulaRadius = 1000.0;  // 0x227b9, exact in 360 records
+inline constexpr int kBgNebulaHeightSpan = 600;  // 0x22816: idiv 0x258 = 600
+// OBSERVED height band (a consequence of the %600 law, not a clamp): the
+// 40-table census (docs/re/_wip_tSYSVIEWBANK1.md F8) measures 0..597 across
+// 360 vendor records; the law's range is 0..599 and 598/599 simply were not
+// sampled. tSYS2-BG2 F3's 52..588 was a two-table sample.
 inline constexpr int kBgNebulaHeightMin = 0;
 inline constexpr int kBgNebulaHeightMax = 597;
+
+// THE GENERATOR ITSELF (0x22728), exposed for the pins. Returns the ring's
+// nine rows in GENERATION ORDER (= the vendor's row order, since the vendor
+// writes row i at record i and never sorts). `azDeg` is the GENERATOR's
+// azimuth az_i = 360/n*i + (rand()%step) - step/2 normalised to [0,360): the
+// vendor stores slot+1 = R*cos(az), slot+9 = -R*sin(az), so a consumer using
+// (x = slot0, y = slot2) must negate it. `height` is the vendor slot +5 value.
+struct NebulaRingRow { int azDeg; int height; };
+std::array<NebulaRingRow, 9> nebulaRingTable(unsigned seed);
 
 // ---- tSYS2-A THE FIELD SELECTION MARKER (D43 item 2; MEASURED law,
 // docs/re/_wip_tSYS2A.md F3/F4b/F6) ----------------------------------------
