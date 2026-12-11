@@ -204,3 +204,18 @@ recoverable only by brute force (or by a live capture of ds:0x9730).
 ## TESTS: suite 910/0. nebring_law_tsys2bg2 golden anchors RE-GOLDENED under
 ## the generator (seed 202 yaw 0: one kept member, rec 7 at (449,214));
 ## probe tests/probe_tnebrng1_gold.cpp regenerates them.
+
+## F4 (MEASURED 2026-12-11) — THE FLOAT MODEL: x87 EXTENDED RADIAN, NOT
+## FLOAT32. The replay script's first model rounded the radian to float32
+## after the pi/180 multiply (rad = f32(az * PI180)); that model reproduces
+## the integer lattice 40/40 but only 700/1080 bit-identical stores (max abs
+## delta 2.3e-04). The x87 sequence (fild int, fmul DWORD pi/180) keeps the
+## product in the 80-bit stack register — NO float32 rounding of the radian —
+## and the exact product fits (24-bit mantissa x <=9-bit integer <= 33 bits,
+## exact in both extended and double), so the faithful model is
+## rad = az * float32(pi/180) kept at double precision, sin/cos in double,
+## ONE rounding at each float32 store. That model: 40/40 lattice-exact,
+## 999/1080 stores bit-identical, max abs delta 6.1e-05 — the remaining 81
+## stores are 1-ULP cos/sin implementation residue (MSVC x87 vs host libm),
+## which is why the C++ pin asserts the INTEGER lattice only. scripts/
+## tNEBRNG1_replay.py now encodes this model and prints the census.
