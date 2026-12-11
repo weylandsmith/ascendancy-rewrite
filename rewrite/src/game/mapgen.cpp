@@ -42,6 +42,27 @@ uint64_t dist2(const Star& a, const Star& b) {
     return static_cast<uint64_t>(dx * dx + dy * dy);
 }
 
+// tSYS2LANES-9 (docs/re/_wip_tSYS2LANES9.md F1/F2): the vendor lane generator
+// 0x23e00 measures candidates by TRUNCATED 3-D DISTANCE, not squared distance
+// and not round-to-nearest. 0x23f3b..0x23fa5 computes dx^2+dy^2+dz^2 as a
+// double, 0x76da0 takes the sqrt, 0x76e08 rounds it with an x87 control word
+// whose high byte is 0x1f — bits 8..11 = 0b1111, so PC=11 (extended) and
+// RC=0b11 = TRUNCATE TOWARD ZERO — and 0x23fb2 fistp's it to an int. The
+// truncation is LOAD-BEARING, measured on both vendor maps
+// (scripts/tSYS2LANES9_metric.py): campaign Oslo's two nearest candidates are
+// 218.411569 and 218.873133, which truncate to a 218/218 TIE that the strict
+// `jle` at 0x23fbc breaks toward the lower star index — the vendor's pick.
+// Round-to-nearest or raw-float comparison reproduces only 49/50 of that
+// map's head lanes; truncation reproduces 50/50 (and 50/50 on the tutorial).
+// z is included because the vendor reads the star's f32 triple at
+// star+0x8/0xc/0x10 (0x23f3b/0x23f44/0x23f4e); a 2-D metric scores 17/50.
+int distTrunc3(const Star& a, const Star& b) {
+    const double dx = double(a.x) - double(b.x);
+    const double dy = double(a.y) - double(b.y);
+    const double dz = double(a.z) - double(b.z);
+    return static_cast<int>(std::sqrt(dx * dx + dy * dy + dz * dz));  // trunc
+}
+
 }  // namespace
 
 int Galaxy::degree(int starId) const {
@@ -188,11 +209,14 @@ Galaxy MapGenerator::generate() const {
     //   (per-cluster lanes, flag CLEAR), and the group-connection pass
     //   0x2446c appends the inter-cluster CONNECTOR edges last, flagging
     //   each lane it creates (lane+0x23 bit0 at 0x247f7, never cleared).
-    //   Census (docs/re/_wip_tSYS2LANES6.md F4): flagged lanes are exactly
-    //   the edges that merge the head graph to ONE component, 0/8 (campaign)
-    //   and 0/6 (tutorial) redundant, and they form the ARRAY TAIL
-    //   (flag == index >= head count in 34 banks). The port mirrors that:
-    //   (a) the distance-sorted CAP-CAPPED greedy set FIRST, unflagged;
+    //   Census (docs/re/_wip_tSYS2LANES6.md F4, amended by tSYS2LANES-9 F3):
+    //   flagged lanes are exactly the ARRAY TAIL (flag == index >= head count
+    //   in 34 banks) and they merge the head graph to ONE component — but
+    //   they are NOT purely merges: the campaign tail is 8 edges over a
+    //   6-component head = 5 merges + 3 cycle-closers, the tutorial's 6-edge
+    //   tail is 5 merges + 1. The port mirrors that with
+    //   (a) THE VENDOR GENERATOR 0x23e00 TRANSCRIBED (see the block below),
+    //   unflagged;
     //   (b) the connectivity completion LAST via union-find, flagging every
     //   edge that MERGES two components (the port analogue of the group
     //   pass; Kruskal order = the port's distance order, and a merge edge is
@@ -204,7 +228,69 @@ Galaxy MapGenerator::generate() const {
     //   made every spine edge a merge edge and every greedy extra redundant
     //   - the INVERTED provenance the flag now corrects. Mean degree stays
     //   in the §4.4b band (target 2.225 +-0.35).
+    //   (a) HEAD PASS — THE VENDOR GENERATOR 0x23e00 TRANSCRIBED
+    //   (tSYS2LANES-9, docs/re/_wip_tSYS2LANES9.md F1/F2). It reproduces BOTH
+    //   vendor maps' head-edge sets EXACTLY — 50/50 campaign
+    //   (bank-play-20261111/49.sav) and 50/50 tutorial
+    //   (bank-t273-tutorial645/48.sav) — AND in the vendor's pool creation
+    //   order, and it reproduces the vendor head graph's component count (6
+    //   on both maps). It is NOT a distance-sorted greedy set:
+    //     for A in star-INDEX order:                       (0x23e69)
+    //       if count[A] == cap[class[A]]: A gets NO lane   (0x23e96)
+    //       best = -1; bestd = 5000                        (0x23ea0/0x23eb7)
+    //       for B in star-INDEX order:
+    //         skip if A == B or a lane A-B exists          (0x23f04; the
+    //                                                       adjacency matrix
+    //                                                       has its diagonal
+    //                                                       pre-set at 0x23e3a)
+    //         skip if count[B] == cap[class[B]]            (0x23f1b)
+    //         d = TRUNC(sqrt(dx^2+dy^2+dz^2))              (0x76da0 sqrt +
+    //                                                       0x76e08 frndint
+    //                                                       RC=11 truncate)
+    //         if d < bestd: bestd = d; best = B            (0x23fba STRICT:
+    //                                                       the LOWEST star
+    //                                                       index wins a tie —
+    //                                                       measured, the >=
+    //                                                       variant scores
+    //                                                       48/50)
+    //       if best < 0: A gets no lane                    (0x23fd5)
+    //       else create lane A-best                        (0x21ad8 -> 0x24834,
+    //                                                       incs both counts
+    //                                                       0x21b77/0x21b85)
+    //   Consequences the port now inherits: AT MOST ONE head lane per star
+    //   (so head lanes <= n_stars, and head == n_stars only when no star is
+    //   cap-saturated at its own turn — the vendor maps land exactly n, which
+    //   is an OUTCOME of this loop plus the cap table, not a separate law);
+    //   the head graph's component count is an EMERGENT property of mutual
+    //   nearest picks (A->B and B->A form a 2-cycle component), which is what
+    //   tSYS2LANES-8 guessed and tSYS2LANES-9 measured. The 5000 initial
+    //   bestd is a real ceiling on head-lane length (0x23ea0); neither vendor
+    //   map exercises it, so it is a static-only reading kept verbatim.
     std::vector<Lane> edges;
+    std::vector<int> deg(g.stars.size(), 0);
+    std::vector<std::vector<bool>> adj(g.stars.size(),
+                                       std::vector<bool>(g.stars.size(), false));
+    for (size_t A = 0; A < g.stars.size(); ++A) {
+        if (deg[A] >= laneClassCap(g.stars[A].type)) continue;  // 0x23e96
+        int best = -1;
+        int bestd = 5000;                                       // 0x23ea0
+        for (size_t B = 0; B < g.stars.size(); ++B) {
+            if (A == B || adj[A][B]) continue;                  // 0x23f04
+            if (deg[B] >= laneClassCap(g.stars[B].type)) continue;  // 0x23f1b
+            const int d = distTrunc3(g.stars[A], g.stars[B]);
+            if (d < bestd) { bestd = d; best = int(B); }         // 0x23fba
+        }
+        if (best < 0) continue;                                  // 0x23fd5
+        adj[A][size_t(best)] = adj[size_t(best)][A] = true;      // 0x248db/0x248fc
+        edges.push_back(Lane{int(A), best});
+        ++deg[A];
+        ++deg[size_t(best)];                                     // 0x21b77/0x21b85
+    }
+
+    //   Candidate list for the connector pass below (the port's Kruskal
+    //   analogue of the vendor group pass 0x2446c, whose own nearest-member
+    //   selection law is NOT yet measured — named seam, so it keeps the 2-D
+    //   squared distance it has always used rather than an unmeasured one).
     std::vector<std::pair<uint64_t, Lane>> cand;
     cand.reserve(g.stars.size() * g.stars.size());
     for (size_t i = 0; i < g.stars.size(); ++i)
@@ -215,34 +301,6 @@ Galaxy MapGenerator::generate() const {
         if (x.second.a != y.second.a) return x.second.a < y.second.a;
         return x.second.b < y.second.b;
     });
-
-    //   (a) intra-cluster set: THE VENDOR HEAD LAW IS head-lane-count ==
-    //   star count EXACTLY (tSYS2LANES-8: the census law "flag == index >=
-    //   n_stars" across 34 banks + tutorial means the generator appended
-    //   exactly n_stars lanes — 50/50 campaign and 50/56-lane tutorial
-    //   measured, scripts/tSYS2LANES8_measure4.py lineage; total mean degree
-    //   is then 2 + 2*connectors/n: 2.32 campaign, 2.24 tutorial). THE PER-
-    //   ENDPOINT GATE IS THE MEASURED VENDOR CAP TABLE, not the starstat
-    //   mean (tSYS2LANES-8, docs/re/_wip_tSYS2LANES8.md F5): find-or-create
-    //   0x21ad8 refuses a lane iff EITHER endpoint's lane count equals
-    //   laneClassCap(class) (0x21b36/0x21b45), and the generator 0x23e00
-    //   skips cap-saturated candidates at 0x23e96/0x23f1b — the mean column
-    //   of starstat.txt is NOT a per-star gate in the vendor code (measured:
-    //   class-9 stars reach degree 4 with mean 2.16; a mean gate of
-    //   floor(2.16) can never produce that).
-    std::vector<int> deg(g.stars.size(), 0);
-    const int headTarget = int(g.stars.size());
-    int headLanes = 0;
-    for (const auto& c : cand) {
-        if (headLanes >= headTarget) break;
-        const Lane& l = c.second;
-        if (deg[l.a] >= laneClassCap(g.stars[l.a].type)) continue;
-        if (deg[l.b] >= laneClassCap(g.stars[l.b].type)) continue;
-        edges.push_back(l);
-        ++deg[l.a];
-        ++deg[l.b];
-        ++headLanes;
-    }
 
     //   (b) CONNECTORS (tSYS2LANES-7, cap law tSYS2LANES-8): Kruskal
     //   completion in the same distance order. Each edge that merges two

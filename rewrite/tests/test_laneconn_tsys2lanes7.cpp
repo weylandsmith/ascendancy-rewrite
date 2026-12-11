@@ -101,8 +101,18 @@ TEST(lane_connector_flag_is_the_merge_set_tsys2lanes7) {
             if (l.connector) { seenConn = true; ++nConn; }
             else CHECK(!seenConn);
         }
-        // (2) MERGE LAW: no connector joins two stars already connected by
-        // the HEAD lanes alone (the measured 0/8 + 0/6 redundancy law).
+        // (2) PORT MERGE INVARIANT — NOT A VENDOR LAW. The old comment here
+        // claimed the vendor tail is the merge set with "0/8 + 0/6 redundant".
+        // THAT IS REFUTED (tSYS2LANES-9 F3, scripts/tSYS2LANES9_flag.py, flag
+        // byte read directly at lane+0x23 bit0 on both vendor maps): the
+        // campaign tail is 8 edges of which only 5 merge its 6 head components
+        // — 3 are cycle-closers (Phoebe-Willy, Philadelphia-Shlupp,
+        // Vernunft-Atropos) — and the tutorial tail is 6 of which 5 merge, 1
+        // cycle-closer (Sarsaparilla-Icarus). The vendor's group pass 0x2446c
+        // therefore adds (components-1) merges PLUS extra redundant links, and
+        // the law selecting those extras is UNMEASURED (named seam). The port's
+        // connector pass is merge-only, so this CHECK pins PORT behaviour and
+        // will need re-anchoring once the redundant-link law is measured.
         std::vector<Lane> head;
         for (const auto& l : g.lanes) if (!l.connector) head.push_back(l);
         auto headComps = components(head, n);
@@ -133,22 +143,25 @@ TEST(lane_connector_flag_is_the_merge_set_tsys2lanes7) {
         // head components - 1 (each merge reduces the count by exactly one).
         CHECK(nConn == int(headComps.size()) - 1);
         // (6) the galaxy stays CONNECTED, and the density law is the
-        // MEASURED HEAD LAW (tSYS2LANES-8): head lanes == star count
-        // exactly (census "flag == index >= n_stars", 34 banks + tutorial;
-        // vendor totals 58 = 50+8 campaign, 56 = 50+6 tutorial), so mean
-        // degree = 2 + 2*connectors/n EXACTLY. The vendor's own two maps
-        // sit at 2.32/2.24; the port's connector count runs higher than the
-        // vendor's 7-component head graph (named seam: the vendor head is
-        // per-cluster, the port head is distance-greedy), bounded here at
-        // mean < 2.8. The old §4.4b band 2.225+-0.35 was the starstat
-        // lanes-column mean, NOT a measured total-degree band — the vendor
-        // total 2.32 already included the connectors.
+        // MEASURED HEAD LAW (tSYS2LANES-9 F4: the vendor generator 0x23e00
+        // gives AT MOST ONE head lane per star — a star at cap at its own
+        // turn gets none, 0x23e96 — so head <= n_stars, with equality on the
+        // two vendor maps because no vendor star was capped at its own turn;
+        // the tSYS2LANES-8 "head == n EXACTLY" was an observation on those
+        // two maps, not the law). Mean degree = 2*(head+conn)/n exactly.
+        // Port over 200 seeds: head 47..50 (mean 49.77), mean degree ~2.19
+        // vs the vendor's measured 2.32 (50+8) / 2.24 (50+6) — the remaining
+        // gap is the vendor's UNMEASURED redundant tail links (F3), not a
+        // head defect: the port's head graph averages 5.92 components vs the
+        // vendor's 6 on both maps.
         int headN = 0;
         for (const auto& l : g.lanes) if (!l.connector) ++headN;
-        CHECK(headN == n);
+        CHECK(headN <= n);
+        CHECK(headN >= n - 4);   // measured port floor 47 over 200 seeds
         CHECK(g.connected());
-        CHECK(std::abs(g.meanDegree() - (2.0 + 2.0 * nConn / n)) < 1e-9);
-        CHECK(g.meanDegree() >= 2.0 && g.meanDegree() < 2.8);
+        CHECK(std::abs(g.meanDegree() -
+                       (2.0 * (headN + nConn) / n)) < 1e-9);
+        CHECK(g.meanDegree() >= 1.8 && g.meanDegree() < 2.8);
     }
 }
 
@@ -309,15 +322,18 @@ TEST(lane_class_cap_binds_generated_galaxies_tsys2lanes8) {
         int comps = 0;
         for (size_t k = 0; k < uf.size(); ++k) if (find(int(k)) == int(k)) ++comps;
         CHECK(comps == 1);
-        // (3) connectivity + the HEAD-LAW density identity (tSYS2LANES-8:
-        // head lanes == n, so mean == 2 + 2*conn/n; see test 6 above).
+        // (3) connectivity + the HEAD-LAW density identity (tSYS2LANES-9 F4:
+        // the generator gives AT MOST one head lane per star, so
+        // head <= n and mean == 2*(head+conn)/n; head == n only when no star
+        // hits its cap before its own turn — see test 6 above).
         CHECK(g.connected());
         int headN = 0;
         for (const auto& l : g.lanes) if (!l.connector) ++headN;
-        CHECK(headN == int(g.stars.size()));
+        CHECK(headN <= int(g.stars.size()));
+        CHECK(headN >= int(g.stars.size()) - 4);  // measured port floor 47/200
         CHECK(std::abs(g.meanDegree() -
-                       (2.0 + 2.0 * (int(g.lanes.size()) - headN) / int(g.stars.size()))) < 1e-9);
-        CHECK(g.meanDegree() >= 2.0 && g.meanDegree() < 2.8);
+                       (2.0 * int(g.lanes.size()) / int(g.stars.size()))) < 1e-9);
+        CHECK(g.meanDegree() >= 1.8 && g.meanDegree() < 2.8);
     }
     // (4) THE CAP BITES (measured saturation in the vendor corpus: class 9 at
     // 4, class 11/12 at 3). A gate looser than the cap (e.g. the retired

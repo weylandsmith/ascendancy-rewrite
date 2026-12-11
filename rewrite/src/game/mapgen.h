@@ -41,7 +41,11 @@ struct Star {
 // LAST and sets lane+0x23 bit0 on each lane it creates (0x247f7); the flag
 // is NEVER cleared — exhaustive byte sweep tSYS2LANES-5). Measured across
 // 34 banks + the tutorial: the flagged tail set is exactly the edge set that
-// merges the head graph to ONE component (0/8 and 0/6 redundant). Port
+// merges the head graph to ONE component. AMENDED tSYS2LANES-9 (docs/re/
+// _wip_tSYS2LANES9.md F3, flag byte read directly on both vendor maps): the
+// tail is NOT purely the merge set — the campaign head has 6 components
+// needing 5 merges but its tail carries 8 edges, 5 merges + 3 cycle-closers,
+// and the tutorial's 6-edge tail has 5 merges + 1. Port
 // analogue: `connector` = true on the lanes whose addition merged two
 // components (union-find at build). Consequences wired at the two vendor
 // flag readers: cosmos lane colour (0x29c81 mode-0 override -> red ramp

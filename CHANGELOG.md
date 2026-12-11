@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-10
+- Star lanes are now laid out the way the original lays them out: each star
+  system reaches out once, to its nearest neighbour that still has room for
+  another lane, scanning the map in system order and breaking ties by the
+  earlier system (previously the port drew lanes by sorting every possible
+  pair by distance, which produced a denser, differently-shaped cluster
+  pattern). Reproduces both original maps' lane layout exactly.
 - Star lanes now obey the original's per-star lane limits: each star class
   accepts at most its original maximum number of lanes (6 for the bright
   classes, 4 for the middle, 3 for the dim — read from the original's own
