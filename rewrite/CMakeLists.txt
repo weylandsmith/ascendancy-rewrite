@@ -214,6 +214,7 @@ add_executable(run_tests
   tests/test_rowplanet_tsysscr8.cpp
   tests/test_planetart_tsys2pa.cpp
   tests/test_lanesprite_tsys2lanes4.cpp
+  tests/test_laneconn_tsys2lanes7.cpp
   tests/test_detailart_tsys2detail2.cpp
   tests/test_rowclick_tsys2rowclick.cpp
   tests/test_rowship_tsysscr9h.cpp

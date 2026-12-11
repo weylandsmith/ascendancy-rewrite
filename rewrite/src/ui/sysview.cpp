@@ -217,6 +217,7 @@ std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
         d.abovePlane = z >= 0.0;                // 0x1c9a7 stub.y - plane >= 0
         d.lane = int(li);
         d.farStar = other;                      // hover text ' to <far star>'
+        d.connector = ln.connector;             // tSYS2LANES-7 flag (lane+0x23 bit0)
         out.push_back(std::move(d));
     }
     return out;
@@ -353,11 +354,21 @@ SysHoverText sysHoverText(const ascend::game::Campaign& camp, int star,
             }
             return t;
         }
-        case SysHoverKind::Lane:
-            // getter(8) 'Star Lane' (0x1dd09). SEAM H4: the 'Red Link'
-            // overwrite on (lane+0x23)&1 (0x1dd33/0x1dd45, ship-in-lane
-            // state) has NO port model field — show 'Star Lane' only.
-            t.line1 = "Star Lane";
+        case SysHoverKind::Lane: {
+            // getter(8) 'Star Lane' (0x1dd09), OVERWRITTEN by getter(9)
+            // 'Red Link' when lane+0x23 bit0 is set (0x1dd33 test / 0x1dd45
+            // overwrite; docs/re/_wip_tSYS2HOVER.md F4 full law). The flag
+            // now HAS a port model field (tSYS2LANES-7: Lane::connector, the
+            // connector-provenance bit closed at measurement
+            // _wip_tSYS2LANES6 F3/F4) — seam H4 CLOSED: the flag is not
+            // ship-in-lane activity (REFUTED, tSYS2LANES-5 census) but the
+            // permanent inter-cluster-connector mark, and the port sets it
+            // at map build.
+            t.line1 = (hit.index >= 0 &&
+                       hit.index < int(g.lanes.size()) &&
+                       g.lanes[size_t(hit.index)].connector)
+                          ? "Red Link"
+                          : "Star Lane";
             // The ' to <star>' appendage (getter(10) ' to ' + endpoint
             // name, 0x1dda0/0x1ddd5) draws ONLY when the CHOSEN endpoint
             // star is visible to the viewer: gate 0x1dd9a tests
@@ -370,6 +381,7 @@ SysHoverText sysHoverText(const ascend::game::Campaign& camp, int star,
                 t.line1 += " to " + g.stars[size_t(hit.farStar)].name;
             t.inkPal = 0xf3;
             return t;
+        }
         case SysHoverKind::None:
             break;
     }

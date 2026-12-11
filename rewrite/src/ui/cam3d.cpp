@@ -150,12 +150,35 @@ Pt projectStar(const Camera3d& cam, const ascend::game::Star& s) {
 
 int depthClass(double fieldZ) {
     // t200 ladder thresholds ±0xdc == ±220 (planets-ui.md §6); pass
-    // viewDepth - kStandoff (t416: the ladder follows the VIEW axis, like
-    // node+0xd = transformed z in FUN_000284bc).
+    // viewDepth - kStandoff (t416: the ladder follows the VIEW axis under
+    // rotation, matching node+0xd = transformed z in FUN_000284bc).
     if (fieldZ >= 220.0) return 0;
     if (fieldZ >= 1.0) return 1;
     if (fieldZ >= -220.0) return 2;
     return 3;
+}
+
+// tSYS2LANES-7: the vendor 8-band LANE ladder 0x29bd5..0x29c2f (disasm
+// work/r331_disasm.txt; thresholds d>220->0, >147->1, >73->2, >0->3,
+// >-73->4, >-147->5, >-220->6, else 7 — the last band comes from ecx being
+// pre-set to 7 at 0x29bca). d is the int truncation of the lane item's
+// depth float (item+0xd) plus ds:0x105e; item+0xd = (depthA+depthB) *
+// ds:0xfd4, and both constants are MEASURED from banked saves (F1 of
+// docs/re/_wip_tSYS2LANES7.md): ds:0xfd4 = 0.5f, ds:0x105e = -1500.0f. The
+// -1500 bias recentres camera-space depth on the field centre; the port's
+// field-centred depth ((vdA-standoff)+(vdB-standoff))/2 takes its place
+// (port standoff 1760 is a port camera choice, not the vendor's — the
+// LADDER SHAPE is the law, the absolute bias is the port mapping).
+int laneDepthBand(double midFieldZ) {
+    const int d = int(midFieldZ);   // C truncation toward zero == fild semantics
+    if (d > 220) return 0;
+    if (d > 147) return 1;
+    if (d > 73) return 2;
+    if (d > 0) return 3;
+    if (d > -73) return 4;
+    if (d > -147) return 5;
+    if (d > -220) return 6;
+    return 7;
 }
 
 int pipRadius(int cls, bool owned) {

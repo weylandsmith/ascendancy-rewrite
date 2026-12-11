@@ -34,8 +34,23 @@ struct Star {
 };
 
 // Undirected star lane.
+// tSYS2LANES-7 CONNECTOR FLAG (docs/re/_wip_tSYS2LANES6.md F2-F4,
+// _wip_tSYS2LANES7.md): the vendor lane pool is BUILT AT MAP BUILD (0x234a4
+// memsets the pool, generator 0x23e00 appends per-cluster lanes, then the
+// group-connection pass 0x2446c appends the inter-cluster CONNECTOR edges
+// LAST and sets lane+0x23 bit0 on each lane it creates (0x247f7); the flag
+// is NEVER cleared — exhaustive byte sweep tSYS2LANES-5). Measured across
+// 34 banks + the tutorial: the flagged tail set is exactly the edge set that
+// merges the head graph to ONE component (0/8 and 0/6 redundant). Port
+// analogue: `connector` = true on the lanes whose addition merged two
+// components (union-find at build). Consequences wired at the two vendor
+// flag readers: cosmos lane colour (0x29c81 mode-0 override -> red ramp
+// 0x70+(c>>1), ui.cpp lane draw) and the system-view hover text 'Red Link'
+// (0x1dd33/0x1dd45) + lanes.shp record selector lane+0x23&3 (0x1d612; live
+// census {0:50,1:8} -> flagged lanes pick rec 1).
 struct Lane {
     int a = 0, b = 0;
+    bool connector = false;
 };
 
 struct Galaxy {

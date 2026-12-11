@@ -2879,7 +2879,32 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 const auto& ln = camp.galaxy().lanes[li];
                 Pt a = projectStar(cam, camp.galaxy().stars[ln.a]);
                 Pt b2 = projectStar(cam, camp.galaxy().stars[ln.b]);
-                SDL_SetRenderDrawColor(ren, kLane.r, kLane.g, kLane.b, 255);
+                // tSYS2LANES-7 VENDOR LANE COLOUR LAW (cosmos renderer
+                // 0x29bb0 kind-1 arm, 0x29c2f..0x29c92; docs/re/
+                // _wip_tSYS2LANES7.md F1/F3): depth band c from the lane's
+                // MIDPOINT depth (item+0xd = (zA+zB)*ds:0xfd4, MEASURED
+                // ds:0xfd4 = 0.5f; band ladder 0x29bd5 on d + ds:0x105e =
+                // -1500f, i.e. field-centred depth — port analogue
+                // laneDepthBand over the endpoint midpoint), then mode
+                // [obj+0x58a] == 0 (init default): idx = 0x68 + c (blue
+                // depth ramp), OVERRIDDEN at 0x29c81 when lane+0x23 bit0
+                // (the connector provenance bit, tSYS2LANES-6) -> idx =
+                // 0x70 + (c>>1) RED ramp. Witness: the vendor strategic-map
+                // capture scratchpad/galaxymap-original.png carries a pure
+                // pal-0x70 (18,0,0) red line x224..269 y70..74 among the
+                // lane lines (tSYS2LANES-7 F3). The old flat kLane grey was
+                // the documented port default, superseded by the measured
+                // ramp family.
+                const double midZ =
+                    (viewDepth(cam, camp.galaxy().stars[ln.a]) -
+                     Camera3d::kStandoff +
+                     viewDepth(cam, camp.galaxy().stars[ln.b]) -
+                     Camera3d::kStandoff) / 2.0;
+                const uint32_t argb = chromePaletteArgb(
+                    laneRampIndex(ln.connector, laneDepthBand(midZ)));
+                SDL_SetRenderDrawColor(ren, uint8_t((argb >> 16) & 0xff),
+                                       uint8_t((argb >> 8) & 0xff),
+                                       uint8_t(argb & 0xff), 255);
                 SDL_RenderDrawLine(ren, a.x, a.y, b2.x, b2.y);
                 // t425 EMPIRE LAYER (msg 60 TOGEMPIRE toggles dword
                 // [win+0x58a]; BUTTONSTATE 0 = OFF by default, windows.txt
@@ -5151,16 +5176,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // y155) — which is why the sprite was invisible to a
                         // probe aimed at probe5's (15 px low) streak top.
                         // Record selector law: lane+0x23 & 3 (producer
-                        // 0x1d612..0x1d627). SEAM L1: the port's game::Lane
-                        // has no flag word, so kLaneShapeRecord carries the
-                        // MEASURED live value (all three viewer-admitted Icarus
-                        // lanes of 56.sav are rec 0; 50/58 lanes overall).
+                        // 0x1d612..0x1d627). tSYS2LANES-7 CLOSED seam L1:
+                        // the port's game::Lane now carries the flag
+                        // (Lane::connector = lane+0x23 bit0, the group-pass
+                        // provenance bit _wip_tSYS2LANES6 F3/F4), so the
+                        // selector is (connector ? 1 : 0) — the MEASURED
+                        // 56.sav census {0:50, 1:8} maps unflagged lanes to
+                        // rec 0 (the 664/664-fit art above) and the eight
+                        // flagged connectors to rec 1.
                         // Scale = sysFieldSpriteScale (the SAME item+0xf law
                         // the planets use, tSYS2PLANETART F11; measured
                         // 0.2457 vs the law's 0.25 at zoom==z, a 1.7% camera
                         // ratio difference, not a different law).
-                        if (lanesLib.count() > kLaneShapeRecord)
-                            blitShapeScaleF(ren, lanesLib, kLaneShapeRecord,
+                        const int laneRec =
+                            ld.connector ? kLaneShapeRecordFlagged
+                                         : kLaneShapeRecord;
+                        if (lanesLib.count() > unsigned(laneRec))
+                            blitShapeScaleF(ren, lanesLib, laneRec,
                                             ld.top.x, ld.top.y,
                                             sysFieldSpriteScale(systemCam.zs));
                     }

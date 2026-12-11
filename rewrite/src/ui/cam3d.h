@@ -176,6 +176,32 @@ Pt projectStar(const Camera3d& cam, const ascend::game::Star& s);
 // FUN_000284bc).
 int depthClass(double fieldZ);
 
+// tSYS2LANES-7 LANE DEPTH BAND (docs/re/_wip_tSYS2LANES7.md F1; vendor
+// 0x29bd5..0x29c2f ladder, ecx pre-set 7 at 0x29bca so d <= -220 -> 7):
+// d > 220 -> 0 ; (147,220] -> 1 ; (73,147] -> 2 ; (0,73] -> 3 ;
+// (-73,0] -> 4 ; (-147,-73] -> 5 ; (-220,-147] -> 6 ; <= -220 -> 7.
+// ARGUMENT: the vendor's d = (depthA + depthB) * ds:0xfd4 + ds:0x105e with
+// MEASURED constants ds:0xfd4 = 0.5f (0x3f000000) and ds:0x105e = -1500.0f
+// (0xc4bb8000), banked saves 50-54.sav (bank-playcap save dir) — the -1500
+// bias recentres camera-space depth on the field centre. The port's field-
+// centred analogue is the MIDPOINT of the endpoints' view-axis depth:
+// d = ((vdA - kStandoff) + (vdB - kStandoff)) / 2 (t416 view-axis law;
+// the port standoff is 1760, the vendor bias 1500 — the LADDER SHAPE is the
+// law, the standoff offset is the port's own camera).
+int laneDepthBand(double midFieldZ);
+
+// tSYS2LANES-7 LANE COLOUR INDEX (vendor 0x29c2f..0x29c92, mode
+// [obj+0x58a] == 0 — the window-init default 0x26e03; the key-toggle mode -1
+// race/neutral ramps have no port analogue): non-connector idx = 0x68 + c
+// (blue depth ramp, game.pal 0x68..0x6f = (0,5,20)..(37,53,63)); the LAST
+// override 0x29c81 `test BYTE [lane+0x23],0x1` wins -> idx = 0x70 + (c>>1),
+// the RED ramp game.pal 0x70..0x73 = (18,0,0)/(24,0,0)/(30,0,0)/(35,0,0)
+// (extracted/ascend01/data/game.pal, measured tSYS2LANES-7 F2; the t338
+// capture's red-ramp px are pal 112 = 0x70, _wip_tSYS2LANES.md F4).
+inline int laneRampIndex(bool connector, int band) {
+    return connector ? 0x70 + (band >> 1) : 0x68 + band;
+}
+
 // Pip radius by depth class (documented port default; the vendor cos_star
 // pips are dims-zero/unreadable until OQ-005, so sizes come from the port,
 // monotone non-decreasing with nearness).

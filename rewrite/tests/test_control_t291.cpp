@@ -110,13 +110,19 @@ TEST(control_operand_is_v_not_owned_t291) {
 // (advance() runs recomputeScoreStars() then checkVictory(), the vendor's
 // end-turn order, _wip_t290 S2). A SINGLE AI keeps the other arms silent while
 // its home star stays hostile (no LastAlive, no Captured); revealing the whole
-// map lets the flood flood every lane except those ending on that home, which
-// on a 50-star cyclic map is far above the bar. The exact flood value is the
-// producer's business (test_score_t284 pins it); this pin locks the WIRING:
-// a real advance() whose recomputed V >= floor(2T/3)+1 reports Control.
+// map lets the flood flood every lane except those behind the hostile home —
+// on the tSYS2LANES-7 topology (cluster head + bridge connectors, vendor
+// shape) that pruning is BRANCH-WISE (score.md S6/S10 branch-jump mechanism:
+// one hostile chokepoint star prunes every lane behind it, exactly the
+// vendor's 23-of-58 corpus flood ceiling), so the flood value is seed-
+// dependent: seed 2026 floods V=11 behind a bridge-adjacent hostile home,
+// seed 2 floods V=51 >= thr (measured tSYS2LANES-7 sweep). The exact flood
+// value is the producer's business (test_score_t284 pins it); this pin locks
+// the WIRING: a real advance() whose recomputed V >= floor(2T/3)+1 reports
+// Control.
 TEST(control_end_to_end_flood_wins_t291) {
     REQUIRE_DATA();
-    auto c = makeCampaignSized(2026, 1, 50);
+    auto c = makeCampaignSized(2, 1, 50);
     const int total = static_cast<int>(c.galaxy().stars.size());
     const int thr = (2 * total) / 3 + 1;
     CHECK(thr == 34);

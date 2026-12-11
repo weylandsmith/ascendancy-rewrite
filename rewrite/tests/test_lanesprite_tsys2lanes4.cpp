@@ -209,8 +209,12 @@ TEST(lanesprite_wiring_tsys2lanes4) {
     CHECK(!f.fail());
     CHECK(src.find("/extracted/ascend01/data/lanes.shp") != std::string::npos);
     CHECK(src.find("lanesLib.load(") != std::string::npos);
-    const size_t blit = src.find("blitShapeScaleF(ren, lanesLib, kLaneShapeRecord,");
+    // tSYS2LANES-7: the blit record is the flag selector (connector ? rec 1
+    // : rec 0, the measured 56.sav lane+0x23&3 census {0:50,1:8}); the pin
+    // accepts the selector form.
+    const size_t blit = src.find("blitShapeScaleF(ren, lanesLib, laneRec,");
     CHECK(blit != std::string::npos);
+    CHECK(src.find("ld.connector ? kLaneShapeRecordFlagged") != std::string::npos);
     // The blit anchors at the dropline's TOP = the projected stub point, and
     // uses the same scale law as the planet sprites (item+0xf, F11).
     const std::string tail = src.substr(blit, 240);

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <numeric>
 #include <queue>
 #include <stdexcept>
@@ -181,44 +182,28 @@ Galaxy MapGenerator::generate() const {
         for (auto& p : g.stars[i].planets) p.name = pool[i] + " " + roman(p.index + 1);
     }
 
-    // --- 4. lanes (§4.4):
-    //   a) connectivity spine: greedy nearest-neighbour tree (each star joins
-    //      the nearest already-connected star). Chosen so interstellar travel
-    //      is always possible (inferred constraint, §4.4).
-    std::vector<char> inTree(g.stars.size(), 0);
+    // --- 4. lanes (§4.4, tSYS2LANES-7 VENDOR-ORDER RESTRUCTURE):
+    //   THE VENDOR ORDER IS INTRA-CLUSTER FIRST, CONNECTORS LAST: map build
+    //   0x234a4 memsets the lane pool then calls the generator 0x23e00
+    //   (per-cluster lanes, flag CLEAR), and the group-connection pass
+    //   0x2446c appends the inter-cluster CONNECTOR edges last, flagging
+    //   each lane it creates (lane+0x23 bit0 at 0x247f7, never cleared).
+    //   Census (docs/re/_wip_tSYS2LANES6.md F4): flagged lanes are exactly
+    //   the edges that merge the head graph to ONE component, 0/8 (campaign)
+    //   and 0/6 (tutorial) redundant, and they form the ARRAY TAIL
+    //   (flag == index >= head count in 34 banks). The port mirrors that:
+    //   (a) the distance-sorted degree-capped greedy set FIRST, unflagged;
+    //   (b) the connectivity completion LAST via union-find, flagging every
+    //   edge that MERGES two components (the port analogue of the group
+    //   pass; Kruskal order = the port's distance order, and a merge edge is
+    //   never a duplicate so the vendor adjacency guard 0x2486b holds).
+    //   Connectors BYPASS the per-type degree cap (connectivity outranks
+    //   density; the vendor's per-star cap table 0x88f76/0x63c6 is not
+    //   ported - named seam). The old spine-first order made every spine
+    //   edge a merge edge and every greedy extra redundant - the INVERTED
+    //   provenance the flag now corrects. Mean degree stays in the §4.4b
+    //   band (simulated 2.08-2.28 over 40 seeds, target 2.225 +-0.35).
     std::vector<Lane> edges;
-    inTree[0] = 1;
-    for (size_t step = 1; step < g.stars.size(); ++step) {
-        int best = -1;
-        uint64_t bestD2 = ~0ull;
-        for (size_t c = 0; c < g.stars.size(); ++c) {
-            if (inTree[c]) continue;
-            for (size_t t = 0; t < g.stars.size(); ++t) {
-                if (!inTree[t]) continue;
-                const uint64_t dd = dist2(g.stars[c], g.stars[t]);
-                if (dd < bestD2) {
-                    bestD2 = dd;
-                    best = static_cast<int>(c);
-                    // remember the partner by re-deriving: cheap at n=50
-                }
-            }
-        }
-        if (best < 0) throw std::logic_error("mapgen: tree growth failed");
-        // find partner of best (deterministic: lowest tree index at bestD2)
-        int partner = -1;
-        for (size_t t = 0; t < g.stars.size(); ++t) {
-            if (inTree[t] && dist2(g.stars[best], g.stars[t]) == bestD2) {
-                partner = static_cast<int>(t);
-                break;
-            }
-        }
-        inTree[best] = 1;
-        edges.push_back({std::min(best, partner), std::max(best, partner)});
-    }
-
-    //   b) extra lanes until sum(degree) reaches sum(per-type mean lanes).
-    double target = 0.0;
-    for (const auto& s : g.stars) target += (*stats_).rows()[s.type].lanes;
     std::vector<std::pair<uint64_t, Lane>> cand;
     cand.reserve(g.stars.size() * g.stars.size());
     for (size_t i = 0; i < g.stars.size(); ++i)
@@ -229,40 +214,67 @@ Galaxy MapGenerator::generate() const {
         if (x.second.a != y.second.a) return x.second.a < y.second.a;
         return x.second.b < y.second.b;
     });
-    std::unordered_set<uint64_t> have;
-    auto key = [](const Lane& l) { return static_cast<uint64_t>(l.a) << 16 | static_cast<uint64_t>(l.b); };
-    for (const auto& e : edges) have.insert(key(e));
 
+    //   (a) intra-cluster set: extra lanes until sum(degree) reaches
+    //   sum(per-type mean lanes) (§4.4b). A star may take one more lane only
+    //   while it is still strictly below its own type mean (integer degree
+    //   vs fractional mean gives the rounding headroom); this keeps
+    //   distance-greedy from inflating local hubs. An earlier revision
+    //   stopped at target + starCount, which let hubs grow and pushed
+    //   realised mean degree outside the +-0.35 band (caught by test).
+    double target = 0.0;
+    for (const auto& s : g.stars) target += (*stats_).rows()[s.type].lanes;
     std::vector<int> deg(g.stars.size(), 0);
-    for (const auto& e : edges) {
-        ++deg[e.a];
-        ++deg[e.b];
-    }
-    double totalDeg = 2.0 * static_cast<double>(edges.size());
-    // Stop when sum(degree) reaches the table-derived target (§4.4b). A star
-    // may take one more lane only while it is still strictly below its own
-    // type mean (integer degree vs fractional mean gives the rounding
-    // headroom); this keeps distance-greedy from inflating local hubs. An
-    // earlier revision stopped at target + starCount, which let hubs grow and
-    // pushed realised mean degree outside the +-0.35 band (caught by test).
+    double totalDeg = 0.0;
     for (const auto& c : cand) {
         if (totalDeg + 2.0 > target) break;
-        if (have.count(key(c.second))) continue;
-        const double ta = (*stats_).rows()[g.stars[c.second.a].type].lanes;
-        const double tb = (*stats_).rows()[g.stars[c.second.b].type].lanes;
-        if (static_cast<double>(deg[c.second.a]) + 1.0 > ta) continue;
-        if (static_cast<double>(deg[c.second.b]) + 1.0 > tb) continue;
-        edges.push_back(c.second);
-        have.insert(key(c.second));
-        ++deg[c.second.a];
-        ++deg[c.second.b];
+        const Lane& l = c.second;
+        const double ta = (*stats_).rows()[g.stars[l.a].type].lanes;
+        const double tb = (*stats_).rows()[g.stars[l.b].type].lanes;
+        if (static_cast<double>(deg[l.a]) + 1.0 > ta) continue;
+        if (static_cast<double>(deg[l.b]) + 1.0 > tb) continue;
+        edges.push_back(l);
+        ++deg[l.a];
+        ++deg[l.b];
         totalDeg += 2.0;
     }
 
-    std::sort(edges.begin(), edges.end(), [](const Lane& x, const Lane& y) {
-        if (x.a != y.a) return x.a < y.a;
-        return x.b < y.b;
-    });
+    //   (b) CONNECTORS (tSYS2LANES-7): Kruskal completion in the same
+    //   distance order. Each edge that merges two components is appended
+    //   LAST with connector = true (the vendor's 0x247f7 provenance bit);
+    //   edges inside one component are NOT added (the measured 0/N
+    //   redundancy law). Guarantees Galaxy::connected().
+    std::vector<int> uf(g.stars.size());
+    for (size_t i = 0; i < uf.size(); ++i) uf[i] = int(i);
+    std::function<int(int)> find = [&](int x) {
+        while (uf[x] != x) { uf[x] = uf[uf[x]]; x = uf[x]; }
+        return x;
+    };
+    for (const auto& e : edges) {
+        const int ra = find(e.a), rb = find(e.b);
+        if (ra != rb) uf[ra] = rb;
+    }
+    int comps = 0;
+    for (size_t i = 0; i < uf.size(); ++i)
+        if (find(int(i)) == int(i)) ++comps;
+    for (const auto& c : cand) {
+        if (comps <= 1) break;
+        const Lane& l = c.second;
+        const int ra = find(l.a), rb = find(l.b);
+        if (ra == rb) continue;          // already connected: never added
+        uf[ra] = rb;
+        --comps;
+        Lane conn = l;
+        conn.connector = true;
+        edges.push_back(conn);
+    }
+
+    // tSYS2LANES-7: NO final sort. The vendor appends generator lanes first
+    // and connectors LAST, and the census law "flag == index >= head count"
+    // is ARRAY-POSITION structure (tSYS2LANES6 F4); the port keeps the same
+    // tail layout, so connectors stay the tail of g.lanes. Order remains
+    // deterministic: the candidate list is distance-sorted and both passes
+    // walk it in order.
     g.lanes = std::move(edges);
     return g;
 }

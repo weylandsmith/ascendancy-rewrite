@@ -22,6 +22,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -64,6 +65,135 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-2 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 2:
+THE HULL SELECTOR — CLOSED AT MEASUREMENT AND PORTED, with a REFUTATION of
+tSHIPYARD-1 F10 and a LATENT VENDOR DEFECT found by simulation. Zero capture;
+recursive-descent disassembly of work/ascend_restored.bin + a 640-state
+instruction-exact simulation + a 4141-save runtime witness.)
+
+REFUTATION FIRST (binding, corrects tSHIPYARD-1 F10/F11): window class 0x885fc
+(handler 0x26b34) is COSMOSWnd, NOT the ship-design screen. Proof: its error
+path 0x27d7f raises 0x2a428 with pool string 0xef0 = file 0x83aa0
+"..\coswnd.cpp" (VERIFIED bytes) and its msg map is COSMOSWnd's windows.txt
+children EXACTLY (ROTLEFT 50 / ROTRIGHT 51 / ROTUP 52 / ROTDOWN 53 / ZOOMIN 54
+/ ZOOMOUT 55 / CENTERHOLO 56 / TOGLANES 57 / TOGSHIPS 58). So the [win+0xc0]
+mutually-exclusive bit-PAIR toggle tSHIPYARD-1 measured is COSMOS ROTATE/ZOOM
+VELOCITY state (msg 0x3c 0x27a18 converts the pairs to floats -> 0x283e4 rotate
+vector [win+0x172] and 0x28428 zoom float [win+0x57a]; CENTERHOLO 56 -> 0x26a9c
+resets it to 34.0f), NOT a design-mode field, and the [win+0x39]==-1 gate is
+COSMOS's "cannot now" guard, not a HULL gate. tSHIPYARD-1's inference ("the only
+u32 pointing into [0x26b00,0x27e80)") was true but not exclusive. DO NOT
+re-derive the ship-design handler from 0x26b34.
+
+METHOD (F0, the reason this took two sittings): LINEAR objdump DESYNCS in this
+code family. A linear decode of the msg-50 chain produced a wrong control flow
+(a `jbe 0x27b02` read as a fallthrough) and that wrong read is what produced
+the F10 class misattribution. Use scripts/tSHIPYARD2_disasm.py (recursive
+descent from a seed address, RANGE= env to bound it); Capstone is NOT installed
+in /home/hrethric/tools/revenv. Any claim sourced from work/r331_disasm.txt in
+this region must be re-verified recursively.
+
+THE SHIP-DESIGN WINDOW (F6): class table 0x88ac4 (source "..\shipwin.cpp",
+pool 0x27b2 -> file 0x85362 VERIFIED), message handler slot2 = 0x4dd50, ctor
+installer 0x4d8e4 `mov [edx+0xa7],0x5f14` / 0x4d956 `mov [esi+0xa7],0x88ac4`,
+sole ctor caller 0x59585 inside the winmgr.cpp manifest-create loop. Slots:
+0x4d9a8 / 0x30d08 / 0x4dd50 / 0x4e6f8. FIELDS: +0xab design-object pointer
+(init-if-null to the STATIC object ds:0x784d4 at 0x4df1e — so [win+0xab] is
+NOT a per-window allocation, correcting the tSHIPYARD-1 F-reading of it as a
+heap handle), +0xbb selected gizmo index (ctor 0xff), +0xbc selected gizmo
+CATEGORY 0..5, +0xbd dirty stamp (ctor -1, set -1 by a SUCCESSFUL hull cycle),
++c1 ctor -1 set -1 on hull change, +0xc5 the GIZLIST window pointer (0x56d1c
+lookup of pool 0x27aa = "GIZLIST" VERIFIED file 0x8535a; missing -> error
+0x2a428 code 0x153 "..\shipwin.cpp"), +0x233 the HULL-cycle guard (0x4de21
+==-1 -> HULL is a no-op). MSG MAP 0x4dd66..0x4e574 matches windows.txt's
+SHIPDESSCREEN children EXACTLY: 50 HULL -> 0x4de1a (the cycle); 51 WEAPONS ->
+0x4de52 / 52 DEFENSES -> 0x4de64 / 53 SENSORS -> 0x4e560 / 54 ENGINES ->
+0x4de79 / 55 ENERGY -> 0x4de8e / 57 SPECIAL -> 0x4dea3, all six calling the
+CATEGORY SELECTOR 0x4e5e4 with edx = the category; msg 56 has no button
+(default 0x4e5b9, matching tSHIPYARD-1 F2's live finding); low msgs 0x1 ->
+0x4df15 init, 0x2/0x3 -> 0x4e019, 0x4 -> 0x4e3bb, 0x5 -> 0x4e485, 0x6 ->
+0x4e34b, 0x7 -> 0x4e2f1 (repaint-all gate [ebp+0x39]&[0x35]&[0x3d]==-1), 0x8 ->
+0x4deb8. THE CATEGORY SELECTOR 0x4e5e4: reject dl<0 or dl>=6; no-op if dl ==
+[win+0xbc]; else [win+0xbc]=dl, call 0x4dcb4, [win+0xbb]=0xff, then if WORD
+[[win+0xc5]+0x8c7] != 0 copy [win+0xbb] = 0x32f34([win+0xc5],0), repaint via
+class slot [+0xc]. Categories == gizmos.txt's Cat enum Weapon0 Shield1 Drive2
+Scanner3 Generator4 Special5 EXACTLY. THIS CLOSES tSHIPYARD-4's named seam
+"[win+0xc0] pair -> gizmo-list mapping": THERE IS NO PAIR — the category is a
+byte [win+0xbc] written directly by the button arm — and it explains t264's
+live observation "pressing HULL left the GIZLIST unchanged": HULL is not a
+category tab at all, 0x4e5e4 is never called from the msg-50 arm.
+
+THE HULL CYCLE 0x4e63c (F6, THE ITERATION'S ANSWER TO "NO hull-type selection
+at all"): ebx = hull class = byte 3 of [design+0xa7]; walk 0->1->2->3->0
+(0x4e66d inc / 0x4e66e cmp ebx,4 / 0x4e673 xor); SKIP class 2 unless bit
+(race ds:0x7458e) is set in ds:0x74d1c>>24 (0x4e675) and class 3 unless set in
+ds:0x750a0>>24 (0x4e694); CLASS 1 IS NEVER GATED (only ebx==2 and ebx==3 are
+tested). Candidate == current -> 0x4e6c6 esi=-1, ebp=0 -> STOP WITHOUT
+CHANGING. Else call redesign 0x497a8, which REFUSES (eax=0, 0x497da) when
+cap[new] < filled ([design+0x15e]) and a refusal `jmp 0x4e665` KEEPS CYCLING;
+success sets esi=ebp=-1 and [win+0xbd]=-1 and returns -1. THE TWO GATE DATUMS
+ARE RESEARCH ROWS: 0x74d1c-0x7478b = 0x591 = 75*19 and 0x750a0-0x7478b = 0x915
+= 75*31 under the OQ-013 RESTREE live-table law (row base 0x7478b + 0x4b*k,
+ownership mask at byte +3), i.e. LARGE needs row 19 'Advanced^Exploration' and
+ENORMOUS needs row 31 'Large^Scale^Construction' — the SAME three datums the
+build-side gate 0x4047d uses (tSYSSCR-23 W3), so the UI cycle and the AI build
+gate share one research gate. Cap table u16@0x6842+2*hull = {5,10,15,25}
+(ships.md S18, 1234/1234 against runtime), hull domain 0..3 with the hull-name
+table DAT_00078484 + hull*0x14 = Small/Medium/Large/Enormous (tSYSSCR-9k).
+
+RUNTIME WITNESS (F7, scripts/tSHIPYARD2_hullgate.py RC=0 +
+tSHIPYARD2_hullgate2.py RC=0): across 4141 saves the owned-row hull histogram
+is {1:64912, 2:46, 3:5852} with ZERO values outside 0..3; across 397 saves /
+2809 PLAYER-owned rows the gate bits are (0,0) -> {1:4} and (1,1) ->
+{1:2259, 2:4, 3:542} with ZERO gate violations (no player ever owns a hull
+whose gate bit is clear). HONEST RESIDUE: no save in the corpus has a
+half-unlocked gate ((1,0) or (0,1)), so the two gates are corroborated as a
+PAIR, not independently.
+
+LATENT VENDOR DEFECT (F8, scripts/tSHIPYARD2_hulllaw.py RC=0 — an
+instruction-by-instruction simulation of 0x4e63c..0x4e6f5 over all 4*2*2*40 =
+640 input states): the loop's ONLY exits are the same-class stop and a redesign
+SUCCESS. Gate-skips and capacity refusals set NO stop flag, they just `jmp
+0x4e665`. So when the design's CURRENT class is itself gated off AND no
+admissible class can hold its gizmo count, NEITHER exit is reachable and the
+loop spins forever: 96 of 640 states hang, and the predicate (current gated
+off) AND (filled > max cap over admissible classes) matches all 640 states with
+ZERO mismatches. All 96 violate invariants the game itself maintains (a design
+never exceeds its own hull's cap; an owner's hull gate is always set — F7),
+which is why the spin is unreachable in play. It is the hole left by adding
+research gates to a cycle written before the gates existed.
+
+PORT (F10): rewrite/src/ui/shipdesign.{h,cpp} `hullCycleNext(current,
+largeUnlocked, enormousUnlocked, filled=0)` + constants kHullClassCount /
+kHullCapTable / kHullGateRowLarge=19 / kHullGateRowEnormous=31; the scan is
+bounded to ONE turn of the domain (a PORT decision, documented in the .cpp as
+such, agreeing with the vendor loop on all 152 legal states with 0 mismatches —
+it returns `current` where the vendor would spin). ui.cpp msg-50 arm: the HULL
+press now runs the CYCLE (reading the player's research rows 19/31 via
+techRowOwnedFor) and mutates the bound star's orbiter hullClass through the new
+narrow Campaign::setOrbiterHullClass, instead of selecting a blank category
+tab. CHANGELOG line added (player terms). Pins
+rewrite/tests/test_hullcycle_tshipyard2.cpp (7 tests; EVERY expectation was
+generated from the F8 simulation, not hand-written — the hand-written first
+draft was wrong on 4 cases and the simulation caught it): plain walk, the two
+gates + class-1-never-gated, the same-class no-op, the capacity-refuse
+keeps-cycling table, the port's bound-vs-vendor-spin, the gate datum arithmetic
+(0x74d1c-0x7478b == 75*19, 0x750a0-0x7478b == 75*31) plus the restree.txt names,
+and the ui.cpp wiring order. SUITE 872 tests / 0 failed / 0 skipped.
+NEW TEST-SIDE FACT (F9): restree.txt row k is FILE LINE 3+k (line 1 = the count
+"66", line 2 blank; row 19 = line 22, row 31 = line 34) — an off-by-two that
+bit the pin test on its first run.
+NOT PORTED, named seams (tSHIPYARD-5): the redesign's RECORD-side effects (re-
+init at the new class, the hull-name re-copy, the [win+0xbd]/[win+0xc1] dirty
+stamps and their consumers) and any HULL-tile class READOUT — no measurement of
+the tile's text/paint exists, so nothing was invented. OQ-019 STAYS OPEN
+(strict-close): the gizmo inventory [design+0x15e] the capacity refuse reads is
+still unmodelled, so the port passes filled=0 and the refuse edge cannot fire
+in the port yet. Files: docs/re/_wip_tSHIPYARD2.md F0..F10; scripts
+tSHIPYARD2_disasm.py (recursive descent), tSHIPYARD2_hullgate.py,
+tSHIPYARD2_hullgate2.py, tSHIPYARD2_hulllaw.py; OQ-019 row annotated.
 
 LANDED tSHIPYARD-1 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 1:
 THE WINDOW-CLASS + SHAPE-FAMILY CENSUS — CENSUS ONLY, NO PORT, NOTHING CLOSED.

@@ -375,13 +375,16 @@ inline constexpr double kLaneStubCells = 13.0;
 // 664/664 EXACT palette-index match on BOTH visible streaks of the t338
 // capture (scripts/tSYS2LANES4_witness8.py): lanes.shp REC 0 at scale16
 // 16100..16112 (0.2457), centre-anchored, 29x29 px on screen — see F24.
-// SEAM L1 (named, not invented away): the port's game::Lane has NO flag word,
-// so lane+0x23 & 3 has no port analogue. The MEASURED live value is used:
-// 50 of 58 lanes in the 56.sav sitting carry lane+0x23 == 0 (rec 0) and the
-// three viewer-admitted Icarus lanes are all rec 0 (F23), so the port renders
-// the rec-0 blue marker for every lane. When a lane flag word lands, index
-// with (flags & 3) — the selector law is cited above, its WRITER is seam G4.
+// SEAM L1 (tSYS2LANES-7 CLOSED): the port's game::Lane now carries the
+// flag word analogue (`connector` = lane+0x23 bit0, the group-pass
+// provenance bit; docs/re/_wip_tSYS2LANES6.md F3/F4). The selector value
+// lane+0x23 & 3 is MEASURED in 56.sav: {0: 50 lanes, 1: 8 lanes} — the 8
+// flagged connectors select REC 1, unflagged lanes REC 0 (F23). The rec-0
+// art fit is 664/664 (above); the rec-1 art itself is undrawn in the banked
+// captures (no visible flagged lane in the t338 field), so rec1 renders
+// whatever lanes.shp rec1 holds (F21 P1b: decodes exactly, 118x119).
 inline constexpr int kLaneShapeRecord = 0;
+inline constexpr int kLaneShapeRecordFlagged = 1;   // lane+0x23&3 == 1
 struct LaneDrop {
     Pt top{};           // stub point projected (lift kLaneStubCells)
     Pt foot{};          // its foot on the plane (z=0) projected
@@ -391,6 +394,11 @@ struct LaneDrop {
     // slot law — lane+0 == current star, so [lane+4] is the far one).
     int lane = -1;      // galaxy lane index
     int farStar = -1;   // the endpoint star the hover text names
+    // tSYS2LANES-7: the lane's connector flag (game::Lane::connector, the
+    // lane+0x23 bit0 analogue). Drives the 'Red Link' hover overwrite
+    // (0x1dd33/0x1dd45) and the lanes.shp record selector lane+0x23 & 3
+    // (0x1d612; live census 56.sav {0:50, 1:8} -> flagged lanes = rec 1).
+    bool connector = false;
 };
 std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
                                       int star, const SysFieldCam& fc);
