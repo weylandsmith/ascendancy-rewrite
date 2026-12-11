@@ -2896,6 +2896,78 @@ headN == n -> headN <= n with a measured floor of n-4, mean-degree identity
 2*(head+conn)/n; test_mapgen galaxy_invariants band 2.2.. -> 2.05..2.45
 (measured port mean 2.187). Suite 902/0.
 
+ tSYS2-LANES-10 2026-12-11 — THE GROUP/CONNECTOR PASS 0x2446c CLOSED AT
+ MEASUREMENT + PORTED: the redundant tail links tSYS2LANES-9 named as the
+ open seam are now REPRODUCED EDGE-FOR-EDGE AND IN CREATION ORDER on both
+ vendor maps. docs/re/_wip_tSYS2LANES10.md F1-F7, scripts/tSYS2LANES10_sim.py
+ (+ tSYS2LANES10_state.py, probe_tsys2lanes10_port.cpp).
+   THE LAW (F4, static 0x234a4/0x24018/0x241fc/0x2446c read end-to-end; F5,
+ measured): the caller 0x234a4 runs the group pass REPEATEDLY until the lane
+ graph is ONE COMPONENT. The loop counter is NOT a parameter: 0x30701+0x26d0
+ == 0x32dd1, so the group builder's memset at 0x2402f zeroes the group-count
+ WORD itself and 0x24070 incs it per flood root; the caller's `mov WORD
+ [ecx+0x32dd1],2` at 0x234cd only FORCES the first entry, and the test at
+ 0x234d6 re-reads the rebuilt count every iteration (the tSYS2LANES-10 first
+ reading of 0x32dcf>>16 as a pass counter was WRONG and is corrected in
+ _wip F1b/F4a). ONE PASS emits EXACTLY n_groups lanes (outer loop i =
+ 0..n_groups-1, create at 0x244dc..0x247dd unconditional) — NOT n_groups-1 —
+ which is mechanically WHY the tail contains cycle-closers: the adjacency
+ matrix game+0x32ddb is memset only by the head generator (0x23e1b) and never
+ inside the loop, so a later group in the SAME pass can close a cycle an
+ earlier group opened. Per group i: SOURCE = max-slack (cap[class]-deg) member
+ (0x24590/0x24597, best starts 0 so slack must be > 0, 0x2458a `jle` -> FIRST
+ member wins ties); HUB GROUP = argmin over j!=i of TRUNC(sqrt(|pos(SOURCE) -
+ centroid(j)|^2)) (0x245ff..0x24687, centroid = float32 sum in member order *
+ (1/count) at 0x240e5..0x2419b; hub distance uses the SOURCE MEMBER's
+ position, not group i's centroid); TARGET = argmin over the HUB group's
+ members in MEMBER ORDER of the same truncated distance to the source,
+ skipping already-adjacent (0x246e4) and ZERO-SLACK (0x2479c `je`) members,
+ first wins ties; create via the capped 0x21ad8 (refuses at cap either side,
+ 148-lane pool cap 0x2485f), flag lane+0x23 |= 1 (0x247f7). Groups =
+ components of the CURRENT graph, group index = flood discovery order over
+ star-index order, member order = DFS pre-order of 0x241fc over lane slots in
+ CREATION order. `[ecx+0x190]` is the hub group's MEMBER COUNT, not a
+ threshold (closes the _wip F1 open question).
+   MEASURED (scripts/tSYS2LANES10_sim.py replays the law on the vendor head
+ edges of both bank maps): campaign 49.sav tail 8/8 EXACT set AND creation
+ order (pass 1: 6 groups -> Oslo-Mukwonago, Vernunft-Buntrusol,
+ Smorgasbord-Zilker, Phoebe-Willy, Feculon-Sarsaparilla, Philadelphia-Shlupp
+ [2 of these 6 already close cycles]; pass 2: 2 groups -> Corncob-Millitrin,
+ Vernunft-Atropos [1 closer]); tutorial 48.sav tail 6/6 EXACT set AND order
+ (single pass of 6 groups; Sarsaparilla-Icarus the closer). The K=2/K=1 pass
+ counts are EMERGENT from the loop, not parameters. MUTATION BATTERY (F6):
+ breaking any of {hub-by-centroid, max-slack source, source-position hub
+ distance, zero-slack target skip, n_groups-per-pass, the repeat loop} breaks
+ reproduction on at least one map; the tie-break directions (target/hub
+ first-vs-last-wins), the 0x246e4 adjacency skip, and trunc-vs-round on the
+ TAIL metric have NO witness in these 14 edges — kept as transcription
+ fidelity, NOT citable as measured.
+   PORTED: rewrite/src/game/mapgen.cpp connector pass REPLACED — the merge-only
+ Kruskal completion is gone; the transcribed pass runs (groups in flood order,
+ members in DFS pre-order over creation-order slots, max-slack source,
+ centroid hub, nearest non-adjacent non-full hub member, capped create, loop
+ until one component; distance = float32-difference truncated 3-D,
+ distTrunc3f). Measured on the port over 200 seeds x 50 stars
+ (scripts/probe_tsys2lanes10_port.cpp): tail mean 6.54 (was 4.92 merge-only;
+ vendor maps 8 and 6), redundant tail edges mean 1.62 (vendor 3 and 1), mean
+ degree 2.252 (was 2.187; vendor 2.32/2.24), head mean 49.77 unchanged, 0
+ duplicate lanes, 0 disconnected galaxies. Pins:
+ tests/test_laneconn_tsys2lanes10.cpp
+ (lane_connector_tail_carries_cycle_closers_tsys2lanes10 — at least one seed's
+ tail MUST contain a cycle-closer, a merge-only implementation FAILS it:
+ mutation-verified by skipping cycle-closing edges -> seeds_with_closers == 0
+ -> FAIL, revert -> pass; plus tail >= headComps-1, cap law per star,
+ connectedness; lane_connector_pass_is_deterministic_tsys2lanes10);
+ test_laneconn_tsys2lanes7 check (2) RE-ANCHORED from the refuted merge-only
+ invariant to nConn >= headComps-1 (its own comment predicted this
+ re-anchoring). Suite 904/0.
+   RESIDUE (row stays OPEN): vendor exactness is TWO maps (14 tail edges) —
+ a third map with a different pass count K would be the next witness; the
+ tie-break clauses above are unmeasured; the group builder's assert paths
+ (no-slack group 0x245a4, no-hub 0x2469d, no-target 0x247c0, 100-member group
+ 0x2443c, 24-group cap 0x2440c) are release-logged no-ops never exercised on
+ the two maps, ported as `continue` guards.
+
 
 D44 ITEM 6 (row click blanks ALL right-rail button art) — **CONSOLE-HALF
 CLOSED AT MEASUREMENT + PORTED** tSYS2-ROWCLICK 2026-12-09; the row's

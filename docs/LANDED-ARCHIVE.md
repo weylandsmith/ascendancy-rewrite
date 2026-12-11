@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-10 (tSYS2LANES-9): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -70,6 +71,77 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-6 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 6:
+THE DESIGN SCREEN'S COST/STAT READOUT — the last unread half of the paint block
+tSHIPYARD-5 landed. The COST and the BUILD-TIME are CLOSED AT MEASUREMENT and
+PORTED with pins; the five STAT BARS are measured but NOT ported (named below);
+the bar X-origin is NAMED as a caller-locals seam. Zero capture.
+docs/re/_wip_tSHIPYARD6.md F1..F6.)
+  F1 THE STATIC STRING POOL IS extracted/ascend00/static.txt, CONFIRMING
+aicode.md 2h by measurement instead of by getter-address inference.
+scripts/tSHIPYARD6_pool.py replays the loader 0x218b4 (opened via resource
+0xa1f) and reproduces 190/190 of the save-bank's 0x10ba8 POINTER DELTAS
+(ptr[i+1]-ptr[i] == len(entry_i)+1), 116/116 of static.txt's own "// N" index
+comments, and count [0x12e0c]==191 exact. THE LOADER QUIRK THAT MATTERS: a
+record is QUOTED and MAY SPAN MULTIPLE FILE LINES (0x340e8 hands back one line
+and the loader keeps scanning to the closing quote), so a line-per-record parse
+disagrees on exactly the 4 multi-line strings — that was my parser's bug, not a
+pool mismatch. tSHIPYARD-5's "the readout's index space is not the one the
+0x21a20 table resolves" was WRONG: pool[0x1c]/[0x1d]/[0x87] are ordinary
+entries and DO compose.
+  F2 COST IS FULLY MEASURED (query 0x4a41c): cost = hull cost + SUM of the
+gizmo Industry column. Hull table {70,170,240,410} by class, ONE distinct value
+in all 4141 saves (scripts/tSHIPYARD6_cost.py); the gizmo term is row +0x46,
+which equals the Industry column of extracted/ascend00/gizmos.txt in 76/76 rows.
+The slot loop's bound 0x4a3ec `i < [rec+0x15a]` is EXCLUSIVE, so the phantom
+slot at index == cap contributes nothing.
+  F3 BUILD-TIME IS 0x47010(cost, IND, acc) — and the port ALREADY implemented
+it verbatim as statusDays, so the readout's day count was a WIRING gap, not a
+missing law. SUFFIX pool[0x87] " (%d Day%s)" pluralised by pool[0x1c] "" /
+pool[0x1d] "s" (cmp days,1 at 0x4ebb6). CORRECTION TO tSHIPYARD-5 F3/F5:
+0x4ebaf `cmp eax,0xffff / je 0x4ebe5` jumps to the NAME sprintf, so the 0xffff
+sentinel suppresses ONLY the suffix — the name line always paints.
+  F4 THE FIVE STAT BARS ARE SUMS, WRITTEN BY THE DESIGN RECALC 0x49acc: design
+record dwords +0/+4/+0x10/+0x20/+0x18 <- sums over the design's gizmos of gizmo
+row fields +0x52/+0x56/+0x5e/+0x62/+0x66 (gizmo base 0x7650c, stride 0x6a,
+OBJ1 0x82bb0). The paint block only READS the five dwords. NOT PORTED: the bar
+X-origin is unresolved (F6), so drawing them now would guess their position.
+  F5 THE READOUT'S FIRST %s IS THE PLAYER'S RACE NAME, indexed by the PLAYER'S
+OWN DIPLOMACY-ROW byte byte[0x12e17 + 0x1ee*r] into the 20-name DAT 0x74590 —
+tSHIPYARD-5's "that 494-per-race table is not a race permutation (values
+255/254/205)" was reading the WRONG TABLE. scripts/tSHIPYARD6_readout.py: 4141
+saves, 79 distinct (race,index) rows, ZERO indices outside 0..19. NOT PORTED:
+Campaign carries no species roster (campaign.cpp:2809), so the port has nothing
+to index; the readout draws name+suffix without the race prefix.
+  F6 THE BAR X-ORIGIN IS A CALLER LOCAL, NOT A DAT SCRATCH — CORRECTS
+tSHIPYARD-5 F5, which conflated two things. In repaint 0x4e6f8 the ONLY
+reference to [ebp+0xe] is 0x4ed24 `mov eax,[ebp+0xe]; add eax,0x27`; the frame
+base is `mov ebp,esp` + `sub esp,0xf4` + `sub ebp,0x82` (0x4e6fd/0x4e705), so
+[ebp+0xe] is the CALLER'S LOCALS and no save could ever have carried it. The
+DAT 0x6978 block tSHIPYARD-5 blamed is a different thing: 0x4eb46 `mov esi,
+0x6978; mov ecx,0xc; rep movsd` copies 50 bytes of TEXT-STYLE state to
+[ebp-0x3e], feeding the 0x2fb38 text drawer via 0x4ec51, and reads all-zero in
+saves because it is runtime state. SEAM TO WALK NEXT: repaint 0x4e6f8's CALLERS.
+  PORTED: kHullBuildCost/designBuildCost/designBuildSuffix in
+rewrite/src/ui/shipdesign.h, wired at the tSHIPYARD-5 seam in
+rewrite/src/ui/ui.cpp (the design line now reads `"Name" (N Days)`); CHANGELOG
+entry added. Pins rewrite/tests/test_designdays_tshipyard6.cpp, 4 tests;
+scripts/tSHIPYARD6_mutation.py MUTATION-CAUGHT 4/4 (corrupt a hull cost, force
+the plural, drop the module sum, make the 0xffff sentinel emit text — each
+fails the suite). Suite 885/0.
+  MUTATION-CHECK PITFALL WORTH KEEPING: my first mutation script reported a
+FALSE "SURVIVED" because the pattern "240, 410}" also occurs in the COMMENT
+above the table, so replace(...,1) edited prose and changed no behaviour. Pin
+mutation patterns must be the FULL declaration and must assert exactly one hit
+(baked into scripts/tSHIPYARD6_mutation.py's docstring).
+  NOVELTY LEDGER (so the next session does not re-tread): the pool GETTER law
+and 0x4a41c's STRUCTURE were already documented (aicode.md 2h, ships.md 18).
+NEW here: the pointer-delta + comment confirmation of the pool identity, the
+hull cost TABLE, the gizmo-Industry equivalence at 76/76, recalc 0x49acc as the
+writer of the five stat dwords, the race-name index resolution, and the F3/F6
+corrections to tSHIPYARD-5.
 
 LANDED tSHIPYARD-5 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 5:
 THE DESIGN RECORD — what the vendor PERSISTS per slot, what the design NAME

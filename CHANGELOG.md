@@ -4,6 +4,14 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-11
+- The lanes that bridge star clusters now connect the way the original
+  connects them: each isolated cluster reaches out, in cluster order, from its
+  star with the most spare lane capacity to the nearest star of the nearest
+  cluster, and this repeats until the whole map is one connected network — so
+  the finished map contains extra, redundant lanes that close loops, exactly
+  like the original's maps (previously the port added only the minimum set of
+  bridge lanes, leaving its maps noticeably sparser than the original).
 ## 2026-12-10
 - Star lanes are now laid out the way the original lays them out: each star
   system reaches out once, to its nearest neighbour that still has room for

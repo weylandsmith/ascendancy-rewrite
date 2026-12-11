@@ -3,6 +3,7 @@
 #include "game/mapgen.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 #include <numeric>
@@ -56,6 +57,15 @@ uint64_t dist2(const Star& a, const Star& b) {
 // map's head lanes; truncation reproduces 50/50 (and 50/50 on the tutorial).
 // z is included because the vendor reads the star's f32 triple at
 // star+0x8/0xc/0x10 (0x23f3b/0x23f44/0x23f4e); a 2-D metric scores 17/50.
+int distTrunc3f(const Star& a, const float c[3]) {
+    // The connector pass's metric (0x24707..0x24798): float32 differences
+    // against the group centroid, summed as doubles, sqrt, TRUNCATE.
+    const double dx = double(float(float(a.x) - c[0]));
+    const double dy = double(float(float(a.y) - c[1]));
+    const double dz = double(float(float(a.z) - c[2]));
+    return int(std::sqrt(dx * dx + dy * dy + dz * dz));
+}
+
 int distTrunc3(const Star& a, const Star& b) {
     const double dx = double(a.x) - double(b.x);
     const double dy = double(a.y) - double(b.y);
@@ -287,10 +297,9 @@ Galaxy MapGenerator::generate() const {
         ++deg[size_t(best)];                                     // 0x21b77/0x21b85
     }
 
-    //   Candidate list for the connector pass below (the port's Kruskal
-    //   analogue of the vendor group pass 0x2446c, whose own nearest-member
-    //   selection law is NOT yet measured — named seam, so it keeps the 2-D
-    //   squared distance it has always used rather than an unmeasured one).
+    //   Candidate list for the emergency fallback below (kept only to hold
+    //   Galaxy::connected() if the vendor pass could not finish; it must
+    //   never fire, and test_laneconn_tsys2lanes7 pins that).
     std::vector<std::pair<uint64_t, Lane>> cand;
     cand.reserve(g.stars.size() * g.stars.size());
     for (size_t i = 0; i < g.stars.size(); ++i)
@@ -302,62 +311,166 @@ Galaxy MapGenerator::generate() const {
         return x.second.b < y.second.b;
     });
 
-    //   (b) CONNECTORS (tSYS2LANES-7, cap law tSYS2LANES-8): Kruskal
-    //   completion in the same distance order. Each edge that merges two
-    //   components is appended LAST with connector = true (the vendor's
-    //   0x247f7 provenance bit); edges inside one component are NOT added
-    //   (the measured 0/N redundancy law). Guarantees Galaxy::connected().
-    //   THE CAP BINDS HERE TOO (tSYS2LANES-8 F5 — the tSYS2LANES-7 premise
-    //   "connectors bypass the cap" is REFUTED): the group pass 0x2446c
-    //   SELECTS bridge members by remaining slack cap-count (0x24558/0x24590)
-    //   and every creation still goes through the capped find-or-create
-    //   0x21ad8. If capping would leave the galaxy DISCONNECTED the vendor
-    //   asserts (0x245a4 0x2a428(0x614,0xc4a)) — it never happens on vendor
-    //   maps; the port mirrors that with a second uncapped pass that must
-    //   never fire (pinned by test_lane_class_cap_tsys2lanes8 over 40 seeds).
-    std::vector<int> uf(g.stars.size());
-    for (size_t i = 0; i < uf.size(); ++i) uf[i] = int(i);
-    std::function<int(int)> find = [&](int x) {
-        while (uf[x] != x) { uf[x] = uf[uf[x]]; x = uf[x]; }
-        return x;
-    };
+    //   (b) CONNECTORS — THE VENDOR GROUP PASS 0x2446c TRANSCRIBED
+    //   (tSYS2LANES-10, docs/re/_wip_tSYS2LANES10.md F4/F5). It reproduces
+    //   BOTH vendor maps' tail edge sets AND their creation order exactly:
+    //   campaign 8/8 (bank-play-20261111/49.sav) and tutorial 6/6
+    //   (bank-t273-tutorial645/48.sav) — including the cycle-closing extras
+    //   that made the old merge-only Kruskal tail provably short (tSYS2LANES-9
+    //   F3: campaign 5 merges + 3 redundant, tutorial 5 + 1).
+    //   CALLER LOOP 0x234a4: after the head generator, `WORD[game+0x32dd1] = 2`
+    //   (0x234cd) then LOOP { exit if the count <= 1; clear every star's owner
+    //   word; rebuild groups (0x24018, which MEMSETS the count word — 0x30701 +
+    //   0x26d0 == 0x32dd1 — and incs it once per flood root at 0x24070); run
+    //   ONE pass }. So the pass count is DATA, not a parameter: K = the number
+    //   of rebuilds until the lane graph is one component, and the `= 2` only
+    //   forces the first entry. MEASURED: campaign K=2 (6 groups -> 2 groups),
+    //   tutorial K=1 (6 groups -> 1) — scripts/tSYS2LANES10_sim.py.
+    //   ONE PASS emits EXACTLY n_groups lanes (outer loop i = 0..n-1 with the
+    //   create at 0x247dd unconditional), NOT n_groups-1: that extra lane is
+    //   why the vendor tail contains cycle-closers. The adjacency matrix
+    //   game+0x32ddb is memset only by the head generator (0x23e1b) and never
+    //   inside the loop, so a later group in the SAME pass can close a cycle an
+    //   earlier group just opened.
+    //   PER GROUP i (0x244dc..0x24823):
+    //     SOURCE  = the member of group i with MAXIMUM SLACK cap(class)-deg
+    //               (0x24590/0x24597), strictly greater than the running best
+    //               which starts at 0 (0x2458a `jle`) so the FIRST member wins
+    //               ties; a group with no slack asserts 0x245a4.
+    //     HUB     = argmin over groups j != i of TRUNC(sqrt(|pos(src) -
+    //               centroid(j)|^2)) (0x245ff..0x24687), ties -> lowest group
+    //               index. Centroid = float32 sum in MEMBER order * (1/count)
+    //               (0x240e5..0x2419b). NOTE the hub GROUP is chosen by
+    //               distance to a CENTROID while the target below is chosen by
+    //               distance to a MEMBER: two different metrics in one pass.
+    //     TARGET  = argmin over the HUB GROUP's members m (in member order) of
+    //               TRUNC(sqrt(|pos(src)-pos(m)|^2)), skipping m with an
+    //               existing lane (0x246e4 ADJ) or with slack EXACTLY ZERO
+    //               (0x2479c `je`), ties -> first member (0x247a4 `jge`).
+    //     CREATE  via 0x21ad8: refuses if either endpoint is at cap (0x21b36/
+    //               0x21b4d) or the 148-lane pool is full (0x2485f); sets the
+    //               adjacency matrix both ways and INCs both degrees, and the
+    //               caller flags the lane lane+0x23 |= 1 (0x247f7) — the
+    //               connector bit the colour law 0x29c81 reads.
+    //   GROUPS: components of the CURRENT lane graph, group index = flood
+    //   discovery order over star-index order (0x2404b..0x2407f), member order
+    //   = the DFS PRE-ORDER of 0x241fc walking each star's lane slots in
+    //   CREATION order (0x2423a..0x2426c). Member order is load-bearing: it is
+    //   the tie-break for both selections.
+    std::vector<std::vector<int>> incident(g.stars.size());
     for (const auto& e : edges) {
-        const int ra = find(e.a), rb = find(e.b);
-        if (ra != rb) uf[ra] = rb;
+        incident[size_t(e.a)].push_back(e.b);
+        incident[size_t(e.b)].push_back(e.a);
     }
-    int comps = 0;
-    for (size_t i = 0; i < uf.size(); ++i)
-        if (find(int(i)) == int(i)) ++comps;
-    for (const auto& c : cand) {
-        if (comps <= 1) break;
-        const Lane& l = c.second;
-        const int ra = find(l.a), rb = find(l.b);
-        if (ra == rb) continue;          // already connected: never added
-        if (deg[l.a] >= laneClassCap(g.stars[l.a].type)) continue;  // 0x24590 slack
-        if (deg[l.b] >= laneClassCap(g.stars[l.b].type)) continue;  // 0x21b36 refuse
-        uf[ra] = rb;
-        --comps;
-        ++deg[l.a];
-        ++deg[l.b];
-        Lane conn = l;
-        conn.connector = true;
-        edges.push_back(conn);
+    auto groupsInVendorOrder = [&]() {
+        // 0x24018 + 0x241fc. Members are appended on FIRST visit (0x24400 is
+        // called at flood entry), neighbours in lane-slot == creation order.
+        std::vector<std::vector<int>> groups;
+        std::vector<char> owned(g.stars.size(), 0);
+        for (size_t s = 0; s < g.stars.size(); ++s) {
+            if (owned[s]) continue;
+            groups.emplace_back();
+            const int gi = int(groups.size()) - 1;
+            owned[s] = 1;
+            std::vector<int> stack{int(s)};
+            while (!stack.empty()) {
+                const int v = stack.back();
+                stack.pop_back();
+                groups[size_t(gi)].push_back(v);
+                // Recursion order matters: push in reverse so the DFS visits
+                // slot 0's neighbour first, exactly as the vendor's slot loop.
+                for (size_t k = incident[size_t(v)].size(); k-- > 0;) {
+                    const int w = incident[size_t(v)][k];
+                    if (!owned[size_t(w)]) { owned[size_t(w)] = 1; stack.push_back(w); }
+                }
+            }
+        }
+        return groups;
+    };
+    auto centroidOf = [&](const std::vector<int>& grp) {
+        // 0x240e5..0x2419b: float32 accumulate in member order, then * (1/n)
+        // (0x2413a fild / 0x24140 fld1 / 0x24142 fdivrp = the REVERSE divide).
+        std::array<float, 3> c{0.f, 0.f, 0.f};
+        for (int m : grp) {
+            c[0] += float(g.stars[size_t(m)].x);
+            c[1] += float(g.stars[size_t(m)].y);
+            c[2] += float(g.stars[size_t(m)].z);
+        }
+        const float inv = 1.0f / float(grp.size());
+        c[0] *= inv; c[1] *= inv; c[2] *= inv;
+        return c;
+    };
+    int passes = 0;
+    for (std::vector<std::vector<int>> groups = groupsInVendorOrder();
+         groups.size() > 1; groups = groupsInVendorOrder()) {
+        const int ng = int(groups.size());
+        for (int i = 0; i < ng; ++i) {                    // 0x244dc
+            const std::vector<int>& grp = groups[size_t(i)];
+            int bestSlack = 0, src = -1;                  // 0x24525/0x24532
+            for (int m : grp) {
+                const int slack = laneClassCap(g.stars[size_t(m)].type) - deg[size_t(m)];
+                if (slack > bestSlack) { bestSlack = slack; src = m; }   // 0x2458a jle
+            }
+            if (src < 0) continue;                        // 0x245a4 assert site
+            int hub = -1, hubD = 99999;                   // 0x2451d/0x245d2
+            for (int j = 0; j < ng; ++j) {
+                if (j == i) continue;                     // 0x245d7
+                const auto c = centroidOf(groups[size_t(j)]);
+                const int d = distTrunc3f(g.stars[size_t(src)], c.data());
+                if (d < hubD) { hubD = d; hub = j; }      // 0x24683 jge
+            }
+            if (hub < 0) continue;                        // 0x2469d assert site
+            int tgt = -1, tgtD = 99999;                   // 0x24521/0x246b2
+            for (int m : groups[size_t(hub)]) {
+                if (adj[size_t(src)][size_t(m)]) continue;             // 0x246e4
+                if (laneClassCap(g.stars[size_t(m)].type) - deg[size_t(m)] == 0)
+                    continue;                                            // 0x2479c
+                const int d = distTrunc3(g.stars[size_t(src)], g.stars[size_t(m)]);
+                if (d < tgtD) { tgtD = d; tgt = m; }                     // 0x247a4
+            }
+            if (tgt < 0) continue;                        // 0x247c0 assert site
+            if (deg[size_t(src)] >= laneClassCap(g.stars[size_t(src)].type))
+                continue;                                 // 0x21b36 refuse
+            if (deg[size_t(tgt)] >= laneClassCap(g.stars[size_t(tgt)].type))
+                continue;                                 // 0x21b4d refuse
+            if (edges.size() >= 148) continue;            // 0x2485f pool full
+            adj[size_t(src)][size_t(tgt)] = adj[size_t(tgt)][size_t(src)] = true;  // 0x248db/0x24902
+            incident[size_t(src)].push_back(tgt);
+            incident[size_t(tgt)].push_back(src);
+            ++deg[size_t(src)];
+            ++deg[size_t(tgt)];
+            Lane conn{src, tgt};
+            conn.connector = true;                        // 0x247f7 lane+0x23 |= 1
+            edges.push_back(conn);
+        }
+        if (++passes >= int(g.stars.size())) break;       // cannot happen; no infinite loop
     }
-    // Vendor assert analogue: the capped pass must already have connected
-    // the map. Fallback keeps the connected() invariant at all costs (the
-    // vendor would assert instead); the test pins that it never fires.
-    for (const auto& c : cand) {
-        if (comps <= 1) break;
-        const Lane& l = c.second;
-        const int ra = find(l.a), rb = find(l.b);
-        if (ra == rb) continue;
-        uf[ra] = rb;
-        --comps;
-        ++deg[l.a];
-        ++deg[l.b];
-        Lane conn = l;
-        conn.connector = true;
-        edges.push_back(conn);
+    // The vendor guarantees one component only as far as its asserts go; the
+    // port holds the connected() invariant unconditionally.
+    {
+        std::vector<int> uf(g.stars.size());
+        for (size_t i = 0; i < uf.size(); ++i) uf[i] = int(i);
+        std::function<int(int)> find = [&](int x) {
+            while (uf[x] != x) { uf[x] = uf[uf[x]]; x = uf[x]; }
+            return x;
+        };
+        for (const auto& e : edges) {
+            const int ra = find(e.a), rb = find(e.b);
+            if (ra != rb) uf[ra] = rb;
+        }
+        int comps = 0;
+        for (size_t i = 0; i < uf.size(); ++i) if (find(int(i)) == int(i)) ++comps;
+        for (const auto& c : cand) {                      // NEVER EXPECTED to fire
+            if (comps <= 1) break;
+            const Lane& l = c.second;
+            const int ra = find(l.a), rb = find(l.b);
+            if (ra == rb) continue;
+            uf[ra] = rb;
+            --comps;
+            Lane conn = l;
+            conn.connector = true;
+            edges.push_back(conn);
+        }
     }
 
     // tSYS2LANES-7: NO final sort. The vendor appends generator lanes first

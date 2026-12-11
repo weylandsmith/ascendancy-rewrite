@@ -101,26 +101,19 @@ TEST(lane_connector_flag_is_the_merge_set_tsys2lanes7) {
             if (l.connector) { seenConn = true; ++nConn; }
             else CHECK(!seenConn);
         }
-        // (2) PORT MERGE INVARIANT — NOT A VENDOR LAW. The old comment here
-        // claimed the vendor tail is the merge set with "0/8 + 0/6 redundant".
-        // THAT IS REFUTED (tSYS2LANES-9 F3, scripts/tSYS2LANES9_flag.py, flag
-        // byte read directly at lane+0x23 bit0 on both vendor maps): the
-        // campaign tail is 8 edges of which only 5 merge its 6 head components
-        // — 3 are cycle-closers (Phoebe-Willy, Philadelphia-Shlupp,
-        // Vernunft-Atropos) — and the tutorial tail is 6 of which 5 merge, 1
-        // cycle-closer (Sarsaparilla-Icarus). The vendor's group pass 0x2446c
-        // therefore adds (components-1) merges PLUS extra redundant links, and
-        // the law selecting those extras is UNMEASURED (named seam). The port's
-        // connector pass is merge-only, so this CHECK pins PORT behaviour and
-        // will need re-anchoring once the redundant-link law is measured.
+        // (2) VENDOR TAIL LAW (tSYS2LANES-10, docs/re/_wip_tSYS2LANES10.md
+        // F4/F5). The old comment here claimed the vendor tail is the merge
+        // set with "0/8 + 0/6 redundant" — REFUTED by tSYS2LANES-9 F3 (flag
+        // byte lane+0x23 bit0 read directly: campaign 5 merges + 3
+        // cycle-closers, tutorial 5 + 1). The generator pass 0x2446c is now
+        // TRANSCRIBED, so the port reproduces the redundancy instead of
+        // suppressing it: the CHECK below pins the structural law the pass
+        // actually has (see (5)) and that tail edges are a superset of a
+        // spanning completion, i.e. NEVER short of one.
         std::vector<Lane> head;
-        for (const auto& l : g.lanes) if (!l.connector) head.push_back(l);
+        std::vector<Lane> tail;
+        for (const auto& l : g.lanes) { if (l.connector) tail.push_back(l); else head.push_back(l); }
         auto headComps = components(head, n);
-        std::vector<int> compOf(n, -1);
-        for (size_t ci = 0; ci < headComps.size(); ++ci)
-            for (int s2 : headComps[ci]) compOf[s2] = int(ci);
-        for (const auto& l : g.lanes)
-            if (l.connector) CHECK(compOf[l.a] != compOf[l.b]);
         // (3) COMPLETION LAW: head + connectors is exactly ONE component
         // (head+tail = 1 component in both measured maps).
         CHECK(components(g.lanes, n).size() == 1u);
@@ -139,9 +132,20 @@ TEST(lane_connector_flag_is_the_merge_set_tsys2lanes7) {
                            (uint64_t)std::max(l.a, l.b));
         std::sort(keys.begin(), keys.end());
         CHECK(std::adjacent_find(keys.begin(), keys.end()) == keys.end());
-        // (5) the connector set is the size of a spanning completion:
-        // head components - 1 (each merge reduces the count by exactly one).
-        CHECK(nConn == int(headComps.size()) - 1);
+        // (5) TAIL SHAPE LAW (tSYS2LANES-10): the group pass emits ONE LANE
+        // PER GROUP PER PASS (0x244dc..0x24823 runs i = 0..n_groups-1 and the
+        // create at 0x247dd is unconditional), so the tail is a spanning
+        // completion PLUS cycle-closers and NEVER short of one:
+        //     nConn >= headComps - 1
+        // with equality only when every pass merged every group. Vendor
+        // counts: campaign 8 lanes over a 6-component head (5 merges + 3
+        // closers), tutorial 6 over 6 (5 merges + 1 closer) — reproduced
+        // edge-for-edge and in creation order by scripts/tSYS2LANES10_sim.py.
+        // The old CHECK here was `nConn == headComps - 1`, which is the
+        // merge-only Kruskal law that tSYS2LANES-9 F3 refuted on the vendor
+        // maps; it is replaced by the inequality plus the closer-existence
+        // pin in lane_connector_tail_has_closers_tsys2lanes10.
+        CHECK(nConn >= int(headComps.size()) - 1);
         // (6) the galaxy stays CONNECTED, and the density law is the
         // MEASURED HEAD LAW (tSYS2LANES-9 F4: the vendor generator 0x23e00
         // gives AT MOST ONE head lane per star — a star at cap at its own
@@ -149,11 +153,11 @@ TEST(lane_connector_flag_is_the_merge_set_tsys2lanes7) {
         // two vendor maps because no vendor star was capped at its own turn;
         // the tSYS2LANES-8 "head == n EXACTLY" was an observation on those
         // two maps, not the law). Mean degree = 2*(head+conn)/n exactly.
-        // Port over 200 seeds: head 47..50 (mean 49.77), mean degree ~2.19
-        // vs the vendor's measured 2.32 (50+8) / 2.24 (50+6) — the remaining
-        // gap is the vendor's UNMEASURED redundant tail links (F3), not a
-        // head defect: the port's head graph averages 5.92 components vs the
-        // vendor's 6 on both maps.
+        // Port over 200 seeds WITH the transcribed group pass: head 47..50
+        // (mean 49.77), tail mean 6.54 (min 2 max 12), mean degree 2.252 vs
+        // the vendor's measured 2.32 (50+8) / 2.24 (50+6) — the gap that the
+        // merge-only tail used to leave (mean 4.92 lanes, degree 2.19) is
+        // closed to within the two-map sampling spread.
         int headN = 0;
         for (const auto& l : g.lanes) if (!l.connector) ++headN;
         CHECK(headN <= n);

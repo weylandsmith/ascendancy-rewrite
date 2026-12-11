@@ -237,61 +237,58 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tSYS2LANES-10 — THE GROUP/CONNECTOR PASS 0x2446c: WHICH EXTRA LINKS, AND
- HOW MANY. Ordering rationale: tSYS2LANES-9 CLOSED the head generator and, in
- doing so, MEASURED the exact residual this row is about — the vendor tail is
- NOT a pure spanning completion (campaign 8 tail edges = 5 merges + 3
- REDUNDANT cycle-closers; tutorial 6 = 5 merges + 1), so the port's merge-only
- Kruskal tail is now known to be short by a MEASURED number on both maps. It
- is the only unblocked offline row left (everything else is BLOCKED-ON-USER
- D40/D41, a rig capture, or a future save bank), it reuses every law and
- script just banked, and it is static disasm + the same two bank maps, no
- capture.
+ NEXT tSYS2LANES-11 — WITNESS THE CONNECTOR PASS'S UNMEASURED CLAUSES ACROSS
+ THE 643-SAVE BANK (offline, no capture). Ordering rationale: tSYS2LANES-10
+ CLOSED the group/connector pass 0x2446c on the TWO bank maps (tail reproduced
+ edge-for-edge AND in creation order, campaign 8/8 + tutorial 6/6) and ported
+ it, but its own mutation battery (docs/re/_wip_tSYS2LANES10.md F6) measured
+ that 5 of 10 law variants break on those 14 edges while FOUR clauses have NO
+ witness at all there: target tie first-vs-last-wins, hub-group tie
+ first-vs-last-wins, the 0x246e4 already-adjacent skip, and trunc-vs-round on
+ the TAIL metric. 14 edges is too few to discriminate them; the save bank
+ tSYS2LANES-8 measured (643 saves, scripts/tSYS2LANES8_measure3.py walks every
+ bank dir) is already on disk and each save carries a lane graph plus the
+ lane+0x23 flag byte, so this is the only unbounded-witness route left that
+ needs no capture. Everything else in the queue is BLOCKED-ON-USER/RIG or a
+ future save bank.
    DO THIS, IN ORDER:
-   (1) READ 0x2446c end-to-end (work/r331_disasm.txt lines ~17842-18110; grep
-       -n -A40, never whole-read). Known anchors from tSYS2LANES-8/9: the
-       per-group member loop 0x24544..0x245a2 selects a bridge member by
-       REMAINING SLACK (ebp = WORD[class*2+0x63c4]>>16 = cap; 0x24573
-       remaining = cap - count; 0x2458a skip if remaining <= [esp+0x66]>>16;
-       0x24590 bx = cap[class] - [member+0x44]); no-slack group asserts
-       0x2a428(0x614,0xc4a) at 0x245a4. The cross-group walk is 0x245b9..
-       0x24697 (jl 0x245d2 loop). THE SECOND, REDUNDANT-LINK PASS IS
-       0x246be..0x247f7: 0x246e4 tests the adjacency matrix BYTE
-       [game+0x32ddb] (so it SKIPS already-adjacent pairs, same matrix the
-       generator uses), 0x24774 calls 0x76da0 (sqrt) and 0x24785 calls 0x76e08
-       (frndint RC=11 TRUNCATE — the SAME rounding helper tSYS2LANES-9 proved
-       truncates, so reuse that finding, do not re-derive it), 0x247a4
-       cmp/jge is the distance comparison, 0x247b3 cmp bx,[ecx+0x190] is a
-       second threshold, 0x247dd calls find-or-create 0x21ad8 and 0x247f7 sets
-       the connector flag or BYTE[lane+0x23],1. Establish: what [ecx+0x190]
-       is (a per-game threshold? read it from banked saves), what the loop
-       bound at 0x246be is (how many extra links per group), and whether the
-       extra-link count is a function of group size, slack, or a constant.
-   (2) MEASURE against the same two maps with scripts/tSYS2LANES9_flag.py as
-       the harness (it already reports merges vs redundant tail edges per
-       map): target = campaign 5 merges + 3 redundant (Phoebe-Willy,
-       Philadelphia-Shlupp, Vernunft-Atropos), tutorial 5 merges + 1
-       (Sarsaparilla-Icarus). Reuse tSYS2LANES9_sim.py's read_map/CAP/key law.
-       A candidate law must reproduce WHICH extras, not just how many.
-   (3) PORT ONLY IF the law reproduces both maps' tail sets exactly. Then the
-       port's connector pass (mapgen.cpp, the Kruskal block) gains the extra
-       links, the connector-count gap closes (port mean 4.92 over 200 seeds vs
-       the vendor's 8/6), and mean degree rises toward the vendor's 2.32/2.24.
-       Re-pin test_laneconn_tsys2lanes7 check (2) (currently relabelled a
-       PORT-ONLY invariant because the vendor tail is NOT merge-only — that
-       relabelling is this row's reason to exist) and the headN/mean bands in
-       test_mapgen. If the law does NOT reproduce from two maps, write the
-       honest negative into docs/re/_wip_tSYS2LANES10.md, keep the port's
-       merge-only tail as the named seam, and close the row CLOSED-INELIGIBLE.
-   DO NOT: re-derive tSYS2LANES-5/6/7/8/9 (reuse _wip_tSYS2LANES{5,6,7,8,9}.md
-       — in particular the TRUNCATION law and the head loop are DONE, and the
-       head law is head <= n_stars NOT head == n_stars); re-open the cap table
-       (CLOSED tSYS2LANES-8, 643 saves); fund a capture; chase seam G2 (needs
-       a rig capture) or msg-0x326 (live-RAM, D41 class).
+   (1) COUNT DISTINCT MAPS FIRST (cheap, and it gates the whole task). Walk
+       work/r1/bank-*/ and work/r1/r1sav-*/, read each save's star table, and
+       hash the (x,y,z,class) tuple per save. If the bank holds fewer than ~10
+       DISTINCT star layouts (i.e. it is one campaign saved 643 times), the
+       witness is NOT independent: write that honest negative into
+       docs/re/_wip_tSYS2LANES11.md, keep the OQ row OPEN with the named
+       residue, pick the next unblocked queue row instead, and STOP — do not
+       spend the iteration replaying one map 643 times.
+   (2) SPLIT head vs tail per save from the flag byte lane+0x23 bit 1 (the
+       connector pass sets it at 0x247f7; reader law is in
+       scripts/tSYS2LANES9_flag.py, head/tail law in _wip_tSYS2LANES9.md).
+       Reuse scripts/tSYS2LANES10_sim.py's read_map + pass replay verbatim —
+       do NOT re-derive the head pass (tSYS2LANES-9 CLOSED) or the cap table
+       (tSYS2LANES-8 CLOSED).
+   (3) REPLAY the pass on the save's HEAD edges and compare the produced tail
+       against the save's ACTUAL tail as a set AND in creation order. Report N
+       saves replayed, exact-match count, and a mismatch SIGNATURE per failing
+       save (which edge differs, whether it is a tie case, whether a
+       mid-game player-built/destroyed lane is in the set). Saves whose lane
+       graph the PLAYER edited in-game will legitimately mismatch — classify
+       them, do not bend the law to fit one such save.
+   (4) MUTATION BATTERY over the whole bank for the four unmeasured clauses
+       (target tie first-vs-last, hub tie first-vs-last, 0x246e4 adjacency
+       skip, trunc vs round on the tail metric). A clause is MEASURED only if
+       flipping it breaks at least one save; if no save discriminates it, say
+       so and keep it labelled transcription fidelity, NOT measured.
+   (5) Report the pass-count K distribution and the redundant-tail-edge count
+       distribution the bank shows vs what the loop predicts. A K or redundant
+       count the law cannot produce is a real REFUTATION — write it into
+       _wip_tSYS2LANES11.md and keep the row OPEN.
+   DO NOT: re-derive tSYS2LANES-5/6/7/8/9/10 (reuse the _wip files; the head
+       loop, cap table, truncation law and pass shape are DONE); fund a
+       capture; touch game/; run a second long-running capture.
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tSYS2LANES-10` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tSYS2LANES-11` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -320,7 +317,27 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
     galactic origin (r1-savestate law), the system-view planet placement is
     unresolved (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6); needs a
     system-view-open save bank — SAME blocker as (1).
-CLOSED — DO NOT RE-RUN: tSYS2LANES-9 (head generator CLOSED AT MEASUREMENT +
+CLOSED — DO NOT RE-RUN: tSYS2LANES-10 (group/connector pass 0x2446c CLOSED AT
+MEASUREMENT + PORTED — LANDED block at TOP + docs/re/_wip_tSYS2LANES10.md
+F1-F7: the caller 0x234a4 re-runs the pass until ONE component and the loop
+counter is the group-count WORD itself (0x30701+0x26d0==0x32dd1, memset by the
+builder at 0x2402f; the caller's =2 at 0x234cd only forces entry — the
+'0x32dcf>>16 pass counter' reading is REFUTED); ONE pass emits n_groups lanes
+including i=0 so the tail MUST carry cycle-closers (adjacency matrix
+game+0x32ddb is memset only by the head generator); source = max-slack member
+0x24590, hub group = argmin trunc(sqrt(|pos(source)-centroid(j)|^2)) 0x245ff,
+target = nearest non-adjacent non-zero-slack hub member in member order
+0x246e4/0x2479c, [ecx+0x190] = the hub group's MEMBER COUNT (not a threshold);
+scripts/tSYS2LANES10_sim.py reproduces BOTH vendor tails edge-for-edge AND in
+creation order (campaign 8/8 over 2 passes, tutorial 6/6 over 1, K emergent);
+mutation battery 5/10 variants break reproduction, 4 clauses UNWITNESSED on 14
+edges -> tSYS2LANES-11; port replaces the merge-only Kruskal tail (tail mean
+4.92->6.54, mean degree 2.187->2.252, 0 dup lanes, 0 disconnected, 200 seeds),
+pins lane_connector_tail_carries_cycle_closers_tsys2lanes10 (mutation-verified:
+skip cycle-closers -> 0 closers -> FAIL) +
+lane_connector_pass_is_deterministic_tsys2lanes10, tsys2lanes7 check (2)
+re-anchored off the refuted merge-only invariant, suite 904/0);
+tSYS2LANES-9 (head generator CLOSED AT MEASUREMENT +
 PORTED — LANDED block + docs/re/_wip_tSYS2LANES9.md F1-F4: 0x23e00 called once
 from 0x234a4 = one global nearest-neighbour pass NOT a distance-sorted MST,
 acceptance metric is TRUNCATED 3D distance (x87 cw 0x1f RC=11, helper 0x76e0a)
@@ -377,6 +394,80 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2LANES-10 2026-12-11 (SEAM CLOSED + PORTED — THE VENDOR'S LANE
+TAIL IS NOT A SPANNING TREE: THE GROUP/CONNECTOR PASS 0x2446c RUNS REPEATEDLY
+AND EMITS ONE LANE PER GROUP, WHICH IS WHY REDUNDANT CYCLE-CLOSING LANES ARE
+MEASURED IN THE ORIGINAL'S MAPS):
+(1) THE LOOP COUNTER IS THE GROUP COUNT ITSELF, NOT A PARAMETER. Caller
+0x234a4 re-runs the group pass until the lane graph is ONE component. The
+builder's memset at 0x2402f zeroes the group-count WORD because
+0x30701+0x26d0 == 0x32dd1, and 0x24070 increments it once per flood root; the
+caller's `mov WORD [ecx+0x32dd1],2` at 0x234cd merely FORCES the first entry,
+and the loop test at 0x234d6 re-reads the rebuilt count every iteration. The
+tSYS2LANES-10 first reading of 0x32dcf>>16 as a fixed pass counter is REFUTED
+(_wip F1b/F4a). K=2 on the campaign map and K=1 on the tutorial map are
+EMERGENT, not parameters.
+(2) ONE PASS EMITS EXACTLY n_groups LANES, INCLUDING i=0 (outer loop
+0x244dc..0x247dd, the create at 0x247dd is unconditional), NOT n_groups-1.
+Combined with the adjacency matrix game+0x32ddb being memset ONLY by the head
+generator (0x23e1b) and never inside the loop, a later group in the SAME pass
+can close a cycle an earlier group opened — the mechanical reason the vendor
+tail carries the redundant edges tSYS2LANES-9 measured (campaign 8 = 5 merges
++ 3 closers, tutorial 6 = 5 + 1).
+(3) PER-GROUP LAW. SOURCE = max-slack member (0x24590/0x24597, slack =
+cap[class] - [member+0x44], best starts 0 so slack must be > 0, 0x2458a `jle`
+=> FIRST member wins a tie). HUB GROUP = argmin over j != i of
+TRUNC(sqrt(|pos(SOURCE) - centroid(j)|^2)) (0x245ff..0x24687) — the centroid
+is a float32 sum in member order times (1/count) at 0x240e5..0x2419b, and the
+hub distance uses the SOURCE MEMBER's position, not group i's centroid.
+TARGET = argmin over the hub group's members in MEMBER ORDER of the same
+truncated distance to the source, skipping already-adjacent (0x246e4) and
+ZERO-SLACK (0x2479c `je`) members, first wins ties. Create via the capped
+0x21ad8 (refuses at cap on either side; 148-lane pool cap at 0x2485f), then
+flag lane+0x23 |= 1 (0x247f7). `[ecx+0x190]` is the hub group's MEMBER COUNT,
+not a threshold — closes the _wip F1 open question. Groups = components of the
+CURRENT graph, group index = flood discovery order over star-index order,
+member order = DFS pre-order of 0x241fc over lane slots in CREATION order.
+(4) MEASURED, NOT PLAUSIBLE (scripts/tSYS2LANES10_sim.py replays the law on
+the vendor HEAD edges of both bank maps): campaign 49.sav tail 8/8 EXACT set
+AND creation order (pass 1: 6 groups -> Oslo-Mukwonago, Vernunft-Buntrusol,
+Smorgasbord-Zilker, Phoebe-Willy, Feculon-Sarsaparilla, Philadelphia-Shlupp,
+two of which already close cycles; pass 2: 2 groups -> Corncob-Millitrin,
+Vernunft-Atropos); tutorial 48.sav tail 6/6 EXACT set AND order (one pass of 6
+groups, Sarsaparilla-Icarus the closer). MUTATION BATTERY (_wip F6): breaking
+hub-by-centroid, max-slack source, source-position hub distance, the
+zero-slack target skip, n-groups-per-pass, or the repeat loop breaks
+reproduction on at least one map. UNWITNESSED on these 14 edges (kept as
+transcription fidelity, NOT citable as measured): target tie direction, hub
+tie direction, the 0x246e4 adjacency skip, trunc-vs-round on the tail metric —
+handed to tSYS2LANES-11.
+(5) PORTED. rewrite/src/game/mapgen.cpp's merge-only Kruskal completion is
+GONE; the transcribed pass runs instead (groups in flood order, members in DFS
+pre-order over creation-order slots, max-slack source, centroid hub, nearest
+non-adjacent non-full hub member, capped create, repeat until one component;
+distance = float32-difference truncated 3-D via the new distTrunc3f). Measured
+over 200 seeds x 50 stars (scripts/probe_tsys2lanes10_port.cpp): tail mean
+6.54 (was 4.92 merge-only; vendor maps 8 and 6), redundant tail edges mean
+1.62 (vendor 3 and 1), mean degree 2.252 (was 2.187; vendor 2.32/2.24), head
+mean 49.77 unchanged, 0 duplicate lanes, 0 disconnected galaxies. Pins:
+tests/test_laneconn_tsys2lanes10.cpp —
+lane_connector_tail_carries_cycle_closers_tsys2lanes10 (some seed's tail MUST
+contain a cycle-closer; a merge-only implementation FAILS it — verified by
+mutating the port to skip cycle-closing edges: closers drop to 0, test FAILS;
+revert -> pass) and lane_connector_pass_is_deterministic_tsys2lanes10;
+test_laneconn_tsys2lanes7 check (2) re-anchored from the refuted merge-only
+invariant to nConn >= headComps-1. Suite 904/0.
+RESIDUE (row stays OPEN): vendor exactness is TWO maps / 14 tail edges; the
+four tie-break and rounding clauses above are unwitnessed; the group builder's
+assert paths (no-slack group 0x245a4, no hub 0x2469d, no target 0x247c0,
+100-member group 0x2443c, 24-group cap 0x2440c) are release-logged no-ops
+never exercised on the two maps, ported as `continue` guards.
 
 LANDED tSYS2LANES-9 2026-12-10 (SEAM CLOSED + PORTED — THE VENDOR HEAD
 GENERATOR IS TRUNCATED-DISTANCE NEAREST-NEIGHBOUR, NOT A DISTANCE-SORTED MST,
@@ -794,73 +885,3 @@ rowTop 87->89 and left-align both CAUGHT (9 and 7 failures). CHANGELOG 2026-12-1
   NAMED RESIDUES (stay open): hull-grid PER-SLOT icon + ghost sprite law
 (same fetch idiom 0x4e84e — start there), the bar's positive witness, arg1's
 race-name roster, the campaign writer (D40).
-
-LANDED tSHIPYARD-6 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 6:
-THE DESIGN SCREEN'S COST/STAT READOUT — the last unread half of the paint block
-tSHIPYARD-5 landed. The COST and the BUILD-TIME are CLOSED AT MEASUREMENT and
-PORTED with pins; the five STAT BARS are measured but NOT ported (named below);
-the bar X-origin is NAMED as a caller-locals seam. Zero capture.
-docs/re/_wip_tSHIPYARD6.md F1..F6.)
-  F1 THE STATIC STRING POOL IS extracted/ascend00/static.txt, CONFIRMING
-aicode.md 2h by measurement instead of by getter-address inference.
-scripts/tSHIPYARD6_pool.py replays the loader 0x218b4 (opened via resource
-0xa1f) and reproduces 190/190 of the save-bank's 0x10ba8 POINTER DELTAS
-(ptr[i+1]-ptr[i] == len(entry_i)+1), 116/116 of static.txt's own "// N" index
-comments, and count [0x12e0c]==191 exact. THE LOADER QUIRK THAT MATTERS: a
-record is QUOTED and MAY SPAN MULTIPLE FILE LINES (0x340e8 hands back one line
-and the loader keeps scanning to the closing quote), so a line-per-record parse
-disagrees on exactly the 4 multi-line strings — that was my parser's bug, not a
-pool mismatch. tSHIPYARD-5's "the readout's index space is not the one the
-0x21a20 table resolves" was WRONG: pool[0x1c]/[0x1d]/[0x87] are ordinary
-entries and DO compose.
-  F2 COST IS FULLY MEASURED (query 0x4a41c): cost = hull cost + SUM of the
-gizmo Industry column. Hull table {70,170,240,410} by class, ONE distinct value
-in all 4141 saves (scripts/tSHIPYARD6_cost.py); the gizmo term is row +0x46,
-which equals the Industry column of extracted/ascend00/gizmos.txt in 76/76 rows.
-The slot loop's bound 0x4a3ec `i < [rec+0x15a]` is EXCLUSIVE, so the phantom
-slot at index == cap contributes nothing.
-  F3 BUILD-TIME IS 0x47010(cost, IND, acc) — and the port ALREADY implemented
-it verbatim as statusDays, so the readout's day count was a WIRING gap, not a
-missing law. SUFFIX pool[0x87] " (%d Day%s)" pluralised by pool[0x1c] "" /
-pool[0x1d] "s" (cmp days,1 at 0x4ebb6). CORRECTION TO tSHIPYARD-5 F3/F5:
-0x4ebaf `cmp eax,0xffff / je 0x4ebe5` jumps to the NAME sprintf, so the 0xffff
-sentinel suppresses ONLY the suffix — the name line always paints.
-  F4 THE FIVE STAT BARS ARE SUMS, WRITTEN BY THE DESIGN RECALC 0x49acc: design
-record dwords +0/+4/+0x10/+0x20/+0x18 <- sums over the design's gizmos of gizmo
-row fields +0x52/+0x56/+0x5e/+0x62/+0x66 (gizmo base 0x7650c, stride 0x6a,
-OBJ1 0x82bb0). The paint block only READS the five dwords. NOT PORTED: the bar
-X-origin is unresolved (F6), so drawing them now would guess their position.
-  F5 THE READOUT'S FIRST %s IS THE PLAYER'S RACE NAME, indexed by the PLAYER'S
-OWN DIPLOMACY-ROW byte byte[0x12e17 + 0x1ee*r] into the 20-name DAT 0x74590 —
-tSHIPYARD-5's "that 494-per-race table is not a race permutation (values
-255/254/205)" was reading the WRONG TABLE. scripts/tSHIPYARD6_readout.py: 4141
-saves, 79 distinct (race,index) rows, ZERO indices outside 0..19. NOT PORTED:
-Campaign carries no species roster (campaign.cpp:2809), so the port has nothing
-to index; the readout draws name+suffix without the race prefix.
-  F6 THE BAR X-ORIGIN IS A CALLER LOCAL, NOT A DAT SCRATCH — CORRECTS
-tSHIPYARD-5 F5, which conflated two things. In repaint 0x4e6f8 the ONLY
-reference to [ebp+0xe] is 0x4ed24 `mov eax,[ebp+0xe]; add eax,0x27`; the frame
-base is `mov ebp,esp` + `sub esp,0xf4` + `sub ebp,0x82` (0x4e6fd/0x4e705), so
-[ebp+0xe] is the CALLER'S LOCALS and no save could ever have carried it. The
-DAT 0x6978 block tSHIPYARD-5 blamed is a different thing: 0x4eb46 `mov esi,
-0x6978; mov ecx,0xc; rep movsd` copies 50 bytes of TEXT-STYLE state to
-[ebp-0x3e], feeding the 0x2fb38 text drawer via 0x4ec51, and reads all-zero in
-saves because it is runtime state. SEAM TO WALK NEXT: repaint 0x4e6f8's CALLERS.
-  PORTED: kHullBuildCost/designBuildCost/designBuildSuffix in
-rewrite/src/ui/shipdesign.h, wired at the tSHIPYARD-5 seam in
-rewrite/src/ui/ui.cpp (the design line now reads `"Name" (N Days)`); CHANGELOG
-entry added. Pins rewrite/tests/test_designdays_tshipyard6.cpp, 4 tests;
-scripts/tSHIPYARD6_mutation.py MUTATION-CAUGHT 4/4 (corrupt a hull cost, force
-the plural, drop the module sum, make the 0xffff sentinel emit text — each
-fails the suite). Suite 885/0.
-  MUTATION-CHECK PITFALL WORTH KEEPING: my first mutation script reported a
-FALSE "SURVIVED" because the pattern "240, 410}" also occurs in the COMMENT
-above the table, so replace(...,1) edited prose and changed no behaviour. Pin
-mutation patterns must be the FULL declaration and must assert exactly one hit
-(baked into scripts/tSHIPYARD6_mutation.py's docstring).
-  NOVELTY LEDGER (so the next session does not re-tread): the pool GETTER law
-and 0x4a41c's STRUCTURE were already documented (aicode.md 2h, ships.md 18).
-NEW here: the pointer-delta + comment confirmation of the pool identity, the
-hull cost TABLE, the gizmo-Industry equivalence at 76/76, recalc 0x49acc as the
-writer of the five stat dwords, the race-name index resolution, and the F3/F6
-corrections to tSHIPYARD-5.
