@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-11 (tSYS2FOCAL3): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -80,6 +81,61 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-5 2026-12-10 (SEAM G3 — THE LANE RED-FLAG "CLEAR SITE":
+CLOSED AS NONEXISTENT, AND THE ACTIVITY SEMANTIC REFUTED. Zero capture;
+exhaustive byte sweep + 34-bank save census; docs/re/_wip_tSYS2LANES5.md
+F1..F5; scripts tSYS2LANES5_bytesweep.py / _census.py / _census2.py.
+(1) G3 CLOSED AS NONEXISTENT: an exhaustive 32-bit write-sweep of code
+[0x14bb0,0x82bb0) for every form that can touch byte lane+0x23 (opcodes
+0x80/81/83 grp add/adc/sbb/and/sub/xor, 0x88/0x89 mov, 0xc6/0xc7 mov-imm;
+mod=01 disp8 + SIB + disp32; displacements 0x20..0x23 so overlapping word/
+dword writes are caught) finds NO CLEAR of bit0 anywhere. The only writers:
+0x247f7 or|=1 (fn 0x2446c ship-in-lane), 0x4cbfd/0x4cc0e (bit-1 pair),
+0x440a6 (race-row context, not a lane). The earlier "grep the linear r331
+disasm" method was structurally unable to find an overlapping write; the
+byte sweep is the reusable tool.
+(2) THE F4 "SHIP-TRANSIT ACTIVITY" SEMANTIC IS REFUTED BY CENSUS: bit0 of
+lane+0x23 (stride-0x27 pool ds:0x16147, count WORD ds:0x177d3) is set on
+EXACTLY the lanes with index >= star count (WORD ds:0x16145) in EVERY save
+of 33 campaign banks (turns 1086..1255 across bank-t261-final-1096/1150/
+1236, t289-stall2, t438-ring-2200, the play banks — ZERO cleared/set
+transitions between consecutive saves) AND in the tutorial bank
+(bank-t273-tutorial645 t645: 56 lanes, flagged exactly 50..55). A transit
+flag cannot be invariant across 170 turns and two games with the same
+index rule: the flag is INDEX-STRUCTURAL (the tail entries of the lane
+array, count-minus-star-count of them). Corroboration: the t338 pixel
+census found the red ramp 0x70..0x73 in EIGHT clusters = the eight flagged
+lanes under the 0x29c81 colour law (mode 0 && bit0 -> RED).
+(3) THE 0x2525e TURN-ADVANCE LOOP CLEARS lane+0x21/+0x22, NOT +0x23:
+`66 c7 42 21 00 00 mov WORD [edx+0x21],0` (little-endian word = bytes +0x21
++0x22) in the loop bounded by WORD ds:0x177d3 stride 0x27 base ebp+0x3337
+(= DS+0x16147 lane pool, arithmetic identity proven via the campaign base
+ebp=0x12e10 family); that IS the clear site for the +0x21 visibility byte
+(the re-setter is the 0x24274 call at 0x252bc gated on the diplomacy row
+byte [[0x12e16+494*r]+0x14] bit (1<<race)). The enclosing fn 0x25056..
+0x252fa is a turn-advance pass (diplomacy loop over [ebp+6] stride 0x1ee,
+turn counter inc [ebp+0], end-ctrl 0x24a34 call at 0x252e9). A LINEAR
+objdump desync artifact at 0x2525f (misreads the 0x66 prefix as a dword
+write covering +0x23) is EXPOSED and corrected — the exact failure mode
+the sweep was built to avoid.
+(4) OPENED G3b (named, next task): WHAT the tail lanes ARE. Not a distance
+class (flagged dists 477..776 vs unflagged 85..864, 53/58 endpoints
+resolved to star xyz); no sorted-pair duplicates; both counts have ZERO
+disp32 writers in the image (ds:0x177d3 11 sites all reads, ds:0x16145 21
+sites all reads) -> bulk-load provenance, discriminating needs a second
+distinct map or the scenario lane table. OPENED G3c: 5 lane endpoints in
+56.sav point off the 50-star stride-96 grid. OPENED G4: msg-0x326 helper
+0x56ca4 MEASURED = vtable-slot-2 dispatch into a child-pointer array
+([obj+0x4226]>>16 guard, index edx*3, call [[child]+0xa7 +8]) — same idiom
+as BatListWnd tSYS2-DETAIL-2; the terminal handler lives in the system-view
+window object's runtime vtable, not resident in any banked save (F14
+negative re-confirmed) — needs a live capture, named not chased.
+LEDGER: OQ-SYSSCR row annotated (G3 CLOSED AS NONEXISTENT, G3b/G3c/G4
+named); row stays OPEN. No port change: the red-lane colour is not ported
+today and modelling it waits on G3b (seam L1 unchanged). No rewrite/src
+change, no CHANGELOG line (docs+scripts iteration).
 
 LANDED tSYS2-DETAIL-2 2026-12-10 (the system-screen detail-panel ITEM ART +
 GREY-STATE + ROW PITCH — CLOSED AT MEASUREMENT, ITEM ART PORTED. Zero

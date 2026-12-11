@@ -3169,6 +3169,65 @@ _wip_tSYS2ROWCLICK.md F1..F8.
   measured focal to 0.2%, the fit's implied tilt within 0.15 deg of atan(1/3),
   and the fitted H/B/DC/s0 themselves so no edit moves the horizon without
   re-scoring the t338 mask); suite 907/0.
+  FOCAL-3 ANSWERED — THE GRID HAS NO ORIGIN PATH OF ITS OWN, AND THE RECORD
+  CAMERA BEATS THE FIT — tSYS2FOCAL-3 2026-12-11 (docs/re/_wip_tSYS2FOCAL3.md
+  F1-F6; scripts/tSYS2FOCAL3_grid_sim.py + scripts/tSYS2FOCAL3_score.py; static
+  disasm of work/r331_disasm.txt + save reads, NO new capture). THE GRID DRAWER
+  IS FUN_0001df1c (sole caller: the state-16 frame painter 0x1d85d at 0x1d905,
+  gated by TOGGRID [win+0x503a] and suppressed while rotating [win+0x4f2f]&1 —
+  the tSYS2BG F1/F3 gate). PREMISE REFUTED: all FOUR of its 0x53374 projection
+  calls (0x1e294, 0x1e2dc, 0x1e5a2, 0x1e5ea) push sar16[win+0x4f20] and
+  sar16[win+0x4f22] plus focal [win+0x4e6e] — THE SAME words as the background
+  star pass (0x1e924/0x1e936); an exhaustive read/write census over the whole
+  image finds readers at 0x1bb79/0x1bb88, 0x1c2ec/0x1c2f6, 0x1c544/0x1c54e,
+  0x1c82d/0x1c837, 0x1c92a/0x1c934, 0x1cc00, the four grid sites, the star pass
+  and 0x1f48e/0x1f49b/0x1f4aa, and WRITERS ONLY at 0x1cf3a/0x1cf4c/0x1cf5e and
+  0x1eee6/0x1eef4 — THERE IS NO THIRD ORIGIN PATH. THE WORDS ARE WHOLE-PIXEL
+  RECT HALF-EXTENTS, NOT 16.16: the writer computes WORD[+0x4f22]=(right-left),
+  then OVERWRITES the low half with (right-left)>>1 and WORD[+0x4f24] =
+  (bottom-top)>>1, and every reader does `sar eax,0x10`, which extracts the
+  word at +0x4f22/+0x4f24 — for rect (7,7,465,472) that is (229,232) -> screen
+  (236,239) after the line renderer 0x5bf71 adds the clip origin (0x5c006..
+  0x5c015 adds [rect+4]/[rect+8] = 7,7). THE +2 COLUMNS IS THE GRID LATTICE'S
+  OWN HALF-CELL OFFSET IN WORLD SPACE, not an origin add: the lattice is
+  start = 32*((round(R*0.03125)+2)>>1)+16 with step ds:0x65a = -32 over
+  N = round(R*0.03125)+2 lines (R = [win+0x4f2a]; constants read out of a SAVE
+  at their ds addresses: 0x64a=0.03125, 0x64e=0.00625, 0x65a=-32.0), so at the
+  live R=4446.74 the lattice spans x in [-2224,+2256] with CENTRE +16 WORLD
+  UNITS = HALF A CELL, which projects to +1 px far / +2 px near — exactly the
+  measured column-238 anchor (scripts/tSYS2FOCAL3_grid_sim.py). LATTICE LAW:
+  cell 32 world units, MAJOR every 5th line (idiv 5 @0x1e2e9, 160=5*32) colour
+  97, MINOR colour 104 ONLY while R < ds:0x83202=960.0 else ebx=-1 and the draw
+  is SKIPPED (0x1e056/0x1e302/0x1e313) — at the live R only majors draw; TWO
+  chord families (0x1e0b7 fixes x=32k and chords z=+-sqrt((R/2)^2-x^2), 0x1e3c3
+  fixes z and chords x), plane y = [win+0x4f16]*ds:0x83206(0.125) + [win+
+  0x1d22], world centre triple [win+0x1d1e/+0x1d22/+0x1d26] = 0,0,0 in every
+  banked save. MEASUREMENT: projecting the 29 majors through the SAVE RECORD'S
+  OWN affine [win+0x4e86] (rows (1,0,0|0)(0,.9486833,-.3162278|.0000665)(0,
+  .3162278,.9486833|7051.629) -> tilt atan2(.3162278,.9486833) = atan(1/3)
+  EXACT) + 0x53374 + (236,239) reproduces the t338 LADDER 27/27 rows with mean
+  delta +0.000 px and NO unmatched measured row (253,257,261,266,...,428,440),
+  and spine spacing matches to mean |delta| 0.39 px. RENDERING BOTH chord
+  families majors-only + rim from the RECORD ALONE (zero fitted parameters)
+  scores F1 = 0.8374 on the SAME mask metric as scripts/tSYSSCR2_fidelity.py
+  (13536 drawn px vs 13723 vendor px, 11413 intersect) — ABOVE the F9 fit's
+  0.8121 and FOCAL-2's record-pinned mode-A 0.7522; the residual 2310 vendor px
+  are the ANTIALIASING ramp rows between ladder lines (0x5bf71 is a ramped
+  line, the render is 1-px Bresenham). WHY FOCAL-2's mode A lost: its
+  parametrised gauge row(Y)=H+B/(DC+Y) fits the LADDER ONLY and hardcodes the
+  column anchor at 238 with a fitted s0, so its (h,D,R) is a ladder-only
+  compromise — THE CAMERA WAS NEVER WRONG, THE FIT WAS A WORSE MODEL OF THE
+  GRID. PORT DECISION: the assignment's step-2 antecedent ("IF the grid's
+  origin words are found and DIFFER") is FALSE, so fieldProject is NOT touched
+  this iteration; the record-camera grid law is BANKED as the measured model
+  and the port's fit-gauge grid (ui.cpp:5071, fieldRowY/fieldChord) is now
+  KNOWN to be a worse model of the same lines — NAMED SEAM FOCAL-4 (port the
+  record lattice: majors-only chord families at cell 32 / every-5th, R =
+  [win+0x4f2a], plane y = zoom*0.125, origin (236,239), then the 0x5bf71 AA
+  ramp for the last 2310 px). NOTE the object ITEM pass is a DIFFERENT window:
+  it pushes sar16[win+0x574]/[win+0x576] + [win+0x102] (0x2859a/0x285a4/
+  0x285bb), so BatModeWnd's (236,239) governs the GRID and the BACKGROUND STAR
+  PASS only.
 
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3, its SHAPE-LIB KEY PARTLY REFUTED and RE-CLOSED AT MEASUREMENT + PORTED tSYS2-SHIPART 2026-12-09 — the D44-8 REPEAT report ("the orbital 'ship' project still shows Orbital Missile Base art", scratchpad/t575-build-notes.txt item 6/8) was caused by the port indexing the race ship-lib array by SPECIES ID instead of OWNER: WORD[ds:0x6fd60+2*i]'s index is the OWNER, measured 642 banked saves / 2 lineages (roster [19,2,11,0,9] -> slots smship19/02/11/00/09; roster [20,4,18,0,9] -> smship20/04/18/00/09 — the slot CONTENT FOLLOWS THE ROSTER, so kShipShapeFile (19,2,11,0,9,5,6) is one game's roster baked in as a constant, not a vendor permutation; owner law yes 10/no 0, specnum law yes 0/no 10; scripts/tSYS2SHIPART_owner_arbiter.py). The user's OWN live game (work/r1/playcap/save, 39 saves, turn 1086) has roster [19,2,11,0,9]: player = owner 0 / species 19, so the pre-fix lookup was smshipLibs[19] on a 7-element array, the `spec < 7` guard failed and the draw fell through to planitem record 23 = the missile-base icon — the repeat report reproduced arithmetically from the user's save. Fix: the lib array is now LOADED owner-keyed from Campaign::speciesRoster() and all three ship-art sites index by owner (ui.cpp load ~:578, orbital arm ~:3850, ghost arm ~:3893, planet build-list row ~:4040); pins test_rowart_tpf4.cpp rewritten (the old pin pinned the REFUTED specnum law) + behavioural pin ship_shape_uses_the_live_roster_tsys2shipart; mutation 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh); suite 863/0; docs/re/_wip_tSYS2SHIPART.md S1..S8. RESIDUE LEFT OPEN: the orbitCell-key seam (orbitalShipForCell keys on ShipInTransit::orbitCell, stamped ONLY at build completion campaign.cpp:1879, so an orbiter arriving by any other route has orbitCell==-1 and still falls through to planitem 23) — REAL in the code, NOT measured this iteration, and NOT the cause of the user's report (their roster explains it); and the hull-class record index BYTE[ship+0xaa] is unverified for non-human hulls (the tPLN2-3 corpus was single-lineage player ships); item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)
