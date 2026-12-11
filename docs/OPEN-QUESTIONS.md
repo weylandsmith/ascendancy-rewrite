@@ -2968,6 +2968,38 @@ headN == n -> headN <= n with a measured floor of n-4, mean-degree identity
  0x2443c, 24-group cap 0x2440c) are release-logged no-ops never exercised on
  the two maps, ported as `continue` guards.
 
+ tSYS2-LANES-11 2026-12-11 — CONNECTOR PASS LAW WITNESSED ON 40 INDEPENDENT
+ MAPS; ALL FOUR UNWITNESSED CLAUSES MEASURED (offline replay, scripts/
+ tSYS2LANES11_replay.py + tSYS2LANES11_dense.py, docs/re/_wip_tSYS2LANES11.md
+ F1-F6). The bank-*/r1sav-* dirs named by the task hold only TWO distinct star
+ layouts (623+20 saves of the same two maps — F1), but the whole work/ tree
+ holds 40+ distinct vendor maps (F1b sampled census 1169 saves/403 dirs; the
+ r1deep/r1ad/r1size/r1dens capture series each generated their OWN map, all
+ size options of OQ-012(a): n=15/25/50/75/100). find_star_names' 61-name cap
+ (r1_star_table.py k>60) had hidden the dense maps — cap raised in the replay
+ script, records validated idx==k & cls<13 & |xyz|<5000 (100/100 valid on the
+ n=100 maps; head-lane counts 73..75 on n=75 honour head<=n, t9 law).
+ REPLAY: 40/40 distinct maps reproduce the actual tail EXACTLY as a SET AND IN
+ CREATION ORDER (K=1 x22, K=2 x18, none >2; every map carries >=1 cycle-closer
+ — 1x28, 3x10, 4x2). MUTATION BATTERY — ALL FOUR tSYS2LANES-10 residues
+ CLOSED: C1 target-tie FIRST-WINS MEASURED (last-wins breaks 50-star map
+ de78386ca079 where the tie fires); C2 hub-group-tie FIRST-WINS MEASURED (tie
+ fires on the 75-star map work/r1/RESCUE-sessionA-t478/41.sav, last-wins swaps
+ Bob--Philadelphia -> Bob--Rhovid, breaks set-equality); C3 adjacency skip
+ 0x246e4 MEASURED (removing it breaks 355749d0a941 where it fires; fires 8x
+ across the corpus); C4 tail metric TRUNC-vs-round MEASURED (round-half-up
+ changes a mid-pass argmin on the same 75-star map, Chippendale picks Pendulon
+ over Ribulon, breaks set-equality — tail truncation matches the head metric's
+ t9-F2 truncation). Provenance note: the C2/C4 witness map's dir is named
+ RESCUE (rescued session); the lane graph is intact (clean flag split, 0
+ dropped lanes) and the law reproduces it edge-for-edge, which is itself the
+ evidence mapgen generated it. No rewrite delta (the port already transcribes
+ the law; no code change this iteration). RESIDUE (row stays OPEN): the group
+ builder's assert paths (no-slack group 0x245a4, no-hub 0x2469d, no-target
+ 0x247c0, 100-member group 0x2443c, 24-group cap 0x2440c) fire on NONE of the
+ 40 maps — unwitnessed by construction on vendor maps, ported as `continue`
+ guards.
+
 
 D44 ITEM 6 (row click blanks ALL right-rail button art) — **CONSOLE-HALF
 CLOSED AT MEASUREMENT + PORTED** tSYS2-ROWCLICK 2026-12-09; the row's

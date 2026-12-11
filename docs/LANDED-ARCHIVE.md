@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-10 (tSYS2LANES-9): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -72,6 +73,54 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-4b 2026-12-10 (D44 item 9's module-chooser CHROME — the rail
+row art/selection law — CLOSED AT MEASUREMENT AND PORTED. Zero capture; static
+walk + the t253 screenshot witness. docs/re/_wip_tSHIPYARD4b.md F0..F4.)
+  F0 THE WINDOW CLASS IS FOUND BY A LINEAR TABLE, not a hash: obj1 0x88400
+stride 0x18 ctor/msg/paint triples; SHIPDESIGN at 0x88ac4; the TYPE-10 list
+class 0x88820 ctor 0x324f4 discriminates on windows.txt TYPE bit2. The GIZLIST
+row painter is 0x4d6c4, installed OVER the generic 0x1d8e8 by design init
+0x4df8a on the rail handle [win+0xc5]. LINEAR objdump DESYNCS in this family —
+use scripts/tSHIPYARD2_disasm.py recursive descent.
+  F1 ROW GEOMETRY: pitch 64 (init 0x4df95), first row RECT top = Y0+1 = 87
+(paint loop 0x32a48..0x32aa8). The earlier "bands start 89/153/..." reading was
+TEXT tops (rowTop+2), not row tops.
+  F2 THE ROW ICON RECORD IS THE GIZMO ID ITSELF: 0x4d708 `push edi` into the
+shape fetch, library = cache slot [0x6fd7c] = gizmos.shp (slot 28, count 76 ==
+gizmo rows, no remap), anchor (struct.x0+0x3f, rowTop+0x2d) PLUS the record's
+signed bbox (blitShape takes a TOP-LEFT; add rec.left/top). Witness fit EXACT:
+predicted icon ink x 515..583 / rowTop+9..+60 vs measured 516..583 / +9..+60.
+  F3 THE NAME IS CENTRED ON THE ANCHOR COLUMN x=549, pen 0xf3 (NOT 0xff — the
+0x2fb8f straddle leg overwrites the pushed byte), NO background fill (flags 8
+fails `and al,0x80` at 0x2fb52). The left-aligned-at-anchor reading from the
+WIP draft is REFUTED by the witness: six DEFENSES-tab names, ink widths
+41/83/75/53/90/43 px, centres 549.0/549.0/549.0/549.0/549.5/549.0; predicted
+lefts 529/508/512/523/504/528 vs measured 529/508/512/523/505/528. The 0x2fb38
+alignment branch reads HIGH halves of words written at 0x2fce4/0x2fcef, so it
+is NOT statically decidable — the witness IS the measurement there.
+  F4 THE 0x96 ROW BAR IS A LIST-CURSOR PAINT, NOT A SELECTION PAINT: the paint
+loop hands the row painter ecx = (row != [win+0x8cf]) - 1 (0x32a81..0x32a97)
+and 0x4d6cc `test ecx,ecx/je` skips the 0x5e940(0x96) fill unless ecx==0. The
+cursor [win+0x8cf] is DISTINCT from the selected gizmo [win+0xbb]: it inits
+0xffff (0x325d5/0x326fd/0x33135), is CLEARED to 0xffff by every rail refill
+(0x4dcb4 -> 0x32fdc tail 0x33027), and has exactly ONE writer of a real index
+in the whole image — the list click 0x3326a. That is WHY all twenty t253
+screens show zero 0x96 px in the rail (all fresh-open; the corpus's only 0x96
+region is the map RACES window 474,286-632,316 in baseline_game.png). HONEST
+NEGATIVE: no POSITIVE witness of the bar exists (needs a post-click capture;
+rig down pending D41) — the bar is ported from the static law only.
+  PORT: ui.cpp rail paint = 0x96 bar only while designRailCursor (new field,
+the [win+0x8cf] analogue: -1 at open, set by row click, cleared by every tab
+switch) marks the row; icon blit (gizmos.shp rec = gizmo id at anchor+bbox)
+THEN centred white-0xf3 name at rowTop+2; row hit-rect top moved 89 -> 87.
+Pure geometry in shipdesign.h gizRowGeom(). Pins
+test_shipdesignrail_tshipyard4b 3/3, suite 888 tests 0 failed, mutations
+rowTop 87->89 and left-align both CAUGHT (9 and 7 failures). CHANGELOG 2026-12-10.
+  NAMED RESIDUES (stay open): hull-grid PER-SLOT icon + ghost sprite law
+(same fetch idiom 0x4e84e — start there), the bar's positive witness, arg1's
+race-name roster, the campaign writer (D40).
 
 LANDED tSHIPYARD-6 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 6:
 THE DESIGN SCREEN'S COST/STAT READOUT — the last unread half of the paint block

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-10T23:55
+updated: 2026-12-11T03:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,58 +237,52 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tSYS2LANES-11 — WITNESS THE CONNECTOR PASS'S UNMEASURED CLAUSES ACROSS
- THE 643-SAVE BANK (offline, no capture). Ordering rationale: tSYS2LANES-10
- CLOSED the group/connector pass 0x2446c on the TWO bank maps (tail reproduced
- edge-for-edge AND in creation order, campaign 8/8 + tutorial 6/6) and ported
- it, but its own mutation battery (docs/re/_wip_tSYS2LANES10.md F6) measured
- that 5 of 10 law variants break on those 14 edges while FOUR clauses have NO
- witness at all there: target tie first-vs-last-wins, hub-group tie
- first-vs-last-wins, the 0x246e4 already-adjacent skip, and trunc-vs-round on
- the TAIL metric. 14 edges is too few to discriminate them; the save bank
- tSYS2LANES-8 measured (643 saves, scripts/tSYS2LANES8_measure3.py walks every
- bank dir) is already on disk and each save carries a lane graph plus the
- lane+0x23 flag byte, so this is the only unbounded-witness route left that
- needs no capture. Everything else in the queue is BLOCKED-ON-USER/RIG or a
- future save bank.
+ NEXT tSYSVIEWBANK-1 — SCAN THE WHOLE SAVE TREE FOR A SYSTEM-VIEW-OPEN SAVE
+ (offline, no capture). Ordering rationale: tSYS2LANES-11 just measured that
+ the tree holds 403 save dirs / 40+ distinct vendor maps (F1b,
+ docs/re/_wip_tSYS2LANES11.md) — the tSYS2-BG2 F14 NEGATIVE ("no banked save
+ holds the system-view window object") was searched ONLY over the turn-1086
+ playcap bank, and queue rows (1) BG2-A/B/C and (2) the per-planet
+ field-position law are BOTH explicitly blocked on "a future save bank
+ containing a system-view-open state". The corpus is far bigger than the scan
+ that declared it absent; re-running the detection over everything before
+ accepting that blocker is the cheapest unblock of two queued rows. Everything
+ else in the queue is BLOCKED-ON-USER/RIG/DECISION.
    DO THIS, IN ORDER:
-   (1) COUNT DISTINCT MAPS FIRST (cheap, and it gates the whole task). Walk
-       work/r1/bank-*/ and work/r1/r1sav-*/, read each save's star table, and
-       hash the (x,y,z,class) tuple per save. If the bank holds fewer than ~10
-       DISTINCT star layouts (i.e. it is one campaign saved 643 times), the
-       witness is NOT independent: write that honest negative into
-       docs/re/_wip_tSYS2LANES11.md, keep the OQ row OPEN with the named
-       residue, pick the next unblocked queue row instead, and STOP — do not
-       spend the iteration replaying one map 643 times.
-   (2) SPLIT head vs tail per save from the flag byte lane+0x23 bit 1 (the
-       connector pass sets it at 0x247f7; reader law is in
-       scripts/tSYS2LANES9_flag.py, head/tail law in _wip_tSYS2LANES9.md).
-       Reuse scripts/tSYS2LANES10_sim.py's read_map + pass replay verbatim —
-       do NOT re-derive the head pass (tSYS2LANES-9 CLOSED) or the cap table
-       (tSYS2LANES-8 CLOSED).
-   (3) REPLAY the pass on the save's HEAD edges and compare the produced tail
-       against the save's ACTUAL tail as a set AND in creation order. Report N
-       saves replayed, exact-match count, and a mismatch SIGNATURE per failing
-       save (which edge differs, whether it is a tie case, whether a
-       mid-game player-built/destroyed lane is in the set). Saves whose lane
-       graph the PLAYER edited in-game will legitimately mismatch — classify
-       them, do not bend the law to fit one such save.
-   (4) MUTATION BATTERY over the whole bank for the four unmeasured clauses
-       (target tie first-vs-last, hub tie first-vs-last, 0x246e4 adjacency
-       skip, trunc vs round on the tail metric). A clause is MEASURED only if
-       flipping it breaks at least one save; if no save discriminates it, say
-       so and keep it labelled transcription fidelity, NOT measured.
-   (5) Report the pass-count K distribution and the redundant-tail-edge count
-       distribution the bank shows vs what the loop predicts. A K or redundant
-       count the law cannot produce is a real REFUTATION — write it into
-       _wip_tSYS2LANES11.md and keep the row OPEN.
-   DO NOT: re-derive tSYS2LANES-5/6/7/8/9/10 (reuse the _wip files; the head
-       loop, cap table, truncation law and pass shape are DONE); fund a
-       capture; touch game/; run a second long-running capture.
+   (1) TAKE THE F14 DETECTION LAW from docs/re/_wip_tSYS2BG2.md (kind-4 item
+       array + system-view window object: focal [win+0x4e6e], display-list A
+       win+0x2d3e, draw gate [win+0x504a] init 0xffffffff; producer signature
+       0x1d716..0x1d759) and the window-registry walk from tSYS2BG2's scripts
+       (scripts/tSYS2BG2_registry.py has the registry law
+       ctx ds:0x9f10c+0x7d0+id*0x32). Reuse, do not re-derive.
+   (2) SCAN EVERY save dir under work/ (the 403-dir walk pattern is in
+       scripts/tSYS2LANES11_replay.py iter_saves — reuse it; sample 2-3 saves
+       per dir first, deepen only dirs that hit). A HIT = a save whose
+       window registry holds the BatModeWnd system-view object with a NON-ZERO
+       focal [win+0x4e6e] and a non-empty display-list A (the F14 zero-count
+       block was the negative signature). Report hits per dir; the playcap-
+       20261013-*/20261014-* and wp-* dirs are the most likely (interactive
+       sessions) — try them first for a fast positive.
+   (3) IF A HIT EXISTS: bank the save dir path into the finding, and the
+       per-planet field-position law (queue row 2: orbit-pair hypothesis is
+       REFUTED per _wip_tSYS2SUN probe6; the field positions must live
+       somewhere readable — diff the system-view-open save against the same
+       game's closed save and hunt the position table in the delta) becomes
+       the NEXT iteration's task; write the hit details into
+       docs/re/_wip_tSYSVIEWBANK1.md and say so in STATE.md's next row.
+   (4) IF NO HIT: honest negative across the FULL corpus (counts: dirs
+       scanned, saves probed, zero system-view residency) into
+       _wip_tSYSVIEWBANK1.md; rows (1)/(2) stay blocked-on-evidence with the
+       scan cited; pick the next unblocked row (per-map dense-corpus
+       reinforcement of the tSYS2LANES-9 head law across the 40 maps is the
+       best remaining offline candidate if nothing else opened).
+   DO NOT: re-derive tSYS2LANES-5..11 (done, 40/40 maps
+   docs/re/_wip_tSYS2LANES11.md); fund a capture; touch game/; run a second
+   long-running capture; re-run the 40-map connector replay.
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tSYS2LANES-11` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tSYSVIEWBANK-1` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -399,6 +393,47 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2LANES-11 2026-12-11 (CONNECTOR-PASS LAW WITNESSED ON 40
+INDEPENDENT VENDOR MAPS; ALL FOUR UNWITNESSED CLAUSES MEASURED — offline
+replay, no capture; docs/re/_wip_tSYS2LANES11.md F1-F6, scripts/
+tSYS2LANES11_distinct.py + tSYS2LANES11_replay.py + tSYS2LANES11_dense.py):
+the task's premise was FALSE and the honest gate was re-opened by measurement:
+bank-*/r1sav-* holds exactly TWO distinct star layouts (623+20 saves of the
+same two maps, F1) BUT the whole work/ tree holds 40+ distinct vendor maps
+(F1b: sampled census 1169 saves/403 dirs; the r1deep/r1ad/r1size/r1dens series
+each generated their OWN map at every OQ-012(a) size 15/25/50/75/100; the
+61-name cap in r1_star_table.find_star_names had HIDDEN the dense maps —
+raising it reads 100/100 valid records, idx==k & cls<13 & |xyz|<5000).
+REPLAY (tSYS2LANES10_sim law reused verbatim, head/tail split by lane+0x23
+bit0 per pool index): 40/40 distinct maps reproduce the vendor tail EXACTLY as
+a SET AND IN CREATION ORDER (K=1 x22, K=2 x18, none >2; every map carries >=1
+cycle-closer: 1x28, 3x10, 4x2 — the t10 cycle-closer law now holds on 40 maps,
+not 2). MUTATION BATTERY closes ALL FOUR t10 residues: C1 target-tie
+FIRST-WINS (last-wins breaks 50-star map de78386ca079 where the tie fires);
+C2 hub-group-tie FIRST-WINS (tie fires once on the 75-star map
+work/r1/RESCUE-sessionA-t478/41.sav; last-wins swaps Bob--Philadelphia ->
+Bob--Rhovid, breaks set-equality); C3 adjacency skip 0x246e4 REAL (removing it
+breaks 355749d0a941; fires 8x corpus-wide); C4 tail metric TRUNC not round
+(round-half-up changes a mid-pass argmin on the same 75-star map,
+Chippendale->Pendulon instead of Ribulon, breaks set-equality — tail metric
+now matches the head metric's measured t9-F2 truncation). Provenance note:
+the C2/C4 witness dir is a RESCUE session; lane graph intact (clean flag
+split, 0 dropped lanes) and the law reproduces it edge-for-edge, which is
+itself the mapgen-provenance evidence. NO rewrite delta (mapgen.cpp already
+transcribes the law). RESIDUE: the group-builder assert paths
+(0x245a4/0x2469d/0x247c0/0x2443c/0x2440c) fire on none of the 40 maps —
+unwitnessed by construction, ported as continue-guards. OQ lane row stays
+OPEN (assert paths + BG2/planet-field rows untouched). Ledger entry appended
+to the tSYS2-LANES-10 block in docs/OPEN-QUESTIONS.md. No gate/suite change
+(no code touched); next: tSYSVIEWBANK-1 (the 403-dir corpus re-scan for a
+system-view-open save — the tSYS2-BG2 F14 negative only ever scanned the
+turn-1086 bank, and TWO queue rows wait on that save).
 
 LANDED tSYS2LANES-10 2026-12-11 (SEAM CLOSED + PORTED — THE VENDOR'S LANE
 TAIL IS NOT A SPANNING TREE: THE GROUP/CONNECTOR PASS 0x2446c RUNS REPEATEDLY
@@ -838,50 +873,3 @@ paint 0x4e6f8, ...] installed at [win+0xa7] (paint slot +0xc; the naive
 tSHIPYARD6b_paintcallers.py decodes modrm, 224 real slot-0xc sites). THE
 RACE-NAME-PREFIX half of the old queue row stays open (species-roster model
 decision, not a measurement).
-
-LANDED tSHIPYARD-4b 2026-12-10 (D44 item 9's module-chooser CHROME — the rail
-row art/selection law — CLOSED AT MEASUREMENT AND PORTED. Zero capture; static
-walk + the t253 screenshot witness. docs/re/_wip_tSHIPYARD4b.md F0..F4.)
-  F0 THE WINDOW CLASS IS FOUND BY A LINEAR TABLE, not a hash: obj1 0x88400
-stride 0x18 ctor/msg/paint triples; SHIPDESIGN at 0x88ac4; the TYPE-10 list
-class 0x88820 ctor 0x324f4 discriminates on windows.txt TYPE bit2. The GIZLIST
-row painter is 0x4d6c4, installed OVER the generic 0x1d8e8 by design init
-0x4df8a on the rail handle [win+0xc5]. LINEAR objdump DESYNCS in this family —
-use scripts/tSHIPYARD2_disasm.py recursive descent.
-  F1 ROW GEOMETRY: pitch 64 (init 0x4df95), first row RECT top = Y0+1 = 87
-(paint loop 0x32a48..0x32aa8). The earlier "bands start 89/153/..." reading was
-TEXT tops (rowTop+2), not row tops.
-  F2 THE ROW ICON RECORD IS THE GIZMO ID ITSELF: 0x4d708 `push edi` into the
-shape fetch, library = cache slot [0x6fd7c] = gizmos.shp (slot 28, count 76 ==
-gizmo rows, no remap), anchor (struct.x0+0x3f, rowTop+0x2d) PLUS the record's
-signed bbox (blitShape takes a TOP-LEFT; add rec.left/top). Witness fit EXACT:
-predicted icon ink x 515..583 / rowTop+9..+60 vs measured 516..583 / +9..+60.
-  F3 THE NAME IS CENTRED ON THE ANCHOR COLUMN x=549, pen 0xf3 (NOT 0xff — the
-0x2fb8f straddle leg overwrites the pushed byte), NO background fill (flags 8
-fails `and al,0x80` at 0x2fb52). The left-aligned-at-anchor reading from the
-WIP draft is REFUTED by the witness: six DEFENSES-tab names, ink widths
-41/83/75/53/90/43 px, centres 549.0/549.0/549.0/549.0/549.5/549.0; predicted
-lefts 529/508/512/523/504/528 vs measured 529/508/512/523/505/528. The 0x2fb38
-alignment branch reads HIGH halves of words written at 0x2fce4/0x2fcef, so it
-is NOT statically decidable — the witness IS the measurement there.
-  F4 THE 0x96 ROW BAR IS A LIST-CURSOR PAINT, NOT A SELECTION PAINT: the paint
-loop hands the row painter ecx = (row != [win+0x8cf]) - 1 (0x32a81..0x32a97)
-and 0x4d6cc `test ecx,ecx/je` skips the 0x5e940(0x96) fill unless ecx==0. The
-cursor [win+0x8cf] is DISTINCT from the selected gizmo [win+0xbb]: it inits
-0xffff (0x325d5/0x326fd/0x33135), is CLEARED to 0xffff by every rail refill
-(0x4dcb4 -> 0x32fdc tail 0x33027), and has exactly ONE writer of a real index
-in the whole image — the list click 0x3326a. That is WHY all twenty t253
-screens show zero 0x96 px in the rail (all fresh-open; the corpus's only 0x96
-region is the map RACES window 474,286-632,316 in baseline_game.png). HONEST
-NEGATIVE: no POSITIVE witness of the bar exists (needs a post-click capture;
-rig down pending D41) — the bar is ported from the static law only.
-  PORT: ui.cpp rail paint = 0x96 bar only while designRailCursor (new field,
-the [win+0x8cf] analogue: -1 at open, set by row click, cleared by every tab
-switch) marks the row; icon blit (gizmos.shp rec = gizmo id at anchor+bbox)
-THEN centred white-0xf3 name at rowTop+2; row hit-rect top moved 89 -> 87.
-Pure geometry in shipdesign.h gizRowGeom(). Pins
-test_shipdesignrail_tshipyard4b 3/3, suite 888 tests 0 failed, mutations
-rowTop 87->89 and left-align both CAUGHT (9 and 7 failures). CHANGELOG 2026-12-10.
-  NAMED RESIDUES (stay open): hull-grid PER-SLOT icon + ghost sprite law
-(same fetch idiom 0x4e84e — start there), the bar's positive witness, arg1's
-race-name roster, the campaign writer (D40).
