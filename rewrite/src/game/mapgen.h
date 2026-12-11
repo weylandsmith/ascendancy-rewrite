@@ -53,6 +53,29 @@ struct Lane {
     bool connector = false;
 };
 
+// tSYS2LANES-8 (docs/re/_wip_tSYS2LANES8.md F1-F5): the vendor's per-CLASS
+// lane cap, WORD table image 0x88f76 == data-segment 0x63c6 (0x88f76 -
+// 0x82bb0 == 0x63c6 — the two disasm displacements are ONE table). Read at
+// find-or-create 0x21ad8 (0x21b2c/0x21b45: refuse the lane when EITHER
+// endpoint's lane count [star+0x44] equals cap[class]), in the generator
+// 0x23e00 (0x23e96/0x23f1b skip saturated candidates) and in the group-
+// connection pass 0x2446c (0x24558/0x24590 select bridge members BY REMAINING
+// SLACK cap-count) — so the cap binds EVERYWHERE; the tSYS2LANES-7 premise
+// "connectors bypass the cap" is REFUTED. Table VALUES measured in RAM:
+// WORDs at DS+0x63c6 are byte-identical to the image in 643 banked saves
+// (scripts/tSYS2LANES8_measure4.py), and the cap index — star record +0x00,
+// record base = name-0x1c — spans exactly 0..12 across 32150 star samples,
+// matching the 13 starstat types; observed per-class max degree never
+// exceeds the table and saturates it (class 9 at 4 in 623 samples, class 11
+// at 3 in 2532). Index identity vendor-class <-> starstat TYPE_ is tier-
+// consistent (means 2.57-2.62 -> cap 6; 2.05-2.20 -> cap 4; 1.62-2.04 ->
+// cap 3) — named inference, not measured identity.
+inline int laneClassCap(int type) {
+    static const int kCap[13] = {6, 6, 6, 6, 4, 4, 4, 4, 4, 4, 3, 3, 3};
+    if (type < 0) return kCap[0];
+    return type >= 13 ? kCap[12] : kCap[type];
+}
+
 struct Galaxy {
     int seed = 0;
     std::vector<Star> stars;

@@ -192,17 +192,18 @@ Galaxy MapGenerator::generate() const {
     //   the edges that merge the head graph to ONE component, 0/8 (campaign)
     //   and 0/6 (tutorial) redundant, and they form the ARRAY TAIL
     //   (flag == index >= head count in 34 banks). The port mirrors that:
-    //   (a) the distance-sorted degree-capped greedy set FIRST, unflagged;
+    //   (a) the distance-sorted CAP-CAPPED greedy set FIRST, unflagged;
     //   (b) the connectivity completion LAST via union-find, flagging every
     //   edge that MERGES two components (the port analogue of the group
     //   pass; Kruskal order = the port's distance order, and a merge edge is
     //   never a duplicate so the vendor adjacency guard 0x2486b holds).
-    //   Connectors BYPASS the per-type degree cap (connectivity outranks
-    //   density; the vendor's per-star cap table 0x88f76/0x63c6 is not
-    //   ported - named seam). The old spine-first order made every spine
-    //   edge a merge edge and every greedy extra redundant - the INVERTED
-    //   provenance the flag now corrects. Mean degree stays in the §4.4b
-    //   band (simulated 2.08-2.28 over 40 seeds, target 2.225 +-0.35).
+    //   THE CAP BINDS BOTH PASSES (tSYS2LANES-8: the group pass selects by
+    //   remaining slack and every creation goes through the capped find-or-
+    //   create 0x21ad8; the earlier "connectors bypass the cap" premise is
+    //   REFUTED — see the gate comment below). The old spine-first order
+    //   made every spine edge a merge edge and every greedy extra redundant
+    //   - the INVERTED provenance the flag now corrects. Mean degree stays
+    //   in the §4.4b band (target 2.225 +-0.35).
     std::vector<Lane> edges;
     std::vector<std::pair<uint64_t, Lane>> cand;
     cand.reserve(g.stars.size() * g.stars.size());
@@ -215,35 +216,47 @@ Galaxy MapGenerator::generate() const {
         return x.second.b < y.second.b;
     });
 
-    //   (a) intra-cluster set: extra lanes until sum(degree) reaches
-    //   sum(per-type mean lanes) (§4.4b). A star may take one more lane only
-    //   while it is still strictly below its own type mean (integer degree
-    //   vs fractional mean gives the rounding headroom); this keeps
-    //   distance-greedy from inflating local hubs. An earlier revision
-    //   stopped at target + starCount, which let hubs grow and pushed
-    //   realised mean degree outside the +-0.35 band (caught by test).
-    double target = 0.0;
-    for (const auto& s : g.stars) target += (*stats_).rows()[s.type].lanes;
+    //   (a) intra-cluster set: THE VENDOR HEAD LAW IS head-lane-count ==
+    //   star count EXACTLY (tSYS2LANES-8: the census law "flag == index >=
+    //   n_stars" across 34 banks + tutorial means the generator appended
+    //   exactly n_stars lanes — 50/50 campaign and 50/56-lane tutorial
+    //   measured, scripts/tSYS2LANES8_measure4.py lineage; total mean degree
+    //   is then 2 + 2*connectors/n: 2.32 campaign, 2.24 tutorial). THE PER-
+    //   ENDPOINT GATE IS THE MEASURED VENDOR CAP TABLE, not the starstat
+    //   mean (tSYS2LANES-8, docs/re/_wip_tSYS2LANES8.md F5): find-or-create
+    //   0x21ad8 refuses a lane iff EITHER endpoint's lane count equals
+    //   laneClassCap(class) (0x21b36/0x21b45), and the generator 0x23e00
+    //   skips cap-saturated candidates at 0x23e96/0x23f1b — the mean column
+    //   of starstat.txt is NOT a per-star gate in the vendor code (measured:
+    //   class-9 stars reach degree 4 with mean 2.16; a mean gate of
+    //   floor(2.16) can never produce that).
     std::vector<int> deg(g.stars.size(), 0);
-    double totalDeg = 0.0;
+    const int headTarget = int(g.stars.size());
+    int headLanes = 0;
     for (const auto& c : cand) {
-        if (totalDeg + 2.0 > target) break;
+        if (headLanes >= headTarget) break;
         const Lane& l = c.second;
-        const double ta = (*stats_).rows()[g.stars[l.a].type].lanes;
-        const double tb = (*stats_).rows()[g.stars[l.b].type].lanes;
-        if (static_cast<double>(deg[l.a]) + 1.0 > ta) continue;
-        if (static_cast<double>(deg[l.b]) + 1.0 > tb) continue;
+        if (deg[l.a] >= laneClassCap(g.stars[l.a].type)) continue;
+        if (deg[l.b] >= laneClassCap(g.stars[l.b].type)) continue;
         edges.push_back(l);
         ++deg[l.a];
         ++deg[l.b];
-        totalDeg += 2.0;
+        ++headLanes;
     }
 
-    //   (b) CONNECTORS (tSYS2LANES-7): Kruskal completion in the same
-    //   distance order. Each edge that merges two components is appended
-    //   LAST with connector = true (the vendor's 0x247f7 provenance bit);
-    //   edges inside one component are NOT added (the measured 0/N
-    //   redundancy law). Guarantees Galaxy::connected().
+    //   (b) CONNECTORS (tSYS2LANES-7, cap law tSYS2LANES-8): Kruskal
+    //   completion in the same distance order. Each edge that merges two
+    //   components is appended LAST with connector = true (the vendor's
+    //   0x247f7 provenance bit); edges inside one component are NOT added
+    //   (the measured 0/N redundancy law). Guarantees Galaxy::connected().
+    //   THE CAP BINDS HERE TOO (tSYS2LANES-8 F5 — the tSYS2LANES-7 premise
+    //   "connectors bypass the cap" is REFUTED): the group pass 0x2446c
+    //   SELECTS bridge members by remaining slack cap-count (0x24558/0x24590)
+    //   and every creation still goes through the capped find-or-create
+    //   0x21ad8. If capping would leave the galaxy DISCONNECTED the vendor
+    //   asserts (0x245a4 0x2a428(0x614,0xc4a)) — it never happens on vendor
+    //   maps; the port mirrors that with a second uncapped pass that must
+    //   never fire (pinned by test_lane_class_cap_tsys2lanes8 over 40 seeds).
     std::vector<int> uf(g.stars.size());
     for (size_t i = 0; i < uf.size(); ++i) uf[i] = int(i);
     std::function<int(int)> find = [&](int x) {
@@ -262,8 +275,28 @@ Galaxy MapGenerator::generate() const {
         const Lane& l = c.second;
         const int ra = find(l.a), rb = find(l.b);
         if (ra == rb) continue;          // already connected: never added
+        if (deg[l.a] >= laneClassCap(g.stars[l.a].type)) continue;  // 0x24590 slack
+        if (deg[l.b] >= laneClassCap(g.stars[l.b].type)) continue;  // 0x21b36 refuse
         uf[ra] = rb;
         --comps;
+        ++deg[l.a];
+        ++deg[l.b];
+        Lane conn = l;
+        conn.connector = true;
+        edges.push_back(conn);
+    }
+    // Vendor assert analogue: the capped pass must already have connected
+    // the map. Fallback keeps the connected() invariant at all costs (the
+    // vendor would assert instead); the test pins that it never fires.
+    for (const auto& c : cand) {
+        if (comps <= 1) break;
+        const Lane& l = c.second;
+        const int ra = find(l.a), rb = find(l.b);
+        if (ra == rb) continue;
+        uf[ra] = rb;
+        --comps;
+        ++deg[l.a];
+        ++deg[l.b];
         Lane conn = l;
         conn.connector = true;
         edges.push_back(conn);

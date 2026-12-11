@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-10
+- Star lanes now obey the original's per-star lane limits: each star class
+  accepts at most its original maximum number of lanes (6 for the bright
+  classes, 4 for the middle, 3 for the dim — read from the original's own
+  table in memory), the connector lanes that bridge clusters obey the same
+  limit, and each star system starts with exactly one lane like the original
+  (previously the port capped lanes by an averaged guess and let connectors
+  ignore the cap).
 - Star lanes are no longer flat grey: each lane is drawn in the original's
   depth-shaded blue ramp, and the inter-cluster connector lanes — the links
   that join one star cluster to the next — are drawn permanently in red,

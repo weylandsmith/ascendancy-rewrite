@@ -33,6 +33,7 @@
 #include "ui/sysview.h"
 
 #include <algorithm>
+#include <functional>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -131,10 +132,23 @@ TEST(lane_connector_flag_is_the_merge_set_tsys2lanes7) {
         // (5) the connector set is the size of a spanning completion:
         // head components - 1 (each merge reduces the count by exactly one).
         CHECK(nConn == int(headComps.size()) - 1);
-        // (6) the galaxy stays CONNECTED and mean degree stays in the
-        // measured band (2.225 +- 0.35).
+        // (6) the galaxy stays CONNECTED, and the density law is the
+        // MEASURED HEAD LAW (tSYS2LANES-8): head lanes == star count
+        // exactly (census "flag == index >= n_stars", 34 banks + tutorial;
+        // vendor totals 58 = 50+8 campaign, 56 = 50+6 tutorial), so mean
+        // degree = 2 + 2*connectors/n EXACTLY. The vendor's own two maps
+        // sit at 2.32/2.24; the port's connector count runs higher than the
+        // vendor's 7-component head graph (named seam: the vendor head is
+        // per-cluster, the port head is distance-greedy), bounded here at
+        // mean < 2.8. The old §4.4b band 2.225+-0.35 was the starstat
+        // lanes-column mean, NOT a measured total-degree band — the vendor
+        // total 2.32 already included the connectors.
+        int headN = 0;
+        for (const auto& l : g.lanes) if (!l.connector) ++headN;
+        CHECK(headN == n);
         CHECK(g.connected());
-        CHECK(g.meanDegree() > 2.225 - 0.35 && g.meanDegree() < 2.225 + 0.35);
+        CHECK(std::abs(g.meanDegree() - (2.0 + 2.0 * nConn / n)) < 1e-9);
+        CHECK(g.meanDegree() >= 2.0 && g.meanDegree() < 2.8);
     }
 }
 
@@ -208,4 +222,108 @@ TEST(lane_connector_hover_and_wiring_tsys2lanes7) {
     CHECK(src.find("laneRampIndex(ln.connector, laneDepthBand(midZ))") !=
           std::string::npos);
     CHECK(src.find("ld.connector ? kLaneShapeRecordFlagged") != std::string::npos);
+}
+
+// tSYS2LANES-8 (docs/re/_wip_tSYS2LANES8.md): THE VENDOR PER-CLASS LANE-CAP
+// TABLE. Image 0x88f76 == data-segment 0x63c6 (0x88f76-0x82bb0 == 0x63c6: the
+// "two tables" of the disasm are ONE table seen through the two module
+// windows). WORDS MEASURED in RAM: byte-identical to the image at DS+0x63c6
+// in 643 banked saves (scripts/tSYS2LANES8_measure4.py). Index = star record
+// +0x00 (record base = name-0x1c), domain 0..12 measured over 32150 star
+// samples == the 13 starstat types. THE CAP BINDS EVERYWHERE: find-or-create
+// 0x21ad8 refuses when EITHER endpoint's count equals cap (0x21b36/0x21b45),
+// the generator 0x23e00 skips saturated candidates (0x23e96/0x23f1b), and the
+// group-connection pass 0x2446c selects bridge members by REMAINING SLACK
+// cap-count (0x24558/0x24590) — the tSYS2LANES-7 "connectors bypass the cap"
+// premise is REFUTED. Measured maxima never exceed the table and saturate it
+// (class 9 degree 4 in 623 star-samples, class 11 degree 3 in 2532).
+TEST(lane_class_cap_table_tsys2lanes8) {
+    // The measured table, verbatim.
+    const int want[13] = {6, 6, 6, 6, 4, 4, 4, 4, 4, 4, 3, 3, 3};
+    for (int t = 0; t < 13; ++t) CHECK(ascend::game::laneClassCap(t) == want[t]);
+    // Tier law (the starstat mean-lanes tiers align exactly): types 0-3 cap
+    // 6, 4-9 cap 4, 10-12 cap 3.
+    for (int t = 0; t <= 3; ++t) CHECK(ascend::game::laneClassCap(t) == 6);
+    for (int t = 4; t <= 9; ++t) CHECK(ascend::game::laneClassCap(t) == 4);
+    for (int t = 10; t <= 12; ++t) CHECK(ascend::game::laneClassCap(t) == 3);
+    // Out-of-domain clamps (the port's type index is bounded by StarStats at
+    // 13 anyway; the clamp is defensive, pinned so it cannot silently drift).
+    CHECK(ascend::game::laneClassCap(-1) == 6);
+    CHECK(ascend::game::laneClassCap(13) == 3);
+    CHECK(ascend::game::laneClassCap(99) == 3);
+}
+
+TEST(lane_class_cap_binds_generated_galaxies_tsys2lanes8) {
+    REQUIRE_DATA();
+    auto st = StarStats::load(kRepo / "extracted" / "ascend00" / "starstat.txt");
+    CHECK(st.has_value());
+    if (!st) return;
+    std::string err;
+    auto names = ascend::game::loadStarNames(kRepo / "extracted" / "ascend00" / "names.txt", &err);
+    bool anySaturated = false;
+    for (unsigned s = 1; s <= 40; ++s) {
+        MapConfig cfg;
+        cfg.seed = s * 104729u;
+        Galaxy g = MapGenerator(cfg, *st, names).generate();
+        // (1) NO star exceeds its class cap — total degree, connectors
+        // included (the vendor gate is on the creation counter, which counts
+        // EVERY lane: 0x21b77/0x21b85 inc both endpoints on every creation,
+        // measured count == pool degree on 32150 stars).
+        for (const auto& star : g.stars) {
+            const int d = g.degree(star.id);
+            CHECK(d <= ascend::game::laneClassCap(star.type));
+            if (d == ascend::game::laneClassCap(star.type)) anySaturated = true;
+        }
+        // (2) THE CAP NEVER BLOCKS CONNECTIVITY (the vendor's assert path
+        // 0x245a4 never fires on vendor maps; if the port's capped connector
+        // pass ever needed its uncapped fallback, the galaxy would still be
+        // connected but this simulation would find >1 component). Re-run the
+        // capped Kruskal from the head set here and require 1 component.
+        std::vector<int> uf(g.stars.size());
+        for (size_t i = 0; i < uf.size(); ++i) uf[i] = int(i);
+        std::function<int(int)> find = [&](int x) {
+            while (uf[x] != x) { uf[x] = uf[uf[x]]; x = uf[x]; }
+            return x;
+        };
+        std::vector<int> deg(g.stars.size(), 0);
+        for (const auto& l : g.lanes) {
+            if (l.connector) continue;
+            ++deg[l.a]; ++deg[l.b];
+            const int ra = find(l.a), rb = find(l.b);
+            if (ra != rb) uf[ra] = rb;
+        }
+        // walk ALL pairs (the port walks distance order; connectivity itself
+        // is order-independent as long as SOME capped bridge exists per cut)
+        for (size_t i = 0; i < g.stars.size() && [&] {
+                 int c = 0;
+                 for (size_t k = 0; k < uf.size(); ++k) if (find(int(k)) == int(k)) ++c;
+                 return c > 1;
+             }(); ++i)
+            for (size_t j = i + 1; j < g.stars.size(); ++j) {
+                const int ra = find(int(i)), rb = find(int(j));
+                if (ra == rb) continue;
+                if (deg[i] >= ascend::game::laneClassCap(g.stars[i].type)) continue;
+                if (deg[j] >= ascend::game::laneClassCap(g.stars[j].type)) continue;
+                uf[ra] = rb; ++deg[i]; ++deg[j];
+            }
+        int comps = 0;
+        for (size_t k = 0; k < uf.size(); ++k) if (find(int(k)) == int(k)) ++comps;
+        CHECK(comps == 1);
+        // (3) connectivity + the HEAD-LAW density identity (tSYS2LANES-8:
+        // head lanes == n, so mean == 2 + 2*conn/n; see test 6 above).
+        CHECK(g.connected());
+        int headN = 0;
+        for (const auto& l : g.lanes) if (!l.connector) ++headN;
+        CHECK(headN == int(g.stars.size()));
+        CHECK(std::abs(g.meanDegree() -
+                       (2.0 + 2.0 * (int(g.lanes.size()) - headN) / int(g.stars.size()))) < 1e-9);
+        CHECK(g.meanDegree() >= 2.0 && g.meanDegree() < 2.8);
+    }
+    // (4) THE CAP BITES (measured saturation in the vendor corpus: class 9 at
+    // 4, class 11/12 at 3). A gate looser than the cap (e.g. the retired
+    // mean gate, or cap+1) makes saturation unreachable for the low-cap
+    // classes; this check fails if the generator can never saturate a class
+    // cap. (Mutation: revert the gate to deg+1<=mean -> no star ever reaches
+    // cap 4/3 -> anySaturated stays false -> CAUGHT.)
+    CHECK(anySaturated);
 }
