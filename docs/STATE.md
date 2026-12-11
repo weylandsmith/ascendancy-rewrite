@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-10T21:30
+updated: 2026-12-10T23:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,50 +237,62 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tSYS2LANES-8 — PORT THE VENDOR PER-STAR LANE-CAP TABLE (the one named
- residue tSYS2LANES-7 left on the lane generator; ordering rationale: it is
- the only UNBLOCKED work left in the whole queue — every other row is
- blocked on a user decision (D40/D41), a rig capture, or a future save bank
- — and it is static disassembly + save-bank measurement + port code, no
- capture needed).
-   THE OPEN QUESTION (tSYS2LANES7 named residue, docs/re/_wip_tSYS2LANES7.md
-   F3): the vendor caps each star's lane count with a WORD TABLE read at
-   four sites in work/r331_disasm.txt — 0x21b2c (mov di,[edx*2+0x88f76]),
-   0x21b45 / 0x23e96 / 0x23f1b (cmp ...,WORD [reg*2+0x63c6]) and 0x24590
-   (mov bx,[ebx+0x63c6] INSIDE the group-connection pass 0x2446c, so the
-   cap may bind connectors too — the port currently lets connectors bypass
-   the per-type degree cap, which may be WRONG). _wip_tSYS2LANES6.md:103
-   records the shape: [star+0x42]>>16 vs WORD table 0x88f76/0x63c6 indexed
-   by [star+0].
+ NEXT tSYS2LANES-9 — THE GENERATOR'S CLUSTER STRUCTURE: the vendor head has
+ exactly n_stars lanes yet only 7 components (8 connectors merge them), while
+ the port's distance-greedy head with the SAME cap table needs 9-18
+ connectors. Ordering rationale: it is the ONLY unblocked offline row left
+ (everything else in the queue is BLOCKED-ON-USER D40/D41, a rig capture, or a
+ future save bank — see the flat queue below), it continues the lane line of
+ work with all laws already banked (_wip_tSYS2LANES6/7/8.md), and it is pure
+ static disassembly + banked-save measurement + optional port, no capture.
+   THE OPEN QUESTION (tSYS2LANES-8 named residue, docs/re/_wip_tSYS2LANES8.md
+   F6b + docs/OPEN-QUESTIONS.md D44-4 entry): the vendor generator 0x23e00
+   builds a PER-CLUSTER head (7 components over 47 stars + 3 singletons?
+   — tSYS2LANES6 F4: head graph 7 components, tail 8 connectors merging them
+   to 1; tutorial 6 components + 6 tail edges) with EXACTLY n_stars head
+   lanes, while the port's distance-greedy head with the same cap table needs
+   9-18 connectors over 50 stars. The cluster law is IN 0x23e00: read it.
    DO THIS, IN ORDER:
-   (1) READ the four cap sites in work/r331_disasm.txt (sed -n around each
-       address; the disasm file is text — grep -n -A20, never whole-read)
-       and establish: what the two tables are (0x88f76 vs 0x63c6 — type
-       table vs cap table?), what index (star type [star+0]?), and whether
-       0x24590 makes the group pass respect the cap (does a capped star
-       refuse a connector, or does the pass bypass?).
-   (2) MEASURE the table VALUES: 0x63c6/0x88f76 are data-segment offsets —
-       check the extracted exe image data segment first, else banked-save
-       RAM (scripts/r1_star_table.py load_slots, the same pointer law used
-       for ds:0xfd4 this iteration, docs/re/_wip_tSYS2LANES7.md F1). Cross-
-       check against the MEASURED degree distribution (tSYS2LANES6_conn.py:
-       vendor degrees, mean 2.225+-0.35) — the cap table must explain the
-       per-type maxima.
-   (3) PORT: mapgen.cpp replaces the flat per-type cap constant with the
-       measured table (and connector-bypass only if step 1 proves the group
-       pass bypasses); pin the per-type degree maxima per type + the mean
-       band in test_laneconn_tsys2lanes7.cpp (extend it, mutation-verify the
-       cap). If the tables are NOT recoverable (not in exe image, not in any
-       save), write the honest negative into _wip_tSYS2LANES8.md, keep the
-       port cap as-is, and close the row as CLOSED-INELIGIBLE — do NOT
-       invent a table.
-   DO NOT: re-derive tSYS2LANES-5/6/7 (reuse _wip_tSYS2LANES{5,6,7}.md);
-   fund a capture; chase seam G2 (full 3D system-camera fit — needs a rig
-   capture per the queue) or msg-0x326 (live-RAM, D41 class).
+   (1) READ 0x23e00 (work/r331_disasm.txt lines ~17380-17840; grep -n -A40,
+       never whole-read) end-to-end: how does it pick which star pairs get
+       head lanes? Known anchors: it zeroes the 100x100 adjacency matrix
+       [game+0x32ddb], walks stars x stars (stride 0x60 records at
+       game+0xdb5 = name-0x1c base), cap-checks both endpoints against
+       laneClassCap (0x23e96/0x23f1b — DONE tSYS2LANES8), distance-sorts or
+       bins candidates (0x23d1a..0x23db6 region computes distances with
+       fild/fmul against ds:0x837ba and calls 0x5324c/0x39a84), and there is
+       a 5000-iteration cap counter 0x1388. Establish: the candidate ORDER
+       (distance? index order?), the per-pair ACCEPT test (distance
+       threshold? nearest-K per star? the ds:0x837ba constant?), and how the
+       7-component cluster structure EMERGES (the group builder 0x24018 runs
+       AFTER the generator, so clusters are an outcome, not an input).
+   (2) MEASURE the acceptance law against the two unique vendor maps
+       (bank-play-20261111/49.sav campaign, bank-t273-tutorial645/48.sav
+       tutorial — the ONLY two maps in the bank corpus; scripts/
+       tSYS2LANES8_measure4.py has the corrected endpoint key
+       record = endpoint + H, reuse it): for each head lane, is it the
+       nearest-neighbour of one endpoint (under the cap)? Compute the
+       candidate distance law from the star xyz triples ([rec-0x14] f32 x3
+       per r1_star_table) and test nearest-K / threshold hypotheses.
+   (3) PORT ONLY IF the law reproduces BOTH vendor maps' head sets EXACTLY
+       (set equality on the 50 campaign head edges + the 50 tutorial head
+       edges; tSYS2LANES6 F4: the head graph spans 47 of 50 stars — 3 stars
+       get lanes ONLY from the tail — and holds 7 components, so cycles exist
+       in the head: 50 edges - 47 nodes + 7 comps = 10 independent cycles;
+       use scripts/tSYS2LANES8_measure4.py's corrected key). If it
+       reproduces, replace the port's distance-greedy head, re-pin
+       test_laneconn_tsys2lanes7 + lane_class_cap_binds pins (head==n law
+       stays), and the connector-count band narrows to the vendor's 8/6.
+       If it does NOT reproduce from two maps, write the honest negative into
+       docs/re/_wip_tSYS2LANES9.md, keep the port's greedy head (named seam),
+       and close the row CLOSED-INELIGIBLE — do NOT invent a cluster law.
+   DO NOT: re-derive tSYS2LANES-5/6/7/8 (reuse _wip_tSYS2LANES{5,6,7,8}.md);
+   fund a capture; chase seam G2 (needs a rig capture) or msg-0x326 (live-RAM,
+   D41 class); re-open the cap table (CLOSED tSYS2LANES-8, 643 saves).
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tSYS2LANES-8` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tSYS2LANES-9` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -305,8 +317,19 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
     per-capture yaw is in no banked save, the saved draw gate [win+0x504a] has
     no port analogue. Only worth a row if a future save bank contains a
     system-view-open state.
-CLOSED — DO NOT RE-RUN: tSHIPYARD-4c (hull-grid per-slot icon + ghost — LANDED
-block at TOP + docs/re/_wip_tSHIPYARD4c.md F1..F8: four legs one blit, ghost =
+(2) PER-PLANET FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the
+    galactic origin (r1-savestate law), the system-view planet placement is
+    unresolved (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6); needs a
+    system-view-open save bank — SAME blocker as (1).
+CLOSED — DO NOT RE-RUN: tSYS2LANES-8 (per-star lane-cap table CLOSED AT
+MEASUREMENT + PORTED — LANDED block at TOP + docs/re/_wip_tSYS2LANES8.md
+F1-F6b: 0x88f76==0x63c6 ONE table {6,6,6,6,4x6,3,3,3}, index=star rec+0x00
+domain 0..12, cap binds EVERYWHERE incl. the group pass (bypass premise
+REFUTED), [star+0x44]==degree 0/32150 under corrected key record=endpoint+H
+(tSYS2LANES6 phantom-slot story = key bug, RESOLVED), head law head==n_stars,
+port laneClassCap + cap-gated passes, pins lane_class_cap_*_tsys2lanes8,
+mutation 4/4, suite 900/0); tSHIPYARD-4c (hull-grid per-slot icon + ghost —
+LANDED block + docs/re/_wip_tSHIPYARD4c.md F1..F8: four legs one blit, ghost =
 selected gizmo full opacity, hover-no-selection = 8shipdes rec1 frame ([win+
 0x18] = window SHAPEFILE slot, writer 0x57cdc), occupied = gizmos.shp rec ==
 gizmo id, empty = 8shipdes rec0 with loader-synthesised header (NAMED seam,
@@ -331,8 +354,8 @@ grid, hull selector, window map — LANDED blocks + docs/re/
 _wip_tSHIPYARD{1,2,3,5}.md; tSHIPYARD-2 REFUTES tSHIPYARD-1's window-class
 attribution, do not re-walk 0x26b34);
 tSYS2-BG2 / tSYS2-SHIPART / tSYS2-ROWCLICK / tSYS2-PLANETART /
-tSYS2LANES-7 (seam L1 connector flag + lane colour law — LANDED block at TOP
-+ docs/re/_wip_tSYS2LANES7.md) / tSYS2LANES-4 / tSYS2LANES-3 / tADJ-AI-ONSET /
+tSYS2LANES-7 (seam L1 connector flag + lane colour law — LANDED block +
+docs/re/_wip_tSYS2LANES7.md) / tSYS2LANES-4 / tSYS2LANES-3 / tADJ-AI-ONSET /
 tABIL-EVENT / tWARN-PUSH5 (see the LANDED
 blocks below and docs/LANDED-ARCHIVE.md).
 
@@ -376,6 +399,54 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2LANES-8 2026-12-10 (SEAM CLOSED + PORTED — THE VENDOR PER-STAR
+LANE-CAP TABLE, AND THE tSYS2LANES6 ENDPOINT-KEY BUG THAT ATE IT):
+(1) THE "TWO TABLES" ARE ONE: 0x88f76 - 0x82bb0 == 0x63c6 exactly — the obj0
+site 0x21b2c uses the image displacement, the obj1 sites the DS displacement
+(pointer-law windows on the same WORD table). VALUES MEASURED {6,6,6,6,4,4,4,
+4,4,4,3,3,3} 13 entries (work/ascend_restored.bin 0x88f76; RAM WORDs at
+DS+0x63c6 byte-identical in 643 banked saves, scripts/tSYS2LANES8_measure4.py;
+the alternating zeros after entry 13 are the NEXT table). INDEX = star record
++0x00 (record base = name-0x1c), domain 0..12 measured over 32150 star samples
+== the 13 starstat types; tier-aligned with the starstat mean-lanes column
+(2.57-2.62->6, 2.05-2.20->4, 1.62-2.04->3) — index IDENTITY is tier
+inference, the cap BINDING is measured: per-class max observed degree never
+exceeds the table and saturates it (class 9 at 4 in 623 star-samples, class 11
+at 3 in 2532). (2) THE CAP BINDS EVERYWHERE: find-or-create 0x21ad8 refuses
+when EITHER endpoint's count [star+0x44] equals cap (0x21b36/0x21b45), the
+generator 0x23e00 skips saturated candidates (0x23e96/0x23f1b), and the group
+pass 0x2446c SELECTS bridge members by remaining slack cap-count
+(0x24558/0x24590) before calling the same capped allocator — THE tSYS2LANES-7
+"connectors bypass the cap" PREMISE IS REFUTED; a no-slack group hits vendor
+assert 0x2a428(0x614,0xc4a) at 0x245a4. (3) KEY-LAW CORRECTION (feeds every
+lane consumer): [star+0x44] == live pool degree 0 violations / 32150 stars
+ONLY under the corrected endpoint key record = endpoint + H (pointer-value law
+t298); the tSYS2LANES6 key name = endpoint - 0x1c was off by 0xC0 = two star
+strides, and that bug IS its phantom-slot story (G3c RESOLVED: the "endpoints
+at empty slots -1/-2" are the first stars' lanes; component/redundancy
+conclusions survive — uniform relabelling is a graph isomorphism). Slot array
+[rec+0x2c+4k] (+H) -> lane records, 0 bad entries / 32150. (4) HEAD LAW
+MEASURED: head lanes == n_stars EXACTLY (census law flag==index>=n_stars +
+50/50 both unique vendor maps), so vendor total mean degree = 2+2*conn/n =
+2.32 campaign / 2.24 tutorial — the old 2.225 band was the starstat lanes-
+COLUMN mean (heads only). (5) PORT: mapgen.h laneClassCap (the table), greedy
+gate deg<cap both endpoints (replacing the mean gate), connector pass gets the
+SAME cap + an assert-analogue fallback that must never fire (pinned), head
+target == starCount. Port mean 2.36-2.72 / conn 9-18 over 40 seeds; NAMED
+SEAM: the vendor head is per-CLUSTER (7 components, conn 8/6) vs the port's
+distance-greedy head — the cluster generator law is tSYS2LANES-9. Pins
+lane_class_cap_table_tsys2lanes8 + lane_class_cap_binds_generated_galaxies_
+tsys2lanes8 + the head-law identity pins replacing the 2.225 band in
+test_mapgen; MUTATION-CAUGHT 4/4 (gate off-by-one 81 fails, connector-bypass
+44, table value 6->7 3, head target n-1 3); test_control_t291 flood seed 2->1
+(new topology: seed 2 floods V=13, seed 1 V=60 >= thr 34, sweep documented in
+the test comment); suite 900/0. docs/re/_wip_tSYS2LANES8.md F1-F6b.
 
 LANDED tSYS2LANES-7 2026-12-10 (SEAM L1 CLOSED + PORTED — THE CONNECTOR-LANE
 FLAG IS MODELLED IN THE PORT AND THE VENDOR LANE COLOUR LAW DRAWS IT; zero
@@ -894,63 +965,3 @@ in rewrite/src is formats/cob.cpp; ui.cpp:1191 prints the t382 seam notice; the
 Observer is read-only by contract), and D40 (docs/DECISIONS.md:1163) routes
 exactly that decision to the USER with no answer on file. Building it would
 override a standing ask, so OQ-019 STAYS OPEN on strict-close.
-
-LANDED tSHIPYARD-3 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 3:
-THE HULL GRID — PLACE MODULES ON THE SHIP. CLOSED AT MEASUREMENT AND PORTED,
-including the axis-assignment correction and the open-on-ENERGY refutation.
-Zero capture; recursive-descent disassembly + a 4141-save runtime witness + a
-55/55 pick-vs-paint cross-check. docs/re/_wip_tSHIPYARD3.md F1..F11.)
-MEASURED (all addresses in work/ascend_restored.bin via
-scripts/tSHIPYARD2_disasm.py): THE LATTICE — pick 0x4d748 (msg 8 hover, arm
-0x4deb8) and paint 0x4e6f8 are EXACT INVERSES: 14 rows (0x4d7e2 cmp 0xe),
-LEFT {0,0,1,2,3,4,5,5,4,3,2,1,2,3} / WIDTH {2,3,3,3,3,3,3,4,5,5,5,5,3,1} at
-obj1 intra 0x684c/0x685c (file 0x893fc/0x8940c; identical in RAM in
-4141/4141 saves — scripts/tSHIPYARD3_grid.py), silhouette MASK[class+4*row]
-at obj1 BSS intra 0x764cc (ONE distinct 56-byte value across the whole save
-corpus; popcounts {5,10,15,25} == the ships.md S18 cap law INDEPENDENTLY —
-the silhouette itself IS the capacity). Cell centre = paint origin =
-0x193+36*(L+c-row) X, 0xa6+18*(L+c+row) Y (F6/F7; the AXIS ASSIGNMENT was the
-one trap — settled by the msg-4 rect clip 0x4e3c6 bounding the click against
-the manifest x0/x1 7/476 x 114/472: all 55 cells land inside under THIS
-pairing (X 43..439, Y 166..454), the swapped pairing puts cells at Y 130
-OUTSIDE the window). Cell INDEX = row-major ordinal among VALID cells (pick
-popcount seed -1 0x4d83a..0x4d8bf == the paint's slot counter 0x4e934,
-55/55 — scripts/tSHIPYARD3_picklaw.py). THE WRITERS: place 0x49698 slot =
-design+0xab+7*idx (STRIDE 7, `lea edx,[ebx*8]; sub edx,ebx` — not 9), refuse
-iff idx > cap (0x4969b jg — idx==cap ADMITTED, the S18 phantom slot), refuse
-same-id-same-slot (0x496b4; duplicates ACROSS slots legal — live saves carry
-1d 1d / 47 47), filled[+0x15e]++ only empty->occupied (0x496b8); remove
-0x496e4 inverse; REDESIGN 0x497a8 refuse iff new_cap < filled (0x497da jl —
-EQUAL ADMITS) else order-preserving COMPACTION of occupied slots to
-0..filled-1 (0x497ec sweep, remove-then-place pairs keep filled invariant),
-then 0x49534 re-init + hull-name re-copy DAT 0x78484+hull*20. THE GATES: the
-rail (0x4dcb4 from category selector 0x4e5e4) lists category rows gated by
-resReq==0xff OR owned restree row (OQ-013 byte+3 owner bit) — availability is
-enforced at the RAIL ONLY, placement has NO research gate. THE CLICK FLOW:
-msg 8 hover CACHES the pick in ds:0x6974; msg 4 (0x4e3bb) place and msg 5
-(0x4e485) remove READ THE CACHE, they do NOT re-pick; the selected gizmo is
-byte 3 of [win+0xb8] ([win+0xbb]) written by the rail's msg-0x1c01 arm 0x4ddaf
-via accessor 0x32f34 ([gizlist+idx*8+0xcb]). OPEN STATE 0x4dfb8: the window
-opens on CATEGORY 4 = ENERGY tab (msg 55) when nothing is selected, and
-0x4e5e4 then auto-selects the rail's FIRST row when non-empty — REFUTES the
-tPLN2-5 "default WEAPONS 51, opened-tab unrecovered" named seam.
-PORTED: shipdesign.{h,cpp} kHullGridLeft/Width/Mask + hullGridPick (the two
-signed idiv pairs verbatim) + hullGridCellCentre + shipDesignRailRows (the
-0x4dcb4 gate over the t264 category list); campaign.h ShipInTransit
-designSlots[25]+designFilled + placeDesignGizmo/removeDesignGizmo verbatim +
-setOrbiterHullClass NOW RUNS THE 0x497a8 SWEEP (refuse + compaction; the
-hull-cycle call passes the REAL filled count, replacing tSHIPYARD-2's
-filled=0 placeholder); ui.cpp opens the screen on ENERGY, rail click selects
-([win+0xbb] analogue), MOUSEMOTION caches the pick (ds:0x6974 analogue),
-left-click PLACE / right-click REMOVE read the cache like the vendor's arms,
-the paint draws every silhouette cell at its measured centre + occupied-slot
-gizmo ids + hover/selection boxes. pins
-rewrite/tests/test_hullgrid_tshipyard3.cpp (5 tests: 55/55 pick inverse +
-off-grid rejects + place laws incl. phantom-slot admit + redesign refuse/
-compaction + rail gate), suite 877/0 (test_tpln25_wiring_t5 pin updated: the
-rail draws via shipDesignRailRows, a superset of shipDesignGizmoRows).
-SEAMS KEPT HONEST (OQ-019 residue, NOT closed): slot stride bytes 1..6
-(per-slot stats) unmodelled; designSlots NOT serialised (save/load of the
-design model — the NEXT ACTION's subject); the per-slot gizmo ICON art record
-and the ghost-paint sprite law unmapped (text/box stand-ins ported); the
-HULL-tile class READOUT unmeasured.

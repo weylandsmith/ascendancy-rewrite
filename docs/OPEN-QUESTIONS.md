@@ -2777,11 +2777,39 @@ CLOSED tSYS2LANES-7 2026-12-10 — the port's game::Lane CARRIES the flag now
 tSYS2LANES-6/7 entry above), so lane+0x23 & 3 has a port analogue and the
 system-view marker selects rec 1 for connectors; the bit0 semantic seam G4 is
 CLOSED too (tSYS2LANES-5/6: creation provenance, not transit); (c) seam G2
-(the full 3D system-camera fit) unchanged; NEW NAMED RESIDUE tSYS2LANES-7: the
-vendor per-star lane-cap table 0x88f76/0x63c6 is not ported (port connectors
-bypass the per-type degree cap), and the lane-depth bias mapping (vendor
-ds:0x105e = -1500 camera-centring vs the port's kStandoff 1760) is a mapping,
-not a law — the LADDER SHAPE is ported exactly.
+(the full 3D system-camera fit) unchanged; NAMED RESIDUE tSYS2LANES-7
+CLOSED AT MEASUREMENT + PORTED tSYS2LANES-8 2026-12-10: the "two cap tables
+0x88f76/0x63c6" are ONE WORD table (0x88f76-0x82bb0==0x63c6 — the image vs
+data-segment windows on the same table, pointer-law relation); VALUES
+MEASURED {6,6,6,6,4,4,4,4,4,4,3,3,3} (13 entries; RAM WORDs at DS+0x63c6
+byte-identical to the exe image in 643 banked saves,
+scripts/tSYS2LANES8_measure4.py); INDEX = star record +0x00 (record base =
+name-0x1c), domain 0..12 measured over 32150 star samples == the 13 starstat
+types (tier-aligned: means 2.57-2.62->cap 6, 2.05-2.20->4, 1.62-2.04->3; the
+index IDENTITY is tier-consistent inference, the cap BINDING is measured:
+per-class observed max degree never exceeds the table and saturates it —
+class 9 at 4 in 623 samples, class 11 at 3 in 2532); THE CAP BINDS EVERYWHERE
+(0x21b2c/0x21b45 refuse at count==cap in find-or-create, 0x23e96/0x23f1b skip
+saturated candidates in the generator, 0x24558/0x24590 select bridge members
+by REMAINING SLACK in the group pass — the tSYS2LANES-7 premise "connectors
+bypass the cap" is REFUTED; no-slack group = vendor assert 0x2a428(0x614,
+0xc4a)); [star+0x44] IS the creation counter == live pool degree (0 violations
+/ 32150 stars under the CORRECTED endpoint key record=endpoint+H per the
+pointer-value law — the tSYS2LANES6 key name=endpoint-0x1c was off by 0xC0,
+which is also what produced its phantom-slot story: the phantom endpoints are
+the first stars' lanes, G3c RESOLVED); PORTED laneClassCap + cap-gated greedy
++ cap-gated connector pass + the MEASURED HEAD LAW (generator emits exactly
+n_stars head lanes — census law flag==index>=n_stars, 50/50 in both unique
+vendor maps, so vendor total mean degree = 2+2*conn/n = 2.32/2.24; the old
+2.225 band was the starstat lanes-COLUMN mean, heads only); pins
+lane_class_cap_table_tsys2lanes8 + lane_class_cap_binds_generated_galaxies_
+tsys2lanes8, MUTATION-CAUGHT 4/4 (gate off-by-one 81 fails, connector-bypass
+44, table value 3, head-target 3), suite 900/0; docs/re/_wip_tSYS2LANES8.md
+F1-F6b; REMAINING NAMED SEAM: the vendor head graph is per-CLUSTER (7
+components, connector count 8/6) while the port head is distance-greedy
+(conn 9-18) — the cluster generator itself is a separate law; and the lane-
+depth bias mapping (vendor ds:0x105e = -1500 camera-centring vs the port's
+kStandoff 1760) is a mapping, not a law — the LADDER SHAPE is ported exactly.
 docs/re/_wip_tSYS2LANES-F21.md F22 (rec0 decode law + the loader artifact),
 F23 (the live selector + the true marker position), F24 (the 664/664 match).
 

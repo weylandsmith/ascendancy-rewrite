@@ -23,6 +23,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-09 (tSHIPYARD-2): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -66,6 +67,67 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-3 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 3:
+THE HULL GRID — PLACE MODULES ON THE SHIP. CLOSED AT MEASUREMENT AND PORTED,
+including the axis-assignment correction and the open-on-ENERGY refutation.
+Zero capture; recursive-descent disassembly + a 4141-save runtime witness + a
+55/55 pick-vs-paint cross-check. docs/re/_wip_tSHIPYARD3.md F1..F11.)
+MEASURED (all addresses in work/ascend_restored.bin via
+scripts/tSHIPYARD2_disasm.py): THE LATTICE — pick 0x4d748 (msg 8 hover, arm
+0x4deb8) and paint 0x4e6f8 are EXACT INVERSES: 14 rows (0x4d7e2 cmp 0xe),
+LEFT {0,0,1,2,3,4,5,5,4,3,2,1,2,3} / WIDTH {2,3,3,3,3,3,3,4,5,5,5,5,3,1} at
+obj1 intra 0x684c/0x685c (file 0x893fc/0x8940c; identical in RAM in
+4141/4141 saves — scripts/tSHIPYARD3_grid.py), silhouette MASK[class+4*row]
+at obj1 BSS intra 0x764cc (ONE distinct 56-byte value across the whole save
+corpus; popcounts {5,10,15,25} == the ships.md S18 cap law INDEPENDENTLY —
+the silhouette itself IS the capacity). Cell centre = paint origin =
+0x193+36*(L+c-row) X, 0xa6+18*(L+c+row) Y (F6/F7; the AXIS ASSIGNMENT was the
+one trap — settled by the msg-4 rect clip 0x4e3c6 bounding the click against
+the manifest x0/x1 7/476 x 114/472: all 55 cells land inside under THIS
+pairing (X 43..439, Y 166..454), the swapped pairing puts cells at Y 130
+OUTSIDE the window). Cell INDEX = row-major ordinal among VALID cells (pick
+popcount seed -1 0x4d83a..0x4d8bf == the paint's slot counter 0x4e934,
+55/55 — scripts/tSHIPYARD3_picklaw.py). THE WRITERS: place 0x49698 slot =
+design+0xab+7*idx (STRIDE 7, `lea edx,[ebx*8]; sub edx,ebx` — not 9), refuse
+iff idx > cap (0x4969b jg — idx==cap ADMITTED, the S18 phantom slot), refuse
+same-id-same-slot (0x496b4; duplicates ACROSS slots legal — live saves carry
+1d 1d / 47 47), filled[+0x15e]++ only empty->occupied (0x496b8); remove
+0x496e4 inverse; REDESIGN 0x497a8 refuse iff new_cap < filled (0x497da jl —
+EQUAL ADMITS) else order-preserving COMPACTION of occupied slots to
+0..filled-1 (0x497ec sweep, remove-then-place pairs keep filled invariant),
+then 0x49534 re-init + hull-name re-copy DAT 0x78484+hull*20. THE GATES: the
+rail (0x4dcb4 from category selector 0x4e5e4) lists category rows gated by
+resReq==0xff OR owned restree row (OQ-013 byte+3 owner bit) — availability is
+enforced at the RAIL ONLY, placement has NO research gate. THE CLICK FLOW:
+msg 8 hover CACHES the pick in ds:0x6974; msg 4 (0x4e3bb) place and msg 5
+(0x4e485) remove READ THE CACHE, they do NOT re-pick; the selected gizmo is
+byte 3 of [win+0xb8] ([win+0xbb]) written by the rail's msg-0x1c01 arm 0x4ddaf
+via accessor 0x32f34 ([gizlist+idx*8+0xcb]). OPEN STATE 0x4dfb8: the window
+opens on CATEGORY 4 = ENERGY tab (msg 55) when nothing is selected, and
+0x4e5e4 then auto-selects the rail's FIRST row when non-empty — REFUTES the
+tPLN2-5 "default WEAPONS 51, opened-tab unrecovered" named seam.
+PORTED: shipdesign.{h,cpp} kHullGridLeft/Width/Mask + hullGridPick (the two
+signed idiv pairs verbatim) + hullGridCellCentre + shipDesignRailRows (the
+0x4dcb4 gate over the t264 category list); campaign.h ShipInTransit
+designSlots[25]+designFilled + placeDesignGizmo/removeDesignGizmo verbatim +
+setOrbiterHullClass NOW RUNS THE 0x497a8 SWEEP (refuse + compaction; the
+hull-cycle call passes the REAL filled count, replacing tSHIPYARD-2's
+filled=0 placeholder); ui.cpp opens the screen on ENERGY, rail click selects
+([win+0xbb] analogue), MOUSEMOTION caches the pick (ds:0x6974 analogue),
+left-click PLACE / right-click REMOVE read the cache like the vendor's arms,
+the paint draws every silhouette cell at its measured centre + occupied-slot
+gizmo ids + hover/selection boxes. pins
+rewrite/tests/test_hullgrid_tshipyard3.cpp (5 tests: 55/55 pick inverse +
+off-grid rejects + place laws incl. phantom-slot admit + redesign refuse/
+compaction + rail gate), suite 877/0 (test_tpln25_wiring_t5 pin updated: the
+rail draws via shipDesignRailRows, a superset of shipDesignGizmoRows).
+SEAMS KEPT HONEST (OQ-019 residue, NOT closed): slot stride bytes 1..6
+(per-slot stats) unmodelled; designSlots NOT serialised (save/load of the
+design model — the NEXT ACTION's subject); the per-slot gizmo ICON art record
+and the ghost-paint sprite law unmapped (text/box stand-ins ported); the
+HULL-tile class READOUT unmeasured.
 
 LANDED tSHIPYARD-2 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 2:
 THE HULL SELECTOR — CLOSED AT MEASUREMENT AND PORTED, with a REFUTATION of
