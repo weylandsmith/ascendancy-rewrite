@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-11 (tSYS2FOCAL3): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -84,6 +85,48 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-7 2026-12-10 (SEAM L1 CLOSED + PORTED — THE CONNECTOR-LANE
+FLAG IS MODELLED IN THE PORT AND THE VENDOR LANE COLOUR LAW DRAWS IT; zero
+capture, pure disasm+save-bank+port code). LAW (all cited in
+docs/re/_wip_tSYS2LANES7.md F1-F4): lane depth = (zA+zB)*ds:0xfd4 with
+ds:0xfd4 MEASURED f32 0.5 (u32 0x3f000000, banked saves 50-54.sav under the
+pointer law; t399 left it [unverified]) so lane depth is the endpoint
+MIDPOINT, camera-centring bias ds:0x105e = f32 -1500.0 (0xc4bb8000); the
+0x29bd5 band ladder is cmp/jle pairs (d==220 -> band 1, d==0 -> band 4, ecx
+pre-set 7 at 0x29bca so d<=-220 -> band 7); colour law mode 0: idx 0x68+band
+(blue ramp, game.pal 0x68..0x6f = (0,5,20)..(37,53,63)) with the 0x29c81
+connector override idx 0x70+(band>>1) (RED ramp 0x70..0x73 = (18,0,0)/
+(24,0,0)/(30,0,0)/(35,0,0)); hover text 'Star Lane' is OVERWRITTEN by 'Red
+Link' when lane+0x23 bit0 set (0x1dd33/0x1dd45); the system-view dropline
+sprite record selector IS lane+0x23 & 3 (0x1d612, 56.sav census {0:50,1:8}).
+WITNESS: scratchpad/galaxymap-original.png carries a PURE pal-0x70 lane line
+x224..269 y70..74 (17 px) + one pal-0x68 px; grey (120,120,120) appears only
+at chrome edges (5 px) — the old flat kLane lane colour was a port default
+the vendor capture never showed. PORT: game::Lane::connector set by a
+union-find merge pass built LAST (vendor order: generator first, group-pass
+connectors last; connectors form the array TAIL like the 34-bank census;
+head components == connectors+1, no duplicate edges, connected() every seed,
+mean degree 2.000-2.520 across 40 seeds = the 2.225+-0.35 band); cosmos lane
+draw uses the band ladder + ramp law (cam3d laneDepthBand/laneColourIndex);
+LaneDrop carries connector -> hover 'Red Link' + lanes.shp rec 1 selector.
+TESTS test_laneconn_tsys2lanes7.cpp x3 (merge-set/tail/no-dup/completion/
+mean-degree 25 seeds; band ladder at every threshold + ramp index law; hover
+arms + ui.cpp wiring pins), MUTATION-CAUGHT 4/4 (flag never set; ramp ignores
+flag; hover always 'Star Lane'; ladder 220 off-by-one); suite 898/0, gate
+green. COLLATERAL (honest negative): the vendor-shaped topology (clusters +
+bridges) makes the control-victory flood branch-prunable again —
+test_control_t291 seed 2026 floods V=11 behind a bridge-adjacent hostile
+home (the old spanning-tree-first build had NO bridges so the flood was
+seed-insensitive); 12-seed sweep V=11/33/51/50/56/55/58/52/16/54/52/48; test
+moved to seed 2 (V=51), wiring pin unchanged (test_score_t284 pins the
+producer). NAMED RESIDUE -> tSYS2LANES-8 (the NEXT row): the vendor per-star
+lane-cap WORD tables 0x88f76/0x63c6 are not ported (port connectors bypass
+the per-type degree cap; 0x24590 inside the group pass may mean the cap
+binds connectors — unread); the -1500 bias vs kStandoff 1760 is a camera-
+offset mapping, not a law; the mode -1 key-toggle race/neutral ramps
+(0x10+4*T18 / 0x30+c) are not ported (no key-toggle analogue in the port).
 
 LANDED tSYS2LANES-6 2026-12-10 (SEAM G3b + G3c CLOSED AT MEASUREMENT — THE
 EIGHT FLAGGED TAIL LANES ARE THE INTER-CLUSTER CONNECTOR EDGES, APPENDED LAST

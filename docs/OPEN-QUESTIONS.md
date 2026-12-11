@@ -3263,10 +3263,35 @@ _wip_tSYS2ROWCLICK.md F1..F8.
   0.8121; the ladder at x=238+-1 reproduces the 27 measured rows 253..440
   with max |delta| = 0 px; pins sysfield_lattice_rows_tsys2focal4 +
   sysfield_lattice_gate_and_zoom_tsys2focal4, suite 909/0; witness
-  tSYSSCR1_witness.sh PASS 20/20. SEAM FOCAL-4b OPEN: residual ~2450 vendor
-  px = the 0x5bf71 antialiasing ramp between ladder lines (port draws 1-px
-  Bresenham), and the minors path has NO vendor witness (gate shut at the
-  saved zoom) so pal104's rendered look is code-level only.
+  tSYSSCR1_witness.sh PASS 20/20. SEAM FOCAL-4b CLOSED AS NONEXISTENT
+  tSYS2FOCAL-5 2026-12-11 (the ~2450-px residual is NOT an antialiasing ramp:
+  0x5bf71 mode 0 — the mode BOTH grid call sites 0x1e318..0x1e34f / 0x1e626..
+  0x1e65d pass — writes the colour byte VERBATIM (0x5c4b8 mov [edi],al), no
+  blend/table/neighbour px; mode 1 is a 256-entry palette-MAPPING xlat keyed
+  on the DESTINATION pixel (0x5c4e9 xlat ds:[ebx], ebx = the colour ARG), mode
+  >1 a per-pixel callback 0x5c537; the only fractional arithmetic is the
+  fixed-point Bresenham step itself (0x5c07b..0x5c08a minor*2^32/minor-major
+  div, round-half-up clipped start 0x5c199..0x5c244, carry-accumulate 0x5c4bc)
+  — docs/re/_wip_tSYS2FOCAL5.md F1. RESIDUAL RE-ATTRIBUTED AT MEASUREMENT
+  (scripts/tSYS2FOCAL5_gapcensus.py): 1707/2310 missed px are EXACTLY palette
+  97 and 1695 of those sit <=1 px from a line the render already draws, 603
+  are NOT pal97 at all ((20,52,117)/(24,48,109)/(20,56,93)/(56,77,109)/
+  (105,154,203)=pal213 — lane-ramp/nebula scene art inside
+  tSYSSCR2_fidelity.py's is_blue mask, which over-collects). On a
+  GRID-COLOUR-ONLY mask (12971 px) the record render scores 0.8499 and THE
+  PORT'S LIVE SHOT 0.8418 (draws 13339 grid px > the vendor's 12971 — nothing
+  under-drawn). NO RASTERIZER CONVENTION CLOSES THE REST
+  (scripts/tSYS2FOCAL5_rasterizer.py: bresenham/halfup 0.8499, python-round
+  0.8503, a full transcription of the vendor 0x5c455 accumulator 0.8412, floor
+  0.8410, ceil 0.7782; a float32 replay of 0x53374 changes NOTHING 0.8499) —
+  the per-chord residual drifts 0 -> +1..+2 px toward the FAR end of each
+  constant-x chord (k=90..135 profile), the signature of sub-pixel ENDPOINT
+  error growing with depth = SEAM FOCAL-4a (the R/zoom composition, capture-
+  blocked), not renderer law; a forward|reversed double-draw moves F1 only
+  0.8499->0.8502, rejected. NO PORT CHANGE (nothing to port), no CHANGELOG
+  line. REMAINING GRID SEAMS unchanged: FOCAL-4a (capture-blocked) and the
+  minors gate FOCAL-4b-minors (ds:0x83202=960.0 shut at the saved zoom,
+  capture-blocked).
 
 
 ## OQ-PLNSCR — planet-screen D43 items (user defect list D43 planet group) — OPEN (item 1 Abandon CLOSED AT MEASUREMENT + PORTED tPLN2-1 2026-12-06; item 2 hover+ghost CLOSED tPLN2-2; item 3 orbital ship art CLOSED tPLN2-3, its SHAPE-LIB KEY PARTLY REFUTED and RE-CLOSED AT MEASUREMENT + PORTED tSYS2-SHIPART 2026-12-09 — the D44-8 REPEAT report ("the orbital 'ship' project still shows Orbital Missile Base art", scratchpad/t575-build-notes.txt item 6/8) was caused by the port indexing the race ship-lib array by SPECIES ID instead of OWNER: WORD[ds:0x6fd60+2*i]'s index is the OWNER, measured 642 banked saves / 2 lineages (roster [19,2,11,0,9] -> slots smship19/02/11/00/09; roster [20,4,18,0,9] -> smship20/04/18/00/09 — the slot CONTENT FOLLOWS THE ROSTER, so kShipShapeFile (19,2,11,0,9,5,6) is one game's roster baked in as a constant, not a vendor permutation; owner law yes 10/no 0, specnum law yes 0/no 10; scripts/tSYS2SHIPART_owner_arbiter.py). The user's OWN live game (work/r1/playcap/save, 39 saves, turn 1086) has roster [19,2,11,0,9]: player = owner 0 / species 19, so the pre-fix lookup was smshipLibs[19] on a 7-element array, the `spec < 7` guard failed and the draw fell through to planitem record 23 = the missile-base icon — the repeat report reproduced arithmetically from the user's save. Fix: the lib array is now LOADED owner-keyed from Campaign::speciesRoster() and all three ship-art sites index by owner (ui.cpp load ~:578, orbital arm ~:3850, ghost arm ~:3893, planet build-list row ~:4040); pins test_rowart_tpf4.cpp rewritten (the old pin pinned the REFUTED specnum law) + behavioural pin ship_shape_uses_the_live_roster_tsys2shipart; mutation 3/3 CAUGHT (scripts/tSYS2SHIPART_mutate.sh); suite 863/0; docs/re/_wip_tSYS2SHIPART.md S1..S8. RESIDUE LEFT OPEN: the orbitCell-key seam (orbitalShipForCell keys on ShipInTransit::orbitCell, stamped ONLY at build completion campaign.cpp:1879, so an orbiter arriving by any other route has orbitCell==-1 and still falls through to planitem 23) — REAL in the code, NOT measured this iteration, and NOT the cause of the user's report (their roster explains it); and the hull-class record index BYTE[ship+0xaa] is unverified for non-human hulls (the tPLN2-3 corpus was single-lineage player ships); item 4 Xeno Dig ruins gate CLOSED tPLN2-4; item 5 Ship->design screen CLOSED AT MEASUREMENT + PORTED tPLN2-5 2026-12-06; item 6 Automate button CLOSED AT MEASUREMENT + PORTED tPLN2-6 2026-12-07)

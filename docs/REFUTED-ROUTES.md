@@ -2011,3 +2011,28 @@ census CONFIRMED: n=9 in 400/400 dirs, radius exactly 1000.0000 in 360/360,
 azimuth an exact integer degree in 360/360, row byte == row index in 40/40,
 strictly-descending-with-wrap azimuth order in 40/40 with no duplicates.
 docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
+
+## 2026-12-11 tSYS2FOCAL-5 — "0x5bf71 IS A RAMPED (ANTIALIASED) LINE, PORT ITS
+## RAMP" — REFUTED, DO NOT RETRY. The tSYS2FOCAL-3/4 residual note named the
+## ~2450-px grid gap "the 0x5bf71 AA ramp". A full static read of 0x5bf71..
+## 0x5c972 (work/r331_disasm.txt lines 86296..87310) shows THREE draw modes
+## and NONE antialiases: mode 0 (the mode BOTH grid call sites 0x1e318/0x1e65d
+## push) writes the colour byte VERBATIM (0x5c4b8 `mov [edi],al`); mode 1 is a
+## 256-entry palette-MAPPING xlat keyed on the destination pixel with the table
+## pointer passed IN THE COLOUR ARG (0x5c4e9 `xlat ds:[ebx]`); mode >1 is a
+## per-pixel callback (0x5c537). The "ramp core" cited at 0x5c06c..0x5c08c is
+## the dx/dy-abs + minor*2^32/minor-major `div ebx` setup of a plain integer
+## line walker. Measurement (scripts/tSYS2FOCAL5_gapcensus.py): 1707/2310
+## residual px are EXACTLY palette 97 and 1695 of those sit <=1 px from a line
+## the record render already draws — a shift, not a gradient; the other 603 are
+## NOT pal97 at all (lane-ramp/nebula scene art inside the is_blue scorer mask).
+## No rasterizer convention closes the shifted remainder
+## (scripts/tSYS2FOCAL5_rasterizer.py: bresenham 0.8499, python-round 0.8503,
+## a faithful transcription of the vendor 0x5c455 accumulator 0.8412, floor
+## 0.8410, ceil 0.7782 on the pal97-only mask), a float32 replay of 0x53374
+## changes nothing, and a forward|reversed double-draw moves F1 by 0.0003. The
+## residual drifts 0 -> +1..+2 px toward the FAR end of each chord = endpoint
+## precision = seam FOCAL-4a (capture-blocked), not renderer law. Also refuted
+## by the same census: tSYSSCR2_fidelity.py's is_blue mask as a GRID metric —
+## it admits the lane/nebula blues; score grid fidelity against EXACT palette
+## 97 (12971 px on t338). docs/re/_wip_tSYS2FOCAL5.md F1-F3.

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-11T09:30
+updated: 2026-12-11T18:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,45 +237,53 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tSYS2FOCAL-5 — MEASURE AND PORT THE LINE RENDERER'S ANTIALIASING RAMP
- 0x5bf71 (the last named seam on the system-view grid fidelity chain).
- Ordering rationale: tSYS2FOCAL-4 (LANDED block at TOP) ported the vendor
- lattice and the port now scores F1 0.8235 vs the t338 mask while the pure
- python record render scores 0.8374 — the residual ~2450 vendor px are the
- ANTIALIAS RAMP ROWS between ladder lines (the vendor line renderer 0x5bf71
- is a ramped line, ramp core cited at 0x5c06c..0x5c08c; the port draws 1-px
- Bresenham via SDL_RenderDrawLine). This is the ONLY remaining grid-fidelity
- gap with a STATIC route: the renderer is in work/r331_disasm.txt and the
- t338 capture has the ramp pixels to score against. The other two open grid
- seams are capture-blocked, do NOT chase them offline: FOCAL-4a (the zoom
- dial's R-recompute writer 0x1cd9e..0x1ce0f composes R from [win+0x4f26]
- which is 0.0 in every one of the 60 banked saves — needs a save with a
- non-default zoom) and FOCAL-4b-minors (the minor-line gate ds:0x83202=960.0
- is shut at the saved zoom, so no capture shows minors; their colour
- game.pal[104] is code-level only).
+ NEXT tNEBRNG-1 — CLOSE BG2-A: THE NEBULA-RING GENERATOR IS FOUND AT
+ 0x22728/0x2272c — TRANSRIBE THE RNG LAW AND REPRODUCE THE 40 BANKED TABLES.
+ Ordering rationale: the BG2-A queue row said "what remains needs the
+ generator (Ghidra on the ring producer 0x1d716..0x1d759)" — that producer is
+ the CONSUMER; while verifying FOCAL-5 this iteration the ACTUAL WRITER was
+ found in the static disasm: 0x22728/0x2272c writes EXACTLY the ring table —
+ count WORD [ebp+0x306f2] (== ds:0x43502 under the game base ebp=0x12e10, the
+ same base law tSYS2LANES-6 established: 0x12e10+0x3067d == 0x4348d = the ring
+ table base, stride 0xd = 13 = the census stride, loop writes BYTE
+ [esi+0x3067d] = cl = the ROW INDEX (matches the census 'row byte == row index
+ 40/40'), count clamped to 9 at 0x22743 (matches n==9 in 400/400 dirs),
+ constants 0x447a0000 = 1000.0f (the census radius EXACT) at 0x227b9,
+ 0x43960000 = 300.0f, caller 0x2270a inside the map-build sequence (right
+ after 0x234a4's lane builder neighbourhood). THE RNG IS THE MSVC LCG
+ 0x7824f: state @ds:0x9730, next = state*0x41c64e6d + 0x3039, return
+ (state>>16)&0x7fff. 0x5324c is a sincos helper (fmul ds:0x88b88 then
+ 0x7754a/0x77556 sin/cos).
    DO THIS, IN ORDER:
-   (1) READ 0x5bf71 end to end (the caller survey in docs/re/_wip_tSYS2SUN.md
-       already lists its 10 call sites; the grid calls pass colour from item
-       fields +0x27/+0x29/+0x2b). Extract the ramp law: how the endpoint
-       fractional parts set the two flanking rows' palette blend, and whether
-       the blend is a fixed ramp table (find it in the ds pool like the other
-       constants — read VALUES out of a save under the OQ-011 pointer law,
-       obj1 shift -0x82bb0 for offsets >= 0x82bb0) or arithmetic.
-   (2) SCORE OFFLINE FIRST: extend scripts/tSYS2FOCAL4_score.py with a ramped
-       render of the SAME 54 chords and show the F1 moves from 0.8235 toward
-       0.8374+ before touching the port. If the ramp does NOT close the gap,
-       bank the negative and keep the seam open — do not port an unproven ramp.
-   (3) IF it closes: port a ramped line into the gridOn block only (NOT the
-       global line path — other screens use SDL_RenderDrawLine and their
-       fidelity is already witnessed), pin it, witness scripts/
-       tSYSSCR1_witness.sh must stay 20/20, CHANGELOG line.
-   DO NOT: touch game/; run a capture; re-open FOCAL-1..4 (all CLOSED with
-   citations in docs/OPEN-QUESTIONS.md OQ-SYSSCR); assume the ramp is
-   SDL-like — measure it.
+   (1) READ 0x22728 end to end (work/r331_disasm.txt lines ~15840..15976): the
+       arg at [esp+0x26]>>16 (clamped <=9), the two 0x7824f draws per record,
+       the idiv by [esp+0x1c] (= 168/n rounded, derived at 0x22775..0x227b0
+       from 0x168=360), the azimuth law (0x227e1 idiv, +edi -[esp+0x18], fild,
+       sincos 0x5324c), the height law (0x22804 second draw, idiv 0x258=600,
+       -0x12c=300 -> height = rand%600 - 300?? — the census says heights are
+       NON-NEGATIVE integers 0..597, so work the signed/abs handling exactly),
+       and how x/z = 1000*cos/sin(azimuth_deg) land at record +1/+5/+9 (the
+       census slot0/slot2 in-plane pair radius EXACTLY 1000.0, slot1 = height).
+   (2) REPRODUCE: re-run the census corpus (40 distinct tables / 360 records,
+       scripts/tSYSVIEWBANK1* per docs/re/_wip_tSYSVIEWBANK1.md) — replay the
+       LCG from the SEED each table was built under and check azimuth/height/
+       order bit-exact. The seed source needs finding too (the map-build seed:
+       check what 0x2270a's caller passes and where ds:0x9730 is seeded —
+       grep writers of ds:0x9730).
+   (3) IF the 40 tables replay: port the generator into systemNebulae()
+       (sysview.cpp) replacing the port's own seeded ring, pin
+       nebring_generator_tnebrng1 replaying the 40 banked tables, CHANGELOG.
+       IF they do NOT replay (seed unknown or LCG state advanced by other
+       consumers between draws), bank the negative with the exact
+       reproduction-failure census and keep BG2-A open — do NOT port a
+       generator that fails the corpus.
+   DO NOT: touch game/; run a capture; re-census the tables (done, 40/360,
+   REFUTED-ROUTES 2026-12-11 tSYSVIEWBANK-1 says save-scan route closed — this
+   task is STATIC disasm + replay against the ALREADY-BANKED census).
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tSYS2FOCAL-5` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tNEBRNG-1` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -296,19 +304,15 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
     prefix: index law measured (byte +1 of the player's diplomacy row
     0x12e16+0x1ee*r+1 -> DAT 0x74590, 79/79 combos) but Campaign has no
     species roster (campaign.cpp:2809) — needs a roster-model decision.
-(BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-A/B/C
+(BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-B/C
     residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
     2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
     _wip_tSYSVIEWBANK1.md F9, docs/REFUTED-ROUTES.md 2026-12-11): the projected
     kind-4 item array is resident in ZERO of the 786 readable save blobs over
-    403 dirs, so no save bank — existing or future — can yield the per-capture
-    camera yaw. BG2-A's RNG residue moved FORWARD instead: the ring table is in
-    every save, so the census is now 40 distinct tables / 360 records (shape
-    laws all confirmed; height band CORRECTED 52..588 -> 0..597 and ported; gap
-    floor <= 12 deg so no spacing rule exists). What remains needs the
-    generator (Ghidra on the ring producer 0x1d716..0x1d759) or a live capture
-    with the option toggled (BG2-C: the draw gate is 0xffffffff in 786/786
-    saves, so OFF has never been witnessed).
+    403 dirs — no save bank can yield the per-capture camera yaw (BG2-B), and
+    the kind-4 draw gate is 0xffffffff in 786/786 saves so OFF has never been
+    witnessed (BG2-C, needs a live capture with the option toggled). BG2-A
+    PROMOTED to NEXT (generator found 0x22728, see above).
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) PER-PLANET
     FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the galactic
     origin (r1-savestate law), the system-view planet placement is unresolved
@@ -427,6 +431,62 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYS2FOCAL-5 2026-12-11 (THE 0x5bf71 "ANTIALIAS RAMP" IS REFUTED —
+THE VENDOR LINE RENDERER DRAWS SOLID IN THE MODE THE GRID USES, AND THE
+2310-px GRID RESIDUAL IS RE-ATTRIBUTED AT MEASUREMENT TO SCENE ART INSIDE THE
+SCORER MASK + SUB-PIXEL ENDPOINT DRIFT = FOCAL-4a; offline disasm + capture
+analysis, no capture run, NO PORT CHANGE; docs/re/_wip_tSYS2FOCAL5.md F1-F3;
+scripts/tSYS2FOCAL5_gapcensus.py + tSYS2FOCAL5_rasterizer.py):
+F1 0x5bf71 READ END TO END (work/r331_disasm.txt 86296..87310): THREE draw
+modes, NONE antialiases. mode 0 (0x5c4b8 `mov BYTE [edi],al`) writes the
+colour index VERBATIM — this is the mode BOTH grid call sites push (0x1e320 /
+0x1e626 `push 0x0` before the colour arg; signature eax=rect ptr, [ebp+0x1c]
+mode, [ebp+0x20] colour). mode 1 (0x5c4e9 `xlat ds:[ebx]`, ebx = the colour
+ARG) is a 256-entry palette-MAPPING table keyed on the DESTINATION pixel —
+fade/palette-swap use, not AA. mode >1 (0x5c537 `call [ebp+0x20]`) is a
+per-pixel callback plotter. The "ramp core" the FOCAL-4 note cited at
+0x5c06c..0x5c08c is the dx/dy-abs + `div ebx` minor*2^32/major setup of a
+plain integer walker (octant arms 0x5c199..0x5c455 round-half-up the clipped
+start; draw loop accumulates `add edx,q; adc edi,stride` 0x5c4bc). NOTHING
+reads an endpoint fraction to pick a blend level. THE PREMISE WAS WRONG: the
+port's 1-px solid Bresenham already matches what 0x5bf71 does for the grid.
+F2 RESIDUAL DECOMPOSED (tSYS2FOCAL5_gapcensus.py on t338): of the 2310 missed
+px, 1707 are EXACTLY palette 97 and 1695 of those sit <=1 px from a line the
+record render already draws (a SHIFT, not a gradient); 603 are NOT pal97 at
+all — (20,52,117) 204, (24,48,109) 132, (20,56,93) 66, (56,77,109) 58,
+(105,154,203)=pal213 45, ... — lane-ramp/nebula SCENE ART inside
+tSYSSCR2_fidelity.py's is_blue mask, which over-collects for a grid metric.
+On a GRID-COLOUR-ONLY mask (vendor px == pal97: 12971 px) the record render
+scores F1 0.8499 and THE PORT'S LIVE SHOT 0.8418 (13339 drawn > 12971 vendor
+— nothing under-drawn; port within 0.008 of the record-render ceiling).
+F3 NO RASTERIZER CONVENTION CLOSES THE REMAINDER
+(tSYS2FOCAL5_rasterizer.py, pal97 mask): bresenham (port rule) 0.8499,
+halfup 0.8499, python-round 0.8503, a full transcription of the vendor
+0x5c455 fixed-point accumulator 0.8412, floor 0.8410, ceil 0.7782; a float32
+replay of 0x53374 changes NOTHING (0.8499); forward|reversed double-draw
+0.8502 — all within +-0.01, none closes the gap. The residual DRIFTS 0 ->
++1..+2 px toward the FAR end of each constant-x chord (per-chord profile
+k=90..135 [1,1,1,2,1,1,0]) = sub-pixel ENDPOINT error growing with depth =
+seam FOCAL-4a (the R/zoom composition, capture-blocked), NOT renderer law.
+SEAM STATUS: FOCAL-4b/FOCAL-5 CLOSED AS NONEXISTENT (docs/OPEN-QUESTIONS.md
+OQ-SYSSCR + docs/REFUTED-ROUTES.md 2026-12-11 entry); remaining grid seams
+FOCAL-4a + FOCAL-4b-minors both capture-blocked. SCORER NOTE for future
+iterations: score grid fidelity against EXACT palette 97, not is_blue.
+COLLATERAL (feeds the NEXT task): while reading the 0x5bf71 caller region the
+NEBULA-RING GENERATOR was located — 0x22728/0x2272c writes ds:0x4348d ring
+table (base law ebp+0x3067d with ebp=game base 0x12e10 — the tSYS2LANES-6
+base), stride 0xd, row byte = loop index (0x227be), count clamped 9 (0x22743)
+into ds:0x43502 (ebp+0x306f2), radius constant 0x447a0000=1000.0f, height
+constant 0x43960000=300.0f, azimuth via idiv [esp+0x1c] (=360/n) + sincos
+helper 0x5324c, TWO draws per record from the MSVC LCG 0x7824f (state
+ds:0x9730, next = s*0x41c64e6d+0x3039, return (s>>16)&0x7fff), caller 0x2270a
+in the map-build sequence — the BG2-A generator the queue said was missing.
 
 LANDED tSYS2FOCAL-4 2026-12-11 (THE FIT-GAUGE GRID IS REPLACED BY THE VENDOR
 LATTICE TRANSCRIPTION — fieldGridLines() draws FUN_0001df1c's world-space
@@ -874,44 +934,3 @@ test_mapgen; MUTATION-CAUGHT 4/4 (gate off-by-one 81 fails, connector-bypass
 44, table value 6->7 3, head target n-1 3); test_control_t291 flood seed 2->1
 (new topology: seed 2 floods V=13, seed 1 V=60 >= thr 34, sweep documented in
 the test comment); suite 900/0. docs/re/_wip_tSYS2LANES8.md F1-F6b.
-
-LANDED tSYS2LANES-7 2026-12-10 (SEAM L1 CLOSED + PORTED — THE CONNECTOR-LANE
-FLAG IS MODELLED IN THE PORT AND THE VENDOR LANE COLOUR LAW DRAWS IT; zero
-capture, pure disasm+save-bank+port code). LAW (all cited in
-docs/re/_wip_tSYS2LANES7.md F1-F4): lane depth = (zA+zB)*ds:0xfd4 with
-ds:0xfd4 MEASURED f32 0.5 (u32 0x3f000000, banked saves 50-54.sav under the
-pointer law; t399 left it [unverified]) so lane depth is the endpoint
-MIDPOINT, camera-centring bias ds:0x105e = f32 -1500.0 (0xc4bb8000); the
-0x29bd5 band ladder is cmp/jle pairs (d==220 -> band 1, d==0 -> band 4, ecx
-pre-set 7 at 0x29bca so d<=-220 -> band 7); colour law mode 0: idx 0x68+band
-(blue ramp, game.pal 0x68..0x6f = (0,5,20)..(37,53,63)) with the 0x29c81
-connector override idx 0x70+(band>>1) (RED ramp 0x70..0x73 = (18,0,0)/
-(24,0,0)/(30,0,0)/(35,0,0)); hover text 'Star Lane' is OVERWRITTEN by 'Red
-Link' when lane+0x23 bit0 set (0x1dd33/0x1dd45); the system-view dropline
-sprite record selector IS lane+0x23 & 3 (0x1d612, 56.sav census {0:50,1:8}).
-WITNESS: scratchpad/galaxymap-original.png carries a PURE pal-0x70 lane line
-x224..269 y70..74 (17 px) + one pal-0x68 px; grey (120,120,120) appears only
-at chrome edges (5 px) — the old flat kLane lane colour was a port default
-the vendor capture never showed. PORT: game::Lane::connector set by a
-union-find merge pass built LAST (vendor order: generator first, group-pass
-connectors last; connectors form the array TAIL like the 34-bank census;
-head components == connectors+1, no duplicate edges, connected() every seed,
-mean degree 2.000-2.520 across 40 seeds = the 2.225+-0.35 band); cosmos lane
-draw uses the band ladder + ramp law (cam3d laneDepthBand/laneColourIndex);
-LaneDrop carries connector -> hover 'Red Link' + lanes.shp rec 1 selector.
-TESTS test_laneconn_tsys2lanes7.cpp x3 (merge-set/tail/no-dup/completion/
-mean-degree 25 seeds; band ladder at every threshold + ramp index law; hover
-arms + ui.cpp wiring pins), MUTATION-CAUGHT 4/4 (flag never set; ramp ignores
-flag; hover always 'Star Lane'; ladder 220 off-by-one); suite 898/0, gate
-green. COLLATERAL (honest negative): the vendor-shaped topology (clusters +
-bridges) makes the control-victory flood branch-prunable again —
-test_control_t291 seed 2026 floods V=11 behind a bridge-adjacent hostile
-home (the old spanning-tree-first build had NO bridges so the flood was
-seed-insensitive); 12-seed sweep V=11/33/51/50/56/55/58/52/16/54/52/48; test
-moved to seed 2 (V=51), wiring pin unchanged (test_score_t284 pins the
-producer). NAMED RESIDUE -> tSYS2LANES-8 (the NEXT row): the vendor per-star
-lane-cap WORD tables 0x88f76/0x63c6 are not ported (port connectors bypass
-the per-type degree cap; 0x24590 inside the group pass may mean the cap
-binds connectors — unread); the -1500 bias vs kStandoff 1760 is a camera-
-offset mapping, not a law; the mode -1 key-toggle race/neutral ramps
-(0x10+4*T18 / 0x30+c) are not ported (no key-toggle analogue in the port).
