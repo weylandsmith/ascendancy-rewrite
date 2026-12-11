@@ -2813,6 +2813,89 @@ kStandoff 1760) is a mapping, not a law — the LADDER SHAPE is ported exactly.
 docs/re/_wip_tSYS2LANES-F21.md F22 (rec0 decode law + the loader artifact),
 F23 (the live selector + the true marker position), F24 (the 664/664 match).
 
+tSYS2-LANES-9 2026-12-10 — THE GENERATOR'S ACCEPTANCE LAW **CLOSED AT
+MEASUREMENT + PORTED**; its cluster-structure framing **CLOSED AS A NON-
+QUESTION**; and two tSYS2LANES-6/8 claims about the head law and the tail
+**REFUTED**. docs/re/_wip_tSYS2LANES9.md F1-F4, scripts/tSYS2LANES9_sim.py +
+_tie.py + _tie2.py + _metric.py + _flag.py.
+  THE LAW (F1 static 0x23e00..0x24015 read end-to-end, F2 measured): the
+generator is ONE GLOBAL PASS in star-index order (caller 0x234a4 calls it once
+after zeroing the lane pool at 0x234b5; group builder 0x24018 and connector
+pass 0x2446c run AFTER at 0x2350c/0x23513) — for each star A: skip A entirely
+if count[A]==cap[class[A]] (0x23e96); scan B in index order skipping B if a
+lane A-B exists (adjacency matrix game+0x32ddb, diagonal pre-set 0x23e3a) or
+count[B]==cap[class[B]] (0x23f1b); score d = TRUNC(sqrt(dx^2+dy^2+dz^2))
+(0x76da0 sqrt + 0x76e08 frndint with control-word high byte 0x1f -> bits
+8..11 = 0b1111 -> PC=11 extended, RC=0b11 TRUNCATE TOWARD ZERO); accept on
+STRICT d<best (0x23fbc `jle` -> LOWEST STAR INDEX WINS TIES), initial best
+5000 = a real distance ceiling (0x23ea0, unexercised by either vendor map ->
+static-only reading); create A-best via find-or-create 0x21ad8 -> 0x24834
+(148-lane pool cap cmp 0x94). NO RNG, NO distance sort, NO cluster input.
+  MEASURED 100/100 (scripts/tSYS2LANES9_sim.py): the transcription reproduces
+BOTH unique vendor maps' head-edge sets EXACTLY — 50/50
+bank-play-20261111/49.sav and 50/50 bank-t273-tutorial645/48.sav — INCLUDING
+the pool creation ORDER edge-for-edge and the head component count (6 on both
+maps, matching). THE TRUNCATION IS THE DECISIVE VARIABLE
+(scripts/tSYS2LANES9_metric.py, 100 picks): truncate 100/100;
+round-to-nearest-even 99/100; raw float 99/100; squared 99/100; manhattan-3D
+83/100; chebyshev-3D 83/100; 2D-xy 33/100 (z is REAL). The single divergence
+under every non-trunc metric is campaign Oslo (idx 25): Mukwonago 218.411569
+vs Vega 218.873133 truncate to a 218/218 TIE that the strict `jle` breaks
+toward the lower-index Vega, which is the edge the save contains. TIE-BREAK
+DIRECTION MEASURED, not assumed: flipping to >= scores 98/100. Falsified
+alternatives for that divergence: position drift (star idx/x/y/z/class tuples
+byte-identical across all 20 campaign-bank saves, max drift 0.0), cap
+saturation at Oslo's turn (Mukwonago class 5 cap 4 held count 2 — admissible),
+pool-order-is-not-creation-order (head lanes occupy pool slots 0..n-1 in
+exactly the generator's creation order: 50 distinct first-endpoints over 50
+edges, every star exactly once).
+  "THE CLUSTER STRUCTURE" IS AN EMERGENT OUTCOME, NOT A LAW TO FIND: 6
+components on both vendor maps is what mutual-nearest-picks produces
+(A->B and B->A form a 2-cycle component); tSYS2LANES-8's guess was right and
+is now measured. tSYS2LANES-6's "7 components" was computed under the
+off-by-0xC0 key and is superseded (corrected count 6, both maps).
+  REFUTED tSYS2LANES-6 F4 / tSYS2LANES-8 F4 "THE TAIL IS THE MERGE SET,
+0/8 AND 0/6 REDUNDANT" (F3, scripts/tSYS2LANES9_flag.py, flag byte lane+0x23
+bit0 read directly): the flag law itself reconfirms (flagged indices are
+EXACTLY index>=n_stars: campaign 50..57, tutorial 50..55), but the campaign
+head has 6 components needing 5 merges while its tail has 8 edges -> 5 merges
++ 3 REDUNDANT cycle-closers (Phoebe-Willy, Philadelphia-Shlupp,
+Vernunft-Atropos); the tutorial tail 6 edges -> 5 merges + 1 cycle-closer
+(Sarsaparilla-Icarus). The old figure was arithmetically impossible and tSYS2
+LANES-8's "the numbers survived the key fix" was true of the graph but the
+NUMBER carried was already wrong. So the vendor's group pass adds
+(components-1) merges PLUS extra redundant links, and THE LAW SELECTING THOSE
+EXTRAS IS UNMEASURED — that is the new named seam (0x2446c's own
+nearest-member selection 0x245b9..0x24697), and it is what the port's
+merge-only Kruskal tail does not model.
+  REFUTED tSYS2LANES-8 F6b "THE HEAD LAW IS head == n_stars EXACTLY": that was
+an observation on two maps, not the law. The law is AT MOST ONE head lane per
+star (0x23e96 skips a capped A outright, 0x23fd5 an A with no admissible
+candidate), so head <= n_stars; the vendor maps land head == n because no
+vendor star was capped at its own turn. Port over 200 seeds: head 47..50 (mean
+49.77), head components mean 5.92 (vendor 6), connectors mean 4.92 (vendor 8/6
+of which 5 merges each), mean degree 2.187 vs the vendor's measured 2.32/2.24
+— the residual gap is the unmeasured redundant-link law, NOT a head defect.
+  PORTED: rewrite/src/game/mapgen.cpp head pass = the transcribed loop
+(star-index order, adjacency matrix, both cap gates, distTrunc3 = truncated
+3-D distance, strict < tie-break, 5000 ceiling kept verbatim); the old
+distance-sorted cap-capped greedy head is GONE. The connector pass keeps its
+2-D Kruskal form (its vendor analogue 0x2446c selection law is the unmeasured
+seam, so no unmeasured metric was substituted). Pins
+test_laneconn_tsys2lanes9.cpp (lane_head_pass_is_the_vendor_nearest_neighbour_
+law_tsys2lanes9 replays the vendor loop against 25 port seeds and requires the
+head set to match EDGE-FOR-EDGE, with a tie-counter guard so the tie-break
+half cannot pass vacuously; lane_head_pass_adds_at_most_one_lane_per_star_
+tsys2lanes9 pins head <= n and requires head < n to actually occur),
+MUTATION-CAUGHT 4/4: metric round-to-nearest instead of truncate -> 6 fails,
+tie-break >= instead of < -> 10 fails, A-side cap gate removed -> 36 fails,
+2-D metric -> 34 fails. RE-PINNED to the corrected law:
+test_laneconn_tsys2lanes7 check (2) relabelled as a PORT invariant (the vendor
+tail is NOT merge-only), check (6) and lane_class_cap_binds_generated_galaxies
+headN == n -> headN <= n with a measured floor of n-4, mean-degree identity
+2*(head+conn)/n; test_mapgen galaxy_invariants band 2.2.. -> 2.05..2.45
+(measured port mean 2.187). Suite 902/0.
+
 
 D44 ITEM 6 (row click blanks ALL right-rail button art) — **CONSOLE-HALF
 CLOSED AT MEASUREMENT + PORTED** tSYS2-ROWCLICK 2026-12-09; the row's

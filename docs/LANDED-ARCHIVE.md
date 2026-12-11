@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-10 (tSYS2LANES-9): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -68,6 +69,124 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-5 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 5:
+THE DESIGN RECORD — what the vendor PERSISTS per slot, what the design NAME
+is, and what the HULL-tab readout actually draws. CLOSED AT MEASUREMENT for the
+measurable half, PORTED, and the unmeasurable half NAMED as seams. Zero
+capture; recursive-descent disassembly + a 4141-save / 70,810-owned-row
+runtime witness + a 702,104-slot field census. docs/re/_wip_tSHIPYARD5.md
+F1..F6; scripts/tSHIPYARD5_slots.py, _slotfields.py, _hullname.py, _readout.py,
+_disasm_range.py.)
+
+PROVED F1 (STRIDE, CORRECTED SAME DAY BY F7). The ring slot stride is 7, NOT 9:
+the filled invariant holds at 7*idx on 70,810/70,810 owned rows across 4141
+banked saves IN ITS CAP-INCLUSIVE FORM ONLY, and the writers compute 7*idx by
+`lea edx,[ebx*8]; sub edx,ebx` (0x496a3/0x496c3/0x496e7). 0xab + 7*25 == 0x15a,
+exactly the cap field — the ring is boxed in by construction. F1's original
+wording ("holds on 70,810/70,810") did not say WHICH form; the strict
+0..cap-1 form FAILS on 230 rows and F7 below is that finding.
+PROVED F2 (THE SLOT'S OTHER SIX BYTES). Exactly ONE reader of the stride bytes
++1..+6 exists in the whole 16-function design-record walk: the upkeep pass
+FUN_0004a658 0x4a6b6..0x4a727 walks the ring (`add ebx,7` 0x4a6cf) and gates
+each occupied slot's power draw on `cmp dword [ebx+3], -1` (0x4a6f9, jne to the
+next slot). So +3..+6 is a CHARGE dword and a live READER INPUT; the u16 at
++1..+2 has ZERO readers and is per-gizmo constant for 27 of 30 gizmo ids
+({0:580281, 1:109208, 2:543, 3:12072}) — left UNMODELLED per the cited-only
+patch law. The corpus proves the charge is state, not padding: 10,922 of
+702,104 occupied slots hold -1 and it is gizmo-SELECTIVE (cidx 0x0c 66.4%,
+0x0f 6.2%, 0x09 0.4%, every other id 0.0%).
+PROVED F3 (THE DESIGN NAME). [design+0x34] is a 20-byte stride-2 name field
+that DEFAULTS TO THE HULL-CLASS NAME: DAT 0x78484 + hull*0x14 = {Small, Medium,
+Large, Enormous}, ONE distinct value in 4141/4141 saves (the static image at
+0x78484 is CODE — 0x49370..0x493a8 builds it at scenario load from pool indices
+0x83..0x86 through 0x21a20, so only the save witness counts, t43 stale-DAT law).
+40,608 live rows carry the class name verbatim while a 2,696-row bank carries
+player names (Adirondack, Excelsior B, Erebor, Escutcheon, Ipshitz). Redesign
+0x49838..0x49867 re-copies the class name UNCONDITIONALLY — past the
+player-name gate that build/init 0x49534 honours (byte3[rec+0x31] && owner ==
+DAT_0007458e) — so CHANGING THE HULL RENAMES THE DESIGN even over a player
+name; a REFUSED redesign (0x497da new_cap < filled) returns before the copy and
+keeps the old name.
+PROVED F4 (THE READOUT). Design-screen repaint 0x4ebe5..0x4ec30 sprintfs
+pool[0x281e] == `%s "%s"%s` (raw pool-offset immediate push 0x281e at 0x4ec25,
+payload 0x853ce — the OQ-011 immediate=payload-file-offset law holds for string
+immediates) and draws it via 0x2fb38. arg2 = `[[win+0xab]+0x34]` = the record
+being edited, NOT the static working copy (0x4eb62 `cmp ebx,0x784d4; je
+0x4ebe5` skips the whole block for it). Gates: skipped when the 0x4a41c cost
+query returns -1 (0x4ebaf) or the dirty stamp [win+0x22f] != -1 (0x4eb74). NOT
+tab-gated — it draws for every tab.
+NAMED SEAMS (measured to the point of knowing what is unknown; NOT ported, NOT
+guessed). arg1: DAT 0x74590 stride 20 = the 20 race names (Minions..Chamachies)
+indexed 20*dl where dl = byte[0x12e17 + 494*race] (0x4ebf7..0x4ec1f, 247r then
+*2) — but the 494-per-race table is NOT a race permutation (first 20 entries
+[19,2,11,0,9,255,255,0,0,38,255,254,0,0,37,1,205,0,0,0]), so the index's
+meaning is unresolved. arg3: the pool entries that table resolves for the
+candidate indices ('s you the title of %s' at 0x1c/0x1d, 'y%s)' at 0x87) DO NOT
+COMPOSE into English, so the readout's index space is not that table's; the
+0x10ba8 table's body overlaps its own lowest entries (0x252c30+191*4 = 0x252f2c
+vs entry[0] = 0x252ec8, count [0x12e0c] = 191) which is why naive indexing
+reads mid-string. The DRAW POSITION: the style structs are built on the stack
+(0x4ec51..0x4ec75) and the stat rows anchor off [ebp+0xe], a runtime scratch
+that reads ALL-ZERO in every banked save (block @0x6978) — position needs a
+static walk of the writer or live RAM, not a save census. The port draws the
+name at the panel's top-left and says so in the code comment.
+PORTED. (a) ShipInTransit::designName, defaulting to the hull-class name for
+hullClass, re-stamped by setOrbiterHullClass on ACCEPTED changes only (0x49838
+law) — a refused redesign keeps its name; the design screen now draws
+"<designName>" above the grid (the readout's measured second %s). (b)
+ShipSave::Record::ringCharge, parsed from +0xab+7i+3 and WRITTEN by
+serializeRecord, so a parse->mutate->write cycle can no longer silently drop a
+dword the vendor's own upkeep pass consumes; the pre-existing
+write-back-into-existing-member idempotence pin
+(shipsave_writeback_idempotent_t366, real saved bytes) still passes, which is
+the independent proof the write is byte-correct. kHullClassName{kHullClassCount}
+now lives in the game layer next to the struct it names.
+pins rewrite/tests/test_shipname_tshipyard5.cpp (4 tests, 22 CHECKs: the name
+table is the measured DAT, redesign renames / refusal keeps the name, the charge
+dword round-trips and stride 7 is respected at slot 24 == 0x15a, and the
+phantom slot survives a serialize->parse cycle). SUITE
+881 tests 0 FAILED (was 877/0; +4). t366's patch-law test was UPDATED, not
+weakened: it asserted +3..+6 stay patterned, which was only true while the
+field was unmodelled — it now asserts the charge is written AND +1..+2 still
+isn't. MUTATION-CAUGHT 1/1: clipping serializeRecord's ring loop to `i <
+rec.invCap` (the natural cap-as-count misreading) fails 4 assertions across the
+two round-trip pins; restored and re-run green.
+PROVED F7 (SAME-DAY CORRECTION TO F1, from the census output I had not read
+when F1 was written): CAP IS AN INCLUSIVE MAX INDEX, NOT A COUNT.
+scripts/tSHIPYARD5b_phantomslot.py (RC=0, same locator + ownership filter as
+tSHIPYARD5_slots.py, 70,810 owned rows / 4141 saves) measures the invariant in
+BOTH forms: `filled == count(occupied over 0..cap-1)` FAILS on 230 rows while
+`... over 0..cap INCLUSIVE` holds 70,810/70,810. All 230 are cap=10, filled=11,
+hull class 1 (Medium), gizmo 43 (0x2b) at slot index == cap with charge 0, and
+NOTHING is occupied beyond index cap in ANY row of the corpus (past-cap census
+empty). They cluster in 6 banks (t261-drive 100, t288-probe-rel-a0 65,
+tTITLE-w-061828 55, t260-loadstate 5, t288-probe-dbg-a0 5); 214 banks have
+zero. The 5 affected rows in t261-drive/save/41.sav (rows 2/4/11/12/15) all
+carry the DEFAULT name "Medium" and an IDENTICAL slot pattern
+(29,29,17,43,6,71,71,73,36,73,43 at indices 0..10). So the vendor's own saves
+carry ships with cap+1 modules: cap is the max legal INDEX, which is exactly
+what the PLACE writer admits (0x4969b is a SIGNED `jg` on `cell >
+[design+0x15a]`, tSHIPYARD-3 F2) — the phantom slot is LIVE STATE, not a
+theoretical off-by-one. WHO WRITES IT IS UNMEASURED (named seam): the grid pick
+cannot, since its ordinal counts DRAWN cells and the Medium mask popcount is
+10, so a click yields 0..9 only; the AI's designer is the obvious candidate and
+was NOT measured. PORT CONSEQUENCE CHECKED, no bug: placeDesignGizmo already
+refuses `cell > kCap[hullClass]` (campaign.h:774, 0x4969b verbatim) so it
+admits cell==cap like the vendor, and serializeRecord's ring loop runs the FULL
+25 slots (comment added at shipsave.cpp:241 — clipping it to cap would silently
+drop the phantom slot; that is exactly the caught mutation). The vendor's own
+overflow this law implies (a cap-25 hull placing at index 25 would write
+0xab+175 == 0x15a, over the cap dword) is unreachable from the UI (max ordinal
+24) and produced by NO observed save; the port guards it with the array bound
+and does NOT reproduce it.
+NOT DONE, honestly: the player-facing SAVE/LOAD of designSlots is still absent.
+Measured cause: the port has NO campaign-state writer at all (the only ofstream
+in rewrite/src is formats/cob.cpp; ui.cpp:1191 prints the t382 seam notice; the
+Observer is read-only by contract), and D40 (docs/DECISIONS.md:1163) routes
+exactly that decision to the USER with no answer on file. Building it would
+override a standing ask, so OQ-019 STAYS OPEN on strict-close.
 
 LANDED tSHIPYARD-3 2026-12-09 (D44 "SHIP BUILDER SCREEN" SERIES ITERATION 3:
 THE HULL GRID — PLACE MODULES ON THE SHIP. CLOSED AT MEASUREMENT AND PORTED,
