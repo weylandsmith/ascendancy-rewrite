@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-10 (tSYS2LANES-9): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -74,6 +75,46 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-6b 2026-12-10 (D44 item 9's five STAT BARS — CLOSED AT
+MEASUREMENT AND PORTED. Zero capture; disassembly + save census + the t253
+screenshot witness; docs/re/_wip_tSHIPYARD6b.md F1..F3). THE CALLER-LOCALS
+THEORY IS REFUTED: the bar blit's clip rect is a STACK rect built at
+0x4eaf3..0x4eb1c inside the SHIPDESSCREEN paint 0x4e6f8 itself, whose d1/d2
+are the CONSTANT 7 — [ebp+0xe] is that constant (the "caller frame local with
+no writer" reading came from mis-attributing the rect copy). THE LOOP
+0x4ed04..0x4ed78 byte-exact: bar i=0..4 (stat dword index [ebp+0x5e] over
+sums [ebp+0x1e]); frame 7+i advances ONCE PER BAR (0x4ed15); Y=20+14i; X
+resets to 40 (0x4ed34) and advances +14 PER CELL (0x4ed6a), 15 cells per bar
+(0x4ed75 cmp esi,0xf); per-bar clip x1 = 46+(stat*14)>>2 (0x4ed24/0x4ed3d
+imul-14 sar-2). Blit 0x5caac indexes [lib+8*frame+8] (0x5cb4d) — frame IS the
+.shp RECORD index (tSHIPYARD-4b idiom); lib slot WORD [0x6fd8a] = gwshare
+line 35 = data\shipicon.shp (census 35 in 4141/4141 anchored saves,
+scripts/tSHIPYARD6b_statcensus.py anchor method); records 7..11 five 12x12
+sprites (bbox 0,0..11,11). => VISIBLE LAW: bar i row y=27+14i, cell j at
+x=47+14j SCREEN-ABSOLUTE, cell j visible iff stat >= 4j+1, boundary cell
+clips mid-sprite (0x5cba0 partial path), stat 0 paints nothing. WITNESS
+(work/screens/t253/design2_defenses_game.png colour-cluster scan): weapons 3
+cells x 47..81 y 26..38; shields 1 cell x 47..59 y 40..52; drives cell 0 +
+SEVEN clipped px of cell 1 (clip cut at x=67 => stat 6 exactly by the clip
+law — a direct witness of the arithmetic); sensors row EMPTY (stat 0); power
+3 cells y 82..94. NOTE the t253 right rail is the CHOOSER list, not the
+loadout — the witness pins geometry/clip, not the sums. STAT SUMS (save
+census exact 5-6 rows/category): Level col +0x52/56/5e/62 over
+weapon/shield/drive/scanner cats, POWER col +0x66 (OQ-019's column) over
+generators; hull drive base [rec+0x14] = 0 in 70791/70791 ship-table rows
+(the heap design record is not in the Memory member; the ship-table mirror at
+row+0x14 is the measurable copy); +0x5a NEVER summed. PORTED: ui/shipdesign.h
+designStatBarCells + ui.cpp design-screen paint (shipiconLib recs 7..11 at
+(47+14j, 27+14i), sums from orb.designSlots via Gizmo cat/level/power); pins
+test_statbars_tshipyard6b (2 tests), suite 890/0, full build green. Also
+banked: the class table obj1 0x88ac4 = [ctor 0x4d9a8, 0x30d08, msg 0x4dd50,
+paint 0x4e6f8, ...] installed at [win+0xa7] (paint slot +0xc; the naive
+`ff 0c` byte-scan misses mod=01 `ff 53 0c` sites — scripts/
+tSHIPYARD6b_paintcallers.py decodes modrm, 224 real slot-0xc sites). THE
+RACE-NAME-PREFIX half of the old queue row stays open (species-roster model
+decision, not a measurement).
 
 LANDED tSHIPYARD-4b 2026-12-10 (D44 item 9's module-chooser CHROME — the rail
 row art/selection law — CLOSED AT MEASUREMENT AND PORTED. Zero capture; static

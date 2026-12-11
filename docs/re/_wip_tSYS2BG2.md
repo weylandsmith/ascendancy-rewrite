@@ -321,7 +321,17 @@ its OWN projector as (x = slot0, y = slot2, z = -slot1) — the height moved to
 the port's third slot and negated to the depression sign.
 
 ## BG2-F14 (NEGATIVE, banked so nobody re-tries it) — THE VENDOR'S PROJECTED
-KIND-4 ITEM ARRAY IS NOT RECOVERABLE FROM THE BANKED SAVES. The producer stores
+## KIND-4 ITEM ARRAY IS NOT RECOVERABLE FROM THE BANKED SAVES. [CORRECTED
+## 2026-12-11 tSYSVIEWBANK-1: the ITEM-ARRAY half of this finding STANDS and is
+## now shown over 786 blobs across 403 save dirs; the WINDOW-OBJECT half was
+## WRONG — scripts/tSYS2BG2_nebwin.py:124 indexed its u32 candidate view as if
+## it were a byte view (base = int(c)-CAP_OFF instead of 4*c), read the wrong
+## bytes, and mistook the resulting zeros for absence. The BatModeWnd window
+## object IS resident in every readable save at ds 0xd9a89c (magic 0x12345678,
+## class name at +0x20), and its focal [win+0x4e6e] reads 726.2952270507812 —
+## a game/ascend02.cob constant, 14 copies, neighbourhood {0.0,1.0,35.0,FOCAL,
+## 1.0,100000.0}. See docs/re/_wip_tSYSVIEWBANK1.md F1..F10 before re-reading
+## this paragraph.] The producer stores
 the item payload as the LITERAL ds-relative dword 0x4348d + 13*i (0x1d740 +
 0x1d748, then `mov [esi+1],edx`), which is a near-unique needle; scanning the
 whole 17.1 MB Memory blob of every playcap save for `kind byte 4 at p-1 AND

@@ -237,52 +237,64 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tSYSVIEWBANK-1 — SCAN THE WHOLE SAVE TREE FOR A SYSTEM-VIEW-OPEN SAVE
- (offline, no capture). Ordering rationale: tSYS2LANES-11 just measured that
- the tree holds 403 save dirs / 40+ distinct vendor maps (F1b,
- docs/re/_wip_tSYS2LANES11.md) — the tSYS2-BG2 F14 NEGATIVE ("no banked save
- holds the system-view window object") was searched ONLY over the turn-1086
- playcap bank, and queue rows (1) BG2-A/B/C and (2) the per-planet
- field-position law are BOTH explicitly blocked on "a future save bank
- containing a system-view-open state". The corpus is far bigger than the scan
- that declared it absent; re-running the detection over everything before
- accepting that blocker is the cheapest unblock of two queued rows. Everything
- else in the queue is BLOCKED-ON-USER/RIG/DECISION.
+ NEXT tSYS2FOCAL-1 — RECONCILE THE MEASURED VENDOR FOCAL 726.2952 WITH THE
+ PORT'S PINNED GAUGE f = B*s0 = 766.7 (offline, static + save reads, no
+ capture). Ordering rationale: tSYSVIEWBANK-1 just MEASURED the vendor's
+ system-view focal [win+0x4e6e] = 726.2952270507812 in 639/786 readable saves
+ across 403 dirs (docs/re/_wip_tSYSVIEWBANK1.md F1/F5) and found the SAME
+ float 14x in game/ascend02.cob — so seam BG-2's "measurable only from a live
+ save" premise is dead, and the port now has a vendor focal that DISAGREES
+ with the one it uses: the pinned F16 gauge is f = B*s0 = 15831.7*0.04843 =
+ 766.73 (docs/re/_wip_tSYS2BG.md F16, pinned by reproducing the visible band
+ rows 7..473), and 726.2952/766.73 = 0.94726. One of the two is doing a job the
+ other doesn't know about, and this number scales EVERY star and nebula
+ position the system view draws, so it is the highest-value open lever in the
+ system-display row. Everything else in the queue is BLOCKED-ON-USER/RIG/
+ DECISION, and tSYSVIEWBANK-1 just measured that the two save-tree hunt rows
+ (BG2-B per-capture yaw, per-planet field positions) are dead for save scans —
+ they need a live capture, so do NOT spend an iteration re-scanning saves.
    DO THIS, IN ORDER:
-   (1) TAKE THE F14 DETECTION LAW from docs/re/_wip_tSYS2BG2.md (kind-4 item
-       array + system-view window object: focal [win+0x4e6e], display-list A
-       win+0x2d3e, draw gate [win+0x504a] init 0xffffffff; producer signature
-       0x1d716..0x1d759) and the window-registry walk from tSYS2BG2's scripts
-       (scripts/tSYS2BG2_registry.py has the registry law
-       ctx ds:0x9f10c+0x7d0+id*0x32). Reuse, do not re-derive.
-   (2) SCAN EVERY save dir under work/ (the 403-dir walk pattern is in
-       scripts/tSYS2LANES11_replay.py iter_saves — reuse it; sample 2-3 saves
-       per dir first, deepen only dirs that hit). A HIT = a save whose
-       window registry holds the BatModeWnd system-view object with a NON-ZERO
-       focal [win+0x4e6e] and a non-empty display-list A (the F14 zero-count
-       block was the negative signature). Report hits per dir; the playcap-
-       20261013-*/20261014-* and wp-* dirs are the most likely (interactive
-       sessions) — try them first for a fast positive.
-   (3) IF A HIT EXISTS: bank the save dir path into the finding, and the
-       per-planet field-position law (queue row 2: orbit-pair hypothesis is
-       REFUTED per _wip_tSYS2SUN probe6; the field positions must live
-       somewhere readable — diff the system-view-open save against the same
-       game's closed save and hunt the position table in the delta) becomes
-       the NEXT iteration's task; write the hit details into
-       docs/re/_wip_tSYSVIEWBANK1.md and say so in STATE.md's next row.
-   (4) IF NO HIT: honest negative across the FULL corpus (counts: dirs
-       scanned, saves probed, zero system-view residency) into
-       _wip_tSYSVIEWBANK1.md; rows (1)/(2) stay blocked-on-evidence with the
-       scan cited; pick the next unblocked row (per-map dense-corpus
-       reinforcement of the tSYS2LANES-9 head law across the 40 maps is the
-       best remaining offline candidate if nothing else opened).
-   DO NOT: re-derive tSYS2LANES-5..11 (done, 40/40 maps
-   docs/re/_wip_tSYS2LANES11.md); fund a capture; touch game/; run a second
-   long-running capture; re-run the 40-map connector replay.
+   (1) ENUMERATE THE FOCAL'S READERS AND HUNT ITS WRITER. work/r331_disasm.txt
+       has 11 READ sites of [reg+0x4e6e] and ZERO writes in the image
+       (grep -nE '\+0x4e6e\],' = 0 hits; reads at 0x1c307/0x1c55f/0x1c848/
+       0x1c945/0x1cc39/0x1ced2/0x1cedd/0x1e283/0x1e2cd/0x1e591/0x1e5db — the
+       0x1c3xx family is the kind-4 nebula path, 0x1e2xx/0x1e5xx the star
+       pass, 0x1ced2 an fcomp). So the field is filled by a STRUCT COPY or a
+       computed-offset store, not a literal mov: find it (Ghidra on the loaded
+       image, or grep for rep movsd / [reg+disp] stores whose base is the
+       window object) and name the SOURCE structure. Head start: the constant
+       sits in game/ascend02.cob 14 times in SEVEN PAIRS, intra-pair delta
+       6690 bytes (0x529de/0x54400, 0x5fed1/0x618f3, 0x7c407/0x7de29, 0x8ff0a/
+       0x9192c, 0xa3e3f/0xa5861, 0xbb858/0xbd27a, 0xc8d4b/0xca76d), each inside
+       the float neighbourhood 0.0, 1.0, 35.0, FOCAL, 1.0, 100000.0 — that
+       sextet is the record signature to search for; 7 pairs = probably one per
+       screen/resolution or per view class.
+   (2) DECIDE THE 0.94726 RATIO. Test the two candidate explanations against
+       the ALREADY-PINNED band, offline, no capture: (a) the vendor focal is
+       726.2952 and F16's 766.7 absorbs a scale the vendor applies elsewhere
+       (B or s0 carries it, so the PRODUCT is right and the vendor's field is a
+       different quantity); (b) the port's B*s0 is wrong and the band pin was
+       fitted at the wrong zoom. Compute the visible-band rows both ways
+       (f=766.73 -> Hc=438.17; f=726.2952 -> Hc=H+f*tan30=414.55) and check
+       each against the pinned band rows 7..473 and against the t338 capture's
+       measured star rows. Say which one the evidence supports; if neither,
+       name the measurement that would settle it.
+   (3) IF (b): re-derive the gauge and re-pin bgstars_law/cull_law_tsys2bg +
+       the nebring goldens, CHANGELOG line included. IF (a): bank the focal as
+       the vendor's own per-view constant with its COB record offset cited, and
+       record WHY the product differs, so nobody "fixes" the gauge later.
+   (4) IF the writer turns out to read a COB field, CITE the file offset and
+       the 7-pair structure, and note whether the other 6 pairs' focals differ
+       (they may be per-resolution — that would be a real find: a zoom/DPI law
+       the port does not model).
+   DO NOT: re-scan the save tree for a system-view-open save (tSYSVIEWBANK-1
+   F9 measured that dead across 786 blobs); re-derive the nebula ring shape law
+   (40 tables, closed); touch game/; run a second long-running capture; spend
+   an iteration on the BLOCKED-ON-* queue rows below.
  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
  SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tSYSVIEWBANK-1` — if gone, re-apply and commit
+ `git show HEAD:docs/STATE.md | grep tSYS2FOCAL-1` — if gone, re-apply and commit
  again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -302,15 +314,25 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
     prefix: index law measured (byte +1 of the player's diplomacy row
     0x12e16+0x1ee*r+1 -> DAT 0x74590, 79/79 combos) but Campaign has no
     species roster (campaign.cpp:2809) — needs a roster-model decision.
-(1) BG2-A/B/C residues (named seams on the nebula ring, no user report): the
-    per-scenario ring RNG is unpinnable from two observed tables, the
-    per-capture yaw is in no banked save, the saved draw gate [win+0x504a] has
-    no port analogue. Only worth a row if a future save bank contains a
-    system-view-open state.
-(2) PER-PLANET FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the
-    galactic origin (r1-savestate law), the system-view planet placement is
-    unresolved (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6); needs a
-    system-view-open save bank — SAME blocker as (1).
+(BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-A/B/C
+    residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
+    2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
+    _wip_tSYSVIEWBANK1.md F9, docs/REFUTED-ROUTES.md 2026-12-11): the projected
+    kind-4 item array is resident in ZERO of the 786 readable save blobs over
+    403 dirs, so no save bank — existing or future — can yield the per-capture
+    camera yaw. BG2-A's RNG residue moved FORWARD instead: the ring table is in
+    every save, so the census is now 40 distinct tables / 360 records (shape
+    laws all confirmed; height band CORRECTED 52..588 -> 0..597 and ported; gap
+    floor <= 12 deg so no spacing rule exists). What remains needs the
+    generator (Ghidra on the ring producer 0x1d716..0x1d759) or a live capture
+    with the option toggled (BG2-C: the draw gate is 0xffffffff in 786/786
+    saves, so OFF has never been witnessed).
+(BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) PER-PLANET
+    FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the galactic
+    origin (r1-savestate law), the system-view planet placement is unresolved
+    (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker as (1):
+    tSYSVIEWBANK-1 measured that the projected item state is in no save, so
+    this needs a LIVE capture of the system view, not another save scan.
 CLOSED — DO NOT RE-RUN: tSYS2LANES-10 (group/connector pass 0x2446c CLOSED AT
 MEASUREMENT + PORTED — LANDED block at TOP + docs/re/_wip_tSYS2LANES10.md
 F1-F7: the caller 0x234a4 re-runs the pass until ONE component and the loop
@@ -399,6 +421,82 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSYSVIEWBANK-1 2026-12-11 (THE SYSTEM-VIEW WINDOW OBJECT IS IN EVERY
+SAVE — F14'S ABSENCE CLAIM WAS A SCAN BUG; THE VENDOR FOCAL IS MEASURED AND IS
+A GAME-FILE CONSTANT; THE NEBULA HEIGHT BAND CORRECTED 52..588 -> 0..597 AND
+PORTED — offline save-tree scan + static COB read, no capture; docs/re/
+_wip_tSYSVIEWBANK1.md F1-F10, scripts/tSYSVIEWBANK1_scan.py +
+tSYSVIEWBANK1_pass2.py):
+F1/F4 THE TASK'S OWN QUESTION ANSWERED NEGATIVELY BUT FOR A DIFFERENT REASON
+THAN BELIEVED. tSYS2-BG2 F14 said the BatModeWnd system-view window object is
+NOT resident in the banked saves. That was an ADDRESSING BUG in
+scripts/tSYS2BG2_nebwin.py:124: the candidate scan indexes a u32 numpy VIEW
+(offset=CAP_OFF), so element i sits at byte CAP_OFF+4i and the window base is
+4*i; the script computed int(c) - CAP_OFF, wrong by CAP_OFF+3i, read an
+unrelated site, got count 0 / focal 0.0, and concluded absence. Fixed in place
+(with the bug documented at the site). Corrected: the window object is at
+ds-relative 0xd9a89c in 786/786 readable saves across 403 save dirs (magic
+0x12345678 at +0x00, class-name literal "BatModeWnd" at +0x20, capacity 0x80 at
++0x1d2e, nebula draw gate 0xffffffff at +0x504a in ALL 786 — the gate has NEVER
+been toggled in any save, so BG2-C's OFF state can never be witnessed from
+saves). Pass 2 locates blocks by CLASS NAME, not by a value signature.
+F5 SEAM BG-2 CLOSED AS A VALUE: the focal [win+0x4e6e] = 726.2952270507812
+(bits 0x443592e5) in 639 saves; 0.0 in the other 147, which all also carry the
+round default yaw 0xe50000 = 229.0000 exactly (never-initialised views). The
+value is NOT computed at runtime: it occurs 14x in game/ascend02.cob in SEVEN
+PAIRS (intra-pair delta 6690 B: 0x529de/0x54400, 0x5fed1/0x618f3, 0x7c407/
+0x7de29, 0x8ff0a/0x9192c, 0xa3e3f/0xa5861, 0xbb858/0xbd27a, 0xc8d4b/0xca76d),
+each inside the float sextet 0.0, 1.0, 35.0, FOCAL, 1.0, 100000.0 — a record
+signature, probably one pair per screen/view class. work/r331_disasm.txt has 11
+READERS of [reg+0x4e6e] (0x1c307/0x1c55f/0x1c848/0x1c945/0x1cc39/0x1ced2/
+0x1cedd/0x1e283/0x1e2cd/0x1e591/0x1e5db) and ZERO writes in the image, so the
+fill is a struct copy or computed-offset store — that writer is the NEXT task.
+F6 THE RATIO IS AN OPEN SEAM, NOT A CONTRADICTION RESOLVED: 726.2952/766.73 =
+0.94726 against the port's pinned F16 gauge f = B*s0 = 15831.7*0.04843; the two
+are different quantities and the factor between them is UNMEASURED, so the port
+keeps f = B*s0 (the pinned visible band depends on it) and the reconciliation
+is the next task, not this one.
+F7 WITHDRAWN: [win+0x4f20]/[win+0x4f22] are NOT the camera yaw/elevation —
+elev is the CONSTANT 15204581 (=232.0035 as 16.16 deg) in ALL 786 saves
+including the 147 never-initialised ones, far outside the pinned visible band
+-32.5..-0.65 deg, and yaw spans only 0.66 deg corpus-wide. Do not port them.
+F9 THE SAVE-SCAN ROUTE IS DEAD FOR TWO QUEUED ROWS: the projected kind-4 item
+ARRAY is resident in ZERO of the 786 blobs (F14's needle test: kind byte 4 at
+p-1 with dword[p] == 0x4348d+13i, the producer's literal store at
+0x1d740+0x1d748). The 54 dirs whose [win+0x1d32] count is non-zero (17..27) are
+NOT hits: [win+0x1d36] holds u32 POINTERS whose deltas are multiples of the
+0x35 item stride, and they dereference into shape-library NAME TEXT
+("data\nebulae.shp" at linear 0xfe199a of playcap-20261014-214407/save/41.sav),
+yielding zero plausible items. So BG2-B (per-capture camera yaw) and the
+per-planet field-position law need a LIVE capture and can never come from a
+save bank — both queue rows re-tagged BLOCKED-ON-CAPTURE.
+F8 MEASURED + PORTED: the nebula ring table ds:0x4348d (count WORD ds:0x43502)
+is resident in EVERY save, so the tree yields 40 DISTINCT vendor tables / 360
+records instead of F3's two. CONFIRMED as laws: n==9 in 400/400 dirs, radius
+hypot(slot0,slot2) == 1000.0000 in 360/360, azimuth an exact integer degree in
+360/360, row byte == row index in 40/40, azimuths strictly DESCENDING with wrap
+and no duplicates in 40/40. CORRECTED: the height (slot1) band is 0..597, not
+the two-table 52..588 — 23 of 40 tables hold a height below 52 and 7 hold one
+above 588, extremes 0 and 597 both observed, all 360 exact integers. REFUTED:
+any azimuth-spacing rule (circular gap ranges 12..68 deg over 360 gaps, so no
+>= 20 deg floor exists). PORTED kBgNebulaHeightMin/Max 52/588 -> 0/597
+(rewrite/src/ui/sysview.h), golden anchors re-derived from the shipped code
+(seed 202 rec6 (63,252)->(44,83), rec7 (238,269)->(238,201)), new pin
+nebring_height_band_tsysviewbank1, MUTATION-VERIFIED (reverting the band to 52
+fails the new pin at 3 CHECKs + the golden = 4 FAILED, restored 905/0), suite
+905/0, and scripts/tSYS2BG2_witness.sh RE-RUN PASS after the constant change
+(seed 5, rec 7 az 81 anchor (367,133): 105 exact-palette px of 1321 written vs
+control band 0 of 1042). CHANGELOG line added (player terms).
+HONEST NEGATIVES: no system-view-OPEN save exists in the corpus (the item array
+is never resident); the per-capture yaw and the per-planet field positions stay
+blocked, now on a measured-correct blocker; the 0.94726 focal ratio is
+unexplained; the ring RNG is still unpinned (40 tables constrain it, they do
+not determine it); [win+0x4f20]/[win+0x4f22] semantics unknown.
 LANDED tSYS2LANES-11 2026-12-11 (CONNECTOR-PASS LAW WITNESSED ON 40
 INDEPENDENT VENDOR MAPS; ALL FOUR UNWITNESSED CLAUSES MEASURED — offline
 replay, no capture; docs/re/_wip_tSYS2LANES11.md F1-F6, scripts/
@@ -834,42 +932,3 @@ hullCellSprite + kHullHoverFrameRec; pins test_hullgrid_spritelaw_tshipyard4c
 docs/OPEN-QUESTIONS.md shipyard row gains the tSHIPYARD-4c note; the row
 STAYS OPEN (arg1 roster, readout draw position D41, slot bytes 1..6,
 designSlots serialisation, rec0 runtime header, campaign writer).
-
-LANDED tSHIPYARD-6b 2026-12-10 (D44 item 9's five STAT BARS — CLOSED AT
-MEASUREMENT AND PORTED. Zero capture; disassembly + save census + the t253
-screenshot witness; docs/re/_wip_tSHIPYARD6b.md F1..F3). THE CALLER-LOCALS
-THEORY IS REFUTED: the bar blit's clip rect is a STACK rect built at
-0x4eaf3..0x4eb1c inside the SHIPDESSCREEN paint 0x4e6f8 itself, whose d1/d2
-are the CONSTANT 7 — [ebp+0xe] is that constant (the "caller frame local with
-no writer" reading came from mis-attributing the rect copy). THE LOOP
-0x4ed04..0x4ed78 byte-exact: bar i=0..4 (stat dword index [ebp+0x5e] over
-sums [ebp+0x1e]); frame 7+i advances ONCE PER BAR (0x4ed15); Y=20+14i; X
-resets to 40 (0x4ed34) and advances +14 PER CELL (0x4ed6a), 15 cells per bar
-(0x4ed75 cmp esi,0xf); per-bar clip x1 = 46+(stat*14)>>2 (0x4ed24/0x4ed3d
-imul-14 sar-2). Blit 0x5caac indexes [lib+8*frame+8] (0x5cb4d) — frame IS the
-.shp RECORD index (tSHIPYARD-4b idiom); lib slot WORD [0x6fd8a] = gwshare
-line 35 = data\shipicon.shp (census 35 in 4141/4141 anchored saves,
-scripts/tSHIPYARD6b_statcensus.py anchor method); records 7..11 five 12x12
-sprites (bbox 0,0..11,11). => VISIBLE LAW: bar i row y=27+14i, cell j at
-x=47+14j SCREEN-ABSOLUTE, cell j visible iff stat >= 4j+1, boundary cell
-clips mid-sprite (0x5cba0 partial path), stat 0 paints nothing. WITNESS
-(work/screens/t253/design2_defenses_game.png colour-cluster scan): weapons 3
-cells x 47..81 y 26..38; shields 1 cell x 47..59 y 40..52; drives cell 0 +
-SEVEN clipped px of cell 1 (clip cut at x=67 => stat 6 exactly by the clip
-law — a direct witness of the arithmetic); sensors row EMPTY (stat 0); power
-3 cells y 82..94. NOTE the t253 right rail is the CHOOSER list, not the
-loadout — the witness pins geometry/clip, not the sums. STAT SUMS (save
-census exact 5-6 rows/category): Level col +0x52/56/5e/62 over
-weapon/shield/drive/scanner cats, POWER col +0x66 (OQ-019's column) over
-generators; hull drive base [rec+0x14] = 0 in 70791/70791 ship-table rows
-(the heap design record is not in the Memory member; the ship-table mirror at
-row+0x14 is the measurable copy); +0x5a NEVER summed. PORTED: ui/shipdesign.h
-designStatBarCells + ui.cpp design-screen paint (shipiconLib recs 7..11 at
-(47+14j, 27+14i), sums from orb.designSlots via Gizmo cat/level/power); pins
-test_statbars_tshipyard6b (2 tests), suite 890/0, full build green. Also
-banked: the class table obj1 0x88ac4 = [ctor 0x4d9a8, 0x30d08, msg 0x4dd50,
-paint 0x4e6f8, ...] installed at [win+0xa7] (paint slot +0xc; the naive
-`ff 0c` byte-scan misses mod=01 `ff 53 0c` sites — scripts/
-tSHIPYARD6b_paintcallers.py decodes modrm, 224 real slot-0xc sites). THE
-RACE-NAME-PREFIX half of the old queue row stays open (species-roster model
-decision, not a measurement).

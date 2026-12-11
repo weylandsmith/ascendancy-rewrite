@@ -127,7 +127,17 @@ def main(paths):
               f"neb count={n} neb slots={sorted(slots)} "
               f"window-candidates={len(cand)}")
         for c in cand[:6]:
-            base = int(c) - CAP_OFF
+            # ADDRESSING BUG FIXED 2026-12-11 (tSYSVIEWBANK-1). `cand` indexes a
+            # u32 VIEW whose element i sits at BYTE offset CAP_OFF + 4*i, so the
+            # window base is 4*i. This line used to read `int(c) - CAP_OFF`, off
+            # by CAP_OFF + 3*i, which read an unrelated site and made F14 report
+            # its single candidate as "count 0 with focal 0.0" -> the WRONG
+            # conclusion that the window object was not resident. With the
+            # corrected base the block IS resident, at ds 0xd9a89c, magic
+            # 0x12345678, class-name string "BatModeWnd" at +0x20, and
+            # [win+0x4e6e] focal = 726.2952270507812 (a game/ascend02.cob
+            # constant, 14 copies). See docs/re/_wip_tSYSVIEWBANK1.md F1/F5.
+            base = 4 * int(c)
             cnt = struct.unpack_from("<I", mem, base + CNT_OFF)[0]
             focal = struct.unpack_from("<f", mem, base + FOCAL_OFF)[0]
             yaw = struct.unpack_from("<i", mem, base + YAW_OFF)[0]

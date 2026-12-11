@@ -1960,3 +1960,54 @@ tSYS2LANES4_witness6.py + tSYS2LANES4_witness8.py):
   a measured negative) and DO NOT re-derive the rec0 header law (shp.cpp:161-183
   already had it; the lesson is to apply the shipped decoder law before
   declaring a record undecodable).
+
+## 2026-12-11 tSYSVIEWBANK-1 — "THE SYSTEM-VIEW WINDOW OBJECT IS NOT RESIDENT
+## IN THE BANKED SAVES" IS REFUTED (it was a scan bug), AND "A SAVE BANK WITH
+## THE SYSTEM VIEW OPEN WILL YIELD THE PROJECTED KIND-4 ITEM ARRAY / THE
+## PER-CAPTURE CAMERA YAW" IS NOW MEASURED DEAD ACROSS THE WHOLE TREE.
+(1) REFUTED: tSYS2-BG2 F14's claim that the BatModeWnd system-view window
+object is absent from the saves. Cause, precisely: scripts/tSYS2BG2_nebwin.py
+built its candidates from a u32 VIEW (`np.frombuffer(mem,'<u4',offset=CAP_OFF)`)
+and then treated the returned ELEMENT INDICES as BYTE OFFSETS — `base =
+int(c) - CAP_OFF` (line 124) instead of `base = 4*int(c)`, wrong by
+CAP_OFF + 3i. It read an unrelated site, got count 0 / focal 0.0, and concluded
+absence. With the corrected base the object is at ds-relative 0xd9a89c in
+786/786 readable saves across 403 save dirs: magic 0x12345678 at +0x00, the
+literal class-name string "BatModeWnd" at +0x20, capacity 0x80 at +0x1d2e,
+nebula draw gate 0xffffffff at +0x504a, and the seam-BG-2 focal [win+0x4e6e]
+= 726.2952270507812 (a constant, 14 copies in game/ascend02.cob). DO NOT re-run
+nebwin.py's signature scan trusting its base arithmetic (it is fixed in place
+now, with the bug documented at the site) and DO NOT re-assert that the window
+object is absent. scripts/tSYSVIEWBANK1_pass2.py is the corrected scanner
+(locates blocks by CLASS NAME, not by a value signature).
+(2) STILL DEAD, NOW MEASURED CORPUS-WIDE: the projected kind-4 item ARRAY is
+resident in NO save in the tree. F14's needle test (kind byte 4 at p-1 with
+dword[p] == 0x4348d+13*i, the producer's literal store at 0x1d740+0x1d748)
+finds ZERO runs in all 786 blobs. The 54 dirs whose [win+0x1d32] count is
+non-zero (17..27) are NOT hits either: [win+0x1d36] holds u32 POINTERS whose
+deltas are multiples of the 0x35 item stride, and they dereference into shape-
+library NAME TEXT ("data\nebulae.shp"), yielding zero plausible items (kind 1..8
+with sane screen coords). So queue row BG2-B (the vendor's per-capture camera
+yaw) and queue row 2 (the per-planet field-position law) CANNOT be unblocked by
+scanning more saves, any bank, ever — they need a LIVE capture with the view
+open. Stop spending iterations on save-tree hunts for this.
+(3) [win+0x4f20]/[win+0x4f22] ARE NOT THE CAMERA YAW/ELEVATION. elev is the
+constant 15204581 (=232.0035 as 16.16 degrees) in ALL 786 saves — including the
+147 whose focal is 0.0 and whose view was therefore never initialised — and
+232.0035 lies far outside the pinned visible elevation band -32.5..-0.65 deg
+(_wip_tSYS2BG.md F16). yaw varies over just 15007744..15050663 (0.66 deg)
+across the corpus. Reading either field as a camera angle is refuted; do not
+port them, and do not treat the focal-0 saves' yaw 0xe50000 (= 229.0000
+exactly) as a meaningful default heading.
+(4) REFUTED: the nebula height band 52..588 that tSYS2-BG2 F3 derived from two
+tables. The ring table ds:0x4348d is resident in EVERY save, so the tree yields
+40 distinct vendor tables / 360 records: heights span 0..597 (23 of 40 tables
+contain a height below 52, 7 contain one above 588; extremes 0 and 597 both
+observed). The port constant kBgNebulaHeightMin/Max was corrected 52/588 ->
+0/597 (pin nebring_height_band_tsysviewbank1). Also refuted by the same census:
+any azimuth-spacing RULE — the circular gap between consecutive azimuths ranges
+12..68 deg over the 360 gaps, so the generator has no >= 20 deg floor. What the
+census CONFIRMED: n=9 in 400/400 dirs, radius exactly 1000.0000 in 360/360,
+azimuth an exact integer degree in 360/360, row byte == row index in 40/40,
+strictly-descending-with-wrap azimuth order in 40/40 with no duplicates.
+docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
