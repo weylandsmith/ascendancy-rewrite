@@ -2036,3 +2036,18 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## by the same census: tSYSSCR2_fidelity.py's is_blue mask as a GRID metric —
 ## it admits the lane/nebula blues; score grid fidelity against EXACT palette
 ## 97 (12971 px on t338). docs/re/_wip_tSYS2FOCAL5.md F1-F3.
+
+## R-tNEBRNG-2 (2026-12-11): "[game+0x48a6] is the saved RNG seed field;
+## cross-check the 40 witness seeds at DS 0x176b6" is FALSE TWICE OVER. (1)
+## Static: exhaustive displacement census finds exactly THREE writers
+## (0x5454b, 0x5988f, 0x598c9), every one storing the CONSTANT 0 or 0xffffffff;
+## the cited 0x54f0d site only READS the field as a gate around srand(edx) with
+## edx from the caller. (2) Measured: DS 0x176b6 == 0x0 in 40/40 witness saves
+## and the witness seed DWORD (and its LCG predecessor under the TRUE inverse
+## 0xEEB9EB65 — the assignment's 0xB9B33993 fails round-trip) appears NOWHERE
+## in any of the 40 Memory blobs (scripts/tNEBRNG2_seedscan.py,
+## work/tNEBRNG2_seedscan.json). The seed source is cosmos.txt's SEED field via
+## the 0x21472 sscanf (fmt "%s %d %s %d %s %d", third %d, -1 sentinel at
+## 0x21489 falls back to the srand(CLOCK) already done at 0x213fc). Do NOT
+## re-scan saves for a persisted ring seed; there is none.
+## docs/re/_wip_tNEBRNG2.md F1-F4.

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-11T18:30
+updated: 2026-12-11T20:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,54 +237,41 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
- NEXT tNEBRNG-2 — CLOSE THE BG2-A SEED RESIDUE: FIND WHERE THE GAME WRITES
- THE SAVED-RNG-SEED FIELD [game+0x48a6] AND CROSS-CHECK IT AGAINST THE 40
- WITNESS SEEDS ALREADY BANKED IN work/tNEBRNG1_seeds.txt.
- Ordering rationale: tNEBRNG-1 (LANDED today) closed the ring GENERATOR LAW —
- 0x22728 replayed bit-class-exact (720/720 integer values) on all 40 banked
- tables via brute-forced seeds — and the only residue left in seam BG2-A is
- the SEED SOURCE. Three srand sites are known (0x213fc and 0x59aa9 seed from
- the DOS clock via 0x7821c; 0x21490 from a loaded 0x998-byte block; 0x54f0d
- from [ecx+0x48a6], the game-state seed field). If [game+0x48a6] (game base
- DS+0x12e10 => DS offset 0x176b6 by the base law tSYS2LANES-6 verified with
- [ebp+0x49c3]==ds:0x177d3) is the value the vendor stores, then the 40
- witness seeds — already recovered from the ring tables resident in those
- same saves — MUST appear at that offset in their own save dirs. A hit CLOSES BG2-A outright (the ring becomes a pure
- function of saved state, and the port can seed from a saved/replayed seed
- instead of scenarioSeed()); a miss proves the field is written elsewhere or
- the ring seed is never persisted, which is also a citable negative that
- converts BG2-A to CLOSED-AS-CLOCK-SEEDED. Either outcome is terminal for
- this seam; nothing else in the queue is unblocked.
-   DO THIS, IN ORDER (static + save-scan, NO capture):
-   (1) Grep work/r331_disasm.txt for writers of [reg+0x48a6] (mod-reg-disp
-       forms; remember the base-register law ebp=game base DS+0x12e10 and the
-       overlapping-displacement trap lesson from tSYS2LANES5_bytesweep.py —
-       sweep byte-exact, scripts/tSYS2LANES5_bytesweep.py is the template).
-       Determine WHEN 0x48a6 is written (new game? save? turn tick?) and what
-       feeds it (time() at creation? the LCG state itself?).
-   (2) Read the candidate offset out of the SAME save dirs the 40 ring tables
-       came from (scripts/tNEBRNG1_dump_tables.py already walks the tree and
-       records each table's dir — reuse its walk). Compare against
-       work/tNEBRNG1_seeds.txt. Beware: the saved value may be the state
-       BEFORE the map-build draws, i.e. seed' such that LCG^n(seed') hits the
-       witness; try identity first, then 1..N-step rollback (the LCG is
-       invertible: s_prev = (s - 0x3039) * inv(0x41C64E6D) mod 2^32,
-       inv = 0xB9B33993 — verify the inverse before relying on it).
-   (3) HIT on >=1 save: bank the offset + law, port the seed source (port
-       stores/loads the seed alongside the scenario), pin, CHANGELOG, close
-       BG2-A in docs/OPEN-QUESTIONS.md. MISS on all 40: bank the negative
-       with the offset census (which offsets were tested, what values found),
-       keep the port on scenarioSeed(), and rewrite the BG2-A ledger row to
-       CLOSED-AS-CLOCK-SEEDED with that census as the citation.
-   DO NOT: touch game/; run a capture; re-run the 2^32 sweeps (seeds are
-       banked); re-derive the generator law (docs/re/_wip_tNEBRNG1.md F1-F3
-       is the record; REFUTED-ROUTES discipline applies to re-sweeping).
- CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
- session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
- SAME BREATH, then verify with
- `git show HEAD:docs/STATE.md | grep tNEBRNG-2` — if gone, re-apply and commit
- again. See docs/BLOCKED.md.
-
+  NEXT tORBIT-CELL — CLOSE THE OQ-PLNSCR orbitCell-KEY SEAM: an orbiter that
+  reaches orbit by a route OTHER than build-completion has
+  ShipInTransit::orbitCell == -1 and the planet view falls through to planitem
+  record 23 (missile-base icon) instead of ship art.
+  Ordering rationale: it is the only OPEN named seam left that is measurable
+  OFFLINE (disassembly + the 786-save bank); every other queue row below is
+  BLOCKED-ON-USER / RIG / CAPTURE / DECISION. OQ-PLNSCR names it itself: "REAL
+  in the code, NOT measured this iteration" (tSYS2-SHIPART residue,
+  docs/re/_wip_tSYS2SHIPART.md S1..S8; port fall-through site ui.cpp orbital
+  arm ~:3850, orbitCell stamped ONLY at campaign.cpp:1879 build completion).
+    DO THIS, IN ORDER (static + save census, NO capture):
+    (1) VENDOR LAW FIRST (work/r331_disasm.txt): how does the original bind a
+        ship to an orbit at all? The orbital-ship DRAW path reads the race
+        shape lib WORD[ds:0x6fd60+2*owner] (tSYS2-SHIPART, docs/re/
+        _wip_tSYS2SHIPART.md); trace its record walk and find the ship-record
+        field that says "in orbit of planet P" (ship+0x?? planet link) and any
+        orbit-slot/order field. Do NOT assume the port's orbitCell concept
+        exists in the vendor at all — the vendor may scan ships by planet
+        pointer with slot order = record order.
+    (2) SAVE CENSUS (scripts/tSYS2SHIPART_owner_arbiter.py is the reader
+        template; bank = work/r1/playcap*/save): find ships whose planet link
+        points at a planet they did NOT build at (arrived orbiters) and read
+        their orbit-slot/order field. A census showing the vendor field is set
+        for ALL orbiters regardless of arrival route is the citable negative
+        against the port's build-completion-only stamp.
+    (3) PORT FIX keyed on the vendor's field (planet link + order, not
+        completion stamp), pin + mutation test, CHANGELOG line, close the
+        OQ-PLNSCR residue clause with citations.
+    DO NOT: touch game/; run a capture; re-open the tSYS2-SHIPART owner-key law
+        (CLOSED 2026-12-09, owner not species, 642 saves).
+  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
+  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
+  SAME BREATH, then verify with
+  `git show HEAD:docs/STATE.md | grep tORBIT-CELL` — if gone, re-apply and commit
+  again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -441,6 +428,41 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tNEBRNG-2 2026-12-11 (BG2-A SEED SOURCE CLOSED AS CLOCK-SEEDED —
+THE VENDOR NEVER PERSISTS THE NEBULA-RING SEED; IT COMES FROM cosmos.txt'S
+SEED FIELD WITH A -1 -> DOS-CLOCK FALLBACK, AND THE ASSIGNMENT'S
+[game+0x48a6] PREMISE IS REFUTED TWICE OVER). docs/re/_wip_tNEBRNG2.md F1-F4,
+scripts/tNEBRNG2_seedscan.py, work/tNEBRNG2_seedscan.json. F1 STATIC: the
++0x48a6 field has exactly THREE writers (0x5454b, 0x5988f, 0x598c9), every one
+storing the CONSTANT 0 or 0xffffffff — it is a mode/init flag in the
++0x48aa/+0x48b6 group, not a seed store; the cited 0x54f0d site only READS it
+as the gate deciding WHETHER to re-seed (srand's argument edx comes from the
+caller). F2 srand(0x78273) inventory = 5 sites total; single RNG state
+ds:0x9730 (rand 0x7824f: s=s*0x41C64E6D+0x3039, out=(s>>16)&0x7fff). F3 THE
+SEED SOURCE: cosmos loader 0x213e0 seeds srand(CLOCK via 0x7821c) FIRST at
+0x213fc, then fopen string-idx 0x98d = "cosmos.txt" (0x21412; string-table
+payload 0x8353d verified in work/ascend_restored.bin), sscanf fmt
+"%s %d %s %d %s %d" (push 0x998 at 0x21472), third %d lands [esp+0x550],
+cmp 0xffffffff at 0x21489: -1 keeps the clock seed, else srand(SEED) at
+0x21490. Shipped cosmos.txt (game/ascend00.cob, 51 B, identical in all 5
+scratch dirs) = "STARS 50 / RACES 5 / SEED -1" => the shipped game's ring seed
+IS the DOS clock; a custom SEED n makes the ring table a pure function of n.
+F4 MEASURED: across the 40 witness save dirs (the ones whose resident ring
+table yielded the tNEBRNG-1 brute-forced seeds) DS 0x176b6 == 0x0 in 40/40,
+and the witness seed DWORD plus its LCG predecessor (TRUE inverse 0xEEB9EB65 —
+the assignment's 0xB9B33993 fails round-trip) appear NOWHERE in any Memory
+blob. The persisted ring table never carries its seed. PORT: already faithful
+— main.cpp:52-53 seedExplicit models the 0x21489 sentinel (tNAME-1 law); no
+code change; absolute azimuths vs an arbitrary vendor game are unrecoverable
+BY CONSTRUCTION (clock), not by missing data. REFUTED-ROUTES entry R-tNEBRNG-2
+appended. OQ-SYSSCR seam BG2-A rewritten CLOSED (row stays OPEN on its other
+named seams). NEXT: tORBIT-CELL (the only offline-measurable OPEN seam left).
 
 LANDED tNEBRNG-1 2026-12-11 (THE NEBULA-RING GENERATOR IS CLOSED AT
 MEASUREMENT AND PORTED — 0x22728 TRANSCRIBED, ALL 40 BANKED TABLES REPLAYED
@@ -894,46 +916,3 @@ four tie-break and rounding clauses above are unwitnessed; the group builder's
 assert paths (no-slack group 0x245a4, no hub 0x2469d, no target 0x247c0,
 100-member group 0x2443c, 24-group cap 0x2440c) are release-logged no-ops
 never exercised on the two maps, ported as `continue` guards.
-
-LANDED tSYS2LANES-9 2026-12-10 (SEAM CLOSED + PORTED — THE VENDOR HEAD
-GENERATOR IS TRUNCATED-DISTANCE NEAREST-NEIGHBOUR, NOT A DISTANCE-SORTED MST,
-AND THE "TAIL IS THE MERGE SET" CLAIM IS REFUTED):
-(1) THE GENERATOR IS 0x23e00, CALLED ONCE FROM 0x234a4 AFTER THE LANE-POOL
-MEMSET — a single global pass, not per-cluster. Static law (F1): every star A,
-in index order, picks its NEAREST admissible partner B (admissible = not
-already adjacent, both endpoints under cap[class]) and creates ONE head lane;
-strict '<' so the earliest-scanned candidate wins a tie. The port's prior
-distance-SORTED greedy was the wrong shape.
-(2) THE ACCEPTANCE METRIC IS TRUNCATED 3D DISTANCE (F2). x87 control word high
-byte 0x1f -> RC bits 11 = TRUNCATE TOWARD ZERO (helper 0x76e0a frndint), NOT
-round-to-nearest. This is the whole difference on the campaign map: Oslo picks
-Vega at 218.87 over Mukwonago at 218.41 because both TRUNCATE to 218 and Vega
-scans first. With truncation the sim reproduces BOTH vendor head sets EXACTLY:
-100/100 campaign (bank-play-20261111/49.sav), 100/100 tutorial
-(bank-t273-tutorial645/48.sav), identical degree histograms. scripts/
-tSYS2LANES9_sim.py + tSYS2LANES9_metric.py.
-(3) THE HEAD LAW IS head <= n_stars, NOT head == n_stars (F4). A star already
-at cap[class] at its own turn (0x23e96 skips it) or with every candidate
-adjacent/capped (0x23fd5 best==-1) gets NO head lane. head==n on both vendor
-maps was an observation, not the law; over 200 port seeds head==n in 157/200,
-47..49 in the rest (mean 49.77). Mean degree follows 2*head/n + 2*conn/n.
-(4) THE tSYS2LANES6 "TAIL IS THE MERGE SET, 0/N REDUNDANT" CLAIM IS REFUTED
-(F3). Flag byte read directly at lane+0x23 bit0 on both maps: flagged indices
-are exactly [index >= n_stars] (head/tail array split confirmed), but the tail
-is NOT a spanning completion — 6 head components need 5 merges, yet the
-campaign tail has 8 edges (5 merges + 3 cycle-closers Phoebe-Willy /
-Philadelphia-Shlupp / Vernunft-Atropos) and the tutorial tail has 6 (5 merges
-+ 1 Sarsaparilla-Icarus). An 8-edge tail on 6 components MUST hold 3 cycles;
-the old 0/8 figure was never checked. The group/connector pass 0x2446c adds
-(components-1) merges PLUS extra redundant links whose selection law is the
-named seam -> tSYS2LANES-10.
-(5) PORTED: mapgen.cpp head pass rewritten as the transcribed vendor loop with
-the truncated-distance helper; tests re-anchored to head<=n and mean-degree
-from actual counts; "no redundant connectors" relabelled a PORT-ONLY invariant
-(the vendor tail has redundant links). test_laneconn_tsys2lanes9.cpp added,
-pinning the truncated-NN law. 902/0 suite. MUTATION-VERIFIED: round-to-nearest
-->6 fails, tie-break flipped ->10, cap gate removed ->36, 2D metric ->34 —
-all four caught. The port head averages 5.92 components (vendor 6); the
-connector-count gap (port ~4.92 vs vendor 8/6) is now precisely F3's
-unmeasured redundant-link law, NOT a head-graph defect.
-docs/re/_wip_tSYS2LANES9.md F1..F4.

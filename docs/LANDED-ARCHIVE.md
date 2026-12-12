@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-11 (tSYS2FOCAL3): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -88,6 +89,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-9 2026-12-10 (SEAM CLOSED + PORTED — THE VENDOR HEAD
+GENERATOR IS TRUNCATED-DISTANCE NEAREST-NEIGHBOUR, NOT A DISTANCE-SORTED MST,
+AND THE "TAIL IS THE MERGE SET" CLAIM IS REFUTED):
+(1) THE GENERATOR IS 0x23e00, CALLED ONCE FROM 0x234a4 AFTER THE LANE-POOL
+MEMSET — a single global pass, not per-cluster. Static law (F1): every star A,
+in index order, picks its NEAREST admissible partner B (admissible = not
+already adjacent, both endpoints under cap[class]) and creates ONE head lane;
+strict '<' so the earliest-scanned candidate wins a tie. The port's prior
+distance-SORTED greedy was the wrong shape.
+(2) THE ACCEPTANCE METRIC IS TRUNCATED 3D DISTANCE (F2). x87 control word high
+byte 0x1f -> RC bits 11 = TRUNCATE TOWARD ZERO (helper 0x76e0a frndint), NOT
+round-to-nearest. This is the whole difference on the campaign map: Oslo picks
+Vega at 218.87 over Mukwonago at 218.41 because both TRUNCATE to 218 and Vega
+scans first. With truncation the sim reproduces BOTH vendor head sets EXACTLY:
+100/100 campaign (bank-play-20261111/49.sav), 100/100 tutorial
+(bank-t273-tutorial645/48.sav), identical degree histograms. scripts/
+tSYS2LANES9_sim.py + tSYS2LANES9_metric.py.
+(3) THE HEAD LAW IS head <= n_stars, NOT head == n_stars (F4). A star already
+at cap[class] at its own turn (0x23e96 skips it) or with every candidate
+adjacent/capped (0x23fd5 best==-1) gets NO head lane. head==n on both vendor
+maps was an observation, not the law; over 200 port seeds head==n in 157/200,
+47..49 in the rest (mean 49.77). Mean degree follows 2*head/n + 2*conn/n.
+(4) THE tSYS2LANES6 "TAIL IS THE MERGE SET, 0/N REDUNDANT" CLAIM IS REFUTED
+(F3). Flag byte read directly at lane+0x23 bit0 on both maps: flagged indices
+are exactly [index >= n_stars] (head/tail array split confirmed), but the tail
+is NOT a spanning completion — 6 head components need 5 merges, yet the
+campaign tail has 8 edges (5 merges + 3 cycle-closers Phoebe-Willy /
+Philadelphia-Shlupp / Vernunft-Atropos) and the tutorial tail has 6 (5 merges
++ 1 Sarsaparilla-Icarus). An 8-edge tail on 6 components MUST hold 3 cycles;
+the old 0/8 figure was never checked. The group/connector pass 0x2446c adds
+(components-1) merges PLUS extra redundant links whose selection law is the
+named seam -> tSYS2LANES-10.
+(5) PORTED: mapgen.cpp head pass rewritten as the transcribed vendor loop with
+the truncated-distance helper; tests re-anchored to head<=n and mean-degree
+from actual counts; "no redundant connectors" relabelled a PORT-ONLY invariant
+(the vendor tail has redundant links). test_laneconn_tsys2lanes9.cpp added,
+pinning the truncated-NN law. 902/0 suite. MUTATION-VERIFIED: round-to-nearest
+->6 fails, tie-break flipped ->10, cap gate removed ->36, 2D metric ->34 —
+all four caught. The port head averages 5.92 components (vendor 6); the
+connector-count gap (port ~4.92 vs vendor 8/6) is now precisely F3's
+unmeasured redundant-link law, NOT a head-graph defect.
+docs/re/_wip_tSYS2LANES9.md F1..F4.
 
 LANDED tSYS2LANES-8 2026-12-10 (SEAM CLOSED + PORTED — THE VENDOR PER-STAR
 LANE-CAP TABLE, AND THE tSYS2LANES6 ENDPOINT-KEY BUG THAT ATE IT):
