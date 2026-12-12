@@ -278,7 +278,11 @@ SquareInfo squareInfoLines(const ascend::game::Campaign& camp, int star,
     // port's ShipInTransit has no name field — seam S3, the item name
     // "Ship" stands in). Ruins title is EMPTY-branch-only (this branch
     // precedes 0x3e12f): a cell carrying an item is named, not titled.
-    const int cellItem = camp.cellItemAt(star, cell);
+    // tORBIT-CELL-B: the vendor reads the slot's BYTE1 here (0x3df4c `cmp
+    // ecx,0xff` — the OCCUPANCY byte the order writes at 0x38b1b), so a cell
+    // whose build is still QUEUED names itself during construction; the
+    // ACTIVE-only view showed "Orbital Square" over a queued build.
+    const int cellItem = camp.cellItemOccupied(star, cell);
     if (cellItem >= 0) {
         const auto* pi = camp.planetItem(cellItem);
         std::string name = pi ? pi->name : std::string("?");

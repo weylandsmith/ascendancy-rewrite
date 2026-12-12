@@ -194,13 +194,19 @@ TEST(abandon_cancels_build_queue_keyed_at_the_cell_tpln2) {
     ag::Campaign& c = *co;
     const int star = playerHome(c);
     if (star < 0) return;
-    const int factory = itemByName("Factory");
     const int agri = itemByName("Agriplot");
-    if (factory < 0 || agri < 0) return;
+    if (agri < 0) return;
+    // tORBIT-CELL-B RE-STAGE: the cmd-2 WRITER vetoes an order onto an
+    // ACTIVE cell (0x38a72 word2 bit0 -> refuse unless item 35), so the old
+    // staging (factory ACTIVE on the cell, then queue agri ON IT) is a
+    // vendor-ILLEGAL state. Vendor-legal queue-cancel staging: the cell
+    // holds ONLY the queued item — byte1 = agri (0x38b1b order write), word2
+    // bit0 CLEAR. Abandon reads byte1 (0x389be: != 0xff -> proceed), the
+    // MPOP refusal at 0x389f2 fires only when bit0 is SET, so the queued
+    // cell is never refused; 0x38a05 frees byte1 and 0x38a13 cancels the
+    // queue keyed at +0x52.
     const int cell = freeCell(c, star);
     if (cell < 0) return;
-    c.addItemAtCellForTest(star, factory, cell);
-    // Arm a queued project ON THE SAME CELL (tPLACE-1 +0x52 analog).
     // pop = cap so freePop = cap - used >= Agriplot UPOP (1): the ORDER gate
     // (0x38922 freePop >= UPOP) must PASS for the queue to arm.
     c.setPopForTest(star, c.popCapAt(star));

@@ -476,13 +476,34 @@ Pt structureBlitPos(Pt centre, int recLeft, int recTop) {
 }
 
 int orbitalSlotItem(const ascend::game::Campaign& camp, int star, int k) {
+    // tORBIT-CELL-B: BYTE1 OCCUPANCY VIEW (0x38b1b order-time write). The
+    // paint arm 0x3c8f6 reads the slot's ITEM BYTE and nothing else — never
+    // word2 bit0 — so a QUEUED build (pendingItem/pendingCell in the port)
+    // PAINTS in its cell for the whole construction window, and the ghost /
+    // outline arms' "cell EMPTY" gates mean byte1 == 0xff (docs/re/
+    // _wip_tORBITCELL.md F3/F6b; the D44-8 residue "the port shows NOTHING
+    // during construction" is exactly this view being ACTIVE-only before).
     if (star < 0 || star >= int(camp.galaxy().stars.size())) return -1;
     if (k < 0 || k >= kOrbitalSlots) return -1;
+    const int cell = camp.planetAt(star).surfaceCells + k;
+    return camp.cellItemOccupied(star, cell);
+}
+
+bool orbitalPendingShip(const ascend::game::Campaign& camp, int star, int k) {
+    // The mid-build SHIP arm (tORBIT-CELL-B): the vendor's paint arm resolves
+    // the cell's marker through 0x396cc and draws BYTE[ship+0xaa] of the
+    // KIND-1 record (0x3c91a..0x3c968) — the record exists from ORDER time
+    // (0x3f87b stamps the marker at allocation, F2: 440/440 kind-1 records
+    // carry it). The port creates the ShipInTransit at COMPLETION (named seam
+    // W2(a)), so mid-build there is no record to resolve: this predicate says
+    // "the cell's occupant is a queued Ship" and the paint arm draws the
+    // owner's hull record at the DEFAULT class (the design screen binds to
+    // the orbiter, which does not exist yet — named residue).
+    if (star < 0 || star >= int(camp.galaxy().stars.size())) return false;
+    if (k < 0 || k >= kOrbitalSlots) return false;
     const auto& ps = camp.planetAt(star);
-    const int cell = ps.surfaceCells + k;
-    for (size_t i = 0; i < ps.items.size() && i < ps.itemCells.size(); ++i)
-        if (ps.itemCells[i] == cell) return ps.items[i];
-    return -1;
+    return ps.pendingItem == kShipItem &&
+           ps.pendingCell == ps.surfaceCells + k;
 }
 
 int orbitalShipForCell(const ascend::game::Campaign& camp, int star, int k) {

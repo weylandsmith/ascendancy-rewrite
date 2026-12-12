@@ -2115,6 +2115,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // time (0x3b482 passes [widget+0xae] verbatim; the
                         // writer stores it for bit-0x2-clear items) so the
                         // structure lands on the square the player chose.
+                        // tORBIT-CELL-B: the arm predicate reads the PRE-ORDER
+                        // byte1 (vendor 0x3b2f0 tests the cell BEFORE its
+                        // order 0x38840 writes byte1 at 0x38b1b), so the
+                        // occupancy check runs BEFORE orderProject — after a
+                        // successful order the cell is by definition occupied
+                        // by the pending build (0x38b1b), which would veto
+                        // every arming.
+                        const bool cellFreePre =
+                            camp.cellItemOccupied(planetStar, hit) < 0;
                         const bool ok = blk == PlacementBlock::None &&
                                         projectOrderable(camp, planetStar, item) &&
                                         camp.orderProject(planetStar, item, hit);
@@ -2131,15 +2140,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 item,
                                 blk == PlacementBlock::None &&
                                     projectOrderable(camp, planetStar, item) &&
-                                    [&] {
-                                        const auto& ps =
-                                            camp.planetAt(planetStar);
-                                        for (size_t ci = 0;
-                                             ci < ps.itemCells.size(); ++ci)
-                                            if (ps.itemCells[ci] == hit)
-                                                return false;
-                                        return true;
-                                    }()))
+                                    // Vendor 0x3b2f0 arms on the PRE-ORDER
+                                    // byte1 (the order's own 0x38b1b write
+                                    // lands AFTER the arm): the cell must be
+                                    // empty — of ACTIVE items and of any
+                                    // queued build (tORBIT-CELL-B: pending-
+                                    // cell occupancy IS byte1). cellFreePre
+                                    // was evaluated BEFORE orderProject.
+                                    cellFreePre))
                             openShipDesign("tile click with Ship pending");
                         // tPLACE-1: the cell AND its class byte are logged so a
                         // witness can grade that the completed structure sits on
@@ -2209,11 +2217,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const auto si = squareInfoLines(camp, planetStar, hit);
                         planetPopup = si.lines;
                         const auto& pps = camp.planetAt(planetStar);
-                        int cellItem = 0xff;
-                        for (size_t i = 0; i < pps.items.size() &&
-                                          i < pps.itemCells.size(); ++i)
-                            if (pps.itemCells[i] == hit)
-                                cellItem = pps.items[i];
+                        // tORBIT-CELL-B: the popup reads the slot's BYTE1
+                        // (occupancy, 0x3df4c name branch / 0x3d506 button
+                        // gate), which the order writes (0x38b1b) — so a cell
+                        // whose build is still QUEUED names itself and offers
+                        // Abandon (the 0x38a13 queue-cancel path).
+                        (void)pps;
+                        int cellItem = camp.cellItemOccupied(planetStar, hit) >= 0
+                                           ? camp.cellItemOccupied(planetStar, hit)
+                                           : 0xff;
                         planetPopupIds = ascend::ui::popupButtonIds(
                             cellItem, [&](int item) {
                                 // tPF-6b: the 54-loop 0x3d579 calls the FULL
@@ -4129,24 +4141,54 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                 ? orbitalShipForCell(
                                                       camp, planetStar, k)
                                                 : -1;
+                        // tORBIT-CELL-B MID-BUILD HULL: the vendor's paint arm
+                        // 0x3c8f6 reads the slot's ITEM BYTE only (never word2
+                        // bit0) and resolves the marker through 0x396cc to the
+                        // KIND-1 (under-construction) record, drawing its hull
+                        // BYTE[ship+0xaa] at half scale (0x3c91a..0x3c968) —
+                        // the marker is stamped at ORDER time (0x3f87b; 440/440
+                        // kind-1 records carry it, 240-save census). The port's
+                        // record exists only from completion, so a queued ship
+                        // (pendingItem/pendingCell) draws the OWNER's hull at
+                        // the default class (design-at-order state is a named
+                        // seam; docs/re/_wip_tORBITCELL.md F6b).
+                        const bool midBuildShip =
+                            shipIdx < 0 && item == kShipItem &&
+                            orbitalPendingShip(camp, planetStar, k);
                         const auto& orbs = camp.orbiters();
                         // 0x3c936 indexes WORD[ds:0x6fd60 + 2*i] with
                         // i = [ship+0x54]>>16, which scripts/r1_slot.py:153
                         // reads as the OWNER field and the 642-save arbiter now
                         // confirms is the OWNER (slot content follows the
                         // roster across two lineages). OWNER, not specnum.
-                        const int shipOwner =
+                        // tORBIT-CELL-B: the mid-build cell paints with the
+                        // PLANET OWNER's lib (0x3c936 indexes by the record's
+                        // owner; the queued ship is the planet owner's —
+                        // 0x49c5e asserts planet owner == ship owner at
+                        // completion, and the order path 0x3f84b creates the
+                        // record for the planet's owner). The orbiter arm
+                        // keeps the record's owner verbatim (tSYS2-SHIPART).
+                        const int orbiterOwner =
                             shipIdx >= 0 ? orbs[size_t(shipIdx)].owner : -1;
-                        if (shipIdx >= 0 && shipLibOk(shipOwner)) {
+                        const int shipOwner =
+                            midBuildShip ? planetOwner : orbiterOwner;
+                        if ((shipIdx >= 0 || midBuildShip) &&
+                            shipLibOk(shipOwner)) {
                             // tPLN2-3 SHIP ART: smship{owner} record =
                             // hull class, HALF scale (0x3c936/0x3c968/
                             // 0x3c632), centred in the 70px slot like the
                             // planitem arm (t254 witness centring).
-                            const auto& sh = orbs[size_t(shipIdx)];
-                            const int rec = sh.hullClass >= 0 &&
-                                                    sh.hullClass < 4
-                                                ? sh.hullClass
-                                                : 3;
+                            // tORBIT-CELL-B: midBuildShip paints the SAME arm
+                            // for the QUEUED ship — the vendor draws the
+                            // kind-1 record's hull (0x3c968); the port's
+                            // record exists only from completion, so the
+                            // mid-build paint uses hullClass 3, the class
+                            // the completion record will carry (design-at-
+                            // order state is the named residue).
+                            const int hull =
+                                shipIdx >= 0 ? orbs[size_t(shipIdx)].hullClass
+                                             : 3;
+                            const int rec = hull >= 0 && hull < 4 ? hull : 3;
                             const auto& sr = smshipLibs[shipOwner].record(rec);
                             blitShapeScaleF(
                                 ren, smshipLibs[shipOwner], rec,
@@ -4158,8 +4200,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // Witness t254: the col1-row0 blob spans
                             // x83..151 y127..183 inside box (83,119)+70x70
                             // => art CENTRED in the slot box (+-1 px).
-                            // Ship cells with NO orbiter record (under
-                            // construction — seam T6(b)) fall back here.
+                            // Ship cells with NO lib for the owner (no smship
+                            // lib loaded) fall back here.
                             blitShape(ren, planitemLib, item,
                                       o.x + (kOrbitalPitch - int(sr.width)) / 2,
                                       o.y + (kOrbitalPitch - int(sr.height)) / 2);

@@ -342,3 +342,103 @@ vendor paints EVERY queued build in its cell during construction (byte1 set,
 bit0 clear), not just ships. The port shows nothing for any pending build.
 Ship-only paint is this task's scope; the general pending-occupancy paint is
 the next row.
+
+## F6b — THE ORDER-WRITER DISPATCH, READ VERBATIM (same iteration, deeper read
+## than F6; confirms F6 W1/W2 and adds the cmd map + two new laws).
+
+fn 0x38840 dispatch on cl (cmd): cl==0 -> 0x388e2 IMMEDIATE BUILD (gate
+BYTE[slot+1]==0xff at 0x388e2, then 0x38948 byte1:=item and 0x38958 word2:=1
+ACTIVE at once — the AI/gift leg; 0x38718's cmd-0 arm is reached only with
+ecx==-1, which 0x38818 never passes: the picker PRESERVES ecx across 0x3875c
+(push ecx 0x3875d / pop ecx 0x38812), so 0x3f7dd's ebx=0 -> ecx=0 != -1 ->
+cmd 2 QUEUE). cl==1 -> 0x389be ABANDON (0x389be reads byte1; refuses only when
+the slot is ACTIVE and the pop cost exceeds cap-pop 0x389e1..0x389ff; 0x38a05
+frees byte1 + zeroes word2; 0x38a13 cancels the queue iff +0x52 == cell).
+cl==2/3 -> 0x38a38 the human ORDER leg:
+  0x38a3a table flag bit2 check -> cell-less items jump to 0x38a9f;
+  0x38a65 checker 0x3830c on (item, cell);
+  0x38a72 an ACTIVE cell (word2 bit0) refuses a NEW order UNLESS item==35 and
+        bit1 clear (the Automate-on-existing rule F);
+  0x38a9f QUEUE CANCEL: if +0x52 names a cell whose byte1 == 0x17 (a QUEUED
+        SHIP) -> 0x396cc(cell) + 0x49d2c KILLS the kind-1 record; if that cell
+        is INACTIVE (bit0 clear) -> 0x38ae2 byte1 := 0xff (freed);
+  0x38af5 +0x52 := 0xffff; bit2-clear items: 0x38b12 +0x52 := cell AND
+  0x38b1b `mov BYTE [edi+1], dl` — THE ORDERED ITEM ID LANDS IN THE SLOT AT
+        ORDER TIME (only item 35 skips; 0x38b0c jumps BOTH writes for bit2
+        items). 0x38b26 +0x54 := item.
+The ship order path 0x3f7dd -> 0x38818 -> 0x38718 passes cmd=2 (0x3873f
+`mov ecx,2`), so the allocated ring cell gets byte1 := 0x17 with word2 bit0
+CLEAR, then 0x3f87b stamps the marker. Completion 0x3917a `or BYTE[+0x2],0x1`
+sets bit0 on the QUEUE CELL (+0x52 read at 0x3913d); 0x49c14 flips kind 1->3.
+THE LAW, RESTATURATED: byte1 (OCCUPANCY) is order-time; word2 bit0 (ACTIVE) is
+completion-time. The recalc 0x38ba4 gates every contribution on bit0
+(0x38ca4/0x38cb8 `and edi,1; je 0x38c07`), so a mid-build slot contributes
+NOTHING to income — and the inactive leg 0x38c07 additionally skips item 0x17
+outright. THE PAINT ARM 0x3c8b0 reads byte1 ONLY (F3), which is why the vendor
+paints the hull mid-build while paying nothing for it.
+PORT MAPPING DECISION (final): ps.items stays the ACTIVE set (bit0); a NEW
+occupancy view (active UNION the pending pair when pendingItem != 35 and
+pendingCell >= 0) mirrors byte1. Option (a) — pushing item 23 into ps.items at
+order time — is REFUTED as vendor-faithful: it would credit income during
+construction that 0x38cb8 withholds. The completion tail must ALSO activate the
+ORDERED cell (0x3913d reads +0x52; the port's ring branch currently ignores
+pendingCell and picks lowest-free — a divergence fixed here). Abandon reads
+byte1 (0x389be), so abandoning a mid-build cell SUCCEEDS in the vendor, cancels
+the queue (0x38a13) and never hits the MPOP refusal gate (0x389f2 refuses only
+when bit0 set); the port currently refuses it (idx<0 -> false). Named residue,
+NOT ported this iteration: the vendor's queue-REPLACE at 0x38a9f (order onto a
+queued planet kills the old queue; the port's orderProject refuses at 0x388e2
+first — the port models cmd-0's empty-slot gate on the cmd-2 path); the AI
+selector arms pendingItem without a cell (pendingCell -1) so AI mid-build cells
+paint empty (the vendor's allocator 0x3f7dd allocates one); the vendor kills
+the kind-1 SHIP RECORD on mid-build abandon (0x38ab7 0x396cc -> 0x49d2c) — the
+port has no mid-build record to kill.
+
+## F7 — PORT LANDED (tORBIT-CELL-B, 2026-12-12): occupancy view, ordered-cell
+## completion, writer veto, mid-build abandon; suite 916/0.
+
+PORTED (all cited F6/F6b):
+1. cellItemOccupied (campaign.cpp) = the byte1 view: ACTIVE items UNION the
+   pending pair (pendingItem != 35 && pendingCell == cell), per 0x38b1b /
+   0x38b16. cellItemAt stays the ACTIVE view (word2 bit0).
+2. orderProject writer veto 0x38a72: an order naming an ACTIVE cell refuses
+   unless item 35 on a non-automated cell (0x38a81/0x38a99). The checker
+   0x3830c exits LEGAL on own-active cells (rule G 0x385ee), so the UI still
+   offers Build there — placementBlock models the checker, orderProject now
+   models the writer. Fixture consequence: three tplace1 terrain legs and one
+   abandon test had staged orders onto cells holding STARTING items — vendor-
+   illegal states the old port accepted. Re-keyed by sweep
+   (tests/probe_torbitcellb_seeds.cpp, writer-legal frontier = placementBlock
+   None AND cellItemAt < 0): red 33->6 {0@30,2@36,0@40}, green 33->26
+   {0@2,3@7,0@12}, blue 2024->2 {0@5,4@8}; the abandon test re-staged to a
+   cell holding ONLY the queued item (the vendor-legal queue-cancel shape).
+3. Completion honours the ORDERED ring cell (0x3913d/0x3917a): the ring
+   branch takes pendingCell verbatim when set; the lowest-free picker stays
+   the cell-less (AI/selector) fallback. Witness: new pin
+   ordered_ring_cell_survives_to_completion_torbitcellb — completion prints
+   `build complete star 42 item 23 cell 15` for the ordered surf+4.
+4. abandonCell cancels a MID-BUILD cell (0x389be reads byte1, the inactive
+   leg: 0x38a05 frees byte1, 0x38a13 cancels the queue keyed at +0x52; the
+   MPOP refusal 0x389f2 gates on bit0 so a queued cell is never refused).
+   The popup (indpopups.cpp) and the planet-window name path (planetwin.cpp)
+   now read the occupancy view like 0x3df4c/0x3d506, so the queued cell names
+   itself and offers Abandon.
+5. Paint: orbitalSlotItem returns the occupancy view (paint arm 0x3c8f6 reads
+   byte1 only), orbitalPendingShip marks the mid-build hull arm; ui.cpp draws
+   the owner's default-class hull record for a pending-ship cell (seam W2(a):
+   no ShipInTransit until completion). The builder-arm "cell empty" gate now
+   reads OCCUPANCY before orderProject runs (post-order the pending pair
+   would make its own cell look occupied).
+6. Popup/armed-cell paths (ui.cpp) read cellItemOccupied: an occupied cell
+   (incl. mid-build) shows its item name, not "empty".
+
+TESTS: 3 new pins in test_orbitcell_torbitcell.cpp (occupancy-vs-active split,
+ordered-ring-cell completion, veto + mid-build abandon). Suite 916/0 (was
+913/0 pre-change; the 4 initial failures were the fixture re-keys above, all
+vendor-ILLEGAL stagings, fixed by re-staging not by weakening the veto).
+Mutation anchors for the pins are listed in the test file header.
+
+STILL OPEN (named, unchanged): queue-REPLACE 0x38a9f (port refuses at 0x388e2
+first); AI selector arms pendingCell -1 so AI mid-build cells paint empty
+(vendor 0x3f7dd allocates at order time); hull class BYTE[ship+0xaa] for
+non-human hulls (F2 open question (b)).

@@ -237,60 +237,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-  NEXT tORBIT-CELL-B — PORT THE ORDER-TIME SHIP-SLOT MARKER (the timing half of
-  the seam tORBIT-CELL closed the keying half of). THE LAW IS ALREADY MEASURED,
-  so this is a port-plus-pin task, not a research task: the vendor stamps the
-  planet slot's ship marker when the ship is ORDERED (0x3f82e -> 0x38818
-  allocates the item-23 ring cell -> 0x40de0 get/create the record -> 0x3f87b
-  call 0x39760 stamps word2 = (recIdx<<8)|active), and its orbital draw arm
-  0x3c8b0 reads ONLY the slot's item byte (0x3c8f6 `mov dl,BYTE[eax+1]`) and
-  never tests word2 bit0, so THE VENDOR DRAWS THE ORDERED SHIP'S HULL WHILE IT
-  IS STILL BEING BUILT. Measured corroboration: kind-1 (under-construction)
-  records already carry the marker in 440/440 samples, kind-3 in 1360/1360, and
-  ZERO of 1720 item-23 slots lack a marker (scripts/tORBITCELL1_vendor_binding
-  .py, 240 saves). The port has NO item-23 cell entry until build completion
-  (campaign.cpp appends items/itemCells at the completion tail ~:1696/:1785),
-  so during construction its ring cell reads EMPTY and the planet view paints
-  NOTHING where the vendor paints the hull.
-  Ordering rationale: it is the only open named seam left that is measurable
-  offline; every other queue row below is BLOCKED-ON-USER / RIG / CAPTURE /
-  DECISION. Full working log: docs/re/_wip_tORBITCELL.md (F1 vendor binding +
-  the three writers, F2/F2b the 240-save census, F3 the draw-arm law, F4 the
-  cell-keyed release, F5 the landed keying fix + mutation proof).
-    DO THIS, IN ORDER (static + pins; NO capture, NO save scans):
-    (1) READ THE ALLOCATION SEQUENCE VERBATIM before touching code: 0x3f82e..
-        0x3f87b (allocate cell -> get/create record -> stamp marker), the
-        completion tail 0x391fe/0x3920d (item 23 sets slot bit1 ONLY; the
-        constant-marker write 0x3927a/0x3928b is gated OFF for ships because
-        item 23's runtime FLAGS word is 0x0000 — measured, see F2), and
-        0x49c14's kind 1 -> 3 transition. Confirm which port state stands for
-        "ordered but unfinished" today (pendingItem + pendingCell) and what the
-        ring cell must show for it.
-    (2) DECIDE AND RECORD the port's mid-build representation BEFORE coding:
-        either (a) push the item-23 entry into ps.items/ps.itemCells at ORDER
-        time and stamp orbitCell then (vendor-faithful, but touches the
-        completion chain, the income recalc's ACTIVE-slot accounting, and the
-        abandon/queue-cancel legs), or (b) keep completion-time cells and have
-        the PAINT arm consult pendingItem/pendingCell for item 23 only (local,
-        but a second source of truth). (a) is the vendor law; (b) is cheaper.
-        Write the choice and its blast radius into _wip_tORBITCELL.md F6 BEFORE
-        editing, so a compaction cannot lose it.
-    (3) IMPLEMENT + PIN: pin the mid-build paint (a queued Ship on ring cell k
-        draws the hull arm, not planitem record 23, and not nothing), pin that
-        completion does NOT double-add the cell, and pin that abandon/queue-
-        cancel still cancel a queued ship (0x38a13 keys the queue by CELL —
-        abandonCell already models that at campaign.cpp ~:2406). Mutation-test
-        each pin; run scripts/tORBITCELL_mutate.sh too (it must stay 3/3).
-    DO NOT: touch game/; run a capture; re-open the tSYS2-SHIPART owner-key law
-        (CLOSED 2026-12-09, owner not species, 642 saves); re-derive the
-        cell<->ship binding or the cell-keyed release (both CLOSED this
-        iteration — F1/F4, and the "arrival route leaves orbitCell == -1"
-        hypothesis is REFUTED: orbiters_ has exactly ONE producer,
-        campaign.cpp:1893, so the port has no arrival route at all).
+  NEXT tORBIT-CELL-C — HULL CLASS BYTE[ship+0xaa] FOR NON-HUMAN HULLS (the
+  last open named sub-item of OQ-PLNSCR, letter (b) in the row; tORBIT-CELL-B
+  landed the occupancy/order/veto/abandon/paint law 2026-12-12 — LANDED block
+  at TOP + docs/re/_wip_tORBITCELL.md F6/F6b/F7). WHAT IS KNOWN: the orbital
+  paint arm 0x3c91a..0x3c968 draws BYTE[ship+0xaa] of the kind-1/kind-3 record
+  as the smship{owner} record index (owner-keyed lib, tSYS2-SHIPART closed
+  2026-12-09); the port draws the DEFAULT class (0) for a mid-build hull
+  because the port creates no ShipInTransit until completion (seam W2(a)), and
+  for BUILT ships it draws hullClass which was only verified for human hulls.
+  DO THIS (save-scan + static; NO capture): (1) census BYTE[+0xaa] over the
+  banked kind-1/kind-3 ship records grouped by OWNER/species
+  (scripts/tORBITCELL1_vendor_binding.py already parses the record table —
+  extend it; 240+ saves available) to answer: does BYTE[+0xaa] ever exceed 0
+  for AI-owned ships, and does it correlate with the design/hull the owner had
+  researched? (2) if it varies, find the writer of +0xaa in work/r331_disasm.txt
+  (search writes to +0xaa on the ship-record base 0x3a095 + idx*0x162) and port
+  the law; if it is constant 0 on all AI records too, that CLOSES (b) as
+  measured (the vendor always draws hull record 0 mid-build) — update F2/F7 and
+  the OQ row, no code change needed. Ordering rationale: it is the ONLY open
+  offline-measurable row left; every other queue row below is BLOCKED-ON-USER /
+  RIG / CAPTURE / DECISION. Named residues from tORBIT-CELL-B that are NOT
+  this task (do not absorb them): queue-REPLACE 0x38a9f, AI-selector order-time
+  cell allocation (0x3f7dd), kind-1 record kill on mid-build abandon
+  (0x38ab7->0x49d2c) — all three need the order-time record model (W2(a))
+  first, which needs (b)'s answer.
   CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
   session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
   SAME BREATH, then verify with
-  `git show HEAD:docs/STATE.md | grep tORBIT-CELL-B` — if gone, re-apply and commit
+  `git show HEAD:docs/STATE.md | grep tORBIT-CELL-C` — if gone, re-apply and commit
   again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -458,6 +433,68 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tORBIT-CELL-B 2026-12-12 (ORDER-TIME SLOT OCCUPANCY PORTED — THE
+MID-BUILD BUILD OCCUPIES AND PAINTS ITS CELL, PAYS NO INCOME, IS ABANDONABLE,
+AND COMPLETION HONOURS THE ORDERED RING CELL; OQ-PLNSCR TIMING HALF CLOSED).
+docs/re/_wip_tORBITCELL.md F6/F6b/F7; suite 916/0 (was 913/0); pins
+queued_ship_occupies_its_ring_cell_but_is_inactive_torbitcellb,
+ordered_ring_cell_survives_to_completion_torbitcellb,
+writer_vetoes_active_cell_and_abandon_cancels_mid_build_torbitcellb.
+F6/F6b THE SLOT'S byte1 IS WRITTEN AT ORDER TIME, word2 bit0 ONLY AT
+COMPLETION. Fn 0x38840 cmd-2 leg: 0x38b1b `mov BYTE[edi+1],dl` writes the item
+byte into the cell slot at the MOMENT OF THE ORDER (0x38b16 `cmp dl,0x23 je`
+skips item 35 AUTOMATION ONLY — 0x23 is decimal 35, NOT ship 0x17; the earlier
+"order writer skips ships" reading was a hex/decimal mixup, corrected in F6b);
+0x38b12 stores the ordered cell into +0x52 (flag bit 0x2 clear items); the
+ACTIVE bit is set at completion 0x3917a `or BYTE[eax+2],1`. INCOME gates on
+bit0 (recalc 0x38ba4, gates 0x38ca4/0x38cb8 `and ..,1; je 0x38c07`) and the
+inactive leg skips item 0x17 outright (0x38c07) — a mid-build build pays
+NOTHING. THE PAINT ARM 0x3c8f6 reads byte1 ONLY — that is why the vendor
+paints the hull mid-build while paying nothing. WRITER VETO 0x38a72: an order
+naming an ACTIVE cell (bit0 set) is REFUSED (0x38b92) unless item==35 and the
+cell is not yet automated (0x38a81/0x38a99); the CHECKER 0x3830c rule G
+0x385ee exits LEGAL on own-active cells, so the UI offers Build there and the
+WRITER silently refuses (placementBlock models the checker, orderProject now
+models the writer). ABANDON 0x389be reads byte1: a QUEUED cell (byte1 set,
+bit0 clear) takes the inactive leg — 0x38a05 frees byte1, 0x38a13 cancels the
+queue keyed at +0x52, the MPOP refusal 0x389f2 fires only when bit0 is SET —
+so the vendor CAN abandon a mid-build cell. POPUP 0x3df4c/0x3d506 read byte1
+too: a queued cell names itself and offers Abandon.
+PORT (option (b)-sharpened: ps.items stays the ACTIVE set — pushing item 23
+into it at order time would credit income 0x38cb8 withholds, REFUTED): NEW
+cellItemOccupied = byte1 view = ACTIVE UNION (pendingItem,pendingCell) pair,
+item 35 excluded per 0x38b16 (campaign.cpp); cellItemAt stays the ACTIVE view.
+orderProject gained the 0x38a72 writer veto. Completion's ring branch takes
+pendingCell VERBATIM (0x3913d/0x3917a) — the lowest-free picker is the
+cell-less (AI/selector) fallback only; witness: pin prints `build complete
+star 42 item 23 cell 15` for the ordered surf+4. abandonCell cancels a
+mid-build cell (inactive leg). Paint: orbitalSlotItem returns the OCCUPANCY
+view (arm 0x3c8f6 reads byte1), orbitalPendingShip marks the mid-build hull
+arm, ui.cpp draws the owner's default-class hull for a pending-ship cell
+(seam W2(a): no ShipInTransit until completion); popup + planet-window name
+paths read the occupancy view; the builder-arm "cell empty" gate reads
+OCCUPANCY BEFORE orderProject runs.
+FIXTURE RE-KEYS the veto forced (the old port ACCEPTED orders onto own-ACTIVE
+cells — vendor-ILLEGAL states three terrain legs and one abandon test had
+staged): tplace1 terrain seeds red 33->6 {0@30,2@36,0@40}, green 33->26
+{0@2,3@7,0@12}, blue 2024->2 {0@5,4@8} (writer-legal frontier = placementBlock
+None AND cellItemAt<0, sweep tests/probe_torbitcellb_seeds.cpp 1..2100);
+test_abandon queue-cancel test re-staged to a cell holding ONLY the queued
+item (the vendor-legal queue-cancel shape; the old staging queued agri ON an
+active factory cell, which 0x38a72 refuses). Wiring pins test_rowart_tpf4 /
+test_orbitalship_tpln23 kept their exact-expression pins (orbiterOwner
+verbatim; the mid-build arm is a separate shipOwner variable).
+STILL OPEN: (b) hull-class BYTE[ship+0xaa] for non-human hulls (NEXT); named
+residues NOT ported: queue-REPLACE 0x38a9f (port refuses at 0x388e2 first), AI
+selector arms pendingCell -1 (vendor 0x3f7dd allocates at order time), kind-1
+record kill on mid-build abandon 0x38ab7->0x49d2c (no mid-build record exists,
+seam W2(a)).
 
 LANDED tORBIT-CELL 2026-12-11 (THE CELL<->SHIP BINDING IS THE PLANET SLOT'S
 OWN FIELD AND EVERY RELEASE IS CELL-KEYED — OQ-PLNSCR's orbitCell KEYING
@@ -905,38 +942,3 @@ is never resident); the per-capture yaw and the per-planet field positions stay
 blocked, now on a measured-correct blocker; the 0.94726 focal ratio is
 unexplained; the ring RNG is still unpinned (40 tables constrain it, they do
 not determine it); [win+0x4f20]/[win+0x4f22] semantics unknown.
-LANDED tSYS2LANES-11 2026-12-11 (CONNECTOR-PASS LAW WITNESSED ON 40
-INDEPENDENT VENDOR MAPS; ALL FOUR UNWITNESSED CLAUSES MEASURED — offline
-replay, no capture; docs/re/_wip_tSYS2LANES11.md F1-F6, scripts/
-tSYS2LANES11_distinct.py + tSYS2LANES11_replay.py + tSYS2LANES11_dense.py):
-the task's premise was FALSE and the honest gate was re-opened by measurement:
-bank-*/r1sav-* holds exactly TWO distinct star layouts (623+20 saves of the
-same two maps, F1) BUT the whole work/ tree holds 40+ distinct vendor maps
-(F1b: sampled census 1169 saves/403 dirs; the r1deep/r1ad/r1size/r1dens series
-each generated their OWN map at every OQ-012(a) size 15/25/50/75/100; the
-61-name cap in r1_star_table.find_star_names had HIDDEN the dense maps —
-raising it reads 100/100 valid records, idx==k & cls<13 & |xyz|<5000).
-REPLAY (tSYS2LANES10_sim law reused verbatim, head/tail split by lane+0x23
-bit0 per pool index): 40/40 distinct maps reproduce the vendor tail EXACTLY as
-a SET AND IN CREATION ORDER (K=1 x22, K=2 x18, none >2; every map carries >=1
-cycle-closer: 1x28, 3x10, 4x2 — the t10 cycle-closer law now holds on 40 maps,
-not 2). MUTATION BATTERY closes ALL FOUR t10 residues: C1 target-tie
-FIRST-WINS (last-wins breaks 50-star map de78386ca079 where the tie fires);
-C2 hub-group-tie FIRST-WINS (tie fires once on the 75-star map
-work/r1/RESCUE-sessionA-t478/41.sav; last-wins swaps Bob--Philadelphia ->
-Bob--Rhovid, breaks set-equality); C3 adjacency skip 0x246e4 REAL (removing it
-breaks 355749d0a941; fires 8x corpus-wide); C4 tail metric TRUNC not round
-(round-half-up changes a mid-pass argmin on the same 75-star map,
-Chippendale->Pendulon instead of Ribulon, breaks set-equality — tail metric
-now matches the head metric's measured t9-F2 truncation). Provenance note:
-the C2/C4 witness dir is a RESCUE session; lane graph intact (clean flag
-split, 0 dropped lanes) and the law reproduces it edge-for-edge, which is
-itself the mapgen-provenance evidence. NO rewrite delta (mapgen.cpp already
-transcribes the law). RESIDUE: the group-builder assert paths
-(0x245a4/0x2469d/0x247c0/0x2443c/0x2440c) fire on none of the 40 maps —
-unwitnessed by construction, ported as continue-guards. OQ lane row stays
-OPEN (assert paths + BG2/planet-field rows untouched). Ledger entry appended
-to the tSYS2-LANES-10 block in docs/OPEN-QUESTIONS.md. No gate/suite change
-(no code touched); next: tSYSVIEWBANK-1 (the 403-dir corpus re-scan for a
-system-view-open save — the tSYS2-BG2 F14 negative only ever scanned the
-turn-1086 bank, and TWO queue rows wait on that save).

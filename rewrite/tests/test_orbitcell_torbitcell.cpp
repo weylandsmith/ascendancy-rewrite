@@ -225,3 +225,129 @@ TEST(abandon_cell_kills_the_cells_own_ship_torbitcell) {
     CHECK(cellHolds(c, f.star, f.cellB) == -1);
     CHECK(cellHolds(c, f.star, f.cellA) == f.shipId);
 }
+
+// ---------------------------------------------------------------------------
+// tORBIT-CELL-B — ORDER-TIME OCCUPANCY, ORDERED-CELL COMPLETION, THE WRITER
+// VETO, AND MID-BUILD ABANDON (docs/re/_wip_tORBITCELL.md F6/F6b).
+//
+// VENDOR LAW (work/r331_disasm.txt, fn 0x38840 cmd-2 leg, verbatim):
+//  W1 0x38b1b `mov BYTE PTR [edi+0x1],dl` writes the slot's ITEM BYTE at the
+//     MOMENT OF THE ORDER (0x38b16 skips it for item 35 Automation only).
+//     The ACTIVE bit (word2 bit0) is set only at completion 0x3917a. So a
+//     queued build OCCUPIES its cell (byte1 != 0xff) while INACTIVE: the
+//     paint arm 0x3c8f6 (reads byte1 only) draws it, the income recalc
+//     0x38ba4 (gates on bit0, 0x38ca4/0x38cb8; skips 0x17 outright at
+//     0x38c07) ignores it, and abandon 0x389be takes the INACTIVE leg
+//     (byte1 != 0xff proceeds; the MPOP refusal at 0x389f2 fires only when
+//     bit0 is set) — 0x38a05 frees byte1 and 0x38a13 cancels the queue.
+//  W2 0x38b12 stores the ORDERED cell into +0x52 (flag bit 0x2 clear items);
+//     completion 0x3913d reads +0x52 and 0x3917a activates THAT slot. The
+//     ring picker 0x3875c runs at ORDER time (0x3f82e -> 0x38818 for ships),
+//     never at completion.
+//  W3 THE WRITER VETO 0x38a72: if the ordered cell's word2 bit0 is SET the
+//     order is REFUSED (0x38b92 recalc-return-0) unless item == 35 AND the
+//     cell is not yet automated (0x38a81/0x38a99). The CHECKER 0x3830c exits
+//     LEGAL on an own-active cell (rule G 0x385ee), so the UI offers Build
+//     there and the writer silently refuses — placementBlock models the
+//     checker; orderProject now models the writer.
+//
+// PORT SHAPE: ps.items stays the ACTIVE set (income gate); the queue is the
+// (pendingItem, pendingCell) pair; cellItemOccupied = byte1 view = ACTIVE ∪
+// pending (item 35 excluded per 0x38b16); orbitalSlotItem/paint read the
+// occupancy view; orbitalPendingShip marks the mid-build hull arm (port seam
+// W2(a): no ShipInTransit until completion, so the arm draws the owner's
+// default-class hull).
+//
+// MUTATION ANCHORS:
+//   M1 cellItemOccupied back to ACTIVE-only          -> P4 occupancy FAILS
+//   M2 completion ignores pendingCell for ring items -> P5 FAILS
+//   M3 orderProject veto removed                     -> P6 veto FAILS
+//   M4 abandonCell pending-cancel branch removed     -> P6 abandon FAILS
+TEST(queued_ship_occupies_its_ring_cell_but_is_inactive_torbitcellb) {
+    REQUIRE_DATA();
+    auto co = seededCampaign();
+    if (!co) return;
+    ag::Campaign& c = *co;
+    const int star = playerHome(c);
+    if (star < 0) return;
+    if (c.itemByName("Ship") != 23) return;
+    const int surf = c.planetAt(star).surfaceCells;
+    const int k = 3;
+    const int cell = surf + k;
+    if (c.cellItemAt(star, cell) >= 0) return;  // fixture drift: skip
+    c.setPopForTest(star, c.popCapAt(star));    // free pop for UPOP (0x38922)
+    CHECK(c.orderProject(star, 23, cell));
+    if (c.pendingItemFor(star) != 23) return;
+    // W2: the ORDERED cell is remembered at order time (0x38b12).
+    CHECK(c.pendingCellFor(star) == cell);
+    // W1: byte1 OCCUPANCY view sees the queued ship (paint arm 0x3c8f6).
+    CHECK(c.cellItemOccupied(star, cell) == 23);
+    // W1: the ACTIVE view (word2 bit0, set only at completion 0x3917a) does
+    // NOT — a mid-build ship contributes no income and is not an orbiter.
+    CHECK(c.cellItemAt(star, cell) == -1);
+    CHECK(au::orbitalSlotItem(c, star, k) == 23);       // paint arm sees it
+    CHECK(au::orbitalPendingShip(c, star, k));          // hull arm
+    CHECK(au::orbitalShipForCell(c, star, k) == -1);    // no record yet (W2(a))
+    CHECK(!au::orbitalPendingShip(c, star, k + 1));     // neighbour unaffected
+    CHECK(c.cellItemOccupied(star, surf + 1) == -1);
+}
+
+TEST(ordered_ring_cell_survives_to_completion_torbitcellb) {
+    REQUIRE_DATA();
+    auto co = seededCampaign();
+    if (!co) return;
+    ag::Campaign& c = *co;
+    const int star = playerHome(c);
+    if (star < 0) return;
+    if (c.itemByName("Ship") != 23) return;
+    const int surf = c.planetAt(star).surfaceCells;
+    const int cell = surf + 4;
+    if (c.cellItemAt(star, cell) >= 0) return;
+    c.setPopForTest(star, c.popCapAt(star));
+    CHECK(c.orderProject(star, 23, cell));
+    if (c.pendingItemFor(star) != 23) return;
+    for (int t = 0; t < 600 && c.pendingItemFor(star) >= 0; ++t) c.advance();
+    if (c.pendingItemFor(star) >= 0) return;  // never finished: skip
+    // W2 (0x3913d/0x3917a): completion activates THE ORDERED cell, not a
+    // lowest-free picker pick. The orbiter's orbitCell names it (0x396cc
+    // binding) and the ACTIVE view now lights it up.
+    CHECK(c.cellItemAt(star, cell) == 23);
+    const auto& orbs = c.orbiters();
+    bool bound = false;
+    for (size_t i = 0; i < orbs.size(); ++i)
+        if (orbs[i].orbitStar == star && orbs[i].orbitCell == cell) bound = true;
+    CHECK(bound);
+    CHECK(au::orbitalPendingShip(c, star, 4) == false);  // no longer pending
+}
+
+TEST(writer_vetoes_active_cell_and_abandon_cancels_mid_build_torbitcellb) {
+    REQUIRE_DATA();
+    auto co = seededCampaign();
+    if (!co) return;
+    ag::Campaign& c = *co;
+    const int star = playerHome(c);
+    if (star < 0) return;
+    if (c.itemByName("Ship") != 23) return;
+    const int surf = c.planetAt(star).surfaceCells;
+    const int cell = surf + 5;
+    c.setPopForTest(star, c.popCapAt(star));
+    CHECK(c.orderProject(star, 23, cell));       // empty cell: admitted
+    // W3 (0x38a72): an order naming an IN-ACTIVE cell proceeds only because
+    // bit0 is clear — but the queue-busy gate 0x388e2 blocks a SECOND order
+    // on the same planet while one is queued.
+    CHECK(!c.orderProject(star, 23, cell));      // queue busy (0x388e2)
+    // MID-BUILD ABANDON (0x389be byte1 != 0xff -> inactive leg 0x38a05 frees
+    // byte1, 0x38a13 cancels the queue keyed at +0x52): the queued cell is
+    // abandoned WITHOUT the MPOP refusal (0x389f2 gates on bit0, which is
+    // clear mid-build).
+    CHECK(c.abandonCell(star, cell));
+    CHECK(c.pendingItemFor(star) == -1);
+    CHECK(c.pendingCellFor(star) == -1);
+    CHECK(c.cellItemOccupied(star, cell) == -1);  // 0x38a05 byte1 := 0xff
+    // W3: after completion an ACTIVE cell refuses a new order outright.
+    CHECK(c.orderProject(star, 23, cell));
+    for (int t = 0; t < 600 && c.pendingItemFor(star) >= 0; ++t) c.advance();
+    if (c.pendingItemFor(star) >= 0) return;
+    CHECK(c.cellItemAt(star, cell) == 23);
+    CHECK(!c.orderProject(star, 23, cell));      // 0x38a72 bit0 set -> refuse
+}

@@ -917,6 +917,14 @@ public:
     // The cell's ACTIVE item index, or -1 (vendor slot byte1: the port's
     // items/itemCells vectors hold ACTIVE slots only). 0x394f1's operand.
     int cellItemAt(int star, int cell) const;
+    // tORBIT-CELL-B BYTE1 OCCUPANCY VIEW (vendor slot byte1, written at
+    // ORDER time by 0x38840 cmd-2 leg 0x38b1b; docs/re/_wip_tORBITCELL.md
+    // F6b). = cellItemAt (ACTIVE set, word2 bit0) UNION the pending pair
+    // (pendingItem, pendingCell) when pendingItem != 35 (Automation keeps
+    // the structure's byte1, 0x38b16). This is what the vendor's PAINT arm
+    // 0x3c8f6, the picker's empty-test 0x387a6, the abandon test 0x389c1 and
+    // the popup name branch 0x3df4c all read.
+    int cellItemOccupied(int star, int cell) const;
     // The cell's AUTOMATED flag (cell state word bit1, 0x3920d writer).
     bool cellIsAutomated(int star, int cell) const;
     // Public +0x4a analog for tests/UI (income-law.md S10 seed law).

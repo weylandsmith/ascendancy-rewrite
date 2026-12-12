@@ -224,7 +224,10 @@ TEST(ship_shape_wiring_tsys2shipart) {
     // iteration). Pin the owner expressions themselves: the orbital arm takes
     // the orbiter's OWNER field directly (the vendor indexes [ship+0x54]>>16,
     // which scripts/r1_slot.py:153 reads as owner), and the ghost/list arms use
-    // camp.starOwner directly.
+    // camp.starOwner directly. tORBIT-CELL-B: the orbital arm now splits into
+    // orbiterOwner (the record's owner, verbatim — the pinned expression below)
+    // and shipOwner (the mid-build queued-ship arm substitutes planetOwner —
+    // 0x49c5e asserts planet owner == ship owner).
     CHECK(s.find("shipIdx >= 0 ? orbs[size_t(shipIdx)].owner : -1") !=
           std::string::npos);
     CHECK(s.find("const int planetOwner = camp.starOwner(planetStar);") !=

@@ -1775,6 +1775,17 @@ void Campaign::buildPhase() {
                         cell = c < ps.surfaceCells ? c : -1;
                     }
                     ps.itemCells.push_back(cell);
+                } else if (orderedOk && ordered >= ps.surfaceCells) {
+                    // tORBIT-CELL-B: the vendor activates THE ORDERED CELL at
+                    // completion (0x3913d reads +0x52, 0x3917a sets bit0 on
+                    // THAT slot) — the ring picker 0x3875c ran at ORDER time
+                    // (0x3f82e -> 0x38818 allocates the cell when the ship is
+                    // ordered, F6 W2), never at completion. The port records
+                    // the ordered cell in pendingCell (tPLACE-1 0x38b12), so
+                    // completion takes it verbatim; the lowest-free picker
+                    // below stays the cell-less fallback (AI orders arm
+                    // pendingItem with pendingCell -1, no allocation call).
+                    ps.itemCells.push_back(ordered);
                 } else {
                     int ring = ps.surfaceCells;
                     std::vector<char> usedo(10, 0);
@@ -2244,6 +2255,24 @@ bool Campaign::orderProject(int star, int item, int cell) {
     if (item < 0 || item >= 39) return false;                       // 0x388ec
     PlanetState& ps = planets_[star];
     if (ps.pendingItem >= 0) return false;                          // 0x388e2
+    // tORBIT-CELL-B ORDER-TIME CELL VETO (0x38a72 cmd-2 leg): an ACTIVE cell
+    // (slot word2 bit0 set) refuses a new order — 0x38b92 recalc-and-return-0
+    // — UNLESS the item is 35 Automation on a cell NOT yet automated
+    // (0x38a81 `cmp item,0x23 jne refuse`, 0x38a99 bit1 set refuse). An
+    // INACTIVE cell (empty, or a cell whose build is merely QUEUED — byte1
+    // written by 0x38b1b, bit0 clear) always proceeds past this gate (0x38a7f
+    // je 0x38a9f); re-ordering a queued planet is blocked by the queue-busy
+    // gate above. Without this veto the completion tail's ordered-cell branch
+    // (0x3913d) would double-fill a slot the vendor refuses to stack. NOTE
+    // the checker 0x3830c EXITS LEGAL on an own-active cell (rule G 0x385ee
+    // jne-exit) — the vendor UI offers Build there and the WRITER silently
+    // refuses; placementBlock models the checker, this gate models the writer.
+    if (cell >= 0) {
+        const int occ = cellItemAt(star, cell);
+        if (occ >= 0 && (item != kAutomationItem ||
+                         cellIsAutomated(star, cell)))
+            return false;  // 0x38a7f/0x38a86/0x38a99 -> 0x38b92
+    }
     const PlanetItem* pi = planetItem(item);
     if (!pi) return false;
     const int freePop = static_cast<int>(ps.pop) - usedPopFor(star); // 0x388f7
@@ -2261,12 +2290,42 @@ bool Campaign::orderProject(int star, int item, int cell) {
 }
 
 // tPLN2-6 ACCESSORS (vendor cell-record view; docs/re/_wip_tPLN26.md A6/A8).
+// tORBIT-CELL-B: THIS IS THE ACTIVE VIEW (slot word2 bit0), NOT the byte1
+// occupancy view. The vendor's slot byte1 is written AT ORDER TIME (fn 0x38840
+// cmd-2 leg 0x38b1b `mov BYTE [edi+1],dl` — every item except Automation 35,
+// which 0x38b16 je-skips; docs/re/_wip_tORBITCELL.md F6b), while word2 bit0
+// (ACTIVE) is set only at completion 0x3917a. ps.items mirrors the ACTIVE set
+// (the recalc 0x38ba4 gates every income contribution on bit0, 0x38ca4/
+// 0x38cb8 `and edi,1; je 0x38c07`, and skips item 0x17 outright at 0x38c07 —
+// so a queued build contributes NOTHING until completion).
 int Campaign::cellItemAt(int star, int cell) const {
     if (star < 0 || star >= int(planets_.size())) return -1;
     const PlanetState& ps = planets_[size_t(star)];
     for (size_t i = 0; i < ps.items.size() && i < ps.itemCells.size(); ++i)
         if (ps.itemCells[i] == cell) return ps.items[i];
     return -1;  // vendor slot byte1 == 0xff (empty)
+}
+
+// tORBIT-CELL-B OCCUPANCY VIEW (slot byte1, 0x38b1b order-time write). The
+// vendor PAINT arm 0x3c8f6 reads the slot's ITEM BYTE only — never word2
+// bit0 — so a QUEUED build paints in its cell for the whole construction
+// window (F3/F6b; measured: 440/440 kind-1 under-construction ship records
+// already carry the slot marker, scripts/tORBITCELL1_vendor_binding.py 240
+// saves). The port models the queue as (pendingItem, pendingCell) instead of
+// a slot entry (ps.items stays the ACTIVE set, which the recalc's bit0 gate
+// requires), so the occupancy view = ACTIVE items UNION the pending pair.
+// Item 35 excluded: 0x38b16 `cmp dl,0x23 / je` skips the byte1 write for
+// Automation, so automating a cell keeps the STRUCTURE's byte1 (the ACTIVE
+// loop above returns it; automating an EMPTY cell leaves byte1 0xff).
+int Campaign::cellItemOccupied(int star, int cell) const {
+    if (star < 0 || star >= int(planets_.size())) return -1;
+    const PlanetState& ps = planets_[size_t(star)];
+    const int active = cellItemAt(star, cell);
+    if (active >= 0) return active;
+    if (ps.pendingItem >= 0 && ps.pendingItem != kAutomationItem &&
+        ps.pendingCell == cell)
+        return ps.pendingItem;
+    return -1;
 }
 
 bool Campaign::cellIsAutomated(int star, int cell) const {
@@ -2367,14 +2426,24 @@ bool Campaign::abandonCell(int star, int cell) {
     for (size_t i = 0; i < ps.items.size() && i < ps.itemCells.size(); ++i)
         if (ps.itemCells[i] == cell) { idx = int(i); break; }
     if (idx < 0) {
-        // 0x389c1: BYTE[edi+1] == 0xff -> 0x38b92 recalc, return 0. A ship
-        // sitting in orbit is NOT a cell item until built here; the vendor
-        // ship leg (0x3d867) resolves the cell's SHIP SLOT (0x396cc), which
-        // in the port is the orbiters_ record for this star (the build tail
-        // 0x3917e/0x49c14 puts a built Ship in orbit with the planet as
-        // parent). The cell itself carries item 23 only while in construction
-        // or docked; port model: ships orbit, so an empty cell holding no
-        // item is the vendor empty-slot no-op.
+        // 0x389c1: BYTE[edi+1] == 0xff -> 0x38b92 recalc, return 0. But
+        // byte1 is the OCCUPANCY byte written AT ORDER TIME (0x38b1b,
+        // tORBIT-CELL-B F6b): a QUEUED build's cell carries its item byte
+        // with word2 bit0 CLEAR, and abandoning it takes the vendor's
+        // INACTIVE leg — 0x38a05 frees byte1 (the MPOP refusal at 0x389f2
+        // fires only when bit0 is SET, so a queued cell is never refused),
+        // and 0x38a13 cancels the queue when +0x52 names this cell. The
+        // popup's ship leg 0x3d867 kills the cell's kind-1 record via
+        // 0x49d2c; the port creates the ShipInTransit only at completion
+        // (named seam W2(a)), so mid-build there is no record to kill.
+        // Item 35 excluded: 0x38b16 never writes its byte1, so automating
+        // an EMPTY cell leaves byte1 0xff -> the vendor refuses (0x389c1).
+        if (ps.pendingItem >= 0 && ps.pendingItem != kAutomationItem &&
+            ps.pendingCell == cell) {
+            ps.pendingItem = -1;  // 0x38a1f +0x54 := 0xff
+            ps.pendingCell = -1;  // 0x38a19 +0x52 := 0xffff
+            return true;          // 0x38a23 success
+        }
         return false;
     }
     const int item = ps.items[idx];

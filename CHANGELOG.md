@@ -4,6 +4,15 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-12
+- A project you ordered now occupies the cell you picked from the moment you
+  order it: the planet view shows the ship hull in its orbit slot while the
+  ship is still being built, clicking the cell names the queued project and
+  lets you Abandon (cancel) it mid-build, and the finished project lands in
+  the cell you chose instead of a machine-picked one. Ordering onto a cell
+  that already holds a built facility is now refused, as in the original.
+- The orbital ship art and its mid-build hull arm follow the same rule.
+
 ## 2026-12-11
 - Abandoning an orbital ship slot now gets rid of the ship in THAT slot. On a
   planet with more than one ship in orbit, Abandon used to erase a different

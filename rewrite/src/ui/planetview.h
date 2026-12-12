@@ -354,6 +354,14 @@ int orbitalSlotItem(const ascend::game::Campaign& camp, int star, int k);
 // vendor has an order-time record, the port creates at completion).
 int orbitalShipForCell(const ascend::game::Campaign& camp, int star, int k);
 
+// tORBIT-CELL-B: true when slot k holds the QUEUED ship (pendingItem==23 &&
+// pendingCell == surfaceCells+k) — the mid-build cell the paint arm must draw
+// as a hull (vendor 0x3c91a resolves the cell marker to the KIND-1 record and
+// draws BYTE[ship+0xaa]; the port has no record until completion, so the
+// paint arm uses the default hull class). See docs/re/_wip_tORBITCELL.md F3/
+// F6b.
+bool orbitalPendingShip(const ascend::game::Campaign& camp, int star, int k);
+
 // tPLN2-3 ORBITAL GHOST GATE (paint prologue 0x3ba72 + loop-2 ghost arm
 // 0x3c3c3..0x3c451): an EMPTY ring cell shows the PICKED item's ghost iff a
 // pick is pending (+0xab != 0xff) and the placement checker 0x3830c admits

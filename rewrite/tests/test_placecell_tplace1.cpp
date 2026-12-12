@@ -103,6 +103,13 @@ int legalCell(const ag::Campaign& c, int star, int item, int wantClass) {
     for (int cell = 0; cell < ps.surfaceCells; ++cell) {
         if (wantClass >= 0 && (ps.cellClasses[size_t(cell)] & ~8) != wantClass)
             continue;
+        // tORBIT-CELL-B: the WRITER's veto 0x38a72 (word2 bit0 set -> refuse
+        // unless item 35) is not in placementBlock — rule G 0x385ee exits
+        // LEGAL on an own-ACTIVE cell, so the vendor UI offers Build there
+        // and the writer silently refuses. A fixture staging a REAL order
+        // must skip cells the writer refuses: an ACTIVE item already on the
+        // cell (cellItemAt = the word2-bit0 view).
+        if (c.cellItemAt(star, cell) >= 0) continue;
         if (au::placementBlock(c, star, item, cell) == au::PlacementBlock::None)
             return cell;
     }
@@ -188,6 +195,14 @@ TEST(cellless_order_still_uses_the_picker_tplace1) {
 // seed 33 frontier {0@3,1@6,2@4,3@2} (red+green legs + barren control),
 // seed 2024 frontier {0@9,4@8} (blue leg still holds). Control = class 0
 // (barren, no bonus on any channel).
+// tORBIT-CELL-B RE-KEY: the order WRITER's veto (0x38a72: cell word2 bit0
+// set -> refuse unless item 35; docs/re/_wip_tORBITCELL.md F6b) now rejects
+// orders onto own-ACTIVE cells — checker rule G 0x385ee exits LEGAL there,
+// so the old frontier lists included cells holding STARTING items the writer
+// silently refuses. Frontier re-measured writer-legal (placementBlock None
+// AND cellItemAt < 0, tests/probe_torbitcellb_seeds.cpp sweep 1..120):
+// seed 6 item0 {0@30,2@36,0@40} (red+barren), seed 26 item1 {0@2,3@7,0@12}
+// (green+barren), seed 2 item2 {0@5,4@8} (blue+barren).
 struct Words { int ind = 0, res = 0, pros = 0; };
 
 // Order `item` on a legal cell of class `wantClass` and run to completion.
@@ -226,8 +241,8 @@ TEST(red_cell_boosts_factory_ind_tplace1) {
     REQUIRE_DATA();
     Words boost, ctrl;
     int bc = -1, cc = -1;
-    const bool okB = runOrderedOn(33, 0, 2, &boost, &bc);  // tSYSSCR-21 re-key
-    const bool okC = runOrderedOn(33, 0, 0, &ctrl, &cc);
+    const bool okB = runOrderedOn(6, 0, 2, &boost, &bc);   // tORBITCELL-B re-key
+    const bool okC = runOrderedOn(6, 0, 0, &ctrl, &cc);
     CHECK(okB);
     CHECK(okC);
     CHECK(boost.ind == ctrl.ind + 1);
@@ -241,8 +256,8 @@ TEST(blue_cell_boosts_laboratory_res_tplace1) {
     REQUIRE_DATA();
     Words boost, ctrl;
     int bc = -1, cc = -1;
-    const bool okB = runOrderedOn(2024, 2, 4, &boost, &bc);
-    const bool okC = runOrderedOn(2024, 2, 0, &ctrl, &cc);
+    const bool okB = runOrderedOn(2, 2, 4, &boost, &bc);   // tORBITCELL-B re-key
+    const bool okC = runOrderedOn(2, 2, 0, &ctrl, &cc);
     CHECK(okB);
     CHECK(okC);
     CHECK(boost.res == ctrl.res + 1);
@@ -255,8 +270,8 @@ TEST(green_cell_boosts_agriplot_pros_tplace1) {
     REQUIRE_DATA();
     Words boost, ctrl;
     int bc = -1, cc = -1;
-    const bool okB = runOrderedOn(33, 1, 3, &boost, &bc);  // tSYSSCR-21 re-key
-    const bool okC = runOrderedOn(33, 1, 0, &ctrl, &cc);
+    const bool okB = runOrderedOn(26, 1, 3, &boost, &bc);  // tORBITCELL-B re-key
+    const bool okC = runOrderedOn(26, 1, 0, &ctrl, &cc);
     CHECK(okB);
     CHECK(okC);
     CHECK(boost.pros == ctrl.pros + 1);

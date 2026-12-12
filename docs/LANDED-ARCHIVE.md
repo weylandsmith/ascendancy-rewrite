@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-11 (tSYS2FOCAL3): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -92,6 +93,43 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-11 2026-12-11 (CONNECTOR-PASS LAW WITNESSED ON 40
+INDEPENDENT VENDOR MAPS; ALL FOUR UNWITNESSED CLAUSES MEASURED — offline
+replay, no capture; docs/re/_wip_tSYS2LANES11.md F1-F6, scripts/
+tSYS2LANES11_distinct.py + tSYS2LANES11_replay.py + tSYS2LANES11_dense.py):
+the task's premise was FALSE and the honest gate was re-opened by measurement:
+bank-*/r1sav-* holds exactly TWO distinct star layouts (623+20 saves of the
+same two maps, F1) BUT the whole work/ tree holds 40+ distinct vendor maps
+(F1b: sampled census 1169 saves/403 dirs; the r1deep/r1ad/r1size/r1dens series
+each generated their OWN map at every OQ-012(a) size 15/25/50/75/100; the
+61-name cap in r1_star_table.find_star_names had HIDDEN the dense maps —
+raising it reads 100/100 valid records, idx==k & cls<13 & |xyz|<5000).
+REPLAY (tSYS2LANES10_sim law reused verbatim, head/tail split by lane+0x23
+bit0 per pool index): 40/40 distinct maps reproduce the vendor tail EXACTLY as
+a SET AND IN CREATION ORDER (K=1 x22, K=2 x18, none >2; every map carries >=1
+cycle-closer: 1x28, 3x10, 4x2 — the t10 cycle-closer law now holds on 40 maps,
+not 2). MUTATION BATTERY closes ALL FOUR t10 residues: C1 target-tie
+FIRST-WINS (last-wins breaks 50-star map de78386ca079 where the tie fires);
+C2 hub-group-tie FIRST-WINS (tie fires once on the 75-star map
+work/r1/RESCUE-sessionA-t478/41.sav; last-wins swaps Bob--Philadelphia ->
+Bob--Rhovid, breaks set-equality); C3 adjacency skip 0x246e4 REAL (removing it
+breaks 355749d0a941; fires 8x corpus-wide); C4 tail metric TRUNC not round
+(round-half-up changes a mid-pass argmin on the same 75-star map,
+Chippendale->Pendulon instead of Ribulon, breaks set-equality — tail metric
+now matches the head metric's measured t9-F2 truncation). Provenance note:
+the C2/C4 witness dir is a RESCUE session; lane graph intact (clean flag
+split, 0 dropped lanes) and the law reproduces it edge-for-edge, which is
+itself the mapgen-provenance evidence. NO rewrite delta (mapgen.cpp already
+transcribes the law). RESIDUE: the group-builder assert paths
+(0x245a4/0x2469d/0x247c0/0x2443c/0x2440c) fire on none of the 40 maps —
+unwitnessed by construction, ported as continue-guards. OQ lane row stays
+OPEN (assert paths + BG2/planet-field rows untouched). Ledger entry appended
+to the tSYS2-LANES-10 block in docs/OPEN-QUESTIONS.md. No gate/suite change
+(no code touched); next: tSYSVIEWBANK-1 (the 403-dir corpus re-scan for a
+system-view-open save — the tSYS2-BG2 F14 negative only ever scanned the
+turn-1086 bank, and TWO queue rows wait on that save).
 
 LANDED tSYS2LANES-10 2026-12-11 (SEAM CLOSED + PORTED — THE VENDOR'S LANE
 TAIL IS NOT A SPANNING TREE: THE GROUP/CONNECTOR PASS 0x2446c RUNS REPEATEDLY
