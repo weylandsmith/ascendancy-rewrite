@@ -237,40 +237,60 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-  NEXT tORBIT-CELL — CLOSE THE OQ-PLNSCR orbitCell-KEY SEAM: an orbiter that
-  reaches orbit by a route OTHER than build-completion has
-  ShipInTransit::orbitCell == -1 and the planet view falls through to planitem
-  record 23 (missile-base icon) instead of ship art.
-  Ordering rationale: it is the only OPEN named seam left that is measurable
-  OFFLINE (disassembly + the 786-save bank); every other queue row below is
-  BLOCKED-ON-USER / RIG / CAPTURE / DECISION. OQ-PLNSCR names it itself: "REAL
-  in the code, NOT measured this iteration" (tSYS2-SHIPART residue,
-  docs/re/_wip_tSYS2SHIPART.md S1..S8; port fall-through site ui.cpp orbital
-  arm ~:3850, orbitCell stamped ONLY at campaign.cpp:1879 build completion).
-    DO THIS, IN ORDER (static + save census, NO capture):
-    (1) VENDOR LAW FIRST (work/r331_disasm.txt): how does the original bind a
-        ship to an orbit at all? The orbital-ship DRAW path reads the race
-        shape lib WORD[ds:0x6fd60+2*owner] (tSYS2-SHIPART, docs/re/
-        _wip_tSYS2SHIPART.md); trace its record walk and find the ship-record
-        field that says "in orbit of planet P" (ship+0x?? planet link) and any
-        orbit-slot/order field. Do NOT assume the port's orbitCell concept
-        exists in the vendor at all — the vendor may scan ships by planet
-        pointer with slot order = record order.
-    (2) SAVE CENSUS (scripts/tSYS2SHIPART_owner_arbiter.py is the reader
-        template; bank = work/r1/playcap*/save): find ships whose planet link
-        points at a planet they did NOT build at (arrived orbiters) and read
-        their orbit-slot/order field. A census showing the vendor field is set
-        for ALL orbiters regardless of arrival route is the citable negative
-        against the port's build-completion-only stamp.
-    (3) PORT FIX keyed on the vendor's field (planet link + order, not
-        completion stamp), pin + mutation test, CHANGELOG line, close the
-        OQ-PLNSCR residue clause with citations.
+  NEXT tORBIT-CELL-B — PORT THE ORDER-TIME SHIP-SLOT MARKER (the timing half of
+  the seam tORBIT-CELL closed the keying half of). THE LAW IS ALREADY MEASURED,
+  so this is a port-plus-pin task, not a research task: the vendor stamps the
+  planet slot's ship marker when the ship is ORDERED (0x3f82e -> 0x38818
+  allocates the item-23 ring cell -> 0x40de0 get/create the record -> 0x3f87b
+  call 0x39760 stamps word2 = (recIdx<<8)|active), and its orbital draw arm
+  0x3c8b0 reads ONLY the slot's item byte (0x3c8f6 `mov dl,BYTE[eax+1]`) and
+  never tests word2 bit0, so THE VENDOR DRAWS THE ORDERED SHIP'S HULL WHILE IT
+  IS STILL BEING BUILT. Measured corroboration: kind-1 (under-construction)
+  records already carry the marker in 440/440 samples, kind-3 in 1360/1360, and
+  ZERO of 1720 item-23 slots lack a marker (scripts/tORBITCELL1_vendor_binding
+  .py, 240 saves). The port has NO item-23 cell entry until build completion
+  (campaign.cpp appends items/itemCells at the completion tail ~:1696/:1785),
+  so during construction its ring cell reads EMPTY and the planet view paints
+  NOTHING where the vendor paints the hull.
+  Ordering rationale: it is the only open named seam left that is measurable
+  offline; every other queue row below is BLOCKED-ON-USER / RIG / CAPTURE /
+  DECISION. Full working log: docs/re/_wip_tORBITCELL.md (F1 vendor binding +
+  the three writers, F2/F2b the 240-save census, F3 the draw-arm law, F4 the
+  cell-keyed release, F5 the landed keying fix + mutation proof).
+    DO THIS, IN ORDER (static + pins; NO capture, NO save scans):
+    (1) READ THE ALLOCATION SEQUENCE VERBATIM before touching code: 0x3f82e..
+        0x3f87b (allocate cell -> get/create record -> stamp marker), the
+        completion tail 0x391fe/0x3920d (item 23 sets slot bit1 ONLY; the
+        constant-marker write 0x3927a/0x3928b is gated OFF for ships because
+        item 23's runtime FLAGS word is 0x0000 — measured, see F2), and
+        0x49c14's kind 1 -> 3 transition. Confirm which port state stands for
+        "ordered but unfinished" today (pendingItem + pendingCell) and what the
+        ring cell must show for it.
+    (2) DECIDE AND RECORD the port's mid-build representation BEFORE coding:
+        either (a) push the item-23 entry into ps.items/ps.itemCells at ORDER
+        time and stamp orbitCell then (vendor-faithful, but touches the
+        completion chain, the income recalc's ACTIVE-slot accounting, and the
+        abandon/queue-cancel legs), or (b) keep completion-time cells and have
+        the PAINT arm consult pendingItem/pendingCell for item 23 only (local,
+        but a second source of truth). (a) is the vendor law; (b) is cheaper.
+        Write the choice and its blast radius into _wip_tORBITCELL.md F6 BEFORE
+        editing, so a compaction cannot lose it.
+    (3) IMPLEMENT + PIN: pin the mid-build paint (a queued Ship on ring cell k
+        draws the hull arm, not planitem record 23, and not nothing), pin that
+        completion does NOT double-add the cell, and pin that abandon/queue-
+        cancel still cancel a queued ship (0x38a13 keys the queue by CELL —
+        abandonCell already models that at campaign.cpp ~:2406). Mutation-test
+        each pin; run scripts/tORBITCELL_mutate.sh too (it must stay 3/3).
     DO NOT: touch game/; run a capture; re-open the tSYS2-SHIPART owner-key law
-        (CLOSED 2026-12-09, owner not species, 642 saves).
+        (CLOSED 2026-12-09, owner not species, 642 saves); re-derive the
+        cell<->ship binding or the cell-keyed release (both CLOSED this
+        iteration — F1/F4, and the "arrival route leaves orbitCell == -1"
+        hypothesis is REFUTED: orbiters_ has exactly ONE producer,
+        campaign.cpp:1893, so the port has no arrival route at all).
   CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
   session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
   SAME BREATH, then verify with
-  `git show HEAD:docs/STATE.md | grep tORBIT-CELL` — if gone, re-apply and commit
+  `git show HEAD:docs/STATE.md | grep tORBIT-CELL-B` — if gone, re-apply and commit
   again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -297,9 +317,9 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
     kind-4 item array is resident in ZERO of the 786 readable save blobs over
     403 dirs — no save bank can yield the per-capture camera yaw (BG2-B), and
     the kind-4 draw gate is 0xffffffff in 786/786 saves so OFF has never been
-    witnessed (BG2-C, needs a live capture with the option toggled). BG2-A
-    GENERATOR CLOSED tNEBRNG-1 (LANDED 2026-12-11); its seed-source residue is
-    the NEXT row tNEBRNG-2 — no capture needed.
+    witnessed (BG2-C, needs a live capture with the option toggled). BG2-A and
+    its seed-source residue are CLOSED (tNEBRNG-1/tNEBRNG-2, LANDED 2026-12-11
+    — the seed is cosmos.txt's SEED field with a clock fallback, not saved).
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) PER-PLANET
     FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the galactic
     origin (r1-savestate law), the system-view planet placement is unresolved
@@ -433,6 +453,79 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tORBIT-CELL 2026-12-11 (THE CELL<->SHIP BINDING IS THE PLANET SLOT'S
+OWN FIELD AND EVERY RELEASE IS CELL-KEYED — OQ-PLNSCR's orbitCell KEYING
+RESIDUE CLOSED AT MEASUREMENT + PORTED; THE SEAM AS HYPOTHESISED IS REFUTED).
+docs/re/_wip_tORBITCELL.md F1..F5, scripts/tORBITCELL1_vendor_binding.py,
+scripts/tORBITCELL_mutate.sh, pins test_orbitcell_torbitcell.cpp P1/P2/P3,
+suite 913/0 (was 910).
+F1 THE BINDING IS NOT A SHIP FIELD. Slot u32 = {byte0 class, byte1 item id,
+word2}; for an item-23 (Ship) slot word2 = (ship record index << 8) | active
+bits. GETTER 0x396cc (0x396f2 `mov ax,WORD[esi+eax*4+0x2]; sar 8; and 0x7f` ->
+idx, asserts idx < 0x6b, returns 0x3a095 + idx*0x162). SETTER 0x39760 (0x397fa/
+0x39806 `word2 = (word2 & 0xff) | (idx << 8)`), asserted ORBITAL-ONLY at 0x39780
+(`cmp si,[ecx+0x18]` jae -> reporter 0x40f). THREE writers, the only call sites:
+0x3987c LAND (fn 0x39810: free-ring scan 0x39834..0x39857, then 0x39859 kind:=3,
+0x3985d parent:=planet, 0x39863 byte1:=0x17, 0x3986b word2:=1, 0x3987c stamp);
+0x3b860 UI assign; 0x3f87b BUILD-ALLOCATE (after 0x38818 allocates the cell).
+The ship record itself stores only kind +0x58 and parent +0x59 — the port's
+orbitCell is a MIRROR of the slot field, stored on the wrong side and late.
+F2 MEASURED (240 saves, banks bank-play-20261111 / t1086-preplay / t1096 /
+t1253-preresolve / t1254 / playcap save + save-bank-20261207): kind-3 back-link
+(ship -> parent planet -> the item-23 slot whose marker == its pool index)
+1360 FOUND / 0 MISSING; kind-1 (UNDER CONSTRUCTION) 440 / 0 — so the marker
+exists FROM ORDER TIME, not completion; marker!=0 AND word2 bit0 set == 1280 ==
+the kind-3 count, bit0 clear == 440 == the kind-1 count; ZERO of 1720 item-23
+slots lack a marker. The parent pointer +0x59 maps to a member offset with the
+SAME +0x88 heap constant r1_income_law.find_records uses for [planet+0x10] —
+confirmed 1360/1360. PITFALL (cost one false run): D_BASE + H (0x242000 + H)
+already IS obj1's base (= B + 0x82bb0); adding r1_slot.OFF again double-counts
+it and reads kind as 128..140 and turn as 0.
+F1b THE COMPLETION BLOCK NEVER CLOBBERS A SHIP MARKER: item 23's runtime FLAGS
+word is 0x0000 (measured, runtime item table member 0x2b5ec8 stride 0x28 FLAGS
+u16 @+6), so 0x39245 `and al,0x8` / 0x3924c `je 0x39290` skips the constant-
+marker write 0x3927a/0x3928b; item 23's completion writes ONLY bit1 (0x3920d
+`or BYTE[slot*4+2],0x2`). Closes t345's open "completion writes constant 15"
+question for the ship case.
+F3 THE DRAW ARM NEVER CONSULTS THE ACTIVE BIT: fn 0x3c8b0 reads the slot's ITEM
+byte alone (0x3c8f6 `mov dl,BYTE[eax+1]`), and for item 0x17 resolves the ship
+through 0x396cc (0x3c929) then lib WORD[ds:0x6fd60 + 2*(record+0x54 >> 16)]
+(OWNER — tSYS2-SHIPART) and record BYTE[record+0xaa] hull class (assert < 4,
+0x3c94e). So the vendor paints the ORDERED SHIP'S HULL WHILE IT IS STILL BEING
+BUILT. The port has no item-23 cell entry until completion (campaign.cpp
+appends items/itemCells at the completion tail ~:1696/:1785), so mid-build it
+paints NOTHING. That timing half is LEFT OPEN as tORBIT-CELL-B.
+F4 EVERY RELEASE IS CELL-KEYED, AND THE PORT FREED THE WRONG CELL. Leave-orbit
+0x49d30 kind-3 leg: 0x49d6a reads the CELL, 0x49d8d resolves it back through
+0x396cc, 0x49d92 ASSERTS it is this ship (reporter msg 0x297 @0x8517f), then
+0x49de0 frees THAT cell's item byte; abandon takes the same route (0x3d856
+hovered cell -> 0x3d862 0x396cc -> 0x3d867 death handler 0x49d2c). The port
+freed the FIRST item-23 entry (shipLeaveOrbit) and erased the FIRST orbiter at
+the star (abandonCell). MULTI-ORBITER PLANETS ARE REAL — work/r1/playcap/save/
+41.sav (the user's own turn-1086 game) planet member 0x26f095 hosts orbiters at
+cells 73/75/76 (markers 25/3/31), and bank-play-20261111/41.sav planet 0x270d69
+at 73/74/75 (markers 32/33/5) — so the port was wrong ON THE USER'S OWN SAVE:
+abandoning one orbital slot erased a DIFFERENT ship and left the abandoned
+cell's orbiter alive. FIXED cell-keyed (campaign.cpp shipLeaveOrbit ~:2437,
+abandonCell ~:2386); abandonCell has a UI caller (ui.cpp:1893) so that half is
+PLAYER-VISIBLE (CHANGELOG 2026-12-11); shipLeaveOrbit has NO ui/ caller today,
+so that half is correctness-for-the-record and is NOT claimed as shipped.
+REFUTED (do not re-try): "an orbiter arriving by a route OTHER than build
+completion has orbitCell == -1 and falls through to planitem 23". The port's
+orbiters_ has EXACTLY ONE producer (campaign.cpp:1893, grep
+orbiters_.push_back = 1 hit in src) — there IS no arrival route, so the
+predicted fall-through cannot occur. The real defect was the release DIRECTION,
+not the stamp. Also refuted by the census: a markerless item-23 slot (the state
+the hypothesis assumed the vendor never had) does not occur in 1720 samples.
+PIN PITFALL (banked): the first pin draft returned `ag::Campaign*` into a local
+std::optional — use-after-free, segfault at test ~910 with an otherwise green
+suite. A fixture must RETURN the optional (the owner), never a pointer into it.
 
 LANDED tNEBRNG-2 2026-12-11 (BG2-A SEED SOURCE CLOSED AS CLOCK-SEEDED —
 THE VENDOR NEVER PERSISTS THE NEBULA-RING SEED; IT COMES FROM cosmos.txt'S
@@ -847,72 +940,3 @@ to the tSYS2-LANES-10 block in docs/OPEN-QUESTIONS.md. No gate/suite change
 (no code touched); next: tSYSVIEWBANK-1 (the 403-dir corpus re-scan for a
 system-view-open save — the tSYS2-BG2 F14 negative only ever scanned the
 turn-1086 bank, and TWO queue rows wait on that save).
-
-LANDED tSYS2LANES-10 2026-12-11 (SEAM CLOSED + PORTED — THE VENDOR'S LANE
-TAIL IS NOT A SPANNING TREE: THE GROUP/CONNECTOR PASS 0x2446c RUNS REPEATEDLY
-AND EMITS ONE LANE PER GROUP, WHICH IS WHY REDUNDANT CYCLE-CLOSING LANES ARE
-MEASURED IN THE ORIGINAL'S MAPS):
-(1) THE LOOP COUNTER IS THE GROUP COUNT ITSELF, NOT A PARAMETER. Caller
-0x234a4 re-runs the group pass until the lane graph is ONE component. The
-builder's memset at 0x2402f zeroes the group-count WORD because
-0x30701+0x26d0 == 0x32dd1, and 0x24070 increments it once per flood root; the
-caller's `mov WORD [ecx+0x32dd1],2` at 0x234cd merely FORCES the first entry,
-and the loop test at 0x234d6 re-reads the rebuilt count every iteration. The
-tSYS2LANES-10 first reading of 0x32dcf>>16 as a fixed pass counter is REFUTED
-(_wip F1b/F4a). K=2 on the campaign map and K=1 on the tutorial map are
-EMERGENT, not parameters.
-(2) ONE PASS EMITS EXACTLY n_groups LANES, INCLUDING i=0 (outer loop
-0x244dc..0x247dd, the create at 0x247dd is unconditional), NOT n_groups-1.
-Combined with the adjacency matrix game+0x32ddb being memset ONLY by the head
-generator (0x23e1b) and never inside the loop, a later group in the SAME pass
-can close a cycle an earlier group opened — the mechanical reason the vendor
-tail carries the redundant edges tSYS2LANES-9 measured (campaign 8 = 5 merges
-+ 3 closers, tutorial 6 = 5 + 1).
-(3) PER-GROUP LAW. SOURCE = max-slack member (0x24590/0x24597, slack =
-cap[class] - [member+0x44], best starts 0 so slack must be > 0, 0x2458a `jle`
-=> FIRST member wins a tie). HUB GROUP = argmin over j != i of
-TRUNC(sqrt(|pos(SOURCE) - centroid(j)|^2)) (0x245ff..0x24687) — the centroid
-is a float32 sum in member order times (1/count) at 0x240e5..0x2419b, and the
-hub distance uses the SOURCE MEMBER's position, not group i's centroid.
-TARGET = argmin over the hub group's members in MEMBER ORDER of the same
-truncated distance to the source, skipping already-adjacent (0x246e4) and
-ZERO-SLACK (0x2479c `je`) members, first wins ties. Create via the capped
-0x21ad8 (refuses at cap on either side; 148-lane pool cap at 0x2485f), then
-flag lane+0x23 |= 1 (0x247f7). `[ecx+0x190]` is the hub group's MEMBER COUNT,
-not a threshold — closes the _wip F1 open question. Groups = components of the
-CURRENT graph, group index = flood discovery order over star-index order,
-member order = DFS pre-order of 0x241fc over lane slots in CREATION order.
-(4) MEASURED, NOT PLAUSIBLE (scripts/tSYS2LANES10_sim.py replays the law on
-the vendor HEAD edges of both bank maps): campaign 49.sav tail 8/8 EXACT set
-AND creation order (pass 1: 6 groups -> Oslo-Mukwonago, Vernunft-Buntrusol,
-Smorgasbord-Zilker, Phoebe-Willy, Feculon-Sarsaparilla, Philadelphia-Shlupp,
-two of which already close cycles; pass 2: 2 groups -> Corncob-Millitrin,
-Vernunft-Atropos); tutorial 48.sav tail 6/6 EXACT set AND order (one pass of 6
-groups, Sarsaparilla-Icarus the closer). MUTATION BATTERY (_wip F6): breaking
-hub-by-centroid, max-slack source, source-position hub distance, the
-zero-slack target skip, n-groups-per-pass, or the repeat loop breaks
-reproduction on at least one map. UNWITNESSED on these 14 edges (kept as
-transcription fidelity, NOT citable as measured): target tie direction, hub
-tie direction, the 0x246e4 adjacency skip, trunc-vs-round on the tail metric —
-handed to tSYS2LANES-11.
-(5) PORTED. rewrite/src/game/mapgen.cpp's merge-only Kruskal completion is
-GONE; the transcribed pass runs instead (groups in flood order, members in DFS
-pre-order over creation-order slots, max-slack source, centroid hub, nearest
-non-adjacent non-full hub member, capped create, repeat until one component;
-distance = float32-difference truncated 3-D via the new distTrunc3f). Measured
-over 200 seeds x 50 stars (scripts/probe_tsys2lanes10_port.cpp): tail mean
-6.54 (was 4.92 merge-only; vendor maps 8 and 6), redundant tail edges mean
-1.62 (vendor 3 and 1), mean degree 2.252 (was 2.187; vendor 2.32/2.24), head
-mean 49.77 unchanged, 0 duplicate lanes, 0 disconnected galaxies. Pins:
-tests/test_laneconn_tsys2lanes10.cpp —
-lane_connector_tail_carries_cycle_closers_tsys2lanes10 (some seed's tail MUST
-contain a cycle-closer; a merge-only implementation FAILS it — verified by
-mutating the port to skip cycle-closing edges: closers drop to 0, test FAILS;
-revert -> pass) and lane_connector_pass_is_deterministic_tsys2lanes10;
-test_laneconn_tsys2lanes7 check (2) re-anchored from the refuted merge-only
-invariant to nConn >= headComps-1. Suite 904/0.
-RESIDUE (row stays OPEN): vendor exactness is TWO maps / 14 tail edges; the
-four tie-break and rounding clauses above are unwitnessed; the group builder's
-assert paths (no-slack group 0x245a4, no hub 0x2469d, no target 0x247c0,
-100-member group 0x2443c, 24-group cap 0x2440c) are release-logged no-ops
-never exercised on the two maps, ported as `continue` guards.

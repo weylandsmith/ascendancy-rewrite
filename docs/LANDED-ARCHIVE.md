@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-11 (tSYS2FOCAL3): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -90,6 +91,76 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2LANES-10 2026-12-11 (SEAM CLOSED + PORTED — THE VENDOR'S LANE
+TAIL IS NOT A SPANNING TREE: THE GROUP/CONNECTOR PASS 0x2446c RUNS REPEATEDLY
+AND EMITS ONE LANE PER GROUP, WHICH IS WHY REDUNDANT CYCLE-CLOSING LANES ARE
+MEASURED IN THE ORIGINAL'S MAPS):
+(1) THE LOOP COUNTER IS THE GROUP COUNT ITSELF, NOT A PARAMETER. Caller
+0x234a4 re-runs the group pass until the lane graph is ONE component. The
+builder's memset at 0x2402f zeroes the group-count WORD because
+0x30701+0x26d0 == 0x32dd1, and 0x24070 increments it once per flood root; the
+caller's `mov WORD [ecx+0x32dd1],2` at 0x234cd merely FORCES the first entry,
+and the loop test at 0x234d6 re-reads the rebuilt count every iteration. The
+tSYS2LANES-10 first reading of 0x32dcf>>16 as a fixed pass counter is REFUTED
+(_wip F1b/F4a). K=2 on the campaign map and K=1 on the tutorial map are
+EMERGENT, not parameters.
+(2) ONE PASS EMITS EXACTLY n_groups LANES, INCLUDING i=0 (outer loop
+0x244dc..0x247dd, the create at 0x247dd is unconditional), NOT n_groups-1.
+Combined with the adjacency matrix game+0x32ddb being memset ONLY by the head
+generator (0x23e1b) and never inside the loop, a later group in the SAME pass
+can close a cycle an earlier group opened — the mechanical reason the vendor
+tail carries the redundant edges tSYS2LANES-9 measured (campaign 8 = 5 merges
++ 3 closers, tutorial 6 = 5 + 1).
+(3) PER-GROUP LAW. SOURCE = max-slack member (0x24590/0x24597, slack =
+cap[class] - [member+0x44], best starts 0 so slack must be > 0, 0x2458a `jle`
+=> FIRST member wins a tie). HUB GROUP = argmin over j != i of
+TRUNC(sqrt(|pos(SOURCE) - centroid(j)|^2)) (0x245ff..0x24687) — the centroid
+is a float32 sum in member order times (1/count) at 0x240e5..0x2419b, and the
+hub distance uses the SOURCE MEMBER's position, not group i's centroid.
+TARGET = argmin over the hub group's members in MEMBER ORDER of the same
+truncated distance to the source, skipping already-adjacent (0x246e4) and
+ZERO-SLACK (0x2479c `je`) members, first wins ties. Create via the capped
+0x21ad8 (refuses at cap on either side; 148-lane pool cap at 0x2485f), then
+flag lane+0x23 |= 1 (0x247f7). `[ecx+0x190]` is the hub group's MEMBER COUNT,
+not a threshold — closes the _wip F1 open question. Groups = components of the
+CURRENT graph, group index = flood discovery order over star-index order,
+member order = DFS pre-order of 0x241fc over lane slots in CREATION order.
+(4) MEASURED, NOT PLAUSIBLE (scripts/tSYS2LANES10_sim.py replays the law on
+the vendor HEAD edges of both bank maps): campaign 49.sav tail 8/8 EXACT set
+AND creation order (pass 1: 6 groups -> Oslo-Mukwonago, Vernunft-Buntrusol,
+Smorgasbord-Zilker, Phoebe-Willy, Feculon-Sarsaparilla, Philadelphia-Shlupp,
+two of which already close cycles; pass 2: 2 groups -> Corncob-Millitrin,
+Vernunft-Atropos); tutorial 48.sav tail 6/6 EXACT set AND order (one pass of 6
+groups, Sarsaparilla-Icarus the closer). MUTATION BATTERY (_wip F6): breaking
+hub-by-centroid, max-slack source, source-position hub distance, the
+zero-slack target skip, n-groups-per-pass, or the repeat loop breaks
+reproduction on at least one map. UNWITNESSED on these 14 edges (kept as
+transcription fidelity, NOT citable as measured): target tie direction, hub
+tie direction, the 0x246e4 adjacency skip, trunc-vs-round on the tail metric —
+handed to tSYS2LANES-11.
+(5) PORTED. rewrite/src/game/mapgen.cpp's merge-only Kruskal completion is
+GONE; the transcribed pass runs instead (groups in flood order, members in DFS
+pre-order over creation-order slots, max-slack source, centroid hub, nearest
+non-adjacent non-full hub member, capped create, repeat until one component;
+distance = float32-difference truncated 3-D via the new distTrunc3f). Measured
+over 200 seeds x 50 stars (scripts/probe_tsys2lanes10_port.cpp): tail mean
+6.54 (was 4.92 merge-only; vendor maps 8 and 6), redundant tail edges mean
+1.62 (vendor 3 and 1), mean degree 2.252 (was 2.187; vendor 2.32/2.24), head
+mean 49.77 unchanged, 0 duplicate lanes, 0 disconnected galaxies. Pins:
+tests/test_laneconn_tsys2lanes10.cpp —
+lane_connector_tail_carries_cycle_closers_tsys2lanes10 (some seed's tail MUST
+contain a cycle-closer; a merge-only implementation FAILS it — verified by
+mutating the port to skip cycle-closing edges: closers drop to 0, test FAILS;
+revert -> pass) and lane_connector_pass_is_deterministic_tsys2lanes10;
+test_laneconn_tsys2lanes7 check (2) re-anchored from the refuted merge-only
+invariant to nConn >= headComps-1. Suite 904/0.
+RESIDUE (row stays OPEN): vendor exactness is TWO maps / 14 tail edges; the
+four tie-break and rounding clauses above are unwitnessed; the group builder's
+assert paths (no-slack group 0x245a4, no hub 0x2469d, no target 0x247c0,
+100-member group 0x2443c, 24-group cap 0x2440c) are release-logged no-ops
+never exercised on the two maps, ported as `continue` guards.
 
 LANDED tSYS2LANES-9 2026-12-10 (SEAM CLOSED + PORTED — THE VENDOR HEAD
 GENERATOR IS TRUNCATED-DISTANCE NEAREST-NEIGHBOUR, NOT A DISTANCE-SORTED MST,
