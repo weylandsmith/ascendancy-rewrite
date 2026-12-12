@@ -237,47 +237,21 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-  NEXT tFLEETROW-2 — REBUILD THE FLEET-WINDOW WITNESS SO A FLEET ROW CAN BE
-  SCREENSHOTTED AT ALL (the only measurable row left; everything else below is
-  BLOCKED-ON-USER / RIG / CAPTURE / DECISION). WHY THIS IS NEXT: tFLEETROW-1
-  (LANDED block at TOP; docs/re/_wip_tFLEETROW1.md F0-F7) closed the fleet-row
-  art law statically and left ONE residue (R1b) that needs a screenshot of a
-  fleet window holding a class-2/3 human hull — and the only fleet witness we
-  have CANNOT PRODUCE ONE ANYMORE. scripts/t407_fleetlist_witness.sh (last
-  VERDICT PASS t434b 2026-11-20) now FAILS at HEAD UNCHANGED, verified this
-  iteration with this iteration's edits stashed: its premise "NEXTTURN 277 and
-  the player has a ship in transit" died with tHUMANBUILD-1 (commit d533a104,
-  2026-11-29 — campaign.cpp:2127 `if (!aiPick) continue;`, aiPick = (o !=
-  kPlayer) at :1934), so a passive bot never queues and the fleet census is
-  permanently empty. MEASURED this iteration (382-turn probe run, grep 'build
-  complete' | grep -oE 'owner [0-9]+' on /tmp/tfr1_long2/app.log): owners 1..6
-  complete 21-27 builds each, owner 0 completes ZERO. DO THIS: drive the
-  player's own build clicks in the witness — the click policy already exists
-  test-side (rewrite/tests/human_clicks.h, added by tHUMANBUILD-1) and the
-  planet-window order path is ui.cpp ~:2009/:2096/:2129 (orderProject) — so the
-  witness must (a) order Shipyard + Ship on a player planet, (b) advance until
-  the ship record exists (the build-completion tail or the aggregate launch
-  puts it in fleet_/orbiters_, which fleetRows() reads), (c) open the Ships
-  rail (553,184 — NOT TOGSHIPS 557,403, t434b F5 law) and screenshot. THEN
-  R1b: compare the drawn row's ink bbox against the composed origin for that
-  row's class (tFLEETROW-1 F2 table: class1 x27/rowTop+19, class2 x7/+4,
-  class3 x-4/+3 for race 19, from anchor 73/rowTop+45 + the record's signed
-  L/T) and settle whether the vendor CLIPS the overhang (class 3 composes to
-  x=-4, left of the FLEETWND frame at x=7; 0x5caac's prologue clamps
-  param_1[3]/[4] against the dest surface and returns 0xfffffffe on an empty
-  intersection, but whether that clip bites THIS blit is unmeasured — t434b's
-  stop read the dest struct as pixptr 0x28a4f8 W=8 H=47, unexplained by the
-  composition law). Do NOT invent a clamp without that witness. A rebuilt
-  witness also re-enables the R1b class-2/3 witness AND is the missing
-  screenshot harness for the other fleet rows. DO NOT re-derive the row art
-  law — it is closed at tFLEETROW-1 (record index = BYTE3[rec+0xa7] = the hull
-  class, fn 0x50d12 0x50d3b/0x50d43; lib = the viewer's own race lib, slot
-  0x895c2, no owner keying; origin = anchor + the record's own signed L/T).
-  CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
-  session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
-  SAME BREATH, then verify with
-  `git show HEAD:docs/STATE.md | grep tFLEETROW-2` — if gone, re-apply and
-  commit again. See docs/BLOCKED.md.
+NEXT tFLEETROW-2-CLIP (user-witnessed defect, law CLOSED) — clip the fleet-row
+ship art to the row band. docs/re/_wip_tFLEETROW2.md F1+F2: the vendor clips
+each row's ship blit to rect x0=8, y0=47+106*row, x1=603 (F1 from the banked
+dest struct + blit prologue 0x5caac; F2 INDEPENDENTLY confirmed by user
+screenshots of Large + Enormous hulls, scratchpad/tFLEETROW-{Large,Enormous}-
+Shot-B.png: class-1 art starts at guest x 31..45 unclipped, Large/Enormous both
+flush at x 8.2 with a straight vertical cut = clip signature, zero art pixels
+left of the frame). FIX: draw at the COMPOSED origin (anchor 73 + record signed
+LEFT/TOP) and SDL_RenderSetClipRect to the row band so class-2/3 overhang TRIMS
+at x=8 — do NOT clamp/shift/recentre the origin (that mis-positions every
+class). The fleet draw site ui.cpp ~4633 currently sets NO clip rect. Add a
+regression test: a class-3 row's drawn ink must not extend left of x=8 and must
+start exactly there.
+
+
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
