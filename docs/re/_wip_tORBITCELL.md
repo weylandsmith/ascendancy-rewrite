@@ -270,3 +270,75 @@ cell->ship binding exists from the moment the ship is ordered, NOT from build
 completion. The port stamps orbitCell at completion only (campaign.cpp:1890),
 which is the timing half of the seam; F5 fixes the KEYING half and leaves the
 timing half open (named in F5's open list).
+
+## F6 — ORDER-TIME SLOT OCCUPANCY, READ VERBATIM (tORBIT-CELL-B step 1).
+
+Static source: work/r331_disasm.txt (restored image), read this iteration.
+
+W1 THE ORDER WRITER 0x38840 WRITES THE SLOT'S ITEM BYTE AT ORDER TIME, FOR
+   EVERY ITEM EXCEPT AUTOMATION. Cmd dispatch 0x388ba (cl==2/3 -> 0x38a38, the
+   human-order leg): after the checker 0x38a65, 0x38af5 clears +0x52, 0x38b12
+   stores the ordered cell when table flag bit 0x2 is clear, and 0x38b16
+   `cmp dl,0x23 / je 0x38b1e` SKIPS ONLY ITEM 35 (Automation) before 0x38b1b
+   `mov BYTE [edi+0x1],dl` — dl = the ORDERED ITEM ID, edi = the slot. So a
+   queued build OCCUPIES its slot (byte1 = item id, word2 bit0 CLEAR) from the
+   moment of the order. The cmd-0 leg 0x38948/0x38958 writes byte1 AND
+   `word2 := 1` (active) — that leg is the non-human/AI path, not the builder.
+W2 THE SHIP ORDER ALLOCATES THE RING CELL AT ORDER TIME (fn 0x3f7dd, verbatim
+   0x3f82e..0x3f88d): 0x3f837 0x38818(planet, 0x17) -> picker 0x3875c (empty +
+   checker 0x3830c among slots < [planet+0x1a]) -> writer 0x38718 calls 0x38840
+   with cmd=2 (0x3873f `mov ecx,0x2`); 0x3f843 refuses on 0xffff; 0x3f84b
+   0x40de0 get/create the ship record (kind 1); 0x3f86d 0x40358; 0x3f87b
+   0x39760 stamps word2 = (recIdx<<8)|low — marker SET, bit0 still CLEAR.
+W3 COMPLETION ONLY SETS THE ACTIVE BIT AND FLIPS THE RECORD KIND: the
+   completion tail 0x3917a `or BYTE [eax+0x2],0x1` sets bit0 on the QUEUE CELL
+   (+0x52 read at 0x3913d), and 0x3917e `cmp BYTE[+0x54],0x17` -> 0x3918c
+   0x396cc(cell) -> 0x391ba 0x49c14 (kind 1 -> 3, 0x49cd6). The getter at
+   0x3918c PROVES the marker already resolves before completion. Item 23's
+   flags word is 0x0000 (F2 measured), so the constant-marker write 0x3927a is
+   gated off and the marker survives completion untouched.
+W4 THE RECALC SKIPS INACTIVE SLOTS, AND SKIPS SHIP SLOTS ENTIRELY: recalc
+   fn 0x38ba4 reads word2 bit0 at 0x38ca4-0x38cb8 (`and edi,0x1; je 0x38c07`)
+   and the INACTIVE leg 0x38c07 starts `cmp cl,0x17 / je 0x38c79` — an
+   under-construction ship slot contributes NOTHING (no income line, no pop).
+   The ACTIVE leg 0x38cbe adds the table contribution bytes. => THE VENDOR'S
+   MID-BUILD SHIP OCCUPIES THE CELL (byte1) BUT IS NOT AN ACTIVE SLOT.
+W5 THE ORDER-TIME CANCEL KILLS THE QUEUED SHIP: 0x38a9f — when a NEW order
+   arrives while +0x52 names a slot whose byte1 == 0x17, the writer calls
+   0x396cc(+0x52 cell) then 0x49d2c (the death handler F4), and 0x38ae2 frees
+   the slot (byte1 := 0xff) when its bit0 is CLEAR. 0x38a13 clears +0x52/+0x54
+   when the cancelled cell IS the queue cell. Queue-cancel is CELL-KEYED
+   (confirms F4's cell-keying on the cancel leg too).
+W6 THE PICKER EXCLUDES THE MID-BUILD CELL: 0x3875c picks among slots with
+   byte1 == 0xff (0x387a6) — a queued build's cell is occupied, so no other
+   order can be allocated into it.
+
+DECISION (step 2) — OPTION (b), SHARPENED. Option (a) as posed ("push the
+item-23 entry into ps.items/ps.itemCells at ORDER time") is NOT vendor-faithful
+for this port: the port's ps.items IS the vendor's ACTIVE set (word2 bit0),
+while the vendor's mid-build ship is occupied-but-INACTIVE (W4: the recalc
+skips inactive slots, and skips item 0x17 even more strictly). Pushing item 23
+into ps.items at order time would credit income/pop/accounting for a ship that
+the vendor excludes until 0x3917a sets bit0. The faithful port mapping is:
+  OCCUPANCY VIEW (vendor byte1) = ps.items/itemCells (active) UNION the
+  pending pair (pendingItem, pendingCell) — pendingItem == 23 makes ring cell
+  pendingCell read as item 23, marker = "the pending ship".
+  ACTIVE VIEW (ps.items) stays completion-time, matching word2 bit0
+  (0x3917a) — the port's completion tail already activates the ORDERED cell
+  (campaign.cpp `ordered = ps.pendingCell`) and clears pendingItem/pendingCell
+  (campaign.cpp:1895-1896), which is exactly 0x3917a + 0x39290.
+The PAINT arm (ui.cpp ~4127 orbitalSlotItem -> hull branch at 4137) then paints
+the hull for the mid-build cell exactly like 0x3c8b0 (reads byte1 only, F3).
+Hull class for the mid-build record: the vendor paints BYTE[ship+0xaa] of the
+KIND-1 record (0x3c968) — the record exists from order time (W2); the port's
+record is created at completion with hullClass default 3, so the mid-build
+paint uses the same default the completion record will carry. Named seam: the
+port has no design-at-order state (aggregate model), so a player-chosen hull
+cannot be painted mid-build; the vendor paints the chosen hull. Recorded as
+residue, not invented.
+
+GENERAL LAW BANKED (bigger than ships, follow-up queue row): W1/W4 say the
+vendor paints EVERY queued build in its cell during construction (byte1 set,
+bit0 clear), not just ships. The port shows nothing for any pending build.
+Ship-only paint is this task's scope; the general pending-occupancy paint is
+the next row.
