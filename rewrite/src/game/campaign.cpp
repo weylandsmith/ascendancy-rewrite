@@ -1893,6 +1893,20 @@ void Campaign::buildPhase() {
                     sh.target = static_cast<int>(s);  // no destination: in orbit
                     sh.birthTurn = turn_;             // 0x49c7c [+0x52] stamp
                     sh.orbitStar = static_cast<int>(s);  // 0x49cd6 kind 3
+                    // tORBIT-CELL-C HULL CLASS AT CREATION (0x40358 -> 0x49534
+                    // 0x4953a `mov [rec+0xaa],dl`; MEASURED 9811/9811 AI
+                    // records carry class 1 = "Medium", 0 records carry class 0,
+                    // docs/re/_wip_tORBITCELLC.md C3/C5). The human keeps the
+                    // tSYSSCR-9k witness default 3 (the design screen's
+                    // setOrbiterHullClass owns the human's class); an AI-owned
+                    // record is created at MEDIUM, and 0x49534's name copy
+                    // (0x4956f SKIPS it only when the owner IS the player race,
+                    // DAT_0x7458e) gives it the class name — measured
+                    // rec+0x34 == "Medium" on all 9811 AI rows.
+                    if (o != kPlayer) {
+                        sh.hullClass = ShipInTransit::kVendorAiHullClass;
+                        sh.designName = kHullClassNames[sh.hullClass];
+                    }
                     // tPLN2-3: the vendor hangs the ship record on the BUILD
                     // CELL (0x396cc resolves the orbital-slot art through the
                     // cell's word+2 ship index); the port stores the cell
@@ -2736,8 +2750,24 @@ void Campaign::expansionPhase() {
                     // analogue; the pip-count law 0x4a96c reads ONLY this
                     // field; aggregate init would leave 0 = wrong for
                     // mid-game launches).
-                    fleet_.push_back(
-                        {o, static_cast<int>(s), nb, turn_});
+                    // tORBIT-CELL-C: the vendor stamps the hull class at
+                    // record creation (0x49534 `mov [rec+0xaa],dl`, the class
+                    // 0x40358 derives from the scenario tier masks) and MEASURED
+                    // every AI-owned record carries class 1 "Medium"
+                    // (9811/9811 records, 3 rosters, kinds 1/4/5 — docs/re/
+                    // _wip_tORBITCELLC.md C3). The human keeps the witnessed
+                    // default 3; aggregate init left BOTH owners at 3, which
+                    // painted AI ships at the Enormous record.
+                    ShipInTransit sh;
+                    sh.owner = o;
+                    sh.from = static_cast<int>(s);
+                    sh.target = nb;
+                    sh.birthTurn = turn_;
+                    if (o != kPlayer) {
+                        sh.hullClass = ShipInTransit::kVendorAiHullClass;
+                        sh.designName = kHullClassNames[sh.hullClass];
+                    }
+                    fleet_.push_back(std::move(sh));
                     launched = true;
                     break;
                 }

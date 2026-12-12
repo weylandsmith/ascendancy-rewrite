@@ -182,7 +182,31 @@ struct ShipInTransit {
     // Enormous-class witness ship (rec33 'Escutcheon B' hull 3); the
     // aggregate model has no design step, so the class is a per-ship
     // paint-side datum like birthTurn, NOT invented design state.
+    // tORBIT-CELL-C (docs/re/_wip_tORBITCELLC.md C1..C5): the field IS the
+    // vendor's +0xaa for EVERY owner, measured 21626 live records over 667
+    // saves — +0xaa == byte3(u32[rec+0xa7]) 0 mismatches, cap ==
+    // u16[0x6844+2*class] 0 mismatches, and rec+0x34 carries the class NAME.
+    // The DEFAULT 3 is the HUMAN witness; a non-player record is created at
+    // kVendorAiHullClass (see below), not at this default.
     int hullClass = 3;
+    // tORBIT-CELL-C AI HULL CLASS = MEDIUM (1), MEASURED 9811/9811 (docs/re/
+    // _wip_tORBITCELLC.md C3): across 667 saves and three rosters, EVERY
+    // AI-owned ship record (owners 1..4, species 2/9/10/11/13/20, kinds
+    // 1/4/5) carries BYTE[rec+0xaa] == 1, and its name field rec+0x34 reads
+    // "Medium" 9811/9811 (the 0x49534 class-name copy, which 0x4956f skips
+    // ONLY for player-designed ships). Class 0 appears on ZERO records of
+    // any owner. WHY is static, not fitted: the production builder derives
+    // the class from three scenario tier masks — fn 0x40358 (sole caller
+    // 0x3f86d) counts which of BYTE3[ds:0x747d6/0x74d1c/0x750a0] have bit
+    // BYTE[type+0] set (0x40388..0x403c3), refuses 0 (0x403cb) and >=4
+    // (0x403e4), and hands the count to 0x49534 as the +0xaa writer. Measured
+    // mask triples: (15,3,1) in 627 saves -> t0=3,t1=2,t2=1,t3=1 (the human
+    // ships span 1/2/3 there: 5643/627/5445); (31,0,0) and (7,0,0) in the two
+    // other lineages -> every type maps to class 1, and those banks hold ONLY
+    // class-1 records (300 and 60). The AI builds the cheapest tier; the
+    // human chooses. The port has no ship-type model (seam W2(a)), so the AI
+    // record takes the measured AI class as a constant rather than a guess.
+    static constexpr int kVendorAiHullClass = 1;
     // tSHIP-ORBIT (D43 SHIPS-MODEL, docs/re/_wip_tSHIPORBIT.md W1): the
     // vendor's TWO-STATE ship model — kind byte +0x58 == 3 (orbiting) with
     // +0x59 = the PARENT PLANET record, vs kind 4 (in-system) with +0x59 =

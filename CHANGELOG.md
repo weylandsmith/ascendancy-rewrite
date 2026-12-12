@@ -12,6 +12,10 @@ evidence behind each change (cited addresses, measurements, pin tests).
   the cell you chose instead of a machine-picked one. Ordering onto a cell
   that already holds a built facility is now refused, as in the original.
 - The orbital ship art and its mid-build hull arm follow the same rule.
+- Other races' ships now draw the hull size the original gives them. Every
+  ship an AI race builds is a Medium hull, so its orbital and fleet art uses
+  the medium hull record; the rewrite was drawing the player's largest hull
+  for them. Your own ships are unchanged (they keep the hull you design).
 
 ## 2026-12-11
 - Abandoning an orbital ship slot now gets rid of the ship in THAT slot. On a

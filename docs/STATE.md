@@ -237,35 +237,38 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-  NEXT tORBIT-CELL-C — HULL CLASS BYTE[ship+0xaa] FOR NON-HUMAN HULLS (the
-  last open named sub-item of OQ-PLNSCR, letter (b) in the row; tORBIT-CELL-B
-  landed the occupancy/order/veto/abandon/paint law 2026-12-12 — LANDED block
-  at TOP + docs/re/_wip_tORBITCELL.md F6/F6b/F7). WHAT IS KNOWN: the orbital
-  paint arm 0x3c91a..0x3c968 draws BYTE[ship+0xaa] of the kind-1/kind-3 record
-  as the smship{owner} record index (owner-keyed lib, tSYS2-SHIPART closed
-  2026-12-09); the port draws the DEFAULT class (0) for a mid-build hull
-  because the port creates no ShipInTransit until completion (seam W2(a)), and
-  for BUILT ships it draws hullClass which was only verified for human hulls.
-  DO THIS (save-scan + static; NO capture): (1) census BYTE[+0xaa] over the
-  banked kind-1/kind-3 ship records grouped by OWNER/species
-  (scripts/tORBITCELL1_vendor_binding.py already parses the record table —
-  extend it; 240+ saves available) to answer: does BYTE[+0xaa] ever exceed 0
-  for AI-owned ships, and does it correlate with the design/hull the owner had
-  researched? (2) if it varies, find the writer of +0xaa in work/r331_disasm.txt
-  (search writes to +0xaa on the ship-record base 0x3a095 + idx*0x162) and port
-  the law; if it is constant 0 on all AI records too, that CLOSES (b) as
-  measured (the vendor always draws hull record 0 mid-build) — update F2/F7 and
-  the OQ row, no code change needed. Ordering rationale: it is the ONLY open
-  offline-measurable row left; every other queue row below is BLOCKED-ON-USER /
-  RIG / CAPTURE / DECISION. Named residues from tORBIT-CELL-B that are NOT
-  this task (do not absorb them): queue-REPLACE 0x38a9f, AI-selector order-time
-  cell allocation (0x3f7dd), kind-1 record kill on mid-build abandon
-  (0x38ab7->0x49d2c) — all three need the order-time record model (W2(a))
-  first, which needs (b)'s answer.
+  NEXT tFLEETROW-1 — FLEET-WINDOW ROW ART INDEX LAW (residue R1 of
+  tORBIT-CELL-C, closed 2026-12-12 — LANDED block at TOP + docs/re/
+  _wip_tORBITCELLC.md). WHAT IS KNOWN: the fleet window paints every ship row
+  with the FIXED record kFleetArtRecord = 1 (rewrite/src/ui/fleetlist.h:172
+  "witnessed sel (port default)", drawn ui.cpp ~:4605). tORBIT-CELL-C measured
+  the vendor hull-class law on 21626 live records: AI ships are class 1 always
+  (9811/9811, rec+0x34 "Medium"), so record 1 is CORRECT for every AI row —
+  but the human's ships span {1,2,3} (5643/627/5445), so 6072 of 11815 human
+  records draw the WRONG hull art in the port. The vendor fleet-row art index
+  is almost certainly BYTE[ship_rec+0xaa] (the same quantity the orbital paint
+  arm 0x3c941 uses, which asserts < 4), but the fleet-window drawer has NOT
+  been located or read. DO THIS (static + save-scan; NO capture): (1) find the
+  vendor fleet-window row painter in work/r331_disasm.txt — start from the
+  fleet-list window class / the row painter family around fn 0x50d12 (the
+  location arm is known, the art arm was NOT read; grep callers of the ship
+  record getter 0x396cc and readers of [rec+0xaa] outside 0x3c941 and 0x49534);
+  (2) pin the record-index law (expected: [rec+0xaa] into the OWNER-keyed
+  smship{owner} lib per tSYS2-SHIPART) and any scale/tint arms; (3) port:
+  replace the kFleetArtRecord constant in fleetlist.cpp with the per-row hull
+  class, pin with a test over human class 2/3 rows (the port's own records
+  carry hullClass since tORBIT-CELL-C), mutation-battery the law; (4) if the
+  vendor fleet rows turn out to use a DIFFERENT index than +0xaa, that is the
+  finding — bank it and leave the port constant with the measurement cited.
+  Ordering rationale: it is the ONLY offline-measurable row left — every other
+  queue row below is BLOCKED-ON-USER / RIG / CAPTURE / DECISION, and R1 is the
+  direct player-visible consequence of this iteration's measurement (human
+  class-2/3 rows draw the wrong hull). Do NOT absorb R2 (tier-mask law needs
+  the ship-TYPE model, seam W2(a)) or R3 (class 0 unwitnessed) into this task.
   CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
   session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
   SAME BREATH, then verify with
-  `git show HEAD:docs/STATE.md | grep tORBIT-CELL-C` — if gone, re-apply and commit
+  `git show HEAD:docs/STATE.md | grep tFLEETROW-1` — if gone, re-apply and commit
   again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -438,6 +441,46 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tORBIT-CELL-C 2026-12-12 (HULL CLASS BYTE [ship+0xaa] CLOSED AT
+MEASUREMENT FOR NON-HUMAN HULLS + PORTED — AI SHIPS ARE CLASS 1 "Medium",
+NEVER 0; THE "CONSTANT 0 ON AI RECORDS" ALTERNATIVE IS REFUTED; OQ-PLNSCR
+RESIDUE (b) CLOSED). docs/re/_wip_tORBITCELLC.md C1..C5+F3; scripts/
+tORBITCELLC_hullclass.py over 667 saves / 21626 live ship records / 3 rosters:
++0xaa IS the hull class for EVERY owner (+0xaa == byte3(u32[rec+0xa7]) 0
+mismatches; cap[rec+0x15a] == u16[0x6844+2*class] 0 mismatches, cap table live
+(5,10,15,25) 667/667 — the ships.md cap law re-verified on the SHIP POOL;
+rec+0x34 class NAME corroborates, copied by 0x49534 from DAT_00078484+class*
+0x14, skipped only for player designs by 0x4956f). CLASS 0 OCCURS ON ZERO
+RECORDS of any owner (domain {1,2,3}). AI-owned: class 1 in 9811/9811 (owners
+1..4, species 2/9/10/11/13/20, kinds 1/4/5; name "Medium" 9811/9811); human
+span {1,2,3} = 5643/627/5445. Owner attribution measured: BYTE ds:0x7458e==0
+in 667/667, writer compares [rec+0x54]>>16 against it at 0x4957b. CAUSE
+STATIC: production builder 0x40358 (sole caller 0x3f86d) counts which of
+BYTE3[ds:0x747d6/0x74d1c/0x750a0] carry bit BYTE[type+0] (0x40388..0x403c3),
+refuses 0 (0x403cb) / >=4 (0x403e4), hands the count to writer 0x49534 (`mov
+BYTE[eax+0xaa],dl`, assert dl<4 @0x49540); mask triples (15,3,1)x627 ->
+t0=3,t1=2,t2=1,t3=1; (31,0,0)/(7,0,0) map every type to 1 and their banks hold
+ONLY class-1 records (300/60). PORT: both creation sites left hullClass at
+default 3 for every owner, so AI ships painted Enormous where the vendor
+paints Medium; campaign.h ShipInTransit::kVendorAiHullClass=1 set at BOTH
+creation sites (completion tail ~:1893, aggregate launch ~:2760) plus the
+class NAME for non-player owners; mid-build paint arm (ui.cpp ~4189 literal 3)
+UNCHANGED — the port AI never queues item 23 (scorer id<22) so a pending cell
+is always the human's and human kind-1 records are class 3 in 534/554. Pins
+test_hullclass_torbitcellc.cpp x3, suite 919/0 (was 916/0), mutation scripts/
+tORBITCELLC_mutate.sh 4/4 CAUGHT (M3 caught by SOURCE pin only — completion-
+tail leg unreachable until seam W2(a) gives the AI a ship order; named).
+RESIDUES OPEN: R1 fleet-row art fixed kFleetArtRecord=1 (fleetlist.h:172,
+ui.cpp ~4605) — correct for AI rows by this measurement, WRONG for the
+human's class-2/3 ships (6072/11815) -> NEXT tFLEETROW-1; R2 tier-mask law
+needs ship-TYPE model (W2(a)); R3 class 0 unwitnessed on live records (in cap
+table + art libs only).
 
 LANDED tORBIT-CELL-B 2026-12-12 (ORDER-TIME SLOT OCCUPANCY PORTED — THE
 MID-BUILD BUILD OCCUPIES AND PAINTS ITS CELL, PAYS NO INCOME, IS ABANDONABLE,
@@ -870,75 +913,3 @@ measured record is tSYS2FOCAL-2 (the F9 fit remains its authority until re-
 scored); the object path's own gauge, the sun-lift re-solve (5.4 -> 5.601 at
 the measured tilt, witness-pinned +-2 px), and the per-planet field-position
 law remain open on OQ-SYSSCR.
-
-LANDED tSYSVIEWBANK-1 2026-12-11 (THE SYSTEM-VIEW WINDOW OBJECT IS IN EVERY
-SAVE — F14'S ABSENCE CLAIM WAS A SCAN BUG; THE VENDOR FOCAL IS MEASURED AND IS
-A GAME-FILE CONSTANT; THE NEBULA HEIGHT BAND CORRECTED 52..588 -> 0..597 AND
-PORTED — offline save-tree scan + static COB read, no capture; docs/re/
-_wip_tSYSVIEWBANK1.md F1-F10, scripts/tSYSVIEWBANK1_scan.py +
-tSYSVIEWBANK1_pass2.py):
-F1/F4 THE TASK'S OWN QUESTION ANSWERED NEGATIVELY BUT FOR A DIFFERENT REASON
-THAN BELIEVED. tSYS2-BG2 F14 said the BatModeWnd system-view window object is
-NOT resident in the banked saves. That was an ADDRESSING BUG in
-scripts/tSYS2BG2_nebwin.py:124: the candidate scan indexes a u32 numpy VIEW
-(offset=CAP_OFF), so element i sits at byte CAP_OFF+4i and the window base is
-4*i; the script computed int(c) - CAP_OFF, wrong by CAP_OFF+3i, read an
-unrelated site, got count 0 / focal 0.0, and concluded absence. Fixed in place
-(with the bug documented at the site). Corrected: the window object is at
-ds-relative 0xd9a89c in 786/786 readable saves across 403 save dirs (magic
-0x12345678 at +0x00, class-name literal "BatModeWnd" at +0x20, capacity 0x80 at
-+0x1d2e, nebula draw gate 0xffffffff at +0x504a in ALL 786 — the gate has NEVER
-been toggled in any save, so BG2-C's OFF state can never be witnessed from
-saves). Pass 2 locates blocks by CLASS NAME, not by a value signature.
-F5 SEAM BG-2 CLOSED AS A VALUE: the focal [win+0x4e6e] = 726.2952270507812
-(bits 0x443592e5) in 639 saves; 0.0 in the other 147, which all also carry the
-round default yaw 0xe50000 = 229.0000 exactly (never-initialised views). The
-value is NOT computed at runtime: it occurs 14x in game/ascend02.cob in SEVEN
-PAIRS (intra-pair delta 6690 B: 0x529de/0x54400, 0x5fed1/0x618f3, 0x7c407/
-0x7de29, 0x8ff0a/0x9192c, 0xa3e3f/0xa5861, 0xbb858/0xbd27a, 0xc8d4b/0xca76d),
-each inside the float sextet 0.0, 1.0, 35.0, FOCAL, 1.0, 100000.0 — a record
-signature, probably one pair per screen/view class. work/r331_disasm.txt has 11
-READERS of [reg+0x4e6e] (0x1c307/0x1c55f/0x1c848/0x1c945/0x1cc39/0x1ced2/
-0x1cedd/0x1e283/0x1e2cd/0x1e591/0x1e5db) and ZERO writes in the image, so the
-fill is a struct copy or computed-offset store — that writer is the NEXT task.
-F6 THE RATIO IS AN OPEN SEAM, NOT A CONTRADICTION RESOLVED: 726.2952/766.73 =
-0.94726 against the port's pinned F16 gauge f = B*s0 = 15831.7*0.04843; the two
-are different quantities and the factor between them is UNMEASURED, so the port
-keeps f = B*s0 (the pinned visible band depends on it) and the reconciliation
-is the next task, not this one.
-F7 WITHDRAWN: [win+0x4f20]/[win+0x4f22] are NOT the camera yaw/elevation —
-elev is the CONSTANT 15204581 (=232.0035 as 16.16 deg) in ALL 786 saves
-including the 147 never-initialised ones, far outside the pinned visible band
--32.5..-0.65 deg, and yaw spans only 0.66 deg corpus-wide. Do not port them.
-F9 THE SAVE-SCAN ROUTE IS DEAD FOR TWO QUEUED ROWS: the projected kind-4 item
-ARRAY is resident in ZERO of the 786 blobs (F14's needle test: kind byte 4 at
-p-1 with dword[p] == 0x4348d+13i, the producer's literal store at
-0x1d740+0x1d748). The 54 dirs whose [win+0x1d32] count is non-zero (17..27) are
-NOT hits: [win+0x1d36] holds u32 POINTERS whose deltas are multiples of the
-0x35 item stride, and they dereference into shape-library NAME TEXT
-("data\nebulae.shp" at linear 0xfe199a of playcap-20261014-214407/save/41.sav),
-yielding zero plausible items. So BG2-B (per-capture camera yaw) and the
-per-planet field-position law need a LIVE capture and can never come from a
-save bank — both queue rows re-tagged BLOCKED-ON-CAPTURE.
-F8 MEASURED + PORTED: the nebula ring table ds:0x4348d (count WORD ds:0x43502)
-is resident in EVERY save, so the tree yields 40 DISTINCT vendor tables / 360
-records instead of F3's two. CONFIRMED as laws: n==9 in 400/400 dirs, radius
-hypot(slot0,slot2) == 1000.0000 in 360/360, azimuth an exact integer degree in
-360/360, row byte == row index in 40/40, azimuths strictly DESCENDING with wrap
-and no duplicates in 40/40. CORRECTED: the height (slot1) band is 0..597, not
-the two-table 52..588 — 23 of 40 tables hold a height below 52 and 7 hold one
-above 588, extremes 0 and 597 both observed, all 360 exact integers. REFUTED:
-any azimuth-spacing rule (circular gap ranges 12..68 deg over 360 gaps, so no
->= 20 deg floor exists). PORTED kBgNebulaHeightMin/Max 52/588 -> 0/597
-(rewrite/src/ui/sysview.h), golden anchors re-derived from the shipped code
-(seed 202 rec6 (63,252)->(44,83), rec7 (238,269)->(238,201)), new pin
-nebring_height_band_tsysviewbank1, MUTATION-VERIFIED (reverting the band to 52
-fails the new pin at 3 CHECKs + the golden = 4 FAILED, restored 905/0), suite
-905/0, and scripts/tSYS2BG2_witness.sh RE-RUN PASS after the constant change
-(seed 5, rec 7 az 81 anchor (367,133): 105 exact-palette px of 1321 written vs
-control band 0 of 1042). CHANGELOG line added (player terms).
-HONEST NEGATIVES: no system-view-OPEN save exists in the corpus (the item array
-is never resident); the per-capture yaw and the per-planet field positions stay
-blocked, now on a measured-correct blocker; the 0.94726 focal ratio is
-unexplained; the ring RNG is still unpinned (40 tables constrain it, they do
-not determine it); [win+0x4f20]/[win+0x4f22] semantics unknown.

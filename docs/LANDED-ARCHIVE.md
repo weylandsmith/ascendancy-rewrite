@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-11 (tSYS2FOCAL3): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -94,6 +95,79 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYSVIEWBANK-1 2026-12-11 (THE SYSTEM-VIEW WINDOW OBJECT IS IN EVERY
+SAVE — F14'S ABSENCE CLAIM WAS A SCAN BUG; THE VENDOR FOCAL IS MEASURED AND IS
+A GAME-FILE CONSTANT; THE NEBULA HEIGHT BAND CORRECTED 52..588 -> 0..597 AND
+PORTED — offline save-tree scan + static COB read, no capture; docs/re/
+_wip_tSYSVIEWBANK1.md F1-F10, scripts/tSYSVIEWBANK1_scan.py +
+tSYSVIEWBANK1_pass2.py):
+F1/F4 THE TASK'S OWN QUESTION ANSWERED NEGATIVELY BUT FOR A DIFFERENT REASON
+THAN BELIEVED. tSYS2-BG2 F14 said the BatModeWnd system-view window object is
+NOT resident in the banked saves. That was an ADDRESSING BUG in
+scripts/tSYS2BG2_nebwin.py:124: the candidate scan indexes a u32 numpy VIEW
+(offset=CAP_OFF), so element i sits at byte CAP_OFF+4i and the window base is
+4*i; the script computed int(c) - CAP_OFF, wrong by CAP_OFF+3i, read an
+unrelated site, got count 0 / focal 0.0, and concluded absence. Fixed in place
+(with the bug documented at the site). Corrected: the window object is at
+ds-relative 0xd9a89c in 786/786 readable saves across 403 save dirs (magic
+0x12345678 at +0x00, class-name literal "BatModeWnd" at +0x20, capacity 0x80 at
++0x1d2e, nebula draw gate 0xffffffff at +0x504a in ALL 786 — the gate has NEVER
+been toggled in any save, so BG2-C's OFF state can never be witnessed from
+saves). Pass 2 locates blocks by CLASS NAME, not by a value signature.
+F5 SEAM BG-2 CLOSED AS A VALUE: the focal [win+0x4e6e] = 726.2952270507812
+(bits 0x443592e5) in 639 saves; 0.0 in the other 147, which all also carry the
+round default yaw 0xe50000 = 229.0000 exactly (never-initialised views). The
+value is NOT computed at runtime: it occurs 14x in game/ascend02.cob in SEVEN
+PAIRS (intra-pair delta 6690 B: 0x529de/0x54400, 0x5fed1/0x618f3, 0x7c407/
+0x7de29, 0x8ff0a/0x9192c, 0xa3e3f/0xa5861, 0xbb858/0xbd27a, 0xc8d4b/0xca76d),
+each inside the float sextet 0.0, 1.0, 35.0, FOCAL, 1.0, 100000.0 — a record
+signature, probably one pair per screen/view class. work/r331_disasm.txt has 11
+READERS of [reg+0x4e6e] (0x1c307/0x1c55f/0x1c848/0x1c945/0x1cc39/0x1ced2/
+0x1cedd/0x1e283/0x1e2cd/0x1e591/0x1e5db) and ZERO writes in the image, so the
+fill is a struct copy or computed-offset store — that writer is the NEXT task.
+F6 THE RATIO IS AN OPEN SEAM, NOT A CONTRADICTION RESOLVED: 726.2952/766.73 =
+0.94726 against the port's pinned F16 gauge f = B*s0 = 15831.7*0.04843; the two
+are different quantities and the factor between them is UNMEASURED, so the port
+keeps f = B*s0 (the pinned visible band depends on it) and the reconciliation
+is the next task, not this one.
+F7 WITHDRAWN: [win+0x4f20]/[win+0x4f22] are NOT the camera yaw/elevation —
+elev is the CONSTANT 15204581 (=232.0035 as 16.16 deg) in ALL 786 saves
+including the 147 never-initialised ones, far outside the pinned visible band
+-32.5..-0.65 deg, and yaw spans only 0.66 deg corpus-wide. Do not port them.
+F9 THE SAVE-SCAN ROUTE IS DEAD FOR TWO QUEUED ROWS: the projected kind-4 item
+ARRAY is resident in ZERO of the 786 blobs (F14's needle test: kind byte 4 at
+p-1 with dword[p] == 0x4348d+13i, the producer's literal store at
+0x1d740+0x1d748). The 54 dirs whose [win+0x1d32] count is non-zero (17..27) are
+NOT hits: [win+0x1d36] holds u32 POINTERS whose deltas are multiples of the
+0x35 item stride, and they dereference into shape-library NAME TEXT
+("data\nebulae.shp" at linear 0xfe199a of playcap-20261014-214407/save/41.sav),
+yielding zero plausible items. So BG2-B (per-capture camera yaw) and the
+per-planet field-position law need a LIVE capture and can never come from a
+save bank — both queue rows re-tagged BLOCKED-ON-CAPTURE.
+F8 MEASURED + PORTED: the nebula ring table ds:0x4348d (count WORD ds:0x43502)
+is resident in EVERY save, so the tree yields 40 DISTINCT vendor tables / 360
+records instead of F3's two. CONFIRMED as laws: n==9 in 400/400 dirs, radius
+hypot(slot0,slot2) == 1000.0000 in 360/360, azimuth an exact integer degree in
+360/360, row byte == row index in 40/40, azimuths strictly DESCENDING with wrap
+and no duplicates in 40/40. CORRECTED: the height (slot1) band is 0..597, not
+the two-table 52..588 — 23 of 40 tables hold a height below 52 and 7 hold one
+above 588, extremes 0 and 597 both observed, all 360 exact integers. REFUTED:
+any azimuth-spacing rule (circular gap ranges 12..68 deg over 360 gaps, so no
+>= 20 deg floor exists). PORTED kBgNebulaHeightMin/Max 52/588 -> 0/597
+(rewrite/src/ui/sysview.h), golden anchors re-derived from the shipped code
+(seed 202 rec6 (63,252)->(44,83), rec7 (238,269)->(238,201)), new pin
+nebring_height_band_tsysviewbank1, MUTATION-VERIFIED (reverting the band to 52
+fails the new pin at 3 CHECKs + the golden = 4 FAILED, restored 905/0), suite
+905/0, and scripts/tSYS2BG2_witness.sh RE-RUN PASS after the constant change
+(seed 5, rec 7 az 81 anchor (367,133): 105 exact-palette px of 1321 written vs
+control band 0 of 1042). CHANGELOG line added (player terms).
+HONEST NEGATIVES: no system-view-OPEN save exists in the corpus (the item array
+is never resident); the per-capture yaw and the per-planet field positions stay
+blocked, now on a measured-correct blocker; the 0.94726 focal ratio is
+unexplained; the ring RNG is still unpinned (40 tables constrain it, they do
+not determine it); [win+0x4f20]/[win+0x4f22] semantics unknown.
 
 LANDED tSYS2LANES-11 2026-12-11 (CONNECTOR-PASS LAW WITNESSED ON 40
 INDEPENDENT VENDOR MAPS; ALL FOUR UNWITNESSED CLAUSES MEASURED — offline

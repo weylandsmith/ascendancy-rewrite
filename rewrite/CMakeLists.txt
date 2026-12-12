@@ -227,6 +227,7 @@ add_executable(run_tests
   tests/test_teamblock_tsysscr9i.cpp
   tests/test_shippip_tsysscr9j.cpp
   tests/test_shipart_tsysscr9k.cpp
+  tests/test_hullclass_torbitcellc.cpp
   tests/test_sysheader_tsysscr10.cpp
   tests/test_sysviewhold_tsys2rotate.cpp
   tests/test_seenbadge_tsysscr12.cpp
