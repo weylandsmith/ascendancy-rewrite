@@ -2379,13 +2379,19 @@ bool Campaign::abandonCell(int star, int cell) {
     }
     const int item = ps.items[idx];
     // Ship leg (0x3d84c: cell item == 0x17 -> 0x396cc -> 0x49d2c death
-    // handler BEFORE the general destroy leg). Port analog: erase the orbiting
-    // record parented to this star (SEAM A1: 0x49d2c internals unread; the
-    // death handler's observable effect is the ship leaving play, same as
-    // shipLeaveOrbit's erase minus the transfer to fleet_).
+    // handler BEFORE the general destroy leg). The vendor resolves THE
+    // CELL'S OWN SHIP — 0x3d856 `mov dx,WORD [win+0xab]` (the hovered cell)
+    // then 0x3d862 call 0x396cc(planet, cell), whose return is the ship whose
+    // marker is in THAT cell (word2 high byte) — and kills THAT record.
+    // tORBIT-CELL (docs/re/_wip_tORBITCELL.md F4): the port's previous
+    // first-orbiter-at-this-star erase killed a DIFFERENT ship whenever the
+    // planet hosted more than one orbiter — measured real on the user's
+    // turn-1086 save (work/r1/playcap/save/41.sav planet member 0x26f095,
+    // three orbiters at cells 73/75/76). Cell-keyed, like the vendor.
     if (item == itemId("Ship")) {
         for (size_t i = 0; i < orbiters_.size(); ++i)
-            if (orbiters_[i].orbitStar == star) {
+            if (orbiters_[i].orbitStar == star &&
+                orbiters_[i].orbitCell == cell) {
                 orbiters_.erase(orbiters_.begin() + i);
                 break;
             }
@@ -2433,13 +2439,37 @@ bool Campaign::shipLeaveOrbit(size_t idx) {
     sh.orbitStar = -1;
     sh.target = sh.from;  // kind-4 analog: the record's system (no lane)
     fleet_.push_back(sh);
-    // Free the planet's Ship slot (0x49de0 slot-free leg).
-    if (sh.from >= 0 && sh.from < int(planets_.size())) {
+    // tORBIT-CELL 0x49de0 SLOT-FREE LEG IS CELL-KEYED, NOT FIRST-MATCH
+    // (docs/re/_wip_tORBITCELL.md F4). The vendor's leave-orbit reads the
+    // CELL NUMBER off the planet (0x49d6a dx = [planet+0x52]), ASSERTS the
+    // cell resolves back to this very ship (0x49d8d call 0x396cc, 0x49d92
+    // `cmp eax,ecx` / je, reporter msg 0x297 at 0x8517f), and only then frees
+    // THAT cell: 0x49de0 `BYTE [[planet+0x10] + cell*4 + 1] := 0xff`. The
+    // cell -> ship binding is the slot's word2 HIGH BYTE (setter 0x39760
+    // 0x397fa/0x39806 `word2 = (word2 & 0xff) | (shipIdx << 8)`), measured on
+    // 220 saves: every one of 1280 kind-3 ships is named by its parent
+    // planet's item-23 slot marker, and 0 item-23 slots anywhere lack a
+    // marker (scripts/tORBITCELL1_vendor_binding.py).
+    // THE PORT'S BUG: freeing the FIRST item-23 entry frees a DIFFERENT
+    // SHIP'S CELL whenever a planet hosts more than one orbiter — measured
+    // real on the user's own turn-1086 save (work/r1/playcap/save/41.sav
+    // planet member 0x26f095 hosts orbiters at cells 73/75/76, markers
+    // 25/3/31). Freeing the wrong cell leaves the DEPARTED ship's cell
+    // holding item 23 with no orbiter behind it, which is exactly the
+    // fall-through that draws planitem record 23 = the Orbital Missile Base
+    // icon in the planet view (ui.cpp's orbital arm), i.e. D44 item 8 by a
+    // route the tSYS2-SHIPART owner-key fix could not explain.
+    // Vendor parity: free the cell named by the ship's binding
+    // (orbitCell == the vendor slot marker); if it names no item-23 entry,
+    // free NOTHING — the vendor asserts rather than freeing a stranger's slot.
+    if (sh.from >= 0 && sh.from < int(planets_.size()) && sh.orbitCell >= 0) {
         PlanetState& ps = planets_[size_t(sh.from)];
-        for (size_t i = 0; i < ps.items.size(); ++i)
-            if (ps.items[i] == itemId("Ship")) { ps.items.erase(ps.items.begin() + i);
-                if (i < ps.itemCells.size()) ps.itemCells.erase(ps.itemCells.begin() + i);
-                break; }
+        for (size_t i = 0; i < ps.items.size() && i < ps.itemCells.size(); ++i)
+            if (ps.items[i] == itemId("Ship") && ps.itemCells[i] == sh.orbitCell) {
+                ps.items.erase(ps.items.begin() + i);
+                ps.itemCells.erase(ps.itemCells.begin() + i);
+                break;
+            }
     }
     return true;
 }

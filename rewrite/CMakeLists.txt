@@ -222,6 +222,7 @@ add_executable(run_tests
   tests/test_rowclick_tsys2rowclick.cpp
   tests/test_rowship_tsysscr9h.cpp
   tests/test_shiporbit_tshiporbit.cpp
+  tests/test_orbitcell_torbitcell.cpp
   tests/test_orbitalship_tpln23.cpp
   tests/test_teamblock_tsysscr9i.cpp
   tests/test_shippip_tsysscr9j.cpp

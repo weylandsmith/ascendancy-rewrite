@@ -233,6 +233,14 @@ TEST(abandon_ship_cell_scuttles_the_orbiting_record_tpln2) {
     sh.from = star;
     sh.target = star;
     sh.orbitStar = star;   // kind-3 analog (built ship stays in orbit)
+    // tORBIT-CELL: the staging must carry the CELL BINDING, because the
+    // vendor state never lacks it — 220 banked saves show 1720 item-23 slots
+    // and ZERO without a ship-record marker
+    // (scripts/tORBITCELL1_vendor_binding.py). A record with orbitCell == -1
+    // is not a state the vendor can be in, so pinning against it pinned the
+    // first-match behaviour by accident (test_orbitcell_torbitcell.cpp P3 is
+    // the pin for the cell-keyed release, 0x3d856/0x3d862).
+    sh.orbitCell = cell;   // 0x39760 word2 high byte == the record's cell
     auto orb = c.orbiters();
     orb.push_back(sh);
     c.setOrbitersForTest(std::move(orb));

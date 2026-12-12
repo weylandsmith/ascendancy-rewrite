@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-11
+- Abandoning an orbital ship slot now gets rid of the ship in THAT slot. On a
+  planet with more than one ship in orbit, Abandon used to erase a different
+  ship from your fleet and leave the ship in the abandoned slot sitting there;
+  the original keys the release on the slot itself, and so does the rewrite
+  now.
 - The system view's ground grid is now the original's own grid, drawn the way
   the original draws it. The rewrite used to draw a fitted approximation; it
   now walks the original's world-space lattice — 32-unit cells, a heavier
