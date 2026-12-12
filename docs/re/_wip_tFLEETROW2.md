@@ -120,3 +120,85 @@ hull lose pixels at the band's left edge. Do NOT clamp, shift, or recentre the
 origin to keep the art inside the band: that is a different render and would
 mis-position every class. The port currently has no SDL_RenderSetClipRect in the
 fleet draw block (ui.cpp ~4633), which is the defect.
+
+## F3 PORT FIX + CLIP-BAND LAW MEASURED (2026-12-12, tFLEETROW-2-CLIP iteration)
+
+F1/F2 closed the vendor law; this iteration ports it and measures the two
+numbers the fix needs (inclusive bounds + per-class bite table).
+
+F3a INCLUSIVE BOUNDS from the blit prologue (work/combat_decomp/5caac.c:33-49,
+    re-read this iteration): x0/y0 clamp to >=0 (`if (iVar10 < 1) iVar5 = 0`),
+    x1/y1 clamp to the surface dims (`if (iVar8 <= param_1[3]) iVar7 = iVar8`
+    keeps min), and the ROW WALK stops with `if (iVar8 < iStack_24) return 0`
+    (5caac.c:105) — it walks rows bottom-up and stops when clipY1 < row, i.e.
+    clipY1 ITSELF IS DRAWN. Same for columns (run walk bounded by the
+    pbStack_2c/pbStack_30 pair built from clip x0/x1 at 5caac.c:113-114).
+    So the banked struct (8,47,603,152) is an INCLUSIVE rect: 596 x 106 px —
+    and 152-47+1 == 106 == the t253-measured row pitch kFleetRowPitch exactly.
+    Row bands tile with no gap and no overlap: row i = x [8,603], y
+    [47+106i, 152+106i]. (F1 wrote "height 106" — correct only under this
+    inclusive reading; half-open would be 105 and leave a 1-px seam.)
+    SDL translation: SDL_RenderSetClipRect takes (x,y,w,h) INCLUSIVE extent
+    too, so the port clip is {8, 47+106*row, 603-8+1=596, 152-47+1=106}.
+    SDL software-renderer behaviour VERIFIED this iteration (scratch /tmp
+    probe): clip {8,20,40,10} over a full 64x64 fill paints x in [8,47],
+    y in [20,29] — inclusive, matching the vendor walk.
+
+F3b PER-CLASS BITE TABLE (scripts/tFLEETROW2_clipbite.py over all 21
+    extracted/ascend01/data/smship*.shp bbox quads + the composed origin law
+    x = 73+L, y = 97+T+106*row): row-0 composed left edge spans
+    class 0: +21..+48 (never clipped, 0/21 libs)
+    class 1: -2..+47 (clipped in 3/21 libs — race 19 is NOT one: L=-46 -> x=27)
+    class 2: -6..+27 (clipped in 9/21 libs)
+    class 3: -6..+18 (clipped in 20/21 libs; race 19 composes x=-4 exactly as
+    tFLEETROW-1 F3 predicted)
+    Top edge: class 2 tops down to y=42, class 3 down to y=41 — ABOVE the
+    band top 47 — so the y-clip bites too (up to 6 px trimmed at the top for
+    the worst libs); class 0/1 tops (60/46 min) are at/below the band top.
+    The user's F2 screenshot witness (Large + Enormous flush at guest x 8.2,
+    straight vertical cut) is the x-clip at x=8 on race-19-class rows.
+
+F3c PORT CHANGE: ui.cpp fleet draw site sets SDL_RenderSetClipRect to
+    fleetRowArtClip(row) (new pure helper in ui/fleetlist.h, constants
+    kFleetArtClipX0/X1/Top0/Bottom0 = 8/603/47/152 from the banked t434b dest
+    struct MEM_ARTSSHIPS#1_002E8974.BIN, per-row y shift = kFleetRowPitch)
+    around the blitShape, then clears it. Origin math UNCHANGED (anchor 73 +
+    record L/T — F2's explicit instruction: no clamp/shift/recentre).
+    Pin tests/test_fleetrowclip_tfleetrow2clip.cpp: law values, per-row
+    tiling, the 21-lib bite census recomputed from the vendor libs, a
+    software-renderer PIXEL test (smship19 class 3 at the composed origin:
+    zero ink left of x=8, ink AT x=8, ink stops at the band bottom), and a
+    source pin on the draw site.
+
+F3d VERIFICATION (this iteration): pins rewrite/tests/test_fleetrowclip_
+    tfleetrow2clip.cpp x4 — P1 rect law + tiling + window bounds; P2 the
+    21-lib bite census recomputed in-test (0/3/9/20 exactly as
+    scripts/tFLEETROW2_clipbite.py prints); P3 a SOFTWARE-RENDERER PIXEL TEST
+    (SDL_CreateSoftwareRenderer over a 640x480 surface — the first pixel test
+    in the suite): smship19 class 3 at the composed origin x=-4 through the
+    row clip => zero ink at x<8 across the band, ink AT x=8 (the user's flush
+    cut), nothing above y47/below y152, right edge <=140; plus a NON-VACUITY
+    check that the class-3 record really carries ink in the source columns
+    that would land at x<8 (decode-twice written-mask, same law as
+    blitShape) — without it the left-edge check could pass vacuously. P3
+    checks ABSOLUTE expected bounds (8/47/603/152 literals), NOT values read
+    back from fleetRowArtClip: M1 (widen the helper) initially SURVIVED a
+    self-referential P3 and only died once the expected band was hardcoded —
+    a pixel test that asks the helper where the clip is proves nothing.
+    P4 source pin on the draw site (set before blit / clear after; forward
+    find, since M4 showed `npos > clip` via rfind passes vacuously when the
+    set-call is deleted). Mutation battery scripts/tFLEETROW2CLIP_mutate.sh
+    5/5 CAUGHT after both fixes: M1 widened clip (pixel test + P1), M2
+    half-open height (P1 tiling), M3 x0=0 (P1+P3), M4 draw site drops the
+    clip (P4), M5 clamped origin instead of clip — the F2-forbidden fix
+    shape (P4 + the tFLEETROW-1 origin pin). Suite 926/0 (922 + 4).
+    SDL software-renderer clip semantics VERIFIED first with a scratch probe
+    (clip {8,20,40,10} over a full-surface fill paints x 8..47 y 20..29 —
+    inclusive extent, matching the vendor walk's inclusive bounds).
+
+STATUS: PORTED + PINNED. R1b (the class-2/3 origin/clip residue of
+tORBIT-CELL-C R1) is CLOSED: the origin law was tFLEETROW-1 (anchor + record
+L/T, unchanged here), the CLIP law is F1+F2+F3, and the port now matches both.
+Remaining named residue: the per-row y-shift (47+106i) is INFERRED (pitch ==
+inclusive band height, one live row-0 witness); the x-clip half of the law is
+directly user-witnessed on two hull classes.

@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -98,6 +99,41 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2FOCAL-2 2026-12-11 (THE MEASURED CAMERA TRIPLE TESTED AGAINST THE
+GRID CAPTURE: FIT KEPT, THE DISAGREEMENT IS THE PRINCIPAL POINT, NOT THE TILT
+OR FOCAL — offline, no capture; docs/re/_wip_tSYS2FOCAL2.md F1-F5; scripts/
+tSYS2FOCAL2_joint.py + tSYS2FOCAL2_diag.py modes A-D):
+F1 BASELINE REPRODUCES: F9 fit scores F1 0.8121 on the t338 grid mask (recorded
+0.8123); a free-5 hill-climb from F9 reaches only 0.8130 — F9 SITS AT THE
+METRIC'S OPTIMUM. F2 THE ASSIGNMENT'S NAIVE RECORD-DERIVED GAUGE SCORES 0.4208
+AND ITS DERIVATION HAD AN ALGEBRA ERROR: the tilted-pinhole row law gives
+B = f*h/cos^2(t), not f*h/cos(t) (the assignment's B=15808.0 is the value
+implied by s0 = cos t/h); and its D=38.28 was F9's standoff computed AT THE 30-
+DEG ASSUMPTION — at the measured tilt the fit implies D = 42.03 (D is a SCENE
+parameter the camera record does not pin). F3 DECOMPOSITION (f,tilt,p pinned ->
+h,D,R free): best F1 0.7522 (h=19.4980 D=41.9997 R=13.986, ladder 24/27);
+freeing p too: 0.8048 at p=237.491 (ladder 26/27); both BELOW the fit's 0.8121
+-> per the assignment's rule the FIT IS KEPT, fieldProject UNCHANGED, sun-lift
+re-solve SKIPPED (its gate was the port). F4 THE BINDING DISCREPANCY IS THE
+PRINCIPAL POINT: fit-implied tilt asin((239-H)/(B*s0)) = 18.518 deg vs measured
+atan(1/3) 18.4349 (0.083 deg — the tilt was never the problem; B*s0*cos t =
+727.383 vs focal 726.295, 0.150%); but the DRAWN GRID is anchored at column 238
+(blue-run midpoints median 238.0 over 145 rows; spine column 238 = 121 blue px,
+most of any column; cx 238->236 alone: F1 0.8121->0.6714) and row ~237.4-237.6
+(+-(0.5) px on H alone drops F1 to 0.40/0.20), while 0x53374's centre-adds give
+(236,239) — and _wip_tSYSSCR2 measured the GRID IS NOT DRAWN VIA 0x53374 (no
+call in FUN_000284bc's grid loop), so the grid has its own origin path: NAMED
+SEAM FOCAL-3 (find the grid drawer's origin adds; if they are (238,~237.4) the
+whole gap is explained and the record gauge can port without the F1 loss).
+F5 PINNED regardless: test_focalpin_tsys2focal2.cpp — bg_gauge_is_the_measured_
+triple (every systemBackground dot re-derived bit-exact from the record triple;
+MUTATION-VERIFIED: focal 726.2952271 -> 766.7293 breaks it, 21 failed, restored
+0) + focal_identity_object_gauge_vs_record (B*s0*cos t vs the measured focal to
+0.2%; fit-implied tilt within 0.15 deg of atan(1/3); the fitted H/B/DC/s0
+themselves pinned). Suite 907/0. OQ-SYSSCR BG-2 residue paragraph updated; no
+OQ closed (strict-close: the honest negative is the result, seam FOCAL-3 open).
 
 LANDED tSYS2FOCAL-1 2026-12-11 (SEAM BG-2 CLOSED AT MEASUREMENT + PORTED —
 THE VENDOR FOCAL IS A SHIPPED 35-DEGREE-FOV CONSTANT = float32(229/tan(17.5deg));

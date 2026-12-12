@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-12T07:05
+updated: 2026-12-12T15:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,19 +237,28 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tFLEETROW-2-CLIP (user-witnessed defect, law CLOSED) — clip the fleet-row
-ship art to the row band. docs/re/_wip_tFLEETROW2.md F1+F2: the vendor clips
-each row's ship blit to rect x0=8, y0=47+106*row, x1=603 (F1 from the banked
-dest struct + blit prologue 0x5caac; F2 INDEPENDENTLY confirmed by user
-screenshots of Large + Enormous hulls, scratchpad/tFLEETROW-{Large,Enormous}-
-Shot-B.png: class-1 art starts at guest x 31..45 unclipped, Large/Enormous both
-flush at x 8.2 with a straight vertical cut = clip signature, zero art pixels
-left of the frame). FIX: draw at the COMPOSED origin (anchor 73 + record signed
-LEFT/TOP) and SDL_RenderSetClipRect to the row band so class-2/3 overhang TRIMS
-at x=8 — do NOT clamp/shift/recentre the origin (that mis-positions every
-class). The fleet draw site ui.cpp ~4633 currently sets NO clip rect. Add a
-regression test: a class-3 row's drawn ink must not extend left of x=8 and must
-start exactly there.
+NEXT tFLEETROW-2-WITNESS (live end-to-end witness of the fleet-row clip fix
++ the one named residue) — rebuild the fleet-window witness by DRIVING the
+player's own build clicks, per the W1 plan in docs/re/_wip_tFLEETROW2.md
+(the old scripts/t407_fleetlist_witness.sh died with tHUMANBUILD-1: a passive
+bot never queues; tests/human_clicks.h is the click-path precedent,
+tPLACE1_witness.sh the template). Steps: RESUME -> research clicks (t408
+advertised-centre law) until tech 0 (Orbital Structures) and tech 1
+(Interplanetary) are owned -> planet view -> PLBUILD -> read "ui planlist
+opts" for the row ids -> order Shipyard (item 22) then Ship (item 23) ->
+NEXTTURN pump to "build complete ... item 23" -> open the Ships rail (553,184)
+-> screenshot. PASS: "ui fleet select row" + a screenshot whose class-3 row
+art is trimmed flush at guest x=8 with zero ink left of the frame (the port
+now clips; compare against scratchpad/tFLEETROW-Enormous-Shot-B.png from the
+ORIGINAL — same flush edge expected). ORDERING RATIONALE: the clip law and the
+port fix are CLOSED/pinned this iteration (tFLEETROW-2-CLIP LANDED below);
+this is the live confirmation the loop's own witness standard asks for, it is
+the only non-BLOCKED queue item left, and it exercises the rebuilt player-
+build click path that every future fleet-side witness needs. If the port shot
+matches the vendor flush edge, the row is fully closed; the ONLY residue that
+would remain is the vendor's per-row y-shift (47+106i, INFERRED from pitch ==
+inclusive band height with one live row-0 witness — needs a VENDOR capture
+with 2+ rows, R1 rig, and is not a port defect).
 
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -294,7 +303,8 @@ and the ledger row, git history holds the old prose): tSYS2LANES-10
 tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 (_wip_tSYS2FOCAL*.md), tSYSVIEWBANK-1 (_wip_tSYSVIEWBANK1.md), tSYS2LANES-11
 (_wip_tSYS2LANES11.md), tSYS2-SHIPART (_wip_tSYS2SHIPART.md), tFLEETROW-1
-(_wip_tFLEETROW1.md), plus every older task in docs/LANDED-ARCHIVE.md.
+(_wip_tFLEETROW1.md), tFLEETROW-2-CLIP (_wip_tFLEETROW2.md F1-F3), plus every
+older task in docs/LANDED-ARCHIVE.md.
 
 
 ---
@@ -376,6 +386,64 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFLEETROW-2-CLIP 2026-12-12 (THE FLEET ROW'S SHIP ART IS CLIPPED TO
+ITS 596x106 BAND; THE t434b "MYSTERY" DEST STRUCT WAS THE CLIP RECT — THE
+USER'S OWN SCREENSHOTS OF THE ORIGINAL CONFIRMED IT INDEPENDENTLY; OQ-PLNSCR
+RESIDUE R1b CLOSED AT MEASUREMENT + PORTED).
+docs/re/_wip_tFLEETROW2.md F1/F2/F3; scripts/tFLEETROW2_clipbite.py,
+scripts/tFLEETROW2CLIP_mutate.sh (5/5 CAUGHT), pins
+rewrite/tests/test_fleetrowclip_tfleetrow2clip.cpp x4; suite 926/0.
+THE LAW. The t434b live-stop dump MEM_ARTSSHIPS#1_002E8974.BIN (24 bytes,
+re-read verbatim this iteration: [pixptr 0x28a4f8, 8, 47, 603, 152, 625]) is
+FUN_0005caac's CLIP RECT, not dimensions: the prologue (5caac.c:33-49) reads
+[1]/[2] as x0/y0 (clamped >=0) and [3]/[4] as x1/y1 (clamped to the surface
+dims; the empty-intersection return -2 is a RECT test), and the row walk
+stops at clipY1 (5caac.c:105) -> INCLUSIVE bounds: band 8..603 x 47..152 =
+596 x 106 px, height == the t253-measured row pitch kFleetRowPitch EXACTLY,
+so row bands tile with no seam; row i clips to y [47+106i,152+106i] (the
+per-row shift is INFERRED from pitch == inclusive height; the one live
+witness is row 0 — named residue, not a port defect). SECOND INDEPENDENT
+WITNESS (the user's own screenshots of the ORIGINAL game, day-1254 save,
+scratchpad/tFLEETROW-{Large,Enormous}-Shot-B/C.png, measured
+work/r1/fleetrow_verdict.py): Large + Enormous hulls sit FLUSH at guest
+x 8.2 with a straight vertical cut down the full art height (a silhouette
+narrows; a constant edge is a clip signature), zero art px left of the frame
+inner edge (calibrated 7.5 from the pale band end / scale 1.4625 vs
+windows.txt FLEETWND X0 7), class-1 rows start 31..45 unclipped. Two routes,
+agree to a pixel. BITE TABLE (scripts/tFLEETROW2_clipbite.py, all 21 smship
+libs, composed origin = anchor 73 + record L): x-clipped at 8 in class 0:0/21,
+1:3/21, 2:9/21, 3:20/21 libs (race 19: class 2 at x=7, class 3 at x=-4 — the
+tFLEETROW-1 prediction); y-clipped at 47 in 0/1/2/5 of 21 (worst tops y 41).
+THE PORT FIX: ui.cpp fleet draw site wraps the row blit in
+SDL_RenderSetClipRect(fleetRowArtClip(row)) — fleetlist.h kFleetArtClip
+X0/X1/Y0/Y1 = 8/603/47/152 + fleetRowArtClip(row) (SDL rect (x,y,w,h) with
+inclusive extent: 596x106) — origin math UNCHANGED (anchor 73 + record L/T;
+clamping/shifting the origin is the fix shape F2 forbids, mutation M5 pins it
+dead). SDL software-renderer clip semantics verified INCLUSIVE by a scratch
+probe first (clip {8,20,40,10} paints x 8..47 y 20..29) — the vendor walk and
+SDL agree, so the port clip is the vendor band verbatim.
+THE PIXEL TEST (first in the suite): SDL_CreateSoftwareRenderer over a
+640x480 surface, smship19 class 3 blitted at the composed origin x=-4 through
+the row clip -> zero ink x<8 across the band, ink AT x=8 (the user's flush
+cut), nothing above y47/below y152, right edge <=140; plus a NON-VACUITY
+check that the class-3 record really carries ink in the source columns that
+land at x<8 (decode-twice written mask, same law as blitShape). LESSON BANKED
+(F3d): the first P3 read its expected band BACK FROM fleetRowArtClip and
+mutant M1 (widen the helper to the full window) SURVIVED; the pixel test only
+bites when the expected bounds are absolute literals the helper cannot move.
+Second lesson: source pins must FORWARD-search (M4 survived an `npos > clip`
+rfind comparison when the set-call was deleted — npos compares greater).
+LEDGER: OQ-PLNSCR residue R1b CLOSED (the "resolve by capture" instruction
+was satisfied WITHOUT a rig — the banked struct + prologue + user screenshots
+were already in hand). The t407 witness-rebuild goal survives as
+tFLEETROW-2-WITNESS (next action) — the live port-side confirmation + the
+player-build click path, not the law.
 
 LANDED tFLEETROW-1 2026-12-12 (THE FLEET-WINDOW ROW ART INDEX IS THE HULL
 CLASS, AND ITS ORIGIN IS ANCHOR + THE RECORD'S OWN SIGNED BBOX — THE
@@ -820,39 +888,4 @@ and the STAR PASS only. NEXT: tSYS2FOCAL-4 ports the lattice (the port's
 -13..13 fit-gauge grid is now the known-worse model). OQ-SYSSCR row annotated;
 row stays OPEN (no OQ closed — strict-close: the seam answer is recorded, the
 port change is not yet made).
-
-
-LANDED tSYS2FOCAL-2 2026-12-11 (THE MEASURED CAMERA TRIPLE TESTED AGAINST THE
-GRID CAPTURE: FIT KEPT, THE DISAGREEMENT IS THE PRINCIPAL POINT, NOT THE TILT
-OR FOCAL — offline, no capture; docs/re/_wip_tSYS2FOCAL2.md F1-F5; scripts/
-tSYS2FOCAL2_joint.py + tSYS2FOCAL2_diag.py modes A-D):
-F1 BASELINE REPRODUCES: F9 fit scores F1 0.8121 on the t338 grid mask (recorded
-0.8123); a free-5 hill-climb from F9 reaches only 0.8130 — F9 SITS AT THE
-METRIC'S OPTIMUM. F2 THE ASSIGNMENT'S NAIVE RECORD-DERIVED GAUGE SCORES 0.4208
-AND ITS DERIVATION HAD AN ALGEBRA ERROR: the tilted-pinhole row law gives
-B = f*h/cos^2(t), not f*h/cos(t) (the assignment's B=15808.0 is the value
-implied by s0 = cos t/h); and its D=38.28 was F9's standoff computed AT THE 30-
-DEG ASSUMPTION — at the measured tilt the fit implies D = 42.03 (D is a SCENE
-parameter the camera record does not pin). F3 DECOMPOSITION (f,tilt,p pinned ->
-h,D,R free): best F1 0.7522 (h=19.4980 D=41.9997 R=13.986, ladder 24/27);
-freeing p too: 0.8048 at p=237.491 (ladder 26/27); both BELOW the fit's 0.8121
--> per the assignment's rule the FIT IS KEPT, fieldProject UNCHANGED, sun-lift
-re-solve SKIPPED (its gate was the port). F4 THE BINDING DISCREPANCY IS THE
-PRINCIPAL POINT: fit-implied tilt asin((239-H)/(B*s0)) = 18.518 deg vs measured
-atan(1/3) 18.4349 (0.083 deg — the tilt was never the problem; B*s0*cos t =
-727.383 vs focal 726.295, 0.150%); but the DRAWN GRID is anchored at column 238
-(blue-run midpoints median 238.0 over 145 rows; spine column 238 = 121 blue px,
-most of any column; cx 238->236 alone: F1 0.8121->0.6714) and row ~237.4-237.6
-(+-(0.5) px on H alone drops F1 to 0.40/0.20), while 0x53374's centre-adds give
-(236,239) — and _wip_tSYSSCR2 measured the GRID IS NOT DRAWN VIA 0x53374 (no
-call in FUN_000284bc's grid loop), so the grid has its own origin path: NAMED
-SEAM FOCAL-3 (find the grid drawer's origin adds; if they are (238,~237.4) the
-whole gap is explained and the record gauge can port without the F1 loss).
-F5 PINNED regardless: test_focalpin_tsys2focal2.cpp — bg_gauge_is_the_measured_
-triple (every systemBackground dot re-derived bit-exact from the record triple;
-MUTATION-VERIFIED: focal 726.2952271 -> 766.7293 breaks it, 21 failed, restored
-0) + focal_identity_object_gauge_vs_record (B*s0*cos t vs the measured focal to
-0.2%; fit-implied tilt within 0.15 deg of atan(1/3); the fitted H/B/DC/s0
-themselves pinned). Suite 907/0. OQ-SYSSCR BG-2 residue paragraph updated; no
-OQ closed (strict-close: the honest negative is the result, seam FOCAL-3 open).
 
