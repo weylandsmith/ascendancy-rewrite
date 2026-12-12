@@ -4628,12 +4628,28 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // could hold fewer. Every vendor smship lib holds exactly
                     // 4 (tFLEETROW-1 F0, 21/21), so this only ever bites a
                     // damaged/missing file — degrade to no art, never OOB.
+                    //
+                    // tFLEETROW-2-CLIP: the vendor's blit takes its CLIP RECT
+                    // from the dest struct (8,47)-(603,152) for row 0 —
+                    // 5caac.c:33-49 clamps those four words and the row walk
+                    // stops at clipY1; user screenshots of the original show
+                    // Large/Enormous hulls cut flush at the frame's inner edge
+                    // (docs/re/_wip_tFLEETROW2.md F1/F2). The composed origin
+                    // puts class-2 art at x 7 and class-3 at x -4, so WITHOUT
+                    // this clip the port painted over the window chrome — the
+                    // defect. Origin math is UNCHANGED (no clamp/shift).
+                    const Rect artClip = fleetRowArtClip(int(i));
+                    SDL_Rect sdlClip{artClip.x0, artClip.y0,
+                                     artClip.x1 - artClip.x0 + 1,
+                                     artClip.y1 - artClip.y0 + 1};
+                    SDL_RenderSetClipRect(ren, &sdlClip);
                     if (rowRec < smshipLib.count()) {
                         const auto& rowRecInfo = smshipLib.record(rowRec);
                         blitShape(ren, smshipLib, rowRec,
                                   kFleetArtAnchorX + rowRecInfo.left,
                                   y + kFleetArtAnchorDy + rowRecInfo.top);
                     }
+                    SDL_RenderSetClipRect(ren, nullptr);
                     // NAME column at x159 (MEASURED); LOCATION at x389
                     // (MEASURED) — the #146 lane string, ETA default 1
                     // (the port's transit resolves at the next boundary).

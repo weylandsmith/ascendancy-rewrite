@@ -207,6 +207,39 @@ inline int fleetRowArtRecord(int hullClass) {
     return hullClass < 0 ? 0 : (hullClass > 3 ? 3 : hullClass);
 }
 
+// tFLEETROW-2-CLIP ROW-ART CLIP RECT [MEASURED + user-witnessed; law
+// docs/re/_wip_tFLEETROW2.md F1/F2/F3]. The t434b live stop dumped the blit's
+// dest struct verbatim (work/r1/dbg-t434b2-a1-20261120-034958/
+// MEM_ARTSSHIPS#1_002E8974.BIN, 6 int32s:
+// [pixptr, 8, 47, 603, 152, 625]); FUN_0005caac's prologue
+// (work/combat_decomp/5caac.c:33-49) reads params [1]/[2] as CLIP x0/y0
+// (clamped >=0) and [3]/[4] as x1/y1 (clamped to the surface dims), and the
+// row walk stops at `clipY1 < rowY` (5caac.c:105) — INCLUSIVE bounds, so the
+// band is 8..603 x 47..152 == 596x106 px, height EXACTLY the t253-measured
+// row pitch kFleetRowPitch (bands tile with no seam). Row i therefore clips
+// to y [47+106i, 152+106i] (per-row shift INFERRED from pitch == height; the
+// one live witness is row 0). Independently CONFIRMED by user screenshots of
+// the original game (Large + Enormous hulls flush at guest x 8.2 with a
+// straight vertical cut at the frame's inner edge x=7.5; zero art pixels
+// left of the frame) — F2. The composed origin (anchor 73 + record L/T) puts
+// class-2 art at x 7 and class-3 at x -4 (race 19), so the vendor TRIMS the
+// overhang at x=8; the port must do the same (do NOT clamp/shift the origin —
+// that mis-positions every class). Bite census over all 21 smship libs:
+// scripts/tFLEETROW2_clipbite.py (class 0 clipped in 0/21, class 1 in 3/21,
+// class 2 in 9/21, class 3 in 20/21; top edge clipped down to y 41 < 47 in
+// the worst class-3 libs).
+inline constexpr int kFleetArtClipX0 = 8;     // dest_struct[+4]
+inline constexpr int kFleetArtClipY0 = 47;    // dest_struct[+8]
+inline constexpr int kFleetArtClipX1 = 603;   // dest_struct[+12]
+inline constexpr int kFleetArtClipY1 = 152;   // dest_struct[+16] (row 0)
+// Inclusive-rect helper; SDL takes (x,y,w,h) with an inclusive extent, so
+// w = X1-X0+1 = 596, h = Y1-Y0+1 = 106 == kFleetRowPitch.
+inline Rect fleetRowArtClip(int row) {
+    const int dy = row * kFleetRowPitch;
+    return Rect{kFleetArtClipX0, kFleetArtClipY0 + dy, kFleetArtClipX1,
+                kFleetArtClipY1 + dy};
+}
+
 enum class FleetHit { None, ArrowUp, ArrowDown, Row };
 struct FleetHitResult {
     FleetHit kind = FleetHit::None;

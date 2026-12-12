@@ -5,6 +5,9 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-12
+- Large and Enormous ships on the Ships screen no longer spill over the
+  window's left frame: each row's ship art is trimmed at the row band's edges,
+  exactly as the original cuts it.
 - A project you ordered now occupies the cell you picked from the moment you
   order it: the planet view shows the ship hull in its orbit slot while the
   ship is still being built, clicking the cell names the queued project and
