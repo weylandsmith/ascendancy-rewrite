@@ -218,3 +218,30 @@ W6c CONSEQUENCE (supersedes the W5 sketch): the port's pre-press suppression
     (msg 0 / the ABILBUTTON msg-50-param1-0 full-rect dismiss); press Use
     while READY -> msg-50-param1-1 fire path (tRES23, unchanged); the
     collapse RESETS on every open (0x37b14 rebuilds children).
+
+## W7 USER WITNESS OF THE READY STATE CORROBORATES W6b (2026-12-12)
+
+The user supplied `scratchpad/Chamachies-special-ability-ready.png` (ability
+READY) alongside the earlier charging capture. Measured from the bar crop
+(`work/r1/bar_Chamachies-special-ability-ready.png`, cropped to the ABILITYWIN
+guest box 60,100-395,355):
+
+  READY bar    = TWO labels: `Use Ability` (left of centre) + `Cancel` (right).
+  CHARGING bar = ONE label: `OK`, centred, bar spanning the dialog width.
+
+W6b predicted exactly this ready-state pair from the disassembly alone (block
+titles on both children when no collapse has run), so the ready-state capture
+UPGRADES W6b's button-count claim from inferred to observed.
+
+STILL OPEN, and the USER can settle it directly: was the charging capture taken
+immediately on OPENING the ability screen, or AFTER pressing `Use Ability`?
+(The user took it to show the original does NOT expose a Use button while
+charging, which suggests open-state, but the capture sequence must be
+confirmed, not assumed.)
+  * if taken after the press -> W6b stands as written (open shows both faces,
+    the press collapses to OK);
+  * if taken on OPEN -> the opener DOES collapse: W4/W6b's "opener never
+    queries readiness" inference is refuted by the witness (some open path must
+    send msg 1 or run the same hide+relabel), and the port law is simply
+    "charging => one centred OK face, always".
+The port must not guess this; ask before implementing the open-state behaviour.
