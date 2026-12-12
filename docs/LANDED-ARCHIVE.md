@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -96,6 +97,59 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2FOCAL-1 2026-12-11 (SEAM BG-2 CLOSED AT MEASUREMENT + PORTED —
+THE VENDOR FOCAL IS A SHIPPED 35-DEGREE-FOV CONSTANT = float32(229/tan(17.5deg));
+THE CAMERA TILT IS atan(1/3) = 18.4349 deg, NOT 30; THE PORT'S B*s0 = 766.73 IS
+f/cos(tilt), NOT THE FOCAL — offline static + save reads, no capture; docs/re/
+_wip_tSYS2FOCAL1.md F1-F9, scripts/tSYS2FOCAL1_cob.py + _win.py + _pitch.py):
+F1 THE FOCAL IS A CONSTRUCTION, NOT A FIT: [win+0x4e6e] = 726.2952270507812 =
+bits 0x443592e5 = EXACTLY float32(229/tan(35.0deg/2)); the float immediately
+BEFORE it in the vendor record is 35.0 (the FOV), then 1.0 (aspect), 100000.0;
+229 = half the BatModeWnd width (the window's own head words rect 7,7,465,472
+read out of the saves: 465-7 = 458 = 2*229). F4 THE WRITER IS THE RECORD COPY:
+14 copies in ascend02.cob, TWO PER TSV BLOB in all seven (battle/beginnew/
+galactic/planet/ship/species/tutintro — beginnew and tutintro share offsets,
+tutintro is a copy), ALL FOURTEEN the same value — the assignment's
+per-resolution/per-view-class hypothesis is an honest NEGATIVE, no zoom-law
+exists; the save's window block holds the record's float lattice at the SAME
+relative offsets (rotation pair 0.948683/-0.316228 = (3,1)/sqrt(10) at
+win+0x4e56..6a, FOV 35.0 at +0x4e6a, focal, 1.0, 1e5), which is why no
+'mov [reg+0x4e6e]' literal exists anywhere (12 refs, all reads) — BG-2's
+"no writer, live-save-only" premise is dead twice over. F7 THE PROJECTOR
+0x53374 DECODED VERBATIM: out = round(f*coord/depth + 0.5) + centre, ONE f for
+both axes, centre = sar16[win+0x4f20/0x4f22] = (229,232) = the RECT CENTRE ->
+screen principal point (236,239); both passes (bg 0x1e947, object 0x1e283) push
+the same focal and the same centres; the 16.16 pair is a PIXEL CENTRE, which
+independently confirms tSYSVIEWBANK-1 F7's retraction of the yaw/elev reading
+(232.0035 is a row, not an angle). F8 THE TILT: the window's own camera vector
+[win+0x4f02/06/0a] = (0, 0.3162277, 0.9486833), |v| = 1.0000000, atan2 =
+18.434948 deg = atan(1/3) EXACTLY (and 0x1cc62 computes the middle component as
+focal x float32(1/3) — the save's +0x4ee2/+0x4ee6 ratio is 0.33333332); the
+[win+0x4e7a] triple is the same 1:3 direction at the zoom length (|v| = 7048.6
+vs zoom [win+0x4f16] = 7051.63 — zoom moves the CAMERA, corroborating F11).
+F9 THE ANSWER: hypothesis (b) plus a third term — the port's f = B*s0 = 766.7293
+is f/cos(tilt) (726.2952 x 1.0059 = 766.73, 0.15%) AND the port's tilt was
+wrong; the plane row law y = H + B/(DC+Y) is TILT-INDEPENDENT (the -C and
++h*tan t terms cancel at z=0), so the tSYSSCR-2 grid fit never constrained the
+tilt and the error hid in kSunLiftCells (5.4 -> 5.601 re-solves the same sun
+row 237.4). DECISIVE CROSS-CHECK (independent of the record): the measured
+triple puts the horizon at 239 - 726.2952*tan(atan(1/3)) = -3.10 vs the
+capture-fitted H = -4.50 (_wip_tSYSSCR2 F9, 27/27 ladder rows) — 1.4 px, where
+the old triple hit -4.5 only by CONSTRUCTION (Hc was DEFINED as H + f*tan30).
+PORTED: systemBackground + systemNebulae use the measured triple (focal
+726.2952271, principal point rect-origin+(229,232), sin/cos 1/sqrt(10),
+3/sqrt(10)); pins bgstars_law/cull_law_tsys2bg + nebring_elevation_band
+updated to the measured tilt/band (rows 7..472 -> elevations -0.72..-36.22,
+all nine ring records still inside), nebring goldens re-anchored rec6
+(44,83)->(64,68) rec7 (238,201)->(236,168) — the x-shift 238->236 IS the
+measured principal column; suite 905/0, gate green. THE OBJECT PASS
+(fieldProject, the F9 fit H/B/DC/R/s0) IS UNTOUCHED — reconciling it with the
+measured record is tSYS2FOCAL-2 (the F9 fit remains its authority until re-
+scored); the object path's own gauge, the sun-lift re-solve (5.4 -> 5.601 at
+the measured tilt, witness-pinned +-2 px), and the per-planet field-position
+law remain open on OQ-SYSSCR.
 
 LANDED tSYSVIEWBANK-1 2026-12-11 (THE SYSTEM-VIEW WINDOW OBJECT IS IN EVERY
 SAVE — F14'S ABSENCE CLAIM WAS A SCAN BUG; THE VENDOR FOCAL IS MEASURED AND IS

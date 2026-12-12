@@ -4607,12 +4607,33 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     const bool sel = fleetScroll + int(i) == fleetSel;
                     const SDL_Color ink =
                         palInk(fleetRowPalIndex(sel, raceByte));
-                    // t434b ROW ART [MEASURED]: smship<species> record 1 at
-                    // origin (27, rowTop+19) — E6-law origin reproduces the
-                    // t253 sprite bbox top-left exactly (fleetlist.h law
-                    // block; gizmo-icon rows stay a named seam).
-                    blitShape(ren, smshipLib, kFleetArtRecord, kFleetArtX,
-                              y + kFleetArtDy);
+                    // t434b/tFLEETROW-1 ROW ART [MEASURED]: the record index
+                    // pushed by the vendor is BYTE3 of the ship record's
+                    // design pointer == the HULL CLASS (fn 0x50d12
+                    // 0x50d3b/0x50d43 `mov edx,[esi+0xa7]; sar edx,0x18;
+                    // push edx`), so a class-2 ship draws record 2 and a
+                    // class-3 ship record 3 — NOT the fixed class-1 record the
+                    // port used to draw for every row (tORBIT-CELL-C C3: the
+                    // human's records span classes 1/2/3, 5643/627/5445 of
+                    // 11815, so 6072 rows drew the wrong hull). The origin is
+                    // the ANCHOR plus the record's own signed bbox corner
+                    // (0x5caac composes arg + struct + rec.L/T), which is why
+                    // the class-1 witness 27/rowTop+19 must NOT be reused for
+                    // other classes — see the fleetlist.h law block. Lib = the
+                    // viewer's own race lib (slot 0x895c2, no owner keying).
+                    const int rowRec = fleetRowArtRecord(sh.hullClass);
+                    // record() is unchecked (records_[i]): a refused lib load
+                    // (ui.cpp ~:376 prints and degrades) holds ZERO records,
+                    // and the class clamp tops out at 3 while a truncated lib
+                    // could hold fewer. Every vendor smship lib holds exactly
+                    // 4 (tFLEETROW-1 F0, 21/21), so this only ever bites a
+                    // damaged/missing file — degrade to no art, never OOB.
+                    if (rowRec < smshipLib.count()) {
+                        const auto& rowRecInfo = smshipLib.record(rowRec);
+                        blitShape(ren, smshipLib, rowRec,
+                                  kFleetArtAnchorX + rowRecInfo.left,
+                                  y + kFleetArtAnchorDy + rowRecInfo.top);
+                    }
                     // NAME column at x159 (MEASURED); LOCATION at x389
                     // (MEASURED) — the #146 lane string, ETA default 1
                     // (the port's transit resolves at the next boundary).

@@ -187,6 +187,7 @@ add_executable(run_tests
   tests/test_planetfield_t428d.cpp
   tests/test_fleetlist_t407.cpp
   tests/test_fleetlist_t434.cpp
+  tests/test_fleetrowart_tfleetrow1.cpp
   tests/test_researchview_t408.cpp
   tests/test_research3d_t419.cpp
   tests/test_researchhit_trsb1.cpp

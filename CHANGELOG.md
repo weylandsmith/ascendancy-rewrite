@@ -16,6 +16,12 @@ evidence behind each change (cited addresses, measurements, pin tests).
   ship an AI race builds is a Medium hull, so its orbital and fleet art uses
   the medium hull record; the rewrite was drawing the player's largest hull
   for them. Your own ships are unchanged (they keep the hull you design).
+- The Ships screen now draws each row's ship at its own hull size. Every row
+  used to paint the same medium-hull picture at the same spot; now a Large or
+  Enormous hull draws its own, larger art, positioned the way the original
+  positions it (each hull picture carries its own offset from the row's art
+  anchor, so bigger hulls grow outward instead of piling up at the same
+  corner).
 
 ## 2026-12-11
 - Abandoning an orbital ship slot now gets rid of the ship in THAT slot. On a

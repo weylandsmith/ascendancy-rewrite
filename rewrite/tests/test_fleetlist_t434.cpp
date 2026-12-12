@@ -61,7 +61,10 @@ TEST(fleetlist_row_art_origin_t434b) {
     CHECK(arg_y + s_h + hot_y == au::kFleetRowsTop + au::kFleetArtDy);  // 71
     // Selector domain: smship libs hold N=4 records [measured headers];
     // the witnessed class selector was 1 (record @ payload+0x49f).
-    CHECK(au::kFleetArtRecord >= 0 && au::kFleetArtRecord < 4);
+    // tFLEETROW-1: the fixed constant is GONE — the record index is the
+    // row's hull class (fn 0x50d12 0x50d3b/0x50d43); the witnessed value 1
+    // is what fleetRowArtRecord yields for a class-1 row.
+    CHECK(au::fleetRowArtRecord(1) >= 0 && au::fleetRowArtRecord(1) < 4);
 }
 
 }  // namespace

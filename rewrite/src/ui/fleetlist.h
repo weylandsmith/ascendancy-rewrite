@@ -159,17 +159,53 @@ inline constexpr int fleetRowPalIndex(bool selected, int raceColourByte) {
 // live witness value 1 -> dir entry p2+8+8*1 -> record @+0x49f, dims (49,15)
 // @rec+0x10, hotspot i32x2 (-46,-26) @rec+8/+0xc.
 // ORIGIN LAW (E6, work/combat_decomp/5caac.c:58-64, live numbers):
-//   x = arg_x(0x41=65) + dest_struct[+4](8) + s32[rec+8](-46) = 27
-//   y = arg_y(0x32=50) + dest_struct[+8](47) + s32[rec+0xc](-26) = 71
-// == the t253 MEASURED sprite bbox top-left (x27, row0). Row-relative:
-// (27, rowTop+19). SEAMS (labelled, not claimed): (a) the port has no
-// per-ship class field (t256c boundary) — record selector DEFAULTS to the
-// witnessed 1; (b) the t253 art column extends y71..112, so the vendor
-// paints MORE than this one record (gizmo-icon rows, t434 F2(iii), NOT
-// ported) — the port draws the one MEASURED record, never invented art.
-inline constexpr int kFleetArtX = 27;      // MEASURED origin x
-inline constexpr int kFleetArtDy = 19;     // MEASURED: rowTop 52 -> y 71
-inline constexpr int kFleetArtRecord = 1;  // witnessed sel (port default)
+//   x = arg_x(0x41=65) + dest_struct[+4](8) + s32[rec+8]   (the record's L)
+//   y = arg_y(0x32=50) + dest_struct[+8](47) + s32[rec+0xc] (the record's T)
+// The two terms the caller supplies are therefore a FIXED ANCHOR
+// (65+8, 50+47) and the PER-RECORD signed bbox corner. tFLEETROW-1
+// (docs/re/_wip_tFLEETROW1.md F2) makes that split explicit, because the
+// constants t434b banked were the ANCHOR PLUS THE CLASS-1 L/T folded
+// together: 65+8+(-46) = 27 and 50+47+(-26) = 71 = rowTop+19. Those are the
+// MEASURED class-1 origin (t253 witness: rows 0/1/2 ink x27..121,
+// y rowTop+19..+60 == the class-1 record's bbox-diff extent 96x42 at the
+// class-1 origin), NOT a law for every class — the per-record L/T differ by
+// hull class in EVERY smship lib (scripts/tFLEETROW1_dims.py, all 21 libs:
+// L -25..-78, T -6..-55), so a per-class record index drawn at the folded
+// 27/19 origin puts every non-class-1 hull at the class-1 top-left.
+inline constexpr int kFleetArtAnchorX = 73;  // 0x41 + dest_struct[+4] (8)
+inline constexpr int kFleetArtAnchorDy = 45;  // 0x32 + dest_struct[+8] (47)
+                                              // - kFleetRowsTop (52)
+// The MEASURED class-1 origin, kept as the derivation witness (anchor +
+// smship19 rec1 L/T): 73 + (-46) = 27, rowTop + 45 + (-26) = rowTop + 19.
+inline constexpr int kFleetArtX = 27;
+inline constexpr int kFleetArtDy = 19;
+
+// tFLEETROW-1 ROW-ART RECORD INDEX LAW [MEASURED — the residue R1 of
+// tORBIT-CELL-C is CLOSED by re-reading the drawer t434/t434b had already
+// located; the STATE.md note "the fleet-window drawer has NOT been located"
+// was stale]. fn 0x50d12 (the FLEET row painter; identity pinned by static
+// #143's only arg-0x8f site at 0x50dc5), art arm 0x50d39..0x50d49:
+//   push 0x32 (y) ; edx = [esi+0xa7] ; push 0x41 (x) ; sar edx,0x18 ;
+//   push edx (RECORD INDEX) ; push payload ; push struct ; call 0x5caac
+// so the record index pushed into the player-race smship lib IS BYTE3 of the
+// ship record's design pointer == the HULL CLASS. (t434 F5's "record 0x41=65
+// cannot exist in a 4-record lib" was an X-coordinate misread, corrected by
+// t434b F4; 0x5caac's decompile confirms param_3 indexes the payload
+// direction table, not a record count.) The same quantity tORBIT-CELL-C C1
+// measured as BYTE[rec+0xaa]: +0xaa == byte3(u32[rec+0xa7]) on 21626/21626
+// live records (docs/re/_wip_tORBITCELLC.md C1), whose observed domain is
+// {1,2,3} with AI records 9811/9811 class 1 and human records spanning
+// 1/2/3 (5643/627/5445). The lib is the VIEWER's own race lib for every row
+// (slot global WORD ds:0x895c2, no owner index — the fleet window is a
+// per-race list, census fn 0x40ec0 takes the race byte; payload content
+// byte-identical to smship19.shp, t434b F6), so unlike the orbital arm
+// (0x3c936 WORD[ds:0x6fd60+2*OWNER], tSYS2-SHIPART) there is NO owner keying
+// here. Every smship lib holds EXACTLY 4 records, so the class domain 0..3 IS
+// the record domain; the clamp is defensive (class 0 is unwitnessed on live
+// records, tORBIT-CELL-C R3, but it is a real record in all 21 libs).
+inline int fleetRowArtRecord(int hullClass) {
+    return hullClass < 0 ? 0 : (hullClass > 3 ? 3 : hullClass);
+}
 
 enum class FleetHit { None, ArrowUp, ArrowDown, Row };
 struct FleetHitResult {

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-11T20:30
+updated: 2026-12-12T07:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,39 +237,47 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-  NEXT tFLEETROW-1 — FLEET-WINDOW ROW ART INDEX LAW (residue R1 of
-  tORBIT-CELL-C, closed 2026-12-12 — LANDED block at TOP + docs/re/
-  _wip_tORBITCELLC.md). WHAT IS KNOWN: the fleet window paints every ship row
-  with the FIXED record kFleetArtRecord = 1 (rewrite/src/ui/fleetlist.h:172
-  "witnessed sel (port default)", drawn ui.cpp ~:4605). tORBIT-CELL-C measured
-  the vendor hull-class law on 21626 live records: AI ships are class 1 always
-  (9811/9811, rec+0x34 "Medium"), so record 1 is CORRECT for every AI row —
-  but the human's ships span {1,2,3} (5643/627/5445), so 6072 of 11815 human
-  records draw the WRONG hull art in the port. The vendor fleet-row art index
-  is almost certainly BYTE[ship_rec+0xaa] (the same quantity the orbital paint
-  arm 0x3c941 uses, which asserts < 4), but the fleet-window drawer has NOT
-  been located or read. DO THIS (static + save-scan; NO capture): (1) find the
-  vendor fleet-window row painter in work/r331_disasm.txt — start from the
-  fleet-list window class / the row painter family around fn 0x50d12 (the
-  location arm is known, the art arm was NOT read; grep callers of the ship
-  record getter 0x396cc and readers of [rec+0xaa] outside 0x3c941 and 0x49534);
-  (2) pin the record-index law (expected: [rec+0xaa] into the OWNER-keyed
-  smship{owner} lib per tSYS2-SHIPART) and any scale/tint arms; (3) port:
-  replace the kFleetArtRecord constant in fleetlist.cpp with the per-row hull
-  class, pin with a test over human class 2/3 rows (the port's own records
-  carry hullClass since tORBIT-CELL-C), mutation-battery the law; (4) if the
-  vendor fleet rows turn out to use a DIFFERENT index than +0xaa, that is the
-  finding — bank it and leave the port constant with the measurement cited.
-  Ordering rationale: it is the ONLY offline-measurable row left — every other
-  queue row below is BLOCKED-ON-USER / RIG / CAPTURE / DECISION, and R1 is the
-  direct player-visible consequence of this iteration's measurement (human
-  class-2/3 rows draw the wrong hull). Do NOT absorb R2 (tier-mask law needs
-  the ship-TYPE model, seam W2(a)) or R3 (class 0 unwitnessed) into this task.
+  NEXT tFLEETROW-2 — REBUILD THE FLEET-WINDOW WITNESS SO A FLEET ROW CAN BE
+  SCREENSHOTTED AT ALL (the only measurable row left; everything else below is
+  BLOCKED-ON-USER / RIG / CAPTURE / DECISION). WHY THIS IS NEXT: tFLEETROW-1
+  (LANDED block at TOP; docs/re/_wip_tFLEETROW1.md F0-F7) closed the fleet-row
+  art law statically and left ONE residue (R1b) that needs a screenshot of a
+  fleet window holding a class-2/3 human hull — and the only fleet witness we
+  have CANNOT PRODUCE ONE ANYMORE. scripts/t407_fleetlist_witness.sh (last
+  VERDICT PASS t434b 2026-11-20) now FAILS at HEAD UNCHANGED, verified this
+  iteration with this iteration's edits stashed: its premise "NEXTTURN 277 and
+  the player has a ship in transit" died with tHUMANBUILD-1 (commit d533a104,
+  2026-11-29 — campaign.cpp:2127 `if (!aiPick) continue;`, aiPick = (o !=
+  kPlayer) at :1934), so a passive bot never queues and the fleet census is
+  permanently empty. MEASURED this iteration (382-turn probe run, grep 'build
+  complete' | grep -oE 'owner [0-9]+' on /tmp/tfr1_long2/app.log): owners 1..6
+  complete 21-27 builds each, owner 0 completes ZERO. DO THIS: drive the
+  player's own build clicks in the witness — the click policy already exists
+  test-side (rewrite/tests/human_clicks.h, added by tHUMANBUILD-1) and the
+  planet-window order path is ui.cpp ~:2009/:2096/:2129 (orderProject) — so the
+  witness must (a) order Shipyard + Ship on a player planet, (b) advance until
+  the ship record exists (the build-completion tail or the aggregate launch
+  puts it in fleet_/orbiters_, which fleetRows() reads), (c) open the Ships
+  rail (553,184 — NOT TOGSHIPS 557,403, t434b F5 law) and screenshot. THEN
+  R1b: compare the drawn row's ink bbox against the composed origin for that
+  row's class (tFLEETROW-1 F2 table: class1 x27/rowTop+19, class2 x7/+4,
+  class3 x-4/+3 for race 19, from anchor 73/rowTop+45 + the record's signed
+  L/T) and settle whether the vendor CLIPS the overhang (class 3 composes to
+  x=-4, left of the FLEETWND frame at x=7; 0x5caac's prologue clamps
+  param_1[3]/[4] against the dest surface and returns 0xfffffffe on an empty
+  intersection, but whether that clip bites THIS blit is unmeasured — t434b's
+  stop read the dest struct as pixptr 0x28a4f8 W=8 H=47, unexplained by the
+  composition law). Do NOT invent a clamp without that witness. A rebuilt
+  witness also re-enables the R1b class-2/3 witness AND is the missing
+  screenshot harness for the other fleet rows. DO NOT re-derive the row art
+  law — it is closed at tFLEETROW-1 (record index = BYTE3[rec+0xa7] = the hull
+  class, fn 0x50d12 0x50d3b/0x50d43; lib = the viewer's own race lib, slot
+  0x895c2, no owner keying; origin = anchor + the record's own signed L/T).
   CONCURRENT-WRITER HAZARD (measured 2026-12-08, still live): a second hermes
   session clobbered STATE.md at 14:47:59. Write STATE.md and COMMIT IN THE
   SAME BREATH, then verify with
-  `git show HEAD:docs/STATE.md | grep tFLEETROW-1` — if gone, re-apply and commit
-  again. See docs/BLOCKED.md.
+  `git show HEAD:docs/STATE.md | grep tFLEETROW-2` — if gone, re-apply and
+  commit again. See docs/BLOCKED.md.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -304,72 +312,15 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
     (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker as (1):
     tSYSVIEWBANK-1 measured that the projected item state is in no save, so
     this needs a LIVE capture of the system view, not another save scan.
-CLOSED — DO NOT RE-RUN: tSYS2LANES-10 (group/connector pass 0x2446c CLOSED AT
-MEASUREMENT + PORTED — LANDED block at TOP + docs/re/_wip_tSYS2LANES10.md
-F1-F7: the caller 0x234a4 re-runs the pass until ONE component and the loop
-counter is the group-count WORD itself (0x30701+0x26d0==0x32dd1, memset by the
-builder at 0x2402f; the caller's =2 at 0x234cd only forces entry — the
-'0x32dcf>>16 pass counter' reading is REFUTED); ONE pass emits n_groups lanes
-including i=0 so the tail MUST carry cycle-closers (adjacency matrix
-game+0x32ddb is memset only by the head generator); source = max-slack member
-0x24590, hub group = argmin trunc(sqrt(|pos(source)-centroid(j)|^2)) 0x245ff,
-target = nearest non-adjacent non-zero-slack hub member in member order
-0x246e4/0x2479c, [ecx+0x190] = the hub group's MEMBER COUNT (not a threshold);
-scripts/tSYS2LANES10_sim.py reproduces BOTH vendor tails edge-for-edge AND in
-creation order (campaign 8/8 over 2 passes, tutorial 6/6 over 1, K emergent);
-mutation battery 5/10 variants break reproduction, 4 clauses UNWITNESSED on 14
-edges -> tSYS2LANES-11; port replaces the merge-only Kruskal tail (tail mean
-4.92->6.54, mean degree 2.187->2.252, 0 dup lanes, 0 disconnected, 200 seeds),
-pins lane_connector_tail_carries_cycle_closers_tsys2lanes10 (mutation-verified:
-skip cycle-closers -> 0 closers -> FAIL) +
-lane_connector_pass_is_deterministic_tsys2lanes10, tsys2lanes7 check (2)
-re-anchored off the refuted merge-only invariant, suite 904/0);
-tSYS2LANES-9 (head generator CLOSED AT MEASUREMENT +
-PORTED — LANDED block + docs/re/_wip_tSYS2LANES9.md F1-F4: 0x23e00 called once
-from 0x234a4 = one global nearest-neighbour pass NOT a distance-sorted MST,
-acceptance metric is TRUNCATED 3D distance (x87 cw 0x1f RC=11, helper 0x76e0a)
-with lowest-index tie-break — 100/100 head edges on BOTH vendor maps; head law
-is head <= n_stars not == n; the tSYS2LANES6 "tail is the merge set, 0/N
-redundant" claim is REFUTED by direct flag-byte read (campaign tail 8 edges =
-5 merges + 3 cycle-closers, tutorial 6 = 5 + 1); port head pass transcribed,
-test_laneconn_tsys2lanes9.cpp pins it, mutation 4/4, suite 902/0);
-tSYS2LANES-8 (per-star lane-cap table CLOSED AT
-MEASUREMENT + PORTED — LANDED block at TOP + docs/re/_wip_tSYS2LANES8.md
-F1-F6b: 0x88f76==0x63c6 ONE table {6,6,6,6,4x6,3,3,3}, index=star rec+0x00
-domain 0..12, cap binds EVERYWHERE incl. the group pass (bypass premise
-REFUTED), [star+0x44]==degree 0/32150 under corrected key record=endpoint+H
-(tSYS2LANES6 phantom-slot story = key bug, RESOLVED), head law head==n_stars,
-port laneClassCap + cap-gated passes, pins lane_class_cap_*_tsys2lanes8,
-mutation 4/4, suite 900/0); tSHIPYARD-4c (hull-grid per-slot icon + ghost —
-LANDED block + docs/re/_wip_tSHIPYARD4c.md F1..F8: four legs one blit, ghost =
-selected gizmo full opacity, hover-no-selection = 8shipdes rec1 frame ([win+
-0x18] = window SHAPEFILE slot, writer 0x57cdc), occupied = gizmos.shp rec ==
-gizmo id, empty = 8shipdes rec0 with loader-synthesised header (NAMED seam,
-witness says black so port draws nothing); suite 893/0);
-tSHIPYARD-6b (five stat bars — LANDED block + docs/re/_wip_tSHIPYARD6b.md:
-caller-locals theory REFUTED, clip d1/d2 = constant 7 so bars are
-SCREEN-absolute (47+14j, 27+14i), 15 cells/bar, clip x1 = 46+(stat*14)>>2 =>
-cell j visible iff stat >= 4j+1, art = shipicon.shp recs 7..11 (slot [0x6fd8a]
-census 35 in 4141/4141 saves), stat sums Level cols +0x52/56/5e/62 per
-category + Power +0x66 over generators, hull drive base [rec+0x14] = 0 in
-70791/70791 rows, witness t253 fits incl. the clipped drives cell (x1=67 =>
-stat 6); ported designStatBarCells + ui.cpp paint, suite 890/0);
-tSHIPYARD-4b (module-chooser chrome — LANDED block + docs/re/
-_wip_tSHIPYARD4b.md F0..F4: row painter 0x4d6c4, pitch 64, first row top 87,
-icon gizmos.shp rec == gizmo id at anchor+bbox, name pen 0xf3 centred x=549,
-0x96 bar is a LIST-CURSOR [win+0x8cf] paint);
-tSHIPYARD-6 (cost/stat readout — LANDED block + _wip_tSHIPYARD6.md: cost
-{70,170,240,410}+Industry col, days = statusDays, pool = static.txt quoted
-records; race-name prefix stays open, no species roster);
-tSHIPYARD-5 / tSHIPYARD-3 / tSHIPYARD-2 / tSHIPYARD-1 (design record, hull
-grid, hull selector, window map — LANDED blocks + docs/re/
-_wip_tSHIPYARD{1,2,3,5}.md; tSHIPYARD-2 REFUTES tSHIPYARD-1's window-class
-attribution, do not re-walk 0x26b34);
-tSYS2-BG2 / tSYS2-SHIPART / tSYS2-ROWCLICK / tSYS2-PLANETART /
-tSYS2LANES-7 (seam L1 connector flag + lane colour law — LANDED block +
-docs/re/_wip_tSYS2LANES7.md) / tSYS2LANES-4 / tSYS2LANES-3 / tADJ-AI-ONSET /
-tABIL-EVENT / tWARN-PUSH5 (see the LANDED
-blocks below and docs/LANDED-ARCHIVE.md).
+CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
+and the ledger row, git history holds the old prose): tSYS2LANES-10
+(_wip_tSYS2LANES10.md), tSYS2LANES-9 (_wip_tSYS2LANES9.md), tSYS2LANES-8
+(_wip_tSYS2LANES8.md), tSHIPYARD-4c (_wip_tSHIPYARD4c.md), tORBIT-CELL-C
+(_wip_tORBITCELLC.md), tORBIT-CELL-B / tORBIT-CELL (_wip_tORBITCELL.md),
+tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
+(_wip_tSYS2FOCAL*.md), tSYSVIEWBANK-1 (_wip_tSYSVIEWBANK1.md), tSYS2LANES-11
+(_wip_tSYS2LANES11.md), tSYS2-SHIPART (_wip_tSYS2SHIPART.md), tFLEETROW-1
+(_wip_tFLEETROW1.md), plus every older task in docs/LANDED-ARCHIVE.md.
 
 
 ---
@@ -446,6 +397,76 @@ blocks below and docs/LANDED-ARCHIVE.md).
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFLEETROW-1 2026-12-12 (THE FLEET-WINDOW ROW ART INDEX IS THE HULL
+CLASS, AND ITS ORIGIN IS ANCHOR + THE RECORD'S OWN SIGNED BBOX — THE
+"drawer NOT LOCATED" PREMISE WAS STALE, THE REAL DEFECT WAS BIGGER THAN THE
+CONSTANT; OQ-PLNSCR RESIDUE R1 CLOSED AT MEASUREMENT + PORTED).
+docs/re/_wip_tFLEETROW1.md F0-F7; scripts/tFLEETROW1_dims.py /
+tFLEETROW1_rows.py / tFLEETROW1_row3.py / tFLEETROW1_mutate.sh.
+F0 THE PREMISE WAS WRONG AND THE WORK WAS HALF-DONE ALREADY: t434/t434b
+(2026-11-20) had ALREADY located and LIVE-WITNESSED the fleet-row painter
+(fn 0x50d12, identity pinned by static #143's only arg-0x8f site at 0x50dc5;
+blit stop 0x50d49, run dbg-t434b2-a1) — the STATE.md residue text was written
+off t434 F5's misreading that t434b F4 had already corrected in the same
+document. Re-read of 0x50d39..0x50d49 settles it: `push 0x32 (y) / mov
+edx,[esi+0xa7] / push 0x41 (x) / sar edx,0x18 / push edx (RECORD INDEX) / push
+payload / push struct / call 0x5caac` — THE PUSHED RECORD INDEX IS
+BYTE3([rec+0xa7]) == THE HULL CLASS, i.e. the same quantity tORBIT-CELL-C C1
+measured as +0xaa on 21626/21626 live records. The 0x41 is the X ORIGIN (the
+cdecl first-pushed is the LAST param; 5caac.c:58 indexes the payload direction
+table with param_3, it is not a record count). So the fixed kFleetArtRecord=1
+was wrong on exactly the human's 6072 class-2/3 records of 11815, as R1 said.
+THE LIB IS THE VIEWER'S OWN RACE LIB FOR EVERY ROW (slot global WORD
+ds:0x895c2 carries NO owner index — the fleet window is a per-race list,
+census fn 0x40ec0 takes the race byte; payload byte-identical to smship19.shp,
+t434b F6), so UNLIKE the orbital arm 0x3c936 WORD[ds:0x6fd60+2*OWNER]
+(tSYS2-SHIPART) there is no owner keying here. All 21 smship libs hold EXACTLY
+4 records (scripts/tFLEETROW1_dims.py), so the class domain 0..3 IS the record
+domain.
+F2 THE DEFECT THE CONSTANT FRAMING HID: 0x5caac composes the origin as
+arg + dest_struct + THE RECORD'S OWN SIGNED BBOX CORNER (5caac.c:58-64, live
+struct[+4]=8 / struct[+8]=47 from the t434b stop), so t434b's banked constants
+kFleetArtX=27 / kFleetArtDy=19 were the CLASS-1 composition folded shut
+(65+8-46, 50+47-26). The per-record L/T differ by class in EVERY lib (all 21:
+L -25..-78, T -6..-55 over the 84 records), so even a per-class record index
+drawn at 27/19 would still have put classes 0/2/3 at the class-1 corner.
+Composed origins for race 19: class0 (46, rowTop+28), class1 (27,+19),
+class2 (7,+4), class3 (-4,+3).
+WITNESS (scripts/tFLEETROW1_rows.py, work/screens/t253/fleet_open_game.png
+640x480 native, art column x8..157, row band clipped rowTop+14..+70): ALL FOUR
+ROWS measure ink x27..121 (95 px) at y rowTop+19..+60 (42 px) with IDENTICAL
+counts 2414/2414/2414/2414 — the class-1 record's bbox-diff extent (96x42, one
+transparent edge column) at the class-1 composed origin. THIS ALSO CLOSES
+t434b's honest SIZE RESIDUAL: its "record dims 49x15 != ink 95x42" was the
+(R,B) HALF of the signed bbox quad read as a u16 pair; the dims law is the
+bbox DIFF (R-L+1, B-T+1) which the port's shp.cpp:176-179 already implements.
+An UNCLIPPED row-3 band reads 150x87 only because the window footer ink
+(y472..475, x8..157) falls inside the 106-px row band (tFLEETROW1_row3.py
+separates them). All four witnessed rows are CLASS 1, so no banked screenshot
+witnesses class-2/3 art — that origin is COMPOSED from the cited law +
+measured L/T, not witnessed (residue R1b).
+PORT: fleetlist.h kFleetArtRecord (fixed 1) REPLACED by
+fleetRowArtRecord(hullClass) clamp 0..3, and the origin constants become the
+ANCHOR pair kFleetArtAnchorX=73 / kFleetArtAnchorDy=45 with the per-record
+L/T added at the draw site (ui.cpp fleet rows); kFleetArtX/kFleetArtDy remain
+as the derived class-1 witness (anchor + rec1 L/T == 27 / rowTop+19) so the
+t434b pin keeps its teeth. Draw site guards rowRec < lib.count() (record() is
+unchecked; a refused lib load holds zero records).
+TESTS: rewrite/tests/test_fleetrowart_tfleetrow1.cpp x3 (index law incl. the
+clamp; the anchor+L/T composition checked AGAINST THE VENDOR LIBS incl. the
+class-1 witness 27/19 and the class-3 x=-4; a source pin on the draw site).
+SUITE 922/0 (was 919/0). MUTATION scripts/tFLEETROW1_mutate.sh 5/5 CAUGHT,
+md5 restore verified: M1 constant-1 (8 checks), M2 clamp dropped (2), M3 folded
+class-1 origin (2), M4 anchor x back to raw 0x41 (4), M5 anchor dy back to raw
+0x32 (4).
+INCIDENT (banked, NOT fixed): scripts/t407_fleetlist_witness.sh has been DEAD
+since tHUMANBUILD-1 — see the NEXT row.
 
 LANDED tORBIT-CELL-C 2026-12-12 (HULL CLASS BYTE [ship+0xaa] CLOSED AT
 MEASUREMENT FOR NON-HUMAN HULLS + PORTED — AI SHIPS ARE CLASS 1 "Medium",
@@ -861,55 +882,3 @@ MUTATION-VERIFIED: focal 726.2952271 -> 766.7293 breaks it, 21 failed, restored
 themselves pinned). Suite 907/0. OQ-SYSSCR BG-2 residue paragraph updated; no
 OQ closed (strict-close: the honest negative is the result, seam FOCAL-3 open).
 
-
-LANDED tSYS2FOCAL-1 2026-12-11 (SEAM BG-2 CLOSED AT MEASUREMENT + PORTED —
-THE VENDOR FOCAL IS A SHIPPED 35-DEGREE-FOV CONSTANT = float32(229/tan(17.5deg));
-THE CAMERA TILT IS atan(1/3) = 18.4349 deg, NOT 30; THE PORT'S B*s0 = 766.73 IS
-f/cos(tilt), NOT THE FOCAL — offline static + save reads, no capture; docs/re/
-_wip_tSYS2FOCAL1.md F1-F9, scripts/tSYS2FOCAL1_cob.py + _win.py + _pitch.py):
-F1 THE FOCAL IS A CONSTRUCTION, NOT A FIT: [win+0x4e6e] = 726.2952270507812 =
-bits 0x443592e5 = EXACTLY float32(229/tan(35.0deg/2)); the float immediately
-BEFORE it in the vendor record is 35.0 (the FOV), then 1.0 (aspect), 100000.0;
-229 = half the BatModeWnd width (the window's own head words rect 7,7,465,472
-read out of the saves: 465-7 = 458 = 2*229). F4 THE WRITER IS THE RECORD COPY:
-14 copies in ascend02.cob, TWO PER TSV BLOB in all seven (battle/beginnew/
-galactic/planet/ship/species/tutintro — beginnew and tutintro share offsets,
-tutintro is a copy), ALL FOURTEEN the same value — the assignment's
-per-resolution/per-view-class hypothesis is an honest NEGATIVE, no zoom-law
-exists; the save's window block holds the record's float lattice at the SAME
-relative offsets (rotation pair 0.948683/-0.316228 = (3,1)/sqrt(10) at
-win+0x4e56..6a, FOV 35.0 at +0x4e6a, focal, 1.0, 1e5), which is why no
-'mov [reg+0x4e6e]' literal exists anywhere (12 refs, all reads) — BG-2's
-"no writer, live-save-only" premise is dead twice over. F7 THE PROJECTOR
-0x53374 DECODED VERBATIM: out = round(f*coord/depth + 0.5) + centre, ONE f for
-both axes, centre = sar16[win+0x4f20/0x4f22] = (229,232) = the RECT CENTRE ->
-screen principal point (236,239); both passes (bg 0x1e947, object 0x1e283) push
-the same focal and the same centres; the 16.16 pair is a PIXEL CENTRE, which
-independently confirms tSYSVIEWBANK-1 F7's retraction of the yaw/elev reading
-(232.0035 is a row, not an angle). F8 THE TILT: the window's own camera vector
-[win+0x4f02/06/0a] = (0, 0.3162277, 0.9486833), |v| = 1.0000000, atan2 =
-18.434948 deg = atan(1/3) EXACTLY (and 0x1cc62 computes the middle component as
-focal x float32(1/3) — the save's +0x4ee2/+0x4ee6 ratio is 0.33333332); the
-[win+0x4e7a] triple is the same 1:3 direction at the zoom length (|v| = 7048.6
-vs zoom [win+0x4f16] = 7051.63 — zoom moves the CAMERA, corroborating F11).
-F9 THE ANSWER: hypothesis (b) plus a third term — the port's f = B*s0 = 766.7293
-is f/cos(tilt) (726.2952 x 1.0059 = 766.73, 0.15%) AND the port's tilt was
-wrong; the plane row law y = H + B/(DC+Y) is TILT-INDEPENDENT (the -C and
-+h*tan t terms cancel at z=0), so the tSYSSCR-2 grid fit never constrained the
-tilt and the error hid in kSunLiftCells (5.4 -> 5.601 re-solves the same sun
-row 237.4). DECISIVE CROSS-CHECK (independent of the record): the measured
-triple puts the horizon at 239 - 726.2952*tan(atan(1/3)) = -3.10 vs the
-capture-fitted H = -4.50 (_wip_tSYSSCR2 F9, 27/27 ladder rows) — 1.4 px, where
-the old triple hit -4.5 only by CONSTRUCTION (Hc was DEFINED as H + f*tan30).
-PORTED: systemBackground + systemNebulae use the measured triple (focal
-726.2952271, principal point rect-origin+(229,232), sin/cos 1/sqrt(10),
-3/sqrt(10)); pins bgstars_law/cull_law_tsys2bg + nebring_elevation_band
-updated to the measured tilt/band (rows 7..472 -> elevations -0.72..-36.22,
-all nine ring records still inside), nebring goldens re-anchored rec6
-(44,83)->(64,68) rec7 (238,201)->(236,168) — the x-shift 238->236 IS the
-measured principal column; suite 905/0, gate green. THE OBJECT PASS
-(fieldProject, the F9 fit H/B/DC/R/s0) IS UNTOUCHED — reconciling it with the
-measured record is tSYS2FOCAL-2 (the F9 fit remains its authority until re-
-scored); the object path's own gauge, the sun-lift re-solve (5.4 -> 5.601 at
-the measured tilt, witness-pinned +-2 px), and the per-planet field-position
-law remain open on OQ-SYSSCR.
