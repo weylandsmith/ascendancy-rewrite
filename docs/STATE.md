@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-13T00:20
+updated: 2026-12-13T04:15
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,38 +237,37 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tMSGPARAM1 (measure the window library's msg->param1 forwarding SITE) —
-the last NAMED, RIG-FREE residue on the OQ-RESEARCH ability-fire row
-(docs/OPEN-QUESTIONS.md ~line 3625: "the window library's msg->param1
-forwarding SITE is not measured (the dispatch endpoints 0x37b9c/0x37c9c and
-the help/windows.txt msg fields ARE)"). Everything else on that row closed
-(tRES23 fire law, tABIL-USE-2 state machine, tABILEVENT deferred completion);
-every other OPEN residue on the ledger is BLOCKED-ON-RIG (D41), BLOCKED-ON-USER
-(D40) or BLOCKED-ON-CAPTURE (BG2-B/C, per-planet field position) — this is the
-only named seam an offline iteration can close. DO IT OFFLINE, no capture rig:
-work/ascend_payload.bin + capstone is the proven toolchain
-(work/r1/abil_handler_dis.py disassembles file offsets directly; the payload
-base 0x88 is NOT applied — the docs' cited addresses ARE file offsets, verified
-at the 0x37b6c prologue). TASK: find the CALL SITE that hands a window proc
-its param1 when a help-block child's SENDPARAM1 field (windows.txt; e.g.
-ABILBUTTON SENDPARAM1 0, PLBUILD SENDPARAM1 1 per docs/re/planets-ui.md:565)
-is forwarded with the click msg — i.e. where msg and param1 are paired before
-the 0x37b9c-style dispatch. Route: disassemble the window-proc dispatch loop
-around 0x37b90 (the bare msg==1 arm at 0x37b9a is already characterized by
-tABIL-USE-2 W-blocks in docs/re/_wip_tABILUSE2.md) and walk BACKWARD from the
-dispatch to the msg/param1 loads; the help-block child layout is already
-measured (child+0x20 TITLE, child+0x47 msg — _wip_tABILUSE2.md W1..W6), so
-the param1 field offset is the unmeasured member. PASS = a cited load site
-(child offset + the file-offset call chain into the probed dispatch) plus a
-cross-check against a windows.txt SENDPARAM1 record whose value reaches a
-known handler (ABILBUTTON 0 vs PLBUILD 1 distinguishes offset candidates).
-FAIL/honest-negative = the value is not a child field but computed; name the
-computing site instead. Ordering rationale: rig-free (no D41 dependency),
-named in the ledger, bounded (~25 probes), and it closes the last strict-close
-gap on a row the loop has already invested three tasks in.
-AFTER IT: the ledger's remaining OPEN rows all need the R1 dosbox rig (D41
-ruling pending, DECISIONS.md:1175) or a user ruling (D40); queue the rig-revive
-question to the user rather than burning iterations.
+NEXT tABILS1 (NAME THE PAINTER-SITE THAT SPLITS THE ABILITY DIALOG'S TWO
+BUTTON FACES) — the ONLY residue left on the ledger that an offline iteration
+can still work. docs/OPEN-QUESTIONS.md OQ-RESEARCH row, residue S1: windows.txt
+ln2152-2185 gives ABILBUTTON0 and ABILBUTTON1 the SAME rect 60,100-395,355 and
+the SAME SENDMESSAGE 50, and tMSGPARAM1 W6/W8 (docs/re/_wip_tMSGPARAM1.md,
+landed 2026-12-13) measured that the help-block loader leaves BOTH children's
+rect words ZEROED (`help abil19` gives `pos` lines to its three text blocks
+only — ln 2421-2444 verbatim), so the vendor cannot be splitting the two faces
+by child rect. The split is therefore PAINTER-side: the dialog painter draws
+the `Use^Ability` and `Cancel`/`OK` faces at their own coordinates, and the
+handler 0x37b6c dispatches on param1 (0x37c9c `cmp ebx,1`), so SOMETHING must
+map the click point to the right child. DO IT OFFLINE, no rig: the painter is
+the ABILITYWIN draw path reached from the msg-0/init leg of 0x37b6c (the
+0x37b14 open path per docs/re/_wip_tABILUSE2.md) and the generic dialog painter
+0x34148 (the block loader's own caller family, same fn region as the 0x3443a
+child-index bump); toolchain work/ascend_payload.bin + capstone via
+scripts/tMSGPARAM1_dis.py (FILE OFFSETS, base 0x88 NOT applied) and
+scripts/tMSGPARAM1_scan.py (resyncing whole-segment scan — REQUIRED, plain
+capstone disasm() stops at the first undecodable byte and silently under-covers,
+measured the day this was written). PASS = a cited site showing which geometry
+the click->face mapping uses (the drawn-face rects, a hit-test against the
+TITLE slot +0x20 text extent, or a last-drawn-wins rule), plus the port note
+for rewrite/src/ui/abilitylaw.h (which today hits the DRAWN faces and is
+therefore probably already right — a negative that the port matches the vendor
+is a valid PASS if cited). FAIL/honest-negative = name the site that LOOKS like
+the mapping and state what measurement would settle it. Ordering rationale: it
+is the last rig-free named seam; every other OPEN row on the ledger needs the
+R1 dosbox rig (D41, DECISIONS.md:1175), a user ruling (D40) or a live capture
+(BG2-B/C, per-planet field position) and must NOT be worked this iteration.
+AFTER IT: put the rig-revive question to the user rather than burning more
+iterations offline.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -330,6 +329,78 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tMSGPARAM1 2026-12-13 (THE WINDOW LIBRARY'S MSG->PARAM1 FORWARDING
+SITE IS MEASURED END TO END, AND THE RECORD FIELD MAP IT IMPLIES CORRECTS A
+ONE-SLOT ERROR IN docs/re/audio.md)
+docs/re/_wip_tMSGPARAM1.md W1..W8; scripts/tMSGPARAM1_dis.py (file-offset
+capstone disasm), tMSGPARAM1_scan.py (RESYNCING scan — TOOLING LAW: capstone's
+disasm() generator STOPS at the first undecodable byte, so a naive
+whole-segment scan silently covers only the first KB and returned ZERO hits for
+disp 0x45 while `mov word [eax+0x45],0` at 0x30bc7 is in range; scan() resumes
+one byte past each failure and any whole-segment census MUST use it),
+tMSGPARAM1_parserstores.py, tMSGPARAM1_posters.py. All static, zero capture.
+THE FORWARDING SITE (the named residue): the generic router's msg 4/5 arm
+0x30e0e rect-tests then loads the widget record's SENDMESSAGE WORD [w+0x45]
+(0x30e35), SENDPARAM1 DWORD [w+0x47] (0x30e32) and SENDPARAM2 DWORD [w+0x4b]
+(0x30e3f), applies the 999 (0x3e7) "substitute the live click coordinate"
+sentinel per field (0x30e42/0x30e4b/0x30e5a), then either posts to the PARENT
+window NOW at 0x30ecb (0x56ca4: edx=[w+0x63] parent slot, ebx=msg, ecx=param1,
+stack param2) or queues it at 0x30e8d (0x56ad4: edx=msg, ebx=param1, ecx=param2
+-> 10-byte queue record msg WORD [reg+0x422c+i*10] / param1 DWORD +0x422e /
+param2 +0x4232, head [reg+0x44aa], count word [reg+0x44ac], drained by the
+drainer 0x55e02..0x55e5a which memcpy's 0x140 bytes and zeroes the count).
+DELIVERY CONVENTION, measured at BOTH legs: the window proc is vtable
+[w+0xa7] slot +8 called as eax=window, edx=MSG, ebx=PARAM1, ecx=param2 (direct
+0x56cd7 `movsx edx,di; call [esi+8]`; queue drain 0x56c60..0x56c74
+`mov edx,[esp+6]; sar edx,0x10 / mov ecx,[esp+4] / mov ebx,[esp]`). That ebx is
+what ABILITYWIN's 0x37c9c `cmp ebx,1` FIRE test reads, and what PLANETALLOC
+spills to [ebp-0x14] at 0x3aa1a and tests `cmp dword [ebp-0x14],1` at 0x3b707
+-> `mov word [eax+0xae],0xffff` (the tPF6-b PLBUILD-opens-UNARMED law, now
+re-derived from the register side).
+FIELD MAP (the assignment's answer): SENDMESSAGE WORD +0x45 / SENDPARAM1 DWORD
++0x47 / SENDPARAM2 DWORD +0x4b / HELPINDEX +0x4f / WINITEMS +0x6d, pinned by
+the windows.txt parser's OWN scan order (fn 0x575e4: 0x57e7e -> +0x45, 0x57e98
+-> +0x47, 0x57eb2 -> +0x4b, 0x57ecc -> +0x4f, 0x57f06 -> +0x6d, anchored on
+t437's SOUNDCHANNEL store 0x57e7a -> +0x59) and CORROBORATED BY FORMAT STRINGS:
+the four numeric fields scan with pool '%s %d' (0x30e9/0x30ef/0x30f5/0x3101 ->
+file 0x85c99/9f/a5/cb1) while HELPINDEX alone scans '%s %s' (0x30fb -> 0x85cab)
+because it takes a NAME ("plbuild"). Ctor initialises exactly this trio+HELPINDEX
+at 0x30bc7/0x30bcd/0x30bd4/0x30bdb. NEGATIVE (do not re-hunt): the keyword
+strings SENDMESSAGE/SENDPARAM1/HELPINDEX are NOT in the payload at all
+(case-insensitive count 0) — the parser matches POSITIONALLY, so windows.txt
+field ORDER is the mapping.
+CORRECTION LANDED: docs/re/audio.md S6.9 step 1 listed the order as
+SENDMESSAGE (+0x45) -> SENDPARAM1 (+0x4b) -> SENDPARAM2 (+0x4f) — it skipped
++0x47 and shifted both fields one slot high. Corrected in place with the cited
+sites; t437's own SOUNDCHANNEL +0x59 conclusion is UNAFFECTED (store 0x57e7a
+and read 0x30e65 re-confirmed verbatim). Third independent corroboration of
++0x47: the paint-key selector 0x3cc15 `mov eax,[eax+0x47]` + the 4->3 and
+msg==51->4 remaps (planets-ui.md S2, pinned by test_planetwin_t276), and the
+second poster pair 0x2f320/0x2f4ed (ecx=[w+0x4b], edx=[w+0x43]>>16,
+ebx=[w+0x47] -> the same 0x56ad4).
+HELP-BLOCK CHILD SIDE: the loader's `MSG` arm (tag 0x1a13 = file 0x845c3)
+stores the block's `msg N` at 0x3450f `mov [edx+0x47],eax` — the ONLY store to
++0x47 in the code segment outside the ctor, and the loader NEVER touches +0x45,
+so a help-block button's param1 comes ONLY from its `msg` line and its dispatch
+msg ONLY from windows.txt. That closes tRES23's "msg 50 with SENDPARAM1 = the
+button's declared msg" end-to-end instead of by table agreement.
+HONEST NEGATIVE (S1 stays open): the help-block-geometry explanation for the
+ABILBUTTON0/1 shared-rect split is REFUTED — `help abil19` (help.txt
+2421-2444 verbatim) gives `pos` lines to its three text blocks only, both
+`button` records have none, and the loader zeroes the child rect words
+(0x343ac..0x343c1) before the SHAPE arm (0x343d7 `'%s %d %d %d %d'` ->
+[child+1]/[+3]/[+0x13]/[+0x15]). With both ABILBUTTONs also sharing windows.txt
+rect 60,100-395,355 and SENDMESSAGE 50, the split cannot be a child-rect
+property: it is PAINTER-side. NEXT = tABILS1.
+NO PORT DELTA: rewrite/src already reads SENDPARAM1 as the widget command id
+(ui/boot.h `int param1`, ui/planetwin.h paintKey from +0x47 with the two
+remaps), so no rewrite/src change and no CHANGELOG line this iteration.
 
 LANDED tFLEETROW-2-ROW2 2026-12-13 (THE FLEET ROW'S CLIP RECT IS PROVEN A
 PER-ROW RECT ON TWO LIVE PLAYER-BUILT ROWS, AND THE VENDOR'S OWN MULTI-ROW
@@ -799,54 +870,3 @@ the next task (tNEBRNG-2: find the writer of [game+0x48a6] (DS offset 0x176b6
 under the tSYS2LANES-6 base law) and cross-check the 40 witness seeds against
 the save dirs that carried the ring tables — hit closes BG2-A, miss converts
 it to CLOSED-AS-CLOCK-SEEDED with the offset census as citation).
-
-LANDED tSYS2FOCAL-5 2026-12-11 (THE 0x5bf71 "ANTIALIAS RAMP" IS REFUTED —
-THE VENDOR LINE RENDERER DRAWS SOLID IN THE MODE THE GRID USES, AND THE
-2310-px GRID RESIDUAL IS RE-ATTRIBUTED AT MEASUREMENT TO SCENE ART INSIDE THE
-SCORER MASK + SUB-PIXEL ENDPOINT DRIFT = FOCAL-4a; offline disasm + capture
-analysis, no capture run, NO PORT CHANGE; docs/re/_wip_tSYS2FOCAL5.md F1-F3;
-scripts/tSYS2FOCAL5_gapcensus.py + tSYS2FOCAL5_rasterizer.py):
-F1 0x5bf71 READ END TO END (work/r331_disasm.txt 86296..87310): THREE draw
-modes, NONE antialiases. mode 0 (0x5c4b8 `mov BYTE [edi],al`) writes the
-colour index VERBATIM — this is the mode BOTH grid call sites push (0x1e320 /
-0x1e626 `push 0x0` before the colour arg; signature eax=rect ptr, [ebp+0x1c]
-mode, [ebp+0x20] colour). mode 1 (0x5c4e9 `xlat ds:[ebx]`, ebx = the colour
-ARG) is a 256-entry palette-MAPPING table keyed on the DESTINATION pixel —
-fade/palette-swap use, not AA. mode >1 (0x5c537 `call [ebp+0x20]`) is a
-per-pixel callback plotter. The "ramp core" the FOCAL-4 note cited at
-0x5c06c..0x5c08c is the dx/dy-abs + `div ebx` minor*2^32/major setup of a
-plain integer walker (octant arms 0x5c199..0x5c455 round-half-up the clipped
-start; draw loop accumulates `add edx,q; adc edi,stride` 0x5c4bc). NOTHING
-reads an endpoint fraction to pick a blend level. THE PREMISE WAS WRONG: the
-port's 1-px solid Bresenham already matches what 0x5bf71 does for the grid.
-F2 RESIDUAL DECOMPOSED (tSYS2FOCAL5_gapcensus.py on t338): of the 2310 missed
-px, 1707 are EXACTLY palette 97 and 1695 of those sit <=1 px from a line the
-record render already draws (a SHIFT, not a gradient); 603 are NOT pal97 at
-all — (20,52,117) 204, (24,48,109) 132, (20,56,93) 66, (56,77,109) 58,
-(105,154,203)=pal213 45, ... — lane-ramp/nebula SCENE ART inside
-tSYSSCR2_fidelity.py's is_blue mask, which over-collects for a grid metric.
-On a GRID-COLOUR-ONLY mask (vendor px == pal97: 12971 px) the record render
-scores F1 0.8499 and THE PORT'S LIVE SHOT 0.8418 (13339 drawn > 12971 vendor
-— nothing under-drawn; port within 0.008 of the record-render ceiling).
-F3 NO RASTERIZER CONVENTION CLOSES THE REMAINDER
-(tSYS2FOCAL5_rasterizer.py, pal97 mask): bresenham (port rule) 0.8499,
-halfup 0.8499, python-round 0.8503, a full transcription of the vendor
-0x5c455 fixed-point accumulator 0.8412, floor 0.8410, ceil 0.7782; a float32
-replay of 0x53374 changes NOTHING (0.8499); forward|reversed double-draw
-0.8502 — all within +-0.01, none closes the gap. The residual DRIFTS 0 ->
-+1..+2 px toward the FAR end of each constant-x chord (per-chord profile
-k=90..135 [1,1,1,2,1,1,0]) = sub-pixel ENDPOINT error growing with depth =
-seam FOCAL-4a (the R/zoom composition, capture-blocked), NOT renderer law.
-SEAM STATUS: FOCAL-4b/FOCAL-5 CLOSED AS NONEXISTENT (docs/OPEN-QUESTIONS.md
-OQ-SYSSCR + docs/REFUTED-ROUTES.md 2026-12-11 entry); remaining grid seams
-FOCAL-4a + FOCAL-4b-minors both capture-blocked. SCORER NOTE for future
-iterations: score grid fidelity against EXACT palette 97, not is_blue.
-COLLATERAL (feeds the NEXT task): while reading the 0x5bf71 caller region the
-NEBULA-RING GENERATOR was located — 0x22728/0x2272c writes ds:0x4348d ring
-table (base law ebp+0x3067d with ebp=game base 0x12e10 — the tSYS2LANES-6
-base), stride 0xd, row byte = loop index (0x227be), count clamped 9 (0x22743)
-into ds:0x43502 (ebp+0x306f2), radius constant 0x447a0000=1000.0f, height
-constant 0x43960000=300.0f, azimuth via idiv [esp+0x1c] (=360/n) + sincos
-helper 0x5324c, TWO draws per record from the MSVC LCG 0x7824f (state
-ds:0x9730, next = s*0x41c64e6d+0x3039, return (s>>16)&0x7fff), caller 0x2270a
-in the map-build sequence — the BG2-A generator the queue said was missing.

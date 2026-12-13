@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -104,6 +105,58 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2FOCAL-5 2026-12-11 (THE 0x5bf71 "ANTIALIAS RAMP" IS REFUTED —
+THE VENDOR LINE RENDERER DRAWS SOLID IN THE MODE THE GRID USES, AND THE
+2310-px GRID RESIDUAL IS RE-ATTRIBUTED AT MEASUREMENT TO SCENE ART INSIDE THE
+SCORER MASK + SUB-PIXEL ENDPOINT DRIFT = FOCAL-4a; offline disasm + capture
+analysis, no capture run, NO PORT CHANGE; docs/re/_wip_tSYS2FOCAL5.md F1-F3;
+scripts/tSYS2FOCAL5_gapcensus.py + tSYS2FOCAL5_rasterizer.py):
+F1 0x5bf71 READ END TO END (work/r331_disasm.txt 86296..87310): THREE draw
+modes, NONE antialiases. mode 0 (0x5c4b8 `mov BYTE [edi],al`) writes the
+colour index VERBATIM — this is the mode BOTH grid call sites push (0x1e320 /
+0x1e626 `push 0x0` before the colour arg; signature eax=rect ptr, [ebp+0x1c]
+mode, [ebp+0x20] colour). mode 1 (0x5c4e9 `xlat ds:[ebx]`, ebx = the colour
+ARG) is a 256-entry palette-MAPPING table keyed on the DESTINATION pixel —
+fade/palette-swap use, not AA. mode >1 (0x5c537 `call [ebp+0x20]`) is a
+per-pixel callback plotter. The "ramp core" the FOCAL-4 note cited at
+0x5c06c..0x5c08c is the dx/dy-abs + `div ebx` minor*2^32/major setup of a
+plain integer walker (octant arms 0x5c199..0x5c455 round-half-up the clipped
+start; draw loop accumulates `add edx,q; adc edi,stride` 0x5c4bc). NOTHING
+reads an endpoint fraction to pick a blend level. THE PREMISE WAS WRONG: the
+port's 1-px solid Bresenham already matches what 0x5bf71 does for the grid.
+F2 RESIDUAL DECOMPOSED (tSYS2FOCAL5_gapcensus.py on t338): of the 2310 missed
+px, 1707 are EXACTLY palette 97 and 1695 of those sit <=1 px from a line the
+record render already draws (a SHIFT, not a gradient); 603 are NOT pal97 at
+all — (20,52,117) 204, (24,48,109) 132, (20,56,93) 66, (56,77,109) 58,
+(105,154,203)=pal213 45, ... — lane-ramp/nebula SCENE ART inside
+tSYSSCR2_fidelity.py's is_blue mask, which over-collects for a grid metric.
+On a GRID-COLOUR-ONLY mask (vendor px == pal97: 12971 px) the record render
+scores F1 0.8499 and THE PORT'S LIVE SHOT 0.8418 (13339 drawn > 12971 vendor
+— nothing under-drawn; port within 0.008 of the record-render ceiling).
+F3 NO RASTERIZER CONVENTION CLOSES THE REMAINDER
+(tSYS2FOCAL5_rasterizer.py, pal97 mask): bresenham (port rule) 0.8499,
+halfup 0.8499, python-round 0.8503, a full transcription of the vendor
+0x5c455 fixed-point accumulator 0.8412, floor 0.8410, ceil 0.7782; a float32
+replay of 0x53374 changes NOTHING (0.8499); forward|reversed double-draw
+0.8502 — all within +-0.01, none closes the gap. The residual DRIFTS 0 ->
++1..+2 px toward the FAR end of each constant-x chord (per-chord profile
+k=90..135 [1,1,1,2,1,1,0]) = sub-pixel ENDPOINT error growing with depth =
+seam FOCAL-4a (the R/zoom composition, capture-blocked), NOT renderer law.
+SEAM STATUS: FOCAL-4b/FOCAL-5 CLOSED AS NONEXISTENT (docs/OPEN-QUESTIONS.md
+OQ-SYSSCR + docs/REFUTED-ROUTES.md 2026-12-11 entry); remaining grid seams
+FOCAL-4a + FOCAL-4b-minors both capture-blocked. SCORER NOTE for future
+iterations: score grid fidelity against EXACT palette 97, not is_blue.
+COLLATERAL (feeds the NEXT task): while reading the 0x5bf71 caller region the
+NEBULA-RING GENERATOR was located — 0x22728/0x2272c writes ds:0x4348d ring
+table (base law ebp+0x3067d with ebp=game base 0x12e10 — the tSYS2LANES-6
+base), stride 0xd, row byte = loop index (0x227be), count clamped 9 (0x22743)
+into ds:0x43502 (ebp+0x306f2), radius constant 0x447a0000=1000.0f, height
+constant 0x43960000=300.0f, azimuth via idiv [esp+0x1c] (=360/n) + sincos
+helper 0x5324c, TWO draws per record from the MSVC LCG 0x7824f (state
+ds:0x9730, next = s*0x41c64e6d+0x3039, return (s>>16)&0x7fff), caller 0x2270a
+in the map-build sequence — the BG2-A generator the queue said was missing.
 
 LANDED tSYS2FOCAL-4 2026-12-11 (THE FIT-GAUGE GRID IS REPLACED BY THE VENDOR
 LATTICE TRANSCRIPTION — fieldGridLines() draws FUN_0001df1c's world-space

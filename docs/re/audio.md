@@ -588,8 +588,21 @@ disasm + save-corpus census, zero capture:
 
 1. STORE. Parser fn 0x575e4 scan sequence (fmt '%s %d' each), pinned by the
    rect stores X0/Y0/X1/Y1 -> +8/+0xc/+0x10/+0x14 in windows.txt file order:
-   ... Y1 -> SHAPEFRAME (+0x1e word) -> SOUNDCHANNEL -> SENDMESSAGE (+0x45)
-   -> SENDPARAM1 (+0x4b) -> SENDPARAM2 (+0x4f) -> WINITEMS (+0x6d).
+   ... Y1 -> SHAPEFRAME (+0x1e word) -> SOUNDCHANNEL -> SENDMESSAGE (+0x45
+   WORD) -> SENDPARAM1 (+0x47 DWORD) -> SENDPARAM2 (+0x4b DWORD) -> HELPINDEX
+   (+0x4f) -> WINITEMS (+0x6d).
+   [CORRECTED tMSGPARAM1 2026-12-13: this line previously read "SENDPARAM1
+   (+0x4b) -> SENDPARAM2 (+0x4f)", skipping +0x47 and shifting both fields one
+   slot high. The scan sites are 0x57e7e -> +0x45, 0x57e98 -> +0x47, 0x57eb2 ->
+   +0x4b, 0x57ecc -> +0x4f, 0x57f06 -> +0x6d (scripts/tMSGPARAM1_scan.py,
+   resyncing capstone scan), and the format strings confirm the mapping: the
+   four numeric fields scan with '%s %d' (pool 0x30e9/0x30ef/0x30f5, 0x3101)
+   while HELPINDEX alone scans with '%s %s' (0x30fb -> file 0x85cab) because it
+   takes a NAME ("plbuild"), not a number. The reader side agrees: the router
+   loads param1 from [w+0x47] at 0x30e32 and param2 from [w+0x4b] at 0x30e3f
+   (docs/re/_wip_tMSGPARAM1.md W1/W2/W7). EVERYTHING ELSE IN THIS SECTION IS
+   UNAFFECTED — the +0x59 SOUNDCHANNEL store and the 0x30e65 read below are
+   re-confirmed verbatim this iteration.]
    The SOUNDCHANNEL scan's store is 0x57e7a `mov WORD [edx+0x59],ax` — the
    u16 at record+0x59, i.e. the HIWORD of dword[record+0x57]. Byte-scan:
    inside the parser there is exactly ONE write to any disp in 0x55..0x5c

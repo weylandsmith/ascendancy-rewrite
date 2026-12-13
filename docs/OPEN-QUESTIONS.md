@@ -3621,9 +3621,36 @@ target clear + event00) runs on the NEXT research tick 0x46c4d/0x46c5d/
 0x46c67/0x46c8f — CLOSED tABILEVENT 2026-12-07: the port now defers exactly
 like the vendor (body writes ONLY progress := cost; the tick completes and
 posts the notice), D44 item 2 fixed, docs/re/_wip_tABILEVENT.md W1..W6; and
-the window library's msg->param1 forwarding SITE is not measured
-(the dispatch endpoints 0x37b9c/0x37c9c and the help/windows.txt msg fields
-ARE).
+the window library's msg->param1 forwarding SITE — CLOSED AT MEASUREMENT
+tMSGPARAM1 2026-12-13 (docs/re/_wip_tMSGPARAM1.md W1..W7, rig-free static):
+the forwarding site is the generic router's msg 4/5 arm 0x30e0e, which loads
+the widget record's SENDMESSAGE WORD [w+0x45] at 0x30e35, SENDPARAM1 DWORD
+[w+0x47] at 0x30e32 and SENDPARAM2 DWORD [w+0x4b] at 0x30e3f (each 999 =
+substitute the live click coordinate, 0x30e42/0x30e4b/0x30e5a), then posts
+parent-direct 0x30ecb (0x56ca4) or queues 0x30e8d (0x56ad4, 10-byte record msg
+WORD +0x422c / param1 DWORD +0x422e / param2 +0x4232, drained at 0x55e02..
+0x55e5a); BOTH delivery legs call the window proc's vtable [w+0xa7] slot +8 as
+eax=window, edx=msg, ebx=PARAM1, ecx=param2 (direct 0x56cd7; queue drain
+0x56c60..0x56c74), which is the ebx ABILITYWIN's 0x37c9c `cmp ebx,1` FIRE test
+reads. The field map is pinned by the windows.txt parser's own scan ORDER
+(0x57e7e -> +0x45, 0x57e98 -> +0x47, 0x57eb2 -> +0x4b, 0x57ecc -> +0x4f,
+0x57f06 -> +0x6d) plus the format strings (HELPINDEX alone scans '%s %s'
+because it takes a name), and cross-checked on PLBUILD: windows.txt SENDPARAM1
+1 reaches `cmp dword [ebp-0x14],1` at 0x3b707 (the handler's spilled param1)
+and forces cell -1, and the paint key 0x3cc15 reads the same +0x47. COROLLARY
+CORRECTION: docs/re/audio.md §6.9 step 1's field order was wrong by one slot
+(SENDPARAM1 is +0x47, not +0x4b; +0x4b is SENDPARAM2, +0x4f is HELPINDEX) —
+corrected in place; t437's SOUNDCHANNEL +0x59 conclusion is unaffected. NO
+PORT DELTA: the rewrite already treats SENDPARAM1 as the widget command id
+(rewrite/src/ui/boot.h param1, planetwin.h paintKey from +0x47 with the two
+remaps, pinned by test_planetwin_t276). ROW STAYS OPEN on S1 ONLY (the
+vendor's per-button split of the ABILBUTTON0/1 full rect): tMSGPARAM1 W8 TESTED
+the help-block-geometry hypothesis and it is NEGATIVE — `help abil19` gives
+`pos` lines to its three text blocks only, both `button` records have none, so
+both children keep a zeroed rect; with both ABILBUTTONs also sharing the
+windows.txt rect 60,100-395,355 and SENDMESSAGE 50, the split cannot be a
+child-rect property at all and must be PAINTER-side (naming that site is the
+next lead, not measured here).
 
 ## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — CLOSED (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED AS THE VENDOR LAW tABIL-USE-2 2026-12-08, superseding the tABIL-USE deviation close; item 2 ability-completion notice CLOSED AT MEASUREMENT + PORTED tABILEVENT 2026-12-07)
 CORRECTION 2026-12-08 tABIL-USE-2 (law docs/re/_wip_tABILUSE2.md W1..W6 — READ
