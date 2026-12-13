@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -106,6 +107,48 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tNEBRNG-1 2026-12-11 (THE NEBULA-RING GENERATOR IS CLOSED AT
+MEASUREMENT AND PORTED — 0x22728 TRANSCRIBED, ALL 40 BANKED TABLES REPLAYED
+FROM BRUTE-FORCED SEEDS, docs/re/_wip_tNEBRNG1.md F1-F3): the generator is
+FUN_00022728 (work/r331_disasm.txt 0x22728..0x22877): count = arg>>16 clamped
+to 9 (0x22743), per record TWO draws of the MSVC LCG FUN_0007824f (state
+ds:0x9730, next = s*0x41C64E6D + 0x3039, out = (s>>16)&0x7fff), azimuth
+az_i = q1*i + (r1 % step) - offset with q1 = 360/n = 40 at [esp+0x20] (0x2277d
+idiv), step = (3*q1)/4 = 30 (0x22794 sar 2), offset = step/2 = 15 (0x227a2 sar
+1) — an earlier draft that used step=30 for BOTH the accumulator and the
+modulus reproduced NOTHING; the accumulator init at 0x227b0 is edi = q1 - step
+= 10; height = r2 % 600 (0x22816 idiv 0x258); row byte = i (0x227be); stored
+slot+1 = 1000*cos(az), slot+9 = -1000*sin(az) via the 0x5324c rotate-about-y of
+(1000,300,0) (fmul ds:0x88b88 = pi/180, sin/cos 0x7754a/0x77556). REPLAY
+(scripts/tNEBRNG1_dump_tables.py -> work/tNEBRNG1_tables.jsonl 40 tables/360
+records; scripts/tNEBRNG1_seedbrute.c full 2^32 sweep per table via
+scripts/tNEBRNG1_brute_all.sh -> work/tNEBRNG1_seeds.txt 40/40 seeds, 0
+failures; scripts/tNEBRNG1_replay.py): every banked table's 9 azimuths AND 9
+heights reproduce EXACTLY in ROW ORDER from its witness seed — 720/720 integer
+values; floats 999/1080 bit-exact, max abs delta 6.1e-05 = the vendor's x87
+MSVC sin/cos vs the host libm, NOT the law (the pin asserts the integer
+lattice only). SEED SOURCE (static): srand sites 0x213fc/0x59aa9 = MSVC
+time() via 0x7821c ((date<<16)|time, year-1900, +1 nudge if low word < 500),
+0x21490 = loaded value from a 0x998-byte block read (0x77fe1), 0x54f0d =
+[ecx+0x48a6] game-state seed field, 0x35800 = srand(0); the 40 recovered seeds
+are NOT unix timestamps (23/40 land 1990..2027, 17 do not) — clock-seed plus
+intervening rand() draws from the 61 call sites, so per-save seeds stay
+brute-force-only and the port seeds from scenarioSeed(). PORT:
+au::nebulaRingTable(seed) (sysview.h) returns the 9 {azDeg,height} rows in
+GENERATION ORDER (the vendor writes row i at record i, never sorts; slot+9 =
+-sin so the port's axis map negates az at the call site); systemNebulae() now
+runs the VENDORED generator — the old reject-and-sort sampler is GONE. Pins:
+nebring_generator_tnebrng1 replays all 40 witness tables + the 10..70 gap /
+0..360 shape law over 399 seeds; nebring_law_tsys2bg2 golden anchors
+RE-GOLDENED under the generator (seed 202 yaw 0: one kept member, rec 7 at
+(449,214); probe tests/probe_tnebrng1_gold.cpp regenerates them); suite
+910/0. SEAM STATUS: BG2-A GENERATOR LAW CLOSED; the SEED-SOURCE residue is
+the next task (tNEBRNG-2: find the writer of [game+0x48a6] (DS offset 0x176b6
+under the tSYS2LANES-6 base law) and cross-check the 40 witness seeds against
+the save dirs that carried the ring tables — hit closes BG2-A, miss converts
+it to CLOSED-AS-CLOCK-SEEDED with the offset census as citation).
 
 LANDED tSYS2FOCAL-5 2026-12-11 (THE 0x5bf71 "ANTIALIAS RAMP" IS REFUTED —
 THE VENDOR LINE RENDERER DRAWS SOLID IN THE MODE THE GRID USES, AND THE

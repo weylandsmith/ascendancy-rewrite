@@ -3459,7 +3459,7 @@ never-completes (A13), owner-race FLAG rule A unexercised (Automation FLAG=0,
 no witness). ROW STAYS OPEN on SEAM A1 (0x49d2c internals) + popup-text seams
 named above.
 
-## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06; item 2 tree connector lines CLOSED AT MEASUREMENT + PORTED tRES2-2 2026-12-06; item 3 Chamachi human ability-fire path CLOSED AT MEASUREMENT + PORTED tRES23 2026-12-07)
+## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06; item 2 tree connector lines CLOSED AT MEASUREMENT + PORTED tRES2-2 2026-12-06; item 3 Chamachi human ability-fire path CLOSED AT MEASUREMENT + PORTED tRES23 2026-12-07, its last residue S1 CLOSED AT MEASUREMENT + PIXEL-CONFIRMED + PORTED tABILS1 2026-12-13 — the row now carries only the event21/event22 placeholder named seams below)
 D43 ITEM 1 "COMPLETIONS SOMETIMES NOTIFY NOT AT ALL, AND RESEARCH THEN SITS
 IDLE" CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06
 (docs/re/_wip_tRES2-1.md T1..T11). THE DEFECT WAS NOT THE IDLE QUEUE: the
@@ -3613,7 +3613,9 @@ census + abres19 verbatim; button-hit routing; topic-24 one-OK-no-goto;
 wiring greps) — SUITE 822->832/0; MUTATION 6/6 CAUGHT scripts/
 tRES23_mutate.py md5-verified restore. RESIDUES (named, row stays OPEN): S1
 the vendor's per-button split of the ABILBUTTON0/1 full rect is still
-unmapped (the port hits the drawn faces); S5 what the ready-state window byte
+unmapped (the port hits the drawn faces) — CLOSED AT MEASUREMENT 2026-12-13
+tABILS1, see the S1 block below (layout pass 0x34a04, called only from the
+ABILITYWIN paint slot 0x37cf8); S5 what the ready-state window byte
 +0xccb=2 paints is unmapped (CLOSED tABIL-USE — it is the charge-line record's
 TYPE byte, 0x37bb9 writes 2 = draw-nothing on the READY leg); F11 THE VENDOR'S
 FreeResearch sets progress:=cost and the COMPLETION (owned/seen bytes +
@@ -3643,14 +3645,46 @@ CORRECTION: docs/re/audio.md §6.9 step 1's field order was wrong by one slot
 corrected in place; t437's SOUNDCHANNEL +0x59 conclusion is unaffected. NO
 PORT DELTA: the rewrite already treats SENDPARAM1 as the widget command id
 (rewrite/src/ui/boot.h param1, planetwin.h paintKey from +0x47 with the two
-remaps, pinned by test_planetwin_t276). ROW STAYS OPEN on S1 ONLY (the
-vendor's per-button split of the ABILBUTTON0/1 full rect): tMSGPARAM1 W8 TESTED
-the help-block-geometry hypothesis and it is NEGATIVE — `help abil19` gives
-`pos` lines to its three text blocks only, both `button` records have none, so
-both children keep a zeroed rect; with both ABILBUTTONs also sharing the
-windows.txt rect 60,100-395,355 and SENDMESSAGE 50, the split cannot be a
-child-rect property at all and must be PAINTER-side (naming that site is the
-next lead, not measured here).
+remaps, pinned by test_planetwin_t276).
+
+SEAM S1 CLOSED AT MEASUREMENT 2026-12-13 tABILS1 (law
+docs/re/_wip_tABILS1.md W1..W9). tMSGPARAM1 W8 was right that the TABLE cannot
+split the rect and wrong that the split is therefore not a child-rect
+property: it IS a child-rect property, written at PAINT TIME. The site, named:
+layout pass 0x34a04 (split loop 0x34a7d..0x34b1d, equal-column `idiv` at
+0x34b02), reached from exactly one caller image-wide — 0x37cff, the first call
+of the ABILITYWIN paint proc 0x37cf8, which is the +0xc slot of the class
+vtable at restored 0x8893c/0x88940 (u32 scan of work/ascend_restored.bin; the
+generic dialog vtable 0x888a4/0x888a8 holds the msg proc 0x33ff8 + the same
+layout pass, so ABILITYWIN's paint slot CHAINS into generic dialog paint).
+End-to-end chain (W9): each `button` record becomes a child window (loader
+0x3443a) that the loader arms with msg 14 at 0x34489; msg 14 lands in the
+generic msg proc's unplace arm 0x336b4 -> 0x30dbb `mov [child+0x35],-1`, the
+"no column yet" marker the layout pass filters on; 0x34a04 then writes that
+child's X0/Y0/X1/Y1 (+8/+0xc/+0x10/+0x14, audio.md §6.9 field order) as an
+EQUAL COLUMN of the band x X0+8..X0+327, y Y0+217..Y0+247; and the click router
+0x30e0e hit-tests THOSE EXACT FIELDS (`cmp ebx,[eax+8]`/`+0x10`,
+`cmp ecx,[eax+0xc]`/`[esi+0x14]`) before posting that record's own
+SENDMESSAGE +0x45 / SENDPARAM1 +0x47. Hiding a child (WM 0x56ca4 mode 2 ->
+0x30d63 `mov [w+0x35],0`) DISARMS its slot, so a hidden button takes NO column
+and the survivor takes the whole band — this CORRECTS tABIL-USE-2's "slot
+reserved, survivor does not slide". `BPOS`/`BL`/`BR` loader positioning is
+REFUTED for this dialog: help.txt uses `BPOS` zero times (W1). PORTED:
+abilitylaw.h now splits the band into equal columns and drops hidden children
+from the split; ui.cpp's draw loop uses the same band; test pins updated;
+mutation check scripts/tABILS1_mutate.py M1 (band inset) and M2 (reserved-slot
+regression) both go RED, suite 926/0. PIXEL-CONFIRMED 2026-12-13 on the two
+banked user witnesses (scripts/tABILS1_pixlaw.py, calibration fit from the
+dialog's own frame lines so the label centres are pure predictions): READY
+(both buttons armed) label centres measure guest 147.0 and 309.1 against the
+predicted equal-column centres 147.5 / 307.0 (deltas -0.52 / +2.07 guest px);
+CHARGING (child[0] hidden) the single OK label measures guest 228.3 against the
+whole-band prediction 227.5 (+0.80), which REFUTES the superseded reserved-slot
+reading by ~80 image px and refutes the port's old text-width left-packing law
+(the first label is CENTRED in column 1, guest 119.8..174.2, not left-packed at
+the band start). Caveat: these are the only two captured states of this dialog
+and the y-band was located per-image rather than predicted (DOSBox scaling is
+anisotropic); the x-law is what the pixels confirm.
 
 ## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — CLOSED (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED AS THE VENDOR LAW tABIL-USE-2 2026-12-08, superseding the tABIL-USE deviation close; item 2 ability-completion notice CLOSED AT MEASUREMENT + PORTED tABILEVENT 2026-12-07)
 CORRECTION 2026-12-08 tABIL-USE-2 (law docs/re/_wip_tABILUSE2.md W1..W6 — READ
