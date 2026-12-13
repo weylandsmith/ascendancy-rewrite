@@ -237,55 +237,52 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tEVENTBTN (DOES THE EVENT-NOTICE DIALOG LAY ITS BUTTONS BY THE SAME
-PAINT-TIME BAND LAW, AND IS THE PORT'S STATIC RECT WRONG?) — tABILS1 just
-closed the ability dialog's button split (docs/re/_wip_tABILS1.md W1..W10:
-layout pass 0x34a04, band x X0+8..X0+327 y Y0+217..Y0+247, equal columns per
-ARMED child, hidden child takes no column; pixel-confirmed on both user
-witnesses). THE SAME MACHINERY IS SITTING ON AN UNTESTED ASSUMPTION NEXT DOOR:
-the port's EVENTWIN notice modal hits its buttons on the STATIC windows.txt
-rects EVENTBUTTON0 70,320-180,345 / EVENTBUTTON1 275,320-385,345
-(rewrite/src/ui/ui.cpp ~1146, layout.h tRES2-1 T8 note), but (a) EVENTWIN's
-window rect is 60,100-395,355 — THE SAME RECT as ABILITYWIN, whose static
-button rects tABILS1 just PROVED are overridden at paint time by 0x34a04;
-(b) the event help blocks carry their OWN `button` records (36 help blocks
-have exactly 2: event00/01/03..09/15..20/22/23/25, abilNN, STATE00, endtut,
-abanship, abanplan — census over extracted/ascend00/help.txt split on `^help
-\S+$`) and event21/event24 carry only ONE ("OK msg 0"); and (c) tABILS1 W5/W10
-PROVED a one-armed dialog puts its single button at the WHOLE-BAND CENTRE
-(guest x 227.5, pixel-confirmed +0.80 px on the charging witness) — the port's
-static OK rect centres at x 330, so if the vendor paints notice buttons through
-0x34a04 then every one-button notice's OK is drawn ~100 px RIGHT of where the
-vendor puts it and the hit rect is wrong too. DO IT OFFLINE, no rig: (1) find
-the EVENTWIN class record the way tABILS1 found ABILITYWIN's — scan
-work/ascend_restored.bin for the u32 pair (msg-proc, paint-proc) vtable whose
-paint proc is or CALLS 0x34a04 (scripts/tABILS1_vtable.py already does the
-vtable scan; ABILITYWIN's was restored 0x8893c/0x88940), and check whether the
-EVENTWIN opener (FUN_00055ae8 pump family, tRES2-1 T8) loads the help block's
-children into the EVENTWIN window the way 0x3443a does for ABILITYWIN; (2) if
-yes, the notice buttons are band-laid and the port's static rects are a
-DEFECT — port the band law (abilitylaw.h already exports
-abilityButtonBandX0/X1/Y0/Y1 + the equal-column splitter; EVENTWIN's rect is
-the same 60,100-395,355 so the band constants are IDENTICAL, but VERIFY
-0x34aad's [win+8]/[win+0xc] reads are window-relative before assuming); (3) if
-no (EVENTWIN's paint slot does not chain into 0x34a04 and its buttons are the
-static windows.txt children), the port is RIGHT as-is and the honest PASS is
-that negative, cited. PASS = a cited site either way + the port delta or the
-cited negative; also state which law the ONE-button notices (event21/24) follow
-— that is the discriminating case either way. Ordering rationale: it is the
-only rig-free named defect candidate left that inherits this iteration's
-tooling and laws (the rest of the open ledger needs the dead R1 rig per D41, a
-user ruling per D40, or a live capture — BG2-B/C, per-planet field positions,
-the rail-bar and ghost positive witnesses, the grey-row rendered appearance);
-the ledger's other OPEN rows are named seams with no rig-free route.
-AFTER IT: put the rig-revive question to the user rather than burning more
-iterations offline (D41, DECISIONS.md:1175).
+NEXT tRIGASK (PUT THE CAPTURE-RIG DECISION AND THE TWO OPEN RULINGS IN FRONT
+OF THE USER ON ONE RULING PAGE — THE RIG-FREE LEDGER IS NOW EMPTY). tEVENTBTN
+closed the last offline-measurable seam it knew of, and everything still open
+needs a WORKING DOSBOX-X CAPTURE RIG or a USER RULING, not another offline
+probe:
+  (1) RIG (D41, DECISIONS.md:1175, asked 2026-11-30, still unanswered): the
+      production playcap session died 2026-11-26 and nothing has banked a
+      sitting since, so the loop's "new play sitting" wake-check cannot fire.
+      THREE named witnesses wait on exactly one sitting (see the
+      BLOCKED-ON-RIG row below): an absolute-scale vendor grab of the ability
+      modal with both bars up (upgrades the tEVENTBTN ability-dialog anchor
+      from code-verified to pixel-verified, docs/re/_wip_tEVENTBTN.md W11); a
+      vendor dialog opened on a NON-MAP screen, the only way to witness the
+      X0=152 branch of the 0x33f40 mode switch ([0x7e582] has 28 readers and
+      ZERO writers in the payload); and the fleet-row y-clip BITE (species
+      3/9/16/18/20 in vendor row >= 1, tFLEETROW-2 F11). Ask: restart the rig,
+      OR declare these witnesses permanently unwitnessed and the seams closed
+      code-verified-only — a ruling the loop must not make for the user.
+  (2) RULINGS ALREADY ASKED AND UNANSWERED: D40 (save writer: accept-refusal
+      vs commission, DECISIONS.md:1163) and the readout race-name-prefix
+      roster-model choice (queue row below).
+HOW TO RUN THE ASK: the user does not answer text prompts (time-poor); the
+same choices answered fast on the visual ruling page (images + radio buttons
+on a local URL — scripts/t413_grading_page.py + work/r1/d1page/server.py is
+the existing pattern). Put the three rig witnesses and the two rulings on ONE
+page, land the page URL in STATE.md, and stop.
+DO NOT spend an iteration on another offline probe: every offline route has
+been walked to a dead end this month (save-scan route closed by
+tSYSVIEWBANK-1; the last rig-free geometry seam closed by tEVENTBTN).
+Ordering rationale: an iteration that asks is worth more than an iteration
+that re-probes a closed ledger.
+
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
+(BLOCKED-ON-RIG, do not spend an iteration on it) the THREE witnesses
+    tEVENTBTN named 2026-12-13 (docs/re/_wip_tEVENTBTN.md W11 + the
+    OQ-RESEARCH seam): (a) an ABSOLUTE-SCALE vendor grab of the ABILITY modal
+    with both bars up; (b) a vendor dialog opened on a NON-MAP screen (the
+    only witness for the X0=152 branch of the 0x33f40 mode switch — [0x7e582]
+    has 28 readers and ZERO writers inside 0x14bb0..0x82bb0); (c) the
+    vendor-side y-clip BITE on the fleet rows (species 3/9/16/18/20 in vendor
+    row >= 1, tFLEETROW-2 F11). All three are one dosbox-x sitting.
 (BLOCKED-ON-USER, do not spend an iteration on it) design persistence / the
     campaign save writer: D40 asks accept-refusal vs commission (DECISIONS.md
     :1163); tSHIPYARD-5 closed everything MEASURABLE about it and the rest
@@ -312,31 +309,100 @@ iterations offline (D41, DECISIONS.md:1175).
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) PER-PLANET
     FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the galactic
     origin (r1-savestate law), the system-view planet placement is unresolved
-    (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker as (1):
-    tSYSVIEWBANK-1 measured that the projected item state is in no save, so
-    this needs a LIVE capture of the system view, not another save scan.
-(RIG-FREE, queued behind NEXT) vendor-side y-clip BITE witness: the banked
-    user grabs prove the vendor's row pitch 106 + per-row x=8 clip (F11) but
-    every row in them is species 19 whose art top sits BELOW the band top, so
-    the band-top cut itself is unwitnessed on the vendor; needs species
-    3/9/16/18/20 in vendor row >= 1 — an R1 dosbox capture, so effectively
-    BLOCKED-ON-RIG too; listed for visibility only.
+    (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker: the
+    projected item state is in no save, so this needs a LIVE capture of the
+    system view, not another save scan.
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
-and the ledger row, git history holds the old prose): tABILS1
-(_wip_tABILS1.md), tSYS2LANES-10 (_wip_tSYS2LANES10.md), tSYS2LANES-9
-(_wip_tSYS2LANES9.md), tSYS2LANES-8 (_wip_tSYS2LANES8.md), tSHIPYARD-4c
-(_wip_tSHIPYARD4c.md), tORBIT-CELL-C (_wip_tORBITCELLC.md), tORBIT-CELL-B /
-tORBIT-CELL (_wip_tORBITCELL.md), tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md /
-_wip_tNEBRNG1.md), tSYS2FOCAL-1..5 (_wip_tSYS2FOCAL*.md), tSYSVIEWBANK-1
-(_wip_tSYSVIEWBANK1.md), tSYS2LANES-11 (_wip_tSYS2LANES11.md), tSYS2-SHIPART
-(_wip_tSYS2SHIPART.md), tFLEETROW-1 (_wip_tFLEETROW1.md), tFLEETROW-2-CLIP /
-tFLEETROW-2-WITNESS / tFLEETROW-2-ROW2 (_wip_tFLEETROW2.md F1-F11), plus
-every older task in docs/LANDED-ARCHIVE.md.
+and the ledger row, git history holds the old prose): tEVENTBTN
+(_wip_tEVENTBTN.md), tABILS1 (_wip_tABILS1.md), tSYS2LANES-10
+(_wip_tSYS2LANES10.md), tSYS2LANES-9 (_wip_tSYS2LANES9.md), tSYS2LANES-8
+(_wip_tSYS2LANES8.md), tSHIPYARD-4c (_wip_tSHIPYARD4c.md), tORBIT-CELL-C
+(_wip_tORBITCELLC.md), tORBIT-CELL-B / tORBIT-CELL (_wip_tORBITCELL.md),
+tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
+(_wip_tSYS2FOCAL*.md), tSYSVIEWBANK-1 (_wip_tSYSVIEWBANK1.md), tSYS2LANES-11
+(_wip_tSYS2LANES11.md), tSYS2-SHIPART (_wip_tSYS2SHIPART.md), tFLEETROW-1
+(_wip_tFLEETROW1.md), tFLEETROW-2-CLIP / tFLEETROW-2-WITNESS / tFLEETROW-2-ROW2
+(_wip_tFLEETROW2.md F1-F11), plus every older task in docs/LANDED-ARCHIVE.md.
+
+
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tEVENTBTN 2026-12-13 (THE EVENT-NOTICE AND ABILITY DIALOGS SHARE ONE
+PAINT-TIME BUTTON LAW, AND THE WINDOW RECT BOTH OF THEM USE IS ONE THE CODE
+WRITES AT OPEN TIME, NOT THE ONE windows.txt PRINTS)
+WHAT WAS ASKED: does the EVENTWIN notice dialog lay its buttons by the
+tABILS1 paint-time band law, and are the port's static windows.txt rects
+(EVENTBUTTON0 70,320-180,345 / EVENTBUTTON1 275,320-385,345) wrong?
+VERDICT: YES the band law, and YES the static rects are wrong, and a THIRD
+defect was found underneath both — the window RECT itself is a placeholder.
+(a) EVENTWIN's paint slot is a bare `jmp 0x34a04`, the same layout pass
+    tABILS1 measured for ABILITYWIN, reached via EVENTWIN's paint proc; the
+    help-block loader 0x34148 arms each `button` record's child with msg 14
+    (0x34489 -> 0x56ca4 -> 0x33ff8 -> 0x336b4 `cmp dx,0xe / jbe 0x30dbb`), and
+    the pass gives every ARMED child an EQUAL COLUMN of the band
+    (0x34aad..0x34b1d: cursor [win+8]+8, stop [win+8]+0x147, top [win+0xc]+0xd9,
+    bottom [win+0xc]+0xf7, split by the signed idiv at 0x34b02).
+(b) THE RECT IS WRITTEN, NOT READ: the generic help-dialog opener 0x33f40 —
+    which the EVENTWIN notifier 0x2ab04 calls at 0x2ab4f AND the ABILITYWIN
+    opener 0x37b14 calls at 0x37b5e — OVERWRITES [win+8/+0xc/+0x10/+0x14]
+    UNCONDITIONALLY at 0x33fa6..0x33fef from a switch on [0x7e582]>>16:
+    X0 = 0x50 for modes {0,1,7,8,0x10,0x14} else 0x98, Y0 = 0x78,
+    X1 = X0+0x14f, Y1 = Y0+0xff, i.e. the map-screen dialog is 80,120-415,375,
+    NOT the windows.txt row 60,100-395,355. Nothing rewrites those four fields
+    before either dialog paints (measured 0 writes in 0x37b5e..0x37cf8).
+(c) PIXEL PROOF on the scale-1.0 vendor EVENTWIN grab
+    work/r1/t298-run2-swallowed-popup/_raw_11_popup.png (content box img
+    80..719 x 100..579 = guest 640x480 1:1; scripts/tEVENTBTN_pixlaw.py +
+    tEVENTBTN_pixbar.py + tEVENTBTN_pixtext.py): frame lines at guest x
+    80.5/408.5 y 120.5/369.5 (runtime rect 0.5 px out, table row 20 px out);
+    button bar ONE continuous dark run guest x 87..407 on rows 337..367
+    (predicted band 88..407 / 337..367 — the static rects' predicted 95-px
+    gap at x 180..275 is ABSENT from the witness); label ink centroids 167.0
+    and 327.0 vs the predicted equal-half centres 167.5 / 327.0 (the static
+    rects predict 125 / 330, 42 px out on button 1); body-text left ink at
+    guest x 101 = win.x0+0xf (95) + the 6 px glyph inset, while the table row
+    would put the draw box at 75 and nothing measures left of 101.
+(d) WHY tABILS1 COULD NOT SEE THIS, stated as algebra so nobody re-derives it:
+    fitting a scaled witness's frame lines to an assumed X0=H gives
+    ox = fL - H*sx, so a feature at guest x lands at img ox + (H+x)*sx =
+    fL + x*sx — H CANCELS. The scaled witnesses can prove the SPLIT (and do:
+    predicted img 245.7/474.0 vs measured 245.0/477.0) and can NEVER prove the
+    ANCHOR. Only an absolute-scale grab can. An earlier draft of this finding
+    quoted 1.25/1.15 px deltas from a bad row detector; WITHDRAWN, the honest
+    numbers are the ones in (c). scripts/tEVENTBTN_pixabil.py is kept as the
+    demonstration of the trap, not as evidence.
+(e) THE ONE-BUTTON CASE the task asked for: one `button` record arms one child,
+    the idiv divisor is 1, so the OK takes the WHOLE band 88..407 (centre
+    247.5). The port's static OK rect centred at 330 — ~83 px right of where
+    the vendor draws it, and its hit rect was wrong the same way.
+PORTED (suite 926/0): layout.h gains kHelpDialogWin {80,120,415,375} +
+bandX0/X1/Y0/Y1(Rect) + buttonBandEdges(Rect,armed) (the idiv split, trunc
+toward 0) and noticeButtons(topic) now returns BAND COLUMNS (2-button 88..247 /
+247..407 at y 337..367; 1-button the whole 88..407); abilitylaw.h/.cpp move
+kAbilityWin to the runtime rect 80,120-415,375 and the band helpers delegate to
+layout.h so both dialogs share ONE law in ONE place; ui.cpp's notice hit rects
+now come from the SAME noticeButtons() call the painter uses (paint and hit can
+no longer disagree — the old code drew band columns and hit-tested the dead
+static rects) and the notice body anchor is window-relative `nw.y0 + 120`
+(was the hard-coded 220 = 100+120 off the dead row). Pins retargeted in
+test_speciesmenu_t409, test_researchnotice_tres21, test_abilityfire_tres23,
+test_abilitygate_tabiluse. CHANGELOG line added.
+STILL OPEN, HONESTLY: ABILITYWIN's own ANCHOR is code-verified only — no
+absolute-scale vendor grab of that modal exists (the 640x480 ability PNGs in
+work/r1 are OUR port's renders: work/r1/loop/ability-open.png and its
+t413_grading_page.py:95 copy t414-ability-full.png, which is why they read
+60,100-395,355 — the PORT's rect, not evidence about the vendor's), and the
+non-map-screen X0=152 branch is unwitnessed because [0x7e582] has 28 readers
+and ZERO writers inside 0x14bb0..0x82bb0. Both are named in the queue as
+one-sitting rig asks. docs/re/_wip_tEVENTBTN.md W1..W12 holds the full chain.
+
 
 LANDED tABILS1 2026-12-13 (THE ABILITY DIALOG'S BUTTON SPLIT IS A PAINT-TIME
 LAYOUT PASS, MEASURED END TO END AND PIXEL-CONFIRMED; THE PORT NOW SPLITS
@@ -839,33 +905,3 @@ the hypothesis assumed the vendor never had) does not occur in 1720 samples.
 PIN PITFALL (banked): the first pin draft returned `ag::Campaign*` into a local
 std::optional — use-after-free, segfault at test ~910 with an otherwise green
 suite. A fixture must RETURN the optional (the owner), never a pointer into it.
-
-LANDED tNEBRNG-2 2026-12-11 (BG2-A SEED SOURCE CLOSED AS CLOCK-SEEDED —
-THE VENDOR NEVER PERSISTS THE NEBULA-RING SEED; IT COMES FROM cosmos.txt'S
-SEED FIELD WITH A -1 -> DOS-CLOCK FALLBACK, AND THE ASSIGNMENT'S
-[game+0x48a6] PREMISE IS REFUTED TWICE OVER). docs/re/_wip_tNEBRNG2.md F1-F4,
-scripts/tNEBRNG2_seedscan.py, work/tNEBRNG2_seedscan.json. F1 STATIC: the
-+0x48a6 field has exactly THREE writers (0x5454b, 0x5988f, 0x598c9), every one
-storing the CONSTANT 0 or 0xffffffff — it is a mode/init flag in the
-+0x48aa/+0x48b6 group, not a seed store; the cited 0x54f0d site only READS it
-as the gate deciding WHETHER to re-seed (srand's argument edx comes from the
-caller). F2 srand(0x78273) inventory = 5 sites total; single RNG state
-ds:0x9730 (rand 0x7824f: s=s*0x41C64E6D+0x3039, out=(s>>16)&0x7fff). F3 THE
-SEED SOURCE: cosmos loader 0x213e0 seeds srand(CLOCK via 0x7821c) FIRST at
-0x213fc, then fopen string-idx 0x98d = "cosmos.txt" (0x21412; string-table
-payload 0x8353d verified in work/ascend_restored.bin), sscanf fmt
-"%s %d %s %d %s %d" (push 0x998 at 0x21472), third %d lands [esp+0x550],
-cmp 0xffffffff at 0x21489: -1 keeps the clock seed, else srand(SEED) at
-0x21490. Shipped cosmos.txt (game/ascend00.cob, 51 B, identical in all 5
-scratch dirs) = "STARS 50 / RACES 5 / SEED -1" => the shipped game's ring seed
-IS the DOS clock; a custom SEED n makes the ring table a pure function of n.
-F4 MEASURED: across the 40 witness save dirs (the ones whose resident ring
-table yielded the tNEBRNG-1 brute-forced seeds) DS 0x176b6 == 0x0 in 40/40,
-and the witness seed DWORD plus its LCG predecessor (TRUE inverse 0xEEB9EB65 —
-the assignment's 0xB9B33993 fails round-trip) appear NOWHERE in any Memory
-blob. The persisted ring table never carries its seed. PORT: already faithful
-— main.cpp:52-53 seedExplicit models the 0x21489 sentinel (tNAME-1 law); no
-code change; absolute azimuths vs an arbitrary vendor game are unrecoverable
-BY CONSTRUCTION (clock), not by missing data. REFUTED-ROUTES entry R-tNEBRNG-2
-appended. OQ-SYSSCR seam BG2-A rewritten CLOSED (row stays OPEN on its other
-named seams). NEXT: tORBIT-CELL (the only offline-measurable OPEN seam left).

@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -108,6 +109,37 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tNEBRNG-2 2026-12-11 (BG2-A SEED SOURCE CLOSED AS CLOCK-SEEDED —
+THE VENDOR NEVER PERSISTS THE NEBULA-RING SEED; IT COMES FROM cosmos.txt'S
+SEED FIELD WITH A -1 -> DOS-CLOCK FALLBACK, AND THE ASSIGNMENT'S
+[game+0x48a6] PREMISE IS REFUTED TWICE OVER). docs/re/_wip_tNEBRNG2.md F1-F4,
+scripts/tNEBRNG2_seedscan.py, work/tNEBRNG2_seedscan.json. F1 STATIC: the
++0x48a6 field has exactly THREE writers (0x5454b, 0x5988f, 0x598c9), every one
+storing the CONSTANT 0 or 0xffffffff — it is a mode/init flag in the
++0x48aa/+0x48b6 group, not a seed store; the cited 0x54f0d site only READS it
+as the gate deciding WHETHER to re-seed (srand's argument edx comes from the
+caller). F2 srand(0x78273) inventory = 5 sites total; single RNG state
+ds:0x9730 (rand 0x7824f: s=s*0x41C64E6D+0x3039, out=(s>>16)&0x7fff). F3 THE
+SEED SOURCE: cosmos loader 0x213e0 seeds srand(CLOCK via 0x7821c) FIRST at
+0x213fc, then fopen string-idx 0x98d = "cosmos.txt" (0x21412; string-table
+payload 0x8353d verified in work/ascend_restored.bin), sscanf fmt
+"%s %d %s %d %s %d" (push 0x998 at 0x21472), third %d lands [esp+0x550],
+cmp 0xffffffff at 0x21489: -1 keeps the clock seed, else srand(SEED) at
+0x21490. Shipped cosmos.txt (game/ascend00.cob, 51 B, identical in all 5
+scratch dirs) = "STARS 50 / RACES 5 / SEED -1" => the shipped game's ring seed
+IS the DOS clock; a custom SEED n makes the ring table a pure function of n.
+F4 MEASURED: across the 40 witness save dirs (the ones whose resident ring
+table yielded the tNEBRNG-1 brute-forced seeds) DS 0x176b6 == 0x0 in 40/40,
+and the witness seed DWORD plus its LCG predecessor (TRUE inverse 0xEEB9EB65 —
+the assignment's 0xB9B33993 fails round-trip) appear NOWHERE in any Memory
+blob. The persisted ring table never carries its seed. PORT: already faithful
+— main.cpp:52-53 seedExplicit models the 0x21489 sentinel (tNAME-1 law); no
+code change; absolute azimuths vs an arbitrary vendor game are unrecoverable
+BY CONSTRUCTION (clock), not by missing data. REFUTED-ROUTES entry R-tNEBRNG-2
+appended. OQ-SYSSCR seam BG2-A rewritten CLOSED (row stays OPEN on its other
+named seams). NEXT: tORBIT-CELL (the only offline-measurable OPEN seam left).
 
 LANDED tNEBRNG-1 2026-12-11 (THE NEBULA-RING GENERATOR IS CLOSED AT
 MEASUREMENT AND PORTED — 0x22728 TRANSCRIBED, ALL 40 BANKED TABLES REPLAYED
