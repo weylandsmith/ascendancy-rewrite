@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-12T15:30
+updated: 2026-12-12T21:10
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,29 +237,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tFLEETROW-2-WITNESS (live end-to-end witness of the fleet-row clip fix
-+ the one named residue) — rebuild the fleet-window witness by DRIVING the
-player's own build clicks, per the W1 plan in docs/re/_wip_tFLEETROW2.md
-(the old scripts/t407_fleetlist_witness.sh died with tHUMANBUILD-1: a passive
-bot never queues; tests/human_clicks.h is the click-path precedent,
-tPLACE1_witness.sh the template). Steps: RESUME -> research clicks (t408
-advertised-centre law) until tech 0 (Orbital Structures) and tech 1
-(Interplanetary) are owned -> planet view -> PLBUILD -> read "ui planlist
-opts" for the row ids -> order Shipyard (item 22) then Ship (item 23) ->
-NEXTTURN pump to "build complete ... item 23" -> open the Ships rail (553,184)
--> screenshot. PASS: "ui fleet select row" + a screenshot whose class-3 row
-art is trimmed flush at guest x=8 with zero ink left of the frame (the port
-now clips; compare against scratchpad/tFLEETROW-Enormous-Shot-B.png from the
-ORIGINAL — same flush edge expected). ORDERING RATIONALE: the clip law and the
-port fix are CLOSED/pinned this iteration (tFLEETROW-2-CLIP LANDED below);
-this is the live confirmation the loop's own witness standard asks for, it is
-the only non-BLOCKED queue item left, and it exercises the rebuilt player-
-build click path that every future fleet-side witness needs. If the port shot
-matches the vendor flush edge, the row is fully closed; the ONLY residue that
-would remain is the vendor's per-row y-shift (47+106i, INFERRED from pitch ==
-inclusive band height with one live row-0 witness — needs a VENDOR capture
-with 2+ rows, R1 rig, and is not a port defect).
-
+NEXT tFLEETROW-2-ROW2 (measure the fleet window's SECOND row on the live port
+path) — the only port-side-checkable half of the last residue on the fleet-row
+clip law. The clip rect's per-row y-shift 47+106i is INFERRED (band height 106
+== the measured row pitch, plus ONE live row-0 witness); row 0 is now measured
+three ways (tFLEETROW-2-CLIP static + tFLEETROW-2-WITNESS live), row 1 never.
+DO IT WITH THE DRIVER THAT LANDED THIS ITERATION:
+scripts/tFLEETROW2_fleet_witness.py drives a cold campaign to a player-built
+ship and exits 0 in ~4 min (Laboratory -> tech 0 -> Shipyard -> tech 1 ->
+Ship; the build order is FORCED, see docs/re/_wip_tFLEETROW2.md F6 — the home
+world earns 0 RES so research cannot start before a Laboratory). Extend it to
+order a SECOND Ship (the Shipyard is already up, item 23 is already offered,
+so it is one more order + pump) and run scripts/tFLEETROW2_fleet_census.py on
+fleet-empty.png vs a shot holding BOTH rows, asserting row 1's art band is
+y 153..258 (47+106) with the same left/right edges as row 0, and that row 0's
+band is UNCHANGED. PASS = row 1's ink bbox top/bottom land on 153/258 (or the
+composed box clamped into it) and no ink crosses 152/153 between the rows;
+FAIL = ink straddling the row boundary, which would mean the clip rect is NOT
+re-derived per row and rows bleed into each other. ORDERING RATIONALE: this is
+the cheapest remaining step on the fleet row (the driver, the census and the
+screenshots all exist and just passed), it is the last residue on the row that
+needs no vendor rig, and it is falsifiable in BOTH directions (a row-1 clip
+that is too tight shows as over-clip, a missing per-row shift shows as bleed).
+AFTER IT, the only fleet-row residue left is the VENDOR's own second row,
+which needs the R1 dosbox capture rig — that is a separate, heavier task and
+should be queued only after this one lands. Remaining fleet-row residues that
+are NOT this task: R2 the tier-mask law needs a ship-TYPE model (seam W2(a)),
+R3 hull class 0 exists in the cap table and all 21 art libs but on no live
+record in 667 saves (unwitnessed, not refuted).
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -391,6 +396,87 @@ older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFLEETROW-2-WITNESS 2026-12-12 (THE FLEET-ROW CLIP IS MEASURED ON A
+FLEET ROW THE PLAYER ACTUALLY BUILT — and the reason a passive witness could
+never have worked is a MEASURED INCOME LAW)
+docs/re/_wip_tFLEETROW2.md F5/F6/F7/F8; scripts/tFLEETROW2_fleet_witness.py
+(replaces the dead scripts/t407_fleetlist_witness.sh), scripts/
+tFLEETROW2_fleet_census.py, scripts/tFLEETROW2_census_smoke.py.
+THE LIVE WITNESS PASSES (exit 0, seed 5 species 19, ~818 turns, 244 s wall,
+run dir /tmp/tfr2wA): Laboratory -> tech row 0 -> Shipyard -> tech row 1 ->
+Ship -> Ships rail, logged as "build complete star 13 item 2 cell 24 owner 0",
+"... item 22 cell 45 owner 0", "... item 23 cell 46 owner 0", then "ui fleet
+select row 0". THE CENSUS ON THAT ROW (fleet-empty.png taken BEFORE the ship
+existed vs fleet-open.png after, so every differing pixel is something the row
+drew; 7920 changed px, bbox x 8..481): row-0 ART ink left 8, top 57, right 140,
+bottom 119, against the composed class-3 box x -4..140 y 55..119 (vendor
+smship19 bbox + the 73/97 origin law) — 12 px TRIMMED FLUSH AT x=8 with 41 px
+sitting EXACTLY ON x=8, nothing above band top 47 or below 152, right/bottom
+landing exactly on the composed edges (no over-clip). NEGATIVE CONTROL: species
+18, the one class-3 lib of 21 whose art does NOT overhang x, reports left 18
+with ZERO px at x=8 while its composed top 42 IS trimmed flush at 47 — so the
+census can fail in both directions and the y-clip is witnessed on its own.
+THE NUMBERS MATCH THE INSTRUMENTED ROW EXACTLY (F5, --dbg-fleet-home) AND THE
+USER's ORIGINAL-Game SCREENSHOTS (flush at guest x 8.2).
+WHY NO PASSIVE WITNESS COULD EVER DO THIS (F6, the finding that mattered more
+than the witness): the player's HOME WORLD EARNS ZERO RES. colonyChannel
+(campaign.cpp:93-104) grants kColonyIncomeGrant 1.0 on the COMPRESSED IND
+channel ONLY — "the uncompressed RES channel has NO grant: home worlds have acc
+0 and +0x46 == 0 on 157/157 homes" — MEASURED over 89 UI turns: owner 0 bucket
+0 add 0 EVERY turn while owners 1..6 accrued 15..29 (owner 1's first non-zero
+bucket t62). So tech row 0 (cost 50 RES) can NEVER complete from a cold start
+and the W1 plan (research first, then Shipyard) was UNREACHABLE, which is what
+killed the 385-turn run last iteration. Laboratory (planitem idx 2, IND 0
+RES 1 COST 50 REQ 255) is the ONLY tech-free RES producer, is offered at turn 0
+("ui planlist opts n=5 [0,1,2,20,21]"), and completes in EXACTLY 50 turns at
+the compressed IND grant of 1/turn; owner 0's bucket then reads 2/turn and prog
+climbs 2/turn to cost 50. TWO DIAGNOSTICS THAT LOOK ALIKE: NO "dbg-res ...
+owner 0" line at all = the study topic is UNSET (the idle leg `continue`s
+BEFORE the print, campaign.cpp:2581-2586, mayPick = (o != kPlayer) ||
+autoResearch_, autoResearch_ default false at campaign.h:1543 with NO setter
+call anywhere in src — the vendor's self-managed toggle DAT_0x764ae is still a
+NAMED UNWIRED SEAM); owner-0 lines present with bucket 0 = topic set, NO RES
+PRODUCER BUILT. --dbg-res DOES fire on the UI path (108 lines / 18 turns), so
+"no dbg-res in a UI log" is never a flag-wiring problem.
+SIX REUSABLE UI-DRIVER LAWS, each bought with a failed run (F8 D1-D6): (1)
+NEXTTURNCONT 594,67 lies INSIDE the planet screen's PLBUILD panel rect
+463,8-632,106, so pumping turns with the planet view up TOGGLES THE PROJECT
+LIST forever and advances ZERO turns — always return to the map first; (2)
+Escape at the MAP screen QUITS THE CAMPAIGN TO THE TITLE
+("ui quit cause=escape-key-at-bottom" -> "ui to title") and killed two runs, so
+to_map() Escapes ONE press at a time re-reading the app's own "ui screen A -> B"
+line — and a screen cache that is not re-read from the log is as bad as blind
+(the first version did exactly that and quit anyway); (3) PLBUILD is a TOGGLE
+(ui.cpp:2286) whose state is cleared SILENTLY on screen change
+(ui.cpp:1175/1714/2538 log NOTHING), so no count of the open/close log lines
+can know it — ensure_list_open() PROBES (click, require a NEW open line, retry
+if it closed instead); (4) a PLANLIST row click only PICKS (ui.cpp:1980 closes
+the list, no order lands) and the ORDER lands on the next CELL click, onto a
+cell touching an ACTIVE one (planetview.cpp:381-387 four-way test -> "rejected,
+cell refuses: no active neighbour"), so a campaign's FIRST order must target a
+neighbour of "ui planet home-cb cell N size S surf F"; rejection CLEARS the
+pick, so every attempt must re-pick; (5) the tile-centre law is
+x = 410+col*34-ROW*34, y = 127+col*17+row*17 — dropping the row term makes
+EVERY click land on one cell (96 sweep clicks, "ui planet tile 32" on nearly
+all, ids=51 Cancel-only, the BUILD popup ids=54 never appearing); (6) a census
+needs a TRUE baseline: two post-row shots differ only by the selection
+highlight (270 px at x 160..481, the NAME column, zero art px) and the empty-
+list line "No ships in transit ..." draws at interior.x0+8 = 15, y0+8 = 54 and
+DISAPPEARS when a row appears, so its pixels land in the diff and FORGED a left
+edge of 15/16 until the text rect was excluded — caught only because species 18
+(art composing at x=18) reported left 16.
+NOT PORTED, NOT A DEFECT: nothing in rewrite/src changed this iteration; the
+clip law shipped in tFLEETROW-2-CLIP and this iteration only MEASURED it on the
+live path. The one named residue stays open: the per-row y-shift 47+106i is
+still INFERRED for rows > 0 (row 1 is next, port-side; the vendor's own second
+row needs the R1 dosbox rig).
+
 
 LANDED tFLEETROW-2-CLIP 2026-12-12 (THE FLEET ROW'S SHIP ART IS CLIPPED TO
 ITS 596x106 BAND; THE t434b "MYSTERY" DEST STRUCT WAS THE CLIP RECT — THE
@@ -838,54 +924,3 @@ sysfield_lattice_gate_and_zoom_tsys2focal4; MUTATION 2/2 CAUGHT (step 32->31
 F5 RESIDUE: ~2450 vendor px = the 0x5bf71 AA ramp between ladder lines
 (seam FOCAL-4b -> tSYS2FOCAL-5 NEXT); minors have NO vendor witness (gate
 shut at the saved zoom).
-
-LANDED tSYS2FOCAL-3 2026-12-11 (THE GRID DRAWER IS FOUND — FUN_0001df1c — AND
-IT HAS NO ORIGIN PATH OF ITS OWN: THE COLUMN-238 ANCHOR IS THE LATTICE'S
-HALF-CELL, AND THE SAVE RECORD'S CAMERA REPRODUCES THE DRAWN GRID 27/27 ROWS
-AT +0.000 PX AND SCORES F1 0.8374 > THE FIT'S 0.8121 — offline disasm + save
-reads, no capture; docs/re/_wip_tSYS2FOCAL3.md F1-F6; scripts/
-tSYS2FOCAL3_grid_sim.py + tSYS2FOCAL3_score.py):
-F1 THE DRAWER: FUN_0001df1c, sole caller the state-16 frame painter 0x1d85d at
-0x1d905 (TOGGRID [win+0x503a] gate + rotate-inhibit [win+0x4f2f]&1 — the
-tSYS2BG F1/F3 gate was pointing right all along). Lattice law MEASURED
-(0x1df50..0x1e034, constants read from a SAVE at their ds addresses: ds:0x64a
-=0.03125, 0x64e=0.00625, 0x65a=-32.0): R=[win+0x4f2a], N=round(R*0.03125)+2
-lines, start x=32*((round(R*.03125)+2)>>1)+16 clamped to ((round(R*.00625)+2)/
-2)*160+16, step -32, cell 32, MAJOR every 5th (idiv 5 @0x1e2e9) colour 97,
-MINOR colour 104 ONLY while R < ds:0x83202=960.0 (else ebx=-1 -> draw SKIPPED
-0x1e302/0x1e313); TWO chord families (0x1e0b7 fixes x=32k chords z=+-sqrt((R/2)
-^2-x^2); 0x1e3c3 fixes z chords x); plane y=[win+0x4f16]*0.125+[win+0x1d22];
-world centre triple [win+0x1d1e/+0x1d22/+0x1d26] = 0,0,0 in every banked save.
-F2 PREMISE REFUTED: all four 0x53374 calls (0x1e294/0x1e2dc/0x1e5a2/0x1e5ea)
-push sar16[win+0x4f20]/[win+0x4f22] + focal [win+0x4e6e] — the SAME words as
-the background star pass; whole-image census: readers 0x1bb79/0x1c2ec/0x1c544/
-0x1c82d/0x1c92a/0x1cc00 + the four grid sites + 0x1e924/0x1e936 + 0x1f48e,
-WRITERS ONLY 0x1cf3a/0x1cf4c/0x1cf5e + 0x1eee6/0x1eef4 — NO THIRD ORIGIN PATH.
-F3 THE WORDS ARE WHOLE-PIXEL RECT HALF-EXTENTS, NOT 16.16: the writer computes
-(right-left) then OVERWRITES the low half with (right-left)>>1, and (bottom-
-top)>>1 lands at +0x4f24; every reader's `sar eax,0x10` extracts the HIGH word
--> (229,232) for rect (7,7,465,472) -> screen (236,239) after 0x5bf71 adds the
-clip origin (0x5c006..0x5c015 add [rect+4]/[rect+8]=7,7). THE +2 COLUMNS IS
-THE LATTICE: at the live R=4446.7402 the lattice spans x [-2224,+2256], CENTRE
-+16 = HALF A CELL, projecting +1 px far / +2 px near — exactly the measured
-column-238 anchor (tSYS2FOCAL3_grid_sim.py prints it). F4 THE RECORD CAMERA
-REPRODUCES THE CAPTURE: projecting the 29 majors through the SAVE RECORD's own
-affine [win+0x4e86] (rows (1,0,0|0)(0,.9486833,-.3162278|.0000665)(0,.3162278,
-.9486833|7051.629) — tilt atan2(.3162278,.9486833)=atan(1/3) EXACT) + 0x53374 +
-(236,239) hits the t338 ladder 27/27 rows mean delta +0.000 px, no unmatched
-row, spine spacing mean |delta| 0.39 px; a parameter-free render of BOTH chord
-families + rim scores F1 0.8374 (13536 drawn vs 13723 vendor px, 11413
-intersect) on tSYSSCR2_fidelity.py's metric > the F9 fit's 0.8121; the residual
-2310 vendor px are the AA ramp BETWEEN ladder lines (0x5bf71 is a ramped line —
-named seam FOCAL-5). WHY FOCAL-2's mode A lost (0.7522): its row(Y)=H+B/(DC+Y)
-gauge fits the LADDER ONLY and hardcodes column 238 with a fitted s0 — THE
-CAMERA WAS NEVER WRONG, THE FIT WAS THE WORSE MODEL. F5 PORT DECISION: the
-assignment's step-2 antecedent ("IF the origin words DIFFER") is FALSE ->
-fieldProject UNTOUCHED this iteration (no rewrite/src change, no CHANGELOG
-line); the object ITEM pass is a DIFFERENT window (sar16[win+0x574]/[win+0x576]
-+ focal [win+0x102] at 0x2859a/0x285a4/0x285bb) so (236,239) governs the GRID
-and the STAR PASS only. NEXT: tSYS2FOCAL-4 ports the lattice (the port's
--13..13 fit-gauge grid is now the known-worse model). OQ-SYSSCR row annotated;
-row stays OPEN (no OQ closed — strict-close: the seam answer is recorded, the
-port change is not yet made).
-

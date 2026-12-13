@@ -202,3 +202,296 @@ L/T, unchanged here), the CLIP law is F1+F2+F3, and the port now matches both.
 Remaining named residue: the per-row y-shift (47+106i) is INFERRED (pitch ==
 inclusive band height, one live row-0 witness); the x-clip half of the law is
 directly user-witnessed on two hull classes.
+
+## F4 WITNESS REBUILD PROBE FINDINGS (2026-12-12, tFLEETROW-2-WITNESS)
+
+Driving the player's own build clicks (scripts/tFLEETROW2_fleet_witness.py,
+tPLACE1_witness.sh as the click-path template) surfaced four things that each
+change the witness design. All MEASURED this iteration on the live port.
+
+F4a THE COMPLETION DETECTOR MUST NOT BE "discovered X". The string
+    "owner N researched <tech>" (campaign.cpp:2652) and the player's
+    "player Science Report: ... discovered <tech>." (campaign.cpp:2663) are
+    EVENT-RING pushes. The event00 line reaches stdout in --ui ONLY through
+    the cont-advance HALT line ("ui cont advance halt tN notice: <text>",
+    ui.cpp:2624), and a modal dismissed by clicking OK logs only
+    "ui notice dismiss (ok)" — the TEXT IS LOST. The first witness attempt
+    pumped 385 turns grepping "discovered Orbital Structures" and timed out
+    with the tech genuinely incomplete; the RELIABLE instrument is
+    --dbg-res (campaign.cpp:2645, prints in BOTH modes, and prints prog
+    BEFORE the completion reset, so `prog >= cost` marks the completing turn).
+    A fleet witness must therefore run --dbg-res and detect
+    "dbg-res tN owner 0 ... prog P cost C" with P>=C.
+
+F4b THE PLAYER'S RES BUCKET IS ZERO FOR DOZENS OF OPENING TURNS. Measured
+    with --dbg-res on --ui --seed 5 (scripts/tFLEETROW2_resprobe.py): owner 0
+    bucket 0 add 0 prog 0 for t1..t30 straight; the SAME headless run shows
+    EVERY owner (0..6) at bucket 0 through t57, with owner 3 first reaching
+    bucket 1 at t64 and completing tech 0 at t113 (owner 2: Orbital Structures
+    t124, Interplanetary t174). So the zero bucket is NOT a player-side defect
+    — it is the opening-economy shape (colonyChannel of a fresh single-RES
+    homeworld). CONSEQUENCE FOR THIS WITNESS: tech 0 lands ~t110-130, tech 1
+    ~t170-190, and the Shipyard's 240 IND (planitem.txt Shipyard row
+    `1 0 0 0 1 240 0 255`) adds hundreds more turns, so the run is a
+    MULTI-HUNDRED-TURN pump (~1.6 turns/s observed on the cont-advance pump),
+    i.e. ~10 minutes wall-clock, and any witness timeout must be sized for it.
+
+F4c SDL SILENTLY FALLS BACK TO KMSDRM WHEN DISPLAY IS PRESENT-BUT-EMPTY. A
+    background launch with DISPLAY="" booted fine (archives parsed, window
+    640x480, palette loaded) and then exited "ui title exit: quit" with NO
+    X11 window for tools/xsend to reach — the run looked alive and produced
+    nothing. The witness now asserts `video driver: x11` in app.log within
+    4 s of boot and fails loudly (scripts/tFLEETROW2_fleet_witness.py boot
+    guard). Related standing trap: `pkill -f ascendancy` matches the caller's
+    own shell — PID-only kills, as docs/BLOCKED.md already says.
+
+F4d THE EVENTWIN MODAL IS SILENT ON ARRIVAL and MUST BE CLEARED PIXEL-WISE.
+    An arriving notice prints nothing (only the halt line mentions it, and only
+    while the latch is armed), while ui.cpp treats it as MODAL — every other
+    input branch is inert, so a witness that does not dismiss it simply stops
+    being able to click. Detector that works: the modal frame is a 336x256
+    rgb(150,130,110) outline at windows.txt EVENTWIN 60,100-395,355 with a
+    (8,12,20,242) fill, so sampling 24 points along the y=100 and y=355 edges
+    and requiring both >=90% plus a dark centre is unambiguous; the OK button
+    (EVENTBUTTON1 275,320-385,345, centre 330,332) then logs
+    "ui notice dismiss (ok)" — VERIFIED live at t89 (the species-energy ability
+    notice) during the first witness attempt.
+
+F4e CONT-ADVANCE LATCH IS READ-FROM-LOG, NOT MODELLED. contMode toggles on the
+    button press ("ui click next-turn-cont"), is cleared by a notice halt
+    ("ui cont advance halt"), by the second press ("cont advance cancelled")
+    and by game over ("cont advance stop") — ui.cpp:2605-2645. A witness that
+    models the flag in a variable silently stalls the pump the first time a
+    notice lands. The robust form is the count
+    presses - cancelled - halts - stops > 0.
+
+## F5 THE CLIP LAW MEASURED ON SCREEN, THREE WAYS (2026-12-12, tFLEETROW-2-WITNESS)
+
+scripts/tFLEETROW2_census_smoke.py + scripts/tFLEETROW2_fleet_census.py
+measure the PORT's own render differentially: two runs of the SAME seed parked
+on the Ships rail, differing ONLY in the --dbg-fleet-home hook
+(main.cpp:1331 -> Campaign::setFleetForTest, a hullClass-3 record at the home
+star — campaign.h:191 default), so EVERY differing pixel is something the row
+drew. Art is isolated to x<159 (the NAME column starts at 159, ui.cpp:4684)
+MINUS the empty-list line's rect: that line "No ships in transit ..." draws at
+interior.x0+8 = 15, y = interior.y0+8 = 54 (ui.cpp win.empty() branch) and
+DISAPPEARS when a row appears, so its pixels land in the diff and FORGED a
+left edge of 15/16 until excluded (measured: species 18, whose art composes at
+x=18, reported left=16 before the exclusion — a census bug caught by running
+the NON-OVERHANG control). Expected edges are DERIVED, not hardcoded:
+composed_box() parses the vendor smship<species>.shp bbox quad and applies
+x = 73+L / y = 97+T (the same law as tFLEETROW2_clipbite.py).
+
+MEASURED (port build at HEAD, --dbg-fleet-home class-3 row, 640x480 native so
+shot px == guest px — no scale calibration needed, unlike the vendor shots):
+  species 19 (composed x -4..140, y 55..119): ink left 8 (41 px exactly ON x=8),
+      top 57, right 140, bottom 119 -> x TRIMMED FLUSH at 8, 12 px cut; y not
+      clipped (composed top 55 >= 47) and no over-clip.
+  species 0  (composed x -5..151, y 48..137): ink left 8 (26 px ON x=8), top
+      48, right 151, bottom 137 -> x TRIMMED FLUSH at 8, 13 px cut.
+  species 18 (composed x 18..128, y 42..145 — the ONE class-3 lib of 21 that
+      does NOT overhang x, tFLEETROW2_clipbite): ink left 18 (ZERO px at x=8),
+      top 47, bottom 145 -> x NOT trimmed (correct: nothing to trim, and the
+      census would report over-clip if the clip ate pixels it should keep) AND
+      y TRIMMED FLUSH at 47, 5 px cut. The y-clip is therefore witnessed on
+      its OWN, which species 19/0 cannot do (their tops are below 47).
+CONCLUSION: the port's SDL_RenderSetClipRect(fleetRowArtClip(row)) reproduces
+the vendor clip on BOTH axes and in BOTH directions (trims when the art
+overhangs; keeps every pixel when it does not). Zero art pixels left of x=8 or
+above y=47 in all three species. This is the on-screen confirmation of the
+F1/F2/F3 law that F3c ported; the F2 user screenshots and this port-side
+measurement now agree on the same numbers (flush at guest x 8).
+CAVEAT KEPT HONEST: --dbg-fleet-home is INSTRUMENTATION (setFleetForTest), not
+a build the player ordered, so this does not by itself close the "player-built
+fleet row" witness — the driven run is the separate step below.
+
+## F6 WHY THE DRIVEN WITNESS CANNOT RESEARCH: THE PLAYER'S RES CHANNEL IS 0
+### BY VENDOR LAW, AND THE WITNESS NEVER BUILT A LABORATORY (2026-12-12)
+
+MEASURED (scripts/tFLEETROW2_res0_probe.sh, UI run seed 5 species 19, 89
+cont-advance turns, --dbg-res on, player study set by CLICKING the advertised
+research centre — "ui research study Orbital Structures" in the log):
+    owner   turns   sumBkt   maxBkt
+    0          89        0        0      <-- the PLAYER
+    1          89       29        1
+    2..6       89       15        1      (each)
+So the earlier 385-turn witness did NOT fail because the study click was
+ignored (it was honoured — owner 0 appears in dbg-res at all, which only
+happens when the queue is non-idle, since the idle leg `continue`s BEFORE the
+print at campaign.cpp:2583) and NOT because UI turns skip research (108
+dbg-res lines over 18 turns in a control --ui --resume run proves the
+instrument fires on the UI path too). It failed because the player's RES
+BUCKET IS ZERO EVERY TURN, so researchProgressAdd(0) = 0 and tech row 0
+(cost 50) can never complete.
+
+CAUSE, CITED, AND IT IS NOT A PORT DEFECT: colonyChannel
+(campaign.cpp:93-104) grants the +1 kColonyIncomeGrant ONLY on the COMPRESSED
+(IND) channel; "The uncompressed RES channel has NO grant: home worlds have
+acc 0 and +0x46 == 0 on 157/157 homes, t40 census". The player's home world
+therefore yields RES 0 until it BUILDS a RES-producing item, and the only
+tech-free one in planitem.txt is Laboratory (RES 1, REQ 255 = none, COST 50).
+The AIs' buckets are also near-zero early and only start paying once THEY
+build — owner 1's first nonzero bucket is t62, owner 2..6 the same shape.
+CONSEQUENCE FOR THE WITNESS: the W1 plan (research tech 0 -> order Shipyard)
+is unreachable from a cold start because tech 0 costs 50 RES and the player
+earns 0 RES. THE BUILD ORDER MUST BE: Laboratory (tech-free, 50 IND, pays 1
+RES/turn) -> then tech 0 completes at ~1/turn -> Shipyard -> Ship. IND income
+at a cold home is the kColonyIncomeGrant 1/turn, so the Laboratory itself
+takes ~50 turns; budget the pump at 150-400 turns, not 60.
+ALSO MEASURED, WORTH KEEPING: the earlier witness's zero-owner-0 dbg-res was
+the SYMPTOM of the idle queue, so "owner 0 has no dbg-res line" is a USEFUL
+DIAGNOSTIC = the player's study topic is unset; "owner 0 bucket 0 every turn"
+= no RES-producing item built. Two different failures, two different fixes.
+
+## F7 WHY THE PLAYER-BUILT FLEET WITNESS CANNOT START AT RESEARCH, AND WHAT IT
+### MUST DO FIRST (2026-12-12, tFLEETROW-2-WITNESS — the row STAYS OPEN)
+
+The W1 plan (click research -> tech 0 -> Shipyard -> Ship) is UNREACHABLE from
+a cold start, and the reason is a MEASURED INCOME LAW, not a driver bug (F6).
+Consequence: the driver's FIRST order must be a RES producer. Measured facts
+this iteration, all on the live port build at HEAD, seed 5, species 19,
+DISPLAY :97, 640x480:
+
+1. THE PLAYER'S HOME WORLD EARNS ZERO RES. 89 continuous-advance turns with
+   the study topic SET BY CLICK (log line "ui research study Orbital
+   Structures"): owner 0 bucket 0 add 0 prog 0 on EVERY turn, while owners
+   1..6 accrued sumBkt 29/15/15/15/15/16 (max 1 per turn each; owner 1's first
+   non-zero bucket is t62). Cause cited in code: colonyChannel
+   (rewrite/src/game/campaign.cpp:93-104) grants kColonyIncomeGrant = 1.0 ONLY
+   on the COMPRESSED channel (IND); the comment states the uncompressed RES
+   channel has NO grant because "home worlds have acc 0 and +0x46 == 0 on
+   157/157 homes, t40 census". So the cold home's RES is 0 by the port's own
+   cited law, and tech row 0 (cost 50) can never complete there.
+2. TWO DISTINCT FAILURE DIAGNOSTICS, worth keeping because they look alike:
+   (a) NO "dbg-res ... owner 0" line AT ALL means the player's study topic is
+   UNSET — the idle leg `continue`s BEFORE the print (campaign.cpp:2581-2586,
+   mayPick = (o != kPlayer) || autoResearch_, and autoResearch_ defaults false
+   at campaign.h:1543 with NO setter call anywhere in src/ — the vendor's
+   self-managed toggle DAT_0x764ae is a NAMED UNWIRED SEAM).
+   (b) owner-0 lines present with bucket 0 every turn = topic set, but NO RES
+   PRODUCER BUILT. The 385-turn witness run hit (b) and looked like (a).
+   Also: --dbg-res DOES fire on the UI path (108 lines over 18 turns in a
+   control `--ui --resume` run), so "no dbg-res in a UI log" is never a
+   flag-wiring problem.
+3. THE ONLY TECH-FREE RES PRODUCER is Laboratory, planitem index 2:
+   IND 0 RES 1 PROS 0 MPOP 0 UPOP 1 COST 50 REQ 255 (extracted/ascend00/
+   planitem.txt, name line then numeric line — the columns are IND RES PROS
+   MPOP UPOP COST REQ, the trailing 255 is the DELIMITER, NOT a flags byte:
+   reading it as flags wrongly suggested Laboratory was a cell-less item).
+   It IS offered at turn 0: "ui planlist opts n=5 [0,1,2,20,21]" (measured).
+   IND income at a cold home is the compressed grant = 1/turn, so the
+   Laboratory itself costs ~50 turns, then tech row 0 at 1 RES/turn is ~50
+   more, then Shipyard 240 IND, then tech row 1, then Ship 20 IND: budget the
+   pump at 150-400+ turns. Continuous advance runs ~6 turns/s, so minutes.
+4. LABORATORY IS NOT A CELL-LESS ORDER despite the trailing 255: picking it
+   logs "ui planet pick Laboratory (click a tile)" and the order needs a legal
+   cell. ordersWithoutCell (planetview.cpp:390-395, FLAG bit 1, census
+   {31,32,33,34,37}) does NOT include it.
+5. THE CELL MUST TOUCH AN ACTIVE CELL: placementBlock's 4-way neighbour test
+   (planetview.cpp:381-387) returns NoActiveNeighbour otherwise. Measured
+   rejection: "ui planet project Amoroso II Laboratory (rejected, cell refuses:
+   no active neighbour cell 19 class 4)". At turn 0 the ONLY active cell is the
+   home colony base, reported as "ui planet home-cb cell 30 size 3 surf 45".
+6. MY TILE-CLICK GEOMETRY IS STILL WRONG AND THAT IS THE OPEN BLOCKER.
+   Reusing tPLACE1_witness.sh's centre table (x = 410+col*34-row*34,
+   y = 127+col*17+row*17 with the B/C tables copied from that script) over a
+   24-px grid on THIS planet produced "ui planet tile 32 selected" for almost
+   every click and ids=51 (Cancel only, no BUILD 54) on all 96 clicks — i.e.
+   the walk never found a BUILD-eligible tile and, after the first popup opens,
+   later clicks are eaten by the popup rather than the tile grid. tPLACE1
+   worked because it STOPPED at the first ids=54 and re-clicked that same tile;
+   a blind grid sweep over an already-open popup does not reproduce it.
+   NEXT SESSION: derive the tile geometry from the app instead of a copied
+   table — "ui planet tile N selected" already reports the cell a click hit,
+   so a small closed-loop hunt (click, read N, move toward cell 29/31/34 using
+   the reported N as feedback) converges without any geometry model. The three
+   legal targets are the colony base's 4-way neighbours; cell 24 is class 4
+   (rock) and must refuse, which doubles as the negative control.
+7. A SECOND, INDEPENDENT FINDING THAT DOES NOT DEPEND ON ANY OF THE ABOVE:
+   the clip law itself is now MEASURED ON SCREEN three ways with a negative
+   control (F5) — the port trims class-2/3 fleet-row art FLUSH at guest x=8
+   and class-3 art FLUSH at y=47, and does NOT over-clip the one lib whose art
+   does not overhang. The NEXT ACTION's PASS criterion (flush at x=8, zero ink
+   left of the frame, matching scratchpad/tFLEETROW-Enormous-Shot-B.png from
+   the ORIGINAL) is therefore SATISFIED on the instrumented row
+   (--dbg-fleet-home -> Campaign::setFleetForTest, main.cpp:1331). What is NOT
+   satisfied is the stronger form the loop's witness standard asks for: the
+   same measurement over a fleet row the PLAYER BUILT. That is the residue, and
+   item 6 above is its blocker. The row STAYS OPEN.
+
+## F8 THE LIVE PLAYER-BUILT FLEET-ROW WITNESS PASSES (2026-12-12, tFLEETROW-2-WITNESS)
+
+THE F7 RESIDUE IS CLOSED. scripts/tFLEETROW2_fleet_witness.py now drives the
+PLAYER's own clicks from a cold campaign to a fleet row and exits 0
+(/tmp/tfr2wA, run wall 244 s, ~818 game turns, seed 5 species 19):
+  ui planet project Amoroso II Laboratory (ordered armed cell 24 class 4)
+  build complete star 13 item 2 cell 24 owner 0
+  ui research study Orbital Structures
+  ui planlist opts n=7 [0,1,2,20,21,22,26,]        <- tech row 0 OWNED (22 appears)
+  build complete star 13 item 22 cell 45 owner 0   <- the player's Shipyard
+  ui research study Interplanetary Exploration
+  ui planlist opts n=8 [0,1,2,20,21,22,23,26,]     <- tech row 1 OWNED (23 appears)
+  ui planet project Amoroso II Ship (ordered cell 46 class 1)
+  build complete star 13 item 23 cell 46 owner 0   <- the player's SHIP
+  ui fleet select row 0                            <- the Ships window has a row
+THE CENSUS ON THE PLAYER-BUILT ROW (scripts/tFLEETROW2_fleet_census.py over
+fleet-empty.png taken BEFORE the ship existed vs fleet-open.png after, so every
+differing pixel is something the row drew; 7920 changed px, bbox x 8..481):
+  row-0 ART ink: left 8  top 57  right 140  bottom 119
+  PASS no art pixel left of x=8; PASS 41 px sit EXACTLY ON x=8 (the flush
+  vertical cut the user sees on Large/Enormous rows in the ORIGINAL,
+  scratchpad/tFLEETROW-Enormous-Shot-B.png, measured 8.2 there); PASS nothing
+  above the band top 47 or below 152; composed box (vendor smship19 class-3
+  bbox + the 73/97 origin law) is x -4..140 y 55..119, so 12 px of art are
+  TRIMMED FLUSH AT 8 and the right/bottom edges land EXACTLY on the composed
+  140/119 (no over-clip). These are the SAME five numbers F5 measured on the
+  --dbg-fleet-home instrumented row, now reproduced on a row the player built
+  through the real UI chain — the clip law holds on the live path, not just the
+  injected one.
+
+THE FOUR DRIVER BUGS THIS RUN FOUND AND FIXED (each cost one run; all are
+reusable witness laws, not one-off fixes):
+  D1 NEXTTURNCONT (mapchrome.h 557,52-632,82 -> 594,67) lies INSIDE the planet
+     screen's PLBUILD panel rect (planetwin.h kPlanetPanels[4] 463,8-632,106),
+     so pumping turns with the planet view up TOGGLES THE PROJECT LIST
+     open/closed forever and advances ZERO turns (measured: 19 tile walks then
+     open/close forever, 0 "ui cont advance" lines). ALWAYS return to the map
+     before pumping.
+  D2 Escape at the MAP screen QUITS THE CAMPAIGN TO THE TITLE
+     ("ui quit cause=escape-key-at-bottom" -> "ui to title"), so a blind
+     double-Escape "back to map" kills the run mid-pump (it ended a 50-turn run
+     and a 0-turn run). to_map() now Escapes ONE press at a time and re-reads
+     the app's own "ui screen A -> B" line between presses, stopping at map.
+     A screen-state cache that is not re-read from the log is as bad as blind:
+     the first version read a STALE cached screen and quit anyway.
+  D3 PLBUILD is a TOGGLE (ui.cpp:2286 projectOpen = !projectOpen) and leaving
+     the planet screen clears projectOpen SILENTLY (ui.cpp:1175/1714/2538 set
+     it false with NO log line). No counter of the open/close log lines can
+     know the state, so ensure_list_open() PROBES: click, require a NEW "open"
+     line, and if the click produced a "closed" line instead, click again.
+     Blind-clicking PLBUILD when a stale "open" is believed closes the list and
+     the following row click hits nothing (the first Shipyard order failed this
+     way, not because Shipyard was unavailable — the planlist DID offer 22).
+  D4 The tPLACE1 tile-centre law is x = 410 + col*34 - ROW*34,
+     y = 127 + col*17 + row*17. Dropping the -row*34 term makes every click
+     land on ONE cell (measured: 96 sweep clicks, "ui planet tile 32" on nearly
+     all of them, ids=51 Cancel-only everywhere, and the BUILD popup ids=54
+     never appeared). With the term restored the BUILD-eligible tile is found
+     at (478,331) = cell 24 on the first walk.
+  D5 A PLANLIST ROW CLICK ONLY PICKS (ui.cpp:1980 closes the list, no order);
+     the ORDER lands on the next CELL click, and the cell must touch an ACTIVE
+     cell (planetview.cpp:381-387 four-way neighbour test -> "rejected, cell
+     refuses: no active neighbour"). At turn 0 the only active cell is the home
+     colony base, so the FIRST order of any campaign must target a neighbour of
+     "ui planet home-cb cell N size S surf F". Rejection CLEARS the pick, so
+     every order attempt must re-pick its row first.
+  D6 --dbg-res owner-0 diagnostics (the F6 pair) were confirmed on the live
+     path: before the Laboratory, owner 0 shows bucket 0 every turn; after it
+     completes, bucket 2 and "prog" climbing 2/turn to cost 50, i.e. the
+     RES-channel law in F6 is what gates the whole chain, measured end to end.
+STILL OPEN (the ONLY residue left on this row): the vendor's per-row y-shift
+47+106*i is INFERRED (inclusive band height == the measured row pitch, plus one
+live row-0 witness). A second row would confirm it, and that needs a VENDOR
+capture of a fleet window with 2+ rows (the R1 dosbox rig), not another port
+run. The port's own row-1 band is trivially self-consistent and is NOT a
+suspected defect.

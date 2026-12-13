@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -100,6 +101,57 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2FOCAL-3 2026-12-11 (THE GRID DRAWER IS FOUND — FUN_0001df1c — AND
+IT HAS NO ORIGIN PATH OF ITS OWN: THE COLUMN-238 ANCHOR IS THE LATTICE'S
+HALF-CELL, AND THE SAVE RECORD'S CAMERA REPRODUCES THE DRAWN GRID 27/27 ROWS
+AT +0.000 PX AND SCORES F1 0.8374 > THE FIT'S 0.8121 — offline disasm + save
+reads, no capture; docs/re/_wip_tSYS2FOCAL3.md F1-F6; scripts/
+tSYS2FOCAL3_grid_sim.py + tSYS2FOCAL3_score.py):
+F1 THE DRAWER: FUN_0001df1c, sole caller the state-16 frame painter 0x1d85d at
+0x1d905 (TOGGRID [win+0x503a] gate + rotate-inhibit [win+0x4f2f]&1 — the
+tSYS2BG F1/F3 gate was pointing right all along). Lattice law MEASURED
+(0x1df50..0x1e034, constants read from a SAVE at their ds addresses: ds:0x64a
+=0.03125, 0x64e=0.00625, 0x65a=-32.0): R=[win+0x4f2a], N=round(R*0.03125)+2
+lines, start x=32*((round(R*.03125)+2)>>1)+16 clamped to ((round(R*.00625)+2)/
+2)*160+16, step -32, cell 32, MAJOR every 5th (idiv 5 @0x1e2e9) colour 97,
+MINOR colour 104 ONLY while R < ds:0x83202=960.0 (else ebx=-1 -> draw SKIPPED
+0x1e302/0x1e313); TWO chord families (0x1e0b7 fixes x=32k chords z=+-sqrt((R/2)
+^2-x^2); 0x1e3c3 fixes z chords x); plane y=[win+0x4f16]*0.125+[win+0x1d22];
+world centre triple [win+0x1d1e/+0x1d22/+0x1d26] = 0,0,0 in every banked save.
+F2 PREMISE REFUTED: all four 0x53374 calls (0x1e294/0x1e2dc/0x1e5a2/0x1e5ea)
+push sar16[win+0x4f20]/[win+0x4f22] + focal [win+0x4e6e] — the SAME words as
+the background star pass; whole-image census: readers 0x1bb79/0x1c2ec/0x1c544/
+0x1c82d/0x1c92a/0x1cc00 + the four grid sites + 0x1e924/0x1e936 + 0x1f48e,
+WRITERS ONLY 0x1cf3a/0x1cf4c/0x1cf5e + 0x1eee6/0x1eef4 — NO THIRD ORIGIN PATH.
+F3 THE WORDS ARE WHOLE-PIXEL RECT HALF-EXTENTS, NOT 16.16: the writer computes
+(right-left) then OVERWRITES the low half with (right-left)>>1, and (bottom-
+top)>>1 lands at +0x4f24; every reader's `sar eax,0x10` extracts the HIGH word
+-> (229,232) for rect (7,7,465,472) -> screen (236,239) after 0x5bf71 adds the
+clip origin (0x5c006..0x5c015 add [rect+4]/[rect+8]=7,7). THE +2 COLUMNS IS
+THE LATTICE: at the live R=4446.7402 the lattice spans x [-2224,+2256], CENTRE
++16 = HALF A CELL, projecting +1 px far / +2 px near — exactly the measured
+column-238 anchor (tSYS2FOCAL3_grid_sim.py prints it). F4 THE RECORD CAMERA
+REPRODUCES THE CAPTURE: projecting the 29 majors through the SAVE RECORD's own
+affine [win+0x4e86] (rows (1,0,0|0)(0,.9486833,-.3162278|.0000665)(0,.3162278,
+.9486833|7051.629) — tilt atan2(.3162278,.9486833)=atan(1/3) EXACT) + 0x53374 +
+(236,239) hits the t338 ladder 27/27 rows mean delta +0.000 px, no unmatched
+row, spine spacing mean |delta| 0.39 px; a parameter-free render of BOTH chord
+families + rim scores F1 0.8374 (13536 drawn vs 13723 vendor px, 11413
+intersect) on tSYSSCR2_fidelity.py's metric > the F9 fit's 0.8121; the residual
+2310 vendor px are the AA ramp BETWEEN ladder lines (0x5bf71 is a ramped line —
+named seam FOCAL-5). WHY FOCAL-2's mode A lost (0.7522): its row(Y)=H+B/(DC+Y)
+gauge fits the LADDER ONLY and hardcodes column 238 with a fitted s0 — THE
+CAMERA WAS NEVER WRONG, THE FIT WAS THE WORSE MODEL. F5 PORT DECISION: the
+assignment's step-2 antecedent ("IF the origin words DIFFER") is FALSE ->
+fieldProject UNTOUCHED this iteration (no rewrite/src change, no CHANGELOG
+line); the object ITEM pass is a DIFFERENT window (sar16[win+0x574]/[win+0x576]
++ focal [win+0x102] at 0x2859a/0x285a4/0x285bb) so (236,239) governs the GRID
+and the STAR PASS only. NEXT: tSYS2FOCAL-4 ports the lattice (the port's
+-13..13 fit-gauge grid is now the known-worse model). OQ-SYSSCR row annotated;
+row stays OPEN (no OQ closed — strict-close: the seam answer is recorded, the
+port change is not yet made).
 
 LANDED tSYS2FOCAL-2 2026-12-11 (THE MEASURED CAMERA TRIPLE TESTED AGAINST THE
 GRID CAPTURE: FIT KEPT, THE DISAGREEMENT IS THE PRINCIPAL POINT, NOT THE TILT
