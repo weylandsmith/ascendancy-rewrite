@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-13T12:30
+updated: 2026-12-13T13:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -239,8 +239,9 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
 ## NEXT ACTION (exactly one)
 PUSH-GATE CHECK FIRST (tPUSH6 handoff, 2026-12-13): the public push the user
 asked for is STAGED and BLOCKED ON A DEAD TOKEN (DECISIONS.md D45,
-docs/BLOCKED.md 2026-12-13). Test in ONE command:
-  curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat ~/.config/gh-pub-token)" https://api.github.com/rate_limit
+docs/BLOCKED.md 2026-12-13; re-checked 2026-12-13 ~12:08 EST: 401). Test in
+ONE command:
+  curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer *** ~/.config/gh-pub-token)" https://api.github.com/rate_limit
 If it returns 200 the user replaced the token — finish the push INSTEAD of the
 task below: re-export (GITHUB_USER=weylandsmith bash scripts/publish_public.sh
 <fresh-dir>; deterministic — the tip re-derives), re-read the lease sha LIVE
@@ -250,37 +251,26 @@ must answer the Username prompt with a username, NEVER the token; see
 _wip_tPUSH6.md P4b), verify by fresh clone, land a LANDED block naming the
 old..new shas. If it returns 401, the token is still dead: SKIP the push,
 do the task below.
-NEXT tFLEETROW-BITE (CAPTURE THE LAST NAMED WITNESS: THE VENDOR FLEET-ROW
-y-clip BITE, ON A SCRATCH SESSION, ON THE REVIVED RIG). The rig is LIVE
-again (revived 2026-12-13 under the D42 standing order, TL expiry
-2026-12-15 08:55; docs/re/_wip_tRIGASK.md W2) and witnesses (a) ability-modal
-absolute-scale and (b) non-map dialog X0=152 CLOSED OFFLINE from the user's
-own screenshots (W3/W4 — they were sitting in scratchpad/ all along; search
-scratchpad/ BEFORE commissioning any capture). What remains of the
-BLOCKED-ON-RIG list is ONE witness:
-  (c) the fleet-row y-clip BITE: vendor art whose TOP is cut flush by a row
-      band top y=47+106i (species 3/9/16/18/20 in fleet row >= 1; tFLEETROW2
-      F11 y-clipped class counts 0/1/2/5 libs; species 19 rows measured
-      2026-12-13 show NO bite — ink tops 49/162/271/379 vs band tops
-      47/153/259/365). HOW: scripts/tFLEETROW2_fleet_witness.py drives the
-      player's own clicks to build 2 ships (Laboratory->tech0->Shipyard->
-      tech1->Ship, ~250 s/seed); species is picked at NEW GAME, so run it on
-      a SCRATCH dosbox-x session started as species 3 (or 9/16/18/20) via the
-      tNGB_species_shot.sh new-game pattern — NOT the production session.
-      Falsifier: row 1 ink top EXACTLY 153 with art whose unclipped composed
-      top is < 153 (species 20 composed class-3 top is 147 per F10 — the
-      port's own row-1 witness already bit at 153; the VENDOR-side bite is
-      what's missing). If the vendor row-1 top lands at the art top instead,
-      the port's y-clip is WRONG and tFLEETROW-2-CLIP needs a fix — both
-      outcomes close the seam.
+NEXT tROSTERREADOUT (UNBLOCKED PORT WORK, no ruling and no capture needed):
+ship the readout race-name PREFIX. Campaign::speciesRoster() exists
+(campaign.h:481, tSYS2SHIPART/tSYSSCR-21), and tSHIPYARD6 F5 resolved arg1 =
+speciesName(speciesRoster()[0]) (79/79 combos resolve; modal row slot 0 =
+"Chamachies"). Wire the prefix at the readout site (ui.cpp ~6089 — the comment
+there still says "Campaign carries no species roster", STALE, fix it with the
+work). arg3's suffix fragments stay unresolved, so ship the PREFIX ONLY:
+sprintf('%s "%s"%s') cannot ship whole. Add a pin naming the resolved slot-0
+name per roster.
 Ordering rationale: the push (a user ask) outranks everything the moment its
-token is alive; otherwise this is the last named witness the rig can produce
-(TL expiry 2026-12-15 — the rig dies before the iteration after next if not
-restarted); every other open row needs a USER RULING (the page at
-http://192.168.8.11:8613/ asks them, landed tRIGASK 2026-12-13) or a capture
-type no rig run yields (BG2-B/C, field positions). Ruling-page answers
-arriving as USER: blocks in DECISIONS.md OUTRANK this task.
-
+token is alive; otherwise this is the ONLY queue row needing neither a user
+ruling nor a capture. The rig's last named witness (fleet-row y-clip bite)
+CLOSED THIS ITERATION BY CODE READING (LANDED tFLEETROW-BITE) — no rig run is
+owed for it, so the 2026-12-15 TL expiry no longer drives the queue. Every
+other open row is BLOCKED-ON-USER (the ruling page at
+http://192.168.8.11:8613/ asks them: D40 save writer, D39 cadence, D3 loop
+lifetime, OQ-019/OQ-016, Playtest-8) or BLOCKED-ON-CAPTURE of a type no rig
+run yields (BG2-B/C, per-planet field positions — save-scan route REFUTED
+2026-12-11). Ruling-page answers arriving as USER: blocks in DECISIONS.md
+OUTRANK this task.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -347,6 +337,51 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFLEETROW-BITE 2026-12-13 (THE VENDOR'S PER-ROW FLEET CLIP BAND IS
+CLOSED BY CODE READING — THE LAST RIG-ONLY WITNESS IS NO LONGER OWED).
+ASSIGNMENT was to capture the vendor fleet-row y-clip BITE (species 3/9/16/18/
+20 art in vendor row >= 1) on a scratch rig session. PREMISE DEFECT FOUND
+BEFORE SPENDING THE RUN (docs/re/_wip_tFLEETROW2.md F12): the named driver
+scripts/tFLEETROW2_fleet_witness.py drives THE PORT (rewrite/build/
+ascendancy --ui --species N), not dosbox-x — running it as species 3 would
+re-measure the port's row-1 clip (already measured F10), never the vendor's.
+ROUTE CHANGE: GOAL.txt accepts a cited Ghidra address as closure evidence, so
+the vendor's per-row clip ARITHMETIC was read from the code that writes it.
+MEASURED (ascend_restored.bin, Ghidra; FUN_00050d10 + FUN_00032a00 created
+this session): the fleet widget writes its OWN row pitch 106 at widget+0x8c9
+(0x51d72 mov word [widget+0x8c9],0x6a) and registers the t434b-live-witnessed
+row-art blit 0x50d10 as its row callback (0x51d86 -> FUN_00033458, sole writer
+of slot +0x8fa); the generic list row-loop FUN_00032a00 builds the blit clip
+rect ON THE STACK per row (0x32a1b pixptr=[w+4], 0x32a0b x0=[w+8]+1=8,
+0x32a13 y0=[w+0xc]+1=47, 0x32a21 x1=[w+0x10]-1=603), clamps y1 to
+widget bottom-1 (0x32a6e), passes it via EAX=ESP at 0x32a9a/CALL [ESI+0x8fa]
+0x32a9c, and AFTER each row advances y0 = y1+1 (0x32aa2) i.e. y0 += pitch.
+THE BANKED t434b LIVE DUMP MEM_ARTSSHIPS#1_002E8974.BIN [0x28a4f8,8,47,603,
+152,625] IS ROW 0 OF EXACTLY THIS STACK FRAME (0x2e8974-base 0x1bf4d8 =
+0x12949c > payload size — never file-backed; that is why F1 read it as a
+constant). LAW (vendor, cited): row i art clip = x [8,603] y [47+106i,
+min(152+106i, widgetBottom-1)] INCLUSIVE; the band top DOES cut art on rows
+>= 1, so the assignment's falsifier ("vendor row-1 top lands at the art top")
+resolves the OTHER WAY: the port's fleetRowArtClip (fleetlist.h:237) IS the
+vendor law — NO PORT CHANGE. Dynamic-pitch escape shut: widget+0x8f6 has one
+writer in the payload, a store of ZERO (0x32620); its setter FUN_00033460 has
+ZERO call sites — the pitch is always the static word. NAMED NON-DEFECT: the
+vendor's last-row bottom clamp never bites in a 4-row page (max y1 470 < 471 =
+STATSHIPLST Y1 472-1, windows.txt 1740-1747). LEDGER: the OQ-PLNSCR R1b
+residue "vendor y-clip BITE unwitnessed, needs an R1 dosbox capture" is
+CLOSED AT MEASUREMENT; the rig capture is DROPPED (a pixel witness would only
+re-measure one species' outcome of a law now pinned by cited addresses).
+SESSION NOTES: t85g_sitting re-run first (assignment rule) — latest trusted
+turn 1086, no new sitting (the live-timeline growth is the production watcher
+stream, not a sitting); push token re-checked 401 (D45 stands); the queue's
+next task tROSTERREADOUT is the only row needing neither ruling nor capture.
+NEXT: tROSTERREADOUT (or the push if the token lives).
 
 LANDED tPUSH6 2026-12-13 (THE PUBLIC PUSH IS STAGED AND GATE-GREEN; THE
 GITHUB TOKEN IS DEAD — D45). THE USER ASKED FOR THE PUSH (2026-12-13).
@@ -851,38 +886,3 @@ class-1 origin (2), M4 anchor x back to raw 0x41 (4), M5 anchor dy back to raw
 0x32 (4).
 INCIDENT (banked, NOT fixed): scripts/t407_fleetlist_witness.sh has been DEAD
 since tHUMANBUILD-1 — see the NEXT row.
-
-LANDED tORBIT-CELL-C 2026-12-12 (HULL CLASS BYTE [ship+0xaa] CLOSED AT
-MEASUREMENT FOR NON-HUMAN HULLS + PORTED — AI SHIPS ARE CLASS 1 "Medium",
-NEVER 0; THE "CONSTANT 0 ON AI RECORDS" ALTERNATIVE IS REFUTED; OQ-PLNSCR
-RESIDUE (b) CLOSED). docs/re/_wip_tORBITCELLC.md C1..C5+F3; scripts/
-tORBITCELLC_hullclass.py over 667 saves / 21626 live ship records / 3 rosters:
-+0xaa IS the hull class for EVERY owner (+0xaa == byte3(u32[rec+0xa7]) 0
-mismatches; cap[rec+0x15a] == u16[0x6844+2*class] 0 mismatches, cap table live
-(5,10,15,25) 667/667 — the ships.md cap law re-verified on the SHIP POOL;
-rec+0x34 class NAME corroborates, copied by 0x49534 from DAT_00078484+class*
-0x14, skipped only for player designs by 0x4956f). CLASS 0 OCCURS ON ZERO
-RECORDS of any owner (domain {1,2,3}). AI-owned: class 1 in 9811/9811 (owners
-1..4, species 2/9/10/11/13/20, kinds 1/4/5; name "Medium" 9811/9811); human
-span {1,2,3} = 5643/627/5445. Owner attribution measured: BYTE ds:0x7458e==0
-in 667/667, writer compares [rec+0x54]>>16 against it at 0x4957b. CAUSE
-STATIC: production builder 0x40358 (sole caller 0x3f86d) counts which of
-BYTE3[ds:0x747d6/0x74d1c/0x750a0] carry bit BYTE[type+0] (0x40388..0x403c3),
-refuses 0 (0x403cb) / >=4 (0x403e4), hands the count to writer 0x49534 (`mov
-BYTE[eax+0xaa],dl`, assert dl<4 @0x49540); mask triples (15,3,1)x627 ->
-t0=3,t1=2,t2=1,t3=1; (31,0,0)/(7,0,0) map every type to 1 and their banks hold
-ONLY class-1 records (300/60). PORT: both creation sites left hullClass at
-default 3 for every owner, so AI ships painted Enormous where the vendor
-paints Medium; campaign.h ShipInTransit::kVendorAiHullClass=1 set at BOTH
-creation sites (completion tail ~:1893, aggregate launch ~:2760) plus the
-class NAME for non-player owners; mid-build paint arm (ui.cpp ~4189 literal 3)
-UNCHANGED — the port AI never queues item 23 (scorer id<22) so a pending cell
-is always the human's and human kind-1 records are class 3 in 534/554. Pins
-test_hullclass_torbitcellc.cpp x3, suite 919/0 (was 916/0), mutation scripts/
-tORBITCELLC_mutate.sh 4/4 CAUGHT (M3 caught by SOURCE pin only — completion-
-tail leg unreachable until seam W2(a) gives the AI a ship order; named).
-RESIDUES OPEN: R1 fleet-row art fixed kFleetArtRecord=1 (fleetlist.h:172,
-ui.cpp ~4605) — correct for AI rows by this measurement, WRONG for the
-human's class-2/3 ships (6072/11815) -> NEXT tFLEETROW-1; R2 tier-mask law
-needs ship-TYPE model (W2(a)); R3 class 0 unwitnessed on live records (in cap
-table + art libs only).

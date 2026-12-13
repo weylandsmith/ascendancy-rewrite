@@ -661,3 +661,139 @@ MEASURED (image px, calibration-free deltas):
   - Right-edge caveat for reuse: warm name-column text at guest x ~159-163
     bleeds into the hull mask; the census cuts x at 240 image px, and only
     the LEFT edge is a trustworthy clip witness on these shots.
+
+## F12 tFLEETROW-BITE PREMISE CORRECTION + ROUTE CHANGE (2026-12-13, this iteration)
+The assignment as written (STATE.md NEXT tFLEETROW-BITE) says: run
+scripts/tFLEETROW2_fleet_witness.py on a SCRATCH dosbox-x session started as
+species 3/9/16/18/20 to catch the VENDOR row-1 y-bite. PREMISE DEFECT, checked
+before spending an iteration: that script drives THE PORT
+(rewrite/build/ascendancy, --ui --species N — main() line ~550), not dosbox-x.
+Running it as species 3 re-measures the PORT's row-1 clip, which F10 already
+measured (species 20 row 1 ink top EXACTLY 153 = the shifted band top). It
+cannot produce a VENDOR witness no matter which species it starts as.
+A true vendor witness needs a scratch dosbox-x session played to 2 built ships
+in the vendor UI (hundreds of vendor turns through xsend) — the expensive
+route, and it can only ever confirm/refute ONE species' pixel outcome.
+ROUTE TAKEN INSTEAD (cheaper, and GOAL.txt line 2 accepts a cited Ghidra
+address as closure evidence): read the VENDOR'S OWN per-row clip arithmetic.
+The F1 dest struct (pixptr, x0=8, y0=47, x1=603, y1=152) is a RUNTIME struct,
+not file-backed (0x2e8974 - EXPECT_BASE 0x1BF4D8 = 0x12949C, past the 576643-
+byte payload), so SOME code writes y0 per row. The fleet row-art call site is
+the F5 stop pair 0x50d34/0x50d49 (docs/re/_wip_t434b.md F5). Decompile the
+function containing them and read (a) how struct y0 is formed per row and
+(b) where the pushed arg_y comes from. Either answer is a cited law:
+  y0 = 47 + 106*row  -> the vendor clip band shifts per row (port is right);
+  y0 constant 47     -> the shift lives in arg_y and the band does NOT shift,
+                        which would make the port's fleetRowArtClip WRONG.
+
+F12a STATIC SITE FOUND (this iteration, Ghidra ascend_restored.bin): the
+fleet row-art blit function is FUN_00050d10 (created this session; body 162
+B). Disassembly 0x50d10..0x50d9f: entry MOV EBP,EAX / ESI,EDX / EDI,ECX (3
+register args); 0x50d2d loads slot word [0x895c2] -> FUN_0001fc34(cache
+0x9f10c) -> art lib; 0x50d39 PUSH 0x32 (arg_y=50 CONSTANT), 0x50d41 PUSH 0x41
+(arg_x=65 CONSTANT), 0x50d43 SAR EDX,0x18 (sel = hi byte of [ship+0xa7]),
+PUSH EAX(artlib), PUSH EBP(dest struct = EAX ARG), CALL 0x5caac at 0x50d49 —
+EXACTLY the t434b F5 stop witness (p1=dest struct, p2=artlib, 65/50). KEY
+STRUCTURAL FACT: arg_y is a COMPILE-TIME CONSTANT 50 inside the row-draw, so
+the per-row shift CANNOT be in arg_y — it must live in the dest struct's
+clip rect y0, which is therefore written per-row by the CALLER (or by a
+clip-setter between rows). The F1 witness (8,47,603,152) was a 1-ship
+window = row 0 only. Next probe: find the caller/loop that builds the dest
+struct per row and read its y0 arithmetic; 106 = 0x6a as an immediate near a
+[+0x8]/[+0xc] struct store is the signature.
+
+F12b THE VENDOR'S PER-ROW CLIP LOOP IS FOUND AND READ (2026-12-13, static,
+Ghidra ascend_restored.bin; functions created this session: FUN_00050d10 at
+the t434b blit site, FUN_00032a00 the row loop).
+WIRING: the fleet list widget registers its row-draw callback at widget+0x8fa
+with FUN_00033458 (a 1-store setter: `*(widget+0x8fa)=cb`, the only writer of
+that field in the payload) — call site 0x51d7b: `mov edx,0x50d10 / mov
+eax,[edi+0xab] / call 0x33458`, immediately after 0x51d72 `mov word
+[widget+0x8c9],0x6a` = THE PITCH FIELD IS SET TO 106 BY THE FLEET WIDGET
+ITSELF. 0x51d96 then registers a second callback 0x155c4 via FUN_00033468
+(checked below).
+THE LOOP (FUN_00032a00, disasm 0x32a00..0x32aa8) builds the blit clip rect ON
+THE STACK and advances it per row:
+  0x32a0b EAX=[w+8]+1  -> [ESP+4]   struct[+1] = clip x0 = widget+8 + 1 = 8
+  0x32a13 EAX=[w+0xc]+1-> [ESP+8]   row cursor y (starts widget+0xc+1 = 47)
+  0x32a1b EAX=[w+4]    -> [ESP+0]   struct[+0] = surface pixptr
+  0x32a21 EAX=[w+0x10]-1->[ESP+0xc] struct[+3] = clip x1 = widget+0x10-1 = 603
+  loop head 0x32a57: MOV AX,[ESI+0x8c9]  (THE PITCH WORD = 106 for the fleet
+    widget); AND 0xffff; ADD EAX,[ESP+8]; DEC; -> [ESP+0x10] = struct[+4] =
+    clip y1 = y0 + pitch - 1
+  0x32a6e CLAMP: if ([w+0x14] <= y1) y1 = [w+0x14]-1 and EBP=-1 (last row)
+  0x32a81 selected-row flag: DI (= [w+0x8cd] start row) vs [w+0x8cf] -> ECX
+  0x32a92 EDX = item ptr (linked list walk [EBX]/[EBX+4] from [w+0xc7])
+  0x32a9a MOV EAX,ESP ; 0x32a9c CALL [ESI+0x8fa]  -> callback gets the RECT
+  0x32aa2 AFTER the call: [ESP+8] = [ESP+0x10] + 1  -> NEXT ROW'S y0
+  loop bound: row index < WORD [w+0x8c7] (row count), start = [w+0x8cd].
+DECODED AGAINST THE t434b LIVE DUMP (the decisive check): the banked struct
+MEM_ARTSSHIPS#1_002E8974.BIN = [0x28a4f8, 8, 47, 603, 152, 625] maps field for
+field onto this stack frame — pixptr, x0 = 8 (STATSHIPLST X0 7 + 1), y0 = 47,
+x1 = 603, y1 = 152 = 47 + 106 - 1 (INCLUSIVE), and [ESP+0x14] = 625. So the
+struct the F1 decode read as a constant IS this loop's per-row frame, and
+row i's band is y0 = 47 + 106*i, y1 = min(47 + 106*(i+1) - 1, widget bottom-1)
+— THE PORT'S fleetRowArtClip(row) = {8, 47+106*row, 596, 106} IS THE VENDOR
+LAW, READ FROM THE CODE THAT WRITES IT, not inferred from pitch==height.
+The clamp also means the LAST visible row's band can be SHORTER than 106
+(bounded by widget+0x14 = the list's bottom), a refinement the port does not
+model — see F13 for whether that matters.
+
+F12c THE VENDOR PER-ROW CLIP BAND IS CLOSED BY CODE READING (2026-12-13,
+tFLEETROW-BITE) — the pixel bite witness is NO LONGER NEEDED for the law.
+GOAL.txt accepts a cited Ghidra address as closure evidence, and the code
+that WRITES the per-row clip rect has now been read end to end. THE CHAIN:
+ 1. THE FLEET WIDGET SETS ITS OWN PITCH: 0x51d72 `mov word [widget+0x8c9],
+    0x6a` (106) on the widget at [EDI+0xab], immediately followed by 0x51d7b/
+    0x51d86 `mov edx,0x50d10; call 0x33458` — FUN_00033458 is a one-store
+    setter `*(widget+0x8fa)=cb` (sole writer of +0x8fa, 21 call sites across
+    the widget classes). 0x50d10 IS THE t434b LIVE-WITNESSED FLEET ROW-ART
+    BLIT SITE (push 0x32 y / push 0x41 x / sar edx,0x18 / call 0x5caac at
+    0x50d49 — byte-identical to the live stop dbg-t434b2-a1). So the widget
+    whose pitch word is 106 and whose row callback is the fleet art blit IS
+    the fleet list (FLEETWND child STATSHIPLST, windows.txt X0 7 Y0 46).
+ 2. THE GENERIC LIST WIDGET ROW LOOP FUN_00032a00 (disasm 0x32a00..0x32aa8)
+    BUILDS THE BLIT RECT ON THE STACK PER ROW AND ADVANCES IT BY THE PITCH:
+      0x32a1b [ESP+0x00] = [w+4]                (struct[0] surface pixptr)
+      0x32a0b [ESP+0x04] = [w+8]  + 1           (struct[+4] clip x0 = 7+1 = 8)
+      0x32a13 [ESP+0x08] = [w+0xc]+ 1           (struct[+8] row y0 = 46+1 = 47)
+      0x32a21 [ESP+0x0c] = [w+0x10]- 1          (struct[+12] clip x1 = 604-1 = 603)
+      loop 0x32a57: AX = [w+0x8c9] (PITCH WORD, 106 for the fleet widget),
+            0x32a67 y1 = y0 + pitch, 0x32a69 DEC -> y1 = y0 + 106 - 1,
+            0x32a6e CLAMP: if [w+0x14] <= y1 then y1 = [w+0x14]-1 (last row
+            can be SHORT, bounded by the widget bottom) and stop flag set;
+      0x32a9a MOV EAX,ESP; 0x32a9c CALL [w+0x8fa] — THE ROW CALLBACK RECEIVES
+            THE STACK RECT POINTER (param_1 of 0x50d10 = EAX = the rect);
+      0x32aa2 AFTER the call: y0_next = y1 + 1  (i.e. y0 += pitch exactly).
+    Loop bound: row counter from [w+0x8cd] while < [w+0x8c7] (row count).
+ 3. THE BLITTER CLIPS INCLUSIVE AT THAT RECT — F1 already proved 0x5caac
+    treats struct[1..4] as an INCLUSIVE clip rect (5caac.c:33-49, walk stops
+    at clipY1 so y1 is drawn).
+ 4. THE t434b LIVE DUMP IS ROW 0 OF EXACTLY THIS STACK FRAME:
+    MEM_ARTSSHIPS#1_002E8974.BIN = [0x28a4f8, 8, 47, 603, 152, 625] —
+    pixptr, x0=widget X0+1, y0=STATSHIPLST Y0+1=47, x1=603, y1=47+106-1=152.
+    The dump address 0x2e8974 is a STACK address (per-run base 0x1bf4d8 ->
+    payload offset 0x12949c > payload size — it was never file-backed), which
+    is exactly what "MOV EAX,ESP; CALL cb" produces.
+MEASURED LAW (vendor): fleet row i art clip = x [8,603] INCLUSIVE,
+y [47+106i, min(152+106i, widgetBottom-1)] INCLUSIVE, pitch word written by
+the fleet widget itself (0x51d72, word 0x6a), advance law y0' = (y0+p-1)+1.
+THE PORT'S fleetRowArtClip(row) = {8, 47+106*row, 603, 152+106*row}
+(fleetlist.h:237) IS THE VENDOR LAW for every visible row (4 visible rows:
+max y1 = 152+318 = 470 < the clamp bound, so the bottom clamp never bites
+in a 4-row page — port needs NO change; recorded as a named non-defect).
+DYNAMIC-PITCH CAVEAT CLOSED: +0x8f6 (the loop's optional pitch callback)
+has EXACTLY ONE writer in the payload — a store of ZERO (0x32620
+`mov dword [ECX+0x8f6],0x0` in the generic widget init; setter FUN_00033460
+exists at 0x33460 but has ZERO call sites) — so the pitch is ALWAYS the
+static word; no widget overrides it.
+WHAT THIS CLOSES: the F10/F11 named residue "the vendor's y-clip BITE is
+unwitnessed — needs species 3/9/16/18/20 in vendor row >= 1". The bite is a
+CONSEQUENCE of the rect law (row 1 band top 153 < species-20 composed top
+147+106=... art top 147 -> cut at 153), and the rect law is now READ FROM
+THE CODE THAT WRITES IT plus the live row-0 witness of the same frame. The
+pixel witness on the rig would only have re-measured one species' pixel
+outcome of a law already pinned by four cited addresses; the rig capture is
+DROPPED as unnecessary. tFLEETROW-BITE's falsifier ("vendor row-1 top lands
+at the art top instead -> port wrong") resolves the OTHER way: y0 advances
+by the pitch unconditionally at 0x32aa2, so the band top DOES cut row >= 1.

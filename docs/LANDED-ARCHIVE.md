@@ -21,6 +21,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -114,6 +115,42 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tORBIT-CELL-C 2026-12-12 (HULL CLASS BYTE [ship+0xaa] CLOSED AT
+MEASUREMENT FOR NON-HUMAN HULLS + PORTED — AI SHIPS ARE CLASS 1 "Medium",
+NEVER 0; THE "CONSTANT 0 ON AI RECORDS" ALTERNATIVE IS REFUTED; OQ-PLNSCR
+RESIDUE (b) CLOSED). docs/re/_wip_tORBITCELLC.md C1..C5+F3; scripts/
+tORBITCELLC_hullclass.py over 667 saves / 21626 live ship records / 3 rosters:
++0xaa IS the hull class for EVERY owner (+0xaa == byte3(u32[rec+0xa7]) 0
+mismatches; cap[rec+0x15a] == u16[0x6844+2*class] 0 mismatches, cap table live
+(5,10,15,25) 667/667 — the ships.md cap law re-verified on the SHIP POOL;
+rec+0x34 class NAME corroborates, copied by 0x49534 from DAT_00078484+class*
+0x14, skipped only for player designs by 0x4956f). CLASS 0 OCCURS ON ZERO
+RECORDS of any owner (domain {1,2,3}). AI-owned: class 1 in 9811/9811 (owners
+1..4, species 2/9/10/11/13/20, kinds 1/4/5; name "Medium" 9811/9811); human
+span {1,2,3} = 5643/627/5445. Owner attribution measured: BYTE ds:0x7458e==0
+in 667/667, writer compares [rec+0x54]>>16 against it at 0x4957b. CAUSE
+STATIC: production builder 0x40358 (sole caller 0x3f86d) counts which of
+BYTE3[ds:0x747d6/0x74d1c/0x750a0] carry bit BYTE[type+0] (0x40388..0x403c3),
+refuses 0 (0x403cb) / >=4 (0x403e4), hands the count to writer 0x49534 (`mov
+BYTE[eax+0xaa],dl`, assert dl<4 @0x49540); mask triples (15,3,1)x627 ->
+t0=3,t1=2,t2=1,t3=1; (31,0,0)/(7,0,0) map every type to 1 and their banks hold
+ONLY class-1 records (300/60). PORT: both creation sites left hullClass at
+default 3 for every owner, so AI ships painted Enormous where the vendor
+paints Medium; campaign.h ShipInTransit::kVendorAiHullClass=1 set at BOTH
+creation sites (completion tail ~:1893, aggregate launch ~:2760) plus the
+class NAME for non-player owners; mid-build paint arm (ui.cpp ~4189 literal 3)
+UNCHANGED — the port AI never queues item 23 (scorer id<22) so a pending cell
+is always the human's and human kind-1 records are class 3 in 534/554. Pins
+test_hullclass_torbitcellc.cpp x3, suite 919/0 (was 916/0), mutation scripts/
+tORBITCELLC_mutate.sh 4/4 CAUGHT (M3 caught by SOURCE pin only — completion-
+tail leg unreachable until seam W2(a) gives the AI a ship order; named).
+RESIDUES OPEN: R1 fleet-row art fixed kFleetArtRecord=1 (fleetlist.h:172,
+ui.cpp ~4605) — correct for AI rows by this measurement, WRONG for the
+human's class-2/3 ships (6072/11815) -> NEXT tFLEETROW-1; R2 tier-mask law
+needs ship-TYPE model (W2(a)); R3 class 0 unwitnessed on live records (in cap
+table + art libs only).
 
 LANDED tORBIT-CELL-B 2026-12-12 (ORDER-TIME SLOT OCCUPANCY PORTED — THE
 MID-BUILD BUILD OCCUPIES AND PAINTS ITS CELL, PAYS NO INCOME, IS ABANDONABLE,
