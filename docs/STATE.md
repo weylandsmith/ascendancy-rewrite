@@ -237,20 +237,26 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-PUSH-GATE CHECK FIRST (tPUSH6 handoff, 2026-12-13): the public push the user
-asked for is STAGED and BLOCKED ON A DEAD TOKEN (DECISIONS.md D45,
-docs/BLOCKED.md 2026-12-13; re-checked 2026-12-13 ~12:08 EST: 401). Test in
-ONE command:
-  curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer *** ~/.config/gh-pub-token)" https://api.github.com/rate_limit
-If it returns 200 the user replaced the token — finish the push INSTEAD of the
-task below: re-export (GITHUB_USER=weylandsmith bash scripts/publish_public.sh
-<fresh-dir>; deterministic — the tip re-derives), re-read the lease sha LIVE
-via git ls-remote, push from the EXPORT dir with
---force-with-lease=refs/heads/main:<live-sha> (askpass pitfall: the helper
-must answer the Username prompt with a username, NEVER the token; see
-_wip_tPUSH6.md P4b), verify by fresh clone, land a LANDED block naming the
-old..new shas. If it returns 401, the token is still dead: SKIP the push,
-do the task below.
+PUSH LANDED 2026-12-13 (tPUSH7, DONE BY THE ORCHESTRATOR NOT A LOOP ITERATION:
+the token that expired after tPUSH5 was refreshed by the user, and the push was
+executed by hand under the tPUSH6 handoff procedure). PUBLIC main
+84af3ef -> 16f5fda, 89 commits, 34 touching rewrite/src. VERIFIED per the push
+procedure: export built by scripts/publish_public.sh from a fresh clone;
+merge-base --is-ancestor 84af3ef HEAD true IN THE EXPORT (fast-forward, no
+history rewrite of published commits); zero vendor paths in git ls-files (no
+game/, extracted/, work/, scratchpad/, docs/assets/, archive/user-saves/, no
+ascend_restored.bin / functions_full.tsv, no save files); author identity
+uniform Weyland Smith <weylandsmith@users.noreply.github.com>; FRESH CLONE of
+the pushed tip builds rc=0 and its data-less suite is 926 tests / 471 skipped /
+0 failed. Lease read LIVE via ls-remote and passed as
+--force-with-lease=refs/heads/main:<live-sha>. askpass helper answered the
+Username prompt with the USERNAME and only the Password prompt with the token
+(the tPUSH6 P4b pitfall), then was deleted. 12 -Wmaybe-uninitialized warnings
+appear in a -DCMAKE_BUILD_TYPE=Release build of test_hoverselect_tpf10.cpp and
+are absent at the default build type: pre-existing, not introduced by the
+export. CHANGELOG.md ships current through 2026-12-13 so the repo landing page
+shows the player-visible changes. NOTHING NEW IS UNPUSHED as of this block.
+
 NEXT tROSTERREADOUT (UNBLOCKED PORT WORK, no ruling and no capture needed):
 ship the readout race-name PREFIX. Campaign::speciesRoster() exists
 (campaign.h:481, tSYS2SHIPART/tSYSSCR-21), and tSHIPYARD6 F5 resolved arg1 =
