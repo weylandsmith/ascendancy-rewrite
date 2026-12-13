@@ -5240,7 +5240,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const int laneRec =
                             ld.connector ? kLaneShapeRecordFlagged
                                          : kLaneShapeRecord;
-                        if (lanesLib.count() > unsigned(laneRec))
+                        if (lanesLib.count() > laneRec)
                             blitShapeScaleF(ren, lanesLib, laneRec,
                                             ld.top.x, ld.top.y,
                                             sysFieldSpriteScale(systemCam.zs));

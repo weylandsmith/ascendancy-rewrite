@@ -126,10 +126,6 @@ std::vector<au::AbilityButton> faces() {
 // (80,120-415,375), so the band is x 88..407. Visible=2 -> 88..247 / 247..407;
 // collapsed (the Use child hidden, its slot +0x35 disarmed to 0 by msg 2 at
 // 0x30d63) -> the survivor takes the WHOLE band 88..407.
-int faceX(int i) {
-    const std::vector<int> e = au::abilityButtonEdges(2);
-    return e[i] + 2;
-}
 const int kFaceY = au::abilityButtonBandY0();
 }  // namespace
 

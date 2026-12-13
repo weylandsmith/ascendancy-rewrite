@@ -126,6 +126,14 @@ evidence behind each change (cited addresses, measurements, pin tests).
   as in the original).
 
 ## 2026-12-09
+- A hull's module slots now include the slot AT its capacity, not just the ones
+  below it: the capacity number is the last usable slot index, so a hull
+  legally carries one more module than a strict count suggests. Measured across
+  70,810 ship records in the original's savegames, the strict count fails on
+  230 of them (Medium hulls carrying an eleventh module) while the inclusive
+  count holds on every one; the original's own placement routine admits the
+  extra slot. Ship records now keep that slot's module charge instead of
+  zeroing it on rewrite.
 - The ship design screen now shows how long the ship will take to build: the
   design name is followed by "(N Days)", counting the turns your build
   planet's industry needs to pay for the hull plus every module bolted on
@@ -176,6 +184,12 @@ evidence behind each change (cited addresses, measurements, pin tests).
   planet's build slots)
 
 ## 2026-12-08
+- Planets in the system view are now the original's own planet pictures, not
+  flat owner-coloured discs: each planet draws the sprite for its terrain and
+  size class from the game's planets art file, sized and anchored the way the
+  original draws it, with the selection box under the body. The coloured disc
+  survives only as the active-build marker and as the fallback when a slot
+  has no art — the original skips the blit there too.
 - Star lanes now end in the original's round lane marker, and that marker is
   what you click: the system view draws the original's marker sprite at the top
   of each lane line (the blue disc from the game's own lanes file, at the same
