@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-12T21:10
+updated: 2026-12-13T00:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,34 +237,38 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tFLEETROW-2-ROW2 (measure the fleet window's SECOND row on the live port
-path) — the only port-side-checkable half of the last residue on the fleet-row
-clip law. The clip rect's per-row y-shift 47+106i is INFERRED (band height 106
-== the measured row pitch, plus ONE live row-0 witness); row 0 is now measured
-three ways (tFLEETROW-2-CLIP static + tFLEETROW-2-WITNESS live), row 1 never.
-DO IT WITH THE DRIVER THAT LANDED THIS ITERATION:
-scripts/tFLEETROW2_fleet_witness.py drives a cold campaign to a player-built
-ship and exits 0 in ~4 min (Laboratory -> tech 0 -> Shipyard -> tech 1 ->
-Ship; the build order is FORCED, see docs/re/_wip_tFLEETROW2.md F6 — the home
-world earns 0 RES so research cannot start before a Laboratory). Extend it to
-order a SECOND Ship (the Shipyard is already up, item 23 is already offered,
-so it is one more order + pump) and run scripts/tFLEETROW2_fleet_census.py on
-fleet-empty.png vs a shot holding BOTH rows, asserting row 1's art band is
-y 153..258 (47+106) with the same left/right edges as row 0, and that row 0's
-band is UNCHANGED. PASS = row 1's ink bbox top/bottom land on 153/258 (or the
-composed box clamped into it) and no ink crosses 152/153 between the rows;
-FAIL = ink straddling the row boundary, which would mean the clip rect is NOT
-re-derived per row and rows bleed into each other. ORDERING RATIONALE: this is
-the cheapest remaining step on the fleet row (the driver, the census and the
-screenshots all exist and just passed), it is the last residue on the row that
-needs no vendor rig, and it is falsifiable in BOTH directions (a row-1 clip
-that is too tight shows as over-clip, a missing per-row shift shows as bleed).
-AFTER IT, the only fleet-row residue left is the VENDOR's own second row,
-which needs the R1 dosbox capture rig — that is a separate, heavier task and
-should be queued only after this one lands. Remaining fleet-row residues that
-are NOT this task: R2 the tier-mask law needs a ship-TYPE model (seam W2(a)),
-R3 hull class 0 exists in the cap table and all 21 art libs but on no live
-record in 667 saves (unwitnessed, not refuted).
+NEXT tMSGPARAM1 (measure the window library's msg->param1 forwarding SITE) —
+the last NAMED, RIG-FREE residue on the OQ-RESEARCH ability-fire row
+(docs/OPEN-QUESTIONS.md ~line 3625: "the window library's msg->param1
+forwarding SITE is not measured (the dispatch endpoints 0x37b9c/0x37c9c and
+the help/windows.txt msg fields ARE)"). Everything else on that row closed
+(tRES23 fire law, tABIL-USE-2 state machine, tABILEVENT deferred completion);
+every other OPEN residue on the ledger is BLOCKED-ON-RIG (D41), BLOCKED-ON-USER
+(D40) or BLOCKED-ON-CAPTURE (BG2-B/C, per-planet field position) — this is the
+only named seam an offline iteration can close. DO IT OFFLINE, no capture rig:
+work/ascend_payload.bin + capstone is the proven toolchain
+(work/r1/abil_handler_dis.py disassembles file offsets directly; the payload
+base 0x88 is NOT applied — the docs' cited addresses ARE file offsets, verified
+at the 0x37b6c prologue). TASK: find the CALL SITE that hands a window proc
+its param1 when a help-block child's SENDPARAM1 field (windows.txt; e.g.
+ABILBUTTON SENDPARAM1 0, PLBUILD SENDPARAM1 1 per docs/re/planets-ui.md:565)
+is forwarded with the click msg — i.e. where msg and param1 are paired before
+the 0x37b9c-style dispatch. Route: disassemble the window-proc dispatch loop
+around 0x37b90 (the bare msg==1 arm at 0x37b9a is already characterized by
+tABIL-USE-2 W-blocks in docs/re/_wip_tABILUSE2.md) and walk BACKWARD from the
+dispatch to the msg/param1 loads; the help-block child layout is already
+measured (child+0x20 TITLE, child+0x47 msg — _wip_tABILUSE2.md W1..W6), so
+the param1 field offset is the unmeasured member. PASS = a cited load site
+(child offset + the file-offset call chain into the probed dispatch) plus a
+cross-check against a windows.txt SENDPARAM1 record whose value reaches a
+known handler (ABILBUTTON 0 vs PLBUILD 1 distinguishes offset candidates).
+FAIL/honest-negative = the value is not a child field but computed; name the
+computing site instead. Ordering rationale: rig-free (no D41 dependency),
+named in the ledger, bounded (~25 probes), and it closes the last strict-close
+gap on a row the loop has already invested three tasks in.
+AFTER IT: the ledger's remaining OPEN rows all need the R1 dosbox rig (D41
+ruling pending, DECISIONS.md:1175) or a user ruling (D40); queue the rig-revive
+question to the user rather than burning iterations.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -300,6 +304,12 @@ record in 667 saves (unwitnessed, not refuted).
     (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker as (1):
     tSYSVIEWBANK-1 measured that the projected item state is in no save, so
     this needs a LIVE capture of the system view, not another save scan.
+(RIG-FREE, queued behind NEXT) vendor-side y-clip BITE witness: the banked
+    user grabs prove the vendor's row pitch 106 + per-row x=8 clip (F11) but
+    every row in them is species 19 whose art top sits BELOW the band top, so
+    the band-top cut itself is unwitnessed on the vendor; needs species
+    3/9/16/18/20 in vendor row >= 1 — an R1 dosbox capture, so effectively
+    BLOCKED-ON-RIG too; listed for visibility only.
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
 and the ledger row, git history holds the old prose): tSYS2LANES-10
 (_wip_tSYS2LANES10.md), tSYS2LANES-9 (_wip_tSYS2LANES9.md), tSYS2LANES-8
@@ -308,14 +318,8 @@ and the ledger row, git history holds the old prose): tSYS2LANES-10
 tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 (_wip_tSYS2FOCAL*.md), tSYSVIEWBANK-1 (_wip_tSYSVIEWBANK1.md), tSYS2LANES-11
 (_wip_tSYS2LANES11.md), tSYS2-SHIPART (_wip_tSYS2SHIPART.md), tFLEETROW-1
-(_wip_tFLEETROW1.md), tFLEETROW-2-CLIP (_wip_tFLEETROW2.md F1-F3), plus every
-older task in docs/LANDED-ARCHIVE.md.
-
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+(_wip_tFLEETROW1.md), tFLEETROW-2-CLIP / tFLEETROW-2-WITNESS / tFLEETROW-2-ROW2
+(_wip_tFLEETROW2.md F1-F11), plus every older task in docs/LANDED-ARCHIVE.md.
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
@@ -327,80 +331,49 @@ older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+LANDED tFLEETROW-2-ROW2 2026-12-13 (THE FLEET ROW'S CLIP RECT IS PROVEN A
+PER-ROW RECT ON TWO LIVE PLAYER-BUILT ROWS, AND THE VENDOR'S OWN MULTI-ROW
+GEOMETRY IS MEASURED RIG-FREE FROM THE BANKED USER GRABS)
+docs/re/_wip_tFLEETROW2.md F9/F10/F11; scripts/tFLEETROW2_fleet_witness.py
+(--rows 2), scripts/tFLEETROW2_fleet_census.py (--row N), scripts/
+tFLEETROW2_vendor_rowcensus.py (new, offline vendor-grab census).
+PORT SIDE (run /tmp/tfr2row2, exit 0, seed 5 species 20, ~260 s): a SECOND
+player-built Ship lands in fleet row 1 (fleetRows(): transit rows then
+orbiters, array order) and the species-20 class-3 art — composed box row-0
+x 2..145 y 41..151, i.e. overhanging BOTH the x=8 and y=47 clip edges —
+renders on row 1 at guest y 153..257, x 8..145: top edge EXACTLY the row-1
+band top 47+106=153 (6 px of real ink cut), left edge EXACTLY 8. Row 0's band
+is PIXEL-IDENTICAL between the one-row and two-row shots (0 changed pixels in
+y 47..152 x 8..603), and the inter-row straddle zone y 147..152 gained ZERO
+pixels when row 1 appeared — the clip rect is RE-DERIVED per row, rows do not
+bleed. The row-1 ink mask equals the row-0 mask shifted by exactly +106 px
+(pixel-identical after shift, symmetric text-line exclusion). THE PER-ROW
++106 TRANSLATION IN fleetlist.h IS NOW MEASURED, NOT INFERRED.
+VENDOR SIDE (rig-free, scripts/tFLEETROW2_vendor_rowcensus.py on the banked
+user grabs scratchpad/tFLEETROW-Shot-A.png / -Large-Shot-B.png, 4 fleet rows
+each, species 19): calibration DERIVED (sx=936/640=1.4625 verified against the
+FLEETWND frame edge; sy=(685-17)/480=1.3917 from the DOSBox menu bar,
+corroborated by the bottom frame at guest 472) — a first attempt using sx for
+y gave a spurious pitch 101.2; the grab is NOT isotropic. MEASURED: art-band
+top deltas 148/148/148 and 146/149/148 image px = 106.3/106.1 guest px — the
+FIRST vendor-side confirmation of kFleetRowPitch=106 (was port-side only);
+per-row art-top offsets uniform across rows 0..3 (+22.7..+23.7 / +6.5..+7.9,
+drift = the 0.3% sy error); and the x=8 clip cut holds on EVERY row (Shot B
+class-3 art flush at guest x 8.2 on rows 0-3, Shot A class-1 starts 27.4
+unclipped — the cut appears exactly when the art overhangs). HONEST NEGATIVE:
+the vendor-side Y-BITE (band top cutting art) is still unwitnessed — every row
+in the banked grabs is species 19 whose art top sits BELOW its band top; a
+bite witness needs species 3/9/16/18/20 in vendor row >= 1 (R1 rig, queued).
+TOOLING LAWS LEARNED (banked in _wip_tFLEETROW2.md): (1) screenshot grabs in
+the witness driver MUST pass env=ENV (DISPLAY=:97) to `import` — a silent
+empty-DISPLAY failure made the pixel modal detector blind and cascaded inert
+clicks (two failed runs); (2) pixel modal detection is the AUTHORITATIVE
+modal counter — one halt can queue TWO notices while logging ONE halt line
+(run A: 5 halts / 6 dismissals), so log-count-driven dismissal undercounts;
+(3) row-N census must apply the empty-list text-line exclusion to row 0 ONLY
+(it masks row-1 art at y 158..173 otherwise). Row status: OQ fleet-row row
+updated in OPEN-QUESTIONS.md; fleet-row clip law CLOSED on the port side,
+vendor pitch + per-row x-clip measured, vendor y-bite named+queued.
 
 LANDED tFLEETROW-2-WITNESS 2026-12-12 (THE FLEET-ROW CLIP IS MEASURED ON A
 FLEET ROW THE PLAYER ACTUALLY BUILT — and the reason a passive witness could
@@ -877,50 +850,3 @@ constant 0x43960000=300.0f, azimuth via idiv [esp+0x1c] (=360/n) + sincos
 helper 0x5324c, TWO draws per record from the MSVC LCG 0x7824f (state
 ds:0x9730, next = s*0x41c64e6d+0x3039, return (s>>16)&0x7fff), caller 0x2270a
 in the map-build sequence — the BG2-A generator the queue said was missing.
-
-LANDED tSYS2FOCAL-4 2026-12-11 (THE FIT-GAUGE GRID IS REPLACED BY THE VENDOR
-LATTICE TRANSCRIPTION — fieldGridLines() draws FUN_0001df1c's world-space
-lattice through the save record's own camera; the 27 ladder rows land 27/27
-EXACT and the port render scores F1 0.8235 vs the fit gauge's 0.8121 on the
-t338 mask; offline disasm + save reads, no capture; docs/re/
-_wip_tSYS2FOCAL4.md F1-F7; scripts/tSYS2FOCAL4_score.py):
-F1 THE CAMERA RECORD is IDENTICAL in all 60 banked saves (zip member Memory,
-DS 0x242000 + obj1 shift -0x82bb0 per the OQ-011 pointer law): affine
-[win+0x4e86] rows (1,0,0|0)(0,.9486833,-.3162278|.0000665)(0,.3162278,
-.9486833|zoom), focal [win+0x4e6e] = 726.2952271, centre words (229,232) ->
-screen (236,239), plane y = zoom*0.125 (ds:0x83206), R [win+0x4f2a] =
-4446.7402, zoom [win+0x4f16] = 7051.6289. R/zoom = 0.630598 in 60/60 — but
-EVERY save holds the SAME zoom, so that ratio is a ONE-POINT measurement
-(seam FOCAL-4a: the R-recompute writer 0x1cd9e..0x1ce0f composes R from
-[win+0x4f26] = 0.0 in every save, cannot produce 4446.7402 — the dial path
-is UNMEASURED).
-F2 LATTICE LAW CORRECTED from FOCAL-3's transcription (re-read 0x1dfa3..
-0x1e034 with full stack-slot trace): running-x SEED [esp+0xa0] = 32*((round
-(R*0.03125)+2)>>1)+16 (0x1dfaf/0x1dfb6 shl5/0x1dfc5 +0x10/0x1dfcf), NOT the
-32*round(R*0.00625)+16 first drafted (coincides at the record R = 2256 only);
-CAP [esp+0xc8] = 160*((round(R*0.00625)+2)>>1)+16 minus 160 while over seed
-(0x1dfff..0x1e034); the idiv-5 MAJOR test 0x1e2e9 subtracts the equality-
-LATCH anchor [esp+0xcc] (latched 0x1e0ca when loopvar == cap, pre-set -1
-0x1e041/48) — at the record R seed == cap so anchor 0 and the phase is k%5,
-the 27/27 ladder phase (the literal entry-slot reading = (R/2)^2 float bits,
-phase 3, is REFUTED by the ladder). ds constants re-verified from a save
-WITH the obj1 shift (960.0 at member 0x2426da = base+(0x83202-0x82bb0)):
-0x64a=0.03125, 0x64e=0.00625, 0x65a=-32.0, 0x83202=960.0, 0x83206=0.125.
-F3 PORT LANDED: fieldGridLines() sysview.h/.cpp (header cites every address);
-ui.cpp gridOn block REPLACES the fieldRowY/fieldChord fit drawing inside the
-existing field clip (ui.cpp:2856); majors pal97 (20,93,142), minors game.pal
-[104] via chromePaletteArgb (0x1dfe9) gated R < 960 (0x1e056); two chord
-families (fixed-x chords in z 0x1e0b7..0x1e375, fixed-z chords in x
-0x1e3c3..0x1e689), sqrt guard 0x1e0f4; zoom/R scale together as 1/fc.zs.
-fieldProject and the fit gauge UNTOUCHED (the object pass rides the 0x2859a
-window-record path, different origin words — FOCAL-3 closing note).
-F4 VALIDATION: port render F1 0.8235 vs the t338 mask (13658 port px / 13723
-vendor / 11274 intersect) vs the OLD fit 0.8121; ladder at x=238+-1 = the 27
-measured rows 253..440 max |delta| 0 px (scripts/tSYS2FOCAL4_score.py);
-suite 909/0 with pins sysfield_lattice_rows_tsys2focal4 +
-sysfield_lattice_gate_and_zoom_tsys2focal4; MUTATION 2/2 CAUGHT (step 32->31
-27 fails; seed half-cell +16 dropped 3 fails incl. both new pins), restored
-909/0; witness tSYSSCR1_witness.sh 20/20 PASS unchanged.
-F5 RESIDUE: ~2450 vendor px = the 0x5bf71 AA ramp between ladder lines
-(seam FOCAL-4b -> tSYS2FOCAL-5 NEXT); minors have NO vendor witness (gate
-shut at the saved zoom).

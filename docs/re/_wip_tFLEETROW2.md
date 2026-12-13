@@ -495,3 +495,169 @@ live row-0 witness). A second row would confirm it, and that needs a VENDOR
 capture of a fleet window with 2+ rows (the R1 dosbox rig), not another port
 run. The port's own row-1 band is trivially self-consistent and is NOT a
 suspected defect.
+
+
+## F9 tFLEETROW-2-ROW2 PLAN + PREDICTION TABLE (2026-12-12, written BEFORE the run)
+
+TASK (STATE.md NEXT): witness the fleet window's SECOND row on the live port
+path — the port-side-checkable half of the last residue on the per-row clip
+shift 47+106i (the vendor's own row 1 still needs the R1 dosbox rig).
+
+SETUP: scripts/tFLEETROW2_fleet_witness.py extended with --rows 2: after the
+FIRST ship's fleet shot (fleet-open.png = the 1-row baseline), order a SECOND
+Ship onto orbital slot 2 (40,285: orbitalSlotHitFor k=((x-13)/70)*5+(y-119)/70
+= 2; slot 0 holds the Shipyard, slot 1 holds ship 1), pump to the SECOND
+"build complete star N item 23 cell N owner 0", re-open the Ships rail, shoot
+fleet-2row.png, click row 1 (300,208) and require "ui fleet select row 1".
+SECOND-SHIP FEASIBILITY (checked against the port source, not assumed):
+vendorShipLegAllowed = 1 + soleStars(1) - ships(1) + homeBit(1) = 2 > 0
+(planetview.cpp:51-80 — orbiters COUNT in the census, tSHIP-ORBIT); Ship
+(planitem.txt "0 0 0 0 1 20 1 255") upop 1, pop grows 1+/turn so free-pop
+clears; fleetRows() = transit rows then orbiters in ARRAY ORDER
+(fleetlist.cpp:23-31) and the player's built ships are BOTH orbiters
+(campaign.cpp:1889-1918 orbitStar=s), so ship 2 IS row index 1 and draws at
+y = kFleetRowsTop + 106 with clip band y [153,258] (fleetRowArtClip(i)).
+
+SPECIES CHOICE — species 20, NOT 19, because species 20 makes the y-shift
+FALSIFIABLE IN BOTH DIRECTIONS on row 1. Declared composed bboxes (anchor
+73/97 + rec-3 signed quad, the SAME basis the F5 on-screen measurement
+validated — sp19 measured right 140/bottom 119 == composed exactly):
+  sp19 composed x -4..140 y 55..119  -> row 1 composed y 161..225: top 161 is
+    BELOW band top 153, so "shifted band" and "no clip at all" predict the
+    SAME ink top — species 19's row 1 can only witness the x-clip.
+  sp20 composed x 2..145 y 41..151   -> row 1 composed y 147..257: the shifted
+    band top 153 CUTS 6 px of composed ink. Three hypotheses, three distinct
+    outcomes: per-row shift 106 -> ink top EXACTLY 153 (flush cut) and zero
+    ink at y 147..152; FIXED band 47..152 -> row 1 draws NO ART AT ALL
+    (composed top 147 > 152 clips it away... no: composed BOTTOM 257 vs band
+    bottom 152 — a fixed band leaves ink only at 147..152, a 6-px sliver
+    STRADDLING the row boundary); NO clip -> ink from 147. sp20 row 0 is also
+    a DOUBLE-BITE witness (composed left 2 -> cut at 8, composed top 41 -> cut
+    at 47) — sp19 witnessed x only, sp18 y only.
+PREDICTED MEASUREMENTS (species 20, class 3, port build at HEAD):
+  row 0 (fleet-empty.png vs fleet-open.png):    ink left 8 (cut from 2),
+       top 47 (cut from 41), right <=145, bottom <=152, nothing outside band.
+  row 1 (fleet-open.png vs fleet-2row.png):     ink left 8 (cut from 2),
+       top EXACTLY 153 (cut from 147), right <=145, bottom <=258; ZERO changed
+       art pixels at y < 153 (the straddle = FAIL = clip not re-derived per
+       row) and ZERO changed art pixels in row 0's band (row-0 invariance).
+CAVEAT KEPT HONEST: the declared bbox may carry transparent top padding
+(sp19 measured ink top 57 vs composed 55 = 2 px pad), so if sp20's pad is
+>= 6 px the row-1 top lands BELOW 153 and the y-BITE is not witnessed (the
+no-straddle + no-ink-sliver assertions still hold, and the x-cut at 8 is
+witnessed regardless). My python RLE ink-bbox decode disagrees with the
+on-screen truth on right/bottom for sp19 (decoded 110/76 vs measured 140/119)
+so predictions use the DECLARED bbox, not the decode.
+CENSUS: scripts/tFLEETROW2_fleet_census.py gains --row N (band 47+106N ..
+152+106N, composed box shifted +106N); the differential for row 1 is the
+1-row shot vs the 2-row shot, so every changed pixel is what row 1 drew
+(same differential logic as F5/F8; the header ship-count text moves at y~13,
+outside both bands; no row is selected between the two shots).
+
+## F10 ROW 1 IS MEASURED: THE CLIP RECT'S PER-ROW SHIFT IS EXACTLY THE ROW
+### PITCH, PIXEL-IDENTICAL (2026-12-12, tFLEETROW-2-ROW2 — THE LAST RESIDUE ON
+### THE PORT-SIDE CLIP LAW IS CLOSED)
+
+THE RUN (scripts/tFLEETROW2_fleet_witness.py --rows 2 --species 20, exit 0,
+run dir /tmp/tfr2row2, 260 s wall, ~835 turns): the driver ordered TWO Ships
+(cell 46 then cell 47, both 'build complete star 13 item 23 ... owner 0') and
+the Ships window logged 'ui fleet select row 0' then 'ui fleet select row 1' —
+fleetRows() puts the second orbiter at visible row index 1 exactly as
+fleetlist.cpp:23-31 array-order predicts. SECOND-SHIP FEASIBILITY confirmed
+live: vendorShipLegAllowed 1+soleStars(1)-ships(1)+homeBit(1)=2>0 with the
+first ship already in orbiters(), and the planlist kept offering item 23
+('ui planlist opts n=8 [0,1,2,20,21,22,23,26,]').
+
+SPECIES 20 WAS THE RIGHT WITNESS (the F9 prediction table, computed BEFORE
+the run from the declared rec-3 bboxes + the 73/97 origin law): class-3 art
+composes at x 2..145 y 41..151, so on row 1 it composes at y 147..257 and the
+shifted band top 153 CUTS 6 PX OF REAL INK — the y-shift is falsifiable in
+both directions, not merely consistent.
+
+MEASURED (scripts/tFLEETROW2_fleet_census.py --row 0 / --row 1; differentials:
+fleet-empty vs fleet-open for row 0, fleet-open vs fleet-2row for row 1, so
+every changed pixel is something the row under test drew):
+  ROW 0 (fleet-empty vs fleet-open, 9744 changed px): art ink left 8 (33 px
+      exactly ON the edge), top 47, right 145, bottom 151 — composed x 2..145
+      y 41..151 -> TRIMMED FLUSH 6 px at x=8 AND 6 px at y=47 (the double-bite
+      F9 predicted; species 19 could only witness x, species 18 only y).
+  ROW 1 (fleet-open vs fleet-2row, 9228 changed px): art ink left 8 (33 px ON
+      the edge), top EXACTLY 153, right 145, bottom 257 — composed y 147 ->
+      TRIMMED FLUSH 6 px AT THE SHIFTED BAND TOP 153 = 47+106*1. THE
+      PER-ROW-SHIFT HYPOTHESIS MEASURED, NOT INFERRED.
+  THREE FALSIFIERS, ALL NEGATIVE: (A) a FIXED band 47..152 would leave row 1
+      ink straddling y 147..152 — measured 0 px at y 147..152 x<159; (B) row
+      0's band repainted when row 1 appeared — 0 px changed inside 47..152
+      x<159 between the 1-row and 2-row shots (row 0 is INVARIANT when a row
+      is added); (C) no clip at all would paint past band bottom 258 — 0 px at
+      y 259..270. THE KILLER: row 1's full ink MASK (text band y 158..173
+      x 15..400 excluded symmetrically from both) IS row 0's ink mask SHIFTED
+      BY EXACTLY +106, px-for-px identical — 6966 px each, symmetric
+      difference EMPTY. The clip rect for row i is y [47+106i, 152+106i] x
+      [8, 603] on the LIVE PORT PATH for i=1 as well as i=0.
+HONEST SCOPE: this closes the PORT-side per-row shift (fleetlist.h
+fleetRowArtClip(row) reproduces band+pitch on two live rows); the VENDOR's own
+second row remains unwitnessed (needs the R1 dosbox rig — the vendor's
+per-row shift was INFERRED from band-height == measured pitch plus one live
+row-0 witness, and this measurement makes the port's reading self-consistent
+but is not a vendor witness). R2 (tier-mask law) and R3 (class-0 unwitnessed)
+unchanged.
+
+DRIVER LAWS THIS RUN PAID FOR (each cost one full run): (D7) grab()'s
+`import` call MUST pass env=ENV — the driver exports DISPLAY=:97 into ENV but
+subprocess.run without env= inherits the LAUNCHER's empty DISPLAY, so
+'import -window root' fails with "unable to open X server ''", notice_up()
+returns False forever, the halt modal (EVENTWIN, modal: swallows ALL input,
+ui.cpp:1131) stays up, every later click is inert, and the failure surfaces
+60 s later three layers away as 'advertised centre never named row 0' — the
+silent-capture failure was only caught because grab() was made LOUD (checks
+op.exists + prints import's stderr). (D8) THE HALT LOG-COUNT UNDERCOUNTS: one
+'ui cont advance halt' line can queue TWO notices (Laboratory completion
+pushes the Scientist Report AND 'Construction of Laboratory is complete',
+campaign.cpp ~1839/1853) and notices arriving while the pump is DISARMED log
+NO halt at all — so dismissal must be PIXEL-driven (the authoritative
+detector) with the halt-minus-dismiss log count only as the grab-failed
+fallback; clear_modals() is now pixel-first. (D9) the Ships window
+(kFleetWnd 7,7-632,472) COVERS the STATUS rail, so any step leaving the fleet
+screen must to_map() before go_planet(), and go_planet()'s success probe reads
+the LAST 'ui status select' line, which is STALE from an earlier step — a
+fresh to_map() then go_planet() is the only safe order.
+
+## F11 VENDOR-SIDE MULTI-ROW WITNESS FROM BANKED SCREENSHOTS: PITCH 106 AND
+### THE x=8 CLIP APPLY TO EVERY ROW, NOT JUST ROW 0 (2026-12-12,
+### tFLEETROW-2-ROW2 follow-on — NO RIG NEEDED)
+The rig-free route: the banked USER screenshots of the ORIGINAL game
+scratchpad/tFLEETROW-Shot-A.png / -Large-Shot-B.png (936x685 DOSBox-X grabs,
+header "Chamachies (25 Ships, 12 more allowed)" = species 19) show FOUR fleet
+rows. Census script: scripts/tFLEETROW2_vendor_rowcensus.py (calibration
+DERIVED in-header: sx = 936/640 = 1.4625 verified against the FLEETWND frame
+inner edge in work/r1/fleetrow_verdict.py; sy = (685-17)/480 = 1.3917 from the
+DOSBox menu bar, corroborated by the bottom frame landing at guest 472 +/-
+frame thickness). A first calibration attempt that used sx for y produced a
+spurious pitch of 101.2 — the grab is NOT isotropic; do not reuse that mistake.
+MEASURED (image px, calibration-free deltas):
+  - Shot A art-band tops 114/262/410/558 — deltas EXACTLY 148,148,148.
+  - Shot B tops 93/239/388/536 — deltas 146,149,148.
+  - 148 image px / 106 guest px = 1.3962 vs derived sy 1.3917 (0.3%): the
+    vendor's row pitch is 106 guest px within measurement error, uniform
+    across rows 0..3, measured from the vendor's own pixels — the FIRST
+    vendor-side confirmation of kFleetRowPitch=106 (previously port-side only).
+  - Per-row art-top offset vs band top [47+106i,152+106i]: Shot A +22.7 /
+    +23.0 / +23.4 / +23.7 (monotone +0.33/row = the 0.3% sy drift), Shot B
+    +7.6 / +6.5 / +7.6 / +7.9 (+/-1 px noise). SAME offset on every row: the
+    vendor repeats the row geometry per row — the premise of the port's
+    per-row +106 translation (F10) now has vendor-side support.
+  - x-CLIP ON EVERY ROW (new): Shot B's art (composed box left x=-4, class 3)
+    renders flush at guest x 8.2 on rows 0, 1, 2 AND 3. The x0=8 clip cut is
+    therefore not a row-0 peculiarity — the vendor clips every row at x=8.
+    Shot A's class-1 rows start at 27.4 (composed left 27, no clip) — the cut
+    appears exactly when the art overhangs, on all four rows.
+  - HONEST NEGATIVE: the vendor-side Y-clip BITE is still unwitnessed. All
+    rows in both shots are species-19 art whose top sits BELOW its band top
+    (offsets +6.5..+23.7), so there is nothing for the band top to cut. A
+    vendor y-bite witness needs species 3/9/16/18/20 (class-3 composed top
+    < 47) in vendor row >= 1 — rig capture, deferred. Port-side y-bite is
+    already measured (F10).
+  - Right-edge caveat for reuse: warm name-column text at guest x ~159-163
+    bleeds into the hull mask; the census cuts x at 240 image px, and only
+    the LEFT edge is a trustworthy clip witness on these shots.

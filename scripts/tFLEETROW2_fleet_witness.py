@@ -74,7 +74,9 @@ PLANLIST_PITCH = 72
 PLANLIST_SCROLL_DOWN = (499, 404)
 ORBIT_SLOT_0 = (40, 145)        # orbitalSlotHitFor k = ((x-13)/70)*5+(y-119)/70
 ORBIT_SLOT_1 = (40, 215)
+ORBIT_SLOT_2 = (40, 285)
 FLEET_ROW0 = (300, 105)
+FLEET_ROW1 = (300, 208)         # kFleetRowsTop 52 + pitch 106 -> row 1 hit y
 RESUME = (318, 335)
 RES_PAN_DOWN = (578, 465)
 STATUS_ROW0 = (300, 100)
@@ -168,16 +170,39 @@ def key(name, pause=0.45):
     time.sleep(pause)
 
 
+def click3(xy, pause=0.5):
+    """Right click (xsend click3 -> button3): the FLEET window's RIGHT-CLICK
+    DESELECT (ui.cpp ~2581: clears fleetSel anywhere inside the window, logs
+    'ui fleet deselect'). Used before the 2-row baseline shot so the row-0
+    selection highlight cannot leak into the row-1 differential."""
+    subprocess.run([XSEND, "Ascendancy", "click3", str(xy[0]), str(xy[1])],
+                   env=ENV, capture_output=True, timeout=20)
+    time.sleep(pause)
+
+
 def grab(path):
     g = subprocess.run([WINPOS, "Ascendancy"], env=ENV, capture_output=True,
                        text=True, timeout=20).stdout.split()
     if len(g) < 4 or g[2] != "640" or g[3] != "480":
         say(f"winpos FAIL {g}")
         return None
-    subprocess.run(["import", "-window", "root", "-crop",
-                    f"{g[2]}x{g[3]}+{g[0]}+{g[1]}", "+repage", path],
-                   capture_output=True, timeout=90)
-    return path if op.exists(path) else None
+    # env=ENV IS MANDATORY: the driver exports DISPLAY=:97 (and starts Xvfb
+    # when needed); a launcher shell with no DISPLAY would otherwise give
+    # `import` an empty one — "unable to open X server ''" — and the pixel
+    # modal-detector silently goes blind (measured 2026-12-12: the halt modal
+    # stayed up, every click after it was inert, and the run died 60 s later
+    # as "advertised centre never named row 0").
+    r = subprocess.run(["import", "-window", "root", "-crop",
+                        f"{g[2]}x{g[3]}+{g[0]}+{g[1]}", "+repage", path],
+                       capture_output=True, text=True, timeout=90, env=ENV)
+    if not op.exists(path):
+        # LOUD (tFLEETROW-2-ROW2): a silent grab failure made notice_up()
+        # return False forever, the t50 halt modal stayed up, and every later
+        # click was inert — the failure surfaced 60 s later as "advertised
+        # centre never named row 0", three layers from its cause.
+        say(f"grab FAIL import rc={r.returncode} {r.stderr.strip()[:200]}")
+        return None
+    return path
 
 
 def notice_up():
@@ -202,8 +227,30 @@ def notice_up():
 
 
 def clear_modals(budget=12):
+    # PIXEL-DRIVEN FIRST (authoritative): a modal is on screen iff the
+    # EVENTWIN frame is visible, and grab() now passes env=ENV so the pixel
+    # path cannot go blind (the 2026-12-12 failure: import without DISPLAY ->
+    # detector blind -> the t50 halt modal stayed up -> every later click was
+    # inert, ui.cpp:1131 modal swallows all input). LOG-COUNT FALLBACK only
+    # when grab FAILS: undismissed = halts - dismissals (ui.cpp:2624 halt,
+    # ui.cpp:1142 dismiss). The log count UNDERCOUNTS on purpose-safe side:
+    # a halt logs once per pump-halt but can queue TWO notices (Scientist
+    # Report + "Construction complete" — campaign.cpp pushes both for a
+    # Laboratory), and notices arriving while the pump is disarmed log NO
+    # halt at all — so the fallback can under-press, never over-press into
+    # the D2 quit-to-title hazard (Escape on the bare map). ONE press per
+    # scan with a 0.3 s pause so the dismissal line lands before the next
+    # scan (the app's event loop runs at ~16 ms paint pacing).
     n = 0
     for _ in range(budget):
+        p = grab(op.join(OUT, "_probe.png"))
+        if p is None:
+            rescan()
+            if count(r"ui cont advance halt") - count(r"ui notice dismiss") <= 0:
+                return n
+            key("Escape", pause=0.3)
+            n += 1
+            continue
         if not notice_up():
             return n
         key("Escape", pause=0.3)     # NEVER the OK button: it navigates
@@ -446,7 +493,16 @@ def study(row):
                 return True
             say(f"centre click on row {row} produced no study line")
             return False
-        clear_modals()
+        # A notice that lands AFTER the top clear_modals() makes every rail
+        # and pan click INERT (the modal swallows all input, ui.cpp:1131) —
+        # measured 2026-12-12: the t50 halt queues TWO notices (Scientist
+        # Report AND "Construction ... complete", campaign.cpp pushes both)
+        # but logs ONE halt line, so any log-count dismissal under-counts;
+        # the pixel detector is the authoritative one and must run every
+        # poll. A rail click that lands on a modal logs nothing at all, so
+        # re-click the rail after clearing.
+        if clear_modals():
+            click(RAIL_RESEARCH, pause=0.6)
         click(RES_PAN_DOWN, pause=0.45)
     say(f"advertised centre never named row {row}")
     return False
@@ -471,6 +527,10 @@ def main():
     ap.add_argument("--species", default="19")   # class-3 lib, composed x = -4
     ap.add_argument("--seed", default="5")
     ap.add_argument("--max-min", type=int, default=25)
+    ap.add_argument("--rows", type=int, default=1,
+                    help="2 = also order a SECOND Ship so the fleet window "
+                         "holds two rows (tFLEETROW-2-ROW2: row 1's clip band "
+                         "y 153..258 is otherwise never witnessed)")
     a = ap.parse_args()
     OUT, LOG = a.out, op.join(a.out, "app.log")
     os.makedirs(OUT, exist_ok=True)
@@ -656,6 +716,82 @@ def main():
         else:
             say("fleet row selected: " + sel.strip())
             rc = 0
+
+        # ---- STEP 8 (tFLEETROW-2-ROW2): a SECOND player-built ship, so the
+        # fleet window holds TWO rows and row 1's clip band (y 153..258) can be
+        # MEASURED instead of inferred. fleetRows() is transit-then-orbiter in
+        # ARRAY order (fleetlist.cpp:23-31) and both built ships are orbiters
+        # (campaign.cpp:1889 orbitStar=s), so ship 2 is row index 1.
+        # FEASIBILITY (planetview.cpp:51-80 vendorShipLegAllowed):
+        # 1 + soleStars(1) - ships(1) + homeBit(1) = 2 > 0, and Ship upop 1
+        # against a pop that grows 1/turn — the row stays orderable.
+        if a.rows < 2:
+            return rc
+        # The Ships window (kFleetWnd 7,7-632,472) COVERS the STATUS rail, and
+        # go_planet()'s "ui status select" probe would read a STALE hit from
+        # step 1 — close the fleet window via the screen-aware to_map() first.
+        if not to_map():
+            fails.append("could not leave the Ships screen for the second "
+                         "Ship order")
+            return rc
+        if not go_planet():
+            fails.append("planet view did not open for the SECOND Ship order")
+            return rc
+        ln = order_orbital(ITEM_SHIP, "Ship", ORBIT_SLOT_2)
+        say("ship #2 order: " + (ln.strip()[:130] if ln else "NONE"))
+        if not ln or "ordered" not in ln:
+            fails.append("the SECOND Ship order never landed (fleetRows row 1 "
+                         "cannot be witnessed)")
+            return rc
+        rescan()
+        if last(r"ui ship-design open"):
+            key("Escape", pause=0.6)
+        to_map()
+        ship_done_re = r"build complete star \d+ item 23 .*owner 0"
+
+        def two_ships():
+            return count(ship_done_re) >= 2
+
+        r = pump(budget, two_ships, "second ship completes")
+        if r in (None, "APP_EXITED", "RUN_ENDED"):
+            fails.append("the player's SECOND Ship never completed (%s, "
+                         "completed item-23 lines = %d)"
+                         % (r, count(ship_done_re)))
+            return rc
+        say("second ship built (item-23 completion lines >= 2)")
+
+        # ---- STEP 9: the TWO-ROW fleet window. fleet-open.png (1 row) is the
+        # BASELINE for the row-1 differential: both shots hold a row, so the
+        # empty-list line is in NEITHER and every changed pixel below the
+        # header is something ROW 1 drew.
+        clear_modals()
+        click(RAIL_SHIPS, pause=1.2)
+        clear_modals()
+        # Deselect first (right-click clears fleetSel anywhere in the window,
+        # ui.cpp ~2589): step 7 left row 0 SELECTED, and while the selection
+        # ink only recolors the NAME text (x>=159, outside the art column),
+        # the baseline is cleaner with no selection state at all.
+        if last(r"ui fleet select row"):
+            click3((300, 300), pause=0.5)
+            rescan()
+            say("deselect before the 2-row baseline: "
+                + (last(r"ui fleet deselect .*") or "no deselect line"))
+        grab(op.join(OUT, "fleet-2row.png"))
+        say("shot fleet-2row.png")
+        click(FLEET_ROW1, pause=0.8)
+        rescan()
+        sel1 = last(r"ui fleet select row (\d+)")
+        grab(op.join(OUT, "fleet-2row-selected.png"))
+        if not sel1:
+            fails.append("no 'ui fleet select row' after clicking row 1 — the "
+                         "fleet list still holds one row")
+        else:
+            say("row-1 click selected: " + sel1.strip())
+            if "row 1" not in sel1:
+                fails.append(f"the row-1 click selected {sel1.strip()!r}, not "
+                             f"row 1 — only one row exists")
+            else:
+                say("ROW 1 EXISTS and is selectable (fleet select row 1)")
     finally:
         subprocess.run(["kill", str(app.pid)], capture_output=True)
         if xvfb:

@@ -77,15 +77,29 @@ def main():
     b = load(sys.argv[2])
     want_left = None
     want_top = None
+    # tFLEETROW-2-ROW2: measure row N (band y [47+106N, 152+106N], composed
+    # box shifted +106N). The row-1 differential is the 1-row shot vs the
+    # 2-row shot, so every changed pixel is what ROW 1 drew.
+    ROW = 0
+    if "--row" in sys.argv:
+        ROW = int(sys.argv[sys.argv.index("--row") + 1])
+    # --ink-top N: the DECODED first-ink row of the record (relative to the
+    # composed box top); when the declared bbox carries transparent padding
+    # the ink top, not the declared top, is what the clip can bite.
+    ink_top_pad = 0
+    if "--ink-top-pad" in sys.argv:
+        ink_top_pad = int(sys.argv[sys.argv.index("--ink-top-pad") + 1])
     if "--species" in sys.argv:
         sp = int(sys.argv[sys.argv.index("--species") + 1])
         root = op.dirname(op.dirname(op.abspath(__file__)))
         box = composed_box(root, sp)
-        want_left, want_top = box[0], box[1]
-        print(f"species {sp} class-3 composed box (vendor lib + origin law): "
-              f"x {box[0]}..{box[2]}  y {box[1]}..{box[3]}")
+        want_left, want_top = box[0], box[1] + ROW * ROW_PITCH
+        print(f"species {sp} class-3 composed box row {ROW} "
+              f"(vendor lib + origin law): x {box[0]}..{box[2]}  "
+              f"y {box[1] + ROW * ROW_PITCH}..{box[3] + ROW * ROW_PITCH}")
     elif "--class-guest-left" in sys.argv:
         want_left = int(sys.argv[sys.argv.index("--class-guest-left") + 1])
+    BAND_Y0, BAND_Y1 = CLIP_Y0 + ROW * ROW_PITCH, CLIP_Y1 + ROW * ROW_PITCH
 
     diff = np.abs(b - a).sum(axis=2)
     changed = diff > 24           # >24 total-channel delta = a real repaint
@@ -108,14 +122,17 @@ def main():
     # that text rect from the art census; the art's own left columns survive
     # because they span the full art height (y 55..119 for class 3), not just
     # the text line.
-    TXT_X0, TXT_X1, TXT_Y0, TXT_Y1 = 15, 400, 52, 67
-    band = ((ys >= CLIP_Y0 - 6) & (ys <= CLIP_Y1 + 6) & (xs < 159)
-            & ~((xs >= TXT_X0) & (xs <= TXT_X1)
-                & (ys >= TXT_Y0) & (ys <= TXT_Y1)))
+    TXT_X0, TXT_X1, TXT_Y0, TXT_Y1 = 15, 400, 52 + ROW * ROW_PITCH, 67 + ROW * ROW_PITCH
+    band = ((ys >= BAND_Y0 - 6) & (ys <= BAND_Y1 + 6) & (xs < 159))
+    if ROW == 0:
+        # the empty-list line artifact applies to the row-0 differential only
+        # (row 1's two shots BOTH hold >=1 row, so that line is in neither).
+        band &= ~((xs >= TXT_X0) & (xs <= TXT_X1)
+                  & (ys >= TXT_Y0) & (ys <= TXT_Y1))
     bx, by = xs[band], ys[band]
     if bx.size == 0:
-        print("FAIL: no changed art pixel in the row-0 band at x<159 — the "
-              "row painted no art (wrong hull class? art lib refused?)")
+        print(f"FAIL: no changed art pixel in the row-{ROW} band at x<159 — the "
+              f"row painted no art (wrong hull class? art lib refused?)")
         sys.exit(1)
     left, top = int(bx.min()), int(by.min())
     right, bottom = int(bx.max()), int(by.max())
@@ -147,21 +164,22 @@ def main():
     else:
         print(f"PASS {at_edge} art pixel(s) sit exactly ON x={CLIP_X0} — the "
               f"flush vertical cut the vendor shows on Large/Enormous rows")
-    # (c) the top/bottom edges of the band.
-    above = int((by < CLIP_Y0).sum())
-    below = int((by > CLIP_Y1).sum())
+    # (c) the top/bottom edges of the band (row-shifted: BAND_Y0/Y1 = the
+    # tFLEETROW-2 per-row clip 47+106N .. 152+106N).
+    above = int((by < BAND_Y0).sum())
+    below = int((by > BAND_Y1).sum())
     if above:
-        rows = sorted(set(int(v) for v in by[by < CLIP_Y0]))[:12]
+        rows = sorted(set(int(v) for v in by[by < BAND_Y0]))[:12]
         fails.append(f"art above the band top: {above} px at y {rows} "
-                     f"(band top y0={CLIP_Y0})")
+                     f"(band top y0={BAND_Y0})")
     else:
-        print(f"PASS no art pixel above the band top y={CLIP_Y0}")
+        print(f"PASS no art pixel above the band top y={BAND_Y0}")
     if below:
-        rows = sorted(set(int(v) for v in by[by > CLIP_Y1]))[:12]
+        rows = sorted(set(int(v) for v in by[by > BAND_Y1]))[:12]
         fails.append(f"art below the band bottom: {below} px at y {rows} "
-                     f"(band bottom y1={CLIP_Y1})")
+                     f"(band bottom y1={BAND_Y1})")
     else:
-        print(f"PASS no art pixel below the band bottom y={CLIP_Y1}")
+        print(f"PASS no art pixel below the band bottom y={BAND_Y1}")
     # (d) THE EDGE LAW, both directions, when the species is known. Two DIFFERENT
     # claims, because the clip only bites for some libs (20/21 class-3 libs
     # overhang x=8; smship18 does NOT — composed x 18..128, tFLEETROW2_clipbite):
@@ -195,7 +213,7 @@ def main():
     if want_left is not None:
         edge_check("left", left, want_left, CLIP_X0)
     if want_top is not None:
-        edge_check("top", top, want_top, CLIP_Y0)
+        edge_check("top", top, want_top + ink_top_pad, BAND_Y0)
     for f in fails:
         print("FAIL " + f)
     sys.exit(1 if fails else 0)

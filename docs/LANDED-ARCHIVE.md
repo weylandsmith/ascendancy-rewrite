@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -102,6 +103,54 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSYS2FOCAL-4 2026-12-11 (THE FIT-GAUGE GRID IS REPLACED BY THE VENDOR
+LATTICE TRANSCRIPTION — fieldGridLines() draws FUN_0001df1c's world-space
+lattice through the save record's own camera; the 27 ladder rows land 27/27
+EXACT and the port render scores F1 0.8235 vs the fit gauge's 0.8121 on the
+t338 mask; offline disasm + save reads, no capture; docs/re/
+_wip_tSYS2FOCAL4.md F1-F7; scripts/tSYS2FOCAL4_score.py):
+F1 THE CAMERA RECORD is IDENTICAL in all 60 banked saves (zip member Memory,
+DS 0x242000 + obj1 shift -0x82bb0 per the OQ-011 pointer law): affine
+[win+0x4e86] rows (1,0,0|0)(0,.9486833,-.3162278|.0000665)(0,.3162278,
+.9486833|zoom), focal [win+0x4e6e] = 726.2952271, centre words (229,232) ->
+screen (236,239), plane y = zoom*0.125 (ds:0x83206), R [win+0x4f2a] =
+4446.7402, zoom [win+0x4f16] = 7051.6289. R/zoom = 0.630598 in 60/60 — but
+EVERY save holds the SAME zoom, so that ratio is a ONE-POINT measurement
+(seam FOCAL-4a: the R-recompute writer 0x1cd9e..0x1ce0f composes R from
+[win+0x4f26] = 0.0 in every save, cannot produce 4446.7402 — the dial path
+is UNMEASURED).
+F2 LATTICE LAW CORRECTED from FOCAL-3's transcription (re-read 0x1dfa3..
+0x1e034 with full stack-slot trace): running-x SEED [esp+0xa0] = 32*((round
+(R*0.03125)+2)>>1)+16 (0x1dfaf/0x1dfb6 shl5/0x1dfc5 +0x10/0x1dfcf), NOT the
+32*round(R*0.00625)+16 first drafted (coincides at the record R = 2256 only);
+CAP [esp+0xc8] = 160*((round(R*0.00625)+2)>>1)+16 minus 160 while over seed
+(0x1dfff..0x1e034); the idiv-5 MAJOR test 0x1e2e9 subtracts the equality-
+LATCH anchor [esp+0xcc] (latched 0x1e0ca when loopvar == cap, pre-set -1
+0x1e041/48) — at the record R seed == cap so anchor 0 and the phase is k%5,
+the 27/27 ladder phase (the literal entry-slot reading = (R/2)^2 float bits,
+phase 3, is REFUTED by the ladder). ds constants re-verified from a save
+WITH the obj1 shift (960.0 at member 0x2426da = base+(0x83202-0x82bb0)):
+0x64a=0.03125, 0x64e=0.00625, 0x65a=-32.0, 0x83202=960.0, 0x83206=0.125.
+F3 PORT LANDED: fieldGridLines() sysview.h/.cpp (header cites every address);
+ui.cpp gridOn block REPLACES the fieldRowY/fieldChord fit drawing inside the
+existing field clip (ui.cpp:2856); majors pal97 (20,93,142), minors game.pal
+[104] via chromePaletteArgb (0x1dfe9) gated R < 960 (0x1e056); two chord
+families (fixed-x chords in z 0x1e0b7..0x1e375, fixed-z chords in x
+0x1e3c3..0x1e689), sqrt guard 0x1e0f4; zoom/R scale together as 1/fc.zs.
+fieldProject and the fit gauge UNTOUCHED (the object pass rides the 0x2859a
+window-record path, different origin words — FOCAL-3 closing note).
+F4 VALIDATION: port render F1 0.8235 vs the t338 mask (13658 port px / 13723
+vendor / 11274 intersect) vs the OLD fit 0.8121; ladder at x=238+-1 = the 27
+measured rows 253..440 max |delta| 0 px (scripts/tSYS2FOCAL4_score.py);
+suite 909/0 with pins sysfield_lattice_rows_tsys2focal4 +
+sysfield_lattice_gate_and_zoom_tsys2focal4; MUTATION 2/2 CAUGHT (step 32->31
+27 fails; seed half-cell +16 dropped 3 fails incl. both new pins), restored
+909/0; witness tSYSSCR1_witness.sh 20/20 PASS unchanged.
+F5 RESIDUE: ~2450 vendor px = the 0x5bf71 AA ramp between ladder lines
+(seam FOCAL-4b -> tSYS2FOCAL-5 NEXT); minors have NO vendor witness (gate
+shut at the saved zoom).
 
 LANDED tSYS2FOCAL-3 2026-12-11 (THE GRID DRAWER IS FOUND — FUN_0001df1c — AND
 IT HAS NO ORIGIN PATH OF ITS OWN: THE COLUMN-238 ANCHOR IS THE LATTICE'S
