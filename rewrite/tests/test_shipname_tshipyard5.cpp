@@ -59,6 +59,7 @@ TEST(hull_class_names_are_the_measured_table_tshipyard5) {
 // name is OVERWRITTEN by the new class name on an accepted hull change, and
 // the name survives a REFUSED one (0x497da returns before the copy).
 TEST(redesign_renames_the_design_tshipyard5) {
+    REQUIRE_DATA();  // makeCampaignSized loads vendor tables (tPUSH6 census)
     auto camp = makeCampaignSized(2, 1, 50);
     ag::ShipInTransit s;
     s.orbitStar = 0;

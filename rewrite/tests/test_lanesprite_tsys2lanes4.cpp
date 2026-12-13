@@ -53,6 +53,7 @@ constexpr int kMeasuredW = 29, kMeasuredH = 29;
 // THE LAW: lanes.shp rec0 is the lane marker record, 118x118 content,
 // centre-anchored bbox. F22 (header law) + F24 (the 664/664 pixel match).
 TEST(lanesprite_rec0_identity_tsys2lanes4) {
+    REQUIRE_DATA();  // loads lanes.shp (tPUSH6 data-less census)
     ascend::formats::ShapeLibrary lib;
     std::string err;
     const bool ok = lib.load(kRepo + "/extracted/ascend01/data/lanes.shp", &err);
@@ -109,6 +110,7 @@ TEST(lanesprite_rec0_identity_tsys2lanes4) {
 // the measured marker extent (x125..154, y125..154 = 30 px box, 29 px of
 // painted content), and the bbox lands centred on the anchor.
 TEST(lanesprite_measured_scale_tsys2lanes4) {
+    REQUIRE_DATA();  // loads lanes.shp (tPUSH6 data-less census)
     ascend::formats::ShapeLibrary lib;
     std::string err;
     if (!lib.load(kRepo + "/extracted/ascend01/data/lanes.shp", &err)) {

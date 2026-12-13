@@ -78,6 +78,7 @@ TEST(hullgrid_pick_rejects_offgrid_tshipyard3) {
 // legal (live saves carry duplicate gizmo ids across slots); filled counts
 // NON-EMPTY slots and moves only on empty->occupied / occupied->empty.
 TEST(hullgrid_place_laws_tshipyard3) {
+    REQUIRE_DATA();  // makeCampaignSized loads vendor tables (tPUSH6 census)
     auto camp = makeCampaignSized(2, 1, 50);
     ag::ShipInTransit s;
     s.orbitStar = 0;
@@ -104,6 +105,7 @@ TEST(hullgrid_place_laws_tshipyard3) {
 // placement order (0x497ec..0x4981f remove-then-place sweep); a shrink below
 // filled REFUSES and leaves the record untouched.
 TEST(hullgrid_redesign_compacts_tshipyard3) {
+    REQUIRE_DATA();  // makeCampaignSized loads vendor tables (tPUSH6 census)
     auto camp = makeCampaignSized(2, 1, 50);
     ag::ShipInTransit s;
     s.orbitStar = 0;

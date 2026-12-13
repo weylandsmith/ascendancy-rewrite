@@ -46,6 +46,7 @@ Anchor detailArtAnchor(const ascend::formats::ShapeLibrary& lib, int rec,
 }  // namespace
 
 TEST(detailart_tsys2detail2_rec28_witness_anchor) {
+    REQUIRE_DATA();  // loads planitem.shp (tPUSH6 data-less census)
     ascend::formats::ShapeLibrary lib;
     std::string err;
     bool ok = lib.load(kA01 + "planitem.shp", &err);
@@ -66,6 +67,7 @@ TEST(detailart_tsys2detail2_rec28_witness_anchor) {
 }
 
 TEST(detailart_tsys2detail2_centres_every_record_in_the_row_rect) {
+    REQUIRE_DATA();  // loads planitem.shp (tPUSH6 data-less census)
     ascend::formats::ShapeLibrary lib;
     std::string err;
     bool ok = lib.load(kA01 + "planitem.shp", &err);
