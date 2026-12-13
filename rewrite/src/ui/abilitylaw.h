@@ -116,29 +116,66 @@ bool loadAbilityResultPanels(const std::string& helpTxtPath,
 // dialog-button press (msg 50 dismiss family). Outside the rect: no-op.
 bool abilityDialogHit(int x, int y);
 
-// tRES23 BUTTON-FACE LAYOUT + HIT LAW. windows.txt gives ABILBUTTON0/1 the
-// SAME full rect (60,100-395,355) with SENDMESSAGE 50 / SENDPARAM1 0, so the
-// table cannot say where the help-block buttons (Use^Ability msg 1, Cancel
-// msg 0) sit — seam S1 stays open. What IS cited is the DISPATCH: msg 50 +
-// param1 1 -> FIRE, anything else -> dismiss (0x37b6c 0x37b9c/0x37c9c). The
-// port therefore keeps the full-rect dismiss as the DEFAULT and carves the
-// DRAWN faces out of it, first face wins, so a click is unambiguous:
-//   face i occupies x = kAbilityWin.x0+10 + sum(w_j + 10 for j<i), width
-//   textWidth(title_i)+12, y = kAbilityWin.y1-40 .. y1-19 (the geometry the
-//   draw loop uses — the ONLY geometry available; seam S1).
-// Returns the button's declared msg (1 = fire, 0 = dismiss) or -1 for a
-// click inside the modal that hit no face (the ABILBUTTON msg-50-param1-0
-// dismiss). `titles` in draw order; `widthOf` is the port's text metric.
+// tABILS1 BUTTON-FACE LAYOUT + HIT LAW (seam S1 CLOSED — the geometry is the
+// VENDOR'S, not a port rendering choice). docs/re/_wip_tABILS1.md W2/W5/W6:
+// the ABILITYWIN paint proc 0x37cf8 (class vtable slot +0xc, restored
+// 0x88940) begins by calling the generic dialog layout pass 0x34a04 (0x37cff,
+// its only caller image-wide). That pass walks the window's child array
+// [win+0x67] and gives EVERY child whose layout slot [child+0x35] == -1 an
+// EQUAL-WIDTH COLUMN of a fixed band (0x34aad..0x34b1d):
+//     cursor = [win+8] + 8            (window X0 + 8)
+//     stop   = [win+8] + 0x147        (window X0 + 327 == X1 - 8)
+//     column i: X0 = cursor_i, Y0 = [win+0xc] + 0xd9, Y1 = [win+0xc] + 0xf7
+//               cursor_{i+1} = cursor_i + (stop - cursor_i)/(columns left)
+//               X1 = cursor_{i+1}   (0x34b02 signed idiv, clamped to stop)
+// The fields written are X0/Y0/X1/Y1 = +8/+0xc/+0x10/+0x14, i.e. exactly the
+// four the click router tests (0x30e0e/0x30e17/0x30e20/0x30e29), so the hit
+// test sees the laid-out columns — NOT the windows.txt full rect.
+// The slot field is armed to -1 by msg 14, which the help-block child loader
+// sends to every child it creates (0x34489 `mov ebx,0xe` -> 0x56ca4 -> the
+// generic msg proc 0x33ff8 -> 0x336b4 `cmp dx,0xe / jbe 0x30dbb`), and is
+// DISARMED to 0 by a hide (msg 2 -> 0x30d63 `mov [w+0x35],0`). So a HIDDEN
+// child takes no column and the SURVIVOR EXPANDS to the whole band — the
+// port's earlier "slot reserved, survivor does not slide" was wrong.
+// FOR ABILITYWIN (windows.txt X0=60 Y0=100 X1=395 Y1=355): band x 68..387,
+// y 317..347; two visible buttons -> child[0] `Use^Ability` 68..227 and
+// child[1] `Cancel` 227..387; collapsed -> the survivor 68..387.
+// Hit bounds are INCLUSIVE on both edges and first-child-wins, matching the
+// router's `cmp ebx,[+8] jl / cmp ebx,[+0x10] jg` walk. Returns the button's
+// declared msg (1 = fire, 0 = dismiss) or -1 for a click inside the modal that
+// hit no face (the ABILBUTTON msg-50-param1-0 dismiss). -2 = outside.
+inline int abilityButtonBandX0() { return kAbilityWin.x0 + 8; }
+inline int abilityButtonBandX1() { return kAbilityWin.x0 + 0x147; }
+inline int abilityButtonBandY0() { return kAbilityWin.y0 + 0xd9; }
+inline int abilityButtonBandY1() { return kAbilityWin.y0 + 0xf7; }
+
+// The vendor's column split (0x34b02 `idiv`): the x-edge list of the columns
+// for `visible` visible children, left to right, length visible+1.
+inline std::vector<int> abilityButtonEdges(int visible) {
+    std::vector<int> edges;
+    int cursor = abilityButtonBandX0();
+    const int stop = abilityButtonBandX1();
+    edges.push_back(cursor);
+    for (int left = visible; left > 0; --left) {
+        cursor += (stop - cursor) / left;   // signed idiv, truncates toward 0
+        edges.push_back(cursor);
+    }
+    return edges;
+}
+
 template <class WidthFn>
 int abilityButtonHit(const std::vector<AbilityButton>& buttons,
                      WidthFn widthOf, int x, int y) {
+    (void)widthOf;  // tABILS1: the vendor's split is TEXT-INDEPENDENT
     if (!abilityDialogHit(x, y)) return -2;  // outside: inert (vendor waits)
-    int bx = kAbilityWin.x0 + 10;
-    const int by0 = kAbilityWin.y1 - 40, by1 = by0 + 21;  // draw loop geometry
+    const std::vector<int> edges =
+        abilityButtonEdges(static_cast<int>(buttons.size()));
+    int i = 0;
     for (const auto& b : buttons) {
-        const int w = widthOf(b.title) + 12;
-        if (x >= bx && x < bx + w && y >= by0 && y <= by1) return b.msg;
-        bx += w + 10;
+        if (x >= edges[i] && x <= edges[i + 1] && y >= abilityButtonBandY0() &&
+            y <= abilityButtonBandY1())
+            return b.msg;
+        ++i;
     }
     return -1;  // inside, no face: the ABILBUTTON msg-50-param1-0 dismiss
 }
@@ -200,20 +237,28 @@ inline std::string abilityFaceLabel(const AbilityButton& b, bool collapsed) {
     return (collapsed && b.msg != 1) ? std::string("OK") : b.title;
 }
 
-// The hit law WITH the collapse gate: walks every face (advancing the slot for
-// the hidden one exactly as the vendor's child walk advances), returning the
-// face's msg ONLY if visible, else the -1 full-rect dismiss. -2 = outside.
+// The hit law WITH the collapse gate. tABILS1 W5(3): hiding a child DISARMS
+// its layout slot (msg 2 -> 0x30d63 `mov [w+0x35],0`), so a hidden child takes
+// NO COLUMN and the survivors split the whole band — the collapsed survivor
+// occupies x 68..387, it does NOT keep a reserved slot. Returns the face's msg
+// if visible, else -1 (the ABILBUTTON msg-50-param1-0 dismiss). -2 = outside.
 template <class WidthFn>
 int abilityButtonHitGated(const std::vector<AbilityButton>& buttons,
                           bool collapsed, WidthFn widthOf, int x, int y) {
+    (void)widthOf;  // tABILS1: the vendor's split is TEXT-INDEPENDENT
     if (!abilityDialogHit(x, y)) return -2;
-    int bx = kAbilityWin.x0 + 10;
-    const int by0 = kAbilityWin.y1 - 40, by1 = by0 + 21;
+    int visible = 0;
+    for (const auto& b : buttons)
+        if (abilityFaceVisible(b, collapsed)) ++visible;
+    if (visible <= 0) return -1;
+    const std::vector<int> edges = abilityButtonEdges(visible);
+    int col = 0;
     for (const auto& b : buttons) {
-        const int w = widthOf(b.title) + 12;
-        if (x >= bx && x < bx + w && y >= by0 && y <= by1)
-            return abilityFaceVisible(b, collapsed) ? b.msg : -1;
-        bx += w + 10;
+        if (!abilityFaceVisible(b, collapsed)) continue;  // no column at all
+        const bool in = x >= edges[col] && x <= edges[col + 1] &&
+                        y >= abilityButtonBandY0() && y <= abilityButtonBandY1();
+        if (in) return b.msg;
+        ++col;
     }
     return -1;
 }

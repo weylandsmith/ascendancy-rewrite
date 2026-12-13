@@ -348,24 +348,45 @@ TEST(tres23_abres_result_panel_census) {
 }
 
 // ---- 8. the button-hit law: Use face -> msg 1, else dismiss, out inert ----
+// tABILS1 (docs/re/_wip_tABILS1.md W2/W6): the geometry is the VENDOR'S layout
+// pass 0x34a04 (called from the ABILITYWIN paint proc 0x37cf8 at 0x37cff, its
+// only caller image-wide), NOT a text-width guess. Band x = X0+8 .. X0+0x147 =
+// 68..387, y = Y0+0xd9 .. Y0+0xf7 = 317..347, split into EQUAL columns by the
+// signed idiv at 0x34b02. Two visible buttons -> 68..227 and 227..387.
 TEST(tres23_ability_button_hit_routes_msgs) {
     namespace au2 = ascend::ui;
     std::vector<au2::AbilityButton> btns = {{"Use Ability", 1}, {"Cancel", 0}};
     auto widthOf = [](const std::string& s) { return (int)s.size() * 6; };
-    // face 0 occupies x0+10 .. x0+10+w+12-10-... (draw geometry, seam S1):
-    const int x0 = au2::kAbilityWin.x0 + 10;
-    const int y = au2::kAbilityWin.y1 - 40;
-    CHECK(au2::abilityButtonHit(btns, widthOf, x0 + 2, y) == 1);
-    const int w0 = (int)btns[0].title.size() * 6 + 12;
-    CHECK(au2::abilityButtonHit(btns, widthOf, x0 + w0 + 10 + 2, y) == 0);
-    // inside the modal, below the faces: the ABILBUTTON msg-50-param1-0
-    // full-rect dismiss (-1 = "inside, no face").
+    // The band is TEXT-INDEPENDENT: the split must not move when a label is
+    // renamed, so the widths fed to the law are irrelevant (mutation pin).
+    CHECK(au2::abilityButtonBandX0() == 68);    // 60 + 8
+    CHECK(au2::abilityButtonBandX1() == 387);   // 60 + 0x147 == X1 - 8
+    CHECK(au2::abilityButtonBandY0() == 317);   // 100 + 0xd9
+    CHECK(au2::abilityButtonBandY1() == 347);   // 100 + 0xf7
+    const std::vector<int> e = au2::abilityButtonEdges(2);
+    CHECK(e.size() == size_t(3));
+    CHECK(e[0] == 68 && e[1] == 227 && e[2] == 387);
+    const int y = au2::abilityButtonBandY0();
+    // child[0] `Use^Ability` (msg 1) owns the LEFT column.
+    CHECK(au2::abilityButtonHit(btns, widthOf, 68, y) == 1);
+    CHECK(au2::abilityButtonHit(btns, widthOf, 226, y) == 1);
+    // child[1] `Cancel` (msg 0) owns the RIGHT column.
+    CHECK(au2::abilityButtonHit(btns, widthOf, 228, y) == 0);
+    CHECK(au2::abilityButtonHit(btns, widthOf, 387, y) == 0);
+    // The split is the idiv midpoint, NOT a text-width boundary: a rename that
+    // changes the label width must not move the boundary.
+    std::vector<au2::AbilityButton> wide = {{"A Very Long Ability Name", 1},
+                                            {"Cancel", 0}};
+    CHECK(au2::abilityButtonHit(wide, widthOf, 226, y) == 1);
+    CHECK(au2::abilityButtonHit(wide, widthOf, 228, y) == 0);
+    // Above/below the 30-px band inside the modal: no face -> the ABILBUTTON
+    // msg-50-param1-0 full-rect dismiss (-1 = "inside, no face").
+    CHECK(au2::abilityButtonHit(btns, widthOf, 200, 316) == -1);
+    CHECK(au2::abilityButtonHit(btns, widthOf, 200, 348) == -1);
     CHECK(au2::abilityButtonHit(btns, widthOf,
                                 au2::kAbilityWin.x0 + 160,
                                 au2::kAbilityWin.y0 + 20) == -1);
-    // outside the modal: inert (-2) — the vendor waits (0x37ca1 default arm
-    // still dismisses via 0x33ff8 only for dispatched msgs; a click outside
-    // the window never dispatches).
+    // outside the modal: inert (-2) — the vendor waits.
     CHECK(au2::abilityButtonHit(btns, widthOf, 10, 10) == -2);
 }
 

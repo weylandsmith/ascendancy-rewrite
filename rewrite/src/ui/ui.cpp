@@ -6307,28 +6307,49 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // msg-1 not-ready leg 0x37bc5: the WM hides the Use CHILD
                 // (0x56ca4 mode 2 on child[0]+0x41) and strcpy's static id 0x1e
                 // "OK" into the SURVIVOR's title slot child[1]+0x20 — one bar
-                // reading OK, the user's screenshot. The port models that as
-                // abilityCollapsed: the msg==1 face is not drawn (slot still
-                // reserved — the vendor hides a child, it does not slide the
-                // survivor) and the survivor's LABEL becomes "OK". The READY
-                // leg 0x37bb9 touches no button (only the countdown record,
-                // already handled by the `rem > 0` line above).
+                // reading OK, the user's screenshot.
+                // tABILS1 (docs/re/_wip_tABILS1.md W2/W5/W6) REPLACES the
+                // invented text-width geometry with the vendor's: the ABILITYWIN
+                // paint proc 0x37cf8 calls the layout pass 0x34a04 (its only
+                // caller, 0x37cff), which gives every child whose layout slot
+                // [child+0x35] is -1 an EQUAL-WIDTH column of the band
+                // x = X0+8 .. X0+0x147, y = Y0+0xd9 .. Y0+0xf7 (0x34aad..
+                // 0x34b1d, the split being a signed idiv at 0x34b02). Hiding a
+                // child DISARMS its slot (msg 2 -> 0x30d63 `mov [w+0x35],0`),
+                // so the collapsed survivor takes the WHOLE BAND — it does not
+                // keep a reserved slot. abilitylaw.h holds the law; draw and
+                // hit both go through it so they cannot drift.
                 const bool abilCollapsed = abilityCollapsed && !abilityResult;
-                int bx = kAbilityWin.x0 + 10;
+                int abilVisible = 0;
+                for (const auto& b : ap->buttons)
+                    if (ascend::ui::abilityFaceVisible(b, abilCollapsed))
+                        ++abilVisible;
+                const std::vector<int> abilEdges =
+                    ascend::ui::abilityButtonEdges(abilVisible);
+                int abilCol = 0;
                 for (const auto& b : ap->buttons) {
+                    if (!ascend::ui::abilityFaceVisible(b, abilCollapsed))
+                        continue;  // hidden child takes no column (0x30d63)
                     const std::string label =
                         ascend::ui::abilityFaceLabel(b, abilCollapsed);
-                    const int w = txt.width(label, false) + 12;
-                    if (ascend::ui::abilityFaceVisible(b, abilCollapsed)) {
-                        SDL_Rect br{bx, kAbilityWin.y1 - 40, w, 22};
-                        SDL_SetRenderDrawColor(ren, 24, 48, 96, 255);
-                        SDL_RenderFillRect(ren, &br);
-                        SDL_SetRenderDrawColor(ren, kText.r, kText.g, kText.b,
-                                               255);
-                        SDL_RenderDrawRect(ren, &br);
-                        txt.draw(ren, br.x + 6, br.y + 5, label, false, kText);
-                    }
-                    bx += w + 10;  // slot advances even when suppressed
+                    const int x0 = abilEdges[abilCol];
+                    const int x1 = abilEdges[abilCol + 1];
+                    SDL_Rect br{x0, ascend::ui::abilityButtonBandY0(),
+                                x1 - x0 + 1,
+                                ascend::ui::abilityButtonBandY1() -
+                                    ascend::ui::abilityButtonBandY0() + 1};
+                    SDL_SetRenderDrawColor(ren, 24, 48, 96, 255);
+                    SDL_RenderFillRect(ren, &br);
+                    SDL_SetRenderDrawColor(ren, kText.r, kText.g, kText.b, 255);
+                    SDL_RenderDrawRect(ren, &br);
+                    // Label centred in its column (the vendor centres the
+                    // child's TITLE in the rect it just assigned; the split
+                    // itself is text-independent — 0x34b02 idiv).
+                    const int lw = txt.width(label, false);
+                    int lx = br.x + (br.w - lw) / 2;
+                    if (lx < br.x) lx = br.x;
+                    txt.draw(ren, lx, br.y + 5, label, false, kText);
+                    ++abilCol;
                 }
             }
         }

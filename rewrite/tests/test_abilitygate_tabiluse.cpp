@@ -119,17 +119,16 @@ int faceWidth(const std::string& s) { return (int)s.size() * 6; }
 std::vector<au::AbilityButton> faces() {
     return {{"Use Ability", 1}, {"Cancel", 0}};
 }
-// x of face i under the draw/hit geometry (kAbilityWin.x0+10, pitch w+10).
-// The hit law widths are computed from b.title (the slot geometry), so the
-// helper matches it regardless of the drawn label.
+// x of face i under the tABILS1 vendor layout (docs/re/_wip_tABILS1.md W2/W6):
+// the layout pass 0x34a04 splits the band x 68..387 into EQUAL columns by the
+// signed idiv at 0x34b02 — text widths play no part. Visible=2 -> 68..227 /
+// 227..387; collapsed (the Use child hidden, its slot +0x35 disarmed to 0 by
+// msg 2 at 0x30d63) -> the survivor takes the WHOLE band 68..387.
 int faceX(int i) {
-    const int x0 = au::kAbilityWin.x0 + 10;
-    int bx = x0;
-    const auto f = faces();
-    for (int k = 0; k < i; ++k) bx += faceWidth(f[k].title) + 10 + 12;
-    return bx;
+    const std::vector<int> e = au::abilityButtonEdges(2);
+    return e[i] + 2;
 }
-const int kFaceY = au::kAbilityWin.y1 - 40;
+const int kFaceY = au::abilityButtonBandY0();
 }  // namespace
 
 // ---- 1. the readiness predicate IS the vendor's cadence gate, inverted ----
@@ -192,32 +191,50 @@ TEST(tabiluse2_collapse_relabels_survivor_ok) {
     CHECK(au::abilityFaceLabel(ok, true) == "OK");
 }
 
-// ---- 4. hit law: collapsed fire slot -> full-rect dismiss, NOT a fire ------
+// ---- 4. hit law: collapsed = the survivor owns the WHOLE BAND --------------
+// tABILS1 W5(3)/W6 CORRECTS the earlier "slot reserved, survivor does not
+// slide" reading. The layout pass 0x34a04 only lays out children whose layout
+// slot [child+0x35] == -1; hiding a child runs msg 2 -> 0x30d63 which writes
+// [w+0x35] = 0, so a hidden child takes NO COLUMN and the survivor's divisor
+// drops to 1 — the survivor expands across the full band (x 68..387 for
+// ABILITYWIN). That is also what the user's charging screenshot shows: ONE bar
+// spanning the dialog, not a narrow bar parked in the right half.
 TEST(tabiluse2_hit_law_collapse) {
     const auto f = faces();
     const auto w = faceWidth;
-    // OPEN WHILE CHARGING (not collapsed): the Use slot routes msg 1 — the
-    // QUERY leg 0x37bab, which the click handler runs (probe -> collapse).
-    CHECK(au::abilityButtonHitGated(f, false, w, faceX(0) + 2, kFaceY) == 1);
-    CHECK(au::abilityButtonHitGated(f, false, w, faceX(1) + 2, kFaceY) == 0);
-    // COLLAPSED: the Use slot returns -1 = "inside, no face" = the ABILBUTTON
-    // msg-50-param1-0 dismiss (windows.txt ln2152-2185), NEVER msg 1 — a press
-    // can never fire from the collapsed state.
-    CHECK(au::abilityButtonHitGated(f, true, w, faceX(0) + 2, kFaceY) == -1);
-    // The survivor ("OK") still routes its own msg 0 = dismiss.
-    CHECK(au::abilityButtonHitGated(f, true, w, faceX(1) + 2, kFaceY) == 0);
-    // SLOT POSITIONS DO NOT MOVE when collapsed: the vendor hides a CHILD, it
-    // does not slide the survivor (the survivor keeps its child rect). If the
-    // survivor had slid left into the hidden slot, faceX(1) would miss.
-    for (bool collapsed : {false, true}) {
-        CHECK(au::abilityButtonHitGated(f, collapsed, w, faceX(1), kFaceY) == 0);
-        CHECK(au::abilityButtonHitGated(f, collapsed, w, faceX(1) + 2, kFaceY) == 0);
-    }
+    // OPEN WHILE CHARGING (not collapsed): two equal columns; the Use column
+    // routes msg 1 — the QUERY leg 0x37bab, which the click handler runs
+    // (probe -> collapse).
+    CHECK(au::abilityButtonHitGated(f, false, w, 68, kFaceY) == 1);
+    CHECK(au::abilityButtonHitGated(f, false, w, 226, kFaceY) == 1);
+    CHECK(au::abilityButtonHitGated(f, false, w, 228, kFaceY) == 0);
+    CHECK(au::abilityButtonHitGated(f, false, w, 387, kFaceY) == 0);
+    // COLLAPSED: the hidden Use child takes no column, so the survivor ("OK",
+    // msg 0) covers the whole band. A press anywhere in the band — including
+    // where the Use face used to be — is msg 0 = dismiss, NEVER msg 1.
+    CHECK(au::abilityButtonHitGated(f, true, w, 68, kFaceY) == 0);
+    CHECK(au::abilityButtonHitGated(f, true, w, 227, kFaceY) == 0);
+    CHECK(au::abilityButtonHitGated(f, true, w, 387, kFaceY) == 0);
+    // The survivor REALLY moved: the point 68 is Use's column when open and
+    // the survivor's when collapsed.
+    CHECK(au::abilityButtonHitGated(f, false, w, 68, kFaceY) == 1);
+    CHECK(au::abilityButtonHitGated(f, true, w, 68, kFaceY) == 0);
+    // Outside the 30-px band but inside the modal: the ABILBUTTON
+    // msg-50-param1-0 full-rect dismiss (-1).
+    CHECK(au::abilityButtonHitGated(f, false, w, 200, 316) == -1);
+    CHECK(au::abilityButtonHitGated(f, true, w, 200, 348) == -1);
     // Outside the modal stays inert in both states (-2, the vendor waits).
     CHECK(au::abilityButtonHitGated(f, false, w, 10, 10) == -2);
     CHECK(au::abilityButtonHitGated(f, true, w, 10, 10) == -2);
     // The ungated law is unchanged for callers that need it.
-    CHECK(au::abilityButtonHit(f, w, faceX(0) + 2, kFaceY) == 1);
+    CHECK(au::abilityButtonHit(f, w, 68, kFaceY) == 1);
+    // A single-button (passive `OK msg 0`) block takes the WHOLE band, which is
+    // what the one-button help blocks render.
+    const std::vector<au::AbilityButton> one{{"OK", 0}};
+    CHECK(au::abilityButtonEdges(1).size() == size_t(2));
+    CHECK(au::abilityButtonEdges(1)[0] == 68 &&
+          au::abilityButtonEdges(1)[1] == 387);
+    CHECK(au::abilityButtonHit(one, w, 380, kFaceY) == 0);
 }
 
 // ---- 5. the parsed TABLE is untouched: collapse is a render/hit state ------
@@ -300,9 +317,16 @@ TEST(tabiluse2_wiring_pins) {
     // both fail this pin.
     CHECK(ui.find("const bool ready = ascend::ui::abilityIsReady(") !=
           std::string::npos);
-    // The slot still advances for a hidden face (no neighbour slide — the
-    // vendor hides a child, the survivor keeps its rect).
-    CHECK(ui.find("bx += w + 10;  // slot advances even when suppressed") !=
+    // tABILS1: the DRAW loop lays the faces out through the same vendor layout
+    // law the hit test uses (layout pass 0x34a04 band + equal-column split),
+    // and a HIDDEN child takes no column at all — the survivor expands to the
+    // whole band (msg 2 -> 0x30d63 disarms its slot [w+0x35]). Grepping the
+    // helper names is what keeps draw and hit from drifting apart.
+    CHECK(ui.find("abilityButtonEdges(abilVisible)") != std::string::npos);
+    CHECK(ui.find("abilityButtonBandY0()") != std::string::npos);
+    CHECK(ui.find("hidden child takes no column (0x30d63)") != std::string::npos);
+    // The old text-width geometry must be GONE (it was a port invention).
+    CHECK(ui.find("bx += w + 10;  // slot advances even when suppressed") ==
           std::string::npos);
     // The vendor's own readiness cue is untouched: the countdown line still
     // draws only while NOT ready (query leg 0x37bc5 / record-type-2 0x37bb9).

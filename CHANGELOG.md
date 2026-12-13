@@ -4,6 +4,14 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-13
+- The special-ability dialog's buttons now sit where the original puts them:
+  two buttons split the bottom band into equal halves (left = Use Ability,
+  right = Cancel), and once you press Use while the ability is still charging,
+  the surviving OK bar takes the WHOLE band instead of staying parked in one
+  half. The old port sized each button to its label width, which moved the
+  clickable boundary with the text.
+
 ## 2026-12-12
 - Large and Enormous ships on the Ships screen no longer spill over the
   window's left frame: each row's ship art is trimmed at the row band's edges,
