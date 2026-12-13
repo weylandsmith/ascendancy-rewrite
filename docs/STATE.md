@@ -237,26 +237,6 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-PUSH LANDED 2026-12-13 (tPUSH7, DONE BY THE ORCHESTRATOR NOT A LOOP ITERATION:
-the token that expired after tPUSH5 was refreshed by the user, and the push was
-executed by hand under the tPUSH6 handoff procedure). PUBLIC main
-84af3ef -> 16f5fda, 89 commits, 34 touching rewrite/src. VERIFIED per the push
-procedure: export built by scripts/publish_public.sh from a fresh clone;
-merge-base --is-ancestor 84af3ef HEAD true IN THE EXPORT (fast-forward, no
-history rewrite of published commits); zero vendor paths in git ls-files (no
-game/, extracted/, work/, scratchpad/, docs/assets/, archive/user-saves/, no
-ascend_restored.bin / functions_full.tsv, no save files); author identity
-uniform Weyland Smith <weylandsmith@users.noreply.github.com>; FRESH CLONE of
-the pushed tip builds rc=0 and its data-less suite is 926 tests / 471 skipped /
-0 failed. Lease read LIVE via ls-remote and passed as
---force-with-lease=refs/heads/main:<live-sha>. askpass helper answered the
-Username prompt with the USERNAME and only the Password prompt with the token
-(the tPUSH6 P4b pitfall), then was deleted. 12 -Wmaybe-uninitialized warnings
-appear in a -DCMAKE_BUILD_TYPE=Release build of test_hoverselect_tpf10.cpp and
-are absent at the default build type: pre-existing, not introduced by the
-export. CHANGELOG.md ships current through 2026-12-13 so the repo landing page
-shows the player-visible changes. NOTHING NEW IS UNPUSHED as of this block.
-
 NEXT tROSTERREADOUT (UNBLOCKED PORT WORK, no ruling and no capture needed):
 ship the readout race-name PREFIX. Campaign::speciesRoster() exists
 (campaign.h:481, tSYS2SHIPART/tSYSSCR-21), and tSHIPYARD6 F5 resolved arg1 =
@@ -277,6 +257,27 @@ lifetime, OQ-019/OQ-016, Playtest-8) or BLOCKED-ON-CAPTURE of a type no rig
 run yields (BG2-B/C, per-planet field positions — save-scan route REFUTED
 2026-12-11). Ruling-page answers arriving as USER: blocks in DECISIONS.md
 OUTRANK this task.
+
+PUSH LANDED 2026-12-13 (tPUSH7, DONE BY THE ORCHESTRATOR NOT A LOOP ITERATION:
+the token that expired after tPUSH5 was refreshed by the user, and the push was
+executed by hand under the tPUSH6 handoff procedure). PUBLIC main
+84af3ef -> 16f5fda, 89 commits, 34 touching rewrite/src. VERIFIED per the push
+procedure: export built by scripts/publish_public.sh from a fresh clone;
+merge-base --is-ancestor 84af3ef HEAD true IN THE EXPORT (fast-forward, no
+history rewrite of published commits); zero vendor paths in git ls-files (no
+game/, extracted/, work/, scratchpad/, docs/assets/, archive/user-saves/, no
+ascend_restored.bin / functions_full.tsv, no save files); author identity
+uniform Weyland Smith <weylandsmith@users.noreply.github.com>; FRESH CLONE of
+the pushed tip builds rc=0 and its data-less suite is 926 tests / 471 skipped /
+0 failed. Lease read LIVE via ls-remote and passed as
+--force-with-lease=refs/heads/main:<live-sha>. askpass helper answered the
+Username prompt with the USERNAME and only the Password prompt with the token
+(the tPUSH6 P4b pitfall), then was deleted. 12 -Wmaybe-uninitialized warnings
+appear in a -DCMAKE_BUILD_TYPE=Release build of test_hoverselect_tpf10.cpp and
+are absent at the default build type: pre-existing, not introduced by the
+export. CHANGELOG.md ships current through 2026-12-13 so the repo landing page
+shows the player-visible changes. NOTHING NEW IS UNPUSHED as of this block.
+
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
