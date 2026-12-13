@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-13T10:30
+updated: 2026-12-13T12:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,6 +237,19 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
+PUSH-GATE CHECK FIRST (tPUSH6 handoff, 2026-12-13): the public push the user
+asked for is STAGED and BLOCKED ON A DEAD TOKEN (DECISIONS.md D45,
+docs/BLOCKED.md 2026-12-13). Test in ONE command:
+  curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat ~/.config/gh-pub-token)" https://api.github.com/rate_limit
+If it returns 200 the user replaced the token — finish the push INSTEAD of the
+task below: re-export (GITHUB_USER=weylandsmith bash scripts/publish_public.sh
+<fresh-dir>; deterministic — the tip re-derives), re-read the lease sha LIVE
+via git ls-remote, push from the EXPORT dir with
+--force-with-lease=refs/heads/main:<live-sha> (askpass pitfall: the helper
+must answer the Username prompt with a username, NEVER the token; see
+_wip_tPUSH6.md P4b), verify by fresh clone, land a LANDED block naming the
+old..new shas. If it returns 401, the token is still dead: SKIP the push,
+do the task below.
 NEXT tFLEETROW-BITE (CAPTURE THE LAST NAMED WITNESS: THE VENDOR FLEET-ROW
 y-clip BITE, ON A SCRATCH SESSION, ON THE REVIVED RIG). The rig is LIVE
 again (revived 2026-12-13 under the D42 standing order, TL expiry
@@ -260,12 +273,13 @@ BLOCKED-ON-RIG list is ONE witness:
       what's missing). If the vendor row-1 top lands at the art top instead,
       the port's y-clip is WRONG and tFLEETROW-2-CLIP needs a fix — both
       outcomes close the seam.
-Ordering rationale: it is the last named witness the rig can produce; every
-other open row needs a USER RULING (the page at http://192.168.8.11:8613/
-asks them, landed tRIGASK 2026-12-13) or a capture type no rig run yields
-(BG2-B/C, field positions). If the user has ANSWERED the ruling page by the
-next iteration (answers POST to DECISIONS.md as USER: blocks), processing
-those answers OUTRANKS this task.
+Ordering rationale: the push (a user ask) outranks everything the moment its
+token is alive; otherwise this is the last named witness the rig can produce
+(TL expiry 2026-12-15 — the rig dies before the iteration after next if not
+restarted); every other open row needs a USER RULING (the page at
+http://192.168.8.11:8613/ asks them, landed tRIGASK 2026-12-13) or a capture
+type no rig run yields (BG2-B/C, field positions). Ruling-page answers
+arriving as USER: blocks in DECISIONS.md OUTRANK this task.
 
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -328,6 +342,61 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tPUSH6 2026-12-13 (THE PUBLIC PUSH IS STAGED AND GATE-GREEN; THE
+GITHUB TOKEN IS DEAD — D45). THE USER ASKED FOR THE PUSH (2026-12-13).
+PRE-FLIGHT: gate ALL CHECK PASS at head; with-data suite 926/0; ledger_audit
+OK (rows=20 closed=18 open=[OQ-016, OQ-019]); CHANGELOG current through
+2026-12-13. SITTING CHECK: live-timeline.jsonl advances continuously from the
+tRIGASK W2 watcher (turn 1086 at 10:59) — a live recording stream is NOT a
+sitting; assignment stood.
+LINEAGE LAW LEARNED (MEASURED, bank _wip_tPUSH6 P1): the working repo has NO
+merge-base with public tip 84af3ef (filter-branch rewrote every sha; 84af3ef
+survives only as an unfetched-by-ref object) — measure push deltas INSIDE the
+export clone, where the filter re-derives 84af3ef byte-identically and
+merge-base --is-ancestor says FAST-FORWARD (87 commits ahead at export tip
+2fd4392b; rev-list 84af3ef..HEAD in the WORKING repo counts all 1039 and is
+MEANINGLESS).
+THE DATA-LESS CENSUS EARNED ITS KEEP AGAIN (6th occurrence of the class):
+first pass on the fresh export caught SEVEN new tests added since tPUSH5 that
+die without extracted/ — 3 SIGABRT via makeCampaignSized
+(hullgrid_place_laws/hullgrid_redesign_compacts_tshipyard3,
+redesign_renames_the_design_tshipyard5) and 4 fail-not-skip where CHECK(ok)
+fires BEFORE the `if (!ok) return` early-out (detailart_tsys2detail2 x2,
+lanesprite_tsys2lanes4 x2). Fixed with REQUIRE_DATA() first-statement
+(commit d0c256af); census re-run: 0 non-skip non-pass; data-less suite 926
+tests / 471 skipped / 0 FAILED exit 0 == with-data total 926. Census NAMES-
+FILE PITFALL: grep 'TEST(\s*\K[A-Za-z0-9_]+' over tests/ also matches the
+harness '#define TEST(name)' line and the substring filter then matches every
+test containing "name" — exclude harness.h.
+TWO COMPILE WARNINGS AT HEAD FIXED (commit 8de20606): ui.cpp:5243 compared
+count() (int, shp.h:95) against unsigned(laneRec) — the CAST created the
+-Wsign-compare; faceX() dead since the tEVENTBTN rewrite — deleted. Export
+build now ZERO warnings. CHANGELOG DUTY AUDIT over the whole push range
+(33 rewrite/src commits vs changelog word-coverage): only 2c60b690 (hull slot
+count inclusive of capacity) and 79fb19ac (planets draw planets.shp sprites)
+shipped without a changelog line — backfilled under their commit dates; the
+other 3 flagged commits' effects were covered by later entries (verified).
+THE BLOCKER (D45): push auth fails — the fine-grained PAT at
+~/.config/gh-pub-token (file Nov 12) returns HTTP 401 "Bad credentials" from
+api.github.com/rate_limit while the unauthenticated control returns 200: the
+token EXPIRED (same file pushed 2026-12-07). SSH dead from this box (22 and
+ssh.github.com:443 both time out). ASKPASS PITFALL: a helper answering the
+Username prompt WITH THE TOKEN produces the same 401 as a dead token —
+disambiguate via the rate_limit probe. The askpass plumbing itself was
+PROVEN good (dbg probe logged both prompts served).
+STAGED STATE: export /tmp/pubpush-tpush6c tip 2fd4392b (1041 commits,
+vendor-free 0 paths, identity uniform, 0-warning build, data-less suite
+green) fast-forwards 84af3ef by 87; the one-command completion + live-lease
+law is in _wip_tPUSH6.md P4b + BLOCKED.md 2026-12-13 + DECISIONS.md D45.
+Askpass helpers deleted, verified absent; token never in argv/URL/config.
+NO OQ ROW MOVED (strict-close: a push ships code, it measures nothing);
+open=[OQ-016, OQ-019] unchanged.
 
 LANDED tRIGASK 2026-12-13 (THE RIG IS REVIVED UNDER THE D42 STANDING ORDER,
 AND TWO OF ITS THREE NAMED WITNESSES WERE SITTING IN scratchpad/ ALL ALONG)
@@ -817,60 +886,3 @@ ui.cpp ~4605) — correct for AI rows by this measurement, WRONG for the
 human's class-2/3 ships (6072/11815) -> NEXT tFLEETROW-1; R2 tier-mask law
 needs ship-TYPE model (W2(a)); R3 class 0 unwitnessed on live records (in cap
 table + art libs only).
-
-LANDED tORBIT-CELL-B 2026-12-12 (ORDER-TIME SLOT OCCUPANCY PORTED — THE
-MID-BUILD BUILD OCCUPIES AND PAINTS ITS CELL, PAYS NO INCOME, IS ABANDONABLE,
-AND COMPLETION HONOURS THE ORDERED RING CELL; OQ-PLNSCR TIMING HALF CLOSED).
-docs/re/_wip_tORBITCELL.md F6/F6b/F7; suite 916/0 (was 913/0); pins
-queued_ship_occupies_its_ring_cell_but_is_inactive_torbitcellb,
-ordered_ring_cell_survives_to_completion_torbitcellb,
-writer_vetoes_active_cell_and_abandon_cancels_mid_build_torbitcellb.
-F6/F6b THE SLOT'S byte1 IS WRITTEN AT ORDER TIME, word2 bit0 ONLY AT
-COMPLETION. Fn 0x38840 cmd-2 leg: 0x38b1b `mov BYTE[edi+1],dl` writes the item
-byte into the cell slot at the MOMENT OF THE ORDER (0x38b16 `cmp dl,0x23 je`
-skips item 35 AUTOMATION ONLY — 0x23 is decimal 35, NOT ship 0x17; the earlier
-"order writer skips ships" reading was a hex/decimal mixup, corrected in F6b);
-0x38b12 stores the ordered cell into +0x52 (flag bit 0x2 clear items); the
-ACTIVE bit is set at completion 0x3917a `or BYTE[eax+2],1`. INCOME gates on
-bit0 (recalc 0x38ba4, gates 0x38ca4/0x38cb8 `and ..,1; je 0x38c07`) and the
-inactive leg skips item 0x17 outright (0x38c07) — a mid-build build pays
-NOTHING. THE PAINT ARM 0x3c8f6 reads byte1 ONLY — that is why the vendor
-paints the hull mid-build while paying nothing. WRITER VETO 0x38a72: an order
-naming an ACTIVE cell (bit0 set) is REFUSED (0x38b92) unless item==35 and the
-cell is not yet automated (0x38a81/0x38a99); the CHECKER 0x3830c rule G
-0x385ee exits LEGAL on own-active cells, so the UI offers Build there and the
-WRITER silently refuses (placementBlock models the checker, orderProject now
-models the writer). ABANDON 0x389be reads byte1: a QUEUED cell (byte1 set,
-bit0 clear) takes the inactive leg — 0x38a05 frees byte1, 0x38a13 cancels the
-queue keyed at +0x52, the MPOP refusal 0x389f2 fires only when bit0 is SET —
-so the vendor CAN abandon a mid-build cell. POPUP 0x3df4c/0x3d506 read byte1
-too: a queued cell names itself and offers Abandon.
-PORT (option (b)-sharpened: ps.items stays the ACTIVE set — pushing item 23
-into it at order time would credit income 0x38cb8 withholds, REFUTED): NEW
-cellItemOccupied = byte1 view = ACTIVE UNION (pendingItem,pendingCell) pair,
-item 35 excluded per 0x38b16 (campaign.cpp); cellItemAt stays the ACTIVE view.
-orderProject gained the 0x38a72 writer veto. Completion's ring branch takes
-pendingCell VERBATIM (0x3913d/0x3917a) — the lowest-free picker is the
-cell-less (AI/selector) fallback only; witness: pin prints `build complete
-star 42 item 23 cell 15` for the ordered surf+4. abandonCell cancels a
-mid-build cell (inactive leg). Paint: orbitalSlotItem returns the OCCUPANCY
-view (arm 0x3c8f6 reads byte1), orbitalPendingShip marks the mid-build hull
-arm, ui.cpp draws the owner's default-class hull for a pending-ship cell
-(seam W2(a): no ShipInTransit until completion); popup + planet-window name
-paths read the occupancy view; the builder-arm "cell empty" gate reads
-OCCUPANCY BEFORE orderProject runs.
-FIXTURE RE-KEYS the veto forced (the old port ACCEPTED orders onto own-ACTIVE
-cells — vendor-ILLEGAL states three terrain legs and one abandon test had
-staged): tplace1 terrain seeds red 33->6 {0@30,2@36,0@40}, green 33->26
-{0@2,3@7,0@12}, blue 2024->2 {0@5,4@8} (writer-legal frontier = placementBlock
-None AND cellItemAt<0, sweep tests/probe_torbitcellb_seeds.cpp 1..2100);
-test_abandon queue-cancel test re-staged to a cell holding ONLY the queued
-item (the vendor-legal queue-cancel shape; the old staging queued agri ON an
-active factory cell, which 0x38a72 refuses). Wiring pins test_rowart_tpf4 /
-test_orbitalship_tpln23 kept their exact-expression pins (orbiterOwner
-verbatim; the mid-build arm is a separate shipOwner variable).
-STILL OPEN: (b) hull-class BYTE[ship+0xaa] for non-human hulls (NEXT); named
-residues NOT ported: queue-REPLACE 0x38a9f (port refuses at 0x388e2 first), AI
-selector arms pendingCell -1 (vendor 0x3f7dd allocates at order time), kind-1
-record kill on mid-build abandon 0x38ab7->0x49d2c (no mid-build record exists,
-seam W2(a)).

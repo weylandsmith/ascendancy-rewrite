@@ -1554,3 +1554,20 @@ the Science Report popup with the Go^to^Research button, exactly once. No
 invented text — the popup is the same event00 the normal research completion
 already uses. Suite 844/0, mutation 4/4 caught. No decision needed from you;
 this is fidelity, not a deviation.
+
+## D45 — PUBLIC PUSH 6 BLOCKED ON A DEAD GITHUB TOKEN (LOOP -> USER, 2026-12-13)
+You asked for the push (2026-12-13). Everything else is done and staged: the
+export /tmp/pubpush-tpush6c (tip 2fd4392b) fast-forwards public main 84af3ef
+by 87 commits, passes the vendor-data / identity / build / data-less-suite
+gates, and the push command is written down in docs/re/_wip_tPUSH6.md P4b.
+The push itself fails auth: ~/.config/gh-pub-token (fine-grained PAT, file
+dated Nov 12) returns HTTP 401 "Bad credentials" from api.github.com while
+the unauthenticated control returns 200 — the token EXPIRED (the same file
+pushed fine on 2026-12-07). SSH is not a fallback from this box (port 22 and
+ssh.github.com:443 both time out).
+NEEDED FROM YOU: mint a new fine-grained PAT with Contents:Read+Write on
+weylandsmith/ascendancy-rewrite and replace ~/.config/gh-pub-token (keep
+mode 600). Do NOT paste the token into this file or any repo file — this file
+is committed. Once the file is replaced, the next loop iteration (or you)
+runs the one recorded command with a freshly-read lease sha and the push
+lands; nothing else about the export needs redoing unless local main moves.

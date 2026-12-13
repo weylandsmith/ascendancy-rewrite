@@ -440,3 +440,23 @@ iteration's task): the loop harness must not run two sessions on this repo
 concurrently — one prompt-581 run was still alive 5.5 h after start while
 another session was launched; whoever owns the harness should serialize
 launches or lock docs/STATE.md.
+
+## 2026-12-13 tPUSH6 — PUBLIC PUSH BLOCKED: THE GITHUB TOKEN IS DEAD
+MEASURED: the push gate ran end-to-end green (export /tmp/pubpush-tpush6c
+tip 2fd4392b fast-forwards public main 84af3ef by 87 commits; vendor-free,
+identity-uniform, 0-warning build, data-less suite 926/471-skip/0-fail) and
+the push itself died on auth. The fine-grained PAT at ~/.config/gh-pub-token
+(Nov 12 file, github_pat_1...) returns HTTP 401 "Bad credentials" against
+api.github.com/rate_limit while the unauthenticated control returns 200 —
+the token EXPIRED (it worked for the tPUSH5 push on 2026-12-07). SSH is no
+fallback: port 22 to github.com and 443 to ssh.github.com both time out from
+this box. The askpass plumbing is proven good (probe logged both Username
+and Password prompts served from the file; both GitHub usernames tried —
+weylandsmith and x-access-token — get the same 401).
+DEFAULT TO PROCEED UNDER: everything the push was going to ship is committed
+on local main and re-exportable deterministically; the next iteration with a
+fresh token (contents:write on weylandsmith/ascendancy-rewrite, replace the
+file mode 600) completes the push in one command per docs/re/_wip_tPUSH6.md
+P4b — re-read the lease sha live first. Do NOT re-run the whole gate from
+scratch: export + verify legs are recorded in _wip_tPUSH6.md and only need
+re-running if local main moves past the recorded head.

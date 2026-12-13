@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -112,6 +113,64 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tORBIT-CELL-B 2026-12-12 (ORDER-TIME SLOT OCCUPANCY PORTED — THE
+MID-BUILD BUILD OCCUPIES AND PAINTS ITS CELL, PAYS NO INCOME, IS ABANDONABLE,
+AND COMPLETION HONOURS THE ORDERED RING CELL; OQ-PLNSCR TIMING HALF CLOSED).
+docs/re/_wip_tORBITCELL.md F6/F6b/F7; suite 916/0 (was 913/0); pins
+queued_ship_occupies_its_ring_cell_but_is_inactive_torbitcellb,
+ordered_ring_cell_survives_to_completion_torbitcellb,
+writer_vetoes_active_cell_and_abandon_cancels_mid_build_torbitcellb.
+F6/F6b THE SLOT'S byte1 IS WRITTEN AT ORDER TIME, word2 bit0 ONLY AT
+COMPLETION. Fn 0x38840 cmd-2 leg: 0x38b1b `mov BYTE[edi+1],dl` writes the item
+byte into the cell slot at the MOMENT OF THE ORDER (0x38b16 `cmp dl,0x23 je`
+skips item 35 AUTOMATION ONLY — 0x23 is decimal 35, NOT ship 0x17; the earlier
+"order writer skips ships" reading was a hex/decimal mixup, corrected in F6b);
+0x38b12 stores the ordered cell into +0x52 (flag bit 0x2 clear items); the
+ACTIVE bit is set at completion 0x3917a `or BYTE[eax+2],1`. INCOME gates on
+bit0 (recalc 0x38ba4, gates 0x38ca4/0x38cb8 `and ..,1; je 0x38c07`) and the
+inactive leg skips item 0x17 outright (0x38c07) — a mid-build build pays
+NOTHING. THE PAINT ARM 0x3c8f6 reads byte1 ONLY — that is why the vendor
+paints the hull mid-build while paying nothing. WRITER VETO 0x38a72: an order
+naming an ACTIVE cell (bit0 set) is REFUSED (0x38b92) unless item==35 and the
+cell is not yet automated (0x38a81/0x38a99); the CHECKER 0x3830c rule G
+0x385ee exits LEGAL on own-active cells, so the UI offers Build there and the
+WRITER silently refuses (placementBlock models the checker, orderProject now
+models the writer). ABANDON 0x389be reads byte1: a QUEUED cell (byte1 set,
+bit0 clear) takes the inactive leg — 0x38a05 frees byte1, 0x38a13 cancels the
+queue keyed at +0x52, the MPOP refusal 0x389f2 fires only when bit0 is SET —
+so the vendor CAN abandon a mid-build cell. POPUP 0x3df4c/0x3d506 read byte1
+too: a queued cell names itself and offers Abandon.
+PORT (option (b)-sharpened: ps.items stays the ACTIVE set — pushing item 23
+into it at order time would credit income 0x38cb8 withholds, REFUTED): NEW
+cellItemOccupied = byte1 view = ACTIVE UNION (pendingItem,pendingCell) pair,
+item 35 excluded per 0x38b16 (campaign.cpp); cellItemAt stays the ACTIVE view.
+orderProject gained the 0x38a72 writer veto. Completion's ring branch takes
+pendingCell VERBATIM (0x3913d/0x3917a) — the lowest-free picker is the
+cell-less (AI/selector) fallback only; witness: pin prints `build complete
+star 42 item 23 cell 15` for the ordered surf+4. abandonCell cancels a
+mid-build cell (inactive leg). Paint: orbitalSlotItem returns the OCCUPANCY
+view (arm 0x3c8f6 reads byte1), orbitalPendingShip marks the mid-build hull
+arm, ui.cpp draws the owner's default-class hull for a pending-ship cell
+(seam W2(a): no ShipInTransit until completion); popup + planet-window name
+paths read the occupancy view; the builder-arm "cell empty" gate reads
+OCCUPANCY BEFORE orderProject runs.
+FIXTURE RE-KEYS the veto forced (the old port ACCEPTED orders onto own-ACTIVE
+cells — vendor-ILLEGAL states three terrain legs and one abandon test had
+staged): tplace1 terrain seeds red 33->6 {0@30,2@36,0@40}, green 33->26
+{0@2,3@7,0@12}, blue 2024->2 {0@5,4@8} (writer-legal frontier = placementBlock
+None AND cellItemAt<0, sweep tests/probe_torbitcellb_seeds.cpp 1..2100);
+test_abandon queue-cancel test re-staged to a cell holding ONLY the queued
+item (the vendor-legal queue-cancel shape; the old staging queued agri ON an
+active factory cell, which 0x38a72 refuses). Wiring pins test_rowart_tpf4 /
+test_orbitalship_tpln23 kept their exact-expression pins (orbiterOwner
+verbatim; the mid-build arm is a separate shipOwner variable).
+STILL OPEN: (b) hull-class BYTE[ship+0xaa] for non-human hulls (NEXT); named
+residues NOT ported: queue-REPLACE 0x38a9f (port refuses at 0x388e2 first), AI
+selector arms pendingCell -1 (vendor 0x3f7dd allocates at order time), kind-1
+record kill on mid-build abandon 0x38ab7->0x49d2c (no mid-build record exists,
+seam W2(a)).
 
 LANDED tORBIT-CELL 2026-12-11 (THE CELL<->SHIP BINDING IS THE PLANET SLOT'S
 OWN FIELD AND EVERY RELEASE IS CELL-KEYED — OQ-PLNSCR's orbitCell KEYING

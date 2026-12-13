@@ -74,3 +74,34 @@ https://github.com/weylandsmith/ascendancy-rewrite.git refs/heads/main`
 --force-with-lease=<refname>:<live-sha>, throwaway GIT_ASKPASS reading
 ~/.config/gh-pub-token, helper deleted after. Result recorded in the STATE.md
 LANDED block.
+
+## P4b PUSH ATTEMPT BLOCKED — TOKEN DEAD (MEASURED 2026-12-13)
+- Lease read LIVE: `git ls-remote .../ascendancy-rewrite.git refs/heads/main`
+  = 84af3effb23eba96d0d1219a0453520098c3b6ed (remote unmoved since tPUSH5).
+- Export c /tmp/pubpush-tpush6c tip 2fd4392b, 1041 commits, FAST-FORWARD of
+  the public tip VERIFIED IN THE EXPORT (merge-base --is-ancestor 84af3ef
+  HEAD = true; 87 commits ahead), 0 vendor paths in ls-files, identity
+  uniform Weyland Smith <weylandsmith@users.noreply.github.com>, build 0
+  warnings, data-less suite 926 tests / 471 skipped / 0 FAILED exit 0.
+- ASKPASS MECHANICS PROVEN WORKING (dbg probe logged both prompts):
+  Username + Password both supplied from ~/.config/gh-pub-token. GitHub
+  answers "Invalid username or token. Password authentication is not
+  supported" for username=weylandsmith AND username=x-access-token.
+- ROOT CAUSE MEASURED: the token itself is REJECTED —
+  `curl -H "Authorization: Bearer <token>" api.github.com/rate_limit` ->
+  HTTP 401 {"message":"Bad credentials"} while the unauthenticated control
+  returns 200. The fine-grained PAT (github_pat_1..., file dated Nov 12)
+  EXPIRED after tPUSH5 (2026-12-07 push worked with this same file).
+- SSH FALLBACK DEAD: port 22 to github.com AND 443 to ssh.github.com both
+  time out from this box.
+- USER ACTION REQUIRED: mint a new fine-grained PAT (contents:write on
+  weylandsmith/ascendancy-rewrite), replace ~/.config/gh-pub-token (mode
+  600). Then the push is ONE COMMAND from /tmp/pubpush-tpush6c (if /tmp was
+  cleared, re-run `GITHUB_USER=weylandsmith bash scripts/publish_public.sh
+  <fresh-dir>` from local main — the export is deterministic, tip re-derives):
+    GIT_ASKPASS=<helper> git push --force-with-lease=refs/heads/main:84af3ef... origin main
+  with the lease sha RE-READ LIVE first.
+- ASKPASS HELPER PITFALL (banked): a helper that answers the USERNAME prompt
+  with the token makes GitHub report the same "Invalid username or token"
+  401 as a dead token — disambiguate with the api.github.com/rate_limit
+  probe (401 Bad credentials = token dead; 200 = token live, look elsewhere).
