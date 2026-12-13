@@ -137,30 +137,43 @@ bool abilityDialogHit(int x, int y);
 // DISARMED to 0 by a hide (msg 2 -> 0x30d63 `mov [w+0x35],0`). So a HIDDEN
 // child takes no column and the SURVIVOR EXPANDS to the whole band — the
 // port's earlier "slot reserved, survivor does not slide" was wrong.
-// FOR ABILITYWIN (windows.txt X0=60 Y0=100 X1=395 Y1=355): band x 68..387,
-// y 317..347; two visible buttons -> child[0] `Use^Ability` 68..227 and
-// child[1] `Cancel` 227..387; collapsed -> the survivor 68..387.
+// tEVENTBTN CORRECTION TO THE BAND'S ANCHOR (docs/re/_wip_tEVENTBTN.md W9/W10):
+// the band is anchored on the window's RUNTIME rect, which is NOT the
+// windows.txt row. The help-dialog opener 0x33f40 — which ABILITYWIN's own
+// opener 0x37b14 calls at 0x37b5e (`e8ddc3ffff`), in the same call position as
+// the EVENTWIN notifier 0x2ab04's call at 0x2ab4f — OVERWRITES
+// [win+8/+0xc/+0x10/+0x14] UNCONDITIONALLY at 0x33fa6..0x33fef with
+// X0 = 0x50 (80) for screen modes {0,1,7,8,0x10,0x14} else 0x98 (152),
+// Y0 = 0x78 (120), X1 = X0+0x14f, Y1 = Y0+0xff. So the band is
+// 88..407 / 337..367, NOT the 68..387 / 317..347 tABILS1 computed from the
+// table row. PIXEL PROOF on a scale-1.0 vendor EVENTWIN grab
+// (work/r1/t298-run2-swallowed-popup/_raw_11_popup.png, content box measured
+// img 80..719 x 100..579 = guest 640x480 1:1; scripts/tEVENTBTN_pixbar.py):
+// frame lines at guest x 80.5/408.5, y 120.5/369.5 (runtime rect, 0.5 px);
+// button bar one continuous dark run guest x 87..407 on rows 337..367; label
+// ink centroids 167.0 / 327.0 vs predicted equal-half centres 167.5 / 327.0.
+// The static rects predict a 95-px gap at 180..275 that the witness does not
+// have, and centres 125 / 330. tABILS1's OWN witnesses cannot settle the
+// ANCHOR (algebra, W9): fitting the frame lines to X0=H gives ox = fL - H*sx,
+// so a label at guest c lands at img ox + (H+c)*sx = fL + c*sx — H cancels.
+// What that witness DOES confirm is the equal-half SPLIT: predicted img
+// 245.7 / 474.0 vs measured 245.0 / 477.0 (0.7 / 3.0 px).
+// FOR ABILITYWIN (RUNTIME rect 80,120-415,375): band x 88..407, y 337..367;
+// two visible buttons -> child[0] `Use^Ability` 88..247 and child[1] `Cancel`
+// 247..407; collapsed -> the survivor 88..407.
 // Hit bounds are INCLUSIVE on both edges and first-child-wins, matching the
 // router's `cmp ebx,[+8] jl / cmp ebx,[+0x10] jg` walk. Returns the button's
 // declared msg (1 = fire, 0 = dismiss) or -1 for a click inside the modal that
 // hit no face (the ABILBUTTON msg-50-param1-0 dismiss). -2 = outside.
-inline int abilityButtonBandX0() { return kAbilityWin.x0 + 8; }
-inline int abilityButtonBandX1() { return kAbilityWin.x0 + 0x147; }
-inline int abilityButtonBandY0() { return kAbilityWin.y0 + 0xd9; }
-inline int abilityButtonBandY1() { return kAbilityWin.y0 + 0xf7; }
+inline int abilityButtonBandX0() { return bandX0(kHelpDialogWin); }
+inline int abilityButtonBandX1() { return bandX1(kHelpDialogWin); }
+inline int abilityButtonBandY0() { return bandY0(kHelpDialogWin); }
+inline int abilityButtonBandY1() { return bandY1(kHelpDialogWin); }
 
 // The vendor's column split (0x34b02 `idiv`): the x-edge list of the columns
 // for `visible` visible children, left to right, length visible+1.
 inline std::vector<int> abilityButtonEdges(int visible) {
-    std::vector<int> edges;
-    int cursor = abilityButtonBandX0();
-    const int stop = abilityButtonBandX1();
-    edges.push_back(cursor);
-    for (int left = visible; left > 0; --left) {
-        cursor += (stop - cursor) / left;   // signed idiv, truncates toward 0
-        edges.push_back(cursor);
-    }
-    return edges;
+    return buttonBandEdges(kHelpDialogWin, visible);
 }
 
 template <class WidthFn>

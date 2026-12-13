@@ -209,19 +209,23 @@ TEST(abil_panel_lookup_and_verbatim_t409) {
 
 // ---- 2. modal geometry + full-rect dismiss law -----------------------------
 TEST(abilitywin_rect_and_hit_t409) {
-    // windows.txt ln2136-2143 verbatim.
-    CHECK(au::kAbilityWin.x0 == 60);
-    CHECK(au::kAbilityWin.y0 == 100);
-    CHECK(au::kAbilityWin.x1 == 395);
-    CHECK(au::kAbilityWin.y1 == 355);
+    // tEVENTBTN: the RUNTIME rect the vendor's help-dialog opener 0x33f40
+    // writes at 0x33fa6..0x33fef (X0=0x50 map-screen class, Y0=0x78,
+    // +0x14f/+0xff) — NOT the windows.txt ln2136 row 60,100-395,355, which
+    // the opener overwrites before the window ever paints
+    // (docs/re/_wip_tEVENTBTN.md W10).
+    CHECK(au::kAbilityWin.x0 == 80);
+    CHECK(au::kAbilityWin.y0 == 120);
+    CHECK(au::kAbilityWin.x1 == 415);
+    CHECK(au::kAbilityWin.y1 == 375);
     // ABILBUTTON0/1 BOTH cover the full rect -> every inside click hits.
-    CHECK(au::abilityDialogHit(60, 100));
-    CHECK(au::abilityDialogHit(395, 355));
+    CHECK(au::abilityDialogHit(80, 120));
+    CHECK(au::abilityDialogHit(415, 375));
     CHECK(au::abilityDialogHit(227, 227));
-    CHECK(!au::abilityDialogHit(59, 200));
-    CHECK(!au::abilityDialogHit(396, 200));
-    CHECK(!au::abilityDialogHit(200, 99));
-    CHECK(!au::abilityDialogHit(200, 356));
+    CHECK(!au::abilityDialogHit(79, 200));
+    CHECK(!au::abilityDialogHit(416, 200));
+    CHECK(!au::abilityDialogHit(200, 119));
+    CHECK(!au::abilityDialogHit(200, 376));
 }
 
 TEST(charge_line_format_t409) {

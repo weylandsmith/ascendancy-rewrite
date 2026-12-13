@@ -181,10 +181,22 @@ TEST(research_notice_eventwin_buttons_tres21) {
         CHECK(b[0].second == "Go to Planet");
         CHECK(au::noticeGoto(t) == 17);
     }
-    // Button wells are the static EVENTWIN rects (windows.txt 2204..2233).
+    // tEVENTBTN: the wells are BAND COLUMNS, not the windows.txt static rects.
+    // The band is the RUNTIME rect's (80,120-415,375 — what 0x33f40 writes at
+    // 0x33fa6..0x33fef) x0+8 .. x0+0x147 = 88..407, y0+0xd9 .. y0+0xf7 =
+    // 337..367, split by the 0x34b02 idiv; MEASURED on the vendor EVENTWIN
+    // grab work/r1/t298-run2-swallowed-popup/_raw_11_popup.png (bar ink one
+    // continuous run guest x 87..407 rows 337..367, label centroids 167.0 /
+    // 327.0 vs predicted centres 167.5 / 327.0; docs/re/_wip_tEVENTBTN.md
+    // W10). The old static rects 70,320-180,345 / 275,320-385,345 are REFUTED:
+    // they predict a 95-px gap at x 180..275 the witness does not have.
     const auto b = au::noticeButtons(0);
-    CHECK(b[0].first.x0 == 70 && b[0].first.y0 == 320 && b[0].first.x1 == 180 &&
-          b[0].first.y1 == 345);
-    CHECK(b[1].first.x0 == 275 && b[1].first.y0 == 320 && b[1].first.x1 == 385 &&
-          b[1].first.y1 == 345);
+    CHECK(b[0].first.x0 == 88 && b[0].first.y0 == 337 &&
+          b[0].first.x1 == 247 && b[0].first.y1 == 367);
+    CHECK(b[1].first.x0 == 247 && b[1].first.y0 == 337 &&
+          b[1].first.x1 == 407 && b[1].first.y1 == 367);
+    // ONE `button` record arms ONE child -> divisor 1 -> the whole band
+    // (0x34b02 with ecx=1; the t298 witness's one-button blocks span it).
+    const auto b21b = au::noticeButtons(21);
+    CHECK(b21b[0].first.x0 == 88 && b21b[0].first.x1 == 407);
 }

@@ -120,10 +120,12 @@ std::vector<au::AbilityButton> faces() {
     return {{"Use Ability", 1}, {"Cancel", 0}};
 }
 // x of face i under the tABILS1 vendor layout (docs/re/_wip_tABILS1.md W2/W6):
-// the layout pass 0x34a04 splits the band x 68..387 into EQUAL columns by the
-// signed idiv at 0x34b02 — text widths play no part. Visible=2 -> 68..227 /
-// 227..387; collapsed (the Use child hidden, its slot +0x35 disarmed to 0 by
-// msg 2 at 0x30d63) -> the survivor takes the WHOLE band 68..387.
+// the layout pass 0x34a04 splits the band into EQUAL columns by the signed
+// idiv at 0x34b02 — text widths play no part. tEVENTBTN (docs/re/
+// _wip_tEVENTBTN.md W10) fixes the ANCHOR to the RUNTIME rect 0x33f40 writes
+// (80,120-415,375), so the band is x 88..407. Visible=2 -> 88..247 / 247..407;
+// collapsed (the Use child hidden, its slot +0x35 disarmed to 0 by msg 2 at
+// 0x30d63) -> the survivor takes the WHOLE band 88..407.
 int faceX(int i) {
     const std::vector<int> e = au::abilityButtonEdges(2);
     return e[i] + 2;
@@ -205,36 +207,36 @@ TEST(tabiluse2_hit_law_collapse) {
     // OPEN WHILE CHARGING (not collapsed): two equal columns; the Use column
     // routes msg 1 — the QUERY leg 0x37bab, which the click handler runs
     // (probe -> collapse).
-    CHECK(au::abilityButtonHitGated(f, false, w, 68, kFaceY) == 1);
-    CHECK(au::abilityButtonHitGated(f, false, w, 226, kFaceY) == 1);
-    CHECK(au::abilityButtonHitGated(f, false, w, 228, kFaceY) == 0);
-    CHECK(au::abilityButtonHitGated(f, false, w, 387, kFaceY) == 0);
+    CHECK(au::abilityButtonHitGated(f, false, w, 88, kFaceY) == 1);
+    CHECK(au::abilityButtonHitGated(f, false, w, 246, kFaceY) == 1);
+    CHECK(au::abilityButtonHitGated(f, false, w, 248, kFaceY) == 0);
+    CHECK(au::abilityButtonHitGated(f, false, w, 407, kFaceY) == 0);
     // COLLAPSED: the hidden Use child takes no column, so the survivor ("OK",
     // msg 0) covers the whole band. A press anywhere in the band — including
     // where the Use face used to be — is msg 0 = dismiss, NEVER msg 1.
-    CHECK(au::abilityButtonHitGated(f, true, w, 68, kFaceY) == 0);
-    CHECK(au::abilityButtonHitGated(f, true, w, 227, kFaceY) == 0);
-    CHECK(au::abilityButtonHitGated(f, true, w, 387, kFaceY) == 0);
-    // The survivor REALLY moved: the point 68 is Use's column when open and
+    CHECK(au::abilityButtonHitGated(f, true, w, 88, kFaceY) == 0);
+    CHECK(au::abilityButtonHitGated(f, true, w, 247, kFaceY) == 0);
+    CHECK(au::abilityButtonHitGated(f, true, w, 407, kFaceY) == 0);
+    // The survivor REALLY moved: the point 88 is Use's column when open and
     // the survivor's when collapsed.
-    CHECK(au::abilityButtonHitGated(f, false, w, 68, kFaceY) == 1);
-    CHECK(au::abilityButtonHitGated(f, true, w, 68, kFaceY) == 0);
+    CHECK(au::abilityButtonHitGated(f, false, w, 88, kFaceY) == 1);
+    CHECK(au::abilityButtonHitGated(f, true, w, 88, kFaceY) == 0);
     // Outside the 30-px band but inside the modal: the ABILBUTTON
     // msg-50-param1-0 full-rect dismiss (-1).
-    CHECK(au::abilityButtonHitGated(f, false, w, 200, 316) == -1);
-    CHECK(au::abilityButtonHitGated(f, true, w, 200, 348) == -1);
+    CHECK(au::abilityButtonHitGated(f, false, w, 200, 336) == -1);
+    CHECK(au::abilityButtonHitGated(f, true, w, 200, 368) == -1);
     // Outside the modal stays inert in both states (-2, the vendor waits).
     CHECK(au::abilityButtonHitGated(f, false, w, 10, 10) == -2);
     CHECK(au::abilityButtonHitGated(f, true, w, 10, 10) == -2);
     // The ungated law is unchanged for callers that need it.
-    CHECK(au::abilityButtonHit(f, w, 68, kFaceY) == 1);
+    CHECK(au::abilityButtonHit(f, w, 88, kFaceY) == 1);
     // A single-button (passive `OK msg 0`) block takes the WHOLE band, which is
     // what the one-button help blocks render.
     const std::vector<au::AbilityButton> one{{"OK", 0}};
     CHECK(au::abilityButtonEdges(1).size() == size_t(2));
-    CHECK(au::abilityButtonEdges(1)[0] == 68 &&
-          au::abilityButtonEdges(1)[1] == 387);
-    CHECK(au::abilityButtonHit(one, w, 380, kFaceY) == 0);
+    CHECK(au::abilityButtonEdges(1)[0] == 88 &&
+          au::abilityButtonEdges(1)[1] == 407);
+    CHECK(au::abilityButtonHit(one, w, 400, kFaceY) == 0);
 }
 
 // ---- 5. the parsed TABLE is untouched: collapse is a render/hit state ------

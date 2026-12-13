@@ -11,6 +11,11 @@ evidence behind each change (cited addresses, measurements, pin tests).
   the surviving OK bar takes the WHOLE band instead of staying parked in one
   half. The old port sized each button to its label width, which moved the
   clickable boundary with the text.
+- Event popups (research complete, ship ready, ruin found) now appear and
+  button up where the original puts them: the dialog sits at the original's
+  on-screen position, its buttons fill the bottom band as equal halves you can
+  click where you see them, and a popup with a single OK button gives that
+  button the whole band instead of parking it off-centre.
 
 ## 2026-12-12
 - Large and Enormous ships on the Ships screen no longer spill over the

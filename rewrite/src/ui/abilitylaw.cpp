@@ -13,7 +13,15 @@
 
 namespace ascend::ui {
 
-const Rect kAbilityWin{60, 100, 395, 355};  // windows.txt ln2136 verbatim
+// tEVENTBTN: this is the windows.txt ln2136 row (60,100-395,355) but the game
+// NEVER shows it there: the generic help-dialog opener 0x33f40 (called by the
+// ABILITYWIN opener 0x37b14 at 0x37b5e) UNCONDITIONALLY overwrites the rect at
+// 0x33fa6..0x33fef with X0=0x50 (map-screen mode class {0,1,7,8,0x10,0x14};
+// else 0x98), Y0=0x78, X1=X0+0x14f, Y1=Y0+0xff, and nothing between 0x37b5e
+// and the paint proc rewrites those four fields (measured: 0 writes).
+// Pixel-verified on the vendor EVENTWIN witness (same opener): frame at guest
+// 80.5/408.5 x 120.5/369.5 — docs/re/_wip_tEVENTBTN.md W10.
+const Rect kAbilityWin{80, 120, 80 + 0x14f, 120 + 0xff};
 
 namespace {
 std::string trim(const std::string& s) {

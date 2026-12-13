@@ -131,13 +131,72 @@ inline int noticeGoto(int topic) {
                                 // skips the goto; same shape as topic 21).
     return 17;                                 // 0x11 = kScreenPlanet
 }
+// ---- tEVENTBTN: the RUNTIME dialog rect and the button BAND --------------
+// windows.txt gives EVENTWIN 60,100-395,355 and ABILITYWIN the same rect, but
+// that row is a PLACEHOLDER: the generic help-dialog opener 0x33f40 OVERWRITES
+// the window rect on every open (0x33fda..0x33fef, docs/re/_wip_tEVENTBTN.md
+// W6): [win+8]=X0 = 0x50 (80) for screen modes {0,1,7,8,0x10,0x14} else 0x98
+// (152); [win+0xc]=Y0 = 0x78 (120); X1 = X0+0x14f (335 wide); Y1 = Y0+0xff
+// (255 tall). MEASURED on a scale-1.0 vendor EVENTWIN grab
+// (work/r1/t298-run2-swallowed-popup/_raw_11_popup.png, scripts/
+// tEVENTBTN_pixlaw.py): frame columns at guest x 80.5 and 408.5, frame rows at
+// guest y 120.5 and 369.5 — the RUNTIME rect, not the table row. Both rects
+// are 335 px wide, which is why a frame-fitted calibration cannot tell them
+// apart; only an absolute-scale grab can.
+inline constexpr Rect kHelpDialogWin{80, 120, 80 + 0x14f, 120 + 0xff};
+
+// The paint-time BUTTON BAND (layout pass 0x34a04, 0x34aad..0x34b1d, reached
+// on every repaint of BOTH dialog classes: ABILITYWIN's paint slot 0x37cf8
+// calls it at 0x37cff, and EVENTWIN's paint slot 0x2b3b4 IS `jmp 0x34a04`):
+//   cursor = [win+8] + 8, stop = [win+8] + 0x147, top = [win+0xc] + 0xd9,
+//   bottom = [win+0xc] + 0xf7, and each ARMED child takes an EQUAL COLUMN
+//   (cursor += (stop-cursor)/columns-left, the signed idiv at 0x34b02).
+// Measured on the same witness (scripts/tEVENTBTN_pixbar.py): the button bar
+// spans guest x 87..407 (predicted band 88..407) and the two label ink
+// centroids land at 167.0 / 327.0 against the predicted column centres
+// 167.75 / 327.25 — deltas 0.75 and 0.25 px. The static windows.txt button
+// rects (EVENTBUTTON0 70,320-180,345 / EVENTBUTTON1 275,320-385,345) are
+// REFUTED: they predict a 95-px gap at x 180..275 that the witness does not
+// have, and label centres 125.0 / 330.0 (off by 42 px on the first button).
+inline constexpr int bandX0(Rect w) { return w.x0 + 8; }
+inline constexpr int bandX1(Rect w) { return w.x0 + 0x147; }
+inline constexpr int bandY0(Rect w) { return w.y0 + 0xd9; }
+inline constexpr int bandY1(Rect w) { return w.y0 + 0xf7; }
+
+// The vendor's equal-column split (0x34b02 signed idiv, truncating toward 0):
+// the x-edges of `armed` columns across w's band, left to right, length
+// armed+1. One armed child takes the WHOLE band (its label centres at the band
+// mid-point), which is what a one-`button` help block does.
+inline std::vector<int> buttonBandEdges(Rect w, int armed) {
+    std::vector<int> edges;
+    int cursor = bandX0(w);
+    const int stop = bandX1(w);
+    edges.push_back(cursor);
+    for (int left = armed; left > 0; --left) {
+        cursor += (stop - cursor) / left;
+        edges.push_back(cursor);
+    }
+    return edges;
+}
+
 inline std::vector<std::pair<Rect, std::string>> noticeButtons(int topic) {
-    const Rect go{70, 320, 180, 345}, ok{275, 320, 385, 345};
-    if (topic == 0 || topic == 22) return {{go, "Go to Research"}, {ok, "OK"}};
-    if (topic == 21) return {{ok, "OK"}};  // event21: one button, no goto
-    if (topic == 24) return {{ok, "OK"}};  // tRES23 event24: ONE button OK
-                                          // (help.txt 2989..2991), no goto
-    return {{go, "Go to Planet"}, {ok, "OK"}};
+    // tEVENTBTN: the wells are BAND COLUMNS, not the windows.txt rects (see the
+    // band law above). The button ORDER is the help block's `button` record
+    // order, because the loader arms the Nth window child for the Nth `button`
+    // record (0x3442d keyword arm -> 0x3443a index bump -> 0x34489 msg 14 on
+    // child[N], docs/re/_wip_tEVENTBTN.md W5).
+    const std::vector<int> edges = buttonBandEdges(kHelpDialogWin, 2);
+    const int by0 = bandY0(kHelpDialogWin), by1 = bandY1(kHelpDialogWin);
+    const Rect go{edges[0], by0, edges[1], by1};
+    const Rect ok2{edges[1], by0, edges[2], by1};
+    if (topic == 0 || topic == 22) return {{go, "Go to Research"}, {ok2, "OK"}};
+    // ONE `button` record arms ONE child, so the 0x34b02 divisor is 1 and that
+    // button takes the WHOLE band (its label centres at the band mid-point) —
+    // event21 and event24 are the one-button event notices.
+    const Rect whole{bandX0(kHelpDialogWin), by0, edges[2], by1};
+    if (topic == 21) return {{whole, "OK"}};  // event21: one button, no goto
+    if (topic == 24) return {{whole, "OK"}};  // tRES23 event24 (help.txt 2989)
+    return {{go, "Go to Planet"}, {ok2, "OK"}};
 }
 
 }  // namespace ascend::ui

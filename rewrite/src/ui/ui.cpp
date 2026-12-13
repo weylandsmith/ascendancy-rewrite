@@ -1144,7 +1144,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             } else if (noticeUp && ev.type == SDL_MOUSEBUTTONDOWN &&
                        ev.button.button == SDL_BUTTON_LEFT) {
                 const Pt np{ev.button.x, ev.button.y};
-                const Rect goRect{70, 320, 180, 345}, okRect{275, 320, 385, 345};
+                // tEVENTBTN: the wells are BAND COLUMNS from noticeButtons()
+                // (runtime rect 80,120 band 88..407 split by the 0x34b02 idiv),
+                // NOT the dead windows.txt EVENTBUTTON rects — the hit rects
+                // now come from the SAME source as the drawn wells, so paint
+                // and hit can no longer disagree.
+                const auto nbtns = noticeButtons(noticeQueue.front().topic);
+                const Rect goRect = nbtns.size() > 1 ? nbtns[0].first
+                                                     : Rect{0, 0, -1, -1};
+                const Rect okRect = nbtns.back().first;
                 if (inRect(goRect, np) && noticeGoto(noticeQueue.front().topic)) {
                     const auto front = noticeQueue.front();
                     noticeQueue.erase(noticeQueue.begin());
@@ -6479,7 +6487,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // ruling class as the t417b well fills), kText text, button wells +
         // CENTRED labels per the tPF-2d band law.
         if (noticeUp) {
-            const Rect nw{60, 100, 395, 355};
+            // tEVENTBTN: the RUNTIME rect the vendor's help-dialog opener
+            // 0x33f40 writes (0x33fa6..0x33fef), NOT the windows.txt row
+            // 60,100-395,355 — pixel-verified on the vendor EVENTWIN grab
+            // (frame lines at guest 80.5/408.5 x 120.5/369.5, and the title
+            // ink top lands at guest y 152 = y0+~30, 22 px off under the
+            // table row): docs/re/_wip_tEVENTBTN.md W10.
+            const Rect nw = kHelpDialogWin;
             SDL_Rect fb{nw.x0, nw.y0, nw.x1 - nw.x0 + 1, nw.y1 - nw.y0 + 1};
             SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
             SDL_SetRenderDrawColor(ren, 8, 12, 20, 242);
@@ -6499,7 +6513,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             // port's event text carries no '@' — transform kept for law).
             {
                 const int bx0 = nw.x0 + 0xf, bxW = (nw.x1 - 0xf) - bx0;
-                int ly = 220;
+                // tEVENTBTN: the anchor is WINDOW-RELATIVE — the vendor draws
+                // the body at win.y0+120, and win is the RUNTIME rect
+                // (y0 = 120), so the ink top sits at guest y ~240-250
+                // (measured 250..272 first body line in the witness; the hard
+                // 220 this line used to carry was 100+120 off the dead
+                // windows.txt row).
+                int ly = nw.y0 + 120;
                 for (const auto& s : ascend::ui::popupWrap(
                          ascend::ui::popupDslTransform(ntext), bxW,
                          [&](const std::string& q) {
