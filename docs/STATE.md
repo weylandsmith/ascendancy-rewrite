@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-13T04:15
+updated: 2026-12-13T10:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,37 +237,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tRIGASK (PUT THE CAPTURE-RIG DECISION AND THE TWO OPEN RULINGS IN FRONT
-OF THE USER ON ONE RULING PAGE — THE RIG-FREE LEDGER IS NOW EMPTY). tEVENTBTN
-closed the last offline-measurable seam it knew of, and everything still open
-needs a WORKING DOSBOX-X CAPTURE RIG or a USER RULING, not another offline
-probe:
-  (1) RIG (D41, DECISIONS.md:1175, asked 2026-11-30, still unanswered): the
-      production playcap session died 2026-11-26 and nothing has banked a
-      sitting since, so the loop's "new play sitting" wake-check cannot fire.
-      THREE named witnesses wait on exactly one sitting (see the
-      BLOCKED-ON-RIG row below): an absolute-scale vendor grab of the ability
-      modal with both bars up (upgrades the tEVENTBTN ability-dialog anchor
-      from code-verified to pixel-verified, docs/re/_wip_tEVENTBTN.md W11); a
-      vendor dialog opened on a NON-MAP screen, the only way to witness the
-      X0=152 branch of the 0x33f40 mode switch ([0x7e582] has 28 readers and
-      ZERO writers in the payload); and the fleet-row y-clip BITE (species
-      3/9/16/18/20 in vendor row >= 1, tFLEETROW-2 F11). Ask: restart the rig,
-      OR declare these witnesses permanently unwitnessed and the seams closed
-      code-verified-only — a ruling the loop must not make for the user.
-  (2) RULINGS ALREADY ASKED AND UNANSWERED: D40 (save writer: accept-refusal
-      vs commission, DECISIONS.md:1163) and the readout race-name-prefix
-      roster-model choice (queue row below).
-HOW TO RUN THE ASK: the user does not answer text prompts (time-poor); the
-same choices answered fast on the visual ruling page (images + radio buttons
-on a local URL — scripts/t413_grading_page.py + work/r1/d1page/server.py is
-the existing pattern). Put the three rig witnesses and the two rulings on ONE
-page, land the page URL in STATE.md, and stop.
-DO NOT spend an iteration on another offline probe: every offline route has
-been walked to a dead end this month (save-scan route closed by
-tSYSVIEWBANK-1; the last rig-free geometry seam closed by tEVENTBTN).
-Ordering rationale: an iteration that asks is worth more than an iteration
-that re-probes a closed ledger.
+NEXT tFLEETROW-BITE (CAPTURE THE LAST NAMED WITNESS: THE VENDOR FLEET-ROW
+y-clip BITE, ON A SCRATCH SESSION, ON THE REVIVED RIG). The rig is LIVE
+again (revived 2026-12-13 under the D42 standing order, TL expiry
+2026-12-15 08:55; docs/re/_wip_tRIGASK.md W2) and witnesses (a) ability-modal
+absolute-scale and (b) non-map dialog X0=152 CLOSED OFFLINE from the user's
+own screenshots (W3/W4 — they were sitting in scratchpad/ all along; search
+scratchpad/ BEFORE commissioning any capture). What remains of the
+BLOCKED-ON-RIG list is ONE witness:
+  (c) the fleet-row y-clip BITE: vendor art whose TOP is cut flush by a row
+      band top y=47+106i (species 3/9/16/18/20 in fleet row >= 1; tFLEETROW2
+      F11 y-clipped class counts 0/1/2/5 libs; species 19 rows measured
+      2026-12-13 show NO bite — ink tops 49/162/271/379 vs band tops
+      47/153/259/365). HOW: scripts/tFLEETROW2_fleet_witness.py drives the
+      player's own clicks to build 2 ships (Laboratory->tech0->Shipyard->
+      tech1->Ship, ~250 s/seed); species is picked at NEW GAME, so run it on
+      a SCRATCH dosbox-x session started as species 3 (or 9/16/18/20) via the
+      tNGB_species_shot.sh new-game pattern — NOT the production session.
+      Falsifier: row 1 ink top EXACTLY 153 with art whose unclipped composed
+      top is < 153 (species 20 composed class-3 top is 147 per F10 — the
+      port's own row-1 witness already bit at 153; the VENDOR-side bite is
+      what's missing). If the vendor row-1 top lands at the art top instead,
+      the port's y-clip is WRONG and tFLEETROW-2-CLIP needs a fix — both
+      outcomes close the seam.
+Ordering rationale: it is the last named witness the rig can produce; every
+other open row needs a USER RULING (the page at http://192.168.8.11:8613/
+asks them, landed tRIGASK 2026-12-13) or a capture type no rig run yields
+(BG2-B/C, field positions). If the user has ANSWERED the ruling page by the
+next iteration (answers POST to DECISIONS.md as USER: blocks), processing
+those answers OUTRANKS this task.
 
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -275,27 +273,20 @@ that re-probes a closed ledger.
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(BLOCKED-ON-RIG, do not spend an iteration on it) the THREE witnesses
-    tEVENTBTN named 2026-12-13 (docs/re/_wip_tEVENTBTN.md W11 + the
-    OQ-RESEARCH seam): (a) an ABSOLUTE-SCALE vendor grab of the ABILITY modal
-    with both bars up; (b) a vendor dialog opened on a NON-MAP screen (the
-    only witness for the X0=152 branch of the 0x33f40 mode switch — [0x7e582]
-    has 28 readers and ZERO writers inside 0x14bb0..0x82bb0); (c) the
-    vendor-side y-clip BITE on the fleet rows (species 3/9/16/18/20 in vendor
-    row >= 1, tFLEETROW-2 F11). All three are one dosbox-x sitting.
-(BLOCKED-ON-USER, do not spend an iteration on it) design persistence / the
-    campaign save writer: D40 asks accept-refusal vs commission (DECISIONS.md
-    :1163); tSHIPYARD-5 closed everything MEASURABLE about it and the rest
-    needs the writer, which needs that ruling.
-(BLOCKED-ON-RIG, do not spend an iteration on it) the rail selection bar's
-    POSITIVE witness (0x96 + full-row extent are static-law only; needs a
-    post-click capture), the hull-grid GHOST positive witness (same rig need),
-    and the readout's DRAW POSITION (DAT 0x6978 is all-zero in every banked
-    save) — all need D41 (DECISIONS.md:1175).
-(BLOCKED-ON-DECISION, do not spend an iteration on it) the readout's race-name
-    prefix: index law measured (byte +1 of the player's diplomacy row
-    0x12e16+0x1ee*r+1 -> DAT 0x74590, 79/79 combos) but Campaign has no
-    species roster (campaign.cpp:2809) — needs a roster-model decision.
+(BLOCKED-ON-USER, do not spend an iteration on it) the ruling page at
+    http://192.168.8.11:8613/ (tRIGASK 2026-12-13): D40 save writer
+    accept-refusal vs commission; D39 growth cadence KEEP/SOFTEN; D3 loop
+    lifetime; OQ-019/OQ-016 disposition; Playtest-8. Answers arrive as USER:
+    blocks in docs/DECISIONS.md — process them the iteration they land.
+(BLOCKED-ON-USER, do not spend an iteration on it) design persistence: the
+    rest of tSHIPYARD-5 needs the D40 writer ruling above.
+(UNBLOCKED PORT WORK, no ruling needed, take it when the queue allows) the
+    readout race-name PREFIX: the queue's "Campaign has no species roster"
+    blocker is STALE — Campaign::speciesRoster() exists (campaign.h:481,
+    tSYS2SHIPART); arg1 = speciesName(speciesRoster()[0]) per tSHIPYARD6 F5
+    (79/79 combos resolve; modal row slot 0 = "Chamachies"). arg3's suffix
+    fragments stay unresolved, so ship the prefix only. ui.cpp:6089 comment
+    still says "no species roster" — stale, fix with the work.
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-B/C
     residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
     2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
@@ -311,7 +302,6 @@ that re-probes a closed ledger.
     origin (r1-savestate law), the system-view planet placement is unresolved
     (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker: the
     projected item state is in no save, so this needs a LIVE capture of the
-    system view, not another save scan.
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
 and the ledger row, git history holds the old prose): tEVENTBTN
 (_wip_tEVENTBTN.md), tABILS1 (_wip_tABILS1.md), tSYS2LANES-10
@@ -333,6 +323,53 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tRIGASK 2026-12-13 (THE RIG IS REVIVED UNDER THE D42 STANDING ORDER,
+AND TWO OF ITS THREE NAMED WITNESSES WERE SITTING IN scratchpad/ ALL ALONG)
+WHAT WAS ASKED: put the capture-rig decision (D41) and two open rulings on
+one ruling page. PREMISE CHECK FIRST: D41 is ANSWERED (DECISIONS.md D42,
+USER 2026-12-04: revive-rig, standing, no fresh ask needed), so the rig was
+REVIVED instead of re-asked — runbook executed in order: ring banked
+(save-bank-20261213, 20 slots), zero human VNC clients, recorded pid 3394411
+already dead (TL expiry Dec 9 12:10 = Dec 7 start + 172800 s, the documented
+t277 signature), r1_playcap_vnc.sh start, health HEALTHY pid 3906220, TL
+expiry 2026-12-15 08:55:39, ring banking live.
+WITNESS (a) CLOSED OFFLINE: scratchpad/Chamachies-special-ability-ready.png
+(user-supplied 2026-12-12, DOSBox chrome = vendor absolute scale; tEVENTBTN
+W11's census searched work/r1 ONLY and missed it). Ability modal frame guest
+77.9..412.6 x 120.7..374.3 == kHelpDialogWin 80,120-415,375 within ~2 px;
+band label centroids 167.5/330 vs predicted 167.75/327.25 — the band law is
+pixel-confirmed on ABILITYWIN, windows.txt row refuted by pixel.
+WITNESS (b) CLOSED OFFLINE: scratchpad/original-planet-screen-popup-after-
+clicking-non-adjacent-square.png measures the X0=152 branch frame at guest
+150.7..486.1 (width 335.4 == X0+0x14f law) — the non-map class of the
+0x33f40 mode switch is WITNESSED, and the port ALREADY passes
+Rect{152,120,487,375} on the planet path (ui.cpp:2274), so NO port defect
+(an earlier reading this iteration claimed one and was corrected in-place,
+_wip_tRIGASK.md W7). Scan pitfall banked: rel32 is at s+1 not s+5 — a
+call-census unpacking at s+5 finds ZERO callers of ANY address; correct
+census of 0x33f40 callers: 0x1beeb 0x27c10 0x2ab4f 0x37b5e 0x37cdd 0x3b196
+0x3d9a5 0x548ea 0x560a6 0x560cf 0x56112 0x561fd 0x56305 0x59a82.
+WITNESS (c) fleet-row y-clip BITE stays open and is LOOP-DRIVABLE on the
+live rig (species 3/9/16/18/20 at new game; Shot-C pair re-measured: species
+19 shows no bite, ink tops 49/162/271/379 vs band tops 47/153/259/365) —
+it is the new NEXT ACTION.
+ROSTER ROW UNBLOCKED: ui.cpp:6089's "Campaign carries no species roster"
+comment is STALE — Campaign::speciesRoster() exists (campaign.h:481, added
+tSYS2SHIPART); the readout race-name prefix needs no user ruling (arg1 =
+speciesName(speciesRoster()[0]) per tSHIPYARD6 F5); arg3 suffix fragments
+keep the full readout open.
+DELIVERED: ruling page REBUILT (scripts/tRIGASK_ruling_page.py ->
+work/r1/d1page/index.html, served at http://192.168.8.11:8613/, prior page
+kept as index-prev-20261212.html) asking ONLY live questions: D40 save
+writer, D39 cadence KEEP/SOFTEN, D3 loop lifetime, OQ-019/OQ-016
+disposition, Playtest-8 nudge. Ledger: the OQ-RESEARCH [0x7e582] named seam
+CLOSED AT MEASUREMENT (witnesses a+b); docs/re/_wip_tRIGASK.md W0..W9.
 
 LANDED tEVENTBTN 2026-12-13 (THE EVENT-NOTICE AND ABILITY DIALOGS SHARE ONE
 PAINT-TIME BUTTON LAW, AND THE WINDOW RECT BOTH OF THEM USE IS ONE THE CODE
@@ -837,71 +874,3 @@ residues NOT ported: queue-REPLACE 0x38a9f (port refuses at 0x388e2 first), AI
 selector arms pendingCell -1 (vendor 0x3f7dd allocates at order time), kind-1
 record kill on mid-build abandon 0x38ab7->0x49d2c (no mid-build record exists,
 seam W2(a)).
-
-LANDED tORBIT-CELL 2026-12-11 (THE CELL<->SHIP BINDING IS THE PLANET SLOT'S
-OWN FIELD AND EVERY RELEASE IS CELL-KEYED — OQ-PLNSCR's orbitCell KEYING
-RESIDUE CLOSED AT MEASUREMENT + PORTED; THE SEAM AS HYPOTHESISED IS REFUTED).
-docs/re/_wip_tORBITCELL.md F1..F5, scripts/tORBITCELL1_vendor_binding.py,
-scripts/tORBITCELL_mutate.sh, pins test_orbitcell_torbitcell.cpp P1/P2/P3,
-suite 913/0 (was 910).
-F1 THE BINDING IS NOT A SHIP FIELD. Slot u32 = {byte0 class, byte1 item id,
-word2}; for an item-23 (Ship) slot word2 = (ship record index << 8) | active
-bits. GETTER 0x396cc (0x396f2 `mov ax,WORD[esi+eax*4+0x2]; sar 8; and 0x7f` ->
-idx, asserts idx < 0x6b, returns 0x3a095 + idx*0x162). SETTER 0x39760 (0x397fa/
-0x39806 `word2 = (word2 & 0xff) | (idx << 8)`), asserted ORBITAL-ONLY at 0x39780
-(`cmp si,[ecx+0x18]` jae -> reporter 0x40f). THREE writers, the only call sites:
-0x3987c LAND (fn 0x39810: free-ring scan 0x39834..0x39857, then 0x39859 kind:=3,
-0x3985d parent:=planet, 0x39863 byte1:=0x17, 0x3986b word2:=1, 0x3987c stamp);
-0x3b860 UI assign; 0x3f87b BUILD-ALLOCATE (after 0x38818 allocates the cell).
-The ship record itself stores only kind +0x58 and parent +0x59 — the port's
-orbitCell is a MIRROR of the slot field, stored on the wrong side and late.
-F2 MEASURED (240 saves, banks bank-play-20261111 / t1086-preplay / t1096 /
-t1253-preresolve / t1254 / playcap save + save-bank-20261207): kind-3 back-link
-(ship -> parent planet -> the item-23 slot whose marker == its pool index)
-1360 FOUND / 0 MISSING; kind-1 (UNDER CONSTRUCTION) 440 / 0 — so the marker
-exists FROM ORDER TIME, not completion; marker!=0 AND word2 bit0 set == 1280 ==
-the kind-3 count, bit0 clear == 440 == the kind-1 count; ZERO of 1720 item-23
-slots lack a marker. The parent pointer +0x59 maps to a member offset with the
-SAME +0x88 heap constant r1_income_law.find_records uses for [planet+0x10] —
-confirmed 1360/1360. PITFALL (cost one false run): D_BASE + H (0x242000 + H)
-already IS obj1's base (= B + 0x82bb0); adding r1_slot.OFF again double-counts
-it and reads kind as 128..140 and turn as 0.
-F1b THE COMPLETION BLOCK NEVER CLOBBERS A SHIP MARKER: item 23's runtime FLAGS
-word is 0x0000 (measured, runtime item table member 0x2b5ec8 stride 0x28 FLAGS
-u16 @+6), so 0x39245 `and al,0x8` / 0x3924c `je 0x39290` skips the constant-
-marker write 0x3927a/0x3928b; item 23's completion writes ONLY bit1 (0x3920d
-`or BYTE[slot*4+2],0x2`). Closes t345's open "completion writes constant 15"
-question for the ship case.
-F3 THE DRAW ARM NEVER CONSULTS THE ACTIVE BIT: fn 0x3c8b0 reads the slot's ITEM
-byte alone (0x3c8f6 `mov dl,BYTE[eax+1]`), and for item 0x17 resolves the ship
-through 0x396cc (0x3c929) then lib WORD[ds:0x6fd60 + 2*(record+0x54 >> 16)]
-(OWNER — tSYS2-SHIPART) and record BYTE[record+0xaa] hull class (assert < 4,
-0x3c94e). So the vendor paints the ORDERED SHIP'S HULL WHILE IT IS STILL BEING
-BUILT. The port has no item-23 cell entry until completion (campaign.cpp
-appends items/itemCells at the completion tail ~:1696/:1785), so mid-build it
-paints NOTHING. That timing half is LEFT OPEN as tORBIT-CELL-B.
-F4 EVERY RELEASE IS CELL-KEYED, AND THE PORT FREED THE WRONG CELL. Leave-orbit
-0x49d30 kind-3 leg: 0x49d6a reads the CELL, 0x49d8d resolves it back through
-0x396cc, 0x49d92 ASSERTS it is this ship (reporter msg 0x297 @0x8517f), then
-0x49de0 frees THAT cell's item byte; abandon takes the same route (0x3d856
-hovered cell -> 0x3d862 0x396cc -> 0x3d867 death handler 0x49d2c). The port
-freed the FIRST item-23 entry (shipLeaveOrbit) and erased the FIRST orbiter at
-the star (abandonCell). MULTI-ORBITER PLANETS ARE REAL — work/r1/playcap/save/
-41.sav (the user's own turn-1086 game) planet member 0x26f095 hosts orbiters at
-cells 73/75/76 (markers 25/3/31), and bank-play-20261111/41.sav planet 0x270d69
-at 73/74/75 (markers 32/33/5) — so the port was wrong ON THE USER'S OWN SAVE:
-abandoning one orbital slot erased a DIFFERENT ship and left the abandoned
-cell's orbiter alive. FIXED cell-keyed (campaign.cpp shipLeaveOrbit ~:2437,
-abandonCell ~:2386); abandonCell has a UI caller (ui.cpp:1893) so that half is
-PLAYER-VISIBLE (CHANGELOG 2026-12-11); shipLeaveOrbit has NO ui/ caller today,
-so that half is correctness-for-the-record and is NOT claimed as shipped.
-REFUTED (do not re-try): "an orbiter arriving by a route OTHER than build
-completion has orbitCell == -1 and falls through to planitem 23". The port's
-orbiters_ has EXACTLY ONE producer (campaign.cpp:1893, grep
-orbiters_.push_back = 1 hit in src) — there IS no arrival route, so the
-predicted fall-through cannot occur. The real defect was the release DIRECTION,
-not the stamp. Also refuted by the census: a markerless item-23 slot (the state
-the hypothesis assumed the vendor never had) does not occur in 1720 samples.
-PIN PITFALL (banked): the first pin draft returned `ag::Campaign*` into a local
-std::optional — use-after-free, segfault at test ~910 with an otherwise green
-suite. A fixture must RETURN the optional (the owner), never a pointer into it.

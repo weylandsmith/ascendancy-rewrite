@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-12 (tFLEETROW-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -110,6 +111,75 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tORBIT-CELL 2026-12-11 (THE CELL<->SHIP BINDING IS THE PLANET SLOT'S
+OWN FIELD AND EVERY RELEASE IS CELL-KEYED — OQ-PLNSCR's orbitCell KEYING
+RESIDUE CLOSED AT MEASUREMENT + PORTED; THE SEAM AS HYPOTHESISED IS REFUTED).
+docs/re/_wip_tORBITCELL.md F1..F5, scripts/tORBITCELL1_vendor_binding.py,
+scripts/tORBITCELL_mutate.sh, pins test_orbitcell_torbitcell.cpp P1/P2/P3,
+suite 913/0 (was 910).
+F1 THE BINDING IS NOT A SHIP FIELD. Slot u32 = {byte0 class, byte1 item id,
+word2}; for an item-23 (Ship) slot word2 = (ship record index << 8) | active
+bits. GETTER 0x396cc (0x396f2 `mov ax,WORD[esi+eax*4+0x2]; sar 8; and 0x7f` ->
+idx, asserts idx < 0x6b, returns 0x3a095 + idx*0x162). SETTER 0x39760 (0x397fa/
+0x39806 `word2 = (word2 & 0xff) | (idx << 8)`), asserted ORBITAL-ONLY at 0x39780
+(`cmp si,[ecx+0x18]` jae -> reporter 0x40f). THREE writers, the only call sites:
+0x3987c LAND (fn 0x39810: free-ring scan 0x39834..0x39857, then 0x39859 kind:=3,
+0x3985d parent:=planet, 0x39863 byte1:=0x17, 0x3986b word2:=1, 0x3987c stamp);
+0x3b860 UI assign; 0x3f87b BUILD-ALLOCATE (after 0x38818 allocates the cell).
+The ship record itself stores only kind +0x58 and parent +0x59 — the port's
+orbitCell is a MIRROR of the slot field, stored on the wrong side and late.
+F2 MEASURED (240 saves, banks bank-play-20261111 / t1086-preplay / t1096 /
+t1253-preresolve / t1254 / playcap save + save-bank-20261207): kind-3 back-link
+(ship -> parent planet -> the item-23 slot whose marker == its pool index)
+1360 FOUND / 0 MISSING; kind-1 (UNDER CONSTRUCTION) 440 / 0 — so the marker
+exists FROM ORDER TIME, not completion; marker!=0 AND word2 bit0 set == 1280 ==
+the kind-3 count, bit0 clear == 440 == the kind-1 count; ZERO of 1720 item-23
+slots lack a marker. The parent pointer +0x59 maps to a member offset with the
+SAME +0x88 heap constant r1_income_law.find_records uses for [planet+0x10] —
+confirmed 1360/1360. PITFALL (cost one false run): D_BASE + H (0x242000 + H)
+already IS obj1's base (= B + 0x82bb0); adding r1_slot.OFF again double-counts
+it and reads kind as 128..140 and turn as 0.
+F1b THE COMPLETION BLOCK NEVER CLOBBERS A SHIP MARKER: item 23's runtime FLAGS
+word is 0x0000 (measured, runtime item table member 0x2b5ec8 stride 0x28 FLAGS
+u16 @+6), so 0x39245 `and al,0x8` / 0x3924c `je 0x39290` skips the constant-
+marker write 0x3927a/0x3928b; item 23's completion writes ONLY bit1 (0x3920d
+`or BYTE[slot*4+2],0x2`). Closes t345's open "completion writes constant 15"
+question for the ship case.
+F3 THE DRAW ARM NEVER CONSULTS THE ACTIVE BIT: fn 0x3c8b0 reads the slot's ITEM
+byte alone (0x3c8f6 `mov dl,BYTE[eax+1]`), and for item 0x17 resolves the ship
+through 0x396cc (0x3c929) then lib WORD[ds:0x6fd60 + 2*(record+0x54 >> 16)]
+(OWNER — tSYS2-SHIPART) and record BYTE[record+0xaa] hull class (assert < 4,
+0x3c94e). So the vendor paints the ORDERED SHIP'S HULL WHILE IT IS STILL BEING
+BUILT. The port has no item-23 cell entry until completion (campaign.cpp
+appends items/itemCells at the completion tail ~:1696/:1785), so mid-build it
+paints NOTHING. That timing half is LEFT OPEN as tORBIT-CELL-B.
+F4 EVERY RELEASE IS CELL-KEYED, AND THE PORT FREED THE WRONG CELL. Leave-orbit
+0x49d30 kind-3 leg: 0x49d6a reads the CELL, 0x49d8d resolves it back through
+0x396cc, 0x49d92 ASSERTS it is this ship (reporter msg 0x297 @0x8517f), then
+0x49de0 frees THAT cell's item byte; abandon takes the same route (0x3d856
+hovered cell -> 0x3d862 0x396cc -> 0x3d867 death handler 0x49d2c). The port
+freed the FIRST item-23 entry (shipLeaveOrbit) and erased the FIRST orbiter at
+the star (abandonCell). MULTI-ORBITER PLANETS ARE REAL — work/r1/playcap/save/
+41.sav (the user's own turn-1086 game) planet member 0x26f095 hosts orbiters at
+cells 73/75/76 (markers 25/3/31), and bank-play-20261111/41.sav planet 0x270d69
+at 73/74/75 (markers 32/33/5) — so the port was wrong ON THE USER'S OWN SAVE:
+abandoning one orbital slot erased a DIFFERENT ship and left the abandoned
+cell's orbiter alive. FIXED cell-keyed (campaign.cpp shipLeaveOrbit ~:2437,
+abandonCell ~:2386); abandonCell has a UI caller (ui.cpp:1893) so that half is
+PLAYER-VISIBLE (CHANGELOG 2026-12-11); shipLeaveOrbit has NO ui/ caller today,
+so that half is correctness-for-the-record and is NOT claimed as shipped.
+REFUTED (do not re-try): "an orbiter arriving by a route OTHER than build
+completion has orbitCell == -1 and falls through to planitem 23". The port's
+orbiters_ has EXACTLY ONE producer (campaign.cpp:1893, grep
+orbiters_.push_back = 1 hit in src) — there IS no arrival route, so the
+predicted fall-through cannot occur. The real defect was the release DIRECTION,
+not the stamp. Also refuted by the census: a markerless item-23 slot (the state
+the hypothesis assumed the vendor never had) does not occur in 1720 samples.
+PIN PITFALL (banked): the first pin draft returned `ag::Campaign*` into a local
+std::optional — use-after-free, segfault at test ~910 with an otherwise green
+suite. A fixture must RETURN the optional (the owner), never a pointer into it.
 
 LANDED tNEBRNG-2 2026-12-11 (BG2-A SEED SOURCE CLOSED AS CLOCK-SEEDED —
 THE VENDOR NEVER PERSISTS THE NEBULA-RING SEED; IT COMES FROM cosmos.txt'S
