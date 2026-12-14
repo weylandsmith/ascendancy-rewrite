@@ -237,36 +237,27 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tGATEOWNER (UNBLOCKED STATIC WORK — disasm + save census, no ruling, no
-capture needed): RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058.
-WHY THIS IS NEXT: tFIXUPAUDIT (LANDED below) proved the t315 gate-chain
-derivation is broken — FLEETWND rec+0xab = 0xfe7ac0 is registry slot 96's
-record (STATSHIPLST), not a FLEETWND instance, so t315's "[0xfe7ac0+0xc7] =
-0x600000 gate record" reads STATSHIPLST's body; yet the gate byte at
-guest 0x600058 reads 0 in 120/120 saves under BOTH addressings (tFIXUPAUDIT
-F5). The t316/t319 live-leg design targets watchpoint 0x600058 — spending a
-capture leg on an object of unknown ownership is waste. WORK: (1) disasm the
-fn 0x51cc4 0x1c01 path (0x51f3b -> fn 0x32fa4 [win+0xc7+idx*8] -> record,
-gate read at 0x52059 rec[+0x58] in 1..5, writer arms copy rec[+0x59..c] to
-DAT_43508/43504 — all cited in the OQ-019 t315 note) and pin WHICH object
-0x32fa4 indexes off of when win = the FLEETWND rec (the +0xc7 array base and
-the idx source); (2) with the object identified, re-census its gate byte from
-saves at the CORRECT member address (member = guest + 0x88, the S-SAVEMAP law
-in docs/re/r1-savestate.md) over the frozen corpus — if the gate is nonzero
-ANYWHERE, the t315 "const 0" negative flips and the OQ-019 delivery question
-reopens with a concrete witness target; if it is 0 everywhere the negative
-stands on corrected addressing and the live-leg design proceeds on firmer
-ground; (3) the registry is NOW save-readable (tFIXUPAUDIT: populated 789/789,
-slot 95 = FLEETWND, slot 96 = STATSHIPLST, slot-id law corroborated) — use
-scripts/tFIXUPAUDIT_registry.py's addressing, NOT r316_registry_dump/probe
-(both deprecated). Ordering rationale: every other queue row is
-BLOCKED-ON-USER (ruling page http://192.168.8.11:8613/: D40 save writer,
-D39 cadence, D3 loop lifetime, OQ-019/OQ-016 disposition, Playtest-8 —
-answers arrive as USER: blocks in DECISIONS.md and OUTRANK this task) or
-BLOCKED-ON-CAPTURE (BG2-B/C, per-planet field positions); tGATEOWNER is the
-only unblocked row AND it de-risks the OQ-019 capture design. Do NOT re-run
-r316_registry_dump/probe or r339_rec_census (deprecated docstrings say why).
-
+NEXT t631-FREEPLANET (USER-REPORTED RULES VIOLATION — HIGHEST PRIORITY; no
+capture needed to start): the user got TWO FREE PLANETS in systems adjacent to
+his home after completing Advanced Chemistry or Spacetime Surfing. VENDOR LAW
+(user, scratchpad/t631-build-notes.txt General-4): a planet changes owner ONLY
+by a ship with a colonizer module visiting an empty planet, or an invasion
+force overcoming surface defences (Minions: one invasion module suffices
+regardless). NO technology completion may confer ownership. ROOT-CAUSE LEAD
+(orchestrator grep 2026-12-14): no colonize/grantPlanet/setOwner call site
+hangs off researchPhase (campaign.cpp:2560 body has no owner/planet mutator;
+campaign.cpp:3008 `owner = i+1` is diplomacyPhase bookkeeping). Suspects: (a)
+visibility/explore marking line-of-sight planets owned, (b) home-system
+seeding assigning adjacent-system planets an owner when a tech flips a flag,
+(c) restree.txt trailing fields misread as grant effects — Advanced Chemistry
+is restree.txt row `Advanced^Chemistry 0 100 5 255`; verify what the port does
+with field 3+ at completion and find the vendor tech-complete effect law in
+the payload disasm (restree consumer) BEFORE changing behaviour. WITNESS:
+protected saves ~/ascendancy-saves-protected/ 04.SAV (day 1254) and 02.SAV
+(day 1253) contain the post-research ownership state — READ ONLY, never
+overwrite (protected-saves law). DONE = research completion never changes
+planet ownership + a pin test proves a tech completion leaves unowned planets
+unowned.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -295,6 +286,134 @@ r316_registry_dump/probe or r339_rec_census (deprecated docstrings say why).
     origin (r1-savestate law), the system-view planet placement is unresolved
     (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker: the
     projected item state is in no save, so this needs a LIVE capture of the
+
+(t631 batch — user playtest notes 2026-12-13, scratchpad/
+    t631-build-notes.txt + 3 comparison screenshots; screenshots copied to
+    work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
+    Every row: derive the fix from RE (windows.txt/help.txt/shape records/
+    payload disasm), not approximation — popup-law standing order.)
+(t631-POPUPFRAME) MISSING WINDOW FRAMES on popups: special-ability dialog,
+    event popups, and the orbital project-selection popup all draw frameless
+    in the rewrite; the original draws the cyan beveled panel frame. Vendor
+    records exist: work/r1/game/windows.txt per-window SHAPEFRAME field (e.g.
+    PLBUILD at windows.txt:1604 SHAPEFRAME -1 — its frame comes from the
+    PARENT chain; find which frame id the popups actually paint). Witness:
+    t631-ship-project-selection-rewrite-vs-original.png (original left has
+    full cyan frame incl. scroll-arrow boxes; rewrite right has none).
+(t631-POPUPART) PROJECT-COMPLETION POPUP CONTENT: rewrite shows text-only on
+    starfield; original shows (a) system art strip at top, (b) PLANET sprite
+    left, (c) the completed PROJECT's structure art right, (d) the line
+    "[planet] has [n] free population for additional projects." — vendor
+    string exists: work/r1/game/help.txt:2557 and :2858/:2879
+    `@@%s has %d free population for additional projects.` Witness:
+    t631-project-completion-popup-rewrite-vs-original.png (right side =
+    rewrite, text-only, wrong background).
+(t631-POPUPTEXT) EVENT POPUP SPEAKER NAME: research event says "player
+    Science Report: ..." — the vendor template's first %s is the SPECIES name:
+    work/r1/game/help.txt:2517 `%s Science Report: Our researchers have
+    discovered %s.` Substitute the player's species name (race name from the
+    species/save), not the literal "player".
+(t631-POPUPQUEUE) EVENT POPUP SEQUENCING: when several events land the same
+    day, show ONE popup; the NEXT popup must not appear until the player has
+    RETURNED TO THE GALAXY SCREEN. Specifically: planet-project popup ->
+    clicking "Go to Planet" goes to the planet and the research popup waits
+    until the player exits the planet screen. Current rewrite shows the
+    research popup ON TOP of the planet screen. Note: the 2026-11 continuous-
+    advance halt-on-event law already defers between turns; this is deferral
+    WITHIN one turn's event queue vs. screen navigation.
+(t631-ABILCHARGE) ABILITY DIALOG WHILE CHARGING shows only OK. USER LAW
+    (t631 notes General-3, second report + prior screenshot
+    chamachies-special-ability-charging.png): while charging, NO "Use
+    Ability" bar — one centered OK only; the Use->OK progression is correct
+    when CHARGED. This CORRECTS LANDED tABIL-USE-2's conclusion (opening
+    while charging shows BOTH bars, collapse only on press): the disasm
+    showed the open path 0x37b14 never probes readiness, so the collapse
+    decision must live in the CALLER that opens ABILITYWIN or in the paint
+    path — find it (handler 0x37b6c, readiness probe 0x37bab, not-ready leg
+    0x37bc5 hides child[0] via WM 0x56ca4 mode 2 and strcpy's static id 0x1e
+    "OK" into child[1]+0x20 per _wip_tABILUSE2.md W1..W6). A user-reported
+    visible defect outranks the offline inference: make OPEN-WHILE-CHARGING
+    show the collapsed OK state; keep Use Ability + Cancel when ready.
+(t631-ADVSPD) CONTINUOUS ADVANCE too slow (notes General-5). Tune the
+    turn-advance cadence toward the original's pace; witness = side-by-side
+    original capture or user ruling on the ruling page if RE can't pin the
+    tick rate.
+(t631-RSHOVER) RESEARCH SCREEN HOVER PREVIEW: hovering a tech circle shows
+    that tech's info in the right-hand pane WITHOUT selecting it (notes
+    Research-1). Momentary; selection unchanged. Derive hover behaviour from
+    the research-window handler disasm if available; else implement per user
+    law and pin with a test.
+(t631-RSART) RESEARCH RIGHT-PANE ART MISSING: technology art and the art of
+    newly-unlocked project items must show in the tech info pane (notes
+    Research-2). Art sources: tech/shape records in the extracted data (see
+    tROSTERREADOUT/tSYS2SHIPART shape-file plumbing already in the port).
+(t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3). Match
+    vendor scroll rate if RE-pinnable; else user-ruling candidate.
+(t631-PRODBOXPOPUP) PLANET production-box popup: (a) MISSING OK BUTTON, (b)
+    clicking the empty area closes the popup but SELECTS THROUGH to the planet
+    screen underneath (input must be captured by the modal popup, not
+    forwarded), (c) popup must be SCREEN-CENTERED — current rewrite anchors it
+    to the clicked production box (notes Planet-1). Vendor popup record:
+    windows.txt PLPOP region (HELPINDEX plpop at windows.txt:1602) — read its
+    rect; centering law from the record, not guesswork.
+(t631-GHOSTOUTLINE) GREYED STRUCTURE OUTLINE missing for queued projects on
+    the planet grid (notes Planet-2; user suspects the cancel-project path
+    leaves no ghost or drops it). Reproduce: queue a project, check ghost;
+    cancel, re-queue, check ghost.
+(t631-RUINART) XENO-ARCHAEOLOGICAL RUINS draw NO structure art on the planet
+    (notes Planet-3). Find the ruins item's shape/frame record and draw it.
+(t631-SHIPLISTALIGN) ORBITAL BUILD-LIST SHIP ROW MISALIGNED: in the original
+    the Ship row's art sits at the row's left with the label right of the art,
+    same as every other row; the rewrite centers the art and floats the label
+    mid-row (witness t631-ship-project-selection-rewrite-vs-original.png:
+    original left Ship row art x~same column as Shipyard art; rewrite right
+    art indented ~2x, label detached). Align to the row's art column law
+    already used by Shipyard/Orbital Docks/Orbital Cloaker rows.
+(t631-SHIPINPROG) SHIP-IN-PROGRESS ON THE GRID (notes Planet-5, three bugs):
+    (a) wrong art — apparently ALWAYS the enormous hull; must be the designed
+    ship's ACTUAL hull class (suspect a hardcoded hull class in the in-
+    progress draw path; find it — the fleet list already draws per-class hulls
+    per tFLEETROW law); (b) drawn in the WRONG LOCATION on the planet screen;
+    (c) the ship project in progress CANNOT BE CANCELLED — vendor allows
+    cancelling (user law); find the cancel affordance (right-click/OK-menu) in
+    the planet window handler and wire it.
+(t631-SYSARTFLICKER) SYSTEM VIEW planet art intermittently stops drawing
+    (notes System-1: present at game start, vanished mid-game, returned
+    later). Smells like a state-dependent draw gate (visibility? zoom?
+    selected-system flag?). Bisect the system-view planet draw gate against
+    game state; add a pin that art draws in every state combination reachable
+    in a fresh game.
+(t631-SYSZOOM) SYSTEM VIEW camera law (notes System-2): the GRID rotates with
+    the system; zoom-in focal point = THE SUN at max zoom (currently wrong
+    focal point); max zoom-out limited to just larger than all objects in the
+    system (currently unbounded). Derive from tSYS2FOCAL* landed work +
+    vendor zoom handler if disasm available.
+(t631-PLANETCOUNT) SYSTEMS ALL HAVE ONE PLANET (notes System-3): the original
+    has 1-5 planets per system. Seed law lead: cosmos.txt header `STARS 50
+    RACES 5 SEED -1` + row `18 4 5 8 9` (values per race? per region?) —
+    RE the vendor star/planet seeding from the cosmos consumer in the payload
+    before changing mapgen. Pin: generated systems span 1..5 planets with a
+    deterministic seed law.
+(t631-SHIPBUILD2) SHIPBUILDER SCREEN "still just mostly wrong" (notes
+    Shipbuilder-1 + t631-shipbuilder-screen-rewrite-vs-original.png). Known
+    deltas from the comparison: hull-grid cell rendering (original draws the
+    hull silhouette as a connected shape with beveled cells; rewrite draws
+    flat dark tiles), left/right rail button styling, the stat bars
+    (original: yellow/green bars top-right with tick segments), name field
+    framing, and the bottom button row (original: LOAD SCHEME / SAVE SCHEME /
+    BUILD DISH / CLEAR GRID / DONE with icon+label frames). Break into RE
+    subtasks from SHIPYARD/ship-designer window records in windows.txt before
+    painting. Largest row in this batch — likely splits.
+(tGATEOWNER) (was NEXT 2026-12-14; DEFERRED behind the t631 user batch, not
+    superseded) RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058:
+    tFIXUPAUDIT proved the t315 gate-chain derivation broken (FLEETWND rec+0xab
+    = registry slot 96 STATSHIPLST, not a FLEETWND instance) while the gate
+    byte reads 0 in 120/120 saves under BOTH addressings. Full prior text:
+    `git show HEAD~1:docs/STATE.md` NEXT block of 2026-12-14 (fn 0x51cc4
+    0x1c01 path, fn 0x32fa4 [win+0xc7+idx*8], gate read 0x52059 rec[+0x58],
+    re-census at member = guest + 0x88, use scripts/tFIXUPAUDIT_registry.py
+    addressing; r316_registry_dump/probe and r339_rec_census DEPRECATED).
+
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
 and the ledger row, git history holds the old prose): tEVENTBTN
 (_wip_tEVENTBTN.md), tABILS1 (_wip_tABILS1.md), tSYS2LANES-10
