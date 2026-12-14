@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-14
+- The "construction complete" popup now shows art and the full message: the
+  completed project's icon on the left, your planet's sphere on the right, and
+  the second line "[planet] has N free population for additional projects."
+  (the original always prints that line, even when N is 0).
 - Your ships now move on your orders. Select a ship in the fleet list and
   click a star on the galaxy map: the ship leaves orbit and marches one
   starlane per turn toward the target, showing its destination and remaining

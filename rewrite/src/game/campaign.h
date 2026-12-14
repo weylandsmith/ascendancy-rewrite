@@ -334,6 +334,13 @@ struct CampaignEvent {
     //     auto-fires the player (0x3eb2c autoplay gate, toggle 0 in 317/317
     //     saves); the human fires it from the ABILITYWIN dialog.
     int topic = -1;
+    // t631-POPUPART: the completed PROJECT ITEM ID for the event01
+    // construction-complete notice (vendor event record rec+6 byte, the
+    // topic-1 handler's arg3 BYTE[rec+6] at 0x2ad0d feeding both the text
+    // %s (planitem name table 0x73e40 + 45*id + 0xa) and the shape-record
+    // write records[1]+3 = id at 0x2ad4c). -1 = not a completion notice.
+    // docs/re/_wip_t631POPUPART.md W9.
+    int item = -1;
 };
 
 struct CampaignConfig {

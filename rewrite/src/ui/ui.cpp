@@ -724,6 +724,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 dataRoot + "/extracted/ascend01/data/help.shp", &herr))
             std::printf("ui popup frame lib refused: %s\n", herr.c_str());
     }
+    // t631-POPUPART: reuse the planitemLib loaded above (line ~598) for the
+    // event01 completion popup's PROJECT ART slot (slot 30 == gwshare line
+    // index 30, docs/re/_wip_t631POPUPART.md W9).
     std::vector<ascend::formats::ShapeLibrary> speciesPortraitLibs(21);
     std::vector<bool> spTried(21, false), spOk(21, false);
     const auto speciesPortraitFor = [&](int specnum)
@@ -6692,6 +6695,37 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                       txt.width(s, false)),
                              ly, s, false, kText);
                     ly += ascend::ui::kPopupLinePitch;
+                }
+            }
+            // t631-POPUPART (docs/re/_wip_t631POPUPART.md W9/W11b): the
+            // topic-1 handler 0x2acfa writes the two help.txt `shape` lines
+            // (80,50) and (240,60) INSIDE the inset rect (win+10) — records[1]
+            // = planitem.shp (slot 30) rec = item id, records[2] = planets.shp
+            // (slot 29) rec = 5*terrain+size — and the painter 0x34a04 blits
+            // them at rect origin + record x/y + record bbox (0x5cb61). Draw
+            // AFTER the text (record order: text rec0 first, shapes second).
+            {
+                const auto& nev = noticeQueue.front();
+                if (nev.topic == 1 && nev.star >= 0) {
+                    if (planitemLib.count() > 0 && nev.item >= 0 &&
+                        nev.item < planitemLib.count()) {
+                        const auto& r = planitemLib.record(nev.item);
+                        blitShape(ren, planitemLib, nev.item,
+                                  nw.x0 + 10 + 80 + int(r.left),
+                                  nw.y0 + 10 + 50 + int(r.top));
+                    }
+                    if (nev.star < int(camp.galaxy().stars.size())) {
+                        const auto& ps = camp.planetAt(nev.star);
+                        const int prec = statusPlanetSelector(
+                            ps.terrainRow,
+                            ag::Campaign::sizeClassFor(ps.surfaceCells));
+                        if (kLibs[4].count() == 55 && prec >= 0) {
+                            const auto& r = kLibs[4].record(prec);
+                            blitShape(ren, kLibs[4], prec,
+                                      nw.x0 + 10 + 240 + int(r.left),
+                                      nw.y0 + 10 + 60 + int(r.top));
+                        }
+                    }
                 }
             }
             for (const auto& [br, label] :

@@ -1851,8 +1851,26 @@ void Campaign::buildPhase() {
                     // project list DOES offer item 23 (planetview
                     // vendorShipLegAllowed), so the gate is now explicit.
                     if (ps.pendingItem != itemId("Ship")) {
-                    events_.push_back({turn_, "Construction of " + iname +
-                        " is complete on " + pname + ".", static_cast<int>(s)});
+                    // t631-POPUPART (docs/re/_wip_t631POPUPART.md W9): the
+                    // vendor topic-1 handler 0x2acfa sprintfs the help.txt
+                    // event01 DSL WITH the second paragraph UNCONDITIONALLY
+                    // (0x2ad06 computes WORD[planet+0x42]-WORD[+0x4c] and
+                    // pushes it for the %d every time — the t245 "line one
+                    // only" vision note is REFUTED by the handler bytes),
+                    // and records the ITEM ID as the popup's first shape
+                    // record (0x2ad3f/0x2ad4c records[1]+1=0x1e planitem.shp,
+                    // +3=item) and the PLANET sprite as the second
+                    // (0x2adcc/0x2ade3 records[2] = 0x1d planets.shp,
+                    // 5*terrain+size). The event carries topic=1 + item so
+                    // the popup painter can reproduce both shape slots.
+                    const int freePop =
+                        int(ps.pop) - usedPopFor(int(s));  // +0x42 - +0x4c
+                    events_.push_back({turn_,
+                        "Construction of " + iname +
+                        " is complete on " + pname + ".@@" + pname +
+                        " has " + std::to_string(freePop) +
+                        " free population for additional projects.",
+                        static_cast<int>(s), 1, ps.pendingItem});
                     completionNotice = true;  // 0x39131: event01 ran this tick
                     }
                 }

@@ -222,3 +222,43 @@ TEST(events_ai_planet_fires_neither_tEVENTS1) {
         CHECK(e.text.find(nm) == std::string::npos);
     }
 }
+
+// E7 t631-POPUPART: the event01 completion notice carries the POPUP CONTENT
+// the vendor topic-1 handler 0x2acfa formats (docs/re/_wip_t631POPUPART.md
+// W9): topic==1, the completed ITEM id (rec+6 byte -> planitem.shp record),
+// and the free-population paragraph UNCONDITIONALLY (the handler always
+// pushes WORD[planet+0x42]-WORD[planet+0x4c] for the %d — the t245 "line one
+// only" vision note is refuted by the handler bytes). '@@' is the help.txt
+// DSL paragraph mark (popupDslTransform -> newline, test_poplayout leg).
+TEST(events_completion_carries_topic_item_freepop_t631POPUPART) {
+    REQUIRE_DATA();
+    auto c = makeCampaignForDemolish(7);
+    const int home = c.homeStarFor(0);
+    auto& ps = const_cast<ag::PlanetState&>(c.planetAt(home));
+    ps.pendingItem = c.itemByName("Factory");
+    ps.buildAcc = 29;                        // cost 30, IND 1/turn
+    ps.pop = c.usedPopFor(home);             // zero free pop BEFORE advance
+    c.advance();
+    const ag::CampaignEvent* ev = nullptr;
+    for (const auto& e : c.events())
+        if (e.text.find("Construction of Factory is complete on ") == 0 &&
+            e.topic == 1) ev = &e;
+    CHECK(ev != nullptr);
+    if (!ev) return;
+    CHECK(ev->item == c.itemByName("Factory"));
+    CHECK(ev->star == home);
+    // The @@ second paragraph is present EVEN STARTING AT ZERO free pop
+    // (vendor handler formats it unconditionally, 0x2ad06 pushes the %d
+    // every time). The count is the POST-TICK value: the vendor formats at
+    // DISPLAY time (handler reads +0x42/+0x4c when the popup fills), and
+    // the port formats at push time inside the same advance() — the growth
+    // step (pop+1) has already run by the push site, so the displayed
+    // number equals ps.pop - usedPopFor after the tick (W11b residue note:
+    // same-tick display makes the two orderings unobservable apart).
+    CHECK(ev->text.find("@@") != std::string::npos);
+    const int freePop =
+        int(c.planetAt(home).pop) - c.usedPopFor(home);
+    CHECK(ev->text.find(" has " + std::to_string(freePop) +
+                        " free population for additional projects.") !=
+          std::string::npos);
+}

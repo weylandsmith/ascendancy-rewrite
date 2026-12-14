@@ -237,24 +237,26 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT t631-POPUPART (USER-REPORTED DEFECT, first uncleared row of the t631
-batch — user defects outrank the rest of the queue; t631-SHIPORDER and
-t631-POPUPFRAME CLOSED 2026-12-14, see LANDED blocks below; no capture needed
-to start): PROJECT-COMPLETION POPUP CONTENT: the rewrite shows text-only on
-starfield; the original shows (a) system art strip at top, (b) PLANET sprite
-left, (c) the completed PROJECT's structure art right, (d) the line "[planet]
-has [n] free population for additional projects." — vendor string exists:
-work/r1/game/help.txt:2557 and :2858/:2879
-`@@%s has %d free population for additional projects.` Witness:
-work/r1/evidence/t631-project-completion-popup-rewrite-vs-original.png (right
-side = rewrite, text-only, wrong background). Draw-law leads: the popup frame
-law is CLOSED (t631-POPUPFRAME LANDED 2026-12-14 — generic dialog paint slot
-0x34a04, help-panel frame); the EVENTWIN paint path 0x2b3b4 and the event
-record's art fields are the derivation target; project art = planitem.shp
-record-index == item id law (tSYS2-DETAIL-2, 0x15484/0x154b4), planet sprite =
-planets.shp rec 5*terrain+size centred (tSYS2-DETAIL). DONE = the completion
-popup draws planet sprite + project art + the free-population line, pinned
-against the witness screenshot.
+NEXT t631-POPUPTEXT (USER-REPORTED DEFECT, first uncleared row of the t631
+batch — user defects outrank the rest of the queue; t631-POPUPART CLOSED
+2026-12-14, see the LANDED block at the top of the block region): EVENT POPUP
+SPEAKER NAME: the research event says "player Science Report: ..." — the
+vendor template's first %s is the SPECIES name:
+work/r1/game/help.txt:2517 `%s Science Report: Our researchers have
+discovered %s.` Substitute the player's species name (race name from the
+species/save), not the literal "player". The vendor topic-0 handler is
+recovered (docs/re/_wip_t631POPUPART.md W5/W6: handler 0x2ac25 walks the race
+name table 0x12e17 specnum stride 35 at race recs 0x74590, fmt 0x1f =
+restree.shp record for the tech art) — reuse that law for the NAME and, while
+in there, the topic-0 popup's records[1] = restree.shp tech art is the same
+shape-record mechanism t631-POPUPART just built for topic 1 (campaign.cpp
+event topic 0 push site carries the tech row already? verify; if not add a
+topic-appropriate payload field like the new CampaignEvent::item). DONE = the
+research popup reads "<Species> Science Report: ..." AND pins; a same-pass
+restree-art blit on the research popup is a bonus, not required.
+Rationale: it is the next uncleared user-defect row, it reuses the
+event-topic/popup machinery landed today (topic field + shape-record blit),
+and its vendor law is already banked — smallest remaining derivation cost.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -462,6 +464,49 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-POPUPART 2026-12-14 (COMPLETION POPUPS NOW SHOW THEIR ART AND
+THE FREE-POP LINE — the user's "popup shows only text" defect closed at
+measurement + ported; law docs/re/_wip_t631POPUPART.md W1..W12). THE VENDOR
+LAW: the EVENTWIN filler FUN_0002ab04 sprintf's help.txt eventNN into a
+records block (loader 0x34148, records at win+0xc95 stride 0x1b: rec0 TYPE 1
+text, rec1/rec2 TYPE 0 shape lines from help.txt `shape lib rec x y`), then a
+26-entry TOPIC TABLE (file 0x2aa9c — the jumptable Ghidra truncates) picks a
+handler that OVERWRITES the shape records' lib/rec fields and formats the
+text. Topic 1 (event01, construction complete) handler 0x2acfa: text args
+(planitem name [0x73e40+45*BYTE[rec+6]+0xa], planet name +0x24, planet name,
+WORD[+0x42]-WORD[+0x4c] FREE POP — formatted UNCONDITIONALLY, the t245 "line
+one only" vision note is REFUTED by the handler bytes); records[1] =
+(0x1e=30 planitem.shp, item id) 0x2ad3f/0x2ad4c; records[2] = (0x1d=29
+planets.shp, 5*WORD[p+0x16]+WORD[p+0x14]) 0x2adcc/0x2ade3 — the
+tSYS2-DETAIL planet-selector law re-derived independently. The
+win+0xccc/0xcce "mystery pair" IS records[2] (0xc95+0x36), no separate
+reader needed. SLOT-ID LAW 3-ways: ds:0x6fd44+2i == i identity (save 58.sav
+scan), slot 37 = help.shp live-RAM (tPF5-A), gwshare.txt .shp line order 0-
+based (planets 29, planitem 30, restree 31). help.txt event01 shape lines
+(80,50)/(240,60) are INSET-rect (win+10) offsets; painter 0x34a04 TYPE-0 arm
+0x34c00 blits rect-origin + rec x/y + record bbox (0x5cb61). WITNESS
+PIXEL-MEASURED (right half = original; frame guest y 120.5/422-426 matches
+kHelpDialogWin; project-art blob centre guest (171,192) == inset+80,50;
+planet right of it; both above the two text lines; capture layer-scale skew
+named W12). PORT: CampaignEvent gains topic=1 + item fields
+(campaign.h:336/343); campaign.cpp:1866 event01 text now carries the '@@'
+second paragraph with free pop = pop-usedPopFor at push time (display-time
+formatting residue NAMED W11b); ui.cpp notice modal blits planitem rec=item
+at (nw.x0+90+L, nw.y0+60+T) and planets rec=5*terr+size at
+(nw.x0+250+L, nw.y0+70+T) after the text (record order). planitem.shp
+MEASURED: 40 records, rec index == item id (33x33, rec23 Ship 34x28).
+PINS: events_completion_carries_topic_item_freepop_t631POPUPART (topic,
+item, '@@' para, post-tick free-pop count); suite 943/0. NOT DONE (named):
+the topic-0/17/18 handlers' art (restree tech art, smship hull art) ride the
+same records[1] mechanism — future rows t631-POPUPTEXT/t631-RSART can reuse
+it; the witness art-layer scale skew (~2x art vs 1.28x frame) is capture
+skew, code law (native-scale 0x5caac blit) stands.
 
 LANDED t631-SHIPORDER 2026-12-14 (HUMAN SHIPS NOW MOVE ON ORDERS — the port
 had NO path that moved a human ship since t631-FREEPLANET removed the illegal
@@ -826,45 +871,3 @@ law is in _wip_tPUSH6.md P4b + BLOCKED.md 2026-12-13 + DECISIONS.md D45.
 Askpass helpers deleted, verified absent; token never in argv/URL/config.
 NO OQ ROW MOVED (strict-close: a push ships code, it measures nothing);
 open=[OQ-016, OQ-019] unchanged.
-
-LANDED tRIGASK 2026-12-13 (THE RIG IS REVIVED UNDER THE D42 STANDING ORDER,
-AND TWO OF ITS THREE NAMED WITNESSES WERE SITTING IN scratchpad/ ALL ALONG)
-WHAT WAS ASKED: put the capture-rig decision (D41) and two open rulings on
-one ruling page. PREMISE CHECK FIRST: D41 is ANSWERED (DECISIONS.md D42,
-USER 2026-12-04: revive-rig, standing, no fresh ask needed), so the rig was
-REVIVED instead of re-asked — runbook executed in order: ring banked
-(save-bank-20261213, 20 slots), zero human VNC clients, recorded pid 3394411
-already dead (TL expiry Dec 9 12:10 = Dec 7 start + 172800 s, the documented
-t277 signature), r1_playcap_vnc.sh start, health HEALTHY pid 3906220, TL
-expiry 2026-12-15 08:55:39, ring banking live.
-WITNESS (a) CLOSED OFFLINE: scratchpad/Chamachies-special-ability-ready.png
-(user-supplied 2026-12-12, DOSBox chrome = vendor absolute scale; tEVENTBTN
-W11's census searched work/r1 ONLY and missed it). Ability modal frame guest
-77.9..412.6 x 120.7..374.3 == kHelpDialogWin 80,120-415,375 within ~2 px;
-band label centroids 167.5/330 vs predicted 167.75/327.25 — the band law is
-pixel-confirmed on ABILITYWIN, windows.txt row refuted by pixel.
-WITNESS (b) CLOSED OFFLINE: scratchpad/original-planet-screen-popup-after-
-clicking-non-adjacent-square.png measures the X0=152 branch frame at guest
-150.7..486.1 (width 335.4 == X0+0x14f law) — the non-map class of the
-0x33f40 mode switch is WITNESSED, and the port ALREADY passes
-Rect{152,120,487,375} on the planet path (ui.cpp:2274), so NO port defect
-(an earlier reading this iteration claimed one and was corrected in-place,
-_wip_tRIGASK.md W7). Scan pitfall banked: rel32 is at s+1 not s+5 — a
-call-census unpacking at s+5 finds ZERO callers of ANY address; correct
-census of 0x33f40 callers: 0x1beeb 0x27c10 0x2ab4f 0x37b5e 0x37cdd 0x3b196
-0x3d9a5 0x548ea 0x560a6 0x560cf 0x56112 0x561fd 0x56305 0x59a82.
-WITNESS (c) fleet-row y-clip BITE stays open and is LOOP-DRIVABLE on the
-live rig (species 3/9/16/18/20 at new game; Shot-C pair re-measured: species
-19 shows no bite, ink tops 49/162/271/379 vs band tops 47/153/259/365) —
-it is the new NEXT ACTION.
-ROSTER ROW UNBLOCKED: ui.cpp:6089's "Campaign carries no species roster"
-comment is STALE — Campaign::speciesRoster() exists (campaign.h:481, added
-tSYS2SHIPART); the readout race-name prefix needs no user ruling (arg1 =
-speciesName(speciesRoster()[0]) per tSHIPYARD6 F5); arg3 suffix fragments
-keep the full readout open.
-DELIVERED: ruling page REBUILT (scripts/tRIGASK_ruling_page.py ->
-work/r1/d1page/index.html, served at http://192.168.8.11:8613/, prior page
-kept as index-prev-20261212.html) asking ONLY live questions: D40 save
-writer, D39 cadence KEEP/SOFTEN, D3 loop lifetime, OQ-019/OQ-016
-disposition, Playtest-8 nudge. Ledger: the OQ-RESEARCH [0x7e582] named seam
-CLOSED AT MEASUREMENT (witnesses a+b); docs/re/_wip_tRIGASK.md W0..W9.

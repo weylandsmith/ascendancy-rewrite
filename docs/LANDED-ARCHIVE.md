@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-13 (tROSTERREADOUT): moved 2 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -128,6 +129,49 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tRIGASK 2026-12-13 (THE RIG IS REVIVED UNDER THE D42 STANDING ORDER,
+AND TWO OF ITS THREE NAMED WITNESSES WERE SITTING IN scratchpad/ ALL ALONG)
+WHAT WAS ASKED: put the capture-rig decision (D41) and two open rulings on
+one ruling page. PREMISE CHECK FIRST: D41 is ANSWERED (DECISIONS.md D42,
+USER 2026-12-04: revive-rig, standing, no fresh ask needed), so the rig was
+REVIVED instead of re-asked — runbook executed in order: ring banked
+(save-bank-20261213, 20 slots), zero human VNC clients, recorded pid 3394411
+already dead (TL expiry Dec 9 12:10 = Dec 7 start + 172800 s, the documented
+t277 signature), r1_playcap_vnc.sh start, health HEALTHY pid 3906220, TL
+expiry 2026-12-15 08:55:39, ring banking live.
+WITNESS (a) CLOSED OFFLINE: scratchpad/Chamachies-special-ability-ready.png
+(user-supplied 2026-12-12, DOSBox chrome = vendor absolute scale; tEVENTBTN
+W11's census searched work/r1 ONLY and missed it). Ability modal frame guest
+77.9..412.6 x 120.7..374.3 == kHelpDialogWin 80,120-415,375 within ~2 px;
+band label centroids 167.5/330 vs predicted 167.75/327.25 — the band law is
+pixel-confirmed on ABILITYWIN, windows.txt row refuted by pixel.
+WITNESS (b) CLOSED OFFLINE: scratchpad/original-planet-screen-popup-after-
+clicking-non-adjacent-square.png measures the X0=152 branch frame at guest
+150.7..486.1 (width 335.4 == X0+0x14f law) — the non-map class of the
+0x33f40 mode switch is WITNESSED, and the port ALREADY passes
+Rect{152,120,487,375} on the planet path (ui.cpp:2274), so NO port defect
+(an earlier reading this iteration claimed one and was corrected in-place,
+_wip_tRIGASK.md W7). Scan pitfall banked: rel32 is at s+1 not s+5 — a
+call-census unpacking at s+5 finds ZERO callers of ANY address; correct
+census of 0x33f40 callers: 0x1beeb 0x27c10 0x2ab4f 0x37b5e 0x37cdd 0x3b196
+0x3d9a5 0x548ea 0x560a6 0x560cf 0x56112 0x561fd 0x56305 0x59a82.
+WITNESS (c) fleet-row y-clip BITE stays open and is LOOP-DRIVABLE on the
+live rig (species 3/9/16/18/20 at new game; Shot-C pair re-measured: species
+19 shows no bite, ink tops 49/162/271/379 vs band tops 47/153/259/365) —
+it is the new NEXT ACTION.
+ROSTER ROW UNBLOCKED: ui.cpp:6089's "Campaign carries no species roster"
+comment is STALE — Campaign::speciesRoster() exists (campaign.h:481, added
+tSYS2SHIPART); the readout race-name prefix needs no user ruling (arg1 =
+speciesName(speciesRoster()[0]) per tSHIPYARD6 F5); arg3 suffix fragments
+keep the full readout open.
+DELIVERED: ruling page REBUILT (scripts/tRIGASK_ruling_page.py ->
+work/r1/d1page/index.html, served at http://192.168.8.11:8613/, prior page
+kept as index-prev-20261212.html) asking ONLY live questions: D40 save
+writer, D39 cadence KEEP/SOFTEN, D3 loop lifetime, OQ-019/OQ-016
+disposition, Playtest-8 nudge. Ledger: the OQ-RESEARCH [0x7e582] named seam
+CLOSED AT MEASUREMENT (witnesses a+b); docs/re/_wip_tRIGASK.md W0..W9.
 
 LANDED tEVENTBTN 2026-12-13 (THE EVENT-NOTICE AND ABILITY DIALOGS SHARE ONE
 PAINT-TIME BUTTON LAW, AND THE WINDOW RECT BOTH OF THEM USE IS ONE THE CODE
