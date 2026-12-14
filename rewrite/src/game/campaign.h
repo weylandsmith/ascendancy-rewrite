@@ -150,6 +150,26 @@ struct PlanetState {
 inline constexpr const char* kHullClassNames[4] = {"Small", "Medium", "Large",
                                                    "Enormous"};
 
+// THE RACE-NAME TABLE (tROSTERREADOUT). MEASURED: DAT 0x74590, stride 20,
+// entries 0..20 BYTE-CONSTANT across 81/81 distinct (race byte, index row,
+// name table) combos over the banked save corpus
+// (scripts/tROSTERREADOUT_names.py)
+// — the same 21 names as static.txt's race block (lines 302-322, pool 101..121,
+// Minions..Nimbuloids; race20.dip "NIMBULOIDS"). This is the table the design
+// readout's arg1 indexes (0x4ec1f `add eax,0x74590`), so it is the spelling
+// the readout must use — NOT the raceNN.dip header spellings, which differ
+// ("SNOVEMDOMAS" vs "Snovemdomas", "KAMBUCHA" vs "Kambuchka"). The index is
+// the player's SPECNUM: 0x4ebf7 reads byte[0x12e16 + 0x1ee*r + 1], byte +1 of
+// the player's diplomacy row, which writer 0x3e6bc fills with the row's
+// specnum (income-law S-TSYSSCR20/21) == speciesRoster()[0].
+inline constexpr const char* kRaceNames[21] = {
+    "Minions",      "Snovemdomas",  "Orfa",        "Kambuchka",
+    "Hanshaks",     "Fludentri",    "Baliflids",   "Swaparamans",
+    "Frutmaka",     "Shevar",       "Govorom",     "Ungooma",
+    "Dubtaks",      "Capelons",     "Mebes",       "Oculons",
+    "Arbryls",      "Marmosians",   "Chronomyst",  "Chamachies",
+    "Nimbuloids"};
+
 struct ShipInTransit {
     // GAP ROW 16 BOUNDARY (accepted t256c, docs/re/ai-dossier.md S11): this
     // transit-only struct is the rewrite's ENTIRE ship state. The cited

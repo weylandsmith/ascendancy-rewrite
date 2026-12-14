@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-13 (tROSTERREADOUT): moved 2 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -116,6 +117,125 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tFLEETROW-2-CLIP 2026-12-12 (THE FLEET ROW'S SHIP ART IS CLIPPED TO
+ITS 596x106 BAND; THE t434b "MYSTERY" DEST STRUCT WAS THE CLIP RECT — THE
+USER'S OWN SCREENSHOTS OF THE ORIGINAL CONFIRMED IT INDEPENDENTLY; OQ-PLNSCR
+RESIDUE R1b CLOSED AT MEASUREMENT + PORTED).
+docs/re/_wip_tFLEETROW2.md F1/F2/F3; scripts/tFLEETROW2_clipbite.py,
+scripts/tFLEETROW2CLIP_mutate.sh (5/5 CAUGHT), pins
+rewrite/tests/test_fleetrowclip_tfleetrow2clip.cpp x4; suite 926/0.
+THE LAW. The t434b live-stop dump MEM_ARTSSHIPS#1_002E8974.BIN (24 bytes,
+re-read verbatim this iteration: [pixptr 0x28a4f8, 8, 47, 603, 152, 625]) is
+FUN_0005caac's CLIP RECT, not dimensions: the prologue (5caac.c:33-49) reads
+[1]/[2] as x0/y0 (clamped >=0) and [3]/[4] as x1/y1 (clamped to the surface
+dims; the empty-intersection return -2 is a RECT test), and the row walk
+stops at clipY1 (5caac.c:105) -> INCLUSIVE bounds: band 8..603 x 47..152 =
+596 x 106 px, height == the t253-measured row pitch kFleetRowPitch EXACTLY,
+so row bands tile with no seam; row i clips to y [47+106i,152+106i] (the
+per-row shift is INFERRED from pitch == inclusive height; the one live
+witness is row 0 — named residue, not a port defect). SECOND INDEPENDENT
+WITNESS (the user's own screenshots of the ORIGINAL game, day-1254 save,
+scratchpad/tFLEETROW-{Large,Enormous}-Shot-B/C.png, measured
+work/r1/fleetrow_verdict.py): Large + Enormous hulls sit FLUSH at guest
+x 8.2 with a straight vertical cut down the full art height (a silhouette
+narrows; a constant edge is a clip signature), zero art px left of the frame
+inner edge (calibrated 7.5 from the pale band end / scale 1.4625 vs
+windows.txt FLEETWND X0 7), class-1 rows start 31..45 unclipped. Two routes,
+agree to a pixel. BITE TABLE (scripts/tFLEETROW2_clipbite.py, all 21 smship
+libs, composed origin = anchor 73 + record L): x-clipped at 8 in class 0:0/21,
+1:3/21, 2:9/21, 3:20/21 libs (race 19: class 2 at x=7, class 3 at x=-4 — the
+tFLEETROW-1 prediction); y-clipped at 47 in 0/1/2/5 of 21 (worst tops y 41).
+THE PORT FIX: ui.cpp fleet draw site wraps the row blit in
+SDL_RenderSetClipRect(fleetRowArtClip(row)) — fleetlist.h kFleetArtClip
+X0/X1/Y0/Y1 = 8/603/47/152 + fleetRowArtClip(row) (SDL rect (x,y,w,h) with
+inclusive extent: 596x106) — origin math UNCHANGED (anchor 73 + record L/T;
+clamping/shifting the origin is the fix shape F2 forbids, mutation M5 pins it
+dead). SDL software-renderer clip semantics verified INCLUSIVE by a scratch
+probe first (clip {8,20,40,10} paints x 8..47 y 20..29) — the vendor walk and
+SDL agree, so the port clip is the vendor band verbatim.
+THE PIXEL TEST (first in the suite): SDL_CreateSoftwareRenderer over a
+640x480 surface, smship19 class 3 blitted at the composed origin x=-4 through
+the row clip -> zero ink x<8 across the band, ink AT x=8 (the user's flush
+cut), nothing above y47/below y152, right edge <=140; plus a NON-VACUITY
+check that the class-3 record really carries ink in the source columns that
+land at x<8 (decode-twice written mask, same law as blitShape). LESSON BANKED
+(F3d): the first P3 read its expected band BACK FROM fleetRowArtClip and
+mutant M1 (widen the helper to the full window) SURVIVED; the pixel test only
+bites when the expected bounds are absolute literals the helper cannot move.
+Second lesson: source pins must FORWARD-search (M4 survived an `npos > clip`
+rfind comparison when the set-call was deleted — npos compares greater).
+LEDGER: OQ-PLNSCR residue R1b CLOSED (the "resolve by capture" instruction
+was satisfied WITHOUT a rig — the banked struct + prologue + user screenshots
+were already in hand). The t407 witness-rebuild goal survives as
+tFLEETROW-2-WITNESS (next action) — the live port-side confirmation + the
+player-build click path, not the law.
+
+LANDED tFLEETROW-1 2026-12-12 (THE FLEET-WINDOW ROW ART INDEX IS THE HULL
+CLASS, AND ITS ORIGIN IS ANCHOR + THE RECORD'S OWN SIGNED BBOX — THE
+"drawer NOT LOCATED" PREMISE WAS STALE, THE REAL DEFECT WAS BIGGER THAN THE
+CONSTANT; OQ-PLNSCR RESIDUE R1 CLOSED AT MEASUREMENT + PORTED).
+docs/re/_wip_tFLEETROW1.md F0-F7; scripts/tFLEETROW1_dims.py /
+tFLEETROW1_rows.py / tFLEETROW1_row3.py / tFLEETROW1_mutate.sh.
+F0 THE PREMISE WAS WRONG AND THE WORK WAS HALF-DONE ALREADY: t434/t434b
+(2026-11-20) had ALREADY located and LIVE-WITNESSED the fleet-row painter
+(fn 0x50d12, identity pinned by static #143's only arg-0x8f site at 0x50dc5;
+blit stop 0x50d49, run dbg-t434b2-a1) — the STATE.md residue text was written
+off t434 F5's misreading that t434b F4 had already corrected in the same
+document. Re-read of 0x50d39..0x50d49 settles it: `push 0x32 (y) / mov
+edx,[esi+0xa7] / push 0x41 (x) / sar edx,0x18 / push edx (RECORD INDEX) / push
+payload / push struct / call 0x5caac` — THE PUSHED RECORD INDEX IS
+BYTE3([rec+0xa7]) == THE HULL CLASS, i.e. the same quantity tORBIT-CELL-C C1
+measured as +0xaa on 21626/21626 live records. The 0x41 is the X ORIGIN (the
+cdecl first-pushed is the LAST param; 5caac.c:58 indexes the payload direction
+table with param_3, it is not a record count). So the fixed kFleetArtRecord=1
+was wrong on exactly the human's 6072 class-2/3 records of 11815, as R1 said.
+THE LIB IS THE VIEWER'S OWN RACE LIB FOR EVERY ROW (slot global WORD
+ds:0x895c2 carries NO owner index — the fleet window is a per-race list,
+census fn 0x40ec0 takes the race byte; payload byte-identical to smship19.shp,
+t434b F6), so UNLIKE the orbital arm 0x3c936 WORD[ds:0x6fd60+2*OWNER]
+(tSYS2-SHIPART) there is no owner keying here. All 21 smship libs hold EXACTLY
+4 records (scripts/tFLEETROW1_dims.py), so the class domain 0..3 IS the record
+domain.
+F2 THE DEFECT THE CONSTANT FRAMING HID: 0x5caac composes the origin as
+arg + dest_struct + THE RECORD'S OWN SIGNED BBOX CORNER (5caac.c:58-64, live
+struct[+4]=8 / struct[+8]=47 from the t434b stop), so t434b's banked constants
+kFleetArtX=27 / kFleetArtDy=19 were the CLASS-1 composition folded shut
+(65+8-46, 50+47-26). The per-record L/T differ by class in EVERY lib (all 21:
+L -25..-78, T -6..-55 over the 84 records), so even a per-class record index
+drawn at 27/19 would still have put classes 0/2/3 at the class-1 corner.
+Composed origins for race 19: class0 (46, rowTop+28), class1 (27,+19),
+class2 (7,+4), class3 (-4,+3).
+WITNESS (scripts/tFLEETROW1_rows.py, work/screens/t253/fleet_open_game.png
+640x480 native, art column x8..157, row band clipped rowTop+14..+70): ALL FOUR
+ROWS measure ink x27..121 (95 px) at y rowTop+19..+60 (42 px) with IDENTICAL
+counts 2414/2414/2414/2414 — the class-1 record's bbox-diff extent (96x42, one
+transparent edge column) at the class-1 composed origin. THIS ALSO CLOSES
+t434b's honest SIZE RESIDUAL: its "record dims 49x15 != ink 95x42" was the
+(R,B) HALF of the signed bbox quad read as a u16 pair; the dims law is the
+bbox DIFF (R-L+1, B-T+1) which the port's shp.cpp:176-179 already implements.
+An UNCLIPPED row-3 band reads 150x87 only because the window footer ink
+(y472..475, x8..157) falls inside the 106-px row band (tFLEETROW1_row3.py
+separates them). All four witnessed rows are CLASS 1, so no banked screenshot
+witnesses class-2/3 art — that origin is COMPOSED from the cited law +
+measured L/T, not witnessed (residue R1b).
+PORT: fleetlist.h kFleetArtRecord (fixed 1) REPLACED by
+fleetRowArtRecord(hullClass) clamp 0..3, and the origin constants become the
+ANCHOR pair kFleetArtAnchorX=73 / kFleetArtAnchorDy=45 with the per-record
+L/T added at the draw site (ui.cpp fleet rows); kFleetArtX/kFleetArtDy remain
+as the derived class-1 witness (anchor + rec1 L/T == 27 / rowTop+19) so the
+t434b pin keeps its teeth. Draw site guards rowRec < lib.count() (record() is
+unchecked; a refused lib load holds zero records).
+TESTS: rewrite/tests/test_fleetrowart_tfleetrow1.cpp x3 (index law incl. the
+clamp; the anchor+L/T composition checked AGAINST THE VENDOR LIBS incl. the
+class-1 witness 27/19 and the class-3 x=-4; a source pin on the draw site).
+SUITE 922/0 (was 919/0). MUTATION scripts/tFLEETROW1_mutate.sh 5/5 CAUGHT,
+md5 restore verified: M1 constant-1 (8 checks), M2 clamp dropped (2), M3 folded
+class-1 origin (2), M4 anchor x back to raw 0x41 (4), M5 anchor dy back to raw
+0x32 (4).
+INCIDENT (banked, NOT fixed): scripts/t407_fleetlist_witness.sh has been DEAD
+since tHUMANBUILD-1 — see the NEXT row.
 
 LANDED tORBIT-CELL-C 2026-12-12 (HULL CLASS BYTE [ship+0xaa] CLOSED AT
 MEASUREMENT FOR NON-HUMAN HULLS + PORTED — AI SHIPS ARE CLASS 1 "Medium",

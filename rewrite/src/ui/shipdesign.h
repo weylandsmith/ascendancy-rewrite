@@ -434,6 +434,28 @@ inline std::string designBuildSuffix(int days) {
     return " (" + std::to_string(days) + (days == 1 ? " Day)" : " Days)");
 }
 
+// THE FULL READOUT LINE (tROSTERREADOUT): the pool-0x281e format verbatim.
+// 0x4ebe5..0x4ec30 sprintf's `%s "%s"%s` (obj1 0x853ce, pushed raw at
+// 0x4ec25 — NOT through the 0x21a20 pool table, tSHIPYARD-5 F5) with
+//   arg1 = DAT 0x74590 + 20 * byte[0x12e16 + 0x1ee*r + 1]  (0x4ebf7..0x4ec1f)
+//          = the PLAYER's race name: byte +1 of the player's diplomacy row
+//          IS its specnum (writer 0x3e6bc row+1 = specnum, income-law
+//          S-TSYSSCR20/21), and DAT 0x74590 is the 21-race SPECNUM name table
+//          (Minions..Nimbuloids) — byte-constant across 81/81 distinct save
+//          combos and identical to static.txt's race block lines 302-323
+//          (scripts/tROSTERREADOUT_names.py, RC=0). The port's equivalent of
+//          the dip-row byte is Campaign::speciesRoster()[0] (tSYSSCR-21:
+//          "Index 0 = playerSpecies"), so arg1 == kRaceNames[roster[0]].
+//   arg2 = design record +0x34 (designName; port field ShipInTransit::
+//          designName, tSHIPYARD-5)
+//   arg3 = the build-time suffix above (tSHIPYARD-6 F1/F3; the 0xffff
+//          no-estimate gate 0x4ebaf jumps INTO this sprintf, so the name
+//          line always paints and only the suffix is suppressed).
+inline std::string designReadout(const std::string& raceName,
+                                 const std::string& designName, int days) {
+    return raceName + " \"" + designName + "\"" + designBuildSuffix(days);
+}
+
 // THE FIVE STAT BARS (tSHIPYARD-6b, design-screen paint 0x4ecf7..0x4ed78).
 // Five bars, one row each, of up to 15 cells of shipicon.shp art. Bar i
 // (0=WEAPONS,1=SHIELDS,2=DRIVES,3=SENSORS,4=POWER) draws record 7+i of the

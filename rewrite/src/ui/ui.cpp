@@ -6056,15 +6056,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     txt.draw(ren, g2.textX, g2.textY, nm, false, pen);
                 }
                 // THE DESIGN-SCREEN READOUT (tSHIPYARD-5 repaint 0x4ebe5..
-                // 0x4ec30 + tSHIPYARD-6 F1..F3 docs/re/_wip_tSHIPYARD6.md):
-                // sprintf(pool[0x281e] == `%s "%s"%s`, RACE, name, suffix).
+                // 0x4ec30 + tSHIPYARD-6 F1..F3 docs/re/_wip_tSHIPYARD6.md,
+                // tROSTERREADOUT docs/re/_wip_tROSTERREADOUT.md):
+                // sprintf(pool[0x281e] == `%s "%s"%s`, RACE, name, suffix) —
+                // designReadout() is that format verbatim.
+                // arg1 (tROSTERREADOUT, CLOSED): 0x4ebf7..0x4ec1f indexes the
+                // stride-20 name table DAT 0x74590 with byte +1 of the
+                // PLAYER's diplomacy row (0x12e16 + 0x1ee*r + 1), which the
+                // roster writer 0x3e6bc fills with the row's SPECNUM. The
+                // table is the 21-race SPECNUM table (Minions..Nimbuloids),
+                // byte-constant across 81/81 distinct save combos and equal
+                // to static.txt's race block lines 302-323
+                // (scripts/tROSTERREADOUT_names.py RC=0) — so arg1 ==
+                // kRaceNames[speciesRoster()[0]] (tSYSSCR-21: roster index 0
+                // IS the player's specnum). The earlier "Campaign carries no
+                // species roster" blocker was STALE twice over: the accessor
+                // exists (campaign.h speciesRoster) and the suffix arg3 was
+                // already closed by tSHIPYARD-6, so the WHOLE format ships.
                 // arg2 == [[win+0xab]+0x34] = the design NAME (0x4ebec/
                 // 0x4ebf4), which the corpus shows defaults to the HULL-CLASS
                 // NAME (40608 live rows carry "Small"/"Medium"/"Large"/
                 // "Enormous" verbatim; scripts/tSHIPYARD5_hullname.py, 4141
                 // saves) and which redesign 0x49838 re-copies unconditionally
                 // on every hull change.
-                // arg3 IS NOW MEASURED (tSHIPYARD-6 F1/F3): a BUILD-TIME
+                // arg3 IS MEASURED (tSHIPYARD-6 F1/F3): a BUILD-TIME
                 // ESTIMATE, not a title. pool[0x87] == " (%d Day%s)" with the
                 // plural pool[0x1c] "" / pool[0x1d] "s" chosen by cmp days,1
                 // (0x4ebb6..0x4ebc2); days = 0x47010(cost, IND, acc) at
@@ -6082,17 +6097,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // estimate the name still paints. tSHIPYARD-5 F3/F5 read that
                 // compare as -1 and the jump as skipping the whole readout —
                 // both corrected in F3.
-                // arg1 (the race name) STAYS A NAMED SEAM: 0x4ebf7..0x4ec1f
-                // indexes DAT 0x74590 (the 20 race names) with byte +1 of the
-                // PLAYER'S DIPLOMACY ROW (0x12e16 + 0x1ee*r + 1, since 247*2 =
-                // 494 = 0x1ee) — a per-scenario row, 79 distinct rows over
-                // 4172 saves, and Campaign carries no species roster
-                // (campaign.cpp:2809). DRAW POSITION also stays a seam: the
-                // style block is copied from DAT 0x6978 (0x4eb46 `mov esi,
-                // 0x6978; mov ecx,0xc; rep movsd`), which is RUNTIME state
-                // (all-zero in every banked save), so the pixel anchor needs
-                // live RAM — D41 is unanswered, so the port keeps drawing at
-                // the panel's top-left.
+                // REMAINING SEAM (draw POSITION only): the style block is
+                // copied from DAT 0x6978 (0x4eb46 `mov esi, 0x6978; mov ecx,
+                // 0xc; rep movsd`), which is RUNTIME state (all-zero in every
+                // banked save), so the pixel anchor needs live RAM — D41 is
+                // unanswered, so the port keeps drawing at the panel's
+                // top-left.
                 if (const int oi = designOrbiterIdx(); oi >= 0) {
                     const auto& orb = camp.orbiters()[size_t(oi)];
                     const int cap = ascend::ui::kHullCapTable[orb.hullClass];
@@ -6111,9 +6121,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     const int acc = designShipStar >= 0
                                         ? camp.buildAccFor(designShipStar)
                                         : 0;
-                    const std::string nm = "\"" + orb.designName + "\"" +
-                        ascend::ui::designBuildSuffix(
-                            statusDays(cost, acc, ind));
+                    // arg1: the player's race name from the measured 21-race
+                    // table (0x74590 == kRaceNames), indexed by the player's
+                    // specnum == speciesRoster()[0] (the dip-row +1 law).
+                    const auto& ros = camp.speciesRoster();
+                    const int pspec = ros.empty() ? camp.playerSpecies()
+                                                  : ros[0];
+                    const char* raceName =
+                        pspec >= 0 && pspec < 21
+                            ? ascend::game::kRaceNames[pspec]
+                            : "";  // out-of-domain: no prefix (never seen:
+                                   // 81/81 combos resolve in-domain)
+                    const std::string nm = ascend::ui::designReadout(
+                        raceName, orb.designName,
+                        statusDays(cost, acc, ind));
                     txt.draw(ren, dp.x + 8, dp.y + 6, nm, false, kText);
                 }
                 // THE FIVE STAT BARS (tSHIPYARD-6b, paint 0x4ecf7..0x4ed78,

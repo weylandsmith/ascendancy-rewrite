@@ -1723,6 +1723,33 @@ manifest SHAPEFILE + residency census, no live window-object read). ROW
 STAYS OPEN (strict-close): arg1's race-name roster, the readout draw
 position (D41), the slot stride bytes 1..6, designSlots serialisation, the
 rec0 empty-cell runtime header seam, the campaign writer.
+tROSTERREADOUT NOTE 2026-12-13 (zero capture; Ghidra re-read + save-census
+re-measure; docs/re/_wip_tROSTERREADOUT.md F1-F3) — ARG1'S RACE-NAME ROSTER IS
+CLOSED AT MEASUREMENT and the readout now SHIPS THE WHOLE FORMAT. The index
+law re-verified instruction-exact (0x4ebf7..0x4ec1f: 247*[0x7458e] ->
+byte[0x12e16+0x1ee*r+1] -> 20*idx + 0x74590), and the two halves the earlier
+notes called unresolved are both measured: (1) DAT 0x74590 slots 0..20 are
+BYTE-CONSTANT across 81/81 distinct (race byte, index row, name table) combos
+over the banked save corpus and EQUAL static.txt's race block (lines 302-323,
+pool 101..121, Minions..Nimbuloids) — scripts/tROSTERREADOUT_names.py RC=0;
+the combo tSHIPYARD-6 F5 filed "out-of-table at index 20" is Nimbuloids, the
+21st race (its dump stopped at 20 entries — 79/79 becomes 81/81, 0 failures);
+(2) byte +1 of a dip row IS the row's specnum (roster writer 0x3e6bc,
+income-law S-TSYSSCR20/21), and the port models exactly that value as
+speciesRoster()[0] (tSYSSCR-21), so the "Campaign carries no species roster"
+blocker was STALE. The format string push at 0x4ec25 (0x281e raw pool offset,
+obj1 0x853ce) was re-read this iteration: `%s "%s"%s` with arg3 = the
+tSHIPYARD-6 suffix buffer — so the WHOLE readout line now ships as
+ui/shipdesign.h designReadout(raceName, designName, days), fed at the ui.cpp
+paint site by kRaceNames[speciesRoster()[0]] (campaign.h kRaceNames = the
+measured 21-name table; NOT the raceNN.dip header spellings, which differ:
+"SNOVEMDOMAS" vs measured "Snovemdomas"). Pins test_readoutrace_trosterreadout
+(3 tests; mutations: quote-stripped format CAUGHT 5 CHECKs, hardcoded
+kRaceNames[0] CAUGHT 2); designdays_wired pin updated to scan
+designReadout( (the suffix call moved inside it). Suite 929/0. ROW
+STAYS OPEN (strict-close): the readout DRAW POSITION (D41), the slot stride
+bytes 1..6, designSlots serialisation, the rec0 empty-cell runtime header
+seam, the campaign writer.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

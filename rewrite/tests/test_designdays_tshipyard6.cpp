@@ -114,7 +114,11 @@ TEST(designdays_wired_into_the_readout_tshipyard6) {
         return o;
     };
     const std::string code = strip(s);
-    CHECK(code.find("designBuildSuffix(") != std::string::npos);
+    // tROSTERREADOUT moved the suffix call INSIDE designReadout() (the pool
+    // 0x281e format verbatim), so the paint site's wiring pin is now the
+    // whole-line call plus the cost; the suffix's text law stays pinned by
+    // designdays_suffix_text_tshipyard6 above.
+    CHECK(code.find("designReadout(") != std::string::npos);
     CHECK(code.find("designBuildCost(") != std::string::npos);
     // the module loop must respect the EXCLUSIVE cap (0x4a3ec), i.e. iterate
     // the cap bound and skip empty slots (0x4a3f5) — not the whole 25 array.

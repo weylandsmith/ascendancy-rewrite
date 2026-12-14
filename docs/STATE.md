@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-13T13:30
+updated: 2026-12-13T19:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,46 +237,37 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tROSTERREADOUT (UNBLOCKED PORT WORK, no ruling and no capture needed):
-ship the readout race-name PREFIX. Campaign::speciesRoster() exists
-(campaign.h:481, tSYS2SHIPART/tSYSSCR-21), and tSHIPYARD6 F5 resolved arg1 =
-speciesName(speciesRoster()[0]) (79/79 combos resolve; modal row slot 0 =
-"Chamachies"). Wire the prefix at the readout site (ui.cpp ~6089 — the comment
-there still says "Campaign carries no species roster", STALE, fix it with the
-work). arg3's suffix fragments stay unresolved, so ship the PREFIX ONLY:
-sprintf('%s "%s"%s') cannot ship whole. Add a pin naming the resolved slot-0
-name per roster.
-Ordering rationale: the push (a user ask) outranks everything the moment its
-token is alive; otherwise this is the ONLY queue row needing neither a user
-ruling nor a capture. The rig's last named witness (fleet-row y-clip bite)
-CLOSED THIS ITERATION BY CODE READING (LANDED tFLEETROW-BITE) — no rig run is
-owed for it, so the 2026-12-15 TL expiry no longer drives the queue. Every
-other open row is BLOCKED-ON-USER (the ruling page at
-http://192.168.8.11:8613/ asks them: D40 save writer, D39 cadence, D3 loop
-lifetime, OQ-019/OQ-016, Playtest-8) or BLOCKED-ON-CAPTURE of a type no rig
+NEXT tSTYLEBLOCK (UNBLOCKED STATIC WORK — no ruling, no capture needed): the
+design readout's DRAW POSITION, the last open seam on the readout itself
+(OQ-019 residue list, docs/OPEN-QUESTIONS.md tROSTERREADOUT note). The
+"needs live RAM / D41" premise was NEVER TESTED STATICALLY and tROSTERREADOUT
+just found the untested writer: Ghidra xrefs to DAT 0x6978 are EXACTLY 6 —
+the readout's 0x4eb58 `mov esi,0x6978` copy AND FIVE DATA refs inside
+FUN_00020e28 (0x20ec1/0x20ee6/0x20f20/0x20f45/0x20f59), a capped-at-500
+registration routine (decompiled shape: count DAT_00006a9e+ctx+2 rejected at
+>=5; 500 - DAT[0x6978+ctx] bound check; DAT[0x697c+ctx+count*4] append; sole
+caller FUN_00020f74). The offsets are CTX-RELATIVE (Ghidra extraout_ECX), so
+"0x6978 reads all-zero in every banked save" does NOT refute a static law —
+the writer may fill a different instance, or the readout's absolute 0x6978
+copy may be an instance-0 slot the writer fills at boot. WORK: read
+FUN_00020e28 + FUN_00020f74 end to end (scripts/tSHIPYARD5_disasm_range.py /
+Ghidra MCP on work/ascend_restored.bin); identify WHO calls the chain (boot?
+font/style init?) and WHAT fills the 50-byte style template the 0x4eb46 copy
+takes (12 dwords + word -> frame [ebp-0xa] -> the 0x2fb38 text drawer);
+decide statically whether the readout's pixel anchor (x origin style dword)
+is derivable from a resource/file table — if YES pin it and wire the anchor
+in ui.cpp (the port draws at panel top-left dp.x+8/dp.y+6 today) + pin; if NO,
+bank the writer's law and the honest negative in docs/re/_wip_tSTYLEBLOCK.md
+and leave the seam. Check REFUTED-ROUTES first (grep 0x6978 / 0x2fb38 — the
+2026-12-09 tSHIPYARD-6 F6(b) note says the static image is all-zero in saves;
+that is the premise to test, not to re-derive).
+Ordering rationale: every other queue row is BLOCKED-ON-USER (ruling page at
+http://192.168.8.11:8613/: D40 save writer, D39 cadence, D3 loop lifetime,
+OQ-019/OQ-016 disposition, Playtest-8) or BLOCKED-ON-CAPTURE of a type no rig
 run yields (BG2-B/C, per-planet field positions — save-scan route REFUTED
-2026-12-11). Ruling-page answers arriving as USER: blocks in DECISIONS.md
-OUTRANK this task.
-
-PUSH LANDED 2026-12-13 (tPUSH7, DONE BY THE ORCHESTRATOR NOT A LOOP ITERATION:
-the token that expired after tPUSH5 was refreshed by the user, and the push was
-executed by hand under the tPUSH6 handoff procedure). PUBLIC main
-84af3ef -> 16f5fda, 89 commits, 34 touching rewrite/src. VERIFIED per the push
-procedure: export built by scripts/publish_public.sh from a fresh clone;
-merge-base --is-ancestor 84af3ef HEAD true IN THE EXPORT (fast-forward, no
-history rewrite of published commits); zero vendor paths in git ls-files (no
-game/, extracted/, work/, scratchpad/, docs/assets/, archive/user-saves/, no
-ascend_restored.bin / functions_full.tsv, no save files); author identity
-uniform Weyland Smith <weylandsmith@users.noreply.github.com>; FRESH CLONE of
-the pushed tip builds rc=0 and its data-less suite is 926 tests / 471 skipped /
-0 failed. Lease read LIVE via ls-remote and passed as
---force-with-lease=refs/heads/main:<live-sha>. askpass helper answered the
-Username prompt with the USERNAME and only the Password prompt with the token
-(the tPUSH6 P4b pitfall), then was deleted. 12 -Wmaybe-uninitialized warnings
-appear in a -DCMAKE_BUILD_TYPE=Release build of test_hoverselect_tpf10.cpp and
-are absent at the default build type: pre-existing, not introduced by the
-export. CHANGELOG.md ships current through 2026-12-13 so the repo landing page
-shows the player-visible changes. NOTHING NEW IS UNPUSHED as of this block.
+2026-12-11). tROSTERREADOUT (the readout prefix) LANDED this iteration. The
+public push is DONE (LANDED tPUSH7) — nothing unpushed, no token dependency.
+Ruling-page answers arriving as USER: blocks in DECISIONS.md OUTRANK this task.
 
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -291,13 +282,6 @@ shows the player-visible changes. NOTHING NEW IS UNPUSHED as of this block.
     blocks in docs/DECISIONS.md — process them the iteration they land.
 (BLOCKED-ON-USER, do not spend an iteration on it) design persistence: the
     rest of tSHIPYARD-5 needs the D40 writer ruling above.
-(UNBLOCKED PORT WORK, no ruling needed, take it when the queue allows) the
-    readout race-name PREFIX: the queue's "Campaign has no species roster"
-    blocker is STALE — Campaign::speciesRoster() exists (campaign.h:481,
-    tSYS2SHIPART); arg1 = speciesName(speciesRoster()[0]) per tSHIPYARD6 F5
-    (79/79 combos resolve; modal row slot 0 = "Chamachies"). arg3's suffix
-    fragments stay unresolved, so ship the prefix only. ui.cpp:6089 comment
-    still says "no species roster" — stale, fix with the work.
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-B/C
     residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
     2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
@@ -323,7 +307,8 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 (_wip_tSYS2FOCAL*.md), tSYSVIEWBANK-1 (_wip_tSYSVIEWBANK1.md), tSYS2LANES-11
 (_wip_tSYS2LANES11.md), tSYS2-SHIPART (_wip_tSYS2SHIPART.md), tFLEETROW-1
 (_wip_tFLEETROW1.md), tFLEETROW-2-CLIP / tFLEETROW-2-WITNESS / tFLEETROW-2-ROW2
-(_wip_tFLEETROW2.md F1-F11), plus every older task in docs/LANDED-ARCHIVE.md.
+(_wip_tFLEETROW2.md F1-F11), tROSTERREADOUT (_wip_tROSTERREADOUT.md), plus
+every older task in docs/LANDED-ARCHIVE.md.
 
 
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
@@ -349,6 +334,65 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tROSTERREADOUT 2026-12-13 (THE DESIGN READOUT NOW NAMES YOUR RACE —
+arg1 OF THE `%s "%s"%s` READOUT IS CLOSED AT MEASUREMENT AND SHIPPED).
+ASSIGNMENT was the queue row "ship the readout race-name PREFIX". The prefix
+shipped WHOLE with the suffix (the queue row's "arg3 fragments stay
+unresolved" premise was STALE — tSHIPYARD-6 closed arg3 already). MEASURED
+(scripts/tROSTERREADOUT_names.py, RC=0, 81 distinct (race byte, index row,
+name table) combos over the banked save corpus): DAT 0x74590 slots 0..20 are
+BYTE-CONSTANT across every combo AND equal static.txt's race block (lines
+302-323, pool 101..121, Minions..Nimbuloids) — so the readout's table is the
+21-race SPECNUM table, not a per-scenario permutation. The combo tSHIPYARD-6
+F5 filed "out-of-table at index 20" is Nimbuloids, the 21st race (race20.dip;
+readable verbatim at 0x74590+20*20 in bank-t273-tutorial645/save/41.sav) —
+79/79 becomes 81/81, ZERO player-slot failures. The index law re-verified
+instruction-exact (0x4ebf7..0x4ec1f): byte[0x12e16+0x1ee*r+1] is the dip row's
+SPECNUM (writer 0x3e6bc, income-law S-TSYSSCR20/21), which the port already
+models as speciesRoster()[0] — the "Campaign carries no species roster"
+blocker was STALE (accessor exists since tSYSSCR-21). PORT: campaign.h
+kRaceNames[21] (measured table; NOT the raceNN.dip header spellings —
+"SNOVEMDOMAS" vs measured "Snovemdomas"); shipdesign.h designReadout(race,
+name, days) = the pool-0x281e format verbatim (format push 0x4ec25 re-read
+this iteration); ui.cpp paint site feeds kRaceNames[speciesRoster()[0]].
+PINS test_readoutrace_trosterreadout x3 (mutations: quote-stripped format
+CAUGHT 5, hardcoded kRaceNames[0] CAUGHT 2); designdays_wired pin re-aimed at
+designReadout( (suffix call moved inside). Suite 929/0, gate green. Ledger:
+OQ-019's "arg1 race-name roster" residue CLOSED AT MEASUREMENT (row stays
+open on draw position/D41, slot stride 1..6, designSlots serialisation, rec0
+header, campaign writer). CHANGELOG line added. NEW LEAVE-FOR-NEXT (fed the
+NEXT row): Ghidra xrefs to DAT 0x6978 (the readout's style-template source,
+"needs live RAM" per tSHIPYARD-6 F6b) are EXACTLY 6 — five of them are DATA
+refs inside FUN_00020e28 (0x20ec1..0x20f59), a capped-at-500 registration
+routine with ctx-relative offsets (sole caller FUN_00020f74). The static
+writer was never examined; "all-zero in saves" does not refute it.
+
+LANDED tPUSH7 2026-12-13 (DONE BY THE ORCHESTRATOR, NOT A LOOP ITERATION: the
+token that expired after tPUSH5 was refreshed by the user and the push was
+executed by hand under the tPUSH6 handoff procedure). PUBLIC main
+84af3ef -> 16f5fda, 89 commits, 34 touching rewrite/src. VERIFIED per the push
+procedure: export built by scripts/publish_public.sh from a fresh clone;
+merge-base --is-ancestor 84af3ef HEAD true IN THE EXPORT (fast-forward, no
+history rewrite of published commits); zero vendor paths in git ls-files (no
+game/, extracted/, work/, scratchpad/, docs/assets/, archive/user-saves/, no
+ascend_restored.bin / functions_full.tsv, no save files); author identity
+uniform Weyland Smith <weylandsmith@users.noreply.github.com>; FRESH CLONE of
+the pushed tip builds rc=0 and its data-less suite is 926 tests / 471 skipped /
+0 failed. Lease read LIVE via ls-remote and passed as
+--force-with-lease=refs/heads/main:<live-sha>. askpass helper answered the
+Username prompt with the USERNAME and only the Password prompt with the token
+(the tPUSH6 P4b pitfall), then was deleted. 12 -Wmaybe-uninitialized warnings
+appear in a -DCMAKE_BUILD_TYPE=Release build of test_hoverselect_tpf10.cpp and
+are absent at the default build type: pre-existing, not introduced by the
+export. CHANGELOG.md shipped current through 2026-12-13. NOTE: commits after
+this block (incl. tROSTERREADOUT) are again unpushed; next push is a
+fast-forward of 16f5fda.
 
 LANDED tFLEETROW-BITE 2026-12-13 (THE VENDOR'S PER-ROW FLEET CLIP BAND IS
 CLOSED BY CODE READING — THE LAST RIG-ONLY WITNESS IS NO LONGER OWED).
@@ -775,121 +819,3 @@ live path. The one named residue stays open: the per-row y-shift 47+106i is
 still INFERRED for rows > 0 (row 1 is next, port-side; the vendor's own second
 row needs the R1 dosbox rig).
 
-
-LANDED tFLEETROW-2-CLIP 2026-12-12 (THE FLEET ROW'S SHIP ART IS CLIPPED TO
-ITS 596x106 BAND; THE t434b "MYSTERY" DEST STRUCT WAS THE CLIP RECT — THE
-USER'S OWN SCREENSHOTS OF THE ORIGINAL CONFIRMED IT INDEPENDENTLY; OQ-PLNSCR
-RESIDUE R1b CLOSED AT MEASUREMENT + PORTED).
-docs/re/_wip_tFLEETROW2.md F1/F2/F3; scripts/tFLEETROW2_clipbite.py,
-scripts/tFLEETROW2CLIP_mutate.sh (5/5 CAUGHT), pins
-rewrite/tests/test_fleetrowclip_tfleetrow2clip.cpp x4; suite 926/0.
-THE LAW. The t434b live-stop dump MEM_ARTSSHIPS#1_002E8974.BIN (24 bytes,
-re-read verbatim this iteration: [pixptr 0x28a4f8, 8, 47, 603, 152, 625]) is
-FUN_0005caac's CLIP RECT, not dimensions: the prologue (5caac.c:33-49) reads
-[1]/[2] as x0/y0 (clamped >=0) and [3]/[4] as x1/y1 (clamped to the surface
-dims; the empty-intersection return -2 is a RECT test), and the row walk
-stops at clipY1 (5caac.c:105) -> INCLUSIVE bounds: band 8..603 x 47..152 =
-596 x 106 px, height == the t253-measured row pitch kFleetRowPitch EXACTLY,
-so row bands tile with no seam; row i clips to y [47+106i,152+106i] (the
-per-row shift is INFERRED from pitch == inclusive height; the one live
-witness is row 0 — named residue, not a port defect). SECOND INDEPENDENT
-WITNESS (the user's own screenshots of the ORIGINAL game, day-1254 save,
-scratchpad/tFLEETROW-{Large,Enormous}-Shot-B/C.png, measured
-work/r1/fleetrow_verdict.py): Large + Enormous hulls sit FLUSH at guest
-x 8.2 with a straight vertical cut down the full art height (a silhouette
-narrows; a constant edge is a clip signature), zero art px left of the frame
-inner edge (calibrated 7.5 from the pale band end / scale 1.4625 vs
-windows.txt FLEETWND X0 7), class-1 rows start 31..45 unclipped. Two routes,
-agree to a pixel. BITE TABLE (scripts/tFLEETROW2_clipbite.py, all 21 smship
-libs, composed origin = anchor 73 + record L): x-clipped at 8 in class 0:0/21,
-1:3/21, 2:9/21, 3:20/21 libs (race 19: class 2 at x=7, class 3 at x=-4 — the
-tFLEETROW-1 prediction); y-clipped at 47 in 0/1/2/5 of 21 (worst tops y 41).
-THE PORT FIX: ui.cpp fleet draw site wraps the row blit in
-SDL_RenderSetClipRect(fleetRowArtClip(row)) — fleetlist.h kFleetArtClip
-X0/X1/Y0/Y1 = 8/603/47/152 + fleetRowArtClip(row) (SDL rect (x,y,w,h) with
-inclusive extent: 596x106) — origin math UNCHANGED (anchor 73 + record L/T;
-clamping/shifting the origin is the fix shape F2 forbids, mutation M5 pins it
-dead). SDL software-renderer clip semantics verified INCLUSIVE by a scratch
-probe first (clip {8,20,40,10} paints x 8..47 y 20..29) — the vendor walk and
-SDL agree, so the port clip is the vendor band verbatim.
-THE PIXEL TEST (first in the suite): SDL_CreateSoftwareRenderer over a
-640x480 surface, smship19 class 3 blitted at the composed origin x=-4 through
-the row clip -> zero ink x<8 across the band, ink AT x=8 (the user's flush
-cut), nothing above y47/below y152, right edge <=140; plus a NON-VACUITY
-check that the class-3 record really carries ink in the source columns that
-land at x<8 (decode-twice written mask, same law as blitShape). LESSON BANKED
-(F3d): the first P3 read its expected band BACK FROM fleetRowArtClip and
-mutant M1 (widen the helper to the full window) SURVIVED; the pixel test only
-bites when the expected bounds are absolute literals the helper cannot move.
-Second lesson: source pins must FORWARD-search (M4 survived an `npos > clip`
-rfind comparison when the set-call was deleted — npos compares greater).
-LEDGER: OQ-PLNSCR residue R1b CLOSED (the "resolve by capture" instruction
-was satisfied WITHOUT a rig — the banked struct + prologue + user screenshots
-were already in hand). The t407 witness-rebuild goal survives as
-tFLEETROW-2-WITNESS (next action) — the live port-side confirmation + the
-player-build click path, not the law.
-
-LANDED tFLEETROW-1 2026-12-12 (THE FLEET-WINDOW ROW ART INDEX IS THE HULL
-CLASS, AND ITS ORIGIN IS ANCHOR + THE RECORD'S OWN SIGNED BBOX — THE
-"drawer NOT LOCATED" PREMISE WAS STALE, THE REAL DEFECT WAS BIGGER THAN THE
-CONSTANT; OQ-PLNSCR RESIDUE R1 CLOSED AT MEASUREMENT + PORTED).
-docs/re/_wip_tFLEETROW1.md F0-F7; scripts/tFLEETROW1_dims.py /
-tFLEETROW1_rows.py / tFLEETROW1_row3.py / tFLEETROW1_mutate.sh.
-F0 THE PREMISE WAS WRONG AND THE WORK WAS HALF-DONE ALREADY: t434/t434b
-(2026-11-20) had ALREADY located and LIVE-WITNESSED the fleet-row painter
-(fn 0x50d12, identity pinned by static #143's only arg-0x8f site at 0x50dc5;
-blit stop 0x50d49, run dbg-t434b2-a1) — the STATE.md residue text was written
-off t434 F5's misreading that t434b F4 had already corrected in the same
-document. Re-read of 0x50d39..0x50d49 settles it: `push 0x32 (y) / mov
-edx,[esi+0xa7] / push 0x41 (x) / sar edx,0x18 / push edx (RECORD INDEX) / push
-payload / push struct / call 0x5caac` — THE PUSHED RECORD INDEX IS
-BYTE3([rec+0xa7]) == THE HULL CLASS, i.e. the same quantity tORBIT-CELL-C C1
-measured as +0xaa on 21626/21626 live records. The 0x41 is the X ORIGIN (the
-cdecl first-pushed is the LAST param; 5caac.c:58 indexes the payload direction
-table with param_3, it is not a record count). So the fixed kFleetArtRecord=1
-was wrong on exactly the human's 6072 class-2/3 records of 11815, as R1 said.
-THE LIB IS THE VIEWER'S OWN RACE LIB FOR EVERY ROW (slot global WORD
-ds:0x895c2 carries NO owner index — the fleet window is a per-race list,
-census fn 0x40ec0 takes the race byte; payload byte-identical to smship19.shp,
-t434b F6), so UNLIKE the orbital arm 0x3c936 WORD[ds:0x6fd60+2*OWNER]
-(tSYS2-SHIPART) there is no owner keying here. All 21 smship libs hold EXACTLY
-4 records (scripts/tFLEETROW1_dims.py), so the class domain 0..3 IS the record
-domain.
-F2 THE DEFECT THE CONSTANT FRAMING HID: 0x5caac composes the origin as
-arg + dest_struct + THE RECORD'S OWN SIGNED BBOX CORNER (5caac.c:58-64, live
-struct[+4]=8 / struct[+8]=47 from the t434b stop), so t434b's banked constants
-kFleetArtX=27 / kFleetArtDy=19 were the CLASS-1 composition folded shut
-(65+8-46, 50+47-26). The per-record L/T differ by class in EVERY lib (all 21:
-L -25..-78, T -6..-55 over the 84 records), so even a per-class record index
-drawn at 27/19 would still have put classes 0/2/3 at the class-1 corner.
-Composed origins for race 19: class0 (46, rowTop+28), class1 (27,+19),
-class2 (7,+4), class3 (-4,+3).
-WITNESS (scripts/tFLEETROW1_rows.py, work/screens/t253/fleet_open_game.png
-640x480 native, art column x8..157, row band clipped rowTop+14..+70): ALL FOUR
-ROWS measure ink x27..121 (95 px) at y rowTop+19..+60 (42 px) with IDENTICAL
-counts 2414/2414/2414/2414 — the class-1 record's bbox-diff extent (96x42, one
-transparent edge column) at the class-1 composed origin. THIS ALSO CLOSES
-t434b's honest SIZE RESIDUAL: its "record dims 49x15 != ink 95x42" was the
-(R,B) HALF of the signed bbox quad read as a u16 pair; the dims law is the
-bbox DIFF (R-L+1, B-T+1) which the port's shp.cpp:176-179 already implements.
-An UNCLIPPED row-3 band reads 150x87 only because the window footer ink
-(y472..475, x8..157) falls inside the 106-px row band (tFLEETROW1_row3.py
-separates them). All four witnessed rows are CLASS 1, so no banked screenshot
-witnesses class-2/3 art — that origin is COMPOSED from the cited law +
-measured L/T, not witnessed (residue R1b).
-PORT: fleetlist.h kFleetArtRecord (fixed 1) REPLACED by
-fleetRowArtRecord(hullClass) clamp 0..3, and the origin constants become the
-ANCHOR pair kFleetArtAnchorX=73 / kFleetArtAnchorDy=45 with the per-record
-L/T added at the draw site (ui.cpp fleet rows); kFleetArtX/kFleetArtDy remain
-as the derived class-1 witness (anchor + rec1 L/T == 27 / rowTop+19) so the
-t434b pin keeps its teeth. Draw site guards rowRec < lib.count() (record() is
-unchecked; a refused lib load holds zero records).
-TESTS: rewrite/tests/test_fleetrowart_tfleetrow1.cpp x3 (index law incl. the
-clamp; the anchor+L/T composition checked AGAINST THE VENDOR LIBS incl. the
-class-1 witness 27/19 and the class-3 x=-4; a source pin on the draw site).
-SUITE 922/0 (was 919/0). MUTATION scripts/tFLEETROW1_mutate.sh 5/5 CAUGHT,
-md5 restore verified: M1 constant-1 (8 checks), M2 clamp dropped (2), M3 folded
-class-1 origin (2), M4 anchor x back to raw 0x41 (4), M5 anchor dy back to raw
-0x32 (4).
-INCIDENT (banked, NOT fixed): scripts/t407_fleetlist_witness.sh has been DEAD
-since tHUMANBUILD-1 — see the NEXT row.
