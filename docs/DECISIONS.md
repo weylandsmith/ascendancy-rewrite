@@ -1571,3 +1571,23 @@ mode 600). Do NOT paste the token into this file or any repo file — this file
 is committed. Once the file is replaced, the next loop iteration (or you)
 runs the one recorded command with a freshly-read lease sha and the push
 lands; nothing else about the export needs redoing unless local main moves.
+
+## D46 — COLONIZATION IS A PLAYER COMMAND (USER, 2026-12-14, verbatim)
+
+> the only way to initiate colonization of a planet is to click on a ship in
+> orbit around the planet that has an available colonizer module, and click
+> "colonize".
+
+RULING: binding. Commit d665f08f (t631-SHIPORDER) auto-claimed unowned stars
+on arrival of any colonizer-carrying ordered ship — RULES VIOLATION, must be
+corrected. Vendor corroboration: static.txt id 58 "Create Colony" is a ship
+command button (57-64 command block); gizhelp.txt:1398 "The Colonizer is
+deployed from orbit and can be used only once" (deliberate, single-use);
+help.txt:3032 `help colonize` is the after-the-fact Colony Report popup, not
+the trigger. The 0x41cf9 transport-arrival trio is the settlement RESOLVER
+(AI transports settle on arrival; that is what it proves), not the human
+trigger. The port lacks the whole ship-popup command branch
+(planetwin.cpp popupButtonIds: cellItem==0x17 pushes no buttons). Full
+evidence + fix shape: docs/re/_wip_t631COLONIZE.md. Colonizer must be
+CONSUMED on use. Pins P1/P2 in test_shiporder_t631.cpp pin the wrong law and
+must be rewritten with the fix.
