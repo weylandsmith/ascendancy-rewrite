@@ -828,5 +828,23 @@ fi
 # near the top, so the build-dependent smokes below see a real binary on a
 # fresh clone's FIRST gate run. MS is computed there.
 
+# (D46, 2026-12-14) INPUT-SURFACE COMPLETENESS. The colonize defect shipped
+# because a RESOLVER (0x41cf9: the settlement code an AI transport runs) was
+# ported as if it were a TRIGGER, and the player's actual trigger -- the
+# Create Colony button, static string id 58 -- was declared, labelled, and
+# emitted by nothing. Mutation-tested pins passed. This check makes that class
+# countable: vendor window records with no port accounting, and UI-command
+# constants that are declared+labelled but never emitted. Baseline in
+# docs/re/input_surface_baseline.json (seed 2026-12-14 at 4 dead affordances:
+# kPbCreateColony/kPbInvade/kPbLeaveOrbit/kPbRefit, the ship-command buttons
+# t631-COLONIZE must implement). RATCHET: when a dead affordance is
+# implemented, re-run with --bump so the number only goes DOWN.
+if ! /usr/bin/python3 "$ROOT/scripts/input_surface_audit.py" >/tmp/gate_input_surface.log 2>&1; then
+  cat /tmp/gate_input_surface.log
+  err "input-surface audit regressed: a new UI command was declared without an emission site, or a vendor input edge lost its accounting (docs/re/_wip_t631COLONIZE.md)"
+else
+  echo "[gate] input-surface: $(grep -E 'UNACCOUNTED|DEAD AFFORDANCES' /tmp/gate_input_surface.log | tr '\n' ' ')"
+fi
+
 if [ "$fail" = 0 ]; then echo "[gate] ALL CHECKS PASS (milestone=$MS)"; fi
 exit $fail

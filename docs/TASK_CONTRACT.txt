@@ -126,3 +126,33 @@ path, and tasks sized by PROBE COUNT (~<=35 tool calls) hit it. If you feel
 context pressure before the task is done, run the FINISH SEQUENCE on the
 partial results instead of digging further: a committed partial beats an
 uncommitted masterwork.
+
+## EVIDENCE-ROLE LAW (D46, 2026-12-14) — a cited address has a ROLE, and a
+## resolver alone never licenses a trigger.
+Every disassembly address cited as justification for a PORT BEHAVIOUR must be
+tagged with the role it plays in the vendor's flow:
+  TRIGGER      the input edge: window message handler, button msg id, keypress
+  PREDICATE    the gate that decides whether the action is allowed/shown
+  RESOLVER     the state mutation that carries the action out
+  PRESENTATION draw/paint only
+THE RULE: a state mutation may be ported ONLY where a TRIGGER -> PREDICATE
+chain terminates in it. Citing a RESOLVER proves what happens WHEN an action
+occurs; it NEVER proves the action happens automatically. If the TRIGGER is
+unknown, write "TRIGGER: UNKNOWN" in the law doc and treat the behaviour as
+BLOCKED — do not fill the seam with the resolver's own semantics.
+WHY: commit d665f08f ported the settlement resolver (0x41cf9 owner store,
+0x41d5e pop:=2, 0x41d7b Colony Base picker) as if arrival were the trigger,
+so colonizer-carrying ships colonized with no player input. The player's real
+trigger is the Create Colony button (static string id 58). The disassembly was
+correct; the ROLE assignment was wrong, and mutation-tested pins passed
+because mutation testing proves the code does what its author intended, not
+that the author was right.
+GATE: scripts/input_surface_audit.py (in gate.sh) counts DEAD AFFORDANCES —
+UI-command constants declared and labelled but emitted by no code path — and
+vendor window records with no port accounting. Ratchet: when you implement one,
+re-run with --bump so the number only goes DOWN.
+FLOW MAPS: for each interactive surface, the porting unit is the flow, not the
+address: input event -> handler fn @addr -> predicate chain -> effect fn ->
+presentation, one row per player action, every cell an address or explicitly
+UNKNOWN. Cite the flow-map row id in the port commit. Surfaces with the least
+map are where the bugs cluster (shipbuilder: t631-SHIPBUILD2).
