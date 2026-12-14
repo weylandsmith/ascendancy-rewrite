@@ -6135,7 +6135,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     const std::string nm = ascend::ui::designReadout(
                         raceName, orb.designName,
                         statusDays(cost, acc, ind));
-                    txt.draw(ren, dp.x + 8, dp.y + 6, nm, false, kText);
+                    // DRAW POSITION tSTYLEBLOCK (docs/re/_wip_tSTYLEBLOCK.md):
+                    // the vendor draws this line into the TOP-LEFT status
+                    // panel box {x0=7,y0=7,x1=0x130,y1=0x66} — the 5-dword
+                    // draw struct written at 0x4eb0c..0x4eb1c (handle
+                    // 0x484f8, esi=7, 0x130, 0x66) and copied to 0x7d3aa at
+                    // 0x4ec7a. FUN_0002fb38 ARGS at 0x4ec56..0x4ec7f: pushed
+                    // FLAGS = 2 (the tPOPUPLAYOUT CENTRE family: x = x0 +
+                    // (x1-x0-w)/2), ink = 0x13 + 4*T18[race] computed
+                    // 0x4ec35..0x4ec5e (race-0 census T18=0 -> pal 0x13),
+                    // point arg ebx=3, text = the sprintf'd readout. BIG
+                    // face. WITNESS
+                    // work/screens/t253/design2_defenses_game.png (640x480
+                    // native): ink x 85..226 CENTRE 155.5 == 7 + 297/2
+                    // EXACTLY (predicted left 84.5 vs measured 85, +-1px
+                    // rounding unresolved), ink rows 10..20 = 11 px =
+                    // bigfont height (fnt.md h=11) i.e. y = box y0 + 3, ink
+                    // (0,170,82) == game.pal[0x13] scaled. The
+                    // old dp.x+8/dp.y+6 small white line was the tSHIPYARD-6
+                    // placeholder ("anchor needs live RAM") — the anchor was
+                    // static all along: 0x6978 is a FIXUP SITE whose runtime
+                    // target is the orbiter state-name string pool, not a
+                    // style block.
+                    txt.draw(ren, 7 + (297 - txt.width(nm, true)) / 2, 10, nm,
+                             true, SDL_Color{0, 170, 81, 255});
                 }
                 // THE FIVE STAT BARS (tSHIPYARD-6b, paint 0x4ecf7..0x4ed78,
                 // docs/re/_wip_tSHIPYARD6b.md F3): bar i (WEAPONS, SHIELDS,

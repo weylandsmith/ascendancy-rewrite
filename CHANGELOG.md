@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-13
+- The ship design screen's readout line ("Chamachies \"Small\" (7 Days)") now
+  sits where the original puts it: centred in the top-left status strip at the
+  box (7,7)-(304,102), in the big font and the race-green colour, instead of
+  small white text pinned to the design panel's top-left corner. The old
+  position was a placeholder from an earlier pass whose "needs live RAM"
+  premise turned out to rest on reading the wrong memory address.
 - The ship design screen's readout now names your race first, exactly like the
   original: "Chamachies \"Small\" (7 Days)" instead of just `"Small" (7 Days)`.
   The race name comes from the original's own 21-race name table (the same
