@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-13 (tROSTERREADOUT): moved 2 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -124,6 +125,44 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tABILS1 2026-12-13 (THE ABILITY DIALOG'S BUTTON SPLIT IS A PAINT-TIME
+LAYOUT PASS, MEASURED END TO END AND PIXEL-CONFIRMED; THE PORT NOW SPLITS
+EQUAL COLUMNS AND A HIDDEN BUTTON TAKES NO COLUMN)
+The seam (OQ-RESEARCH residue S1): windows.txt gives ABILBUTTON0/1 the SAME
+rect 60,100-395,355 + SENDMESSAGE 50, so the TABLE cannot split the two faces;
+tMSGPARAM1 W8 concluded "must be PAINTER-side". HALF RIGHT — it is a CHILD-RECT
+property written AT PAINT TIME. THE SITE: layout pass 0x34a04 (loop
+0x34a7d..0x34b1d, equal-column idiv 0x34b02), sole caller image-wide 0x37cff =
+the FIRST call of ABILITYWIN's paint proc 0x37cf8 = class vtable +0xc at
+restored 0x88940 (u32 scan of work/ascend_restored.bin; the generic dialog
+vtable 0x888a4/0x888a8 pairs msg proc 0x33ff8 with this same paint proc, so
+ABILITYWIN paint CHAINS into generic dialog paint). THE CHAIN (W9): each help
+`button` record becomes a child window (loader 0x3443a) armed with msg 14 at
+0x34489 -> generic msg proc arm 0x336b4 -> 0x30dbb `mov [child+0x35],-1` (the
+"no column yet" marker the layout filters at 0x34a95) -> 0x34a04 writes the
+child's X0/Y0/X1/Y1 (+8/+0xc/+0x10/+0x14, audio.md S6.9 field order) as an
+EQUAL COLUMN of band x [X0+8, X0+327] y [Y0+217, Y0+247] -> the click router
+0x30e0e hit-tests THOSE EXACT FIELDS and posts that record's own SENDMESSAGE
++0x45 / SENDPARAM1 +0x47. HIDING A CHILD (WM 0x56ca4 mode 2 -> 0x30d63 `mov
+[w+0x35],0`) DISARMS ITS SLOT: the survivor takes the WHOLE BAND — this
+CORRECTS tABIL-USE-2's "slot reserved, survivor does not slide". BPOS/BL/BR
+loader positioning is REFUTED for this dialog (help.txt uses BPOS zero times).
+PIXEL-CONFIRMED on both user witnesses (scripts/tABILS1_pixlaw.py; sx/ox fit
+from the dialog's own frame lines so label centres are PURE predictions):
+READY label centres measure guest 147.0 / 309.1 vs predicted equal-column
+147.5 / 307.0 (-0.52 / +2.07 px); CHARGING (child[0] hidden) measures 228.3 vs
+the whole-band prediction 227.5 (+0.80) — refuting the reserved-slot reading by
+~80 image px and the port's old text-width left-packing by ~50. PORT: ability
+law.h abilityButtonBandX0/X1/Y0/Y1 + equal-column splitter (hidden children
+consume no column), ui.cpp draw loop uses the same band; pins updated in
+test_abilitygate_tabiluse.cpp + test_abilityfire_tres23.cpp; MUTATION 2/2
+CAUGHT (scripts/tABILS1_mutate.py: M1 band inset +1, M2 reserved-slot
+regression), suite 926/0 zero warnings. CHANGELOG line added 2026-12-13.
+LAW docs/re/_wip_tABILS1.md W1..W10. NEXT: tEVENTBTN (does the EVENTWIN notice
+modal lay its buttons by this same band — the port hits static rects on the
+SAME 60,100-395,355 window, and one-button notices would sit ~100 px off).
 
 LANDED tMSGPARAM1 2026-12-13 (THE WINDOW LIBRARY'S MSG->PARAM1 FORWARDING
 SITE IS MEASURED END TO END, AND THE RECORD FIELD MAP IT IMPLIES CORRECTS A

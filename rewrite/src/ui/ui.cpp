@@ -4310,7 +4310,31 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 lr.y1 - lr.y0 + 1};
                     SDL_SetRenderDrawColor(ren, 8, 12, 20, 235);
                     SDL_RenderFillRect(ren, &lb);
-                    SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
+                    // t631-POPUPFRAME (user note Planet-6 "framing missing"):
+                    // the vendor TYPE-10 paint slot 0x32950 (class table imm
+                    // 0x5c70, live-read from PLANLIST record +0xa7 in
+                    // save-bank 41/55.sav) fills the rect with byte[win+0xc5]
+                    // then draws the FOUR RECT EDGE LINES with
+                    // byte[win+0xc4] via the clipped line fn 0x5bf71 (calls
+                    // at 0x3299a/0x329b5/0x329d2/0x329ef, docs/re/
+                    // _wip_t631POPUPFRAME.md W8b) — a real drawn frame at the
+                    // windows.txt rect 120,120..520,420, NOT a plain stroke.
+                    // Witness t631-ship-project-selection-rewrite-vs-original.
+                    // png (left half, scale 1.284375 px/guest): LIGHT line
+                    // (116,102,88) ON the rect edge and a DARK shadow line
+                    // (67,58,49) one px OUTSIDE on all four sides (cols img
+                    // 154/155 -> guest 120/121, 667 -> 519; rows img 153/154
+                    // -> 119/120, 537/538 -> 419/420). The line colour byte
+                    // byte[win+0xc4]=0x31 measures (36,56,60) in game.pal but
+                    // the witness reads tan — the planet screen runs a
+                    // different palette bank (NAMED RESIDUE W9; the tan is
+                    // the measured truth, the index law is cited).
+                    SDL_SetRenderDrawColor(ren, 67, 58, 49, 255);  // shadow
+                    const SDL_Rect shadowLb{lr.x0 - 1, lr.y0 - 1,
+                                            lr.x1 - lr.x0 + 3,
+                                            lr.y1 - lr.y0 + 3};
+                    SDL_RenderDrawRect(ren, &shadowLb);
+                    SDL_SetRenderDrawColor(ren, 116, 102, 88, 255);  // edge
                     SDL_RenderDrawRect(ren, &lb);
                     const auto opts = projectOptionsFor(
                         camp, planetStar,
@@ -6308,10 +6332,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 SDL_Rect win{kAbilityWin.x0, kAbilityWin.y0,
                              kAbilityWin.x1 - kAbilityWin.x0 + 1,
                              kAbilityWin.y1 - kAbilityWin.y0 + 1};
-                SDL_SetRenderDrawColor(ren, 8, 12, 24, 255);
+                // t631-POPUPFRAME (user note General-1): ABILITYWIN's paint
+                // slot 0x37cf8 (class table imm 0x5d84, live-read from the
+                // save record +0xa7) STARTS `call 0x34a04` — the SAME
+                // generic-dialog fill+frame leg as the notice dialog above
+                // (fill palette 0xf2, then help.shp k0 blit at the rect
+                // origin; composer 0x34148 via opener 0x33f40@0x37b5e). The
+                // two EXTRA race-art blits 0x37d04..0x37d65 are the
+                // t631-POPUPART-kin art row, NOT the frame — out of scope.
+                SDL_SetRenderDrawColor(ren, 12, 32, 48, 255);  // palette 0xf2
                 SDL_RenderFillRect(ren, &win);
-                SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
-                SDL_RenderDrawRect(ren, &win);
+                if (indPopupFrameLib.count() > 0)
+                    blitShape(ren, indPopupFrameLib, 0, kAbilityWin.x0,
+                              kAbilityWin.y0);
+                else {
+                    SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
+                    SDL_RenderDrawRect(ren, &win);
+                }
                 const SDL_Color grn{0, 230, 90, 255};
                 // tPOPUPLAYOUT-1 (D37 item 4): popup family = CENTRED at
                 // real ink width (FUN_0002fb38 flag bit1; the user's law
@@ -6539,11 +6576,29 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             // table row): docs/re/_wip_tEVENTBTN.md W10.
             const Rect nw = kHelpDialogWin;
             SDL_Rect fb{nw.x0, nw.y0, nw.x1 - nw.x0 + 1, nw.y1 - nw.y0 + 1};
+            // t631-POPUPFRAME (user note General-1 "framing around special
+            // ability and event popups missing"): the vendor generic-dialog
+            // paint slot 0x34a04 (EVENTWIN's slot 0x2b3b4 is a bare jmp to it;
+            // ABILITYWIN's 0x37cf8 CALLS it first) fills the window rect with
+            // palette 0xf2 (0x34a13 push 0xf2 / call 0x5e940) THEN blits the
+            // frame: word[win+0x18] != -1 -> lib = slot-table[lo] (identity
+            // for 37), rec = hiword[win+0x1c], 0x1fc34 join -> 0x5caac AT THE
+            // RECT ORIGIN (0x34a24..0x34a5b). The composer 0x34148 (opener
+            // 0x33f40 at 0x33fa1) writes [win+0x18]=word[ds:0x6fd8e]=37,
+            // [win+0x1e]=0 — ds:0x6fd8e==37=='data\help.shp' live-RAM
+            // (tPF5-A, re-verified this iteration in playcap saves 41/55.sav);
+            // help.shp rec0 is 335x255 = kHelpDialogWin minus one (tPF-2d D8
+            // parity). Palette 0xf2 == (12,32,48) game.pal — replaces the
+            // (8,12,20) placeholder fill. docs/re/_wip_t631POPUPFRAME.md W1-W9.
             SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
-            SDL_SetRenderDrawColor(ren, 8, 12, 20, 242);
+            SDL_SetRenderDrawColor(ren, 12, 32, 48, 255);  // palette 0xf2
             SDL_RenderFillRect(ren, &fb);
-            SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
-            SDL_RenderDrawRect(ren, &fb);
+            if (indPopupFrameLib.count() > 0)
+                blitShape(ren, indPopupFrameLib, 0, nw.x0, nw.y0);
+            else {
+                SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
+                SDL_RenderDrawRect(ren, &fb);
+            }
             const std::string& ntext = noticeQueue.front().text;
             // tPOPUPLAYOUT-1 (D37 item 4): the vendor draws the event body
             // through FUN_0002fb38 with JUSTIFY=CENTER (flag bit1 — the

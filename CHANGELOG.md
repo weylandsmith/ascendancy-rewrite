@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-14
+- Popups now wear their frames. The event/notice dialog and the special-ability
+  dialog draw the original's cyan panel frame (the help-panel shape blitted at
+  the dialog's runtime rect, exactly as the original's shared dialog painter
+  does), and the orbital project-selection list draws the original's thin
+  two-tone border at its exact panel rect instead of a plain outline. Before,
+  all three floated frameless.
 - Research no longer hands you planets. Finishing the tech that unlocks
   interstellar travel used to make your empire silently colonise unclaimed
   neighbouring systems on its own two turns later — the original never does

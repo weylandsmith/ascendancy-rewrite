@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-14T04:10
+updated: 2026-12-14T07:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,25 +237,23 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT t631-POPUPFRAME (USER-REPORTED DEFECT — user defects outrank the rest of
-the queue, and t631-FREEPLANET CLOSED 2026-12-14 same session; no capture
-needed to start): MISSING WINDOW FRAMES on popups — the special-ability
-dialog, event popups, and the orbital project-selection popup all draw
-FRAMELESS in the rewrite; the original draws the cyan beveled panel frame.
-Vendor record lead: work/r1/game/windows.txt per-window SHAPEFRAME field
-(e.g. PLBUILD at windows.txt:1604 SHAPEFRAME -1 — its frame comes from the
-PARENT chain; find which frame id the popups actually paint). The tEVENTBTN
-law is ALREADY BANKED and reusable here: the notice/ability dialogs' runtime
-rect is what opener 0x33f40 WRITES at 0x33fa6..0x33fef (X0 0x50 map-class /
-0x98 else, Y0 0x78, X1 X0+0x14f, Y1 Y0+0xff; kHelpDialogWin 80,120-415,375,
-docs/re/_wip_tEVENTBTN.md + _wip_tRIGASK.md W7 pixel-confirmed on both classes)
-— find the FRAME-DRAW leg (which shape-library record paints the bevel inside
-that rect; the help-dialog paint proc at/around the 0x33f40 family) and port
-the frame blit for the three frameless popups. Witness:
-work/r1/evidence/t631-ship-project-selection-rewrite-vs-original.png
-(original left = full cyan frame incl. scroll-arrow boxes; rewrite right =
-none). DONE = the three popups paint the vendor frame at the runtime rect,
-pixel-fit against the witness, pinned + mutation-verified.
+NEXT t631-SHIPORDER (USER-REPORTED DEFECT, top of the t631 batch — user
+defects outrank the rest of the queue, and t631-POPUPFRAME CLOSED 2026-12-14
+same-day so this row is now first; no capture needed to start): PLAYER
+SHIP-ORDER PATH MISSING: the port has NO UI path that moves a human ship
+(fleetlist.cpp is read-only rows; shipLeaveOrbit has zero UI callers), so
+since t631-FREEPLANET removed the illegal sim-side auto-launch the human can
+NEVER colonise — the vendor's human expansion is ORDER-DRIVEN (auto-order
+chooser 0x402c4 is AI/autoplay-only per 0x401b0/0x401be; human orders arrive
+via the window-message issuer ~0x415ca region, ships.md s11 QUEUE-TURN LAW
+slot words +0x15a/+0xab/+0xac). Derive the order-issue law (target select ->
+order queue -> march) from the issuer disasm + windows.txt FLEETWND records;
+the arrival-claim loop campaign.cpp expansionPhase already accepts player
+transports (pin player_arrival_claim_still_works_t631). User law source:
+General-4 "colonized only by visiting an empty planet with a ship equipped
+with a colonizer module". DONE = a human can select a ship, issue a move/
+colonise order to a target system, the ship marches over turns, and a
+coloniser claims an empty planet; pinned + mutation-verified.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -290,19 +288,6 @@ pixel-fit against the witness, pinned + mutation-verified.
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
-(t631-SHIPORDER, from t631-FREEPLANET F6) PLAYER SHIP-ORDER PATH MISSING:
-    the port has NO UI path that moves a human ship (fleetlist.cpp is
-    read-only rows; shipLeaveOrbit has zero UI callers), so since
-    t631-FREEPLANET removed the illegal sim-side auto-launch the human can
-    NEVER colonise — the vendor's human expansion is ORDER-DRIVEN (auto-order
-    chooser 0x402c4 is AI/autoplay-only per 0x401b0/0x401be; human orders
-    arrive via the window-message issuer ~0x415ca region, ships.md §11
-    QUEUE-TURN LAW slot words +0x15a/+0xab/+0xac). Derive the order-issue law
-    (target select -> order queue -> march) from the issuer disasm + windows
-    txt FLEETWND records; the arrival-claim loop campaign.cpp expansionPhase
-    already accepts player transports (pin player_arrival_claim_still_works_
-    t631). User law source: General-4 "colonized only by visiting an empty
-    planet with a ship equipped with a colonizer module".)
 (t631-POPUPART) PROJECT-COMPLETION POPUP CONTENT: rewrite shows text-only on
     starfield; original shows (a) system art strip at top, (b) PLANET sprite
     left, (c) the completed PROJECT's structure art right, (d) the line
@@ -474,6 +459,43 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-POPUPFRAME 2026-12-14 (POPUPS NOW WEAR THEIR FRAMES — the vendor
+frame-draw law for the three frameless popups DERIVED FROM BYTES and ported):
+generic dialog paint slot 0x34a04 (EVENTWIN paint 0x2b3b4 = bare jmp 0x34a04;
+ABILITYWIN 0x37cf8 calls it first) = FILL rect(win+4) palette 0xf2 (0x34a13
+call 0x5e940) THEN frame blit gated word[win+0x18] != -1: lib = word[0x6fd44
++ 2*lo] (slot-37 remap is the IDENTITY: 0x6fd44+2*37 == 0x6fd8e == 37 ==
+data\\help.shp, saves-verified), rec = hiword[win+0x1c] (composer 0x34148 sets
+[+0x18]=37/[+0x1e]=0 before the rect write), 0x1fc34 join -> 0x5caac blit AT
+the window origin offset (0,0). So EVENT/ABILITY/HELP dialogs all frame with
+help.shp k0 (335x255 = the 80,120..415,375 runtime rect minus 1, tPF5-A
+parity) — the tEVENTBTN witness frame lines 80.5/408.5 x 120.5/369.5 ARE
+this blit's edges. THE PROJECT-POPUP CLASS IS DIFFERENT: PLANLIST is the
+TYPE-10 listbox class (paint slot 0x32950, class table imm 0x5c70 read live
+from save +0xa7) which draws NO shape — fill byte[win+0xc5] then FOUR 1-px
+EDGE LINES colour byte[win+0xc4] fn 0x5bf71 at the rect edges; witness
+measured: 2-tone bevel at EXACTLY windows.txt PLANLIST rect 120,120..520,420
+(light (116,102,88) on-edge, dark (67,58,49) one px outside); byte 0x31 ->
+game.pal (36,56,60) does NOT reproduce the tan (palette-bank residue NAMED,
+port paints the measured witness colours). PORT (ui.cpp x3): notice dialog +
+ability modal now fill 0xf2=(12,32,48) + blitShape(indPopupFrameLib,0) at the
+runtime rect (fill-before-frame vendor order); project popup's invented
+(150,130,110) stroke REPLACED by the measured 2-tone bevel at
+kProjectListRect. Pins tests/test_popupframe_t631.cpp x3, MUTATION 3/3
+CAUGHT, suite 933->936/0, gate green. SHAPEFRAME -1 on these windows means
+"frame from the SLOT, not the file" (tPF5-A A7 re-confirmed); listbox.shp has
+NO frame-sized record (4 recs 24x24/14x14) so PLANLIST SHAPEFRAME 7 is not a
+paint-path shape index — TYPE-10 draws no shape at all. Law banked docs/re/
+_wip_t631POPUPFRAME.md W1..W10. RESIDUES named: 0x31->tan palette-bank
+mapping; PLANLIST interior shows planet through (vendor 0xf2 fill overpainted
+by per-frame planet redraw; port keeps dim fill); ability race-art blits
+0x37d04..0x37d65 out of scope (t631-POPUPART kin).
 
 LANDED t631FREEPLANET 2026-12-14 (RESEARCH NO LONGER HANDS THE PLAYER FREE
 PLANETS — THE VENDOR'S HUMAN-SHIP HOLD GATE 0x401b0/0x401be IS THE LAW; THE
@@ -867,40 +889,3 @@ non-map-screen X0=152 branch is unwitnessed because [0x7e582] has 28 readers
 and ZERO writers inside 0x14bb0..0x82bb0. Both are named in the queue as
 one-sitting rig asks. docs/re/_wip_tEVENTBTN.md W1..W12 holds the full chain.
 
-
-LANDED tABILS1 2026-12-13 (THE ABILITY DIALOG'S BUTTON SPLIT IS A PAINT-TIME
-LAYOUT PASS, MEASURED END TO END AND PIXEL-CONFIRMED; THE PORT NOW SPLITS
-EQUAL COLUMNS AND A HIDDEN BUTTON TAKES NO COLUMN)
-The seam (OQ-RESEARCH residue S1): windows.txt gives ABILBUTTON0/1 the SAME
-rect 60,100-395,355 + SENDMESSAGE 50, so the TABLE cannot split the two faces;
-tMSGPARAM1 W8 concluded "must be PAINTER-side". HALF RIGHT — it is a CHILD-RECT
-property written AT PAINT TIME. THE SITE: layout pass 0x34a04 (loop
-0x34a7d..0x34b1d, equal-column idiv 0x34b02), sole caller image-wide 0x37cff =
-the FIRST call of ABILITYWIN's paint proc 0x37cf8 = class vtable +0xc at
-restored 0x88940 (u32 scan of work/ascend_restored.bin; the generic dialog
-vtable 0x888a4/0x888a8 pairs msg proc 0x33ff8 with this same paint proc, so
-ABILITYWIN paint CHAINS into generic dialog paint). THE CHAIN (W9): each help
-`button` record becomes a child window (loader 0x3443a) armed with msg 14 at
-0x34489 -> generic msg proc arm 0x336b4 -> 0x30dbb `mov [child+0x35],-1` (the
-"no column yet" marker the layout filters at 0x34a95) -> 0x34a04 writes the
-child's X0/Y0/X1/Y1 (+8/+0xc/+0x10/+0x14, audio.md S6.9 field order) as an
-EQUAL COLUMN of band x [X0+8, X0+327] y [Y0+217, Y0+247] -> the click router
-0x30e0e hit-tests THOSE EXACT FIELDS and posts that record's own SENDMESSAGE
-+0x45 / SENDPARAM1 +0x47. HIDING A CHILD (WM 0x56ca4 mode 2 -> 0x30d63 `mov
-[w+0x35],0`) DISARMS ITS SLOT: the survivor takes the WHOLE BAND — this
-CORRECTS tABIL-USE-2's "slot reserved, survivor does not slide". BPOS/BL/BR
-loader positioning is REFUTED for this dialog (help.txt uses BPOS zero times).
-PIXEL-CONFIRMED on both user witnesses (scripts/tABILS1_pixlaw.py; sx/ox fit
-from the dialog's own frame lines so label centres are PURE predictions):
-READY label centres measure guest 147.0 / 309.1 vs predicted equal-column
-147.5 / 307.0 (-0.52 / +2.07 px); CHARGING (child[0] hidden) measures 228.3 vs
-the whole-band prediction 227.5 (+0.80) — refuting the reserved-slot reading by
-~80 image px and the port's old text-width left-packing by ~50. PORT: ability
-law.h abilityButtonBandX0/X1/Y0/Y1 + equal-column splitter (hidden children
-consume no column), ui.cpp draw loop uses the same band; pins updated in
-test_abilitygate_tabiluse.cpp + test_abilityfire_tres23.cpp; MUTATION 2/2
-CAUGHT (scripts/tABILS1_mutate.py: M1 band inset +1, M2 reserved-slot
-regression), suite 926/0 zero warnings. CHANGELOG line added 2026-12-13.
-LAW docs/re/_wip_tABILS1.md W1..W10. NEXT: tEVENTBTN (does the EVENTWIN notice
-modal lay its buttons by this same band — the port hits static rects on the
-SAME 60,100-395,355 window, and one-button notices would sit ~100 px off).
