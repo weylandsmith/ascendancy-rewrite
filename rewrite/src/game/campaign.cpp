@@ -2675,9 +2675,123 @@ void Campaign::researchPhase() {
     }
 }
 
+void Campaign::shipOrderMarchPhase() {
+    // t631-SHIPORDER MARCH PASS (advance() runs this BEFORE firstContactPhase
+    // so an arrival notifies the entered system the SAME turn — the vendor
+    // fires the notice at the march endpoint before combat resolution,
+    // FUN_0004a74c 0x4a8c2 / tFIRSTCONTACT ordering note).
+    // Ordered ships (orderTarget >= 0, set only by issueShipOrder — the
+    // human order path, the vendor's ONLY way a human ship moves per
+    // FUN_00040178's HOLD leg) walk ONE lane hop per turn toward the focus:
+    // the vendor's issuer re-issues one gradient hop per mover pass (S11
+    // one-hop law 0x41adf..0x41b60 + T4 round-robin "one sub-turn per day
+    // until the ship arrives", ships.md S16/S17). Arrival resolves in the
+    // SAME pass the final hop lands (the move-completion hook FUN_00049880
+    // fires when walk == d, ships.md T1):
+    //   UNOWNED + the ship carries a COLONIZER (design slot holds cidx 0x47;
+    //     the transport predicate — recalc 0x49b9b sets targetSlot +0x28 :=
+    //     -1 exactly for colonizer-carriers, and the colonise-target chooser
+    //     0x4105c is fed that carrier at 0x40228; the claim itself is the
+    //     transport-arrival branch 0x41cf9: pop := 2 0x41d5e, owner store
+    //     0x41d64, CB picker 0x41d7b — the same trio the aggregate claim
+    //     below applies) -> CLAIM, then LAND (kind 3, orbitStar set, the
+    //     landing law FUN_00039810: ring slot item-23, port analog = the
+    //     orbiters_ vector with orbitCell -1 = no build slot consumed).
+    //   UNOWNED without a colonizer -> LAND, NO CLAIM (the user's General-4
+    //     law; the vendor's landing gate FUN_00039810 requires the capture
+    //     check for non-transports and an unowned planet admits no capture).
+    //   OWNED (by anyone) -> LAND at the star (invasion of inhabited worlds
+    //     is the combat/capture check FUN_00039a00, OUT OF SCOPE here —
+    //     named residue; the port parks the ship in orbit, it does not
+    //     invent a resolution).
+    // NAMED RESIDUES: per-ship POWER budget (+0x88 multi-turn fuel) is not
+    // modelled (one hop per turn is the cadence ceiling, ships.md T4); the
+    // vendor's no-landing scatter (FUN_00049880 step 3, RNG jitter then
+    // vanish) has no port analog — landed ships stay in orbit visibly.
+    // ARRIVAL RESOLUTION deliberately lives in expansionPhase's claim loop,
+    // NOT here: the aggregate model's pinned shape (test_firstcontact_-
+    // alien_arrival_event08) is ship-at-target for one boundary ->
+    // firstContactPhase notifies -> expansionPhase claims. An ordered ship
+    // whose hop lands ON the focus simply stops moving (target ==
+    // orderTarget) and is claimed/landed/cleared by that same loop, so the
+    // arrival star notifies through the SAME contact path as an aggregate
+    // launch (vendor: contact fires at the march endpoint, FUN_0004a74c
+    // 0x4a8c2).
+    for (auto& sh : fleet_) {
+        if (sh.orderTarget < 0) continue;  // aggregate launch: claim loop
+        if (sh.target == sh.orderTarget) continue;  // arrived, pending claim
+        const int next = laneHopFrom(sh.target, sh.orderTarget, sh.owner);
+        if (next < 0) continue;  // path blocked (SA_BlockStarLanes this
+                                 // turn): the order stands, the ship holds
+                                 // position (vendor: no gradient -> no move)
+        sh.from = sh.target;
+        sh.target = next;
+    }
+}
+
 void Campaign::expansionPhase() {
     // Arrivals claim targets first (one lane per turn [inferred]).
+    // t631-SHIPORDER: HUMAN-ORDERED ships (orderTarget >= 0, set only by
+    // issueShipOrder) resolve HERE with the colonizer gate:
+    //   UNOWNED + shipCarriesColonizer (cidx 0x47 in the design ring — the
+    //     transport predicate: recalc 0x49b9b sets targetSlot +0x28 := -1
+    //     exactly for colonizer-carriers, shipsim.h kCidxColonizer; the
+    //     colonise-target chooser FUN_0x4105c is fed that carrier at
+    //     0x40228, _wip_tSYSSCR17) -> the transport-arrival trio 0x41cf9:
+    //     pop := 2 (0x41d5e) + owner store (0x41d64) + CB picker (0x41d7b),
+    //     the same trio the aggregate branch below applies. User law
+    //     General-4: "colonized only by visiting an empty planet with a
+    //     ship that is equipped with a colonizer module".
+    //   UNOWNED without a colonizer -> LAND, NO CLAIM (the landing gate
+    //     FUN_00039810 requires the capture check FUN_00039a00 for
+    //     non-transports; an unowned planet admits no capture).
+    //   OWNED (by anyone) -> LAND at the star; invading an inhabited world
+    //     is the capture check FUN_00039a00, OUT OF SCOPE (named residue —
+    //     the port parks the ship in orbit, it invents no resolution).
+    // Landing = FUN_00039810's kind-3 store (+0x58 := 3, +0x59 := planet
+    // record, ring slot item-23): the port analog is orbiters_ with
+    // orbitStar set; orbitCell -1 — a landed transport takes a free ring
+    // SLOT, not a build cell (the port's orbitCell is the tORBIT-CELL build
+    // binding; named residue). Ordered ships never take the aggregate
+    // branch below: that loop is the AI auto-launch model, where the launch
+    // itself is the chooser FUN_0x4105c's product (colonizer implied by
+    // construction).
+    // NAMED RESIDUES: per-ship POWER budget (+0x88 multi-turn fuel) is not
+    // modelled (one hop per turn is the cadence ceiling, ships.md T4); the
+    // vendor's no-landing scatter (FUN_00049880 step 3, RNG jitter then
+    // vanish) has no port analog — landed ships stay in orbit visibly.
+    for (ShipInTransit& sh : fleet_) {
+        if (sh.orderTarget < 0 || sh.target != sh.orderTarget) continue;
+        const int t = sh.target;
+        if (t < 0 || t >= int(galaxy_.stars.size())) continue;
+        if (owner_[t] < 0 && shipCarriesColonizer(sh)) {
+            owner_[t] = sh.owner;
+            starLaneVis_[t] |= static_cast<char>(viewerMaskFor(sh.owner));
+            starSelVis_[t] |= static_cast<char>(viewerMaskFor(sh.owner));
+            seedColonyBaseColony(t);
+            events_.push_back({turn_, "owner " + std::to_string(sh.owner) +
+                                          " colonised " + galaxy_.stars[t].name});
+        }
+        // LAND (any arrival at the order focus parks in orbit; the vendor's
+        // FUN_00049880 completion lands or scatters — see the header block:
+        // no-scatter is the named residue).
+        sh.orbitStar = t;
+        sh.orbitCell = -1;
+        sh.orderTarget = -1;  // order consumed at the focus (the vendor's
+                              // cancel-at-destination 0x41a0b..0x41a4a)
+    }
+    // Drop LANDED ordered ships out of the transit vector into orbiters_
+    // (the kind 4 -> 3 move, +0x58 store law tSHIP-ORBIT W1).
+    for (auto it = fleet_.begin(); it != fleet_.end();) {
+        if (it->orbitStar >= 0) {
+            orbiters_.push_back(*it);
+            it = fleet_.erase(it);
+        } else {
+            ++it;
+        }
+    }
     for (const ShipInTransit& sh : fleet_) {
+        if (sh.orderTarget >= 0) continue;  // ordered ships resolved above
         if (owner_[sh.target] < 0) {
             owner_[sh.target] = sh.owner;
             // CLAIM-VISIBILITY PAIR [documented default, t192 law extended]:
@@ -2698,7 +2812,16 @@ void Campaign::expansionPhase() {
                                   galaxy_.stars[sh.target].name});
         }
     }
-    fleet_.clear();
+    // The aggregate model resolves a launch at the NEXT boundary regardless
+    // of hop distance (one-shot BFS), so UNORDERED ships clear here. t631-
+    // SHIPORDER: an ORDERED ship mid-march (orderTarget >= 0, not yet at the
+    // focus) SURVIVES — it walks one lane per turn instead of resolving in
+    // one boundary. Landed ordered ships already moved to orbiters_ above.
+    fleet_.erase(std::remove_if(fleet_.begin(), fleet_.end(),
+                                [](const ShipInTransit& s) {
+                                    return s.orderTarget < 0;
+                                }),
+                 fleet_.end());
     // Launch (docs/re/ships.md §5): precondition = the source star HAS a
     // Shipyard (vendor tutorial: it "makes building ships possible") and
     // the target is within the owner's researched drive range (§3). Hull
@@ -2867,6 +2990,98 @@ int Campaign::driveHopsFor(int owner) const {
     // 1 hop; self-caught while planning the end-capt reachability test).
     if (ability_[owner] == SpeciesAbility::FastLaneTravel) ++hops;
     return std::max(1, std::min(3, hops));
+}
+
+int Campaign::laneHops(int from, int to, int owner) const {
+    // t631-SHIPORDER BFS over the lane graph (port analog of the vendor's
+    // planet-to-planet LANE DISTANCE grid DAT_00045beb, ships.md S11: the
+    // issuer picks the neighbour whose grid distance is D0-1, i.e. exactly
+    // the BFS-gradient hop; SA_BlockStarLanes stars are impassable for
+    // non-owners, same filter the aggregate launch BFS applies).
+    const int n = static_cast<int>(galaxy_.stars.size());
+    if (from < 0 || from >= n || to < 0 || to >= n) return -1;
+    if (from == to) return 0;
+    std::vector<int> dist(size_t(n), -1);
+    std::vector<int> frontier{from};
+    dist[size_t(from)] = 0;
+    for (int d = 1; d <= n; ++d) {
+        std::vector<int> next;
+        for (int s : frontier)
+            for (int nb : galaxy_.neighbours(s)) {
+                if (nb < 0 || nb >= n || dist[size_t(nb)] >= 0) continue;
+                if (!lanePassable(owner, nb)) continue;
+                dist[size_t(nb)] = d;
+                next.push_back(nb);
+            }
+        if (dist[size_t(to)] >= 0) return dist[size_t(to)];
+        frontier.swap(next);
+        if (frontier.empty()) break;
+    }
+    return -1;  // no lane path (the vendor's failed gradient scan asserts;
+                // the port REFUSES the order instead — labelled divergence)
+}
+
+int Campaign::laneHopFrom(int from, int to, int owner) const {
+    // The issuer's one-hop payload: among passable neighbours of `from`, the
+    // one whose remaining distance to `to` is EXACTLY one less (the vendor's
+    // strict-gradient test MAT[A][N] == D0-1, 0x41b03). Ties break on the
+    // neighbour iteration order (galaxy order — the vendor scans the target's
+    // lane list; tie-break is an UNMEASURED seam, labelled).
+    const int d0 = laneHops(from, to, owner);
+    if (d0 <= 0) return -1;  // already there / unreachable
+    for (int nb : galaxy_.neighbours(from))
+        if (lanePassable(owner, nb) && laneHops(nb, to, owner) == d0 - 1)
+            return nb;
+    return -1;
+}
+
+int Campaign::issueShipOrder(int owner, int fleetIdx, int orbiterIdx,
+                             int targetStar) {
+    // t631-SHIPORDER (user defect General-4; docs/re/_wip_t631SHIPORDER.md).
+    // THE VENDOR LAW this implements (all previously cited, no new vendor
+    // measurement): human ships move ONLY on issued orders (FUN_00040178
+    // 0x401ae/0x401b0 forces the local player's idle ships to HOLD, the
+    // auto chooser 0x402c4 is AI/autoplay-only); the issuer FUN_00041260
+    // case-1 (0x41adf..0x41b60) issues ONE LANE HOP toward the focus and
+    // RE-ISSUES each pass until the cancel-at-destination branch
+    // (0x41a0b..0x41a4a) clears the order when +0x5e == focus; NO range
+    // reject exists on the issue path (S11 SCALE STATUS — drive Level never
+    // appears in an issue/completion distance compare); an orbiting ship
+    // FIRST leaves orbit (0x22127 kind 3->4, item-23 cell freed — already
+    // ported as shipLeaveOrbit); the CLAIM at an unowned arrival is the
+    // transport branch 0x41cf9 (pop:=2 0x41d5e, owner store 0x41d64, CB
+    // picker 0x41d7b) and the transport predicate is the CARRIED COLONIZER
+    // (recalc 0x49b9b sets targetSlot +0x28 := -1 iff a Colonizer cidx 0x47
+    // is in the gizmo ring, shipsim.h kCidxColonizer; the colonise-target
+    // chooser 0x4105c is fed that carrier at 0x40228, _wip_tSYSSCR17).
+    // Refusals (-1): unknown row, foreign owner (only the owner issues —
+    // HOLD law), bad target star, target == current star, no lane path.
+    const ShipInTransit* rec = fleetRowAt(fleetIdx, orbiterIdx);
+    if (!rec || rec->owner != owner) return -1;
+    const int n = static_cast<int>(galaxy_.stars.size());
+    if (targetStar < 0 || targetStar >= n) return -1;
+    const int cur = rec->orbitStar >= 0 ? rec->orbitStar : rec->target;
+    if (targetStar == cur) return -1;
+    if (laneHops(cur, targetStar, owner) < 0) return -1;
+    int idx;
+    if (orbiterIdx >= 0) {
+        // The cited leave-orbit law FIRST (kind 3 -> 4 + cell free), which
+        // appends the record to fleet_; the order then rides the new record.
+        if (!shipLeaveOrbit(size_t(orbiterIdx))) return -1;
+        idx = int(fleet_.size()) - 1;
+    } else {
+        idx = fleetIdx;  // in-transit re-target: the issuer just re-points
+                         // +0x5e (cancel-at-destination re-issue, 0x41a0b)
+    }
+    ShipInTransit& sh = fleet_[size_t(idx)];
+    sh.orderTarget = targetStar;
+    // NO issue-time hop: the vendor issuer queues the order and the per-turn
+    // mover walks ONE step per turn (T4 round-robin sweep, ships.md S17 —
+    // "one sub-turn per day until the ship arrives"). The march pass at the
+    // NEXT expansionPhase takes the first hop (and resolves arrival in the
+    // same pass when the hop lands on the focus), which keeps the port's
+    // cadence at exactly one lane per turn boundary.
+    return idx;
 }
 
 // OQ-026 receive-leg sweep. Cited shape (ships.md S23 L6): caller 0x55f6e
@@ -3763,6 +3978,11 @@ Victory Campaign::advance() {
     incomeAndGrow();
     buildPhase();
     researchPhase();
+    // t631-SHIPORDER: the human ship-order MARCH runs before the notice
+    // phase so an arrival this turn notifies the entered system THIS turn
+    // (vendor: contact fires at the march endpoint before combat,
+    // FUN_0004a74c 0x4a8c2 / tFIRSTCONTACT ordering note below).
+    shipOrderMarchPhase();
     // tFIRSTCONTACT: the vendor fires the notice at the lane-progress==endpoint
     // point DURING MARCH (FUN_0004a74c 0x4a8c2), i.e. before that turn's combat
     // resolution — an arriving ship notifies, then fights. So this runs BEFORE

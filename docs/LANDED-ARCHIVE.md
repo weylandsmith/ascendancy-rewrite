@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-13 (tROSTERREADOUT): moved 2 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -126,6 +127,76 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tEVENTBTN 2026-12-13 (THE EVENT-NOTICE AND ABILITY DIALOGS SHARE ONE
+PAINT-TIME BUTTON LAW, AND THE WINDOW RECT BOTH OF THEM USE IS ONE THE CODE
+WRITES AT OPEN TIME, NOT THE ONE windows.txt PRINTS)
+WHAT WAS ASKED: does the EVENTWIN notice dialog lay its buttons by the
+tABILS1 paint-time band law, and are the port's static windows.txt rects
+(EVENTBUTTON0 70,320-180,345 / EVENTBUTTON1 275,320-385,345) wrong?
+VERDICT: YES the band law, and YES the static rects are wrong, and a THIRD
+defect was found underneath both — the window RECT itself is a placeholder.
+(a) EVENTWIN's paint slot is a bare `jmp 0x34a04`, the same layout pass
+    tABILS1 measured for ABILITYWIN, reached via EVENTWIN's paint proc; the
+    help-block loader 0x34148 arms each `button` record's child with msg 14
+    (0x34489 -> 0x56ca4 -> 0x33ff8 -> 0x336b4 `cmp dx,0xe / jbe 0x30dbb`), and
+    the pass gives every ARMED child an EQUAL COLUMN of the band
+    (0x34aad..0x34b1d: cursor [win+8]+8, stop [win+8]+0x147, top [win+0xc]+0xd9,
+    bottom [win+0xc]+0xf7, split by the signed idiv at 0x34b02).
+(b) THE RECT IS WRITTEN, NOT READ: the generic help-dialog opener 0x33f40 —
+    which the EVENTWIN notifier 0x2ab04 calls at 0x2ab4f AND the ABILITYWIN
+    opener 0x37b14 calls at 0x37b5e — OVERWRITES [win+8/+0xc/+0x10/+0x14]
+    UNCONDITIONALLY at 0x33fa6..0x33fef from a switch on [0x7e582]>>16:
+    X0 = 0x50 for modes {0,1,7,8,0x10,0x14} else 0x98, Y0 = 0x78,
+    X1 = X0+0x14f, Y1 = Y0+0xff, i.e. the map-screen dialog is 80,120-415,375,
+    NOT the windows.txt row 60,100-395,355. Nothing rewrites those four fields
+    before either dialog paints (measured 0 writes in 0x37b5e..0x37cf8).
+(c) PIXEL PROOF on the scale-1.0 vendor EVENTWIN grab
+    work/r1/t298-run2-swallowed-popup/_raw_11_popup.png (content box img
+    80..719 x 100..579 = guest 640x480 1:1; scripts/tEVENTBTN_pixlaw.py +
+    tEVENTBTN_pixbar.py + tEVENTBTN_pixtext.py): frame lines at guest x
+    80.5/408.5 y 120.5/369.5 (runtime rect 0.5 px out, table row 20 px out);
+    button bar ONE continuous dark run guest x 87..407 on rows 337..367
+    (predicted band 88..407 / 337..367 — the static rects' predicted 95-px
+    gap at x 180..275 is ABSENT from the witness); label ink centroids 167.0
+    and 327.0 vs the predicted equal-half centres 167.5 / 327.0 (the static
+    rects predict 125 / 330, 42 px out on button 1); body-text left ink at
+    guest x 101 = win.x0+0xf (95) + the 6 px glyph inset, while the table row
+    would put the draw box at 75 and nothing measures left of 101.
+(d) WHY tABILS1 COULD NOT SEE THIS, stated as algebra so nobody re-derives it:
+    fitting a scaled witness's frame lines to an assumed X0=H gives
+    ox = fL - H*sx, so a feature at guest x lands at img ox + (H+x)*sx =
+    fL + x*sx — H CANCELS. The scaled witnesses can prove the SPLIT (and do:
+    predicted img 245.7/474.0 vs measured 245.0/477.0) and can NEVER prove the
+    ANCHOR. Only an absolute-scale grab can. An earlier draft of this finding
+    quoted 1.25/1.15 px deltas from a bad row detector; WITHDRAWN, the honest
+    numbers are the ones in (c). scripts/tEVENTBTN_pixabil.py is kept as the
+    demonstration of the trap, not as evidence.
+(e) THE ONE-BUTTON CASE the task asked for: one `button` record arms one child,
+    the idiv divisor is 1, so the OK takes the WHOLE band 88..407 (centre
+    247.5). The port's static OK rect centred at 330 — ~83 px right of where
+    the vendor draws it, and its hit rect was wrong the same way.
+PORTED (suite 926/0): layout.h gains kHelpDialogWin {80,120,415,375} +
+bandX0/X1/Y0/Y1(Rect) + buttonBandEdges(Rect,armed) (the idiv split, trunc
+toward 0) and noticeButtons(topic) now returns BAND COLUMNS (2-button 88..247 /
+247..407 at y 337..367; 1-button the whole 88..407); abilitylaw.h/.cpp move
+kAbilityWin to the runtime rect 80,120-415,375 and the band helpers delegate to
+layout.h so both dialogs share ONE law in ONE place; ui.cpp's notice hit rects
+now come from the SAME noticeButtons() call the painter uses (paint and hit can
+no longer disagree — the old code drew band columns and hit-tested the dead
+static rects) and the notice body anchor is window-relative `nw.y0 + 120`
+(was the hard-coded 220 = 100+120 off the dead row). Pins retargeted in
+test_speciesmenu_t409, test_researchnotice_tres21, test_abilityfire_tres23,
+test_abilitygate_tabiluse. CHANGELOG line added.
+STILL OPEN, HONESTLY: ABILITYWIN's own ANCHOR is code-verified only — no
+absolute-scale vendor grab of that modal exists (the 640x480 ability PNGs in
+work/r1 are OUR port's renders: work/r1/loop/ability-open.png and its
+t413_grading_page.py:95 copy t414-ability-full.png, which is why they read
+60,100-395,355 — the PORT's rect, not evidence about the vendor's), and the
+non-map-screen X0=152 branch is unwitnessed because [0x7e582] has 28 readers
+and ZERO writers inside 0x14bb0..0x82bb0. Both are named in the queue as
+one-sitting rig asks. docs/re/_wip_tEVENTBTN.md W1..W12 holds the full chain.
 
 LANDED tABILS1 2026-12-13 (THE ABILITY DIALOG'S BUTTON SPLIT IS A PAINT-TIME
 LAYOUT PASS, MEASURED END TO END AND PIXEL-CONFIRMED; THE PORT NOW SPLITS

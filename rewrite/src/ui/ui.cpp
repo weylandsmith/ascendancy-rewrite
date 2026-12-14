@@ -2414,7 +2414,54 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     std::printf("ui click map (%d,%d) -> %s\n", p.x, p.y,
                                 selected >= 0 ? camp.galaxy().stars[selected].name.c_str()
                                               : "none");
-                    if (selected >= 0) {
+                    // t631-SHIPORDER ORDER-ISSUE AFFORDANCE [LABELLED PORT
+                    // CHOICE — the vendor's click road is UNRECOVERED: the
+                    // BatModeWnd arming chain is unreachable by capture
+                    // (ships.md S49 t323 activation-pinned, S51 t332 all legs
+                    // zero, S53 t333 no global active-screen-state datum),
+                    // and help.txt fleetwin 1657 documents the fleet ROW click
+                    // as camera-only ("left-click on a ship's entry to go to
+                    // its current location"). With a fleet row SELECTED, a
+                    // map star click therefore ISSUES THE ORDER (campaign
+                    // issueShipOrder — every semantic behind it is cited:
+                    // leave-orbit 0x22127, one-hop re-issue 0x41adf..0x41b60,
+                    // colonizer-gated claim 0x41cf9/0x41d64) INSTEAD of
+                    // opening the system view; a REFUSED order (own star,
+                    // unreachable, stale row) falls through to the t410 ENTRY
+                    // LAW below, and with no selection that law is untouched.
+                    // Silent like every map click (t404; COSMOSWnd
+                    // SOUNDCHANNEL -1, t437).
+                    bool orderIssued = false;
+                    if (selected >= 0 && fleetSel >= 0) {
+                        const auto all = fleetRows(camp, ag::kPlayer);
+                        if (fleetSel < int(all.size())) {
+                            const auto key = all[size_t(fleetSel)];
+                            const int idx = camp.issueShipOrder(
+                                ag::kPlayer, key.fleetIndex, key.orbitIndex,
+                                selected);
+                            if (idx >= 0) {
+                                orderIssued = true;
+                                // The order rides the RECORD (the vendor's
+                                // re-issue reads +0x5e, not the selection);
+                                // the selection clears like the vendor's
+                                // focus drop at the issue (0x41a0b leg).
+                                fleetSel = -1;
+                                std::printf("ui ship order row %d -> %s\n",
+                                            key.fleetIndex >= 0 ? key.fleetIndex
+                                                                : key.orbitIndex,
+                                            camp.galaxy().stars[selected].name.c_str());
+                                std::fflush(stdout);
+                            } else {
+                                std::printf("ui ship order refused row %d -> %s\n",
+                                            fleetSel,
+                                            camp.galaxy().stars[selected].name.c_str());
+                                std::fflush(stdout);
+                            }
+                        } else {
+                            fleetSel = -1;  // stale row index (fleet changed)
+                        }
+                    }
+                    if (selected >= 0 && !orderIssued) {
                         // t410 ENTRY LAW: the star click opens the System
                         // Display (state 16) — t338 MEASURED SET-STATE fn
                         // 0x56e10 edx=0x10 on exactly this click (the Icarus
@@ -4705,8 +4752,24 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         }
                         loc = fleetOrbitLocation(pname);
                     } else {
-                        const auto& dest = camp.galaxy().stars[sh.target];
-                        loc = fleetLaneLocation(dest.name, 1);
+                        // t631-SHIPORDER: for an ORDERED ship the vendor's
+                        // #146 destination is the order FOCUS ([rec+0x5e],
+                        // the issuer's stored target — S11), not the interim
+                        // hop, and the ETA counts the remaining lane hops
+                        // (the vendor ETA = round(remaining/speed)+1
+                        // 0x50fd4; the port's speed model is one hop per
+                        // turn, so ETA = 1 + hops from the interim hop —
+                        // labelled derivation, the fleetlist.h ETA default
+                        // stands for unordered aggregate rows).
+                        const int focus = sh.orderTarget >= 0
+                                              ? sh.orderTarget : sh.target;
+                        const int eta = sh.orderTarget >= 0
+                                            ? 1 + camp.laneHops(sh.target,
+                                                                sh.orderTarget,
+                                                                sh.owner)
+                                            : 1;
+                        const auto& dest = camp.galaxy().stars[focus];
+                        loc = fleetLaneLocation(dest.name, std::max(1, eta));
                     }
                     // multi-line draw: split on '\n' (the renderer draws one
                     // line per call; the vendor string IS multi-line)

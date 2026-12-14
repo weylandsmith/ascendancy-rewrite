@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-14
+- Your ships now move on your orders. Select a ship in the fleet list and
+  click a star on the galaxy map: the ship leaves orbit and marches one
+  starlane per turn toward the target, showing its destination and remaining
+  hops in the fleet list. A ship carrying a Colonizer module settles an
+  unclaimed planet when it arrives; without one it just arrives and waits —
+  the original's rule that planets are colonized only by a visiting ship
+  equipped with a colonizer.
 - Popups now wear their frames. The event/notice dialog and the special-ability
   dialog draw the original's cyan panel frame (the help-panel shape blitted at
   the dialog's runtime rect, exactly as the original's shared dialog painter

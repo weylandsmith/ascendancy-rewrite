@@ -283,6 +283,20 @@ struct ShipInTransit {
     // (repaint 0x4ebe5: sprintf pool[0x281e] == `%s "%s"%s`, arg 2 == rec+0x34
     // at 0x4ebec/0x4ebf4). DEFAULT matches hullClass's default of 3.
     std::string designName = "Enormous";
+    // t631-SHIPORDER HUMAN ORDER TARGET (final destination star, -1 = no
+    // order). THE VENDOR ANALOG is the issued-order target [rec+0x5e] with
+    // order-state byte [rec+0x5d] != 0: the issuer FUN_00041260 case-1 arm
+    // (0x41adf..0x41b60, docs/re/ships.md S11) stores the lane NEIGHBOUR on
+    // the strict descending-distance gradient and RE-ISSUES one hop per turn
+    // until the cancel-at-destination branch 0x41a0b..0x41a4a clears +0x5d
+    // when +0x5e == focus. The port has no per-ship float position, so it
+    // stores the FOCUS (the final target) and re-derives the one-hop step
+    // each turn — the same observable behaviour (one lane per turn, stop at
+    // the focus). NO RANGE REJECT: S11 SCALE STATUS measured that drive
+    // Level NEVER appears in a distance compare on the issue/completion
+    // paths (range gates the AI auto-chooser FUN_0x4105c only), so an order
+    // to any reachable star is legal regardless of drive tech.
+    int orderTarget = -1;
 };
 
 struct CampaignEvent {
@@ -734,6 +748,19 @@ public:
     // (--dbg-res), zero semantic delta when off.
     void setDbgRes(bool on) { dbgRes_ = on; }
     int driveHopsFor(int owner) const;  // docs/re/ships.md §3 (launch range)
+    // t631-SHIPORDER: shortest LANE-PATH hop count between two stars over
+    // the lane graph (the port analog of the vendor lane-distance grid
+    // DAT_00045beb — S11 measured it as the planet-to-planet LANE DISTANCE
+    // grid, so a BFS hop IS the strict-gradient hop 0x41b03 selects).
+    // SA_BlockStarLanes stars stay impassable for non-owners (the same
+    // filter the aggregate launch BFS applies). -1 = no lane path (the
+    // issuer's failed gradient scan hits the vendor assert FUN_0002a428;
+    // the port REFUSES the order instead — labelled divergence).
+    int laneHops(int from, int to, int owner) const;
+    // The NEXT hop on a shortest lane path (the issuer's one-hop payload,
+    // FUN_00041260 0x41adf..0x41b60: the neighbour whose grid distance is
+    // D0-1). -1 when already there or unreachable.
+    int laneHopFrom(int from, int to, int owner) const;
     int techsOwned(int owner) const;
     double resources(int owner) const;
 
@@ -762,6 +789,68 @@ public:
     // star (its `from`) becomes its system, exactly like the vendor's
     // [parent+0xa]>>16 star derivation. Returns false if index invalid.
     bool shipLeaveOrbit(size_t idx);
+    // t631-SHIPORDER HUMAN ORDER PATH (user defect General-4: "Planets are
+    // colonized only by visiting an empty planet with a ship that is
+    // equipped with a colonizer module"). THE VENDOR LAW: the human's ships
+    // move ONLY on issued orders (FUN_00040178 0x401ae..0x401c8 forces the
+    // local player's idle ships to HOLD — the auto chooser 0x402c4 is
+    // AI/autoplay-only, autoplay flag ds:0x10ba4 == 0 in 317/317 saves),
+    // the issuer resolves the target through the lane-distance gradient and
+    // issues ONE HOP per pass, re-issued until arrival (FUN_00041260 case 1
+    // 0x41adf..0x41b60, cancel-at-destination 0x41a0b..0x41a4a; docs/re/
+    // ships.md S11), and the CLAIM is a transport-arrival branch: pop:=2 +
+    // owner store 0x41d5e/0x41d64 + CB picker 0x41d7b (_wip_tSYSSCR17) —
+    // gated on the ship being a TRANSPORT carrying the Colonizer gizmo
+    // (cidx 0x47 == gizmos.txt row 71 "Colonizer", shipsim.h
+    // kCidxColonizer 0x49b9b recalc leg). NO RANGE REJECT (S11 SCALE
+    // STATUS: drive Level never appears in an issue/completion distance
+    // compare). The UI ROAD to this call is the vendor's UNRECOVERED piece
+    // (S49 t323 / S51 t332: the BatModeWnd arming road is unreachable by
+    // capture; help fleetwin's row click is camera-only) — the port's
+    // affordance (fleet-row select + map star click) is a labelled PORT
+    // CHOICE; every semantic behind it is cited law.
+    // row is a fleetRows() KEY pair {fleetIdx, orbiterIdx} (t407 row space;
+    // exactly one leg non-negative): an orbiter FIRST leaves orbit through
+    // the cited leave-orbit law (0x22127 kind 3->4), then joins the transit
+    // vector with orderTarget = the final star (the vendor stores the hop;
+    // the port re-derives it per turn — same observable cadence, one lane
+    // per turn). Refusals (-1): bad row, foreign owner (only the LOCAL
+    // player issues — vendor HOLD law), out-of-range target, target ==
+    // current star, no lane-graph path. Returns the ship's NEW fleet index
+    // on success.
+    int issueShipOrder(int owner, int fleetIdx, int orbiterIdx, int targetStar);
+    // Resolve a fleetRows() key pair to the live record.
+    const ShipInTransit* fleetRowAt(int fleetIdx, int orbiterIdx) const {
+        if (fleetIdx >= 0)
+            return fleetIdx < int(fleet_.size()) ? &fleet_[size_t(fleetIdx)]
+                                                 : nullptr;
+        if (orbiterIdx >= 0)
+            return orbiterIdx < int(orbiters_.size())
+                       ? &orbiters_[size_t(orbiterIdx)]
+                       : nullptr;
+        return nullptr;
+    }
+    // True iff the record at a fleetRows() key carries gizmo id `gizmoId` in
+    // a design slot (the Colonizer test for the colonise-arrival gate).
+    bool shipHasGizmoAt(int fleetIdx, int orbiterIdx, int gizmoId) const {
+        const ShipInTransit* s = fleetRowAt(fleetIdx, orbiterIdx);
+        if (!s) return false;
+        for (uint8_t slot : s->designSlots)
+            if (int(slot) == gizmoId) return true;
+        return false;
+    }
+    // The TRANSPORT predicate for the colonise-arrival claim: a CARRIED
+    // Colonizer gizmo (cidx 0x47 == gizmos.txt row 71 "Colonizer"; recalc
+    // 0x49b9b sets targetSlot +0x28 := -1 exactly for colonizer-carriers —
+    // shipsim.h kCidxColonizer — and the colonise-target chooser FUN_0x4105c
+    // is fed that carrier at 0x40228, _wip_tSYSSCR17). User law General-4:
+    // "colonized only by visiting an empty planet with a ship that is
+    // equipped with a colonizer module".
+    static bool shipCarriesColonizer(const ShipInTransit& s) {
+        for (uint8_t slot : s.designSlots)
+            if (int(slot) == 0x47 /* kCidxColonizer */) return true;
+        return false;
+    }
     // tSHIPYARD-2 (D44 ship builder, docs/re/_wip_tSHIPYARD2.md F6): the
     // vendor's HULL button mutates the DESIGN RECORD's hull class
     // (byte 3 of [design+0xa7], the same field hullClass mirrors) via the
@@ -1433,6 +1522,12 @@ private:
     void buildPhase();
     void researchPhase();
     void expansionPhase();
+    // t631-SHIPORDER: one march step per turn for every ORDERED ship
+    // (orderTarget >= 0): one lane hop toward the focus per turn boundary
+    // (the vendor's re-issue-per-pass law, ships.md S11 one-hop + S16 T4
+    // "one sub-turn per day until the ship arrives"). Runs BEFORE
+    // firstContactPhase so an arrival notifies the same turn.
+    void shipOrderMarchPhase();
     void combatPhase();
     void abilityPhase();
     // t284 CONTROLLED-SYSTEMS producer (see scoreStars() above): the

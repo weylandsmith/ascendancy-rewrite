@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-14T07:30
+updated: 2026-12-14T09:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,23 +237,24 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPORDER (USER-REPORTED DEFECT, top of the t631 batch — user
-defects outrank the rest of the queue, and t631-POPUPFRAME CLOSED 2026-12-14
-same-day so this row is now first; no capture needed to start): PLAYER
-SHIP-ORDER PATH MISSING: the port has NO UI path that moves a human ship
-(fleetlist.cpp is read-only rows; shipLeaveOrbit has zero UI callers), so
-since t631-FREEPLANET removed the illegal sim-side auto-launch the human can
-NEVER colonise — the vendor's human expansion is ORDER-DRIVEN (auto-order
-chooser 0x402c4 is AI/autoplay-only per 0x401b0/0x401be; human orders arrive
-via the window-message issuer ~0x415ca region, ships.md s11 QUEUE-TURN LAW
-slot words +0x15a/+0xab/+0xac). Derive the order-issue law (target select ->
-order queue -> march) from the issuer disasm + windows.txt FLEETWND records;
-the arrival-claim loop campaign.cpp expansionPhase already accepts player
-transports (pin player_arrival_claim_still_works_t631). User law source:
-General-4 "colonized only by visiting an empty planet with a ship equipped
-with a colonizer module". DONE = a human can select a ship, issue a move/
-colonise order to a target system, the ship marches over turns, and a
-coloniser claims an empty planet; pinned + mutation-verified.
+NEXT t631-POPUPART (USER-REPORTED DEFECT, first uncleared row of the t631
+batch — user defects outrank the rest of the queue; t631-SHIPORDER and
+t631-POPUPFRAME CLOSED 2026-12-14, see LANDED blocks below; no capture needed
+to start): PROJECT-COMPLETION POPUP CONTENT: the rewrite shows text-only on
+starfield; the original shows (a) system art strip at top, (b) PLANET sprite
+left, (c) the completed PROJECT's structure art right, (d) the line "[planet]
+has [n] free population for additional projects." — vendor string exists:
+work/r1/game/help.txt:2557 and :2858/:2879
+`@@%s has %d free population for additional projects.` Witness:
+work/r1/evidence/t631-project-completion-popup-rewrite-vs-original.png (right
+side = rewrite, text-only, wrong background). Draw-law leads: the popup frame
+law is CLOSED (t631-POPUPFRAME LANDED 2026-12-14 — generic dialog paint slot
+0x34a04, help-panel frame); the EVENTWIN paint path 0x2b3b4 and the event
+record's art fields are the derivation target; project art = planitem.shp
+record-index == item id law (tSYS2-DETAIL-2, 0x15484/0x154b4), planet sprite =
+planets.shp rec 5*terrain+size centred (tSYS2-DETAIL). DONE = the completion
+popup draws planet sprite + project art + the free-population line, pinned
+against the witness screenshot.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -288,14 +289,6 @@ coloniser claims an empty planet; pinned + mutation-verified.
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
-(t631-POPUPART) PROJECT-COMPLETION POPUP CONTENT: rewrite shows text-only on
-    starfield; original shows (a) system art strip at top, (b) PLANET sprite
-    left, (c) the completed PROJECT's structure art right, (d) the line
-    "[planet] has [n] free population for additional projects." — vendor
-    string exists: work/r1/game/help.txt:2557 and :2858/:2879
-    `@@%s has %d free population for additional projects.` Witness:
-    t631-project-completion-popup-rewrite-vs-original.png (right side =
-    rewrite, text-only, wrong background).
 (t631-POPUPTEXT) EVENT POPUP SPEAKER NAME: research event says "player
     Science Report: ..." — the vendor template's first %s is the SPECIES name:
     work/r1/game/help.txt:2517 `%s Science Report: Our researchers have
@@ -464,6 +457,62 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPORDER 2026-12-14 (HUMAN SHIPS NOW MOVE ON ORDERS — the port
+had NO path that moved a human ship since t631-FREEPLANET removed the illegal
+auto-launch; colonisation was impossible for the player. PORTED (docs/re/
+_wip_t631SHIPORDER.md L1..L9 law set from ships.md S11/S16 + the vendor order
+record [rec+0x5d]/[rec+0x5e]): ShipInTransit.orderTarget (final focus, -1 =
+no order); Campaign::issueShipOrder(owner, fleetIdx, orbiterIdx, targetStar)
+keyed on the fleetRows() pair — refusals for unknown row / foreign owner /
+bad star / target==current / no lane path (labelled divergence: the vendor
+asserts on unreachable, the port refuses); an orbiter FIRST leaves orbit via
+the cited cell-keyed shipLeaveOrbit (0x22127 kind 3->4 + 0x49de0 free) then
+joins the transit vector; NO range reject at issue (S11 scale status).
+Campaign::laneHops/laneHopFrom(from,to,owner): BFS hop-count / strict-gradient
+next-hop over the lane graph, SA_BlockStarLanes-filtered (port analog of the
+DAT_00045beb grid + 0x41b03 gradient test). Campaign::shipOrderMarchPhase in
+advance() between researchPhase and firstContactPhase: ONE lane hop per turn
+toward the focus (S11 one-hop cadence + S16 T4 one-sub-turn-per-day);
+arrival waits one boundary at the focus exactly like the aggregate model's
+pinned shape, so firstContactPhase notifies the entered system the same turn
+(vendor contact-at-endpoint FUN_0004a74c 0x4a8c2). expansionPhase gained the
+ORDERED-ARRIVAL BLOCK ahead of the aggregate claim loop: unowned arrival +
+shipCarriesColonizer (gizmo cidx 0x47 in designSlots — measured from
+extracted/ascend00/gizmos.txt: records 76, Colonizer cidx 71=0x47, Invasion
+Module 73=0x49) claims via the 0x41cf9 trio (owner store 0x41d64 +
+seedColonyBaseColony 0x41d5e/0x41d7b) and LANDS into orbiters_; unowned
+WITHOUT colonizer lands and claims NOTHING (user General-4 negative law);
+owned lands without capture (FUN_00039a00 invasion out of scope, named
+residue). The aggregate loop's fleet_.clear() became erase-if-unordered so
+mid-march ordered ships survive the turn (M3 mutation: restoring clear()
+fails P3). UI: fleet-row select + map star click issues the order (LABELLED
+PORT CHOICE — the vendor click road is unreachable-by-capture, ships.md
+S49/S51/S53; refusal falls through to the t410 system-view entry law); the
+fleet-row LOCATION column shows the order FOCUS + ETA for ordered rows.
+PINS test_shiporder_t631.cpp x6 (P1 colonizer marches+claims+lands; P2 no
+colonizer lands-no-claim; P3 exactly one lane per turn; P4 refusals move
+nothing; P5 orbiter order frees its build cell — also breaks the existing
+orbitcell pin when the leg is cut; P6 aggregate AI leg untouched, no
+aggregate ship ever carries an orderTarget); MUTATION-VERIFIED 4/4, md5
+e83578c664650775073b0b0a16932125 restored identical after each (M1 gate
+removed->P2 fails, M2 jump-to-focus->P3 fails, M3 mid-march clear->P3 fails,
+M4 cell-free disabled->P5+orbitcell fail; a 5th crude mutation segfaulted —
+crash-catch noted, not counted). SUITE 942/0 (933 baseline + 3 popupframe +
+6 new). FIXTURE LAW LEARNED: Campaign construction assigns HOME STARS via
+pickHomeStars (seed 4243 n=5 owners 0/-1/1/2/-1) — a march-target fixture
+must force its target unowned AFTER construction or the claim correctly
+refuses. NAMED RESIDUES (row stays open): vendor click road unrecovered
+(port affordance is labelled); per-ship power budget (+0x88) unmodelled —
+one hop/turn is the cadence ceiling, no fuel exhaustion; invasion of
+inhabited worlds out of scope; vendor no-landing scatter RNG jitter has no
+port analog; fleet-row ETA "1+remaining hops" is a labelled derivation
+(vendor 0x50fd4 needs per-ship pos/speed the port lacks).
 
 LANDED t631-POPUPFRAME 2026-12-14 (POPUPS NOW WEAR THEIR FRAMES — the vendor
 frame-draw law for the three frameless popups DERIVED FROM BYTES and ported):
@@ -819,73 +868,3 @@ kept as index-prev-20261212.html) asking ONLY live questions: D40 save
 writer, D39 cadence KEEP/SOFTEN, D3 loop lifetime, OQ-019/OQ-016
 disposition, Playtest-8 nudge. Ledger: the OQ-RESEARCH [0x7e582] named seam
 CLOSED AT MEASUREMENT (witnesses a+b); docs/re/_wip_tRIGASK.md W0..W9.
-
-LANDED tEVENTBTN 2026-12-13 (THE EVENT-NOTICE AND ABILITY DIALOGS SHARE ONE
-PAINT-TIME BUTTON LAW, AND THE WINDOW RECT BOTH OF THEM USE IS ONE THE CODE
-WRITES AT OPEN TIME, NOT THE ONE windows.txt PRINTS)
-WHAT WAS ASKED: does the EVENTWIN notice dialog lay its buttons by the
-tABILS1 paint-time band law, and are the port's static windows.txt rects
-(EVENTBUTTON0 70,320-180,345 / EVENTBUTTON1 275,320-385,345) wrong?
-VERDICT: YES the band law, and YES the static rects are wrong, and a THIRD
-defect was found underneath both — the window RECT itself is a placeholder.
-(a) EVENTWIN's paint slot is a bare `jmp 0x34a04`, the same layout pass
-    tABILS1 measured for ABILITYWIN, reached via EVENTWIN's paint proc; the
-    help-block loader 0x34148 arms each `button` record's child with msg 14
-    (0x34489 -> 0x56ca4 -> 0x33ff8 -> 0x336b4 `cmp dx,0xe / jbe 0x30dbb`), and
-    the pass gives every ARMED child an EQUAL COLUMN of the band
-    (0x34aad..0x34b1d: cursor [win+8]+8, stop [win+8]+0x147, top [win+0xc]+0xd9,
-    bottom [win+0xc]+0xf7, split by the signed idiv at 0x34b02).
-(b) THE RECT IS WRITTEN, NOT READ: the generic help-dialog opener 0x33f40 —
-    which the EVENTWIN notifier 0x2ab04 calls at 0x2ab4f AND the ABILITYWIN
-    opener 0x37b14 calls at 0x37b5e — OVERWRITES [win+8/+0xc/+0x10/+0x14]
-    UNCONDITIONALLY at 0x33fa6..0x33fef from a switch on [0x7e582]>>16:
-    X0 = 0x50 for modes {0,1,7,8,0x10,0x14} else 0x98, Y0 = 0x78,
-    X1 = X0+0x14f, Y1 = Y0+0xff, i.e. the map-screen dialog is 80,120-415,375,
-    NOT the windows.txt row 60,100-395,355. Nothing rewrites those four fields
-    before either dialog paints (measured 0 writes in 0x37b5e..0x37cf8).
-(c) PIXEL PROOF on the scale-1.0 vendor EVENTWIN grab
-    work/r1/t298-run2-swallowed-popup/_raw_11_popup.png (content box img
-    80..719 x 100..579 = guest 640x480 1:1; scripts/tEVENTBTN_pixlaw.py +
-    tEVENTBTN_pixbar.py + tEVENTBTN_pixtext.py): frame lines at guest x
-    80.5/408.5 y 120.5/369.5 (runtime rect 0.5 px out, table row 20 px out);
-    button bar ONE continuous dark run guest x 87..407 on rows 337..367
-    (predicted band 88..407 / 337..367 — the static rects' predicted 95-px
-    gap at x 180..275 is ABSENT from the witness); label ink centroids 167.0
-    and 327.0 vs the predicted equal-half centres 167.5 / 327.0 (the static
-    rects predict 125 / 330, 42 px out on button 1); body-text left ink at
-    guest x 101 = win.x0+0xf (95) + the 6 px glyph inset, while the table row
-    would put the draw box at 75 and nothing measures left of 101.
-(d) WHY tABILS1 COULD NOT SEE THIS, stated as algebra so nobody re-derives it:
-    fitting a scaled witness's frame lines to an assumed X0=H gives
-    ox = fL - H*sx, so a feature at guest x lands at img ox + (H+x)*sx =
-    fL + x*sx — H CANCELS. The scaled witnesses can prove the SPLIT (and do:
-    predicted img 245.7/474.0 vs measured 245.0/477.0) and can NEVER prove the
-    ANCHOR. Only an absolute-scale grab can. An earlier draft of this finding
-    quoted 1.25/1.15 px deltas from a bad row detector; WITHDRAWN, the honest
-    numbers are the ones in (c). scripts/tEVENTBTN_pixabil.py is kept as the
-    demonstration of the trap, not as evidence.
-(e) THE ONE-BUTTON CASE the task asked for: one `button` record arms one child,
-    the idiv divisor is 1, so the OK takes the WHOLE band 88..407 (centre
-    247.5). The port's static OK rect centred at 330 — ~83 px right of where
-    the vendor draws it, and its hit rect was wrong the same way.
-PORTED (suite 926/0): layout.h gains kHelpDialogWin {80,120,415,375} +
-bandX0/X1/Y0/Y1(Rect) + buttonBandEdges(Rect,armed) (the idiv split, trunc
-toward 0) and noticeButtons(topic) now returns BAND COLUMNS (2-button 88..247 /
-247..407 at y 337..367; 1-button the whole 88..407); abilitylaw.h/.cpp move
-kAbilityWin to the runtime rect 80,120-415,375 and the band helpers delegate to
-layout.h so both dialogs share ONE law in ONE place; ui.cpp's notice hit rects
-now come from the SAME noticeButtons() call the painter uses (paint and hit can
-no longer disagree — the old code drew band columns and hit-tested the dead
-static rects) and the notice body anchor is window-relative `nw.y0 + 120`
-(was the hard-coded 220 = 100+120 off the dead row). Pins retargeted in
-test_speciesmenu_t409, test_researchnotice_tres21, test_abilityfire_tres23,
-test_abilitygate_tabiluse. CHANGELOG line added.
-STILL OPEN, HONESTLY: ABILITYWIN's own ANCHOR is code-verified only — no
-absolute-scale vendor grab of that modal exists (the 640x480 ability PNGs in
-work/r1 are OUR port's renders: work/r1/loop/ability-open.png and its
-t413_grading_page.py:95 copy t414-ability-full.png, which is why they read
-60,100-395,355 — the PORT's rect, not evidence about the vendor's), and the
-non-map-screen X0=152 branch is unwitnessed because [0x7e582] has 28 readers
-and ZERO writers inside 0x14bb0..0x82bb0. Both are named in the queue as
-one-sitting rig asks. docs/re/_wip_tEVENTBTN.md W1..W12 holds the full chain.
-

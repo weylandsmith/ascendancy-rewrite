@@ -124,6 +124,7 @@ add_executable(run_tests
   tests/test_peace_start_txt1.cpp
   tests/test_capture_law_tD34.cpp
   tests/test_freeplanet_t631.cpp
+  tests/test_shiporder_t631.cpp
   tests/test_firstcontact_tFIRSTCONTACT.cpp
   tests/test_ailaunch_tAIl.cpp
   tests/test_secondstructure_tbl1.cpp
