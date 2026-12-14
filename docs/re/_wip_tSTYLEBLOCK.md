@@ -245,3 +245,21 @@ address. Candidates to re-check under P0+0x82bb0+imm: tSHIPYARD-6 F6(b) (done,
 this file), and any OQ row closed or kept open on a zero-reading of a
 `mov reg,<small-imm>` DAT site. Grep candidates: `mov \w+,0x[0-7][0-9a-f]{4}`
 DAT sites cited in docs/re/*.md.
+
+VERDICT (tFIXUPAUDIT 2026-12-13, docs/re/_wip_tFIXUPAUDIT.md F0-F6): audit run
+over all 71 zero-claim hits; verdict table in F6 there. Headline: the t316
+"registry zero in 685/685" and t339 "window records not in the save image at
+all" negatives were ARTIFACTS (guest-linear-as-member and raw-zip reads) and
+are REVOKED in REFUTED-ROUTES (R-tFIXUPAUDIT); the t205/t437/tSYSSCR9i/t402/
+tPF8/tRES21 zero-claims were read with the correct base or by content
+anchoring and STAND. CORRECTION TO THIS FILE (F6 above): F6 read the fixed-up
+value 0x248978 AS a member offset; the correct member is guest+0x88 =
+0x248a00, which reads ZERO — the state-name pool sits at obj1+~0x68f0 (member
+0x248978), 8 bytes-slot below the block. "The block is the orbiter state-name
+pool" is REFUTED; the block reads zero at the correct address, so
+tSHIPYARD-6 F6(b)'s original observation survives (by wrong addressing), and
+residue F7(c) re-opens on its original terms. The shipped readout anchor
+(F7/F7b: static box literals + pixel witness) is UNAFFECTED. GENERAL LAW
+(added to REFUTED-ROUTES R-tFIXUPAUDIT): member(static X)=B+0x82bb0+X;
+member(pointer-from-memory)=value+0x88; .sav is a zip — zipfile.read("Memory")
+always.

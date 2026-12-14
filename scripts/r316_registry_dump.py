@@ -3,6 +3,13 @@
 
 """t316: dump the window registry at obj 0x7a35c (payload off) from a save.
 
+*** DEPRECATED 2026-12-13 (tFIXUPAUDIT, docs/re/_wip_tFIXUPAUDIT.md F3,
+REFUTED-ROUTES R-tFIXUPAUDIT): WRONG ADDRESSING. `REG = B + 0x7a35c` reads
+DOS-low memory (member = B + 0x82bb0 + X is the law; the 0x82bb0 obj1 base is
+missing here), so every zero this script prints is an artifact. Use
+scripts/tFIXUPAUDIT_registry.py (correct base; registry populated 789/789,
+slot 95 = FLEETWND). Kept for provenance only. ***
+
 Laws (binding, docs/re/_wip_t316.md S1 + t313/t315):
 - fn 0x56ca4 indexes [obj + edx*12 + 4] -> WINDOW magic rec; entry valid iff
   [e+4]!=0; count at [obj+0x3000] (fn 0x56d1c loop bound, max 0x400);

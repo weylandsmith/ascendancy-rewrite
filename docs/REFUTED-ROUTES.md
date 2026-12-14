@@ -2076,3 +2076,51 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## STATIC immediate measured DOS low memory, not the variable — re-check such
 ## rows under P0 + obj-base + imm before citing them.
 ## docs/re/_wip_tSTYLEBLOCK.md F1-F9.
+
+## R-tFIXUPAUDIT (2026-12-13) — AMENDS t316 clause (1) and t339 clause (3);
+## both were ADDRESSING ARTIFACTS, measured with scripts that never read
+## memory correctly. Full evidence docs/re/_wip_tFIXUPAUDIT.md F0-F6.
+##
+## CALIBRATION (F0, scripts/tFIXUPAUDIT_calib.py, positive controls turn/
+## race/stars on save-bank-20261213 41+58, unanimous base vote):
+##   member(static obj1 offset X) = B + 0x82bb0 + X            [the r1_slot.OFF law]
+##   member(pointer value read FROM memory) = value + 0x88     [t308 law, re-derived]
+##   a .sav is a ZIP: read zipfile.read("Memory"); raw-file byte search sees
+##   compressed noise (magic-rec count in raw file = 0, in member = 126).
+##
+## (1) t316 clause (1) "THE WINDOW REGISTRY CAN BE WITNESSED FROM A SAVE IS
+## DEAD / registry rebuilt in-session, not persisted" — REVISED: the registry
+## IS persisted and readable. At the correct base (B+0x82bb0+0x7a35c) it holds
+## count=124, 123 valid named entries in 789/789 saves, slot 95 = FLEETWND in
+## 789/789, mode4226 in {0x12,0x10012,0x110012,0x100012} (high word >= 0, so
+## fn 0x56ca4's bail test never fires). The 685/685 zeros came from reading a
+## GUEST-LINEAR value as a member offset (0x88 low, into zeroed BSS) —
+## scripts/r316_registry_dump.py (B+0x7a35c) and r316_registry_probe.py
+## (mem[0x2bc35c]). DO NOT re-run r316_registry_dump/probe; use
+## scripts/tFIXUPAUDIT_registry.py. The LIVE-LEG requirement for the 0x1c01
+## DELIVERY witness stands for its own reasons (t297-A: DAT_43508/43504 move
+## without input); only the "saves are blind to the registry" premise dies.
+## (2) t339 clause (3) "window records are NOT in the save image AT ALL" —
+## REVISED: r339_rec_census.py opened the .sav with open() instead of
+## zipfile; the Memory member holds 126 magic recs + all family names in 20/20
+## of the exact cited saves (t299-leg-20261105-112859). Window FIELDS
+## ([w+0x63], slot-ids, class ptrs) ARE save-readable at member = guest+0x88.
+## (3) WHAT SURVIVES: t315's gate byte 0x600058 == 0 in every save (zero under
+## both spellings, 120/120); the registry slot-id law ([w+0x63]=95, rec+0x41);
+## everything measured via r1_slot.OFF, magic+NAME anchoring, or signature-
+## self-verifying reads (the t205, t437, tSYSSCR9i, t402, tPF8, tRES21 zero-
+## claims are class-A/content-anchored — audit table F6).
+## (4) t315's gate-chain DERIVATION is flagged: FLEETWND rec+0xab = 0xfe7ac0 in
+## 398/769 frozen saves — but 0xfe7ac0 is the guest address of registry slot
+## 96's record (STATSHIPLST), so "[0xfe7ac0+0xc7]=0x600000 = the FLEETWND gate
+## record" reads STATSHIPLST's body, not a FLEETWND instance. Re-derive the
+## gate's owner from fn 0x51cc4's disasm before spending a live leg on
+## watchpoint 0x600058.
+## (5) tSTYLEBLOCK F6's "the fixed-up 0x6978 block IS the state-name pool" is
+## REFUTED (same 0x88 class): the pool sits at obj1+~0x68f0; the +0x6978 block
+## reads zero at the correct address; the shipped readout anchor is unaffected
+## (it rests on the static draw-site disasm + pixel witness, not the block).
+## GENERAL LAW: before citing any save-census zero, check the script's
+## addressing class first: (a) member = B+0x82bb0+X for static offsets,
+## (b) member = value+0x88 for pointers read from memory, (c) zipfile.read
+## ("Memory") always. A zero read under any other addressing measures nothing.

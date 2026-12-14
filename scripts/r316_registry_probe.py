@@ -3,6 +3,14 @@
 
 """t316: registry probe — can fn 0x56ca4's window table EVER name FLEETWND?
 
+*** DEPRECATED 2026-12-13 (tFIXUPAUDIT, docs/re/_wip_tFIXUPAUDIT.md F3,
+REFUTED-ROUTES R-tFIXUPAUDIT): WRONG ADDRESSING. `obj = patched imm` is a
+GUEST-LINEAR value (0x2bc35c) and indexing the Memory member with it reads
+0x88 BELOW the registry (member = value + 0x88; t308 law) — that is exactly
+where "count==0 in 685/685 saves" came from. The registry is populated at
+B+0x82bb0+0x7a35c (123 named entries, slot 95 = FLEETWND, 789/789 saves;
+scripts/tFIXUPAUDIT_registry.py). Kept for provenance only. ***
+
 Laws (docs/re/_wip_t316.md S1, objdump-verbatim):
 - fn 0x56ca4: esi=obj; bails ret0 if [[obj+0x4226]>>16] < 0; win=[obj+edx*12+4];
   call [win+0xa7 +0x8] with msg. edx = caller-supplied (STATSHIPLST passes

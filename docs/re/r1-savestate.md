@@ -1063,3 +1063,26 @@ RUN-INDEPENDENT LOCATOR (prefer it to base math): scan the member for a stable
 instruction tail and read the fixup immediate before it — scripts/
 t440_music_table.py locates the dispatch (site linear 0x1ee28b == P0+0x2ee3b,
 pointer-law consistent) and the object linear in one pass, no anchors.
+
+## S-SAVEMAP (tFIXUPAUDIT 2026-12-13) — THE THREE ADDRESSING LAWS, MEASURED
+## WITH POSITIVE CONTROLS (scripts/tFIXUPAUDIT_calib.py, save-bank-20261213
+## 41+58, unanimous 6/6 anchor vote, B=0x1bf4d8):
+##   L1  member(static obj1 offset X) = B + 0x82bb0 + X. Controls: turn
+##       u32@0x12e10 -> 1086, race u16@0x13b98 -> 4, stars u16@0x16145 -> 50.
+##       The naive B+X reads garbage (turn=13042354); (B-136)+0x82bb0+X reads
+##       ZERO — the dangerous failure mode (a plausible zero).
+##   L2  a POINTER VALUE read out of memory is guest-linear:
+##       member = value + 0x88 (t308 law, INDEPENDENTLY RE-DERIVED: 97047/97047
+##       registry entry pointers' magic recs sit at member V+0x88, zero at V).
+##   L3  a .sav is a ZIP (Memory member DEFLATE): always zipfile.read("Memory");
+##       raw open() byte-searches see compressed noise (magic-rec count 0 raw
+##       vs 126 in member, 20/20 saves of t299-leg-20261105-112859).
+## A save-census zero is evidence ONLY under L1/L2/L3. Violations found and
+## corrected this audit: r316_registry_dump/probe (L2 -> the t316 registry
+## "zero in 685/685" negative VOID; registry populated 789/789, slot 95 =
+## FLEETWND), r339_rec_census (L3 -> the t339 "window records not in the save
+## image" clause VOID; 126 magic recs per save), tSTYLEBLOCK_fixup F6's
+## dereference step (L2 -> the 0x6978 "name pool" claim REFUTED; block reads
+## zero at the correct member 0x248a00). Full audit + verdict table:
+## docs/re/_wip_tFIXUPAUDIT.md F0-F6; binding amendments: REFUTED-ROUTES
+## R-tFIXUPAUDIT.

@@ -1793,6 +1793,30 @@ rounding rule at 0x2fd01, the stat-row LABEL origin [ebp+0xe] (caller local,
 sole ref 0x4ed24 — the stat BARS themselves stay pinned screen-absolute by
 tSHIPYARD-6b), the slot stride bytes 1..6, designSlots serialisation, the rec0
 empty-cell runtime header seam, the campaign writer.
+CORRECTION TO NOTE (2) ABOVE (tFIXUPAUDIT 2026-12-13, docs/re/
+_wip_tFIXUPAUDIT.md F1): the fixed-up value 0x248978 was read AS a member
+offset; the correct member is guest+0x88 = 0x248a00, which reads ZERO — the
+state-name pool sits at obj1+~0x68f0 (member 0x248978, file-backed there).
+"The block IS the orbiter state-name pool" is REFUTED; residue F7(c) re-opens
+on its original terms. The shipped anchor (3)/(4) rests on the static
+draw-site disasm + the pixel witness and is UNAFFECTED.
+tFIXUPAUDIT CORRECTION TO THE t316 NOTE ABOVE (docs/re/_wip_tFIXUPAUDIT.md
+F3/F5/F6, REFUTED-ROUTES R-tFIXUPAUDIT — binding): the t316 "HONEST NEGATIVE:
+registry table [mode 0x4226]==0 AND [count 0x3000]==0 in 685/685 saves,
+REGISTRY IS RUNTIME-REBUILT" is VOID — an addressing artifact (both r316
+scripts indexed the save with a guest-linear value, 0x88 low, into zeroed
+BSS). At the correct base (member = B+0x82bb0+0x7a35c) the registry holds
+count=124 with 123 named entries in 789/789 saves, slot 95 = FLEETWND 789/789,
+mode4226 in {0x12,0x10012,0x110012,0x100012} (high word >= 0: fn 0x56ca4's
+bail test never fires) — scripts/tFIXUPAUDIT_registry.py. The registry IS
+persisted and save-readable; the live-leg requirement for the delivery witness
+stands on its own grounds (t297-A globals move without input). Slot-id law
+corroborated independently (slot 95 = FLEETWND, 96 = STATSHIPLST). Row STAYS
+OPEN (strict-close: still no live store witnessed). The t315 gate-record chain
+derivation is FLAGGED: rec+0xab = 0xfe7ac0 is registry slot 96's record
+(STATSHIPLST), not a FLEETWND instance — re-derive the gate's owner from
+fn 0x51cc4's disasm before spending a live leg on watchpoint 0x600058 (the
+gate byte itself reads 0 in 120/120 under both addressings).
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-13T23:45
+updated: 2026-12-14T01:15
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,38 +237,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tFIXUPAUDIT (UNBLOCKED STATIC WORK — no ruling, no capture needed): apply
-the tSTYLEBLOCK FIXUP LAW to every prior "reads zero in every banked save"
-claim that addressed guest-linear == the STATIC immediate. LAW (measured
-2026-12-13, docs/re/_wip_tSTYLEBLOCK.md F5, docs/REFUTED-ROUTES.md
-R-tSTYLEBLOCK): static immediates/disp32s to obj1 data are INTRA-OBJECT
-offsets — the loader rewrites them at load to P0+0x82bb0+imm (obj1) or
-P0+0x1d4000+imm (obj0 code); measured at 9 sites x 3 saves with
-scripts/tSTYLEBLOCK_fixup.py (B=0x1bf4d8 unanimous, P0=B-136). Guest-linear ==
-the static immediate is DOS LOW MEMORY, so any census that read a DAT site at
-its raw immediate and called the zeros meaningful measured nothing. WORK:
-(1) grep docs/re/*.md + docs/OPEN-QUESTIONS.md for zero-claims of that shape
-(patterns: "all-zero", "reads zero", "reads ALL ZERO", cited as a raw
-0x[0-8][0-9a-f]{4} DAT address below 0x82bb0 with no P0/obj-base arithmetic —
-candidates ALREADY spotted: docs/re/_wip_t316.md:160 "registry TABLE (obj
-0x2bc35c area) reads zero in 685/685 saves" — that address is ALREADY
-obj1-based (0x242000+0x6a35c? verify which base it meant), diplomacy.md 0x48304
-window (t205 re-measured — CHECK which base r205_table_identity.py used: its
-docstring says "guest addr = B + 0x82bb0 + static offset", so it is likely
-ALREADY CORRECT; verify, don't assume); (2) for each candidate, re-read the
-site at the CORRECT address (P0+0x82bb0+imm for obj1 data; the file image at
-0x82bb0+imm is BSS-zero — the RUNTIME value is what matters) in the banked
-saves via scripts/tSTYLEBLOCK_fixup.py's base finder; (3) any row whose
-open/closed state flips gets its ledger row corrected with the re-measurement,
-and the tSTYLEBLOCK F9 candidate list updated with the verdict either way.
-Ordering rationale: this audit protects EVERY save-census-derived row in the
-ledger (the tSTYLEBLOCK row itself was only caught because its assignment
-re-asked the question); every other queue row is BLOCKED-ON-USER (ruling page
-at http://192.168.8.11:8613/: D40 save writer, D39 cadence, D3 loop lifetime,
-OQ-019/OQ-016 disposition, Playtest-8 — answers arrive as USER: blocks in
-DECISIONS.md and OUTRANK this task) or BLOCKED-ON-CAPTURE (BG2-B/C,
-per-planet field positions — save-scan route REFUTED 2026-12-11, see QUEUE).
-tSTYLEBLOCK LANDED this iteration (readout anchor shipped + the fixup law).
+NEXT tGATEOWNER (UNBLOCKED STATIC WORK — disasm + save census, no ruling, no
+capture needed): RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058.
+WHY THIS IS NEXT: tFIXUPAUDIT (LANDED below) proved the t315 gate-chain
+derivation is broken — FLEETWND rec+0xab = 0xfe7ac0 is registry slot 96's
+record (STATSHIPLST), not a FLEETWND instance, so t315's "[0xfe7ac0+0xc7] =
+0x600000 gate record" reads STATSHIPLST's body; yet the gate byte at
+guest 0x600058 reads 0 in 120/120 saves under BOTH addressings (tFIXUPAUDIT
+F5). The t316/t319 live-leg design targets watchpoint 0x600058 — spending a
+capture leg on an object of unknown ownership is waste. WORK: (1) disasm the
+fn 0x51cc4 0x1c01 path (0x51f3b -> fn 0x32fa4 [win+0xc7+idx*8] -> record,
+gate read at 0x52059 rec[+0x58] in 1..5, writer arms copy rec[+0x59..c] to
+DAT_43508/43504 — all cited in the OQ-019 t315 note) and pin WHICH object
+0x32fa4 indexes off of when win = the FLEETWND rec (the +0xc7 array base and
+the idx source); (2) with the object identified, re-census its gate byte from
+saves at the CORRECT member address (member = guest + 0x88, the S-SAVEMAP law
+in docs/re/r1-savestate.md) over the frozen corpus — if the gate is nonzero
+ANYWHERE, the t315 "const 0" negative flips and the OQ-019 delivery question
+reopens with a concrete witness target; if it is 0 everywhere the negative
+stands on corrected addressing and the live-leg design proceeds on firmer
+ground; (3) the registry is NOW save-readable (tFIXUPAUDIT: populated 789/789,
+slot 95 = FLEETWND, slot 96 = STATSHIPLST, slot-id law corroborated) — use
+scripts/tFIXUPAUDIT_registry.py's addressing, NOT r316_registry_dump/probe
+(both deprecated). Ordering rationale: every other queue row is
+BLOCKED-ON-USER (ruling page http://192.168.8.11:8613/: D40 save writer,
+D39 cadence, D3 loop lifetime, OQ-019/OQ-016 disposition, Playtest-8 —
+answers arrive as USER: blocks in DECISIONS.md and OUTRANK this task) or
+BLOCKED-ON-CAPTURE (BG2-B/C, per-planet field positions); tGATEOWNER is the
+only unblocked row AND it de-risks the OQ-019 capture design. Do NOT re-run
+r316_registry_dump/probe or r339_rec_census (deprecated docstrings say why).
 
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -345,6 +342,61 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFIXUPAUDIT 2026-12-13 (THE SAVE-MAP ADDRESSING AUDIT: TWO BINDING
+"SAVES ARE BLIND" NEGATIVES WERE ADDRESSING ARTIFACTS AND ARE REVOKED; THE
+WINDOW REGISTRY IS PERSISTED AND READABLE, SLOT 95 = FLEETWND, 789/789 SAVES).
+ASSIGNMENT was the STATE row "apply the tSTYLEBLOCK fixup law to every prior
+'reads zero in every banked save' claim". RESULT (docs/re/_wip_tFIXUPAUDIT.md
+F0-F6, binding amendments REFUTED-ROUTES R-tFIXUPAUDIT, law banked docs/re/
+r1-savestate.md S-SAVEMAP):
+F0 CALIBRATION (scripts/tFIXUPAUDIT_calib.py, positive controls turn=1086/
+race=4/stars=50 on save-bank-20261213 41+58, unanimous 6/6 base vote):
+member(static obj1 X) = B+0x82bb0+X; member(pointer read FROM memory) =
+value+0x88; a .sav is a ZIP — zipfile.read("Memory") always (raw open() sees
+compressed noise). Naive B+X reads garbage; (B-136)+0x82bb0+X reads a
+PLAUSIBLE ZERO — the dangerous failure mode.
+F3 REFUTED (was: REFUTED-ROUTES t316 clause 1, "the window registry CANNOT be
+witnessed from a save; rebuilt in-session"): at the correct base
+B+0x82bb0+0x7a35c the registry holds count=124, 123 NAMED entries in 789/789
+saves (full roster banked F3: INTRO..EVENTBUTTON0, slot 0 empty), slot 95 =
+FLEETWND and 96 = STATSHIPLST 789/789 (independent corroboration of the slot-
+id law), mode4226 in {0x12,0x10012,0x110012,0x100012} — fn 0x56ca4's bail
+test (>>16 < 0) NEVER fires. Count field is a WORD (0x56d3b cmp si,WORD PTR
+[edi+0x3000]; inc/dec WORD siblings 0x5716c/0x57523 — t316 S1's u32 reading
+was wrong too). The 685/685 zeros came from r316_registry_dump.py reading
+B+0x7a35c (DOS low) and r316_registry_probe.py indexing with the guest value
+0x2bc35c (0x88 low, zeroed BSS). Both scripts DEPRECATED in place. 97047/97047
+entry pointers' magic recs sit at member V+0x88, zero at V — the skew proof.
+F4 REFUTED (was: REFUTED-ROUTES t339 clause 3 + ships.md S58(7), "window
+records are NOT in the save image AT ALL"): r339_rec_census.py used open() on
+the .sav — a ZIP; the Memory member holds 126 magic recs + all family names
+in 20/20 of the exact cited saves. Script deprecated; ships.md S58(7) revoked
+in place. Window-field save censuses are VIABLE again at member = guest+0x88.
+F5 GATE BYTE SURVIVES, CHAIN FLAGGED: guest 0x600058 == 0 datum 0 in 120/120
+frozen saves under BOTH spellings (scripts/tFIXUPAUDIT_gate.py), so the t315
+negative stands — but FLEETWND rec+0xab = 0xfe7ac0 (398/769) IS registry slot
+96's record (STATSHIPLST), not an instance block, so the derivation of
+"0x600000 = the gate record" reads the wrong object. NEXT = tGATEOWNER.
+F1 CORRECTION TO tSTYLEBLOCK F6 (same 0x88 class): the fixed-up 0x248978 was
+read AS a member offset; correct member 0x248a00 reads ZERO — the state-name
+pool sits at obj1+~0x68f0. "The readout block IS the name pool" REFUTED;
+F7(c) residue re-opens; the shipped readout anchor UNAFFECTED (static draw-
+site disasm + pixel witness). F6 verdict table audits ALL 71 zero-claims:
+t205/t437/tSYSSCR9i/t402/tPF8/tRES21 STAND (correct base or content-anchored);
+tSTYLEBLOCK F6 + t316 + t339 fall. Ledger corrections landed in
+OPEN-QUESTIONS (OQ-019 note, tSTYLEBLOCK note), _wip_t316.md S6, ships.md
+S58(7), _wip_tSTYLEBLOCK.md F9. No rewrite delta (audit iteration); no OQ row
+flips (strict-close: the registry was never the closer, the live witness is).
+SESSION NOTE: the live playcap ring kept mutating mid-run (41.sav changed
+between probes) — frozen corpora (t299-leg-* + save-banks) are the census
+body; /tmp corpus list was work/r1/t299-leg-*/save/*.sav + playcap/save
+(789 saves).
 
 LANDED tSTYLEBLOCK 2026-12-13 (THE READOUT'S DRAW POSITION IS STATIC —
 THE "NEEDS LIVE RAM" PREMISE WAS AN ADDRESSING BUG; THE FIXUP LAW IS MEASURED
@@ -741,47 +793,3 @@ property: it is PAINTER-side. NEXT = tABILS1.
 NO PORT DELTA: rewrite/src already reads SENDPARAM1 as the widget command id
 (ui/boot.h `int param1`, ui/planetwin.h paintKey from +0x47 with the two
 remaps), so no rewrite/src change and no CHANGELOG line this iteration.
-
-LANDED tFLEETROW-2-ROW2 2026-12-13 (THE FLEET ROW'S CLIP RECT IS PROVEN A
-PER-ROW RECT ON TWO LIVE PLAYER-BUILT ROWS, AND THE VENDOR'S OWN MULTI-ROW
-GEOMETRY IS MEASURED RIG-FREE FROM THE BANKED USER GRABS)
-docs/re/_wip_tFLEETROW2.md F9/F10/F11; scripts/tFLEETROW2_fleet_witness.py
-(--rows 2), scripts/tFLEETROW2_fleet_census.py (--row N), scripts/
-tFLEETROW2_vendor_rowcensus.py (new, offline vendor-grab census).
-PORT SIDE (run /tmp/tfr2row2, exit 0, seed 5 species 20, ~260 s): a SECOND
-player-built Ship lands in fleet row 1 (fleetRows(): transit rows then
-orbiters, array order) and the species-20 class-3 art — composed box row-0
-x 2..145 y 41..151, i.e. overhanging BOTH the x=8 and y=47 clip edges —
-renders on row 1 at guest y 153..257, x 8..145: top edge EXACTLY the row-1
-band top 47+106=153 (6 px of real ink cut), left edge EXACTLY 8. Row 0's band
-is PIXEL-IDENTICAL between the one-row and two-row shots (0 changed pixels in
-y 47..152 x 8..603), and the inter-row straddle zone y 147..152 gained ZERO
-pixels when row 1 appeared — the clip rect is RE-DERIVED per row, rows do not
-bleed. The row-1 ink mask equals the row-0 mask shifted by exactly +106 px
-(pixel-identical after shift, symmetric text-line exclusion). THE PER-ROW
-+106 TRANSLATION IN fleetlist.h IS NOW MEASURED, NOT INFERRED.
-VENDOR SIDE (rig-free, scripts/tFLEETROW2_vendor_rowcensus.py on the banked
-user grabs scratchpad/tFLEETROW-Shot-A.png / -Large-Shot-B.png, 4 fleet rows
-each, species 19): calibration DERIVED (sx=936/640=1.4625 verified against the
-FLEETWND frame edge; sy=(685-17)/480=1.3917 from the DOSBox menu bar,
-corroborated by the bottom frame at guest 472) — a first attempt using sx for
-y gave a spurious pitch 101.2; the grab is NOT isotropic. MEASURED: art-band
-top deltas 148/148/148 and 146/149/148 image px = 106.3/106.1 guest px — the
-FIRST vendor-side confirmation of kFleetRowPitch=106 (was port-side only);
-per-row art-top offsets uniform across rows 0..3 (+22.7..+23.7 / +6.5..+7.9,
-drift = the 0.3% sy error); and the x=8 clip cut holds on EVERY row (Shot B
-class-3 art flush at guest x 8.2 on rows 0-3, Shot A class-1 starts 27.4
-unclipped — the cut appears exactly when the art overhangs). HONEST NEGATIVE:
-the vendor-side Y-BITE (band top cutting art) is still unwitnessed — every row
-in the banked grabs is species 19 whose art top sits BELOW its band top; a
-bite witness needs species 3/9/16/18/20 in vendor row >= 1 (R1 rig, queued).
-TOOLING LAWS LEARNED (banked in _wip_tFLEETROW2.md): (1) screenshot grabs in
-the witness driver MUST pass env=ENV (DISPLAY=:97) to `import` — a silent
-empty-DISPLAY failure made the pixel modal detector blind and cascaded inert
-clicks (two failed runs); (2) pixel modal detection is the AUTHORITATIVE
-modal counter — one halt can queue TWO notices while logging ONE halt line
-(run A: 5 halts / 6 dismissals), so log-count-driven dismissal undercounts;
-(3) row-N census must apply the empty-list text-line exclusion to row 0 ONLY
-(it masks row-1 art at y 158..173 otherwise). Row status: OQ fleet-row row
-updated in OPEN-QUESTIONS.md; fleet-row clip law CLOSED on the port side,
-vendor pitch + per-row x-clip measured, vendor y-bite named+queued.

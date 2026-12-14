@@ -2809,6 +2809,13 @@ negative, S7). Working notes docs/re/_wip_t339.md S0-S7.
     window records are NOT persisted at all (t316 clause (1) corroborated for
     the whole family); assignment step (1) (save census of [w+0x63]) is dead-
     by-law, not instrument bug.
+    *** REVOKED 2026-12-13 (tFIXUPAUDIT, docs/re/_wip_tFIXUPAUDIT.md F4,
+    REFUTED-ROUTES R-tFIXUPAUDIT): r339_rec_census.py read the .sav with
+    open() — the .sav is a ZIP and the Memory member is DEFLATE-compressed, so
+    a raw-byte search can never hit. zipfile.read("Memory") shows 126 magic
+    recs + all family names in 20/20 of the exact cited saves. Window records
+    ARE persisted; window-field save censuses are viable at member =
+    guest+0x88. ***
 LEDGER: nothing closed strict-close (16/3); OQ-016 residue-(1) REWRITTEN —
 EIGHTH cited-dead leg (no-poster + unreachable-by-construction); closure-class
 = user ruling D2-c alone. REFUTED-ROUTES t339 amendment (3 binding clauses).

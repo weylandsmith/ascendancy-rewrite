@@ -188,3 +188,27 @@ obj 0x7a35c's per-window table holds and whether FLEETWND can ever be selected.
   re-confirmed for a third mechanism class).
 
 
+
+## S6 CORRECTION (tFIXUPAUDIT 2026-12-13) — S4's CORPUS MEASUREMENT AND S5'S
+## "HONEST NEGATIVE" ARE VOID (addressing artifact; see docs/re/
+## _wip_tFIXUPAUDIT.md F0/F3 and REFUTED-ROUTES R-tFIXUPAUDIT)
+- S4 "u32 [obj+0x4226] == 0 in 685/685 AND u32 [obj+0x3000] == 0 in 685/685"
+  was read with WRONG addressing: r316_registry_dump.py indexed the Memory
+  member at B+0x7a35c (missing the +0x82bb0 obj1 base -> DOS low memory) and
+  r316_registry_probe.py indexed it at the patched GUEST value 0x2bc35c
+  (0x88 below the registry, inside zeroed BSS).
+- AT THE CORRECT BASE (member = B+0x82bb0+0x7a35c, positive-control-calibrated)
+  the registry is POPULATED AND PERSISTED in 789/789 saves (all
+  work/r1/t299-leg-*/save + playcap/save): count word 124, 123 valid named
+  entries, slot 95 = FLEETWND and slot 96 = STATSHIPLST in 789/789,
+  mode4226 in {0x12, 0x10012, 0x110012, 0x100012} (fn 0x56ca4's bail test
+  `[[obj+0x4226]>>16] < 0` NEVER fires). Count field is a WORD
+  (0x56d3b cmp si, WORD PTR [edi+0x3000]; inc/dec WORD siblings 0x5716c/0x57523).
+- "THE WINDOW REGISTRY IS RUNTIME-REBUILT / NOT PERSISTED" IS FALSE. S5's
+  static chain (emit owner fn 0x33320, edx=[w+0x63]=95, slot-id law) STANDS and
+  is now corroborated by a direct, addressing-correct read of the registry
+  itself. What remains unclosed is the LIVE delivery witness (t297-A globals
+  move without input) — unchanged.
+- The full 123-name registry roster is banked in _wip_tFIXUPAUDIT.md F3
+  (INTRO..EVENTBUTTON0, slot 0 empty); BatModeWnd/BatControlWnd/BatListWnd/
+  EVENTWIN/ABILITYWIN hold live slots in every captured save.

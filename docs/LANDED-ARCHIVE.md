@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-13 (tROSTERREADOUT): moved 2 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -120,6 +121,51 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tFLEETROW-2-ROW2 2026-12-13 (THE FLEET ROW'S CLIP RECT IS PROVEN A
+PER-ROW RECT ON TWO LIVE PLAYER-BUILT ROWS, AND THE VENDOR'S OWN MULTI-ROW
+GEOMETRY IS MEASURED RIG-FREE FROM THE BANKED USER GRABS)
+docs/re/_wip_tFLEETROW2.md F9/F10/F11; scripts/tFLEETROW2_fleet_witness.py
+(--rows 2), scripts/tFLEETROW2_fleet_census.py (--row N), scripts/
+tFLEETROW2_vendor_rowcensus.py (new, offline vendor-grab census).
+PORT SIDE (run /tmp/tfr2row2, exit 0, seed 5 species 20, ~260 s): a SECOND
+player-built Ship lands in fleet row 1 (fleetRows(): transit rows then
+orbiters, array order) and the species-20 class-3 art — composed box row-0
+x 2..145 y 41..151, i.e. overhanging BOTH the x=8 and y=47 clip edges —
+renders on row 1 at guest y 153..257, x 8..145: top edge EXACTLY the row-1
+band top 47+106=153 (6 px of real ink cut), left edge EXACTLY 8. Row 0's band
+is PIXEL-IDENTICAL between the one-row and two-row shots (0 changed pixels in
+y 47..152 x 8..603), and the inter-row straddle zone y 147..152 gained ZERO
+pixels when row 1 appeared — the clip rect is RE-DERIVED per row, rows do not
+bleed. The row-1 ink mask equals the row-0 mask shifted by exactly +106 px
+(pixel-identical after shift, symmetric text-line exclusion). THE PER-ROW
++106 TRANSLATION IN fleetlist.h IS NOW MEASURED, NOT INFERRED.
+VENDOR SIDE (rig-free, scripts/tFLEETROW2_vendor_rowcensus.py on the banked
+user grabs scratchpad/tFLEETROW-Shot-A.png / -Large-Shot-B.png, 4 fleet rows
+each, species 19): calibration DERIVED (sx=936/640=1.4625 verified against the
+FLEETWND frame edge; sy=(685-17)/480=1.3917 from the DOSBox menu bar,
+corroborated by the bottom frame at guest 472) — a first attempt using sx for
+y gave a spurious pitch 101.2; the grab is NOT isotropic. MEASURED: art-band
+top deltas 148/148/148 and 146/149/148 image px = 106.3/106.1 guest px — the
+FIRST vendor-side confirmation of kFleetRowPitch=106 (was port-side only);
+per-row art-top offsets uniform across rows 0..3 (+22.7..+23.7 / +6.5..+7.9,
+drift = the 0.3% sy error); and the x=8 clip cut holds on EVERY row (Shot B
+class-3 art flush at guest x 8.2 on rows 0-3, Shot A class-1 starts 27.4
+unclipped — the cut appears exactly when the art overhangs). HONEST NEGATIVE:
+the vendor-side Y-BITE (band top cutting art) is still unwitnessed — every row
+in the banked grabs is species 19 whose art top sits BELOW its band top; a
+bite witness needs species 3/9/16/18/20 in vendor row >= 1 (R1 rig, queued).
+TOOLING LAWS LEARNED (banked in _wip_tFLEETROW2.md): (1) screenshot grabs in
+the witness driver MUST pass env=ENV (DISPLAY=:97) to `import` — a silent
+empty-DISPLAY failure made the pixel modal detector blind and cascaded inert
+clicks (two failed runs); (2) pixel modal detection is the AUTHORITATIVE
+modal counter — one halt can queue TWO notices while logging ONE halt line
+(run A: 5 halts / 6 dismissals), so log-count-driven dismissal undercounts;
+(3) row-N census must apply the empty-list text-line exclusion to row 0 ONLY
+(it masks row-1 art at y 158..173 otherwise). Row status: OQ fleet-row row
+updated in OPEN-QUESTIONS.md; fleet-row clip law CLOSED on the port side,
+vendor pitch + per-row x-clip measured, vendor y-bite named+queued.
 
 LANDED tFLEETROW-2-WITNESS 2026-12-12 (THE FLEET-ROW CLIP IS MEASURED ON A
 FLEET ROW THE PLAYER ACTUALLY BUILT — and the reason a passive witness could

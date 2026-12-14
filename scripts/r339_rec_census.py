@@ -3,6 +3,13 @@
 
 """t339 — magic-rec census of the state-16 family in the five state-16 saves
 (work/r1/t299-leg-20261105-112859/save/43..47.sav) + two state-1 neighbours.
+
+*** DEPRECATED 2026-12-13 (tFIXUPAUDIT, docs/re/_wip_tFIXUPAUDIT.md F4,
+REFUTED-ROUTES R-tFIXUPAUDIT): this script opens the .sav with open() — a .sav
+is a ZIP whose Memory member is DEFLATE-compressed, so the raw-byte searches
+below can NEVER hit; its zero results produced the false "window records are
+not in the save image at all" clause. Use zipfile.read("Memory") (see
+scripts/tFIXUPAUDIT_registry.py). Kept for provenance only. ***
 Law (banked): magic u32 0x12345678 at rec+0x00 (t316 fn 0x5712c file 0x57173);
 NAME raw ASCII at rec+0x20 (t331 S50); rec+0x41 = registry slot-id (t316);
 rec+0x63 = PARENT slot-id (t339 parser law 0x59012/0x5961d/0x5972b; t316
