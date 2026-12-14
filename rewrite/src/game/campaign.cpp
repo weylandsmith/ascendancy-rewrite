@@ -2710,6 +2710,37 @@ void Campaign::expansionPhase() {
     const int shipyardId = itemId("Shipyard");
     const int owners = cfg_.aiCount + 1;
     for (int o = 0; o < owners; ++o) {
+        // t631-FREEPLANET (user defect General-4, docs/re/_wip_t631FREEPLANET.md
+        // F2/F4): THE HUMAN NEVER AUTO-LAUNCHES. Vendor FUN_00040178
+        // (0x40178, work/ascend_restored.bin, verbatim this iteration) runs the
+        // per-ship auto-order pass every turn and, for a ship whose owner word
+        // [rec+0x54]>>16 EQUALS the local player's race byte ds:0x7458e
+        // (0x401ae cmp / 0x401b0 jne), takes the HOLD leg: order byte
+        // [rec+0x5d] := 0 and target [rec+0x5e] := 0 (0x401c4/0x401c8) — the
+        // auto-target chooser at 0x401d3 (FUN_0x4105c colonise-target argmax,
+        // ships.md §11 AUTO-ORDER LAW) is reached ONLY for a non-player owner
+        // (0x402c4) or when the autoplay/netplay flag ds:0x10ba4 is set
+        // (0x401bc test / 0x401be jne — MEASURED 0 in 317/317 banked saves,
+        // scripts/tRES21_eventflag.py, abilities.md:35). So in the vendor a
+        // human ship never issues a colonise order on its own: planet
+        // ownership changes ONLY at a transport ARRIVAL (owner store 0x41d64,
+        // tSYSSCR-17) or by conquest — NEVER by research.
+        // Before this gate the loop iterated kPlayer too, so completing the
+        // tech that flips driveHopsFor(0) 0->1 (gizmos.txt "Ion^Banger" cat 2
+        // level 4, resReq restree row 10 = Advanced^Chemistry) made the sim
+        // synthesise coloniser launches from the human's shipyard stars and
+        // the arrival claim below granted the planets — the reported
+        // "two free planets after researching Advanced Chemistry / Spacetime
+        // Surfing" (reproduced headless seed 7: t343 researched Advanced
+        // Chemistry -> t344/t345 colonised Bodkin + Nougat; that pair is an AI
+        // owner, where the vendor DOES auto-order — the human leg is the bug).
+        // The AI leg is untouched: auto-order is the vendor's own law for
+        // non-player races (0x402c4 -> 0x401d3), and this loop's nearest-first
+        // BFS vs the vendor's FUN_0x4105c argmax stays DIVERGENT BY DESIGN
+        // (ai-dossier.md #8). The ARRIVAL claim loop above stays
+        // owner-agnostic: a future player ship-ORDER path feeds it, and the
+        // Extinct fleetPending wait reads fleet_/orbiters_ regardless.
+        if (o == kPlayer) continue;
         const int hops = driveHopsFor(o);
         if (hops <= 0) continue;  // no researched drive -> nothing flies (§3)
         for (size_t s = 0; s < galaxy_.stars.size(); ++s) {

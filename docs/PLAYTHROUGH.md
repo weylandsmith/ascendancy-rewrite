@@ -1,6 +1,6 @@
 # Headless playthrough record
 
-Regenerated 2026-11-30T01:02:59-05:00 by scripts/record_playthrough.sh from the
+Regenerated 2026-12-14T03:54:18-05:00 by scripts/record_playthrough.sh from the
 current binary. Victory conditions and their vendor files: docs/re/turnloop.md §1.
 
 ## Run A — headless, seed 2024 (t295 home draw: Extinct t285 — uniform homes put real lethal neighbours on the player; the old spread-BFS never could)
@@ -9,14 +9,14 @@ current binary. Victory conditions and their vendor files: docs/re/turnloop.md �
 $ ./rewrite/build/ascendancy --headless --campaign 1600 --seed 2024
 archives: 3 54 328 89  (.bin tables parsed: 7)
 SDL 2.32.4 initialised (video driver: (null))
-campaign seed=2024 stars=50 lanes=53 ai=6
+campaign seed=2024 stars=50 lanes=57 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (479 lines elided)
-  [t405] owner 2 researched Power Conversion
-  [t405] owner 6 captured Highbeam
-  [t405] VICTORY: Extinct (end-xtnc.txt)
-VICTORY Extinct via end-xtnc.txt on turn 405 (score 0%)
+  ... (653 lines elided)
+  [t403] owner 6 researched Advanced Interferometry
+  [t404] owner 6 captured Highbeam
+  [t404] VICTORY: Extinct (end-xtnc.txt)
+VICTORY Extinct via end-xtnc.txt on turn 404 (score 0%)
 ```
 
 ## Run B — headless, seed 23 (tAI-LAUNCH: the AI expands and KAMBUCHA conquers — the old 'Control exemplar' was the AI-never-launches defect; see the note above)
@@ -25,14 +25,14 @@ VICTORY Extinct via end-xtnc.txt on turn 405 (score 0%)
 $ ./rewrite/build/ascendancy --headless --campaign 2000 --seed 23
 archives: 3 54 328 89  (.bin tables parsed: 7)
 SDL 2.32.4 initialised (video driver: (null))
-campaign seed=23 stars=50 lanes=53 ai=6
+campaign seed=23 stars=50 lanes=56 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (1365 lines elided)
-  [t1223] owner 2 colonised Tensoric
-  [t1224] owner 2 captured Lanesend
-  [t1224] VICTORY: Extinct (end-xtnc.txt)
-VICTORY Extinct via end-xtnc.txt on turn 1224 (score 0%)
+  ... (1404 lines elided)
+  [t746] owner 1 captured Lanesend
+  [t746] owner 1 colonised Intransigent
+  [t746] VICTORY: Extinct (end-xtnc.txt)
+VICTORY Extinct via end-xtnc.txt on turn 746 (score 0%)
 ```
 
 ## Run C — Xvfb/X11, seed 13
@@ -41,14 +41,14 @@ VICTORY Extinct via end-xtnc.txt on turn 1224 (score 0%)
 $ xvfb-run -a ./rewrite/build/ascendancy --campaign 1600 --seed 13
 archives: 3 54 328 89  (.bin tables parsed: 7)
 SDL 2.32.4 initialised (video driver: x11)
-campaign seed=13 stars=50 lanes=53 ai=6
+campaign seed=13 stars=50 lanes=56 ai=6
 turn   1 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
 turn   2 | player stars  1 score   2% techs  0 | ai stars 1 1 1 1 1 1
-  ... (747 lines elided)
-  [t653] owner 4 colonised Ajax
-  [t654] owner 4 captured Menthol
-  [t654] VICTORY: Extinct (end-xtnc.txt)
-VICTORY Extinct via end-xtnc.txt on turn 654 (score 0%)
+  ... (1691 lines elided)
+  [t834] owner 5 colonised Quercus
+  [t835] owner 5 captured Menthol
+  [t835] VICTORY: Extinct (end-xtnc.txt)
+VICTORY Extinct via end-xtnc.txt on turn 835 (score 0%)
 ```
 
 ## Run D — UI under Xvfb, autoplay 3 turns (gate 4c)

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-14T01:15
+updated: 2026-12-14T04:10
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,27 +237,25 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT t631-FREEPLANET (USER-REPORTED RULES VIOLATION — HIGHEST PRIORITY; no
-capture needed to start): the user got TWO FREE PLANETS in systems adjacent to
-his home after completing Advanced Chemistry or Spacetime Surfing. VENDOR LAW
-(user, scratchpad/t631-build-notes.txt General-4): a planet changes owner ONLY
-by a ship with a colonizer module visiting an empty planet, or an invasion
-force overcoming surface defences (Minions: one invasion module suffices
-regardless). NO technology completion may confer ownership. ROOT-CAUSE LEAD
-(orchestrator grep 2026-12-14): no colonize/grantPlanet/setOwner call site
-hangs off researchPhase (campaign.cpp:2560 body has no owner/planet mutator;
-campaign.cpp:3008 `owner = i+1` is diplomacyPhase bookkeeping). Suspects: (a)
-visibility/explore marking line-of-sight planets owned, (b) home-system
-seeding assigning adjacent-system planets an owner when a tech flips a flag,
-(c) restree.txt trailing fields misread as grant effects — Advanced Chemistry
-is restree.txt row `Advanced^Chemistry 0 100 5 255`; verify what the port does
-with field 3+ at completion and find the vendor tech-complete effect law in
-the payload disasm (restree consumer) BEFORE changing behaviour. WITNESS:
-protected saves ~/ascendancy-saves-protected/ 04.SAV (day 1254) and 02.SAV
-(day 1253) contain the post-research ownership state — READ ONLY, never
-overwrite (protected-saves law). DONE = research completion never changes
-planet ownership + a pin test proves a tech completion leaves unowned planets
-unowned.
+NEXT t631-POPUPFRAME (USER-REPORTED DEFECT — user defects outrank the rest of
+the queue, and t631-FREEPLANET CLOSED 2026-12-14 same session; no capture
+needed to start): MISSING WINDOW FRAMES on popups — the special-ability
+dialog, event popups, and the orbital project-selection popup all draw
+FRAMELESS in the rewrite; the original draws the cyan beveled panel frame.
+Vendor record lead: work/r1/game/windows.txt per-window SHAPEFRAME field
+(e.g. PLBUILD at windows.txt:1604 SHAPEFRAME -1 — its frame comes from the
+PARENT chain; find which frame id the popups actually paint). The tEVENTBTN
+law is ALREADY BANKED and reusable here: the notice/ability dialogs' runtime
+rect is what opener 0x33f40 WRITES at 0x33fa6..0x33fef (X0 0x50 map-class /
+0x98 else, Y0 0x78, X1 X0+0x14f, Y1 Y0+0xff; kHelpDialogWin 80,120-415,375,
+docs/re/_wip_tEVENTBTN.md + _wip_tRIGASK.md W7 pixel-confirmed on both classes)
+— find the FRAME-DRAW leg (which shape-library record paints the bevel inside
+that rect; the help-dialog paint proc at/around the 0x33f40 family) and port
+the frame blit for the three frameless popups. Witness:
+work/r1/evidence/t631-ship-project-selection-rewrite-vs-original.png
+(original left = full cyan frame incl. scroll-arrow boxes; rewrite right =
+none). DONE = the three popups paint the vendor frame at the runtime rect,
+pixel-fit against the witness, pinned + mutation-verified.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -292,14 +290,19 @@ unowned.
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
-(t631-POPUPFRAME) MISSING WINDOW FRAMES on popups: special-ability dialog,
-    event popups, and the orbital project-selection popup all draw frameless
-    in the rewrite; the original draws the cyan beveled panel frame. Vendor
-    records exist: work/r1/game/windows.txt per-window SHAPEFRAME field (e.g.
-    PLBUILD at windows.txt:1604 SHAPEFRAME -1 — its frame comes from the
-    PARENT chain; find which frame id the popups actually paint). Witness:
-    t631-ship-project-selection-rewrite-vs-original.png (original left has
-    full cyan frame incl. scroll-arrow boxes; rewrite right has none).
+(t631-SHIPORDER, from t631-FREEPLANET F6) PLAYER SHIP-ORDER PATH MISSING:
+    the port has NO UI path that moves a human ship (fleetlist.cpp is
+    read-only rows; shipLeaveOrbit has zero UI callers), so since
+    t631-FREEPLANET removed the illegal sim-side auto-launch the human can
+    NEVER colonise — the vendor's human expansion is ORDER-DRIVEN (auto-order
+    chooser 0x402c4 is AI/autoplay-only per 0x401b0/0x401be; human orders
+    arrive via the window-message issuer ~0x415ca region, ships.md §11
+    QUEUE-TURN LAW slot words +0x15a/+0xab/+0xac). Derive the order-issue law
+    (target select -> order queue -> march) from the issuer disasm + windows
+    txt FLEETWND records; the arrival-claim loop campaign.cpp expansionPhase
+    already accepts player transports (pin player_arrival_claim_still_works_
+    t631). User law source: General-4 "colonized only by visiting an empty
+    planet with a ship equipped with a colonizer module".)
 (t631-POPUPART) PROJECT-COMPLETION POPUP CONTENT: rewrite shows text-only on
     starfield; original shows (a) system art strip at top, (b) PLANET sprite
     left, (c) the completed PROJECT's structure art right, (d) the line
@@ -466,6 +469,62 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631FREEPLANET 2026-12-14 (RESEARCH NO LONGER HANDS THE PLAYER FREE
+PLANETS — THE VENDOR'S HUMAN-SHIP HOLD GATE 0x401b0/0x401be IS THE LAW; THE
+PORT'S expansionPhase LAUNCH LOOP ITERATED kPlayer AND GRANTED ADJACENT
+SYSTEMS TWO TURNS AFTER A DRIVE-TECH COMPLETION).
+WHAT WAS ASKED: user defect General-4 (scratchpad/t631-build-notes.txt) — two
+free planets adjacent to home right after Advanced Chemistry / Spacetime
+Surfing completed; user law: ownership changes ONLY by colonizer arrival or
+invasion, never by research.
+ROOT CAUSE (port): the ONLY ownership writers are pickHomeStars (setup),
+expansionPhase ARRIVAL claim (campaign.cpp:2682), and invasion capture
+(campaign.cpp:3657) — researchPhase writes NONE (the orchestrator lead held;
+suspect (c) restree grant-fields is DEAD: OQ-013 closed the record as
+name/cost/prereq/child-slots, no effect field). The bug is the LAUNCH loop
+campaign.cpp:2712 `for (o = 0; o < owners; ++o)` ITERATING kPlayer: completing
+the tech that flips driveHopsFor(0) 0->1 (gizmos.txt "Ion^Banger" cat 2 level
+4, resReq restree row 10 = Advanced^Chemistry; "Star^Lane^Drive" level 1 gated
+by row 3 Spacetime^Surfing — BOTH techs the user named, matching both reports)
+made the sim synthesise player coloniser launches from the player's shipyard
+stars; the arrival claim granted them. REPRODUCED headless seed 7: [t343]
+owner 4 researched Advanced Chemistry -> [t344]/[t345] colonised Bodkin +
+Nougat (an AI owner there — the vendor auto-orders AI; the HUMAN leg is the
+bug; the user's own pair followed the same techs as owner 0).
+VENDOR LAW MEASURED (work/ascend_restored.bin via scripts/t442_disasm.py,
+FUN_00040178 verbatim): the per-ship auto-order pass FORCES the local player's
+idle ships to HOLD — owner word [rec+0x54]>>16 vs player race byte ds:0x7458e
+(0x401ae cmp / 0x401b0 jne), autoplay/netplay flag ds:0x10ba4 (0x401bc/0x401be,
+MEASURED 0 in 317/317 banked saves — abilities.md:35), then order byte
+[rec+0x5d] := 0 + target [rec+0x5e] := 0 (0x401c4/0x401c8). The colonise
+chooser FUN_0x4105c (ships.md §11 AUTO-ORDER LAW) is reachable ONLY for a
+non-player owner or autoplay. Ownership changes ONLY at transport ARRIVAL
+(owner store 0x41d64, tSYSSCR-17) or conquest — the user's law IS the vendor
+law.
+FIX: `if (o == kPlayer) continue;` at the launch loop head with the citation
+(campaign.cpp:2743 region); AI leg untouched (auto-order is the vendor's own
+for AI; BFS-vs-argmax divergence stays DIVERGENT BY DESIGN, ai-dossier #8);
+arrival claim stays owner-agnostic (a future player ORDER path feeds it — the
+port has NO human order path at all, queued as t631-SHIPORDER).
+VERIFIED: pins test_freeplanet_t631.cpp x3 (P1 full-tech player + yard +
+industry: hops gate provably OPEN yet zero player colonisation in 20 turns;
+P2 AI leg still colonises; P3 player arrival-claim still works via
+setFleetForTest). MUTATION 1/1 CAUGHT (gate line deleted: P1 fails 2 CHECKS;
+md5 36fae217f34a1b107f52f54ac2ecc331 restored identical). Suite 933/0. Seed-7
+420t post-fix: ZERO "owner 0 colonised" lines. BLAST RADIUS: gate 3l seed
+2024 --player-war-at 50 still resolves, Extinct t404 (was t405 — one-turn
+pacing drift, victory type unchanged); PLAYTHROUGH.md regenerated from fresh
+runs. docs/re/_wip_t631FREEPLANET.md F1-F6.
+LEDGER: no OQ row owns this defect (playtest-8 General-4 lives in the STATE
+queue); open=[OQ-016, OQ-019] unchanged — honest negative per strict-close.
+NEXT: t631-POPUPFRAME (promoted; the tEVENTBTN runtime-rect law 0x33f40
+80,120-415,375 is banked and reusable for the frame-draw leg).
 
 LANDED tFIXUPAUDIT 2026-12-13 (THE SAVE-MAP ADDRESSING AUDIT: TWO BINDING
 "SAVES ARE BLIND" NEGATIVES WERE ADDRESSING ARTIFACTS AND ARE REVOKED; THE
@@ -845,70 +904,3 @@ regression), suite 926/0 zero warnings. CHANGELOG line added 2026-12-13.
 LAW docs/re/_wip_tABILS1.md W1..W10. NEXT: tEVENTBTN (does the EVENTWIN notice
 modal lay its buttons by this same band — the port hits static rects on the
 SAME 60,100-395,355 window, and one-button notices would sit ~100 px off).
-
-LANDED tMSGPARAM1 2026-12-13 (THE WINDOW LIBRARY'S MSG->PARAM1 FORWARDING
-SITE IS MEASURED END TO END, AND THE RECORD FIELD MAP IT IMPLIES CORRECTS A
-ONE-SLOT ERROR IN docs/re/audio.md)
-docs/re/_wip_tMSGPARAM1.md W1..W8; scripts/tMSGPARAM1_dis.py (file-offset
-capstone disasm), tMSGPARAM1_scan.py (RESYNCING scan — TOOLING LAW: capstone's
-disasm() generator STOPS at the first undecodable byte, so a naive
-whole-segment scan silently covers only the first KB and returned ZERO hits for
-disp 0x45 while `mov word [eax+0x45],0` at 0x30bc7 is in range; scan() resumes
-one byte past each failure and any whole-segment census MUST use it),
-tMSGPARAM1_parserstores.py, tMSGPARAM1_posters.py. All static, zero capture.
-THE FORWARDING SITE (the named residue): the generic router's msg 4/5 arm
-0x30e0e rect-tests then loads the widget record's SENDMESSAGE WORD [w+0x45]
-(0x30e35), SENDPARAM1 DWORD [w+0x47] (0x30e32) and SENDPARAM2 DWORD [w+0x4b]
-(0x30e3f), applies the 999 (0x3e7) "substitute the live click coordinate"
-sentinel per field (0x30e42/0x30e4b/0x30e5a), then either posts to the PARENT
-window NOW at 0x30ecb (0x56ca4: edx=[w+0x63] parent slot, ebx=msg, ecx=param1,
-stack param2) or queues it at 0x30e8d (0x56ad4: edx=msg, ebx=param1, ecx=param2
--> 10-byte queue record msg WORD [reg+0x422c+i*10] / param1 DWORD +0x422e /
-param2 +0x4232, head [reg+0x44aa], count word [reg+0x44ac], drained by the
-drainer 0x55e02..0x55e5a which memcpy's 0x140 bytes and zeroes the count).
-DELIVERY CONVENTION, measured at BOTH legs: the window proc is vtable
-[w+0xa7] slot +8 called as eax=window, edx=MSG, ebx=PARAM1, ecx=param2 (direct
-0x56cd7 `movsx edx,di; call [esi+8]`; queue drain 0x56c60..0x56c74
-`mov edx,[esp+6]; sar edx,0x10 / mov ecx,[esp+4] / mov ebx,[esp]`). That ebx is
-what ABILITYWIN's 0x37c9c `cmp ebx,1` FIRE test reads, and what PLANETALLOC
-spills to [ebp-0x14] at 0x3aa1a and tests `cmp dword [ebp-0x14],1` at 0x3b707
--> `mov word [eax+0xae],0xffff` (the tPF6-b PLBUILD-opens-UNARMED law, now
-re-derived from the register side).
-FIELD MAP (the assignment's answer): SENDMESSAGE WORD +0x45 / SENDPARAM1 DWORD
-+0x47 / SENDPARAM2 DWORD +0x4b / HELPINDEX +0x4f / WINITEMS +0x6d, pinned by
-the windows.txt parser's OWN scan order (fn 0x575e4: 0x57e7e -> +0x45, 0x57e98
--> +0x47, 0x57eb2 -> +0x4b, 0x57ecc -> +0x4f, 0x57f06 -> +0x6d, anchored on
-t437's SOUNDCHANNEL store 0x57e7a -> +0x59) and CORROBORATED BY FORMAT STRINGS:
-the four numeric fields scan with pool '%s %d' (0x30e9/0x30ef/0x30f5/0x3101 ->
-file 0x85c99/9f/a5/cb1) while HELPINDEX alone scans '%s %s' (0x30fb -> 0x85cab)
-because it takes a NAME ("plbuild"). Ctor initialises exactly this trio+HELPINDEX
-at 0x30bc7/0x30bcd/0x30bd4/0x30bdb. NEGATIVE (do not re-hunt): the keyword
-strings SENDMESSAGE/SENDPARAM1/HELPINDEX are NOT in the payload at all
-(case-insensitive count 0) — the parser matches POSITIONALLY, so windows.txt
-field ORDER is the mapping.
-CORRECTION LANDED: docs/re/audio.md S6.9 step 1 listed the order as
-SENDMESSAGE (+0x45) -> SENDPARAM1 (+0x4b) -> SENDPARAM2 (+0x4f) — it skipped
-+0x47 and shifted both fields one slot high. Corrected in place with the cited
-sites; t437's own SOUNDCHANNEL +0x59 conclusion is UNAFFECTED (store 0x57e7a
-and read 0x30e65 re-confirmed verbatim). Third independent corroboration of
-+0x47: the paint-key selector 0x3cc15 `mov eax,[eax+0x47]` + the 4->3 and
-msg==51->4 remaps (planets-ui.md S2, pinned by test_planetwin_t276), and the
-second poster pair 0x2f320/0x2f4ed (ecx=[w+0x4b], edx=[w+0x43]>>16,
-ebx=[w+0x47] -> the same 0x56ad4).
-HELP-BLOCK CHILD SIDE: the loader's `MSG` arm (tag 0x1a13 = file 0x845c3)
-stores the block's `msg N` at 0x3450f `mov [edx+0x47],eax` — the ONLY store to
-+0x47 in the code segment outside the ctor, and the loader NEVER touches +0x45,
-so a help-block button's param1 comes ONLY from its `msg` line and its dispatch
-msg ONLY from windows.txt. That closes tRES23's "msg 50 with SENDPARAM1 = the
-button's declared msg" end-to-end instead of by table agreement.
-HONEST NEGATIVE (S1 stays open): the help-block-geometry explanation for the
-ABILBUTTON0/1 shared-rect split is REFUTED — `help abil19` (help.txt
-2421-2444 verbatim) gives `pos` lines to its three text blocks only, both
-`button` records have none, and the loader zeroes the child rect words
-(0x343ac..0x343c1) before the SHAPE arm (0x343d7 `'%s %d %d %d %d'` ->
-[child+1]/[+3]/[+0x13]/[+0x15]). With both ABILBUTTONs also sharing windows.txt
-rect 60,100-395,355 and SENDMESSAGE 50, the split cannot be a child-rect
-property: it is PAINTER-side. NEXT = tABILS1.
-NO PORT DELTA: rewrite/src already reads SENDPARAM1 as the widget command id
-(ui/boot.h `int param1`, ui/planetwin.h paintKey from +0x47 with the two
-remaps), so no rewrite/src change and no CHANGELOG line this iteration.

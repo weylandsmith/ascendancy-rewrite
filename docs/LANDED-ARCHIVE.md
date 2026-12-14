@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-13 (tROSTERREADOUT): moved 2 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -122,6 +123,74 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tMSGPARAM1 2026-12-13 (THE WINDOW LIBRARY'S MSG->PARAM1 FORWARDING
+SITE IS MEASURED END TO END, AND THE RECORD FIELD MAP IT IMPLIES CORRECTS A
+ONE-SLOT ERROR IN docs/re/audio.md)
+docs/re/_wip_tMSGPARAM1.md W1..W8; scripts/tMSGPARAM1_dis.py (file-offset
+capstone disasm), tMSGPARAM1_scan.py (RESYNCING scan — TOOLING LAW: capstone's
+disasm() generator STOPS at the first undecodable byte, so a naive
+whole-segment scan silently covers only the first KB and returned ZERO hits for
+disp 0x45 while `mov word [eax+0x45],0` at 0x30bc7 is in range; scan() resumes
+one byte past each failure and any whole-segment census MUST use it),
+tMSGPARAM1_parserstores.py, tMSGPARAM1_posters.py. All static, zero capture.
+THE FORWARDING SITE (the named residue): the generic router's msg 4/5 arm
+0x30e0e rect-tests then loads the widget record's SENDMESSAGE WORD [w+0x45]
+(0x30e35), SENDPARAM1 DWORD [w+0x47] (0x30e32) and SENDPARAM2 DWORD [w+0x4b]
+(0x30e3f), applies the 999 (0x3e7) "substitute the live click coordinate"
+sentinel per field (0x30e42/0x30e4b/0x30e5a), then either posts to the PARENT
+window NOW at 0x30ecb (0x56ca4: edx=[w+0x63] parent slot, ebx=msg, ecx=param1,
+stack param2) or queues it at 0x30e8d (0x56ad4: edx=msg, ebx=param1, ecx=param2
+-> 10-byte queue record msg WORD [reg+0x422c+i*10] / param1 DWORD +0x422e /
+param2 +0x4232, head [reg+0x44aa], count word [reg+0x44ac], drained by the
+drainer 0x55e02..0x55e5a which memcpy's 0x140 bytes and zeroes the count).
+DELIVERY CONVENTION, measured at BOTH legs: the window proc is vtable
+[w+0xa7] slot +8 called as eax=window, edx=MSG, ebx=PARAM1, ecx=param2 (direct
+0x56cd7 `movsx edx,di; call [esi+8]`; queue drain 0x56c60..0x56c74
+`mov edx,[esp+6]; sar edx,0x10 / mov ecx,[esp+4] / mov ebx,[esp]`). That ebx is
+what ABILITYWIN's 0x37c9c `cmp ebx,1` FIRE test reads, and what PLANETALLOC
+spills to [ebp-0x14] at 0x3aa1a and tests `cmp dword [ebp-0x14],1` at 0x3b707
+-> `mov word [eax+0xae],0xffff` (the tPF6-b PLBUILD-opens-UNARMED law, now
+re-derived from the register side).
+FIELD MAP (the assignment's answer): SENDMESSAGE WORD +0x45 / SENDPARAM1 DWORD
++0x47 / SENDPARAM2 DWORD +0x4b / HELPINDEX +0x4f / WINITEMS +0x6d, pinned by
+the windows.txt parser's OWN scan order (fn 0x575e4: 0x57e7e -> +0x45, 0x57e98
+-> +0x47, 0x57eb2 -> +0x4b, 0x57ecc -> +0x4f, 0x57f06 -> +0x6d, anchored on
+t437's SOUNDCHANNEL store 0x57e7a -> +0x59) and CORROBORATED BY FORMAT STRINGS:
+the four numeric fields scan with pool '%s %d' (0x30e9/0x30ef/0x30f5/0x3101 ->
+file 0x85c99/9f/a5/cb1) while HELPINDEX alone scans '%s %s' (0x30fb -> 0x85cab)
+because it takes a NAME ("plbuild"). Ctor initialises exactly this trio+HELPINDEX
+at 0x30bc7/0x30bcd/0x30bd4/0x30bdb. NEGATIVE (do not re-hunt): the keyword
+strings SENDMESSAGE/SENDPARAM1/HELPINDEX are NOT in the payload at all
+(case-insensitive count 0) — the parser matches POSITIONALLY, so windows.txt
+field ORDER is the mapping.
+CORRECTION LANDED: docs/re/audio.md S6.9 step 1 listed the order as
+SENDMESSAGE (+0x45) -> SENDPARAM1 (+0x4b) -> SENDPARAM2 (+0x4f) — it skipped
++0x47 and shifted both fields one slot high. Corrected in place with the cited
+sites; t437's own SOUNDCHANNEL +0x59 conclusion is UNAFFECTED (store 0x57e7a
+and read 0x30e65 re-confirmed verbatim). Third independent corroboration of
++0x47: the paint-key selector 0x3cc15 `mov eax,[eax+0x47]` + the 4->3 and
+msg==51->4 remaps (planets-ui.md S2, pinned by test_planetwin_t276), and the
+second poster pair 0x2f320/0x2f4ed (ecx=[w+0x4b], edx=[w+0x43]>>16,
+ebx=[w+0x47] -> the same 0x56ad4).
+HELP-BLOCK CHILD SIDE: the loader's `MSG` arm (tag 0x1a13 = file 0x845c3)
+stores the block's `msg N` at 0x3450f `mov [edx+0x47],eax` — the ONLY store to
++0x47 in the code segment outside the ctor, and the loader NEVER touches +0x45,
+so a help-block button's param1 comes ONLY from its `msg` line and its dispatch
+msg ONLY from windows.txt. That closes tRES23's "msg 50 with SENDPARAM1 = the
+button's declared msg" end-to-end instead of by table agreement.
+HONEST NEGATIVE (S1 stays open): the help-block-geometry explanation for the
+ABILBUTTON0/1 shared-rect split is REFUTED — `help abil19` (help.txt
+2421-2444 verbatim) gives `pos` lines to its three text blocks only, both
+`button` records have none, and the loader zeroes the child rect words
+(0x343ac..0x343c1) before the SHAPE arm (0x343d7 `'%s %d %d %d %d'` ->
+[child+1]/[+3]/[+0x13]/[+0x15]). With both ABILBUTTONs also sharing windows.txt
+rect 60,100-395,355 and SENDMESSAGE 50, the split cannot be a child-rect
+property: it is PAINTER-side. NEXT = tABILS1.
+NO PORT DELTA: rewrite/src already reads SENDPARAM1 as the widget command id
+(ui/boot.h `int param1`, ui/planetwin.h paintKey from +0x47 with the two
+remaps), so no rewrite/src change and no CHANGELOG line this iteration.
 
 LANDED tFLEETROW-2-ROW2 2026-12-13 (THE FLEET ROW'S CLIP RECT IS PROVEN A
 PER-ROW RECT ON TWO LIVE PLAYER-BUILT ROWS, AND THE VENDOR'S OWN MULTI-ROW

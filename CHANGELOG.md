@@ -4,6 +4,19 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-14
+- Research no longer hands you planets. Finishing the tech that unlocks
+  interstellar travel used to make your empire silently colonise unclaimed
+  neighbouring systems on its own two turns later — the original never does
+  this: its per-ship auto-order pass explicitly HOLDS the human's ships
+  (order byte zeroed unless the autoplay/netplay flag is set, and that flag
+  is 0 in all 317 banked saves), so a planet only ever changes owner when one
+  of YOUR ships arrives with a colonizer or an invasion succeeds. The
+  sim-side auto-launch that granted them is now AI-only, matching the
+  original. (Note: the original moves your ships by giving them orders; the
+  port's ship-order UI is a separate queued item, so for now human expansion
+  waits on that.)
+
 ## 2026-12-13
 - The ship design screen's readout line ("Chamachies \"Small\" (7 Days)") now
   sits where the original puts it: centred in the top-left status strip at the
