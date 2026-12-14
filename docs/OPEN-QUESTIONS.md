@@ -1750,6 +1750,49 @@ designReadout( (the suffix call moved inside it). Suite 929/0. ROW
 STAYS OPEN (strict-close): the readout DRAW POSITION (D41), the slot stride
 bytes 1..6, designSlots serialisation, the rec0 empty-cell runtime header
 seam, the campaign writer.
+tSTYLEBLOCK NOTE 2026-12-13 (zero capture; static disasm + save-RAM fixup
+read + one pixel witness; docs/re/_wip_tSTYLEBLOCK.md F1-F9) — THE READOUT
+DRAW POSITION IS CLOSED AT MEASUREMENT and PORTED; the "needs live RAM / D41"
+premise is REFUTED, and with it the addressing error behind it.
+(1) THE 0x6978 PREMISE WAS AN ADDRESSING BUG: `mov esi,0x6978` (0x4eb46) is a
+LOAD-TIME FIXUP SITE — the static immediate is an intra-object offset the
+loader rewrites. Measured in 3 banked saves (41/55/60, B=0x1bf4d8 unanimous
+6/6, P0=0x1bf450): the runtime immediate is 0x248978 = P0+0x82bb0+0x6978, and
+8 further sites in the same function carry the same +0x242000 (obj1 data base)
+rewrite (0x4eaf3/0x4ec0c/0x4ec1f/0x4ec6c/0x4ec75/0x4e72b/0x4e91e) while a code
+ref (0x76c89 -> 0x620b6) carries +0x1d4000 (obj0 base) — the OQ-011 law shown
+to apply to CODE-SIDE immediates, not just pointer tables
+(scripts/tSTYLEBLOCK_fixup.py). Every earlier "reads all-zero in every save"
+that read guest-linear == the static immediate read DOS low memory
+(tSHIPYARD-6 F6(b) is that error; F9 of the wip lists the audit candidates).
+(2) THE BLOCK IS NOT A STYLE TEMPLATE: the fixed-up target holds the orbiter
+STATE-NAME strings (InVoid/InShipyard/InShipdock/InOrbit/InSystem/InStarLane/
+BOGUS, 16-byte slots; the file image at payload 0x89528 is BSS-zero, the
+strings live at payload 0x8943c/0x894a8), and the 50-byte copy feeds the
+0x76c79 sprintf chain as format-buffer state, never a coordinate. The writer
+chain the assignment named (FUN_00020e28/FUN_00020f74, 5 refs to [ecx+0x6978])
+is a boot-once 5-name/500-byte NAME-LIST LOADER on a DIFFERENT object (the
+static object at 0xa0f8, sole caller 0x2073f behind the [0xa0f4] boot guard) —
+it never touches the readout's block. Byte-sweep: absolute 0x6978 has EXACTLY
+ONE referrer (0x4eb46) and ZERO writers in the whole image.
+(3) THE ANCHOR IS STATIC: the draw struct written at 0x4eb0c..0x4eb1c is the
+literal box {7,7,0x130=304,0x66=102} (black-filled by the 0x5e940 leg), drawn
+via 0x2fb38 with pushed FLAGS=2 (the tPOPUPLAYOUT centre law x = x0 +
+(boxW-w)/2) and ink 0x13+4*T18[race] (race-0 census T18=0 -> pal 0x13).
+WITNESS work/screens/t253/design2_defenses_game.png (scripts/
+tSTYLEBLOCK_witness.py): ink x 85..226 CENTRE 155.5 == 7+297/2 EXACTLY
+(predicted left 84.5 vs measured 85, the sar-vs-round rounding is a named
+residue), rows 10..20 = 11 px = bigfont height (fnt.md h=11, so y = box y0+3),
+ink (0,170,82) == game.pal[0x13] scaled.
+(4) PORT: ui.cpp readout draw moves from the tSHIPYARD-6 placeholder
+(dp.x+8, dp.y+6, small face, kText white) to x = 7 + (297 - width)/2, y = 10,
+BIG face, pal-0x13 green; pin tests/test_readoutanchor_tstyleblock.cpp
+(mutation: reverting the draw line CAUGHT 2 CHECKs; suite 930/0).
+ROW STAYS OPEN (strict-close) for the remaining residues: the +-1 px centring
+rounding rule at 0x2fd01, the stat-row LABEL origin [ebp+0xe] (caller local,
+sole ref 0x4ed24 — the stat BARS themselves stay pinned screen-absolute by
+tSHIPYARD-6b), the slot stride bytes 1..6, designSlots serialisation, the rec0
+empty-cell runtime header seam, the campaign writer.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

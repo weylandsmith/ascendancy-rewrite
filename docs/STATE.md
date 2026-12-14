@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-13T19:30
+updated: 2026-12-13T23:45
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -237,37 +237,38 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 
 ## NEXT ACTION (exactly one)
-NEXT tSTYLEBLOCK (UNBLOCKED STATIC WORK — no ruling, no capture needed): the
-design readout's DRAW POSITION, the last open seam on the readout itself
-(OQ-019 residue list, docs/OPEN-QUESTIONS.md tROSTERREADOUT note). The
-"needs live RAM / D41" premise was NEVER TESTED STATICALLY and tROSTERREADOUT
-just found the untested writer: Ghidra xrefs to DAT 0x6978 are EXACTLY 6 —
-the readout's 0x4eb58 `mov esi,0x6978` copy AND FIVE DATA refs inside
-FUN_00020e28 (0x20ec1/0x20ee6/0x20f20/0x20f45/0x20f59), a capped-at-500
-registration routine (decompiled shape: count DAT_00006a9e+ctx+2 rejected at
->=5; 500 - DAT[0x6978+ctx] bound check; DAT[0x697c+ctx+count*4] append; sole
-caller FUN_00020f74). The offsets are CTX-RELATIVE (Ghidra extraout_ECX), so
-"0x6978 reads all-zero in every banked save" does NOT refute a static law —
-the writer may fill a different instance, or the readout's absolute 0x6978
-copy may be an instance-0 slot the writer fills at boot. WORK: read
-FUN_00020e28 + FUN_00020f74 end to end (scripts/tSHIPYARD5_disasm_range.py /
-Ghidra MCP on work/ascend_restored.bin); identify WHO calls the chain (boot?
-font/style init?) and WHAT fills the 50-byte style template the 0x4eb46 copy
-takes (12 dwords + word -> frame [ebp-0xa] -> the 0x2fb38 text drawer);
-decide statically whether the readout's pixel anchor (x origin style dword)
-is derivable from a resource/file table — if YES pin it and wire the anchor
-in ui.cpp (the port draws at panel top-left dp.x+8/dp.y+6 today) + pin; if NO,
-bank the writer's law and the honest negative in docs/re/_wip_tSTYLEBLOCK.md
-and leave the seam. Check REFUTED-ROUTES first (grep 0x6978 / 0x2fb38 — the
-2026-12-09 tSHIPYARD-6 F6(b) note says the static image is all-zero in saves;
-that is the premise to test, not to re-derive).
-Ordering rationale: every other queue row is BLOCKED-ON-USER (ruling page at
-http://192.168.8.11:8613/: D40 save writer, D39 cadence, D3 loop lifetime,
-OQ-019/OQ-016 disposition, Playtest-8) or BLOCKED-ON-CAPTURE of a type no rig
-run yields (BG2-B/C, per-planet field positions — save-scan route REFUTED
-2026-12-11). tROSTERREADOUT (the readout prefix) LANDED this iteration. The
-public push is DONE (LANDED tPUSH7) — nothing unpushed, no token dependency.
-Ruling-page answers arriving as USER: blocks in DECISIONS.md OUTRANK this task.
+NEXT tFIXUPAUDIT (UNBLOCKED STATIC WORK — no ruling, no capture needed): apply
+the tSTYLEBLOCK FIXUP LAW to every prior "reads zero in every banked save"
+claim that addressed guest-linear == the STATIC immediate. LAW (measured
+2026-12-13, docs/re/_wip_tSTYLEBLOCK.md F5, docs/REFUTED-ROUTES.md
+R-tSTYLEBLOCK): static immediates/disp32s to obj1 data are INTRA-OBJECT
+offsets — the loader rewrites them at load to P0+0x82bb0+imm (obj1) or
+P0+0x1d4000+imm (obj0 code); measured at 9 sites x 3 saves with
+scripts/tSTYLEBLOCK_fixup.py (B=0x1bf4d8 unanimous, P0=B-136). Guest-linear ==
+the static immediate is DOS LOW MEMORY, so any census that read a DAT site at
+its raw immediate and called the zeros meaningful measured nothing. WORK:
+(1) grep docs/re/*.md + docs/OPEN-QUESTIONS.md for zero-claims of that shape
+(patterns: "all-zero", "reads zero", "reads ALL ZERO", cited as a raw
+0x[0-8][0-9a-f]{4} DAT address below 0x82bb0 with no P0/obj-base arithmetic —
+candidates ALREADY spotted: docs/re/_wip_t316.md:160 "registry TABLE (obj
+0x2bc35c area) reads zero in 685/685 saves" — that address is ALREADY
+obj1-based (0x242000+0x6a35c? verify which base it meant), diplomacy.md 0x48304
+window (t205 re-measured — CHECK which base r205_table_identity.py used: its
+docstring says "guest addr = B + 0x82bb0 + static offset", so it is likely
+ALREADY CORRECT; verify, don't assume); (2) for each candidate, re-read the
+site at the CORRECT address (P0+0x82bb0+imm for obj1 data; the file image at
+0x82bb0+imm is BSS-zero — the RUNTIME value is what matters) in the banked
+saves via scripts/tSTYLEBLOCK_fixup.py's base finder; (3) any row whose
+open/closed state flips gets its ledger row corrected with the re-measurement,
+and the tSTYLEBLOCK F9 candidate list updated with the verdict either way.
+Ordering rationale: this audit protects EVERY save-census-derived row in the
+ledger (the tSTYLEBLOCK row itself was only caught because its assignment
+re-asked the question); every other queue row is BLOCKED-ON-USER (ruling page
+at http://192.168.8.11:8613/: D40 save writer, D39 cadence, D3 loop lifetime,
+OQ-019/OQ-016 disposition, Playtest-8 — answers arrive as USER: blocks in
+DECISIONS.md and OUTRANK this task) or BLOCKED-ON-CAPTURE (BG2-B/C,
+per-planet field positions — save-scan route REFUTED 2026-12-11, see QUEUE).
+tSTYLEBLOCK LANDED this iteration (readout anchor shipped + the fixup law).
 
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
@@ -339,6 +340,47 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSTYLEBLOCK 2026-12-13 (THE READOUT'S DRAW POSITION IS STATIC —
+THE "NEEDS LIVE RAM" PREMISE WAS AN ADDRESSING BUG; THE FIXUP LAW IS MEASURED
+AND THE READOUT NOW DRAWS AT THE VENDOR'S SPOT).
+ASSIGNMENT was the STATE row "the design readout's DRAW POSITION (OQ-019
+residue): decide statically whether the pixel anchor is derivable from a
+file table; the writer chain FUN_00020e28/FUN_00020f74 was the untested
+premise". RESULT: the anchor ships. F1 the named writer chain is a BOOT-ONCE
+5-name/500-BYTE NAME-LIST LOADER on the static object at 0xa0f8 (sole caller
+0x2073f behind the [0xa0f4] guard; 0x20e28 caps at 5 names, 500-byte pool,
+[ctx+0x6978] is its FILL COUNTER, not the readout's block). F2 absolute 0x6978
+has EXACTLY ONE referrer (0x4eb46) and ZERO writers image-wide (byte-sweep +
+capstone sweep, scripts/tSTYLEBLOCK_probe.py). F3 THE FIXUP LAW, MEASURED
+(scripts/tSTYLEBLOCK_fixup.py, saves 41/55/60, B=0x1bf4d8 unanimous 6/6):
+the runtime immediate at 0x4eb46 is 0x248978 = P0+0x82bb0+0x6978; 8 more sites
+in the same repaint carry the same +0x242000 obj1-base rewrite, and a code ref
+0x620b6 carries +0x1d4000 — OQ-011's law for CODE-SIDE immediates. Guest-
+linear 0x6978 = DOS low memory: every older "all-zero in every save" that read
+a raw immediate as a guest address measured NOTHING (R-tSTYLEBLOCK banked;
+NEXT row audits the corpus of such claims). F4 the fixed-up target holds the
+orbiter STATE-NAME strings (InVoid/InShipyard/InShipdock/InOrbit/InSystem/
+InStarLane/BOGUS), not a style template; the 50-byte copy feeds the 0x76c79
+sprintf chain only. F5 THE ANCHOR IS LITERAL: draw struct 0x4eb0c..0x4eb1c =
+box {7,7,0x130,0x66} (black-filled by 0x5e940), draw 0x4ec51..0x4ec7f via
+0x2fb38 flags-2 CENTRE (tPOPUPLAYOUT law), ink 0x13+4*T18[race] (race-0 census
+-> pal 0x13), big face. PIXEL WITNESS design2_defenses_game.png
+(scripts/tSTYLEBLOCK_witness.py): ink x 85..226 CENTRE 155.5 == 7+297/2
+EXACTLY, rows 10..20 h=11 = bigfont, ink (0,170,82) == pal 0x13 scaled.
+PORT: ui.cpp readout draw dp.x+8/dp.y+6 small-white -> 7+(297-w)/2, y=10, big
+face, pal-0x13 green; pin test_readoutanchor_tstyleblock (mutation reverting
+the draw CAUGHT 2 CHECKs); suite 930/0; CHANGELOG line added. RESIDUES
+(row STAYS OPEN): the +-1 px centre rounding at 0x2fd01 (single witness,
+85 vs 84.5), the stat-row LABEL origin [ebp+0xe] (caller local, sole ref
+0x4ed24 — bars stay pinned screen-absolute tSHIPYARD-6b), slot stride bytes
+1..6, designSlots serialisation, rec0 empty-cell header, campaign writer.
+docs/re/_wip_tSTYLEBLOCK.md F1-F9; OQ-019 note appended.
 
 LANDED tROSTERREADOUT 2026-12-13 (THE DESIGN READOUT NOW NAMES YOUR RACE —
 arg1 OF THE `%s "%s"%s` READOUT IS CLOSED AT MEASUREMENT AND SHIPPED).
@@ -743,79 +785,3 @@ modal counter — one halt can queue TWO notices while logging ONE halt line
 (it masks row-1 art at y 158..173 otherwise). Row status: OQ fleet-row row
 updated in OPEN-QUESTIONS.md; fleet-row clip law CLOSED on the port side,
 vendor pitch + per-row x-clip measured, vendor y-bite named+queued.
-
-LANDED tFLEETROW-2-WITNESS 2026-12-12 (THE FLEET-ROW CLIP IS MEASURED ON A
-FLEET ROW THE PLAYER ACTUALLY BUILT — and the reason a passive witness could
-never have worked is a MEASURED INCOME LAW)
-docs/re/_wip_tFLEETROW2.md F5/F6/F7/F8; scripts/tFLEETROW2_fleet_witness.py
-(replaces the dead scripts/t407_fleetlist_witness.sh), scripts/
-tFLEETROW2_fleet_census.py, scripts/tFLEETROW2_census_smoke.py.
-THE LIVE WITNESS PASSES (exit 0, seed 5 species 19, ~818 turns, 244 s wall,
-run dir /tmp/tfr2wA): Laboratory -> tech row 0 -> Shipyard -> tech row 1 ->
-Ship -> Ships rail, logged as "build complete star 13 item 2 cell 24 owner 0",
-"... item 22 cell 45 owner 0", "... item 23 cell 46 owner 0", then "ui fleet
-select row 0". THE CENSUS ON THAT ROW (fleet-empty.png taken BEFORE the ship
-existed vs fleet-open.png after, so every differing pixel is something the row
-drew; 7920 changed px, bbox x 8..481): row-0 ART ink left 8, top 57, right 140,
-bottom 119, against the composed class-3 box x -4..140 y 55..119 (vendor
-smship19 bbox + the 73/97 origin law) — 12 px TRIMMED FLUSH AT x=8 with 41 px
-sitting EXACTLY ON x=8, nothing above band top 47 or below 152, right/bottom
-landing exactly on the composed edges (no over-clip). NEGATIVE CONTROL: species
-18, the one class-3 lib of 21 whose art does NOT overhang x, reports left 18
-with ZERO px at x=8 while its composed top 42 IS trimmed flush at 47 — so the
-census can fail in both directions and the y-clip is witnessed on its own.
-THE NUMBERS MATCH THE INSTRUMENTED ROW EXACTLY (F5, --dbg-fleet-home) AND THE
-USER's ORIGINAL-Game SCREENSHOTS (flush at guest x 8.2).
-WHY NO PASSIVE WITNESS COULD EVER DO THIS (F6, the finding that mattered more
-than the witness): the player's HOME WORLD EARNS ZERO RES. colonyChannel
-(campaign.cpp:93-104) grants kColonyIncomeGrant 1.0 on the COMPRESSED IND
-channel ONLY — "the uncompressed RES channel has NO grant: home worlds have acc
-0 and +0x46 == 0 on 157/157 homes" — MEASURED over 89 UI turns: owner 0 bucket
-0 add 0 EVERY turn while owners 1..6 accrued 15..29 (owner 1's first non-zero
-bucket t62). So tech row 0 (cost 50 RES) can NEVER complete from a cold start
-and the W1 plan (research first, then Shipyard) was UNREACHABLE, which is what
-killed the 385-turn run last iteration. Laboratory (planitem idx 2, IND 0
-RES 1 COST 50 REQ 255) is the ONLY tech-free RES producer, is offered at turn 0
-("ui planlist opts n=5 [0,1,2,20,21]"), and completes in EXACTLY 50 turns at
-the compressed IND grant of 1/turn; owner 0's bucket then reads 2/turn and prog
-climbs 2/turn to cost 50. TWO DIAGNOSTICS THAT LOOK ALIKE: NO "dbg-res ...
-owner 0" line at all = the study topic is UNSET (the idle leg `continue`s
-BEFORE the print, campaign.cpp:2581-2586, mayPick = (o != kPlayer) ||
-autoResearch_, autoResearch_ default false at campaign.h:1543 with NO setter
-call anywhere in src — the vendor's self-managed toggle DAT_0x764ae is still a
-NAMED UNWIRED SEAM); owner-0 lines present with bucket 0 = topic set, NO RES
-PRODUCER BUILT. --dbg-res DOES fire on the UI path (108 lines / 18 turns), so
-"no dbg-res in a UI log" is never a flag-wiring problem.
-SIX REUSABLE UI-DRIVER LAWS, each bought with a failed run (F8 D1-D6): (1)
-NEXTTURNCONT 594,67 lies INSIDE the planet screen's PLBUILD panel rect
-463,8-632,106, so pumping turns with the planet view up TOGGLES THE PROJECT
-LIST forever and advances ZERO turns — always return to the map first; (2)
-Escape at the MAP screen QUITS THE CAMPAIGN TO THE TITLE
-("ui quit cause=escape-key-at-bottom" -> "ui to title") and killed two runs, so
-to_map() Escapes ONE press at a time re-reading the app's own "ui screen A -> B"
-line — and a screen cache that is not re-read from the log is as bad as blind
-(the first version did exactly that and quit anyway); (3) PLBUILD is a TOGGLE
-(ui.cpp:2286) whose state is cleared SILENTLY on screen change
-(ui.cpp:1175/1714/2538 log NOTHING), so no count of the open/close log lines
-can know it — ensure_list_open() PROBES (click, require a NEW open line, retry
-if it closed instead); (4) a PLANLIST row click only PICKS (ui.cpp:1980 closes
-the list, no order lands) and the ORDER lands on the next CELL click, onto a
-cell touching an ACTIVE one (planetview.cpp:381-387 four-way test -> "rejected,
-cell refuses: no active neighbour"), so a campaign's FIRST order must target a
-neighbour of "ui planet home-cb cell N size S surf F"; rejection CLEARS the
-pick, so every attempt must re-pick; (5) the tile-centre law is
-x = 410+col*34-ROW*34, y = 127+col*17+row*17 — dropping the row term makes
-EVERY click land on one cell (96 sweep clicks, "ui planet tile 32" on nearly
-all, ids=51 Cancel-only, the BUILD popup ids=54 never appearing); (6) a census
-needs a TRUE baseline: two post-row shots differ only by the selection
-highlight (270 px at x 160..481, the NAME column, zero art px) and the empty-
-list line "No ships in transit ..." draws at interior.x0+8 = 15, y0+8 = 54 and
-DISAPPEARS when a row appears, so its pixels land in the diff and FORGED a left
-edge of 15/16 until the text rect was excluded — caught only because species 18
-(art composing at x=18) reported left 16.
-NOT PORTED, NOT A DEFECT: nothing in rewrite/src changed this iteration; the
-clip law shipped in tFLEETROW-2-CLIP and this iteration only MEASURED it on the
-live path. The one named residue stays open: the per-row y-shift 47+106i is
-still INFERRED for rows > 0 (row 1 is next, port-side; the vendor's own second
-row needs the R1 dosbox rig).
-

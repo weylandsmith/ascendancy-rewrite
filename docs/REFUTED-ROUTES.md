@@ -2051,3 +2051,28 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## 0x21489 falls back to the srand(CLOCK) already done at 0x213fc). Do NOT
 ## re-scan saves for a persisted ring seed; there is none.
 ## docs/re/_wip_tNEBRNG2.md F1-F4.
+
+## R-tSTYLEBLOCK (2026-12-13): "DAT 0x6978 reads all-zero in every banked save,
+## so the design-readout style block is runtime state and its pixel anchor
+## needs live RAM / D41" is FALSE — it is an ADDRESSING BUG. The immediate at
+## 0x4eb46 (`mov esi,0x6978`) is a LOAD-TIME FIXUP SITE: measured in banked
+## saves 41/55/60 (B=0x1bf4d8 unanimous 6/6, P0=B-136=0x1bf450) the runtime
+## immediate is 0x248978 = P0 + 0x82bb0(obj1 storage) + 0x6978, and 8 further
+## immediates/disp32s in the same repaint function carry the same +0x242000
+## (obj1 data base) rewrite while a code-object ref (0x76c89 -> 0x620b6)
+## carries +0x1d4000 (obj0 base) — the OQ-011 pointer law applied to CODE-SIDE
+## immediates (scripts/tSTYLEBLOCK_fixup.py). Guest-linear 0x6978 is DOS low
+## memory; reading it proves nothing. The fixed-up target holds the orbiter
+## STATE-NAME strings (InVoid/InShipyard/InShipdock/InOrbit/InSystem/
+## InStarLane/BOGUS), NOT a style template, and absolute 0x6978 has exactly one
+## referrer (0x4eb46) and ZERO writers in the whole image — the FUN_00020e28/
+## FUN_00020f74 chain the tSTYLEBLOCK assignment pointed at is a boot-once
+## 5-name/500-byte name-list loader on a DIFFERENT object (the static object at
+## 0xa0f8, sole caller 0x2073f behind the [0xa0f4] boot guard). The readout's
+## anchor is static after all: literal box {7,7,304,102} + flags-2 centring +
+## big face + pal-0x13 ink, pixel-witnessed centre 155.5 == 7+297/2 EXACT
+## (work/screens/t253/design2_defenses_game.png). GENERAL LAW BANKED: any
+## earlier "reads zero in every save" that addressed guest-linear == the
+## STATIC immediate measured DOS low memory, not the variable — re-check such
+## rows under P0 + obj-base + imm before citing them.
+## docs/re/_wip_tSTYLEBLOCK.md F1-F9.
