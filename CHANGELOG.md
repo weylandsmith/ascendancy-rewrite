@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-15
+- A ship you are building now wears the hull you chose, not always Enormous.
+  Pressing HULL in the ship design window while the ship is still on the
+  building queue sets the hull it is launched with, and the orbital slot
+  paints that hull while it is under construction.
 - Clicking a square that holds a ship under construction no longer offers
   "Leave Orbit" and "Refit" for a ship that does not exist yet. The popup now
   offers Abandon (which cancels the project) and Cancel, like the original:

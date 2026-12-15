@@ -1542,6 +1542,45 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         filled);
                                     std::fflush(stdout);
                                 }
+                            } else if (const int cur =
+                                           camp.pendingHullClassFor(
+                                               designShipStar);
+                                       cur >= 0) {
+                                // t631-SHIPINPROG (a) THE HULL BUTTON WHILE A
+                                // SHIP IS STILL BUILDING. The vendor's design
+                                // window binds the ORDER-TIME kind-1 record
+                                // (open path 0x3b837 get/create -> 0x3b860
+                                // 0x39760(planet, cell) -> 0x4da32 stores it at
+                                // [win+0xab]), so pressing HULL on a planet
+                                // with a ship under construction edits THAT
+                                // record through the identical chain
+                                // 0x4de1a -> 0x4e63c (cycle + the row-19/row-31
+                                // research gates) -> 0x497a8 -> 0x4953a
+                                // `mov [rec+0xaa],dl`. The port has no record
+                                // yet (ShipInTransit is created at completion),
+                                // so the cycle runs on the queue's class with
+                                // filled = 0 — the 0x497da capacity refuse
+                                // cannot fire because nothing is aboard a
+                                // record that does not exist. TRIGGER (HULL msg
+                                // 50) -> PREDICATE (the two research rows) ->
+                                // RESOLVER (the queue's class) is the same
+                                // chain, so this is a port, not an invention.
+                                // NAMED RESIDUE: the design GRID still has
+                                // nothing to fill (designHullClass resolves
+                                // through the orbiter, OQ-019), so a mid-build
+                                // HULL press picks the hull the ship is born
+                                // with but cannot place modules on it.
+                                const int nxt = ascend::ui::hullCycleNext(
+                                    cur, largeOn, enormOn, 0);
+                                if (nxt != cur &&
+                                    camp.setPendingHullClass(designShipStar,
+                                                             nxt)) {
+                                    std::printf(
+                                        "ui ship-design hull cycle (pending) "
+                                        "%d -> %d (large %d enormous %d)\n",
+                                        cur, nxt, int(largeOn), int(enormOn));
+                                    std::fflush(stdout);
+                                }
                             }
                         } else {
                             // CATEGORY SELECT 0x4e5e4: set the category, then
@@ -4409,16 +4448,29 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // hull class, HALF scale (0x3c936/0x3c968/
                             // 0x3c632), centred in the 70px slot like the
                             // planitem arm (t254 witness centring).
-                            // tORBIT-CELL-B: midBuildShip paints the SAME arm
-                            // for the QUEUED ship — the vendor draws the
-                            // kind-1 record's hull (0x3c968); the port's
-                            // record exists only from completion, so the
-                            // mid-build paint uses hullClass 3, the class
-                            // the completion record will carry (design-at-
-                            // order state is the named residue).
+                            // t631-SHIPINPROG (a) THE MID-BUILD CLASS. The
+                            // vendor's paint arm 0x3c968 `movsx ax,BYTE
+                            // [esi+0xaa]` reads the class off the record
+                            // 0x396cc(cell) resolves to, and for a cell under
+                            // construction that record is the KIND-1 one the
+                            // ORDER created (0x3f84b -> 0x40de0, kind stamped
+                            // 0x40e9c, slot marker 0x3f87b) — the SAME record
+                            // the design window binds at [win+0xab] (0x4da32)
+                            // and the HULL button writes (0x4953a). So the
+                            // vendor draws the class the player CHOSE, not a
+                            // constant. The literal 3 this arm carried was
+                            // justified by "the port's AI never queues item
+                            // 23", which tORBIT-CELL-C C3 already made stale
+                            // for the human (human kind-1 records span
+                            // {1,2,3}: 5643/627/5445, so a constant is wrong
+                            // for 40% of them). The queue now carries the
+                            // class (PlanetState::pendingHullClass), written
+                            // by the HULL button through the vendor's own
+                            // cycle gates.
                             const int hull =
-                                shipIdx >= 0 ? orbs[size_t(shipIdx)].hullClass
-                                             : 3;
+                                shipIdx >= 0
+                                    ? orbs[size_t(shipIdx)].hullClass
+                                    : camp.pendingHullClassFor(planetStar);
                             const int rec = hull >= 0 && hull < 4 ? hull : 3;
                             const auto& sr = smshipLibs[shipOwner].record(rec);
                             blitShapeScaleF(

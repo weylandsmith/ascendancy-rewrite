@@ -1924,6 +1924,21 @@ void Campaign::buildPhase() {
                     if (o != kPlayer) {
                         sh.hullClass = ShipInTransit::kVendorAiHullClass;
                         sh.designName = kHullClassNames[sh.hullClass];
+                    } else {
+                        // t631-SHIPINPROG (a): the HUMAN's ship is born with
+                        // the class its design carried WHILE BUILDING. The
+                        // vendor needs no such hand-off — the design window
+                        // edits the kind-1 record itself (0x3b837 get/create,
+                        // 0x4da32 binds it at [win+0xab]; HULL writer 0x4953a
+                        // `mov [rec+0xaa],dl`) and completion 0x49c14 flips
+                        // that SAME record's kind 1->3 (0x49cd6) without
+                        // touching [rec+0xaa]. The port's record springs into
+                        // existence HERE, so the queue's class is what the new
+                        // record must carry, or a Large the player chose would
+                        // silently become Enormous at completion.
+                        sh.hullClass = ps.pendingHullClass;
+                        if (sh.hullClass < 0 || sh.hullClass > 3)
+                            sh.hullClass = 3;  // 0x49540 assert domain
                     }
                     // tPLN2-3: the vendor hangs the ship record on the BUILD
                     // CELL (0x396cc resolves the orbital-slot art through the
@@ -2318,6 +2333,14 @@ bool Campaign::orderProject(int star, int item, int cell) {
     // one for bit-0x2-clear items, checker 0x3830c runs first at 0x3b43d].
     ps.pendingItem = item;
     ps.pendingCell = (pi->flags & 0x2) ? -1 : cell;
+    // t631-SHIPINPROG (a): every NEW order starts the design at the class the
+    // struct defaults to (3). The vendor stamps the record at order time
+    // (0x3f84b -> 0x40de0); the human's stamped value is UNMEASURED
+    // (tORBIT-CELL-C C3 measured only the outcome distribution 534/20 of 554),
+    // and 3 is both the mode and the pre-change completion value, so this is
+    // not a behaviour change — it makes the field PER-ORDER instead of
+    // leaking the class the last HULL press left behind.
+    ps.pendingHullClass = 3;
     return true;
 }
 

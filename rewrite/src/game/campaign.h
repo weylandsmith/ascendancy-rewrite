@@ -112,6 +112,27 @@ struct PlanetState {
     // clears it then 0x38b12 stores the clicked cell for every item WITHOUT
     // table flag bit 0x2 (docs/re/_wip_t406.md P2/P5). Cell-less items keep -1.
     int pendingCell = -1;
+    // t631-SHIPINPROG (a) THE PENDING DESIGN'S HULL CLASS. The vendor has no
+    // such field because it has no queue pair: it CREATES THE SHIP RECORD AT
+    // ORDER TIME (0x3f84b -> 0x40de0 get/create, 0x40e9c stamps kind BYTE[+0x58]
+    // := 1 "under construction", 0x3f87b -> 0x39760 stamps the ring-slot
+    // marker) and the ship-design window BINDS THAT RECORD (0x3b837 get/create,
+    // 0x3b860 call 0x39760(planet, cell), 0x4da32 stores it at [win+0xab]). So
+    // the HULL button's writer 0x4953a `mov [rec+0xaa],dl` mutates the
+    // MID-BUILD record's class and the orbital paint arm 0x3c968
+    // `movsx ax,BYTE [esi+0xaa]` reads that same byte off the record
+    // 0x396cc(cell) resolves to — TRIGGER (HULL msg 50 -> 0x4de1a -> 0x4e63c)
+    // -> PREDICATE (0x4e67a class 2 needs restree row 19, 0x4e694 class 3
+    // needs row 31) -> RESOLVER (0x4953a) -> PRESENTATION (0x3c968) all on ONE
+    // kind-1 record. The port creates ShipInTransit at COMPLETION, so mid-build
+    // there is no record to bind or read; this field is the queue's copy of
+    // [rec+0xaa]. INITIALISED to 3 at order time: the value the vendor stamps
+    // for a HUMAN order is UNMEASURED (tORBIT-CELL-C C3 measured only the
+    // outcome distribution — human kind-1 records are class 3 in 534/554,
+    // class 1 in 20/554), and 3 is both the measured mode and this struct's
+    // existing default, so ordering alone changes nothing and only the HULL
+    // button moves it. Consumed at completion into ShipInTransit::hullClass.
+    int pendingHullClass = 3;
     int buildAcc = 0;
     // TERRAIN WEIGHT-ROW INDEX (+0x16 analog, income-law.md S10 world-gen):
     // the ctor's `rng % 11` draw (0x23a97/aa8), stored t281 because the cited
@@ -1002,6 +1023,28 @@ public:
     int pendingItemFor(int star) const { return planets_[star].pendingItem; }
     // tPLACE-1: the ordered cell (+0x52 analog, -1 == 0xffff).
     int pendingCellFor(int star) const { return planets_[star].pendingCell; }
+    // t631-SHIPINPROG (a): the queue's hull class (the vendor's mid-build
+    // kind-1 record's [rec+0xaa], which the design window binds directly —
+    // see PlanetState::pendingHullClass). -1 when nothing is queued.
+    int pendingHullClassFor(int star) const {
+        if (star < 0 || star >= int(planets_.size())) return -1;
+        const PlanetState& ps = planets_[size_t(star)];
+        return ps.pendingItem >= 0 ? ps.pendingHullClass : -1;
+    }
+    // The HULL button's target when the star has NO orbiter to edit: writes
+    // the queue's class. Only a queued SHIP may carry one (the vendor's
+    // design window binds a SHIP record; a queued Farm has no [rec+0xaa]).
+    // `hullClass` is already vetted by ui::hullCycleNext's gates; the cap
+    // refuse 0x497da cannot fire mid-build (no gizmos are aboard a record
+    // that does not exist yet), so filled == 0 here.
+    bool setPendingHullClass(int star, int hullClass) {
+        if (star < 0 || star >= int(planets_.size())) return false;
+        PlanetState& ps = planets_[size_t(star)];
+        if (ps.pendingItem < 0) return false;
+        if (hullClass < 0 || hullClass >= 4) return false;  // 0x49540 assert
+        ps.pendingHullClass = hullClass;
+        return true;
+    }
     int buildAccFor(int star) const { return planets_[star].buildAcc; }
     // t402: read-only planitem-table row for the PLANETS LIST display law
     // (ui/statuslist.h: item name + COST feed "Building %s%s"). Null out of
