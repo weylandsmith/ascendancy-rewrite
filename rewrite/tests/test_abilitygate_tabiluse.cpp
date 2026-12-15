@@ -1,8 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // tABIL-USE-2 — D44 item 1 CORRECTED: the vendor's charging dialog is a STATE
-// MACHINE, not a static suppression. LAW: docs/re/_wip_tABILUSE2.md W1..W6
-// (supersedes the tABIL-USE reading in docs/re/_wip_tABILUSE.md).
+// MACHINE, not a static suppression. LAW: docs/re/_wip_tABILUSE2.md W1..W6.
+//
+// t631-ABILCHARGE (2026-12-15) CORRECTS *WHEN* that state is entered: the
+// collapse is computed AT OPEN, not latched by a press. docs/re/
+// _wip_t631ABILCHARGE.md W8/W9. The TRIGGER is the window-realize routine:
+// the pump opens ABILITYWIN (0x56010 call 0x37b14, block loader) and its very
+// next statement 0x56029 calls 0x5526c, which UNCONDITIONALLY dispatches msg 1
+// to the window's handler slot (0x553e5 `mov edx,1` / `call [win+0xa7+8]`)
+// before laying out the children. msg 1 IS the handler's readiness leg
+// (0x37b90 `cmp dx,1` -> 0x37bab probe 0x43b50), so the hide+relabel runs
+// before the first paint. Two independent confirmations: (a) the generic dialog
+// handler 0x33ff8's own msg-1 leg 0x34033 is invalidate+repaint, i.e. msg 1 is
+// the generic REFRESH that ABILITYWIN overrides with the probe; (b) a button
+// press never delivers msg 1 — a help.txt `msg N` becomes PARAM1 of the
+// windows.txt SENDMESSAGE 50 (child+0x47 -> 0x2f32c posts it) and 50 is the
+// handler's FIRE leg 0x37c9c. Corollary: before msg 1 the countdown buffer
+// holds help.txt's RAW "%d day%s" template (only two sprintf sites exist,
+// 0x37c13 and 0x3b28f, neither in the block loader 0x34148 nor the painter
+// 0x34a04), so a both-faces first paint would show a literal "%d day%s"; the
+// user's capture shows "23 days".
 //
 // WHAT THE VENDOR DOES (measured, work/ascend_restored.bin):
 //  * The help-block child loader creates ONE CHILD WINDOW per `button` record:
@@ -18,15 +36,10 @@
 //    READY (0x37bb9): records[2].TYPE=2 (charge-line draw-nothing) and NO
 //    button is touched. The witness
 //    work/r1/evidence/chamachies-special-ability-charging.png shows exactly
-//    this collapsed state: countdown line + ONE bar reading "OK".
-//  * The OPEN path (0x55ffb -> 0x37b14..0x37b69) NEVER probes readiness, so a
-//    dialog OPENED while charging shows BOTH bars with their block titles;
-//    the collapse is reached by PRESSING the msg-1 bar (residual seam: the
-//    msg-50-param1-1 fire sender is unmapped, see abilitylaw.h).
-// The port models this as the abilityCollapsed flag: set by a not-ready Use
-// press, cleared on every open; while collapsed the fire face is not drawn
-// (slot reserved — the vendor hides a child, it does not slide the survivor),
-// the survivor's LABEL is "OK", and every press dismisses without firing.
+//    this state: countdown line + ONE bar reading "OK".
+// The port models it as abilityCollapsedAtOpen(buttons, charge, cadence)
+// evaluated when the dialog opens (the vendor's msg-1 dispatch at open), so a
+// charging dialog's first paint already shows one centred "OK".
 #include "game/campaign.h"
 #include "game/diplomacy.h"
 #include "game/economy.h"
@@ -146,19 +159,21 @@ TEST(tabiluse2_ready_predicate_is_the_gate_inverted) {
 }
 
 // ---- 2. face visibility is the COLLAPSE state, not raw readiness ----------
+// t631-ABILCHARGE: the COLLAPSE itself is computed at OPEN (test 8); visibility
+// remains a function of the collapse flag, so a READY open keeps both faces and
+// a CHARGING open arrives already collapsed.
 TEST(tabiluse2_face_visibility_is_collapse_not_readiness) {
     const auto f = faces();
     CHECK(f.size() == size_t(2));
     CHECK(f[0].msg == 1);   // the FIRE face (child[0], `Use^Ability msg 1`)
     CHECK(f[1].msg == 0);   // the dismiss face (child[1], `Cancel msg 0`)
-    // OPEN WHILE CHARGING (collapsed=false): BOTH faces visible — the opener
-    // 0x37b14 never probes readiness, so the vendor shows both bars with their
-    // block titles. This is the tABIL-USE-2 correction: the OLD law hid the
-    // fire face whenever not ready, which the disassembly refutes.
+    // OPEN WHILE READY (collapsed=false): BOTH faces visible with their block
+    // titles — the open-time msg-1 leg takes the READY branch 0x37bb9, which
+    // touches NO button (only records[2].TYPE=2 on the charge line).
     CHECK(au::abilityFaceVisible(f[0], /*collapsed=*/false));
     CHECK(au::abilityFaceVisible(f[1], /*collapsed=*/false));
-    // COLLAPSED (after the not-ready press, 0x37bc5): the fire child is hidden
-    // (WM 0x56ca4 mode 2), the survivor stays visible.
+    // CHARGING (collapsed=true, set at OPEN by the msg-1 leg 0x37bc5): the fire
+    // child is hidden (WM 0x56ca4 mode 2), the survivor stays visible.
     CHECK(!au::abilityFaceVisible(f[0], /*collapsed=*/true));
     CHECK(au::abilityFaceVisible(f[1], /*collapsed=*/true));
     // A passive's OK button (msg 0) is NEVER hidden, so a collapsed state can
@@ -303,16 +318,39 @@ TEST(tabiluse2_wiring_pins) {
     // dropped is exactly how draw and hit drift apart.
     CHECK(ui.find("abilityFaceLabel(b, abilCollapsed)") != std::string::npos);
     CHECK(ui.find("abilityFaceVisible(b, abilCollapsed)") != std::string::npos);
-    // The collapse is a SESSION flag: cleared on open (the opener 0x37b14
-    // rebuilds the children), set on the not-ready press, and the draw gate
-    // also drops it while the abresNN result panel is up.
-    CHECK(ui.find("abilityCollapsed = false;") != std::string::npos);
-    CHECK(ui.find("abilityCollapsed = true;") != std::string::npos);
+    // t631-ABILCHARGE: the collapse is COMPUTED AT OPEN from readiness (the
+    // realize path 0x5526c dispatches msg 1 -> the readiness leg right after
+    // the block loader), not latched by a press and not hard-cleared. Pin the
+    // call and its arguments so a mutation to a constant fails here.
+    CHECK(ui.find("ascend::ui::abilityCollapsedAtOpen(") != std::string::npos);
+    // The open site must feed the predicate all three inputs (the panel's own
+    // buttons, the player's charge, the cadence) — dropping any one silently
+    // reverts to "always both faces" or "always collapsed".
+    {
+        const size_t at = ui.find("ascend::ui::abilityCollapsedAtOpen(");
+        const std::string win =
+            at == std::string::npos ? std::string() : ui.substr(at, 400);
+        CHECK(win.find("panelForIndex(abilityPanels, abIdx)->buttons") !=
+              std::string::npos);
+        CHECK(win.find("camp.chargeFor(ag::kPlayer)") != std::string::npos);
+        CHECK(win.find("camp.abilityOf(ag::kPlayer)") != std::string::npos);
+    }
+    // The open path must NOT hard-clear the flag (the pre-t631-ABILCHARGE law):
+    // the ONLY `= false` for this flag in ui.cpp is its declaration.
+    {
+        size_t n = 0, at = std::string::npos;
+        while ((at = ui.find("abilityCollapsed = false;", at + 1)) !=
+               std::string::npos) {
+            ++n;
+            // the declaration is the sole legal occurrence
+            CHECK(ui.compare(at - 5, 5, "bool ") == 0);
+        }
+        CHECK(n == 1);
+    }
     CHECK(ui.find("const bool abilCollapsed = abilityCollapsed && !abilityResult;") !=
           std::string::npos);
-    // The msg-1 press PROBES readiness (0x37bab) before deciding collapse vs
-    // fire — a wiring that collapsed unconditionally or fired unconditionally
-    // both fail this pin.
+    // The fire leg still PROBES readiness (the vendor's fire leg 0x37cad re-
+    // probes with edx=1) — a wiring that fired unconditionally fails this pin.
     CHECK(ui.find("const bool ready = ascend::ui::abilityIsReady(") !=
           std::string::npos);
     // tABILS1: the DRAW loop lays the faces out through the same vendor layout
@@ -332,4 +370,82 @@ TEST(tabiluse2_wiring_pins) {
     // The fire leg is unchanged: a READY msg-1 press still routes to the
     // vendor fire path.
     CHECK(ui.find("camp.fireAbilityFor(ag::kPlayer)") != std::string::npos);
+}
+
+// ---- 8. t631-ABILCHARGE: THE COLLAPSE IS COMPUTED AT OPEN ------------------
+// THE USER-REPORTED DEFECT (t631 notes General-3): opening the ability dialog
+// while the ability still charges showed BOTH bars in the port; the original
+// shows ONE centred "OK" (work/r1/evidence/
+// chamachies-special-ability-charging.png). The port's earlier law ("open
+// shows both faces; pressing Use collapses") came from _wip_tABILUSE2.md W4's
+// observation that the OPENER 0x37b14 never probes readiness — true, but the
+// probe does not live in the opener. It lives one call later:
+//   TRIGGER   0x56010 call 0x37b14 (build the abilNN panel)  then
+//             0x56029 call 0x5526c (window realize), which at 0x553e5 does
+//             `mov edx,1` + `call [window+0xa7 + 8]` UNCONDITIONALLY — msg 1
+//             to the window's own handler slot, before the child layout loop
+//             at 0x55410..0x55438.
+//   PREDICATE handler 0x37b6c routes msg 1 (0x37b90 cmp dx,1 / 0x37b9a jbe
+//             0x37bab) to 0x43b50 (edx=0 = probe), gate 0x43b7c
+//             `cmp WORD[0x6780+2*ab], [race+0x19e] / jg not-ready`.
+//   RESOLVER  0x37bc5 hides child[0] and relabels child[1] "OK" (static id
+//             0x1e) before repainting at 0x37c78.
+// msg 1 IS the generic REFRESH: the generic dialog handler 0x33ff8's own msg-1
+// leg 0x34033 is `mov [w+0x35],-1 / mov [w+0x39],-1 / call [vt+0xc]` =
+// invalidate + repaint. ABILITYWIN overrides that leg with the probe.
+// And a button press CANNOT be the trigger: a help.txt `msg N` is stored at
+// child+0x47 by the block loader (0x3450f) and posted as PARAM1 of the
+// windows.txt SENDMESSAGE 50 (0x2f326..0x2f32c `mov ebx,[esi+0x47]` /
+// `mov edx,[esi+0x43]>>16` / call 0x56ad4), and 50 is the handler's FIRE leg
+// 0x37b9c/0x37c9c. So msg 1 arrives from the realize path, not from a click.
+TEST(t631_abilcharge_collapse_is_computed_at_open) {
+    const auto f = faces();
+    // CHARGING: the open-time msg-1 leg takes the not-ready branch, so the
+    // dialog is collapsed before its first paint — one "OK", no Use face.
+    CHECK(au::abilityCollapsedAtOpen(f, /*charge=*/0, kCad));
+    CHECK(au::abilityCollapsedAtOpen(f, kCad - 1, kCad));  // one day short
+    // READY at exactly the cadence and beyond: the msg-1 leg takes 0x37bb9
+    // (charge-line suppressed, NO button touched) -> both faces.
+    CHECK(!au::abilityCollapsedAtOpen(f, kCad, kCad));
+    CHECK(!au::abilityCollapsedAtOpen(f, kCad + 40, kCad));
+    // A PASSIVE block (no msg==1 face, cadence 0) can NEVER collapse: there is
+    // no fire child to hide, so the OK button always keeps the whole band.
+    const std::vector<au::AbilityButton> passive{{"OK", 0}};
+    CHECK(!au::abilityCollapsedAtOpen(passive, 0, 0));
+    CHECK(!au::abilityCollapsedAtOpen(passive, 0, kCad));
+    // THE COLLAPSE IS NOT A PRESS ARTEFACT: with the open-time value fed to the
+    // hit law, a charging dialog offers NO fire face anywhere in the band — the
+    // user's defect was the Use face being live on open.
+    const bool collapsed = au::abilityCollapsedAtOpen(f, 10, kCad);
+    CHECK(collapsed);
+    for (int x = 88; x <= 407; x += 13)
+        CHECK(au::abilityButtonHitGated(f, collapsed, faceWidth, x, kFaceY) == 0);
+    // Ready open: the Use face is live in the left column, Cancel right.
+    const bool ready = au::abilityCollapsedAtOpen(f, kCad, kCad);
+    CHECK(!ready);
+    CHECK(au::abilityButtonHitGated(f, ready, faceWidth, 88, kFaceY) == 1);
+    CHECK(au::abilityButtonHitGated(f, ready, faceWidth, 407, kFaceY) == 0);
+}
+
+// ---- 9. the campaign-side charge really is the predicate's other input -----
+// The open-time predicate reads the same charge/cadence pair the vendor's
+// 0x43b50 gate reads (WORD[0x6780+2*ab] vs [race+0x19e]), so a young game must
+// open collapsed and a mature one must not.
+TEST(t631_abilcharge_open_state_tracks_the_campaign_charge) {
+    REQUIRE_DATA();
+    auto c = makePlayerAbility(kAb);
+    const int cad = ag::abilityChargeTurns(kAb);
+    CHECK(cad == kCad);
+    // Turn 1 of an 89-turn cadence: charging -> collapsed on open.
+    c.advance();
+    CHECK(au::abilityCollapsedAtOpen(faces(), c.chargeFor(0), cad));
+    // Run past the cadence: ready -> the open dialog keeps both faces and the
+    // Use face is pressable.
+    for (int t = 0; t < cad + 5; ++t) c.advance();
+    CHECK(c.chargeFor(0) >= cad);
+    CHECK(!au::abilityCollapsedAtOpen(faces(), c.chargeFor(0), cad));
+    // Firing resets the charge, so the NEXT open is collapsed again (the
+    // vendor recomputes on every open; nothing is latched).
+    CHECK(c.fireAbilityFor(0));
+    CHECK(au::abilityCollapsedAtOpen(faces(), c.chargeFor(0), cad));
 }

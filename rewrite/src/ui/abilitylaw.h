@@ -193,12 +193,17 @@ int abilityButtonHit(const std::vector<AbilityButton>& buttons,
     return -1;  // inside, no face: the ABILBUTTON msg-50-param1-0 dismiss
 }
 
-// tABIL-USE (D44 item 1) + tABIL-USE-2 CORRECTION — THE CHARGING COLLAPSE LAW.
-// The vendor does NOT grey anything out and does NOT hide the fire face at
-// OPEN time: pressing Use^Ability while the ability still charges COLLAPSES
-// the dialog into a single bar labelled "OK" (the witness
-// work/r1/evidence/chamachies-special-ability-charging.png). MEASURED,
-// docs/re/_wip_tABILUSE.md W1..W6 + docs/re/_wip_tABILUSE2.md W1..W6:
+// tABIL-USE (D44 item 1) + tABIL-USE-2 + t631-ABILCHARGE CORRECTION — THE
+// CHARGING COLLAPSE LAW.
+// The vendor OPENS A CHARGING ABILITY DIALOG ALREADY COLLAPSED: one bar
+// labelled "OK" spanning the band, plus the FORMATTED countdown line (the
+// witness work/r1/evidence/chamachies-special-ability-charging.png).
+// tABIL-USE-2 read this as a post-PRESS state; t631-ABILCHARGE refutes that
+// (docs/re/_wip_t631ABILCHARGE.md W8/W9): the realize path 0x5526c dispatches
+// msg 1 to the window handler immediately after the block loader runs, and msg
+// 1 is the handler's readiness leg — see abilityCollapsedAtOpen() below for the
+// full TRIGGER -> PREDICATE -> RESOLVER chain.
+// MEASURED mechanics (docs/re/_wip_tABILUSE.md W1..W6 + _wip_tABILUSE2.md W1..W6):
 //   * The help-block child loader (0x3442d keyword 'BUTTON' 0x845a1) creates
 //     ONE CHILD WINDOW per `button` record — the child index advances per
 //     button (0x3443a `ADD [EBP+0x72],4 / INC [EBP+0x66]`), `title` sprintf's
@@ -207,7 +212,7 @@ int abilityButtonHit(const std::vector<AbilityButton>& buttons,
 //     `Use^Ability msg 1` / `Cancel msg 0` ARE children [0] and [1] of the
 //     window's child array at [window+0x67] (alloc 0x30c5a, append 0x30c8a,
 //     stride-4 walk to 20 slots at 0x26fb0).
-//   * The ABILITYWIN msg-1 leg (0x37bab) probes readiness (0x43b50, edx=0).
+//   * The msg-1 leg (0x37bab) probes readiness (0x43b50, edx=0).
 //     NOT ready (0x37bc5..0x37c77): (a) WM call 0x56ca4(child[0].index,
 //     mode 2) = HIDE child[0] — the Use^Ability bar; (b) strcpy static id 0x1e
 //     "OK" into child[1]+0x20 = the surviving bar's TITLE slot; (c) rebuilds
@@ -215,17 +220,13 @@ int abilityButtonHit(const std::vector<AbilityButton>& buttons,
 //     (0x37c78 vtable+0xc). READY (0x37bb9): sets records[2].TYPE=2 =
 //     draw-nothing on the CHARGE LINE (tABIL-USE W4: painter 0x34cce, the
 //     only record-type write in the image) and touches NO button.
-//   * The OPEN path (0x55ffb -> 0x56d1c "ABILITYWIN" -> 0x37b14, opener
-//     0x37b14..0x37b69) NEVER probes readiness and never hides anything, so a
-//     dialog opened while charging shows BOTH bars with their block titles;
-//     the collapse is a STATE reached by pressing the msg-1 bar.
-// Port law (this header): the dialog carries a collapsed flag, SET when the
-// msg==1 (fire) face is pressed while NOT ready, CLEARED on every open.
-// While collapsed the fire face is not drawn (the vendor hides that child;
-// the SLOT IS STILL RESERVED so the survivor does not slide), the surviving
-// face draws the label "OK" (static id 0x1e), and any press dismisses — no
-// fire, no "Done." result panel. While NOT ready and not collapsed the faces
-// draw their block titles exactly as the vendor's open state does.
+// Port law (this header): the collapse is COMPUTED AT OPEN from readiness
+// (abilityCollapsedAtOpen), because the vendor's msg-1 leg runs during open.
+// While collapsed the fire face is not drawn (the vendor hides that child; its
+// layout slot is DISARMED so the survivor takes the whole band — tABILS1 W5/W6),
+// the surviving face draws the label "OK" (static id 0x1e), and any press
+// dismisses — no fire, no "Done." result panel. A dialog opened while READY
+// shows both faces with their block titles and no countdown line.
 // RESIDUAL SEAM (recorded, not guessed): the vendor's FIRE leg is msg 50 with
 // param1==1 (0x37b9c/0x37c9c) and no drawn child is attributed as its sender
 // (windows.txt ln2152-2185 gives BOTH ABILBUTTONs SENDMESSAGE 50 SENDPARAM1 0,
@@ -237,9 +238,47 @@ int abilityButtonHit(const std::vector<AbilityButton>& buttons,
 inline bool abilityIsReady(int charge, int cadenceTurns) {
     return !(cadenceTurns > charge);  // 0x43b7c `cmp cadence,charge / jg`
 }
-// `collapsed` = the vendor's hidden-child[0] state (0x37bc5 leg), NOT the
-// readiness flag: an open charging dialog is NOT collapsed and shows both
-// bars. Only the msg==1 face is ever hidden.
+// t631-ABILCHARGE (docs/re/_wip_t631ABILCHARGE.md W8/W10) — THE COLLAPSE IS AN
+// OPEN-TIME STATE, COMPUTED FROM READINESS, NOT LATCHED BY A PRESS.
+// The TRIGGER -> PREDICATE chain (every address role-tagged):
+//   TRIGGER   the pump opens ABILITYWIN at 0x56010 (call 0x37b14, the block
+//             loader) and its NEXT statement 0x5601e..0x56029 calls the
+//             window-realize routine 0x5526c, which UNCONDITIONALLY dispatches
+//             msg 1 to the window's handler slot (0x553e5 `mov edx,1` /
+//             `call [window+0xa7+8]`) before it lays out the children.
+//   PREDICATE handler 0x37b6c routes msg 1 (0x37b90 `cmp dx,1` / 0x37b9a `jbe
+//             0x37bab`) to the readiness probe 0x43b50 (edx=0), whose gate is
+//             0x43b7c `cmp WORD[0x6780+2*ab], [race+0x19e] / jg not-ready` —
+//             i.e. exactly abilityIsReady() below.
+//   RESOLVER  the not-ready leg 0x37bc5 hides child[0] (WM 0x56ca4 mode 2),
+//             formats the countdown into the record's own text buffer, and
+//             strcpy's static id 0x1e "OK" into child[1]+0x20.
+// So the readiness probe RUNS ON EVERY OPEN, one step after the block loader,
+// and the collapse is in place BEFORE the first paint. Two independent
+// confirmations: (a) the generic dialog handler 0x33ff8's own msg-1 leg
+// (0x34033: invalidate + repaint) shows msg 1 IS the generic REFRESH message,
+// which ABILITYWIN overrides with the probe; (b) a button press does NOT
+// deliver msg 1 at all — a help.txt `msg N` becomes PARAM1 of the windows.txt
+// SENDMESSAGE 50 (child+0x47 -> 0x2f32c posts it), and 50 is the handler's FIRE
+// leg 0x37c9c. The earlier "open shows both faces, the press collapses" reading
+// (_wip_tABILUSE2.md W4/W6b) is REFUTED; see that file's W8/W9 note.
+// Corollary the vendor's own bytes prove: before msg 1 runs the countdown
+// buffer still holds help.txt's RAW template "It will take %d day%s ..." (only
+// two sprintf sites exist, 0x37c13 and 0x3b28f, neither in the block loader
+// 0x34148 nor the painter 0x34a04), so a both-faces first paint would show a
+// literal "%d day%s" on screen. The user's capture shows "23 days".
+// `collapsed` therefore = the dialog's msg-1 leg having run against a NOT-READY
+// ability: true at open whenever the ability still charges AND the block has a
+// fire face. A block with no msg==1 face (the 7 passives) can never collapse.
+inline bool abilityCollapsedAtOpen(const std::vector<AbilityButton>& buttons,
+                                   int charge, int cadenceTurns) {
+    bool hasFireFace = false;
+    for (const auto& b : buttons)
+        if (b.msg == 1) hasFireFace = true;
+    return hasFireFace && !abilityIsReady(charge, cadenceTurns);
+}
+// `collapsed` = the vendor's hidden-child[0] state (0x37bc5 leg). Only the
+// msg==1 face is ever hidden.
 inline bool abilityFaceVisible(const AbilityButton& b, bool collapsed) {
     return !collapsed || b.msg != 1;
 }

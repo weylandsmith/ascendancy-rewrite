@@ -1455,17 +1455,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             abilityResult
                                 ? panelForIndex(abilityResultPanels, ai)
                                 : panelForIndex(abilityPanels, ai);
-                        // tABIL-USE-2 (docs/re/_wip_tABILUSE2.md W6): the hit
-                        // law runs over the COLLAPSE state (the vendor's
-                        // hidden-child state 0x37bc5), NOT raw readiness. An
-                        // open charging dialog is NOT collapsed and its Use
-                        // face is live (the opener 0x37b14 never probes
-                        // readiness); pressing it while not ready runs the
-                        // vendor's msg-1 not-ready leg — HIDE the fire face,
-                        // relabel the survivor "OK", rebuild the countdown,
-                        // and NEITHER fire NOR swap in the abresNN result.
-                        // Pressing anything while collapsed is the msg-0 /
-                        // ABILBUTTON msg-50-param1-0 dismiss (0x33ff8).
+                        // t631-ABILCHARGE (docs/re/_wip_t631ABILCHARGE.md
+                        // W8/W9): the collapse is computed AT OPEN (the
+                        // realize path 0x5526c dispatches msg 1 -> readiness
+                        // leg right after the block loader), so a charging
+                        // dialog never offers the Use face — the hit law below
+                        // sees one full-band "OK" (msg 0) and any press is the
+                        // 0x33ff8 dismiss. The msg==1 branch below is
+                        // therefore the READY-fire path only; it keeps the
+                        // probe because the vendor's own fire leg re-probes
+                        // (0x37cad -> 0x43b50 with edx=1).
                         const int msg = shown
                             ? abilityButtonHitGated(
                                   shown->buttons, abilityCollapsed,
@@ -1475,17 +1474,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                   p.x, p.y)
                             : -1;
                         if (msg == 1 && shown == panelForIndex(abilityPanels, ai)) {
-                            // The msg-1 QUERY leg (0x37bab): probe first — the
-                            // vendor probes readiness on EVERY Use press.
                             const bool ready = ascend::ui::abilityIsReady(
                                 camp.chargeFor(ag::kPlayer),
                                 ascend::game::abilityChargeTurns(
                                     camp.abilityOf(ag::kPlayer)));
                             if (!ready) {
-                                // NOT ready -> collapse (0x37bc5 leg): hide the
-                                // Use child, survivor relabels "OK", countdown
-                                // rebuilds (redrawn from `rem` each frame). No
-                                // fire, no result panel.
+                                // UNREACHABLE through the drawn faces (the Use
+                                // child is hidden while charging); kept as the
+                                // vendor's own guard: 0x43b50 with edx=1
+                                // returns at 0x43b82 BEFORE touching the
+                                // charge counter, so nothing is consumed.
                                 abilityCollapsed = true;
                                 std::printf("ui ability dialog collapse "
                                             "(abil%02d not ready)\n", ai);
@@ -1712,12 +1710,31 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                     // the abilNN panel (the
                                                     // 0x37b14 opener always
                                                     // sprintf's "abil%02d")
-                            // tABIL-USE-2: the opener 0x37b14 REBUILDS the
-                            // children, so the collapsed state never survives
-                            // a close/reopen.
-                            abilityCollapsed = false;
-                            std::printf("ui ability dialog open (abil%02d)\n",
-                                        abIdx);
+                            // t631-ABILCHARGE (docs/re/_wip_t631ABILCHARGE.md
+                            // W8/W10 — supersedes the tABIL-USE-2 "press
+                            // collapses" reading): the vendor computes the
+                            // collapse AT OPEN. The pump's open path calls the
+                            // opener 0x37b14 (block loader) and then the window
+                            // realize routine 0x5526c at 0x56029, which
+                            // UNCONDITIONALLY dispatches msg 1 to the window's
+                            // handler slot (0x553e5 `mov edx,1` /
+                            // `call [win+0xa7+8]`); msg 1 is the handler's
+                            // readiness leg 0x37bab -> probe 0x43b50 -> not
+                            // ready 0x37bc5 hides child[0] and relabels
+                            // child[1] "OK". So a charging dialog's FIRST paint
+                            // already shows one centred OK — the user's
+                            // screenshot. Recomputed every open (0x37b14
+                            // rebuilds the children), never latched by a press.
+                            abilityCollapsed =
+                                ascend::ui::abilityCollapsedAtOpen(
+                                    panelForIndex(abilityPanels, abIdx)->buttons,
+                                    camp.chargeFor(ag::kPlayer),
+                                    ascend::game::abilityChargeTurns(
+                                        camp.abilityOf(ag::kPlayer)));
+                            std::printf("ui ability dialog open (abil%02d, %s)\n",
+                                        abIdx,
+                                        abilityCollapsed ? "charging: collapsed"
+                                                         : "ready");
                         } else {
                             // Human player (-1) or panels refused: the
                             // vendor always has a species row; the port
@@ -6783,25 +6800,27 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                  formatChargeLine(ap->chargeLine, rem), false,
                                  kDim);
                 }
-                // tABIL-USE-2 (D44 item 1 correction, docs/re/_wip_tABILUSE2.md
-                // W1..W6): the vendor's charging state machine. OPENING never
-                // probes readiness (opener 0x37b14), so both bars draw with
-                // their block titles. Pressing Use while NOT ready runs the
-                // msg-1 not-ready leg 0x37bc5: the WM hides the Use CHILD
-                // (0x56ca4 mode 2 on child[0]+0x41) and strcpy's static id 0x1e
-                // "OK" into the SURVIVOR's title slot child[1]+0x20 — one bar
-                // reading OK, the user's screenshot.
-                // tABILS1 (docs/re/_wip_tABILS1.md W2/W5/W6) REPLACES the
-                // invented text-width geometry with the vendor's: the ABILITYWIN
-                // paint proc 0x37cf8 calls the layout pass 0x34a04 (its only
-                // caller, 0x37cff), which gives every child whose layout slot
-                // [child+0x35] is -1 an EQUAL-WIDTH column of the band
+                // tABIL-USE-2 + t631-ABILCHARGE (docs/re/_wip_tABILUSE2.md
+                // W1..W6 superseded by docs/re/_wip_t631ABILCHARGE.md W8/W9):
+                // the vendor's charging state. The realize path 0x5526c
+                // dispatches msg 1 to the window handler right after the block
+                // loader runs (0x56010 opener -> 0x56029 realize -> 0x553e5
+                // `mov edx,1` / `call [win+0xa7+8]`), and msg 1 is the
+                // readiness leg 0x37bab: NOT ready -> the WM hides the Use
+                // CHILD (0x56ca4 mode 2 on child[0]+0x41) and strcpy's static
+                // id 0x1e "OK" into the SURVIVOR's title slot child[1]+0x20 —
+                // so the FIRST paint already shows one bar reading OK, the
+                // user's screenshot (formatted "23 days" + one OK bar; the
+                // countdown template is only ever formatted by that leg).
+                // tABILS1 (docs/re/_wip_tABILS1.md W2/W5/W6) gives the
+                // geometry: the layout pass 0x34a04 (called from the ABILITYWIN
+                // paint proc 0x37cf8 at 0x37cff) gives every child whose layout
+                // slot [child+0x35] is -1 an EQUAL-WIDTH column of the band
                 // x = X0+8 .. X0+0x147, y = Y0+0xd9 .. Y0+0xf7 (0x34aad..
-                // 0x34b1d, the split being a signed idiv at 0x34b02). Hiding a
-                // child DISARMS its slot (msg 2 -> 0x30d63 `mov [w+0x35],0`),
-                // so the collapsed survivor takes the WHOLE BAND — it does not
-                // keep a reserved slot. abilitylaw.h holds the law; draw and
-                // hit both go through it so they cannot drift.
+                // 0x34b1d, signed idiv at 0x34b02). Hiding a child DISARMS its
+                // slot (msg 2 -> 0x30d63 `mov [w+0x35],0`), so the collapsed
+                // survivor takes the WHOLE BAND. abilitylaw.h holds the law;
+                // draw and hit both go through it so they cannot drift.
                 const bool abilCollapsed = abilityCollapsed && !abilityResult;
                 int abilVisible = 0;
                 for (const auto& b : ap->buttons)

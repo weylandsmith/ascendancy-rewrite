@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-15
+- The special-ability screen no longer offers "Use Ability" while the ability
+  is still charging. Opening it during the charge now shows the countdown line
+  and a single centred "OK" spanning the dialog, the way the original does;
+  previously both buttons were drawn and pressing "Use Ability" on a charging
+  ability just collapsed the dialog. Opening it once the charge is complete
+  still shows "Use Ability" and "Cancel" with no countdown line.
 - Event popups now wait their turn. When several things happen on the same
   day you get ONE popup, and the next one does not appear until you are back
   on the galaxy map: clicking "Go to Planet" used to have the research popup
