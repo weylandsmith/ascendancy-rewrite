@@ -3904,9 +3904,58 @@ and the y-band was located per-image rather than predicted (DOSBox scaling is
 anisotropic); the x-law is what the pixels confirm.
 
 ## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — CLOSED (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED AS THE VENDOR LAW tABIL-USE-2 2026-12-08, superseding the tABIL-USE deviation close; item 2 ability-completion notice CLOSED AT MEASUREMENT + PORTED tABILEVENT 2026-12-07)
-CORRECTION 2026-12-08 tABIL-USE-2 (law docs/re/_wip_tABILUSE2.md W1..W6 — READ
-THIS FIRST; the tABIL-USE block below is kept for the record but its premise
-"the vendor exposes the Use face while charging" is only true at OPEN time).
+CORRECTION 2026-12-15 t631-ABILCHARGE (law docs/re/_wip_t631ABILCHARGE.md
+W1..W11 — READ THIS FIRST; it SUPERSEDES the WHEN-clause of the tABIL-USE-2
+correction below, and it is the answer to the user's t631 note General-3):
+THE COLLAPSE IS AN OPEN-TIME STATE, NOT A PRESS-LATCHED ONE. The TRIGGER is the
+window-realize routine: the message pump opens ABILITYWIN at 0x56010 (call
+0x37b14, the help-block loader) and its VERY NEXT statement 0x5601e..0x56029
+calls 0x5526c, which UNCONDITIONALLY dispatches msg id 1 to the window's own
+handler slot (0x553e5 `mov edx,1` / `call dword [window+0xa7 + 8]`, ahead of the
+child layout loop at 0x55410..0x55438). msg 1 IS the handler's readiness leg
+(0x37b90 `cmp dx,1` / 0x37b9a `jbe 0x37bab` -> probe 0x43b50 with edx=0, gate
+0x43b7c `cmp WORD[0x6780+2*ab], [race+0x19e] / jg not-ready`), so the hide-
+child[0] + relabel-child[1]-"OK" resolver 0x37bc5 runs BEFORE THE FIRST PAINT.
+THREE INDEPENDENT PROOFS: (1) msg 1 is the generic REFRESH message — the generic
+dialog handler 0x33ff8's own msg-1 leg 0x34033 is `mov [w+0x35],-1 / mov
+[w+0x39],-1 / call [vt+0xc]` = invalidate+repaint, which ABILITYWIN overrides
+with the probe; (2) A BUTTON PRESS CANNOT DELIVER msg 1 AT ALL — a help.txt
+`msg N` is stored at child+0x47 by the block loader (0x3450f) and posted as
+PARAM1 of the windows.txt SENDMESSAGE 50 (0x2f326..0x2f32c `mov ebx,[esi+0x47]`
+/ `mov edx,[esi+0x43]>>16` / call 0x56ad4 = the GLOBAL queue poster), and 50 is
+the handler's FIRE leg 0x37b9c/0x37c9c; a census of every `call [reg+8]`
+msg-handler dispatch (58 sites) and every 0x56ca4 sender (56 sites) finds msg id
+1 passed at exactly two places, 0x3b6d3 and 0x3b7ed, BOTH inside 0x3aa0a which
+is the PLANLIST/PLSQUARE handler (window-name lookups 'PLANLIST' pool 0x84a40 /
+'PLSQUARE' 0x84a49 at its head) — not the ability dialog; (3) the countdown
+buffer window+0xcd0 has exactly FOUR sites = TWO in-place sprintf+strcpy
+formatters (0x37c13/0x37c29 the msg-1 leg; 0x3b28f/0x3b2b5 the PLANLIST
+handler), and NEITHER the block loader 0x34148 nor the painter 0x34a04 formats
+a text record — so a first paint before msg 1 would show help.txt's LITERAL
+template "It will take %d day%s ...", while the user's capture shows "23 days".
+So the user was right and the tABIL-USE-2 WHEN-clause was wrong: the vendor
+opens a charging ability dialog ALREADY COLLAPSED (one centred OK + formatted
+countdown). The rest of tABIL-USE-2 STANDS unchanged (child-per-button loader,
+hide-child[0]/relabel-child[1] resolver, static id 0x1e "OK", the armed-child
+band pass 0x34aad..0x34b1d that makes one armed child fill the band).
+PORT (rewrite/src/ui/abilitylaw.h abilityCollapsedAtOpen(buttons, charge,
+cadence) + ui.cpp open site): the collapse is COMPUTED AT OPEN from readiness
+(the vendor's open-time msg-1 dispatch), not latched by a press and not
+hard-cleared; a charging open shows one full-band "OK" and any press is the
+0x33ff8 dismiss, a ready open shows both block titles with no countdown line.
+Pins test_abilitygate_tabiluse.cpp +2 new (t631_abilcharge_collapse_is_computed_
+at_open, t631_abilcharge_open_state_tracks_the_campaign_charge) + rewritten
+wiring pins; suite 975/0; MUTATION 3/3 CAUGHT (predicate always-ready 18 fails,
+open-site reverted to hard-clear 6 fails, open-site arguments constantised 2
+fails). RESIDUES (named, not claimed): the msg 200 (0xc8) and the fourth
+dispatch 0x55406 in the 0x5526c realize sequence route to the generic handler
+and their semantics are not needed here; whether msg 1 also arrives on later
+refresh ticks while a dialog stays open (e.g. turn advance with the dialog up)
+is UNMEASURED — the port law needs only the open-time evaluation.
+CORRECTION 2026-12-08 tABIL-USE-2 (law docs/re/_wip_tABILUSE2.md W1..W6 — the
+mechanism below stands; its "the OPEN path never probes, so a dialog opened
+while charging shows BOTH bars / the collapse is reached by PRESSING Use"
+conclusion is REFUTED by the t631-ABILCHARGE correction above).
 THE VENDOR LAW IS A STATE MACHINE, MEASURED: the help-block child loader
 creates ONE CHILD WINDOW per `button` record ('BUTTON' 0x845a1 advances the
 child index 0x3443a; 'TITLE' 0x845b7 sprintf's child+0x20 at 0x344a4; 'MSG'

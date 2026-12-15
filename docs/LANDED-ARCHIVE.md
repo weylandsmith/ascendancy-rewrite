@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -144,6 +145,39 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-POPUPFRAME 2026-12-14 (POPUPS NOW WEAR THEIR FRAMES — the vendor
+frame-draw law for the three frameless popups DERIVED FROM BYTES and ported):
+generic dialog paint slot 0x34a04 (EVENTWIN paint 0x2b3b4 = bare jmp 0x34a04;
+ABILITYWIN 0x37cf8 calls it first) = FILL rect(win+4) palette 0xf2 (0x34a13
+call 0x5e940) THEN frame blit gated word[win+0x18] != -1: lib = word[0x6fd44
++ 2*lo] (slot-37 remap is the IDENTITY: 0x6fd44+2*37 == 0x6fd8e == 37 ==
+data\\help.shp, saves-verified), rec = hiword[win+0x1c] (composer 0x34148 sets
+[+0x18]=37/[+0x1e]=0 before the rect write), 0x1fc34 join -> 0x5caac blit AT
+the window origin offset (0,0). So EVENT/ABILITY/HELP dialogs all frame with
+help.shp k0 (335x255 = the 80,120..415,375 runtime rect minus 1, tPF5-A
+parity) — the tEVENTBTN witness frame lines 80.5/408.5 x 120.5/369.5 ARE
+this blit's edges. THE PROJECT-POPUP CLASS IS DIFFERENT: PLANLIST is the
+TYPE-10 listbox class (paint slot 0x32950, class table imm 0x5c70 read live
+from save +0xa7) which draws NO shape — fill byte[win+0xc5] then FOUR 1-px
+EDGE LINES colour byte[win+0xc4] fn 0x5bf71 at the rect edges; witness
+measured: 2-tone bevel at EXACTLY windows.txt PLANLIST rect 120,120..520,420
+(light (116,102,88) on-edge, dark (67,58,49) one px outside); byte 0x31 ->
+game.pal (36,56,60) does NOT reproduce the tan (palette-bank residue NAMED,
+port paints the measured witness colours). PORT (ui.cpp x3): notice dialog +
+ability modal now fill 0xf2=(12,32,48) + blitShape(indPopupFrameLib,0) at the
+runtime rect (fill-before-frame vendor order); project popup's invented
+(150,130,110) stroke REPLACED by the measured 2-tone bevel at
+kProjectListRect. Pins tests/test_popupframe_t631.cpp x3, MUTATION 3/3
+CAUGHT, suite 933->936/0, gate green. SHAPEFRAME -1 on these windows means
+"frame from the SLOT, not the file" (tPF5-A A7 re-confirmed); listbox.shp has
+NO frame-sized record (4 recs 24x24/14x14) so PLANLIST SHAPEFRAME 7 is not a
+paint-path shape index — TYPE-10 draws no shape at all. Law banked docs/re/
+_wip_t631POPUPFRAME.md W1..W10. RESIDUES named: 0x31->tan palette-bank
+mapping; PLANLIST interior shows planet through (vendor 0xf2 fill overpainted
+by per-frame planet redraw; port keeps dim fill); ability race-art blits
+0x37d04..0x37d65 out of scope (t631-POPUPART kin).
 
 LANDED t631FREEPLANET 2026-12-14 (RESEARCH NO LONGER HANDS THE PLAYER FREE
 PLANETS — THE VENDOR'S HUMAN-SHIP HOLD GATE 0x401b0/0x401be IS THE LAW; THE

@@ -236,41 +236,65 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-ABILCHARGE (USER-REPORTED, t631 notes General-3, second report +
-prior screenshot scratchpad/chamachies-special-ability-charging.png; now the
-queue head because t631-POPUPQUEUE CLOSED AT MEASUREMENT + PORTED 2026-12-15
-and user-reported defects outrank every offline row below it). THE ABILITY
-DIALOG OPENED WHILE THE ABILITY IS STILL CHARGING SHOWS BOTH BARS; THE USER
-REPORTS THE ORIGINAL SHOWS ONE CENTRED "OK" ONLY. This CORRECTS LANDED
-tABIL-USE-2, which concluded the open-while-charging state shows BOTH bars and
-the collapse happens only on press — that conclusion came from the open path
-0x37b14 never probing readiness, so the collapse decision must live in the
-CALLER that opens ABILITYWIN or in the PAINT path, not where tABIL-USE-2
-looked. DERIVE, DON'T INVENT (D46: a TRIGGER -> PREDICATE chain must terminate
-in any mutation you port; cite the ROLE of every address). Known landmarks
-from _wip_tABILUSE2.md W1..W6: opener 0x37b14 (calls the shared help-dialog
-opener 0x33f40 at 0x37b5e; its own paint slot 0x37cf8 CALLS the layout pass
-0x34a04 at 0x37cff, unlike EVENTWIN's bare `jmp 0x34a04`); msg handler 0x37b6c
-(dx switch); the readiness probe 0x37bab; the not-ready msg-1 leg 0x37bc5,
-which hides child[0] via WM 0x56ca4 mode 2 and strcpy's static id 0x1e "OK"
-into child[1]+0x20. THE OPEN QUESTION, stated as a flow row: what makes the
-dialog OPEN in the collapsed state — a readiness probe in the CALLER of
-0x37b14 (find every caller of 0x37b14 and read the guard above each), or a
-paint-time probe inside 0x37cf8/0x34a04 (the band pass 0x34aad..0x34b1d sizes
-columns by the ARMED-CHILD count, so hiding child[0] before the first paint
-collapses the band with no extra code)? The armed-child count is the lever:
-0x34b02's signed idiv divides the band by the number of armed children, so a
-dialog that opens with child[0] already hidden draws ONE full-width OK —
-measured on the user's own absolute-scale screenshot in tABILS1 (CHARGING
-single OK label centre guest 228.3 vs the whole-band prediction 227.5). Cite
-the caller/paint address that hides child[0] at OPEN time, or write
-"TRIGGER: UNKNOWN" and leave the behaviour BLOCKED rather than approximating
-it. The user-reported visible defect outranks the offline inference: if the
-probe is found in neither place, say so plainly and name what capture would
-settle it. Named seams this must NOT chase: the button-band GEOMETRY is
-CLOSED (tABILS1, equal columns of the runtime rect 80,120-415,375); the Use->
-OK progression on a CHARGED ability is already correct; the readiness CADENCE
-is OQ-020 CLOSED (cadence word WORD[0x6780+2*ability]).
+NEXT t631-PRODBOXPOPUP (USER-REPORTED, t631 notes Planet-1; it is the queue head
+now that t631-ABILCHARGE CLOSED AT MEASUREMENT + PORTED 2026-12-15, and
+user-reported defects outrank every offline row below it). THREE DEFECTS in the
+planet production-box popup: (a) MISSING OK BUTTON, (b) clicking the empty area
+closes the popup but SELECTS THROUGH to the planet screen underneath (input must
+be captured by the modal, not forwarded), (c) the popup must be SCREEN-CENTERED;
+the rewrite anchors it to the clicked production box. START FROM WHAT THIS
+ITERATION ALREADY MAPPED (docs/re/_wip_t631ABILCHARGE.md W3/W4/W11 — read it
+first, it is the window-machinery map for this exact surface):
+  * THE SURFACE'S HANDLER IS 0x3aa0a (size 0x3938 in work/ascend_restored.bin).
+    Its head looks the two windows up BY NAME: 'PLANLIST' (pool 0x84a40) at
+    0x3aa2c and 'PLSQUARE' (pool 0x84a49) at 0x3aa42, then dispatches on the
+    message id in dx: <7 -> 0x3b8f0, 7..0x32 -> 0x3abb2, 0x33..0x33 -> 0x3b6f3,
+    >= 0x1c01 -> the 0x3aa77 branch. It contains the ONLY two senders of window
+    msg id 1 in obj0 (0x3b6d3, 0x3b7ed) and a countdown-shaped reformat at
+    0x3b28f. THAT IS THE POPUP'S OWN REFRESH PATH — msg id 1 is the generic
+    REFRESH (the generic dialog handler 0x33ff8's msg-1 leg 0x34033 is
+    invalidate+repaint), so this is where the popup rebuilds itself.
+  * THE MODALITY MACHINERY IS NOW KNOWN: msg delivery is 0x56ca4 (eax = WM base
+    0x7a35c, edx = window index, ebx = msg id) -> window vtable+8; the global
+    queue poster is 0x56ad4 (entry stride 10 at WM+0x422c, index [WM+0x44aa]>>16,
+    count +0x44ac, assert at 32) pumped by 0x55df0 (ids 0..8 through the jump
+    table at 0x41220, ids > 8 hit the assert at 0x56336); a child's click routes
+    through the parent loop 0x26fb0..0x27008 to the CHILD's own handler, and the
+    child forwards `msg N` as PARAM1 of its SENDMESSAGE (child+0x47 = the
+    help.txt `msg N`, child+0x43 = parent index; poster 0x2f32c). DEFECT (b) is
+    a modality question in THIS machinery: find where the vendor stops the click
+    from reaching the window UNDER the popup (candidate: the 0x56504..0x565b7
+    window-message queue writer, whose entries carry a window index at +0x44b2
+    and which the pump 0x56608 dispatches one-per-pass with a
+    [WM+0x460e] count and a 0x29a "no window" sentinel at 0x56677/0x5655f).
+  * THE VENDOR RECORDS are in work/r1/game/windows.txt: PLPOP TYPE 29 PARENT
+    PLANETALLOC STATE "1 17" rect 355,7-454,106 SHAPEFRAME -1 SENDMESSAGE 50
+    SENDPARAM1 4 HELPINDEX plpop (record at windows.txt:1586, HELPINDEX line 1600), with its two siblings PLIND
+    (123,7-230,106, SENDPARAM1 1) and PLBUILD (463,8-632,106, SENDMESSAGE 51
+    SENDPARAM1 1) — three TYPE-29 boxes across the top of PLANETALLOC, NOT a
+    centred dialog. The `HELPINDEX plpop` block is help.txt:1600. CHECK THE
+    PREMISE BEFORE PORTING: (c) says "screen-centred", but these records place
+    the boxes at fixed top-of-panel rects, and t631-POPUPFRAME CLOSED the
+    PLANLIST-class frame law as the TYPE-10 listbox 2-tone bevel at the
+    windows.txt rect (docs/re/_wip_t631POPUPFRAME.md W7..W9: TYPE-10 paint slot
+    0x32950 draws NO shape, just four 1-px edge lines). So decide from the bytes
+    WHICH window the user means by "production-box popup" — the TYPE-29 PLPOP
+    box, or a help/popup dialog opened BY it (help.txt `help plpop`) — and say
+    plainly if the "screen-centred" premise contradicts the record instead of
+    approximating it.
+DERIVE, DON'T INVENT (D46: every cited address carries a ROLE — TRIGGER /
+PREDICATE / RESOLVER / PRESENTATION — and a mutation may be ported ONLY where a
+TRIGGER -> PREDICATE chain terminates in it; if the TRIGGER is unknown, write
+"TRIGGER: UNKNOWN" and leave the behaviour BLOCKED). Reuse the census tooling
+this iteration produced (scripts/tABILCHARGE_{sendq,vt8,qpost,pump1,pump2,
+named1,child1}.py enumerate msg senders, vtable+8 dispatchers, queue writers and
+window-name lookups — retarget them at 0x3aa0a / PLPOP / PLSQUARE). PITFALL
+NOW RECORDED in docs/REFUTED-ROUTES.md 2026-12-15: a disp32 census masked with
+`(b1 & 0xC7) == 0x80` MISSES mod=10 rm=5 (`[ebp+disp32]`) and yields false
+zeros; use `(b1 & 0xC0) == 0x80 and (b1 & 7) != 4`.
+Named seams this must NOT chase: the PLANLIST frame law (t631-POPUPFRAME,
+CLOSED); the ability dialog (t631-ABILCHARGE, CLOSED this iteration);
+BG2-B/C and the per-planet field-position law (BLOCKED-ON-CAPTURE below).
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -319,13 +343,6 @@ is OQ-020 CLOSED (cadence word WORD[0x6780+2*ability]).
     tROSTERREADOUT/tSYS2SHIPART shape-file plumbing already in the port).
 (t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3). Match
     vendor scroll rate if RE-pinnable; else user-ruling candidate.
-(t631-PRODBOXPOPUP) PLANET production-box popup: (a) MISSING OK BUTTON, (b)
-    clicking the empty area closes the popup but SELECTS THROUGH to the planet
-    screen underneath (input must be captured by the modal popup, not
-    forwarded), (c) popup must be SCREEN-CENTERED — current rewrite anchors it
-    to the clicked production box (notes Planet-1). Vendor popup record:
-    windows.txt PLPOP region (HELPINDEX plpop at windows.txt:1602) — read its
-    rect; centering law from the record, not guesswork.
 (t631-GHOSTOUTLINE) GREYED STRUCTURE OUTLINE missing for queued projects on
     the planet grid (notes Planet-2; user suspects the cancel-project path
     leaves no ghost or drops it). Reproduce: queue a project, check ghost;
@@ -442,6 +459,72 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-ABILCHARGE 2026-12-15 (THE CHARGING ABILITY DIALOG OPENS ALREADY
+COLLAPSED — the vendor computes the collapse at OPEN via the window-realize
+path, and the press-latching law tABIL-USE-2 wrote is REFUTED; law
+docs/re/_wip_t631ABILCHARGE.md W1..W11, dead routes
+docs/REFUTED-ROUTES.md 2026-12-15; OQ-ABILUI item 1 re-corrected).
+  THE USER DEFECT (t631 notes General-3, scratchpad screenshot
+chamachies-special-ability-charging.png): the rewrite showed USE ABILITY and
+CANCEL with a countdown line while the ability charged, and pressing USE on a
+charging ability latched a collapse. The vendor shows ONE bar labelled "OK"
+spanning the button area plus the countdown line, from the moment the dialog
+opens.
+  THE MEASURED CHAIN (work/ascend_restored.bin; roles per D46):
+  TRIGGER: 0x5526c, the window show/realize routine (eax = WM base 0x7a35c,
+edx = window record), SYNCHRONOUSLY sends window msg id 1 to the window being
+opened. PREDICATE: ABILITYWIN's msg handler 0x37b6c dispatches dx<1 -> generic
+0x37ca1, dx==1 -> the readiness leg, which calls 0x43b50 (predicate: cmp
+cadence,charge at 0x43b7c, jg = not ready). RESOLVER: the not-ready leg
+0x37c13..0x37c48 sprintfs the countdown into window+0xcd0 and collapses the
+button bar to the single OK face. PRESENTATION: paint slot 0x37cf8 draws the
+collapse state. Generic msg-1 semantics elsewhere: 0x33ff8 dx==1 leg = set
+dirty + repaint (refresh), so ABILITYWIN OVERLOADS the refresh message with
+the readiness probe — the dialog re-evaluates readiness every time the WM
+refreshes it, which is how the bar comes back when the charge completes while
+the dialog is open.
+  DEAD ROUTES (full citations in docs/REFUTED-ROUTES.md): (1) press-latched
+collapse (tABIL-USE-2's W4/W6b) — refuted: the collapse is present before any
+press because realize sends msg 1 at open; the press path in the vendor only
+dismisses. (2) msg id 1 senders 0x3b6d3/0x3b7ed as the ability trigger —
+refuted: they live in function 0x3aa0a, which looks up PLANLIST/PLSQUARE by
+name (pool strings 0x84a40/0x84a49) — that is the PLANET screen's handler, not
+the ability dialog's. Census pitfall recorded there too: masking disp32 modrm
+with (b1 & 0xC7) == 0x80 misses [ebp+disp32] and yields false zeros.
+  THE PORT (rewrite/src/ui): abilitylaw.h gains
+abilityCollapsedAtOpen(charge, cadenceTurns) = !abilityIsReady(...) — the
+open-time collapse predicate, citing 0x5526c -> 0x37b6c(dx==1) -> 0x43b50;
+ui.cpp's open site now SETS abilityCollapsed from it instead of
+unconditionally clearing it, and the press path no longer latches (an unready
+dialog has no USE face to press). Paint law comment corrected in place.
+  TESTS: rewrite/tests/test_abilitygate_tabiluse.cpp — test 2 re-anchored
+(collapse is computed at open, visibility stays a function of the flag), test
+7's wiring pins rewritten for the open-site call, NEW test 8
+tabilcharge_collapse_computed_at_open pins the predicate table (charging ->
+collapsed, ready -> not, charge==cadence boundary both ways) AND greps ui.cpp
+for the open-site call with the right arguments. Suite: 975 tests, 0 failed
+(rewrite/build/run_tests). MUTATION-TESTED three ways, all caught: predicate
+always-ready -> 18 failures; open site reverted to hard-clear -> wiring pin
+fails; open site fed a constant -> argument pins fail. Restored clean after
+each.
+  WINDOW MACHINERY BANKED FOR t631-PRODBOXPOPUP (next task) in
+docs/re/_wip_t631ABILCHARGE.md W3/W4/W11: msg delivery 0x56ca4 (eax=WM base,
+edx=window index, ebx=msg id) -> vtable+8; queue poster 0x56ad4 (stride-10
+entries at WM+0x422c); pump 0x55df0 ids 0..8 via jump table 0x41220; child
+click loop 0x26fb0..0x27008; handler 0x3aa0a = the PLANET/PLANLIST popup
+handler with the only two direct msg-1 senders. Probe scripts
+scripts/tABILCHARGE_*.py (26 of them) are the retargetable census tooling.
+  HONEST LIMITS: the collapse geometry (single OK face spanning the bar) is
+read from the not-ready leg's child-hiding + label store, not from a pixel
+capture; a playcap witness of the vendor dialog opening mid-charge would
+upgrade W8 from disassembly-only to screenshot-confirmed. The msg-1 overload is
+proven for ABILITYWIN only — other windows' dx==1 legs were not each audited.
 
 LANDED t631-POPUPQUEUE 2026-12-15 (EVENT POPUPS NOW WAIT THEIR TURN — when
 several things happen the same day you get ONE popup, and the next one does
@@ -921,35 +1004,3 @@ one hop/turn is the cadence ceiling, no fuel exhaustion; invasion of
 inhabited worlds out of scope; vendor no-landing scatter RNG jitter has no
 port analog; fleet-row ETA "1+remaining hops" is a labelled derivation
 (vendor 0x50fd4 needs per-ship pos/speed the port lacks).
-
-LANDED t631-POPUPFRAME 2026-12-14 (POPUPS NOW WEAR THEIR FRAMES — the vendor
-frame-draw law for the three frameless popups DERIVED FROM BYTES and ported):
-generic dialog paint slot 0x34a04 (EVENTWIN paint 0x2b3b4 = bare jmp 0x34a04;
-ABILITYWIN 0x37cf8 calls it first) = FILL rect(win+4) palette 0xf2 (0x34a13
-call 0x5e940) THEN frame blit gated word[win+0x18] != -1: lib = word[0x6fd44
-+ 2*lo] (slot-37 remap is the IDENTITY: 0x6fd44+2*37 == 0x6fd8e == 37 ==
-data\\help.shp, saves-verified), rec = hiword[win+0x1c] (composer 0x34148 sets
-[+0x18]=37/[+0x1e]=0 before the rect write), 0x1fc34 join -> 0x5caac blit AT
-the window origin offset (0,0). So EVENT/ABILITY/HELP dialogs all frame with
-help.shp k0 (335x255 = the 80,120..415,375 runtime rect minus 1, tPF5-A
-parity) — the tEVENTBTN witness frame lines 80.5/408.5 x 120.5/369.5 ARE
-this blit's edges. THE PROJECT-POPUP CLASS IS DIFFERENT: PLANLIST is the
-TYPE-10 listbox class (paint slot 0x32950, class table imm 0x5c70 read live
-from save +0xa7) which draws NO shape — fill byte[win+0xc5] then FOUR 1-px
-EDGE LINES colour byte[win+0xc4] fn 0x5bf71 at the rect edges; witness
-measured: 2-tone bevel at EXACTLY windows.txt PLANLIST rect 120,120..520,420
-(light (116,102,88) on-edge, dark (67,58,49) one px outside); byte 0x31 ->
-game.pal (36,56,60) does NOT reproduce the tan (palette-bank residue NAMED,
-port paints the measured witness colours). PORT (ui.cpp x3): notice dialog +
-ability modal now fill 0xf2=(12,32,48) + blitShape(indPopupFrameLib,0) at the
-runtime rect (fill-before-frame vendor order); project popup's invented
-(150,130,110) stroke REPLACED by the measured 2-tone bevel at
-kProjectListRect. Pins tests/test_popupframe_t631.cpp x3, MUTATION 3/3
-CAUGHT, suite 933->936/0, gate green. SHAPEFRAME -1 on these windows means
-"frame from the SLOT, not the file" (tPF5-A A7 re-confirmed); listbox.shp has
-NO frame-sized record (4 recs 24x24/14x14) so PLANLIST SHAPEFRAME 7 is not a
-paint-path shape index — TYPE-10 draws no shape at all. Law banked docs/re/
-_wip_t631POPUPFRAME.md W1..W10. RESIDUES named: 0x31->tan palette-bank
-mapping; PLANLIST interior shows planet through (vendor 0xf2 fill overpainted
-by per-frame planet redraw; port keeps dim fill); ability race-art blits
-0x37d04..0x37d65 out of scope (t631-POPUPART kin).

@@ -2124,3 +2124,34 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## addressing class first: (a) member = B+0x82bb0+X for static offsets,
 ## (b) member = value+0x88 for pointers read from memory, (c) zipfile.read
 ## ("Memory") always. A zero read under any other addressing measures nothing.
+
+## 2026-12-15 t631-ABILCHARGE — TWO DEAD ROUTES (ability-dialog collapse)
+## (1) "THE CHARGING COLLAPSE IS PRESS-LATCHED" IS DEAD. _wip_tABILUSE2.md
+## W4/W6b concluded "the opener 0x37b14 never probes readiness, so a dialog
+## OPENED while charging shows BOTH bars; the collapse is reached by PRESSING
+## Use". Wrong on the WHEN, and the user's screenshot was right. The probe does
+## not live in the opener, it lives ONE CALL LATER: the pump's open path
+## (0x56010 call 0x37b14) is followed immediately by 0x56029 call 0x5526c, the
+## window-realize routine, which dispatches msg id 1 to the window's own handler
+## slot UNCONDITIONALLY (0x553e5 `mov edx,1` / `call dword [window+0xa7+8]`).
+## msg 1 is ABILITYWIN's readiness leg (0x37b90/0x37b9a -> 0x37bab -> probe
+## 0x43b50), so the hide-child[0]+relabel-"OK" resolver 0x37bc5 runs before the
+## first paint. DO NOT re-derive an "open shows both faces" port law, and DO
+## NOT look for the open-time probe inside the opener 0x37b14 or the paint slot
+## 0x37cf8 — neither contains a 0x43b50 call (0x43b50 has exactly THREE call
+## sites in obj0: 0x37baf, 0x37cb1, 0x3eb3c).
+## (2) "A BUTTON'S help.txt `msg N` IS THE WINDOW MESSAGE ID" IS DEAD. A
+## button's `msg N` lands at child+0x47 (loader 0x3450f) and is posted as
+## PARAM1 of the windows.txt SENDMESSAGE 50 (0x2f326..0x2f32c: `mov ebx,
+## [esi+0x47]`, `mov edx,[esi+0x43]>>16`, call 0x56ad4 = the global-queue
+## poster; the pump 0x55df0 dispatches ids 0..8 through the jump table at
+## 0x41220 and asserts above 8). So `msg 1` on the Use^Ability button is
+## param1, and the message the handler sees for a press is 50 = its FIRE leg
+## 0x37b9c/0x37c9c. Any argument that "the Use press delivers msg 1 therefore
+## the press collapses" is refuted by that routing.
+## PITFALL THAT ALMOST COST THE ITERATION: a disp32 census that masks modrm with
+## `(b1 & 0xC7) == 0x80` MISSES mod=10 rm=5 (`[ebp+disp32]`) — it demands rm==0.
+## The first census of window+0xcd0 (the countdown text buffer) using that mask
+## found 1 site and looked like a proof that only one formatter existed; the
+## correct mask `(b1 & 0xC0) == 0x80 and (b1 & 7) != 4` finds 4 sites / 2
+## formatters. Use the correct mask for disp32 scans.
