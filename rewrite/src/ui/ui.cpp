@@ -1129,11 +1129,52 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // events) — gate 4c-b caught it at 100% CPU 2026-11-29.
                 if (allEv[noticeSeen].star >= 0 ||
                     allEv[noticeSeen].topic >= 0)
-                    noticeQueue.push_back(allEv[noticeSeen]);
+                    // t631-POPUPQUEUE RING CAP: the vendor post fn 0x55a60
+                    // REFUSES at depth 32 (0x55a7f `cmp edx,0x20` -> return 0
+                    // without storing), so the 33rd pending event is DROPPED,
+                    // oldest kept. Now reachable: the pump gate below holds
+                    // records while the player is off the map screen.
+                    if (noticeQueue.size() <
+                        size_t(ascend::ui::kEventRingCap))
+                        noticeQueue.push_back(allEv[noticeSeen]);
                 ++noticeSeen;
             }
         }
-        const bool noticeUp = !noticeQueue.empty();
+        // t631-POPUPQUEUE — THE EVENT-PUMP GATE (docs/re/_wip_t631POPUPQUEUE.md
+        // W2/W2d, cited addresses there). The vendor hands out ONE ring record
+        // per core-pump pass and ONLY while current-state == 1 (galaxy map) and
+        // no modal pump is armed: call site 0x54b74 is guarded by ring-non-empty
+        // (0x54b51), [core+0x4226]>>16 == 1 (0x54b64; the high u16 IS the state
+        // id, core+0x4228, t337 S56 measured {0:122,1:236,16:5,17:174} over 537
+        // saves) and [core+0x489e] == 0 (0x54b69). The popup itself RUNS inside
+        // the pump call through the nested-pump runner 0x5526c -> 0x5558c, which
+        // arms that flag -1 at 0x555ac (its only arming store; 0x5527d asserts
+        // it clear on entry) — so "one popup at a time" and "the next popup
+        // waits until the player is back on the galaxy screen" are the SAME
+        // test, not two rules. It is a lambda re-evaluated at each use, so a
+        // click that navigates mid-drain hides the notice the same pass, and a
+        // dismissed-last queue can no longer leave a stale true here feeding
+        // noticeQueue.front() in the paint below (front() of an empty vector).
+        const auto noticeUp = [&] {
+            return ascend::ui::eventPumpOpen(screen, !noticeQueue.empty(),
+                                             abilityOpen);
+        };
+        // Witness instrument (change-only): the HOLD edge. The vendor's hold
+        // is silent (the pump call is simply skipped at 0x54b64/0x54b69), so
+        // this logs nothing the vendor does; it exists so a playcap can SEE
+        // the deferral happen instead of inferring it. Latched so it prints
+        // once per hold, not once per frame (~60/s otherwise).
+        static bool noticeHoldLogged = false;
+        if (!noticeQueue.empty() && !noticeUp()) {
+            if (!noticeHoldLogged) {
+                noticeHoldLogged = true;
+                std::printf("ui notice held t%d pending=%zu screen=%d\n",
+                            camp.turn(), noticeQueue.size(), screen);
+                std::fflush(stdout);
+            }
+        } else if (noticeUp() || noticeQueue.empty()) {
+            noticeHoldLogged = false;
+        }
         bool have = SDL_WaitEventTimeout(&ev, waitMs) != 0;
         while (have) {
             if (ev.type == SDL_QUIT) {
@@ -1147,12 +1188,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             // precedent). Button rects VERBATIM windows.txt via the t245
             // witness (ships.md:1338): EVENTBUTTON0 70,320-180,345
             // Go^to^Planet; EVENTBUTTON1 275,320-385,345 OK.
-            else if (noticeUp && ev.type == SDL_KEYDOWN &&
+            else if (noticeUp() && ev.type == SDL_KEYDOWN &&
                      ev.key.keysym.sym == SDLK_ESCAPE) {
                 noticeQueue.erase(noticeQueue.begin());
                 std::printf("ui notice dismiss (esc)\n");
                 std::fflush(stdout);
-            } else if (noticeUp && ev.type == SDL_MOUSEBUTTONDOWN &&
+            } else if (noticeUp() && ev.type == SDL_MOUSEBUTTONDOWN &&
                        ev.button.button == SDL_BUTTON_LEFT) {
                 const Pt np{ev.button.x, ev.button.y};
                 // tEVENTBTN: the wells are BAND COLUMNS from noticeButtons()
@@ -1207,7 +1248,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     std::printf("ui notice dismiss (ok)\n");
                     std::fflush(stdout);
                 }
-            } else if (noticeUp) {
+            } else if (noticeUp()) {
                 // MODAL: swallow everything else (keys, motion, chords).
             }
             else if (ev.type == SDL_KEYDOWN && screen == kScreenMap &&
@@ -6920,7 +6961,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // Honest vector frame (the EVENTWIN lib record is uncited — same
         // ruling class as the t417b well fills), kText text, button wells +
         // CENTRED labels per the tPF-2d band law.
-        if (noticeUp) {
+        if (noticeUp()) {
             // tEVENTBTN: the RUNTIME rect the vendor's help-dialog opener
             // 0x33f40 writes (0x33fa6..0x33fef), NOT the windows.txt row
             // 60,100-395,355 — pixel-verified on the vendor EVENTWIN grab

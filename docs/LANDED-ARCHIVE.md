@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -142,6 +143,58 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631FREEPLANET 2026-12-14 (RESEARCH NO LONGER HANDS THE PLAYER FREE
+PLANETS — THE VENDOR'S HUMAN-SHIP HOLD GATE 0x401b0/0x401be IS THE LAW; THE
+PORT'S expansionPhase LAUNCH LOOP ITERATED kPlayer AND GRANTED ADJACENT
+SYSTEMS TWO TURNS AFTER A DRIVE-TECH COMPLETION).
+WHAT WAS ASKED: user defect General-4 (scratchpad/t631-build-notes.txt) — two
+free planets adjacent to home right after Advanced Chemistry / Spacetime
+Surfing completed; user law: ownership changes ONLY by colonizer arrival or
+invasion, never by research.
+ROOT CAUSE (port): the ONLY ownership writers are pickHomeStars (setup),
+expansionPhase ARRIVAL claim (campaign.cpp:2682), and invasion capture
+(campaign.cpp:3657) — researchPhase writes NONE (the orchestrator lead held;
+suspect (c) restree grant-fields is DEAD: OQ-013 closed the record as
+name/cost/prereq/child-slots, no effect field). The bug is the LAUNCH loop
+campaign.cpp:2712 `for (o = 0; o < owners; ++o)` ITERATING kPlayer: completing
+the tech that flips driveHopsFor(0) 0->1 (gizmos.txt "Ion^Banger" cat 2 level
+4, resReq restree row 10 = Advanced^Chemistry; "Star^Lane^Drive" level 1 gated
+by row 3 Spacetime^Surfing — BOTH techs the user named, matching both reports)
+made the sim synthesise player coloniser launches from the player's shipyard
+stars; the arrival claim granted them. REPRODUCED headless seed 7: [t343]
+owner 4 researched Advanced Chemistry -> [t344]/[t345] colonised Bodkin +
+Nougat (an AI owner there — the vendor auto-orders AI; the HUMAN leg is the
+bug; the user's own pair followed the same techs as owner 0).
+VENDOR LAW MEASURED (work/ascend_restored.bin via scripts/t442_disasm.py,
+FUN_00040178 verbatim): the per-ship auto-order pass FORCES the local player's
+idle ships to HOLD — owner word [rec+0x54]>>16 vs player race byte ds:0x7458e
+(0x401ae cmp / 0x401b0 jne), autoplay/netplay flag ds:0x10ba4 (0x401bc/0x401be,
+MEASURED 0 in 317/317 banked saves — abilities.md:35), then order byte
+[rec+0x5d] := 0 + target [rec+0x5e] := 0 (0x401c4/0x401c8). The colonise
+chooser FUN_0x4105c (ships.md §11 AUTO-ORDER LAW) is reachable ONLY for a
+non-player owner or autoplay. Ownership changes ONLY at transport ARRIVAL
+(owner store 0x41d64, tSYSSCR-17) or conquest — the user's law IS the vendor
+law.
+FIX: `if (o == kPlayer) continue;` at the launch loop head with the citation
+(campaign.cpp:2743 region); AI leg untouched (auto-order is the vendor's own
+for AI; BFS-vs-argmax divergence stays DIVERGENT BY DESIGN, ai-dossier #8);
+arrival claim stays owner-agnostic (a future player ORDER path feeds it — the
+port has NO human order path at all, queued as t631-SHIPORDER).
+VERIFIED: pins test_freeplanet_t631.cpp x3 (P1 full-tech player + yard +
+industry: hops gate provably OPEN yet zero player colonisation in 20 turns;
+P2 AI leg still colonises; P3 player arrival-claim still works via
+setFleetForTest). MUTATION 1/1 CAUGHT (gate line deleted: P1 fails 2 CHECKS;
+md5 36fae217f34a1b107f52f54ac2ecc331 restored identical). Suite 933/0. Seed-7
+420t post-fix: ZERO "owner 0 colonised" lines. BLAST RADIUS: gate 3l seed
+2024 --player-war-at 50 still resolves, Extinct t404 (was t405 — one-turn
+pacing drift, victory type unchanged); PLAYTHROUGH.md regenerated from fresh
+runs. docs/re/_wip_t631FREEPLANET.md F1-F6.
+LEDGER: no OQ row owns this defect (playtest-8 General-4 lives in the STATE
+queue); open=[OQ-016, OQ-019] unchanged — honest negative per strict-close.
+NEXT: t631-POPUPFRAME (promoted; the tEVENTBTN runtime-rect law 0x33f40
+80,120-415,375 is banked and reusable for the frame-draw leg).
 
 LANDED tFIXUPAUDIT 2026-12-13 (THE SAVE-MAP ADDRESSING AUDIT: TWO BINDING
 "SAVES ARE BLIND" NEGATIVES WERE ADDRESSING ARTIFACTS AND ARE REVOKED; THE

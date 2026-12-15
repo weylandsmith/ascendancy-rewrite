@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-15
+- Event popups now wait their turn. When several things happen on the same
+  day you get ONE popup, and the next one does not appear until you are back
+  on the galaxy map: clicking "Go to Planet" used to have the research popup
+  paint on top of the planet screen, and dismissing the last popup with a
+  click left the frame reading a popup that was already gone. A queue of
+  pending notices is now capped at 32, the same limit the original enforces
+  when it has nowhere to show them.
 - Event popups now speak as your own race. The research-complete notice reads
   "Chamachies Science Report: Our researchers have discovered ...", matching
   the original, whose popup fills its first blank with the player's species

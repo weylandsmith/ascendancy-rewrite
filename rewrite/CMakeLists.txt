@@ -129,6 +129,7 @@ add_executable(run_tests
   tests/test_pendinghull_t631shipinprog.cpp
   tests/test_buildpaint_t631shipinprog.cpp
   tests/test_popuptext_t631popuptext.cpp
+  tests/test_popupqueue_t631.cpp
   tests/test_firstcontact_tFIRSTCONTACT.cpp
   tests/test_ailaunch_tAIl.cpp
   tests/test_secondstructure_tbl1.cpp

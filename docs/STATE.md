@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-15T10:20
+updated: 2026-12-15T13:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,35 +236,41 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-POPUPQUEUE (USER-REPORTED, t631 notes General batch; now the queue
-head — t631-POPUPTEXT CLOSED 2026-12-15 and user-reported defects outrank the
-offline rows below): EVENT POPUP SEQUENCING. When several events land the same
-day, show ONE popup, and the NEXT popup must not appear until the player has
-RETURNED TO THE GALAXY SCREEN. Reported symptom: planet-project popup ->
-clicking "Go to Planet" goes to the planet and the research popup then paints
-ON TOP of the planet screen; the vendor holds it until the player exits back to
-the galaxy view. The 2026-11 continuous-advance halt-on-event law already
-defers BETWEEN turns; this is deferral WITHIN one turn's event queue vs screen
-navigation. DERIVE, DON'T INVENT (D46: TRIGGER -> PREDICATE, resolver
-semantics never prove a trigger): the EVENTWIN pump is FUN_00055ae8 (cited in
-campaign.h:328 for the Go^to^Planet routing, msg type 0x11 with DAT_00043508 :=
-rec) and the ring poster FUN_00055a60 stores at +0x475e+code*10; the 19 post
-sites are censused in docs/OPEN-QUESTIONS.md OQ-RESEARCH (tRES2-1 block). Read
-the pump's RE-ARM/DISARM path: what condition must hold for the queue to hand
-out the NEXT record (a window-open test? the galaxy screen-state test? a
-per-popup dismiss flag?), and whether a popup opened from a popup button
-(msg 1 "Go^to^Research" / the planet equivalent) re-queues or replaces. Cite
-the pump address + the predicate for every claim; where the pump's state is
-runtime-only and no save witnesses it, say so and mark the behaviour BLOCKED
-rather than approximating the queue order. The port's current drain is the ui
-notice modal (ui.cpp ~:1125 "topic>=0 vendor eventNN notice" admission) — map
-that flow row first (input event -> handler fn @addr -> predicate chain ->
-effect fn -> presentation) before touching code. Named seams this must NOT
-chase: the topic-17/18 ship-completion art (t631-RSART owns art), the popup's
-own geometry/buttons (CLOSED tEVENTBTN), the speaker name (CLOSED
-t631-POPUPTEXT 2026-12-15 — the first %s is the RACE NAME via
-0x74590+20*specnum, campaign.h playerRaceName()).
-
+NEXT t631-ABILCHARGE (USER-REPORTED, t631 notes General-3, second report +
+prior screenshot scratchpad/chamachies-special-ability-charging.png; now the
+queue head because t631-POPUPQUEUE CLOSED AT MEASUREMENT + PORTED 2026-12-15
+and user-reported defects outrank every offline row below it). THE ABILITY
+DIALOG OPENED WHILE THE ABILITY IS STILL CHARGING SHOWS BOTH BARS; THE USER
+REPORTS THE ORIGINAL SHOWS ONE CENTRED "OK" ONLY. This CORRECTS LANDED
+tABIL-USE-2, which concluded the open-while-charging state shows BOTH bars and
+the collapse happens only on press — that conclusion came from the open path
+0x37b14 never probing readiness, so the collapse decision must live in the
+CALLER that opens ABILITYWIN or in the PAINT path, not where tABIL-USE-2
+looked. DERIVE, DON'T INVENT (D46: a TRIGGER -> PREDICATE chain must terminate
+in any mutation you port; cite the ROLE of every address). Known landmarks
+from _wip_tABILUSE2.md W1..W6: opener 0x37b14 (calls the shared help-dialog
+opener 0x33f40 at 0x37b5e; its own paint slot 0x37cf8 CALLS the layout pass
+0x34a04 at 0x37cff, unlike EVENTWIN's bare `jmp 0x34a04`); msg handler 0x37b6c
+(dx switch); the readiness probe 0x37bab; the not-ready msg-1 leg 0x37bc5,
+which hides child[0] via WM 0x56ca4 mode 2 and strcpy's static id 0x1e "OK"
+into child[1]+0x20. THE OPEN QUESTION, stated as a flow row: what makes the
+dialog OPEN in the collapsed state — a readiness probe in the CALLER of
+0x37b14 (find every caller of 0x37b14 and read the guard above each), or a
+paint-time probe inside 0x37cf8/0x34a04 (the band pass 0x34aad..0x34b1d sizes
+columns by the ARMED-CHILD count, so hiding child[0] before the first paint
+collapses the band with no extra code)? The armed-child count is the lever:
+0x34b02's signed idiv divides the band by the number of armed children, so a
+dialog that opens with child[0] already hidden draws ONE full-width OK —
+measured on the user's own absolute-scale screenshot in tABILS1 (CHARGING
+single OK label centre guest 228.3 vs the whole-band prediction 227.5). Cite
+the caller/paint address that hides child[0] at OPEN time, or write
+"TRIGGER: UNKNOWN" and leave the behaviour BLOCKED rather than approximating
+it. The user-reported visible defect outranks the offline inference: if the
+probe is found in neither place, say so plainly and name what capture would
+settle it. Named seams this must NOT chase: the button-band GEOMETRY is
+CLOSED (tABILS1, equal columns of the runtime rect 80,120-415,375); the Use->
+OK progression on a CHARGED ability is already correct; the readiness CADENCE
+is OQ-020 CLOSED (cadence word WORD[0x6780+2*ability]).
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -298,27 +304,6 @@ t631-POPUPTEXT 2026-12-15 — the first %s is the RACE NAME via
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
-(t631-POPUPQUEUE) EVENT POPUP SEQUENCING: when several events land the same
-    day, show ONE popup; the NEXT popup must not appear until the player has
-    RETURNED TO THE GALAXY SCREEN. Specifically: planet-project popup ->
-    clicking "Go to Planet" goes to the planet and the research popup waits
-    until the player exits the planet screen. Current rewrite shows the
-    research popup ON TOP of the planet screen. Note: the 2026-11 continuous-
-    advance halt-on-event law already defers between turns; this is deferral
-    WITHIN one turn's event queue vs. screen navigation.
-(t631-ABILCHARGE) ABILITY DIALOG WHILE CHARGING shows only OK. USER LAW
-    (t631 notes General-3, second report + prior screenshot
-    chamachies-special-ability-charging.png): while charging, NO "Use
-    Ability" bar — one centered OK only; the Use->OK progression is correct
-    when CHARGED. This CORRECTS LANDED tABIL-USE-2's conclusion (opening
-    while charging shows BOTH bars, collapse only on press): the disasm
-    showed the open path 0x37b14 never probes readiness, so the collapse
-    decision must live in the CALLER that opens ABILITYWIN or in the paint
-    path — find it (handler 0x37b6c, readiness probe 0x37bab, not-ready leg
-    0x37bc5 hides child[0] via WM 0x56ca4 mode 2 and strcpy's static id 0x1e
-    "OK" into child[1]+0x20 per _wip_tABILUSE2.md W1..W6). A user-reported
-    visible defect outranks the offline inference: make OPEN-WHILE-CHARGING
-    show the collapsed OK state; keep Use Ability + Cancel when ready.
 (t631-ADVSPD) CONTINUOUS ADVANCE too slow (notes General-5). Tune the
     turn-advance cadence toward the original's pace; witness = side-by-side
     original capture or user ruling on the ruling page if RE can't pin the
@@ -405,7 +390,13 @@ t631-POPUPTEXT 2026-12-15 — the first %s is the RACE NAME via
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
 and the ledger row, git history holds the old prose): tEVENTBTN
-(_wip_tEVENTBTN.md), tABILS1 (_wip_tABILS1.md), tSYS2LANES-10
+(_wip_tEVENTBTN.md), tABILS1 (_wip_tABILS1.md), t631-POPUPQUEUE
+(_wip_t631popupqueue.md + the surface's flow map
+docs/re/flowmap-eventpopup.md rows EP-1..EP-8 — the three-predicate pump
+gate 0x54b51/0x54b64/0x54b69, one-record-per-pass, consume-before-post,
+ring cap 32, and the port's eventPumpOpen() are all MEASURED; the only
+open residue is a live capture of the vendor holding a popup on a planet
+screen, and EP-6's Escape input edge — do NOT re-derive the gate), tSYS2LANES-10
 (_wip_tSYS2LANES10.md), tSYS2LANES-9 (_wip_tSYS2LANES9.md), tSYS2LANES-8
 (_wip_tSYS2LANES8.md), tSHIPYARD-4c (_wip_tSHIPYARD4c.md), tORBIT-CELL-C
 (_wip_tORBITCELLC.md), tORBIT-CELL-B / tORBIT-CELL (_wip_tORBITCELL.md),
@@ -446,6 +437,92 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-POPUPQUEUE 2026-12-15 (EVENT POPUPS NOW WAIT THEIR TURN — when
+several things happen the same day you get ONE popup, and the next one does
+not appear until you are back on the galaxy map. User-reported (t631 notes
+General batch): the planet-project popup's "Go to Planet" took the player to
+the planet and the research popup painted ON TOP of the planet screen.
+Evidence docs/re/_wip_t631popupqueue.md W0..W4 + the surface's first flow map
+docs/re/flowmap-eventpopup.md (EP-1..EP-8) + ledger row OQ-EVQ.)
+THE VENDOR HAS NO POPUP SCHEDULER — IT POLLS THREE PREDICATES, AND THE POPUP
+RUNS INSIDE THE POLL (all addresses payload-relative in
+work/ascend_restored.bin base-0, capstone via scripts/t399_disasm.py under
+/home/hrethric/tools/revenv/bin/python; the system python3 has no capstone).
+FUN_00055ae8 (ring-B event pump) has EXACTLY ONE rel32 caller, 0x54b74 inside
+the core-state pump FUN_00054650, guarded by 0x54b51 ring-B non-empty
+(word [core+0x475a]), 0x54b64 [core+0x4226]>>16 == 1 and 0x54b69
+[core+0x489e] == 0. THE HIGH u16 OF core+0x4226 IS THE CURRENT STATE ID
+(core+0x4228; t337 S56 ships.md — low u16 = distinct-group count, only
+0x56f66 SET-STATE / 0x570c2 clear touch the high half; MEASURED histogram
+{0:122, 1:236, 16:5, 17:174} over 537 saves), so planet 17 / system 16 /
+research 20 FAIL the ==1 test and the pump is never called: the queued record
+WAITS, and is handed out on the first pass back on the map. [core+0x489e] is
+the NESTED-MODAL-PUMP flag — exhaustive disp32 census (18 occurrences): the
+ARMING store is UNIQUE at 0x555ac (=-1, first instruction of the nested pump
+loop 0x5558c behind the assert 0x55592 that it was clear); disarming stores
+0x5450a / 0x54a26 / 0x54ecb / 0x56324 (all =0). THE POPUP RUNS INSIDE THE
+PUMP CALL: 0x55b80 calls the modal runner 0x5526c (asserts 0x489e clear at
+0x5527d; its 0x553f3 calls 0x5558c, the nested loop's sole caller), so while a
+dialog is up 0x54b69 refuses the next record — ONE POPUP AT A TIME AND THE
+WAIT-FOR-THE-MAP-GATE ARE THE SAME TEST, not two rules. The ABILITYWIN runner
+reaches the same 0x5526c (0x56010 -> 0x56029), so one-modal-at-a-time is a
+property of the runner, not of the event popup. ONE RECORD PER PASS: one read
+(cursor [core+0x475a]>>16 -> +0x475e+rdc*10 at 0x55b46), one advance at
+0x55d6f, no inner drain loop. NO RE-QUEUE, NO REPLACE (the task's question):
+the cursor advances at 0x55d6f BEFORE the goto posts at 0x55da3..0x55dac
+(0x56ad4 ring-A CODE 1, param = the arm edi) and the resolver's code-1 arm
+0x55e8e..0x55ea3 calls SET-STATE 0x56e10 with that param (t337 law, t338 live
+witness) — a popup opened from a popup button consumes its record and switches
+state; the rest of the queue then fails the state gate. THE BUTTON DECIDES
+WHETHER TO GO (refines tRES2-1, which read the type tree alone): the runner's
+return value IS the dispatch argument (0x55b8a call -> 0x55b8f [esp+8] := eax)
+and the pump tests it at 0x55ba1 test eax,eax/je null-arm and again at
+0x55c44/0x55c46/0x55d25 — help.txt labels the buttons msg 1 goto / msg 0 OK,
+so OK dismisses with NO state switch; type chooses WHERE, the button chooses
+WHETHER. RING CAP 32: the post fn 0x55a60 refuses at 0x55a7f cmp edx,0x20
+(write cursor hi word) by RETURNING WITHOUT STORING (0x55a84..0x55a8a), and
+0x55a66 refuses when ds:0x10ba4 == -1. THE CONT-ADVANCE HALT IS THIS GATE
+MINUS THE STATE TERM (0x54b79..0x54ba3 posts msg 7 on ring-empty 0x54b82 AND
+no-modal 0x54b8f, with NO state term) — which is exactly why the user saw the
+halt working and the popup misplaced: the port had one of the three legs
+(tHALT-1 already matched, and needed NO change).
+PORT: layout.h gains the pure law eventPumpOpen(stateId, ringNonEmpty,
+modalPumpArmed) = P1 & P2 & P3 and kEventRingCap = 32; ui.cpp's
+`const bool noticeUp = !noticeQueue.empty()` becomes a lambda calling the law
+with the live screen + abilityOpen, called at all four use sites (3 input legs
++ the paint), and the notice drain admits at most 32. SECOND DEFECT FIXED BY
+THE SAME CHANGE (latent UB found while reading, no witness needed to state
+it): the old value was computed BEFORE the SDL drain, so dismissing the LAST
+notice with a click left noticeUp true and the paint at ui.cpp:6941
+dereferenced noticeQueue.front() on an EMPTY vector. Witness line
+`ui notice held t<d> pending=<n> screen=<state>` logs the hold edge once per
+hold (change-only; the vendor's hold is silent). Pins
+rewrite/tests/test_popupqueue_t631.cpp x4 (the gate over all eight Screen ids
++ 0 + -1; the modal/empty legs; cap 32; statement-anchored wiring incl. the
+NEGATIVE pin that the old snapshot shape is gone and >= 4 noticeUp() call
+sites). SUITE 973/0 (969 baseline + 4). MUTATION 4/4 CAUGHT (state term
+dropped = 13 failures; modal term dropped = 2; drain cap removed = 1; the old
+snapshot-before-drain shape restored = 1 by the wiring pin's shape check —
+HONEST LIMIT: no headless driver clicks mid-drain, so the same-pass-hide
+behaviour is pinned by SOURCE SHAPE, not behaviourally). md5-verified restore
+layout.h 577587121e2301e4b6ae75f3ddbb428f, ui.cpp
+8bbc6ae9bac8e9d0485697bc2ef69f31. Gate green.
+NOT CLAIMED: NO LIVE WITNESS OF A HELD POPUP — what is measured is the GATE
+and the state-identity half; "the vendor visibly waits" is INFERRED from the
+gate plus the user's report, so row OQ-EVQ STAYS OPEN on that capture, plus
+EP-6's Escape input edge (the disarm store 0x54ecb is cited, the msg id that
+reaches it is not traced) and the semantics of ds:0x10ba4 at 0x55b80 (its two
+store sites 0x21aa0/0x52cc6 are aicode.md S7.3; "run the dialog only for the
+local race" is an ANALOGY to the SPLIT LAW, not measured here). D46 note: the
+port had the pump's RESOLVER and PRESENTATION but not its PREDICATE — the
+same failure shape as d665f08f.
+
 
 LANDED t631-POPUPTEXT 2026-12-15 (EVENT POPUPS NOW SPEAK AS YOUR RACE — the
 research-complete notice reads "<Race> Science Report: ..." instead of "player
@@ -876,54 +953,3 @@ _wip_t631POPUPFRAME.md W1..W10. RESIDUES named: 0x31->tan palette-bank
 mapping; PLANLIST interior shows planet through (vendor 0xf2 fill overpainted
 by per-frame planet redraw; port keeps dim fill); ability race-art blits
 0x37d04..0x37d65 out of scope (t631-POPUPART kin).
-
-LANDED t631FREEPLANET 2026-12-14 (RESEARCH NO LONGER HANDS THE PLAYER FREE
-PLANETS — THE VENDOR'S HUMAN-SHIP HOLD GATE 0x401b0/0x401be IS THE LAW; THE
-PORT'S expansionPhase LAUNCH LOOP ITERATED kPlayer AND GRANTED ADJACENT
-SYSTEMS TWO TURNS AFTER A DRIVE-TECH COMPLETION).
-WHAT WAS ASKED: user defect General-4 (scratchpad/t631-build-notes.txt) — two
-free planets adjacent to home right after Advanced Chemistry / Spacetime
-Surfing completed; user law: ownership changes ONLY by colonizer arrival or
-invasion, never by research.
-ROOT CAUSE (port): the ONLY ownership writers are pickHomeStars (setup),
-expansionPhase ARRIVAL claim (campaign.cpp:2682), and invasion capture
-(campaign.cpp:3657) — researchPhase writes NONE (the orchestrator lead held;
-suspect (c) restree grant-fields is DEAD: OQ-013 closed the record as
-name/cost/prereq/child-slots, no effect field). The bug is the LAUNCH loop
-campaign.cpp:2712 `for (o = 0; o < owners; ++o)` ITERATING kPlayer: completing
-the tech that flips driveHopsFor(0) 0->1 (gizmos.txt "Ion^Banger" cat 2 level
-4, resReq restree row 10 = Advanced^Chemistry; "Star^Lane^Drive" level 1 gated
-by row 3 Spacetime^Surfing — BOTH techs the user named, matching both reports)
-made the sim synthesise player coloniser launches from the player's shipyard
-stars; the arrival claim granted them. REPRODUCED headless seed 7: [t343]
-owner 4 researched Advanced Chemistry -> [t344]/[t345] colonised Bodkin +
-Nougat (an AI owner there — the vendor auto-orders AI; the HUMAN leg is the
-bug; the user's own pair followed the same techs as owner 0).
-VENDOR LAW MEASURED (work/ascend_restored.bin via scripts/t442_disasm.py,
-FUN_00040178 verbatim): the per-ship auto-order pass FORCES the local player's
-idle ships to HOLD — owner word [rec+0x54]>>16 vs player race byte ds:0x7458e
-(0x401ae cmp / 0x401b0 jne), autoplay/netplay flag ds:0x10ba4 (0x401bc/0x401be,
-MEASURED 0 in 317/317 banked saves — abilities.md:35), then order byte
-[rec+0x5d] := 0 + target [rec+0x5e] := 0 (0x401c4/0x401c8). The colonise
-chooser FUN_0x4105c (ships.md §11 AUTO-ORDER LAW) is reachable ONLY for a
-non-player owner or autoplay. Ownership changes ONLY at transport ARRIVAL
-(owner store 0x41d64, tSYSSCR-17) or conquest — the user's law IS the vendor
-law.
-FIX: `if (o == kPlayer) continue;` at the launch loop head with the citation
-(campaign.cpp:2743 region); AI leg untouched (auto-order is the vendor's own
-for AI; BFS-vs-argmax divergence stays DIVERGENT BY DESIGN, ai-dossier #8);
-arrival claim stays owner-agnostic (a future player ORDER path feeds it — the
-port has NO human order path at all, queued as t631-SHIPORDER).
-VERIFIED: pins test_freeplanet_t631.cpp x3 (P1 full-tech player + yard +
-industry: hops gate provably OPEN yet zero player colonisation in 20 turns;
-P2 AI leg still colonises; P3 player arrival-claim still works via
-setFleetForTest). MUTATION 1/1 CAUGHT (gate line deleted: P1 fails 2 CHECKS;
-md5 36fae217f34a1b107f52f54ac2ecc331 restored identical). Suite 933/0. Seed-7
-420t post-fix: ZERO "owner 0 colonised" lines. BLAST RADIUS: gate 3l seed
-2024 --player-war-at 50 still resolves, Extinct t404 (was t405 — one-turn
-pacing drift, victory type unchanged); PLAYTHROUGH.md regenerated from fresh
-runs. docs/re/_wip_t631FREEPLANET.md F1-F6.
-LEDGER: no OQ row owns this defect (playtest-8 General-4 lives in the STATE
-queue); open=[OQ-016, OQ-019] unchanged — honest negative per strict-close.
-NEXT: t631-POPUPFRAME (promoted; the tEVENTBTN runtime-rect law 0x33f40
-80,120-415,375 is banked and reusable for the frame-draw leg).

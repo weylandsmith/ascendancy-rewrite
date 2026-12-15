@@ -179,6 +179,41 @@ inline std::vector<int> buttonBandEdges(Rect w, int armed) {
     return edges;
 }
 
+// t631-POPUPQUEUE EVENT-PUMP GATE (docs/re/_wip_t631POPUPQUEUE.md W2/W2d).
+// The vendor EVENTWIN pump FUN_00055ae8 is called ONCE per core-pump pass
+// (sole caller 0x54b74 inside 0x54650) behind THREE tests at 0x54b51..0x54b74:
+//   word [core+0x475a] != 0        — the event ring is non-empty;
+//   [core+0x4226]>>16 == 1         — CURRENT STATE ID is the galaxy map
+//       (t337 S56: high u16 of core+0x4226 == core+0x4228, the state id set
+//       by SET-STATE 0x56e10; measured histogram {0:122,1:236,16:5,17:174}
+//       over 537 saves — planet 17 / system 16 / research 20 all FAIL it);
+//   [core+0x489e] == 0             — no nested modal pump owns the screen.
+//       The popup runner 0x5526c runs the dialog INSIDE the pump call via
+//       the nested pump loop 0x5558c, which arms that flag -1 at 0x555ac
+//       (its ONLY arming store in the image; 0x5527d asserts it clear on
+//       entry) — so ONE popup at a time falls out of the same test, and the
+//       ABILITYWIN runner reaches 0x5526c the same way (0x56010 -> 0x56029).
+// Consequence (the user-reported law): a notice queued while the player sits
+// on the planet/system/research screen WAITS there; the pump hands it out on
+// the first pass after the state returns to the map. The record is CONSUMED
+// before its goto posts (cursor advance 0x55d6f precedes the ring-A code-1
+// state-switch post 0x55da3..0x55dac; resolver arm 0x55e8e..0x55ea3 calls
+// SET-STATE 0x56e10 with the record param, t337/t338), so a popup opened
+// from a popup button neither re-queues nor replaces.
+// stateId uses the port's Screen ids, which ARE the vendor state ids
+// (statuslaw.h:43-46). modalPumpArmed = the port's modal-runner equivalents
+// (the ability dialog; the notice modal itself is the one-at-a-time rule).
+inline constexpr bool eventPumpOpen(int stateId, bool ringNonEmpty,
+                                    bool modalPumpArmed) {
+    return ringNonEmpty && stateId == 1 && !modalPumpArmed;
+}
+// Ring depth cap: the post fn 0x55a60 REFUSES when the write cursor hi word
+// is 0x20 (0x55a7f `cmp edx,0x20` -> return 0, the record is NOT stored).
+// With the gate above holding records on a non-map screen the cap is
+// reachable; the 33rd pending event is dropped exactly as the vendor drops
+// it. (ships.md S35 restates the cap.)
+inline constexpr int kEventRingCap = 32;
+
 inline std::vector<std::pair<Rect, std::string>> noticeButtons(int topic) {
     // tEVENTBTN: the wells are BAND COLUMNS, not the windows.txt rects (see the
     // band law above). The button ORDER is the help block's `button` record

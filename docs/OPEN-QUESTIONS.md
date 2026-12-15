@@ -4077,3 +4077,125 @@ FreeResearch completes one tick earlier than the vendor's tick-then-ability
 order; notices are player-gated (0x46c7e) so nothing observable differs —
 do NOT reorder without re-measuring the ForcePeace/BlockStarLanes-vs-combat
 order documented in docs/re/abilities.md "Turn order".
+
+## OQ-EVQ — EVENT POPUP SEQUENCING (t631 batch, user report 2026-12-13) — OPEN
+(ported at measurement; the row stays open on the ONE residue named at the
+end — no live witness of a held popup exists, so the hold itself is inferred
+from a measured gate plus the user's report, not observed)
+
+THE QUESTION: when several events land the same day the vendor shows ONE
+popup, and the next popup does not appear until the player has RETURNED TO
+THE GALAXY SCREEN. The rewrite showed the next popup on top of whatever
+screen was up (reported: planet-project popup -> "Go to Planet" -> the
+research popup painted over the planet screen).
+
+CLOSED AT MEASUREMENT + PORTED t631-POPUPQUEUE 2026-12-15 — THE VENDOR HAS
+NO POPUP SCHEDULER; IT POLLS THREE PREDICATES AND THE POPUP RUNS INSIDE THE
+POLL. Full derivation docs/re/_wip_t631popupqueue.md W0..W4 + the surface's
+first flow map docs/re/flowmap-eventpopup.md (rows EP-1..EP-8, one per player
+action, D46-role-tagged). All addresses payload-relative in
+work/ascend_restored.bin (base-0), capstone via scripts/t399_disasm.py under
+/home/hrethric/tools/revenv/bin/python.
+
+(1) THE GATE (PREDICATE role). FUN_00055ae8 (ring-B event pump) has EXACTLY
+ONE rel32 caller, 0x54b74 inside the core-state pump FUN_00054650, guarded by
+0x54b51 `cmp word [core+0x475a],0` (ring non-empty), 0x54b5b/0x54b61/0x54b64
+`[core+0x4226]>>16 == 1`, and 0x54b69 `[core+0x489e] == 0`. The high u16 of
+core+0x4226 IS THE CURRENT STATE ID (core+0x4228; t337 S56 ships.md: the low
+u16 is the distinct-group count, and only 0x56f66 SET-STATE / 0x570c2 clear
+touch the high half; MEASURED histogram {0:122, 1:236, 16:5, 17:174} over 537
+saves). 1 = galaxy map, so planet 17 / system 16 / research 20 all FAIL the
+test and the pump is never called: the record simply waits. [core+0x489e] is
+the NESTED-MODAL-PUMP flag — exhaustive disp32 census (18 occurrences in the
+image): arming store UNIQUE at 0x555ac (=-1, first instruction of the nested
+pump loop 0x5558c behind the assert 0x55592 that it was clear), disarming
+stores 0x5450a / 0x54a26 / 0x54ecb / 0x56324 (all =0).
+
+(2) ONE POPUP AT A TIME IS THE SAME TEST, NOT A SECOND RULE. The popup RUNS
+INSIDE the pump call: 0x55b80 calls the modal runner FUN_0005526c (which
+asserts 0x489e clear at 0x5527d and at 0x553f3 calls the nested pump loop
+FUN_0005558c — 0x5558c's sole caller), so while a dialog is up, 0x489e == -1
+and 0x54b69 refuses the next record. The ABILITYWIN runner reaches the same
+0x5526c (0x56010 opener -> 0x56029), which is why one-modal-at-a-time is a
+property of the runner, not of the event popup.
+
+(3) ONE RECORD PER PASS. The pump reads ONE record (read cursor
+[core+0x475a]>>16 -> core+0x475e + rdc*10 at 0x55b46) and advances it ONCE at
+0x55d6f; there is no inner drain loop and the caller calls it once per pass
+(FUN_00054650's only two callers: 0x217b3 in the main game loop 0x20fd4, whose
+own caller 0x7b817 sits in the program-entry trampoline 0x7b7d7; and 0x555f9
+inside the nested pump 0x5558c).
+
+(4) NO RE-QUEUE AND NO REPLACE (the task's explicit question). The cursor
+advance 0x55d6f happens BEFORE the goto is posted at 0x55da3..0x55dac
+(FUN_00056ad4 ring-A CODE 1, param = the arm edi), and the ring-A resolver's
+code-1 arm 0x55e8e..0x55ea3 calls SET-STATE FUN_00056e10 with that param
+(t337 S56 law; t338 witnessed SET-STATE edx=0x10 live). Poster layout
+verified raw 0x56ad4..0x56b5a: word CODE at +0x422c+idx*10, dword PARAM at
++0x422e, dword ecx at +0x4232, index inc +0x44ac (assert <0x20 at 0x56ae9).
+So a popup opened FROM a popup button consumes its record and switches state;
+the remainder of the queue then fails the state gate. Nothing re-queues.
+
+(5) THE BUTTON DECIDES WHETHER TO GO (refines tRES2-1's goto law, which read
+the type tree alone). The runner's return value IS the dispatch argument
+(0x55b8a call 0x5526c -> 0x55b8f [esp+8] := eax), and the pump tests it at
+0x55ba1 `test eax,eax / je 0x55d6f` (null arm = no dispatch) and again at
+0x55c44 / 0x55c46 / 0x55d25 (`cmp [esp+8],1` / `2`). help.txt labels the
+buttons "Go^to^Planet / Go^to^Research msg 1" and "OK msg 0" (tRES2-1), so
+OK dismisses with NO state switch and only the msg-1 button arms 0x11 planet /
+0x14 research. The TYPE still chooses the destination (0x55bae / 0x55bb8 /
+0x55bc7 arms) — type chooses WHERE, the button chooses WHETHER.
+
+(6) RING CAP 32. The post fn FUN_00055a60 REFUSES at depth 32: 0x55a66
+`ds:0x10ba4 == -1` -> return 0, and 0x55a7f `cmp edx,0x20` (write cursor
+hi word) -> return 0 WITHOUT storing (0x55a84..0x55a8a). With (1) holding
+records on a non-map screen the cap is now reachable.
+
+(7) THE CONT-ADVANCE HALT IS THIS GATE MINUS THE STATE TERM (which is why the
+user saw the halt working and the popup misplaced — the port had one of the
+three legs). 0x54b79..0x54ba3 posts msg 7 (NEXTTURN) gated on ring-B EMPTY
+(0x54b82) AND no modal pump (0x54b8f) with NO state term, so continuous
+advance halts for a pending event on ANY screen while the popup itself paints
+only on the map. The port's tHALT-1 halt (`contMode && !noticeQueue.empty()`)
+already matches and needed NO change.
+
+PORT (rewrite/src/ui/layout.h + ui.cpp): the pure law
+`eventPumpOpen(stateId, ringNonEmpty, modalPumpArmed)` = P1 & P2 & P3, and
+`kEventRingCap = 32`. ui.cpp's `const bool noticeUp = !noticeQueue.empty()`
+becomes a lambda calling the law with the live `screen` and `abilityOpen`,
+called at all four use sites (three input legs + the paint), and the notice
+drain admits at most 32. SECOND DEFECT FIXED BY THE SAME CHANGE (found while
+reading, latent UB, no witness needed to state it): the old value was
+computed BEFORE the SDL drain, so dismissing the LAST notice with a click in
+the same pass left noticeUp true and the paint at ui.cpp:6941 dereferenced
+noticeQueue.front() on an EMPTY std::vector. A witness line
+`ui notice held t<d> pending=<n> screen=<state>` logs the hold edge once per
+hold (change-only; the vendor's hold is silent).
+
+PINS rewrite/tests/test_popupqueue_t631.cpp x4 (the gate over all eight Screen
+ids + 0 + -1; the modal/empty legs; cap 32 + the refuse-to-store model;
+statement-anchored wiring incl. the NEGATIVE pin that the old `const bool`
+snapshot is gone and >= 4 `noticeUp()` call sites). SUITE 973/0 (969 baseline
++ 4). MUTATION 4/4 CAUGHT (layout.h state term dropped = 13 failures; modal
+term dropped = 2; drain cap removed = 1; the old snapshot-before-drain shape
+restored = 1, caught by the wiring pin's shape check — HONEST LIMIT: there is
+no headless UI driver that clicks mid-drain, so the same-pass-hide behaviour
+is pinned by SOURCE SHAPE, not behaviourally). md5-verified restore
+(layout.h 577587121e2301e4b6ae75f3ddbb428f, ui.cpp 8bbc6ae9bac8e9d0485697bc2ef69f31).
+Gate green (scripts/gate.sh "ALL CHECKS PASS (milestone=6)", input-surface
+audit DEAD AFFORDANCES 0 / UNACCOUNTED 0, both at baseline).
+
+STILL OPEN ON THIS ROW (the honest negative, and the reason the row does not
+close): NO LIVE WITNESS OF A HELD POPUP. What is measured is the GATE (the
+three predicates, the unique arming store, the one-record-per-pass cursor,
+the consume-before-post order, the 32 cap) and the state-identity half (t337's
+537-save histogram). "The vendor visibly waits on the planet screen" is
+INFERRED from that gate plus the user's own report of the original — a capture
+of the vendor holding a popup while sitting on the planet screen would upgrade
+EP-2 from [verified gate]+[inferred behaviour] to witnessed. Two further
+UNKNOWNs are named on the flow map rather than filled in: EP-6's input edge
+(the Escape path's disarm store 0x54ecb is cited, the msg id / window handler
+that reaches it is not traced), and the semantics of `ds:0x10ba4`, the guard
+at 0x55b80 on running the modal runner at all (its two store sites are
+0x21aa0/0x52cc6 per aicode.md S7.3; the "run the dialog only for the local
+race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).
