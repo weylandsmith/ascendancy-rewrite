@@ -508,6 +508,65 @@ bool blitShapeIndexed(SDL_Renderer* ren,
     return true;
 }
 
+// t631-SHIPINPROG-B2 FLAT-PEN SILHOUETTE BLIT (law docs/re/_wip_t631SHIPINPROG.md
+// S12/S15). The vendor's orbital BUILD-CELL ghost: 0x3c687..0x3c694 picks pen
+// byte 242, or 150 when the slot is hovered (widget+0xac == cell); 0x76e30
+// FILLS a 256-byte table with that pen replicated (ecx=0x100, call 0x7a0c0);
+// 0x5cf77 installs it into the sticky active-map buffer ds:0x8308 (rep movsd
+// 0x40 dwords, tSELGREY F11); the blit then runs with flags=1 (the TABLE
+// path), so EVERY non-transparent source pixel renders as
+// chromePaletteArgb(pen) — a flat silhouette of the FULL sprite at the SAME
+// anchor and scale the real sprite later uses (the real sprite is blit #2 at
+// the same anchor, clipped to the build progress). Composition is
+// blitShapeScaleF's ANCHOR law (x,y = anchor; dest rect = anchor +
+// scale*bbox, FUN_0005d5a1's corner map); transparent-skip semantics
+// unchanged (a[k]==b[k] marks written px, t411).
+bool blitShapeFlatPen(SDL_Renderer* ren,
+                      const ascend::formats::ShapeLibrary& lib, int rec,
+                      int x, int y, double scale, int pen) {
+    if (!(scale > 0.0)) return false;  // refuse, never clamp-to-visible
+    // Cache key mode 5 (0 circular/scaled, 1 palswap, 2 palramp, 3 scaleF,
+    // 4 teamblock-indexed; 5 = flat pen), a = pen, b = scale millis.
+    if (SDL_Texture* ct = blitCacheGet(ren, &lib, rec, 5, pen,
+                                       int(std::lround(scale * 1000.0)))) {
+        const auto& cr = lib.record(rec);
+        SDL_Rect cdst{
+            x + int(std::lround(scale * double(cr.left))),
+            y + int(std::lround(scale * double(cr.top))),
+            std::max(1, int(std::lround(scale * double(cr.width)))),
+            std::max(1, int(std::lround(scale * double(cr.height))))};
+        SDL_RenderCopy(ren, ct, nullptr, &cdst);
+        return true;
+    }
+    std::vector<uint8_t> a, b;
+    if (!lib.decode(rec, a) || a.empty()) return false;
+    b = a;
+    std::fill(b.begin(), b.end(), uint8_t(0x55));
+    std::fill(a.begin(), a.end(), uint8_t(0xAA));
+    if (!lib.decode(rec, a) || !lib.decode(rec, b)) return false;
+    const auto& r = lib.record(rec);
+    const uint32_t penRgb = chromePaletteArgb(pen) & 0x00FFFFFFu;
+    std::vector<uint32_t> argb(a.size());
+    for (size_t k = 0; k < a.size(); k++)
+        argb[k] = (a[k] == b[k]) ? (0xFF000000u | penRgb) : 0u;
+    SDL_Texture* tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
+                                         SDL_TEXTUREACCESS_STATIC,
+                                         int(r.width), int(r.height));
+    if (!tex) return false;
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);  // t411 law
+    SDL_UpdateTexture(tex, nullptr, argb.data(),
+                      int(r.width) * int(sizeof(uint32_t)));
+    SDL_Rect dst{
+        x + int(std::lround(scale * double(r.left))),
+        y + int(std::lround(scale * double(r.top))),
+        std::max(1, int(std::lround(scale * double(r.width)))),
+        std::max(1, int(std::lround(scale * double(r.height))))};
+    SDL_RenderCopy(ren, tex, nullptr, &dst);
+    blitCacheStore(ren, &lib, rec, 5, pen, int(std::lround(scale * 1000.0)),
+                   tex);
+    return true;
+}
+
 // The load screen (t387 windows, t388-reusable). Windows law: LOADSCREEN
 // title strip (7,7)-(632,37) + LOADLIST interior (7,46)-(632,472). Rows come
 // from listSaveSlots (supply-your-own dir ONLY) via the loadRowAt pitch law.

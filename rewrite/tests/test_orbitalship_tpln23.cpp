@@ -239,10 +239,28 @@ TEST(orbital_ship_art_wiring_tPLN23) {
     // owner index, measured on 642 saves / 2 lineages
     // (scripts/tSYS2SHIPART_owner_arbiter.py); the previous shipSpec anchor was
     // the refuted species key that caused D44 item 8.
-    const size_t blit = src.find("smshipLibs[shipOwner].record(rec)");
+    // t631-SHIPINPROG-B2 AMENDMENT: the anchor is now orbitalBlitAnchor (the
+    // vendor's slot-centre + 0x23 law, S14/S15) so the .record(rec) bbox read
+    // the old pin anchored on no longer exists — anchor on the blit call.
+    const size_t blit = src.find("blitShapeScaleF(ren, smshipLibs[shipOwner], rec,");
     CHECK(blit != std::string::npos);
-    CHECK(src.find("blitShapeScaleF", blit) < blit + 400);
-    CHECK(src.find("0.5)", blit) != std::string::npos);
+    CHECK(src.find("an.x, an.y, 0.5)", blit) < blit + 200);
+    // t631-SHIPINPROG-B2: the build-cell paint is wired — the GHOST blit
+    // precedes the real blit (vendor order 0x3c6c5 before 0x3c7b7), both
+    // inside the orbital arm (law _wip_t631SHIPINPROG.md S12/S14/S15).
+    const size_t ghostBlit =
+        src.find("blitShapeFlatPen(ren, smshipLibs[shipOwner]", blit - 2000);
+    CHECK(ghostBlit != std::string::npos);
+    CHECK(ghostBlit < blit);  // ghost first, real second (0x3c6c5 -> 0x3c7b7)
+    // LIVE guard (same idiom as the orbitalGhostVisible pin below — mutation
+    // M6 of t631-SHIPINPROG-B2: gating the ghost blit behind `false &&` or
+    // commenting it out must fail). The 120-byte window before the call
+    // covers its `if (...)` guard line.
+    CHECK(src.substr(ghostBlit > 120 ? ghostBlit - 120 : 0, 120)
+              .find("false &&") == std::string::npos);
+    CHECK(src.find("orbitalBuildProgressPx(camp, planetStar, k)", blit) !=
+          std::string::npos);
+    CHECK(src.find("orbitalBuildClip(o.y, buildP)", blit) != std::string::npos);
     // The ghost arm is wired with a LIVE guard (no `false &&`, no `//`).
     const size_t ghost = src.find("orbitalGhostVisible(");
     CHECK(ghost != std::string::npos);

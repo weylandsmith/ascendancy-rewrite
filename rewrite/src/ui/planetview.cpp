@@ -506,6 +506,33 @@ bool orbitalPendingShip(const ascend::game::Campaign& camp, int star, int k) {
            ps.pendingCell == ps.surfaceCells + k;
 }
 
+int orbitalBuildProgressPx(const ascend::game::Campaign& camp, int star,
+                           int k) {
+    // 0x3c649: `mov 0x52(%eax),%dx; cmp %ebx,%edx; jne 0x3c723` — the build
+    // arm runs ONLY on the queue cell (WORD[PL+0x52] == this slot). Port
+    // analog: pendingCell == surfaceCells+k AND a pending item (the vendor's
+    // +0x52 is 0xffff when idle, so no idle cell ever matches; a completed
+    // build resets the queue at 0x39290, so an ACTIVE cell is never the
+    // build cell). p = WORD[PL+0x50]*70/cost: 0x3c653 imul 0x46, 0x3c67a
+    // idiv ebx (signed, truncates toward zero — acc >= 0 so floor == trunc),
+    // cost = the 0x394d8 picker == Campaign::pendingCostFor (tPLN2-6 A12:
+    // prices the QUEUE CELL's item byte; for the ship arm 0x394d8 routes
+    // item 0x17 to 0x4a41c's design sum, S10 — the port's pendingCostFor
+    // stands as the ship-cost analog, S12's citation).
+    if (star < 0 || star >= int(camp.galaxy().stars.size())) return -1;
+    if (k < 0 || k >= kOrbitalSlots) return -1;
+    const auto& ps = camp.planetAt(star);
+    if (ps.pendingItem < 0 || ps.pendingCell != ps.surfaceCells + k) return -1;
+    const int cost = camp.pendingCostFor(star);
+    if (cost <= 0) return kOrbitalPitch;  // idiv-by-zero guard: a 0-cost
+                                          // queue is complete (acc >= cost)
+    int p = int((long(ps.buildAcc) * kOrbitalPitch) / cost);
+    if (p < 0) p = 0;
+    if (p > kOrbitalPitch) p = kOrbitalPitch;  // S14: p>=70 shows the whole
+                                               // sprite (+ ghost under it)
+    return p;
+}
+
 int orbitalShipForCell(const ascend::game::Campaign& camp, int star, int k) {
     // tPLN2-3 (0x396cc cell->ship-record resolution; port analog =
     // orbitCell stamped at build completion, campaign.cpp Ship-completion

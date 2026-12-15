@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-15
+- Ships and structures being built in orbit now look like the original: a grey
+  silhouette of the whole thing fills the slot, and the real, coloured hull
+  rises out of the slot floor from the bottom up as the project's production
+  accumulates. Before this, a ship in progress painted as a full-colour
+  finished ship, and a queued structure showed no outline at all.
+- Orbital sprites now sit centred in their slot. The ship art was previously
+  drawn too far left — off by half the scaled hull width, worst for the
+  Enormous hull (the "drawn in the wrong place" report).
 - A ship you are building now wears the hull you chose, not always Enormous.
   Pressing HULL in the ship design window while the ship is still on the
   building queue sets the hull it is launched with, and the orbital slot

@@ -362,6 +362,49 @@ int orbitalShipForCell(const ascend::game::Campaign& camp, int star, int k);
 // F6b.
 bool orbitalPendingShip(const ascend::game::Campaign& camp, int star, int k);
 
+// ---- t631-SHIPINPROG-B2 BUILD-CELL PAINT LAW (docs/re/_wip_t631SHIPINPROG.md
+// S12/S14/S15; law docs from FUN_0003b96c loop 2 blit sites 0x3c6c5/0x3c73b) --
+// THE ANCHOR LAW: both orbital blits pass the SLOT CENTRE as the blitter
+// anchor — x = the slot accumulator + 0x23 (0x3c3ad seeds X+0x23 at the loop
+// head, +0x46 per column at 0x3c4a5; blit #1 0x3c6d7 / blit #2 0x3c77c both
+// `add 0x23`), y likewise. FUN_0005d5a1 then composes dest = anchor +
+// scale*(L,T) (its corner map scales the signed bbox WITH the picture), so
+// blitShapeScaleF's (x,y) IS the vendor anchor and NO extra centring
+// arithmetic belongs at the call site (the pre-B2 o+(70-w*0.5)/2 double-centred
+// and pushed the sprite centre to the slot's LEFT EDGE — S14's defect).
+inline Pt orbitalBlitAnchor(int k) {
+    const Pt o = orbitalSlotOrigin(k);
+    return Pt{o.x + 35, o.y + 35};  // 0x23 immediates
+}
+
+// THE BUILD-CELL GATE + PROGRESS (0x3c649 gate `WORD[PL+0x52]==cell`, i.e.
+// the QUEUE CELL equals this slot; p = WORD[PL+0x50]*70/cost, 0x3c653 imul
+// 0x46 / 0x3c67a idiv — signed idiv truncation toward zero, cost from the
+// 0x394d8 picker == Campaign::pendingCostFor). Returns -1 when slot k is NOT
+// the build cell (no ghost, no clip), else p clamped to [0,70] (the vendor's
+// p>70 just widens the clip past the slot bottom — S14: "p>=70 -> whole
+// sprite + ghost"; the completion reset 0x39290 clears the build cell anyway,
+// and clamping keeps the clip rect well-formed).
+int orbitalBuildProgressPx(const ascend::game::Campaign& camp, int star,
+                           int k);
+
+// THE GHOST PEN (0x3c687..0x3c694: al = 0xf2 = 242, or 0x96 = 150 when the
+// widget's hovered-cell word +0xac names this slot). The ghost is the FULL
+// sprite through the flat pen table; the hover-grey of the REAL sprite
+// through table 21 (0x3c756 install) is the NAMED SEAM, not ported.
+inline int orbitalBuildPen(bool hovered) { return hovered ? 150 : 242; }
+
+// THE BUILD-CELL CLIP (S15 CORRECTION 1): the vendor patches ONLY the clip
+// TOP of a COPY of the widget's descriptor (0x3c71c writes copy+4 =
+// Y_slot + 0x46 - p; the widget is PLANETALLOC TYPE 7 full-screen, so the
+// clip is a TOP-ONLY HALF-PLANE rows >= Y_slot+70-p, x unclipped — NOT a
+// 70-px slot box). Returns the clip rect {0, o.y+70-p, 640, 480-(o.y+70-p)}
+// in logical display coords for SDL_RenderSetClipRect.
+inline Rect orbitalBuildClip(int slotOriginY, int p) {
+    const int top = slotOriginY + kOrbitalPitch - p;
+    return Rect{0, top, kDisplayW - 1, kDisplayH - 1};
+}
+
 // tPLN2-3 ORBITAL GHOST GATE (paint prologue 0x3ba72 + loop-2 ghost arm
 // 0x3c3c3..0x3c451): an EMPTY ring cell shows the PICKED item's ghost iff a
 // pick is pending (+0xab != 0xff) and the placement checker 0x3830c admits

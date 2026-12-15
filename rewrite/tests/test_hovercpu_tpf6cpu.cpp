@@ -65,12 +65,14 @@ TEST(blit_texture_cache_law_tpf6cpu) {
     // tPF6-CPU measurement (circular/scaled, palswap, palramp, scaleF) plus
     // the tSYSSCR-9i TEAM-BLOCK INDEXED path (mode 4, keyed by the [ds:0x48c33]
     // block OFFSET — never a pointer, so two tables can never alias under one
-    // key): five sites as of t9i.
-    CHECK(countOf(src, "blitCacheGet(ren, &lib, rec,") == 5);
-    // ... and cache the composed texture INSTEAD of destroying it: five
+    // key): five sites as of t9i. SIXTH as of t631-SHIPINPROG-B2: the FLAT-PEN
+    // silhouette path (mode 5, key a=pen b=scale-millis — the orbital build
+    // cell's ghost, vendortext.cpp blitShapeFlatPen).
+    CHECK(countOf(src, "blitCacheGet(ren, &lib, rec,") == 6);
+    // ... and cache the composed texture INSTEAD of destroying it: six
     // stores, and NO per-frame SDL_DestroyTexture(tex) left in the file
     // (the release path uses kv.second).
-    CHECK(countOf(src, "blitCacheStore(ren, &lib, rec,") == 5);
+    CHECK(countOf(src, "blitCacheStore(ren, &lib, rec,") == 6);
     CHECK(src.find("SDL_DestroyTexture(tex);") == std::string::npos);
     // The circular path's key carries SCALE (clip maths + texture dims both
     // track it) — get AND store legs.

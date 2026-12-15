@@ -1881,8 +1881,35 @@ EDGE, off by w_scaled/2 (~20 px class 0, ~39 px class 3 = the user's "wrong
 place", worst for Enormous) — AND the port draws no ghost and no progress clip
 (the same missing law explains t631 Planet-Screen note #2, the missing
 greyed-out structure outline, since the ghost is full-scale for non-ship
-items). Row STAYS OPEN (strict-close): the mid-build STAMPED class and the
-design-grid persistence remain; the paint fix is the NEXT ACTION.
+items). CLOSED AT MEASUREMENT + PORTED (t631-SHIPINPROG-B2 2026-12-15): the
+paint fix shipped. S15 re-verified S14's clip cancellation at BYTE level (the
+blit-#2 esp-slot aliasing: 0x2d8@(E0-0x10)==0x2c8 copy dword, 0x354@(E0-0x0c)
+==0x348 Y-accumulator, jmp 0x3c451 lands on the ghost's own call with the copy
+at lea 0x2e4) and CORRECTED the clip shape: the patched copy is the widget's
+FULL-SCREEN clip with ONLY the TOP dword written (0x3c71c), so the build clip
+is a TOP-ONLY HALF-PLANE (rows >= Y_slot+70-p, x unclipped), not a 70-px slot
+box. Port: orbitalBlitAnchor/orbitalBuildProgressPx/orbitalBuildPen/
+orbitalBuildClip (ui/planetview.{h,cpp}) + blitShapeFlatPen (vendortext.cpp,
+cache mode 5) + the ui.cpp paint arms (ship + planitem: ghost-then-clipped
+real sprite at the SLOT CENTRE anchor; the planitem arm keeps its top-left
+centring, pixel-identical per the t254 witness). Ghost pen 242/150-hovered
+(0x3c687..0x3c694); progress p = acc*70/cost idiv-truncated, clamp [0,70]
+(0x3c653/0x3c67a). Pins test_buildpaint_t631shipinprog.cpp (7 tests: anchor
+all 10 slots, gate incl. completed-cell -1, idiv truncation, clamp, pen law,
+clip half-plane + cancellation identity, the double-centring defect
+arithmetic w/4 px drift) + the tPLN23 wiring pin updated (blit anchor moved
+off the removed .record(rec) read; ghost-blit liveness guard added — mutation
+M6 survived the FIRST version of that pin, fixed); suite 964/0; 6 mutants
+(anchor zeroed, gate dropped, clamp removed, pen swapped, clip inverted,
+ghost gated off) each killed by the named pin. NEW NAMED SEAM from S15
+(t631-SHIPINPROG-B2-VIS, NOT ported): the loop's two visibility words
+0x334/0x338 (0x3c344..0x3c383 per-planet: draw iff owner==player OR item 0x19
+aboard; 0x3c501/0x3c53b per-cell: ship-owned-by-other override) gate BOTH
+blits at 0x3c6a6/0x3c723 — on a FOREIGN planet the vendor hides enemy
+structures and shows only enemy SHIPS; the port paints everything. Own-
+planet play (the only view reached so far) is unaffected: 0x334==0 there.
+Row STAYS OPEN (strict-close): the mid-build STAMPED class and the design-grid
+persistence remain.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

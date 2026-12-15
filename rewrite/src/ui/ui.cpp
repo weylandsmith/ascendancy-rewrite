@@ -4404,8 +4404,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                smshipLibs[owner].count() > 0;
                     };
                     const int planetOwner = camp.starOwner(planetStar);
+                    const int planetSurf =
+                        camp.planetAt(planetStar).surfaceCells;
                     for (int k = 0; k < kOrbitalSlots; k++) {
                         const Pt o = orbitalSlotOrigin(k);
+                        // t631-SHIPINPROG-B2 ANCHOR LAW: both orbital blits
+                        // pass the SLOT CENTRE as the blitter anchor (x-acc
+                        // +0x23 seeded 0x3c3ad, y-acc +0x23 at 0x3c6d7/
+                        // 0x3c77c; FUN_0005d5a1 adds scale*(L,T) itself —
+                        // docs/re/_wip_t631SHIPINPROG.md S14/S15). The old
+                        // o+(70-w*0.5)/2 DOUBLE-CENTRED: dest_left landed at
+                        // o.x+35-w_scaled, sprite centre w_scaled/2 LEFT of
+                        // the slot centre (worst for Enormous — the user's
+                        // "drawn in the wrong place", t631 Planet note #5).
+                        const Pt an = orbitalBlitAnchor(k);
                         const int item = orbitalSlotItem(camp, planetStar, k);
                         const int shipIdx = item == kShipItem
                                                 ? orbitalShipForCell(
@@ -4472,12 +4484,38 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     ? orbs[size_t(shipIdx)].hullClass
                                     : camp.pendingHullClassFor(planetStar);
                             const int rec = hull >= 0 && hull < 4 ? hull : 3;
-                            const auto& sr = smshipLibs[shipOwner].record(rec);
-                            blitShapeScaleF(
-                                ren, smshipLibs[shipOwner], rec,
-                                o.x + (kOrbitalPitch - int(sr.width * 0.5)) / 2,
-                                o.y + (kOrbitalPitch - int(sr.height * 0.5)) / 2,
-                                0.5);
+                            // t631-SHIPINPROG-B2 BUILD-CELL PAINT (law S12/
+                            // S14/S15; build gate 0x3c649 WORD[PL+0x52]==cell):
+                            // blit #1 = the FULL sprite through the flat pen
+                            // table (0x76e30 fill pen 242 / 150 hovered +
+                            // 0x5cf77 install, flags=1) = a SILHOUETTE at the
+                            // anchor; blit #2 = the real sprite at the SAME
+                            // anchor through a clip whose TOP is patched to
+                            // Y_slot+70-p (0x3c71c, p = acc*70/cost) — so the
+                            // hull rises keel-first out of the slot floor as
+                            // the build accrues and the ghost shows the rest.
+                            // Ghost first: 0x3c6c5 precedes the real blit
+                            // 0x3c7b7/0x3c451. Ghost scale == real scale
+                            // (esi 0x8000 feeds both pushes, 0x3c6c7/0x3c76a).
+                            const int buildP =
+                                orbitalBuildProgressPx(camp, planetStar, k);
+                            const bool hov = orbitalSlotHitFor(planetSurf,
+                                                               Pt{mx, my}) ==
+                                             planetSurf + k;
+                            if (buildP >= 0)
+                                blitShapeFlatPen(ren, smshipLibs[shipOwner],
+                                                 rec, an.x, an.y, 0.5,
+                                                 orbitalBuildPen(hov));
+                            if (buildP >= 0) {
+                                const Rect c = orbitalBuildClip(o.y, buildP);
+                                const SDL_Rect cr{c.x0, c.y0,
+                                                  c.x1 - c.x0 + 1,
+                                                  c.y1 - c.y0 + 1};
+                                SDL_RenderSetClipRect(ren, &cr);
+                            }
+                            blitShapeScaleF(ren, smshipLibs[shipOwner], rec,
+                                            an.x, an.y, 0.5);
+                            if (buildP >= 0) SDL_RenderSetClipRect(ren, nullptr);
                         } else if (item >= 0 && planitemLib.count() == 40) {
                             const auto& sr = planitemLib.record(item);
                             // Witness t254: the col1-row0 blob spans
@@ -4485,9 +4523,36 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // => art CENTRED in the slot box (+-1 px).
                             // Ship cells with NO lib for the owner (no smship
                             // lib loaded) fall back here.
+                            // t631-SHIPINPROG-B2: the SAME build-cell paint
+                            // applies (0x3c649 gates on the CELL, not on the
+                            // item — a queued structure ghosts and fills
+                            // exactly like a queued ship; this closes t631
+                            // Planet note #2 "a greyed-out structure outline
+                            // isn't displayed when a project has been
+                            // queued"). The top-left centring formula stays:
+                            // for the anchor-centred planitem bboxes (t254
+                            // witness L=-W/2) it is pixel-identical to the
+                            // anchor law (S14).
+                            const int buildP =
+                                orbitalBuildProgressPx(camp, planetStar, k);
+                            const bool hov = orbitalSlotHitFor(planetSurf,
+                                                               Pt{mx, my}) ==
+                                             planetSurf + k;
+                            if (buildP >= 0)
+                                blitShapeFlatPen(ren, planitemLib, item, an.x,
+                                                 an.y, 1.0,
+                                                 orbitalBuildPen(hov));
+                            if (buildP >= 0) {
+                                const Rect c = orbitalBuildClip(o.y, buildP);
+                                const SDL_Rect cr{c.x0, c.y0,
+                                                  c.x1 - c.x0 + 1,
+                                                  c.y1 - c.y0 + 1};
+                                SDL_RenderSetClipRect(ren, &cr);
+                            }
                             blitShape(ren, planitemLib, item,
                                       o.x + (kOrbitalPitch - int(sr.width)) / 2,
                                       o.y + (kOrbitalPitch - int(sr.height)) / 2);
+                            if (buildP >= 0) SDL_RenderSetClipRect(ren, nullptr);
                         } else if (item < 0 && planetPick >= 0 &&
                                    orbitalGhostVisible(camp, planetStar, k,
                                                        Pt{mx, my},
@@ -4497,19 +4562,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // smship record 0 half scale (0x3c84c 0x3c88e
                             // indexes the PLANET owner's specnum, 0x3c3ec
                             // scale 0x8000), else planitem record item.
+                            // t631-SHIPINPROG-B2: the ghost arm's blit passes
+                            // the SAME anchor (0x3c414/0x3c420 `add 0x23`) —
+                            // the ship leg's double-centring is the same defect
+                            // as the occupied arm's; the planitem leg keeps its
+                            // top-left formula (pixel-identical at scale 1 for
+                            // the anchor-centred planitem bboxes, S14).
                             if (planetPick == kShipItem &&
                                 shipLibOk(planetOwner)) {
-                                const auto& sr =
-                                    smshipLibs[planetOwner].record(0);
-                                blitShapeScaleF(
-                                    ren, smshipLibs[planetOwner], 0,
-                                    o.x +
-                                        (kOrbitalPitch -
-                                         int(sr.width * 0.5)) / 2,
-                                    o.y +
-                                        (kOrbitalPitch -
-                                         int(sr.height * 0.5)) / 2,
-                                    0.5);
+                                blitShapeScaleF(ren, smshipLibs[planetOwner], 0,
+                                                an.x, an.y, 0.5);
                             } else if (planetPick < 40 &&
                                        planitemLib.count() == 40) {
                                 const auto& sr =

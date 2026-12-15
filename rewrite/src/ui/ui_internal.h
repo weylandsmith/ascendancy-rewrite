@@ -126,6 +126,17 @@ bool blitShapeIndexed(SDL_Renderer* ren,
                       const ascend::formats::ShapeLibrary& lib, int rec,
                       int x, int y, int blockOffset);
 
+// t631-SHIPINPROG-B2 FLAT-PEN SILHOUETTE BLIT (law docs/re/_wip_t631SHIPINPROG.md
+// S12/S15): the orbital BUILD-CELL ghost. The vendor fills a 256-byte table
+// with ONE pen byte (0x76e30; pen 242, or 150 when the slot is hovered,
+// 0x3c687..0x3c694), installs it into the sticky blit table ds:0x8308
+// (0x5cf77), and blits the FULL sprite with flags=1 — every non-transparent
+// source pixel renders as chromePaletteArgb(pen). Composition = the
+// blitShapeScaleF ANCHOR law (x,y = anchor, dest = anchor + scale*bbox).
+bool blitShapeFlatPen(SDL_Renderer* ren,
+                      const ascend::formats::ShapeLibrary& lib, int rec,
+                      int x, int y, double scale, int pen);
+
 // t398: load DATA\game.pal for blitShape's colour path (process-wide; the
 // data root never changes mid-session — only the FIRST call in a process
 // reads the file and prints the diagnostic line; later calls just report

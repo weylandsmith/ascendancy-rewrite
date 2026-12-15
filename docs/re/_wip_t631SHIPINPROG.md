@@ -569,3 +569,52 @@ PORT SHAPE (t631-SHIPINPROG-B):
   (0x3c6c5 precedes 0x3c7b7). Non-build cells: single blit, anchor law, no
   clip. Hover-grey of the REAL sprite through table 21 (0x3c756 install) =
   NAMED SEAM, not ported (partial-grey map tSELGREY F12).
+
+
+## S15 — S14 VERIFIED AT BYTE LEVEL + TWO CORRECTIONS (t631-SHIPINPROG-B2 port iteration)
+
+Byte-level re-derivation of the blit-#2 stack slots (objdump work/ascend_restored.bin
+0x3c5f3..0x3c7b7) CONFIRMS S14's cancellation. esp-slot bookkeeping (E0 = esp at
+0x3c60d, the surface-copy site):
+  * 0x3c60d lea 0x2c0(%esp),%edi + 5x movsl  -> copy = widget+4..+0x14 (5 dwords)
+    at E0+0x2c0; the clip patch 0x3c71c `mov %eax,0x2c8(%esp)` writes copy+4.
+  * blit #2 pushes 6 dwords before reading 0x2d8(%esp) (0x3c769 push edi/esi/esi,
+    0x3c773 push 0) -> 0x2d8@(E0-0x10) == E0+0x2c8 == THE PATCHED COPY DWORD.
+  * 0x3c76c reads 0x354@(E0-0x0c) == E0+0x348 == the SAME Y-accumulator slot the
+    clip patch reads at 0x3c710; 0x3c787 reads 0x374@(E0-0x18) == E0+0x35c == the
+    X-accumulator (seeded X+0x23 at 0x3c3b7). The jmp 0x3c451 lands on the ghost's
+    own `call 0x5d5a1` with esp == E0-0x24 after 10 pushes, so `lea 0x2e4(%esp)`
+    == E0+0x2c0 == the copy. y-param = (Y+0x23) - clipTop, dest_abs = clipTop +
+    y-param + s*(L,T) = Y+35 + s*(L,T). CANCELLATION PROVEN, not inferred.
+
+CORRECTION 1 (clip SHAPE): the patched copy is the WIDGET's clip rect (PLANETALLOC
+TYPE 7 = full screen 0,0-639,479, windows.txt ln1486) with ONLY the TOP dword
+patched (0x3c71c writes copy+4 = Y_slot+0x46-p; copy+8/+0xc/+0x10 = the widget's
+own right/bottom/left, untouched). The build-cell clip is therefore a TOP-ONLY
+HALF-PLANE (rows >= Y_slot+70-p, x unclipped by the vendor), NOT the 70-px slot
+box the NEXT ACTION row sketched ({o.x,o.y+70-p,70,p}). The port clips
+{0, o.y+70-p, screen_w, screen_h-(o.y+70-p)} — the vendor's half-plane. (A
+slot-box clip would chop wide Enormous-class hulls the vendor lets bleed into
+the neighbouring column; the port follows the vendor.)
+
+CORRECTION 2 (NEW GATE, named seam — NOT ported this iteration): the loop
+maintains two visibility flags. 0x334 (per-PLANET, set once at 0x3c344..0x3c383):
+0 iff planet owner ([PL+0x57]) == local player (ds:0x7458e) OR the planet's item
+array contains item 0x19 (0x3958c(25) != 0xffff); else -1. 0x338 (per-CELL,
+0x3c501/0x3c53b): -1 iff the cell's item byte == 0x17 (ship) AND the ship
+record's owner ([ship+0x54]>>16) != local player. THE DRAW GATE at 0x3c6a6
+(ghost) and 0x3c723 (real sprite, non-build path AND post-patch build path):
+draw iff 0x334==0 OR 0x338==-1. On the PLAYER's own planet 0x334==0 always, so
+every cell draws — the port's unconditional paint matches there (the only view
+the port reaches in normal play). On a FOREIGN planet the vendor hides
+structures and shows only foreign-owned ships; the port paints everything.
+Pre-existing visibility gap, orthogonal to the build-paint law: NAMED SEAM
+t631-SHIPINPROG-B2-VIS (needs the foreign-planet view exercised + item-0x19
+identity measured before porting).
+
+ALSO CONFIRMED: single blit site 0x3c73b draws EVERY occupied cell (build and
+non-build alike) at the anchor law — the clip patch at 0x3c71c only runs on the
+build path — so the anchor fix applies to COMPLETED ships too (the port's
+double-centring o+(70-w*0.5)/2 is wrong for every occupied cell, worst for the
+Enormous class, exactly the user's report). Ghost scale == real scale (esi:
+0x8000 ship / 0x10000 other, 0x3c628..0x3c632, feeds both blits' push pairs).

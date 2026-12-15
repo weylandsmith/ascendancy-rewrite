@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-shipinprog): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -138,6 +139,43 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSTYLEBLOCK 2026-12-13 (THE READOUT'S DRAW POSITION IS STATIC —
+THE "NEEDS LIVE RAM" PREMISE WAS AN ADDRESSING BUG; THE FIXUP LAW IS MEASURED
+AND THE READOUT NOW DRAWS AT THE VENDOR'S SPOT).
+ASSIGNMENT was the STATE row "the design readout's DRAW POSITION (OQ-019
+residue): decide statically whether the pixel anchor is derivable from a
+file table; the writer chain FUN_00020e28/FUN_00020f74 was the untested
+premise". RESULT: the anchor ships. F1 the named writer chain is a BOOT-ONCE
+5-name/500-BYTE NAME-LIST LOADER on the static object at 0xa0f8 (sole caller
+0x2073f behind the [0xa0f4] guard; 0x20e28 caps at 5 names, 500-byte pool,
+[ctx+0x6978] is its FILL COUNTER, not the readout's block). F2 absolute 0x6978
+has EXACTLY ONE referrer (0x4eb46) and ZERO writers image-wide (byte-sweep +
+capstone sweep, scripts/tSTYLEBLOCK_probe.py). F3 THE FIXUP LAW, MEASURED
+(scripts/tSTYLEBLOCK_fixup.py, saves 41/55/60, B=0x1bf4d8 unanimous 6/6):
+the runtime immediate at 0x4eb46 is 0x248978 = P0+0x82bb0+0x6978; 8 more sites
+in the same repaint carry the same +0x242000 obj1-base rewrite, and a code ref
+0x620b6 carries +0x1d4000 — OQ-011's law for CODE-SIDE immediates. Guest-
+linear 0x6978 = DOS low memory: every older "all-zero in every save" that read
+a raw immediate as a guest address measured NOTHING (R-tSTYLEBLOCK banked;
+NEXT row audits the corpus of such claims). F4 the fixed-up target holds the
+orbiter STATE-NAME strings (InVoid/InShipyard/InShipdock/InOrbit/InSystem/
+InStarLane/BOGUS), not a style template; the 50-byte copy feeds the 0x76c79
+sprintf chain only. F5 THE ANCHOR IS LITERAL: draw struct 0x4eb0c..0x4eb1c =
+box {7,7,0x130,0x66} (black-filled by 0x5e940), draw 0x4ec51..0x4ec7f via
+0x2fb38 flags-2 CENTRE (tPOPUPLAYOUT law), ink 0x13+4*T18[race] (race-0 census
+-> pal 0x13), big face. PIXEL WITNESS design2_defenses_game.png
+(scripts/tSTYLEBLOCK_witness.py): ink x 85..226 CENTRE 155.5 == 7+297/2
+EXACTLY, rows 10..20 h=11 = bigfont, ink (0,170,82) == pal 0x13 scaled.
+PORT: ui.cpp readout draw dp.x+8/dp.y+6 small-white -> 7+(297-w)/2, y=10, big
+face, pal-0x13 green; pin test_readoutanchor_tstyleblock (mutation reverting
+the draw CAUGHT 2 CHECKs); suite 930/0; CHANGELOG line added. RESIDUES
+(row STAYS OPEN): the +-1 px centre rounding at 0x2fd01 (single witness,
+85 vs 84.5), the stat-row LABEL origin [ebp+0xe] (caller local, sole ref
+0x4ed24 — bars stay pinned screen-absolute tSHIPYARD-6b), slot stride bytes
+1..6, designSlots serialisation, rec0 empty-cell header, campaign writer.
+docs/re/_wip_tSTYLEBLOCK.md F1-F9; OQ-019 note appended.
 
 LANDED tROSTERREADOUT 2026-12-13 (THE DESIGN READOUT NOW NAMES YOUR RACE —
 arg1 OF THE `%s "%s"%s` READOUT IS CLOSED AT MEASUREMENT AND SHIPPED).
