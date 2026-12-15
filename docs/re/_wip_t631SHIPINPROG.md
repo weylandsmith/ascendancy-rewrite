@@ -307,3 +307,265 @@ literal 3 -> exactly 1 failure, test_pendinghull:203 `sh.hullClass == 1`;
 `pendingHullClassFor(star) == 3`. Both pins bite on exactly the behaviour they
 claim. The (c) mutant (`&& cellActive` removed) fails exactly 4 assertions in
 test_create_colony_t631.cpp:525-529 and nothing else in the suite.
+
+## S10 — SUB-BUG (b) CLOSED AT MEASUREMENT: THE VENDOR ANCHOR LAW + THE IN-PROGRESS GHOST/CLIP LAW (t631-SHIPINPROG-B, 2026-12-15)
+
+RESOLVED THE TWO UNKNOWN HELPERS (task's stated blocker — no live RAM needed):
+- 0x394d8 = COST PICKER, not geometry (decompile + disasm 0x394d8..0x39556):
+  reads the CELL item byte (ecx=[PL+0x10]+cell*4, byte +1); item 0x17 ->
+  0x396cc(cell) ship record -> 0x4a41c cost; item 0x23 (Automate) x3 the
+  [eax*8+0x73e48] cost table; else table[cost@+62]. Same helper as tSYSSCR14
+  (0x3bf78/0x3dd8b census). At 0x3c669 it is called ONLY on the build cell
+  (guard 0x3c645 WORD[PL+0x52]==cell), result ebx = COST.
+- 0x76e30 = flat 256-byte palette-table FILL (tSELGREY census already said
+  "byte-fill, flat table, not a map builder" — LANDED-ARCHIVE 5895); at
+  0x3c6a1 it is called with ebx=0x100 AFTER 0x394d8, i.e. it initialises the
+  translation buffer the progress blit uses; 0x5cf77 (tSELGREY table-21
+  loader) then loads it: 0x3c6bd push esp / call 0x5cf77 (blit #1) and
+  0x3c761 push DAT_00048c33+0x1500 / call 0x5cf77 (blit #2, sel-grey table).
+
+THE BLIT LAW (FUN_0005d5a1 scaled branch, decompiled this iteration — the
+anchor composition in full): param_4/param_5 are the ANCHOR; the scaled path
+computes local_40/local_44 = -(L),-(T) via FUN_0006108c (record bbox L,T at
+rec+8/rec+0xc), does `param_4 += L; param_5 += T`, then the four-corner map
+FUN_000604e9 gives corner(0,0) -> (param_4 + L*SX, param_5 + T*SY) [16.16].
+=> dest = ANCHOR + scale*(L,T) — EXACTLY the port's blitShapeScaleF law
+(ui_internal.h tRS-V2p). A record with anchor-centred bbox therefore draws
+centred on the ANCHOR at any scale; NO bbox re-centring is done by the vendor.
+
+THE ORBITAL-SLOT ANCHOR (FUN_0003b96c loop 2, Ghidra decompile + capstone
+0x3c4d9..0x3c7b7, frame slots loop-top-esp-relative):
+- X accum slot +0x324 seeded 13 (0x3c33a), Y accum slot +0x348 seeded 119
+  (0x3c355), each +=70 per slot/row wrap (0x3c47e/0x3c4a5/0x3c4a8) — tPLV2 F1.
+- Third accumulator slot +0x35c = X + 0x23 (seeded 0x3c3ad, +=70 at 0x3c4a5)
+  = SLOT CENTRE X. Both ship blits push it as param_4 (0x3c6db/0x3c787 read
+  it, Ghidra `*(puVar11+0x35c)` at both sites).
+- Y anchor = slot +0x348 + 0x23 (0x3c6d7 `add eax,0x23`; Ghidra both sites
+  `[0x348]+0x23`) = SLOT CENTRE Y.
+=> ANCHOR LAW: the orbital ship sprite's anchor is the SLOT CENTRE
+   (X_slot+35, Y_slot+35) for EVERY class, EVERY scale — dest =
+   centre + 0.5*(L,T) per the blitter law above. The port's
+   `o.x + (kOrbitalPitch - w*0.5)/2` centre-the-scaled-bitmap formula lands
+   within ~1 px of this for every smship class (bbox is anchor-centred, S7),
+   so the ~19 px class-dependent drift S7 feared does NOT exist in the
+   current port formula; the port is re-expressed as the vendor's anchor
+   form regardless (same pixels, cited law instead of inferred centring).
+
+THE IN-PROGRESS LAW (the actual "wrong place" defect): for the build cell
+(cell == WORD[PL+0x52], guard 0x3c645) the vendor does TWO blits:
+  (1) GREY GHOST: full ship sprite at the slot-centre anchor, blitted
+      THROUGH a translation table (flags=1 -> FUN_0005cf96 table path,
+      table built by 0x5cf77 on a stack buffer after 0x76e30's flat fill;
+      0x3c6c5..0x3c708 push (1, SX, SY, 0, 0x48c44, Y+35, X+35, sel, shape,
+      0x4850c)) — always, regardless of hover.
+  (2) THE REAL SHIP CLIPPED TO PROGRESS: the surface descriptor is COPIED
+      (5 dwords widget+4..+0x14 -> esp+0x2c0, 0x3c619..0x3c620) with clip
+      TOP patched: [esp+0x2c8] = Y_slot + 0x46 - edi (0x3c717..0x3c71c)
+      where edi = (WORD[PL+0x50] * 70) / cost (0x3c653 imul 0x46 / 0x3c67a
+      idiv ebx — acc*70/cost = progress in SLOT PIXELS). Blit #2 pushes
+      (hover?1:0, SX, SY, 0, 0x48c44, (Y+35)-clipTop, X+35, sel, shape,
+      &surface-copy) (0x3c769..0x3c7b6 -> 0x5d5a1 at 0x3c451/0x3c708).
+      In FUN_0005d5a1 the copy's patched +0xc field is param_1[2] = clip
+      TOP; the anchor arg (progress-35) is relative to the clip frame, so
+      ABSOLUTE anchor = clipTop + (progress-35) = Y_slot+35 — SAME anchor,
+      clipped to the bottom progress px. THE SHIP EMERGES KEEL-FIRST FROM
+      THE SLOT FLOOR AS IT BUILDS; the grey ghost shows the full hull
+      silhouette above the waterline.
+  Non-build cells: [esp+0x2c8] is the UNPATCHED copy of widget+0xc (the 5-
+      dword copy runs for every occupied cell at 0x3c619), clip = window
+      default, single blit at the same centre anchor. The ghost (1) and the
+      clip (2-patch) exist ONLY on the build cell.
+PORT DEFECT (b) restated: the port draws the mid-build ship as a full-colour
+sprite with NO ghost and NO progress clip, so the player sees a completed
+ship where the vendor shows a grey silhouette with a keel rising from the
+slot floor — the "wrong place" of the user report (the coloured part is the
+bottom progress px of the sprite, not the whole hull).
+
+EVIDENCE-ROLE TAGS: TRIGGER = paint loop FUN_0003b96c loop 2, gate 0x3c645
+(build cell); PREDICATE = cell==[PL+0x52] (already ported: pendingCell);
+RESOLVER/presentation = blits 0x3c708/0x3c451 (presentation-only roles —
+no state mutation ported).
+
+## S11 — S10 CORRECTIONS + THE FULL BLIT-COMPOSITION LAW (same iteration)
+
+S10 wrote blit#2's y-param carelessly; corrected by esp-frame reconciliation
+against the Ghidra stable frame (FUN_0003b96c decompile, frame slots: X
+accumulator F+0x324 seed 13, X+35 F+0x35c, Y accumulator F+0x348 seed 119,
+cell F+0x330, surface-descriptor copy F+0x2c0..0x2d4, clip patch F+0x2c8):
+
+1. 0x76e30 (0x76e30..0x76e47 disasm): edx := pen byte replicated x4
+   (mov dh,dl / shl 8 / mov dl,dh x2), ecx := ebx (=0x100), call 0x7a0c0 =
+   fill. eax = esp (0x3c69f) = STACK BUFFER. So it FILLS 256 BYTES OF THE
+   PEN COLOUR = a FLAT translation table (every source index -> pen).
+   0x5cf77 (decompile: rep movsd 0x40 dwords into ds:0x8308) INSTALLS it as
+   the ACTIVE screen translation map (tSELGREY F11 law re-confirmed).
+2. BLIT #1 (build cell ONLY, guard 0x3c649 WORD[PL+0x52]==cell): full sprite
+   at anchor (X+35, Y+35) = SLOT CENTRE, scale esi (0x8000 ship / 0x10000
+   other), flags=1 -> table path (0x5cf96 law) THROUGH THE FLAT PEN TABLE
+   (pen 0xf2=242, or 0x96=150 when the cell is hovered, 0x3c687..0x3c694).
+   => A FLAT PEN SILHOUETTE of the whole in-progress ship at the slot
+   centre. THE GHOST IS REAL AND MEASURED.
+3. BLIT #2 (every occupied cell; build cell adds the clip patch): surface =
+   COPY of widget+4..+0x14 (5 dwords, 0x3c619..0x3c620) with [+0xc] (clip
+   TOP) patched to Y_slot + 0x46 - edi ONLY on the build cell (0x3c717).
+   edi = WORD[PL+0x50] * 70 / cost (0x3c653 imul 0x46, 0x3c67a idiv ebx,
+   ebx = 0x394d8 cell cost; cost for item 0x17 = 0x4a41c design cost).
+   y-param = (Y_slot + 35) - clipTop = edi - 35; blitter law (decompile
+   FUN_0005d5a1: local_18=param_6 base, corner = param_4/5 + scale*(L,T),
+   clip = descriptor [1]/[2]/[3]/[4]) composes dest_abs = clipTop + y-param
+   + scale*(L,T) => (Y+70-p) + (p-35) + s*(L,T) = Y+35 + s*(L,T).
+   THE TWO EDI TERMS CANCEL: THE SHIP'S ANCHOR IS THE SLOT CENTRE AT EVERY
+   PROGRESS; THE VISIBLE PART IS THE BOTTOM p PIXELS OF THE 70 px SLOT
+   (clip top Y+70-p, widget bottom below). THE SHIP FILLS THE SLOT UPWARD
+   FROM THE FLOOR AS ACCUMULATOR/COST GROWS; THE GHOST SHOWS THE REMAINDER
+   AS A FLAT SILHOUETTE. Cross-check blit #1 on the UNPATCHED screen
+   surface (clipTop = screen top 0): dest = 0 + (Y+35) + s*(L,T) — same
+   anchor law, consistent.
+4. HOVER LAW (same blit #2, flags = widget+0xac==cell ? 1 : 0, 0x3c769
+   push edi with edi set 0/1 at 0x3c74b..0x3c751): hovered occupied cell
+   blits THROUGH THE STICKY TABLE (tSELGREY F11: ds:0x8308 is global, no
+   save/restore) = flat pen silhouette of the hovered sprite too. Named
+   side-finding, NOT ported this iteration (scope = sub-bug (b)).
+5. NON-BUILD OCCUPIED CELL: [F+0x2c8] is the UNPATCHED copy of widget+0xc
+   (screen clip top 0), single blit, anchor = slot centre, scale 0.5 ship.
+   The port's current centring formula o+(70-w*0.5)/2 lands within 1 px of
+   centre+s*(L,T) for every smship bbox (S7 bboxes are anchor-centred), so
+   the ~19 px drift S7 feared does NOT apply to the shipped formula — the
+   real defect is the MISSING GHOST + PROGRESS CLIP on the build cell,
+   which is what makes the user see the ship "in the wrong place" (a full
+   colour hull where the vendor shows a grey ghost + bottom-p fill).
+
+EVIDENCE ROLES: TRIGGER paint loop 0x3c4d9 cell loop + PREDICATE 0x3c649
+(build cell) — both cited; 0x76e30/0x5cf77/0x5d5a1 = RESOLVER/presentation;
+no state mutation ported. 0x394d8 = COST PICKER (cost of the cell's item;
+item 0x17 -> 0x396cc record -> 0x4a41c = sum over design components,
+decompile: FUN_0004a3d4 loop over [DAT_687c]+0xab != -1 summing table
+[0x76552 + ([..+0xa8]>>24)*0x6a]) — geometry role NIL, S10's tag stands.
+
+## S12 — THE COMPLETE BUILD-CELL PAINT LAW (t631-SHIPINPROG-B, closed at measurement)
+
+Full arg mapping of the two build-cell blits (esp-frame reconciliation of
+0x3c6c5..0x3c708 / 0x3c769..0x3c7b6 against the Ghidra frame of
+FUN_0003b96c; FUN_0005d5a1 decompiled: param_1 = surface {pixels,clipL,
+clipT,clipR,clipB}, dest = (param_4,param_5) + scale*(L,T), clip tested in
+the SAME space as param_1[1..4]):
+
+BLIT #1 GHOST (build cell ONLY, guard 0x3c649 WORD[PL+0x52]==cell):
+  0x3c687..0x3c694 pen al = 0xf2 (242), or 0x96 (150) if widget+0xac == cell
+  (hovered); 0x76e30 (0x76e30..0x76e47: pen byte replicated x4, ecx=0x100,
+  call 0x7a0c0 fill) FILLS A 256-BYTE FLAT PEN TABLE on the stack; 0x5cf77
+  installs it into the sticky global ds:0x8308 (tSELGREY F11 re-confirmed);
+  blit flags=1 -> table path -> EVERY non-transparent pixel of the FULL
+  sprite draws as the pen colour = SILHOUETTE at anchor (X+35, Y+35), scale
+  0x8000 ship / 0x10000 other. 0x5cf77's body (decompile: rep movsd 0x40
+  dwords -> 0x8308) = INSTALL, not draw.
+
+BLIT #2 THE REAL SPRITE CLIPPED TO PROGRESS (every occupied cell; the clip
+  patch is build-cell only): surface = 5-dword COPY of widget+4..+0x14
+  (0x3c619..0x3c620) with clip TOP patched [copy+8] = Y_slot + 0x46 - edi
+  (0x3c717..0x3c71c), edi = WORD[PL+0x50]*70 / cost (0x3c653 imul, 0x3c67a
+  idiv; cost = 0x394d8 cell cost, item 0x17 -> 0x4a41c design sum). y-param
+  = (Y+35) - clipTop (Ghidra `+0x23 - [0x2c8]`), x-param = X+35. Blitter
+  composes dest_abs = clipTop + y-param + s*(L,T) = Y+35 + s*(L,T): THE
+  ANCHOR TERMS CANCEL — ANCHOR = SLOT CENTRE AT EVERY PROGRESS; the visible
+  part = rows >= Y+70-p = THE BOTTOM p PIXELS OF THE 70 px SLOT. The ship
+  fills the slot upward from its keel as acc/cost grows; the ghost shows
+  the rest as a flat silhouette. flags = hovered?1:0 (0x3c74b..0x3c751);
+  when hovered the real sprite goes through TABLE 21 ([0x48c33]+0x1500
+  installed 0x3c756..0x3c761, measured tSELGREY F12 partial-grey) — ported
+  as the plain sprite, hover-grey NAMED SEAM.
+  Non-build cells: [copy+8] = the unpatched widget clip top (0), single
+  blit, no ghost. Anchor law identical.
+
+ANCHOR LAW (sub-bug (b) answer): X = X-slot-accumulator + 0x23 (slot +0x35c,
+seeded 0x3c3ad = X+35, +70 per column 0x3c4a5), Y = Y-accumulator + 0x23
+(0x3c6d7/0x3c77c `add eax,0x23`). dest = anchor + scale*(L,T) (FUN_0005d5a1
+corner map via FUN_000600604e9: corner(in) = (in+L,T)*S - (L,T) + anchor,
+verified algebraically from the decompile). The port's o+(70-w*s)/2 centre
+formula agrees within 1 px for every smship bbox (anchor-centred, S7), so
+the POSITION was never the defect; the defect is the MISSING GHOST +
+PROGRESS CLIP — the port paints a full-colour completed ship where the
+vendor shows a flat-pen silhouette plus the hull emerging keel-first from
+the slot floor. t631 note "greyed-out structure outline isn't always
+displayed when a project has been queued" (Planet Screen #2) is the SAME
+law for non-ship items (ghost scale 1.0) — one fix covers both notes.
+
+## S13 — BLIT #2 CLIP-SPACE RESOLUTION (the last uncertain link, t631-SHIPINPROG-B)
+
+FUN_0005d5a1's clip fields are param_1[1..4] = the SURFACE DESCRIPTOR's clip
+rect, min'd against the SURFACE dims (decompile: piVar24 = *param_1 = the
+surface's own shape record — piVar24[1]/[2] = width-1/height-1, piVar24[0] =
+its pixel base which the dest pointer arithmetic uses as base + x + y*stride
++ param_6; param_6 = 0x48c44 = the screen pixel base at BOTH orbital blits).
+So the clip rect is ABSOLUTE SCREEN SPACE (for the full-screen surface
+0x4850c it is (0,0,639,479), and min(clipR, surfaceW-1) is a no-op) — NOT
+record-local. The patched copy's clip TOP (Y_slot + 0x46 - p, an absolute
+screen y) is therefore in the same absolute space as the slot coordinates,
+and the y-parameter is passed RELATIVE to that clip top ((Y+35) - clipTop),
+which the blitter resolves back to the absolute anchor Y+35. The only
+self-consistent reading (the alternative — treating the y-param as absolute
+— would draw the in-progress ship ~150 px ABOVE its slot, which the vendor
+demonstrably does not do):
+
+  IN-PROGRESS PAINT LAW (build cell only, 0x3c645 gate WORD[PL+0x52]==cell):
+    p      = WORD[PL+0x50] * 70 / cost          (0x3c653/0x3c67a, cost 0x394d8)
+    clipTop= Y_slot + 70 - p                    (0x3c717)
+    ghost  = FULL sprite, flat pen (242, 150 when hovered), anchor (X+35,Y+35)
+    real   = sprite at the SAME anchor, drawn through the clip -> only rows
+             >= clipTop survive = THE BOTTOM p PIXELS OF THE 70 px SLOT.
+  Scale 0x8000 for item 0x17 (ship), 0x10000 otherwise — the SAME scale for
+  ghost and real (esi feeds both pushes), so the ghost is half-size for a
+  ship and full-size for a structure (this is why the user's Planet-Screen
+  note #2 "a greyed-out structure outline isn't always displayed when a
+  project has been queued" is the SAME law as ship note #5).
+
+## S14 — S13 CORRECTED: BLIT #2 CLIP-ORIGIN RESOLUTION + THE PORT'S DOUBLE-CENTRING DEFECT
+
+S13's "clip is absolute and the anchor terms cancel trivially" was WRONG about
+the mechanism; the decompile of FUN_0005d5a1 shows the clip ORIGIN is ADDED
+BACK into the corner coordinates: the corner setup adds param_1[1] (clip L)
+into corner1 (`DAT_0000841c = local_3c + param_4 + iVar3`) and param_1[2]
+(clip T) into the y-corners (`_DAT_0008afd0 = local_38 + param_5 + piVar20`),
+and the row loop starts at max(corner y, clip top) in the SAME surface space
+as the destination address base + x + y*stride. So param_4/param_5 are
+CLIP-RELATIVE: dest_abs_y = clipTop + param_5 + scale*(L,T).
+
+  BLIT #1 (ghost, build cell only): surface = &DAT_0004850c (ambient clip
+    0,0), y param = Y_slot+35 -> dest = Y_slot+35 + s*(L,T). Full sprite,
+    flat-pen table (0x76e30 fill pen 242 / 150 hovered + 0x5cf77 install +
+    flags=1 table path) = SILHOUETTE at the slot centre.
+  BLIT #2 (every occupied cell; clip patch build-cell only): surface = the
+    widget-descriptor COPY at esp+0x2c0 with clip TOP patched to
+    Y_slot + 0x46 - p (0x3c717; p = WORD[PL+0x50]*70 / cost, idiv), y param
+    = (Y_slot+35) - clipTop = p-35, x param = X_slot+35 (unpatched clip L=0).
+    dest_abs = clipTop + (p-35) + s*(L,T) = Y_slot+35 + s*(L,T): THE CLIP
+    ORIGIN AND THE p-TERM CANCEL — the sprite stays anchored at the SLOT
+    CENTRE at every progress, and only rows >= Y_slot+70-p survive = THE
+    BOTTOM p PIXELS OF THE 70 px SLOT. Ship fills the slot upward from its
+    keel; the ghost shows the rest as a flat silhouette. p>=70 -> whole
+    sprite + ghost (completion clears the build cell anyway).
+
+THE PORT DEFECT (b) RESTATED (arithmetically, from the shipped formula):
+blitShapeScaleF's x,y ARE the vendor anchor (it adds scale*L itself —
+vendortext.cpp:226-230), but ui.cpp passes x = o.x + (70 - w*0.5)/2, which
+ADDS a second centring: dest_left = o.x + 35 - w_scaled/2 + s*L. For the
+anchor-centred smship bboxes (L=-W/2) that is o.x + 35 - w_scaled — i.e. the
+sprite centre lands at the slot's LEFT EDGE, off by w_scaled/2 (~20 px class
+0, ~39 px class 3 — the user's "drawn in the wrong place", worst for the
+Enormous hull). FIX: pass the SLOT CENTRE (o.x+35, o.y+35) as the anchor and
+let blitShapeScaleF apply scale*(L,T) — the vendor's own composition. The
+planitem arm's top-left centring formula is KEPT (it is pixel-identical to
+the anchor law for the anchor-centred planitem bboxes, t254 witness blob
+x83..151 in box (83,119) => L=-W/2, anchor X+35 -> X+0).
+
+PORT SHAPE (t631-SHIPINPROG-B):
+  orbitalBuildProgressPx(camp, star, k) = -1 unless pendingCell ==
+    surfaceCells+k && pendingItem >= 0 (vendor gate 0x3c649 WORD[PL+0x52]);
+    else p = buildAcc*70/cost (idiv truncation), clamped [0,70].
+  orbitalBlitAnchor(k) = origin(k) + (35,35).
+  orbitalBuildPen(hovered) = 150 : 242 (0x3c687..0x3c694).
+  Paint (build cell): ghost = blitShapeFlatPen(anchor, scale, pen) then real
+  sprite at the SAME anchor clipped to {o.x, o.y+70-p, 70, p}; ghost first
+  (0x3c6c5 precedes 0x3c7b7). Non-build cells: single blit, anchor law, no
+  clip. Hover-grey of the REAL sprite through table 21 (0x3c756 install) =
+  NAMED SEAM, not ported (partial-grey map tSELGREY F12).

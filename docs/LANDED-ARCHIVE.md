@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-shipinprog): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -136,6 +137,40 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tROSTERREADOUT 2026-12-13 (THE DESIGN READOUT NOW NAMES YOUR RACE —
+arg1 OF THE `%s "%s"%s` READOUT IS CLOSED AT MEASUREMENT AND SHIPPED).
+ASSIGNMENT was the queue row "ship the readout race-name PREFIX". The prefix
+shipped WHOLE with the suffix (the queue row's "arg3 fragments stay
+unresolved" premise was STALE — tSHIPYARD-6 closed arg3 already). MEASURED
+(scripts/tROSTERREADOUT_names.py, RC=0, 81 distinct (race byte, index row,
+name table) combos over the banked save corpus): DAT 0x74590 slots 0..20 are
+BYTE-CONSTANT across every combo AND equal static.txt's race block (lines
+302-323, pool 101..121, Minions..Nimbuloids) — so the readout's table is the
+21-race SPECNUM table, not a per-scenario permutation. The combo tSHIPYARD-6
+F5 filed "out-of-table at index 20" is Nimbuloids, the 21st race (race20.dip;
+readable verbatim at 0x74590+20*20 in bank-t273-tutorial645/save/41.sav) —
+79/79 becomes 81/81, ZERO player-slot failures. The index law re-verified
+instruction-exact (0x4ebf7..0x4ec1f): byte[0x12e16+0x1ee*r+1] is the dip row's
+SPECNUM (writer 0x3e6bc, income-law S-TSYSSCR20/21), which the port already
+models as speciesRoster()[0] — the "Campaign carries no species roster"
+blocker was STALE (accessor exists since tSYSSCR-21). PORT: campaign.h
+kRaceNames[21] (measured table; NOT the raceNN.dip header spellings —
+"SNOVEMDOMAS" vs measured "Snovemdomas"); shipdesign.h designReadout(race,
+name, days) = the pool-0x281e format verbatim (format push 0x4ec25 re-read
+this iteration); ui.cpp paint site feeds kRaceNames[speciesRoster()[0]].
+PINS test_readoutrace_trosterreadout x3 (mutations: quote-stripped format
+CAUGHT 5, hardcoded kRaceNames[0] CAUGHT 2); designdays_wired pin re-aimed at
+designReadout( (suffix call moved inside). Suite 929/0, gate green. Ledger:
+OQ-019's "arg1 race-name roster" residue CLOSED AT MEASUREMENT (row stays
+open on draw position/D41, slot stride 1..6, designSlots serialisation, rec0
+header, campaign writer). CHANGELOG line added. NEW LEAVE-FOR-NEXT (fed the
+NEXT row): Ghidra xrefs to DAT 0x6978 (the readout's style-template source,
+"needs live RAM" per tSHIPYARD-6 F6b) are EXACTLY 6 — five of them are DATA
+refs inside FUN_00020e28 (0x20ec1..0x20f59), a capped-at-500 registration
+routine with ctx-relative offsets (sole caller FUN_00020f74). The static
+writer was never examined; "all-zero in saves" does not refute it.
 
 LANDED tPUSH7 2026-12-13 (DONE BY THE ORCHESTRATOR, NOT A LOOP ITERATION: the
 token that expired after tPUSH5 was refreshed by the user and the push was

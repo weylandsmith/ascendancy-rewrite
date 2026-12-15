@@ -1855,13 +1855,34 @@ distribution 534 class-3 / 20 class-1 of 554 kind-1 records, not the stamp);
 the design GRID still cannot be filled mid-build (designHullClass resolves
 through the star's orbiter — the per-ship design record OQ-019 owns, plus the
 per-slot gizmo ICON art record and the per-ship select/destination widget
-named above); and the ORBITAL SPRITE ANCHOR is unresolved (docs/re/
-_wip_t631SHIPINPROG.md S7: every smship class bbox is anchor-centred —
-class 0 (-39,-20,81,51) .. class 3 (-78,-49,157,90) in extracted/ascend01/data
-— so the vendor's dest = anchor + scale*(L,T) lands all classes on ONE anchor
-while the port centres the SCALED bitmap in the 70 px slot, a class-dependent
-~19 px offset; the vendor's own anchor expression in 0x3c614..0x3c790 needs
-0x394d8 and 0x76e30 resolved first). Row STAYS OPEN (strict-close).
+named above); and the DESIGN GRID cannot be filled mid-build.
+CLOSED AT MEASUREMENT THIS ROW (t631-SHIPINPROG-B 2026-12-15, docs/re/
+_wip_t631SHIPINPROG.md S10..S14): THE ORBITAL SPRITE ANCHOR + THE BUILD-CELL
+PAINT LAW. The two named unknown helpers resolved: 0x394d8 = COST PICKER
+(prices the cell's item byte; item 0x17 -> 0x396cc record -> 0x4a41c design
+sum; geometry role NIL) and 0x76e30 = 256-byte FLAT PEN-TABLE FILL (pen byte
+replicated x4, ecx=0x100, fill via 0x7a0c0), installed by 0x5cf77 (rep movsd
+0x40 -> sticky ds:0x8308, tSELGREY F11 re-confirmed). ANCHOR LAW (FUN_0003b96c
+loop 2 + FUN_0005d5a1 decompile): anchor = SLOT ORIGIN + (35,35) — x from the
+accumulator +0x35c (seeded X+0x23 at 0x3c3ad), y = Y-accumulator + 0x23
+(0x3c6d7/0x3c77c); the blitter composes dest = clipTop + param + scale*(L,T)
+with the clip origin ADDED BACK into the corners (clip-relative params; S14).
+BUILD-CELL LAW (gate 0x3c649 WORD[PL+0x52]==cell): BLIT #1 full sprite through
+the flat pen table (pen 242, 150 hovered 0x3c687..0x3c694, flags=1) = SILHOUETTE
+at the anchor; BLIT #2 the real sprite at the SAME anchor through a surface COPY
+(0x3c619..0x3c620) with clip TOP patched to Y_slot+70-p (0x3c717), p =
+WORD[PL+0x50]*70/cost (0x3c653 imul 0x46 / 0x3c67a idiv) — the clip origin and
+the p-term cancel, so the ship stays anchored at the slot centre and only the
+BOTTOM p PIXELS of the 70 px slot show: the ship fills the slot upward from its
+keel while the ghost shows the rest. THE PORT DEFECT: ui.cpp passes
+o+(70-w*0.5)/2 as the anchor, double-centring (blitShapeScaleF already applies
+scale*(L,T), vendortext.cpp:226-230) — sprite centre lands at the slot's LEFT
+EDGE, off by w_scaled/2 (~20 px class 0, ~39 px class 3 = the user's "wrong
+place", worst for Enormous) — AND the port draws no ghost and no progress clip
+(the same missing law explains t631 Planet-Screen note #2, the missing
+greyed-out structure outline, since the ghost is full-scale for non-ship
+items). Row STAYS OPEN (strict-close): the mid-build STAMPED class and the
+design-grid persistence remain; the paint fix is the NEXT ACTION.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

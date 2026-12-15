@@ -236,46 +236,49 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPINPROG-B (USER-REPORTED, t631 notes Planet-5 sub-bug (b)): the
-in-progress ship's SPRITE IS DRAWN IN THE WRONG PLACE in the orbital slot.
-Take it before the rest of the t631 batch: (a) wrong-hull-class and (c) cannot-
-cancel SHIPPED this iteration (LANDED t631-SHIPINPROG below), and (b) is the
-last user-visible half of the same report on the same paint arm, so the code
-context is already loaded and no new surface needs mapping.
-THE MEASURED ASYMMETRY (docs/re/_wip_t631SHIPINPROG.md S7 — read that section
-FIRST, it has every number): every smship class bbox is ANCHOR-CENTRED
-(extracted/ascend01/data/smship00.shp: class0 L-39 T-20 W81 H51, class1
--62/-38/105/60, class2 -77/-36/156/66, class3 -78/-49/157/90; smship01/02 the
-same shape), so under the vendor's blit law (dest = anchor + scale*(L,T),
-shp.h's verified FUN_00061058/FUN_0005d5a1 law) ALL FOUR CLASSES draw centred
-on the SAME anchor. The port instead CENTRES THE SCALED BITMAP IN THE 70 px
-SLOT BOX (ui.cpp ~4400: `o.x + (kOrbitalPitch - w*0.5)/2`), whose content
-centre MOVES WITH THE CLASS by ~19 px horizontally, and class 3 (157 px -> 78
-px at the half scale 0x8000 of 0x3c632) is WIDER THAN THE SLOT — that width is
-the "apparently enormous" half of the user's report.
-WHAT IS NOT YET CITED (do NOT copy the planitem centring law): the vendor's
-ANCHOR EXPRESSION for an orbital slot in the paint producer 0x3c614..0x3c790.
-Known from that range: 0x3c632 sets the scale esi = 0x8000 (half) for item
-0x17; 0x3c657 `imul ecx,ecx,0x46` (slot index * 70) and 0x3c669 call 0x394d8
-(ecx = slot*70, ebx = 0xff) produce a value idived by 0xff at 0x3c67a into
-edi; 0x3c687..0x3c694 picks al = 0x96 when [ebp+0xac] == the slot else 0xf2;
-0x3c6a1 call 0x76e30 (fixed-point, ebx = 0x100); the blit at 0x3c6c5 pushes
-(scale esi, esi, 0, eax+0x23, ebx, WORD[esp+0x394], WORD[esp+0x388],
-0x9f10c, 0x48c44, eax+0x23-ebx) and 0x3c717 recomputes eax+0x46-edi into
-[esp+0x2c8]; the planitem arm at 0x3c760..0x3c790 pushes 0x48c33+0x1500 and
-the same +0x23 / +0x46-ebx pair. TASK: resolve 0x394d8 and 0x76e30 (both are
-generic helpers — read their bodies, do not guess) and derive the anchor as a
-formula in the slot index and the pitch, then re-derive the port's blit
-position from THAT, and pin it against a same-slot class-0 vs class-3
-comparison (a screenshot pair is a legitimate witness; the t254 centring
-witness is a PLANITEM law and does not transfer).
-DO NOT RE-DERIVE: the class law (tORBIT-CELL-C C1..C5), the order-time cell
-law (tORBIT-CELL-B F6/F6b), the class the mid-build arm reads (shipped this
-iteration, test_pendinghull_t631shipinprog.cpp), or the popup branch gate
-(shipped, test_create_colony_t631.cpp P9).
-Sized ~30 probes. If 0x394d8/0x76e30 turn out to need live RAM, write the
-blocker into docs/BLOCKED.md with the measured bbox asymmetry as the best
-default and stop — do not guess the anchor.
+NEXT t631-SHIPINPROG-B2 (USER-REPORTED, t631 Planet note #5 sub-bug (b) + note
+#2): SHIP THE ORBITAL BUILD-CELL PAINT LAW. The LAW IS FULLY MEASURED this
+iteration — docs/re/_wip_t631SHIPINPROG.md S10..S14 is the complete spec (read
+S14 FIRST — S13's first draft had the clip space wrong and S14 corrects it;
+trust S14). Implement in rewrite/src/ui/planetview.{h,cpp} +
+ui.cpp (+ vendortext.cpp/ui_internal.h for the flat-pen blitter):
+ 1. orbitalBlitAnchor(k) = orbitalSlotOrigin(k) + (35,35). The vendor passes
+    the SLOT CENTRE as the blit anchor (x accumulator +0x35c seeded X+0x23 at
+    0x3c3ad; y = Y-acc + 0x23 at 0x3c6d7/0x3c77c) and blitShapeScaleF already
+    applies scale*(L,T) (vendortext.cpp:226-230 mirrors FUN_0005d5a1's corner
+    map). The CURRENT ui.cpp:4476-4479 formula o+(70-w*0.5)/2 DOUBLE-CENTRES:
+    the sprite centre lands at the slot LEFT EDGE, off by w_scaled/2 (~20 px
+    class 0, ~39 px class 3 = the user's "drawn in the wrong place", worst for
+    Enormous). FIX = pass (o.x+35, o.y+35) for the ship arm AND the ghost arm
+    (ui.cpp 4504-4512); the planitem arm's top-left centring stays (pixel-
+    identical to the anchor law for anchor-centred planitem bboxes, t254
+    witness — do not touch it).
+ 2. orbitalBuildProgressPx(camp,star,k): -1 unless pendingCell==surfaceCells+k
+    && pendingItem>=0 (vendor gate 0x3c649 WORD[PL+0x52]==cell); else
+    p = buildAccFor(star)*70 / pendingCostFor(star) (idiv truncation, clamp
+    0..70). 0x3c653 imul 0x46 / 0x3c67a idiv ebx.
+ 3. BUILD-CELL PAINT (p>=0): FIRST blit the GHOST = full sprite flat-pen at
+    the anchor (pen 242, 150 when hovered — 0x3c687..0x3c694; implement as a
+    blitShapeFlatPen sibling of blitShapePalRamp in vendortext.cpp: every
+    non-transparent source px renders as chromePaletteArgb(pen); cache key
+    mode 4 = pen); THEN the REAL sprite at the SAME anchor under
+    SDL_RenderSetClipRect {o.x, o.y+70-p, 70, p}. Non-build cells: single
+    blit at the anchor, no clip, no ghost. Applies to SHIP AND STRUCTURE
+    alike (same code path 0x3c649; ghost scale = the same esi: 0x8000 ship,
+    0x10000 structure) — this also closes t631 Planet note #2 (missing
+    greyed-out outline for queued structures).
+ 4. PIN: new test file test_buildpaint_t631shipinprog.cpp — law-level asserts
+    on orbitalBlitAnchor (centre for all 10 slots), orbitalBuildProgressPx
+    (0 before acc, p=acc*70/cost mid-build, clamp at cost, -1 for non-build
+    cells incl. completed ACTIVE cells), and the anchor/clip composition as
+    pure arithmetic (no SDL needed). Mutation-check per the loop law.
+DO NOT RE-DERIVE: the anchor law, the 0x394d8 (cost picker) / 0x76e30 (flat
+pen-table fill) roles, the class law (tORBIT-CELL-C), the order-time cell law
+(tORBIT-CELL-B F6/F6b), the popup gate (test_create_colony_t631 P9), the
+mid-build class arm (shipped, test_pendinghull_t631shipinprog.cpp). Named seam
+NOT ported (do not chase): hover-grey of the REAL sprite through table 21
+(0x3c756 install; tSELGREY F12 partial-grey map). CHANGELOG line required
+(player terms). Sized ~25 probes.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -449,6 +452,38 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPINPROG-B-LAW 2026-12-15 (THE ORBITAL BUILD-CELL PAINT LAW IS
+MEASURED — anchor, ghost, and progress-clip; the paint FIX is the next task).
+Full evidence: docs/re/_wip_t631SHIPINPROG.md S10..S14; the OPEN-QUESTIONS
+t631-SHIPINPROG row's anchor clause is CLOSED AT MEASUREMENT (row stays open
+for its design-grid halves). WHAT WAS PROVEN, no live RAM needed: 0x394d8 =
+COST PICKER (cell item byte -> cost table; item 0x17 -> 0x396cc record ->
+0x4a41c design sum; geometry role NIL); 0x76e30 = 256-byte FLAT PEN TABLE FILL
+installed into sticky ds:0x8308 by 0x5cf77 (tSELGREY F11 re-confirmed). ANCHOR
+LAW (FUN_0003b96c loop 2 + FUN_0005d5a1 decompile): anchor = SLOT ORIGIN +
+(35,35), dest = clipTop + param + scale*(L,T) with the clip origin added back
+into the corners (clip-relative params, S14). BUILD-CELL LAW (gate 0x3c649
+WORD[PL+0x52]==cell): blit #1 = full sprite through the flat pen table (242,
+150 hovered) = SILHOUETTE at the anchor; blit #2 = the real sprite at the SAME
+anchor through a surface copy with clip TOP patched to Y_slot+70-p, p =
+WORD[PL+0x50]*70/cost — clip origin and p-term cancel, so the ship stays
+centred and only the BOTTOM p PIXELS of the 70 px slot show; the ghost shows
+the rest. THE PORT DEFECT: ui.cpp double-centres (passes o+(70-w*0.5)/2 to an
+anchor-convention blitter -> centre lands at the slot LEFT EDGE, off by
+w_scaled/2, worst for Enormous = the user's "wrong place") AND paints no
+ghost/no progress clip (the same missing law = t631 Planet note #2, the
+missing greyed-out structure outline; the ghost is full-scale for structures).
+The user's t631 comparison screenshot confirms the vendor shows a grey ghost +
+partial hull, not a full-colour ship. EVIDENCE-ROLE TAGS: TRIGGER paint loop +
+PREDICATE 0x3c649 cited; the blits are PRESENTATION — no state mutation
+ported. Named seam NOT ported: hover-grey through table 21 (0x3c756, tSELGREY
+F12). No code shipped this iteration (budget); the fix spec is the NEXT ACTION
+row, sized ~25 probes. Gate green, ledger audit OK.
 LANDED t631-SHIPINPROG 2026-12-15 (A SHIP UNDER CONSTRUCTION NOW SHOWS THE
 HULL YOU CHOSE, AND ITS POPUP OFFERS THE TWO BUTTONS THE ORIGINAL OFFERS —
 sub-bugs (a) and (c) of the Planet-5 report shipped; sub-bug (b) is NEXT
@@ -897,36 +932,3 @@ the draw CAUGHT 2 CHECKs); suite 930/0; CHANGELOG line added. RESIDUES
 0x4ed24 — bars stay pinned screen-absolute tSHIPYARD-6b), slot stride bytes
 1..6, designSlots serialisation, rec0 empty-cell header, campaign writer.
 docs/re/_wip_tSTYLEBLOCK.md F1-F9; OQ-019 note appended.
-
-LANDED tROSTERREADOUT 2026-12-13 (THE DESIGN READOUT NOW NAMES YOUR RACE —
-arg1 OF THE `%s "%s"%s` READOUT IS CLOSED AT MEASUREMENT AND SHIPPED).
-ASSIGNMENT was the queue row "ship the readout race-name PREFIX". The prefix
-shipped WHOLE with the suffix (the queue row's "arg3 fragments stay
-unresolved" premise was STALE — tSHIPYARD-6 closed arg3 already). MEASURED
-(scripts/tROSTERREADOUT_names.py, RC=0, 81 distinct (race byte, index row,
-name table) combos over the banked save corpus): DAT 0x74590 slots 0..20 are
-BYTE-CONSTANT across every combo AND equal static.txt's race block (lines
-302-323, pool 101..121, Minions..Nimbuloids) — so the readout's table is the
-21-race SPECNUM table, not a per-scenario permutation. The combo tSHIPYARD-6
-F5 filed "out-of-table at index 20" is Nimbuloids, the 21st race (race20.dip;
-readable verbatim at 0x74590+20*20 in bank-t273-tutorial645/save/41.sav) —
-79/79 becomes 81/81, ZERO player-slot failures. The index law re-verified
-instruction-exact (0x4ebf7..0x4ec1f): byte[0x12e16+0x1ee*r+1] is the dip row's
-SPECNUM (writer 0x3e6bc, income-law S-TSYSSCR20/21), which the port already
-models as speciesRoster()[0] — the "Campaign carries no species roster"
-blocker was STALE (accessor exists since tSYSSCR-21). PORT: campaign.h
-kRaceNames[21] (measured table; NOT the raceNN.dip header spellings —
-"SNOVEMDOMAS" vs measured "Snovemdomas"); shipdesign.h designReadout(race,
-name, days) = the pool-0x281e format verbatim (format push 0x4ec25 re-read
-this iteration); ui.cpp paint site feeds kRaceNames[speciesRoster()[0]].
-PINS test_readoutrace_trosterreadout x3 (mutations: quote-stripped format
-CAUGHT 5, hardcoded kRaceNames[0] CAUGHT 2); designdays_wired pin re-aimed at
-designReadout( (suffix call moved inside). Suite 929/0, gate green. Ledger:
-OQ-019's "arg1 race-name roster" residue CLOSED AT MEASUREMENT (row stays
-open on draw position/D41, slot stride 1..6, designSlots serialisation, rec0
-header, campaign writer). CHANGELOG line added. NEW LEAVE-FOR-NEXT (fed the
-NEXT row): Ghidra xrefs to DAT 0x6978 (the readout's style-template source,
-"needs live RAM" per tSHIPYARD-6 F6b) are EXACTLY 6 — five of them are DATA
-refs inside FUN_00020e28 (0x20ec1..0x20f59), a capped-at-500 registration
-routine with ctx-relative offsets (sole caller FUN_00020f74). The static
-writer was never examined; "all-zero in saves" does not refute it.
