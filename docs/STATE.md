@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-14T09:40
+updated: 2026-12-14T21:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -235,29 +235,67 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
 - Gate: bash scripts/gate.sh is the single verification command (~2-3 min); R1
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
-
 ## NEXT ACTION (exactly one)
-NEXT t631-POPUPTEXT (USER-REPORTED DEFECT, first uncleared row of the t631
-batch — user defects outrank the rest of the queue; t631-POPUPART CLOSED
-2026-12-14, see the LANDED block at the top of the block region): EVENT POPUP
-SPEAKER NAME: the research event says "player Science Report: ..." — the
-vendor template's first %s is the SPECIES name:
-work/r1/game/help.txt:2517 `%s Science Report: Our researchers have
-discovered %s.` Substitute the player's species name (race name from the
-species/save), not the literal "player". The vendor topic-0 handler is
-recovered (docs/re/_wip_t631POPUPART.md W5/W6: handler 0x2ac25 walks the race
-name table 0x12e17 specnum stride 35 at race recs 0x74590, fmt 0x1f =
-restree.shp record for the tech art) — reuse that law for the NAME and, while
-in there, the topic-0 popup's records[1] = restree.shp tech art is the same
-shape-record mechanism t631-POPUPART just built for topic 1 (campaign.cpp
-event topic 0 push site carries the tech row already? verify; if not add a
-topic-appropriate payload field like the new CampaignEvent::item). DONE = the
-research popup reads "<Species> Science Report: ..." AND pins; a same-pass
-restree-art blit on the research popup is a bonus, not required.
-Rationale: it is the next uncleared user-defect row, it reuses the
-event-topic/popup machinery landed today (topic field + shape-record blit),
-and its vendor law is already banked — smallest remaining derivation cost.
-
+NEXT t631-COLONIZE-EXEC (USER-REPORTED RULES VIOLATION, D46 — the evidence
+phase CLOSED last iteration; every address is banked in
+docs/re/_wip_t631COLONIZE.md sections "SHIP-POPUP BUILDER FULLY DECODED",
+"THE COMMIT LEG FULLY DECODED" and "PORT IMPLEMENTATION PLAN". EXECUTE that
+plan; do NOT re-derive):
+(1) campaign.h: kCidxColonizer=0x47 / kCidxInvasionModule=0x49 (loaded
+    gizmos.txt indices MEASURED 2026-12-14: Colonizer=71, Invasion Module=73
+    — the vendor popup immediates match), shipCarriesInvasionModule
+    (clone of shipCarriesColonizer), and
+    bool createColony(int owner, int fleetIdx, int orbiterIdx, int cell).
+(2) campaign.cpp expansionPhase ORDERED-ARRIVAL loop (~2785): DELETE the
+    auto-claim block (owner_ store + seedColonyBaseColony + "colonised"
+    event). Arrival LANDS ONLY (0x39810 landing law: bind orbitCell to the
+    first FREE ring cell and push the item-23 entry like a built ship;
+    no free slot -> orbitCell -1, no-scatter residue stands). The AI
+    AGGREGATE branch (~2815) KEEPS its claim — vendor chooser 0x4105c,
+    launch-implied; D46 targets the HUMAN trigger only.
+(3) createColony = commit leg 0x3aff0 verbatim order: predicates (record in
+    orbit at star; owner == record owner; planet unowned 0x3b052; colonizer
+    aboard 0x3b01a; cell is a SURFACE, non-rock, empty cell — checker item-5
+    legs rule A legal / rule D rock veto 0x38519 / adjacency skipped 0x385f6
+    / activator occupied-refuse) then RESOLVERS in order: consume ONE 0x47
+    gizmo (0x496e4 leg at 0x3b02c), owner := ship owner (0x3b09c), star
+    visibility bits (0x3b0a3), pop := 2 (0x3b0a6), Colony Base at the
+    CLICKED cell (0x3b0c3 — NO drawCbCell RNG, that picker is the AI arrival
+    path), then the "colonised" event (Colony Report analog 0x3b0d6,
+    help.txt:3032).
+(4) planetwin popupButtonIds: SHIP BRANCH cellItem==0x17 per 0x3d3e6..0x3d503
+    (all predicates measured): 52 Create Colony iff colonizer aboard AND
+    planet unowned; 57 Invade iff invasion module (0x49) aboard AND owned by
+    ANOTHER player; 55 Leave Orbit ALWAYS; 56 Refit iff an ACTIVE Orbital
+    Docks cell (0x3958c(24) + word2&1 + planet owner == local player); then
+    the shared tail 53 (item != 5) + 51. Automate NEVER on a ship cell
+    (checker rule F 0x385a0 refuses ship cells). Pass the facts via a new
+    ShipPopupFacts struct defaulted {} so existing 2-arg test call sites
+    compile unchanged.
+(5) ui.cpp: popup site computes facts (orbitalShipForCell / fleetRowAt /
+    shipCarries* / cellItemAt Orbital Docks); button dispatch: kPbCreateColony
+    = ARM ONLY (0x3d828 parent msg 0x32 p 0xc -> arm 0x3b5cb): set planetPick
+    = 5 (item 5 Colony Base; PLANLIST never offers 5 — planetview.cpp:113
+    already agrees) and remember the ship cell; the pick-tile leg (ui.cpp
+    ~2116 CELL SELECTED) routes item==5 to createColony BEFORE the generic
+    orderProject leg (silent refusal, popup already dismissed).
+    kPbLeaveOrbit AND kPbRefit = the shared 0x3d8b0 twin -> shipLeaveOrbit +
+    dismiss (Refit's designer-open relay UNRECOVERED — name the seam);
+    kPbInvade = named-residue refusal log (0x3d93d confirm dialog, resolution
+    unrecovered).
+(6) TESTS: rewrite test_shiporder_t631 P1/P2/P3 (arrival NEVER claims, even
+    with a colonizer; P3's arrival assertion flips), new createColony pins
+    (claim+CONSUMES the gizmo; second command refuses; no-colonizer refuses;
+    occupied/rock cell refuses; foreign owner refuses; Invasion Module index
+    pin "Invasion Module"==0x49 abort-on-drift idiom), test_popuplaw_tpf2d
+    ship-branch id-set pins. MUTATION-VERIFY the gizmo consume and the
+    arrival-claim removal. CHANGELOG line under a date heading: colonization
+    now requires the Create Colony command.
+(7) scripts/input_surface_audit.py --bump: DEAD affordances 4 -> 0 (all four
+    kPb* are now derived AND emitted). Gate + ledger_audit green, commit.
+Rationale: the user-reported violation outranks the whole queue (D46); the
+derivation cost is already paid — this is pure execution of a fully-cited
+plan, sized ~35 probes.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -469,6 +507,43 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-COLONIZE-EVIDENCE 2026-12-14 (THE HUMAN COLONIZE CHAIN IS FULLY
+MAPPED — the Create-Colony TRIGGER->PREDICATE->RESOLVER chain is now cited
+end to end; the port fix itself is the NEXT ACTION above, so the D46
+violation is NOT yet fixed). Proven this iteration (all objdump on
+work/ascend_restored.bin, banked docs/re/_wip_t631COLONIZE.md):
+* SHIP-POPUP BUILDER 0x3d3e6..0x3d503 decoded: cell byte1==0x17+word2&1 gate;
+  52 Create Colony iff gizmo 0x47 aboard (0x49768 transport predicate) AND
+  planet +0x57 == 0xff unowned; 57 Invade iff gizmo 0x49 aboard AND owner !=
+  0xff AND owner != local player; 55 Leave Orbit unconditional in the ship
+  branch; 56 Refit iff ACTIVE Orbital Docks (0x3958c(24) + word2&1 + owner);
+  shared tail 53 (item!=5) + 51; Automate never on ship cells (rule F
+  0x385a0). LeaveOrbit+Refit SHARE handler 0x3d8b0 (0x396cc resolve +
+  0x39894 leave fn); Refit's designer relay unrecovered (named seam).
+* COMMIT LEG 0x3aff0 decoded (TRIGGER: cell click while window +0xab == 5
+  armed by button 52's parent msg 0x32 param 0xc, arm 0x3b5cb keeps the
+  popup's ship cell at popup-widget +0xab — the two +0xab offsets are
+  DIFFERENT records, the widget-union paradox is resolved): PREDICATE
+  colonizer 0x3b01a -> RESOLVER consume gizmo 0x496e4 at 0x3b02c BEFORE
+  anything -> unowned guard 0x3b052 -> owner store 0x3b09c -> visibility
+  0x3b0a3 -> pop:=2 0x3b0a6 -> Colony Base at the CLICKED cell 0x3b0c3
+  (activator 0x38840 mode 0; NO RNG picker — the picker is AI-arrival-only)
+  -> Colony Report 0x3b0d6 (help.txt:3032).
+* GIZMO INDICES MEASURED against the loaded file (nameNumRecords parse, 76
+  records): Colonizer = 71 = 0x47, Invasion Module = 73 = 0x49 — the vendor
+  popup immediates are exactly the loaded designSlots indices.
+* DEAD AFFORDANCES re-measured at baseline 4 (kPbCreateColony/kPbInvade/
+  kPbLeaveOrbit/kPbRefit) — all four now DERIVED; the EXEC iteration emits
+  them and bumps the baseline to 0.
+NO rewrite/src edits were made this iteration (budget); the tree carries
+only the bank file. The t631-COLONIZE violation from commit d665f08f
+(arrival auto-claim) SHIPS UNTIL t631-COLONIZE-EXEC lands.
 
 LANDED t631-POPUPART 2026-12-14 (COMPLETION POPUPS NOW SHOW THEIR ART AND
 THE FREE-POP LINE — the user's "popup shows only text" defect closed at
@@ -821,53 +896,3 @@ turn 1086, no new sitting (the live-timeline growth is the production watcher
 stream, not a sitting); push token re-checked 401 (D45 stands); the queue's
 next task tROSTERREADOUT is the only row needing neither ruling nor capture.
 NEXT: tROSTERREADOUT (or the push if the token lives).
-
-LANDED tPUSH6 2026-12-13 (THE PUBLIC PUSH IS STAGED AND GATE-GREEN; THE
-GITHUB TOKEN IS DEAD — D45). THE USER ASKED FOR THE PUSH (2026-12-13).
-PRE-FLIGHT: gate ALL CHECK PASS at head; with-data suite 926/0; ledger_audit
-OK (rows=20 closed=18 open=[OQ-016, OQ-019]); CHANGELOG current through
-2026-12-13. SITTING CHECK: live-timeline.jsonl advances continuously from the
-tRIGASK W2 watcher (turn 1086 at 10:59) — a live recording stream is NOT a
-sitting; assignment stood.
-LINEAGE LAW LEARNED (MEASURED, bank _wip_tPUSH6 P1): the working repo has NO
-merge-base with public tip 84af3ef (filter-branch rewrote every sha; 84af3ef
-survives only as an unfetched-by-ref object) — measure push deltas INSIDE the
-export clone, where the filter re-derives 84af3ef byte-identically and
-merge-base --is-ancestor says FAST-FORWARD (87 commits ahead at export tip
-2fd4392b; rev-list 84af3ef..HEAD in the WORKING repo counts all 1039 and is
-MEANINGLESS).
-THE DATA-LESS CENSUS EARNED ITS KEEP AGAIN (6th occurrence of the class):
-first pass on the fresh export caught SEVEN new tests added since tPUSH5 that
-die without extracted/ — 3 SIGABRT via makeCampaignSized
-(hullgrid_place_laws/hullgrid_redesign_compacts_tshipyard3,
-redesign_renames_the_design_tshipyard5) and 4 fail-not-skip where CHECK(ok)
-fires BEFORE the `if (!ok) return` early-out (detailart_tsys2detail2 x2,
-lanesprite_tsys2lanes4 x2). Fixed with REQUIRE_DATA() first-statement
-(commit d0c256af); census re-run: 0 non-skip non-pass; data-less suite 926
-tests / 471 skipped / 0 FAILED exit 0 == with-data total 926. Census NAMES-
-FILE PITFALL: grep 'TEST(\s*\K[A-Za-z0-9_]+' over tests/ also matches the
-harness '#define TEST(name)' line and the substring filter then matches every
-test containing "name" — exclude harness.h.
-TWO COMPILE WARNINGS AT HEAD FIXED (commit 8de20606): ui.cpp:5243 compared
-count() (int, shp.h:95) against unsigned(laneRec) — the CAST created the
--Wsign-compare; faceX() dead since the tEVENTBTN rewrite — deleted. Export
-build now ZERO warnings. CHANGELOG DUTY AUDIT over the whole push range
-(33 rewrite/src commits vs changelog word-coverage): only 2c60b690 (hull slot
-count inclusive of capacity) and 79fb19ac (planets draw planets.shp sprites)
-shipped without a changelog line — backfilled under their commit dates; the
-other 3 flagged commits' effects were covered by later entries (verified).
-THE BLOCKER (D45): push auth fails — the fine-grained PAT at
-~/.config/gh-pub-token (file Nov 12) returns HTTP 401 "Bad credentials" from
-api.github.com/rate_limit while the unauthenticated control returns 200: the
-token EXPIRED (same file pushed 2026-12-07). SSH dead from this box (22 and
-ssh.github.com:443 both time out). ASKPASS PITFALL: a helper answering the
-Username prompt WITH THE TOKEN produces the same 401 as a dead token —
-disambiguate via the rate_limit probe. The askpass plumbing itself was
-PROVEN good (dbg probe logged both prompts served).
-STAGED STATE: export /tmp/pubpush-tpush6c tip 2fd4392b (1041 commits,
-vendor-free 0 paths, identity uniform, 0-warning build, data-less suite
-green) fast-forwards 84af3ef by 87; the one-command completion + live-lease
-law is in _wip_tPUSH6.md P4b + BLOCKED.md 2026-12-13 + DECISIONS.md D45.
-Askpass helpers deleted, verified absent; token never in argv/URL/config.
-NO OQ ROW MOVED (strict-close: a push ships code, it measures nothing);
-open=[OQ-016, OQ-019] unchanged.

@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-13 (tROSTERREADOUT): moved 2 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -130,6 +131,57 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPUSH6 2026-12-13 (THE PUBLIC PUSH IS STAGED AND GATE-GREEN; THE
+GITHUB TOKEN IS DEAD — D45). THE USER ASKED FOR THE PUSH (2026-12-13).
+PRE-FLIGHT: gate ALL CHECK PASS at head; with-data suite 926/0; ledger_audit
+OK (rows=20 closed=18 open=[OQ-016, OQ-019]); CHANGELOG current through
+2026-12-13. SITTING CHECK: live-timeline.jsonl advances continuously from the
+tRIGASK W2 watcher (turn 1086 at 10:59) — a live recording stream is NOT a
+sitting; assignment stood.
+LINEAGE LAW LEARNED (MEASURED, bank _wip_tPUSH6 P1): the working repo has NO
+merge-base with public tip 84af3ef (filter-branch rewrote every sha; 84af3ef
+survives only as an unfetched-by-ref object) — measure push deltas INSIDE the
+export clone, where the filter re-derives 84af3ef byte-identically and
+merge-base --is-ancestor says FAST-FORWARD (87 commits ahead at export tip
+2fd4392b; rev-list 84af3ef..HEAD in the WORKING repo counts all 1039 and is
+MEANINGLESS).
+THE DATA-LESS CENSUS EARNED ITS KEEP AGAIN (6th occurrence of the class):
+first pass on the fresh export caught SEVEN new tests added since tPUSH5 that
+die without extracted/ — 3 SIGABRT via makeCampaignSized
+(hullgrid_place_laws/hullgrid_redesign_compacts_tshipyard3,
+redesign_renames_the_design_tshipyard5) and 4 fail-not-skip where CHECK(ok)
+fires BEFORE the `if (!ok) return` early-out (detailart_tsys2detail2 x2,
+lanesprite_tsys2lanes4 x2). Fixed with REQUIRE_DATA() first-statement
+(commit d0c256af); census re-run: 0 non-skip non-pass; data-less suite 926
+tests / 471 skipped / 0 FAILED exit 0 == with-data total 926. Census NAMES-
+FILE PITFALL: grep 'TEST(\s*\K[A-Za-z0-9_]+' over tests/ also matches the
+harness '#define TEST(name)' line and the substring filter then matches every
+test containing "name" — exclude harness.h.
+TWO COMPILE WARNINGS AT HEAD FIXED (commit 8de20606): ui.cpp:5243 compared
+count() (int, shp.h:95) against unsigned(laneRec) — the CAST created the
+-Wsign-compare; faceX() dead since the tEVENTBTN rewrite — deleted. Export
+build now ZERO warnings. CHANGELOG DUTY AUDIT over the whole push range
+(33 rewrite/src commits vs changelog word-coverage): only 2c60b690 (hull slot
+count inclusive of capacity) and 79fb19ac (planets draw planets.shp sprites)
+shipped without a changelog line — backfilled under their commit dates; the
+other 3 flagged commits' effects were covered by later entries (verified).
+THE BLOCKER (D45): push auth fails — the fine-grained PAT at
+~/.config/gh-pub-token (file Nov 12) returns HTTP 401 "Bad credentials" from
+api.github.com/rate_limit while the unauthenticated control returns 200: the
+token EXPIRED (same file pushed 2026-12-07). SSH dead from this box (22 and
+ssh.github.com:443 both time out). ASKPASS PITFALL: a helper answering the
+Username prompt WITH THE TOKEN produces the same 401 as a dead token —
+disambiguate via the rate_limit probe. The askpass plumbing itself was
+PROVEN good (dbg probe logged both prompts served).
+STAGED STATE: export /tmp/pubpush-tpush6c tip 2fd4392b (1041 commits,
+vendor-free 0 paths, identity uniform, 0-warning build, data-less suite
+green) fast-forwards 84af3ef by 87; the one-command completion + live-lease
+law is in _wip_tPUSH6.md P4b + BLOCKED.md 2026-12-13 + DECISIONS.md D45.
+Askpass helpers deleted, verified absent; token never in argv/URL/config.
+NO OQ ROW MOVED (strict-close: a push ships code, it measures nothing);
+open=[OQ-016, OQ-019] unchanged.
 
 LANDED tRIGASK 2026-12-13 (THE RIG IS REVIVED UNDER THE D42 STANDING ORDER,
 AND TWO OF ITS THREE NAMED WITNESSES WERE SITTING IN scratchpad/ ALL ALONG)
