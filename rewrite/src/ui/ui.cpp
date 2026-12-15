@@ -303,9 +303,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // RE-PICK — they gate on this cached value. Port mirrors that: MOUSEMOTION
     // updates, the click arms read it.
     int designHoverCell = -1;
-    // True iff the CURRENT popup is the square-info popup (msg-50
-    // indicator popups share the planetPopup vector but have NO buttons).
-    bool planetSquarePopup = false;
+    // THE POPUP-UP FLAG (t631-PRODBOXPOPUP; formerly `planetSquarePopup`).
+    // This is the port's analog of the vendor's window flags [win+0x35]/
+    // [win+0x39], which msg 1 sets to -1 (0x3d3a1/0x3d3a7) and msg 2 clears
+    // (0x3d75e/0x3d765): while they are set, PLSQUARE's mouse arms 0x3d7e0
+    // (msg 4/5) and 0x3d7b5 (msg 6/7) repaint and RETURN -1 (consume), and
+    // the parent's hover/click arm 0x3ac02 early-returns — so a click inside
+    // the open popup can never reach the tile underneath. Set on both popup
+    // kinds: the square popup composes an id array (0x3d3b7..0x3d5a4) and
+    // every INDICATOR popup gets exactly ONE full-width "OK" (the key != 3
+    // leg 0x3d6c1: rect 160..479 x 337..367, label getter(30), send-id 51).
+    // docs/re/_wip_t631PRODBOXPOPUP.md W3/W8.
+    bool planetPopupOpen = false;
     // tEVENTS-1 NOTICE MODAL (EVENTWIN law): the vendor queues build/free-pop
     // notices (FUN_00055a60 ring), and the EVENTWIN pump FUN_00055ae8 pops ONE
     // per pass gated on current-state==1 (galaxy map), rendering the help.txt
@@ -1236,7 +1245,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         planetCell = -1;
                         planetPick = -1;
                         planetPopup.clear();
-                        planetSquarePopup = false;
+                        planetPopupOpen = false;
                         stack.push(kScreenPlanet);
                         screen = kScreenPlanet;
                     }
@@ -1831,7 +1840,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             planetCell = -1;  // t418b: fresh tile selection
                             planetPick = -1;  // tPL-B1b: fresh pick
                             planetPopup.clear();  // tPL-B2: fresh popup
-                            planetSquarePopup = false;  // tPF-2
+                            planetPopupOpen = false;  // tPF-2
                             stack.push(kScreenPlanet);  // t410: chain level
                             screen = kScreenPlanet;
                             // tPL-B1b WITNESS INSTRUMENT: the build-loop
@@ -1966,10 +1975,65 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         std::printf("ui research latch %d %d\n",
                                     resCam.latchRot, resCam.latchMove);
                     std::fflush(stdout);
-                } else if (screen == kScreenPlanet && planetSquarePopup &&
-                           !planetPopup.empty() &&
-                           p.y >= 337 && p.y <= 367 && p.x >= 160 &&
-                           p.x <= 479) {
+                } else if (screen == kScreenPlanet && planetPopupOpen &&
+                           !planetPopup.empty() && !projectOpen &&
+                           !planetPanelFor(p)) {
+                    // t631-PRODBOXPOPUP (b) THE OPEN POPUP CONSUMES THE CLICK.
+                    // Three vendor legs, all measured (docs/re/
+                    // _wip_t631PRODBOXPOPUP.md W7/W8):
+                    //  * INSIDE the popup frame but not on its button: the
+                    //    popup window's own mouse arms consume it — PLSQUARE
+                    //    (class descriptor 0x88a00, msg slot 0x3d2fc) answers
+                    //    msg 4/5 at 0x3d800 with an UNCONDITIONAL `eax=-1`
+                    //    (consume) and msg 6/7 at 0x3d7e0/0x3d7b5 with a
+                    //    repaint + `eax=-1` while the popup-up flags
+                    //    [win+0x39]/[win+0x35]/[win+0x3d] are set (msg 1 sets
+                    //    them 0x3d3a1/0x3d3a7, msg 2 clears them
+                    //    0x3d75e/0x3d765). NOTHING is selected.
+                    //  * ON the button band: the button child forwards its
+                    //    send-id (0x2f326..0x2f32c), so the button dispatch
+                    //    below runs (OK = id 51 -> 0x3daae reposts msg 50
+                    //    param 10 -> the parent 0x3b554 posts msg 2 -> the
+                    //    popup tears down).
+                    //  * OUTSIDE the frame: the click reaches the parent
+                    //    PLANETALLOC's click arm 0x3af0c, which tests the
+                    //    popup-up flags (0x3af0f/0x3af1c/0x3af40), posts the
+                    //    msg-2 teardown and jumps to the shared tail 0x3b36a —
+                    //    a HOVER refresh, NOT the cell-select leg at 0x3af60.
+                    //    So a click outside closes the popup and selects
+                    //    NOTHING. A click on a production panel is the panel's
+                    //    own SENDMESSAGE 50 (which is how clicking a different
+                    //    box switches the popup), so panels fall through.
+                    // Before this arm every click fell through to the
+                    // tile-select arms below: that is the reported "clicking
+                    // the empty space, while it does correctly close the
+                    // popup, selects something on the planet screen under it".
+                    const Rect popupFrame =
+                        ascend::ui::indicatorPopupFrameRect(planetPopupRect);
+                    const auto rects = ascend::ui::popupButtonRects(
+                        int(planetPopupIds.size()));
+                    bool onButton = false;
+                    for (size_t i = 0; i < rects.size(); ++i)
+                        if (inRect(rects[i], p)) onButton = true;
+                    if (!onButton) {
+                        if (inRect(popupFrame, p)) {
+                            // Inside the frame, off the button: consumed,
+                            // no state change (0x3d800 `eax = -1`).
+                            std::printf("ui planet popup click consumed "
+                                        "(inside frame, no button)\n");
+                            std::fflush(stdout);
+                        } else {
+                            // Outside the frame: teardown only — the popup
+                            // closes and the tile under the cursor is NOT
+                            // selected (0x3af0c -> msg 2 -> 0x3b36a).
+                            planetPopup.clear();
+                            planetPopupIds.clear();
+                            planetPopupOpen = false;
+                            std::printf("ui planet popup dismissed "
+                                        "(nothing selected)\n");
+                            std::fflush(stdout);
+                        }
+                    } else if (onButton) {
                     // tPF-2d POPUP BUTTON BAND (consumer 0x3d594..0x3d67e,
                     // cited docs/re/_wip_tPF2d.md D3/D5): buttons live at
                     // ABSOLUTE screen y 337..367, x spread from 160 to 479 —
@@ -1984,8 +2048,6 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // -> dismiss; 53 Abandon / 58 Automate -> REFUSED (no
                     // destruction / governor-set order model, sysview
                     // precedent) with a log line, popup stays.
-                    const auto rects =
-                        ascend::ui::popupButtonRects(int(planetPopupIds.size()));
                     for (size_t i = 0; i < rects.size(); ++i) {
                         if (!inRect(rects[i], p)) continue;
                         const int id = planetPopupIds[i];
@@ -1994,7 +2056,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             planetCellArmed = true;
                             planetPopup.clear();
                             planetPopupIds.clear();
-                            planetSquarePopup = false;
+                            planetPopupOpen = false;
                             std::printf("ui planet popup build cell %d\n",
                                         planetCell);
                         } else if (id == ascend::ui::kPbAbandon) {
@@ -2012,7 +2074,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         ok ? "destroyed" : "refused");
                             planetPopup.clear();
                             planetPopupIds.clear();
-                            planetSquarePopup = false;
+                            planetPopupOpen = false;
                         } else if (id == ascend::ui::kPbAutomate) {
                             // tPLN2-6 AUTOMATE (D43 item 6): vendor msg-0x3a
                             // handler 0x3da8e — call fn 0x38840 MODE 2 on the
@@ -2033,7 +2095,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         ok ? "queued" : "refused");
                             planetPopup.clear();
                             planetPopupIds.clear();
-                            planetSquarePopup = false;
+                            planetPopupOpen = false;
                         } else if (id == ascend::ui::kPbCreateColony) {
                             // t631-COLONIZE-EXEC (D46) — TRIGGER, not arrival.
                             // Button 52's dispatch 0x3d828 sends parent msg
@@ -2053,7 +2115,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                       // build-cell arm
                             planetPopup.clear();
                             planetPopupIds.clear();
-                            planetSquarePopup = false;
+                            planetPopupOpen = false;
                             std::printf(
                                 "ui planet popup create-colony ARM star %d "
                                 "ship orbiter %d (click a cell to commit)\n",
@@ -2080,7 +2142,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             planetPopupShipOrbiter = -1;
                             planetPopup.clear();
                             planetPopupIds.clear();
-                            planetSquarePopup = false;
+                            planetPopupOpen = false;
                         } else if (id == ascend::ui::kPbInvade) {
                             // 57 INVADE: the vendor's dispatch 0x3d93d opens a
                             // CONFIRM dialog whose resolution leg is
@@ -2099,12 +2161,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 "unrecovered; no state change)\n");
                             planetPopup.clear();
                             planetPopupIds.clear();
-                            planetSquarePopup = false;
+                            planetPopupOpen = false;
                         } else if (planetPopupIds.size() == 1) {
                             // OK: dismiss the popup only (cell stays).
                             planetPopup.clear();
                             planetPopupIds.clear();
-                            planetSquarePopup = false;
+                            planetPopupOpen = false;
                             std::printf("ui planet popup ok\n");
                         } else {
                             // 51 Cancel in a multi-button popup: clear cell.
@@ -2112,12 +2174,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             planetCellArmed = false;
                             planetPopup.clear();
                             planetPopupIds.clear();
-                            planetSquarePopup = false;
+                            planetPopupOpen = false;
                             std::printf("ui planet popup cancel\n");
                         }
                         break;
                     }
                     std::fflush(stdout);
+                    }
                 } else if (screen == kScreenPlanet && projectOpen &&
                            inRect(kProjectArrowUpRect, p)) {
                     // tPF-2b SCROLL ARROW (refcap up-triangle at the list
@@ -2231,12 +2294,39 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // PLPRO/PLPOP opens that panel's info popup — even
                     // with a pick pending: the click belongs to the panel
                     // widget (SENDMESSAGE 50), not to PLSQUARE.
+                    //
+                    // t631-PRODBOXPOPUP (c) THE RECT IS PLSQUARE'S, NOT THE
+                    // CLICKED PANEL'S. The paint slot 0x3db7c reads its rect
+                    // from the window record it paints (0x3dbe5 [win+8]+0xa,
+                    // 0x3dbf9 [win+0xc]+0xa, 0x3dc10 [win+8]+0x145, 0x3dc2a
+                    // [win+0xc]+0xcf) and that window is PLSQUARE: the panel
+                    // child's SENDMESSAGE 50 goes to the PARENT PLANETALLOC,
+                    // which forwards msg 50 to PLSQUARE's window index
+                    // (0x3b6a4 edx=[PLSQUARE+0x41]) and then posts msg 1
+                    // (0x3b6d3) to make PLSQUARE repaint. Nothing in the
+                    // builder reads the clicked panel's record, so the popup
+                    // cannot move with the panel. PLSQUARE X0 152 Y0 120
+                    // (windows.txt:1523) -> content 162,130..477,327, frame
+                    // 152,120..487,375 == PLSQUARE's own rect == the help.shp
+                    // k0 extents (tPF5A P4), and the ref caps measure the
+                    // popup frame border at x 152..487 (scratchpad/original-
+                    // planet-screen-*.png rows y 133/334/371 span exactly
+                    // that x-range). docs/re/_wip_t631PRODBOXPOPUP.md W2/W7.
                     const auto panel = *planetPanelFor(p);
                     planetPopup = popupLinesFor(camp, planetStar, panel,
                                                 planetName);
-                    planetPopupRect = indicatorPopupRect(
-                        kPlanetPanels[int(panel)].rect);
-                    planetSquarePopup = false;  // tPF-2: no buttons here
+                    planetPopupRect = indicatorPopupRect(kPlSquareRect);
+                    // t631-PRODBOXPOPUP (a) THE INDICATOR POPUP ALWAYS CARRIES
+                    // ONE "OK". The msg-1 button leg 0x3d3ae tests the stored
+                    // key and takes 0x3d6c1 for EVERY key != 3 (i.e. every
+                    // indicator panel: PLRES 0, PLIND 1, PLPRO 2, PLPOP 4),
+                    // which builds exactly ONE button with no predicate at all:
+                    // rect x 160..479 y 337..367 (0x3d6c9/0x3d6d0/0x3d6da/
+                    // 0x3d6e4), label getter(30) "OK" (0x3d6eb), send-id 51
+                    // (0x3d71a). The old "no buttons here" was an invention.
+                    // docs/re/_wip_t631PRODBOXPOPUP.md W3.
+                    planetPopupIds = {ascend::ui::kPbCancel};
+                    planetPopupOpen = true;
                     std::printf("ui planet popup %s (%zu lines)\n",
                                 kPlanetPanels[int(panel)].helpIndex,
                                 planetPopup.size());
@@ -2247,7 +2337,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                            !inRect(kPlanetPanels[4].rect, p)) {
                     planetPopup.clear();  // tPL-B2 dismiss (documented
                                           // default: next click clears)
-                    planetSquarePopup = false;  // tPF-2
+                    planetPopupOpen = false;  // tPF-2
                     // tPL-B1b STEP 2 (msg 0x1c01 branch 0x3b3b6): tile click
                     // WITH a pick. Hit-test the lattice first: a miss is the
                     // vendor's 0xffff leg — cell-less bit1 items order
@@ -2391,7 +2481,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                            !inRect(kPlanetPanels[4].rect, p)) {
                     planetPopup.clear();  // tPL-B2 dismiss (documented
                                           // default: next click clears)
-                    planetSquarePopup = false;  // tPF-2 (re-armed below)
+                    planetPopupOpen = false;  // tPF-2 (re-armed below)
                     // t418b TILE SELECT (no pick pending): the PLSQUARE cell
                     // click the vendor answers with repaint-only (F1: "click
                     // does NOTHING" without a pending item — exactly the
@@ -2542,7 +2632,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                        PlacementBlock::None;
                             },
                             shipFacts, cellActive);
-                        planetSquarePopup = !si.lines.empty();
+                        planetPopupOpen = !si.lines.empty();
                         planetPopupRect = indicatorPopupRect(
                             Rect{152, 120, 487, 375});
                         std::printf("ui planet tile %d selected (%s ids=",
@@ -2867,7 +2957,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             planetCell = -1;  // t418b: fresh tile selection
                             planetPick = -1;  // tPL-B1b: fresh pick
                             planetPopup.clear();  // tPL-B2: fresh popup
-                            planetSquarePopup = false;  // tPF-2
+                            planetPopupOpen = false;  // tPF-2
                             stack.push(kScreenPlanet);
                             screen = kScreenPlanet;
                             std::printf("ui system planet %s -> planet view "
@@ -4932,7 +5022,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // (refcap text-cluster centres match the rect centres,
                     // D5); the port centres with a char-width approximation
                     // (fnt.h has no text-metrics API — named seam).
-                    if (planetSquarePopup) {
+                    if (planetPopupOpen) {
                         const auto rects = ascend::ui::popupButtonRects(
                             int(planetPopupIds.size()));
                         for (size_t i = 0; i < rects.size(); ++i) {

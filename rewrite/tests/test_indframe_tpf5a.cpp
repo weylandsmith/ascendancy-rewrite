@@ -116,7 +116,11 @@ TEST(ui_blitsHelpFrame_behindEveryPlanetPopup_tPF5A) {
 TEST(ui_frameBlitIsRecordZero_sharedByBothPopups_tPF5A) {
     // Both popups share ONE planetPopup vector and ONE draw block (the
     // msg-50 builder blits before the key switch — key-independent). The
-    // frame blit must not be gated on planetSquarePopup.
+    // frame blit must not be gated on the popup-kind flag.
+    // t631-PRODBOXPOPUP renamed that flag planetSquarePopup ->
+    // planetPopupOpen (the vendor gives the button band to BOTH kinds —
+    // docs/re/_wip_t631PRODBOXPOPUP.md W3); the pin checks the CURRENT name,
+    // since checking a name that no longer exists would pass vacuously.
     const std::string ui = stripComments(slurp("rewrite/src/ui/ui.cpp"));
     const size_t blit = ui.find("blitShape(ren, indPopupFrameLib, 0,");
     CHECK(blit != std::string::npos);
@@ -124,8 +128,8 @@ TEST(ui_frameBlitIsRecordZero_sharedByBothPopups_tPF5A) {
     const std::string before = ui.substr(0, blit);
     const size_t blockStart = before.rfind("if (!planetPopup.empty())");
     CHECK(blockStart != std::string::npos);
-    // No planetSquarePopup condition between the block guard and the blit
+    // No popup-open condition between the block guard and the blit
     // (the band buttons below MAY gate on it; the frame may not).
-    CHECK(ui.substr(blockStart, blit - blockStart).find("planetSquarePopup") ==
+    CHECK(ui.substr(blockStart, blit - blockStart).find("planetPopupOpen") ==
           std::string::npos);
 }

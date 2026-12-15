@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-15
+- Clicking a production box on the planet screen now opens the same popup the
+  original does: centred on the planet panel instead of drifting to whichever
+  box you clicked, and always carrying an "OK" button. While that popup is up
+  it swallows your clicks — clicking its empty space, or anywhere outside it,
+  closes it without selecting the tile underneath.
 - The special-ability screen no longer offers "Use Ability" while the ability
   is still charging. Opening it during the charge now shows the countdown line
   and a single centred "OK" spanning the dialog, the way the original does;
