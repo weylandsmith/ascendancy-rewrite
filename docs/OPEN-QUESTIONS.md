@@ -3646,6 +3646,67 @@ never-completes (A13), owner-race FLAG rule A unexercised (Automation FLAG=0,
 no witness). ROW STAYS OPEN on SEAM A1 (0x49d2c internals) + popup-text seams
 named above.
 
+t631-PLANET-POPUP (user report 2026-12-13 Planet-1, scratchpad/t631-build-notes.txt
+line 20: "In the popup from clicking one of the production boxes at the top, the OK
+button is missing, and clicking that empty space, while it does correctly close the
+popup, selects something on the planet screen under the popup. The popop is also not
+centered on the screen as it should be, but appears to be drawn relative to the
+production box that was clicked.") -- ALL THREE DEFECTS CLOSED AT MEASUREMENT + PORTED
+2026-12-15 (law docs/re/_wip_t631PRODBOXPOPUP.md W1..W11; probes
+scripts/tPRODBOX_rect1.py / caller1 / ptr1 / addrbase1 / btn1 / btn2 / class1 / class2 /
+class3 / modal1; pins rewrite/tests/test_prodboxpopup_t631.cpp x4, MUTATION-CAUGHT 3/3;
+suite 979/0). THE POPUP IS NOT A WINDOW -- it is the PLSQUARE CLASS'S PAINT SLOT: the
+builder is 0x3db7c, slot +4 of class descriptor file 0x88a00 (msg slot 0x3d2fc), which is
+why a disp32 census finds ZERO call sites for it (a paint slot is dispatched, never
+called; the earlier "0 call sites of 0x3db80" was ALSO the wrong entry -- the prologue is
+push ebx/ecx/esi/edi at 0x3db7c, 0x3db80 is mid-function). TRIGGER CHAIN (roles per D46):
+TRIGGER = the TYPE-29 panel child's windows.txt SENDMESSAGE 50 (PLRES/PLIND/PLPRO/PLPOP,
+SENDPARAM1 = the panel key 0/1/2/4) -> PREDICATE+RESOLVER = parent PLANETALLOC msg-50 arm
+0x3b6a4 (edx = [PLSQUARE+0x41], posts msg 50 to PLSQUARE) then 0x3b6d3 posts msg 1 ->
+PRESENTATION = PLSQUARE paint slot 0x3db7c jump table (imm 0x28fb8 = 0x3db68 - 0x14bb0,
+code-segment-relative) cases 0x3dc61/0x3dd17/0x3ddc0/0x3de5a keyed on the stored key.
+(a) OK BUTTON: msg-1 button leg 0x3d3ae tests the stored key and takes 0x3d6c1 for EVERY
+key != 3, which arms exactly ONE button with NO predicate -- rect x 160..479 y 337..367
+(0x3d6c9/0x3d6d0/0x3d6da/0x3d6e4), label getter(30) "OK" (0x3d6eb), send-id 51 (0x3d71a).
+The port's "no buttons here" for indicator popups was an invention; the port now sets
+planetPopupIds = {kPbCancel} on the msg-50 arm (popupButtonText 0x3d684 already renders a
+1-element array as "OK"). (b) MODALITY: the popup window's own mouse arms CONSUME -- msg
+4/5 at 0x3d800 returns eax=-1 unconditionally, msg 6/7 at 0x3d7e0/0x3d7b5 repaint +
+eax=-1 while the popup-up flags [win+0x35]/[win+0x39]/[win+0x3d] are set (msg 1 sets them
+0x3d3a1/0x3d3a7, msg 2 clears 0x3d75e/0x3d765), and the parent's hover/click arm 0x3ac02
+early-returns while they are set; a click OUTSIDE the frame reaches PLANETALLOC's click
+arm 0x3af0c, which tests the same flags (0x3af0f/0x3af1c/0x3af40), posts the msg-2
+teardown and jumps to the SHARED TAIL 0x3b36a (a hover refresh) instead of the cell-select
+leg at 0x3af60 -- so click-outside closes the popup and selects NOTHING. The port fell
+through to the tile-select arms in every case: that IS the reported select-through. Port:
+new arm before tile-select in ui.cpp -- inside-frame-off-button = consume with no state
+change, outside-frame = teardown only, panel clicks still fall through (a panel click is
+the panel's own SENDMESSAGE 50, which is how clicking a different box swaps the popup).
+(c) RECT: the builder reads its rect from THE WINDOW RECORD IT PAINTS (0x3dbe5 [win+8]+0xa,
+0x3dbf9 [win+0xc]+0xa, 0x3dc10 [win+8]+0x145, 0x3dc2a [win+0xc]+0xcf) and that window is
+PLSQUARE -- nothing in the builder reads the clicked panel's record, so the popup CANNOT
+move with the panel. PLSQUARE X0 152 Y0 120 (windows.txt:1523) -> content 162,130..477,327,
+frame 152,120..487,375 == PLSQUARE's own rect == help.shp k0 extents 336x256. THE USER'S
+"SHOULD BE CENTERED" PREMISE IS SATISFIED BY THE ANCHOR ITSELF, not by a centring rule:
+152 left margin == 152 right margin on 640 (exact horizontal centring), 120 top vs 104
+bottom -- so the fix is the ANCHOR and no screen-centring code is wanted (the NEXT
+ACTION's premise conflict resolves this way). PIXEL PROOF INDEPENDENT OF THE DISASSEMBLY
+(W10): decoding help.shp rec0 with the project's own codec law (scripts/r1_shp_decode_law.py
+parse + row walk) gives 336x256 whose row profile is fully opaque EXCEPT rows 217..247
+(16 opaque px, the border stubs, against 336 elsewhere) -- the button-band cut-out tPF-2d D8
+recorded; origin y0 + 217 = band top. PLSQUARE y0=120 -> 337..367, EXACTLY the band the
+vendor writes (rec+8 0x151, rec+0x10 0x16f at 0x3d623/0x3d62c); the clicked-panel origins
+the port was using give 224..254 (PLRES), 240..270 (PLIND), 356..386 (PLPRO), 372..402
+(PLPOP) -- none lands on 337..367. The user's own vendor grabs agree: popup frame border at
+x 152..487 in scratchpad/original-planet-screen-popup-after-clicking-non-adjacent-square.png.
+PORT: planetPopupRect = indicatorPopupRect(kPlSquareRect) for every panel; flag renamed
+planetSquarePopup -> planetPopupOpen (it is the port analog of [win+0x35]/[win+0x39], not a
+square-popup-only flag). HONEST NEGATIVES, ROW STAYS OPEN: the WM msg-ids for 2/4/5/6/7 are
+still unidentified (the dispatcher calling 0x56ca4 with ebx in 4..7 was not found),
+[win+0x3d]'s writer is unfound, and the (b) port is CODE-VERIFIED ONLY -- no live vendor
+capture shows a click-outside-the-frame click, so the consume-vs-teardown split rests on the
+disassembly rather than a pixel witness.
+
 ## OQ-RESEARCH — research D43 items (user defect list D43 research group) — OPEN (item 1 completion-notice + idle research CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06, its NOTICE-BUTTON GEOMETRY RESIDUE CLOSED AT MEASUREMENT + PIXEL-CONFIRMED + PORTED tEVENTBTN 2026-12-13 (docs/re/_wip_tEVENTBTN.md W1..W12): the notice dialog's buttons are NOT the windows.txt EVENTBUTTON0/1 rects 70,320-180,345 / 275,320-385,345 — EVENTWIN's paint slot is a bare `jmp 0x34a04`, the same layout pass tABILS1 found for ABILITYWIN, so both dialogs lay their buttons as EQUAL COLUMNS of a paint-time band, and BOTH dialogs' window rect is what the shared help-dialog opener 0x33f40 WRITES at 0x33fa6..0x33fef (X0 = 0x50 map-screen class / 0x98 otherwise, Y0 = 0x78, X1 = X0+0x14f, Y1 = Y0+0xff -> 80,120-415,375), not the table row 60,100-395,355. PIXEL-PROVEN on the scale-1.0 vendor grab work/r1/t298-run2-swallowed-popup/_raw_11_popup.png (content box img 80..719 x 100..579 = guest 640x480 1:1; scripts/tEVENTBTN_pixlaw.py + tEVENTBTN_pixbar.py): frame lines at guest x 80.5/408.5 y 120.5/369.5 (runtime rect 0.5 px, table row 20 px out), button bar ONE continuous dark run guest x 87..407 rows 337..367 (predicted band 88..407 / 337..367 — the static rects' predicted 95-px gap at x 180..275 is ABSENT), label ink centroids 167.0/327.0 vs predicted equal-half centres 167.5/327.0 (static rects predict 125/330, 42 px out on button 1), body-text left ink 101 = win.x0+0xf(95)+6 inset (the table row would put the box at 75, nothing measures left of 101). tABILS1's own scaled witnesses are PROVABLY BLIND to the anchor (algebra W9: fitting the frame lines to X0=H gives ox = fL - H*sx, so a label at guest c lands at fL + c*sx — H cancels); they confirm the equal-half SPLIT (predicted img 245.7/474.0 vs measured 245.0/477.0) and nothing else. The one-button case the task asked for is settled by the same law: ONE `button` record arms ONE child so the 0x34b02 divisor is 1 and the OK takes the WHOLE band 88..407 (centre 247.5) — the port's static OK rect centred at 330, ~83 px right of the vendor. PORTED: layout.h kHelpDialogWin + bandX0/X1/Y0/Y1(Rect) + buttonBandEdges(Rect,armed) (the idiv split), noticeButtons() returns band COLUMNS, ui.cpp's notice hit rects now come from the SAME noticeButtons() call as the drawn wells (paint and hit can no longer disagree), the notice body anchor is window-relative `nw.y0 + 120` (was hard-coded 220 = 100+120 off the dead row), and kAbilityWin moved to the runtime rect 80,120-415,375 (0x37b14 calls the same 0x33f40 at 0x37b5e and NOTHING before the paint proc 0x37cf8 rewrites +8/+c/+10/+14 — measured 0 writes; ABILITYWIN's own anchor is CODE-verified, no absolute-scale vendor grab of that modal exists — the 640x480 ability PNGs in work/r1 are OUR port's renders, work/r1/loop/ability-open.png and its t413_grading_page.py:95 copy). Pins retargeted in test_speciesmenu_t409 / test_researchnotice_tres21 / test_abilityfire_tres23 / test_abilitygate_tabiluse; suite 926/0. NAMED SEAM CLOSED AT MEASUREMENT 2026-12-13 tRIGASK (docs/re/_wip_tRIGASK.md W3/W4/W7): [0x7e582] (the X0 mode switch at 0x33fa6) has 28 readers and ZERO writers inside 0x14bb0..0x82bb0 (mode set outside the payload module), BUT the X0=152 non-map class is now WITNESSED AND PORTED: the user's own vendor screenshot scratchpad/original-planet-screen-popup-after-clicking-non-adjacent-square.png (Blue Square popup, planet screen, DOSBox chrome = absolute scale; content box img 5..505/17..397 = guest 640x480) measures the dialog frame at guest x 150.7..486.1 y 117.8..373.5 — X0=152 (=0x98), width 335.4 == the X0+0x14f law, bevel deltas matching the EVENTWIN witness; the companion adjacent-click screenshot repeats the geometry. The port ALREADY draws this rect on the planet path (ui.cpp:2274 Rect{152,120,487,375}), so both classes are pixel-confirmed and no code change is warranted; the absolute-scale ABILITY-modal witness also landed the same way (scratchpad/Chamachies-special-ability-ready.png, user-supplied 2026-12-12: frame guest 77.9..412.6 x 120.7..374.3 == kHelpDialogWin within ~2 px, button-band label centroids 167.5/330 vs predicted 167.75/327.25 — W11's code-verified-only seam upgraded to pixel-verified)); item 2 tree connector lines CLOSED AT MEASUREMENT + PORTED tRES2-2 2026-12-06; item 3 Chamachi human ability-fire path CLOSED AT MEASUREMENT + PORTED tRES23 2026-12-07, its last residue S1 CLOSED AT MEASUREMENT + PIXEL-CONFIRMED + PORTED tABILS1 2026-12-13; the "%s Scien*ist Report" SPEAKER-NAME placeholder CLOSED AT MEASUREMENT + PORTED t631-POPUPTEXT 2026-12-15 (docs/re/_wip_t631POPUPTEXT.md — the speaker is the player's RACE NAME: 0x74590 + 20*specnum, cited per handler at 0x2ac25/0x2ac80/0x2b2c0/0x2b321) — the row now carries only the two residues named at the end of the tRES2-1 block below (event22's planet-word source, event21's two-block paging))
 D43 ITEM 1 "COMPLETIONS SOMETIMES NOTIFY NOT AT ALL, AND RESEARCH THEN SITS
 IDLE" CLOSED AT MEASUREMENT + PORTED tRES2-1 2026-12-06

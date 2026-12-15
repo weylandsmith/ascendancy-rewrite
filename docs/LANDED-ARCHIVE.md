@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -146,6 +147,58 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPORDER 2026-12-14 (HUMAN SHIPS NOW MOVE ON ORDERS — the port
+had NO path that moved a human ship since t631-FREEPLANET removed the illegal
+auto-launch; colonisation was impossible for the player. PORTED (docs/re/
+_wip_t631SHIPORDER.md L1..L9 law set from ships.md S11/S16 + the vendor order
+record [rec+0x5d]/[rec+0x5e]): ShipInTransit.orderTarget (final focus, -1 =
+no order); Campaign::issueShipOrder(owner, fleetIdx, orbiterIdx, targetStar)
+keyed on the fleetRows() pair — refusals for unknown row / foreign owner /
+bad star / target==current / no lane path (labelled divergence: the vendor
+asserts on unreachable, the port refuses); an orbiter FIRST leaves orbit via
+the cited cell-keyed shipLeaveOrbit (0x22127 kind 3->4 + 0x49de0 free) then
+joins the transit vector; NO range reject at issue (S11 scale status).
+Campaign::laneHops/laneHopFrom(from,to,owner): BFS hop-count / strict-gradient
+next-hop over the lane graph, SA_BlockStarLanes-filtered (port analog of the
+DAT_00045beb grid + 0x41b03 gradient test). Campaign::shipOrderMarchPhase in
+advance() between researchPhase and firstContactPhase: ONE lane hop per turn
+toward the focus (S11 one-hop cadence + S16 T4 one-sub-turn-per-day);
+arrival waits one boundary at the focus exactly like the aggregate model's
+pinned shape, so firstContactPhase notifies the entered system the same turn
+(vendor contact-at-endpoint FUN_0004a74c 0x4a8c2). expansionPhase gained the
+ORDERED-ARRIVAL BLOCK ahead of the aggregate claim loop: unowned arrival +
+shipCarriesColonizer (gizmo cidx 0x47 in designSlots — measured from
+extracted/ascend00/gizmos.txt: records 76, Colonizer cidx 71=0x47, Invasion
+Module 73=0x49) claims via the 0x41cf9 trio (owner store 0x41d64 +
+seedColonyBaseColony 0x41d5e/0x41d7b) and LANDS into orbiters_; unowned
+WITHOUT colonizer lands and claims NOTHING (user General-4 negative law);
+owned lands without capture (FUN_00039a00 invasion out of scope, named
+residue). The aggregate loop's fleet_.clear() became erase-if-unordered so
+mid-march ordered ships survive the turn (M3 mutation: restoring clear()
+fails P3). UI: fleet-row select + map star click issues the order (LABELLED
+PORT CHOICE — the vendor click road is unreachable-by-capture, ships.md
+S49/S51/S53; refusal falls through to the t410 system-view entry law); the
+fleet-row LOCATION column shows the order FOCUS + ETA for ordered rows.
+PINS test_shiporder_t631.cpp x6 (P1 colonizer marches+claims+lands; P2 no
+colonizer lands-no-claim; P3 exactly one lane per turn; P4 refusals move
+nothing; P5 orbiter order frees its build cell — also breaks the existing
+orbitcell pin when the leg is cut; P6 aggregate AI leg untouched, no
+aggregate ship ever carries an orderTarget); MUTATION-VERIFIED 4/4, md5
+e83578c664650775073b0b0a16932125 restored identical after each (M1 gate
+removed->P2 fails, M2 jump-to-focus->P3 fails, M3 mid-march clear->P3 fails,
+M4 cell-free disabled->P5+orbitcell fail; a 5th crude mutation segfaulted —
+crash-catch noted, not counted). SUITE 942/0 (933 baseline + 3 popupframe +
+6 new). FIXTURE LAW LEARNED: Campaign construction assigns HOME STARS via
+pickHomeStars (seed 4243 n=5 owners 0/-1/1/2/-1) — a march-target fixture
+must force its target unowned AFTER construction or the claim correctly
+refuses. NAMED RESIDUES (row stays open): vendor click road unrecovered
+(port affordance is labelled); per-ship power budget (+0x88) unmodelled —
+one hop/turn is the cadence ceiling, no fuel exhaustion; invasion of
+inhabited worlds out of scope; vendor no-landing scatter RNG jitter has no
+port analog; fleet-row ETA "1+remaining hops" is a labelled derivation
+(vendor 0x50fd4 needs per-ship pos/speed the port lacks).
 
 LANDED t631-POPUPFRAME 2026-12-14 (POPUPS NOW WEAR THEIR FRAMES — the vendor
 frame-draw law for the three frameless popups DERIVED FROM BYTES and ported):

@@ -236,65 +236,49 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-PRODBOXPOPUP (USER-REPORTED, t631 notes Planet-1; it is the queue head
-now that t631-ABILCHARGE CLOSED AT MEASUREMENT + PORTED 2026-12-15, and
-user-reported defects outrank every offline row below it). THREE DEFECTS in the
-planet production-box popup: (a) MISSING OK BUTTON, (b) clicking the empty area
-closes the popup but SELECTS THROUGH to the planet screen underneath (input must
-be captured by the modal, not forwarded), (c) the popup must be SCREEN-CENTERED;
-the rewrite anchors it to the clicked production box. START FROM WHAT THIS
-ITERATION ALREADY MAPPED (docs/re/_wip_t631ABILCHARGE.md W3/W4/W11 — read it
-first, it is the window-machinery map for this exact surface):
-  * THE SURFACE'S HANDLER IS 0x3aa0a (size 0x3938 in work/ascend_restored.bin).
-    Its head looks the two windows up BY NAME: 'PLANLIST' (pool 0x84a40) at
-    0x3aa2c and 'PLSQUARE' (pool 0x84a49) at 0x3aa42, then dispatches on the
-    message id in dx: <7 -> 0x3b8f0, 7..0x32 -> 0x3abb2, 0x33..0x33 -> 0x3b6f3,
-    >= 0x1c01 -> the 0x3aa77 branch. It contains the ONLY two senders of window
-    msg id 1 in obj0 (0x3b6d3, 0x3b7ed) and a countdown-shaped reformat at
-    0x3b28f. THAT IS THE POPUP'S OWN REFRESH PATH — msg id 1 is the generic
-    REFRESH (the generic dialog handler 0x33ff8's msg-1 leg 0x34033 is
-    invalidate+repaint), so this is where the popup rebuilds itself.
-  * THE MODALITY MACHINERY IS NOW KNOWN: msg delivery is 0x56ca4 (eax = WM base
-    0x7a35c, edx = window index, ebx = msg id) -> window vtable+8; the global
-    queue poster is 0x56ad4 (entry stride 10 at WM+0x422c, index [WM+0x44aa]>>16,
-    count +0x44ac, assert at 32) pumped by 0x55df0 (ids 0..8 through the jump
-    table at 0x41220, ids > 8 hit the assert at 0x56336); a child's click routes
-    through the parent loop 0x26fb0..0x27008 to the CHILD's own handler, and the
-    child forwards `msg N` as PARAM1 of its SENDMESSAGE (child+0x47 = the
-    help.txt `msg N`, child+0x43 = parent index; poster 0x2f32c). DEFECT (b) is
-    a modality question in THIS machinery: find where the vendor stops the click
-    from reaching the window UNDER the popup (candidate: the 0x56504..0x565b7
-    window-message queue writer, whose entries carry a window index at +0x44b2
-    and which the pump 0x56608 dispatches one-per-pass with a
-    [WM+0x460e] count and a 0x29a "no window" sentinel at 0x56677/0x5655f).
-  * THE VENDOR RECORDS are in work/r1/game/windows.txt: PLPOP TYPE 29 PARENT
-    PLANETALLOC STATE "1 17" rect 355,7-454,106 SHAPEFRAME -1 SENDMESSAGE 50
-    SENDPARAM1 4 HELPINDEX plpop (record at windows.txt:1586, HELPINDEX line 1600), with its two siblings PLIND
-    (123,7-230,106, SENDPARAM1 1) and PLBUILD (463,8-632,106, SENDMESSAGE 51
-    SENDPARAM1 1) — three TYPE-29 boxes across the top of PLANETALLOC, NOT a
-    centred dialog. The `HELPINDEX plpop` block is help.txt:1600. CHECK THE
-    PREMISE BEFORE PORTING: (c) says "screen-centred", but these records place
-    the boxes at fixed top-of-panel rects, and t631-POPUPFRAME CLOSED the
-    PLANLIST-class frame law as the TYPE-10 listbox 2-tone bevel at the
-    windows.txt rect (docs/re/_wip_t631POPUPFRAME.md W7..W9: TYPE-10 paint slot
-    0x32950 draws NO shape, just four 1-px edge lines). So decide from the bytes
-    WHICH window the user means by "production-box popup" — the TYPE-29 PLPOP
-    box, or a help/popup dialog opened BY it (help.txt `help plpop`) — and say
-    plainly if the "screen-centred" premise contradicts the record instead of
-    approximating it.
-DERIVE, DON'T INVENT (D46: every cited address carries a ROLE — TRIGGER /
-PREDICATE / RESOLVER / PRESENTATION — and a mutation may be ported ONLY where a
-TRIGGER -> PREDICATE chain terminates in it; if the TRIGGER is unknown, write
-"TRIGGER: UNKNOWN" and leave the behaviour BLOCKED). Reuse the census tooling
-this iteration produced (scripts/tABILCHARGE_{sendq,vt8,qpost,pump1,pump2,
-named1,child1}.py enumerate msg senders, vtable+8 dispatchers, queue writers and
-window-name lookups — retarget them at 0x3aa0a / PLPOP / PLSQUARE). PITFALL
-NOW RECORDED in docs/REFUTED-ROUTES.md 2026-12-15: a disp32 census masked with
-`(b1 & 0xC7) == 0x80` MISSES mod=10 rm=5 (`[ebp+disp32]`) and yields false
-zeros; use `(b1 & 0xC0) == 0x80 and (b1 & 7) != 4`.
-Named seams this must NOT chase: the PLANLIST frame law (t631-POPUPFRAME,
-CLOSED); the ability dialog (t631-ABILCHARGE, CLOSED this iteration);
-BG2-B/C and the per-planet field-position law (BLOCKED-ON-CAPTURE below).
+NEXT t631-GHOSTOUTLINE (USER-REPORTED, t631 notes Planet-2,
+scratchpad/t631-build-notes.txt line 22: "a greyed-out structure outline isn't
+always displayed when a project has been queued. (Might be related to project
+cancellation, there might be a bug triggered by cancelling a project)").
+Chosen over the other unworked t631 rows (Planet-3 ruins art, Planet-4 ship-row
+alignment) because it is the only one that MISINFORMS THE PLAYER about GAME
+STATE -- a queued project with no ghost makes a build invisible -- and because
+the occupancy law it hinges on was measured last week and is the freshest lead
+in the ledger.
+START FROM WHAT THE LEDGER ALREADY MEASURES (docs/OPEN-QUESTIONS.md OQ-PLNSCR,
+tORBIT-CELL / tORBIT-CELL-B entries, docs/re/_wip_tORBITCELL.md F1..F7 -- read
+those first, they cover the same cells):
+  * THE VENDOR SEPARATES OCCUPANCY FROM ACTIVITY. The order write 0x38b1b sets
+    the orbit slot's ITEM BYTE (byte1) at ORDER TIME (item 35 excluded, gate
+    0x38b16); the ACTIVE bit (word2 bit0) is set only at COMPLETION 0x3917a.
+    The paint arm 0x3c8f6 reads byte1 ONLY, so a mid-build item PAINTS while
+    income recalc 0x38ba4 (gates 0x38ca4/0x38cb8, skips item 0x17 at 0x38c07)
+    ignores it. The port's view is cellItemOccupied = ACTIVE UNION pending.
+  * THE CANCEL PATH IS THE USER'S SUSPECT AND IS ALREADY CITED: abandon
+    0x3d856 -> 0x3d862 -> 0x3d867, and the mid-build queue-cancel legs
+    0x389be (byte1) / 0x38a05 / 0x38a13 with the MPOP gate 0x389f2 (bit0 only).
+    tORBIT-CELL-B ported cell-keyed cancel into campaign.cpp abandonCell
+    (~:2386). DERIVE, DON'T GUESS, which of byte1/word2/ghost-list each leg
+    clears, then read the port's ghost-paint gate against that.
+  * THE PORT SIDE TO AUDIT: the ghost/outline draw in
+    rewrite/src/ui/planetview.cpp / ui.cpp's orbital build-cell paint
+    (t631-SHIPINPROG-B2 LANDED 2026-12-15 made that arm paint SHIPS; the
+    structure ghost is the sibling arm). Reproduce first: queue a structure on
+    a free cell, screenshot the ghost; cancel it; queue again on the SAME cell
+    and on a DIFFERENT cell; check the ghost in each state. "isn't ALWAYS
+    displayed" means a state-dependent gate -- find the state.
+DERIVE, DON'T INVENT (D46: every cited address carries a ROLE -- TRIGGER /
+PREDICATE / RESOLVER / PRESENTATION -- and a mutation may be ported ONLY where
+a TRIGGER -> PREDICATE chain terminates in it; if the TRIGGER is unknown write
+"TRIGGER: UNKNOWN" and leave the behaviour BLOCKED). Reuse this iteration's
+tooling shape: scripts/tPRODBOX_class*.py locate a window class from its
+descriptor slot, scripts/tPRODBOX_modal1.py enumerates writers of a window
+offset -- retarget both at the orbit-slot bytes above.
+Named seams this must NOT chase: the orbit-cell binding law (tORBIT-CELL,
+CLOSED); the mid-build DESIGN GRID (t631-SHIPINPROG-A2, its own queue row,
+OQ-019-owned); the popup modality law (t631-PRODBOXPOPUP, CLOSED this
+iteration).
+
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -464,6 +448,64 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-PRODBOXPOPUP 2026-12-15 (THE PLANET PRODUCTION-BOX POPUP NOW
+MATCHES THE ORIGINAL -- centred, always with an OK button, and it swallows
+clicks instead of selecting through. User report Planet-1; all three defects
+CLOSED AT MEASUREMENT and ported. THE FINDING THAT UNBLOCKED IT: the popup is
+NOT A WINDOW. Its builder 0x3db7c is the +4 PAINT SLOT of class descriptor file
+0x88a00 (msg slot 0x3d2fc), which is why a disp32 census finds zero call sites
+(a paint slot is dispatched, never called) and why the prologue hunt at 0x3db80
+found nothing (0x3db80 is mid-function; the prologue is push ebx/ecx/esi/edi at
+0x3db7c). Chain with roles: TRIGGER the TYPE-29 panel child's windows.txt
+SENDMESSAGE 50 (PLRES/PLIND/PLPRO/PLPOP, SENDPARAM1 = key 0/1/2/4) ->
+PREDICATE+RESOLVER parent PLANETALLOC msg-50 arm 0x3b6a4 (edx=[PLSQUARE+0x41])
+then 0x3b6d3 posts msg 1 -> PRESENTATION PLSQUARE paint slot 0x3db7c, jump table
+imm 0x28fb8 = 0x3db68 - 0x14bb0, cases 0x3dc61/0x3dd17/0x3ddc0/0x3de5a.
+(a) OK BUTTON: msg-1 leg 0x3d3ae takes 0x3d6c1 for EVERY key != 3 and arms
+exactly ONE button with NO predicate -- rect 160..479 x 337..367
+(0x3d6c9/0x3d6d0/0x3d6da/0x3d6e4), label getter(30) "OK" (0x3d6eb), send-id 51
+(0x3d71a). The port's "no buttons here" for indicator popups was an invention.
+(b) MODALITY: msg 4/5 at 0x3d800 return eax=-1 unconditionally and msg 6/7 at
+0x3d7e0/0x3d7b5 repaint + eax=-1 while the popup-up flags
+[win+0x35]/[win+0x39]/[win+0x3d] are set (msg 1 sets 0x3d3a1/0x3d3a7, msg 2
+clears 0x3d75e/0x3d765); the parent's click arm 0x3ac02 early-returns while set;
+a click OUTSIDE the frame reaches PLANETALLOC 0x3af0c, which posts the msg-2
+teardown and jumps to the SHARED TAIL 0x3b36a (hover refresh) instead of the
+cell-select leg 0x3af60 -- so click-outside closes and selects NOTHING. The port
+fell through to tile-select in every case: that WAS the reported select-through.
+(c) RECT: the builder reads its rect from the record of the window it PAINTS
+(0x3dbe5 [win+8]+0xa, 0x3dbf9 [win+0xc]+0xa, 0x3dc10 [win+8]+0x145, 0x3dc2a
+[win+0xc]+0xcf) and that window is PLSQUARE, so the popup CANNOT track the
+clicked panel. PLSQUARE 152,120..487,375 (windows.txt:1523) == help.shp k0
+extents 336x256. THE USER'S "SHOULD BE CENTERED" PREMISE IS SATISFIED BY THE
+ANCHOR ITSELF (152 left margin == 152 right margin on 640), so the fix is the
+anchor and no centring rule was wanted -- the NEXT ACTION's stated premise
+conflict resolves this way. PIXEL PROOF INDEPENDENT OF THE DISASSEMBLY: decoding
+help.shp rec0 with the project's own codec law gives 336x256 whose row profile is
+fully opaque EXCEPT rows 217..247 (16 opaque px vs 336) -- the button-band
+cut-out; origin y0+217 = band top, so PLSQUARE y0=120 -> 337..367, EXACTLY the
+band the vendor writes (rec+8 0x151 / rec+0x10 0x16f at 0x3d623/0x3d62c), while
+the panel origins the port used give 224..254 / 240..270 / 356..386 / 372..402,
+none of which lands on 337..367. PORT: planetPopupRect =
+indicatorPopupRect(kPlSquareRect) for every panel; planetPopupIds = {kPbCancel}
+on the msg-50 arm (popupButtonText already renders a 1-element array as "OK");
+a new click arm ahead of tile-select consumes inside-frame clicks and tears down
+outside-frame clicks without selecting; flag renamed planetSquarePopup ->
+planetPopupOpen (the port analog of [win+0x35]/[win+0x39]). Pins
+rewrite/tests/test_prodboxpopup_t631.cpp x4, MUTATION-CAUGHT 3/3 (rect->panel
+rect, drop the OK id, frame gate -> button-band-only), suite 979/0. HONEST
+NEGATIVES, NAMED: the WM msg-ids for 2/4/5/6/7 are still unidentified (no
+dispatcher calling 0x56ca4 with ebx in 4..7 found); [win+0x3d]'s writer unfound;
+and (b) is CODE-VERIFIED ONLY -- no vendor capture shows a click outside the
+frame, so the consume-vs-teardown split rests on the disassembly, not a witness.
+Law docs/re/_wip_t631PRODBOXPOPUP.md W1..W11; probes scripts/tPRODBOX_*.py.
+
 
 LANDED t631-ABILCHARGE 2026-12-15 (THE CHARGING ABILITY DIALOG OPENS ALREADY
 COLLAPSED — the vendor computes the collapse at OPEN via the window-realize
@@ -953,54 +995,3 @@ the topic-0/17/18 handlers' art (restree tech art, smship hull art) ride the
 same records[1] mechanism — future rows t631-POPUPTEXT/t631-RSART can reuse
 it; the witness art-layer scale skew (~2x art vs 1.28x frame) is capture
 skew, code law (native-scale 0x5caac blit) stands.
-
-LANDED t631-SHIPORDER 2026-12-14 (HUMAN SHIPS NOW MOVE ON ORDERS — the port
-had NO path that moved a human ship since t631-FREEPLANET removed the illegal
-auto-launch; colonisation was impossible for the player. PORTED (docs/re/
-_wip_t631SHIPORDER.md L1..L9 law set from ships.md S11/S16 + the vendor order
-record [rec+0x5d]/[rec+0x5e]): ShipInTransit.orderTarget (final focus, -1 =
-no order); Campaign::issueShipOrder(owner, fleetIdx, orbiterIdx, targetStar)
-keyed on the fleetRows() pair — refusals for unknown row / foreign owner /
-bad star / target==current / no lane path (labelled divergence: the vendor
-asserts on unreachable, the port refuses); an orbiter FIRST leaves orbit via
-the cited cell-keyed shipLeaveOrbit (0x22127 kind 3->4 + 0x49de0 free) then
-joins the transit vector; NO range reject at issue (S11 scale status).
-Campaign::laneHops/laneHopFrom(from,to,owner): BFS hop-count / strict-gradient
-next-hop over the lane graph, SA_BlockStarLanes-filtered (port analog of the
-DAT_00045beb grid + 0x41b03 gradient test). Campaign::shipOrderMarchPhase in
-advance() between researchPhase and firstContactPhase: ONE lane hop per turn
-toward the focus (S11 one-hop cadence + S16 T4 one-sub-turn-per-day);
-arrival waits one boundary at the focus exactly like the aggregate model's
-pinned shape, so firstContactPhase notifies the entered system the same turn
-(vendor contact-at-endpoint FUN_0004a74c 0x4a8c2). expansionPhase gained the
-ORDERED-ARRIVAL BLOCK ahead of the aggregate claim loop: unowned arrival +
-shipCarriesColonizer (gizmo cidx 0x47 in designSlots — measured from
-extracted/ascend00/gizmos.txt: records 76, Colonizer cidx 71=0x47, Invasion
-Module 73=0x49) claims via the 0x41cf9 trio (owner store 0x41d64 +
-seedColonyBaseColony 0x41d5e/0x41d7b) and LANDS into orbiters_; unowned
-WITHOUT colonizer lands and claims NOTHING (user General-4 negative law);
-owned lands without capture (FUN_00039a00 invasion out of scope, named
-residue). The aggregate loop's fleet_.clear() became erase-if-unordered so
-mid-march ordered ships survive the turn (M3 mutation: restoring clear()
-fails P3). UI: fleet-row select + map star click issues the order (LABELLED
-PORT CHOICE — the vendor click road is unreachable-by-capture, ships.md
-S49/S51/S53; refusal falls through to the t410 system-view entry law); the
-fleet-row LOCATION column shows the order FOCUS + ETA for ordered rows.
-PINS test_shiporder_t631.cpp x6 (P1 colonizer marches+claims+lands; P2 no
-colonizer lands-no-claim; P3 exactly one lane per turn; P4 refusals move
-nothing; P5 orbiter order frees its build cell — also breaks the existing
-orbitcell pin when the leg is cut; P6 aggregate AI leg untouched, no
-aggregate ship ever carries an orderTarget); MUTATION-VERIFIED 4/4, md5
-e83578c664650775073b0b0a16932125 restored identical after each (M1 gate
-removed->P2 fails, M2 jump-to-focus->P3 fails, M3 mid-march clear->P3 fails,
-M4 cell-free disabled->P5+orbitcell fail; a 5th crude mutation segfaulted —
-crash-catch noted, not counted). SUITE 942/0 (933 baseline + 3 popupframe +
-6 new). FIXTURE LAW LEARNED: Campaign construction assigns HOME STARS via
-pickHomeStars (seed 4243 n=5 owners 0/-1/1/2/-1) — a march-target fixture
-must force its target unowned AFTER construction or the claim correctly
-refuses. NAMED RESIDUES (row stays open): vendor click road unrecovered
-(port affordance is labelled); per-ship power budget (+0x88) unmodelled —
-one hop/turn is the cadence ceiling, no fuel exhaustion; invasion of
-inhabited worlds out of scope; vendor no-landing scatter RNG jitter has no
-port analog; fleet-row ETA "1+remaining hops" is a labelled derivation
-(vendor 0x50fd4 needs per-ship pos/speed the port lacks).
