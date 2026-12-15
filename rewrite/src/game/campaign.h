@@ -542,6 +542,23 @@ public:
                                                          : -1;
     }
     const std::vector<int>& speciesRoster() const { return specOf_; }
+    // t631-POPUPTEXT: the event-popup SPEAKER — the player's RACE NAME from
+    // the 20-byte-stride name table at DAT 0x74590 (== kRaceNames above).
+    // Vendor chain MEASURED in all four "%s Scien*ist Report" topic handlers
+    // (docs/re/_wip_t631POPUPTEXT.md F1/F2): topic 0 0x2ac27..0x2ac4f,
+    // topic 22 0x2ac82..0x2acae, topic 21 0x2b2c2..0x2b2e9, topic 25
+    // 0x2b323..0x2b34a — byte[0x7458e] (player dip row) -> 247*r ->
+    // byte[0x12e17 + 2*247r] (the row's SPECNUM, writer 0x3e6bc /
+    // income-law S-TSYSSCR20/21) -> 20*n + 0x74590 -> pushed as the FIRST
+    // %s. specOf_[0] IS that specnum (tSYSSCR-21 "Index 0 = playerSpecies").
+    // NO human special-case exists in any handler (the vendor always has a
+    // specnum: 81/81 corpus combos resolve, tROSTERREADOUT F1(c)); the
+    // port-only playerSpecies==-1 case has NO vendor reading, so it keeps the
+    // port's documented "player" token rather than inventing "Humanity".
+    const char* playerRaceName() const {
+        const int s = specOf_.empty() ? cfg_.playerSpecies : specOf_[0];
+        return (s >= 0 && s < 21) ? kRaceNames[s] : "player";
+    }
     bool playerKnows(int owner) const {
         return owner > 0 && owner < Nowner_ &&
                contacted_[kPlayer * Nowner_ + owner] != 0;

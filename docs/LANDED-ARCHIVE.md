@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-shipinprog): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -140,6 +141,57 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tFIXUPAUDIT 2026-12-13 (THE SAVE-MAP ADDRESSING AUDIT: TWO BINDING
+"SAVES ARE BLIND" NEGATIVES WERE ADDRESSING ARTIFACTS AND ARE REVOKED; THE
+WINDOW REGISTRY IS PERSISTED AND READABLE, SLOT 95 = FLEETWND, 789/789 SAVES).
+ASSIGNMENT was the STATE row "apply the tSTYLEBLOCK fixup law to every prior
+'reads zero in every banked save' claim". RESULT (docs/re/_wip_tFIXUPAUDIT.md
+F0-F6, binding amendments REFUTED-ROUTES R-tFIXUPAUDIT, law banked docs/re/
+r1-savestate.md S-SAVEMAP):
+F0 CALIBRATION (scripts/tFIXUPAUDIT_calib.py, positive controls turn=1086/
+race=4/stars=50 on save-bank-20261213 41+58, unanimous 6/6 base vote):
+member(static obj1 X) = B+0x82bb0+X; member(pointer read FROM memory) =
+value+0x88; a .sav is a ZIP — zipfile.read("Memory") always (raw open() sees
+compressed noise). Naive B+X reads garbage; (B-136)+0x82bb0+X reads a
+PLAUSIBLE ZERO — the dangerous failure mode.
+F3 REFUTED (was: REFUTED-ROUTES t316 clause 1, "the window registry CANNOT be
+witnessed from a save; rebuilt in-session"): at the correct base
+B+0x82bb0+0x7a35c the registry holds count=124, 123 NAMED entries in 789/789
+saves (full roster banked F3: INTRO..EVENTBUTTON0, slot 0 empty), slot 95 =
+FLEETWND and 96 = STATSHIPLST 789/789 (independent corroboration of the slot-
+id law), mode4226 in {0x12,0x10012,0x110012,0x100012} — fn 0x56ca4's bail
+test (>>16 < 0) NEVER fires. Count field is a WORD (0x56d3b cmp si,WORD PTR
+[edi+0x3000]; inc/dec WORD siblings 0x5716c/0x57523 — t316 S1's u32 reading
+was wrong too). The 685/685 zeros came from r316_registry_dump.py reading
+B+0x7a35c (DOS low) and r316_registry_probe.py indexing with the guest value
+0x2bc35c (0x88 low, zeroed BSS). Both scripts DEPRECATED in place. 97047/97047
+entry pointers' magic recs sit at member V+0x88, zero at V — the skew proof.
+F4 REFUTED (was: REFUTED-ROUTES t339 clause 3 + ships.md S58(7), "window
+records are NOT in the save image AT ALL"): r339_rec_census.py used open() on
+the .sav — a ZIP; the Memory member holds 126 magic recs + all family names
+in 20/20 of the exact cited saves. Script deprecated; ships.md S58(7) revoked
+in place. Window-field save censuses are VIABLE again at member = guest+0x88.
+F5 GATE BYTE SURVIVES, CHAIN FLAGGED: guest 0x600058 == 0 datum 0 in 120/120
+frozen saves under BOTH spellings (scripts/tFIXUPAUDIT_gate.py), so the t315
+negative stands — but FLEETWND rec+0xab = 0xfe7ac0 (398/769) IS registry slot
+96's record (STATSHIPLST), not an instance block, so the derivation of
+"0x600000 = the gate record" reads the wrong object. NEXT = tGATEOWNER.
+F1 CORRECTION TO tSTYLEBLOCK F6 (same 0x88 class): the fixed-up 0x248978 was
+read AS a member offset; correct member 0x248a00 reads ZERO — the state-name
+pool sits at obj1+~0x68f0. "The readout block IS the name pool" REFUTED;
+F7(c) residue re-opens; the shipped readout anchor UNAFFECTED (static draw-
+site disasm + pixel witness). F6 verdict table audits ALL 71 zero-claims:
+t205/t437/tSYSSCR9i/t402/tPF8/tRES21 STAND (correct base or content-anchored);
+tSTYLEBLOCK F6 + t316 + t339 fall. Ledger corrections landed in
+OPEN-QUESTIONS (OQ-019 note, tSTYLEBLOCK note), _wip_t316.md S6, ships.md
+S58(7), _wip_tSTYLEBLOCK.md F9. No rewrite delta (audit iteration); no OQ row
+flips (strict-close: the registry was never the closer, the live witness is).
+SESSION NOTE: the live playcap ring kept mutating mid-run (41.sav changed
+between probes) — frozen corpora (t299-leg-* + save-banks) are the census
+body; /tmp corpus list was work/r1/t299-leg-*/save/*.sav + playcap/save
+(789 saves).
 
 LANDED tSTYLEBLOCK 2026-12-13 (THE READOUT'S DRAW POSITION IS STATIC —
 THE "NEEDS LIVE RAM" PREMISE WAS AN ADDRESSING BUG; THE FIXUP LAW IS MEASURED

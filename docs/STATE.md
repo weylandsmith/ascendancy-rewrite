@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-15T08:30
+updated: 2026-12-15T10:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,31 +236,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-POPUPTEXT (USER-REPORTED, t631 notes Research-1 batch; queue head —
-user-reported defects outrank the offline rows below): EVENT POPUP SPEAKER
-NAME. The research-complete popup says "player Science Report: ..." — the
-vendor template's first %s is the SPECIES NAME, not the literal "player":
-work/r1/game/help.txt:2517 `%s Science Report: Our researchers have discovered
-%s.` Two hard-coded sites in rewrite/src/game/campaign.cpp (line 2806
-event00 research-complete, topic 0; line 1135 event22 ruins-discovery, topic
-22 — same template family, help.txt:2536). DO NOT just substitute
-speciesName(playerSpecies) — DERIVE the vendor argument first (D46: TRIGGER ->
-PREDICATE chain, not resolver semantics): the t631-POPUPART iteration mapped
-the EVENTWIN filler 0x2ab04 + the 26-entry TOPIC TABLE (file 0x2aa9c) whose
-handler formats the text; the topic-0 handler's FIRST argument source is the
-open question (topic 1's handler 0x2acfa is fully mapped in docs/re/
-_wip_t631POPUPART.md W1..W12 — reuse that map; the topic table + handler
-disasm are the evidence). Likely candidates to CHECK, not assume: the race
-name table off the player record (the species roster law campaign.h:390
-playerSpecies == specnum, docs/re/species.md), or the diplo name table. If
-the handler substitutes something else (e.g. an empire name the player types
-at setup), that's the answer — cite the handler address + argument source
-before porting. Pin: the popup text carries the species name for a non-human
-player species (test event text against the roster name; the human -1 case
-needs the vendor's own reading — if the handler has no human special-case,
-say so from the disasm, don't invent "Humanity"). Sized ~20 probes. Named
-seams this must NOT chase: the topic-17/18 art (t631-RSART owns it), popup
-sequencing (t631-POPUPQUEUE, next row).
+NEXT t631-POPUPQUEUE (USER-REPORTED, t631 notes General batch; now the queue
+head — t631-POPUPTEXT CLOSED 2026-12-15 and user-reported defects outrank the
+offline rows below): EVENT POPUP SEQUENCING. When several events land the same
+day, show ONE popup, and the NEXT popup must not appear until the player has
+RETURNED TO THE GALAXY SCREEN. Reported symptom: planet-project popup ->
+clicking "Go to Planet" goes to the planet and the research popup then paints
+ON TOP of the planet screen; the vendor holds it until the player exits back to
+the galaxy view. The 2026-11 continuous-advance halt-on-event law already
+defers BETWEEN turns; this is deferral WITHIN one turn's event queue vs screen
+navigation. DERIVE, DON'T INVENT (D46: TRIGGER -> PREDICATE, resolver
+semantics never prove a trigger): the EVENTWIN pump is FUN_00055ae8 (cited in
+campaign.h:328 for the Go^to^Planet routing, msg type 0x11 with DAT_00043508 :=
+rec) and the ring poster FUN_00055a60 stores at +0x475e+code*10; the 19 post
+sites are censused in docs/OPEN-QUESTIONS.md OQ-RESEARCH (tRES2-1 block). Read
+the pump's RE-ARM/DISARM path: what condition must hold for the queue to hand
+out the NEXT record (a window-open test? the galaxy screen-state test? a
+per-popup dismiss flag?), and whether a popup opened from a popup button
+(msg 1 "Go^to^Research" / the planet equivalent) re-queues or replaces. Cite
+the pump address + the predicate for every claim; where the pump's state is
+runtime-only and no save witnesses it, say so and mark the behaviour BLOCKED
+rather than approximating the queue order. The port's current drain is the ui
+notice modal (ui.cpp ~:1125 "topic>=0 vendor eventNN notice" admission) — map
+that flow row first (input event -> handler fn @addr -> predicate chain ->
+effect fn -> presentation) before touching code. Named seams this must NOT
+chase: the topic-17/18 ship-completion art (t631-RSART owns art), the popup's
+own geometry/buttons (CLOSED tEVENTBTN), the speaker name (CLOSED
+t631-POPUPTEXT 2026-12-15 — the first %s is the RACE NAME via
+0x74590+20*specnum, campaign.h playerRaceName()).
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -295,11 +298,6 @@ sequencing (t631-POPUPQUEUE, next row).
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
-(t631-POPUPTEXT) EVENT POPUP SPEAKER NAME: research event says "player
-    Science Report: ..." — the vendor template's first %s is the SPECIES name:
-    work/r1/game/help.txt:2517 `%s Science Report: Our researchers have
-    discovered %s.` Substitute the player's species name (race name from the
-    species/save), not the literal "player".
 (t631-POPUPQUEUE) EVENT POPUP SEQUENCING: when several events land the same
     day, show ONE popup; the NEXT popup must not appear until the player has
     RETURNED TO THE GALAXY SCREEN. Specifically: planet-project popup ->
@@ -443,6 +441,58 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-POPUPTEXT 2026-12-15 (EVENT POPUPS NOW SPEAK AS YOUR RACE — the
+research-complete notice reads "<Race> Science Report: ..." instead of "player
+Science Report:", for all four "%s Scien*ist Report" popups. User-reported
+(t631 Research-1). Evidence docs/re/_wip_t631POPUPTEXT.md F1/F2 + the
+OQ-RESEARCH ledger entry.)
+THE LAW (measured, work/ascend_payload.bin via scripts/tMSGPARAM1_dis.py; the
+EVENTWIN topic dispatcher 0x2ab04 pre-computes eax = 75*rec.arg2 + 0x74746 =
+the RESTREE TECH NAME pointer, 0x2abf3..0x2ac19, then jmp [edi+0x15eec] whose
+table is at FILE 0x2aa9c — data-segment linear = file - 0x14bb0, entry 0 ->
+0x2ac25, re-verified this iteration and it agrees with _wip_t631POPUPART W5):
+(1) TOPIC 0 handler 0x2ac25 builds the FIRST %s from the RACE NAME TABLE:
+byte[0x7458e] (the player's dip row) -> 247*r -> byte[0x12e17 + 2*247r] (the
+row's SPECNUM, writer 0x3e6bc / income-law S-TSYSSCR20/21) -> 20*n + 0x74590,
+pushed at 0x2ac54; the tech name (the dispatcher's eax) pushes at 0x2ac2d. So
+help.txt:2517 formats (RACE, TECH). (2) TOPIC 22 handler 0x2ac80 pushes
+(race, planet = arg3+0x24, tech) = the help.txt:2536 order. (3) TOPICS 21
+(0x2b2c2..0x2b2e9) and 25 (0x2b323..0x2b34a) push ONLY the race name — those
+templates have one %s. CENSUS: `mov bl/dl,[0x7458e]` occurs at EXACTLY 0x2ac27
+and 0x2ac82 within 0x2ac25..0x2b380 and `add eax,0x74590` at
+0x2ac4f/0x2acae/0x2af33/0x2afdd/0x2b0ee/0x2b140/0x2b201/0x2b2e9/0x2b34a — no
+handler in the family formats the speaker differently, and NO handler carries
+a human/species-less special case (the vendor always has a specnum: 81/81
+corpus combos resolve, tROSTERREADOUT F1(c)). D46 ROLES: the TRIGGER/PREDICATE
+(the ring post + the player-only gate 0x46c70) were already ported; this change
+corrects only the ARGUMENT SOURCE of an already-ported presentation.
+PORTED: Campaign::playerRaceName() (campaign.h — specOf_[0] -> kRaceNames, the
+tSYSSCR-21 index-0 identity, "" -> the documented "player" token for the
+port-only human case since the vendor has no species-less reading; inventing
+"Humanity" would be exactly the D46 seam-filling this law forbids), used at all
+four sites (event00 campaign.cpp:2806, event22 :1135, event21 :1170, event25
+:1835). The tech-name argument was already correct (tq.name == the restree row
+name the dispatcher's eax points at).
+PINS: rewrite/tests/test_popuptext_t631popuptext.cpp (5 tests: the roster-index
+identity across all 21 specnums, event00 EXACT-STRING equality for two
+different species (Orfa, Chamachies), the human fallback token, event22 +
+event21 arg1, and statement-anchored wiring — zero "player Scien* Report"
+literals left + exactly 4 playerRaceName() call sites + the accessor's index
+law). MUTANTS ALL KILLED: arg1 -> literal "player" (6 fails), index
+specOf_[0] -> specOf_[1] (27 fails), human fallback "player" -> "Humanity"
+(3 fails). Suite 969/0, GATE_EXIT 0, ledger audit + index OK.
+NOT DONE / HONEST NEGATIVE: no live-vendor screenshot witness of a non-human
+popup was captured (the claim rests on the handler disasm + the byte-exact
+0x74590 name table, both cited above; the game process is down per
+work/r1/loop/GAME_DEAD.txt 09:32, ring unwitnessed). The remaining
+event22/event21 residues (planet-word source, two-block paging) stay open on
+the OQ-RESEARCH row.
 
 LANDED t631-SHIPINPROG-B2 2026-12-15 (THE ORBITAL BUILD-CELL PAINT SHIPS —
 in-progress ships/structures now show a grey silhouette with the coloured hull
@@ -877,53 +927,3 @@ LEDGER: no OQ row owns this defect (playtest-8 General-4 lives in the STATE
 queue); open=[OQ-016, OQ-019] unchanged — honest negative per strict-close.
 NEXT: t631-POPUPFRAME (promoted; the tEVENTBTN runtime-rect law 0x33f40
 80,120-415,375 is banked and reusable for the frame-draw leg).
-
-LANDED tFIXUPAUDIT 2026-12-13 (THE SAVE-MAP ADDRESSING AUDIT: TWO BINDING
-"SAVES ARE BLIND" NEGATIVES WERE ADDRESSING ARTIFACTS AND ARE REVOKED; THE
-WINDOW REGISTRY IS PERSISTED AND READABLE, SLOT 95 = FLEETWND, 789/789 SAVES).
-ASSIGNMENT was the STATE row "apply the tSTYLEBLOCK fixup law to every prior
-'reads zero in every banked save' claim". RESULT (docs/re/_wip_tFIXUPAUDIT.md
-F0-F6, binding amendments REFUTED-ROUTES R-tFIXUPAUDIT, law banked docs/re/
-r1-savestate.md S-SAVEMAP):
-F0 CALIBRATION (scripts/tFIXUPAUDIT_calib.py, positive controls turn=1086/
-race=4/stars=50 on save-bank-20261213 41+58, unanimous 6/6 base vote):
-member(static obj1 X) = B+0x82bb0+X; member(pointer read FROM memory) =
-value+0x88; a .sav is a ZIP — zipfile.read("Memory") always (raw open() sees
-compressed noise). Naive B+X reads garbage; (B-136)+0x82bb0+X reads a
-PLAUSIBLE ZERO — the dangerous failure mode.
-F3 REFUTED (was: REFUTED-ROUTES t316 clause 1, "the window registry CANNOT be
-witnessed from a save; rebuilt in-session"): at the correct base
-B+0x82bb0+0x7a35c the registry holds count=124, 123 NAMED entries in 789/789
-saves (full roster banked F3: INTRO..EVENTBUTTON0, slot 0 empty), slot 95 =
-FLEETWND and 96 = STATSHIPLST 789/789 (independent corroboration of the slot-
-id law), mode4226 in {0x12,0x10012,0x110012,0x100012} — fn 0x56ca4's bail
-test (>>16 < 0) NEVER fires. Count field is a WORD (0x56d3b cmp si,WORD PTR
-[edi+0x3000]; inc/dec WORD siblings 0x5716c/0x57523 — t316 S1's u32 reading
-was wrong too). The 685/685 zeros came from r316_registry_dump.py reading
-B+0x7a35c (DOS low) and r316_registry_probe.py indexing with the guest value
-0x2bc35c (0x88 low, zeroed BSS). Both scripts DEPRECATED in place. 97047/97047
-entry pointers' magic recs sit at member V+0x88, zero at V — the skew proof.
-F4 REFUTED (was: REFUTED-ROUTES t339 clause 3 + ships.md S58(7), "window
-records are NOT in the save image AT ALL"): r339_rec_census.py used open() on
-the .sav — a ZIP; the Memory member holds 126 magic recs + all family names
-in 20/20 of the exact cited saves. Script deprecated; ships.md S58(7) revoked
-in place. Window-field save censuses are VIABLE again at member = guest+0x88.
-F5 GATE BYTE SURVIVES, CHAIN FLAGGED: guest 0x600058 == 0 datum 0 in 120/120
-frozen saves under BOTH spellings (scripts/tFIXUPAUDIT_gate.py), so the t315
-negative stands — but FLEETWND rec+0xab = 0xfe7ac0 (398/769) IS registry slot
-96's record (STATSHIPLST), not an instance block, so the derivation of
-"0x600000 = the gate record" reads the wrong object. NEXT = tGATEOWNER.
-F1 CORRECTION TO tSTYLEBLOCK F6 (same 0x88 class): the fixed-up 0x248978 was
-read AS a member offset; correct member 0x248a00 reads ZERO — the state-name
-pool sits at obj1+~0x68f0. "The readout block IS the name pool" REFUTED;
-F7(c) residue re-opens; the shipped readout anchor UNAFFECTED (static draw-
-site disasm + pixel witness). F6 verdict table audits ALL 71 zero-claims:
-t205/t437/tSYSSCR9i/t402/tPF8/tRES21 STAND (correct base or content-anchored);
-tSTYLEBLOCK F6 + t316 + t339 fall. Ledger corrections landed in
-OPEN-QUESTIONS (OQ-019 note, tSTYLEBLOCK note), _wip_t316.md S6, ships.md
-S58(7), _wip_tSTYLEBLOCK.md F9. No rewrite delta (audit iteration); no OQ row
-flips (strict-close: the registry was never the closer, the live witness is).
-SESSION NOTE: the live playcap ring kept mutating mid-run (41.sav changed
-between probes) — frozen corpora (t299-leg-* + save-banks) are the census
-body; /tmp corpus list was work/r1/t299-leg-*/save/*.sav + playcap/save
-(789 saves).

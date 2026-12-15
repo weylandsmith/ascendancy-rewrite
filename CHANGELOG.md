@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-15
+- Event popups now speak as your own race. The research-complete notice reads
+  "Chamachies Science Report: Our researchers have discovered ...", matching
+  the original, whose popup fills its first blank with the player's species
+  name. Previously every notice said "player Science Report". The same fix
+  covers the ruins-discovery, first-ship-ready and laboratory notices; a
+  species-less (human) game keeps the old wording, which the original never
+  had to render.
 - Ships and structures being built in orbit now look like the original: a grey
   silhouette of the whole thing fills the slot, and the real, coloured hull
   rises out of the slot floor from the bottom up as the project's production

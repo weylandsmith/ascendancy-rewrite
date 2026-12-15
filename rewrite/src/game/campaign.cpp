@@ -1120,10 +1120,12 @@ int Campaign::freeTechGrantFor(int owner, int digStar) {
         // help.txt event22 (extracted/ascend00/help.txt 2533..2551):
         //   "%s Science Report: Excavation and analysis of ruins on %s has led
         //    to the discovery of %s!"  buttons Go^to^Research (msg 1) + OK (0).
-        // Race word "player" follows the event00 precedent below (no species
-        // roster in the core). star = the dig's star so the modal names the
-        // planet; the pump arms the RESEARCH screen for topic 22 (0x55d12 je
-        // leg -> 0x55bae edi=0x14), NOT the planet view.
+        // t631-POPUPTEXT: arg1 IS THE RACE NAME — topic-22 handler 0x2ac80
+        // pushes (race-name 0x74590+20*specnum, planet name arg3+0x24, tech
+        // name 0x74746+75*row) in help.txt order (0x2ac82..0x2acae chain,
+        // docs/re/_wip_t631POPUPTEXT.md F2). star = the dig's star so the
+        // modal names the planet; the pump arms the RESEARCH screen for
+        // topic 22 (0x55d12 je leg -> 0x55bae edi=0x14), NOT the planet view.
         std::string pname;
         if (digStar >= 0 && digStar < int(galaxy_.stars.size())) {
             const auto& srec = galaxy_.stars[size_t(digStar)];
@@ -1132,7 +1134,8 @@ int Campaign::freeTechGrantFor(int owner, int digStar) {
                                                   : srec.name;
         }
         events_.push_back({turn_,
-            std::string("player Science Report: Excavation and analysis of") +
+            std::string(playerRaceName()) +
+                " Science Report: Excavation and analysis of" +
                 " ruins on " + (pname.empty() ? "a world" : pname) +
                 " has led to the discovery of " + tree_->all()[pick].name + "!",
             digStar, 22});
@@ -1166,8 +1169,11 @@ void Campaign::maybePostFirstShipNotice(int owner) {
     // 0x46cda: eax=0x7a35c, edx=0x15, ebx=ecx=0 (no planet payload). Text
     // VERBATIM help.txt event21 (2935..2950), two paragraphs (the vendor's
     // second block is a `newpage` — '@' is the port's paragraph break).
+    // t631-POPUPTEXT: the single %s is the RACE NAME — topic-21 handler
+    // 0x2b2c0 pushes ONLY 0x74590 + 20*specnum (0x2b2c2..0x2b2e9,
+    // docs/re/_wip_t631POPUPTEXT.md F2).
     events_.push_back({turn_,
-        std::string("player Scientist Report: We now have all technology") +
+        std::string(playerRaceName()) + " Scientist Report: We now have all technology" +
             " needed to build our first ship to explore other stars. This" +
             " includes generators, engines, and star lane drives.@@Generators" +
             " provide power for all components on a ship, engines provide" +
@@ -1831,8 +1837,13 @@ void Campaign::buildPhase() {
                         // [inferred mapping] first Laboratory completion.
                         // The vendor FALLS THROUGH to event01 too.
                         labNoticeSeen_ = 1;
+                        // t631-POPUPTEXT: the single %s is the RACE NAME —
+                        // topic-25 handler 0x2b321 pushes ONLY
+                        // 0x74590 + 20*specnum (0x2b323..0x2b34a,
+                        // docs/re/_wip_t631POPUPTEXT.md F2).
                         events_.push_back({turn_,
-                            std::string("player Scientist Report: A laboratory") +
+                            std::string(playerRaceName()) +
+                            " Scientist Report: A laboratory" +
                             " has been constructed and we are ready to begin" +
                             " researching new technologies.  Research topics" +
                             " are chosen in the Research screen.",
@@ -2798,12 +2809,16 @@ void Campaign::researchPhase() {
             // (gate 0x46c70 cmp byte[0x7458e]); AI completions post NOTHING.
             // Text VERBATIM help.txt event00 (extracted/ascend00/help.txt
             // lines 2513-2528): "%s Science Report: Our researchers have
-            // discovered %s." (race, tech). Race word "player" follows the
-            // event25 precedent above (the core holds no species roster —
-            // named seam, same as event25's). docs/re/_wip_tRESEVENT.md F3.
+            // discovered %s." (race, tech). t631-POPUPTEXT: arg1 IS THE
+            // RACE NAME — topic-0 handler 0x2ac25 pushes the pointer
+            // 0x74590 + 20*specnum (specnum = byte[0x12e17 + 494*byte[0x7458e]],
+            // the player dip row's species byte) as the FIRST %s; arg2 is the
+            // restree tech name (the dispatcher's 0x74746+75*row pointer,
+            // pushed at 0x2ac2d). docs/re/_wip_t631POPUPTEXT.md F1.
             if (o == static_cast<size_t>(kPlayer)) {
                 events_.push_back({turn_,
-                    std::string("player Science Report: Our researchers have") +
+                    std::string(playerRaceName()) +
+                        " Science Report: Our researchers have" +
                         " discovered " + tq.name + ".",
                     -1, 0});
                 // tRES2-1: the vendor runs FUN_0x46cac at 0x46c96 IMMEDIATELY
