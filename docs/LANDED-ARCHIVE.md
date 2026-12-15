@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-15 (t631-shipinprog): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -134,6 +135,28 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPUSH7 2026-12-13 (DONE BY THE ORCHESTRATOR, NOT A LOOP ITERATION: the
+token that expired after tPUSH5 was refreshed by the user and the push was
+executed by hand under the tPUSH6 handoff procedure). PUBLIC main
+84af3ef -> 16f5fda, 89 commits, 34 touching rewrite/src. VERIFIED per the push
+procedure: export built by scripts/publish_public.sh from a fresh clone;
+merge-base --is-ancestor 84af3ef HEAD true IN THE EXPORT (fast-forward, no
+history rewrite of published commits); zero vendor paths in git ls-files (no
+game/, extracted/, work/, scratchpad/, docs/assets/, archive/user-saves/, no
+ascend_restored.bin / functions_full.tsv, no save files); author identity
+uniform Weyland Smith <weylandsmith@users.noreply.github.com>; FRESH CLONE of
+the pushed tip builds rc=0 and its data-less suite is 926 tests / 471 skipped /
+0 failed. Lease read LIVE via ls-remote and passed as
+--force-with-lease=refs/heads/main:<live-sha>. askpass helper answered the
+Username prompt with the USERNAME and only the Password prompt with the token
+(the tPUSH6 P4b pitfall), then was deleted. 12 -Wmaybe-uninitialized warnings
+appear in a -DCMAKE_BUILD_TYPE=Release build of test_hoverselect_tpf10.cpp and
+are absent at the default build type: pre-existing, not introduced by the
+export. CHANGELOG.md shipped current through 2026-12-13. NOTE: commits after
+this block (incl. tROSTERREADOUT) are again unpushed; next push is a
+fast-forward of 16f5fda.
 
 LANDED tFLEETROW-BITE 2026-12-13 (THE VENDOR'S PER-ROW FLEET CLIP BAND IS
 CLOSED BY CODE READING — THE LAST RIG-ONLY WITNESS IS NO LONGER OWED).

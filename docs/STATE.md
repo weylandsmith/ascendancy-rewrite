@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-14T23:55
+updated: 2026-12-15T02:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,68 +236,47 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPINPROG (USER-REPORTED, t631 notes Planet-5, three bugs on the
-planet grid for a Ship project that is still under construction). Take it
-BEFORE t631-SHIPBUILD2 because all three sub-bugs already have MEASURED laws
-banked in this repo — this is execution against cited evidence, not new
-derivation, and the shipbuilder surface needs a flow map first (EVIDENCE-ROLE
-LAW names it as the least-mapped surface, where bugs cluster; it is the
-largest row in the batch and will split). DO NOT RE-DERIVE what is already
-cited below.
-(a) WRONG ART — always the Enormous hull. CAUSE IS ALREADY MEASURED: the
-    mid-build paint arm in rewrite/src/ui/planetview.cpp / ui.cpp (~4189)
-    passes the LITERAL 3 as the hull class. The class law is closed at
-    tORBIT-CELL-C (docs/re/_wip_tORBITCELLC.md C1..C5, 21626/21626 records):
-    class == byte3 of u32[rec+0xa7] == BYTE[rec+0xaa], cap table
-    u16[0x6844+2*class] live (5,10,15,25), observed domain {1,2,3}; the AI's
-    records are class 1 in 9811/9811 (builder 0x40358 counts which of
-    BYTE3[ds:0x747d6/0x74d1c/0x750a0] carry bit BYTE[type+0], 0x40388..0x403c3,
-    refuses 0 at 0x403cb and >=4 at 0x403e4). The tORBIT-CELL-C note left the
-    mid-build arm unchanged on the reasoning "the port's AI never queues item
-    23" — that reasoning is now STALE for the human too: the human's own kind-1
-    (under-construction) records are class 3 in only 534/554, so 20/554 human
-    mid-build ships were already wrong, and t631-COLONIZE-EXEC made human ship
-    orders normal. FIX: the mid-build arm must read the ORDER's design hull
-    class, not the constant. Pin the art record per class the way
-    test_fleetrowart_tfleetrow1.cpp pins the fleet row (kFleetArtRecord law,
-    anchor 73 / dy 45, per-record signed bbox L/T).
-(b) WRONG LOCATION on the planet screen. The law is closed at tORBIT-CELL-B
-    (docs/re/_wip_tORBITCELL.md F6/F6b/F7): the vendor writes the ring slot's
-    ITEM BYTE (byte1, occupancy) at ORDER TIME 0x38b1b (item 35 excluded
-    0x38b16) while the ACTIVE bit (word2 bit0) is set only at completion
-    0x3917a, and completion HONOURS THE ORDERED ring cell (0x3913d/0x3917a —
-    the picker is the cell-less fallback only). The port already stores the
-    ordered cell for a pending ship (queued_ship_occupies..._torbitcellb pin),
-    so the bug is in the PAINT arm reading the wrong cell for a kind-1
-    (pending) entry, not in the model. Find the arm that positions the
-    in-progress ship sprite and make it read the pending pair's cell.
-(c) THE SHIP PROJECT IN PROGRESS CANNOT BE CANCELLED. The vendor's cancel is
-    abandonCell's mid-build leg: 0x389be (byte1), inactive leg 0x38a05/0x38a13,
-    MPOP gate 0x389f2 bit0-only — the port ALREADY cancels a mid-build cell
-    there (tORBIT-CELL-B, "abandon queue-cancel test re-staged"). So this is an
-    AFFORDANCE gap, not a model gap. MEASURED PORT STATE (this iteration,
-    ui.cpp ~2012): button 51 Cancel has NO named dispatch arm at all — it falls
-    into the else branch that only clears the cell selection
-    ("ui planet popup cancel"), and 53 Abandon has its own arm at ui.cpp:1903.
-    So the open question is narrow: WHICH vendor button message on a kind-1
-    (pending, byte1 set / word2 bit0 clear) cell reaches 0x389be — read the
-    popup dispatch 0x3d8xx arms for the pending-cell case (the ship-cell branch
-    0x3d3e6..0x3d503 and the shared tail 53/51 are already ported, so the
-    dispatch table is mapped; only the pending-cell effect arm is unread).
-    EVIDENCE-ROLE LAW: a cancel RESOLVER with no cited TRIGGER is BLOCKED, not
-    shippable; if the trigger cannot be cited, ship (a) and (b) and write
-    "TRIGGER: UNKNOWN" for (c) in docs/re/_wip_t631SHIPINPROG.md. Do NOT wire
-    51 Cancel to abandonCell on inference — 51 is also the plain
-    dismiss-selection button on ordinary cells, so wiring it blind would make
-    every Cancel click destroy a project.
-GOTCHA from this iteration: the ship-cell popup branch now exists
-(planetwin.cpp cellItem==0x17), so a cancel affordance may already be reachable
-in the popup while its effect leg is a named no-op — read the effect legs
-before hunting for a new input surface.
-Rationale: cheapest of the remaining user-reported rows (all three laws are
-already cited above), it is the same planet-grid ship surface this iteration
-just touched, and it does not require the shipbuilder flow map. Sized ~30
-probes.
+NEXT t631-SHIPINPROG-B (USER-REPORTED, t631 notes Planet-5 sub-bug (b)): the
+in-progress ship's SPRITE IS DRAWN IN THE WRONG PLACE in the orbital slot.
+Take it before the rest of the t631 batch: (a) wrong-hull-class and (c) cannot-
+cancel SHIPPED this iteration (LANDED t631-SHIPINPROG below), and (b) is the
+last user-visible half of the same report on the same paint arm, so the code
+context is already loaded and no new surface needs mapping.
+THE MEASURED ASYMMETRY (docs/re/_wip_t631SHIPINPROG.md S7 — read that section
+FIRST, it has every number): every smship class bbox is ANCHOR-CENTRED
+(extracted/ascend01/data/smship00.shp: class0 L-39 T-20 W81 H51, class1
+-62/-38/105/60, class2 -77/-36/156/66, class3 -78/-49/157/90; smship01/02 the
+same shape), so under the vendor's blit law (dest = anchor + scale*(L,T),
+shp.h's verified FUN_00061058/FUN_0005d5a1 law) ALL FOUR CLASSES draw centred
+on the SAME anchor. The port instead CENTRES THE SCALED BITMAP IN THE 70 px
+SLOT BOX (ui.cpp ~4400: `o.x + (kOrbitalPitch - w*0.5)/2`), whose content
+centre MOVES WITH THE CLASS by ~19 px horizontally, and class 3 (157 px -> 78
+px at the half scale 0x8000 of 0x3c632) is WIDER THAN THE SLOT — that width is
+the "apparently enormous" half of the user's report.
+WHAT IS NOT YET CITED (do NOT copy the planitem centring law): the vendor's
+ANCHOR EXPRESSION for an orbital slot in the paint producer 0x3c614..0x3c790.
+Known from that range: 0x3c632 sets the scale esi = 0x8000 (half) for item
+0x17; 0x3c657 `imul ecx,ecx,0x46` (slot index * 70) and 0x3c669 call 0x394d8
+(ecx = slot*70, ebx = 0xff) produce a value idived by 0xff at 0x3c67a into
+edi; 0x3c687..0x3c694 picks al = 0x96 when [ebp+0xac] == the slot else 0xf2;
+0x3c6a1 call 0x76e30 (fixed-point, ebx = 0x100); the blit at 0x3c6c5 pushes
+(scale esi, esi, 0, eax+0x23, ebx, WORD[esp+0x394], WORD[esp+0x388],
+0x9f10c, 0x48c44, eax+0x23-ebx) and 0x3c717 recomputes eax+0x46-edi into
+[esp+0x2c8]; the planitem arm at 0x3c760..0x3c790 pushes 0x48c33+0x1500 and
+the same +0x23 / +0x46-ebx pair. TASK: resolve 0x394d8 and 0x76e30 (both are
+generic helpers — read their bodies, do not guess) and derive the anchor as a
+formula in the slot index and the pitch, then re-derive the port's blit
+position from THAT, and pin it against a same-slot class-0 vs class-3
+comparison (a screenshot pair is a legitimate witness; the t254 centring
+witness is a PLANITEM law and does not transfer).
+DO NOT RE-DERIVE: the class law (tORBIT-CELL-C C1..C5), the order-time cell
+law (tORBIT-CELL-B F6/F6b), the class the mid-build arm reads (shipped this
+iteration, test_pendinghull_t631shipinprog.cpp), or the popup branch gate
+(shipped, test_create_colony_t631.cpp P9).
+Sized ~30 probes. If 0x394d8/0x76e30 turn out to need live RAM, write the
+blocker into docs/BLOCKED.md with the measured bbox asymmetry as the best
+default and stop — do not guess the anchor.
+
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -392,14 +371,18 @@ probes.
     original left Ship row art x~same column as Shipyard art; rewrite right
     art indented ~2x, label detached). Align to the row's art column law
     already used by Shipyard/Orbital Docks/Orbital Cloaker rows.
-(t631-SHIPINPROG) SHIP-IN-PROGRESS ON THE GRID (notes Planet-5, three bugs):
-    (a) wrong art — apparently ALWAYS the enormous hull; must be the designed
-    ship's ACTUAL hull class (suspect a hardcoded hull class in the in-
-    progress draw path; find it — the fleet list already draws per-class hulls
-    per tFLEETROW law); (b) drawn in the WRONG LOCATION on the planet screen;
-    (c) the ship project in progress CANNOT BE CANCELLED — vendor allows
-    cancelling (user law); find the cancel affordance (right-click/OK-menu) in
-    the planet window handler and wire it.
+(t631-SHIPINPROG-A2) THE MID-BUILD DESIGN GRID (sub-bug (a)'s named residue,
+    OQ-019-owned): the HULL button now sets the hull a queued ship is born
+    with, but the design GRID still cannot be filled while a ship is under
+    construction — designHullClass() (ui.cpp ~1054) resolves through the
+    STAR'S ORBITER, which does not exist until completion, so it returns -1
+    and hullGridPick is inert. The vendor binds the design window to the
+    ORDER-TIME kind-1 record (0x3b837 get/create -> 0x3b860 0x39760(planet,
+    cell) -> 0x4da32 stores it at [win+0xab]), so its grid is always live.
+    Needs the per-ship design record OQ-019 owns (designSlots + gizmo
+    inventory on the queue), not just the class byte. Cited chain: docs/re/
+    _wip_t631SHIPINPROG.md S4/S9; docs/OPEN-QUESTIONS.md OQ-019
+    t631-SHIPINPROG 2026-12-15 entry.
 (t631-SYSARTFLICKER) SYSTEM VIEW planet art intermittently stops drawing
     (notes System-1: present at game start, vanished mid-game, returned
     later). Smells like a state-dependent draw gate (visibility? zoom?
@@ -460,6 +443,101 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPINPROG 2026-12-15 (A SHIP UNDER CONSTRUCTION NOW SHOWS THE
+HULL YOU CHOSE, AND ITS POPUP OFFERS THE TWO BUTTONS THE ORIGINAL OFFERS —
+sub-bugs (a) and (c) of the Planet-5 report shipped; sub-bug (b) is NEXT
+ACTION). Full evidence: docs/re/_wip_t631SHIPINPROG.md sections S1..S9.
+WHAT SHIPPED (rewrite/src, suite 957 tests / 0 failed, 3 mutants each killed
+by exactly the pin that claims the behaviour):
+(c) THE POPUP BRANCH GATE WAS ONE READ SHORT OF THE VENDOR'S. The vendor's
+ship-cell branch tests TWO words of the slot: BYTE1 == 0x17 (the OCCUPANCY
+byte the ORDER writes at 0x38b1b) at 0x3d3c5, THEN WORD[cell+0x2] bit0 (the
+ACTIVE bit, set only at completion 0x3917a) at 0x3d3e7/0x3d3ee/0x3d3f5, and
+`je 0x3d506` sends a NOT-ACTIVE cell to the shared tail. So a ship build still
+UNDER CONSTRUCTION is offered NEITHER 55 Leave Orbit (0x3d49a) NOR 56 Refit
+(0x3d4a5): it gets the tail's 53 Abandon (byte1 != 5) then 51 Cancel (0x3d591)
+— THE VENDOR'S MID-BUILD SHIP POPUP IS EXACTLY [Abandon, Cancel]. The port
+keyed the branch on cellItemOccupied (ACTIVE UNION the pending pair) alone, so
+a queued ship cell offered Leave Orbit and Refit whose legs resolve the cell's
+ship record through orbitalShipForCell — which is -1 mid-build, because the
+port creates ShipInTransit only at completion — and both refused silently. The
+ONE button that works there (Abandon -> abandonCell's INACTIVE leg 0x38a05
+free-byte1 + 0x38a13/0x38a19/0x38a1f +0x52/+0x54 := 0xffff/0xff, already
+ported at campaign.cpp:2473-2478) sat under two dead ones: that IS the user's
+"unable to ship project in progress". TRIGGER IS CITED (button 53, msg-0x35
+handler 0x3d84c) so no EVIDENCE-ROLE BLOCKED marker was needed. FIX:
+popupButtonIds' branch is `cellItem == 0x17 && cellActive` (planetwin.h/.cpp,
+new 4th arg defaulting true so every existing caller's answer is unchanged)
+and the tail is now an unconditional else so a queued ship reaches 53/51 like
+0x3d506; the ui.cpp call site passes cellItemAt(star,cell) >= 0 as bit0. PIN
+test_create_colony_t631.cpp P9 queued_ship_cell_offers_only_abandon_and_cancel
+(order a Ship into a ring cell -> byte1 view == Ship AND bit0 view < 0 -> the
+popup is exactly [Abandon, Cancel], no Leave Orbit/Refit/Automate -> Abandon
+CLEARS the queue pair -> control: the completed ACTIVE cell offers Leave Orbit
+again). MUTATION: deleting `&& cellActive` fails EXACTLY 4 assertions
+(525/526/527/529) and nothing else in the 957-test suite.
+(a) THE MID-BUILD HULL CLASS IS NOW THE QUEUE'S, AND THE SHIP IS BORN WITH IT.
+The vendor has no queue-pair-as-design: it CREATES THE SHIP RECORD AT ORDER
+TIME (0x3f84b -> 0x40de0 get/create, kind BYTE[+0x58] := 1 at 0x40e9c, the
+ring-slot marker stamped 0x3f87b -> 0x39760; 440/440 kind-1 records carry it)
+and BINDS THE DESIGN WINDOW TO IT (open path 0x3b837 get/create -> 0x3b860
+0x39760(planet, cell) -> 0x4da32 stores the record at [win+0xab]), so HULL
+(msg 50 -> 0x4de1a -> 0x4e63c, gates class 2 restree row 19 ds:0x74d1c /
+class 3 row 31 ds:0x750a0, domain assert 0x49540 `cmp dl,4`) -> 0x497a8 ->
+0x4953a `mov [rec+0xaa],dl` mutates the MID-BUILD record and the orbital paint
+arm 0x3c968 `movsx ax,BYTE [esi+0xaa]` reads that SAME byte off
+0x396cc(cell): TRIGGER -> PREDICATE -> RESOLVER -> PRESENTATION on one kind-1
+record, i.e. the vendor draws the class the PLAYER chose. The port's paint arm
+carried the LITERAL 3 on the reasoning "the port's AI never queues item 23",
+which tORBIT-CELL-C C3 already made stale for the human (human kind-1 records
+span {1,2,3} = 5643/627/5445, so a constant is wrong for ~40% of them), and
+designOrbiterIdx() returned -1 for a star with no orbiter yet, so the HULL
+button did NOTHING for a ship still building. PORT (one state field, four
+edits): PlanetState::pendingHullClass (campaign.h, default 3, reset to 3 by
+orderProject so a class chosen for a CANCELLED project cannot leak forward);
+Campaign::pendingHullClassFor/setPendingHullClass (domain-checked 0..3 per
+0x49540, refuses with nothing queued); ui.cpp HULL button gains an else-if arm
+that runs the SAME hullCycleNext gates over the queue's class when the star has
+no orbiter (filled = 0: the 0x497da capacity refuse cannot fire on a record
+that does not exist yet); the paint arm reads pendingHullClassFor instead of
+3; the completion tail hands the queue's class to the new ShipInTransit (the
+vendor needs no hand-off — 0x49c14 flips the SAME record's kind 1->3 at 0x49cd6
+without touching +0xaa — so without this a Large the player chose would
+silently become Enormous at completion). PINS test_pendinghull_t631shipinprog
+.cpp x5 (order-time default 3; setter domain + refusal-with-no-queue +
+hullCycleNext 1->2 through the row-19/31 gates; -1 with nothing queued; THE
+HAND-OFF choose class 1 -> build to completion -> the born ship's hullClass ==
+1; no leak into the next order after Abandon). MUTATIONS: completion tail back
+to the literal 3 -> exactly 1 failure (test_pendinghull:203); orderProject's
+reset removed -> exactly 1 failure (test_pendinghull:224).
+UNVERIFIED RESIDUE, STATED NOT FILLED: the class the vendor STAMPS at human
+ORDER time is unmeasured (C3 measured the OUTCOME distribution 534 class-3 /
+20 class-1 of 554 kind-1 records, not the stamp); 3 is both the mode and the
+port's pre-change completion value, so the order-time default changes nothing
+observable and only the HULL button moves it — that leg is fully cited above.
+The design GRID still cannot be filled mid-build (designHullClass resolves
+through the star's orbiter; OQ-019's per-ship design record owns it) — queued
+as t631-SHIPINPROG-A2.
+SUB-BUG (b) IS OPEN AND IS THE NEXT ACTION: the measured asymmetry is in
+_wip_t631SHIPINPROG.md S7 — every smship class bbox is ANCHOR-CENTRED (smship00
+class0 L-39/T-20/81x51 .. class3 L-78/T-49/157x90, read with the repo's own
+tA1 dims law), so the vendor's dest = anchor + scale*(L,T) lands all four
+classes on ONE anchor while the port centres the SCALED bitmap in the 70 px
+slot (a class-dependent ~19 px offset), and class 3 at the half scale 0x8000
+(0x3c632) is 78 px WIDER THAN THE SLOT — the "apparently enormous" half of the
+report. The vendor's ANCHOR expression in the paint producer 0x3c614..0x3c790
+is NOT yet cited (0x394d8 with ecx = slot*70 / ebx = 0xff at 0x3c669, the
+fixed-point 0x76e30 call at 0x3c6a1 with al = 0x96-vs-0xf2 selected at
+0x3c687..0x3c694, and the 0x3c717 eax+0x46-edi recompute); the t254 centring
+witness is a PLANITEM law and does NOT transfer to the ship arm.
+LEDGER: OQ-019 touched, CLOSES NONE (strict-close) — the entry in
+docs/OPEN-QUESTIONS.md names what is now cited and what stays open.
 
 LANDED t631-COLONIZE-EXEC 2026-12-14 (COLONIZATION IS NOW A PLAYER COMMAND,
 NOT AN ARRIVAL SIDE EFFECT — the D46 violation from commit d665f08f is closed
@@ -852,24 +930,3 @@ NEXT row): Ghidra xrefs to DAT 0x6978 (the readout's style-template source,
 refs inside FUN_00020e28 (0x20ec1..0x20f59), a capped-at-500 registration
 routine with ctx-relative offsets (sole caller FUN_00020f74). The static
 writer was never examined; "all-zero in saves" does not refute it.
-
-LANDED tPUSH7 2026-12-13 (DONE BY THE ORCHESTRATOR, NOT A LOOP ITERATION: the
-token that expired after tPUSH5 was refreshed by the user and the push was
-executed by hand under the tPUSH6 handoff procedure). PUBLIC main
-84af3ef -> 16f5fda, 89 commits, 34 touching rewrite/src. VERIFIED per the push
-procedure: export built by scripts/publish_public.sh from a fresh clone;
-merge-base --is-ancestor 84af3ef HEAD true IN THE EXPORT (fast-forward, no
-history rewrite of published commits); zero vendor paths in git ls-files (no
-game/, extracted/, work/, scratchpad/, docs/assets/, archive/user-saves/, no
-ascend_restored.bin / functions_full.tsv, no save files); author identity
-uniform Weyland Smith <weylandsmith@users.noreply.github.com>; FRESH CLONE of
-the pushed tip builds rc=0 and its data-less suite is 926 tests / 471 skipped /
-0 failed. Lease read LIVE via ls-remote and passed as
---force-with-lease=refs/heads/main:<live-sha>. askpass helper answered the
-Username prompt with the USERNAME and only the Password prompt with the token
-(the tPUSH6 P4b pitfall), then was deleted. 12 -Wmaybe-uninitialized warnings
-appear in a -DCMAKE_BUILD_TYPE=Release build of test_hoverselect_tpf10.cpp and
-are absent at the default build type: pre-existing, not introduced by the
-export. CHANGELOG.md shipped current through 2026-12-13. NOTE: commits after
-this block (incl. tROSTERREADOUT) are again unpushed; next push is a
-fast-forward of 16f5fda.

@@ -1832,6 +1832,36 @@ read the gizmo index and the consume site only, it did not model an inventory
 store, so the row STAYS OPEN (strict-close: a shipped feature is not a closed
 question). docs/re/_wip_t631COLONIZE.md "THE COMMIT LEG FULLY DECODED" +
 "EXECUTION" holds the cited chain.
+t631-SHIPINPROG 2026-12-15 TOUCHED this row's design-model half (the mid-build
+hull class) and CLOSES NONE OF IT. What is now cited: the vendor CREATES the
+ship record AT ORDER TIME and BINDS THE DESIGN WINDOW TO IT, which is why a
+mid-build hull class is editable there and was not in the port — order path
+0x3f84b -> 0x40de0 get/create, kind BYTE[+0x58] := 1 at 0x40e9c, ring-slot
+marker 0x3f87b -> 0x39760 (440/440 kind-1 records carry it,
+docs/re/_wip_tORBITCELL.md W3); design-window open path 0x3b837 get/create ->
+0x3b860 0x39760(planet, cell) -> 0x4da32 stores the record at [win+0xab]; HULL
+msg 50 -> 0x4de1a -> 0x4e63c gates (class 2 restree row 19 ds:0x74d1c, class 3
+row 31 ds:0x750a0) -> 0x497a8 -> writer 0x4953a `mov [rec+0xaa],dl` (domain
+assert 0x49540 `cmp dl,4`); PRESENTATION 0x3c968 `movsx ax,BYTE [esi+0xaa]`
+reads the SAME byte off 0x396cc(cell). Ported: PlanetState::pendingHullClass +
+Campaign::setPendingHullClass/pendingHullClassFor (campaign.h), the HULL
+button's pending target and the paint arm in ui/ui.cpp, and the completion
+hand-off in game/campaign.cpp; pins
+rewrite/tests/test_pendinghull_t631shipinprog.cpp (5) +
+test_create_colony_t631.cpp P9, suite 957/0, three mutants each killed by
+exactly the pin that claims the behaviour. STILL OPEN ON THIS ROW: the class
+the vendor STAMPS at human order time is UNMEASURED (C3 measured the outcome
+distribution 534 class-3 / 20 class-1 of 554 kind-1 records, not the stamp);
+the design GRID still cannot be filled mid-build (designHullClass resolves
+through the star's orbiter — the per-ship design record OQ-019 owns, plus the
+per-slot gizmo ICON art record and the per-ship select/destination widget
+named above); and the ORBITAL SPRITE ANCHOR is unresolved (docs/re/
+_wip_t631SHIPINPROG.md S7: every smship class bbox is anchor-centred —
+class 0 (-39,-20,81,51) .. class 3 (-78,-49,157,90) in extracted/ascend01/data
+— so the vendor's dest = anchor + scale*(L,T) lands all classes on ONE anchor
+while the port centres the SCALED bitmap in the 70 px slot, a class-dependent
+~19 px offset; the vendor's own anchor expression in 0x3c614..0x3c790 needs
+0x394d8 and 0x76e30 resolved first). Row STAYS OPEN (strict-close).
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —
