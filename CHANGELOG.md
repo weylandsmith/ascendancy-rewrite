@@ -4,6 +4,13 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-15
+- Clicking a square that holds a ship under construction no longer offers
+  "Leave Orbit" and "Refit" for a ship that does not exist yet. The popup now
+  offers Abandon (which cancels the project) and Cancel, like the original:
+  the original only offers the ship buttons once the ship is actually in
+  orbit.
+
 ## 2026-12-14
 - Colonizing a planet is now a command you give, not something that happens to
   you. A colonizer-carrying ship that arrives at an unowned star just goes into

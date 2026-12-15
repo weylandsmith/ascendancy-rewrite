@@ -2345,6 +2345,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // the vendor's 0x396cc cell->ship-index indirection
                         // (tPLN2-3: orbitalShipForCell is the port analog).
                         ascend::ui::ShipPopupFacts shipFacts;
+                        // t631-SHIPINPROG (c) THE BRANCH GATE IS TWO READS.
+                        // The vendor tests byte1 == 0x17 at 0x3d3c5 AND WORD
+                        // [cell+0x2] bit0 (ACTIVE) at 0x3d3e7/0x3d3f5, and
+                        // `je 0x3d506` sends a NOT-ACTIVE ship cell to the
+                        // shared tail. byte1 is the OCCUPANCY byte the ORDER
+                        // writes (0x38b1b) while bit0 lands only at completion
+                        // (0x3917a), so a QUEUED ship cell is offered NO Leave
+                        // Orbit and NO Refit — just the tail's 53 Abandon + 51
+                        // Cancel. The port was passing cellItemOccupied (the
+                        // byte1 view) alone, so a mid-build ship cell offered
+                        // Leave Orbit/Refit whose legs resolve the cell's ship
+                        // record (orbitalShipForCell == -1 mid-build, the
+                        // port creates ShipInTransit only at completion) and
+                        // silently refused — the player's one working button
+                        // (Abandon, which DOES cancel the queue:
+                        // abandonCell's 0x38a05 INACTIVE leg) sat under two
+                        // dead ones. cellItem stays the OCCUPANCY view (the
+                        // tail's `cmp cl,5` reads byte1); active is bit0.
+                        const bool cellActive =
+                            camp.cellItemAt(planetStar, hit) >= 0;
                         if (cellItem == 0x17) {
                             const int k = hit >= pps.surfaceCells
                                               ? hit - pps.surfaceCells : -1;
@@ -2424,7 +2444,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                       hit) ==
                                        PlacementBlock::None;
                             },
-                            shipFacts);
+                            shipFacts, cellActive);
                         planetSquarePopup = !si.lines.empty();
                         planetPopupRect = indicatorPopupRect(
                             Rect{152, 120, 487, 375});

@@ -219,9 +219,20 @@ struct ShipPopupFacts {
 //   caller's buildable(35) must be false here);
 //   non-empty non-ship: cl != 5 -> 53; then checker(35, cell) -> 58;
 //   ALL paths: 51 last (0x3d591..0x3d5a4).
+// t631-SHIPINPROG (c) THE BRANCH GATE IS TWO READS, NOT ONE. The vendor's
+// ship branch 0x3d3c5 `cmp cl,0x17` tests the cell's BYTE1 (the OCCUPANCY
+// byte, which the ORDER writes at 0x38b1b) and then 0x3d3e4..0x3d3f5 reads
+// WORD[cell+0x2] bit0 (the ACTIVE bit, set only at completion 0x3917a) and
+// `je 0x3d506` JUMPS TO THE SHARED TAIL when it is clear. So a QUEUED ship
+// cell (byte1 == 0x17, bit0 clear) is offered NEITHER Leave Orbit NOR Refit:
+// it takes the tail — 53 Abandon (item != 5) then 51 Cancel (0x3d591).
+// `cellActive` IS that bit0 (the caller passes cellItemAt() >= 0, the ACTIVE
+// view; cellItem stays the occupancy view because the tail's `cmp cl,5`
+// reads byte1). Default true keeps every already-active-cell caller valid.
 std::vector<int> popupButtonIds(int cellItem,
                                 const std::function<bool(int)>& buildable,
-                                const ShipPopupFacts& shipFacts = {});
+                                const ShipPopupFacts& shipFacts = {},
+                                bool cellActive = true);
 // The consumer geometry law (D3): one Rect (inclusive) per id, in array
 // order. y band 337..367 absolute; x cursor starts 160, each button takes
 // (479 - x) / remaining, next x = x + w clamped 479 (0x3d636).

@@ -133,7 +133,8 @@ const char* popupButtonLabel(int id) {
 
 std::vector<int> popupButtonIds(int cellItem,
                                 const std::function<bool(int)>& buildable,
-                                const ShipPopupFacts& shipFacts) {
+                                const ShipPopupFacts& shipFacts,
+                                bool cellActive) {
     std::vector<int> ids;
     if (cellItem == 0xff) {
         // 0x3d550: loop ecx = 0..0x26 (skip 5 = Colony Base); the FIRST item
@@ -150,7 +151,7 @@ std::vector<int> popupButtonIds(int cellItem,
                 break;
             }
         }
-    } else if (cellItem == 0x17) {
+    } else if (cellItem == 0x17 && cellActive) {
         // t631-COLONIZE-EXEC SHIP-CELL BRANCH (0x3d3e6..0x3d503, fully decoded
         // in docs/re/_wip_t631COLONIZE.md). The branch is entered on the
         // cell's BYTE1 == 0x17 (Ship) with word2&1 ACTIVE (0x3d3ec/0x3d3f5 —
@@ -176,10 +177,16 @@ std::vector<int> popupButtonIds(int cellItem,
         if (shipFacts.activeOwnDocks) ids.push_back(kPbRefit);  // 0x3d4a5+
         if (cellItem != 5) ids.push_back(kPbAbandon);           // 0x3d506
         if (buildable(35)) ids.push_back(kPbAutomate);          // 0x3d51d
-    } else if (cellItem != 0x17) {
-        // 0x3d506 non-empty non-ship: 53 iff item != 5.
+    } else {
+        // 0x3d506 THE SHARED TAIL, reached from BOTH non-ship cells (0x3d3c5
+        // `jne`) AND a ship cell whose ACTIVE bit is clear (0x3d3f5 `je` —
+        // t631-SHIPINPROG (c): a QUEUED ship lands here, which is how the
+        // vendor offers it Abandon). 53 iff byte1 != 5.
         if (cellItem != 5) ids.push_back(kPbAbandon);
-        // 0x3d51d: 58 iff checker(item ARG 35 = Automation, cell).
+        // 0x3d51d: 58 iff checker(item ARG 35 = Automation, cell). On a ship
+        // cell this is always false — rule F 0x385a0 vetoes item 35 on
+        // byte1 == 0x17 BEFORE its ACTIVE test, so the caller's checker
+        // refuses queued ships too.
         if (buildable(35)) ids.push_back(kPbAutomate);
     }
     // 0x3d591..0x3d5a4: every path appends 51 last.

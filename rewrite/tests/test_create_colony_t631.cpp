@@ -486,3 +486,63 @@ TEST(create_colony_popup_id_set_t631) {
     CHECK(std::string(au::popupButtonLabel(au::kPbRefit)) == "Refit");
     CHECK(std::string(au::popupButtonLabel(au::kPbInvade)) == "Invade");
 }
+
+// P9 (t631-SHIPINPROG c) — A QUEUED SHIP CELL IS NOT A SHIP CELL. The
+// vendor's popup branch reads TWO words of the slot: BYTE1 (the occupancy
+// byte the ORDER writes at 0x38b1b) at 0x3d3c5, then WORD[cell+0x2] bit0 (the
+// ACTIVE bit, set only at completion 0x3917a) at 0x3d3e7/0x3d3f5 — and
+// `je 0x3d506` sends a NOT-ACTIVE cell to the shared tail. So a ship build
+// that is still UNDER CONSTRUCTION is offered neither Leave Orbit (0x3d49a)
+// nor Refit (0x3d4a5): only the tail's 53 Abandon (byte1 != 5) and 51 Cancel
+// (0x3d591). The port keyed the branch on the occupancy view alone
+// (cellItemOccupied = ACTIVE UNION the pending pair), so a mid-build ship
+// offered two buttons whose legs resolve the cell's ship record — which the
+// port does not create until completion — and both silently refused. The
+// player's only working button there is Abandon, whose leg DOES cancel the
+// queue (abandonCell 0x38a05 inactive leg / 0x38a13 +0x52 key).
+TEST(queued_ship_cell_offers_only_abandon_and_cancel_t631shipinprog) {
+    REQUIRE_DATA();
+    auto c = fixture();
+    const int star = 0;                       // player-owned
+    const int ship = itemIdFor("Ship");
+    const int ring = c.planetAt(star).surfaceCells;   // an orbital slot
+    c.setPopForTest(star, c.popCapAt(star));  // free pop for the Ship UPOP
+    // ORDER a ship into the ring cell. The occupancy view sees the item
+    // (0x38b1b byte1 write == the port's cellItemOccupied); the ACTIVE view
+    // (cellItemAt == the port's items/itemCells set, word2 bit0) does not.
+    // If this CHECK fails the pin below is vacuous — it must PASS for the
+    // assertions after it to mean anything.
+    CHECK(c.orderProject(star, ship, ring));
+    CHECK(c.pendingItemFor(star) == ship);
+    CHECK(c.pendingCellFor(star) == ring);
+    CHECK(c.cellItemOccupied(star, ring) == ship);   // byte1 view: Ship
+    CHECK(c.cellItemAt(star, ring) < 0);             // bit0 view: NOT active
+    // The ui call site passes (occupancy byte, checker, facts, ACTIVE bit).
+    const bool active = c.cellItemAt(star, ring) >= 0;
+    au::ShipPopupFacts facts;   // no ship record exists mid-build, so no facts
+    auto ids = au::popupButtonIds(
+        ship, [&](int item) { return item == 35 && active; }, facts, active);
+    CHECK(ids.size() == 2);
+    CHECK(ids[0] == au::kPbAbandon);   // 0x3d506 (byte1 0x17 != 5)
+    CHECK(ids[1] == au::kPbCancel);    // 0x3d591
+    for (int id : ids) {
+        CHECK(id != au::kPbLeaveOrbit);  // 0x3d49a: branch not entered
+        CHECK(id != au::kPbRefit);       // 0x3d4a5: branch not entered
+        CHECK(id != au::kPbAutomate);    // rule F 0x385a0 vetoes 35 on 0x17
+    }
+    // And the button that IS offered works: Abandon cancels the queue.
+    CHECK(c.abandonCell(star, ring));
+    CHECK(c.pendingItemFor(star) == -1);
+    CHECK(c.pendingCellFor(star) == -1);
+    // CONTROL: the same cell with the ship COMPLETED (ACTIVE) takes the ship
+    // branch and offers Leave Orbit again.
+    c.addItemAtCellForTest(star, ship, ring);
+    const bool active2 = c.cellItemAt(star, ring) >= 0;
+    CHECK(active2);
+    auto ids2 = au::popupButtonIds(ship, [](int) { return false; },
+                                   au::ShipPopupFacts{}, active2);
+    CHECK(ids2.size() == 3);
+    CHECK(ids2[0] == au::kPbLeaveOrbit);
+    CHECK(ids2[1] == au::kPbAbandon);
+    CHECK(ids2[2] == au::kPbCancel);
+}
