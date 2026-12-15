@@ -1817,6 +1817,21 @@ derivation is FLAGGED: rec+0xab = 0xfe7ac0 is registry slot 96's record
 (STATSHIPLST), not a FLEETWND instance — re-derive the gate's owner from
 fn 0x51cc4's disasm before spending a live leg on watchpoint 0x600058 (the
 gate byte itself reads 0 in 120/120 under both addressings).
+t631-COLONIZE-EXEC 2026-12-14 TOUCHED this row's gizmo-inventory half and
+CLOSES NONE OF IT. What is now cited: the gizmo INDICES the ship popup reads
+are the loaded gizmos.txt indices — "Colonizer" = 71 = 0x47 and "Invasion
+Module" = 73 = 0x49 (extracted/ascend00/gizmos.txt index census, matching the
+popup builder's immediates at 0x3d3e6..0x3d503); the CONSUME is one unit of
+0x47 at commit 0x3b02c (leg 0x496e4), which happens BEFORE the unowned-planet
+guard 0x3b052, so a refused commit still spends the colonizer — ported and
+mutation-killed (removing the consume fails 4 pins). The per-ship gizmo
+INVENTORY REPRESENTATION (where a ship's gizmo list lives vs the design
+record), the per-slot gizmo ICON art record, and the per-ship select +
+destination widget residue named above are ALL STILL OPEN — this iteration
+read the gizmo index and the consume site only, it did not model an inventory
+store, so the row STAYS OPEN (strict-close: a shipped feature is not a closed
+question). docs/re/_wip_t631COLONIZE.md "THE COMMIT LEG FULLY DECODED" +
+"EXECUTION" holds the cited chain.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

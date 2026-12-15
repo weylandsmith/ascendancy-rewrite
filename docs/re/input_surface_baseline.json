@@ -1,11 +1,6 @@
 {
-  "dead": 4,
-  "dead_names": [
-    "kPbCreateColony",
-    "kPbInvade",
-    "kPbLeaveOrbit",
-    "kPbRefit"
-  ],
+  "dead": 0,
+  "dead_names": [],
   "unaccounted": 0,
   "unaccounted_names": []
 }

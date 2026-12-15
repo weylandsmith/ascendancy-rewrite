@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-14T21:30
+updated: 2026-12-14T23:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,66 +236,68 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-COLONIZE-EXEC (USER-REPORTED RULES VIOLATION, D46 — the evidence
-phase CLOSED last iteration; every address is banked in
-docs/re/_wip_t631COLONIZE.md sections "SHIP-POPUP BUILDER FULLY DECODED",
-"THE COMMIT LEG FULLY DECODED" and "PORT IMPLEMENTATION PLAN". EXECUTE that
-plan; do NOT re-derive):
-(1) campaign.h: kCidxColonizer=0x47 / kCidxInvasionModule=0x49 (loaded
-    gizmos.txt indices MEASURED 2026-12-14: Colonizer=71, Invasion Module=73
-    — the vendor popup immediates match), shipCarriesInvasionModule
-    (clone of shipCarriesColonizer), and
-    bool createColony(int owner, int fleetIdx, int orbiterIdx, int cell).
-(2) campaign.cpp expansionPhase ORDERED-ARRIVAL loop (~2785): DELETE the
-    auto-claim block (owner_ store + seedColonyBaseColony + "colonised"
-    event). Arrival LANDS ONLY (0x39810 landing law: bind orbitCell to the
-    first FREE ring cell and push the item-23 entry like a built ship;
-    no free slot -> orbitCell -1, no-scatter residue stands). The AI
-    AGGREGATE branch (~2815) KEEPS its claim — vendor chooser 0x4105c,
-    launch-implied; D46 targets the HUMAN trigger only.
-(3) createColony = commit leg 0x3aff0 verbatim order: predicates (record in
-    orbit at star; owner == record owner; planet unowned 0x3b052; colonizer
-    aboard 0x3b01a; cell is a SURFACE, non-rock, empty cell — checker item-5
-    legs rule A legal / rule D rock veto 0x38519 / adjacency skipped 0x385f6
-    / activator occupied-refuse) then RESOLVERS in order: consume ONE 0x47
-    gizmo (0x496e4 leg at 0x3b02c), owner := ship owner (0x3b09c), star
-    visibility bits (0x3b0a3), pop := 2 (0x3b0a6), Colony Base at the
-    CLICKED cell (0x3b0c3 — NO drawCbCell RNG, that picker is the AI arrival
-    path), then the "colonised" event (Colony Report analog 0x3b0d6,
-    help.txt:3032).
-(4) planetwin popupButtonIds: SHIP BRANCH cellItem==0x17 per 0x3d3e6..0x3d503
-    (all predicates measured): 52 Create Colony iff colonizer aboard AND
-    planet unowned; 57 Invade iff invasion module (0x49) aboard AND owned by
-    ANOTHER player; 55 Leave Orbit ALWAYS; 56 Refit iff an ACTIVE Orbital
-    Docks cell (0x3958c(24) + word2&1 + planet owner == local player); then
-    the shared tail 53 (item != 5) + 51. Automate NEVER on a ship cell
-    (checker rule F 0x385a0 refuses ship cells). Pass the facts via a new
-    ShipPopupFacts struct defaulted {} so existing 2-arg test call sites
-    compile unchanged.
-(5) ui.cpp: popup site computes facts (orbitalShipForCell / fleetRowAt /
-    shipCarries* / cellItemAt Orbital Docks); button dispatch: kPbCreateColony
-    = ARM ONLY (0x3d828 parent msg 0x32 p 0xc -> arm 0x3b5cb): set planetPick
-    = 5 (item 5 Colony Base; PLANLIST never offers 5 — planetview.cpp:113
-    already agrees) and remember the ship cell; the pick-tile leg (ui.cpp
-    ~2116 CELL SELECTED) routes item==5 to createColony BEFORE the generic
-    orderProject leg (silent refusal, popup already dismissed).
-    kPbLeaveOrbit AND kPbRefit = the shared 0x3d8b0 twin -> shipLeaveOrbit +
-    dismiss (Refit's designer-open relay UNRECOVERED — name the seam);
-    kPbInvade = named-residue refusal log (0x3d93d confirm dialog, resolution
-    unrecovered).
-(6) TESTS: rewrite test_shiporder_t631 P1/P2/P3 (arrival NEVER claims, even
-    with a colonizer; P3's arrival assertion flips), new createColony pins
-    (claim+CONSUMES the gizmo; second command refuses; no-colonizer refuses;
-    occupied/rock cell refuses; foreign owner refuses; Invasion Module index
-    pin "Invasion Module"==0x49 abort-on-drift idiom), test_popuplaw_tpf2d
-    ship-branch id-set pins. MUTATION-VERIFY the gizmo consume and the
-    arrival-claim removal. CHANGELOG line under a date heading: colonization
-    now requires the Create Colony command.
-(7) scripts/input_surface_audit.py --bump: DEAD affordances 4 -> 0 (all four
-    kPb* are now derived AND emitted). Gate + ledger_audit green, commit.
-Rationale: the user-reported violation outranks the whole queue (D46); the
-derivation cost is already paid — this is pure execution of a fully-cited
-plan, sized ~35 probes.
+NEXT t631-SHIPINPROG (USER-REPORTED, t631 notes Planet-5, three bugs on the
+planet grid for a Ship project that is still under construction). Take it
+BEFORE t631-SHIPBUILD2 because all three sub-bugs already have MEASURED laws
+banked in this repo — this is execution against cited evidence, not new
+derivation, and the shipbuilder surface needs a flow map first (EVIDENCE-ROLE
+LAW names it as the least-mapped surface, where bugs cluster; it is the
+largest row in the batch and will split). DO NOT RE-DERIVE what is already
+cited below.
+(a) WRONG ART — always the Enormous hull. CAUSE IS ALREADY MEASURED: the
+    mid-build paint arm in rewrite/src/ui/planetview.cpp / ui.cpp (~4189)
+    passes the LITERAL 3 as the hull class. The class law is closed at
+    tORBIT-CELL-C (docs/re/_wip_tORBITCELLC.md C1..C5, 21626/21626 records):
+    class == byte3 of u32[rec+0xa7] == BYTE[rec+0xaa], cap table
+    u16[0x6844+2*class] live (5,10,15,25), observed domain {1,2,3}; the AI's
+    records are class 1 in 9811/9811 (builder 0x40358 counts which of
+    BYTE3[ds:0x747d6/0x74d1c/0x750a0] carry bit BYTE[type+0], 0x40388..0x403c3,
+    refuses 0 at 0x403cb and >=4 at 0x403e4). The tORBIT-CELL-C note left the
+    mid-build arm unchanged on the reasoning "the port's AI never queues item
+    23" — that reasoning is now STALE for the human too: the human's own kind-1
+    (under-construction) records are class 3 in only 534/554, so 20/554 human
+    mid-build ships were already wrong, and t631-COLONIZE-EXEC made human ship
+    orders normal. FIX: the mid-build arm must read the ORDER's design hull
+    class, not the constant. Pin the art record per class the way
+    test_fleetrowart_tfleetrow1.cpp pins the fleet row (kFleetArtRecord law,
+    anchor 73 / dy 45, per-record signed bbox L/T).
+(b) WRONG LOCATION on the planet screen. The law is closed at tORBIT-CELL-B
+    (docs/re/_wip_tORBITCELL.md F6/F6b/F7): the vendor writes the ring slot's
+    ITEM BYTE (byte1, occupancy) at ORDER TIME 0x38b1b (item 35 excluded
+    0x38b16) while the ACTIVE bit (word2 bit0) is set only at completion
+    0x3917a, and completion HONOURS THE ORDERED ring cell (0x3913d/0x3917a —
+    the picker is the cell-less fallback only). The port already stores the
+    ordered cell for a pending ship (queued_ship_occupies..._torbitcellb pin),
+    so the bug is in the PAINT arm reading the wrong cell for a kind-1
+    (pending) entry, not in the model. Find the arm that positions the
+    in-progress ship sprite and make it read the pending pair's cell.
+(c) THE SHIP PROJECT IN PROGRESS CANNOT BE CANCELLED. The vendor's cancel is
+    abandonCell's mid-build leg: 0x389be (byte1), inactive leg 0x38a05/0x38a13,
+    MPOP gate 0x389f2 bit0-only — the port ALREADY cancels a mid-build cell
+    there (tORBIT-CELL-B, "abandon queue-cancel test re-staged"). So this is an
+    AFFORDANCE gap, not a model gap. MEASURED PORT STATE (this iteration,
+    ui.cpp ~2012): button 51 Cancel has NO named dispatch arm at all — it falls
+    into the else branch that only clears the cell selection
+    ("ui planet popup cancel"), and 53 Abandon has its own arm at ui.cpp:1903.
+    So the open question is narrow: WHICH vendor button message on a kind-1
+    (pending, byte1 set / word2 bit0 clear) cell reaches 0x389be — read the
+    popup dispatch 0x3d8xx arms for the pending-cell case (the ship-cell branch
+    0x3d3e6..0x3d503 and the shared tail 53/51 are already ported, so the
+    dispatch table is mapped; only the pending-cell effect arm is unread).
+    EVIDENCE-ROLE LAW: a cancel RESOLVER with no cited TRIGGER is BLOCKED, not
+    shippable; if the trigger cannot be cited, ship (a) and (b) and write
+    "TRIGGER: UNKNOWN" for (c) in docs/re/_wip_t631SHIPINPROG.md. Do NOT wire
+    51 Cancel to abandonCell on inference — 51 is also the plain
+    dismiss-selection button on ordinary cells, so wiring it blind would make
+    every Cancel click destroy a project.
+GOTCHA from this iteration: the ship-cell popup branch now exists
+(planetwin.cpp cellItem==0x17), so a cancel affordance may already be reachable
+in the popup while its effect leg is a named no-op — read the effect legs
+before hunting for a new input surface.
+Rationale: cheapest of the remaining user-reported rows (all three laws are
+already cited above), it is the same planet-grid ship surface this iteration
+just touched, and it does not require the shipbuilder flow map. Sized ~30
+probes.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -449,10 +451,6 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 every older task in docs/LANDED-ARCHIVE.md.
 
 
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
@@ -463,55 +461,74 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+LANDED t631-COLONIZE-EXEC 2026-12-14 (COLONIZATION IS NOW A PLAYER COMMAND,
+NOT AN ARRIVAL SIDE EFFECT — the D46 violation from commit d665f08f is closed
+and the ship-cell popup exists). Full evidence:
+docs/re/_wip_t631COLONIZE.md sections "THE COMMIT LEG FULLY DECODED", "PORT
+IMPLEMENTATION PLAN", "EXECUTION", "MUTATION TESTING".
+WHAT SHIPPED (rewrite/src, suite 951/0):
+- Arrival LANDS ONLY. The human arrival auto-claim block (owner_ store +
+  seedColonyBaseColony + "colonised" event) is DELETED from the ordered-arrival
+  loop; arrival now binds orbitCell to the first FREE ring cell (0x39810
+  landing law) and pushes the item-23 entry, claiming nothing. The AI AGGREGATE
+  branch keeps its claim (chooser 0x4105c = launch-implied; D46 targets the
+  human trigger only).
+- createColony() = commit leg 0x3aff0 in the vendor's ORDER: colonizer lookup
+  0x3b01a, consume ONE 0x47 gizmo 0x3b02c (leg 0x496e4) BEFORE the unowned
+  guard 0x3b052 (so a refused commit still spends the colonizer — vendor order
+  kept deliberately), owner store 0x3b09c, star visibility 0x3b0a3, pop := 2
+  0x3b0a6, Colony Base at the CLICKED cell 0x3b0c3 (no drawCbCell RNG — that
+  picker belongs to the AI arrival path), "colonised" event 0x3b0d6.
+  Gizmo indices MEASURED from extracted/ascend00/gizmos.txt: Colonizer = 71 =
+  0x47, Invasion Module = 73 = 0x49.
+- SHIP-CELL POPUP BUILDER ported (planetwin.cpp cellItem == 0x17, vendor
+  0x3d3e6..0x3d503) via a new ShipPopupFacts struct: 52 Create Colony iff
+  colonizer aboard AND planet unowned; 57 Invade iff invasion module aboard
+  AND owned by ANOTHER player; 55 Leave Orbit always; 56 Refit iff an ACTIVE
+  Orbital Docks cell; shared tail 53 + 51; Automate NEVER on a ship cell
+  (checker rule F 0x385a0).
+- TRIGGER wired: Create Colony ARMS (planetPick = item 5, the vendor's arm-not-
+  commit shape 0x3d828 -> 0x3b5cb) and the pick-tile leg routes item 5 to
+  createColony BEFORE the generic orderProject leg. Leave Orbit + Refit share
+  the 0x3d8b0 twin. Invade is an honest named-residue no-op (confirm-dialog
+  resolution 0x3d93d unrecovered; NOT silently mapped onto the aggregate
+  invasion chooser).
+- input_surface_audit --bumped: DEAD AFFORDANCES 4 -> 0 (all four kPb* now
+  derived AND emitted). UNACCOUNTED window records still 0.
+THE DEFECT THE MUTATIONS EXPOSED (not in the plan, fixed): the aggregate claim
+loop claimed for ANY unordered record in fleet_ including a HUMAN one, then
+erased it. Nothing could previously put a human ship in fleet_ unordered (the
+launch loop skips kPlayer at campaign.cpp:3017 and shipLeaveOrbit was only
+reachable via issueShipOrder, which re-stamps orderTarget). The NEW Leave Orbit
+button calls shipLeaveOrbit directly — so pressing it would have handed the
+player a free COLONY at the star it orbited AND deleted the ship: the D46 bug
+returning through a second door. Fixed with the HOLD law (FUN_00040178
+0x401ae cmp owner,player / 0x401b0 jne chooser 0x402c4 / 0x401c4-0x401c8
+order := 0 HOLD; autoplay flag ds:0x10ba4 == 0 in 317/317 saves) applied to
+BOTH the claim and the erase.
+STALE PIN CORRECTED: player_arrival_claim_still_works_t631
+(test_freeplanet_t631.cpp P3) asserted "a player ship fed to fleet_ still
+claims" — the SAME misreading as d665f08f, written in the t631-FREEPLANET
+iteration and the reason mutation M2 initially survived. Now
+player_ship_holds_and_never_claims_t631, pinning HOLD plus the AI's unchanged
+aggregate claim.
+MUTATION VERIFICATION, 5/5 killed by named tests, tree restored after each:
+M1 gizmo consume removed -> 4 failures; M2 arrival auto-claim restored -> 3;
+M3 HOLD guard removed -> player_ship_holds_and_never_claims_t631; M4 HOLD-ship
+erase guard removed -> same test's fleet().size() pin; M5 Create Colony offered
+unconditionally -> 14 failures.
+LESSON (general, keep): mutation-testing the NEW laws re-tested an OLD
+assumption in a neighbouring file and found a second route to the same bug
+class. When a new affordance makes a previously-UNREACHABLE state reachable,
+grep every consumer of that state for behaviour the old reachability was
+silently protecting.
+NOT CLOSED (strict-close): OQ-019 stays OPEN — this iteration cited the gizmo
+INDEX (0x47/0x49) and the CONSUME site (0x3b02c) only; the per-ship gizmo
+INVENTORY representation, the per-slot gizmo icon record, and the per-ship
+select/destination widget residue are all untouched. Named seams left open in
+this feature: the Invade confirm resolution 0x3d93d, Refit's designer-open
+relay, and the +0x67 day stamp at 0x3b0b3 (Surface-Mega-Shield chain
+unmodelled). Suite 951/0, gate green.
 
 LANDED t631-COLONIZE-EVIDENCE 2026-12-14 (THE HUMAN COLONIZE CHAIN IS FULLY
 MAPPED — the Create-Colony TRIGGER->PREDICATE->RESOLVER chain is now cited
@@ -856,43 +873,3 @@ are absent at the default build type: pre-existing, not introduced by the
 export. CHANGELOG.md shipped current through 2026-12-13. NOTE: commits after
 this block (incl. tROSTERREADOUT) are again unpushed; next push is a
 fast-forward of 16f5fda.
-
-LANDED tFLEETROW-BITE 2026-12-13 (THE VENDOR'S PER-ROW FLEET CLIP BAND IS
-CLOSED BY CODE READING — THE LAST RIG-ONLY WITNESS IS NO LONGER OWED).
-ASSIGNMENT was to capture the vendor fleet-row y-clip BITE (species 3/9/16/18/
-20 art in vendor row >= 1) on a scratch rig session. PREMISE DEFECT FOUND
-BEFORE SPENDING THE RUN (docs/re/_wip_tFLEETROW2.md F12): the named driver
-scripts/tFLEETROW2_fleet_witness.py drives THE PORT (rewrite/build/
-ascendancy --ui --species N), not dosbox-x — running it as species 3 would
-re-measure the port's row-1 clip (already measured F10), never the vendor's.
-ROUTE CHANGE: GOAL.txt accepts a cited Ghidra address as closure evidence, so
-the vendor's per-row clip ARITHMETIC was read from the code that writes it.
-MEASURED (ascend_restored.bin, Ghidra; FUN_00050d10 + FUN_00032a00 created
-this session): the fleet widget writes its OWN row pitch 106 at widget+0x8c9
-(0x51d72 mov word [widget+0x8c9],0x6a) and registers the t434b-live-witnessed
-row-art blit 0x50d10 as its row callback (0x51d86 -> FUN_00033458, sole writer
-of slot +0x8fa); the generic list row-loop FUN_00032a00 builds the blit clip
-rect ON THE STACK per row (0x32a1b pixptr=[w+4], 0x32a0b x0=[w+8]+1=8,
-0x32a13 y0=[w+0xc]+1=47, 0x32a21 x1=[w+0x10]-1=603), clamps y1 to
-widget bottom-1 (0x32a6e), passes it via EAX=ESP at 0x32a9a/CALL [ESI+0x8fa]
-0x32a9c, and AFTER each row advances y0 = y1+1 (0x32aa2) i.e. y0 += pitch.
-THE BANKED t434b LIVE DUMP MEM_ARTSSHIPS#1_002E8974.BIN [0x28a4f8,8,47,603,
-152,625] IS ROW 0 OF EXACTLY THIS STACK FRAME (0x2e8974-base 0x1bf4d8 =
-0x12949c > payload size — never file-backed; that is why F1 read it as a
-constant). LAW (vendor, cited): row i art clip = x [8,603] y [47+106i,
-min(152+106i, widgetBottom-1)] INCLUSIVE; the band top DOES cut art on rows
->= 1, so the assignment's falsifier ("vendor row-1 top lands at the art top")
-resolves the OTHER WAY: the port's fleetRowArtClip (fleetlist.h:237) IS the
-vendor law — NO PORT CHANGE. Dynamic-pitch escape shut: widget+0x8f6 has one
-writer in the payload, a store of ZERO (0x32620); its setter FUN_00033460 has
-ZERO call sites — the pitch is always the static word. NAMED NON-DEFECT: the
-vendor's last-row bottom clamp never bites in a 4-row page (max y1 470 < 471 =
-STATSHIPLST Y1 472-1, windows.txt 1740-1747). LEDGER: the OQ-PLNSCR R1b
-residue "vendor y-clip BITE unwitnessed, needs an R1 dosbox capture" is
-CLOSED AT MEASUREMENT; the rig capture is DROPPED (a pixel witness would only
-re-measure one species' outcome of a law now pinned by cited addresses).
-SESSION NOTES: t85g_sitting re-run first (assignment rule) — latest trusted
-turn 1086, no new sitting (the live-timeline growth is the production watcher
-stream, not a sitting); push token re-checked 401 (D45 stands); the queue's
-next task tROSTERREADOUT is the only row needing neither ruling nor capture.
-NEXT: tROSTERREADOUT (or the push if the token lives).

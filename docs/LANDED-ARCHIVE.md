@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-13 (tROSTERREADOUT): moved 2 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -132,6 +133,47 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tFLEETROW-BITE 2026-12-13 (THE VENDOR'S PER-ROW FLEET CLIP BAND IS
+CLOSED BY CODE READING — THE LAST RIG-ONLY WITNESS IS NO LONGER OWED).
+ASSIGNMENT was to capture the vendor fleet-row y-clip BITE (species 3/9/16/18/
+20 art in vendor row >= 1) on a scratch rig session. PREMISE DEFECT FOUND
+BEFORE SPENDING THE RUN (docs/re/_wip_tFLEETROW2.md F12): the named driver
+scripts/tFLEETROW2_fleet_witness.py drives THE PORT (rewrite/build/
+ascendancy --ui --species N), not dosbox-x — running it as species 3 would
+re-measure the port's row-1 clip (already measured F10), never the vendor's.
+ROUTE CHANGE: GOAL.txt accepts a cited Ghidra address as closure evidence, so
+the vendor's per-row clip ARITHMETIC was read from the code that writes it.
+MEASURED (ascend_restored.bin, Ghidra; FUN_00050d10 + FUN_00032a00 created
+this session): the fleet widget writes its OWN row pitch 106 at widget+0x8c9
+(0x51d72 mov word [widget+0x8c9],0x6a) and registers the t434b-live-witnessed
+row-art blit 0x50d10 as its row callback (0x51d86 -> FUN_00033458, sole writer
+of slot +0x8fa); the generic list row-loop FUN_00032a00 builds the blit clip
+rect ON THE STACK per row (0x32a1b pixptr=[w+4], 0x32a0b x0=[w+8]+1=8,
+0x32a13 y0=[w+0xc]+1=47, 0x32a21 x1=[w+0x10]-1=603), clamps y1 to
+widget bottom-1 (0x32a6e), passes it via EAX=ESP at 0x32a9a/CALL [ESI+0x8fa]
+0x32a9c, and AFTER each row advances y0 = y1+1 (0x32aa2) i.e. y0 += pitch.
+THE BANKED t434b LIVE DUMP MEM_ARTSSHIPS#1_002E8974.BIN [0x28a4f8,8,47,603,
+152,625] IS ROW 0 OF EXACTLY THIS STACK FRAME (0x2e8974-base 0x1bf4d8 =
+0x12949c > payload size — never file-backed; that is why F1 read it as a
+constant). LAW (vendor, cited): row i art clip = x [8,603] y [47+106i,
+min(152+106i, widgetBottom-1)] INCLUSIVE; the band top DOES cut art on rows
+>= 1, so the assignment's falsifier ("vendor row-1 top lands at the art top")
+resolves the OTHER WAY: the port's fleetRowArtClip (fleetlist.h:237) IS the
+vendor law — NO PORT CHANGE. Dynamic-pitch escape shut: widget+0x8f6 has one
+writer in the payload, a store of ZERO (0x32620); its setter FUN_00033460 has
+ZERO call sites — the pitch is always the static word. NAMED NON-DEFECT: the
+vendor's last-row bottom clamp never bites in a 4-row page (max y1 470 < 471 =
+STATSHIPLST Y1 472-1, windows.txt 1740-1747). LEDGER: the OQ-PLNSCR R1b
+residue "vendor y-clip BITE unwitnessed, needs an R1 dosbox capture" is
+CLOSED AT MEASUREMENT; the rig capture is DROPPED (a pixel witness would only
+re-measure one species' outcome of a law now pinned by cited addresses).
+SESSION NOTES: t85g_sitting re-run first (assignment rule) — latest trusted
+turn 1086, no new sitting (the live-timeline growth is the production watcher
+stream, not a sitting); push token re-checked 401 (D45 stands); the queue's
+next task tROSTERREADOUT is the only row needing neither ruling nor capture.
+NEXT: tROSTERREADOUT (or the push if the token lives).
 
 LANDED tPUSH6 2026-12-13 (THE PUBLIC PUSH IS STAGED AND GATE-GREEN; THE
 GITHUB TOKEN IS DEAD — D45). THE USER ASKED FOR THE PUSH (2026-12-13).

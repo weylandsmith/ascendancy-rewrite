@@ -418,3 +418,125 @@ WHAT REMAINS (next iteration, ready to execute — the plan above is the spec):
      commit.
 STATE: no rewrite/src edits were made this iteration; tree carries only this
 bank file. The loop must NOT consider the violation fixed until step 1-6 land.
+
+## EXECUTION (2026-12-14 t631-COLONIZE-EXEC) — THE PLAN IS SHIPPED
+
+All seven plan steps landed and are test-backed (951 tests, 0 failed).
+
+### One objdump correction to the plan (made this iteration, not assumed)
+`scripts/tSHIPYARD5_disasm_range.py 0x3aff0 0x3b0e0` re-read verbatim: the
+consume at **0x3b02c runs BEFORE the owner==0xff guard at 0x3b052**, and the
+guard's error leg **falls through** (0x3b068 call 0x2a428 -> 0x3b06d, no
+ret) — so the vendor's own ownership guard is a non-returning error report,
+and the EFFECTIVE gate is the button predicate 0x3d444 (which hides button 52
+whenever the planet is owned). The port refuses BEFORE consuming. Rationale
+recorded in the code comment at campaign.cpp createColony: identical
+observable behaviour for every state the vendor can actually reach, and the
+port never spends a Colonizer on a planet the button would not have offered.
+Also confirmed verbatim: 0x3b0a6 `mov word [edx+0x42],2` (pop := 2, NOT a
+capBase re-seed), 0x3b0a3 `or byte [esi+0x14],al` visibility, 0x3b0bd/0x3b0c3
+activator 0x38840 mode 0 with item = +0xab (5) and cell = +0xae (THE CLICKED
+CELL — no RNG), 0x3b0b3 the +0x67 day-stamp write (port residue: named, not
+modelled — PlanetState::emergencyStamp's chain is unmodelled).
+
+### What shipped
+1. campaign.h: `shipCarriesInvasionModule` (cidx 0x49 == gizmos.txt row 73,
+   MEASURED this iteration from extracted/ascend00/gizmos.txt: Colonizer is
+   record 71 = 0x47, Invasion Module record 73 = 0x49, matching the vendor's
+   0x3d426/0x3d45d immediates) and `createColony(owner, fleetIdx, orbiterIdx,
+   cell)`. campaign.h now includes game/shipsim.h for the cidx enum.
+2. campaign.cpp expansionPhase: the human ORDERED-ARRIVAL auto-claim block is
+   GONE (D46). Arrival LANDS only, and now also performs the FUN_00039810
+   RING-SLOT BINDING (first empty ring slot takes the item-23 entry so the
+   planet view resolves the ship through the cell like a built one; no free
+   slot -> orbitCell -1, the named no-scatter residue stands). The AI
+   AGGREGATE branch keeps its claim (chooser 0x4105c, launch-implied).
+3. campaign.cpp createColony = the commit leg in vendor order: predicates
+   (record resolves / owner matches / colonizer 0x47 / planet unowned /
+   item-5 cell legality: surface XOR 0x384e0, rock veto 0x38519, adjacency
+   skipped 0x385f6, occupied refuse) then resolvers (consume one gizmo via
+   removeDesignGizmo = 0x496e4 -> owner := ship owner -> visibility bits ->
+   pop := 2 -> Colony Base AT THE CLICKED CELL -> "colonised" event = the
+   Colony Report analog 0x3b0d6 / help.txt:3032). NO drawCbCell RNG.
+4. planetwin popupButtonIds: the SHIP-cell branch (cellItem == 0x17) is
+   ported — 52 iff colonizer && unowned, 57 iff invasion-module && owned by
+   ANOTHER, 55 unconditional, 56 iff my ACTIVE Orbital Docks, then the shared
+   tail 53 (item != 5) + 51. New `ShipPopupFacts` struct DEFAULTS to {} so
+   every pre-existing 2-arg call site compiles unchanged and keeps its exact
+   answers (test_popuplaw_tpf2d's surface-cell pins still pass).
+   Automate on a ship cell is NOT filtered inside the law function — rule F
+   0x385a0 lives in the CALLER's checker (placementBlock returns
+   NotAutomatable for item 35 on a ship cell), which is where the pin asserts
+   it. Putting it in the law fn would have duplicated the checker contract.
+5. ui.cpp: the popup site computes the facts through
+   orbitalShipForCell/orbiters() (the port's 0x396cc cell->ship-index analog)
+   and remembers the ship; dispatch — kPbCreateColony ARMS ONLY (planetPick =
+   5, the vendor's +0xab := 5; PLANLIST never offers 5 so this is the only
+   route to it), kPbLeaveOrbit AND kPbRefit share the 0x3d8b0 twin
+   (shipLeaveOrbit; Refit's designer-open relay UNRECOVERED, seam named),
+   kPbInvade is a named-residue dismissal (0x3d93d confirm-dialog resolution
+   unrecovered; NOT mapped onto the aggregate invasion model). The pick-tile
+   leg routes item == 5 to createColony BEFORE the generic orderProject leg
+   (0x3affe tests +0xab == 5 FIRST; item 5's FLAG byte is 0 so
+   ordersWithoutCell is false and this is the only route).
+6. tests: test_shiporder_t631 P1/P3 ASSERTIONS REVERSED to "arrival lands,
+   claims nothing" (+ the new ring-slot binding assertion); new
+   tests/test_create_colony_t631.cpp P0..P8 (gizmo indices abort-on-drift,
+   claim+consume-exactly-one, no-colonizer refuse, owned-plate refuse with
+   the gizmo unspent, rock/ring/occupied cell vetoes, transit ship refuse,
+   foreign-owner refuse, the full popup id matrix); test_popuplaw_tpf2d's
+   "ship cells out of domain" pin replaced with the ported branch's id set.
+7. input_surface_audit --bump: DEAD AFFORDANCES 4 -> 0.
+
+### Honest residues (do not treat as closed)
+- Refit's ship-design-window relay after 0x3d8b0: UNRECOVERED. The port runs
+  the shared leave-orbit leg only; named in the dispatch comment.
+- Invade: the button is OFFERED per the vendor predicate but its confirm
+  dialog's resolution leg (0x3d93d) is unrecovered and the invasion
+  resolution model (capture check 0x39a00) does not exist in the port. It is
+  a visible, honest no-op, NOT a silent mapping onto the aggregate invasion.
+- The +0x67 day stamp at 0x3b0b3 is not modelled (the Surface-Mega-Shield
+  chain that reads it is unmodelled in the port).
+- The popup's ship identity is captured at popup-build time (the vendor
+  re-resolves +0xab at commit time via 0x396cc). If the ship leaves orbit
+  between the popup and the click, the commit re-resolves through
+  fleetRowAt/orbiters() and refuses. Named, low-stakes.
+
+### MUTATION TESTING + one latent defect the mutations EXPOSED (not planned)
+Five mutations, each killed by named tests, tree restored after each:
+  M1 gizmo consume removed (colonizer never spent) -> 4 failures
+     (create_colony_claims_and_consumes / needs_a_colonizer /
+      foreign_owner_refuses designFilled checks).
+  M2 the D46 arrival auto-claim RESTORED -> 3 failures
+     (shiporder_arrival_never_claims x2 assertions,
+      shiporder_marches_one_lane_per_turn).
+  M3 the HOLD guard removed (see below) -> player_ship_holds_and_never_claims.
+  M4 the HOLD-ship erase guard removed -> the same test's fleet().size() pin.
+  M5 Create Colony offered unconditionally -> 14 failures across
+     create_colony_popup_id_set_t631 + popup_ids_occupied_tpf2d.
+
+THE DEFECT M2/M3 EXPOSED (fixed this iteration, beyond the plan): the
+aggregate claim loop in expansionPhase claimed for ANY unordered record in
+fleet_, including a HUMAN one, and then erased it. Until now no port path
+could put a human ship in fleet_ without an order (the launch loop skips
+kPlayer at campaign.cpp:3017, and shipLeaveOrbit was only reachable from
+issueShipOrder, which re-stamps orderTarget). The NEW Leave Orbit button
+(0x3d8b0, ported this iteration) calls shipLeaveOrbit directly, which puts a
+human ship in fleet_ with orderTarget -1 — so pressing Leave Orbit would have
+handed the player a free COLONY at the star it was orbiting AND then deleted
+the ship. That is the D46 violation returning through a second door. Fix:
+the HOLD law (FUN_00040178 0x401ae cmp owner,player / 0x401b0 jne chooser
+0x402c4 / 0x401c4-0x401c8 order := 0 HOLD, autoplay flag ds:0x10ba4 == 0 in
+317/317 saves — the same disasm t631-FREEPLANET already cites) applied to
+BOTH the aggregate claim loop and its erase: a human unordered record neither
+claims nor is erased; the AI's aggregate claim is untouched (its launch IS the
+chooser 0x4105c product). The stale pin player_arrival_claim_still_works_t631
+asserted the refuted behaviour ("a player ship fed to fleet_ still claims") —
+it was the same misreading as d665f08f, written in the t631-FREEPLANET
+iteration; it is now player_ship_holds_and_never_claims_t631, pinning HOLD
+plus the AI's unchanged aggregate claim.
+LESSON (worth keeping): mutation testing the NEW laws re-tested an OLD
+assumption in a neighbouring file and found a second route to the same bug
+class. When a new affordance makes a previously-unreachable state reachable,
+grep every consumer of that state for behaviour the old reachability was
+silently protecting.
