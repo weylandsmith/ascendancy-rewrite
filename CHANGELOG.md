@@ -5,6 +5,16 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-14
+- Colonizing a planet is now a command you give, not something that happens to
+  you. A colonizer-carrying ship that arrives at an unowned star just goes into
+  orbit; click the ship in orbit and choose "Create Colony", then click the
+  surface square the colony goes on. The colonizer is spent whether or not the
+  colony is allowed, exactly as the original does it.
+- Ships in orbit now have their own popup: Create Colony, Leave Orbit, Refit
+  (only over your own planet with Orbital Docks) and Invade, each offered only
+  when it can actually be used.
+- A ship you order out of orbit now holds where it is instead of silently
+  claiming the star beneath it and vanishing from the map.
 - The "construction complete" popup now shows art and the full message: the
   completed project's icon on the left, your planet's sphere on the right, and
   the second line "[planet] has N free population for additional projects."

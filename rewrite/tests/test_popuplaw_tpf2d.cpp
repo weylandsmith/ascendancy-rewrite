@@ -77,9 +77,18 @@ TEST(popup_ids_occupied_tpf2d) {
     CHECK(cb.size() == 1 && cb[0] == au::kPbCancel);  // Colony Base: no 53
     auto noAuto = au::popupButtonIds(7, [](int) { return false; });
     CHECK(noAuto.size() == 2 && noAuto[0] == au::kPbAbandon);
-    // Ship cells (cl == 0x17) are OUT OF DOMAIN: only the always-51 leg.
+    // t631-COLONIZE-EXEC: Ship cells (cl == 0x17) are NO LONGER out of
+    // domain — the builder branch 0x3d3e6..0x3d503 is ported. With DEFAULT
+    // (all-false) facts the branch still reaches the shared tail, so the
+    // always-51 leg holds plus the branch's unconditional 55 and the tail's
+    // 53/58 legs. The full fact matrix is pinned in
+    // tests/test_create_colony_t631.cpp (P8).
     auto ship = au::popupButtonIds(0x17, [](int) { return true; });
-    CHECK(ship.size() == 1 && ship[0] == au::kPbCancel);
+    CHECK(ship.size() == 4);
+    CHECK(ship[0] == au::kPbLeaveOrbit);   // 0x3d49a unconditional
+    CHECK(ship[1] == au::kPbAbandon);      // 0x3d506 tail: item != 5
+    CHECK(ship[2] == au::kPbAutomate);     // 0x3d51d checker(35) leg
+    CHECK(ship[3] == au::kPbCancel);
 }
 
 // 3. consumer spread law: exact vendor arithmetic (D3), refcap centres (D5).

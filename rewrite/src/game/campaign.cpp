@@ -2523,6 +2523,107 @@ bool Campaign::abandonCell(int star, int cell) {
     return true;  // 0x38a23: ebp := -1 -> return -1 (SUCCESS) after recalc
 }
 
+// t631-COLONIZE-EXEC — THE HUMAN COLONIZE COMMIT LEG (D46).
+// Full TRIGGER->PREDICATE->RESOLVER chain with roles: docs/re/
+// _wip_t631COLONIZE.md "THE COMMIT LEG FULLY DECODED". objdump-verified
+// order in the planet-window click handler 0x3aa0a msg-4 leg:
+//   0x3affe  PREDICATE window+0xab == 5 (the armed Create-Colony mode; the
+//            ARM is button 52's parent msg 0x32 param 0xc -> 0x3b5cb)
+//   0x3b00e  RESOLVER-fetch ship = 0x396cc(planet, popup+0xab ship cell)
+//   0x3b01a  PREDICATE colonizer gizmo slot 0x49768(ship, 0x47)
+//   0x3b02c  RESOLVER consume 0x496e4(ship, slot)  <-- SPENT FIRST
+//   0x3b052  PREDICATE planet owner == 0xff; owned -> error string 0x1ea2
+//            via 0x2a428 and the handler FALLS THROUGH (0x3b068 -> 0x3b06d,
+//            no return), so the vendor's own guard is a non-returning error
+//            report and the EFFECTIVE gate is the button predicate 0x3d444
+//            (which hides 52 whenever the planet is owned). The port REFUSES
+//            outright: identical observable behaviour for every state the
+//            vendor can actually reach, and it never spends a gizmo on a
+//            planet the button would not have offered.
+//   0x3b091  RESOLVER planet.owner := [ship+0x56] (the ship's owner)
+//   0x3b0a3  star visibility byte |= 1<<owner (the t192 claim-visibility
+//            pair extends it to both star mask bytes, as the arrival path does)
+//   0x3b0a6  RESOLVER pop := 2 (income-law.md S6e)
+//   0x3b0b3  day stamp [planet+0x67] := ds:0x12e10 (the Surface-Mega-Shield
+//            chain's stamp field, income-law.md S14 — the port's analog is
+//            PlanetState::emergencyStamp; NOT modelled here, named residue)
+//   0x3b0bd  RESOLVER activator 0x38840 mode 0 with item = +0xab (5 = Colony
+//            Base) and cell = +0xae WORD = THE CELL THE PLAYER CLICKED.
+//            NO RNG: the picker 0x38818 belongs to the AI arrival chooser
+//            0x41d7b, not to this leg.
+//   0x3b0d6  PRESENTATION the Colony Report notice (string 0x1c -> help.txt
+//            :3032) — the port's "colonised" event line.
+bool Campaign::createColony(int owner, int fleetIdx, int orbiterIdx,
+                            int cell) {
+    // PREDICATE 0x3b00e: the commit operates on THE POPUP'S SHIP, addressed
+    // by the caller's fleetRows() key. Only an ORBITING ship has a popup cell
+    // (the builder 0x3d3e6 is the cell-byte-0x17 branch), so a transit record
+    // is not a legal subject here.
+    const ShipInTransit* probe = fleetRowAt(fleetIdx, orbiterIdx);
+    if (!probe) return false;
+    if (probe->orbitStar < 0) return false;  // no orbit cell -> no popup
+    if (probe->owner != owner) return false;  // the popup belongs to the owner
+    const int star = probe->orbitStar;
+    if (star < 0 || star >= int(planets_.size())) return false;
+    // PREDICATE 0x3b01a: a Colonizer gizmo (cidx 0x47) must be aboard.
+    if (!shipCarriesColonizer(*probe)) return false;
+    // PREDICATE 0x3b052: the planet must be UNOWNED (the port's owner_ uses
+    // -1 where the vendor stores 0xff).
+    if (owner_[star] >= 0) return false;
+    // PREDICATE: the CLICKED CELL must admit item 5 (Colony Base). The
+    // checker 0x3830c legs for item 5 (docs/re/income-law.md T42 +
+    // planetview.cpp placementBlock): rule A 0x38446 grants via item flags
+    // bit0; the item<31 XOR 0x384e0/0x38515 requires a SURFACE cell (item 5
+    // is a surface row, kSurfaceItemCount > 5); rule D 0x38519 vetoes ROCK;
+    // adjacency is SKIPPED for item 5 at 0x385f6. The activator additionally
+    // refuses an OCCUPIED cell (0x38840 mode 0 will not overwrite a slot).
+    const PlanetState& psCheck = planets_[size_t(star)];
+    if (cell < 0 || cell >= psCheck.surfaceCells) return false;
+    if (cell < int(psCheck.cellClasses.size()) &&
+        (psCheck.cellClasses[size_t(cell)] & 8))
+        return false;  // 0x38519 rule D: rock vetoes Colony Base (FLAG byte 0)
+    for (int c : psCheck.itemCells)
+        if (c == cell) return false;  // activator occupied-refuse
+    // ---- RESOLVERS, in the vendor's order (0x3b02c first) ----
+    // 0x3b02c CONSUME ONE colonizer (0x496e4 = the gizmo REMOVE fn ported as
+    // removeDesignGizmo: clear the slot, --filled). The subject is THE ONE
+    // SHIP the popup named (0x396cc resolves the popup's cell to a single
+    // record), so the consume runs on that record's index, not on "any ship
+    // at the star". Refusals above mutated nothing.
+    bool consumed = false;
+    if (orbiterIdx >= 0 && orbiterIdx < int(orbiters_.size())) {
+        for (int slot = 0; slot < 25 && !consumed; ++slot) {
+            if (int(orbiters_[size_t(orbiterIdx)].designSlots[size_t(slot)]) ==
+                int(kCidxColonizer))
+                consumed = removeDesignGizmo(size_t(orbiterIdx), slot);  // 0x496e4
+        }
+    }
+    if (!consumed) return false;
+    // 0x3b09c owner := the SHIP's owner byte.
+    owner_[star] = owner;
+    // 0x3b0a3 star visibility bits (both mask bytes, t192/t284 pair).
+    starLaneVis_[star] |= static_cast<char>(viewerMaskFor(owner));
+    starSelVis_[star] |= static_cast<char>(viewerMaskFor(owner));
+    // 0x3b0a6 pop := 2 (income-law.md S6e; NOT capBase — the vendor does not
+    // re-seed +0x55 here, so the t41 seedColonyBaseColony RNG path is the AI
+    // ARRIVAL path's shape, not this one).
+    PlanetState& ps = planets_[size_t(star)];
+    ps.pop = 2;
+    // 0x3b0bd activator mode 0: Colony Base at THE CLICKED CELL (no RNG).
+    const int cb = itemId("Colony Base");
+    if (cb >= 0) {
+        ps.items.push_back(cb);
+        ps.itemCells.push_back(cell);
+    }
+    // 0x3b0d6 the Colony Report notice (help.txt:3032) — the port's event
+    // line, same shape the aggregate arrival path emits.
+    events_.push_back({turn_,
+                       "owner " + std::to_string(owner) + " colonised " +
+                           galaxy_.stars[star].name,
+                       star});
+    return true;
+}
+
 bool Campaign::shipLeaveOrbit(size_t idx) {
     // LEAVE-ORBIT LAW (0x49d30 fn 0x49db9..0x49de5 + FUN_000220a8
     // 0x22112..0x22130, docs/re/_wip_tSHIPORBIT.md W1.3): kind byte +0x58
@@ -2706,15 +2807,12 @@ void Campaign::shipOrderMarchPhase() {
     // until the ship arrives", ships.md S16/S17). Arrival resolves in the
     // SAME pass the final hop lands (the move-completion hook FUN_00049880
     // fires when walk == d, ships.md T1):
-    //   UNOWNED + the ship carries a COLONIZER (design slot holds cidx 0x47;
-    //     the transport predicate — recalc 0x49b9b sets targetSlot +0x28 :=
-    //     -1 exactly for colonizer-carriers, and the colonise-target chooser
-    //     0x4105c is fed that carrier at 0x40228; the claim itself is the
-    //     transport-arrival branch 0x41cf9: pop := 2 0x41d5e, owner store
-    //     0x41d64, CB picker 0x41d7b — the same trio the aggregate claim
-    //     below applies) -> CLAIM, then LAND (kind 3, orbitStar set, the
-    //     landing law FUN_00039810: ring slot item-23, port analog = the
-    //     orbiters_ vector with orbitCell -1 = no build slot consumed).
+    //   UNOWNED + the ship carries a COLONIZER -> LANDS ONLY (t631-
+    //     COLONIZE-EXEC, D46). The 0x41cf9 transport trio (pop := 2 0x41d5e,
+    //     owner store 0x41d64, CB picker 0x41d7b) is the AI/aggregate
+    //     chooser's SETTLEMENT RESOLVER, not a human trigger — the human
+    //     colonizes through the Create Colony button commit leg 0x3aff0
+    //     (Campaign::createColony). docs/re/_wip_t631COLONIZE.md.
     //   UNOWNED without a colonizer -> LAND, NO CLAIM (the user's General-4
     //     law; the vendor's landing gate FUN_00039810 requires the capture
     //     check for non-transports and an unowned planet admits no capture).
@@ -2782,19 +2880,54 @@ void Campaign::expansionPhase() {
         if (sh.orderTarget < 0 || sh.target != sh.orderTarget) continue;
         const int t = sh.target;
         if (t < 0 || t >= int(galaxy_.stars.size())) continue;
-        if (owner_[t] < 0 && shipCarriesColonizer(sh)) {
-            owner_[t] = sh.owner;
-            starLaneVis_[t] |= static_cast<char>(viewerMaskFor(sh.owner));
-            starSelVis_[t] |= static_cast<char>(viewerMaskFor(sh.owner));
-            seedColonyBaseColony(t);
-            events_.push_back({turn_, "owner " + std::to_string(sh.owner) +
-                                          " colonised " + galaxy_.stars[t].name});
-        }
-        // LAND (any arrival at the order focus parks in orbit; the vendor's
-        // FUN_00049880 completion lands or scatters — see the header block:
-        // no-scatter is the named residue).
+        // t631-COLONIZE-EXEC (D46 — THE HUMAN ARRIVAL CLAIMS NOTHING).
+        // The previous block here claimed an unowned arrival that carried a
+        // Colonizer (owner_ store + seedColonyBaseColony + "colonised"
+        // event, the 0x41cf9/0x41d5e/0x41d64/0x41d7b trio). That was a
+        // ROLE ERROR, not a disassembly error: the trio is the AI/aggregate
+        // chooser's SETTLEMENT RESOLVER (chooser 0x4105c is fed the carrier
+        // at 0x40228 — the launch itself implies the colonizer), and the
+        // HUMAN trigger is the Create Colony BUTTON (static string id 52,
+        // builder push 0x3d44b, dispatch 0x3d828 -> ARM 0x3b5cb -> commit leg
+        // 0x3aff0 = Campaign::createColony). EVIDENCE-ROLE LAW D46: a
+        // RESOLVER never licenses an automatic TRIGGER. Full chain:
+        // docs/re/_wip_t631COLONIZE.md. An ordered (human) arrival therefore
+        // LANDS ONLY, below.
+        // LAND (FUN_00039810 kind-3 store +0x58:=3 / +0x59:=planet; the port
+        // analog is the orbiters_ move below). t631-COLONIZE-EXEC also ports
+        // the landing's RING-SLOT BINDING: 0x39810 writes the first EMPTY
+        // ring slot's byte1 := 0x17 and hangs the record on that slot, so a
+        // landed ship OCCUPIES a ring cell exactly like a built one (the
+        // planet view then draws it through the cell -> ship-index
+        // resolution 0x396cc, tPLN2-3). No free slot -> no binding
+        // (orbitCell -1); the vendor's no-landing scatter stays the named
+        // residue.
         sh.orbitStar = t;
-        sh.orbitCell = -1;
+        {
+            // 0x39810 first-empty-ring-slot binding (surfaceCells..+10, the
+            // same slot space the build-completion tail uses at 0x3917a).
+            int slot = -1;
+            if (t < int(planets_.size())) {
+                PlanetState& lps = planets_[size_t(t)];
+                std::vector<char> used(10, 0);
+                for (size_t k = 0; k < lps.items.size() &&
+                                    k < lps.itemCells.size(); ++k)
+                    if (lps.itemCells[k] >= lps.surfaceCells &&
+                        lps.itemCells[k] < lps.surfaceCells + 10)
+                        used[size_t(lps.itemCells[k] - lps.surfaceCells)] = 1;
+                int r = 0;
+                while (r < 10 && used[size_t(r)]) ++r;
+                if (r < 10) {
+                    slot = lps.surfaceCells + r;
+                    // Hang the record on the slot like a built ship (the
+                    // byte1 := 0x17 write; ps.items is the ACTIVE set the
+                    // recalc's 0x38c07 item-23 skip makes inert for income).
+                    lps.items.push_back(itemId("Ship"));
+                    lps.itemCells.push_back(slot);
+                }
+            }
+            sh.orbitCell = slot;
+        }
         sh.orderTarget = -1;  // order consumed at the focus (the vendor's
                               // cancel-at-destination 0x41a0b..0x41a4a)
     }
@@ -2810,6 +2943,19 @@ void Campaign::expansionPhase() {
     }
     for (const ShipInTransit& sh : fleet_) {
         if (sh.orderTarget >= 0) continue;  // ordered ships resolved above
+        // THE HOLD LAW (FUN_00040178 0x401ae..0x401c8, cited at the march
+        // loop above): the mover forces the LOCAL PLAYER's idle ships to
+        // HOLD — the auto chooser 0x402c4 is AI/autoplay-only and the
+        // autoplay flag ds:0x10ba4 == 0 in 317/317 banked saves. So a
+        // human record sitting in fleet_ with NO order neither moves nor
+        // claims: it holds in system. This matters now that the Leave Orbit
+        // button (0x3d8b0, ported t631-COLONIZE-EXEC) can put a human ship
+        // into exactly that state — without this guard the aggregate claim
+        // below would hand the player a COLONY for pressing Leave Orbit
+        // (the D46 violation returning through a different door) and the
+        // erase would then delete the ship. The AI keeps the aggregate
+        // claim: its launch IS the chooser 0x4105c's product, launch-implied.
+        if (sh.owner == kPlayer) continue;  // HOLD: no claim, no erase
         if (owner_[sh.target] < 0) {
             owner_[sh.target] = sh.owner;
             // CLAIM-VISIBILITY PAIR [documented default, t192 law extended]:
@@ -2831,13 +2977,18 @@ void Campaign::expansionPhase() {
         }
     }
     // The aggregate model resolves a launch at the NEXT boundary regardless
-    // of hop distance (one-shot BFS), so UNORDERED ships clear here. t631-
-    // SHIPORDER: an ORDERED ship mid-march (orderTarget >= 0, not yet at the
-    // focus) SURVIVES — it walks one lane per turn instead of resolving in
-    // one boundary. Landed ordered ships already moved to orbiters_ above.
+    // of hop distance (one-shot BFS), so UNORDERED AI ships clear here.
+    // t631-COLONIZE-EXEC: the HUMAN unordered record is KEPT — it is the
+    // HOLD state (FUN_00040178 0x401ae..0x401c8 forces the local player's
+    // idle ships to hold; the auto chooser 0x402c4 is AI/autoplay-only,
+    // autoplay flag 0 in 317/317 saves). Erasing it would DELETE a ship that
+    // just pressed Leave Orbit (0x3d8b0), and the claim loop above already
+    // refuses to resolve it. An ordered ship mid-march (orderTarget >= 0,
+    // not yet at the focus) likewise SURVIVES — it walks one lane per turn.
     fleet_.erase(std::remove_if(fleet_.begin(), fleet_.end(),
                                 [](const ShipInTransit& s) {
-                                    return s.orderTarget < 0;
+                                    return s.orderTarget < 0 &&
+                                           s.owner != kPlayer;
                                 }),
                  fleet_.end());
     // Launch (docs/re/ships.md §5): precondition = the source star HAS a

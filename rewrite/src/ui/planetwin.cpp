@@ -132,7 +132,8 @@ const char* popupButtonLabel(int id) {
 }
 
 std::vector<int> popupButtonIds(int cellItem,
-                                const std::function<bool(int)>& buildable) {
+                                const std::function<bool(int)>& buildable,
+                                const ShipPopupFacts& shipFacts) {
     std::vector<int> ids;
     if (cellItem == 0xff) {
         // 0x3d550: loop ecx = 0..0x26 (skip 5 = Colony Base); the FIRST item
@@ -149,6 +150,32 @@ std::vector<int> popupButtonIds(int cellItem,
                 break;
             }
         }
+    } else if (cellItem == 0x17) {
+        // t631-COLONIZE-EXEC SHIP-CELL BRANCH (0x3d3e6..0x3d503, fully decoded
+        // in docs/re/_wip_t631COLONIZE.md). The branch is entered on the
+        // cell's BYTE1 == 0x17 (Ship) with word2&1 ACTIVE (0x3d3ec/0x3d3f5 —
+        // the caller passes facts only for an occupied, active ship cell;
+        // otherwise it jumps straight to the shared tail 0x3d506, which the
+        // non-ship branch below reproduces). Push order is the vendor's:
+        //   52 CREATE COLONY  0x3d426 gizmo 0x47 aboard AND 0x3d437 owner==0xff
+        //   57 INVADE         0x3d45d gizmo 0x49 aboard AND 0x3d488 owner
+        //                      != 0xff && != current player
+        //   55 LEAVE ORBIT    0x3d49a unconditional inside the branch
+        //   56 REFIT           0x3d4a5 Orbital Docks (item 24) found AND
+        //                      ACTIVE AND the planet owned by the current
+        //                      player
+        // then it FALLS THROUGH to the shared tail 0x3d506 (53 iff item != 5
+        // — true for 0x17 — and the Automate leg 0x3d51d, which the caller's
+        // buildable(35) answers false for because checker rule F 0x385a0
+        // vetoes Automation on a Ship cell).
+        if (shipFacts.carriesColonizer && shipFacts.planetUnowned)
+            ids.push_back(kPbCreateColony);  // 0x3d44b
+        if (shipFacts.carriesInvasion && shipFacts.ownedByOther)
+            ids.push_back(kPbInvade);        // 0x3d488
+        ids.push_back(kPbLeaveOrbit);        // 0x3d49a
+        if (shipFacts.activeOwnDocks) ids.push_back(kPbRefit);  // 0x3d4a5+
+        if (cellItem != 5) ids.push_back(kPbAbandon);           // 0x3d506
+        if (buildable(35)) ids.push_back(kPbAutomate);          // 0x3d51d
     } else if (cellItem != 0x17) {
         // 0x3d506 non-empty non-ship: 53 iff item != 5.
         if (cellItem != 5) ids.push_back(kPbAbandon);

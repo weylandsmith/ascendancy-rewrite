@@ -22,24 +22,28 @@
 //       never appears in an issue/completion distance compare);
 //     * an orbiting ship leaves orbit FIRST (0x22127 kind 3->4 + item-23
 //       cell free — the already-ported shipLeaveOrbit);
-//     * the CLAIM at an unowned arrival is the transport branch 0x41cf9
-//       (pop:=2 0x41d5e, owner store 0x41d64, CB picker 0x41d7b) gated on
-//       the CARRIED COLONIZER (recalc 0x49b9b targetSlot := -1 iff cidx
-//       0x47 aboard, shipsim.h kCidxColonizer; chooser 0x4105c fed that
-//       carrier at 0x40228, _wip_tSYSSCR17);
-//     * arrival LANDS the ship (FUN_00039810 kind-3 store, ring slot item-23).
+//     * the CLAIM at an unowned arrival is NOT the march endpoint
+//       (t631-COLONIZE-EXEC / D46): the 0x41cf9 transport trio is the
+//       AI/aggregate chooser's settlement RESOLVER; the human claim is the
+//       Create Colony button commit leg 0x3aff0 (Campaign::createColony);
+//     * arrival LANDS the ship (FUN_00039810 kind-3 store, ring slot item-23
+//       binding: the first empty ring slot takes byte1 := 0x17).
 //
 // PINS:
-//   P1 colonizer transport marches and CLAIMS an unowned star, lands in
-//      orbit, and the claim is the same trio the aggregate path applies.
-//   P2 the SAME ship WITHOUT the colonizer arrives and does NOT claim
-//      (the user's General-4 negative; the vendor landing gate admits no
-//      capture for a non-transport) but still lands.
-//   P3 multi-hop order advances EXACTLY one lane per turn.
+//   P1 colonizer transport marches and LANDS at an unowned star and claims
+//      NOTHING (t631-COLONIZE-EXEC / D46: arrival is not the human trigger;
+//      the claim is the Create Colony commit leg 0x3aff0), binding a ring
+//      slot on landing (FUN_00039810 byte1 := 0x17).
+//   P2 the SAME ship WITHOUT the colonizer arrives, lands, claims NOTHING.
+//   P3 multi-hop order advances EXACTLY one lane per turn, arrives, claims
+//      nothing.
 //   P4 refusals: own star, unreachable star, foreign owner, stale row.
 //   P5 an orbiter ordered away leaves orbit (kind 3 -> 4) and frees its
 //      build cell (shipLeaveOrbit law 0x49de0 cell-keyed free).
-//   P6 the AGGREGATE AI launch leg is untouched by the march/claim split.
+//   P6 the AGGREGATE AI launch leg is untouched by the march/claim split
+//      (the AI's claim stays: the launch IS the chooser 0x4105c's product).
+//   P0..P8 for the Create Colony COMMIT itself live in
+//   tests/test_create_colony_t631.cpp.
 #include "game/campaign.h"
 #include "harness.h"
 
@@ -169,35 +173,49 @@ ag::ShipInTransit makeOrbiter(int owner, int star) {
 
 }  // namespace
 
-TEST(shiporder_colonizer_claims_unowned_star_t631) {
+TEST(shiporder_arrival_never_claims_t631) {
     REQUIRE_DATA();
+    // t631-COLONIZE-EXEC (D46) REVERSES THIS TEST'S ORIGINAL ASSERTION.
+    // The original pinned the arrival CLAIM, which was a ROLE ERROR: the
+    // 0x41cf9/0x41d5e/0x41d64/0x41d7b trio is the AI/aggregate chooser's
+    // SETTLEMENT RESOLVER (chooser 0x4105c is fed the carrier at 0x40228 —
+    // the LAUNCH implies the colonizer), while the human trigger is the
+    // Create Colony BUTTON commit leg 0x3aff0. EVIDENCE-ROLE LAW D46: a
+    // RESOLVER never licenses an automatic TRIGGER. The human arrival below
+    // therefore LANDS and claims NOTHING; the claim is Campaign::createColony
+    // (pinned in test_create_colony_t631).
     auto c = fixture();
-    // One player ship in orbit at home, Colonizer aboard (the transport
-    // predicate: cidx 0x47 in the design ring).
     auto sh = makeOrbiter(ag::kPlayer, 0);
     sh.designSlots[0] = uint8_t(colonizerCidx());
     sh.designFilled = 1;
     c.setOrbitersForTest(std::vector<ag::ShipInTransit>{sh});
     CHECK(c.fleet().empty());
 
-    // Order to the unowned neighbour (1 hop). The order leaves orbit FIRST
-    // (0x22127) and enters the lane: the ship is transit at the next turn
-    // boundary, NOT yet a colony.
     const int idx = c.issueShipOrder(ag::kPlayer, -1, 0, /*target*/ 1);
     CHECK(idx >= 0);
-    CHECK(c.orbiters().empty());          // kind 3 -> 4 (leave-orbit law)
+    CHECK(c.orbiters().empty());           // kind 3 -> 4 (leave-orbit law)
     CHECK(c.starOwner(1) != ag::kPlayer);  // no instant claim
 
     c.advance();
-    // One hop lands on the focus the SAME boundary; the transport claim
-    // (0x41cf9 trio) fires and the ship LANDS (kind-3 store).
-    CHECK(c.starOwner(1) == ag::kPlayer);
-    CHECK(coloniseEvents(c, ag::kPlayer));
-    bool landed = false;
-    for (const auto& s : c.orbiters())
-        if (s.owner == ag::kPlayer && s.orbitStar == 1) landed = true;
+    // ONE hop lands on the focus the same boundary — and that is ALL it does.
+    CHECK(c.starOwner(1) != ag::kPlayer);   // NO CLAIM (D46)
+    CHECK(!coloniseEvents(c, ag::kPlayer)); // no Colony Report either
+    CHECK(c.fleet().empty());               // landed ships live in orbiters_
+    // The landing law FUN_00039810 still runs: kind-3 store + the RING-SLOT
+    // BINDING (the first EMPTY ring slot takes byte1 := 0x17, so the planet
+    // view resolves the ship through the cell like a built one).
+    bool landed = false, bound = false;
+    for (const auto& s : c.orbiters()) {
+        if (s.owner != ag::kPlayer || s.orbitStar != 1) continue;
+        landed = true;
+        const auto& pl = c.planetAt(1);
+        for (size_t i = 0; i < pl.items.size(); ++i)
+            if (pl.items[i] == itemIdFor("Ship") &&
+                pl.itemCells[i] == s.orbitCell)
+                bound = true;
+    }
     CHECK(landed);
-    CHECK(c.fleet().empty());  // landed ships live in orbiters_, not transit
+    CHECK(bound);  // 0x39810 ring-slot binding, orbitCell != -1
 }
 
 TEST(shiporder_no_colonizer_arrives_but_never_claims_t631) {
@@ -237,8 +255,10 @@ TEST(shiporder_marches_one_lane_per_turn_t631) {
     CHECK(c.fleet()[0].orderTarget == 2);     // focus persists (re-issue law)
     CHECK(c.starOwner(2) != ag::kPlayer);     // not arrived yet
 
-    c.advance();  // hop 2: 1 -> 2, arrival + claim in the same pass
-    CHECK(c.starOwner(2) == ag::kPlayer);
+    c.advance();  // hop 2: 1 -> 2, arrival in the same pass
+    // t631-COLONIZE-EXEC (D46): arrival LANDS; it does NOT claim. The claim
+    // is the Create Colony commit leg 0x3aff0, not the march endpoint.
+    CHECK(c.starOwner(2) != ag::kPlayer);
     CHECK(c.fleet().empty());
     bool landed = false;
     for (const auto& s : c.orbiters())

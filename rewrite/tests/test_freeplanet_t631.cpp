@@ -176,19 +176,48 @@ TEST(ai_still_auto_colonises_t631) {
     CHECK(colonised);
 }
 
-// P3 THE ARRIVAL CLAIM STAYS OWNER-AGNOSTIC: a player transport that a
-// future ORDER path places into fleet_ still claims an unowned target on
-// arrival (vendor transport-arrival owner store 0x41d64, tSYSSCR-17) —
-// the fix gated LAUNCH synthesis, not the arrival law.
-TEST(player_arrival_claim_still_works_t631) {
+// P3 THE HUMAN SHIP HOLDS, IT DOES NOT CLAIM. This pin originally read "the
+// ARRIVAL CLAIM STAYS OWNER-AGNOSTIC (a player ship fed to fleet_ by a future
+// order path still claims)" — an inference from the same misreading that made
+// commit d665f08f treat arrival as the human colonize trigger, and D46
+// refuted it: the 0x41cf9/0x41d64 arrival trio is the AI/aggregate chooser's
+// SETTLEMENT RESOLVER (chooser 0x4105c is fed the carrier at 0x40228, so the
+// LAUNCH implies the colonizer), while the human claim is the Create Colony
+// button commit leg 0x3aff0 (docs/re/_wip_t631COLONIZE.md). The same 0x40178
+// disasm this file rests on settles it: the mover forces the LOCAL PLAYER's
+// idle ships to HOLD (0x401ae cmp owner,player / 0x401b0 jne chooser /
+// 0x401c4-0x401c8 order 0 = HOLD), so a human ship sitting in fleet_ with no
+// order neither moves nor claims. That state is now REACHABLE in the port via
+// the Leave Orbit button (0x3d8b0, t631-COLONIZE-EXEC), which is why the HOLD
+// guard is load-bearing: without it, pressing Leave Orbit would hand the
+// player a colony for the star it sits in and then erase the ship.
+TEST(player_ship_holds_and_never_claims_t631) {
     REQUIRE_DATA();
     auto c = fixture631();
     ag::ShipInTransit sh;
     sh.owner = ag::kPlayer;
     sh.from = 0;
-    sh.target = 1;  // unowned neighbour
+    sh.target = 1;  // an UNOWNED neighbour the ship is sitting in
+    sh.designSlots[0] = 0x47;  // Colonizer aboard: even a carrier holds
+    sh.designFilled = 1;
     c.setFleetForTest(std::vector<ag::ShipInTransit>{sh});
     c.advance();
-    CHECK(c.starOwner(1) == ag::kPlayer);
-    CHECK(anyPlayerColoniseEvent(c));
+    CHECK(c.starOwner(1) != ag::kPlayer);  // HOLD: no claim (D46)
+    CHECK(!anyPlayerColoniseEvent(c));
+    // And the HOLDING ship is not destroyed by the aggregate resolve — the
+    // vendor has no "vanish an idle own ship" path outside the no-landing
+    // scatter, which is a named residue, not a cleanup.
+    CHECK(c.fleet().size() == 1);
+    CHECK(c.fleet()[0].owner == ag::kPlayer);
+    // The AI's aggregate claim is UNTOUCHED (0x402c4 chooser: the launch is
+    // the colonize decision for an AI).
+    auto ai = fixture631();
+    ag::ShipInTransit a;
+    a.owner = 1;
+    a.from = 0;
+    a.target = 1;
+    ai.setFleetForTest(std::vector<ag::ShipInTransit>{a});
+    ai.advance();
+    CHECK(ai.starOwner(1) == 1);  // aggregate AI claim still fires
+    CHECK(ai.fleet().empty());    // and its record resolves as before
 }

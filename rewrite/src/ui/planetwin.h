@@ -178,18 +178,50 @@ enum PopupButton : int {
 // The id->label table (D2 verbatim; ids 35..50 are the indicator words,
 // 51..58 the action words). Out-of-domain -> "".
 const char* popupButtonLabel(int id);
-// The vendor id-array law for a SURFACE-cell popup (cl = cell item; 0xff
-// empty). `buildable(item)` IS the build-checker 0x3830c(item, cell) — the
-// caller's cited checker, never a re-implementation here. Legs (0x3d397 gate
-// key==3; ship cl==0x17 legs are OUT OF DOMAIN for this port — the rewrite
-// models no ship square-popup, seam named in the test file):
+// The facts the vendor's SHIP-CELL branch (cell byte1 == 0x17, builder
+// 0x3d3e6..0x3d503) reads beyond the cell's item byte. Default-constructed =
+// "no ship facts" so the pre-t631 2-arg call sites (surface cells) keep
+// compiling and keep the same answers. Every field is a cited predicate:
+//   carriesColonizer  0x3d426 `mov $0x47,%edx; call 0x49768` != -1 (the
+//                     gizmo-slot transport predicate; cidx 0x47 == gizmos.txt
+//                     row 71 "Colonizer")
+//   planetUnowned     0x3d437..0x3d449 planet +0x57 == 0xff
+//   carriesInvasion   0x3d45d `mov $0x49,%edx; call 0x49768` != -1 (cidx 0x49
+//                     == gizmos.txt row 73 "Invasion Module")
+//   ownedByOther      0x3d488 owner != 0xff AND owner != 0x7458e (current
+//                     player) — the Invade leg's second conjunct
+//   activeOwnDocks    0x3d4a5 `mov $0x18,%edx; call 0x3958c` finds the first
+//                     cell whose byte1 == 24 (Orbital Docks, planitem row 24)
+//                     AND 0x3d4d7..0x3d4e1 that cell's word2&1 == 1 ACTIVE
+//                     AND 0x3d4e9 planet owner == 0x7458e current player
+struct ShipPopupFacts {
+    bool carriesColonizer = false;
+    bool planetUnowned = false;
+    bool carriesInvasion = false;
+    bool ownedByOther = false;
+    bool activeOwnDocks = false;
+};
+// The vendor id-array law for a cell popup (cl = cell item; 0xff empty).
+// `buildable(item)` IS the build-checker 0x3830c(item, cell) — the caller's
+// cited checker, never a re-implementation here. Legs (0x3d397 gate key==3):
 //   empty (cl==0xff): ONE 54 appended for the FIRST item 0..0x26 (skip 5)
 //     the checker passes, then the loop BREAKS (0x3d582 falls through to the
 //     tail — tPF-2c C6's "per item" reading refuted, D6);
+//   SHIP cell (cl==0x17, t631-COLONIZE-EXEC, docs/re/_wip_t631COLONIZE.md
+//   "SHIP-POPUP BUILDER FULLY DECODED"): 52 Create Colony iff
+//   facts.carriesColonizer && facts.planetUnowned (0x3d426/0x3d437);
+//   57 Invade iff facts.carriesInvasion && facts.ownedByOther (0x3d45d/
+//   0x3d488); 55 Leave Orbit UNCONDITIONALLY inside the branch (0x3d49a);
+//   56 Refit iff facts.activeOwnDocks (0x3d4a5/0x3d4d7/0x3d4e9); then the
+//   SHARED tail below (53 skipped — item 0x17 != 5 so Abandon DOES push: the
+//   tail's 53 gate is `item != 5` only, and 0x3d51d's Automate leg runs the
+//   checker on item 35 which rule F 0x385a0 vetoes for a ship cell, so the
+//   caller's buildable(35) must be false here);
 //   non-empty non-ship: cl != 5 -> 53; then checker(35, cell) -> 58;
 //   ALL paths: 51 last (0x3d591..0x3d5a4).
 std::vector<int> popupButtonIds(int cellItem,
-                                const std::function<bool(int)>& buildable);
+                                const std::function<bool(int)>& buildable,
+                                const ShipPopupFacts& shipFacts = {});
 // The consumer geometry law (D3): one Rect (inclusive) per id, in array
 // order. y band 337..367 absolute; x cursor starts 160, each button takes
 // (479 - x) / remaining, next x = x + w clamped 479 (0x3d636).

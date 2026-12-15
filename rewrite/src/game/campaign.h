@@ -17,6 +17,7 @@
 #include "game/economy.h"
 #include "game/mapgen.h"
 #include "game/research.h"
+#include "game/shipsim.h"  // t631-COLONIZE-EXEC: gizmo cidx enum (0x47/0x49)
 #include "game/species.h"
 
 namespace ascend::game {
@@ -858,6 +859,53 @@ public:
             if (int(slot) == 0x47 /* kCidxColonizer */) return true;
         return false;
     }
+    // t631-COLONIZE-EXEC: the INVASION-MODULE transport predicate, the exact
+    // twin of shipCarriesColonizer for gizmo cidx 0x49 (shipsim.h
+    // kCidxInvasionModule). Vendor site: the ship-popup builder 0x3d45d
+    // `mov $0x49,%edx; call 0x49768` — 0x49768(ship, cidx) is THE gizmo-slot
+    // transport predicate used by both popup legs (returns the slot, -1 =
+    // absent). docs/re/_wip_t631COLONIZE.md "SHIP-POPUP BUILDER FULLY
+    // DECODED". Loaded index MEASURED: gizmos.txt row 73 "Invasion Module"
+    // == 0x49 (pinned by create_colony_t631 P0, abort-on-drift).
+    static bool shipCarriesInvasionModule(const ShipInTransit& s) {
+        for (uint8_t slot : s.designSlots)
+            if (int(slot) == int(kCidxInvasionModule)) return true;
+        return false;
+    }
+    // t631-COLONIZE-EXEC — THE HUMAN COLONIZE COMMIT (D46).
+    // TRIGGER CHAIN (docs/re/_wip_t631COLONIZE.md "THE COMMIT LEG FULLY
+    // DECODED", all objdump-verified): TRIGGER Create Colony button 52
+    // (builder push 0x3d44b, dispatch 0x3d828) -> parent msg 0x32 param 0xc
+    // -> ARM 0x3b5cb sets window +0xab := 5 keeping the popup's ship cell in
+    // +0xab's twin -> TRIGGER cell click (planet handler 0x3aa0a msg 4) ->
+    // commit leg 0x3aff0. THIS FUNCTION IS THE COMMIT LEG ONLY; arrival is
+    // NOT a trigger (the 0x41cf9 arrival trio is the AI/aggregate chooser
+    // path — EVIDENCE-ROLE LAW D46: a RESOLVER never licenses a TRIGGER).
+    // PREDICATES, in vendor order:
+    //   0x3b00e  the ship is the popup's saved cell (port: the caller's
+    //            fleetRows() key resolved through fleetRowAt);
+    //   0x3b01a  colonizer aboard — 0x49768(ship, 0x47) != -1;
+    //   0x3b052  planet owner == 0xff UNOWNED (owned -> error string 0x1ea2;
+    //            the button predicate 0x3d444 already hid the button);
+    //   cell legality is the item-5 checker 0x3830c legs (rule A grants 5,
+    //   rule D 0x38519 vetoes ROCK, adjacency skipped for item 5 at 0x385f6)
+    //   plus the activator's occupied-cell refuse.
+    // RESOLVERS, in vendor order:
+    //   0x3b02c  CONSUME ONE colonizer gizmo via the remove fn 0x496e4 (the
+    //            same one ported as removeDesignGizmo) — SPENT before
+    //            anything else happens;
+    //   0x3b09c  planet owner := ship owner (reads [ship+0x56]);
+    //   0x3b0a3  star visibility bits |= 1<<owner (the claim-visibility pair
+    //            t192/t284 extends to both star mask bytes);
+    //   0x3b0a6  pop := 2 (income-law.md S6e);
+    //   0x3b0c3  Colony Base at THE CELL THE PLAYER CLICKED (activator
+    //            0x38840 mode 0 with window +0xae; NO RNG — the picker
+    //            0x38818 belongs to the AI arrival path only);
+    //   0x3b0d6  the Colony Report notice (help.txt:3032) — the port's
+    //            "colonised" event line.
+    // `cell` is the clicked planet cell (surface index; the vendor's +0xae).
+    // false = refused, NOTHING mutated (the vendor's refusals are silent).
+    bool createColony(int owner, int fleetIdx, int orbiterIdx, int cell);
     // tSHIPYARD-2 (D44 ship builder, docs/re/_wip_tSHIPYARD2.md F6): the
     // vendor's HULL button mutates the DESIGN RECORD's hull class
     // (byte 3 of [design+0xa7], the same field hullClass mirrors) via the

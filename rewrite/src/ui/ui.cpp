@@ -253,6 +253,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // Armed) so the list pick orders on that cell directly.
     std::vector<int> planetPopupIds;
     bool planetCellArmed = false;
+    // t631-COLONIZE-EXEC: the SHIP the open square popup is about (the
+    // vendor's popup widget word +0xab — 0x3b00e re-resolves the popup's cell
+    // through 0x396cc at commit time). Index into camp.orbiters(); -1 when
+    // the popup is not on a ship cell. Set at the popup build site, consumed
+    // by the button dispatch (Create Colony / Leave Orbit / Refit).
+    int planetPopupShipOrbiter = -1;
+    int planetPopupShipFleet = -1;  // transit records have no popup (the
+                                    // vendor's ship branch needs a cell)
     // tPLN2-5 SHIP-DESIGN BINDING (D43 item 5; law docs/re/_wip_tPLN2-5.md
     // T6/T9): the vendor's row-pick tail 0x3b4ab sends msg 0x34 with the
     // ship-arm cell w+0xb0, and the handler 0x3b80d opens window NAME
@@ -1929,6 +1937,72 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             planetPopup.clear();
                             planetPopupIds.clear();
                             planetSquarePopup = false;
+                        } else if (id == ascend::ui::kPbCreateColony) {
+                            // t631-COLONIZE-EXEC (D46) — TRIGGER, not arrival.
+                            // Button 52's dispatch 0x3d828 sends parent msg
+                            // 0x32 with param 0xc, which lands on the ARM leg
+                            // 0x3b5cb: window +0xab := 5 (item 5 = Colony
+                            // Base) while the popup's SHIP cell stays saved.
+                            // The commit is the NEXT cell click (handler
+                            // 0x3aa0a msg 4 -> commit leg 0x3aff0 =
+                            // Campaign::createColony). So this button ARMS
+                            // ONLY: it never claims anything by itself.
+                            // PLANLIST never offers item 5 (0x3b76a, mirrored
+                            // at planetview.cpp's `if (id == 5) continue`), so
+                            // planetPick == 5 is reachable only from here.
+                            planetPick = 5;  // 0x3b5cb +0xab := 5
+                            planetCellArmed = false;  // the next click is the
+                                                      // colony cell, not a
+                                                      // build-cell arm
+                            planetPopup.clear();
+                            planetPopupIds.clear();
+                            planetSquarePopup = false;
+                            std::printf(
+                                "ui planet popup create-colony ARM star %d "
+                                "ship orbiter %d (click a cell to commit)\n",
+                                planetStar, planetPopupShipOrbiter);
+                        } else if (id == ascend::ui::kPbLeaveOrbit ||
+                                   id == ascend::ui::kPbRefit) {
+                            // 55 LEAVE ORBIT and 56 REFIT share the vendor
+                            // handler 0x3d8b0 (the builder pushes both ids and
+                            // the dispatch funnels them to one leg). The
+                            // leave-orbit leg is the cited 0x49d30 kind 3->4
+                            // transition (port: Campaign::shipLeaveOrbit).
+                            // SEAM (named, unrecovered): Refit's follow-on
+                            // relay that opens the ship-design window for the
+                            // existing ship — the port has no per-ship design
+                            // editor bound to an existing hull (ships.md:80),
+                            // so Refit performs the shared leg only.
+                            const int oi = planetPopupShipOrbiter;
+                            const bool ok = oi >= 0 &&
+                                            camp.shipLeaveOrbit(size_t(oi));
+                            std::printf("ui planet popup %s orbiter %d %s\n",
+                                        id == ascend::ui::kPbRefit ? "refit"
+                                                                   : "leave-orbit",
+                                        oi, ok ? "left orbit" : "refused");
+                            planetPopupShipOrbiter = -1;
+                            planetPopup.clear();
+                            planetPopupIds.clear();
+                            planetSquarePopup = false;
+                        } else if (id == ascend::ui::kPbInvade) {
+                            // 57 INVADE: the vendor's dispatch 0x3d93d opens a
+                            // CONFIRM dialog whose resolution leg is
+                            // UNRECOVERED (docs/re/_wip_t631COLONIZE.md "The
+                            // EFFECT legs" — the invasion RESOLUTION lives in
+                            // the combat/capture check 0x39a00, which the port
+                            // has no model for). NAMED RESIDUE: the button is
+                            // offered exactly as the vendor offers it, and
+                            // pressing it does nothing but dismiss. It is NOT
+                            // silently mapped onto the aggregate invasion
+                            // model, which is a launch-time chooser, not a
+                            // button commit.
+                            std::printf(
+                                "ui planet popup invade (named residue: the "
+                                "confirm-dialog resolution 0x3d93d is "
+                                "unrecovered; no state change)\n");
+                            planetPopup.clear();
+                            planetPopupIds.clear();
+                            planetSquarePopup = false;
                         } else if (planetPopupIds.size() == 1) {
                             // OK: dismiss the popup only (cell stays).
                             planetPopup.clear();
@@ -2114,6 +2188,33 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // else: refresh-only leg 0x3b4ab, pick persists.
                         std::fflush(stdout);
                     } else {
+                        // t631-COLONIZE-EXEC COMMIT LEG (D46, 0x3aff0): when
+                        // the armed pending item is 5 (Colony Base) the click
+                        // is the CREATE-COLONY COMMIT, not a build order.
+                        // The ARM was button 52 (0x3d828 parent msg 0x32 p 0xc
+                        // -> 0x3b5cb sets +0xab := 5 and keeps the popup's
+                        // ship cell); the commit leg 0x3aff0 tests +0xab == 5
+                        // FIRST (0x3affe jne 0x3b2f0 — the generic build leg
+                        // below is exactly the 0x3b2f0 fall-through), so item
+                        // 5 NEVER reaches orderProject. Item 5's FLAG byte is
+                        // 0 (planitem row 5), so ordersWithoutCell is false
+                        // and this branch is the only route for it.
+                        if (item == 5) {
+                            const int oi = planetPopupShipOrbiter;
+                            const bool ok =
+                                oi >= 0 && camp.createColony(
+                                    ag::kPlayer, -1, oi, hit);
+                            std::printf(
+                                "ui planet create-colony star %d ship orbiter "
+                                "%d cell %d %s\n",
+                                planetStar, oi, hit,
+                                ok ? "COLONISED" : "refused (silent, 0x3aff0)");
+                            planetPick = -1;       // 0x3b487 unconditional clear
+                            planetCell = -1;       // rec+0xae := 0xffff
+                            planetPopupShipOrbiter = -1;
+                            std::fflush(stdout);
+                            continue;  // 0x3b0d6 tail: report, no build order
+                        }
                         // CELL SELECTED leg 0x3b425: checker then writer.
                         // FLAG-bit1 items SKIP the checker (cmd2 gate
                         // 0x38a5a `and al,0x2`: jne straight to the writer,
@@ -2237,6 +2338,57 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         int cellItem = camp.cellItemOccupied(planetStar, hit) >= 0
                                            ? camp.cellItemOccupied(planetStar, hit)
                                            : 0xff;
+                        // t631-COLONIZE-EXEC SHIP-CELL FACTS (builder
+                        // 0x3d3e6..0x3d503 reads four facts beyond the cell
+                        // byte; docs/re/_wip_t631COLONIZE.md). The cell's
+                        // ship record resolves through the cell exactly like
+                        // the vendor's 0x396cc cell->ship-index indirection
+                        // (tPLN2-3: orbitalShipForCell is the port analog).
+                        ascend::ui::ShipPopupFacts shipFacts;
+                        if (cellItem == 0x17) {
+                            const int k = hit >= pps.surfaceCells
+                                              ? hit - pps.surfaceCells : -1;
+                            const int oi = k >= 0
+                                              ? ascend::ui::orbitalShipForCell(
+                                                    camp, planetStar, k)
+                                              : -1;
+                            if (oi >= 0) {
+                                const auto& orb = camp.orbiters()[size_t(oi)];
+                                shipFacts.carriesColonizer =
+                                    ag::Campaign::shipCarriesColonizer(orb);
+                                shipFacts.carriesInvasion =
+                                    ag::Campaign::shipCarriesInvasionModule(orb);
+                                // 0x3d437 planet owner == 0xff / 0x3d488 owner
+                                // != current player (kPlayer is the port's
+                                // local player).
+                                shipFacts.planetUnowned =
+                                    camp.starOwner(planetStar) < 0;
+                                shipFacts.ownedByOther =
+                                    camp.starOwner(planetStar) >= 0 &&
+                                    camp.starOwner(planetStar) !=
+                                        ag::kPlayer;
+                                // 0x3d4a5 0x3958c(24): the FIRST cell whose
+                                // byte1 == 24 (Orbital Docks), ACTIVE
+                                // (word2&1 — the port's itemCells are the
+                                // ACTIVE set), owned by the current player.
+                                const int docks = camp.itemByName("Orbital Docks");
+                                for (int c : pps.itemCells)
+                                    if (docks >= 0 && camp.cellItemAt(planetStar, c) ==
+                                                         docks &&
+                                        camp.starOwner(planetStar) ==
+                                            ag::kPlayer)
+                                        shipFacts.activeOwnDocks = true;
+                                // Remember WHICH ship this popup is about so
+                                // the button dispatch can address it (the
+                                // vendor keeps the popup's cell word +0xab
+                                // and re-resolves it at commit 0x3b00e).
+                                planetPopupShipOrbiter = oi;
+                                planetPopupShipFleet = -1;
+                            }
+                        } else {
+                            planetPopupShipOrbiter = -1;
+                            planetPopupShipFleet = -1;
+                        }
                         planetPopupIds = ascend::ui::popupButtonIds(
                             cellItem, [&](int item) {
                                 // tPF-6b: the 54-loop 0x3d579 calls the FULL
@@ -2271,7 +2423,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 return placementBlock(camp, planetStar, item,
                                                       hit) ==
                                        PlacementBlock::None;
-                            });
+                            },
+                            shipFacts);
                         planetSquarePopup = !si.lines.empty();
                         planetPopupRect = indicatorPopupRect(
                             Rect{152, 120, 487, 375});
