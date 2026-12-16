@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-16T07:55
+updated: 2026-12-16T14:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,35 +236,26 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-RSART RESEARCH RIGHT-PANE ART MISSING (user playtest note
-    Research-2, scratchpad/t631-build-notes.txt): the technology art and the
-    art of newly-unlocked project items must show in the tech info pane.
-    ORDERING: this is now the top USER-REPORTED row that is not capture- or
-    user-blocked. t631-SHIPLISTALIGN moved to the BLOCKED-ON-CAPTURE block
-    below (its one free parameter geo.L is runtime state no save holds — see
-    LANDED t631-SHIPLISTALIGN-C); t631-ADVSPD and t631-RSSCROLL need a vendor
-    capture or a user ruling on tick/scroll rates; t631-RSHOVER needs the
-    research-window handler flow mapped first (D46: TRIGGER unknown — map it
-    as part of RSART work if the handler read comes cheap, else keep it
-    separate); SHIPINPROG-A2 is OQ-019-owned; SYSARTFLICKER/SYSZOOM/
-    PLANETCOUNT are larger RE bisections.
-    WHAT RSART NEEDS: (1) find the vendor's tech-info-pane art source —
-    restree.shp is already in the extracted data and the shape-lib manager's
-    entry table (read live from 0x2e110c+0x7cd, stride 50: entry 31 =
-    'ata\restree.shp', 30 planitem, 29 planets, 35 shipicon — census in
-    docs/re/_wip_t631SHIPLISTALIGN.md F17) tells you which lib the research
-    window asks for; trace the research-window paint handler for the
-    0x1fc34/0x5d5a1 blit pair the same way the row painter was traced
-    (docs/re/_wip_t631SHIPLISTALIGN.md F13/F19 is the working template,
-    INCLUDING its frame-tracing pitfall warning). (2) The port already has
-    shape-file plumbing for rosters and system-view ship art
-    (tROSTERREADOUT / tSYS2SHIPART) — reuse it. (3) D46: do NOT port any
-    hover/auto-select behaviour from this work; the pane art render is
-    presentation on an already-ported selection trigger.
-    PITFALLS: read immediates from LIVE SAVE bytes, never from
-    work/ascend_restored.bin at off%4 != 0 (the +0x14bb0 class,
-    docs/REFUTED-ROUTES.md 2026-12-16 / _wip_t631SHIPLISTALIGN F11); the
-    live-linear-to-save-member mapping is member = linear + 0x88 (F15).
+NEXT t631-RSHOVER VERIFY-AND-CLOSE (user playtest note Research-1,
+    scratchpad/t631-build-notes.txt): hovering a tech disk shows that tech's
+    info in the right pane WITHOUT selecting it. ORDERING: t631-RSART LANDED
+    2026-12-16 (LANDED block below) and its F9 witness shows the port ALREADY
+    satisfies the user-visible half of Research-1 (hover row 2 while row 0 is
+    studied: pane shows row 2's art+name+Allows, header/days absent, selection
+    unchanged — docs/re/_wip_t631RSART.md F9). What remains for a CLOSE is
+    the D46 TRIGGER half: map the vendor research-window mouse handler edge
+    that WRITES word[win+0x9db] (the hover row the pane reads at
+    0x4862b..0x4865f, F2) — TRIGGER: UNKNOWN is banked in
+    _wip_t631RSART.md; find the msg handler (reswin handler region
+    0x47xxx, the same live-bytes region RSART worked: save 46 B=0x1bf4d8,
+    member = linear + 0x88, F15) and pin hover set/clear with a test.
+    Also verify the vendor hover clears on mouse-LEAVE the tree (port:
+    resHoverWord clears to -1 off-node — witnessed 2026-12-16 warp-off ->
+    pane reverts to studied row). Then close Research-1.
+    AFTER RSART the user batch order is: SHIPINPROG-A2 (OQ-019-owned),
+    SYSARTFLICKER, SYSZOOM, PLANETCOUNT, SHIPBUILD2; ADVSPD/RSSCROLL stay
+    blocked on a vendor capture or user ruling; SHIPLISTALIGN stays
+    blocked-on-capture (LANDED t631-SHIPLISTALIGN-C).
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -310,15 +301,6 @@ NEXT t631-RSART RESEARCH RIGHT-PANE ART MISSING (user playtest note
     turn-advance cadence toward the original's pace; witness = side-by-side
     original capture or user ruling on the ruling page if RE can't pin the
     tick rate.
-(t631-RSHOVER) RESEARCH SCREEN HOVER PREVIEW: hovering a tech circle shows
-    that tech's info in the right-hand pane WITHOUT selecting it (notes
-    Research-1). Momentary; selection unchanged. Derive hover behaviour from
-    the research-window handler disasm if available; else implement per user
-    law and pin with a test.
-(t631-RSART) RESEARCH RIGHT-PANE ART MISSING: technology art and the art of
-    newly-unlocked project items must show in the tech info pane (notes
-    Research-2). Art sources: tech/shape records in the extracted data (see
-    tROSTERREADOUT/tSYS2SHIPART shape-file plumbing already in the port).
 (t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3). Match
     vendor scroll rate if RE-pinnable; else user-ruling candidate.
 (t631-SHIPINPROG-A2) THE MID-BUILD DESIGN GRID (sub-bug (a)'s named residue,
@@ -462,6 +444,57 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-RSART 2026-12-16 (THE RESEARCH RIGHT PANE NOW PAINTS ART — the
+tech disc + status ring over it, and a picture under every Allows entry;
+user note Research-2). THE VENDOR'S INFO-PANE PAINTER IS INSIDE THE RESWIN
+DRAW FN at 0x486c0..0x48dc1 (LIVE bytes, save 46 B=0x1bf4d8; the restored
+image differs at 116 bytes in 0x48380..0x48d00 — F11 applies; dump
+work/t631RSART_reswin_draw.asm). PANE ROW = hover row word[win+0x9db] if set
+else studied row (0x4862b..0x4865f); header 'Current Project:' + the days
+line draw ONLY when pane-row == studied (cmp/jne 0x486ab); the ART draws in
+BOTH cases — the hover-preview half of user note Research-1 falls out of the
+same paint (PRESENTATION only; the hover trigger was already ported tPF-10).
+PAINT ORDER (F4): blank pane rect (7,432)-(632,426) col 0x1e5 when
+dword[0x2b84bc]==-1; header (string 0x7a); TECH ART restree.shp
+(WORD[0x2b1d82]=slot 31, slot table MEASURED live 0x6fd60+2i member=+0x88)
+rec[pane-row] blitted UNSCALED 0x5caac; RING resring.shp (0x1fe20 by name
+0x24451d) frame per the SAME resNodeFrame law as the tree (1 default/0
+studied-unowned/3 owned/2 hover-override, 0x487bb..0x48840); TECH NAME
+0x2b6746+row*75; DAYS (studied only, ids 0x7b/0x7c); ALLOWS planitems
+(0x2b5e40 stride 0x28 match REQUIRES@+5 == pane-row; item 23 -> race smship
+lib + 0.5 scale + static 0x7e name — the tPF-4 swap again) THEN gizmos
+(0x2b850c stride 0x6a match @+0x35; gizmos.shp WORD[0x2b1d7c]); rows 19/31
+append static 0x7f/0x80 hull note + race hull rec 2/3 at 0.5
+(0x48c84..0x48dc1). ANCHOR LAW MEASURED (the F15/F5 residue CLOSED): both
+art slots CENTRE in the pane rect — witness work/screens/t252/research_open.
+png (800x600, viewport letterbox (80,60); scripts/t631RSART_witness2.py):
+ring ink 60 wide at x 528 = 485+(147-60)/2, item ink 68 wide at 524 =
+485+(147-68)/2 — the 0x2fed0 out = (rect_w-ink_w)/2-ink_min law with rect =
+the PANE rect (the SHIPLIST centring refutation F15 was a different rect +
+different blit arm; NOT contradicted). Y from seeds/measurement, not
+centring: header 57, disc anchor (558,104), name 142 (+13), days 168,
+Allows 189, entry name 212 + art top +17; every text band centres on
+x 558 = (485+632)/2. PORT (ui.cpp research panel block): same order at the
+measured y's; restree kLibs[9] rec[row] + resring frame over it at anchor
++(L,T); allows entries rebuilt from camp.planetItem/gizmoAt reqByte/resReq
+(= the vendor match bytes) in VENDOR CODE ORDER (planitems then gizmos —
+ui-runtime 6d's gizmo-first witness was the DRAW order of a different loop
+order; both orders agree within-table); entry pitch 72 = NAMED PORT CHOICE
+(single-entry witness, F7/F8). WITNESS (port capture, scripts flow of
+t408_research_witness.sh): every pane band lands within 1 px of the vendor
+witness (disc 74..133 vs 74..132, item art 229..281 vs 229..280, COLOURED
+ink census); hover row 2 while row 0 studied -> header+days bands GONE,
+art+name+Allows show row 2 (F9 — Research-1's user-visible half satisfied;
+its D46 TRIGGER edge word[win+0x9db] stays UNKNOWN -> t631-RSHOVER keeps
+the row). BLANK PANE with no project/no hover matches t268. suite 993/0;
+residues (multi-entry pitch, y-seed arithmetic) named in docs/re/
+_wip_t631RSART.md F7/F8/F9. D46: all PRESENTATION, no trigger imported.
 
 LANDED t631-SHIPLISTALIGN-C 2026-12-16 (THE BUILD-LIST ROW'S ART-X LAW IS A
 CONSTANT 40 OFF THE ROW RECT, NOT A CENTRING; no code shipped — the one free
@@ -1005,48 +1038,3 @@ popup was captured (the claim rests on the handler disasm + the byte-exact
 work/r1/loop/GAME_DEAD.txt 09:32, ring unwitnessed). The remaining
 event22/event21 residues (planet-word source, two-block paging) stay open on
 the OQ-RESEARCH row.
-
-LANDED t631-SHIPINPROG-B2 2026-12-15 (THE ORBITAL BUILD-CELL PAINT SHIPS —
-in-progress ships/structures now show a grey silhouette with the coloured hull
-rising keel-first, and orbital sprites sit CENTRED in their slot; the user's
-Planet notes #5(b) and #2 are fixed at measurement. Evidence docs/re/
-_wip_t631SHIPINPROG.md S15 + OPEN-QUESTIONS t631-SHIPINPROG row).
-WHAT S15 ADDED TO THE LAW (byte-level re-derivation, objdump
-work/ascend_restored.bin 0x3c5f3..0x3c7b7): (1) S14's clip-ORIGIN
-cancellation PROVEN, not inferred — blit #2's y-param slot 0x2d8@esp and the
-patched clip dword 0x2c8@esp are the SAME frame slot after the 6 pushes
-(0x3c769..0x3c773), and 0x354@esp aliases the Y-accumulator 0x348 the clip
-patch reads at 0x3c710; dest_abs = clipTop + (Y+35-clipTop) + s*(L,T) =
-Y+35+s*(L,T). (2) CORRECTION: the clip is the widget's FULL-SCREEN rect with
-ONLY the TOP dword patched (0x3c619 copies widget+4..+0x14, 0x3c71c writes
-copy+4) — a TOP-ONLY HALF-PLANE (rows >= Y_slot+70-p, x unclipped), NOT the
-70-px slot box the previous NEXT row sketched. (3) NEW GATE FOUND, NAMED
-SEAM t631-SHIPINPROG-B2-VIS (NOT ported): visibility words 0x334 (per-planet:
-draw iff owner==player OR item 0x19 aboard, 0x3c344..0x3c383) and 0x338
-(per-cell: ship-owned-by-other override, 0x3c501/0x3c53b) gate BOTH blits at
-0x3c6a6/0x3c723 — on a FOREIGN planet the vendor hides enemy structures and
-shows only enemy ships; the port paints everything. Own-planet play (the only
-view reached so far) is unaffected (0x334==0 there).
-PORTED: orbitalBlitAnchor/orbitalBuildProgressPx/orbitalBuildPen/
-orbitalBuildClip (ui/planetview.{h,cpp}; p = buildAcc*70/cost idiv-truncated,
-clamp [0,70], -1 off the queue cell 0x3c649), blitShapeFlatPen
-(vendortext.cpp — the 0x76e30 flat-pen-table silhouette, pen 242/150 hovered,
-cache mode 5), ui.cpp ship + planitem paint arms (ghost THEN real sprite at
-the SLOT-CENTRE anchor 0x23 law, real clipped to the top-only half-plane; the
-planitem arm keeps its top-left centring, pixel-identical per the t254
-witness). The double-centring o+(70-w*0.5)/2 is GONE from both ship arms
-(occupied + pick-ghost) — centre drift was w_scaled/2, worst for Enormous.
-PINS test_buildpaint_t631shipinprog.cpp (7 tests: anchor all 10 slots,
-build-gate incl. completed-cell -1, idiv truncation, clamp, pen 242/150,
-clip half-plane + cancellation identity, defect-arithmetic drift w/4) +
-tPLN23 wiring pin updated (blit anchor moved off the removed .record(rec)
-read; GHOST-BLIT LIVENESS guard added — mutation M6 (`false &&` on the ghost
-blit) SURVIVED the pin's first version and kills it now: a wiring pin must
-test the guard is live, not just that the string exists). Suite 964/0; 6
-mutants each killed by the named pin (anchor zeroed, gate dropped, clamp
-removed, pen swapped, clip inverted, ghost gated off). Gate green.
-LESSON (general): a grep-based wiring pin that only checks a call EXISTS
-cannot kill a disable-mutation; include the liveness window check the file's
-own idiom already uses for orbitalGhostVisible.
-NEXT: t631-POPUPTEXT (queue head; the topic-0 handler's first %s source is
-the open question — derive before substituting).

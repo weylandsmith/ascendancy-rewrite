@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -158,6 +159,52 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPINPROG-B2 2026-12-15 (THE ORBITAL BUILD-CELL PAINT SHIPS —
+in-progress ships/structures now show a grey silhouette with the coloured hull
+rising keel-first, and orbital sprites sit CENTRED in their slot; the user's
+Planet notes #5(b) and #2 are fixed at measurement. Evidence docs/re/
+_wip_t631SHIPINPROG.md S15 + OPEN-QUESTIONS t631-SHIPINPROG row).
+WHAT S15 ADDED TO THE LAW (byte-level re-derivation, objdump
+work/ascend_restored.bin 0x3c5f3..0x3c7b7): (1) S14's clip-ORIGIN
+cancellation PROVEN, not inferred — blit #2's y-param slot 0x2d8@esp and the
+patched clip dword 0x2c8@esp are the SAME frame slot after the 6 pushes
+(0x3c769..0x3c773), and 0x354@esp aliases the Y-accumulator 0x348 the clip
+patch reads at 0x3c710; dest_abs = clipTop + (Y+35-clipTop) + s*(L,T) =
+Y+35+s*(L,T). (2) CORRECTION: the clip is the widget's FULL-SCREEN rect with
+ONLY the TOP dword patched (0x3c619 copies widget+4..+0x14, 0x3c71c writes
+copy+4) — a TOP-ONLY HALF-PLANE (rows >= Y_slot+70-p, x unclipped), NOT the
+70-px slot box the previous NEXT row sketched. (3) NEW GATE FOUND, NAMED
+SEAM t631-SHIPINPROG-B2-VIS (NOT ported): visibility words 0x334 (per-planet:
+draw iff owner==player OR item 0x19 aboard, 0x3c344..0x3c383) and 0x338
+(per-cell: ship-owned-by-other override, 0x3c501/0x3c53b) gate BOTH blits at
+0x3c6a6/0x3c723 — on a FOREIGN planet the vendor hides enemy structures and
+shows only enemy ships; the port paints everything. Own-planet play (the only
+view reached so far) is unaffected (0x334==0 there).
+PORTED: orbitalBlitAnchor/orbitalBuildProgressPx/orbitalBuildPen/
+orbitalBuildClip (ui/planetview.{h,cpp}; p = buildAcc*70/cost idiv-truncated,
+clamp [0,70], -1 off the queue cell 0x3c649), blitShapeFlatPen
+(vendortext.cpp — the 0x76e30 flat-pen-table silhouette, pen 242/150 hovered,
+cache mode 5), ui.cpp ship + planitem paint arms (ghost THEN real sprite at
+the SLOT-CENTRE anchor 0x23 law, real clipped to the top-only half-plane; the
+planitem arm keeps its top-left centring, pixel-identical per the t254
+witness). The double-centring o+(70-w*0.5)/2 is GONE from both ship arms
+(occupied + pick-ghost) — centre drift was w_scaled/2, worst for Enormous.
+PINS test_buildpaint_t631shipinprog.cpp (7 tests: anchor all 10 slots,
+build-gate incl. completed-cell -1, idiv truncation, clamp, pen 242/150,
+clip half-plane + cancellation identity, defect-arithmetic drift w/4) +
+tPLN23 wiring pin updated (blit anchor moved off the removed .record(rec)
+read; GHOST-BLIT LIVENESS guard added — mutation M6 (`false &&` on the ghost
+blit) SURVIVED the pin's first version and kills it now: a wiring pin must
+test the guard is live, not just that the string exists). Suite 964/0; 6
+mutants each killed by the named pin (anchor zeroed, gate dropped, clamp
+removed, pen swapped, clip inverted, ghost gated off). Gate green.
+LESSON (general): a grep-based wiring pin that only checks a call EXISTS
+cannot kill a disable-mutation; include the liveness window check the file's
+own idiom already uses for orbitalGhostVisible.
+NEXT: t631-POPUPTEXT (queue head; the topic-0 handler's first %s source is
+the open question — derive before substituting).
 
 LANDED t631-SHIPINPROG-B-LAW 2026-12-15 (THE ORBITAL BUILD-CELL PAINT LAW IS
 MEASURED — anchor, ghost, and progress-clip; the paint FIX is the next task).
