@@ -5611,35 +5611,68 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     arrowFace(kResRotRight, 1, true, true);
                     arrowFace(kResMoveUp, 2, false, true);
                     arrowFace(kResMoveDown, 3, false, false);
-                    // RIGHT PANEL x 484..632 (code-drawn; t252 verbatim
-                    // order): #122, name (wrapped), #124 days, #125, Allows
-                    // entries. No project -> panel BLANK (t268 witness;
-                    // #123 "(No Progress)" is data, never rendered there).
+                    // RIGHT PANEL x 484..632. t631-RSART F4/F6/F7
+                    // (docs/re/_wip_t631RSART.md): the vendor pane paints
+                    // ART, not just text — restree.shp disc + resring frame
+                    // over it, then name/days/'Allows' + per-entry item art
+                    // (planitem.shp, race smship 0.5 for item 23, gizmos.shp,
+                    // race hull rec 2/3 at rows 19/31). PANE ROW = HOVER ??
+                    // STUDIED (live 0x4862b..0x4865f); header + days line
+                    // draw ONLY when pane row == studied (0x486ab). Y
+                    // positions MEASURED off work/screens/t252/
+                    // research_open.png (scripts/t631RSART_witness2.py):
+                    // header 57, disc anchor (558,104) [ring bbox 74..132],
+                    // name 142 (+13/line), days 168, Allows 189, entry name
+                    // 212 + art top +17. Entry pitch 72 = NAMED PORT CHOICE
+                    // (single-entry witness; the vendor's esi cursor law is
+                    // unresolved for N>1). No pane row at all -> BLANK.
                     // tPF-11: the panel border is the MEASURED texture band
                     // x477..484 (kResChromeBands, painted by resChromeTex) —
                     // the t408 gray SDL_RenderDrawRect at 484..632 was a port
                     // invention (t252: interior black to x485, no gray line).
-                    const int panelCx = (484 + 632) / 2;
+                    const int panelCx = (484 + 632) / 2;  // witness 558.0
                     int queued = -1;
                     for (const auto& nd : nodes)
                         if (nd.state == TechNodeState::Study) queued = nd.row;
-                    if (queued >= 0) {
-                        const std::string tname = tree->all()[queued].name;
-                        const double remain =
-                            tree->all()[queued].runtimeCost() -
-                            camp.techProgressFor(ag::kPlayer);
-                        const std::string days = researchDaysLine(
-                            remain, camp.techRateFor(ag::kPlayer));
+                    const int paneRow = resSel >= 0 ? resSel : queued;
+                    if (paneRow >= 0) {
                         auto centred = [&](int y, const std::string& s,
                                            SDL_Color col) {
                             const int w = txt.width(s, false);
                             txt.draw(ren, panelCx - w / 2, y, s, false, col);
                         };
                         const SDL_Color grn{0, 230, 90, 255};
-                        centred(56, "Current Project:", grn);   // static #122
-                        // naive wrap at ~18 chars (the capture wrapped
-                        // "Accel Energy / Replenishment"); wrap width =
-                        // labelled port choice
+                        // TECH ART + RING (0x4871e art, 0x487a4 ring; the
+                        // ring frame law is the SAME resNodeFrame the tree
+                        // nodes use, re-derived live at 0x487bb..0x48840).
+                        // blitShape draws ink top-left at (x,y); the vendor
+                        // blit law dest = anchor + bbox(L,T) (0x5caac,
+                        // tRS-V1d), so pass anchor + (L,T) directly.
+                        bool paneOwned = false, paneSeen = false;
+                        for (const auto& nd : nodes)
+                            if (nd.row == paneRow) {
+                                paneOwned = nd.state == TechNodeState::Owned;
+                                paneSeen = nd.seen;
+                            }
+                        if (kLibs[9].count() > paneRow) {
+                            const auto& ar = kLibs[9].record(paneRow);
+                            blitShape(ren, kLibs[9], paneRow,
+                                      panelCx + ar.left, 104 + ar.top);
+                        }
+                        const int pframe = resNodeFrame(
+                            paneRow, paneRow == queued, paneOwned, paneSeen,
+                            paneRow == resSel);
+                        if (pframe >= 0 && kLibs[8].count() > pframe) {
+                            const auto& rr = kLibs[8].record(pframe);
+                            blitShape(ren, kLibs[8], pframe,
+                                      panelCx + rr.left, 104 + rr.top);
+                        }
+                        if (paneRow == queued)
+                            centred(57, "Current Project:", grn); // #122
+                        const std::string tname = tree->all()[paneRow].name;
+                        // naive wrap at ~18 chars (the witness wrapped
+                        // "Accel Energy / Replenishment" onto two 13-px
+                        // lines); wrap width = labelled port choice
                         std::string a = tname, b;
                         size_t sp = a.find(' ');
                         while (sp != std::string::npos &&
@@ -5654,19 +5687,91 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             b = a.substr(sp + 1);
                             a = a.substr(0, sp);
                         }
-                        centred(104, a, grn);
-                        int yy = 120;
-                        if (!b.empty()) { centred(yy, b, grn); yy += 16; }
-                        centred(yy, days, grn);
-                        yy += 16;
-                        const auto allows = allowsList(camp, queued);
-                        if (!allows.empty()) {
-                            centred(yy, "Allows", grn);   // static #125
-                            yy += 16;
-                            for (size_t i = 0; i < allows.size() && i < 6;
-                                 ++i) {
-                                centred(yy, allows[i], grn);
-                                yy += 16;
+                        centred(142, a, grn);
+                        if (!b.empty()) centred(155, b, grn);
+                        if (paneRow == queued) {
+                            const double remain =
+                                tree->all()[paneRow].runtimeCost() -
+                                camp.techProgressFor(ag::kPlayer);
+                            centred(168, researchDaysLine(
+                                remain, camp.techRateFor(ag::kPlayer)), grn);
+                        }
+                        // ALLOWS ENTRIES (0x489bc planitems THEN 0x48b59
+                        // gizmos — vendor code order; the ui-runtime 6d
+                        // witness only fixed the WITHIN-table order). Each
+                        // entry = NAME then ART centred under it. Item 23
+                        // ("Ship") swaps planitem art for the OWNER's smship
+                        // lib rec 0 at scale 0.5 with the static #126 name
+                        // (0x7e live string, F4 step 7 — the SAME swap as
+                        // the build list tPF-4); rows 19/31 append the
+                        // static #127/#128 hull note + race hull rec 2/3 at
+                        // 0.5 (0x48c84..0x48dc1).
+                        auto spaced = [](std::string s) {
+                            for (char& c : s) if (c == '^') c = ' ';
+                            return s;
+                        };
+                        struct PaneEntry {
+                            std::string name; int libKind; int rec;
+                        };  // kind 0 planitem, 1 gizmo, 2 owner smship
+                        std::vector<PaneEntry> ents;
+                        const int nItem = camp.planItemCount();
+                        for (int i = 0; i < nItem; ++i) {
+                            const ag::PlanetItem* it = camp.planetItem(i);
+                            if (it && it->reqByte == paneRow)
+                                ents.push_back(
+                                    {i == 23
+                                         ? "Ships: Small and Medium Hulls"
+                                         : spaced(it->name),
+                                     i == 23 ? 2 : 0, i});
+                        }
+                        const int nGiz = camp.gizmoCount();
+                        for (int i = 0; i < nGiz; ++i) {
+                            const ag::Gizmo* g = camp.gizmoAt(i);
+                            if (g && g->resReq == paneRow)
+                                ents.push_back({spaced(g->name), 1, i});
+                        }
+                        if (paneRow == 19 || paneRow == 31)
+                            ents.push_back(
+                                {paneRow == 19 ? "Large Ship Hull"
+                                               : "Gigantic Ship Hull",
+                                 2, paneRow == 19 ? 2 : 3});
+                        if (!ents.empty()) {
+                            centred(189, "Allows", grn);   // static #125
+                            int ey = 212;
+                            for (const auto& e : ents) {
+                                centred(ey, e.name, grn);
+                                const int artTop = ey + 17;
+                                if (e.libKind == 0 &&
+                                    planitemLib.count() > e.rec) {
+                                    const auto& ir =
+                                        planitemLib.record(e.rec);
+                                    blitShape(ren, planitemLib, e.rec,
+                                              panelCx - int(ir.width) / 2,
+                                              artTop);
+                                } else if (e.libKind == 1 &&
+                                           gizmoLib.count() > e.rec) {
+                                    const auto& gr2 =
+                                        gizmoLib.record(e.rec);
+                                    blitShape(ren, gizmoLib, e.rec,
+                                              panelCx - int(gr2.width) / 2,
+                                              artTop);
+                                } else if (e.libKind == 2 &&
+                                           ag::kPlayer < 7 &&
+                                           smshipLibs[ag::kPlayer].count() >
+                                               e.rec) {
+                                    auto& sl = smshipLibs[ag::kPlayer];
+                                    const auto& sr = sl.record(e.rec);
+                                    // blitShapeScaleF: (x,y) IS the anchor,
+                                    // dest = anchor + scale*bbox — solve so
+                                    // the scaled ink is centred at panelCx
+                                    // with its top at artTop.
+                                    blitShapeScaleF(
+                                        ren, sl, e.rec,
+                                        panelCx -
+                                            (int(sr.width) / 2 + sr.left) / 2,
+                                        artTop - sr.top / 2, 0.5);
+                                }
+                                ey += 72;
                             }
                         }
                     }

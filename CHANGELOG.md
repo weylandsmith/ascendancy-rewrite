@@ -9,6 +9,11 @@ evidence behind each change (cited addresses, measurements, pin tests).
   Before this, a ruins tile sat empty until you built the Xeno Dig on it. The
   surface is also painted in tile order like the original, so tall structures
   overlap their neighbours the same way the original does.
+- The research screen's right-hand pane now shows art, like the original: the
+  selected tech's disc with its status ring over it, and a small picture
+  under each "Allows" entry (the ship entry draws your race's small-ship
+  hull at half size). The pane also follows the mouse: hovering a tech disk
+  shows that tech's art and name without disturbing your current project.
 
 ## 2026-12-15
 - A structure now shows its greyed-out outline on the tile it is being built
