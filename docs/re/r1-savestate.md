@@ -1086,3 +1086,30 @@ pointer-law consistent) and the object linear in one pass, no anchors.
 ## zero at the correct member 0x248a00). Full audit + verdict table:
 ## docs/re/_wip_tFIXUPAUDIT.md F0-F6; binding amendments: REFUTED-ROUTES
 ## R-tFIXUPAUDIT.
+
+## ADDENDUM 2026-12-16 (t631-SHIPLISTALIGN-B): THE RESTORED IMAGE IS STALE AT
+## UNALIGNED CODE IMMEDIATES — read those LIVE.
+`scripts/r1_restore_sites.py` replaces "every IMAGE-CLASS differing ALIGNED
+u32" (its own docstring). That alignment condition is load-bearing and was
+never audited until now. Census over payload 0x1000..0x62000 against a live
+save (scripts/t631SHIPLISTALIGN_b2_delta.py; identical result in 41/46/60.sav,
+B=0x1bf4d8, P0=0x1bf450):
+  - 348 differing u32s at offset%4 == 0 decode live-P0 == file value (true by
+    construction — the restore wrote them).
+  - 71 differing u32s decode live-P0 == file value + 0x14bb0, and EVERY ONE
+    sits at offset%4 != 0 (mod4 histogram 28@2, 27@3, 16@1). 58 distinct
+    targets; 20 are `mov r32,imm` code-pointer immediates.
+  - Discriminator: target = live-P0 begins with a function prologue in 20/71
+    sites; target = the file value in 0/71. So the pointer law is NOT wrong —
+    the RESTORE is incomplete. The code segment is relocated by +0x14bb0
+    relative to the payload file offset the linker recorded; aligned sites
+    were corrected, unaligned ones were skipped.
+RULE: for any immediate at a payload offset with offset%4 != 0, read the LIVE
+dword at B+offset and decode d = live - P0. Symptom of the trap: the cited
+target disassembles as `and byte [eax],al` padding rather than a prologue
+(0x25d4c does exactly this). Data immediates that already carry the +0x242000
+obj-file base (pool strings, the registry at 0x7a35c, the shape lib at
+0x9f10c) are unaffected — they are data-segment and were already relocated in
+the image. See docs/REFUTED-ROUTES.md 2026-12-16 for the two dead routes this
+produced, and docs/re/_wip_t631SHIPLISTALIGN.md F10..F13 for the find it
+unblocked.

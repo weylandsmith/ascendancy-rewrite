@@ -4343,7 +4343,7 @@ at 0x55b80 on running the modal runner at all (its two store sites are
 race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).
 
 
-## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (measured, NOT closed 2026-12-16)
+## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (painter now IDENTIFIED at a live-verified address; the art-x law still unmeasured, NOT closed 2026-12-16)
 
 USER DEFECT: in the original, the PLANLIST Ship row's art sits at the row's
 LEFT art column with the label to the right of the art, like every other row;
@@ -4398,27 +4398,75 @@ callback), 0x3b731 `mov word [eax+0x8c9],0x4b` (ROW PITCH 75), 0x3b73c
 is what licenses reading +0x8c9 as the pitch.
 
 OPEN (why the row does NOT close):
- R1 THE ART/LABEL X LAW IS STILL UNMEASURED. A linear disassembly of 0x25d4c
-   opens with a struct-validation prologue (`cmp dword [esp+0x1a0],0x1d72`
-   etc. reporting through the 0x2a428 error reporter) and then table loads via
-   0x20b44 at strides 0x60/0x7b/0x162/0x1ee — game-data table strides, not row
-   drawing — and across 0x25d52..0x26400 there is NO call to a shape blitter
-   (0x5caac/0x5cf96/0x5d5a1) or to the text fn 0x2fb38. So either 0x25d4c is a
-   data-refresh callback and the row painting comes from the widget CLASS
-   default behind descriptor 0x5c70 (which is a PACKED descriptor, not a plain
-   vtable: 0x5c70+0x8fa reads 0x70100700, not a code pointer), or the painter
-   is reached through a dispatch not yet decoded. NEXT STEP, in order of cost:
-   (a) dump the live PLANLIST widget instance's +0x8fa from a save and read
-   THAT address; (b) walk 0x25d4c from its real entry using the generic loop's
-   calling convention (EAX=esp pointing at the row rect, per 0x32a9a) instead
-   of a linear sweep. Do NOT "fix" the Ship arm from a guessed constant —
-   D46: the trigger/predicate chain must terminate in whatever is ported.
+ R1 THE ART X LAW IS STILL UNMEASURED, but the PAINTER IS NOW IDENTIFIED AND
+   F8'S NEGATIVE IS REFUTED (2026-12-16, docs/re/_wip_t631SHIPLISTALIGN.md
+   F10..F13). The painter is NOT 0x25d4c: that value is the UNRELOCATED image
+   reading of an immediate at 0x3b71d whose LIVE value (all 20 saves) is
+   0x1f9d4c, and 0x1f9d4c - P0 = 0x3a8fc. 0x3a8fc IS the row painter — it
+   begins with a real prologue, takes the generic loop's row-rect convention,
+   paints the selection band (0x3a916 call 0x5e940, colour 0x96 selected /
+   0xf2 not), skips art for item 0xff (0x3a924), resolves the shape through
+   the SAME resolver as the strip (0x3a94b call 0x3c84c), applies scale 1.0
+   with the single item-23 exception at 0x3a954..0x3a95e (uniform x=y, which
+   is why the measured Ship art WIDTH already agrees), anchors via 0x3a986
+   call 0x2fed0, blits at 0x3a9b8 call 0x5d5a1 with a stride-40 table arg
+   (live 0x28ac44, obj 0x48c44) that the strip painter does NOT pass, and
+   draws the label via 0x3a9fb call 0x2fb38 with a CONSTANT x offset 0x50=80
+   off a copy of the row rect plus a width-dependent alignment leg inside
+   0x2fb38 (0x2fc53 `and al,0x10` / 0x2fc71 `and al,1`) — which explains the
+   witness's non-constant label column (96.9/94.5/95.3 vs 56.2) without any
+   per-row-type column.
+   REMAINING: 0x2fed0's anchor arithmetic goes through 0x5e14d's slot
+   indirection and produces a CENTRED placement; with the full 398-px row
+   rect that would put the 68-px structure bbox near x=167, whereas the
+   witness measures 12.5 — so either the rect handed to 0x2fed0 is narrower
+   than the row or 0x5e14d's slot table supplies the clip whose left is
+   subtracted. Read 0x5e14d + the stride-40 table at obj 0x48c44 next. Do NOT
+   "fix" the Ship arm from a guessed constant — D46: the trigger/predicate
+   chain must terminate in whatever is ported.
+ R1b HARNESS PITFALL FOUND WHILE DOING R1 (affects every past and future
+   static read, not just this row): work/ascend_restored.bin is STALE at
+   UNALIGNED code immediates. scripts/r1_restore_sites.py rewrites only
+   ALIGNED differing u32s, so a link-time code pointer stored at an offset
+   with off%4 != 0 keeps its pre-relocation value. Measured census over
+   payload 0x1000..0x62000 against the live save (scripts/
+   t631SHIPLISTALIGN_b2_delta.py, identical in 41/46/60.sav): 348 aligned
+   differing u32s all decode with delta 0 (by construction), and 71 sites
+   decode with delta +0x14bb0, ALL of them at off%4 != 0 (mod4: 28@2, 27@3,
+   16@1), 58 distinct targets, 20 of them `mov r32,imm` callback targets
+   including this one. H1 (true target = live-P0) vs H2 (true target = the
+   stale file value) scored 20/71 vs 0/71 on "target begins with a function
+   prologue". Independent corroboration: the TYPE-10 ctor's default row
+   painter install site 0x32613 is in this class (file edx 0x1d8e8, live
+   0x1f6a48 -> 0x32498), and reading +0x8fa out of a live TYPE-10 widget
+   instance via the window registry yields exactly 0x32498
+   (scripts/t631SHIPLISTALIGN_a3_livecb.py). COROLLARY CORRECTION:
+   docs/re/_wip_tSHIPYARD4b.md F2's "GENERIC painter 0x1d8e8" is the
+   unrelocated value; the live default is 0x32498. The GIZLIST (0x4d6c4) and
+   FLEET (0x50d10) installs are at 4-ALIGNED sites and are unaffected (the
+   fleet immediate reads live P0+0x50d10 exactly), so F2's conclusions stand
+   except that one constant.
  R2 ROW PITCH 75 vs the port's 72 (kProjectRowPitch, planetview.h:192). The
    installer says 0x4b and 4x75 = 300 = the panel height exactly; the witness's
    teal hover band measures 92 img px = 71.9 guest px. Which of pitch/band is
    72 is unresolved, and the row band height is a separate question from the
    art column. Unfixed pending R1 (changing the pitch without the painter law
    would move the rows and the band together, un-measured).
+   PARTIAL MOVEMENT 2026-12-16: the band is painted by the ROW PAINTER itself
+   (0x3a916 `call 0x5e940(rect, colour)` with colour 0x96 when the selected
+   flag ecx != 0, 0xf2 otherwise), over the row rect the generic loop hands
+   it — whose bottom edge the loop computes as `row_top + pitch - 1` clamped
+   to the window bottom (0x32a57 `mov ax,[esi+0x8c9]` / 0x32a69 `dec eax`),
+   and whose top is the previous row's bottom (0x32aa2 `mov eax,[esp+0x10]
+   inc eax`). So the BAND is pitch-minus-1 of the pitch FIELD, i.e. a pitch of
+   75 should paint a 74-px band, while the witness measures 71.9 px. R2
+   therefore does NOT resolve in favour of 75 either: the band measurement now
+   contradicts BOTH 72 (too small by 0.1, agrees) and 75 (too big by 3). The
+   generic loop also subtracts [win+0xbf] from the rect right edge when
+   [win+0xb3]==-1 (0x32a29..0x32a3e), so a scrollbar-reserved state changes
+   the rect without touching the pitch. Keep R2 open and settle it against
+   the live widget's +0x8c9 and +0xbf rather than against the installer's
+   immediate alone.
 NO CODE SHIPPED this iteration. The witness predates no code change: HEAD's
 Ship arm (ui.cpp `blitShapeScaleF(..., lr.x0+12, ..., 0.5)` +
 `nameX = lr.x0 + 12 + int(sr.width*0.5) + 14`) is byte-identical to the build

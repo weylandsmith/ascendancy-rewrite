@@ -47,7 +47,14 @@ class = MSG 0x32664, PAINT 0x32950.
 THE ROW-PAINTER FIELD IS [win+0x8fa] (writer fn 0x33458: `mov [eax+0x8fa],edx;
 ret` — a one-instruction installer, 20 call sites). The TYPE-10 ctor's field
 init 0x32546 installs the GENERIC painter 0x1d8e8 (0x32612 `mov edx,0x1d8e8` /
-0x3262a call 0x33458) and zeroes [win+0x8f6] (the optional per-row extra
+0x3262a call 0x33458) [CORRECTED 2026-12-16 t631-SHIPLISTALIGN-B: 0x1d8e8 is
+the UNRELOCATED value in work/ascend_restored.bin — the immediate at 0x32613
+sits at offset%4 = 3 and r1_restore_sites.py rewrites only ALIGNED u32s. The
+LIVE installed default is 0x32498 (live edx 0x1f18e8 = P0+0x32498), confirmed
+by reading +0x8fa out of ten live TYPE-10 widgets (docs/re/
+_wip_t631SHIPLISTALIGN.md F12, scripts/t631SHIPLISTALIGN_b4_widgets.py). The
+GIZLIST 0x4d6c4 and FLEET 0x50d10 installs below are at 4-ALIGNED sites and
+stand unchanged.] and zeroes [win+0x8f6] (the optional per-row extra
 callback, called at 0x32ad7 only when non-null). THE SHIPDESIGN SCREEN'S INIT
 THEN OVERRIDES IT FOR ITS OWN GIZLIST: 0x4df8a `mov edx,0x4d6c4 ; mov
 eax,[ebp+0xc5] ; call 0x33458` — and [win+0xc5] IS the GIZLIST pointer

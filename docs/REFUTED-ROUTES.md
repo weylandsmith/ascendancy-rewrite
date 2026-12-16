@@ -2155,3 +2155,41 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## found 1 site and looked like a proof that only one formatter existed; the
 ## correct mask `(b1 & 0xC0) == 0x80 and (b1 & 7) != 4` finds 4 sites / 2
 ## formatters. Use the correct mask for disp32 scans.
+
+## 2026-12-16 t631-SHIPLISTALIGN-B — TWO DEAD ROUTES (the restored image lies
+## at UNALIGNED immediates; and 0x25d4c is not the PLANLIST row painter)
+## (1) "AN IMMEDIATE READ OUT OF work/ascend_restored.bin IS THE VENDOR'S
+## VALUE" IS DEAD AT UNALIGNED OFFSETS. r1_restore_sites.py rewrites only
+## ALIGNED differing u32s, so a link-time code pointer stored at offset%4 != 0
+## keeps its PRE-RELOCATION value in the restored image. Measured (scripts/
+## t631SHIPLISTALIGN_b2_delta.py, identical in 41/46/60.sav, over payload
+## 0x1000..0x62000): 348 aligned differing u32s all decode to
+## live-P0 == file value (true by construction — the restore wrote them), and
+## 71 sites decode to live-P0 == file value + 0x14bb0, ALL of them at
+## offset%4 != 0 (mod4 28@2, 27@3, 16@1), 58 distinct targets, 20 of them
+## `mov r32,imm` callback targets. H1 (target = live-P0) beats H2 (target =
+## the file value, i.e. "the base is off") 20/71 vs 0/71 on "target begins
+## with a function prologue". DO NOT re-derive a callback/art law from an
+## unaligned immediate in the restored image; re-read the LIVE dword at
+## B+offset from a save and decode d = live - P0 (pointer law,
+## docs/re/r1-savestate.md). Symptom to recognise: the cited target disassembles
+## as `and byte [eax],al` padding or a struct-validation prologue instead of a
+## function entry, while a target exactly +0x14bb0 away begins with a prologue.
+## (2) "0x25d4c IS THE PLANLIST TYPE-10 ROW PAINTER" IS DEAD (it was F6/F8's
+## reading in docs/re/_wip_t631SHIPLISTALIGN.md, and F8's honest negative —
+## "a data-refresh callback with 23 record-reader calls and no blitter" — was
+## an ARTIFACT of (1)). The install site 0x3b71d is `mov edx,imm32` with the
+## imm32 at 0x3b71d (offset%4 = 1); file 0x25d4c, LIVE 0x1f9d4c in all 20
+## saves, decoding to 0x3a8fc = 0x25d4c + 0x14bb0. 0x3a8fc (122 bytes, live
+## bytes read by scripts/t631SHIPLISTALIGN_b3_livepaint.py) is the real row
+## painter: prologue, row-rect convention, selection band 0x3a916->0x5e940,
+## item-0xff art skip 0x3a924, shape resolver 0x3a94b->0x3c84c, the item-23
+## scale-0.5 predicate 0x3a954..0x3a95e, anchor 0x3a986->0x2fed0, blit
+## 0x3a9b8->0x5d5a1, label 0x3a9fb->0x2fb38. Corroboration that H1 is right:
+## the TYPE-10 ctor's default-painter site 0x32613 is in the same class (file
+## 0x1d8e8 -> live 0x1f6a48 = 0x32498) and a live TYPE-10 widget's +0x8fa read
+## out of the save via the window registry is exactly 0x32498
+## (scripts/t631SHIPLISTALIGN_a3_livecb.py). The GIZLIST (0x4d6c4) and FLEET
+## (0x50d10) installs sit at 4-ALIGNED sites and are UNAFFECTED — the fleet
+## immediate reads live P0+0x50d10 exactly, so tSHIPYARD4b F2's conclusions
+## stand except its "generic painter 0x1d8e8" constant, which is 0x32498.
