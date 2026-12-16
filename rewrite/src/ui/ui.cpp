@@ -4408,16 +4408,32 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         }
                     // Structure art ON the tiles (F5: planitem record index
                     // == itemIdx, 1:1 pixel-match law shp.md S23.4).
-                    if (planitemLib.count() == 40)
-                        for (size_t ii = 0; ii < psv.items.size(); ii++) {
-                            const int cell = psv.itemCells[ii];
+                    // t631-GHOSTOUTLINE (t631 Planet note #2): the vendor's
+                    // surface loop paints the cell's BYTE1 — the OCCUPANCY byte
+                    // the order writes at 0x38b1b — so a QUEUED structure paints
+                    // too: selector 0x3c8b0/0x3c8f6 resolves byte1 (queue
+                    // included), the queue-cell gate 0x3bf34 then paints a
+                    // flat-pen GHOST (0x3bff7) plus the real sprite CLIPPED to
+                    // the bottom p rows of the cell (0x3c019 patches the blit
+                    // descriptor's clip TOP to y_top + 0x22 - p, p = acc*34/cost
+                    // 0x3bf67/0x3bf89) — the structure fills upward from the
+                    // cell floor while the outline shows the rest. The port's
+                    // ps.items is the ACTIVE set (the income law needs it), so
+                    // the queued cell gets its own pass below the loop.
+                    // docs/re/_wip_t631GHOSTOUTLINE.md F1/F3b/F3c.
+                    if (planitemLib.count() == 40) {
+                        int bmx = 0, bmy = 0;
+                        SDL_GetMouseState(&bmx, &bmy);
+                        const int hovCell =
+                            tileHitFor(ptt, psize, psv.surfaceCells,
+                                       Pt{bmx, bmy});
+                        auto paintStructureArt = [&](int cell, int item) {
                             int row = 0, col = 0;
                             if (cell < 0 || !gridRowCol(ptt, psize,
                                                         psv.surfaceCells, cell,
                                                         &row, &col))
-                                continue;  // orbital ring: no surface tile
-                            const int item = psv.items[ii];
-                            if (item < 0 || item >= 40) continue;
+                                return;  // orbital ring: no surface tile
+                            if (item < 0 || item >= 40) return;
                             const Pt c = tileCenter(psize, row, col);
                             const auto& sr = planitemLib.record(item);
                             // tPF-3b ANCHOR LAW (F4/F5 + tRSV1d S8(h)): the
@@ -4429,9 +4445,63 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // in {-1..-18}; CB rec0 = -34,-9 H=43), so the old
                             // (w/2, h/2) centring sat 5 px LOW for the CB and
                             // wrong per-record for every tall item (D28 P7).
+                            const Pt anchor{c.x, c.y - 17};
+                            // THE BUILD ARM (0x3bf34 gate, 0x3bf4c..0x3c08b):
+                            // ghost first (0x3bff7 precedes the clipped blit),
+                            // pen 242 / 150 hovered (0x3bfa2/0x3bfa8), the real
+                            // sprite at the SAME anchor clipped to rows >=
+                            // cellTop + 34 - p (the anchor terms cancel exactly
+                            // as S14/S15 proved for the orbital twin).
+                            const int buildP =
+                                ascend::ui::surfaceBuildProgressPx(
+                                    camp, planetStar, cell);
+                            if (buildP >= 0)
+                                blitShapeFlatPen(ren, planitemLib, item,
+                                                 anchor.x, anchor.y, 1.0,
+                                                 ascend::ui::orbitalBuildPen(
+                                                     hovCell == cell));
+                            if (buildP >= 0) {
+                                const Rect bc = ascend::ui::surfaceBuildClip(
+                                    anchor.y, buildP);
+                                const SDL_Rect cr{bc.x0, bc.y0,
+                                                  bc.x1 - bc.x0 + 1,
+                                                  bc.y1 - bc.y0 + 1};
+                                SDL_RenderSetClipRect(ren, &cr);
+                            }
                             const Pt d = structureBlitPos(c, sr.left, sr.top);
                             blitShape(ren, planitemLib, item, d.x, d.y);
-                        }
+                            if (buildP >= 0) SDL_RenderSetClipRect(ren, nullptr);
+                        };
+                        for (size_t ii = 0; ii < psv.items.size(); ii++)
+                            paintStructureArt(psv.itemCells[ii],
+                                              psv.items[ii]);
+                        // THE QUEUED CELL — the defect this closes. The vendor
+                        // paints it because byte1 is the ORDER-time occupancy
+                        // byte (0x38b1b); ps.items is the ACTIVE set, so the
+                        // queued cell needs this extra pass. AUTOMATION (35)
+                        // never comes here: 0x38b16 je-SKIPS its byte1 write,
+                        // so automating an OCCUPIED cell leaves the ACTIVE
+                        // structure's byte and the loop above already carries
+                        // the fill (the build gate 0x3bf34 keys on the CELL,
+                        // not the item — that pass paints ghost+fill for it);
+                        // automating an EMPTY cell leaves byte1 0xff, which the
+                        // selector 0x3c8b0 resolves to the empty-cell record 39
+                        // that this loop never paints in the port (pre-existing
+                        // named seam, not this change). A CELL-LESS order
+                        // (pendingCell < 0: the items whose table FLAG word has
+                        // value bit 0x2, 0x38af5/0x38b0c — census in docs/re/
+                        // _wip_t631GHOSTOUTLINE.md F3) has no cell to paint; the
+                        // vendor paints no ghost for those either, which is the
+                        // "isn't ALWAYS displayed" half of the user's report.
+                        const int qCell = psv.pendingCell;
+                        if (psv.pendingItem >= 0 &&
+                            psv.pendingItem != ag::kAutomationItem &&
+                            qCell >= 0 && qCell < psv.surfaceCells &&
+                            camp.cellItemAt(planetStar, qCell) < 0)
+                            paintStructureArt(
+                                qCell,
+                                camp.cellItemOccupied(planetStar, qCell));
+                    }
                     // tPLN2-2: THE VENDOR HOVER LAW (replaces the t418b white
                     // click-diamond affordance). PLANETALLOC msg 7 (0x3ac02)
                     // tracks the mouse into widget +0xac; the paint fn 0x3b96c

@@ -405,6 +405,47 @@ inline Rect orbitalBuildClip(int slotOriginY, int p) {
     return Rect{0, top, kDisplayW - 1, kDisplayH - 1};
 }
 
+// ---- t631-GHOSTOUTLINE SURFACE BUILD-CELL ARM (docs/re/
+// _wip_t631GHOSTOUTLINE.md F1/F3b) ---------------------------------------
+// The SURFACE tile loop (FUN_0003b96c loop 1) has its OWN build arm, the twin
+// of the orbital one: gate 0x3bf34 `mov ax,WORD [ds:0x43508+0x52]; cmp
+// eax,edx` — the QUEUE CELL is the only cell that gets it. Inside the gate:
+//   0x3bf67/0x3bf89  p = WORD[PL+0x50] * 0x22 / cost  (0x22 = 34 = THE SURFACE
+//                    CELL HEIGHT, not the orbital pitch 0x46; cost = the
+//                    0x394d8 picker on THE CELL'S byte1 == pendingCostFor),
+//                    signed idiv truncation, cell extent 34 px;
+//   0x3bf9b..0x3bfba pen 0xf2 (242) / 0x96 (150) when widget+0xac == this cell,
+//                    0x76e30 flat pen table + 0x5cf77 install;
+//   0x3bff7          BLIT #1 the GHOST through that table at the cell's TOP
+//                    VERTEX ([esp+0x260]/[esp+0x264], the same anchor the
+//                    placed-art blit 0x3c13e uses == structureBlitPos);
+//   0x3c019/0x3c023  BLIT #2's surface-copy clip TOP := y_top + 0x22 - p, so
+//                    only rows >= cellBottom - p survive: the structure FILLS
+//                    UPWARD FROM THE CELL BOTTOM while the ghost shows the rest
+//                    (the same anchor cancellation S14/S15 proved for the
+//                    orbital arm — the y-param pushed at 0x3c09e is y_top -
+//                    clipTop = p - 34).
+// Returns -1 when `cell` is NOT the queue cell (no ghost, no clip), else p
+// clamped to [0,34]. A CELL-LESS queue (pendingCell < 0 — every item whose
+// table FLAG bit2 is set, 0x38af5/0x38b0c) matches no cell, so the vendor
+// paints no ghost for it: that is the "isn't ALWAYS displayed" half of the
+// user's report and it is lawful, not a bug.
+int surfaceBuildProgressPx(const ascend::game::Campaign& camp, int star,
+                           int cell);
+
+// The build arm's clip (0x3c019/0x3c023 patch copy+8 = the descriptor's clip
+// TOP): a TOP-ONLY half-plane rows >= cellTop + 34 - p, x unclipped — the
+// surface twin of orbitalBuildClip. NAMED SEAM: the arm also calls 0x61770
+// (0x3bf5b) with the cell's 4-corner diamond; whether that constrains the
+// SHAPE blits (they read only the descriptor's rect clip, 0x5cf96
+// param_1[1..4]) is UNMEASURED, so the port clips the progress half-plane
+// only — the same treatment the placed-art blit already gets (vendor
+// structure art visibly bleeds across cells, and the port matches it).
+inline Rect surfaceBuildClip(int cellTopY, int p) {
+    const int top = cellTopY + 34 - p;
+    return Rect{0, top, kDisplayW - 1, kDisplayH - 1};
+}
+
 // tPLN2-3 ORBITAL GHOST GATE (paint prologue 0x3ba72 + loop-2 ghost arm
 // 0x3c3c3..0x3c451): an EMPTY ring cell shows the PICKED item's ghost iff a
 // pick is pending (+0xab != 0xff) and the placement checker 0x3830c admits

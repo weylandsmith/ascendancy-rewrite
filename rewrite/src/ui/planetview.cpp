@@ -655,4 +655,27 @@ bool orbitalHoverOutline(const ascend::game::Campaign& camp, int star,
     return orbitalSlotItem(camp, star, slot) < 0;
 }
 
+int surfaceBuildProgressPx(const ascend::game::Campaign& camp, int star,
+                           int cell) {
+    // 0x3bf34: `mov ax,WORD [ds:0x43508+0x52]; cmp eax,edx; jne 0x3c0cf` —
+    // the build arm runs ONLY on the queue cell (the port's pendingCell; the
+    // vendor's +0x52 is 0xffff for a cell-less queue, so such an order never
+    // paints a ghost — the lawful half of t631 Planet note #2).
+    // p = WORD[PL+0x50]*0x22/cost (0x3bf67 imul 34, 0x3bf89 signed idiv ->
+    // truncation toward zero; acc >= 0 so floor == trunc), cost from the
+    // 0x394d8 picker on THE CELL'S byte1 == Campaign::pendingCostFor
+    // (tPLN2-6 A12). Clamp [0,34]: past 34 the clip top walks above the cell
+    // and the completion reset 0x39290 clears the queue cell in the same tick
+    // the ratio reaches 1, so >34 is transient at worst.
+    if (star < 0 || star >= int(camp.galaxy().stars.size())) return -1;
+    const auto& ps = camp.planetAt(star);
+    if (ps.pendingItem < 0 || ps.pendingCell != cell) return -1;
+    const int cost = camp.pendingCostFor(star);
+    if (cost <= 0) return 34;  // idiv-by-zero guard: a 0-cost queue is complete
+    int p = int((long(ps.buildAcc) * 34) / cost);
+    if (p < 0) p = 0;
+    if (p > 34) p = 34;
+    return p;
+}
+
 }  // namespace ascend::ui

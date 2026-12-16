@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-15
+- A structure now shows its greyed-out outline on the tile it is being built
+  on, and fills up from the tile floor as it nears completion. Before this a
+  queued surface project was invisible: the tile stayed empty until the build
+  finished. Items that take no tile (the four ability projects and the Lush
+  Growth Bomb) still show no outline, which is what the original does too.
 - Clicking a production box on the planet screen now opens the same popup the
   original does: centred on the planet panel instead of drifting to whichever
   box you clicked, and always carrying an "OK" button. While that popup is up
