@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -152,6 +153,76 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-COLONIZE-EXEC 2026-12-14 (COLONIZATION IS NOW A PLAYER COMMAND,
+NOT AN ARRIVAL SIDE EFFECT — the D46 violation from commit d665f08f is closed
+and the ship-cell popup exists). Full evidence:
+docs/re/_wip_t631COLONIZE.md sections "THE COMMIT LEG FULLY DECODED", "PORT
+IMPLEMENTATION PLAN", "EXECUTION", "MUTATION TESTING".
+WHAT SHIPPED (rewrite/src, suite 951/0):
+- Arrival LANDS ONLY. The human arrival auto-claim block (owner_ store +
+  seedColonyBaseColony + "colonised" event) is DELETED from the ordered-arrival
+  loop; arrival now binds orbitCell to the first FREE ring cell (0x39810
+  landing law) and pushes the item-23 entry, claiming nothing. The AI AGGREGATE
+  branch keeps its claim (chooser 0x4105c = launch-implied; D46 targets the
+  human trigger only).
+- createColony() = commit leg 0x3aff0 in the vendor's ORDER: colonizer lookup
+  0x3b01a, consume ONE 0x47 gizmo 0x3b02c (leg 0x496e4) BEFORE the unowned
+  guard 0x3b052 (so a refused commit still spends the colonizer — vendor order
+  kept deliberately), owner store 0x3b09c, star visibility 0x3b0a3, pop := 2
+  0x3b0a6, Colony Base at the CLICKED cell 0x3b0c3 (no drawCbCell RNG — that
+  picker belongs to the AI arrival path), "colonised" event 0x3b0d6.
+  Gizmo indices MEASURED from extracted/ascend00/gizmos.txt: Colonizer = 71 =
+  0x47, Invasion Module = 73 = 0x49.
+- SHIP-CELL POPUP BUILDER ported (planetwin.cpp cellItem == 0x17, vendor
+  0x3d3e6..0x3d503) via a new ShipPopupFacts struct: 52 Create Colony iff
+  colonizer aboard AND planet unowned; 57 Invade iff invasion module aboard
+  AND owned by ANOTHER player; 55 Leave Orbit always; 56 Refit iff an ACTIVE
+  Orbital Docks cell; shared tail 53 + 51; Automate NEVER on a ship cell
+  (checker rule F 0x385a0).
+- TRIGGER wired: Create Colony ARMS (planetPick = item 5, the vendor's arm-not-
+  commit shape 0x3d828 -> 0x3b5cb) and the pick-tile leg routes item 5 to
+  createColony BEFORE the generic orderProject leg. Leave Orbit + Refit share
+  the 0x3d8b0 twin. Invade is an honest named-residue no-op (confirm-dialog
+  resolution 0x3d93d unrecovered; NOT silently mapped onto the aggregate
+  invasion chooser).
+- input_surface_audit --bumped: DEAD AFFORDANCES 4 -> 0 (all four kPb* now
+  derived AND emitted). UNACCOUNTED window records still 0.
+THE DEFECT THE MUTATIONS EXPOSED (not in the plan, fixed): the aggregate claim
+loop claimed for ANY unordered record in fleet_ including a HUMAN one, then
+erased it. Nothing could previously put a human ship in fleet_ unordered (the
+launch loop skips kPlayer at campaign.cpp:3017 and shipLeaveOrbit was only
+reachable via issueShipOrder, which re-stamps orderTarget). The NEW Leave Orbit
+button calls shipLeaveOrbit directly — so pressing it would have handed the
+player a free COLONY at the star it orbited AND deleted the ship: the D46 bug
+returning through a second door. Fixed with the HOLD law (FUN_00040178
+0x401ae cmp owner,player / 0x401b0 jne chooser 0x402c4 / 0x401c4-0x401c8
+order := 0 HOLD; autoplay flag ds:0x10ba4 == 0 in 317/317 saves) applied to
+BOTH the claim and the erase.
+STALE PIN CORRECTED: player_arrival_claim_still_works_t631
+(test_freeplanet_t631.cpp P3) asserted "a player ship fed to fleet_ still
+claims" — the SAME misreading as d665f08f, written in the t631-FREEPLANET
+iteration and the reason mutation M2 initially survived. Now
+player_ship_holds_and_never_claims_t631, pinning HOLD plus the AI's unchanged
+aggregate claim.
+MUTATION VERIFICATION, 5/5 killed by named tests, tree restored after each:
+M1 gizmo consume removed -> 4 failures; M2 arrival auto-claim restored -> 3;
+M3 HOLD guard removed -> player_ship_holds_and_never_claims_t631; M4 HOLD-ship
+erase guard removed -> same test's fleet().size() pin; M5 Create Colony offered
+unconditionally -> 14 failures.
+LESSON (general, keep): mutation-testing the NEW laws re-tested an OLD
+assumption in a neighbouring file and found a second route to the same bug
+class. When a new affordance makes a previously-UNREACHABLE state reachable,
+grep every consumer of that state for behaviour the old reachability was
+silently protecting.
+NOT CLOSED (strict-close): OQ-019 stays OPEN — this iteration cited the gizmo
+INDEX (0x47/0x49) and the CONSUME site (0x3b02c) only; the per-ship gizmo
+INVENTORY representation, the per-slot gizmo icon record, and the per-ship
+select/destination widget residue are all untouched. Named seams left open in
+this feature: the Invade confirm resolution 0x3d93d, Refit's designer-open
+relay, and the +0x67 day stamp at 0x3b0b3 (Surface-Mega-Shield chain
+unmodelled). Suite 951/0, gate green.
 
 LANDED t631-COLONIZE-EVIDENCE 2026-12-14 (THE HUMAN COLONIZE CHAIN IS FULLY
 MAPPED — the Create-Colony TRIGGER->PREDICATE->RESOLVER chain is now cited

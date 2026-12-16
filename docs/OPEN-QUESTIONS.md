@@ -4341,3 +4341,87 @@ that reaches it is not traced), and the semantics of `ds:0x10ba4`, the guard
 at 0x55b80 on running the modal runner at all (its two store sites are
 0x21aa0/0x52cc6 per aicode.md S7.3; the "run the dialog only for the local
 race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).
+
+
+## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (measured, NOT closed 2026-12-16)
+
+USER DEFECT: in the original, the PLANLIST Ship row's art sits at the row's
+LEFT art column with the label to the right of the art, like every other row;
+the rewrite indents the Ship art and floats its label. Witness
+work/r1/evidence/t631-ship-project-selection-rewrite-vs-original.png (left =
+vendor, right = rewrite). docs/re/_wip_t631SHIPLISTALIGN.md F1..F9.
+
+MEASURED (F1/F2, scripts/t631SHIPLISTALIGN_measure2/10/11/12.py; vendor-half
+frame calibration: the PLANLIST LIGHT tan frame line spans img x155..667
+y154..537 == windows.txt guest rect 120,120..520,420, so 1.2800 img px per
+guest px; rewrite-half frame verticals img x969/x1492 for the same logical
+rect kProjectListRect -> 1.3050). Guest px, relative to each panel's LEFT
+edge:
+  row0 Shipyard   vendor art 12.5..79.7 label 96.9 | rewrite art 12.3..78.2 label 86.6
+  row1 Ship       vendor art -0.8..25.8 label 56.2 | rewrite art 34.5..61.3 label 86.6
+  row2 Orb Shield vendor art 14.8..75.0 label 94.5 | rewrite art 12.3..78.2 label 86.6
+  row3 Orb Missile vendor art 11.7..78.9 label 95.3 | rewrite art 18.4..75.1 label 86.6
+So: the three STRUCTURE rows agree with the vendor within ~2 px (the structure
+arm is right), the Ship row's art WIDTH agrees (26.6 vs 26.8, so the 0.5 scale
+is right) and only its POSITION is wrong — 35 px too far right, label 30 px
+too far right. The vendor's label column is NOT a constant (96.9/94.5/95.3 vs
+56.2); the port puts every label at one x (ui.cpp `nameX = lr.x0 + 12 +
+width + 14`).
+
+REFUTED AS THE LAW: the PLBUILD strip painter 0x3cf00..0x3d22b (the "Ship / N
+days until completion" panel, NOT the 4-row list). Its only per-item branch is
+item 23's lib/rec swap (0x3c88e..0x3c8a6 -> WORD[2*owner+0x6fd60], recIdx 0)
+and its 16.16 scale 0x8000 vs 0x10000 (0x3d08c `cmp bl,0x17` / 0x3d091 `mov
+edi,0x8000`); the label origin is two independent WORDs off the row record
+(0x3d0fc/0x3d107 -> push, blit 0x3d11b), so that painter has no per-item label
+column to copy. Feeding the record geometry through blitShapeScaleF's anchor
+law (dest.x = anchor + round(scale*rec.left), ui_internal.h:66 /
+vendortext.cpp:226) reproduces the MEASURED REWRITE Ship art extent
+(smship19 rec0 L=-27 W=60 -> 32.5..62.5 vs measured 34.5..61.3) and the
+measured structure extent (planitem L=-34 W=68 at anchor panel_left+46 ->
+12..79 vs measured 12.5..79.7) — i.e. the port faithfully implements the strip
+painter's law and STILL disagrees with the vendor on the Ship row, so the list
+painter is a different code path.
+
+THE VENDOR LIST PAINTER IS NOW NARROWED (F6): FUN_00033458 (0x33456
+`mov eax,eax`; 0x33458 `mov [eax+0x8fa],edx`; ret) is the SOLE writer of
+widget+0x8fa, the per-row callback the generic TYPE-10 list painter 0x32950
+invokes per row at 0x32a9c (`mov eax,esp` / `call dword [esi+0x8fa]`, the
+tFLEETROW-BITE law). Of its 20 call sites (scripts/t631SHIPLISTALIGN_rowcb.py)
+the PLANLIST's own is 0x3b743, inside fn 0x3aa0a — the msg-51 fill handler
+already documented in planets-ui.md S15 (the skip-item-5 `cmp byte
+[ebp-0xc],5 / je` at 0x3b76a/0x3b76e and the checker call 0x3830c at 0x3b786
+are its signature). The install block: 0x3b71c `mov edx,0x25d4c` (the row
+callback), 0x3b731 `mov word [eax+0x8c9],0x4b` (ROW PITCH 75), 0x3b73c
+`mov byte [eax+0xc6],0xf2`, 0x3b743 `call 0x33458`. The fleet precedent
+0x51d86 writes 0x50d10 with pitch 0x6a=106 == the measured fleet pitch, which
+is what licenses reading +0x8c9 as the pitch.
+
+OPEN (why the row does NOT close):
+ R1 THE ART/LABEL X LAW IS STILL UNMEASURED. A linear disassembly of 0x25d4c
+   opens with a struct-validation prologue (`cmp dword [esp+0x1a0],0x1d72`
+   etc. reporting through the 0x2a428 error reporter) and then table loads via
+   0x20b44 at strides 0x60/0x7b/0x162/0x1ee — game-data table strides, not row
+   drawing — and across 0x25d52..0x26400 there is NO call to a shape blitter
+   (0x5caac/0x5cf96/0x5d5a1) or to the text fn 0x2fb38. So either 0x25d4c is a
+   data-refresh callback and the row painting comes from the widget CLASS
+   default behind descriptor 0x5c70 (which is a PACKED descriptor, not a plain
+   vtable: 0x5c70+0x8fa reads 0x70100700, not a code pointer), or the painter
+   is reached through a dispatch not yet decoded. NEXT STEP, in order of cost:
+   (a) dump the live PLANLIST widget instance's +0x8fa from a save and read
+   THAT address; (b) walk 0x25d4c from its real entry using the generic loop's
+   calling convention (EAX=esp pointing at the row rect, per 0x32a9a) instead
+   of a linear sweep. Do NOT "fix" the Ship arm from a guessed constant —
+   D46: the trigger/predicate chain must terminate in whatever is ported.
+ R2 ROW PITCH 75 vs the port's 72 (kProjectRowPitch, planetview.h:192). The
+   installer says 0x4b and 4x75 = 300 = the panel height exactly; the witness's
+   teal hover band measures 92 img px = 71.9 guest px. Which of pitch/band is
+   72 is unresolved, and the row band height is a separate question from the
+   art column. Unfixed pending R1 (changing the pitch without the painter law
+   would move the rows and the band together, un-measured).
+NO CODE SHIPPED this iteration. The witness predates no code change: HEAD's
+Ship arm (ui.cpp `blitShapeScaleF(..., lr.x0+12, ..., 0.5)` +
+`nameX = lr.x0 + 12 + int(sr.width*0.5) + 14`) is byte-identical to the build
+at the witness timestamp (git rev-list -1 --before 2026-12-14T01:20 =
+74661274, same lines), so the measured deltas above describe the CURRENT code.
+

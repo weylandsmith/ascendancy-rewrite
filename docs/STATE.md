@@ -236,30 +236,58 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPLISTALIGN (USER-REPORTED, t631 notes, witness
-    work/r1/evidence/t631-ship-project-selection-rewrite-vs-original.png): in
-    the original, the orbital build list's Ship row draws its art at the row's
-    LEFT art column with the label to the right of the art, like every other
-    row (Shipyard, Orbital Docks, Orbital Cloaker); the rewrite centers the
-    art and floats the label mid-row.
-    WHY NEXT: it is the next user-reported defect that is fully derivable
-    offline. t631-ADVSPD / t631-RSSCROLL need a vendor capture or a user
-    ruling on tick/scroll rates (BLOCKED-ON-WITNESS in spirit); RSHOVER/RSART
-    need the research-window handler flow mapped first (D46: TRIGGER unknown);
-    SHIPINPROG-A2 is OQ-019-owned; SYSARTFLICKER/SYSZOOM/PLANETCOUNT are
-    larger RE bisections. The row-art column law is ALREADY MEASURED on the
-    sibling surface: tFLEETROW-1 measured the vendor row-art composition law
-    (0x5caac composes origin = arg + dest_struct + the record's OWN signed
-    bbox corner — anchor + per-record L/T, never a flat constant) and
-    tFLEETROW-2 the per-row clip band x[8,603] y[47+106i,152+106i]. The
-    planet build list draws ship rows from the same owner-keyed ship libs
-    (tSYS2-SHIPART; ui.cpp planet build-list row ~:4040 indexes by OWNER —
-    do NOT re-derive that law, it is CLOSED).
-    HOW: locate the vendor's planet-build-list row painter (windows.txt
-    PLBUILD/PLANLIST panel children; the row art arm), derive the art-column
-    x and the label x per row type, compare against the port's row painter,
-    fix the Ship-row branch, pin with a geometry test. D46 roles on every
-    cited address.
+NEXT t631-SHIPLISTALIGN-B READ THE PLANLIST ROW PAINTER 0x25d4c (user-
+    reported t631 defect; the measurement half is DONE and banked in docs/re/
+    _wip_t631SHIPLISTALIGN.md F1..F9 — do NOT re-measure the witness).
+    THE DEFECT, MEASURED (guest px from each panel's left edge; vendor-half
+    frame img x155..667 == windows.txt rect 120,120..520,420 -> 1.2800 img px
+    per guest px): Shipyard art 12.5..79.7 label 96.9 / Ship art -0.8..25.8
+    label 56.2 / Orb Shield 14.8..75.0 label 94.5 / Orb Missile 11.7..78.9
+    label 95.3. The port agrees on the three STRUCTURE rows within ~2 px and
+    on the Ship art WIDTH (26.6 vs 26.8, so the 0.5 scale is right); only the
+    Ship row's POSITION is wrong — art 35 px too far right, label 30 px too
+    far right. The vendor's label column is NOT constant (96.9/94.5/95.3 vs
+    56.2); the port puts every label at one x.
+    WHERE THE LAW LIVES (F6, verified): FUN_00033458 (0x33458 `mov [eax+
+    0x8fa],edx`) is the SOLE writer of widget+0x8fa, the per-row callback the
+    generic TYPE-10 list painter 0x32950 invokes per row at 0x32a9c (EAX=esp
+    -> the row rect). The PLANLIST installs 0x25d4c at 0x3b743, inside the
+    msg-51 fill handler fn 0x3aa0a (recognised by skip-item-5 0x3b76a + the
+    checker call 0x3830c at 0x3b786 — planets-ui.md S15), alongside
+    0x3b731 `mov word [eax+0x8c9],0x4b` = ROW PITCH 75.
+    DO FIRST (cheapest discriminator): dump the LIVE PLANLIST widget
+    instance's +0x8fa from a save (scripts/tFIXUPAUDIT_registry.py addressing;
+    PLANLIST registry slot per windows.txt) and read THAT address. A linear
+    sweep of 0x25d4c opens with a struct-validation prologue (cmp [esp+0x1a0],
+    0x1d72 + the 0x2a428 reporter) and table loads at strides 0x60/0x7b/0x162/
+    0x1ee with NO blitter (0x5caac/0x5cf96/0x5d5a1) and NO text fn 0x2fb38 out
+    to 0x26400 — so either it is a data-refresh callback and the painting is
+    the widget CLASS default behind descriptor 0x5c70 (a PACKED descriptor:
+    0x5c70+0x8fa reads 0x70100700, not a pointer), or the painter is reached
+    through a dispatch not yet decoded. Second option: walk 0x25d4c from its
+    real entry under the loop's calling convention (EAX=esp = the row rect
+    {pixptr,x0,y0,x1,y1} per 0x32a9a/0x32a1b..0x32a21).
+    THEN: derive the art-column x and the label x per row type from that
+    painter, compare to the port's row painter (ui.cpp ~:4970 ship arm
+    blitShapeScaleF(lr.x0+12, .., 0.5) + nameX = lr.x0+12+width*0.5+14), fix,
+    and pin with a geometry test. D46 roles on every cited address. REFUTED,
+    do not re-derive: the PLBUILD STRIP painter 0x3cf00..0x3d22b is NOT the
+    list's painter (its only per-item branch is item 23's lib/rec swap
+    0x3c88e..0x3c8a6 + scale 0x8000 at 0x3d091, and its label x comes from two
+    independent WORDs off the row record — no per-item label column); feeding
+    the record bboxes through blitShapeScaleF's anchor law reproduces the
+    PORT's numbers exactly and still disagrees with the vendor, which is how
+    the strip painter was ruled out (F4).
+    ALSO OPEN ON THIS ROW (R2): vendor row pitch 0x4b=75 (4x75=300=panel
+    height) vs the port's kProjectRowPitch 72 (planetview.h:192); the witness's
+    teal band measures 71.9 guest px, so pitch-vs-band is unresolved and must
+    not be changed before the painter law settles both together.
+    WHY THIS STAYS NEXT: it is the only user-reported t631 defect with its
+    measurement half already done and its vendor code narrowed to one address.
+    t631-ADVSPD / t631-RSSCROLL need a vendor capture or a user ruling on
+    tick/scroll rates; RSHOVER/RSART need the research-window handler flow
+    mapped first (D46: TRIGGER unknown); SHIPINPROG-A2 is OQ-019-owned;
+    SYSARTFLICKER/SYSZOOM/PLANETCOUNT are larger RE bisections.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -309,13 +337,6 @@ NEXT t631-SHIPLISTALIGN (USER-REPORTED, t631 notes, witness
     tROSTERREADOUT/tSYS2SHIPART shape-file plumbing already in the port).
 (t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3). Match
     vendor scroll rate if RE-pinnable; else user-ruling candidate.
-(t631-SHIPLISTALIGN) ORBITAL BUILD-LIST SHIP ROW MISALIGNED: in the original
-    the Ship row's art sits at the row's left with the label right of the art,
-    same as every other row; the rewrite centers the art and floats the label
-    mid-row (witness t631-ship-project-selection-rewrite-vs-original.png:
-    original left Ship row art x~same column as Shipyard art; rewrite right
-    art indented ~2x, label detached). Align to the row's art column law
-    already used by Shipyard/Orbital Docks/Orbital Cloaker rows.
 (t631-SHIPINPROG-A2) THE MID-BUILD DESIGN GRID (sub-bug (a)'s named residue,
     OQ-019-owned): the HULL button now sets the hull a queued ship is born
     with, but the design GRID still cannot be filled while a ship is under
@@ -442,6 +463,68 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPLISTALIGN 2026-12-16 (THE ORBITAL BUILD-LIST SHIP-ROW DEFECT
+IS MEASURED AND NARROWED TO ONE VENDOR ADDRESS — no code shipped, honest
+negative). The user's report (t631 note, witness work/r1/evidence/
+t631-ship-project-selection-rewrite-vs-original.png) is REAL and now
+QUANTIFIED in guest px from each panel's own left edge (calibration: the
+vendor half's PLANLIST tan frame line spans img x155..667 == windows.txt rect
+120,120..520,420, so 1.2800 img px per guest px; scripts/
+t631SHIPLISTALIGN_measure2/10/11/12.py): Shipyard art 12.5..79.7 label 96.9;
+Ship art -0.8..25.8 label 56.2; Orbital Shield 14.8..75.0 label 94.5;
+Orbital Missile Base 11.7..78.9 label 95.3. THE PORT MATCHES THE VENDOR ON
+THE THREE STRUCTURE ROWS within ~2 px and on the Ship row's art WIDTH
+(26.8 vs 26.6 — so the item-23 0.5 scale is right), and differs ONLY in the
+Ship row's POSITION: art 35 px too far right, label 30 px too far right. The
+vendor's LABEL COLUMN IS NOT A CONSTANT (96.9/94.5/95.3 vs 56.2) while the
+port puts every label at one x (ui.cpp nameX = lr.x0+12+width+14) — so the
+fix is not a constant shift, it needs the vendor's own row arithmetic.
+THE OBVIOUS LAW IS REFUTED (F4): the PLBUILD strip painter 0x3cf00..0x3d22b
+is the "Ship / N days until completion" panel, NOT the 4-row list; its only
+per-item branch is item 23's lib/rec swap (0x3c88e..0x3c8a6 -> WORD
+[2*owner+0x6fd60], recIdx 0) plus scale 0x8000 vs 0x10000 (0x3d08c cmp bl,0x17
+/ 0x3d091), and its label x arrives as TWO INDEPENDENT WORDs off the row
+record (0x3d0fc/0x3d107 -> push -> blit 0x3d11b), i.e. no per-item label
+column exists there to copy. Feeding the shape-record bboxes through
+blitShapeScaleF's anchor law (dest.x = anchor + round(scale*rec.left),
+ui_internal.h:66 / vendortext.cpp:226; planitem rec L=-34 W=68, smship19 rec0
+L=-27 W=60) reproduces the PORT's measured numbers almost exactly (32.5..62.5
+vs measured 34.5..61.3) and STILL disagrees with the vendor — which is how the
+strip painter was ruled out rather than assumed.
+THE VENDOR'S LIST PAINTER IS NOW NARROWED TO ONE ADDRESS (F6): FUN_00033458
+(0x33456 mov eax,eax; 0x33458 mov [eax+0x8fa],edx; ret) is the SOLE writer of
+widget+0x8fa, the per-row callback the generic TYPE-10 list painter 0x32950
+invokes per row at 0x32a9c with EAX=esp (the tFLEETROW-BITE law). Of its 20
+call sites (scripts/t631SHIPLISTALIGN_rowcb.py) THE PLANLIST'S OWN IS 0x3b743,
+inside fn 0x3aa0a — the msg-51 fill handler already documented at planets-ui.md
+S15, recognised by skip-item-5 (0x3b76a/0x3b76e) and the checker call 0x3830c
+(0x3b786). The install block also sets 0x3b731 `mov word [eax+0x8c9],0x4b` =
+ROW PITCH 75 (4x75 = 300 = the panel height exactly; the port uses
+kProjectRowPitch 72, planetview.h:192, and the witness's teal band measures
+71.9 guest px — pitch-vs-band unresolved, R2, and deliberately NOT changed
+before the painter law settles both together).
+HONEST NEGATIVE (R1, why no row closes): a linear sweep of 0x25d4c opens with
+a struct-validation prologue (cmp [esp+0x1a0],0x1d72 + the 0x2a428 reporter)
+then table loads via 0x20b44 at strides 0x60/0x7b/0x162/0x1ee, and across
+0x25d52..0x26400 there is NO call to a shape blitter (0x5caac/0x5cf96/0x5d5a1)
+nor to the text fn 0x2fb38 — so either 0x25d4c is a data-refresh callback and
+the painting is the widget CLASS default behind descriptor 0x5c70 (a PACKED
+descriptor, not a vtable: 0x5c70+0x8fa reads 0x70100700), or the painter is
+reached through a dispatch not yet decoded. The art/label x law is therefore
+UNMEASURED and no constant was invented to force the pixels (D46). Next
+iteration: dump the live PLANLIST widget's +0x8fa from a save, or walk 0x25d4c
+from its real entry under the loop's EAX=esp row-rect convention.
+Also banked: the witness is STALE-FREE for this defect — HEAD's Ship arm is
+byte-identical to the build at the witness timestamp (git rev-list -1 --before
+2026-12-14T01:20 = 74661274), so the measured deltas describe CURRENT code.
+Docs: docs/re/_wip_t631SHIPLISTALIGN.md F1..F9; ledger row OQ-SHIPLISTALIGN
+opened with R1/R2 named. No rewrite/src change, no CHANGELOG line. Gate green.
 
 LANDED t631-RUINART 2026-12-16 (XENO-ARCHAEOLOGICAL RUINS NOW DRAW THEIR ART
 ON THE PLANET SURFACE — the surface structure pass became ONE ascending
@@ -978,72 +1061,3 @@ fixed-point 0x76e30 call at 0x3c6a1 with al = 0x96-vs-0xf2 selected at
 witness is a PLANITEM law and does NOT transfer to the ship arm.
 LEDGER: OQ-019 touched, CLOSES NONE (strict-close) — the entry in
 docs/OPEN-QUESTIONS.md names what is now cited and what stays open.
-
-LANDED t631-COLONIZE-EXEC 2026-12-14 (COLONIZATION IS NOW A PLAYER COMMAND,
-NOT AN ARRIVAL SIDE EFFECT — the D46 violation from commit d665f08f is closed
-and the ship-cell popup exists). Full evidence:
-docs/re/_wip_t631COLONIZE.md sections "THE COMMIT LEG FULLY DECODED", "PORT
-IMPLEMENTATION PLAN", "EXECUTION", "MUTATION TESTING".
-WHAT SHIPPED (rewrite/src, suite 951/0):
-- Arrival LANDS ONLY. The human arrival auto-claim block (owner_ store +
-  seedColonyBaseColony + "colonised" event) is DELETED from the ordered-arrival
-  loop; arrival now binds orbitCell to the first FREE ring cell (0x39810
-  landing law) and pushes the item-23 entry, claiming nothing. The AI AGGREGATE
-  branch keeps its claim (chooser 0x4105c = launch-implied; D46 targets the
-  human trigger only).
-- createColony() = commit leg 0x3aff0 in the vendor's ORDER: colonizer lookup
-  0x3b01a, consume ONE 0x47 gizmo 0x3b02c (leg 0x496e4) BEFORE the unowned
-  guard 0x3b052 (so a refused commit still spends the colonizer — vendor order
-  kept deliberately), owner store 0x3b09c, star visibility 0x3b0a3, pop := 2
-  0x3b0a6, Colony Base at the CLICKED cell 0x3b0c3 (no drawCbCell RNG — that
-  picker belongs to the AI arrival path), "colonised" event 0x3b0d6.
-  Gizmo indices MEASURED from extracted/ascend00/gizmos.txt: Colonizer = 71 =
-  0x47, Invasion Module = 73 = 0x49.
-- SHIP-CELL POPUP BUILDER ported (planetwin.cpp cellItem == 0x17, vendor
-  0x3d3e6..0x3d503) via a new ShipPopupFacts struct: 52 Create Colony iff
-  colonizer aboard AND planet unowned; 57 Invade iff invasion module aboard
-  AND owned by ANOTHER player; 55 Leave Orbit always; 56 Refit iff an ACTIVE
-  Orbital Docks cell; shared tail 53 + 51; Automate NEVER on a ship cell
-  (checker rule F 0x385a0).
-- TRIGGER wired: Create Colony ARMS (planetPick = item 5, the vendor's arm-not-
-  commit shape 0x3d828 -> 0x3b5cb) and the pick-tile leg routes item 5 to
-  createColony BEFORE the generic orderProject leg. Leave Orbit + Refit share
-  the 0x3d8b0 twin. Invade is an honest named-residue no-op (confirm-dialog
-  resolution 0x3d93d unrecovered; NOT silently mapped onto the aggregate
-  invasion chooser).
-- input_surface_audit --bumped: DEAD AFFORDANCES 4 -> 0 (all four kPb* now
-  derived AND emitted). UNACCOUNTED window records still 0.
-THE DEFECT THE MUTATIONS EXPOSED (not in the plan, fixed): the aggregate claim
-loop claimed for ANY unordered record in fleet_ including a HUMAN one, then
-erased it. Nothing could previously put a human ship in fleet_ unordered (the
-launch loop skips kPlayer at campaign.cpp:3017 and shipLeaveOrbit was only
-reachable via issueShipOrder, which re-stamps orderTarget). The NEW Leave Orbit
-button calls shipLeaveOrbit directly — so pressing it would have handed the
-player a free COLONY at the star it orbited AND deleted the ship: the D46 bug
-returning through a second door. Fixed with the HOLD law (FUN_00040178
-0x401ae cmp owner,player / 0x401b0 jne chooser 0x402c4 / 0x401c4-0x401c8
-order := 0 HOLD; autoplay flag ds:0x10ba4 == 0 in 317/317 saves) applied to
-BOTH the claim and the erase.
-STALE PIN CORRECTED: player_arrival_claim_still_works_t631
-(test_freeplanet_t631.cpp P3) asserted "a player ship fed to fleet_ still
-claims" — the SAME misreading as d665f08f, written in the t631-FREEPLANET
-iteration and the reason mutation M2 initially survived. Now
-player_ship_holds_and_never_claims_t631, pinning HOLD plus the AI's unchanged
-aggregate claim.
-MUTATION VERIFICATION, 5/5 killed by named tests, tree restored after each:
-M1 gizmo consume removed -> 4 failures; M2 arrival auto-claim restored -> 3;
-M3 HOLD guard removed -> player_ship_holds_and_never_claims_t631; M4 HOLD-ship
-erase guard removed -> same test's fleet().size() pin; M5 Create Colony offered
-unconditionally -> 14 failures.
-LESSON (general, keep): mutation-testing the NEW laws re-tested an OLD
-assumption in a neighbouring file and found a second route to the same bug
-class. When a new affordance makes a previously-UNREACHABLE state reachable,
-grep every consumer of that state for behaviour the old reachability was
-silently protecting.
-NOT CLOSED (strict-close): OQ-019 stays OPEN — this iteration cited the gizmo
-INDEX (0x47/0x49) and the CONSUME site (0x3b02c) only; the per-ship gizmo
-INVENTORY representation, the per-slot gizmo icon record, and the per-ship
-select/destination widget residue are all untouched. Named seams left open in
-this feature: the Invade confirm resolution 0x3d93d, Refit's designer-open
-relay, and the +0x67 day stamp at 0x3b0b3 (Surface-Mega-Shield chain
-unmodelled). Suite 951/0, gate green.
