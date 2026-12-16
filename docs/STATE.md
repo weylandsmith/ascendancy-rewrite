@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-16T02:30
+updated: 2026-12-16T07:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,50 +236,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPLISTALIGN-C READ THE ART-ANCHOR ARITHMETIC 0x2fed0 + 0x5e14d AND
-    THE STRIDE-40 TABLE AT obj 0x48c44 (user-reported t631 defect; the painter
-    is FOUND and READ — do NOT re-open F1..F13 in docs/re/_wip_t631SHIPLISTALIGN.md).
-    THE DEFECT (measured, F2): the port's Ship row draws art 35 px too far
-    right and its label 30 px too far right; art WIDTH and the three structure
-    rows already agree with the vendor within ~2 px.
-    WHAT IS SETTLED (F10..F13, all live-image measurements): the vendor's row
-    painter is 0x3a8fc (NOT 0x25d4c — that is the UNRELOCATED image reading of
-    the immediate at 0x3b71d; live value 0x1f9d4c - P0 = 0x3a8fc. See the
-    +0x14bb0 rule in docs/re/r1-savestate.md ADDENDUM 2026-12-16 and
-    docs/REFUTED-ROUTES.md 2026-12-16: READ ANY UNALIGNED IMMEDIATE FROM A
-    SAVE, never from work/ascend_restored.bin). Its law: selection band
-    0x3a916->0x5e940 (0x96 selected / 0xf2 not); item 0xff skips art (0x3a924);
-    shape via the strip's own resolver 0x3a94b->0x3c84c; scale 1.0 with the ONE
-    item-23 exception 0x8000 at 0x3a954..0x3a95e, pushed to BOTH scale args
-    (uniform x=y); art anchor 0x3a986->0x2fed0; blit 0x3a9b8->0x5d5a1 with an
-    EXTRA stride-40 table arg (live 0x28ac44, obj 0x48c44) that the strip
-    painter does NOT pass; label 0x3a9fb->0x2fb38 with a CONSTANT x offset
-    0x50=80 off a copy of the row rect plus a width-dependent alignment leg
-    inside 0x2fb38 (0x2fc53 `and al,0x10` / 0x2fc71 `and al,1`) — which is what
-    makes the vendor's label column non-constant (96.9/94.5/95.3 vs 56.2) with
-    NO per-row-type column at all.
-    THE ONE OPEN QUANTITY (R3): 0x2fed0 computes
-    out_x = ((rect.x1-rect.x0) - bbox_w)/2 - bbox.x0 (CENTRED), which with the
-    FULL 398-px row rect would put a 68-px structure bbox near x=167 while the
-    witness measures 12.5. So the rect handed to 0x2fed0 is NOT the full row
-    rect, or 0x5e14d's slot indirection (`esi = [arg0*9+8]`, 0x5e176..0x5e182)
-    supplies a clip whose left edge is what gets subtracted. DO, in order:
-    (1) read 0x5e14d's slot table + clip semantics; (2) read the stride-40
-    table at obj 0x48c44 (live 0x28ac44) — passed ONLY by this list painter, so
-    it is where a per-row-type art column could live; (3) re-derive the port's
-    row painter (ui.cpp ~:4959 nameX, ~:4983 blitShapeScaleF(lr.x0+12, .., 0.5))
-    from the derived law and pin with a geometry test against F2's measured
-    numbers. D46 roles are already tagged in F13. Cheapest witness if the
-    static route stalls: a capture with the planet build list OPEN — the 20
-    banked saves hold the CTOR DEFAULT painter (0x32498, pitch 14) in the
-    PLANLIST record, so the msg-51 install is UNWITNESSED (F12 honest negative),
-    and that same capture settles R2 (pitch 75 vs the 71.9-px band).
-    WHY THIS STAYS NEXT: only user-reported defect whose painter is now
-    identified with one quantity left. t631-ADVSPD / t631-RSSCROLL need a
-    vendor capture or a user ruling on tick/scroll rates; RSHOVER/RSART need
-    the research-window handler flow mapped first (D46: TRIGGER unknown);
-    SHIPINPROG-A2 is OQ-019-owned; SYSARTFLICKER/SYSZOOM/PLANETCOUNT are larger
-    RE bisections.
+NEXT t631-RSART RESEARCH RIGHT-PANE ART MISSING (user playtest note
+    Research-2, scratchpad/t631-build-notes.txt): the technology art and the
+    art of newly-unlocked project items must show in the tech info pane.
+    ORDERING: this is now the top USER-REPORTED row that is not capture- or
+    user-blocked. t631-SHIPLISTALIGN moved to the BLOCKED-ON-CAPTURE block
+    below (its one free parameter geo.L is runtime state no save holds — see
+    LANDED t631-SHIPLISTALIGN-C); t631-ADVSPD and t631-RSSCROLL need a vendor
+    capture or a user ruling on tick/scroll rates; t631-RSHOVER needs the
+    research-window handler flow mapped first (D46: TRIGGER unknown — map it
+    as part of RSART work if the handler read comes cheap, else keep it
+    separate); SHIPINPROG-A2 is OQ-019-owned; SYSARTFLICKER/SYSZOOM/
+    PLANETCOUNT are larger RE bisections.
+    WHAT RSART NEEDS: (1) find the vendor's tech-info-pane art source —
+    restree.shp is already in the extracted data and the shape-lib manager's
+    entry table (read live from 0x2e110c+0x7cd, stride 50: entry 31 =
+    'ata\restree.shp', 30 planitem, 29 planets, 35 shipicon — census in
+    docs/re/_wip_t631SHIPLISTALIGN.md F17) tells you which lib the research
+    window asks for; trace the research-window paint handler for the
+    0x1fc34/0x5d5a1 blit pair the same way the row painter was traced
+    (docs/re/_wip_t631SHIPLISTALIGN.md F13/F19 is the working template,
+    INCLUDING its frame-tracing pitfall warning). (2) The port already has
+    shape-file plumbing for rosters and system-view ship art
+    (tROSTERREADOUT / tSYS2SHIPART) — reuse it. (3) D46: do NOT port any
+    hover/auto-select behaviour from this work; the pane art render is
+    presentation on an already-ported selection trigger.
+    PITFALLS: read immediates from LIVE SAVE bytes, never from
+    work/ascend_restored.bin at off%4 != 0 (the +0x14bb0 class,
+    docs/REFUTED-ROUTES.md 2026-12-16 / _wip_t631SHIPLISTALIGN F11); the
+    live-linear-to-save-member mapping is member = linear + 0x88 (F15).
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -309,6 +294,13 @@ NEXT t631-SHIPLISTALIGN-C READ THE ART-ANCHOR ARITHMETIC 0x2fed0 + 0x5e14d AND
     (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker: the
     projected item state is in no save, so this needs a LIVE capture of the
 
+(BLOCKED-ON-CAPTURE, do not spend an iteration on save scans)
+    t631-SHIPLISTALIGN (Ship-row art/label x): law nearly closed — dest =
+    rect.x0 + 40 + geo.L, but geo.L (the LOADED shape-lib geometry entry) is
+    runtime state: the loaded-lib pointer table reads 0 for every library in
+    all banked saves. ONE live capture with the planet build list OPEN settles
+    geo.L + R2 pitch + the msg-51 install at once. Full state: docs/re/
+    _wip_t631SHIPLISTALIGN.md F15..F19, ledger OQ-SHIPLISTALIGN.
 (t631 batch — user playtest notes 2026-12-13, scratchpad/
     t631-build-notes.txt + 3 comparison screenshots; screenshots copied to
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
@@ -465,6 +457,57 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPLISTALIGN-C 2026-12-16 (THE BUILD-LIST ROW'S ART-X LAW IS A
+CONSTANT 40 OFF THE ROW RECT, NOT A CENTRING; no code shipped — the one free
+parameter is a runtime quantity no save holds). THE BLITTER'S DESTINATION LAW,
+read from both blitters' bodies (0x5caac 0x5cb41/0x5cb44 unscaled, 0x5cf96
+0x5d02e/0x5d031 scaled, both `add [ebp+0x14], rect.x0` / `add [ebp+0x18],
+rect.y0` then add the geometry entry's L,T,R,B): dest = (rect.x0 + 40 + geo.L,
+rect.y0 + out_y + geo.T). The 40 is the `push 0x28` at the row painter's
+0x3a99d; it lands in arg4 under BOTH surviving readings of the call frame, so
+the x law is independent of the frame walk; the full arg map
+(rect, lib, shapeIdx, 40, out_y, surface, 0, scale, scale, 0) was finally
+settled by re-walking the pushes one at a time and cross-checking all three
+callee bodies (F19 — an interim "ambiguity" note was my own off-by-4 in
+evaluating the 0x3a996 load, corrected in place).
+REFUTED THIS ITERATION: (1) F13's "stride-40 table at obj 0x48c44, prime
+suspect for the per-row art column" — live bytes at 0x28ac44 are `47 49 46 38
+37 61 80 02 e0 01 d7` = "GIF87a" 640x480, an IMAGE SURFACE the blit stores
+into its rect's surface slot (0x5d5f9); no per-row column table exists.
+(2) Centring: 0x2fed0's out_x = ((rect.w - ink.w)/2 - ink.minx) cannot fit the
+witness for ANY single rect width (needs W=92.2 for structure rows AND 25.0
+for the Ship row), and 0x5e14d's "bbox" is a TRUE INK bbox walked out of the
+shape's draw-command stream (0x5e1e2..0x5e26c), not a header read.
+CONFIRMED (not a new defect): 0x3c84c's item==0x17 branch swaps the Ship row's
+shape LIBRARY to word[[0x285508]+0x57 *2 + 0x2b1d60] (live 0x26fe77, byte
++0x57=0, table 14..33 = smship/dkship libraries) and forces shape INDEX 0 at
+scale 0x8000 — exactly the port's existing tPF-4 smshipLibs arm, so the Ship
+row's defect stays POSITION-only and F3's planitem bbox table never described
+it.
+THE BLOCKER, named precisely (R3): geo.L, the LOADED library's geometry entry
+(built at load by 0x1fc34 -> 0x207ac/0x209d8, not the file's declared bbox).
+With rect.x0 = 121 (generic painter 0x32a0b: widget[+8]+1; PLANLIST live rect
+120,120,520,420 in 41/46/60.sav) and the FILE's planitem L (-35/-35/-34) the
+law predicts ink-left 6.0/6.0/7.0 vs the witness's 12.5/14.8/11.7 — a PER-SHAPE
+residual (6.5/8.8/4.7 px), which identifies geo.L rather than the law as the
+free parameter. Shape libraries are NOT resident in any banked save
+(shapeMgr+idx*4 reads 0 for indices 14/21/22/29/30/31/35 in all three saves),
+so geo.L is unreadable offline: ONE live capture with the planet build list
+OPEN settles geo.L, R2 (pitch 75 vs the 71.9-px band) and F12's un-witnessed
+msg-51 install together. DO NOT PORT `lr.x0+40+file.L` — it lands 6.5 px LEFT
+of the witness, worse than the port's current lr.x0+12 (matches structure rows
+to 0.2 px). HARNESS PITFALL FOUND: scripts/t631SHIPLISTALIGN_c1_argmap.py had
+`esp += 4` AFTER a call, double-counting the ret-popped return address, and
+produced a wrong arg map mid-iteration; fixed, trap documented in the file and
+in F19 — a linear push-count misnumbers args whenever a callee mixes `ret` and
+`ret N`. Docs: docs/re/_wip_t631SHIPLISTALIGN.md F15..F19; ledger row
+OQ-SHIPLISTALIGN updated. NO CODE SHIPPED, NO OQ CLOSED (strict-close).
 
 LANDED t631-SHIPLISTALIGN-B 2026-12-16 (THE BUILD-LIST ROW PAINTER IS FOUND AT
 0x3a8fc — AND THE RESTORED IMAGE TURNS OUT TO LIE AT UNALIGNED IMMEDIATES; no
@@ -1007,30 +1050,3 @@ cannot kill a disable-mutation; include the liveness window check the file's
 own idiom already uses for orbitalGhostVisible.
 NEXT: t631-POPUPTEXT (queue head; the topic-0 handler's first %s source is
 the open question — derive before substituting).
-LANDED t631-SHIPINPROG-B-LAW 2026-12-15 (THE ORBITAL BUILD-CELL PAINT LAW IS
-MEASURED — anchor, ghost, and progress-clip; the paint FIX is the next task).
-Full evidence: docs/re/_wip_t631SHIPINPROG.md S10..S14; the OPEN-QUESTIONS
-t631-SHIPINPROG row's anchor clause is CLOSED AT MEASUREMENT (row stays open
-for its design-grid halves). WHAT WAS PROVEN, no live RAM needed: 0x394d8 =
-COST PICKER (cell item byte -> cost table; item 0x17 -> 0x396cc record ->
-0x4a41c design sum; geometry role NIL); 0x76e30 = 256-byte FLAT PEN TABLE FILL
-installed into sticky ds:0x8308 by 0x5cf77 (tSELGREY F11 re-confirmed). ANCHOR
-LAW (FUN_0003b96c loop 2 + FUN_0005d5a1 decompile): anchor = SLOT ORIGIN +
-(35,35), dest = clipTop + param + scale*(L,T) with the clip origin added back
-into the corners (clip-relative params, S14). BUILD-CELL LAW (gate 0x3c649
-WORD[PL+0x52]==cell): blit #1 = full sprite through the flat pen table (242,
-150 hovered) = SILHOUETTE at the anchor; blit #2 = the real sprite at the SAME
-anchor through a surface copy with clip TOP patched to Y_slot+70-p, p =
-WORD[PL+0x50]*70/cost — clip origin and p-term cancel, so the ship stays
-centred and only the BOTTOM p PIXELS of the 70 px slot show; the ghost shows
-the rest. THE PORT DEFECT: ui.cpp double-centres (passes o+(70-w*0.5)/2 to an
-anchor-convention blitter -> centre lands at the slot LEFT EDGE, off by
-w_scaled/2, worst for Enormous = the user's "wrong place") AND paints no
-ghost/no progress clip (the same missing law = t631 Planet note #2, the
-missing greyed-out structure outline; the ghost is full-scale for structures).
-The user's t631 comparison screenshot confirms the vendor shows a grey ghost +
-partial hull, not a full-colour ship. EVIDENCE-ROLE TAGS: TRIGGER paint loop +
-PREDICATE 0x3c649 cited; the blits are PRESENTATION — no state mutation
-ported. Named seam NOT ported: hover-grey through table 21 (0x3c756, tSELGREY
-F12). No code shipped this iteration (budget); the fix spec is the NEXT ACTION
-row, sized ~25 probes. Gate green, ledger audit OK.

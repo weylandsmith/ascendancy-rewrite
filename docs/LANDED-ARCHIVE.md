@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -156,6 +157,35 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPINPROG-B-LAW 2026-12-15 (THE ORBITAL BUILD-CELL PAINT LAW IS
+MEASURED — anchor, ghost, and progress-clip; the paint FIX is the next task).
+Full evidence: docs/re/_wip_t631SHIPINPROG.md S10..S14; the OPEN-QUESTIONS
+t631-SHIPINPROG row's anchor clause is CLOSED AT MEASUREMENT (row stays open
+for its design-grid halves). WHAT WAS PROVEN, no live RAM needed: 0x394d8 =
+COST PICKER (cell item byte -> cost table; item 0x17 -> 0x396cc record ->
+0x4a41c design sum; geometry role NIL); 0x76e30 = 256-byte FLAT PEN TABLE FILL
+installed into sticky ds:0x8308 by 0x5cf77 (tSELGREY F11 re-confirmed). ANCHOR
+LAW (FUN_0003b96c loop 2 + FUN_0005d5a1 decompile): anchor = SLOT ORIGIN +
+(35,35), dest = clipTop + param + scale*(L,T) with the clip origin added back
+into the corners (clip-relative params, S14). BUILD-CELL LAW (gate 0x3c649
+WORD[PL+0x52]==cell): blit #1 = full sprite through the flat pen table (242,
+150 hovered) = SILHOUETTE at the anchor; blit #2 = the real sprite at the SAME
+anchor through a surface copy with clip TOP patched to Y_slot+70-p, p =
+WORD[PL+0x50]*70/cost — clip origin and p-term cancel, so the ship stays
+centred and only the BOTTOM p PIXELS of the 70 px slot show; the ghost shows
+the rest. THE PORT DEFECT: ui.cpp double-centres (passes o+(70-w*0.5)/2 to an
+anchor-convention blitter -> centre lands at the slot LEFT EDGE, off by
+w_scaled/2, worst for Enormous = the user's "wrong place") AND paints no
+ghost/no progress clip (the same missing law = t631 Planet note #2, the
+missing greyed-out structure outline; the ghost is full-scale for structures).
+The user's t631 comparison screenshot confirms the vendor shows a grey ghost +
+partial hull, not a full-colour ship. EVIDENCE-ROLE TAGS: TRIGGER paint loop +
+PREDICATE 0x3c649 cited; the blits are PRESENTATION — no state mutation
+ported. Named seam NOT ported: hover-grey through table 21 (0x3c756, tSELGREY
+F12). No code shipped this iteration (budget); the fix spec is the NEXT ACTION
+row, sized ~25 probes. Gate green, ledger audit OK.
 
 LANDED t631-SHIPINPROG 2026-12-15 (A SHIP UNDER CONSTRUCTION NOW SHOWS THE
 HULL YOU CHOSE, AND ITS POPUP OFFERS THE TWO BUTTONS THE ORIGINAL OFFERS —

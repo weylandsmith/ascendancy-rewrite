@@ -4473,3 +4473,56 @@ Ship arm (ui.cpp `blitShapeScaleF(..., lr.x0+12, ..., 0.5)` +
 at the witness timestamp (git rev-list -1 --before 2026-12-14T01:20 =
 74661274, same lines), so the measured deltas above describe the CURRENT code.
 
+t631-SHIPLISTALIGN-C 2026-12-16 — STILL OPEN, no code shipped, but the
+remaining unknown is now NARROWED to one runtime quantity. docs/re/
+_wip_t631SHIPLISTALIGN.md F15..F19.
+  CLOSED SUB-QUESTIONS (cited measurement, live image save 46 B=0x1bf4d8):
+ (i) F13's "stride-40 table at 0x48c44, prime suspect for a per-row art
+     column" is REFUTED: live bytes at 0x28ac44 are `47 49 46 38 37 61 80 02
+     e0 01 d7` = "GIF87a" 0x280x0x1e0, a 640x480 IMAGE SURFACE, and the blit
+     stores that argument into the SURFACE slot of the rect struct it builds
+     (0x5d5f9), which the unscaled sibling 0x5caac reads back as a surface.
+     There is NO per-row art column table. F13's hypothesis is dead.
+ (ii) The row art's x is NOT a centring. 0x2fed0's centring result
+      ((rect.w - ink.w)/2 - ink.minx, with 0x5e14d computing the TRUE ink bbox
+      by walking the shape's draw-command stream at 0x5e1e2..0x5e26c) is
+      arithmetically incompatible with the witness for any single rect width
+      (needs W=92.2 for the structure rows AND W=25.0 for the Ship row). The
+      blitters instead place dest = rect.x0 + 40 + geo.L (0x5caac
+      0x5cb41/0x5cb44; 0x5cf96 0x5d02e/0x5d031; the constant 40 is the
+      `push 0x28` at 0x3a99d, which lands in arg4 under BOTH surviving arg-map
+      readings).
+ (iii) The Ship row does NOT draw from planitem.shp: 0x3c84c's item==0x17
+      branch swaps the shape LIBRARY to word[[0x285508]+0x57 *2 + 0x2b1d60]
+      (live: [0x285508]=0x26fe77, byte +0x57 = 0, table = 14..33 -> entries
+      14..20 smship19/02/11/00/09/05/06, 21..27 dkship19/...) and forces the
+      shape INDEX to 0, at scale 0x8000. This CONFIRMS the port's existing
+      smshipLibs arm (ui.cpp tPF-4 SHIP LEG) rather than finding a new defect,
+      and it means F3's planitem bbox table (all L=-34) never described the
+      Ship row. The Ship row's defect remains POSITION only.
+  WHAT STILL BLOCKS THE FIX (R3, precisely): the loaded library's geometry
+  entry geo.L. With rect.x0 = 121 (independently confirmed: generic painter
+  0x32a0b sets rect.x0 = widget[+8]+1, and the PLANLIST widget's live rect in
+  41/46/60.sav is 120,120,520,420) and the FILE's declared planitem.shp bbox
+  (rec22 L=-35, rec26 L=-35, rec28 L=-34) the law predicts ink left 6.0 /
+  6.0 / 7.0 panel-relative where F2 measures 12.5 / 14.8 / 11.7 — a PER-SHAPE
+  residual (6.5 / 8.8 / 4.7 px), which is what identifies geo.L, not the law,
+  as the free parameter. Shape libraries are NOT resident in any banked save
+  (the loaded-lib pointer table at shapeMgr+idx*4 reads 0 for indices
+  14/21/22/29/30/31/35 in all three saves), so geo.L cannot be read offline.
+  DO NOT PORT `lr.x0 + 40 + file.L`: it lands 6.5 px LEFT of the witness,
+  worse than the port's current lr.x0+12, which already matches the structure
+  rows to 0.2 px.
+  THE ARG MAP IS SETTLED (F19, corrected in place): (rect, loadedLib,
+  shapeIdx, 40, out_y, surface, 0, scale, scale, flags) — an interim
+  "ambiguity" was my own off-by-4 evaluating the 0x3a996 load; the corrected
+  walk agrees with all three callee bodies (0x61058's `*(lib+8+8*arg3)+lib`,
+  0x5caac's rect reads, 0x2fed0's out-param slots). scripts/t631SHIPLISTALIGN_c1_argmap.py had a REAL BUG
+  (`esp += 4` after a call, double-counting the ret-popped return address)
+  that produced a wrong map earlier this iteration; it is FIXED and the trap is
+  documented in the file. The x offset of 40 does not depend on the ambiguity.
+  NEXT WITNESS, and it is the only blocker: ONE live capture with the planet
+  build list OPEN, which settles geo.L, R2 (pitch 75 vs the 71.9-px band), and
+  F12's un-witnessed msg-51 painter install in one shot. Static tracing of this
+  frame has now produced one wrong arg map from a helper bug; stop tracing.
+

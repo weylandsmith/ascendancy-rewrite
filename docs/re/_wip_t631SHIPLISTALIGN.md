@@ -389,3 +389,260 @@ the derived law. R2 (pitch 75 vs the 71.9-px teal band) stays open and is
 likely answered by the same rect: the band is painted by 0x3a916 over THE ROW
 RECT, whose bottom comes from the generic loop's pitch, so the band's measured
 71.9 px is a measurement of the pitch-minus-clip, not of the pitch field.
+
+## F15 0x2fed0 / 0x5e14d READ LIVE (t631-SHIPLISTALIGN-C 2026-12-16, save 46 B=0x1bf4d8 P0=0x1bf450)
+MAPPING CORRECTION FIRST (my own earlier slip, recorded so nobody repeats it):
+a live LINEAR address L (the kind code immediates carry, e.g. 0x243e84 =
+0x242000+0x1e84) lives at save-member offset **L + 0x88**, NOT L - 0x88.
+(B = P0 + 0x88 and member = B + (L - P0).) Verified: member[0x243e84+0x88] =
+"PLANETALLOC\0PLANLIST\0PLSQUARE\0.." and member[0x2b5e40+0x88] = the item
+table whose name@+0xa strings run Factory, Agriplot, ... item 22 'Shipyard',
+23 'Ship', 24 'Orbital Docks', 26 'Orbital Shield', 28 'Orbital Missile
+Base' — exactly the item numbering the painter's `cmp dl,0x17` scale law uses.
+So F13's "pool string 0x1e84" is **PLANETALLOC**, and PLANLIST is the NEXT
+name at 0x1e90: the registry lookup the painter makes at 0x3a93c looks up
+PLANETALLOC, not PLANLIST (and its return value is DISCARDED — eax is
+overwritten at 0x3a973 and ebx was zeroed at 0x3a936 so 0x56d1c's `mov
+[ebx],cx` cannot fire). That lookup is dead code in the row painter.
+
+0x2fed0 ANCHOR LAW (live bytes, 0x2fed0..0x2ff81, `ret 4`):
+  edi = eax = the ROW RECT; esi = ecx = out_x ptr; [esp+0x28] = out_y ptr.
+  Calls 0x5e14d with (base, slot, +0, +0, flags 0, out block at esp), then:
+    edx = out[2] - out[0]      ; INK width
+    ebx = out[3] - out[1]      ; INK height
+    eax = rect[0xc] - rect[4]  ; x1 - x0
+    eax -= edx ; [esi] = eax ; if eax != 0: eax = eax - (eax>>31>>31..sar) ->
+    truncating divide by 2 (0x2ff4b..0x2ff54) ; then [esi] -= out[0]
+  => out_x = (rect_w - ink_w)/2 - ink_min_x   (truncating halve)
+     out_y = (rect_h - ink_h)/2 - ink_min_y
+  0x5e14d is NOT a bbox-table reader: 0x5e176..0x5e184 is slot indirection
+  (`esi = *(base + 8 + slot*8); esi += base`) and 0x5e1e2..0x5e26c WALKES THE
+  SHAPE'S DRAW-COMMAND BYTE STREAM accumulating min/max of x (edi) and y
+  (edx) — i.e. it returns the shape's TRUE INK bbox, and flags bit0/bit1
+  (0x5e272..0x5e29c) mirror x/y about the passed origin.
+CONSEQUENCE, MEASURED AGAINST F2 (this is the finding): pure centring in the
+row rect is ARITHMETICALLY INCOMPATIBLE with the witness. A common rect width
+W would need (W-67.2)/2 = 12.5 (structure rows) AND (W-26.6)/2 = -0.8 (Ship)
+=> W = 92.2 vs W = 25.0. No single W fits both, so the vendor's per-row art x
+CANNOT come from row-rect centring alone: there must be a per-item offset
+(input) or the Ship row's shape/anchor differs. R3 stays OPEN and is now
+narrowed to that disjunction.
+
+## F16 F13's "stride-40 table at 0x48c44" IS REFUTED: IT IS AN IMAGE SURFACE
+## (t631-SHIPLISTALIGN-C)
+VERIFIED (live bytes, save 46, B=0x1bf4d8): the object the row painter pushes
+at 0x3a991 as immediate 0x28ac44 begins `47 49 46 38 37 61 80 02 e0 01 d7 00`
+= "GIF87a" + width 0x280 + height 0x1e0 + packed 0xd7. It is a decoded IMAGE
+SURFACE (640x480, matching the game's screen mode), not a per-row table. F13's
+"prime suspect for the per-row art column" is therefore dead, and with it the
+hypothesis that a per-row-type art column exists in a table at all.
+CORROBORATION that it is a surface, not a table: the blit 0x5d5a1 stores the
+same argument into the FIRST field of the rect struct it builds
+(0x5d5f6 `mov edx,[ebp+0x1c] / mov [ebx],edx`), and in the unscaled sibling
+0x5caac that first field is read back as the SURFACE (`0x5caac: mov esi,
+[ebp+8]; mov ebx,[esi]` then reads ebx+4/+8/+0xc/+0x10 as the rect's
+x0,y0,x1,y1 -- shp.cpp:176-178's quad). So the list painter blits into a
+640x480 GIF surface while the strip painter does not.
+
+NOTE: the sentence in an earlier draft of this section claiming the 0x2fed0 centring
+result is discarded depended on the blit ARGUMENT MAP, which F18 shows is
+disputed. It is withdrawn here; the centring REFUTATION that stands is the
+arithmetic one in the next paragraph, which needs no arg map.
+
+VERIFIED, THE 0x2fed0 CENTRING LAW (live 0x2fed0..0x2ff81, `ret 4`; the
+0x5e14d callee WALKES THE SHAPE'S DRAW-COMMAND STREAM accumulating min/max x/y
+at 0x5e1e2..0x5e26c and stosd's {minx,miny,maxx,maxy} at 0x5e2aa..0x5e2bc -- it
+is a true-ink bbox, not a header read):
+    out1 = ((rect.x1-rect.x0) - (maxx-minx))/2 - minx      [truncating halve]
+    out2 = ((rect.y1-rect.y0) - (maxy-miny))/2 - miny
+CENTRING IS ARITHMETICALLY INCOMPATIBLE WITH THE WITNESS, so it cannot be the
+row's x law: a single rect width W would have to satisfy BOTH
+(W-67.2)/2 = 12.5 (structure rows, F2) AND (W-26.6)/2 = -0.8 (Ship row), i.e.
+W = 92.2 AND W = 25.0. No W exists. The witness itself refutes centring.
+
+HONEST NEGATIVE (R3 is NARROWED, NOT CLOSED): the row painter's blit at
+0x3a9b8 takes ten args, and among them is the CONSTANT 0x28 (=40) pushed at
+0x3a99d plus one of the two 0x2fed0 output slots; the unscaled blit 0x5caac
+adds rect.x0 to its arg4 and rect.y0 to its arg5 (0x5cb44 / 0x5cb4a), so the
+destination is (arg4 + rect.x0, arg5 + rect.y0) and 40+rect.x0 is the x law
+candidate while a 0x2fed0 output supplies the y. WHICH of the two 0x2fed0
+outputs reaches the blit is NOT settled: 0x1fc34 and 0x2fed0 share the one
+pushed out slot at 0x3a972 (0x1fc34 ends in a plain `ret`, 0x2fed0 in `ret 4`,
+so the single push serves both calls and 0x2fed0 cleans it), and my hand trace
+of the ten-push block is ambiguous by exactly one slot between the two
+candidates. DO NOT SHIP A PORT OFF THIS TRACE. Settling it needs either a
+frame-accurate trace (single-step, not a linear disasm read) or the live
+witness: a capture with the planet build list OPEN, which also settles R2
+(pitch 75 vs the 71.9-px teal band measured F1).
+DO NOT re-derive this by hand-tracing pushes again -- the trap is that a
+callee's `ret N` vs `ret` decides whether the caller's esp moved, and a linear
+disassembly does not show it. Trace with the return convention made explicit.
+
+## F17 THE SHIP ROW DOES NOT DRAW FROM planitem.shp (VERIFIED, 0x3c84c live)
+0x3c84c(item dl, ebx -> out_lib, ecx -> out_shape):
+  *out_lib = word [0x2b1d80]  (live value 30; the shape-lib manager at
+     0x2e110c indexes its entry table at +0x7cd with stride 50, and entry 30
+     reads 'ata\planitem.shp', 29 'planets.shp', 31 'restree.shp',
+     35 'shipicon.shp' -- read live, strings verbatim)
+  *out_shape = item byte (0 when item == 0xff)
+  if item == 0x17 (Ship):  *out_lib = word[ [0x285508]+0x57 *2 + 0x2b1d60 ]
+                           *out_shape = 0
+  (live: [0x285508] = 0x26fe77, byte +0x57 = 0, table[0x2b1d60] =
+   14,15,16,...,33; entries 14..20 are SMSHIP19/02/11/00/09/05/06 and 21..27
+   DKSHIP19/02/11/00/09/05/06 -- race hull shape libraries.)
+So the Ship row draws SHAPE 0 OF A RACE SHIP SHAPE LIBRARY (lib chosen by a
+byte at the player record +0x57), at uniform scale 0x8000 = 0.5, while every
+other row draws planitem.shp shape[item] at scale 1.0. The rewrite draws the
+Ship from planitem record 23 -- A DIFFERENT SPRITE, which is a second
+independent defect beside the position, and it means F3's planitem bbox table
+(all L=-34) does not describe the Ship row at all. This also explains why the
+port's Ship art WIDTH agrees with the vendor by luck (both ~26-27 px) while
+its position does not.
+CORRECTION TO THE PARAGRAPH ABOVE (this iteration, after reading the port):
+the rewrite ALREADY implements the lib swap — ui.cpp ~:4959-4985 (tPF-4 SHIP
+LEG) draws the Ship row from `smshipLibs[rowOwner].record(0)` at scale 0.5 and
+only falls back to planitem record 23 when the owner is out of range. So the
+lib swap is a CONFIRMATION of the port's existing arm, not a new defect; the
+Ship row's defect remains POSITION ONLY (F2: art 35 px right, label 30 px
+right). Its art width agreeing (26.8 vs 26.6) is expected, not luck.
+D46 ROLES: 0x3c84c = RESOLVER## F18 HONEST NEGATIVE: THE BLIT ARG MAP IS STILL DISPUTED — DO NOT PORT AN X
+## OFFSET FROM STATIC TRACING (t631-SHIPLISTALIGN-C 2026-12-16)
+What is settled this iteration (VERIFIED, live bytes save 46 B=0x1bf4d8):
+ - F13's "stride-40 table at 0x48c44" is REFUTED: live bytes there are
+   `47 49 46 38 37 61 80 02 e0 01 d7` = "GIF87a" 0x280x0x1e0 = a 640x480 IMAGE
+   SURFACE. The blitter stores that argument into the surface slot of the rect
+   struct it builds (0x5d5f6 `mov edx,[ebp+0x1c] / mov [ebx],edx`), and the
+   unscaled sibling 0x5caac reads that slot back as the surface. So there is
+   NO per-row art table.
+ - The blitters' destination law has the shape
+   dest = (rect.x0 + XARG + bbox.L, rect.y0 + YARG + bbox.T) — 0x5caac
+   0x5cb41/0x5cb44 `add [ebp+0x14], rect.x0` and 0x5cf96 0x5d02e/0x5d810 the
+   same, with the bbox corner added from 0x6108c's packed (L<<16)|T and the
+   scale affine supplied by 0x604e9. So the row's x IS a constant offset off
+   rect.x0 plus the shape's own bbox.L, NOT a centring (F15 already refuted
+   centring against the witness).
+ - The row rect is MEASURED from the selection band the vendor itself paints:
+   band left edge guest 121.6 abs, right edge 479.4 (scripts run this
+   iteration on the t631 witness) -> rect.x0 = 121 = widget[+8]+1 (generic
+   painter 0x32a0b), rect.x1 = 480 (widget[+0x10]-1 = 519 minus a ~39 px
+   scrollbar). PLANLIST widget rect read live from 41/46/60.sav:
+   120,120,520,420 — matches windows.txt.
+What is NOT settled, and why the iteration stops here: the argument map of the
+blit 0x3a9b8 -> 0x5d5a1 has now produced THREE mutually inconsistent readings
+across three attempts, and a numeric prediction from any of them misses the
+witness:
+  (a) F13's reading: arg5 = the 0x28ac44 surface, arg-with-0x28 = "stride".
+  (b) scripts/t631SHIPLISTALIGN_c1_argmap.py (mechanical esp walk) says
+      arg3 = 0x28 (the `push 0x28` at 0x3a99d), arg4 = edx, arg5 = 0x28ac44.
+      THAT SCRIPT HAS A KNOWN BUG: it does `esp += 4` AFTER a `call`, but a
+      call's return address is popped by the ret, so esp is UNCHANGED after
+      the call. The intervening `call 0x1fc34` (plain `ret`, caller cleans
+      nothing) therefore shifts every later slot by one in its output.
+  (c) the hand-corrected map puts arg3 = the lib-index word and arg4 = edx.
+The disambiguator that makes (b) self-contradictory and is NOT yet resolved:
+callee 0x61058 does `esi = arg2; esi += 8 + 8*arg3; esi = *esi; esi += arg2`
+— a SELF-RELATIVE dereference, so arg3 must be a small per-shape INDEX, yet
+the push feeding it in reading (b)/(c) is the immediate `6a 28` = 40, a
+constant, which would give every row the same geometry entry — and the rows
+demonstrably do NOT share a bbox (planitem.shp decoded with the port's own
+shp.cpp:176-178 law: rec22 L=-35 R=34, rec23 L=-34 R=34, rec26 L=-35 R=32,
+rec28 L=-34 R=34).
+NUMERIC CHECK THAT KILLS EVERY CANDIDATE SO FAR: with rect.x0 = 121 and the
+structure rows' bbox.L = -35/-34, a constant XARG of 40 predicts drawn ink
+left = 121+40-35 = 126 abs = 6.0 panel-relative, while the witness measures
+12.5/14.8/11.7 (F2). A 6.5-px residual, larger than the measurement error the
+F2 numbers carry. The port's current `lr.x0 + 12` agrees with the witness to
+0.2 px on the structure rows, so NO static candidate beats what ships.
+CONCLUSION: R3 STAYS OPEN. The next witness, not more static tracing: a live
+capture with the planet build list OPEN, which also settles R2 (pitch 75 vs
+the 71.9-px band) and would let the blit's actual arguments be read out of a
+stack dump instead of inferred. Static tracing of this frame has now cost
+three sessions' worth of effort with a known-buggy helper as one cause; the
+helper is banked WITH its bug documented so nobody re-derives from it.
+
+## F19 THE F18 "DISPUTED ARG MAP" WAS MY OWN HELPER'S BUG — THE MAP IS SETTLED,
+## AND THE LAW PREDICTS 6.0 WHERE THE WITNESS MEASURES 12.5 (honest residual
+## named precisely; t631-SHIPLISTALIGN-C 2026-12-16)
+scripts/t631SHIPLISTALIGN_c1_argmap.py is WRONG and its output must not be
+used: it does `esp += 4` AFTER a call, but the ret has already popped the
+return address, so esp is UNCHANGED after a plain `ret` and +4 after `ret 4`.
+Because 0x2fed0 ends `ret 4` and 0x1fc34 ends `ret`, that bug shifted every
+slot by one after 0x3a986. Hand-redone with the correct rule (E = esp at
+0x3a98b = E0, since the `call 0x2fed0` pushes retaddr then `ret 4` pops it and
+adds 4), and CROSS-CHECKED three ways against callee bodies, the map is:
+   arg1 [ebp+8]  rect struct (esi)
+   arg2 [+0xc]   loaded shape LIBRARY pointer (0x1fc34's return)
+   arg3 [+0x10]  SHAPE INDEX  = 0x3c84c's *out_shape (the slot at E0+0x8)
+   arg4 [+0x14]  0x28 = 40
+   arg5 [+0x18]  0x2fed0's out_y (the Y centring result, slot E0+0x4)
+   arg6 [+0x1c]  0x28ac44 = the 640x480 GIF surface
+   arg7 [+0x20]  0 ; arg8/arg9 [+0x24/+0x28] the two 16.16 scales; arg10 flags
+THE ARG MAP IS SETTLED — my earlier "ambiguity" note was MY OWN arithmetic
+slip (I evaluated the 0x3a996 load at esp = E0-24; five pushes had run, so esp
+= E0-20). With E0 = esp at 0x3a98b and the pushes walked one at a time
+(0x3a98b -4, 0x3a98d -8, 0x3a98e -12, 0x3a98f -16, 0x3a991 -20, 0x3a99a -24,
+0x3a99d -28, 0x3a9a6 -32, 0x3a9b6 -36, 0x3a9b7 -40; 0x1fc34's plain `ret`
+leaves esp at -32), arg_k = [esp + 4(k-1)] at the 0x5d5a1 call gives:
+   arg1 -40 = esi        THE ROW RECT            (0x5caac [ebp+8]: `mov esi,
+                          [ebp+8]; mov ebx,[esi]` reads its surface — agrees)
+   arg2 -36 = eax        the LOADED shape LIBRARY from 0x1fc34's return
+                          (0x61058 `esi=[ebp+8]` indexes it — agrees)
+   arg3 -32 = [E0+8]     THE SHAPE INDEX, 0x3c84c's *out_shape (0x3a99f reads
+                          [esp+0x24] at esp=-28 -> E0+8; 0x61058's
+                          `esi = *(lib + 8 + 8*arg3) + lib` demands a small
+                          per-shape directory index — agrees)
+   arg4 -28 = 0x28       THE X OFFSET = 40
+   arg5 -24 = [E0+4]     0x2fed0's out_y, THE Y OFFSET (0x3a996 reads
+                          [esp+0x18] at esp=-20 -> E0+4; 0x2fed0 writes out_y
+                          through the pointer it was handed at 0x3a972, which
+                          was `lea eax,[esp+4]` = E0+4)
+   arg6 -20 = 0x28ac44   the 640x480 GIF SURFACE (0x5d5f6/0x5d5f9 stores
+                          [ebp+0x1c] into the rect struct's surface slot)
+   arg7 -16 = 0 ; arg8/arg9 = the two 16.16 scales ; arg10 -4 = 0 flags
+So 0x2fed0's out_x (written to [E0+0]) is READ BY NOTHING — the centring
+result for X is computed and discarded, and only the Y centring survives. That
+restores the F16 claim I had withdrawn, now with the frame arithmetic shown.
+THE LAW, for the UNSCALED path (every structure row: scale==0x10000 and
+arg7==0 take 0x5e10b -> tail 0x5cf96 with the SAME rect/arg4/arg5):
+  0x5cb44/0x5cb4a `add [ebp+0x14], rect.x0` / `add [ebp+0x18], rect.y0`, then
+  0x5cb61..0x5cb82 add the geo entry's +8/+0xc/+0x10/+0x14 (L,T,R,B):
+  dest = (rect.x0 + 40 + L, rect.y0 + out_y + T) .. (+40 + R, +out_y + B).
+For the SCALED path (the Ship row, 0.5) 0x5d77d/0x5d786 compute the same
+arg4-(-L) / arg5-(-T) pair from 0x6108c's packed corner (negated at
+0x5d664/0x5d66c), 0x604e9 applies the scale transform to it, and 0x5d810/
+0x5d822 add rect.x0/rect.y0 — so the same dest = rect.x0 + 40 + L form holds
+with L taken through the scale transform; the exact 0x604e9 rounding at 0.5 is
+NOT unfolded here (named residue, only matters for the Ship row's half-pixel).
+DESTINATION LAW (VERIFIED, both blitters agree):
+     dest = ( rect.x0 + 40 + geo.L , rect.y0 + out_y + geo.T )
+with geo = loadedLib + 8 + 8*shapeIndex, and out_y = ((rect.h - ink.h)/2 -
+ink.min_y) from 0x2fed0/0x5e14d. The X does NOT use any centring result.
+THE RESIDUAL, STATED PRECISELY: rect.x0 = 121 is INDEPENDENTLY confirmed (the
+generic list painter 0x32a0b sets rect.x0 = widget[+8]+1, and the PLANLIST
+widget's live rect read from 41/46/60.sav is 120,120,520,420; the selection
+band the vendor itself paints measures img 157 = guest 121.6, agreeing to
+~1 px of anti-aliasing). With the FILE's declared planitem.shp bbox
+(L=-35 rec22 Shipyard, -35 rec26, -34 rec28) the law predicts ink left =
+121+40-35 = 126 abs = 6.0 panel-relative, while F2 measures 12.5. The residual
+is PER-SHAPE, not a constant: row0 6.5 px, row2 8.8 px, row3 4.7 px (F2's
+12.5 / 14.8 / 11.7 against predicted 6.0 / 6.0 / 7.0) — which is what
+identifies the free parameter as a per-shape quantity rather than an offset
+error in the law. The only free parameter left is geo.L — the LOADED library's geometry
+entry, built at load time by 0x1fc34 -> 0x207ac/0x209d8, which is NOT
+necessarily the file's declared bbox quad (0x5e14d proves the vendor computes
+true INK bboxes by walking the draw-command stream, so a load-time ink bbox is
+plausible). Shape libraries are NOT resident in any banked save (the loaded-lib
+pointer table at shapeMgr+idx*4 reads 0 for indices 14/21/22/29/30/31/35 in
+41/46/60.sav), so geo.L cannot be read offline: it needs the live capture.
+THE PORT NEEDS NO CHANGE ON THE X LAW until that gap is closed: the port's
+`lr.x0 + 12` already matches the witness to 0.2 px on the structure rows (F2),
+so shipping `+40 + file.L` (= +5) would make it WORSE by 6.5 px. The Ship-row
+defect (art 35 px right, label 30 px right) is therefore NOT explained by this
+law either — the Ship row's shape comes from a race smship/dkship library
+(F17) whose geo.L is unknown, which is exactly where the 35 px must come from.
+NEXT WITNESS (unchanged, and now it is the ONLY blocker): one live capture
+with the planet build list OPEN, which settles (a) geo.L for the drawn shapes,
+(b) R2 pitch 75 vs the 71.9-px band, (c) the un-witnessed msg-51 painter
+install (F12). No further static reading of this frame is worthwhile — it has
+now produced one wrong arg map from a helper bug and the remaining unknown is
+runtime state.
