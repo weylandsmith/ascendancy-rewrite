@@ -21,6 +21,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -160,6 +161,54 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-POPUPTEXT 2026-12-15 (EVENT POPUPS NOW SPEAK AS YOUR RACE — the
+research-complete notice reads "<Race> Science Report: ..." instead of "player
+Science Report:", for all four "%s Scien*ist Report" popups. User-reported
+(t631 Research-1). Evidence docs/re/_wip_t631POPUPTEXT.md F1/F2 + the
+OQ-RESEARCH ledger entry.)
+THE LAW (measured, work/ascend_payload.bin via scripts/tMSGPARAM1_dis.py; the
+EVENTWIN topic dispatcher 0x2ab04 pre-computes eax = 75*rec.arg2 + 0x74746 =
+the RESTREE TECH NAME pointer, 0x2abf3..0x2ac19, then jmp [edi+0x15eec] whose
+table is at FILE 0x2aa9c — data-segment linear = file - 0x14bb0, entry 0 ->
+0x2ac25, re-verified this iteration and it agrees with _wip_t631POPUPART W5):
+(1) TOPIC 0 handler 0x2ac25 builds the FIRST %s from the RACE NAME TABLE:
+byte[0x7458e] (the player's dip row) -> 247*r -> byte[0x12e17 + 2*247r] (the
+row's SPECNUM, writer 0x3e6bc / income-law S-TSYSSCR20/21) -> 20*n + 0x74590,
+pushed at 0x2ac54; the tech name (the dispatcher's eax) pushes at 0x2ac2d. So
+help.txt:2517 formats (RACE, TECH). (2) TOPIC 22 handler 0x2ac80 pushes
+(race, planet = arg3+0x24, tech) = the help.txt:2536 order. (3) TOPICS 21
+(0x2b2c2..0x2b2e9) and 25 (0x2b323..0x2b34a) push ONLY the race name — those
+templates have one %s. CENSUS: `mov bl/dl,[0x7458e]` occurs at EXACTLY 0x2ac27
+and 0x2ac82 within 0x2ac25..0x2b380 and `add eax,0x74590` at
+0x2ac4f/0x2acae/0x2af33/0x2afdd/0x2b0ee/0x2b140/0x2b201/0x2b2e9/0x2b34a — no
+handler in the family formats the speaker differently, and NO handler carries
+a human/species-less special case (the vendor always has a specnum: 81/81
+corpus combos resolve, tROSTERREADOUT F1(c)). D46 ROLES: the TRIGGER/PREDICATE
+(the ring post + the player-only gate 0x46c70) were already ported; this change
+corrects only the ARGUMENT SOURCE of an already-ported presentation.
+PORTED: Campaign::playerRaceName() (campaign.h — specOf_[0] -> kRaceNames, the
+tSYSSCR-21 index-0 identity, "" -> the documented "player" token for the
+port-only human case since the vendor has no species-less reading; inventing
+"Humanity" would be exactly the D46 seam-filling this law forbids), used at all
+four sites (event00 campaign.cpp:2806, event22 :1135, event21 :1170, event25
+:1835). The tech-name argument was already correct (tq.name == the restree row
+name the dispatcher's eax points at).
+PINS: rewrite/tests/test_popuptext_t631popuptext.cpp (5 tests: the roster-index
+identity across all 21 specnums, event00 EXACT-STRING equality for two
+different species (Orfa, Chamachies), the human fallback token, event22 +
+event21 arg1, and statement-anchored wiring — zero "player Scien* Report"
+literals left + exactly 4 playerRaceName() call sites + the accessor's index
+law). MUTANTS ALL KILLED: arg1 -> literal "player" (6 fails), index
+specOf_[0] -> specOf_[1] (27 fails), human fallback "player" -> "Humanity"
+(3 fails). Suite 969/0, GATE_EXIT 0, ledger audit + index OK.
+NOT DONE / HONEST NEGATIVE: no live-vendor screenshot witness of a non-human
+popup was captured (the claim rests on the handler disasm + the byte-exact
+0x74590 name table, both cited above; the game process is down per
+work/r1/loop/GAME_DEAD.txt 09:32, ring unwitnessed). The remaining
+event22/event21 residues (planet-word source, two-block paging) stay open on
+the OQ-RESEARCH row.
 
 LANDED t631-SHIPINPROG-B2 2026-12-15 (THE ORBITAL BUILD-CELL PAINT SHIPS —
 in-progress ships/structures now show a grey silhouette with the coloured hull

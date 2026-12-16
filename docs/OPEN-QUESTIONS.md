@@ -3996,6 +3996,66 @@ the band start). Caveat: these are the only two captured states of this dialog
 and the y-band was located per-image rather than predicted (DOSBox scaling is
 anisotropic); the x-law is what the pixels confirm.
 
+## OQ-RESPANE — research right-hand pane (t631 batch, scratchpad/t631-build-notes.txt "Research screen" notes 1 and 2) — CLOSED
+(the row did not exist until t631-RSHOVER 2026-12-16 — t631-RSART landed its
+presentation half with no ledger row, which is how Research-1 sat open with no
+owner for a cycle; opening it here and closing both notes on the citations
+below.)
+
+NOTE 2 "Technology art and the art for unlocked project items are missing from
+the technology information in the right pane" — CLOSED AT MEASUREMENT + PORTED
+t631-RSART 2026-12-16 (docs/re/_wip_t631RSART.md F1..F11, LANDED block
+2026-12-16): the vendor's info-pane painter is INSIDE the research-window draw
+fn at 0x486c0..0x48dc1 (LIVE bytes, save 46 B=0x1bf4d8, member = linear + 0x88;
+the restored image differs at 116 bytes in 0x48380..0x48d00 — F11), so the pane
+is not a separate widget. PANE ROW = hover word[win+0x9db] if set else the
+studied row (0x4862b..0x4865f); the 'Current Project:' header and the days line
+draw ONLY when pane-row == studied (cmp/jne 0x486ab); the ART draws in BOTH arms
+— which is why note 1 falls out of note 2's paint rather than needing its own
+feature. Tech disc restree.shp (slot WORD[0x2b1d82] = slot 31, slot table
+measured live 0x6fd60+2i) record[pane-row] UNSCALED through 0x5caac; status ring
+resring.shp on the SAME resNodeFrame frame law as the tree (0x487bb..0x48840);
+Allows-item art per planitem, item 23 -> the race smship lib. Ported and
+witnessed on the port (F9: hover row 2 while row 0 is studied -> pane shows row
+2's art + name + Allows, header/days absent, selection unchanged).
+
+NOTE 1 "Hovering over a circle should momentarily display information about
+that technology in the right-hand frame (without selecting it)" — CLOSED AT
+MEASUREMENT 2026-12-16 t631-RSHOVER, NO PORT CHANGE (docs/re/_wip_t631RSHOVER.md
+F1/F1b/F2/F4; the presentation half is note 2's above, so this row closes on the
+D46 TRIGGER half, which was the UNKNOWN the RSART LANDED block banked).
+TRIGGER: the research-window msg dispatch (live handler 0x47614..0x47e00,
+save 46 bytes, scripts/t631RSHOVER_disasm.py — the restored image differs by 186
+bytes in this range, so the restored disassembly is NOT citable here) takes the
+hover arms from the WM MOUSE ROUTER's per-routing-pass delivery (0x56890.., msg
+ids 7/6/8) plus the button msg 4/5 and msg-3 arms; the MAIN LOOP re-delivers per
+pass via its msg-4/5 broadcast (0x5470e..0x547f8 / 0x54ac5..0x54b60), which is
+what makes the preview "momentary" without any timer — F1b CORRECTS an earlier
+draft of this row that attributed per-pass delivery to the window router.
+PREDICATE: hit-test helper 0x47478 (±25 px disc box) behind legality gate
+0x46d3c. RESOLVER: on-change store 0x47548, miss leg stores 0xffff at 0x47533,
+init clear 0x476f2. The commit arm 0x47d99 RE-HITS 0x47478 and READS the word —
+hover-then-commit, never hover-AS-commit — which is the "(without selecting it)"
+half at the state level, and the port's setStudy-on-click-only already matches
+it. F2 PORT WIRING AUDIT: every vendor hover edge has a port edge with
+equal-or-superset delivery and identical inputs, so no code change is warranted;
+the row closes on the cited chain plus the F9 witness, NOT on a default.
+GUARD (the thing RSART owed and did not ship): tests/test_hoverpane_t631rshover
+.cpp, 5 tests, suite 998/0 — pane-row precedence, the header/days gate vs the
+ungated art leg, a WRITER CENSUS of every `resSel =` store in ui.cpp (5
+assignments: init, 2 hover legs, click re-hit, clear — a 6th writer of any other
+shape fails the build, which is what makes a future "latch the hover on click"
+regression a compile-time failure instead of a silent behaviour change), the
+click-order law, and a no-latch assertion. MUTATION-CAUGHT 3/3 (M1 click-arm
+latch -> 3 checks; M2 precedence inverted -> 2 checks; M3 art leg gated on
+studied-only -> fails), ui.cpp md5-verified restored
+acc4cc70b1815e1ed937fb174f8797fa. NAMED RESIDUES, neither able to change a hover
+VALUE: R1 the msg-3 (0x47aa1) sub-dispatch arms that also re-hit were not
+individually attributed (12 sites, ECX role un-banked) — all refresh paths
+calling the same 0x47478 with the same inputs; R2 the router's msg-8 item-level
+target semantics are read from the router body only, and the reswin has no item
+array ([win+0x69]==0 path 0x568f2), so it cannot alter this law.
+
 ## OQ-ABILUI — ability-dialog D44 items (user defect list D44 "General", scratchpad/t575-build-notes.txt) — CLOSED (item 1 Use-button-while-charging CLOSED AT MEASUREMENT + PORTED AS THE VENDOR LAW tABIL-USE-2 2026-12-08, superseding the tABIL-USE deviation close; item 2 ability-completion notice CLOSED AT MEASUREMENT + PORTED tABILEVENT 2026-12-07)
 CORRECTION 2026-12-15 t631-ABILCHARGE (law docs/re/_wip_t631ABILCHARGE.md
 W1..W11 — READ THIS FIRST; it SUPERSEDES the WHEN-clause of the tABIL-USE-2

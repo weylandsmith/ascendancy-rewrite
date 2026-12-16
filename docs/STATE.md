@@ -236,26 +236,32 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-RSHOVER VERIFY-AND-CLOSE (user playtest note Research-1,
-    scratchpad/t631-build-notes.txt): hovering a tech disk shows that tech's
-    info in the right pane WITHOUT selecting it. ORDERING: t631-RSART LANDED
-    2026-12-16 (LANDED block below) and its F9 witness shows the port ALREADY
-    satisfies the user-visible half of Research-1 (hover row 2 while row 0 is
-    studied: pane shows row 2's art+name+Allows, header/days absent, selection
-    unchanged — docs/re/_wip_t631RSART.md F9). What remains for a CLOSE is
-    the D46 TRIGGER half: map the vendor research-window mouse handler edge
-    that WRITES word[win+0x9db] (the hover row the pane reads at
-    0x4862b..0x4865f, F2) — TRIGGER: UNKNOWN is banked in
-    _wip_t631RSART.md; find the msg handler (reswin handler region
-    0x47xxx, the same live-bytes region RSART worked: save 46 B=0x1bf4d8,
-    member = linear + 0x88, F15) and pin hover set/clear with a test.
-    Also verify the vendor hover clears on mouse-LEAVE the tree (port:
-    resHoverWord clears to -1 off-node — witnessed 2026-12-16 warp-off ->
-    pane reverts to studied row). Then close Research-1.
-    AFTER RSART the user batch order is: SHIPINPROG-A2 (OQ-019-owned),
-    SYSARTFLICKER, SYSZOOM, PLANETCOUNT, SHIPBUILD2; ADVSPD/RSSCROLL stay
-    blocked on a vendor capture or user ruling; SHIPLISTALIGN stays
-    blocked-on-capture (LANDED t631-SHIPLISTALIGN-C).
+NEXT t631-SYSARTFLICKER SYSTEM-VIEW PLANET ART INTERMITTENTLY STOPS DRAWING
+    (user playtest note System-1, scratchpad/t631-build-notes.txt): the planet
+    art is present at game start, vanishes mid-game, and returns later.
+    ORDERING: t631-RSHOVER LANDED 2026-12-16 (LANDED block below) CLOSED the
+    research right-pane pair — ledger OQ-RESPANE — with NO port change, so the
+    next actionable t631 user row is this one. It outranks t631-SYSZOOM and
+    t631-PLANETCOUNT because it is a DEFECT (art that disappears) rather than a
+    fidelity gap, and because the system-view draw gate family is already
+    mapped: the frame painter is fn 0x1d85d (display list A nebulae 0x1d893
+    BEFORE the star pass 0x1e698) and the object pass gates on the viewer mask
+    rec+0x20 & ds:0x6774 (0x2914e; reads 0x00 in 56.sav, writer 0x247f7) —
+    docs/re/_wip_tSYS2SUN.md F1-F6, _wip_tSYS2BG2.md F8. A visibility/fog gate
+    is the prime suspect (OQ-026 closed fogged lane/star gating with a pin, so
+    the port has a comparable mask to diff against). DO NOT re-derive the camera
+    law (that is t631-SYSZOOM) and do NOT touch mapgen planet counts
+    (t631-PLANETCOUNT). FIRST PROBE: enumerate every branch in the object pass
+    that can SKIP a kind-1/kind-3 draw, rank them by which game state flips
+    them, and reproduce the flicker on the port in a fresh game BEFORE porting
+    anything — the symptom is INTERMITTENT, so a static-only close is not
+    enough; if no port-side reproduction is reachable, name the seam and put it
+    on the ruling page rather than guessing a gate.
+    AFTER THIS the t631 batch order is: t631-SYSZOOM, t631-PLANETCOUNT,
+    t631-SHIPBUILD2 (largest row, likely splits), then t631-SHIPINPROG-A2
+    (OQ-019-owned). t631-ADVSPD and t631-RSSCROLL stay blocked on a vendor
+    capture or a user ruling; t631-SHIPLISTALIGN stays blocked-on-capture
+    (LANDED t631-SHIPLISTALIGN-C).
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -449,6 +455,63 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-RSHOVER 2026-12-16 (THE RESEARCH PANE'S HOVER PREVIEW NOW HAS A
+TRIGGER CHAIN AND A REGRESSION GUARD — user note Research-1 "hovering over a
+circle should momentarily display information about that technology in the
+right-hand frame (without selecting it)" is CLOSED with NO PORT CHANGE; ledger
+row OQ-RESPANE opened and CLOSED, docs/re/_wip_t631RSHOVER.md F1/F1b/F2/F4).
+THE TRIGGER, measured from LIVE save bytes (handler 0x47614..0x47e00 of save 46,
+base 0x1bf4d8, scripts/t631RSHOVER_disasm.py — the restored image work/
+tRS_reswin_fn.asm DIFFERS BY 186 BYTES in this range, so it is NOT citable for
+this law; scripts/t631RSHOVER_posters.py finds the posters). TRIGGER: the reswin
+msg dispatch takes its hover arms from the WM MOUSE ROUTER's per-routing-pass
+delivery (0x56890.., msg ids 7/6/8) plus the button msg 4/5 and the msg-3 arms;
+the MAIN LOOP re-delivers every pass through its msg-4/5 broadcast
+(0x5470e..0x547f8, 0x54ac5..0x54b60) — F1b CORRECTS this iteration's first draft,
+which attributed per-pass delivery to the window router. The preview is
+"momentary" with NO timer because the router re-asks every pass. PREDICATE:
+hit-test helper 0x47478 (±25 px disc box) behind legality gate 0x46d3c.
+RESOLVER: on-change store 0x47548, miss leg stores 0xffff at 0x47533, init clear
+0x476f2. The COMMIT arm 0x47d99 re-hits 0x47478 and READS the word — hover-then-
+commit, never hover-AS-commit — which is the "(without selecting it)" half at the
+state level, and the port's setStudy-on-click-only already matches it. A linear
+sweep for jumpers into the dispatch arms finds NOTHING (all six targets return
+empty) — the arms are reached through the msg table, so jumper-scanning this
+handler is a DEAD ROUTE, trace from the dispatch head instead. F2 PORT WIRING
+AUDIT: every vendor hover edge has a port edge with equal-or-superset delivery
+and identical inputs (resSel writers: init, hover set from researchHit, click
+re-hit, screen-exit clear, camera pump clear), so nothing ships and the close
+rests on the cited chain plus RSART's F9 witness, NOT on a plausible default.
+THE GUARD this iteration actually ships: tests/test_hoverpane_t631rshover.cpp,
+5 tests, suite 998/0 (993 + 5) — pane-row precedence (resSel >= 0 ? resSel :
+queued, vendor 0x4862b..0x4865f), the header/days gate on paneRow == queued
+(vendor cmp/jne 0x486ab) with the ART leg deliberately OUTSIDE it, a WRITER
+CENSUS of every `resSel =` store in ui.cpp (5 assignments: init, 2 hover legs,
+click re-hit, clear — a 6th writer of any other shape FAILS THE BUILD, which is
+what turns a future "latch the hover on click" regression into a compile-time
+failure instead of a silent behaviour change; D46's point, made mechanical), the
+click-order law, and a no-latch assertion. MUTATION-CAUGHT 3/3: M1 click-arm
+latch (the real tPF-10 regression shape) -> 3 checks; M2 precedence inverted ->
+2 checks; M3 art leg moved inside the header gate (kills the preview) -> fails;
+ui.cpp md5-verified restored acc4cc70b1815e1ed937fb174f8797fa. TWO WEAK MUTANTS
+recorded rather than counted: `resSelLatch = resSel;` is invisible to the
+`resSel =` census pattern, and the census's FIRST implementation mis-classified
+EVERY plain assignment as a comparison because the needle "resSel =" already
+ends in '=' so src[pos+7]=='=' was true for `resSel = x` too — the '==' test
+must look at pos+8, and matches inside // comments must be skipped (ui.cpp:18659
+is prose "resSel = the HOVER row", reported as a writer by v1). NAMED RESIDUES,
+neither able to change a hover VALUE: R1 the msg-3 (0x47aa1) sub-dispatch arms
+that also re-hit were not individually attributed (12 sites, ECX role un-banked)
+— all refresh paths calling the same 0x47478 with the same inputs; R2 the
+router's msg-8 item-level target semantics are read from the router body only
+and the reswin has no item array ([win+0x69]==0 path 0x568f2), so they cannot
+alter this law.
 
 LANDED t631-RSART 2026-12-16 (THE RESEARCH RIGHT PANE NOW PAINTS ART — the
 tech disc + status ring over it, and a picture under every Allows entry;
@@ -991,50 +1054,3 @@ local race" is an ANALOGY to the SPLIT LAW, not measured here). D46 note: the
 port had the pump's RESOLVER and PRESENTATION but not its PREDICATE — the
 same failure shape as d665f08f.
 
-
-LANDED t631-POPUPTEXT 2026-12-15 (EVENT POPUPS NOW SPEAK AS YOUR RACE — the
-research-complete notice reads "<Race> Science Report: ..." instead of "player
-Science Report:", for all four "%s Scien*ist Report" popups. User-reported
-(t631 Research-1). Evidence docs/re/_wip_t631POPUPTEXT.md F1/F2 + the
-OQ-RESEARCH ledger entry.)
-THE LAW (measured, work/ascend_payload.bin via scripts/tMSGPARAM1_dis.py; the
-EVENTWIN topic dispatcher 0x2ab04 pre-computes eax = 75*rec.arg2 + 0x74746 =
-the RESTREE TECH NAME pointer, 0x2abf3..0x2ac19, then jmp [edi+0x15eec] whose
-table is at FILE 0x2aa9c — data-segment linear = file - 0x14bb0, entry 0 ->
-0x2ac25, re-verified this iteration and it agrees with _wip_t631POPUPART W5):
-(1) TOPIC 0 handler 0x2ac25 builds the FIRST %s from the RACE NAME TABLE:
-byte[0x7458e] (the player's dip row) -> 247*r -> byte[0x12e17 + 2*247r] (the
-row's SPECNUM, writer 0x3e6bc / income-law S-TSYSSCR20/21) -> 20*n + 0x74590,
-pushed at 0x2ac54; the tech name (the dispatcher's eax) pushes at 0x2ac2d. So
-help.txt:2517 formats (RACE, TECH). (2) TOPIC 22 handler 0x2ac80 pushes
-(race, planet = arg3+0x24, tech) = the help.txt:2536 order. (3) TOPICS 21
-(0x2b2c2..0x2b2e9) and 25 (0x2b323..0x2b34a) push ONLY the race name — those
-templates have one %s. CENSUS: `mov bl/dl,[0x7458e]` occurs at EXACTLY 0x2ac27
-and 0x2ac82 within 0x2ac25..0x2b380 and `add eax,0x74590` at
-0x2ac4f/0x2acae/0x2af33/0x2afdd/0x2b0ee/0x2b140/0x2b201/0x2b2e9/0x2b34a — no
-handler in the family formats the speaker differently, and NO handler carries
-a human/species-less special case (the vendor always has a specnum: 81/81
-corpus combos resolve, tROSTERREADOUT F1(c)). D46 ROLES: the TRIGGER/PREDICATE
-(the ring post + the player-only gate 0x46c70) were already ported; this change
-corrects only the ARGUMENT SOURCE of an already-ported presentation.
-PORTED: Campaign::playerRaceName() (campaign.h — specOf_[0] -> kRaceNames, the
-tSYSSCR-21 index-0 identity, "" -> the documented "player" token for the
-port-only human case since the vendor has no species-less reading; inventing
-"Humanity" would be exactly the D46 seam-filling this law forbids), used at all
-four sites (event00 campaign.cpp:2806, event22 :1135, event21 :1170, event25
-:1835). The tech-name argument was already correct (tq.name == the restree row
-name the dispatcher's eax points at).
-PINS: rewrite/tests/test_popuptext_t631popuptext.cpp (5 tests: the roster-index
-identity across all 21 specnums, event00 EXACT-STRING equality for two
-different species (Orfa, Chamachies), the human fallback token, event22 +
-event21 arg1, and statement-anchored wiring — zero "player Scien* Report"
-literals left + exactly 4 playerRaceName() call sites + the accessor's index
-law). MUTANTS ALL KILLED: arg1 -> literal "player" (6 fails), index
-specOf_[0] -> specOf_[1] (27 fails), human fallback "player" -> "Humanity"
-(3 fails). Suite 969/0, GATE_EXIT 0, ledger audit + index OK.
-NOT DONE / HONEST NEGATIVE: no live-vendor screenshot witness of a non-human
-popup was captured (the claim rests on the handler disasm + the byte-exact
-0x74590 name table, both cited above; the game process is down per
-work/r1/loop/GAME_DEAD.txt 09:32, ring unwitnessed). The remaining
-event22/event21 residues (planet-word source, two-block paging) stay open on
-the OQ-RESEARCH row.
