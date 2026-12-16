@@ -4472,35 +4472,54 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             blitShape(ren, planitemLib, item, d.x, d.y);
                             if (buildP >= 0) SDL_RenderSetClipRect(ren, nullptr);
                         };
-                        for (size_t ii = 0; ii < psv.items.size(); ii++)
-                            paintStructureArt(psv.itemCells[ii],
-                                              psv.items[ii]);
-                        // THE QUEUED CELL — the defect this closes. The vendor
-                        // paints it because byte1 is the ORDER-time occupancy
-                        // byte (0x38b1b); ps.items is the ACTIVE set, so the
-                        // queued cell needs this extra pass. AUTOMATION (35)
-                        // never comes here: 0x38b16 je-SKIPS its byte1 write,
-                        // so automating an OCCUPIED cell leaves the ACTIVE
-                        // structure's byte and the loop above already carries
-                        // the fill (the build gate 0x3bf34 keys on the CELL,
-                        // not the item — that pass paints ghost+fill for it);
-                        // automating an EMPTY cell leaves byte1 0xff, which the
-                        // selector 0x3c8b0 resolves to the empty-cell record 39
-                        // that this loop never paints in the port (pre-existing
-                        // named seam, not this change). A CELL-LESS order
-                        // (pendingCell < 0: the items whose table FLAG word has
-                        // value bit 0x2, 0x38af5/0x38b0c — census in docs/re/
-                        // _wip_t631GHOSTOUTLINE.md F3) has no cell to paint; the
-                        // vendor paints no ghost for those either, which is the
-                        // "isn't ALWAYS displayed" half of the user's report.
-                        const int qCell = psv.pendingCell;
-                        if (psv.pendingItem >= 0 &&
-                            psv.pendingItem != ag::kAutomationItem &&
-                            qCell >= 0 && qCell < psv.surfaceCells &&
-                            camp.cellItemAt(planetStar, qCell) < 0)
-                            paintStructureArt(
-                                qCell,
-                                camp.cellItemOccupied(planetStar, qCell));
+                        // t631-RUINART (t631 Planet note #3): ONE ASCENDING
+                        // PER-CELL LOOP, not an item-list loop (F1/F4). The
+                        // vendor iterates the cell slots 0..+0x1a in index
+                        // order (0x3bb85 loop head, +4 per slot) and resolves
+                        // the record PER CELL inside the loop, so sprites of
+                        // neighbours (bbox -34..+33 = the full 68 px diamond
+                        // width, F2) overlap in CELL order, not build order. Per-cell record = selector 0x3c8b0:
+                        //   byte1 != 0xff  -> record = byte1 (the item);
+                        //   byte1 == 0xff and byte0 & 8 -> RECORD 39 (0x3c910
+                        //     `mov WORD[ecx],0x27`) = THE RUINS SPRITE, painted
+                        //     every frame with no order, no item and no
+                        //     research (PREDICATE 0x3bed1/0x3bee4, TRIGGER =
+                        //     the per-frame repaint);
+                        //   byte1 == 0xff and !bit3 -> NO ART (0x3beeb ->
+                        //     0x3c148 is the hover branch, not art).
+                        // byte1 here is the OCCUPANCY byte (order-time write
+                        // 0x38b1b), which is the port's cellItemOccupied view:
+                        // ACTIVE items UNION the pending pair, Automation 35
+                        // excluded (0x38b16 je-skips its byte1 write). ps.items
+                        // is the ACTIVE set only, so before this loop an empty
+                        // RUINS cell drew NOTHING — the user's note #3 — and
+                        // structures painted in build order instead of cell
+                        // order. docs/re/_wip_t631RUINART.md F1..F7.
+                        //
+                        // This one loop also covers the t631-GHOSTOUTLINE
+                        // queued cell (the byte1 view includes the pending
+                        // pair, and the build gate 0x3bf34 keys on the CELL, so
+                        // paintStructureArt adds the ghost + clipped fill for
+                        // whichever cell holds the order): automating an
+                        // OCCUPIED cell keeps the ACTIVE structure's byte1
+                        // (0x38b16 skips the write), automating an EMPTY cell
+                        // leaves byte1 0xff so the cell falls to the ruins leg
+                        // exactly as the vendor's selector does, and a
+                        // CELL-LESS order (pendingCell < 0: table FLAG bit 0x2,
+                        // 0x38af5/0x38b0c — census docs/re/
+                        // _wip_t631GHOSTOUTLINE.md F3) matches no cell, which is
+                        // the "isn't ALWAYS displayed" half of that report.
+                        for (int cell = 0; cell < psv.surfaceCells; ++cell) {
+                            const int occ =
+                                camp.cellItemOccupied(planetStar, cell);
+                            const int cls =
+                                cell < int(psv.cellClasses.size())
+                                    ? psv.cellClasses[size_t(cell)]
+                                    : 1;
+                            const int rec =
+                                ascend::ui::surfaceArtRecord(occ, cls);
+                            if (rec >= 0) paintStructureArt(cell, rec);
+                        }
                     }
                     // tPLN2-2: THE VENDOR HOVER LAW (replaces the t418b white
                     // click-diamond affordance). PLANETALLOC msg 7 (0x3ac02)

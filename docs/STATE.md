@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-15T13:05
+updated: 2026-12-16T02:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,42 +236,30 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-RUINART (USER-REPORTED, t631 notes Planet-3, scratchpad/
-t631-build-notes.txt: "Xeno-archaeological ruins draw NO structure art on the
-planet"). Chosen over the rest of the t631 queue because it is the next
-user-reported defect that is FULLY DERIVABLE OFFLINE: t631-ADVSPD/RSSCROLL need
-a vendor capture or a user ruling on tick/scroll rates (BLOCKED-ON-WITNESS in
-spirit), RSHOVER/RSART need the research-window handler flow mapped first, and
-SHIPINPROG-A2 is OQ-019-owned. RUINART sits directly on the surface structure
-art path this session just touched, and its item law is already measured.
-KNOWN, CITED (do not re-derive):
-  * The surface art pass (ui.cpp "Structure art ON the tiles", ~:4410 after
-    t631-GHOSTOUTLINE) draws planitem.shp record == itemIdx for every ACTIVE
-    cell item, gated on planitemLib.count() == 40 (1:1 pixel-match law shp.md
-    S23.4). Xeno Dig is item 38 (docs/re/_wip_tPLN2-4.md T1..T6: planitem row
-    38 "0 0 0 0 1 50 6 0", REQ 6, no FLAG positions; the dig has NO
-    dig-specific list filter — checker 0x3830c gates it, rule C 0x384db guard
-    `cmp dl,0x1e / ja 0x38519` exempts items > 30 from the surface/orbital
-    XOR).
-  * So FIRST find out what "ruins" IS in the port: a pre-existing map feature
-    placed by mapgen at game start (never entering ps.items), or item 38 as a
-    built structure. grep mapgen/campaign for ruins/ruin dig sites
-    (docs/re/_wip_tPLN2-4.md has the dig law; scratchpad/t631-build-notes.txt
-    has the user's screenshot references, copies in work/r1/evidence/).
-  * Then find the vendor's art source for the RUIN state: candidates are
-    planitem.shp record 38 (does it carry ink? measure the record bbox), a
-    separate shape/frame record, or a terrain overlay. The vendor's surface
-    selector 0x3c8b0 (read fully this session, docs/re/_wip_t631GHOSTOUTLINE.md
-    F1) resolves BYTE1 -> record, returning 0x27 (39) for an UNBUILDABLE EMPTY
-    CELL — record 39 of planitem.shp is the empty/unbuildable tile art; check
-    whether the vendor paints record 38/39 for ruin cells BEFORE assuming the
-    port needs new art plumbing.
-  * D46 applies: every cited address gets a TRIGGER/PREDICATE/RESOLVER/
-    PRESENTATION role; a paint-only port needs TRIGGER->PREDICATE for why the
-    ruin draws (a cell flag? item 38 in the cell? terrain type?).
-Named seams NOT to chase: the dig's build legality (tPLN2-4 CLOSED), the
-surface build-ghost arm (t631-GHOSTOUTLINE CLOSED this iteration, docs/re/
-_wip_t631GHOSTOUTLINE.md), the orbital ring arms (t631-SHIPINPROG-B2 CLOSED).
+NEXT t631-SHIPLISTALIGN (USER-REPORTED, t631 notes, witness
+    work/r1/evidence/t631-ship-project-selection-rewrite-vs-original.png): in
+    the original, the orbital build list's Ship row draws its art at the row's
+    LEFT art column with the label to the right of the art, like every other
+    row (Shipyard, Orbital Docks, Orbital Cloaker); the rewrite centers the
+    art and floats the label mid-row.
+    WHY NEXT: it is the next user-reported defect that is fully derivable
+    offline. t631-ADVSPD / t631-RSSCROLL need a vendor capture or a user
+    ruling on tick/scroll rates (BLOCKED-ON-WITNESS in spirit); RSHOVER/RSART
+    need the research-window handler flow mapped first (D46: TRIGGER unknown);
+    SHIPINPROG-A2 is OQ-019-owned; SYSARTFLICKER/SYSZOOM/PLANETCOUNT are
+    larger RE bisections. The row-art column law is ALREADY MEASURED on the
+    sibling surface: tFLEETROW-1 measured the vendor row-art composition law
+    (0x5caac composes origin = arg + dest_struct + the record's OWN signed
+    bbox corner — anchor + per-record L/T, never a flat constant) and
+    tFLEETROW-2 the per-row clip band x[8,603] y[47+106i,152+106i]. The
+    planet build list draws ship rows from the same owner-keyed ship libs
+    (tSYS2-SHIPART; ui.cpp planet build-list row ~:4040 indexes by OWNER —
+    do NOT re-derive that law, it is CLOSED).
+    HOW: locate the vendor's planet-build-list row painter (windows.txt
+    PLBUILD/PLANLIST panel children; the row art arm), derive the art-column
+    x and the label x per row type, compare against the port's row painter,
+    fix the Ship-row branch, pin with a geometry test. D46 roles on every
+    cited address.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -321,8 +309,6 @@ _wip_t631GHOSTOUTLINE.md), the orbital ring arms (t631-SHIPINPROG-B2 CLOSED).
     tROSTERREADOUT/tSYS2SHIPART shape-file plumbing already in the port).
 (t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3). Match
     vendor scroll rate if RE-pinnable; else user-ruling candidate.
-(t631-RUINART) XENO-ARCHAEOLOGICAL RUINS draw NO structure art on the planet
-    (notes Planet-3). Find the ruins item's shape/frame record and draw it.
 (t631-SHIPLISTALIGN) ORBITAL BUILD-LIST SHIP ROW MISALIGNED: in the original
     the Ship row's art sits at the row's left with the label right of the art,
     same as every other row; the rewrite centers the art and floats the label
@@ -451,6 +437,56 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-RUINART 2026-12-16 (XENO-ARCHAEOLOGICAL RUINS NOW DRAW THEIR ART
+ON THE PLANET SURFACE — the surface structure pass became ONE ascending
+per-cell loop, which is also the vendor's z-order law). t631 Planet note #3
+("No art shown for xenoarcheological ruins structure on planet",
+scratchpad/t631-build-notes.txt:24) CLOSED AT MEASUREMENT + PORTED. THE
+ASSIGNMENT'S PREMISE WAS WRONG: planitem.shp record 39 IS the ruins sprite
+(68x50, signed bbox L=-34 T=-16 R=33 B=33 — the 33x33 an early read reported
+was the (R,B) half of the bbox quad, same misread class as tFLEETROW-1's
+"49x15"), and record 38 is the Xeno Dig STRUCTURE that REPLACES 39 once built.
+THE PAINT PREDICATE READ AT BYTES (D46 roles: TRIGGER = the per-frame repaint
+loop 0x3bb85 — ruins are pure terrain state, no order/item/research input
+edge; PREDICATE = 0x3bed1 byte1!=0xff else 0x3bee4 `and al,0x8` on byte0,
+0x3beeb `je 0x3c148` skips art for empty non-ruins; RESOLVER = none;
+PRESENTATION = the 0x3c11d blit): selector FUN_0003c8b0 answers byte1 (the
+ORDER-time occupancy byte, 0x38b1b) at 0x3c903, else RECORD 39 (0x3c910 `mov
+WORD[ecx],0x27`) when the class byte carries bit 3 — the same ruins bit
+world-gen sets at 0x37f4d, rule D 0x38519 refuses builds on, popup getter 88
+titles "Xenoarcheological Ruins". Z-ORDER FORCED THE FIX SHAPE: sprites span
+the full 68 px diamond width, so neighbours overlap in CELL order — the vendor
+loop is ascending cell index (+4 per slot, 0x3bb85) — hence the port's
+item-list loop was replaced, not patched: ui.cpp's surface pass is now
+`for cell in [0,surfaceCells) { rec = surfaceArtRecord(cellItemOccupied,
+cellClasses[cell]); if (rec>=0) paintStructureArt(cell,rec); }` with the new
+selector ascend::ui::surfaceArtRecord in planetview.{h,cpp} (verbatim 0x3c8b0
+arms; -1 = no art). The t631-GHOSTOUTLINE queued-cell pass is SUBSUMED (the
+byte1 view includes the pending pair; build gate 0x3bf34 keys on the CELL) and
+its P6 liveness pin was retargeted to the loop shape. The ghost-path selectors
+0x3c409/0x3d06d resolve the PICKED item byte (0x3c87c) and never reach the
+ruins leg, so the ruins bit does NOT veto the ghost (rule D vetoes BUILDING
+there, not painting it). ORBITAL RING CANNOT SHOW RUINS: 0x3c614 shares the
+selector but ring classes are forced to 1, bit3 CLEAR, at world-gen
+(campaign.cpp cls.assign(cells+10,1); tPLN2-6 census 5790/5790). HOVER
+CORRECTION: an earlier draft claimed hover did not draw on ruins cells — the
+vendor falls through hover->art (0x3be53/0x3c308), so hover DOES draw there.
+PINS test_ruinart_t631.cpp x7 (selector arms incl. the -1 leg, byte1-wins
+precedence over the ruins leg, kRuinsRecord==39, record-39 68x50 shape law,
+ascending-loop source pin, P7 DIFFERENTIAL PIXEL WITNESS: rec-39 ink where the
+pre-fix code painted nothing, source-ink non-vacuity); MUTATION
+scripts/t631RUINART_mutate.py M1..M6 6/6 KILLED (M6 = descending cell loop
+survives nothing: z-order is pinned); SUITE 993/0. HONEST NEGATIVE: no live
+vendor capture of a ruins tile — the law rests on the byte predicate chain +
+the port-side pixel witness. Law doc docs/re/_wip_t631RUINART.md F1..F8;
+ledger OQ-PLNSCR updated (row stays OPEN on its prior named residues).
+task: t631-RUINART
 
 LANDED t631-GHOSTOUTLINE 2026-12-15 (A STRUCTURE UNDER CONSTRUCTION NOW
 SHOWS ITS GREYED OUTLINE ON THE PLANET GRID — the user's t631 Planet note #2
@@ -1011,35 +1047,3 @@ select/destination widget residue are all untouched. Named seams left open in
 this feature: the Invade confirm resolution 0x3d93d, Refit's designer-open
 relay, and the +0x67 day stamp at 0x3b0b3 (Surface-Mega-Shield chain
 unmodelled). Suite 951/0, gate green.
-
-LANDED t631-COLONIZE-EVIDENCE 2026-12-14 (THE HUMAN COLONIZE CHAIN IS FULLY
-MAPPED — the Create-Colony TRIGGER->PREDICATE->RESOLVER chain is now cited
-end to end; the port fix itself is the NEXT ACTION above, so the D46
-violation is NOT yet fixed). Proven this iteration (all objdump on
-work/ascend_restored.bin, banked docs/re/_wip_t631COLONIZE.md):
-* SHIP-POPUP BUILDER 0x3d3e6..0x3d503 decoded: cell byte1==0x17+word2&1 gate;
-  52 Create Colony iff gizmo 0x47 aboard (0x49768 transport predicate) AND
-  planet +0x57 == 0xff unowned; 57 Invade iff gizmo 0x49 aboard AND owner !=
-  0xff AND owner != local player; 55 Leave Orbit unconditional in the ship
-  branch; 56 Refit iff ACTIVE Orbital Docks (0x3958c(24) + word2&1 + owner);
-  shared tail 53 (item!=5) + 51; Automate never on ship cells (rule F
-  0x385a0). LeaveOrbit+Refit SHARE handler 0x3d8b0 (0x396cc resolve +
-  0x39894 leave fn); Refit's designer relay unrecovered (named seam).
-* COMMIT LEG 0x3aff0 decoded (TRIGGER: cell click while window +0xab == 5
-  armed by button 52's parent msg 0x32 param 0xc, arm 0x3b5cb keeps the
-  popup's ship cell at popup-widget +0xab — the two +0xab offsets are
-  DIFFERENT records, the widget-union paradox is resolved): PREDICATE
-  colonizer 0x3b01a -> RESOLVER consume gizmo 0x496e4 at 0x3b02c BEFORE
-  anything -> unowned guard 0x3b052 -> owner store 0x3b09c -> visibility
-  0x3b0a3 -> pop:=2 0x3b0a6 -> Colony Base at the CLICKED cell 0x3b0c3
-  (activator 0x38840 mode 0; NO RNG picker — the picker is AI-arrival-only)
-  -> Colony Report 0x3b0d6 (help.txt:3032).
-* GIZMO INDICES MEASURED against the loaded file (nameNumRecords parse, 76
-  records): Colonizer = 71 = 0x47, Invasion Module = 73 = 0x49 — the vendor
-  popup immediates are exactly the loaded designSlots indices.
-* DEAD AFFORDANCES re-measured at baseline 4 (kPbCreateColony/kPbInvade/
-  kPbLeaveOrbit/kPbRefit) — all four now DERIVED; the EXEC iteration emits
-  them and bumps the baseline to 0.
-NO rewrite/src edits were made this iteration (budget); the tree carries
-only the bank file. The t631-COLONIZE violation from commit d665f08f
-(arrival auto-claim) SHIPS UNTIL t631-COLONIZE-EXEC lands.

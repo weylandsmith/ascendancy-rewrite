@@ -475,6 +475,19 @@ Pt structureBlitPos(Pt centre, int recLeft, int recTop) {
     return Pt{centre.x + recLeft, centre.y - 17 + recTop};
 }
 
+int surfaceArtRecord(int occupiedItem, int cellClass) {
+    // FUN_0003c8b0 VERBATIM (0x3c8f6..0x3c910), with the caller's paint gate
+    // 0x3bed1/0x3beeb folded in (docs/re/_wip_t631RUINART.md F1/F5):
+    //   byte1 != 0xff            -> record = byte1          (0x3c903)
+    //   byte1 == 0xff, byte0&8   -> record 39 (0x27)        (0x3c910)
+    //   byte1 == 0xff, !bit3     -> the caller skips the art (0x3beeb->0x3c148)
+    // The vendor's `and eax,ebx` at 0x3c90c is a no-op on this path (ebx is
+    // 0xff exactly when the ruins leg is reachable), so bit3 alone decides.
+    if (occupiedItem >= 0) return occupiedItem;
+    if (cellClass & 8) return kRuinsRecord;
+    return -1;  // empty non-ruins cell: NO structure art (0x3beeb je 0x3c148)
+}
+
 int orbitalSlotItem(const ascend::game::Campaign& camp, int star, int k) {
     // tORBIT-CELL-B: BYTE1 OCCUPANCY VIEW (0x38b1b order-time write). The
     // paint arm 0x3c8f6 reads the slot's ITEM BYTE and nothing else — never

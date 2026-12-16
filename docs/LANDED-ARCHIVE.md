@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -150,6 +151,39 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-COLONIZE-EVIDENCE 2026-12-14 (THE HUMAN COLONIZE CHAIN IS FULLY
+MAPPED — the Create-Colony TRIGGER->PREDICATE->RESOLVER chain is now cited
+end to end; the port fix itself is the NEXT ACTION above, so the D46
+violation is NOT yet fixed). Proven this iteration (all objdump on
+work/ascend_restored.bin, banked docs/re/_wip_t631COLONIZE.md):
+* SHIP-POPUP BUILDER 0x3d3e6..0x3d503 decoded: cell byte1==0x17+word2&1 gate;
+  52 Create Colony iff gizmo 0x47 aboard (0x49768 transport predicate) AND
+  planet +0x57 == 0xff unowned; 57 Invade iff gizmo 0x49 aboard AND owner !=
+  0xff AND owner != local player; 55 Leave Orbit unconditional in the ship
+  branch; 56 Refit iff ACTIVE Orbital Docks (0x3958c(24) + word2&1 + owner);
+  shared tail 53 (item!=5) + 51; Automate never on ship cells (rule F
+  0x385a0). LeaveOrbit+Refit SHARE handler 0x3d8b0 (0x396cc resolve +
+  0x39894 leave fn); Refit's designer relay unrecovered (named seam).
+* COMMIT LEG 0x3aff0 decoded (TRIGGER: cell click while window +0xab == 5
+  armed by button 52's parent msg 0x32 param 0xc, arm 0x3b5cb keeps the
+  popup's ship cell at popup-widget +0xab — the two +0xab offsets are
+  DIFFERENT records, the widget-union paradox is resolved): PREDICATE
+  colonizer 0x3b01a -> RESOLVER consume gizmo 0x496e4 at 0x3b02c BEFORE
+  anything -> unowned guard 0x3b052 -> owner store 0x3b09c -> visibility
+  0x3b0a3 -> pop:=2 0x3b0a6 -> Colony Base at the CLICKED cell 0x3b0c3
+  (activator 0x38840 mode 0; NO RNG picker — the picker is AI-arrival-only)
+  -> Colony Report 0x3b0d6 (help.txt:3032).
+* GIZMO INDICES MEASURED against the loaded file (nameNumRecords parse, 76
+  records): Colonizer = 71 = 0x47, Invasion Module = 73 = 0x49 — the vendor
+  popup immediates are exactly the loaded designSlots indices.
+* DEAD AFFORDANCES re-measured at baseline 4 (kPbCreateColony/kPbInvade/
+  kPbLeaveOrbit/kPbRefit) — all four now DERIVED; the EXEC iteration emits
+  them and bumps the baseline to 0.
+NO rewrite/src edits were made this iteration (budget); the tree carries
+only the bank file. The t631-COLONIZE violation from commit d665f08f
+(arrival auto-claim) SHIPS UNTIL t631-COLONIZE-EXEC lands.
 
 LANDED t631-POPUPART 2026-12-14 (COMPLETION POPUPS NOW SHOW THEIR ART AND
 THE FREE-POP LINE — the user's "popup shows only text" defect closed at

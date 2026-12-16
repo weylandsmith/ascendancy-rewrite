@@ -4,6 +4,12 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-16
+- Xeno-archaeological ruins now draw their ruin sprite on the planet surface.
+  Before this, a ruins tile sat empty until you built the Xeno Dig on it. The
+  surface is also painted in tile order like the original, so tall structures
+  overlap their neighbours the same way the original does.
+
 ## 2026-12-15
 - A structure now shows its greyed-out outline on the tile it is being built
   on, and fills up from the tile floor as it nears completion. Before this a

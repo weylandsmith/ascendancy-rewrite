@@ -544,6 +544,39 @@ int tileOverlayFillIndex(int cellClass);
 // for the CB and wrong per-record for every tall item (D28 P7).
 Pt structureBlitPos(Pt centre, int recLeft, int recTop);
 
+// ---- t631-RUINART SURFACE ART SELECTOR (docs/re/_wip_t631RUINART.md F1/F5) --
+// The vendor's SURFACE tile loop (FUN_0003b96c 0x3bed1..0x3bef1) decides per
+// cell whether the cell gets structure art at all, then asks selector
+// FUN_0003c8b0 for the record. At bytes:
+//   0x3bed1  cmp BYTE[esp+0x37c],0xff ; 0x3bed9 jne 0x3bef1   (byte1 = item)
+//   0x3bedb  eax = DWORD[esp+0x374]   ; 0x3bee4 and al,0x8    (byte0 = class)
+//   0x3beeb  je  0x3c148      ; EMPTY and no ruins bit -> NO ART (hover arm)
+//   0x3bef1  call 0x3c8b0     ; 0x3c8fb/0x3c903 record = byte1;
+//                              ; 0x3c90a/0x3c910 ruins -> record 0x27 == 39
+// So an EMPTY cell whose class byte carries bit 3 (the RUINS bit world-gen sets
+// at 0x37f4d, the same bit rule D 0x38519 refuses builds on and the popup
+// getter 88 titles "Xenoarcheological Ruins") paints planitem record 39 EVERY
+// FRAME with no order, no item and no research: TRIGGER = the per-frame
+// repaint loop 0x3bb85, PREDICATE = byte0 & 8, RESOLVER = none (pure terrain
+// state), PRESENTATION = the 0x3c11d blit at the cell-top anchor.
+// Record 39 is RUINS ART, not an "empty tile" marker: planitem.shp record 39
+// spans the full 68 px diamond width (signed bbox L=-34 T=-16 R=33 B=33 ->
+// extent 68x50, 1675 written palette px in the terrain band — measured F2). Record 38 is the Xeno Dig STRUCTURE (planitem.txt item 38, REQ 6) and
+// takes the byte1 leg, so a built dig REPLACES the ruins sprite; the dig's
+// completion clears bit 3 (0x39156), after which the cell paints nothing extra.
+// Returns the planitem record to paint for surface `cell`, or -1 for no art.
+// `occupiedItem` is the cell's byte1 OCCUPANCY view (Campaign::
+// cellItemOccupied: ACTIVE items UNION the pending pair, Automation 35
+// excluded — 0x38b1b writes byte1 at ORDER time, 0x38b16 skips it for 35).
+// The ORBITAL ring shares selector 0x3c8b0 (call 0x3c614) but can never reach
+// the ruins leg: ring classes are forced to 1, bit3 CLEAR, at world-gen
+// (campaign.cpp cls.assign(cells+10, 1); tPLN2-6 census 5790/5790 ring bytes
+// bit3-clear), so this helper is surface-only by construction.
+int surfaceArtRecord(int occupiedItem, int cellClass);
+
+// The vendor's ruins record (selector 0x3c910 `mov WORD PTR [ecx],0x27`).
+constexpr int kRuinsRecord = 39;
+
 // tPF-4 ROW/SHAPE ART-SOURCE LAW (docs/re/_wip_tPF4.md P4/P6, cited). The
 // vendor shape-id producers 0x3c84c (tile/tile-click legs) and 0x3c8b0
 // (orbital leg) BOTH default to WORD[ds:0x6fd80], and the ONLY exception is

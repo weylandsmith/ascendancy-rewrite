@@ -457,9 +457,19 @@ TEST(ghostoutline_surface_paint_wiring_is_live_t631) {
           std::string::npos);
     CHECK(src.substr(ghost > 200 ? ghost - 200 : 0, 200).find("false &&") ==
           std::string::npos);
-    // THE QUEUED CELL PASS: the loop paints ACTIVE items; a separate call must
-    // paint the pending cell through cellItemOccupied (the byte1 view).
-    const size_t queued = src.find("cellItemOccupied(planetStar, qCell)", pass);
-    CHECK(queued != std::string::npos);
-    CHECK(src.find("qCell < psv.surfaceCells", pass) != std::string::npos);
+    // THE PER-CELL LOOP (t631-RUINART supersedes the t631-GHOSTOUTLINE queued-
+    // cell pass): the pass is ONE ascending cell loop over [0,surfaceCells)
+    // through surfaceArtRecord (selector 0x3c8b0 + caller gate 0x3bed1), so the
+    // queued cell needs no separate pass — cellItemOccupied already unions the
+    // pending pair and the build gate 0x3bf34 keys on the CELL.
+    const size_t loop = src.find("for (int cell = 0; cell < psv.surfaceCells; ++cell)", pass);
+    CHECK(loop != std::string::npos);
+    const size_t occ = src.find("camp.cellItemOccupied(planetStar, cell)", loop);
+    CHECK(occ != std::string::npos);
+    const size_t sel = src.find("surfaceArtRecord(occ, cls)", occ);
+    CHECK(sel != std::string::npos);
+    CHECK(src.find("paintStructureArt(cell, rec)", sel) != std::string::npos);
+    CHECK(src.find("paintStructureArt(psv.itemCells[ii]", pass) ==
+          std::string::npos);  // the ACTIVE-list loop is GONE (build order !=
+                               // cell order — F4 z-order law)
 }
