@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -148,6 +149,45 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-POPUPART 2026-12-14 (COMPLETION POPUPS NOW SHOW THEIR ART AND
+THE FREE-POP LINE — the user's "popup shows only text" defect closed at
+measurement + ported; law docs/re/_wip_t631POPUPART.md W1..W12). THE VENDOR
+LAW: the EVENTWIN filler FUN_0002ab04 sprintf's help.txt eventNN into a
+records block (loader 0x34148, records at win+0xc95 stride 0x1b: rec0 TYPE 1
+text, rec1/rec2 TYPE 0 shape lines from help.txt `shape lib rec x y`), then a
+26-entry TOPIC TABLE (file 0x2aa9c — the jumptable Ghidra truncates) picks a
+handler that OVERWRITES the shape records' lib/rec fields and formats the
+text. Topic 1 (event01, construction complete) handler 0x2acfa: text args
+(planitem name [0x73e40+45*BYTE[rec+6]+0xa], planet name +0x24, planet name,
+WORD[+0x42]-WORD[+0x4c] FREE POP — formatted UNCONDITIONALLY, the t245 "line
+one only" vision note is REFUTED by the handler bytes); records[1] =
+(0x1e=30 planitem.shp, item id) 0x2ad3f/0x2ad4c; records[2] = (0x1d=29
+planets.shp, 5*WORD[p+0x16]+WORD[p+0x14]) 0x2adcc/0x2ade3 — the
+tSYS2-DETAIL planet-selector law re-derived independently. The
+win+0xccc/0xcce "mystery pair" IS records[2] (0xc95+0x36), no separate
+reader needed. SLOT-ID LAW 3-ways: ds:0x6fd44+2i == i identity (save 58.sav
+scan), slot 37 = help.shp live-RAM (tPF5-A), gwshare.txt .shp line order 0-
+based (planets 29, planitem 30, restree 31). help.txt event01 shape lines
+(80,50)/(240,60) are INSET-rect (win+10) offsets; painter 0x34a04 TYPE-0 arm
+0x34c00 blits rect-origin + rec x/y + record bbox (0x5cb61). WITNESS
+PIXEL-MEASURED (right half = original; frame guest y 120.5/422-426 matches
+kHelpDialogWin; project-art blob centre guest (171,192) == inset+80,50;
+planet right of it; both above the two text lines; capture layer-scale skew
+named W12). PORT: CampaignEvent gains topic=1 + item fields
+(campaign.h:336/343); campaign.cpp:1866 event01 text now carries the '@@'
+second paragraph with free pop = pop-usedPopFor at push time (display-time
+formatting residue NAMED W11b); ui.cpp notice modal blits planitem rec=item
+at (nw.x0+90+L, nw.y0+60+T) and planets rec=5*terr+size at
+(nw.x0+250+L, nw.y0+70+T) after the text (record order). planitem.shp
+MEASURED: 40 records, rec index == item id (33x33, rec23 Ship 34x28).
+PINS: events_completion_carries_topic_item_freepop_t631POPUPART (topic,
+item, '@@' para, post-tick free-pop count); suite 943/0. NOT DONE (named):
+the topic-0/17/18 handlers' art (restree tech art, smship hull art) ride the
+same records[1] mechanism — future rows t631-POPUPTEXT/t631-RSART can reuse
+it; the witness art-layer scale skew (~2x art vs 1.28x frame) is capture
+skew, code law (native-scale 0x5caac blit) stands.
 
 LANDED t631-SHIPORDER 2026-12-14 (HUMAN SHIPS NOW MOVE ON ORDERS — the port
 had NO path that moved a human ship since t631-FREEPLANET removed the illegal
