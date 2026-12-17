@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-17T03:10
+updated: 2026-12-17T13:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,37 +236,42 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPBUILD2-R3 THE SHIP-DESIGN SCREEN'S BOTTOM BUTTON ROW (notes
-    Shipbuilder-1 remainder: LOAD SCHEME / SAVE SCHEME / BUILD DISH / CLEAR
-    GRID / DONE visible in work/r1/evidence/t631-shipbuilder-screen-
-    rewrite-vs-original.png's bottom band; the rewrite draws NONE of them).
-    ORDERING: t631-SHIPBUILD2-A LANDED 2026-12-17 (LANDED block above — the
-    screen now wears the vendor's 8shipdes.tmp frame and empty hull cells draw
-    the 8shipdes.shp rec0 diamond; the user's "mostly wrong" complaint is now
-    down to named residues R1-R3, docs/re/_wip_t631SHIPBUILD2.md F6, ledger
-    OQ-SHIPBUILD2 still OPEN). R3 is NEXT because it is the most VISIBLE
-    remaining delta the user named (an entire button row missing) and is
-    resolvable from RE alone; R1 (the 3D drydock viewport, dkship/COSMOSWnd
-    pipeline) is the largest remaining subtask and gets its own iteration
-    after; R2 (icon-pad face dimming) is small, fold into either. Then
-    t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid). t631-ADVSPD /
-    t631-RSSCROLL stay blocked on a vendor capture or a user ruling;
-    t631-SHIPLISTALIGN stays blocked-on-capture (geo.L needs one live capture
-    with the planet build list open).
-    THE TASK: resolve the bottom button row from RE, NOT approximation. The
-    tSHIPYARD-1 F1 census says SHIPDESSCREEN has exactly 8 children and NONE
-    is a bottom button — so either (a) the census keyed the buttons under
-    another STATE/window (re-census windows.txt ln 862-1002 + neighbouring
-    records whose rects fall in the bottom band), or (b) the buttons are
-    painted by the state-8 paint code with code-drawn labels (then find each
-    button's TRIGGER msg id). EVIDENCE-ROLE LAW applies: every cited address
-    gets a TRIGGER/PREDICATE/RESOLVER/PRESENTATION role; a button with no
-    found TRIGGER is BLOCKED, not approximated. Screenshot button band is
-    guest y ~445-470 x ~10-480 (calibration 821 img px / 640 guest = 1.283;
-    scripts/t631SHIPBUILD2_diamonds.py carries the calibration harness).
-    Build on: _wip_t631SHIPBUILD2.md F1-F6 (frame, cell-centre law, rec0
-    diamond), tSHIPYARD-3 msg-5 arm 0x4e485 (TRIGGER), tSHIPYARD-4c (grid
-    sprite law; F8-D REFUTED/corrected), t631-SHIPINPROG S4/S9.
+NEXT t631-SHIPBUILD2-R1 THE 3D DRYDOCK VIEWPORT (notes Shipbuilder-1 last
+    remaining named residue: the top-centre box in the original screenshot
+    holds a live 3D render of the designed hull — gold hull + scaffolding +
+    the ship-name line above it; the rewrite draws an EMPTY box there).
+    ORDERING: R3 (bottom button row) CLOSED AS REFUTED 2026-12-17 (LANDED
+    block above + docs/REFUTED-ROUTES.md R-SHIPBUILD-R3 — the original has NO
+    bottom button row: zero text px in the band, no windows.txt record, zero
+    label strings; do NOT implement it). R1 is NEXT because it is the largest
+    visible delta left on the screen the user called "mostly wrong" (the
+    viewport box is the screen's centre) and is RE-resolvable offline: the
+    dkshipNN libs exist (ships.md:108 shipicon + 21 smshipNN + dkship shps;
+    dkship20 rec3 renders a coherent ship-like assembly, shp.md:737; dkship
+    dims 314x222 _wip_t434.md:126; N=4-record libs _wip_t434b.md:83; the
+    dkship walk desync is a KNOWN open codec item shp.md:581/625). R2
+    (icon-pad face dim/grey) is small — fold into R1's iteration if context
+    allows. Then t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid).
+    t631-ADVSPD / t631-RSSCROLL stay blocked on a vendor capture or a user
+    ruling; t631-SHIPLISTALIGN stays blocked-on-capture.
+    THE TASK: (a) resolve the dkship codec desync (shp.md:581 — dkship00 rec1
+    walk desyncs mid-record; dkship-style variant per shp.md:625) so the
+    31 hull libs decode; (b) find the TRIGGER->PREDICATE->PRESENTATION chain
+    that blits the drydock view in state 8 (start: paint 0x4e6f8 tail, the
+    COSMOSWnd class 'COSMOSWnd'@0x8478b t423c2, dkshipNN string 0x83740);
+    EVIDENCE-ROLE LAW applies — a renderer with no found TRIGGER is BLOCKED,
+    not approximated; (c) the viewport box geometry IS known from
+    8shipdes.tmp rec0 (the top-centre viewport box, sub-A F3) and the user
+    screenshot (guest x ~230-480 y ~110-340 band, calibration 1.283 via
+    scripts/t631SHIPBUILD2_diamonds.py).
+    WITNESS RIDE-ALONG: when the viewport lands (or in the same session if it
+    blocks), screenshot the CURRENT build's design screen and re-run
+    scripts/t631SHIPBUILD2R3_bandbmp.py to confirm the bottom band is now
+    backdrop-only (the R3b vector-rect strip is already removed in code,
+    _wip_t631SHIPBUILD2R3.md F6 — the witness just confirms it on screen).
+    Build on: _wip_t631SHIPBUILD2.md F1-F6, _wip_t631SHIPBUILD2R3.md F1-F7,
+    tSHIPYARD-3 msg-5 arm 0x4e485 (TRIGGER), tSHIPYARD-4c (grid sprite law),
+    t631-SHIPINPROG S4/S9.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -326,11 +331,11 @@ NEXT t631-SHIPBUILD2-R3 THE SHIP-DESIGN SCREEN'S BOTTOM BUTTON ROW (notes
     inventory on the queue), not just the class byte. Cited chain: docs/re/
     _wip_t631SHIPINPROG.md S4/S9; docs/OPEN-QUESTIONS.md OQ-019
     t631-SHIPINPROG 2026-12-15 entry.
-(t631-SHIPBUILD2 residues, sub-A LANDED 2026-12-17) R1 the 3D drydock
-    viewport (top-centre box, live 3D hull render, dkship/COSMOSWnd pipeline,
-    not in any .tmp — own subtask, docs/re/_wip_t631SHIPBUILD2.md F6 R1); R2
-    icon-pad FACE dim/grey of unavailable categories (unverified, small).
-    R3 is the live NEXT ACTION above.
+(t631-SHIPBUILD2-R2, small — fold into the R1 iteration if context allows)
+    icon-pad FACE dim/grey of unavailable categories (unverified; the backdrop
+    draws the pad FRAME, faces are the ported shipdesLib rec 1..7 tiles).
+    R3 is CLOSED AS REFUTED 2026-12-17 (see CLOSED index); R1 is the live NEXT
+    ACTION above.
 (tGATEOWNER) (was NEXT 2026-12-14; DEFERRED behind the t631 user batch, not
     superseded) RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058:
     tFIXUPAUDIT proved the t315 gate-chain derivation broken (FLEETWND rec+0xab
@@ -342,7 +347,13 @@ NEXT t631-SHIPBUILD2-R3 THE SHIP-DESIGN SCREEN'S BOTTOM BUTTON ROW (notes
     addressing; r316_registry_dump/probe and r339_rec_census DEPRECATED).
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
-and the ledger row, git history holds the old prose): t631-SYSZOOM +
+and the ledger row, git history holds the old prose): t631-SHIPBUILD2-R3
+"missing bottom button row" (_wip_t631SHIPBUILD2R3.md F1-F7 + REFUTED-ROUTES
+R-SHIPBUILD-R3 — the original's design-screen bottom band has NO buttons: zero
+text px guest y445-470, no windows.txt record below y430 in the STATE '1 8'
+tree, zero SCHEME/DISH/CLEAR/DONE label strings anywhere under a control-tested
+search; the rewrite's grey strip there was its own retired vector rect, already
+removed by sub-A); t631-SYSZOOM +
 t631-SYSARTFLICKER half-2 (_wip_tSYSZOOM.md F1-F8 — the vendor field affine is
 MEASURED and ported: czm = sin(30)*0.125*zoom + cos(30)*160*Yw + zoom, screen
 x = 236 + f*Xw/czm, y = 239 + f*(cos(30)*0.125*zoom - 160*Zw)/czm, world unit
@@ -469,6 +480,66 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPBUILD2-R3 2026-12-17 (THE SHIP-DESIGN SCREEN'S "MISSING
+BOTTOM BUTTON ROW" IS A PHANTOM — THE ORIGINAL HAS NO SUCH ROW, AND THE STRIP
+OUR SCREENSHOT SHOWED THERE WAS OUR OWN RETIRED VECTOR RECT. Ledger: OQ-
+SHIPBUILD2 R3 CLOSED AS REFUTED AT MEASUREMENT; evidence docs/re/
+_wip_t631SHIPBUILD2R3.md F1-F7; route recorded DEAD docs/REFUTED-ROUTES.md
+R-SHIPBUILD-R3. NOTHING SHIPPED (no code change — the honest negative IS the
+result; strict-close forbids building a row the vendor does not have).
+THREE INDEPENDENT NEGATIVES, all measured this iteration:
+(1) PIXELS (scripts/t631SHIPBUILD2R3_bandcensus.py row profile + _bandbmp.py
+bitmap + _bandcmp.py colour census, on the user's own comparison screenshot,
+calibration 821 img px / 640 guest = 1.284375 — the same calibration sub-A
+fixed with the SHIPDESSCREEN manifest rect): the assignment's band guest y
+445..470 in the ORIGINAL half holds ZERO TEXT PIXELS. The only marks in y434..
+470 are the class-0 diamond at (43,453) (already identified by sub-A F1/F2)
+and the backdrop FRAME band, which starts at guest y471 (93% of the band's
+non-black px are the backdrop fill RGB(12,32,48); rows 472..478 are 640/640
+non-black = the solid frame band sub-A decoded from 8shipdes.tmp rec0).
+(2) WINDOW MANIFEST (scripts/t631SHIPBUILD2R3_wincensus.py, full 135-record
+windows.txt parse): the STATE '1 8' tree is exactly 9 records — SHIPDESSCREEN
+7,114..476,472 + GIZLIST 485,86..632,471 + the six rail buttons (WEAPONS/HULL/
+DEFENSES/ENGINES/SENSORS/ENERGY/SPECIAL, all y7..76 or x>=485). NO design-
+screen record falls below y430, and NO design record carries a TEXTITEM — the
+file's 16 TEXTITEM buttons are title/rail/newgame/battle buttons, so the
+design rail buttons are SHAPEFRAME art (frames 2..8), never text labels. The
+sub-A hypothesis "the census keyed them under another STATE" is dead too: the
+whole-file census lists every bottom-band record (SAVE/EXITTODOS STATE '1 0',
+COSMOSWnd toggles '3 1 7 13', BatModeWnd '1 16', RESWIN '1 20') and none is in
+the design tree.
+(3) STRINGS (scripts/t631SHIPBUILD2R3_labelstrings.py + _coblabels.py +
+_control_strings.py): SCHEME / DISH / CLEAR / 'LOAD ' / 'SAVE ' / DONE-label
+have ZERO hits in game/ascend.exe (587,475 B), work/ascend_payload.bin and
+work/ascend_restored.bin (576,643 B each), ascend01.cob (12,385,306 B),
+ascend02.cob (60,787,718 B) and extracted/ascend00/static.txt (the vendor's
+own 524-line static string table). CONTROL TEST proves the search is not
+blind: SHIPDESSCREEN 4 hits (payload 0x83aae/0x84aa8/0x84afb/0x8571b), 'gizmo'
+2 (0x850e8/0x859ba), 'load' 10, 'save' 1 — plaintext is readable in the image,
+so the zeros are true negatives. ascend00.cob's 15 'Done' hits are all
+special-ability confirmation prose in help.txt ("Done.  You have repaired all
+your ships."), and its one 'BUILD' is the PLBUILD window NAME.
+THE REWRITE-SIDE STRIP, EXPLAINED (scripts/t631SHIPBUILD2R3_rewritestrip.py):
+the LEFT half's light strip is ONE contiguous RGB(112,112,113) run at img row
+603 = guest x 7.0..474.2 at y ~469.5 — exactly the bottom edge of the tPLN2-5
+vector stand-in rect 7,114..476,472 (ui.cpp SDL_RenderDrawRect bottom edge =
+y1). The screenshot predates sub-A (png mtime Dec 14, commit 76a62e2e Dec 17),
+so it captured the OLD build; current ui.cpp blits 8shipdes.tmp rec0 first and
+draws the vector rect only in the count()==0 fallback, and decoded rec0 rows
+465..472 are black across x0..470 with the frame band at 473..478 — matching
+the original. So the only real defect in that band was already removed by
+sub-A; a fresh screenshot under the current build is the remaining witness and
+should ride along with R1's screenshot pass, not an iteration of its own.
+EVIDENCE-ROLE LAW: no TRIGGER, no PREDICATE, no RESOLVER exists anywhere for
+LOAD SCHEME / SAVE SCHEME / BUILD DISH / CLEAR GRID / DONE, so the seam may not
+be filled with invented semantics. If the user re-reports a missing button
+row, the answer is this measurement, not an implementation.
 
 LANDED t631-SHIPBUILD2-A 2026-12-17 (THE SHIP-DESIGN SCREEN NOW WEARS THE
 VENDOR'S FRAME AND EMPTY HULL CELLS DRAW THE DIAMOND — THE "STILL JUST MOSTLY
@@ -912,48 +983,3 @@ byte-identical to the build at the witness timestamp (git rev-list -1 --before
 2026-12-14T01:20 = 74661274), so the measured deltas describe CURRENT code.
 Docs: docs/re/_wip_t631SHIPLISTALIGN.md F1..F9; ledger row OQ-SHIPLISTALIGN
 opened with R1/R2 named. No rewrite/src change, no CHANGELOG line. Gate green.
-
-LANDED t631-RUINART 2026-12-16 (XENO-ARCHAEOLOGICAL RUINS NOW DRAW THEIR ART
-ON THE PLANET SURFACE — the surface structure pass became ONE ascending
-per-cell loop, which is also the vendor's z-order law). t631 Planet note #3
-("No art shown for xenoarcheological ruins structure on planet",
-scratchpad/t631-build-notes.txt:24) CLOSED AT MEASUREMENT + PORTED. THE
-ASSIGNMENT'S PREMISE WAS WRONG: planitem.shp record 39 IS the ruins sprite
-(68x50, signed bbox L=-34 T=-16 R=33 B=33 — the 33x33 an early read reported
-was the (R,B) half of the bbox quad, same misread class as tFLEETROW-1's
-"49x15"), and record 38 is the Xeno Dig STRUCTURE that REPLACES 39 once built.
-THE PAINT PREDICATE READ AT BYTES (D46 roles: TRIGGER = the per-frame repaint
-loop 0x3bb85 — ruins are pure terrain state, no order/item/research input
-edge; PREDICATE = 0x3bed1 byte1!=0xff else 0x3bee4 `and al,0x8` on byte0,
-0x3beeb `je 0x3c148` skips art for empty non-ruins; RESOLVER = none;
-PRESENTATION = the 0x3c11d blit): selector FUN_0003c8b0 answers byte1 (the
-ORDER-time occupancy byte, 0x38b1b) at 0x3c903, else RECORD 39 (0x3c910 `mov
-WORD[ecx],0x27`) when the class byte carries bit 3 — the same ruins bit
-world-gen sets at 0x37f4d, rule D 0x38519 refuses builds on, popup getter 88
-titles "Xenoarcheological Ruins". Z-ORDER FORCED THE FIX SHAPE: sprites span
-the full 68 px diamond width, so neighbours overlap in CELL order — the vendor
-loop is ascending cell index (+4 per slot, 0x3bb85) — hence the port's
-item-list loop was replaced, not patched: ui.cpp's surface pass is now
-`for cell in [0,surfaceCells) { rec = surfaceArtRecord(cellItemOccupied,
-cellClasses[cell]); if (rec>=0) paintStructureArt(cell,rec); }` with the new
-selector ascend::ui::surfaceArtRecord in planetview.{h,cpp} (verbatim 0x3c8b0
-arms; -1 = no art). The t631-GHOSTOUTLINE queued-cell pass is SUBSUMED (the
-byte1 view includes the pending pair; build gate 0x3bf34 keys on the CELL) and
-its P6 liveness pin was retargeted to the loop shape. The ghost-path selectors
-0x3c409/0x3d06d resolve the PICKED item byte (0x3c87c) and never reach the
-ruins leg, so the ruins bit does NOT veto the ghost (rule D vetoes BUILDING
-there, not painting it). ORBITAL RING CANNOT SHOW RUINS: 0x3c614 shares the
-selector but ring classes are forced to 1, bit3 CLEAR, at world-gen
-(campaign.cpp cls.assign(cells+10,1); tPLN2-6 census 5790/5790). HOVER
-CORRECTION: an earlier draft claimed hover did not draw on ruins cells — the
-vendor falls through hover->art (0x3be53/0x3c308), so hover DOES draw there.
-PINS test_ruinart_t631.cpp x7 (selector arms incl. the -1 leg, byte1-wins
-precedence over the ruins leg, kRuinsRecord==39, record-39 68x50 shape law,
-ascending-loop source pin, P7 DIFFERENTIAL PIXEL WITNESS: rec-39 ink where the
-pre-fix code painted nothing, source-ink non-vacuity); MUTATION
-scripts/t631RUINART_mutate.py M1..M6 6/6 KILLED (M6 = descending cell loop
-survives nothing: z-order is pinned); SUITE 993/0. HONEST NEGATIVE: no live
-vendor capture of a ruins tile — the law rests on the byte predicate chain +
-the port-side pixel witness. Law doc docs/re/_wip_t631RUINART.md F1..F8;
-ledger OQ-PLNSCR updated (row stays OPEN on its prior named residues).
-task: t631-RUINART

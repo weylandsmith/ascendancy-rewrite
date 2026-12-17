@@ -4704,9 +4704,19 @@ pin). OPEN RESIDUES (named, _wip F6): R1 the top-centre 3D drydock viewport
 (live 3D hull render, dkship/COSMOSWnd pipeline, not in any .tmp — needs its
 own subtask); R2 icon-pad FACE art (backdrop draws the frame; faces are the
 already-ported shipdesLib rec 1..7 tiles; vendor dim/grey of unavailable
-categories unverified); R3 the bottom button row (LOAD SCHEME / SAVE SCHEME /
-BUILD DISH / CLEAR GRID / DONE) — NO windows.txt SHIPDESSCREEN child names
-them (tSHIPYARD-1 F1 census: exactly 8 children, none a bottom button); must
-be resolved from the state-8 frame lib + paint code, NOT by approximation.
+categories unverified); R3 the bottom button row — CLOSED AS REFUTED AT
+MEASUREMENT 2026-12-17 t631-SHIPBUILD2-R3 (docs/re/_wip_t631SHIPBUILD2R3.md):
+the original's bottom band (guest y445-470) holds ZERO text pixels — only the
+(43,453) diamond's edges and the backdrop frame band y471+ (row profile
+scripts/t631SHIPBUILD2R3_bandcensus.py; bitmap bandbmp); the 135-record
+windows.txt census has NO STATE-'1 8' record below y430 and NO TEXTITEM on
+any design-screen record (wincensus); and the five label words SCHEME/CLEAR/
+DISH/DONE-label have ZERO hits in ascend.exe, both payload images, all three
+.cobs and static.txt under a control-tested search (control SHIPDESSCREEN 4
+hits, gizmo 2) — scripts/t631SHIPBUILD2R3_{labelstrings,coblabels,
+control_strings}.py. The rewrite's grey strip in the screenshot was the OLD
+vector rect's bottom edge (x7.0..474.2 at y469.5, exactly rect 7,114..476,472)
+which sub-A already removed. Nothing to port; EVIDENCE-ROLE LAW forbids
+inventing the row.
 LEDGER INDEX NOTE: this row is NEW (the SHIPBUILD2 work had no OQ row before
 this iteration; the queue row lived only in STATE.md).

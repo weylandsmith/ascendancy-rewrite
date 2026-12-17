@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-17 (t631-SHIPBUILD2-A): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -170,6 +171,52 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-RUINART 2026-12-16 (XENO-ARCHAEOLOGICAL RUINS NOW DRAW THEIR ART
+ON THE PLANET SURFACE — the surface structure pass became ONE ascending
+per-cell loop, which is also the vendor's z-order law). t631 Planet note #3
+("No art shown for xenoarcheological ruins structure on planet",
+scratchpad/t631-build-notes.txt:24) CLOSED AT MEASUREMENT + PORTED. THE
+ASSIGNMENT'S PREMISE WAS WRONG: planitem.shp record 39 IS the ruins sprite
+(68x50, signed bbox L=-34 T=-16 R=33 B=33 — the 33x33 an early read reported
+was the (R,B) half of the bbox quad, same misread class as tFLEETROW-1's
+"49x15"), and record 38 is the Xeno Dig STRUCTURE that REPLACES 39 once built.
+THE PAINT PREDICATE READ AT BYTES (D46 roles: TRIGGER = the per-frame repaint
+loop 0x3bb85 — ruins are pure terrain state, no order/item/research input
+edge; PREDICATE = 0x3bed1 byte1!=0xff else 0x3bee4 `and al,0x8` on byte0,
+0x3beeb `je 0x3c148` skips art for empty non-ruins; RESOLVER = none;
+PRESENTATION = the 0x3c11d blit): selector FUN_0003c8b0 answers byte1 (the
+ORDER-time occupancy byte, 0x38b1b) at 0x3c903, else RECORD 39 (0x3c910 `mov
+WORD[ecx],0x27`) when the class byte carries bit 3 — the same ruins bit
+world-gen sets at 0x37f4d, rule D 0x38519 refuses builds on, popup getter 88
+titles "Xenoarcheological Ruins". Z-ORDER FORCED THE FIX SHAPE: sprites span
+the full 68 px diamond width, so neighbours overlap in CELL order — the vendor
+loop is ascending cell index (+4 per slot, 0x3bb85) — hence the port's
+item-list loop was replaced, not patched: ui.cpp's surface pass is now
+`for cell in [0,surfaceCells) { rec = surfaceArtRecord(cellItemOccupied,
+cellClasses[cell]); if (rec>=0) paintStructureArt(cell,rec); }` with the new
+selector ascend::ui::surfaceArtRecord in planetview.{h,cpp} (verbatim 0x3c8b0
+arms; -1 = no art). The t631-GHOSTOUTLINE queued-cell pass is SUBSUMED (the
+byte1 view includes the pending pair; build gate 0x3bf34 keys on the CELL) and
+its P6 liveness pin was retargeted to the loop shape. The ghost-path selectors
+0x3c409/0x3d06d resolve the PICKED item byte (0x3c87c) and never reach the
+ruins leg, so the ruins bit does NOT veto the ghost (rule D vetoes BUILDING
+there, not painting it). ORBITAL RING CANNOT SHOW RUINS: 0x3c614 shares the
+selector but ring classes are forced to 1, bit3 CLEAR, at world-gen
+(campaign.cpp cls.assign(cells+10,1); tPLN2-6 census 5790/5790). HOVER
+CORRECTION: an earlier draft claimed hover did not draw on ruins cells — the
+vendor falls through hover->art (0x3be53/0x3c308), so hover DOES draw there.
+PINS test_ruinart_t631.cpp x7 (selector arms incl. the -1 leg, byte1-wins
+precedence over the ruins leg, kRuinsRecord==39, record-39 68x50 shape law,
+ascending-loop source pin, P7 DIFFERENTIAL PIXEL WITNESS: rec-39 ink where the
+pre-fix code painted nothing, source-ink non-vacuity); MUTATION
+scripts/t631RUINART_mutate.py M1..M6 6/6 KILLED (M6 = descending cell loop
+survives nothing: z-order is pinned); SUITE 993/0. HONEST NEGATIVE: no live
+vendor capture of a ruins tile — the law rests on the byte predicate chain +
+the port-side pixel witness. Law doc docs/re/_wip_t631RUINART.md F1..F8;
+ledger OQ-PLNSCR updated (row stays OPEN on its prior named residues).
+task: t631-RUINART
 
 LANDED t631-GHOSTOUTLINE 2026-12-15 (A STRUCTURE UNDER CONSTRUCTION NOW
 SHOWS ITS GREYED OUTLINE ON THE PLANET GRID — the user's t631 Planet note #2

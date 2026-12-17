@@ -2193,3 +2193,33 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## (0x50d10) installs sit at 4-ALIGNED sites and are UNAFFECTED — the fleet
 ## immediate reads live P0+0x50d10 exactly, so tSHIPYARD4b F2's conclusions
 ## stand except its "generic painter 0x1d8e8" constant, which is 0x32498.
+
+## R-SHIPBUILD-R3. "The ship-design screen has a bottom button row (LOAD SCHEME /
+## SAVE SCHEME / BUILD DISH / CLEAR GRID / DONE)" — REFUTED (t631-SHIPBUILD2-R3,
+## 2026-12-17). Three independent negatives, all measured:
+## (1) PIXELS: the user's own comparison screenshot's bottom band (guest
+## y445-470, right/original half) holds ZERO text pixels — the only marks in
+## y434..470 are the class-0 diamond at (43,453) and the backdrop frame band
+## starts at y471 (scripts/t631SHIPBUILD2R3_bandcensus.py row profile,
+## ..._bandbmp.py bitmap, ..._bandcmp.py colour census: 93% of the band's
+## non-black px are the backdrop fill (12,32,48)).
+## (2) WINDOW MANIFEST: full 135-record windows.txt census
+## (scripts/t631SHIPBUILD2R3_wincensus.py) — the STATE '1 8' tree is exactly 9
+## records (SHIPDESSCREEN 7,114..476,472 + GIZLIST + six rail buttons at y
+## 7..76/x>=485); NO design-screen record falls below y430, and NO design
+## record carries a TEXTITEM (the 16 TEXTITEM buttons in the file are title/
+## rail/newgame/battle buttons — the design rail buttons are SHAPEFRAME art,
+## never text). So "the census keyed them under another STATE" is also dead.
+## (3) STRINGS: SCHEME/DISH/CLEAR/'LOAD '/'SAVE '/DONE-label have ZERO hits in
+## game/ascend.exe, work/ascend_payload.bin, work/ascend_restored.bin, all
+## three .cob archives and extracted/ascend00/static.txt, under a CONTROL-TESTED
+## search (scripts/t631SHIPBUILD2R3_control_strings.py: control SHIPDESSCREEN
+## 4 hits 0x83aae/0x84aa8/0x84afb/0x8571b, 'gizmo' 2 hits — plaintext IS
+## readable in the image, so the zeros are true negatives). The only 'Done'
+## hits are special-ability confirmation prose in help.txt.
+## The rewrite-side grey strip the screenshot shows at guest x7.0..474.2
+## y469.5 is OUR OWN retired vector stand-in rect 7,114..476,472 bottom edge
+## (tPLN2-5), already removed by t631-SHIPBUILD2-A (commit 76a62e2e).
+## DO NOT implement the row: EVIDENCE-ROLE LAW — no TRIGGER, no PREDICATE, no
+## RESOLVER exists for those five labels anywhere. Detail docs/re/
+## _wip_t631SHIPBUILD2R3.md F1-F7.
