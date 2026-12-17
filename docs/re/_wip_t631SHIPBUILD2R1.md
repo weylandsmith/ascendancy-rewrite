@@ -255,3 +255,99 @@ NOT LANDED (named, honest):
   ACTION carries this.
 - R2 (icon-pad FACE dim/grey of unavailable categories): not touched.
 - Residues (a)(b)(c) above stand unchanged.
+
+## F10 — ON-SCREEN WITNESS PLAN (t631-SHIPBUILD2-R1W, this iteration)
+
+Driver: scripts/t631SHIPBUILD2R1W_witness.py (tFLEETROW2_fleet_witness.py
+idiom — proven ride-along: RESUME 318,335 -> Laboratory via tile-popup Build
+bar -> pump -> study row 0 -> Shipyard ORBIT_SLOT_0 -> pump -> study row 1 ->
+Ship row -> ORBIT_SLOT_1 -> openShipDesign opens BY ITSELF (ui.cpp:2325
+"row pick on armed cell"; shipBuilderArm item==23 && avail && cellFreePre)).
+Boot flags --ui --seed 5 --species 19 --dbg-res --campaign 40000 (the proven
+tFLEETROW2 set; tech rows: Shipyard REQ 0, Ship REQ 1 — planitem.txt parsed
+this iteration).
+WITNESS (viewport rect 7,114..321,336 inclusive = 315x223):
+  S0 = design screen at open (pendingHullClass default 3, campaign.h:135).
+  HULL button centre 558,22 (kShipDesignTabs[1] rect 524,7-593,37) cycles
+  3->0->1 (classes 2/3 gated off without restree rows 19/31; hullCycleNext
+  skips gated classes). Log line "ui ship-design hull cycle (pending) a -> b"
+  names the class for each shot: S1=class 0, S2=class 1.
+EXPECTATION MODEL (the port's own law, replicated in Python from
+rewrite/src/formats/shp.cpp + vendortext.cpp blitShapeCircular):
+  record k: stream rec+8 (k0) / rec+0x18 (k>=1); bbox quad at stream-0x10;
+  dims = (R-L+1, B-T+1); dest = (7+L, 114+T); row-walk S9 grammar, writes
+  clamp at W, stream advances; transparent = dest-untouched (alpha 0);
+  colour = game.pal[idx] with c=(v<<2)|(v>>4).
+GRADE: (G1) viewport non-empty; (G2) every WRITTEN expected pixel matches the
+screenshot EXACTLY (port draws exactly its own decoder's pixels; nothing else
+paints over the viewport while the design screen is up); (G3) the three shots'
+viewport crops are pairwise distinct (selector responds to HULL); (G4) bottom
+band y 430..479 x 5..125 has zero neutral-text px (R3b closure witness, the
+t631SHIPBUILD2R3_bandbmp.py idiom run on THIS screenshot instead of the
+2026-12-13 comparison image).
+
+## F11 — R1W ON-SCREEN WITNESS: PASS (2026-12-17, scripts/t631SHIPBUILD2R1W_witness.py)
+
+Full ride-along of the CURRENT build through vendor affordances only (no debug
+state injection): new game Amoroso --species 19 -> tech1 row0 study -> Laboratory
+ordered cell 31 -> pump to completion -> Shipyard available -> ordered cell 45 ->
+tech1 study Interplanetary Exploration -> pump -> Ship available -> tile-click
+Ship ordered cell 46 -> DESIGN SCREEN OPENS -> HULL tab cycles 3->0->1 -> three
+screenshots of the viewport 7,114..321,336.
+
+GATES (all pass, exit 0):
+  G1 non-empty: 100-110 distinct sampled colours per state in the viewport.
+  G2 EXACT: every written pixel of the viewport crop equals the dkship19
+     record decode (record == hull class: 3, 0, 1), Python re-implementation
+     of shp.cpp's own decode law + game.pal 6->8 (c6*255/63, colour-0 skip):
+     0 of 70245 written px mismatch, all three states.
+  G3 selector: S0 vs S1 41553 px differ, S1 vs S2 27521 px differ.
+  G4 R3b closure (corrected window, see F12): panel-interior y430..471
+     neutral-text px = 0; phantom grey-run (112,112,113) y455..471 = 0 px.
+
+Witness artifacts: /tmp/r1w_witness/{design-s0,design-s1,design-s2}.png,
+driver.log, app.log. Species line "player species = 19" is logged by
+--species 19; the lib is dkship19.shp (extracted/ascend02/data).
+
+## F12 — G4's ORIGINAL WINDOW WAS INVALID; R3b CLOSURE WITNESSED ON THE CORRECT ONE
+
+The G4 window drafted from the R3 doc (y430..479 x5..125 neutral-text) CROSSES
+the panel boundary: kShipDesignPanel is {7,114,476,472} (shipdesign.h:42) and
+rows 472..479 are the bottom chrome, which carries ~96 text-ish px on EVERY
+screen (measured: fresh map/research/planet-view grabs all score 96 at
+x5..125). The original screenshot's right half scores 87 inside y430..471 and
+559 in the chrome band — so "zero neutral px in y430..479" was never a property
+the vendor screen itself would pass on our capture calibration.
+R3b's actual claim (docs/re/_wip_t631SHIPBUILD2R3.md F6) is the PHANTOM GREY
+STRIP: contiguous RGB(112,112,113) at guest y469..471 x7..474 (the removed
+tPLN2-5 vector-rect bottom edge). Measured on the fresh design screenshots:
+longest such run in y455..471 = 0 px, and panel-interior neutral-text = 0.
+R3b IS CLOSED AT MEASUREMENT on the current build.
+
+## F13 — PORT BUG FOUND AND FIXED BY THE WITNESS: tile-click arm never fired
+
+The witness's first end-to-end run ordered Ship ("ordered cell 46") but the
+design screen did NOT open. Cause: ui.cpp tile-click leg evaluated
+shipBuilderArm's availability argument by re-calling projectOrderable AFTER
+orderProject had consumed pendingItem, so the arm predicate was always false
+on a successful order (projectOrderable tests pendingItemFor(star) >= 0 via
+the availability leg; orderProject clears pendingItem on success). The row-pick
+path (~ui.cpp:2303) always evaluated availability BEFORE ordering and opened
+fine, which is why the row-pick route worked and the tile-click route never
+did. Fix: compute armAvail BEFORE orderProject and reuse it (vendor-faithful:
+arm w+0xb0 at 0x3b2f0 happens BEFORE the writer 0x38840 lands occupancy at
+0x38b1b). Suite after fix: 1015 tests, 0 failed. Witness then PASSed.
+task: t631-SHIPBUILD2-R1W
+
+## F14 — MODAL-NOTICE DETECTOR (witness plumbing, measured)
+
+The construction-complete notice dialog is kHelpDialogWin {80,120..415,375}
+(layout.h:146) filled (8,32,49). Pixel detector that separates modal from all
+screens tested (validated 1 positive / 5 negatives): rows y350/358/366, xs
+90..402 step 13, ALL 75 samples exact (8,32,49). The old tFLEETROW2 detector
+(EVENTWIN edge colour at y100/y355) misses this dialog entirely, and a
+tolerance of 24 false-fires on the design screen's (16,16,24) band. Multi-
+notice halts log ONE "ui cont advance halt" line joined by "@@" — count
+notices as 1 + occurrences of "@@". Escape is the only dismissal key
+(ui.cpp notice_up path); Escape with no modal up quits the campaign, so the
+detector gates every Escape.

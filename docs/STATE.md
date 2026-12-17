@@ -236,32 +236,38 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPBUILD2-R1W ON-SCREEN WITNESS OF THE DRYDOCK VIEWPORT (the only
-    residue R1 t631-SHIPBUILD2-R1 left: the port is unit-pinned (data law,
-    selector, geometry — test_drydock_t631shipbuild2r1.cpp x4, suite 1015/0)
-    but NOT pixel-witnessed on screen. ORDERING: it is next because it is the
-    completion half of the largest visible delta on the screen the user
-    called "mostly wrong", it needs no new RE (the law is banked in
-    docs/re/_wip_t631SHIPBUILD2R1.md F1..F9), and if it passes clean the
-    R1 residue closes and R2 (icon-pad FACE dim/grey, small) opens next.
-    THE TASK: (a) Xvfb ride-along of the CURRENT build (scripts/t631RSART_shot.sh
-    is the shot-script idiom; the design screen opens via tile-click with Ship
-    pending, ui.cpp openShipDesign call sites ~2325/~2502, or rail SHIPYARD ->
-    arm cell -> pick — read the call sites before scripting the clicks):
-    screenshot the design screen, crop the viewport rect 7,114..321,336, and
-    MEASURE it is non-empty and matches dkship{player-species} record
-    == hull class (decode the record with the port's ShapeLibrary and diff
-    pixels in the rect; scripts/t631SHIPBUILD2R3_bandbmp.py has the
-    screenshot-crop-compare idiom vs
-    work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-original.png);
-    (b) re-run scripts/t631SHIPBUILD2R3_bandbmp.py on the same screenshot to
-    confirm the bottom band is backdrop-only (R3b closure witness);
-    (c) if pixels mismatch, the selector or the blit anchor is wrong — the
-    law block in rewrite/src/ui/shipdesign.h + _wip F7 gives both.
-    WITNESS PASS => close the R1 residue in OQ-SHIPBUILD2 (the row itself
-    stays OPEN for R2). THEN: R2 icon-pad FACE dim/grey; then
-    t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid). t631-ADVSPD /
-    t631-RSSCROLL / t631-SHIPLISTALIGN stay blocked-on-capture/user.
+NEXT t631-SHIPBUILD2-R2 ICON-PAD FACE DIM/GREY OF UNAVAILABLE CATEGORIES
+    (the last open sub-residue of OQ-SHIPBUILD2 now that R1 is WITNESSED
+    PASS and R3 is CLOSED AS REFUTED — the shipbuilder surface the user
+    called "mostly wrong" has only this left, so it leads; it is small and
+    needs no capture). THE QUESTION: when a design category (FACE row on the
+    icon pad) is unavailable (tech not researched / species-restricted), the
+    original reportedly dims or greys the face tile; our port draws the
+    shipdesLib rec 1..7 tiles at full brightness always. MEASURE FIRST
+    (EVIDENCE-ROLE LAW — the dim is a PRESENTATION of a PREDICATE; find the
+    vendor predicate before porting any dimming): (a) from the vendor side,
+    disassemble the design-screen paint of the icon-pad faces (the msg-1
+    handler family at 0x4df31 / paint 0x4ea4c.. cited in docs/re/
+    _wip_t631SHIPBUILD2R1.md F1..F9 is the same window) and find whether the
+    face blit goes through a dimming path (palette remap, alpha, or a
+    separate greyed record) gated on availability; cite TRIGGER->PREDICATE->
+    PRESENTATION roles or write TRIGGER: UNKNOWN and treat as BLOCKED.
+    (b) from the DATA side, check shipdesLib (shipdes.shp / shipdes.tmp)
+    for greyed face records the port never selects (record census like the
+    dkship one — 21 libs x 4 recs x 315x223 was the dkship shape; shipdesLib
+    record count + per-record mean luminance answers "separate grey art?" in
+    one probe). (c) from the screenshot side,
+    work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-original.png shows
+    the ORIGINAL design screen with whatever categories that game state had
+    unavailable — measure the face tiles' luminance there vs the same tiles
+    when available (compare against shipdesLib rec means from (b)). Deliver
+    into docs/re/_wip_t631SHIPBUILD2R2.md; port only if a TRIGGER->PREDICATE
+    chain terminates in the dimming; the witness harness is NOW CHEAP:
+    scripts/t631SHIPBUILD2R1W_witness.py rides to the design screen with
+    vendor affordances only and screenshots the viewport — reuse its driver
+    (modal detector + ride-along are validated, F11/F14 in _wip_t631SHIPBUILD2R1.md).
+    THEN: t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid). t631-ADVSPD
+    / t631-RSSCROLL / t631-SHIPLISTALIGN stay blocked-on-capture/user.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -321,11 +327,6 @@ NEXT t631-SHIPBUILD2-R1W ON-SCREEN WITNESS OF THE DRYDOCK VIEWPORT (the only
     inventory on the queue), not just the class byte. Cited chain: docs/re/
     _wip_t631SHIPINPROG.md S4/S9; docs/OPEN-QUESTIONS.md OQ-019
     t631-SHIPINPROG 2026-12-15 entry.
-(t631-SHIPBUILD2-R2, small — fold into the R1 iteration if context allows)
-    icon-pad FACE dim/grey of unavailable categories (unverified; the backdrop
-    draws the pad FRAME, faces are the ported shipdesLib rec 1..7 tiles).
-    R3 is CLOSED AS REFUTED 2026-12-17 (see CLOSED index); R1 is the live NEXT
-    ACTION above.
 (tGATEOWNER) (was NEXT 2026-12-14; DEFERRED behind the t631 user batch, not
     superseded) RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058:
     tFIXUPAUDIT proved the t315 gate-chain derivation broken (FLEETWND rec+0xab
@@ -480,6 +481,50 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPBUILD2-R1W 2026-12-17 (THE DRYDOCK VIEWPORT IS WITNESSED ON
+SCREEN, PIXEL-EXACT — AND THE WITNESS CAUGHT A PORT BUG: ORDERING A SHIP BY
+TILE-CLICK NEVER OPENED THE DESIGN SCREEN).
+scripts/t631SHIPBUILD2R1W_witness.py rides the CURRENT build from a new game
+(--species 19, Amoroso) to the design screen through VENDOR AFFORDANCES ONLY
+(research row clicks, planet popup Build bar, project-list row picks, HULL-tab
+clicks — no debug state injection) and screenshots the viewport.
+WITNESS RESULT (exit 0, /tmp/r1w_witness/{design-s0,s1,s2}.png + driver.log):
+G1 viewport 7,114..321,336 non-empty (100-110 distinct sampled colours);
+G2 EXACT — every written pixel equals the dkship19 record decode (record ==
+hull class 3/0/1 across two HULL clicks), Python re-implementation of the
+port's own shp.cpp decode law + game.pal 6->8: 0 of 70245 written px mismatch
+in all three states; G3 selector moves the art (41553 / 27521 px differ);
+G4 R3b closure on the CORRECTED window: panel-interior (y430..471,
+kShipDesignPanel{7,114,476,472}) neutral-text px = 0 and the phantom grey
+(112,112,113) vector-rect strip (y455..471, sub-A 76a62e2e removed it) longest
+run = 0 px. The original G4 window (y430..479 x5..125) was INVALID: rows
+472..479 are the bottom chrome, which carries ~96 text-ish px on EVERY screen
+(fresh map/research/planet grabs all 96) — measuring it would have failed the
+vendor's own screen. docs/re/_wip_t631SHIPBUILD2R1.md F11/F12.
+PORT BUG FOUND + FIXED (ui.cpp tile-click project leg): shipBuilderArm's
+availability argument re-called projectOrderable AFTER orderProject consumed
+pendingItem, so the arm predicate was always FALSE on a successful order —
+the design screen NEVER opened when you ordered a Ship by clicking the tile
+(the row-pick path evaluated availability before ordering and opened fine;
+that asymmetry hid the bug from every prior witness). Vendor order is
+arm-first: w+0xb0 armed at 0x3b2f0 BEFORE writer 0x38840 lands occupancy at
+0x38b1b, so pre-order evaluation is also the vendor-faithful reading. Fix:
+armAvail computed before orderProject and reused. Suite 1015/0 after fix.
+CHANGELOG line added (player terms). WITNESS PLUMBING (F14): the notice
+dialog is kHelpDialogWin {80,120..415,375} filled (8,32,49); detector = rows
+y350/358/366 x xs 90..402 step 13 ALL exact — validated 1 positive / 5
+negatives (the old tFLEETROW2 EVENTWIN-edge detector misses it; tolerance 24
+false-fires on the design screen's (16,16,24) band); multi-notice halts log
+ONE "ui cont advance halt" line joined by "@@" (count = 1 + count("@@"));
+Escape is the only dismissal and Escape with no modal quits the campaign, so
+the detector gates every Escape. Ledger: OQ-SHIPBUILD2 R1 residue CLOSED AT
+MEASUREMENT; the row stays OPEN for R2 (icon-pad FACE dim/grey), now NEXT.
 
 LANDED t631-SHIPBUILD2-R1 2026-12-17 (THE SHIP-DESIGN DRYDOCK VIEWPORT IS NOT
 A 3D RENDER — IT IS ONE 1:1 BLIT OF A PRE-RENDERED dkshipNN RECORD, AND THE
@@ -899,68 +944,3 @@ produced a wrong arg map mid-iteration; fixed, trap documented in the file and
 in F19 — a linear push-count misnumbers args whenever a callee mixes `ret` and
 `ret N`. Docs: docs/re/_wip_t631SHIPLISTALIGN.md F15..F19; ledger row
 OQ-SHIPLISTALIGN updated. NO CODE SHIPPED, NO OQ CLOSED (strict-close).
-
-LANDED t631-SHIPLISTALIGN-B 2026-12-16 (THE BUILD-LIST ROW PAINTER IS FOUND AT
-0x3a8fc — AND THE RESTORED IMAGE TURNS OUT TO LIE AT UNALIGNED IMMEDIATES; no
-code shipped, honest negative). THE HEADLINE IS A HARNESS BUG, not a UI fix.
-The previous iteration's honest negative ("0x25d4c is a data-refresh callback,
-not the row painter — 23 record-reader calls and no blitter") was an ARTIFACT
-of work/ascend_restored.bin: scripts/r1_restore_sites.py replaces only
-ALIGNED differing u32s, so a link-time code pointer stored at an offset with
-offset%4 != 0 keeps its PRE-RELOCATION value in the image. MEASURED (scripts/
-t631SHIPLISTALIGN_b2_delta.py, identical in 41/46/60.sav over payload
-0x1000..0x62000): 348 aligned differing u32s decode live-P0 == file value
-(true by construction), and 71 sites decode live-P0 == file value + 0x14bb0,
-EVERY ONE of them at offset%4 != 0 (mod4 histogram 28@2, 27@3, 16@1); 58
-distinct targets, 20 of them `mov r32,imm` code-pointer immediates.
-DISCRIMINATOR: target = live-P0 begins with a function prologue in 20/71
-sites, target = the stale file value in 0/71. So the pointer law holds and the
-RESTORE is incomplete. RULE NOW IN docs/re/r1-savestate.md (ADDENDUM
-2026-12-16) and docs/REFUTED-ROUTES.md (2026-12-16): for an immediate at
-offset%4 != 0, read the LIVE dword at B+offset and decode d = live - P0.
-Symptom: the cited target disassembles as `and byte [eax],al` padding.
-COROLLARY CORRECTION TO LANDED WORK: _wip_tSHIPYARD4b F2's "TYPE-10 generic
-painter 0x1d8e8" is the unrelocated value — the live ctor default is 0x32498
-(the install site 0x32613 is in the +0x14bb0 class, live edx 0x1f18e8), and a
-live TYPE-10 widget's +0x8fa reads exactly 0x32498 (scripts/
-t631SHIPLISTALIGN_b4_widgets.py: 10 ctor-signature widgets in 46.sav, all
-0x32498, pitch 14). GIZLIST 0x4d6c4 and FLEET 0x50d10 installs sit at
-4-ALIGNED sites and are UNAFFECTED (the fleet immediate reads live P0+0x50d10
-exactly), so F2's conclusions stand except that one constant.
-THE ROW PAINTER (F11..F13, read from LIVE bytes with scripts/
-t631SHIPLISTALIGN_b3_livepaint.py; the restored image disagrees with the live
-image at 16 byte offsets inside this 122-byte function, 12 of them unaligned):
-0x3a8fc, called by the generic TYPE-10 list painter 0x32950 at 0x32a9c with
-eax = the row rect {surface, x0, y0, x1, row-bottom}, edx = the row record,
-ecx = selected. PREDICATE 0x3a90b selects the band colour (0x96 selected /
-0xf2 not), painted by 0x3a916 -> 0x5e940 over the row rect; PREDICATE 0x3a924
-skips art when the item byte is 0xff; RESOLVER 0x3a94b -> 0x3c84c is the SAME
-item->shape resolver the PLBUILD strip uses (so F4's resolver finding stands);
-PREDICATE 0x3a954..0x3a95e sets scale 1.0 with the single item-23 exception
-0x8000, pushed to BOTH scale slots so the Ship's half-scale is uniform — which
-is why the measured Ship art WIDTH already agrees (26.6 vs 26.8); ANCHOR
-0x3a986 -> 0x2fed0; BLIT 0x3a9b8 -> 0x5d5a1 with an EXTRA stride-40 table arg
-(live 0x28ac44, obj 0x48c44) the strip painter does not pass; LABEL 0x3a9fb ->
-0x2fb38 with a CONSTANT x offset 0x50 = 80 off a copy of the row rect plus a
-width-dependent alignment leg inside 0x2fb38 (0x2fc53 `and al,0x10` / 0x2fc71
-`and al,1`) — the vendor has NO per-row-type label column, which is exactly
-why its label x varies 96.9/94.5/95.3 vs 56.2 while the port's sits at one x.
-STILL OPEN (R3): 0x2fed0's arithmetic centres the bbox in the rect it is
-handed, which with the full 398-px row rect would place a 68-px structure bbox
-near x=167 against a measured 12.5 — so the rect passed in is narrower than
-the row, or 0x5e14d's slot indirection supplies the subtracted clip left; that
-is the ONE quantity between here and the fix. HONEST NEGATIVE (F12): the msg-51
-install at 0x3b743 is UNWITNESSED in all 20 banked saves — the PLANLIST record
-(member 0xfe689c, magic 0x12345678, name at +0x20, windows.txt rect
-120,120..520,420 at +8) holds the ctor default 0x32498 and pitch 14, not
-0x3a8fc/75, so the install law rests on the code plus the live immediate at
-0x3b71d, and R2 (pitch 0x4b=75 vs the 71.9-px measured band) stays open.
-R2 ALSO MOVED: the band is painted by this painter's own 0x3a916 call over the
-loop's row rect, whose bottom is `row_top + pitch - 1` clamped (0x32a57 /
-0x32a69 `dec eax`) — so pitch 75 implies a 74-px band, which the witness
-contradicts at 71.9 px; settle R2 against the live widget, not the installer.
-LEDGER: OQ-SHIPLISTALIGN touched, CLOSES NONE (strict-close) — the row now
-carries R1 (art-x law unmeasured, painter identified), R1b (the +0x14bb0
-harness pitfall) and R2 (pitch vs band, with the band's paint site now cited).
-Scripts added: t631SHIPLISTALIGN_a2_conv.py, _a3_livecb.py, _a3b_widget.py,
-_a3c_scan.py, _a3d_widgets.py, _b2_delta.py, _b3_livepaint.py, _b4_widgets.py.

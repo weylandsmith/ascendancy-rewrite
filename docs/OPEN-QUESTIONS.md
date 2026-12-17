@@ -4661,7 +4661,7 @@ no-dominant-count check; dots==planets + distinct in-panel positions for every
 star/planet seeding law (mapgen.md OQ-012(b), shells OQ-025) was already
 measured and implemented; no cosmos-consumer RE was spent.
 
-## OQ-SHIPBUILD2 — ship design screen fidelity (t631 Shipbuilder-1, "still just mostly wrong") — OPEN (sub-A backdrop + empty-cell diamond CLOSED AT MEASUREMENT + PORTED t631-SHIPBUILD2-A 2026-12-17; R1 drydock viewport PORTED at measurement t631-SHIPBUILD2-R1 2026-12-17, on-screen witness pending)
+## OQ-SHIPBUILD2 — ship design screen fidelity (t631 Shipbuilder-1, "still just mostly wrong") — OPEN (sub-A backdrop + empty-cell diamond CLOSED AT MEASUREMENT + PORTED t631-SHIPBUILD2-A 2026-12-17; R1 drydock viewport PORTED + ON-SCREEN WITNESSED t631-SHIPBUILD2-R1W 2026-12-17, pixel-exact dkship19 rec==hull class; R2 FACE dim/grey remains)
 
 USER DEFECT (scratchpad/t631-build-notes.txt Shipbuilder-1 + comparison
 screenshot work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-original.png):
@@ -4709,8 +4709,16 @@ PRESENTATION 0x4ea4c..0x4ead9 clear rect {7,114,321,336} + cache 0x9f10c slot
 WORD[0x6fd6e+2*owner] + selector BYTE[design+0xaa] = hull class
 (docs/re/_wip_t631SHIPBUILD2R1.md F1..F9; codec-desync claim shp.md:581 VOID —
 84/84 records walk clean). Pins test_drydock_t631shipbuild2r1.cpp x4, suite
-1015/0. RESIDUE WITHIN R1: on-screen ride-along witness pending (unit-pinned
-only); R2 icon-pad FACE art (backdrop draws the frame; faces are the
+1015/0. RESIDUE WITHIN R1: CLOSED AT MEASUREMENT 2026-12-17
+t631-SHIPBUILD2-R1W — on-screen ride-along witness PASS (scripts/
+t631SHIPBUILD2R1W_witness.py, exit 0): full vendor-affordance play to the
+design screen, HULL-tab cycles 3->0->1, viewport 7,114..321,336 pixel-matches
+dkship19 rec == hull class with 0 of 70245 written px mismatch on all three
+states (docs/re/_wip_t631SHIPBUILD2R1.md F11). The witness also CAUGHT AND
+FIXED a port bug: the tile-click arm re-evaluated availability AFTER
+orderProject consumed pendingItem, so the design screen never opened on the
+tile-click path (F13; suite 1015/0 after fix); and R3b's phantom grey strip
+is witnessed absent on the live screen (F12). R2 icon-pad FACE art (backdrop draws the frame; faces are the
 already-ported shipdesLib rec 1..7 tiles; vendor dim/grey of unavailable
 categories unverified); R3 the bottom button row — CLOSED AS REFUTED AT
 MEASUREMENT 2026-12-17 t631-SHIPBUILD2-R3 (docs/re/_wip_t631SHIPBUILD2R3.md):

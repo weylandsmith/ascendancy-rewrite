@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-17 (t631-SHIPBUILD2-A): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -174,6 +175,72 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPLISTALIGN-B 2026-12-16 (THE BUILD-LIST ROW PAINTER IS FOUND AT
+0x3a8fc — AND THE RESTORED IMAGE TURNS OUT TO LIE AT UNALIGNED IMMEDIATES; no
+code shipped, honest negative). THE HEADLINE IS A HARNESS BUG, not a UI fix.
+The previous iteration's honest negative ("0x25d4c is a data-refresh callback,
+not the row painter — 23 record-reader calls and no blitter") was an ARTIFACT
+of work/ascend_restored.bin: scripts/r1_restore_sites.py replaces only
+ALIGNED differing u32s, so a link-time code pointer stored at an offset with
+offset%4 != 0 keeps its PRE-RELOCATION value in the image. MEASURED (scripts/
+t631SHIPLISTALIGN_b2_delta.py, identical in 41/46/60.sav over payload
+0x1000..0x62000): 348 aligned differing u32s decode live-P0 == file value
+(true by construction), and 71 sites decode live-P0 == file value + 0x14bb0,
+EVERY ONE of them at offset%4 != 0 (mod4 histogram 28@2, 27@3, 16@1); 58
+distinct targets, 20 of them `mov r32,imm` code-pointer immediates.
+DISCRIMINATOR: target = live-P0 begins with a function prologue in 20/71
+sites, target = the stale file value in 0/71. So the pointer law holds and the
+RESTORE is incomplete. RULE NOW IN docs/re/r1-savestate.md (ADDENDUM
+2026-12-16) and docs/REFUTED-ROUTES.md (2026-12-16): for an immediate at
+offset%4 != 0, read the LIVE dword at B+offset and decode d = live - P0.
+Symptom: the cited target disassembles as `and byte [eax],al` padding.
+COROLLARY CORRECTION TO LANDED WORK: _wip_tSHIPYARD4b F2's "TYPE-10 generic
+painter 0x1d8e8" is the unrelocated value — the live ctor default is 0x32498
+(the install site 0x32613 is in the +0x14bb0 class, live edx 0x1f18e8), and a
+live TYPE-10 widget's +0x8fa reads exactly 0x32498 (scripts/
+t631SHIPLISTALIGN_b4_widgets.py: 10 ctor-signature widgets in 46.sav, all
+0x32498, pitch 14). GIZLIST 0x4d6c4 and FLEET 0x50d10 installs sit at
+4-ALIGNED sites and are UNAFFECTED (the fleet immediate reads live P0+0x50d10
+exactly), so F2's conclusions stand except that one constant.
+THE ROW PAINTER (F11..F13, read from LIVE bytes with scripts/
+t631SHIPLISTALIGN_b3_livepaint.py; the restored image disagrees with the live
+image at 16 byte offsets inside this 122-byte function, 12 of them unaligned):
+0x3a8fc, called by the generic TYPE-10 list painter 0x32950 at 0x32a9c with
+eax = the row rect {surface, x0, y0, x1, row-bottom}, edx = the row record,
+ecx = selected. PREDICATE 0x3a90b selects the band colour (0x96 selected /
+0xf2 not), painted by 0x3a916 -> 0x5e940 over the row rect; PREDICATE 0x3a924
+skips art when the item byte is 0xff; RESOLVER 0x3a94b -> 0x3c84c is the SAME
+item->shape resolver the PLBUILD strip uses (so F4's resolver finding stands);
+PREDICATE 0x3a954..0x3a95e sets scale 1.0 with the single item-23 exception
+0x8000, pushed to BOTH scale slots so the Ship's half-scale is uniform — which
+is why the measured Ship art WIDTH already agrees (26.6 vs 26.8); ANCHOR
+0x3a986 -> 0x2fed0; BLIT 0x3a9b8 -> 0x5d5a1 with an EXTRA stride-40 table arg
+(live 0x28ac44, obj 0x48c44) the strip painter does not pass; LABEL 0x3a9fb ->
+0x2fb38 with a CONSTANT x offset 0x50 = 80 off a copy of the row rect plus a
+width-dependent alignment leg inside 0x2fb38 (0x2fc53 `and al,0x10` / 0x2fc71
+`and al,1`) — the vendor has NO per-row-type label column, which is exactly
+why its label x varies 96.9/94.5/95.3 vs 56.2 while the port's sits at one x.
+STILL OPEN (R3): 0x2fed0's arithmetic centres the bbox in the rect it is
+handed, which with the full 398-px row rect would place a 68-px structure bbox
+near x=167 against a measured 12.5 — so the rect passed in is narrower than
+the row, or 0x5e14d's slot indirection supplies the subtracted clip left; that
+is the ONE quantity between here and the fix. HONEST NEGATIVE (F12): the msg-51
+install at 0x3b743 is UNWITNESSED in all 20 banked saves — the PLANLIST record
+(member 0xfe689c, magic 0x12345678, name at +0x20, windows.txt rect
+120,120..520,420 at +8) holds the ctor default 0x32498 and pitch 14, not
+0x3a8fc/75, so the install law rests on the code plus the live immediate at
+0x3b71d, and R2 (pitch 0x4b=75 vs the 71.9-px measured band) stays open.
+R2 ALSO MOVED: the band is painted by this painter's own 0x3a916 call over the
+loop's row rect, whose bottom is `row_top + pitch - 1` clamped (0x32a57 /
+0x32a69 `dec eax`) — so pitch 75 implies a 74-px band, which the witness
+contradicts at 71.9 px; settle R2 against the live widget, not the installer.
+LEDGER: OQ-SHIPLISTALIGN touched, CLOSES NONE (strict-close) — the row now
+carries R1 (art-x law unmeasured, painter identified), R1b (the +0x14bb0
+harness pitfall) and R2 (pitch vs band, with the band's paint site now cited).
+Scripts added: t631SHIPLISTALIGN_a2_conv.py, _a3_livecb.py, _a3b_widget.py,
+_a3c_scan.py, _a3d_widgets.py, _b2_delta.py, _b3_livepaint.py, _b4_widgets.py.
 
 LANDED t631-SHIPLISTALIGN 2026-12-16 (THE ORBITAL BUILD-LIST SHIP-ROW DEFECT
 IS MEASURED AND NARROWED TO ONE VENDOR ADDRESS — no code shipped, honest
