@@ -171,7 +171,10 @@ TEST(sysview_hold_wiring_tsys2rotate) {
     const size_t pump = src.find("sysHoldZoomFactor(sysHold)");
     CHECK(pump != std::string::npos);
     if (pump != std::string::npos) {
-        const std::string w = src.substr(pump, 1600);
+        // Window widened 1600 -> 2400 (t631-SYSARTFLICKER): the window ends at
+        // the pump's printf below, so comment length inside the pump must not
+        // decide whether the pin can see it. Semantics unchanged.
+        const std::string w = src.substr(pump, 2400);
         const size_t end = w.find("ui sysview pump yaw");
         CHECK(end != std::string::npos);
         const std::string body = w.substr(0, end == std::string::npos ? 1600 : end);

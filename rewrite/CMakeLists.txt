@@ -246,6 +246,7 @@ add_executable(run_tests
   tests/test_hullclass_torbitcellc.cpp
   tests/test_sysheader_tsysscr10.cpp
   tests/test_sysviewhold_tsys2rotate.cpp
+  tests/test_syszoomclamp_tsysartflicker.cpp
   tests/test_seenbadge_tsysscr12.cpp
   tests/test_orbitalbuild_tadjai.cpp
   tests/test_terraform_tsysscr13.cpp

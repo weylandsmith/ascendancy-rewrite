@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-16
+- The system view's zoom is now bounded like the original's, so zooming out
+  no longer shrinks the planet field away. Zooming in far still pushes the
+  planets off the panel (a known remaining gap); zooming back always brings
+  everything home.
 - Xeno-archaeological ruins now draw their ruin sprite on the planet surface.
   Before this, a ruins tile sat empty until you built the Xeno Dig on it. The
   surface is also painted in tile order like the original, so tall structures

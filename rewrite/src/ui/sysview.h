@@ -234,6 +234,62 @@ double orbitRadius(int i);  // px in field space
 // renders the GAUGE-FREE 2D law; the gauge 30 deg (sin th = 0.5 exactly,
 // h = 18.70 cells, D = 40.97 cells, f = 722 px) is a DOCUMENTED choice used
 // only to project heights above the plane (sun lift, body stalks).
+// t631-SYSARTFLICKER (user note System-1 "planet art ... stopped drawing it.
+// Then later, it started drawing it again"): the VENDOR'S ZOOM BAND, measured.
+// The zoom handler 0x1ce68 clamps its camera-to-plane distance EVERY PUMP
+// (work/r331_disasm.txt 0x1ced2..0x1cefc):
+//   0x1cec2 fld  [ebx+0x4f16]        ; zoom (camera-to-plane distance)
+//   0x1cec8 fmul [esp+0x4]           ; *= (1 + edx*0.01*speed)
+//   0x1cecc fst  [ebx+0x4f16]
+//   0x1ced2 fcomp [ebx+0x4e6e] / 0x1cedb jae / 0x1cedd mov eax,[ebx+0x4e6e]
+//   0x1ceeb fcomp [ebx+0x4f1a] / 0x1cef4 jbe / 0x1cef6 mov eax,[ebx+0x4f1a]
+//   0x1cefc mov  [ebx+0x4f16], eax   ; then 0x1cf02 rebuilds the matrices and
+//                                     0x1cf15 recomputes R
+// VALUES MEASURED 20/20 readable saves (scripts/tSYSARTFLICKER_zoomclamp.py;
+// BatModeWnd object at ds 16632100, magic 0x12345678, tSYSVIEWBANK-1 base law):
+//   LOWER [win+0x4e6e] = 726.295227  (the same word the projector 0x53374
+//                                     calls read as its focal — _wip_tSYS2BG2 F8)
+//   UPPER [win+0x4f1a] = 7300.080566 (also the sprite-scale numerator at
+//                                     0x1c5a3 `fld [ecx+0x4f1a]; fmul
+//                                     ds:0x83052`=16384.0, so the sprite scale
+//                                     16384*UPPER/depth == 0.25 AT the record
+//                                     distance — which is the tSYS2-PLANETART
+//                                     F11 measured 0.25, cross-checking this
+//                                     reading of 0x4f1a)
+//   live  [win+0x4f16] = 7051.628906 in every one of the 20 saves
+// ZOOM DIRECTION: zoom-in presses step edx = -10 (factor 0.9, handler
+// 0x1ce71..0x1cebe), so SMALLER distance = zoomed IN; the saved/opening camera
+// sits 3.4% below the UPPER bound, i.e. the original's maximum zoom-OUT is
+// essentially the view it opens with — the user's System-2 ask ("a maximum zoom
+// out value that's just larger than all of the objects in the system") — and
+// the zoom-IN range is 7300.08/726.295 = 10.05x.
+// THE PORT'S zs IS THE MAGNIFICATION INVERSE (zs = record/zoom, the FOCAL-4
+// mapping in fieldGridLines), so the band maps INVERTED:
+inline constexpr double kSysZoomDistanceRecord = 7051.628906;   // [win+0x4f16]
+inline constexpr double kSysZoomDistanceMin = 726.295227;       // [win+0x4e6e]
+inline constexpr double kSysZoomDistanceMax = 7300.080566;      // [win+0x4f1a]
+inline constexpr double kSysZoomZsMin =
+    kSysZoomDistanceRecord / kSysZoomDistanceMax;   // 0.9659659 (max zoom OUT)
+inline constexpr double kSysZoomZsMax =
+    kSysZoomDistanceRecord / kSysZoomDistanceMin;   // 9.7090393 (max zoom IN)
+
+// The clamp itself, applied to the port's zs AFTER each pump step. Pure so it
+// can be pinned without a renderer (test_syszoomclamp_tsysartflicker). The
+// vendor clamps the DISTANCE; clamping the inverse at the inverted bounds is
+// the same operation (1/max <= 1/z <= 1/min for z > 0, and every term is
+// positive: 726.295 > 0).
+inline double sysZoomClampZs(double zs) {
+    if (!(zs > 0.0)) return kSysZoomZsMin;  // non-positive zs is a broken
+                                           // camera, not a zoom level: the
+                                           // vendor's distance can never reach
+                                           // 0 (its lower bound is the focal),
+                                           // and zs <= 0 would divide by zero
+                                           // in fieldChord / invert the field.
+    if (zs < kSysZoomZsMin) return kSysZoomZsMin;
+    if (zs > kSysZoomZsMax) return kSysZoomZsMax;
+    return zs;
+}
+
 struct SysFieldCam {
     // Measured constants (screen px = full-screen coords, BatModeWnd space).
     // FIT (docs/re/_wip_tSYSSCR2.md F9, scripts/tSYSSCR2_fidelity.py): the
@@ -255,6 +311,31 @@ struct SysFieldCam {
     // Zoom (BATZOOMIN/OUT msgs 54/55 = the cosmos dial family t416): the
     // vendor scales the PINHOLE focal, i.e. scales (y-H) and (x-cx) about
     // the PRINCIPAL POINT (cx,H) — NOT the window centre.
+    // t631-SYSARTFLICKER: the vendor CLAMPS its zoom scalar every pump and the
+    // port had NO bound at all (ui.cpp pump `zs *= 1/sysZoomF`, the sole zs
+    // writer). MEASURED clamp pair (scripts/tSYSARTFLICKER_zoomclamp.py,
+    // BatModeWnd object ds 16632100 magic 0x12345678, IDENTICAL 20/20 readable
+    // saves 41..60.sav): [win+0x4e6e] LOWER 726.295227 (the same word the
+    // projector 0x53374 calls read as the focal — docs/re/_wip_tSYS2BG2.md F8),
+    // [win+0x4f1a] UPPER 7300.080566, live saved zoom [win+0x4f16]
+    // 7051.628906. The clamp code is the zoom handler 0x1ce68 tail
+    // 0x1ced2..0x1cefc (fcomp [ebx+0x4e6e] / jae / mov eax,[ebx+0x4e6e];
+    // fcomp [ebx+0x4f1a] / jbe / mov eax,[ebx+0x4f1a]; mov [ebx+0x4f16],eax),
+    // then 0x1cf02 rebuilds the matrices and 0x1cf15 recomputes R. The port's
+    // zs is the magnification INVERSE (zs = kSysZoomRecord/zoom, the FOCAL-4
+    // mapping), so the band maps to [record/UPPER, record/LOWER] =
+    // [0.9659659, 9.7090393]: the saved camera sits 96.6% of the way to the
+    // zoom-OUT bound, i.e. the original lets you zoom out only 3.4% past the
+    // view it opens with and IN by 9.7x — the user's System-2 ask ("a maximum
+    // zoom out value that's just larger than all of the objects in the
+    // system"). NAMED RESIDUE, NOT FIXED HERE (docs/re/_wip_tSYSARTFLICKER.md
+    // F4, for t631-SYSZOOM): the clamp bounds the DRIFT but cannot by itself
+    // keep the bodies on screen, because this gauge scales every row's offset
+    // from H = -4.50 while the vendor's plane row is zoom-INVARIANT (its zoom
+    // is an ADDITIVE depth term czm = y/sqrt10 + 3z/sqrt10 + zoom with the
+    // plane height itself y = 0.125*zoom, so sy = 239 + f*0.11858541*zoom /
+    // (1.0395284*zoom) = 321.86 at EVERY zoom). Port row at zs 1.47 already
+    // puts the far rim below BatModeWnd y1 = 472.
     double zs = 1.0;
     // Spin (BATROTLEFT/RIGHT msgs 50/51): the vendor latches the cosmos pump
     // (same SENDMESSAGE ids, t416 law). [INFERRED] the system view spins the

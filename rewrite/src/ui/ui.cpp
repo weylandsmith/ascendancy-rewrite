@@ -7176,8 +7176,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 if (sysSpinDir != 0)
                     systemCam.yaw += sysSpinDir * Camera3d::kRotStepDeg *
                                      (3.14159265358979 / 180.0);
+                // t631-SYSARTFLICKER: vendor clamps every pump (0x1ce68 tail
+                // 0x1ced2); bounds+mapping in sysview.h, limits in F5 of
+                // _wip_tSYSARTFLICKER.md (clamp necessary, not sufficient).
                 if (sysZoomF != 1.0)
-                    systemCam.zs *= 1.0 / sysZoomF;
+                    systemCam.zs = ascend::ui::sysZoomClampZs(
+                        systemCam.zs * 1.0 / sysZoomF);
                 lastSysPumpMs = nowMs;
                 std::printf("ui sysview pump yaw %.3f\n", systemCam.yaw);
                 std::fflush(stdout);
