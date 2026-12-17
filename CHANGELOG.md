@@ -5,6 +5,8 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-17
+- Ordering a Ship by clicking the tile opens the ship design screen, the way
+  ordering it from the project list already did.
 - The ship design screen now shows your hull in the drydock: the top-centre
   viewport paints the original's pre-rendered drydock art for the hull class
   you are designing (and for a ship under construction), instead of an empty

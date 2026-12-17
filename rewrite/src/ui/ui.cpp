@@ -2475,9 +2475,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // every arming.
                         const bool cellFreePre =
                             camp.cellItemOccupied(planetStar, hit) < 0;
-                        const bool ok = blk == PlacementBlock::None &&
-                                        projectOrderable(camp, planetStar, item) &&
-                                        camp.orderProject(planetStar, item, hit);
+                        // THE AVAILABILITY PREDICATE IS PRE-ORDER STATE:
+                        // projectOrderable tests pendingItemFor(star) >= 0
+                        // (planetview.cpp 0x388e2 leg), and orderProject
+                        // SETS pendingItem (0x38b26). Evaluating it inside
+                        // the arm expression AFTER the order (the tPLN2-5
+                        // original) made the arm ALWAYS false on a successful
+                        // order — the design screen never opened on the
+                        // tile-click path (t631-SHIPBUILD2-R1W witness,
+                        // 2026-12-17: "Ship (ordered cell 46)" with no
+                        // "ui ship-design open" line; the row-pick path at
+                        // ~2303 always evaluated avail BEFORE ordering and
+                        // opened fine). The vendor arms w+0xb0 at 0x3b2f0
+                        // BEFORE the writer 0x38840 runs, so pre-order is
+                        // ALSO the vendor-faithful reading.
+                        const bool armAvail =
+                            blk == PlacementBlock::None &&
+                            projectOrderable(camp, planetStar, item);
+                        const bool ok =
+                            armAvail && camp.orderProject(planetStar, item, hit);
                         // tPLN2-5 TILE-CLICK ARM (vendor msg-4 leg 0x3b2f0:
                         // pending item 0x17 AND the clicked cell byte EMPTY
                         // -> w+0xb0 := cell; the order 0x38840 runs either
@@ -2489,16 +2505,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // internal gates).
                         if (ascend::ui::shipBuilderArm(
                                 item,
-                                blk == PlacementBlock::None &&
-                                    projectOrderable(camp, planetStar, item) &&
-                                    // Vendor 0x3b2f0 arms on the PRE-ORDER
-                                    // byte1 (the order's own 0x38b1b write
-                                    // lands AFTER the arm): the cell must be
-                                    // empty — of ACTIVE items and of any
-                                    // queued build (tORBIT-CELL-B: pending-
-                                    // cell occupancy IS byte1). cellFreePre
-                                    // was evaluated BEFORE orderProject.
-                                    cellFreePre))
+                                // PRE-ORDER availability (armAvail, computed
+                                // above BEFORE orderProject mutated
+                                // pendingItem) + the PRE-ORDER cell test
+                                // cellFreePre (tORBIT-CELL-B: the vendor
+                                // 0x3b2f0 tests byte1 before its writer
+                                // 0x38840 lands the 0x38b1b occupancy).
+                                armAvail && cellFreePre))
                             openShipDesign("tile click with Ship pending");
                         // tPLACE-1: the cell AND its class byte are logged so a
                         // witness can grade that the completed structure sits on
