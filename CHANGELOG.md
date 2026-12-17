@@ -4,10 +4,13 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
-## 2026-12-16
+## 2026-12-17
+- Zooming the system view now pushes the world away in depth like the
+  original: the sun stays centred at every zoom level, and the field spreads
+  or tightens around it instead of every row scaling off a pivot above the
+  panel. The planet art no longer vanishes when you zoom far in.
 - The system view's zoom is now bounded like the original's, so zooming out
-  no longer shrinks the planet field away. Zooming in far still pushes the
-  planets off the panel (a known remaining gap); zooming back always brings
+  no longer shrinks the planet field away; zooming back always brings
   everything home.
 - Xeno-archaeological ruins now draw their ruin sprite on the planet surface.
   Before this, a ruins tile sat empty until you built the Xeno Dig on it. The

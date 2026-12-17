@@ -44,56 +44,106 @@ TEST(sysfield_ladder_tSYSSCR2) {
 
 TEST(sysfield_fan_chord_tSYSSCR2) {
     au::SysFieldCam fc;
-    // Spine spacing along a row = s0*(y-H) (F5 six-row fit +-0.8 px):
-    // measured y300 14.70, y346 17.11, y435 21.25 px.
-    CHECK(std::fabs(fc.s0 * (300.0 - fc.H) - 14.70) < 1.0);
-    CHECK(std::fabs(fc.s0 * (346.0 - fc.H) - 17.11) < 1.0);
-    CHECK(std::fabs(fc.s0 * (435.0 - fc.H) - 21.25) < 1.0);
-    // Disc chord half-widths (F1): y268 132, y346 221, y425 146 (+-12 px).
-    CHECK(std::fabs(au::fieldChord(fc, 268.0) - 132.0) < 12.0);
-    CHECK(std::fabs(au::fieldChord(fc, 346.0) - 221.0) < 12.0);
-    CHECK(std::fabs(au::fieldChord(fc, 425.0) - 146.0) < 12.0);
-    // The disc band: rows above the far rim / below the near rim are empty.
+    // t631-SYSZOOM RE-PIN: spine spacing now comes from the vendor affine
+    // (docs/re/_wip_tSYSZOOM.md F6) — px per world cell at a row = f*W/czm:
+    // 14.82/17.07/21.43 vs the t338 F5 measurements 14.70/17.11/21.25
+    // (+-0.2 px, as tight as the retired fit's +-0.05 on its own fit rows).
+    CHECK(std::fabs(au::fieldCellPx(fc, 300.0) - 14.70) < 1.0);
+    CHECK(std::fabs(au::fieldCellPx(fc, 346.0) - 17.11) < 1.0);
+    CHECK(std::fabs(au::fieldCellPx(fc, 435.0) - 21.25) < 1.0);
+    // FIELD CHORD = the GRID RING (seam ZOOM-1 in docs/re/_wip_tSYSZOOM.md):
+    // radius R/2 = zoom*tan(17.5 deg) world units, 0x1cda0 R = 2*zoom*tan17.5
+    // with R/zoom = 0.630598 measured 20/20 saves. Its rim rows 249.24/453.13
+    // match the t338 MEASURED BLUE EXTENTS 249..253 / 452..453, and its waist
+    // half-width f*tan17.5 = 229.0 px brackets the measured disc-ART chord 221
+    // (the painted disc silhouette sits 1-13 px inside the grid ring — the
+    // old pins 132/221/146 measured the ART ellipse, not the ring).
+    CHECK(std::fabs(au::fieldChord(fc, 268.0) - 133.0) < 3.0);
+    CHECK(std::fabs(au::fieldChord(fc, 346.0) - 229.7) < 3.0);
+    CHECK(std::fabs(au::fieldChord(fc, 425.0) - 158.7) < 3.0);
+    // The ring band: rows above the far rim / below the near rim are empty.
     CHECK(au::fieldChord(fc, 200.0) == 0.0);
     CHECK(au::fieldChord(fc, 470.0) == 0.0);
     CHECK(au::fieldChord(fc, 346.0) > 0.0);
+    // Rim rows measured (t338 blue extents 249..253 / 452..453): the chord
+    // vanishes just outside 249.24 / 453.13.
+    CHECK(au::fieldChord(fc, 250.0) > 0.0);
+    CHECK(au::fieldChord(fc, 249.0) == 0.0);
+    CHECK(au::fieldChord(fc, 453.0) > 0.0);
+    CHECK(au::fieldChord(fc, 454.0) == 0.0);
 }
 
 TEST(sysfield_sun_and_dots_tSYSSCR2) {
     au::SysFieldCam fc;
-    // SUN (F8): floats above the disc CENTRE — the t338 stalk bottom
-    // (236,322) projects to plane (0,0) and the white core centroid is
-    // (234.0, 237.4). kSunLiftCells reproduces the core ROW.
-    const au::Pt sun = au::fieldProject(fc, 0.0, 0.0, au::kSunLiftCells);
-    CHECK(std::abs(sun.x - 238) <= 1);
-    CHECK(std::abs(sun.y - 237) <= 2);
+    // SUN (t338 F8 + t631-SYSZOOM F5): the sun STANDS AT THE WORLD ORIGIN, so
+    // its screen point is the principal point (236, 239) — the measured sun
+    // STALK column is x236 exactly (t338 F1/F8 x236 y248..322) and the plane
+    // centre row is 321.86 (measured stalk foot 322). The white core CENTROID
+    // measured 237.4 is the 12-px sprite's centroid 1.6 px above the anchor
+    // point (seam named in docs/re/_wip_tSYSZOOM.md F5), hence +-2.
+    const au::Pt sun = au::fieldProject(
+        fc, 0.0, 0.0, au::sysSunHeightCells(fc.zs));
+    CHECK(sun.x == 236);   // kFieldPcX, the measured stalk column
+    CHECK(std::abs(sun.y - 239) <= 2);
     // The plane centre itself projects to row ~322 (the sun stalk foot).
     const au::Pt c0 = au::fieldProject(fc, 0.0, 0.0, 0.0);
-    CHECK(std::abs(c0.x - 238) <= 1);
+    CHECK(c0.x == 236);
     CHECK(std::abs(c0.y - 322) <= 2);
 }
 
 TEST(sysfield_orbit_dots_tSYSSCR2) {
     au::SysFieldCam fc;
     // PORT layout law (sysview.h): planet i rides r = 3 + 2*i cells at the
-    // golden angle; planet 0 (the colonised world, t406) sits at r=3, angle
-    // 0 -> screen (287,284) at the rest camera (the tSYSSCR1 witness click
-    // point), sphere lift kBodyLiftCells above its plane foot.
+    // golden angle; planet 0 (the colonised world, t406) sits at r=3, angle 0.
+    // t631-SYSZOOM re-pins its rest-camera position to the vendor affine:
+    // (284,285), where the retired fit gauge put (287,284). The 3-px x shift
+    // is the anchor split the affine makes explicit: the GRID spine sits at
+    // x238 (lattice anchor +16 world units, FOCAL-3 F4) while ITEMS carry no
+    // anchor (principal column 236 = the measured sun stalk column, t338).
+    // The tSYSSCR1 witness click (287,284) still lands inside hitOrbitDot's
+    // 9-px radius. The vendor's own planet placement is game data (t408 seam).
     const double r0 = 3.0;
     const au::Pt base = au::fieldProject(fc, r0, 0.0, 0.0);
     const au::Pt pos = au::fieldProject(fc, r0, 0.0, au::kBodyLiftCells);
-    CHECK(std::abs(pos.x - 287) <= 1);
-    CHECK(std::abs(pos.y - 284) <= 1);
+    CHECK(std::abs(pos.x - 284) <= 1);
+    CHECK(std::abs(pos.y - 285) <= 1);
     CHECK(base.y > pos.y);  // stalk hangs down to the plane
     CHECK(inRect(au::kBatModeWnd, pos) && inRect(au::kBatModeWnd, base));
-    // Zoom about the PRINCIPAL POINT (cx,H): zs=1.25 scales (y-H) exactly.
+    // t631-SYSZOOM ZOOM LAW (replaces the retired "scale (y-H) by zs" pin —
+    // that was the fit gauge's zoom term, the very law shown WRONG this
+    // iteration: it drove rows off-screen under zoom, docs/re/
+    // _wip_tSYSARTFLICKER.md F6). The vendor law: zoom is an ADDITIVE DEPTH
+    // term with the plane height 0.125*zoom, so the PLANE CENTRE ROW AND THE
+    // SUN ROW ARE ZOOM-INVARIANT (docs/re/_wip_tSYSZOOM.md F2/F5), while
+    // world-fixed points SPREAD away from the sun column as zs grows.
+    const au::Pt sun1 =
+        au::fieldProject(fc, 0.0, 0.0, au::sysSunHeightCells(fc.zs));
     au::SysFieldCam z = fc;
     z.zs = 1.25;
+    const au::Pt sun2 =
+        au::fieldProject(z, 0.0, 0.0, au::sysSunHeightCells(z.zs));
+    CHECK(std::abs(sun2.y - sun1.y) <= 1);   // sun row fixed at every zoom
+    CHECK(std::abs(sun2.x - sun1.x) <= 1);
+    const au::Pt c1 = au::fieldProject(fc, 0.0, 0.0, 0.0);
+    const au::Pt c2 = au::fieldProject(z, 0.0, 0.0, 0.0);
+    CHECK(std::abs(c2.y - c1.y) <= 1);       // plane row fixed (321.86 law)
     const au::Pt a = au::fieldProject(fc, 2.0, 3.0, 0.0);
     const au::Pt b = au::fieldProject(z, 2.0, 3.0, 0.0);
-    CHECK(std::abs(double(b.y - z.H) / (a.y - fc.H) - 1.25) < 0.02);
-    // x is integer-rounded, so allow the rounding band on the x ratio.
-    CHECK(std::abs(double(b.x - z.cx) - 1.25 * (a.x - fc.cx)) <= 1.0);
+    // A world-fixed point SPREADS from the sun column (236) as zs grows:
+    CHECK(std::abs(b.x - 236) > std::abs(a.x - 236));
+    // ... and toward the vanishing row (kFieldHorizonRow = -3.10, ABOVE the
+    // window top) as zs grows — the direction the fit gauge ran unboundedly;
+    // the clamp (sysZoomClampZs) bounds the run inside the band now.
+    CHECK(b.y < a.y);
+    // Spread ratio: x-offset = f*Xw/czm, so the spread scales as ca/cb.
+    const double za = au::kSysZoomDistanceRecord;
+    const double zb = au::kSysZoomDistanceRecord / 1.25;
+    const double ca = au::kFieldSinTilt * (au::kFieldPlaneRatio * za) +
+                      au::kFieldCosTilt * (3.0 * 160.0) + za;
+    const double cb = au::kFieldSinTilt * (au::kFieldPlaneRatio * zb) +
+                      au::kFieldCosTilt * (3.0 * 160.0) + zb;
+    const double want = double(b.x - 236) / (a.x - 236);
+    CHECK(std::fabs(want - ca / cb) < 0.06);  // integer-rounding band
 }
 
 // tSYS2FOCAL-4 — the vendor lattice law itself (docs/re/_wip_tSYS2FOCAL4.md

@@ -101,35 +101,92 @@ double orbitRadius(int i) {
 }
 
 // ---- tSYSSCR-2 measured field camera (docs/re/_wip_tSYSSCR2.md F5/F8) ------
-// Pinhole over the plane: y = H + zs*B/(DC + Y) (27-row ladder fit rms
-// 0.72 px on the t338 capture), x = cx + zs*(y-H)*s0*X (spine law, 6-row fit
-// resid +-0.5 px), disc chord w = s0*(y-H)*sqrt(R^2-Y^2) (5-chord rms 3.1 px).
+// SUPERSEDED t631-SYSZOOM (docs/re/_wip_tSYSZOOM.md F1..F6): the fit gauge
+// (y = H + zs*B/(DC+Y)) reproduced the 27-row ladder at zs=1 only; its zs term
+// translated the whole field off-screen under zoom (docs/re/
+// _wip_tSYSARTFLICKER.md F6). These functions now run the vendor affine
+// (constants + verification in the sysview.h block above).
 double fieldRowY(const SysFieldCam& fc, double Y) {
-    return fc.H + fc.zs * fc.B / (fc.DC + Y);
+    // GRID-row law: Y is depth in GRID cells, and the lattice sits +16 world
+    // units (0.1 cell) off the camera axis on both axes — the seed 2256 =
+    // 16 + 160*14 (0x1dfa3..0x1e034), the same half cell FOCAL-3 F4 measured
+    // as the column-238 spine. With P = 0.125*zoom the plane height
+    // (0x1c780/0x1e068): czm = sin*P + cos*Zw + zoom,
+    // cym = cos*P - sin*Zw + t (0x53324 affine rows, sysview.h block).
+    const double zoom = sysZoomScalar(fc.zs);
+    const double P = kFieldPlaneRatio * zoom;
+    const double Zw = Y * kFieldWorldPerCell + kFieldLatticeAnchor;
+    const double czm = kFieldSinTilt * P + kFieldCosTilt * Zw + zoom;
+    if (czm <= 0.0) return 1e30;
+    return kFieldPcY +
+           kFieldFocal * (kFieldCosTilt * P - kFieldSinTilt * Zw +
+                          kFieldAffineT) / czm;
 }
 double fieldDepthY(const SysFieldCam& fc, double y) {
-    if (y <= fc.H) return 1e30;
-    return fc.zs * fc.B / (y - fc.H) - fc.DC;
+    // Exact inverse of fieldRowY (same lattice anchor): u = y - 239 =>
+    // Zw = (f*(c*P + t) - u*(s*P + zoom)) / (u*c + f*s).
+    const double zoom = sysZoomScalar(fc.zs);
+    const double P = kFieldPlaneRatio * zoom;
+    const double u = y - kFieldPcY;
+    if (u <= 0.0) return 1e30;  // at/above the plane's vanishing row: no depth
+    const double Zw = (kFieldFocal * (kFieldCosTilt * P + kFieldAffineT) -
+                       u * (kFieldSinTilt * P + zoom)) /
+                      (u * kFieldCosTilt + kFieldFocal * kFieldSinTilt);
+    return (Zw - kFieldLatticeAnchor) / kFieldWorldPerCell;
+}
+double fieldCellPx(const SysFieldCam& fc, double y) {
+    // One world cell of X spans f*W/czm px at the row's AXIS depth (the ring
+    // and the fan are centred on the camera axis; the +16 lattice anchor is a
+    // grid-line offset, not a ring offset).
+    const double zoom = sysZoomScalar(fc.zs);
+    const double P = kFieldPlaneRatio * zoom;
+    const double u = y - kFieldPcY;
+    if (u <= 0.0) return 0.0;
+    const double Zw = (kFieldFocal * (kFieldCosTilt * P + kFieldAffineT) -
+                       u * (kFieldSinTilt * P + zoom)) /
+                      (u * kFieldCosTilt + kFieldFocal * kFieldSinTilt);
+    const double czm = kFieldSinTilt * P + kFieldCosTilt * Zw + zoom;
+    return czm > 0.0 ? kFieldFocal * kFieldWorldPerCell / czm : 0.0;
+}
+double fieldDepthX(const SysFieldCam& fc, double x, double Y) {
+    const double zoom = sysZoomScalar(fc.zs);
+    const double czm = kFieldSinTilt * kFieldPlaneRatio * zoom +
+                       kFieldCosTilt * (Y * kFieldWorldPerCell) + zoom;
+    if (czm <= 0.0) return 0.0;
+    return (x - kFieldPcX) * czm / (kFieldFocal * kFieldWorldPerCell);
 }
 double fieldChord(const SysFieldCam& fc, double y) {
-    // At zoom zs: y-H = zs*B/(DC+Y) and x-cx = zs*B*s0*X/den = (y-H)*s0*X,
-    // so the chord law keeps its zs-free form with the zs-aware depth.
-    const double Y = fieldDepthY(fc, y);
-    if (std::fabs(Y) >= fc.R) return 0.0;
-    return fc.s0 * (y - fc.H) * std::sqrt(fc.R * fc.R - Y * Y);
+    // RING law (sysview.h header): radius a = zoom*tan(17.5 deg) world units
+    // (R = 2*zoom*tan(17.5) at 0x1cda0, R/zoom 0.630598 measured 20/20 saves),
+    // centred on the camera AXIS (the lattice anchor offsets grid LINES, not
+    // the ring): rim rows 249.24/453.13 vs measured 249..253/452..453.
+    const double zoom = sysZoomScalar(fc.zs);
+    const double a = kFieldRingTanHalf * zoom;
+    const double P = kFieldPlaneRatio * zoom;
+    const double u = y - kFieldPcY;
+    if (u <= 0.0) return 0.0;
+    const double Zw = (kFieldFocal * (kFieldCosTilt * P + kFieldAffineT) -
+                       u * (kFieldSinTilt * P + zoom)) /
+                      (u * kFieldCosTilt + kFieldFocal * kFieldSinTilt);
+    if (std::fabs(Zw) >= a) return 0.0;
+    const double czm = kFieldSinTilt * P + kFieldCosTilt * Zw + zoom;
+    if (czm <= 0.0) return 0.0;
+    return kFieldFocal * std::sqrt(a * a - Zw * Zw) / czm;
 }
 Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z) {
-    // 30-deg gauge constants (F8; sin th = 0.5 EXACTLY, h = cos th / s0,
-    // C = h tan th). den(0) == DC + Y exactly, so the plane law is unchanged.
-    constexpr double kCosTh = 0.8660254037844387;   // cos 30
-    constexpr double kTanTh = 0.5773502691896257;   // tan 30
-    const double h = kCosTh / fc.s0;                // 18.705 cells
-    const double C = h * kTanTh;                    // 10.800 cells
-    const double den = (fc.DC + Y) - C + (h - z) * kTanTh;
-    if (den <= 1e-9) return Pt{fc.cx, int(fc.H)};
-    const double y = fc.H + fc.zs * fc.B * (h - z) / (h * den);
-    const double x = fc.cx + fc.zs * fc.B * fc.s0 * X / den;
-    return Pt{int(std::lround(x)), int(std::lround(y))};
+    // Vendor affine 0x53324 + pinhole 0x53374 with the plane-height law
+    // y = 0.125*zoom (constants + the 27/27 ladder verification: sysview.h
+    // t631-SYSZOOM block). Integer floor(+0.5) is the vendor's own rounding
+    // (0x53374 tail); it is what makes the ladder come out EXACT.
+    const double zoom = sysZoomScalar(fc.zs);
+    const double Xw = X * kFieldWorldPerCell;
+    const double Zw = Y * kFieldWorldPerCell;
+    const double Yw = kFieldPlaneRatio * zoom - z * kFieldWorldPerCell;
+    const double czm = kFieldSinTilt * Yw + kFieldCosTilt * Zw + zoom;
+    if (czm <= 0.0) return Pt{fc.cx, int(kFieldHorizonRow)};
+    const double cym = kFieldCosTilt * Yw - kFieldSinTilt * Zw + kFieldAffineT;
+    return Pt{int(std::floor(kFieldFocal * Xw / czm + 0.5)) + int(kFieldPcX),
+              int(std::floor(kFieldFocal * cym / czm + 0.5)) + int(kFieldPcY)};
 }
 
 // tSYS2FOCAL-4 (docs/re/_wip_tSYS2FOCAL4.md F1..F5): the vendor grid lattice

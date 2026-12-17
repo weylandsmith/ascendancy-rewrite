@@ -290,24 +290,73 @@ inline double sysZoomClampZs(double zs) {
     return zs;
 }
 
+// ---- t631-SYSZOOM THE VENDOR FIELD AFFINE (docs/re/_wip_tSYSZOOM.md F1..F7)
+// The tSYSSCR-2 FIT GAUGE (y = H + zs*B/(DC+Y), horizon H ABOVE the window)
+// is RETIRED for projection: it reproduced the t338 ladder at zs=1 only, and
+// its zoom term scales every row's offset from a point outside the window, so
+// zs>1.111 pushed the far rim past BatModeWnd y1=472 and zs 6.59 emptied the
+// field (user note System-1, _wip_tSYSARTFLICKER F6). The VENDOR law is a
+// pinhole over a plane whose HEIGHT rides the zoom scalar:
+//   Yw = 0.125*zoom - z          (0x1c780/0x1e068: plane y = zoom*ds:0x83206)
+//   czm = sin*Yw + cos*Zw + zoom ; cym = cos*Yw - sin*Zw + t   (0x53324 affine,
+//                                                            0x53374 pinhole)
+//   sx = floor(f*Xw/czm + 0.5) + 236 ; sy = floor(f*cym/czm + 0.5) + 239
+// with f = 726.2952271 [win+0x4e6e], sin/cos = 1/sqrt10 / 3/sqrt10
+// ([win+0x4f06]/[win+0x4f0a]), t = 0.0000665 [win+0x4e8e] — the SAME record
+// constants fieldGridLines already uses. Zoom is an ADDITIVE DEPTH term, so
+// the plane row 321.86 and the sun row 239.0 are ZOOM-INVARIANT (zoom cancels
+// in cym/czm when Yw ∝ zoom): zooming spreads the field horizontally about
+// the SUN and magnifies sprites (scale = 16384*[win+0x4f1a]/czm, F1), it does
+// NOT translate the field off-screen. VERIFICATION (zero free parameters,
+// scripts/tSYSZOOM_geom_invariance.py): the 27-row t338 ladder 27/27 EXACT
+// under floor(+0.5) (rms 0.000 vs the fit gauge's 0.857 unrounded), plane
+// centre (236,322), sun core row 239.0 (measured 237.4 sprite centroid), sun
+// stalk 69 px (t338 F1/F8 measured 69 px at x236 EXACT), fan spacing
+// 14.79/17.03/21.37 vs measured 14.70/17.11/21.25, grid-ring rim rows
+// 249.24/453.13 vs measured 249..253/452..453.
+inline constexpr double kFieldFocal = 726.2952271;        // [win+0x4e6e]
+inline constexpr double kFieldSinTilt = 0.31622776601683794;  // [win+0x4f06]
+inline constexpr double kFieldCosTilt = 0.9486832980505138;   // [win+0x4f0a]
+inline constexpr double kFieldAffineT = 0.0000665;        // [win+0x4e8e]
+inline constexpr double kFieldPcX = 236.0;   // rect left 7 + word 229 (FOCAL-3 F2)
+inline constexpr double kFieldPcY = 239.0;   // rect top 7 + word 232
+inline constexpr double kFieldPlaneRatio = 0.125;  // plane y = 0.125*zoom (ds:0x83206)
+// WORLD UNIT: the grid MAJOR step (step -32.0/line ds:0x65a @0x1e365, majors
+// every 5th line = 160 world units). The port's grid CELL is this unit.
+inline constexpr double kFieldWorldPerCell = 160.0;
+// The grid LATTICE centre sits +16 world units (half a cell) off the camera
+// axis on both axes (seed 2256 = 16 + 160*14, 0x1dfa3..0x1e034) — that half
+// cell IS the measured central-spine column 238 (FOCAL-3 F4). It is a lattice
+// property, NOT an item property: the sun's measured stalk column is x236 =
+// kFieldPcX exactly (t338 F1/F8), i.e. items carry no anchor.
+inline constexpr double kFieldLatticeAnchor = 16.0;
+// The grid ring radius per unit zoom: [win+0x4f2a] = 35 in 20/20 saves and
+// 0x1cda0 computes R = 2*zoom*tan(deg2rad*35*0.5), measured R/zoom =
+// 0.630598 (20/20) — so the DRAWN RADIUS is zoom*tan(17.5 deg): a FIXED
+// ANGLE ring (screen half-width f*tan17.5 = 229.0 px at every zoom).
+inline constexpr double kFieldRingTanHalf = 0.31529876;   // tan(17.5 deg)
+// Horizon row of the affine (239 - f*tan(atan(1/3))): ABOVE the window top
+// y=7, so no horizon is ever visible (the tSYSSCR-2 fan-law finding, now
+// derived instead of fitted).
+inline constexpr double kFieldHorizonRow =
+    kFieldPcY - kFieldFocal * kFieldSinTilt / kFieldCosTilt;   // -3.10
+
 struct SysFieldCam {
-    // Measured constants (screen px = full-screen coords, BatModeWnd space).
-    // FIT (docs/re/_wip_tSYSSCR2.md F9, scripts/tSYSSCR2_fidelity.py): the
-    // 27-row depth ladder reproduced EXACT (27/27 rows), fan spacing within
-    // 0.8 px, disc chords within 12 px, grid-pixel F1 vs the t338 capture
-    // 0.812 (supersedes the LSQ-seed fit H=-26.11/B=18004/DC=51.76, grid F1
-    // 0.40 — the LSQ on 1-px-quantised rows sat in a worse local optimum).
-    double H = -4.50;     // horizon row: ABOVE the window top y=7 — no
-                          // horizon is ever visible (fan-law zero crossing)
-    double B = 15831.7;   // px*cells  (row law y = H + zs*B/(DC + Y))
-    double DC = 48.60;    // D + C cells (camera-foot-to-disc-centre + h*tan)
-    double R = 13.98;     // disc radius in grid cells; the 27 depth lines
-                          // j=-13..13 sit JUST INSIDE the rim (outermost-line
-                          // chord 64 px vs measured dense run 62 px at y253;
-                          // rim tangent rows 252.5/452.8 vs measured blue
-                          // extents 249..253 / 452..453)
-    double s0 = 0.04843;  // spine slope: px-per-px-of-y per cell
-    int cx = 238;         // principal column (central spine, every row)
+    // LEGACY FIT GAUGE (tSYSSCR-2 F9, scripts/tSYSSCR2_fidelity.py) — NO
+    // LONGER USED BY fieldProject since t631-SYSZOOM (the affine above
+    // reproduces its 27-row ladder exactly AND is zoom-correct). Kept
+    // because test_focalpin_tsys2focal2 pins the fit as the historical
+    // cross-check of the record focal (B*s0*cos(tilt) = f within 0.15%) and
+    // test_nebring_tsys2bg2 uses H as the below-horizon row (the affine's
+    // kFieldHorizonRow agrees with it to 1.4 px, seam FOCAL-3).
+    double H = -4.50;
+    double B = 15831.7;
+    double DC = 48.60;
+    double R = 13.98;
+    double s0 = 0.04843;
+    int cx = 236;         // principal column (measured sun stalk column x236,
+                          // t338 F1/F8; the grid spine is 238 = cx + the
+                          // lattice anchor's 1.65 px)
     // Zoom (BATZOOMIN/OUT msgs 54/55 = the cosmos dial family t416): the
     // vendor scales the PINHOLE focal, i.e. scales (y-H) and (x-cx) about
     // the PRINCIPAL POINT (cx,H) — NOT the window centre.
@@ -343,19 +392,53 @@ struct SysFieldCam {
     // equivalent for yaw; pitch tilt stays seam S7).
     double yaw = 0.0;
 };
-// Screen row of a plane point at depth Y (cells from the disc centre,
-// POSITIVE = AWAY from the camera): y = H + zs*B/(DC + Y).
+// The vendor zoom scalar for this camera (0x1cda0/0x1e068 read the ZOOM, the
+// port carries its magnification inverse zs; FOCAL-4 mapping).
+inline double sysZoomScalar(double zs) {
+    return zs > 0.0 ? kSysZoomDistanceRecord / zs : kSysZoomDistanceRecord;
+}
+// Screen row of a PLANE point at depth Y (cells from the disc centre,
+// POSITIVE = AWAY from the camera). Vendor affine 0x53324 + pinhole 0x53374
+// with the plane height law y = 0.125*zoom (0x1c780/0x1e068). Zoom-INVARIANT
+// at Y=0 (row 321.86 at every zs) — the defect t631-SYSARTFLICKER F6 named.
 double fieldRowY(const SysFieldCam& fc, double Y);
-// Inverse: plane depth (cells) of a screen row (0 outside the disc band).
+// Inverse: plane depth (cells) of a screen row; 0 outside the ring band.
 double fieldDepthY(const SysFieldCam& fc, double y);
-// Disc chord half-width in px at row y (0 outside the disc).
+// Grid-ring chord half-width in px at row y (0 outside the ring). RING, not
+// painted-disc: the drawn ring radius is zoom*tan(17.5 deg) world units
+// (R = 2*zoom*tan(17.5) at 0x1cda0, R/zoom = 0.630598 measured 20/20 saves —
+// scripts/tSYSZOOM_zoomwords.py), a FIXED ANGLE so its screen half-width
+// f*tan17.5 = 229.0 px is zoom-invariant. The painted disc ellipse
+// (tSYSSCR2 F1: widest 221 px at y~346) sits 1-13 px INSIDE this ring —
+// named seam ZOOM-1, the ring is what the grid law measures.
 double fieldChord(const SysFieldCam& fc, double y);
-// Project a plane point (X,Y cells, z cells ABOVE the plane) to screen px.
-// z-law uses the 30-deg gauge (F8 seam S7): with h = cos30/s0 = 18.705,
-// tan30, denom = (DC + Y) - C + (h - z)*tan30 (C = h*tan30 = 10.800, so
-// z=0 reduces to DC+Y exactly):
-//   y = H + zs*(B/h)*(h - z)/denom ; x = cx + zs*B*s0*X/denom.
+// Horizontal px per world CELL at a screen row (the fan spacing law; measured
+// 14.79/17.03/21.37 px at rows 300/346/435 vs t338's 14.70/17.11/21.25).
+double fieldCellPx(const SysFieldCam& fc, double y);
+// Inverse of fieldProject's X at a known plane depth (t410's lane-direction
+// check): X cells for a screen column.
+double fieldDepthX(const SysFieldCam& fc, double x, double Y);
+// Project a plane point (X,Y cells, z cells ABOVE the plane) to screen px
+// through the vendor affine (constants + the 27/27 ladder verification above).
+// ITEMS carry NO lattice anchor (the sun's measured stalk column is x236 =
+// kFieldPcX, t338 F1/F8); the GRID lattice adds kFieldLatticeAnchor inside
+// fieldGridLines, which is why the grid's central spine measures x238.
 Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z = 0.0);
+// THE SUN STANDS AT THE WORLD ORIGIN, so its height above the plane is the
+// CAMERA HEIGHT 0.125*zoom world units (0x1c404 forces bit-0x10 items' y to
+// the camera plane [win+0x1d22]=0 while the grid plane sits 0.125*zoom BELOW
+// it; docs/re/_wip_tSYSZOOM.md F5). In cells that is
+// 0.125*7051.628906/160 = 5.509085 AT THE RECORD ZOOM, and it scales as 1/zs
+// because the cells are fixed world units. Supersedes the t338 fit value 5.4,
+// which was this same camera height fitted at zs=1. Consequence: the sun's
+// screen row is the principal row 239 AT EVERY ZOOM (zoom cancels) — user
+// note System-2 "zoom-in focal point = THE SUN", derived not tuned — and its
+// stalk to the plane is the measured 69 px (t338 F1/F8, x236 y248..322).
+inline constexpr double kSunHeightWorld = 0.125;   // world units per zoom
+inline double sysSunHeightCells(double zs) {
+    // world height 0.125*zoom, in cells of 160/zoom units.
+    return kSunHeightWorld * sysZoomScalar(zs) / kFieldWorldPerCell;
+}
 
 // ---- tSYS2FOCAL-4 THE VENDOR FIELD GRID LATTICE (docs/re/_wip_tSYS2FOCAL4.md
 // F1..F5) --------------------------------------------------------------
@@ -414,20 +497,25 @@ Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z = 0.0);
 // scripts/tSYSSCR2_fidelity.py's OWN metric vs the t338 mask — ABOVE the
 // F9 fit's 0.8121 (scripts/tSYS2FOCAL3_score.py). The fit gauge and this
 // record camera are the SAME model (H/B/DC derived from the record land
-// 0.6-0.9% off the fit); fieldProject KEEPS the fit gauge — this lattice is
-// ADDITIVE and replaces only the gridOn drawing (tSYS2FOCAL-3 F6b gate).
+// 0.6-0.9% off the fit). t631-SYSZOOM SUPERSEDES that split: fieldProject now
+// RUNS this record affine (docs/re/_wip_tSYSZOOM.md F6, 27/27 on the same
+// ladder with zero fitted parameters), so grid and objects share ONE law.
 struct FieldGridLine {
     Pt a, b;
     int colour;  // palette index: 97 major, 104 minor (0x1e00b/0x1dfe9)
 };
 std::vector<FieldGridLine> fieldGridLines(const SysFieldCam& fc);
 
-// The sun floats above the disc centre (t338 F8: stalk bottom (236,322)
-// projects to plane (0,0); core row 237.4 => lift 5.39 cells AT THE GAUGE).
-inline constexpr double kSunLiftCells = 5.4;
+// THE SUN'S LIFT IS THE CAMERA HEIGHT, NOT A FIT: kSunLiftCells /
+// sysSunHeightCells are defined with the affine block above (t631-SYSZOOM F5 —
+// the t338 fit value 5.4 WAS 0.125*zoom/160 at the record zoom).
 // Body lift above the plane: the vendor floats spheres on vertical screen
 // stalks 40..110 px tall (F1); the per-body height is GAME DATA (seam S9) —
-// port default 2.5 cells.
+// port default 2.5 cells. t631-SYSZOOM F7: bodies ride law (c) — a FIXED
+// world height in cells (the lane-stub/model-table items' law, 0x1c396/
+// 0x1c607 read world triples with no zoom term), NOT the sun's camera-height
+// law (b) — the planet witness row 284 sits 45 px BELOW the camera-height
+// row 239, so planets are not bit-0x10 camera-height items.
 inline constexpr double kBodyLiftCells = 2.5;
 
 // tSYS2-PLANET-ART (D44 item 1; docs/re/_wip_tSYS2PLANETART.md F11/F12/F13):

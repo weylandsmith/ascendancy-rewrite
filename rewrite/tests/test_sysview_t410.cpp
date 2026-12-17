@@ -591,7 +591,7 @@ TEST(sysview_sunstalk_wiring_tsys2sun) {
     std::string src((std::istreambuf_iterator<char>(f)),
                     std::istreambuf_iterator<char>());
     CHECK(!f.fail());
-    const size_t sun = src.find("const Pt sun = fieldProject(systemCam, 0.0, 0.0,\n                                                    kSunLiftCells);");
+    const size_t sun = src.find("const Pt sun = fieldProject(\n                            systemCam, 0.0, 0.0,\n                            sysSunHeightCells(systemCam.zs));");
     CHECK(sun != std::string::npos);
     if (sun == std::string::npos) return;
     // (1) the foot projection fieldProject(systemCam, 0, 0, 0) exists and

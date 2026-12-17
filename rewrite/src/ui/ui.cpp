@@ -1383,8 +1383,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                       int(r.width),
                                                       int(r.height)};
                             }
-                        const Pt sunPt = fieldProject(systemCam, 0.0, 0.0,
-                                                      kSunLiftCells);
+                        const Pt sunPt = fieldProject(
+                            systemCam, 0.0, 0.0,
+                            sysSunHeightCells(systemCam.zs));
                         // tSYS2-LANES-4: the lane HIT TARGET is the lane
                         // SPRITE's bbox (renderer RECT arm 0x1a44c against the
                         // display-list entry the kind-3 blit 0x1a6d8 pushes),
@@ -2901,9 +2902,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             cc.name, cc.sendMessage);
                                 break;
                         }
+                        // t631-SYSZOOM: log the VENDOR zoom scalar
+                        // ([win+0x4f16] analogue = 7051.6289/zs), not the old
+                        // 722*zs magnification proxy — the clamp band is
+                        // 726.295..7300.081 in these units (F2 of _wip_tSYSARTFLICKER).
                         std::printf("ui sysview cam yaw %.2f pitch %.2f focal %.0f grid %d\n",
                                     systemCam.yaw, 30.0,
-                                    722.0 * systemCam.zs, gridOn ? 1 : 0);
+                                    ascend::ui::sysZoomScalar(systemCam.zs),
+                                    gridOn ? 1 : 0);
                         std::fflush(stdout);
                     } else if (const int row = sysRowHit(p); row >= 0) {
                         // tSYS2-A (D43 item 2) ROW CLICK SELECTS. Measured on
@@ -5973,8 +5979,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // bbox x154..349 y197..247 — the port draws a compact
                     // core+glow, exact glow texture stays seam S2b).
                     {
-                        const Pt sun = fieldProject(systemCam, 0.0, 0.0,
-                                                    kSunLiftCells);
+                        // t631-SYSZOOM: the sun's height above the plane is
+                        // the CAMERA HEIGHT 0.125*zoom world units (0x1c404
+                        // forces bit-0x10 items' y to the camera plane while
+                        // the grid plane sits 0.125*zoom BELOW it), so in the
+                        // port's fixed-size cells it is kSunLiftCells/zs —
+                        // which makes the sun's screen row the principal row
+                        // 239 at EVERY zoom (docs/re/_wip_tSYSZOOM.md F5:
+                        // user note System-2 "zoom-in focal point = THE SUN").
+                        const Pt sun = fieldProject(
+                            systemCam, 0.0, 0.0,
+                            sysSunHeightCells(systemCam.zs));
                         // tSYS2-SUN (D43 item 3; docs/re/_wip_tSYS2SUN.md F1
                         // +F6, t338 capture column census x233..239 y230..330):
                         // the SUN IS AN OBJECT — it stands on the plane at the
