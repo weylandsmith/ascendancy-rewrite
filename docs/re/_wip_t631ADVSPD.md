@@ -111,3 +111,20 @@ test_timecontrols_tPF1.cpp fail (rate-window CHECK 1000/k in [28.75,34.8]);
 restored md5 29f13b206834178fa5f92441d5d221ff, suite 1023/0.
 Ledger row: OQ-ADVSPD CLOSED AT MEASUREMENT (docs/OPEN-QUESTIONS.md).
 CHANGELOG 2026-12-17 line added (player terms).
+
+## W7 — RATE RE-CONFIRMED FROM FILE MTIMES; A TRAP FOR FUTURE READERS
+A later re-check of the same ring via consecutive-ROW deltas returned ZERO
+usable windows (tl4.py: 485,804 rows, 0 rises) — NOT a contradiction of W4.
+Cause (measured): the watcher POLLS every ~1 s (re-emits the same file/mtime;
+row-to-row wall dt mode 1.0 s over 105k pairs) and TWO capture sessions
+interleave into the one jsonl, so "same file AND same day on consecutive
+rows" almost never holds. The correct join is successive DISTINCT
+file_mtime_ns values. Re-measured that way (485,803 rows, 242,638 distinct
+writes): write-interval p50 = p90 = 10.0 s — the BLOCKED.md 10 s cadence law
+CONFIRMED over the whole corpus. W4's burst numbers reproduce EXACTLY:
+346 turns/9.9 s = 34.78/s (t692->t1038), 324/9.9 = 32.70, 322/10.0 = 32.15,
+169/7.2 = 23.34. TRAP: the raw top windows show three ~126 turns/s entries
+(dturn 1254-1258 ending t1254/t1258) — those are SESSION-SWITCH jumps (the
+previous write was a turn-0 save; dturn = absolute turn number, not elapsed).
+NEVER cite a window whose window-before turn is 0 or whose game session
+changed. The 34.78/s peak stands: prev turn 692, same session.
