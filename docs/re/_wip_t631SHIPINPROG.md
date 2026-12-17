@@ -618,3 +618,120 @@ build path — so the anchor fix applies to COMPLETED ships too (the port's
 double-centring o+(70-w*0.5)/2 is wrong for every occupied cell, worst for the
 Enormous class, exactly the user's report). Ghost scale == real scale (esi:
 0x8000 ship / 0x10000 other, 0x3c628..0x3c632, feeds both blits' push pairs).
+
+## S16 — A2 THE MID-BUILD DESIGN GRID: THE VENDOR'S SUBJECT IS ONE RECORD, THE PORT'S IS THE QUEUE PAIR (t631-SHIPINPROG-A2, 2026-12-17)
+
+THE QUESTION (STATE.md NEXT): while a ship is under construction the vendor's
+design window edits the ORDER-TIME kind-1 record (S4/S9 binding 0x3b837 ->
+0x3b860 -> 0x4da32 [win+0xab]), so its grid, HULL cycle, cost readout and
+stats are all LIVE mid-build. The port binds the star's ORBITER
+(designOrbiterIdx, ui.cpp:1106) which does not exist until completion, so
+designHullClass() returns -1 and the grid pick goes inert. What EXACTLY must
+the queue carry, and which arms change?
+
+MEASURED (payload disasm, work/r331_disasm.txt; all roles on the ONE record
+at [win+0xab]):
+  PLACE 0x49698 (TRIGGER click arm 0x4e3bb: rect clip 0x4e3c6..0x4e3e8 then
+    the CACHED hover cell ds:0x6974 — the click does not re-pick):
+      0x4969b `cmp ebx,[eax+0x15a]; jg refuse`   ordinal > cap refused,
+                                                 ordinal == cap ADMITTED
+      0x496ae/0x496cc slot stride 7, gizmo byte at +0xab
+      0x496b4 `cmp cl,ch; je refuse`             same id in same slot refused;
+                                                 duplicates ACROSS slots legal
+      0x496b8 `cmp ch,0xff; jne skip; inc [eax+0x15e]`  filled++ iff was empty
+      0x496d3 call 0x49acc                        RECALC after every write
+  REMOVE 0x496e4: `cmp BYTE [slot],0xff; je refuse` 0x496f5, `dec [eax+0x15e]`
+    0x496f7, slot:=0xff 0x496fd, recalc 0x49acc 0x49704.
+  RECALC 0x49acc (PREDICATE for the cost readout AND the build): zeroes the
+    record's stat block [rec+0x00..0x30], then for every occupied slot adds
+    the gizmo row's stats (0x49b36 skip 0xff, 0x49b3f `[slot+0xa8]>>24` gizmo
+    id -> 0x6a-stride gizmo row at 0x7650c, sums +0x52/+0x56/+0x5e ...).
+  COST 0x4a41c (PREDICATE +0x52 industry term): hull table {70,170,240,410}
+    indexed by class + FUN_0004a3d4's per-slot sum of gizmo +0x46 (Industry)
+    over slots [0, cap) EXCLUSIVE. The production tick prices through
+    0x394f1 -> item 0x17 (Ship) leg 0x4a41c on the SAME record — so gizmos
+    placed mid-build RAISE the build cost the accumulator is measured
+    against. The port's pendingCostFor uses the table COST for item 23
+    (buildCostWord) — the pending-design module sum is the missing term.
+  HULL CYCLE 0x4e63c -> redesign 0x497a8: refuses when new cap < [rec+0x15e]
+    (0x497da), sweeps occupied slots down (0x497ec), re-copies the class NAME
+    (0x49838). The SAME redesign runs on a mid-build record — with slots now
+    placeable on the port's queue pair, the port's setPendingHullClass must
+    apply the SAME refuse+sweep (S9 shipped it with filled hard-wired 0,
+    which was correct only while nothing could be aboard).
+  NAME LAW: 4141-save census (tSHIPYARD5 F3) — rec+0x34 is the class name in
+    40608 rows verbatim, player names in the rest; 0x49838 re-copies the class
+    name on EVERY successful redesign. The port's completion tail sets
+    designName only for AI ships, so a human ship is born named "Small"
+    (struct default) whatever its class — fixed by the handoff below.
+
+PORT (subject = the queue pair, mirroring the vendor's one-record model):
+  PlanetState.pendingDesignSlots[25] + pendingDesignFilled — the queue's copy
+    of [rec+0xab slots]/[rec+0x15e]; reset per-order next to pendingHullClass.
+  placePendingGizmo/removePendingGizmo — 0x49698/0x496e4 verbatim on the
+    queue pair, gated on pendingItem == Ship (only a SHIP record exists for
+    the window to bind — 0x4da32 binds what 0x40de0 made, kind 1).
+  setPendingHullClass — now runs the 0x497da refuse + 0x497ec sweep on the
+    pending slots (S9's filled=0 assumption is retired by this task).
+  Completion handoff (campaign.cpp ~1950): the born ShipInTransit takes
+    pendingDesignSlots/Filled/designName=kHullClassNames[class] alongside
+    hullClass (vendor: same record kind 1->3 at 0x49cd6, nothing copied
+    because nothing moved — the port MOVES the record into orbiters_, so the
+    slots move with it).
+  ui.cpp: designHullClass falls back to pendingHullClassFor (the window's
+    subject); a new designSlotsView() returns orbiter slots or the queue's;
+    the five record-reading arms (place 1729, remove 3062, cost readout 6944,
+    stat rows 7014, grid paint 7064) all take the fallback. Grid pick was
+    already routed through designHullClass so it goes live with the fallback.
+
+## S17 — A2 SHIPPED (t631-SHIPINPROG-A2, 2026-12-17; suite 1023/0, gate green)
+
+WHAT LANDED (all four legs of S16's port):
+  campaign.h PlanetState: pendingDesignSlots[25] + pendingDesignFilled,
+    reset per-order in orderProject; accessors pendingDesignSlotsAt (SHIP-
+    gated: 0x40de0 makes a SHIP record, a queued Farm has no [win+0xab]),
+    pendingDesignFilledFor, placePendingGizmo (0x49698 verbatim: >cap
+    refuse / ==cap ADMITTED / same-id refuse / filled++ iff 0xff),
+    removePendingGizmo (0x496e4), setPendingHullClass now runs the 0x497da
+    refuse + 0x497ec sweep on the pending slots (S9's filled-hardwired-0
+    premise retired), pendingHullClassFor now gates on pendingItem == Ship.
+  campaign.cpp completion tail: the born ShipInTransit MOVES the pending
+    slots/filled onto itself + designName = kHullClassNames[class] (the
+    0x49838 re-copy law; rename UI is named residue).
+  campaign.cpp pendingCostFor: NEW Ship leg 0x394fd -> 0x4a41c — a Ship
+    queue prices from the DESIGN RECORD (hull table {70,170,240,410} +
+    module Industry over [0,cap) exclusive), NOT the planitem table's 20.
+    MEASURED consequence: a default Enormous queue costs 410 IND, not 20
+    (probe: seed 2024 completes at t410 at IND 1). planetview.cpp's days
+    estimate now uses the same picker (0x39558 calls 0x394d8 too), so the
+    planet-screen estimate and the tick gate agree again.
+  ui.cpp: designHullClass falls back to pendingHullClassFor; NEW
+    designSlotsView/designNameView resolve the BOUND record (orbiter else
+    queue pair); place (0x4e3bb arm), remove (0x4e485 arm), cost readout,
+    stat bars, grid paint, and the HULL-cycle filled count all route through
+    it — the grid is LIVE while a ship builds.
+TESTS: rewrite/tests/test_pendingdesign_t631shipinproga2.cpp, 5 pins (fresh
+  record empty + Farm has no subject; place/remove law incl. phantom-slot
+  admitted + cross-slot duplicates + overwrite-no-double-count; hull cycle
+  refuse 0x497da + sweep 0x497ec compaction {0,2,5}->{0,1,2}; hand-off onto
+  the born ship incl. designName "Small"; price law 70 -> 70+Industry ->
+  phantom slot free -> Medium re-sweep prices both). Suite 1023 tests 0
+  failed (was 1018; 5 new).
+MUTATION CHECKS: (i) hand-off line removed -> exactly the hand-off test
+  fails (2 assertions); (ii) Ship cost leg disabled -> exactly the price
+  test fails (4 assertions) — each pin bites its own law.
+WIRING PINS MOVED (legitimately, all annotated in place): test_designdays
+  kHullCapTable[orb.hullClass] -> [hc]; test_hullclass_torbitcellc name-copy
+  count 2 -> 3; test_automation_tsysscr14 pendingCostFor window widened +
+  planetview pin now statusDays(camp.pendingCostFor(star); the two ship-build
+  fixtures (test_shiporbit, test_orbitalship_tpln23) pick Small (70) so the
+  400-turn budget holds at IND 1 under the REAL 0x4a41c price — they passed
+  before only because the port priced a Ship at the planitem's launch-cost 20.
+NAMED RESIDUES (open, honest): (a) the vendor's mid-build record also carries
+  the per-slot STRIDE-7 stat bytes and [rec+0xa8] gizmo-dword identity; the
+  port models slot-id + filled only (OQ-019's remaining scope). (b) rename:
+  the port has no design-rename UI; the hand-off copies the class name per
+  0x49838 (40608/43304 census rows are class names anyway). (c) the AI's
+  0x40358 builder never queues Ship in the port (arm lists are shield/weapon
+  only), so the Ship cost leg only moves human queues — matches the corpus
+  (AI ships are builder-created kind-1 class 1, tORBIT-CELL-C C3).

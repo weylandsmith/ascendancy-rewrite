@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-17 (t631-SHIPBUILD2-A): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -178,6 +179,53 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-RSART 2026-12-16 (THE RESEARCH RIGHT PANE NOW PAINTS ART — the
+tech disc + status ring over it, and a picture under every Allows entry;
+user note Research-2). THE VENDOR'S INFO-PANE PAINTER IS INSIDE THE RESWIN
+DRAW FN at 0x486c0..0x48dc1 (LIVE bytes, save 46 B=0x1bf4d8; the restored
+image differs at 116 bytes in 0x48380..0x48d00 — F11 applies; dump
+work/t631RSART_reswin_draw.asm). PANE ROW = hover row word[win+0x9db] if set
+else studied row (0x4862b..0x4865f); header 'Current Project:' + the days
+line draw ONLY when pane-row == studied (cmp/jne 0x486ab); the ART draws in
+BOTH cases — the hover-preview half of user note Research-1 falls out of the
+same paint (PRESENTATION only; the hover trigger was already ported tPF-10).
+PAINT ORDER (F4): blank pane rect (7,432)-(632,426) col 0x1e5 when
+dword[0x2b84bc]==-1; header (string 0x7a); TECH ART restree.shp
+(WORD[0x2b1d82]=slot 31, slot table MEASURED live 0x6fd60+2i member=+0x88)
+rec[pane-row] blitted UNSCALED 0x5caac; RING resring.shp (0x1fe20 by name
+0x24451d) frame per the SAME resNodeFrame law as the tree (1 default/0
+studied-unowned/3 owned/2 hover-override, 0x487bb..0x48840); TECH NAME
+0x2b6746+row*75; DAYS (studied only, ids 0x7b/0x7c); ALLOWS planitems
+(0x2b5e40 stride 0x28 match REQUIRES@+5 == pane-row; item 23 -> race smship
+lib + 0.5 scale + static 0x7e name — the tPF-4 swap again) THEN gizmos
+(0x2b850c stride 0x6a match @+0x35; gizmos.shp WORD[0x2b1d7c]); rows 19/31
+append static 0x7f/0x80 hull note + race hull rec 2/3 at 0.5
+(0x48c84..0x48dc1). ANCHOR LAW MEASURED (the F15/F5 residue CLOSED): both
+art slots CENTRE in the pane rect — witness work/screens/t252/research_open.
+png (800x600, viewport letterbox (80,60); scripts/t631RSART_witness2.py):
+ring ink 60 wide at x 528 = 485+(147-60)/2, item ink 68 wide at 524 =
+485+(147-68)/2 — the 0x2fed0 out = (rect_w-ink_w)/2-ink_min law with rect =
+the PANE rect (the SHIPLIST centring refutation F15 was a different rect +
+different blit arm; NOT contradicted). Y from seeds/measurement, not
+centring: header 57, disc anchor (558,104), name 142 (+13), days 168,
+Allows 189, entry name 212 + art top +17; every text band centres on
+x 558 = (485+632)/2. PORT (ui.cpp research panel block): same order at the
+measured y's; restree kLibs[9] rec[row] + resring frame over it at anchor
++(L,T); allows entries rebuilt from camp.planetItem/gizmoAt reqByte/resReq
+(= the vendor match bytes) in VENDOR CODE ORDER (planitems then gizmos —
+ui-runtime 6d's gizmo-first witness was the DRAW order of a different loop
+order; both orders agree within-table); entry pitch 72 = NAMED PORT CHOICE
+(single-entry witness, F7/F8). WITNESS (port capture, scripts flow of
+t408_research_witness.sh): every pane band lands within 1 px of the vendor
+witness (disc 74..133 vs 74..132, item art 229..281 vs 229..280, COLOURED
+ink census); hover row 2 while row 0 studied -> header+days bands GONE,
+art+name+Allows show row 2 (F9 — Research-1's user-visible half satisfied;
+its D46 TRIGGER edge word[win+0x9db] stays UNKNOWN -> t631-RSHOVER keeps
+the row). BLANK PANE with no project/no hover matches t268. suite 993/0;
+residues (multi-entry pitch, y-seed arithmetic) named in docs/re/
+_wip_t631RSART.md F7/F8/F9. D46: all PRESENTATION, no trigger imported.
 
 LANDED t631-SHIPLISTALIGN-C 2026-12-16 (THE BUILD-LIST ROW'S ART-X LAW IS A
 CONSTANT 40 OFF THE ROW RECT, NOT A CENTRING; no code shipped — the one free

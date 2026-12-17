@@ -133,6 +133,23 @@ struct PlanetState {
     // existing default, so ordering alone changes nothing and only the HULL
     // button moves it. Consumed at completion into ShipInTransit::hullClass.
     int pendingHullClass = 3;
+    // t631-SHIPINPROG-A2 THE PENDING DESIGN'S GIZMO SLOTS — the queue's copy
+    // of the kind-1 record's slot array (stride 7, gizmo id at +0xab) and
+    // filled counter [rec+0x15e]. The vendor's design window BINDS the
+    // order-time record (0x3b837 get/create -> 0x3b860 -> 0x4da32 stores it
+    // at [win+0xab]), so place 0x49698 / remove 0x496e4 / the cost readout
+    // 0x4a41c / the production tick's price 0x394f1 Ship leg all run on ONE
+    // record while the ship is still kind 1. The port's record springs into
+    // existence at completion, so the queue pair carries the slots here and
+    // the completion tail MOVES them onto the born ShipInTransit. Reset
+    // per-order next to pendingHullClass; meaningful only while
+    // pendingItem == itemId("Ship") (0x40de0 makes a SHIP record — a queued
+    // Farm has no [win+0xab] binding and no slot array at all).
+    std::array<uint8_t, 25> pendingDesignSlots{{
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff}};
+    int pendingDesignFilled = 0;  // [rec+0x15e] analog
     int buildAcc = 0;
     // TERRAIN WEIGHT-ROW INDEX (+0x16 analog, income-law.md S10 world-gen):
     // the ctor's `rng % 11` draw (0x23a97/aa8), stored t281 because the cited
@@ -1046,7 +1063,14 @@ public:
     int pendingHullClassFor(int star) const {
         if (star < 0 || star >= int(planets_.size())) return -1;
         const PlanetState& ps = planets_[size_t(star)];
-        return ps.pendingItem >= 0 ? ps.pendingHullClass : -1;
+        // t631-SHIPINPROG-A2: only a queued SHIP has a design subject — the
+        // window binds what 0x40de0 made (a kind-1 SHIP record), and a
+        // queued Farm has no [rec+0xaa] at all. (S9 shipped this gate as
+        // "anything queued"; the A2 grid work makes the distinction real
+        // because the getter is now the design window's SUBJECT gate, not
+        // just the HULL button's.)
+        if (ps.pendingItem < 0 || ps.pendingItem != itemId("Ship")) return -1;
+        return ps.pendingHullClass;
     }
     // The HULL button's target when the star has NO orbiter to edit: writes
     // the queue's class. Only a queued SHIP may carry one (the vendor's
@@ -1059,7 +1083,76 @@ public:
         PlanetState& ps = planets_[size_t(star)];
         if (ps.pendingItem < 0) return false;
         if (hullClass < 0 || hullClass >= 4) return false;  // 0x49540 assert
+        // t631-SHIPINPROG-A2: the vendor's HULL writer runs the SAME redesign
+        // 0x497a8 on a kind-1 (mid-build) record as on a finished one — the
+        // capacity refuse 0x497da (`cmp edx,[rec+0x15e] / jl`) and the slot
+        // sweep 0x497ec..0x4981f both fire on it, because the design window
+        // (0x4da32 binding) lets the player fill the grid while the ship is
+        // still building. S9 shipped this setter with filled hard-wired to 0
+        // ("no gizmos are aboard a record that does not exist"); that premise
+        // died with the pending slot array below — the record DOES exist to
+        // the window. Same refuse + same compaction as setOrbiterHullClass.
+        static const int kCap[4] = {5, 10, 15, 25};  // 0x6842 u16 stride 2
+        if (kCap[hullClass] < ps.pendingDesignFilled) return false;  // 0x497da
+        // 0x497ec sweep: compact occupied slots to low indices, in order.
+        int w = 0;
+        for (int r = 0; r < 25; ++r)
+            if (ps.pendingDesignSlots[size_t(r)] != 0xff)
+                ps.pendingDesignSlots[size_t(w++)] =
+                    ps.pendingDesignSlots[size_t(r)];
+        for (; w < 25; ++w) ps.pendingDesignSlots[size_t(w)] = 0xff;
         ps.pendingHullClass = hullClass;
+        return true;
+    }
+    // t631-SHIPINPROG-A2 THE MID-BUILD DESIGN SUBJECT (the vendor's ONE
+    // record at [win+0xab], 0x4da32). The design window's place/remove/
+    // paint/cost arms all read the record the window is bound to; the port's
+    // record is the star's orbiter ONCE THE SHIP EXISTS and the queue pair
+    // while it is building. Non-null only while a SHIP is queued — the
+    // vendor binds what 0x40de0 made (a SHIP record); a queued Farm has no
+    // [win+0xab] and no slot array at all. Null = no design subject (the
+    // arms no-op, as the vendor's arms no-op on a null [win+0xab]).
+    const std::array<uint8_t, 25>* pendingDesignSlotsAt(int star) const {
+        if (star < 0 || star >= int(planets_.size())) return nullptr;
+        const PlanetState& ps = planets_[size_t(star)];
+        if (ps.pendingItem < 0 || ps.pendingItem != itemId("Ship"))
+            return nullptr;
+        return &ps.pendingDesignSlots;
+    }
+    int pendingDesignFilledFor(int star) const {
+        if (star < 0 || star >= int(planets_.size())) return 0;
+        if (!pendingDesignSlotsAt(star)) return 0;
+        return planets_[size_t(star)].pendingDesignFilled;
+    }
+    // PLACE 0x49698 verbatim on the queue pair (laws identical to
+    // placeDesignGizmo: ordinal > cap refused / == cap ADMITTED 0x4969b;
+    // same-id-in-slot refused 0x496b4, duplicates ACROSS slots legal;
+    // filled++ iff the slot was 0xff 0x496b8). Refuses when the queue is not
+    // a ship (no record to bind).
+    bool placePendingGizmo(int star, int cell, int gizmoId) {
+        if (!pendingDesignSlotsAt(star)) return false;
+        PlanetState& ps = planets_[size_t(star)];
+        static const int kCap[4] = {5, 10, 15, 25};
+        const int hc = ps.pendingHullClass;
+        if (hc < 0 || hc >= 4) return false;
+        if (cell < 0 || cell > kCap[hc]) return false;  // 0x4969b
+        if (cell >= 25) return false;  // the port's slot array bound
+        auto& slot = ps.pendingDesignSlots[size_t(cell)];
+        if (int(slot) == gizmoId) return false;  // 0x496b4
+        if (slot == 0xff) ++ps.pendingDesignFilled;  // 0x496b8
+        slot = uint8_t(gizmoId & 0xff);
+        return true;
+    }
+    // REMOVE 0x496e4 verbatim on the queue pair: clear to 0xff and decrement
+    // filled IFF non-empty; refuse on an empty slot (0x496f5).
+    bool removePendingGizmo(int star, int cell) {
+        if (!pendingDesignSlotsAt(star)) return false;
+        PlanetState& ps = planets_[size_t(star)];
+        if (cell < 0 || cell >= 25) return false;
+        auto& slot = ps.pendingDesignSlots[size_t(cell)];
+        if (slot == 0xff) return false;  // 0x496f5
+        --ps.pendingDesignFilled;       // 0x496f7
+        slot = 0xff;                    // 0x496fd
         return true;
     }
     int buildAccFor(int star) const { return planets_[star].buildAcc; }

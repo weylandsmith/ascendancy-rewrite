@@ -127,7 +127,10 @@ TEST(hullclass_creation_source_torbitcellc) {
         return n;
     };
     // BOTH creation sites assign the measured AI class (build-completion tail
-    // + expansionPhase launch).
+    // + expansionPhase launch), and the class-name copy runs at all THREE
+    // human/AI creation sites since t631-SHIPINPROG-A2 (AI tail + expansion
+    // launch + the human completion hand-off, where the born record takes the
+    // pending design's class name exactly as redesign 0x49838 re-copies it).
     CHECK(codeCount("ShipInTransit::kVendorAiHullClass") == 2);
-    CHECK(codeCount("kHullClassNames[sh.hullClass]") == 2);
+    CHECK(codeCount("kHullClassNames[sh.hullClass]") == 3);
 }

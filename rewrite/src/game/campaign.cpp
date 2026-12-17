@@ -1950,6 +1950,26 @@ void Campaign::buildPhase() {
                         sh.hullClass = ps.pendingHullClass;
                         if (sh.hullClass < 0 || sh.hullClass > 3)
                             sh.hullClass = 3;  // 0x49540 assert domain
+                        // t631-SHIPINPROG-A2 THE DESIGN MOVES WITH THE RECORD.
+                        // The vendor's completion 0x49c14 flips the SAME kind-1
+                        // record to kind 3 (0x49cd6) — its slot array
+                        // [rec+0xab stride 7], filled counter [rec+0x15e] and
+                        // name [rec+0x34] need no hand-off because nothing
+                        // moves. The port's record springs into existence HERE,
+                        // so the grid the player filled mid-build has to be
+                        // MOVED onto the born ship or every gizmo placed while
+                        // building would silently evaporate at completion
+                        // (0x49acc's recalc feeds build cost + combat stats
+                        // from those slots, so the cost paid would buy nothing).
+                        sh.designSlots = ps.pendingDesignSlots;
+                        sh.designFilled = ps.pendingDesignFilled;
+                        // The name follows the class exactly as the vendor's
+                        // redesign re-copy does (0x49838..0x49867, unconditional
+                        // for every class change that went through 0x497a8).
+                        // No rename UI exists yet in the port; when it does, the
+                        // pending design must carry the typed name through this
+                        // hand-off instead (named residue, S16).
+                        sh.designName = kHullClassNames[sh.hullClass];
                     }
                     // tPLN2-3: the vendor hangs the ship record on the BUILD
                     // CELL (0x396cc resolves the orbital-slot art through the
@@ -2352,6 +2372,13 @@ bool Campaign::orderProject(int star, int item, int cell) {
     // not a behaviour change — it makes the field PER-ORDER instead of
     // leaking the class the last HULL press left behind.
     ps.pendingHullClass = 3;
+    // t631-SHIPINPROG-A2: a NEW order starts a NEW record — the vendor's
+    // 0x40de0 get/create hands the design window a record whose slot array
+    // is all-0xff and [rec+0x15e] == 0 (recalc 0x49acc zeroes the stat block
+    // on the created record). Slots are per-order like the class: what a
+    // cancelled project's grid held cannot leak into the next ship.
+    ps.pendingDesignSlots.fill(0xff);
+    ps.pendingDesignFilled = 0;
     return true;
 }
 
@@ -2411,6 +2438,32 @@ int Campaign::pendingCostFor(int star) const {
     if (star < 0 || star >= int(planets_.size())) return 0;
     const PlanetState& ps = planets_[size_t(star)];
     if (ps.pendingItem < 0) return 0;
+    // t631-SHIPINPROG-A2 THE SHIP LEG 0x394fd: item 0x17 does NOT price from
+    // the planitem table — 0x394fd `cmp bl,0x17 / jne 0x3952c` branches to
+    // 0x39502, which resolves the record on the queue cell via 0x396cc and
+    // calls 0x4a41c ON THAT RECORD (hull table {70,170,240,410} indexed by
+    // [rec+0xa7]>>24 + FUN_0004a3d4's per-slot sum of gizmo +0x46 Industry
+    // over slots [0, cap) EXCLUSIVE). The record mid-build IS the kind-1
+    // design the window edits (0x4da32 binds it), so gizmos placed on the
+    // grid while building RAISE the price the accumulator is measured
+    // against. The port's record springs into existence at completion, so
+    // the price is computed from the queue pair's pending design here.
+    // (The old table-cost path gave Ship's planitem COST 20 — the LAUNCH
+    // cost, not the build cost.)
+    if (ps.pendingItem == itemId("Ship")) {
+        static const int kHullCost[4] = {70, 170, 240, 410};  // obj1 0x687c
+        static const int kCap[4] = {5, 10, 15, 25};  // 0x6842 u16 stride 2
+        const int hc = ps.pendingHullClass;
+        const int hull = (hc >= 0 && hc < 4) ? kHullCost[hc] : 0;
+        int mods = 0;
+        const int cap = (hc >= 0 && hc < 4) ? kCap[hc] : 0;
+        for (int s = 0; s < cap && s < 25; ++s) {  // 0x4a3ec EXCLUSIVE bound
+            const int gid = ps.pendingDesignSlots[size_t(s)];
+            if (gid == 0xff) continue;  // 0x4a3f5
+            if (const Gizmo* g = gizmoAt(gid)) mods += g->industry;  // +0x46
+        }
+        return hull + mods;
+    }
     if (ps.pendingItem != kAutomationItem)
         return buildCostWord((*items_)[ps.pendingItem].cost, ps.pendingItem);
     // MODE-2 AUTOMATE queue (pendingItem == 35): the vendor prices from the

@@ -236,31 +236,28 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPINPROG-A2 THE MID-BUILD DESIGN GRID (OQ-019-owned; the last
-    open row of the t631 user batch — SHIPBUILD2 sub-A/R1/R2/R3 are all
-    CLOSED (R2 this iteration: faces are SHAPEFRAME records 2..8, dim/grey
-    REFUTED, hover teal-well swap 242->150 ported; see the LANDED block), so
-    the shipbuilder surface the user called "mostly wrong" is done pending
-    user re-review, and this is the batch's only remaining user-visible
-    defect). THE DEFECT: the HULL button sets the hull a queued ship is born
-    with, but the design GRID cannot be filled while a ship is under
-    construction — designHullClass() (ui.cpp ~1054) resolves through the
-    STAR'S ORBITER, which does not exist until completion, so it returns -1
-    and hullGridPick is inert. THE VENDOR BINDS THE WINDOW TO THE ORDER-TIME
-    kind-1 RECORD: 0x3b837 get/create -> 0x3b860 0x39760(planet, cell) ->
-    0x4da32 stores it at [win+0xab], so its grid is always live (cited chain
-    docs/re/_wip_t631SHIPINPROG.md S4/S9; ledger OQ-019 t631-SHIPINPROG
-    2026-12-15 entry). WHAT IT NEEDS: the per-ship design record OQ-019 owns
-    (designSlots + gizmo inventory carried on the queue entry) — NOT just the
-    class byte — so start from the OQ-019 row, then the order-time kind-1
-    record's design fields (the tORBIT-CELL-B work already models the
-    order-time occupancy byte 0x38b1b, reuse that view). EVIDENCE-ROLE: the
-    grid pick TRIGGER is the grid click (hullGridPick exists in the port);
-    the missing link is the PREDICATE/RESOLVER subject (which record the
-    window edits) — read 0x4da32's writer chain before porting. The R2
-    hover-well residue (no port-side hover screenshot) is named in
-    _wip_t631SHIPBUILD2R2.md F7 and does NOT need an iteration unless the
-    user reports the hover look wrong.
+NEXT t631-ADVSPD CONTINUOUS ADVANCE TOO SLOW (user notes General-5,
+    scratchpad/t631-build-notes.txt — a USER-REPORTED DEFECT, and after
+    t631-SHIPINPROG-A2 landed (LANDED block below: the shipbuilder +
+    ship-in-progress batch is closed pending user re-review) this is the
+    highest UNBLOCKED user row in the queue).
+    WHAT: the port's continuous-advance cadence feels slower than the
+    original's turn pump. DERIVE, don't guess: the vendor's turn pump is
+    FUN_00024f24 (cited in OQ-019's turn-atomicity law); find the TIMER/
+    pace side (the continuous-advance driver — how many game turns per
+    real second: the timer callback / NEXTTURN pump in work/
+    r331_disasm.txt and windows.txt control ids) and compare against the
+    port's cadence in ui.cpp's time controls (test_timecontrols_tPF1.cpp
+    is the existing pin file — read it first).
+    EVIDENCE-ROLE: the TRIGGER is the continuous-advance control, the
+    PREDICATE is the timer tick. A pace constant copied without a cited
+    timer rate is exactly the invented seam D46 forbids — if the rate is
+    runtime state (a Windows timer period) and not pinnable from the
+    payload, the honest outcome is: pin what IS pinned (the per-tick work
+    law) + name it a user-ruling candidate on the ruling page, NOT a
+    fitted number. Witness options: side-by-side original capture timing a
+    fixed turn count, or batch a ruling question (several BLOCKED-ON-USER
+    rows already wait there) only if RE cannot pin it.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -472,6 +469,59 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPINPROG-A2 2026-12-17 (THE DESIGN GRID FILLS WHILE THE SHIP IS
+STILL BUILDING — THE WINDOW'S SUBJECT IS THE ORDER-TIME RECORD, AND THE SHIP
+NOW COSTS ITS DESIGN).
+THE DEFECT (user t631 batch): the design grid was inert while a ship built,
+because the port bound the window to the star's ORBITER (designOrbiterIdx),
+which does not exist until completion. THE VENDOR'S SUBJECT IS THE RECORD THE
+WINDOW BINDS: open path 0x3b837 get/create -> 0x3b860 0x39760(planet, cell) ->
+0x4da32 stores the ORDER-TIME kind-1 record at [win+0xab]; place 0x49698
+(ordinal>cap refuse / ==cap ADMITTED / same-id-in-slot refuse / filled++ iff
+0xff, slot stride 7 byte +0xab), remove 0x496e4 (0xff refuse, dec [rec+0x15e]),
+redesign 0x497a8 (cap refuse 0x497da + slot sweep 0x497ec + class-name re-copy
+0x49838), recalc 0x49acc (sums gizmo stats over occupied slots), and the
+BUILD PRICE 0x394fd's item-0x17 leg -> 0x4a41c on the SAME record: hull table
+{70,170,240,410} (obj1 0x687c, 4141-save census) + gizmo Industry (+0x46) over
+slots [0,cap) EXCLUSIVE (0x4a3ec). Completion 0x49c14 flips the SAME record
+kind 1->3 (0x49cd6) — the design needs no hand-off because nothing moves.
+PORT (the record springs into existence at completion, so the queue pair
+carries it): PlanetState::pendingDesignSlots[25]/pendingDesignFilled, reset
+per-order; placePendingGizmo/removePendingGizmo (0x49698/0x496e4 verbatim,
+SHIP-gated — 0x40de0 makes a SHIP record, a queued Farm has no subject);
+setPendingHullClass now runs the 0x497da refuse + 0x497ec sweep (S9's
+filled=0 premise retired); pendingHullClassFor gates on pendingItem==Ship;
+completion hand-off MOVES slots/filled onto ShipInTransit + designName =
+class name (0x49838); pendingCostFor gains the Ship leg (hull table + module
+Industry — the planitem's 20 is the LAUNCH cost, the vendor's build tick never
+used it; MEASURED consequence: default Enormous queue prices 410, seed 2024
+completes t410 at IND 1); planetview days estimate uses the same picker
+(0x39558 calls 0x394d8 too); ui.cpp designHullClass/designSlotsView/
+designNameView resolve orbiter-else-queue-pair and the place/remove/cost/
+stat-bars/grid-paint arms all route through it.
+TESTS: test_pendingdesign_t631shipinproga2 x5 (fresh-empty + Farm-no-subject;
+place/remove law incl. phantom-slot-admitted + cross-slot duplicates +
+overwrite-no-double-count; hull-cycle refuse + sweep {0,2,5}->{0,1,2};
+hand-off incl. designName; price 70 -> 70+Industry -> phantom free -> Medium
+re-sweep prices both). Suite 1023/0 (was 1018). MUTATION 2/2: hand-off line
+removed -> only the hand-off test fails; cost leg disabled -> only the price
+test fails. Wiring pins moved legitimately (annotated in place): designdays
+cap pin, hullclass name-copy count 2->3, tsysscr14 cost-window + planetview
+days pin; two ship-build fixtures pick Small (70) so the 400-turn budget
+holds under the REAL price — they passed before only on the fake 20.
+NAMED RESIDUES (OQ-019 stays open, strict-close): stride-7 per-slot stat
+bytes + [rec+0xa8] gizmo-dword identity unmodelled (slot-id + filled only);
+no design-RENAME UI (hand-off copies the class name per 0x49838, which is
+what 40608/43304 census rows carry anyway); the AI 0x40358 ship-TYPE model
+(seam W2(a)) untouched — the port's AI never queues item 23, so the cost leg
+moves human queues only, matching the corpus. Law: docs/re/
+_wip_t631SHIPINPROG.md S16/S17; ledger OQ-019 entry appended.
 
 LANDED t631-SHIPBUILD2-R2 2026-12-17 (THE SHIP-DESIGN ICON PAD HAS NO DIM/GREY
 STATE — THE FACE LAW IS A HOVER TEAL-WELL SWAP, AND THE PORT WAS DRAWING EVERY
@@ -873,49 +923,3 @@ that also re-hit were not individually attributed (12 sites, ECX role un-banked)
 router's msg-8 item-level target semantics are read from the router body only
 and the reswin has no item array ([win+0x69]==0 path 0x568f2), so they cannot
 alter this law.
-
-LANDED t631-RSART 2026-12-16 (THE RESEARCH RIGHT PANE NOW PAINTS ART — the
-tech disc + status ring over it, and a picture under every Allows entry;
-user note Research-2). THE VENDOR'S INFO-PANE PAINTER IS INSIDE THE RESWIN
-DRAW FN at 0x486c0..0x48dc1 (LIVE bytes, save 46 B=0x1bf4d8; the restored
-image differs at 116 bytes in 0x48380..0x48d00 — F11 applies; dump
-work/t631RSART_reswin_draw.asm). PANE ROW = hover row word[win+0x9db] if set
-else studied row (0x4862b..0x4865f); header 'Current Project:' + the days
-line draw ONLY when pane-row == studied (cmp/jne 0x486ab); the ART draws in
-BOTH cases — the hover-preview half of user note Research-1 falls out of the
-same paint (PRESENTATION only; the hover trigger was already ported tPF-10).
-PAINT ORDER (F4): blank pane rect (7,432)-(632,426) col 0x1e5 when
-dword[0x2b84bc]==-1; header (string 0x7a); TECH ART restree.shp
-(WORD[0x2b1d82]=slot 31, slot table MEASURED live 0x6fd60+2i member=+0x88)
-rec[pane-row] blitted UNSCALED 0x5caac; RING resring.shp (0x1fe20 by name
-0x24451d) frame per the SAME resNodeFrame law as the tree (1 default/0
-studied-unowned/3 owned/2 hover-override, 0x487bb..0x48840); TECH NAME
-0x2b6746+row*75; DAYS (studied only, ids 0x7b/0x7c); ALLOWS planitems
-(0x2b5e40 stride 0x28 match REQUIRES@+5 == pane-row; item 23 -> race smship
-lib + 0.5 scale + static 0x7e name — the tPF-4 swap again) THEN gizmos
-(0x2b850c stride 0x6a match @+0x35; gizmos.shp WORD[0x2b1d7c]); rows 19/31
-append static 0x7f/0x80 hull note + race hull rec 2/3 at 0.5
-(0x48c84..0x48dc1). ANCHOR LAW MEASURED (the F15/F5 residue CLOSED): both
-art slots CENTRE in the pane rect — witness work/screens/t252/research_open.
-png (800x600, viewport letterbox (80,60); scripts/t631RSART_witness2.py):
-ring ink 60 wide at x 528 = 485+(147-60)/2, item ink 68 wide at 524 =
-485+(147-68)/2 — the 0x2fed0 out = (rect_w-ink_w)/2-ink_min law with rect =
-the PANE rect (the SHIPLIST centring refutation F15 was a different rect +
-different blit arm; NOT contradicted). Y from seeds/measurement, not
-centring: header 57, disc anchor (558,104), name 142 (+13), days 168,
-Allows 189, entry name 212 + art top +17; every text band centres on
-x 558 = (485+632)/2. PORT (ui.cpp research panel block): same order at the
-measured y's; restree kLibs[9] rec[row] + resring frame over it at anchor
-+(L,T); allows entries rebuilt from camp.planetItem/gizmoAt reqByte/resReq
-(= the vendor match bytes) in VENDOR CODE ORDER (planitems then gizmos —
-ui-runtime 6d's gizmo-first witness was the DRAW order of a different loop
-order; both orders agree within-table); entry pitch 72 = NAMED PORT CHOICE
-(single-entry witness, F7/F8). WITNESS (port capture, scripts flow of
-t408_research_witness.sh): every pane band lands within 1 px of the vendor
-witness (disc 74..133 vs 74..132, item art 229..281 vs 229..280, COLOURED
-ink census); hover row 2 while row 0 studied -> header+days bands GONE,
-art+name+Allows show row 2 (F9 — Research-1's user-visible half satisfied;
-its D46 TRIGGER edge word[win+0x9db] stays UNKNOWN -> t631-RSHOVER keeps
-the row). BLANK PANE with no project/no hover matches t268. suite 993/0;
-residues (multi-entry pitch, y-seed arithmetic) named in docs/re/
-_wip_t631RSART.md F7/F8/F9. D46: all PRESENTATION, no trigger imported.

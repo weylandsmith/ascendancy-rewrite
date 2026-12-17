@@ -129,6 +129,12 @@ TEST(ship_build_completes_in_orbit_tshiporbit) {
         // The fixture must actually be able to order: one pending slot.
         if (c.pendingItemFor(star) >= 0) continue;
         if (!c.orderProject(star, shipId)) continue;
+        // t631-SHIPINPROG-A2: the ship build now prices from the DESIGN
+        // RECORD (0x394fd Ship leg -> 0x4a41c hull table {70,170,240,410}
+        // + module industry), not the planitem table's launch cost 20. The
+        // order-time default class is 3 (cost 410); the fixture picks Small
+        // (70, the vendor's cheapest hull) so the 400-turn budget holds.
+        c.setPendingHullClass(star, 0);
         int turns = 0;
         while (c.pendingItemFor(star) >= 0 && turns < 400) { c.advance(); ++turns; }
         if (c.pendingItemFor(star) >= 0) continue;  // never completed: skip seed

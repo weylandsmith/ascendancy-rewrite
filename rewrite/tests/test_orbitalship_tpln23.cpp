@@ -140,6 +140,11 @@ TEST(orbital_ship_build_stamps_cell_tPLN23) {
         c.setTechRowOnlyForTest(ag::kPlayer, 1);  // Ship row req byte 1
         if (c.pendingItemFor(star) >= 0) continue;
         if (!c.orderProject(star, shipId)) continue;
+        // t631-SHIPINPROG-A2: ship builds now price from the DESIGN RECORD
+        // (0x394fd -> 0x4a41c hull table {70,170,240,410} + module industry),
+        // not the planitem table's 20. Pick Small (70) so the 400-turn budget
+        // holds at the fixture's IND.
+        c.setPendingHullClass(star, 0);
         int turns = 0;
         while (c.pendingItemFor(star) >= 0 && turns < 400) { c.advance(); ++turns; }
         if (c.pendingItemFor(star) >= 0) continue;  // never completed: skip

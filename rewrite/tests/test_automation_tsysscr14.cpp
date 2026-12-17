@@ -229,11 +229,16 @@ TEST(automation_x3_wiring_pin_tsysscr14) {
     }
     // pendingCostFor delegates non-35 pendings through buildCostWord and
     // prices mode-2 automates from the CELL'S item (0x394f1 operand).
+    // t631-SHIPINPROG-A2 widened the window and ADDED a pin: the Ship leg
+    // (0x394fd `cmp bl,0x17` -> 0x4a41c on the bound design record) now
+    // precedes the delegation, so the pinned window spans it.
     {
         const size_t pc = camp.find("int Campaign::pendingCostFor(int star) const");
         CHECK(pc != std::string::npos);
         if (pc != std::string::npos) {
-            const std::string win = camp.substr(pc, 1400);
+            const std::string win = camp.substr(pc, 3200);
+            CHECK(win.find("pendingItem == itemId(\"Ship\")") !=
+                  std::string::npos);  // 0x394fd Ship leg -> hull table
             CHECK(win.find("buildCostWord") != std::string::npos);
             CHECK(win.find("cellItemAt(star, ps.pendingCell)") !=
                   std::string::npos);
@@ -241,8 +246,12 @@ TEST(automation_x3_wiring_pin_tsysscr14) {
                   std::string::npos);
         }
     }
+    // t631-SHIPINPROG-A2: the planet-screen days estimate moved onto the
+    // SAME picker as the tick gate (the vendor's days path 0x39558 calls
+    // 0x394d8 too), so the Ship leg's 0x4a41c design cost prices both. The
+    // old buildCostWord(pi->cost, ...) literal is retired here.
     CHECK(slurp("/rewrite/src/ui/planetview.cpp").find(
-              "buildCostWord(pi->cost, v.pendingItem)") != std::string::npos);
+              "statusDays(camp.pendingCostFor(star)") != std::string::npos);
     CHECK(slurp("/rewrite/src/ui/ui.cpp").find(
               "buildCostWord(") != std::string::npos);
     CHECK(slurp("/rewrite/src/ui/indpopups.cpp").find(

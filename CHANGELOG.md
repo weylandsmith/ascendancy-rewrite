@@ -5,6 +5,16 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-17
+- The ship design screen now works while a ship is still building: you can
+  click grid cells to fit modules onto the hull under construction, right-
+  click to remove them, and the fitted modules travel with the ship when it
+  finishes. Before this the grid was dead until the ship existed.
+- A ship under construction now costs its design (hull size plus the Industry
+  of everything you fitted), like the original; it used to cost a flat 20 no
+  matter what you put on it, so an Enormous cruiser finished in a couple of
+  turns. A Small hull with nothing fitted costs 70.
+- The design screen's cost readout and stat bars now show the mid-build
+  design too, instead of going blank while the ship is on the ways.
 - The ship design screen's category tabs now light up teal under the mouse
   and draw the original's icon art, fixing the tabs showing the wrong icon
   (Weapons showed a diamond, Special showed Energy's icon).

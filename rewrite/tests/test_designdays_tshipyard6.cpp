@@ -122,6 +122,9 @@ TEST(designdays_wired_into_the_readout_tshipyard6) {
     CHECK(code.find("designBuildCost(") != std::string::npos);
     // the module loop must respect the EXCLUSIVE cap (0x4a3ec), i.e. iterate
     // the cap bound and skip empty slots (0x4a3f5) — not the whole 25 array.
-    CHECK(code.find("kHullCapTable[orb.hullClass]") != std::string::npos);
+    // t631-SHIPINPROG-A2 moved the readout onto the design SLOTS VIEW (the
+    // bound record is the kind-1 mid-build record too, so the cap comes from
+    // designHullClass(), not from a hard orbiter read).
+    CHECK(code.find("kHullCapTable[hc]") != std::string::npos);
     CHECK(code.find("gid == 0xff") != std::string::npos);
 }

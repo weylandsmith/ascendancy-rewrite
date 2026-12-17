@@ -1908,8 +1908,27 @@ aboard; 0x3c501/0x3c53b per-cell: ship-owned-by-other override) gate BOTH
 blits at 0x3c6a6/0x3c723 — on a FOREIGN planet the vendor hides enemy
 structures and shows only enemy SHIPS; the port paints everything. Own-
 planet play (the only view reached so far) is unaffected: 0x334==0 there.
-Row STAYS OPEN (strict-close): the mid-build STAMPED class and the design-grid
-persistence remain.
+t631-SHIPINPROG-A2 2026-12-17 CLOSED THE MID-BUILD DESIGN GRID (docs/re/
+_wip_t631SHIPINPROG.md S16/S17): the design window's SUBJECT is the record at
+[win+0xab] (0x3b837 get/create -> 0x4da32), which mid-build IS the kind-1
+order record — place 0x49698 (ordinal>cap refuse / ==cap ADMITTED / same-id
+refuse / filled++ iff 0xff), remove 0x496e4, redesign refuse+sweep 0x497da/
+0x497ec, cost 0x394fd Ship leg -> 0x4a41c (hull table {70,170,240,410} +
+module Industry over [0,cap) EXCLUSIVE, 0x4a3ec), and completion 0x49c14
+flips the SAME record kind 1->3 (0x49cd6) so the design needs no hand-off.
+PORT: PlanetState::pendingDesignSlots/Filled (per-order reset), the
+place/remove/redesign laws on the queue pair, the completion hand-off onto
+ShipInTransit (+designName = class name per 0x49838), pendingCostFor's Ship
+leg on the record cost, and ui.cpp's five record-reading arms routed through
+a designSlotsView fallback (orbiter else queue pair). Pins
+test_pendingdesign_t631shipinproga2 x5, mutation 2/2, suite 1023/0. The
+Ship build PRICE moved 20 -> 70..410+Industry as a direct consequence (the
+planitem's 20 is the LAUNCH cost; the vendor's build tick never used it).
+Row STAYS OPEN (strict-close): the stride-7 per-slot stat bytes and
+[rec+0xa8] gizmo-dword identity remain unmodelled (slot-id + filled only);
+the design RENAME UI ([rec+0x34] typed name) does not exist in the port
+(the hand-off copies the class name per 0x49838); the AI's 0x40358
+ship-TYPE model (seam W2(a)) is untouched.
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

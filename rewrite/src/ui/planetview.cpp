@@ -38,12 +38,18 @@ PlanetView planetViewFor(const ascend::game::Campaign& camp, int star,
     v.noProject = v.pendingItem < 0;
     v.noFreePopulation = (v.pop == v.used);    // the 0x508da predicate
     if (v.pendingItem >= 0) {
-        if (const auto* pi = camp.planetItem(v.pendingItem))
-            // tSYSSCR-14: vendor days path FUN_0x39558 -> FUN_0x394d8 (the
-            // x3 Automation leg rides the cost, 0x39545..0x39550).
-            v.days = statusDays(ascend::game::buildCostWord(pi->cost, v.pendingItem),
-                                camp.buildAccFor(star),
-                                camp.channelWordsFor(star).ind);
+        // tSYSSCR-14: vendor days path FUN_0x39558 -> FUN_0x394d8 (the
+        // x3 Automation leg rides the cost, 0x39545..0x39550).
+        // t631-SHIPINPROG-A2: the display uses THE SAME picker as the tick
+        // gate (0x39558 calls 0x394d8 for the days estimate too), so it goes
+        // through pendingCostFor — the Ship leg there is 0x394fd -> 0x4a41c
+        // (hull table + module industry on the bound design record), not the
+        // planitem table word. The old buildCostWord(pi->cost, ...) stand-in
+        // priced a Ship queue at the planitem's 20, desyncing the days
+        // estimate from the accumulator the tick actually fills.
+        v.days = statusDays(camp.pendingCostFor(star),
+                            camp.buildAccFor(star),
+                            camp.channelWordsFor(star).ind);
     }
     return v;
 }

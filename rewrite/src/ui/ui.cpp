@@ -1110,11 +1110,45 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         return -1;
     };
     // The hull class of the design under edit (vendor [design+0xa7]>>24; the
-    // port's ShipInTransit::hullClass). -1 with no orbiter -> grid inert.
+    // port's ShipInTransit::hullClass). -1 with no design subject -> grid
+    // inert. t631-SHIPINPROG-A2: the window's SUBJECT is the record it binds
+    // (0x3b837 get/create -> 0x3b860 -> 0x4da32 [win+0xab]) — the ORDER-TIME
+    // kind-1 record while a ship is building, the kind-3 orbiter afterwards
+    // (0x49c14 flips the same record's kind 1->3 at 0x49cd6; the vendor never
+    // has a design-less window on a building ship). The port's record springs
+    // into existence at completion, so with no orbiter the subject falls back
+    // to the queue pair's pending design (pendingHullClassFor /
+    // pendingDesignSlotsAt) — non-null only while a SHIP is queued, which is
+    // exactly when the vendor's window has a kind-1 record to bind.
     auto designHullClass = [&]() -> int {
         const int idx = designOrbiterIdx();
-        if (idx < 0) return -1;
-        return camp.orbiters()[size_t(idx)].hullClass;
+        if (idx >= 0) return camp.orbiters()[size_t(idx)].hullClass;
+        return camp.pendingHullClassFor(designShipStar);
+    };
+    // t631-SHIPINPROG-A2 THE SLOT VIEW: the slot array of whichever record
+    // the window is bound to (orbiter slots, else the queue pair's pending
+    // slots), plus the filled count. nullptr = no design subject.
+    auto designSlotsView = [&]() -> std::pair<const std::array<uint8_t, 25>*,
+                                              int> {
+        const int idx = designOrbiterIdx();
+        if (idx >= 0) {
+            const auto& orb = camp.orbiters()[size_t(idx)];
+            return {&orb.designSlots, orb.designFilled};
+        }
+        return {camp.pendingDesignSlotsAt(designShipStar),
+                camp.pendingDesignFilledFor(designShipStar)};
+    };
+    // The bound record's NAME ([rec+0x34], 0x49534's class-name copy /
+    // 0x49838's redesign re-copy). The pending design has no name field yet
+    // (no rename UI exists — named residue S16), so it reports the class
+    // name, which is exactly what the vendor's copy leaves on a record the
+    // player never renamed (40608/43304 census rows, tSHIPYARD5 F3).
+    auto designNameView = [&]() -> std::string {
+        const int idx = designOrbiterIdx();
+        if (idx >= 0) return camp.orbiters()[size_t(idx)].designName;
+        const int hc = camp.pendingHullClassFor(designShipStar);
+        return hc >= 0 && hc < 4 ? ascend::game::kHullClassNames[hc]
+                                 : std::string();
     };
     // THE GRID HIT (msg 8 hover 0x4deb8 -> pick 0x4d748, F3/F6/F7). The
     // handler's click coords are ABSOLUTE (msg 4 clips ebx against the
@@ -1658,20 +1692,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // research gates) -> 0x497a8 -> 0x4953a
                                 // `mov [rec+0xaa],dl`. The port has no record
                                 // yet (ShipInTransit is created at completion),
-                                // so the cycle runs on the queue's class with
-                                // filled = 0 — the 0x497da capacity refuse
-                                // cannot fire because nothing is aboard a
-                                // record that does not exist. TRIGGER (HULL msg
-                                // 50) -> PREDICATE (the two research rows) ->
-                                // RESOLVER (the queue's class) is the same
-                                // chain, so this is a port, not an invention.
-                                // NAMED RESIDUE: the design GRID still has
-                                // nothing to fill (designHullClass resolves
-                                // through the orbiter, OQ-019), so a mid-build
-                                // HULL press picks the hull the ship is born
-                                // with but cannot place modules on it.
+                                // so the cycle runs on the queue's class.
+                                // t631-SHIPINPROG-A2: it runs with the
+                                // queue's REAL filled count now that the
+                                // pending design carries slots — the vendor's
+                                // redesign 0x497da capacity refuse DOES fire
+                                // on a kind-1 record whose grid is filled
+                                // past the smaller hull's cap, and setPending
+                                // HullClass enforces it. TRIGGER (HULL msg 50)
+                                // -> PREDICATE (the two research rows + the
+                                // cap refuse) -> RESOLVER (the queue's class
+                                // + slot sweep) is the same chain, so this is
+                                // a port, not an invention.
                                 const int nxt = ascend::ui::hullCycleNext(
-                                    cur, largeOn, enormOn, 0);
+                                    cur, largeOn, enormOn,
+                                    camp.pendingDesignFilledFor(
+                                        designShipStar));
                                 if (nxt != cur &&
                                     camp.setPendingHullClass(designShipStar,
                                                              nxt)) {
@@ -1726,11 +1762,24 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // a selected gizmo ([win+0xb8]>>24). The write and its
                         // refuses are campaign-side (placeDesignGizmo).
                         const int cell = designHoverCell;
+                        // t631-SHIPINPROG-A2: the place lands on whichever
+                        // record the window is bound to — the star's orbiter,
+                        // else the queue pair's pending design (the vendor's
+                        // [win+0xab] kind-1 record; 0x49698 laws identical on
+                        // both, campaign placePendingGizmo).
                         const int idx = designOrbiterIdx();
-                        if (idx >= 0 && camp.placeDesignGizmo(
-                                            size_t(idx), cell, designSelGizmo))
+                        if (cell >= 0 && idx >= 0 &&
+                            camp.placeDesignGizmo(size_t(idx), cell,
+                                                  designSelGizmo))
                             std::printf("ui ship-design place gizmo %d cell %d\n",
                                         designSelGizmo, cell);
+                        else if (cell >= 0 && idx < 0 &&
+                                 camp.placePendingGizmo(designShipStar, cell,
+                                                        designSelGizmo))
+                            std::printf(
+                                "ui ship-design place gizmo %d cell %d "
+                                "(pending design)\n",
+                                designSelGizmo, cell);
                         else
                             std::printf("ui ship-design place refused cell %d\n",
                                         cell);
@@ -3063,6 +3112,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 if (cell >= 0 && idx >= 0 &&
                     camp.removeDesignGizmo(size_t(idx), cell)) {
                     std::printf("ui ship-design remove cell %d\n", cell);
+                    std::fflush(stdout);
+                } else if (cell >= 0 && idx < 0 &&
+                           // t631-SHIPINPROG-A2: same subject fallback as
+                           // place — the vendor's 0x496e4 runs on whatever
+                           // record is bound at [win+0xab], kind-1 included.
+                           camp.removePendingGizmo(designShipStar, cell)) {
+                    std::printf("ui ship-design remove cell %d (pending)\n",
+                                cell);
                     std::fflush(stdout);
                 }
             } else if (ev.type == SDL_MOUSEBUTTONDOWN &&
@@ -6941,18 +6998,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // banked save), so the pixel anchor needs live RAM — D41 is
                 // unanswered, so the port keeps drawing at the panel's
                 // top-left.
-                if (const int oi = designOrbiterIdx(); oi >= 0) {
-                    const auto& orb = camp.orbiters()[size_t(oi)];
-                    const int cap = ascend::ui::kHullCapTable[orb.hullClass];
+                if (const auto sv = designSlotsView(); sv.first != nullptr) {
+                    // t631-SHIPINPROG-A2: the readout reads the BOUND record
+                    // (vendor 0x4a41c runs on [win+0xab], kind-1 mid-build
+                    // included) — orbiter slots else the queue's pending
+                    // slots; hull class likewise.
+                    const int hc = designHullClass();
+                    const int cap = ascend::ui::kHullCapTable[hc];
                     std::vector<int> modCost;
                     for (int s = 0; s < cap && s < 25; ++s) {  // EXCLUSIVE cap
-                        const int gid = orb.designSlots[size_t(s)];
+                        const int gid = (*sv.first)[size_t(s)];
                         if (gid == 0xff) continue;  // 0x4a3f5
                         if (const auto* g = camp.gizmoAt(gid))
                             modCost.push_back(g->industry);  // gizmo +0x46
                     }
-                    const int cost = ascend::ui::designBuildCost(orb.hullClass,
-                                                                 modCost);
+                    const int cost = ascend::ui::designBuildCost(hc, modCost);
                     const int ind = designShipStar >= 0
                                         ? camp.channelWordsFor(designShipStar).ind
                                         : 0;
@@ -6971,7 +7031,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             : "";  // out-of-domain: no prefix (never seen:
                                    // 81/81 combos resolve in-domain)
                     const std::string nm = ascend::ui::designReadout(
-                        raceName, orb.designName,
+                        raceName, designNameView(),
                         statusDays(cost, acc, ind));
                     // DRAW POSITION tSTYLEBLOCK (docs/re/_wip_tSTYLEBLOCK.md):
                     // the vendor draws this line into the TOP-LEFT status
@@ -7011,13 +7071,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // exact): Level col over weapon/shield/drive/scanner rows,
                 // POWER col over generator rows; hull drive base [rec+0x14]
                 // is 0 in 70791/70791 banked ship rows so it drops out.
-                if (const int oi = designOrbiterIdx(); oi >= 0 &&
-                        shipiconLib.count() > 11) {
-                    const auto& orb = camp.orbiters()[size_t(oi)];
-                    const int cap = ascend::ui::kHullCapTable[orb.hullClass];
+                if (const auto sv = designSlotsView();
+                    sv.first != nullptr && shipiconLib.count() > 11) {
+                    // t631-SHIPINPROG-A2: the stat bars sum the BOUND
+                    // record's slots (0x49acc recalc runs on the kind-1
+                    // record too, so a mid-build design shows its real
+                    // weapon/shield/drive/scanner/power bars).
+                    const int cap =
+                        ascend::ui::kHullCapTable[designHullClass()];
                     int stats[5] = {0, 0, 0, 0, 0};  // W,S,D,Sn,P
                     for (int s = 0; s < cap && s < 25; ++s) {
-                        const int gid = orb.designSlots[size_t(s)];
+                        const int gid = (*sv.first)[size_t(s)];
                         if (gid == 0xff) continue;
                         const auto* g = camp.gizmoAt(gid);
                         if (!g) continue;
@@ -7061,9 +7125,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // seam) and the t253 witness shows empty cells PURE BLACK,
                 // so the port draws nothing. The grey 5x5 box and "gNN" text
                 // stand-ins this replaces were never vendor art.
-                if (const int oi = designOrbiterIdx(); oi >= 0) {
-                    const auto& orb = camp.orbiters()[size_t(oi)];
-                    const int hc = orb.hullClass;
+                if (const auto sv = designSlotsView(); sv.first != nullptr) {
+                    // t631-SHIPINPROG-A2: the grid paints the BOUND record —
+                    // the vendor's window paints [win+0xab]'s slots, which is
+                    // the kind-1 record while the ship builds (0x4e8b2's slot
+                    // read has no kind test). The silhouette class likewise
+                    // falls back to the queue's class, so a mid-build hull
+                    // change repaints the silhouette immediately.
+                    const auto& slots = *sv.first;
+                    const int hc = designHullClass();
                     int cell = 0;
                     for (int row = 0; row < kHullGridRows; ++row)
                         for (int bit = 0; bit < kHullGridWidth[row]; ++bit) {
@@ -7072,7 +7142,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             const Pt c =
                                 ascend::ui::hullGridCellCentre(hc, row, bit);
                             const int gid = cell < 25
-                                ? orb.designSlots[size_t(cell)]
+                                ? slots[size_t(cell)]
                                 : ascend::ui::kHullSlotEmpty;
                             const bool hover = cell == designHoverCell;
                             switch (ascend::ui::hullCellSprite(
