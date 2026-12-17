@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-16T14:40
+updated: 2026-12-17T01:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,31 +236,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-PLANETCOUNT SYSTEMS ALL HAVE ONE PLANET (notes System-3)
-    ORDERING: t631-SYSARTFLICKER and t631-SYSZOOM both CLOSED AT MEASUREMENT
-    2026-12-17 (LANDED blocks below; ledger OQ-SYSARTFLICKER closed — the
-    System-1/System-2 user defects are cured and pinned). The t631 user batch
-    order set by LANDED t631-SYSARTFLICKER is now: PLANETCOUNT next, then
-    t631-SHIPBUILD2 (largest row, likely splits), then t631-SHIPINPROG-A2
-    (OQ-019-owned). t631-ADVSPD / t631-RSSCROLL stay blocked on a vendor
-    capture or a user ruling; t631-SHIPLISTALIGN stays blocked-on-capture.
-    THE TASK: the original has 1-5 planets per system, the port's mapgen
-    makes exactly one. Seed-law lead (unchanged from the queue row this
-    block replaces): cosmos.txt header `STARS 50 RACES 5 SEED -1` + row
-    `18 4 5 8 9` (values per race? per region?) — RE the vendor star/planet
-    seeding from the cosmos consumer in the payload BEFORE changing mapgen.
-    The cosmos consumer hunt starts from the payload's cosmos.txt reader
-    (grep work/r331_disasm.txt and docs/re/ for cosmos consumers;
-    tSYSVIEWBANK-1 closed the SAVE-SCAN route for per-system projected
-    state, so seeding must be derived from the generator code path, not
-    saves).
-    VERIFY: pin that generated systems span 1..5 planets under a
-    deterministic seed law, and a fresh-game witness of a multi-planet
-    system rendering in the system view (the field projection is now the
-    vendor affine — see LANDED t631-SYSZOOM — so multi-planet layouts will
-    exercise it honestly).
-    SECOND HALF gate: none. EVIDENCE-ROLE LAW applies: seeding is a TRIGGER
-    path (game setup), cite the setup call chain, not just a resolver.
+NEXT t631-SHIPBUILD2 SHIPBUILDER SCREEN "still just mostly wrong" (notes
+    Shipbuilder-1 + work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-
+    original.png)
+    ORDERING: t631-PLANETCOUNT CLOSED AT MEASUREMENT 2026-12-17 (LANDED block
+    above — the mapgen 1..5 law and the per-planet dot draw were both already
+    true; the user's symptom was the SYSZOOM camera defect fixed the day
+    before). The t631 user-batch order is now: SHIPBUILD2 next (largest row,
+    user says "still just mostly wrong" — the most visible open defect), then
+    t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid). t631-ADVSPD /
+    t631-RSSCROLL stay blocked on a vendor capture or a user ruling;
+    t631-SHIPLISTALIGN stays blocked-on-capture (geo.L needs one live capture
+    with the planet build list open).
+    THE TASK: derive the shipbuilder screen's layout from the vendor's
+    SHIPYARD/ship-designer window records in windows.txt BEFORE painting.
+    Known deltas vs the comparison screenshot: hull-grid cell rendering (the
+    original draws the hull silhouette as a connected shape with beveled
+    cells; the rewrite draws flat dark tiles), left/right rail button styling,
+    the stat bars (original: yellow/green bars top-right with tick segments),
+    name-field framing, the bottom button row (LOAD SCHEME / SAVE SCHEME /
+    BUILD DISH / CLEAR GRID / DONE with icon+label frames). Existing law to
+    build on: OQ-PLNSCR item 5 (Ship->design screen CLOSED + PORTED tPLN2-5),
+    tSHIPYARD-3 right-click remove (msg 5 arm 0x4e485), tSHIPYARD-4c
+    (_wip_tSHIPYARD4c.md), t631-SHIPINPROG hull-class-at-order
+    (_wip_t631SHIPINPROG.md S4/S9). EVIDENCE-ROLE LAW applies: every cited
+    address gets a TRIGGER/PREDICATE/RESOLVER/PRESENTATION role; the paint
+    arms are PRESENTATION, the msg ids are TRIGGER. Largest row in the batch —
+    split it into sub-tasks (hull grid first, then rails, then stat bars) and
+    land each separately.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -320,12 +323,6 @@ NEXT t631-PLANETCOUNT SYSTEMS ALL HAVE ONE PLANET (notes System-3)
     inventory on the queue), not just the class byte. Cited chain: docs/re/
     _wip_t631SHIPINPROG.md S4/S9; docs/OPEN-QUESTIONS.md OQ-019
     t631-SHIPINPROG 2026-12-15 entry.
-(t631-PLANETCOUNT) SYSTEMS ALL HAVE ONE PLANET (notes System-3): the original
-    has 1-5 planets per system. Seed law lead: cosmos.txt header `STARS 50
-    RACES 5 SEED -1` + row `18 4 5 8 9` (values per race? per region?) —
-    RE the vendor star/planet seeding from the cosmos consumer in the payload
-    before changing mapgen. Pin: generated systems span 1..5 planets with a
-    deterministic seed law.
 (t631-SHIPBUILD2) SHIPBUILDER SCREEN "still just mostly wrong" (notes
     Shipbuilder-1 + t631-shipbuilder-screen-rewrite-vs-original.png). Known
     deltas from the comparison: hull-grid cell rendering (original draws the
@@ -464,6 +461,42 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-PLANETCOUNT 2026-12-17 (SYSTEMS DO NOT ALL HAVE ONE PLANET — THE
+System-3 REPORT'S PREMISE IS FALSE AT BOTH LAYERS, MEASURED, PINS ADDED, NO
+PORT CHANGE OWED. Ledger OQ-PLANETCOUNT CLOSED; docs/re/_wip_t631PLANETCOUNT.md
+F1-F6 is the evidence file).
+MEASURED (probes rewrite/tests/probe_planetcount.cpp + probe_planetcount2.cpp,
+linked against the shipped libs): (F1) the generator ALREADY spans 1..5 planets
+per star — mapgen.cpp nplan(1, cfg_.maxPlanets=5) is the CLOSED OQ-012(b)
+uniform law (docs/re/mapgen.md 4.3), in-tree since 3b13baf9 (2026-10-04);
+seeded histograms seeds 1/2/42/2024 x 50 stars: counts 1..5 occur
+8..15/6..12/9..14/8..9/8..13 times, none dominates. (F2) systemOrbits draws
+ONE DOT PER PLANET with NO colonisation gate (colonised only picks the
+fallback disc radius): dots.size()==planets.size() for ALL 50 stars of seed
+42, distinct screen positions inside BatModeWnd. (F5) LIVE WITNESS scripts/
+t631PLANETCOUNT_witness.sh (--ui --seed 2024 --resume, home star Highbeam):
+FIVE planet sprites + sun in the field (7 stalk clusters, 16246 ink px,
+native-vision read 5 bodies). THE USER'S SYMPTOM EXPLAINED (F4): pre-2026-12-17
+ANY held zoom ran the old screen-space gauge off the BatModeWnd clip rect and
+emptied the field to the centred sun (t631-SYSARTFLICKER F6 census: stalk px
+135->0 at 18 zoom-in pumps) — fixed the day before by LANDED t631-SYSZOOM; the
+note-era build (notes 2026-12-13) predates the fix. PINS (no src change):
+tests/test_planetcount_t631planetcount.cpp x3 (span 1..5 four seeds +
+no-dominant-count; dots==planets + distinct in-panel positions every 3+-star;
+witness-seed home >=3 bodies), suite 1009/0, MUTATION 2/2 KILLED (M1
+colonised-dot-only draw -> 52 fails; M2 mapgen n=1 -> 34 fails). The
+cosmos.txt seed lead in the queue row was MOOT — no cosmos-consumer RE spent;
+EVIDENCE-ROLE note: the seeding TRIGGER (worldgen 0x238e8 rng%5+1 at 0x23da4,
+_wip_t295 S1) was already cited and implemented, so the assignment's premise
+that the port lacked the law was REFUTED before any RE cost. Honest negative
+kept in the ledger row: if a fresh build still shows one-planet systems on the
+user's machine, that is a stale-binary/new defect, not this law.
 
 LANDED t631-SYSZOOM 2026-12-17 (THE SYSTEM VIEW NOW ZOOMS IN DEPTH LIKE THE
 VENDOR, NOT AS A SCREEN-SPACE SCALE — THE VENDOR FIELD AFFINE REPRODUCES THE
@@ -953,55 +986,3 @@ port-side pins only); the ghost's exact PEN COLOUR is the same unmeasured
 table-21/0xf2 question the orbital arm already carries; automating an EMPTY
 cell leaves byte1 0xff -> selector record 39, which the port's ACTIVE pass never
 paints (pre-existing named seam, untouched here).
-LANDED t631-PRODBOXPOPUP 2026-12-15 (THE PLANET PRODUCTION-BOX POPUP NOW
-MATCHES THE ORIGINAL -- centred, always with an OK button, and it swallows
-clicks instead of selecting through. User report Planet-1; all three defects
-CLOSED AT MEASUREMENT and ported. THE FINDING THAT UNBLOCKED IT: the popup is
-NOT A WINDOW. Its builder 0x3db7c is the +4 PAINT SLOT of class descriptor file
-0x88a00 (msg slot 0x3d2fc), which is why a disp32 census finds zero call sites
-(a paint slot is dispatched, never called) and why the prologue hunt at 0x3db80
-found nothing (0x3db80 is mid-function; the prologue is push ebx/ecx/esi/edi at
-0x3db7c). Chain with roles: TRIGGER the TYPE-29 panel child's windows.txt
-SENDMESSAGE 50 (PLRES/PLIND/PLPRO/PLPOP, SENDPARAM1 = key 0/1/2/4) ->
-PREDICATE+RESOLVER parent PLANETALLOC msg-50 arm 0x3b6a4 (edx=[PLSQUARE+0x41])
-then 0x3b6d3 posts msg 1 -> PRESENTATION PLSQUARE paint slot 0x3db7c, jump table
-imm 0x28fb8 = 0x3db68 - 0x14bb0, cases 0x3dc61/0x3dd17/0x3ddc0/0x3de5a.
-(a) OK BUTTON: msg-1 leg 0x3d3ae takes 0x3d6c1 for EVERY key != 3 and arms
-exactly ONE button with NO predicate -- rect 160..479 x 337..367
-(0x3d6c9/0x3d6d0/0x3d6da/0x3d6e4), label getter(30) "OK" (0x3d6eb), send-id 51
-(0x3d71a). The port's "no buttons here" for indicator popups was an invention.
-(b) MODALITY: msg 4/5 at 0x3d800 return eax=-1 unconditionally and msg 6/7 at
-0x3d7e0/0x3d7b5 repaint + eax=-1 while the popup-up flags
-[win+0x35]/[win+0x39]/[win+0x3d] are set (msg 1 sets 0x3d3a1/0x3d3a7, msg 2
-clears 0x3d75e/0x3d765); the parent's click arm 0x3ac02 early-returns while set;
-a click OUTSIDE the frame reaches PLANETALLOC 0x3af0c, which posts the msg-2
-teardown and jumps to the SHARED TAIL 0x3b36a (hover refresh) instead of the
-cell-select leg 0x3af60 -- so click-outside closes and selects NOTHING. The port
-fell through to tile-select in every case: that WAS the reported select-through.
-(c) RECT: the builder reads its rect from the record of the window it PAINTS
-(0x3dbe5 [win+8]+0xa, 0x3dbf9 [win+0xc]+0xa, 0x3dc10 [win+8]+0x145, 0x3dc2a
-[win+0xc]+0xcf) and that window is PLSQUARE, so the popup CANNOT track the
-clicked panel. PLSQUARE 152,120..487,375 (windows.txt:1523) == help.shp k0
-extents 336x256. THE USER'S "SHOULD BE CENTERED" PREMISE IS SATISFIED BY THE
-ANCHOR ITSELF (152 left margin == 152 right margin on 640), so the fix is the
-anchor and no centring rule was wanted -- the NEXT ACTION's stated premise
-conflict resolves this way. PIXEL PROOF INDEPENDENT OF THE DISASSEMBLY: decoding
-help.shp rec0 with the project's own codec law gives 336x256 whose row profile is
-fully opaque EXCEPT rows 217..247 (16 opaque px vs 336) -- the button-band
-cut-out; origin y0+217 = band top, so PLSQUARE y0=120 -> 337..367, EXACTLY the
-band the vendor writes (rec+8 0x151 / rec+0x10 0x16f at 0x3d623/0x3d62c), while
-the panel origins the port used give 224..254 / 240..270 / 356..386 / 372..402,
-none of which lands on 337..367. PORT: planetPopupRect =
-indicatorPopupRect(kPlSquareRect) for every panel; planetPopupIds = {kPbCancel}
-on the msg-50 arm (popupButtonText already renders a 1-element array as "OK");
-a new click arm ahead of tile-select consumes inside-frame clicks and tears down
-outside-frame clicks without selecting; flag renamed planetSquarePopup ->
-planetPopupOpen (the port analog of [win+0x35]/[win+0x39]). Pins
-rewrite/tests/test_prodboxpopup_t631.cpp x4, MUTATION-CAUGHT 3/3 (rect->panel
-rect, drop the OK id, frame gate -> button-band-only), suite 979/0. HONEST
-NEGATIVES, NAMED: the WM msg-ids for 2/4/5/6/7 are still unidentified (no
-dispatcher calling 0x56ca4 with ebx in 4..7 found); [win+0x3d]'s writer unfound;
-and (b) is CODE-VERIFIED ONLY -- no vendor capture shows a click outside the
-frame, so the consume-vs-teardown split rests on the disassembly, not a witness.
-Law docs/re/_wip_t631PRODBOXPOPUP.md W1..W11; probes scripts/tPRODBOX_*.py.
-

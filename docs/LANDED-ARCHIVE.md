@@ -24,6 +24,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -166,6 +167,59 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-PRODBOXPOPUP 2026-12-15 (THE PLANET PRODUCTION-BOX POPUP NOW
+MATCHES THE ORIGINAL -- centred, always with an OK button, and it swallows
+clicks instead of selecting through. User report Planet-1; all three defects
+CLOSED AT MEASUREMENT and ported. THE FINDING THAT UNBLOCKED IT: the popup is
+NOT A WINDOW. Its builder 0x3db7c is the +4 PAINT SLOT of class descriptor file
+0x88a00 (msg slot 0x3d2fc), which is why a disp32 census finds zero call sites
+(a paint slot is dispatched, never called) and why the prologue hunt at 0x3db80
+found nothing (0x3db80 is mid-function; the prologue is push ebx/ecx/esi/edi at
+0x3db7c). Chain with roles: TRIGGER the TYPE-29 panel child's windows.txt
+SENDMESSAGE 50 (PLRES/PLIND/PLPRO/PLPOP, SENDPARAM1 = key 0/1/2/4) ->
+PREDICATE+RESOLVER parent PLANETALLOC msg-50 arm 0x3b6a4 (edx=[PLSQUARE+0x41])
+then 0x3b6d3 posts msg 1 -> PRESENTATION PLSQUARE paint slot 0x3db7c, jump table
+imm 0x28fb8 = 0x3db68 - 0x14bb0, cases 0x3dc61/0x3dd17/0x3ddc0/0x3de5a.
+(a) OK BUTTON: msg-1 leg 0x3d3ae takes 0x3d6c1 for EVERY key != 3 and arms
+exactly ONE button with NO predicate -- rect 160..479 x 337..367
+(0x3d6c9/0x3d6d0/0x3d6da/0x3d6e4), label getter(30) "OK" (0x3d6eb), send-id 51
+(0x3d71a). The port's "no buttons here" for indicator popups was an invention.
+(b) MODALITY: msg 4/5 at 0x3d800 return eax=-1 unconditionally and msg 6/7 at
+0x3d7e0/0x3d7b5 repaint + eax=-1 while the popup-up flags
+[win+0x35]/[win+0x39]/[win+0x3d] are set (msg 1 sets 0x3d3a1/0x3d3a7, msg 2
+clears 0x3d75e/0x3d765); the parent's click arm 0x3ac02 early-returns while set;
+a click OUTSIDE the frame reaches PLANETALLOC 0x3af0c, which posts the msg-2
+teardown and jumps to the SHARED TAIL 0x3b36a (hover refresh) instead of the
+cell-select leg 0x3af60 -- so click-outside closes and selects NOTHING. The port
+fell through to tile-select in every case: that WAS the reported select-through.
+(c) RECT: the builder reads its rect from the record of the window it PAINTS
+(0x3dbe5 [win+8]+0xa, 0x3dbf9 [win+0xc]+0xa, 0x3dc10 [win+8]+0x145, 0x3dc2a
+[win+0xc]+0xcf) and that window is PLSQUARE, so the popup CANNOT track the
+clicked panel. PLSQUARE 152,120..487,375 (windows.txt:1523) == help.shp k0
+extents 336x256. THE USER'S "SHOULD BE CENTERED" PREMISE IS SATISFIED BY THE
+ANCHOR ITSELF (152 left margin == 152 right margin on 640), so the fix is the
+anchor and no centring rule was wanted -- the NEXT ACTION's stated premise
+conflict resolves this way. PIXEL PROOF INDEPENDENT OF THE DISASSEMBLY: decoding
+help.shp rec0 with the project's own codec law gives 336x256 whose row profile is
+fully opaque EXCEPT rows 217..247 (16 opaque px vs 336) -- the button-band
+cut-out; origin y0+217 = band top, so PLSQUARE y0=120 -> 337..367, EXACTLY the
+band the vendor writes (rec+8 0x151 / rec+0x10 0x16f at 0x3d623/0x3d62c), while
+the panel origins the port used give 224..254 / 240..270 / 356..386 / 372..402,
+none of which lands on 337..367. PORT: planetPopupRect =
+indicatorPopupRect(kPlSquareRect) for every panel; planetPopupIds = {kPbCancel}
+on the msg-50 arm (popupButtonText already renders a 1-element array as "OK");
+a new click arm ahead of tile-select consumes inside-frame clicks and tears down
+outside-frame clicks without selecting; flag renamed planetSquarePopup ->
+planetPopupOpen (the port analog of [win+0x35]/[win+0x39]). Pins
+rewrite/tests/test_prodboxpopup_t631.cpp x4, MUTATION-CAUGHT 3/3 (rect->panel
+rect, drop the OK id, frame gate -> button-band-only), suite 979/0. HONEST
+NEGATIVES, NAMED: the WM msg-ids for 2/4/5/6/7 are still unidentified (no
+dispatcher calling 0x56ca4 with ebx in 4..7 found); [win+0x3d]'s writer unfound;
+and (b) is CODE-VERIFIED ONLY -- no vendor capture shows a click outside the
+frame, so the consume-vs-teardown split rests on the disassembly, not a witness.
+Law docs/re/_wip_t631PRODBOXPOPUP.md W1..W11; probes scripts/tPRODBOX_*.py.
 
 LANDED t631-ABILCHARGE 2026-12-15 (THE CHARGING ABILITY DIALOG OPENS ALREADY
 COLLAPSED — the vendor computes the collapse at OPEN via the window-realize

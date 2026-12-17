@@ -4628,3 +4628,35 @@ the t631-SYSZOOM affine-depth re-gauge of fieldProject/sysFieldSpriteScale,
 NOT more clamping. Second writer noted, not yet ported: 0x1d37e re-derives the
 scalar from a vector length at window init (0x1d268 region) — TRIGGER for that
 path UNKNOWN, treated as blocked per D46.
+
+## OQ-PLANETCOUNT — "all systems seem to have only one planet" (t631 System-3) — CLOSED AT MEASUREMENT 2026-12-17 (no port change owed; the law was already the vendor's, the symptom was the SYSZOOM camera defect)
+
+USER DEFECT (scratchpad/t631-build-notes.txt System-3): "All systems seem to
+have only one planet. There should be a range of possible numbers of planets
+per system, ranging I believe from 1-5."
+
+MEASURED (docs/re/_wip_t631PLANETCOUNT.md F1/F2, probes
+rewrite/tests/probe_planetcount.cpp + probe_planetcount2.cpp): THE PREMISE IS
+FALSE AT BOTH LAYERS. (1) The generator already spans 1..5: mapgen.cpp
+nplan(1, cfg_.maxPlanets=5) is the CLOSED OQ-012(b) uniform-1..5 law
+(docs/re/mapgen.md 4.3), in-tree since 3b13baf9; seeded histograms
+(seeds 1/2/42/2024, 50 stars) 1:15/8/6/10, 2:8/9/12/8, 3:10/14/9/10,
+4:9/8/8/9, 5:8/13/13/13 — every count occurs, none dominates.
+(2) The system view already draws ONE DOT PER PLANET: systemOrbits iterates
+s.planets with NO colonisation gate; probe over all 50 stars of seed 42 gives
+dots==planets for EVERY star (1:8, 2:12, 3:9, 4:8, 5:13 stars), distinct
+screen positions inside the BatModeWnd rect. LIVE WITNESS (scripts/
+t631PLANETCOUNT_witness.sh, --ui --seed 2024 --resume, home star Highbeam):
+five planet sprites + sun drawn in the field (7 stalk clusters, 16246 ink px,
+native-vision read confirms 5 bodies). The symptom the user saw is the
+t631-SYSARTFLICKER residual — pre-2026-12-17 ANY held zoom ran the old
+screen-space gauge off the clip rect and emptied the field to the centred sun
+(_wip F4 timeline); CLOSED as OQ-SYSARTFLICKER the day before this iteration.
+PINS (no src change needed — pins guard the measured law): rewrite/tests/
+test_planetcount_t631planetcount.cpp x3 (span 1..5 across 4 seeds with
+no-dominant-count check; dots==planets + distinct in-panel positions for every
+3+-planet star; witness-seed home star >=3 bodies), suite 1009/0, MUTATION
+2/2 KILLED (M1 colonised-dot-only draw -> 52 fails; M2 mapgen constant n=1 ->
+34 fails). The cosmos.txt SEED lead in the queue row was NOT needed: the
+star/planet seeding law (mapgen.md OQ-012(b), shells OQ-025) was already
+measured and implemented; no cosmos-consumer RE was spent.
