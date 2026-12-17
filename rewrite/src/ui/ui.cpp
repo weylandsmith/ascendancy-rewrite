@@ -616,15 +616,35 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // tPLN2-5: 8shipdes.shp — the SHIPDESSCREEN tab tile library (windows.txt
     // TYPE-100 STATENUMBER 8 ln862-864 names DATA\8SHIPDES.SHP; records 1..7
     // widths 30/69/30/30/30/30/30 match the seven tab rects 485,7-632,76 in
-    // FILE ORDER, the SHAPEFRAME n -> record n-1 family; rec0 dims words are
-    // garbage (shp.md S16 residual class) so NO backdrop blit — measured
-    // docs/re/_wip_tPLN2-5.md T10). Refusal degrades to vector tab boxes.
+    // FILE ORDER, the SHAPEFRAME n -> record n-1 family). REC 0 IS NOT
+    // GARBAGE (t631-SHIPBUILD2-A corrects T10's "dims garbage, no backdrop"
+    // call): the bbox-diff law (shp.cpp tA1, slot-N quad L,T,R,B =
+    // -36,-18,37,18) decodes it as the 74x37 EMPTY-CELL DIAMOND the hull
+    // grid blits (docs/re/_wip_t631SHIPBUILD2.md F2 — witness-measured on
+    // the user's t631 screenshot). Refusal degrades to vector tab boxes.
     ascend::formats::ShapeLibrary shipdesLib;
     {
         std::string lerr;
         if (!shipdesLib.load(
                 dataRoot + "/extracted/ascend01/data/8shipdes.shp", &lerr))
             std::printf("ui shipdes lib refused: %s\n", lerr.c_str());
+    }
+    // t631-SHIPBUILD2-A: 8shipdes.TMP — the state-8 FULL-SCREEN CHROME
+    // record (N=1, rec0 dims 639x479 = 640x480 content; loader.md:87 lists
+    // it among the loaded libs, datafiles.md:67 names referrer 0x5a305; the
+    // 16battle.tmp precedent above). Decoded (docs/re/_wip_t631SHIPBUILD2.md
+    // F3): outer border rows 0..3/473..478 cols 0..3/636..638, the
+    // panel-divider horizontal rows 106..110, the rail divider vertical col
+    // 480, the top-left status box, the top-centre viewport box and the 2x4
+    // icon-pad grid — 5/5 long frame lines match the user's t631 original
+    // screenshot within +-2 px at scale 1.283. THIS is the frame the port
+    // drew as a vector rect (tPLN2-5 stand-in) until now.
+    ascend::formats::ShapeLibrary shipdesTmpLib;
+    {
+        std::string lerr;
+        if (!shipdesTmpLib.load(
+                dataRoot + "/extracted/ascend01/data/8shipdes.tmp", &lerr))
+            std::printf("ui shipdes tmp lib refused: %s\n", lerr.c_str());
     }
     // tSHIPYARD-4b F3: gizmos.shp — the GIZLIST row-ICON library. The row
     // painter 0x4d6e3 fetches cache 0x9f10c slot WORD [0x6fd7c]; slot 28 is
@@ -6686,9 +6706,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             } else if (screen == kScreenShipDesign) {
                 // tPLN2-5 SHIPDESSCREEN (D43 item 5, windows.txt ln 862-1002;
                 // law docs/re/_wip_tPLN2-5.md T6/T9/T10). LAYOUT (measured):
-                // panel rect 7,114-476,472 (ln 871-874; drawn honestly-vector
-                // — the lib's rec0 dims words are garbage (T10), so NO
-                // backdrop blit, t391 precedent); the SEVEN tab tiles at the
+                // panel rect 7,114-476,472 (ln 871-874); t631-SHIPBUILD2-A:
+                // the FRAME IS NOW THE VENDOR'S — 8shipdes.tmp rec0 (640x480
+                // full-screen chrome, docs/re/_wip_t631SHIPBUILD2.md F3,
+                // 5/5 frame lines matched to the user screenshot) blits at
+                // (0,0) under everything on this screen; the vector rect the
+                // tPLN2-5 stand-in drew is REMOVED (the backdrop's divider
+                // lines replace it; the rect math kShipDesignPanel stays for
+                // hit-testing). THE SEVEN TAB TILES at the
                 // windows.txt rects with 8shipdes.shp records 1..7 (rec width
                 // 30/69/30/30/30/30/30 matches the rect widths FILE-ORDER,
                 // T10 — the SHAPEFRAME n -> record n-1 family); GIZLIST
@@ -6703,8 +6728,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 SDL_Rect dp{kShipDesignPanel.x0, kShipDesignPanel.y0,
                             kShipDesignPanel.x1 - kShipDesignPanel.x0 + 1,
                             kShipDesignPanel.y1 - kShipDesignPanel.y0 + 1};
-                SDL_SetRenderDrawColor(ren, kLane.r, kLane.g, kLane.b, 255);
-                SDL_RenderDrawRect(ren, &dp);
+                // t631-SHIPBUILD2-A: the vendor's frame replaces the vector
+                // rect (8shipdes.tmp rec0, full-screen chrome, blit FIRST so
+                // every content layer paints over it — the tSYSSCR-1
+                // 16battle.tmp precedent). The vector rect survives ONLY as
+                // the fallback when the lib refused to load.
+                if (shipdesTmpLib.count() > 0)
+                    blitShape(ren, shipdesTmpLib, 0, 0, 0);
+                else {
+                    SDL_SetRenderDrawColor(ren, kLane.r, kLane.g, kLane.b,
+                                           255);
+                    SDL_RenderDrawRect(ren, &dp);
+                }
                 for (int t = 0; t < 7; ++t) {
                     const auto& tb = kShipDesignTabs[t];
                     SDL_Rect tr{tb.rect.x0, tb.rect.y0,
@@ -7002,7 +7037,27 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 }
                                 break;
                             case ascend::ui::HullCellSprite::Empty:
-                                break;  // witness: empty cells are black
+                                // t631-SHIPBUILD2-A F2 (REFUTES the tSHIPYARD-
+                                // 4c F8-D "empty cells are black" reading):
+                                // leg D (0x4e903) blits shipdesLib record 0
+                                // at the cell centre through the SAME 0x5caac
+                                // anchor as the other legs. rec0 decodes via
+                                // the port's own bbox-diff law to the 74x37
+                                // HOLLOW DIAMOND (bbox (-36,-18), fill
+                                // (12,32,48), edge (68,108,160)) — measured
+                                // on the user's t631 original screenshot at
+                                // all 5 class-0 cell centres (403,166)
+                                // (367,292) (439,436) (151,400) (43,454),
+                                // +-2 px, negative controls clean. The old
+                                // 17x17 centre patch could not see an
+                                // outline that runs 36 px left/right of the
+                                // centre.
+                                if (shipdesLib.count() > 0) {
+                                    const auto& er = shipdesLib.record(0);
+                                    blitShape(ren, shipdesLib, 0, c.x + er.left,
+                                              c.y + er.top);
+                                }
+                                break;
                             }
                             ++cell;
                         }

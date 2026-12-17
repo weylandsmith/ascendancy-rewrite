@@ -4660,3 +4660,53 @@ no-dominant-count check; dots==planets + distinct in-panel positions for every
 34 fails). The cosmos.txt SEED lead in the queue row was NOT needed: the
 star/planet seeding law (mapgen.md OQ-012(b), shells OQ-025) was already
 measured and implemented; no cosmos-consumer RE was spent.
+
+## OQ-SHIPBUILD2 — ship design screen fidelity (t631 Shipbuilder-1, "still just mostly wrong") — OPEN (sub-A backdrop + empty-cell diamond CLOSED AT MEASUREMENT + PORTED t631-SHIPBUILD2-A 2026-12-17)
+
+USER DEFECT (scratchpad/t631-build-notes.txt Shipbuilder-1 + comparison
+screenshot work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-original.png):
+the rewrite's ship design screen reads as "mostly wrong" next to the original.
+
+SUB-A CLOSED AT MEASUREMENT + PORTED 2026-12-17 (docs/re/_wip_t631SHIPBUILD2.md
+F1-F6; witness = the user's own screenshot calibrated 821 img px / 640 guest px
+= 1.283 by the SHIPDESSCREEN manifest rect). F1: four diamonds measure at guest
+centres (404,165) (368,291) (153,399) + the fifth (439,436) by exact
+fill-colour census, against the tSHIPYARD-3 F6/F7 predicted class-0 cell
+centres (403,166) (367,292) (151,400) (439,436) (43,454 — under the backdrop
+frame line) — the cell-centre law CONFIRMED at pixel level on the original,
+with negative controls (class-1-valid/class-0-invalid cell (367,220) and
+control point (300,250): ZERO fill px). F2: tSHIPYARD-4c F8-D ("empty cells
+are PURE BLACK, draw nothing") is REFUTED — its 17x17 centre patch cannot
+touch a 74x37 diamond outline (bbox (-36,-18)..(37,18)) and the t253 witness's
+R1/dosbox palette renders the same indices at (33,56,57)/(49,77,82)/(57,93,99),
+20-23 outline px per cell ring. The empty cell is 8shipdes.shp rec 0 (leg D
+0x4e903, PRESENTATION role): decodes CLEAN at 74x37 consuming the span exactly
+(419 bytes walked), interior palette idx 242 = RGB(12,32,48) and edge idx 107 =
+RGB(68,108,160) — EXACTLY the screenshot's colours (9201 fill px / 122 edge px
+in the design panel). The earlier "loader-synthesised runtime header, NAMED
+SEAM, UNPORTED" call was the same k==0 dims misread; the port's own bbox-diff
+ShapeLibrary law already decodes rec0 correctly. F3: THE SCREEN CHROME IS
+8shipdes.tmp rec 0 (magic '1.10', N=1, dims 639x479 = 640x480 content by the
+slot-N bbox law; loader.md:87 lists it, pool referrer 0x5a305) — a full-screen
+frame (outer border rows 0..3/473..478 cols 0..3/636..638, panel divider rows
+106..110, rail divider col 480, top-left status box, top-centre viewport box,
+2x4 icon-pad grid); 5/5 long frame lines match the user screenshot within
++-2 img px (+-1.5 guest px); the port had NEVER loaded it and drew the vector
+stand-in rect 7,114..476,472 instead (tPLN2-5, chosen when rec0's dims words
+read "garbage" — same misread as F2). PORT: ui.cpp loads 8shipdes.tmp and
+blits rec 0 at (0,0) under all design-screen content; HullCellSprite::Empty
+blits shipdesLib rec 0 at the cell centre (bbox anchor idiom); the vector rect
+is REMOVED; shipdesign.h's EMPTY comment corrected (F8-D marked REFUTED).
+Pins test_shipdeschrome_t631shipbuild2a.cpp x3 (rec0 dims/bbox, palette-identity
+of interior/edge indices vs the screenshot colours, tmp chrome dims + port
+wiring); suite 1012/0; MUTATION-CAUGHT (backdrop record 0->1 kills the wiring
+pin). OPEN RESIDUES (named, _wip F6): R1 the top-centre 3D drydock viewport
+(live 3D hull render, dkship/COSMOSWnd pipeline, not in any .tmp — needs its
+own subtask); R2 icon-pad FACE art (backdrop draws the frame; faces are the
+already-ported shipdesLib rec 1..7 tiles; vendor dim/grey of unavailable
+categories unverified); R3 the bottom button row (LOAD SCHEME / SAVE SCHEME /
+BUILD DISH / CLEAR GRID / DONE) — NO windows.txt SHIPDESSCREEN child names
+them (tSHIPYARD-1 F1 census: exactly 8 children, none a bottom button); must
+be resolved from the state-8 frame lib + paint code, NOT by approximation.
+LEDGER INDEX NOTE: this row is NEW (the SHIPBUILD2 work had no OQ row before
+this iteration; the queue row lived only in STATE.md).

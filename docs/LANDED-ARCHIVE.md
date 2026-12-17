@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-17 (t631-SHIPBUILD2-A): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -168,6 +169,96 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-GHOSTOUTLINE 2026-12-15 (A STRUCTURE UNDER CONSTRUCTION NOW
+SHOWS ITS GREYED OUTLINE ON THE PLANET GRID — the user's t631 Planet note #2
+("a greyed-out structure outline isn't always displayed when a project has
+been queued. (Might be related to project cancellation...)", scratchpad/
+t631-build-notes.txt:22) is CLOSED AT MEASUREMENT + PORTED. docs/re/
+_wip_t631GHOSTOUTLINE.md F1..F5. CAUSE: A MISSING ARM, NOT THE CANCEL PATH THE
+USER SUSPECTED. t631-SHIPINPROG-B2 ported the ORBITAL ring's build arm and its
+LANDED block claimed note #2 closed, but the vendor's SURFACE tile loop
+(FUN_0003b96c loop 1, 0x3bb85..0x3c1e2) has its OWN build arm the port never
+had, so a queued surface structure painted NOTHING for its whole construction
+window — before AND after a cancel, which is exactly why the cancel path looked
+guilty (the player only looks at the cell again after cancelling).
+THE VENDOR LAW, ROLES TAGGED (all addresses work/r331_disasm.txt):
+  PREDICATE 0x3bf34 `mov ax,WORD[ds:0x43508+0x52]; cmp eax,edx` — ONLY the
+    QUEUE CELL takes the arm (the port's pendingCell).
+  RESOLVER-feeding SELECTOR 0x3c8b0/0x3c8f6 reads the cell's BYTE1, the
+    ORDER-TIME occupancy byte (written 0x38b1b, tORBIT-CELL-B F6b), so a queued
+    build resolves its own shape record while it builds; 0x3c910 returns 0x27
+    for an unbuildable empty cell.
+  ARITHMETIC 0x3bf67 imul 0x22 + 0x3bf89 signed idiv: p = acc*34/cost, cost
+    from the 0x394d8 picker on THE CELL'S byte1 — 0x22 = 34 = THE SURFACE CELL
+    HEIGHT, NOT the orbital pitch 0x46 = 70 (the two loops differ ONLY here).
+  PRESENTATION 0x3bf9b..0x3bfba flat pen 242 / 150 when hovered, 0x76e30 table
+    + 0x5cf77 install; 0x3bff7 blit #1 = the GHOST (the item's own shape record
+    through the flat pen) at the cell's TOP VERTEX ([esp+0x260]/[esp+0x264], the
+    same anchor the placed-art blit 0x3c13e uses); 0x3c019 add 0x22 / 0x3c021
+    sub p patch the blit #2 descriptor COPY+8 (clip TOP) to y_top+0x22-p, and
+    0x3c09e pushes y-param y_top-clipTop, so the anchor CANCELS (dest_abs =
+    y_top + s*(L,T)) and only rows >= bottom-p survive: THE STRUCTURE FILLS
+    UPWARD FROM THE CELL FLOOR while the outline shows the rest. Same anchor
+    cancellation t631-SHIPINPROG proved for the orbital arm (S14/S15).
+THE "ISN'T ALWAYS" HALF IS LAWFUL, AND THE FLAG IS NOW MEASURED (this corrected
+an earlier draft of the note, which guessed Tractor Beam): the cell-less bit is
+VALUE 0x2 (0x38af5 clears +0x52; 0x38b05 `and al,0x2` / 0x38b0c `jne 0x38b1e`
+skips the 0x38b12 cell store), NOT flag POSITION 2. CENSUS of
+extracted/ascend00/planitem.txt through economy.cpp packFlags:101 — EXACTLY FIVE
+items carry value bit 0x2: 31 Alien Hospitality, 32 Interstellar Trucking,
+33 Endless Party, 34 Scientist Takeover (the four ability items, MPOP 0/UPOP 0/
+COST 1) and 37 Lush Growth Bomb. NO surface structure (records 0..21) carries
+it; items 17/24/25/28/29/30 carry value 4 = POSITION 2 and are NOT cell-less.
+So an ordinary Factory/Agriplot/Laboratory queue ALWAYS ghosts in the vendor
+and NEVER ghosted in the port — the defect, not the exception.
+NAMED SEAM CLOSED BY CENSUS, NOT ASSUMPTION: the arm also calls 0x61770 with
+the cell's 4-corner diamond (0x3bf5b). It does NOT clip the shape blits — all
+177 references to the polygon-clip globals 0x8468/0x846c/0x8470/0x8474/0x848c/
+0x8490/0x8b0c0/0x8b040/0x8b050 land ONLY in the 0x61770..0x647c0 polygon-fill
+family, ZERO inside the shape blitters 0x5cf96..0x5d5a0 (0x5cf96 reads only its
+param_1 descriptor's own rect clip, work/combat_decomp/5cf96.c:39-56), and blit
+#1 uses the AMBIENT descriptor 0x4850c UNPATCHED (no progress clip at all). So
+the port clips ONLY blit #2, to the progress half-plane, and leaves the ghost
+unclipped. The hover-grey table-21 install (0x3c03e/0x3c0e7) stays the named
+seam it already is on the orbital arm.
+THE CANCEL LEG IS CLEAN (the user's suspicion, exercised not argued):
+abandonCell cancels the queue when pendingCell == the abandoned cell (0x38a13
+-> +0x52 := 0xffff, +0x54 := 0xff) and orderProject re-arms on re-queue
+(0x38b12), so both vendor and port go ghostless on cancel and back to a ghost
+on re-queue — pinned on the port (P4).
+PORT: rewrite/src/ui/planetview.{h,cpp} surfaceBuildProgressPx (the 0x3bf34
+gate + p = acc*34/cost truncated, clamped [0,34], cost via pendingCostFor ==
+the 0x394d8 byte1 picker) and surfaceBuildClip (top-only half-plane
+cellTop+34-p, the surface twin of orbitalBuildClip); ui.cpp's surface
+structure-art pass factored into paintStructureArt(cell, item) which runs
+ghost-then-clipped-real when the gate admits the cell, PLUS a queued-cell pass
+painting cellItemOccupied's record (the byte1 view) because ps.items is the
+ACTIVE set the income law 0x38ca4 requires. Automation (35) never enters the
+queued-cell pass: 0x38b16 je-skips its byte1 write, so automating an OCCUPIED
+cell keeps the ACTIVE structure's byte and the ACTIVE pass already carries the
+fill (the gate keys on the CELL, not the item).
+MEASURED: rewrite/tests/test_ghostoutline_t631.cpp x7 — P1 gate (p==0 fresh
+queue at its cell, -1 elsewhere/cell-less/bad star); P2 arithmetic + the 34-vs-
+70 discriminator (orbitalBuildProgressPx returns -1 for a surface cell); P3 the
+FLAG census pinned on the LOADED table (cell-less == {31,32,33,34,37}, no
+surface item carries bit 0x2) + Lush Growth Bomb orders with pendingCell -1 and
+ghosts nowhere, while a Factory on the same seed ghosts at its cell; P4
+cancel/re-queue; P5 clip law + the anchor-cancellation identity; P6 source
+liveness of the ui.cpp pass; P7 A DIFFERENTIAL PIXEL WITNESS (software
+renderer, planitem.shp record 0 Colony Base bbox -34,-9 H=43, anchor (300,200),
+p=17, fillTop 217): real-blit-only measures ZERO ink above fillTop (the clip
+cuts) and ghost+real measures ink > 0 there — that ink can only be the ghost,
+which is precisely the pixels the port used to omit; non-vacuity checked against
+the source record's own written-pixel mask. MUTATION-KILLED 2/2: `false &&` on
+the ghost blit kills the P6 liveness pin; swapping 34->70 in
+surfaceBuildProgressPx fails 4 tests. Suite 986/0.
+HONEST LIMITS: no live vendor capture this iteration (static disassembly +
+port-side pins only); the ghost's exact PEN COLOUR is the same unmeasured
+table-21/0xf2 question the orbital arm already carries; automating an EMPTY
+cell leaves byte1 0xff -> selector record 39, which the port's ACTIVE pass never
+paints (pre-existing named seam, untouched here).
 
 LANDED t631-PRODBOXPOPUP 2026-12-15 (THE PLANET PRODUCTION-BOX POPUP NOW
 MATCHES THE ORIGINAL -- centred, always with an OK button, and it swallows

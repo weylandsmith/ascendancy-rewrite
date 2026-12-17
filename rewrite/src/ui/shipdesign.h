@@ -349,13 +349,15 @@ inline Pt hullGridCellCentre(int hullClass, int row, int bit) {
 //   OCCUPIED slot gizmo != 0xff -> gizmos.shp record == gizmo id (0x4e8b2:
 //            gate byte [slot+3] == the design record's rec+0xab+7*e byte,
 //            the tSHIPYARD-5 slot byte; ids >= 0x4c trip assert 0x27fd).
-//   EMPTY    slot == 0xff -> the vendor blits 8shipdes.shp rec0 (0x4e903),
-//            whose k==0 header has NO bbox in the file (the shp.md k==0 dims
-//            law puts (37,18) where 0x5caac reads the bbox quad — a
-//            loader-synthesised runtime header, NAMED SEAM, unported). The
-//            t253 witness shows empty cells PURE BLACK (design2_defenses
-//            hull-0 cells 1/2: 0/289 non-black px in a 17x17 patch), so the
-//            port draws NOTHING — the measured witness, not a stub.
+//   EMPTY    slot == 0xff -> the vendor blits 8shipdes.shp rec0 (0x4e903).
+//            tSHIPYARD-4c F8-D read the t253 witness's 17x17 centre patch as
+//            "PURE BLACK, draw nothing" — REFUTED by t631-SHIPBUILD2-A F2:
+//            the patch could not reach an outline 36 px off-centre, and the
+//            user's t631 screenshot shows the decoded rec0 diamond (74x37,
+//            bbox (-36,-18), fill RGB(12,32,48), edge RGB(68,108,160)) at ALL
+//            five class-0 cell centres (+-2 px, negative controls clean).
+//            THE PORT BLITS rec0 AT THE CELL CENTRE (docs/re/
+//            _wip_t631SHIPBUILD2.md F2).
 enum class HullCellSprite { Ghost, HoverFrame, Occupied, Empty };
 inline HullCellSprite hullCellSprite(int slotGizmo, bool isHoverCell,
                                      bool gizmoSelected) {

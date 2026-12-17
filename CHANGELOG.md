@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-17
+- The ship design screen now wears the original's full-screen frame and the
+  empty hull slots show the original's diamond outlines. Before this the
+  screen floated on a plain rectangle and empty cells were black, one of the
+  reasons the screen read as "mostly wrong" next to the original.
 - Zooming the system view now pushes the world away in depth like the
   original: the sun stays centred at every zoom level, and the field spreads
   or tightens around it instead of every row scaling off a pivot above the

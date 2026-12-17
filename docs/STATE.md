@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-17T01:30
+updated: 2026-12-17T03:10
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,34 +236,37 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPBUILD2 SHIPBUILDER SCREEN "still just mostly wrong" (notes
-    Shipbuilder-1 + work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-
-    original.png)
-    ORDERING: t631-PLANETCOUNT CLOSED AT MEASUREMENT 2026-12-17 (LANDED block
-    above — the mapgen 1..5 law and the per-planet dot draw were both already
-    true; the user's symptom was the SYSZOOM camera defect fixed the day
-    before). The t631 user-batch order is now: SHIPBUILD2 next (largest row,
-    user says "still just mostly wrong" — the most visible open defect), then
+NEXT t631-SHIPBUILD2-R3 THE SHIP-DESIGN SCREEN'S BOTTOM BUTTON ROW (notes
+    Shipbuilder-1 remainder: LOAD SCHEME / SAVE SCHEME / BUILD DISH / CLEAR
+    GRID / DONE visible in work/r1/evidence/t631-shipbuilder-screen-
+    rewrite-vs-original.png's bottom band; the rewrite draws NONE of them).
+    ORDERING: t631-SHIPBUILD2-A LANDED 2026-12-17 (LANDED block above — the
+    screen now wears the vendor's 8shipdes.tmp frame and empty hull cells draw
+    the 8shipdes.shp rec0 diamond; the user's "mostly wrong" complaint is now
+    down to named residues R1-R3, docs/re/_wip_t631SHIPBUILD2.md F6, ledger
+    OQ-SHIPBUILD2 still OPEN). R3 is NEXT because it is the most VISIBLE
+    remaining delta the user named (an entire button row missing) and is
+    resolvable from RE alone; R1 (the 3D drydock viewport, dkship/COSMOSWnd
+    pipeline) is the largest remaining subtask and gets its own iteration
+    after; R2 (icon-pad face dimming) is small, fold into either. Then
     t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid). t631-ADVSPD /
     t631-RSSCROLL stay blocked on a vendor capture or a user ruling;
     t631-SHIPLISTALIGN stays blocked-on-capture (geo.L needs one live capture
     with the planet build list open).
-    THE TASK: derive the shipbuilder screen's layout from the vendor's
-    SHIPYARD/ship-designer window records in windows.txt BEFORE painting.
-    Known deltas vs the comparison screenshot: hull-grid cell rendering (the
-    original draws the hull silhouette as a connected shape with beveled
-    cells; the rewrite draws flat dark tiles), left/right rail button styling,
-    the stat bars (original: yellow/green bars top-right with tick segments),
-    name-field framing, the bottom button row (LOAD SCHEME / SAVE SCHEME /
-    BUILD DISH / CLEAR GRID / DONE with icon+label frames). Existing law to
-    build on: OQ-PLNSCR item 5 (Ship->design screen CLOSED + PORTED tPLN2-5),
-    tSHIPYARD-3 right-click remove (msg 5 arm 0x4e485), tSHIPYARD-4c
-    (_wip_tSHIPYARD4c.md), t631-SHIPINPROG hull-class-at-order
-    (_wip_t631SHIPINPROG.md S4/S9). EVIDENCE-ROLE LAW applies: every cited
-    address gets a TRIGGER/PREDICATE/RESOLVER/PRESENTATION role; the paint
-    arms are PRESENTATION, the msg ids are TRIGGER. Largest row in the batch —
-    split it into sub-tasks (hull grid first, then rails, then stat bars) and
-    land each separately.
+    THE TASK: resolve the bottom button row from RE, NOT approximation. The
+    tSHIPYARD-1 F1 census says SHIPDESSCREEN has exactly 8 children and NONE
+    is a bottom button — so either (a) the census keyed the buttons under
+    another STATE/window (re-census windows.txt ln 862-1002 + neighbouring
+    records whose rects fall in the bottom band), or (b) the buttons are
+    painted by the state-8 paint code with code-drawn labels (then find each
+    button's TRIGGER msg id). EVIDENCE-ROLE LAW applies: every cited address
+    gets a TRIGGER/PREDICATE/RESOLVER/PRESENTATION role; a button with no
+    found TRIGGER is BLOCKED, not approximated. Screenshot button band is
+    guest y ~445-470 x ~10-480 (calibration 821 img px / 640 guest = 1.283;
+    scripts/t631SHIPBUILD2_diamonds.py carries the calibration harness).
+    Build on: _wip_t631SHIPBUILD2.md F1-F6 (frame, cell-centre law, rec0
+    diamond), tSHIPYARD-3 msg-5 arm 0x4e485 (TRIGGER), tSHIPYARD-4c (grid
+    sprite law; F8-D REFUTED/corrected), t631-SHIPINPROG S4/S9.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -323,16 +326,11 @@ NEXT t631-SHIPBUILD2 SHIPBUILDER SCREEN "still just mostly wrong" (notes
     inventory on the queue), not just the class byte. Cited chain: docs/re/
     _wip_t631SHIPINPROG.md S4/S9; docs/OPEN-QUESTIONS.md OQ-019
     t631-SHIPINPROG 2026-12-15 entry.
-(t631-SHIPBUILD2) SHIPBUILDER SCREEN "still just mostly wrong" (notes
-    Shipbuilder-1 + t631-shipbuilder-screen-rewrite-vs-original.png). Known
-    deltas from the comparison: hull-grid cell rendering (original draws the
-    hull silhouette as a connected shape with beveled cells; rewrite draws
-    flat dark tiles), left/right rail button styling, the stat bars
-    (original: yellow/green bars top-right with tick segments), name field
-    framing, and the bottom button row (original: LOAD SCHEME / SAVE SCHEME /
-    BUILD DISH / CLEAR GRID / DONE with icon+label frames). Break into RE
-    subtasks from SHIPYARD/ship-designer window records in windows.txt before
-    painting. Largest row in this batch — likely splits.
+(t631-SHIPBUILD2 residues, sub-A LANDED 2026-12-17) R1 the 3D drydock
+    viewport (top-centre box, live 3D hull render, dkship/COSMOSWnd pipeline,
+    not in any .tmp — own subtask, docs/re/_wip_t631SHIPBUILD2.md F6 R1); R2
+    icon-pad FACE dim/grey of unavailable categories (unverified, small).
+    R3 is the live NEXT ACTION above.
 (tGATEOWNER) (was NEXT 2026-12-14; DEFERRED behind the t631 user batch, not
     superseded) RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058:
     tFIXUPAUDIT proved the t315 gate-chain derivation broken (FLEETWND rec+0xab
@@ -466,6 +464,68 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPBUILD2-A 2026-12-17 (THE SHIP-DESIGN SCREEN NOW WEARS THE
+VENDOR'S FRAME AND EMPTY HULL CELLS DRAW THE DIAMOND — THE "STILL JUST MOSTLY
+WRONG" SCREEN'S TWO BIGGEST DELTAS, MEASURED AND PORTED. Ledger: NEW row
+OQ-SHIPBUILD2 opened and sub-A closed at measurement; evidence file docs/re/
+_wip_t631SHIPBUILD2.md F1-F6).
+MEASURED on the user's own screenshot (work/r1/evidence/t631-shipbuilder-
+screen-rewrite-vs-original.png, calibration 821 img px / 640 guest = 1.283
+fixed by the SHIPDESSCREEN manifest rect; scripts/t631SHIPBUILD2_diamonds.py):
+F1 the class-0 cell-centre law X=0x193+36*(L+c-row) Y=0xa6+18*(L+c+row)
+(tSHIPYARD-3 F6/F7) is CONFIRMED at pixel level on the ORIGINAL — the design
+readout says Chamachies "Small" with ZERO modules, so all five class-0 cells
+are EMPTY, and four diamonds measure at guest centres (404,165) (368,291)
+(153,399) plus the fifth (439,436) by exact fill-colour census, against
+predicted (403,166) (367,292) (151,400) (439,436) (43,454 — under the backdrop
+frame line); negative controls (class-1-valid cell (367,220), control point
+(300,250)) hold ZERO fill px — diamonds appear on VALID cells only, exactly
+the paint loop's mask gate. EVIDENCE-ROLE: paint arms 0x4e832..0x4e928
+PRESENTATION.
+F2 tSHIPYARD-4c F8-D ("empty cells PURE BLACK, draw nothing") IS REFUTED: its
+17x17 centre patch cannot touch a 74x37 diamond outline (bbox (-36,-18)..
+(37,18) — the patch sampled the interior only), and the t253 witness's R1/
+dosbox palette renders the sprite's palette indices at (33,56,57)/(49,77,82)/
+(57,93,99) where 20-23 outline px/cell DO exist. The empty cell is 8shipdes.
+shp REC 0 (leg D 0x4e903): decodes CLEAN at 74x37 consuming the span exactly
+(419 bytes walked), interior palette idx 242 = RGB(12,32,48) and edge idx 107
+= RGB(68,108,160) — EXACTLY the screenshot's colours (9201 fill px / 122 edge
+px in the design panel). The earlier "rec0 dims garbage, loader-synthesised
+header, UNPORTED" call (tPLN2-5 T10) was the k==0 dims words read as dims
+instead of the bbox quad's (R,B) half — the port's own bbox-diff ShapeLibrary
+law already decodes rec0 correctly (same correction class as tFLEETROW-1's
+49x15-vs-96x42).
+F3 THE SCREEN CHROME IS 8shipdes.tmp REC 0 (magic '1.10', N=1, dims 639x479 =
+640x480 content by the slot-N bbox law; loader.md:87 lists it among the loaded
+libs, datafiles.md:67 pool referrer 0x5a305; the 16battle.tmp tSYSSCR-1
+precedent): a full-screen frame — outer border rows 0..3/473..478 cols 0..3/
+636..638, panel divider rows 106..110, rail divider col 480, top-left status
+box, top-centre viewport box, 2x4 icon-pad grid; NO drydock scene (that is a
+separate live render, residue R1). 5/5 long frame lines match the user
+screenshot within +-2 img px (+-1.5 guest px). The port NEVER loaded it and
+drew the vector stand-in rect 7,114..476,472 instead.
+PORT: ui.cpp loads 8shipdes.tmp next to shipdesLib and blits rec 0 at (0,0)
+under all design-screen content (vector rect survives only as the
+lib-refused fallback); HullCellSprite::Empty blits shipdesLib rec 0 at the
+cell centre through the same bbox-anchor idiom as the other legs; shipdesign.
+h's EMPTY comment corrected (F8-D marked REFUTED). Pins test_shipdeschrome_
+t631shipbuild2a.cpp x3 (rec0 dims/bbox via the port decoder, palette identity
+of interior/edge indices against the screenshot colours, tmp chrome dims +
+source liveness of both blit sites); suite 1012/0; MUTATION-CAUGHT: backdrop
+record 0->1 kills the wiring pin.
+NAMED RESIDUES (F6, ledger OQ-SHIPBUILD2): R1 the top-centre 3D drydock
+viewport (live 3D hull render, dkship/COSMOSWnd pipeline, not in any .tmp —
+own subtask); R2 icon-pad face dim/grey of unavailable categories (unverified);
+R3 the bottom button row LOAD SCHEME/SAVE SCHEME/BUILD DISH/CLEAR GRID/DONE —
+NO windows.txt SHIPDESSCREEN child names them (tSHIPYARD-1 F1: exactly 8
+children, none a bottom button), NEXT ACTION resolves it from the state-8
+frame lib + paint code under the EVIDENCE-ROLE LAW, NOT by approximation.
 
 LANDED t631-PLANETCOUNT 2026-12-17 (SYSTEMS DO NOT ALL HAVE ONE PLANET — THE
 System-3 REPORT'S PREMISE IS FALSE AT BOTH LAYERS, MEASURED, PINS ADDED, NO
@@ -897,92 +957,3 @@ vendor capture of a ruins tile — the law rests on the byte predicate chain +
 the port-side pixel witness. Law doc docs/re/_wip_t631RUINART.md F1..F8;
 ledger OQ-PLNSCR updated (row stays OPEN on its prior named residues).
 task: t631-RUINART
-
-LANDED t631-GHOSTOUTLINE 2026-12-15 (A STRUCTURE UNDER CONSTRUCTION NOW
-SHOWS ITS GREYED OUTLINE ON THE PLANET GRID — the user's t631 Planet note #2
-("a greyed-out structure outline isn't always displayed when a project has
-been queued. (Might be related to project cancellation...)", scratchpad/
-t631-build-notes.txt:22) is CLOSED AT MEASUREMENT + PORTED. docs/re/
-_wip_t631GHOSTOUTLINE.md F1..F5. CAUSE: A MISSING ARM, NOT THE CANCEL PATH THE
-USER SUSPECTED. t631-SHIPINPROG-B2 ported the ORBITAL ring's build arm and its
-LANDED block claimed note #2 closed, but the vendor's SURFACE tile loop
-(FUN_0003b96c loop 1, 0x3bb85..0x3c1e2) has its OWN build arm the port never
-had, so a queued surface structure painted NOTHING for its whole construction
-window — before AND after a cancel, which is exactly why the cancel path looked
-guilty (the player only looks at the cell again after cancelling).
-THE VENDOR LAW, ROLES TAGGED (all addresses work/r331_disasm.txt):
-  PREDICATE 0x3bf34 `mov ax,WORD[ds:0x43508+0x52]; cmp eax,edx` — ONLY the
-    QUEUE CELL takes the arm (the port's pendingCell).
-  RESOLVER-feeding SELECTOR 0x3c8b0/0x3c8f6 reads the cell's BYTE1, the
-    ORDER-TIME occupancy byte (written 0x38b1b, tORBIT-CELL-B F6b), so a queued
-    build resolves its own shape record while it builds; 0x3c910 returns 0x27
-    for an unbuildable empty cell.
-  ARITHMETIC 0x3bf67 imul 0x22 + 0x3bf89 signed idiv: p = acc*34/cost, cost
-    from the 0x394d8 picker on THE CELL'S byte1 — 0x22 = 34 = THE SURFACE CELL
-    HEIGHT, NOT the orbital pitch 0x46 = 70 (the two loops differ ONLY here).
-  PRESENTATION 0x3bf9b..0x3bfba flat pen 242 / 150 when hovered, 0x76e30 table
-    + 0x5cf77 install; 0x3bff7 blit #1 = the GHOST (the item's own shape record
-    through the flat pen) at the cell's TOP VERTEX ([esp+0x260]/[esp+0x264], the
-    same anchor the placed-art blit 0x3c13e uses); 0x3c019 add 0x22 / 0x3c021
-    sub p patch the blit #2 descriptor COPY+8 (clip TOP) to y_top+0x22-p, and
-    0x3c09e pushes y-param y_top-clipTop, so the anchor CANCELS (dest_abs =
-    y_top + s*(L,T)) and only rows >= bottom-p survive: THE STRUCTURE FILLS
-    UPWARD FROM THE CELL FLOOR while the outline shows the rest. Same anchor
-    cancellation t631-SHIPINPROG proved for the orbital arm (S14/S15).
-THE "ISN'T ALWAYS" HALF IS LAWFUL, AND THE FLAG IS NOW MEASURED (this corrected
-an earlier draft of the note, which guessed Tractor Beam): the cell-less bit is
-VALUE 0x2 (0x38af5 clears +0x52; 0x38b05 `and al,0x2` / 0x38b0c `jne 0x38b1e`
-skips the 0x38b12 cell store), NOT flag POSITION 2. CENSUS of
-extracted/ascend00/planitem.txt through economy.cpp packFlags:101 — EXACTLY FIVE
-items carry value bit 0x2: 31 Alien Hospitality, 32 Interstellar Trucking,
-33 Endless Party, 34 Scientist Takeover (the four ability items, MPOP 0/UPOP 0/
-COST 1) and 37 Lush Growth Bomb. NO surface structure (records 0..21) carries
-it; items 17/24/25/28/29/30 carry value 4 = POSITION 2 and are NOT cell-less.
-So an ordinary Factory/Agriplot/Laboratory queue ALWAYS ghosts in the vendor
-and NEVER ghosted in the port — the defect, not the exception.
-NAMED SEAM CLOSED BY CENSUS, NOT ASSUMPTION: the arm also calls 0x61770 with
-the cell's 4-corner diamond (0x3bf5b). It does NOT clip the shape blits — all
-177 references to the polygon-clip globals 0x8468/0x846c/0x8470/0x8474/0x848c/
-0x8490/0x8b0c0/0x8b040/0x8b050 land ONLY in the 0x61770..0x647c0 polygon-fill
-family, ZERO inside the shape blitters 0x5cf96..0x5d5a0 (0x5cf96 reads only its
-param_1 descriptor's own rect clip, work/combat_decomp/5cf96.c:39-56), and blit
-#1 uses the AMBIENT descriptor 0x4850c UNPATCHED (no progress clip at all). So
-the port clips ONLY blit #2, to the progress half-plane, and leaves the ghost
-unclipped. The hover-grey table-21 install (0x3c03e/0x3c0e7) stays the named
-seam it already is on the orbital arm.
-THE CANCEL LEG IS CLEAN (the user's suspicion, exercised not argued):
-abandonCell cancels the queue when pendingCell == the abandoned cell (0x38a13
--> +0x52 := 0xffff, +0x54 := 0xff) and orderProject re-arms on re-queue
-(0x38b12), so both vendor and port go ghostless on cancel and back to a ghost
-on re-queue — pinned on the port (P4).
-PORT: rewrite/src/ui/planetview.{h,cpp} surfaceBuildProgressPx (the 0x3bf34
-gate + p = acc*34/cost truncated, clamped [0,34], cost via pendingCostFor ==
-the 0x394d8 byte1 picker) and surfaceBuildClip (top-only half-plane
-cellTop+34-p, the surface twin of orbitalBuildClip); ui.cpp's surface
-structure-art pass factored into paintStructureArt(cell, item) which runs
-ghost-then-clipped-real when the gate admits the cell, PLUS a queued-cell pass
-painting cellItemOccupied's record (the byte1 view) because ps.items is the
-ACTIVE set the income law 0x38ca4 requires. Automation (35) never enters the
-queued-cell pass: 0x38b16 je-skips its byte1 write, so automating an OCCUPIED
-cell keeps the ACTIVE structure's byte and the ACTIVE pass already carries the
-fill (the gate keys on the CELL, not the item).
-MEASURED: rewrite/tests/test_ghostoutline_t631.cpp x7 — P1 gate (p==0 fresh
-queue at its cell, -1 elsewhere/cell-less/bad star); P2 arithmetic + the 34-vs-
-70 discriminator (orbitalBuildProgressPx returns -1 for a surface cell); P3 the
-FLAG census pinned on the LOADED table (cell-less == {31,32,33,34,37}, no
-surface item carries bit 0x2) + Lush Growth Bomb orders with pendingCell -1 and
-ghosts nowhere, while a Factory on the same seed ghosts at its cell; P4
-cancel/re-queue; P5 clip law + the anchor-cancellation identity; P6 source
-liveness of the ui.cpp pass; P7 A DIFFERENTIAL PIXEL WITNESS (software
-renderer, planitem.shp record 0 Colony Base bbox -34,-9 H=43, anchor (300,200),
-p=17, fillTop 217): real-blit-only measures ZERO ink above fillTop (the clip
-cuts) and ghost+real measures ink > 0 there — that ink can only be the ghost,
-which is precisely the pixels the port used to omit; non-vacuity checked against
-the source record's own written-pixel mask. MUTATION-KILLED 2/2: `false &&` on
-the ghost blit kills the P6 liveness pin; swapping 34->70 in
-surfaceBuildProgressPx fails 4 tests. Suite 986/0.
-HONEST LIMITS: no live vendor capture this iteration (static disassembly +
-port-side pins only); the ghost's exact PEN COLOUR is the same unmeasured
-table-21/0xf2 question the orbital arm already carries; automating an EMPTY
-cell leaves byte1 0xff -> selector record 39, which the port's ACTIVE pass never
-paints (pre-existing named seam, untouched here).
