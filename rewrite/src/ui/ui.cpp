@@ -698,6 +698,37 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             lerr.c_str());
         }
     }
+    // t631-SHIPBUILD2-R1 DRYDOCK VIEWPORT (docs/re/_wip_t631SHIPBUILD2R1.md
+    // F2..F7): dkshipNN.shp is the ship-design screen's 3D-viewport art —
+    // 21 libs x 4 records x 315x223, record == HULL CLASS at a fixed camera
+    // angle. The vendor loads it per OWNER: the paint at 0x4ea81 reads cache
+    // slot WORD[0x6fd6e + 2*player-owner] (0x7458e = player owner index),
+    // the same roster-keyed slot law tSYS2-SHIPART measured for the smship
+    // WORD[0x6fd60+2*owner] family, and FUN_00023388 preloads the names per
+    // race row (sprintf DATA\DKSHIP%02d.SHP from byte[row+7] = species lib
+    // id). Load per OWNER like smshipLibs above; the player slot is all the
+    // design screen ever reads. kShipShapeFile is the no-roster fallback
+    // (same posture as smshipLibs).
+    ascend::formats::ShapeLibrary dkshipLibs[7];
+    {
+        const auto& roster = camp.speciesRoster();
+        const int nOwner = std::max(1, std::min(7, camp.ownerCount()));
+        for (int i = 0; i < nOwner; i++) {
+            const int specFile =
+                i < int(roster.size()) && roster[size_t(i)] >= 0 &&
+                        roster[size_t(i)] < ascend::ui::kDrydockLibCount
+                    ? roster[size_t(i)]
+                    : ascend::ui::kShipShapeFile[i];
+            char fname[32];
+            std::snprintf(fname, sizeof(fname), "dkship%02d.shp", specFile);
+            std::string lerr;
+            if (!dkshipLibs[i].load(
+                    dataRoot + "/" + ascend::ui::kDrydockLibDir + "/" + fname,
+                    &lerr))
+                std::printf("ui dkship lib refused %s: %s\n", fname,
+                            lerr.c_str());
+        }
+    }
     // t428: the three STRIP gauge libraries (planetstrip.h: each 21 x
     // 107x99, record == the compressed gauge level; the windows.txt
     // TYPE-29 rects are 108x100 so the record fills its panel). Refusal
@@ -7061,6 +7092,42 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             }
                             ++cell;
                         }
+                }
+                // t631-SHIPBUILD2-R1 THE DRYDOCK VIEWPORT (law block in
+                // shipdesign.h; docs/re/_wip_t631SHIPBUILD2R1.md F2..F7).
+                // PAINT ORDER MATCHES THE VENDOR: FUN_0004e6fc runs the grid
+                // loop (0x4e7cd..0x4e93b), then the name-strip leg (0x4e940,
+                // win+0xbb), THEN this leg at 0x4ea3f (predicate win+0xc1
+                // dirty, set by the window-open msg 1 arm 0x4df31 and by the
+                // HULL-button msg 0x32 arm 0x4de2e): clear rect {7,114,321,
+                // 336} and blit dkship{species} record == hull class at
+                // rect-corner + record bbox. TRIGGER: the port repaints the
+                // screen wholesale each frame, so the vendor's one-shot flag
+                // needs no port state. Record index = the hull-class byte
+                // [design+0xaa] — the SAME byte hullCycleNext writes; design
+                // = orbiter else the pending build queue (t631-SHIPINPROG
+                // S4/S9 binding: the vendor's design record exists from
+                // ORDER time, so the viewport shows the hull a building ship
+                // is born with). No design target -> no blit (the vendor
+                // debug-aborts on a null design at 0x4e717 — the honest
+                // degrade is the empty backdrop box).
+                if (dkshipLibs[ag::kPlayer].count() > 0) {
+                    int hcDk = designHullClass();
+                    if (hcDk < 0)
+                        hcDk = camp.pendingHullClassFor(designShipStar);
+                    if (hcDk >= 0) {
+                        // Clamp to the LIB's record count (record() is
+                        // unchecked; all 21 shipped libs hold exactly 4, so
+                        // this only bites a damaged file — the fleet-row
+                        // precedent ui.cpp ~5008).
+                        const int n = dkshipLibs[ag::kPlayer].count();
+                        const int rec = hcDk < n ? hcDk : n - 1;
+                        const auto& vr =
+                            dkshipLibs[ag::kPlayer].record(rec);
+                        blitShape(ren, dkshipLibs[ag::kPlayer], rec,
+                                  ascend::ui::kDrydockX0 + vr.left,
+                                  ascend::ui::kDrydockY0 + vr.top);
+                    }
                 }
             } else {
                 txt.draw(ren, interior.x0 + 8, interior.y0 + 8,

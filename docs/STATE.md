@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-17T13:30
+updated: 2026-12-17T19:10
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,42 +236,32 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPBUILD2-R1 THE 3D DRYDOCK VIEWPORT (notes Shipbuilder-1 last
-    remaining named residue: the top-centre box in the original screenshot
-    holds a live 3D render of the designed hull — gold hull + scaffolding +
-    the ship-name line above it; the rewrite draws an EMPTY box there).
-    ORDERING: R3 (bottom button row) CLOSED AS REFUTED 2026-12-17 (LANDED
-    block above + docs/REFUTED-ROUTES.md R-SHIPBUILD-R3 — the original has NO
-    bottom button row: zero text px in the band, no windows.txt record, zero
-    label strings; do NOT implement it). R1 is NEXT because it is the largest
-    visible delta left on the screen the user called "mostly wrong" (the
-    viewport box is the screen's centre) and is RE-resolvable offline: the
-    dkshipNN libs exist (ships.md:108 shipicon + 21 smshipNN + dkship shps;
-    dkship20 rec3 renders a coherent ship-like assembly, shp.md:737; dkship
-    dims 314x222 _wip_t434.md:126; N=4-record libs _wip_t434b.md:83; the
-    dkship walk desync is a KNOWN open codec item shp.md:581/625). R2
-    (icon-pad face dim/grey) is small — fold into R1's iteration if context
-    allows. Then t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid).
-    t631-ADVSPD / t631-RSSCROLL stay blocked on a vendor capture or a user
-    ruling; t631-SHIPLISTALIGN stays blocked-on-capture.
-    THE TASK: (a) resolve the dkship codec desync (shp.md:581 — dkship00 rec1
-    walk desyncs mid-record; dkship-style variant per shp.md:625) so the
-    31 hull libs decode; (b) find the TRIGGER->PREDICATE->PRESENTATION chain
-    that blits the drydock view in state 8 (start: paint 0x4e6f8 tail, the
-    COSMOSWnd class 'COSMOSWnd'@0x8478b t423c2, dkshipNN string 0x83740);
-    EVIDENCE-ROLE LAW applies — a renderer with no found TRIGGER is BLOCKED,
-    not approximated; (c) the viewport box geometry IS known from
-    8shipdes.tmp rec0 (the top-centre viewport box, sub-A F3) and the user
-    screenshot (guest x ~230-480 y ~110-340 band, calibration 1.283 via
-    scripts/t631SHIPBUILD2_diamonds.py).
-    WITNESS RIDE-ALONG: when the viewport lands (or in the same session if it
-    blocks), screenshot the CURRENT build's design screen and re-run
-    scripts/t631SHIPBUILD2R3_bandbmp.py to confirm the bottom band is now
-    backdrop-only (the R3b vector-rect strip is already removed in code,
-    _wip_t631SHIPBUILD2R3.md F6 — the witness just confirms it on screen).
-    Build on: _wip_t631SHIPBUILD2.md F1-F6, _wip_t631SHIPBUILD2R3.md F1-F7,
-    tSHIPYARD-3 msg-5 arm 0x4e485 (TRIGGER), tSHIPYARD-4c (grid sprite law),
-    t631-SHIPINPROG S4/S9.
+NEXT t631-SHIPBUILD2-R1W ON-SCREEN WITNESS OF THE DRYDOCK VIEWPORT (the only
+    residue R1 t631-SHIPBUILD2-R1 left: the port is unit-pinned (data law,
+    selector, geometry — test_drydock_t631shipbuild2r1.cpp x4, suite 1015/0)
+    but NOT pixel-witnessed on screen. ORDERING: it is next because it is the
+    completion half of the largest visible delta on the screen the user
+    called "mostly wrong", it needs no new RE (the law is banked in
+    docs/re/_wip_t631SHIPBUILD2R1.md F1..F9), and if it passes clean the
+    R1 residue closes and R2 (icon-pad FACE dim/grey, small) opens next.
+    THE TASK: (a) Xvfb ride-along of the CURRENT build (scripts/t631RSART_shot.sh
+    is the shot-script idiom; the design screen opens via tile-click with Ship
+    pending, ui.cpp openShipDesign call sites ~2325/~2502, or rail SHIPYARD ->
+    arm cell -> pick — read the call sites before scripting the clicks):
+    screenshot the design screen, crop the viewport rect 7,114..321,336, and
+    MEASURE it is non-empty and matches dkship{player-species} record
+    == hull class (decode the record with the port's ShapeLibrary and diff
+    pixels in the rect; scripts/t631SHIPBUILD2R3_bandbmp.py has the
+    screenshot-crop-compare idiom vs
+    work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-original.png);
+    (b) re-run scripts/t631SHIPBUILD2R3_bandbmp.py on the same screenshot to
+    confirm the bottom band is backdrop-only (R3b closure witness);
+    (c) if pixels mismatch, the selector or the blit anchor is wrong — the
+    law block in rewrite/src/ui/shipdesign.h + _wip F7 gives both.
+    WITNESS PASS => close the R1 residue in OQ-SHIPBUILD2 (the row itself
+    stays OPEN for R2). THEN: R2 icon-pad FACE dim/grey; then
+    t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid). t631-ADVSPD /
+    t631-RSSCROLL / t631-SHIPLISTALIGN stay blocked-on-capture/user.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -485,6 +475,54 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPBUILD2-R1 2026-12-17 (THE SHIP-DESIGN DRYDOCK VIEWPORT IS NOT
+A 3D RENDER — IT IS ONE 1:1 BLIT OF A PRE-RENDERED dkshipNN RECORD, AND THE
+PORT NOW PAINTS IT. Ledger: OQ-SHIPBUILD2 R1 residue PORTED (on-screen
+witness pending -> NEXT). Evidence docs/re/_wip_t631SHIPBUILD2R1.md F1..F9.
+F1 THE dkship CODEC DESYNC (shp.md:581) IS VOID: all 21 dkshipNN.shp libs x
+4 records walk clean under the existing S16 V/A law AND under the port's own
+ShapeLibrary::parse+decode (scripts/t631SHIPBUILD2R1_dkship.py; dims 315x223
+bbox-diff). The libs were ALREADY in the repo at extracted/ascend02/data/
+(git-tracked since seed). F2 THE RECORDS ARE PRE-RENDERED DRYDOCK VIEWS: four
+camera angles of the race hull on scaffolding, rendered offline by the vendor
+and blitted — NOT a live 3D pipeline (vision-verified renders
+/tmp/dkship00_rec0..3.png; the COSMOSWnd lead in the old NEXT row was a red
+herring for this surface). F3 THE BOX IS THE RECORD: backdrop viewport box
+7,114..0x141,0x150 (8shipdes.tmp rec0, sub-A F3) == record dims 315x223
+inclusive — the record exactly fills the box, nothing clipped.
+EVIDENCE-ROLE CHAIN (EVIDENCE-ROLE LAW applied): TRIGGER msg 1 (window open,
+handler 0x4dd50 arm 0x4df31) and msg 0x32 (HULL button, arm 0x4de2e) both set
+[win+0xc1]=-1; PREDICATE 0x4ea3f cmp [win+0xc1],0/je 0x4eae3; PRESENTATION
+0x4ea4c..0x4ead9: clear rect {7,0x72,0x141,0x150} (FUN_0005e940), cache
+0x9f10c slot WORD[0x6fd6e+2*owner] (roster-keyed slot law, tSYS2-SHIPART
+family), SELECTOR BYTE[design+0xaa] = THE HULL CLASS (0x4eabd/0x4eac5:
+mov eax,[design+0xa7]; sar 0x18 — 0xa7+3==0xaa, the very byte hullCycleNext
+writes), blit FUN_0005caac dest = rect corner + record bbox, 1:1. The loader
+FUN_00023388 sprintfs DATA\DKSHIP%02d.SHP from species row byte +7. F5 the
+cycle gates are RESTREE ROWS 19/31 owner-mask bytes (0x74d1c/0x750a0 ==
+row base 0x7478b + 75*19/75*31) — EXACTLY the port's hullCycleNext gates; the
+earlier "races 3..6 mask" reading is VOID. PORT: ui.cpp loads dkshipLibs[7]
+per owner (roster -> dkship%02d.shp, kShipShapeFile fallback) and the
+kScreenShipDesign paint leg blits record min(hullClass,count-1) at
+(7+rec.left,114+rec.top) AFTER the grid loop (vendor z-order: grid 0x4e7cd,
+name strip 0x4e940, viewport 0x4ea3f); design = orbiter else pending build
+queue (t631-SHIPINPROG S4/S9); no design -> no blit (vendor debug-aborts on
+null design 0x4e717). TRIGGER NOTE: the port repaints wholesale per frame so
+the one-shot dirty flag needs no port state. Pins
+tests/test_drydock_t631shipbuild2r1.cpp x4 (container law 21x4x315x223
+decode-clean, rect constants, selector clamp, record dims); suite 1015/0;
+main binary builds. RESIDUES: (a) ON-SCREEN ride-along witness pending (NEXT);
+(b) 0x497a8 extra gate word_hi(DAT_0006840+cand*2+2)>=design[+0x15e] NOT in
+hullCycleNext — semantics unverified, NOT ported (strict-close; no witnessed
+player-visible effect); (c) per-view NAME string (0x78484+view*0x14) lives in
+a data-segment table absent from the restored image — named seam, needs a
+live capture; (d) R2 icon-pad FACE dim/grey untouched.
 
 LANDED t631-SHIPBUILD2-R3 2026-12-17 (THE SHIP-DESIGN SCREEN'S "MISSING
 BOTTOM BUTTON ROW" IS A PHANTOM — THE ORIGINAL HAS NO SUCH ROW, AND THE STRIP
@@ -926,60 +964,3 @@ carries R1 (art-x law unmeasured, painter identified), R1b (the +0x14bb0
 harness pitfall) and R2 (pitch vs band, with the band's paint site now cited).
 Scripts added: t631SHIPLISTALIGN_a2_conv.py, _a3_livecb.py, _a3b_widget.py,
 _a3c_scan.py, _a3d_widgets.py, _b2_delta.py, _b3_livepaint.py, _b4_widgets.py.
-
-LANDED t631-SHIPLISTALIGN 2026-12-16 (THE ORBITAL BUILD-LIST SHIP-ROW DEFECT
-IS MEASURED AND NARROWED TO ONE VENDOR ADDRESS — no code shipped, honest
-negative). The user's report (t631 note, witness work/r1/evidence/
-t631-ship-project-selection-rewrite-vs-original.png) is REAL and now
-QUANTIFIED in guest px from each panel's own left edge (calibration: the
-vendor half's PLANLIST tan frame line spans img x155..667 == windows.txt rect
-120,120..520,420, so 1.2800 img px per guest px; scripts/
-t631SHIPLISTALIGN_measure2/10/11/12.py): Shipyard art 12.5..79.7 label 96.9;
-Ship art -0.8..25.8 label 56.2; Orbital Shield 14.8..75.0 label 94.5;
-Orbital Missile Base 11.7..78.9 label 95.3. THE PORT MATCHES THE VENDOR ON
-THE THREE STRUCTURE ROWS within ~2 px and on the Ship row's art WIDTH
-(26.8 vs 26.6 — so the item-23 0.5 scale is right), and differs ONLY in the
-Ship row's POSITION: art 35 px too far right, label 30 px too far right. The
-vendor's LABEL COLUMN IS NOT A CONSTANT (96.9/94.5/95.3 vs 56.2) while the
-port puts every label at one x (ui.cpp nameX = lr.x0+12+width+14) — so the
-fix is not a constant shift, it needs the vendor's own row arithmetic.
-THE OBVIOUS LAW IS REFUTED (F4): the PLBUILD strip painter 0x3cf00..0x3d22b
-is the "Ship / N days until completion" panel, NOT the 4-row list; its only
-per-item branch is item 23's lib/rec swap (0x3c88e..0x3c8a6 -> WORD
-[2*owner+0x6fd60], recIdx 0) plus scale 0x8000 vs 0x10000 (0x3d08c cmp bl,0x17
-/ 0x3d091), and its label x arrives as TWO INDEPENDENT WORDs off the row
-record (0x3d0fc/0x3d107 -> push -> blit 0x3d11b), i.e. no per-item label
-column exists there to copy. Feeding the shape-record bboxes through
-blitShapeScaleF's anchor law (dest.x = anchor + round(scale*rec.left),
-ui_internal.h:66 / vendortext.cpp:226; planitem rec L=-34 W=68, smship19 rec0
-L=-27 W=60) reproduces the PORT's measured numbers almost exactly (32.5..62.5
-vs measured 34.5..61.3) and STILL disagrees with the vendor — which is how the
-strip painter was ruled out rather than assumed.
-THE VENDOR'S LIST PAINTER IS NOW NARROWED TO ONE ADDRESS (F6): FUN_00033458
-(0x33456 mov eax,eax; 0x33458 mov [eax+0x8fa],edx; ret) is the SOLE writer of
-widget+0x8fa, the per-row callback the generic TYPE-10 list painter 0x32950
-invokes per row at 0x32a9c with EAX=esp (the tFLEETROW-BITE law). Of its 20
-call sites (scripts/t631SHIPLISTALIGN_rowcb.py) THE PLANLIST'S OWN IS 0x3b743,
-inside fn 0x3aa0a — the msg-51 fill handler already documented at planets-ui.md
-S15, recognised by skip-item-5 (0x3b76a/0x3b76e) and the checker call 0x3830c
-(0x3b786). The install block also sets 0x3b731 `mov word [eax+0x8c9],0x4b` =
-ROW PITCH 75 (4x75 = 300 = the panel height exactly; the port uses
-kProjectRowPitch 72, planetview.h:192, and the witness's teal band measures
-71.9 guest px — pitch-vs-band unresolved, R2, and deliberately NOT changed
-before the painter law settles both together).
-HONEST NEGATIVE (R1, why no row closes): a linear sweep of 0x25d4c opens with
-a struct-validation prologue (cmp [esp+0x1a0],0x1d72 + the 0x2a428 reporter)
-then table loads via 0x20b44 at strides 0x60/0x7b/0x162/0x1ee, and across
-0x25d52..0x26400 there is NO call to a shape blitter (0x5caac/0x5cf96/0x5d5a1)
-nor to the text fn 0x2fb38 — so either 0x25d4c is a data-refresh callback and
-the painting is the widget CLASS default behind descriptor 0x5c70 (a PACKED
-descriptor, not a vtable: 0x5c70+0x8fa reads 0x70100700), or the painter is
-reached through a dispatch not yet decoded. The art/label x law is therefore
-UNMEASURED and no constant was invented to force the pixels (D46). Next
-iteration: dump the live PLANLIST widget's +0x8fa from a save, or walk 0x25d4c
-from its real entry under the loop's EAX=esp row-rect convention.
-Also banked: the witness is STALE-FREE for this defect — HEAD's Ship arm is
-byte-identical to the build at the witness timestamp (git rev-list -1 --before
-2026-12-14T01:20 = 74661274), so the measured deltas describe CURRENT code.
-Docs: docs/re/_wip_t631SHIPLISTALIGN.md F1..F9; ledger row OQ-SHIPLISTALIGN
-opened with R1/R2 named. No rewrite/src change, no CHANGELOG line. Gate green.

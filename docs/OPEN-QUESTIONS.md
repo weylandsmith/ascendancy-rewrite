@@ -4661,7 +4661,7 @@ no-dominant-count check; dots==planets + distinct in-panel positions for every
 star/planet seeding law (mapgen.md OQ-012(b), shells OQ-025) was already
 measured and implemented; no cosmos-consumer RE was spent.
 
-## OQ-SHIPBUILD2 — ship design screen fidelity (t631 Shipbuilder-1, "still just mostly wrong") — OPEN (sub-A backdrop + empty-cell diamond CLOSED AT MEASUREMENT + PORTED t631-SHIPBUILD2-A 2026-12-17)
+## OQ-SHIPBUILD2 — ship design screen fidelity (t631 Shipbuilder-1, "still just mostly wrong") — OPEN (sub-A backdrop + empty-cell diamond CLOSED AT MEASUREMENT + PORTED t631-SHIPBUILD2-A 2026-12-17; R1 drydock viewport PORTED at measurement t631-SHIPBUILD2-R1 2026-12-17, on-screen witness pending)
 
 USER DEFECT (scratchpad/t631-build-notes.txt Shipbuilder-1 + comparison
 screenshot work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-original.png):
@@ -4701,8 +4701,16 @@ Pins test_shipdeschrome_t631shipbuild2a.cpp x3 (rec0 dims/bbox, palette-identity
 of interior/edge indices vs the screenshot colours, tmp chrome dims + port
 wiring); suite 1012/0; MUTATION-CAUGHT (backdrop record 0->1 kills the wiring
 pin). OPEN RESIDUES (named, _wip F6): R1 the top-centre 3D drydock viewport
-(live 3D hull render, dkship/COSMOSWnd pipeline, not in any .tmp — needs its
-own subtask); R2 icon-pad FACE art (backdrop draws the frame; faces are the
+— PORTED 2026-12-17 t631-SHIPBUILD2-R1, NOT live 3D: dkshipNN.shp (21 libs x
+4 records x 315x223, already in extracted/ascend02/data) are PRE-RENDERED
+drydock views and the vendor paints the box as ONE 1:1 blit — TRIGGER msg 1
+(0x4df31) / msg 0x32 HULL (0x4de2e) set win+0xc1, PREDICATE 0x4ea3f,
+PRESENTATION 0x4ea4c..0x4ead9 clear rect {7,114,321,336} + cache 0x9f10c slot
+WORD[0x6fd6e+2*owner] + selector BYTE[design+0xaa] = hull class
+(docs/re/_wip_t631SHIPBUILD2R1.md F1..F9; codec-desync claim shp.md:581 VOID —
+84/84 records walk clean). Pins test_drydock_t631shipbuild2r1.cpp x4, suite
+1015/0. RESIDUE WITHIN R1: on-screen ride-along witness pending (unit-pinned
+only); R2 icon-pad FACE art (backdrop draws the frame; faces are the
 already-ported shipdesLib rec 1..7 tiles; vendor dim/grey of unavailable
 categories unverified); R3 the bottom button row — CLOSED AS REFUTED AT
 MEASUREMENT 2026-12-17 t631-SHIPBUILD2-R3 (docs/re/_wip_t631SHIPBUILD2R3.md):

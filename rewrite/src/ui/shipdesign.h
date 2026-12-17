@@ -199,6 +199,40 @@ inline constexpr int kGizListRowsVisible = 6;
 // cap = u16 at 0x6842 + 2*hull = {5,10,15,25} for hull 0..3.
 inline constexpr int kHullClassCount = 4;
 inline constexpr int kHullCapTable[kHullClassCount] = {5, 10, 15, 25};
+
+// THE DRYDOCK VIEWPORT (t631-SHIPBUILD2-R1, docs/re/_wip_t631SHIPBUILD2R1.md
+// F2..F7). The state-8 paint FUN_0004e6fc paints the DESIGN SCREEN's 3D-view
+// box as ONE 1:1 SHAPE BLIT, not a live render:
+//   TRIGGER  msg 1 (window open, handler 0x4dd50 arm 0x4df31) and msg 0x32
+//            (the HULL button, arm 0x4de2e) both set [win+0xc1] = -1;
+//   PREDICATE 0x4ea3f `cmp dword [win+0xc1],0 / je 0x4eae3` (skip the leg);
+//   PRESENTATION 0x4ea4c..0x4ead9: clear rect {7,0x72,0x141,0x150}
+//            (FUN_0005e940), fetch cache 0x9f10c slot WORD[0x6fd6e +
+//            2*player-owner] (0x4ea81..0x4ea98 — the roster-keyed slot law,
+//            the same shape as the smship WORD[0x6fd60+2*owner] family),
+//            selector = BYTE[design+0xaa] = THE HULL CLASS (0x4eabd/0x4eac5
+//            `mov eax,[design+0xa7]; sar eax,0x18` — 0xa7+3 == 0xaa, the very
+//            byte hullCycleNext writes), blit FUN_0005caac with the SAME rect
+//            struct as the clip, then [win+0xc1]=0 (one-shot).
+// The art: DATA\DKSHIP%02d.SHP (string 0x83740, preloaded per race row by
+// FUN_00023388 from byte[row+7] = the species lib id). 21 libs x EXACTLY 4
+// records x 315x223 (bbox-diff quad 0,0,314,222), one HULL CLASS per record
+// at a different camera angle (measured: all 21 libs decode clean under the
+// port's own ShapeLibrary law, scripts/t631SHIPBUILD2R1_dkship.py 84/84
+// records).
+// The rect is 315x223 INCLUSIVE (7..0x141, 0x72..0x150) against the record's
+// bbox-diff dims 315x223 — the record exactly fills the viewport, nothing
+// clipped (5caac.c clips against the rect inclusively; 321-7+1 == 315).
+inline constexpr int kDrydockX0 = 7;     // 0x7
+inline constexpr int kDrydockY0 = 0x72;  // 114
+inline constexpr int kDrydockX1 = 0x141; // 321
+inline constexpr int kDrydockY1 = 0x150; // 336
+// The record index IS the hull class (0..3); a lib holds exactly 4.
+inline constexpr int kDrydockRecords = 4;
+inline constexpr int kDrydockLibCount = 21;  // one lib per species (00..20)
+// The dkship libs live in the ascend02 data dir (extracted/ascend02/data/,
+// git-tracked since the seed commit — the same dir lgrace/intro art uses).
+inline constexpr const char* kDrydockLibDir = "extracted/ascend02/data";
 // restree rows gating the gated classes (0 Small / 1 Medium: ungated).
 inline constexpr int kHullGateRowLarge = 19;      // 'Advanced^Exploration'
 inline constexpr int kHullGateRowEnormous = 31;   // 'Large^Scale^Construction'

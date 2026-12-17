@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-17
+- The ship design screen now shows your hull in the drydock: the top-centre
+  viewport paints the original's pre-rendered drydock art for the hull class
+  you are designing (and for a ship under construction), instead of an empty
+  box.
 - The ship design screen now wears the original's full-screen frame and the
   empty hull slots show the original's diamond outlines. Before this the
   screen floated on a plain rectangle and empty cells were black, one of the

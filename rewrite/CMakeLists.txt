@@ -130,6 +130,7 @@ add_executable(run_tests
   tests/test_create_colony_t631.cpp
   tests/test_pendinghull_t631shipinprog.cpp
   tests/test_buildpaint_t631shipinprog.cpp
+  tests/test_drydock_t631shipbuild2r1.cpp
   tests/test_ghostoutline_t631.cpp
   tests/test_ruinart_t631.cpp
   tests/test_popuptext_t631popuptext.cpp

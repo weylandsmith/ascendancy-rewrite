@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-17 (t631-SHIPBUILD2-A): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -172,6 +173,64 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPLISTALIGN 2026-12-16 (THE ORBITAL BUILD-LIST SHIP-ROW DEFECT
+IS MEASURED AND NARROWED TO ONE VENDOR ADDRESS — no code shipped, honest
+negative). The user's report (t631 note, witness work/r1/evidence/
+t631-ship-project-selection-rewrite-vs-original.png) is REAL and now
+QUANTIFIED in guest px from each panel's own left edge (calibration: the
+vendor half's PLANLIST tan frame line spans img x155..667 == windows.txt rect
+120,120..520,420, so 1.2800 img px per guest px; scripts/
+t631SHIPLISTALIGN_measure2/10/11/12.py): Shipyard art 12.5..79.7 label 96.9;
+Ship art -0.8..25.8 label 56.2; Orbital Shield 14.8..75.0 label 94.5;
+Orbital Missile Base 11.7..78.9 label 95.3. THE PORT MATCHES THE VENDOR ON
+THE THREE STRUCTURE ROWS within ~2 px and on the Ship row's art WIDTH
+(26.8 vs 26.6 — so the item-23 0.5 scale is right), and differs ONLY in the
+Ship row's POSITION: art 35 px too far right, label 30 px too far right. The
+vendor's LABEL COLUMN IS NOT A CONSTANT (96.9/94.5/95.3 vs 56.2) while the
+port puts every label at one x (ui.cpp nameX = lr.x0+12+width+14) — so the
+fix is not a constant shift, it needs the vendor's own row arithmetic.
+THE OBVIOUS LAW IS REFUTED (F4): the PLBUILD strip painter 0x3cf00..0x3d22b
+is the "Ship / N days until completion" panel, NOT the 4-row list; its only
+per-item branch is item 23's lib/rec swap (0x3c88e..0x3c8a6 -> WORD
+[2*owner+0x6fd60], recIdx 0) plus scale 0x8000 vs 0x10000 (0x3d08c cmp bl,0x17
+/ 0x3d091), and its label x arrives as TWO INDEPENDENT WORDs off the row
+record (0x3d0fc/0x3d107 -> push -> blit 0x3d11b), i.e. no per-item label
+column exists there to copy. Feeding the shape-record bboxes through
+blitShapeScaleF's anchor law (dest.x = anchor + round(scale*rec.left),
+ui_internal.h:66 / vendortext.cpp:226; planitem rec L=-34 W=68, smship19 rec0
+L=-27 W=60) reproduces the PORT's measured numbers almost exactly (32.5..62.5
+vs measured 34.5..61.3) and STILL disagrees with the vendor — which is how the
+strip painter was ruled out rather than assumed.
+THE VENDOR'S LIST PAINTER IS NOW NARROWED TO ONE ADDRESS (F6): FUN_00033458
+(0x33456 mov eax,eax; 0x33458 mov [eax+0x8fa],edx; ret) is the SOLE writer of
+widget+0x8fa, the per-row callback the generic TYPE-10 list painter 0x32950
+invokes per row at 0x32a9c with EAX=esp (the tFLEETROW-BITE law). Of its 20
+call sites (scripts/t631SHIPLISTALIGN_rowcb.py) THE PLANLIST'S OWN IS 0x3b743,
+inside fn 0x3aa0a — the msg-51 fill handler already documented at planets-ui.md
+S15, recognised by skip-item-5 (0x3b76a/0x3b76e) and the checker call 0x3830c
+(0x3b786). The install block also sets 0x3b731 `mov word [eax+0x8c9],0x4b` =
+ROW PITCH 75 (4x75 = 300 = the panel height exactly; the port uses
+kProjectRowPitch 72, planetview.h:192, and the witness's teal band measures
+71.9 guest px — pitch-vs-band unresolved, R2, and deliberately NOT changed
+before the painter law settles both together).
+HONEST NEGATIVE (R1, why no row closes): a linear sweep of 0x25d4c opens with
+a struct-validation prologue (cmp [esp+0x1a0],0x1d72 + the 0x2a428 reporter)
+then table loads via 0x20b44 at strides 0x60/0x7b/0x162/0x1ee, and across
+0x25d52..0x26400 there is NO call to a shape blitter (0x5caac/0x5cf96/0x5d5a1)
+nor to the text fn 0x2fb38 — so either 0x25d4c is a data-refresh callback and
+the painting is the widget CLASS default behind descriptor 0x5c70 (a PACKED
+descriptor, not a vtable: 0x5c70+0x8fa reads 0x70100700), or the painter is
+reached through a dispatch not yet decoded. The art/label x law is therefore
+UNMEASURED and no constant was invented to force the pixels (D46). Next
+iteration: dump the live PLANLIST widget's +0x8fa from a save, or walk 0x25d4c
+from its real entry under the loop's EAX=esp row-rect convention.
+Also banked: the witness is STALE-FREE for this defect — HEAD's Ship arm is
+byte-identical to the build at the witness timestamp (git rev-list -1 --before
+2026-12-14T01:20 = 74661274), so the measured deltas describe CURRENT code.
+Docs: docs/re/_wip_t631SHIPLISTALIGN.md F1..F9; ledger row OQ-SHIPLISTALIGN
+opened with R1/R2 named. No rewrite/src change, no CHANGELOG line. Gate green.
 
 LANDED t631-RUINART 2026-12-16 (XENO-ARCHAEOLOGICAL RUINS NOW DRAW THEIR ART
 ON THE PLANET SURFACE — the surface structure pass became ONE ascending
