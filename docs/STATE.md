@@ -236,32 +236,39 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SYSARTFLICKER SYSTEM-VIEW PLANET ART INTERMITTENTLY STOPS DRAWING
-    (user playtest note System-1, scratchpad/t631-build-notes.txt): the planet
-    art is present at game start, vanishes mid-game, and returns later.
-    ORDERING: t631-RSHOVER LANDED 2026-12-16 (LANDED block below) CLOSED the
-    research right-pane pair — ledger OQ-RESPANE — with NO port change, so the
-    next actionable t631 user row is this one. It outranks t631-SYSZOOM and
-    t631-PLANETCOUNT because it is a DEFECT (art that disappears) rather than a
-    fidelity gap, and because the system-view draw gate family is already
-    mapped: the frame painter is fn 0x1d85d (display list A nebulae 0x1d893
-    BEFORE the star pass 0x1e698) and the object pass gates on the viewer mask
-    rec+0x20 & ds:0x6774 (0x2914e; reads 0x00 in 56.sav, writer 0x247f7) —
-    docs/re/_wip_tSYS2SUN.md F1-F6, _wip_tSYS2BG2.md F8. A visibility/fog gate
-    is the prime suspect (OQ-026 closed fogged lane/star gating with a pin, so
-    the port has a comparable mask to diff against). DO NOT re-derive the camera
-    law (that is t631-SYSZOOM) and do NOT touch mapgen planet counts
-    (t631-PLANETCOUNT). FIRST PROBE: enumerate every branch in the object pass
-    that can SKIP a kind-1/kind-3 draw, rank them by which game state flips
-    them, and reproduce the flicker on the port in a fresh game BEFORE porting
-    anything — the symptom is INTERMITTENT, so a static-only close is not
-    enough; if no port-side reproduction is reachable, name the seam and put it
-    on the ruling page rather than guessing a gate.
-    AFTER THIS the t631 batch order is: t631-SYSZOOM, t631-PLANETCOUNT,
-    t631-SHIPBUILD2 (largest row, likely splits), then t631-SHIPINPROG-A2
-    (OQ-019-owned). t631-ADVSPD and t631-RSSCROLL stay blocked on a vendor
-    capture or a user ruling; t631-SHIPLISTALIGN stays blocked-on-capture
-    (LANDED t631-SHIPLISTALIGN-C).
+NEXT t631-SYSZOOM SYSTEM-VIEW ZOOM LAW = DEPTH, NOT A SCREEN-SPACE SCALE
+    (the live half of user playtest note System-1, scratchpad/
+    t631-build-notes.txt:35; the t631-SYSARTFLICKER iteration LANDED
+    2026-12-16 reproduced the symptom on the port and proved the zoom clamp
+    alone cannot fix it — its LANDED block and
+    docs/re/_wip_tSYSARTFLICKER.md F5/F6 are the handoff).
+    ORDERING: this is now the live half of a defect the USER reported (System-1
+    art loss at deep zoom is only half-cured: zoom-IN still empties the field
+    at zs 6.59, INSIDE the vendor's measured band — _wip F6 census on the
+    fixed build), and every measurement it needs is ALREADY CITED in _wip F5:
+    the vendor's plane screen-row is zoom-INVARIANT (sy = 321.86 at every zoom
+    because zoom enters the DEPTH term czm = 1.0395284*zoom, plane height
+    itself scales y = 0.125*zoom at ds:0x83206), horizontal spread scales as
+    1/czm, and sprite scale = 16384*[win+0x4f1a]/depth (0x1c5a3, ceiling
+    131072.0 = 2.0 at 0x1c755, value 16.16 measured at 0x1c77d). The port's
+    field law y = H + zs*B/(DC+Y) with H = -4.50 FIXED scales every row's
+    offset from a row ABOVE the window top (zs 1.111 -> far rim 489.6 > window
+    bottom 472), which is the defect. DO the affine re-gauge of
+    fieldProject/sysFieldSpriteScale (rewrite/src/ui/sysview.cpp/.h) so the
+    plane row is zoom-invariant and zoom spreads horizontally + scales sprites
+    via depth; the cited constants need NO new measurement. SECOND HALF,
+    gate it on the first: the vendor's window-init re-derive of the zoom scalar
+    at 0x1d37e (fn near 0x1d268, from a vector length) — TRIGGER: UNKNOWN per
+    D46, treat as BLOCKED, do not port its semantics without a trigger chain.
+    VERIFY with scripts/tSYSARTFLICKER_repro.sh (census script inline): after
+    the re-gauge, s2/s3 (18/43 zoom-in pumps) must keep stalk/sun px > 0, and
+    the clamp pins syszoom_*_tsysartflicker must stay green (clamp stays in —
+    it is the measured vendor law and bounds the runaway).
+    AFTER THIS the t631 batch order is: t631-PLANETCOUNT, t631-SHIPBUILD2
+    (largest row, likely splits), then t631-SHIPINPROG-A2 (OQ-019-owned).
+    t631-ADVSPD and t631-RSSCROLL stay blocked on a vendor capture or a user
+    ruling; t631-SHIPLISTALIGN stays blocked-on-capture (LANDED
+    t631-SHIPLISTALIGN-C).
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -461,6 +468,53 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SYSARTFLICKER 2026-12-16 (SYSTEM-VIEW PLANET ART THAT "STOPS
+DRAWING" IS THE CAMERA LEAVING THE CLIP RECT — REPRODUCED ON THE PORT, THE
+VENDOR'S ZOOM BAND PORTED, THE RESIDUAL NAMED FOR t631-SYSZOOM. Ledger row
+OQ-SYSARTFLICKER opened, kept OPEN; docs/re/_wip_tSYSARTFLICKER.md F1-F6).
+USER SYMPTOM REPRODUCED (scripts/tSYSARTFLICKER_repro.sh, fresh --ui --seed 5,
+hold-zoom the console buttons, field-interior colour census): stalk px 135 ->
+0 over 18 zoom-in pumps and sun px 100 -> 0; 12 zoom-OUT pumps also empties it
+(stalk 37); RECENTER restores it byte-identically (135/100, app log focal 722
+both frames) — i.e. the art is PROJECTED OUTSIDE the BatModeWnd clip rect
+(ui.cpp:5803), never un-drawn: camera state, not data state. Every static
+skip-branch enumerated and REFUTED as the cause (systemOrbits has no gate;
+sysFieldSpriteScale = clamp(0.25*zs, .., 2.0) can never be <=0 so
+blitShapeScaleF never refuses; the blit cache re-verifies its renderer at
+vendortext.cpp blitCacheGet + releaseBlitCache at all 4 SDL_DestroyRenderer
+sites) — the assignment's fog/mask-gate hypothesis is DEAD.
+MEASURED (scripts/tSYSARTFLICKER_zoomclamp.py, 20/20 readable banked saves):
+the vendor's zoom handler 0x1ce68 (TRIGGER msgs 54/55, pump 0x1b513) clamps
+the distance scalar EVERY pump at 0x1ced2..0x1cef6 between [win+0x4e6e] =
+726.295227 and [win+0x4f1a] = 7300.080566 (live saved zoom 7051.628906). The
+port's pump had NO bound at all (systemCam.zs was multiplied unclamped — the
+sole zs writer), so a held zoom button ran the scalar away: app log focal
+climbed 722 -> 6700+ (zs ~8.4+) where the vendor saturates at 7051.
+PORTED: au::kSysZoomZsMin/Max + sysZoomClampZs (rewrite/src/ui/sysview.h;
+zs = focal/726.295 mapping) applied at the pump (ui.cpp, was `zs *= 1.0/f`);
+pins syszoom_clamp_bounds/behaviour/pump_cannot_escape_the_band/clamp_wiring
+_tsysartflicker (4 new, suite 1002/0); re-run witness: focal saturates at
+7010 = 722*kSysZoomZsMax and zoom-OUT art is RESTORED (stalk 37 -> 132).
+HONEST NEGATIVE (F6, measured on the FIXED build): deep zoom-IN STILL empties
+the field at zs = 0.9^-18 = 6.59, INSIDE the vendor band — the clamp is
+necessary, NOT sufficient, and a first-draft claim that it explained the
+symptom was FALSIFIED by its own pin (0.9^-18 < zs_max 9.709; the runaway it
+kills is the 60-pump one, zs 580). RESIDUAL = THE ZOOM PIVOT LAW, handed to
+t631-SYSZOOM with all measurements already cited in _wip F5: the vendor's
+plane row is zoom-INVARIANT (sy 321.86 at every zoom; zoom enters the DEPTH
+term czm = 1.0395284*zoom, plane height itself 0.125*zoom ds:0x83206; sprite
+scale 16384*[win+0x4f1a]/depth 0x1c5a3, ceiling 2.0 at 0x1c755) while the
+port scales row offsets off H = -4.50 (zs 1.111 -> far rim 489.6 > window
+bottom 472). Second vendor zoom writer 0x1d37e (window-init, from a vector
+length) NOT ported — TRIGGER: UNKNOWN per D46, named BLOCKED. A second writer
+of the pin window (test_sysviewhold_tsys2rotate window 1600 -> 2400 chars,
+comment-length fragility, semantics unchanged) was needed to keep the suite
+green; CHANGELOG line added.
 LANDED t631-RSHOVER 2026-12-16 (THE RESEARCH PANE'S HOVER PREVIEW NOW HAS A
 TRIGGER CHAIN AND A REGRESSION GUARD — user note Research-1 "hovering over a
 circle should momentarily display information about that technology in the
@@ -973,84 +1027,3 @@ read from the not-ready leg's child-hiding + label store, not from a pixel
 capture; a playcap witness of the vendor dialog opening mid-charge would
 upgrade W8 from disassembly-only to screenshot-confirmed. The msg-1 overload is
 proven for ABILITYWIN only — other windows' dx==1 legs were not each audited.
-
-LANDED t631-POPUPQUEUE 2026-12-15 (EVENT POPUPS NOW WAIT THEIR TURN — when
-several things happen the same day you get ONE popup, and the next one does
-not appear until you are back on the galaxy map. User-reported (t631 notes
-General batch): the planet-project popup's "Go to Planet" took the player to
-the planet and the research popup painted ON TOP of the planet screen.
-Evidence docs/re/_wip_t631popupqueue.md W0..W4 + the surface's first flow map
-docs/re/flowmap-eventpopup.md (EP-1..EP-8) + ledger row OQ-EVQ.)
-THE VENDOR HAS NO POPUP SCHEDULER — IT POLLS THREE PREDICATES, AND THE POPUP
-RUNS INSIDE THE POLL (all addresses payload-relative in
-work/ascend_restored.bin base-0, capstone via scripts/t399_disasm.py under
-/home/hrethric/tools/revenv/bin/python; the system python3 has no capstone).
-FUN_00055ae8 (ring-B event pump) has EXACTLY ONE rel32 caller, 0x54b74 inside
-the core-state pump FUN_00054650, guarded by 0x54b51 ring-B non-empty
-(word [core+0x475a]), 0x54b64 [core+0x4226]>>16 == 1 and 0x54b69
-[core+0x489e] == 0. THE HIGH u16 OF core+0x4226 IS THE CURRENT STATE ID
-(core+0x4228; t337 S56 ships.md — low u16 = distinct-group count, only
-0x56f66 SET-STATE / 0x570c2 clear touch the high half; MEASURED histogram
-{0:122, 1:236, 16:5, 17:174} over 537 saves), so planet 17 / system 16 /
-research 20 FAIL the ==1 test and the pump is never called: the queued record
-WAITS, and is handed out on the first pass back on the map. [core+0x489e] is
-the NESTED-MODAL-PUMP flag — exhaustive disp32 census (18 occurrences): the
-ARMING store is UNIQUE at 0x555ac (=-1, first instruction of the nested pump
-loop 0x5558c behind the assert 0x55592 that it was clear); disarming stores
-0x5450a / 0x54a26 / 0x54ecb / 0x56324 (all =0). THE POPUP RUNS INSIDE THE
-PUMP CALL: 0x55b80 calls the modal runner 0x5526c (asserts 0x489e clear at
-0x5527d; its 0x553f3 calls 0x5558c, the nested loop's sole caller), so while a
-dialog is up 0x54b69 refuses the next record — ONE POPUP AT A TIME AND THE
-WAIT-FOR-THE-MAP-GATE ARE THE SAME TEST, not two rules. The ABILITYWIN runner
-reaches the same 0x5526c (0x56010 -> 0x56029), so one-modal-at-a-time is a
-property of the runner, not of the event popup. ONE RECORD PER PASS: one read
-(cursor [core+0x475a]>>16 -> +0x475e+rdc*10 at 0x55b46), one advance at
-0x55d6f, no inner drain loop. NO RE-QUEUE, NO REPLACE (the task's question):
-the cursor advances at 0x55d6f BEFORE the goto posts at 0x55da3..0x55dac
-(0x56ad4 ring-A CODE 1, param = the arm edi) and the resolver's code-1 arm
-0x55e8e..0x55ea3 calls SET-STATE 0x56e10 with that param (t337 law, t338 live
-witness) — a popup opened from a popup button consumes its record and switches
-state; the rest of the queue then fails the state gate. THE BUTTON DECIDES
-WHETHER TO GO (refines tRES2-1, which read the type tree alone): the runner's
-return value IS the dispatch argument (0x55b8a call -> 0x55b8f [esp+8] := eax)
-and the pump tests it at 0x55ba1 test eax,eax/je null-arm and again at
-0x55c44/0x55c46/0x55d25 — help.txt labels the buttons msg 1 goto / msg 0 OK,
-so OK dismisses with NO state switch; type chooses WHERE, the button chooses
-WHETHER. RING CAP 32: the post fn 0x55a60 refuses at 0x55a7f cmp edx,0x20
-(write cursor hi word) by RETURNING WITHOUT STORING (0x55a84..0x55a8a), and
-0x55a66 refuses when ds:0x10ba4 == -1. THE CONT-ADVANCE HALT IS THIS GATE
-MINUS THE STATE TERM (0x54b79..0x54ba3 posts msg 7 on ring-empty 0x54b82 AND
-no-modal 0x54b8f, with NO state term) — which is exactly why the user saw the
-halt working and the popup misplaced: the port had one of the three legs
-(tHALT-1 already matched, and needed NO change).
-PORT: layout.h gains the pure law eventPumpOpen(stateId, ringNonEmpty,
-modalPumpArmed) = P1 & P2 & P3 and kEventRingCap = 32; ui.cpp's
-`const bool noticeUp = !noticeQueue.empty()` becomes a lambda calling the law
-with the live screen + abilityOpen, called at all four use sites (3 input legs
-+ the paint), and the notice drain admits at most 32. SECOND DEFECT FIXED BY
-THE SAME CHANGE (latent UB found while reading, no witness needed to state
-it): the old value was computed BEFORE the SDL drain, so dismissing the LAST
-notice with a click left noticeUp true and the paint at ui.cpp:6941
-dereferenced noticeQueue.front() on an EMPTY vector. Witness line
-`ui notice held t<d> pending=<n> screen=<state>` logs the hold edge once per
-hold (change-only; the vendor's hold is silent). Pins
-rewrite/tests/test_popupqueue_t631.cpp x4 (the gate over all eight Screen ids
-+ 0 + -1; the modal/empty legs; cap 32; statement-anchored wiring incl. the
-NEGATIVE pin that the old snapshot shape is gone and >= 4 noticeUp() call
-sites). SUITE 973/0 (969 baseline + 4). MUTATION 4/4 CAUGHT (state term
-dropped = 13 failures; modal term dropped = 2; drain cap removed = 1; the old
-snapshot-before-drain shape restored = 1 by the wiring pin's shape check —
-HONEST LIMIT: no headless driver clicks mid-drain, so the same-pass-hide
-behaviour is pinned by SOURCE SHAPE, not behaviourally). md5-verified restore
-layout.h 577587121e2301e4b6ae75f3ddbb428f, ui.cpp
-8bbc6ae9bac8e9d0485697bc2ef69f31. Gate green.
-NOT CLAIMED: NO LIVE WITNESS OF A HELD POPUP — what is measured is the GATE
-and the state-identity half; "the vendor visibly waits" is INFERRED from the
-gate plus the user's report, so row OQ-EVQ STAYS OPEN on that capture, plus
-EP-6's Escape input edge (the disarm store 0x54ecb is cited, the msg id that
-reaches it is not traced) and the semantics of ds:0x10ba4 at 0x55b80 (its two
-store sites 0x21aa0/0x52cc6 are aicode.md S7.3; "run the dialog only for the
-local race" is an ANALOGY to the SPLIT LAW, not measured here). D46 note: the
-port had the pump's RESOLVER and PRESENTATION but not its PREDICATE — the
-same failure shape as d665f08f.
-

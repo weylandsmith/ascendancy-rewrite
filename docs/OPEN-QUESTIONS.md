@@ -4586,3 +4586,45 @@ _wip_t631SHIPLISTALIGN.md F15..F19.
   F12's un-witnessed msg-51 painter install in one shot. Static tracing of this
   frame has now produced one wrong arg map from a helper bug; stop tracing.
 
+
+## OQ-SYSARTFLICKER — system-view planet art stops drawing (t631 System-1) — OPEN (reproduced on the port + vendor zoom clamp ported; the residual projection law NOT closed, 2026-12-16)
+
+USER DEFECT (scratchpad/t631-build-notes.txt System-1): "It showed the planet
+art at the beginning of the game, but somewhere along the line it stopped
+drawing it. Then later, it started drawing it again."
+
+CLOSED AT MEASUREMENT (the symptom's mechanism, scripts/tSYSARTFLICKER_repro.sh,
+docs/re/_wip_tSYSARTFLICKER.md F1): the art is not lost, it is PROJECTED
+OUTSIDE the BatModeWnd clip rect (ui.cpp:5803) by an UNBOUNDED zoom scalar and
+returns the instant the camera returns — census stalk px 135 -> 0 over 18
+zoom-in pumps, back to 135 byte-identical on Recenter (focal 722 both frames);
+zoom-out 12 pumps also empties the field (stalk 37). All static skip-branches
+enumerated and REFUTED as the cause: systemOrbits() has no visibility gate;
+blitShapeScaleF returns false only for scale<=0 and sysFieldSpriteScale can
+never be <=0; the blit cache re-verifies its renderer on every lookup
+(vendortext.cpp blitCacheGet + releaseBlitCache at all 4 SDL_DestroyRenderer
+sites). Camera state, not data state.
+
+CLOSED AT MEASUREMENT (the vendor's zoom band, scripts/tSYSARTFLICKER_zoomclamp.py):
+the zoom handler 0x1ce68 (TRIGGER: console zoom buttons msgs 54/55, pump
+0x1b513) clamps the distance scalar EVERY pump at 0x1ced2..0x1cef6 against
+[win+0x4e6e]=726.295227 and [win+0x4f1a]=7300.080566, live saved zoom
+7051.628906, identical in 20/20 readable banked saves. The port's pump
+(ui.cpp systemCam.zs *= 1.0/sysZoomF) had NO bound at all (sole zs writer).
+PORTED: au::kSysZoomZsMin/Max + sysZoomClampZs (sysview.h, zs = focal/726.295
+mapping), applied in the pump; pins syszoom_clamp_bounds/behaviour/
+pump_cannot_escape_the_band/clamp_wiring_tsysartflicker (4), suite 1002/0,
+re-run witness: focal saturates at 7010 = 722*kSysZoomZsMax, zoom-out art
+restored (stalk 37 -> 132).
+
+NOT CLOSED (the remaining half of the user's symptom): deep zoom-IN still loses
+the whole body pass at zs = 0.9^-18 = 6.59, INSIDE the vendor band — measured
+on the FIXED build (_wip F6 census). The residual is the ZOOM PIVOT LAW: the
+port's field law y = H + zs*B/(DC+Y) scales every row off H = -4.50 (above the
+window top y=7), while the vendor's plane row is zoom-INVARIANT (321.86 at every
+zoom; zoom enters the DEPTH term czm = 1.0395*zoom and the sprite scale
+16384*[win+0x4f1a]/depth, 0x1c5a3/0x1c77d — cited in _wip F5). Closing needs
+the t631-SYSZOOM affine-depth re-gauge of fieldProject/sysFieldSpriteScale,
+NOT more clamping. Second writer noted, not yet ported: 0x1d37e re-derives the
+scalar from a vector length at window init (0x1d268 region) — TRIGGER for that
+path UNKNOWN, treated as blocked per D46.
