@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-17T19:10
+updated: 2026-12-17T20:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,38 +236,31 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SHIPBUILD2-R2 ICON-PAD FACE DIM/GREY OF UNAVAILABLE CATEGORIES
-    (the last open sub-residue of OQ-SHIPBUILD2 now that R1 is WITNESSED
-    PASS and R3 is CLOSED AS REFUTED — the shipbuilder surface the user
-    called "mostly wrong" has only this left, so it leads; it is small and
-    needs no capture). THE QUESTION: when a design category (FACE row on the
-    icon pad) is unavailable (tech not researched / species-restricted), the
-    original reportedly dims or greys the face tile; our port draws the
-    shipdesLib rec 1..7 tiles at full brightness always. MEASURE FIRST
-    (EVIDENCE-ROLE LAW — the dim is a PRESENTATION of a PREDICATE; find the
-    vendor predicate before porting any dimming): (a) from the vendor side,
-    disassemble the design-screen paint of the icon-pad faces (the msg-1
-    handler family at 0x4df31 / paint 0x4ea4c.. cited in docs/re/
-    _wip_t631SHIPBUILD2R1.md F1..F9 is the same window) and find whether the
-    face blit goes through a dimming path (palette remap, alpha, or a
-    separate greyed record) gated on availability; cite TRIGGER->PREDICATE->
-    PRESENTATION roles or write TRIGGER: UNKNOWN and treat as BLOCKED.
-    (b) from the DATA side, check shipdesLib (shipdes.shp / shipdes.tmp)
-    for greyed face records the port never selects (record census like the
-    dkship one — 21 libs x 4 recs x 315x223 was the dkship shape; shipdesLib
-    record count + per-record mean luminance answers "separate grey art?" in
-    one probe). (c) from the screenshot side,
-    work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-original.png shows
-    the ORIGINAL design screen with whatever categories that game state had
-    unavailable — measure the face tiles' luminance there vs the same tiles
-    when available (compare against shipdesLib rec means from (b)). Deliver
-    into docs/re/_wip_t631SHIPBUILD2R2.md; port only if a TRIGGER->PREDICATE
-    chain terminates in the dimming; the witness harness is NOW CHEAP:
-    scripts/t631SHIPBUILD2R1W_witness.py rides to the design screen with
-    vendor affordances only and screenshots the viewport — reuse its driver
-    (modal detector + ride-along are validated, F11/F14 in _wip_t631SHIPBUILD2R1.md).
-    THEN: t631-SHIPINPROG-A2 (OQ-019-owned mid-build design grid). t631-ADVSPD
-    / t631-RSSCROLL / t631-SHIPLISTALIGN stay blocked-on-capture/user.
+NEXT t631-SHIPINPROG-A2 THE MID-BUILD DESIGN GRID (OQ-019-owned; the last
+    open row of the t631 user batch — SHIPBUILD2 sub-A/R1/R2/R3 are all
+    CLOSED (R2 this iteration: faces are SHAPEFRAME records 2..8, dim/grey
+    REFUTED, hover teal-well swap 242->150 ported; see the LANDED block), so
+    the shipbuilder surface the user called "mostly wrong" is done pending
+    user re-review, and this is the batch's only remaining user-visible
+    defect). THE DEFECT: the HULL button sets the hull a queued ship is born
+    with, but the design GRID cannot be filled while a ship is under
+    construction — designHullClass() (ui.cpp ~1054) resolves through the
+    STAR'S ORBITER, which does not exist until completion, so it returns -1
+    and hullGridPick is inert. THE VENDOR BINDS THE WINDOW TO THE ORDER-TIME
+    kind-1 RECORD: 0x3b837 get/create -> 0x3b860 0x39760(planet, cell) ->
+    0x4da32 stores it at [win+0xab], so its grid is always live (cited chain
+    docs/re/_wip_t631SHIPINPROG.md S4/S9; ledger OQ-019 t631-SHIPINPROG
+    2026-12-15 entry). WHAT IT NEEDS: the per-ship design record OQ-019 owns
+    (designSlots + gizmo inventory carried on the queue entry) — NOT just the
+    class byte — so start from the OQ-019 row, then the order-time kind-1
+    record's design fields (the tORBIT-CELL-B work already models the
+    order-time occupancy byte 0x38b1b, reuse that view). EVIDENCE-ROLE: the
+    grid pick TRIGGER is the grid click (hullGridPick exists in the port);
+    the missing link is the PREDICATE/RESOLVER subject (which record the
+    window edits) — read 0x4da32's writer chain before porting. The R2
+    hover-well residue (no port-side hover screenshot) is named in
+    _wip_t631SHIPBUILD2R2.md F7 and does NOT need an iteration unless the
+    user reports the hover look wrong.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -315,18 +308,6 @@ NEXT t631-SHIPBUILD2-R2 ICON-PAD FACE DIM/GREY OF UNAVAILABLE CATEGORIES
     tick rate.
 (t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3). Match
     vendor scroll rate if RE-pinnable; else user-ruling candidate.
-(t631-SHIPINPROG-A2) THE MID-BUILD DESIGN GRID (sub-bug (a)'s named residue,
-    OQ-019-owned): the HULL button now sets the hull a queued ship is born
-    with, but the design GRID still cannot be filled while a ship is under
-    construction — designHullClass() (ui.cpp ~1054) resolves through the
-    STAR'S ORBITER, which does not exist until completion, so it returns -1
-    and hullGridPick is inert. The vendor binds the design window to the
-    ORDER-TIME kind-1 record (0x3b837 get/create -> 0x3b860 0x39760(planet,
-    cell) -> 0x4da32 stores it at [win+0xab]), so its grid is always live.
-    Needs the per-ship design record OQ-019 owns (designSlots + gizmo
-    inventory on the queue), not just the class byte. Cited chain: docs/re/
-    _wip_t631SHIPINPROG.md S4/S9; docs/OPEN-QUESTIONS.md OQ-019
-    t631-SHIPINPROG 2026-12-15 entry.
 (tGATEOWNER) (was NEXT 2026-12-14; DEFERRED behind the t631 user batch, not
     superseded) RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058:
     tFIXUPAUDIT proved the t315 gate-chain derivation broken (FLEETWND rec+0xab
@@ -486,6 +467,46 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SHIPBUILD2-R2 2026-12-17 (THE SHIP-DESIGN ICON PAD HAS NO DIM/GREY
+STATE — THE FACE LAW IS A HOVER TEAL-WELL SWAP, AND THE PORT WAS DRAWING EVERY
+TAB'S FACE OFF BY ONE RECORD).
+THE USER'S "mostly wrong" icon pad was TWO bugs and one phantom. (1) OFF-BY-ONE:
+the port blitted shipdesLib record t+1 for tab t; the vendor maps SHAPEFRAME n
+-> record n (WEAPONS SF2->rec2 ... SPECIAL SF8->rec8). windows.txt geometry
+forces it (the 70-wide rec3 IS the wide HULL rect 524..593; rec0/rec1 are the
+hull-grid empty diamond 0x4e903 / hover frame 0x4e886 — WEAPONS was drawing the
+hover diamond, SPECIAL was drawing ENERGY's art, rec8 was never drawn), and the
+t253 native 640x480 corpus confirms it pixel-exact: 21/21 inactive tab states
+match their SHAPEFRAME record (scripts/t631SHIPBUILD2R2_padcensus.py,
+_facecensus.py, _exactmatch.py). (2) THE DIM/GREY PREMISE IS REFUTED: no dimmed
+record exists in 8shipdes.shp (F1 census) and none of the 10 design-screen
+captures shows one. The real face law: every tab face equals its record EXACTLY
+except the tab UNDER THE MOUSE, which re-blits through the palette-TRANSLATION
+blitter with slot [pal_base+0xf2]=0x96 — well 242 (12,32,48) renders as 150
+(16,69,77) — pixel-exact 7/7 hovered-tab states, residual = the mouse arrow
+only (_wellswap.py/_hoverscan.py/_activeidx.py). reopen_game.png (ENERGY
+selected, mouse OFF the pad) is pixel-identical to the hovered shot's other
+tabs: SELECTION paints NOTHING on the face; the discriminator is hover.
+EVIDENCE-ROLE: TRIGGER mouse-over dispatch 0x317d4 (DAT_0007d35e == win+0x41),
+hot-paint arm FUN_00031a30 remap blit 0x31a95..0x31ab2 (FUN_0005cf77/0x5cf96,
+steady slot restore 0x31aa4), cold arm plain blit 0x31897/0x3189f in
+FUN_000317bc; sibling slot 242->0x50 is the t425c TYPE-25 toggle-ON law.
+PORT: ui.cpp design-tab leg faceRec = t+2, hover arm blitShapePalSwap(242->150)
+when SDL_GetMouseState is in the tab rect, plain blit otherwise; the invented
+SDL_RenderDrawRect selection box is REMOVED (no vendor counterpart on the
+face). Constants + law in shipdesign.h (kTabWellIdx/kTabWellHoverIdx). Pins
+test_tabface_t631shipbuild2r2 x3 (record geometry, game.pal well colours,
+wiring), MUTATION-CAUGHT (faceRec t+2->t+1 fails 2 pins), suite 1018/0,
+ascendancy builds. docs/re/_wip_t631SHIPBUILD2R2.md F1-F7. NAMED RESIDUE: no
+port-side hover screenshot (needs the ~25-min R1W-style build drive; the vendor
+law is measured, the port rides the same cached-blit path). OQ-SHIPBUILD2 is
+now CLOSED pending user re-review on all four sub-parts (A/R1/R2/R3).
 
 LANDED t631-SHIPBUILD2-R1W 2026-12-17 (THE DRYDOCK VIEWPORT IS WITNESSED ON
 SCREEN, PIXEL-EXACT — AND THE WITNESS CAUGHT A PORT BUG: ORDERING A SHIP BY
@@ -898,49 +919,3 @@ its D46 TRIGGER edge word[win+0x9db] stays UNKNOWN -> t631-RSHOVER keeps
 the row). BLANK PANE with no project/no hover matches t268. suite 993/0;
 residues (multi-entry pitch, y-seed arithmetic) named in docs/re/
 _wip_t631RSART.md F7/F8/F9. D46: all PRESENTATION, no trigger imported.
-
-LANDED t631-SHIPLISTALIGN-C 2026-12-16 (THE BUILD-LIST ROW'S ART-X LAW IS A
-CONSTANT 40 OFF THE ROW RECT, NOT A CENTRING; no code shipped — the one free
-parameter is a runtime quantity no save holds). THE BLITTER'S DESTINATION LAW,
-read from both blitters' bodies (0x5caac 0x5cb41/0x5cb44 unscaled, 0x5cf96
-0x5d02e/0x5d031 scaled, both `add [ebp+0x14], rect.x0` / `add [ebp+0x18],
-rect.y0` then add the geometry entry's L,T,R,B): dest = (rect.x0 + 40 + geo.L,
-rect.y0 + out_y + geo.T). The 40 is the `push 0x28` at the row painter's
-0x3a99d; it lands in arg4 under BOTH surviving readings of the call frame, so
-the x law is independent of the frame walk; the full arg map
-(rect, lib, shapeIdx, 40, out_y, surface, 0, scale, scale, 0) was finally
-settled by re-walking the pushes one at a time and cross-checking all three
-callee bodies (F19 — an interim "ambiguity" note was my own off-by-4 in
-evaluating the 0x3a996 load, corrected in place).
-REFUTED THIS ITERATION: (1) F13's "stride-40 table at obj 0x48c44, prime
-suspect for the per-row art column" — live bytes at 0x28ac44 are `47 49 46 38
-37 61 80 02 e0 01 d7` = "GIF87a" 640x480, an IMAGE SURFACE the blit stores
-into its rect's surface slot (0x5d5f9); no per-row column table exists.
-(2) Centring: 0x2fed0's out_x = ((rect.w - ink.w)/2 - ink.minx) cannot fit the
-witness for ANY single rect width (needs W=92.2 for structure rows AND 25.0
-for the Ship row), and 0x5e14d's "bbox" is a TRUE INK bbox walked out of the
-shape's draw-command stream (0x5e1e2..0x5e26c), not a header read.
-CONFIRMED (not a new defect): 0x3c84c's item==0x17 branch swaps the Ship row's
-shape LIBRARY to word[[0x285508]+0x57 *2 + 0x2b1d60] (live 0x26fe77, byte
-+0x57=0, table 14..33 = smship/dkship libraries) and forces shape INDEX 0 at
-scale 0x8000 — exactly the port's existing tPF-4 smshipLibs arm, so the Ship
-row's defect stays POSITION-only and F3's planitem bbox table never described
-it.
-THE BLOCKER, named precisely (R3): geo.L, the LOADED library's geometry entry
-(built at load by 0x1fc34 -> 0x207ac/0x209d8, not the file's declared bbox).
-With rect.x0 = 121 (generic painter 0x32a0b: widget[+8]+1; PLANLIST live rect
-120,120,520,420 in 41/46/60.sav) and the FILE's planitem L (-35/-35/-34) the
-law predicts ink-left 6.0/6.0/7.0 vs the witness's 12.5/14.8/11.7 — a PER-SHAPE
-residual (6.5/8.8/4.7 px), which identifies geo.L rather than the law as the
-free parameter. Shape libraries are NOT resident in any banked save
-(shapeMgr+idx*4 reads 0 for indices 14/21/22/29/30/31/35 in all three saves),
-so geo.L is unreadable offline: ONE live capture with the planet build list
-OPEN settles geo.L, R2 (pitch 75 vs the 71.9-px band) and F12's un-witnessed
-msg-51 install together. DO NOT PORT `lr.x0+40+file.L` — it lands 6.5 px LEFT
-of the witness, worse than the port's current lr.x0+12 (matches structure rows
-to 0.2 px). HARNESS PITFALL FOUND: scripts/t631SHIPLISTALIGN_c1_argmap.py had
-`esp += 4` AFTER a call, double-counting the ret-popped return address, and
-produced a wrong arg map mid-iteration; fixed, trap documented in the file and
-in F19 — a linear push-count misnumbers args whenever a callee mixes `ret` and
-`ret N`. Docs: docs/re/_wip_t631SHIPLISTALIGN.md F15..F19; ledger row
-OQ-SHIPLISTALIGN updated. NO CODE SHIPPED, NO OQ CLOSED (strict-close).

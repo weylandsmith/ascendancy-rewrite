@@ -4661,7 +4661,7 @@ no-dominant-count check; dots==planets + distinct in-panel positions for every
 star/planet seeding law (mapgen.md OQ-012(b), shells OQ-025) was already
 measured and implemented; no cosmos-consumer RE was spent.
 
-## OQ-SHIPBUILD2 — ship design screen fidelity (t631 Shipbuilder-1, "still just mostly wrong") — OPEN (sub-A backdrop + empty-cell diamond CLOSED AT MEASUREMENT + PORTED t631-SHIPBUILD2-A 2026-12-17; R1 drydock viewport PORTED + ON-SCREEN WITNESSED t631-SHIPBUILD2-R1W 2026-12-17, pixel-exact dkship19 rec==hull class; R2 FACE dim/grey remains)
+## OQ-SHIPBUILD2 — ship design screen fidelity (t631 Shipbuilder-1, "still just mostly wrong") — OPEN pending user re-review (sub-A backdrop + empty-cell diamond CLOSED AT MEASUREMENT + PORTED t631-SHIPBUILD2-A 2026-12-17; R1 drydock viewport PORTED + ON-SCREEN WITNESSED t631-SHIPBUILD2-R1W 2026-12-17, pixel-exact dkship19 rec==hull class; R2 icon-pad FACE CLOSED AT MEASUREMENT + PORTED t631-SHIPBUILD2-R2 2026-12-17 — faces are SHAPEFRAME records 2..8, the dim/grey premise REFUTED, the real law is a hover teal-well swap 242->150; R3 bottom button row CLOSED AS REFUTED)
 
 USER DEFECT (scratchpad/t631-build-notes.txt Shipbuilder-1 + comparison
 screenshot work/r1/evidence/t631-shipbuilder-screen-rewrite-vs-original.png):
@@ -4718,9 +4718,34 @@ states (docs/re/_wip_t631SHIPBUILD2R1.md F11). The witness also CAUGHT AND
 FIXED a port bug: the tile-click arm re-evaluated availability AFTER
 orderProject consumed pendingItem, so the design screen never opened on the
 tile-click path (F13; suite 1015/0 after fix); and R3b's phantom grey strip
-is witnessed absent on the live screen (F12). R2 icon-pad FACE art (backdrop draws the frame; faces are the
-already-ported shipdesLib rec 1..7 tiles; vendor dim/grey of unavailable
-categories unverified); R3 the bottom button row — CLOSED AS REFUTED AT
+is witnessed absent on the live screen (F12). R2 icon-pad FACE art CLOSED AT MEASUREMENT + PORTED 2026-12-17
+t631-SHIPBUILD2-R2 (docs/re/_wip_t631SHIPBUILD2R2.md F1-F7): the seven tab
+faces are SHAPEFRAME record n (WEAPONS SF2->rec2 ... SPECIAL SF8->rec8), NOT
+the port's t+1 — F2 windows.txt geometry (the 70-wide rec3 IS the wide HULL
+rect 524..593; rec0/rec1 are the hull-grid empty diamond 0x4e903 / hover
+frame 0x4e886, which the old mapping drew INTO the WEAPONS tab) confirmed
+pixel-exact on the t253 native 640x480 corpus, 21/21 inactive tab states
+(scripts/t631SHIPBUILD2R2_padcensus.py + _facecensus.py). THE DIM/GREY
+PREMISE IS REFUTED: no dimmed record exists in 8shipdes.shp (F1 census) and
+none of the 10 design-screen captures shows one. THE FACE LAW IS A HOVER
+TEAL-WELL SWAP: the face equals its SHAPEFRAME record EXACTLY except the tab
+UNDER THE MOUSE, which re-blits through the palette-TRANSLATION blitter with
+slot [pal_base+0xf2]=0x96 — well 242 (12,32,48) renders as 150 (16,69,77) —
+pixel-exact 7/7 hovered-tab states, residual = the mouse arrow only
+(scripts/t631SHIPBUILD2R2_wellswap.py + _hoverscan.py + _activeidx.py);
+reopen_game.png (ENERGY selected, mouse OFF the pad) is pixel-identical to
+the hovered shot's other tabs, so SELECTION paints NOTHING on the face and
+the discriminator is hover, not selection. EVIDENCE-ROLE: TRIGGER mouse-over
+dispatch 0x317d4 (DAT_0007d35e == win+0x41), hot-paint arm FUN_00031a30
+remap blit 0x31a95..0x31ab2 (FUN_0005cf77/0x5cf96, steady slot restore
+0x31aa4), cold arm plain blit 0x31897/0x3189f in FUN_000317bc; sibling slot
+242->0x50 is the t425c TYPE-25 toggle-ON law. PORT: ui.cpp faceRec=t+2 +
+blitShapePalSwap(242->150) under the mouse, the invented
+SDL_RenderDrawRect selection box REMOVED (no vendor counterpart on the
+face); pins test_tabface_t631shipbuild2r2 x3, MUTATION-CAUGHT (faceRec
+t+2->t+1 fails 2 pins), suite 1018/0. NAMED RESIDUE: no port-side hover
+screenshot yet (needs the ~25-min R1W-style build drive); the vendor law is
+measured, the port rides the same cached-blit path. R3 the bottom button row — CLOSED AS REFUTED AT
 MEASUREMENT 2026-12-17 t631-SHIPBUILD2-R3 (docs/re/_wip_t631SHIPBUILD2R3.md):
 the original's bottom band (guest y445-470) holds ZERO text pixels — only the
 (43,453) diamond's edges and the backdrop frame band y471+ (row profile

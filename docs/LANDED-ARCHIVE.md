@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-17 (t631-SHIPBUILD2-A): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -176,6 +177,53 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPLISTALIGN-C 2026-12-16 (THE BUILD-LIST ROW'S ART-X LAW IS A
+CONSTANT 40 OFF THE ROW RECT, NOT A CENTRING; no code shipped — the one free
+parameter is a runtime quantity no save holds). THE BLITTER'S DESTINATION LAW,
+read from both blitters' bodies (0x5caac 0x5cb41/0x5cb44 unscaled, 0x5cf96
+0x5d02e/0x5d031 scaled, both `add [ebp+0x14], rect.x0` / `add [ebp+0x18],
+rect.y0` then add the geometry entry's L,T,R,B): dest = (rect.x0 + 40 + geo.L,
+rect.y0 + out_y + geo.T). The 40 is the `push 0x28` at the row painter's
+0x3a99d; it lands in arg4 under BOTH surviving readings of the call frame, so
+the x law is independent of the frame walk; the full arg map
+(rect, lib, shapeIdx, 40, out_y, surface, 0, scale, scale, 0) was finally
+settled by re-walking the pushes one at a time and cross-checking all three
+callee bodies (F19 — an interim "ambiguity" note was my own off-by-4 in
+evaluating the 0x3a996 load, corrected in place).
+REFUTED THIS ITERATION: (1) F13's "stride-40 table at obj 0x48c44, prime
+suspect for the per-row art column" — live bytes at 0x28ac44 are `47 49 46 38
+37 61 80 02 e0 01 d7` = "GIF87a" 640x480, an IMAGE SURFACE the blit stores
+into its rect's surface slot (0x5d5f9); no per-row column table exists.
+(2) Centring: 0x2fed0's out_x = ((rect.w - ink.w)/2 - ink.minx) cannot fit the
+witness for ANY single rect width (needs W=92.2 for structure rows AND 25.0
+for the Ship row), and 0x5e14d's "bbox" is a TRUE INK bbox walked out of the
+shape's draw-command stream (0x5e1e2..0x5e26c), not a header read.
+CONFIRMED (not a new defect): 0x3c84c's item==0x17 branch swaps the Ship row's
+shape LIBRARY to word[[0x285508]+0x57 *2 + 0x2b1d60] (live 0x26fe77, byte
++0x57=0, table 14..33 = smship/dkship libraries) and forces shape INDEX 0 at
+scale 0x8000 — exactly the port's existing tPF-4 smshipLibs arm, so the Ship
+row's defect stays POSITION-only and F3's planitem bbox table never described
+it.
+THE BLOCKER, named precisely (R3): geo.L, the LOADED library's geometry entry
+(built at load by 0x1fc34 -> 0x207ac/0x209d8, not the file's declared bbox).
+With rect.x0 = 121 (generic painter 0x32a0b: widget[+8]+1; PLANLIST live rect
+120,120,520,420 in 41/46/60.sav) and the FILE's planitem L (-35/-35/-34) the
+law predicts ink-left 6.0/6.0/7.0 vs the witness's 12.5/14.8/11.7 — a PER-SHAPE
+residual (6.5/8.8/4.7 px), which identifies geo.L rather than the law as the
+free parameter. Shape libraries are NOT resident in any banked save
+(shapeMgr+idx*4 reads 0 for indices 14/21/22/29/30/31/35 in all three saves),
+so geo.L is unreadable offline: ONE live capture with the planet build list
+OPEN settles geo.L, R2 (pitch 75 vs the 71.9-px band) and F12's un-witnessed
+msg-51 install together. DO NOT PORT `lr.x0+40+file.L` — it lands 6.5 px LEFT
+of the witness, worse than the port's current lr.x0+12 (matches structure rows
+to 0.2 px). HARNESS PITFALL FOUND: scripts/t631SHIPLISTALIGN_c1_argmap.py had
+`esp += 4` AFTER a call, double-counting the ret-popped return address, and
+produced a wrong arg map mid-iteration; fixed, trap documented in the file and
+in F19 — a linear push-count misnumbers args whenever a callee mixes `ret` and
+`ret N`. Docs: docs/re/_wip_t631SHIPLISTALIGN.md F15..F19; ledger row
+OQ-SHIPLISTALIGN updated. NO CODE SHIPPED, NO OQ CLOSED (strict-close).
 
 LANDED t631-SHIPLISTALIGN-B 2026-12-16 (THE BUILD-LIST ROW PAINTER IS FOUND AT
 0x3a8fc — AND THE RESTORED IMAGE TURNS OUT TO LIE AT UNALIGNED IMMEDIATES; no
