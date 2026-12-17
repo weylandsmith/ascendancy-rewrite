@@ -6789,13 +6789,38 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     SDL_Rect tr{tb.rect.x0, tb.rect.y0,
                                 tb.rect.x1 - tb.rect.x0 + 1,
                                 tb.rect.y1 - tb.rect.y0 + 1};
-                    if (t < int(shipdesLib.count()))
-                        blitShape(ren, shipdesLib, t + 1, tb.rect.x0,
-                                  tb.rect.y0);
-                    else
+                    // t631-SHIPBUILD2-R2 F2/F6: the tab FACE is SHAPEFRAME
+                    // record n (WEAPONS SF2 -> rec2 ... SPECIAL SF8 ->
+                    // rec8), NOT t+1 (the tPLN2-5 T10 n-1 mapping was a
+                    // pre-tA1-dims artefact; rec1 is the hull-grid HOVER
+                    // FRAME and rec0 the EMPTY diamond, 0x4e886/0x4e903).
+                    // MEASURED: every inactive tab is pixel-exact vs its
+                    // record (t253 corpus, 21/21 states); the tab UNDER THE
+                    // MOUSE re-blits through the translated blitter with
+                    // palette slot 242 -> 150 (navy well -> teal):
+                    // TRIGGER mouse-over dispatch 0x317d4 (DAT_0007d35e ==
+                    // win+0x41), hot paint FUN_00031a30 remap arm
+                    // FUN_0005cf77/0x5cf96 with steady [pal+0xf2]=0x96;
+                    // cold arm = plain blit 0x31899/0x3189f. NO selection
+                    // marker on the face (reopen_game: ENERGY selected,
+                    // mouse off-pad -> RAW face, pixel-identical to the
+                    // hovered-tab shot's other tabs) — the old
+                    // SDL_RenderDrawRect selection box had no vendor
+                    // counterpart and is REMOVED. docs/re/
+                    // _wip_t631SHIPBUILD2R2.md F2/F4/F5.
+                    const int faceRec = t + 2;
+                    if (faceRec < int(shipdesLib.count())) {
+                        int mx = 0, my = 0;
+                        SDL_GetMouseState(&mx, &my);
+                        if (inRect(tb.rect, Pt{mx, my}))
+                            blitShapePalSwap(ren, shipdesLib, faceRec,
+                                             tb.rect.x0, tb.rect.y0,
+                                             kTabWellIdx, kTabWellHoverIdx);
+                        else
+                            blitShape(ren, shipdesLib, faceRec, tb.rect.x0,
+                                      tb.rect.y0);
+                    } else
                         SDL_RenderDrawRect(ren, &tr);
-                    if (tb.sendMessage == designTabMsg)
-                        SDL_RenderDrawRect(ren, &tr);  // selection box
                 }
                 // GIZLIST rows for the selected tab (t264 category law +
                 // tSHIPYARD-3 F9 research gate 0x4dcb4: the rail lists ONLY

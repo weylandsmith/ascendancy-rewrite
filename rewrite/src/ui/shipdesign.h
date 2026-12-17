@@ -67,6 +67,25 @@ inline constexpr ShipDesignTab kShipDesignTabs[7] = {
 // The tab whose rect contains p (inclusive edges, layout.h inRect); nullptr
 // off-grid. HULL hits too — it is a tab, it just has NO gizmo category
 // (t264: pressing it left the GIZLIST unchanged, 0 px).
+//
+// THE TAB FACE WELL LAW (t631-SHIPBUILD2-R2 F4/F5, docs/re/
+// _wip_t631SHIPBUILD2R2.md): the face is the SHAPEFRAME record (rec n for
+// SHAPEFRAME n — WEAPONS rec2 ... SPECIAL rec8; MEASURED pixel-exact 21/21
+// inactive tab-states on the t253 native corpus) blitted PLAIN, EXCEPT the
+// face under the MOUSE, which the vendor re-blits through the palette-
+// TRANSLATION blitter (FUN_0005cf77/0x5cf96) with translation slot
+// [pal_base+0xf2] = 0x96 — well index 242 renders as palette 150 (navy
+// (12,32,48) -> teal (16,69,77)); hot-paint arm 0x31a30 0x31a95..0x31ab2,
+// cold arm plain blit 0x31897/0x3189f, TRIGGER mouse-over dispatch 0x317d4
+// (DAT_0007d35e == win+0x41). Measured: hover face = record with 242->150
+// swap, residual = mouse arrow only (0 px outside it, 7/7 tabs);
+// reopen_game.png (ENERGY selected, mouse OFF the pad) shows the selected
+// tab COLD-PLAIN — selection paints nothing on the face, and NO
+// availability dim exists anywhere in the corpus or the art (F1: no greyed
+// record in 8shipdes.shp). The same mechanism's sibling (slot 242->0x50=80
+// maroon) is the t425c TYPE-25 toggle-ON law.
+inline constexpr int kTabWellIdx = 242;       // navy well (12,32,48)
+inline constexpr int kTabWellHoverIdx = 150;  // teal hover (16,69,77)
 const ShipDesignTab* shipDesignTabHit(Pt p);
 
 // ---- GIZLIST rows (windows.txt NAME GIZLIST TYPE 10 rect 485,86-632,471,

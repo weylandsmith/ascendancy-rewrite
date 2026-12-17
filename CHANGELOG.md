@@ -5,6 +5,9 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-17
+- The ship design screen's category tabs now light up teal under the mouse
+  and draw the original's icon art, fixing the tabs showing the wrong icon
+  (Weapons showed a diamond, Special showed Energy's icon).
 - Ordering a Ship by clicking the tile opens the ship design screen, the way
   ordering it from the project list already did.
 - The ship design screen now shows your hull in the drydock: the top-centre
