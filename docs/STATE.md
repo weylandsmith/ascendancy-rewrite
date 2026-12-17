@@ -236,39 +236,31 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-SYSZOOM SYSTEM-VIEW ZOOM LAW = DEPTH, NOT A SCREEN-SPACE SCALE
-    (the live half of user playtest note System-1, scratchpad/
-    t631-build-notes.txt:35; the t631-SYSARTFLICKER iteration LANDED
-    2026-12-16 reproduced the symptom on the port and proved the zoom clamp
-    alone cannot fix it — its LANDED block and
-    docs/re/_wip_tSYSARTFLICKER.md F5/F6 are the handoff).
-    ORDERING: this is now the live half of a defect the USER reported (System-1
-    art loss at deep zoom is only half-cured: zoom-IN still empties the field
-    at zs 6.59, INSIDE the vendor's measured band — _wip F6 census on the
-    fixed build), and every measurement it needs is ALREADY CITED in _wip F5:
-    the vendor's plane screen-row is zoom-INVARIANT (sy = 321.86 at every zoom
-    because zoom enters the DEPTH term czm = 1.0395284*zoom, plane height
-    itself scales y = 0.125*zoom at ds:0x83206), horizontal spread scales as
-    1/czm, and sprite scale = 16384*[win+0x4f1a]/depth (0x1c5a3, ceiling
-    131072.0 = 2.0 at 0x1c755, value 16.16 measured at 0x1c77d). The port's
-    field law y = H + zs*B/(DC+Y) with H = -4.50 FIXED scales every row's
-    offset from a row ABOVE the window top (zs 1.111 -> far rim 489.6 > window
-    bottom 472), which is the defect. DO the affine re-gauge of
-    fieldProject/sysFieldSpriteScale (rewrite/src/ui/sysview.cpp/.h) so the
-    plane row is zoom-invariant and zoom spreads horizontally + scales sprites
-    via depth; the cited constants need NO new measurement. SECOND HALF,
-    gate it on the first: the vendor's window-init re-derive of the zoom scalar
-    at 0x1d37e (fn near 0x1d268, from a vector length) — TRIGGER: UNKNOWN per
-    D46, treat as BLOCKED, do not port its semantics without a trigger chain.
-    VERIFY with scripts/tSYSARTFLICKER_repro.sh (census script inline): after
-    the re-gauge, s2/s3 (18/43 zoom-in pumps) must keep stalk/sun px > 0, and
-    the clamp pins syszoom_*_tsysartflicker must stay green (clamp stays in —
-    it is the measured vendor law and bounds the runaway).
-    AFTER THIS the t631 batch order is: t631-PLANETCOUNT, t631-SHIPBUILD2
-    (largest row, likely splits), then t631-SHIPINPROG-A2 (OQ-019-owned).
-    t631-ADVSPD and t631-RSSCROLL stay blocked on a vendor capture or a user
-    ruling; t631-SHIPLISTALIGN stays blocked-on-capture (LANDED
-    t631-SHIPLISTALIGN-C).
+NEXT t631-PLANETCOUNT SYSTEMS ALL HAVE ONE PLANET (notes System-3)
+    ORDERING: t631-SYSARTFLICKER and t631-SYSZOOM both CLOSED AT MEASUREMENT
+    2026-12-17 (LANDED blocks below; ledger OQ-SYSARTFLICKER closed — the
+    System-1/System-2 user defects are cured and pinned). The t631 user batch
+    order set by LANDED t631-SYSARTFLICKER is now: PLANETCOUNT next, then
+    t631-SHIPBUILD2 (largest row, likely splits), then t631-SHIPINPROG-A2
+    (OQ-019-owned). t631-ADVSPD / t631-RSSCROLL stay blocked on a vendor
+    capture or a user ruling; t631-SHIPLISTALIGN stays blocked-on-capture.
+    THE TASK: the original has 1-5 planets per system, the port's mapgen
+    makes exactly one. Seed-law lead (unchanged from the queue row this
+    block replaces): cosmos.txt header `STARS 50 RACES 5 SEED -1` + row
+    `18 4 5 8 9` (values per race? per region?) — RE the vendor star/planet
+    seeding from the cosmos consumer in the payload BEFORE changing mapgen.
+    The cosmos consumer hunt starts from the payload's cosmos.txt reader
+    (grep work/r331_disasm.txt and docs/re/ for cosmos consumers;
+    tSYSVIEWBANK-1 closed the SAVE-SCAN route for per-system projected
+    state, so seeding must be derived from the generator code path, not
+    saves).
+    VERIFY: pin that generated systems span 1..5 planets under a
+    deterministic seed law, and a fresh-game witness of a multi-planet
+    system rendering in the system view (the field projection is now the
+    vendor affine — see LANDED t631-SYSZOOM — so multi-planet layouts will
+    exercise it honestly).
+    SECOND HALF gate: none. EVIDENCE-ROLE LAW applies: seeding is a TRIGGER
+    path (game setup), cite the setup call chain, not just a resolver.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -328,17 +320,6 @@ NEXT t631-SYSZOOM SYSTEM-VIEW ZOOM LAW = DEPTH, NOT A SCREEN-SPACE SCALE
     inventory on the queue), not just the class byte. Cited chain: docs/re/
     _wip_t631SHIPINPROG.md S4/S9; docs/OPEN-QUESTIONS.md OQ-019
     t631-SHIPINPROG 2026-12-15 entry.
-(t631-SYSARTFLICKER) SYSTEM VIEW planet art intermittently stops drawing
-    (notes System-1: present at game start, vanished mid-game, returned
-    later). Smells like a state-dependent draw gate (visibility? zoom?
-    selected-system flag?). Bisect the system-view planet draw gate against
-    game state; add a pin that art draws in every state combination reachable
-    in a fresh game.
-(t631-SYSZOOM) SYSTEM VIEW camera law (notes System-2): the GRID rotates with
-    the system; zoom-in focal point = THE SUN at max zoom (currently wrong
-    focal point); max zoom-out limited to just larger than all objects in the
-    system (currently unbounded). Derive from tSYS2FOCAL* landed work +
-    vendor zoom handler if disasm available.
 (t631-PLANETCOUNT) SYSTEMS ALL HAVE ONE PLANET (notes System-3): the original
     has 1-5 planets per system. Seed law lead: cosmos.txt header `STARS 50
     RACES 5 SEED -1` + row `18 4 5 8 9` (values per race? per region?) —
@@ -366,7 +347,13 @@ NEXT t631-SYSZOOM SYSTEM-VIEW ZOOM LAW = DEPTH, NOT A SCREEN-SPACE SCALE
     addressing; r316_registry_dump/probe and r339_rec_census DEPRECATED).
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
-and the ledger row, git history holds the old prose): tEVENTBTN
+and the ledger row, git history holds the old prose): t631-SYSZOOM +
+t631-SYSARTFLICKER half-2 (_wip_tSYSZOOM.md F1-F8 — the vendor field affine is
+MEASURED and ported: czm = sin(30)*0.125*zoom + cos(30)*160*Yw + zoom, screen
+x = 236 + f*Xw/czm, y = 239 + f*(cos(30)*0.125*zoom - 160*Zw)/czm, world unit
+160/zoom, f = 726.2952271; the affine reproduces the t338 27-row ladder 27/27
+with ZERO free parameters; items project at camera height (0x1c404 forces y=0),
+plane height 0.125*zoom (0x1c780/0x1e068); do NOT re-derive), tEVENTBTN
 (_wip_tEVENTBTN.md), tABILS1 (_wip_tABILS1.md), t631-POPUPQUEUE
 (_wip_t631popupqueue.md + the surface's flow map
 docs/re/flowmap-eventpopup.md rows EP-1..EP-8 — the three-predicate pump
@@ -472,6 +459,58 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-SYSZOOM 2026-12-17 (THE SYSTEM VIEW NOW ZOOMS IN DEPTH LIKE THE
+VENDOR, NOT AS A SCREEN-SPACE SCALE — THE VENDOR FIELD AFFINE REPRODUCES THE
+PINNED 27-ROW LADDER 27/27 WITH ZERO FREE PARAMETERS, AND THE SYSTEM-1 ART
+LOSS AT DEEP ZOOM-IN IS CURED. Ledger OQ-SYSARTFLICKER CLOSED; docs/re/
+_wip_tSYSZOOM.md F1-F8 is the full evidence file).
+THE VENDOR LAW (MEASURED, disasm work/r331_disasm.txt): the camera transform
+is an AFFINE whose zoom enters the DEPTH term, not the screen scale:
+czm = sin30*P + cos30*160*Yw + zoom with plane height P = 0.125*zoom
+(0x1c780 item arm, 0x1e068 grid arm — both writers); screen x = 236 +
+f*Xw/czm, y = 239 + f*(cos30*P - 160*Zw)/czm, f = [win+0x4e6e] = 726.2952271,
+world cell = 160/zoom units. Grid radius R = 2*zoom*cos(half-angle) at
+0x1cda0 — the visible ring SHRINKS in world cells as zoom grows (13.9 cells
+at rest, 1.43 at max zoom-in), so far planets genuinely leave the frame at
+max zoom: vendor-faithful. Items are projected at CAMERA HEIGHT (0x1c404
+forces y=0 for bit-0x10 items; the sun core row 237.4 ~ camera-height row
+239.0 is the corroborating witness), so the sun sits at the principal point
+(236,239) at EVERY zoom. THE FIT GAUGE (y = H + zs*B/(DC+Y), H = -4.50
+fixed) is RETIRED: it scaled every row off a pivot above the window top, so
+zs 6.59 pushed the far rim to row 489.6 (window bottom 472) and emptied the
+field — the System-1 residual.
+FIT EVIDENCE: the affine applied to the grid lattice (lattice anchored +16
+world units off-axis, j-depth 1 cell) reproduces the t338 pinned 27-row
+ladder 253..435 EXACTLY (27/27 floor+0.5, rms 0.306 px, ZERO fitted
+parameters); the old gauge fit the same ladder with 3 fitted constants and
+broke under zoom. Zoom-word census (scripts/tSYSZOOM_zoomwords.py, 20/20
+saves): [win+0x4f1a] = 7300.0806 constant (sprite numerator + upper clamp,
+ratio 1.0352 over live zoom 7051.6289 — NOT the live zoom); [win+0x4f26] =
+35 (0x23, the 0x1cbb5 init) in 20/20 — corrects the FOCAL-4a note that had
+it 0.
+PORT: fieldProject/fieldRowY/fieldChord/fieldDepthY/fieldCellPx rewritten to
+the affine (rewrite/src/ui/sysview.cpp/.h); sun height = camera height
+sysSunHeightCells (0.125*zoom world units, law (b)) replaces kSunLiftCells;
+bodies keep fixed world cells (law (c), 0x1c607/0x1c396 arms are zoom-free);
+sprite scale unchanged (0.25*zs, clamp 2.0 — the 0x1c5a3/0x1c755 law already
+matched). Pins: NEW tests/test_syszoomlaw_t631syszoom.cpp (plane-centre row
+zoom-INVARIANT 321.86 at every zs; sun pinned to principal point; grid
+ladder 27 rows; sprite clamp); re-pinned test_sysfield_tsysscr2 (x-column
+principal point 238->236 = the measured sun-stalk column; chord pins now the
+affine's cell-px law) and the t410 sun-call text pin. Suite 1006/1006.
+VERIFY witness (scripts/tSYSARTFLICKER_repro.sh re-run): sun-stalk px
+(97,36,24) = 391 default / 390 zoom-out-12 / 387 zoom-IN-18 / 387 zoom-IN-43
+/ 391 recenter (was 0 at s2/s3 pre-fix); s4 byte-equal s0. Script fix: the
+PIL census silently no-oped under system python3 — now uses the RE venv.
+NOT PORTED (D46): 0x1d37e window-init re-derive of the zoom scalar from a
+vector length — TRIGGER: UNKNOWN, blocked; the clamp [726.295, 7300.08]
+(t631-SYSARTFLICKER) stays as the measured band.
 
 LANDED t631-SYSARTFLICKER 2026-12-16 (SYSTEM-VIEW PLANET ART THAT "STOPS
 DRAWING" IS THE CAMERA LEAVING THE CLIP RECT — REPRODUCED ON THE PORT, THE
@@ -966,64 +1005,3 @@ and (b) is CODE-VERIFIED ONLY -- no vendor capture shows a click outside the
 frame, so the consume-vs-teardown split rests on the disassembly, not a witness.
 Law docs/re/_wip_t631PRODBOXPOPUP.md W1..W11; probes scripts/tPRODBOX_*.py.
 
-
-LANDED t631-ABILCHARGE 2026-12-15 (THE CHARGING ABILITY DIALOG OPENS ALREADY
-COLLAPSED — the vendor computes the collapse at OPEN via the window-realize
-path, and the press-latching law tABIL-USE-2 wrote is REFUTED; law
-docs/re/_wip_t631ABILCHARGE.md W1..W11, dead routes
-docs/REFUTED-ROUTES.md 2026-12-15; OQ-ABILUI item 1 re-corrected).
-  THE USER DEFECT (t631 notes General-3, scratchpad screenshot
-chamachies-special-ability-charging.png): the rewrite showed USE ABILITY and
-CANCEL with a countdown line while the ability charged, and pressing USE on a
-charging ability latched a collapse. The vendor shows ONE bar labelled "OK"
-spanning the button area plus the countdown line, from the moment the dialog
-opens.
-  THE MEASURED CHAIN (work/ascend_restored.bin; roles per D46):
-  TRIGGER: 0x5526c, the window show/realize routine (eax = WM base 0x7a35c,
-edx = window record), SYNCHRONOUSLY sends window msg id 1 to the window being
-opened. PREDICATE: ABILITYWIN's msg handler 0x37b6c dispatches dx<1 -> generic
-0x37ca1, dx==1 -> the readiness leg, which calls 0x43b50 (predicate: cmp
-cadence,charge at 0x43b7c, jg = not ready). RESOLVER: the not-ready leg
-0x37c13..0x37c48 sprintfs the countdown into window+0xcd0 and collapses the
-button bar to the single OK face. PRESENTATION: paint slot 0x37cf8 draws the
-collapse state. Generic msg-1 semantics elsewhere: 0x33ff8 dx==1 leg = set
-dirty + repaint (refresh), so ABILITYWIN OVERLOADS the refresh message with
-the readiness probe — the dialog re-evaluates readiness every time the WM
-refreshes it, which is how the bar comes back when the charge completes while
-the dialog is open.
-  DEAD ROUTES (full citations in docs/REFUTED-ROUTES.md): (1) press-latched
-collapse (tABIL-USE-2's W4/W6b) — refuted: the collapse is present before any
-press because realize sends msg 1 at open; the press path in the vendor only
-dismisses. (2) msg id 1 senders 0x3b6d3/0x3b7ed as the ability trigger —
-refuted: they live in function 0x3aa0a, which looks up PLANLIST/PLSQUARE by
-name (pool strings 0x84a40/0x84a49) — that is the PLANET screen's handler, not
-the ability dialog's. Census pitfall recorded there too: masking disp32 modrm
-with (b1 & 0xC7) == 0x80 misses [ebp+disp32] and yields false zeros.
-  THE PORT (rewrite/src/ui): abilitylaw.h gains
-abilityCollapsedAtOpen(charge, cadenceTurns) = !abilityIsReady(...) — the
-open-time collapse predicate, citing 0x5526c -> 0x37b6c(dx==1) -> 0x43b50;
-ui.cpp's open site now SETS abilityCollapsed from it instead of
-unconditionally clearing it, and the press path no longer latches (an unready
-dialog has no USE face to press). Paint law comment corrected in place.
-  TESTS: rewrite/tests/test_abilitygate_tabiluse.cpp — test 2 re-anchored
-(collapse is computed at open, visibility stays a function of the flag), test
-7's wiring pins rewritten for the open-site call, NEW test 8
-tabilcharge_collapse_computed_at_open pins the predicate table (charging ->
-collapsed, ready -> not, charge==cadence boundary both ways) AND greps ui.cpp
-for the open-site call with the right arguments. Suite: 975 tests, 0 failed
-(rewrite/build/run_tests). MUTATION-TESTED three ways, all caught: predicate
-always-ready -> 18 failures; open site reverted to hard-clear -> wiring pin
-fails; open site fed a constant -> argument pins fail. Restored clean after
-each.
-  WINDOW MACHINERY BANKED FOR t631-PRODBOXPOPUP (next task) in
-docs/re/_wip_t631ABILCHARGE.md W3/W4/W11: msg delivery 0x56ca4 (eax=WM base,
-edx=window index, ebx=msg id) -> vtable+8; queue poster 0x56ad4 (stride-10
-entries at WM+0x422c); pump 0x55df0 ids 0..8 via jump table 0x41220; child
-click loop 0x26fb0..0x27008; handler 0x3aa0a = the PLANET/PLANLIST popup
-handler with the only two direct msg-1 senders. Probe scripts
-scripts/tABILCHARGE_*.py (26 of them) are the retargetable census tooling.
-  HONEST LIMITS: the collapse geometry (single OK face spanning the bar) is
-read from the not-ready leg's child-hiding + label store, not from a pixel
-capture; a playcap witness of the vendor dialog opening mid-charge would
-upgrade W8 from disassembly-only to screenshot-confirmed. The msg-1 overload is
-proven for ABILITYWIN only — other windows' dx==1 legs were not each audited.

@@ -66,12 +66,12 @@ kill $XV 2>/dev/null
 grep -c "ui sysview pump" "$OUT/app.log" | sed 's/^/pump ticks: /'
 grep -oE "ui sysview pump yaw [-0-9.]+" "$OUT/app.log" | tail -1
 echo "--- distinct-colour census over the field interior (x10..460 y20..460) ---"
-python3 - "$OUT" <<'PY'
+PY=/home/hrethric/tools/revenv/bin/python   # PIL lives in the RE venv (t631-
+#SYSZOOM: system python3 has no PIL; the old ImportError fallback never fired
+# because the exec line itself ran under the broken interpreter)
+"$PY" - "$OUT" <<'PY'
 import sys, os, collections
-try:
-    from PIL import Image
-except ImportError:
-    os.execv("/home/hrethric/tools/revenv/bin/python", [sys.executable]+sys.argv)
+from PIL import Image
 out = sys.argv[1]
 for name in ("s0_default","s1_zoomout12","s2_zoomin18","s3_zoomin43","s4_recenter"):
     p = os.path.join(out, name+".png")

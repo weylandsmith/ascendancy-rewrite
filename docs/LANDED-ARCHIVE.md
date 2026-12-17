@@ -23,6 +23,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-15 (t631-POPUPQUEUE): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -164,6 +165,68 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-ABILCHARGE 2026-12-15 (THE CHARGING ABILITY DIALOG OPENS ALREADY
+COLLAPSED — the vendor computes the collapse at OPEN via the window-realize
+path, and the press-latching law tABIL-USE-2 wrote is REFUTED; law
+docs/re/_wip_t631ABILCHARGE.md W1..W11, dead routes
+docs/REFUTED-ROUTES.md 2026-12-15; OQ-ABILUI item 1 re-corrected).
+  THE USER DEFECT (t631 notes General-3, scratchpad screenshot
+chamachies-special-ability-charging.png): the rewrite showed USE ABILITY and
+CANCEL with a countdown line while the ability charged, and pressing USE on a
+charging ability latched a collapse. The vendor shows ONE bar labelled "OK"
+spanning the button area plus the countdown line, from the moment the dialog
+opens.
+  THE MEASURED CHAIN (work/ascend_restored.bin; roles per D46):
+  TRIGGER: 0x5526c, the window show/realize routine (eax = WM base 0x7a35c,
+edx = window record), SYNCHRONOUSLY sends window msg id 1 to the window being
+opened. PREDICATE: ABILITYWIN's msg handler 0x37b6c dispatches dx<1 -> generic
+0x37ca1, dx==1 -> the readiness leg, which calls 0x43b50 (predicate: cmp
+cadence,charge at 0x43b7c, jg = not ready). RESOLVER: the not-ready leg
+0x37c13..0x37c48 sprintfs the countdown into window+0xcd0 and collapses the
+button bar to the single OK face. PRESENTATION: paint slot 0x37cf8 draws the
+collapse state. Generic msg-1 semantics elsewhere: 0x33ff8 dx==1 leg = set
+dirty + repaint (refresh), so ABILITYWIN OVERLOADS the refresh message with
+the readiness probe — the dialog re-evaluates readiness every time the WM
+refreshes it, which is how the bar comes back when the charge completes while
+the dialog is open.
+  DEAD ROUTES (full citations in docs/REFUTED-ROUTES.md): (1) press-latched
+collapse (tABIL-USE-2's W4/W6b) — refuted: the collapse is present before any
+press because realize sends msg 1 at open; the press path in the vendor only
+dismisses. (2) msg id 1 senders 0x3b6d3/0x3b7ed as the ability trigger —
+refuted: they live in function 0x3aa0a, which looks up PLANLIST/PLSQUARE by
+name (pool strings 0x84a40/0x84a49) — that is the PLANET screen's handler, not
+the ability dialog's. Census pitfall recorded there too: masking disp32 modrm
+with (b1 & 0xC7) == 0x80 misses [ebp+disp32] and yields false zeros.
+  THE PORT (rewrite/src/ui): abilitylaw.h gains
+abilityCollapsedAtOpen(charge, cadenceTurns) = !abilityIsReady(...) — the
+open-time collapse predicate, citing 0x5526c -> 0x37b6c(dx==1) -> 0x43b50;
+ui.cpp's open site now SETS abilityCollapsed from it instead of
+unconditionally clearing it, and the press path no longer latches (an unready
+dialog has no USE face to press). Paint law comment corrected in place.
+  TESTS: rewrite/tests/test_abilitygate_tabiluse.cpp — test 2 re-anchored
+(collapse is computed at open, visibility stays a function of the flag), test
+7's wiring pins rewritten for the open-site call, NEW test 8
+tabilcharge_collapse_computed_at_open pins the predicate table (charging ->
+collapsed, ready -> not, charge==cadence boundary both ways) AND greps ui.cpp
+for the open-site call with the right arguments. Suite: 975 tests, 0 failed
+(rewrite/build/run_tests). MUTATION-TESTED three ways, all caught: predicate
+always-ready -> 18 failures; open site reverted to hard-clear -> wiring pin
+fails; open site fed a constant -> argument pins fail. Restored clean after
+each.
+  WINDOW MACHINERY BANKED FOR t631-PRODBOXPOPUP (next task) in
+docs/re/_wip_t631ABILCHARGE.md W3/W4/W11: msg delivery 0x56ca4 (eax=WM base,
+edx=window index, ebx=msg id) -> vtable+8; queue poster 0x56ad4 (stride-10
+entries at WM+0x422c); pump 0x55df0 ids 0..8 via jump table 0x41220; child
+click loop 0x26fb0..0x27008; handler 0x3aa0a = the PLANET/PLANLIST popup
+handler with the only two direct msg-1 senders. Probe scripts
+scripts/tABILCHARGE_*.py (26 of them) are the retargetable census tooling.
+  HONEST LIMITS: the collapse geometry (single OK face spanning the bar) is
+read from the not-ready leg's child-hiding + label store, not from a pixel
+capture; a playcap witness of the vendor dialog opening mid-charge would
+upgrade W8 from disassembly-only to screenshot-confirmed. The msg-1 overload is
+proven for ABILITYWIN only — other windows' dx==1 legs were not each audited.
 
 LANDED t631-POPUPQUEUE 2026-12-15 (EVENT POPUPS NOW WAIT THEIR TURN — when
 several things happen the same day you get ONE popup, and the next one does

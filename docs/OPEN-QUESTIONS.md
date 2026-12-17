@@ -4587,7 +4587,7 @@ _wip_t631SHIPLISTALIGN.md F15..F19.
   frame has now produced one wrong arg map from a helper bug; stop tracing.
 
 
-## OQ-SYSARTFLICKER — system-view planet art stops drawing (t631 System-1) — OPEN (reproduced on the port + vendor zoom clamp ported; the residual projection law NOT closed, 2026-12-16)
+## OQ-SYSARTFLICKER — system-view planet art stops drawing (t631 System-1) — CLOSED AT MEASUREMENT (both halves: the zoom clamp 2026-12-16, the projection law 2026-12-17)
 
 USER DEFECT (scratchpad/t631-build-notes.txt System-1): "It showed the planet
 art at the beginning of the game, but somewhere along the line it stopped
