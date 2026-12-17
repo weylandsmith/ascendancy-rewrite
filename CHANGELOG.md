@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-17
+- Continuous advance (the second Next-Turn button) now runs about eight times
+  faster: it advances roughly 31 days per second, matching the original's
+  measured pace (~29-35 turns/s on this hardware), instead of the old 4/s
+  pace that made long turns crawl. The halt-on-event behaviour is unchanged.
 - The ship design screen now works while a ship is still building: you can
   click grid cells to fit modules onto the hull under construction, right-
   click to remove them, and the fitted modules travel with the ship when it

@@ -120,13 +120,29 @@ TEST(timehalt_wiring_tHALT1) {
         src.find("if (contMode && !autoplay && noticeQueue.empty() &&");
     CHECK(pump != std::string::npos);
     if (pump != std::string::npos) {
-        const std::string pBlock = src.substr(pump, 1100);
+        const std::string pBlock = src.substr(pump, 1400);
         CHECK(pBlock.find("ui cont advance t") != std::string::npos);
-        CHECK(pBlock.find("+ 250") != std::string::npos);  // banked cadence
+        // t631-ADVSPD: the cadence is the MEASURED vendor pass period
+        // (kContAdvanceTickMs, ui.h), NOT the inherited autoplay 250 ms.
+        CHECK(pBlock.find("kContAdvanceTickMs") != std::string::npos);
+        CHECK(pBlock.find("+ 250") == std::string::npos);
         CHECK(pBlock.find("camp.over()") != std::string::npos);  // no spin
         // The superseded text predicate must NOT be back in the pump.
         CHECK(pBlock.find("contAdvanceHalts") == std::string::npos);
     }
+    // t631-ADVSPD: the AUTOPLAY leg keeps the 250 ms harness cadence — it is
+    // a harness instrument, not game law, and must not drift with the
+    // player-facing constant.
+    const size_t autoLeg = src.find("autoplay ? SDL_GetTicks() + 250");
+    CHECK(autoLeg != std::string::npos);
+    // Cadence self-consistency against the two MEASURED witnesses
+    // (docs/re/_wip_t631ADVSPD.md W4): the vendor's pump pass rate is
+    // 29.25 +-0.5 passes/s (azimuth integration / the 2.0 deg pump step) and
+    // its save-ring burst PEAK is 34.8 turns/s (346 turns in 9.9 s). The
+    // port's period must land in [28.75, 34.8] turns/s. Mutants: 250 ms ->
+    // 4.0 (the reported defect), 16 ms -> 62.5 — both fail.
+    CHECK(1000.0 / au::kContAdvanceTickMs >= 28.75);
+    CHECK(1000.0 / au::kContAdvanceTickMs <= 34.8);
 
     // The halt leg: notice drained -> modal up -> latch disarms ONCE
     // (printed), motion does NOT continue.

@@ -488,10 +488,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     Uint32 nextAuto = autoplay ? SDL_GetTicks() + 250 : 0xFFFFFFFFu;
     // tPF-1 (D28 P7): NEXTTURNCONT continuous-advance latch. The vendor's
     // button (windows.txt ln556 msg 8, TYPE 25 BUTTONSTATE 0) advances time
-    // continually until an attention event (help 1next2); the port pumps on
-    // the SAME 250 ms cadence the autoplay harness law banked (ui.h/main.cpp
-    // --autoplay). A manual NEXT TURN press cancels it (the vendor's one-day
-    // button is the stop control the help text implies).
+    // continually until an attention event (help 1next2). A manual NEXT TURN
+    // press cancels it (the vendor's one-day button is the stop control the
+    // help text implies).
+    // t631-ADVSPD (user notes General-5 "continuous advance too slow"): this
+    // leg used to inherit the AUTOPLAY harness's 250 ms, which was never a
+    // vendor number. The vendor cadence is MEASURED, not fitted — see
+    // kContAdvanceTickMs (ui.h) for the two independent witnesses; the
+    // autoplay leg keeps 250 ms because it is a harness instrument, not law.
     bool contMode = false;
     bool quit = false;
     // tPF-1d (D31): the SELF-DIAGNOSING quit. Every exit path names itself
@@ -3177,7 +3181,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             // 1-line/tick law): the pump is otherwise silent mid-run.
             std::printf("ui cont advance t%d\n", camp.turn());
             std::fflush(stdout);
-            nextAuto = SDL_GetTicks() + 250;
+            // t631-ADVSPD: cadence = kContAdvanceTickMs (ui.h), the MEASURED
+            // vendor pass period — the vendor posts one ring-A advance per
+            // pump pass with NO pace term (0x54b79..0x54ba3), and the pass
+            // period is 34.19 ms measured two independent ways
+            // (docs/re/_wip_t631ADVSPD.md W4). The leg runs on the 16 ms
+            // paint grid, so the threshold is the nearest grid slot, 32 ms
+            // = 31.25 turns/s, inside the measured 23.5-34.8 burst band.
+            // The old 250 ms was the AUTOPLAY harness cadence inherited
+            // without a vendor citation (7.8x slow; user notes General-5).
+            nextAuto = SDL_GetTicks() + kContAdvanceTickMs;
             // No text test here: the halt is the RING (a queued notice
             // drains at the loop head and disarms above), H4/L2.
             if (contMode && camp.over()) {

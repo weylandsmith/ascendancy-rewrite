@@ -94,6 +94,33 @@ int runCampaignUi(ascend::game::Campaign& camp, int turns, bool autoplay,
 // vendor calls FUN_00055a60); VICTORY halts because the campaign is over.
 bool contAdvanceHalts(const ascend::game::CampaignEvent& ev);
 
+// t631-ADVSPD (user notes General-5: "CONTINUOUS ADVANCE too slow") — the
+// NEXTTURNCONT pump period. The vendor has NO pace constant: the frame pump
+// posts one ring-A advance per pass whenever the latch is armed and the
+// notice ring is empty (0x54b79..0x54ba3, no timer term anywhere in the leg),
+// so the vendor's turns/second IS its main-loop pass rate. That rate is
+// MEASURED two independent ways (docs/re/_wip_t631ADVSPD.md W4):
+//   (a) 29.25 +-0.5 passes/s — cosmos azimuth integration 58.5 deg/s against
+//       the pump's verbatim 2.0 deg step (tNG-S S30-X5, run
+//       dbg-tngh-20261123-130254; the fire loop 0x56608 and the CONT post
+//       0x54b98 sit in the SAME pump pass, sole caller 0x5481e);
+//   (b) 34.8 turns/s PEAK — the vendor's own save ring
+//       (work/r1/playcap/live-timeline.jsonl, watcher cadence constant 10 s
+//       per the BLOCKED.md cadence law, so every 10 s window is a LOWER
+//       bound on the rate inside it): 19 burst windows, top ones 346 turns
+//       in 9.9 s (t692->1038), 324 in 9.9 s (t692->1016), 322 in 10.0 s
+//       (t692->1014), 169 in 7.2 s (t1086->1255); manual NEXTTURN play never
+//       exceeds 5 turns per 10 s window outside a burst. The long tail down
+//       to ~3 turns/s is bursts straddling a window edge, NOT a proven
+//       slowdown with game size — so no decay law is ported.
+// The port's pump runs on the 16 ms paint grid, so the threshold is the
+// nearest grid slot: 32 ms = 31.25 turns/s, between (a) and the (b) peak.
+// The previous 250 ms was the autoplay HARNESS cadence inherited with no
+// vendor citation (7.8x slow — the reported defect). Autoplay keeps 250 ms
+// (harness instrument, not game law). Like the vendor, the leg is CPU-bound:
+// a turn that costs more than the period simply runs slower, for free.
+inline constexpr int kContAdvanceTickMs = 32;
+
 // Plays an FLC video 1:1 into a 640x480 window (docs/re/flc.md): palette +
 // indices converted on the CPU to ARGB, uploaded per frame via a streaming
 // texture, paced by the file's per-frame delay / header speed. Any key or
