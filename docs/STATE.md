@@ -236,28 +236,37 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-ADVSPD CONTINUOUS ADVANCE TOO SLOW (user notes General-5,
-    scratchpad/t631-build-notes.txt — a USER-REPORTED DEFECT, and after
-    t631-SHIPINPROG-A2 landed (LANDED block below: the shipbuilder +
-    ship-in-progress batch is closed pending user re-review) this is the
-    highest UNBLOCKED user row in the queue).
-    WHAT: the port's continuous-advance cadence feels slower than the
-    original's turn pump. DERIVE, don't guess: the vendor's turn pump is
-    FUN_00024f24 (cited in OQ-019's turn-atomicity law); find the TIMER/
-    pace side (the continuous-advance driver — how many game turns per
-    real second: the timer callback / NEXTTURN pump in work/
-    r331_disasm.txt and windows.txt control ids) and compare against the
-    port's cadence in ui.cpp's time controls (test_timecontrols_tPF1.cpp
-    is the existing pin file — read it first).
-    EVIDENCE-ROLE: the TRIGGER is the continuous-advance control, the
-    PREDICATE is the timer tick. A pace constant copied without a cited
-    timer rate is exactly the invented seam D46 forbids — if the rate is
-    runtime state (a Windows timer period) and not pinnable from the
-    payload, the honest outcome is: pin what IS pinned (the per-tick work
-    law) + name it a user-ruling candidate on the ruling page, NOT a
-    fitted number. Witness options: side-by-side original capture timing a
-    fixed turn count, or batch a ruling question (several BLOCKED-ON-USER
-    rows already wait there) only if RE cannot pin it.
+NEXT t631-RSSCROLL RESEARCH LIST SCROLL TOO SLOW (user notes Research-3,
+    scratchpad/t631-build-notes.txt line 17: "Up/down scroll speed is too
+    slow."). ORDERING: user-reported defects outrank offline census work,
+    and this is the highest UNBLOCKED user row left after t631-ADVSPD
+    landed today (LANDED block below; OQ-ADVSPD closed at measurement).
+    All other open user rows are BLOCKED-ON-USER or BLOCKED-ON-CAPTURE
+    (queue below).
+    WHAT: the research screen's up/down list scroll moves slower than the
+    original's. DERIVE, don't fit: (1) read the port side first — the
+    research list scroll state and step live in rewrite/src/ui/ui.cpp
+    (grep "research" + "scroll"; the fleet/status list scrolls at
+    ui.cpp:1897/1996 use one step per click and are the in-repo precedent;
+    the planet project-list scroll ui.cpp:2294/2309 is the other);
+    (2) the vendor side: research window records in extracted/ascend00/
+    windows.txt (scrollbar BUTTONST controls with SENDMESSAGE ids — the
+    repeat behavior is the Windows button auto-repeat feeding the same
+    frame pump measured TODAY in t631-ADVSPD: the vendor has NO per-list
+    scroll timer, so a held arrow button scrolls at the button-repeat
+    rate x one step, and the port's click-gated one-step-per-press is the
+    likely defect class — VERIFY, do not assume); (3) witness:
+    scripts/t631advspd_witness.py (written today) is the template for
+    sampling the port's own printf scroll lines under Xvfb; a vendor
+    side-by-side needs the VNC capture rig (scripts/r1_playcap_vnc.sh) —
+    only run it if a live vendor number is truly required and no banked
+    evidence suffices.
+    EVIDENCE-ROLE: TRIGGER = scrollbar/button press + auto-repeat edge;
+    PREDICATE = list bounds; RESOLVER = scroll offset store. If the
+    repeat rate is OS-side (Windows SPI) and not in the payload, the
+    honest outcome is: pin the per-repeat step from disasm + name the
+    repeat rate a user-ruling candidate — NOT a fitted number (same
+    discipline as t631-ADVSPD today, docs/re/_wip_t631ADVSPD.md W3/W4).
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -299,12 +308,8 @@ NEXT t631-ADVSPD CONTINUOUS ADVANCE TOO SLOW (user notes General-5,
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
-(t631-ADVSPD) CONTINUOUS ADVANCE too slow (notes General-5). Tune the
-    turn-advance cadence toward the original's pace; witness = side-by-side
-    original capture or user ruling on the ruling page if RE can't pin the
-    tick rate.
-(t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3). Match
-    vendor scroll rate if RE-pinnable; else user-ruling candidate.
+(t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3) — IS THE
+    NEXT ACTION above; row kept here only as the batch index entry.
 (tGATEOWNER) (was NEXT 2026-12-14; DEFERRED behind the t631 user batch, not
     superseded) RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058:
     tFIXUPAUDIT proved the t315 gate-chain derivation broken (FLEETWND rec+0xab
@@ -316,7 +321,15 @@ NEXT t631-ADVSPD CONTINUOUS ADVANCE TOO SLOW (user notes General-5,
     addressing; r316_registry_dump/probe and r339_rec_census DEPRECATED).
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
-and the ledger row, git history holds the old prose): t631-SHIPBUILD2-R3
+and the ledger row, git history holds the old prose): t631-ADVSPD
+(_wip_t631ADVSPD.md — the vendor's continuous-advance pump 0x54b79..0x54ba3
+has NO pace constant (zero wait instructions in main loop 0x20fd4..0x230d8);
+its rate IS the main-loop pass rate, measured 29.25 +-0.5 passes/s (azimuth
+integration, dbg-tngh-20261123-130254) and 34.8 turns/s peak (save-ring burst
+windows, live-timeline.jsonl); port now pumps at kContAdvanceTickMs=32 ->
+live witness 31.96 turns/s vs the old 4.0; do NOT re-derive the pump);
+t631-SHIPINPROG-A2 (_wip_t631SHIPINPROG.md — design screen live while
+building, ship costs its design); t631-SHIPBUILD2-R3
 "missing bottom button row" (_wip_t631SHIPBUILD2R3.md F1-F7 + REFUTED-ROUTES
 R-SHIPBUILD-R3 — the original's design-screen bottom band has NO buttons: zero
 text px guest y445-470, no windows.txt record below y430 in the STATE '1 8'
@@ -474,6 +487,60 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-ADVSPD 2026-12-17 (CONTINUOUS ADVANCE RUNS ~8x FASTER — THE
+VENDOR'S TURN PUMP HAS NO PACE CONSTANT; ITS RATE IS THE MAIN-LOOP PASS RATE,
+MEASURED TWICE).
+USER REPORT General-5 "Continuous advance speed for turn advance is too slow"
+(scratchpad/t631-build-notes.txt:10) CONFIRMED AND FIXED AT MEASUREMENT.
+DEFECT: the port's contMode leg pumped at SDL_GetTicks()+250 (4 turns/s) — a
+value whose own in-code comment admitted it came from the AUTOPLAY HARNESS,
+never the vendor (a D46 invented seam: RESOLVER cadence substituted for a
+measured rate; ui.cpp:488/3177-3193 pre-fix).
+VENDOR (disassembly, re-verified raw from work/ascend_restored.bin this
+session; docs/re/_wip_t631ADVSPD.md W3): frame-pump tail 0x54b79..0x54ba3 —
+tests latch [esi+0x24d9c]==-1, ring-B count 0 (0x54b82), no modal (0x54b8f),
+posts ring-A command 7 (0x54b98 mov edx,7 / 0x54ba3 call 0x56ad4). NO timer
+read, counter, or delay anywhere in the leg; ZERO wait instructions
+(hlt/int 0x1a/int 0x3da) in main loop 0x20fd4..0x230d8 (the 4 whole-image
+int 0x1a hits are the DPMI stub table 0x75fdc+); fire loop 0x56608 has
+exactly one caller 0x5481e inside the same pump fn 0x54650. So vendor
+turns/s == main-loop pass rate, CPU-bound by design — there is NO constant to
+copy, only a rate to measure.
+RATE MEASURED TWICE DISJOINTLY (W4): (a) 29.25 +-0.5 passes/s — cosmos
+azimuth integration 58.5 deg/s vs the pump's verbatim 2.0 deg step (tNG-S
+S30-X5, run dbg-tngh-20261123-130254; same chain tPF7-P6 shipped kPumpMs=34
+for); (b) 34.8 turns/s PEAK from the vendor's own save ring
+work/r1/playcap/live-timeline.jsonl (watcher cadence 10 s constant => each
+window a LOWER bound): 19 burst windows, top 346 turns in 9.9 s (t692->1038,
+2026-10-21 23:35), 324/9.9 s, 322/10.0 s; manual-NEXTTURN population never
+exceeds 5 turns/10 s outside bursts — CONT rates ARE readable from the save
+ring, no rig needed. Honest negative: burst low-tail is window-edge
+straddling, NOT a proven load-dependence; no decay law ported.
+PORT: ui.h kContAdvanceTickMs = 32 (31.25/s, between (a) and (b); the pump
+runs on the 16 ms paint grid so 32 is the achievable slot nearest the
+measured 34.19 ms period); contMode leg uses it; AUTOPLAY KEEPS 250 ms
+(harness instrument, pinned separately). Predicate side untouched (tHALT-1
+already correct). EVIDENCE-ROLE: TRIGGER CONT button msg 8 -> ring-A case
+0x55f93 toggle 0x55fc0 (tHALT-1 H4/L3b); PREDICATE 0x54b79..0x54b96
+three-term gate, NO pace term; RESOLVER 0x54b98 post 7 -> case 0x55ecb ->
+FUN_00024f24. The RATE rests on measurements (a)+(b), not the resolver.
+WITNESS scripts/t631advspd_witness.py (new): real port under Xvfb, CONT click
+(594,67), app's own "ui cont advance t" lines sampled 10 Hz -> PASS 16
+advances/0.50 s = 31.96 turns/s (was 4.0). PINS test_timecontrols_tPF1.cpp
+(leg names kContAdvanceTickMs, no "+ 250" in cont leg, autoplay keeps
+"+ 250", rate window 28.75..34.8/s) — MUTATION-CAUGHT: constant 250 fails
+(rate pin), restored md5 29f13b206834178fa5f92441d5d221ff, suite 1023/0.
+Ledger OQ-ADVSPD CLOSED AT MEASUREMENT. CHANGELOG 2026-12-17 line added.
+RESIDUAL (named): vendor pace on 1995 hardware is machine-dependent BY
+CONSTRUCTION (no constant exists); if the user rules the feel still off, the
+knob is one line (kContAdvanceTickMs) — ruling-page candidate only on feel,
+not needed to close the defect.
 
 LANDED t631-SHIPINPROG-A2 2026-12-17 (THE DESIGN GRID FILLS WHILE THE SHIP IS
 STILL BUILDING — THE WINDOW'S SUBJECT IS THE ORDER-TIME RECORD, AND THE SHIP
@@ -872,54 +939,3 @@ length) NOT ported — TRIGGER: UNKNOWN per D46, named BLOCKED. A second writer
 of the pin window (test_sysviewhold_tsys2rotate window 1600 -> 2400 chars,
 comment-length fragility, semantics unchanged) was needed to keep the suite
 green; CHANGELOG line added.
-LANDED t631-RSHOVER 2026-12-16 (THE RESEARCH PANE'S HOVER PREVIEW NOW HAS A
-TRIGGER CHAIN AND A REGRESSION GUARD — user note Research-1 "hovering over a
-circle should momentarily display information about that technology in the
-right-hand frame (without selecting it)" is CLOSED with NO PORT CHANGE; ledger
-row OQ-RESPANE opened and CLOSED, docs/re/_wip_t631RSHOVER.md F1/F1b/F2/F4).
-THE TRIGGER, measured from LIVE save bytes (handler 0x47614..0x47e00 of save 46,
-base 0x1bf4d8, scripts/t631RSHOVER_disasm.py — the restored image work/
-tRS_reswin_fn.asm DIFFERS BY 186 BYTES in this range, so it is NOT citable for
-this law; scripts/t631RSHOVER_posters.py finds the posters). TRIGGER: the reswin
-msg dispatch takes its hover arms from the WM MOUSE ROUTER's per-routing-pass
-delivery (0x56890.., msg ids 7/6/8) plus the button msg 4/5 and the msg-3 arms;
-the MAIN LOOP re-delivers every pass through its msg-4/5 broadcast
-(0x5470e..0x547f8, 0x54ac5..0x54b60) — F1b CORRECTS this iteration's first draft,
-which attributed per-pass delivery to the window router. The preview is
-"momentary" with NO timer because the router re-asks every pass. PREDICATE:
-hit-test helper 0x47478 (±25 px disc box) behind legality gate 0x46d3c.
-RESOLVER: on-change store 0x47548, miss leg stores 0xffff at 0x47533, init clear
-0x476f2. The COMMIT arm 0x47d99 re-hits 0x47478 and READS the word — hover-then-
-commit, never hover-AS-commit — which is the "(without selecting it)" half at the
-state level, and the port's setStudy-on-click-only already matches it. A linear
-sweep for jumpers into the dispatch arms finds NOTHING (all six targets return
-empty) — the arms are reached through the msg table, so jumper-scanning this
-handler is a DEAD ROUTE, trace from the dispatch head instead. F2 PORT WIRING
-AUDIT: every vendor hover edge has a port edge with equal-or-superset delivery
-and identical inputs (resSel writers: init, hover set from researchHit, click
-re-hit, screen-exit clear, camera pump clear), so nothing ships and the close
-rests on the cited chain plus RSART's F9 witness, NOT on a plausible default.
-THE GUARD this iteration actually ships: tests/test_hoverpane_t631rshover.cpp,
-5 tests, suite 998/0 (993 + 5) — pane-row precedence (resSel >= 0 ? resSel :
-queued, vendor 0x4862b..0x4865f), the header/days gate on paneRow == queued
-(vendor cmp/jne 0x486ab) with the ART leg deliberately OUTSIDE it, a WRITER
-CENSUS of every `resSel =` store in ui.cpp (5 assignments: init, 2 hover legs,
-click re-hit, clear — a 6th writer of any other shape FAILS THE BUILD, which is
-what turns a future "latch the hover on click" regression into a compile-time
-failure instead of a silent behaviour change; D46's point, made mechanical), the
-click-order law, and a no-latch assertion. MUTATION-CAUGHT 3/3: M1 click-arm
-latch (the real tPF-10 regression shape) -> 3 checks; M2 precedence inverted ->
-2 checks; M3 art leg moved inside the header gate (kills the preview) -> fails;
-ui.cpp md5-verified restored acc4cc70b1815e1ed937fb174f8797fa. TWO WEAK MUTANTS
-recorded rather than counted: `resSelLatch = resSel;` is invisible to the
-`resSel =` census pattern, and the census's FIRST implementation mis-classified
-EVERY plain assignment as a comparison because the needle "resSel =" already
-ends in '=' so src[pos+7]=='=' was true for `resSel = x` too — the '==' test
-must look at pos+8, and matches inside // comments must be skipped (ui.cpp:18659
-is prose "resSel = the HOVER row", reported as a writer by v1). NAMED RESIDUES,
-neither able to change a hover VALUE: R1 the msg-3 (0x47aa1) sub-dispatch arms
-that also re-hit were not individually attributed (12 sites, ECX role un-banked)
-— all refresh paths calling the same 0x47478 with the same inputs; R2 the
-router's msg-8 item-level target semantics are read from the router body only
-and the reswin has no item array ([win+0x69]==0 path 0x568f2), so they cannot
-alter this law.

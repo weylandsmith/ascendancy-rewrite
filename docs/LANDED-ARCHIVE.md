@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-17 (t631-SHIPBUILD2-A): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -180,6 +181,59 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-RSHOVER 2026-12-16 (THE RESEARCH PANE'S HOVER PREVIEW NOW HAS A
+TRIGGER CHAIN AND A REGRESSION GUARD — user note Research-1 "hovering over a
+circle should momentarily display information about that technology in the
+right-hand frame (without selecting it)" is CLOSED with NO PORT CHANGE; ledger
+row OQ-RESPANE opened and CLOSED, docs/re/_wip_t631RSHOVER.md F1/F1b/F2/F4).
+THE TRIGGER, measured from LIVE save bytes (handler 0x47614..0x47e00 of save 46,
+base 0x1bf4d8, scripts/t631RSHOVER_disasm.py — the restored image work/
+tRS_reswin_fn.asm DIFFERS BY 186 BYTES in this range, so it is NOT citable for
+this law; scripts/t631RSHOVER_posters.py finds the posters). TRIGGER: the reswin
+msg dispatch takes its hover arms from the WM MOUSE ROUTER's per-routing-pass
+delivery (0x56890.., msg ids 7/6/8) plus the button msg 4/5 and the msg-3 arms;
+the MAIN LOOP re-delivers every pass through its msg-4/5 broadcast
+(0x5470e..0x547f8, 0x54ac5..0x54b60) — F1b CORRECTS this iteration's first draft,
+which attributed per-pass delivery to the window router. The preview is
+"momentary" with NO timer because the router re-asks every pass. PREDICATE:
+hit-test helper 0x47478 (±25 px disc box) behind legality gate 0x46d3c.
+RESOLVER: on-change store 0x47548, miss leg stores 0xffff at 0x47533, init clear
+0x476f2. The COMMIT arm 0x47d99 re-hits 0x47478 and READS the word — hover-then-
+commit, never hover-AS-commit — which is the "(without selecting it)" half at the
+state level, and the port's setStudy-on-click-only already matches it. A linear
+sweep for jumpers into the dispatch arms finds NOTHING (all six targets return
+empty) — the arms are reached through the msg table, so jumper-scanning this
+handler is a DEAD ROUTE, trace from the dispatch head instead. F2 PORT WIRING
+AUDIT: every vendor hover edge has a port edge with equal-or-superset delivery
+and identical inputs (resSel writers: init, hover set from researchHit, click
+re-hit, screen-exit clear, camera pump clear), so nothing ships and the close
+rests on the cited chain plus RSART's F9 witness, NOT on a plausible default.
+THE GUARD this iteration actually ships: tests/test_hoverpane_t631rshover.cpp,
+5 tests, suite 998/0 (993 + 5) — pane-row precedence (resSel >= 0 ? resSel :
+queued, vendor 0x4862b..0x4865f), the header/days gate on paneRow == queued
+(vendor cmp/jne 0x486ab) with the ART leg deliberately OUTSIDE it, a WRITER
+CENSUS of every `resSel =` store in ui.cpp (5 assignments: init, 2 hover legs,
+click re-hit, clear — a 6th writer of any other shape FAILS THE BUILD, which is
+what turns a future "latch the hover on click" regression into a compile-time
+failure instead of a silent behaviour change; D46's point, made mechanical), the
+click-order law, and a no-latch assertion. MUTATION-CAUGHT 3/3: M1 click-arm
+latch (the real tPF-10 regression shape) -> 3 checks; M2 precedence inverted ->
+2 checks; M3 art leg moved inside the header gate (kills the preview) -> fails;
+ui.cpp md5-verified restored acc4cc70b1815e1ed937fb174f8797fa. TWO WEAK MUTANTS
+recorded rather than counted: `resSelLatch = resSel;` is invisible to the
+`resSel =` census pattern, and the census's FIRST implementation mis-classified
+EVERY plain assignment as a comparison because the needle "resSel =" already
+ends in '=' so src[pos+7]=='=' was true for `resSel = x` too — the '==' test
+must look at pos+8, and matches inside // comments must be skipped (ui.cpp:18659
+is prose "resSel = the HOVER row", reported as a writer by v1). NAMED RESIDUES,
+neither able to change a hover VALUE: R1 the msg-3 (0x47aa1) sub-dispatch arms
+that also re-hit were not individually attributed (12 sites, ECX role un-banked)
+— all refresh paths calling the same 0x47478 with the same inputs; R2 the
+router's msg-8 item-level target semantics are read from the router body only
+and the reswin has no item array ([win+0x69]==0 path 0x568f2), so they cannot
+alter this law.
 
 LANDED t631-RSART 2026-12-16 (THE RESEARCH RIGHT PANE NOW PAINTS ART — the
 tech disc + status ring over it, and a picture under every Allows entry;

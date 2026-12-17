@@ -4780,3 +4780,54 @@ which sub-A already removed. Nothing to port; EVIDENCE-ROLE LAW forbids
 inventing the row.
 LEDGER INDEX NOTE: this row is NEW (the SHIPBUILD2 work had no OQ row before
 this iteration; the queue row lived only in STATE.md).
+
+## OQ-ADVSPD — continuous advance too slow (t631 batch, user notes General-5 "Continuous advance speed for turn advance is too slow", scratchpad/t631-build-notes.txt:10) — CLOSED AT MEASUREMENT + PORTED t631-ADVSPD 2026-12-17
+THE PORT'S 250 ms CADENCE HAD NO VENDOR PROVENANCE: ui.cpp pumped the
+NEXTTURNCONT leg at `nextAuto = SDL_GetTicks() + 250`, a value the in-code
+comment itself attributed to "the SAME 250 ms cadence the autoplay harness
+law banked" — a harness instrument, never a vendor constant (the D46 invented
+seam). THE VENDOR HAS NO PACE CONSTANT AT ALL [verified, disassembly]: the
+frame-pump tail 0x54b79..0x54ba3 (re-disassembled raw from
+work/ascend_restored.bin this session) tests latch [esi+0x24d9c]==-1, ring-B
+count 0 (0x54b82), no modal (0x54b8f), then posts ring-A command 7 (0x54b98
+`mov edx,7` / 0x54ba3 `call 0x56ad4`) with NO timer read, counter, or delay
+anywhere in the leg; a whole-image scan of the main loop 0x20fd4..0x230d8 has
+ZERO wait instructions (hlt/int 0x1a/int 0x3da: 0 occurrences in the loop;
+the 4 whole-image int 0x1a hits are the DPMI stub table at 0x75fdc et al.);
+the fire loop 0x56608 has EXACTLY ONE caller, 0x5481e, inside the same pump
+fn 0x54650 that hosts the CONT post — one fire-loop pass and one CONT post
+per main-loop pass. So the vendor's turns/second IS its main-loop pass rate
+(CPU/draw-bound by design). THE PASS RATE IS MEASURED TWICE, DISJOINTLY
+[docs/re/_wip_t631ADVSPD.md W4]: (a) 29.25 +-0.5 passes/s — cosmos azimuth
+integration 58.5 deg/s / the pump's verbatim 2.0 deg step (tNG-S S30-X5, run
+dbg-tngh-20261123-130254, independently re-cited from _wip_tPF7.md P6 which
+shipped kPumpMs=34 on the same chain); (b) 34.8 turns/s PEAK from the
+vendor's OWN save ring work/r1/playcap/live-timeline.jsonl (watcher cadence
+constant 10 s per the BLOCKED.md cadence law, so each window is a LOWER
+bound): 19 burst windows, top 346 turns in 9.9 s (t692->1038, 2026-10-21
+23:35), 324 in 9.9 s, 322 in 10.0 s, 169 in 7.2 s (t1086->1255, 2026-11-01
+18:42); the manual-NEXTTURN population is the 959-sample dturn==1-per-10 s
+cluster and NEVER exceeds 5 turns/10 s outside bursts — so CONT-advance
+turn rates ARE directly measurable from the save ring, no rig needed. The
+low tail (~3-16 turns/s) is bursts straddling window edges, NOT a proven
+size-dependent slowdown — no decay law ported (honest negative). PORT:
+ui.h kContAdvanceTickMs = 32 (the 16 ms paint grid's slot nearest the
+measured 34.19 ms period; 31.25 turns/s, between witness (a) and the (b)
+peak); ui.cpp cont-pump leg uses it; AUTOPLAY KEEPS 250 ms (harness
+instrument, pinned separately so it cannot drift with the game-law
+constant). EVIDENCE-ROLE: TRIGGER CONT button msg 8 -> ring-A case 0x55f93
+toggle 0x55fc0 (tHALT-1 H4/L3b); PREDICATE the three-term gate 0x54b79..
+0x54b96 with NO pace term; RESOLVER 0x54b98 post code 7 -> case 0x55ecb ->
+FUN_00024f24 (aicode.md S1). The RATE rests on the two live measurements,
+not on the resolver. PINS test_timecontrols_tPF1.cpp (timehalt_wiring:
+pump leg must name kContAdvanceTickMs and must NOT contain "+ 250"; autoplay
+leg must keep "+ 250"; rate window CHECK 1000/kContAdvanceTickMs in
+[28.75, 34.8]) — MUTATION-CAUGHT: constant 250 fails the rate pin (1023
+tests, 1 failed), restored md5 29f13b206834178fa5f92441d5d221ff, suite
+1023/0. LIVE WITNESS scripts/t631advspd_witness.py PASS: real port under
+Xvfb, CONT clicked at (594,67), the app's own "ui cont advance t" witness
+lines sampled at 10 Hz -> 16 advances in 0.50 s = 31.96 turns/s (was 4.0).
+RESIDUES (named, row stays honest): the vendor's pace on 1995 hardware is
+unrecoverable and machine-dependent BY CONSTRUCTION (no constant exists to
+port); the burst tail's possible load-dependence is unmeasured; the port's
+achieved rate also rides its own paint grid (measured 31.96, nominal 31.25).
