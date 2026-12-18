@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -198,6 +199,55 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPINPROG-A2 2026-12-17 (THE DESIGN GRID FILLS WHILE THE SHIP IS
+STILL BUILDING — THE WINDOW'S SUBJECT IS THE ORDER-TIME RECORD, AND THE SHIP
+NOW COSTS ITS DESIGN).
+THE DEFECT (user t631 batch): the design grid was inert while a ship built,
+because the port bound the window to the star's ORBITER (designOrbiterIdx),
+which does not exist until completion. THE VENDOR'S SUBJECT IS THE RECORD THE
+WINDOW BINDS: open path 0x3b837 get/create -> 0x3b860 0x39760(planet, cell) ->
+0x4da32 stores the ORDER-TIME kind-1 record at [win+0xab]; place 0x49698
+(ordinal>cap refuse / ==cap ADMITTED / same-id-in-slot refuse / filled++ iff
+0xff, slot stride 7 byte +0xab), remove 0x496e4 (0xff refuse, dec [rec+0x15e]),
+redesign 0x497a8 (cap refuse 0x497da + slot sweep 0x497ec + class-name re-copy
+0x49838), recalc 0x49acc (sums gizmo stats over occupied slots), and the
+BUILD PRICE 0x394fd's item-0x17 leg -> 0x4a41c on the SAME record: hull table
+{70,170,240,410} (obj1 0x687c, 4141-save census) + gizmo Industry (+0x46) over
+slots [0,cap) EXCLUSIVE (0x4a3ec). Completion 0x49c14 flips the SAME record
+kind 1->3 (0x49cd6) — the design needs no hand-off because nothing moves.
+PORT (the record springs into existence at completion, so the queue pair
+carries it): PlanetState::pendingDesignSlots[25]/pendingDesignFilled, reset
+per-order; placePendingGizmo/removePendingGizmo (0x49698/0x496e4 verbatim,
+SHIP-gated — 0x40de0 makes a SHIP record, a queued Farm has no subject);
+setPendingHullClass now runs the 0x497da refuse + 0x497ec sweep (S9's
+filled=0 premise retired); pendingHullClassFor gates on pendingItem==Ship;
+completion hand-off MOVES slots/filled onto ShipInTransit + designName =
+class name (0x49838); pendingCostFor gains the Ship leg (hull table + module
+Industry — the planitem's 20 is the LAUNCH cost, the vendor's build tick never
+used it; MEASURED consequence: default Enormous queue prices 410, seed 2024
+completes t410 at IND 1); planetview days estimate uses the same picker
+(0x39558 calls 0x394d8 too); ui.cpp designHullClass/designSlotsView/
+designNameView resolve orbiter-else-queue-pair and the place/remove/cost/
+stat-bars/grid-paint arms all route through it.
+TESTS: test_pendingdesign_t631shipinproga2 x5 (fresh-empty + Farm-no-subject;
+place/remove law incl. phantom-slot-admitted + cross-slot duplicates +
+overwrite-no-double-count; hull-cycle refuse + sweep {0,2,5}->{0,1,2};
+hand-off incl. designName; price 70 -> 70+Industry -> phantom free -> Medium
+re-sweep prices both). Suite 1023/0 (was 1018). MUTATION 2/2: hand-off line
+removed -> only the hand-off test fails; cost leg disabled -> only the price
+test fails. Wiring pins moved legitimately (annotated in place): designdays
+cap pin, hullclass name-copy count 2->3, tsysscr14 cost-window + planetview
+days pin; two ship-build fixtures pick Small (70) so the 400-turn budget
+holds under the REAL price — they passed before only on the fake 20.
+NAMED RESIDUES (OQ-019 stays open, strict-close): stride-7 per-slot stat
+bytes + [rec+0xa8] gizmo-dword identity unmodelled (slot-id + filled only);
+no design-RENAME UI (hand-off copies the class name per 0x49838, which is
+what 40608/43304 census rows carry anyway); the AI 0x40358 ship-TYPE model
+(seam W2(a)) untouched — the port's AI never queues item 23, so the cost leg
+moves human queues only, matching the corpus. Law: docs/re/
+_wip_t631SHIPINPROG.md S16/S17; ledger OQ-019 entry appended.
 
 LANDED t631-SHIPBUILD2-R2 2026-12-17 (THE SHIP-DESIGN ICON PAD HAS NO DIM/GREY
 STATE — THE FACE LAW IS A HOVER TEAL-WELL SWAP, AND THE PORT WAS DRAWING EVERY

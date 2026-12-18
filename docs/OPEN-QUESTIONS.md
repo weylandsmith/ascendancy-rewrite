@@ -5124,3 +5124,53 @@ same 0x32+dest[+8]=97 absolute, tFLEETROW-1 — paint unchanged). Pins
 test_fleetbandtop_tfleetlistr9.cpp P1..P3 + the retargeted
 fleetlist_geometry_measured_t407; suite 1046/0; mutation
 scripts/tFLEETLISTR9_mutate.sh 3/3 killed (47->52, 47->46, 52->47).
+
+## tMSG3CENSUS (2026-12-18) — the msg-3 KEY-BROADCAST consumer census is
+## CLOSED: all 31 handler tables enumerated, 26 drop msg 3 at the generic
+## handler, 5 consume it, and the broadcast REGISTER LAW is CORRECTED
+## (ebx=CHAR, ecx=SCANCODE — the R9 assignment line had them transposed).
+## No OQ row numbers touched (the keyboard surface has none); this block IS
+## the ledger entry. Full derivation docs/re/flowmap-keyboard.md F0..F3 +
+## docs/re/_wip_tMSG3CENSUS.md; the raw per-table census regenerates via tMSG3CENSUS_walk.py (work/ is git-ignored); tracers
+## scripts/tMSG3CENSUS_{sweep,dispatch,tables,trace,deep,deep2,walk}.py.
+REGISTER LAW (TRIGGER, verified byte-for-byte): INT 16h reader 0x2a6e3..
+0x2a730 stores the CHAR at [0x484c6] (0x2a70e, `xor dh,ah` kills the scan
+byte) and the SCANCODE at [0x484c4] (0x2a721 `sar eax,8`); pump 0x5495b..
+0x54976 loads cx=[0x484c4] (scancode) bx=[0x484c6] (char) and calls the
+broadcast fn_0x56b5c which parks ebx->[esp] ecx->[esp+4] (0x56b69/0x56b6c).
+Proof against the law: the text field's charset test is on BL (0x33964..
+0x3398a accept 0-9A-Za-z space-hyphen).
+CONSUMERS (the whole vendor keyboard surface beyond fn_0x54d18):
+K1 text field 0x887f0/0x33940 — THE typing surface (charset+length-capped
+append via 0x2f784, ink count [w+0xb3], refresh [w+0xa7]+0xc). The port has
+no text-entry screen yet; when built, K1 is the spec.
+K2 0x889cc/0x3aa08 (identity UNNAMED) — sc ESC posts msg 2 to child
+[w+0x35]->[w+0x41] (0x3ad05); sc R/T/I/O/S/M/Z/1/2 arms ALL gated on
+[0x10ba0] debug flag (cheats on selected-object [0x43508]).
+K3 research window 0x88a60/0x47614 — UNGATED sc arms: Kp7/Kp9 -> [w+0xe3]=
+-100.0f (0x47a53), Kp4-6/Kp+/Kp-/KpPgDn -> +994684.0f (0x47a7a), sc M ->
+`not [0x764ae]` toggle (0x479a5), sc Z/X -> [0x9f108] x2.0/x0.5 (0x479e1/
+0x47a1c); sc 0x20..0x2e debug-gated tech-mask arms; default -> hover re-hit
+0x47478. THIS CLOSES OQ-RSHOVER RESIDUE R1 (the 12 msg-3 sites at 0x47aa1,
+"ECX role un-banked"): ECX is the scancode and every arm is attributed in
+flowmap-keyboard.md K3.
+K4 COSMOSWnd 0x885fc/0x26b34 — sc Z/X scale [0x9f108] (same float as K3, a
+shared scale variable); rest debug-gated or silent.
+K5 BATMODE 0x88498/0x1aef8 — msg 3 falls into the MOUSE hit-test body with
+char-as-x/scancode-as-y (0x1b085..0x1b0a3): a vendor quirk, NOT ported.
+NON-CONSUMERS (26 tables incl. FLEETWND 0x88b58/0x51cc4 and STATSHIPLST
+0x88820/0x32664 — confirms tFLEETLIST-R9's mouse-only close from the other
+direction): all drop at fn_0x336b4 -> 0x30fa9 `xor eax,eax; ret`.
+0x88838/0x320f8 refreshes its list on ANY key (jump-table slot -> 0x32000
+re-layout) but reads NO key register.
+PORT DECISION: NO CHANGE (flowmap-keyboard.md F3(a)-(d)) — K1 has no port
+screen yet; K3/K4's float effects ([w+0xe3], [0x9f108]) are unnamed, porting
+would invent semantics (D46: TRIGGER known, RESOLVER effect unnamed); K5 is a
+quirk. NAMED RESIDUE: what [w+0xe3]/[0x9f108] do visibly (reswin scroll/
+scale?), and a live keypress capture witnessing K1/K3 delivery.
+METHOD LAWS BANKED: handler tables live at [w+0xa7], installed obj1-RELATIVE
+in some installers (`mov [eax+0xa7],0x58e8` @0x1ac21) and payload-ABSOLUTE in
+others (`mov [eax+0xa7],0x88498` @0x1abe6) — normalise with the 0x82bb0
+pointer law before dedupe (34 installs -> 31 tables); linear sweeps misalign
+at entries swallowed by longer preceding insns (0x51cc4, 0x320f8) — walk from
+each handler's own entry.

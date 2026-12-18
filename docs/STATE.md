@@ -236,33 +236,25 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tMSG3CENSUS — the msg-3 KEY-BROADCAST consumer census (the one key-road
-    residue tFLEETLIST-R9 named). ORDERING RATIONALE: R10 closed the FLEET
-    surface as mouse-only (REFUTED-ROUTES tFLEETLIST-R9 — no key posts
-    0x191/0x192; unclaimed keys broadcast MSG 3 at 0x54976, ebx=scancode
-    ecx=char), but whether ANY OTHER WINDOW consumes msg 3 is unmeasured —
-    that is the vendor's entire keyboard surface, and the port currently
-    routes only ESC/RETURN/SPACE on boot/design popups. Fully offline.
-    anchors: fn_0x56b5c is the broadcast primitive (msg id in EDX — the
-    calling-convention correction in _wip_tFLEETLISTR9.md F2: fn_0x56ca4
-    takes the id in EBX; any census that scanned edx for 56ca4 sites missed
-    them). Enumerate every window handler (the handler slot is [w+0xa7],
-    installed via fn_0x33458-style setters; the generic one is fn_0x336b4
-    whose msg<7 arm 0x30f55 -> 0x30fa9 DROPS 2/3) and find every handler
-    that branches on msg 3 or reads the scancode/char words [0x484c4]/
-    [0x484c6] directly. The game-level dispatcher fn_0x54d18 (scancode range
-    tree 0x54d25..0x55015: ESC 1 -> fn_0x57020 close-top-window, sc 0x1f/
-    0x26 -> fn_0x56e10 msg-2 broadcast, macro 0x13/0x19 -> fn_0x5987c/
-    fn_0x598a8/fn_0x598fc, debug toggles gated on [0x10ba0]) is ALREADY
-    mapped — do not re-derive it; the open question is only what windows do
-    with the msg-3 leftovers. Deliverable: a flow-map table docs/re/
-    flowmap-keyboard.md (one row per scancode class: TRIGGER -> dispatcher
-    arm -> consumer or DROP), the port's key surface compared against it,
-    and a port delta ONLY where a window provably consumes msg 3 (else an
-    honest negative + the census banked). DO NOT: re-hunt a key->pager
-    translator (REFUTED tFLEETLIST-R9); touch the macro trio semantics
-    (record/play is a debug surface, out of scope); re-derive fn_0x54d18.
-    SIZE: ~25 probes.
+NEXT tRESWINKEY-1 — name the two floats the research window's key arms move,
+    then decide the port delta. ORDERING RATIONALE: tMSG3CENSUS (LANDED today,
+    docs/re/flowmap-keyboard.md) closed the whole msg-3 consumer census and its
+    ONE genuinely ungated non-text consumer is the research window 0x47614:
+    sc Kp7/Kp9 -> [w+0xe3] = -100.0f (0x47a53) / Kp4-6,Kp+,Kp-,KpPgDn ->
+    +994684.0f (0x47a7a), each followed by refresh [w+0xa7]+0xc + hover re-hit
+    0x47478; and sc Z/X scale the GLOBAL float [0x9f108] by x2.0 (qword
+    0x850b4) / x0.5 (qword 0x24f4) within range bounds (0x479e1/0x47a1c, COSMOS
+    0x26b34 shares the same float at 0x275b0/0x275e4). The TRIGGER is measured;
+    the EFFECT of both floats is UNNAMED, so D46 blocks the port until the
+    reader of [w+0xe3] (paint? scroll offset?) and of [0x9f108] (a scale? the
+    fn_0x33320 0x9f100 selector sits adjacent — check they are one structure)
+    is found. Fully offline: xrefs to [w+0xe3] inside handler 0x47614's paint
+    path and to dword 0x9f108 across the image (work/ascend_restored.bin,
+    base-0; scripts/tMSG3CENSUS_walk.py is the reusable scanner). DO NOT: port
+    the keys before the effect is named; touch the [0x10ba0]-gated debug arms
+    (K2/K3/K4 — out of scope); re-derive the census itself (flowmap-keyboard.md
+    F0..F3 is complete, 31/31 tables adjudicated).
+    SIZE: ~20 probes.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -531,6 +523,44 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tMSG3CENSUS 2026-12-18 (THE VENDOR'S ENTIRE KEYBOARD SURFACE BEYOND
+THE KEY DISPATCHER IS MAPPED: 31 HANDLER TABLES, 26 DROP MSG 3, 5 CONSUME IT,
+AND THE BROADCAST REGISTER LAW IS CORRECTED — EBX=CHAR, ECX=SCANCODE).
+Flow map docs/re/flowmap-keyboard.md F0..F3; ledger block appended; the raw per-table
+census regenerates via the walk script; tracers scripts/tMSG3CENSUS_{sweep,dispatch,tables,trace,
+deep,deep2,walk}.py. REGISTER LAW (verified byte-for-byte at the INT 16h reader
+0x2a6e3..0x2a730: char->[0x484c6] 0x2a70e, scancode->[0x484c4] 0x2a72a; pump
+0x54968/0x5496f loads cx=sc bx=char; fn_0x56b5c 0x56b69/0x56b6c parks
+ebx->[esp] ecx->[esp+4]) — the R9 assignment line's "ebx=scancode ecx=char"
+was TRANSPOSED; the text field's charset test on BL (0x33964..0x3398a) is the
+dispositive proof. CONSUMERS: K1 text field 0x887f0/0x33940 (the typing
+surface: accept 0-9A-Za-z space-hyphen, length-cap [w+0xaf], append 0x2f784,
+ink [w+0xb3]) — the port has no text-entry screen yet, K1 is its spec;
+K2 0x889cc/0x3aa08 (UNNAMED window; sc-ESC posts msg 2 to child [w+0x35]->
+[w+0x41]; 8 other scancode arms ALL gated on debug flag [0x10ba0]);
+K3 RESEARCH WINDOW 0x88a60/0x47614 (UNGATED sc arms Kp7/Kp9 -> [w+0xe3]=
+-100.0f, Kp4-6/Kp+/Kp-/KpPgDn -> +994684.0f, sc-M toggles [0x764ae], sc-Z/X
+scale [0x9f108] x2/x0.5; debug arms 0x20..0x2e walk the known-tech mask
+0x7478e+0x4b*i; default = hover re-hit 0x47478 — THIS CLOSES OQ-RSHOVER
+RESIDUE R1, the 12 msg-3 sites whose ECX role was un-banked); K4 COSMOSWnd
+0x885fc/0x26b34 (sc-Z/X scale the same [0x9f108]; rest debug/silent);
+K5 BATMODE 0x88498/0x1aef8 (msg 3 falls into the MOUSE hit-test with
+char-as-x — vendor quirk, NOT ported). NON-CONSUMERS include FLEETWND and
+STATSHIPLST — tFLEETLIST-R9's mouse-only close confirmed from the consumer
+side; 0x88838/0x320f8 re-layouts its list on any key but reads no key
+register. PORT DECISION: no change (flowmap F3: K1 has no screen yet; K3/K4
+float effects unnamed -> D46 blocks the port; K5 quirk). NEXT: tRESWINKEY-1
+names [w+0xe3]/[0x9f108]. METHOD LAWS: [w+0xa7] installs come obj1-RELATIVE
+(0x1ac21) AND payload-ABSOLUTE (0x1abe6) — normalise via the 0x82bb0 pointer
+law before dedupe (34 installs -> 31 tables); linear sweeps misalign at
+entries swallowed by longer preceding insns (0x51cc4, 0x320f8) — decode from
+each handler's own entry.
 
 LANDED tFLEETLIST-R9 2026-12-18 (THE FLEET LIST HAS NO KEYBOARD SCROLL IN
 THE VENDOR — R10 CLOSED MOUSE-ONLY — AND THE ROW BAND TOP IS 47, NOT 52).
@@ -915,51 +945,3 @@ RESIDUAL (named): vendor pace on 1995 hardware is machine-dependent BY
 CONSTRUCTION (no constant exists); if the user rules the feel still off, the
 knob is one line (kContAdvanceTickMs) — ruling-page candidate only on feel,
 not needed to close the defect.
-
-LANDED t631-SHIPINPROG-A2 2026-12-17 (THE DESIGN GRID FILLS WHILE THE SHIP IS
-STILL BUILDING — THE WINDOW'S SUBJECT IS THE ORDER-TIME RECORD, AND THE SHIP
-NOW COSTS ITS DESIGN).
-THE DEFECT (user t631 batch): the design grid was inert while a ship built,
-because the port bound the window to the star's ORBITER (designOrbiterIdx),
-which does not exist until completion. THE VENDOR'S SUBJECT IS THE RECORD THE
-WINDOW BINDS: open path 0x3b837 get/create -> 0x3b860 0x39760(planet, cell) ->
-0x4da32 stores the ORDER-TIME kind-1 record at [win+0xab]; place 0x49698
-(ordinal>cap refuse / ==cap ADMITTED / same-id-in-slot refuse / filled++ iff
-0xff, slot stride 7 byte +0xab), remove 0x496e4 (0xff refuse, dec [rec+0x15e]),
-redesign 0x497a8 (cap refuse 0x497da + slot sweep 0x497ec + class-name re-copy
-0x49838), recalc 0x49acc (sums gizmo stats over occupied slots), and the
-BUILD PRICE 0x394fd's item-0x17 leg -> 0x4a41c on the SAME record: hull table
-{70,170,240,410} (obj1 0x687c, 4141-save census) + gizmo Industry (+0x46) over
-slots [0,cap) EXCLUSIVE (0x4a3ec). Completion 0x49c14 flips the SAME record
-kind 1->3 (0x49cd6) — the design needs no hand-off because nothing moves.
-PORT (the record springs into existence at completion, so the queue pair
-carries it): PlanetState::pendingDesignSlots[25]/pendingDesignFilled, reset
-per-order; placePendingGizmo/removePendingGizmo (0x49698/0x496e4 verbatim,
-SHIP-gated — 0x40de0 makes a SHIP record, a queued Farm has no subject);
-setPendingHullClass now runs the 0x497da refuse + 0x497ec sweep (S9's
-filled=0 premise retired); pendingHullClassFor gates on pendingItem==Ship;
-completion hand-off MOVES slots/filled onto ShipInTransit + designName =
-class name (0x49838); pendingCostFor gains the Ship leg (hull table + module
-Industry — the planitem's 20 is the LAUNCH cost, the vendor's build tick never
-used it; MEASURED consequence: default Enormous queue prices 410, seed 2024
-completes t410 at IND 1); planetview days estimate uses the same picker
-(0x39558 calls 0x394d8 too); ui.cpp designHullClass/designSlotsView/
-designNameView resolve orbiter-else-queue-pair and the place/remove/cost/
-stat-bars/grid-paint arms all route through it.
-TESTS: test_pendingdesign_t631shipinproga2 x5 (fresh-empty + Farm-no-subject;
-place/remove law incl. phantom-slot-admitted + cross-slot duplicates +
-overwrite-no-double-count; hull-cycle refuse + sweep {0,2,5}->{0,1,2};
-hand-off incl. designName; price 70 -> 70+Industry -> phantom free -> Medium
-re-sweep prices both). Suite 1023/0 (was 1018). MUTATION 2/2: hand-off line
-removed -> only the hand-off test fails; cost leg disabled -> only the price
-test fails. Wiring pins moved legitimately (annotated in place): designdays
-cap pin, hullclass name-copy count 2->3, tsysscr14 cost-window + planetview
-days pin; two ship-build fixtures pick Small (70) so the 400-turn budget
-holds under the REAL price — they passed before only on the fake 20.
-NAMED RESIDUES (OQ-019 stays open, strict-close): stride-7 per-slot stat
-bytes + [rec+0xa8] gizmo-dword identity unmodelled (slot-id + filled only);
-no design-RENAME UI (hand-off copies the class name per 0x49838, which is
-what 40608/43304 census rows carry anyway); the AI 0x40358 ship-TYPE model
-(seam W2(a)) untouched — the port's AI never queues item 23, so the cost leg
-moves human queues only, matching the corpus. Law: docs/re/
-_wip_t631SHIPINPROG.md S16/S17; ledger OQ-019 entry appended.
