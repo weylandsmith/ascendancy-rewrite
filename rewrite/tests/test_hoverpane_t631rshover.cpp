@@ -117,7 +117,10 @@ TEST(hoverpane_header_gate_t631rshover) {
 // the hit-test sub 0x47478, i.e. a mouse/pump msg arm) and the window-init
 // clear 0x476f2. The port's resSel must therefore be assigned ONLY by:
 //   (a) the declaration initialiser -1            (== 0x476f2 init clear)
-//   (b) `resSel = hv;`                            (motion leg + pump leg)
+//   (b) `resSel = hv;`  x3  — motion leg, pump leg, and the tRESWINKEY-1
+//       KEY arm (every msg-3 arm of 0x47614 calls paint [w+0xa7]+0xc THEN
+//       the hover re-hit 0x47478 — 0x47a6c/0x47a93 — so a key press writes
+//       the hover word through the SAME sub; docs/re/_wip_tRESWINKEY.md F2)
 //   (c) `resSel = resHoverWord(resSel, h);`       (the click re-hit, 0x47da5)
 //   (d) `resSel = -1;`                            (screen-exit, 0x476f2)
 // ANY other assignment is a latch writer (the tPF-10 defect class: a click
@@ -164,10 +167,12 @@ TEST(hoverpane_writer_census_t631rshover) {
     const auto decl = src.find("int resSel = -1;");
     if (decl != std::string::npos) CHECK(inits == 1);  // one declaration init
     CHECK(bad.empty());                           // NO latch writer
-    CHECK(hv == 2);                               // motion leg + camera pump
+    // x3: motion leg + camera pump leg + tRESWINKEY-1 key arm (the vendor
+    // re-hits 0x47478 at the tail of EVERY msg-3 arm, 0x47a6c/0x47a93).
+    CHECK(hv == 3);
     CHECK(rehit == 1);                            // the click re-hit only
     CHECK(clear == 1);                            // the screen-exit clear
-    CHECK(assigns + inits == 5);                  // census closed
+    CHECK(assigns + inits == 6);                  // census closed
 }
 
 // P4 CLICK ORDER (vendor msg 4/5 arm 0x47d99): call 0x47478 at 0x47da5, THEN

@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -200,6 +201,56 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-ADVSPD 2026-12-17 (CONTINUOUS ADVANCE RUNS ~8x FASTER — THE
+VENDOR'S TURN PUMP HAS NO PACE CONSTANT; ITS RATE IS THE MAIN-LOOP PASS RATE,
+MEASURED TWICE).
+USER REPORT General-5 "Continuous advance speed for turn advance is too slow"
+(scratchpad/t631-build-notes.txt:10) CONFIRMED AND FIXED AT MEASUREMENT.
+DEFECT: the port's contMode leg pumped at SDL_GetTicks()+250 (4 turns/s) — a
+value whose own in-code comment admitted it came from the AUTOPLAY HARNESS,
+never the vendor (a D46 invented seam: RESOLVER cadence substituted for a
+measured rate; ui.cpp:488/3177-3193 pre-fix).
+VENDOR (disassembly, re-verified raw from work/ascend_restored.bin this
+session; docs/re/_wip_t631ADVSPD.md W3): frame-pump tail 0x54b79..0x54ba3 —
+tests latch [esi+0x24d9c]==-1, ring-B count 0 (0x54b82), no modal (0x54b8f),
+posts ring-A command 7 (0x54b98 mov edx,7 / 0x54ba3 call 0x56ad4). NO timer
+read, counter, or delay anywhere in the leg; ZERO wait instructions
+(hlt/int 0x1a/int 0x3da) in main loop 0x20fd4..0x230d8 (the 4 whole-image
+int 0x1a hits are the DPMI stub table 0x75fdc+); fire loop 0x56608 has
+exactly one caller 0x5481e inside the same pump fn 0x54650. So vendor
+turns/s == main-loop pass rate, CPU-bound by design — there is NO constant to
+copy, only a rate to measure.
+RATE MEASURED TWICE DISJOINTLY (W4): (a) 29.25 +-0.5 passes/s — cosmos
+azimuth integration 58.5 deg/s vs the pump's verbatim 2.0 deg step (tNG-S
+S30-X5, run dbg-tngh-20261123-130254; same chain tPF7-P6 shipped kPumpMs=34
+for); (b) 34.8 turns/s PEAK from the vendor's own save ring
+work/r1/playcap/live-timeline.jsonl (watcher cadence 10 s constant => each
+window a LOWER bound): 19 burst windows, top 346 turns in 9.9 s (t692->1038,
+2026-10-21 23:35), 324/9.9 s, 322/10.0 s; manual-NEXTTURN population never
+exceeds 5 turns/10 s outside bursts — CONT rates ARE readable from the save
+ring, no rig needed. Honest negative: burst low-tail is window-edge
+straddling, NOT a proven load-dependence; no decay law ported.
+PORT: ui.h kContAdvanceTickMs = 32 (31.25/s, between (a) and (b); the pump
+runs on the 16 ms paint grid so 32 is the achievable slot nearest the
+measured 34.19 ms period); contMode leg uses it; AUTOPLAY KEEPS 250 ms
+(harness instrument, pinned separately). Predicate side untouched (tHALT-1
+already correct). EVIDENCE-ROLE: TRIGGER CONT button msg 8 -> ring-A case
+0x55f93 toggle 0x55fc0 (tHALT-1 H4/L3b); PREDICATE 0x54b79..0x54b96
+three-term gate, NO pace term; RESOLVER 0x54b98 post 7 -> case 0x55ecb ->
+FUN_00024f24. The RATE rests on measurements (a)+(b), not the resolver.
+WITNESS scripts/t631advspd_witness.py (new): real port under Xvfb, CONT click
+(594,67), app's own "ui cont advance t" lines sampled 10 Hz -> PASS 16
+advances/0.50 s = 31.96 turns/s (was 4.0). PINS test_timecontrols_tPF1.cpp
+(leg names kContAdvanceTickMs, no "+ 250" in cont leg, autoplay keeps
+"+ 250", rate window 28.75..34.8/s) — MUTATION-CAUGHT: constant 250 fails
+(rate pin), restored md5 29f13b206834178fa5f92441d5d221ff, suite 1023/0.
+Ledger OQ-ADVSPD CLOSED AT MEASUREMENT. CHANGELOG 2026-12-17 line added.
+RESIDUAL (named): vendor pace on 1995 hardware is machine-dependent BY
+CONSTRUCTION (no constant exists); if the user rules the feel still off, the
+knob is one line (kContAdvanceTickMs) — ruling-page candidate only on feel,
+not needed to close the defect.
 
 LANDED t631-SHIPINPROG-A2 2026-12-17 (THE DESIGN GRID FILLS WHILE THE SHIP IS
 STILL BUILDING — THE WINDOW'S SUBJECT IS THE ORDER-TIME RECORD, AND THE SHIP

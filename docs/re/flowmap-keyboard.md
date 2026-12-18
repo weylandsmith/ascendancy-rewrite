@@ -81,16 +81,28 @@ K3 RESEARCH WINDOW 0x88a60/0x47614 (identity: OQ-RSHOVER cites 0x47614..0x47e00
   0x48f5f and 0x57873). msg-2+3 arm 0x47d8f `cmp dx,3 /jbe 0x47aa1`; switch
   0x47aa1 on ECX = SCANCODE (prologue 0x4761e `mov ebp,ebx` keeps the char in
   EBP but the switch reads ecx; msg 2 arrives ecx=0 -> default):
-    SC 0x49 (Kp9) and 0x47 (Kp7) -> 0x47a53 sets [w+0xe3]=-100.0f (0xc2c80000)
-      + refresh [w+0xa7]+0xc + hover re-hit 0x47478. UNGATED.
-    SC 0x4a..0x4f and 0x51 (KpPgDn) -> 0x47a7a sets [w+0xe3]=+994684.0f
-      (0x49742400) + refresh. UNGATED. (SC 0x50 falls to default.)
-    SC 0x32 (M) -> 0x479a5 `not dword [0x764ae]` + call 0x5a294 + clears
-      0x764b8/0x764c0. UNGATED toggle, meaning unnamed.
-    SC 0x0c (Z)/0x0d (X) -> 0x479e1/0x47a1c scale the float [0x9f108] by
-      ×2.0 (qword 0x850b4) / ×0.5 (qword 0x24f4) within range bounds. UNGATED.
-      NOTE: [0x9f108] neighbours the 0x9f100 fn_0x33320 selector named open in
-      the STATE.md capture wish.
+    SC 0x47 (Kp7/HOME) and 0x49 (Kp9/PGUP) -> 0x47a53 sets [w+0xe3]=
+      -100.0f (0xc2c80000) + refresh [w+0xa7]+0xc + hover re-hit 0x47478.
+      UNGATED. [w+0xe3] IS CAMERA POSITION Y (tRS-SC P3) clamped per paint
+      to the frontier Y-extent (0x47ef1..0x47fbd) = SCROLL TO TOP.
+      tRESWINKEY-1 CORRECTION: the bottom arm is SC 0x4f (Kp1/END) + 0x51
+      (Kp3/PGDN) ONLY (tree 0x47ab5 `cmp 0x4f / jb 0x47b31` sends 0x4a..0x4e
+      = Kp4/Kp5/Kp6/Kp+/Kp- to the DEFAULT arm; the old "0x4a..0x4f" range
+      was wrong), and the value is +1.0e6 (0x49742400 = 1000000.0f, not
+      994684.0 — decode slip) = SCROLL TO BOTTOM through the same clamp.
+    SC 0x32..0x35 (M/J/K/L) -> 0x479a5 `not dword [0x764ae]` + call 0x5a294 +
+      clears 0x764b8/0x764c0. UNGATED toggle, meaning unnamed ([0x764c0]=-1
+      is the pump's both-pairs-dead word, 0x47d18 gate — a pump/latch reset;
+      still BLOCKED for porting, effect unnamed).
+    SC 0x0c (MINUS '-')/0x0d (EQUALS '=') -> 0x479e1/0x47a1c scale the PUMP
+      DELTA SCALE float [0x9f108] (NOT Z/X — AT set-1 Z=0x2c/X=0x2d fall to
+      the 0x20..0x2d DEBUG arm; the old labels were a BIOS set-3 mislabel).
+      MEASURED tRESWINKEY-1 (scripts/tRESWINKEY_f4.py + f4b.py, 40/40 saves;
+      the immediates are FIXUP-PATCHED to the ds pool — the restored image
+      shows garbage there, which is why the old "x2.0/x0.5 (qword 0x850b4/
+      0x24f4)" numbers were wrong): '-' v*=0.8 while v>0.1, '=' v*=1.25
+      while v<10.0; [0x9f108]=1.0 in 40/40 saves. The scale multiplies BOTH
+      pump legs (0x47cac rot +-3.0, 0x47cf4 scroll +-1.0).
     SC 0x20..0x2d -> 0x47828 DEBUG-GATED ([0x10ba0]) tech-mask grant loop
       (0x7478e+0x4b*i); SC 0x2e -> 0x478a0 DEBUG-GATED tech-set read
       [0x76492+2*race].
@@ -119,8 +131,8 @@ K5 BATMODE 0x88498/0x1aef8 (identity ships.md S29). msg 3 falls
 | debug toggles | gated `[0x10ba0]==-1` | — | — | out of scope |
 | ANYTHING ELSE | pump 0x54976 broadcast msg3 ebx=char ecx=sc | — | K1 text field | append char if 0-9A-Za-z space -, length-capped |
 | (same) | | | K2 (0x3aa08) | sc ESC posts msg 2 to child window; sc R/T/I/O/S/M/Z/1/2 debug arms gated [0x10ba0] |
-| (same) | | | K3 RESWIN | sc Kp7/Kp9 -> [w+0xe3]=-100.0f; Kp4..Kp6/Kp+..Kp-/KpPgDn -> +994684.0f; sc M -> 0x764ae toggle; sc Z/X -> [0x9f108] x2 / x0.5; rest default hover re-hit |
-| (same) | | | K4 COSMOSWnd | sc Z/X [0x9f108] x2/x0.5 UNGATED; sc S debug-only; rest silent |
+| (same) | | | K3 RESWIN | sc Kp7/Kp9 -> posY=-100 (scroll TOP); Kp1/Kp3 -> +1e6 (BOTTOM); M/J/K/L -> 0x479a5 pump/latch reset (unnamed); '-'/'=' -> pump scale x0.8/x1.25 (guards 0.1/10.0); rest default hover re-hit (tRESWINKEY-1 corrections) |
+| (same) | | | K4 COSMOSWnd | sc '-'/'=' [0x9f108] x0.8/x1.25 UNGATED (same shared scale, own constant copies ds:0xf29/0xf2d/0xf35/0xf3d, measured identical); sc S debug-only; rest silent |
 | (same) | | | K5 BatModeWnd | falls into mouse-move body (quirk) |
 | (same) | | | other 26 tables | DROP at fn_0x336b4 0x30fa9 |
 
@@ -132,11 +144,14 @@ ITERATION, because:
 (a) K1 is real vendor law but the port has no text-entry screen yet (save =
     slot list t387, no name entry); when one is built, K1's charset/length law
     is the spec (recorded here).
-(b) K3's ungated arms are a REAL player key surface (Kp7/Kp9/[w+0xe3],
-    Z/X scale [0x9f108]) but the EFFECT of both floats is unnamed — porting
-    them would invent semantics. NAMED RESIDUE for the next iteration: what
-    [w+0xe3] and [0x9f108] do (reswin scroll/scale?), and whether the port's
-    reswin needs the key surface.
+(b) SUPERSEDED by tRESWINKEY-1 (2026-12-18, docs/re/_wip_tRESWINKEY.md):
+    both floats are NAMED — [w+0xe3] = camera position Y clamped per paint
+    (scroll to top/bottom sentinels), [0x9f108] = pump delta scale (x0.8/
+    x1.25 guarded 0.1/10.0, measured 40/40 saves). PORTED: the eight scroll
+    keys + '-'/=' on the research screen (ResCam::pumpScale, kScrollToTop/
+    Bottom, resPumpScaleStep; pin test_reswinkey_treswinkey). The cosmos
+    handler's same-scale arms are NOT ported (the port's cosmos zoom is a
+    different mechanism, sysZoomScalar — named residue for a future task).
 (c) K2/K4-debug arms are gated on [0x10ba0]; K4's Z/X scale arms are ungated
     but act on the same unnamed [0x9f108]; K5 is an unreplicated vendor quirk
     (msg 3 falling into a mouse hit-test with char-as-coordinate) — replicating

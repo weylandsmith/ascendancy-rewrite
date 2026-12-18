@@ -5168,6 +5168,38 @@ screen yet; K3/K4's float effects ([w+0xe3], [0x9f108]) are unnamed, porting
 would invent semantics (D46: TRIGGER known, RESOLVER effect unnamed); K5 is a
 quirk. NAMED RESIDUE: what [w+0xe3]/[0x9f108] do visibly (reswin scroll/
 scale?), and a live keypress capture witnessing K1/K3 delivery.
+
+## tRESWINKEY-1 (2026-12-18) — THE RESWIN KEY-FLOAT RESIDUE ABOVE IS CLOSED
+## AT MEASUREMENT + PORTED: [w+0xe3] = camera POSITION Y (tRS-SC P3) with the
+## per-paint frontier clamp 0x47ef1..0x47fbd, so the arms 0x47a53/0x47a7a are
+## SCROLL TO TOP (-100.0f = 0xc2c80000; the earlier "994684.0" prose was a
+## decode slip — 0x49742400 = +1.0e6) / SCROLL TO BOTTOM; [0x9f108] = the
+## PUMP DELTA SCALE (multiplies BOTH pump legs 0x47cac rot +-3.0 and 0x47cf4
+## scroll +-1.0), MEASURED 1.0 EXACT 40/40 saves (scripts/tRESWINKEY_f4.py),
+## stepped by the '-'/'=' key arms x0.8 (guard v>0.1) / x1.25 (guard v<10.0) —
+## constants MEASURED at the fixup-patched runtime pool (scripts/
+## tRESWINKEY_f4b.py: the file-image disasm of those immediates is garbage,
+## the runtime addrs 0x2444f0/4/0x2444fc/0x244504 hold 10.0f/1.25/0.1/0.8,
+## unanimous 40/40; the cosmos handler's copies ds:0xf29/0xf2d/0xf35/0xf3d
+## are identical values). SCANNODE LABEL CORRECTIONS to the K3 row above
+## (raw-byte tree re-derivation 0x47aa1..0x47b40, docs/re/_wip_tRESWINKEY.md
+## F0): the scale keys are AT set-1 0x0c/0x0d = MINUS/EQUALS, NOT Z/X (Z=0x2c,
+## X=0x2d fall to the 0x20..0x2d DEBUG-GATED arm); bottom-scroll is
+## {Kp1/END 0x4f, Kp3/PGDN 0x51} only — 0x4a..0x4e (Kp4/5/6/Kp+/Kp-) go to
+## the DEFAULT arm (cmp 0x4f/jb 0x47b31); TOP = {Kp7/HOME 0x47, Kp9/PGUP
+## 0x49}; 0x47929 CLEAR-all is DEAD CODE (the 0x20..0x2d jbe shadows sc 0x21).
+## PORT: ResCam::pumpScale + resPumpScaleStep + kScrollToTop/kScrollToBottom
+## (researchview.{h,cpp}); ui.cpp research-screen key arms HOME/Kp7/PGUP/Kp9,
+## END/Kp1/PAGEDOWN/Kp3 (clamp through resClampPosY then hover re-hit — the
+## vendor arms tail-call paint THEN 0x47478, 0x47a6c/0x47a93) and '-'/=' on
+## the pump scale; suite 1050/0; pin test_reswinkey_treswinkey (4 tests),
+## mutations MULT_UP/guard/both legs/MULT_DOWN all caught, restore md5
+## 7cba5d4c9343610d5c839bc90b322551; hoverpane_writer_census 2->3 (the key
+## arm is a legitimate third resSel writer — vendor re-hits 0x47478 at the
+## tail of EVERY msg-3 arm). STILL OPEN residues: the M/J/K/L pump-reset
+## [0x764ae] effect (unnamed, BLOCKED), the cosmos [0x9f108] arms (the port's
+## cosmos zoom is sysZoomScalar, a different mechanism), and a live keypress
+## capture witnessing K1/K3 delivery (unchanged wish).
 METHOD LAWS BANKED: handler tables live at [w+0xa7], installed obj1-RELATIVE
 in some installers (`mov [eax+0xa7],0x58e8` @0x1ac21) and payload-ABSOLUTE in
 others (`mov [eax+0xa7],0x88498` @0x1abe6) — normalise with the 0x82bb0

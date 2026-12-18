@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-18T13:05
+updated: 2026-12-18T16:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,25 +236,33 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tRESWINKEY-1 — name the two floats the research window's key arms move,
-    then decide the port delta. ORDERING RATIONALE: tMSG3CENSUS (LANDED today,
-    docs/re/flowmap-keyboard.md) closed the whole msg-3 consumer census and its
-    ONE genuinely ungated non-text consumer is the research window 0x47614:
-    sc Kp7/Kp9 -> [w+0xe3] = -100.0f (0x47a53) / Kp4-6,Kp+,Kp-,KpPgDn ->
-    +994684.0f (0x47a7a), each followed by refresh [w+0xa7]+0xc + hover re-hit
-    0x47478; and sc Z/X scale the GLOBAL float [0x9f108] by x2.0 (qword
-    0x850b4) / x0.5 (qword 0x24f4) within range bounds (0x479e1/0x47a1c, COSMOS
-    0x26b34 shares the same float at 0x275b0/0x275e4). The TRIGGER is measured;
-    the EFFECT of both floats is UNNAMED, so D46 blocks the port until the
-    reader of [w+0xe3] (paint? scroll offset?) and of [0x9f108] (a scale? the
-    fn_0x33320 0x9f100 selector sits adjacent — check they are one structure)
-    is found. Fully offline: xrefs to [w+0xe3] inside handler 0x47614's paint
-    path and to dword 0x9f108 across the image (work/ascend_restored.bin,
-    base-0; scripts/tMSG3CENSUS_walk.py is the reusable scanner). DO NOT: port
-    the keys before the effect is named; touch the [0x10ba0]-gated debug arms
-    (K2/K3/K4 — out of scope); re-derive the census itself (flowmap-keyboard.md
-    F0..F3 is complete, 31/31 tables adjudicated).
-    SIZE: ~20 probes.
+NEXT tCOSPUMPSCALE-1 — share the research window's measured pump scale with
+the SYSTEM-VIEW (cosmos) pump and port the cosmos '-'/'=' key arms. ORDERING
+RATIONALE: tRESWINKEY-1 (LANDED today, docs/re/_wip_tRESWINKEY.md) measured
+the scale law end-to-end (runtime pool constants HI f32 10.0 / MULT_UP 1.25 /
+LO 0.1 / MULT_DOWN 0.8, guards evaluated BEFORE the multiply, scale = 1.0 in
+40/40 saves) and ported the RESEARCH side. The vendor's [0x9f108] is ONE
+global shared with the cosmos camera: handler 0x26b34's msg-3 tree 0x27614
+arms sc 0x0c/0x0d -> 0x275b0/0x275e4 (identical law, own constant copies
+ds:0xf29/0xf2d/0xf35/0xf3d, MEASURED identical values 40/40 saves,
+scripts/tRESWINKEY_f4.py), and the cosmos pump consumes the same float
+(_wip_tNGS cites 0x283e4 `fmuls [0x9f108]` -> [win+0x57a] += int*[0x9f108];
+the port's own comment at ui.cpp ~7740 cites fn 0x1ca00 "fild edx x speed
+scalar ds:0x9f108 init 1.0" while modelling that scalar as a constant).
+TASK: (a) re-read the cosmos delta sites 0x1ca00/0x1ce68/0x283e4 VERBATIM
+(work/ascend_restored.bin, scripts/t442_disasm.py) and confirm exactly which
+deltas carry the scale (spin deg, zoom +-10x0.01 factor, pan?); (b) share ONE
+pumpScale between ResCam and the system-view pump (the vendor has one global:
+pressing '-' in the research window must also slow the cosmos pump); (c) bind
+'-'/=' on the system view (cosmos arms 0x275b0/0x275e4; the reswin arm is
+already ported in ui.cpp tRESWINKEY-1 block); (d) pin: the scale multiplies
+every confirmed delta, guards at 0.1/10.0 skip-before-multiply.
+DO NOT: invent a cosmos-only scale or a zoom-coupled scale (sysZoomScalar is
+a DIFFERENT mechanism — zoom level, not pump step); touch the [0x10ba0]-
+gated debug arms; port the M/J/K/L [0x764ae] reset (effect unnamed, BLOCKED
+per _wip_tRESWINKEY OPEN RESIDUES); re-derive the reswin side (LANDED today,
+flowmap-keyboard.md F1/F2 + _wip_tRESWINKEY.md are the cited law).
+SIZE: ~15 probes.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -528,6 +536,62 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tRESWINKEY-1 2026-12-18 (BOTH RESEARCH-WINDOW KEY FLOATS NAMED AT
+MEASUREMENT; THE SCROLL-TO-END AND PUMP-SPEED KEY ARMS ARE PORTED).
+(1) [w+0xe3] = camera POSITION Y (tRS-SC P3) with the per-paint frontier
+clamp 0x47ef1..0x47fbd re-read verbatim: min/max over the 0x46d3c draw-scope
+rows, clamped every paint — so the key sentinels -100.0f (0x47a5b) and
++1.0e6 (0x47a82; 0x49742400 = 1000000.0f, the old "994684.0" prose was a
+decode slip) saturate to TOP/BOTTOM of the frontier: a keyboard scroll-to-
+end pair. (2) [0x9f108] = the PUMP DELTA SCALE: 0x47cac multiplies the
++-3.0 rot delta by it, 0x47cf4 the +-1.0 scroll delta; MEASURED 1.0 EXACT
+40/40 saves (scripts/tRESWINKEY_f4.py; matches tPF7_zoomscale 4233/4233 —
+the stepping keys were never pressed in any capture). The stepping arms
+0x479e1/0x47a1c: '-' v*=0.8 while v>0.1, '=' v*=1.25 while v<10.0 — the
+four displacement immediates are FIXUP-PATCHED to the ds pool (scripts/
+tRESWINKEY_f4b.py reads the RUNTIME code bytes: file 0x24f0/0x24f4/0x24fc/
+0x2504 -> runtime 0x2444f0/4/0x2444fc/0x244504 holding f32 10.0 / f64 1.25 /
+f64 0.1 / f64 0.8, unanimous 40/40; the cosmos copies ds:0xf29/0xf2d/0xf35/
+0xf3d carry identical values). THE RESTORED IMAGE SHOWS GARBAGE AT THOSE
+POOL ADDRESSES — any future read of a data-pool immediate must go through
+the runtime bytes (fixup_sites.tsv / f4b), never the restored bin.
+(3) SCANNODE CORRECTIONS to flowmap-keyboard F1/F2 (raw-byte tree
+re-derivation 0x47aa1..0x47b40; an in-session simulated pass mis-solved the
+first jb target and was VOIDED the same way — re-disasm, do not trust
+memory of the tree): the scale keys are AT set-1 0x0c/0x0d MINUS/EQUALS,
+NOT Z/X (Z=0x2c/X=0x2d fall into the 0x20..0x2d DEBUG-GATED arm);
+bottom-scroll is {Kp1/END 0x4f, Kp3/PGDN 0x51} only (0x4a..0x4e Kp4/5/6/
+Kp+/Kp- -> DEFAULT arm via cmp 0x4f/jb 0x47b31 — the old "0x4a..0x4f" range
+was wrong); TOP = {Kp7/HOME 0x47, Kp9/PGUP 0x49}; 0x47929 CLEAR-all is DEAD
+CODE (the 0x20..0x2d jbe shadows sc 0x21); the M/J/K/L arm 0x479a5 clears
+the pump-dead word [0x764c0] (0x47d18 gate) — a pump/latch reset whose
+effect stays UNNAMED (D46 BLOCKED, not ported).
+(4) PORT: ResCam::pumpScale (default 1.0 measured) applied to BOTH tick()
+legs; resPumpScaleStep(v, coarser) = guard-before-multiply law (reachable
+extremes 0.8^11=0.08590 / 1.25^11=11.640625 — the last press crosses the
+bound, pinned); kScrollToTop=-100.0/kScrollToBottom=1e6; ui.cpp research-
+screen arms HOME/Kp7/PGUP/Kp9 -> clamp(top)+hover re-hit, END/Kp1/PAGEDOWN/
+Kp3 -> clamp(bottom) (the vendor msg-3 arms tail-call paint THEN 0x47478,
+0x47a6c/0x47a93 — clamp before re-hit since the clamp lives IN the paint),
+'-'/=' -> resPumpScaleStep. Suite 1050/0; pin test_reswinkey_treswinkey
+(4 tests); mutations MULT_UP 1.25->1.5 (2 fail), coarse guard < -> <= (1),
+scroll-leg scale removed (2), rot-leg scale removed (2), MULT_DOWN 0.8->0.5
+(2) — ALL CAUGHT, restore md5 researchview.cpp
+7cba5d4c9343610d5c839bc90b322551. hoverpane_writer_census hv 2->3 (the key
+arm is a legitimate third resSel writer — vendor re-hits 0x47478 at the
+tail of EVERY msg-3 arm). CHANGELOG 2026-12-18 line added. Ledger: the
+tMSG3CENSUS NAMED-RESIDUE block in OPEN-QUESTIONS.md is CLOSED AT
+MEASUREMENT (tRESWINKEY-1 block appended). OPEN RESIDUES (named, not this
+iteration): the cosmos [0x9f108] arms 0x275b0/0x275e4 share the ONE global
+scale — NEXT tCOSPUMPSCALE-1; the M/J/K/L [0x764ae] reset stays BLOCKED
+(effect unnamed); a live keypress capture witnessing K1/K3 delivery stays
+on the capture wish.
 
 LANDED tMSG3CENSUS 2026-12-18 (THE VENDOR'S ENTIRE KEYBOARD SURFACE BEYOND
 THE KEY DISPATCHER IS MAPPED: 31 HANDLER TABLES, 26 DROP MSG 3, 5 CONSUME IT,
@@ -896,52 +960,3 @@ RESIDUES (row honest): the vendor's absolute rate on 1995 hardware is
 unrecoverable/machine-bound BY CONSTRUCTION (same residue as OQ-ADVSPD); the
 research screen's ~25 ms paint pass (WHY the grid quantized) is a
 rendering-cost residue, named not closed (tPF6-CPU's domain).
-
-LANDED t631-ADVSPD 2026-12-17 (CONTINUOUS ADVANCE RUNS ~8x FASTER — THE
-VENDOR'S TURN PUMP HAS NO PACE CONSTANT; ITS RATE IS THE MAIN-LOOP PASS RATE,
-MEASURED TWICE).
-USER REPORT General-5 "Continuous advance speed for turn advance is too slow"
-(scratchpad/t631-build-notes.txt:10) CONFIRMED AND FIXED AT MEASUREMENT.
-DEFECT: the port's contMode leg pumped at SDL_GetTicks()+250 (4 turns/s) — a
-value whose own in-code comment admitted it came from the AUTOPLAY HARNESS,
-never the vendor (a D46 invented seam: RESOLVER cadence substituted for a
-measured rate; ui.cpp:488/3177-3193 pre-fix).
-VENDOR (disassembly, re-verified raw from work/ascend_restored.bin this
-session; docs/re/_wip_t631ADVSPD.md W3): frame-pump tail 0x54b79..0x54ba3 —
-tests latch [esi+0x24d9c]==-1, ring-B count 0 (0x54b82), no modal (0x54b8f),
-posts ring-A command 7 (0x54b98 mov edx,7 / 0x54ba3 call 0x56ad4). NO timer
-read, counter, or delay anywhere in the leg; ZERO wait instructions
-(hlt/int 0x1a/int 0x3da) in main loop 0x20fd4..0x230d8 (the 4 whole-image
-int 0x1a hits are the DPMI stub table 0x75fdc+); fire loop 0x56608 has
-exactly one caller 0x5481e inside the same pump fn 0x54650. So vendor
-turns/s == main-loop pass rate, CPU-bound by design — there is NO constant to
-copy, only a rate to measure.
-RATE MEASURED TWICE DISJOINTLY (W4): (a) 29.25 +-0.5 passes/s — cosmos
-azimuth integration 58.5 deg/s vs the pump's verbatim 2.0 deg step (tNG-S
-S30-X5, run dbg-tngh-20261123-130254; same chain tPF7-P6 shipped kPumpMs=34
-for); (b) 34.8 turns/s PEAK from the vendor's own save ring
-work/r1/playcap/live-timeline.jsonl (watcher cadence 10 s constant => each
-window a LOWER bound): 19 burst windows, top 346 turns in 9.9 s (t692->1038,
-2026-10-21 23:35), 324/9.9 s, 322/10.0 s; manual-NEXTTURN population never
-exceeds 5 turns/10 s outside bursts — CONT rates ARE readable from the save
-ring, no rig needed. Honest negative: burst low-tail is window-edge
-straddling, NOT a proven load-dependence; no decay law ported.
-PORT: ui.h kContAdvanceTickMs = 32 (31.25/s, between (a) and (b); the pump
-runs on the 16 ms paint grid so 32 is the achievable slot nearest the
-measured 34.19 ms period); contMode leg uses it; AUTOPLAY KEEPS 250 ms
-(harness instrument, pinned separately). Predicate side untouched (tHALT-1
-already correct). EVIDENCE-ROLE: TRIGGER CONT button msg 8 -> ring-A case
-0x55f93 toggle 0x55fc0 (tHALT-1 H4/L3b); PREDICATE 0x54b79..0x54b96
-three-term gate, NO pace term; RESOLVER 0x54b98 post 7 -> case 0x55ecb ->
-FUN_00024f24. The RATE rests on measurements (a)+(b), not the resolver.
-WITNESS scripts/t631advspd_witness.py (new): real port under Xvfb, CONT click
-(594,67), app's own "ui cont advance t" lines sampled 10 Hz -> PASS 16
-advances/0.50 s = 31.96 turns/s (was 4.0). PINS test_timecontrols_tPF1.cpp
-(leg names kContAdvanceTickMs, no "+ 250" in cont leg, autoplay keeps
-"+ 250", rate window 28.75..34.8/s) — MUTATION-CAUGHT: constant 250 fails
-(rate pin), restored md5 29f13b206834178fa5f92441d5d221ff, suite 1023/0.
-Ledger OQ-ADVSPD CLOSED AT MEASUREMENT. CHANGELOG 2026-12-17 line added.
-RESIDUAL (named): vendor pace on 1995 hardware is machine-dependent BY
-CONSTRUCTION (no constant exists); if the user rules the feel still off, the
-knob is one line (kContAdvanceTickMs) — ruling-page candidate only on feel,
-not needed to close the defect.

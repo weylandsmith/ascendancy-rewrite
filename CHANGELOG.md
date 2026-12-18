@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-18
+- The research tree now answers the keyboard like the original: Home/Kp7 and
+  PgUp/Kp9 jump the view to the top of the research tree, End/Kp1 and
+  PgDn/Kp3 to the bottom, and the minus/equals keys slow down or speed up
+  the scroll and rotate dials (the original's pump-speed control; its two
+  keys are '-' and '=', not Z/X as an earlier note guessed).
 - Hovering and clicking the fleet list now register from the very top of each
   row: the top 5 pixels of every row used to be dead (the hit area started at
   the text line instead of the row band). The original's row band starts 5 px

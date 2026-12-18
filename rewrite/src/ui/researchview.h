@@ -225,6 +225,21 @@ struct ResCam {
                                                // TRSV1b-A closed tRS-SC —
                                                // runtime f32[0x9f108] census
                                                // 1.0 exact, tPF7_zoomscale)
+    // tRESWINKEY-1 (docs/re/_wip_tRESWINKEY.md F1): the vendor multiplies
+    // BOTH pump deltas by the global pump-scale f32 ds:0x9f108 (0x47cac
+    // rot +-3.0 x scale, 0x47cf4 scroll +-1.0 x scale). MEASURED 1.0 EXACT
+    // in 40/40 saves (scripts/tRESWINKEY_f4.py) — the key arms that step it
+    // (resPumpScaleStep) had never been pressed in any captured session.
+    double pumpScale = 1.0;
+    // tRESWINKEY-1 SCROLL-TO-END sentinels (msg-3 scancode arms, tree
+    // 0x47aa1): HOME/Kp7 0x47 + PGUP/Kp9 0x49 -> [win+0xe3] = -100.0f
+    // (0x47a5b 0xc2c80000); END/Kp1 0x4f + PGDN/Kp3 0x51 -> +1.0e6
+    // (0x47a82 0x49742400 — the value is 1000000.0f, earlier prose
+    // "994684.0" was a decode slip). The per-paint clamp resClampPosY
+    // saturates each sentinel to the frontier's Y extent = scroll to top/
+    // bottom (docs/re/_wip_tRESWINKEY.md F2).
+    static constexpr double kScrollToTop = -100.0;
+    static constexpr double kScrollToBottom = 1000000.0;
     // tPF-7 PUMP CADENCE: the framework fire-loop period. The reswin
     // self-schedules msg 0x3a with INTERVAL 0 at window init (0x47713 ->
     // 0x56374, docs/re/_wip_tPF7.md P4/P5), so it fires every pass of the
@@ -250,6 +265,18 @@ struct ResCam {
 // projecting (the vendor hit sub consumes words the draw already clamped).
 double resClampPosY(const ResearchGeom& geom,
                     const std::vector<TechNode>& nodes, double posY);
+
+// tRESWINKEY-1 PUMP-SCALE KEY LAW (reswin msg-3 arms 0x479e1/0x47a1c, the
+// '-' (AT sc 0x0c) and '=' (0x0d) keys; the cosmos handler 0x275b0/0x275e4
+// carries the same arms on the same global with its own constant copies):
+//   '-' : if (v >  LO) v *= MULT_DOWN;   '=': if (v < HI) v *= MULT_UP
+// Constants MEASURED at the runtime pool addresses the fixup-patched
+// immediates point at (scripts/tRESWINKEY_f4.py + f4b.py, 40/40 saves,
+// reswin pool ds:0x24f0/0x24f4/0x24fc/0x2504 == cosmos pool ds:0xf29/0xf2d/
+// 0xf35/0xf3d values): HI f32 = 10.0, MULT_UP f64 = 1.25, LO f64 = 0.1,
+// MULT_DOWN f64 = 0.8. The scale multiplies BOTH pump legs (0x47cac rot
+// +-3.0, 0x47cf4 scroll +-1.0) — a pump SPEED control, not a position.
+double resPumpScaleStep(double v, bool coarser);
 
 // 320/tan(15deg) = 1194.19 (0x203b8+0x203e4 VERBATIM; the HALF-width-320
 // convention matches the tNGS cosmos camera).

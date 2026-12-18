@@ -313,13 +313,25 @@ int ResCam::pressPair(int state, bool pairB) {
 
 void ResCam::tick() {
     // Pump deltas (0x47c88..0x47d12 VERBATIM): rot (1,0)->+3, (1,1)->-3,
-    // DEAD/none nothing; move (1,0)->-1, (1,1)->+1 x kScrollStep applied to
+    // DEAD/none nothing; move (1,0)->-1, (1,1)->+1 applied to
     // posY (tRS-SC: the fadd at 0x47d03/0x47d12 targets [esi+0xe3] = camera
-    // POSITION Y, not depth — see the struct comment).
-    if (latchRot == 1) yawDeg += kRotStepDeg;
-    else if (latchRot == 2) yawDeg -= kRotStepDeg;
-    if (latchMove == 1) posY -= kScrollStep;
-    else if (latchMove == 2) posY += kScrollStep;
+    // POSITION Y, not depth — see the struct comment). tRESWINKEY-1: BOTH
+    // legs carry the pump scale f32 ds:0x9f108 — 0x47cac `fmul [0x9f108]`
+    // on the +-3.0 rot delta and 0x47cf4 on the +-1.0 scroll delta — so the
+    // '-'/'=' key arms (resPumpScaleStep) speed or slow the pump itself.
+    // Measured default 1.0 (40/40 saves), so the shipped pace is unchanged.
+    if (latchRot == 1) yawDeg += kRotStepDeg * pumpScale;
+    else if (latchRot == 2) yawDeg -= kRotStepDeg * pumpScale;
+    if (latchMove == 1) posY -= kScrollStep * pumpScale;
+    else if (latchMove == 2) posY += kScrollStep * pumpScale;
+}
+
+double resPumpScaleStep(double v, bool coarser) {
+    // 0x479e1 ('-'): fld v; fcomp qword LO; jbe skip; v *= 0.8  (finer)
+    // 0x47a1c ('='): fld v; fcomp dword HI; jae skip; v *= 1.25 (coarser)
+    // HI/LO/MULT measured 10.0f / 0.1 / 1.25 / 0.8 — see the header.
+    if (coarser) return (v < 10.0) ? v * 1.25 : v;
+    return (v > 0.1) ? v * 0.8 : v;
 }
 
 double resClampPosY(const ResearchGeom& geom,

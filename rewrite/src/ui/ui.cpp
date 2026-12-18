@@ -1374,6 +1374,61 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 advanceOnce();
             } else if (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_ESCAPE) {
                 doEscape("escape-key-at-bottom");  // tPF-1d
+            } else if (ev.type == SDL_KEYDOWN && screen == kScreenResearch &&
+                       camp.researchTree() && !abilityOpen) {
+                // tRESWINKEY-1 RESEARCH KEY ARMS (vendor msg-3 scancode tree
+                // 0x47aa1, docs/re/_wip_tRESWINKEY.md F0/F2 — AT set-1 codes,
+                // BIOS delivers 0x47/0x49/0x4f/0x51 for Kp7/Kp9/Kp1/Kp3 with
+                // or without NumLock, so accept both SDL spellings):
+                //   Kp7/HOME 0x47 + Kp9/PGUP 0x49 -> posY = -100.0 (0x47a53)
+                //   Kp1/END 0x4f + Kp3/PGDN 0x51 -> posY = +1.0e6 (0x47a7a)
+                //   '-' 0x0c -> pumpScale *= 0.8 while > 0.1 (0x479e1)
+                //   '=' 0x0d -> pumpScale *= 1.25 while < 10.0 (0x47a1c)
+                // The sentinels saturate through the per-paint clamp
+                // (0x47ef1..0x47fbd, port resClampPosY) = scroll to top /
+                // bottom of the frontier. The vendor runs paint ([w+0xa7]+0xc)
+                // THEN the hover re-hit (0x47478) in every arm, and the clamp
+                // lives inside the paint — so clamp here before re-hitting,
+                // else one frame would hit-test against the raw sentinel.
+                const SDL_Keycode k = ev.key.keysym.sym;
+                const bool top = k == SDLK_HOME || k == SDLK_KP_7 ||
+                                 k == SDLK_PAGEUP || k == SDLK_KP_9;
+                const bool bottom = k == SDLK_END || k == SDLK_KP_1 ||
+                                    k == SDLK_PAGEDOWN || k == SDLK_KP_3;
+                const bool finer = k == SDLK_MINUS &&
+                                   !(ev.key.keysym.mod & KMOD_ALT);
+                const bool coarser = k == SDLK_EQUALS &&
+                                     !(ev.key.keysym.mod & KMOD_ALT);
+                if (top || bottom || finer || coarser) {
+                    if (top || bottom) {
+                        resCam.posY = top ? ResCam::kScrollToTop
+                                          : ResCam::kScrollToBottom;
+                        const auto g =
+                            researchTreeGeometry(*camp.researchTree());
+                        const auto nds =
+                            researchNodes(camp, *camp.researchTree(),
+                                          ag::kPlayer);
+                        resCam.posY = resClampPosY(g, nds, resCam.posY);
+                        int mx = 0, my = 0;
+                        SDL_GetMouseState(&mx, &my);
+                        const int hv = resHoverWord(
+                            resSel, researchHit(*camp.researchTree(), nds,
+                                                mx, my, resPanX, resPanY,
+                                                resCam));
+                        if (hv != resSel) {
+                            resSel = hv;
+                        }
+                        std::printf("ui research key scroll %s posY %.1f\n",
+                                    top ? "top" : "bottom", resCam.posY);
+                        std::fflush(stdout);
+                    } else {
+                        resCam.pumpScale =
+                            resPumpScaleStep(resCam.pumpScale, coarser);
+                        std::printf("ui research key pump scale %.4f\n",
+                                    resCam.pumpScale);
+                        std::fflush(stdout);
+                    }
+                }
             } else if (ev.type == SDL_KEYDOWN && (ev.key.keysym.mod & KMOD_ALT) &&
                        !abilityOpen) {  // t409 modal: chords inert too
                 // t388 PORT ADDITION (labelled): the title-screen D9 chords'
