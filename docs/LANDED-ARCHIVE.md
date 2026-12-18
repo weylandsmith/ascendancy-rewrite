@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -190,6 +191,62 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPBUILD2-R3 2026-12-17 (THE SHIP-DESIGN SCREEN'S "MISSING
+BOTTOM BUTTON ROW" IS A PHANTOM — THE ORIGINAL HAS NO SUCH ROW, AND THE STRIP
+OUR SCREENSHOT SHOWED THERE WAS OUR OWN RETIRED VECTOR RECT. Ledger: OQ-
+SHIPBUILD2 R3 CLOSED AS REFUTED AT MEASUREMENT; evidence docs/re/
+_wip_t631SHIPBUILD2R3.md F1-F7; route recorded DEAD docs/REFUTED-ROUTES.md
+R-SHIPBUILD-R3. NOTHING SHIPPED (no code change — the honest negative IS the
+result; strict-close forbids building a row the vendor does not have).
+THREE INDEPENDENT NEGATIVES, all measured this iteration:
+(1) PIXELS (scripts/t631SHIPBUILD2R3_bandcensus.py row profile + _bandbmp.py
+bitmap + _bandcmp.py colour census, on the user's own comparison screenshot,
+calibration 821 img px / 640 guest = 1.284375 — the same calibration sub-A
+fixed with the SHIPDESSCREEN manifest rect): the assignment's band guest y
+445..470 in the ORIGINAL half holds ZERO TEXT PIXELS. The only marks in y434..
+470 are the class-0 diamond at (43,453) (already identified by sub-A F1/F2)
+and the backdrop FRAME band, which starts at guest y471 (93% of the band's
+non-black px are the backdrop fill RGB(12,32,48); rows 472..478 are 640/640
+non-black = the solid frame band sub-A decoded from 8shipdes.tmp rec0).
+(2) WINDOW MANIFEST (scripts/t631SHIPBUILD2R3_wincensus.py, full 135-record
+windows.txt parse): the STATE '1 8' tree is exactly 9 records — SHIPDESSCREEN
+7,114..476,472 + GIZLIST 485,86..632,471 + the six rail buttons (WEAPONS/HULL/
+DEFENSES/ENGINES/SENSORS/ENERGY/SPECIAL, all y7..76 or x>=485). NO design-
+screen record falls below y430, and NO design record carries a TEXTITEM — the
+file's 16 TEXTITEM buttons are title/rail/newgame/battle buttons, so the
+design rail buttons are SHAPEFRAME art (frames 2..8), never text labels. The
+sub-A hypothesis "the census keyed them under another STATE" is dead too: the
+whole-file census lists every bottom-band record (SAVE/EXITTODOS STATE '1 0',
+COSMOSWnd toggles '3 1 7 13', BatModeWnd '1 16', RESWIN '1 20') and none is in
+the design tree.
+(3) STRINGS (scripts/t631SHIPBUILD2R3_labelstrings.py + _coblabels.py +
+_control_strings.py): SCHEME / DISH / CLEAR / 'LOAD ' / 'SAVE ' / DONE-label
+have ZERO hits in game/ascend.exe (587,475 B), work/ascend_payload.bin and
+work/ascend_restored.bin (576,643 B each), ascend01.cob (12,385,306 B),
+ascend02.cob (60,787,718 B) and extracted/ascend00/static.txt (the vendor's
+own 524-line static string table). CONTROL TEST proves the search is not
+blind: SHIPDESSCREEN 4 hits (payload 0x83aae/0x84aa8/0x84afb/0x8571b), 'gizmo'
+2 (0x850e8/0x859ba), 'load' 10, 'save' 1 — plaintext is readable in the image,
+so the zeros are true negatives. ascend00.cob's 15 'Done' hits are all
+special-ability confirmation prose in help.txt ("Done.  You have repaired all
+your ships."), and its one 'BUILD' is the PLBUILD window NAME.
+THE REWRITE-SIDE STRIP, EXPLAINED (scripts/t631SHIPBUILD2R3_rewritestrip.py):
+the LEFT half's light strip is ONE contiguous RGB(112,112,113) run at img row
+603 = guest x 7.0..474.2 at y ~469.5 — exactly the bottom edge of the tPLN2-5
+vector stand-in rect 7,114..476,472 (ui.cpp SDL_RenderDrawRect bottom edge =
+y1). The screenshot predates sub-A (png mtime Dec 14, commit 76a62e2e Dec 17),
+so it captured the OLD build; current ui.cpp blits 8shipdes.tmp rec0 first and
+draws the vector rect only in the count()==0 fallback, and decoded rec0 rows
+465..472 are black across x0..470 with the frame band at 473..478 — matching
+the original. So the only real defect in that band was already removed by
+sub-A; a fresh screenshot under the current build is the remaining witness and
+should ride along with R1's screenshot pass, not an iteration of its own.
+EVIDENCE-ROLE LAW: no TRIGGER, no PREDICATE, no RESOLVER exists anywhere for
+LOAD SCHEME / SAVE SCHEME / BUILD DISH / CLEAR GRID / DONE, so the seam may not
+be filled with invented semantics. If the user re-reports a missing button
+row, the answer is this measurement, not an implementation.
 
 LANDED t631-SHIPBUILD2-A 2026-12-17 (THE SHIP-DESIGN SCREEN NOW WEARS THE
 VENDOR'S FRAME AND EMPTY HULL CELLS DRAW THE DIAMOND — THE "STILL JUST MOSTLY

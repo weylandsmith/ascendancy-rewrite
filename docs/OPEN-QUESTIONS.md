@@ -4998,3 +4998,22 @@ cost (measured 32.9 median / 28 average vs nominal 29.4 — within band);
 the research screen's ~25 ms paint pass (why the grid quantized) is a
 rendering-cost residue, NOT a cadence law — uncapped paint cost is
 tPF6-CPU's domain, named not closed.
+
+## tFLEETMAP (2026-12-18) — FLEET-surface flow map; NO OQ row closed (honest
+negative). The fleet-list surface has no OQ row; this iteration wrote
+docs/re/flowmap-fleetlist.md (rows R1..R12, every cell an address or an
+explicit UNKNOWN) and REFUTED the "[w+0x8cd] = selected row" reading carried
+since tFLEETROWCLICK (see REFUTED-ROUTES tFLEETMAP block: +0x8cd low = scroll
+offset, +0x8cf = HOVER row; the white row follows the mouse and every click
+road forwards the hover word). Open items this map NAMES but does not close:
+(1) what could ever write [0x9f100] (the 0x1c01-vs-0x1c02 selector — exactly
+one referrer, the test at 0x33356, zero writers in the code image; the 0x1c02
+leg has no FLEETWND handler either, so it needs no port — a live memory
+witness would be needed to name it, added to the standing capture wish list);
+(2) the scrollbar TRACK page-jump + drag latch [w+0x8e5] (0x332d9..0x3330b,
+mapped but unported — the port's scroll column is inert per t405); (3) the
+pager's button-dependent repeat rate (0x33434 posts the 0x193 repeat with
+ebx=2 for msg 5 vs 1 for msg 4 — the port has no repeat timer). Port deltas
+(hover-driven white row + hover-bound right-press + the scrolled-list
+absolute-index fix) are pinned tests/test_fleethover_tfleetmap.cpp, suite
+1035/0; open ledger stays [OQ-016, OQ-019].

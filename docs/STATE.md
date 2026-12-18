@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-18T01:55
+updated: 2026-12-18T04:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,40 +236,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tFLEETMAP BUILD docs/re/flowmap-fleetlist.md — THE FLEET SURFACE FLOW
-    MAP, one row per player action, every cell an address or explicitly
-    UNKNOWN (the D46 porting unit). ORDERING RATIONALE: tMSG45GESTURE (LANDED
-    below) and tFLEETROWCLICK just named the whole INPUT half of this surface
-    offline (the msg-4/5/0xc vocabulary, the fn_0x33320 hit-zone split, the
-    kind dispatch, the msg-5 design-screen leg); that knowledge is freshest
-    now, and a flow map is the cheapest way to enumerate what is STILL unknown
-    before the next capture is worth spending. The remaining UNKNOWN cells are
-    known-shaped and small: (a) THE msg-8 ROW-SELECTION ROAD — fn_0x32664
-    routes msg 8 to fn_0x33058 (row hit-test fn_0x5e940 + the row callback
-    [w+0x8fa], called at 0x330d6/0x33120 with ebx/edx = the row item pair and
-    [w+0x8cd] the selection word; WHO installs [w+0x8fa] — the setter family
-    at 0x33458/0x33460/0x33468 writes [w+0x8f6]/[+0x8fa]/[+0x8fe] — and who
-    POSTS msg 8 (no fn_0x56b5c poster exists; msg 8 reaches STATSHIPLST via
-    the window-message path, so trace the fn_0x56ca4/fn_0x56b5c callers with
-    edx=8 and the fn_0x336b4 generic-button tree 0x30dbb..0x30fa9); (b) THE
-    msg-0x1c02 SIBLING — fn_0x33320 posts 0x1c02 instead of 0x1c01 when
-    [0x9f100] != 0 (0x33356/0x3338b): name what [0x9f100] is (its writer
-    census) and what handler answers 0x1c02; (c) the fn_0x336b4 generic-button
-    arm that msg 4/5/0xc fall through to OUTSIDE the list rect (tMSG45GESTURE
-    F6 item 3 residue — the port's left-click buttons stand in for it).
-    Deliverable: the map + a named list of which rows the port ALREADY covers
-    (left-click kind dispatch tFLEETROWCLICK, right-press design open
-    tMSG45GESTURE, pager arrows both buttons) vs which are UNKNOWN; any row
-    whose TRIGGER->PREDICATE chain terminates offline AND whose gesture the
-    port produces may be ported + pinned inside the same iteration (the
-    tMSG45GESTURE precedent), otherwise the map is the deliverable.
-    DO NOT: re-derive the msg-4/5 vocabulary (LANDED below — read docs/re/
-    _wip_tMSG45GESTURE.md F1..F3 FIRST; the 0x484ac word is the INT 16h SHIFT
-    latch, NOT a button latch, REFUTED-ROUTES tMSG45GESTURE block); re-run any
-    msg-0xc capture shape WITHOUT holding shift (refuted); re-derive the kind
-    dispatch (ships.md S78.1); re-run save scans for projected state
-    (R-tSYSVIEWBANK1 blanket refutation).
-    SIZE: ~25 probes. Pins only if a row ports; the map file is the floor.
+NEXT t631-PLANETNAME — t631 batch Planet note 7 (scratchpad/
+    t631-build-notes.txt "Planet Screen" item 7, user report 2026-12-13):
+    "After I researched Advanced Chemistry, the available structures list
+    when selecting a project incorrectly displays 'Fertilization Plant',
+    where it should be 'Artificial Hydroponifer'." ORDERING RATIONALE: the
+    t631 batch is the standing top priority (user-reported defects outrank
+    offline census work), and this is the ONLY t631 note with no owner —
+    every other Planet note is closed or has a named wip doc (notes 1/2/3/6
+    = t631-PLANET-POPUP / t631-GHOSTOUTLINE / t631-RUINART / t631-POPUPFRAME,
+    note 5 = t631-SHIPINPROG*, the note-4 build-list alignment half is
+    BLOCKED-ON-CAPTURE below). It is offline-resolvable: the planitem table
+    is extracted (docs/re/economy.md:30/36 — Artificial Hydroponifer = item 7
+    and Fertilization Plant = item 13, both REQ 255 in the FILE), so the
+    substitution is either a vendor offer-list rule (a researched tech
+    renames/replaces an offered item — read the vendor's project-list
+    builder against the restree.txt Advanced Chemistry row) or a port-side
+    NAME-INDEX bug in the project-selection popup. Start by reading the
+    port's project-list name source, then the vendor's name-index path
+    (planitem names are ^-escaped in the extracted table, e.g.
+    "Artificial^Hydroponifer").
+    DO NOT: re-derive the planitem record layout (OQ-014 CLOSED, 39/39
+    byte-exact vs file); re-open t631-SHIPLISTALIGN or the nebula /
+    per-planet-position seams (BLOCKED-ON-CAPTURE rows below); re-derive the
+    fleet-surface input law — docs/re/flowmap-fleetlist.md is the complete
+    map as of tFLEETMAP (LANDED below) and REFUTED-ROUTES' tFLEETMAP block
+    kills the selection-word reading.
+    SIZE: ~20 probes. Deliverable: the name-substitution law cited + port fix
+    + pin, or an honest negative naming what needs a capture.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -314,7 +308,12 @@ NEXT tFLEETMAP BUILD docs/re/flowmap-fleetlist.md — THE FLEET SURFACE FLOW
     leg is PORTED — the capture wish shrinks to CONFIRMATION: leg at 0x54b36
     bank edx (expect 5) while holding RIGHT BUTTON on a SELECTED fleet row,
     plus fn_0x33320 entry; and the msg-0xc leg needs SHIFT HELD + left press
-    (REFUTED-ROUTES tMSG45GESTURE: shift, not hold-duration).
+    (REFUTED-ROUTES tMSG45GESTURE: shift, not hold-duration). tFLEETMAP
+    2026-12-18 ADDS one item to the same wish: a LIVE READ of ds:0x9f100 (the
+    fn_0x33320 0x1c01-vs-0x1c02 selector at 0x33356 — exactly one referrer,
+    ZERO writers in the code image; if it reads nonzero at runtime, name its
+    writer, else the 0x1c02 leg is dead code and needs no port,
+    docs/re/flowmap-fleetlist.md F5).
 (t631 batch — user playtest notes 2026-12-13, scratchpad/
     t631-build-notes.txt + 3 comparison screenshots; screenshots copied to
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
@@ -513,6 +512,61 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFLEETMAP 2026-12-18 (THE FLEET SURFACE FLOW MAP IS WRITTEN, AND THE
+"[w+0x8cd] = THE SELECTED ROW" READING IS REFUTED: THE LIST RECORD'S +0x8cd IS
+TWO WORDS — SCROLL OFFSET (LOW) + HOVER ROW (HIGH) — SO THE WHITE ROW FOLLOWS
+THE MOUSE AND EVERY CLICK ROAD FORWARDS THE HOVER. msg 8 IS THE MOUSE-MOVE
+MESSAGE (poster fn_0x56890, TARGETED via fn_0x56ca4, never the broadcast);
+the [w+0x8fa] "row callback" IS THE ROW PAINTER. docs/re/flowmap-fleetlist.md
+R1..R12 + REFUTED-ROUTES tFLEETMAP block. MEASURED (offline, capstone linear
+sweep of work/ascend_restored.bin; scripts/tFLEETMAP_scan.py +
+tFLEETMAP_probe3.py — the sweep, not a byte scan, is what resolves disp32
+operands: the byte scan reported 0x9f100 as garbage `add byte
+[ebx+0x9f1003d],al`): (1) THE HOVER/SCROLL SPLIT — [w+0x8cf] is written ONLY
+by the msg-8 road fn_0x33058 (0x3326a := the row under the cursor, 0x33132 :=
+0xffff off-band) plus 0xffff clears at init 0x325d5 / mouse-leave msg 6
+0x326fa / the scroll setter 0x32f8f; the paint loop 0x32a48 seeds di = word
+[w+0x8cd] (FIRST VISIBLE ROW, loop bound [w+0x8c7]) and 0x32a81..0x32a9c
+passes the painter `ecx = (di == word [w+0x8cf]) ? -1 : 0`; the FLEET painter
+installed at 0x51d86 IS 0x50d10 (t434's row painter), which turns that flag
+into white ink 0x50d7e -> [esp+0x154]=0xf3 — the t434 0xf3 law IS the hover
+law. fn_0x33320 0x3337c forwards [w+0x8cd]>>16 = THE HOVER, and its 0x3334d
+gate is "cursor off any row -> post nothing". (2) MSG 8 — poster fn_0x56890
+(0x56890..0x569a3), TARGETED through fn_0x56ca4 (which is why the fn_0x56b5c
+broadcast census found no msg-8 poster), gated at 0x547b1 on the MOUSE-MOVED
+changed-flag [ds:0x484e8] and addressed to the captured window [core+0x3002];
+the trio msg 7 = capture/enter (0x56ab1, setter 0x56aba), msg 6 = leave
+(0x569bb, STATSHIPLST arm 0x326d6 clears the hover), msg 8 = move. The
+assignment's "who installs [w+0x8fa]" premise was transposed: 0x33458 writes
++0x8fa (the PAINTER slot, 20 install sites, FLEET = 0x51d86 -> 0x50d10),
+0x33460 writes +0x8f6 (row-width callback, sole writer stores 0 at 0x32620,
+setter never called), 0x33468 writes +0x8fe (row SORT comparator, FLEET =
+0x155c4, called once from fn_0x33470 via fn_0x76ec6). (3) THE msg-0x1c02
+SIBLING IS DEAD CODE for FLEETWND: disp32 0x9f100 has EXACTLY ONE referrer in
+the whole code region — the test itself at 0x33356 — and NO writer, and
+fn_0x51cc4 has no 0x1c02 branch (0x51cf5 tests only 0x1c01; everything else
+falls to the generic fn_0x336b4 at 0x51d1a). Named UNKNOWN, not closed: what
+could ever write 0x9f100 (needs a live witness; the restored image ends
+0x8cc83). PORTED (pins tests/test_fleethover_tfleetmap.cpp x3, mutation
+CAUGHT, suite 1035/0): the fleet list's white row tracks the MOUSE
+(fleetHoverRow + the SDL_MOUSEMOTION leg; fleetlist.h/ui.cpp), the right
+press opens the design of the HOVERED row (was the last-clicked row), and a
+LEFT click in a SCROLLED list now resolves the clicked row by ABSOLUTE index
+(the old all[h.row] indexed the unscrolled array with a visible index — with
+the list scrolled it opened the WRONG ship's view; fn_0x32fa4 indexes the
+full row array with the scroll-offset hover word). Ledger: NO OQ row closed —
+honest negative; open stays [OQ-016, OQ-019]. NOT PORTED (named residues in
+flowmap-fleetlist.md F6): the scrollbar TRACK page-jump + drag latch [w+0x8e5]
+(0x332d9..0x3330b), the pager's button-dependent repeat rate (0x3342f posts
+the 0x193 repeat with ebx=2 for msg 5 vs 1 for msg 4), the msg-0xc SHIFT road
+(DEAD for this window — [w+0x4f] has one store, to 0, at 0x30bdb), and the
+generic button tree for the right button.
 
 LANDED tMSG45GESTURE 2026-12-18 (THE PUMP'S msg-4/msg-5 GESTURE VOCABULARY IS
 NAMED OFFLINE: msg 4 = LEFT BUTTON HELD, msg 5 = RIGHT BUTTON PRESS EDGE, msg
@@ -915,58 +969,3 @@ hullCycleNext — semantics unverified, NOT ported (strict-close; no witnessed
 player-visible effect); (c) per-view NAME string (0x78484+view*0x14) lives in
 a data-segment table absent from the restored image — named seam, needs a
 live capture; (d) R2 icon-pad FACE dim/grey untouched.
-
-LANDED t631-SHIPBUILD2-R3 2026-12-17 (THE SHIP-DESIGN SCREEN'S "MISSING
-BOTTOM BUTTON ROW" IS A PHANTOM — THE ORIGINAL HAS NO SUCH ROW, AND THE STRIP
-OUR SCREENSHOT SHOWED THERE WAS OUR OWN RETIRED VECTOR RECT. Ledger: OQ-
-SHIPBUILD2 R3 CLOSED AS REFUTED AT MEASUREMENT; evidence docs/re/
-_wip_t631SHIPBUILD2R3.md F1-F7; route recorded DEAD docs/REFUTED-ROUTES.md
-R-SHIPBUILD-R3. NOTHING SHIPPED (no code change — the honest negative IS the
-result; strict-close forbids building a row the vendor does not have).
-THREE INDEPENDENT NEGATIVES, all measured this iteration:
-(1) PIXELS (scripts/t631SHIPBUILD2R3_bandcensus.py row profile + _bandbmp.py
-bitmap + _bandcmp.py colour census, on the user's own comparison screenshot,
-calibration 821 img px / 640 guest = 1.284375 — the same calibration sub-A
-fixed with the SHIPDESSCREEN manifest rect): the assignment's band guest y
-445..470 in the ORIGINAL half holds ZERO TEXT PIXELS. The only marks in y434..
-470 are the class-0 diamond at (43,453) (already identified by sub-A F1/F2)
-and the backdrop FRAME band, which starts at guest y471 (93% of the band's
-non-black px are the backdrop fill RGB(12,32,48); rows 472..478 are 640/640
-non-black = the solid frame band sub-A decoded from 8shipdes.tmp rec0).
-(2) WINDOW MANIFEST (scripts/t631SHIPBUILD2R3_wincensus.py, full 135-record
-windows.txt parse): the STATE '1 8' tree is exactly 9 records — SHIPDESSCREEN
-7,114..476,472 + GIZLIST 485,86..632,471 + the six rail buttons (WEAPONS/HULL/
-DEFENSES/ENGINES/SENSORS/ENERGY/SPECIAL, all y7..76 or x>=485). NO design-
-screen record falls below y430, and NO design record carries a TEXTITEM — the
-file's 16 TEXTITEM buttons are title/rail/newgame/battle buttons, so the
-design rail buttons are SHAPEFRAME art (frames 2..8), never text labels. The
-sub-A hypothesis "the census keyed them under another STATE" is dead too: the
-whole-file census lists every bottom-band record (SAVE/EXITTODOS STATE '1 0',
-COSMOSWnd toggles '3 1 7 13', BatModeWnd '1 16', RESWIN '1 20') and none is in
-the design tree.
-(3) STRINGS (scripts/t631SHIPBUILD2R3_labelstrings.py + _coblabels.py +
-_control_strings.py): SCHEME / DISH / CLEAR / 'LOAD ' / 'SAVE ' / DONE-label
-have ZERO hits in game/ascend.exe (587,475 B), work/ascend_payload.bin and
-work/ascend_restored.bin (576,643 B each), ascend01.cob (12,385,306 B),
-ascend02.cob (60,787,718 B) and extracted/ascend00/static.txt (the vendor's
-own 524-line static string table). CONTROL TEST proves the search is not
-blind: SHIPDESSCREEN 4 hits (payload 0x83aae/0x84aa8/0x84afb/0x8571b), 'gizmo'
-2 (0x850e8/0x859ba), 'load' 10, 'save' 1 — plaintext is readable in the image,
-so the zeros are true negatives. ascend00.cob's 15 'Done' hits are all
-special-ability confirmation prose in help.txt ("Done.  You have repaired all
-your ships."), and its one 'BUILD' is the PLBUILD window NAME.
-THE REWRITE-SIDE STRIP, EXPLAINED (scripts/t631SHIPBUILD2R3_rewritestrip.py):
-the LEFT half's light strip is ONE contiguous RGB(112,112,113) run at img row
-603 = guest x 7.0..474.2 at y ~469.5 — exactly the bottom edge of the tPLN2-5
-vector stand-in rect 7,114..476,472 (ui.cpp SDL_RenderDrawRect bottom edge =
-y1). The screenshot predates sub-A (png mtime Dec 14, commit 76a62e2e Dec 17),
-so it captured the OLD build; current ui.cpp blits 8shipdes.tmp rec0 first and
-draws the vector rect only in the count()==0 fallback, and decoded rec0 rows
-465..472 are black across x0..470 with the frame band at 473..478 — matching
-the original. So the only real defect in that band was already removed by
-sub-A; a fresh screenshot under the current build is the remaining witness and
-should ride along with R1's screenshot pass, not an iteration of its own.
-EVIDENCE-ROLE LAW: no TRIGGER, no PREDICATE, no RESOLVER exists anywhere for
-LOAD SCHEME / SAVE SCHEME / BUILD DISH / CLEAR GRID / DONE, so the seam may not
-be filled with invented semantics. If the user re-reports a missing button
-row, the answer is this measurement, not an implementation.

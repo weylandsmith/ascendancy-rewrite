@@ -333,6 +333,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // 2026-11-11: "right-click ... to clear the ship selection").
     int fleetScroll = 0;
     int fleetSel = -1;
+    // tFLEETMAP: the vendor's white row is the HOVER row (the high word
+    // [w+0x8cf] of the list record, written ONLY by the msg-8 mouse-move
+    // road and cleared on mouse-leave; docs/re/flowmap-fleetlist.md F1), not
+    // a persistent selection. fleetHover mirrors [w+0x8cf]; fleetSel stays
+    // the port's map-click ship-order selection (no vendor analogue).
+    int fleetHover = -1;
     // t408 RESEARCH VIEW (state 20) session state: the tree-field pan
     // offsets (px). The four pan buttons are windows.txt children OUTSIDE
     // the RESWIN rect (msg 50..53); rotate pair pans X, move pair pans Y
@@ -1394,6 +1400,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 } else if (projectHover != -1) {
                     projectHover = -1;
                 }
+                // tFLEETMAP FLEET HOVER (flowmap-fleetlist.md F1/R1): msg 8
+                // (the pump's MOUSE-MOVE message, fn_0x56890 -> fn_0x56ca4)
+                // writes the hover row [w+0x8cf] at 0x3326a and clears it to
+                // -1 outside the row band (0x33132); msg 6 (mouse LEAVE,
+                // fn_0x326d6) clears it too. The white row ink is the hover
+                // flag (paint loop 0x32a81, painter 0x50d7e 0xf3). Mirror
+                // that here: motion over the row rect sets the hover row,
+                // anywhere else clears it.
+                {
+                    const int want = screen == kScreenFleet
+                        ? fleetHoverRow(Pt{ev.motion.x, ev.motion.y},
+                                        kFleetRowsTop, fleetScroll,
+                                        fleetRows(camp, ag::kPlayer).size())
+                        : -1;
+                    if (want != fleetHover) fleetHover = want;
+                }
                 if (screen == kScreenShipDesign) {
                     // tSHIPYARD-3 MSG-8 HOVER (0x4deb8): the pick runs on
                     // HOVER and its result is CACHED in ds:0x6974; the click
@@ -2020,7 +2042,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // read from outside; the mechanism is a screen
                             // switch. The msg-5 SHIPDESSCREEN leg (0x51f5d)
                             // is NOT ported: its trigger is unmeasured (F5).
-                            const auto key = all[size_t(h.row)];
+                            // tFLEETMAP FIX: the vendor resolves the row by
+                            // ABSOLUTE index (fn_0x32fa4 indexes the full
+                            // row array [w+0xc7] with the hover word, which
+                            // the paint loop keeps scroll-offset at
+                            // 0x32a48); h.row is the VISIBLE index, so the
+                            // lookup must use fleetScroll + h.row — with a
+                            // scrolled list the old all[h.row] opened the
+                            // WRONG ship's view.
+                            const auto key = all[size_t(fleetSel)];
                             const auto* sh = camp.fleetRowAt(key.fleetIndex,
                                                              key.orbitIndex);
                             if (!sh) {
@@ -3253,7 +3283,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // buttons (named residue, _wip_tMSG45GESTURE F6 item 3).
                 const Pt p{ev.button.x, ev.button.y};
                 const auto h = fleetHitFor(p, kFleetRowsTop);
-                switch (fleetRightPressAction(h, fleetSel >= 0)) {
+                // tFLEETMAP F1: the vendor's fn_0x33320 forwards the HOVER
+                // word [w+0x8cd]>>16 (written by the msg-8 move road), NOT a
+                // persistent selection; the 0x3334d gate is "cursor over a
+                // row". A click's position always arrives with its msg-8 move
+                // first, so the hovered row IS the row under the cursor.
+                const int hoverRow =
+                    fleetHoverRow(p, kFleetRowsTop, fleetScroll,
+                                  fleetRows(camp, ag::kPlayer).size());
+                switch (fleetRightPressAction(h, hoverRow >= 0)) {
                 case FleetRightPress::PageUp:
                     fleetScroll = std::max(0, fleetScroll - 1);
                     std::printf("ui fleet right-press pager up %d\n",
@@ -3265,15 +3303,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 fleetScroll);
                     break;
                 case FleetRightPress::OpenDesign: {
-                    // 0x51f5d binds THE SELECTED ROW, not the clicked row
-                    // (fn_0x33320 forwards [rec+0x8cd] at 0x3337c/0x33386,
-                    // and FLEETWND re-resolves the record from it at
-                    // 0x51f43). The port's design screen binds by star
+                    // 0x51f5d binds THE HOVERED ROW (fn_0x33320 forwards
+                    // [rec+0x8cd]>>16 at 0x3337c/0x33386 — the HOVER word per
+                    // tFLEETMAP F1 — and FLEETWND re-resolves the record from
+                    // it at 0x51f43). The port's design screen binds by star
                     // (designShipStar -> designOrbiterIdx), so bind the
-                    // selected row's star.
+                    // hovered row's star.
                     const auto all = fleetRows(camp, ag::kPlayer);
-                    if (fleetSel >= 0 && fleetSel < int(all.size())) {
-                        const auto key = all[size_t(fleetSel)];
+                    if (hoverRow >= 0 && hoverRow < int(all.size())) {
+                        const auto key = all[size_t(hoverRow)];
                         const auto* sh = camp.fleetRowAt(key.fleetIndex,
                                                          key.orbitIndex);
                         if (sh) {
@@ -3288,11 +3326,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // the record the vendor bound at [win+0xab].
                                 std::printf("ui fleet right-press row %d -> "
                                             "design star %d (state 8)\n",
-                                            fleetSel, star);
+                                            hoverRow, star);
                             } else {
                                 std::printf("ui fleet right-press row %d: no "
                                             "star anchor, inert (0x3334d "
-                                            "shape)\n", fleetSel);
+                                            "shape)\n", hoverRow);
                             }
                         }
                     }
@@ -5525,7 +5563,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         ? camp.orbiters()[size_t(win[i].orbitIndex)]
                         : camp.fleet()[size_t(win[i].fleetIndex)];
                     const int y = kFleetRowsTop + int(i) * kFleetRowPitch;
-                    const bool sel = fleetScroll + int(i) == fleetSel;
+                    // tFLEETMAP F1: the white ink tracks the HOVER row
+                    // ([w+0x8cf], paint-loop flag 0x32a81 -> painter 0x50d7e
+                    // 0xf3), not a persistent selection.
+                    const bool sel = fleetHover == fleetScroll + int(i);
                     const SDL_Color ink =
                         palInk(fleetRowPalIndex(sel, raceByte));
                     // t434b/tFLEETROW-1 ROW ART [MEASURED]: the record index

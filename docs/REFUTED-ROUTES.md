@@ -2277,3 +2277,27 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## and a left-press IN A CORNER pops the screen instead (0x549e9..0x54aca,
 ## fn_0x57020) — it posts neither 4 nor 0xc. The corner index being -1
 ## (cursor off-corner) is the NORMAL case every capture measured.
+
+## tFLEETMAP (2026-12-18) — THE STATEMENT "[w+0x8cd]>>16 IS THE SELECTED ROW"
+## (tFLEETROWCLICK F3/F5, tMSG45GESTURE F6) IS REFUTED AT THE FIELD-ROLE
+## LEVEL: the dword at list-record +0x8cd is TWO words — LOW [w+0x8cd] = the
+## SCROLL OFFSET, HIGH [w+0x8cf] = THE HOVER ROW. Full evidence
+## docs/re/flowmap-fleetlist.md F1. (1) [w+0x8cf] is written ONLY by the
+## msg-8 MOUSE-MOVE road fn_0x33058 (0x3326a := the row under the cursor,
+## 0x33132 := 0xffff off-band) plus 0xffff clears at init 0x325d5, mouse-leave
+## msg 6 0x326fa, and the scroll setter 0x32f8f. (2) The paint loop 0x32a48
+## seeds di = word [w+0x8cd] (the FIRST VISIBLE ROW) and passes the painter
+## `ecx = (di == word [w+0x8cf]) ? -1 : 0` (0x32a81..0x32a9c); the FLEET
+## painter 0x50d10 turns that flag into white ink (0x50d7e, the t434 0xf3
+## law) — the WHITE ROW FOLLOWS THE MOUSE, there is no persistent selection
+## highlight. (3) fn_0x33320 0x3337c forwards [w+0x8cd]>>16 = THE HOVER WORD,
+## and its 0x3334d gate is "cursor off any row -> post nothing", not "nothing
+## selected". DO NOT re-read the 0x8cd high word as a selection or design a
+## selection-persistence feature around it. Related refutation: the msg-8 road
+## is HOVER/DRAG, not selection — poster fn_0x56890 (TARGETED via fn_0x56ca4,
+## gated on the mouse-MOVED flag [ds:0x484e8] at 0x547b1; msg 7 = capture/
+## enter, msg 6 = leave), and the setter family offsets in the tFLEETMAP
+## assignment were transposed: 0x33458 writes +0x8fa (the ROW PAINTER slot —
+## the FLEET install at 0x51d86 installs the row PAINTER 0x50d10, not a click
+## callback), 0x33460 writes +0x8f6 (row-width callback, single zero writer
+## 0x32620), 0x33468 writes +0x8fe (row sort comparator; FLEET = 0x155c4).

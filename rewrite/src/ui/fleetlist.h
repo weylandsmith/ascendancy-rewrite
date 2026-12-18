@@ -58,6 +58,7 @@
 //   CHROME: honestly-vector is DECISIVE — t391 proved NO 18*.shp exists among
 //   the 165 data .shp files and no SHAPEFILE names one (ui-runtime.md t391).
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -247,6 +248,40 @@ struct FleetHitResult {
 };
 FleetHitResult fleetHitFor(Pt p, int topY);
 
+// ---- tFLEETMAP THE WHITE ROW IS THE HOVER ROW, NOT A SELECTION ------------
+// [MEASURED; docs/re/flowmap-fleetlist.md F1]. The vendor's list record has
+// TWO words where the port kept one: the dword at +0x8cd is scroll offset
+// (LOW word) + HOVER ROW (HIGH word). Evidence:
+//   [w+0x8cf] (hover) is written ONLY by the msg-8 MOUSE-MOVE road —
+//     0x3326a `mov word [esi+0x8cf],di` (di = the row under the cursor,
+//     computed by the band walk 0x3319c..0x33254) and 0x33132 := 0xffff
+//     (cursor outside the row band), plus 0xffff clears at init 0x325d5, on
+//     MOUSE LEAVE msg 6 (0x326fa) and by the scroll setter (0x32f8f).
+//   the PAINT loop reads both: 0x32a48 `di = word [w+0x8cd]` is the FIRST
+//     VISIBLE ROW (the loop runs di .. [w+0x8c7]-1) and 0x32a81..0x32a9c
+//     passes the painter `ecx = (di == word [w+0x8cf]) ? -1 : 0` — the
+//     FLEET painter 0x50d10 turns that flag into white ink
+//     (0x50d7e `test edi,edi; je 0x50d91; mov [esp+0x154],0xf3`, the t434
+//     0xf3 law). So the highlighted row FOLLOWS THE MOUSE.
+//   the CLICK roads forward the HOVER word, not a selection: fn_0x33320
+//     0x3337c `mov ecx,[esi+0x8cd]; sar ecx,0x10` with the 0x3334d
+//     `cmp ecx,-1; je 0x3344f` gate — "post nothing when the cursor is not
+//     over a row", NOT "nothing is selected".
+// The port's persistent `fleetSel` therefore drives PAINT on the wrong word;
+// the hover value below is the vendor's [w+0x8cf]. A click implies a hover
+// over the same row (msg 8 moves arrive from the pump before the click,
+// fn_0x56890 is gated on the moved flag [ds:0x484e8]), so the click paths
+// agree in practice; they diverge when the cursor rests on a DIFFERENT row
+// than the last click (flowmap R5).
+inline int fleetHoverRow(Pt p, int topY, int scroll, int rowCount) {
+    const auto h = fleetHitFor(p, topY);
+    if (h.kind != FleetHit::Row) return -1;  // 0x33132 / 0x326fa clear
+    const int maxScroll = std::max(0, rowCount - kFleetVisibleRows);
+    const int absolute = std::clamp(scroll, 0, maxScroll) + h.row;
+    // 0x331b6/0x331d8 bound the hover row by the row count [w+0x8c7].
+    return absolute < rowCount ? absolute : -1;
+}
+
 // ---- tFLEETROWCLICK ROW-CLICK KIND DISPATCH [MEASURED] --------------------
 // docs/re/_wip_tFLEETROWCLICK.md F1..F6. The vendor's FLEETWND msg-0x1c01
 // handler (fn 0x51cc4, 0x51f3b..0x5207e) resolves the clicked row's SHIP
@@ -331,14 +366,17 @@ inline int fleetRowDatumStar(const ascend::game::ShipInTransit& ship) {
 //     different window, so the in-rect measured law does not contradict it).
 enum class FleetRightPress { None, PageUp, PageDown, OpenDesign, Deselect };
 inline FleetRightPress fleetRightPressAction(FleetHitResult h,
-                                             bool hasSelection) {
+                                             bool hasHover) {
     if (h.kind == FleetHit::ArrowUp) return FleetRightPress::PageUp;
     if (h.kind == FleetHit::ArrowDown) return FleetRightPress::PageDown;
     if (h.kind == FleetHit::Row)
-        // 0x51f5d binds the SELECTED row; no selection -> the 0x3334d gate
-        // returns without posting (a right-press on rows does NOTHING).
-        return hasSelection ? FleetRightPress::OpenDesign
-                            : FleetRightPress::None;
+        // tFLEETMAP F1/F5 CORRECTION: fn_0x33320 forwards [w+0x8cd]>>16 —
+        // the HOVER word, not a persistent selection — and the 0x3334d gate
+        // `cmp ecx,-1; je 0x3344f` is "cursor not over a row -> post
+        // nothing". A right press therefore opens the design of the row
+        // UNDER THE CURSOR; with the cursor off any row it does NOTHING.
+        return hasHover ? FleetRightPress::OpenDesign
+                        : FleetRightPress::None;
     return FleetRightPress::Deselect;  // outside the list rect (fallback)
 }
 

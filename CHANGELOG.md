@@ -14,6 +14,11 @@ evidence behind each change (cited addresses, measurements, pin tests).
   matching the original, where the right button is its own message that the
   ship list answers differently from the left. Right-click outside the list
   still clears the selection.
+- The fleet list now highlights the row under the mouse, like the original
+  (it followed the last click before), right-clicking a row opens the design
+  screen of the row under the cursor, and clicking a row in a scrolled list
+  opens the ship you actually clicked instead of the one at the same screen
+  position in the unscrolled list.
 
 ## 2026-12-17
 - The research screen's up/down scroll and the rotate arrows now move

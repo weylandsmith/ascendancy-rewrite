@@ -206,6 +206,7 @@ add_executable(run_tests
   tests/test_fleetlist_t407.cpp
   tests/test_fleetlist_t434.cpp
   tests/test_fleetrowclick_tfleetrowclick.cpp
+  tests/test_fleethover_tfleetmap.cpp
   tests/test_fleetrightpress_tmsg45gesture.cpp
   tests/test_fleetrowart_tfleetrow1.cpp
   tests/test_fleetrowclip_tfleetrow2clip.cpp
