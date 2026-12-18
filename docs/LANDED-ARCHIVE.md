@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -186,6 +187,38 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-PLANETCOUNT 2026-12-17 (SYSTEMS DO NOT ALL HAVE ONE PLANET — THE
+System-3 REPORT'S PREMISE IS FALSE AT BOTH LAYERS, MEASURED, PINS ADDED, NO
+PORT CHANGE OWED. Ledger OQ-PLANETCOUNT CLOSED; docs/re/_wip_t631PLANETCOUNT.md
+F1-F6 is the evidence file).
+MEASURED (probes rewrite/tests/probe_planetcount.cpp + probe_planetcount2.cpp,
+linked against the shipped libs): (F1) the generator ALREADY spans 1..5 planets
+per star — mapgen.cpp nplan(1, cfg_.maxPlanets=5) is the CLOSED OQ-012(b)
+uniform law (docs/re/mapgen.md 4.3), in-tree since 3b13baf9 (2026-10-04);
+seeded histograms seeds 1/2/42/2024 x 50 stars: counts 1..5 occur
+8..15/6..12/9..14/8..9/8..13 times, none dominates. (F2) systemOrbits draws
+ONE DOT PER PLANET with NO colonisation gate (colonised only picks the
+fallback disc radius): dots.size()==planets.size() for ALL 50 stars of seed
+42, distinct screen positions inside BatModeWnd. (F5) LIVE WITNESS scripts/
+t631PLANETCOUNT_witness.sh (--ui --seed 2024 --resume, home star Highbeam):
+FIVE planet sprites + sun in the field (7 stalk clusters, 16246 ink px,
+native-vision read 5 bodies). THE USER'S SYMPTOM EXPLAINED (F4): pre-2026-12-17
+ANY held zoom ran the old screen-space gauge off the BatModeWnd clip rect and
+emptied the field to the centred sun (t631-SYSARTFLICKER F6 census: stalk px
+135->0 at 18 zoom-in pumps) — fixed the day before by LANDED t631-SYSZOOM; the
+note-era build (notes 2026-12-13) predates the fix. PINS (no src change):
+tests/test_planetcount_t631planetcount.cpp x3 (span 1..5 four seeds +
+no-dominant-count; dots==planets + distinct in-panel positions every 3+-star;
+witness-seed home >=3 bodies), suite 1009/0, MUTATION 2/2 KILLED (M1
+colonised-dot-only draw -> 52 fails; M2 mapgen n=1 -> 34 fails). The
+cosmos.txt seed lead in the queue row was MOOT — no cosmos-consumer RE spent;
+EVIDENCE-ROLE note: the seeding TRIGGER (worldgen 0x238e8 rng%5+1 at 0x23da4,
+_wip_t295 S1) was already cited and implemented, so the assignment's premise
+that the port lacked the law was REFUTED before any RE cost. Honest negative
+kept in the ledger row: if a fresh build still shows one-planet systems on the
+user's machine, that is a stale-binary/new defect, not this law.
 
 LANDED t631-SYSZOOM 2026-12-17 (THE SYSTEM VIEW NOW ZOOMS IN DEPTH LIKE THE
 VENDOR, NOT AS A SCREEN-SPACE SCALE — THE VENDOR FIELD AFFINE REPRODUCES THE

@@ -236,42 +236,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tFLEETROW-CLICK PORT THE FLEET-ROW CLICK KIND DISPATCH MEASURED TODAY
-    (tGATEOWNER LANDED below: the vendor's FLEETWND msg-0x1c01 row click
-    dispatches on the clicked row item's SHIP KIND byte [item+0x58]: kind 3
-    -> DAT_43508:=parent planet + ring state 17 (planet view), kind 4 ->
-    DAT_43504:=star + ring state 16 (system view), kind 5 -> ring state 3, no
-    datum; docs/re/_wip_tGATEOWNER.md F1/F7 + docs/re/ships.md S77. The port's
-    fleet row click (ui.cpp:1986..2010) only selects + logs — the vendor opens
-    the view where the ship IS. ORDERING: user-visible defect class, fully
-    backed by today's measurement, and every other user row is
-    BLOCKED-ON-USER/CAPTURE.)
-    WHAT: (1) NAME ring state 3 — the ring words are obj1+0x422c (state)
-    /+0x422e (datum) per fn_0x56ad4 (0x56b14/0x56b2e/0x56b47); saves hold
-    state=3 datum=0; find what the ring-state consumer maps 3 to (grep the
-    ring-read side, obj+0x44aa index, in the disasm; the port's screen enum is
-    rewrite/src/ui/statuslaw.h kScreen*); (2) PORT the dispatch into the
-    kScreenFleet row-click arm: orbiters (tSHIP-ORBIT orbiters_, kind-3
-    analog) -> planet view for the parent planet, fleet_ in-system rows ->
-    system view, transit rows -> the state-3 behaviour found in (1); mirror
-    the tSTARCLICK status-screen split (ui.cpp:1907-1930, statuslist.h
-    statusSunHit) — where the vendor keys on kind and the port keys on
-    geometry, kind wins now that it is measured; (3) the ecx==5
-    SHIPDESSCREEN leg (0x51f5d: fn_0x56d1c("SHIPDESSCREEN") + fn_0x4da1c
-    binds the design window to the clicked ship record) — find who sends
-    msg-0x1c01 with that subcode (fn_0x33320 sends ecx=selected row; a 5 can
-    only come from another sender or a row-5 coincidence — if no sender is
-    named offline, write TRIGGER: UNKNOWN in the law doc and DO NOT port it).
-    EVIDENCE-ROLE: TRIGGER = STATSHIPLST in-rect click branch fn_0x33320
-    (sole E8 caller 0x32778, t316 static chain; live delivery still unwitnessed
-    — t317 stands — so port ONLY the kind-dispatch whose resolvers the port
-    already ships for the status screen; do NOT invent new side effects from
-    the ring states beyond what the screen enum shows); PREDICATE = kind byte
-    1..5 MEASURED {3,4,5} over 5572 rows; RESOLVERS 0x51fb5/0x51ff6/0x52037
-    measured. Pins: kind->screen routing table test + mutation (swap 3/4 arms,
-    drop the datum).
-    SIZE: ~30 probes. If ring state 3 cannot be named offline, ship 3/4 only
-    and bank state-3 as a named seam.
+NEXT tMSG45GESTURE NAME THE PUMP'S msg-4 / msg-5 GESTURE VOCABULARY OFFLINE,
+    and port the SHIPDESSCREEN leg ONLY IF msg 5 names as a gesture the port
+    can reproduce. (tFLEETROWCLICK LANDED below proved the FLEET row-click kind
+    dispatch but left its TRIGGER unnamed: msg 4 and msg 5 are what the frame
+    pump fn_0x54650 broadcasts to windows (0x54ab2 posts 4, 0x54b23 posts 5)
+    from the input recorder's button-value/changed pair (0x2a7a4..0x2a7eb
+    value, 0x2a8a2..0x2a8f9 changed-flag), gated on [ds:0x484e0]==-1 &&
+    [ds:0x484d4]!=0 && [core+0x24da4]!=-1; docs/re/_wip_tFLEETROWCLICK.md F5,
+    docs/re/ships.md S78.4. The STATSHIPLST handler forwards that id unmodified
+    (fn_0x32664 0x32771 movsx ecx,di -> fn_0x56ca4 0x56cd7 movsx edx,di ->
+    FLEETWND handler stores it at [esp+0x1ac]), so msg 5 selects the
+    SHIPDESSCREEN leg 0x51f5d. WHICH GESTURE msg 5 IS is unmeasured -> D46
+    TRIGGER: UNKNOWN, so that leg is NOT ported and OQ-019 stays open.)
+    WHAT: (1) disassemble the recorder 0x2a7a4..0x2a7eb / 0x2a8a2..0x2a8f9 and
+    name what sets [ds:0x484d4] (the button VALUE) and [ds:0x484e0] (the -1
+    gate) — mouse button, key, and where each value comes from; that alone
+    names the value range the pump turns into 4 and 5; (2) CENSUS the other
+    window handlers that test the forwarded id against 4 and 5 (cmp edx,4 /
+    cmp edx,5 in handlers reached through the same fn_0x56ca4 forward) and read
+    what each pair does — a press/release pair, a click/double-click pair, or a
+    plain/modified-click pair will be evident from the arms (a release pair
+    pairs with a 0/1 down-edge, a double-click pair needs a repeat timer, a
+    modifier pair reads the shift/ctrl state); (3) ONLY IF (1)+(2) name msg 5
+    as a gesture the port's input layer already produces, port 0x51f5d
+    (fn_0x4da1c binds the SHIPDESSCREEN window to the clicked ship record, ring
+    code 1 param 8) behind that gesture and pin it. Otherwise write
+    "TRIGGER: UNKNOWN — offline naming exhausted, needs the live capture" in
+    ships.md S78 and hand the residue to the t631-SHIPLISTALIGN capture row
+    (it already co-funds watching fn_0x33320's msg intake).
+    DO NOT: re-run save scans for this (REFUTED — R-tGATEOWNER kill
+    watchpoint-on-0x600058, and the tSYSVIEWBANK-1 blanket refutation of the
+    save-scan route for projected item state); do not re-derive the kind
+    dispatch (ships.md S78.1 is measured and ported).
+    EVIDENCE-ROLE: the kind dispatch is TRIGGER-less but its resolvers are
+    shipped; THIS task is the missing TRIGGER row of the fleet-surface flow map
+    (docs/re/flowmap-*.md if one exists, else start one for the fleet surface:
+    one row per player action, every cell an address or UNKNOWN).
+    SIZE: ~30 probes. Pins only if a port lands; otherwise the deliverable is
+    the named (or explicitly un-nameable) vocabulary plus the flow-map row.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -307,10 +310,10 @@ NEXT tFLEETROW-CLICK PORT THE FLEET-ROW CLICK KIND DISPATCH MEASURED TODAY
     runtime state: the loaded-lib pointer table reads 0 for every library in
     all banked saves. ONE live capture with the planet build list OPEN settles
     geo.L + R2 pitch + the msg-51 install at once. Full state: docs/re/
-    _wip_t631SHIPLISTALIGN.md F15..F19, ledger OQ-SHIPLISTALIGN. tGATEOWNER
-    2026-12-17 ADDS a co-funding leg for the same capture: watch
-    DAT_00043508/DAT_00043504 + fn_0x33320's msg-0xc intake to witness the
-    FLEET-row click delivery live (OQ-019 residue; watchpoint-on-0x600058 is
+    _wip_t631SHIPLISTALIGN.md F15..F19, ledger OQ-SHIPLISTALIGN. tFLEETROWCLICK
+    2026-12-18 ADDS to the same capture's wish list: watch fn_0x33320's msg-4/
+    5/0xc intake and DAT_00043508/DAT_00043504 to witness the FLEET-row click
+    delivery live and to name msg 5 (OQ-019 residue; watchpoint-on-0x600058 is
     DEAD — see REFUTED-ROUTES R-tGATEOWNER).
 (t631 batch — user playtest notes 2026-12-13, scratchpad/
     t631-build-notes.txt + 3 comparison screenshots; screenshots copied to
@@ -500,6 +503,51 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFLEETROWCLICK 2026-12-18 (CLICKING A FLEET ROW NOW OPENS THE VIEW
+WHERE THE SHIP IS: THE KIND DISPATCH IS PORTED, AND RING STATE 3 IS POP-STATE,
+NOT A SCREEN ID). docs/re/_wip_tFLEETROWCLICK.md F1..F6 + docs/re/ships.md S78.
+MEASURED: the kind-5 resolver 0x52037 posts ring-A CODE 3 with no datum; the
+ring-A consumer is fn_0x55df4 and ITS code jump table (jmp cs:[eax*4+disp32]
+at 0x55e86) is RELOCATED IN RAM — the file bytes at 0x41220 are garbage and the
+naive static+B save read yields the same garbage; the runtime operand is a
+GUEST-LINEAR disp32 the loader rewrites (save 41 of t299-leg-20261104-195933:
+0x55e86 bytes hold disp 0x215220, blob offset = operand - P0 + B), resolved by
+scripts/tFLEETROWCLICK_ring3.py with the FLEETWND template cross-check passing
+in the same save. Arms: code 1 -> 0x55e8e SET-STATE(param), 2 -> 0x55ebe
+DAT_000660c clear, CODE 3 -> 0x55ead mov edx,-1; call 0x57020 = POP-STATE
+(fn_0x57020: depth [core+0x4754]>>16==0 returns 0 at 0x5702f WITHOUT touching
+state, else pops the 16-deep ring core+0x4736 and SET-STATEs the popped id).
+SO A KIND-5 (IN-TRANSIT) ROW CLICK BACKS THE SCREEN OUT ONE LEVEL. CORRECTION
+(t317 S2, inverted): fn_0x33320's strip gate 0x33342 jbe sends X >= 604 to the
+PAGING branch (self-sends 0x191/0x192 by click half = the gutter arrows) — the
+msg-0x1c01 EMIT road is X < 604, THE ROW BODY; t317's "emit iff X > 604" was
+backwards and its own live observation (gutter clicks arrive as msg 8)
+corroborates. CORRECTION (tGATEOWNER F7 framing): the handler's ecx is the
+FORWARDED MESSAGE ID (fn_0x32664 0x32771 movsx ecx,di -> fn_0x56ca4 0x56cd7),
+not a row — 0x51f54 cmp ecx,5 tests msg id 5, posted by pump fn_0x54650 at
+0x54b23; the three 0x1c01 senders are 0x33374 (STATSHIPLST msg 4/5/0xc),
+0x16168 (direct vtable, ecx unconstrained, no named sender), 0x35696 (xor
+ecx,ecx = never 5). WHICH GESTURE msg 5 IS remains unmeasured -> TRIGGER:
+UNKNOWN, SHIPDESSCREEN leg 0x51f5d NOT ported, OQ-019 stays open; residue
+handed to the t631-SHIPLISTALIGN capture wish-list row (watch fn_0x33320 msg
+intake + DAT_00043508/43504). PORTED: fleetRowKindAction/fleetRowDatumStar
+(fleetlist.h/.cpp) + the kScreenFleet row arm in ui.cpp — orbiters_ row ->
+planet view (state 17, datum = parent planet's star), fleet_ in-system row ->
+system view (state 16, datum = its star), in-transit row -> pop one
+ScreenStack level (no-op at the bottom, mirroring 0x5702f); the old seam
+comment "the vendor row click JUMPS THE CAMERA" is replaced — it is a screen
+switch. Pins test_fleetrowclick_tfleetrowclick.cpp x4, MUTATION-CAUGHT 3/3
+(swap kind-3/4 arms -> 4 fails; kind-5 returns a datum -> 1 fail;
+bottom-of-stack pop returns true -> 2 fails). Suite 1030/0, gate green.
+NEXT: tMSG45GESTURE (name the pump's msg-4/msg-5 gesture vocabulary offline;
+port 0x51f5d only if msg 5 names as a reproducible gesture).
+
 
 LANDED tGATEOWNER 2026-12-17 (THE "GATE BYTE 0x600058" WAS A GARBAGE ADDRESS:
 THE FLEETWND msg-0x1c01 GATE IS THE CLICKED ROW ITEM'S SHIP KIND BYTE, AND IT
@@ -922,34 +970,3 @@ R3 the bottom button row LOAD SCHEME/SAVE SCHEME/BUILD DISH/CLEAR GRID/DONE —
 NO windows.txt SHIPDESSCREEN child names them (tSHIPYARD-1 F1: exactly 8
 children, none a bottom button), NEXT ACTION resolves it from the state-8
 frame lib + paint code under the EVIDENCE-ROLE LAW, NOT by approximation.
-
-LANDED t631-PLANETCOUNT 2026-12-17 (SYSTEMS DO NOT ALL HAVE ONE PLANET — THE
-System-3 REPORT'S PREMISE IS FALSE AT BOTH LAYERS, MEASURED, PINS ADDED, NO
-PORT CHANGE OWED. Ledger OQ-PLANETCOUNT CLOSED; docs/re/_wip_t631PLANETCOUNT.md
-F1-F6 is the evidence file).
-MEASURED (probes rewrite/tests/probe_planetcount.cpp + probe_planetcount2.cpp,
-linked against the shipped libs): (F1) the generator ALREADY spans 1..5 planets
-per star — mapgen.cpp nplan(1, cfg_.maxPlanets=5) is the CLOSED OQ-012(b)
-uniform law (docs/re/mapgen.md 4.3), in-tree since 3b13baf9 (2026-10-04);
-seeded histograms seeds 1/2/42/2024 x 50 stars: counts 1..5 occur
-8..15/6..12/9..14/8..9/8..13 times, none dominates. (F2) systemOrbits draws
-ONE DOT PER PLANET with NO colonisation gate (colonised only picks the
-fallback disc radius): dots.size()==planets.size() for ALL 50 stars of seed
-42, distinct screen positions inside BatModeWnd. (F5) LIVE WITNESS scripts/
-t631PLANETCOUNT_witness.sh (--ui --seed 2024 --resume, home star Highbeam):
-FIVE planet sprites + sun in the field (7 stalk clusters, 16246 ink px,
-native-vision read 5 bodies). THE USER'S SYMPTOM EXPLAINED (F4): pre-2026-12-17
-ANY held zoom ran the old screen-space gauge off the BatModeWnd clip rect and
-emptied the field to the centred sun (t631-SYSARTFLICKER F6 census: stalk px
-135->0 at 18 zoom-in pumps) — fixed the day before by LANDED t631-SYSZOOM; the
-note-era build (notes 2026-12-13) predates the fix. PINS (no src change):
-tests/test_planetcount_t631planetcount.cpp x3 (span 1..5 four seeds +
-no-dominant-count; dots==planets + distinct in-panel positions every 3+-star;
-witness-seed home >=3 bodies), suite 1009/0, MUTATION 2/2 KILLED (M1
-colonised-dot-only draw -> 52 fails; M2 mapgen n=1 -> 34 fails). The
-cosmos.txt seed lead in the queue row was MOOT — no cosmos-consumer RE spent;
-EVIDENCE-ROLE note: the seeding TRIGGER (worldgen 0x238e8 rng%5+1 at 0x23da4,
-_wip_t295 S1) was already cited and implemented, so the assignment's premise
-that the port lacked the law was REFUTED before any RE cost. Honest negative
-kept in the ledger row: if a fresh build still shows one-planet systems on the
-user's machine, that is a stale-binary/new defect, not this law.

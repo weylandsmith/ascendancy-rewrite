@@ -3640,3 +3640,83 @@ STILL OPEN (OQ-019): the live msg-0xc delivery witness (t317 stands) and the
 ecx==5 SHIPDESSCREEN subcode sender (0x51f5d leg). Watchpoint-on-0x600058 is
 DEAD (not an object); a future live leg watches DAT_00043508/43504 + the
 fn_0x33320 msg-0xc intake instead.
+
+## S78 tFLEETROWCLICK (2026-12-18) — THE FLEET ROW CLICK IS KIND-TYPED AND
+### KIND 5 (IN TRANSIT) OPENS NO SCREEN: RING STATE 3 IS POP-STATE, NOT A
+### SCREEN ID. Full derivation docs/re/_wip_tFLEETROWCLICK.md F1..F6.
+
+S78.1 THE DISPATCH (fn_0x51cc4 0x51f3b..0x5207e, work/ascend_restored.bin):
+row item = [[edi+0xab] + [esp+0x1b0]*8 + 0xc7] via fn_0x32fa4; gate 0x52059
+`dec al; cmp al,4; ja ret0` on BYTE [item+0x58] (the ship kind, S76/S77);
+jump table (static 0x3d100, RUNTIME instance measured at guest 0x211100 in
+save 41 of t299-leg-20261104-195933 = {P0+0x51fb5 x3, P0+0x51ff6, P0+0x52037})
+-> kind 1/2/3 = 0x51fb5 (DAT_00043508 := [item+0x59] parent planet + ring-A
+code 1 param 17 = SET-STATE 17); kind 4 = 0x51ff6 (DAT_00043504 := [item+0x59]
+star + code 1 param 16 = SET-STATE 16); kind 5 = 0x52037 (ring-A CODE 3,
+param 0, NO datum). All three then store the selected row at [rec+0xaf].
+
+S78.2 RING-A CODE 3 = POP-STATE (the assignment's "name ring state 3"). The
+consumer is fn_0x55df4 (memcpy 0x140B +0x422c->+0x436c, index [core+0x44ac],
+dispatch `jmp DWORD PTR cs:[eax*4+disp32]` at 0x55e86 on code<=8). ITS TABLE IS
+NOT IN THE FILE IMAGE (0x41220 file bytes = 0x1bd19, 0xb08b0000, 0x7478b,
+0xfec10f8a ... = garbage) AND THE NAIVE BASE LAW FAILS ON IT: the runtime
+operand is a GUEST-LINEAR disp32 the loader rewrites (0x55e86 bytes
+`2e ff 24 85 20 12 04 00` in the image vs `... 20 52 21 00` in the save ->
+0x215220), so blob offset = operand - P0 + B (= operand + 0x88), NOT static+B
+(scripts/tFLEETROWCLICK_ring3.py; the FLEETWND template cross-check at 0x211188
+passed in the same save). MEASURED ARMS: code 0 -> 0x56347, 1 -> 0x55e8e
+(SET-STATE, edx = sx(record param) — the t337 S6 law, table index now
+confirmed), 2 -> 0x55ebe (DAT_000660c := 0, not a state change),
+3 -> 0x55ead `mov edx,-1; mov eax,ebp; call 0x57020` = POP-STATE, 4 -> 0x55fcb,
+5 -> 0x5630f, 6 -> 0x56324, 7 -> 0x55ecb, 8 -> 0x55f93. fn_0x57020: depth
+[core+0x4754]>>16 == 0 -> return 0 at 0x5702f WITHOUT touching state; else pop
+the 16-deep history ring core+0x4736, mark the popped slot 0xffff, decrement
+[core+0x4756], SET-STATE the POPPED id. => A KIND-5 (in-transit) ROW CLICK
+BACKS THE SCREEN OUT ONE LEVEL. It has no screen id and no datum, which is why
+searching kScreen* for "ring state 3" could never resolve.
+
+S78.3 CORRECTION (t317 S2, inverted): fn_0x33320's strip gate is
+0x33331 edx=[w+0x10] (=632), 0x33334 ebx=[w+0xbf] (=28), 0x3333e sub,
+0x33340 `cmp edx,ecx` (ecx = the click X via caller 0x32774 `mov edx,ebp`),
+0x33342 `jbe 0x333b4`. So X >= 604 goes to the PAGING branch (0x333b4:
+[rec+0xb3]==-1 then self-send 0x191/0x192 by the click's vertical half — the
+measured gutter arrow pair) and the EMIT road (posting msg-0x1c01 to FLEETWND
+[w+0x63]=95) runs for X < 604 = THE ROW BODY, gated on a selected row
+([rec+0x8cd]>>16 != -1) and [0x9f100]==0 (else 0x1c02 at 0x3338b). t317's
+"emit iff X > 604, the right-hand 28-px gutter" is backwards; its own live
+observation (gutter clicks arrive as msg 8, never 0xc) corroborates the
+correction. The port's fleet hit-map (arrows 606..635 / rows 7..605) already
+matched the vendor geometry.
+
+S78.4 CORRECTION (tGATEOWNER F7 framing): the 0x51f54 `cmp ecx,5` TESTS THE
+FORWARDED MESSAGE ID, not a row subcode. Chain: fn_0x32664 0x32771 `movsx
+ecx,di` (di = msg id) -> fn_0x33320 (0x3332f edi=ecx=msg id; 0x33379 `movsx
+eax,di` pushed; 0x3337c ecx = [esi+0x8cd]>>16 = the SELECTED ROW) -> fn_0x56ca4
+(0x56cd7 `movsx edx,di` = msg to the handler; ebx = the row) -> handler stores
+msg at [esp+0x1ac] (0x51cde) and the row at [esp+0x1b0] (0x51cd7) — so
+tGATEOWNER F1's accessor-index-from-[esp+0x1b0] reading STANDS and only the
+"subcode" framing was wrong. ALL THREE msg-0x1c01 senders (whole-image census):
+0x33374 fn_0x33320 (ecx = STATSHIPLST's msg id: 0xc / 4 / 5 — msg 4/5 reach the
+emit road UNCONDITIONALLY in-rect via 0x328e0 `cmp dx,5; jbe 0x32730`, no +0x4f
+test; msg 0xc needs [w+0x4f]==0x30, measured 0x66); 0x16168 direct vtable
+`call [ebx+0xc]` on [ebp+0xa7] with UNCONSTRAINED ecx and no named sender;
+0x35696 `xor ecx,ecx` (digit-key handler) = never 5. msg 4/5 are posted by the
+pump fn_0x54650 broadcast sites 0x54ab2 (msg 4) and 0x54b23 (msg 5, gated
+[ds:0x484e0]==-1 && [ds:0x484d4]!=0 && [core+0x24da4]!=-1 on the input
+recorder's button-value/changed pair 0x2a7a4..0x2a7eb / 0x2a8a2..0x2a8f9).
+WHICH PHYSICAL GESTURE msg 5 IS is unmeasured -> D46 TRIGGER: UNKNOWN, so the
+SHIPDESSCREEN leg (0x51f5d: find-by-name "SHIPDESSCREEN", fn_0x4da1c(item),
+ring code 1 param 8) IS NOT PORTED.
+
+S78.5 PORTED (rewrite/src/ui/fleetlist.h/.cpp fleetRowKindAction +
+fleetRowDatumStar; the kScreenFleet row arm in ui.cpp). Kind mapping onto the
+port's record split (the tSHIP-ORBIT one): orbiters_ entry = kind 3; a fleet_
+record with orderTarget < 0 = in system (kind 4 — shipLeaveOrbit sets
+target = from and the HOLD law parks it); a fleet_ record with orderTarget >= 0
+= in transit (kind 5). Datum = orbitStar / target / none. Kind 5 pops one
+ScreenStack level (no-op at the bottom, mirroring 0x5702f). The earlier ui.cpp
+seam comment ("the vendor row click JUMPS THE CAMERA") is REPLACED: the
+mechanism is a screen switch, not a camera move. Pins
+tests/test_fleetrowclick_tfleetrowclick.cpp (4 tests), mutation-caught 3/3
+(swap the kind-3/kind-4 arms -> 4 fails; kind 5 returns a datum -> 1 fail;
+bottom-of-stack pop returns true -> 2 fails). Suite 1030/0; gate green.

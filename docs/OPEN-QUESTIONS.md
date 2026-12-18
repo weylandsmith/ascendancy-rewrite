@@ -1963,6 +1963,51 @@ iteration). Row STAYS OPEN (strict-close): the live msg-0xc DELIVERY witness
 (0x51f5d leg) are unmeasured; watchpoint-on-0x600058 is DEAD per F6.3 — a
 future live leg watches DAT_00043508/43504 + fn_0x33320's msg-0xc intake
 instead (the t631-SHIPLISTALIGN capture can serve both).
+tFLEETROWCLICK 2026-12-18 (docs/re/_wip_tFLEETROWCLICK.md F1-F6, PORTED) —
+THE KIND DISPATCH IS CLOSED AND SHIPPED; THE msg-5 TRIGGER IS NOT. (1) RING
+STATE 3 IS NAMED: the kind-5 resolver 0x52037 posts ring-A CODE 3 (no datum);
+the ring-A consumer is the shadow-copy resolver fn_0x55df4 and ITS code table
+is relocated (the file bytes at 0x41220 are garbage; the runtime operand at
+0x55e86 is a GUEST-LINEAR disp32 — save 41 of t299-leg-20261104-195933 holds
+0x215220, so the blob offset is operand - P0 + B, NOT static+B; the naive B+
+static read yields the same garbage as the file, scripts/
+tFLEETROWCLICK_ring3.py, FLEETWND-template cross-check PASSED in the same
+save). Resolved arms: code 1 -> 0x55e8e SET-STATE(param), code 2 -> 0x55ebe
+DAT_000660c clear, CODE 3 -> 0x55ead `mov edx,-1; call 0x57020` = POP-STATE
+(fn_0x57020: depth [core+0x4754]>>16 == 0 -> return 0 at 0x5702f WITHOUT
+touching state; else pop the 16-deep ring core+0x4736 and SET-STATE the popped
+id). SO KIND 5 OPENS NO SCREEN — it backs out one level; ring state 3 is NOT a
+screen id, which is why no kScreen* value matched it. (2) THE t317 S2 STRIP LAW
+IS INVERTED (correction): fn_0x33320 0x33340 `cmp edx,ecx` with edx =
+[w+0x10]-[w+0xbf] = 604 and ecx = the click X, then 0x33342 `jbe 0x333b4` — so
+604 <= X goes to the PAGING branch (0x333b4 self-sends 0x191/0x192 by the click
+half, the measured gutter arrow pair) and the EMIT road that posts msg-0x1c01
+runs for X < 604 = THE ROW BODY. t317's "emit iff X > 604, the right-hand
+28-px gutter" is backwards; its own live observation (gutter clicks arriving as
+msg 8, never 0xc) corroborates the correction. The port's fleet hit-map
+(arrows 606..635, rows 7..605) already matched the vendor geometry. (3) THE
+ecx==5 LEG IS A MESSAGE-ID TEST, NOT A SUBCODE (correction to tGATEOWNER F7's
+framing): fn_0x32664 0x32771 `movsx ecx,di` passes the MSG ID, fn_0x56ca4
+forwards it (0x56cd7 `movsx edx,di` = msg to the handler, ebx = the selected
+row), and the handler stores it at [esp+0x1ac] (0x51cde) while [esp+0x1b0]
+holds the ROW (tGATEOWNER F1's accessor-index reading stands). So 0x51f54
+`cmp ecx,5` tests the message id, and the only sender that can reach it is
+fn_0x33320 with STATSHIPLST msg id == 5 (the other two 0x1c01 sites: 0x16168
+direct vtable call with unconstrained ecx and no named sender; 0x35696
+`xor ecx,ecx` = never 5). msg 4/5 reach the emit road UNCONDITIONALLY in-rect
+(0x328e0 jbe, no +0x4f test) and are posted by the pump fn_0x54650 broadcast
+sites 0x54ab2 (msg 4) / 0x54b23 (msg 5, gated [0x484e0]==-1 && [0x484d4]!=0 &&
+[core+0x24da4]!=-1 on the input recorder's button-value/changed pair
+0x2a7a4..0x2a7eb). WHICH PHYSICAL GESTURE msg 5 IS remains unmeasured -> D46
+TRIGGER: UNKNOWN, the SHIPDESSCREEN leg (0x51f5d) is NOT ported. PORTED
+(this iteration, pins test_fleetrowclick_tfleetrowclick.cpp, mutation-caught
+3/3): fleetRowKindAction + fleetRowDatumStar (fleetlist.h/.cpp) + the ui.cpp
+kScreenFleet row arm — kind 3 -> planet view (state 17, datum = parent
+planet's star), kind 4 -> system view (state 16, datum = its star), kind 5 ->
+POP one screen level (no datum, no-op at the stack bottom). Row STAYS OPEN
+(strict-close): the msg-4/5/0xc delivery into fn_0x32664 is still unwitnessed
+live (t317's negative stands) and msg 5's input semantics are unnamed, so the
+SHIPDESSCREEN leg and the live delivery residue remain the open half.
 
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
