@@ -5017,3 +5017,27 @@ ebx=2 for msg 5 vs 1 for msg 4 — the port has no repeat timer). Port deltas
 (hover-driven white row + hover-bound right-press + the scrolled-list
 absolute-index fix) are pinned tests/test_fleethover_tfleetmap.cpp, suite
 1035/0; open ledger stays [OQ-016, OQ-019].
+
+## t631-PLANETNAME (2026-12-18) — "Advanced Chemistry shows Fertilization
+## Plant" (t631 batch, Planet note 7, user report 2026-12-13); NO OQ row closed
+## — honest negative, the substitution is unreachable on HEAD and the
+## name-index hypothesis class is DEAD. Full derivation docs/re/
+## _wip_t631PLANETNAME.md.
+MEASURED: vendor LIVE item table (save-bank-20261213/41.sav, item0 base
+0x2b5ec8 stride 0x28, name +0x0a, REQUIRES +0x05): item 7 "Artificial
+Hydroponifer" req=10, item 13 "Fertilization Plant" req=52 — the port's
+loadPlanItems reproduces all 39 rows byte-for-byte. Vendor LIVE research table
+(same save, stride 0x4b): row 10 "Advanced Chemistry", row 52 "Ecosphere Phase
+Control" — so req 52 gates on Ecosphere Phase Control, NEVER on Advanced
+Chemistry, in the vendor as in the port. Checker REQUIRES leg 0x3834d..0x383ad
+(PREDICATE, called from list-fill 0x3b786): req = byte[0x73e45+item*0x28],
+255=pass, else count-word[0x74744] > req AND seen-bit at research record
+0x7478b+req*0x4b +0x18 — item index and req index use DIFFERENT strides
+(0x28 vs 0x4b), no shared variable, no conflation seam. Port membership with
+row 10 granted gains item 7 and not 13 (pins test_planame_t631.cpp, 3 tests
+pass, mutation-checked: renaming item 7 kills P1/P2). Bisection dead-end: no
+diff in loadPlanItems or the projectOptionsFor name source between the
+~2026-12-13 build 084b6dc4 and HEAD, so not a post-report regression either.
+CLOSING WITNESS NEEDED: a live port session where the substitution recurs,
+with the ui.cpp "ui planlist opts" paint-site line captured (zero such logs
+exist in work/r1/playcap).

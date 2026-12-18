@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -192,6 +193,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPBUILD2-R1 2026-12-17 (THE SHIP-DESIGN DRYDOCK VIEWPORT IS NOT
+A 3D RENDER — IT IS ONE 1:1 BLIT OF A PRE-RENDERED dkshipNN RECORD, AND THE
+PORT NOW PAINTS IT. Ledger: OQ-SHIPBUILD2 R1 residue PORTED (on-screen
+witness pending -> NEXT). Evidence docs/re/_wip_t631SHIPBUILD2R1.md F1..F9.
+F1 THE dkship CODEC DESYNC (shp.md:581) IS VOID: all 21 dkshipNN.shp libs x
+4 records walk clean under the existing S16 V/A law AND under the port's own
+ShapeLibrary::parse+decode (scripts/t631SHIPBUILD2R1_dkship.py; dims 315x223
+bbox-diff). The libs were ALREADY in the repo at extracted/ascend02/data/
+(git-tracked since seed). F2 THE RECORDS ARE PRE-RENDERED DRYDOCK VIEWS: four
+camera angles of the race hull on scaffolding, rendered offline by the vendor
+and blitted — NOT a live 3D pipeline (vision-verified renders
+/tmp/dkship00_rec0..3.png; the COSMOSWnd lead in the old NEXT row was a red
+herring for this surface). F3 THE BOX IS THE RECORD: backdrop viewport box
+7,114..0x141,0x150 (8shipdes.tmp rec0, sub-A F3) == record dims 315x223
+inclusive — the record exactly fills the box, nothing clipped.
+EVIDENCE-ROLE CHAIN (EVIDENCE-ROLE LAW applied): TRIGGER msg 1 (window open,
+handler 0x4dd50 arm 0x4df31) and msg 0x32 (HULL button, arm 0x4de2e) both set
+[win+0xc1]=-1; PREDICATE 0x4ea3f cmp [win+0xc1],0/je 0x4eae3; PRESENTATION
+0x4ea4c..0x4ead9: clear rect {7,0x72,0x141,0x150} (FUN_0005e940), cache
+0x9f10c slot WORD[0x6fd6e+2*owner] (roster-keyed slot law, tSYS2-SHIPART
+family), SELECTOR BYTE[design+0xaa] = THE HULL CLASS (0x4eabd/0x4eac5:
+mov eax,[design+0xa7]; sar 0x18 — 0xa7+3==0xaa, the very byte hullCycleNext
+writes), blit FUN_0005caac dest = rect corner + record bbox, 1:1. The loader
+FUN_00023388 sprintfs DATA\DKSHIP%02d.SHP from species row byte +7. F5 the
+cycle gates are RESTREE ROWS 19/31 owner-mask bytes (0x74d1c/0x750a0 ==
+row base 0x7478b + 75*19/75*31) — EXACTLY the port's hullCycleNext gates; the
+earlier "races 3..6 mask" reading is VOID. PORT: ui.cpp loads dkshipLibs[7]
+per owner (roster -> dkship%02d.shp, kShipShapeFile fallback) and the
+kScreenShipDesign paint leg blits record min(hullClass,count-1) at
+(7+rec.left,114+rec.top) AFTER the grid loop (vendor z-order: grid 0x4e7cd,
+name strip 0x4e940, viewport 0x4ea3f); design = orbiter else pending build
+queue (t631-SHIPINPROG S4/S9); no design -> no blit (vendor debug-aborts on
+null design 0x4e717). TRIGGER NOTE: the port repaints wholesale per frame so
+the one-shot dirty flag needs no port state. Pins
+tests/test_drydock_t631shipbuild2r1.cpp x4 (container law 21x4x315x223
+decode-clean, rect constants, selector clamp, record dims); suite 1015/0;
+main binary builds. RESIDUES: (a) ON-SCREEN ride-along witness pending (NEXT);
+(b) 0x497a8 extra gate word_hi(DAT_0006840+cand*2+2)>=design[+0x15e] NOT in
+hullCycleNext — semantics unverified, NOT ported (strict-close; no witnessed
+player-visible effect); (c) per-view NAME string (0x78484+view*0x14) lives in
+a data-segment table absent from the restored image — named seam, needs a
+live capture; (d) R2 icon-pad FACE dim/grey untouched.
 
 LANDED t631-SHIPBUILD2-R3 2026-12-17 (THE SHIP-DESIGN SCREEN'S "MISSING
 BOTTOM BUTTON ROW" IS A PHANTOM — THE ORIGINAL HAS NO SUCH ROW, AND THE STRIP

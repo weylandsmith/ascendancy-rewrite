@@ -236,34 +236,32 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-PLANETNAME — t631 batch Planet note 7 (scratchpad/
-    t631-build-notes.txt "Planet Screen" item 7, user report 2026-12-13):
-    "After I researched Advanced Chemistry, the available structures list
-    when selecting a project incorrectly displays 'Fertilization Plant',
-    where it should be 'Artificial Hydroponifer'." ORDERING RATIONALE: the
-    t631 batch is the standing top priority (user-reported defects outrank
-    offline census work), and this is the ONLY t631 note with no owner —
-    every other Planet note is closed or has a named wip doc (notes 1/2/3/6
-    = t631-PLANET-POPUP / t631-GHOSTOUTLINE / t631-RUINART / t631-POPUPFRAME,
-    note 5 = t631-SHIPINPROG*, the note-4 build-list alignment half is
-    BLOCKED-ON-CAPTURE below). It is offline-resolvable: the planitem table
-    is extracted (docs/re/economy.md:30/36 — Artificial Hydroponifer = item 7
-    and Fertilization Plant = item 13, both REQ 255 in the FILE), so the
-    substitution is either a vendor offer-list rule (a researched tech
-    renames/replaces an offered item — read the vendor's project-list
-    builder against the restree.txt Advanced Chemistry row) or a port-side
-    NAME-INDEX bug in the project-selection popup. Start by reading the
-    port's project-list name source, then the vendor's name-index path
-    (planitem names are ^-escaped in the extracted table, e.g.
-    "Artificial^Hydroponifer").
-    DO NOT: re-derive the planitem record layout (OQ-014 CLOSED, 39/39
-    byte-exact vs file); re-open t631-SHIPLISTALIGN or the nebula /
-    per-planet-position seams (BLOCKED-ON-CAPTURE rows below); re-derive the
-    fleet-surface input law — docs/re/flowmap-fleetlist.md is the complete
-    map as of tFLEETMAP (LANDED below) and REFUTED-ROUTES' tFLEETMAP block
-    kills the selection-word reading.
-    SIZE: ~20 probes. Deliverable: the name-substitution law cited + port fix
-    + pin, or an honest negative naming what needs a capture.
+NEXT tFLEETLIST-R8 — port the fleet-list scrollbar TRACK page-jump and the
+    drag latch, plus the button-dependent repeat rate. ORDERING RATIONALE:
+    the t631 batch is now exhausted offline — note 7 (PLANETNAME) closed as
+    an honest negative this iteration (docs/re/_wip_t631PLANETNAME.md), every
+    other note is CLOSED (see index below) or sits behind the standing
+    BLOCKED-ON-CAPTURE/BLOCKED-ON-USER rows; the remaining user-reported
+    catch-all ("Shipbuilder screen ... still mostly wrong", notes line 43)
+    needs FRESH screenshots (the banked t631-shipbuilder-screen png predates
+    sub-A, per _wip_t631SHIPBUILD2R3.md F6). tFLEETLIST-R8 is fully
+    offline-resolvable: every address is already mapped in
+    docs/re/flowmap-fleetlist.md rows R7/R8 — msg-8 road fn_0x33058, track
+    halves 0x332d9..0x3330b split at midpoint 0x332c9, latch [w+0x8e5]
+    (0 idle, 1 drag, 2 upper-half, 3 lower-half), release arm 0x32786 (posts
+    0x193 at 0x33178; latch clears on the next msg-8 pass outside the track
+    0x332d4/0x332e2), and the R7 repeat-rate split at 0x3342f (msg 5 posts
+    the 0x193 repeat with ebx=2, msg 4 with ebx=1). The port's scroll column
+    is inert per t405, so this is a pure TRIGGER-PREDICATE-EFFECT port with
+    the map rows as the citation unit (cite R7/R8 in the port commit).
+    DO NOT: re-derive the hover/scroll word law (tFLEETMAP LANDED below —
+    [w+0x8cd] low = scroll offset, high = hover row; REFUTED-ROUTES tFLEETMAP
+    kills the selection-word reading); touch R9 (shift road DEAD in the
+    payload) or F5 (0x1c02 leg, no writer); re-open PLANETNAME without a
+    fresh live witness carrying the ui.cpp "ui planlist opts" paint line.
+    SIZE: ~25 probes. Deliverable: track page-jump + latch + per-button
+    repeat rate ported with pins, or an honest negative naming the unmapped
+    cell.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -517,6 +515,40 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-PLANETNAME 2026-12-18 ("AFTER ADVANCED CHEMISTRY THE BUILD LIST
+SHOWS FERTILIZATION PLANT" IS NOT REPRODUCIBLE AND NO CODE PATH CAN PRODUCE
+IT; THE NAME-INDEX OFFSET HYPOTHESIS CLASS IS DEAD). The vendor LIVE item
+table (save-bank-20261213/41.sav, item0 base 0x2b5ec8, stride 0x28, name
++0x0a, REQUIRES +0x05) holds item 7 "Artificial Hydroponifer" req=10 and
+item 13 "Fertilization Plant" req=52; the port's loadPlanItems reproduces
+ALL 39 rows byte-for-byte. The vendor LIVE research table (same save,
+stride 0x4b) has row 10 = "Advanced Chemistry" and row 52 = "Ecosphere
+Phase Control" — so req 52 gates on Ecosphere Phase Control, NEVER on
+Advanced Chemistry, in vendor AND port (the user's "should be" IS the
+vendor law). Checker REQUIRES leg 0x3834d..0x383ad (PREDICATE, called from
+the list-fill loop 0x3b6f3..0x3b7c2 at 0x3b786; the fill loop skips item 5
+at 0x3b76a): req = byte[0x73e45+item*0x28]; 255 passes; else
+count-word[0x74744] > req AND the seen-bit at research record
+0x7478b+req*0x4b offset +0x18 tested against (1 left-shift race) — item
+index (stride 0x28) and req index (stride 0x4b) never share a variable, so
+no conflation seam exists. Port membership with row 10 granted
+(dbgSetSeenTech = the 0x46c4d+0x46c5d owned+seen pair) gains item 7 and NOT
+item 13 — pinned rewrite/tests/test_planame_t631.cpp x3, mutation-checked
+(renaming item 7 in the parse kills P1/P2, revert verified). BISECTION
+DEAD-END: zero diff in loadPlanItems or the projectOptionsFor name source
+between the played build 084b6dc4 (2026-12-13) and HEAD, so not a
+post-report regression either; the remaining explanations are a stale build
+or a misread of item 13 appearing legitimately later (Ecosphere Phase
+Control is auto-researchable). CLOSING WITNESS: a live recurrence with the
+ui.cpp "ui planlist opts" paint line (zero such logs exist in
+work/r1/playcap). Full derivation docs/re/_wip_t631PLANETNAME.md; ledger:
+no OQ row owned the note, honest negative, open=[OQ-016, OQ-019] unchanged.
 
 LANDED tFLEETMAP 2026-12-18 (THE FLEET SURFACE FLOW MAP IS WRITTEN, AND THE
 "[w+0x8cd] = THE SELECTED ROW" READING IS REFUTED: THE LIST RECORD'S +0x8cd IS
@@ -926,46 +958,3 @@ ONE "ui cont advance halt" line joined by "@@" (count = 1 + count("@@"));
 Escape is the only dismissal and Escape with no modal quits the campaign, so
 the detector gates every Escape. Ledger: OQ-SHIPBUILD2 R1 residue CLOSED AT
 MEASUREMENT; the row stays OPEN for R2 (icon-pad FACE dim/grey), now NEXT.
-
-LANDED t631-SHIPBUILD2-R1 2026-12-17 (THE SHIP-DESIGN DRYDOCK VIEWPORT IS NOT
-A 3D RENDER — IT IS ONE 1:1 BLIT OF A PRE-RENDERED dkshipNN RECORD, AND THE
-PORT NOW PAINTS IT. Ledger: OQ-SHIPBUILD2 R1 residue PORTED (on-screen
-witness pending -> NEXT). Evidence docs/re/_wip_t631SHIPBUILD2R1.md F1..F9.
-F1 THE dkship CODEC DESYNC (shp.md:581) IS VOID: all 21 dkshipNN.shp libs x
-4 records walk clean under the existing S16 V/A law AND under the port's own
-ShapeLibrary::parse+decode (scripts/t631SHIPBUILD2R1_dkship.py; dims 315x223
-bbox-diff). The libs were ALREADY in the repo at extracted/ascend02/data/
-(git-tracked since seed). F2 THE RECORDS ARE PRE-RENDERED DRYDOCK VIEWS: four
-camera angles of the race hull on scaffolding, rendered offline by the vendor
-and blitted — NOT a live 3D pipeline (vision-verified renders
-/tmp/dkship00_rec0..3.png; the COSMOSWnd lead in the old NEXT row was a red
-herring for this surface). F3 THE BOX IS THE RECORD: backdrop viewport box
-7,114..0x141,0x150 (8shipdes.tmp rec0, sub-A F3) == record dims 315x223
-inclusive — the record exactly fills the box, nothing clipped.
-EVIDENCE-ROLE CHAIN (EVIDENCE-ROLE LAW applied): TRIGGER msg 1 (window open,
-handler 0x4dd50 arm 0x4df31) and msg 0x32 (HULL button, arm 0x4de2e) both set
-[win+0xc1]=-1; PREDICATE 0x4ea3f cmp [win+0xc1],0/je 0x4eae3; PRESENTATION
-0x4ea4c..0x4ead9: clear rect {7,0x72,0x141,0x150} (FUN_0005e940), cache
-0x9f10c slot WORD[0x6fd6e+2*owner] (roster-keyed slot law, tSYS2-SHIPART
-family), SELECTOR BYTE[design+0xaa] = THE HULL CLASS (0x4eabd/0x4eac5:
-mov eax,[design+0xa7]; sar 0x18 — 0xa7+3==0xaa, the very byte hullCycleNext
-writes), blit FUN_0005caac dest = rect corner + record bbox, 1:1. The loader
-FUN_00023388 sprintfs DATA\DKSHIP%02d.SHP from species row byte +7. F5 the
-cycle gates are RESTREE ROWS 19/31 owner-mask bytes (0x74d1c/0x750a0 ==
-row base 0x7478b + 75*19/75*31) — EXACTLY the port's hullCycleNext gates; the
-earlier "races 3..6 mask" reading is VOID. PORT: ui.cpp loads dkshipLibs[7]
-per owner (roster -> dkship%02d.shp, kShipShapeFile fallback) and the
-kScreenShipDesign paint leg blits record min(hullClass,count-1) at
-(7+rec.left,114+rec.top) AFTER the grid loop (vendor z-order: grid 0x4e7cd,
-name strip 0x4e940, viewport 0x4ea3f); design = orbiter else pending build
-queue (t631-SHIPINPROG S4/S9); no design -> no blit (vendor debug-aborts on
-null design 0x4e717). TRIGGER NOTE: the port repaints wholesale per frame so
-the one-shot dirty flag needs no port state. Pins
-tests/test_drydock_t631shipbuild2r1.cpp x4 (container law 21x4x315x223
-decode-clean, rect constants, selector clamp, record dims); suite 1015/0;
-main binary builds. RESIDUES: (a) ON-SCREEN ride-along witness pending (NEXT);
-(b) 0x497a8 extra gate word_hi(DAT_0006840+cand*2+2)>=design[+0x15e] NOT in
-hullCycleNext — semantics unverified, NOT ported (strict-close; no witnessed
-player-visible effect); (c) per-view NAME string (0x78484+view*0x14) lives in
-a data-segment table absent from the restored image — named seam, needs a
-live capture; (d) R2 icon-pad FACE dim/grey untouched.
