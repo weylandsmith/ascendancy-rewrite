@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -196,6 +197,42 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPBUILD2-R2 2026-12-17 (THE SHIP-DESIGN ICON PAD HAS NO DIM/GREY
+STATE — THE FACE LAW IS A HOVER TEAL-WELL SWAP, AND THE PORT WAS DRAWING EVERY
+TAB'S FACE OFF BY ONE RECORD).
+THE USER'S "mostly wrong" icon pad was TWO bugs and one phantom. (1) OFF-BY-ONE:
+the port blitted shipdesLib record t+1 for tab t; the vendor maps SHAPEFRAME n
+-> record n (WEAPONS SF2->rec2 ... SPECIAL SF8->rec8). windows.txt geometry
+forces it (the 70-wide rec3 IS the wide HULL rect 524..593; rec0/rec1 are the
+hull-grid empty diamond 0x4e903 / hover frame 0x4e886 — WEAPONS was drawing the
+hover diamond, SPECIAL was drawing ENERGY's art, rec8 was never drawn), and the
+t253 native 640x480 corpus confirms it pixel-exact: 21/21 inactive tab states
+match their SHAPEFRAME record (scripts/t631SHIPBUILD2R2_padcensus.py,
+_facecensus.py, _exactmatch.py). (2) THE DIM/GREY PREMISE IS REFUTED: no dimmed
+record exists in 8shipdes.shp (F1 census) and none of the 10 design-screen
+captures shows one. The real face law: every tab face equals its record EXACTLY
+except the tab UNDER THE MOUSE, which re-blits through the palette-TRANSLATION
+blitter with slot [pal_base+0xf2]=0x96 — well 242 (12,32,48) renders as 150
+(16,69,77) — pixel-exact 7/7 hovered-tab states, residual = the mouse arrow
+only (_wellswap.py/_hoverscan.py/_activeidx.py). reopen_game.png (ENERGY
+selected, mouse OFF the pad) is pixel-identical to the hovered shot's other
+tabs: SELECTION paints NOTHING on the face; the discriminator is hover.
+EVIDENCE-ROLE: TRIGGER mouse-over dispatch 0x317d4 (DAT_0007d35e == win+0x41),
+hot-paint arm FUN_00031a30 remap blit 0x31a95..0x31ab2 (FUN_0005cf77/0x5cf96,
+steady slot restore 0x31aa4), cold arm plain blit 0x31897/0x3189f in
+FUN_000317bc; sibling slot 242->0x50 is the t425c TYPE-25 toggle-ON law.
+PORT: ui.cpp design-tab leg faceRec = t+2, hover arm blitShapePalSwap(242->150)
+when SDL_GetMouseState is in the tab rect, plain blit otherwise; the invented
+SDL_RenderDrawRect selection box is REMOVED (no vendor counterpart on the
+face). Constants + law in shipdesign.h (kTabWellIdx/kTabWellHoverIdx). Pins
+test_tabface_t631shipbuild2r2 x3 (record geometry, game.pal well colours,
+wiring), MUTATION-CAUGHT (faceRec t+2->t+1 fails 2 pins), suite 1018/0,
+ascendancy builds. docs/re/_wip_t631SHIPBUILD2R2.md F1-F7. NAMED RESIDUE: no
+port-side hover screenshot (needs the ~25-min R1W-style build drive; the vendor
+law is measured, the port rides the same cached-blit path). OQ-SHIPBUILD2 is
+now CLOSED pending user re-review on all four sub-parts (A/R1/R2/R3).
 
 LANDED t631-SHIPBUILD2-R1W 2026-12-17 (THE DRYDOCK VIEWPORT IS WITNESSED ON
 SCREEN, PIXEL-EXACT — AND THE WITNESS CAUGHT A PORT BUG: ORDERING A SHIP BY

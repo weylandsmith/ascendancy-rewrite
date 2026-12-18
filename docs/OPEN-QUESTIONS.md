@@ -5080,3 +5080,47 @@ diff in loadPlanItems or the projectOptionsFor name source between the
 CLOSING WITNESS NEEDED: a live port session where the substitution recurs,
 with the ui.cpp "ui planlist opts" paint-site line captured (zero such logs
 exist in work/r1/playcap).
+
+## tFLEETLIST-R9 (2026-12-18) — the fleet-list KEYBOARD pager road is CLOSED
+## as MOUSE-ONLY (honest negative: no key posts 0x191/0x192, no key scrolls
+## the fleet list in the vendor); the row-band-top discrepancy is CLOSED at
+## measurement (47, not the text-ink 52) and ported. No OQ row numbers
+## touched (the fleet surface has none). Full derivation docs/re/
+## _wip_tFLEETLISTR9.md F1..F6; flowmap-fleetlist.md R10 rewritten in place.
+CLOSED (R10 key road): the full immediate census over the whole code region
+(scripts/tFLEETLISTR9_keys.py + _probe2/_probe4, 140,149 decoded insns) shows
+the ONLY posters of msg 0x191/0x192 are the mouse gutter self-sends
+0x333de/0x333fb (flowmap R7); every other 0x191/0x192 immediate is a stack
+frame offset or struct offset. The vendor key road is: pump fn_0x53d46 reads
+the BIOS key state [0x484a0] (INT 16h AH=1/AH=0 reader 0x2a6e3..0x2a737,
+[0x484c4]=scancode [0x484c6]=char) -> game key dispatcher fn_0x54d18 (a
+scancode RANGE TREE 0x54d25..0x55015: ESC 1, macro record/play 0x13/0x19 via
+the fn_0x5987c/fn_0x598a8/fn_0x598fc trio, debug toggles gated on [0x10ba0],
+window-close 0x1f/0x26 via fn_0x56e10 -> msg 2 broadcast) -> UNCLAIMED keys
+broadcast MSG 3 at 0x54976 (edx=3, ecx=char, ebx=scancode). STATSHIPLST's
+msg-3 arm dies in the generic handler: fn_0x32664 0x328da -> 0x3292b ->
+fn_0x336b4 -> 0x30f55 -> 0x30fa9 xor eax,eax;ret (no scancode compare anywhere
+in fn_0x336b4); FLEETWND fn_0x51cc4 drops it the same way. Key repeat is BIOS
+typematic — fn_0x56374 has NO caller on any key road. Calling-convention
+correction banked for future censuses (F2): fn_0x56b5c takes the msg id in
+EDX, fn_0x56ca4 in EBX. The port ships no fleet keyboard scroll — FAITHFUL,
+not a gap; the STATE.md premise "any measured key mapping is a gap-closer" is
+REFUTED. Residue named (outside this surface): a msg-3 CONSUMER census across
+all window handlers (some window may consume keys; the fleet chain provably
+does not).
+CLOSED (row-band top, the tFLEETLIST-R8 NAMED DISCREPANCY): the vendor's row
+band top is [w+0x8d9] = [w+0xc]+1 = 47 (fn_0x33058 0x3319c/0x331ad/0x331b0),
+bands tile [47,152][153,258][259,364][365,470] (0x3321a bottom=top+pitch-1,
+pitch tag [w+0x8c9]=0x6a installed 0x51d72, clamp [w+0x14]-1=471 at
+0x33227..0x33242); pixel-confirmed on work/screens/t253/fleet_open_game.png:
+first all-black content row y=47, last 471 (x 8..603), NAME ink tops
+52/158/264/370 = bandTop+5, art ink tops 71/177/283/389 = bandTop+24. The
+port's kFleetRowsTop=52 was the TEXT-INK top used as the HIT top — a 5-px
+dead strip at every row boundary (vendor y=153 is row 1, the port said row 0)
+and a 5-px dead strip at the band top. PORT: new kFleetRowBandTop=47 for
+fleetHitFor/fleetHoverRow (the 5 ui.cpp hit/hover call sites retargeted);
+kFleetRowsTop=52 stays the paint/text origin (the art anchor 45 folds to the
+same 0x32+dest[+8]=97 absolute, tFLEETROW-1 — paint unchanged). Pins
+test_fleetbandtop_tfleetlistr9.cpp P1..P3 + the retargeted
+fleetlist_geometry_measured_t407; suite 1046/0; mutation
+scripts/tFLEETLISTR9_mutate.sh 3/3 killed (47->52, 47->46, 52->47).

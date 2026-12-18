@@ -2324,3 +2324,20 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## press road splits the gutter at x >= [w+0x10]-[w+0xbf] = 604 (0x3333e)
 ## and the trough midpoint y 259 (0x333c1..0x333da) — a pixel-read of the
 ## glyph bands is NOT a hit map.
+
+## tFLEETLIST-R9 (2026-12-18) — "A KEY POSTS 0x191/0x192 TO THE FLEET PAGER"
+## IS DEAD (docs/re/_wip_tFLEETLISTR9.md F1..F4; flowmap R10 rewritten). The
+## full immediate census over code [0x14bb0,0x82bb0) (scripts/
+## tFLEETLISTR9_keys.py, 140,149 insns, linear sweep per flowmap F0) shows the
+## ONLY posters of msg 0x191/0x192 are the mouse gutter self-sends 0x333de/
+## 0x333fb; every other 0x191/0x192 immediate is a stack-frame or struct
+## offset (add eax,0x192 at 0x25bb8/0x2627a/0x26670 etc.). The key road ends
+## in the MSG-3 broadcast (fn_0x53d46 0x54976, ebx=scancode ecx=char) after
+## the game key dispatcher fn_0x54d18 declines the scancode, and BOTH the
+## STATSHIPLST handler (0x328da -> 0x3292b -> fn_0x336b4 -> 0x30fa9 ret) and
+## FLEETWND (fn_0x51cc4 -> fn_0x336b4) DROP msg 3 — no scancode compare
+## exists on either path. Do not port a keyboard fleet scroll and do not
+## re-hunt a key->pager translator; the vendor has none. (Residue, different
+## surface: whether ANY OTHER window consumes msg 3.) Also dead: "the key
+## road arms the hold-repeat timer" — fn_0x56374's pager arms are 0x333f2/
+## 0x3340f (mouse only); key repeat is BIOS typematic (INT 16h).

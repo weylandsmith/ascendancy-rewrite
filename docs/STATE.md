@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-18T04:05
+updated: 2026-12-18T13:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,39 +236,33 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tFLEETLIST-R9 — the fleet-list KEYBOARD pager road (flow map R10):
-    which key(s) post msg 0x191/0x192 to STATSHIPLST, whether the key road
-    arms the same hold-repeat timer, and port it. ORDERING RATIONALE: the
-    fleet-list surface was just fully mapped and ported for the MOUSE
-    (tFLEETLIST-R8 LANDED below — gutter split, hold-repeat ramp, release/
-    leave cancel, 7/7 mutants killed); R10 is the one remaining unmapped
-    input edge on that surface and is fully offline-resolvable. Known
-    anchors: fn_0x32664 dispatches msg 0x191/0x192 at 0x3267f..0x326a0 and
-    the step arms 0x327b3/0x32827 are the SAME code the mouse road reaches
-    (so the ramp law tFLEETLIST-R8 F2 applies verbatim); the OPEN cells are
-    (a) WHO posts 0x191/0x192 on keypress — find the vendor key dispatcher
-    that translates scancodes to window msgs (start: the msg-1 road
-    0x326b8 -> fn_0x336b4 generic handler, and the game-level key pump —
-    grep the payload for `push 0x191`/`push 0x192` immediates and post
-    calls carrying them), (b) whether the key road calls fn_0x56374
-    (timer arm, period 0x1e) or relies on the OS key-repeat, (c) which key
-    the port already routes on the fleet screen (grep SDLK_ in ui.cpp —
-    measured ZERO pager keys today). The port ships no keyboard scroll at
-    all, so ANY measured key mapping is a real gap-closer; if the vendor
-    has none (0x191/0x192 posted only by the mouse road), that is an honest
-    negative worth landing — write it and close R10 as mouse-only.
-    SECONDARY (same surface, one probe each): the row-band top discrepancy
-    banked in docs/re/_wip_tFLEETLISTR8.md ("NAMED DISCREPANCY"): vendor
-    hover band top = [w+0xc]+1 = 47 (0x3319c..0x331b0) vs port
-    kFleetRowsTop = 52 (pixel-measured t253 dossier in t407) — settle with
-    a pixel check of work/screens/t253/fleet_open_game.png row-band top
-    before moving the constant.
-    DO NOT: re-derive the gutter/hold-repeat law (LANDED below + REFUTED-
-    ROUTES tFLEETLIST-R8 — no page-jump, no rate-by-button, no arrow hit
-    boxes); touch R9 shift road (dead in the payload, flowmap R9) or the
-    0x1c02 leg (F5, zero writers); re-open PLANETNAME without a fresh live
-    witness. SIZE: ~25 probes. Deliverable: key road mapped + ported with
-    pins, or an honest negative closing R10 as mouse-only.
+NEXT tMSG3CENSUS — the msg-3 KEY-BROADCAST consumer census (the one key-road
+    residue tFLEETLIST-R9 named). ORDERING RATIONALE: R10 closed the FLEET
+    surface as mouse-only (REFUTED-ROUTES tFLEETLIST-R9 — no key posts
+    0x191/0x192; unclaimed keys broadcast MSG 3 at 0x54976, ebx=scancode
+    ecx=char), but whether ANY OTHER WINDOW consumes msg 3 is unmeasured —
+    that is the vendor's entire keyboard surface, and the port currently
+    routes only ESC/RETURN/SPACE on boot/design popups. Fully offline.
+    anchors: fn_0x56b5c is the broadcast primitive (msg id in EDX — the
+    calling-convention correction in _wip_tFLEETLISTR9.md F2: fn_0x56ca4
+    takes the id in EBX; any census that scanned edx for 56ca4 sites missed
+    them). Enumerate every window handler (the handler slot is [w+0xa7],
+    installed via fn_0x33458-style setters; the generic one is fn_0x336b4
+    whose msg<7 arm 0x30f55 -> 0x30fa9 DROPS 2/3) and find every handler
+    that branches on msg 3 or reads the scancode/char words [0x484c4]/
+    [0x484c6] directly. The game-level dispatcher fn_0x54d18 (scancode range
+    tree 0x54d25..0x55015: ESC 1 -> fn_0x57020 close-top-window, sc 0x1f/
+    0x26 -> fn_0x56e10 msg-2 broadcast, macro 0x13/0x19 -> fn_0x5987c/
+    fn_0x598a8/fn_0x598fc, debug toggles gated on [0x10ba0]) is ALREADY
+    mapped — do not re-derive it; the open question is only what windows do
+    with the msg-3 leftovers. Deliverable: a flow-map table docs/re/
+    flowmap-keyboard.md (one row per scancode class: TRIGGER -> dispatcher
+    arm -> consumer or DROP), the port's key surface compared against it,
+    and a port delta ONLY where a window provably consumes msg 3 (else an
+    honest negative + the census banked). DO NOT: re-hunt a key->pager
+    translator (REFUTED tFLEETLIST-R9); touch the macro trio semantics
+    (record/play is a debug surface, out of scope); re-derive fn_0x54d18.
+    SIZE: ~25 probes.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -532,6 +526,47 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFLEETLIST-R9 2026-12-18 (THE FLEET LIST HAS NO KEYBOARD SCROLL IN
+THE VENDOR — R10 CLOSED MOUSE-ONLY — AND THE ROW BAND TOP IS 47, NOT 52).
+Full derivation docs/re/_wip_tFLEETLISTR9.md F1..F6; flowmap-fleetlist.md R10
+rewritten in place; REFUTED-ROUTES.md tFLEETLIST-R9 block; ledger block
+appended. KEY ROAD CLOSED (honest negative): the full 0x191/0x192 immediate
+census over code [0x14bb0,0x82bb0) (scripts/tFLEETLISTR9_keys.py, 140,149
+insns, linear sweep) shows the ONLY posters are the mouse gutter self-sends
+0x333de/0x333fb; the key road is pump fn_0x53d46 0x54823 (BIOS key state
+[0x484a0], INT 16h AH=1/AH=0 reader 0x2a6e3..0x2a737 stores scancode
+[0x484c4]/char [0x484c6]) -> game dispatcher fn_0x54d18 (scancode range tree:
+ESC 1 -> fn_0x57020, sc 0x1f/0x26 -> msg-2 broadcast via fn_0x56e10, macro
+0x13/0x19 -> fn_0x5987c/0x598a8/0x598fc, debug toggles gated on [0x10ba0]) ->
+UNCLAIMED keys broadcast MSG 3 at 0x54976 (edx=3, ecx=char, ebx=scancode);
+STATSHIPLST drops msg 3 in the generic handler (0x328da -> 0x3292b ->
+fn_0x336b4 -> 0x30fa9 ret, no scancode compare anywhere) and FLEETWND
+fn_0x51cc4 likewise. fn_0x56374 has NO caller on any key road (repeat is BIOS
+typematic). CALLING-CONVENTION CORRECTION banked (F2, matters for every future
+msg census): fn_0x56b5c takes the msg id in EDX, fn_0x56ca4 in EBX (65-site
+census, scripts/tFLEETLISTR9_probe4.py). The port shipping no fleet keyboard
+scroll is FAITHFUL; the only key-road residue is a msg-3 CONSUMER census over
+OTHER windows (NEXT ACTION tMSG3CENSUS). ROW-BAND TOP CLOSED (the R8 NAMED
+DISCREPANCY): vendor band top [w+0x8d9]=[w+0xc]+1=47 (fn_0x33058
+0x3319c/0x331ad/0x331b0), bands tile [47,152][153,258][259,364][365,470]
+(0x3321a bottom=top+pitch-1, pitch tag [w+0x8c9]=0x6a at 0x51d72, clamp
+[w+0x14]-1=471 0x33227..0x33242); pixel-confirmed t253 fleet_open_game.png:
+black field exactly y[47,471], NAME ink 52/158/264/370 = bandTop+5, art ink
+71/177/283/389 = bandTop+24. PORT: kFleetRowBandTop=47 for
+fleetHitFor/fleetHoverRow (5 ui.cpp call sites retargeted; the old 52 as hit
+top made y 47..51 dead and shifted every row boundary by 5 — vendor y=153 is
+row 1, the port said row 0); kFleetRowsTop=52 stays the paint/text origin
+(art anchor unchanged, tFLEETROW-1 math folds to the same absolute 97). Pins
+test_fleetbandtop_tfleetlistr9.cpp P1..P3 + retargeted
+fleetlist_geometry_measured_t407; suite 1046/0; scripts/tFLEETLISTR9_mutate.sh
+3/3 killed (47->52, 47->46, 52->47). CHANGELOG line added (fleet-list rows
+register 5 px higher).
 
 LANDED tFLEETLIST-R8 2026-12-18 (THE FLEET-LIST GUTTER IS ONE SPLIT STEP
 COLUMN WITH AN ACCELERATING HOLD-REPEAT; THE PAGE-JUMP AND THE
@@ -928,38 +963,3 @@ what 40608/43304 census rows carry anyway); the AI 0x40358 ship-TYPE model
 (seam W2(a)) untouched — the port's AI never queues item 23, so the cost leg
 moves human queues only, matching the corpus. Law: docs/re/
 _wip_t631SHIPINPROG.md S16/S17; ledger OQ-019 entry appended.
-
-LANDED t631-SHIPBUILD2-R2 2026-12-17 (THE SHIP-DESIGN ICON PAD HAS NO DIM/GREY
-STATE — THE FACE LAW IS A HOVER TEAL-WELL SWAP, AND THE PORT WAS DRAWING EVERY
-TAB'S FACE OFF BY ONE RECORD).
-THE USER'S "mostly wrong" icon pad was TWO bugs and one phantom. (1) OFF-BY-ONE:
-the port blitted shipdesLib record t+1 for tab t; the vendor maps SHAPEFRAME n
--> record n (WEAPONS SF2->rec2 ... SPECIAL SF8->rec8). windows.txt geometry
-forces it (the 70-wide rec3 IS the wide HULL rect 524..593; rec0/rec1 are the
-hull-grid empty diamond 0x4e903 / hover frame 0x4e886 — WEAPONS was drawing the
-hover diamond, SPECIAL was drawing ENERGY's art, rec8 was never drawn), and the
-t253 native 640x480 corpus confirms it pixel-exact: 21/21 inactive tab states
-match their SHAPEFRAME record (scripts/t631SHIPBUILD2R2_padcensus.py,
-_facecensus.py, _exactmatch.py). (2) THE DIM/GREY PREMISE IS REFUTED: no dimmed
-record exists in 8shipdes.shp (F1 census) and none of the 10 design-screen
-captures shows one. The real face law: every tab face equals its record EXACTLY
-except the tab UNDER THE MOUSE, which re-blits through the palette-TRANSLATION
-blitter with slot [pal_base+0xf2]=0x96 — well 242 (12,32,48) renders as 150
-(16,69,77) — pixel-exact 7/7 hovered-tab states, residual = the mouse arrow
-only (_wellswap.py/_hoverscan.py/_activeidx.py). reopen_game.png (ENERGY
-selected, mouse OFF the pad) is pixel-identical to the hovered shot's other
-tabs: SELECTION paints NOTHING on the face; the discriminator is hover.
-EVIDENCE-ROLE: TRIGGER mouse-over dispatch 0x317d4 (DAT_0007d35e == win+0x41),
-hot-paint arm FUN_00031a30 remap blit 0x31a95..0x31ab2 (FUN_0005cf77/0x5cf96,
-steady slot restore 0x31aa4), cold arm plain blit 0x31897/0x3189f in
-FUN_000317bc; sibling slot 242->0x50 is the t425c TYPE-25 toggle-ON law.
-PORT: ui.cpp design-tab leg faceRec = t+2, hover arm blitShapePalSwap(242->150)
-when SDL_GetMouseState is in the tab rect, plain blit otherwise; the invented
-SDL_RenderDrawRect selection box is REMOVED (no vendor counterpart on the
-face). Constants + law in shipdesign.h (kTabWellIdx/kTabWellHoverIdx). Pins
-test_tabface_t631shipbuild2r2 x3 (record geometry, game.pal well colours,
-wiring), MUTATION-CAUGHT (faceRec t+2->t+1 fails 2 pins), suite 1018/0,
-ascendancy builds. docs/re/_wip_t631SHIPBUILD2R2.md F1-F7. NAMED RESIDUE: no
-port-side hover screenshot (needs the ~25-min R1W-style build drive; the vendor
-law is measured, the port rides the same cached-blit path). OQ-SHIPBUILD2 is
-now CLOSED pending user re-review on all four sub-parts (A/R1/R2/R3).
