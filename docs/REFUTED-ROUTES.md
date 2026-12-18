@@ -2223,3 +2223,27 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## DO NOT implement the row: EVIDENCE-ROLE LAW — no TRIGGER, no PREDICATE, no
 ## RESOLVER exists for those five labels anywhere. Detail docs/re/
 ## _wip_t631SHIPBUILD2R3.md F1-F7.
+
+## R-tGATEOWNER (2026-12-17) — SUPERSEDES R-tFIXUPAUDIT clause (3)/(4) on the
+## gate byte; the "0x600058 gate byte reads 0 in every save" line is DEAD and
+## the watchpoint-on-0x600058 live-leg design is DEAD. Full evidence
+## docs/re/_wip_tGATEOWNER.md F1-F7 + docs/re/ships.md S77.
+## (1) "gate byte guest 0x600058 == 0 (both spellings) in 120/120 saves"
+##     (t315, kept alive by tFIXUPAUDIT F5) measures NOTHING: 0x600000 came
+##     from reading member 0xfe7ac0+0xc7 WITHOUT the +0x88 member correction.
+##     The corrected read yields 0x27d979 = the STATSHIPLST row-0 SHIP RECORD
+##     (save 41.sav; scripts/tGATEOWNER_chain.py). The REAL gate — byte +0x58
+##     of the row item the msg-0x1c01 accessor fn_0x32fa4 returns — is the
+##     SHIP KIND byte (ships.md S76) and reads 3/4/5 (5572 rows, 398 saves),
+##     never 0. DO NOT re-census 0x600058, DO NOT design a live leg around a
+##     watchpoint on it.
+## (2) "the jump table cs:[eax*4+0x3d100] is a system-state TABLE at file
+##     0x3d100" (t313 label) is DEAD: the five targets are the code's INLINE
+##     template at file 0x51cb0..0x51cc4 {0x51fb5 x3, 0x51ff6, 0x52037}
+##     (measured bytes in work/ascend_restored.bin); the save-resident copy is
+##     the relocated instance at member 0x211188 (signature
+##     {a,a,a,a+0x41,a+0x82}, unique hit).
+## (3) SURVIVES and is now MEASURED: the tFIXUPAUDIT addressing laws (member =
+##     B+0x82bb0+X static; member = ptr+0x88) — the F5 flag "rec+0xab is
+##     STATSHIPLST's record" was correct and BY DESIGN (fn_0x51cc4 msg-1
+##     lazy-init find-by-name "STATSHIPLST", 0x51d32..0x51d43).

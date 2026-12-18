@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -184,6 +185,54 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SYSZOOM 2026-12-17 (THE SYSTEM VIEW NOW ZOOMS IN DEPTH LIKE THE
+VENDOR, NOT AS A SCREEN-SPACE SCALE — THE VENDOR FIELD AFFINE REPRODUCES THE
+PINNED 27-ROW LADDER 27/27 WITH ZERO FREE PARAMETERS, AND THE SYSTEM-1 ART
+LOSS AT DEEP ZOOM-IN IS CURED. Ledger OQ-SYSARTFLICKER CLOSED; docs/re/
+_wip_tSYSZOOM.md F1-F8 is the full evidence file).
+THE VENDOR LAW (MEASURED, disasm work/r331_disasm.txt): the camera transform
+is an AFFINE whose zoom enters the DEPTH term, not the screen scale:
+czm = sin30*P + cos30*160*Yw + zoom with plane height P = 0.125*zoom
+(0x1c780 item arm, 0x1e068 grid arm — both writers); screen x = 236 +
+f*Xw/czm, y = 239 + f*(cos30*P - 160*Zw)/czm, f = [win+0x4e6e] = 726.2952271,
+world cell = 160/zoom units. Grid radius R = 2*zoom*cos(half-angle) at
+0x1cda0 — the visible ring SHRINKS in world cells as zoom grows (13.9 cells
+at rest, 1.43 at max zoom-in), so far planets genuinely leave the frame at
+max zoom: vendor-faithful. Items are projected at CAMERA HEIGHT (0x1c404
+forces y=0 for bit-0x10 items; the sun core row 237.4 ~ camera-height row
+239.0 is the corroborating witness), so the sun sits at the principal point
+(236,239) at EVERY zoom. THE FIT GAUGE (y = H + zs*B/(DC+Y), H = -4.50
+fixed) is RETIRED: it scaled every row off a pivot above the window top, so
+zs 6.59 pushed the far rim to row 489.6 (window bottom 472) and emptied the
+field — the System-1 residual.
+FIT EVIDENCE: the affine applied to the grid lattice (lattice anchored +16
+world units off-axis, j-depth 1 cell) reproduces the t338 pinned 27-row
+ladder 253..435 EXACTLY (27/27 floor+0.5, rms 0.306 px, ZERO fitted
+parameters); the old gauge fit the same ladder with 3 fitted constants and
+broke under zoom. Zoom-word census (scripts/tSYSZOOM_zoomwords.py, 20/20
+saves): [win+0x4f1a] = 7300.0806 constant (sprite numerator + upper clamp,
+ratio 1.0352 over live zoom 7051.6289 — NOT the live zoom); [win+0x4f26] =
+35 (0x23, the 0x1cbb5 init) in 20/20 — corrects the FOCAL-4a note that had
+it 0.
+PORT: fieldProject/fieldRowY/fieldChord/fieldDepthY/fieldCellPx rewritten to
+the affine (rewrite/src/ui/sysview.cpp/.h); sun height = camera height
+sysSunHeightCells (0.125*zoom world units, law (b)) replaces kSunLiftCells;
+bodies keep fixed world cells (law (c), 0x1c607/0x1c396 arms are zoom-free);
+sprite scale unchanged (0.25*zs, clamp 2.0 — the 0x1c5a3/0x1c755 law already
+matched). Pins: NEW tests/test_syszoomlaw_t631syszoom.cpp (plane-centre row
+zoom-INVARIANT 321.86 at every zs; sun pinned to principal point; grid
+ladder 27 rows; sprite clamp); re-pinned test_sysfield_tsysscr2 (x-column
+principal point 238->236 = the measured sun-stalk column; chord pins now the
+affine's cell-px law) and the t410 sun-call text pin. Suite 1006/1006.
+VERIFY witness (scripts/tSYSARTFLICKER_repro.sh re-run): sun-stalk px
+(97,36,24) = 391 default / 390 zoom-out-12 / 387 zoom-IN-18 / 387 zoom-IN-43
+/ 391 recenter (was 0 at s2/s3 pre-fix); s4 byte-equal s0. Script fix: the
+PIL census silently no-oped under system python3 — now uses the RE venv.
+NOT PORTED (D46): 0x1d37e window-init re-derive of the zoom scalar from a
+vector length — TRIGGER: UNKNOWN, blocked; the clamp [726.295, 7300.08]
+(t631-SYSARTFLICKER) stays as the measured band.
 
 LANDED t631-SYSARTFLICKER 2026-12-16 (SYSTEM-VIEW PLANET ART THAT "STOPS
 DRAWING" IS THE CAMERA LEAVING THE CLIP RECT — REPRODUCED ON THE PORT, THE

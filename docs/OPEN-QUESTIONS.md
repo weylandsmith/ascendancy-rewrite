@@ -1929,6 +1929,41 @@ Row STAYS OPEN (strict-close): the stride-7 per-slot stat bytes and
 the design RENAME UI ([rec+0x34] typed name) does not exist in the port
 (the hand-off copies the class name per 0x49838); the AI's 0x40358
 ship-TYPE model (seam W2(a)) is untouched.
+tGATEOWNER 2026-12-17 (docs/re/_wip_tGATEOWNER.md F1-F7) CLOSES THE OWNER
+QUESTION THE tFIXUPAUDIT F5 FLAG OPENED, AND REFUTES THE 0x600058 GATE-BYTE
+ZERO-CLAIM. The gate fn 0x51cc4's msg-0x1c01 path reads at 0x52059 is byte
++0x58 of the SHIP RECORD named by STATSHIPLST's row array
+[FLEETWND_rec+0xab = fn_0x56d1c("STATSHIPLST") lazy-init 0x51d32..0x51d43,
+pool imm 0x2b16="STATSHIPLST" measured; row array inline at
+STATSHIPLST_rec+0xc7 stride 8 = (item ptr, ordinal), count word +0x8c7;
+accessor fn_0x32fa4 0x32fd1], and byte +0x58 IS THE SHIP KIND BYTE (ships.md
+S76). MEASURED (scripts/tGATEOWNER_chain.py, 789 saves): [FLEETWND_rec+0xab]
+== the STATSHIPLST rec (guest 0xfe7ac0) in 398/789 (0 elsewhere = lazy-init
+never ran); 14 rows/save; kind byte histogram over 5572 rows {3:1592, 4:679,
+5:3301} — NEVER 0; datum [item+0x59] content-verified as the parent record
+(kind 3 -> planet names "Pulveran II"/"Atropos I" at datum+0x18). t315's
+"gate byte guest 0x600058 == 0 in 212/212" is an ARTIFACT REPRODUCED EXACTLY:
+reading member 0xfe7ac0+0xc7 WITHOUT the +0x88 correction yields 0x600000;
+the corrected read yields 0x27d979 = row-0's ship record (save 41.sav). The
+jump table the gate indexes is the code's INLINE template at file
+0x51cb0..0x51cc4 {0x51fb5 x3, 0x51ff6, 0x52037} (measured bytes), relocated
+runtime copy signature-scanned to member 0x211188 (t313's instance) — the
+"system-state table file 0x3d100" label is dead. WRITER CENSUS EXTENSION:
+S76 W1.5 "no other writer" is INCOMPLETE — kind-5 stores 0x22243 (fn 0x221c4,
+caller 0x28f8f order iterator; sets [+0x59]=destination, transit-path copy
+fn_0x49aa8 -> ship+0x9e), 0x2228f (fn 0x2225c, no direct E8 caller), 0x49a74
+(fn 0x49a34 <- 0x4a33d); kind-1 stores 0x3fb3e/0x40e9c (order-time create,
+corroborates t631-SHIPINPROG's 0x40e9c), kind-2 0x3ca60; live saved domain =
+{3,4,5}. The resolvers 0x51fb5/0x51ff6 (DAT_43508/43504 + ring states 17/16)
+are the planet/system-screen selection the port ALREADY implements by measured
+geometry (statuslist.h:249-258) — the kind byte is now a named, census-able
+replacement for the geometry proxy (named follow-up, not shipped this
+iteration). Row STAYS OPEN (strict-close): the live msg-0xc DELIVERY witness
+(t317's negative stands) and the ecx==5 SHIPDESSCREEN subcode sender
+(0x51f5d leg) are unmeasured; watchpoint-on-0x600058 is DEAD per F6.3 — a
+future live leg watches DAT_00043508/43504 + fn_0x33320's msg-0xc intake
+instead (the t631-SHIPLISTALIGN capture can serve both).
+
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.
 DO NOT re-open, re-derive, or re-census any of these from a fresh session —

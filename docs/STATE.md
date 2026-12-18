@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-17T21:10
+updated: 2026-12-17T23:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,29 +236,42 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tGATEOWNER RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058
-    (was NEXT 2026-12-14; it was deferred behind the t631 user batch, which
-    is now CLOSED on every unblocked row — t631-RSSCROLL landed today and
-    the remaining t631 rows are BLOCKED-ON-CAPTURE (t631-SHIPLISTALIGN
-    geo.L: needs one live capture with the planet build list open) or
-    BLOCKED-ON-USER, so the deferred offline row is the highest live task).
-    WHAT: tFIXUPAUDIT proved the t315 gate-chain derivation BROKEN — FLEETWND
-    rec+0xab is registry slot 96 STATSHIPLST, NOT a FLEETWND instance — while
-    the gate byte reads 0 in 120/120 saves under BOTH addressings, so nobody
-    knows which object owns 0x600058 or what writes it.
-    HOW: fn 0x51cc4 0x1c01 path, fn 0x32fa4 [win+0xc7+idx*8], gate read
-    0x52059 rec[+0x58]; re-census at member = guest + 0x88 using
-    scripts/tFIXUPAUDIT_registry.py addressing (r316_registry_dump/probe and
-    r339_rec_census are DEPRECATED — do not re-run them). Full prior text:
-    `git show HEAD~1:docs/STATE.md` NEXT block of 2026-12-14.
-    EVIDENCE-ROLE: the gate read 0x52059 is a PREDICATE; do not port any
-    behaviour from it until the OWNER (the object whose field it is) and its
-    writer (the TRIGGER) are both named. A gate byte with an unknown owner is
-    a BLOCKED row, not a licence to guess semantics.
-    SIZE: ~30 probes (registry census + one disasm read). If the owner still
-    cannot be named from the banked saves, write the honest negative into
-    docs/BLOCKED.md and keep the row open — do NOT spend a capture on it
-    (save scans for this byte are already refuted at 120/120 both ways).
+NEXT tFLEETROW-CLICK PORT THE FLEET-ROW CLICK KIND DISPATCH MEASURED TODAY
+    (tGATEOWNER LANDED below: the vendor's FLEETWND msg-0x1c01 row click
+    dispatches on the clicked row item's SHIP KIND byte [item+0x58]: kind 3
+    -> DAT_43508:=parent planet + ring state 17 (planet view), kind 4 ->
+    DAT_43504:=star + ring state 16 (system view), kind 5 -> ring state 3, no
+    datum; docs/re/_wip_tGATEOWNER.md F1/F7 + docs/re/ships.md S77. The port's
+    fleet row click (ui.cpp:1986..2010) only selects + logs — the vendor opens
+    the view where the ship IS. ORDERING: user-visible defect class, fully
+    backed by today's measurement, and every other user row is
+    BLOCKED-ON-USER/CAPTURE.)
+    WHAT: (1) NAME ring state 3 — the ring words are obj1+0x422c (state)
+    /+0x422e (datum) per fn_0x56ad4 (0x56b14/0x56b2e/0x56b47); saves hold
+    state=3 datum=0; find what the ring-state consumer maps 3 to (grep the
+    ring-read side, obj+0x44aa index, in the disasm; the port's screen enum is
+    rewrite/src/ui/statuslaw.h kScreen*); (2) PORT the dispatch into the
+    kScreenFleet row-click arm: orbiters (tSHIP-ORBIT orbiters_, kind-3
+    analog) -> planet view for the parent planet, fleet_ in-system rows ->
+    system view, transit rows -> the state-3 behaviour found in (1); mirror
+    the tSTARCLICK status-screen split (ui.cpp:1907-1930, statuslist.h
+    statusSunHit) — where the vendor keys on kind and the port keys on
+    geometry, kind wins now that it is measured; (3) the ecx==5
+    SHIPDESSCREEN leg (0x51f5d: fn_0x56d1c("SHIPDESSCREEN") + fn_0x4da1c
+    binds the design window to the clicked ship record) — find who sends
+    msg-0x1c01 with that subcode (fn_0x33320 sends ecx=selected row; a 5 can
+    only come from another sender or a row-5 coincidence — if no sender is
+    named offline, write TRIGGER: UNKNOWN in the law doc and DO NOT port it).
+    EVIDENCE-ROLE: TRIGGER = STATSHIPLST in-rect click branch fn_0x33320
+    (sole E8 caller 0x32778, t316 static chain; live delivery still unwitnessed
+    — t317 stands — so port ONLY the kind-dispatch whose resolvers the port
+    already ships for the status screen; do NOT invent new side effects from
+    the ring states beyond what the screen enum shows); PREDICATE = kind byte
+    1..5 MEASURED {3,4,5} over 5572 rows; RESOLVERS 0x51fb5/0x51ff6/0x52037
+    measured. Pins: kind->screen routing table test + mutation (swap 3/4 arms,
+    drop the datum).
+    SIZE: ~30 probes. If ring state 3 cannot be named offline, ship 3/4 only
+    and bank state-3 as a named seam.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -294,21 +307,16 @@ NEXT tGATEOWNER RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058
     runtime state: the loaded-lib pointer table reads 0 for every library in
     all banked saves. ONE live capture with the planet build list OPEN settles
     geo.L + R2 pitch + the msg-51 install at once. Full state: docs/re/
-    _wip_t631SHIPLISTALIGN.md F15..F19, ledger OQ-SHIPLISTALIGN.
+    _wip_t631SHIPLISTALIGN.md F15..F19, ledger OQ-SHIPLISTALIGN. tGATEOWNER
+    2026-12-17 ADDS a co-funding leg for the same capture: watch
+    DAT_00043508/DAT_00043504 + fn_0x33320's msg-0xc intake to witness the
+    FLEET-row click delivery live (OQ-019 residue; watchpoint-on-0x600058 is
+    DEAD — see REFUTED-ROUTES R-tGATEOWNER).
 (t631 batch — user playtest notes 2026-12-13, scratchpad/
     t631-build-notes.txt + 3 comparison screenshots; screenshots copied to
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
-(tGATEOWNER) (was NEXT 2026-12-14; DEFERRED behind the t631 user batch, not
-    superseded) RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058:
-    tFIXUPAUDIT proved the t315 gate-chain derivation broken (FLEETWND rec+0xab
-    = registry slot 96 STATSHIPLST, not a FLEETWND instance) while the gate
-    byte reads 0 in 120/120 saves under BOTH addressings. Full prior text:
-    `git show HEAD~1:docs/STATE.md` NEXT block of 2026-12-14 (fn 0x51cc4
-    0x1c01 path, fn 0x32fa4 [win+0xc7+idx*8], gate read 0x52059 rec[+0x58],
-    re-census at member = guest + 0x88, use scripts/tFIXUPAUDIT_registry.py
-    addressing; r316_registry_dump/probe and r339_rec_census DEPRECATED).
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
 and the ledger row, git history holds the old prose): t631-ADVSPD
@@ -488,6 +496,48 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tGATEOWNER 2026-12-17 (THE "GATE BYTE 0x600058" WAS A GARBAGE ADDRESS:
+THE FLEETWND msg-0x1c01 GATE IS THE CLICKED ROW ITEM'S SHIP KIND BYTE, AND IT
+READS 3/4/5 IN EVERY SAVED ROW — THE 212/212 ZERO WAS A MISSING +0x88).
+tFIXUPAUDIT F5 flagged the t315 gate chain and left the owner unnamed; the
+owner is now NAMED statically AND by measurement (docs/re/_wip_tGATEOWNER.md
+F1-F7, docs/re/ships.md S77, REFUTED-ROUTES R-tGATEOWNER supersedes
+R-tFIXUPAUDIT clauses 3/4 on this byte). CHAIN (disasm verbatim): fn 0x51cc4
+msg-0x1c01 0x51f3b reads [FLEETWND_rec+0xab] — set by fn 0x51cc4's OWN msg-1
+lazy-init 0x51d32..0x51d43 via the by-name registry lookup fn_0x56d1c
+("STATSHIPLST", pool imm 0x2b16 = payload 0x856c6 measured) — so rec+0xab ==
+registry slot 96's record BY DESIGN (F5's flag resolved, not a bug); accessor
+fn_0x32fa4 0x32fd1 returns [rec+idx*8+0xc7] = a ROW-ITEM POINTER (writer
+fn_0x32d1c 0x32e90, count word rec+0x8c7); PREDICATE 0x52059 byte [item+0x58]
+in 1..5 -> INLINE jump template file 0x51cb0..0x51cc4 {0x51fb5 x3, 0x51ff6,
+0x52037} (measured bytes; runtime relocated copy signature-scanned to member
+0x211188 = t313's instance; the "table at file 0x3d100" label is DEAD).
+MEASURED (scripts/tGATEOWNER_chain.py, 789 saves, tFIXUPAUDIT addressing):
+[FLEETWND_rec+0xab]==STATSHIPLST rec 398/789 (0 elsewhere = lazy-init never
+ran); 14 rows/save; kind byte over 5572 rows {3:1592, 4:679, 5:3301}, NEVER 0;
+datum [item+0x59] content-verified (kind-3 datums hold planet names "Pulveran
+II"/"Atropos I" at datum+0x18). THE ARTIFACT REPRODUCED: member 0xfe7ac0+0xc7
+WITHOUT +0x88 = 0x600000 (t315's read), WITH +0x88 = 0x27d979 = row-0 ship
+record (save 41.sav) — the gate was never zero, the address was never an
+object, so the watchpoint-on-0x600058 live-leg design is DEAD. WRITER CENSUS
+EXTENDS ships.md S76 W1.5 (which claimed exhaustive at kinds 3/4): kind-5
+stores 0x22243 (fn 0x221c4 <- 0x28f8f order iterator; sets datum=destination,
+transit-path copy fn_0x49aa8->ship+0x9e), 0x2228f (fn 0x2225c, no direct E8
+caller), 0x49a74 (fn 0x49a34 <- 0x4a33d); kind-1 0x3fb3e/0x40e9c (order-time
+create — corroborates t631-SHIPINPROG's kind:=1 at 0x40e9c), kind-2 0x3ca60.
+RESOLVERS 0x51fb5/0x51ff6 = DAT_43508/43504 + ring states 17/16 = the
+planet/system-screen split the port ALREADY ships for the STATUS screen by
+measured geometry (statuslist.h:249) — kind-typing the FLEET-row click is now
+a measured, cheap follow-up = NEXT tFLEETROW-CLICK. OQ-019 STAYS OPEN
+(strict-close): the live msg-0xc delivery witness (t317 stands) and the
+ecx==5 SHIPDESSCREEN subcode sender are unmeasured; the capture that would
+cover both is co-fundable with t631-SHIPLISTALIGN (queue row updated with the
+two watch legs). No port change this iteration; no gate-affecting code edit.
 LANDED t631-RSSCROLL 2026-12-17 (RESEARCH SCROLL RAN AT HALF SPEED — THE
 PUMP TIMER WAS BEING POLLED ON THE PAINT GRID, WHICH QUANTIZES IT UP; THE
 VENDOR'S RATE IS ITS FIRE-LOOP PASS RATE, SO THE FIX IS CATCH-UP DELIVERY).
@@ -903,50 +953,3 @@ _wip_t295 S1) was already cited and implemented, so the assignment's premise
 that the port lacked the law was REFUTED before any RE cost. Honest negative
 kept in the ledger row: if a fresh build still shows one-planet systems on the
 user's machine, that is a stale-binary/new defect, not this law.
-
-LANDED t631-SYSZOOM 2026-12-17 (THE SYSTEM VIEW NOW ZOOMS IN DEPTH LIKE THE
-VENDOR, NOT AS A SCREEN-SPACE SCALE — THE VENDOR FIELD AFFINE REPRODUCES THE
-PINNED 27-ROW LADDER 27/27 WITH ZERO FREE PARAMETERS, AND THE SYSTEM-1 ART
-LOSS AT DEEP ZOOM-IN IS CURED. Ledger OQ-SYSARTFLICKER CLOSED; docs/re/
-_wip_tSYSZOOM.md F1-F8 is the full evidence file).
-THE VENDOR LAW (MEASURED, disasm work/r331_disasm.txt): the camera transform
-is an AFFINE whose zoom enters the DEPTH term, not the screen scale:
-czm = sin30*P + cos30*160*Yw + zoom with plane height P = 0.125*zoom
-(0x1c780 item arm, 0x1e068 grid arm — both writers); screen x = 236 +
-f*Xw/czm, y = 239 + f*(cos30*P - 160*Zw)/czm, f = [win+0x4e6e] = 726.2952271,
-world cell = 160/zoom units. Grid radius R = 2*zoom*cos(half-angle) at
-0x1cda0 — the visible ring SHRINKS in world cells as zoom grows (13.9 cells
-at rest, 1.43 at max zoom-in), so far planets genuinely leave the frame at
-max zoom: vendor-faithful. Items are projected at CAMERA HEIGHT (0x1c404
-forces y=0 for bit-0x10 items; the sun core row 237.4 ~ camera-height row
-239.0 is the corroborating witness), so the sun sits at the principal point
-(236,239) at EVERY zoom. THE FIT GAUGE (y = H + zs*B/(DC+Y), H = -4.50
-fixed) is RETIRED: it scaled every row off a pivot above the window top, so
-zs 6.59 pushed the far rim to row 489.6 (window bottom 472) and emptied the
-field — the System-1 residual.
-FIT EVIDENCE: the affine applied to the grid lattice (lattice anchored +16
-world units off-axis, j-depth 1 cell) reproduces the t338 pinned 27-row
-ladder 253..435 EXACTLY (27/27 floor+0.5, rms 0.306 px, ZERO fitted
-parameters); the old gauge fit the same ladder with 3 fitted constants and
-broke under zoom. Zoom-word census (scripts/tSYSZOOM_zoomwords.py, 20/20
-saves): [win+0x4f1a] = 7300.0806 constant (sprite numerator + upper clamp,
-ratio 1.0352 over live zoom 7051.6289 — NOT the live zoom); [win+0x4f26] =
-35 (0x23, the 0x1cbb5 init) in 20/20 — corrects the FOCAL-4a note that had
-it 0.
-PORT: fieldProject/fieldRowY/fieldChord/fieldDepthY/fieldCellPx rewritten to
-the affine (rewrite/src/ui/sysview.cpp/.h); sun height = camera height
-sysSunHeightCells (0.125*zoom world units, law (b)) replaces kSunLiftCells;
-bodies keep fixed world cells (law (c), 0x1c607/0x1c396 arms are zoom-free);
-sprite scale unchanged (0.25*zs, clamp 2.0 — the 0x1c5a3/0x1c755 law already
-matched). Pins: NEW tests/test_syszoomlaw_t631syszoom.cpp (plane-centre row
-zoom-INVARIANT 321.86 at every zs; sun pinned to principal point; grid
-ladder 27 rows; sprite clamp); re-pinned test_sysfield_tsysscr2 (x-column
-principal point 238->236 = the measured sun-stalk column; chord pins now the
-affine's cell-px law) and the t410 sun-call text pin. Suite 1006/1006.
-VERIFY witness (scripts/tSYSARTFLICKER_repro.sh re-run): sun-stalk px
-(97,36,24) = 391 default / 390 zoom-out-12 / 387 zoom-IN-18 / 387 zoom-IN-43
-/ 391 recenter (was 0 at s2/s3 pre-fix); s4 byte-equal s0. Script fix: the
-PIL census silently no-oped under system python3 — now uses the RE venv.
-NOT PORTED (D46): 0x1d37e window-init re-derive of the zoom scalar from a
-vector length — TRIGGER: UNKNOWN, blocked; the clamp [726.295, 7300.08]
-(t631-SYSARTFLICKER) stays as the measured band.

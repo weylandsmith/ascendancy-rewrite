@@ -3590,3 +3590,53 @@ order). PINS test_shiporbit_tshiporbit.cpp x3 (build->orbit + absent from
 systemRowList + no event01; leave-orbit -> in the list; kind-blind census),
 mutation 4/4 CAUGHT (drop push, push-to-fleet_, drop 0x39117 skip,
 kind-filtered census), suite 776/0.
+
+## S77 tGATEOWNER (2026-12-17) — THE FLEETWND msg-0x1c01 GATE IS THE SHIP KIND BYTE OF THE CLICKED ROW ITEM; THE "0x600058 GATE BYTE" WAS A GARBAGE ADDRESS
+
+t315's "gate byte guest 0x600058 == 0 in 212/212 saves" (and tFIXUPAUDIT F5's
+"zero under both spellings, stands") is REFUTED by reproducing the error:
+reading member 0xfe7ac0+0xc7 WITHOUT the +0x88 correction yields 0x600000; the
+corrected read (member = guest+0x88) yields 0x27d979 = the row-0 SHIP RECORD
+(save 41.sav, scripts/tGATEOWNER_chain.py). Full working log
+docs/re/_wip_tGATEOWNER.md F1-F7.
+
+S77.1 THE CHAIN (disasm verbatim, work/ascend_restored.bin): fn 0x51cc4 msg
+0x1c01 (0x51f3b) -> eax=[FLEETWND_rec+0xab] -> fn_0x32fa4 accessor
+(0x32fd1 [esi+idx*8+0xc7], idx = msg-arg low word, bound 0..0xff) -> the
+ROW-ITEM POINTER; PREDICATE 0x52059 byte [item+0x58] in 1..5 -> jump table =
+the code's INLINE template file 0x51cb0..0x51cc4 {0x51fb5 x3, 0x51ff6,
+0x52037} (measured bytes; relocated runtime copy signature-scanned to member
+0x211188 = t313's instance; the "system-state table file 0x3d100" label is
+DEAD — the immediate 0x3d100 indexes the inline template, not a data object).
+[FLEETWND_rec+0xab] is set by fn_0x51cc4's OWN msg-1 lazy-init 0x51d29..0x51d43
+via fn_0x56d1c(0x7a35c,"STATSHIPLST") (pool imm 0x2b16 -> payload 0x856c6
+"STATSHIPLST", measured) — tFIXUPAUDIT F5's flag ("rec+0xab is slot 96's
+record, not a FLEETWND instance") is BY DESIGN: FLEETWND borrows STATSHIPLST's
+row array to answer fleet-list row clicks.
+S77.2 MEASURED DOMAIN (789 saves, scripts/tGATEOWNER_chain.py): slot95=FLEETWND
+789/789; [rec+0xab]==STATSHIPLST rec (guest 0xfe7ac0) in 398/789 (0 elsewhere =
+msg-1 lazy-init never ran); row array inline at rec+0xc7 stride 8 (item ptr,
+ordinal), count word +0x8c7 = 14; kind byte [item+0x58] over 5572 rows =
+{3:1592, 4:679, 5:3301}, NEVER 0/1/2 in saved play. Datum [item+0x59] = parent
+record, content-verified: kind-3 datums hold planet names at datum+0x18
+("Pulveran II", "Atropos I"); kind-4 = star (S76 W1.3 leave-orbit re-derives it
+from [parent+0xa]>>16); kind-5 = order destination (fn 0x221c4 0x2228f sets it,
+transit-path 12-byte copy fn_0x49aa8 -> ship+0x9e).
+S77.3 EXTENDS W1.5 (which claimed exhaustiveness at kinds 3/4): kind-5 stores
+0x22243 (fn 0x221c4, sole caller 0x28f8f order iterator), 0x2228f (fn 0x2225c,
+no direct E8 caller — slot target), 0x49a74 (fn 0x49a34 <- 0x4a33d); kind-1
+stores 0x3fb3e/0x40e9c (order-time create, corroborates t631-SHIPINPROG's
+0x40e9c kind:=1), kind-2 0x3ca60, kind-0 0x24a00. Live saved domain {3,4,5}.
+S77.4 THE GATE'S RESOLVERS ARE THE PORT'S EXISTING SPLIT: 0x51fb5 (kind 1/2/3)
+DAT_00043508 := datum + ring state 17 = planet screen; 0x51ff6 (kind 4)
+DAT_00043504 := datum + ring state 16 = system screen; 0x52037 (kind 5) ring
+state 3, no datum; all three then [FLEETWND+0xaf] := [STATSHIPLST+0x8cd]
+(selected row). The port (statuslist.h:249-258, ui.cpp:1907-1930) implements
+the same split by MEASURED sun-bbox geometry because the per-item kind was
+unavailable; the kind byte is now named + census-able, making a kind-typed
+row click a cheap follow-up. DAT_00043508/43504 read 0x26fe77/0x256825
+(heap record pointers) in the t299-leg corpus at member B+0x82bb0+X.
+STILL OPEN (OQ-019): the live msg-0xc delivery witness (t317 stands) and the
+ecx==5 SHIPDESSCREEN subcode sender (0x51f5d leg). Watchpoint-on-0x600058 is
+DEAD (not an object); a future live leg watches DAT_00043508/43504 + the
+fn_0x33320 msg-0xc intake instead.
