@@ -5197,9 +5197,42 @@ scale?), and a live keypress capture witnessing K1/K3 delivery.
 ## 7cba5d4c9343610d5c839bc90b322551; hoverpane_writer_census 2->3 (the key
 ## arm is a legitimate third resSel writer — vendor re-hits 0x47478 at the
 ## tail of EVERY msg-3 arm). STILL OPEN residues: the M/J/K/L pump-reset
-## [0x764ae] effect (unnamed, BLOCKED), the cosmos [0x9f108] arms (the port's
-## cosmos zoom is sysZoomScalar, a different mechanism), and a live keypress
-## capture witnessing K1/K3 delivery (unchanged wish).
+## [0x764ae] effect (unnamed, BLOCKED), and a live keypress capture
+## witnessing K1/K3 delivery (unchanged wish).
+## tCOSPUMPSCALE-1 (2026-12-18) — THE COSMOS [0x9f108] RESIDUE ABOVE IS
+## CLOSED AT MEASUREMENT + PORTED. Exhaustive census (scripts/
+## tCOSPUMPSCALE_census.py, disp32==0x9f108 over all obj0 code [0x14bb0,
+## 0x82bb0)): 26 SITES TOTAL — init 0x3580f (stores 1.0), SIX '-'/'=' arms
+## (reswin 0x479e1/0x47a1c, COSMOSWnd msg-3 tree 0x27614 -> 0x275b0/0x275e4,
+## BatModeWnd msg-3 tree 0x1afe1 -> 0x1af85/0x1afb5 — the system-view arms
+## were UNNAMED before this iteration), and SIX delta readers (0x47cac/
+## 0x47cf4 reswin; 0x1ca0b system-view rotate, 0x1ceae system-view zoom
+## factor; 0x283f8 cosmos orient angle, 0x28477 cosmos FOV step). NOTHING
+## ELSE touches the global => the tSYS2ROTATE "game-speed scalar" label is
+## REFUTED: it is a player-set PUMP-SPEED scale. Constants MEASURED
+## IDENTICAL in all three pools, 40/40 saves (scripts/tCOSPUMPSCALE_f4.py —
+## fixup-resolved; HI 10.0 / MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, scale
+## 1.0 EXACT; the file-image immediates at six of these sites are
+## fixup-patched — reading them raw yields 0.0/garbage, re-caught trap).
+## Cosmos FOV bounds ds:0xfb0/0xfb4 = 20.0/60.0 measured. PORT: one global
+## rewrite/src/ui/pumpscale.h pumpScale() + pumpScaleStep() (the vendor has
+## ONE variable armed by three windows — the tRESWINKEY ResCam::pumpScale
+## MEMBER was the modelling error, removed); ui.cpp arms '-/=' on
+## kScreenMap/kScreenSystemView (vendor 0x275b0/0x275e4 + 0x1af85/0x1afb5;
+## Kp-/Kp+ AT 0x4e/0x55 fall to the DEFAULT arms in both trees — NOT bound);
+## readers wired: ResCam::tick both legs, Camera3d::tick spin+tilt (0x283f8
+## scales the angle arg), system-view spin delta (0x1ca0b) + zoom factor via
+## sysHoldZoomFactor(sysHold, sysPumpScale) (0x1ceae) — the sysview.h
+## "game-speed scalar NOT modelled" seam CLOSED. NOT ported (named residue):
+## the cosmos FOV leg 0x28477 ([win+0x57a] += +-1*scale, bounds 20/60) — the
+## port models that leg as the documented multiplicative focal step
+## (cam3d.h); stacking the scale on a modelled law compounds two
+## approximations. Suite 1053/0; pin test_pumpscale_tcospumpscale (3 tests)
+## + test_reswinkey updated to the global; mutations MULT_UP/guard/cosmos-
+## spin-leg/zoom-factor/spin-delta all caught, md5s restored clean.
+## Measured-pool trap for future readers: fixup_sites.tsv runtime_linear
+## ALREADY INCLUDES the 0x242000 pool base — read member at runtime_linear+H,
+## NOT (runtime_linear-0x242000)+H.
 METHOD LAWS BANKED: handler tables live at [w+0xa7], installed obj1-RELATIVE
 in some installers (`mov [eax+0xa7],0x58e8` @0x1ac21) and payload-ABSOLUTE in
 others (`mov [eax+0xa7],0x88498` @0x1abe6) — normalise with the 0x82bb0

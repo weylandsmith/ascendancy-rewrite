@@ -130,15 +130,20 @@ TEST(syszoom_clamp_wiring_tsysartflicker) {
     std::stringstream ss;
     ss << f.rdbuf();
     const std::string src = ss.str();
-    const size_t pump = src.find("sysHoldZoomFactor(sysHold)");
+    // tCOSPUMPSCALE-1: the pump now passes the ONE global pump scale
+    // (ui/pumpscale.h, vendor ds:0x9f108) as the speed argument — the needle
+    // widened accordingly; the clamp law under test is unchanged.
+    const size_t pump = src.find("sysHoldZoomFactor(sysHold, sysPumpScale)");
     CHECK(pump != std::string::npos);
     if (pump == std::string::npos) return;
     // Strip comment text from the pump body before matching, so the citation
-    // comments cannot satisfy the guard.
-    const std::string tail = src.substr(pump, 2000);
+    // comments cannot satisfy the guard. Window 2000 -> 3400 (tCOSPUMPSCALE-1
+    // citation blocks sit between the call and the clamp; the guard strips
+    // comments so widening is safe).
+    const std::string tail = src.substr(pump, 3400);
     const size_t end = tail.find("ui sysview pump yaw");
     std::string code;
-    std::istringstream ls(tail.substr(0, end == std::string::npos ? 2000 : end));
+    std::istringstream ls(tail.substr(0, end == std::string::npos ? 3400 : end));
     for (std::string line; std::getline(ls, line);) {
         const size_t c = line.find("//");
         code += c == std::string::npos ? line : line.substr(0, c);

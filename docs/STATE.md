@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-18T16:40
+updated: 2026-12-18T18:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,34 +236,32 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tCOSPUMPSCALE-1 — share the research window's measured pump scale with
-the SYSTEM-VIEW (cosmos) pump and port the cosmos '-'/'=' key arms. ORDERING
-RATIONALE: tRESWINKEY-1 (LANDED today, docs/re/_wip_tRESWINKEY.md) measured
-the scale law end-to-end (runtime pool constants HI f32 10.0 / MULT_UP 1.25 /
-LO 0.1 / MULT_DOWN 0.8, guards evaluated BEFORE the multiply, scale = 1.0 in
-40/40 saves) and ported the RESEARCH side. The vendor's [0x9f108] is ONE
-global shared with the cosmos camera: handler 0x26b34's msg-3 tree 0x27614
-arms sc 0x0c/0x0d -> 0x275b0/0x275e4 (identical law, own constant copies
-ds:0xf29/0xf2d/0xf35/0xf3d, MEASURED identical values 40/40 saves,
-scripts/tRESWINKEY_f4.py), and the cosmos pump consumes the same float
-(_wip_tNGS cites 0x283e4 `fmuls [0x9f108]` -> [win+0x57a] += int*[0x9f108];
-the port's own comment at ui.cpp ~7740 cites fn 0x1ca00 "fild edx x speed
-scalar ds:0x9f108 init 1.0" while modelling that scalar as a constant).
-TASK: (a) re-read the cosmos delta sites 0x1ca00/0x1ce68/0x283e4 VERBATIM
-(work/ascend_restored.bin, scripts/t442_disasm.py) and confirm exactly which
-deltas carry the scale (spin deg, zoom +-10x0.01 factor, pan?); (b) share ONE
-pumpScale between ResCam and the system-view pump (the vendor has one global:
-pressing '-' in the research window must also slow the cosmos pump); (c) bind
-'-'/=' on the system view (cosmos arms 0x275b0/0x275e4; the reswin arm is
-already ported in ui.cpp tRESWINKEY-1 block); (d) pin: the scale multiplies
-every confirmed delta, guards at 0.1/10.0 skip-before-multiply.
-DO NOT: invent a cosmos-only scale or a zoom-coupled scale (sysZoomScalar is
-a DIFFERENT mechanism — zoom level, not pump step); touch the [0x10ba0]-
-gated debug arms; port the M/J/K/L [0x764ae] reset (effect unnamed, BLOCKED
-per _wip_tRESWINKEY OPEN RESIDUES); re-derive the reswin side (LANDED today,
-flowmap-keyboard.md F1/F2 + _wip_tRESWINKEY.md are the cited law).
+NEXT tCOSFOV-1 — port the COSMOS ZOOM leg's real law: FOV accumulator
+[win+0x57a] += +-1 x pumpScale, clamped [20.0, 60.0], focal derived from FOV —
+replacing the port's multiplicative focal *= 1.25 (kZoomStep) model. ORDERING
+RATIONALE: it is the named residue of tCOSPUMPSCALE-1 (LANDED today,
+docs/re/_wip_tCOSPUMPSCALE.md F4) and the LAST unported [0x9f108] consumer —
+the census is exhaustive (26 sites), so closing it finishes the pump-scale
+law entirely. The measurements are ALREADY BANKED: 0x28428 verbatim
+(_wip_tCOSPUMPSCALE F1 + _wip_tNGS S11: accumulator init 35.0 at window-init
+0x2716c = 0x420c0000; guards f32 ds:0xfb0=20.0 / ds:0xfb4=60.0 MEASURED 40/40
+saves; step = fild(edx=+-1) x [0x9f108] fadd [win+0x57a]; hard clamp
+[1.0,100000.0] pushed at 0x2848f/0x28494; camera re-init call 0x203b8
+(win+0xda, fov, near 1.0, far 5e4)); the pump leg 0x27aa3 (bit4/bit5 of
+[win+0xc0]) is cited in _wip_t416 F1. TASK: (a) read 0x203b8 VERBATIM — the
+FOV->focal conversion (reswin's resFocal cites 0x203b8+0x203e4 =
+320/tan(15deg)=1194.19; confirm the formula + whether fov is degrees or
+radians there); (b) decide focal-vs-fov representation for Camera3d (the port
+fit law needs standoff/focal >= 4 — kStandoff 1760; FOV 20..60 deg at 320
+half-width gives focal 1194..373, so the fit constraint must be re-checked
+against the t399 bounds pin); (c) port: zoom latch applies +-1*scale per pump
+pass to the accumulator, clamp per pass (vendor clamps INSIDE 0x28428), focal
+derived; (d) pin incl. the scale coupling (this is where the tCOSPUMPSCALE
+scale finally touches the cosmos zoom leg) and the 20/60 clamp edges.
+DO NOT: re-derive the pump scale (closed today); touch the reswin/system-view
+legs (done); assume fov units without reading 0x203b8; port the 0x28428
+bounds as focal clamps directly (they are FOV bounds — conversion first).
 SIZE: ~15 probes.
-
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -541,6 +539,55 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tCOSPUMPSCALE-1 2026-12-18 (THE PUMP-SPEED SCALE IS ONE GLOBAL THREE
+WINDOWS ARM; '-/=' NOW WORKS ON THE MAP AND SYSTEM VIEW; THE 'GAME-SPEED
+SCALAR' LABEL IS REFUTED). (1) EXHAUSTIVE CENSUS of f32 ds:0x9f108
+(scripts/tCOSPUMPSCALE_census.py, disp32 sweep of ALL obj0 code
+[0x14bb0,0x82bb0)): 26 sites = init 0x3580f (stores 1.0) + SIX '-/=' arms
+(reswin 0x479e1/0x47a1c; COSMOSWnd msg-3 tree 0x27614 -> 0x275b0/0x275e4;
+BatModeWnd msg-3 tree 0x1afe1 -> 0x1af85/0x1afb5 — the SYSTEM-VIEW arms were
+unnamed until now; flowmap-keyboard F1 K5 row CORRECTED: msg 3 goes to the
+key tree 0x1afe1, the char-as-x hit-test 0x1b085 is the MSG-4 body — the
+quirk stands for msg 4 only) + SIX delta readers (0x47cac/0x47cf4 reswin
+rot/scroll; 0x1ca0b system-view spin, 0x1ceae system-view zoom factor;
+0x283f8 cosmos orient angle, 0x28477 cosmos FOV step). NO game-speed writer
+exists — the tSYS2ROTATE '30. game-speed scalar' reading is REFUTED; it is a
+player-set pump-speed scale. (2) CONSTANTS MEASURED IDENTICAL in all three
+pools, 40/40 saves (scripts/tCOSPUMPSCALE_f4.py, fixup-RESOLVED: HI 10.0 /
+MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, scale 1.0 EXACT; six of the operands
+are FIXUP-PATCHED — reading the file immediates raw yields 0.0/garbage, the
+tRESWINKEY F1 trap re-caught the hard way: fixup_sites.tsv runtime_linear
+ALREADY INCLUDES the 0x242000 pool base, read member at runtime_linear+H).
+Cosmos FOV-writer bounds ds:0xfb0/0xfb4 = 20.0/60.0 measured. (3) PORT: new
+rewrite/src/ui/pumpscale.h — pumpScale() ONE process-wide global (the vendor
+shape) + pumpScaleStep (guard-before-multiply verbatim) + measured constants;
+ResCam::pumpScale MEMBER REMOVED (member-ness was the modelling error — one
+variable, three windows); ui.cpp '-/=' arms on kScreenMap/kScreenSystemView
+(new; Kp-/Kp+ AT 0x4e/0x55 fall to the vendor DEFAULT arms in both trees,
+not bound); readers wired: ResCam::tick both legs, Camera3d::tick spin+tilt
+(0x283f8 scales the angle arg both axes), system-view spin delta (0x1ca0b) +
+zoom factor sysHoldZoomFactor(sysHold, sysPumpScale) (0x1ceae) — the sysview.h
+'game-speed scalar NOT modelled' seam CLOSED. NOT ported (named residue,
+NEXT tCOSFOV-1): the cosmos FOV leg 0x28477 ([win+0x57a] += +-1 x scale,
+bounds 20/60, init 35.0 at 0x2716c) — the port models that leg as the
+documented multiplicative focal step; stacking the scale on a modelled law
+compounds two approximations. Suite 1053/0; pin
+test_pumpscale_tcospumpscale (3 tests: shared-global across all three pumps,
+guard-before-multiply + reachable extremes 0.8^11/1.25^11, wiring census incl.
+the deliberate UNSCALED cosmos zoom leg); mutations MULT_UP 1.25->1.5, guard
+< -> <=, cosmos-spin-leg scale removed, zoom-factor scale pinned 1.0,
+spin-delta scale removed — ALL caught, md5s restored clean. Three existing
+pins updated to the new call shapes (test_reswinkey global-ised;
+sysviewhold/syszoomclamp needle windows widened 2400/2000 -> 3400 for the
+citation block — same lesson as t631-SYSARTFLICKER: comment growth breaks
+grep-window pins, widen the window, never trim the citation).
+
 
 LANDED tRESWINKEY-1 2026-12-18 (BOTH RESEARCH-WINDOW KEY FLOATS NAMED AT
 MEASUREMENT; THE SCROLL-TO-END AND PUMP-SPEED KEY ARMS ARE PORTED).
@@ -902,61 +949,3 @@ a measured, cheap follow-up = NEXT tFLEETROW-CLICK. OQ-019 STAYS OPEN
 ecx==5 SHIPDESSCREEN subcode sender are unmeasured; the capture that would
 cover both is co-fundable with t631-SHIPLISTALIGN (queue row updated with the
 two watch legs). No port change this iteration; no gate-affecting code edit.
-LANDED t631-RSSCROLL 2026-12-17 (RESEARCH SCROLL RAN AT HALF SPEED — THE
-PUMP TIMER WAS BEING POLLED ON THE PAINT GRID, WHICH QUANTIZES IT UP; THE
-VENDOR'S RATE IS ITS FIRE-LOOP PASS RATE, SO THE FIX IS CATCH-UP DELIVERY).
-USER REPORT Research-3 "Up/down scroll speed is too slow" CONFIRMED AT
-MEASUREMENT. The scroll LAW was already the vendor's (tPF-7/tRS-SC: hold
-latch 0x47b44.., release 0x47d3b, pump msg 0x3a interval-0, step +-1.0 x
-f32[0x9f108]=1.0 into win+0xe3 posY) — the suspected click-gated-stepping
-defect class is REFUTED by code reading (the port already pumps while held).
-MEASURED DEFECT (scripts/t631rss_rate.py, seed 5, Xvfb, clickdn-hold + 10 ms
-sampling of the change-only "ui research center" line): MEDIAN PUMP GAP
-50.5 ms = 19.8 pumps/s against the pinned 34.19 ms law. ROOT CAUSE: the pump
-blocks (research kPumpMs, cosmos/system-view kFireLoopMs) sit INSIDE the
-paint block (tPF6-CPU `if (!paintNow) continue`, 16 ms grid), so the
-`now-last >= 34` threshold is only TESTED once per paint pass (~25 ms on the
-research screen): 2x25 = 50 >= 34 fires every SECOND pass — the pinned
-period quantizes UP to the grid. The vendor has no grid (fire loop 0x56608,
-one caller 0x5481e inside pump fn 0x54650, t631-ADVSPD W4): one pass = one
-tick, the rate IS the period (29.25 +-0.5 passes/s, 34.8/s floor). Same
-quantization hit the cosmos/system-view dials (2 deg/pump t416 F2: 39.6
-deg/s delivered vs the 58.5 deg/s measured law — the tPF7 witness floor
->=12/s passed while the screen still felt slow, which is why this class
-survived tPF-7). INSTRUMENT LAW (banked, cost an iteration): COUNTING
-change-only log lines over a timed HOLD measures the resClampPosY TRAVEL
-BOUND (15 world units at seed 5 turn 0), NOT the rate —
-t631rsscroll_witness.py's "4.77/s" is travel/range; sample line ARRIVAL
-TIMESTAMPS over an unclamped leg (rotate) instead. TRAP: `gdb -p` on the
-running port KILLS it (40/40 attaches ended in ui quit cause=sdl-window-
-close; scripts/t631rss_prof.sh kept only as the trap evidence — profile via
-/proc stat or timestamped witness lines). FIX (ui.h pumpTicks + 3 call
-sites): catch-up delivery — n = floor(elapsed/period) ticks, CAP 2 (a stall
-drops the backlog and resets the stamp: the vendor loses stalled motion
-rather than fast-forwarding), stamp advanced by n*period so the remainder
-CARRIES and the average rate equals the pinned period at any paint phase.
-LAW CONSTANTS UNTOUCHED (kPumpMs 34, kFireLoopMs 34, kRotStepDeg,
-kScrollStep). POST-FIX MEASURED: median gap 30.4 ms = 32.9 pumps/s, 2 s hold
-average 28/s — inside the vendor band. POST-FIX tPF7 witness re-run PASS
-(63 centre changes/4.76 s = 13.2/s logged-change floor; the old release-freeze
-tolerance-1 leg was RACE-BOUND — the clickup round-trip alone logs 2-5
-changes at the corrected rate — re-anchored in scripts/tPF7_witness.sh to
-count centre lines AFTER the release leg's own "latch 0 0" line: law-bound,
-non-vacuous, measured 1). PINS test_pumpcatchup_t631rsscroll.cpp x3
-(arithmetic contract incl. stall cap + no-stamp-overshoot sweep; rate over a
-virtual 25 ms grid within 5% of 1000/34 AND the broken baseline reproducing
-the measured 19.8; wiring: 3 pumpTicks sites, zero bare `last = nowMs`
-resets, sysview clamp per-tick inside the loop); test_campump_tpf7b count pin
-2->4 (each gate names kFireLoopMs twice now); test_hoverselect_tpf10 pump
-window widened 2000->3200 for the longer comment block. MUTATION 4/4 CAUGHT
-(M1 neuter catch-up 7 fails; M2 cap removed 2; M3 research site reverted 3;
-M4 sysview reading the cosmos stamp — the bug this edit itself introduced
-mid-flight — 3). Suite 1026/0, gate green. EVIDENCE-ROLE: TRIGGER press msg
-52/53 + hold latch; PREDICATE latch dat_764c4 pair != 0 (pump gate 0x47c88);
-RESOLVER fadd into win+0xe3 (0x47cd0..0x47d12); the RATE is the fire-loop
-pass rate measured live, not a constant — the port's timer form of "every
-pass" was the seam. LEDGER: OQ-RSSCROLL CLOSED AT MEASUREMENT + PORTED.
-RESIDUES (row honest): the vendor's absolute rate on 1995 hardware is
-unrecoverable/machine-bound BY CONSTRUCTION (same residue as OQ-ADVSPD); the
-research screen's ~25 ms paint pass (WHY the grid quantized) is a
-rendering-cost residue, named not closed (tPF6-CPU's domain).

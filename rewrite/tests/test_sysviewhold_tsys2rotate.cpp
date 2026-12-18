@@ -162,19 +162,21 @@ TEST(sysview_hold_wiring_tsys2rotate) {
     }
     // (c) the pump applies BOTH decoders and the OLD latch names are gone.
     CHECK(src.find("sysHoldSpinDir(sysHold)") != std::string::npos);
-    CHECK(src.find("sysHoldZoomFactor(sysHold)") != std::string::npos);
+    CHECK(src.find("sysHoldZoomFactor(sysHold, sysPumpScale)") != std::string::npos);
     CHECK(src.find("sysLatchSpin") == std::string::npos);
     CHECK(src.find("sysLatchZoom") == std::string::npos);
     // (d) the system-view pump must NOT use the cosmos kZoomStep (the 1.25
     // cosmos constant belongs to Camera3d only; the system pump divides the
     // measured factor). Find the pump block and check inside it.
-    const size_t pump = src.find("sysHoldZoomFactor(sysHold)");
+    const size_t pump = src.find("sysHoldZoomFactor(sysHold, sysPumpScale)");
     CHECK(pump != std::string::npos);
     if (pump != std::string::npos) {
         // Window widened 1600 -> 2400 (t631-SYSARTFLICKER): the window ends at
         // the pump's printf below, so comment length inside the pump must not
-        // decide whether the pin can see it. Semantics unchanged.
-        const std::string w = src.substr(pump, 2400);
+        // decide whether the pin can see it. Semantics unchanged. Widened
+        // again 2400 -> 3400 by tCOSPUMPSCALE-1 (the sysPumpScale citation
+        // block sits between the call and the pump loop).
+        const std::string w = src.substr(pump, 3400);
         const size_t end = w.find("ui sysview pump yaw");
         CHECK(end != std::string::npos);
         const std::string body = w.substr(0, end == std::string::npos ? 1600 : end);

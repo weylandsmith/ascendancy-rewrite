@@ -73,6 +73,7 @@
 #include "game/campaign.h"
 #include "game/research.h"
 #include "ui/layout.h"
+#include "ui/pumpscale.h"  // tCOSPUMPSCALE-1: the ONE pump-scale global
 
 namespace ascend::ui {
 
@@ -226,11 +227,18 @@ struct ResCam {
                                                // runtime f32[0x9f108] census
                                                // 1.0 exact, tPF7_zoomscale)
     // tRESWINKEY-1 (docs/re/_wip_tRESWINKEY.md F1): the vendor multiplies
-    // BOTH pump deltas by the global pump-scale f32 ds:0x9f108 (0x47cac
-    // rot +-3.0 x scale, 0x47cf4 scroll +-1.0 x scale). MEASURED 1.0 EXACT
-    // in 40/40 saves (scripts/tRESWINKEY_f4.py) — the key arms that step it
-    // (resPumpScaleStep) had never been pressed in any captured session.
-    double pumpScale = 1.0;
+    // BOTH pump deltas by the pump scale f32 ds:0x9f108 (0x47cac rot +-3.0 x
+    // scale, 0x47cf4 scroll +-1.0 x scale). MEASURED 1.0 EXACT in 40/40 saves
+    // (scripts/tRESWINKEY_f4.py) — the key arms that step it had never been
+    // pressed in any captured session.
+    // tCOSPUMPSCALE-1: the scale is NOT a member of this struct. The vendor's
+    // is ONE GLOBAL that the research window, the system view and the cosmos
+    // map all arm and all read (docs/re/_wip_tCOSPUMPSCALE.md F1: exhaustive
+    // 26-site census — 6 key arms, 6 delta readers, nothing else), so tick()
+    // reads ui::pumpScale() from pumpscale.h. A '-' pressed in the research
+    // window therefore also slows the system-view and cosmos pumps, exactly as
+    // in the vendor. Member-ness here was a modelling error, not a
+    // simplification: it let the three windows drift apart on one variable.
     // tRESWINKEY-1 SCROLL-TO-END sentinels (msg-3 scancode arms, tree
     // 0x47aa1): HOME/Kp7 0x47 + PGUP/Kp9 0x49 -> [win+0xe3] = -100.0f
     // (0x47a5b 0xc2c80000); END/Kp1 0x4f + PGDN/Kp3 0x51 -> +1.0e6
@@ -276,7 +284,11 @@ double resClampPosY(const ResearchGeom& geom,
 // 0xf35/0xf3d values): HI f32 = 10.0, MULT_UP f64 = 1.25, LO f64 = 0.1,
 // MULT_DOWN f64 = 0.8. The scale multiplies BOTH pump legs (0x47cac rot
 // +-3.0, 0x47cf4 scroll +-1.0) — a pump SPEED control, not a position.
-double resPumpScaleStep(double v, bool coarser);
+// tCOSPUMPSCALE-1: the step law and the scale VALUE moved to
+// ui/pumpscale.h (pumpScaleStep / pumpScale()) — the vendor global is armed
+// by THREE windows (reswin 0x479e1/0x47a1c, cosmos 0x275b0/0x275e4, system
+// view 0x1af85/0x1afb5) with identical measured constants, so neither the
+// value nor the step law belongs to the research window alone.
 
 // 320/tan(15deg) = 1194.19 (0x203b8+0x203e4 VERBATIM; the HALF-width-320
 // convention matches the tNGS cosmos camera).

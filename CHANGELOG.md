@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-18
+- The minus/equals pump-speed keys now work on the galaxy map and the system
+  view too, and they set ONE shared speed: pressing '-' in the research tree
+  also slows the map and system-view rotation, exactly as in the original,
+  where all three screens arm the same game-wide speed variable (bounds 0.1
+  to 10.0, x0.8 per '-' and x1.25 per '=' press).
 - The research tree now answers the keyboard like the original: Home/Kp7 and
   PgUp/Kp9 jump the view to the top of the research tree, End/Kp1 and
   PgDn/Kp3 to the bottom, and the minus/equals keys slow down or speed up

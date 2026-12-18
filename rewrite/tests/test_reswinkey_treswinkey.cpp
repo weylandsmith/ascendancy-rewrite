@@ -49,44 +49,51 @@ ResearchGeom fixtureGeom(std::vector<TechNode>& nodes) {
 }  // namespace
 
 TEST(pump_scale_step_law_tRESWINKEY) {
-    // 0x479e1: guard v > 0.1 THEN multiply 0.8; 0x47a1c: guard v < 10.0
-    // THEN multiply 1.25 (guards evaluated BEFORE the multiply, verbatim).
-    CHECK(au::ResCam().pumpScale == 1.0);  // measured default 40/40 saves
-    CHECK(au::resPumpScaleStep(1.0, false) == 0.8);
-    CHECK(au::resPumpScaleStep(1.0, true) == 1.25);
+    // 0x479e1 ('-'): guard v > 0.1 THEN multiply 0.8; 0x47a1c ('='): guard
+    // v < 10.0 THEN multiply 1.25 (guards evaluated BEFORE the multiply,
+    // verbatim). tCOSPUMPSCALE-1: the law lives in ui/pumpscale.h now — the
+    // SAME arms exist on the cosmos (0x275b0/0x275e4) and system-view
+    // (0x1af85/0x1afb5) handlers with IDENTICAL measured constants, on ONE
+    // global (scripts/tCOSPUMPSCALE_f4.py, 40/40 saves).
+    CHECK(au::pumpScale() == 1.0);  // measured default 40/40 saves
+    CHECK(au::pumpScaleStep(1.0, false) == 0.8);
+    CHECK(au::pumpScaleStep(1.0, true) == 1.25);
     // Guard edges: at the bound the multiply SKIPS (jbe/jae taken).
-    CHECK(au::resPumpScaleStep(0.1, false) == 0.1);
-    CHECK(au::resPumpScaleStep(0.05, false) == 0.05);
-    CHECK(au::resPumpScaleStep(10.0, true) == 10.0);
-    CHECK(au::resPumpScaleStep(20.0, true) == 20.0);
+    CHECK(au::pumpScaleStep(0.1, false) == 0.1);
+    CHECK(au::pumpScaleStep(0.05, false) == 0.05);
+    CHECK(au::pumpScaleStep(10.0, true) == 10.0);
+    CHECK(au::pumpScaleStep(20.0, true) == 20.0);
     // Reachable extremes from the 1.0 default (repeated presses). The guard
     // is evaluated BEFORE the multiply (fld;fcomp;jbe/fld;fmul verbatim), so
     // the last press can CROSS the bound: finer floor = 0.8^11 (the press
     // from 0.8^10=0.10737>0.1 fires, the next is skipped); coarser ceiling
     // = 1.25^11 (the press from 1.25^10=9.3132<10 fires).
     double v = 1.0;
-    for (int i = 0; i < 40; ++i) v = au::resPumpScaleStep(v, false);
+    for (int i = 0; i < 40; ++i) v = au::pumpScaleStep(v, false);
     CHECK(v > 0.0858 && v < 0.0860);  // 0.8^11 = 0.08589934592
     v = 1.0;
-    for (int i = 0; i < 40; ++i) v = au::resPumpScaleStep(v, true);
+    for (int i = 0; i < 40; ++i) v = au::pumpScaleStep(v, true);
     CHECK(v > 11.64 && v < 11.65);    // 1.25^11 = 11.640625
 }
 
 TEST(pump_scale_scales_both_legs_tRESWINKEY) {
     // 0x47cac fmul [0x9f108] on the +-3.0 rot delta; 0x47cf4 fmul on the
-    // +-1.0 scroll delta — BOTH legs, not just the scroll.
+    // +-1.0 scroll delta — BOTH legs, not just the scroll. tCOSPUMPSCALE-1:
+    // the scale is the ONE global (vendor ds:0x9f108), not a ResCam member;
+    // PumpScaleScope restores it so sibling tests see the measured default.
+    au::PumpScaleScope scope(2.0);
     au::ResCam c;
-    c.pumpScale = 2.0;
     c.pressRot(false);
     c.pressMove(false);
     c.tick();
     CHECK(c.yawDeg == 6.0);    // 3.0 * 2.0
     CHECK(c.posY == -2.0);     // 1.0 * 2.0 (move pair A = -1)
-    c.pumpScale = 0.5;
+    au::pumpScale() = 0.5;
     c.tick();
     CHECK(c.yawDeg == 7.5);
     CHECK(c.posY == -2.5);
     // Default scale leaves the tRS-SC pace EXACTLY (regression guard).
+    au::pumpScale() = 1.0;
     au::ResCam d;
     d.pressMove(false);
     d.tick();
@@ -134,7 +141,7 @@ TEST(key_arms_wired_tRESWINKEY) {
           "ResCam::kScrollToTop",
           "ResCam::kScrollToBottom",
           "resClampPosY(g, nds, resCam.posY)",
-          "resPumpScaleStep(resCam.pumpScale, coarser)",
+          "pumpScaleStep(pumpScale(), coarser)",
           "SDLK_KP_7", "SDLK_KP_9", "SDLK_KP_1", "SDLK_KP_3"}) {
         const size_t at = src.find(needle);
         CHECK(at != std::string::npos);

@@ -318,21 +318,21 @@ void ResCam::tick() {
     // POSITION Y, not depth — see the struct comment). tRESWINKEY-1: BOTH
     // legs carry the pump scale f32 ds:0x9f108 — 0x47cac `fmul [0x9f108]`
     // on the +-3.0 rot delta and 0x47cf4 on the +-1.0 scroll delta — so the
-    // '-'/'=' key arms (resPumpScaleStep) speed or slow the pump itself.
-    // Measured default 1.0 (40/40 saves), so the shipped pace is unchanged.
-    if (latchRot == 1) yawDeg += kRotStepDeg * pumpScale;
-    else if (latchRot == 2) yawDeg -= kRotStepDeg * pumpScale;
-    if (latchMove == 1) posY -= kScrollStep * pumpScale;
-    else if (latchMove == 2) posY += kScrollStep * pumpScale;
+    // '-'/'=' key arms speed or slow the pump itself. Measured 1.0 (40/40
+    // saves), so the shipped pace is unchanged. tCOSPUMPSCALE-1: the scale
+    // is the ONE process-wide global ui::pumpScale() (vendor ds:0x9f108 is a
+    // single global armed by three windows; docs/re/_wip_tCOSPUMPSCALE.md F1).
+    const double scale = pumpScale();
+    if (latchRot == 1) yawDeg += kRotStepDeg * scale;
+    else if (latchRot == 2) yawDeg -= kRotStepDeg * scale;
+    if (latchMove == 1) posY -= kScrollStep * scale;
+    else if (latchMove == 2) posY += kScrollStep * scale;
 }
 
-double resPumpScaleStep(double v, bool coarser) {
-    // 0x479e1 ('-'): fld v; fcomp qword LO; jbe skip; v *= 0.8  (finer)
-    // 0x47a1c ('='): fld v; fcomp dword HI; jae skip; v *= 1.25 (coarser)
-    // HI/LO/MULT measured 10.0f / 0.1 / 1.25 / 0.8 — see the header.
-    if (coarser) return (v < 10.0) ? v * 1.25 : v;
-    return (v > 0.1) ? v * 0.8 : v;
-}
+// tCOSPUMPSCALE-1: resPumpScaleStep moved to ui/pumpscale.h as
+// pumpScaleStep — one step law for all three vendor arms (0x479e1/0x47a1c,
+// 0x275b0/0x275e4, 0x1af85/0x1afb5) on the one global f32 ds:0x9f108.
+
 
 double resClampPosY(const ResearchGeom& geom,
                     const std::vector<TechNode>& nodes, double posY) {

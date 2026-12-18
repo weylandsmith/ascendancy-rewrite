@@ -1422,13 +1422,41 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     top ? "top" : "bottom", resCam.posY);
                         std::fflush(stdout);
                     } else {
-                        resCam.pumpScale =
-                            resPumpScaleStep(resCam.pumpScale, coarser);
+                        pumpScale() = pumpScaleStep(pumpScale(), coarser);
                         std::printf("ui research key pump scale %.4f\n",
-                                    resCam.pumpScale);
+                                    pumpScale());
                         std::fflush(stdout);
                     }
                 }
+            } else if (ev.type == SDL_KEYDOWN && !abilityOpen &&
+                       (screen == kScreenMap || screen == kScreenSystemView) &&
+                       (ev.key.keysym.sym == SDLK_MINUS ||
+                        ev.key.keysym.sym == SDLK_EQUALS) &&
+                       !(ev.key.keysym.mod & KMOD_ALT)) {
+                // tCOSPUMPSCALE-1 PUMP-SPEED KEYS on the two camera screens
+                // (vendor: BatModeWnd msg-3 tree 0x1afe1 -> '-' 0x0c =
+                // 0x1af85, '=' 0x0d = 0x1afb5; COSMOSWnd msg-3 tree 0x27614 ->
+                // '-' 0x0c = 0x275b0, '=' 0x0d = 0x275e4). Both arms mutate the
+                // SAME global f32 ds:0x9f108 the research window arms
+                // (0x479e1/0x47a1c) mutate, with IDENTICAL measured constants
+                // — HI 10.0 / MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, guards
+                // evaluated BEFORE the multiply (scripts/tCOSPUMPSCALE_f4.py,
+                // 40/40 saves unanimous; docs/re/_wip_tCOSPUMPSCALE.md F1/F2/F3).
+                // So one press of '-' anywhere among the three screens slows
+                // ALL THREE pumps (research rot/scroll, system-view spin/zoom,
+                // cosmos spin). Keypad +/- are NOT bound: AT set-1 Kp- = 0x4e
+                // and Kp+ = 0x55 fall to the handlers' DEFAULT arms in both
+                // trees (measured trees 0x1afe1/0x27614), same as the reswin
+                // decision in tRESWINKEY-1. Window liveness: BatModeWnd is
+                // STATE "1 16" (kScreenSystemView); COSMOSWnd is STATE
+                // "4 1 3 7 13" — the port renders its camera on state 1
+                // (kScreenMap) only, so the other three states are a named
+                // seam rather than a guessed mapping.
+                const bool coarser = ev.key.keysym.sym == SDLK_EQUALS;
+                pumpScale() = pumpScaleStep(pumpScale(), coarser);
+                std::printf("ui pump scale %s %.4f\n",
+                            coarser ? "coarser" : "finer", pumpScale());
+                std::fflush(stdout);
             } else if (ev.type == SDL_KEYDOWN && (ev.key.keysym.mod & KMOD_ALT) &&
                        !abilityOpen) {  // t409 modal: chords inert too
                 // t388 PORT ADDITION (labelled): the title-screen D9 chords'
@@ -7786,7 +7814,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 std::fflush(stdout);
             }
             const int sysSpinDir = ascend::ui::sysHoldSpinDir(sysHold);
-            const double sysZoomF = ascend::ui::sysHoldZoomFactor(sysHold);
+            // tCOSPUMPSCALE-1: the speed argument IS the one global pump
+            // scale f32 ds:0x9f108 (docs/re/_wip_tCOSPUMPSCALE.md F1/F2:
+            // fn 0x1ca00 `fild edx; fmul [0x9f108]` for the spin delta and
+            // fn 0x1ceae `fmul [0x9f108]` inside the zoom factor — the seam
+            // note that called it "game-speed, not modelled" is now closed:
+            // the ONLY writers are the six '-'/'=' key arms + the init, so
+            // it is the player-set pump-speed scale, shared with the
+            // research window and the cosmos map). Measured 1.0 in 40/40
+            // saves, so the shipped pace is unchanged.
+            const double sysPumpScale = ascend::ui::pumpScale();
+            const double sysZoomF =
+                ascend::ui::sysHoldZoomFactor(sysHold, sysPumpScale);
             if ((sysSpinDir != 0 || sysZoomF != 1.0) &&
                 nowMs - lastSysPumpMs >= (Uint32)Camera3d::kFireLoopMs) {
                 // tSYS2-ROTATE PUMP (vendor msg 0x3a handler 0x1b513, the
@@ -7811,7 +7850,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         Camera3d::kFireLoopMs);
                 for (int i = 0; i < n; ++i) {
                     if (sysSpinDir != 0)
+                        // tCOSPUMPSCALE-1: fn 0x1ca00 = fild edx; fmul
+                        // [0x9f108] -> the +-2 deg spin delta carries the
+                        // one global pump scale (0x1ca0b).
                         systemCam.yaw += sysSpinDir * Camera3d::kRotStepDeg *
+                                         sysPumpScale *
                                          (3.14159265358979 / 180.0);
                     if (sysZoomF != 1.0)
                         systemCam.zs = ascend::ui::sysZoomClampZs(

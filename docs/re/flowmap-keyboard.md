@@ -111,17 +111,24 @@ K3 RESEARCH WINDOW 0x88a60/0x47614 (identity: OQ-RSHOVER cites 0x47614..0x47e00
 K4 COSMOSWnd 0x885fc/0x26b34 (identity banked ships.md S29). msg-2+3 arm
   0x27e11 `cmp dx,3 /jbe 0x27614`, switch on ECX=SCANCODE: SC 0x1f (S) ->
   0x27401 DEBUG-GATED ([0x10ba0]) record-table loop over [0x16145]; SC 0x0c
-  (Z)/0x0d (X) -> 0x275b0/0x275e4 scale [0x9f108] ×2.0/×0.5 (same float as
-  K3 — a shared debug/view scale variable); rest ret. Non-debug msg 3 =
-  silent ret 0x2763d.
-K5 BATMODE 0x88498/0x1aef8 (identity ships.md S29). msg 3 falls
-  0x1b889/0x1b895 -> 0x1b070: `cmp byte [ebp+0xb7],4 / jne 0x1b085`; state==4
-  -> return -1; else falls into the rect hit-test 0x1b085..0x1b0a3 comparing
-  EBX/ECX (=CHAR/SCANCODE, 0..0xFFFF) against [ebp+8]/[ebp+0x10]/[ebp+0xc]
-  window-rect coords — for msg 3 the hit test runs with char-as-x,
-  scancode-as-y (a printable char 32..0x100 vs a rect x0>=0: passes whenever
-  char < rect.x1, then runs the mouse body 0x1b0a9+ with garbage coords).
-  A VENDOR QUIRK, not a feature. PORT: do NOT replicate — see F3.
+  ('-')/0x0d ('=') -> 0x275b0/0x275e4 scale [0x9f108] x0.8/x1.25 (guards
+  0.1/10.0; same float as K3 — a shared pump-speed variable; tCOSPUMPSCALE-1
+  MEASURED the multipliers/guards identical to K3's, scripts/
+  tCOSPUMPSCALE_f4.py 40/40 — the old "x2.0/x0.5" was the fixup-garbage read
+  tRESWINKEY F1 documents; and the old "Z/X" label was wrong: sc 0x1f is the
+  S-debug arm, 0x0c/0x0d are MINUS/EQUALS, tRESWINKEY F0's BIOS set-1 law);
+  rest ret. Non-debug msg 3 = silent ret 0x2763d.
+K5 BATMODE 0x88498/0x1aef8 (identity ships.md S29). CORRECTED tCOSPUMPSCALE-1
+  (the old row conflated msg 3 with msg 4): 0x1b889 `cmp dx,3` -> jb 0x1b8c2,
+  jbe 0x1afe1; `cmp dx,4` -> jbe 0x1b070. So msg 3 (KEYDOWN) goes to the KEY
+  TREE 0x1afe1, and the char-as-x/scancode-as-y mouse hit-test at
+  0x1b085..0x1b0a3 is the MSG-4 (mouse move) body — the quirk stands for msg
+  4 only. KEY TREE 0x1afe1 (ECX=scancode, set-1): 0x0c '-' -> 0x1af85 scale
+  [0x9f108] x0.8 while v>0.1; 0x0d '=' -> 0x1afb5 x1.25 while v<10.0
+  (constants MEASURED identical to K3/K4, ds 0x432/0x436/0x43e/0x446,
+  scripts/tCOSPUMPSCALE_f4.py 40/40); 0x1c ENTER / 0x39 SPACE -> 0x1af65:
+  `cmp byte [ebp+0xb7],4 / jne ret; [ebp+0x5036] = -1` (an unnamed state
+  store — D46: TRIGGER known, effect UNNAMED, not ported); rest ret.
 
 ## F2 THE VENDOR KEYBOARD SURFACE, END TO END (one row per player action)
 | action | TRIGGER | dispatcher arm | consumer | effect |

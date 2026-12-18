@@ -1335,10 +1335,15 @@ inline int sysHoldSpinDir(int state) {
 }
 // Zoom step fn 0x1ce68: raw edx = bit3 ? +10 : -10 iff bit2 (0x1b536),
 // clamped [-50,+50] (f32 ds:0x4e0=50.0 / 0x4e4=-50.0), then factor =
-// 1 + edx*0.01 (ds:0x4e8) * speed (ds:0x9f108, init 1.0 at 0x3580f; the
-// game-speed scalar is NOT modelled in the port — named seam). The factor
-// MULTIPLIES wnd+0x4f16 — the CAMERA-TO-PLANE DISTANCE scalar (the same
-// field the tSYS2-LANES dropline plane law reads: plane = 0x4f16*0.125 +
+// 1 + edx*0.01 (ds:0x4e8) * speed (ds:0x9f108, init 1.0 at 0x3580f).
+// tCOSPUMPSCALE-1 CLOSED THE SEAM: the speed scalar is the ONE global pump
+// scale the '-'/'=' keys arm in three windows (BatModeWnd 0x1af85/0x1afb5,
+// cosmos 0x275b0/0x275e4, reswin 0x479e1/0x47a1c), measured 1.0 EXACT in
+// 40/40 saves with guards 0.1/10.0 and multipliers 0.8/1.25 identical in all
+// three pools (scripts/tCOSPUMPSCALE_f4.py; docs/re/_wip_tCOSPUMPSCALE.md).
+// Callers pass ui::pumpScale() (ui/pumpscale.h).
+// The factor MULTIPLIES wnd+0x4f16 — the CAMERA-TO-PLANE DISTANCE scalar (the
+// same field the tSYS2-LANES dropline plane law reads: plane = 0x4f16*0.125 +
 // wnd+0x1d22), clamped to [wnd+0x4f1a .. wnd+0x4e6e] (0x1ced2..0x1cefc;
 // bounds runtime-computed, named seam). BIGGER 0x4f16 = FARTHER = SMALLER
 // on screen, so the port's screen-SCALE zs maps as zs *= 1/factor:

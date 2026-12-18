@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-18 (tCOSPUMPSCALE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -202,6 +203,66 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-RSSCROLL 2026-12-17 (RESEARCH SCROLL RAN AT HALF SPEED — THE
+PUMP TIMER WAS BEING POLLED ON THE PAINT GRID, WHICH QUANTIZES IT UP; THE
+VENDOR'S RATE IS ITS FIRE-LOOP PASS RATE, SO THE FIX IS CATCH-UP DELIVERY).
+USER REPORT Research-3 "Up/down scroll speed is too slow" CONFIRMED AT
+MEASUREMENT. The scroll LAW was already the vendor's (tPF-7/tRS-SC: hold
+latch 0x47b44.., release 0x47d3b, pump msg 0x3a interval-0, step +-1.0 x
+f32[0x9f108]=1.0 into win+0xe3 posY) — the suspected click-gated-stepping
+defect class is REFUTED by code reading (the port already pumps while held).
+MEASURED DEFECT (scripts/t631rss_rate.py, seed 5, Xvfb, clickdn-hold + 10 ms
+sampling of the change-only "ui research center" line): MEDIAN PUMP GAP
+50.5 ms = 19.8 pumps/s against the pinned 34.19 ms law. ROOT CAUSE: the pump
+blocks (research kPumpMs, cosmos/system-view kFireLoopMs) sit INSIDE the
+paint block (tPF6-CPU `if (!paintNow) continue`, 16 ms grid), so the
+`now-last >= 34` threshold is only TESTED once per paint pass (~25 ms on the
+research screen): 2x25 = 50 >= 34 fires every SECOND pass — the pinned
+period quantizes UP to the grid. The vendor has no grid (fire loop 0x56608,
+one caller 0x5481e inside pump fn 0x54650, t631-ADVSPD W4): one pass = one
+tick, the rate IS the period (29.25 +-0.5 passes/s, 34.8/s floor). Same
+quantization hit the cosmos/system-view dials (2 deg/pump t416 F2: 39.6
+deg/s delivered vs the 58.5 deg/s measured law — the tPF7 witness floor
+>=12/s passed while the screen still felt slow, which is why this class
+survived tPF-7). INSTRUMENT LAW (banked, cost an iteration): COUNTING
+change-only log lines over a timed HOLD measures the resClampPosY TRAVEL
+BOUND (15 world units at seed 5 turn 0), NOT the rate —
+t631rsscroll_witness.py's "4.77/s" is travel/range; sample line ARRIVAL
+TIMESTAMPS over an unclamped leg (rotate) instead. TRAP: `gdb -p` on the
+running port KILLS it (40/40 attaches ended in ui quit cause=sdl-window-
+close; scripts/t631rss_prof.sh kept only as the trap evidence — profile via
+/proc stat or timestamped witness lines). FIX (ui.h pumpTicks + 3 call
+sites): catch-up delivery — n = floor(elapsed/period) ticks, CAP 2 (a stall
+drops the backlog and resets the stamp: the vendor loses stalled motion
+rather than fast-forwarding), stamp advanced by n*period so the remainder
+CARRIES and the average rate equals the pinned period at any paint phase.
+LAW CONSTANTS UNTOUCHED (kPumpMs 34, kFireLoopMs 34, kRotStepDeg,
+kScrollStep). POST-FIX MEASURED: median gap 30.4 ms = 32.9 pumps/s, 2 s hold
+average 28/s — inside the vendor band. POST-FIX tPF7 witness re-run PASS
+(63 centre changes/4.76 s = 13.2/s logged-change floor; the old release-freeze
+tolerance-1 leg was RACE-BOUND — the clickup round-trip alone logs 2-5
+changes at the corrected rate — re-anchored in scripts/tPF7_witness.sh to
+count centre lines AFTER the release leg's own "latch 0 0" line: law-bound,
+non-vacuous, measured 1). PINS test_pumpcatchup_t631rsscroll.cpp x3
+(arithmetic contract incl. stall cap + no-stamp-overshoot sweep; rate over a
+virtual 25 ms grid within 5% of 1000/34 AND the broken baseline reproducing
+the measured 19.8; wiring: 3 pumpTicks sites, zero bare `last = nowMs`
+resets, sysview clamp per-tick inside the loop); test_campump_tpf7b count pin
+2->4 (each gate names kFireLoopMs twice now); test_hoverselect_tpf10 pump
+window widened 2000->3200 for the longer comment block. MUTATION 4/4 CAUGHT
+(M1 neuter catch-up 7 fails; M2 cap removed 2; M3 research site reverted 3;
+M4 sysview reading the cosmos stamp — the bug this edit itself introduced
+mid-flight — 3). Suite 1026/0, gate green. EVIDENCE-ROLE: TRIGGER press msg
+52/53 + hold latch; PREDICATE latch dat_764c4 pair != 0 (pump gate 0x47c88);
+RESOLVER fadd into win+0xe3 (0x47cd0..0x47d12); the RATE is the fire-loop
+pass rate measured live, not a constant — the port's timer form of "every
+pass" was the seam. LEDGER: OQ-RSSCROLL CLOSED AT MEASUREMENT + PORTED.
+RESIDUES (row honest): the vendor's absolute rate on 1995 hardware is
+unrecoverable/machine-bound BY CONSTRUCTION (same residue as OQ-ADVSPD); the
+research screen's ~25 ms paint pass (WHY the grid quantized) is a
+rendering-cost residue, named not closed (tPF6-CPU's domain).
 
 LANDED t631-ADVSPD 2026-12-17 (CONTINUOUS ADVANCE RUNS ~8x FASTER — THE
 VENDOR'S TURN PUMP HAS NO PACE CONSTANT; ITS RATE IS THE MAIN-LOOP PASS RATE,

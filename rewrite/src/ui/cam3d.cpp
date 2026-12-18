@@ -4,6 +4,8 @@
 // Pure math; pins in tests/test_cam3d_t399.cpp (t416 blocks included).
 #include "ui/cam3d.h"
 
+#include "ui/pumpscale.h"  // tCOSPUMPSCALE-1: tick() scales the spin/tilt deltas
+
 #include <cmath>
 
 namespace ascend::ui {
@@ -54,8 +56,18 @@ void Camera3d::tick() {
     // applies delta = latchSpin * 2 deg about WORLD Y (bit1 sign mapped to
     // latch sign), the tilt pair delta = latchTilt * 2 deg about WORLD X,
     // the zoom pair scales focal. NO clamp on rotation (vendor has none).
-    if (latchSpin != 0) rotateBasisY(latchSpin * kRotStepDeg);
-    if (latchTilt != 0) rotateBasisX(latchTilt * kRotStepDeg);
+    // tCOSPUMPSCALE-1: the spin/tilt deltas carry the ONE global pump scale
+    // (vendor 0x283f8 `fmul [0x9f108]` on the angle argument of the orient
+    // writer 0x283e4, which serves BOTH axes; docs/re/_wip_tCOSPUMPSCALE.md
+    // F1, measured 1.0 EXACT 40/40 saves — shipped pace unchanged). The
+    // ZOOM leg is deliberately UNSCALED: the vendor scales an ADDITIVE FOV
+    // step (0x28477 [win+0x57a] += +-1*scale, bounds 20.0/60.0 measured)
+    // while this port models zoom as the documented multiplicative focal
+    // step — stacking the scale onto a modelled law would compound two
+    // approximations under one cited claim (named residue, pumpscale.h).
+    const double scale = pumpScale();
+    if (latchSpin != 0) rotateBasisY(latchSpin * kRotStepDeg * scale);
+    if (latchTilt != 0) rotateBasisX(latchTilt * kRotStepDeg * scale);
     if (latchZoom != 0) zoom(latchZoom);
 }
 
