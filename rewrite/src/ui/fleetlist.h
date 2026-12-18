@@ -247,4 +247,55 @@ struct FleetHitResult {
 };
 FleetHitResult fleetHitFor(Pt p, int topY);
 
+// ---- tFLEETROWCLICK ROW-CLICK KIND DISPATCH [MEASURED] --------------------
+// docs/re/_wip_tFLEETROWCLICK.md F1..F6. The vendor's FLEETWND msg-0x1c01
+// handler (fn 0x51cc4, 0x51f3b..0x5207e) resolves the clicked row's SHIP
+// RECORD through the STATSHIPLST row array ([FLEETWND_rec+0xab] ->
+// fn_0x32fa4 -> [rec + idx*8 + 0xc7]) and dispatches on the record's KIND
+// BYTE [item+0x58] (0x52059 `dec al; cmp al,4; ja ret` -> domain 1..5, jump
+// table at static 0x3d100 / runtime 0x211100 in save 41 of
+// work/r1/t299-leg-20261104-195933, MEASURED {P0+0x51fb5 x3, P0+0x51ff6,
+// P0+0x52037}):
+//   kind 1/2/3 -> 0x51fb5 DAT_00043508 := [item+0x59] (the PARENT PLANET
+//                 record) + ring-A code 1 param 17 = SET-STATE 17 (planet)
+//   kind 4     -> 0x51ff6 DAT_00043504 := [item+0x59] (the STAR record)
+//                 + ring-A code 1 param 16 = SET-STATE 16 (system view)
+//   kind 5     -> 0x52037 ring-A CODE 3 with param 0 and NO datum
+// The ring-A consumer is the shadow-copy resolver fn_0x55df4; its code table
+// is RELOCATED (the file bytes at 0x41220 are garbage; the runtime operand at
+// 0x55e86 is a guest-linear disp32 — 0x215220 in that same save, so a blob
+// offset = operand - P0 + B). Resolved from the save by
+// scripts/tFLEETROWCLICK_ring3.py: code 1 -> 0x55e8e SET-STATE(param), code 3
+// -> 0x55ead `mov edx,-1; call 0x57020` = POP-STATE (fn_0x57020 pops the
+// 16-deep history ring at core+0x4736 and SET-STATEs the POPPED id; depth 0
+// returns 0 at 0x5702f WITHOUT touching state). SO KIND 5 OPENS NO SCREEN —
+// it backs out one level. Ring code 2 (0x55ebe) is a DAT_000660c clear, not a
+// screen either.
+// Port mapping of the kind byte onto the port's ship record (the same
+// orbitStar/orderTarget split tSHIP-ORBIT banked): orbiters_ entry = kind-3
+// analog; a fleet_ record with orderTarget < 0 is IN SYSTEM (the HOLD-law
+// state, kind-4 analog — shipLeaveOrbit sets target = from); a fleet_ record
+// with orderTarget >= 0 is IN TRANSIT (kind-5 analog, the fn_0x22243 store).
+enum class FleetRowAction { PlanetView, SystemView, PopScreen };
+FleetRowAction fleetRowKindAction(const ascend::game::ShipInTransit& ship);
+
+// The DATUM the resolver stores alongside the state push: 0x51fb5 stores
+// DAT_00043508 := [item+0x59] (the parent PLANET record) and 0x51ff6 stores
+// DAT_00043504 := [item+0x59] (the STAR record) — the SAME offset +0x59, whose
+// CONTENT is kind-dependent (tGATEOWNER F2: kind-3 datums hold planet names at
+// datum+0x18, kind-4 datums are star records per ships.md S76 W1.3). The port's
+// analogue of [item+0x59]: for an orbiting record the parent is the star whose
+// colonised world it orbits (orbitStar — the port models one colonised world
+// per star, t406), for an in-system record the star it sits in (`target`, which
+// shipLeaveOrbit sets to `from`). Kind 5 stores NO datum (0x52037 posts code 3
+// with ebx=0/ecx=0), so this returns -1 for it.
+inline int fleetRowDatumStar(const ascend::game::ShipInTransit& ship) {
+    switch (fleetRowKindAction(ship)) {
+    case FleetRowAction::PlanetView: return ship.orbitStar;
+    case FleetRowAction::SystemView: return ship.target;
+    case FleetRowAction::PopScreen:  return -1;  // 0x52037: no datum
+    }
+    return -1;
+}
+
 }  // namespace ascend::ui

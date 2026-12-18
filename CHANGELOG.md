@@ -4,6 +4,12 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-18
+- Clicking a ship in the fleet list now opens the view where that ship
+  actually is: a ship in orbit opens its planet, a ship in its home system
+  opens the system view, and a ship out in transit backs the screen out one
+  level instead of doing nothing.
+
 ## 2026-12-17
 - The research screen's up/down scroll and the rotate arrows now move
   about 1.6x faster, at the original's measured pace (~29 steps/s instead

@@ -2002,12 +2002,114 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const auto win = fleetWindow(all, fleetScroll);
                         if (h.row < int(win.size())) {
                             fleetSel = fleetScroll + h.row;
-                            // PORT seam (labelled): the vendor row click
-                            // JUMPS the camera to the ship (help fleetwin,
-                            // t253 live (200,93)); the port has no per-ship
-                            // position (t256c) — select + log, never fake
-                            // the jump.
-                            std::printf("ui fleet select row %d\n", fleetSel);
+                            // tFLEETROWCLICK KIND DISPATCH [MEASURED —
+                            // docs/re/_wip_tFLEETROWCLICK.md F1..F6]: the
+                            // vendor's FLEETWND msg-0x1c01 handler resolves
+                            // the clicked row's SHIP RECORD (fn_0x51cc4
+                            // 0x51f3b -> STATSHIPLST row array via fn_0x32fa4)
+                            // and dispatches on the record's KIND BYTE
+                            // [item+0x58] (0x52059, jump table MEASURED in
+                            // save 41 at runtime 0x211100 = {0x51fb5 x3,
+                            // 0x51ff6, 0x52037}): kind 3 (orbiting) -> planet
+                            // datum + SET-STATE 17, kind 4 (in system) -> star
+                            // datum + SET-STATE 16, kind 5 (in transit) ->
+                            // RING CODE 3 = POP-STATE (fn_0x55ead ->
+                            // fn_0x57020; NOT a screen id). The row click
+                            // OPENS THE VIEW WHERE THE SHIP IS — the earlier
+                            // "camera jump" seam comment was help.txt prose
+                            // read from outside; the mechanism is a screen
+                            // switch. The msg-5 SHIPDESSCREEN leg (0x51f5d)
+                            // is NOT ported: its trigger is unmeasured (F5).
+                            const auto key = all[size_t(h.row)];
+                            const auto* sh = camp.fleetRowAt(key.fleetIndex,
+                                                             key.orbitIndex);
+                            if (!sh) {
+                                fleetSel = -1;  // stale row (fleet changed)
+                            } else {
+                                switch (fleetRowKindAction(*sh)) {
+                                case FleetRowAction::PlanetView: {
+                                    // kind 3 (0x51fb5): DAT_43508 := the
+                                    // PARENT PLANET record, ring code 1
+                                    // param 17. The port models one
+                                    // colonised world per star (t406), so
+                                    // the orbiting record's star IS the
+                                    // planet's star. Datum via
+                                    // fleetRowDatumStar (the [item+0x59]
+                                    // analog, pinned tFLEETROWCLICK P2).
+                                    const int st =
+                                        fleetRowDatumStar(*sh);
+                                    if (st >= 0 &&
+                                        st < int(camp.galaxy().stars.size())) {
+                                        const auto& s = camp.galaxy().stars[size_t(st)];
+                                        planetStar = st;
+                                        planetName = !s.planets.empty()
+                                                         ? s.planets[0].name
+                                                         : s.name;
+                                        projectOpen = false;
+                                        planetCell = -1;  // fresh tile select
+                                        planetPick = -1;
+                                        planetPopup.clear();
+                                        planetPopupOpen = false;
+                                        stack.push(kScreenPlanet);
+                                        screen = kScreenPlanet;
+                                        std::printf(
+                                            "ui fleet row %d orbiting -> "
+                                            "planet view (state 17)\n",
+                                            fleetSel);
+                                    }
+                                    break;
+                                }
+                                case FleetRowAction::SystemView: {
+                                    // kind 4 (0x51ff6): DAT_43504 := the STAR
+                                    // record, ring code 1 param 16. The
+                                    // record's system is its `target` (the
+                                    // leave-orbit law sets target = from,
+                                    // campaign.cpp shipLeaveOrbit) — the
+                                    // [item+0x59] analog, pinned P2.
+                                    const int st =
+                                        fleetRowDatumStar(*sh);
+                                    if (st >= 0 &&
+                                        st < int(camp.galaxy().stars.size())) {
+                                        selected = st;
+                                        stack.push(kScreenSystemView);
+                                        screen = kScreenSystemView;
+                                        sysSelDot = -1;  // fresh entry
+                                        sysSelRow = -1;
+                                        sysHover = SysHover{};
+                                        std::printf(
+                                            "ui fleet row %d in system %s -> "
+                                            "system view (state 16)\n",
+                                            fleetSel,
+                                            camp.galaxy()
+                                                .stars[size_t(st)]
+                                                .name.c_str());
+                                    }
+                                    break;
+                                }
+                                case FleetRowAction::PopScreen:
+                                    // kind 5 (0x52037): ring code 3 = POP one
+                                    // screen level (fn_0x57020), NO datum and
+                                    // no screen id. At the bottom of the stack
+                                    // the vendor's pop is a no-op (0x5702f
+                                    // depth==0 -> return 0), so the port's
+                                    // escape()==false leaves the screen as-is.
+                                    if (stack.escape()) {
+                                        screen = stack.top();
+                                        std::printf(
+                                            "ui fleet row %d in transit -> "
+                                            "pop screen (ring code 3)\n",
+                                            fleetSel);
+                                    } else {
+                                        std::printf(
+                                            "ui fleet row %d in transit -> "
+                                            "pop refused at stack bottom "
+                                            "(no-op, 0x5702f)\n",
+                                            fleetSel);
+                                    }
+                                    break;
+                                }
+                                std::fflush(stdout);
+                            }
                         }
                     }
                     std::fflush(stdout);

@@ -106,4 +106,18 @@ FleetHitResult fleetHitFor(Pt p, int topY) {
     return h;
 }
 
+FleetRowAction fleetRowKindAction(const ascend::game::ShipInTransit& ship) {
+    // The vendor kind byte [item+0x58] mapped onto the port's record split
+    // (law + citations: the fleetlist.h block). kind 3 (orbiting) is the
+    // orbiters_ vector; a fleet_ record is kind 4 (in system) while it holds
+    // no order and kind 5 (in transit) while it marches to an orderTarget —
+    // the same mapping the march loop and shipLeaveOrbit already use
+    // (campaign.cpp: leave-orbit clears orbitStar and sets target = from with
+    // orderTarget left < 0 = HOLD in system; the march sets orderTarget and
+    // the landing pass moves the record back into orbiters_, kind 3).
+    if (ship.orbitStar >= 0) return FleetRowAction::PlanetView;   // kind 3
+    if (ship.orderTarget >= 0) return FleetRowAction::PopScreen;  // kind 5
+    return FleetRowAction::SystemView;                            // kind 4
+}
+
 }  // namespace ascend::ui
