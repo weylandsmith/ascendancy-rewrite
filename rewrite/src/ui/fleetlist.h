@@ -123,14 +123,128 @@ std::string fleetOrbitLocation(const std::string& planetName);
 inline constexpr int kFleetVisibleRows = 4;   // t253 dossier + sphere bands
 inline constexpr int kFleetRowPitch = 106;    // MEASURED 106 +- 1
 inline constexpr int kFleetRowsTop = 52;      // MEASURED (interior 46 + 6)
-// Arrow boxes: x-extent MEASURED (blue-pixel bands x 606..635); y-extents
-// [approx] around the t253-measured glyph centres (620,63)/(620,453).
-inline constexpr Rect kFleetArrowUp{606, 48, 635, 80};
-inline constexpr Rect kFleetArrowDown{606, 438, 635, 470};
-// Scroll column between the boxes: inert (t405 law shape).
-inline constexpr Rect kFleetScrollCol{606, 48, 635, 470};
-// Rows own the table left of the scroll column.
-inline constexpr int kFleetRowsRight = 605;
+// ---- tFLEETLIST-R8 THE GUTTER IS ONE SPLIT STEP COLUMN (no arrow boxes) ---
+// docs/re/_wip_tFLEETLISTR8.md F1/F2. The old "two arrow boxes with an inert
+// trough between them" shape is REFUTED: the art at x 606..635 is the
+// scrollbar painter's decoration (fn_0x32af8 shapes 0x96/0x98 at
+// 0x32b86/0x32bb5), and the PRESS road splits the whole gutter on the trough
+// MIDPOINT, not on glyph boxes:
+//   fn_0x33320 0x33331/0x3333e  edx = [w+0x10] - [w+0xbf];  cmp edx, X;
+//                                jbe 0x333b4            -> gutter is X >= 604
+//     ([w+0xbf] = 28 MEASURED live on STATSHIPLST, ships.md S43; the window
+//      interior right edge [w+0x10] = 632)
+//   0x333c1..0x333d2             mid = [w+0xc] + ([w+0x14]-[w+0xc])/2 = 46+426/2 = 259
+//   0x333da                      cmp mid, Y; jbe 0x333fb -> Y >= 259 steps DOWN
+//                                                          Y <= 258 steps UP
+// Rows therefore own the table up to 603 (agrees with the row band's own right
+// edge [w+0x8dd] = [w+0x10]-1-[w+0xbf] = 603, 0x32cd4/0x32cdf).
+inline constexpr int kFleetGutterX0 = 604;   // 0x3333e: 632 - [w+0xbf](28)
+inline constexpr int kFleetGutterMidY = 259; // 0x332c9: 46 + (472-46)/2
+// Rows own the table left of the gutter (0x32cd4/0x32cdf).
+inline constexpr int kFleetRowsRight = 603;
+// The STATSHIPLST interior rect (windows.txt 7,46..632,472) — the msg-6
+// mouse-LEAVE gate 0x32730..0x3274e and the msg 4/5 in-rect gate.
+inline constexpr int kFleetListX0 = 7, kFleetListX1 = 632;
+inline constexpr int kFleetListY0 = 46, kFleetListY1 = 472;
+// PRESENTATION ONLY (tFLEETLIST-R8): the scrollbar's arrow GLYPH bands drawn
+// by fn_0x32af8 shapes 0x96/0x98 (0x32b86/0x32bb5). They are decoration — the
+// press road never tests them (0x3333e/0x333da split on x>=604 and y>=259).
+inline constexpr Rect kFleetArrowGlyphUp{606, 48, 635, 80};
+inline constexpr Rect kFleetArrowGlyphDown{606, 438, 635, 470};
+
+// ---- tFLEETLIST-R8 GUTTER HOLD-REPEAT STATE MACHINE ----------------------
+// docs/re/_wip_tFLEETLISTR8.md F2/F3/F7/F8. The vendor arms a REPEATING timer
+// at press and tears it down on release:
+//   TRIGGER  fn_0x33320 0x333b4 (gutter arm, gate [w+0xb3]==-1 — MEASURED -1
+//            on the live STATSHIPLST, ships.md S43) -> self-send msg 0x191
+//            (upper half, 0x333de) / 0x192 (lower half, 0x333fb), plus
+//   PREDICATE/ARM fn_0x56374(core,[w+0x41],0x1e) at 0x333f2 (up) and 0x3340f
+//            (down) — BOTH push 0x1e, so the start period is 30 ticks for
+//            EITHER button. The `cmp eax,5 / mov ebx,2` at 0x3342f..0x33434
+//            feeds the OTHER call (fn_0x5669c at 0x3344a, the msg-0x193
+//            input-change subscription: ebx -> [entry+0x4614], tested by pump
+//            fn_0x56798 at 0x56826 against the button-change flags), so the
+//            button picks WHICH RELEASE CANCELS — never the rate. The flow
+//            map's "repeat rate differs by button" reading is REFUTED.
+//   RESOLVER each fire re-reads its own slot (fn_0x5649c at 0x327be) and
+//            stores back max(floor(2p/3)-1, 0): 0x327ca `lea edx,[eax*2]`,
+//            `mov ebx,3`, `idiv ebx`, 0x327dd `lea edx,[eax-1]`, sign clamp
+//            0x327e0/0x327e4, store via fn_0x564d8 at 0x327f5.
+//   PUMP     fn_0x5669c's pump fn_0x56798 re-arms by ADDING THE CURRENT period
+//            (0x56638/0x5663b `add [e+0x12],[e+0xe]`), so the shortening lands
+//            on the NEXT gap: 30, 19, 11, 6, 3, 1, 0, 0... ticks. A period of
+//            0 NEVER stops (0x5666c `cmp tick,[e+0x12]; jb skip` is never
+//            taken), so it fires every pump pass until release.
+//   STOP     msg 0x193 arm 0x32786 clears the subscription (fn_0x56730 at
+//            0x56768) AND the window's timer slots (fn_0x56434, cx=-1 = any
+//            msg, 0x5646c); MOUSE LEAVE (msg 6 arm 0x326d6, 0x32705/0x3270b)
+//            does the same teardown and clears the latch [w+0x8e5].
+// TICK RATE 94.7 +-0.3 ticks/s is banked (docs/re/research.md TICK LAW), so
+// period 30 = ~317 ms. The installer's period gate 0x563a5 zeroes the period
+// only when [core+0x48a6] == -1 or [core+0x48aa] == -1; MEASURED 0/0 in 20/20
+// banked saves (work/r1/playcap/save/41..60.sav, core object at guest linear
+// 0x242000+0x7a35c, mapping validated by the init canary [core+0x4736] = the
+// -1 ring fill written at 0x544d8) — normal play keeps the 30-tick period.
+// PORT SHAPE: one slot (the vendor's per-button subscription would run two
+// timers if BOTH buttons were held; a single press/release pair is 1:1) on the
+// port's own ~16 ms paint cadence. The ramp SHAPE is the cited law; the floor
+// is this loop's rate — named, not hidden. periodTicks == -1 is the DISARMED
+// sentinel, deliberately distinct from the vendor's firing period of 0.
+struct FleetRepeat {
+    bool armed = false;
+    int dir = 0;         // -1 up (msg 0x191), +1 down (msg 0x192)
+    int button = 0;      // 1 left, 2 right — the fn_0x5669c ebx mask
+    int periodTicks = -1;  // -1 = DISARMED (distinct from the firing period 0)
+    unsigned long long dueMs = 0;
+};
+
+// The installed start period: `push 0x1e` at BOTH 0x333f2 (up) and 0x3340f
+// (down) — button-independent (refutes the flow-map R7 rate claim).
+inline constexpr int kFleetRepeatStartTicks = 30;
+
+// The vendor's ramp: max(floor(2p/3)-1, 0) (0x327ca..0x327e4).
+inline int fleetNextRepeatTicks(int p) {
+    const int n = p * 2 / 3 - 1;
+    return n < 0 ? 0 : n;
+}
+
+// ticks -> ms at 94.7 ticks/s (docs/re/research.md TICK LAW): 30 -> 316,
+// 19 -> 200, 11 -> 116, 6 -> 63, 3 -> 31, 1 -> 10, 0 -> 0.
+inline unsigned long long fleetRepeatPeriodMs(int ticks) {
+    return (static_cast<unsigned long long>(ticks) * 10000ULL) / 947ULL;
+}
+
+inline void fleetRepeatArm(FleetRepeat& r, int dir, int button,
+                           unsigned long long nowMs) {
+    r.armed = true;
+    r.dir = dir;
+    r.button = button;
+    r.periodTicks = kFleetRepeatStartTicks;
+    r.dueMs = nowMs + fleetRepeatPeriodMs(r.periodTicks);
+}
+
+// button == 0 means "any" (the mouse-leave teardown 0x326d6).
+inline void fleetRepeatCancel(FleetRepeat& r, int button) {
+    if (r.armed && (button == 0 || button == r.button)) {
+        r.armed = false;
+        r.dir = 0;
+        r.button = 0;
+        r.periodTicks = -1;
+        r.dueMs = 0;
+    }
+}
+
+// True when a step is due; advances the slot the way the pump does — the
+// period is rewritten FIRST, then the due time advances by the NEW period
+// (0x5663b `add [e+0x12],[e+0xe]`). A period of 0 leaves dueMs put, so every
+// pass fires (0x5666c is never taken).
+inline bool fleetRepeatFire(FleetRepeat& r, unsigned long long nowMs) {
+    if (!r.armed) return false;
+    if (nowMs < r.dueMs) return false;
+    r.periodTicks = fleetNextRepeatTicks(r.periodTicks);
+    r.dueMs += fleetRepeatPeriodMs(r.periodTicks);
+    return true;
+}
 
 // ---- t434 SELECTION/INK LAW [verified fn 0x50d12 pushes] -----------------
 // The vendor paints the row NAME (and its ship render, 0x50d28..0x50d86)

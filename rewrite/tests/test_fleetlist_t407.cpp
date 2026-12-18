@@ -247,12 +247,31 @@ TEST(fleetlist_geometry_measured_t407) {
     CHECK(kTop == 52);
     CHECK(au::kFleetRowPitch == 106);
     CHECK(au::kFleetVisibleRows == 4);
-    // The t253-measured glyph centres fall INSIDE the boxes.
+    // tFLEETLIST-R8 RETARGET (docs/re/_wip_tFLEETLISTR8.md F5/F10): the old
+    // pins here froze a GUESSED hit-map (two arrow boxes 606..635 x 48..80 /
+    // 438..470 plus an "inert trough" between them). The vendor's press road
+    // fn_0x33320 has NO arrow boxes: 0x33331/0x3333e splits the STATSHIPLST
+    // interior at x = [w+0x10]-[w+0xbf] = 632-28 = 604 (gutter iff x >= 604),
+    // and 0x333c1..0x333da splits the gutter at the trough midpoint
+    // 46 + (472-46)/2 = 259 -> msg 0x191 up / 0x192 down. The whole column
+    // steps; nothing there is inert. [w+0xbf] = 28 is the LIVE witness
+    // (ships.md S43 run work/r1/t299-leg-20261106-012002).
+    CHECK(au::kFleetGutterX0 == 604);
+    CHECK(au::kFleetGutterMidY == 259);
+    // The t253 glyph centres still page (they sit inside the two halves).
     CHECK(au::fleetHitFor(au::Pt{620, 63}, kTop).kind == H::ArrowUp);
     CHECK(au::fleetHitFor(au::Pt{620, 453}, kTop).kind == H::ArrowDown);
-    // Trough between the boxes: inert (t405 law shape).
-    CHECK(au::fleetHitFor(au::Pt{620, 200}, kTop).kind == H::None);
-    // Right of the column: None.
+    // THE MIDPOINT IS THE SPLIT, NOT THE GLYPH BOXES: just above/below 259.
+    CHECK(au::fleetHitFor(au::Pt{620, 258}, kTop).kind == H::ArrowUp);
+    CHECK(au::fleetHitFor(au::Pt{620, 259}, kTop).kind == H::ArrowDown);
+    // The old "inert trough" is a step target now (the whole column steps).
+    CHECK(au::fleetHitFor(au::Pt{620, 200}, kTop).kind == H::ArrowUp);
+    // The gutter starts at 604, NOT at the glyph edge 606: x=604 and x=605
+    // step, and are NOT rows (the row band ends at [w+0x8dd] = 603).
+    CHECK(au::fleetHitFor(au::Pt{604, 200}, kTop).kind == H::ArrowUp);
+    CHECK(au::fleetHitFor(au::Pt{605, 200}, kTop).kind == H::ArrowUp);
+    CHECK(au::fleetHitFor(au::Pt{603, 200}, kTop).kind == H::Row);
+    // Right of the window rect (X1 = 632, 0x32739 `cmp [w+0x10]`): None.
     CHECK(au::fleetHitFor(au::Pt{636, 200}, kTop).kind == H::None);
     // Rows: row bands from top 52, pitch 106; row 1 probe at 52+106+5.
     const auto r = au::fleetHitFor(au::Pt{300, kTop + au::kFleetRowPitch + 5}, kTop);
@@ -260,10 +279,6 @@ TEST(fleetlist_geometry_measured_t407) {
     CHECK(au::fleetHitFor(au::Pt{300, kTop - 1}, kTop).kind == H::None);
     CHECK(au::fleetHitFor(au::Pt{300, kTop + 4 * au::kFleetRowPitch}, kTop).kind ==
           H::None);
-    // The row/right-column boundary at y 200 (between the arrow boxes, so
-    // the column side is the INERT trough, never a row): 605 row, 606 None.
-    CHECK(au::fleetHitFor(au::Pt{605, 200}, kTop).kind == H::Row);
-    CHECK(au::fleetHitFor(au::Pt{606, 200}, kTop).kind == H::None);
     // Left of the STATSHIPLST interior (x < 7): outside.
     CHECK(au::fleetHitFor(au::Pt{5, kTop + 5}, kTop).kind == H::None);
 }

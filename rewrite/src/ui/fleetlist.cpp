@@ -87,17 +87,26 @@ std::string fleetOrbitLocation(const std::string& planetName) {
 }
 
 FleetHitResult fleetHitFor(Pt p, int topY) {
-    // Precedence (t405 law shape): arrow boxes first, scroll column inert,
-    // rows own the table left of kFleetRowsRight.
-    auto in = [](const Rect& r, Pt q) {
-        return q.x >= r.x0 && q.x <= r.x1 && q.y >= r.y0 && q.y <= r.y1;
-    };
+    // tFLEETLIST-R8 GUTTER LAW (fleetlist.h header block; vendor fn_0x33320
+    // 0x33331..0x333da): the press road splits the STATSHIPLST interior
+    // (rect 7,46..632,472 — windows.txt) on TWO axes only:
+    //   x < [w+0x10]-[w+0xbf] = 604  -> the row table (0x3333e `jbe 0x333b4`
+    //                                   sends x >= 604 to the gutter arm)
+    //   x >= 604                     -> the gutter, split at the trough
+    //                                   MIDPOINT 259: y >= 259 steps DOWN
+    //                                   (0x333da `cmp mid,Y; jbe 0x333fb`),
+    //                                   y <= 258 steps UP.
+    // There are NO arrow hit boxes — the glyphs at x 606..635 are the
+    // scrollbar painter's decoration (fn_0x32af8 0x32b86/0x32bb5). The old
+    // "two boxes + inert trough" shape came from pixel-reading the art.
     FleetHitResult h;
-    if (in(kFleetArrowUp, p)) { h.kind = FleetHit::ArrowUp; return h; }
-    if (in(kFleetArrowDown, p)) { h.kind = FleetHit::ArrowDown; return h; }
-    if (in(kFleetScrollCol, p)) return h;  // trough: inert
-    // STATSHIPLST interior x0 == 7 (windows.txt rect 7,46-632,472).
-    if (p.x < 7 || p.x > kFleetRowsRight) return h;
+    if (p.x < 7 || p.x > 632) return h;   // outside the window rect
+    if (p.y < 46 || p.y > 472) return h;  // (0x32730..0x3274e inclusive gate)
+    if (p.x >= kFleetGutterX0) {
+        h.kind = p.y < kFleetGutterMidY ? FleetHit::ArrowUp
+                                        : FleetHit::ArrowDown;
+        return h;
+    }
     if (p.y < topY) return h;
     const int row = (p.y - topY) / kFleetRowPitch;
     if (row >= kFleetVisibleRows) return h;

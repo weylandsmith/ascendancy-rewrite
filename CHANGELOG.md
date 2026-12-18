@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-18
+- Holding a fleet-list scroll arrow now scrolls repeatedly and speeds up the
+  longer you hold (the original's 30→19→11→6→3→1-tick ramp), stopping when
+  you let go or drag off the list; the whole scrollbar strip responds to
+  clicks on either half, not just the arrow glyphs.
 - Clicking a ship in the fleet list now opens the view where that ship
   actually is: a ship in orbit opens its planet, a ship in its home system
   opens the system view, and a ship out in transit backs the screen out one

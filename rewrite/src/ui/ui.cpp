@@ -339,6 +339,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // a persistent selection. fleetHover mirrors [w+0x8cf]; fleetSel stays
     // the port's map-click ship-order selection (no vendor analogue).
     int fleetHover = -1;
+    // tFLEETLIST-R8 GUTTER HOLD-REPEAT (docs/re/_wip_tFLEETLISTR8.md F2/F3/
+    // F7): the vendor arms a repeating timer at press (fn_0x56374, period 30
+    // ticks, 0x333f2) and EVERY step shortens the next gap to
+    // max(floor(2p/3)-1,0) (the step arm rewrites its own slot at
+    // 0x327ca..0x327f5, the pump re-arms by adding the CURRENT period at
+    // 0x5663b). It stops when the arming button's state CHANGES (the msg-0x193
+    // subscription mask is per-button, fn_0x5669c ebx -> [entry+0x4614],
+    // tested at 0x56826; the 0x193 arm 0x32786 tears both down) or the mouse
+    // LEAVES the window (msg 6 arm 0x326d6/0x3270b clears [w+0x8e5] and calls
+    // the same two teardowns).
+    ascend::ui::FleetRepeat fleetRepeat;
     // t408 RESEARCH VIEW (state 20) session state: the tree-field pan
     // offsets (px). The four pan buttons are windows.txt children OUTSIDE
     // the RESWIN rect (msg 50..53); rotate pair pans X, move pair pans Y
@@ -1388,6 +1399,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     std::fflush(stdout);
                 }
             } else if (ev.type == SDL_MOUSEMOTION) {
+                // tFLEETLIST-R8 F3: the vendor's MOUSE-LEAVE arm (msg 6 ->
+                // fn_0x326d6) tears down BOTH the repeat timer and the
+                // release subscription (0x32705/0x3270b fn_0x56730 +
+                // fn_0x56434 with ebx=-1) and clears the latch [w+0x8e5] —
+                // dragging out of the STATSHIPLST rect 7,46..632,472 stops
+                // the repeat even while the button is still held. Done here
+                // (not as a competing branch) so the hover clear below still
+                // runs on the same event.
+                if (fleetRepeat.armed &&
+                    (ev.motion.x < kFleetListX0 ||
+                     ev.motion.x > kFleetListX1 ||
+                     ev.motion.y < kFleetListY0 ||
+                     ev.motion.y > kFleetListY1))
+                    fleetRepeatCancel(fleetRepeat, 0);  // 0 = any button
                 // tPF-2b PLANLIST HOVER (refcap build-list: the row under
                 // the cursor carries the teal band). Motion ONLY touches
                 // the hover index — nothing else repaints differently, so
@@ -1525,6 +1550,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 } else if (sysHover.kind != SysHoverKind::None) {
                     sysHover = SysHover{};
                 }
+            } else if (ev.type == SDL_MOUSEBUTTONUP &&
+                       ev.button.button == SDL_BUTTON_LEFT &&
+                       fleetRepeat.armed) {
+                // tFLEETLIST-R8 F3: the vendor's repeat dies on the ARMING
+                // BUTTON'S CHANGE, not on the pointer position — the press
+                // subscribed to its own button's change flag (fn_0x5669c
+                // ebx=1 -> [entry+0x4614] bit1 = LEFT changed, pump
+                // fn_0x56798 0x56822/0x56826) and the delivered msg 0x193 arm
+                // 0x32786 tears down the subscription (fn_0x56730) AND the
+                // repeating timer (fn_0x56434 cx=-1 any-msg). Fires wherever
+                // the pointer drifted.
+                fleetRepeatCancel(fleetRepeat, 1);
+            } else if (ev.type == SDL_MOUSEBUTTONUP &&
+                       ev.button.button == SDL_BUTTON_RIGHT &&
+                       fleetRepeat.armed) {
+                fleetRepeatCancel(fleetRepeat, 2);  // mask bit2 (0x33434)
             } else if (ev.type == SDL_MOUSEBUTTONUP &&
                        ev.button.button == SDL_BUTTON_LEFT && sysHoldBtn) {
                 // tSYS2-ROTATE RELEASE LEG (vendor msg-0x3b handler 0x1b578:
@@ -2014,10 +2055,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // MapClick law (t404): the list interior is not a sound.
                     const auto h = fleetHitFor(p, kFleetRowsTop);
                     if (h.kind == FleetHit::ArrowUp) {
+                        // tFLEETLIST-R8 (0x333b4 gutter arm): the press steps
+                        // ONE row now (the 0x333ef self-send of msg 0x191) and
+                        // THEN arms the accelerating repeat (fn_0x56374,
+                        // period 30 ticks at 0x333f2). The vendor clamps the
+                        // step after the period rewrite (0x327ca..0x327f5
+                        // precede the 0x327fa `test eax,eax; je`), so the
+                        // timer keeps accelerating at a list end; the port
+                        // clamps the same way.
                         fleetScroll = std::max(0, fleetScroll - 1);
+                        fleetRepeatArm(fleetRepeat, -1, 1, SDL_GetTicks());
                         std::printf("ui fleet scroll up %d\n", fleetScroll);
                     } else if (h.kind == FleetHit::ArrowDown) {
                         ++fleetScroll;  // fleetWindow clamps
+                        fleetRepeatArm(fleetRepeat, +1, 1, SDL_GetTicks());
                         std::printf("ui fleet scroll down %d\n", fleetScroll);
                     } else {
                         const auto all = fleetRows(camp, ag::kPlayer);
@@ -3293,12 +3344,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                   fleetRows(camp, ag::kPlayer).size());
                 switch (fleetRightPressAction(h, hoverRow >= 0)) {
                 case FleetRightPress::PageUp:
+                    // tFLEETLIST-R8 F1/F8: the vendor's gutter arm 0x333b4 is
+                    // MSG-FAMILY INDEPENDENT — msg 5 steps the same 0x191 and
+                    // arms the SAME 30-tick period (0x333f2 `push 0x1e` runs
+                    // before the 0x3342f button test, which only picks the
+                    // msg-0x193 RELEASE-subscription mask: left press arms
+                    // mask 1, right press mask 2 — fn_0x5669c ebx ->
+                    // [entry+0x4614], tested against the input-change flags
+                    // by pump fn_0x56798 0x56826). So the RIGHT press arms the
+                    // repeat too, and only a RIGHT release cancels it.
                     fleetScroll = std::max(0, fleetScroll - 1);
+                    fleetRepeatArm(fleetRepeat, -1, 2, SDL_GetTicks());
                     std::printf("ui fleet right-press pager up %d\n",
                                 fleetScroll);
                     break;
                 case FleetRightPress::PageDown:
                     ++fleetScroll;  // fleetWindow clamps
+                    fleetRepeatArm(fleetRepeat, +1, 2, SDL_GetTicks());
                     std::printf("ui fleet right-press pager down %d\n",
                                 fleetScroll);
                     break;
@@ -3367,6 +3429,32 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // one slot (~16 ms) for the cap/victory checks and the autoplay/cont
         // pumps, all of which are SDL_GetTicks-gated anyway.
         const bool paintNow = SDL_GetTicks() >= nextPaint;
+        // tFLEETLIST-R8 GUTTER HOLD-REPEAT PUMP (docs/re/_wip_tFLEETLISTR8.md
+        // F7). Vendor: the press installs a repeating timer (fn_0x56374,
+        // period 30 ticks) and the FRAME PUMP fn_0x56608 (called from
+        // 0x5481e when [core+0x460e] != 0) fires it when [0xa2044] >=
+        // [slot+0x12] (0x56666) and re-arms by ADDING THE CURRENT period
+        // (0x5663b) — which the step arm has just shortened to
+        // max(floor(2p/3)-1,0) (0x327ca..0x327f5). So the gap ramps
+        // 317,201,116,63,32,11 ms then every pass (94.7 ticks/s banked,
+        // docs/re/research.md TICK LAW) while the button is held. Ported on
+        // the port's own pass cadence (~16 ms paint grid vs the vendor's
+        // ~34 ms main-loop pass: the ramp SHAPE is the cited law, the floor
+        // is this loop's rate — named, not hidden).
+        if (fleetRepeat.armed && screen != kScreenFleet)
+            fleetRepeatCancel(fleetRepeat, 0);  // the window is gone: msg 6
+        if (fleetRepeat.armed && screen == kScreenFleet &&
+            fleetRepeatFire(fleetRepeat, SDL_GetTicks())) {
+            const int prevPeriod = fleetRepeat.periodTicks;
+            if (fleetRepeat.dir < 0)
+                fleetScroll = std::max(0, fleetScroll - 1);
+            else
+                ++fleetScroll;  // fleetWindow clamps at count-visible
+            if (fleetRepeat.periodTicks != prevPeriod)
+                std::printf("ui fleet repeat %d period %d ticks\n",
+                            fleetScroll, fleetRepeat.periodTicks);
+            std::fflush(stdout);
+        }
         if (!paintNow) continue;
         nextPaint = SDL_GetTicks() + 16;
         if (autoplay && SDL_GetTicks() >= nextAuto) {
@@ -5517,16 +5605,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                  ((kFleetWnd.x1 - kFleetWnd.x0 + 1 - w) / 2),
                              kFleetWnd.y0 + 6, htxt, true, kText);
                 }
-                // Arrow boxes (honest vector triangles, same shape as the
-                // status pair; boxes MEASURED fleetlist.h).
-                for (const auto& ar : {kFleetArrowUp, kFleetArrowDown}) {
+                // tFLEETLIST-R8: the arrow GLYPHS are decoration drawn by the
+                // scrollbar painter (fn_0x32af8 shapes 0x96/0x98 at
+                // 0x32b86/0x32bb5, blue-pixel bands x 606..635); the PRESS hit
+                // map is NOT the glyphs — it is the whole gutter x >= 604 split
+                // at the trough midpoint y 259 (fleetlist.h gutter law).
+                for (const auto& ar : {kFleetArrowGlyphUp, kFleetArrowGlyphDown}) {
                     SDL_Rect rr{ar.x0, ar.y0, ar.x1 - ar.x0 + 1,
                                 ar.y1 - ar.y0 + 1};
                     SDL_SetRenderDrawColor(ren, 12, 32, 48, 255);
                     SDL_RenderFillRect(ren, &rr);
                     SDL_SetRenderDrawColor(ren, 200, 200, 200, 255);
                     const int cx = (ar.x0 + ar.x1) / 2, cy = (ar.y0 + ar.y1) / 2;
-                    const bool up = (&ar == &kFleetArrowUp);
+                    const bool up = (&ar == &kFleetArrowGlyphUp);
                     SDL_RenderDrawLine(ren, cx - 6, cy + (up ? 3 : -3),
                                        cx + 6, cy + (up ? 3 : -3));
                     SDL_RenderDrawLine(ren, cx, cy + (up ? -4 : 4),
