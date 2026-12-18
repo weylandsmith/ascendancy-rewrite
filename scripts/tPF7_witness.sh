@@ -44,6 +44,20 @@ shot held            # mid-state check: app alive with tree rotated
 sleep 2
 B2=$(cnt)
 T_MS=$(( ($(date +%s%N) - T0) / 1000000 ))
+# t631-RSSCROLL FIXTURE FIX: the raw B2-B1 window includes the race between
+# the B1 count and the clickup actually landing (xsend exec + SDL delivery,
+# ~100-200 ms) — at the t631-RSSCROLL corrected pump rate (~33/s, was ~20)
+# that race alone can log 2-5 centre changes, so the old tolerance of 1 was
+# race-bound, not law-bound. The law-bound measure counts the centre lines
+# that appear in the log AFTER the release leg's own "ui research latch 0 0"
+# line (the release printf in ui.cpp): strictly-after lines are post-release
+# motion whatever the fixture's race. Anchored on the FIRST latch-zero (the
+# release leg's; the (b) leg's own latch-zero comes later and must not move
+# the anchor), and evaluated at verdict time so the +2 s window is in the
+# file. A missing anchor yields -1 -> every centre line counts -> FAIL, so
+# the measure can never pass vacuously.
+FIRST_LATCH0=$(awk '/^ui research latch 0 0$/{print NR; exit}' "$OUT/app.log")
+B2R=$(awk -v n="${FIRST_LATCH0:--1}" 'NR>n && /^ui research center /{c++} END{print c+0}' "$OUT/app.log")
 
 # --- (b) NO-STICK LEG ------------------------------------------------------
 X 547 457            # plain click (press+release) on the same control.
@@ -68,9 +82,9 @@ grep -E "ui research latch" "$OUT/app.log" | head -8
 [ $((B1 - B0)) -ge 10 ] \
   && echo "PASS (c) cadence: $((B1-B0)) centre changes in ${T_MS} ms (old 1000ms pump <= 2)" \
   || { echo "FAIL (c) cadence: only $((B1-B0)) changes"; pass=0; }
-[ $((B2 - B1)) -le 1 ] \
-  && echo "PASS (a) release freezes: $((B2-B1)) changes after clickup (tolerance 1: in-flight poll)" \
-  || { echo "FAIL (a) still moving after release: $((B2-B1)) changes"; pass=0; }
+[ "$B2R" -le 1 ] \
+  && echo "PASS (a) release freezes: $B2R centre changes after the release line (tolerance 1: in-flight flush)" \
+  || { echo "FAIL (a) still moving after release: $B2R changes after latch 0 0"; pass=0; }
 [ $((C1 - C0)) -le 1 ] \
   && echo "PASS (b) no sticky latch after a plain click" \
   || { echo "FAIL (b) camera kept moving after click: $((C1-C0)) changes"; pass=0; }

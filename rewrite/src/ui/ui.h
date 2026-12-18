@@ -121,6 +121,35 @@ bool contAdvanceHalts(const ascend::game::CampaignEvent& ev);
 // a turn that costs more than the period simply runs slower, for free.
 inline constexpr int kContAdvanceTickMs = 32;
 
+// t631-RSSCROLL (user notes Research-3 "up/down scroll too slow"): the
+// pump-period CATCH-UP helper. MEASURED defect (docs/re/_wip_t631RSSCROLL.md
+// W4): the pump blocks live inside the paint block (ui.cpp `if (!paintNow)
+// continue` at the tPF6-CPU gate), so a `now-last >= 34` threshold is only
+// TESTED on paint passes — at the research screen's ~25 ms pass period it
+// fires on every SECOND pass (2*25=50 >= 34), delivering 19.8 pumps/s against
+// the pinned 34.19 ms law (tPF7 P6: 1000/29.25 from the measured 58.5 deg/s
+// cosmos azimuth / 2 deg step). The vendor has no such grid: fire loop
+// 0x56608 runs once per main-loop pass and the interval-0 msg fires EVERY
+// pass (t631-ADVSPD W4), so its rate IS the pinned period.
+// CONTRACT (call only when now-*last >= period): advances *last by n*period
+// (REMAINDER CARRIED, so the average rate equals the period whatever the
+// paint-grid phase) and returns the tick count n = floor(elapsed/period),
+// CAPPED AT 2. Carry can never overshoot `now` (n = floor(elapsed/period)
+// => *last + n*period <= now), so the unsigned stamp never wraps. CAP: the
+// vendor never catches up after a stall (its pass rate IS the rate — a
+// stalled vendor simply loses that motion), so elapsed beyond 2 periods is
+// a STALL (window drag, debugger): run 2 ticks and reset the stamp to now,
+// dropping the backlog instead of fast-forwarding for seconds.
+inline int pumpTicks(unsigned int now, unsigned int* last, int period) {
+    if (period <= 0) return 0;
+    const unsigned int elapsed = now - *last;
+    int n = int(elapsed / unsigned(period));
+    if (n < 1) n = 1;  // the gate already proved n >= 1
+    if (n > 2) { *last = now; return 2; }
+    *last += unsigned(n) * unsigned(period);
+    return n;
+}
+
 // Plays an FLC video 1:1 into a 640x480 window (docs/re/flc.md): palette +
 // indices converted on the CPU to ARGB, uploaded per frame via a streaming
 // texture, paced by the file's per-frame delay / header speed. Any key or

@@ -1053,3 +1053,27 @@ scripts/t442_disasm.py; stack-slot normaliser scripts/tRES22_stacknorm.py).
     can never fire — replaced by the clamp-removal mutant). Suite 822/0
     (817 baseline + 5; tPF8's wiring pin reseated from the refuted `.visible`
     grep to the measured legal&&legal gate).
+
+## 22. t631-RSSCROLL (2026-12-17) — THE PUMP'S RATE IS THE FIRE-LOOP PASS
+## RATE; A TIMER POLLED ON THE PAINT GRID QUANTIZES UP (D-notes Research-3)
+The scroll LAW was already the vendor's (S10/S17: press latch 0x47b44..,
+release 0x47d3b, pump msg 0x3a interval-0, step +-1.0*[0x9f108] into
+win+0xe3). What was wrong was DELIVERY: MEASURED 19.8 pumps/s against the
+pinned 34.19 ms law. Cause: the port's pump blocks sit inside the paint
+block (ui.cpp tPF6-CPU `if (!paintNow) continue`, 16 ms grid), so a
+`now-last >= 34` threshold is only TESTED once per paint pass (~25 ms on the
+research screen) and a single tick per gate fires every SECOND pass —
+2x25 = 50 >= 34 — quantizing the pinned period up to ~50 ms. The vendor has
+no paint grid (fire loop 0x56608, one caller 0x5481e — t631-ADVSPD W4): one
+pass = one tick, rate IS the period. The same quantization hit the
+cosmos/system-view dials (2 deg/pump t416 F2 -> 39.6 deg/s delivered vs the
+58.5 deg/s measured law). FIX (ui.h pumpTicks): catch-up delivery —
+n = floor(elapsed/period) ticks, cap 2 (a stall drops the backlog; the
+vendor loses stalled motion rather than fast-forwarding), stamp advanced by
+n*period so the remainder carries. Constants untouched. POST-FIX 30.4 ms
+median gap = 32.9 pumps/s (band 29.25 +-0.5). INSTRUMENT LAW (banked, cost
+an iteration): counting change-only log lines over a timed HOLD measures the
+resClampPosY travel bound (15 world units at seed 5 turn 0), NOT the rate —
+sample line ARRIVAL TIMESTAMPS over an unclamped leg (rotate) instead.
+Pins test_pumpcatchup_t631rsscroll.cpp x3, mutation 4/4 (incl. the
+sysview-reads-cosmos-stamp mutant this edit introduced mid-flight).

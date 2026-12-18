@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-17T20:30
+updated: 2026-12-17T21:10
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,37 +236,29 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT t631-RSSCROLL RESEARCH LIST SCROLL TOO SLOW (user notes Research-3,
-    scratchpad/t631-build-notes.txt line 17: "Up/down scroll speed is too
-    slow."). ORDERING: user-reported defects outrank offline census work,
-    and this is the highest UNBLOCKED user row left after t631-ADVSPD
-    landed today (LANDED block below; OQ-ADVSPD closed at measurement).
-    All other open user rows are BLOCKED-ON-USER or BLOCKED-ON-CAPTURE
-    (queue below).
-    WHAT: the research screen's up/down list scroll moves slower than the
-    original's. DERIVE, don't fit: (1) read the port side first — the
-    research list scroll state and step live in rewrite/src/ui/ui.cpp
-    (grep "research" + "scroll"; the fleet/status list scrolls at
-    ui.cpp:1897/1996 use one step per click and are the in-repo precedent;
-    the planet project-list scroll ui.cpp:2294/2309 is the other);
-    (2) the vendor side: research window records in extracted/ascend00/
-    windows.txt (scrollbar BUTTONST controls with SENDMESSAGE ids — the
-    repeat behavior is the Windows button auto-repeat feeding the same
-    frame pump measured TODAY in t631-ADVSPD: the vendor has NO per-list
-    scroll timer, so a held arrow button scrolls at the button-repeat
-    rate x one step, and the port's click-gated one-step-per-press is the
-    likely defect class — VERIFY, do not assume); (3) witness:
-    scripts/t631advspd_witness.py (written today) is the template for
-    sampling the port's own printf scroll lines under Xvfb; a vendor
-    side-by-side needs the VNC capture rig (scripts/r1_playcap_vnc.sh) —
-    only run it if a live vendor number is truly required and no banked
-    evidence suffices.
-    EVIDENCE-ROLE: TRIGGER = scrollbar/button press + auto-repeat edge;
-    PREDICATE = list bounds; RESOLVER = scroll offset store. If the
-    repeat rate is OS-side (Windows SPI) and not in the payload, the
-    honest outcome is: pin the per-repeat step from disasm + name the
-    repeat rate a user-ruling candidate — NOT a fitted number (same
-    discipline as t631-ADVSPD today, docs/re/_wip_t631ADVSPD.md W3/W4).
+NEXT tGATEOWNER RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058
+    (was NEXT 2026-12-14; it was deferred behind the t631 user batch, which
+    is now CLOSED on every unblocked row — t631-RSSCROLL landed today and
+    the remaining t631 rows are BLOCKED-ON-CAPTURE (t631-SHIPLISTALIGN
+    geo.L: needs one live capture with the planet build list open) or
+    BLOCKED-ON-USER, so the deferred offline row is the highest live task).
+    WHAT: tFIXUPAUDIT proved the t315 gate-chain derivation BROKEN — FLEETWND
+    rec+0xab is registry slot 96 STATSHIPLST, NOT a FLEETWND instance — while
+    the gate byte reads 0 in 120/120 saves under BOTH addressings, so nobody
+    knows which object owns 0x600058 or what writes it.
+    HOW: fn 0x51cc4 0x1c01 path, fn 0x32fa4 [win+0xc7+idx*8], gate read
+    0x52059 rec[+0x58]; re-census at member = guest + 0x88 using
+    scripts/tFIXUPAUDIT_registry.py addressing (r316_registry_dump/probe and
+    r339_rec_census are DEPRECATED — do not re-run them). Full prior text:
+    `git show HEAD~1:docs/STATE.md` NEXT block of 2026-12-14.
+    EVIDENCE-ROLE: the gate read 0x52059 is a PREDICATE; do not port any
+    behaviour from it until the OWNER (the object whose field it is) and its
+    writer (the TRIGGER) are both named. A gate byte with an unknown owner is
+    a BLOCKED row, not a licence to guess semantics.
+    SIZE: ~30 probes (registry census + one disasm read). If the owner still
+    cannot be named from the banked saves, write the honest negative into
+    docs/BLOCKED.md and keep the row open — do NOT spend a capture on it
+    (save scans for this byte are already refuted at 120/120 both ways).
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -308,8 +300,6 @@ NEXT t631-RSSCROLL RESEARCH LIST SCROLL TOO SLOW (user notes Research-3,
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
-(t631-RSSCROLL) RESEARCH LIST SCROLL too slow (notes Research-3) — IS THE
-    NEXT ACTION above; row kept here only as the batch index entry.
 (tGATEOWNER) (was NEXT 2026-12-14; DEFERRED behind the t631 user batch, not
     superseded) RE-DERIVE THE OWNER OF THE FLEETWND GATE BYTE 0x600058:
     tFIXUPAUDIT proved the t315 gate-chain derivation broken (FLEETWND rec+0xab
@@ -492,6 +482,70 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED t631-RSSCROLL 2026-12-17 (RESEARCH SCROLL RAN AT HALF SPEED — THE
+PUMP TIMER WAS BEING POLLED ON THE PAINT GRID, WHICH QUANTIZES IT UP; THE
+VENDOR'S RATE IS ITS FIRE-LOOP PASS RATE, SO THE FIX IS CATCH-UP DELIVERY).
+USER REPORT Research-3 "Up/down scroll speed is too slow" CONFIRMED AT
+MEASUREMENT. The scroll LAW was already the vendor's (tPF-7/tRS-SC: hold
+latch 0x47b44.., release 0x47d3b, pump msg 0x3a interval-0, step +-1.0 x
+f32[0x9f108]=1.0 into win+0xe3 posY) — the suspected click-gated-stepping
+defect class is REFUTED by code reading (the port already pumps while held).
+MEASURED DEFECT (scripts/t631rss_rate.py, seed 5, Xvfb, clickdn-hold + 10 ms
+sampling of the change-only "ui research center" line): MEDIAN PUMP GAP
+50.5 ms = 19.8 pumps/s against the pinned 34.19 ms law. ROOT CAUSE: the pump
+blocks (research kPumpMs, cosmos/system-view kFireLoopMs) sit INSIDE the
+paint block (tPF6-CPU `if (!paintNow) continue`, 16 ms grid), so the
+`now-last >= 34` threshold is only TESTED once per paint pass (~25 ms on the
+research screen): 2x25 = 50 >= 34 fires every SECOND pass — the pinned
+period quantizes UP to the grid. The vendor has no grid (fire loop 0x56608,
+one caller 0x5481e inside pump fn 0x54650, t631-ADVSPD W4): one pass = one
+tick, the rate IS the period (29.25 +-0.5 passes/s, 34.8/s floor). Same
+quantization hit the cosmos/system-view dials (2 deg/pump t416 F2: 39.6
+deg/s delivered vs the 58.5 deg/s measured law — the tPF7 witness floor
+>=12/s passed while the screen still felt slow, which is why this class
+survived tPF-7). INSTRUMENT LAW (banked, cost an iteration): COUNTING
+change-only log lines over a timed HOLD measures the resClampPosY TRAVEL
+BOUND (15 world units at seed 5 turn 0), NOT the rate —
+t631rsscroll_witness.py's "4.77/s" is travel/range; sample line ARRIVAL
+TIMESTAMPS over an unclamped leg (rotate) instead. TRAP: `gdb -p` on the
+running port KILLS it (40/40 attaches ended in ui quit cause=sdl-window-
+close; scripts/t631rss_prof.sh kept only as the trap evidence — profile via
+/proc stat or timestamped witness lines). FIX (ui.h pumpTicks + 3 call
+sites): catch-up delivery — n = floor(elapsed/period) ticks, CAP 2 (a stall
+drops the backlog and resets the stamp: the vendor loses stalled motion
+rather than fast-forwarding), stamp advanced by n*period so the remainder
+CARRIES and the average rate equals the pinned period at any paint phase.
+LAW CONSTANTS UNTOUCHED (kPumpMs 34, kFireLoopMs 34, kRotStepDeg,
+kScrollStep). POST-FIX MEASURED: median gap 30.4 ms = 32.9 pumps/s, 2 s hold
+average 28/s — inside the vendor band. POST-FIX tPF7 witness re-run PASS
+(63 centre changes/4.76 s = 13.2/s logged-change floor; the old release-freeze
+tolerance-1 leg was RACE-BOUND — the clickup round-trip alone logs 2-5
+changes at the corrected rate — re-anchored in scripts/tPF7_witness.sh to
+count centre lines AFTER the release leg's own "latch 0 0" line: law-bound,
+non-vacuous, measured 1). PINS test_pumpcatchup_t631rsscroll.cpp x3
+(arithmetic contract incl. stall cap + no-stamp-overshoot sweep; rate over a
+virtual 25 ms grid within 5% of 1000/34 AND the broken baseline reproducing
+the measured 19.8; wiring: 3 pumpTicks sites, zero bare `last = nowMs`
+resets, sysview clamp per-tick inside the loop); test_campump_tpf7b count pin
+2->4 (each gate names kFireLoopMs twice now); test_hoverselect_tpf10 pump
+window widened 2000->3200 for the longer comment block. MUTATION 4/4 CAUGHT
+(M1 neuter catch-up 7 fails; M2 cap removed 2; M3 research site reverted 3;
+M4 sysview reading the cosmos stamp — the bug this edit itself introduced
+mid-flight — 3). Suite 1026/0, gate green. EVIDENCE-ROLE: TRIGGER press msg
+52/53 + hold latch; PREDICATE latch dat_764c4 pair != 0 (pump gate 0x47c88);
+RESOLVER fadd into win+0xe3 (0x47cd0..0x47d12); the RATE is the fire-loop
+pass rate measured live, not a constant — the port's timer form of "every
+pass" was the seam. LEDGER: OQ-RSSCROLL CLOSED AT MEASUREMENT + PORTED.
+RESIDUES (row honest): the vendor's absolute rate on 1995 hardware is
+unrecoverable/machine-bound BY CONSTRUCTION (same residue as OQ-ADVSPD); the
+research screen's ~25 ms paint pass (WHY the grid quantized) is a
+rendering-cost residue, named not closed (tPF6-CPU's domain).
 
 LANDED t631-ADVSPD 2026-12-17 (CONTINUOUS ADVANCE RUNS ~8x FASTER — THE
 VENDOR'S TURN PUMP HAS NO PACE CONSTANT; ITS RATE IS THE MAIN-LOOP PASS RATE,
@@ -896,46 +950,3 @@ PIL census silently no-oped under system python3 — now uses the RE venv.
 NOT PORTED (D46): 0x1d37e window-init re-derive of the zoom scalar from a
 vector length — TRIGGER: UNKNOWN, blocked; the clamp [726.295, 7300.08]
 (t631-SYSARTFLICKER) stays as the measured band.
-
-LANDED t631-SYSARTFLICKER 2026-12-16 (SYSTEM-VIEW PLANET ART THAT "STOPS
-DRAWING" IS THE CAMERA LEAVING THE CLIP RECT — REPRODUCED ON THE PORT, THE
-VENDOR'S ZOOM BAND PORTED, THE RESIDUAL NAMED FOR t631-SYSZOOM. Ledger row
-OQ-SYSARTFLICKER opened, kept OPEN; docs/re/_wip_tSYSARTFLICKER.md F1-F6).
-USER SYMPTOM REPRODUCED (scripts/tSYSARTFLICKER_repro.sh, fresh --ui --seed 5,
-hold-zoom the console buttons, field-interior colour census): stalk px 135 ->
-0 over 18 zoom-in pumps and sun px 100 -> 0; 12 zoom-OUT pumps also empties it
-(stalk 37); RECENTER restores it byte-identically (135/100, app log focal 722
-both frames) — i.e. the art is PROJECTED OUTSIDE the BatModeWnd clip rect
-(ui.cpp:5803), never un-drawn: camera state, not data state. Every static
-skip-branch enumerated and REFUTED as the cause (systemOrbits has no gate;
-sysFieldSpriteScale = clamp(0.25*zs, .., 2.0) can never be <=0 so
-blitShapeScaleF never refuses; the blit cache re-verifies its renderer at
-vendortext.cpp blitCacheGet + releaseBlitCache at all 4 SDL_DestroyRenderer
-sites) — the assignment's fog/mask-gate hypothesis is DEAD.
-MEASURED (scripts/tSYSARTFLICKER_zoomclamp.py, 20/20 readable banked saves):
-the vendor's zoom handler 0x1ce68 (TRIGGER msgs 54/55, pump 0x1b513) clamps
-the distance scalar EVERY pump at 0x1ced2..0x1cef6 between [win+0x4e6e] =
-726.295227 and [win+0x4f1a] = 7300.080566 (live saved zoom 7051.628906). The
-port's pump had NO bound at all (systemCam.zs was multiplied unclamped — the
-sole zs writer), so a held zoom button ran the scalar away: app log focal
-climbed 722 -> 6700+ (zs ~8.4+) where the vendor saturates at 7051.
-PORTED: au::kSysZoomZsMin/Max + sysZoomClampZs (rewrite/src/ui/sysview.h;
-zs = focal/726.295 mapping) applied at the pump (ui.cpp, was `zs *= 1.0/f`);
-pins syszoom_clamp_bounds/behaviour/pump_cannot_escape_the_band/clamp_wiring
-_tsysartflicker (4 new, suite 1002/0); re-run witness: focal saturates at
-7010 = 722*kSysZoomZsMax and zoom-OUT art is RESTORED (stalk 37 -> 132).
-HONEST NEGATIVE (F6, measured on the FIXED build): deep zoom-IN STILL empties
-the field at zs = 0.9^-18 = 6.59, INSIDE the vendor band — the clamp is
-necessary, NOT sufficient, and a first-draft claim that it explained the
-symptom was FALSIFIED by its own pin (0.9^-18 < zs_max 9.709; the runaway it
-kills is the 60-pump one, zs 580). RESIDUAL = THE ZOOM PIVOT LAW, handed to
-t631-SYSZOOM with all measurements already cited in _wip F5: the vendor's
-plane row is zoom-INVARIANT (sy 321.86 at every zoom; zoom enters the DEPTH
-term czm = 1.0395284*zoom, plane height itself 0.125*zoom ds:0x83206; sprite
-scale 16384*[win+0x4f1a]/depth 0x1c5a3, ceiling 2.0 at 0x1c755) while the
-port scales row offsets off H = -4.50 (zs 1.111 -> far rim 489.6 > window
-bottom 472). Second vendor zoom writer 0x1d37e (window-init, from a vector
-length) NOT ported — TRIGGER: UNKNOWN per D46, named BLOCKED. A second writer
-of the pin window (test_sysviewhold_tsys2rotate window 1600 -> 2400 chars,
-comment-length fragility, semantics unchanged) was needed to keep the suite
-green; CHANGELOG line added.

@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-17
+- The research screen's up/down scroll and the rotate arrows now move
+  about 1.6x faster, at the original's measured pace (~29 steps/s instead
+  of ~20): the pump was being polled once per drawn frame, so its timer
+  quietly rounded up to the frame grid. Same fix speeds the galaxy-map
+  and system-view drag dials.
 - Continuous advance (the second Next-Turn button) now runs about eight times
   faster: it advances roughly 31 days per second, matching the original's
   measured pace (~29-35 turns/s on this hardware), instead of the old 4/s

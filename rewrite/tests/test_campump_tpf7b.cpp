@@ -53,11 +53,13 @@ TEST(cam_pump_wiring_tpf7b) {
                                 "/rewrite/src/ui/cam3d.h");
     if (ui.empty() || h.empty()) { CHECK(!"source unreadable"); return; }
     // Both gates switched to the shared constant (cosmos cam + systemCam).
+    // t631-RSSCROLL: each gate now references it TWICE (the gate threshold
+    // and the pumpTicks catch-up call), so 4 sites = the two pump gates.
     size_t n = 0;
     for (size_t pos = ui.find("Camera3d::kFireLoopMs"); pos != std::string::npos;
          pos = ui.find("Camera3d::kFireLoopMs", pos + 1))
         n++;
-    CHECK(n == 2);  // exactly the two pump gates
+    CHECK(n == 4);  // 2 gates x (threshold + catch-up period)
     // Retired constant fully removed (pins/comments included): a survivor
     // means someone re-anchored on the poll-limited 1000 ms reading.
     CHECK(ui.find("kSpinTickMs") == std::string::npos);

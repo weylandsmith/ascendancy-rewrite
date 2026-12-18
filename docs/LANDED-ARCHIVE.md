@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-17 (t631-SHIPBUILD2-A): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -182,6 +183,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SYSARTFLICKER 2026-12-16 (SYSTEM-VIEW PLANET ART THAT "STOPS
+DRAWING" IS THE CAMERA LEAVING THE CLIP RECT — REPRODUCED ON THE PORT, THE
+VENDOR'S ZOOM BAND PORTED, THE RESIDUAL NAMED FOR t631-SYSZOOM. Ledger row
+OQ-SYSARTFLICKER opened, kept OPEN; docs/re/_wip_tSYSARTFLICKER.md F1-F6).
+USER SYMPTOM REPRODUCED (scripts/tSYSARTFLICKER_repro.sh, fresh --ui --seed 5,
+hold-zoom the console buttons, field-interior colour census): stalk px 135 ->
+0 over 18 zoom-in pumps and sun px 100 -> 0; 12 zoom-OUT pumps also empties it
+(stalk 37); RECENTER restores it byte-identically (135/100, app log focal 722
+both frames) — i.e. the art is PROJECTED OUTSIDE the BatModeWnd clip rect
+(ui.cpp:5803), never un-drawn: camera state, not data state. Every static
+skip-branch enumerated and REFUTED as the cause (systemOrbits has no gate;
+sysFieldSpriteScale = clamp(0.25*zs, .., 2.0) can never be <=0 so
+blitShapeScaleF never refuses; the blit cache re-verifies its renderer at
+vendortext.cpp blitCacheGet + releaseBlitCache at all 4 SDL_DestroyRenderer
+sites) — the assignment's fog/mask-gate hypothesis is DEAD.
+MEASURED (scripts/tSYSARTFLICKER_zoomclamp.py, 20/20 readable banked saves):
+the vendor's zoom handler 0x1ce68 (TRIGGER msgs 54/55, pump 0x1b513) clamps
+the distance scalar EVERY pump at 0x1ced2..0x1cef6 between [win+0x4e6e] =
+726.295227 and [win+0x4f1a] = 7300.080566 (live saved zoom 7051.628906). The
+port's pump had NO bound at all (systemCam.zs was multiplied unclamped — the
+sole zs writer), so a held zoom button ran the scalar away: app log focal
+climbed 722 -> 6700+ (zs ~8.4+) where the vendor saturates at 7051.
+PORTED: au::kSysZoomZsMin/Max + sysZoomClampZs (rewrite/src/ui/sysview.h;
+zs = focal/726.295 mapping) applied at the pump (ui.cpp, was `zs *= 1.0/f`);
+pins syszoom_clamp_bounds/behaviour/pump_cannot_escape_the_band/clamp_wiring
+_tsysartflicker (4 new, suite 1002/0); re-run witness: focal saturates at
+7010 = 722*kSysZoomZsMax and zoom-OUT art is RESTORED (stalk 37 -> 132).
+HONEST NEGATIVE (F6, measured on the FIXED build): deep zoom-IN STILL empties
+the field at zs = 0.9^-18 = 6.59, INSIDE the vendor band — the clamp is
+necessary, NOT sufficient, and a first-draft claim that it explained the
+symptom was FALSIFIED by its own pin (0.9^-18 < zs_max 9.709; the runaway it
+kills is the 60-pump one, zs 580). RESIDUAL = THE ZOOM PIVOT LAW, handed to
+t631-SYSZOOM with all measurements already cited in _wip F5: the vendor's
+plane row is zoom-INVARIANT (sy 321.86 at every zoom; zoom enters the DEPTH
+term czm = 1.0395284*zoom, plane height itself 0.125*zoom ds:0x83206; sprite
+scale 16384*[win+0x4f1a]/depth 0x1c5a3, ceiling 2.0 at 0x1c755) while the
+port scales row offsets off H = -4.50 (zs 1.111 -> far rim 489.6 > window
+bottom 472). Second vendor zoom writer 0x1d37e (window-init, from a vector
+length) NOT ported — TRIGGER: UNKNOWN per D46, named BLOCKED. A second writer
+of the pin window (test_sysviewhold_tsys2rotate window 1600 -> 2400 chars,
+comment-length fragility, semantics unchanged) was needed to keep the suite
+green; CHANGELOG line added.
 
 LANDED t631-RSHOVER 2026-12-16 (THE RESEARCH PANE'S HOVER PREVIEW NOW HAS A
 TRIGGER CHAIN AND A REGRESSION GUARD — user note Research-1 "hovering over a

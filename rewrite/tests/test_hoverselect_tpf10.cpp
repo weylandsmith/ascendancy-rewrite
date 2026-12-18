@@ -180,7 +180,11 @@ TEST(hoverwiring_tpf10) {
     const auto pumpAt = src.find("lastResPumpMs >= (Uint32)ResCam::kPumpMs");
     CHECK(pumpAt != std::string::npos);
     if (pumpAt != std::string::npos) {
-        const auto pwin = src.substr(pumpAt, 2000);
+        // t631-RSSCROLL widened the pump block (the catch-up comment), so the
+        // window is 3200 chars — it must still be a WINDOW (anchored at the
+        // pump gate), not the whole file: the motion-leg window above is the
+        // proof the anchors keep their bite.
+        const auto pwin = src.substr(pumpAt, 3200);
         CHECK(pwin.find("SDL_GetMouseState") != std::string::npos);
         CHECK(pwin.find("resHoverWord(resSel, h)") != std::string::npos);
     }

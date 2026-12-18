@@ -7407,8 +7407,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         {
             const Uint32 nowMs = SDL_GetTicks();
             if (cam.moving() && nowMs - lastPumpMs >= (Uint32)Camera3d::kFireLoopMs) {
-                cam.tick();
-                lastPumpMs = nowMs;
+                // t631-RSSCROLL: catch-up delivery of the pinned period (see
+                // ui.h pumpTicks). The gate above is only TESTED on paint
+                // passes, so a bare single tick quantizes 34 ms up to the
+                // paint grid (measured 50.5 ms = 19.8/s, _wip_t631RSSCROLL
+                // W4); n ticks + advancing last by n*period restores the
+                // MEASURED 29.25 passes/s average.
+                const int n = pumpTicks(nowMs, &lastPumpMs,
+                                        Camera3d::kFireLoopMs);
+                for (int i = 0; i < n; ++i) cam.tick();
                 // tPF-7b witness instrument (change-only: fires only while a
                 // dial latch is latched): the pump cadence census counts these.
                 // fflush REQUIRED (tPF-5 block-buffer trap: without it the
@@ -7431,16 +7438,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // inverse; NOT the cosmos kZoomStep 1.25 — different camera,
                 // different law). Motion runs ONLY while the hold bits are
                 // set: the release leg (msg-0x3b law) clears them.
-                if (sysSpinDir != 0)
-                    systemCam.yaw += sysSpinDir * Camera3d::kRotStepDeg *
-                                     (3.14159265358979 / 180.0);
-                // t631-SYSARTFLICKER: vendor clamps every pump (0x1ce68 tail
-                // 0x1ced2); bounds+mapping in sysview.h, limits in F5 of
-                // _wip_tSYSARTFLICKER.md (clamp necessary, not sufficient).
-                if (sysZoomF != 1.0)
-                    systemCam.zs = ascend::ui::sysZoomClampZs(
-                        systemCam.zs * 1.0 / sysZoomF);
-                lastSysPumpMs = nowMs;
+                // t631-RSSCROLL: catch-up delivery (ui.h pumpTicks) — the
+                // gate is only TESTED on paint passes, so one tick per gate
+                // quantizes the 34 ms period up to the paint grid (measured
+                // 50.5 ms on the research screen, _wip_t631RSSCROLL W4).
+                // The vendor's clamp runs per pump pass (0x1ce68 tail
+                // 0x1ced2), so the clamp stays INSIDE the tick loop; limits
+                // in F5 of _wip_tSYSARTFLICKER.md.
+                const int n = pumpTicks(nowMs, &lastSysPumpMs,
+                                        Camera3d::kFireLoopMs);
+                for (int i = 0; i < n; ++i) {
+                    if (sysSpinDir != 0)
+                        systemCam.yaw += sysSpinDir * Camera3d::kRotStepDeg *
+                                         (3.14159265358979 / 180.0);
+                    if (sysZoomF != 1.0)
+                        systemCam.zs = ascend::ui::sysZoomClampZs(
+                            systemCam.zs * 1.0 / sysZoomF);
+                }
                 std::printf("ui sysview pump yaw %.3f\n", systemCam.yaw);
                 std::fflush(stdout);
             }
@@ -7472,8 +7486,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             }
             if (resCam.moving() &&
                 nowMs - lastResPumpMs >= (Uint32)ResCam::kPumpMs) {
-                resCam.tick();
-                lastResPumpMs = nowMs;
+                // t631-RSSCROLL (user notes Research-3 "up/down scroll too
+                // slow", MEASURED 19.8 pumps/s vs the pinned 34.19 ms law =
+                // docs/re/_wip_t631RSSCROLL.md W4): this block runs inside
+                // the paint block, so the threshold is only TESTED once per
+                // paint pass (~25 ms here) and a single tick per gate fires
+                // every SECOND pass (50.5 ms measured median gap). The vendor
+                // fires msg 0x3a on EVERY fire-loop pass (interval-0 slot,
+                // fire loop 0x56608, sole caller 0x5481e — t631-ADVSPD W4),
+                // i.e. its rate IS the period. Catch-up delivery (ui.h
+                // pumpTicks): run floor(elapsed/period) ticks (cap 2 — the
+                // vendor never catches up after a stall, so an unbounded
+                // catch-up would teleport) and advance the stamp by n*period
+                // so the remainder carries. The LAW constants are untouched.
+                const int n = pumpTicks(nowMs, &lastResPumpMs,
+                                        ResCam::kPumpMs);
+                for (int i = 0; i < n; ++i) resCam.tick();
                 // tPF-10: the vendor pump msg 0x3a arm falls through to
                 // 0x47478 (site 0x47b33), so the hover word re-hits EVERY
                 // fire-loop pass — a still cursor over sliding disks keeps

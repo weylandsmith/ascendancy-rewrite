@@ -4831,3 +4831,56 @@ RESIDUES (named, row stays honest): the vendor's pace on 1995 hardware is
 unrecoverable and machine-dependent BY CONSTRUCTION (no constant exists to
 port); the burst tail's possible load-dependence is unmeasured; the port's
 achieved rate also rides its own paint grid (measured 31.96, nominal 31.25).
+
+
+## OQ-RSSCROLL — research up/down scroll too slow (t631 batch, user notes Research-3 "Up/down scroll speed is too slow", scratchpad/t631-build-notes.txt:17) — CLOSED AT MEASUREMENT + PORTED t631-RSSCROLL 2026-12-17
+THE LAW WAS ALREADY THE VENDOR'S; THE DELIVERY WAS THE DEFECT. The scroll
+law (hold-latch press table 0x47b44..0x47c42, release 0x47d3b, pump msg 0x3a
+interval-0, step +-1.0 x f32[0x9f108]=1.0 into win+0xe3 posY) was closed by
+tPF-7/tRS-SC and the port implements it; the assignment's suspected defect
+class (click-gated one-step-per-press) is REFUTED by code reading — the port
+already pumps while held. THE MEASURED DEFECT (scripts/t631rss_rate.py, seed
+5, Xvfb, xsend clickdn-hold + 10 ms sampling of the change-only "ui research
+center" line): MEDIAN PUMP GAP 50.5 ms = 19.8 pumps/s against the pinned
+34.19 ms law (kPumpMs, tPF7 P6 chain). ROOT CAUSE: the pump blocks (research
+kPumpMs, cosmos/system-view kFireLoopMs) sit INSIDE the paint block (ui.cpp
+tPF6-CPU `if (!paintNow) continue`, 16 ms grid) so the threshold is only
+TESTED once per paint pass (~25 ms here): 2x25=50 >= 34 fires every SECOND
+pass — the pinned period quantizes UP to the grid. The vendor has no grid:
+fire loop 0x56608 one caller 0x5481e inside pump fn 0x54650 (t631-ADVSPD W4)
+= one tick per pass, rate IS the period (29.25 +-0.5 passes/s witness (a),
+34.8/s peak floor (b)). The same quantization hit the cosmos/system-view
+dials (2 deg/pump t416 F2: 2 x 19.8 = 39.6 deg/s delivered vs the MEASURED
+58.5 deg/s law — the tPF7 witness floor >=12/s passed while the screen still
+felt slow, which is why this class survived tPF-7). FIRST INSTRUMENT CAVEAT
+(recorded so nobody re-counts): counting change-only log lines over a 3 s
+hold measures the CLAMP TRAVEL (resClampPosY bounds the move leg at the
+frontier Y-extent, 15 world units at seed 5 turn 0), not the rate —
+t631rsscroll_witness.py's "4.77/s" is travel/range, the rate probe's median
+gap is the number. FIX (ui.h pumpTicks + 3 call sites): catch-up delivery —
+n = floor(elapsed/period) ticks (CAP 2: the vendor never catches up after a
+stall, its pass rate IS the rate — beyond 2 periods drop the backlog, reset
+stamp to now), stamp advanced by n*period so the remainder CARRIES and the
+AVERAGE rate equals the pinned period at any paint phase. LAW CONSTANTS
+UNTOUCHED (kPumpMs 34, kFireLoopMs 34, kRotStepDeg, kScrollStep). POST-FIX
+MEASURED: median gap 30.4 ms = 32.9 pumps/s, 2 s hold average 28/s — inside
+the vendor band 29.25 +-0.5. PINS test_pumpcatchup_t631rsscroll.cpp x3
+(arithmetic contract incl. stall-cap + no-overshoot sweep; rate over a
+virtual 25 ms grid within 5% of 1000/34 AND the broken baseline reproducing
+the measured 19.8; wiring: 3 pumpTicks sites, zero bare `last = nowMs`
+resets, sysview clamp per-tick inside the loop); test_campump_tpf7b count
+pin 2->4 (each gate now names kFireLoopMs twice). MUTATION 4/4 CAUGHT:
+M1 neuter catch-up (n=1, stamp:=now) 7 fails; M2 cap removed 2; M3 research
+site reverted 3; M4 sysview reading the cosmos stamp (the bug this edit
+itself introduced mid-flight) 3. Suite 1026/0. EVIDENCE-ROLE: TRIGGER
+scrollbar press msg 52/53 + hold latch (windows.txt verbatim rects, tPF-7);
+PREDICATE latch word dat_764c4 pair != 0 (pump gate 0x47c88); RESOLVER the
+fadd into win+0xe3 (0x47cd0..0x47d12); the RATE is the fire-loop pass rate,
+measured live (t631-ADVSPD W4), not a constant — the port's timer form of
+"every pass" was the seam. RESIDUES (row honest): the vendor's absolute rate
+on 1995 hardware is unrecoverable and machine-bound BY CONSTRUCTION (same
+residue as OQ-ADVSPD); the port's achieved rate still rides its own paint
+cost (measured 32.9 median / 28 average vs nominal 29.4 — within band);
+the research screen's ~25 ms paint pass (why the grid quantized) is a
+rendering-cost residue, NOT a cadence law — uncapped paint cost is
+tPF6-CPU's domain, named not closed.
