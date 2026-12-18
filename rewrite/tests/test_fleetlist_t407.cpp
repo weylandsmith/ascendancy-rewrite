@@ -242,9 +242,13 @@ TEST(fleetlist_window_clamp_t407) {
 
 TEST(fleetlist_geometry_measured_t407) {
     using H = au::FleetHit;
-    constexpr int kTop = au::kFleetRowsTop;
-    // MEASURED constants (fleetlist.h header block).
-    CHECK(kTop == 52);
+    constexpr int kTop = au::kFleetRowBandTop;
+    // MEASURED constants (fleetlist.h header block). tFLEETLIST-R9 F5
+    // retargets the HIT top to the vendor row band [w+0x8d9] = [w+0xc]+1 = 47
+    // (fn_0x33058 0x331b0; pixel field y[47,471] on t253 fleet_open_game.png);
+    // 52 was the TEXT-INK top and stays the paint origin only.
+    CHECK(kTop == 47);
+    CHECK(au::kFleetRowsTop == 52);
     CHECK(au::kFleetRowPitch == 106);
     CHECK(au::kFleetVisibleRows == 4);
     // tFLEETLIST-R8 RETARGET (docs/re/_wip_tFLEETLISTR8.md F5/F10): the old

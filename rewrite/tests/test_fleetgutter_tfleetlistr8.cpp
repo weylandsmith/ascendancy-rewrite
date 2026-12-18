@@ -68,7 +68,7 @@ namespace au = ascend::ui;
 // trough midpoint 259 (0x3333e / 0x333da), NOT the two arrow glyph boxes.
 TEST(fleet_gutter_is_one_split_column_tfleetlistr8) {
     using H = au::FleetHit;
-    constexpr int kTop = au::kFleetRowsTop;
+    constexpr int kTop = au::kFleetRowBandTop;
     CHECK(au::kFleetGutterX0 == 604);    // 0x3333e: 632 - [w+0xbf](28)
     CHECK(au::kFleetGutterMidY == 259);  // 0x332c9: 46 + (472-46)/2
     CHECK(au::kFleetRowsRight == 603);   // 0x32cd4/0x32cdf: [w+0x10]-1-[w+0xbf]

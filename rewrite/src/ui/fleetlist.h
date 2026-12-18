@@ -122,7 +122,20 @@ std::string fleetOrbitLocation(const std::string& planetName);
 // ---- geometry (measured; see header block) --------------------------------
 inline constexpr int kFleetVisibleRows = 4;   // t253 dossier + sphere bands
 inline constexpr int kFleetRowPitch = 106;    // MEASURED 106 +- 1
-inline constexpr int kFleetRowsTop = 52;      // MEASURED (interior 46 + 6)
+// tFLEETLIST-R9 F5: the vendor's ROW BAND (what hover/hit-testing walks)
+// starts at [w+0x8d9] = [w+0xc]+1 = 47 (fn_0x33058 0x3319c/0x331ad/0x331b0),
+// NOT at the text-ink top. Bands tile contiguously [47,152][153,258]
+// [259,364][365,470] (0x3321a bottom = top+pitch-1, 0x33242/0x3324e walk);
+// pixel-confirmed on work/screens/t253/fleet_open_game.png: the black row
+// field is exactly y[47,471] (x 8..603) and NAME ink tops 52/158/264/370 =
+// bandTop+5. HIT/HOVER tests must use this constant (the old kFleetRowsTop=52
+// made y 47..51 dead and shifted every row boundary by 5: vendor y=153 is
+// row 1, the old port said row 0).
+inline constexpr int kFleetRowBandTop = 47;   // MEASURED (0x331b0 + t253 px)
+inline constexpr int kFleetRowsTop = 52;      // MEASURED text-ink top (t407
+                                              // dossier; bandTop+5) — the
+                                              // PAINT origin only, never the
+                                              // hit top (tFLEETLIST-R9 F5)
 // ---- tFLEETLIST-R8 THE GUTTER IS ONE SPLIT STEP COLUMN (no arrow boxes) ---
 // docs/re/_wip_tFLEETLISTR8.md F1/F2. The old "two arrow boxes with an inert
 // trough between them" shape is REFUTED: the art at x 606..635 is the

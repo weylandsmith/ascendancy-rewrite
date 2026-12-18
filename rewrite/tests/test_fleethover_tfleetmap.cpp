@@ -48,7 +48,7 @@ namespace au = ascend::ui;
 
 // Row geometry from the measured rect (fleetlist.h): rows x 7..605, top
 // kFleetRowsTop, pitch kFleetRowPitch, kFleetVisibleRows visible.
-constexpr int kTop = au::kFleetRowsTop;
+constexpr int kTop = au::kFleetRowBandTop;
 constexpr int kPitch = au::kFleetRowPitch;
 
 // P1 — the hover row is the row under the cursor plus the scroll offset.

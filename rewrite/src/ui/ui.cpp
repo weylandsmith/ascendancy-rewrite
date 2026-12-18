@@ -1436,7 +1436,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 {
                     const int want = screen == kScreenFleet
                         ? fleetHoverRow(Pt{ev.motion.x, ev.motion.y},
-                                        kFleetRowsTop, fleetScroll,
+                                        kFleetRowBandTop, fleetScroll,
                                         fleetRows(camp, ag::kPlayer).size())
                         : -1;
                     if (want != fleetHover) fleetHover = want;
@@ -2047,13 +2047,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // D13 fall-through (rail-position clicks scrolling the
                     // list) is closed by the hit-map, not by a sound.
                 } else if (screen == kScreenFleet &&
-                           fleetHitFor(p, kFleetRowsTop).kind !=
+                           fleetHitFor(p, kFleetRowBandTop).kind !=
                                FleetHit::None) {
                     // t407 FLEET LIST hit-map (fleetlist.h): arrows own
                     // their measured boxes, the scroll column is inert, rows
                     // own x 7..605. Rejected points fall through silent —
                     // MapClick law (t404): the list interior is not a sound.
-                    const auto h = fleetHitFor(p, kFleetRowsTop);
+                    const auto h = fleetHitFor(p, kFleetRowBandTop);
                     if (h.kind == FleetHit::ArrowUp) {
                         // tFLEETLIST-R8 (0x333b4 gutter arm): the press steps
                         // ONE row now (the 0x333ef self-send of msg 0x191) and
@@ -3333,14 +3333,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // no right-press button law for the FLEET window's own
                 // buttons (named residue, _wip_tMSG45GESTURE F6 item 3).
                 const Pt p{ev.button.x, ev.button.y};
-                const auto h = fleetHitFor(p, kFleetRowsTop);
+                const auto h = fleetHitFor(p, kFleetRowBandTop);
                 // tFLEETMAP F1: the vendor's fn_0x33320 forwards the HOVER
                 // word [w+0x8cd]>>16 (written by the msg-8 move road), NOT a
                 // persistent selection; the 0x3334d gate is "cursor over a
                 // row". A click's position always arrives with its msg-8 move
                 // first, so the hovered row IS the row under the cursor.
                 const int hoverRow =
-                    fleetHoverRow(p, kFleetRowsTop, fleetScroll,
+                    fleetHoverRow(p, kFleetRowBandTop, fleetScroll,
                                   fleetRows(camp, ag::kPlayer).size());
                 switch (fleetRightPressAction(h, hoverRow >= 0)) {
                 case FleetRightPress::PageUp:

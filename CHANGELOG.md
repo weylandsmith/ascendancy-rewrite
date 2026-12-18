@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-18
+- Hovering and clicking the fleet list now register from the very top of each
+  row: the top 5 pixels of every row used to be dead (the hit area started at
+  the text line instead of the row band). The original's row band starts 5 px
+  above the name text, confirmed from its row-band walk and the original's
+  own screenshot.
 - Holding a fleet-list scroll arrow now scrolls repeatedly and speeds up the
   longer you hold (the original's 30→19→11→6→3→1-tick ramp), stopping when
   you let go or drag off the list; the whole scrollbar strip responds to
