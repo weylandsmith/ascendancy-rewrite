@@ -5018,6 +5018,45 @@ ebx=2 for msg 5 vs 1 for msg 4 — the port has no repeat timer). Port deltas
 absolute-index fix) are pinned tests/test_fleethover_tfleetmap.cpp, suite
 1035/0; open ledger stays [OQ-016, OQ-019].
 
+## tFLEETLIST-R8 (2026-12-18) — fleet-list gutter law ported; tFLEETMAP open
+## items (2) and (3) CLOSED at measurement (refuted-as-stated), (1) stays
+## open; no OQ row numbers touched (the fleet surface has none — honest
+## negative). Full derivation docs/re/_wip_tFLEETLISTR8.md F1..F10.
+CLOSED (2) "scrollbar TRACK page-jump + drag latch [w+0x8e5]": the page-jump
+DOES NOT EXIST. fn_0x33058's track branch 0x332ad..0x33312 posts nothing —
+its only call is the scrollbar painter fn_0x32af8, and the latch's only
+consumer is that painter at 0x32b94..0x32bb5 (latch 2 pulls the thumb's
+BOTTOM edge to the trough midpoint 0x32baa, latch 3 its TOP edge 0x32bb2):
+trough-half SHADING, presentation only. The 0x193 self-send at 0x33178 fires
+on the LEAVING pass (0x33152/0x33163) and its arm 0x32786 is repeat
+TEARDOWN, not a drag release. Scrolling comes only from the gutter step road
++ keys. Ported instead: the press gutter is ONE split step column (0x3333e
+x >= [w+0x10]-[w+0xbf] = 604 — [w+0xbf]=28 measured live, ships.md S43 —
+split at the trough midpoint 259, 0x333c1..0x333da; the arrow glyphs are
+painter decoration, not hit boxes).
+CLOSED (3) "pager's button-dependent repeat rate": REFUTED as stated. The
+ebx=2-vs-1 at 0x3342f..0x33434 is the ARGUMENT TO fn_0x5669c (0x3344a), the
+msg-0x193 input-change subscription (ebx -> [entry+0x4614], tested by pump
+fn_0x56798 at 0x56826 against the button-change flags) — it picks WHICH
+RELEASE CANCELS. The repeat period is `push 0x1e` at BOTH 0x333f2 and
+0x3340f: 30 ticks for both buttons. The real law is the RAMP: each fire
+re-reads its own slot (fn_0x5649c 0x327be) and stores max(floor(2p/3)-1,0)
+(0x327ca/0x327dd/0x327e0 + fn_0x564d8 store 0x327f5); the pump re-arms by
+ADDING the current period (0x5663b), giving 30,19,11,6,3,1,0,0… ticks
+(94.7 t/s TICK LAW = ~317 ms first gap), and period 0 never stops (0x5666c
+`jb skip` never taken) — only the release (0x32786: fn_0x56730 + fn_0x56434
+cx=-1) or mouse-leave (0x326d6) tears it down. The installer's period gate
+0x563a5 zeroes the period only if [core+0x48a6]==-1 or [core+0x48aa]==-1;
+MEASURED 0/0 in 20/20 saves (work/r1/playcap/save/41..60.sav, core object at
+guest linear 0x242000+0x7a35c, mapping validated by the [core+0x4736] = -1
+ring-fill canary vs the init write at 0x544d8) — normal play keeps 30.
+PORT: gutter split + hold-repeat with the ramp + per-button release cancel +
+leave-cancel shipped (fleetlist.h/.cpp, ui.cpp pump on the ~16 ms paint
+grid — cadence floor named as a seam); pins test_fleetgutter_tfleetlistr8.cpp
+P1..P5, suite 1043/0; mutation script scripts/tFLEETLISTR8_mutate.sh (7
+mutants incl. the refuted-R7 double-period mutant). OPEN (unchanged): (1)
+[0x9f100] writers — still zero in the image, capture wish-list stands.
+
 ## t631-PLANETNAME (2026-12-18) — "Advanced Chemistry shows Fertilization
 ## Plant" (t631 batch, Planet note 7, user report 2026-12-13); NO OQ row closed
 ## — honest negative, the substitution is unreachable on HEAD and the

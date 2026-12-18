@@ -2301,3 +2301,26 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## the FLEET install at 0x51d86 installs the row PAINTER 0x50d10, not a click
 ## callback), 0x33460 writes +0x8f6 (row-width callback, single zero writer
 ## 0x32620), 0x33468 writes +0x8fe (row sort comparator; FLEET = 0x155c4).
+
+## tFLEETLIST-R8 (2026-12-18) — the fleet-list scrollbar page-jump and the
+## "repeat rate differs by button" reading are both DEAD (docs/re/
+## _wip_tFLEETLISTR8.md F1..F10; flowmap-fleetlist.md R7/R8 corrected in
+## place). (1) PAGE-JUMP: fn_0x33058's track branch 0x332ad..0x33312 posts
+## NOTHING — its only call is the scrollbar painter fn_0x32af8; the drag
+## latch [w+0x8e5] feeds only that painter (0x32b94..0x32bb5: latch 2 pulls
+## the thumb's bottom edge to the trough midpoint, latch 3 its top edge) —
+## trough-half shading, presentation only. The 0x193 self-send at 0x33178 is
+## on the LEAVING pass and its arm 0x32786 is repeat teardown. Do not port a
+## page-jump. (2) RATE-BY-BUTTON: the `cmp eax,5 / mov ebx,2` at
+## 0x3342f..0x33434 is the ebx ARGUMENT TO fn_0x5669c (0x3344a, the msg-0x193
+## input-change subscription: ebx -> [entry+0x4614], pump fn_0x56798 tests it
+## at 0x56826 against the button-change flags) — it selects WHICH RELEASE
+## CANCELS, not the rate; both button paths push the same period 0x1e
+## (0x333f2/0x3340f). The real law is the per-fire RAMP max(floor(2p/3)-1,0)
+## (0x327ca..0x327f5) with the pump re-arming by ADDING the current period
+## (0x5663b): 30,19,11,6,3,1,0,0… ticks, period 0 firing every pass (0x5666c
+## `jb skip` never taken). (3) ARROW HIT BOXES: the glyphs at x 606..635 are
+## painter decoration (fn_0x32af8 shapes 0x96/0x98 at 0x32b86/0x32bb5); the
+## press road splits the gutter at x >= [w+0x10]-[w+0xbf] = 604 (0x3333e)
+## and the trough midpoint y 259 (0x333c1..0x333da) — a pixel-read of the
+## glyph bands is NOT a hit map.

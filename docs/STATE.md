@@ -236,32 +236,39 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tFLEETLIST-R8 — port the fleet-list scrollbar TRACK page-jump and the
-    drag latch, plus the button-dependent repeat rate. ORDERING RATIONALE:
-    the t631 batch is now exhausted offline — note 7 (PLANETNAME) closed as
-    an honest negative this iteration (docs/re/_wip_t631PLANETNAME.md), every
-    other note is CLOSED (see index below) or sits behind the standing
-    BLOCKED-ON-CAPTURE/BLOCKED-ON-USER rows; the remaining user-reported
-    catch-all ("Shipbuilder screen ... still mostly wrong", notes line 43)
-    needs FRESH screenshots (the banked t631-shipbuilder-screen png predates
-    sub-A, per _wip_t631SHIPBUILD2R3.md F6). tFLEETLIST-R8 is fully
-    offline-resolvable: every address is already mapped in
-    docs/re/flowmap-fleetlist.md rows R7/R8 — msg-8 road fn_0x33058, track
-    halves 0x332d9..0x3330b split at midpoint 0x332c9, latch [w+0x8e5]
-    (0 idle, 1 drag, 2 upper-half, 3 lower-half), release arm 0x32786 (posts
-    0x193 at 0x33178; latch clears on the next msg-8 pass outside the track
-    0x332d4/0x332e2), and the R7 repeat-rate split at 0x3342f (msg 5 posts
-    the 0x193 repeat with ebx=2, msg 4 with ebx=1). The port's scroll column
-    is inert per t405, so this is a pure TRIGGER-PREDICATE-EFFECT port with
-    the map rows as the citation unit (cite R7/R8 in the port commit).
-    DO NOT: re-derive the hover/scroll word law (tFLEETMAP LANDED below —
-    [w+0x8cd] low = scroll offset, high = hover row; REFUTED-ROUTES tFLEETMAP
-    kills the selection-word reading); touch R9 (shift road DEAD in the
-    payload) or F5 (0x1c02 leg, no writer); re-open PLANETNAME without a
-    fresh live witness carrying the ui.cpp "ui planlist opts" paint line.
-    SIZE: ~25 probes. Deliverable: track page-jump + latch + per-button
-    repeat rate ported with pins, or an honest negative naming the unmapped
-    cell.
+NEXT tFLEETLIST-R9 — the fleet-list KEYBOARD pager road (flow map R10):
+    which key(s) post msg 0x191/0x192 to STATSHIPLST, whether the key road
+    arms the same hold-repeat timer, and port it. ORDERING RATIONALE: the
+    fleet-list surface was just fully mapped and ported for the MOUSE
+    (tFLEETLIST-R8 LANDED below — gutter split, hold-repeat ramp, release/
+    leave cancel, 7/7 mutants killed); R10 is the one remaining unmapped
+    input edge on that surface and is fully offline-resolvable. Known
+    anchors: fn_0x32664 dispatches msg 0x191/0x192 at 0x3267f..0x326a0 and
+    the step arms 0x327b3/0x32827 are the SAME code the mouse road reaches
+    (so the ramp law tFLEETLIST-R8 F2 applies verbatim); the OPEN cells are
+    (a) WHO posts 0x191/0x192 on keypress — find the vendor key dispatcher
+    that translates scancodes to window msgs (start: the msg-1 road
+    0x326b8 -> fn_0x336b4 generic handler, and the game-level key pump —
+    grep the payload for `push 0x191`/`push 0x192` immediates and post
+    calls carrying them), (b) whether the key road calls fn_0x56374
+    (timer arm, period 0x1e) or relies on the OS key-repeat, (c) which key
+    the port already routes on the fleet screen (grep SDLK_ in ui.cpp —
+    measured ZERO pager keys today). The port ships no keyboard scroll at
+    all, so ANY measured key mapping is a real gap-closer; if the vendor
+    has none (0x191/0x192 posted only by the mouse road), that is an honest
+    negative worth landing — write it and close R10 as mouse-only.
+    SECONDARY (same surface, one probe each): the row-band top discrepancy
+    banked in docs/re/_wip_tFLEETLISTR8.md ("NAMED DISCREPANCY"): vendor
+    hover band top = [w+0xc]+1 = 47 (0x3319c..0x331b0) vs port
+    kFleetRowsTop = 52 (pixel-measured t253 dossier in t407) — settle with
+    a pixel check of work/screens/t253/fleet_open_game.png row-band top
+    before moving the constant.
+    DO NOT: re-derive the gutter/hold-repeat law (LANDED below + REFUTED-
+    ROUTES tFLEETLIST-R8 — no page-jump, no rate-by-button, no arrow hit
+    boxes); touch R9 shift road (dead in the payload, flowmap R9) or the
+    0x1c02 leg (F5, zero writers); re-open PLANETNAME without a fresh live
+    witness. SIZE: ~25 probes. Deliverable: key road mapped + ported with
+    pins, or an honest negative closing R10 as mouse-only.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -520,6 +527,43 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tFLEETLIST-R8 2026-12-18 (THE FLEET-LIST GUTTER IS ONE SPLIT STEP
+COLUMN WITH AN ACCELERATING HOLD-REPEAT; THE PAGE-JUMP AND THE
+RATE-BY-BUTTON READING ARE DEAD). Full derivation docs/re/_wip_tFLEETLISTR8.md
+F1..F10; flowmap-fleetlist.md R7/R8 corrected in place; REFUTED-ROUTES.md
+tFLEETLIST-R8 block. MEASURED (all addresses re-disassembled first-hand):
+press gutter x >= [w+0x10]-[w+0xbf] = 604 (0x3333e; [w+0xbf]=28 live, ships.md
+S43), split at trough midpoint y 259 (0x333c1..0x333da) — the arrow glyphs
+x 606..635 are painter decoration (fn_0x32af8 0x32b86/0x32bb5), NOT hit
+boxes; rows own x <= 603 (0x32cd4/0x32cdf). HOLD-REPEAT: both buttons arm
+period 0x1e = 30 ticks (push at 0x333f2 AND 0x3340f, BEFORE the button test —
+the ebx=2/1 at 0x3342f is fn_0x5669c's RELEASE-SUBSCRIPTION mask, not a rate);
+each fire rewrites its slot to max(floor(2p/3)-1,0) (0x327ca/0x327dd/0x327e0,
+store 0x327f5) and the pump re-arms by ADDING the current period (0x5663b) —
+ramp 30,19,11,6,3,1,0,0... ticks (94.7 t/s TICK LAW), period 0 fires EVERY
+pass (0x5666c jb never taken); stop = release via the mask (0x32786 arm:
+fn_0x56730 + fn_0x56434 cx=-1) or mouse-leave (0x326d6). Period gate 0x563a5
+zeroes the period only if [core+0x48a6]==-1 or [core+0x48aa]==-1 — MEASURED
+0/0 in 20/20 saves (core object at guest linear 0x242000+0x7a35c, mapping
+validated by the [core+0x4736] -1 ring-fill canary vs init 0x544d8): normal
+play keeps 30. TRACK latch [w+0x8e5] feeds ONLY the painter (thumb-edge
+shading 0x32b94..0x32bb5) — no page-jump exists. SHIPPED: gutter split +
+hold-repeat + per-button release cancel + leave-cancel (fleetlist.h/.cpp,
+ui.cpp pump on the ~16 ms paint grid — cadence floor named as a seam; single
+repeat slot named as a seam), pins test_fleetgutter_tfleetlistr8.cpp P1..P5,
+suite 1043/0, mutants scripts/tFLEETLISTR8_mutate.sh 7/7 killed (incl. the
+refuted-R7 double-period mutant). LESSON (script lesson, not a law): the
+first version of that script restored mutants with `git checkout --` and
+WIPED the uncommitted feature edits — mutate scripts must restore from cp
+copies. tFLEETMAP open items (2) page-jump and (3) rate-by-button CLOSED at
+measurement (refuted-as-stated) in the ledger; item (1) [0x9f100] stays open.
+Next: tFLEETLIST-R9 (keyboard pager road R10).
 
 LANDED t631-PLANETNAME 2026-12-18 ("AFTER ADVANCED CHEMISTRY THE BUILD LIST
 SHOWS FERTILIZATION PLANT" IS NOT REPRODUCIBLE AND NO CODE PATH CAN PRODUCE
@@ -919,42 +963,3 @@ ascendancy builds. docs/re/_wip_t631SHIPBUILD2R2.md F1-F7. NAMED RESIDUE: no
 port-side hover screenshot (needs the ~25-min R1W-style build drive; the vendor
 law is measured, the port rides the same cached-blit path). OQ-SHIPBUILD2 is
 now CLOSED pending user re-review on all four sub-parts (A/R1/R2/R3).
-
-LANDED t631-SHIPBUILD2-R1W 2026-12-17 (THE DRYDOCK VIEWPORT IS WITNESSED ON
-SCREEN, PIXEL-EXACT — AND THE WITNESS CAUGHT A PORT BUG: ORDERING A SHIP BY
-TILE-CLICK NEVER OPENED THE DESIGN SCREEN).
-scripts/t631SHIPBUILD2R1W_witness.py rides the CURRENT build from a new game
-(--species 19, Amoroso) to the design screen through VENDOR AFFORDANCES ONLY
-(research row clicks, planet popup Build bar, project-list row picks, HULL-tab
-clicks — no debug state injection) and screenshots the viewport.
-WITNESS RESULT (exit 0, /tmp/r1w_witness/{design-s0,s1,s2}.png + driver.log):
-G1 viewport 7,114..321,336 non-empty (100-110 distinct sampled colours);
-G2 EXACT — every written pixel equals the dkship19 record decode (record ==
-hull class 3/0/1 across two HULL clicks), Python re-implementation of the
-port's own shp.cpp decode law + game.pal 6->8: 0 of 70245 written px mismatch
-in all three states; G3 selector moves the art (41553 / 27521 px differ);
-G4 R3b closure on the CORRECTED window: panel-interior (y430..471,
-kShipDesignPanel{7,114,476,472}) neutral-text px = 0 and the phantom grey
-(112,112,113) vector-rect strip (y455..471, sub-A 76a62e2e removed it) longest
-run = 0 px. The original G4 window (y430..479 x5..125) was INVALID: rows
-472..479 are the bottom chrome, which carries ~96 text-ish px on EVERY screen
-(fresh map/research/planet grabs all 96) — measuring it would have failed the
-vendor's own screen. docs/re/_wip_t631SHIPBUILD2R1.md F11/F12.
-PORT BUG FOUND + FIXED (ui.cpp tile-click project leg): shipBuilderArm's
-availability argument re-called projectOrderable AFTER orderProject consumed
-pendingItem, so the arm predicate was always FALSE on a successful order —
-the design screen NEVER opened when you ordered a Ship by clicking the tile
-(the row-pick path evaluated availability before ordering and opened fine;
-that asymmetry hid the bug from every prior witness). Vendor order is
-arm-first: w+0xb0 armed at 0x3b2f0 BEFORE writer 0x38840 lands occupancy at
-0x38b1b, so pre-order evaluation is also the vendor-faithful reading. Fix:
-armAvail computed before orderProject and reused. Suite 1015/0 after fix.
-CHANGELOG line added (player terms). WITNESS PLUMBING (F14): the notice
-dialog is kHelpDialogWin {80,120..415,375} filled (8,32,49); detector = rows
-y350/358/366 x xs 90..402 step 13 ALL exact — validated 1 positive / 5
-negatives (the old tFLEETROW2 EVENTWIN-edge detector misses it; tolerance 24
-false-fires on the design screen's (16,16,24) band); multi-notice halts log
-ONE "ui cont advance halt" line joined by "@@" (count = 1 + count("@@"));
-Escape is the only dismissal and Escape with no modal quits the campaign, so
-the detector gates every Escape. Ledger: OQ-SHIPBUILD2 R1 residue CLOSED AT
-MEASUREMENT; the row stays OPEN for R2 (icon-pad FACE dim/grey), now NEXT.

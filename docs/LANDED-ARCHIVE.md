@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -194,6 +195,46 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPBUILD2-R1W 2026-12-17 (THE DRYDOCK VIEWPORT IS WITNESSED ON
+SCREEN, PIXEL-EXACT — AND THE WITNESS CAUGHT A PORT BUG: ORDERING A SHIP BY
+TILE-CLICK NEVER OPENED THE DESIGN SCREEN).
+scripts/t631SHIPBUILD2R1W_witness.py rides the CURRENT build from a new game
+(--species 19, Amoroso) to the design screen through VENDOR AFFORDANCES ONLY
+(research row clicks, planet popup Build bar, project-list row picks, HULL-tab
+clicks — no debug state injection) and screenshots the viewport.
+WITNESS RESULT (exit 0, /tmp/r1w_witness/{design-s0,s1,s2}.png + driver.log):
+G1 viewport 7,114..321,336 non-empty (100-110 distinct sampled colours);
+G2 EXACT — every written pixel equals the dkship19 record decode (record ==
+hull class 3/0/1 across two HULL clicks), Python re-implementation of the
+port's own shp.cpp decode law + game.pal 6->8: 0 of 70245 written px mismatch
+in all three states; G3 selector moves the art (41553 / 27521 px differ);
+G4 R3b closure on the CORRECTED window: panel-interior (y430..471,
+kShipDesignPanel{7,114,476,472}) neutral-text px = 0 and the phantom grey
+(112,112,113) vector-rect strip (y455..471, sub-A 76a62e2e removed it) longest
+run = 0 px. The original G4 window (y430..479 x5..125) was INVALID: rows
+472..479 are the bottom chrome, which carries ~96 text-ish px on EVERY screen
+(fresh map/research/planet grabs all 96) — measuring it would have failed the
+vendor's own screen. docs/re/_wip_t631SHIPBUILD2R1.md F11/F12.
+PORT BUG FOUND + FIXED (ui.cpp tile-click project leg): shipBuilderArm's
+availability argument re-called projectOrderable AFTER orderProject consumed
+pendingItem, so the arm predicate was always FALSE on a successful order —
+the design screen NEVER opened when you ordered a Ship by clicking the tile
+(the row-pick path evaluated availability before ordering and opened fine;
+that asymmetry hid the bug from every prior witness). Vendor order is
+arm-first: w+0xb0 armed at 0x3b2f0 BEFORE writer 0x38840 lands occupancy at
+0x38b1b, so pre-order evaluation is also the vendor-faithful reading. Fix:
+armAvail computed before orderProject and reused. Suite 1015/0 after fix.
+CHANGELOG line added (player terms). WITNESS PLUMBING (F14): the notice
+dialog is kHelpDialogWin {80,120..415,375} filled (8,32,49); detector = rows
+y350/358/366 x xs 90..402 step 13 ALL exact — validated 1 positive / 5
+negatives (the old tFLEETROW2 EVENTWIN-edge detector misses it; tolerance 24
+false-fires on the design screen's (16,16,24) band); multi-notice halts log
+ONE "ui cont advance halt" line joined by "@@" (count = 1 + count("@@"));
+Escape is the only dismissal and Escape with no modal quits the campaign, so
+the detector gates every Escape. Ledger: OQ-SHIPBUILD2 R1 residue CLOSED AT
+MEASUREMENT; the row stays OPEN for R2 (icon-pad FACE dim/grey), now NEXT.
 
 LANDED t631-SHIPBUILD2-R1 2026-12-17 (THE SHIP-DESIGN DRYDOCK VIEWPORT IS NOT
 A 3D RENDER — IT IS ONE 1:1 BLIT OF A PRE-RENDERED dkshipNN RECORD, AND THE
