@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tGATEOWNER): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -188,6 +189,64 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-SHIPBUILD2-A 2026-12-17 (THE SHIP-DESIGN SCREEN NOW WEARS THE
+VENDOR'S FRAME AND EMPTY HULL CELLS DRAW THE DIAMOND — THE "STILL JUST MOSTLY
+WRONG" SCREEN'S TWO BIGGEST DELTAS, MEASURED AND PORTED. Ledger: NEW row
+OQ-SHIPBUILD2 opened and sub-A closed at measurement; evidence file docs/re/
+_wip_t631SHIPBUILD2.md F1-F6).
+MEASURED on the user's own screenshot (work/r1/evidence/t631-shipbuilder-
+screen-rewrite-vs-original.png, calibration 821 img px / 640 guest = 1.283
+fixed by the SHIPDESSCREEN manifest rect; scripts/t631SHIPBUILD2_diamonds.py):
+F1 the class-0 cell-centre law X=0x193+36*(L+c-row) Y=0xa6+18*(L+c+row)
+(tSHIPYARD-3 F6/F7) is CONFIRMED at pixel level on the ORIGINAL — the design
+readout says Chamachies "Small" with ZERO modules, so all five class-0 cells
+are EMPTY, and four diamonds measure at guest centres (404,165) (368,291)
+(153,399) plus the fifth (439,436) by exact fill-colour census, against
+predicted (403,166) (367,292) (151,400) (439,436) (43,454 — under the backdrop
+frame line); negative controls (class-1-valid cell (367,220), control point
+(300,250)) hold ZERO fill px — diamonds appear on VALID cells only, exactly
+the paint loop's mask gate. EVIDENCE-ROLE: paint arms 0x4e832..0x4e928
+PRESENTATION.
+F2 tSHIPYARD-4c F8-D ("empty cells PURE BLACK, draw nothing") IS REFUTED: its
+17x17 centre patch cannot touch a 74x37 diamond outline (bbox (-36,-18)..
+(37,18) — the patch sampled the interior only), and the t253 witness's R1/
+dosbox palette renders the sprite's palette indices at (33,56,57)/(49,77,82)/
+(57,93,99) where 20-23 outline px/cell DO exist. The empty cell is 8shipdes.
+shp REC 0 (leg D 0x4e903): decodes CLEAN at 74x37 consuming the span exactly
+(419 bytes walked), interior palette idx 242 = RGB(12,32,48) and edge idx 107
+= RGB(68,108,160) — EXACTLY the screenshot's colours (9201 fill px / 122 edge
+px in the design panel). The earlier "rec0 dims garbage, loader-synthesised
+header, UNPORTED" call (tPLN2-5 T10) was the k==0 dims words read as dims
+instead of the bbox quad's (R,B) half — the port's own bbox-diff ShapeLibrary
+law already decodes rec0 correctly (same correction class as tFLEETROW-1's
+49x15-vs-96x42).
+F3 THE SCREEN CHROME IS 8shipdes.tmp REC 0 (magic '1.10', N=1, dims 639x479 =
+640x480 content by the slot-N bbox law; loader.md:87 lists it among the loaded
+libs, datafiles.md:67 pool referrer 0x5a305; the 16battle.tmp tSYSSCR-1
+precedent): a full-screen frame — outer border rows 0..3/473..478 cols 0..3/
+636..638, panel divider rows 106..110, rail divider col 480, top-left status
+box, top-centre viewport box, 2x4 icon-pad grid; NO drydock scene (that is a
+separate live render, residue R1). 5/5 long frame lines match the user
+screenshot within +-2 img px (+-1.5 guest px). The port NEVER loaded it and
+drew the vector stand-in rect 7,114..476,472 instead.
+PORT: ui.cpp loads 8shipdes.tmp next to shipdesLib and blits rec 0 at (0,0)
+under all design-screen content (vector rect survives only as the
+lib-refused fallback); HullCellSprite::Empty blits shipdesLib rec 0 at the
+cell centre through the same bbox-anchor idiom as the other legs; shipdesign.
+h's EMPTY comment corrected (F8-D marked REFUTED). Pins test_shipdeschrome_
+t631shipbuild2a.cpp x3 (rec0 dims/bbox via the port decoder, palette identity
+of interior/edge indices against the screenshot colours, tmp chrome dims +
+source liveness of both blit sites); suite 1012/0; MUTATION-CAUGHT: backdrop
+record 0->1 kills the wiring pin.
+NAMED RESIDUES (F6, ledger OQ-SHIPBUILD2): R1 the top-centre 3D drydock
+viewport (live 3D hull render, dkship/COSMOSWnd pipeline, not in any .tmp —
+own subtask); R2 icon-pad face dim/grey of unavailable categories (unverified);
+R3 the bottom button row LOAD SCHEME/SAVE SCHEME/BUILD DISH/CLEAR GRID/DONE —
+NO windows.txt SHIPDESSCREEN child names them (tSHIPYARD-1 F1: exactly 8
+children, none a bottom button), NEXT ACTION resolves it from the state-8
+frame lib + paint code under the EVIDENCE-ROLE LAW, NOT by approximation.
 
 LANDED t631-PLANETCOUNT 2026-12-17 (SYSTEMS DO NOT ALL HAVE ONE PLANET — THE
 System-3 REPORT'S PREMISE IS FALSE AT BOTH LAYERS, MEASURED, PINS ADDED, NO

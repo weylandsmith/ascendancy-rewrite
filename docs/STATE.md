@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-17T23:40
+updated: 2026-12-18T01:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,45 +236,40 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tMSG45GESTURE NAME THE PUMP'S msg-4 / msg-5 GESTURE VOCABULARY OFFLINE,
-    and port the SHIPDESSCREEN leg ONLY IF msg 5 names as a gesture the port
-    can reproduce. (tFLEETROWCLICK LANDED below proved the FLEET row-click kind
-    dispatch but left its TRIGGER unnamed: msg 4 and msg 5 are what the frame
-    pump fn_0x54650 broadcasts to windows (0x54ab2 posts 4, 0x54b23 posts 5)
-    from the input recorder's button-value/changed pair (0x2a7a4..0x2a7eb
-    value, 0x2a8a2..0x2a8f9 changed-flag), gated on [ds:0x484e0]==-1 &&
-    [ds:0x484d4]!=0 && [core+0x24da4]!=-1; docs/re/_wip_tFLEETROWCLICK.md F5,
-    docs/re/ships.md S78.4. The STATSHIPLST handler forwards that id unmodified
-    (fn_0x32664 0x32771 movsx ecx,di -> fn_0x56ca4 0x56cd7 movsx edx,di ->
-    FLEETWND handler stores it at [esp+0x1ac]), so msg 5 selects the
-    SHIPDESSCREEN leg 0x51f5d. WHICH GESTURE msg 5 IS is unmeasured -> D46
-    TRIGGER: UNKNOWN, so that leg is NOT ported and OQ-019 stays open.)
-    WHAT: (1) disassemble the recorder 0x2a7a4..0x2a7eb / 0x2a8a2..0x2a8f9 and
-    name what sets [ds:0x484d4] (the button VALUE) and [ds:0x484e0] (the -1
-    gate) — mouse button, key, and where each value comes from; that alone
-    names the value range the pump turns into 4 and 5; (2) CENSUS the other
-    window handlers that test the forwarded id against 4 and 5 (cmp edx,4 /
-    cmp edx,5 in handlers reached through the same fn_0x56ca4 forward) and read
-    what each pair does — a press/release pair, a click/double-click pair, or a
-    plain/modified-click pair will be evident from the arms (a release pair
-    pairs with a 0/1 down-edge, a double-click pair needs a repeat timer, a
-    modifier pair reads the shift/ctrl state); (3) ONLY IF (1)+(2) name msg 5
-    as a gesture the port's input layer already produces, port 0x51f5d
-    (fn_0x4da1c binds the SHIPDESSCREEN window to the clicked ship record, ring
-    code 1 param 8) behind that gesture and pin it. Otherwise write
-    "TRIGGER: UNKNOWN — offline naming exhausted, needs the live capture" in
-    ships.md S78 and hand the residue to the t631-SHIPLISTALIGN capture row
-    (it already co-funds watching fn_0x33320's msg intake).
-    DO NOT: re-run save scans for this (REFUTED — R-tGATEOWNER kill
-    watchpoint-on-0x600058, and the tSYSVIEWBANK-1 blanket refutation of the
-    save-scan route for projected item state); do not re-derive the kind
-    dispatch (ships.md S78.1 is measured and ported).
-    EVIDENCE-ROLE: the kind dispatch is TRIGGER-less but its resolvers are
-    shipped; THIS task is the missing TRIGGER row of the fleet-surface flow map
-    (docs/re/flowmap-*.md if one exists, else start one for the fleet surface:
-    one row per player action, every cell an address or UNKNOWN).
-    SIZE: ~30 probes. Pins only if a port lands; otherwise the deliverable is
-    the named (or explicitly un-nameable) vocabulary plus the flow-map row.
+NEXT tFLEETMAP BUILD docs/re/flowmap-fleetlist.md — THE FLEET SURFACE FLOW
+    MAP, one row per player action, every cell an address or explicitly
+    UNKNOWN (the D46 porting unit). ORDERING RATIONALE: tMSG45GESTURE (LANDED
+    below) and tFLEETROWCLICK just named the whole INPUT half of this surface
+    offline (the msg-4/5/0xc vocabulary, the fn_0x33320 hit-zone split, the
+    kind dispatch, the msg-5 design-screen leg); that knowledge is freshest
+    now, and a flow map is the cheapest way to enumerate what is STILL unknown
+    before the next capture is worth spending. The remaining UNKNOWN cells are
+    known-shaped and small: (a) THE msg-8 ROW-SELECTION ROAD — fn_0x32664
+    routes msg 8 to fn_0x33058 (row hit-test fn_0x5e940 + the row callback
+    [w+0x8fa], called at 0x330d6/0x33120 with ebx/edx = the row item pair and
+    [w+0x8cd] the selection word; WHO installs [w+0x8fa] — the setter family
+    at 0x33458/0x33460/0x33468 writes [w+0x8f6]/[+0x8fa]/[+0x8fe] — and who
+    POSTS msg 8 (no fn_0x56b5c poster exists; msg 8 reaches STATSHIPLST via
+    the window-message path, so trace the fn_0x56ca4/fn_0x56b5c callers with
+    edx=8 and the fn_0x336b4 generic-button tree 0x30dbb..0x30fa9); (b) THE
+    msg-0x1c02 SIBLING — fn_0x33320 posts 0x1c02 instead of 0x1c01 when
+    [0x9f100] != 0 (0x33356/0x3338b): name what [0x9f100] is (its writer
+    census) and what handler answers 0x1c02; (c) the fn_0x336b4 generic-button
+    arm that msg 4/5/0xc fall through to OUTSIDE the list rect (tMSG45GESTURE
+    F6 item 3 residue — the port's left-click buttons stand in for it).
+    Deliverable: the map + a named list of which rows the port ALREADY covers
+    (left-click kind dispatch tFLEETROWCLICK, right-press design open
+    tMSG45GESTURE, pager arrows both buttons) vs which are UNKNOWN; any row
+    whose TRIGGER->PREDICATE chain terminates offline AND whose gesture the
+    port produces may be ported + pinned inside the same iteration (the
+    tMSG45GESTURE precedent), otherwise the map is the deliverable.
+    DO NOT: re-derive the msg-4/5 vocabulary (LANDED below — read docs/re/
+    _wip_tMSG45GESTURE.md F1..F3 FIRST; the 0x484ac word is the INT 16h SHIFT
+    latch, NOT a button latch, REFUTED-ROUTES tMSG45GESTURE block); re-run any
+    msg-0xc capture shape WITHOUT holding shift (refuted); re-derive the kind
+    dispatch (ships.md S78.1); re-run save scans for projected state
+    (R-tSYSVIEWBANK1 blanket refutation).
+    SIZE: ~25 probes. Pins only if a row ports; the map file is the floor.
 
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
@@ -314,7 +309,12 @@ NEXT tMSG45GESTURE NAME THE PUMP'S msg-4 / msg-5 GESTURE VOCABULARY OFFLINE,
     2026-12-18 ADDS to the same capture's wish list: watch fn_0x33320's msg-4/
     5/0xc intake and DAT_00043508/DAT_00043504 to witness the FLEET-row click
     delivery live and to name msg 5 (OQ-019 residue; watchpoint-on-0x600058 is
-    DEAD — see REFUTED-ROUTES R-tGATEOWNER).
+    DEAD — see REFUTED-ROUTES R-tGATEOWNER). tMSG45GESTURE 2026-12-18 UPDATE:
+    msg 5 IS NAMED (right-button press edge, _wip_tMSG45GESTURE F3) and the
+    leg is PORTED — the capture wish shrinks to CONFIRMATION: leg at 0x54b36
+    bank edx (expect 5) while holding RIGHT BUTTON on a SELECTED fleet row,
+    plus fn_0x33320 entry; and the msg-0xc leg needs SHIFT HELD + left press
+    (REFUTED-ROUTES tMSG45GESTURE: shift, not hold-duration).
 (t631 batch — user playtest notes 2026-12-13, scratchpad/
     t631-build-notes.txt + 3 comparison screenshots; screenshots copied to
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
@@ -508,6 +508,63 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tMSG45GESTURE 2026-12-18 (THE PUMP'S msg-4/msg-5 GESTURE VOCABULARY IS
+NAMED OFFLINE: msg 4 = LEFT BUTTON HELD, msg 5 = RIGHT BUTTON PRESS EDGE, msg
+0xc = LEFT+SHIFT; THE msg-5 SHIPDESSCREEN LEG IS PORTED. THE t320
+"0x484ac = BIOS BUTTON-HELD WORD" READING IS REFUTED AT THE MECHANISM LEVEL).
+docs/re/_wip_tMSG45GESTURE.md F1..F7 + docs/re/ships.md S79 + REFUTED-ROUTES
+tMSG45GESTURE block. MEASURED (offline, work/ascend_restored.bin): the pump's
+gate words ARE THE MOUSE BUTTON STATE WORDS — driver sampler fn_0x650ec
+0x65128..0x65198 samples the button byte at guest 0x4f0 (bit0 LEFT ->
+[0xa20f8] -> [ds:0x484d0], bit1 RIGHT -> [0xa2120] -> [ds:0x484d4], bit2
+middle -> [0xa20ec]) and fn_0x2a744 (via fn_0x64f6e's out-param order X,X,A,B)
+maintains the per-pass CHANGED flags [0x484dc]/[0x484e0]; the event arm
+fn_0x2a838 type-2 0x2a8a6 picks the button by record field +0xc (0=left,
+else right) and stores record[+0x10] as the new state. THE VOCABULARY (pump
+fn_0x54650): msg 4 = LEFT HELD, state test only, REPEATS per pass (t319's
+27/27 edx=4 stops explained); msg 5 = RIGHT PRESS EDGE (changed-flag AND
+state-down, 0x54acf/0x54af9; release refused, no repeat, no timer); msg 0xc =
+LEFT HELD + SHIFT latch [core+0x24da4]==-1 (latched from [ds:0x484ac] at
+0x54687..0x546af) + [core+0x489e]==0; ALT HELD DIVERTS to msg 0x3f1 posted to
+the window under the cursor (0x54a3f/0x54a74, fn_0x5be9b hit-test) and NEVER
+reaches 0xc; a left-press with the cursor IN A SCREEN CORNER ([core+0x24da8] =
+the corner index, computed 0x54739..0x54792: 0/1/2/3 at the four corners,
+else -1) POPS THE SCREEN (fn_0x57020 at 0x54a1c) and posts neither 4 nor 0xc.
+THE t320 S2 REFUTATION: fn_0x2a5f0 is INT 16h AH=2 (KEYBOARD SHIFT FLAGS) —
+bit0/1 SHIFT -> 0x484ac, bit2 CTRL -> 0x484a8, bit3 ALT -> 0x484a4, bits 4..7
+locks -> 0x484b8/b4/b0/bc (0x2a611..0x2a6de, canonical BIOS order); no button
+bit lives there, and the missing half of the msg-0xc road through t319/t320/
+t321 was the SHIFT KEY, not hold duration. CENSUS: every cmp-dx-4/cmp-dx-5
+handler pair in the payload is a JOINT arm (0x30f61, 0x328da, 0x3636f,
+0x3b8f0, 0x52f65, 0x5ac82) EXCEPT SHIPDESSCREEN fn_0x4dd50, which SPLITS msg 4
+(place, 0x4e3bb) from msg 5 (remove, 0x4e485 — the port's shipped tSHIPYARD-3
+law) — corroborating left/right, not press/release. PORTED (pins
+test_fleetrightpress_tmsg45gesture.cpp, MUTATION-CAUGHT 2/2; suite 1032/0):
+the fleet-list RIGHT PRESS = msg 5 — gutter arrows page (fn_0x33320 0x333b4
+pager branch precedes the 0x3334d selection gate, msg-family independent), row
+body WITH a selection opens SHIPDESSCREEN bound to the SELECTED row (0x51f5d
+fn_0x4da1c + ring code 1 param 8; port bind designShipStar = the row's star,
+the tPLN2-5 star-binding seam), row body WITHOUT selection is INERT (0x3334d
+returns before posting), OUTSIDE the list rect the t407 deselect stays as the
+testimony-backed fallback (its witness was the system view — no
+contradiction). fleetlist.h gains fleetRightPressAction/fleetRowDesignStar;
+ui.cpp kScreenFleet right-press branch rewritten; tPLN2-5 wiring pin
+shipbuilder_wiring_sites_t5 open-count 2->3. OQ-019 STAYS OPEN (strict-close):
+the LIVE delivery of the msg-5 broadcast is still unwitnessed (the static
+D46 chain TRIGGER->PREDICATE->RESOLVER is complete; a live leg at 0x54b36 +
+fn_0x33320 intake stays on the t631-SHIPLISTALIGN capture wish list — update
+that wish list: watch 0x54b36 edx==5 AND fn_0x33320 entry, hold RIGHT BUTTON
+on a SELECTED row), and the msg-0xc SHIFT road + the 0x3f1 window-target
+semantics ([0x21d92] window list, [win+0x39] flag) are named-but-unported
+residues. NEXT: tFLEETMAP (flow-map the fleet surface; the msg-8 selection
+road, the 0x1c02 sibling, and the fn_0x336b4 fall-through are the remaining
+UNKNOWN cells).
 
 LANDED tFLEETROWCLICK 2026-12-18 (CLICKING A FLEET ROW NOW OPENS THE VIEW
 WHERE THE SHIP IS: THE KIND DISPATCH IS PORTED, AND RING STATE 3 IS POP-STATE,
@@ -913,60 +970,3 @@ EVIDENCE-ROLE LAW: no TRIGGER, no PREDICATE, no RESOLVER exists anywhere for
 LOAD SCHEME / SAVE SCHEME / BUILD DISH / CLEAR GRID / DONE, so the seam may not
 be filled with invented semantics. If the user re-reports a missing button
 row, the answer is this measurement, not an implementation.
-
-LANDED t631-SHIPBUILD2-A 2026-12-17 (THE SHIP-DESIGN SCREEN NOW WEARS THE
-VENDOR'S FRAME AND EMPTY HULL CELLS DRAW THE DIAMOND — THE "STILL JUST MOSTLY
-WRONG" SCREEN'S TWO BIGGEST DELTAS, MEASURED AND PORTED. Ledger: NEW row
-OQ-SHIPBUILD2 opened and sub-A closed at measurement; evidence file docs/re/
-_wip_t631SHIPBUILD2.md F1-F6).
-MEASURED on the user's own screenshot (work/r1/evidence/t631-shipbuilder-
-screen-rewrite-vs-original.png, calibration 821 img px / 640 guest = 1.283
-fixed by the SHIPDESSCREEN manifest rect; scripts/t631SHIPBUILD2_diamonds.py):
-F1 the class-0 cell-centre law X=0x193+36*(L+c-row) Y=0xa6+18*(L+c+row)
-(tSHIPYARD-3 F6/F7) is CONFIRMED at pixel level on the ORIGINAL — the design
-readout says Chamachies "Small" with ZERO modules, so all five class-0 cells
-are EMPTY, and four diamonds measure at guest centres (404,165) (368,291)
-(153,399) plus the fifth (439,436) by exact fill-colour census, against
-predicted (403,166) (367,292) (151,400) (439,436) (43,454 — under the backdrop
-frame line); negative controls (class-1-valid cell (367,220), control point
-(300,250)) hold ZERO fill px — diamonds appear on VALID cells only, exactly
-the paint loop's mask gate. EVIDENCE-ROLE: paint arms 0x4e832..0x4e928
-PRESENTATION.
-F2 tSHIPYARD-4c F8-D ("empty cells PURE BLACK, draw nothing") IS REFUTED: its
-17x17 centre patch cannot touch a 74x37 diamond outline (bbox (-36,-18)..
-(37,18) — the patch sampled the interior only), and the t253 witness's R1/
-dosbox palette renders the sprite's palette indices at (33,56,57)/(49,77,82)/
-(57,93,99) where 20-23 outline px/cell DO exist. The empty cell is 8shipdes.
-shp REC 0 (leg D 0x4e903): decodes CLEAN at 74x37 consuming the span exactly
-(419 bytes walked), interior palette idx 242 = RGB(12,32,48) and edge idx 107
-= RGB(68,108,160) — EXACTLY the screenshot's colours (9201 fill px / 122 edge
-px in the design panel). The earlier "rec0 dims garbage, loader-synthesised
-header, UNPORTED" call (tPLN2-5 T10) was the k==0 dims words read as dims
-instead of the bbox quad's (R,B) half — the port's own bbox-diff ShapeLibrary
-law already decodes rec0 correctly (same correction class as tFLEETROW-1's
-49x15-vs-96x42).
-F3 THE SCREEN CHROME IS 8shipdes.tmp REC 0 (magic '1.10', N=1, dims 639x479 =
-640x480 content by the slot-N bbox law; loader.md:87 lists it among the loaded
-libs, datafiles.md:67 pool referrer 0x5a305; the 16battle.tmp tSYSSCR-1
-precedent): a full-screen frame — outer border rows 0..3/473..478 cols 0..3/
-636..638, panel divider rows 106..110, rail divider col 480, top-left status
-box, top-centre viewport box, 2x4 icon-pad grid; NO drydock scene (that is a
-separate live render, residue R1). 5/5 long frame lines match the user
-screenshot within +-2 img px (+-1.5 guest px). The port NEVER loaded it and
-drew the vector stand-in rect 7,114..476,472 instead.
-PORT: ui.cpp loads 8shipdes.tmp next to shipdesLib and blits rec 0 at (0,0)
-under all design-screen content (vector rect survives only as the
-lib-refused fallback); HullCellSprite::Empty blits shipdesLib rec 0 at the
-cell centre through the same bbox-anchor idiom as the other legs; shipdesign.
-h's EMPTY comment corrected (F8-D marked REFUTED). Pins test_shipdeschrome_
-t631shipbuild2a.cpp x3 (rec0 dims/bbox via the port decoder, palette identity
-of interior/edge indices against the screenshot colours, tmp chrome dims +
-source liveness of both blit sites); suite 1012/0; MUTATION-CAUGHT: backdrop
-record 0->1 kills the wiring pin.
-NAMED RESIDUES (F6, ledger OQ-SHIPBUILD2): R1 the top-centre 3D drydock
-viewport (live 3D hull render, dkship/COSMOSWnd pipeline, not in any .tmp —
-own subtask); R2 icon-pad face dim/grey of unavailable categories (unverified);
-R3 the bottom button row LOAD SCHEME/SAVE SCHEME/BUILD DISH/CLEAR GRID/DONE —
-NO windows.txt SHIPDESSCREEN child names them (tSHIPYARD-1 F1: exactly 8
-children, none a bottom button), NEXT ACTION resolves it from the state-8
-frame lib + paint code under the EVIDENCE-ROLE LAW, NOT by approximation.

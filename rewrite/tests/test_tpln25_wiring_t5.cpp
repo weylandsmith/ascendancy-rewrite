@@ -26,14 +26,19 @@ TEST(shipbuilder_wiring_sites_t5) {
     REQUIRE_DATA();
     const std::string ui = slurp5("rewrite/src/ui/ui.cpp");
     CHECK(!ui.empty());
-    // 1. THE OPEN: one helper, called from BOTH ship-order legs (the
-    // armed-popup order 0x3b44a twin and the tile-click order 0x3b324 twin).
+    // 1. THE OPEN: one helper, called from the two ship-order legs (the
+    // armed-popup order 0x3b44a twin and the tile-click order 0x3b324 twin)
+    // AND from the tMSG45GESTURE fleet-row msg-5 leg (0x51f5d: the right
+    // press on a SELECTED fleet row opens SHIPDESSCREEN bound to that row —
+    // docs/re/_wip_tMSG45GESTURE.md F6; the port binds designShipStar to the
+    // row's star right after the call).
     size_t opens = 0, pos = 0;
     while ((pos = ui.find("openShipDesign(", pos)) != std::string::npos) {
         ++opens; ++pos;
     }
-    CHECK(opens == 2);  // the two order-leg call sites (the lambda definition
-                        // is `openShipDesign = [`, no paren)
+    CHECK(opens == 3);  // the two order-leg call sites + the msg-5 fleet-row
+                        // leg (the lambda definition is `openShipDesign = [`,
+                        // no paren)
     size_t arms = 0, pos2 = 0;
     while ((pos2 = ui.find("shipBuilderArm(", pos2)) != std::string::npos) {
         ++arms; ++pos2;

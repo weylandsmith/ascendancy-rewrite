@@ -3720,3 +3720,38 @@ mechanism is a screen switch, not a camera move. Pins
 tests/test_fleetrowclick_tfleetrowclick.cpp (4 tests), mutation-caught 3/3
 (swap the kind-3/kind-4 arms -> 4 fails; kind 5 returns a datum -> 1 fail;
 bottom-of-stack pop returns true -> 2 fails). Suite 1030/0; gate green.
+
+## S79 tMSG45GESTURE (2026-12-18) — THE msg-4/5 GESTURE VOCABULARY IS NAMED;
+## THE msg-5 SHIPDESSCREEN LEG IS PORTED (S78.4's TRIGGER: UNKNOWN IS CLOSED)
+
+Full law docs/re/_wip_tMSG45GESTURE.md F1..F7; the refuted readings land in
+docs/REFUTED-ROUTES.md (tMSG45GESTURE block). Headline: the two pump-gate
+words are the MOUSE BUTTON STATE words — fn_0x650ec 0x65128..0x65198 samples
+the button byte at guest 0x4f0 (bit0 LEFT -> [0xa20f8] -> [ds:0x484d0], bit1
+RIGHT -> [0xa2120] -> [ds:0x484d4]); fn_0x2a744 0x2a7a4..0x2a7eb maintains
+the per-pass CHANGED flags [0x484dc]/[0x484e0]. Therefore (pump fn_0x54650
+gates 0x549d1/0x54aca..0x54b36): msg 4 = LEFT HELD (repeats per pass), msg 5
+= RIGHT PRESS EDGE (changed AND down; release refused 0x54af9), msg 0xc =
+LEFT HELD + SHIFT latch ([core+0x24da4] latched from the INT 16h AH=2 shift
+word [ds:0x484ac] at 0x54687..0x546af; ALT diverts to msg 0x3f1 at 0x54a74
+and NEVER reaches 0xc). Not press/release, not double-click, no timer.
+Census: every 4/5 handler pair in the payload is a JOINT arm except
+SHIPDESSCREEN fn_0x4dd50 (msg 5 = gizmo remove 0x4e485 — the port's shipped
+tSHIPYARD-3 law — vs msg 4 = place 0x4e3bb), corroborating left/right.
+
+PORTED (pins test_fleetrightpress_tmsg45gesture, mutation 2/2, suite 1032/0):
+the fleet-list RIGHT PRESS = msg 5 — gutter arrows page (fn_0x33320 0x333b4
+pager branch precedes the selection gate, msg-family independent), row body
+WITH a selection opens SHIPDESSCREEN bound to the SELECTED row (0x51f5d
+fn_0x4da1c; the port binds designShipStar = the row's star, the tPLN2-5
+star-binding seam), row body WITHOUT selection is INERT (0x3334d returns
+before posting), outside the list rect the t407 deselect stays as the
+testimony-backed fallback (its witness was the system view — no
+contradiction). fleetlist.h gains fleetRightPressAction + fleetRowDesignStar;
+ui.cpp kScreenFleet right-press branch rewritten; tPLN2-5 wiring pin
+open-count 2->3. RESIDUES (named, unported): msg-4 repeat semantics (the
+port's SDL press is an edge; the row-body dispatch is idempotent per press);
+right-press on FLEET-window buttons (fn_0x336b4 generic arm); the msg-0xc
+SHIFT road and the 0x3f1 window-target semantics; the LIVE delivery witness
+of the msg-5 broadcast stays with the t631-SHIPLISTALIGN capture (a leg at
+0x54b36 with a real right-click confirms F3 end-to-end).

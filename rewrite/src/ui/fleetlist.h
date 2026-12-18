@@ -298,4 +298,63 @@ inline int fleetRowDatumStar(const ascend::game::ShipInTransit& ship) {
     return -1;
 }
 
+// ---- tMSG45GESTURE THE msg-5 GESTURE IS THE RIGHT-BUTTON PRESS EDGE -------
+// [MEASURED offline; docs/re/_wip_tMSG45GESTURE.md F1..F6]. The frame pump
+// fn_0x54650 posts msg 5 at 0x54b23 gated on [ds:0x484e0]==-1 AND
+// [ds:0x484d4]!=0 AND [core+0x24da4]==-1. Those words are now NAMED:
+// fn_0x650ec (0x65128..0x65198) samples the button byte at guest 0x4f0 —
+// bit0 -> [0xa20f8] -> [ds:0x484d0] LEFT state, bit1 -> [0xa2120] ->
+// [ds:0x484d4] RIGHT state; fn_0x2a744 0x2a7db/0x2a7e1 and the event arm
+// fn_0x2a838 0x2a8ee/0x2a8f3 set the -1 changed-flags [0x484dc]/[0x484e0]
+// when a state word CHANGES. So msg 5 fires ONCE per right-button PRESS EDGE
+// (changed AND new state down; a release fails the 0x54af9 state test), and
+// msg 4 is the LEFT-HELD repeat (state test only, 0x549d1). The port's input
+// layer produces SDL_MOUSEBUTTONDOWN+SDL_BUTTON_RIGHT, so the gesture is
+// reproducible and the msg-5 leg 0x51f5d ports (D46 chain TRIGGER 0x54b23 ->
+// fn_0x32664 0x328e0 joint 4/5 arm -> in-rect 0x32730 -> fn_0x33320 ->
+// PREDICATE 0x51f54 cmp ecx,5 -> RESOLVER 0x51f5d open SHIPDESSCREEN bound
+// to the SELECTED row's record + SET-STATE 8).
+// WHAT THE msg-4/5 JOINT ARM DOES PER HIT-ZONE (fn_0x33320, msg-family
+// independent per tFLEETROWCLICK F4):
+//   row body (X < [w+0x10]-[w+0xbf] = 604; port rows 7..kFleetRowsRight):
+//     0x3334d requires a row SELECTED ([rec+0x8cd]>>16 != -1). Selected +
+//     msg 5 -> 0x51f5d OPEN DESIGN on the SELECTED row (not the clicked row:
+//     fn_0x33320 forwards [rec+0x8cd], the selection). Selected + msg 4 ->
+//     the kind dispatch (already ported). NO selection -> NOTHING (0x3334d
+//     returns; 0x3344f).
+//   gutter (X >= 604, [rec+0xb3]==-1): 0x333b4 pager self-send 0x191/0x192 by
+//     the click's vertical midpoint — the SAME pager the left press drives,
+//     so a RIGHT press on the arrows pages too.
+//   outside the STATSHIPLST rect: the generic button handler fn_0x336b4
+//     (no DAT stores per t321 F1) — the port keeps its testimony-backed
+//     DESELECT fallback there (t407; the witness was the system view, a
+//     different window, so the in-rect measured law does not contradict it).
+enum class FleetRightPress { None, PageUp, PageDown, OpenDesign, Deselect };
+inline FleetRightPress fleetRightPressAction(FleetHitResult h,
+                                             bool hasSelection) {
+    if (h.kind == FleetHit::ArrowUp) return FleetRightPress::PageUp;
+    if (h.kind == FleetHit::ArrowDown) return FleetRightPress::PageDown;
+    if (h.kind == FleetHit::Row)
+        // 0x51f5d binds the SELECTED row; no selection -> the 0x3334d gate
+        // returns without posting (a right-press on rows does NOTHING).
+        return hasSelection ? FleetRightPress::OpenDesign
+                            : FleetRightPress::None;
+    return FleetRightPress::Deselect;  // outside the list rect (fallback)
+}
+
+// The star anchor for the design SUBJECT when the msg-5 leg binds a row's
+// ship record (0x51f5d fn_0x4da1c stores the record at [win+0xab]). The
+// vendor binds the RECORD; the port's design screen binds by star
+// (designShipStar -> designOrbiterIdx, the tPLN2-5 named seam), so the
+// port's analogue of the bind is the row's star: orbitStar for a kind-3
+// orbiting record, `target` for a kind-4 in-system record (leave-orbit sets
+// target = from), and the destination star for a kind-5 in-transit record —
+// the same [item+0x59]-adjacent star the kind dispatch already uses. Records
+// the star binding cannot resolve (in-transit, no pending design at that
+// star) open the screen with no subject — the OQ-019 no-design-model seam,
+// same shape as the t631-SHIPINPROG pending fallback.
+inline int fleetRowDesignStar(const ascend::game::ShipInTransit& ship) {
+    return ship.orbitStar >= 0 ? ship.orbitStar : ship.target;
+}
+
 }  // namespace ascend::ui

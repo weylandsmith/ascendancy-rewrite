@@ -2008,6 +2008,40 @@ POP one screen level (no datum, no-op at the stack bottom). Row STAYS OPEN
 (strict-close): the msg-4/5/0xc delivery into fn_0x32664 is still unwitnessed
 live (t317's negative stands) and msg 5's input semantics are unnamed, so the
 SHIPDESSCREEN leg and the live delivery residue remain the open half.
+tMSG45GESTURE 2026-12-18 (docs/re/_wip_tMSG45GESTURE.md F1..F7, PORTED) —
+THE msg-4/5 GESTURE VOCABULARY IS NAMED OFFLINE AND THE msg-5 SHIPDESSCREEN
+LEG IS PORTED. (1) THE STATE WORDS: [ds:0x484d0]/[ds:0x484d4] are the LEFT/
+RIGHT MOUSE BUTTON STATE words — the driver sampler fn_0x650ec 0x65128..
+0x65198 samples the button byte at guest 0x4f0, bit0 -> [0xa20f8] -> 0x484d0,
+bit1 -> [0xa2120] -> 0x484d4 (fn_0x2a744 consumes fn_0x64f6e's out-params in
+order X,X,A,B; the event arm fn_0x2a838 type-2 0x2a8a6 picks the button by
+record field +0xc). [0x484dc]/[0x484e0] are the per-pass CHANGED flags
+(0x2a7b5..0x2a7eb). THE t320 S2 "0x484ac is the BIOS BUTTON-HELD word" IS
+REFUTED AT THE MECHANISM LEVEL: fn_0x2a5f0 is INT 16h AH=2 (KEYBOARD SHIFT
+FLAGS — bit0/1 shift -> 0x484ac, bit2 ctrl -> 0x484a8, bit3 alt -> 0x484a4,
+canonical BIOS bitmap in address order 0x2a611..0x2a6de); no capture in
+t319..t321 ever held SHIFT, which was the missing half of the msg-0xc road.
+(2) THE VOCABULARY (pump fn_0x54650 gates, F3): msg 4 = LEFT HELD (state test
+only, repeats per pass — t319's 27/27 edx=4 stops); msg 5 = RIGHT PRESS EDGE
+(changed-flag AND state down; release refused at 0x54af9); msg 0xc = LEFT
+HELD + SHIFT latch [core+0x24da4]==-1 (latched from 0x484ac at 0x54687..
+0x546af); ALT held DIVERTS to msg 0x3f1 (0x54a74, window-under-cursor via
+fn_0x5be9b) and never reaches 0xc; hot-corner left-press pops the screen
+(0x549e9.. fn_0x57020). NOT press/release, NOT double-click, no timer.
+(3) CENSUS: every 4/5 handler pair in the payload is a JOINT arm (0x30f61,
+0x328da, 0x3636f, 0x3b8f0, 0x52f65, 0x5ac82) EXCEPT fn_0x4dd50 SHIPDESSCREEN
+(0x4e485 msg5 = gizmo remove, 0x4e3bb msg4 = place) — the place/remove split
+corroborates left/right. (4) PORTED (pins test_fleetrightpress_tmsg45gesture,
+mutation 2/2): ui.cpp fleet right-press = msg 5 — gutter arrows page (0x333b4
+msg-family independent), row body WITH selection opens SHIPDESSCREEN bound to
+the selected row (0x51f5d fn_0x4da1c; port bind = the row's star, the
+tPLN2-5 star-binding seam), row body WITHOUT selection INERT (0x3334d),
+outside-rect keeps the t407 deselect fallback (witness was the system view,
+no contradiction). tPLN2-5 wiring pin open-count 2->3. Row STAYS OPEN
+(strict-close): the live msg-5 broadcast delivery is still unwitnessed (the
+static chain is complete per D46; a live leg at 0x54b36 stays with
+t631-SHIPLISTALIGN), and the msg-0xc SHIFT road + 0x3f1 window-target
+semantics are named-but-unported residues.
 
 CLOSED (slimmed 2026-11-03: full evidence text of every row below lives in
 archive/state-v2-full/2026-11-03/OPEN-QUESTIONS.md and the cited law file.

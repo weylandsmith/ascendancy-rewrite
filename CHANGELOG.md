@@ -9,6 +9,11 @@ evidence behind each change (cited addresses, measurements, pin tests).
   actually is: a ship in orbit opens its planet, a ship in its home system
   opens the system view, and a ship out in transit backs the screen out one
   level instead of doing nothing.
+- Right-clicking a selected ship in the fleet list now opens that ship's
+  design screen, and right-clicking the list's scroll arrows scrolls it —
+  matching the original, where the right button is its own message that the
+  ship list answers differently from the left. Right-click outside the list
+  still clears the selection.
 
 ## 2026-12-17
 - The research screen's up/down scroll and the rotate arrows now move

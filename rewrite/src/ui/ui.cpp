@@ -3231,15 +3231,88 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             } else if (ev.type == SDL_MOUSEBUTTONDOWN &&
                        ev.button.button == SDL_BUTTON_RIGHT &&
                        screen == kScreenFleet) {
-                // t407 RIGHT-CLICK DESELECT (selfplay.md, user testimony +
-                // live witness 2026-11-11): right-click clears the ship
-                // selection. The witness cleared it from empty space too —
-                // the port clears anywhere inside the FLEET window (the
-                // t256c-adjacent shape: no per-widget hit law was captured
-                // for the right button). Silent: MapClick law.
-                if (fleetSel >= 0) {
-                    std::printf("ui fleet deselect (was row %d)\n", fleetSel);
-                    fleetSel = -1;
+                // tMSG45GESTURE THE RIGHT PRESS IS msg 5 (docs/re/
+                // _wip_tMSG45GESTURE.md F3/F6): the pump posts msg 5 exactly
+                // on the right-button PRESS EDGE (0x54b23 gated on the
+                // right-state changed-flag [ds:0x484e0]==-1 AND new state
+                // down [ds:0x484d4]!=0; the state words are the 0x4f0 button
+                // byte bits sampled by fn_0x650ec 0x65128..0x65198). Inside
+                // the STATSHIPLST rect the msg-4/5 joint arm (fn_0x32664
+                // 0x328e0) reaches fn_0x33320 UNCONDITIONALLY, so the right
+                // press does what the left does per hit-zone, plus the
+                // msg-5-only leg: row body WITH a selection opens
+                // SHIPDESSCREEN bound to the SELECTED row (0x51f5d
+                // fn_0x4da1c + ring code 1 param 8), the gutter pager fires
+                // on the right press too (0x333b4 is msg-family independent),
+                // and a row body with NO selection does NOTHING (the 0x3334d
+                // gate returns before posting). OUTSIDE the list rect the
+                // msg falls to the generic button handler fn_0x336b4; the
+                // t407 DESELECT law (user testimony + live witness, taken in
+                // the SYSTEM VIEW) stays as the fallback there — the port has
+                // no right-press button law for the FLEET window's own
+                // buttons (named residue, _wip_tMSG45GESTURE F6 item 3).
+                const Pt p{ev.button.x, ev.button.y};
+                const auto h = fleetHitFor(p, kFleetRowsTop);
+                switch (fleetRightPressAction(h, fleetSel >= 0)) {
+                case FleetRightPress::PageUp:
+                    fleetScroll = std::max(0, fleetScroll - 1);
+                    std::printf("ui fleet right-press pager up %d\n",
+                                fleetScroll);
+                    break;
+                case FleetRightPress::PageDown:
+                    ++fleetScroll;  // fleetWindow clamps
+                    std::printf("ui fleet right-press pager down %d\n",
+                                fleetScroll);
+                    break;
+                case FleetRightPress::OpenDesign: {
+                    // 0x51f5d binds THE SELECTED ROW, not the clicked row
+                    // (fn_0x33320 forwards [rec+0x8cd] at 0x3337c/0x33386,
+                    // and FLEETWND re-resolves the record from it at
+                    // 0x51f43). The port's design screen binds by star
+                    // (designShipStar -> designOrbiterIdx), so bind the
+                    // selected row's star.
+                    const auto all = fleetRows(camp, ag::kPlayer);
+                    if (fleetSel >= 0 && fleetSel < int(all.size())) {
+                        const auto key = all[size_t(fleetSel)];
+                        const auto* sh = camp.fleetRowAt(key.fleetIndex,
+                                                         key.orbitIndex);
+                        if (sh) {
+                            const int star = fleetRowDesignStar(*sh);
+                            if (star >= 0 &&
+                                star < int(camp.galaxy().stars.size())) {
+                                openShipDesign("fleet row msg-5 right press "
+                                               "(0x51f5d)");
+                                designShipStar = star;  // bind AFTER open:
+                                // openShipDesign binds planetStar (the
+                                // planet-screen entry); the row's star is
+                                // the record the vendor bound at [win+0xab].
+                                std::printf("ui fleet right-press row %d -> "
+                                            "design star %d (state 8)\n",
+                                            fleetSel, star);
+                            } else {
+                                std::printf("ui fleet right-press row %d: no "
+                                            "star anchor, inert (0x3334d "
+                                            "shape)\n", fleetSel);
+                            }
+                        }
+                    }
+                    break;
+                }
+                case FleetRightPress::Deselect:
+                    // t407 RIGHT-CLICK DESELECT (selfplay.md, user testimony
+                    // + live witness 2026-11-11, witnessed in the SYSTEM
+                    // VIEW): kept outside the list rect, where the vendor's
+                    // msg 5 falls through to the generic button handler.
+                    if (fleetSel >= 0) {
+                        std::printf("ui fleet deselect (was row %d)\n",
+                                    fleetSel);
+                        fleetSel = -1;
+                    }
+                    break;
+                case FleetRightPress::None:
+                    // 0x3334d: no selection -> the emit road returns without
+                    // posting; right-press on rows is SILENT (MapClick law).
+                    break;
                 }
             }
             std::fflush(stdout);

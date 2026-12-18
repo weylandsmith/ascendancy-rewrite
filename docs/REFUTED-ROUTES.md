@@ -2247,3 +2247,33 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ##     B+0x82bb0+X static; member = ptr+0x88) — the F5 flag "rec+0xab is
 ##     STATSHIPLST's record" was correct and BY DESIGN (fn_0x51cc4 msg-1
 ##     lazy-init find-by-name "STATSHIPLST", 0x51d32..0x51d43).
+
+## tMSG45GESTURE (2026-12-18) — (1) THE t320 S2 MECHANISM READING OF
+## ds:0x484ac IS REFUTED: fn_0x2a5f0 is INT 16h AH=2 (KEYBOARD SHIFT FLAGS),
+## not a mouse poll. The address/mask pair t320 recorded is exact (AL&1|AL&2
+## -> 0x484ac at 0x2a611..0x2a635) but the service has NO button bits: the
+## full decoded field map is bit0/1 SHIFT -> 0x484ac, bit2 CTRL -> 0x484a8,
+## bit3 ALT -> 0x484a4, bits 4..7 scroll/num/caps/insert -> 0x484b8/b4/b0/bc
+## (0x2a63d..0x2a6de, canonical BIOS order). THE MOUSE BUTTON STATES come
+## from a DIFFERENT source: the driver sampler fn_0x650ec 0x65128..0x65198
+## samples the button byte at guest 0x4f0 (bit0 LEFT -> [0xa20f8] ->
+## [ds:0x484d0], bit1 RIGHT -> [0xa2120] -> [ds:0x484d4], bit2 middle ->
+## [0xa20ec]) and fn_0x2a744 maintains the changed-flags 0x484dc/0x484e0.
+## Consequence that COST THREE CAPTURES (t319/t320/t321): the msg-0xc road
+## (pump 0x54a88 cmp [core+0x24da4], the SHIFT latch from 0x484ac at 0x54687..
+## 0x546af) needs SHIFT HELD + LEFT HELD; no capture ever held SHIFT, and
+## t320's "Button1 HOLD" shape was rejected for the WRONG REASON (duration was
+## never the missing half). DO NOT re-derive the 0x484ac semantics from the
+## int-16 call site; DO NOT re-run any msg-0xc capture shape WITHOUT holding
+## shift (a shift-held left press is the only shape that can ever fire 0xc).
+## (2) "ALT held gates msg 0xc" is a near-miss of the same road: ALT
+## ([ds:0x484a4]) is tested at 0x54a3f and its equal-road DIVERTS to msg 0x3f1
+## posted to the window under the cursor (0x54a74..0x54a83) and JUMPS OVER the
+## 0xc/4 test entirely — ALT+left never yields 0xc. Full law:
+## docs/re/_wip_tMSG45GESTURE.md F2/F3. (3) THE t319 AMENDMENT (3) reading
+## "[core+0x24da8] measured 0 in every save so the equal road needs
+## 0x484a4==-1" mis-names 0x24da8: it is the SCREEN-CORNER INDEX (0x54739..
+## 0x54792: 0 at (0,0), 1 at (639,0), 2 at (0,479), 3 at (639,479), else -1),
+## and a left-press IN A CORNER pops the screen instead (0x549e9..0x54aca,
+## fn_0x57020) — it posts neither 4 nor 0xc. The corner index being -1
+## (cursor off-corner) is the NORMAL case every capture measured.
