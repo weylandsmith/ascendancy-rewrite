@@ -236,43 +236,26 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tALTGATE-2 — PORT THE ALT-M MUSIC TOGGLE (and decide Alt-X) now that the
-chord table is measured. ORDERING RATIONALE: tALTGATE-1 (LANDED this iteration)
-closed the TABLE and left four named port deltas; of those, Alt-M is the only
-one that is (a) player-visible, (b) fully measured on the vendor side, and (c)
-achievable offline — Alt-G/Alt-N effects are UNNAMED (unportable by D46), and
-Alt-X's teardown past the pump-loop exit is untraced. The port already owns the
-music machinery (rewrite/src/ui/audio.h playMusic()/playTune(-1) stop path), so
-this is a wiring + persistence task, not a new subsystem.
-KNOWN GROUND (docs/re/_wip_tALTGATE1.md F1-F5 + ledger OQ-ALTCHORD — do NOT
-re-derive): Gate B 0x54939 is an ALT-HELD gate ([0x484a4] = -1 while ALT held,
-0 released, derived 0x2a658..0x2a66f, measured 0x0 in 20/20 idle saves,
-corroborated by the vendor's own Alt-L/Alt-S/Alt-X labels at windows.txt
-129/149/170); Alt-M = scan 0x32 -> dispatcher arm 0x54e16 -> `not [0x78863]` =
-AUDIO_OBJ(0x78638)+0x22b; the pump's music selector 0x54cd9 branches on that
-word between START 0x4fa54 (whose own 0x4fa5c `cmp [obj+0x22b],-1 / je return`
-REFUSES once it is -1) and STOP 0x4f9bc (0x4f9c2 tests obj+0x227, stores 0,
-calls 0x686cf); measured 0 (= music ON) in 20/20 banked saves.
-TASK: (a) read 0x4f9bc and 0x4fa54 END TO END and name what the toggle actually
-does to the audio object (which of obj+0x227 / +0x22b / +0x358 each touches, and
-whether a stopped tune resumes or restarts from bar 0 — that is the fidelity
-question the port must copy); (b) measure the PERSISTENCE half: 0x78863 appears
-in the save/restore pair 0x597dd/0x59849, so determine what the port must store
-alongside the campaign for the toggle to survive a save/load, and whether the
-vendor's own save carries it (read the two save/restore sites, do not guess the
-slot); (c) port an ALT+M branch in rewrite/src/ui/ui.cpp next to the existing
-ALT chord branch at ~1460 (the KMOD_ALT branch already exists there, so the
-placement is settled) driving the measured semantics, with a pin; (d) if (a)
-shows the toggle also silences SFX, say so in the ledger and STOP rather than
-shipping a music-only guess; (e) bank to docs/re/_wip_tALTGATE2.md + the
-OQ-ALTCHORD row, and add a CHANGELOG.md line ONLY if code ships.
-DO NOT: re-derive the chord table, the Gate B polarity, or the msg-3 window
-tables (all closed this iteration); re-open the RETURN/SPACE or '-'/=' ALT-guard
-questions (filed as USER decisions D47a/D47d in docs/DECISIONS.md — do not act
-on them unilaterally); or touch the capture-blocked rows.
-SIZE: ~20 probes. TOOLING: scripts/tEVQESCAPE_xref3.py for disp32 xrefs (a naive
-linear capstone sweep silently MISSES refs); scripts/r319_gate_read.py for the
-save-side read of a ds: global via the pointer law.
+NEXT tSHIPYARD-5 (UNBLOCKED 2026-12-18 — the D40 ruling landed; USER block in
+docs/DECISIONS.md: "ADJ D40 save writer = commission-save-writer"): BUILD THE
+SAVE WRITER so designed ships and campaigns persist. The reader-side
+round-trip already exists; commission the writer per the ruling. FIRST ACTION
+of this iteration: process the WHOLE USER block in docs/DECISIONS.md (lines
+~1629+): D39 growth cadence = KEEP (faithful — prosperity structures drive
+growth, balancing the three production classes is the game); D3 =
+keep-looping; OQ-019/OQ-016 = fund-capture AND the user asked that the next
+time these are raised they be DESCRIBED IN MORE DETAIL (write the plain-
+language description into the next ruling page, not jargon); playtest-8 =
+will-playtest with the standing ask "queue a push to github as the next
+action for the loop, so I can execute the playtest". SEQUENCING AFTER THIS
+TASK LANDS (user order, 2026-12-18): (1) PUBLIC PUSH — sanitized export +
+--force-with-lease refs/heads/main per the tPUSH6/7 procedure in
+docs/re/_wip_tPUSH6.md (fetch first, fresh-clone verify, no vendor data /
+saves / personal identity), so the user can playtest the save writer;
+(2) tLAUNCH-0ARGS (zero-switch launch — full requirements in its queue row
+below, BLOCKED-ON-tSHIPYARD-5 lifts the moment the writer lands);
+(3) tALTGATE-2 (Alt-M music toggle — the previous NEXT, deferred one row,
+rationale unchanged: player-visible, fully measured, offline-achievable).
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -283,8 +266,62 @@ save-side read of a ds: global via the pointer law.
     accept-refusal vs commission; D39 growth cadence KEEP/SOFTEN; D3 loop
     lifetime; OQ-019/OQ-016 disposition; Playtest-8. Answers arrive as USER:
     blocks in docs/DECISIONS.md — process them the iteration they land.
-(BLOCKED-ON-USER, do not spend an iteration on it) design persistence: the
-    rest of tSHIPYARD-5 needs the D40 writer ruling above.
+(tSHIPYARD-5, UNBLOCKED 2026-12-18 — the D40 ruling landed: DECISIONS.md
+    "USER: ADJ D40 save writer = commission-save-writer") design persistence:
+    build the save WRITER (the reader/reader-side round-trip already exists);
+    the rest of the design-persistence work waits on nothing else. Process the
+    whole USER block in DECISIONS.md the iteration you take this: D39 growth
+    cadence = KEEP (stay faithful — prosperity structures drive growth), D3 =
+    keep-looping, OQ-019/OQ-016 = fund-capture (and the user asked that next
+    time these are raised they be described in more detail), playtest-8 =
+    will-playtest WITH "queue a push to github as the next action for the loop,
+    so I can execute the playtest" — so a public push belongs at the head of
+    the queue once this row's work is committed and gated.
+(BLOCKED-ON-tSHIPYARD-5, run AFTER the D40 save-writer lands) tLAUNCH-0ARGS
+    ZERO-SWITCH LAUNCH (USER 2026-12-18, verbatim): "I want to be able to
+    launch it with no command-line switches and have it just work - pick up
+    the data files (it's OK if we say the data files have to go in a
+    particular location), it should launch with the UI by default, and I
+    shouldn't have to specify any command-line options in order to be able to
+    save a game. We can still have command-line switches to override defaults
+    if you want, but I should be able to launch the game with no switches and
+    have it work."
+    CURRENT STATE (measured 2026-12-18, rewrite/src/main.cpp): a bare
+    `ascendancy` does NOT satisfy this. (a) dataRoot defaults to
+    ASCENDANCY_SOURCE_DIR = the repo root (main.cpp:47, set in
+    rewrite/CMakeLists.txt:28 `add_compile_definitions
+    ASCENDANCY_SOURCE_DIR="${CMAKE_SOURCE_DIR}/.."`) so it only finds
+    extracted/ when run from a checkout that has the vendor data next to it;
+    the user's real invocation is
+    `./build/ascendancy --data /home/hrethric/Games/ascendancy/ascendancy-rewrite/ --ui`.
+    (b) ui defaults FALSE (main.cpp:54) so a bare launch is NOT the UI.
+    (c) saves dir = <data>/saves when it exists (main.cpp:719-723, the
+    supply-your-own law: NEVER game/), else empty -> no save slots, so saving
+    needs --saves DIR.
+    REQUIREMENTS: (1) `./ascendancy` with ZERO args opens the UI (default
+    ui=true; an explicit --headless still forces headless for the gate/tests).
+    (2) Data discovery with no flag, in a DOCUMENTED precedence order, e.g.
+    $ASCENDANCY_DATA, then a sibling extracted/ next to the binary, then a
+    fixed user location (the user's data lives at
+    /home/hrethric/Games/ascendancy/ascendancy-rewrite/ which holds .cob files
+    + extracted/ as siblings -- the --data contract is ONE dir containing
+    both), then the compiled-in repo root. First existing wins; a clear error
+    naming every searched path if none has extracted/. (3) Saves work with no
+    flag: default the saves dir to a writable per-user location
+    ($XDG_DATA_HOME/ascendancy or ~/.local/share/ascendancy, created if
+    absent) when <data>/saves is absent; --saves DIR still overrides. Keep the
+    supply-your-own law: never write into the vendor data dir / game/.
+    (4) ALL existing switches keep working as overrides -- the gate runs
+    `ascendancy --turns 2` headless (gate.sh:166) and scripts pass --data,
+    --ui, --seed, --campaign, --resume, --species, --intro; do NOT break those
+    (grep uses in scripts/*.sh before changing defaults).
+    DONE = a bare `./build/ascendancy` (no args) from a build dir opens the
+    title screen, loads data from the documented default location, and can
+    save to the default saves dir; a pin test asserts the arg-precedence order
+    and that bare-launch ui==true; gate stays green. CHANGELOG line
+    (player-facing): the game now launches with no command-line options.
+    SEQUENCING: land AFTER tSHIPYARD-5 (D40 save writer) so the default
+    saves-dir wiring is tested against a real working writer, not a stub.
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-B/C
     residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
     2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
