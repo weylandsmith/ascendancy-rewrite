@@ -123,7 +123,11 @@ TEST(ringcolour_blue_warm_tpf10) {
         out[0] = int(s[0] / n); out[1] = int(s[1] / n); out[2] = int(s[2] / n);
         return true;
     };
-    int m2[3], m0[3], m1[3], m3[3];
+    // zero-init: ringMean only writes out[] on success, and CHECK does not
+    // short-circuit the later reads — an -O2 build (Release) flags the
+    // uninitialised read path (-Wmaybe-uninitialized) even though every
+    // ringMean call below succeeds on the data-gated path.
+    int m2[3] = {0, 0, 0}, m0[3] = {0, 0, 0}, m1[3] = {0, 0, 0}, m3[3] = {0, 0, 0};
     CHECK(ringMean(2, m2));
     CHECK(ringMean(0, m0));
     CHECK(ringMean(1, m1));

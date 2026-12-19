@@ -346,22 +346,31 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
                            std::string* err) {
     // The read order mirrors writeCampaignState EXACTLY.
     uint32_t u; int i; double d; bool b; std::string s;
-    if (!in.u32(u)) return false; c.cfg_.seed = u;
-    if (!in.boolean(b)) return false; c.cfg_.freeForAll = b;
-    if (!in.i32(i)) return false; c.cfg_.aiCount = i;
-    if (!in.i32(i)) return false; c.cfg_.starCount = i;
-    if (!in.dbl(d)) return false; c.cfg_.initialPop = d;
-    if (!in.i32(i)) return false; c.cfg_.playerSpecies = i;
-    if (!in.i32(i)) return false; c.cfg_.govByte = i;
+    if (!in.u32(u)) return false;
+    c.cfg_.seed = u;
+    if (!in.boolean(b)) return false;
+    c.cfg_.freeForAll = b;
+    if (!in.i32(i)) return false;
+    c.cfg_.aiCount = i;
+    if (!in.i32(i)) return false;
+    c.cfg_.starCount = i;
+    if (!in.dbl(d)) return false;
+    c.cfg_.initialPop = d;
+    if (!in.i32(i)) return false;
+    c.cfg_.playerSpecies = i;
+    if (!in.i32(i)) return false;
+    c.cfg_.govByte = i;
     for (int r = 0; r < 11; r++)
         for (int j = 0; j < 4; j++) { if (!in.i32(i)) return false; c.cfg_.terrain.weights[r][j] = i; }
     for (int r = 0; r < 5; r++) { if (!in.i32(i)) return false; c.cfg_.terrain.surfaceBySize[r] = i; }
-    if (!in.i32(i)) return false; c.cfg_.terrain.popGrowth = i;
+    if (!in.i32(i)) return false;
+    c.cfg_.terrain.popGrowth = i;
     for (int r = 0; r < 5; r++)
         for (int j = 0; j < 15; j++) { if (!in.i32(i)) return false; c.cfg_.terrain.rowOffset[r][j] = i; }
     for (int r = 0; r < 5; r++)
         for (int j = 0; j < 15; j++) { if (!in.i32(i)) return false; c.cfg_.terrain.rowWidth[r][j] = i; }
-    if (!in.i32(i)) return false; c.galaxy_.seed = i;
+    if (!in.i32(i)) return false;
+    c.galaxy_.seed = i;
     if (!in.u32(u)) return false;
     c.galaxy_.stars.assign(u, Star{});
     for (uint32_t k = 0; k < u; k++) {
@@ -432,8 +441,10 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
     if (!in.i32Vec(c.queuedTech)) return false;
     if (!in.dblVec(c.techProgress)) return false;
     if (!in.dblVec(c.techRate_)) return false;
-    if (!in.boolean(b)) return false; c.dbgRes_ = b;
-    if (!in.boolean(b)) return false; c.autoResearch_ = b;
+    if (!in.boolean(b)) return false;
+    c.dbgRes_ = b;
+    if (!in.boolean(b)) return false;
+    c.autoResearch_ = b;
     if (!in.u32(u)) return false;
     c.fleet_.clear();
     for (uint32_t k = 0; k < u; k++) {
@@ -512,13 +523,16 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
     if (!in.charVec(c.starSelVis_)) return false;
     if (!in.charVec(c.noticeStar_)) return false;
     uint8_t b8;
-    if (!in.u8(b8)) return false; c.labNoticeSeen_ = static_cast<char>(b8);
-    if (!in.u8(b8)) return false; c.firstShipNoticeDone_ = static_cast<char>(b8);
+    if (!in.u8(b8)) return false;
+    c.labNoticeSeen_ = static_cast<char>(b8);
+    if (!in.u8(b8)) return false;
+    c.firstShipNoticeDone_ = static_cast<char>(b8);
     if (!in.i32(c.Nowner_)) return false;
     if (!in.i32(c.turn_)) return false;
     // scoreStars_ DELIBERATELY ABSENT (t284 derived-state law): the restored
     // campaign keeps the constructed 0 and recomputes at the next advance().
-    if (!in.i32(i)) return false; c.victory_ = static_cast<Victory>(i);
+    if (!in.i32(i)) return false;
+    c.victory_ = static_cast<Victory>(i);
     if (!in.u32(u)) return false;
     c.events_.clear();
     for (uint32_t k = 0; k < u; k++) {
@@ -790,22 +804,31 @@ std::unique_ptr<Campaign> deserializeCampaign(
             !head.u32(techN) || !head.u32(itemN) || !head.u32(gizmoN) ||
             !head.u32(dipN) || !head.u64(dipFp) || !head.u32(flags))
             return nullptr;
-        if (!head.u32(u)) return nullptr; cfg.seed = u;
-        if (!head.boolean(bb)) return nullptr; cfg.freeForAll = bb;
-        if (!head.i32(i)) return nullptr; cfg.aiCount = i;
-        if (!head.i32(i)) return nullptr; cfg.starCount = i;
-        if (!head.dbl(dd)) return nullptr; cfg.initialPop = dd;
-        if (!head.i32(i)) return nullptr; cfg.playerSpecies = i;
-        if (!head.i32(i)) return nullptr; cfg.govByte = i;
+        if (!head.u32(u)) return nullptr;
+        cfg.seed = u;
+        if (!head.boolean(bb)) return nullptr;
+        cfg.freeForAll = bb;
+        if (!head.i32(i)) return nullptr;
+        cfg.aiCount = i;
+        if (!head.i32(i)) return nullptr;
+        cfg.starCount = i;
+        if (!head.dbl(dd)) return nullptr;
+        cfg.initialPop = dd;
+        if (!head.i32(i)) return nullptr;
+        cfg.playerSpecies = i;
+        if (!head.i32(i)) return nullptr;
+        cfg.govByte = i;
         for (int r = 0; r < 11; r++)
             for (int j = 0; j < 4; j++) { if (!head.i32(i)) return nullptr; cfg.terrain.weights[r][j] = i; }
         for (int r = 0; r < 5; r++) { if (!head.i32(i)) return nullptr; cfg.terrain.surfaceBySize[r] = i; }
-        if (!head.i32(i)) return nullptr; cfg.terrain.popGrowth = i;
+        if (!head.i32(i)) return nullptr;
+        cfg.terrain.popGrowth = i;
         for (int r = 0; r < 5; r++)
             for (int j = 0; j < 15; j++) { if (!head.i32(i)) return nullptr; cfg.terrain.rowOffset[r][j] = i; }
         for (int r = 0; r < 5; r++)
             for (int j = 0; j < 15; j++) { if (!head.i32(i)) return nullptr; cfg.terrain.rowWidth[r][j] = i; }
-        if (!head.i32(i)) return nullptr; galaxy.seed = i;
+        if (!head.i32(i)) return nullptr;
+        galaxy.seed = i;
         if (!head.u32(u)) return nullptr;
         galaxy.stars.assign(u, Star{});
         for (uint32_t k = 0; k < u; k++) {

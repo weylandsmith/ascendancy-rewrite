@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-19
+- Building with optimisation on (`-DCMAKE_BUILD_TYPE=Release`) is now
+  warning-free: the save reader's guard lines were reformatted so each
+  `return false` sits on its own line (same behaviour, clearer code), and a
+  test's colour buffers start zeroed instead of uninitialised.
 - The game now launches with no command-line options: a bare
   `./build/ascendancy` opens the title screen, finds the game data under
   `./data/` next to the folder you launched from (then `data/` next to the
