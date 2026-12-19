@@ -1624,3 +1624,30 @@ D47d. The port gates its '-'/=' pump-speed keys on "ALT not held"; the vendor's
 research/cosmos key handlers are NOT ALT-gated. Strictly, the vendor scales the
 pump with or without ALT. Cosmetic — recommend KEEP as-is (dropping the guard
 would let Alt-chords leak into pump speed), but it is your fidelity call.
+
+## USER RULING 2026-12-19 11:03:45 (from ruling page)
+USER: ADJ D40 save writer = commission-save-writer
+USER: ADJ D39 growth cadence = KEEP | notes: Population growth on a planet is governed by the prosperity-producing structures on the planet. The Colony base that you start the game with supplies (I believe) 1 prosperity. To make the population grow faster, one has to build prosperity-producing structures, like the Agriplot or Artificial Hydroponifer. Balancing the three production classes (manufacturing, prosperity, and research) is part of the point of the game, because it's a strategy game. And this isn't a particularly hard strategy game. Let's keep the rewrite faithful to the original.
+USER: ADJ D3 loop lifetime = keep-looping
+USER: ADJ OQ-019+OQ-016 disposition = fund-capture | notes: Next time you ask for a ruling on these items, please describe them in more detail.
+USER: ADJ playtest-8 = will-playtest | notes: Please queue a push to github as the next action for the loop, so I can execute the playtest.
+
+## D47 — ZERO-SWITCH LAUNCH + LAUNCH-DIR DATA/SAVES (USER, 2026-12-18/19)
+
+> I want to be able to launch it with no command-line switches and have it
+> just work - pick up the data files (it's OK if we say the data files have
+> to go in a particular location), it should launch with the UI by default,
+> and I shouldn't have to specify any command-line options in order to be
+> able to save a game.
+
+> For tLAUNCH-0ARGS, let's have the executable first search ./data/ off of
+> the folder that the game was launched from. Saves should be saved to either
+> the folder that the game was launced from, or to ./savegames/ off of the
+> folder that the game was launched from.
+
+RULING: binding, queued as tLAUNCH-0ARGS (docs/STATE.md QUEUE, runs after
+tSHIPYARD-5 + the playtest push). Data precedence: launch-dir ./data/ first
+(executable dir as second chance), $ASCENDANCY_DATA, compiled-in repo root;
+saves default to launch-dir ./savegames/ (created on first save); all
+existing switches remain overrides. Practical effect for the user's tree:
+data lives at <launch dir>/data/ (the .cob files + extracted/ siblings).

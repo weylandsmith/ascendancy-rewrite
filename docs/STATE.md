@@ -300,17 +300,23 @@ rationale unchanged: player-visible, fully measured, offline-achievable).
     needs --saves DIR.
     REQUIREMENTS: (1) `./ascendancy` with ZERO args opens the UI (default
     ui=true; an explicit --headless still forces headless for the gate/tests).
-    (2) Data discovery with no flag, in a DOCUMENTED precedence order, e.g.
-    $ASCENDANCY_DATA, then a sibling extracted/ next to the binary, then a
-    fixed user location (the user's data lives at
-    /home/hrethric/Games/ascendancy/ascendancy-rewrite/ which holds .cob files
-    + extracted/ as siblings -- the --data contract is ONE dir containing
-    both), then the compiled-in repo root. First existing wins; a clear error
-    naming every searched path if none has extracted/. (3) Saves work with no
-    flag: default the saves dir to a writable per-user location
-    ($XDG_DATA_HOME/ascendancy or ~/.local/share/ascendancy, created if
-    absent) when <data>/saves is absent; --saves DIR still overrides. Keep the
-    supply-your-own law: never write into the vendor data dir / game/.
+    (2) Data discovery with no flag (USER 2026-12-19 refinement, verbatim:
+    "let's have the executable first search ./data/ off of the folder that
+    the game was launched from"): precedence = LAUNCH DIR ./data/ FIRST
+    (the dir the process was launched from; also accept the executable's own
+    directory as a second chance so a desktop-launcher double-click works),
+    then $ASCENDANCY_DATA if set, then the compiled-in repo root. The data
+    dir keeps the existing --data contract: ONE directory holding the .cob
+    files AND extracted/ as siblings. First existing wins; if none has
+    extracted/, exit with a clear error NAMING every path searched. --data
+    still overrides everything.
+    (3) Saves work with no flag (USER 2026-12-19, verbatim: "Saves should be
+    saved to either the folder that the game was launched from, or to
+    ./savegames/ off of the folder that the game was launched from"): default
+    saves dir = LAUNCH DIR ./savegames/ (CREATE it on first save); if the
+    launch dir is not writable, fall back to the launch dir itself. --saves
+    DIR still overrides. Keep the supply-your-own law: never write into the
+    data dir's game/ vendor subtree.
     (4) ALL existing switches keep working as overrides -- the gate runs
     `ascendancy --turns 2` headless (gate.sh:166) and scripts pass --data,
     --ui, --seed, --campaign, --resume, --species, --intro; do NOT break those
