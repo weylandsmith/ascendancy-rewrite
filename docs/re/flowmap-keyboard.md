@@ -16,14 +16,30 @@ Derivation log: _wip_tMSG3CENSUS.md.
 - INT 16h reader 0x2a6e3..0x2a730: AH=1 probe, AH=0 read; [0x484c6]=CHAR
   (0x2a70e after `xor dh,ah` kills the scancode byte), [0x484c4]=SCANCODE
   (0x2a72a `sar eax,8`). Ctrl+letter arrives as CHAR 1..26 (BIOS).
-- Pump fn_0x53d46 0x54940..0x54976: scancode 1 (ESC) goes to dispatcher
-  fn_0x54d18 UNCONDITIONALLY; every key goes to the dispatcher; if it returns
-  -1 (unclaimed — ESC included when no window closes) the pump BROADCASTS
-  MSG 3: `push 0; mov edx,3; mov eax,esi; xor ecx,ecx; mov cx,[0x484c4];
-  mov bx,[0x484c6]; call 0x56b5c`. *** REGISTER LAW: ebx = ASCII CHAR,
-  ecx = SCANCODE. (tFLEETLIST-R9 F3 had these TRANSPOSED — corrected here;
-  fn_0x56b5c passes ebx->[esp] arg1, ecx->[esp+4] arg2, so a handler receives
-  ebx=char, ecx=scancode, edx=3.)
+- Pump fn_0x53d46 0x54934..0x54976: the dispatcher call 0x54951 sits behind TWO
+  gates — Gate A 0x54823 `[0x484a0]==-1` (a key is pending) and Gate B 0x54939
+  `cmp -1,[0x484a4] / je 0x5494f`, whose equal-road is escaped by
+  0x54943/0x5494a `mov dx,[0x484c4]; cmp edx,1; jne 0x54956` — so **ESC is the
+  ONLY key that reaches fn_0x54d18 while Gate B is shut**. CORRECTED
+  tALTGATE-1 2026-12-18: the earlier wording here ("every key goes to the
+  dispatcher") was WRONG. Gate B is an **ALT-HELD GATE**: `[0x484a4]` is -1
+  WHILE ALT IS HELD and 0 when released (derivation 0x2a658..0x2a66f inside the
+  INT 16h AH=02 reader — `mov edx,eax` then `xor dh,ah` ZEROES DH because
+  0x2a5f6 pre-set DH=AH, `and dl,8` isolates BIOS shift bit 3 = ALT, ZF comes
+  from the `and edx,0xffff`, so `sete dl; dec edx` gives HELD -> -1, RELEASED
+  -> 0; MEASURED 0x0 in 20/20 idle banked saves, and the vendor's own title
+  buttons are labelled `Alt-L`/`Alt-S`/`Alt-X` in windows.txt 129/149/170 while
+  the dispatcher's arms are sc 0x26/0x1f/0x2d). So fn_0x54d18 IS THE ALT-CHORD
+  TABLE: thirteen arms, all reachable only with ALT held (Esc exempt), and a
+  claimed chord SUPPRESSES the msg-3 broadcast (0x54956 `cmp eax,-1`). Without
+  ALT every other key falls straight through to msg 3. Full derivation + the
+  13-arm table: _wip_tALTGATE1.md F1..F3.
+  If the dispatcher returns -1 (unclaimed — ESC included when no window closes)
+  the pump BROADCASTS MSG 3: `push 0; mov edx,3; mov eax,esi; xor ecx,ecx;
+  mov cx,[0x484c4]; mov bx,[0x484c6]; call 0x56b5c`. *** REGISTER LAW:
+  ebx = ASCII CHAR, ecx = SCANCODE. (tFLEETLIST-R9 F3 had these TRANSPOSED —
+  corrected here; fn_0x56b5c passes ebx->[esp] arg1, ecx->[esp+4] arg2, so a
+  handler receives ebx=char, ecx=scancode, edx=3.)
 - Broadcast fn_0x56b5c: 0x56c6b `mov ebp,[eax+0xa7]`, 0x56c74 `call [ebp+8]`
   per window; the generic handler fn_0x336b4 DROPS msg 3 (0x30f55 `cmp dx,2
   /jb`; 0x30f9f `cmp dx,1 /je`; else 0x30fa9 `xor eax,eax; ret`).
@@ -133,10 +149,14 @@ K5 BATMODE 0x88498/0x1aef8 (identity ships.md S29). CORRECTED tCOSPUMPSCALE-1
 ## F2 THE VENDOR KEYBOARD SURFACE, END TO END (one row per player action)
 | action | TRIGGER | dispatcher arm | consumer | effect |
 | ESC | sc 1 -> fn_0x54d18 0x54e96 | close-top-window fn_0x57020 | — | claimed unless no window closes (then broadcasts msg 3 sc=1) |
-| macro keys | sc 0x13/0x19 -> 0x54ee7/0x54f41 | fn_0x5987c/0x598a8/0x598fc | — | record/play (debug surface, out of scope) |
-| sc 0x1f/0x26 | 0x54d74/0x54d9c -> fn_0x56e10 | msg 2 broadcast (ecx=0) | — | window-tree refresh |
-| debug toggles | gated `[0x10ba0]==-1` | — | — | out of scope |
-| ANYTHING ELSE | pump 0x54976 broadcast msg3 ebx=char ecx=sc | — | K1 text field | append char if 0-9A-Za-z space -, length-capped |
+| **Alt-S** | sc 0x1f -> 0x54d74 | SET-STATE `0x56e10(core, edx=2)` behind predicate `([core+0x4226]>>16)!=8` | — | **STATE 2 = the SAVE screen** (windows.txt state-2 members LOADLIST+LOADSCREEN; the title SAVE button routes the SAME param 2 and is labelled `Alt-S`, windows.txt 133/149). tALTGATE-1 F4 — the old "msg 2 broadcast / window-tree refresh" reading for sc 0x1f/0x26 was WRONG: SET-STATE does broadcast msg 2/1 on the way, but its EFFECT is the state switch |
+| **Alt-L** | sc 0x26 -> 0x54d9c | SET-STATE `0x56e10(core, edx=4)`, same predicate | — | **STATE 4 = the LOAD screen** (title LOAD button `SENDPARAM1 4`, labelled `Alt-L`, windows.txt 113/129) |
+| **Alt-X** | sc 0x2d -> 0x54dc7 | `mov [0x660c],0` | — | clears the pump loop guard (0x217d5 and 0x5561b both `cmp [0x660c],-1`) = EXIT; the title EXITTODOS button is labelled `Alt-X` (windows.txt 154/170). Teardown past the loop exit UNTRACED |
+| **Alt-M** | sc 0x32 -> 0x54e16 | `not [0x78863]` = AUDIO_OBJ(0x78638)+0x22b | — | **MUSIC ON/OFF**: the pump 0x54cd9 picks start 0x4fa54 vs stop 0x4f9bc on this word, and 0x4fa54's own 0x4fa5c refuses once it is -1; measured 0 (=on) in 20/20 saves. tALTGATE-1 F5 |
+| Alt-N | sc 0x31 -> 0x54e24 | `not [0x7884b]` = AUDIO_OBJ+0x213 | — | a persisted option word with NO in-payload reader (refs = the toggle + the save/restore pair 0x597cc/0x59838) — EFFECT UNNAMED, not portable |
+| Alt-G | sc 0x22 -> 0x54e69 | 0x20080/0x35ea8/0x1f898 over core+0x24db0 (`+0x2eec` 0/-1 pair) | — | EFFECT UNNAMED, not portable |
+| Alt-W/E/D/F, Alt-R, Alt-P | 0x11/0x12/0x20/0x21/0x13/0x19 -> 0x54df2/0x54dd7/0x54d5c/0x54e32/0x54ee7/0x54f41 | toggles on `[0x10ba0]` etc; R/P = the WINEVENT.BIN record/playback trio 0x5987c/0x598a8/0x598fc | — | ALL gated `[0x10ba0]==-1` = the `nougat.lf` debug flag (measured 0 in 266/277 saves) — **DEAD IN SHIPPED PLAY** |
+| ANYTHING ELSE (no ALT held) | pump 0x54976 broadcast msg3 ebx=char ecx=sc | — | K1 text field | append char if 0-9A-Za-z space -, length-capped |
 | (same) | | | K2 (0x3aa08) | sc ESC posts msg 2 to child window; sc R/T/I/O/S/M/Z/1/2 debug arms gated [0x10ba0] |
 | (same) | | | K3 RESWIN | sc Kp7/Kp9 -> posY=-100 (scroll TOP); Kp1/Kp3 -> +1e6 (BOTTOM); M/J/K/L -> 0x479a5 pump/latch reset (unnamed); '-'/'=' -> pump scale x0.8/x1.25 (guards 0.1/10.0); rest default hover re-hit (tRESWINKEY-1 corrections) |
 | (same) | | | K4 COSMOSWnd | sc '-'/'=' [0x9f108] x0.8/x1.25 UNGATED (same shared scale, own constant copies ds:0xf29/0xf2d/0xf35/0xf3d, measured identical); sc S debug-only; rest silent |

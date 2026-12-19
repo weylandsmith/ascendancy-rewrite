@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-18T20:05
+updated: 2026-12-18T23:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,51 +236,43 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tALTGATE-1 — enumerate the ELEVEN GLOBAL HOTKEY ARMS that sit behind the
-modifier gate this iteration just found, and decide per arm whether the port
-exposes it and with what modifier. ORDERING RATIONALE: it is the only remaining
-OPEN work that is pure offline disassembly (no capture, no user ruling) and it
-is a FIDELITY RISK this iteration exposed rather than a curiosity — the gate
-discovery says the port may be shipping hotkeys the vendor does not have, and
-missing ones it does. KNOWN GROUND (tEVQ-ESCAPE, docs/re/_wip_tEVQESCAPE.md
-P1/P8, do NOT re-derive): the hotkey dispatcher FUN_00054d18 has exactly ONE
-caller, 0x54951 inside the core pump FUN_00054650, and it is reached only past
-Gate A 0x54823 (`[0x484a0] == -1`, a key is pending — set by the INT16h reader
-0x2a724 / the record path 0x2a92d) and Gate B 0x54939/0x54943/0x5494a
-(`[0x484a4] == -1` OR scan code == 1, i.e. ESC is the one exempted key). Gate B's
-word is derived at 0x2a658..0x2a66f from the INT 16h AH=02 shift byte bit 3
-(ALT, [inferred] from BIOS semantics — NOT vendor-named). The dispatcher head is
-0x54d1f `mov ax,[0x484c4]` (the SCAN CODE word) and its tree 0x54d25..0x55015
-branches on: 0x20 / 0x26 / 0x31 / 0x32 / 0x21 / 0x22 / 0x12 / 0x19 / 0x1f / 0x11
-/ 1, with arms at 0x54d5c, 0x54d9c, 0x54e24, 0x54e16, 0x54e32, 0x54e69, 0x54dd7,
-0x54df2, 0x54d74, 0x54e96 (ESC), plus the fall-through 0x54ead = unhandled.
-TASK: (a) name each arm's EFFECT from its body (the arms are short: e.g. 0x54d74
--> `call 0x56e10` with edx=2, 0x54d9c -> edx=4, 0x54df2 -> `call 0x5526c` on
-obj+0x21d92, 0x54e32 toggles [core+0x24d98], 0x54dd7 toggles [core+0x24da0],
-0x54e69 calls 0x20080/0x35ea8/0x1f898 on obj+0x24db0, 0x54e16/0x54e24 NOT
-[0x78863]/[0x7884b], 0x54d5c NOT [0xa2048]) and map each scan code to a key
-using the BIOS set-1 table (set-1 is 0x01=Esc, 0x11=W, 0x12=E, 0x19=P, 0x1f=S,
-0x20=D, 0x21=F, 0x22=G, 0x26=L, 0x31=N, 0x32=M — an [inferred] mapping from the
-BIOS table, NOT read from the vendor: cross-check each against the charset/
-handler evidence tMSG3CENSUS already banked in docs/re/flowmap-keyboard.md, and
-mark any key you cannot corroborate UNKNOWN); (b) note which arms are
-additionally gated on `[0x10ba0] == -1` (the local-race / debug word — 0x54d5c,
-0x54dd7, 0x54df2, 0x54e32 all test it) since those are debug-only and must NOT
-be ported; (c) diff
-the resulting vendor hotkey set against the port's key branches in
-rewrite/src/ui/ui.cpp (1369 RETURN/SPACE next-turn, 1375 ESCAPE, 1377 research
-keys, 1431, 1460 ALT chords) and state, per port hotkey, whether it has a vendor
-basis — RETURN(0x1c)/SPACE(0x39) are NOT in the vendor's global tree (they fall
-through to 0x54ead), so if the port's next-turn hotkey has no other vendor home
-that is a DIVERGENCE to name in the ledger, not to silently keep; (d) bank to
-docs/re/_wip_tALTGATE1.md + the flow map docs/re/flowmap-keyboard.md (it owns
-the msg-3 window-table side; this task owns the GLOBAL dispatcher side), and add
-a flow-map row per hotkey with TRIGGER/PREDICATE/EFFECT roles per D46. DO NOT:
-re-derive the Escape edge (EP-6 CLOSED this iteration), re-derive the msg-3
-window tables (tMSG3CENSUS closed them), or touch the capture-blocked rows.
-SIZE: ~15 probes. TOOLING: use scripts/tEVQESCAPE_xref3.py for any disp32 xref
-work — a naive linear capstone sweep of [0x14bb0,0x82bb0) silently MISSES refs
-(measured this iteration: 0 hits for [ecx+0x489e] vs 18 anchored).
+NEXT tALTGATE-2 — PORT THE ALT-M MUSIC TOGGLE (and decide Alt-X) now that the
+chord table is measured. ORDERING RATIONALE: tALTGATE-1 (LANDED this iteration)
+closed the TABLE and left four named port deltas; of those, Alt-M is the only
+one that is (a) player-visible, (b) fully measured on the vendor side, and (c)
+achievable offline — Alt-G/Alt-N effects are UNNAMED (unportable by D46), and
+Alt-X's teardown past the pump-loop exit is untraced. The port already owns the
+music machinery (rewrite/src/ui/audio.h playMusic()/playTune(-1) stop path), so
+this is a wiring + persistence task, not a new subsystem.
+KNOWN GROUND (docs/re/_wip_tALTGATE1.md F1-F5 + ledger OQ-ALTCHORD — do NOT
+re-derive): Gate B 0x54939 is an ALT-HELD gate ([0x484a4] = -1 while ALT held,
+0 released, derived 0x2a658..0x2a66f, measured 0x0 in 20/20 idle saves,
+corroborated by the vendor's own Alt-L/Alt-S/Alt-X labels at windows.txt
+129/149/170); Alt-M = scan 0x32 -> dispatcher arm 0x54e16 -> `not [0x78863]` =
+AUDIO_OBJ(0x78638)+0x22b; the pump's music selector 0x54cd9 branches on that
+word between START 0x4fa54 (whose own 0x4fa5c `cmp [obj+0x22b],-1 / je return`
+REFUSES once it is -1) and STOP 0x4f9bc (0x4f9c2 tests obj+0x227, stores 0,
+calls 0x686cf); measured 0 (= music ON) in 20/20 banked saves.
+TASK: (a) read 0x4f9bc and 0x4fa54 END TO END and name what the toggle actually
+does to the audio object (which of obj+0x227 / +0x22b / +0x358 each touches, and
+whether a stopped tune resumes or restarts from bar 0 — that is the fidelity
+question the port must copy); (b) measure the PERSISTENCE half: 0x78863 appears
+in the save/restore pair 0x597dd/0x59849, so determine what the port must store
+alongside the campaign for the toggle to survive a save/load, and whether the
+vendor's own save carries it (read the two save/restore sites, do not guess the
+slot); (c) port an ALT+M branch in rewrite/src/ui/ui.cpp next to the existing
+ALT chord branch at ~1460 (the KMOD_ALT branch already exists there, so the
+placement is settled) driving the measured semantics, with a pin; (d) if (a)
+shows the toggle also silences SFX, say so in the ledger and STOP rather than
+shipping a music-only guess; (e) bank to docs/re/_wip_tALTGATE2.md + the
+OQ-ALTCHORD row, and add a CHANGELOG.md line ONLY if code ships.
+DO NOT: re-derive the chord table, the Gate B polarity, or the msg-3 window
+tables (all closed this iteration); re-open the RETURN/SPACE or '-'/=' ALT-guard
+questions (filed as USER decisions D47a/D47d in docs/DECISIONS.md — do not act
+on them unilaterally); or touch the capture-blocked rows.
+SIZE: ~20 probes. TOOLING: scripts/tEVQESCAPE_xref3.py for disp32 xrefs (a naive
+linear capstone sweep silently MISSES refs); scripts/r319_gate_read.py for the
+save-side read of a ds: global via the pointer law.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -576,6 +568,86 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tALTGATE-1 2026-12-18 (THE GLOBAL HOTKEY DISPATCHER IS AN ALT-CHORD
+TABLE, NOT A PLAIN-LETTER ONE — THIRTEEN ARMS NAMED, THREE OF THEM THE VENDOR's
+OWN Alt-S / Alt-L / Alt-X, AND THE PORT'S Alt-L IS VENDOR LAW RATHER THAN THE
+CONVENIENCE ITS OWN COMMENT CLAIMS). NO CODE SHIPPED; the iteration's product is
+the corrected input-surface law plus a new ledger row OQ-ALTCHORD. Docs:
+docs/re/_wip_tALTGATE1.md F1..F7 + docs/re/flowmap-keyboard.md F0 (corrected)
+and F2 (rewritten with one row per chord).
+W1 GATE B IS AN ALT-HELD GATE, AND I PROVED IT WRONG TWICE BEFORE PROVING IT
+RIGHT. `[0x484a4]` is -1 WHILE ALT IS HELD, 0 when released: 0x2a658 `mov
+edx,eax` RELOADS DX from AX, 0x2a5f6 has pre-set DH=AH so 0x2a65a `xor dh,ah`
+zeroes DH, `and dl,8` isolates BIOS shift bit 3, ZF comes from the 32-bit `and
+edx,0xffff` (NOT from `and dl,8`), so `sete dl; dec edx` gives HELD -> -1 and
+RELEASED -> 0. My first draft asserted the inverse and my two check-emulations
+disagreed with each other because each botched DH handling in a different way;
+the byte trace above is the one that survives. THREE INDEPENDENT CONFIRMATIONS:
+(1) the instruction-exact trace; (2) MEASURED `ds484a4 = 0x0` in 20/20 idle
+banked saves (scripts/r319_gate_read.py addressing law) — idle holds no
+modifier, so 0 == released; (3) THE VENDOR'S OWN BUTTON LABELS — the title
+buttons are `Alt-L` (LOAD, windows.txt:129, `SENDPARAM1 4`), `Alt-S` (SAVE,
+:149, `SENDPARAM1 2`), `Alt-X` (EXITTODOS, :170), and the dispatcher's arms are
+sc 0x26/0x1f/0x2d with SET-STATE params 4/2. A chord table is the ONLY reading
+under which the vendor's own labels mean anything. CONSEQUENCE (corrects
+flowmap-keyboard.md F0's "every key goes to the dispatcher", which was FALSE):
+without ALT, ONLY Escape reaches fn_00054d18 (the 0x54943/0x5494a exemption);
+every other key falls straight to the msg-3 broadcast, and a CLAIMED chord
+returns 0 and SUPPRESSES that broadcast (0x54956). The _wip_tEVQESCAPE P4
+`[inferred]` ALT note was RIGHT and is now confirmed, not inferred.
+W2 THE TREE IS 13 ARMS, NOT 11, AND THE BOUNDS MAKE THE SET EXACT.
+0x54d18..0x5501d walked edge by edge: {1, 0x11, 0x12, 0x13, 0x19, 0x1f, 0x20,
+0x21, 0x22, 0x26, 0x2d, 0x31, 0x32}; everything else (0x14-0x18, 0x1a-0x1e,
+0x23-0x25, 0x27-0x2c, 0x2e-0x30, >=0x33) falls to 0x54ead = unclaimed -> msg 3.
+This closes tEVQ-ESCAPE P4's open "0x26..0x2d?" — 0x26 and 0x2d only.
+W3 THE SHIPPED ARMS, NAMED. Alt-S sc 0x1f -> 0x54d74 -> SET-STATE `0x56e10
+(core, edx=2)` = THE SAVE SCREEN; Alt-L sc 0x26 -> 0x54d9c -> SET-STATE edx=4 =
+THE LOAD SCREEN (windows.txt state-2 and state-4 members are both
+LOADLIST+LOADSCREEN, and the title buttons route the SAME params — the button
+and the chord drive one state id, which is what pins 2=SAVE / 4=LOAD; SET-STATE
+law ships.md S56 t337, live-witnessed edx=0x10 in _wip_t338). Both share the
+predicate `([core+0x4226]>>16) != 8`, so BOTH CHORDS ARE SUPPRESSED WHILE THE
+SHIP-DESIGN SCREEN IS UP (state 8 = SHIPDESSCREEN + its 8 panels). Alt-X sc
+0x2d -> 0x54dc7 `mov [0x660c],0` clears the pump loop guard (readers 0x217d5,
+0x5561b both `cmp -1`) = EXIT, matching the EXITTODOS `Alt-X` label. Alt-M sc
+0x32 -> 0x54e16 `not [0x78863]` = AUDIO_OBJ(0x78638)+0x22b — the pump's music
+selector 0x54cd9 branches on this word between start 0x4fa54 (whose own 0x4fa5c
+REFUSES once the word is -1) and stop 0x4f9bc: **Alt-M IS THE MUSIC TOGGLE**,
+measured 0 (=on) in 20/20 saves. SIX ARMS ARE DEBUG-ONLY: 0x11 W, 0x12 E, 0x20
+D, 0x21 F and the R/P WINEVENT.BIN record/playback pair 0x54ee7/0x54f41 all sit
+behind `[0x10ba0]==-1` = the `nougat.lf` debug file (measured 0 in 266/277
+ordinary saves) — dead in shipped play, do not port.
+W4 WHAT STAYS OPEN (ledger OQ-ALTCHORD, strict-close): Alt-G 0x54e69's effect
+(core+0x24db0 with the +0x2eec 0/-1 pair, reader 0x1fc43) is UNNAMED; Alt-N
+0x54e24 toggles AUDIO_OBJ+0x213 which has NO in-payload reader outside the
+toggle and the save/restore pair 0x597cc/0x59838, so its effect is UNNAMED (the
+"sound-effects toggle" guess is NOT cited and was NOT ported); Alt-X's teardown
+past the loop exit is untraced; the PORT HAS NEITHER Alt-M NOR Alt-X; the port's
+RETURN/SPACE next-turn (ui.cpp:1372) has NO vendor basis on the map screen
+(ENTER 0x1c / SPACE 0x39 fall through the tree at 0x55001 -> 0x54ead, and the
+ONLY vendor ENTER/SPACE arm is K5 BatModeWnd's msg-3 tree 0x1afe1 -> 0x1af65
+with an UNNAMED effect on state 16), so the vendor's map-screen next-turn is the
+NEXTTURN BUTTON — removing a shipped convenience key is a USER call, filed in
+docs/DECISIONS.md; and the port gates its '-'/=' pump-scale keys on `!KMOD_ALT`
+(ui.cpp:1398-1401/1433-1435) where the vendor's msg-3 road is not ALT-gated at
+all, i.e. the port is STRICTER than the vendor. CORRECTED: the port comment at
+ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — WRONG; they
+are vendor law (comment left in place: a comment-only edit would buy a
+CHANGELOG line for something that did not ship).
+METHOD NOTE: three of my own emulations of the same 8-instruction idiom
+disagreed; the failure mode was DH. `xor dh,ah` only zeroes DH because 0x2a5f6
+earlier did `mov dh,ah`, and `mov edx,eax` at 0x2a658 RELOADS DX — emulate the
+whole block from the INT-call prologue, never the fragment, and check ZF at the
+instruction that actually sets it (the 32-bit `and edx,0xffff`, not `and dl,8`).
+Corroborate any modifier-polarity claim against a vendor-authored label before
+banking it — windows.txt's own Alt-L/Alt-S/Alt-X is what turned a 2-of-3
+emulation disagreement into a settled fact.
 
 LANDED tEVQ-ESCAPE 2026-12-18 (THE EVENT-POPUP ESCAPE LEG HAS A TRACED INPUT
 EDGE, AND ESCAPE ON A POPUP IS THE OK BUTTON — THE PORT ALREADY MATCHES IT, SO
@@ -950,55 +1022,3 @@ flowmap-fleetlist.md F6): the scrollbar TRACK page-jump + drag latch [w+0x8e5]
 the 0x193 repeat with ebx=2 for msg 5 vs 1 for msg 4), the msg-0xc SHIFT road
 (DEAD for this window — [w+0x4f] has one store, to 0, at 0x30bdb), and the
 generic button tree for the right button.
-
-LANDED tMSG45GESTURE 2026-12-18 (THE PUMP'S msg-4/msg-5 GESTURE VOCABULARY IS
-NAMED OFFLINE: msg 4 = LEFT BUTTON HELD, msg 5 = RIGHT BUTTON PRESS EDGE, msg
-0xc = LEFT+SHIFT; THE msg-5 SHIPDESSCREEN LEG IS PORTED. THE t320
-"0x484ac = BIOS BUTTON-HELD WORD" READING IS REFUTED AT THE MECHANISM LEVEL).
-docs/re/_wip_tMSG45GESTURE.md F1..F7 + docs/re/ships.md S79 + REFUTED-ROUTES
-tMSG45GESTURE block. MEASURED (offline, work/ascend_restored.bin): the pump's
-gate words ARE THE MOUSE BUTTON STATE WORDS — driver sampler fn_0x650ec
-0x65128..0x65198 samples the button byte at guest 0x4f0 (bit0 LEFT ->
-[0xa20f8] -> [ds:0x484d0], bit1 RIGHT -> [0xa2120] -> [ds:0x484d4], bit2
-middle -> [0xa20ec]) and fn_0x2a744 (via fn_0x64f6e's out-param order X,X,A,B)
-maintains the per-pass CHANGED flags [0x484dc]/[0x484e0]; the event arm
-fn_0x2a838 type-2 0x2a8a6 picks the button by record field +0xc (0=left,
-else right) and stores record[+0x10] as the new state. THE VOCABULARY (pump
-fn_0x54650): msg 4 = LEFT HELD, state test only, REPEATS per pass (t319's
-27/27 edx=4 stops explained); msg 5 = RIGHT PRESS EDGE (changed-flag AND
-state-down, 0x54acf/0x54af9; release refused, no repeat, no timer); msg 0xc =
-LEFT HELD + SHIFT latch [core+0x24da4]==-1 (latched from [ds:0x484ac] at
-0x54687..0x546af) + [core+0x489e]==0; ALT HELD DIVERTS to msg 0x3f1 posted to
-the window under the cursor (0x54a3f/0x54a74, fn_0x5be9b hit-test) and NEVER
-reaches 0xc; a left-press with the cursor IN A SCREEN CORNER ([core+0x24da8] =
-the corner index, computed 0x54739..0x54792: 0/1/2/3 at the four corners,
-else -1) POPS THE SCREEN (fn_0x57020 at 0x54a1c) and posts neither 4 nor 0xc.
-THE t320 S2 REFUTATION: fn_0x2a5f0 is INT 16h AH=2 (KEYBOARD SHIFT FLAGS) —
-bit0/1 SHIFT -> 0x484ac, bit2 CTRL -> 0x484a8, bit3 ALT -> 0x484a4, bits 4..7
-locks -> 0x484b8/b4/b0/bc (0x2a611..0x2a6de, canonical BIOS order); no button
-bit lives there, and the missing half of the msg-0xc road through t319/t320/
-t321 was the SHIFT KEY, not hold duration. CENSUS: every cmp-dx-4/cmp-dx-5
-handler pair in the payload is a JOINT arm (0x30f61, 0x328da, 0x3636f,
-0x3b8f0, 0x52f65, 0x5ac82) EXCEPT SHIPDESSCREEN fn_0x4dd50, which SPLITS msg 4
-(place, 0x4e3bb) from msg 5 (remove, 0x4e485 — the port's shipped tSHIPYARD-3
-law) — corroborating left/right, not press/release. PORTED (pins
-test_fleetrightpress_tmsg45gesture.cpp, MUTATION-CAUGHT 2/2; suite 1032/0):
-the fleet-list RIGHT PRESS = msg 5 — gutter arrows page (fn_0x33320 0x333b4
-pager branch precedes the 0x3334d selection gate, msg-family independent), row
-body WITH a selection opens SHIPDESSCREEN bound to the SELECTED row (0x51f5d
-fn_0x4da1c + ring code 1 param 8; port bind designShipStar = the row's star,
-the tPLN2-5 star-binding seam), row body WITHOUT selection is INERT (0x3334d
-returns before posting), OUTSIDE the list rect the t407 deselect stays as the
-testimony-backed fallback (its witness was the system view — no
-contradiction). fleetlist.h gains fleetRightPressAction/fleetRowDesignStar;
-ui.cpp kScreenFleet right-press branch rewritten; tPLN2-5 wiring pin
-shipbuilder_wiring_sites_t5 open-count 2->3. OQ-019 STAYS OPEN (strict-close):
-the LIVE delivery of the msg-5 broadcast is still unwitnessed (the static
-D46 chain TRIGGER->PREDICATE->RESOLVER is complete; a live leg at 0x54b36 +
-fn_0x33320 intake stays on the t631-SHIPLISTALIGN capture wish list — update
-that wish list: watch 0x54b36 edx==5 AND fn_0x33320 entry, hold RIGHT BUTTON
-on a SELECTED row), and the msg-0xc SHIFT road + the 0x3f1 window-target
-semantics ([0x21d92] window list, [win+0x39] flag) are named-but-unported
-residues. NEXT: tFLEETMAP (flow-map the fleet surface; the msg-8 selection
-road, the 0x1c02 sibling, and the fn_0x336b4 fall-through are the remaining
-UNKNOWN cells).

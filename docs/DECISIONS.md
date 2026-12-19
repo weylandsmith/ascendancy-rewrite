@@ -1591,3 +1591,36 @@ trigger. The port lacks the whole ship-popup command branch
 evidence + fix shape: docs/re/_wip_t631COLONIZE.md. Colonizer must be
 CONSUMED on use. Pins P1/P2 in test_shiporder_t631.cpp pin the wrong law and
 must be rewritten with the fix.
+
+## D47 — THE VENDOR'S KEYBOARD SURFACE IS ALT-CHORDS; THREE PORT DIVERGENCES NEED YOUR CALL (loop -> user, 2026-12-18)
+
+Measured this iteration (docs/re/_wip_tALTGATE1.md; ledger OQ-ALTCHORD). The
+vendor's global hotkey dispatcher `0x54d18` runs ONLY while ALT is held
+(`[0x484a4]` = -1 while held, measured 0 in 20/20 idle saves; corroborated by
+the vendor's own title-button labels `Alt-L` windows.txt:129, `Alt-S` :149,
+`Alt-X` :170). Escape is the one exempted key. The shipped chord set is
+**Alt-S = save screen, Alt-L = load screen, Alt-X = exit, Alt-M = music
+on/off**, plus Alt-G and Alt-N whose effects I could not name, plus six
+debug-only chords (dead without the `nougat.lf` debug file).
+
+Nothing below was changed — each is a player-visible behaviour call, so I am
+asking rather than shipping a plausible default:
+
+D47a. **RETURN/SPACE to end the turn is NOT vendor law.** The vendor has no
+ENTER/SPACE arm on the galaxy map at all (the map's next-turn is the NEXTTURN
+button); its only ENTER/SPACE arm is on the system/battle screen with an effect
+I could not name. Keep the port's convenience key, or drop it for fidelity?
+
+D47b. **Add Alt-M (music on/off)?** The port has no music key. The vendor law is
+measured (`not [AUDIO_OBJ+0x22b]`, the word the music start/stop selector
+branches on), but the word is saved and restored, so a faithful port also needs
+the persistence half — one more iteration of work after your yes.
+
+D47c. **Add Alt-X (exit to title)?** Same shape: the trigger is measured, the
+teardown past the pump-loop exit is not traced, and an exit chord that skips a
+clean shutdown is worse than none.
+
+D47d. The port gates its '-'/=' pump-speed keys on "ALT not held"; the vendor's
+research/cosmos key handlers are NOT ALT-gated. Strictly, the vendor scales the
+pump with or without ALT. Cosmetic — recommend KEEP as-is (dropping the guard
+would let Alt-chords leak into pump speed), but it is your fidelity call.

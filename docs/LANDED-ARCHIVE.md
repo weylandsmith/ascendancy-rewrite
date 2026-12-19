@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-18 (tCOSPUMPSCALE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -208,6 +209,59 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tMSG45GESTURE 2026-12-18 (THE PUMP'S msg-4/msg-5 GESTURE VOCABULARY IS
+NAMED OFFLINE: msg 4 = LEFT BUTTON HELD, msg 5 = RIGHT BUTTON PRESS EDGE, msg
+0xc = LEFT+SHIFT; THE msg-5 SHIPDESSCREEN LEG IS PORTED. THE t320
+"0x484ac = BIOS BUTTON-HELD WORD" READING IS REFUTED AT THE MECHANISM LEVEL).
+docs/re/_wip_tMSG45GESTURE.md F1..F7 + docs/re/ships.md S79 + REFUTED-ROUTES
+tMSG45GESTURE block. MEASURED (offline, work/ascend_restored.bin): the pump's
+gate words ARE THE MOUSE BUTTON STATE WORDS — driver sampler fn_0x650ec
+0x65128..0x65198 samples the button byte at guest 0x4f0 (bit0 LEFT ->
+[0xa20f8] -> [ds:0x484d0], bit1 RIGHT -> [0xa2120] -> [ds:0x484d4], bit2
+middle -> [0xa20ec]) and fn_0x2a744 (via fn_0x64f6e's out-param order X,X,A,B)
+maintains the per-pass CHANGED flags [0x484dc]/[0x484e0]; the event arm
+fn_0x2a838 type-2 0x2a8a6 picks the button by record field +0xc (0=left,
+else right) and stores record[+0x10] as the new state. THE VOCABULARY (pump
+fn_0x54650): msg 4 = LEFT HELD, state test only, REPEATS per pass (t319's
+27/27 edx=4 stops explained); msg 5 = RIGHT PRESS EDGE (changed-flag AND
+state-down, 0x54acf/0x54af9; release refused, no repeat, no timer); msg 0xc =
+LEFT HELD + SHIFT latch [core+0x24da4]==-1 (latched from [ds:0x484ac] at
+0x54687..0x546af) + [core+0x489e]==0; ALT HELD DIVERTS to msg 0x3f1 posted to
+the window under the cursor (0x54a3f/0x54a74, fn_0x5be9b hit-test) and NEVER
+reaches 0xc; a left-press with the cursor IN A SCREEN CORNER ([core+0x24da8] =
+the corner index, computed 0x54739..0x54792: 0/1/2/3 at the four corners,
+else -1) POPS THE SCREEN (fn_0x57020 at 0x54a1c) and posts neither 4 nor 0xc.
+THE t320 S2 REFUTATION: fn_0x2a5f0 is INT 16h AH=2 (KEYBOARD SHIFT FLAGS) —
+bit0/1 SHIFT -> 0x484ac, bit2 CTRL -> 0x484a8, bit3 ALT -> 0x484a4, bits 4..7
+locks -> 0x484b8/b4/b0/bc (0x2a611..0x2a6de, canonical BIOS order); no button
+bit lives there, and the missing half of the msg-0xc road through t319/t320/
+t321 was the SHIFT KEY, not hold duration. CENSUS: every cmp-dx-4/cmp-dx-5
+handler pair in the payload is a JOINT arm (0x30f61, 0x328da, 0x3636f,
+0x3b8f0, 0x52f65, 0x5ac82) EXCEPT SHIPDESSCREEN fn_0x4dd50, which SPLITS msg 4
+(place, 0x4e3bb) from msg 5 (remove, 0x4e485 — the port's shipped tSHIPYARD-3
+law) — corroborating left/right, not press/release. PORTED (pins
+test_fleetrightpress_tmsg45gesture.cpp, MUTATION-CAUGHT 2/2; suite 1032/0):
+the fleet-list RIGHT PRESS = msg 5 — gutter arrows page (fn_0x33320 0x333b4
+pager branch precedes the 0x3334d selection gate, msg-family independent), row
+body WITH a selection opens SHIPDESSCREEN bound to the SELECTED row (0x51f5d
+fn_0x4da1c + ring code 1 param 8; port bind designShipStar = the row's star,
+the tPLN2-5 star-binding seam), row body WITHOUT selection is INERT (0x3334d
+returns before posting), OUTSIDE the list rect the t407 deselect stays as the
+testimony-backed fallback (its witness was the system view — no
+contradiction). fleetlist.h gains fleetRightPressAction/fleetRowDesignStar;
+ui.cpp kScreenFleet right-press branch rewritten; tPLN2-5 wiring pin
+shipbuilder_wiring_sites_t5 open-count 2->3. OQ-019 STAYS OPEN (strict-close):
+the LIVE delivery of the msg-5 broadcast is still unwitnessed (the static
+D46 chain TRIGGER->PREDICATE->RESOLVER is complete; a live leg at 0x54b36 +
+fn_0x33320 intake stays on the t631-SHIPLISTALIGN capture wish list — update
+that wish list: watch 0x54b36 edx==5 AND fn_0x33320 entry, hold RIGHT BUTTON
+on a SELECTED row), and the msg-0xc SHIFT road + the 0x3f1 window-target
+semantics ([0x21d92] window list, [win+0x39] flag) are named-but-unported
+residues. NEXT: tFLEETMAP (flow-map the fleet surface; the msg-8 selection
+road, the 0x1c02 sibling, and the fn_0x336b4 fall-through are the remaining
+UNKNOWN cells).
 
 LANDED tFLEETROWCLICK 2026-12-18 (CLICKING A FLEET ROW NOW OPENS THE VIEW
 WHERE THE SHIP IS: THE KIND DISPATCH IS PORTED, AND RING STATE 3 IS POP-STATE,

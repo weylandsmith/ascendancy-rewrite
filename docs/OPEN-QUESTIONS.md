@@ -4567,11 +4567,69 @@ Derivation `docs/re/_wip_tEVQESCAPE.md` P1..P8; new tool
 `scripts/tEVQESCAPE_xref3.py` (byte-scan + anchored decode — a naive linear
 capstone sweep of [0x14bb0,0x82bb0) silently MISSES refs, measured: 0 hits for
 `[ecx+0x489e]` vs 18 anchored). New queue candidate tALTGATE-1 (Gate B's 11
-global hotkey arms vs the port's map keys). Remaining UNKNOWN on this row: the semantics of `ds:0x10ba4`, the guard
+global hotkey arms vs the port's map keys) — **WORKED 2026-12-18: all 13 arms
+enumerated and named, Gate B PROVEN an ALT-HELD gate (the `[inferred]` ALT note
+above is CONFIRMED, not inverted); carried forward as its own row OQ-ALTCHORD
+below, which stays OPEN on the port deltas**). Remaining UNKNOWN on this row: the semantics of `ds:0x10ba4`, the guard
 at 0x55b80 on running the modal runner at all (its two store sites are
 0x21aa0/0x52cc6 per aicode.md S7.3; the "run the dialog only for the local
 race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).
 
+
+## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; the PORT DELTAS stay open — no code change shipped)
+
+MEASURED THIS ITERATION (docs/re/_wip_tALTGATE1.md F1..F5, static disassembly
+of `work/ascend_restored.bin` + `extracted/ascend00/windows.txt` + 20 banked
+saves): the global hotkey dispatcher `FUN_00054d18` (sole caller 0x54951) is an
+**ALT-CHORD TABLE**, not a plain-letter hotkey table. Gate B `0x54939 cmp
+-1,[0x484a4]` passes ONLY WHILE ALT IS HELD — `[0x484a4]` is -1 when ALT is
+held and 0 when released, derived at 0x2a658..0x2a66f (`mov edx,eax` then `xor
+dh,ah` zeroes DH because 0x2a5f6 pre-set DH=AH; `and dl,8` isolates BIOS shift
+bit 3; ZF comes from `and edx,0xffff`, so `sete dl; dec edx` = HELD -1 /
+RELEASED 0), MEASURED `0x0` in 20/20 idle banked saves (scripts/r319_gate_read.py
+addressing law), and corroborated by the vendor's OWN labels: the title buttons
+are `Alt-L` (LOAD, windows.txt:129), `Alt-S` (SAVE, :149), `Alt-X` (EXITTODOS,
+:170). ESCAPE is the one exempted key (0x54943/0x5494a), which is why Escape
+works without the chord. A claimed chord returns 0 and SUPPRESSES the msg-3
+broadcast (0x54956); without ALT every non-ESC key falls straight to msg 3.
+TREE (bounds make the set exact — 13 arms, nothing in between): {1, 0x11, 0x12,
+0x13, 0x19, 0x1f, 0x20, 0x21, 0x22, 0x26, 0x2d, 0x31, 0x32}, epilogues 0x55016
+(claimed) / 0x54ead (unclaimed -> msg 3). SHIPPED (non-debug) arms and their
+EFFECTS: Alt-S 0x1f 0x54d74 -> SET-STATE `0x56e10(core, edx=2)` = the SAVE
+screen (state-2 members LOADLIST+LOADSCREEN; the title SAVE button routes the
+SAME param 2), gated `([core+0x4226]>>16)!=8` = suppressed while the
+ship-design screen is up; Alt-L 0x26 0x54d9c -> SET-STATE edx=4 = the LOAD
+screen (title LOAD `SENDPARAM1 4`); Alt-X 0x2d 0x54dc7 -> `mov [0x660c],0`
+clears the pump loop guard (readers 0x217d5, 0x5561b) = EXIT; Alt-M 0x32
+0x54e16 -> `not [0x78863]` = AUDIO_OBJ(0x78638)+0x22b, the word the pump's music
+selector 0x54cd9 branches on (start 0x4fa54, whose own 0x4fa5c refuses once it
+is -1 / stop 0x4f9bc) = MUSIC ON/OFF, measured 0 (=on) 20/20 saves. DEBUG-ONLY
+arms (all behind `[0x10ba0]==-1` = the `nougat.lf` debug file, measured 0 in
+266/277 ordinary saves): 0x11 W, 0x12 E, 0x20 D, 0x21 F, and the R/P
+WINEVENT.BIN record/playback pair 0x54ee7/0x54f41 — DEAD IN SHIPPED PLAY, do
+not port. STILL OPEN (strict-close — none of these is closed, none shipped):
+(a) Alt-G 0x22 (0x54e69 -> 0x20080/0x35ea8/0x1f898 over core+0x24db0, the
+`+0x2eec` 0/-1 pair, reader 0x1fc43) — EFFECT UNNAMED; (b) Alt-N 0x31 (0x54e24
+-> `not [0x7884b]` = AUDIO_OBJ+0x213) — whole-image anchored census finds NO
+in-payload reader beyond the toggle and the save/restore pair 0x597cc/0x59838,
+so it is a persisted option whose effect is UNNAMED (the "sound-effects toggle"
+guess is NOT cited and was NOT ported); (c) Alt-X's teardown path past the loop
+exit is UNTRACED; (d) the port has NO Alt-M and NO Alt-X (rewrite/src/ui/ui.cpp
+grep: no music key at all) while the vendor ships both — porting Alt-M needs
+the persistence half measured first, since `[0x78863]` is saved/restored
+(0x597dd/0x59849); (e) the port's RETURN/SPACE next-turn (ui.cpp:1372) has NO
+vendor basis on the map screen — ENTER(0x1c)/SPACE(0x39) are absent from the
+global tree (fall through 0x55001 -> 0x54ead) and the ONLY vendor ENTER/SPACE
+arm is K5 BatModeWnd's msg-3 tree 0x1afe1 -> 0x1af65 (`[ebp+0x5036] = -1`,
+effect UNNAMED, state 16 = the system view); COSMOSWnd (state 1) has no
+ENTER/SPACE arm, so the vendor's map-screen next-turn is the NEXTTURN BUTTON.
+Removing a shipped convenience key is a USER call, so it is named, not changed;
+(f) the port gates its '-'/=' pump-scale keys on `!KMOD_ALT` (ui.cpp:1398-1401,
+1433-1435) while the vendor's msg-3 road is not ALT-gated at all — the port is
+stricter than the vendor. CORRECTED THIS ITERATION: the port comment at
+ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — that is
+WRONG, they ARE vendor law (same state ids as the title buttons); and
+flowmap-keyboard.md F0's "every key goes to the dispatcher" was FALSE.
 
 ## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (painter now IDENTIFIED at a live-verified address; the art-x law still unmeasured, NOT closed 2026-12-16)
 
