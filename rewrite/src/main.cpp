@@ -25,6 +25,7 @@
 #include "game/campaign.h"
 #include "game/diplomacy.h"
 #include "game/economy.h"
+#include "game/launchpaths.h"  // tLAUNCH-0ARGS: zero-switch data/saves law (D47)
 #include "game/mapgen.h"
 #include "game/observer.h"
 #include "game/research.h"
@@ -44,7 +45,12 @@ using ascend::formats::CobArchive;
 namespace {
 
 struct Options {
-    fs::path dataRoot = ASCENDANCY_SOURCE_DIR;  // repo root holds extracted/
+    // tLAUNCH-0ARGS (D47): dataRoot is RESOLVED after parseArgs by
+    // ascend::game::resolveLaunchPaths (launch-dir ./data, exe-dir ./data,
+    // $ASCENDANCY_DATA, compiled-in repo root). The compiled-in default
+    // remains the last candidate, so a dev checkout still just works.
+    fs::path dataRoot = ASCENDANCY_SOURCE_DIR;
+    bool dataExplicit = false;  // --data seen: overrides the whole search
     int turns = 0;                              // 0 = interactive
     bool headless = false;                      // SDL dummy driver, no audio
     int campaign = 0;                           // N turns of seeded campaign
@@ -52,6 +58,8 @@ struct Options {
     bool seedExplicit = false;  // tNAME-1: --seed seen (vendor record-seed leg
                                 // 0x21489 cmp -1: only an explicit seed wins)
     bool ui = false;                            // P5a window (docs/re/ui-runtime.md)
+    bool uiExplicit = false;  // tLAUNCH-0ARGS: --ui seen (bare launch also
+                              // defaults ui=true via uiDefaultFor)
     bool autoplay = false;
     bool resume = false;                        // t385: boot straight to Campaign
     bool audio = false;                         // SDL2_mixer (docs/re/audio.md §5)
@@ -94,8 +102,10 @@ struct Options {
 bool parseArgs(int argc, char** argv, Options* o) {
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
-        if (a == "--data" && i + 1 < argc)
+        if (a == "--data" && i + 1 < argc) {
             o->dataRoot = argv[++i];
+            o->dataExplicit = true;  // tLAUNCH-0ARGS: skip the search
+        }
         else if (a == "--turns" && i + 1 < argc)
             o->turns = std::atoi(argv[++i]);
         else if (a == "--headless")
@@ -108,8 +118,10 @@ bool parseArgs(int argc, char** argv, Options* o) {
             o->seed = static_cast<unsigned>(std::atol(argv[++i]));
             o->seedExplicit = true;  // tNAME-1
         }
-        else if (a == "--ui")
+        else if (a == "--ui") {
             o->ui = true;
+            o->uiExplicit = true;  // tLAUNCH-0ARGS
+        }
         else if (a == "--autoplay")
             o->autoplay = true;
         else if (a == "--resume")
@@ -154,8 +166,12 @@ bool parseArgs(int argc, char** argv, Options* o) {
 
 void usage() {
     std::printf(
-        "usage: ascendancy [--data ROOT] [--turns N] [--headless]\n"
+        "usage: ascendancy                       # zero switches: UI + auto\n"
+        "            data (./data, exe-dir data, $ASCENDANCY_DATA, repo\n"
+        "            root) + saves to ./savegames (tLAUNCH-0ARGS, D47)\n"
         "  --data ROOT   directory containing extracted/ (default: repo root)\n"
+        "  --saves DIR   save-slot dir (default: ./savegames off the launch\n"
+        "                dir, created on first save; tLAUNCH-0ARGS)\n"
         "  --turns N     run N turns of the turn loop then exit\n"
         "  --headless    SDL dummy video driver, no audio device\n"
         "  --audio       SDL2_mixer: all 86 soundfx + cited tunes (docs/re/audio.md)\n"
@@ -518,6 +534,52 @@ int main(int argc, char** argv) {
         usage();
         return 2;
     }
+    // tLAUNCH-0ARGS (D47 user ruling 2026-12-18/19): a launch with ZERO
+    // switches opens the UI. Any explicit mode switch (--headless/--turns/
+    // --campaign-without---ui/--flic/--fonts/--intro/--save) keeps the old
+    // non-UI path so every existing harness invocation is untouched
+    // (census docs/re/_wip_tLAUNCH0ARGS.md F1: gate.sh runs --headless
+    // --turns 3, --turns 2 under xvfb, --headless --campaign N — none
+    // relies on the bare launch being headless).
+    o.ui = ascend::game::uiDefaultFor(o.uiExplicit, o.headless, o.turns,
+                                      o.campaign, o.flic, o.fonts,
+                                      o.introFrames >= 0,
+                                      !o.saveFile.empty());
+    if (!o.saveFile.empty()) return runObserver(o);  // observer needs no data
+    // tLAUNCH-0ARGS DATA SEARCH (docs/re/_wip_tLAUNCH0ARGS.md F2): launch-dir
+    // ./data first (the D47 documented layout), then the executable's own
+    // dir/data (double-click), then $ASCENDANCY_DATA, then the compiled-in
+    // repo root; --data overrides the whole search. A candidate is usable
+    // iff it holds extracted/ascend00 AND ascend00.cob (root or game/).
+    // exeDir via /proc/self/exe (Linux; the port's only shipped platform).
+    {
+        std::error_code ec;
+        const fs::path exe = fs::read_symlink("/proc/self/exe", ec);
+        const std::string exeDir =
+            ec ? std::string(".") : exe.parent_path().string();
+        const char* envData = std::getenv("ASCENDANCY_DATA");
+        const auto lp = ascend::game::resolveLaunchPaths(
+            fs::current_path(ec).string(), exeDir, envData ? envData : "",
+            ASCENDANCY_SOURCE_DIR,
+            o.dataExplicit ? o.dataRoot.string() : std::string(), o.savesDir);
+        if (lp.dataRoot.empty()) {
+            std::printf("ascendancy: no game data found. Searched:\n");
+            for (const auto& s : lp.searched)
+                std::printf("  %s\n", s.c_str());
+            std::printf("Expected a directory holding extracted/ascend00 and "
+                        "the ascend00.cob archives (README §Supply your own "
+                        "data), placed as ./data off the launch folder, or "
+                        "pass --data DIR.\n");
+            return 1;
+        }
+        o.dataRoot = lp.dataRoot;
+        o.savesDir = lp.savesDir;  // --saves already folded in by the resolver
+        std::printf("launch: data %s  saves %s  ui %s\n",
+                    o.dataRoot.string().c_str(),
+                    o.savesDir.empty() ? "(none)" : o.savesDir.c_str(),
+                    o.ui ? "default-on" : "off (explicit mode switch)");
+        std::fflush(stdout);
+    }
     // tNAME-1 (D33-L3) FRESH-RUN SEED LAW [verified disasm FUN_00020fd4 —
     // the game's own main(), sole call site 0x7b817]: 0x213f7 call 0x7821c
     // (clock accumulator via 0x7b5c0/0x7b683) then 0x213fc call 0x78273 =
@@ -543,7 +605,6 @@ int main(int argc, char** argv) {
         std::printf("main: fresh-run seed %u (clock; --seed overrides)\n",
                     o.seed);
     }
-    if (!o.saveFile.empty()) return runObserver(o);
     if (o.headless) SDL_SetHint(SDL_HINT_VIDEODRIVER, "dummy");
 
     // FLC decode report (docs/re/flc.md): replay both vendor videos through
@@ -714,14 +775,15 @@ int main(int argc, char** argv) {
             o.resume ? BootState::Campaign : BootState::Title;
         std::string terr;
         void* handedWindow = nullptr;  // t385: title loop reuses it for campaign
-        // t387: the LOAD screen's slot dir — explicit --saves wins; else
-        // <data>/saves when it exists; NEVER game/ (supply-your-own law).
-        fs::path sdir = o.savesDir.empty()
-                            ? o.dataRoot / "saves"
-                            : fs::path(o.savesDir);
-        std::error_code sec;
-        const std::string savesDir =
-            fs::is_directory(sdir, sec) ? sdir.string() : std::string();
+        // tLAUNCH-0ARGS (D47): the resolver in main() already chose the saves
+        // dir — --saves DIR override, else <launch dir>/savegames (lazily
+        // CREATED BY THE SAVE WRITER at the first save, never at boot), else
+        // the launch dir itself when it cannot take a new subdir. It may
+        // not exist yet, which is NOT a refusal: saveSlotsFor synthesises
+        // the vendor "%02d.sav" virtual slots so the save screen always has
+        // a clickable row (tSHIPYARD5SAVE F2). NEVER inside a data dir's
+        // game/ subtree (supply-your-own law, t387).
+        const std::string savesDir = o.savesDir;
         ascend::ui::NewGameSettings newGame;  // tNG-B B4 Begin handoff
         // tESC-1 TITLE<->CAMPAIGN LOOP (D31; law + byte citations in
         // docs/re/_wip_tESC1.md). Vendor Escape at the screen-stack bottom

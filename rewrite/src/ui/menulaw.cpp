@@ -279,6 +279,35 @@ std::vector<SaveSlot> listSaveSlots(const std::string& dir) {
     return out;
 }
 
+std::vector<SaveSlot> saveSlotsFor(const std::string& dir) {
+    // tLAUNCH-0ARGS (D47): SAVE-mode padding. Real .sav rows first (the
+    // listSaveSlots name order), then virtual "%02d.sav" rows (the vendor's
+    // own slot template string, payload 0x846f5 — see _wip_tSHIPYARD5SAVE
+    // F2) up to the 10-row LOADLIST frame capacity. A virtual row is a
+    // WRITE TARGET, not a claim that a file exists: picking it runs the
+    // tSHIPYARD-5-SAVE writer, which creates the dir (lazily) and the file.
+    // Cap 10 = frame capacity of LOADLIST (7,46)-(632,472) at pitch 39 —
+    // NOT a measured vendor slot count (OQ-SAVESLOTS stays open).
+    std::vector<SaveSlot> out = listSaveSlots(dir);
+    constexpr int kFrameRows = (kLoadList.y1 - kLoadList.y0 + 1) / kLoadRowPitch;
+    for (int n = 1; int(out.size()) < kFrameRows; ++n) {
+        char buf[16];
+        std::snprintf(buf, sizeof(buf), "%02d.sav", n);
+        const std::string name = buf;
+        bool taken = false;
+        for (const auto& s : out)
+            if (s.name == name) { taken = true; break; }
+        if (taken) continue;
+        SaveSlot v;
+        v.name = name;
+        v.emptySlot = true;
+        out.push_back(v);
+    }
+    std::sort(out.begin(), out.end(),
+              [](const SaveSlot& a, const SaveSlot& b) { return a.name < b.name; });
+    return out;
+}
+
 int loadRowAt(Pt p, int slotCount) {
     if (!inside(kLoadList, p) || slotCount <= 0) return -1;
     const int rel = p.y - kLoadList.y0;

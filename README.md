@@ -59,8 +59,18 @@ vendor .fnt faces — no SDL2_ttf; the codec is docs/re/fnt.md.)
 
 ## Run
 
+    ./build/ascendancy                                    # zero options: plays
     ./build/ascendancy --data DIR --campaign 600 --seed 2024   # headless to victory
     ./build/ascendancy --data DIR --ui                          # interactive window
+
+ZERO OPTIONS WORK (tLAUNCH-0ARGS, D47): a bare `./build/ascendancy` opens
+the game window. It finds data at the FIRST usable of `./data/` under the
+folder you launched from (the documented spot: the .cob archives AND
+`extracted/` as siblings there), then `data/` next to the executable, then
+`$ASCENDANCY_DATA`, then the build tree; if none works it prints every path
+it searched. Saves go to `./savegames/` under the launch folder, created on
+the first save (Alt-S in-game, click a slot). Every flag below remains an
+override.
 
 PLAY = `--ui` only. `--campaign N` is a test instrument: in `--ui` it caps
 the game at N manually-advanced days and the run's LAST line reads

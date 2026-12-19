@@ -57,8 +57,15 @@ int main(int argc, char** argv) {
      * ONLY, for hold semantics), click x y / click3 x y (Button1/Button3 —
      * Ascendancy ship move/attack orders are RIGHT-click), clickdn x y /
      * clickup x y (tPF-7: press-only / release-only BUTTON1 at (x,y) —
-     * hold-semantics witnesses), legacy x y. */
-    int is_key = strcmp(mode, "key") == 0 || strcmp(mode, "keyup") == 0;
+     * hold-semantics witnesses), legacy x y.
+     * tLAUNCH-0ARGS: keyalt KEYSYM [ch] presses with Mod1Mask in the event
+     * STATE field. SDL2's X11 backend derives key.keysym.mod from
+     * xkey.state (ShiftMask/ControlMask/Mod1Mask/Mod4Mask -> KMOD_*), so a
+     * synthetic Alt chord needs no XTest — MEASURED here, since the file's
+     * original note said synthetic modifiers were unverified: the rewrite's
+     * Alt-S save chord (ui.cpp KMOD_ALT branch) fires from this event. */
+    int is_key = strcmp(mode, "key") == 0 || strcmp(mode, "keyup") == 0 ||
+                 strcmp(mode, "keyalt") == 0;
     int is_warp = strcmp(mode, "warp") == 0;  // tPL-V2: pointer-only move
     int is_dn = strcmp(mode, "clickdn") == 0;    // tPF-7 press only
     int is_up = strcmp(mode, "clickup") == 0;    // tPF-7 release only
@@ -114,6 +121,13 @@ int main(int argc, char** argv) {
     for (press = release_only ? 0 : 1;
          press >= (press_only ? 1 : 0); press--) {
         if (is_key) {
+            /* tLAUNCH-0ARGS keyalt: a REAL chord. MEASURED (witness
+             * scripts/tLAUNCH0ARGS_witness.sh, first attempt): a lone
+             * KeyPress with state|=Mod1Mask does NOT give SDL KMOD_ALT —
+             * SDL2's X11 backend derives keysym.mod from its OWN tracked
+             * modifier state, which only a modifier KeyPress updates. So
+             * keyalt presses/releases Alt_L around the key, exactly like a
+             * hand. */
             e.type = press ? KeyPress : KeyRelease;
             e.xkey.window = w;
             e.xkey.root = root;
@@ -125,7 +139,30 @@ int main(int argc, char** argv) {
             const char* ch = (argc > 4) ? argv[4] : "";
             e.xkey.keycode = (press && ch[0])
                 ? XKeysymToKeycode(d, XStringToKeysym(ch)) : kc;
-            /* state=0 intentionally: synthetic modifiers unverified */
+            e.xkey.state = strcmp(mode, "keyalt") == 0 ? Mod1Mask : 0;
+            if (strcmp(mode, "keyalt") == 0) {
+                const KeyCode alt = XKeysymToKeycode(d, XK_Alt_L);
+                e.xkey.state = Mod1Mask;
+                if (press) {
+                    e.xkey.keycode = alt;
+                    XSendEvent(d, w, True, KeyPressMask, &e);
+                    XFlush(d);
+                    usleep(20000);
+                }
+                /* the payload key with Alt held */
+                e.xkey.keycode = (ch[0])
+                    ? XKeysymToKeycode(d, XStringToKeysym(ch)) : kc;
+                XSendEvent(d, w, True, KeyPressMask, &e);
+                XFlush(d);
+                usleep(50000);
+                e.type = KeyRelease;
+                XSendEvent(d, w, True, KeyReleaseMask, &e);
+                e.xkey.keycode = alt;
+                XSendEvent(d, w, True, KeyReleaseMask, &e);
+                XFlush(d);
+                press = -1;  /* chord fully delivered; end the press loop */
+                break;
+            }
         } else {
             e.type = press ? ButtonPress : ButtonRelease;
             e.xbutton.send_event = True;

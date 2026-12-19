@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>  // tLAUNCH-0ARGS: lazy savegames dir creation in the writer
 #include <map>
 #include <set>
 #include <utility>
@@ -1498,11 +1499,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     "(supply --saves DIR)\n");
                         std::fflush(stdout);
                     } else {
+                        // tLAUNCH-0ARGS (D47): saveSlotsFor pads an empty or
+                        // missing dir to 10 virtual "%02d.sav" rows (vendor
+                        // slot template 0x846f5, _wip_tSHIPYARD5SAVE F2), so
+                        // the zero-switch launch's FIRST save has a row to
+                        // click. The dir itself is created lazily HERE (in
+                        // the writer, not at boot) per the D47 ruling.
                         const std::vector<SaveSlot> slots =
-                            listSaveSlots(savesDir);
+                            saveSlotsFor(savesDir);
                         const int pick = runLoadScreen(
                             ren, txt, dataRoot, slots, /*saveMode=*/true,
                             [&](int idx, std::string* err) {
+                                std::error_code ec;
+                                std::filesystem::create_directories(savesDir, ec);
                                 const std::string path =
                                     savesDir + "/" + slots[size_t(idx)].name;
                                 return ascend::game::writeCampaignSave(

@@ -19,6 +19,10 @@ tools/shp_partialdump
 # user save copies — never publish (t376)
 archive/user-saves/
 
+# tLAUNCH-0ARGS (D47): the zero-switch default saves dir, created lazily in
+# the LAUNCH dir — if the launch dir is the repo, it must never dirty it.
+savegames/
+
 # vendor-derived media — copyright, NEVER publish (user order 2026-11-12;
 # regenerate locally with scripts/{flc,fnt,media}_probe.py, refcap_gate.sh)
 docs/assets/

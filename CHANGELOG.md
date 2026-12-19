@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-19
+- The game now launches with no command-line options: a bare
+  `./build/ascendancy` opens the title screen, finds the game data under
+  `./data/` next to the folder you launched from (then `data/` next to the
+  executable, then `$ASCENDANCY_DATA`, then the build tree — and names every
+  path it searched if none has the data), and your saves go to `./savegames/`
+  there, created the first time you save. Alt-S in play now offers ten slot
+  rows even in a fresh saves folder, and clicking one writes it. Every old
+  flag (`--data`, `--saves`, `--headless`, `--campaign`, ...) still overrides.
 - Saving a game works: while playing, Alt-S opens the save screen and
   clicking a slot writes your campaign to it and drops you back on the map
   (the old seam just printed a refusal). Saves are the port's own format, one

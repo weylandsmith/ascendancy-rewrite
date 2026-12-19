@@ -566,6 +566,12 @@ struct SaveSlot {
     std::string name;   // file name as on disk (e.g. "41.sav")
     uint32_t day = 0;   // u32@0 law; 0 and meaningless when torn
     bool torn = false;  // size < 4 bytes
+    // tLAUNCH-0ARGS (D47): a VIRTUAL slot — no file on disk yet, offered so
+    // a fresh saves dir still has a clickable row (the vendor's own "%02d.sav"
+    // slot template, payload 0x846f5, cited docs/re/_wip_tSHIPYARD5SAVE.md
+    // F2). A pick on one WRITES it (tSHIPYARD-5-SAVE writer); load mode
+    // never offers them (nothing to load).
+    bool emptySlot = false;
 };
 
 // List *.SAV / *.sav (case-insensitive extension) in `dir`, sorted by name
@@ -573,6 +579,15 @@ struct SaveSlot {
 // unreadable directory yields an empty list — an honest zero, never a guess.
 // NEVER point this at game/: supply-your-own dir only (README law).
 std::vector<SaveSlot> listSaveSlots(const std::string& dir);
+
+// tLAUNCH-0ARGS (D47) SAVE-mode list: listSaveSlots padded up to 10 rows
+// with virtual "%02d.sav" slots (vendor template payload 0x846f5) so the
+// save screen is usable against a saves dir that does not exist yet — the
+// zero-switch promise: launch, Alt-S, click row 1, the file appears. The
+// cap 10 is the tSHIPYARD5SAVE F2 frame-capacity reading of LOADLIST
+// (7,46)-(632,472) at the RACE-census pitch 39 — FRAME CAPACITY, not a
+// measurement; the vendor's real slot count stays OQ-SAVESLOTS.
+std::vector<SaveSlot> saveSlotsFor(const std::string& dir);
 
 // Which row index a click inside the load screen selects, -1 if the point is
 // outside LOADLIST or below the last row. Rows are kLoadRowPitch apart from

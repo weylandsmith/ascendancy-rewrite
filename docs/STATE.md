@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-19T12:45
+updated: 2026-12-19T18:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,47 +236,46 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tLAUNCH-0ARGS ZERO-SWITCH LAUNCH (USER 2026-12-18 verbatim: "I want to be
-able to launch it with no command-line switches and have it just work - pick up
-the data files (it's OK if we say the data files have to go in a particular
-location), it should launch with the UI by default, and I shouldn't have to
-specify any command-line options in order to be able to save a game.").
-ORDERING: its stated blocker — the D40 save writer — LANDED 2026-12-19
-(tSHIPYARD-5-SAVE LANDED below), so the default saves-dir can now be tested
-against a REAL writer. Ruling recorded 9e4d363a.
-CURRENT STATE (measured 2026-12-18, rewrite/src/main.cpp; re-verify before
-editing): (a) dataRoot defaults to ASCENDANCY_SOURCE_DIR = repo root
-(main.cpp ~:47 via rewrite/CMakeLists.txt ~:28), only works next to a checkout
-with extracted/; (b) ui defaults FALSE — a bare launch is NOT the UI;
-(c) saves dir = <data>/saves if it exists else empty, so saving needs --saves
-DIR (main.cpp ~:719-723).
-REQUIREMENTS (all USER-verbatim-derived):
-  (1) `./ascendancy` with ZERO args opens the UI (default ui=true; explicit
-      --headless still forces headless for gate/tests).
-  (2) Data discovery, no flag (USER 2026-12-19 verbatim: "let's have the
-      executable first search ./data/ off of the folder that the game was
-      launched from"): precedence = LAUNCH DIR ./data/ FIRST, then the
-      executable's own dir (desktop double-click), then $ASCENDANCY_DATA,
-      then the compiled-in repo root. One dir holds .cob files AND extracted/
-      as siblings; first existing wins; if none has extracted/, exit with a
-      clear error NAMING every path searched. --data still overrides all.
-  (3) Saves with no flag (USER 2026-12-19 verbatim: "Saves should be saved to
-      either the folder that the game was launched from, or to ./savegames/
-      off of the folder that the game was launched from"): default saves dir =
-      LAUNCH DIR ./savegames/, CREATED on first save; if the launch dir is not
-      writable, fall back to the launch dir itself. --saves DIR overrides.
-      Supply-your-own law holds: NEVER write into the data dir's game/ vendor
-      subtree. NOTE tSHIPYARD-5-SAVE left savesDir empty => Alt-S prints the
-      named refuse "no saves dir (supply --saves DIR)" (ui.cpp seam) — after
-      this task a bare launch must NOT hit that refuse.
-  (4) ALL existing switches keep working as overrides — gate.sh:166 runs
-      `ascendancy --turns 2` headless; scripts pass --data/--ui/--seed/
-      --campaign/--resume/--species/--intro; grep scripts/*.sh uses before
-      flipping defaults.
-DONE = bare `./build/ascendancy` opens the title screen, finds data at the
-documented default, and can save to the default dir; a pin asserts arg
-precedence order and bare-launch ui==true; gate green. CHANGELOG line
-(player terms): the game now launches with no command-line options.
+NEXT tPUSH8 + RULING-PAGE BATCH (publish, then ask). ORDERING: the two
+player-visible features landed since the last push — tSHIPYARD-5-SAVE (save
+writer, e809290d) and tLAUNCH-0ARGS (zero-switch launch, LANDED block below)
+— are EXACTLY what the 2026-12-19 ruling told the playtester to expect was
+missing ("the SAVE WRITER and the zero-switch launch are NOT in this push ...
+expect the save screen's row-click to still refuse", DECISIONS.md APPLIED).
+A playtest-8 feedback ask against 83771ca is meaningless until a push ships
+them, and the ruling page is the ONLY actionable queue row left (everything
+else below is BLOCKED-ON-CAPTURE — the standing rule says do not spend an
+iteration on those).
+STEPS:
+  (1) Publish main to weylandsmith/ascendancy-rewrite following the tPUSH7
+      procedure (docs/re/_wip_tPUSH7.md F1-F4: sanitized export filter,
+      fresh-clone build 0-warning + suite green WITHOUT vendor data,
+      lease-checked fast-forward push). HEAD must contain tSHIPYARD-5-SAVE
+      (e809290d) AND tLAUNCH-0ARGS (this commit).
+  (2) Rebuild the ruling page (scripts/tADJ_ruling_page.py mechanism: writes
+      work/r1/d1page/index.html; the already-running server on :8613 serves
+      it with no restart; POST /ruling appends USER: blocks to DECISIONS.md)
+      with THREE rows:
+      (a) PLAYTEST-9 FEEDBACK ASK against the NEW build: the game now starts
+          with NO options (put the .cob archives AND extracted/ into ./data
+          next to the folder you run from, then ./build/ascendancy), and
+          Alt-S saves to ./savegames/ — ask what broke, plain language, no
+          jargon (standing user instruction 2026-12-19).
+      (b) OQ-019 + OQ-016 in the user-APPROVED plain wording (DECISIONS.md
+          APPLIED 2026-12-19): OQ-019 = "each ship gets its own hull + gizmo
+          loadout like the original (designs that persist per ship, per-ship
+          orders), instead of the port's one-shared-fleet model"; OQ-016 =
+          "the last few per-turn numbers of the original's economy
+          (income/growth cadence details) whose original code paths need a
+          live DOSBox capture to read, not more save-file archaeology".
+      (c) D47 CONFIRMATION: the zero-switch launch shipped as ruled — is
+          ./data for inputs + ./savegames/ for saves the layout you want,
+          or should saves land in the launch folder itself?
+      Do NOT answer FOR the user: no option pre-checked (tADJ page discipline).
+DONE = public main advanced (lease-verified, fresh-clone suite green without
+vendor data) + page served with the three rows + STATE updated. Answers
+arrive as USER: blocks in docs/DECISIONS.md — process them the iteration
+they land.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -590,6 +589,55 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tLAUNCH-0ARGS 2026-12-19 (D47 ZERO-SWITCH LAUNCH SHIPS: A BARE
+`./build/ascendancy` NOW PLAYS — USER 2026-12-18/19 verbatim: "launch it with
+no command-line switches and have it just work - pick up the data files ...
+launch with the UI by default ... shouldn't have to specify any command-line
+options in order to be able to save a game" + "first search ./data/ off of
+the folder that the game was launched from. Saves ... ./savegames/ off of the
+folder that the game was launched from"). WHAT SHIPPED:
+rewrite/src/game/launchpaths.{h,cpp} (ascend_core, no SDL) = the pure
+precedence law — data = launch-dir ./data -> exe-dir ./data (/proc/self/exe)
+-> $ASCENDANCY_DATA -> compiled-in repo root, first USABLE wins (usable =
+extracted/ascend00 AND ascend00.cob at root or under game/); a candidate
+missing either is named in the searched trace, and a total miss prints EVERY
+searched path + reason and exits 1 (D47 req (2)). ui default flips to ON for
+a zero-switch launch via uiDefaultFor(); ANY explicit mode switch
+(--headless/--turns/--campaign-without--ui/--flic/--fonts/--intro/--save)
+keeps the old non-UI path — gate 4b/4c/3l invocations untouched (F1 census,
+docs/re/_wip_tLAUNCH0ARGS.md). Saves: default <launch>/savegames created
+LAZILY by the Alt-S writer at the pick (ui.cpp create_directories), launch
+dir itself if it cannot take a subdir; --saves DIR still overrides; the
+game/ subtree is never written (supply-your-own law intact). saveSlotsFor
+(menulaw.cpp) pads the SAVE-mode list with virtual "%02d.sav" rows (vendor
+slot template payload 0x846f5, tSHIPYARD5SAVE F2) to the 10-row LOADLIST
+frame capacity so a FRESH saves dir has clickable rows — virtual rows print
+"(empty)", never a fake day; load mode unchanged (gate 4c-c slots=1 held).
+MEASURED (scripts/tLAUNCH0ARGS_witness.sh, PASS, now gate stage 4c-e): from
+a launch dir holding ONLY a ./data symlink, zero-arg boot logged `launch:
+data /tmp/tl0_launch/data saves /tmp/tl0_launch/savegames ui default-on`,
+xsend clicked RESUME, Alt+S opened the save screen, row-1 click wrote
+savegames/01.sav 36006 B with CSAV magic at offset 4 (camsave.cpp:717
+layout day/magic/version). MEASURED F4: a synthetic Alt chord needs a REAL
+Alt_L KeyPress — state-field Mod1Mask alone does NOT give SDL KMOD_ALT
+(SDL2 tracks its own modifier state); tools/xsend gained `keyalt` sending
+the real chord (the old "synthetic modifiers unverified" comment superseded).
+Pins: test_launchpaths_tlaunch0args.cpp x5 (precedence incl. --data override,
+unusable-candidate-skipped-and-named, saves default + unwritable-dir fallback
+(geteuid-guarded), uiDefaultFor truth table, saveSlotsFor padding + real-row
+day law + load-mode honesty); suite 1068/0-failed. Gate green incl. new 4c-e.
+NO LEDGER ROW CLOSED (D47 is a user-ruling UX task, not an RE question;
+OQ-SAVESLOTS stays OPEN — the 10-row cap is frame capacity (472-46+1)/39,
+NOT a measured vendor slot count). README §Run + CHANGELOG updated in player
+terms. tSHIPYARD-5-SAVE's "Alt-S prints named refuse on empty savesDir" seam
+is superseded for the DEFAULT dir (the refuse now fires only if create fails,
+e.g. unwritable launch dir).
 
 LANDED tSHIPYARD-5-SAVE 2026-12-19 (D40 "COMMISSION-SAVE-WRITER": THE CAMPAIGN
 SAVE WRITER SHIPS AND ALT-S SAVES THE GAME — THE PORT HAD NO CAMPAIGN WRITER
@@ -1034,35 +1082,3 @@ test_fleetbandtop_tfleetlistr9.cpp P1..P3 + retargeted
 fleetlist_geometry_measured_t407; suite 1046/0; scripts/tFLEETLISTR9_mutate.sh
 3/3 killed (47->52, 47->46, 52->47). CHANGELOG line added (fleet-list rows
 register 5 px higher).
-
-LANDED tFLEETLIST-R8 2026-12-18 (THE FLEET-LIST GUTTER IS ONE SPLIT STEP
-COLUMN WITH AN ACCELERATING HOLD-REPEAT; THE PAGE-JUMP AND THE
-RATE-BY-BUTTON READING ARE DEAD). Full derivation docs/re/_wip_tFLEETLISTR8.md
-F1..F10; flowmap-fleetlist.md R7/R8 corrected in place; REFUTED-ROUTES.md
-tFLEETLIST-R8 block. MEASURED (all addresses re-disassembled first-hand):
-press gutter x >= [w+0x10]-[w+0xbf] = 604 (0x3333e; [w+0xbf]=28 live, ships.md
-S43), split at trough midpoint y 259 (0x333c1..0x333da) — the arrow glyphs
-x 606..635 are painter decoration (fn_0x32af8 0x32b86/0x32bb5), NOT hit
-boxes; rows own x <= 603 (0x32cd4/0x32cdf). HOLD-REPEAT: both buttons arm
-period 0x1e = 30 ticks (push at 0x333f2 AND 0x3340f, BEFORE the button test —
-the ebx=2/1 at 0x3342f is fn_0x5669c's RELEASE-SUBSCRIPTION mask, not a rate);
-each fire rewrites its slot to max(floor(2p/3)-1,0) (0x327ca/0x327dd/0x327e0,
-store 0x327f5) and the pump re-arms by ADDING the current period (0x5663b) —
-ramp 30,19,11,6,3,1,0,0... ticks (94.7 t/s TICK LAW), period 0 fires EVERY
-pass (0x5666c jb never taken); stop = release via the mask (0x32786 arm:
-fn_0x56730 + fn_0x56434 cx=-1) or mouse-leave (0x326d6). Period gate 0x563a5
-zeroes the period only if [core+0x48a6]==-1 or [core+0x48aa]==-1 — MEASURED
-0/0 in 20/20 saves (core object at guest linear 0x242000+0x7a35c, mapping
-validated by the [core+0x4736] -1 ring-fill canary vs init 0x544d8): normal
-play keeps 30. TRACK latch [w+0x8e5] feeds ONLY the painter (thumb-edge
-shading 0x32b94..0x32bb5) — no page-jump exists. SHIPPED: gutter split +
-hold-repeat + per-button release cancel + leave-cancel (fleetlist.h/.cpp,
-ui.cpp pump on the ~16 ms paint grid — cadence floor named as a seam; single
-repeat slot named as a seam), pins test_fleetgutter_tfleetlistr8.cpp P1..P5,
-suite 1043/0, mutants scripts/tFLEETLISTR8_mutate.sh 7/7 killed (incl. the
-refuted-R7 double-period mutant). LESSON (script lesson, not a law): the
-first version of that script restored mutants with `git checkout --` and
-WIPED the uncommitted feature edits — mutate scripts must restore from cp
-copies. tFLEETMAP open items (2) page-jump and (3) rate-by-button CLOSED at
-measurement (refuted-as-stated) in the ledger; item (1) [0x9f100] stays open.
-Next: tFLEETLIST-R9 (keyboard pager road R10).

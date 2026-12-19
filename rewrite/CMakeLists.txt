@@ -48,6 +48,7 @@ add_library(ascend_core STATIC
   src/game/species.cpp
   src/game/campaign.cpp
   src/game/camsave.cpp
+  src/game/launchpaths.cpp  # tLAUNCH-0ARGS: zero-switch data/saves law (D47)
   src/game/shipsim.cpp
   src/game/observer.cpp
   src/game/campaign_fleet_bridge.cpp
@@ -122,6 +123,7 @@ add_executable(run_tests
   tests/test_hoverpane_t631rshover.cpp
   tests/test_campaign_fleet_t365.cpp
   tests/test_camsave_tshipyard5.cpp
+  tests/test_launchpaths_tlaunch0args.cpp
   tests/test_diponattack_t204.cpp
   tests/test_dipdrift_taidf.cpp
   tests/test_invasion_war_t207.cpp

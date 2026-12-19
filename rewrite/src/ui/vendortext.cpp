@@ -628,8 +628,13 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
             const int ry = kLoadList.y0 + int(i) * kLoadRowPitch;
             if (ry + kLoadRowH > kLoadList.y1) break;  // list clipped by frame
             const SaveSlot& s = slots[i];
+            // tLAUNCH-0ARGS: a virtual row (no file yet) reads "(empty)",
+            // never "day N" — day is meaningless without a file, and the
+            // row is a WRITE target for the save-mode writer.
             const std::string line =
-                s.name + (s.torn ? "  (torn)" : "  day " + std::to_string(s.day));
+                s.emptySlot ? s.name + "  (empty)"
+                            : s.name + (s.torn ? "  (torn)"
+                                               : "  day " + std::to_string(s.day));
             if (int(i) == hover) {
                 SDL_Rect hl{kLoadList.x0, ry,
                             kLoadList.x1 - kLoadList.x0 + 1, kLoadRowH};

@@ -700,6 +700,22 @@ else
         || { cat /tmp/gate_ui_load.log; err "campaign unreachable after load cancel"; }
     fi
 
+    # 4c-e (tLAUNCH-0ARGS, D47 zero-switch launch): from a launch dir that
+    # holds ONLY a ./data symlink, the binary runs with ZERO arguments and
+    # the whole user sentence must work: data found at ./data, UI on by
+    # default, Alt+S opens the save screen, a row click CREATES
+    # <launch>/savegames/01.sav (lazy dir creation, CSAV magic verified).
+    # scripts/tLAUNCH0ARGS_witness.sh owns the steps; the keyalt chord law
+    # (synthetic Mod1Mask needs a real Alt_L key event — SDL tracks its own
+    # modifier state) is measured in docs/re/_wip_tLAUNCH0ARGS.md F4.
+    if [ -x "$ROOT/tools/xsend" ]; then
+      if ! timeout 120 bash "$ROOT/scripts/tLAUNCH0ARGS_witness.sh" \
+           >/tmp/gate_tlaunch0args.log 2>&1; then
+        tail -25 /tmp/gate_tlaunch0args.log
+        err "tLAUNCH-0ARGS zero-switch witness failed (bare launch + Alt-S save)"
+      fi
+    fi
+
     # 4c-d (t388): the campaign SCREEN LAW. Rail clicks route through
     # screenAfterRailPress (STATE id-lists, windows.txt); Escape returns to
     # the map (t252 live law); the RACES/Intelligence overlap resolves by

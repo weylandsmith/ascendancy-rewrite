@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -214,6 +215,39 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tFLEETLIST-R8 2026-12-18 (THE FLEET-LIST GUTTER IS ONE SPLIT STEP
+COLUMN WITH AN ACCELERATING HOLD-REPEAT; THE PAGE-JUMP AND THE
+RATE-BY-BUTTON READING ARE DEAD). Full derivation docs/re/_wip_tFLEETLISTR8.md
+F1..F10; flowmap-fleetlist.md R7/R8 corrected in place; REFUTED-ROUTES.md
+tFLEETLIST-R8 block. MEASURED (all addresses re-disassembled first-hand):
+press gutter x >= [w+0x10]-[w+0xbf] = 604 (0x3333e; [w+0xbf]=28 live, ships.md
+S43), split at trough midpoint y 259 (0x333c1..0x333da) — the arrow glyphs
+x 606..635 are painter decoration (fn_0x32af8 0x32b86/0x32bb5), NOT hit
+boxes; rows own x <= 603 (0x32cd4/0x32cdf). HOLD-REPEAT: both buttons arm
+period 0x1e = 30 ticks (push at 0x333f2 AND 0x3340f, BEFORE the button test —
+the ebx=2/1 at 0x3342f is fn_0x5669c's RELEASE-SUBSCRIPTION mask, not a rate);
+each fire rewrites its slot to max(floor(2p/3)-1,0) (0x327ca/0x327dd/0x327e0,
+store 0x327f5) and the pump re-arms by ADDING the current period (0x5663b) —
+ramp 30,19,11,6,3,1,0,0... ticks (94.7 t/s TICK LAW), period 0 fires EVERY
+pass (0x5666c jb never taken); stop = release via the mask (0x32786 arm:
+fn_0x56730 + fn_0x56434 cx=-1) or mouse-leave (0x326d6). Period gate 0x563a5
+zeroes the period only if [core+0x48a6]==-1 or [core+0x48aa]==-1 — MEASURED
+0/0 in 20/20 saves (core object at guest linear 0x242000+0x7a35c, mapping
+validated by the [core+0x4736] -1 ring-fill canary vs init 0x544d8): normal
+play keeps 30. TRACK latch [w+0x8e5] feeds ONLY the painter (thumb-edge
+shading 0x32b94..0x32bb5) — no page-jump exists. SHIPPED: gutter split +
+hold-repeat + per-button release cancel + leave-cancel (fleetlist.h/.cpp,
+ui.cpp pump on the ~16 ms paint grid — cadence floor named as a seam; single
+repeat slot named as a seam), pins test_fleetgutter_tfleetlistr8.cpp P1..P5,
+suite 1043/0, mutants scripts/tFLEETLISTR8_mutate.sh 7/7 killed (incl. the
+refuted-R7 double-period mutant). LESSON (script lesson, not a law): the
+first version of that script restored mutants with `git checkout --` and
+WIPED the uncommitted feature edits — mutate scripts must restore from cp
+copies. tFLEETMAP open items (2) page-jump and (3) rate-by-button CLOSED at
+measurement (refuted-as-stated) in the ledger; item (1) [0x9f100] stays open.
+Next: tFLEETLIST-R9 (keyboard pager road R10).
 
 LANDED t631-PLANETNAME 2026-12-18 ("AFTER ADVANCED CHEMISTRY THE BUILD LIST
 SHOWS FERTILIZATION PLANT" IS NOT REPRODUCIBLE AND NO CODE PATH CAN PRODUCE
