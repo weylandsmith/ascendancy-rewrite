@@ -3112,7 +3112,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             break;
                     }
                     std::printf("ui cam yaw %.2f pitch %.2f focal %.0f lanes %d ships %d colonies %d empire %d\n",
-                                cam.yawLog(), cam.pitchLog(), cam.focal,
+                                cam.yawLog(), cam.pitchLog(), cam.focal(),
                                 lanesOn ? 1 : 0, shipsOn ? 1 : 0,
                                 coloniesOn ? 1 : 0, empireOn ? 1 : 0);
                 } else if (screen == kScreenMap && kRaceControlsFrame.x0 <= p.x &&
@@ -7836,7 +7836,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // mapping, seam G2); zoom factor 1 +- 0.1 (fn 0x1ce68: raw
                 // edx +-10 clamped [-50,50] x 0.01 x speed) applied to the
                 // vendor DISTANCE scalar -> zs *= 1/factor (screen-scale
-                // inverse; NOT the cosmos kZoomStep 1.25 — different camera,
+                // inverse; NOT the cosmos FOV step (tCOSFOV-1: the cosmos zoom leg is an
+                // additive FOV accumulator, not a focal factor) — different camera,
                 // different law). Motion runs ONLY while the hold bits are
                 // set: the release leg (msg-0x3b law) clears them.
                 // t631-RSSCROLL: catch-up delivery (ui.h pumpTicks) — the

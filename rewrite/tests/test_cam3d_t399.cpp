@@ -44,18 +44,22 @@ using namespace ascend::ui;
 ascend::game::Campaign makeCampaignForDemolish(unsigned seed);
 
 TEST(cam3d_t399_projection_deterministic_and_centred) {
-    Camera3d cam;  // yaw=pitch=0, focal 680 (fit law), mapSize 1024
+    Camera3d cam;  // yaw=pitch=0, fov 35 deg -> focal 726.295 (tCOSFOV-1), mapSize 1024
     const ascend::game::Star centre = mkStar(0, 512, 512, 0);
     Pt q = projectStar(cam, centre);
     const int cx = (kCosmosWnd.x0 + kCosmosWnd.x1) / 2;
     const int cy = (kCosmosWnd.y0 + kCosmosWnd.y1) / 2;
     CHECK(q.x == cx && q.y == cy);
     // pinhole law (FUN_00053374: x * zoom / z): a point at field x=440,
-    // z=0 sits at focal/standoff = 680/1760 scale -> round(440*680/1760)
-    // = +170 px (fit law, cam3d.h).
+    // z=0 sits at focal/standoff = 726.2952/1836 scale -> round(440 *
+    // 726.2952/1836) = +174 px. focal is DERIVED from the measured FOV
+    // accumulator default 35.0 (0x2716c 0x420c0000) by the vendor camera
+    // init law 0x203e4: 229/tan(17.5deg) (docs/re/_wip_tCOSFOV1.md F1/F6;
+    // the earlier 680/170 reading was the port's fit-law default, retired;
+    // standoff re-derived 1760 -> 1836 by the same measurement, cam3d.h).
     const ascend::game::Star east = mkStar(1, 512 + 440, 512, 0);
     Pt e = projectStar(cam, east);
-    CHECK(e.x == cx + 170);
+    CHECK(e.x == cx + 174);
     CHECK(e.y == cy);
     // determinism: same input, 100 calls, same output
     for (int i = 0; i < 100; i++)
@@ -63,16 +67,45 @@ TEST(cam3d_t399_projection_deterministic_and_centred) {
 }
 
 TEST(cam3d_t399_zoom_clamps_and_rotation_wraps) {
+    // tCOSFOV-1 REWRITE of this pin: the zoom leg is the vendor's ADDITIVE
+    // FOV accumulator (0x28428), not the old multiplicative focal model.
+    // docs/re/_wip_tCOSFOV1.md F1/F3/F6/F7.
     Camera3d cam;
-    const double f0 = cam.focal;
-    cam.zoom(+1);
-    CHECK(cam.focal == f0 * Camera3d::kZoomStep);
-    for (int i = 0; i < 40; i++) cam.zoom(+1);
-    CHECK(cam.focal == Camera3d::kFocalMax);
-    for (int i = 0; i < 100; i++) cam.zoom(-1);
-    CHECK(cam.focal == Camera3d::kFocalMin);
+    CHECK(cam.fovDeg == 35.0);  // 0x420c0000 at window init 0x2716c
+    // focal DERIVED: 0x203e4 focal = halfWidth/tan(fov*deg2rad*0.5),
+    // halfWidth = (465-7)/2 = 229 (windows.txt COSMOSWnd, F6).
+    CHECK(cam.focal() > 726.295 && cam.focal() < 726.296);
+    cam.pressZoom(+1);  // ZOOMIN = vendor edx -1 = fov SHRINKS (F7)
+    cam.tick();
+    CHECK(cam.fovDeg == 34.0);  // additive step 1.0 x pumpScale 1.0
+    cam.tick();
+    CHECK(cam.fovDeg == 33.0);
+    // The bound is a DIRECTIONAL GUARD evaluated BEFORE the step (0x28432..
+    // 0x2845d), not a clamp: at fov == 20.0 exactly the guard `fov < 20` is
+    // FALSE so the step RUNS (20.0 -> 19.0); only the NEXT pass (fov 19.5 <
+    // 20 while zooming in) refuses AND releases the latch (0x2845f clears
+    // bit 4). Pin the exact overshoot boundary.
+    cam.fovDeg = 20.5;
+    cam.latchZoom = +1;
+    cam.tick();  // 20.5 >= 20 -> step -> 19.5
+    CHECK(cam.fovDeg == 19.5 && cam.latchZoom == +1);
+    cam.tick();  // 19.5 < 20 && zooming in -> REFUSE + release latch
+    CHECK(cam.fovDeg == 19.5 && cam.latchZoom == 0 && !cam.moving());
+    // Upper bound symmetric: fov > 60 refuses ZOOMOUT only.
+    cam.fovDeg = 59.5;
+    cam.pressZoom(-1);  // ZOOMOUT = fov grows
+    cam.tick();         // 59.5 <= 60 -> step -> 60.5
+    CHECK(cam.fovDeg == 60.5 && cam.latchZoom == -1);
+    cam.tick();         // 60.5 > 60 && zooming out -> REFUSE + release
+    CHECK(cam.fovDeg == 60.5 && cam.latchZoom == 0);
+    // The guard never clamps: an overshoot value stays exactly where the
+    // last accepted step left it (no snap to 60/20).
+    cam.fovDeg = 61.0;
+    cam.pressZoom(+1);  // zooming IN from above the top bound always runs
+    cam.tick();
+    CHECK(cam.fovDeg == 60.0);
     cam.reset();
-    CHECK(cam.focal == 680.0 && cam.yawLog() == 0.0 && cam.pitchLog() == 0.0);
+    CHECK(cam.fovDeg == 35.0 && cam.yawLog() == 0.0 && cam.pitchLog() == 0.0);
     // t416 REPLACES the old yaw-wrap/pitch-clamp reading: the vendor dial
     // law is a latch + pump (cam3d.h citations); rotation is a free basis
     // orbit with NO clamp. Latch semantics pinned in test_axis_t416.cpp.

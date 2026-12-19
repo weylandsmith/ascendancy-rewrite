@@ -1349,8 +1349,9 @@ inline int sysHoldSpinDir(int state) {
 // on screen, so the port's screen-SCALE zs maps as zs *= 1/factor:
 // BATZOOMIN (bit3 clear, edx=-10, factor 0.9) -> zs *= 1/0.9 (GROW);
 // BATZOOMOUT (bit3 set, edx=+10, factor 1.1) -> zs *= 1/1.1. THE PER-PASS
-// FACTOR IS 1+-0.1, NOT the cosmos camera's kZoomStep 1.25 (different
-// camera, different law — the old port wrongly reused kZoomStep here).
+// FACTOR IS 1+-0.1, NOT a focal factor at all (different camera, different
+// law — the cosmos camera's zoom leg is an additive FOV accumulator, tCOSFOV-1;
+// the old port wrongly reused its retired multiplicative kZoomStep 1.25 here).
 inline double sysHoldZoomFactor(int state, double speed = 1.0) {
     if (!(state & kSysHoldZoomActive)) return 1.0;
     int edx = (state & kSysHoldZoomIn) ? +10 : -10;

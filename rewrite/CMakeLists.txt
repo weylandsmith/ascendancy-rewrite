@@ -158,6 +158,7 @@ add_executable(run_tests
   tests/test_bandgrad_t426c.cpp
   tests/test_cam3d_t399.cpp
   tests/test_axis_t416.cpp
+  tests/test_fov_tcosfov1.cpp
   tests/test_rail_t400.cpp
   tests/test_newgame_t401.cpp
   tests/test_racecolour_t423c.cpp

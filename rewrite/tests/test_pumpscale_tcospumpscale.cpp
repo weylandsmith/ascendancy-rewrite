@@ -10,9 +10,8 @@
 //    default 1.0 EXACT.
 //  * Readers: reswin pump 0x47cac/0x47cf4, system-view rotate 0x1ca0b +
 //    zoom-factor 0x1ceae, cosmos orient 0x283f8 (the +-2 deg angle arg, both
-//    axes). The cosmos FOV writer 0x28477 also scales, but the port models
-//    that leg multiplicatively (documented divergence, pumpscale.h) — NOT
-//    scaled here.
+//    axes), and — since tCOSFOV-1 ported the FOV leg — the cosmos FOV writer
+//    0x28477 (the +-1 FOV step scaled inside 0x28428; docs/re/_wip_tCOSFOV1).
 //  * No game-speed writer exists: the tSYS2ROTATE "game-speed scalar" label
 //    is REFUTED by the census (writers are the six arms + init only).
 #include "harness.h"
@@ -124,8 +123,10 @@ TEST(pump_scale_wiring_tcospumpscale) {
     CHECK(csrc.find("const double scale = pumpScale();") != std::string::npos);
     CHECK(csrc.find("latchSpin * kRotStepDeg * scale") != std::string::npos);
     CHECK(csrc.find("latchTilt * kRotStepDeg * scale") != std::string::npos);
-    // The cosmos zoom leg stays UNSCALED (documented divergence, pumpscale.h):
-    // zoom(latchZoom) must NOT take the scale.
-    CHECK(csrc.find("zoom(latchZoom * scale)") == std::string::npos);
+    // tCOSFOV-1: the cosmos zoom leg NOW carries the scale — the port models
+    // the vendor's additive FOV leg 0x28428 verbatim, where 0x28477 scales
+    // the +-1 step (docs/re/_wip_tCOSFOV1.md F3). The step inside
+    // Camera3d::zoom must multiply pumpScale().
     CHECK(csrc.find("zoom(latchZoom)") != std::string::npos);
+    CHECK(csrc.find("kFovStep * pumpScale()") != std::string::npos);
 }

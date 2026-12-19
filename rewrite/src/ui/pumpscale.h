@@ -39,13 +39,12 @@
 // writers are the six key arms and the init (census above), so it is a
 // player-set PUMP-SPEED scale. See docs/re/_wip_tCOSPUMPSCALE.md F1.
 //
-// RESIDUE (named, deliberately NOT ported): the cosmos ZOOM leg. The vendor
-// scales an ADDITIVE FOV step (0x28428: [win+0x57a] += +-1*scale, bounds
-// f32 ds:0xfb0=20.0 / ds:0xfb4=60.0 measured); the port models that leg as a
-// MULTIPLICATIVE focal step (Camera3d::zoom, focal *= kZoomStep — a documented
-// divergence in cam3d.h). Scaling a multiplicative step is not the vendor law,
-// and compounding two modelled steps would make a cited claim unverifiable, so
-// the cosmos zoom leg stays unscaled until the FOV law itself is ported.
+// NO RESIDUE (tCOSFOV-1 CLOSED 2026-12-18): the cosmos ZOOM leg now carries
+// the scale too. The vendor scales the ADDITIVE FOV step (0x28428:
+// [win+0x57a] += edx*scale, directional guard 20.0/60.0 measured at
+// ds:0xfb0/0xfb4) and Camera3d::zoom models that leg verbatim — the earlier
+// "stays unscaled until the FOV law is ported" note (this file, tCOSPUMPSCALE
+// F4) is retired by docs/re/_wip_tCOSFOV1.md.
 
 #include <utility>
 

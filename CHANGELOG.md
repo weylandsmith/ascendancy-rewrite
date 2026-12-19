@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-18
+- The galaxy map's zoom dial now works like the original: each pump tick moves
+  the field of view by one degree (times the pump speed) between 20 and 60
+  degrees, and the view magnification is derived from that angle, instead of
+  multiplying the magnification by 1.25 per tick with made-up limits. The
+  resting map is a shade larger (the original's 35-degree field at its
+  229-pixel half-width), and when the zoom runs off the end of its range the
+  dial stops itself instead of grinding against an invisible clamp.
 - The minus/equals pump-speed keys now work on the galaxy map and the system
   view too, and they set ONE shared speed: pressing '-' in the research tree
   also slows the map and system-view rotation, exactly as in the original,

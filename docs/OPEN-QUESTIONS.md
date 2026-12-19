@@ -5239,3 +5239,54 @@ others (`mov [eax+0xa7],0x88498` @0x1abe6) — normalise with the 0x82bb0
 pointer law before dedupe (34 installs -> 31 tables); linear sweeps misalign
 at entries swallowed by longer preceding insns (0x51cc4, 0x320f8) — walk from
 each handler's own entry.
+
+## tCOSFOV-1 (2026-12-18) — THE COSMOS ZOOM LEG IS AN ADDITIVE FOV ACCUMULATOR:
+## CLOSED AT MEASUREMENT + PORTED. The tCOSPUMPSCALE-1 named residue (the
+## cosmos FOV leg 0x28477 ported as a multiplicative focal step) is CLOSED:
+## the vendor law is now measured verbatim and the port models it exactly.
+## docs/re/_wip_tCOSFOV1.md F1-F8. MEASURED LAWS:
+## F1 0x203b8/0x203e4 VERBATIM: focal = halfWidth / tan(fov_deg * deg2rad *
+## 0.5) — fov is in DEGREES (converted by f32 ds:0x5900 = 0.01745329238474369
+## MEASURED via the fixup table; f32 ds:0x833a4 = 0.5; fptan at 0x77567).
+## halfWidth is the window half-width WORD ([win+0x576], sar 0x10 of the
+## packed [win+0x574]; COSMOSWnd windows.txt X0 7/X1 465 -> 229), so the
+## vendor default focal = 229/tan(17.5deg) = 726.2952271 — the SAME constant
+## the system view already ships (_wip_tSYS2FOCAL4), independent corroboration.
+## F2 REFUTED: the t416 note's "hard clamp [1.0,100000.0]" — the pushes at
+## 0x2848f/0x28494 are the camera NEAR/FAR plane args of 0x203b8 (stored
+## [cam+0x2c]/[cam+0x30]); the vendor has NO focal clamp anywhere.
+## F3 the guard is DIRECTIONAL and PRE-STEPS: refuse iff (fov < 20.0 (ds:0xfb0
+## MEASURED 0x41a00000) && edx<0) || (fov > 60.0 (ds:0xfb4 0x42700000) &&
+## edx>0); a refuse CLEARS latch bit 4 (0x2845f and [win+0xc0],0xef) — the
+## bound-stop releases the zoom latch itself; an accepted step is fov +=
+## edx*pumpScale (0x28477) with NO clamp, so the boundary value itself steps
+## (20.0->19.0) and scale>1 overshoots to 20-scale/60+scale, latch stopping
+## only the NEXT pass. F7 sign: ZOOMIN(msg 54) sets bit4/clears bit5 -> pump
+## 0x27a85 edx=-1 -> fov SHRINKS (focal grows); ZOOMOUT(55) -> edx=+1.
+## F5 caller census of 0x203b8 (scripts/tCOSFOV1_callers.py, 9 sites): 8 pass
+## [win+0x57a] with near/far (1.0,1e5); the four window init/resize paths and
+## the recenter 0x26a9f all STORE 35.0 into [win+0x57a] first — resize RESETS
+## the zoom; only the zoom leg 0x284a5 preserves it. PORT: Camera3d gains the
+## fovDeg accumulator (default 35.0), focal() DERIVED via the 0x203e4 law,
+## zoom(dir) = the 0x28428 leg verbatim incl. the latch-release and the
+## pumpScale coupling (tCOSPUMPSCALE's last unported reader — that residue
+## note in pumpscale.h is retired); kZoomStep/kFocalMin/kFocalMax DELETED;
+## reset() restores fov 35 (the CENTERHOLO store). kStandoff 1760 -> 1836:
+## the vendor's 1500 is self-consistent with its SPHERICAL field
+## (f*R/sqrt(d^2-R^2)=222.9 <= 229) but the port's documented field is a
+## CYLINDER (mapgen.md OQ-025: independent z-marginal) whose worst case
+## f*R/(d-R) clips at 1760 (242.1 > 229) — 1836 = R*(1+f/229) rounded up is
+## the smallest standoff keeping the t399 D11 bounds pin true under the
+## MEASURED focal (worst case 228.92 <= 229); named seam, the FOV/focal law
+## ports exactly, the standoff is the port's field-model compensation.
+## Pins: test_fov_tcosfov1.cpp x5 (derived focal incl. the 726.2952271
+## witness + band endpoints; guard edges 20.0-steps/19.0-refuses + latch
+## release + unwind-from-outside; scale coupling incl. the 2.0 overshoot to
+## 19.0 and the 0.1 fine step; reset-to-35; no-clamp monotonicity);
+## test_cam3d_t399 + test_axis_t416 re-pinned to focal 726.2952/standoff
+## 1836 (east-star 170 -> 174 px); test_pumpscale_tcospumpscale wiring pin
+## flipped to the scaled leg. SUITE 1058/0. MUTATIONS 4/4 CAUGHT (sign flip
+## +dir 23 fails; latch-release removed 9; pumpScale removed 7; guard < ->
+## <= 7; half-angle removed 15), md5s restored (cam3d.cpp
+## ca8cbc368ba4a9387cc7e1811a4144e8). NO OPEN RESIDUE in the pump-scale law:
+## all six delta readers now ported.

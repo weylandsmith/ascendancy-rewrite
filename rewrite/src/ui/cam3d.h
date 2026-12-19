@@ -33,20 +33,58 @@
 //  * Recenter FUN_00026a9c (CENTERHOLO msg 56): zoom accumulator
 //    [wnd+0x57a] = 35.0 (0x420c0000), position (0,0,-1500.0) (0xc4bb8000),
 //    basis IDENTITY right(1,0,0)/up(0,1,0)/fwd(0,0,1) — immediates verified.
-//  * Zoom FUN_00028428: accumulator += edx*scale, latch stops at runtime
-//    bounds f32[0xfb0]/f32[0xfb4], hard clamp [1.0, 100000.0] (pushed
-//    0x3f800000/0x47c35000 at 0x28494/0x2848f).
+//  * Zoom FUN_00028428 (tCOSFOV-1, docs/re/_wip_tCOSFOV1.md — this replaces
+//    the old "multiplicative focal step" model AND its bogus [1,100000]
+//    clamp): the zoomed quantity is an ADDITIVE FOV ACCUMULATOR [wnd+0x57a]
+//    in DEGREES, init 35.0 (0x420c0000 at window init 0x2716c). Per pump
+//    pass the guard runs FIRST (0x28432..0x2845d): refuse iff
+//    (fov < 20.0 (ds:0xfb0) && edx < 0) || (fov > 60.0 (ds:0xfb4) && edx > 0)
+//    — a step toward the interior always runs; a refusing pass CLEARS latch
+//    bit 4 (0x2845f `and [wnd+0xc0],0xef`), the bound-stop releasing the
+//    ZOOM latch itself. Accepted pass: fov += edx * pumpScale (0x28477 fmul
+//    [0x9f108]) — guard BEFORE the step, so the boundary value itself still
+//    steps (fov 20.0 -> 19.0 at scale 1) and the accumulator OVERSHOOTS to
+//    20-scale / 60+scale, never clamped; the latch only stops NEXT pass.
+//    edx mapping (windows.txt msg 54/55 + handler 0x27963/0x279ac + pump
+//    0x27a85): ZOOMIN(54) sets bit4/clears bit5 -> edx = -1 -> fov shrinks;
+//    ZOOMOUT(55) sets both -> edx = +1 -> fov grows. FOCAL IS DERIVED, NEVER
+//    STORED: focal = halfWidth / tan(fov_deg * 0.0174532924 * 0.5) — camera
+//    init 0x203b8/0x203e4 verbatim (f32@ds:0x5900 deg2rad, f32@ds:0x833a4
+//    0.5, fptan 0x77567; _wip_tCOSFOV1 F1). halfWidth is the window
+//    half-width WORD ([wnd+0x576] via `sar eax,0x10` of [wnd+0x574], F6):
+//    COSMOSWnd windows.txt X0 7/X1 465 -> 229, so the vendor default focal
+//    is 229/tan(17.5deg) = 726.2952271 f32 — the SAME constant the system
+//    view already ships (_wip_tSYS2FOCAL4 lineage). The old [1.0, 100000.0]
+//    "clamp" in the t416 note was a misread: those pushes (0x2848f/0x28494)
+//    are the camera NEAR/FAR planes (1.0 / 1e5) passed to 0x203b8, not a
+//    focal bound. There is NO focal clamp in the vendor.
+//  * Resize/init corollary (F5): 4 of the 9 callers of 0x203b8 store 35.0
+//    into [wnd+0x57a] immediately before calling it — resizing or
+//    initialising the window RESETS the zoom accumulator to 35.0; only the
+//    zoom leg 0x284a5 preserves it. Ported as reset() (CENTERHOLO 0x26a9c
+//    stores the same 35.0 at 0x26a9f).
 //  * Projection unchanged (t399): FUN_00053374 pinhole
 //    sx = round(v.x * zoom / v.z + K) + originX on the CAMERA-SPACE vector.
 // PORT LAW (documented defaults where the vendor value was runtime-only):
-//   camera stands kStandoff units behind the field centre along the view
-//   axis (vendor 1500 verified at recenter, but the port fit law needs
-//   standoff/focal >= 4; port keeps 1760/680 — adopting 1500 would break
-//   the t399 bounds pin; named seam); pump cadence kFireLoopMs=34 (the
-//   framework fire-loop period, derived tPF-7b — the earlier "vendor ~1/s
-//   measured t302" citation was POLL-LIMITED and is refuted, tNG-S S28);
-//   zoom stays MULTIPLICATIVE per tick (vendor is
-//   additive on its accumulator; port focal units differ — documented).
+//   STANDOFF: the vendor's camera stands 1500.0 behind the field centre
+//   (0x26a9c recenter immediate 0xc4bb8000). With the MEASURED focal 726.2952
+//   that is self-consistent for the vendor's SPHERICAL field (OQ-012: uniform
+//   on a sphere r=440) — worst-case projection f*R/sqrt(d^2-R^2) = 222.85 px,
+//   inside the 229 px half-width. The port's field model is the documented
+//   2D approximation (mapgen.md §OQ-025: xy ring radius r with an
+//   INDEPENDENT z-marginal over [-r,r] — a CYLINDER, fatter than the
+//   sphere), whose worst case is f*R/(d-R); at d=1500 that clips
+//   (317.9 px > 229). NAMED SEAM, RESOLVED tCOSFOV-1 by raising the port
+//   standoff to the smallest value that keeps the t399 D11 bounds pin
+//   ("every star on window at default zoom") true for the cylindrical field:
+//   d >= R*(1 + focal/halfWidth) = 440*(1 + 726.2952/229) = 1835.50 ->
+//   kStandoff 1836 (worst-case projection 228.92 <= 229). The vendor's 1500
+//   is NOT portable onto the port's field model; the FOV/focal law IS.
+//   pump cadence kFireLoopMs=34 (the framework fire-loop period, derived
+//   tPF-7b — the earlier "vendor ~1/s measured t302" citation was
+//   POLL-LIMITED and is refuted, tNG-S S28);
+//   zoom is ADDITIVE-FOV exactly like the vendor (tCOSFOV-1 above — the
+//   "stays multiplicative" divergence named by tCOSPUMPSCALE F4 is CLOSED).
 //   Right-drag continuous manipulation (help.txt 1spin ln220) is NOT
 //   modeled; the latch above is the click law.
 //
@@ -67,15 +105,26 @@ struct Camera3d {
     // rotate up/fwd about WORLD axes; right = cross(up, fwd) is derived.
     Vec3d up{0.0, 1.0, 0.0};
     Vec3d fwd{0.0, 0.0, 1.0};
-    // ZOOM analogue; the zoom latch scales it per pump tick. DEFAULT FIT
-    // LAW (measured by the bounds pin): the nearest field plane is
-    // kStandoff - 440 = 1320 deep; the outer shell r=440 must project
-    // inside the COSMOSWnd half-width 229 px -> focal <= 229*1320/440 =
-    // 687. 680 keeps the whole galaxy on-window at zoom 1 (t399 D11:
-    // "number of points ... should be the number of stars in the galaxy").
-    double focal = 680.0;
+    // ZOOM ACCUMULATOR (vendor [wnd+0x57a], DEGREES) — tCOSFOV-1: the zoomed
+    // quantity is an additive FOV, NOT a multiplicative focal. Default 35.0
+    // (0x2716c stores 0x420c0000 at window init; recenter 0x26a9f stores the
+    // same 35.0). Focal is DERIVED from it, never stored — camera-init law
+    // 0x203b8/0x203e4 verbatim (docs/re/_wip_tCOSFOV1.md F1):
+    //     focal = halfWidth / tan(fov_deg * 0.0174532924 * 0.5)
+    // halfWidth is the window half-width WORD the vendor passes to 0x203b8
+    // ([win+0x576] = width/2, F6): COSMOSWnd windows.txt X0 7 / X1 465 -> 229.
+    // At 35 deg that is focal 726.2952271 — the SAME constant the system view
+    // ships (_wip_tSYS2FOCAL4). The old fit-law focal 680 is retired: at the
+    // measured default the shell-440 extent projects to 187.5 px < 229, so
+    // the t399 bounds pin still holds (docs/re/_wip_tCOSFOV1.md F8).
+    double fovDeg = 35.0;
     int mapSize = 1024;    // MapConfig.mapSize (Star x/y grid)
     Rect bounds = kCosmosWnd;
+
+    // focal = halfWidth/tan(fov/2) — 0x203e4 verbatim (f32@ds:0x5900
+    // deg2rad, f32@ds:0x833a4 0.5, fptan 0x77567); half-width =
+    // (bounds.x1-bounds.x0)/2 = 229 for kCosmosWnd (_wip_tCOSFOV1 F6).
+    double focal() const;
 
     // t416 dial latches (vendor wnd+0xc0 bit pairs): 0 = off, +/-1 = the
     // spin/tilt delta sign the pump applies (ROTLEFT +2, ROTRIGHT -2,
@@ -84,9 +133,24 @@ struct Camera3d {
     int latchTilt = 0;   // msg 52/53 pair -> rotation about WORLD X
     int latchZoom = 0;   // msg 54/55 pair -> zoom
 
-    static constexpr double kStandoff = 1760.0;  // 4x outer shell r=440
-    static constexpr double kZoomStep = 1.25;
-    static constexpr double kFocalMin = 340.0, kFocalMax = 2720.0;
+    // PORT standoff (NOT the vendor's 1500 — see the PORT LAW header: the
+    // vendor's 1500 is consistent with its SPHERICAL field, the port's
+    // documented field model is a cylinder whose worst-case projection
+    // f*R/(d-R) must stay inside the 229 px half-width). tCOSFOV-1 re-derives
+    // it now that the focal is MEASURED (726.2952): d >= R*(1+f/229) =
+    // 1835.50 -> 1836 (worst case 228.92 px <= 229).
+    static constexpr double kStandoff = 1836.0;
+    // tCOSFOV-1 ZOOM BOUNDS (MEASURED, ds:0xfb0/0xfb4 read through the fixup
+    // table — file 0x83b60 = 0x41a00000, 0x83b64 = 0x42700000): the FOV
+    // accumulator's directional guard pair in 0x28428. NOT clamps — a step
+    // refuses only when it pushes FURTHER out (fov < 20 && dir < 0, or
+    // fov > 60 && dir > 0), and the guard runs BEFORE the step, so with
+    // pump scale >= 1 the reachable extremes overshoot to 20-scale / 60+scale
+    // (docs/re/_wip_tCOSFOV1.md F3). kFovStep is the +-1 integer the pump
+    // feeds (0x27a95/0x27a9c mov edx,1/-1) before the 0x28477 scale multiply.
+    static constexpr double kFovLo = 20.0, kFovHi = 60.0;
+    static constexpr double kFovStep = 1.0;
+    static constexpr double kFovDefault = 35.0;   // 0x420c0000 stores
     static constexpr double kRotStepDeg = 2.0;   // pump delta [verified]
     static constexpr double kDeg2Rad = 0.017453292519943295;
     // tPF-7b FIRE-LOOP CADENCE (supersedes the t425 "t302 ~1/s" upgrade —
@@ -117,10 +181,16 @@ struct Camera3d {
     void tick();
     bool moving() const { return latchSpin != 0 || latchTilt != 0 || latchZoom != 0; }
 
-    void zoom(int dir);    // focal *= kZoomStep^dir, clamped (vendor has
-                           // runtime + hard [1,100000] clamps; rotation has NONE)
+    void zoom(int dir);    // tCOSFOV-1 vendor leg 0x28428 verbatim: guard
+                           // (fov<20 && dir<0)||(fov>60 && dir>0) -> refuse +
+                           // RELEASE latchZoom (0x2845f clears latch bit 4);
+                           // else fovDeg += dir*kFovStep*pumpScale(), guard
+                           // BEFORE the step so the boundary value still
+                           // steps once (reach 20-scale / 60+scale, never
+                           // clamped). NO focal clamp exists (the old
+                           // [1,100000] note was the near/far plane misread).
     void reset();          // CENTERHOLO (0x26a9c): identity basis, latches 0,
-                           // zoom accumulator default (port focal default).
+                           // FOV accumulator = 35.0 (0x26a9f stores 0x420c0000).
 
     // Derived right vector = cross(up, fwd) (FUN_00053804 law). up/fwd stay
     // orthonormal under the tick rotations (each is an isometry applied to

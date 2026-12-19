@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-18 (tCOSPUMPSCALE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -204,6 +205,45 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tGATEOWNER 2026-12-17 (THE "GATE BYTE 0x600058" WAS A GARBAGE ADDRESS:
+THE FLEETWND msg-0x1c01 GATE IS THE CLICKED ROW ITEM'S SHIP KIND BYTE, AND IT
+READS 3/4/5 IN EVERY SAVED ROW — THE 212/212 ZERO WAS A MISSING +0x88).
+tFIXUPAUDIT F5 flagged the t315 gate chain and left the owner unnamed; the
+owner is now NAMED statically AND by measurement (docs/re/_wip_tGATEOWNER.md
+F1-F7, docs/re/ships.md S77, REFUTED-ROUTES R-tGATEOWNER supersedes
+R-tFIXUPAUDIT clauses 3/4 on this byte). CHAIN (disasm verbatim): fn 0x51cc4
+msg-0x1c01 0x51f3b reads [FLEETWND_rec+0xab] — set by fn 0x51cc4's OWN msg-1
+lazy-init 0x51d32..0x51d43 via the by-name registry lookup fn_0x56d1c
+("STATSHIPLST", pool imm 0x2b16 = payload 0x856c6 measured) — so rec+0xab ==
+registry slot 96's record BY DESIGN (F5's flag resolved, not a bug); accessor
+fn_0x32fa4 0x32fd1 returns [rec+idx*8+0xc7] = a ROW-ITEM POINTER (writer
+fn_0x32d1c 0x32e90, count word rec+0x8c7); PREDICATE 0x52059 byte [item+0x58]
+in 1..5 -> INLINE jump template file 0x51cb0..0x51cc4 {0x51fb5 x3, 0x51ff6,
+0x52037} (measured bytes; runtime relocated copy signature-scanned to member
+0x211188 = t313's instance; the "table at file 0x3d100" label is DEAD).
+MEASURED (scripts/tGATEOWNER_chain.py, 789 saves, tFIXUPAUDIT addressing):
+[FLEETWND_rec+0xab]==STATSHIPLST rec 398/789 (0 elsewhere = lazy-init never
+ran); 14 rows/save; kind byte over 5572 rows {3:1592, 4:679, 5:3301}, NEVER 0;
+datum [item+0x59] content-verified (kind-3 datums hold planet names "Pulveran
+II"/"Atropos I" at datum+0x18). THE ARTIFACT REPRODUCED: member 0xfe7ac0+0xc7
+WITHOUT +0x88 = 0x600000 (t315's read), WITH +0x88 = 0x27d979 = row-0 ship
+record (save 41.sav) — the gate was never zero, the address was never an
+object, so the watchpoint-on-0x600058 live-leg design is DEAD. WRITER CENSUS
+EXTENDS ships.md S76 W1.5 (which claimed exhaustive at kinds 3/4): kind-5
+stores 0x22243 (fn 0x221c4 <- 0x28f8f order iterator; sets datum=destination,
+transit-path copy fn_0x49aa8->ship+0x9e), 0x2228f (fn 0x2225c, no direct E8
+caller), 0x49a74 (fn 0x49a34 <- 0x4a33d); kind-1 0x3fb3e/0x40e9c (order-time
+create — corroborates t631-SHIPINPROG's kind:=1 at 0x40e9c), kind-2 0x3ca60.
+RESOLVERS 0x51fb5/0x51ff6 = DAT_43508/43504 + ring states 17/16 = the
+planet/system-screen split the port ALREADY ships for the STATUS screen by
+measured geometry (statuslist.h:249) — kind-typing the FLEET-row click is now
+a measured, cheap follow-up = NEXT tFLEETROW-CLICK. OQ-019 STAYS OPEN
+(strict-close): the live msg-0xc delivery witness (t317 stands) and the
+ecx==5 SHIPDESSCREEN subcode sender are unmeasured; the capture that would
+cover both is co-fundable with t631-SHIPLISTALIGN (queue row updated with the
+two watch legs). No port change this iteration; no gate-affecting code edit.
 
 LANDED t631-RSSCROLL 2026-12-17 (RESEARCH SCROLL RAN AT HALF SPEED — THE
 PUMP TIMER WAS BEING POLLED ON THE PAINT GRID, WHICH QUANTIZES IT UP; THE

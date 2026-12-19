@@ -236,32 +236,36 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tCOSFOV-1 — port the COSMOS ZOOM leg's real law: FOV accumulator
-[win+0x57a] += +-1 x pumpScale, clamped [20.0, 60.0], focal derived from FOV —
-replacing the port's multiplicative focal *= 1.25 (kZoomStep) model. ORDERING
-RATIONALE: it is the named residue of tCOSPUMPSCALE-1 (LANDED today,
-docs/re/_wip_tCOSPUMPSCALE.md F4) and the LAST unported [0x9f108] consumer —
-the census is exhaustive (26 sites), so closing it finishes the pump-scale
-law entirely. The measurements are ALREADY BANKED: 0x28428 verbatim
-(_wip_tCOSPUMPSCALE F1 + _wip_tNGS S11: accumulator init 35.0 at window-init
-0x2716c = 0x420c0000; guards f32 ds:0xfb0=20.0 / ds:0xfb4=60.0 MEASURED 40/40
-saves; step = fild(edx=+-1) x [0x9f108] fadd [win+0x57a]; hard clamp
-[1.0,100000.0] pushed at 0x2848f/0x28494; camera re-init call 0x203b8
-(win+0xda, fov, near 1.0, far 5e4)); the pump leg 0x27aa3 (bit4/bit5 of
-[win+0xc0]) is cited in _wip_t416 F1. TASK: (a) read 0x203b8 VERBATIM — the
-FOV->focal conversion (reswin's resFocal cites 0x203b8+0x203e4 =
-320/tan(15deg)=1194.19; confirm the formula + whether fov is degrees or
-radians there); (b) decide focal-vs-fov representation for Camera3d (the port
-fit law needs standoff/focal >= 4 — kStandoff 1760; FOV 20..60 deg at 320
-half-width gives focal 1194..373, so the fit constraint must be re-checked
-against the t399 bounds pin); (c) port: zoom latch applies +-1*scale per pump
-pass to the accumulator, clamp per pass (vendor clamps INSIDE 0x28428), focal
-derived; (d) pin incl. the scale coupling (this is where the tCOSPUMPSCALE
-scale finally touches the cosmos zoom leg) and the 20/60 clamp edges.
-DO NOT: re-derive the pump scale (closed today); touch the reswin/system-view
-legs (done); assume fov units without reading 0x203b8; port the 0x28428
-bounds as focal clamps directly (they are FOV bounds — conversion first).
-SIZE: ~15 probes.
+NEXT tEVQ-ESCAPE — trace the INPUT EDGE of the event popup's Escape leg
+(flow-map row EP-6, docs/re/flowmap-eventpopup.md) so OQ-EVQ can close or
+state its honest residue in one line. ORDERING RATIONALE: it is the only
+OPEN-QUESTIONS residue that is pure offline disassembly with no capture or
+user dependency (the other open rows are BLOCKED-ON-CAPTURE —
+OQ-SHIPLISTALIGN geo.L, OQ-EVQ's held-popup witness — or BLOCKED-ON-USER —
+the ruling page, tSHIPYARD-5/D40, OQ-SHIPBUILD2 re-review). tCOSFOV-1 closed
+the pump-scale law today; the popup gate law is already measured
+(_wip_t631popupqueue.md W0..W4) — only the input edge is unnamed. KNOWN
+GROUND: the modal runner FUN_0005526c asserts nested-pump flag
+[core+0x489e] clear (0x5527d) and calls the nested pump loop FUN_0005558c
+(sole caller 0x553f3); the disarm store on the Escape path is 0x54ecb
+(0x489e = 0); the arm store is UNIQUE at 0x555ac. TASK: (a) from 0x54ecb
+walk UP (xrefs/callers within FUN_00054650's frame or its siblings) to the
+window message handler and msg id that reaches it when the player presses
+Escape on an EVENTWIN dialog — cite TRIGGER (handler+msg id), PREDICATE
+(which flags gate it, e.g. does it only fire while a modal is up), EFFECT
+(disarm + which dialog-state word clears); (b) check whether the same edge
+closes OTHER modals (ABILITYWIN 0x56010 path shares the runner) or only
+event popups — one row per surface on the flow map; (c) compare with the
+port's eventPumpOpen()/Escape handling in ui.cpp and port the edge if the
+port's differs (the port currently quits the CAMPAIGN on Escape at the map
+screen — witness law F8 D2 in _wip_tFLEETROW2.md — so a modal-Escape gap is
+plausible); (d) if the edge cannot be traced from static code alone (e.g.
+it goes through a generic dialog-manager callback table), write the
+UNKNOWN with the exact xref frontier reached and name the minimal live
+capture that would settle it — do NOT fill the seam with the resolver's
+semantics (D46). DO NOT: re-derive the three-predicate gate or the
+one-record-per-pass cursor (closed, do-not-re-run index below); touch the
+capture-blocked rows. SIZE: ~20 probes.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -544,6 +548,58 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tCOSFOV-1 2026-12-18 (THE COSMOS ZOOM LEG IS AN ADDITIVE FOV
+ACCUMULATOR, NOT A MULTIPLICATIVE FOCAL STEP; THE PUMP-SCALE LAW IS NOW FULLY
+PORTED; THE "[1.0,100000] FOCAL CLAMP" NOTE IS REFUTED). (1) FOCAL LAW
+MEASURED — 0x203b8/0x203e4 read verbatim: focal = halfWidth/tan(fov_deg x
+0.0174532924 x 0.5) (f32@ds:0x5900 deg2rad, fptan 0x77567); the default fov
+35.0 (0x420c0000 stored at [win+0x57a] by all four window init/resize paths
+0x2716c etc.) gives 229/tan(17.5deg) = 726.2952271 — the SAME focal the
+system view already ships (tSYS2FOCAL4), independent corroboration. (2) THE
+t416 NOTE'S "hard clamp [1.0,100000.0]" IS REFUTED: the pushes at
+0x2848f/0x28494 (0x3f800000/0x47c35000) are the camera NEAR/FAR plane args of
+0x203b8 (stored [cam+0x2c]/[cam+0x30]) — the vendor has NO focal clamp
+anywhere. (3) THE 20/60 BOUND IS A DIRECTIONAL PRE-STEP GUARD WITH LATCH
+RELEASE, not a clamp (0x28428 verbatim): refuse iff (fov < 20.0 (ds:0xfb0 =
+0x41a00000, MEASURED) && edx < 0) || (fov > 60.0 (ds:0xfb4 = 0x42700000) &&
+edx > 0); a refuse CLEARS latch bit 4 (0x2845f `and [win+0xc0],0xef`) — the
+bound-stop releases the zoom latch itself; an accepted step is fov +=
+edx x pumpScale (0x28477) with NO post-clamp, so the boundary value itself
+steps (20.0 -> 19.0) and pump scale > 1 OVERSHOOTS to 20-scale / 60+scale,
+the latch stopping only the NEXT pass. (4) SIGN: msg 54 ZOOMIN sets bit4/
+clears bit5 -> pump leg 0x27a85 edx = -1 -> fov SHRINKS (focal grows);
+msg 55 ZOOMOUT edx = +1. (5) CALLER CENSUS of 0x203b8
+(scripts/tCOSFOV1_callers.py, rel32 sweep, 9 sites): 8 pass [win+0x57a] with
+near/far (1.0, 1e5); the init/resize paths STORE 35.0 first — resize RESETS
+the zoom; only the zoom leg 0x284a5 preserves it. PORT: Camera3d gains the
+fovDeg accumulator (default 35.0), focal() DERIVED via the 0x203e4 law,
+zoom(dir) = the 0x28428 leg verbatim incl. latch-release and pumpScale
+coupling (tCOSPUMPSCALE's last unported [0x9f108] reader — its residue note
+in pumpscale.h retired); kZoomStep/kFocalMin/kFocalMax DELETED; reset()
+restores fov 35 (CENTERHOLO). kStandoff 1760 -> 1836: the vendor's 1500 is
+self-consistent with its SPHERICAL field (fR/sqrt(d^2-R^2) = 222.9 <= 229)
+but the port's documented field is a CYLINDER (mapgen.md OQ-025, independent
+z-marginal) whose worst case fR/(d-R) clips at 1760 (242.1 > 229); 1836 =
+ceil(R x (1 + f/229)) is the smallest standoff keeping the t399 D11 bounds
+pin true under the MEASURED focal (worst case 228.92 <= 229). Named seam:
+the FOV/focal law ports exactly; the standoff is the port's field-model
+compensation. PINS test_fov_tcosfov1.cpp x5 (derived focal incl. the
+726.2952271 witness + band endpoints; guard edges 20.0-steps/19.0-refuses +
+latch release + unwind-from-outside; scale coupling incl. the 2.0 overshoot
+to 19.0 and 0.1 fine step; reset-to-35; no-clamp monotonicity);
+test_cam3d_t399 + test_axis_t416 re-pinned to focal 726.2952 / standoff 1836
+(east-star 170 -> 174 px); test_pumpscale wiring pin flipped to the scaled
+leg. SUITE 1058/0. MUTATIONS 4/4 CAUGHT (sign flip 23 fails, latch-release
+removed 9, pumpScale removed 7, guard < -> <= 7, half-angle removed 15),
+md5s restored (cam3d.cpp ca8cbc368ba4a9387cc7e1811a4144e8). NO OPEN RESIDUE
+in the pump-scale law: all six delta readers now ported. Law doc
+docs/re/_wip_tCOSFOV1.md F1..F8; ledger tCOSFOV-1 CLOSED AT MEASUREMENT.
 
 LANDED tCOSPUMPSCALE-1 2026-12-18 (THE PUMP-SPEED SCALE IS ONE GLOBAL THREE
 WINDOWS ARM; '-/=' NOW WORKS ON THE MAP AND SYSTEM VIEW; THE 'GAME-SPEED
@@ -911,41 +967,3 @@ bottom-of-stack pop returns true -> 2 fails). Suite 1030/0, gate green.
 NEXT: tMSG45GESTURE (name the pump's msg-4/msg-5 gesture vocabulary offline;
 port 0x51f5d only if msg 5 names as a reproducible gesture).
 
-
-LANDED tGATEOWNER 2026-12-17 (THE "GATE BYTE 0x600058" WAS A GARBAGE ADDRESS:
-THE FLEETWND msg-0x1c01 GATE IS THE CLICKED ROW ITEM'S SHIP KIND BYTE, AND IT
-READS 3/4/5 IN EVERY SAVED ROW — THE 212/212 ZERO WAS A MISSING +0x88).
-tFIXUPAUDIT F5 flagged the t315 gate chain and left the owner unnamed; the
-owner is now NAMED statically AND by measurement (docs/re/_wip_tGATEOWNER.md
-F1-F7, docs/re/ships.md S77, REFUTED-ROUTES R-tGATEOWNER supersedes
-R-tFIXUPAUDIT clauses 3/4 on this byte). CHAIN (disasm verbatim): fn 0x51cc4
-msg-0x1c01 0x51f3b reads [FLEETWND_rec+0xab] — set by fn 0x51cc4's OWN msg-1
-lazy-init 0x51d32..0x51d43 via the by-name registry lookup fn_0x56d1c
-("STATSHIPLST", pool imm 0x2b16 = payload 0x856c6 measured) — so rec+0xab ==
-registry slot 96's record BY DESIGN (F5's flag resolved, not a bug); accessor
-fn_0x32fa4 0x32fd1 returns [rec+idx*8+0xc7] = a ROW-ITEM POINTER (writer
-fn_0x32d1c 0x32e90, count word rec+0x8c7); PREDICATE 0x52059 byte [item+0x58]
-in 1..5 -> INLINE jump template file 0x51cb0..0x51cc4 {0x51fb5 x3, 0x51ff6,
-0x52037} (measured bytes; runtime relocated copy signature-scanned to member
-0x211188 = t313's instance; the "table at file 0x3d100" label is DEAD).
-MEASURED (scripts/tGATEOWNER_chain.py, 789 saves, tFIXUPAUDIT addressing):
-[FLEETWND_rec+0xab]==STATSHIPLST rec 398/789 (0 elsewhere = lazy-init never
-ran); 14 rows/save; kind byte over 5572 rows {3:1592, 4:679, 5:3301}, NEVER 0;
-datum [item+0x59] content-verified (kind-3 datums hold planet names "Pulveran
-II"/"Atropos I" at datum+0x18). THE ARTIFACT REPRODUCED: member 0xfe7ac0+0xc7
-WITHOUT +0x88 = 0x600000 (t315's read), WITH +0x88 = 0x27d979 = row-0 ship
-record (save 41.sav) — the gate was never zero, the address was never an
-object, so the watchpoint-on-0x600058 live-leg design is DEAD. WRITER CENSUS
-EXTENDS ships.md S76 W1.5 (which claimed exhaustive at kinds 3/4): kind-5
-stores 0x22243 (fn 0x221c4 <- 0x28f8f order iterator; sets datum=destination,
-transit-path copy fn_0x49aa8->ship+0x9e), 0x2228f (fn 0x2225c, no direct E8
-caller), 0x49a74 (fn 0x49a34 <- 0x4a33d); kind-1 0x3fb3e/0x40e9c (order-time
-create — corroborates t631-SHIPINPROG's kind:=1 at 0x40e9c), kind-2 0x3ca60.
-RESOLVERS 0x51fb5/0x51ff6 = DAT_43508/43504 + ring states 17/16 = the
-planet/system-screen split the port ALREADY ships for the STATUS screen by
-measured geometry (statuslist.h:249) — kind-typing the FLEET-row click is now
-a measured, cheap follow-up = NEXT tFLEETROW-CLICK. OQ-019 STAYS OPEN
-(strict-close): the live msg-0xc delivery witness (t317 stands) and the
-ecx==5 SHIPDESSCREEN subcode sender are unmeasured; the capture that would
-cover both is co-fundable with t631-SHIPLISTALIGN (queue row updated with the
-two watch legs). No port change this iteration; no gate-affecting code edit.

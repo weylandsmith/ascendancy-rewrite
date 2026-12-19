@@ -39,19 +39,24 @@ TEST(axis_t416_latch_press_law) {
     cam.pressZoom(+1);
     CHECK(cam.latchZoom == +1 && cam.moving() && cam.latchSpin == 0);
     cam.reset();
-    CHECK(!cam.moving() && cam.focal == 680.0);
+    // tCOSFOV-1: CENTERHOLO 0x26a9c stores 35.0 into the FOV accumulator
+    // [wnd+0x57a] (0x420c0000); focal is DERIVED (0x203e4), not stored.
+    CHECK(!cam.moving() && cam.fovDeg == 35.0);
 }
 
 TEST(axis_t416_spin_is_about_world_y_and_rest_projection_is_identity) {
     // At rest the port projection must equal the t399 formula EXACTLY
     // (screen x = field x + centre, y flipped, depth = z + standoff):
-    // east star at field x=+440 sits at round(440*680/1760) = +170 px.
+    // east star at field x=+440 sits at round(440*focal/standoff) = +174 px
+    // with the MEASURED default focal 229/tan(17.5deg)=726.2952 (tCOSFOV-1)
+    // and the tCOSFOV-1 re-derived standoff 1836 (the earlier +170 was the
+    // retired fit-law focal 680 at standoff 1760).
     Camera3d cam;
     ascend::game::Star e; e.id = 1; e.x = 512 + 440; e.y = 512; e.z = 0;
     const int cx = (cam.bounds.x0 + cam.bounds.x1) / 2;
     const int cy = (cam.bounds.y0 + cam.bounds.y1) / 2;
     ascend::ui::Pt q = ascend::ui::projectStar(cam, e);
-    CHECK(q.x == cx + 170 && q.y == cy);
+    CHECK(q.x == cx + 174 && q.y == cy);
 
     // WORLD-Y spin: a point straight AHEAD of the camera (field +z) moves
     // in the screen PLANE (x changes, depth ~unchanged near the centre);
@@ -69,7 +74,7 @@ TEST(axis_t416_spin_is_about_world_y_and_rest_projection_is_identity) {
     for (int i = 1; i < 10; i++) c2b.tick();  // 20 deg of spin total
     ascend::ui::Pt a1 = ascend::ui::projectStar(c2b, ahead);
     // 300-unit-deep centre point: dot(right',d) = -300*sin(20deg) = -102.6,
-    // depth 1760+300*cos(20deg) -> x shifts ~34 px (in-plane, tangential).
+    // depth 1836+300*cos(20deg) -> x shifts ~35 px (in-plane, tangential).
     CHECK(std::abs(a1.x - a0.x) >= 30);   // in-plane path (x moved)
     // depth near-unchanged at the field centre line: the pip size class
     // (ladder band 220 wide) must NOT change after one 2-deg spin tick.

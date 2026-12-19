@@ -55,40 +55,59 @@ void Camera3d::tick() {
     // One pump of the vendor msg-0x3b handler (0x27a18): the spin pair
     // applies delta = latchSpin * 2 deg about WORLD Y (bit1 sign mapped to
     // latch sign), the tilt pair delta = latchTilt * 2 deg about WORLD X,
-    // the zoom pair scales focal. NO clamp on rotation (vendor has none).
-    // tCOSPUMPSCALE-1: the spin/tilt deltas carry the ONE global pump scale
-    // (vendor 0x283f8 `fmul [0x9f108]` on the angle argument of the orient
-    // writer 0x283e4, which serves BOTH axes; docs/re/_wip_tCOSPUMPSCALE.md
-    // F1, measured 1.0 EXACT 40/40 saves — shipped pace unchanged). The
-    // ZOOM leg is deliberately UNSCALED: the vendor scales an ADDITIVE FOV
-    // step (0x28477 [win+0x57a] += +-1*scale, bounds 20.0/60.0 measured)
-    // while this port models zoom as the documented multiplicative focal
-    // step — stacking the scale onto a modelled law would compound two
-    // approximations under one cited claim (named residue, pumpscale.h).
+    // the zoom pair steps the FOV accumulator. NO clamp on rotation (vendor
+    // has none). tCOSPUMPSCALE-1: the spin/tilt deltas carry the ONE global
+    // pump scale (vendor 0x283f8 `fmul [0x9f108]` on the angle argument of
+    // the orient writer 0x283e4, which serves BOTH axes; docs/re/
+    // _wip_tCOSPUMPSCALE.md F1, measured 1.0 EXACT 40/40 saves). The ZOOM
+    // leg now carries it too (tCOSFOV-1 closes the named residue): vendor
+    // 0x28477 `fmul [0x9f108]` scales the +-1 FOV step inside 0x28428.
     const double scale = pumpScale();
     if (latchSpin != 0) rotateBasisY(latchSpin * kRotStepDeg * scale);
     if (latchTilt != 0) rotateBasisX(latchTilt * kRotStepDeg * scale);
     if (latchZoom != 0) zoom(latchZoom);
 }
 
+double Camera3d::focal() const {
+    // 0x203b8/0x203e4 VERBATIM (docs/re/_wip_tCOSFOV1.md F1):
+    //   focal = halfWidth / tan(fov * deg2rad * 0.5)
+    // halfWidth is the WORD the vendor derives from the window rect
+    // ([win+0x576] = width/2, F6): (x1-x0)/2 = 229 for kCosmosWnd
+    // (windows.txt COSMOSWnd X0 7 X1 465). fov is in DEGREES (converted at
+    // 0x203f0 by f32@ds:0x5900 = 0.01745329238474369, MEASURED).
+    const double halfWidth = (bounds.x1 - bounds.x0) / 2.0;
+    return halfWidth / std::tan(fovDeg * kDeg2Rad * 0.5);
+}
+
 void Camera3d::zoom(int dir) {
-    for (int i = 0; i < (dir > 0 ? dir : -dir); ++i)
-        focal *= dir > 0 ? kZoomStep : 1.0 / kZoomStep;
-    // Vendor zoom has runtime bounds (f32[0xfb0]/[0xfb4], FUN_00028428) +
-    // hard [1,100000]; the port's are its documented fit-law neighbours.
-    if (focal < kFocalMin) focal = kFocalMin;
-    if (focal > kFocalMax) focal = kFocalMax;
+    // FUN_00028428 VERBATIM (docs/re/_wip_tCOSFOV1.md F3). The zoomed
+    // quantity is the ADDITIVE FOV ACCUMULATOR (fovDeg, vendor [win+0x57a]),
+    // not the focal. Direction mapping (F7): dir=+1 == ZOOMIN == vendor edx
+    // -1 == fov SHRINKS (focal grows); dir=-1 == ZOOMOUT == fov grows.
+    const double step = kFovStep * pumpScale();
+    // Guard BEFORE the step (0x28432..0x2845d): refuse only when pushing
+    // FURTHER out — fov < 20 while zooming in, or fov > 60 while zooming
+    // out. The boundary values themselves still step (fov 20.0 steps to
+    // 19.0 at scale 1), so the accumulator may OVERSHOOT to 20-scale /
+    // 60+scale and is never clamped.
+    if ((fovDeg < kFovLo && dir > 0) || (fovDeg > kFovHi && dir < 0)) {
+        latchZoom = 0;  // 0x2845f: and byte [ebx+0xc0],0xef — the bound-stop
+                        // releases the zoom latch itself (pump halts without
+                        // another press).
+        return;
+    }
+    fovDeg += -dir * step;  // vendor edx = -dir (F7 sign mapping)
 }
 
 void Camera3d::reset() {
-    // CENTERHOLO FUN_00026a9c verbatim: identity basis, zoom accumulator
-    // default, and the latches stop (port: msg 56 also clears them — the
-    // vendor pump stops at the zoom bounds; recenter repainting 0x27b02
-    // implies a still frame).
+    // CENTERHOLO FUN_0x26a9c verbatim: identity basis, the latches stop, and
+    // the FOV accumulator returns to 35.0 (0x26a9f `mov dword [esi+0x57a],
+    // 0x420c0000` — the same 35.0 the window-init paths 0x26da2/0x26e87/
+    // 0x270d3/0x2716c store before re-initialising the camera; F5).
     up = Vec3d{0.0, 1.0, 0.0};
     fwd = Vec3d{0.0, 0.0, 1.0};
     latchSpin = latchTilt = latchZoom = 0;
-    focal = Camera3d().focal;  // the struct default (fit law in cam3d.h)
+    fovDeg = kFovDefault;  // focal is DERIVED (0x203b8 re-inits it from fov)
 }
 
 Vec3d Camera3d::right() const {
@@ -136,7 +155,7 @@ Projected projectPoint(const Camera3d& cam, double x, double y, double z,
     const double cx3 = r.x * x + r.y * y + r.z * z;        // dot(right, d)
     const double cy3 = cam.up.x * x + cam.up.y * y + cam.up.z * z;  // dot(up, d)
     p.z2 = pointDepth(cam, x, y, z, standoff);
-    p.scale = cam.focal / p.z2;
+    p.scale = cam.focal() / p.z2;
     p.x = std::round(cx3 * p.scale);
     p.y = std::round(cy3 * p.scale);
     return p;
@@ -153,8 +172,8 @@ Pt projectStar(const Camera3d& cam, const ascend::game::Star& s) {
     const double z2 = Camera3d::kStandoff +
                       cam.fwd.x * x + cam.fwd.y * y + cam.fwd.z * z;
     // Vendor pinhole (FUN_00053374): round(v * zoom / z) + origin.
-    const double sx = std::round(cx3 * cam.focal / z2);
-    const double sy2 = std::round(cy3 * cam.focal / z2);
+    const double sx = std::round(cx3 * cam.focal() / z2);
+    const double sy2 = std::round(cy3 * cam.focal() / z2);
     const int cx = (cam.bounds.x0 + cam.bounds.x1) / 2;
     const int cyi = (cam.bounds.y0 + cam.bounds.y1) / 2;
     return Pt{cx + int(sx), cyi - int(sy2)};  // y-up field -> y-down screen
