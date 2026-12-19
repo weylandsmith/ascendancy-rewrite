@@ -4,6 +4,14 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-19
+- A clone without the game data is clean to build and test again: the test
+  suite now SKIPS the one colony-command test that used to abort the whole run
+  when the vendor tables aren't present (it skipped its siblings but not
+  itself), and the build is warning-free from scratch — a write-only popup
+  variable that an incremental build never recompiled has been removed.
+  Found by the pre-push export build, which is the only warning-clean oracle.
+
 ## 2026-12-18
 - The galaxy map's zoom dial now works like the original: each pump tick moves
   the field of view by one degree (times the pump speed) between 20 and 60

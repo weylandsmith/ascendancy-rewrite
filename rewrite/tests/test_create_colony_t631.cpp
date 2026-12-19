@@ -399,6 +399,14 @@ TEST(create_colony_foreign_owner_refuses_t631) {
 // (item != 5) + 51. Automate never appears on a ship cell (checker rule F
 // 0x385a0 vetoes item 35 there, so the caller's buildable(35) is false).
 TEST(create_colony_popup_id_set_t631) {
+    // tPUSH7 DATA GUARD (tPUSH6 P2 class, 8th occurrence): the tail of this
+    // test builds a Campaign via fixture()/itemIdFor(), which reach tables()
+    // and std::abort() on a clone without extracted/ (test_create_colony_t631
+    // .cpp:86/95/98). The pure popup-id checks above would run data-less, but
+    // the guard is the FIRST statement per the tPUSH6 fix shape so the whole
+    // test SKIPs rather than aborting the suite (census:
+    // scripts/tPUSH5_find_dataless_aborters.py, 1058 tests individually).
+    REQUIRE_DATA();
     auto noBuild = [](int) { return false; };
     // Colonizer aboard an UNOWNED planet, no docks: 52, 55, 53, 51.
     au::ShipPopupFacts f;

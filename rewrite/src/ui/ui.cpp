@@ -259,8 +259,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // the popup is not on a ship cell. Set at the popup build site, consumed
     // by the button dispatch (Create Colony / Leave Orbit / Refit).
     int planetPopupShipOrbiter = -1;
-    int planetPopupShipFleet = -1;  // transit records have no popup (the
-                                    // vendor's ship branch needs a cell)
+    // tPUSH7: a planetPopupShipFleet twin used to sit here (transit records
+    // have no popup — the vendor's ship branch needs a cell). Both write
+    // sites stored -1 and no code ever read it, so it is removed; the fresh
+    // export build flagged it -Wunused-but-set-variable.
     // tPLN2-5 SHIP-DESIGN BINDING (D43 item 5; law docs/re/_wip_tPLN2-5.md
     // T6/T9): the vendor's row-pick tail 0x3b4ab sends msg 0x34 with the
     // ship-arm cell w+0xb0, and the handler 0x3b80d opens window NAME
@@ -2973,12 +2975,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // the button dispatch can address it (the
                                 // vendor keeps the popup's cell word +0xab
                                 // and re-resolves it at commit 0x3b00e).
+                                // Transit records get no popup (the vendor's
+                                // ship branch needs a cell), so there is
+                                // nothing else to remember: the fleet-index
+                                // twin that used to be cleared beside this
+                                // was READ BY NOTHING and is removed (tPUSH7
+                                // fresh-clone build flagged it -Wunused-but-
+                                // set-variable; an incremental build hides
+                                // it, gate.sh builds per-file).
                                 planetPopupShipOrbiter = oi;
-                                planetPopupShipFleet = -1;
                             }
                         } else {
                             planetPopupShipOrbiter = -1;
-                            planetPopupShipFleet = -1;
                         }
                         planetPopupIds = ascend::ui::popupButtonIds(
                             cellItem, [&](int item) {
