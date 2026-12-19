@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-18T18:40
+updated: 2026-12-18T20:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,36 +236,51 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tEVQ-ESCAPE — trace the INPUT EDGE of the event popup's Escape leg
-(flow-map row EP-6, docs/re/flowmap-eventpopup.md) so OQ-EVQ can close or
-state its honest residue in one line. ORDERING RATIONALE: it is the only
-OPEN-QUESTIONS residue that is pure offline disassembly with no capture or
-user dependency (the other open rows are BLOCKED-ON-CAPTURE —
-OQ-SHIPLISTALIGN geo.L, OQ-EVQ's held-popup witness — or BLOCKED-ON-USER —
-the ruling page, tSHIPYARD-5/D40, OQ-SHIPBUILD2 re-review). tCOSFOV-1 closed
-the pump-scale law today; the popup gate law is already measured
-(_wip_t631popupqueue.md W0..W4) — only the input edge is unnamed. KNOWN
-GROUND: the modal runner FUN_0005526c asserts nested-pump flag
-[core+0x489e] clear (0x5527d) and calls the nested pump loop FUN_0005558c
-(sole caller 0x553f3); the disarm store on the Escape path is 0x54ecb
-(0x489e = 0); the arm store is UNIQUE at 0x555ac. TASK: (a) from 0x54ecb
-walk UP (xrefs/callers within FUN_00054650's frame or its siblings) to the
-window message handler and msg id that reaches it when the player presses
-Escape on an EVENTWIN dialog — cite TRIGGER (handler+msg id), PREDICATE
-(which flags gate it, e.g. does it only fire while a modal is up), EFFECT
-(disarm + which dialog-state word clears); (b) check whether the same edge
-closes OTHER modals (ABILITYWIN 0x56010 path shares the runner) or only
-event popups — one row per surface on the flow map; (c) compare with the
-port's eventPumpOpen()/Escape handling in ui.cpp and port the edge if the
-port's differs (the port currently quits the CAMPAIGN on Escape at the map
-screen — witness law F8 D2 in _wip_tFLEETROW2.md — so a modal-Escape gap is
-plausible); (d) if the edge cannot be traced from static code alone (e.g.
-it goes through a generic dialog-manager callback table), write the
-UNKNOWN with the exact xref frontier reached and name the minimal live
-capture that would settle it — do NOT fill the seam with the resolver's
-semantics (D46). DO NOT: re-derive the three-predicate gate or the
-one-record-per-pass cursor (closed, do-not-re-run index below); touch the
-capture-blocked rows. SIZE: ~20 probes.
+NEXT tALTGATE-1 — enumerate the ELEVEN GLOBAL HOTKEY ARMS that sit behind the
+modifier gate this iteration just found, and decide per arm whether the port
+exposes it and with what modifier. ORDERING RATIONALE: it is the only remaining
+OPEN work that is pure offline disassembly (no capture, no user ruling) and it
+is a FIDELITY RISK this iteration exposed rather than a curiosity — the gate
+discovery says the port may be shipping hotkeys the vendor does not have, and
+missing ones it does. KNOWN GROUND (tEVQ-ESCAPE, docs/re/_wip_tEVQESCAPE.md
+P1/P8, do NOT re-derive): the hotkey dispatcher FUN_00054d18 has exactly ONE
+caller, 0x54951 inside the core pump FUN_00054650, and it is reached only past
+Gate A 0x54823 (`[0x484a0] == -1`, a key is pending — set by the INT16h reader
+0x2a724 / the record path 0x2a92d) and Gate B 0x54939/0x54943/0x5494a
+(`[0x484a4] == -1` OR scan code == 1, i.e. ESC is the one exempted key). Gate B's
+word is derived at 0x2a658..0x2a66f from the INT 16h AH=02 shift byte bit 3
+(ALT, [inferred] from BIOS semantics — NOT vendor-named). The dispatcher head is
+0x54d1f `mov ax,[0x484c4]` (the SCAN CODE word) and its tree 0x54d25..0x55015
+branches on: 0x20 / 0x26 / 0x31 / 0x32 / 0x21 / 0x22 / 0x12 / 0x19 / 0x1f / 0x11
+/ 1, with arms at 0x54d5c, 0x54d9c, 0x54e24, 0x54e16, 0x54e32, 0x54e69, 0x54dd7,
+0x54df2, 0x54d74, 0x54e96 (ESC), plus the fall-through 0x54ead = unhandled.
+TASK: (a) name each arm's EFFECT from its body (the arms are short: e.g. 0x54d74
+-> `call 0x56e10` with edx=2, 0x54d9c -> edx=4, 0x54df2 -> `call 0x5526c` on
+obj+0x21d92, 0x54e32 toggles [core+0x24d98], 0x54dd7 toggles [core+0x24da0],
+0x54e69 calls 0x20080/0x35ea8/0x1f898 on obj+0x24db0, 0x54e16/0x54e24 NOT
+[0x78863]/[0x7884b], 0x54d5c NOT [0xa2048]) and map each scan code to a key
+using the BIOS set-1 table (set-1 is 0x01=Esc, 0x11=W, 0x12=E, 0x19=P, 0x1f=S,
+0x20=D, 0x21=F, 0x22=G, 0x26=L, 0x31=N, 0x32=M — an [inferred] mapping from the
+BIOS table, NOT read from the vendor: cross-check each against the charset/
+handler evidence tMSG3CENSUS already banked in docs/re/flowmap-keyboard.md, and
+mark any key you cannot corroborate UNKNOWN); (b) note which arms are
+additionally gated on `[0x10ba0] == -1` (the local-race / debug word — 0x54d5c,
+0x54dd7, 0x54df2, 0x54e32 all test it) since those are debug-only and must NOT
+be ported; (c) diff
+the resulting vendor hotkey set against the port's key branches in
+rewrite/src/ui/ui.cpp (1369 RETURN/SPACE next-turn, 1375 ESCAPE, 1377 research
+keys, 1431, 1460 ALT chords) and state, per port hotkey, whether it has a vendor
+basis — RETURN(0x1c)/SPACE(0x39) are NOT in the vendor's global tree (they fall
+through to 0x54ead), so if the port's next-turn hotkey has no other vendor home
+that is a DIVERGENCE to name in the ledger, not to silently keep; (d) bank to
+docs/re/_wip_tALTGATE1.md + the flow map docs/re/flowmap-keyboard.md (it owns
+the msg-3 window-table side; this task owns the GLOBAL dispatcher side), and add
+a flow-map row per hotkey with TRIGGER/PREDICATE/EFFECT roles per D46. DO NOT:
+re-derive the Escape edge (EP-6 CLOSED this iteration), re-derive the msg-3
+window tables (tMSG3CENSUS closed them), or touch the capture-blocked rows.
+SIZE: ~15 probes. TOOLING: use scripts/tEVQESCAPE_xref3.py for any disp32 xref
+work — a naive linear capstone sweep of [0x14bb0,0x82bb0) silently MISSES refs
+(measured this iteration: 0 hits for [ecx+0x489e] vs 18 anchored).
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -347,9 +362,12 @@ plane height 0.125*zoom (0x1c780/0x1e068); do NOT re-derive), tEVENTBTN
 (_wip_t631popupqueue.md + the surface's flow map
 docs/re/flowmap-eventpopup.md rows EP-1..EP-8 — the three-predicate pump
 gate 0x54b51/0x54b64/0x54b69, one-record-per-pass, consume-before-post,
-ring cap 32, and the port's eventPumpOpen() are all MEASURED; the only
-open residue is a live capture of the vendor holding a popup on a planet
-screen, and EP-6's Escape input edge — do NOT re-derive the gate), tSYS2LANES-10
+ring cap 32, the port's eventPumpOpen(), AND EP-6's Escape input edge
+(tEVQ-ESCAPE 2026-12-18, _wip_tEVQESCAPE.md P1..P8 — scan code 1 -> 0x484c4
+-> Gate A 0x54823 + Gate B 0x54943 ESC-exempt -> dispatcher 0x54d18 -> arm
+0x54e96 -> disarm 0x54ecb -> runner 0x5526c returns [core+0x48a2]=0 = the OK
+value; the port already matches, no code shipped; do NOT re-derive the gate
+or the Escape edge), tSYS2LANES-10
 (_wip_tSYS2LANES10.md), tSYS2LANES-9 (_wip_tSYS2LANES9.md), tSYS2LANES-8
 (_wip_tSYS2LANES8.md), tSHIPYARD-4c (_wip_tSHIPYARD4c.md), tORBIT-CELL-C
 (_wip_tORBITCELLC.md), tORBIT-CELL-B / tORBIT-CELL (_wip_tORBITCELL.md),
@@ -553,6 +571,63 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tEVQ-ESCAPE 2026-12-18 (THE EVENT-POPUP ESCAPE LEG HAS A TRACED INPUT
+EDGE, AND ESCAPE ON A POPUP IS THE OK BUTTON — THE PORT ALREADY MATCHES IT, SO
+NO CODE SHIPPED). Flow-map row EP-6 (docs/re/flowmap-eventpopup.md) was the
+ledger's named UNKNOWN; derivation docs/re/_wip_tEVQESCAPE.md P1..P8. TRIGGER
+(verified at bytes): BIOS set-1 SCAN CODE 1 — not ASCII 0x1b, the image's only
+`cmp reg,0x1b` is 0x576d8, a windows.txt record bound — written to ds:0x484c4 by
+the INT16h reader FUN_0002a5f0 (0x2a721 `sar eax,8` -> 0x2a72a store, pending
+flag [0x484a0]=-1 at 0x2a724) or the DOSBox record path FUN_0002a838 kind 3
+(0x2a91d store, flag 0x2a92d). PREDICATE CHAIN: the core pump FUN_00054650
+consumes it at Gate A 0x54823 (`[0x484a0] == -1`) and Gate B 0x54939/0x54943/
+0x5494a — Gate B requires `[0x484a4] == -1` and EXPLICITLY EXEMPTS scan code 1,
+so ESCAPE IS THE ONE KEY THAT DISPATCHES EVEN WHEN HOTKEYS ARE SUPPRESSED (that
+word comes off the INT16h AH=02 shift byte bit 3 at 0x2a658..0x2a66f, i.e. ALT
+[inferred, BIOS semantics, not vendor-named]) — then the dispatcher's SOLE call
+site 0x54951 -> FUN_00054d18 (head 0x54d1f) -> tree 0x54faf/0x54ff1 -> ESC arm
+0x54e96, which tests `[core+0x489e]`: nonzero -> DISARM, zero -> screen pop
+0x54eb7 -> FUN_00057020 (tESC1 P3/P4), state 0x11 inert (0x54ea8). EFFECT:
+0x54ecb/0x54ed5 zero [core+0x489e]/[core+0x48a2], so the nested pump's own guard
+B 0x555d1 `cmp edi,-1` fails, FUN_0005558c exits at 0x55624, and the modal
+runner FUN_0005526c RETURNS [ebp+0x48a2] = 0 (tail 0x554b2/0x554c5) — the OK
+button's value — so the event pump 0x55b8a -> 0x55ba1 `test eax,eax / je 0x55d6f`
+takes the NULL-ARM path: record consumed, no goto, same screen, and P3 passes
+again so the queue resumes next pass. ONE EDGE SERVES EVERY RUNNER-HOSTED MODAL
+(the arm tests only the generic flag whose sole arming store is 0x555ac): the
+runner's 9 call sites are 0x1bf32, 0x27c1e + 0x59a8d (HELPWINDOW / "help.txt"
+0x83abc / 0x86128), 0x548f7 (info%02d 0x8586a), 0x54e09, 0x5573b, 0x55a0c,
+0x55b8a EVENTWIN, 0x56029 ABILITYWIN (whose opener 0x56015 refuses when a modal
+is already armed). Escape does NOT clear the separate latch [core+0x48aa] (20
+refs, armed 0x54911/0x59990/0x59a96, gates the help/info arm 0x54ee7). PORT:
+NO CHANGE SHIPS — ui.cpp:1306 claims Escape only while `noticeUp()` (the
+eventPumpOpen lambda = P1&P2&P3 = the vendor's [core+0x489e] test), ui.cpp:1375
+-> doEscape is the pop leg, and doEscape tests `abilityOpen` first, matching
+0x54e96's test order; a HELD notice is not noticeUp() so Escape pops the screen,
+which is also the vendor's behaviour since a held record arms nothing. The
+selfplay close_eventwin law the port inherited is therefore CORROBORATED, not
+merely un-contradicted. HONEST RESIDUES: the EP-6 chain is STATIC-ONLY (a
+playcap with an EVENTWIN up would witness it, same capture that would upgrade
+EP-2), and Gate B's word being ALT is inferred from BIOS semantics. NEW TOOL
+scripts/tEVQESCAPE_xref3.py — byte-scan a disp32 then decode from the nearest
+aligned anchor (Ghidra fn starts union rel32 targets = 1949 anchors), reporting
+uncovered hits instead of dropping them: a naive linear capstone sweep of
+[0x14bb0,0x82bb0) SILENTLY MISSES refs, measured 0 hits for [ecx+0x489e] vs 18
+anchored, and it also missed `call 0x5526c` at 0x54e09; the v2 sweep-from-every-
+anchor form timed out at >300 s, anchor-then-walk-to-hit runs in 0.26 s. NEW
+QUEUE CANDIDATE tALTGATE-1 (the 11 global hotkey arms behind Gate B vs the
+port's map keys — RETURN 0x1c / SPACE 0x39 are NOT in the vendor's global tree,
+they fall through to 0x54ead, so the port's next-turn hotkey needs a vendor home
+or a named divergence). OQ-EVQ STAYS OPEN on its one remaining residue (no live
+witness of a held popup) plus the ds:0x10ba4 semantics; no row closed this
+iteration.
+
 
 LANDED tCOSFOV-1 2026-12-18 (THE COSMOS ZOOM LEG IS AN ADDITIVE FOV
 ACCUMULATOR, NOT A MULTIPLICATIVE FOCAL STEP; THE PUMP-SCALE LAW IS NOW FULLY
@@ -927,43 +1002,3 @@ semantics ([0x21d92] window list, [win+0x39] flag) are named-but-unported
 residues. NEXT: tFLEETMAP (flow-map the fleet surface; the msg-8 selection
 road, the 0x1c02 sibling, and the fn_0x336b4 fall-through are the remaining
 UNKNOWN cells).
-
-LANDED tFLEETROWCLICK 2026-12-18 (CLICKING A FLEET ROW NOW OPENS THE VIEW
-WHERE THE SHIP IS: THE KIND DISPATCH IS PORTED, AND RING STATE 3 IS POP-STATE,
-NOT A SCREEN ID). docs/re/_wip_tFLEETROWCLICK.md F1..F6 + docs/re/ships.md S78.
-MEASURED: the kind-5 resolver 0x52037 posts ring-A CODE 3 with no datum; the
-ring-A consumer is fn_0x55df4 and ITS code jump table (jmp cs:[eax*4+disp32]
-at 0x55e86) is RELOCATED IN RAM — the file bytes at 0x41220 are garbage and the
-naive static+B save read yields the same garbage; the runtime operand is a
-GUEST-LINEAR disp32 the loader rewrites (save 41 of t299-leg-20261104-195933:
-0x55e86 bytes hold disp 0x215220, blob offset = operand - P0 + B), resolved by
-scripts/tFLEETROWCLICK_ring3.py with the FLEETWND template cross-check passing
-in the same save. Arms: code 1 -> 0x55e8e SET-STATE(param), 2 -> 0x55ebe
-DAT_000660c clear, CODE 3 -> 0x55ead mov edx,-1; call 0x57020 = POP-STATE
-(fn_0x57020: depth [core+0x4754]>>16==0 returns 0 at 0x5702f WITHOUT touching
-state, else pops the 16-deep ring core+0x4736 and SET-STATEs the popped id).
-SO A KIND-5 (IN-TRANSIT) ROW CLICK BACKS THE SCREEN OUT ONE LEVEL. CORRECTION
-(t317 S2, inverted): fn_0x33320's strip gate 0x33342 jbe sends X >= 604 to the
-PAGING branch (self-sends 0x191/0x192 by click half = the gutter arrows) — the
-msg-0x1c01 EMIT road is X < 604, THE ROW BODY; t317's "emit iff X > 604" was
-backwards and its own live observation (gutter clicks arrive as msg 8)
-corroborates. CORRECTION (tGATEOWNER F7 framing): the handler's ecx is the
-FORWARDED MESSAGE ID (fn_0x32664 0x32771 movsx ecx,di -> fn_0x56ca4 0x56cd7),
-not a row — 0x51f54 cmp ecx,5 tests msg id 5, posted by pump fn_0x54650 at
-0x54b23; the three 0x1c01 senders are 0x33374 (STATSHIPLST msg 4/5/0xc),
-0x16168 (direct vtable, ecx unconstrained, no named sender), 0x35696 (xor
-ecx,ecx = never 5). WHICH GESTURE msg 5 IS remains unmeasured -> TRIGGER:
-UNKNOWN, SHIPDESSCREEN leg 0x51f5d NOT ported, OQ-019 stays open; residue
-handed to the t631-SHIPLISTALIGN capture wish-list row (watch fn_0x33320 msg
-intake + DAT_00043508/43504). PORTED: fleetRowKindAction/fleetRowDatumStar
-(fleetlist.h/.cpp) + the kScreenFleet row arm in ui.cpp — orbiters_ row ->
-planet view (state 17, datum = parent planet's star), fleet_ in-system row ->
-system view (state 16, datum = its star), in-transit row -> pop one
-ScreenStack level (no-op at the bottom, mirroring 0x5702f); the old seam
-comment "the vendor row click JUMPS THE CAMERA" is replaced — it is a screen
-switch. Pins test_fleetrowclick_tfleetrowclick.cpp x4, MUTATION-CAUGHT 3/3
-(swap kind-3/4 arms -> 4 fails; kind-5 returns a datum -> 1 fail;
-bottom-of-stack pop returns true -> 2 fails). Suite 1030/0, gate green.
-NEXT: tMSG45GESTURE (name the pump's msg-4/msg-5 gesture vocabulary offline;
-port 0x51f5d only if msg 5 names as a reproducible gesture).
-

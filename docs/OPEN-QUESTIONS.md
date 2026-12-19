@@ -4416,7 +4416,9 @@ order documented in docs/re/abilities.md "Turn order".
 ## OQ-EVQ — EVENT POPUP SEQUENCING (t631 batch, user report 2026-12-13) — OPEN
 (ported at measurement; the row stays open on the ONE residue named at the
 end — no live witness of a held popup exists, so the hold itself is inferred
-from a measured gate plus the user's report, not observed)
+from a measured gate plus the user's report, not observed. The second residue
+that used to be listed here — EP-6's Escape input edge — CLOSED at measurement
+2026-12-18 tEVQ-ESCAPE, see the paragraph marked with that tag below.)
 
 THE QUESTION: when several events land the same day the vendor shows ONE
 popup, and the next popup does not appear until the player has RETURNED TO
@@ -4528,9 +4530,44 @@ the consume-before-post order, the 32 cap) and the state-identity half (t337's
 INFERRED from that gate plus the user's own report of the original — a capture
 of the vendor holding a popup while sitting on the planet screen would upgrade
 EP-2 from [verified gate]+[inferred behaviour] to witnessed. Two further
-UNKNOWNs are named on the flow map rather than filled in: EP-6's input edge
-(the Escape path's disarm store 0x54ecb is cited, the msg id / window handler
-that reaches it is not traced), and the semantics of `ds:0x10ba4`, the guard
+UNKNOWNs are named on the flow map rather than filled in: ~~EP-6's input edge~~
+**CLOSED tEVQ-ESCAPE 2026-12-18 — the Escape edge is now traced end to end at
+bytes, and it CONFIRMS the port instead of changing it.** TRIGGER: BIOS scan
+code 1 (NOT ASCII 0x1b — the only `cmp reg,0x1b` in the image is 0x576d8, a
+windows.txt record bound) stored to `ds:0x484c4` by the INT-16h reader
+`FUN_0002a5f0` (0x2a721 `sar eax,8` -> 0x2a72a, pending flag `[0x484a0]=-1` at
+0x2a724) or the DOSBox record path `FUN_0002a838` kind 3 (0x2a91d/0x2a92d);
+consumed by the core pump `FUN_00054650` at Gate A 0x54823 (`[0x484a0]==-1`)
+then Gate B 0x54939/0x54943/0x5494a — **Gate B requires `[0x484a4]==-1` and
+ESCAPE IS THE ONE KEY EXPLICITLY EXEMPTED** (that word is derived from the INT
+16h AH=02 shift byte bit 3 at 0x2a658..0x2a66f, i.e. ALT [inferred, BIOS
+semantics, not vendor-named]) — then the dispatcher's SOLE call site 0x54951 ->
+`FUN_00054d18` (head 0x54d1f `mov ax,[0x484c4]`) -> tree 0x54faf/0x54ff1 ->
+ESC arm 0x54e96. PREDICATE: `[core+0x489e] != 0` picks the disarm leg, `== 0`
+picks the screen-pop leg 0x54eb7 -> `FUN_00057020`, state 0x11 makes ESC inert
+(0x54ea8). EFFECT: 0x54ecb/0x54ed5 zero `[core+0x489e]`/`[core+0x48a2]`, so the
+nested pump's own guard B 0x555d1 `cmp edi,-1` fails, `FUN_0005558c` exits at
+0x55624, and the modal runner `FUN_0005526c` RETURNS `[ebp+0x48a2]` = 0 (tail
+0x554b2/0x554c5) — which is the OK button's value, so pump 0x55ba1
+`test eax,eax / je 0x55d6f` takes the null-arm path: record consumed, no goto,
+same screen. **Escape on an EVENTWIN popup is therefore the OK button, not a
+fifth outcome.** ONE edge serves every runner-hosted modal (the arm tests only
+the generic flag whose sole arming store is 0x555ac): the runner's 9 call sites
+are 0x1bf32, 0x27c1e + 0x59a8d (HELPWINDOW/"help.txt" 0x83abc/0x86128), 0x548f7
+(info%02d 0x8586a), 0x54e09, 0x5573b, 0x55a0c, 0x55b8a (EVENTWIN), 0x56029
+(ABILITYWIN, whose opener 0x56015 first refuses when a modal is already armed).
+Escape does NOT clear the separate latch `[core+0x48aa]` (20 refs, armed
+0x54911/0x59990/0x59a96 — it gates the help/info arm 0x54ee7). PORT: no change
+ships — ui.cpp:1306 claims Escape only while `noticeUp()` (the `eventPumpOpen`
+lambda = P1&P2&P3, the vendor's `[core+0x489e]` test), ui.cpp:1375 -> `doEscape`
+is the pop leg, and `doEscape` checks `abilityOpen` first (modal precedence =
+0x54e96's test order); a HELD notice is not `noticeUp()` so Escape pops the
+screen, which is also the vendor's behaviour (a held record arms nothing).
+Derivation `docs/re/_wip_tEVQESCAPE.md` P1..P8; new tool
+`scripts/tEVQESCAPE_xref3.py` (byte-scan + anchored decode — a naive linear
+capstone sweep of [0x14bb0,0x82bb0) silently MISSES refs, measured: 0 hits for
+`[ecx+0x489e]` vs 18 anchored). New queue candidate tALTGATE-1 (Gate B's 11
+global hotkey arms vs the port's map keys). Remaining UNKNOWN on this row: the semantics of `ds:0x10ba4`, the guard
 at 0x55b80 on running the modal runner at all (its two store sites are
 0x21aa0/0x52cc6 per aicode.md S7.3; the "run the dialog only for the local
 race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).

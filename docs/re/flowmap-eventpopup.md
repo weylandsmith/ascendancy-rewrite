@@ -46,7 +46,7 @@ per nested-pump pass from 0x555f9 (inside 0x5558c).
 | EP-3 | (a second event is queued while a popup is on screen) | the poll runs and P3 FAILS at 0x54b69 (the runner armed `[core+0x489e] = -1` at 0x555ac) | — | P3 fails | none | one popup at a time; the second record waits |
 | EP-4 | click "Go to Planet" / "Go to Research" on the popup | the modal runner returns the button's msg id (`0x5526c` -> eax -> `[esp+8]`, 0x55b8f) | pump type tree 0x55cbc..0x55d69 | the record's TYPE word selects the arm; the button value discriminates at 0x55c46 / 0x55c44 / 0x55d25 (`cmp [esp+8],1` / `2`) | cursor advance 0x55d6f happens FIRST, then the ring-A post 0x55da3..0x55dac (`FUN_00056ad4` code 1, param = the arm `edi`) | the resolver's code-1 arm 0x55e8e..0x55ea3 calls SET-STATE `FUN_00056e10` with that param -> the screen changes; the rest of the queue now fails P2 |
 | EP-5 | click "OK" (msg 0) | same runner return | 0x55ba1 `test eax,eax` / `je 0x55d6f` null arm | the button value IS the test | cursor advance only | no state switch at all (edi stays 0, so 0x55d9c `test ebx,ebx / je 0x55db1` skips the post) |
-| EP-6 | press Escape on the popup | UNKNOWN at flow level: the disarm store 0x54ecb (`[ecx+0x489e]=0`, `[ecx+0x48a2]=0`) sits behind a read at 0x54e96 and is reached from the Escape path per `_wip_tESC1.md:49-59`; the input edge itself (which msg id, which window handler) is NOT traced here | 0x54e96..0x54ecb (disarm leg) | P3 becomes true once disarmed | disarm only | the queue resumes on the next pass, same screen |
+| EP-6 | press Escape on the popup | **CLOSED tEVQ-ESCAPE 2026-12-18.** TRIGGER = BIOS scan code 1 written to `ds:0x484c4` by the INT-16h reader `FUN_0002a5f0` (0x2a721 `sar eax,8` / 0x2a72a store, pending flag `[0x484a0]=-1` at 0x2a724) or by the DOSBox record path `FUN_0002a838` kind 3 (0x2a91d store, flag at 0x2a92d); consumed by the core pump `FUN_00054650` at Gate A 0x54823 (`[0x484a0]==-1`) + Gate B 0x54939/0x54943/0x5494a (`[0x484a4]==-1` OR key==1 — ESC is the ONE exempted key), then the sole call 0x54951 -> hotkey dispatcher `FUN_00054d18` tree 0x54faf -> 0x54ff1 `cmp ax,1 / jbe 0x54e96` | arm 0x54e96 (see predicate) | `[core+0x489e] != 0` (0x54e96) selects the DISARM leg; `== 0` selects the screen-pop leg 0x54eb7->`FUN_00057020` (tESC1 P3/P4), and state 0x11 makes ESC inert (0x54ea8) | disarm 0x54ecb `[core+0x489e]=0` + 0x54ed5 `[core+0x48a2]=0` -> nested-pump guard B 0x555d1 `cmp edi,-1` fails -> `FUN_0005558c` exits at 0x55624 -> runner `FUN_0005526c` returns `[ebp+0x48a2]` = **0** (tail 0x554b2) -> pump 0x55ba1 `test eax,eax / je 0x55d6f` = the NULL-ARM path | result 0 is the OK-button value, so Escape is **indistinguishable from clicking OK**: record consumed (cursor advance 0x55d6f), no goto posted, same screen; P3 passes again so the queue resumes next pass. Full derivation `docs/re/_wip_tEVQESCAPE.md` P1..P8 |
 | EP-7 | (continuous advance / NEXTTURN while a popup is pending) | the same poll, the site just after the pump | 0x54b79..0x54ba3 | ring-B EMPTY (0x54b82 `[core+0x4758]>>16`) AND no modal pump (0x54b8f) — NOTE: no state term here | `FUN_00056ad4(0x56ad4)` posting msg 7 | the turn advances |
 | EP-8 | (a producer posts while the ring is full) | any of the 19 `call 0x55a60` sites | post fn `FUN_00055a60` @0x55a60 | 0x55a66 `ds:0x10ba4 == -1` -> refuse; 0x55a7f `cmp edx,0x20` (write cursor hi word) -> refuse | none (returns 0 without storing, 0x55a84..0x55a8a) | the 33rd pending event is silently dropped |
 
@@ -63,9 +63,19 @@ the port had one of the three legs.
 
 ## RESIDUES ON THIS SURFACE (honest negatives)
 
-- EP-6's input edge is UNKNOWN (see the row). The port's Escape-closes-the-
-  notice behaviour is inherited from the selfplay close_eventwin law, not from
-  this map.
+- ~~EP-6's input edge is UNKNOWN~~ **CLOSED tEVQ-ESCAPE 2026-12-18** —
+  `docs/re/_wip_tEVQESCAPE.md` P1..P8 traces TRIGGER -> PREDICATE -> EFFECT at
+  bytes, and P7 shows the port's Escape legs (ui.cpp:1306 notice-escape,
+  ui.cpp:1375 -> `doEscape` pop leg) already match it, so the selfplay
+  close_eventwin inheritance is now CORROBORATED by the vendor's own edge rather
+  than merely un-contradicted. Two residues remain from that work: (i) Gate B's
+  modifier word `[0x484a4]` being ALT is [inferred] from BIOS INT 16h AH=02
+  bit-3 semantics, not vendor-named — settle by pressing ESC with/without Alt in
+  a capture; (ii) the whole EP-6 chain is static-only, so it wants the same live
+  witness as EP-2 (one playcap sitting with an EVENTWIN up). See also the new
+  queue candidate **tALTGATE-1** (the 11 global hotkey arms behind Gate B, and
+  whether the port's RETURN/SPACE next-turn has any vendor basis at all) in
+  `_wip_tEVQESCAPE.md`.
 - No LIVE witness of a held popup. The gate is static disassembly plus t337's
   537-save state-id histogram; "the vendor visibly waits" is INFERRED from the
   gate plus the user's own report of the original. A capture witness would

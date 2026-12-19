@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-18 (tCOSPUMPSCALE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -206,6 +207,46 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tFLEETROWCLICK 2026-12-18 (CLICKING A FLEET ROW NOW OPENS THE VIEW
+WHERE THE SHIP IS: THE KIND DISPATCH IS PORTED, AND RING STATE 3 IS POP-STATE,
+NOT A SCREEN ID). docs/re/_wip_tFLEETROWCLICK.md F1..F6 + docs/re/ships.md S78.
+MEASURED: the kind-5 resolver 0x52037 posts ring-A CODE 3 with no datum; the
+ring-A consumer is fn_0x55df4 and ITS code jump table (jmp cs:[eax*4+disp32]
+at 0x55e86) is RELOCATED IN RAM — the file bytes at 0x41220 are garbage and the
+naive static+B save read yields the same garbage; the runtime operand is a
+GUEST-LINEAR disp32 the loader rewrites (save 41 of t299-leg-20261104-195933:
+0x55e86 bytes hold disp 0x215220, blob offset = operand - P0 + B), resolved by
+scripts/tFLEETROWCLICK_ring3.py with the FLEETWND template cross-check passing
+in the same save. Arms: code 1 -> 0x55e8e SET-STATE(param), 2 -> 0x55ebe
+DAT_000660c clear, CODE 3 -> 0x55ead mov edx,-1; call 0x57020 = POP-STATE
+(fn_0x57020: depth [core+0x4754]>>16==0 returns 0 at 0x5702f WITHOUT touching
+state, else pops the 16-deep ring core+0x4736 and SET-STATEs the popped id).
+SO A KIND-5 (IN-TRANSIT) ROW CLICK BACKS THE SCREEN OUT ONE LEVEL. CORRECTION
+(t317 S2, inverted): fn_0x33320's strip gate 0x33342 jbe sends X >= 604 to the
+PAGING branch (self-sends 0x191/0x192 by click half = the gutter arrows) — the
+msg-0x1c01 EMIT road is X < 604, THE ROW BODY; t317's "emit iff X > 604" was
+backwards and its own live observation (gutter clicks arrive as msg 8)
+corroborates. CORRECTION (tGATEOWNER F7 framing): the handler's ecx is the
+FORWARDED MESSAGE ID (fn_0x32664 0x32771 movsx ecx,di -> fn_0x56ca4 0x56cd7),
+not a row — 0x51f54 cmp ecx,5 tests msg id 5, posted by pump fn_0x54650 at
+0x54b23; the three 0x1c01 senders are 0x33374 (STATSHIPLST msg 4/5/0xc),
+0x16168 (direct vtable, ecx unconstrained, no named sender), 0x35696 (xor
+ecx,ecx = never 5). WHICH GESTURE msg 5 IS remains unmeasured -> TRIGGER:
+UNKNOWN, SHIPDESSCREEN leg 0x51f5d NOT ported, OQ-019 stays open; residue
+handed to the t631-SHIPLISTALIGN capture wish-list row (watch fn_0x33320 msg
+intake + DAT_00043508/43504). PORTED: fleetRowKindAction/fleetRowDatumStar
+(fleetlist.h/.cpp) + the kScreenFleet row arm in ui.cpp — orbiters_ row ->
+planet view (state 17, datum = parent planet's star), fleet_ in-system row ->
+system view (state 16, datum = its star), in-transit row -> pop one
+ScreenStack level (no-op at the bottom, mirroring 0x5702f); the old seam
+comment "the vendor row click JUMPS THE CAMERA" is replaced — it is a screen
+switch. Pins test_fleetrowclick_tfleetrowclick.cpp x4, MUTATION-CAUGHT 3/3
+(swap kind-3/4 arms -> 4 fails; kind-5 returns a datum -> 1 fail;
+bottom-of-stack pop returns true -> 2 fails). Suite 1030/0, gate green.
+NEXT: tMSG45GESTURE (name the pump's msg-4/msg-5 gesture vocabulary offline;
+port 0x51f5d only if msg 5 names as a reproducible gesture).
 
 LANDED tGATEOWNER 2026-12-17 (THE "GATE BYTE 0x600058" WAS A GARBAGE ADDRESS:
 THE FLEETWND msg-0x1c01 GATE IS THE CLICKED ROW ITEM'S SHIP KIND BYTE, AND IT
