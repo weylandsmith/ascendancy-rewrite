@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -210,6 +211,57 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tFLEETMAP 2026-12-18 (THE FLEET SURFACE FLOW MAP IS WRITTEN, AND THE
+"[w+0x8cd] = THE SELECTED ROW" READING IS REFUTED: THE LIST RECORD'S +0x8cd IS
+TWO WORDS — SCROLL OFFSET (LOW) + HOVER ROW (HIGH) — SO THE WHITE ROW FOLLOWS
+THE MOUSE AND EVERY CLICK ROAD FORWARDS THE HOVER. msg 8 IS THE MOUSE-MOVE
+MESSAGE (poster fn_0x56890, TARGETED via fn_0x56ca4, never the broadcast);
+the [w+0x8fa] "row callback" IS THE ROW PAINTER. docs/re/flowmap-fleetlist.md
+R1..R12 + REFUTED-ROUTES tFLEETMAP block. MEASURED (offline, capstone linear
+sweep of work/ascend_restored.bin; scripts/tFLEETMAP_scan.py +
+tFLEETMAP_probe3.py — the sweep, not a byte scan, is what resolves disp32
+operands: the byte scan reported 0x9f100 as garbage `add byte
+[ebx+0x9f1003d],al`): (1) THE HOVER/SCROLL SPLIT — [w+0x8cf] is written ONLY
+by the msg-8 road fn_0x33058 (0x3326a := the row under the cursor, 0x33132 :=
+0xffff off-band) plus 0xffff clears at init 0x325d5 / mouse-leave msg 6
+0x326fa / the scroll setter 0x32f8f; the paint loop 0x32a48 seeds di = word
+[w+0x8cd] (FIRST VISIBLE ROW, loop bound [w+0x8c7]) and 0x32a81..0x32a9c
+passes the painter `ecx = (di == word [w+0x8cf]) ? -1 : 0`; the FLEET painter
+installed at 0x51d86 IS 0x50d10 (t434's row painter), which turns that flag
+into white ink 0x50d7e -> [esp+0x154]=0xf3 — the t434 0xf3 law IS the hover
+law. fn_0x33320 0x3337c forwards [w+0x8cd]>>16 = THE HOVER, and its 0x3334d
+gate is "cursor off any row -> post nothing". (2) MSG 8 — poster fn_0x56890
+(0x56890..0x569a3), TARGETED through fn_0x56ca4 (which is why the fn_0x56b5c
+broadcast census found no msg-8 poster), gated at 0x547b1 on the MOUSE-MOVED
+changed-flag [ds:0x484e8] and addressed to the captured window [core+0x3002];
+the trio msg 7 = capture/enter (0x56ab1, setter 0x56aba), msg 6 = leave
+(0x569bb, STATSHIPLST arm 0x326d6 clears the hover), msg 8 = move. The
+assignment's "who installs [w+0x8fa]" premise was transposed: 0x33458 writes
++0x8fa (the PAINTER slot, 20 install sites, FLEET = 0x51d86 -> 0x50d10),
+0x33460 writes +0x8f6 (row-width callback, sole writer stores 0 at 0x32620,
+setter never called), 0x33468 writes +0x8fe (row SORT comparator, FLEET =
+0x155c4, called once from fn_0x33470 via fn_0x76ec6). (3) THE msg-0x1c02
+SIBLING IS DEAD CODE for FLEETWND: disp32 0x9f100 has EXACTLY ONE referrer in
+the whole code region — the test itself at 0x33356 — and NO writer, and
+fn_0x51cc4 has no 0x1c02 branch (0x51cf5 tests only 0x1c01; everything else
+falls to the generic fn_0x336b4 at 0x51d1a). Named UNKNOWN, not closed: what
+could ever write 0x9f100 (needs a live witness; the restored image ends
+0x8cc83). PORTED (pins tests/test_fleethover_tfleetmap.cpp x3, mutation
+CAUGHT, suite 1035/0): the fleet list's white row tracks the MOUSE
+(fleetHoverRow + the SDL_MOUSEMOTION leg; fleetlist.h/ui.cpp), the right
+press opens the design of the HOVERED row (was the last-clicked row), and a
+LEFT click in a SCROLLED list now resolves the clicked row by ABSOLUTE index
+(the old all[h.row] indexed the unscrolled array with a visible index — with
+the list scrolled it opened the WRONG ship's view; fn_0x32fa4 indexes the
+full row array with the scroll-offset hover word). Ledger: NO OQ row closed —
+honest negative; open stays [OQ-016, OQ-019]. NOT PORTED (named residues in
+flowmap-fleetlist.md F6): the scrollbar TRACK page-jump + drag latch [w+0x8e5]
+(0x332d9..0x3330b), the pager's button-dependent repeat rate (0x3342f posts
+the 0x193 repeat with ebx=2 for msg 5 vs 1 for msg 4), the msg-0xc SHIFT road
+(DEAD for this window — [w+0x4f] has one store, to 0, at 0x30bdb), and the
+generic button tree for the right button.
 
 LANDED tMSG45GESTURE 2026-12-18 (THE PUMP'S msg-4/msg-5 GESTURE VOCABULARY IS
 NAMED OFFLINE: msg 4 = LEFT BUTTON HELD, msg 5 = RIGHT BUTTON PRESS EDGE, msg

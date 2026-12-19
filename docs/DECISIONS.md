@@ -1651,3 +1651,46 @@ tSHIPYARD-5 + the playtest push). Data precedence: launch-dir ./data/ first
 saves default to launch-dir ./savegames/ (created on first save); all
 existing switches remain overrides. Practical effect for the user's tree:
 data lives at <launch dir>/data/ (the .cob files + extracted/ siblings).
+
+## APPLIED — USER RULING 2026-12-19 11:03:45 (tPUSH7 2026-12-19)
+
+All five rows of the 2026-12-19 ruling are applied this iteration:
+
+- **D40 save writer = commission-save-writer.** Accepted as task
+  tSHIPYARD-5; it is the queue head the moment the playtest push lands
+  (it did: 16f5fda..83771ca, see docs/re/_wip_tPUSH7.md F4). Scope per
+  the D40 ask: the campaign STATE WRITER (record map from docs/re/
+  savegame.md + the R1 banked saves, write path + pins), so the save
+  screen's row-click does what help savescr says it does.
+- **D39 growth cadence = KEEP.** No code change: the port already runs
+  the vendor cadence. Your note matches the vendor table exactly —
+  extracted/ascend00/planitem.txt rows: Colony^Base PROS column = 1
+  (line 73), Agriplot = 2 (line 60), Artificial^Hydroponifer = 3
+  (line 78) — so growth speed IS the prosperity structures on the planet,
+  and the early build-lock stays as the original's own economy
+  (docs/re/income-law.md S6/tGROW-1). D39 CLOSED as ruled; no further
+  KEEP/SOFTEN ask will re-open it.
+- **D3 loop lifetime = keep-looping.** Standing; no action.
+- **OQ-019 + OQ-016 = fund-capture.** Standing: these two rows stay open
+  and capture work is funded (the capture wish-list lives in the
+  STATE.md BLOCKED-ON-CAPTURE rows; the rig revive itself is D41's call).
+  YOUR INSTRUCTION FOR THE NEXT RULING PAGE IS NOTED AND IS NOW A
+  STANDING RULE (STATE.md queue): when OQ-019/OQ-016 are raised again,
+  describe them in PLAIN LANGUAGE first — OQ-019 = "each ship gets its
+  own hull + gizmo loadout like the original (designs that persist per
+  ship, per-ship orders), instead of the port's one-shared-fleet model";
+  OQ-016 = "the last few per-turn numbers of the original's economy
+  (income/growth cadence details) whose original code paths need a live
+  DOSBox capture to read, not more save-file archaeology". No jargon in
+  the ruling sheet itself.
+- **playtest-8 = will-playtest + "queue a push to github as the next
+  action".** DONE THIS ITERATION (tPUSH7): public main pushed
+  16f5fdab..83771cab (73 commits, fast-forward, lease read live), fresh
+  clone builds 0 warnings and the suite is 1058 tests / 532 skipped /
+  0 failed with no vendor data present. Playtest-8 can run against
+  github.com/weylandsmith/ascendancy-rewrite @ 83771ca. NOTE for the
+  playtester: the SAVE WRITER and the zero-switch launch are NOT in this
+  push (they are the two queued tasks behind it), so run with
+  `./build/ascendancy --data <dir-with-.cob-and-extracted/> --ui` and
+  expect the save screen's row-click to still refuse with its named
+  reason.

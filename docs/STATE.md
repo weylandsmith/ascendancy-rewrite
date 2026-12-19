@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-18T23:40
+updated: 2026-12-19T12:45
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,47 +236,82 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tSHIPYARD-5 (UNBLOCKED 2026-12-18 — the D40 ruling landed; USER block in
-docs/DECISIONS.md: "ADJ D40 save writer = commission-save-writer"): BUILD THE
-SAVE WRITER so designed ships and campaigns persist. The reader-side
-round-trip already exists; commission the writer per the ruling. FIRST ACTION
-of this iteration: process the WHOLE USER block in docs/DECISIONS.md (lines
-~1629+): D39 growth cadence = KEEP (faithful — prosperity structures drive
-growth, balancing the three production classes is the game); D3 =
-keep-looping; OQ-019/OQ-016 = fund-capture AND the user asked that the next
-time these are raised they be DESCRIBED IN MORE DETAIL (write the plain-
-language description into the next ruling page, not jargon); playtest-8 =
-will-playtest with the standing ask "queue a push to github as the next
-action for the loop, so I can execute the playtest". SEQUENCING AFTER THIS
-TASK LANDS (user order, 2026-12-18): (1) PUBLIC PUSH — sanitized export +
---force-with-lease refs/heads/main per the tPUSH6/7 procedure in
-docs/re/_wip_tPUSH6.md (fetch first, fresh-clone verify, no vendor data /
-saves / personal identity), so the user can playtest the save writer;
-(2) tLAUNCH-0ARGS (zero-switch launch — full requirements in its queue row
-below, BLOCKED-ON-tSHIPYARD-5 lifts the moment the writer lands);
-(3) tALTGATE-2 (Alt-M music toggle — the previous NEXT, deferred one row,
-rationale unchanged: player-visible, fully measured, offline-achievable).
+NEXT tSHIPYARD-5 (D40 RULING LANDED — USER 2026-12-19 "ADJ D40 save writer =
+commission-save-writer"; the playtest push the SAME ruling queued FIRST ran
+this iteration, tPUSH7: public main 16f5fdab..83771cab, fresh clone builds
+0-warning, suite 1058/532-skip/0-fail — docs/re/_wip_tPUSH7.md F4). BUILD
+THE CAMPAIGN SAVE WRITER so the save screen's row-click does what help
+savescr says: "Clicking on an entry will save the current game in that
+slot, and take you to the Galactic Display" (D40). Ordering rationale: the
+user's own order was push-then-writer-then-launch; the push is DONE, so the
+writer is next, and tLAUNCH-0ARGS (D47 zero-switch launch, ruling recorded
+9e4d363a) waits on it because the default saves-dir must be tested against
+a working writer, not a stub.
+SCOPE:
+  * TODAY THE PORT CANNOT SAVE: the save screen's saveMode pick is refused
+    with the named reason (vendortext.cpp runLoadScreen saveMode branch;
+    title.cpp BootState::Save; the in-campaign Alt-S seam prints "ui save
+    seam: no campaign writer (t382)" ui.cpp ~:1481). The reader side
+    exists (Observer shapes A/B, formats/shipsave.h write-back for the
+    savestate ring) but NOTHING serialises the port's own Campaign.
+  * TARGET FORMAT = the PORT's own save format, NOT the vendor RESUME.GAM
+    (REFUTED-ROUTES: the vendor resume store was never written by us;
+    native .SAV reading is Observer-side only). Field inventory for the
+    ship/planet rows may cite docs/re/savegame.md + shipsave.h laws.
+  * STATE TO PERSIST (campaign.h private set): cfg_, galaxy seed +
+    starCount (MapGenerator reproduces the galaxy from the seed — store
+    the seed, NOT the galaxy), owner_, planets_ (all PlanetState fields
+    incl. pendingItem/pendingCell/pendingHullClass/pendingDesignSlots/
+    pendingDesignFilled/buildAcc/cellClasses/cellAutomated), ownedTech +
+    seenTech, res/ind_/queuedTech/techProgress/techRate_, fleet_ +
+    orbiters_ (incl. designSlots/designFilled/designName/orderTarget),
+    dipState_/war_/contacted_, homeStar_/homeOrbit_, colonOrbit_/
+    colonTerrain_/orbitArt_, laneVis_/starLaneVis_/starSelVis_, attacked_/
+    fortify_/invModules_, ability_/charge_/doublePower_/sapActive_/
+    invincible_/laneBlock_/fleetDamage_, noticeStar_, labNoticeSeen_,
+    firstShipNoticeDone_, turn_, victory_, events_. scoreStars_ is DERIVED
+    — never restore it (t284 law: recomputed at the end of every advance).
+    THE FIVE LCG STREAMS (worldLcg_/homeLcg_/colonLcg_/orbitArtLcg_/
+    visLcg_) ARE STATE: a resumed campaign must draw the same next values,
+    so serialize each uint32.
+  * WIRING: title Save-screen pick -> write <savesDir>/<slot>.sav (slot
+    naming: the vendor ring is N.sav 1..N, docs/re/r1-savestate.md), then
+    return to the campaign per help savescr; refuse ONLY on I/O error,
+    never silently. The in-campaign Alt-S seam (ui.cpp) uses the same
+    writer. Torn-file law applies on the READ side (t366/t369: <4 bytes
+    TORN, listed + marked, never clamped).
+  * PINS: round-trip equality on a scripted campaign (every state vector
+    equal after save->load, incl. the five LCG streams and the pending
+    build pair), an advance-parity pin (save at turn N, load, advance one
+    == straight advance to N+1), and the save-screen pick leg writes the
+    file + returns Campaign. CHANGELOG line: saving from the title SAVE
+    screen now actually saves.
+  * If the writer + round-trip pins fill the iteration, leave the LOAD
+    screen's import wiring as the next queue row with the format doc'd in
+    docs/re/savegame.md — half-landed with a documented format is fine.
+USER-BLOCK HOUSEKEEPING DONE tPUSH7 (do not redo): D39 KEEP recorded (the
+user's prosperity note matches planitem.txt's PROS column exactly — Colony
+Base 1 / Agriplot 2 / Hydroponifer 3; no code change; D39 CLOSED as ruled);
+D3 keep-looping; OQ-019+OQ-016 fund-capture standing WITH the new standing
+rule (future ruling pages describe those two rows in plain language —
+wording recorded in DECISIONS.md APPLIED 2026-12-19); playtest-8 push
+landed. NEXT RULING PAGE (when assembled): rows for playtest-8 feedback,
+OQ-019/OQ-016 described plainly, D47 zero-switch-launch confirmation.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
 (BLOCKED-ON-USER, do not spend an iteration on it) the ruling page at
-    http://192.168.8.11:8613/ (tRIGASK 2026-12-13): D40 save writer
-    accept-refusal vs commission; D39 growth cadence KEEP/SOFTEN; D3 loop
-    lifetime; OQ-019/OQ-016 disposition; Playtest-8. Answers arrive as USER:
-    blocks in docs/DECISIONS.md — process them the iteration they land.
-(tSHIPYARD-5, UNBLOCKED 2026-12-18 — the D40 ruling landed: DECISIONS.md
-    "USER: ADJ D40 save writer = commission-save-writer") design persistence:
-    build the save WRITER (the reader/reader-side round-trip already exists);
-    the rest of the design-persistence work waits on nothing else. Process the
-    whole USER block in DECISIONS.md the iteration you take this: D39 growth
-    cadence = KEEP (stay faithful — prosperity structures drive growth), D3 =
-    keep-looping, OQ-019/OQ-016 = fund-capture (and the user asked that next
-    time these are raised they be described in more detail), playtest-8 =
-    will-playtest WITH "queue a push to github as the next action for the loop,
-    so I can execute the playtest" — so a public push belongs at the head of
-    the queue once this row's work is committed and gated.
+    http://192.168.8.11:8613/ — the 2026-12-19 batch (D40/D39/D3/
+    OQ-019+016/playtest-8) is ANSWERED and APPLIED (DECISIONS.md APPLIED
+    block 2026-12-19; the push ran, tPUSH7). The page needs NEW rows before
+    it can collect anything: playtest-8 FEEDBACK (the build is public at
+    weylandsmith/ascendancy-rewrite @ 83771ca — ask what broke), OQ-019 and
+    OQ-016 described IN PLAIN LANGUAGE (standing user instruction; wording
+    drafted in DECISIONS.md APPLIED), and a D47 zero-switch-launch
+    confirmation row. Answers arrive as USER: blocks in docs/DECISIONS.md —
+    process them the iteration they land.
 (BLOCKED-ON-tSHIPYARD-5, run AFTER the D40 save-writer lands) tLAUNCH-0ARGS
     ZERO-SWITCH LAUNCH (USER 2026-12-18, verbatim): "I want to be able to
     launch it with no command-line switches and have it just work - pick up
@@ -616,6 +651,71 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tPUSH7 2026-12-19 (THE PUBLIC REPO IS LIVE AGAIN: PLAYTEST-8'S PUSH
+RAN — 16f5fdab..83771cab, 73 COMMITS, FAST-FORWARD, LEASE READ LIVE — AND THE
+tPUSH6 TOKEN BLOCKER IS DEAD AS MEASURED FACT; THE USER'S 2026-12-19 RULING
+BATCH IS FULLY APPLIED). docs/re/_wip_tPUSH7.md F1..F5.
+  F1 TOKEN: api.github.com/rate_limit with ~/.config/gh-pub-token returns 200
+core/5000 (tPUSH6 measured 401 Bad credentials; the file mtime Dec 13 13:33
+post-dates that measurement — the user replaced it). ls-remote answers; the
+ASKPASS helper's USERNAME answer must be the literal x-access-token (the
+token-as-username shape reproduces the dead-token 401 — tPUSH6 P4b pitfall,
+re-confirmed mechanically).
+  F2 PUSH MECHANICS: export via scripts/publish_public.sh (GITHUB_USER=
+weylandsmith) -> /tmp/pubpush-tpush7b tip 83771ca; ALL script gates pass
+(vendor-path objects 0; blob scan non-vacuous >1MB with positive control;
+identity ONE line Weyland Smith <weylandsmith@users.noreply.github.com>).
+merge-base --is-ancestor 16f5fda HEAD TRUE IN THE EXPORT (the tPUSH6 P1 law:
+measure push deltas in the export, never the working repo — no merge-base
+exists there). Push --force-with-lease=refs/heads/main:<live 16f5fda>;
+result "16f5fdab..83771cab HEAD -> main" exit 0; helper deleted after.
+  F3 POST-PUSH FRESH-CLONE VERIFICATION (the playtester's exact entry point):
+clone tip == 83771cabfce943d5834caff31394dc48a3f94006; vendor paths 0; ISP/
+identity scrub pattern hits OUTSIDE .git: ZERO; cmake configure + full build
+EXIT 0 with ZERO warnings; ./build/run_tests exit 0 "1058 tests, 532 skipped,
+0 failed" with NO vendor data present.
+  F4 TWO EXPORT-ONLY DEFECTS CAUGHT + FIXED BEFORE PUSHING (both classes
+tPUSH6 banked, both invisible to the working gate): (a) DATA-LESS ABORTER
+(8th occurrence of the class) — create_colony_popup_id_set_t631
+(test_create_colony_t631.cpp:401) reaches fixture()/itemIdFor() -> tables()
+-> std::abort() on a data-less clone; its seven sibling TESTs all carry
+REQUIRE_DATA() as first statement, this one (added with the t631 colonize
+pins) did not; fixed with the first-statement guard, census re-run
+"ran 1058 tests individually; 0 non-skip non-pass". (b) FRESH-BUILD WARNING —
+planetPopupShipFleet (ui.cpp:262, writes :2977/:2981 from 98567218)
+-Wunused-but-set-variable: both write sites store -1, NOTHING reads it; the
+gate's INCREMENTAL per-file build never recompiles ui.cpp, so only the
+export's from-scratch build sees it — THE EXPORT BUILD IS THE ONLY
+WARNING-CLEAN ORACLE, run it before every push, not just the suite. Dead
+variable removed, notes kept at both sites; working suite 1058/0 unchanged.
+Commit 1a131c48 (CHANGELOG line added per the 2026-12-08 duty: rewrite/src
+change shipped).
+  F5 RULING BATCH APPLIED (docs/DECISIONS.md "APPLIED — USER RULING
+2026-12-19"): D39 growth cadence KEEP — no code change, the user's note
+matches the vendor table EXACTLY (planitem.txt PROS column: Colony^Base 1
+line 73, Agriplot 2 line 60, Artificial^Hydroponifer 3 line 78 — prosperity
+structures ARE the growth driver; D39 closed as ruled, never re-asked);
+D3 keep-looping; D40 commission-save-writer = NEXT ACTION (tSHIPYARD-5);
+OQ-019+OQ-016 fund-capture STANDING with the new standing rule that future
+ruling pages describe those two rows in PLAIN LANGUAGE (drafted wording in
+the DECISIONS.md APPLIED block); playtest-8 = will-playtest + "queue a push"
+— this iteration. PLAYTESTER NOTE: the save writer and the zero-switch
+launch are NOT in this push (queued behind it), so the public build still
+runs --data DIR --ui and the save screen still refuses with its named reason.
+  HONEST NEGATIVES: no RE measurement was made this iteration (the push IS
+the assigned task); the ledger is UNCHANGED (OQ-016/OQ-019 stay open per the
+fund-capture ruling — no closure claimed); the ruling page at :8613 still
+serves the ANSWERED 2026-12-13 batch and needs new rows (playtest-8
+feedback, OQ-019/OQ-016 plainly worded, D47 confirm) before it can collect
+anything; a CONCURRENT SESSION (pid 307796, same repo) committed 9e4d363a
+mid-iteration — this iteration committed with explicit pathspecs only
+(1a131c48), no shared-index sweep.
 
 LANDED tALTGATE-1 2026-12-18 (THE GLOBAL HOTKEY DISPATCHER IS AN ALT-CHORD
 TABLE, NOT A PLAIN-LETTER ONE — THIRTEEN ARMS NAMED, THREE OF THEM THE VENDOR's
@@ -1015,53 +1115,3 @@ Control is auto-researchable). CLOSING WITNESS: a live recurrence with the
 ui.cpp "ui planlist opts" paint line (zero such logs exist in
 work/r1/playcap). Full derivation docs/re/_wip_t631PLANETNAME.md; ledger:
 no OQ row owned the note, honest negative, open=[OQ-016, OQ-019] unchanged.
-
-LANDED tFLEETMAP 2026-12-18 (THE FLEET SURFACE FLOW MAP IS WRITTEN, AND THE
-"[w+0x8cd] = THE SELECTED ROW" READING IS REFUTED: THE LIST RECORD'S +0x8cd IS
-TWO WORDS — SCROLL OFFSET (LOW) + HOVER ROW (HIGH) — SO THE WHITE ROW FOLLOWS
-THE MOUSE AND EVERY CLICK ROAD FORWARDS THE HOVER. msg 8 IS THE MOUSE-MOVE
-MESSAGE (poster fn_0x56890, TARGETED via fn_0x56ca4, never the broadcast);
-the [w+0x8fa] "row callback" IS THE ROW PAINTER. docs/re/flowmap-fleetlist.md
-R1..R12 + REFUTED-ROUTES tFLEETMAP block. MEASURED (offline, capstone linear
-sweep of work/ascend_restored.bin; scripts/tFLEETMAP_scan.py +
-tFLEETMAP_probe3.py — the sweep, not a byte scan, is what resolves disp32
-operands: the byte scan reported 0x9f100 as garbage `add byte
-[ebx+0x9f1003d],al`): (1) THE HOVER/SCROLL SPLIT — [w+0x8cf] is written ONLY
-by the msg-8 road fn_0x33058 (0x3326a := the row under the cursor, 0x33132 :=
-0xffff off-band) plus 0xffff clears at init 0x325d5 / mouse-leave msg 6
-0x326fa / the scroll setter 0x32f8f; the paint loop 0x32a48 seeds di = word
-[w+0x8cd] (FIRST VISIBLE ROW, loop bound [w+0x8c7]) and 0x32a81..0x32a9c
-passes the painter `ecx = (di == word [w+0x8cf]) ? -1 : 0`; the FLEET painter
-installed at 0x51d86 IS 0x50d10 (t434's row painter), which turns that flag
-into white ink 0x50d7e -> [esp+0x154]=0xf3 — the t434 0xf3 law IS the hover
-law. fn_0x33320 0x3337c forwards [w+0x8cd]>>16 = THE HOVER, and its 0x3334d
-gate is "cursor off any row -> post nothing". (2) MSG 8 — poster fn_0x56890
-(0x56890..0x569a3), TARGETED through fn_0x56ca4 (which is why the fn_0x56b5c
-broadcast census found no msg-8 poster), gated at 0x547b1 on the MOUSE-MOVED
-changed-flag [ds:0x484e8] and addressed to the captured window [core+0x3002];
-the trio msg 7 = capture/enter (0x56ab1, setter 0x56aba), msg 6 = leave
-(0x569bb, STATSHIPLST arm 0x326d6 clears the hover), msg 8 = move. The
-assignment's "who installs [w+0x8fa]" premise was transposed: 0x33458 writes
-+0x8fa (the PAINTER slot, 20 install sites, FLEET = 0x51d86 -> 0x50d10),
-0x33460 writes +0x8f6 (row-width callback, sole writer stores 0 at 0x32620,
-setter never called), 0x33468 writes +0x8fe (row SORT comparator, FLEET =
-0x155c4, called once from fn_0x33470 via fn_0x76ec6). (3) THE msg-0x1c02
-SIBLING IS DEAD CODE for FLEETWND: disp32 0x9f100 has EXACTLY ONE referrer in
-the whole code region — the test itself at 0x33356 — and NO writer, and
-fn_0x51cc4 has no 0x1c02 branch (0x51cf5 tests only 0x1c01; everything else
-falls to the generic fn_0x336b4 at 0x51d1a). Named UNKNOWN, not closed: what
-could ever write 0x9f100 (needs a live witness; the restored image ends
-0x8cc83). PORTED (pins tests/test_fleethover_tfleetmap.cpp x3, mutation
-CAUGHT, suite 1035/0): the fleet list's white row tracks the MOUSE
-(fleetHoverRow + the SDL_MOUSEMOTION leg; fleetlist.h/ui.cpp), the right
-press opens the design of the HOVERED row (was the last-clicked row), and a
-LEFT click in a SCROLLED list now resolves the clicked row by ABSOLUTE index
-(the old all[h.row] indexed the unscrolled array with a visible index — with
-the list scrolled it opened the WRONG ship's view; fn_0x32fa4 indexes the
-full row array with the scroll-offset hover word). Ledger: NO OQ row closed —
-honest negative; open stays [OQ-016, OQ-019]. NOT PORTED (named residues in
-flowmap-fleetlist.md F6): the scrollbar TRACK page-jump + drag latch [w+0x8e5]
-(0x332d9..0x3330b), the pager's button-dependent repeat rate (0x3342f posts
-the 0x193 repeat with ebx=2 for msg 5 vs 1 for msg 4), the msg-0xc SHIFT road
-(DEAD for this window — [w+0x4f] has one store, to 0, at 0x30bdb), and the
-generic button tree for the right button.
