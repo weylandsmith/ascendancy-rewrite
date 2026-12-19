@@ -16,6 +16,7 @@
 #include "formats/fnt.h"
 #include "formats/shp.h"
 #include "game/campaign.h"
+#include "game/camsave.h"  // tSHIPYARD-5-SAVE: the Alt-S seam's campaign writer
 #include "ui/boot.h"
 #include "ui/cam3d.h"
 #include "ui/hudlayout.h"
@@ -1480,8 +1481,40 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         quit = true;
                     }
                 } else if (letter == 's') {
-                    std::printf("ui save seam: no campaign writer (t382)\n");
-                    std::fflush(stdout);
+                    // tSHIPYARD-5-SAVE (D40 "commission-save-writer"): the
+                    // seam IS wired now. The in-campaign Alt-S opens the SAME
+                    // save screen (windows.txt LOADSCREEN serves state 2) with
+                    // a WRITER bound to the live campaign: a row pick writes
+                    // <savesDir>/<slot> via game/camsave.h (port 'CSAV'
+                    // format) and returns to the campaign — help savescr's
+                    // "save the current game in that slot, and take you to
+                    // the Galactic Display". A failed write prints the named
+                    // reason and the screen stays open. An empty savesDir is
+                    // refused with a named reason (the screen lists nothing;
+                    // there is no slot to click — the vendor ring needs a
+                    // target dir, --saves DIR, same law as Alt-L's list).
+                    if (savesDir.empty()) {
+                        std::printf("ui save refuse: no saves dir "
+                                    "(supply --saves DIR)\n");
+                        std::fflush(stdout);
+                    } else {
+                        const std::vector<SaveSlot> slots =
+                            listSaveSlots(savesDir);
+                        const int pick = runLoadScreen(
+                            ren, txt, dataRoot, slots, /*saveMode=*/true,
+                            [&](int idx, std::string* err) {
+                                const std::string path =
+                                    savesDir + "/" + slots[size_t(idx)].name;
+                                return ascend::game::writeCampaignSave(
+                                    camp, path, err);
+                            });
+                        if (pick == kLoadQuit) {
+                            quitCause = "save-screen-quit";  // tPF-1d law
+                            quit = true;
+                        }
+                        // kLoadCancel or a completed write: back to the map,
+                        // campaign untouched (a write never mutates state).
+                    }
                 }
             } else if (ev.type == SDL_MOUSEMOTION) {
                 // tFLEETLIST-R8 F3: the vendor's MOUSE-LEAVE arm (msg 6 ->

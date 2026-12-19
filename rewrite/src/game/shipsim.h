@@ -614,6 +614,39 @@ class ShipSim {
     // digest (pin test t361).
     uint64_t digest() const;
 
+    // tSHIPYARD-5-SAVE (D40 campaign save writer, docs/re/_wip_tSHIPYARD5SAVE.md
+    // F3): the sim's ENTIRE state as a plain-value blob so the campaign save
+    // file can carry it. The campaign bridge creates NO stars/lanes (records
+    // are engagement-scoped, campaign_fleet_bridge.cpp resetShipRecord wipes
+    // both records every resolveEngagement), so restoreBlob REFUSES a blob
+    // carrying stars/lanes rather than silently importing foreign topology.
+    // focus_ is exposed as POD pairs because RaceFocus is private. NOTE the
+    // plain struct rather than std::pair: libstdc++'s std::pair copy-assign is
+    // conditional (non-trivial), so std::pair<int,uint32_t> FAILS
+    // is_trivially_copyable and could not ride the save blob's memcpy leg
+    // (measured, g++ 14.2).
+    struct FocusPair {
+        int race;
+        uint32_t focus;
+        FocusPair() : race(0), focus(0) {}
+        FocusPair(int r, uint32_t f) : race(r), focus(f) {}
+    };
+    struct SaveBlob {
+        std::vector<Ship> ships;
+        std::vector<SimStar> stars;
+        std::vector<SimLane> lanes;
+        std::vector<FocusPair> focus;
+        uint32_t lcgState = 0;   // lcg_.state (lcgState() accessor law)
+        int turn = 0;
+        int rngDraws = 0;
+        int32_t driveAddend = 0;  // ds:0x77f6c stand-in (setDriveAddend)
+    };
+    SaveBlob saveBlob() const;
+    // False (state UNTOUCHED) when stars/lanes are non-empty (see above) or
+    // when the blob's ship count is below the live count (never shrink a live
+    // sim through a load — the caller restores into a FRESH sim anyway).
+    bool restoreBlob(const SaveBlob& b);
+
     // Cited helpers, exposed for the pin tests.
     // powerRefill: trunc(powerMax * (1 + clamp((T-eta)//100, 0, 10)/10))
     // (combat.md §1 t101 leg3; integer //100 = truncating division).

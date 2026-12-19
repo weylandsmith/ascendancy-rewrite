@@ -236,67 +236,47 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tSHIPYARD-5 (D40 RULING LANDED — USER 2026-12-19 "ADJ D40 save writer =
-commission-save-writer"; the playtest push the SAME ruling queued FIRST ran
-this iteration, tPUSH7: public main 16f5fdab..83771cab, fresh clone builds
-0-warning, suite 1058/532-skip/0-fail — docs/re/_wip_tPUSH7.md F4). BUILD
-THE CAMPAIGN SAVE WRITER so the save screen's row-click does what help
-savescr says: "Clicking on an entry will save the current game in that
-slot, and take you to the Galactic Display" (D40). Ordering rationale: the
-user's own order was push-then-writer-then-launch; the push is DONE, so the
-writer is next, and tLAUNCH-0ARGS (D47 zero-switch launch, ruling recorded
-9e4d363a) waits on it because the default saves-dir must be tested against
-a working writer, not a stub.
-SCOPE:
-  * TODAY THE PORT CANNOT SAVE: the save screen's saveMode pick is refused
-    with the named reason (vendortext.cpp runLoadScreen saveMode branch;
-    title.cpp BootState::Save; the in-campaign Alt-S seam prints "ui save
-    seam: no campaign writer (t382)" ui.cpp ~:1481). The reader side
-    exists (Observer shapes A/B, formats/shipsave.h write-back for the
-    savestate ring) but NOTHING serialises the port's own Campaign.
-  * TARGET FORMAT = the PORT's own save format, NOT the vendor RESUME.GAM
-    (REFUTED-ROUTES: the vendor resume store was never written by us;
-    native .SAV reading is Observer-side only). Field inventory for the
-    ship/planet rows may cite docs/re/savegame.md + shipsave.h laws.
-  * STATE TO PERSIST (campaign.h private set): cfg_, galaxy seed +
-    starCount (MapGenerator reproduces the galaxy from the seed — store
-    the seed, NOT the galaxy), owner_, planets_ (all PlanetState fields
-    incl. pendingItem/pendingCell/pendingHullClass/pendingDesignSlots/
-    pendingDesignFilled/buildAcc/cellClasses/cellAutomated), ownedTech +
-    seenTech, res/ind_/queuedTech/techProgress/techRate_, fleet_ +
-    orbiters_ (incl. designSlots/designFilled/designName/orderTarget),
-    dipState_/war_/contacted_, homeStar_/homeOrbit_, colonOrbit_/
-    colonTerrain_/orbitArt_, laneVis_/starLaneVis_/starSelVis_, attacked_/
-    fortify_/invModules_, ability_/charge_/doublePower_/sapActive_/
-    invincible_/laneBlock_/fleetDamage_, noticeStar_, labNoticeSeen_,
-    firstShipNoticeDone_, turn_, victory_, events_. scoreStars_ is DERIVED
-    — never restore it (t284 law: recomputed at the end of every advance).
-    THE FIVE LCG STREAMS (worldLcg_/homeLcg_/colonLcg_/orbitArtLcg_/
-    visLcg_) ARE STATE: a resumed campaign must draw the same next values,
-    so serialize each uint32.
-  * WIRING: title Save-screen pick -> write <savesDir>/<slot>.sav (slot
-    naming: the vendor ring is N.sav 1..N, docs/re/r1-savestate.md), then
-    return to the campaign per help savescr; refuse ONLY on I/O error,
-    never silently. The in-campaign Alt-S seam (ui.cpp) uses the same
-    writer. Torn-file law applies on the READ side (t366/t369: <4 bytes
-    TORN, listed + marked, never clamped).
-  * PINS: round-trip equality on a scripted campaign (every state vector
-    equal after save->load, incl. the five LCG streams and the pending
-    build pair), an advance-parity pin (save at turn N, load, advance one
-    == straight advance to N+1), and the save-screen pick leg writes the
-    file + returns Campaign. CHANGELOG line: saving from the title SAVE
-    screen now actually saves.
-  * If the writer + round-trip pins fill the iteration, leave the LOAD
-    screen's import wiring as the next queue row with the format doc'd in
-    docs/re/savegame.md — half-landed with a documented format is fine.
-USER-BLOCK HOUSEKEEPING DONE tPUSH7 (do not redo): D39 KEEP recorded (the
-user's prosperity note matches planitem.txt's PROS column exactly — Colony
-Base 1 / Agriplot 2 / Hydroponifer 3; no code change; D39 CLOSED as ruled);
-D3 keep-looping; OQ-019+OQ-016 fund-capture standing WITH the new standing
-rule (future ruling pages describe those two rows in plain language —
-wording recorded in DECISIONS.md APPLIED 2026-12-19); playtest-8 push
-landed. NEXT RULING PAGE (when assembled): rows for playtest-8 feedback,
-OQ-019/OQ-016 described plainly, D47 zero-switch-launch confirmation.
+NEXT tLAUNCH-0ARGS ZERO-SWITCH LAUNCH (USER 2026-12-18 verbatim: "I want to be
+able to launch it with no command-line switches and have it just work - pick up
+the data files (it's OK if we say the data files have to go in a particular
+location), it should launch with the UI by default, and I shouldn't have to
+specify any command-line options in order to be able to save a game.").
+ORDERING: its stated blocker — the D40 save writer — LANDED 2026-12-19
+(tSHIPYARD-5-SAVE LANDED below), so the default saves-dir can now be tested
+against a REAL writer. Ruling recorded 9e4d363a.
+CURRENT STATE (measured 2026-12-18, rewrite/src/main.cpp; re-verify before
+editing): (a) dataRoot defaults to ASCENDANCY_SOURCE_DIR = repo root
+(main.cpp ~:47 via rewrite/CMakeLists.txt ~:28), only works next to a checkout
+with extracted/; (b) ui defaults FALSE — a bare launch is NOT the UI;
+(c) saves dir = <data>/saves if it exists else empty, so saving needs --saves
+DIR (main.cpp ~:719-723).
+REQUIREMENTS (all USER-verbatim-derived):
+  (1) `./ascendancy` with ZERO args opens the UI (default ui=true; explicit
+      --headless still forces headless for gate/tests).
+  (2) Data discovery, no flag (USER 2026-12-19 verbatim: "let's have the
+      executable first search ./data/ off of the folder that the game was
+      launched from"): precedence = LAUNCH DIR ./data/ FIRST, then the
+      executable's own dir (desktop double-click), then $ASCENDANCY_DATA,
+      then the compiled-in repo root. One dir holds .cob files AND extracted/
+      as siblings; first existing wins; if none has extracted/, exit with a
+      clear error NAMING every path searched. --data still overrides all.
+  (3) Saves with no flag (USER 2026-12-19 verbatim: "Saves should be saved to
+      either the folder that the game was launched from, or to ./savegames/
+      off of the folder that the game was launched from"): default saves dir =
+      LAUNCH DIR ./savegames/, CREATED on first save; if the launch dir is not
+      writable, fall back to the launch dir itself. --saves DIR overrides.
+      Supply-your-own law holds: NEVER write into the data dir's game/ vendor
+      subtree. NOTE tSHIPYARD-5-SAVE left savesDir empty => Alt-S prints the
+      named refuse "no saves dir (supply --saves DIR)" (ui.cpp seam) — after
+      this task a bare launch must NOT hit that refuse.
+  (4) ALL existing switches keep working as overrides — gate.sh:166 runs
+      `ascendancy --turns 2` headless; scripts pass --data/--ui/--seed/
+      --campaign/--resume/--species/--intro; grep scripts/*.sh uses before
+      flipping defaults.
+DONE = bare `./build/ascendancy` opens the title screen, finds data at the
+documented default, and can save to the default dir; a pin asserts arg
+precedence order and bare-launch ui==true; gate green. CHANGELOG line
+(player terms): the game now launches with no command-line options.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -312,57 +292,6 @@ OQ-019/OQ-016 described plainly, D47 zero-switch-launch confirmation.
     drafted in DECISIONS.md APPLIED), and a D47 zero-switch-launch
     confirmation row. Answers arrive as USER: blocks in docs/DECISIONS.md —
     process them the iteration they land.
-(BLOCKED-ON-tSHIPYARD-5, run AFTER the D40 save-writer lands) tLAUNCH-0ARGS
-    ZERO-SWITCH LAUNCH (USER 2026-12-18, verbatim): "I want to be able to
-    launch it with no command-line switches and have it just work - pick up
-    the data files (it's OK if we say the data files have to go in a
-    particular location), it should launch with the UI by default, and I
-    shouldn't have to specify any command-line options in order to be able to
-    save a game. We can still have command-line switches to override defaults
-    if you want, but I should be able to launch the game with no switches and
-    have it work."
-    CURRENT STATE (measured 2026-12-18, rewrite/src/main.cpp): a bare
-    `ascendancy` does NOT satisfy this. (a) dataRoot defaults to
-    ASCENDANCY_SOURCE_DIR = the repo root (main.cpp:47, set in
-    rewrite/CMakeLists.txt:28 `add_compile_definitions
-    ASCENDANCY_SOURCE_DIR="${CMAKE_SOURCE_DIR}/.."`) so it only finds
-    extracted/ when run from a checkout that has the vendor data next to it;
-    the user's real invocation is
-    `./build/ascendancy --data /home/hrethric/Games/ascendancy/ascendancy-rewrite/ --ui`.
-    (b) ui defaults FALSE (main.cpp:54) so a bare launch is NOT the UI.
-    (c) saves dir = <data>/saves when it exists (main.cpp:719-723, the
-    supply-your-own law: NEVER game/), else empty -> no save slots, so saving
-    needs --saves DIR.
-    REQUIREMENTS: (1) `./ascendancy` with ZERO args opens the UI (default
-    ui=true; an explicit --headless still forces headless for the gate/tests).
-    (2) Data discovery with no flag (USER 2026-12-19 refinement, verbatim:
-    "let's have the executable first search ./data/ off of the folder that
-    the game was launched from"): precedence = LAUNCH DIR ./data/ FIRST
-    (the dir the process was launched from; also accept the executable's own
-    directory as a second chance so a desktop-launcher double-click works),
-    then $ASCENDANCY_DATA if set, then the compiled-in repo root. The data
-    dir keeps the existing --data contract: ONE directory holding the .cob
-    files AND extracted/ as siblings. First existing wins; if none has
-    extracted/, exit with a clear error NAMING every path searched. --data
-    still overrides everything.
-    (3) Saves work with no flag (USER 2026-12-19, verbatim: "Saves should be
-    saved to either the folder that the game was launched from, or to
-    ./savegames/ off of the folder that the game was launched from"): default
-    saves dir = LAUNCH DIR ./savegames/ (CREATE it on first save); if the
-    launch dir is not writable, fall back to the launch dir itself. --saves
-    DIR still overrides. Keep the supply-your-own law: never write into the
-    data dir's game/ vendor subtree.
-    (4) ALL existing switches keep working as overrides -- the gate runs
-    `ascendancy --turns 2` headless (gate.sh:166) and scripts pass --data,
-    --ui, --seed, --campaign, --resume, --species, --intro; do NOT break those
-    (grep uses in scripts/*.sh before changing defaults).
-    DONE = a bare `./build/ascendancy` (no args) from a build dir opens the
-    title screen, loads data from the documented default location, and can
-    save to the default saves dir; a pin test asserts the arg-precedence order
-    and that bare-launch ui==true; gate stays green. CHANGELOG line
-    (player-facing): the game now launches with no command-line options.
-    SEQUENCING: land AFTER tSHIPYARD-5 (D40 save writer) so the default
-    saves-dir wiring is tested against a real working writer, not a stub.
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-B/C
     residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
     2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
@@ -656,6 +585,57 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSHIPYARD-5-SAVE 2026-12-19 (D40 "COMMISSION-SAVE-WRITER": THE CAMPAIGN
+SAVE WRITER SHIPS AND ALT-S SAVES THE GAME — THE PORT HAD NO CAMPAIGN WRITER
+AT ALL BEFORE THIS (the only ofstream in rewrite/src was formats/cob.cpp; the
+save screen's every pick printed the t382 refusal). WHAT SHIPPED:
+rewrite/src/game/camsave.{h,cpp} — a 'CSAV' v1 little-endian blob writer +
+reader for the WHOLE Campaign inventory (cfg, galaxy, owner, planets incl. the
+pending-build quartet, tech, economy, dip, events, notices, the FIVE LCG
+streams worldLcg/homeLcg/colonLcg/orbitArtLcg/visLcg, the ShipSim plain-value blob
+with designs_ excluded and rebuilt via setDesigns, and the fleet-bridge blob —
+the bridge is a pure function of campaign state so the read REBUILDS it, never
+replays it). scoreStars_ is derived and never stored (t284 law). The writer
+lives behind friend hooks in campaign.h because the private inventory IS the
+format's field list. UI LEG: in-campaign Alt-S (ui.cpp seam, previously the
+"no campaign writer (t382)" print) now opens the vendor save screen (windows.txt
+LOADSCREEN STATE "3 2 4 15" serves save-state 2) with a writer callback bound
+to the LIVE Campaign; a row pick writes <savesDir>/<slot> and resumes play —
+help savescr's "save the current game in that slot, and take you to the
+Galactic Display" (TRIGGER: the row-click msg on the save-mode list; PREDICATE:
+savesDir non-empty else named refuse; RESOLVER: writeCampaignSave;
+PRESENTATION: the t382 banner now paints ONLY where no writer is installed —
+the title screen, which truthfully has no live campaign). The title-screen
+BootState::Save refusal is UNCHANGED (gate 4c-c's refusal witness still holds).
+MEASURED PINS (tests/test_camsave_tshipyard5.cpp, 5 tests): P1 write->read->
+campaignStateEqual on a seeded campaign; P2 CONTINUED-RUN EQUALITY (save at
+turn N, advance original and restored 6 turns, states still identical) — P2 is
+the pin that CAUGHT THE contacted_ OMISSION: every stored field matched yet
+visNext() draw counts diverged, because contacted_ gates shareLaneVision calls
+(campaign.cpp:543,597,623); the full private-inventory audit (regex over the
+class body vs the writer's field list) found exactly that one miss; P3 corrupt/
+truncated blobs refuse with a named reason and never mutate the target; P4
+empty-campaign round trip; P5 save leaves the live campaign untouched. Suite
+1063/0 (tPF-1d quit-cause census 5->6 with the new save-screen-quit path, pin
+updated same commit). Gate green (GATE_EXIT=0, input-surface audit 0/0).
+HONEST RESIDUES (OPEN-QUESTIONS.md tSHIPYARD-5-SAVE NOTE): (a) 'CSAV' is the
+PORT format per D40 — the vendor .gam byte law remains unrecovered, this is NOT
+a vendor-format claim; (b) title-screen save of an ESC-eJECTED campaign (alive
+in RAM per t285) is unwired; (c) vendor ring 1..99 autosave cadence unmeasured
+— the port writes only the clicked slot; (d) load-side is writer-tested only,
+no on-screen Alt-L pick of a port save witnessed yet. MECHANICAL LESSONS:
+std::pair is NOT trivially copy-assignable in libstdc++ 14 (std::is_trivially_
+copyable<pair<int,uint32_t>> is FALSE) — POD structs for blob rows; an inner
+loop variable shadowing an outer read cursor silently corrupts every later
+field (the u/u2 bug); friend hooks for a serializer must cover the anon-
+namespace helpers or the walk must run inside member functions. NEXT:
+tLAUNCH-0ARGS unblocked by this landing.
 
 LANDED tPUSH7 2026-12-19 (THE PUBLIC REPO IS LIVE AGAIN: PLAYTEST-8'S PUSH
 RAN — 16f5fdab..83771cab, 73 COMMITS, FAST-FORWARD, LEASE READ LIVE — AND THE
@@ -1086,32 +1066,3 @@ WIPED the uncommitted feature edits — mutate scripts must restore from cp
 copies. tFLEETMAP open items (2) page-jump and (3) rate-by-button CLOSED at
 measurement (refuted-as-stated) in the ledger; item (1) [0x9f100] stays open.
 Next: tFLEETLIST-R9 (keyboard pager road R10).
-
-LANDED t631-PLANETNAME 2026-12-18 ("AFTER ADVANCED CHEMISTRY THE BUILD LIST
-SHOWS FERTILIZATION PLANT" IS NOT REPRODUCIBLE AND NO CODE PATH CAN PRODUCE
-IT; THE NAME-INDEX OFFSET HYPOTHESIS CLASS IS DEAD). The vendor LIVE item
-table (save-bank-20261213/41.sav, item0 base 0x2b5ec8, stride 0x28, name
-+0x0a, REQUIRES +0x05) holds item 7 "Artificial Hydroponifer" req=10 and
-item 13 "Fertilization Plant" req=52; the port's loadPlanItems reproduces
-ALL 39 rows byte-for-byte. The vendor LIVE research table (same save,
-stride 0x4b) has row 10 = "Advanced Chemistry" and row 52 = "Ecosphere
-Phase Control" — so req 52 gates on Ecosphere Phase Control, NEVER on
-Advanced Chemistry, in vendor AND port (the user's "should be" IS the
-vendor law). Checker REQUIRES leg 0x3834d..0x383ad (PREDICATE, called from
-the list-fill loop 0x3b6f3..0x3b7c2 at 0x3b786; the fill loop skips item 5
-at 0x3b76a): req = byte[0x73e45+item*0x28]; 255 passes; else
-count-word[0x74744] > req AND the seen-bit at research record
-0x7478b+req*0x4b offset +0x18 tested against (1 left-shift race) — item
-index (stride 0x28) and req index (stride 0x4b) never share a variable, so
-no conflation seam exists. Port membership with row 10 granted
-(dbgSetSeenTech = the 0x46c4d+0x46c5d owned+seen pair) gains item 7 and NOT
-item 13 — pinned rewrite/tests/test_planame_t631.cpp x3, mutation-checked
-(renaming item 7 in the parse kills P1/P2, revert verified). BISECTION
-DEAD-END: zero diff in loadPlanItems or the projectOptionsFor name source
-between the played build 084b6dc4 (2026-12-13) and HEAD, so not a
-post-report regression either; the remaining explanations are a stale build
-or a misread of item 13 appearing legitimately later (Ecosphere Phase
-Control is auto-researchable). CLOSING WITNESS: a live recurrence with the
-ui.cpp "ui planlist opts" paint line (zero such logs exist in
-work/r1/playcap). Full derivation docs/re/_wip_t631PLANETNAME.md; ledger:
-no OQ row owned the note, honest negative, open=[OQ-016, OQ-019] unchanged.

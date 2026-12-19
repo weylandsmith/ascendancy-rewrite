@@ -584,7 +584,8 @@ bool blitShapeFlatPen(SDL_Renderer* ren,
 // SEAM (vector chrome only) rather than art the record cannot support.
 int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                   const std::string& dataRoot,
-                  const std::vector<SaveSlot>& slots, bool saveMode) {
+                  const std::vector<SaveSlot>& slots, bool saveMode,
+                  const std::function<bool(int, std::string*)>& saveWriter) {
     const SDL_Color kChromeBg{10, 12, 26, 255};
     const SDL_Color kInk{235, 235, 235, 255};
     const SDL_Color kBand{150, 130, 110, 255};
@@ -615,7 +616,10 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                      "No save slots: supply a saves dir (--saves DIR)", false,
                      kInk);
         }
-        if (saveMode) {  // honest on-screen state of the writer gap (t382)
+        if (saveMode && !saveWriter) {  // honest on-screen state where NO
+            // writer is installed (the title screen has no live campaign —
+            // t382). The in-campaign Alt-S seam passes a real writer
+            // (tSHIPYARD-5-SAVE, D40) and this banner does not paint.
             txt.draw(ren, kLoadList.x0 + 8, kLoadList.y0 + 8 + 20,
                      "Writing slots is not implemented (no campaign writer)",
                      false, kBand);
@@ -655,13 +659,26 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
             if (idx < 0) continue;  // click in a gutter / outside: no-op
             if (saveMode) {
                 // Vendor law (help savescr): a pick SAVES into the slot and
-                // goes to the Galactic Display. The rewrite has no campaign
-                // state writer (Observer is read-only by contract, t382), so
-                // the pick is REFUSED with the reason, never silently eaten
-                // and never faked.
-                std::printf("ui save refuse %s (no campaign writer t382: "
-                            "vendor pick would write this slot)\n",
-                            slots[size_t(idx)].name.c_str());
+                // goes to the Galactic Display. tSHIPYARD-5-SAVE (D40
+                // "commission-save-writer"): WITH a writer the pick WRITES the
+                // slot and RETURNS the index (the caller resumes the campaign =
+                // "take you to the Galactic Display"); a write FAILURE prints
+                // the named reason and the screen stays open. WITHOUT a writer
+                // (the title screen — no live campaign to serialise) the pick
+                // stays REFUSED with the t382 reason, never silent, never
+                // faked.
+                std::string werr;
+                if (saveWriter && saveWriter(idx, &werr)) {
+                    std::printf("ui save wrote %s\n",
+                                slots[size_t(idx)].name.c_str());
+                    std::fflush(stdout);
+                    return idx;
+                }
+                std::printf("ui save refuse %s (%s)\n",
+                            slots[size_t(idx)].name.c_str(),
+                            saveWriter ? werr.c_str()
+                                       : "no campaign writer t382: title screen "
+                                         "has no live campaign");
                 std::fflush(stdout);
                 continue;
             }

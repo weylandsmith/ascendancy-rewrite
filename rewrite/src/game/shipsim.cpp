@@ -1340,4 +1340,41 @@ uint64_t ShipSim::digest() const {
     return h;
 }
 
+// tSHIPYARD-5-SAVE (D40 campaign save writer): plain-value snapshot of the
+// sim's own state. designs_ is NOT in the blob — the bridge re-derives the
+// design table from the caller's gizmos.txt at every engagement
+// (campaign_fleet_bridge.cpp ensureDesigns), so it is table state, not save
+// state (docs/re/_wip_tSHIPYARD5SAVE.md F3).
+ShipSim::SaveBlob ShipSim::saveBlob() const {
+    SaveBlob b;
+    b.ships = ships_;
+    b.stars = stars_;
+    b.lanes = lanes_;
+    b.focus.reserve(focus_.size());
+    for (const RaceFocus& f : focus_) b.focus.emplace_back(f.race, f.focus);
+    b.lcgState = lcg_.state;
+    b.turn = turn_;
+    b.rngDraws = rngDraws_;
+    b.driveAddend = driveAddend_;
+    return b;
+}
+
+bool ShipSim::restoreBlob(const SaveBlob& b) {
+    // Refuse foreign topology rather than import it (the campaign bridge
+    // never adds stars/lanes; a blob carrying them did not come from one).
+    if (!b.stars.empty() || !b.lanes.empty()) return false;
+    // Never shrink a live sim through a load (the caller restores into a
+    // fresh sim whose count is 0; a non-empty target is a misuse).
+    if (!ships_.empty() && b.ships.size() < ships_.size()) return false;
+    ships_ = b.ships;
+    focus_.clear();
+    focus_.reserve(b.focus.size());
+    for (const auto& f : b.focus) focus_.push_back(RaceFocus{f.race, f.focus});
+    lcg_.state = b.lcgState;
+    turn_ = b.turn;
+    rngDraws_ = b.rngDraws;
+    driveAddend_ = b.driveAddend;
+    return true;
+}
+
 }  // namespace ascend::game

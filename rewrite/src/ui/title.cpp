@@ -1504,11 +1504,14 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
             // enter the Save Game Screen") + `help savescr` ("Clicking on an
             // entry will save the current game in that slot, and take you to
             // the Galactic Display") make it a SCREEN with a per-slot WRITE,
-            // not an immediate save and certainly not a no-op. The rewrite has
-            // no campaign state writer (Observer read-only, t382), so the
-            // screen OPENS (same LOADSCREEN/LOADLIST window, STATE "3 2 4 15")
-            // and every pick is refused with the named reason — the button is
-            // demonstrably wired and the gap is on-screen, not silent.
+            // not an immediate save and certainly not a no-op. tSHIPYARD-5-SAVE
+            // (D40 "commission-save-writer") shipped the writer
+            // (game/camsave.h) and wired it to the IN-CAMPAIGN Alt-S seam
+            // (ui.cpp), which has a live Campaign. The TITLE screen has no
+            // live campaign to serialise, so its picks stay REFUSED with the
+            // named reason — the button is demonstrably wired and the gap is
+            // on-screen, not silent. (Title-screen save of an ejected
+            // campaign = the named residue, STATE NEXT ACTION.)
             const std::vector<SaveSlot> slots = listSaveSlots(savesDir);
             const int pick = runLoadScreen(ren, txt, dataRoot, slots,
                                            /*saveMode=*/true);

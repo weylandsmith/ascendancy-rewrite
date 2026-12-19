@@ -154,6 +154,34 @@ class CampaignFleetBridge {
     }
     void setTurn(int t) { turn_ = t; }
 
+    // tSHIPYARD-5-SAVE (D40 campaign save writer, docs/re/_wip_tSHIPYARD5SAVE.md
+    // F3): the bridge's save-scoped state. THE BRIDGE IS A PURE FUNCTION OF
+    // (the sim records, the engagement census, the turn counter): designs_ and
+    // slotMap_ are NOT saved — ensureDesigns rebuilds the design table from the
+    // caller's gizmos.txt at the next engagement, and resetShipRecord wipes +
+    // re-materialises BOTH engagement records through the cited laws at every
+    // resolveEngagement (campaign_fleet_bridge.cpp), so anything saved there
+    // would be stale by construction.
+    struct SaveBlob {
+        ShipSim::SaveBlob sim;
+        std::vector<EngFact> census;
+    };
+    SaveBlob saveBlob() const {
+        SaveBlob b;
+        b.sim = sim_.saveBlob();
+        b.census = census_;
+        return b;
+    }
+    // False (state UNTOUCHED) iff the sim blob is refused (foreign topology /
+    // shrinking load). turn_ restores from the sim blob's turn (the bridge's
+    // setTurn mirrors it every combatPhase, campaign.cpp:3978).
+    bool restoreBlob(const SaveBlob& b) {
+        if (!sim_.restoreBlob(b.sim)) return false;
+        census_ = b.census;
+        turn_ = b.sim.turn;
+        return true;
+    }
+
   private:
     // SimDesign table built once: rows 0..75 verbatim-mapped from gizmos.txt
     // (_wip_t363 S3b: the Gizmo parse IS the design table), rows 76..83 =

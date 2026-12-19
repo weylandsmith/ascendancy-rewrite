@@ -60,16 +60,18 @@ TEST(quitcause_every_path_named_tPF1d) {
     for (size_t p = src.find("quitCause ="); p != std::string::npos;
          p = src.find("quitCause =", p + 1))
         ++causes;
-    // 5 quit=true sites: doEscape else-branch, SDL_QUIT, load-screen, cap,
-    // victory. Causes: declaration initializer + the same 5 assignments = 6
+    // 6 quit=true sites: doEscape else-branch, SDL_QUIT, load-screen,
+    // save-screen (tSHIPYARD-5-SAVE Alt-S writer leg), cap, victory. Causes:
+    // declaration initializer + the same 6 assignments = 7
     // (doEscape's site takes the cause via its parameter).
-    CHECK(quits == 5);
-    CHECK(causes == 6);
+    CHECK(quits == 6);
+    CHECK(causes == 7);
     // The named paths (D31's list, minus victory which is its own test).
     CHECK(src.find("\"sdl-window-close\"") != std::string::npos);
     CHECK(src.find("\"escape-key-at-bottom\"") != std::string::npos);
     CHECK(src.find("\"corner-exit-click\"") != std::string::npos);
     CHECK(src.find("\"load-screen-quit\"") != std::string::npos);
+    CHECK(src.find("\"save-screen-quit\"") != std::string::npos);
     CHECK(src.find("\"harness-turn-cap\"") != std::string::npos);
     // doEscape must take the cause so the keyboard leg and the corner-click
     // leg are distinguishable (both share the else-branch).

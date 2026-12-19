@@ -485,8 +485,28 @@ inline constexpr uint32_t kRosterStreamSalt = 0x5205u;
 std::vector<int> speciesRosterDraw(uint32_t seed, int ownerCount,
                                    int playerSpecies);
 
+// tSHIPYARD-5-SAVE (D40 save writer, docs/re/_wip_tSHIPYARD5SAVE.md): the
+// serializer in game/camsave.{h,cpp} needs the private inventory below — the
+// inventory IS the save format's field list (one source of truth, no 60-getter
+// surface). Public API + guards documented in game/camsave.h.
+class CampaignSaveReader;
+bool writeCampaignState(const class Campaign& camp, std::vector<uint8_t>* out);
+bool readCampaignStateInto(class Campaign& camp, class CampaignSaveReader& in,
+                           std::string* err);
+
 class Campaign {
 public:
+    // tSHIPYARD-5-SAVE: the serializer sees the private inventory below (the
+    // format field list IS that inventory; keeping it a friend avoids a
+    // 60-accessor public surface that could drift from the file format).
+    friend bool writeCampaignState(const Campaign& camp,
+                                   std::vector<uint8_t>* out);
+    friend bool readCampaignStateInto(Campaign& camp,
+                                      class CampaignSaveReader& in,
+                                      std::string* err);
+    friend bool campaignStateEqual(const Campaign& a, const Campaign& b,
+                                   std::string* what);
+
     // All tables must be loaded and well-formed; errOut on failure. Home
     // stars are assigned deterministically: player first, then each AI takes
     // the star maximising min-distance to already-assigned homes (tie ->

@@ -5,6 +5,7 @@
 #include <SDL.h>
 
 #include <cstdint>
+#include <functional>  // tSHIPYARD-5-SAVE: the save-screen writer callback
 #include <string>
 #include <vector>
 
@@ -167,13 +168,19 @@ constexpr int kLoadQuit = -2;
 // tTITLE-SAVE: saveMode paints the SAVE GAME SCREEN flavour of the SAME
 // window (windows.txt LOADSCREEN/LOADLIST carry STATE "3 2 4 15" — one screen
 // serving state 2 = save and state 4 = load; help ids savescr/loadscr at
-// payload 0x846da/0x846e2). In saveMode a slot pick is REFUSED with the reason
-// "no campaign writer (t382)" — the vendor's law (help savescr: "Clicking on an
-// entry will save the current game in that slot, and take you to the Galactic
-// Display") needs a state writer the rewrite does not have.
+// payload 0x846da/0x846e2). In saveMode WITHOUT a writer the pick is REFUSED
+// with the reason "no campaign writer (t382)" — the title screen has no live
+// campaign, so the refusal is the honest state there. WITH a writer
+// (tSHIPYARD-5-SAVE, D40 "commission-save-writer": the in-campaign Alt-S seam,
+// which HAS a live Campaign) a pick calls writer(slotIndex, &err): true =
+// written, the screen returns the slot index and the caller resumes the
+// campaign ("take you to the Galactic Display", help savescr); false = the
+// named refusal is printed and the screen stays open, never silent.
 int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                   const std::string& dataRoot,
-                  const std::vector<SaveSlot>& slots, bool saveMode = false);
+                  const std::vector<SaveSlot>& slots, bool saveMode = false,
+                  const std::function<bool(int, std::string*)>& saveWriter =
+                      nullptr);
 
 // t412: the race-intro screen (docs/re/raceintro.h + _wip_t412.md F3-F5 +
 // _wip_t415.md F1-F5). Reads history.txt (supply-your-own; a refusal

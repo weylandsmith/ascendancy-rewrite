@@ -1608,6 +1608,35 @@ and the readout's DRAW POSITION (the style block is copied at 0x4eb46 from DAT
 0x6978, which is RUNTIME state — all-zero in every banked save, so it needs
 live RAM and D41 is unanswered), the per-slot ICON art record, the ghost
 paint's sprite law, and the campaign writer.
+tSHIPYARD-5-SAVE NOTE 2026-12-19 (D40 ruling "commission-save-writer";
+docs/re/_wip_tSHIPYARD5SAVE.md F1..F5) — THE CAMPAIGN WRITER SHIPPED (port
+format, NOT vendor .gam: the vendor writer's byte law was never recovered and
+D40 commissioned a port writer, not a vendor-format reverse). rewrite/src/game/
+camsave.{h,cpp}: 'CSAV' v1 little-endian blob of the WHOLE Campaign inventory
+(galaxy, planets, ships, tech, economy, dip, events, RNG streams) + the
+ShipSim plain-value blob (designs_ excluded — rebuilt via setDesigns); the
+fleet bridge is a pure function of campaign state so its blob rebuilds the
+bridge, never replays it. MEASURED: pins tests/test_camsave_tshipyard5.cpp —
+P1 write->read->equal on a seeded campaign, P2 CONTINUED-RUN equality (save at
+turn N, advance both N+6, states identical: this is the pin that CAUGHT the
+contacted_ omission — visNext() draw counts diverged while every stored field
+matched), P3 truncated/corrupt blobs refuse with a named reason and never
+mutate the target, P4 empty-campaign round trip, P5 save-then-load leaves the
+live campaign untouched. Suite 1063/0 (the tPF-1d quit-cause census moved 5->6
+with the new save-screen-quit path, pin updated in the same commit). UI LEG
+WIRED: in-campaign Alt-S opens the vendor save screen (windows.txt LOADSCREEN
+STATE "3 2 4 15" serves save-state 2) with a writer callback bound to the live
+Campaign; a row pick WRITES the slot and resumes play (help savescr "save ...
+and take you to the Galactic Display"); a failed write prints the named reason
+and the screen stays open. The TITLE screen keeps the t382 refusal — no live
+campaign to serialise — so gate 4c-c's refusal witness still holds.
+CAMPAIGN-WRITER RESIDUES, row STAYS OPEN (strict-close): (a) the port format
+is NOT the vendor .gam byte layout — vendor serialisation law stays unrecovered
+(D40 routed around it by ruling, this is not a claim it was measured);
+(b) title-screen save of an EJECTED campaign (campaign alive in RAM after ESC,
+t285) is unwired; (c) the vendor ring 1..99 autosave cadence is unmeasured, the
+port writes only the slot you click; (d) load-side is writer-tested only —
+no live in-game Alt-L pick of a port save has been witnessed on screen yet.
 tSHIPYARD-4b NOTE 2026-12-10 (zero capture; recursive-descent walk + the t253
 screenshot witness; docs/re/_wip_tSHIPYARD4b.md F0..F4) — THE DESIGN SCREEN'S
 MODULE-CHOOSER CHROME (D44 item 9's last chrome sub-item) IS MEASURED AND

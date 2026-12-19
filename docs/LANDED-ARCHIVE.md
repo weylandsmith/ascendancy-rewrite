@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -212,6 +213,36 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED t631-PLANETNAME 2026-12-18 ("AFTER ADVANCED CHEMISTRY THE BUILD LIST
+SHOWS FERTILIZATION PLANT" IS NOT REPRODUCIBLE AND NO CODE PATH CAN PRODUCE
+IT; THE NAME-INDEX OFFSET HYPOTHESIS CLASS IS DEAD). The vendor LIVE item
+table (save-bank-20261213/41.sav, item0 base 0x2b5ec8, stride 0x28, name
++0x0a, REQUIRES +0x05) holds item 7 "Artificial Hydroponifer" req=10 and
+item 13 "Fertilization Plant" req=52; the port's loadPlanItems reproduces
+ALL 39 rows byte-for-byte. The vendor LIVE research table (same save,
+stride 0x4b) has row 10 = "Advanced Chemistry" and row 52 = "Ecosphere
+Phase Control" — so req 52 gates on Ecosphere Phase Control, NEVER on
+Advanced Chemistry, in vendor AND port (the user's "should be" IS the
+vendor law). Checker REQUIRES leg 0x3834d..0x383ad (PREDICATE, called from
+the list-fill loop 0x3b6f3..0x3b7c2 at 0x3b786; the fill loop skips item 5
+at 0x3b76a): req = byte[0x73e45+item*0x28]; 255 passes; else
+count-word[0x74744] > req AND the seen-bit at research record
+0x7478b+req*0x4b offset +0x18 tested against (1 left-shift race) — item
+index (stride 0x28) and req index (stride 0x4b) never share a variable, so
+no conflation seam exists. Port membership with row 10 granted
+(dbgSetSeenTech = the 0x46c4d+0x46c5d owned+seen pair) gains item 7 and NOT
+item 13 — pinned rewrite/tests/test_planame_t631.cpp x3, mutation-checked
+(renaming item 7 in the parse kills P1/P2, revert verified). BISECTION
+DEAD-END: zero diff in loadPlanItems or the projectOptionsFor name source
+between the played build 084b6dc4 (2026-12-13) and HEAD, so not a
+post-report regression either; the remaining explanations are a stale build
+or a misread of item 13 appearing legitimately later (Ecosphere Phase
+Control is auto-researchable). CLOSING WITNESS: a live recurrence with the
+ui.cpp "ui planlist opts" paint line (zero such logs exist in
+work/r1/playcap). Full derivation docs/re/_wip_t631PLANETNAME.md; ledger:
+no OQ row owned the note, honest negative, open=[OQ-016, OQ-019] unchanged.
 
 LANDED tFLEETMAP 2026-12-18 (THE FLEET SURFACE FLOW MAP IS WRITTEN, AND THE
 "[w+0x8cd] = THE SELECTED ROW" READING IS REFUTED: THE LIST RECORD'S +0x8cd IS

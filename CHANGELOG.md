@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-19
+- Saving a game works: while playing, Alt-S opens the save screen and
+  clicking a slot writes your campaign to it and drops you back on the map
+  (the old seam just printed a refusal). Saves are the port's own format, one
+  file per slot in the saves dir (--saves DIR, or <data>/saves when it
+  exists); a failed write tells you why and keeps the screen open. The title
+  screen's Save button still refuses — it has no live campaign to save.
 - A clone without the game data is clean to build and test again: the test
   suite now SKIPS the one colony-command test that used to abort the whole run
   when the vendor tables aren't present (it skipped its siblings but not
