@@ -108,6 +108,7 @@ fs::path tmpSlot(const char* name) {
 // bridge exists (advance() lazily creates it — campaign.cpp combat phase), so
 // the bridge blob leg is exercised, not just the plain fields.
 TEST(camsave_roundtrip_full_inventory_tshipyard5) {
+    REQUIRE_DATA();  // fixture loads extracted/ascend00 tables; aborts without vendor data (tPUSH7 F3 fix shape)
     ag::Campaign a = makeSavedCampaign(0xC0FFEEu);
     for (int i = 0; i < 12; i++) a.advance();
     fs::path p = tmpSlot("p1.sav");
@@ -126,6 +127,7 @@ TEST(camsave_roundtrip_full_inventory_tshipyard5) {
 // P2: RNG continuity — the restored campaign must play identically. This is
 // the pin that catches a dropped RNG stream (any of the six).
 TEST(camsave_roundtrip_advance_parity_tshipyard5) {
+    REQUIRE_DATA();  // fixture loads extracted/ascend00 tables; aborts without vendor data (tPUSH7 F3 fix shape)
     ag::Campaign a = makeSavedCampaign(0xBEEF01u);
     for (int i = 0; i < 8; i++) a.advance();
     fs::path p = tmpSlot("p2.sav");
@@ -148,6 +150,7 @@ TEST(camsave_roundtrip_advance_parity_tshipyard5) {
 // P3: the slot-list law — day is the FIRST u32 at offset 0 (ui/menulaw.h's
 // lister reads it there; docs/re/boot.md tTITLE-witness "Day N" rows).
 TEST(camsave_slot_day_at_offset_zero_tshipyard5) {
+    REQUIRE_DATA();  // fixture loads extracted/ascend00 tables; aborts without vendor data (tPUSH7 F3 fix shape)
     ag::Campaign a = makeSavedCampaign(0x5A17u);
     for (int i = 0; i < 3; i++) a.advance();
     fs::path p = tmpSlot("p3.sav");
@@ -164,6 +167,7 @@ TEST(camsave_slot_day_at_offset_zero_tshipyard5) {
 
 // P4: refusals with named reasons (never a crash, never a silent success).
 TEST(camsave_refusals_named_tshipyard5) {
+    REQUIRE_DATA();  // fixture loads extracted/ascend00 tables; aborts without vendor data (tPUSH7 F3 fix shape)
     // foreign magic: a vendor ZIP member header ("PK\x03\x04") is not 'CSAV'.
     {
         fs::path p = tmpSlot("p4_zip.sav");
@@ -213,6 +217,7 @@ TEST(camsave_refusals_named_tshipyard5) {
 // P5: the atomic-write law — success leaves no .tmp sibling (a reader that
 // globs the slot dir can never observe a half-written file).
 TEST(camsave_atomic_no_tmp_sibling_tshipyard5) {
+    REQUIRE_DATA();  // fixture loads extracted/ascend00 tables; aborts without vendor data (tPUSH7 F3 fix shape)
     ag::Campaign a = makeSavedCampaign(0x5A19u);
     fs::path p = tmpSlot("p5.sav");
     std::string err;
