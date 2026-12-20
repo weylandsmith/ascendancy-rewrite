@@ -236,25 +236,33 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tSHIPLIST-CAP3 (capture, debugger class, scratch copy): make the Ship
-row (item 23) PAINT via the research-poke route and bank its swapped-lib geo
-+ 0x8000 scale + label-call args (last unmeasured half of
-OQ-SHIPLISTALIGN; gate FUN_0003830c research req via pointer-law item table
-B+0x82BB0+0x73E40+23*28, race-bit word (u32*)(req*0x4b+0x7478b)>>0x18;
-VERIFY a debugger write verb exists (only BP/BPDEL/BPLIST/EV/MEMDUMPBIN/RUN
-proven) with read-back before building on it; harness
-scripts/tSHIPLISTCAP2_session.py proven end-to-end run
-dbg-tSHIPLISTCAP2a1-20261220-010100; scroll arrow (498,401) one row per
-click; item id = [EDI] byte0 at the 0x3a9b8 stop; no title BREAK; no
-scripted-mouse class). If item 23 stays unreachable, named negative.
-ORDER RATIONALE: tP9SYSDEPTH-1 landed 2026-12-20 (the vendor DOES depth-sort
-the system-field display list — frame pre-pass 0x1d7dc sorts list OBJ at
-0x1d81c / list B at 0x1d823, comparator 0x1a364 descending by float
-item+0x2f = the perspective divisor; ported + pinned 1071/0; W9's "no sort"
-negative WITHDRAWN — see docs/re/_wip_tP9SYSWITE1.md W11/W12), which CLOSES
-ledger row P9-SYSWITE outright. The playtest-9 queue therefore advances to
-its Q2. Q5 tP9-SHOPART rides the same item-23 art family as this capture —
-doing Q2 first unlocks it.
+NEXT tP9-SHOPART (code port, no capture needed — CAP3 just named the law):
+the project box shows Orbital-Missile-Base art when project=Ship
+(ui.cpp:4741 blits planitemLib.record(item); record 23 is NOT ship art).
+PORT THE MEASURED item-23 SWAP LAW: at the vendor's draw site the row/box
+swaps to hull lib WORD[2*owner+0x6fd60] record 0 at scale 0x8000 (0.5),
+geometry from that record's own L/T/R/B through the SAME anchor law as
+structures — dest = rect + xoff + round(scale*L) — CAP3 run
+dbg-tSHIPLISTCAP3a1-20261220-112517 stop scr15#0 verified the law end to end
+(lib 0x3be78c "1.10" count 4, geo L=-27 T=-17 R=32 B=9, predicted dest
+147.5/228.5 vs measured ink 147..177/228..241). The vendor draw-site branch
+for the project BOX is 0x3cbb1..0x3d120 (draw1; its item-23 branch
+0x3c88e..0x3c8a6 + scale cmp 0x3d08c/0x3d091 was RE'd in
+_wip_t631SHIPLISTALIGN F-series) — cite that range in the port commit; the
+LABEL column stays one-x for now (CAP3 pixels: same-frame label left edges
+202/202/190/186 — not constant; if the box port needs it, catch label args
+off the paint-stop stack, never a 3rd bp leg). EVIDENCE-ROLE: TRIGGER =
+project-box paint (PRESENTATION path only — no state mutation). Port + pin +
+CHANGELOG line.
+ORDER RATIONALE: tSHIPLIST-CAP3 LANDED 2026-12-20 (item-23 row painted live
+via a 14-byte predicate NOP on a scratch planet: swapped hull lib, rec 0,
+scale 0x8000, anchor law holds at 0.5, race-specific geometry — see LANDED
+block below; OQ-SHIPLISTALIGN's swapped-lib/0x8000 half is now MEASURED, the
+label-column half stays open). The ruling's Q5 tP9-SHOPART was explicitly
+queued "do AFTER Q2 if Q2 names the swapped-lib law" — Q2 named it, and Q5
+is a pure port (no capture session needed), so it is the cheapest live row
+in the queue. Q3 tP9-EVQREPLAY's vendor-fact question (ring survival across
+eject) needs a live session and stays next-next.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
@@ -267,11 +275,8 @@ Q4 tP9-POPUPCHROME: popup button wells single-px outlines + vertical text
    centring; site ui.cpp:1318-1330 noticeButtons wells; vendor EVENTWIN
    frame/bevel RE (layout pass jmp 0x34a04) + pixel witness from the t688
    screenshots.
-Q5 tP9-SHOPART: project box shows Orbital-Missile-Base art when project=Ship
-   (ui.cpp:4741 blits planitemLib.record(item), record 23 is not ship art);
-   read the item-23 branch of draw1 0x3cbb1..0x3d120; same item-23 art family
-   as tSHIPLIST-CAP3 but a different site — do AFTER Q2 if Q2 names the
-   swapped-lib law.
+Q5 (DONE 2026-12-20 tSHIPLIST-CAP3 — the swapped-lib law is NAMED; the port
+   itself moved UP to NEXT ACTION)
 Q6 tP9-SHIPBUILD-B1: fresh design defaults to Enormous (campaign.h:250/:323
    default 3); vendor fresh-design INITIAL class unmeasured — read the
    design-window open handler / 0x4da32 bind path. B2 (device shown in
@@ -379,6 +384,46 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSHIPLIST-CAP3 2026-12-20 (THE BUILD LIST'S SHIP ROW PAINTS LIVE: THE
+SWAPPED HULL LIB + HALF-SCALE LAW WITNESSED END TO END; OQ-SHIPLISTALIGN'S
+ART HALF MEASURED, LABEL HALF OPEN.)
+Runs dbg-tSHIPLISTCAP3a1-20261220-092258..-112517 (6 runs; harness
+scripts/tSHIPLISTCAP3_session.py; findings docs/re/_wip_t631SHIPLISTCAP3.md
+C1..C9). Route: the scratch campaign can never RESEARCH Ship (item 23's gate
+FUN_0003830c needs a BUILT Shipyard sub-predicate at P0+0x38422 — CAP2's
+ladder walked 21,22,24 with no 23), so the harness NOPed exactly those 14
+bytes (80fa17..89c5 -> 90x14, pre-bytes verified, SMV write read-back
+verified) and let the vendor's OWN paint path admit item 23.
+WITNESSED (run -112517 stop scr15#0, reads.json + frozen frame
+29_stop_scr15#0.png): item 23 paints with lib 0x3be78c — the SWAPPED race
+HULL lib (magic "1.10", count 4), NOT the structure lib 0x48a998 — record 0
+(the 0x3c8a6 law), scale ebp = esp+0x20 u16 = 0x8000 (the 0x3a954 half-scale
+exception fired live), geo slot 0x3be794 -> L=-27 T=-17 R=32 B=9. Anchor law
+holds at 0.5 scale: predicted dest 147.5/228.5 vs measured art ink x
+147..177 y 228..241. THE SWAPPED GEOMETRY IS RACE-SPECIFIC (scratch hull
+rec 0 w60 lands art RIGHT of the structure column; the user's t631
+screenshot hull lands LEFT) — the port must read WORD[2*owner+0x6fd60]
+rec-0 geo through the same anchor law, never hardcode an offset.
+LADDER WITH PATCH: 1,2,3,4,6,7,8,11,12,15,16,18,20,21,22,23 — 23 enters
+right after 22 exactly like the vendor screenshot order.
+HARNESS LAWS BANKED (C9): DATA-segment disasm addresses map to linear
+DATA_BASE = P0+0x82BB0 (0x242000), NOT P0+offset; arm at most 2 bp legs (3
+legs -> 2 fires/row -> resume_and_rearm recursion cap -> fire with no
+poller -> silent freeze); wrap arm_all so re-arm cannot rebuild the lossy
+token patterns (t305 FirePat undercount: same-EIP repaints render as
+2-char cell-diff tokens); drain_frozen() watchdog (BREAK + EV eip, bank if
+stopped AT a leg) catches any missed fire; runs must be launched as tracked
+background processes (a 420 s foreground tool timeout killed run 5
+mid-ladder).
+STILL OPEN (OQ-SHIPLISTALIGN label half): the 0x2fb38 label-call args
+(label column is NOT constant — CAP3 same-frame pixel left edges
+202/202/190/186) and the USER race's hull-lib record geometry.
 
 LANDED tP9SYSDEPTH-1 2026-12-20 (THE VENDOR DOES DEPTH-SORT THE SYSTEM-FIELD
 DISPLAY LIST — W9'S "NO SORT" NEGATIVE WITHDRAWN: THE SORT CALL SITS IN THE
@@ -793,63 +838,3 @@ loop variable shadowing an outer read cursor silently corrupts every later
 field (the u/u2 bug); friend hooks for a serializer must cover the anon-
 namespace helpers or the walk must run inside member functions. NEXT:
 tLAUNCH-0ARGS unblocked by this landing.
-
-LANDED tPUSH7 2026-12-19 (THE PUBLIC REPO IS LIVE AGAIN: PLAYTEST-8'S PUSH
-RAN — 16f5fdab..83771cab, 73 COMMITS, FAST-FORWARD, LEASE READ LIVE — AND THE
-tPUSH6 TOKEN BLOCKER IS DEAD AS MEASURED FACT; THE USER'S 2026-12-19 RULING
-BATCH IS FULLY APPLIED). docs/re/_wip_tPUSH7.md F1..F5.
-  F1 TOKEN: api.github.com/rate_limit with ~/.config/gh-pub-token returns 200
-core/5000 (tPUSH6 measured 401 Bad credentials; the file mtime Dec 13 13:33
-post-dates that measurement — the user replaced it). ls-remote answers; the
-ASKPASS helper's USERNAME answer must be the literal x-access-token (the
-token-as-username shape reproduces the dead-token 401 — tPUSH6 P4b pitfall,
-re-confirmed mechanically).
-  F2 PUSH MECHANICS: export via scripts/publish_public.sh (GITHUB_USER=
-weylandsmith) -> /tmp/pubpush-tpush7b tip 83771ca; ALL script gates pass
-(vendor-path objects 0; blob scan non-vacuous >1MB with positive control;
-identity ONE line Weyland Smith <weylandsmith@users.noreply.github.com>).
-merge-base --is-ancestor 16f5fda HEAD TRUE IN THE EXPORT (the tPUSH6 P1 law:
-measure push deltas in the export, never the working repo — no merge-base
-exists there). Push --force-with-lease=refs/heads/main:<live 16f5fda>;
-result "16f5fdab..83771cab HEAD -> main" exit 0; helper deleted after.
-  F3 POST-PUSH FRESH-CLONE VERIFICATION (the playtester's exact entry point):
-clone tip == 83771cabfce943d5834caff31394dc48a3f94006; vendor paths 0; ISP/
-identity scrub pattern hits OUTSIDE .git: ZERO; cmake configure + full build
-EXIT 0 with ZERO warnings; ./build/run_tests exit 0 "1058 tests, 532 skipped,
-0 failed" with NO vendor data present.
-  F4 TWO EXPORT-ONLY DEFECTS CAUGHT + FIXED BEFORE PUSHING (both classes
-tPUSH6 banked, both invisible to the working gate): (a) DATA-LESS ABORTER
-(8th occurrence of the class) — create_colony_popup_id_set_t631
-(test_create_colony_t631.cpp:401) reaches fixture()/itemIdFor() -> tables()
--> std::abort() on a data-less clone; its seven sibling TESTs all carry
-REQUIRE_DATA() as first statement, this one (added with the t631 colonize
-pins) did not; fixed with the first-statement guard, census re-run
-"ran 1058 tests individually; 0 non-skip non-pass". (b) FRESH-BUILD WARNING —
-planetPopupShipFleet (ui.cpp:262, writes :2977/:2981 from 98567218)
--Wunused-but-set-variable: both write sites store -1, NOTHING reads it; the
-gate's INCREMENTAL per-file build never recompiles ui.cpp, so only the
-export's from-scratch build sees it — THE EXPORT BUILD IS THE ONLY
-WARNING-CLEAN ORACLE, run it before every push, not just the suite. Dead
-variable removed, notes kept at both sites; working suite 1058/0 unchanged.
-Commit 1a131c48 (CHANGELOG line added per the 2026-12-08 duty: rewrite/src
-change shipped).
-  F5 RULING BATCH APPLIED (docs/DECISIONS.md "APPLIED — USER RULING
-2026-12-19"): D39 growth cadence KEEP — no code change, the user's note
-matches the vendor table EXACTLY (planitem.txt PROS column: Colony^Base 1
-line 73, Agriplot 2 line 60, Artificial^Hydroponifer 3 line 78 — prosperity
-structures ARE the growth driver; D39 closed as ruled, never re-asked);
-D3 keep-looping; D40 commission-save-writer = NEXT ACTION (tSHIPYARD-5);
-OQ-019+OQ-016 fund-capture STANDING with the new standing rule that future
-ruling pages describe those two rows in PLAIN LANGUAGE (drafted wording in
-the DECISIONS.md APPLIED block); playtest-8 = will-playtest + "queue a push"
-— this iteration. PLAYTESTER NOTE: the save writer and the zero-switch
-launch are NOT in this push (queued behind it), so the public build still
-runs --data DIR --ui and the save screen still refuses with its named reason.
-  HONEST NEGATIVES: no RE measurement was made this iteration (the push IS
-the assigned task); the ledger is UNCHANGED (OQ-016/OQ-019 stay open per the
-fund-capture ruling — no closure claimed); the ruling page at :8613 still
-serves the ANSWERED 2026-12-13 batch and needs new rows (playtest-8
-feedback, OQ-019/OQ-016 plainly worded, D47 confirm) before it can collect
-anything; a CONCURRENT SESSION (pid 307796, same repo) committed 9e4d363a
-mid-iteration — this iteration committed with explicit pathspecs only
-(1a131c48), no shared-index sweep.

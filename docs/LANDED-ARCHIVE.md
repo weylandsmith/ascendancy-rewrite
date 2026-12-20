@@ -22,6 +22,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -230,6 +231,67 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPUSH7 2026-12-19 (THE PUBLIC REPO IS LIVE AGAIN: PLAYTEST-8'S PUSH
+RAN — 16f5fdab..83771cab, 73 COMMITS, FAST-FORWARD, LEASE READ LIVE — AND THE
+tPUSH6 TOKEN BLOCKER IS DEAD AS MEASURED FACT; THE USER'S 2026-12-19 RULING
+BATCH IS FULLY APPLIED). docs/re/_wip_tPUSH7.md F1..F5.
+  F1 TOKEN: api.github.com/rate_limit with ~/.config/gh-pub-token returns 200
+core/5000 (tPUSH6 measured 401 Bad credentials; the file mtime Dec 13 13:33
+post-dates that measurement — the user replaced it). ls-remote answers; the
+ASKPASS helper's USERNAME answer must be the literal x-access-token (the
+token-as-username shape reproduces the dead-token 401 — tPUSH6 P4b pitfall,
+re-confirmed mechanically).
+  F2 PUSH MECHANICS: export via scripts/publish_public.sh (GITHUB_USER=
+weylandsmith) -> /tmp/pubpush-tpush7b tip 83771ca; ALL script gates pass
+(vendor-path objects 0; blob scan non-vacuous >1MB with positive control;
+identity ONE line Weyland Smith <weylandsmith@users.noreply.github.com>).
+merge-base --is-ancestor 16f5fda HEAD TRUE IN THE EXPORT (the tPUSH6 P1 law:
+measure push deltas in the export, never the working repo — no merge-base
+exists there). Push --force-with-lease=refs/heads/main:<live 16f5fda>;
+result "16f5fdab..83771cab HEAD -> main" exit 0; helper deleted after.
+  F3 POST-PUSH FRESH-CLONE VERIFICATION (the playtester's exact entry point):
+clone tip == 83771cabfce943d5834caff31394dc48a3f94006; vendor paths 0; ISP/
+identity scrub pattern hits OUTSIDE .git: ZERO; cmake configure + full build
+EXIT 0 with ZERO warnings; ./build/run_tests exit 0 "1058 tests, 532 skipped,
+0 failed" with NO vendor data present.
+  F4 TWO EXPORT-ONLY DEFECTS CAUGHT + FIXED BEFORE PUSHING (both classes
+tPUSH6 banked, both invisible to the working gate): (a) DATA-LESS ABORTER
+(8th occurrence of the class) — create_colony_popup_id_set_t631
+(test_create_colony_t631.cpp:401) reaches fixture()/itemIdFor() -> tables()
+-> std::abort() on a data-less clone; its seven sibling TESTs all carry
+REQUIRE_DATA() as first statement, this one (added with the t631 colonize
+pins) did not; fixed with the first-statement guard, census re-run
+"ran 1058 tests individually; 0 non-skip non-pass". (b) FRESH-BUILD WARNING —
+planetPopupShipFleet (ui.cpp:262, writes :2977/:2981 from 98567218)
+-Wunused-but-set-variable: both write sites store -1, NOTHING reads it; the
+gate's INCREMENTAL per-file build never recompiles ui.cpp, so only the
+export's from-scratch build sees it — THE EXPORT BUILD IS THE ONLY
+WARNING-CLEAN ORACLE, run it before every push, not just the suite. Dead
+variable removed, notes kept at both sites; working suite 1058/0 unchanged.
+Commit 1a131c48 (CHANGELOG line added per the 2026-12-08 duty: rewrite/src
+change shipped).
+  F5 RULING BATCH APPLIED (docs/DECISIONS.md "APPLIED — USER RULING
+2026-12-19"): D39 growth cadence KEEP — no code change, the user's note
+matches the vendor table EXACTLY (planitem.txt PROS column: Colony^Base 1
+line 73, Agriplot 2 line 60, Artificial^Hydroponifer 3 line 78 — prosperity
+structures ARE the growth driver; D39 closed as ruled, never re-asked);
+D3 keep-looping; D40 commission-save-writer = NEXT ACTION (tSHIPYARD-5);
+OQ-019+OQ-016 fund-capture STANDING with the new standing rule that future
+ruling pages describe those two rows in PLAIN LANGUAGE (drafted wording in
+the DECISIONS.md APPLIED block); playtest-8 = will-playtest + "queue a push"
+— this iteration. PLAYTESTER NOTE: the save writer and the zero-switch
+launch are NOT in this push (queued behind it), so the public build still
+runs --data DIR --ui and the save screen still refuses with its named reason.
+  HONEST NEGATIVES: no RE measurement was made this iteration (the push IS
+the assigned task); the ledger is UNCHANGED (OQ-016/OQ-019 stay open per the
+fund-capture ruling — no closure claimed); the ruling page at :8613 still
+serves the ANSWERED 2026-12-13 batch and needs new rows (playtest-8
+feedback, OQ-019/OQ-016 plainly worded, D47 confirm) before it can collect
+anything; a CONCURRENT SESSION (pid 307796, same repo) committed 9e4d363a
+mid-iteration — this iteration committed with explicit pathspecs only
+(1a131c48), no shared-index sweep.
 
 LANDED tALTGATE-1 2026-12-18 (THE GLOBAL HOTKEY DISPATCHER IS AN ALT-CHORD
 TABLE, NOT A PLAIN-LETTER ONE — THIRTEEN ARMS NAMED, THREE OF THEM THE VENDOR's

@@ -4660,7 +4660,7 @@ ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — that is
 WRONG, they ARE vendor law (same state ids as the title buttons); and
 flowmap-keyboard.md F0's "every key goes to the dispatcher" was FALSE.
 
-## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (geo.L/pitch/rect.x0 MEASURED tSHIPLIST-CAP1; CAP2 2026-12-20 MEASURED the full item ladder 1..34 live + non-black open-list frames (W2' CLOSED); the Ship row item 23 is UNREACHABLE on the scratch campaign — research-gated out of the fill list — so the swapped-lib/0x8000-scale witness and the label-column arithmetic stay UNMEASURED, NOT closed)
+## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (geo.L/pitch/rect.x0 MEASURED tSHIPLIST-CAP1; CAP2 2026-12-20 MEASURED the full item ladder 1..34 live + non-black open-list frames (W2' CLOSED); CAP3 2026-12-20 WITNESSED the Ship row item 23 live — swapped hull lib 0x3be78c rec 0, scale 0x8000, geo L=-27 w60, anchor law holds at 0.5 scale — MEASURED; the label-column arithmetic and the USER race's hull record stay UNMEASURED, NOT closed)
 
 tSHIPLIST-CAP1 2026-12-19 — LIVE WITNESS, no code shipped; docs/re/
 _wip_t631SHIPLISTCAP1.md C1..C9. One debugger session
@@ -4728,6 +4728,41 @@ _wip_t631SHIPLISTCAP2.md C0..C8 (runs dbg-tSHIPLISTCAP2a1-20261220-004228,
 STILL OPEN after CAP2: the item-23 live witness (needs Ship-researched state:
 cheat/research the scratch save or drive research in-game), and the label-
 column arithmetic in 0x2fb38 (0x50 width + alignment leg 0x2fc53/0x2fc71).
+[the first of these CLOSED by CAP3 below; the label-column half stays open]
+
+tSHIPLIST-CAP3 2026-12-20 — ITEM 23 WITNESSED LIVE, no code shipped; docs/re/
+_wip_t631SHIPLISTCAP3.md C1..C9 (runs dbg-tSHIPLISTCAP3a1-20261220-092258
+..-112517; harness scripts/tSHIPLISTCAP3_session.py). Route: NOP the item-23
+built-Shipyard sub-predicate (P0+0x38422, 14 bytes 80fa17..89c5 -> 90x14,
+pre-bytes verified, read-back verified via the SMV write verb) so the vendor's
+OWN paint path admits item 23 on a no-Shipyard scratch planet; the vendor's
+0x3a954..0x3a95e exception then fires on its own.
+ (a) ITEM-23 PAINT STOP (run -112517, stop scr15#0, reads.json): eip
+     0x1f9e08 (=P0+0x3a9b8), lib 0x3be78c = SWAPPED HULL LIB (head magic
+     "1.10", count 4; NOT the structure lib 0x48a998), rec index 0
+     (0x3c8a6 law), ebp = esp+0x20 u16 = 0x8000 (the 0x3a954 half-scale
+     exception fired live), geo slot 0x3be794 -> geo 0x3be7b4:
+     L=-27 T=-17 R=32 B=9 (w60 h27 @16.16 -> 30x13.5 px at 0.5).
+ (b) ANCHOR LAW HOLDS FOR THE SWAPPED ROW: dest_x = rect.x0(121)+xoff(40)
+     +round(0x8000/0x10000 * -27) = 147.5 -> frozen-frame art ink x 147..177
+     (w31); dest_y top = 196+41+round(-8.5) = 228.5 -> ink y 228..241 (h14).
+     No item-23 special case beyond lib/rec/scale.
+ (c) THE SWAPPED LIB IS RACE-SPECIFIC GEOMETRY: scratch-race hull rec 0 is
+     L=-27 w60 (art lands panel-rel 27..57, RIGHT of the structure column
+     6..64), while the t631 USER screenshot ship art sits panel-rel
+     -0.8..25.8. The port must read WORD[2*owner+0x6fd60] hull-lib rec-0 geo
+     at scale 0.5 through the same anchor law — NOT hardcode an offset; the
+     user's left-shift is their race hull record's own L/w.
+ (d) LABEL COLUMN pixels (indicative): same-frame label ink left edges
+     Shipyard 202, Ship 202, OrgDocks 190, OrgCloaker 186 — not a single
+     constant even in one frame; consistent with F1's vendor 96.9/94.5/95.3
+     vs 56.2. Label-call ARGS at 0x3a9fb still unwitnessed (label leg
+     unarmed; 3 bp legs hit the debugger recursion cap and froze the guest —
+     catch label args off the stack at the paint stop instead).
+ (e) HARNESS LAWS banked in _wip C9: DATA_BASE = P0+0x82BB0 (=0x242000 live)
+     for DATA-segment reads; arm max 2 bp legs; arm_all-wrap so
+     resume_and_rearm cannot rebuild lossy token patterns (t305 undercount:
+     same-EIP repaints render as 2-char cell-diffs); drain_frozen watchdog.
 
 USER DEFECT: in the original, the PLANLIST Ship row's art sits at the row's
 LEFT art column with the label to the right of the art, like every other row;
