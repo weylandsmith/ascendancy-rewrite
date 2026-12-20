@@ -87,6 +87,47 @@ def relation(mem, M):
     )
 
 
+def dedup_keys(jlp, tail_bytes=None):
+    """(slot, mtime_ns) keys already in the timeline, from a BOUNDED tail.
+
+    tRIGREVIVE-2 (2026-12-19) MEASURED FIX. The old code was
+    `for line in open(jlp)` over the WHOLE file: with the production timeline
+    at 11.77 GB / 242,668 rows the startup pass burned 159 s of 99.8 % CPU
+    before the watcher read its first ring slot. The ring is
+    `autosave=10 41-60`, so a slot's contents live only 200 s — as the
+    timeline grows past ~1 week of capture the dedup pass exceeds the ring
+    window and the earliest slots roll over UNREAD, silently (the watcher only
+    ever reads what is still on disk). Margin measured at revival: 41 s.
+
+    The dedup only needs the keys of the 20 live ring slots, which are always
+    in the last few dozen rows, so the scan is bounded to a tail window
+    (PLAYCAP_DEDUP_TAIL_BYTES, default 32 MB). A first partial line is dropped.
+    FAILURE MODE AFTER THE FIX: an mtime older than the window can re-emit a
+    DUPLICATE row for a slot nobody has overwritten. Duplicates are the
+    survivable direction — t214's TIMELINE-MINING LAW already requires
+    per-segment trust for event COUNTS (writer multiplicity makes raw counts
+    garbage anyway), whereas silent slot loss is unrecoverable.
+    """
+    if tail_bytes is None:
+        tail_bytes = int(os.environ.get("PLAYCAP_DEDUP_TAIL_BYTES", 32 << 20))
+    keys = set()
+    try:
+        size = os.path.getsize(jlp)
+    except OSError:
+        return keys
+    with open(jlp, "rb") as f:
+        if size > tail_bytes:
+            f.seek(size - tail_bytes)
+            f.readline()                     # drop the partial first line
+        for raw in f:
+            try:
+                j0 = json.loads(raw)
+                keys.add((j0["file"], j0["file_mtime_ns"]))
+            except Exception:
+                pass
+    return keys
+
+
 def process(sp, mem, B):
     M = B + S.OFF
     d = S.read_slot(sp, mem, B)
@@ -147,14 +188,10 @@ def main():
     pay = S.load_payload(root)
     anch = S.anchors_cached(root, pay)
     jlp = os.path.join(out, "live-timeline.jsonl")
-    seen = set()
-    if os.path.isfile(jlp):        # t85: re-ingest NEVER duplicates lines
-        for line in open(jlp):     # (restarts across sittings must be free)
-            try:
-                j0 = json.loads(line)
-                seen.add((j0["file"], j0["file_mtime_ns"]))
-            except Exception:
-                pass
+    # t85: re-ingest NEVER duplicates lines (restarts across sittings must be
+    # free). tRIGREVIVE-2: bounded tail scan, NOT a full-file read — see
+    # dedup_keys() for the measured 159 s / ring-window hazard this removes.
+    seen = dedup_keys(jlp)
     jl = open(jlp, "a")
     lg = open(os.path.join(out, "watch.log"), "a")
 
