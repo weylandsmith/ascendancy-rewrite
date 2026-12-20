@@ -89,26 +89,43 @@ msg 0x1c01 to slot 61 exists (ships.md S58). RESIDUE STATUS: cited-dead class
 (EIGHT named legs, DECISIONS.md D3 OQ-016 entry). MOVEMENT NOW = USER RULING
 (accept-cited-dead on OQ-016 — the D3/OQ-016 ask in DECISIONS.md), not capture.
 
-### Production capture rig is DOWN — TL expiry, revival is user-sanctioned work
-### (tADJ-BRANCH-2 2026-11-30; default named = STAY DOWN)
-`scripts/r1_game_health.py` -> `UNHEALTHY | G:DEATH(pid 1623906 gone, zero
-harness dosbox-x in /proc); F:FEED-STALE(newest slot 51.sav 370997s old > 60s)`;
-watcher 1623921 alive, Xvfb :9 and x11vnc (pid 1623889) BOTH gone.
-CAUSE, not a crash: launch `dosbox.pid` mtime 2026-11-24 00:29:59, last feed
-write 2026-11-26 00:30:25 = 172,826 s of life vs TL default 172,800 s
-(r1_playcap_vnc.sh:47). The runbook's own rule applies verbatim: "A dead session
-with ~2880 saves per 8 h of life died of TL expiry; do NOT open a crash
-investigation for it." dosbox.log ends `LOG: Active save slot: 1 [Empty]` with
-NO farewell line (t277 signature).
-CONSEQUENCE FOR THE LOOP: STATE.md trigger (1) "new playcap sitting" is
-UNMEETABLE — there is no game on :9 and no feed banking one. Recorded campaign
-(turn 1086, ring work/r1/playcap/save) is banked and resumable.
-BEST DEFAULT to proceed under: STAY DOWN. Do not relaunch unattended — revival
-puts a 48 h dosbox-x on the user's machine and the campaign is his. Ask =
-DECISIONS.md D41 (also row 8 of the ruling page). If D41 comes back
-`revive-rig`, run the runbook sequence IN ORDER: bank ring -> confirm no human
-VNC client -> TERM the recorded pid -> `r1_playcap_vnc.sh start` -> health check
-must show the NEW expiry before any unattended leg.
+### Production capture rig is UP — revived 2026-12-19 under the standing D42
+### order (replaces the tADJ-BRANCH-2 "STAY DOWN" default; evidence
+### docs/re/_wip_tRIGREVIVE2.md)
+STATUS 2026-12-19 19:22: HEALTHY — game pid 832745, TL expiry
+**2026-12-21 19:22:21**, watcher 832760, ring banking at the 10 s cadence,
+exactly ONE dosbox-x in /proc (cmdline carries `work/r1/vnc/session.conf`),
+Xvfb :9 + x11vnc :5910 adopted (they survive dosbox deaths by the t85 design).
+The game sits at its TITLE MENU and is NOT driven by the loop; the recorded
+campaign (turn 1086, 26 systems, 30 ships) resumes via "Return to Current
+Game" (318,333). Ring banked before revival:
+`work/r1/playcap/save-bank-20261219/` (20 slots, `cp -a` so mtimes survive —
+the dedup key is (slot, mtime_ns)).
+STANDING ORDER (DECISIONS.md D42, 2026-12-04, verbatim: "if the loop is unable
+to stand the vendor rig up itself, let's get that going so the loop can keep
+working"): the loop MAY restart this rig per the runbook WITHOUT a fresh ask —
+bank ring -> confirm no human VNC client (`ss -tn state established` over
+:59[0-9][0-9] shows nothing) -> TERM the recorded pid (basename census, never
+`pkill -f`) -> `r1_playcap_vnc.sh start` -> `r1_game_health.py` MUST print
+HEALTHY with a NEW expiry before any unattended leg. Capture SITTINGS remain
+user-invited events; an idle game at the title is harmless. TL expiry is the
+recurring cause of death (172,800 s = 48 h, r1_playcap_vnc.sh:47): re-run this
+runbook whenever health says `G:DEATH(... zero harness dosbox-x in /proc)` and
+the feed age is a multiple of ~48 h — do NOT open a crash investigation.
+NEW PITFALL FOUND AT REVIVAL (fixed 2026-12-19, tRIGREVIVE-2): the watcher's
+startup dedup read the WHOLE `live-timeline.jsonl` (11.2 GB / 242 k rows =
+159 s at 99.8 % CPU) before reading its first ring slot, against a 200 s ring
+window — 41 s of margin, and it crosses zero after ~1 week of capture
+(~400 MB/day), losing the earliest slots SILENTLY. Now bounded to a 32 MB tail
+window (`PLAYCAP_DEDUP_TAIL_BYTES`): 0.46 s, ring coverage proven, failure
+direction flipped from unrecoverable slot-loss to a survivable duplicate row.
+SECOND PITFALL (same iteration): `r1_playcap_vnc.sh start` only (re)launches the
+watcher inside its `if ! alive dosbox` branch, so a watcher that dies under a
+LIVE game leaves health reporting `W:NOWATCHER` with a healthy game — use
+`scripts/r1_playcap_watch_relaunch.sh`. And the `pkill -f` trap above recurses:
+a kill loop that substring-matches `/proc/<pid>/cmdline` for
+`r1_playcap_watch.py` matches the MATCHER'S OWN cmdline and SIGTERMS the
+executing shell. Match `basename(argv[0])` and exclude `os.getpid()`.
 
 ### OQ-CARGO AI landing-site chooser (BLOCKED-static, default in force)
 Chain CLOSED except the picker (income-law.md S13.5): cargo placement = EVENT 4

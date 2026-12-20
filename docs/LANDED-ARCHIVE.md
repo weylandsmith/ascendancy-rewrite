@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -218,6 +219,40 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tMSG3CENSUS 2026-12-18 (THE VENDOR'S ENTIRE KEYBOARD SURFACE BEYOND
+THE KEY DISPATCHER IS MAPPED: 31 HANDLER TABLES, 26 DROP MSG 3, 5 CONSUME IT,
+AND THE BROADCAST REGISTER LAW IS CORRECTED — EBX=CHAR, ECX=SCANCODE).
+Flow map docs/re/flowmap-keyboard.md F0..F3; ledger block appended; the raw per-table
+census regenerates via the walk script; tracers scripts/tMSG3CENSUS_{sweep,dispatch,tables,trace,
+deep,deep2,walk}.py. REGISTER LAW (verified byte-for-byte at the INT 16h reader
+0x2a6e3..0x2a730: char->[0x484c6] 0x2a70e, scancode->[0x484c4] 0x2a72a; pump
+0x54968/0x5496f loads cx=sc bx=char; fn_0x56b5c 0x56b69/0x56b6c parks
+ebx->[esp] ecx->[esp+4]) — the R9 assignment line's "ebx=scancode ecx=char"
+was TRANSPOSED; the text field's charset test on BL (0x33964..0x3398a) is the
+dispositive proof. CONSUMERS: K1 text field 0x887f0/0x33940 (the typing
+surface: accept 0-9A-Za-z space-hyphen, length-cap [w+0xaf], append 0x2f784,
+ink [w+0xb3]) — the port has no text-entry screen yet, K1 is its spec;
+K2 0x889cc/0x3aa08 (UNNAMED window; sc-ESC posts msg 2 to child [w+0x35]->
+[w+0x41]; 8 other scancode arms ALL gated on debug flag [0x10ba0]);
+K3 RESEARCH WINDOW 0x88a60/0x47614 (UNGATED sc arms Kp7/Kp9 -> [w+0xe3]=
+-100.0f, Kp4-6/Kp+/Kp-/KpPgDn -> +994684.0f, sc-M toggles [0x764ae], sc-Z/X
+scale [0x9f108] x2/x0.5; debug arms 0x20..0x2e walk the known-tech mask
+0x7478e+0x4b*i; default = hover re-hit 0x47478 — THIS CLOSES OQ-RSHOVER
+RESIDUE R1, the 12 msg-3 sites whose ECX role was un-banked); K4 COSMOSWnd
+0x885fc/0x26b34 (sc-Z/X scale the same [0x9f108]; rest debug/silent);
+K5 BATMODE 0x88498/0x1aef8 (msg 3 falls into the MOUSE hit-test with
+char-as-x — vendor quirk, NOT ported). NON-CONSUMERS include FLEETWND and
+STATSHIPLST — tFLEETLIST-R9's mouse-only close confirmed from the consumer
+side; 0x88838/0x320f8 re-layouts its list on any key but reads no key
+register. PORT DECISION: no change (flowmap F3: K1 has no screen yet; K3/K4
+float effects unnamed -> D46 blocks the port; K5 quirk). NEXT: tRESWINKEY-1
+names [w+0xe3]/[0x9f108]. METHOD LAWS: [w+0xa7] installs come obj1-RELATIVE
+(0x1ac21) AND payload-ABSOLUTE (0x1abe6) — normalise via the 0x82bb0 pointer
+law before dedupe (34 installs -> 31 tables); linear sweeps misalign at
+entries swallowed by longer preceding insns (0x51cc4, 0x320f8) — decode from
+each handler's own entry.
 
 LANDED tFLEETLIST-R9 2026-12-18 (THE FLEET LIST HAS NO KEYBOARD SCROLL IN
 THE VENDOR — R10 CLOSED MOUSE-ONLY — AND THE ROW BAND TOP IS 47, NOT 52).

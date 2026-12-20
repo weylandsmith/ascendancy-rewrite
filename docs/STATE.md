@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-19T19:20
+updated: 2026-12-19T20:15
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,33 +236,48 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tRIG-REVIVE-2 (revive the capture rig per the STANDING D42 order; do NOT
-start a capture sitting this iteration). ORDERING: every remaining non-user
-queue row (t631-SHIPLISTALIGN geo.L, tFLEETROWCLICK msg-4/5/0xc + ds:0x9f100,
-BG2-B/C, per-planet field position) unlocks on ONE live sitting, and the rig
-is DOWN: r1_game_health.py 2026-12-19 19:05 reads "UNHEALTHY | G:DEATH(pid
-3906220 gone, zero harness dosbox-x in /proc); F:FEED-STALE(newest slot 51.sav
-382136s old > 60s)" — the documented 48h TL-expiry death again (~2026-12-15).
-D42 (DECISIONS.md 2026-12-04) makes revival a STANDING user order executable
-WITHOUT a fresh ask; the BLOCKED.md STAY-DOWN default text is superseded.
-STEPS (BLOCKED.md runbook order, docs/BLOCKED.md:92-110):
-  (1) bank the ring: copy work/r1/playcap/save/*.sav to
-      work/r1/playcap/save-bank-20261219/ (slots stale but bankable);
-  (2) confirm NO human VNC client on any 590x port (the D42 check — if a human
-      client IS connected, STOP, record it in docs/BLOCKED.md, pick a queue
-      row instead: the campaign is his);
-  (3) TERM the recorded pid 3906220 only if alive (health says gone);
-      pkill -x dosbox-x ONLY;
-  (4) scripts/r1_playcap_vnc.sh start, then scripts/r1_game_health.py MUST
-      print HEALTHY with a NEW expiry before any further step; the recorded
-      campaign (turn 1086, ring save) resumes via "Return to Current Game";
-  (5) STOP there — no capture sitting, no dosbox driving this iteration.
-      Bank evidence in docs/re/_wip_tRIGREVIVE2.md and update the BLOCKED.md
-      rig section (it still says STAY DOWN — rewrite it to the D42 standing
-      order + current status).
-DONE = health check prints HEALTHY with a new expiry (or the human-VNC stop is
-recorded) + BLOCKED.md updated + LANDED block. If the rig cannot come up,
-write the blocker into BLOCKED.md — the iteration still lands green.
+NEXT tSHIPLIST-CAP1 (ONE live capture of the planet build list, debugger class,
+on a SCRATCH copy with its OWN ring dir). ORDERING: this iteration the rig came
+UP (LANDED tRIGREVIVE-2: HEALTHY, TL expiry 2026-12-21 19:22:21), so the
+CAPTURE-READY queue rows below are no longer blocked on infrastructure. Of them,
+this is the only row where ONE witness settles THREE residues at once AND it sits
+in the t631 user-reported-defect batch, which outranks offline census work
+(standing queue rule). It is also the one row with a named runtime unknown that
+no save scan can ever yield: geo.L, the LOADED shape-lib geometry entry, reads 0
+in every banked save (docs/re/_wip_t631SHIPLISTALIGN.md F15..F19), while
+tSYSVIEWBANK-1 closed the save-scan route for the other two rows outright.
+TARGET (one session, three witnesses — docs/re/_wip_t631SHIPLISTALIGN.md):
+  W1 geo.L for the drawn shapes: read loadedLib + 8 + 8*shapeIndex while the
+     build list is on screen, and compare against the FILE-declared bbox quad
+     (planitem.shp L=-35 rec22 Shipyard, -35 rec26, -34 rec28). The destination
+     law is already VERIFIED (dest = rect.x0 + 40 + geo.L, rect.x0 = 121
+     independently confirmed); geo.L is its ONLY free parameter, and the
+     per-shape residuals (row0 6.5 px, row2 8.8 px, row3 4.7 px) are what prove
+     geo.L != the file bbox.
+  W2 R2 pitch: 75 vs the measured 71.9-px band.
+  W3 the un-witnessed msg-51 painter install (F12).
+METHOD: scripts/r1_dbg_session.py (t327 tool v2) against
+work/r1/bin/dosbox-x-dbg on a scratch copy under work/r1/ with its OWN ring dir
+(two-writer law t266 — NEVER share work/r1/playcap/save, NEVER mount game/).
+MEMDUMPBIN at a BREAKPOINT per the t286 law 3 (MEMDUMPBIN at title-arm returns
+hdr OK but NO file). Obey t304 core-conf + t305 normal-core render + t303
+census-safety laws; the BREAK lottery is intermittently fatal (t282: 1 of 2
+aborted), so budget retries and expect rc=1.
+DO NOT (binding): the scripted-MOUSE session class is budget-spent
+(REFUTED-ROUTES t293 x3 + t297 + t298 x3 — the next witness on the selection/
+order legs is the debugger class, not launch #4); watchpoint-on-0x600058 is DEAD
+(REFUTED-ROUTES R-tGATEOWNER); no further STATIC reading of this frame (F19: it
+has already produced one wrong arg map from a helper bug).
+DONE = geo.L named for at least the Shipyard/Ship shapes WITH the address it was
+read from, OR a named negative (the loaded-lib pointer reads 0 even live => the
+shape geometry is not reachable this way and the row's route changes; that is a
+real result and closes the static route cited). Port change ONLY if a
+TRIGGER -> PREDICATE chain supports it (EVIDENCE-ROLE LAW D46) — geo.L is a
+RESOLVER input, so it licenses correcting the port's x-offset and nothing more.
+RIG NOTE: production :9 is at its TITLE MENU and is NOT driven by the loop; the
+recorded campaign (turn 1086, 26 systems) resumes via "Return to Current Game"
+(318,333). If health says G:DEATH with a ~48 h feed age it is TL expiry — re-run
+the BLOCKED.md rig runbook, do NOT open a crash investigation.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -275,7 +290,8 @@ write the blocker into BLOCKED.md — the iteration still lands green.
     confirmation. Answers arrive as USER: blocks in docs/DECISIONS.md —
     process them the iteration they land (scripts/tP9_ruling_page.py
     regenerates the sheet).
-(BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-B/C
+(CAPTURE-READY since tRIGREVIVE-2 2026-12-19; NOT the next task — save scans
+    stay closed, it needs a live option-toggle capture) BG2-B/C
     residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
     2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
     _wip_tSYSVIEWBANK1.md F9, docs/REFUTED-ROUTES.md 2026-12-11): the projected
@@ -285,14 +301,15 @@ write the blocker into BLOCKED.md — the iteration still lands green.
     witnessed (BG2-C, needs a live capture with the option toggled). BG2-A and
     its seed-source residue are CLOSED (tNEBRNG-1/tNEBRNG-2, LANDED 2026-12-11
     — the seed is cosmos.txt's SEED field with a clock fallback, not saved).
-(BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) PER-PLANET
+(CAPTURE-READY since tRIGREVIVE-2 2026-12-19; needs a live capture, not save
+    scans) PER-PLANET
     FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the galactic
     origin (r1-savestate law), the system-view planet placement is unresolved
     (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker: the
     projected item state is in no save, so this needs a LIVE capture of the
 
-(BLOCKED-ON-CAPTURE, do not spend an iteration on save scans)
-    t631-SHIPLISTALIGN (Ship-row art/label x): law nearly closed — dest =
+(CAPTURE-READY since tRIGREVIVE-2 2026-12-19 — THIS IS THE NEXT ACTION
+    tSHIPLIST-CAP1) t631-SHIPLISTALIGN (Ship-row art/label x): law nearly closed — dest =
     rect.x0 + 40 + geo.L, but geo.L (the LOADED shape-lib geometry entry) is
     runtime state: the loaded-lib pointer table reads 0 for every library in
     all banked saves. ONE live capture with the planet build list OPEN settles
@@ -374,215 +391,65 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+LANDED tRIGREVIVE-2 2026-12-19 (THE PRODUCTION CAPTURE RIG IS BACK UP UNDER
+THE STANDING D42 ORDER, AND THE WATCHER'S FULL-TIMELINE STARTUP SCAN — A SILENT
+EVIDENCE-LOSS HAZARD — IS FIXED). Executed the BLOCKED.md runbook in order, no
+capture sitting, no dosbox driving:
+  RIG STATE AT START: r1_game_health.py 19:21:27 `UNHEALTHY | G:DEATH(pid
+  3906220 gone, zero harness dosbox-x in /proc); F:FEED-STALE(newest slot
+  51.sav 383123 s old > 60 s)` — 4.43 d of feed silence, the recurring
+  TL=172800 expiry, not a crash. Xvfb :9 (pid 2836748) and x11vnc :5910
+  (pid 2836758) had SURVIVED (daemon-like by the t85 design), so revival needed
+  neither. D42's human-VNC gate measured PASS: `ss -tn state established` over
+  :59[0-9][0-9] shows NOTHING (listeners only) — nobody held the campaign.
+  Nothing to TERM (basename(argv[0]) census over /proc, never `pkill -f`).
+  RUNBOOK: ring banked to work/r1/playcap/save-bank-20261219/ (20 slots, cp -a
+  so mtimes survive — the dedup key is (slot, mtime_ns));
+  `r1_playcap_vnc.sh start` -> `BRINGUP OK (ring row landed within 30 s:
+  41.sav)`; health 19:22:57 **HEALTHY | game pid 832745; TL expiry
+  2026-12-21 19:22:21; watcher 832760; ring 43.sav age 5 s**; exactly ONE
+  dosbox-x in /proc with cmdline carrying work/r1/vnc/session.conf (two-writer
+  law t266). Screen verified by screenshot
+  (work/r1/evidence/tRIGREVIVE2-screen.png): the TITLE MENU with
+  "Return to Current Game" — the recorded campaign (turn 1086, 26 systems
+  mine_any / 25 full, 30 ships, 4 relations) is intact and resumable, and the
+  loop did NOT click it.
+  NEW HAZARD FOUND WHILE VERIFYING (measured, fixed): the watcher's startup
+  dedup read the WHOLE live-timeline.jsonl before reading its first ring slot —
+  11,223 MB / 242,762 rows = **157.6 s at 99.8 % CPU** (`watch: start` printed
+  179 s after launch; the timeline grew 0 bytes during it) against a **200 s**
+  ring window (autosave=10 41-60). Margin at revival: 41 s, shrinking with the
+  ~400 MB a capture-day adds, so after roughly a WEEK of continuous capture the
+  pass exceeds the window and the earliest slots roll over UNREAD — silent
+  evidence loss, the exact failure this rig exists to prevent. FIX in
+  scripts/r1_playcap_watch.py `dedup_keys()`: bound the scan to a tail window
+  (PLAYCAP_DEDUP_TAIL_BYTES, default 32 MB, first partial line dropped).
+  MEASURED after the fix: 1415 keys in **0.46 s** (343x faster), bounded keys a
+  strict SUBSET of the full scan (0 invented), ring coverage proven — the one
+  apparent miss (59.sav) is an artifact of the live ring rolling over between
+  the two reads (its mtime is 160 s OLDER than the window head and the key IS
+  in the window); a 4 MB window also covers the ring, so 32 MB is ~8x margin.
+  Failure direction flipped from unrecoverable slot-loss to a survivable
+  DUPLICATE row (t214's TIMELINE-MINING LAW already forbids raw cross-segment
+  counts). End-to-end on a scratch ring of 3 real slots: pass 1 emits 3 rows,
+  pass 2 prints "3 prior observations deduped" and emits NOTHING.
+  PRODUCTION PROOF: scripts/r1_playcap_watch_relaunch.sh (NEW —
+  r1_playcap_vnc.sh start deliberately does NOT relaunch the watcher while
+  dosbox is alive, so a watcher killed under a live game needs this) cycled the
+  production watcher: `watch: start 19:52:47 (1415 prior observations deduped)`
+  vs 242,668 before, first row banked ~1 s later, +47402 B / 22 s, health
+  HEALTHY. Self-inflicted pitfall recorded the hard way: a kill loop that greps
+  /proc cmdline for 'r1_playcap_watch.py' matches ITS OWN cmdline and SIGTERMS
+  the executing shell (the BLOCKED.md pkill -f trap in a new costume) — match
+  basename(argv[0]) and exclude own pid.
+  LEDGER: nothing closed (strict-close — a rig being up is not a measurement).
+  ledger_audit OK: rows=20 open=['OQ-016','OQ-019'] closed=18. BLOCKED.md's rig
+  section rewritten from the tADJ-BRANCH-2 "STAY DOWN" default to the D42
+  standing order + current status + this pitfall. STATE.md: 44 duplicated
+  rotation-banner triples collapsed to 1 (213 lines of bookkeeping noise sitting
+  OUTSIDE the block region between the queue and the first LANDED block —
+  harmless to the verbatim guarantee, pure drag on every ranged read). NEXT:
+  tSHIPLIST-CAP1 — the rig being up is what unblocks it.
 
 LANDED tPUSH8 2026-12-19 (PLAYTEST-9 PUSH SHIPS THE SAVE WRITER + ZERO-SWITCH
 LAUNCH TO PUBLIC main @ 262b399; THE RULING PAGE REBUILT WITH THREE PLAIN-
@@ -1044,36 +911,3 @@ iteration): the cosmos [0x9f108] arms 0x275b0/0x275e4 share the ONE global
 scale — NEXT tCOSPUMPSCALE-1; the M/J/K/L [0x764ae] reset stays BLOCKED
 (effect unnamed); a live keypress capture witnessing K1/K3 delivery stays
 on the capture wish.
-
-LANDED tMSG3CENSUS 2026-12-18 (THE VENDOR'S ENTIRE KEYBOARD SURFACE BEYOND
-THE KEY DISPATCHER IS MAPPED: 31 HANDLER TABLES, 26 DROP MSG 3, 5 CONSUME IT,
-AND THE BROADCAST REGISTER LAW IS CORRECTED — EBX=CHAR, ECX=SCANCODE).
-Flow map docs/re/flowmap-keyboard.md F0..F3; ledger block appended; the raw per-table
-census regenerates via the walk script; tracers scripts/tMSG3CENSUS_{sweep,dispatch,tables,trace,
-deep,deep2,walk}.py. REGISTER LAW (verified byte-for-byte at the INT 16h reader
-0x2a6e3..0x2a730: char->[0x484c6] 0x2a70e, scancode->[0x484c4] 0x2a72a; pump
-0x54968/0x5496f loads cx=sc bx=char; fn_0x56b5c 0x56b69/0x56b6c parks
-ebx->[esp] ecx->[esp+4]) — the R9 assignment line's "ebx=scancode ecx=char"
-was TRANSPOSED; the text field's charset test on BL (0x33964..0x3398a) is the
-dispositive proof. CONSUMERS: K1 text field 0x887f0/0x33940 (the typing
-surface: accept 0-9A-Za-z space-hyphen, length-cap [w+0xaf], append 0x2f784,
-ink [w+0xb3]) — the port has no text-entry screen yet, K1 is its spec;
-K2 0x889cc/0x3aa08 (UNNAMED window; sc-ESC posts msg 2 to child [w+0x35]->
-[w+0x41]; 8 other scancode arms ALL gated on debug flag [0x10ba0]);
-K3 RESEARCH WINDOW 0x88a60/0x47614 (UNGATED sc arms Kp7/Kp9 -> [w+0xe3]=
--100.0f, Kp4-6/Kp+/Kp-/KpPgDn -> +994684.0f, sc-M toggles [0x764ae], sc-Z/X
-scale [0x9f108] x2/x0.5; debug arms 0x20..0x2e walk the known-tech mask
-0x7478e+0x4b*i; default = hover re-hit 0x47478 — THIS CLOSES OQ-RSHOVER
-RESIDUE R1, the 12 msg-3 sites whose ECX role was un-banked); K4 COSMOSWnd
-0x885fc/0x26b34 (sc-Z/X scale the same [0x9f108]; rest debug/silent);
-K5 BATMODE 0x88498/0x1aef8 (msg 3 falls into the MOUSE hit-test with
-char-as-x — vendor quirk, NOT ported). NON-CONSUMERS include FLEETWND and
-STATSHIPLST — tFLEETLIST-R9's mouse-only close confirmed from the consumer
-side; 0x88838/0x320f8 re-layouts its list on any key but reads no key
-register. PORT DECISION: no change (flowmap F3: K1 has no screen yet; K3/K4
-float effects unnamed -> D46 blocks the port; K5 quirk). NEXT: tRESWINKEY-1
-names [w+0xe3]/[0x9f108]. METHOD LAWS: [w+0xa7] installs come obj1-RELATIVE
-(0x1ac21) AND payload-ABSOLUTE (0x1abe6) — normalise via the 0x82bb0 pointer
-law before dedupe (34 installs -> 31 tables); linear sweeps misalign at
-entries swallowed by longer preceding insns (0x51cc4, 0x320f8) — decode from
-each handler's own entry.

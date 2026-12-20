@@ -4842,6 +4842,14 @@ _wip_t631SHIPLISTALIGN.md F15..F19.
   build list OPEN, which settles geo.L, R2 (pitch 75 vs the 71.9-px band), and
   F12's un-witnessed msg-51 painter install in one shot. Static tracing of this
   frame has now produced one wrong arg map from a helper bug; stop tracing.
+  BLOCKER STATUS 2026-12-19 (tRIGREVIVE-2, NO CLOSURE — nothing measured here):
+  the capture rig that this row was blocked on is UP again under the standing
+  D42 order — HEALTHY, game pid 832745, TL expiry 2026-12-21 19:22:21, ring
+  banking at the 10 s cadence (docs/re/_wip_tRIGREVIVE2.md F1-F3,
+  docs/BLOCKED.md rig section). The row moves from BLOCKED-ON-CAPTURE to
+  CAPTURE-READY and is the assigned NEXT ACTION (tSHIPLIST-CAP1). geo.L stays
+  UNKNOWN until that witness: it read 0 in every banked save, so no amount of
+  save scanning closes it.
 
 
 ## OQ-SYSARTFLICKER — system-view planet art stops drawing (t631 System-1) — CLOSED AT MEASUREMENT (both halves: the zoom clamp 2026-12-16, the projection law 2026-12-17)
