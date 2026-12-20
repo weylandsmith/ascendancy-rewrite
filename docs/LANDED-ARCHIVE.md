@@ -21,6 +21,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -228,6 +229,82 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tALTGATE-1 2026-12-18 (THE GLOBAL HOTKEY DISPATCHER IS AN ALT-CHORD
+TABLE, NOT A PLAIN-LETTER ONE — THIRTEEN ARMS NAMED, THREE OF THEM THE VENDOR's
+OWN Alt-S / Alt-L / Alt-X, AND THE PORT'S Alt-L IS VENDOR LAW RATHER THAN THE
+CONVENIENCE ITS OWN COMMENT CLAIMS). NO CODE SHIPPED; the iteration's product is
+the corrected input-surface law plus a new ledger row OQ-ALTCHORD. Docs:
+docs/re/_wip_tALTGATE1.md F1..F7 + docs/re/flowmap-keyboard.md F0 (corrected)
+and F2 (rewritten with one row per chord).
+W1 GATE B IS AN ALT-HELD GATE, AND I PROVED IT WRONG TWICE BEFORE PROVING IT
+RIGHT. `[0x484a4]` is -1 WHILE ALT IS HELD, 0 when released: 0x2a658 `mov
+edx,eax` RELOADS DX from AX, 0x2a5f6 has pre-set DH=AH so 0x2a65a `xor dh,ah`
+zeroes DH, `and dl,8` isolates BIOS shift bit 3, ZF comes from the 32-bit `and
+edx,0xffff` (NOT from `and dl,8`), so `sete dl; dec edx` gives HELD -> -1 and
+RELEASED -> 0. My first draft asserted the inverse and my two check-emulations
+disagreed with each other because each botched DH handling in a different way;
+the byte trace above is the one that survives. THREE INDEPENDENT CONFIRMATIONS:
+(1) the instruction-exact trace; (2) MEASURED `ds484a4 = 0x0` in 20/20 idle
+banked saves (scripts/r319_gate_read.py addressing law) — idle holds no
+modifier, so 0 == released; (3) THE VENDOR'S OWN BUTTON LABELS — the title
+buttons are `Alt-L` (LOAD, windows.txt:129, `SENDPARAM1 4`), `Alt-S` (SAVE,
+:149, `SENDPARAM1 2`), `Alt-X` (EXITTODOS, :170), and the dispatcher's arms are
+sc 0x26/0x1f/0x2d with SET-STATE params 4/2. A chord table is the ONLY reading
+under which the vendor's own labels mean anything. CONSEQUENCE (corrects
+flowmap-keyboard.md F0's "every key goes to the dispatcher", which was FALSE):
+without ALT, ONLY Escape reaches fn_00054d18 (the 0x54943/0x5494a exemption);
+every other key falls straight to the msg-3 broadcast, and a CLAIMED chord
+returns 0 and SUPPRESSES that broadcast (0x54956). The _wip_tEVQESCAPE P4
+`[inferred]` ALT note was RIGHT and is now confirmed, not inferred.
+W2 THE TREE IS 13 ARMS, NOT 11, AND THE BOUNDS MAKE THE SET EXACT.
+0x54d18..0x5501d walked edge by edge: {1, 0x11, 0x12, 0x13, 0x19, 0x1f, 0x20,
+0x21, 0x22, 0x26, 0x2d, 0x31, 0x32}; everything else (0x14-0x18, 0x1a-0x1e,
+0x23-0x25, 0x27-0x2c, 0x2e-0x30, >=0x33) falls to 0x54ead = unclaimed -> msg 3.
+This closes tEVQ-ESCAPE P4's open "0x26..0x2d?" — 0x26 and 0x2d only.
+W3 THE SHIPPED ARMS, NAMED. Alt-S sc 0x1f -> 0x54d74 -> SET-STATE `0x56e10
+(core, edx=2)` = THE SAVE SCREEN; Alt-L sc 0x26 -> 0x54d9c -> SET-STATE edx=4 =
+THE LOAD SCREEN (windows.txt state-2 and state-4 members are both
+LOADLIST+LOADSCREEN, and the title buttons route the SAME params — the button
+and the chord drive one state id, which is what pins 2=SAVE / 4=LOAD; SET-STATE
+law ships.md S56 t337, live-witnessed edx=0x10 in _wip_t338). Both share the
+predicate `([core+0x4226]>>16) != 8`, so BOTH CHORDS ARE SUPPRESSED WHILE THE
+SHIP-DESIGN SCREEN IS UP (state 8 = SHIPDESSCREEN + its 8 panels). Alt-X sc
+0x2d -> 0x54dc7 `mov [0x660c],0` clears the pump loop guard (readers 0x217d5,
+0x5561b both `cmp -1`) = EXIT, matching the EXITTODOS `Alt-X` label. Alt-M sc
+0x32 -> 0x54e16 `not [0x78863]` = AUDIO_OBJ(0x78638)+0x22b — the pump's music
+selector 0x54cd9 branches on this word between start 0x4fa54 (whose own 0x4fa5c
+REFUSES once the word is -1) and stop 0x4f9bc: **Alt-M IS THE MUSIC TOGGLE**,
+measured 0 (=on) in 20/20 saves. SIX ARMS ARE DEBUG-ONLY: 0x11 W, 0x12 E, 0x20
+D, 0x21 F and the R/P WINEVENT.BIN record/playback pair 0x54ee7/0x54f41 all sit
+behind `[0x10ba0]==-1` = the `nougat.lf` debug file (measured 0 in 266/277
+ordinary saves) — dead in shipped play, do not port.
+W4 WHAT STAYS OPEN (ledger OQ-ALTCHORD, strict-close): Alt-G 0x54e69's effect
+(core+0x24db0 with the +0x2eec 0/-1 pair, reader 0x1fc43) is UNNAMED; Alt-N
+0x54e24 toggles AUDIO_OBJ+0x213 which has NO in-payload reader outside the
+toggle and the save/restore pair 0x597cc/0x59838, so its effect is UNNAMED (the
+"sound-effects toggle" guess is NOT cited and was NOT ported); Alt-X's teardown
+past the loop exit is untraced; the PORT HAS NEITHER Alt-M NOR Alt-X; the port's
+RETURN/SPACE next-turn (ui.cpp:1372) has NO vendor basis on the map screen
+(ENTER 0x1c / SPACE 0x39 fall through the tree at 0x55001 -> 0x54ead, and the
+ONLY vendor ENTER/SPACE arm is K5 BatModeWnd's msg-3 tree 0x1afe1 -> 0x1af65
+with an UNNAMED effect on state 16), so the vendor's map-screen next-turn is the
+NEXTTURN BUTTON — removing a shipped convenience key is a USER call, filed in
+docs/DECISIONS.md; and the port gates its '-'/=' pump-scale keys on `!KMOD_ALT`
+(ui.cpp:1398-1401/1433-1435) where the vendor's msg-3 road is not ALT-gated at
+all, i.e. the port is STRICTER than the vendor. CORRECTED: the port comment at
+ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — WRONG; they
+are vendor law (comment left in place: a comment-only edit would buy a
+CHANGELOG line for something that did not ship).
+METHOD NOTE: three of my own emulations of the same 8-instruction idiom
+disagreed; the failure mode was DH. `xor dh,ah` only zeroes DH because 0x2a5f6
+earlier did `mov dh,ah`, and `mov edx,eax` at 0x2a658 RELOADS DX — emulate the
+whole block from the INT-call prologue, never the fragment, and check ZF at the
+instruction that actually sets it (the 32-bit `and edx,0xffff`, not `and dl,8`).
+Corroborate any modifier-polarity claim against a vendor-authored label before
+banking it — windows.txt's own Alt-L/Alt-S/Alt-X is what turned a 2-of-3
+emulation disagreement into a settled fact.
 
 LANDED tEVQ-ESCAPE 2026-12-18 (THE EVENT-POPUP ESCAPE LEG HAS A TRACED INPUT
 EDGE, AND ESCAPE ON A POPUP IS THE OK BUTTON — THE PORT ALREADY MATCHES IT, SO

@@ -5498,8 +5498,9 @@ outrank offline census work. Triage status per complaint group (witnesses
 scratchpad/t688-*.png):
 
 P9-SYSWITE (system view: white discs over everything + no depth occlusion) —
-OPEN, WHITE-DISC HALF CLOSED AT MEASUREMENT tP9SYSWITE-1 2026-12-20 (docs/re/
-_wip_tP9SYSWITE1.md W1-W8): the discs are the BUILD-MARKER ARM (renderer
+CLOSED AT MEASUREMENT tP9SYSWITE-1 + tP9SYSDEPTH-1 2026-12-20 (docs/re/
+_wip_tP9SYSWITE1.md W1-W12; both halves closed — white-disc marker law W1-W8,
+depth-sort law W11-W12): the discs are the BUILD-MARKER ARM (renderer
 0x1a70a..0x1a796, gated kind==1 && 0x39a00==-1 at 0x1a732 = build-in-progress,
 star-uniform because the port models one PlanetState per star) drawn in the
 WRONG INK: the port used kOwnerRgb[0]={255,255,255} where the cited vendor ink
@@ -5522,15 +5523,32 @@ planetart_build_marker_ink_radius_tp9syswite1 mutation-caught 2/2, suite
 1069/0. The big-sphere-without-a-disc witness detail: it is a BACKGROUND
 NEBULA record, not a dot (port repro: the same-size blue body carries no
 stalk and no disc; the "stalk" beside it is a lane dropline) — the
-star-uniform gate stands. OPEN HALF (P9-SYSDEPTH): the vendor HAS NO DEPTH
-SORT in the renderer fn 0x1a4f8 (sequential ebx++ walk over the list count
-[win+0x800], full call-scan 0x1a4f8..0x1a900 shows no sort) nor in producer
-range 0x1bfa4..0x1d360 (W9) — draw order is APPEND order into lists A/B; the
-remaining question is whether the PRODUCER walk (0x1d36 fn, appends 0x1a338)
-inserts depth-keyed, and whether the fixed marker was the whole occlusion
-complaint. Do NOT invent a z-sort. (Prior triage text kept for provenance:
-mechanism located statically pre-repro; PIL cluster scan of screenshot 1: 4
-white disc clusters at stalked bodies.)
+star-uniform gate stands. DEPTH HALF CLOSED AT MEASUREMENT tP9SYSDEPTH-1
+2026-12-20 (docs/re/_wip_tP9SYSWITE1.md W11/W12): W9's "no depth sort"
+negative is WITHDRAWN — it call-scanned the producer (0x1bfa4..0x1d360) and
+the renderer (0x1a4f8..0x1a900) but the SORT CALL SITS IN THEIR CALLER, the
+frame pre-pass 0x1d7dc: sort list OBJ (win+0x1d36) at 0x1d81c and list B at
+0x1d823 via generic sort 0x76ec6 (elem 4, median-of-3) with comparator
+0x1a364 = DESCENDING BY FLOAT item+0x2f (A>B -> -1 at 0x1a386); item+0x2f =
+the perspective divisor (0x530b4 out[2], the slot 0x53374 divides by, stored
+0x1c33f/0x1c587 after the >0 cull 0x1c2da — LARGER=FARTHER); renderer 0x1a4f8
+then walks FORWARD (0x1a850/0x1a868) = farthest-painted-first, and the hover
+hit-test 0x1a3b8 walks BACKWARD (0x1a3da) = nearest wins. 0x1a338 is the list
+CLEAR (mov [eax+0x800],0), not an append (W9 mis-read; the append is 0x1a344
+at producer sites 0x1c350/0x1c9ce/0x1c9e8). PORT: fieldDepth() extracted as
+the czm single source (sysview.cpp:196), OrbitDot.depth, systemOrbits sorts
+descending (stable_sort, named deviation from the vendor's unstable
+quicksort), the sun draws at ITS sorted slot (key == zoom exactly, 0x1c404
+camera-plane law), hover needs no change (already backward). Pins
+sysdepth_fielddepth_is_the_pinhole_divisor_tp9sysdepth1 +
+sysdepth_orbits_sorted_descending_tp9sysdepth1, mutation-verified (flip ->
+8 fails, revert -> 1071/0). Residues named in W12 (lane-stub interleaving,
+kind-7 key nudge, list A unsorted-first). The white-disc half above already
+closed; whether the marker fix was the whole occlusion complaint remains a
+PLAYER-perception question — the sort law is now ported regardless.
+(Prior triage text kept for provenance: mechanism located statically
+pre-repro; PIL cluster scan of screenshot 1: 4 white disc clusters at
+stalked bodies.)
 
 P9-SHIPGONE (ship not drawn in system after leaving orbit; fleet-pane click
 inert) — OPEN. Port: systemRowList (sysview.cpp:818) admits fleet_ ships

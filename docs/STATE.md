@@ -236,47 +236,29 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9SYSDEPTH-1 (STATIC RE + port-run repro, no capture): the SECOND half
-of playtest-9 system-view cluster 1 — "Objects don't correctly occlude other
-objects behind them" (docs/DECISIONS.md:1698; ledger OQ-P9RULING P9-SYSWITE
-open half, docs/re/_wip_tP9SYSWITE1.md W9). ORDER RATIONALE: tP9SYSWITE-1
-landed the white-disc half (marker ink+radius law, pin
-planetart_build_marker_ink_radius_tp9syswite1) and its W9 negative says the
-renderer fn 0x1a4f8 walks its display list SEQUENTIALLY (ebx++ vs count
-[win+0x800], no sort call anywhere in 0x1a4f8..0x1a900) and producer range
-0x1bfa4..0x1d360 has NO sort either — so body-vs-body order is APPEND ORDER.
-STEPS: (1) read the PRODUCER walk 0x1d36..0x1d360 (the fn the frame painter
-0x1d85d calls before 0x1a4f8 at 0x1d893; per-record appends go through
-0x1ce1c -> 0x1a338 push-list, count [win+0x800] inc 0x1a35a) and answer: does
-the walk order records by any depth key (planet record order? per-frame depth
-word item+0x2f written at 0x1c5a0?), or is draw order simply record order?
-Cite the loop bounds + insertion site. (2) Reproduce the occlusion complaint
-on HEAD with scripts/tP9SYSWITE1_shot.sh (the marker fix may already have
-removed most of it — the white discs WERE the "objects drawn over
-everything"; re-screenshot with a pending build and eyeball planet-behind-
-planet with the green markers). (3) ONLY if (1) shows a depth-keyed insertion,
-port it; otherwise record the honest negative (vendor draws in record order,
-occlusion emerges from record order + painter's-algorithm) and check the
-port's dots vector order matches the vendor record order (sysview.cpp
-systemOrbits walks s.planets in order — same record order, likely already
-faithful). Do NOT invent a z-sort (W9). Screenshots 2/3 of the playtest are
-the same system rotated — compare against a port run at a matching yaw.
-Then the queue continues Q2 tSHIPLIST-CAP3 (below).
+NEXT tSHIPLIST-CAP3 (capture, debugger class, scratch copy): make the Ship
+row (item 23) PAINT via the research-poke route and bank its swapped-lib geo
++ 0x8000 scale + label-call args (last unmeasured half of
+OQ-SHIPLISTALIGN; gate FUN_0003830c research req via pointer-law item table
+B+0x82BB0+0x73E40+23*28, race-bit word (u32*)(req*0x4b+0x7478b)>>0x18;
+VERIFY a debugger write verb exists (only BP/BPDEL/BPLIST/EV/MEMDUMPBIN/RUN
+proven) with read-back before building on it; harness
+scripts/tSHIPLISTCAP2_session.py proven end-to-end run
+dbg-tSHIPLISTCAP2a1-20261220-010100; scroll arrow (498,401) one row per
+click; item id = [EDI] byte0 at the 0x3a9b8 stop; no title BREAK; no
+scripted-mouse class). If item 23 stays unreachable, named negative.
+ORDER RATIONALE: tP9SYSDEPTH-1 landed 2026-12-20 (the vendor DOES depth-sort
+the system-field display list — frame pre-pass 0x1d7dc sorts list OBJ at
+0x1d81c / list B at 0x1d823, comparator 0x1a364 descending by float
+item+0x2f = the perspective divisor; ported + pinned 1071/0; W9's "no sort"
+negative WITHDRAWN — see docs/re/_wip_tP9SYSWITE1.md W11/W12), which CLOSES
+ledger row P9-SYSWITE outright. The playtest-9 queue therefore advances to
+its Q2. Q5 tP9-SHOPART rides the same item-23 art family as this capture —
+doing Q2 first unlocks it.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q2 tSHIPLIST-CAP3 (capture, debugger class, scratch copy): make the Ship row
-   (item 23) PAINT via the research-poke route and bank its swapped-lib geo +
-   0x8000 scale + label-call args (last unmeasured half of OQ-SHIPLISTALIGN;
-   gate FUN_0003830c research req via pointer-law item table
-   B+0x82BB0+0x73E40+23*28, race-bit word (u32*)(req*0x4b+0x7478b)>>0x18;
-   VERIFY a debugger write verb exists (only BP/BPDEL/BPLIST/EV/MEMDUMPBIN/
-   RUN proven) with read-back before building on it; harness
-   scripts/tSHIPLISTCAP2_session.py proven end-to-end run
-   dbg-tSHIPLISTCAP2a1-20261220-010100; scroll arrow (498,401) one row per
-   click; item id = [EDI] byte0 at the 0x3a9b8 stop; no title BREAK; no
-   scripted-mouse class). If item 23 stays unreachable, named negative.
 Q3 tP9-EVQREPLAY: root cause FOUND and cited (noticeSeen local ui.cpp:331 vs
    events_ surviving eject main.cpp:790-800). ONE vendor fact first: does the
    ring survive a vendor title return (post fn 0x55a60 lifetime across the
@@ -392,6 +374,54 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9SYSDEPTH-1 2026-12-20 (THE VENDOR DOES DEPTH-SORT THE SYSTEM-FIELD
+DISPLAY LIST — W9'S "NO SORT" NEGATIVE WITHDRAWN: THE SORT CALL SITS IN THE
+CALLER OF BOTH RANGES IT SCANNED; PORTED, MUTATION-PINNED, P9-SYSWITE CLOSED.)
+- WHAT RAN: static RE of the frame pre-pass + port + mutation test + witness
+  shot, per STATE NEXT ACTION (playtest-9 cluster-1 occlusion half).
+- THE FINDING (docs/re/_wip_tP9SYSWITE1.md W11/W12): W9 call-scanned the
+  producer 0x1bfa4..0x1d360 and renderer 0x1a4f8..0x1a900 and found no sort —
+  correct but incomplete: the sort calls live in their CALLER, the frame
+  pre-pass 0x1d7dc: clear lists (0x1a338 x3, which is a CLEAR not an append —
+  W9 mis-read), producer 0x1bfa4 at 0x1d815, then SORT list OBJ win+0x1d36
+  at 0x1d81c and list B win+0x253a at 0x1d823 via generic sort 0x76ec6
+  (elem 4, median-of-3 quicksort, ascending under ITS comparator 0x770fd).
+  Comparator 0x1a364: float [item+0x2f], A>B -> -1 (0x1a386) = DESCENDING by
+  depth. item+0x2f = the perspective divisor: 0x530b4 out[2], the slot
+  0x53374 divides by (fld1; fdiv [eax+0x8] 0x53389), stored 0x1c33f/0x1c587
+  after the >0 cull 0x1c2da — LARGER = FARTHER. Renderer 0x1a4f8 walks
+  FORWARD (0x1a850 ebx++, bound [win+0x800] 0x1a868) = FARTHEST PAINTED
+  FIRST; hover hit-test 0x1a3b8 walks BACKWARD (0x1a3da) = nearest wins.
+  EVIDENCE-ROLE: presentation law (TRIGGER = window paint path -> 0x1d7dc,
+  unconditional), no input-affordance claim.
+- PORT: fieldDepth() extracted as the czm single source (sysview.cpp:196 =
+  0x530b4 out[2]); OrbitDot.depth (sysview.h); systemOrbits stable_sorts
+  DESCENDING (named deviation: vendor quicksort is unstable, float ties are
+  measure-zero); ui.cpp sun now draws AT ITS SORTED SLOT (sun key == zoom
+  exactly via 0x1c404 camera-plane law) with tail-draw for the all-farther
+  case; sysHoverHit needed NO change (already backward = 0x1a3da law).
+- TESTS: new test_sysdepth_tp9sysdepth1.cpp 2 pins (fieldDepth == hand-
+  computed czm + monotone-in-Y; orbits descending at yaw 0.7 + deterministic).
+  MUTATION: comparator flipped ascending -> 8 CHECK fails; revert -> SUITE
+  1071/0 (was 1069). test_sysview_t410 orbit-dots test updated to find the
+  colonised body BY planetIndex (vector no longer record-ordered).
+- WITNESS: scripts/tP9SYSWITE1_shot.sh --dbg-pending-build seed 5: white
+  census 13 px = sun-core glow only, green markers intact; bodies do not
+  overlap at that yaw so the sort itself is a LAW port, not a screenshot fit.
+- LEDGER: OQ-P9RULING P9-SYSWITE row CLOSED AT MEASUREMENT (both halves).
+- RESIDUES (named, not shipped, W12): lane droplines still a separate
+  pre-pass (vendor interleaves above-plane stubs into the sorted list,
+  0x1c9a7 arm); kind-7 -1.0 key nudge unmodelled; list A unsorted-first
+  (port matches by painting nebulae first anyway).
+- METHOD LESSON: a call-scan negative must name the CALL CHAIN it scanned —
+  "no sort in fn X" is only as strong as X's callers being included. W9
+  scanned callee ranges, missed the caller.
 
 LANDED tP9SYSWITE-1 2026-12-20 (THE WHITE SYSTEM-VIEW DISCS ARE THE BUILD-MARKER
 ARM DRAWN IN THE WRONG INK AND RADIUS — REPRODUCED ON HEAD, FIXED TO THE CITED
@@ -823,78 +853,3 @@ feedback, OQ-019/OQ-016 plainly worded, D47 confirm) before it can collect
 anything; a CONCURRENT SESSION (pid 307796, same repo) committed 9e4d363a
 mid-iteration — this iteration committed with explicit pathspecs only
 (1a131c48), no shared-index sweep.
-
-LANDED tALTGATE-1 2026-12-18 (THE GLOBAL HOTKEY DISPATCHER IS AN ALT-CHORD
-TABLE, NOT A PLAIN-LETTER ONE — THIRTEEN ARMS NAMED, THREE OF THEM THE VENDOR's
-OWN Alt-S / Alt-L / Alt-X, AND THE PORT'S Alt-L IS VENDOR LAW RATHER THAN THE
-CONVENIENCE ITS OWN COMMENT CLAIMS). NO CODE SHIPPED; the iteration's product is
-the corrected input-surface law plus a new ledger row OQ-ALTCHORD. Docs:
-docs/re/_wip_tALTGATE1.md F1..F7 + docs/re/flowmap-keyboard.md F0 (corrected)
-and F2 (rewritten with one row per chord).
-W1 GATE B IS AN ALT-HELD GATE, AND I PROVED IT WRONG TWICE BEFORE PROVING IT
-RIGHT. `[0x484a4]` is -1 WHILE ALT IS HELD, 0 when released: 0x2a658 `mov
-edx,eax` RELOADS DX from AX, 0x2a5f6 has pre-set DH=AH so 0x2a65a `xor dh,ah`
-zeroes DH, `and dl,8` isolates BIOS shift bit 3, ZF comes from the 32-bit `and
-edx,0xffff` (NOT from `and dl,8`), so `sete dl; dec edx` gives HELD -> -1 and
-RELEASED -> 0. My first draft asserted the inverse and my two check-emulations
-disagreed with each other because each botched DH handling in a different way;
-the byte trace above is the one that survives. THREE INDEPENDENT CONFIRMATIONS:
-(1) the instruction-exact trace; (2) MEASURED `ds484a4 = 0x0` in 20/20 idle
-banked saves (scripts/r319_gate_read.py addressing law) — idle holds no
-modifier, so 0 == released; (3) THE VENDOR'S OWN BUTTON LABELS — the title
-buttons are `Alt-L` (LOAD, windows.txt:129, `SENDPARAM1 4`), `Alt-S` (SAVE,
-:149, `SENDPARAM1 2`), `Alt-X` (EXITTODOS, :170), and the dispatcher's arms are
-sc 0x26/0x1f/0x2d with SET-STATE params 4/2. A chord table is the ONLY reading
-under which the vendor's own labels mean anything. CONSEQUENCE (corrects
-flowmap-keyboard.md F0's "every key goes to the dispatcher", which was FALSE):
-without ALT, ONLY Escape reaches fn_00054d18 (the 0x54943/0x5494a exemption);
-every other key falls straight to the msg-3 broadcast, and a CLAIMED chord
-returns 0 and SUPPRESSES that broadcast (0x54956). The _wip_tEVQESCAPE P4
-`[inferred]` ALT note was RIGHT and is now confirmed, not inferred.
-W2 THE TREE IS 13 ARMS, NOT 11, AND THE BOUNDS MAKE THE SET EXACT.
-0x54d18..0x5501d walked edge by edge: {1, 0x11, 0x12, 0x13, 0x19, 0x1f, 0x20,
-0x21, 0x22, 0x26, 0x2d, 0x31, 0x32}; everything else (0x14-0x18, 0x1a-0x1e,
-0x23-0x25, 0x27-0x2c, 0x2e-0x30, >=0x33) falls to 0x54ead = unclaimed -> msg 3.
-This closes tEVQ-ESCAPE P4's open "0x26..0x2d?" — 0x26 and 0x2d only.
-W3 THE SHIPPED ARMS, NAMED. Alt-S sc 0x1f -> 0x54d74 -> SET-STATE `0x56e10
-(core, edx=2)` = THE SAVE SCREEN; Alt-L sc 0x26 -> 0x54d9c -> SET-STATE edx=4 =
-THE LOAD SCREEN (windows.txt state-2 and state-4 members are both
-LOADLIST+LOADSCREEN, and the title buttons route the SAME params — the button
-and the chord drive one state id, which is what pins 2=SAVE / 4=LOAD; SET-STATE
-law ships.md S56 t337, live-witnessed edx=0x10 in _wip_t338). Both share the
-predicate `([core+0x4226]>>16) != 8`, so BOTH CHORDS ARE SUPPRESSED WHILE THE
-SHIP-DESIGN SCREEN IS UP (state 8 = SHIPDESSCREEN + its 8 panels). Alt-X sc
-0x2d -> 0x54dc7 `mov [0x660c],0` clears the pump loop guard (readers 0x217d5,
-0x5561b both `cmp -1`) = EXIT, matching the EXITTODOS `Alt-X` label. Alt-M sc
-0x32 -> 0x54e16 `not [0x78863]` = AUDIO_OBJ(0x78638)+0x22b — the pump's music
-selector 0x54cd9 branches on this word between start 0x4fa54 (whose own 0x4fa5c
-REFUSES once the word is -1) and stop 0x4f9bc: **Alt-M IS THE MUSIC TOGGLE**,
-measured 0 (=on) in 20/20 saves. SIX ARMS ARE DEBUG-ONLY: 0x11 W, 0x12 E, 0x20
-D, 0x21 F and the R/P WINEVENT.BIN record/playback pair 0x54ee7/0x54f41 all sit
-behind `[0x10ba0]==-1` = the `nougat.lf` debug file (measured 0 in 266/277
-ordinary saves) — dead in shipped play, do not port.
-W4 WHAT STAYS OPEN (ledger OQ-ALTCHORD, strict-close): Alt-G 0x54e69's effect
-(core+0x24db0 with the +0x2eec 0/-1 pair, reader 0x1fc43) is UNNAMED; Alt-N
-0x54e24 toggles AUDIO_OBJ+0x213 which has NO in-payload reader outside the
-toggle and the save/restore pair 0x597cc/0x59838, so its effect is UNNAMED (the
-"sound-effects toggle" guess is NOT cited and was NOT ported); Alt-X's teardown
-past the loop exit is untraced; the PORT HAS NEITHER Alt-M NOR Alt-X; the port's
-RETURN/SPACE next-turn (ui.cpp:1372) has NO vendor basis on the map screen
-(ENTER 0x1c / SPACE 0x39 fall through the tree at 0x55001 -> 0x54ead, and the
-ONLY vendor ENTER/SPACE arm is K5 BatModeWnd's msg-3 tree 0x1afe1 -> 0x1af65
-with an UNNAMED effect on state 16), so the vendor's map-screen next-turn is the
-NEXTTURN BUTTON — removing a shipped convenience key is a USER call, filed in
-docs/DECISIONS.md; and the port gates its '-'/=' pump-scale keys on `!KMOD_ALT`
-(ui.cpp:1398-1401/1433-1435) where the vendor's msg-3 road is not ALT-gated at
-all, i.e. the port is STRICTER than the vendor. CORRECTED: the port comment at
-ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — WRONG; they
-are vendor law (comment left in place: a comment-only edit would buy a
-CHANGELOG line for something that did not ship).
-METHOD NOTE: three of my own emulations of the same 8-instruction idiom
-disagreed; the failure mode was DH. `xor dh,ah` only zeroes DH because 0x2a5f6
-earlier did `mov dh,ah`, and `mov edx,eax` at 0x2a658 RELOADS DX — emulate the
-whole block from the INT-call prologue, never the fragment, and check ZF at the
-instruction that actually sets it (the 32-bit `and edx,0xffff`, not `and dl,8`).
-Corroborate any modifier-polarity claim against a vendor-authored label before
-banking it — windows.txt's own Alt-L/Alt-S/Alt-X is what turned a 2-of-3
-emulation disagreement into a settled fact.

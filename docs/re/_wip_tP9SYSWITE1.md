@@ -249,3 +249,240 @@ front planet" must come from insertion order (or from the marker-disc
 defect W8 just fixed making overlaps look wrong).
 
 ## W10 — P9-SHIPGONE half: NOT TOUCHED this iteration (rides Q10 capture).
+
+## W11 — tP9SYSDEPTH-1: W9 IS REFUTED. THE VENDOR DOES DEPTH-SORT. (2026-12-20)
+
+W9's negative ("no sort exists in producer or renderer") was produced by
+call-scanning TWO ranges: the producer 0x1bfa4..0x1d360 and the renderer
+0x1a4f8..0x1a900. THE SORT CALL SITS IN NEITHER. It sits in their CALLER, the
+frame pre-pass 0x1d7dc, which W9 never opened. W9's conclusion is withdrawn.
+
+### The pre-pass 0x1d7dc (TRIGGER: called from the window paint paths 0x15fd9,
+### 0x172c9, 0x174f1, 0x1765d, 0x1b189, 0x1b21a, 0x1b271, 0x1b2d4, 0x1b39d,
+### 0x1b3f8 — PREDICATE: none, unconditional; RESOLVER: the list sort).
+```
+1d7e3  lea ecx,[eax+0x1d36]      ecx := win+0x1d36   (list OBJ)
+1d7eb  lea edx,[ebx+0x253a]                        (list B)
+1d7f1  call 0x1a338              CLEAR count [eax+0x800]   (0x1a338 = mov [eax+0x800],0; ret)
+1d7f6  mov eax,edx
+1d7f8  call 0x1a338              CLEAR list B
+1d7fd  lea eax,[ebx+0x2d3e]                        (list A)
+1d803  call 0x1a338              CLEAR list A
+1d808  lea eax,[ebx+0x3542] ; call 0x1a8dc          CLEAR the 4th list (count [+0x1900])
+1d813  mov eax,ebx ; call 0x1bfa4                   PRODUCER fills all four
+1d81a  mov eax,ecx ; call 0x1a39c                   SORT list OBJ   <-- THE SORT
+1d821  mov eax,edx ; call 0x1a39c                   SORT list B     <-- THE SORT
+```
+0x1a338 is the list CLEAR (`mov DWORD [eax+0x800],0; ret`), NOT an append —
+W9 called it "the per-record append site"; it is not (W9 mis-read). The
+per-record append is 0x1a344 (`[eax+ebx*4]=edx; inc [eax+0x800]`, cap 0x200),
+called from the producer at exactly 0x1c350, 0x1c9ce, 0x1c9e8.
+
+### THE SORT 0x76ec6 (generic, element size 4 = a pointer list)
+0x1a39c: `mov ecx,0x1a364; mov ebx,4; mov edx,[eax+0x800]; call 0x76ec6`
+= sort(list, count=[list+0x800], elem=4, comparator 0x1a364). 0x76ec6 is a
+median-of-3 quicksort (median helper 0x76e6e, swap helper 0x76e48, insertion
+cutoffs at count<=10 / >=17 / >=29 / >=43 — 0x76f0c/0x76f19/0x76fee/0x7701a),
+ascending UNDER ITS COMPARATOR (median helper 0x76e80..0x76ebb returns the
+median element per the comparator's own ordering; partition 0x77102 advances
+while cmp(elem,pivot) < 0).
+
+### THE COMPARATOR 0x1a364 — DESCENDING BY THE FLOAT AT item+0x2f
+```
+1a367  mov eax,[eax]        ; a = *pa  (the display-record pointer)
+1a369  mov eax,[eax+0x2f]   ; KEY A = float [item+0x2f]
+1a372  mov eax,[edx] ; mov eax,[eax+0x2f]   ; KEY B
+1a37e  fcomp [esp] ; fnstsw ; sahf          ; KEY A vs KEY B
+1a384  jbe  0x1a38d
+1a386  mov edx,-1           ; KEY A >  KEY B -> -1  (A FIRST)
+1a38d  jae  0x1a394
+1a38f  mov edx,+1           ; KEY A <  KEY B -> +1  (A LAST)
+                           ; equal     -> 0
+```
+=> the list ends up ORDERED BY item+0x2f DESCENDING, and the renderer 0x1a4f8
+walks it FORWARD (ebx++ 0x1a850 against [win+0x800] at 0x1a868) = **THE
+FARTHEST RECORD IS PAINTED FIRST**. Painter's algorithm by depth. The hit-test
+0x1a3b8 walks the SAME list BACKWARD (0x1a3da `dec edi; sub esi,4`) so the
+NEAREST record wins the hover — which is now self-consistent with the already-
+cited tSYS2-HOVER "last-drawn/topmost wins" law instead of merely coinciding
+with it.
+
+### WHAT item+0x2f IS (PREDICATE: the producer's body arm; RESOLVER: the store)
+Producer 0x1bfe0 (called by 0x1bfa4), body arm:
+```
+1c299  mov edx,[esi+0x1]         ; the body's world record
+1c2c2  lea eax,[esp+0xc4]        ; 3-float world position
+1c2c9  call 0x530b4              ; 3x3 matrix transform -> out[0],out[1],out[2]
+1c2ce  fldz ; fcomp [esp+0xcc]   ; out[2] is the DEPTH (camera-space z)
+1c2da  jae  0x1c355              ; CULL unless depth > 0
+1c30d  call 0x53374              ; pinhole: divides by [eax+0x8] == that same depth
+1c328  mov eax,[esp+0xcc]        ; the depth float
+1c33f  mov [esi+0x2f],eax        ; item+0x2f = DEPTH       <-- the sort key
+```
+0x53374 divides by [eax+0x8] (`53389 fld1; 5338b fdiv [eax+0x8]`), so the
+third transformed component IS the perspective divisor — the same quantity the
+port already computes as `czm` in fieldProject (sysview.cpp, t631-SYSZOOM law)
+and already culls at `czm <= 0` (the same 0x1c2da gate, cited there as
+"draw only if rotated z > 0"). Confirmed as a divisor a second time at
+0x1c5d0 `fld [win+0x4f1a]*16384.0 ; fdiv [esi+0x2f]` = the sprite scale
+K/depth, clamped at 0x1c5e8 (fcomp ds:0x4a2 = 6.19e+26 -> 32768.0).
+LARGER item+0x2f = FARTHER = painted EARLIER = painted BEHIND.
+
+### THE ONE EXCEPTION THE VENDOR CODES INTO THE KEY (0x1c593)
+```
+1c58a  mov al,[esi] ; cmp al,0x7
+1c595  jne 0x1c5a3
+1c597  fld  [esi+0x2f]
+1c59a  fadd DWORD ds:0x8305a      ; ds:0x8305a = -1.0 (read from
+                                 ;   work/ascend_payload.bin 0x8305a = bf800000)
+1c5a0  fstp [esi+0x2f]            ; kind 7: depth -= 1.0  -> sorts NEARER ->
+                                  ;   paints LATER -> paints ON TOP
+```
+A 1.0-unit nudge of the depth key, i.e. a tie-break that floats kind-7 records
+just in front of anything at the same depth. Named, not ported (the port has no
+kind-7 record class; see residues).
+
+### WHICH LISTS GET SORTED, AND THE PAINT ORDER
+Producer append sites and their target list (list ptrs staged at 0x1c1e1
+win+0x1d36 -> [esp+0x124], 0x1c1ee win+0x253a -> [esp+0x12c], 0x1c208
+win+0x2d3e -> [esp+0x134]):
+  0x1c350 -> [esp+0x134] = list A (win+0x2d3e)  — the kind-4 arm (0x1c290
+             `cmp bh,0x4`, the only arm reaching that append) — NOT SORTED
+  0x1c9ce -> [esp+0x124] = list OBJ (win+0x1d36), marks [item+0x1f]=0xffffffff
+  0x1c9e8 -> [esp+0x12c] = list B  (win+0x253a), marks [item+0x1f]=0
+  (the 0x1c9a7 float compare `[esp+0xbc] - [esp+0x108]` vs 0 picks OBJ vs B)
+Frame painter 0x1d85d paint order (already cited in _wip_tSYS2BG F1): list A
+0x1d893 -> stars 0x1e698 -> list B 0x1d8a7 -> ... -> list OBJ 0x1d92f.
+So: A unsorted (behind everything), then B sorted far->near, then OBJ sorted
+far->near ON TOP of B. A body (planet = kind 1, the marker arm 0x1a72a
+`cmp ch,1`) is in OBJ, so BODY-vs-BODY occlusion is decided by the 0x1a39c
+depth sort — exactly the thing the playtest-9 complaint says is broken.
+
+### PORT STATUS: THE PORT HAS NO SUCH SORT
+`systemOrbits` (rewrite/src/ui/sysview.cpp:274-303) pushes one OrbitDot per
+`s.planets` entry IN RECORD ORDER with no depth key at all, and the ui.cpp
+field painter draws that vector in order. So the port paints bodies in planet
+RECORD order, not depth order: a body that is farther from the camera can be
+drawn after (over) a nearer one. That is the playtest-9 "objects don't
+correctly occlude other objects behind them" complaint, and it is a real port
+defect, not a marker-disc artefact. W8's marker fix was necessary but is NOT
+the whole of cluster 1.
+
+### SORT DIRECTION PROVED (comparator + partition both read, not assumed)
+COMPARATOR 0x1a364 (eax=list-slot A, edx=list-slot B; list holds 4-byte POINTERS):
+```
+1a367 mov eax,[eax] ; mov eax,[eax+0x2f]   ; key A = float [itemA+0x2f]
+1a372 mov eax,[edx] ; mov eax,[eax+0x2f]   ; key B
+1a37e fcomp [esp] ; fnstsw ; sahf          ; A vs B
+1a384 jbe 0x1a38d
+1a386 mov edx,-1                           ; A > B  -> -1
+1a38d jae 0x1a394 (edx=0)                  ; A == B ->  0
+1a38f mov edx,+1                           ; A < B  -> +1
+```
+= DESCENDING comparator. SORT 0x76ec6 partitions ASCENDING UNDER ITS
+COMPARATOR (left-hand scan 0x770fd: call [ebp-0x14]; `jg` stop, `jne` advance
+= advance while cmp<0; median-of-3 helper 0x76e6e returns the median element
+per the comparator's own order; insertion cutoffs count<=10 0x76f0c, <17
+0x76fee, <=42 0x7701a, median-of-9 above). Ascending under a descending
+comparator = ARRAY ORDERED BY KEY DESCENDING. The renderer 0x1a4f8 walks the
+list FORWARD (counter at [esp+0x40]/ebx, bound `cmp eax,[edx+0x800]` 0x1a868,
+exit jge 0x1a8c7) => FARTHEST ITEM PAINTED FIRST = painter's algorithm by
+camera depth. The hover hit-test 0x1a3b8 walks the SAME sorted list BACKWARD
+(0x1a3da `dec edi; sub esi,4`) => NEAREST hit wins — the tSYS2-HOVER
+"last-drawn/topmost wins" law is now EXPLAINED, not just observed.
+
+### WHICH LIST IS WHICH (frame painter 0x1d85d order, already cited tSYS2BG F1)
+0x1d893 list A (win+0x2d3e) FIRST — NOT sorted (0x1d7dc only sorts 0x1d36 and
+0x253a); the kind-4 arm (0x1c290 `cmp bh,4`) appends list A at 0x1c350 and the
+renderer skips kind 4 when [win+0x504a]==0 (0x1a87f) and the hit-test always
+skips it (0x1a447) — background layer (nebulae, tSYS2BG2).
+0x1d8a7 list B (win+0x253a) — SORTED.
+0x1d92f list OBJ (win+0x1d36) LAST (topmost) — SORTED.
+Every non-kind-4 record (kinds 0 sun, 1 planet, 3 lane) leaves the producer
+through the SAME tail 0x1c9a7: `fld [esp+0xbc]; fsub [esp+0x108]; jb 0x1c9d8`
+— >= plane-height ([esp+0x108] = [win+0x4f16]*ds:0x83056 + [win+0x1d22],
+0x1c780: zoom*0.125 + camera y) -> list OBJ (0x1c9ce, [item+0x1f]=0xffffffff),
+below plane -> list B (0x1c9e8, [item+0x1f]=0). BOTH lists are depth-sorted,
+so BODY-vs-BODY occlusion is the sort regardless of which list a body lands
+in. [esp+0xbc]'s exact per-kind provenance is a NAMED RESIDUE (written per
+kind at 0x1c3b4/0x1c623/0x1c64c/0x1c66e/0x1c690/0x1c6bc/0x1c6f8); it does not
+change the body-vs-body law.
+
+### THE SORT KEY IS THE PERSPECTIVE DIVISOR (already the port's czm)
+0x1c587 `mov [esi+0x2f],eax` with eax=[esp+0xcc] = the THIRD output of the
+camera transform 0x530b4 (out[2] at [eax+0x8]) — the SAME slot the pinhole
+0x53374 divides by (`fld1; fdiv [eax+0x8]` 0x53389/0x5338b), i.e. the
+perspective divisor. The port already computes exactly this quantity as the
+`czm` term of fieldProject (sysview.cpp, the t631-SYSZOOM affine czm =
+kFieldSinTilt*Yw + kFieldCosTilt*Zw + zoom) and already culls czm<=0 (the
+vendor culls depth<=0 at 0x1c2da `jae skip` BEFORE storing the key). KIND-7
+NUDGE 0x1c593: `fld [+0x2f]; fadd ds:0x8305a (-1.0, read from
+work/ascend_payload.bin 0x8305a = bf800000); fstp [+0x2f]` = kind-7 records
+sort 1.0 NEARER = paint 1.0-later. Named residue (no kind-7 class in the
+port's body list).
+
+### PORT (this iteration, tP9SYSDEPTH-1)
+sysview.h/.cpp: OrbitDot gains `depth` (the vendor item+0x2f analogue = czm at
+the dot's projected position); new fieldDepth() = the fieldProject czm term
+(fieldProject now calls it — one source of truth); systemOrbits sets depth per
+dot and returns the vector sorted DESCENDING by depth (stable_sort; the
+vendor's quicksort is not stable but float depth ties are measure-zero —
+stability chosen for determinism pins, named as a modelling choice).
+ui.cpp field painter: the sun block is SPLIT so bodies with depth > sunDepth
+paint BEFORE the sun and bodies with depth <= sunDepth AFTER it — the vendor
+sun is an ordinary item in the SAME sorted list (its forced y=0 per
+0x1c404/tSYSZOOM F5 gives czm = zoom exactly), so a far body must sit BEHIND
+the sun disc and a near body in front. sysHoverHit/hitOrbitDot need NO code
+change: the vendor hit-test walks the sorted list backward (nearest wins) and
+the port already iterates the vector backward (sysHoverHit) / tie-breaks to
+the later index (hitOrbitDot `<=`), which after the sort both mean NEAREST
+WINS — the same list-consistency property the vendor has.
+NAMED RESIDUES (not ported this iteration): (a) the OBJ-vs-B plane-height split
+— the port paints ALL lane droplines before ALL bodies, while the vendor sorts
+ABOVE-plane lane stubs INTO the body list (0x1c9a7 test above) so a near
+above-plane stub can overlap a far body; (b) the kind-7 -1.0 key nudge; (c)
+list A (nebulae) unsorted-first — the port's nebula pass already precedes
+bodies, matching without a sort.
+
+## W12 — tP9SYSDEPTH-1 PORT LANDED + WITNESSED (2026-12-20)
+
+PORT (rewrite/src): fieldDepth() extracted as the single source of the czm
+term (sysview.cpp:196; == 0x530b4 out[2] == the 0x53374 divisor == vendor
+item+0x2f). OrbitDot gains `depth` (sysview.h). systemOrbits sets depth at
+the LIFTED position (same (X,Y,z) as d.pos — 0x1c404 forces bit-0x10 items
+to the camera plane, so the vendor's key is taken at the projected point)
+and returns the vector stable_sort'ed DESCENDING by depth (the 0x1a39c/
+0x1a364 law). ui.cpp painter: the sun is now an ORDINARY ITEM in the sorted
+order — drawn before the first body nearer than sunDepth =
+fieldDepth(cam,0,0,sysSunHeightCells(zs)) (which cancels to exactly zoom,
+matching the vendor's camera-plane key), with a tail drawSun() for the
+all-bodies-farther case. sysHoverHit already walked BACKWARD (0x1a3da law),
+so nearest-body-wins hover falls out of the same sorted vector with no
+edit. EVIDENCE-ROLE: TRIGGER = window paint path -> 0x1d7dc pre-pass (paint
+presentation, not a player action — this is a PRESENTATION-law port, no
+input-affordance claim).
+
+TESTS: new rewrite/tests/test_sysdepth_tp9sysdepth1.cpp (2 pins):
+fieldDepth == hand-computed czm for a 4x3 grid + monotone-in-Y; orbits
+sorted descending at yaw 0.7 + deterministic. MUTATION-VERIFIED: flipping
+the comparator to ascending fails 8 CHECKs (dots[i-1].depth>=dots[i].depth
+x4 + determinism x4), reverting restores 1071/0. test_sysview_t410
+orbit-dots test updated: colonised body now found BY planetIndex==0 (the
+vector is no longer record-ordered) + new descending-order CHECK.
+SUITE: 1071 tests 0 failed (was 1069).
+
+WITNESS (port-run, not vendor): scripts/tP9SYSWITE1_shot.sh
+--dbg-pending-build seed 5 -> /tmp/tp9sw1_depth/sysview.png: white census
+13 px = the faithful sun-core glow ONLY (r2 fit 5x5 at 234,237); green
+build markers on both bodies; no white discs. Occlusion overlap itself is
+not visible in this single system (bodies do not overlap at this yaw) —
+the sort is a LAW port from cited disassembly, not a screenshot-fitted fix.
+
+RESIDUES (named, not shipped): (a) lane droplines still paint as a separate
+pass before ALL bodies; the vendor sorts above-plane lane stubs INTO the
+same list (0x1c9a7 arm) so a near stub can overlap a far body; (b) the
+kind-7 -1.0 key nudge (0x1c9ce arm) not modelled; (c) list A (nebulae)
+unsorted-first — the port's nebula pass already precedes bodies, matching
+without a sort; (d) the vendor sort is unstable median-of-3 quicksort, the
+port uses stable_sort (float ties measure-zero; stability keeps pins
+deterministic) — named modelling choice.
