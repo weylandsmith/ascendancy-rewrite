@@ -5489,3 +5489,101 @@ each handler's own entry.
 ## <= 7; half-angle removed 15), md5s restored (cam3d.cpp
 ## ca8cbc368ba4a9387cc7e1811a4144e8). NO OPEN RESIDUE in the pump-scale law:
 ## all six delta readers now ported.
+
+## OQ-P9RULING — playtest-9 defect triage (USER RULING 2026-12-20 00:58, docs/DECISIONS.md:1698) — OPEN (triage landed tP9RULING-20261220; full rows in docs/re/_wip_tP9RULING1.md)
+User played playtest-9 and filed 16 numbered defects + "OQ-019+OQ-016 =
+fund-capture" (re-confirmed; standing plain-language rule from DECISIONS.md
+applies to the next ruling page). Standing rule: user-reported defects
+outrank offline census work. Triage status per complaint group (witnesses
+scratchpad/t688-*.png):
+
+P9-SYSWITE (system view: white discs over everything + no depth occlusion) —
+OPEN. Mechanism located statically: ui.cpp ~6595-6710 planet pass draws FLAT
+filledCircle discs; the owner-colour build-marker arm uses kOwnerRgb[0]
+= {255,255,255} PURE WHITE for the player (layout.cpp:61) and the no-art
+fallback arm draws a disc whenever orbitArtRecord<0 (campaign.h:719 domain
+check). PIL cluster scan of screenshot 1: 4 white disc clusters (11px + 3x5px)
+at stalked bodies — white = player-owned bodies, so the marker/fallback arms
+fire where art should be. Occlusion half: the pass draws in `dots` order with
+NO depth-keyed sort; the vendor display-list order law (0x1d85d) is cited in
+OQ-SYSSCR only nebula-vs-stars, NEVER body-vs-body — body depth order is
+UNMEASURED vendor law. Fix needs RE of the vendor renderer's sort/list order
+before touching the port (do not invent a z-sort).
+
+P9-SHIPGONE (ship not drawn in system after leaving orbit; fleet-pane click
+inert) — OPEN. Port: systemRowList (sysview.cpp:818) admits fleet_ ships
+with from==star to the LIST only; the object pass has no ship entries, and
+the vendor kind-arm citation (0x1a6d8) covers lanes/planets only — whether
+kind-4 ships draw as system-field OBJECTS is UNMEASURED. Click half:
+fleetlist.cpp:128 PopScreen only for orderTarget>=0. Cross-refs OQ-019
+residue (OPEN-QUESTIONS:1006 per-ship select + destination widget) — the
+fund-capture disposition applies; needs a capture of the vendor's kind-4
+object arm + the row-click intake (rides the FLEET-LIST capture wish in the
+STATE queue).
+
+P9-NOBUILDPOPUP (no popup on first ship build completion) — OPEN, CAUSE
+KNOWN: the port faithfully ports the vendor's 0x39117 SKIP of event01 for
+item 23 (campaign.cpp:1858) but never ported the REPLACEMENT new-ship notice
+0x49c9d/0x49cc2 (notices 0x11/0x12 via 0x55a60, ships.md:3547 named seam
+W2(b)). Fix = static RE of the 0x49c9d handler (text DSL + shape slots), no
+capture needed.
+
+P9-EVQ-REPLAY (returning from title replays ALL past popups) — OPEN, ROOT
+CAUSE FOUND (static, cited): noticeSeen watermark is a runCampaignUi LOCAL
+(ui.cpp:331) while camp.events_ persists across the title round-trip
+(main.cpp:790-800 eject law, same Campaign object) and through saves
+(camsave.cpp:317/537) — every re-entry re-queues the whole history at
+ui.cpp:1244. Fix direction needs ONE vendor fact first: does the vendor's
+ring (post fn 0x55a60, cap 32 at 0x55a7f) survive a title return, or is it
+drained/cleared on eject/entry? Then either drain-before-eject or persist
+the watermark with the campaign. Sub-row of OQ-EVQ.
+
+P9-POPUPCHROME (single-pixel outlines around popup buttons; text not
+vertically centred) — OPEN. tEVENTBTN closed the button BAND geometry
+(layout.h buttonBandEdges/noticeButtons, kHelpDialogWin) but the well/outline
+DRAW and vertical text centring were never in scope; site ui.cpp:1318-1330 +
+the notice painter. Needs a vendor popup-chrome measurement (bevel/frame of
+the EVENTWIN button wells) — static RE of the EVENTWIN paint path (jmp
+0x34a04 layout, frame draw) + a pixel witness from scratchpad t688 popups.
+
+P9-SHOPART (project box shows Orbital Missile Base art when project=Ship) —
+OPEN. Port draws planitemLib.record(sp.projectItem) INDEX==ITEM (ui.cpp:4741)
+— record 23 is not ship art. Same item-23 art-index family as
+OQ-SHIPLISTALIGN's 0x3a954/0x3c88e swapped-lib exception, DIFFERENT site:
+needs the project-box paint arm's item-23 branch read out of draw1
+0x3cbb1..0x3d120. OQ-SHIPLISTALIGN itself stays open unchanged (user
+witnesses the misalignment persists); tSHIPLIST-CAP3 (STATE QUEUE-2) remains
+its closing capture.
+
+P9-RSHOVERETA (research hover shows no time-to-research) — OPEN. Port HAS
+researchDaysLine (researchview.cpp:89, drawn ui.cpp:6276) — needs a port-run
+repro to tell regression vs different hover target (tree circles vs the row
+list t631-RSHOVER closed). Repro first, then assign.
+
+P9-SHIPBUILD (shipbuilder: B1 defaults Enormous pre-research; B2 selected
+device not shown in middle-top box; B3 black backgrounds + missing race art
+top-left) — OPEN sub-rows of OQ-SHIPBUILD2. B1 mechanism located: design
+hullClass DEFAULT 3=Enormous (campaign.h:250/:323); the vendor's fresh-design
+INITIAL class is unmeasured (0x4da32 bind path / design-window open handler).
+B2/B3 sites in ui/shipdesign.cpp, vendor law unread; witness
+scratchpad/t688-shipbuilder-rewrite-vs-original.png.
+
+P9-SAVETITLE (save from title screen must work when a game is in progress) —
+OPEN, PORT-SIDE ONLY, no vendor RE needed: title.cpp:1500-1520 refuses
+because the save path isn't plumbed, yet main.cpp:~818 ALREADY hands
+camp.get() to runTitleScreen (for the New Game preview) and the eject law
+keeps the Campaign alive in RAM — hand the live campaign to camsave on a
+title save pick; help savescr law already cited there. P9-SAVECHROME (the
+mineral-frame chrome on save/load screens) rides the same screen: vendor
+LOADSCREEN/SAVE window records carry the frame art; runLoadScreen draws port
+chrome. P9-MUSICCYCLE (original cycled songs in-game; port plays theme00
+only — audio.h:77 playMusic()=playTune(0), the sole in-game music call; the
+ui.cpp:8180 cue table is movie-only) — OPEN, needs vendor RE of any tune-
+advance driver near the music pump (0x4f9bc mute word, audio obj 0x78638);
+OQ-022's INACTIVE verdict covers only the span-vs-check engine, not a
+cycling driver.
+
+PRIORITY for follow-up iterations (the ruling's own grouping): 1) P9-SYSWITE
++ P9-SHIPGONE; 2) P9-EVQ-REPLAY + P9-POPUPCHROME; 3) P9-SHOPART (with
+tSHIPLIST-CAP3) ; 4) P9-SHIPBUILD B1-B3; 5) P9-SAVETITLE/SAVECHROME +
+P9-MUSICCYCLE + P9-RSHOVERETA.

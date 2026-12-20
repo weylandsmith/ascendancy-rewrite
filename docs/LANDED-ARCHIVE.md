@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -224,6 +225,54 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tCOSFOV-1 2026-12-18 (THE COSMOS ZOOM LEG IS AN ADDITIVE FOV
+ACCUMULATOR, NOT A MULTIPLICATIVE FOCAL STEP; THE PUMP-SCALE LAW IS NOW FULLY
+PORTED; THE "[1.0,100000] FOCAL CLAMP" NOTE IS REFUTED). (1) FOCAL LAW
+MEASURED — 0x203b8/0x203e4 read verbatim: focal = halfWidth/tan(fov_deg x
+0.0174532924 x 0.5) (f32@ds:0x5900 deg2rad, fptan 0x77567); the default fov
+35.0 (0x420c0000 stored at [win+0x57a] by all four window init/resize paths
+0x2716c etc.) gives 229/tan(17.5deg) = 726.2952271 — the SAME focal the
+system view already ships (tSYS2FOCAL4), independent corroboration. (2) THE
+t416 NOTE'S "hard clamp [1.0,100000.0]" IS REFUTED: the pushes at
+0x2848f/0x28494 (0x3f800000/0x47c35000) are the camera NEAR/FAR plane args of
+0x203b8 (stored [cam+0x2c]/[cam+0x30]) — the vendor has NO focal clamp
+anywhere. (3) THE 20/60 BOUND IS A DIRECTIONAL PRE-STEP GUARD WITH LATCH
+RELEASE, not a clamp (0x28428 verbatim): refuse iff (fov < 20.0 (ds:0xfb0 =
+0x41a00000, MEASURED) && edx < 0) || (fov > 60.0 (ds:0xfb4 = 0x42700000) &&
+edx > 0); a refuse CLEARS latch bit 4 (0x2845f `and [win+0xc0],0xef`) — the
+bound-stop releases the zoom latch itself; an accepted step is fov +=
+edx x pumpScale (0x28477) with NO post-clamp, so the boundary value itself
+steps (20.0 -> 19.0) and pump scale > 1 OVERSHOOTS to 20-scale / 60+scale,
+the latch stopping only the NEXT pass. (4) SIGN: msg 54 ZOOMIN sets bit4/
+clears bit5 -> pump leg 0x27a85 edx = -1 -> fov SHRINKS (focal grows);
+msg 55 ZOOMOUT edx = +1. (5) CALLER CENSUS of 0x203b8
+(scripts/tCOSFOV1_callers.py, rel32 sweep, 9 sites): 8 pass [win+0x57a] with
+near/far (1.0, 1e5); the init/resize paths STORE 35.0 first — resize RESETS
+the zoom; only the zoom leg 0x284a5 preserves it. PORT: Camera3d gains the
+fovDeg accumulator (default 35.0), focal() DERIVED via the 0x203e4 law,
+zoom(dir) = the 0x28428 leg verbatim incl. latch-release and pumpScale
+coupling (tCOSPUMPSCALE's last unported [0x9f108] reader — its residue note
+in pumpscale.h retired); kZoomStep/kFocalMin/kFocalMax DELETED; reset()
+restores fov 35 (CENTERHOLO). kStandoff 1760 -> 1836: the vendor's 1500 is
+self-consistent with its SPHERICAL field (fR/sqrt(d^2-R^2) = 222.9 <= 229)
+but the port's documented field is a CYLINDER (mapgen.md OQ-025, independent
+z-marginal) whose worst case fR/(d-R) clips at 1760 (242.1 > 229); 1836 =
+ceil(R x (1 + f/229)) is the smallest standoff keeping the t399 D11 bounds
+pin true under the MEASURED focal (worst case 228.92 <= 229). Named seam:
+the FOV/focal law ports exactly; the standoff is the port's field-model
+compensation. PINS test_fov_tcosfov1.cpp x5 (derived focal incl. the
+726.2952271 witness + band endpoints; guard edges 20.0-steps/19.0-refuses +
+latch release + unwind-from-outside; scale coupling incl. the 2.0 overshoot
+to 19.0 and 0.1 fine step; reset-to-35; no-clamp monotonicity);
+test_cam3d_t399 + test_axis_t416 re-pinned to focal 726.2952 / standoff 1836
+(east-star 170 -> 174 px); test_pumpscale wiring pin flipped to the scaled
+leg. SUITE 1058/0. MUTATIONS 4/4 CAUGHT (sign flip 23 fails, latch-release
+removed 9, pumpScale removed 7, guard < -> <= 7, half-angle removed 15),
+md5s restored (cam3d.cpp ca8cbc368ba4a9387cc7e1811a4144e8). NO OPEN RESIDUE
+in the pump-scale law: all six delta readers now ported. Law doc
+docs/re/_wip_tCOSFOV1.md F1..F8; ledger tCOSFOV-1 CLOSED AT MEASUREMENT.
 
 LANDED tCOSPUMPSCALE-1 2026-12-18 (THE PUMP-SPEED SCALE IS ONE GLOBAL THREE
 WINDOWS ARM; '-/=' NOW WORKS ON THE MAP AND SYSTEM VIEW; THE 'GAME-SPEED

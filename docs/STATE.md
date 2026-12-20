@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-19T23:55
+updated: 2026-12-20T02:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,106 +236,87 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9RULING-20261220 (TRIAGE, no capture first): a USER RULING LANDED
-2026-12-20 00:58 in docs/DECISIONS.md (ruling page): "playtest-9 =
-will-playtest" plus a numbered defect list against the CURRENT public build,
-and "OQ-019+OQ-016 disposition = fund-capture". Standing rule: user-reported
-defects outrank everything. Triage = for EACH numbered complaint, open (or
-find the existing) ledger row / re-doc with the screenshot witness named in
-the ruling; screenshots exist in scratchpad/: t688-white-discs-over-objects-
-wrong-depth-and-ship-not-drawn-in-system-{1,2,3}.png,
-t688-orbit-build-ship-art-and-text-still-misaligned.png,
-t688-shipbuilder-rewrite-vs-original.png. Priority order from the ruling's
-own grouping: (1) SYSTEM VIEW depth/white-disc/occlusion cluster + ship not
-drawn after leaving orbit + ship-pane commands dead (new, severe);
-(2) event-popup replay on title-return + popup button outlines/text centring;
-(3) planet screen: orbit-build ship art/text misalignment (feeds
-OQ-SHIPLISTALIGN — the t688 screenshot IS the witness) and current-project
-rect showing Orbital Missile Base art when project=Ship; (4) shipbuilder
-defaults-to-enormous-hull + selected-device display + black backgrounds/race
-art; (5) save-screen UI chrome + save-from-title + music cycling (lower).
-Do the triage as docs/re/_wip_tP9RULING1.md with one row per complaint
-(reproduced? which OQ? which code site?) — captures/fixes follow in later
-iterations. fund-capture disposition for OQ-019/OQ-016: apply per the
-DECISIONS.md text (read it fully before acting).
-QUEUE-2 tSHIPLIST-CAP3 (capture, debugger class, scratch copy): make the Ship
-row (item 23) PAINT via the research-poke route and bank its swapped-lib geo
-+ 0x8000 scale + label-call args (last unmeasured half of OQ-SHIPLISTALIGN;
-full route spec in the git history of this NEXT block, 2026-12-20: gate
-FUN_0003830c research req via pointer-law item table B+0x82BB0+0x73E40+23*28,
-race-bit word (u32*)(req*0x4b+0x7478b)>>0x18; VERIFY a debugger write verb
-exists (only BP/BPDEL/BPLIST/EV/MEMDUMPBIN/RUN are proven) with read-back
-before building on it; harness scripts/tSHIPLISTCAP2_session.py proven
-end-to-end run dbg-tSHIPLISTCAP2a1-20261220-010100; scroll arrow (498,401)
-one row per click; item id = [EDI] byte0 at the 0x3a9b8 stop; no title BREAK;
-no scripted-mouse class). If item 23 stays unreachable, named negative.
-## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
-## Standing rule: user-reported defects outrank offline census work. Superseded
-## queue rows are DELETED, never nested below the live one — git history is the
-## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
-## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(ruling ANSWERED 2026-12-20 00:58 — the defect list is now the NEXT ACTION
-    above; page stays live at http://192.168.8.11:8613/ for the next round,
-    scripts/tP9_ruling_page.py regenerates the sheet.)
-(CAPTURE-READY since tRIGREVIVE-2 2026-12-19; NOT the next task — save scans
-    stay closed, it needs a live option-toggle capture) BG2-B/C
-    residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
-    2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
-    _wip_tSYSVIEWBANK1.md F9, docs/REFUTED-ROUTES.md 2026-12-11): the projected
-    kind-4 item array is resident in ZERO of the 786 readable save blobs over
-    403 dirs — no save bank can yield the per-capture camera yaw (BG2-B), and
-    the kind-4 draw gate is 0xffffffff in 786/786 saves so OFF has never been
-    witnessed (BG2-C, needs a live capture with the option toggled). BG2-A and
-    its seed-source residue are CLOSED (tNEBRNG-1/tNEBRNG-2, LANDED 2026-12-11
-    — the seed is cosmos.txt's SEED field with a clock fallback, not saved).
-(CAPTURE-READY since tRIGREVIVE-2 2026-12-19; needs a live capture, not save
-    scans) PER-PLANET
-    FIELD-POSITION LAW (D44 named seam): the orbit pair orbits the galactic
-    origin (r1-savestate law), the system-view planet placement is unresolved
-    (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker: the
-    projected item state is in no save, so this needs a LIVE capture of the
+NEXT tP9SYSWITE-1 (REPRODUCE + ROOT-CAUSE, port-run + static RE, no capture):
+playtest-9 defect cluster 1 (docs/DECISIONS.md:1698 ruling; ledger row
+OQ-P9RULING P9-SYSWITE/P9-SHIPGONE in docs/OPEN-QUESTIONS.md; full triage
+docs/re/_wip_tP9RULING1.md). THE WHITE DISCS: ui.cpp ~6595-6710 draws a FLAT
+filledCircle when orbitArtRecord(star,orbit)<0 (campaign.h:719 domain check)
+or as the build-marker overlay; player owner colour kOwnerRgb[0]={255,255,255}
+(layout.cpp:61) IS white; PIL cluster scan of
+scratchpad/t688-white-discs-...-system-1.png found 4 white disc clusters
+(11px at img 227,227 + 3x 5px) on field bodies while one body draws real art
+— HYPOTHESIS (unverified): the discs are the NO-ART FALLBACK arm firing on
+bodies that should have art (orbitArtRecord out of domain), and/or the
+build-marker arm firing beyond the build-in-progress gate (vendor marker gate
+0x1a732 fn 0x39a00==-1 = build-in-progress ONLY, cited in the ui.cpp comment
+at the marker arm). STEPS: (1) run the port headless/UI on the same-seed
+campaign, screenshot the same system, count discs and log
+orbitArtRecord(star,orbit) per body to name WHICH arm paints them; (2) read
+the vendor renderer's body-vs-body ORDER law (display list A/B walk around
+0x1d85d/0x1d893/0x1e698 is cited only nebula-vs-stars in OQ-SYSSCR — the
+depth ORDER among kind arms is UNMEASURED; occlusion complaint S2 needs it;
+do NOT invent a z-sort); (3) the ship-as-object half (P9-SHIPGONE): does the
+vendor draw kind-4 ships as system-field objects at all (0x1a6d8 kind arms
+cited for lanes/planets only) — if yes that is the RE to read, if no the
+user's "can't do anything with it" is the fleet-pane click half (fleetlist.
+cpp:128 PopScreen only orderTarget>=0) and rides the FLEET-LIST capture wish.
+FIX ONLY AFTER (1)+(2) name the arm and the order law; STRICT-CLOSE needs
+measured vendor law, not a plausible sort. Screenshots 2/3 are the same
+system rotated (occlusion witness).
 
-(CAPTURE-READY since tRIGREVIVE-2 2026-12-19) FLEET-LIST capture wish (one
-    session, debugger class): confirm tMSG45GESTURE's ported legs — break at
-    0x54b36, hold RIGHT BUTTON on a SELECTED fleet row, bank edx (expect 5) +
-    fn_0x33320 entry; msg-0xc leg needs SHIFT HELD + left press
-    (REFUTED-ROUTES tMSG45GESTURE: shift, not hold-duration); and one LIVE
-    read of ds:0x9f100 (fn_0x33320's 0x1c01-vs-0x1c02 selector at 0x33356 —
-    one referrer, ZERO writers in the image; nonzero => name its writer, else
-    the 0x1c02 leg is dead code, docs/re/flowmap-fleetlist.md F5).
-    tFLEETROWCLICK's msg-4/5/0xc intake witness rides the same session.
-(t631 batch — user playtest notes 2026-12-13, scratchpad/
-    t631-build-notes.txt + 3 comparison screenshots; screenshots copied to
-    work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
-    Every row: derive the fix from RE (windows.txt/help.txt/shape records/
-    payload disasm), not approximation — popup-law standing order.)
-
-(LOW PRIORITY — USER 2026-12-19: "that can be deferred to the end of the
-    queue, it's low priority") tDATA-COB-OPTIONAL: make the .cob archives
-    OPTIONAL at launch. Today launchpaths.cpp usable() requires
-    extracted/ascend00 AND ascend00.cob at the data root (or under game/),
-    but main.cpp loadGameData only parses the archives' .bin tables at boot
-    and NO gameplay code reads them afterwards — everything playable reads
-    extracted/. Change: extracted/ascend00 alone makes a data dir usable;
-    missing .cob degrades to a printed warning naming what was skipped, not
-    exit 1; keep the archive .bin parse when the archives ARE present (it is
-    the container cross-check). Update the searched-path error text and
-    README §Supply your own data accordingly; pin the degraded path with a
-    test (extracted-only dir boots to title; .cob-missing warning printed;
-    --data override unaffected).
-(LOW PRIORITY, after tDATA-COB-OPTIONAL) tSETUP-SCRIPT: one user-facing
-    setup script (e.g. scripts/setup_data.sh) that ASKS for the folder
-    containing the original game files (prompt, or $1), locates
-    ascend00/01/02.cob there (also accept them under a game/ subdir), runs
-    the existing scripts/cob.py extract for each into the layout the D47
-    launch law expects — <launch dir>/data/extracted/ascend00/ (etc), the
-    .cobs' contents unpacked, .cobs themselves NOT copied (extracted output
-    only — vendor data stays out of the repo) — verifies counts (54/328/89
-    files per README §Supply your own data), and prints where it put
-    things plus the one-line bare-launch command. Idempotent (re-run
-    refreshes), never writes into the source folder.
-    The gate's --portable mode already scripts the same extraction from
-    $ASCENDANCY_DATA (gate.sh:31-36) — reuse scripts/cob.py, don't re-implement.
+## QUEUE (flat — one row per task; superseded rows DELETED, git history is
+## the archive. Playtest-9 defect queue order = the ruling's own grouping;
+## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
+Q2 tSHIPLIST-CAP3 (capture, debugger class, scratch copy): make the Ship row
+   (item 23) PAINT via the research-poke route and bank its swapped-lib geo +
+   0x8000 scale + label-call args (last unmeasured half of OQ-SHIPLISTALIGN;
+   gate FUN_0003830c research req via pointer-law item table
+   B+0x82BB0+0x73E40+23*28, race-bit word (u32*)(req*0x4b+0x7478b)>>0x18;
+   VERIFY a debugger write verb exists (only BP/BPDEL/BPLIST/EV/MEMDUMPBIN/
+   RUN proven) with read-back before building on it; harness
+   scripts/tSHIPLISTCAP2_session.py proven end-to-end run
+   dbg-tSHIPLISTCAP2a1-20261220-010100; scroll arrow (498,401) one row per
+   click; item id = [EDI] byte0 at the 0x3a9b8 stop; no title BREAK; no
+   scripted-mouse class). If item 23 stays unreachable, named negative.
+Q3 tP9-EVQREPLAY: root cause FOUND and cited (noticeSeen local ui.cpp:331 vs
+   events_ surviving eject main.cpp:790-800). ONE vendor fact first: does the
+   ring survive a vendor title return (post fn 0x55a60 lifetime across the
+   eject path 0x54e96 family) or is it drained/cleared? Then port fix + pin.
+Q4 tP9-POPUPCHROME: popup button wells single-px outlines + vertical text
+   centring; site ui.cpp:1318-1330 noticeButtons wells; vendor EVENTWIN
+   frame/bevel RE (layout pass jmp 0x34a04) + pixel witness from the t688
+   screenshots.
+Q5 tP9-SHOPART: project box shows Orbital-Missile-Base art when project=Ship
+   (ui.cpp:4741 blits planitemLib.record(item), record 23 is not ship art);
+   read the item-23 branch of draw1 0x3cbb1..0x3d120; same item-23 art family
+   as tSHIPLIST-CAP3 but a different site — do AFTER Q2 if Q2 names the
+   swapped-lib law.
+Q6 tP9-SHIPBUILD-B1: fresh design defaults to Enormous (campaign.h:250/:323
+   default 3); vendor fresh-design INITIAL class unmeasured — read the
+   design-window open handler / 0x4da32 bind path. B2 (device shown in
+   middle-top box) + B3 (black backgrounds + race art top-left box, witness
+   t688-shipbuilder-rewrite-vs-original.png) follow as B2/B3 sub-tasks.
+Q7 tP9-SAVETITLE: save-from-title plumbing (campaign ALIVE in RAM across
+   eject — main.cpp:~818 already hands camp.get() to runTitleScreen; title.
+   cpp:1500 refuses only because the save path isn't wired); + SAVECHROME
+   (vendor LOADSCREEN/SAVE frame art per windows.txt records).
+Q8 tP9-MUSICCYCLE: vendor in-game tune-cycling driver RE (port plays theme00
+   only, audio.h:77; OQ-022 closed only the span-vs-check engine).
+Q9 tP9-RSHOVERETA: port-run repro of "no research time on hover"
+   (researchDaysLine exists, ui.cpp:6276) before assigning a fix.
+Q10 (CAPTURE-READY, needs live session) FLEET-LIST capture wish: tMSG45GESTURE
+   legs (0x54b36 edx==5 hold-right on selected row; msg-0xc SHIFT+left) + one
+   LIVE read of ds:0x9f100 (0x1c01-vs-0x1c02 selector 0x33356, zero writers —
+   nonzero => name its writer, else 0x1c02 leg is dead code, flowmap-fleetlist
+   F5) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
+Q11 (LOW, user 2026-12-19) tDATA-COB-OPTIONAL then tSETUP-SCRIPT (queue text
+   unchanged from git history of this block).
+Q12 (CAPTURE-READY since tRIGREVIVE-2 2026-12-19; needs a live option-toggle
+   capture, NOT save scans — tSYSVIEWBANK-1 closed the save-scan route for
+   good, 786/786 saves gate==0xffffffff) BG2-B/C nebula-ring residues: the
+   per-capture camera yaw is in no save (BG2-B) and the kind-4 draw gate OFF
+   state has never been witnessed (BG2-C). PER-PLANET FIELD-POSITION LAW
+   (D44 named seam) rides the same live-capture blocker.
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
 and the ledger row, git history holds the old prose): t631-ADVSPD
@@ -402,6 +383,58 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9RULING 2026-12-20 (THE PLAYTEST-9 DEFECT RULING IS TRIAGED INTO 9
+NAMED LEDGER ROWS WITH CODE SITES; TWO CAUSES FOUND STATICALLY: THE POPUP
+REPLAY IS A WATERMARK-SCOPE BUG AND THE WHITE SYSTEM DISCS ARE THE PORT'S OWN
+PLAYER-WHITE FALLBACK/MARKER ARCS. NO FIXES SHIPPED — TRIAGE ITERATION.)
+- WHAT RAN: ruling read (docs/DECISIONS.md:1698, 16 numbered defects +
+  OQ-019/016 fund-capture re-confirmed); every defect mapped to an existing
+  ledger row or a new named row in docs/re/_wip_tP9RULING1.md + ledger
+  OQ-P9RULING appended to docs/OPEN-QUESTIONS.md. Sitting check: timeline
+  last 400 KB = turn 1086 only (idle rig), r1_t85g_sitting.py not owed.
+- P9-EVQ-REPLAY ROOT CAUSE (static, cited): the notice watermark `noticeSeen`
+  is a runCampaignUi LOCAL (ui.cpp:331) while camp.events_ is a Campaign
+  member (campaign.h:1992) that SURVIVES the title eject (main.cpp:790-800 —
+  same live Campaign re-enters) and round-trips through saves
+  (camsave.cpp:317/537); the drain loop ui.cpp:1244 therefore re-queues the
+  ENTIRE event history on every title return — exactly the user's complaint.
+  The fix needs ONE vendor fact first: does the ring (post fn 0x55a60)
+  survive a vendor title return or is it drained on eject (Q3).
+- P9-SYSWITE MECHANISM (static + pixel): the white discs are the PORT's own
+  discs — owner marker colour kOwnerRgb[0]={255,255,255} (layout.cpp:61) and
+  the no-art fallback filledCircle whenever orbitArtRecord<0 (campaign.h:719)
+  — ui.cpp ~6595-6710. PIL cluster scan of the user's screenshot 1: 4
+  near-white clusters (255,255,255 n=89 bbox ~11px at img 227,227; 3x ~5px)
+  on field bodies while a body with real art draws fine. The occlusion half
+  is UNMEASURED vendor law: the port paints bodies in `dots` order with no
+  depth sort; the vendor display-list order (0x1d85d/0x1d893/0x1e698) is
+  cited in OQ-SYSSCR only for nebula-vs-stars. NEXT = tP9SYSWITE-1.
+- P9-NOBUILDPOPUP CAUSE KNOWN: the port ports the vendor's 0x39117 SKIP of
+  event01 for item 23 (campaign.cpp:1858) but never ported the REPLACEMENT
+  new-ship notice 0x49c9d/0x49cc2 (notices 0x11/0x12 via 0x55a60, ships.md:
+  3547 seam W2(b)) — static RE closes it, no capture.
+- P9-SHOPART SITE: project-box thumb blits planitemLib.record(projectItem)
+  INDEX==ITEM (ui.cpp:4741); record 23 is not ship art — the item-23 art
+  branch of draw1 0x3cbb1..0x3d120 is the RE (same item-23 family as the
+  OQ-SHIPLISTALIGN swapped-lib path 0x3c88e..0x3c8a6, different site).
+- P9-SAVETITLE: refusal at title.cpp:1500-1520 is plumbing-only — the eject
+  law keeps the Campaign alive and main.cpp already hands camp.get() to
+  runTitleScreen for the New Game preview; the save pick just isn't wired to
+  camsave. help savescr law already cited there.
+- P9-SHIPBUILD-B1 mechanism located: design hullClass default 3=Enormous
+  (campaign.h:250/:323); vendor fresh-design INITIAL class UNMEASURED
+  (0x4da32 bind path).
+- QUEUE REWRITTEN FLAT to the ruling's own priority order (Q2 tSHIPLIST-CAP3
+  unchanged; Q3-Q9 the defect rows; Q10 fleet-list capture wish incl the
+  P9-SHIPGONE click half; Q11 low-priority data UX; Q12 capture-ready BG2
+  residues kept). Superseded NEXT block (tP9RULING triage) deleted per the
+  rotation law.
 
 LANDED tSHIPLIST-CAP2 2026-12-20 (THE BUILD LIST'S FULL ITEM LADDER PAINTS
 LIVE WITH NON-BLACK FRAMES: 22 OPEN-LIST FRAMES, SCROLL LAW MEASURED, ITEM 23
@@ -870,50 +903,3 @@ or a named divergence). OQ-EVQ STAYS OPEN on its one remaining residue (no live
 witness of a held popup) plus the ds:0x10ba4 semantics; no row closed this
 iteration.
 
-
-LANDED tCOSFOV-1 2026-12-18 (THE COSMOS ZOOM LEG IS AN ADDITIVE FOV
-ACCUMULATOR, NOT A MULTIPLICATIVE FOCAL STEP; THE PUMP-SCALE LAW IS NOW FULLY
-PORTED; THE "[1.0,100000] FOCAL CLAMP" NOTE IS REFUTED). (1) FOCAL LAW
-MEASURED — 0x203b8/0x203e4 read verbatim: focal = halfWidth/tan(fov_deg x
-0.0174532924 x 0.5) (f32@ds:0x5900 deg2rad, fptan 0x77567); the default fov
-35.0 (0x420c0000 stored at [win+0x57a] by all four window init/resize paths
-0x2716c etc.) gives 229/tan(17.5deg) = 726.2952271 — the SAME focal the
-system view already ships (tSYS2FOCAL4), independent corroboration. (2) THE
-t416 NOTE'S "hard clamp [1.0,100000.0]" IS REFUTED: the pushes at
-0x2848f/0x28494 (0x3f800000/0x47c35000) are the camera NEAR/FAR plane args of
-0x203b8 (stored [cam+0x2c]/[cam+0x30]) — the vendor has NO focal clamp
-anywhere. (3) THE 20/60 BOUND IS A DIRECTIONAL PRE-STEP GUARD WITH LATCH
-RELEASE, not a clamp (0x28428 verbatim): refuse iff (fov < 20.0 (ds:0xfb0 =
-0x41a00000, MEASURED) && edx < 0) || (fov > 60.0 (ds:0xfb4 = 0x42700000) &&
-edx > 0); a refuse CLEARS latch bit 4 (0x2845f `and [win+0xc0],0xef`) — the
-bound-stop releases the zoom latch itself; an accepted step is fov +=
-edx x pumpScale (0x28477) with NO post-clamp, so the boundary value itself
-steps (20.0 -> 19.0) and pump scale > 1 OVERSHOOTS to 20-scale / 60+scale,
-the latch stopping only the NEXT pass. (4) SIGN: msg 54 ZOOMIN sets bit4/
-clears bit5 -> pump leg 0x27a85 edx = -1 -> fov SHRINKS (focal grows);
-msg 55 ZOOMOUT edx = +1. (5) CALLER CENSUS of 0x203b8
-(scripts/tCOSFOV1_callers.py, rel32 sweep, 9 sites): 8 pass [win+0x57a] with
-near/far (1.0, 1e5); the init/resize paths STORE 35.0 first — resize RESETS
-the zoom; only the zoom leg 0x284a5 preserves it. PORT: Camera3d gains the
-fovDeg accumulator (default 35.0), focal() DERIVED via the 0x203e4 law,
-zoom(dir) = the 0x28428 leg verbatim incl. latch-release and pumpScale
-coupling (tCOSPUMPSCALE's last unported [0x9f108] reader — its residue note
-in pumpscale.h retired); kZoomStep/kFocalMin/kFocalMax DELETED; reset()
-restores fov 35 (CENTERHOLO). kStandoff 1760 -> 1836: the vendor's 1500 is
-self-consistent with its SPHERICAL field (fR/sqrt(d^2-R^2) = 222.9 <= 229)
-but the port's documented field is a CYLINDER (mapgen.md OQ-025, independent
-z-marginal) whose worst case fR/(d-R) clips at 1760 (242.1 > 229); 1836 =
-ceil(R x (1 + f/229)) is the smallest standoff keeping the t399 D11 bounds
-pin true under the MEASURED focal (worst case 228.92 <= 229). Named seam:
-the FOV/focal law ports exactly; the standoff is the port's field-model
-compensation. PINS test_fov_tcosfov1.cpp x5 (derived focal incl. the
-726.2952271 witness + band endpoints; guard edges 20.0-steps/19.0-refuses +
-latch release + unwind-from-outside; scale coupling incl. the 2.0 overshoot
-to 19.0 and 0.1 fine step; reset-to-35; no-clamp monotonicity);
-test_cam3d_t399 + test_axis_t416 re-pinned to focal 726.2952 / standoff 1836
-(east-star 170 -> 174 px); test_pumpscale wiring pin flipped to the scaled
-leg. SUITE 1058/0. MUTATIONS 4/4 CAUGHT (sign flip 23 fails, latch-release
-removed 9, pumpScale removed 7, guard < -> <= 7, half-angle removed 15),
-md5s restored (cam3d.cpp ca8cbc368ba4a9387cc7e1811a4144e8). NO OPEN RESIDUE
-in the pump-scale law: all six delta readers now ported. Law doc
-docs/re/_wip_tCOSFOV1.md F1..F8; ledger tCOSFOV-1 CLOSED AT MEASUREMENT.
