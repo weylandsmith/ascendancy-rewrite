@@ -5,6 +5,7 @@
 // Working notes: docs/re/_wip_t410.md.
 #include "ui/sysview.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -178,15 +179,25 @@ Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z) {
     // y = 0.125*zoom (constants + the 27/27 ladder verification: sysview.h
     // t631-SYSZOOM block). Integer floor(+0.5) is the vendor's own rounding
     // (0x53374 tail); it is what makes the ladder come out EXACT.
-    const double zoom = sysZoomScalar(fc.zs);
-    const double Xw = X * kFieldWorldPerCell;
-    const double Zw = Y * kFieldWorldPerCell;
-    const double Yw = kFieldPlaneRatio * zoom - z * kFieldWorldPerCell;
-    const double czm = kFieldSinTilt * Yw + kFieldCosTilt * Zw + zoom;
+    const double czm = fieldDepth(fc, X, Y, z);
     if (czm <= 0.0) return Pt{fc.cx, int(kFieldHorizonRow)};
+    const double Yw = kFieldPlaneRatio * sysZoomScalar(fc.zs) -
+                      z * kFieldWorldPerCell;
+    const double Zw = Y * kFieldWorldPerCell;
     const double cym = kFieldCosTilt * Yw - kFieldSinTilt * Zw + kFieldAffineT;
-    return Pt{int(std::floor(kFieldFocal * Xw / czm + 0.5)) + int(kFieldPcX),
+    return Pt{int(std::floor(kFieldFocal * (X * kFieldWorldPerCell) / czm + 0.5)) + int(kFieldPcX),
               int(std::floor(kFieldFocal * cym / czm + 0.5)) + int(kFieldPcY)};
+}
+
+// tP9SYSDEPTH-1: the czm term extracted (see sysview.h). This IS the vendor's
+// display-list depth key item+0x2f: 0x530b4 out[2] = the third transform
+// output, the same slot 0x53374 divides by (fld1; fdiv [eax+0x8]), stored to
+// [item+0x2f] at 0x1c33f/0x1c587 after the >0 cull at 0x1c2da.
+double fieldDepth(const SysFieldCam& fc, double X, double Y, double z) {
+    const double Yw = kFieldPlaneRatio * sysZoomScalar(fc.zs) -
+                      z * kFieldWorldPerCell;
+    const double Zw = Y * kFieldWorldPerCell;
+    return kFieldSinTilt * Yw + kFieldCosTilt * Zw + sysZoomScalar(fc.zs);
 }
 
 // tSYS2FOCAL-4 (docs/re/_wip_tSYS2FOCAL4.md F1..F5): the vendor grid lattice
@@ -297,8 +308,35 @@ std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
         d.base = fieldProject(fc, r * std::cos(a), r * std::sin(a), 0.0);
         d.pos = fieldProject(fc, r * std::cos(a), r * std::sin(a),
                              kBodyLiftCells);
+        // tP9SYSDEPTH-1: vendor item+0x2f = the perspective divisor AT THE
+        // BODY'S PROJECTED POSITION (0x530b4 out[2] -> 0x53374's divisor ->
+        // store 0x1c33f). The body projects at camera height (tSYSZOOM F5:
+        // 0x1c404 forces bit-0x10 items' y to the camera plane), so the key
+        // is fieldDepth at the LIFTED position — same (X,Y,z) the dot's
+        // screen pos came from.
+        d.depth = fieldDepth(fc, r * std::cos(a), r * std::sin(a),
+                             kBodyLiftCells);
         out.push_back(std::move(d));
     }
+    // tP9SYSDEPTH-1 (docs/re/_wip_tP9SYSWITE1.md W11): THE VENDOR DEPTH-SORTS
+    // THE SYSTEM-FIELD DISPLAY LIST. Frame pre-pass 0x1d7dc: clears lists
+    // (0x1a338 x3 at 0x1d7f1/8, 0x1d803), runs the producer 0x1bfa4, then
+    // SORTS list OBJ (win+0x1d36) at 0x1a39c and list B (win+0x253a) at
+    // 0x1d823 via generic sort 0x76ec6 (elem 4, median-of-3 quicksort,
+    // partition ASCENDING UNDER ITS COMPARATOR 0x770fd). Comparator 0x1a364
+    // reads float [item+0x2f]: A>B -> -1 (0x1a386), A<B -> +1 (0x1a38f) =
+    // DESCENDING by depth. Renderer 0x1a4f8 walks FORWARD (0x1a850/0x1a868)
+    // => FARTHEST PAINTED FIRST = painter's algorithm; the hover hit-test
+    // 0x1a3b8 walks BACKWARD (0x1a3da) => nearest wins. The port's painter
+    // iterates this vector forward and sysHoverHit iterates it backward, so
+    // sorting descending here reproduces BOTH vendor behaviours with the
+    // same vector. stable_sort (not the vendor's unstable quicksort) is a
+    // named modelling choice: float-depth ties are measure-zero and
+    // stability keeps the pins deterministic.
+    std::stable_sort(out.begin(), out.end(),
+                     [](const OrbitDot& a, const OrbitDot& b) {
+                         return a.depth > b.depth;
+                     });
     return out;
 }
 

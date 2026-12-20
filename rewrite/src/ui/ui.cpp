@@ -6545,6 +6545,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             sysFieldSpriteScale(systemCam.zs));
                     }
                     const auto dots = systemOrbits(camp, selected, systemCam);
+                    // tP9SYSDEPTH-1 (docs/re/_wip_tP9SYSWITE1.md W11): `dots`
+                    // is now SORTED DESCENDING by the vendor depth key
+                    // item+0x2f (systemOrbits), matching the vendor's 0x1a39c
+                    // sort of list OBJ before the renderer walks it forward
+                    // (0x1d81c sort; 0x1a4f8 forward walk 0x1a850/0x1a868):
+                    // FARTHEST PAINTED FIRST, nearer bodies overpaint them.
+                    // The SUN IS AN ORDINARY ITEM IN THAT SAME SORTED LIST
+                    // (0x1c404 forces its y to the camera plane, tSYSZOOM F5,
+                    // so its depth key is exactly zoom), so the sun draws at
+                    // ITS depth position: after bodies farther than it,
+                    // before bodies nearer. The port's sun at
+                    // z=sysSunHeightCells gives fieldDepth == zoom exactly
+                    // (Yw cancels), the same key value.
+                    const double sunDepth =
+                        fieldDepth(systemCam, 0.0, 0.0,
+                                   sysSunHeightCells(systemCam.zs));
+                    bool sunDrawn = false;
                     // tSYSSCR-2 SUN [F8]: the sun floats ABOVE THE DISC
                     // CENTRE (stalk bottom (236,322) projects to plane
                     // (0,0); white core row 237.4 vs plane-centre row 321.7
@@ -6552,7 +6569,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // white core (measured core (255,255,255) n=37, glow
                     // bbox x154..349 y197..247 — the port draws a compact
                     // core+glow, exact glow texture stays seam S2b).
-                    {
+                    auto drawSun = [&] {
+                        sunDrawn = true;
                         // t631-SYSZOOM: the sun's height above the plane is
                         // the CAMERA HEIGHT 0.125*zoom world units (0x1c404
                         // forces bit-0x10 items' y to the camera plane while
@@ -6587,12 +6605,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             SDL_SetRenderDrawColor(ren, 255, 255, 243, 255);
                             filledCircle(ren, sun.x, sun.y, 2);
                         }
-                    }
+                    };
                     // Painter order: far plane rows first (descending depth
                     // = ascending row y); stalks are VERTICAL screen lines
                     // from the plane point UP to the body (F1: stalk bottoms
                     // = plane positions, tops = spheres).
                     for (const auto& d : dots) {
+                        // tP9SYSDEPTH-1: the sun slot in the sorted order
+                        // (drawn BEFORE the first body nearer than it).
+                        if (!sunDrawn && !(d.depth > sunDepth)) drawSun();
                         // stalk (t244 "bodies on yellow stalks"; tSYSSCR-1
                         // F13: measured pal144 (211,255,8) — replaces the
                         // invented (150,140,60)). VERTICAL, not radial: the
@@ -6753,6 +6774,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             filledCircle(ren, d.pos.x, d.pos.y, d.radius);
                         }
                     }
+                    // tP9SYSDEPTH-1: every body farther than the sun
+                    // (d.depth > sunDepth for all) -> the sun is the NEAREST
+                    // item and paints LAST in the sorted order.
+                    if (!sunDrawn) drawSun();
                     // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md
                     // F4/F8): the vendor's system-field status text is BARE
                     // ANCHORED TEXT at (win.x1-200, win.y1-30) = (265,442)

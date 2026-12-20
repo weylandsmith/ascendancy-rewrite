@@ -286,11 +286,22 @@ TEST(sysview_orbit_dots_campaign_t410) {
     const auto odots = au::systemOrbits(*camp, owned, cam);
     const auto& s = camp->galaxy().stars[size_t(owned)];
     CHECK(int(odots.size()) == int(s.planets.size()));  // every body shows
-    // Colonisation law: ONE PlanetState per star (t406) -> index 0 is the
-    // colonised world, the rest are bare.
-    CHECK(odots[0].colonised);
-    for (size_t i = 1; i < odots.size(); ++i) CHECK(!odots[i].colonised);
-    CHECK(odots[0].owner == ag::kPlayer);
+    // Colonisation law: ONE PlanetState per star (t406) -> planet INDEX 0 is
+    // the colonised world, the rest are bare. tP9SYSDEPTH-1: the vector is
+    // now sorted DESCENDING by the vendor depth key (0x1a39c sort law,
+    // docs/re/_wip_tP9SYSWITE1.md W11), so the colonised body is found by
+    // planetIndex, not by vector position.
+    const au::OrbitDot* colonised = nullptr;
+    for (const auto& d : odots) if (d.colonised) colonised = &d;
+    CHECK(colonised && colonised->planetIndex == 0);
+    for (const auto& d : odots) if (d.planetIndex != 0) CHECK(!d.colonised);
+    CHECK(!odots.empty() && odots[0].owner == ag::kPlayer);
+    // tP9SYSDEPTH-1: the vector IS depth-sorted descending (0x1a39c sort of
+    // list OBJ win+0x1d36 under comparator 0x1a364 = DESCENDING by float
+    // item+0x2f = the perspective divisor; renderer 0x1a4f8 then walks
+    // forward = far-first painter's algorithm).
+    for (size_t i = 1; i < odots.size(); ++i)
+        CHECK(odots[i - 1].depth >= odots[i].depth);
     // Neutral system: no dot is colonised.
     const auto ndots = au::systemOrbits(*camp, neutral, cam);
     for (const auto& d : ndots) CHECK(!d.colonised);

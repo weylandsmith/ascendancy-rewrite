@@ -10,6 +10,10 @@ evidence behind each change (cited addresses, measurements, pin tests).
   big pure-white ball covering it (playtest-9 "strange white circles over
   everything"). The marker only appears while that star actually has a build
   queued, as before.
+- Planets in the system view now overlap in the original's depth order:
+  bodies farther from the camera are drawn first, so a near planet covers a
+  far one (and the sun paints at its own depth among them), matching the
+  original's far-to-near painter's order.
 
 ## 2026-12-19
 - Building with optimisation on (`-DCMAKE_BUILD_TYPE=Release`) is now

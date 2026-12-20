@@ -424,6 +424,14 @@ double fieldDepthX(const SysFieldCam& fc, double x, double Y);
 // kFieldPcX, t338 F1/F8); the GRID lattice adds kFieldLatticeAnchor inside
 // fieldGridLines, which is why the grid's central spine measures x238.
 Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z = 0.0);
+// tP9SYSDEPTH-1 (docs/re/_wip_tP9SYSWITE1.md W11): the vendor's DEPTH KEY for
+// the system-field display list is item+0x2f = the THIRD output of the camera
+// transform 0x530b4 (out[2] at [eax+0x8]) — the same slot the pinhole 0x53374
+// divides by (`fld1; fdiv [eax+0x8]` 0x53389/0x5338b), i.e. the perspective
+// divisor. That quantity is exactly fieldProject's czm term; this is that
+// term extracted so fieldProject and the sort key have ONE source of truth.
+// LARGER = FARTHER (0x1c2da culls the item unless it > 0 before storing).
+double fieldDepth(const SysFieldCam& fc, double X, double Y, double z = 0.0);
 // THE SUN STANDS AT THE WORLD ORIGIN, so its height above the plane is the
 // CAMERA HEIGHT 0.125*zoom world units (0x1c404 forces bit-0x10 items' y to
 // the camera plane [win+0x1d22]=0 while the grid plane sits 0.125*zoom BELOW
@@ -557,6 +565,13 @@ struct OrbitDot {
     int radius = 0;
     bool colonised = false;
     int owner = -1;  // Campaign::starOwner semantics (-1 neutral, 0 player)
+    // tP9SYSDEPTH-1 (docs/re/_wip_tP9SYSWITE1.md W11): the vendor's display
+    // list item+0x2f DEPTH KEY = the perspective divisor (0x530b4 out[2],
+    // the slot 0x53374 divides by). LARGER = FARTHER. systemOrbits returns
+    // the vector sorted DESCENDING by this (the vendor's 0x1a39c sort under
+    // comparator 0x1a364, 0x1d81c/0x1d823) so PAINT ORDER = far-first and
+    // the backward hit-walk picks the NEAREST body.
+    double depth = 0.0;
 };
 
 // One dot per star-record planet name (the vendor view shows every body;
