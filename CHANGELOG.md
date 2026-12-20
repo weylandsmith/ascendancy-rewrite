@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-20
+- Returning to the game from the title menu no longer replays every event
+  popup you already dismissed. Pending notices now travel with the saved
+  game's own lifetime (the original clears its notice queue on a save, and
+  keeps undelivered ones queued while you sit in the title menu), so re-enter
+  a campaign picks up where the popups left off (playtest-9 "returning from
+  title replays ALL past popups").
 - The planet screen's Current Project box now shows your race's ship hull
   (at half size) when the queued project is a Ship, instead of the Orbital
   Missile Base icon (playtest-9 "the project box shows the wrong art"). The

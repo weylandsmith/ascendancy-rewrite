@@ -63,6 +63,22 @@ the port had one of the three legs.
 
 ## RESIDUES ON THIS SURFACE (honest negatives)
 
+- RING LIFETIME ACROSS A TITLE RETURN — CLOSED tP9-EVQREPLAY 2026-12-20
+  (`docs/re/_wip_tP9EVQREPLAY.md` F1-F6): the ring is GAME-OBJECT state
+  (0x7a35c +0x475a write / +0x475c read cursor, records +0x475e stride 10);
+  the ONLY stores to either cursor in the whole payload are the post-fn INC
+  (0x55acc/0x55ad9) and the consume-path reset pair 0x55d8a/0x55d93 (read
+  cursor catches write cursor) — no eject-side, title-side or mode-side
+  clear exists (exhaustive aligned-disp census, scripts/tEVQESCAPE_xref3.py;
+  the +0x4758 stores near the ring belong to the SEPARATE screen-history
+  ring +0x4736/depth +0x4756 in SET-STATE 0x56e10 / POP-STATE 0x57020).
+  Saves carry the ring EMPTY (cursors 0/0 + all-0xffff screen-ring canary
+  100/100 banked saves, convention-A addressing). So: NO drain-on-eject may
+  be ported (no TRIGGER calls one), and a LOAD starts with nothing queued.
+  The port's stand-in moved from runCampaignUi locals to Campaign state
+  (campaign.h noticeQueue_/noticeSeen_; load reset in readCampaignStateInto)
+  — pins test_noticering_tp9evqreplay.cpp.
+
 - ~~EP-6's input edge is UNKNOWN~~ **CLOSED tEVQ-ESCAPE 2026-12-18** —
   `docs/re/_wip_tEVQESCAPE.md` P1..P8 traces TRIGGER -> PREDICATE -> EFFECT at
   bytes, and P7 shows the port's Escape legs (ui.cpp:1306 notice-escape,

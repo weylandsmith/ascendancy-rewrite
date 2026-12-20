@@ -24,6 +24,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -234,6 +235,51 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tLAUNCH-0ARGS 2026-12-19 (D47 ZERO-SWITCH LAUNCH SHIPS: A BARE
+`./build/ascendancy` NOW PLAYS — USER 2026-12-18/19 verbatim: "launch it with
+no command-line switches and have it just work - pick up the data files ...
+launch with the UI by default ... shouldn't have to specify any command-line
+options in order to be able to save a game" + "first search ./data/ off of
+the folder that the game was launched from. Saves ... ./savegames/ off of the
+folder that the game was launched from"). WHAT SHIPPED:
+rewrite/src/game/launchpaths.{h,cpp} (ascend_core, no SDL) = the pure
+precedence law — data = launch-dir ./data -> exe-dir ./data (/proc/self/exe)
+-> $ASCENDANCY_DATA -> compiled-in repo root, first USABLE wins (usable =
+extracted/ascend00 AND ascend00.cob at root or under game/); a candidate
+missing either is named in the searched trace, and a total miss prints EVERY
+searched path + reason and exits 1 (D47 req (2)). ui default flips to ON for
+a zero-switch launch via uiDefaultFor(); ANY explicit mode switch
+(--headless/--turns/--campaign-without--ui/--flic/--fonts/--intro/--save)
+keeps the old non-UI path — gate 4b/4c/3l invocations untouched (F1 census,
+docs/re/_wip_tLAUNCH0ARGS.md). Saves: default <launch>/savegames created
+LAZILY by the Alt-S writer at the pick (ui.cpp create_directories), launch
+dir itself if it cannot take a subdir; --saves DIR still overrides; the
+game/ subtree is never written (supply-your-own law intact). saveSlotsFor
+(menulaw.cpp) pads the SAVE-mode list with virtual "%02d.sav" rows (vendor
+slot template payload 0x846f5, tSHIPYARD5SAVE F2) to the 10-row LOADLIST
+frame capacity so a FRESH saves dir has clickable rows — virtual rows print
+"(empty)", never a fake day; load mode unchanged (gate 4c-c slots=1 held).
+MEASURED (scripts/tLAUNCH0ARGS_witness.sh, PASS, now gate stage 4c-e): from
+a launch dir holding ONLY a ./data symlink, zero-arg boot logged `launch:
+data /tmp/tl0_launch/data saves /tmp/tl0_launch/savegames ui default-on`,
+xsend clicked RESUME, Alt+S opened the save screen, row-1 click wrote
+savegames/01.sav 36006 B with CSAV magic at offset 4 (camsave.cpp:717
+layout day/magic/version). MEASURED F4: a synthetic Alt chord needs a REAL
+Alt_L KeyPress — state-field Mod1Mask alone does NOT give SDL KMOD_ALT
+(SDL2 tracks its own modifier state); tools/xsend gained `keyalt` sending
+the real chord (the old "synthetic modifiers unverified" comment superseded).
+Pins: test_launchpaths_tlaunch0args.cpp x5 (precedence incl. --data override,
+unusable-candidate-skipped-and-named, saves default + unwritable-dir fallback
+(geteuid-guarded), uiDefaultFor truth table, saveSlotsFor padding + real-row
+day law + load-mode honesty); suite 1068/0-failed. Gate green incl. new 4c-e.
+NO LEDGER ROW CLOSED (D47 is a user-ruling UX task, not an RE question;
+OQ-SAVESLOTS stays OPEN — the 10-row cap is frame capacity (472-46+1)/39,
+NOT a measured vendor slot count). README §Run + CHANGELOG updated in player
+terms. tSHIPYARD-5-SAVE's "Alt-S prints named refuse on empty savesDir" seam
+is superseded for the DEFAULT dir (the refuse now fires only if create fails,
+e.g. unwritable launch dir).
 
 LANDED tSHIPYARD-5-SAVE 2026-12-19 (D40 "COMMISSION-SAVE-WRITER": THE CAMPAIGN
 SAVE WRITER SHIPS AND ALT-S SAVES THE GAME — THE PORT HAD NO CAMPAIGN WRITER

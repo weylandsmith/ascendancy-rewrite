@@ -327,8 +327,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // The port drains the model's star-bearing events into this queue; the
     // modal is top-priority modal input (selfplay close_eventwin law:
     // Escape closes; synthetic clicks on popups unreliable -> Escape first).
-    std::vector<ag::CampaignEvent> noticeQueue;
-    size_t noticeSeen = 0;  // events() watermark
+    // tP9-EVQREPLAY (docs/re/_wip_tP9EVQREPLAY.md F1-F6): the notice ring is
+    // CAMPAIGN state, not loop state. The vendor ring lives on the game
+    // object (cursors +0x475a/+0x475c, cleared ONLY by consumption at
+    // 0x55d8a/0x55d93 — no eject/title clear site exists in the whole
+    // payload), so the eject-to-title leg keeps undisplayed notices queued
+    // and a fresh runCampaignUi on the SAME campaign must NOT re-queue the
+    // history. The locals are references into camp.noticeQueue()/
+    // noticeSeen(); a loaded campaign starts empty (camsave load reset, F5).
+    auto& noticeQueue = camp.noticeQueue();
+    size_t& noticeSeen = camp.noticeSeen();
     // t407 FLEET LIST (state 18) session state: scroll step + selected row
     // (index into fleetRows()). The vendor LEFT click jumps the camera to
     // the ship (help fleetwin + t253 live); the port SELECTS + logs instead

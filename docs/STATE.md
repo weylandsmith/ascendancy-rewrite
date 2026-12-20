@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-20T13:05
+updated: 2026-12-20T16:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,40 +236,29 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-EVQREPLAY (queue Q3): the popup-replay root cause is FOUND and cited
-(noticeSeen is a runCampaignUi LOCAL ui.cpp:331 while camp.events_ survives
-the title eject main.cpp:790-800 and round-trips saves camsave.cpp:317/537 —
-every title return re-queues the whole history at ui.cpp:1244). ONE VENDOR
-FACT FIRST: does the vendor's notice ring survive a title return, or is it
-drained/cleared on eject? Static RE FIRST (no capture needed to START): read
-the ring owner + lifetime around post fn 0x55a60 (cap 32 at 0x55a7f) — find
-its reset/drain sites via xrefs to the ring base, then trace the eject path
-0x54e96 family (disarm 0x54ecb, runner 0x5526c — the tEVQ-ESCAPE map in
-docs/re/flowmap-eventpopup.md EP-6 already charts that path) for a ring
-clear. If the ring is DRAINED at eject/title-entry, the port fix is
-drain-before-eject (or clear the queue on title return in main.cpp); if it
-SURVIVES, persist the watermark with the campaign instead. A live capture is
-only needed if the static path is ambiguous. Then port fix + pin.
-EVIDENCE-ROLE discipline: the drain/reset site is a TRIGGER-side fact; do
-not port a drain that no eject edge calls.
-ORDER RATIONALE: tP9-SHOPART LANDED 2026-12-20 (project-box item-23 swap
-ported from the box body 0x3cbb1..0x3d120 + pins; see LANDED block below —
-ruling Q5 closed). Q3 is the next ruling row in the ruling's own grouping
-(2nd group: EVQ-REPLAY + POPUPCHROME; POPUPCHROME needs a fresh pixel
-witness, EVQ does not). Q4 tP9-POPUPCHROME next after; Q6 tP9-SHIPBUILD-B1
-behind it.
+NEXT tP9-POPUPCHROME (queue Q4): the notice popup's button wells draw as
+single-pixel outlines and its text is not vertically centred; the vendor's
+EVENTWIN frame/bevel chrome is unmapped. Site: ui.cpp:1318-1330 noticeButtons
+wells + the notice painter (~ui.cpp:8154). RE FIRST (static, no capture to
+START): the EVENTWIN layout pass — jmp 0x34a04 per the t688-era note; the
+EVENTWIN window record in windows.txt (rect 60,100-395,355 per t245 vision
+bbox [83,118,417,362], flowmap-eventpopup.md header) — find the bevel/frame
+draw (which shp record / which helper paints the well outline; compare the
+buttonBandEdges/noticeButtons geometry tEVENTBTN closed vs the vendor's well
+rects), then a pixel witness from the t688 screenshots (scratchpad/t688-*.png)
+measuring the well outline thickness/palette + text baseline centring against
+the port's render. EVIDENCE-ROLE: chrome is PRESENTATION — port only what a
+layout/paint path draws; do not invent bevels the frame record lacks. Pin with
+a pixel-fit or geometry test like the tEVENTBTN band pins.
+ORDER RATIONALE: tP9-EVQREPLAY LANDED 2026-12-20 (ring-survives-eject law
+measured + ported + pins; see LANDED block below — ruling Q3 closed). Q4 is
+the next ruling row in the ruling's own grouping (2nd group: EVQ-REPLAY +
+POPUPCHROME; POPUPCHROME needs a fresh pixel witness but the RE half is
+static). Q6 tP9-SHIPBUILD-B1 follows; Q7-Q12 unchanged below.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q3 tP9-EVQREPLAY: root cause FOUND and cited (noticeSeen local ui.cpp:331 vs
-   events_ surviving eject main.cpp:790-800). ONE vendor fact first: does the
-   ring survive a vendor title return (post fn 0x55a60 lifetime across the
-   eject path 0x54e96 family) or is it drained/cleared? Then port fix + pin.
-Q4 tP9-POPUPCHROME: popup button wells single-px outlines + vertical text
-   centring; site ui.cpp:1318-1330 noticeButtons wells; vendor EVENTWIN
-   frame/bevel RE (layout pass jmp 0x34a04) + pixel witness from the t688
-   screenshots.
 Q6 tP9-SHIPBUILD-B1: fresh design defaults to Enormous (campaign.h:250/:323
    default 3); vendor fresh-design INITIAL class unmeasured — read the
    design-window open handler / 0x4da32 bind path. B2 (device shown in
@@ -387,6 +376,54 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-EVQREPLAY 2026-12-20 (THE TITLE-RETURN POPUP REPLAY IS FIXED: THE
+VENDOR'S NOTICE RING SURVIVES AN EJECT AND A SAVE CARRIES AN EMPTY ONE; THE
+PORT'S RING MOVED FROM UI-LOOP STATE TO CAMPAIGN STATE; PINS + MUTATIONS +
+EJECT WITNESS; LEDGER P9-EVQ-REPLAY CLOSED.)
+- WHAT RAN: static census of the vendor notice-ring lifetime + a 100-save
+  measurement + the port fix + pins. Findings docs/re/_wip_tP9EVQREPLAY.md
+  F1-F6; flow-map row added to docs/re/flowmap-eventpopup.md.
+- THE VENDOR FACT (the task's open question, F2): the ring SURVIVES a title
+  return. Ring = game object 0x7a35c, write cursor WORD +0x475a, read cursor
+  WORD +0x475c, records 10 B at +0x475e (post fn 0x55a60 refuses at 32
+  0x55a7f, stores 0x55a92/0x55aac/0x55ac5, INCs write-only 0x55acc/0x55ad9;
+  pump 0x55ae8 reads via 0x55cbc..0x55cdf, advances 0x55d6f, and the ONLY
+  zeroing sites in the payload are the consume-path pair 0x55d8a/0x55d93 when
+  read catches write). Exhaustive aligned-disp census
+  (scripts/tEVQESCAPE_xref3.py, anchors 1949, range 0x14bb0..0x82bb0): +0x475a
+  7 refs / +0x475c 4 refs, every store inside the post fn or the consume
+  tail; the memset-like helper 0x304b4's 9 call sites never touch 0x7a35c;
+  the +0x4758 stores (0x56f27/0x56f32/0x56f56/0x5705b) belong to the SEPARATE
+  screen-history ring +0x4736 (depth +0x4756) in SET-STATE 0x56e10 / POP-STATE
+  0x57020. EVIDENCE-ROLE: no eject edge clears the ring, so NO drain-on-eject
+  was ported (the task's other branch, correctly rejected).
+- THE SAVE CONTRACT (F5, measured): ring cursors +0x475a/+0x475c == 0/0 and
+  the screen-ring canary all-0xffff in 100/100 banked vendor saves
+  (save-bank-20261219 + live ring, convention-A member B+0x82bb0+0x7a35c per
+  scripts/tFIXUPAUDIT_registry.py) — a LOAD starts with nothing queued.
+- PORT: noticeQueue/noticeSeen moved from runCampaignUi locals (the defect,
+  ui.cpp:331) to Campaign state (campaign.h noticeQueue_/noticeSeen_,
+  mutable-ref accessors; ui.cpp binds references); readCampaignStateInto
+  resets the ring EMPTY + watermark = events_.size() (camsave.cpp). EVIDENCE-
+  ROLE: PRESENTATION-queue lifetime, no sim mutation. NOT serialised (the
+  vendor's saves carry none).
+- PINS: test_noticering_tp9evqreplay.cpp x4 (second drain queues nothing +
+  same-ring identity; fresh campaign cold; save->load empty ring +
+  watermark==events_.size() + post-load drain queues nothing +
+  campaignStateEqual clean; ui/camsave wiring scan with anti-comment trap).
+  MUTATION-CAUGHT 3/3 (drop load clear -> 1 fail; drop watermark reset -> 3
+  fails; drop reference binding -> 1 fail). Suite 1077/0. Runtime witness:
+  scripts/tESC1_eject_witness.sh ALL LEGS PASS on the changed build (eject,
+  RESUME re-entry, advance, EXITTODOS).
+- DO NOT RE-DERIVE: the ring field layout, the census, or the save-side
+  zero-census — all in _wip_tP9EVQREPLAY.md. The +0x4758 dword is the SCREEN
+  ring's top-after-pop word, not part of the notice ring (F3).
 
 LANDED tP9-SHOPART 2026-12-20 (THE PROJECT BOX'S SHIP ROW SWAP IS PORTED:
 THE BOX PAINTS THE OWNER'S HULL LIB AT 0.5, NOT PLANITEM RECORD 23; PINS +
@@ -784,47 +821,3 @@ RIG OBSERVED (F6, not acted on — one task per iteration): r1_game_health.py
 UNHEALTHY (pid 3906220 gone, ring 51.sav 382136s stale) — TL-expired
 ~2026-12-15; D42 standing revive order queued as the NEXT ACTION.
 
-
-LANDED tLAUNCH-0ARGS 2026-12-19 (D47 ZERO-SWITCH LAUNCH SHIPS: A BARE
-`./build/ascendancy` NOW PLAYS — USER 2026-12-18/19 verbatim: "launch it with
-no command-line switches and have it just work - pick up the data files ...
-launch with the UI by default ... shouldn't have to specify any command-line
-options in order to be able to save a game" + "first search ./data/ off of
-the folder that the game was launched from. Saves ... ./savegames/ off of the
-folder that the game was launched from"). WHAT SHIPPED:
-rewrite/src/game/launchpaths.{h,cpp} (ascend_core, no SDL) = the pure
-precedence law — data = launch-dir ./data -> exe-dir ./data (/proc/self/exe)
--> $ASCENDANCY_DATA -> compiled-in repo root, first USABLE wins (usable =
-extracted/ascend00 AND ascend00.cob at root or under game/); a candidate
-missing either is named in the searched trace, and a total miss prints EVERY
-searched path + reason and exits 1 (D47 req (2)). ui default flips to ON for
-a zero-switch launch via uiDefaultFor(); ANY explicit mode switch
-(--headless/--turns/--campaign-without--ui/--flic/--fonts/--intro/--save)
-keeps the old non-UI path — gate 4b/4c/3l invocations untouched (F1 census,
-docs/re/_wip_tLAUNCH0ARGS.md). Saves: default <launch>/savegames created
-LAZILY by the Alt-S writer at the pick (ui.cpp create_directories), launch
-dir itself if it cannot take a subdir; --saves DIR still overrides; the
-game/ subtree is never written (supply-your-own law intact). saveSlotsFor
-(menulaw.cpp) pads the SAVE-mode list with virtual "%02d.sav" rows (vendor
-slot template payload 0x846f5, tSHIPYARD5SAVE F2) to the 10-row LOADLIST
-frame capacity so a FRESH saves dir has clickable rows — virtual rows print
-"(empty)", never a fake day; load mode unchanged (gate 4c-c slots=1 held).
-MEASURED (scripts/tLAUNCH0ARGS_witness.sh, PASS, now gate stage 4c-e): from
-a launch dir holding ONLY a ./data symlink, zero-arg boot logged `launch:
-data /tmp/tl0_launch/data saves /tmp/tl0_launch/savegames ui default-on`,
-xsend clicked RESUME, Alt+S opened the save screen, row-1 click wrote
-savegames/01.sav 36006 B with CSAV magic at offset 4 (camsave.cpp:717
-layout day/magic/version). MEASURED F4: a synthetic Alt chord needs a REAL
-Alt_L KeyPress — state-field Mod1Mask alone does NOT give SDL KMOD_ALT
-(SDL2 tracks its own modifier state); tools/xsend gained `keyalt` sending
-the real chord (the old "synthetic modifiers unverified" comment superseded).
-Pins: test_launchpaths_tlaunch0args.cpp x5 (precedence incl. --data override,
-unusable-candidate-skipped-and-named, saves default + unwritable-dir fallback
-(geteuid-guarded), uiDefaultFor truth table, saveSlotsFor padding + real-row
-day law + load-mode honesty); suite 1068/0-failed. Gate green incl. new 4c-e.
-NO LEDGER ROW CLOSED (D47 is a user-ruling UX task, not an RE question;
-OQ-SAVESLOTS stays OPEN — the 10-row cap is frame capacity (472-46+1)/39,
-NOT a measured vendor slot count). README §Run + CHANGELOG updated in player
-terms. tSHIPYARD-5-SAVE's "Alt-S prints named refuse on empty savesDir" seam
-is superseded for the DEFAULT dir (the refuse now fires only if create fails,
-e.g. unwritable launch dir).

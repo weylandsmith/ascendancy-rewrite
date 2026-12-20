@@ -541,6 +541,14 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
             !in.i32(e.topic) || !in.i32(e.item)) return false;
         c.events_.push_back(std::move(e));
     }
+    // tP9-EVQREPLAY (docs/re/_wip_tP9EVQREPLAY.md F5): a loaded campaign
+    // starts with an EMPTY notice ring and the watermark PAST all restored
+    // history. Measured: the vendor's ring cursors (obj 0x7a35c +0x475a/+0x475c)
+    // are 0/0 in 100/100 banked saves (history canary all-0xffff), so after a
+    // load NOTHING is queued — events restored from the save were already
+    // shown in the saved game. Re-queueing them is the tP9-EVQREPLAY defect.
+    c.noticeQueue_.clear();
+    c.noticeSeen_ = c.events_.size();
     // Bridge blob (the writer's tail; see writeCampaignState).
     if (!in.boolean(b)) return false;
     if (b) {

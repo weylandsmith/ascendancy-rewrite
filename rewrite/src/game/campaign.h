@@ -1592,6 +1592,22 @@ public:
         return -1;
     }
     const std::vector<CampaignEvent>& events() const { return events_; }
+    // tP9-EVQREPLAY (docs/re/_wip_tP9EVQREPLAY.md F1-F6): the EVENT-NOTICE
+    // RING stand-in. The vendor's notice ring lives on the GAME OBJECT
+    // 0x7a35c (cursors +0x475a write / +0x475c read, records at +0x475e
+    // stride 10) and is cleared ONLY by consumption (0x55d8a/0x55d93 when the
+    // read cursor catches the write cursor) — an exhaustive aligned-disp
+    // census finds NO eject/title/mode clear site, so the ring SURVIVES the
+    // title eject. The port's stand-in therefore lives HERE (campaign
+    // lifetime), not in the runCampaignUi frame loop: noticeQueue_ is the
+    // pending ring, noticeSeen_ the write-cursor-equivalent watermark into
+    // events(). A loaded campaign starts with an EMPTY ring and the
+    // watermark past all history (measured: cursors 0/0 + all-0xffff history
+    // canary in 100/100 banked vendor saves, F5), set in
+    // readCampaignStateInto. Mutable refs are the UI pump's drain/pop
+    // surface (ui.cpp drainNoticeRing + the display pop).
+    std::vector<CampaignEvent>& noticeQueue() { return noticeQueue_; }
+    size_t& noticeSeen() { return noticeSeen_; }
     const Galaxy& galaxy() const { return galaxy_; }
     // --- OQ-026 PER-EMPIRE VISIBILITY LAYER (docs/re/ships.md S23 L5/L6/L9) ---
     // The original stores a per-empire bitmask on every lane record
@@ -1990,6 +2006,15 @@ private:
     int scoreStars_ = 0;
     Victory victory_ = Victory::None;
     std::vector<CampaignEvent> events_;
+    // tP9-EVQREPLAY: the vendor notice ring's port stand-in (see the
+    // noticeQueue() accessor). Campaign lifetime, NOT UI-loop lifetime:
+    // the eject-to-title leg must keep undisplayed notices queued (vendor
+    // ring survives eject, docs/re/_wip_tP9EVQREPLAY.md F2) while a LOAD
+    // starts from an EMPTY ring (F5: 100/100 banked saves carry cursors
+    // 0/0). NEVER serialised — the vendor's own saves carry no pending
+    // notices, and the watermark is derived at load from events_.size().
+    std::vector<CampaignEvent> noticeQueue_;
+    size_t noticeSeen_ = 0;
 };
 
 }  // namespace ascend::game

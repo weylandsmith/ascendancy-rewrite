@@ -5603,15 +5603,45 @@ item 23 (campaign.cpp:1858) but never ported the REPLACEMENT new-ship notice
 W2(b)). Fix = static RE of the 0x49c9d handler (text DSL + shape slots), no
 capture needed.
 
-P9-EVQ-REPLAY (returning from title replays ALL past popups) — OPEN, ROOT
-CAUSE FOUND (static, cited): noticeSeen watermark is a runCampaignUi LOCAL
-(ui.cpp:331) while camp.events_ persists across the title round-trip
-(main.cpp:790-800 eject law, same Campaign object) and through saves
-(camsave.cpp:317/537) — every re-entry re-queues the whole history at
-ui.cpp:1244. Fix direction needs ONE vendor fact first: does the vendor's
-ring (post fn 0x55a60, cap 32 at 0x55a7f) survive a title return, or is it
-drained/cleared on eject/entry? Then either drain-before-eject or persist
-the watermark with the campaign. Sub-row of OQ-EVQ.
+P9-EVQ-REPLAY (returning from title replays ALL past popups) — CLOSED AT
+MEASUREMENT + PORTED tP9-EVQREPLAY 2026-12-20 (docs/re/_wip_tP9EVQREPLAY.md
+F1-F6). THE VENDOR FACT the row asked for: the ring SURVIVES a title return —
+it is GAME-OBJECT state (0x7a35c write cursor WORD +0x475a, read cursor WORD
++0x475c, records 10 B at +0x475e; post fn 0x55a60 refuses at 32 (0x55a7f),
+stores at the write cursor 0x55a92/0x55aac/0x55ac5 and INCs ONLY the write
+cursor 0x55acc/0x55ad9; the EVENTWIN pump 0x55ae8 reads one record off the
+READ cursor 0x55cbc..0x55cdf and advances it 0x55d6f, and the ONLY zeroing
+sites in the payload are the consume-path pair 0x55d8a/0x55d93 when read
+catches write). Exhaustive aligned-displacement census (scripts/
+tEVQESCAPE_xref3.py, 1949 anchors, 0x14bb0..0x82bb0): +0x475a has 7 refs
+(pump read 0x54b51, post INC x2, consumer reads 0x55b46/0x55cbc/0x55d77,
+consume reset 0x55d93) and +0x475c has 4 (record read 0x55cd3, advance
+0x55d6f/0x55d7e, consume reset 0x55d8a) — EVERY store sits in the post fn or
+the consume tail; NO eject/title/mode clear exists, and the memset-like helper
+0x304b4's 9 call sites never touch the game object. The +0x4758 stores near
+the ring (0x56f27/0x56f32/0x56f56/0x5705b) belong to the SEPARATE 16-deep
+screen-history ring +0x4736 (depth +0x4756) inside SET-STATE 0x56e10 /
+POP-STATE 0x57020, never to the notice cursors. MEASURED SAVE CONTRACT: the
+ring is EMPTY in 100/100 banked vendor saves (+0x475a==0, +0x475c==0, depth
++0x4756==0, screen-ring canary all-0xffff; convention-A member addressing
+B+0x82bb0+0x7a35c per tFIXUPAUDIT_registry). EVIDENCE-ROLE: the drain question
+was TRIGGER-side — since no eject edge clears the ring, NO drain-on-eject may
+be ported; the load-time empty-ring init IS licensed by the 100/100 save
+measurement. PORT (the task's SURVIVES branch): the port's ring stand-in moved
+from runCampaignUi LOCALS (ui.cpp:331 noticeQueue/noticeSeen — the defect) to
+CAMPAIGN state (campaign.h noticeQueue_/noticeSeen_ with mutable-ref
+accessors; ui.cpp:338-339 binds loop references), so the eject-to-title leg
+(tESC-1, same live Campaign) keeps undisplayed notices queued and a re-entry
+re-queues NOTHING; readCampaignStateInto resets the ring EMPTY and the
+watermark to events_.size() (the F5 save law). Pins
+test_noticering_tp9evqreplay.cpp x4 (second-drain-queues-nothing + same-ring
+identity; fresh campaign cold ring; save->load empty ring + watermark==
+events_.size() + drain-after-load queues nothing + campaignStateEqual clean;
+ui/camsave wiring source-scan with anti-comment trap), MUTATION-CAUGHT (drop
+the load clear -> 1 fail; drop the watermark reset -> 3 fails; drop the
+reference binding -> 1 fail), suite 1077/0. Runtime: tESC1_eject_witness.sh
+ALL LEGS PASS on the changed build (eject/re-entry/advance/exit). Sub-row of
+OQ-EVQ.
 
 P9-POPUPCHROME (single-pixel outlines around popup buttons; text not
 vertically centred) — OPEN. tEVENTBTN closed the button BAND geometry
