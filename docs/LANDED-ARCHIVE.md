@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -220,6 +221,58 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tRESWINKEY-1 2026-12-18 (BOTH RESEARCH-WINDOW KEY FLOATS NAMED AT
+MEASUREMENT; THE SCROLL-TO-END AND PUMP-SPEED KEY ARMS ARE PORTED).
+(1) [w+0xe3] = camera POSITION Y (tRS-SC P3) with the per-paint frontier
+clamp 0x47ef1..0x47fbd re-read verbatim: min/max over the 0x46d3c draw-scope
+rows, clamped every paint — so the key sentinels -100.0f (0x47a5b) and
++1.0e6 (0x47a82; 0x49742400 = 1000000.0f, the old "994684.0" prose was a
+decode slip) saturate to TOP/BOTTOM of the frontier: a keyboard scroll-to-
+end pair. (2) [0x9f108] = the PUMP DELTA SCALE: 0x47cac multiplies the
++-3.0 rot delta by it, 0x47cf4 the +-1.0 scroll delta; MEASURED 1.0 EXACT
+40/40 saves (scripts/tRESWINKEY_f4.py; matches tPF7_zoomscale 4233/4233 —
+the stepping keys were never pressed in any capture). The stepping arms
+0x479e1/0x47a1c: '-' v*=0.8 while v>0.1, '=' v*=1.25 while v<10.0 — the
+four displacement immediates are FIXUP-PATCHED to the ds pool (scripts/
+tRESWINKEY_f4b.py reads the RUNTIME code bytes: file 0x24f0/0x24f4/0x24fc/
+0x2504 -> runtime 0x2444f0/4/0x2444fc/0x244504 holding f32 10.0 / f64 1.25 /
+f64 0.1 / f64 0.8, unanimous 40/40; the cosmos copies ds:0xf29/0xf2d/0xf35/
+0xf3d carry identical values). THE RESTORED IMAGE SHOWS GARBAGE AT THOSE
+POOL ADDRESSES — any future read of a data-pool immediate must go through
+the runtime bytes (fixup_sites.tsv / f4b), never the restored bin.
+(3) SCANNODE CORRECTIONS to flowmap-keyboard F1/F2 (raw-byte tree
+re-derivation 0x47aa1..0x47b40; an in-session simulated pass mis-solved the
+first jb target and was VOIDED the same way — re-disasm, do not trust
+memory of the tree): the scale keys are AT set-1 0x0c/0x0d MINUS/EQUALS,
+NOT Z/X (Z=0x2c/X=0x2d fall into the 0x20..0x2d DEBUG-GATED arm);
+bottom-scroll is {Kp1/END 0x4f, Kp3/PGDN 0x51} only (0x4a..0x4e Kp4/5/6/
+Kp+/Kp- -> DEFAULT arm via cmp 0x4f/jb 0x47b31 — the old "0x4a..0x4f" range
+was wrong); TOP = {Kp7/HOME 0x47, Kp9/PGUP 0x49}; 0x47929 CLEAR-all is DEAD
+CODE (the 0x20..0x2d jbe shadows sc 0x21); the M/J/K/L arm 0x479a5 clears
+the pump-dead word [0x764c0] (0x47d18 gate) — a pump/latch reset whose
+effect stays UNNAMED (D46 BLOCKED, not ported).
+(4) PORT: ResCam::pumpScale (default 1.0 measured) applied to BOTH tick()
+legs; resPumpScaleStep(v, coarser) = guard-before-multiply law (reachable
+extremes 0.8^11=0.08590 / 1.25^11=11.640625 — the last press crosses the
+bound, pinned); kScrollToTop=-100.0/kScrollToBottom=1e6; ui.cpp research-
+screen arms HOME/Kp7/PGUP/Kp9 -> clamp(top)+hover re-hit, END/Kp1/PAGEDOWN/
+Kp3 -> clamp(bottom) (the vendor msg-3 arms tail-call paint THEN 0x47478,
+0x47a6c/0x47a93 — clamp before re-hit since the clamp lives IN the paint),
+'-'/=' -> resPumpScaleStep. Suite 1050/0; pin test_reswinkey_treswinkey
+(4 tests); mutations MULT_UP 1.25->1.5 (2 fail), coarse guard < -> <= (1),
+scroll-leg scale removed (2), rot-leg scale removed (2), MULT_DOWN 0.8->0.5
+(2) — ALL CAUGHT, restore md5 researchview.cpp
+7cba5d4c9343610d5c839bc90b322551. hoverpane_writer_census hv 2->3 (the key
+arm is a legitimate third resSel writer — vendor re-hits 0x47478 at the
+tail of EVERY msg-3 arm). CHANGELOG 2026-12-18 line added. Ledger: the
+tMSG3CENSUS NAMED-RESIDUE block in OPEN-QUESTIONS.md is CLOSED AT
+MEASUREMENT (tRESWINKEY-1 block appended). OPEN RESIDUES (named, not this
+iteration): the cosmos [0x9f108] arms 0x275b0/0x275e4 share the ONE global
+scale — NEXT tCOSPUMPSCALE-1; the M/J/K/L [0x764ae] reset stays BLOCKED
+(effect unnamed); a live keypress capture witnessing K1/K3 delivery stays
+on the capture wish.
 
 LANDED tMSG3CENSUS 2026-12-18 (THE VENDOR'S ENTIRE KEYBOARD SURFACE BEYOND
 THE KEY DISPATCHER IS MAPPED: 31 HANDLER TABLES, 26 DROP MSG 3, 5 CONSUME IT,

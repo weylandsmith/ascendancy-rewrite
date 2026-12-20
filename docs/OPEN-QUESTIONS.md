@@ -4660,7 +4660,41 @@ ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — that is
 WRONG, they ARE vendor law (same state ids as the title buttons); and
 flowmap-keyboard.md F0's "every key goes to the dispatcher" was FALSE.
 
-## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (painter now IDENTIFIED at a live-verified address; the art-x law still unmeasured, NOT closed 2026-12-16)
+## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (LIVE geo.L, row pitch, rect.x0 and the shape-index law MEASURED 2026-12-19 tSHIPLIST-CAP1; the Ship-row swapped-lib art column and the label-column arithmetic remain unmeasured, NOT closed)
+
+tSHIPLIST-CAP1 2026-12-19 — LIVE WITNESS, no code shipped; docs/re/
+_wip_t631SHIPLISTCAP1.md C1..C9. One debugger session
+(work/r1/dbg-tSHIPLISTCAP1a1-20261219-212419, reads.json) stopped at the two
+planned legs and banked the live PLANLIST state:
+ (a) INSTALL leg 0x3b743 fired 1 s after the PLBUILD click: widget 0xfe6814
+     (magic 0x12345678, name "PLANLIST"), live painter edx 0x1f9d4c =
+     P0+0x3a8fc — F10's relocation inference CONFIRMED LIVE; +0x8c9 = 75.
+ (b) PAINT leg 0x3a9b8 fired TWICE with full arg block: arg1 rect {x0=121,
+     y0=121..195 ROW0 / 196..270 ROW1}, arg2 lib 0x48a998 (HEAP, magic "1.10",
+     count 40, slot table self-rel 328), arg3 shape index = 0/1 (== item byte,
+     the 0x3c84c law live), arg4 xoff 40, arg5 yoff 22/25, arg6 surface
+     0x28ac44 (the GIF87a surface — F15's refutation re-confirmed live).
+ (c) GEO READ AT LIVE ADDRESSES (the F19 free parameter, measured):
+     row0 slot 0x48a9a0 -> geo 0x48aae0: L=-34 T=-4 R=33 B=33 (w68 h38);
+     row1 slot 0x48a9a8 -> geo 0x48b0d0: L=-34 T=-1 R=33 B=33 (w68 h35).
+     The lib is HEAP (0x48a998 < P0) — WHY every save-side read returned 0
+     (F19's named negative, now explained).
+ (d) ROW PITCH WITNESSED IN THE LIVE RECTS: 196-121 = 75 EXACTLY (R2's "which
+     of pitch/band is 72" — the pitch FIELD is 75 live; the port's 72
+     (kProjectRowPitch, planetview.h:192) is too small by 3 and the band
+     height question stays separate). rect.x0 = 121 live (F19's inference now
+     witnessed).
+ (e) NAMED NEGATIVE: the run's screen grabs are BLANK (guest rect 86% pure
+     black, row ink max 2 px) — dest_x = 121+40-34 = 127 abs = 7.0 panel-rel
+     stands on the banked geo+args ONLY, unverified against pixels.
+STILL OPEN (why the row does not close): the USER DEFECT is the Ship row
+(item 23), whose art comes from the swapped lib/rec (0x3c88e..0x3c8a6,
+WORD[2*owner+0x6fd60]) — that library's geo.L was NOT read this session
+(witnessed rows 0/1 are Factory/Agriplot), and the vendor's label-column
+arithmetic inside 0x2fb38 (constant 0x50 + the width-dependent alignment leg
+0x2fc53/0x2fc71) was not witnessed. NEXT: read the item-23 swapped lib's geo
+entry live and the label call's args at 0x3a9fb, and get a NON-BLANK frame to
+verify dest_x against pixels.
 
 USER DEFECT: in the original, the PLANLIST Ship row's art sits at the row's
 LEFT art column with the label to the right of the art, like every other row;

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-19T20:15
+updated: 2026-12-19T23:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,48 +236,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tSHIPLIST-CAP1 (ONE live capture of the planet build list, debugger class,
-on a SCRATCH copy with its OWN ring dir). ORDERING: this iteration the rig came
-UP (LANDED tRIGREVIVE-2: HEALTHY, TL expiry 2026-12-21 19:22:21), so the
-CAPTURE-READY queue rows below are no longer blocked on infrastructure. Of them,
-this is the only row where ONE witness settles THREE residues at once AND it sits
-in the t631 user-reported-defect batch, which outranks offline census work
-(standing queue rule). It is also the one row with a named runtime unknown that
-no save scan can ever yield: geo.L, the LOADED shape-lib geometry entry, reads 0
-in every banked save (docs/re/_wip_t631SHIPLISTALIGN.md F15..F19), while
-tSYSVIEWBANK-1 closed the save-scan route for the other two rows outright.
-TARGET (one session, three witnesses — docs/re/_wip_t631SHIPLISTALIGN.md):
-  W1 geo.L for the drawn shapes: read loadedLib + 8 + 8*shapeIndex while the
-     build list is on screen, and compare against the FILE-declared bbox quad
-     (planitem.shp L=-35 rec22 Shipyard, -35 rec26, -34 rec28). The destination
-     law is already VERIFIED (dest = rect.x0 + 40 + geo.L, rect.x0 = 121
-     independently confirmed); geo.L is its ONLY free parameter, and the
-     per-shape residuals (row0 6.5 px, row2 8.8 px, row3 4.7 px) are what prove
-     geo.L != the file bbox.
-  W2 R2 pitch: 75 vs the measured 71.9-px band.
-  W3 the un-witnessed msg-51 painter install (F12).
-METHOD: scripts/r1_dbg_session.py (t327 tool v2) against
-work/r1/bin/dosbox-x-dbg on a scratch copy under work/r1/ with its OWN ring dir
-(two-writer law t266 — NEVER share work/r1/playcap/save, NEVER mount game/).
-MEMDUMPBIN at a BREAKPOINT per the t286 law 3 (MEMDUMPBIN at title-arm returns
-hdr OK but NO file). Obey t304 core-conf + t305 normal-core render + t303
-census-safety laws; the BREAK lottery is intermittently fatal (t282: 1 of 2
-aborted), so budget retries and expect rc=1.
-DO NOT (binding): the scripted-MOUSE session class is budget-spent
-(REFUTED-ROUTES t293 x3 + t297 + t298 x3 — the next witness on the selection/
-order legs is the debugger class, not launch #4); watchpoint-on-0x600058 is DEAD
-(REFUTED-ROUTES R-tGATEOWNER); no further STATIC reading of this frame (F19: it
-has already produced one wrong arg map from a helper bug).
-DONE = geo.L named for at least the Shipyard/Ship shapes WITH the address it was
-read from, OR a named negative (the loaded-lib pointer reads 0 even live => the
-shape geometry is not reachable this way and the row's route changes; that is a
-real result and closes the static route cited). Port change ONLY if a
-TRIGGER -> PREDICATE chain supports it (EVIDENCE-ROLE LAW D46) — geo.L is a
-RESOLVER input, so it licenses correcting the port's x-offset and nothing more.
-RIG NOTE: production :9 is at its TITLE MENU and is NOT driven by the loop; the
-recorded campaign (turn 1086, 26 systems) resumes via "Return to Current Game"
-(318,333). If health says G:DEATH with a ~48 h feed age it is TL expiry — re-run
-the BLOCKED.md rig runbook, do NOT open a crash investigation.
+NEXT tSHIPLIST-CAP2 (ONE live capture, debugger class, scratch copy + OWN ring
+dir): read the ITEM-23 (Ship) row's shape-lib geo entry and the label call's
+live args, and land ONE non-blank frame of the open build list.
+ORDERING: user-reported defects outrank offline census (standing rule), and
+tSHIPLIST-CAP1 (LANDED today) collapsed OQ-SHIPLISTALIGN to exactly these two
+unmeasured quantities plus the pixel check — everything else it was assigned
+(geo.L rows 0/1, pitch 75 in the live rects, the msg-51 painter install, the
+heap-why of the save reads) is measured.
+TARGETS (docs/re/_wip_t631SHIPLISTCAP1.md C7/C8; ledger OQ-SHIPLISTALIGN):
+  W1' SHIP ROW (item 23): navigate to a planet whose build list CONTAINS the
+     Ship row (the CAP1 planet's rows 0/1 were Factory/Agriplot, so the
+     item-23 exception 0x3a954..0x3a95e never fired and the swapped lib/rec
+     path was never witnessed). Break at file 0x3a9b8 (linear P0+0x3a9b8) and
+     bank for the item-23 row: arg2 lib ptr, slot geo L/T/R/B at
+     lib+*(lib+8+8*23) READ AT ADDRESS, arg3 (expect 23), arg4/arg5; plus the
+     label call args at 0x3a9fb (constant 0x50 + rect copy; the width-
+     dependent alignment leg is inside 0x2fb38 at 0x2fc53/0x2fc71 — bank its
+     in/out if cheap). Reconcile against the F2 witness: Ship art panel-rel
+     -0.8..25.8, label 56.2, structures 12.5/14.8/11.7.
+  W2' ONE NON-BLANK frame of the open build list: CAP1's grabs were 86% pure
+     black even AFTER disarm (C8 retraction) — verify pixel sanity (orange
+     title poll worked, so the grab path works at the title; the in-game
+     frames did not) and re-dump until a frame is non-black BEFORE measuring.
+DONE = item-23 lib geo L/T/R/B named WITH the live address + label args banked
++ one non-blank frame, OR a named negative (Ship row unreachable on the
+scratch campaign / swap never fires). STRICT-CLOSE additionally needs the F2
+column reconciliation; a plausible default never closes the row.
+METHOD: scripts/tSHIPLISTCAP1_session.py IS the proven harness (legs
+install_3b743 + paint_blit verified against payload bytes; the instance-level
+poll_stop patch is what banks the arg block — do NOT revert it; free_display()
+picks the X display). THE TITLE-SCREEN BREAK KILLED THE MCP CHANNEL (attempt
+a1 20261219-210305 lost the channel on a BREAK at the title) — arm ONLY after
+campaign entry + ring-base census, never at the title.
+DO NOT (binding): scripted-MOUSE session class budget-spent (REFUTED-ROUTES
+t293 x3 + t297 + t298 x3); watchpoint-on-0x600058 DEAD (R-tGATEOWNER); no
+further STATIC reading of this frame (F19 produced one wrong arg map already).
+RIG NOTE: production :9 sits at its title menu, not loop-driven; resume via
+"Return to Current Game" (318,333); G:DEATH + ~48 h feed age = TL expiry ->
+BLOCKED.md rig runbook, NOT a crash investigation.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
@@ -308,27 +305,15 @@ the BLOCKED.md rig runbook, do NOT open a crash investigation.
     (orbit-pair hypothesis REFUTED, _wip_tSYS2SUN probe6). Same blocker: the
     projected item state is in no save, so this needs a LIVE capture of the
 
-(CAPTURE-READY since tRIGREVIVE-2 2026-12-19 — THIS IS THE NEXT ACTION
-    tSHIPLIST-CAP1) t631-SHIPLISTALIGN (Ship-row art/label x): law nearly closed — dest =
-    rect.x0 + 40 + geo.L, but geo.L (the LOADED shape-lib geometry entry) is
-    runtime state: the loaded-lib pointer table reads 0 for every library in
-    all banked saves. ONE live capture with the planet build list OPEN settles
-    geo.L + R2 pitch + the msg-51 install at once. Full state: docs/re/
-    _wip_t631SHIPLISTALIGN.md F15..F19, ledger OQ-SHIPLISTALIGN. tFLEETROWCLICK
-    2026-12-18 ADDS to the same capture's wish list: watch fn_0x33320's msg-4/
-    5/0xc intake and DAT_00043508/DAT_00043504 to witness the FLEET-row click
-    delivery live and to name msg 5 (OQ-019 residue; watchpoint-on-0x600058 is
-    DEAD — see REFUTED-ROUTES R-tGATEOWNER). tMSG45GESTURE 2026-12-18 UPDATE:
-    msg 5 IS NAMED (right-button press edge, _wip_tMSG45GESTURE F3) and the
-    leg is PORTED — the capture wish shrinks to CONFIRMATION: leg at 0x54b36
-    bank edx (expect 5) while holding RIGHT BUTTON on a SELECTED fleet row,
-    plus fn_0x33320 entry; and the msg-0xc leg needs SHIFT HELD + left press
-    (REFUTED-ROUTES tMSG45GESTURE: shift, not hold-duration). tFLEETMAP
-    2026-12-18 ADDS one item to the same wish: a LIVE READ of ds:0x9f100 (the
-    fn_0x33320 0x1c01-vs-0x1c02 selector at 0x33356 — exactly one referrer,
-    ZERO writers in the code image; if it reads nonzero at runtime, name its
-    writer, else the 0x1c02 leg is dead code and needs no port,
-    docs/re/flowmap-fleetlist.md F5).
+(CAPTURE-READY since tRIGREVIVE-2 2026-12-19) FLEET-LIST capture wish (one
+    session, debugger class): confirm tMSG45GESTURE's ported legs — break at
+    0x54b36, hold RIGHT BUTTON on a SELECTED fleet row, bank edx (expect 5) +
+    fn_0x33320 entry; msg-0xc leg needs SHIFT HELD + left press
+    (REFUTED-ROUTES tMSG45GESTURE: shift, not hold-duration); and one LIVE
+    read of ds:0x9f100 (fn_0x33320's 0x1c01-vs-0x1c02 selector at 0x33356 —
+    one referrer, ZERO writers in the image; nonzero => name its writer, else
+    the 0x1c02 leg is dead code, docs/re/flowmap-fleetlist.md F5).
+    tFLEETROWCLICK's msg-4/5/0xc intake witness rides the same session.
 (t631 batch — user playtest notes 2026-12-13, scratchpad/
     t631-build-notes.txt + 3 comparison screenshots; screenshots copied to
     work/r1/evidence/. USER-REPORTED DEFECTS OUTRANK everything below them.
@@ -390,6 +375,52 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSHIPLIST-CAP1 2026-12-19 (THE BUILD-LIST ART GEOMETRY'S LAST RUNTIME
+UNKNOWN IS MEASURED LIVE: geo.L = -34 FOR THE WITNESSED ROWS, READ AT LIVE
+ADDRESSES; THE LOADED SHAPE LIB IS HEAP, WHICH EXPLAINS WHY EVERY SAVE-SIDE
+READ RETURNED 0. ROW PITCH 75 WITNESSED IN THE LIVE ROW RECTS. OQ-SHIPLISTALIGN
+STAYS OPEN — THE USER-DEFECT ITEM-23 (SHIP) ROW WAS NOT ON THE WITNESSED
+PLANET'S LIST, AND THE RUN'S SCREEN GRABS WERE BLANK).
+  EVIDENCE work/r1/dbg-tSHIPLISTCAP1a1-20261219-212419 (reads.json, session
+  log), harness scripts/tSHIPLISTCAP1_session.py, findings docs/re/
+  _wip_t631SHIPLISTCAP1.md C1..C9. One debugger session, two legs
+  (install 0x3b743, paint blit 0x3a9b8), scratch copy + own ring, armed ONLY
+  after campaign entry + ring-base census B=0x1bf4d8.
+  MEASURED (W3): install leg fired 1 s after the PLBUILD click on widget
+  0xfe6814 (magic 0x12345678, name "PLANLIST"); live painter edx 0x1f9d4c =
+  P0+0x3a8fc — F10's relocation inference CONFIRMED AT RUNTIME; +0x8c9 = 75.
+  MEASURED (W2): the two live row rects tile at 196-121 = 75 EXACTLY, rect.x0
+  = 121 live — the pitch FIELD is 75, witnessed in the rects themselves.
+  MEASURED (W1): paint leg fired twice with the full arg block: arg2 lib
+  0x48a998 (HEAP — magic "1.10", count 40, slot table self-rel 328), arg3
+  shape index 0/1 == item byte (the 0x3c84c law live), arg4 xoff 40, arg5
+  yoff 22/25, arg6 surface 0x28ac44 (the GIF87a surface; F15 re-confirmed
+  live). geo = lib + *(lib+8+8*idx) live-confirmed: row0 geo 0x48aae0 L=-34
+  T=-4 R=33 B=33; row1 geo 0x48b0d0 L=-34 T=-1 R=33 B=33. The lib being HEAP
+  is WHY the loaded-lib pointer table read 0 in all 786 banked saves
+  (tSYSVIEWBANK-1 / F19) — the named negative gets its mechanism.
+  NAMED NEGATIVES (why the row stays open): (1) the witnessed rows are
+  Factory/Agriplot — the USER DEFECT is the item-23 Ship row whose art comes
+  from the swapped lib/rec (0x3c88e..0x3c8a6), never fired this session; its
+  geo.L and the label-call (0x3a9fb / 0x2fb38 alignment leg) args are
+  UNMEASURED. (2) every screen grab of the open build list this run is BLANK
+  (guest rect 86% pure black; a first pixel "corroboration" of dest_x=127 was
+  published mid-session and RETRACTED same-session, C8 — the grab path works
+  at the title, not on this in-game surface). dest_x = 121+40-34 = 127 abs =
+  7.0 panel-rel stands on banked memory ONLY.
+  HARNESS LAWS LEARNED (both in the script): (a) a BREAK issued while the
+  TITLE screen is up killed the MCP channel outright (attempt a1
+  20261219-210305) — arm only after campaign entry; (b) the base
+  Sess.poll_stop consumes stops with a register-only bank — the instance-level
+  s.poll_stop = custom override is what banks the arg block (the base class is
+  shared, do not patch it).
+  NEXT: tSHIPLIST-CAP2 (item-23 row + label args + one non-blank frame).
 
 LANDED tRIGREVIVE-2 2026-12-19 (THE PRODUCTION CAPTURE RIG IS BACK UP UNDER
 THE STANDING D42 ORDER, AND THE WATCHER'S FULL-TIMELINE STARTUP SCAN — A SILENT
@@ -860,54 +891,3 @@ sysviewhold/syszoomclamp needle windows widened 2400/2000 -> 3400 for the
 citation block — same lesson as t631-SYSARTFLICKER: comment growth breaks
 grep-window pins, widen the window, never trim the citation).
 
-
-LANDED tRESWINKEY-1 2026-12-18 (BOTH RESEARCH-WINDOW KEY FLOATS NAMED AT
-MEASUREMENT; THE SCROLL-TO-END AND PUMP-SPEED KEY ARMS ARE PORTED).
-(1) [w+0xe3] = camera POSITION Y (tRS-SC P3) with the per-paint frontier
-clamp 0x47ef1..0x47fbd re-read verbatim: min/max over the 0x46d3c draw-scope
-rows, clamped every paint — so the key sentinels -100.0f (0x47a5b) and
-+1.0e6 (0x47a82; 0x49742400 = 1000000.0f, the old "994684.0" prose was a
-decode slip) saturate to TOP/BOTTOM of the frontier: a keyboard scroll-to-
-end pair. (2) [0x9f108] = the PUMP DELTA SCALE: 0x47cac multiplies the
-+-3.0 rot delta by it, 0x47cf4 the +-1.0 scroll delta; MEASURED 1.0 EXACT
-40/40 saves (scripts/tRESWINKEY_f4.py; matches tPF7_zoomscale 4233/4233 —
-the stepping keys were never pressed in any capture). The stepping arms
-0x479e1/0x47a1c: '-' v*=0.8 while v>0.1, '=' v*=1.25 while v<10.0 — the
-four displacement immediates are FIXUP-PATCHED to the ds pool (scripts/
-tRESWINKEY_f4b.py reads the RUNTIME code bytes: file 0x24f0/0x24f4/0x24fc/
-0x2504 -> runtime 0x2444f0/4/0x2444fc/0x244504 holding f32 10.0 / f64 1.25 /
-f64 0.1 / f64 0.8, unanimous 40/40; the cosmos copies ds:0xf29/0xf2d/0xf35/
-0xf3d carry identical values). THE RESTORED IMAGE SHOWS GARBAGE AT THOSE
-POOL ADDRESSES — any future read of a data-pool immediate must go through
-the runtime bytes (fixup_sites.tsv / f4b), never the restored bin.
-(3) SCANNODE CORRECTIONS to flowmap-keyboard F1/F2 (raw-byte tree
-re-derivation 0x47aa1..0x47b40; an in-session simulated pass mis-solved the
-first jb target and was VOIDED the same way — re-disasm, do not trust
-memory of the tree): the scale keys are AT set-1 0x0c/0x0d MINUS/EQUALS,
-NOT Z/X (Z=0x2c/X=0x2d fall into the 0x20..0x2d DEBUG-GATED arm);
-bottom-scroll is {Kp1/END 0x4f, Kp3/PGDN 0x51} only (0x4a..0x4e Kp4/5/6/
-Kp+/Kp- -> DEFAULT arm via cmp 0x4f/jb 0x47b31 — the old "0x4a..0x4f" range
-was wrong); TOP = {Kp7/HOME 0x47, Kp9/PGUP 0x49}; 0x47929 CLEAR-all is DEAD
-CODE (the 0x20..0x2d jbe shadows sc 0x21); the M/J/K/L arm 0x479a5 clears
-the pump-dead word [0x764c0] (0x47d18 gate) — a pump/latch reset whose
-effect stays UNNAMED (D46 BLOCKED, not ported).
-(4) PORT: ResCam::pumpScale (default 1.0 measured) applied to BOTH tick()
-legs; resPumpScaleStep(v, coarser) = guard-before-multiply law (reachable
-extremes 0.8^11=0.08590 / 1.25^11=11.640625 — the last press crosses the
-bound, pinned); kScrollToTop=-100.0/kScrollToBottom=1e6; ui.cpp research-
-screen arms HOME/Kp7/PGUP/Kp9 -> clamp(top)+hover re-hit, END/Kp1/PAGEDOWN/
-Kp3 -> clamp(bottom) (the vendor msg-3 arms tail-call paint THEN 0x47478,
-0x47a6c/0x47a93 — clamp before re-hit since the clamp lives IN the paint),
-'-'/=' -> resPumpScaleStep. Suite 1050/0; pin test_reswinkey_treswinkey
-(4 tests); mutations MULT_UP 1.25->1.5 (2 fail), coarse guard < -> <= (1),
-scroll-leg scale removed (2), rot-leg scale removed (2), MULT_DOWN 0.8->0.5
-(2) — ALL CAUGHT, restore md5 researchview.cpp
-7cba5d4c9343610d5c839bc90b322551. hoverpane_writer_census hv 2->3 (the key
-arm is a legitimate third resSel writer — vendor re-hits 0x47478 at the
-tail of EVERY msg-3 arm). CHANGELOG 2026-12-18 line added. Ledger: the
-tMSG3CENSUS NAMED-RESIDUE block in OPEN-QUESTIONS.md is CLOSED AT
-MEASUREMENT (tRESWINKEY-1 block appended). OPEN RESIDUES (named, not this
-iteration): the cosmos [0x9f108] arms 0x275b0/0x275e4 share the ONE global
-scale — NEXT tCOSPUMPSCALE-1; the M/J/K/L [0x764ae] reset stays BLOCKED
-(effect unnamed); a live keypress capture witnessing K1/K3 delivery stays
-on the capture wish.
