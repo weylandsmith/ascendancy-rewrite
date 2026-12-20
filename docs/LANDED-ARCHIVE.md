@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -222,6 +223,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tCOSPUMPSCALE-1 2026-12-18 (THE PUMP-SPEED SCALE IS ONE GLOBAL THREE
+WINDOWS ARM; '-/=' NOW WORKS ON THE MAP AND SYSTEM VIEW; THE 'GAME-SPEED
+SCALAR' LABEL IS REFUTED). (1) EXHAUSTIVE CENSUS of f32 ds:0x9f108
+(scripts/tCOSPUMPSCALE_census.py, disp32 sweep of ALL obj0 code
+[0x14bb0,0x82bb0)): 26 sites = init 0x3580f (stores 1.0) + SIX '-/=' arms
+(reswin 0x479e1/0x47a1c; COSMOSWnd msg-3 tree 0x27614 -> 0x275b0/0x275e4;
+BatModeWnd msg-3 tree 0x1afe1 -> 0x1af85/0x1afb5 — the SYSTEM-VIEW arms were
+unnamed until now; flowmap-keyboard F1 K5 row CORRECTED: msg 3 goes to the
+key tree 0x1afe1, the char-as-x hit-test 0x1b085 is the MSG-4 body — the
+quirk stands for msg 4 only) + SIX delta readers (0x47cac/0x47cf4 reswin
+rot/scroll; 0x1ca0b system-view spin, 0x1ceae system-view zoom factor;
+0x283f8 cosmos orient angle, 0x28477 cosmos FOV step). NO game-speed writer
+exists — the tSYS2ROTATE '30. game-speed scalar' reading is REFUTED; it is a
+player-set pump-speed scale. (2) CONSTANTS MEASURED IDENTICAL in all three
+pools, 40/40 saves (scripts/tCOSPUMPSCALE_f4.py, fixup-RESOLVED: HI 10.0 /
+MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, scale 1.0 EXACT; six of the operands
+are FIXUP-PATCHED — reading the file immediates raw yields 0.0/garbage, the
+tRESWINKEY F1 trap re-caught the hard way: fixup_sites.tsv runtime_linear
+ALREADY INCLUDES the 0x242000 pool base, read member at runtime_linear+H).
+Cosmos FOV-writer bounds ds:0xfb0/0xfb4 = 20.0/60.0 measured. (3) PORT: new
+rewrite/src/ui/pumpscale.h — pumpScale() ONE process-wide global (the vendor
+shape) + pumpScaleStep (guard-before-multiply verbatim) + measured constants;
+ResCam::pumpScale MEMBER REMOVED (member-ness was the modelling error — one
+variable, three windows); ui.cpp '-/=' arms on kScreenMap/kScreenSystemView
+(new; Kp-/Kp+ AT 0x4e/0x55 fall to the vendor DEFAULT arms in both trees,
+not bound); readers wired: ResCam::tick both legs, Camera3d::tick spin+tilt
+(0x283f8 scales the angle arg both axes), system-view spin delta (0x1ca0b) +
+zoom factor sysHoldZoomFactor(sysHold, sysPumpScale) (0x1ceae) — the sysview.h
+'game-speed scalar NOT modelled' seam CLOSED. NOT ported (named residue,
+NEXT tCOSFOV-1): the cosmos FOV leg 0x28477 ([win+0x57a] += +-1 x scale,
+bounds 20/60, init 35.0 at 0x2716c) — the port models that leg as the
+documented multiplicative focal step; stacking the scale on a modelled law
+compounds two approximations. Suite 1053/0; pin
+test_pumpscale_tcospumpscale (3 tests: shared-global across all three pumps,
+guard-before-multiply + reachable extremes 0.8^11/1.25^11, wiring census incl.
+the deliberate UNSCALED cosmos zoom leg); mutations MULT_UP 1.25->1.5, guard
+< -> <=, cosmos-spin-leg scale removed, zoom-factor scale pinned 1.0,
+spin-delta scale removed — ALL caught, md5s restored clean. Three existing
+pins updated to the new call shapes (test_reswinkey global-ised;
+sysviewhold/syszoomclamp needle windows widened 2400/2000 -> 3400 for the
+citation block — same lesson as t631-SYSARTFLICKER: comment growth breaks
+grep-window pins, widen the window, never trim the citation).
 
 LANDED tRESWINKEY-1 2026-12-18 (BOTH RESEARCH-WINDOW KEY FLOATS NAMED AT
 MEASUREMENT; THE SCROLL-TO-END AND PUMP-SPEED KEY ARMS ARE PORTED).

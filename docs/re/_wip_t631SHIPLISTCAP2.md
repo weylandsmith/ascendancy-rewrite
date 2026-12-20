@@ -154,3 +154,113 @@ docs/re/_wip_t631SHIPLISTCAP1.md (C1..C10), docs/re/_wip_t631SHIPLISTALIGN.md
   frame was post-placement-mode (list closed).
 - NAV REPRODUCED: fleet sidebar (553,184) -> row (200,93) -> orbital view,
   install stop fired 1 s after PLBUILD click (547,57) — same as CAP1.
+
+## C5 CAP2 attempt a2 (run dbg-tSHIPLISTCAP2a1-20261220-004228, 00:42-00:49)
+## — W2' CLOSED (non-black open-list frames), ladder 1..15, item 23 NOT reached
+- FIXED harness bug (grab returns Image, not path). Run then completed the
+  full drive: install stop + 10 scroll-down stops, teardown clean.
+- W2' RESULT: frozen-frame list-rect ink at every scroll stop = 29,824..29,896
+  px (vs 4,411 at the pre-map first-fill stop and ~0 black in CAP1) — the
+  PLANLIST window is verifiably OPEN in these frames (vision check on the a1
+  pre-map frame showed the globe with NO list, confirming the ink delta is the
+  list itself). ONE NON-BLANK OPEN-LIST FRAME: SATISFIED (10 of them,
+  04..13_stop_scr*.png + final_open.png ink 29832).
+- SCROLL LAW (measured): each click at the bottom-arrow point (498,401)
+  advances the list by exactly ONE row and repaints the TOP row rect
+  (y 121..195) with the NEXT available item; the item ladder banked, one stop
+  per click: 1 Agriplot, 2 Laboratory, 3 Habitat, 4 Metroplex, 6 Industrial
+  Megafacility, 7 Artificial Hydroponifer, 8 Research Campus, 11 Surface
+  Cloaker, 12 Hyperpower Plant, 15 Cloning Plant. Items 0,5 (fill-loop skip),
+  9,10,13,14 never painted = availability-filtered OUT on this planet
+  (FUN_0003830c gates) — the filtered-list law (C3) confirmed live.
+- ALL TEN STOPS: scale ebp = 0x10000 (no item-23 exception yet — none of
+  these is 23), geo L=-34 R=33 on EVERY row (T varies -1..-16 per record),
+  dest_x pred 127 (panel-rel 7) uniformly, rect x0=121 y0=121..195.
+- ITEM 23 NOT REACHED: the loop capped at 10 arrow clicks; the ladder was at
+  15 when the cap hit. The list continues (scroll never idled). NEXT RUN:
+  raise the cap to 30 clicks (still ~1 stop/click, ~4 min) and let it walk to
+  22 Shipyard / 23 Ship — OR to the honest named negative (ladder ends < 22:
+  Shipyard/Ship research-gated out on this scratch planet, per the
+  availability law; would then need a scratch save with Shipyard researched).
+- HARNESS BUG #2 (cosmetic, post-teardown): attempt()'s _cnt dict-comp does
+  len(v) on the int final_ink -> TypeError after teardown; reads.json is
+  written BEFORE it so data is safe. Fixed for the next run.
+
+## C6 CAP2 run 3 (dbg-tSHIPLISTCAP2a1-20261220-005308, 00:53-01:00) — ladder
+## to item 20, killed by MY foreground timeout at click #12 (harness fine;
+## hits.json complete through scr12). NOTE run dir naming: the run tag is
+## a1 because main() loops attempts; this was the FIRST attempt of the fixed
+## script (the earlier a1 dirs are the pre-fix crashed runs).
+- LADDER (scroll clicks, one new top-row item per click, rect always
+  y 121..195 x0=121, lib ALWAYS 0x48a998 — the SAME heap lib for every item,
+  L=-34 R=33 on EVERY geo entry, T varies per record):
+  1 Agriplot(geo 0x48b0d0) 2 Laboratory(0x48b636) 3 Habitat(0x48bc6a)
+  4 Metroplex(0x48c218) 6 Ind.Megafacility(0x48d1ea) 7 Art.Hydroponifer
+  (0x48d9c5) 8 Research Campus(0x48e02d) 11 Surface Cloaker(0x48f409)
+  12 Hyperpower Plant(0x48fc05) 15 Cloning Plant(0x491256) 16 Observation
+  Installation(0x491ab3) 18 Surface Shield(0x4927e2) 20 Outpost(0x4938b1).
+- FILTERED-OUT so far on this scratch planet (never painted while scrolling):
+  0 Factory, 5 Colony Base (fill-loop skip), 9 Logic Factory, 10 Engineering
+  Retreat, 13 Fertilization Plant, 14 Internet, 17 Tractor Beam, 19 Surface
+  Mega Shield. Consistent with the 0x3830c research/pop gates.
+- KEY NEGATIVE ACCUMULATING: EVERY item's geo entry lives in the SAME lib
+  0x48a998 with L=-34 R=33 — there is NO per-item lib swap through item 20.
+  The Ship row (23) is the first chance the swapped-lib claim gets to fire;
+  if 22/23 also read lib 0x48a998 L=-34 then the F4 "swapped lib" story is
+  REFUTED for the list painter and the Ship-row offset must live elsewhere
+  (the 0x8000 scale + a different xoff from 0x3c84c).
+
+## C7 CAP2 run 4 (dbg-tSHIPLISTCAP2a1-20261220-010100, 01:01-01:12, EXIT=0)
+## — THE FULL LADDER RUN: the honest named negative on item 23, plus W2' done
+- Drive: PLBUILD click -> install stop -> 23 scroll-down stops (one new item
+  per bottom-arrow click at (498,401), each banked with a FROZEN frame, ink
+  29,601..29,896 px inside the PLANLIST rect; vision check on
+  28_stop_scr14#0.png CONFIRMS the open list with icon+label rows and the
+  scrollbar — W2' NON-BLANK FRAME: CLOSED, 22 frames).
+- FULL ITEM LADDER (item, geo L/R, geo addr; lib = 0x48a998 for EVERY row):
+  1 Agriplot -34/33 (0x48b0d0), 2 Laboratory -34/33, 3 Habitat -34/33,
+  4 Metroplex -34/33, 6 Ind.Megafacility, 7 Art.Hydroponifer, 8 Research
+  Campus, 11 Surface Cloaker, 12 Hyperpower Plant, 15 Cloning Plant,
+  16 Observation Installation, 18 Surface Shield, 20 Outpost, 21 Transport
+  Tubes, 22 SHIPYARD L=-35 R=34 (0x494244), 24 Orbital Docks -35/34,
+  25 Orbital Cloaker -34/32, 26 Orbital Shield -35/32, 28 L=-34/34,
+  29 L=-27 R=24 (0x4991c2, w52 h50 — the ONLY L=-27 row), 31, 34.
+  Scroll exhausted after item 34 (2 idle clicks at the slider bottom).
+- NAMED NEGATIVE (the DONE-clause branch of the task): ITEM 23 (Ship) NEVER
+  PAINTS on this scratch planet — the ladder walks 21,22,24 (Shipyard then
+  Orbital Docks, no Ship between) and runs to 34 without it. The item-23
+  exception 0x3a954..0x3a95e (scale 0x8000) could NOT fire; every stop's ebp
+  = 0x10000. The swapped-lib claim (F4, 0x3c88e..0x3c8a6 libSel swap) is
+  therefore NOT refuted — it is UNREACHED on this planet; item 23 is
+  filtered out by FUN_0003830c (research gate: item-23 REQ column of
+  planitem.txt — the Ship item needs its tech, which the scratch campaign
+  has not researched; the t631 vendor witness list Shipyard/Ship/Docks/
+  Cloaker came from the USER's campaign where Ship IS available).
+- EVERY-ROW LIB FACT (new, measured): the list painter resolves EVERY item
+  through the SAME heap lib 0x48a998 (head "1.10", count 40) with the item
+  index as slot — no per-item lib swap anywhere in ladder 1..34. So the F4
+  swapped-lib story, if it fires for item 23, must be the 0x3c84c/0x3c8b0
+  libSel WRITE (a different lib handle), not a per-slot table — and the
+  witness needs a campaign where Ship is buildable.
+- SCALE: ebp=0x10000 at all 23 stops (no 0x8000). L=-34/-35 across the board
+  EXCEPT item 29 (L=-27 R=24 w52 h50) — interesting neighbour: smship19 rec0
+  is L=-27 (F4); item 29's geo is the same shape family, but item 29 is NOT
+  the Ship row; do not conflate.
+- VENDOR PIXEL NOTE from the vision check (scr14 frame, rows Transport
+  Tubes/Shipyard/Orbital Docks/Orbital Cloaker): structure-row art column and
+  label column match the F2 vendor witness (~12..15 art left, label ~95);
+  PRECISE per-row pixel column measurement of these 22 frames is the cheap
+  offline follow-up for the label-column half of OQ-SHIPLISTALIGN.
+- HARNESS NOTES: run 3 (005308) died at click #12 to MY foreground 420 s tool
+  timeout (harness fine, hits.json complete to item 20); run 4 background +
+  notify, EXIT=0, teardown clean, no strays. Both run dirs kept.
+
+## C8 OFFLINE PIXEL CHECK of the CAP2 frozen frames (threshold ink runs,
+## panel-rel x, row bands y 121+75k, from 28_stop_scr14#0.png): art extents
+## Transport Tubes 12..68, Shipyard 7..73, Orb Docks 19..65, Orb Cloaker
+## 16..70 — structure art column ~7..19 left edge, consistent with the F2
+## vendor witness 12.5/14.8/11.7 within the coarse threshold; label-column
+## runs did not separate at this threshold (white-on-navy text needs a
+## near-white-only threshold — deferred, the F2 measure12 script already owns
+## that law). The live-frames pixel check W2' is CLOSED regardless: the list
+## IS on screen with art+labels (vision-confirmed).

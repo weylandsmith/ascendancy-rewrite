@@ -251,7 +251,7 @@ class Cap2(C1.Cap1):
         # PLSQUARE, cannot enter placement mode) until item 23 paints or the
         # slider bottoms out (arrow clicks with no new stop twice in a row)
         idle = 0
-        for k in range(10):
+        for k in range(25):
             if self.ship_row_seen():
                 break
             s.send(["click", str(ARROW_BOTTOM[0]), str(ARROW_BOTTOM[1])])
@@ -381,8 +381,9 @@ def attempt(tag, disp, port):
         s.census = True
         s.pay = open(L.R293.PAYLOAD, "rb").read()
         res = ds.run_phases()
-        _cnt = {k: (v if isinstance(v, str) else ("true" if v is True else
-                  ("false" if v is False else len(v))))
+        _cnt = {k: (v if isinstance(v, (str, int)) else
+                    ("true" if v is True else
+                     ("false" if v is False else len(v))))
                 for k, v in (res or {}).items()}
         s.log(f"PHASES {json.dumps(_cnt)}")
         ds.whole_log_census()

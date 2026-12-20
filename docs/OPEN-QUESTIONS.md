@@ -4660,7 +4660,7 @@ ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — that is
 WRONG, they ARE vendor law (same state ids as the title buttons); and
 flowmap-keyboard.md F0's "every key goes to the dispatcher" was FALSE.
 
-## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (LIVE geo.L, row pitch, rect.x0 and the shape-index law MEASURED 2026-12-19 tSHIPLIST-CAP1; the Ship-row swapped-lib art column and the label-column arithmetic remain unmeasured, NOT closed)
+## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (geo.L/pitch/rect.x0 MEASURED tSHIPLIST-CAP1; CAP2 2026-12-20 MEASURED the full item ladder 1..34 live + non-black open-list frames (W2' CLOSED); the Ship row item 23 is UNREACHABLE on the scratch campaign — research-gated out of the fill list — so the swapped-lib/0x8000-scale witness and the label-column arithmetic stay UNMEASURED, NOT closed)
 
 tSHIPLIST-CAP1 2026-12-19 — LIVE WITNESS, no code shipped; docs/re/
 _wip_t631SHIPLISTCAP1.md C1..C9. One debugger session
@@ -4695,6 +4695,39 @@ arithmetic inside 0x2fb38 (constant 0x50 + the width-dependent alignment leg
 0x2fc53/0x2fc71) was not witnessed. NEXT: read the item-23 swapped lib's geo
 entry live and the label call's args at 0x3a9fb, and get a NON-BLANK frame to
 verify dest_x against pixels.
+
+tSHIPLIST-CAP2 2026-12-20 — LIVE LADDER, no code shipped; docs/re/
+_wip_t631SHIPLISTCAP2.md C0..C8 (runs dbg-tSHIPLISTCAP2a1-20261220-004228,
+-005308, -010100; harness scripts/tSHIPLISTCAP2_session.py).
+ (a) W2' CLOSED: 22 non-black OPEN-LIST frames (ink 29,601..29,896 px in the
+     PLANLIST rect, vision-confirmed rows+scrollbar). CAP1's black frames had
+     TWO causes, both measured: first-fill paint stops fire BEFORE the window
+     manager maps the list (pre-map ink 4,411 = globe only), and CAP1's
+     post-disarm grab was post-placement-mode (its row clicks at (300,157/232)
+     land in PLSQUARE 152,120..487,375 -> "Pick a Location", list closed).
+     Grabs at scroll stops (guest frozen at the BREAK) cannot race.
+ (b) SCROLL LAW: bottom-arrow click at guest (498,401) (measured off the t631
+     witness; outside PLSQUARE so it cannot enter placement mode) advances the
+     list exactly one row and repaints the top row rect (y 121..195).
+ (c) ITEM LADDER 1..34 witnessed live (one stop per click, item id read at
+     [EDI] byte0 at the 0x3a9b8 stop, cross-checked at esp+0x38):
+     1,2,3,4,6,7,8,11,12,15,16,18,20,21,22,24,25,26,28,29,31,34 on this
+     scratch planet; 0,5,9,10,13,14,17,19,23,30,32,33 FILTERED OUT by
+     FUN_0003830c. EVERY row: same heap lib 0x48a998, geo L=-34/-35 R=32..34
+     EXCEPT item 29 L=-27 R=24 (w52 h50), scale ebp=0x10000 everywhere.
+ (d) NAMED NEGATIVE (the task's DONE-alternative): ITEM 23 (Ship) IS NOT
+     BUILDABLE ON THE SCRATCH CAMPAIGN — the ladder walks 21,22,24 with no 23
+     and runs to 34 (scroll exhausted). The item-23 exception 0x3a954..0x3a95e
+     (ebp:=0x8000) and the F4 swapped-lib path 0x3c88e..0x3c8a6 are UNREACHED,
+     not refuted. The witness needs a campaign state where Ship is researched
+     (the t631 vendor screenshot came from the user's campaign, where the list
+     reads Shipyard/Ship/Orbital Docks/Orbital Cloaker).
+ (e) CAP1 ARG CORRECTION: arg5 "yoff 22/25" was the 0x1fc34 resolver OUT word
+     (record-index), not a y-offset (real y push 0x3a991 push 0; esp+0x20 u16
+     = 0 measured). arg3 == item id confirmed on rows 0/1 (Factory/Agriplot).
+STILL OPEN after CAP2: the item-23 live witness (needs Ship-researched state:
+cheat/research the scratch save or drive research in-game), and the label-
+column arithmetic in 0x2fb38 (0x50 width + alignment leg 0x2fc53/0x2fc71).
 
 USER DEFECT: in the original, the PLANLIST Ship row's art sits at the row's
 LEFT art column with the label to the right of the art, like every other row;

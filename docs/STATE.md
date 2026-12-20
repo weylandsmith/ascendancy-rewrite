@@ -236,57 +236,47 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tSHIPLIST-CAP2 (ONE live capture, debugger class, scratch copy + OWN ring
-dir): read the ITEM-23 (Ship) row's shape-lib geo entry and the label call's
-live args, and land ONE non-blank frame of the open build list.
-ORDERING: user-reported defects outrank offline census (standing rule), and
-tSHIPLIST-CAP1 (LANDED today) collapsed OQ-SHIPLISTALIGN to exactly these two
-unmeasured quantities plus the pixel check — everything else it was assigned
-(geo.L rows 0/1, pitch 75 in the live rects, the msg-51 painter install, the
-heap-why of the save reads) is measured.
-TARGETS (docs/re/_wip_t631SHIPLISTCAP1.md C7/C8; ledger OQ-SHIPLISTALIGN):
-  W1' SHIP ROW (item 23): navigate to a planet whose build list CONTAINS the
-     Ship row (the CAP1 planet's rows 0/1 were Factory/Agriplot, so the
-     item-23 exception 0x3a954..0x3a95e never fired and the swapped lib/rec
-     path was never witnessed). Break at file 0x3a9b8 (linear P0+0x3a9b8) and
-     bank for the item-23 row: arg2 lib ptr, slot geo L/T/R/B at
-     lib+*(lib+8+8*23) READ AT ADDRESS, arg3 (expect 23), arg4/arg5; plus the
-     label call args at 0x3a9fb (constant 0x50 + rect copy; the width-
-     dependent alignment leg is inside 0x2fb38 at 0x2fc53/0x2fc71 — bank its
-     in/out if cheap). Reconcile against the F2 witness: Ship art panel-rel
-     -0.8..25.8, label 56.2, structures 12.5/14.8/11.7.
-  W2' ONE NON-BLANK frame of the open build list: CAP1's grabs were 86% pure
-     black even AFTER disarm (C8 retraction) — verify pixel sanity (orange
-     title poll worked, so the grab path works at the title; the in-game
-     frames did not) and re-dump until a frame is non-black BEFORE measuring.
-DONE = item-23 lib geo L/T/R/B named WITH the live address + label args banked
-+ one non-blank frame, OR a named negative (Ship row unreachable on the
-scratch campaign / swap never fires). STRICT-CLOSE additionally needs the F2
-column reconciliation; a plausible default never closes the row.
-METHOD: scripts/tSHIPLISTCAP1_session.py IS the proven harness (legs
-install_3b743 + paint_blit verified against payload bytes; the instance-level
-poll_stop patch is what banks the arg block — do NOT revert it; free_display()
-picks the X display). THE TITLE-SCREEN BREAK KILLED THE MCP CHANNEL (attempt
-a1 20261219-210305 lost the channel on a BREAK at the title) — arm ONLY after
-campaign entry + ring-base census, never at the title.
-DO NOT (binding): scripted-MOUSE session class budget-spent (REFUTED-ROUTES
-t293 x3 + t297 + t298 x3); watchpoint-on-0x600058 DEAD (R-tGATEOWNER); no
-further STATIC reading of this frame (F19 produced one wrong arg map already).
-RIG NOTE: production :9 sits at its title menu, not loop-driven; resume via
-"Return to Current Game" (318,333); G:DEATH + ~48 h feed age = TL expiry ->
-BLOCKED.md rig runbook, NOT a crash investigation.
+NEXT tP9RULING-20261220 (TRIAGE, no capture first): a USER RULING LANDED
+2026-12-20 00:58 in docs/DECISIONS.md (ruling page): "playtest-9 =
+will-playtest" plus a numbered defect list against the CURRENT public build,
+and "OQ-019+OQ-016 disposition = fund-capture". Standing rule: user-reported
+defects outrank everything. Triage = for EACH numbered complaint, open (or
+find the existing) ledger row / re-doc with the screenshot witness named in
+the ruling; screenshots exist in scratchpad/: t688-white-discs-over-objects-
+wrong-depth-and-ship-not-drawn-in-system-{1,2,3}.png,
+t688-orbit-build-ship-art-and-text-still-misaligned.png,
+t688-shipbuilder-rewrite-vs-original.png. Priority order from the ruling's
+own grouping: (1) SYSTEM VIEW depth/white-disc/occlusion cluster + ship not
+drawn after leaving orbit + ship-pane commands dead (new, severe);
+(2) event-popup replay on title-return + popup button outlines/text centring;
+(3) planet screen: orbit-build ship art/text misalignment (feeds
+OQ-SHIPLISTALIGN — the t688 screenshot IS the witness) and current-project
+rect showing Orbital Missile Base art when project=Ship; (4) shipbuilder
+defaults-to-enormous-hull + selected-device display + black backgrounds/race
+art; (5) save-screen UI chrome + save-from-title + music cycling (lower).
+Do the triage as docs/re/_wip_tP9RULING1.md with one row per complaint
+(reproduced? which OQ? which code site?) — captures/fixes follow in later
+iterations. fund-capture disposition for OQ-019/OQ-016: apply per the
+DECISIONS.md text (read it fully before acting).
+QUEUE-2 tSHIPLIST-CAP3 (capture, debugger class, scratch copy): make the Ship
+row (item 23) PAINT via the research-poke route and bank its swapped-lib geo
++ 0x8000 scale + label-call args (last unmeasured half of OQ-SHIPLISTALIGN;
+full route spec in the git history of this NEXT block, 2026-12-20: gate
+FUN_0003830c research req via pointer-law item table B+0x82BB0+0x73E40+23*28,
+race-bit word (u32*)(req*0x4b+0x7478b)>>0x18; VERIFY a debugger write verb
+exists (only BP/BPDEL/BPLIST/EV/MEMDUMPBIN/RUN are proven) with read-back
+before building on it; harness scripts/tSHIPLISTCAP2_session.py proven
+end-to-end run dbg-tSHIPLISTCAP2a1-20261220-010100; scroll arrow (498,401)
+one row per click; item id = [EDI] byte0 at the 0x3a9b8 stop; no title BREAK;
+no scripted-mouse class). If item 23 stays unreachable, named negative.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(BLOCKED-ON-USER, do not spend an iteration on it) ruling page LIVE at
-    http://192.168.8.11:8613/ since tPUSH8 (2026-12-19): playtest-9 feedback
-    ask against public tip 262b399, OQ-019+OQ-016 in plain wording (the
-    user's 2026-12-19 wording request is honoured), D47 save-location
-    confirmation. Answers arrive as USER: blocks in docs/DECISIONS.md —
-    process them the iteration they land (scripts/tP9_ruling_page.py
-    regenerates the sheet).
+(ruling ANSWERED 2026-12-20 00:58 — the defect list is now the NEXT ACTION
+    above; page stays live at http://192.168.8.11:8613/ for the next round,
+    scripts/tP9_ruling_page.py regenerates the sheet.)
 (CAPTURE-READY since tRIGREVIVE-2 2026-12-19; NOT the next task — save scans
     stay closed, it needs a live option-toggle capture) BG2-B/C
     residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
@@ -407,6 +397,59 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSHIPLIST-CAP2 2026-12-20 (THE BUILD LIST'S FULL ITEM LADDER PAINTS
+LIVE WITH NON-BLACK FRAMES: 22 OPEN-LIST FRAMES, SCROLL LAW MEASURED, ITEM 23
+PROVEN FILTERED OUT OF THE SCRATCH PLANET'S LIST — THE SHIP ROW'S SWAPPED-LIB
+WITNESS NEEDS A SHIP-RESEARCHED STATE. OQ-SHIPLISTALIGN STAYS OPEN.)
+- WHAT RAN: scripts/tSHIPLISTCAP2_session.py (copy of the CAP1 harness +
+  frozen-grab-at-stop + scroll loop), 3 runs; the good one is
+  work/r1/dbg-tSHIPLISTCAP2a1-20261220-010100 (EXIT=0, 23 paint stops, clean
+  teardown, no strays). Docs: docs/re/_wip_t631SHIPLISTCAP2.md C0..C8.
+- W2' CLOSED (the CAP1 named negative): CAP1's "86% black" frames had TWO
+  measured causes — (1) the FIRST-FILL paint stops fire BEFORE the window
+  manager maps the list (frozen frame ink 4,411 = globe only, tan frame px 0),
+  and (2) CAP1's in-list row clicks (300,157/232) land inside PLSQUARE
+  (152,120..487,375) -> placement mode, list closed before its post-disarm
+  grab. FIX: grab at SCROLL stops (guest frozen at the BREAK): ink
+  29,601..29,896 px inside the PLANLIST rect, vision-confirmed rows+scrollbar.
+- SCROLL LAW: bottom-arrow click at guest (498,401) (measured off the t631
+  vendor witness; OUTSIDE PLSQUARE so it cannot enter placement mode) advances
+  the list exactly ONE row; the repaint always paints the top row rect
+  (y 121..195, x0=121).
+- ITEM LADDER WITNESSED LIVE (item id = [EDI] byte0 at the 0x3a9b8 stop,
+  cross-checked at esp+0x38, both agree on every stop): 1,2,3,4,6,7,8,11,12,
+  15,16,18,20,21,22,24,25,26,28,29,31,34 — scroll exhausted at 34. ITEM 23
+  (Ship) NEVER PAINTS: the ladder walks 21,22,24. FUN_0003830c research gate
+  filters it out on the scratch campaign; the 0x3a954..0x3a95e scale-0x8000
+  exception and the F4 swapped-lib path 0x3c88e..0x3c8a6 are UNREACHED (not
+  refuted). Every stop ebp=0x10000 as predicted for non-23 rows.
+- GEOMETRY: EVERY ladder row resolves through the SAME heap lib 0x48a998,
+  geo L=-34/-35 R=32..34 EXCEPT item 29 L=-27 R=24 (w52 h50, geo 0x4991c2).
+  Row-rect x0=121 (panel-rel 1) constant; dest_x pred 127 = panel-rel 7.
+- CAP1 ARG CORRECTION: the "arg5 yoff 22/25" reading was WRONG — those words
+  are the 0x1fc34 resolver OUT (record-index); the real y push is 0x3a991
+  `push 0` (esp+0x20 u16 = 0 measured). arg3 == item id CONFIRMED (rows 0/1 =
+  Factory/Agriplot). Item id at the stop = [EDI] byte0 (0x3a91e/0x3a9d0 prove
+  EDI live; stride-5 row records, raw dump 01|02|03|04|06|07|08 = this
+  planet's filtered list head).
+- STATIC BANKED (capstone, aligned 0x3a8f0): item-23 exception = `mov
+  ebp,0x10000; cmp dl,0x17; mov ebp,0x8000` (0x3a954..0x3a95e); label leg
+  0x3a9c0..0x3a9fb pushes name ptr 0x73e40+id*0x28+0xa, width 0x50, rect copy
+  at P0+0x7d3aa -> call 0x2fb38; fill handler 0x3aa0a msg-0x1c01 branch
+  0x3b6f3 loops items 0..38 skip 5 through FUN_0003830c (the list-content
+  law, confirmed live by the ladder).
+- HARNESS LAWS LEARNED: s.grab() returns a PIL Image not a path (CAP2 a1
+  crashed on op.basename); foreground tool timeout KILLS a mid-run capture
+  (run 3 died at click #12 with harness fine, hits.json intact) — background
+  + notify is the only safe launch; item-name table order confirmed from
+  planitem.txt (22 Shipyard, 23 Ship, 24 Orbital Docks, 25 Orbital Cloaker).
+- NEXT: tSHIPLIST-CAP3 (research-poke route to item 23 — see NEXT ACTION).
 
 LANDED tSHIPLIST-CAP1 2026-12-19 (THE BUILD-LIST ART GEOMETRY'S LAST RUNTIME
 UNKNOWN IS MEASURED LIVE: geo.L = -34 FOR THE WITNESSED ROWS, READ AT LIVE
@@ -874,47 +917,3 @@ removed 9, pumpScale removed 7, guard < -> <= 7, half-angle removed 15),
 md5s restored (cam3d.cpp ca8cbc368ba4a9387cc7e1811a4144e8). NO OPEN RESIDUE
 in the pump-scale law: all six delta readers now ported. Law doc
 docs/re/_wip_tCOSFOV1.md F1..F8; ledger tCOSFOV-1 CLOSED AT MEASUREMENT.
-
-LANDED tCOSPUMPSCALE-1 2026-12-18 (THE PUMP-SPEED SCALE IS ONE GLOBAL THREE
-WINDOWS ARM; '-/=' NOW WORKS ON THE MAP AND SYSTEM VIEW; THE 'GAME-SPEED
-SCALAR' LABEL IS REFUTED). (1) EXHAUSTIVE CENSUS of f32 ds:0x9f108
-(scripts/tCOSPUMPSCALE_census.py, disp32 sweep of ALL obj0 code
-[0x14bb0,0x82bb0)): 26 sites = init 0x3580f (stores 1.0) + SIX '-/=' arms
-(reswin 0x479e1/0x47a1c; COSMOSWnd msg-3 tree 0x27614 -> 0x275b0/0x275e4;
-BatModeWnd msg-3 tree 0x1afe1 -> 0x1af85/0x1afb5 — the SYSTEM-VIEW arms were
-unnamed until now; flowmap-keyboard F1 K5 row CORRECTED: msg 3 goes to the
-key tree 0x1afe1, the char-as-x hit-test 0x1b085 is the MSG-4 body — the
-quirk stands for msg 4 only) + SIX delta readers (0x47cac/0x47cf4 reswin
-rot/scroll; 0x1ca0b system-view spin, 0x1ceae system-view zoom factor;
-0x283f8 cosmos orient angle, 0x28477 cosmos FOV step). NO game-speed writer
-exists — the tSYS2ROTATE '30. game-speed scalar' reading is REFUTED; it is a
-player-set pump-speed scale. (2) CONSTANTS MEASURED IDENTICAL in all three
-pools, 40/40 saves (scripts/tCOSPUMPSCALE_f4.py, fixup-RESOLVED: HI 10.0 /
-MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, scale 1.0 EXACT; six of the operands
-are FIXUP-PATCHED — reading the file immediates raw yields 0.0/garbage, the
-tRESWINKEY F1 trap re-caught the hard way: fixup_sites.tsv runtime_linear
-ALREADY INCLUDES the 0x242000 pool base, read member at runtime_linear+H).
-Cosmos FOV-writer bounds ds:0xfb0/0xfb4 = 20.0/60.0 measured. (3) PORT: new
-rewrite/src/ui/pumpscale.h — pumpScale() ONE process-wide global (the vendor
-shape) + pumpScaleStep (guard-before-multiply verbatim) + measured constants;
-ResCam::pumpScale MEMBER REMOVED (member-ness was the modelling error — one
-variable, three windows); ui.cpp '-/=' arms on kScreenMap/kScreenSystemView
-(new; Kp-/Kp+ AT 0x4e/0x55 fall to the vendor DEFAULT arms in both trees,
-not bound); readers wired: ResCam::tick both legs, Camera3d::tick spin+tilt
-(0x283f8 scales the angle arg both axes), system-view spin delta (0x1ca0b) +
-zoom factor sysHoldZoomFactor(sysHold, sysPumpScale) (0x1ceae) — the sysview.h
-'game-speed scalar NOT modelled' seam CLOSED. NOT ported (named residue,
-NEXT tCOSFOV-1): the cosmos FOV leg 0x28477 ([win+0x57a] += +-1 x scale,
-bounds 20/60, init 35.0 at 0x2716c) — the port models that leg as the
-documented multiplicative focal step; stacking the scale on a modelled law
-compounds two approximations. Suite 1053/0; pin
-test_pumpscale_tcospumpscale (3 tests: shared-global across all three pumps,
-guard-before-multiply + reachable extremes 0.8^11/1.25^11, wiring census incl.
-the deliberate UNSCALED cosmos zoom leg); mutations MULT_UP 1.25->1.5, guard
-< -> <=, cosmos-spin-leg scale removed, zoom-factor scale pinned 1.0,
-spin-delta scale removed — ALL caught, md5s restored clean. Three existing
-pins updated to the new call shapes (test_reswinkey global-ised;
-sysviewhold/syszoomclamp needle windows widened 2400/2000 -> 3400 for the
-citation block — same lesson as t631-SYSARTFLICKER: comment growth breaks
-grep-window pins, widen the window, never trim the citation).
-
