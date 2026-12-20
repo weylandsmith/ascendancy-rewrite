@@ -320,6 +320,33 @@ BLOCKED.md rig runbook, NOT a crash investigation.
     Every row: derive the fix from RE (windows.txt/help.txt/shape records/
     payload disasm), not approximation — popup-law standing order.)
 
+(LOW PRIORITY — USER 2026-12-19: "that can be deferred to the end of the
+    queue, it's low priority") tDATA-COB-OPTIONAL: make the .cob archives
+    OPTIONAL at launch. Today launchpaths.cpp usable() requires
+    extracted/ascend00 AND ascend00.cob at the data root (or under game/),
+    but main.cpp loadGameData only parses the archives' .bin tables at boot
+    and NO gameplay code reads them afterwards — everything playable reads
+    extracted/. Change: extracted/ascend00 alone makes a data dir usable;
+    missing .cob degrades to a printed warning naming what was skipped, not
+    exit 1; keep the archive .bin parse when the archives ARE present (it is
+    the container cross-check). Update the searched-path error text and
+    README §Supply your own data accordingly; pin the degraded path with a
+    test (extracted-only dir boots to title; .cob-missing warning printed;
+    --data override unaffected).
+(LOW PRIORITY, after tDATA-COB-OPTIONAL) tSETUP-SCRIPT: one user-facing
+    setup script (e.g. scripts/setup_data.sh) that ASKS for the folder
+    containing the original game files (prompt, or $1), locates
+    ascend00/01/02.cob there (also accept them under a game/ subdir), runs
+    the existing scripts/cob.py extract for each into the layout the D47
+    launch law expects — <launch dir>/data/extracted/ascend00/ (etc), the
+    .cobs' contents unpacked, .cobs themselves NOT copied (extracted output
+    only — vendor data stays out of the repo) — verifies counts (54/328/89
+    files per README §Supply your own data), and prints where it put
+    things plus the one-line bare-launch command. Idempotent (re-run
+    refreshes), never writes into the source folder.
+    The gate's --portable mode already scripts the same extraction from
+    $ASCENDANCY_DATA (gate.sh:31-36) — reuse scripts/cob.py, don't re-implement.
+
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
 and the ledger row, git history holds the old prose): t631-ADVSPD
 (_wip_t631ADVSPD.md — the vendor's continuous-advance pump 0x54b79..0x54ba3
