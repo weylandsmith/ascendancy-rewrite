@@ -5498,17 +5498,39 @@ outrank offline census work. Triage status per complaint group (witnesses
 scratchpad/t688-*.png):
 
 P9-SYSWITE (system view: white discs over everything + no depth occlusion) —
-OPEN. Mechanism located statically: ui.cpp ~6595-6710 planet pass draws FLAT
-filledCircle discs; the owner-colour build-marker arm uses kOwnerRgb[0]
-= {255,255,255} PURE WHITE for the player (layout.cpp:61) and the no-art
-fallback arm draws a disc whenever orbitArtRecord<0 (campaign.h:719 domain
-check). PIL cluster scan of screenshot 1: 4 white disc clusters (11px + 3x5px)
-at stalked bodies — white = player-owned bodies, so the marker/fallback arms
-fire where art should be. Occlusion half: the pass draws in `dots` order with
-NO depth-keyed sort; the vendor display-list order law (0x1d85d) is cited in
-OQ-SYSSCR only nebula-vs-stars, NEVER body-vs-body — body depth order is
-UNMEASURED vendor law. Fix needs RE of the vendor renderer's sort/list order
-before touching the port (do not invent a z-sort).
+OPEN, WHITE-DISC HALF CLOSED AT MEASUREMENT tP9SYSWITE-1 2026-12-20 (docs/re/
+_wip_tP9SYSWITE1.md W1-W8): the discs are the BUILD-MARKER ARM (renderer
+0x1a70a..0x1a796, gated kind==1 && 0x39a00==-1 at 0x1a732 = build-in-progress,
+star-uniform because the port models one PlanetState per star) drawn in the
+WRONG INK: the port used kOwnerRgb[0]={255,255,255} where the cited vendor ink
+is game.pal[0x13+4*T18[owner]] (0x1a756..0x1a778; census T18[race0]=0 622/622
+t9M -> pal 0x13 dark green), and the WRONG RADIUS: fixed colonised?7:4 instead
+of bbox-right WORD[item+0x17] x the art scale (0x1a737 fild + fmul
+scale_float 0x1a719 + fadd ds:0x82f69 rounding const [loader-patched, static
+image 0.0 — named residue] + fistp; rx==ry so 0x5efb8 draws a circle).
+REPRODUCED on HEAD (scripts/tP9SYSWITE1_shot.sh + --dbg-pending-build hook):
+pending build -> pure-white r7(149px)+r4(49px) discs over the art, pixel-diff
+exact vs no-build run; the witness cluster family (82px/11x11 + 3x ~24px/5x6
+at the 0.8 playtest scale) is the same r7/r4 family downscaled. The sprite
+ART itself carries NO white pixel (planets.shp 55/55 records decoded via
+tools/shp_pngdump, zero pixels >230 on any channel — the sprite-core
+hypothesis REFUTED). FIXED ui.cpp marker arm: ink chromePaletteArgb(0x13
+owned / 0xf3 unowned-unreachable) + radius lround(bbox_right*artScale);
+post-fix witness: discs now (0,170,81)=pal 0x13, small body r4->r5, white
+census 3->1 (the 13px sun-core glow, faithful tSYSSCR-2 F8); pin
+planetart_build_marker_ink_radius_tp9syswite1 mutation-caught 2/2, suite
+1069/0. The big-sphere-without-a-disc witness detail: it is a BACKGROUND
+NEBULA record, not a dot (port repro: the same-size blue body carries no
+stalk and no disc; the "stalk" beside it is a lane dropline) — the
+star-uniform gate stands. OPEN HALF (P9-SYSDEPTH): the vendor HAS NO DEPTH
+SORT in the renderer fn 0x1a4f8 (sequential ebx++ walk over the list count
+[win+0x800], full call-scan 0x1a4f8..0x1a900 shows no sort) nor in producer
+range 0x1bfa4..0x1d360 (W9) — draw order is APPEND order into lists A/B; the
+remaining question is whether the PRODUCER walk (0x1d36 fn, appends 0x1a338)
+inserts depth-keyed, and whether the fixed marker was the whole occlusion
+complaint. Do NOT invent a z-sort. (Prior triage text kept for provenance:
+mechanism located statically pre-repro; PIL cluster scan of screenshot 1: 4
+white disc clusters at stalked bodies.)
 
 P9-SHIPGONE (ship not drawn in system after leaving orbit; fleet-pane click
 inert) — OPEN. Port: systemRowList (sysview.cpp:818) admits fleet_ ships

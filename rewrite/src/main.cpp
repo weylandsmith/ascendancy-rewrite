@@ -76,6 +76,12 @@ struct Options {
                                                 // ship row (F46 LOOP A) has
                                                 // no live data path until
                                                 // OQ-019; witness-only)
+    bool dbgPendingBuild = false;               // tP9SYSWITE-1 witness hook:
+                                                // order a project on the home
+                                                // star at boot so the system-
+                                                // view build-marker arm
+                                                // (pendingItemFor>=0) has a
+                                                // live data path; witness-only
     int dbgSeenTech = -1;                       // tSYSSCR-12: mark this row
                                                 // KNOWN+SEEN at boot (the
                                                 // vendor completion pair
@@ -138,6 +144,8 @@ bool parseArgs(int argc, char** argv, Options* o) {
             o->dbgRes = true;  // tRS-V2w per-turn research-channel instrument
         else if (a == "--dbg-fleet-home")
             o->dbgFleetHome = true;  // tSYSSCR-9h witness hook (see Options)
+        else if (a == "--dbg-pending-build")
+            o->dbgPendingBuild = true;  // tP9SYSWITE-1 witness hook (see Options)
         else if (a == "--dbg-seen-tech" && i + 1 < argc)
             o->dbgSeenTech = std::atoi(argv[++i]);  // tSYSSCR-12 witness hook
         else if (a == "--species" && i + 1 < argc)
@@ -725,6 +733,23 @@ int main(int argc, char** argv) {
                     camp->setFleetForTest({{ascend::game::kPlayer, s, s}});
                     break;
                 }
+        }
+        // tP9SYSWITE-1 WITNESS HOOK: order a project on the player's home star
+        // so the system-view BUILD-MARKER arm (ui.cpp pendingItemFor(selected)
+        // >= 0) has a live data path, exactly the state the playtest-9 witness
+        // was shot in (the player had a build in progress — General-1 "no
+        // popup when my first ship build completed"). Witness-only: the order
+        // rides the REAL orderProject gates (0x38840 cmd2); if they refuse,
+        // the hook says so and the run proceeds marker-less.
+        if (o.dbgPendingBuild) {
+            const int hs = camp->homeStarFor(ascend::game::kPlayer);
+            bool ok = false;
+            for (int item : {0, 1, 2, 35}) {
+                if (camp->orderProject(hs, item)) { ok = true; break; }
+            }
+            std::printf("dbg-pending-build star=%d pending=%d\n", hs,
+                        ok ? camp->pendingItemFor(hs) : -1);
+            std::fflush(stdout);
         }
         // t385 (D8 user ruling 2026-11-14): --ui boots to the TITLE SCREEN;
         // the campaign is reached through ONE transition (vendor RESUME

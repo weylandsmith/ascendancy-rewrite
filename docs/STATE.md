@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-20T02:20
+updated: 2026-12-20T05:35
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,33 +236,32 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9SYSWITE-1 (REPRODUCE + ROOT-CAUSE, port-run + static RE, no capture):
-playtest-9 defect cluster 1 (docs/DECISIONS.md:1698 ruling; ledger row
-OQ-P9RULING P9-SYSWITE/P9-SHIPGONE in docs/OPEN-QUESTIONS.md; full triage
-docs/re/_wip_tP9RULING1.md). THE WHITE DISCS: ui.cpp ~6595-6710 draws a FLAT
-filledCircle when orbitArtRecord(star,orbit)<0 (campaign.h:719 domain check)
-or as the build-marker overlay; player owner colour kOwnerRgb[0]={255,255,255}
-(layout.cpp:61) IS white; PIL cluster scan of
-scratchpad/t688-white-discs-...-system-1.png found 4 white disc clusters
-(11px at img 227,227 + 3x 5px) on field bodies while one body draws real art
-— HYPOTHESIS (unverified): the discs are the NO-ART FALLBACK arm firing on
-bodies that should have art (orbitArtRecord out of domain), and/or the
-build-marker arm firing beyond the build-in-progress gate (vendor marker gate
-0x1a732 fn 0x39a00==-1 = build-in-progress ONLY, cited in the ui.cpp comment
-at the marker arm). STEPS: (1) run the port headless/UI on the same-seed
-campaign, screenshot the same system, count discs and log
-orbitArtRecord(star,orbit) per body to name WHICH arm paints them; (2) read
-the vendor renderer's body-vs-body ORDER law (display list A/B walk around
-0x1d85d/0x1d893/0x1e698 is cited only nebula-vs-stars in OQ-SYSSCR — the
-depth ORDER among kind arms is UNMEASURED; occlusion complaint S2 needs it;
-do NOT invent a z-sort); (3) the ship-as-object half (P9-SHIPGONE): does the
-vendor draw kind-4 ships as system-field objects at all (0x1a6d8 kind arms
-cited for lanes/planets only) — if yes that is the RE to read, if no the
-user's "can't do anything with it" is the fleet-pane click half (fleetlist.
-cpp:128 PopScreen only orderTarget>=0) and rides the FLEET-LIST capture wish.
-FIX ONLY AFTER (1)+(2) name the arm and the order law; STRICT-CLOSE needs
-measured vendor law, not a plausible sort. Screenshots 2/3 are the same
-system rotated (occlusion witness).
+NEXT tP9SYSDEPTH-1 (STATIC RE + port-run repro, no capture): the SECOND half
+of playtest-9 system-view cluster 1 — "Objects don't correctly occlude other
+objects behind them" (docs/DECISIONS.md:1698; ledger OQ-P9RULING P9-SYSWITE
+open half, docs/re/_wip_tP9SYSWITE1.md W9). ORDER RATIONALE: tP9SYSWITE-1
+landed the white-disc half (marker ink+radius law, pin
+planetart_build_marker_ink_radius_tp9syswite1) and its W9 negative says the
+renderer fn 0x1a4f8 walks its display list SEQUENTIALLY (ebx++ vs count
+[win+0x800], no sort call anywhere in 0x1a4f8..0x1a900) and producer range
+0x1bfa4..0x1d360 has NO sort either — so body-vs-body order is APPEND ORDER.
+STEPS: (1) read the PRODUCER walk 0x1d36..0x1d360 (the fn the frame painter
+0x1d85d calls before 0x1a4f8 at 0x1d893; per-record appends go through
+0x1ce1c -> 0x1a338 push-list, count [win+0x800] inc 0x1a35a) and answer: does
+the walk order records by any depth key (planet record order? per-frame depth
+word item+0x2f written at 0x1c5a0?), or is draw order simply record order?
+Cite the loop bounds + insertion site. (2) Reproduce the occlusion complaint
+on HEAD with scripts/tP9SYSWITE1_shot.sh (the marker fix may already have
+removed most of it — the white discs WERE the "objects drawn over
+everything"; re-screenshot with a pending build and eyeball planet-behind-
+planet with the green markers). (3) ONLY if (1) shows a depth-keyed insertion,
+port it; otherwise record the honest negative (vendor draws in record order,
+occlusion emerges from record order + painter's-algorithm) and check the
+port's dots vector order matches the vendor record order (sysview.cpp
+systemOrbits walks s.planets in order — same record order, likely already
+faithful). Do NOT invent a z-sort (W9). Screenshots 2/3 of the playtest are
+the same system rotated — compare against a port run at a matching yaw.
+Then the queue continues Q2 tSHIPLIST-CAP3 (below).
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
@@ -388,6 +387,54 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9SYSWITE-1 2026-12-20 (THE WHITE SYSTEM-VIEW DISCS ARE THE BUILD-MARKER
+ARM DRAWN IN THE WRONG INK AND RADIUS — REPRODUCED ON HEAD, FIXED TO THE CITED
+VENDOR LAW, PINNED; THE OCCLUSION HALF'S FIRST FACT: THE VENDOR RENDERER HAS NO
+DEPTH SORT AT ALL.)
+- WHAT RAN: playtest-9 cluster-1 white-disc repro per STATE NEXT ACTION.
+  Witness scan (scripts/tP9SYSWITE1_scan.py, NEW): the 3 screenshots carry 4
+  pure-white clusters (82px/11x11 + 3x 22-26px/5x6 at the 0.8 playtest scale =
+  the r7/r4 filledCircle family downscaled), each ON TOP of drawn planet art.
+  planets.shp decoded 55/55 via tools/shp_pngdump: ZERO white pixels in any
+  record -> the sprite-core hypothesis is REFUTED; the discs are a draw arm.
+  REPRO: scripts/tP9SYSWITE1_shot.sh (NEW) + main.cpp --dbg-pending-build hook
+  (the --dbg-fleet-home precedent, rides the real orderProject gates): seed 5
+  with NO build -> 1 white cluster (the 13px sun-core glow, faithful); WITH a
+  build -> pixel-diff adds EXACTLY two discs, pure white r7 149px + r4 49px,
+  over the planet art = the ui.cpp build-marker arm (pendingItemFor gate,
+  kOwnerRgb[0]={255,255,255}, fixed radius colonised?7:4). The big-sphere-
+  without-disc witness detail resolves: it is a background NEBULA record, not
+  a dot (no stalk, no disc in the repro; the "stalk" beside it is a lane
+  dropline).
+- THE LAW (re-read from work/r331_disasm.txt): marker ink = game.pal[0x13 +
+  4*T18[owner]] (0x1a756..0x1a778; census T18[race0]=0 622/622 t9M -> pal 0x13
+  dark green), NOT the CVD UI palette; marker radius = WORD[item+0x17] (bbox
+  RIGHT extent, third 0x5e14d word 0x1a308) x the SAME 16.16 art scale
+  (fmul 0x1a719) + rounding const ds:0x82f69 (loader-patched, static image
+  0.0 — named residue; lround models it) + fistp 0x1a749; rx==ry (0x1a77d
+  sar16 twice) so 0x5efb8 draws a circle (r==0 -> point branch 0x5efd1).
+- FIX (ui.cpp marker arm): ink chromePaletteArgb(owner>=0?0x13:0xf3) +
+  radius lround((mrec.left+mrec.width-1)*artScale). WITNESS POST-FIX: discs
+  (0,170,81)=pal 0x13 6->8-bit, small body r4->r5 (radius now tracks the
+  record bbox), white census 3->1 (sun core only). Pin
+  planetart_build_marker_ink_radius_tp9syswite1 (P5,
+  tests/test_planetart_tsys2pa.cpp), MUTATION-CAUGHT 2/2 (ink 0x13->0x14,
+  radius term +99), suite 1069/0. CHANGELOG entry added.
+- W9 NEGATIVE (the occlusion half's first fact): renderer fn 0x1a4f8 walks its
+  list SEQUENTIALLY (ebx++ vs count [win+0x800] inc 0x1a35a; call-scan
+  0x1a4f8..0x1a900 shows NO sort routine; producer range 0x1bfa4..0x1d360
+  likewise) — draw order is APPEND ORDER into lists A/B (0x1d893/0x1d8a7).
+  Whether the PRODUCER walk 0x1d36 inserts depth-keyed is the open half ->
+  NEXT tP9SYSDEPTH-1. Do NOT invent a z-sort.
+- LEDGER: OQ-P9RULING P9-SYSWITE white-disc half CLOSED AT MEASUREMENT;
+  P9-SYSDEPTH half OPEN (this block's W9 is its first entry). Full detail
+  docs/re/_wip_tP9SYSWITE1.md W1-W10 (W10: P9-SHIPGONE untouched, rides Q10).
 
 LANDED tP9RULING 2026-12-20 (THE PLAYTEST-9 DEFECT RULING IS TRIAGED INTO 9
 NAMED LEDGER ROWS WITH CODE SITES; TWO CAUSES FOUND STATICALLY: THE POPUP
@@ -851,55 +898,3 @@ instruction that actually sets it (the 32-bit `and edx,0xffff`, not `and dl,8`).
 Corroborate any modifier-polarity claim against a vendor-authored label before
 banking it — windows.txt's own Alt-L/Alt-S/Alt-X is what turned a 2-of-3
 emulation disagreement into a settled fact.
-
-LANDED tEVQ-ESCAPE 2026-12-18 (THE EVENT-POPUP ESCAPE LEG HAS A TRACED INPUT
-EDGE, AND ESCAPE ON A POPUP IS THE OK BUTTON — THE PORT ALREADY MATCHES IT, SO
-NO CODE SHIPPED). Flow-map row EP-6 (docs/re/flowmap-eventpopup.md) was the
-ledger's named UNKNOWN; derivation docs/re/_wip_tEVQESCAPE.md P1..P8. TRIGGER
-(verified at bytes): BIOS set-1 SCAN CODE 1 — not ASCII 0x1b, the image's only
-`cmp reg,0x1b` is 0x576d8, a windows.txt record bound — written to ds:0x484c4 by
-the INT16h reader FUN_0002a5f0 (0x2a721 `sar eax,8` -> 0x2a72a store, pending
-flag [0x484a0]=-1 at 0x2a724) or the DOSBox record path FUN_0002a838 kind 3
-(0x2a91d store, flag 0x2a92d). PREDICATE CHAIN: the core pump FUN_00054650
-consumes it at Gate A 0x54823 (`[0x484a0] == -1`) and Gate B 0x54939/0x54943/
-0x5494a — Gate B requires `[0x484a4] == -1` and EXPLICITLY EXEMPTS scan code 1,
-so ESCAPE IS THE ONE KEY THAT DISPATCHES EVEN WHEN HOTKEYS ARE SUPPRESSED (that
-word comes off the INT16h AH=02 shift byte bit 3 at 0x2a658..0x2a66f, i.e. ALT
-[inferred, BIOS semantics, not vendor-named]) — then the dispatcher's SOLE call
-site 0x54951 -> FUN_00054d18 (head 0x54d1f) -> tree 0x54faf/0x54ff1 -> ESC arm
-0x54e96, which tests `[core+0x489e]`: nonzero -> DISARM, zero -> screen pop
-0x54eb7 -> FUN_00057020 (tESC1 P3/P4), state 0x11 inert (0x54ea8). EFFECT:
-0x54ecb/0x54ed5 zero [core+0x489e]/[core+0x48a2], so the nested pump's own guard
-B 0x555d1 `cmp edi,-1` fails, FUN_0005558c exits at 0x55624, and the modal
-runner FUN_0005526c RETURNS [ebp+0x48a2] = 0 (tail 0x554b2/0x554c5) — the OK
-button's value — so the event pump 0x55b8a -> 0x55ba1 `test eax,eax / je 0x55d6f`
-takes the NULL-ARM path: record consumed, no goto, same screen, and P3 passes
-again so the queue resumes next pass. ONE EDGE SERVES EVERY RUNNER-HOSTED MODAL
-(the arm tests only the generic flag whose sole arming store is 0x555ac): the
-runner's 9 call sites are 0x1bf32, 0x27c1e + 0x59a8d (HELPWINDOW / "help.txt"
-0x83abc / 0x86128), 0x548f7 (info%02d 0x8586a), 0x54e09, 0x5573b, 0x55a0c,
-0x55b8a EVENTWIN, 0x56029 ABILITYWIN (whose opener 0x56015 refuses when a modal
-is already armed). Escape does NOT clear the separate latch [core+0x48aa] (20
-refs, armed 0x54911/0x59990/0x59a96, gates the help/info arm 0x54ee7). PORT:
-NO CHANGE SHIPS — ui.cpp:1306 claims Escape only while `noticeUp()` (the
-eventPumpOpen lambda = P1&P2&P3 = the vendor's [core+0x489e] test), ui.cpp:1375
--> doEscape is the pop leg, and doEscape tests `abilityOpen` first, matching
-0x54e96's test order; a HELD notice is not noticeUp() so Escape pops the screen,
-which is also the vendor's behaviour since a held record arms nothing. The
-selfplay close_eventwin law the port inherited is therefore CORROBORATED, not
-merely un-contradicted. HONEST RESIDUES: the EP-6 chain is STATIC-ONLY (a
-playcap with an EVENTWIN up would witness it, same capture that would upgrade
-EP-2), and Gate B's word being ALT is inferred from BIOS semantics. NEW TOOL
-scripts/tEVQESCAPE_xref3.py — byte-scan a disp32 then decode from the nearest
-aligned anchor (Ghidra fn starts union rel32 targets = 1949 anchors), reporting
-uncovered hits instead of dropping them: a naive linear capstone sweep of
-[0x14bb0,0x82bb0) SILENTLY MISSES refs, measured 0 hits for [ecx+0x489e] vs 18
-anchored, and it also missed `call 0x5526c` at 0x54e09; the v2 sweep-from-every-
-anchor form timed out at >300 s, anchor-then-walk-to-hit runs in 0.26 s. NEW
-QUEUE CANDIDATE tALTGATE-1 (the 11 global hotkey arms behind Gate B vs the
-port's map keys — RETURN 0x1c / SPACE 0x39 are NOT in the vendor's global tree,
-they fall through to 0x54ead, so the port's next-turn hotkey needs a vendor home
-or a named divergence). OQ-EVQ STAYS OPEN on its one remaining residue (no live
-witness of a held popup) plus the ds:0x10ba4 semantics; no row closed this
-iteration.
-

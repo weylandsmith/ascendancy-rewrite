@@ -183,4 +183,41 @@ TEST(planetart_field_painter_wiring_tsys2pa) {
     CHECK(gate != std::string::npos && gate < disc);
 }
 
+// P5 — BUILD-MARKER INK + RADIUS LAW (tP9SYSWITE-1, playtest-9 "strange
+// white circles over everything"). The marker arm (0x1a70a..0x1a796, gated
+// kind==1 && 0x39a00==-1 at 0x1a732) draws the disc 0x5efb8 in
+// game.pal[0x13 + 4*T18[owner]] (0x1a756..0x1a778 — census T18[race0]=0
+// 622/622 t9M -> pal 0x13), NOT the CVD UI palette; kOwnerRgb[0] is pure
+// white {255,255,255} (layout.cpp) and reproducing with a pending build
+// (scripts/tP9SYSWITE1_shot.sh --dbg-pending-build) put pure-white r7/r4
+// discs over EVERY body of the building star — the photographed defect.
+// Radius law 0x1a737..0x1a749: WORD[item+0x17] = the record bbox RIGHT
+// half-extent (third 0x5e14d half-extent word, 0x1a308) times the SAME
+// 16.16 art scale the blit uses, so the marker SCALES WITH THE BODY'S ART
+// (witness: the small body's marker moved r4->r5 when the radius started
+// tracking the record bbox). The fixed colonised?7:4 radius and the
+// kOwnerRgb ink are the two inventions this pin forbids.
+TEST(planetart_build_marker_ink_radius_tp9syswite1) {
+    const std::string ui = slurp(kRepo + "/rewrite/src/ui/ui.cpp");
+    REQUIRE(!ui.empty());
+    const size_t gate =
+        ui.find("camp.pendingItemFor(selected) >= 0");
+    REQUIRE(gate != std::string::npos);
+    const size_t arm = ui.find("tP9SYSWITE-1", gate);
+    CHECK(arm != std::string::npos && arm > gate && arm < gate + 4000);
+    // Ink: the cited pal-indexed marker colour, not kOwnerRgb.
+    CHECK(ui.find("chromePaletteArgb(\n                                    d.owner >= 0 ? 0x13 : 0xf3)") !=
+          std::string::npos);
+    // Radius: the art record's bbox right extent scaled, not d.radius.
+    const size_t rad = ui.find("mrec.left + int(mrec.width) - 1", gate);
+    CHECK(rad != std::string::npos && rad < gate + 4000);
+    // The marker call itself no longer passes the invented fixed radius.
+    const size_t markerDisc = ui.find("filledCircle(ren, d.pos.x, d.pos.y,\n                                             mrad", gate);
+    CHECK(markerDisc != std::string::npos && markerDisc < gate + 4000);
+    // The NO-ART fallback arm (a different vendor arm: gate 0x1a5a3 skip) may
+    // keep d.radius; assert exactly one mrad call inside the marker arm.
+    CHECK(ui.find("filledCircle(ren, d.pos.x, d.pos.y, d.radius)",
+                  markerDisc) != std::string::npos);  // fallback arm still below
+}
+
 }  // namespace

@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -226,6 +227,58 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tEVQ-ESCAPE 2026-12-18 (THE EVENT-POPUP ESCAPE LEG HAS A TRACED INPUT
+EDGE, AND ESCAPE ON A POPUP IS THE OK BUTTON — THE PORT ALREADY MATCHES IT, SO
+NO CODE SHIPPED). Flow-map row EP-6 (docs/re/flowmap-eventpopup.md) was the
+ledger's named UNKNOWN; derivation docs/re/_wip_tEVQESCAPE.md P1..P8. TRIGGER
+(verified at bytes): BIOS set-1 SCAN CODE 1 — not ASCII 0x1b, the image's only
+`cmp reg,0x1b` is 0x576d8, a windows.txt record bound — written to ds:0x484c4 by
+the INT16h reader FUN_0002a5f0 (0x2a721 `sar eax,8` -> 0x2a72a store, pending
+flag [0x484a0]=-1 at 0x2a724) or the DOSBox record path FUN_0002a838 kind 3
+(0x2a91d store, flag 0x2a92d). PREDICATE CHAIN: the core pump FUN_00054650
+consumes it at Gate A 0x54823 (`[0x484a0] == -1`) and Gate B 0x54939/0x54943/
+0x5494a — Gate B requires `[0x484a4] == -1` and EXPLICITLY EXEMPTS scan code 1,
+so ESCAPE IS THE ONE KEY THAT DISPATCHES EVEN WHEN HOTKEYS ARE SUPPRESSED (that
+word comes off the INT16h AH=02 shift byte bit 3 at 0x2a658..0x2a66f, i.e. ALT
+[inferred, BIOS semantics, not vendor-named]) — then the dispatcher's SOLE call
+site 0x54951 -> FUN_00054d18 (head 0x54d1f) -> tree 0x54faf/0x54ff1 -> ESC arm
+0x54e96, which tests `[core+0x489e]`: nonzero -> DISARM, zero -> screen pop
+0x54eb7 -> FUN_00057020 (tESC1 P3/P4), state 0x11 inert (0x54ea8). EFFECT:
+0x54ecb/0x54ed5 zero [core+0x489e]/[core+0x48a2], so the nested pump's own guard
+B 0x555d1 `cmp edi,-1` fails, FUN_0005558c exits at 0x55624, and the modal
+runner FUN_0005526c RETURNS [ebp+0x48a2] = 0 (tail 0x554b2/0x554c5) — the OK
+button's value — so the event pump 0x55b8a -> 0x55ba1 `test eax,eax / je 0x55d6f`
+takes the NULL-ARM path: record consumed, no goto, same screen, and P3 passes
+again so the queue resumes next pass. ONE EDGE SERVES EVERY RUNNER-HOSTED MODAL
+(the arm tests only the generic flag whose sole arming store is 0x555ac): the
+runner's 9 call sites are 0x1bf32, 0x27c1e + 0x59a8d (HELPWINDOW / "help.txt"
+0x83abc / 0x86128), 0x548f7 (info%02d 0x8586a), 0x54e09, 0x5573b, 0x55a0c,
+0x55b8a EVENTWIN, 0x56029 ABILITYWIN (whose opener 0x56015 refuses when a modal
+is already armed). Escape does NOT clear the separate latch [core+0x48aa] (20
+refs, armed 0x54911/0x59990/0x59a96, gates the help/info arm 0x54ee7). PORT:
+NO CHANGE SHIPS — ui.cpp:1306 claims Escape only while `noticeUp()` (the
+eventPumpOpen lambda = P1&P2&P3 = the vendor's [core+0x489e] test), ui.cpp:1375
+-> doEscape is the pop leg, and doEscape tests `abilityOpen` first, matching
+0x54e96's test order; a HELD notice is not noticeUp() so Escape pops the screen,
+which is also the vendor's behaviour since a held record arms nothing. The
+selfplay close_eventwin law the port inherited is therefore CORROBORATED, not
+merely un-contradicted. HONEST RESIDUES: the EP-6 chain is STATIC-ONLY (a
+playcap with an EVENTWIN up would witness it, same capture that would upgrade
+EP-2), and Gate B's word being ALT is inferred from BIOS semantics. NEW TOOL
+scripts/tEVQESCAPE_xref3.py — byte-scan a disp32 then decode from the nearest
+aligned anchor (Ghidra fn starts union rel32 targets = 1949 anchors), reporting
+uncovered hits instead of dropping them: a naive linear capstone sweep of
+[0x14bb0,0x82bb0) SILENTLY MISSES refs, measured 0 hits for [ecx+0x489e] vs 18
+anchored, and it also missed `call 0x5526c` at 0x54e09; the v2 sweep-from-every-
+anchor form timed out at >300 s, anchor-then-walk-to-hit runs in 0.26 s. NEW
+QUEUE CANDIDATE tALTGATE-1 (the 11 global hotkey arms behind Gate B vs the
+port's map keys — RETURN 0x1c / SPACE 0x39 are NOT in the vendor's global tree,
+they fall through to 0x54ead, so the port's next-turn hotkey needs a vendor home
+or a named divergence). OQ-EVQ STAYS OPEN on its one remaining residue (no live
+witness of a held popup) plus the ds:0x10ba4 semantics; no row closed this
+iteration.
 
 LANDED tCOSFOV-1 2026-12-18 (THE COSMOS ZOOM LEG IS AN ADDITIVE FOV
 ACCUMULATOR, NOT A MULTIPLICATIVE FOCAL STEP; THE PUMP-SCALE LAW IS NOW FULLY

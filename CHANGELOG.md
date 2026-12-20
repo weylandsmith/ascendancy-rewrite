@@ -4,6 +4,13 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-20
+- The build-in-progress marker on a planet in the system view is now the
+  original's small dark-green disc sized to the planet's art, instead of a
+  big pure-white ball covering it (playtest-9 "strange white circles over
+  everything"). The marker only appears while that star actually has a build
+  queued, as before.
+
 ## 2026-12-19
 - Building with optimisation on (`-DCMAKE_BUILD_TYPE=Release`) is now
   warning-free: the save reader's guard lines were reformatted so each

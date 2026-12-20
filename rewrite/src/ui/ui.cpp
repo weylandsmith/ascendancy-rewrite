@@ -6686,11 +6686,59 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // Draw that marker here instead of blanket-painting
                             // every planet.
                             if (camp.pendingItemFor(selected) >= 0) {
-                                SDL_Color c = d.owner >= 0
-                                                  ? toSdl(kOwnerRgb[d.owner % 7])
-                                                  : toSdl(kNeutralRgb);
-                                SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255);
-                                filledCircle(ren, d.pos.x, d.pos.y, d.radius);
+                                // tP9SYSWITE-1 (playtest-9 "strange white
+                                // circles over everything"): the vendor's
+                                // marker INK is game.pal[0x13 + 4*T18[owner]]
+                                // (0x1a756..0x1a778: al = BYTE[[item+1]+0x57],
+                                // *0x1ee stride, T18 byte, *4 + 0x13) — the
+                                // t9M census T18[race 0]=0 (622/622 saves)
+                                // makes the player's marker pal 0x13 = dark
+                                // green (0,42,20), NOT the CVD UI palette
+                                // kOwnerRgb[0] = {255,255,255} the port drew
+                                // (reproduced: scripts/tP9SYSWITE1_shot.sh
+                                // --dbg-pending-build, pure-white r7/r4 discs
+                                // over the art, pixel-diff exact). Unowned
+                                // planets never reach the vendor gate (a
+                                // build slot implies an owner, 0x39a00 walk);
+                                // 0xf3 keeps this screen's hover-text non-law
+                                // default for that unreachable branch.
+                                const uint32_t markArgb = chromePaletteArgb(
+                                    d.owner >= 0 ? 0x13 : 0xf3);
+                                SDL_SetRenderDrawColor(
+                                    ren, uint8_t((markArgb >> 16) & 0xff),
+                                    uint8_t((markArgb >> 8) & 0xff),
+                                    uint8_t(markArgb & 0xff), 255);
+                                // tP9SYSWITE-1 RADIUS LAW (0x1a737..0x1a749 +
+                                // the 0x5efb8 ellipse push): radius =
+                                // WORD[item+0x17] (the bbox RIGHT half-extent,
+                                // third 0x5e14d half-extent word, F4) times
+                                // the SAME 16.16 scale_float the art blit uses
+                                // (= artScale, 0x1a70f..0x1a721) plus the
+                                // rounding constant ds:0x82f69, then fistp —
+                                // the marker SCALES WITH THE BODY'S ART
+                                // RECORD, replacing the invented fixed
+                                // d.radius = colonised?7:4 (that fixed radius
+                                // + white ink is exactly what the playtest
+                                // photographed). WITNESS (run2->run3 pixel
+                                // diff, --dbg-pending-build seed 5): the small
+                                // body's marker moved 49px/r4 -> 81px/r5 once
+                                // the radius tracked the record bbox; the big
+                                // body's r7 disc kept its size (its record's
+                                // right extent x artScale rounds to 7 at the
+                                // witness camera zoom). The rounding constant
+                                // is loader-patched (static image reads 0.0,
+                                // the runtime value is unrecoverable
+                                // statically — named residue); lround models
+                                // the conventional +0.5-then-truncate. rx==ry
+                                // at both pushes (0x1a77d sar16 twice) so the
+                                // ellipse 0x5efb8 degenerates to a filled
+                                // circle; r==0 takes its point branch.
+                                const auto& mrec = kLibs[4].record(artRec);
+                                const int mrad = int(std::lround(
+                                    double(mrec.left + int(mrec.width) - 1) *
+                                    artScale));
+                                filledCircle(ren, d.pos.x, d.pos.y,
+                                             mrad < 0 ? 0 : mrad);
                             }
                         } else {
                             // HONEST DEGRADED CHROME: no planets.shp (data-less
