@@ -23,6 +23,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -232,6 +233,53 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPYARD-5-SAVE 2026-12-19 (D40 "COMMISSION-SAVE-WRITER": THE CAMPAIGN
+SAVE WRITER SHIPS AND ALT-S SAVES THE GAME — THE PORT HAD NO CAMPAIGN WRITER
+AT ALL BEFORE THIS (the only ofstream in rewrite/src was formats/cob.cpp; the
+save screen's every pick printed the t382 refusal). WHAT SHIPPED:
+rewrite/src/game/camsave.{h,cpp} — a 'CSAV' v1 little-endian blob writer +
+reader for the WHOLE Campaign inventory (cfg, galaxy, owner, planets incl. the
+pending-build quartet, tech, economy, dip, events, notices, the FIVE LCG
+streams worldLcg/homeLcg/colonLcg/orbitArtLcg/visLcg, the ShipSim plain-value blob
+with designs_ excluded and rebuilt via setDesigns, and the fleet-bridge blob —
+the bridge is a pure function of campaign state so the read REBUILDS it, never
+replays it). scoreStars_ is derived and never stored (t284 law). The writer
+lives behind friend hooks in campaign.h because the private inventory IS the
+format's field list. UI LEG: in-campaign Alt-S (ui.cpp seam, previously the
+"no campaign writer (t382)" print) now opens the vendor save screen (windows.txt
+LOADSCREEN STATE "3 2 4 15" serves save-state 2) with a writer callback bound
+to the LIVE Campaign; a row pick writes <savesDir>/<slot> and resumes play —
+help savescr's "save the current game in that slot, and take you to the
+Galactic Display" (TRIGGER: the row-click msg on the save-mode list; PREDICATE:
+savesDir non-empty else named refuse; RESOLVER: writeCampaignSave;
+PRESENTATION: the t382 banner now paints ONLY where no writer is installed —
+the title screen, which truthfully has no live campaign). The title-screen
+BootState::Save refusal is UNCHANGED (gate 4c-c's refusal witness still holds).
+MEASURED PINS (tests/test_camsave_tshipyard5.cpp, 5 tests): P1 write->read->
+campaignStateEqual on a seeded campaign; P2 CONTINUED-RUN EQUALITY (save at
+turn N, advance original and restored 6 turns, states still identical) — P2 is
+the pin that CAUGHT THE contacted_ OMISSION: every stored field matched yet
+visNext() draw counts diverged, because contacted_ gates shareLaneVision calls
+(campaign.cpp:543,597,623); the full private-inventory audit (regex over the
+class body vs the writer's field list) found exactly that one miss; P3 corrupt/
+truncated blobs refuse with a named reason and never mutate the target; P4
+empty-campaign round trip; P5 save leaves the live campaign untouched. Suite
+1063/0 (tPF-1d quit-cause census 5->6 with the new save-screen-quit path, pin
+updated same commit). Gate green (GATE_EXIT=0, input-surface audit 0/0).
+HONEST RESIDUES (OPEN-QUESTIONS.md tSHIPYARD-5-SAVE NOTE): (a) 'CSAV' is the
+PORT format per D40 — the vendor .gam byte law remains unrecovered, this is NOT
+a vendor-format claim; (b) title-screen save of an ESC-eJECTED campaign (alive
+in RAM per t285) is unwired; (c) vendor ring 1..99 autosave cadence unmeasured
+— the port writes only the clicked slot; (d) load-side is writer-tested only,
+no on-screen Alt-L pick of a port save witnessed yet. MECHANICAL LESSONS:
+std::pair is NOT trivially copy-assignable in libstdc++ 14 (std::is_trivially_
+copyable<pair<int,uint32_t>> is FALSE) — POD structs for blob rows; an inner
+loop variable shadowing an outer read cursor silently corrupts every later
+field (the u/u2 bug); friend hooks for a serializer must cover the anon-
+namespace helpers or the walk must run inside member functions. NEXT:
+tLAUNCH-0ARGS unblocked by this landing.
 
 LANDED tPUSH7 2026-12-19 (THE PUBLIC REPO IS LIVE AGAIN: PLAYTEST-8'S PUSH
 RAN — 16f5fdab..83771cab, 73 COMMITS, FAST-FORWARD, LEASE READ LIVE — AND THE

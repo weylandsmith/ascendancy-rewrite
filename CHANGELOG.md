@@ -5,6 +5,10 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-20
+- The planet screen's Current Project box now shows your race's ship hull
+  (at half size) when the queued project is a Ship, instead of the Orbital
+  Missile Base icon (playtest-9 "the project box shows the wrong art"). The
+  hull class follows the design you picked for the queued ship.
 - The build-in-progress marker on a planet in the system view is now the
   original's small dark-green disc sized to the planet's art, instead of a
   big pure-white ball covering it (playtest-9 "strange white circles over

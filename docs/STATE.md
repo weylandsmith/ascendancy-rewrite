@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-20T05:35
+updated: 2026-12-20T13:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,33 +236,28 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-SHOPART (code port, no capture needed — CAP3 just named the law):
-the project box shows Orbital-Missile-Base art when project=Ship
-(ui.cpp:4741 blits planitemLib.record(item); record 23 is NOT ship art).
-PORT THE MEASURED item-23 SWAP LAW: at the vendor's draw site the row/box
-swaps to hull lib WORD[2*owner+0x6fd60] record 0 at scale 0x8000 (0.5),
-geometry from that record's own L/T/R/B through the SAME anchor law as
-structures — dest = rect + xoff + round(scale*L) — CAP3 run
-dbg-tSHIPLISTCAP3a1-20261220-112517 stop scr15#0 verified the law end to end
-(lib 0x3be78c "1.10" count 4, geo L=-27 T=-17 R=32 B=9, predicted dest
-147.5/228.5 vs measured ink 147..177/228..241). The vendor draw-site branch
-for the project BOX is 0x3cbb1..0x3d120 (draw1; its item-23 branch
-0x3c88e..0x3c8a6 + scale cmp 0x3d08c/0x3d091 was RE'd in
-_wip_t631SHIPLISTALIGN F-series) — cite that range in the port commit; the
-LABEL column stays one-x for now (CAP3 pixels: same-frame label left edges
-202/202/190/186 — not constant; if the box port needs it, catch label args
-off the paint-stop stack, never a 3rd bp leg). EVIDENCE-ROLE: TRIGGER =
-project-box paint (PRESENTATION path only — no state mutation). Port + pin +
-CHANGELOG line.
-ORDER RATIONALE: tSHIPLIST-CAP3 LANDED 2026-12-20 (item-23 row painted live
-via a 14-byte predicate NOP on a scratch planet: swapped hull lib, rec 0,
-scale 0x8000, anchor law holds at 0.5, race-specific geometry — see LANDED
-block below; OQ-SHIPLISTALIGN's swapped-lib/0x8000 half is now MEASURED, the
-label-column half stays open). The ruling's Q5 tP9-SHOPART was explicitly
-queued "do AFTER Q2 if Q2 names the swapped-lib law" — Q2 named it, and Q5
-is a pure port (no capture session needed), so it is the cheapest live row
-in the queue. Q3 tP9-EVQREPLAY's vendor-fact question (ring survival across
-eject) needs a live session and stays next-next.
+NEXT tP9-EVQREPLAY (queue Q3): the popup-replay root cause is FOUND and cited
+(noticeSeen is a runCampaignUi LOCAL ui.cpp:331 while camp.events_ survives
+the title eject main.cpp:790-800 and round-trips saves camsave.cpp:317/537 —
+every title return re-queues the whole history at ui.cpp:1244). ONE VENDOR
+FACT FIRST: does the vendor's notice ring survive a title return, or is it
+drained/cleared on eject? Static RE FIRST (no capture needed to START): read
+the ring owner + lifetime around post fn 0x55a60 (cap 32 at 0x55a7f) — find
+its reset/drain sites via xrefs to the ring base, then trace the eject path
+0x54e96 family (disarm 0x54ecb, runner 0x5526c — the tEVQ-ESCAPE map in
+docs/re/flowmap-eventpopup.md EP-6 already charts that path) for a ring
+clear. If the ring is DRAINED at eject/title-entry, the port fix is
+drain-before-eject (or clear the queue on title return in main.cpp); if it
+SURVIVES, persist the watermark with the campaign instead. A live capture is
+only needed if the static path is ambiguous. Then port fix + pin.
+EVIDENCE-ROLE discipline: the drain/reset site is a TRIGGER-side fact; do
+not port a drain that no eject edge calls.
+ORDER RATIONALE: tP9-SHOPART LANDED 2026-12-20 (project-box item-23 swap
+ported from the box body 0x3cbb1..0x3d120 + pins; see LANDED block below —
+ruling Q5 closed). Q3 is the next ruling row in the ruling's own grouping
+(2nd group: EVQ-REPLAY + POPUPCHROME; POPUPCHROME needs a fresh pixel
+witness, EVQ does not). Q4 tP9-POPUPCHROME next after; Q6 tP9-SHIPBUILD-B1
+behind it.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
@@ -275,8 +270,6 @@ Q4 tP9-POPUPCHROME: popup button wells single-px outlines + vertical text
    centring; site ui.cpp:1318-1330 noticeButtons wells; vendor EVENTWIN
    frame/bevel RE (layout pass jmp 0x34a04) + pixel witness from the t688
    screenshots.
-Q5 (DONE 2026-12-20 tSHIPLIST-CAP3 — the swapped-lib law is NAMED; the port
-   itself moved UP to NEXT ACTION)
 Q6 tP9-SHIPBUILD-B1: fresh design defaults to Enormous (campaign.h:250/:323
    default 3); vendor fresh-design INITIAL class unmeasured — read the
    design-window open handler / 0x4da32 bind path. B2 (device shown in
@@ -389,6 +382,49 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-SHOPART 2026-12-20 (THE PROJECT BOX'S SHIP ROW SWAP IS PORTED:
+THE BOX PAINTS THE OWNER'S HULL LIB AT 0.5, NOT PLANITEM RECORD 23; PINS +
+MUTATION-VERIFIED; LEDGER P9-SHOPART CLOSED.)
+- WHAT RAN: static read of the project-box body 0x3cbb1..0x3d120
+  (work/ascend_restored.bin, capstone) + port + pins. Findings
+  docs/re/_wip_t631SHIPLISTCAP3.md C10; law docs/re/projbox.h header block.
+- THE LAW (all cited this iteration): [esp+0x68]=item stored 0x3cfcb (or the
+  ARMED item 0x3cf73); bx=WORD[PL+0x52] 0x3d041 (item 35 skips the load
+  0x3d03b; the ARMED arm leaves bx=0xffff from 0x3cf51 — the armed arm is
+  FULLY DERIVED, it dispatches the item helper); 0x3d055 dispatch: cell
+  0xffff -> helper 0x3c84c (item branch: lib := WORD[ds:0x6fd60+2*[PL+0x57]],
+  rec FORCED 0 at 0x3c8a6), else helper 0x3c8b0 (cell branch: cell byte1 ==
+  0x17 -> 0x396cc resolves the kind-1 record, lib WORD[[ship+0x54]>>16 *2 +
+  0x6fd60], rec = BYTE[ship+0xaa] hull class, assert <4 0x3c94e); scale pair
+  0x3d087 mov edi,0x10000 / 0x3d08c cmp bl,0x17 / 0x3d091 mov edi,0x8000
+  pushed TWICE at 0x3d0e7/0x3d0e8 as the 0x5d5a1 SX/SY words (shp.md S29).
+  The CAP3 live witness (scr15#0: swapped lib magic "1.10" count 4, rec 0,
+  scale word 0x8000, anchor dest 147.5/228.5 vs ink 147..177/228..241)
+  covers the swap+scale+anchor law end-to-end at the row site.
+- PORT: new pure law fn projectBoxArt(camp, star, armedItem) in ui/projbox.{h,
+  cpp}; ui.cpp box paint site blits smshipLibs[owner] rec at 0.5 via
+  blitShapeScaleF for item 23 (rec = pendingHullClassFor when ordered with a
+  cell, 0 when cell-less/armed), planitem record item otherwise, NOTHING
+  idle. EVIDENCE-ROLE: PRESENTATION only (box paint pass), no state mutation.
+  NAMED RESIDUAL: the box blit's own x/y push words (0x3d0fc/0x3d107) are
+  NOT statically resolved — the centred placement stays a labelled port
+  choice; only swap/rec/scale are claimed.
+- PINS: projbox_ship_art_swaps_hull_lib_tshopart (idle no-art, non-ship
+  default rec=item, ordered Ship rec=hull class incl. HULL-button restamp
+  flow-through, armed Ship rec 0, armed non-ship default) +
+  projbox_ship_art_wiring_tshopart (statement anchors). Mutation-verified:
+  a.hull=true -> false kills 4 checks; rec-law -> const 0 kills 3. Suite
+  1073 tests 0 failed. CHANGELOG line added (player terms).
+- LEDGER: OQ-P9RULING row P9-SHOPART CLOSED (the row's own bar was "read the
+  item-23 branch out of draw1 0x3cbb1..0x3d120" — met with cited disasm +
+  the CAP3 live witness). OQ-SHIPLISTALIGN untouched (its label-column half
+  stays open; the box's own x/y anchors are named as this port's residual).
 
 LANDED tSHIPLIST-CAP3 2026-12-20 (THE BUILD LIST'S SHIP ROW PAINTS LIVE: THE
 SWAPPED HULL LIB + HALF-SCALE LAW WITNESSED END TO END; OQ-SHIPLISTALIGN'S
@@ -792,49 +828,3 @@ NOT a measured vendor slot count). README §Run + CHANGELOG updated in player
 terms. tSHIPYARD-5-SAVE's "Alt-S prints named refuse on empty savesDir" seam
 is superseded for the DEFAULT dir (the refuse now fires only if create fails,
 e.g. unwritable launch dir).
-
-LANDED tSHIPYARD-5-SAVE 2026-12-19 (D40 "COMMISSION-SAVE-WRITER": THE CAMPAIGN
-SAVE WRITER SHIPS AND ALT-S SAVES THE GAME — THE PORT HAD NO CAMPAIGN WRITER
-AT ALL BEFORE THIS (the only ofstream in rewrite/src was formats/cob.cpp; the
-save screen's every pick printed the t382 refusal). WHAT SHIPPED:
-rewrite/src/game/camsave.{h,cpp} — a 'CSAV' v1 little-endian blob writer +
-reader for the WHOLE Campaign inventory (cfg, galaxy, owner, planets incl. the
-pending-build quartet, tech, economy, dip, events, notices, the FIVE LCG
-streams worldLcg/homeLcg/colonLcg/orbitArtLcg/visLcg, the ShipSim plain-value blob
-with designs_ excluded and rebuilt via setDesigns, and the fleet-bridge blob —
-the bridge is a pure function of campaign state so the read REBUILDS it, never
-replays it). scoreStars_ is derived and never stored (t284 law). The writer
-lives behind friend hooks in campaign.h because the private inventory IS the
-format's field list. UI LEG: in-campaign Alt-S (ui.cpp seam, previously the
-"no campaign writer (t382)" print) now opens the vendor save screen (windows.txt
-LOADSCREEN STATE "3 2 4 15" serves save-state 2) with a writer callback bound
-to the LIVE Campaign; a row pick writes <savesDir>/<slot> and resumes play —
-help savescr's "save the current game in that slot, and take you to the
-Galactic Display" (TRIGGER: the row-click msg on the save-mode list; PREDICATE:
-savesDir non-empty else named refuse; RESOLVER: writeCampaignSave;
-PRESENTATION: the t382 banner now paints ONLY where no writer is installed —
-the title screen, which truthfully has no live campaign). The title-screen
-BootState::Save refusal is UNCHANGED (gate 4c-c's refusal witness still holds).
-MEASURED PINS (tests/test_camsave_tshipyard5.cpp, 5 tests): P1 write->read->
-campaignStateEqual on a seeded campaign; P2 CONTINUED-RUN EQUALITY (save at
-turn N, advance original and restored 6 turns, states still identical) — P2 is
-the pin that CAUGHT THE contacted_ OMISSION: every stored field matched yet
-visNext() draw counts diverged, because contacted_ gates shareLaneVision calls
-(campaign.cpp:543,597,623); the full private-inventory audit (regex over the
-class body vs the writer's field list) found exactly that one miss; P3 corrupt/
-truncated blobs refuse with a named reason and never mutate the target; P4
-empty-campaign round trip; P5 save leaves the live campaign untouched. Suite
-1063/0 (tPF-1d quit-cause census 5->6 with the new save-screen-quit path, pin
-updated same commit). Gate green (GATE_EXIT=0, input-surface audit 0/0).
-HONEST RESIDUES (OPEN-QUESTIONS.md tSHIPYARD-5-SAVE NOTE): (a) 'CSAV' is the
-PORT format per D40 — the vendor .gam byte law remains unrecovered, this is NOT
-a vendor-format claim; (b) title-screen save of an ESC-eJECTED campaign (alive
-in RAM per t285) is unwired; (c) vendor ring 1..99 autosave cadence unmeasured
-— the port writes only the clicked slot; (d) load-side is writer-tested only,
-no on-screen Alt-L pick of a port save witnessed yet. MECHANICAL LESSONS:
-std::pair is NOT trivially copy-assignable in libstdc++ 14 (std::is_trivially_
-copyable<pair<int,uint32_t>> is FALSE) — POD structs for blob rows; an inner
-loop variable shadowing an outer read cursor silently corrupts every later
-field (the u/u2 bug); friend hooks for a serializer must cover the anon-
-namespace helpers or the walk must run inside member functions. NEXT:
-tLAUNCH-0ARGS unblocked by this landing.

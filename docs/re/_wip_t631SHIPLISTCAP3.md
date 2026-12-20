@@ -298,3 +298,36 @@ record (L/w) — needs the user's campaign save or a race-matched scratch
 campaign; (c) whether the vendor label column is art-right-edge-driven
 (pixels: Ship and Shipyard share 202; Orbital rows 186/190 — needs the
 label-call args or a wider pixel pass to settle).
+
+## C10 tP9-SHOPART PORT ITERATION (2026-12-20): THE PROJECT-BOX DRAW SITE
+## 0x3cbb1..0x3d120 READ IN FULL FROM work/ascend_restored.bin (capstone,
+## base-0). EVIDENCE-ROLE: TRIGGER = the PLBUILD box paint pass
+## (PRESENTATION only, no state mutation). Verified this session:
+##  - 0x3d045 `cmp byte [esp+0x68],0xff / je 0x3d143` (no-project leg);
+##    else bx := WORD[PL+0x52] (pending CELL) at 0x3d041 — EXCEPT item 0x23
+##    (35 = AUTOMATION, NOT Ship) skips the load via 0x3d03b/0x3d03f je.
+##  - 0x3d055 cmp edx,0xffff: cell==0xffff -> call 0x3c84c (ITEM branch:
+##    default lib WORD[ds:0x6fd80]=planitem, rec := item byte 0x3c877..0x3c885;
+##    item==0x17 SWAP 0x3c888..0x3c8a6: lib := WORD[2*[PL+0x57] + 0x6fd60]
+##    (planet-owner hull lib), rec := 0). cell!=0xffff -> call 0x3c8b0 (CELL
+##    branch: reads cell item byte [PL+0x10]+cell*4+1 at 0x3c8f6; item 0x17
+##    -> 0x3c91a..0x3c970 ship swap via 0x396cc, lib WORD[[ship+0x54]>>16 *2
+##    + 0x6fd60], rec := BYTE[ship+0xaa] hull class, assert <4 at 0x3c94e).
+##  - 0x3d083..0x3d091: bl := [esp+0x68] (the PENDING ITEM byte, set at
+##    0x3cfcb from PL+0x54); edi := 0x10000, and item==0x17 -> edi := 0x8000.
+##    edi is PUSHED TWICE at 0x3d0e7/0x3d0e8 into the 0x5d5a1 blit = the
+##    SX/SY 16.16 scale pair (shp.md S29 signature). So the BOX blit scales
+##    the hull lib at 0.5 exactly like the row painter CAP3 witnessed live
+##    (scr15#0: ebp = esp+0x20 u16 = 0x8000, lib 0x3be78c rec 0).
+##  - The blit itself: 0x3d0e5..0x3d11b (push 0, edi, edi, 0, 0x48c44
+##    surface, widget, rect words, font rec via 0x1fc34(0x9f10c), rect
+##    widget+4, call 0x5d5a1). The NAME text goes out separately at
+##    0x3d0e0 via 0x2fed0 (tPROJNONE F7 mislabelled this pair; the SCALED
+##    blit is the ART, the 0x2fed0 call is the text).
+##  - The box's x/y push words ([esp+0x80] pair at 0x3d0fc/0x3d107) were NOT
+##    resolved to absolute anchors this session (tPROJNONE F8 resolved the
+##    TEXT anchors, not the art blit's) — the port keeps its centred box
+##    placement as a labelled residual; the SWAP law (lib/rec/scale) is the
+##    measured part and CAP3 verified the anchor law end-to-end at the row
+##    site (dest = rect + xoff + round(scale*L), predicted 147.5/228.5 vs
+##    measured ink 147..177/228..241).

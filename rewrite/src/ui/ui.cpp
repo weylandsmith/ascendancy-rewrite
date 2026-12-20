@@ -4737,14 +4737,50 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     const auto boxLines =
                         projectBoxLines(camp, planetStar, planetPick);
                     std::string pj = boxLines.empty() ? "?" : boxLines[0];
-                    if (sp.projectItem >= 0 && camp.planetItem(sp.projectItem)) {
-                        if (planitemLib.count() == 40) {
-                            const auto& tr = planitemLib.record(
-                                sp.projectItem);
-                            blitShape(ren, planitemLib, sp.projectItem,
-                                      (pb.x0 + pb.x1) / 2 - int(tr.width) / 2,
-                                      pb.y0 + 30);
-                        }
+                    // tP9-SHOPART (playtest-9: box showed the Orbital Missile
+                    // Base icon when project = Ship — planitem record 23 is
+                    // NOT ship art). THE ITEM-23 SWAP AT THE BOX DRAW SITE
+                    // (box body 0x3cbb1..0x3d120, docs/re/projbox.h law +
+                    // _wip_t631SHIPLISTCAP3.md C10): helpers 0x3c84c/0x3c8b0
+                    // swap the shape lib WORD[ds:0x6fd60 + 2*owner] for item
+                    // 0x17 (rec 0 via the cell-less/item helper, hull class
+                    // via the cell helper 0x3c968 BYTE[ship+0xaa]), and
+                    // 0x3d08c/0x3d091 `cmp bl,0x17 / mov edi,0x8000` scale
+                    // the 0x5d5a1 blit to 0.5 (SX/SY pair pushed 0x3d0e7/8;
+                    // shp.md S29). Live witness: dbg-tSHIPLISTCAP3a1-
+                    // 20261220-112517 stop scr15#0 (swapped lib magic "1.10"
+                    // count 4, rec 0, scale word 0x8000, anchor law dest =
+                    // rect + xoff + round(scale*L) verified to 0.5 px).
+                    // EVIDENCE-ROLE: PRESENTATION only (box paint pass). The
+                    // ARMED pick also draws art (0x3cf73 stores the armed
+                    // item, 0x3cf51 leaves bx=0xffff -> item helper 0x3c84c).
+                    // The box blit's own x/y push words (0x3d0fc/0x3d107)
+                    // are NOT statically resolved — the centred placement
+                    // below stays the labelled port choice; the SWAP +
+                    // RECORD + SCALE are the measured law.
+                    const auto bart =
+                        ascend::ui::projectBoxArt(camp, planetStar,
+                                                  planetPick);
+                    const int boxOwner = camp.starOwner(planetStar);
+                    const bool hullOk =
+                        bart.hull && boxOwner >= 0 && boxOwner < 7 &&
+                        smshipLibs[boxOwner].count() > 0 &&
+                        bart.rec < smshipLibs[boxOwner].count();
+                    if (hullOk) {
+                        // 0.5-scale anchored blit of the OWNER's hull lib
+                        // (tSYS2-SHIPART owner-keyed smshipLibs).
+                        const auto& hr =
+                            smshipLibs[boxOwner].record(bart.rec);
+                        blitShapeScaleF(ren, smshipLibs[boxOwner], bart.rec,
+                                        (pb.x0 + pb.x1) / 2 -
+                                            int(hr.width * 0.5) / 2,
+                                        pb.y0 + 30, 0.5);
+                    } else if (planitemLib.count() == 40 && bart.rec >= 0 &&
+                               bart.rec < 40) {
+                        const auto& tr = planitemLib.record(bart.rec);
+                        blitShape(ren, planitemLib, bart.rec,
+                                  (pb.x0 + pb.x1) / 2 - int(tr.width) / 2,
+                                  pb.y0 + 30);
                     }
                     txt.draw(ren,
                              (pb.x0 + pb.x1) / 2 - txt.width(pj, false) / 2,

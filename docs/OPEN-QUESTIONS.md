@@ -5622,13 +5622,28 @@ the EVENTWIN button wells) — static RE of the EVENTWIN paint path (jmp
 0x34a04 layout, frame draw) + a pixel witness from scratchpad t688 popups.
 
 P9-SHOPART (project box shows Orbital Missile Base art when project=Ship) —
-OPEN. Port draws planitemLib.record(sp.projectItem) INDEX==ITEM (ui.cpp:4741)
-— record 23 is not ship art. Same item-23 art-index family as
-OQ-SHIPLISTALIGN's 0x3a954/0x3c88e swapped-lib exception, DIFFERENT site:
-needs the project-box paint arm's item-23 branch read out of draw1
-0x3cbb1..0x3d120. OQ-SHIPLISTALIGN itself stays open unchanged (user
-witnesses the misalignment persists); tSHIPLIST-CAP3 (STATE QUEUE-2) remains
-its closing capture.
+CLOSED 2026-12-20 tP9-SHOPART (port + pins, law cited + live-witnessed). The
+box body 0x3cbb1..0x3d120 read in full this iteration
+(docs/re/_wip_t631SHIPLISTCAP3.md C10): ordered arm stores [esp+0x68]=item
+(0x3cfcb), bx=WORD[PL+0x52] (0x3d041, item 35 skips the load 0x3d03b),
+0x3d055 dispatches cell==0xffff -> helper 0x3c84c else 0x3c8b0; BOTH swap
+lib WORD[ds:0x6fd80] -> WORD[ds:0x6fd60+2*owner] for item 0x17
+(0x3c888..0x3c8a6 rec FORCED 0; 0x3c91a..0x3c970 rec=BYTE[ship+0xaa] hull
+class, owner=[ship+0x54]>>16); scale 0x3d087/0x3d08c/0x3d091
+edi=0x10000->0x8000 pushed twice as the 0x5d5a1 SX/SY pair (0x3d0e7/8,
+shp.md S29). Same swap+scale+anchor law witnessed LIVE at the row site
+(dbg-tSHIPLISTCAP3a1-20261220-112517 scr15#0: lib magic "1.10" count 4,
+rec 0, scale 0x8000, dest 147.5/228.5 vs ink 147..177/228..241). The ARMED
+pick arm is fully derived too (0x3cf51 bx=0xffff -> item helper -> rec 0).
+Port: projbox.h/.cpp projectBoxArt (new pure law fn) + the ui.cpp box paint
+site now blits smshipLibs[owner] rec at 0.5 via blitShapeScaleF for item 23,
+planitem record item otherwise (pins projbox_ship_art_swaps_hull_lib_tshopart
++ wiring pin; mutation-verified: delete a.hull=true -> 4 fails, rec-law -> 3
+fails; suite 1073/0). RESIDUAL (named, not this row's defect): the box
+blit's own x/y push words 0x3d0fc/0x3d107 are not statically resolved —
+the port keeps its centred placement (labelled choice).
+OQ-SHIPLISTALIGN itself stays open unchanged (user witnesses the misalignment
+persists; tSHIPLIST-CAP3 remains its closing capture).
 
 P9-RSHOVERETA (research hover shows no time-to-research) — OPEN. Port HAS
 researchDaysLine (researchview.cpp:89, drawn ui.cpp:6276) — needs a port-run

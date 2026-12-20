@@ -300,3 +300,97 @@ TEST(projbox_paint_wiring_tprojeta) {
     CHECK(kLaw.find("if ((it->flags & 0x20) != 0) return lines;") !=
           std::string::npos);
 }
+
+// ---- tP9-SHOPART: the item-23 hull-lib swap at the PROJECT-BOX draw site ----
+// Law: projbox.h projectBoxArt (box body 0x3cbb1..0x3d120, helpers
+// 0x3c84c/0x3c8b0, scale pair 0x3d08c/0x3d091; live witness dbg-tSHIPLISTCAP3a1-
+// 20261220-112517 stop scr15#0 at the row site: swapped lib magic "1.10"
+// count 4, rec 0, scale word 0x8000).
+TEST(projbox_ship_art_swaps_hull_lib_tshopart) {
+    REQUIRE_DATA();
+    auto camp = seededCampaign();
+    CHECK(camp.has_value());
+    if (!camp) return;
+    ag::Campaign& c = *camp;
+    const int star = homeStar(c);
+    CHECK(star >= 0);
+    if (star < 0) return;
+    // IDLE: 0x3d045 [esp+0x68]==0xff -> idle leg 0x3d143, NO art.
+    CHECK(c.pendingItemFor(star) < 0);
+    {
+        const auto a = au::projectBoxArt(c, star, -1);
+        CHECK(!a.hull);
+        CHECK(a.rec == -1);
+    }
+    // ORDERED NON-SHIP: default selector rec := item (0x3c885), planitem lib.
+    const int farm = c.itemByName("Factory");
+    CHECK(farm >= 0);
+    if (farm >= 0) {
+        c.setPopForTest(star, c.popCapAt(star));
+        CHECK(c.orderProject(star, farm, 0));
+        {
+            const auto a = au::projectBoxArt(c, star, -1);
+            CHECK(!a.hull);
+            CHECK(a.rec == farm);
+        }
+        CHECK(c.abandonCell(star, 0));
+    }
+    // ORDERED SHIP: hull lib, rec = the pending hull class (cell helper
+    // 0x3c968 BYTE[ship+0xaa] = the class the ORDER created / HULL button
+    // restamped). Default class 3 (t631-SHIPINPROG order stamp).
+    const int ship = c.itemByName("Ship");
+    CHECK(ship == 23);  // the 0x17 the whole law keys on
+    if (ship == 23) {
+        CHECK(c.orderProject(star, ship, 0));
+        {
+            const auto a = au::projectBoxArt(c, star, -1);
+            CHECK(a.hull);
+            CHECK(a.rec == 3);  // order-time default class
+        }
+        // HULL button restamp flows through: rec follows pendingHullClassFor.
+        CHECK(c.setPendingHullClass(star, 1));
+        {
+            const auto a = au::projectBoxArt(c, star, -1);
+            CHECK(a.hull);
+            CHECK(a.rec == 1);
+        }
+        CHECK(c.abandonCell(star, 0));
+    }
+    // ARMED SHIP PICK: 0x3cf51 leaves bx=0xffff -> ITEM helper 0x3c84c ->
+    // hull lib with rec FORCED 0 (0x3c8a6), regardless of any pending class.
+    {
+        const auto a = au::projectBoxArt(c, star, 23);
+        CHECK(a.hull);
+        CHECK(a.rec == 0);
+    }
+    // ARMED NON-SHIP: planitem default, rec := the armed item id.
+    if (farm >= 0) {
+        const auto a = au::projectBoxArt(c, star, farm);
+        CHECK(!a.hull);
+        CHECK(a.rec == farm);
+    }
+}
+
+TEST(projbox_ship_art_wiring_tshopart) {
+    // Statement-anchored wiring pins (tESC-1 law: anchor on the CALL).
+    const std::string kUi = readFile(kRepo + "/rewrite/src/ui/ui.cpp");
+    if (kUi.empty()) { CHECK(!"ui.cpp unreadable"); return; }
+    // The box draw site CALLS the law and scales the hull lib 0.5 (0x3d091).
+    CHECK(kUi.find("ascend::ui::projectBoxArt(camp, planetStar,") !=
+          std::string::npos);
+    CHECK(kUi.find("blitShapeScaleF(ren, smshipLibs[boxOwner], bart.rec,") !=
+          std::string::npos);
+    CHECK(kUi.find("pb.y0 + 30, 0.5)") != std::string::npos);
+    // The defect statement is GONE: the box no longer blits the raw pending
+    // item record unconditionally (record 23 == Orbital Missile Base art).
+    CHECK(kUi.find("blitShape(ren, planitemLib, sp.projectItem,") ==
+          std::string::npos);
+    // The law module owns the swap statements (mutation: delete `a.hull =
+    // true` or the rec-forced-0 arm and these fail).
+    const std::string kLaw = readFile(kRepo + "/rewrite/src/ui/projbox.cpp");
+    if (kLaw.empty()) { CHECK(!"projbox.cpp unreadable"); return; }
+    CHECK(kLaw.find("a.hull = true;") != std::string::npos);
+    CHECK(kLaw.find("a.rec = (hc >= 0 && hc < 4) ? hc : 0;") !=
+          std::string::npos);
+    CHECK(kLaw.find("if (item != kShipItemBox)") != std::string::npos);
+}

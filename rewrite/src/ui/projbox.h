@@ -109,4 +109,49 @@ int projectBoxLine2Y(const ascend::game::Campaign& camp, int star,
 // (0x3d148: WORD[PL+0x42] == WORD[PL+0x4c], pop == used; jne 0x3d150 skips).
 bool projectBoxNoFreePop(const ascend::game::Campaign& camp, int star);
 
+// tP9-SHOPART (playtest-9: the box shows the Orbital Missile Base icon when
+// project = Ship — record 23 of planitem.shp is NOT ship art). THE ITEM-23
+// SWAP LAW AT THE PROJECT-BOX DRAW SITE, read 2026-12-20 from the box body
+// 0x3cbb1..0x3d120 (work/ascend_restored.bin base-0; walkthrough
+// docs/re/_wip_t631SHIPLISTCAP3.md C10; the same swap+scale law witnessed
+// LIVE at the row site by dbg-tSHIPLISTCAP3a1-20261220-112517 stop scr15#0:
+// swapped lib 0x3be78c magic "1.10" count 4, rec 0, scale word 0x8000).
+// EVIDENCE-ROLE: TRIGGER = the PLBUILD box paint pass (PRESENTATION path
+// only — no state mutation).
+// The ordered arm 0x3cfcb stores [esp+0x68] = pending item; 0x3d041 loads
+// bx = WORD[PL+0x52] (the pending cell; item 35 skips the load at 0x3d03b);
+// 0x3d055 dispatches cell == 0xffff -> helper 0x3c84c, else helper 0x3c8b0.
+// BOTH helpers swap the shape lib WORD[ds:0x6fd80] (planitem) to
+// WORD[ds:0x6fd60 + 2*owner] (the OWNER's hull lib, the tSYS2-SHIPART slot
+// law) for item 0x17:
+//   ITEM branch 0x3c888..0x3c8a6: owner = BYTE[PL+0x57] (the PLANET's
+//     owner), record FORCED 0 (0x3c8a6 `mov word ptr [ecx], 0`).
+//   CELL branch 0x3c91a..0x3c970: cell item byte == 0x17 resolves the
+//     cell's ship record via 0x396cc; owner = [ship+0x54]>>16 (0x49c5e
+//     asserts == planet owner), record = BYTE[ship+0xaa] hull class
+//     (assert < 4 at 0x3c94e). The port's analog of the kind-1 record's
+//     class is Campaign::pendingHullClassFor (tORBIT-CELL-B: the paint
+//     reads the class the ORDER created, which the HULL button restamps).
+// SCALE: 0x3d087 `mov edi,0x10000` / 0x3d08c `cmp bl,0x17` / 0x3d091
+// `mov edi,0x8000` — edi is pushed twice at 0x3d0e7/0x3d0e8 into the
+// 0x5d5a1 blit as the SX/SY 16.16 pair (shp.md S29): item 23 draws at 0.5,
+// every other item at 1.0.
+// Returns {hull=true, rec} for the hull-lib draw (owner = the star's owner
+// at BOTH branches, per the citations above), {hull=false, item} for the
+// planitem default draw, {hull=false, -1} when nothing draws (idle box:
+// 0x3d045 [esp+0x68]==0xff jumps to the idle leg 0x3d143, no art).
+// NAMED LAW (armed arm): the pick arm (0x3cf56 cl = widget+0xab != 0xff)
+// stores [esp+0x68] = the ARMED item and jmps 0x3cf91 -> 0x3d045, skipping
+// the 0x3d041 cell load; ebx was zeroed at 0x3cbb8 and bl set to 0xff at
+// 0x3cf3c, so edx = 0xffff at 0x3d050/0x3d052 dispatches the ARMED item to
+// the ITEM helper 0x3c84c — an armed Ship pick draws the hull lib at rec 0,
+// scale 0.5 (edi is set at 0x3d087..0x3d091 AFTER the dispatch, keyed on
+// [esp+0x68] alone). No seam: the armed arm is fully derived.
+struct ProjectBoxArt {
+    bool hull = false;  // true -> owner's hull lib; false -> planitem lib
+    int rec = -1;       // record within that lib (-1 = draw nothing)
+};
+ProjectBoxArt projectBoxArt(const ascend::game::Campaign& camp, int star,
+                            int armedItem = -1);
+
 }  // namespace ascend::ui
