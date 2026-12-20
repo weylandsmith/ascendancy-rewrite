@@ -224,3 +224,13 @@ calc). This confirms the arg map the live stop banked (arg2=lib, arg3=idx,
 arg4/5=xoff/yoff, arg6=surface). The dest-x law used in C8 is the CALLER's
 composition (rect.x0 + arg4 + geo.L), which the screenshot cross-check
 validates directly on the two witnessed rows.
+
+## C10 SECOND-RUN CORROBORATION OF W3 (run dbg-tSHIPLISTCAP1a1-20261219-210753)
+The earlier attempt (21:07, before the poll_stop fix) banked its install stop
+too: SAME widget 0xfe6814 (magic ok, name "PLANLIST"), SAME live painter edx
+0x1f9d4c = P0+0x3a8fc, SAME +0x8c9 = 75. Independently corroborates W3 on a
+second boot. It also carries the R1b corollary for free: the PRE-install
++0x8fa reads 0x1f18e8 = P0+0x32498 — exactly the TYPE-10 ctor default painter
+that the stale-immediate relocation census predicted (OPEN-QUESTIONS R1b),
+witnessed live on a fresh instance. That run's paint stop was consumed by the
+base poller (pre-fix), so it adds no second geo read.
