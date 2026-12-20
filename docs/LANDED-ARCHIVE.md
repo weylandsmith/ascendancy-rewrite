@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -216,6 +217,43 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tFLEETLIST-R9 2026-12-18 (THE FLEET LIST HAS NO KEYBOARD SCROLL IN
+THE VENDOR — R10 CLOSED MOUSE-ONLY — AND THE ROW BAND TOP IS 47, NOT 52).
+Full derivation docs/re/_wip_tFLEETLISTR9.md F1..F6; flowmap-fleetlist.md R10
+rewritten in place; REFUTED-ROUTES.md tFLEETLIST-R9 block; ledger block
+appended. KEY ROAD CLOSED (honest negative): the full 0x191/0x192 immediate
+census over code [0x14bb0,0x82bb0) (scripts/tFLEETLISTR9_keys.py, 140,149
+insns, linear sweep) shows the ONLY posters are the mouse gutter self-sends
+0x333de/0x333fb; the key road is pump fn_0x53d46 0x54823 (BIOS key state
+[0x484a0], INT 16h AH=1/AH=0 reader 0x2a6e3..0x2a737 stores scancode
+[0x484c4]/char [0x484c6]) -> game dispatcher fn_0x54d18 (scancode range tree:
+ESC 1 -> fn_0x57020, sc 0x1f/0x26 -> msg-2 broadcast via fn_0x56e10, macro
+0x13/0x19 -> fn_0x5987c/0x598a8/0x598fc, debug toggles gated on [0x10ba0]) ->
+UNCLAIMED keys broadcast MSG 3 at 0x54976 (edx=3, ecx=char, ebx=scancode);
+STATSHIPLST drops msg 3 in the generic handler (0x328da -> 0x3292b ->
+fn_0x336b4 -> 0x30fa9 ret, no scancode compare anywhere) and FLEETWND
+fn_0x51cc4 likewise. fn_0x56374 has NO caller on any key road (repeat is BIOS
+typematic). CALLING-CONVENTION CORRECTION banked (F2, matters for every future
+msg census): fn_0x56b5c takes the msg id in EDX, fn_0x56ca4 in EBX (65-site
+census, scripts/tFLEETLISTR9_probe4.py). The port shipping no fleet keyboard
+scroll is FAITHFUL; the only key-road residue is a msg-3 CONSUMER census over
+OTHER windows (NEXT ACTION tMSG3CENSUS). ROW-BAND TOP CLOSED (the R8 NAMED
+DISCREPANCY): vendor band top [w+0x8d9]=[w+0xc]+1=47 (fn_0x33058
+0x3319c/0x331ad/0x331b0), bands tile [47,152][153,258][259,364][365,470]
+(0x3321a bottom=top+pitch-1, pitch tag [w+0x8c9]=0x6a at 0x51d72, clamp
+[w+0x14]-1=471 0x33227..0x33242); pixel-confirmed t253 fleet_open_game.png:
+black field exactly y[47,471], NAME ink 52/158/264/370 = bandTop+5, art ink
+71/177/283/389 = bandTop+24. PORT: kFleetRowBandTop=47 for
+fleetHitFor/fleetHoverRow (5 ui.cpp call sites retargeted; the old 52 as hit
+top made y 47..51 dead and shifted every row boundary by 5 — vendor y=153 is
+row 1, the port said row 0); kFleetRowsTop=52 stays the paint/text origin
+(art anchor unchanged, tFLEETROW-1 math folds to the same absolute 97). Pins
+test_fleetbandtop_tfleetlistr9.cpp P1..P3 + retargeted
+fleetlist_geometry_measured_t407; suite 1046/0; scripts/tFLEETLISTR9_mutate.sh
+3/3 killed (47->52, 47->46, 52->47). CHANGELOG line added (fleet-list rows
+register 5 px higher).
 
 LANDED tFLEETLIST-R8 2026-12-18 (THE FLEET-LIST GUTTER IS ONE SPLIT STEP
 COLUMN WITH AN ACCELERATING HOLD-REPEAT; THE PAGE-JUMP AND THE

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-19T18:40
+updated: 2026-12-19T19:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,61 +236,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tPUSH8 + RULING-PAGE BATCH (publish, then ask). ORDERING: the two
-player-visible features landed since the last push — tSHIPYARD-5-SAVE (save
-writer, e809290d) and tLAUNCH-0ARGS (zero-switch launch, LANDED block below)
-— are EXACTLY what the 2026-12-19 ruling told the playtester to expect was
-missing ("the SAVE WRITER and the zero-switch launch are NOT in this push ...
-expect the save screen's row-click to still refuse", DECISIONS.md APPLIED).
-A playtest-8 feedback ask against 83771ca is meaningless until a push ships
-them, and the ruling page is the ONLY actionable queue row left (everything
-else below is BLOCKED-ON-CAPTURE — the standing rule says do not spend an
-iteration on those).
-STEPS:
-  (1) Publish main to weylandsmith/ascendancy-rewrite following the tPUSH7
-      procedure (docs/re/_wip_tPUSH7.md F1-F4: sanitized export filter,
-      fresh-clone build 0-warning + suite green WITHOUT vendor data,
-      lease-checked fast-forward push). HEAD must contain tSHIPYARD-5-SAVE
-      (e809290d) AND tLAUNCH-0ARGS (this commit).
-  (2) Rebuild the ruling page (scripts/tADJ_ruling_page.py mechanism: writes
-      work/r1/d1page/index.html; the already-running server on :8613 serves
-      it with no restart; POST /ruling appends USER: blocks to DECISIONS.md)
-      with THREE rows:
-      (a) PLAYTEST-9 FEEDBACK ASK against the NEW build: the game now starts
-          with NO options (put the .cob archives AND extracted/ into ./data
-          next to the folder you run from, then ./build/ascendancy), and
-          Alt-S saves to ./savegames/ — ask what broke, plain language, no
-          jargon (standing user instruction 2026-12-19).
-      (b) OQ-019 + OQ-016 in the user-APPROVED plain wording (DECISIONS.md
-          APPLIED 2026-12-19): OQ-019 = "each ship gets its own hull + gizmo
-          loadout like the original (designs that persist per ship, per-ship
-          orders), instead of the port's one-shared-fleet model"; OQ-016 =
-          "the last few per-turn numbers of the original's economy
-          (income/growth cadence details) whose original code paths need a
-          live DOSBox capture to read, not more save-file archaeology".
-      (c) D47 CONFIRMATION: the zero-switch launch shipped as ruled — is
-          ./data for inputs + ./savegames/ for saves the layout you want,
-          or should saves land in the launch folder itself?
-      Do NOT answer FOR the user: no option pre-checked (tADJ page discipline).
-DONE = public main advanced (lease-verified, fresh-clone suite green without
-vendor data) + page served with the three rows + STATE updated. Answers
-arrive as USER: blocks in docs/DECISIONS.md — process them the iteration
-they land.
+NEXT tRIG-REVIVE-2 (revive the capture rig per the STANDING D42 order; do NOT
+start a capture sitting this iteration). ORDERING: every remaining non-user
+queue row (t631-SHIPLISTALIGN geo.L, tFLEETROWCLICK msg-4/5/0xc + ds:0x9f100,
+BG2-B/C, per-planet field position) unlocks on ONE live sitting, and the rig
+is DOWN: r1_game_health.py 2026-12-19 19:05 reads "UNHEALTHY | G:DEATH(pid
+3906220 gone, zero harness dosbox-x in /proc); F:FEED-STALE(newest slot 51.sav
+382136s old > 60s)" — the documented 48h TL-expiry death again (~2026-12-15).
+D42 (DECISIONS.md 2026-12-04) makes revival a STANDING user order executable
+WITHOUT a fresh ask; the BLOCKED.md STAY-DOWN default text is superseded.
+STEPS (BLOCKED.md runbook order, docs/BLOCKED.md:92-110):
+  (1) bank the ring: copy work/r1/playcap/save/*.sav to
+      work/r1/playcap/save-bank-20261219/ (slots stale but bankable);
+  (2) confirm NO human VNC client on any 590x port (the D42 check — if a human
+      client IS connected, STOP, record it in docs/BLOCKED.md, pick a queue
+      row instead: the campaign is his);
+  (3) TERM the recorded pid 3906220 only if alive (health says gone);
+      pkill -x dosbox-x ONLY;
+  (4) scripts/r1_playcap_vnc.sh start, then scripts/r1_game_health.py MUST
+      print HEALTHY with a NEW expiry before any further step; the recorded
+      campaign (turn 1086, ring save) resumes via "Return to Current Game";
+  (5) STOP there — no capture sitting, no dosbox driving this iteration.
+      Bank evidence in docs/re/_wip_tRIGREVIVE2.md and update the BLOCKED.md
+      rig section (it still says STAY DOWN — rewrite it to the D42 standing
+      order + current status).
+DONE = health check prints HEALTHY with a new expiry (or the human-VNC stop is
+recorded) + BLOCKED.md updated + LANDED block. If the rig cannot come up,
+write the blocker into BLOCKED.md — the iteration still lands green.
 ## QUEUE (flat — one row per task; the row under NEXT ACTION is the assignment)
 ## Standing rule: user-reported defects outrank offline census work. Superseded
 ## queue rows are DELETED, never nested below the live one — git history is the
 ## archive (nesting is what grew STATE.md to 925 KB). Finished-work history:
 ## docs/LANDED-ARCHIVE.md — grep it there, not in STATE.md.
-(BLOCKED-ON-USER, do not spend an iteration on it) the ruling page at
-    http://192.168.8.11:8613/ — the 2026-12-19 batch (D40/D39/D3/
-    OQ-019+016/playtest-8) is ANSWERED and APPLIED (DECISIONS.md APPLIED
-    block 2026-12-19; the push ran, tPUSH7). The page needs NEW rows before
-    it can collect anything: playtest-8 FEEDBACK (the build is public at
-    weylandsmith/ascendancy-rewrite @ 83771ca — ask what broke), OQ-019 and
-    OQ-016 described IN PLAIN LANGUAGE (standing user instruction; wording
-    drafted in DECISIONS.md APPLIED), and a D47 zero-switch-launch
-    confirmation row. Answers arrive as USER: blocks in docs/DECISIONS.md —
-    process them the iteration they land.
+(BLOCKED-ON-USER, do not spend an iteration on it) ruling page LIVE at
+    http://192.168.8.11:8613/ since tPUSH8 (2026-12-19): playtest-9 feedback
+    ask against public tip 262b399, OQ-019+OQ-016 in plain wording (the
+    user's 2026-12-19 wording request is honoured), D47 save-location
+    confirmation. Answers arrive as USER: blocks in docs/DECISIONS.md —
+    process them the iteration they land (scripts/tP9_ruling_page.py
+    regenerates the sheet).
 (BLOCKED-ON-CAPTURE, do not spend an iteration on save scans) BG2-B/C
     residues (named seams on the nebula ring, no user report). tSYSVIEWBANK-1
     2026-12-11 CLOSED THE SAVE-SCAN ROUTE FOR GOOD (docs/re/
@@ -594,6 +578,53 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tPUSH8 2026-12-19 (PLAYTEST-9 PUSH SHIPS THE SAVE WRITER + ZERO-SWITCH
+LAUNCH TO PUBLIC main @ 262b399; THE RULING PAGE REBUILT WITH THREE PLAIN-
+LANGUAGE ROWS; THE PRE-PUSH ORACLE UPGRADED TO A RELEASE BUILD AND CAUGHT TWO
+WARNING CLASSES + 5 DATA-LESS ABORTERS THE OLD ORACLE COULD NOT SEE).
+PUBLIC PUSH (docs/re/_wip_tPUSH8.md F1-F4): token live (rate_limit HTTP 200);
+export scripts/publish_public.sh -> tip 262b399, identity one line, vendor
+paths 0, lease read LIVE (ls-remote 83771ca) then --force-with-lease push
+"83771ca..262b399" fast-forward delta 5 commits (save writer e809290d,
+zero-switch launch 55db6629, push docs 6373de6a, + the two pre-push fixes
+below). Fresh-clone verification at the pushed tip: vendor paths 0, scrub
+patterns 0 hits, README build EXIT 0 ZERO warnings, run_tests exit 0
+"1068 tests, 537 skipped, 0 failed" — a visitor cloning right now gets the
+zero-option launch + working Alt-S saves (the two things the 2026-12-19 sheet
+said were missing).
+NEW PRE-PUSH ORACLE (F2, bank): the from-scratch export build MUST run
+-DCMAKE_BUILD_TYPE=Release — -O2 enables -Wmaybe-uninitialized that tPUSH7's
+default-type build never enabled, and it found 12 real warnings
+(test_hoverselect_tpf10.cpp:124 uninitialised ring-mean triples on the
+failure path, predates push7). Also caught 23 -Wmisleading-indentation in the
+NEW save reader camsave.cpp (guard+store on one line reads as guarded): split
+at same indent, semantics unchanged, suite 1068/0 before+after (working
+10e88e2a). 8th occurrence of the tPUSH7 data-less-aborter class: ALL FIVE
+camsave_*_tshipyard5 tests std::abort()ed on a vendor-less clone (fixture
+loads extracted/ascend00) — REQUIRE_DATA() added to each (working fe833659);
+verified IN THE EXPORT: run_tests exit 0, 537 skipped, and with data present
+all five still run 5/0.
+RULING PAGE (F5): scripts/tP9_ruling_page.py -> work/r1/d1page/index.html
+served live on :8613 (GET verified; previous sheet kept index-d18r.html).
+Three rows, NOTHING pre-checked (grep checked = JS selector only): playtest-9
+feedback ask vs 262b399 with the zero-option run recipe; OQ-019+OQ-016 in the
+user's own requested plain wording (per-ship hull+gizmo designs vs
+one-shared-fleet; last per-turn economy numbers needing a live DOSBox
+capture); D47 save-location confirmation (./savegames/ shipped vs launch
+folder). POST round-trip VERIFIED against a SCRATCH DECISIONS file on port
+8619 ("Ruling recorded" + correct USER: lines; real DECISIONS.md untouched).
+LEDGER: no row closed (publish + ask iteration; OQ-016/OQ-019 stay open per
+the user's fund-capture ruling, now asked in plain words).
+RIG OBSERVED (F6, not acted on — one task per iteration): r1_game_health.py
+UNHEALTHY (pid 3906220 gone, ring 51.sav 382136s stale) — TL-expired
+~2026-12-15; D42 standing revive order queued as the NEXT ACTION.
+
 
 LANDED tLAUNCH-0ARGS 2026-12-19 (D47 ZERO-SWITCH LAUNCH SHIPS: A BARE
 `./build/ascendancy` NOW PLAYS — USER 2026-12-18/19 verbatim: "launch it with
@@ -1046,39 +1077,3 @@ names [w+0xe3]/[0x9f108]. METHOD LAWS: [w+0xa7] installs come obj1-RELATIVE
 law before dedupe (34 installs -> 31 tables); linear sweeps misalign at
 entries swallowed by longer preceding insns (0x51cc4, 0x320f8) — decode from
 each handler's own entry.
-
-LANDED tFLEETLIST-R9 2026-12-18 (THE FLEET LIST HAS NO KEYBOARD SCROLL IN
-THE VENDOR — R10 CLOSED MOUSE-ONLY — AND THE ROW BAND TOP IS 47, NOT 52).
-Full derivation docs/re/_wip_tFLEETLISTR9.md F1..F6; flowmap-fleetlist.md R10
-rewritten in place; REFUTED-ROUTES.md tFLEETLIST-R9 block; ledger block
-appended. KEY ROAD CLOSED (honest negative): the full 0x191/0x192 immediate
-census over code [0x14bb0,0x82bb0) (scripts/tFLEETLISTR9_keys.py, 140,149
-insns, linear sweep) shows the ONLY posters are the mouse gutter self-sends
-0x333de/0x333fb; the key road is pump fn_0x53d46 0x54823 (BIOS key state
-[0x484a0], INT 16h AH=1/AH=0 reader 0x2a6e3..0x2a737 stores scancode
-[0x484c4]/char [0x484c6]) -> game dispatcher fn_0x54d18 (scancode range tree:
-ESC 1 -> fn_0x57020, sc 0x1f/0x26 -> msg-2 broadcast via fn_0x56e10, macro
-0x13/0x19 -> fn_0x5987c/0x598a8/0x598fc, debug toggles gated on [0x10ba0]) ->
-UNCLAIMED keys broadcast MSG 3 at 0x54976 (edx=3, ecx=char, ebx=scancode);
-STATSHIPLST drops msg 3 in the generic handler (0x328da -> 0x3292b ->
-fn_0x336b4 -> 0x30fa9 ret, no scancode compare anywhere) and FLEETWND
-fn_0x51cc4 likewise. fn_0x56374 has NO caller on any key road (repeat is BIOS
-typematic). CALLING-CONVENTION CORRECTION banked (F2, matters for every future
-msg census): fn_0x56b5c takes the msg id in EDX, fn_0x56ca4 in EBX (65-site
-census, scripts/tFLEETLISTR9_probe4.py). The port shipping no fleet keyboard
-scroll is FAITHFUL; the only key-road residue is a msg-3 CONSUMER census over
-OTHER windows (NEXT ACTION tMSG3CENSUS). ROW-BAND TOP CLOSED (the R8 NAMED
-DISCREPANCY): vendor band top [w+0x8d9]=[w+0xc]+1=47 (fn_0x33058
-0x3319c/0x331ad/0x331b0), bands tile [47,152][153,258][259,364][365,470]
-(0x3321a bottom=top+pitch-1, pitch tag [w+0x8c9]=0x6a at 0x51d72, clamp
-[w+0x14]-1=471 0x33227..0x33242); pixel-confirmed t253 fleet_open_game.png:
-black field exactly y[47,471], NAME ink 52/158/264/370 = bandTop+5, art ink
-71/177/283/389 = bandTop+24. PORT: kFleetRowBandTop=47 for
-fleetHitFor/fleetHoverRow (5 ui.cpp call sites retargeted; the old 52 as hit
-top made y 47..51 dead and shifted every row boundary by 5 — vendor y=153 is
-row 1, the port said row 0); kFleetRowsTop=52 stays the paint/text origin
-(art anchor unchanged, tFLEETROW-1 math folds to the same absolute 97). Pins
-test_fleetbandtop_tfleetlistr9.cpp P1..P3 + retargeted
-fleetlist_geometry_measured_t407; suite 1046/0; scripts/tFLEETLISTR9_mutate.sh
-3/3 killed (47->52, 47->46, 52->47). CHANGELOG line added (fleet-list rows
-register 5 px higher).
