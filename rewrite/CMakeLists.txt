@@ -202,6 +202,7 @@ add_executable(run_tests
   tests/test_designdays_tshipyard6.cpp
   tests/test_readoutrace_trosterreadout.cpp
   tests/test_seldevice_tp9shipb2.cpp
+  tests/test_designblack_tp9shipb3.cpp
   tests/test_readoutanchor_tstyleblock.cpp
   tests/test_statbars_tshipyard6b.cpp
   tests/test_shipname_tshipyard5.cpp

@@ -585,6 +585,43 @@ inline constexpr int kSelDeviceNameY = kSelDeviceBox.y0 + 3;
 // = (3,8,12) raw = (12,32,48) converted, and the witness's box fill measures
 // (12,32,48) EXACTLY (81.4% of the box area).
 inline constexpr int kSelDeviceFillPal = 0xf2;
+
+// ---- tP9-SHIPBUILD-B3: THE DESIGN SCREEN'S BLACK FIELDS + RACE FLAG ------
+// Law: docs/re/_wip_tP9SHIPB3.md W2/W6/W8/W9 (vendor paint FUN_0004e6fc).
+// Two PROLOGUE fills run FIRST every paint pass (0x4e745/0x4e787, both
+// `push 0; call 0x5e940` — arg2 = palette INDEX 0 = game.pal[0] = (0,0,0),
+// same fill-helper arg shape the B2 box proved with 0xf2):
+//   RIGHT COLUMN  rect {0x14a,0x72,0x1dc,0x1d8} = 330,114..476,472
+//   HULL-CELL BOX rect {7,0x159,0x149,0x1d8}   = 7,345..329,472
+// Both cover the 8shipdes.tmp chrome inside them (t253 native witness:
+// 83% palette-0 black in each region of the original; the rewrite showed
+// the backdrop navy (17,20,30) through). Painted BEFORE the grid loop, so
+// hull-cell diamonds and drydock art (drawn later) layer over them exactly
+// as in the vendor pass order (W9).
+inline constexpr Rect kDesignRightColBox{0x14a, 0x72, 0x1dc, 0x1d8};
+inline constexpr Rect kDesignHullBox{7, 0x159, 0x149, 0x1d8};
+// THE NAME-BOX BLACK GROUND (0x4eae3 leg, [win+0xbd]-dirty-gated; the port
+// repaints every frame so the dirty flag needs no port state — W4): rect
+// {7,7,0x130,0x66} = 7,7..304,102 filled with palette 0 at 0x4eb1f, THEN
+// the race flag, THEN the readout name + stat bars (all painted later in
+// this same screen block). t253 native witness: the box is 93% pal-0 black.
+inline constexpr Rect kDesignNameBox{7, 7, 0x130, 0x66};
+// THE RACE FLAG (0x4eb39..0x4eb4b -> 0x53dd8/0x53e58): raceflag.shp
+// (cache slot WORD[0x6fd84]==32, t427 measured) record = the PLAYER RACE
+// (BYTE ds:0x7458e; the port analogue is playerSpecies(), the t426 plaque
+// precedent at ui.cpp:3884 which pixel-matched the refcap), blitted at the
+// rect origin + (3,3) = SCREEN (10,10) — call args x=3,y=3 (ebx=3 at
+// 0x4eb2f feeds both via the stack pair; 0x5cf96 gets rect,y,payload,
+// race,x) and raceflag rec0's bbox is (0,0) 15x25 (decoded with the port's
+// own shp.h law), so top-left == anchor. MEASURED on the native t253 shot:
+// pal-19 outline columns at EXACTLY x 10 and 24 (25 px tall), rows y 10
+// and 34 (15 px wide). NO separate frame draw exists in this leg (the
+// record carries its own full outline + 0xf2 navy interior + green glyph
+// pal 10..13 — all OUTSIDE the 0x53e58 ramp window 15..19, so the port's
+// native-colour blit is exact; the ramp tint for records that DO use
+// 15..19 stays named seam T427-D).
+inline constexpr int kDesignFlagX = 10;   // 7 + 3
+inline constexpr int kDesignFlagY = 10;   // 7 + 3
 // NAME SOURCE: the gizmo-table row's +0 pointer (0x4e9e7
 // `eax = ([win+0xb8]>>0x18)*0x6a + 0x7650c` -> sprintf "%s") = the gizmo's
 // NAME with the loader's '^'->' ' word-join already applied (research.md

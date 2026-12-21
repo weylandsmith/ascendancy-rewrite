@@ -4,6 +4,15 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-21
+- The ship design screen's empty panels are now black, like the original, and
+  the top-left box carries your race's flag emblem. The original paints the
+  right-hand column, the hull-cell area below the drydock, and the design-name
+  box with solid black before drawing anything else on them, and stamps the
+  player's race flag (the same 15x25 emblem plaque used elsewhere) in the
+  top-left corner of the name box at (10,10); the rewrite let the frame
+  art's navy show through those panels and never drew the flag there.
+
 ## 2026-12-20
 - The ship design screen now shows the device you have selected in the box at
   the top middle: its art and its name (for example a Subatomic Scoop icon

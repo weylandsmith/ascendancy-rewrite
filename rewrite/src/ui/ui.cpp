@@ -7411,6 +7411,31 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                            255);
                     SDL_RenderDrawRect(ren, &dp);
                 }
+                // tP9-SHIPBUILD-B3 (docs/re/_wip_tP9SHIPB3.md W2/W9): the
+                // vendor's paint fn OPENS with two palette-0 (black) fills
+                // before anything else (0x4e745 and 0x4e787, both
+                // `push 0; call 0x5e940` — the fill helper's stack arg is
+                // the palette INDEX, game.pal[0] = (0,0,0)): the RIGHT
+                // COLUMN {330,114..476,472} and the HULL-CELL BOX
+                // {7,345..329,472}. They paint OVER the full-screen chrome
+                // art (the t253 native witness measures 83% palette-0 black
+                // in both regions of the original; the rewrite showed the
+                // 8shipdes.tmp backdrop navy through). Painted FIRST, so the
+                // grid diamonds and everything later layer over them exactly
+                // as in the vendor pass order.
+                {
+                    const SDL_Rect rcFill{
+                        kDesignRightColBox.x0, kDesignRightColBox.y0,
+                        kDesignRightColBox.x1 - kDesignRightColBox.x0 + 1,
+                        kDesignRightColBox.y1 - kDesignRightColBox.y0 + 1};
+                    const SDL_Rect hbFill{
+                        kDesignHullBox.x0, kDesignHullBox.y0,
+                        kDesignHullBox.x1 - kDesignHullBox.x0 + 1,
+                        kDesignHullBox.y1 - kDesignHullBox.y0 + 1};
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                    SDL_RenderFillRect(ren, &rcFill);
+                    SDL_RenderFillRect(ren, &hbFill);
+                }
                 for (int t = 0; t < 7; ++t) {
                     const auto& tb = kShipDesignTabs[t];
                     SDL_Rect tr{tb.rect.x0, tb.rect.y0,
@@ -7568,6 +7593,32 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // banked save), so the pixel anchor needs live RAM — D41 is
                 // unanswered, so the port keeps drawing at the panel's
                 // top-left.
+                // tP9-SHIPBUILD-B3 (docs/re/_wip_tP9SHIPB3.md W2/W4/W8):
+                // the vendor's [win+0xbd] leg (0x4eae3..0x4ec84) FIRST fills
+                // the NAME BOX {7,7..304,102} palette 0 black (0x4eb1f),
+                // THEN blits the race flag (0x4eb39 -> 0x53dd8: raceflag.shp
+                // record = the player's race byte ds:0x7458e -- the same
+                // index the t426 plaque uses at ui.cpp's kPlaqueX site -- at
+                // rect+(3,3) = (10,10); rec0 decoded with the port's shp.h
+                // law is 15x25 bbox (0,0) with its OWN pal-19 outline + 0xf2
+                // interior + pal 10..13 glyph, matching the native t253
+                // witness columns x 10/24 rows y 10/34 exactly), and only
+                // THEN draws the readout name + stat bars below. The dirty
+                // flag needs no port state (this screen repaints wholesale).
+                // The rewrite previously let the navy backdrop show through
+                // with no flag at all (t688 witness: 91% navy-ish vs the
+                // original's 93% palette-0 black + flag ink at 10..24).
+                {
+                    const SDL_Rect nb{kDesignNameBox.x0, kDesignNameBox.y0,
+                                      kDesignNameBox.x1 - kDesignNameBox.x0 + 1,
+                                      kDesignNameBox.y1 - kDesignNameBox.y0 + 1};
+                    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);  // palette 0
+                    SDL_RenderFillRect(ren, &nb);
+                    const int psFlag = camp.playerSpecies();
+                    if (psFlag >= 0 && psFlag < int(raceflagLib.count()))
+                        blitShape(ren, raceflagLib, psFlag, kDesignFlagX,
+                                  kDesignFlagY);
+                }
                 if (const auto sv = designSlotsView(); sv.first != nullptr) {
                     // t631-SHIPINPROG-A2: the readout reads the BOUND record
                     // (vendor 0x4a41c runs on [win+0xab], kind-1 mid-build
