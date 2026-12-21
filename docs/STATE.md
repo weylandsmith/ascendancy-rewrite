@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-21T03:30
+updated: 2026-12-21T08:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,30 +236,53 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-MUSICCYCLE (queue Q8): the original cycled songs in-game; the port
-plays theme00 only (audio.h:77 playMusic() = playTune(0), the sole in-game
-music call; the ui.cpp:8180 cue table is movie-only). TASK: vendor RE for a
-tune-advance driver near the music pump — start at the mute word 0x4f9bc and
-the audio object 0x78638 (addresses banked in the ledger row), find whether
-the vendor advances a tune index on song-end (timer, callback, or poll of a
-playing flag) and what the tune ORDER is. EVIDENCE-ROLE LAW: a tune-advance
-RESOLVER without a witnessed TRIGGER does not license porting a cycle — if
-the trigger chain cannot be closed from the disassembly, write TRIGGER:
-UNKNOWN in docs/re/_wip_tP9MUSICCYCLE.md, keep the row OPEN with the honest
-negative, and stop. OQ-022's INACTIVE verdict covers only the span-vs-check
-engine, not a cycling driver — do not treat it as closing this.
-ORDER RATIONALE: Q7 tP9-SAVETITLE CLOSED 2026-12-21 (witnessed, see the
-LANDED block directly below); Q8 is the next unclaimed row in the ruling's
-own grouping (docs/re/_wip_tP9RULING1.md) and needs no live capture. Q9
-tP9-RSHOVERETA (port-run repro of "no research time on hover" —
-researchDaysLine exists, ui.cpp:6276) is the fallback if Q8's RE dead-ends
-early. Q10/Q12 stay parked until a live session exists (dosbox pid 832745
-still streaming; its timeline is ONE CONTINUOUS sitting since Dec 19 —
-adjudicate with scripts/r1_t85g_sitting.py ONLY if a NEW sitting began after
-this block's timestamp). Q11 is LOW priority by user ruling 2026-12-19.
-GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python
-(capstone lives there, not in the project .venv). Do NOT mount the pristine
-game dir; scratch copies only. No new affordances without a TRIGGER.
+NEXT tP9-MUSICCYCLE-2 (queue Q8b): ATTRIBUTE the music-tune-change TRIGGER —
+the cycling is measured real and the vendor's pump is mapped but provably dormant,
+so the row cannot close until the writer is named. Full state:
+docs/re/_wip_tP9MUSICCYCLE.md F1-F8 + docs/re/audio.md S7; witness
+scripts/tP9MUSICCYCLE_census.py (coordinate law linear = 0x242000 + ds_off,
+member offset = linear + H; its OQ-014 item-table bias selftest MUST pass every
+save — it did 1304/1304). THREE named probes, static-first, in this order:
+ (1) find the writer of WORD[DS 0x6a54] (it mirrors the current tune id in
+     1240/1304 saves, yet the byte pattern `54 6a 00 00` occurs EXACTLY ONCE in
+     work/ascend_restored.bin — the pump's own read at 0x54c1f — and a capstone
+     sweep of 0x6a40..0x6a60 / 0x895f8..0x89610 / 0x789c0..0x789e0 finds no
+     base-relative ref either). Look for a BLOCK COPY into the DS 0x6a50 struct
+     (rep movsd / a config-table copy near the 0x596a5 `mov [0x6a50],eax` writer
+     inside FUN_000575e4, the 'COSW' record parser at payload 0x85d7e) rather
+     than another absolute store.
+ (2) attribute the four FUN_0004f86c callers that are window message handlers
+     (0x26f60, 0x2b414/0x2b459, 0x2bee0/0x2bf60, 0x5a85b) to their windows: the
+     class vtables are stored at 0x2b3c1/0x2b3f0/0x2bec2 (0x5af0 / 0x5ad8), so
+     walk the vtable -> windows.txt record -> screen, and read the msg-id arms
+     (dx==1 vs dx==2) against the banked message-id law.
+ (3) re-run scripts/tP9MUSICCYCLE_census.py over a NEW live sitting (dosbox pid
+     832745 is still streaming into work/r1/playcap/live-timeline.jsonl; its
+     timeline is ONE CONTINUOUS sitting since Dec 19 — adjudicate with
+     scripts/r1_t85g_sitting.py ONLY if a NEW sitting began after this block)
+     and correlate each tune transition with the core state id (dword at
+     DS 0x7c582 = core base DS 0x7a35c + 0x4226, read DIRECTLY, not a pointer
+     deref) and with the screen the player was on.
+EVIDENCE-ROLE LAW (D46): TRIGGER is UNKNOWN today, so OQ-P9MUSICCYCLE stays
+OPEN and rewrite/src/ui/audio.{h,cpp} KEEPS playMusic() = playTune(0) (theme00
+= the measured fresh-game tune, 584 saves). Do NOT port the pump's modulo law
+(candidate = ([0xa2044]tick + [0x484ec]mouse-X)/5 mod 5 over theme00..theme04)
+without a witnessed trigger — that is the d665f08f failure mode.
+IF PROBE (1) AND (2) BOTH DEAD-END STATICALLY: do not spiral. Convert
+OQ-P9MUSICCYCLE to a CAPTURE-READY row naming the two witnesses needed, and make
+Q9 the next NEXT ACTION.
+ORDER RATIONALE: Q8 tP9-MUSICCYCLE was INVESTIGATED 2026-12-21 (see the LANDED
+block below) and produced a mapped mechanism plus a named, cheap, static-first
+follow-up; finishing attribution while the tooling and addresses are fresh costs
+far less than re-deriving them later, and it is the only remaining static path
+to closing a user-visible defect. Q9 tP9-RSHOVERETA (port-run repro of "no
+research time on hover" — researchDaysLine exists, ui.cpp:6276) is the FALLBACK
+if (1) and (2) dead-end. Q10/Q12 stay parked until a NEW live sitting exists;
+Q11 is LOW priority by user ruling 2026-12-19.
+GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
+lives there, not in the project .venv). Do NOT mount the pristine game dir;
+scratch copies only. No new affordances without a TRIGGER. Ghidra headless is up
+on 127.0.0.1:8089 (scripts/ghidra_headless_up.sh is idempotent).
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
@@ -400,6 +423,83 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-MUSICCYCLE 2026-12-21 (THE VENDOR'S IN-GAME MUSIC CYCLING IS
+MEASURED AND ITS PUMP IS MAPPED — AND THE PUMP IS PROVABLY NOT WHAT CHANGES THE
+TUNE, SO THE PORT KEEPS theme00 AND THE ROW STAYS OPEN.)
+
+WHAT WAS PROVEN (no rewrite/src change shipped; law banked docs/re/audio.md S7,
+derivation docs/re/_wip_tP9MUSICCYCLE.md F1-F8, witness
+scripts/tP9MUSICCYCLE_census.py):
+1. THE LEDGER ROW'S PREMISE WAS WRONG IN A USEFUL WAY: "the 0x4f9bc mute word"
+   is not a word, it is the STOP-TUNE function (`cmp [obj+0x227],-1 / jne ret /
+   call 0x686cf(handle)`, stores 0 to obj+0x227). FIELD LAW: obj+0x227 == -1
+   means a tune is OPEN (0x4f99b stores -1 on play, 0x4f9bc stores 0 on stop) —
+   that is the pollable playing-flag the task asked for.
+2. THE PUMP EXISTS AND IS FULLY MAPPED (static, cited): a music block inside
+   FUN_00054650, the per-main-loop-pass core pump (reached from 0x217b3 —
+   flowmap-eventpopup.md:36). Predicates 0x54ba8 obj+0x223==-1, 0x54bb5
+   obj+0x22b==0, 0x54bc3 obj+0x227==0 (no tune open), 0x54bd0 state id
+   [core+0x4226]>>16 not in {6,7,13}; then an explicit-request leg (0x54bf4,
+   request word DS 0x6a56, guard [req*28+DS 0x789ca]) or the AUTO-PICK leg
+   0x54c33..0x54c72: candidate = ([0xa2044]tick + [0x484ec]mouse-X)/5 mod 5,
+   and if candidate == WORD[0x89604] then (last+1) mod 5; RESOLVER 0x54c7c
+   `mov eax,0x78638; call 0x4f86c`; 0x54c81 stores the played tune. ORDER LAW:
+   pool = indices 0..4 == music.txt theme00..theme04, modulo tick+mouse-X with a
+   no-immediate-repeat fallback — NOT a rotation, NOT a timer.
+3. THE CYCLING IS REAL, MEASURED (1304 banked saves, bias selftest PASS in
+   every save): WORD[obj+0x6fc] decoded through each save's OWN table holds SIX
+   tunes — theme00 584, theme01 72, theme02 149, theme03 302, theme04 802,
+   race11.raw 120; the live ring moved 4 -> 3 -> 2 inside ~30 s of wall time.
+4. THE PUMP DID NOT DO IT (the iteration's real result): WORD[DS 0x89604], the
+   pump's own last-tune word whose SOLE writer in the image is 0x54c82 (disp32
+   scan `04 96 08 00` = exactly two refs, the read at 0x54c5c and that write),
+   reads 0 in 1304/1304 saves while 1216 saves hold a NON-ZERO tune. Because
+   DS 0x89604 is BSS (0x82bb0+0x89604 > image size 0x8cc83, zero-init), this
+   proves the pump never played a non-zero tune and never advanced the tune; it
+   cannot distinguish "never ran" from "ran once and played tune 0" — stated
+   that way on purpose. Its request leg is inert 1304/1304 ([DS 0x6a56]==0 and
+   guard[0]==0; the pump reads [0x6a52]>>16, i.e. the word at 0x6a56, NOT
+   0x6a52 — a width trap this iteration fell into and corrected). And NO
+   song-end detector exists anywhere: all six callers of 0x4f9bc are
+   subtitle/movie teardowns (0x2ee61, 0x2f342, 0x2f3ee after a 64-channel ramp),
+   the play helper's own pre-stop 0x4f8ea, or the pump's legs 0x4fafd/0x54ce3.
+   Measured corollary: obj+0x227 == 0 in ONLY the 120 race11 saves, all at
+   state id 13 — the one state the pump's own 0x54bd0 gate EXCLUDES.
+5. EVERY WRITER OF THE CURRENT-TUNE FIELD: WORD[obj+0x6fc] is written only at
+   0x4f9ab (inside play helper FUN_0004f86c) and 0x4fa33 (inside FUN_0004fa10,
+   ZERO callers = DEAD). FUN_0004f86c's callers (Ghidra xrefs and an independent
+   rel32 scan agree on 7): 0x2ee4b subtitle DIGITALMUSIC verb, 0x26f60/0x2b459/
+   0x2bf60 window msg handlers playing BYTE[DS:0x12e17+idx*494]+8 (the +8 ==
+   music.txt race00 offset law), 0x5a85b window handler on class word
+   [esi+0xbf]==4, 0x4fa49 (dead), 0x54c7c the pump. NONE is tied to a witnessed
+   input edge. OPEN SEAM, named not guessed: WORD[DS 0x6a54] mirrors the current
+   tune in 1240/1304 saves yet its byte pattern `54 6a 00 00` occurs EXACTLY
+   ONCE in the image (the pump's own read at 0x54c1f) — so its writer is base-
+   relative or a block copy, and a capstone sweep that includes SIB+disp32 forms
+   found no other reference in 0x6a40..0x6a60 / 0x895f8..0x89610 / 0x789c0..
+   0x789e0 either.
+6. EVIDENCE-ROLE LAW (D46) APPLIED HONESTLY: TRIGGER UNKNOWN => no port.
+   rewrite/src/ui/audio.{h,cpp} keeps playMusic() = playTune(0), which IS the
+   measured fresh-game tune (584 saves). Porting the S7.2 modulo law now would
+   invent a trigger — the d665f08f failure mode. OQ-P9MUSICCYCLE stays OPEN.
+TOOLING: scripts/tP9MUSICCYCLE_census.py reads the tune state out of any bank of
+save states (coordinate law linear = 0x242000 + ds_off, member offset = linear +
+H, with an OQ-014 item-table bias selftest that must pass in every save — it
+does, 1304/1304). Exit 0 = census complete, 1 = a tune id left the 0..28 table
+bound, 2 = harness error.
+GUARD FOR THE NEXT SESSION: two traps were hit and are banked. (a) The disasm's
+data-segment immediates map to linear 0x242000+ds_off — the same law t440 used;
+reading them at raw ds_off reads the CODE image and returns garbage that looks
+plausible. (b) A width trap: [0x6a52]>>16 is the word at 0x6a56. Verify a
+DS-relative read against a known-value table (the OQ-014 item table at DS
+0x73e40 decodes IND@0=1 / REQUIRES@+5=0xFF) before believing any census.
+gate exit and ledger audits: see the commit body.
 
 LANDED tP9-SAVETITLE 2026-12-21 (THE TITLE SCREEN'S SAVE BUTTON NOW SAVES THE
 LIVE GAME, AND THE SAVE/LOAD SCREENS PAINT THE MEASURED VENDOR CHROME — THE
@@ -819,46 +919,3 @@ CALLER OF BOTH RANGES IT SCANNED; PORTED, MUTATION-PINNED, P9-SYSWITE CLOSED.)
 - METHOD LESSON: a call-scan negative must name the CALL CHAIN it scanned —
   "no sort in fn X" is only as strong as X's callers being included. W9
   scanned callee ranges, missed the caller.
-
-LANDED tP9SYSWITE-1 2026-12-20 (THE WHITE SYSTEM-VIEW DISCS ARE THE BUILD-MARKER
-ARM DRAWN IN THE WRONG INK AND RADIUS — REPRODUCED ON HEAD, FIXED TO THE CITED
-VENDOR LAW, PINNED; THE OCCLUSION HALF'S FIRST FACT: THE VENDOR RENDERER HAS NO
-DEPTH SORT AT ALL.)
-- WHAT RAN: playtest-9 cluster-1 white-disc repro per STATE NEXT ACTION.
-  Witness scan (scripts/tP9SYSWITE1_scan.py, NEW): the 3 screenshots carry 4
-  pure-white clusters (82px/11x11 + 3x 22-26px/5x6 at the 0.8 playtest scale =
-  the r7/r4 filledCircle family downscaled), each ON TOP of drawn planet art.
-  planets.shp decoded 55/55 via tools/shp_pngdump: ZERO white pixels in any
-  record -> the sprite-core hypothesis is REFUTED; the discs are a draw arm.
-  REPRO: scripts/tP9SYSWITE1_shot.sh (NEW) + main.cpp --dbg-pending-build hook
-  (the --dbg-fleet-home precedent, rides the real orderProject gates): seed 5
-  with NO build -> 1 white cluster (the 13px sun-core glow, faithful); WITH a
-  build -> pixel-diff adds EXACTLY two discs, pure white r7 149px + r4 49px,
-  over the planet art = the ui.cpp build-marker arm (pendingItemFor gate,
-  kOwnerRgb[0]={255,255,255}, fixed radius colonised?7:4). The big-sphere-
-  without-disc witness detail resolves: it is a background NEBULA record, not
-  a dot (no stalk, no disc in the repro; the "stalk" beside it is a lane
-  dropline).
-- THE LAW (re-read from work/r331_disasm.txt): marker ink = game.pal[0x13 +
-  4*T18[owner]] (0x1a756..0x1a778; census T18[race0]=0 622/622 t9M -> pal 0x13
-  dark green), NOT the CVD UI palette; marker radius = WORD[item+0x17] (bbox
-  RIGHT extent, third 0x5e14d word 0x1a308) x the SAME 16.16 art scale
-  (fmul 0x1a719) + rounding const ds:0x82f69 (loader-patched, static image
-  0.0 — named residue; lround models it) + fistp 0x1a749; rx==ry (0x1a77d
-  sar16 twice) so 0x5efb8 draws a circle (r==0 -> point branch 0x5efd1).
-- FIX (ui.cpp marker arm): ink chromePaletteArgb(owner>=0?0x13:0xf3) +
-  radius lround((mrec.left+mrec.width-1)*artScale). WITNESS POST-FIX: discs
-  (0,170,81)=pal 0x13 6->8-bit, small body r4->r5 (radius now tracks the
-  record bbox), white census 3->1 (sun core only). Pin
-  planetart_build_marker_ink_radius_tp9syswite1 (P5,
-  tests/test_planetart_tsys2pa.cpp), MUTATION-CAUGHT 2/2 (ink 0x13->0x14,
-  radius term +99), suite 1069/0. CHANGELOG entry added.
-- W9 NEGATIVE (the occlusion half's first fact): renderer fn 0x1a4f8 walks its
-  list SEQUENTIALLY (ebx++ vs count [win+0x800] inc 0x1a35a; call-scan
-  0x1a4f8..0x1a900 shows NO sort routine; producer range 0x1bfa4..0x1d360
-  likewise) — draw order is APPEND ORDER into lists A/B (0x1d893/0x1d8a7).
-  Whether the PRODUCER walk 0x1d36 inserts depth-keyed is the open half ->
-  NEXT tP9SYSDEPTH-1. Do NOT invent a z-sort.
-- LEDGER: OQ-P9RULING P9-SYSWITE white-disc half CLOSED AT MEASUREMENT;
-  P9-SYSDEPTH half OPEN (this block's W9 is its first entry). Full detail
-  docs/re/_wip_tP9SYSWITE1.md W1-W10 (W10: P9-SHIPGONE untouched, rides Q10).

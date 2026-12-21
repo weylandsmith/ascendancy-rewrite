@@ -5839,10 +5839,34 @@ h 68 cap 5 — docs/re/_wip_tP9SAVETITLE.md W5-W8, pixel-witnessed LEG1b).
 The "mineral-frame" premise was REFUTED earlier (tTITLE_w W4/W6): no
 SHAPEFRAME art on this screen. P9-MUSICCYCLE (original cycled songs in-game; port plays theme00
 only — audio.h:77 playMusic()=playTune(0), the sole in-game music call; the
-ui.cpp:8180 cue table is movie-only) — OPEN, needs vendor RE of any tune-
-advance driver near the music pump (0x4f9bc mute word, audio obj 0x78638);
-OQ-022's INACTIVE verdict covers only the span-vs-check engine, not a
-cycling driver.
+ui.cpp:8180 cue table is movie-only) — OPEN, INVESTIGATED 2026-12-21
+(tP9-MUSICCYCLE, docs/re/audio.md S7, derivation docs/re/_wip_tP9MUSICCYCLE.md
+F1-F8, witness scripts/tP9MUSICCYCLE_census.py over 1304 banked saves).
+HONEST NEGATIVE, nothing closed: the cycling is REAL AND MEASURED (six distinct
+tunes in saves — theme00 584, theme01 72, theme02 149, theme03 302, theme04 802,
+race11 120; live ring moved 4->3->2 in ~30 s), the vendor's tune-advance pump IS
+found and fully mapped (FUN_00054650's music block 0x54ba8..0x54c88: predicates
+obj+0x223==-1 / obj+0x22b==0 / obj+0x227==0 / state id not in {6,7,13}; order
+law candidate = ([0xa2044]tick + [0x484ec]mouseX)/5 mod 5 over pool indices
+0..4 = theme00..theme04, with a no-immediate-repeat fallback), AND IT IS
+PROVABLY NOT WHAT CHANGED THE TUNE — its own last-tune word WORD[DS 0x89604]
+(sole writer 0x54c82) reads 0 in 1304/1304 saves while 1216 saves hold a
+non-zero tune, its request leg is inert in 1304/1304 ([DS 0x6a56]==0 and
+guard[0]==0; note the pump reads [0x6a52]>>16 = the word at 0x6a56), and NO
+song-end detector exists anywhere (all six callers of the stop helper 0x4f9bc
+are subtitle/movie teardowns or the pump's own legs). TRIGGER: UNKNOWN — the
+writers of the current-tune field WORD[obj+0x6fc] are only 0x4f9ab (inside the
+play helper FUN_0004f86c) and 0x4fa33 (dead fn, zero callers); of FUN_0004f86c's
+six callers none is yet tied to a witnessed input edge, and the race-theme
+window handlers' table law (BYTE[DS:0x12e17+idx*494]+8) does not match the
+captured table bytes (27/28 vs the observed 19). OPEN SEAM: WORD[DS 0x6a54]
+mirrors the current tune in 1240/1304 saves yet has NO absolute-address store
+anywhere in the image (byte pattern occurs exactly once, the pump's own read at
+0x54c1f) — the writer is base-relative or a block copy, not yet found. Per the
+EVIDENCE-ROLE LAW (D46) the port KEEPS playMusic()=playTune(0) (theme00 = the
+measured fresh-game tune, 584 saves); no code shipped this iteration. The
+ledger row's "0x4f9bc mute word" label is CORRECTED: 0x4f9bc is the STOP-TUNE
+function, and obj+0x227 == -1 is the pollable "tune open" flag.
 
 PRIORITY for follow-up iterations (the ruling's own grouping): 1) P9-SYSWITE
 + P9-SHIPGONE; 2) P9-EVQ-REPLAY + P9-POPUPCHROME; 3) P9-SHOPART (with

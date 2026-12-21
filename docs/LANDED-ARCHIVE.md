@@ -30,6 +30,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -246,6 +247,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9SYSWITE-1 2026-12-20 (THE WHITE SYSTEM-VIEW DISCS ARE THE BUILD-MARKER
+ARM DRAWN IN THE WRONG INK AND RADIUS — REPRODUCED ON HEAD, FIXED TO THE CITED
+VENDOR LAW, PINNED; THE OCCLUSION HALF'S FIRST FACT: THE VENDOR RENDERER HAS NO
+DEPTH SORT AT ALL.)
+- WHAT RAN: playtest-9 cluster-1 white-disc repro per STATE NEXT ACTION.
+  Witness scan (scripts/tP9SYSWITE1_scan.py, NEW): the 3 screenshots carry 4
+  pure-white clusters (82px/11x11 + 3x 22-26px/5x6 at the 0.8 playtest scale =
+  the r7/r4 filledCircle family downscaled), each ON TOP of drawn planet art.
+  planets.shp decoded 55/55 via tools/shp_pngdump: ZERO white pixels in any
+  record -> the sprite-core hypothesis is REFUTED; the discs are a draw arm.
+  REPRO: scripts/tP9SYSWITE1_shot.sh (NEW) + main.cpp --dbg-pending-build hook
+  (the --dbg-fleet-home precedent, rides the real orderProject gates): seed 5
+  with NO build -> 1 white cluster (the 13px sun-core glow, faithful); WITH a
+  build -> pixel-diff adds EXACTLY two discs, pure white r7 149px + r4 49px,
+  over the planet art = the ui.cpp build-marker arm (pendingItemFor gate,
+  kOwnerRgb[0]={255,255,255}, fixed radius colonised?7:4). The big-sphere-
+  without-disc witness detail resolves: it is a background NEBULA record, not
+  a dot (no stalk, no disc in the repro; the "stalk" beside it is a lane
+  dropline).
+- THE LAW (re-read from work/r331_disasm.txt): marker ink = game.pal[0x13 +
+  4*T18[owner]] (0x1a756..0x1a778; census T18[race0]=0 622/622 t9M -> pal 0x13
+  dark green), NOT the CVD UI palette; marker radius = WORD[item+0x17] (bbox
+  RIGHT extent, third 0x5e14d word 0x1a308) x the SAME 16.16 art scale
+  (fmul 0x1a719) + rounding const ds:0x82f69 (loader-patched, static image
+  0.0 — named residue; lround models it) + fistp 0x1a749; rx==ry (0x1a77d
+  sar16 twice) so 0x5efb8 draws a circle (r==0 -> point branch 0x5efd1).
+- FIX (ui.cpp marker arm): ink chromePaletteArgb(owner>=0?0x13:0xf3) +
+  radius lround((mrec.left+mrec.width-1)*artScale). WITNESS POST-FIX: discs
+  (0,170,81)=pal 0x13 6->8-bit, small body r4->r5 (radius now tracks the
+  record bbox), white census 3->1 (sun core only). Pin
+  planetart_build_marker_ink_radius_tp9syswite1 (P5,
+  tests/test_planetart_tsys2pa.cpp), MUTATION-CAUGHT 2/2 (ink 0x13->0x14,
+  radius term +99), suite 1069/0. CHANGELOG entry added.
+- W9 NEGATIVE (the occlusion half's first fact): renderer fn 0x1a4f8 walks its
+  list SEQUENTIALLY (ebx++ vs count [win+0x800] inc 0x1a35a; call-scan
+  0x1a4f8..0x1a900 shows NO sort routine; producer range 0x1bfa4..0x1d360
+  likewise) — draw order is APPEND ORDER into lists A/B (0x1d893/0x1d8a7).
+  Whether the PRODUCER walk 0x1d36 inserts depth-keyed is the open half ->
+  NEXT tP9SYSDEPTH-1. Do NOT invent a z-sort.
+- LEDGER: OQ-P9RULING P9-SYSWITE white-disc half CLOSED AT MEASUREMENT;
+  P9-SYSDEPTH half OPEN (this block's W9 is its first entry). Full detail
+  docs/re/_wip_tP9SYSWITE1.md W1-W10 (W10: P9-SHIPGONE untouched, rides Q10).
 
 LANDED tP9RULING 2026-12-20 (THE PLAYTEST-9 DEFECT RULING IS TRIAGED INTO 9
 NAMED LEDGER ROWS WITH CODE SITES; TWO CAUSES FOUND STATICALLY: THE POPUP

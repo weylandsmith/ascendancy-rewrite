@@ -640,3 +640,79 @@ to "sfx button", both VERDICT PASS live (SDL_AUDIODRIVER=dummy --audio-trace).
 The audio_click08_offmanifest_t395 pin stays (click08.voc existence +
 off-manifest status are still true facts; the explicit chunk load is kept so
 any future deliberate use still resolves).
+
+## 7. tP9-MUSICCYCLE (2026-12-21) — the vendor's in-game tune DOES change; the
+## main-loop tune-advance pump is real but DORMANT; TRIGGER: UNKNOWN, so the
+## port keeps theme00 (full derivation docs/re/_wip_tP9MUSICCYCLE.md F1-F8)
+
+S7.1 STOP-TUNE helper (corrects the ledger row's "0x4f9bc mute word" label):
+0x4f9bc is a FUNCTION, not data — `cmp [obj+0x227],-1 / jne ret / call 0x686cf
+(handle)`, and it stores 0 into obj+0x227. FIELD LAW: obj+0x227 == -1 means a
+tune is OPEN/playing (0x4f99b stores -1 on play, 0x4f9bc stores 0 on stop). That
+is the pollable playing-flag. ROLE: RESOLVER (stop).
+
+S7.2 THE PUMP (static, cited; block inside FUN_00054650, the per-main-loop-pass
+core pump reached from 0x217b3 — flowmap-eventpopup.md:36): predicates
+0x54ba8 obj+0x223==-1, 0x54bb5 obj+0x22b==0, 0x54bc3 obj+0x227==0 (no tune
+open), 0x54bd0 state id [core+0x4226]>>16 not in {6,7,13}; then an
+explicit-request leg (0x54bf4, request word DS 0x6a56, guard [req*28+0x789ca])
+or the AUTO-PICK leg 0x54c33..0x54c72: candidate = ([0xa2044]tick +
+[0x484ec]mouseX)/5 mod 5, and if candidate == WORD[0x89604] then
+(last+1) mod 5; RESOLVER 0x54c7c `mov eax,0x78638; call 0x4f86c`;
+0x54c81 stores WORD[0x89604] = played tune. ORDER LAW (static): pool = indices
+0..4 == music.txt theme00..theme04, modulo tick+mouseX with a no-immediate-
+repeat fallback — NOT a rotation and NOT a timer.
+
+S7.3 MEASURED (scripts/tP9MUSICCYCLE_census.py, 1304 banked saves, bias
+selftest PASS in every save): the tune id WORD[obj+0x6fc] decoded through each
+save's OWN table (obj+0x37a+id*28, §6.3a law) holds SIX distinct tunes —
+0 theme00 584 saves, 1 theme01 72, 2 theme02 149, 3 theme03 302, 4 theme04 802,
+19 race11.raw 120. So "the original cycled songs" is MEASURED. Live ring
+(work/r1/playcap/save, mtime order) moved 4 -> 3 -> 2 within ~30 s.
+
+S7.4 BUT THE PUMP DID NOT DO IT [measured]: WORD[DS 0x89604], whose ONLY writer
+in the whole image is the pump's 0x54c82 (disp32 scan `04 96 08 00`: two refs,
+the read at 0x54c5c and that write), reads 0 in 1304/1304 saves while 1216 saves
+hold a NON-ZERO tune. Because DS 0x89604 is BSS (zero-init — it lies past the
+data object's file part: 0x82bb0+0x89604 > image size 0x8cc83), "0 everywhere"
+proves the pump never played a non-zero tune and never advanced the tune; it
+cannot distinguish "never ran" from "ran once and played tune 0". Second
+consequence of the zero init: the pump's "never played -> play tune 0" branch
+tests [DS 0x89602]>>16 == -1, but nothing writes that half and BSS zeroes it, so
+that branch is UNREACHABLE and the pump always takes the modulo branch. Request
+leg inert 1304/1304: WORD[DS 0x6a56] == 0 and guard[0] == 0 in every save
+(the pump reads [0x6a52]>>16 = the word at 0x6a56, not 0x6a52 itself).
+
+S7.5 NO SONG-END DETECTOR EXISTS anywhere in the image: all six callers of the
+stop helper 0x4f9bc are subtitle/movie teardowns (0x2ee61, 0x2f342 in the
+0x2f2ce subtitle handler, 0x2f3ee after a 64-channel volume ramp), the play
+helper's own pre-stop 0x4f8ea, and the pump's own legs 0x4fafd/0x54ce3. So the
+pump's re-arm predicate obj+0x227 == 0 is reached only from a movie stop;
+measured corollary: obj+0x227 == 0 in ONLY the 120 race11 saves (state id 13 —
+the one state the pump's own 0x54bd0 gate EXCLUDES), -1 in the other 1184.
+
+S7.6 EVERY WRITER OF THE CURRENT-TUNE FIELD: WORD[obj+0x6fc] is written only at
+0x4f9ab (inside FUN_0004f86c play) and 0x4fa33 (inside FUN_0004fa10, which has
+ZERO callers = DEAD). Callers of FUN_0004f86c (Ghidra xrefs and an independent
+rel32 scan agree): 0x2ee4b subtitle DIGITALMUSIC verb (subtitle.txt has exactly
+2 such lines, both `DIGITALMUSIC 16`); 0x26f60 / 0x2b459 / 0x2bf60 window
+message handlers playing BYTE[DS:0x12e17 + idx*494] + 8 (the +8 == music.txt
+race00 offset law, idx from DS:0x89325 / DS:0x7458e); 0x5a85b window handler on
+class word [esi+0xbf]==4; 0x4fa49 (dead fn); 0x54c7c the pump. The window
+handlers' race-table law matches the measured race11 (19 = 8+11), but their
+captured table bytes read 27/28, which would ask for race19/race20 — no save
+holds such an id, so they are not the observed writers either.
+OPEN SEAM (named, not guessed): WORD[DS 0x6a54] equals the current tune in
+1240/1304 saves yet its byte pattern `54 6a 00 00` occurs EXACTLY ONCE in the
+image (the pump's read at 0x54c1f) — so a writer exists that is NOT an
+absolute-address store (computed/base-relative addressing, a block copy, or a
+data table holding runtime-linear addresses). Not found this iteration.
+
+S7.7 PORT DECISION: NO CHANGE. rewrite/src/ui/audio.{h,cpp} keeps
+playMusic() = playTune(0) (theme00), which is exactly what the vendor's captured
+states show for a fresh game (tune 0 in 584 saves). Per the EVIDENCE-ROLE LAW
+(D46) a tune-advance RESOLVER with an unattributed TRIGGER does not license
+porting a cycle; porting S7.2's modulo law now would invent a trigger.
+OQ-P9MUSICCYCLE stays OPEN with the honest negative: the cycling is real and
+measured, the pump is mapped and dormant, and the trigger that actually changed
+the tune is unattributed.
