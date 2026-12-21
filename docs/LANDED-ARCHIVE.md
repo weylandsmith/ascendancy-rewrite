@@ -28,6 +28,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -242,6 +243,55 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPLIST-CAP2 2026-12-20 (THE BUILD LIST'S FULL ITEM LADDER PAINTS
+LIVE WITH NON-BLACK FRAMES: 22 OPEN-LIST FRAMES, SCROLL LAW MEASURED, ITEM 23
+PROVEN FILTERED OUT OF THE SCRATCH PLANET'S LIST — THE SHIP ROW'S SWAPPED-LIB
+WITNESS NEEDS A SHIP-RESEARCHED STATE. OQ-SHIPLISTALIGN STAYS OPEN.)
+- WHAT RAN: scripts/tSHIPLISTCAP2_session.py (copy of the CAP1 harness +
+  frozen-grab-at-stop + scroll loop), 3 runs; the good one is
+  work/r1/dbg-tSHIPLISTCAP2a1-20261220-010100 (EXIT=0, 23 paint stops, clean
+  teardown, no strays). Docs: docs/re/_wip_t631SHIPLISTCAP2.md C0..C8.
+- W2' CLOSED (the CAP1 named negative): CAP1's "86% black" frames had TWO
+  measured causes — (1) the FIRST-FILL paint stops fire BEFORE the window
+  manager maps the list (frozen frame ink 4,411 = globe only, tan frame px 0),
+  and (2) CAP1's in-list row clicks (300,157/232) land inside PLSQUARE
+  (152,120..487,375) -> placement mode, list closed before its post-disarm
+  grab. FIX: grab at SCROLL stops (guest frozen at the BREAK): ink
+  29,601..29,896 px inside the PLANLIST rect, vision-confirmed rows+scrollbar.
+- SCROLL LAW: bottom-arrow click at guest (498,401) (measured off the t631
+  vendor witness; OUTSIDE PLSQUARE so it cannot enter placement mode) advances
+  the list exactly ONE row; the repaint always paints the top row rect
+  (y 121..195, x0=121).
+- ITEM LADDER WITNESSED LIVE (item id = [EDI] byte0 at the 0x3a9b8 stop,
+  cross-checked at esp+0x38, both agree on every stop): 1,2,3,4,6,7,8,11,12,
+  15,16,18,20,21,22,24,25,26,28,29,31,34 — scroll exhausted at 34. ITEM 23
+  (Ship) NEVER PAINTS: the ladder walks 21,22,24. FUN_0003830c research gate
+  filters it out on the scratch campaign; the 0x3a954..0x3a95e scale-0x8000
+  exception and the F4 swapped-lib path 0x3c88e..0x3c8a6 are UNREACHED (not
+  refuted). Every stop ebp=0x10000 as predicted for non-23 rows.
+- GEOMETRY: EVERY ladder row resolves through the SAME heap lib 0x48a998,
+  geo L=-34/-35 R=32..34 EXCEPT item 29 L=-27 R=24 (w52 h50, geo 0x4991c2).
+  Row-rect x0=121 (panel-rel 1) constant; dest_x pred 127 = panel-rel 7.
+- CAP1 ARG CORRECTION: the "arg5 yoff 22/25" reading was WRONG — those words
+  are the 0x1fc34 resolver OUT (record-index); the real y push is 0x3a991
+  `push 0` (esp+0x20 u16 = 0 measured). arg3 == item id CONFIRMED (rows 0/1 =
+  Factory/Agriplot). Item id at the stop = [EDI] byte0 (0x3a91e/0x3a9d0 prove
+  EDI live; stride-5 row records, raw dump 01|02|03|04|06|07|08 = this
+  planet's filtered list head).
+- STATIC BANKED (capstone, aligned 0x3a8f0): item-23 exception = `mov
+  ebp,0x10000; cmp dl,0x17; mov ebp,0x8000` (0x3a954..0x3a95e); label leg
+  0x3a9c0..0x3a9fb pushes name ptr 0x73e40+id*0x28+0xa, width 0x50, rect copy
+  at P0+0x7d3aa -> call 0x2fb38; fill handler 0x3aa0a msg-0x1c01 branch
+  0x3b6f3 loops items 0..38 skip 5 through FUN_0003830c (the list-content
+  law, confirmed live by the ladder).
+- HARNESS LAWS LEARNED: s.grab() returns a PIL Image not a path (CAP2 a1
+  crashed on op.basename); foreground tool timeout KILLS a mid-run capture
+  (run 3 died at click #12 with harness fine, hits.json intact) — background
+  + notify is the only safe launch; item-name table order confirmed from
+  planitem.txt (22 Shipyard, 23 Ship, 24 Orbital Docks, 25 Orbital Cloaker).
+- NEXT: tSHIPLIST-CAP3 (research-poke route to item 23 — see NEXT ACTION).
 
 LANDED tSHIPLIST-CAP1 2026-12-19 (THE BUILD-LIST ART GEOMETRY'S LAST RUNTIME
 UNKNOWN IS MEASURED LIVE: geo.L = -34 FOR THE WITNESSED ROWS, READ AT LIVE

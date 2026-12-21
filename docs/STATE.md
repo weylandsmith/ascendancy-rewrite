@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-21T02:40
+updated: 2026-12-21T03:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,45 +236,37 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-SHIPBUILD-B3 (queue Q6 remainder, the last open half of the
-playtest-9 shipbuilder trio): the design screen's TOP-LEFT box and the
-hull-cell box should have BLACK backgrounds and the TOP-LEFT box should carry
-the RACE ART; the rewrite shows neither. Measure the vendor band BEFORE
-building anything (t631SHIPBUILD2R3's phantom-button lesson — the same screen's
-"missing bottom button row" turned out not to exist).
-WHERE TO START (already-mapped anchors, do not re-derive): the SHIPDESSCREEN
-paint fn spans 0x4e400..0x4eb00 — the hull-grid loop 0x4e7cd..0x4e93b, the
-selected-device box leg 0x4e940..0x4ea3c (tP9-SHIPBUILD-B2, landed
-2026-12-21: fill 0x5e940 with pal 0xf2, icon 0x5caac(struct,payload,sel,80,
-0x3a), name 0x2fb38 flags 0x42 y=3), drydock viewport 0x4ea3f onward. The
-top-left box is the leg the B2 sweep did NOT open: find it by walking the
-paint fn BACKWARD from 0x4e7cd and forward from 0x4ea3f for fill calls to
-0x5e940 (the fill helper's 2nd arg is the palette index — a black box is a
-palette index, NOT rgb 0, so name the index from game.pal before painting)
-and for a shape blit whose lib is a RACE lib (smshipNN/race art), keyed the
-way the orbital arm keys owner (tSYS2-SHIPART: the lib array is OWNER-keyed
-from speciesRoster(), not species-id-keyed — that exact confusion caused the
-t575 repeat report). EVIDENCE-ROLE: this surface is PRESENTATION-only for both
-halves (B2 proved the selection trigger already exists port-side as
-designSelGizmo); do NOT port a state mutation without a TRIGGER->PREDICATE
-chain. Witness scratchpad/t688-shipbuilder-rewrite-vs-original.png (right half
-= original, gutter measured x≈783, NOT the naive 770 — measure the gutter
-before cropping halves).
-ORDER RATIONALE: B2 landed 2026-12-21 (selected-device box measured and
-ported, suite 1082/0, mutation-caught both ways; ledger P9-SHIPBUILD B2
-CLOSED). B3 is the same screen, the same paint fn, and the same witness, so
-its RE cost is lowest while that context is fresh; every other queue row (Q7
-save-from-title, Q8 music cycling, Q9 hover-ETA repro) is a different screen
-and would pay the context cost again. Q10/Q12 are CAPTURE-READY and stay
-parked until a live session exists.
+NEXT tP9-SAVETITLE (queue Q7): saving from the TITLE screen must work while a
+game is in progress. PORT-SIDE ONLY — no vendor RE needed (the ledger row says
+so explicitly, docs/OPEN-QUESTIONS.md P9-SAVETITLE): campaign.cpp keeps the
+Campaign ALIVE in RAM across the eject (main.cpp ~818 already hands
+camp.get() to runTitleScreen for the New Game preview), and title.cpp:1500
+refuses the save pick ONLY because the save path is not plumbed to it. Wire
+the live campaign into camsave on a title-screen save selection, reusing the
+in-game save path, then verify by hand: start a game, return to title, save,
+reload, confirm the game state survives. THEN the SAVECHROME half of the row:
+vendor LOADSCREEN/SAVE window records carry mineral-frame chrome art per
+windows.txt — read those records (windows.txt record law is already banked in
+docs/re/, see the help-savcr law cited in the ledger row) and port the frame
+the same way t631-POPUPFRAME ported help.shp k0 (fill + frame blit idiom,
+ui.cpp ability-dialog precedent).
+ORDER RATIONALE: the playtest-9 shipbuilder trio (Q6) CLOSED 2026-12-21
+(B3 landed same day, docs/re/_wip_tP9SHIPB3.md); Q7 is the next ruling row
+and the ONLY remaining queue row that needs no live capture and no fresh
+vendor RE — Q8 (music cycling) and Q9 (hover-ETA repro) need vendor RE of
+unmapped drivers, Q10/Q12 are CAPTURE-READY and stay parked until a live
+session exists (the dosbox session pid 832745 is still streaming; its
+timeline is one CONTINUOUS sitting since Dec 19, adjudicate with
+scripts/r1_t85g_sitting.py ONLY if a NEW sitting began after this block's
+timestamp). Q11 is LOW priority by user ruling 2026-12-19.
+GUARDRAILS: EVIDENCE-ROLE law applies to SAVECHROME (windows.txt records are
+PRESENTATION; the save plumbing is a state path — its trigger is the title
+menu's save pick, already ported as a menu item, so no new affordance is
+invented). Do NOT re-derive the windows.txt record grammar.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q7 tP9-SAVETITLE: save-from-title plumbing (campaign ALIVE in RAM across
-   eject — main.cpp:~818 already hands camp.get() to runTitleScreen; title.
-   cpp:1500 refuses only because the save path isn't wired); + SAVECHROME
-   (vendor LOADSCREEN/SAVE frame art per windows.txt records).
 Q8 tP9-MUSICCYCLE: vendor in-game tune-cycling driver RE (port plays theme00
    only, audio.h:77; OQ-022 closed only the span-vs-check engine).
 Q9 tP9-RSHOVERETA: port-run repro of "no research time on hover"
@@ -404,6 +396,57 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-SHIPBUILD-B3 2026-12-21 (THE DESIGN SCREEN'S PANELS GO BLACK AND
+THE NAME BOX CARRIES THE RACE FLAG — THE THIRD PAINT LEG OF FUN_0004e6fc WAS
+NEVER PORTED; ALL THREE B3 HALVES CLOSED, THE SHIPBUILDER TRIO IS DONE.)
+- WHAT RAN: static RE of FUN_0004e6fc prologue fills + the [win+0xbd] leg
+  (0x4eae3..0x4ec84) + pixel witnesses on the NATIVE t253 shot + port +
+  mutation pins. docs/re/_wip_tP9SHIPB3.md W1-W9. No live capture needed
+  (W0: the playcap dir is ONE continuous sitting since Dec 19, no new sitting
+  began after the B1/B2 commits, so r1_t85g_sitting was not owed).
+- THE THREE LEGS (all PRESENTATION; D46 satisfied — the [win+0xbd] writers
+  0x4dfd6/0x4e458/0x4e517 are dirty-flag stores cleared by the paint leg
+  itself, not player inputs; the port repaints wholesale): (1) PROLOGUE FILLS
+  0x4e745/0x4e787 push 0 -> 0x5e940 = PALETTE INDEX 0 = black (the fill
+  helper's stack arg is the palette index, disasm-confirmed: rect struct at
+  [ebp+8], colour = pushed arg at [ebp+0xc]) over RIGHT COLUMN
+  {330,114..476,472} and HULL-CELL BOX {7,345..329,472}, FIRST every pass,
+  under everything; (2) NAME-BOX {7,7..304,102} black fill 0x4eb1f; (3) THE
+  RACE FLAG 0x4eb39 -> 0x53dd8/0x53e58: raceflag.shp (slot [0x6fd84]=32,
+  t427) record = player race byte ds:0x7458e, blitted at rect+(3,3)=(10,10);
+  rec0 decodes (port shp.h law) 15x25 bbox(0,0) WITH its own pal-19 outline
+  + 0xf2 interior + pal 10..13 glyph — witness native t253: pal-19 outline
+  columns EXACTLY x10/24 y10/34. NO separate frame draw (t426's cosmos
+  plaque frame is that screen's compositing, not this leg's).
+- RAMP LAW CORRECTED vs t427 F4: 0x53e58 rewrites palette slots 15..19 :=
+  B,B-1..B-4 with B=(4*BYTE[0x12e18+0x1ee*race]+0x13)&0xff (the shl 2 at
+  0x53e89 t427 missed); rec0's glyph uses 10..13+f2+13, OUTSIDE the ramp
+  window, so the witness is ramp-identity INDEPENDENT of the race byte;
+  tinting for records that DO use 15..19 stays named seam T427-D.
+- WITNESS LAW OF THE DAY: the t688 composite's original half is +-6 px off
+  (its name-text ink centre measures 149.1 vs the tSTYLEBLOCK-pinned 155.5)
+  — for PIXEL ANCHORS use the NATIVE work/screens/t253/design2_defenses_game
+  .png (640x480, no scaling); the composite is fine for WHICH-box questions.
+  My first flag-anchor read (+2,+0) came from the composite and was WRONG;
+  the exact-palette census on the native shot settled it at (10,10) ==
+  rect+(3,3) with bbox (0,0).
+- PORT: shipdesign.h kDesignRightColBox/kDesignHullBox/kDesignNameBox/
+  kDesignFlagX/Y; ui.cpp fills the two prologue rects black right after the
+  8shipdes.tmp frame blit, and fills the name box + blits raceflagLib
+  [playerSpecies] at (10,10) immediately before the readout text (vendor
+  pass order W9). Suite 1084/0; pins tests/test_designblack_tp9shipb3.cpp x2
+  (law + wiring/order); MUTATION-CAUGHT three ways (flag x 10->12 -> 3 fails;
+  name-box block disabled -> 4 fails; rightcol y0 0x72->0x73 -> 2 fails;
+  restored 1084/0). CHANGELOG line added.
+- LEDGER: P9-SHIPBUILD B3 CLOSED AT MEASUREMENT + PORTED — the trio (B1/B2/
+  B3) is now fully closed; the row's "B3 site ... vendor law unread" stale
+  notes deleted. NEXT: Q7 tP9-SAVETITLE (the only remaining no-capture,
+  no-fresh-RE row).
 LANDED tP9-SHIPBUILD-B2 2026-12-21 (THE DESIGN SCREEN'S MIDDLE-TOP BOX SHOWS
 THE SELECTED DEVICE — ART AND NAME. THE LEG WAS NEVER PORTED; THE TRIGGER
 ALREADY WAS.)
@@ -817,51 +860,3 @@ PLAYER-WHITE FALLBACK/MARKER ARCS. NO FIXES SHIPPED — TRIAGE ITERATION.)
   P9-SHIPGONE click half; Q11 low-priority data UX; Q12 capture-ready BG2
   residues kept). Superseded NEXT block (tP9RULING triage) deleted per the
   rotation law.
-
-LANDED tSHIPLIST-CAP2 2026-12-20 (THE BUILD LIST'S FULL ITEM LADDER PAINTS
-LIVE WITH NON-BLACK FRAMES: 22 OPEN-LIST FRAMES, SCROLL LAW MEASURED, ITEM 23
-PROVEN FILTERED OUT OF THE SCRATCH PLANET'S LIST — THE SHIP ROW'S SWAPPED-LIB
-WITNESS NEEDS A SHIP-RESEARCHED STATE. OQ-SHIPLISTALIGN STAYS OPEN.)
-- WHAT RAN: scripts/tSHIPLISTCAP2_session.py (copy of the CAP1 harness +
-  frozen-grab-at-stop + scroll loop), 3 runs; the good one is
-  work/r1/dbg-tSHIPLISTCAP2a1-20261220-010100 (EXIT=0, 23 paint stops, clean
-  teardown, no strays). Docs: docs/re/_wip_t631SHIPLISTCAP2.md C0..C8.
-- W2' CLOSED (the CAP1 named negative): CAP1's "86% black" frames had TWO
-  measured causes — (1) the FIRST-FILL paint stops fire BEFORE the window
-  manager maps the list (frozen frame ink 4,411 = globe only, tan frame px 0),
-  and (2) CAP1's in-list row clicks (300,157/232) land inside PLSQUARE
-  (152,120..487,375) -> placement mode, list closed before its post-disarm
-  grab. FIX: grab at SCROLL stops (guest frozen at the BREAK): ink
-  29,601..29,896 px inside the PLANLIST rect, vision-confirmed rows+scrollbar.
-- SCROLL LAW: bottom-arrow click at guest (498,401) (measured off the t631
-  vendor witness; OUTSIDE PLSQUARE so it cannot enter placement mode) advances
-  the list exactly ONE row; the repaint always paints the top row rect
-  (y 121..195, x0=121).
-- ITEM LADDER WITNESSED LIVE (item id = [EDI] byte0 at the 0x3a9b8 stop,
-  cross-checked at esp+0x38, both agree on every stop): 1,2,3,4,6,7,8,11,12,
-  15,16,18,20,21,22,24,25,26,28,29,31,34 — scroll exhausted at 34. ITEM 23
-  (Ship) NEVER PAINTS: the ladder walks 21,22,24. FUN_0003830c research gate
-  filters it out on the scratch campaign; the 0x3a954..0x3a95e scale-0x8000
-  exception and the F4 swapped-lib path 0x3c88e..0x3c8a6 are UNREACHED (not
-  refuted). Every stop ebp=0x10000 as predicted for non-23 rows.
-- GEOMETRY: EVERY ladder row resolves through the SAME heap lib 0x48a998,
-  geo L=-34/-35 R=32..34 EXCEPT item 29 L=-27 R=24 (w52 h50, geo 0x4991c2).
-  Row-rect x0=121 (panel-rel 1) constant; dest_x pred 127 = panel-rel 7.
-- CAP1 ARG CORRECTION: the "arg5 yoff 22/25" reading was WRONG — those words
-  are the 0x1fc34 resolver OUT (record-index); the real y push is 0x3a991
-  `push 0` (esp+0x20 u16 = 0 measured). arg3 == item id CONFIRMED (rows 0/1 =
-  Factory/Agriplot). Item id at the stop = [EDI] byte0 (0x3a91e/0x3a9d0 prove
-  EDI live; stride-5 row records, raw dump 01|02|03|04|06|07|08 = this
-  planet's filtered list head).
-- STATIC BANKED (capstone, aligned 0x3a8f0): item-23 exception = `mov
-  ebp,0x10000; cmp dl,0x17; mov ebp,0x8000` (0x3a954..0x3a95e); label leg
-  0x3a9c0..0x3a9fb pushes name ptr 0x73e40+id*0x28+0xa, width 0x50, rect copy
-  at P0+0x7d3aa -> call 0x2fb38; fill handler 0x3aa0a msg-0x1c01 branch
-  0x3b6f3 loops items 0..38 skip 5 through FUN_0003830c (the list-content
-  law, confirmed live by the ladder).
-- HARNESS LAWS LEARNED: s.grab() returns a PIL Image not a path (CAP2 a1
-  crashed on op.basename); foreground tool timeout KILLS a mid-run capture
-  (run 3 died at click #12 with harness fine, hits.json intact) — background
-  + notify is the only safe launch; item-name table order confirmed from
-  planitem.txt (22 Shipyard, 23 Ship, 24 Orbital Docks, 25 Orbital Cloaker).
-- NEXT: tSHIPLIST-CAP3 (research-poke route to item 23 — see NEXT ACTION).

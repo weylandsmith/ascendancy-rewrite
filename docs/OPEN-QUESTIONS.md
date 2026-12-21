@@ -5721,7 +5721,43 @@ P9-SHIPBUILD (shipbuilder: B1 defaults Enormous pre-research; B2 selected
 device not shown in middle-top box; B3 black backgrounds + missing race art
 top-left) — B1 CLOSED AT MEASUREMENT + PORTED tP9-SHIPBUILD-B1 2026-12-20;
 B2 CLOSED AT MEASUREMENT + PORTED tP9-SHIPBUILD-B2 2026-12-21 (docs/re/
-_wip_tP9SHIPB2.md W1-W8); B3 OPEN sub-row of OQ-SHIPBUILD2. B2 THE MEASURED
+_wip_tP9SHIPB2.md W1-W8); B3 CLOSED AT MEASUREMENT + PORTED tP9-SHIPBUILD-B3
+2026-12-21 (docs/re/_wip_tP9SHIPB3.md W1-W9). B3 THE MEASURED LAW,
+PRESENTATION-ONLY (D46: the [win+0xbd] writers 0x4dfd6/0x4e458/0x4e517 inside
+msg handler FUN_0004dd50 are DIRTY-FLAG stores cleared by the paint leg itself
+at the leg tail — not player inputs; the port repaints wholesale so no state
+mutation is ported). THREE PAINT LEGS of FUN_0004e6fc were unread before:
+(1) PROLOGUE FILLS 0x4e745/0x4e787 `push 0; call 0x5e940` — the fill helper's
+stack arg is the PALETTE INDEX (0x5e940 disasm: rect struct at [ebp+8], colour
+at the pushed arg), index 0 = game.pal[0] = (0,0,0) BLACK: RIGHT COLUMN
+{330,114..476,472} and HULL-CELL BOX {7,345..329,472}, run FIRST every paint
+pass (witness: the native t253 shot measures 83% palette-0 black in both; the
+rewrite let the 8shipdes.tmp navy backdrop through at (17,20,30)).
+(2) NAME-BOX BLACK GROUND 0x4eaf3..0x4eb1f: rect {7,7,304,102} filled palette
+0 inside the [win+0xbd] leg, before the name/stat-bar legs (native t253: 93%
+palette-0 black). (3) THE RACE FLAG 0x4eb39..0x4eb4b -> 0x53dd8/0x53e58:
+raceflag.shp (cache slot WORD[0x6fd84]==32, t427 measured) record = the PLAYER
+RACE BYTE ds:0x7458e (aicode §7.3), blitted at rect-origin+(3,3) = (10,10);
+raceflag rec0 decoded with the port's own shp.h law = 15x25 bbox (0,0) with
+its OWN pal-19 outline + 0xf2 navy interior + green glyph pal 10..13 — the
+native t253 witness's pal-19 outline columns measure EXACTLY x 10/24 y 10/34
+(15x25), so anchor == top-left, NO separate frame draw (t426's cosmos plaque
+frame belongs to that screen's compositing, not this leg). The 0x53e58 ramp
+rewrites palette slots 15..19 (B,B-1..B-4, B=(4*BYTE[0x12e18+0x1ee*race]+0x13)
+&0xff — the shl 2 at 0x53e89 that t427 F4 missed) but rec0's glyph uses
+10..13 + f2 + 13, OUTSIDE the ramp window, so the witness is ramp-identity
+INDEPENDENT of the race byte; ramp tinting for records that do use 15..19
+stays named seam T427-D. WITNESS CORRECTION: the t688 composite's original
+half is +-6 px off (its name-text ink centre measures 149.1 vs the
+tSTYLEBLOCK-pinned 155.5) — the NATIVE work/screens/t253/
+design2_defenses_game.png is the ruler for this leg. PORT: shipdesign.h
+kDesignRightColBox/kDesignHullBox/kDesignNameBox/kDesignFlagX/Y 10,10; ui.cpp
+fills the two prologue rects black after the frame blit and the name box +
+raceflag blit before the readout text, in the vendor's pass order. Pins
+tests/test_designblack_tp9shipb3.cpp x2 (law + wiring/order), suite 1084/0,
+MUTATION-CAUGHT all three ways (kDesignFlagX 10->12 -> 3 fails; the name-box
+fill+flag block disabled -> 4 fails; kDesignRightColBox.y0 0x72->0x73 -> 2
+fails; restored 1084/0). B2 THE MEASURED
 LAW, PRESENTATION-ONLY (no state mutation, so D46 needs no TRIGGER beyond the
 already-ported selection): the paint block is 0x4e940..0x4ea3c of the
 SHIPDESSCREEN paint fn, sitting between the hull-grid loop (ends 0x4e93b) and
@@ -5759,9 +5795,8 @@ if the intersection is empty, but WHICH rect it installs is not derived (the
 caller's arg registers at 0x4e940 are untraced) — so the port clipping the icon
 and name to the BOX is a conservative reading, not a measured law; it is
 observationally identical for all 76 gizmos.shp records (max bbox 70x52 at
-record 20, L=-34 T=-36, lands 361..430 x 29..80 inside the box). B3 site
-ui/shipdesign.cpp, vendor law unread; witness
-scratchpad/t688-shipbuilder-rewrite-vs-original.png.
+record 20, L=-34 T=-36, lands 361..430 x 29..80 inside the box). B3 CLOSED
+2026-12-21 (see the B3 block above).
 B1 THE MEASURED LAW (docs/re/_wip_tP9SHIPB1.md W1-W6): a fresh ship record is seeded class 0 "Small" —
 TRIGGER the design-window open msg 0x34 0x3b8c8/0x3b80d (predicate
 [ebp-0x1c]==0 no bound record) or the order path 0x3f84b -> PREDICATE the
@@ -5783,8 +5818,7 @@ MODE was never the seed); the design screen/grid/name follow the field
 test_pendinghull_t631shipinprog P1/re-order + test_projbox_tprojeta rec==0
 updated, buildpaint truncation pin re-targeted to class 1 (70|70 made every
 quotient exact); MUTATION-CAUGHT (seed back to 3 -> 3 tests fail, restored
-1080/0). B3 site ui/shipdesign.cpp, vendor law unread; witness
-scratchpad/t688-shipbuilder-rewrite-vs-original.png.
+1080/0). B3 CLOSED 2026-12-21 (see the B3 block above).
 
 P9-SAVETITLE (save from title screen must work when a game is in progress) —
 OPEN, PORT-SIDE ONLY, no vendor RE needed: title.cpp:1500-1520 refuses
