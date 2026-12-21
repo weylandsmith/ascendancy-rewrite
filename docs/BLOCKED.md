@@ -506,6 +506,41 @@ SUSPECT SCRIPTS (read the restored image for data immediates; their conclusions
 stand only if their targets were never rewritten — re-check any that reports the
 signature above): scripts/r1_t108_disp32_audit.py, r1_t86_write_census.py,
 r1_t107_writers_full.py, r1_t106_writers.py, r1_0x54_writer_sweep.py.
+AUDITED 2026-12-21 (tNOTATION-1-AUDIT, docs/re/_wip_tNOTATION1AUDIT.md): the
+five are adjudicated and every banked claim they carry SURVIVES, but for a
+reason that was not known then — a [base+disp] displacement is a record FIELD
+offset, which the loader never relocates, so this pitfall cannot touch it. Only
+r1_t108_disp32_audit.py (absolute disp32) is exposed here, and its two surviving
+claims re-derived from runtime bytes hold (ds:0x7458e has exactly 2 store sites,
+0x21aa0/0x52cc6; all 277 sites for that field are KEPT-notation so the scan
+could not have missed one). One claim NOT made by those scripts WAS wrong and is
+retracted: "Writer of 0x895c2: ZERO direct writers" (docs/re/_wip_t434.md) —
+0x895c2 is payload notation for DS 0x6a12, whose writer is 0x51db7.
+TWO FURTHER DEFECTS FOUND BY THAT AUDIT, both stricter than this pitfall:
+  (a) THE RESTORED IMAGE CANNOT BE DISASSEMBLED. A linear capstone walk of
+      work/ascend_restored.bin over [0x14bb0,0x82bb0) lands on 4592 absolute-form
+      sites and MISSES known-real ones (0x47dcd `mov cl,[0x7458e]`, 0x54c1e
+      `mov si,[0x6a54]`) because r1_restore_sites.py rewrites every differing
+      ALIGNED u32 including ones inside instruction bodies (53 such sites). So
+      ANY census that disassembles the image is unreliable for ANY absolute-disp
+      question, not only relocated immediates. Sound method: decode from the
+      save, then read the image u32 at the site the runtime decode names.
+  (b) r1_t106/t107 GENERATE SIB FORMS WITH scale=00/index=100 ONLY, so they can
+      emit [base+disp] but never [base+index+disp] — they missed 9 of 27 writers
+      to +0x1c0, and the 9 missed were the relation-MATRIX cell writes
+      themselves (0x4562f, 0x45641, ...). Independent authority for
+      "[reg+DISP] has no writer": scripts/tNOTATION1_writes.py (decodes the
+      save's runtime code bytes, enumerates no opcodes, reports [esp+disp] stack
+      slots separately). Also scripts/tNOTATION1_map.py (whole-span notation
+      census + --reloc-list hazard set), tNOTATION1_sitetab.py (per-site
+      KEPT/RELOCATED table -> work/tNOTATION1_sites.tsv), tNOTATION1_field.py
+      (per-DS-field writer census + value across all saves).
+BOUND ON THE BLAST RADIUS (measured, 4726 absolute sites, save 55.sav): 4224
+KEPT / 449 RELOCATED / 53 anomaly, and EVERY relocated site has a true DS <
+0x82bb0 (range 0x17f..0x9c54). The bug therefore only HIDES sites, it never
+invents them: a census of a HIGH DS field (>= 0x82bb0) cannot pick up a low
+field's relocated sites. High-DS zero-readings (0x9f100, 0xa200c, 0xa2044) are
+safe from false positives; the false-NEGATIVE direction is the one to fear.
 SECOND INSTANCE, SAME BUG, SAME DAY: handler 0x26f60's race-theme index byte is
 DS 0x6775 (runtime 0x248775), NOT the DS 0x89325 the restored image shows; with
 the corrected byte the handler matches the observed race11 tune 120/120, where

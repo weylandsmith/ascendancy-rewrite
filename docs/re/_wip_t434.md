@@ -95,7 +95,27 @@ shot header reads Chamachies). Writer of 0x895c2: ZERO direct writers in
 r331_disasm (same t427-A/B family: slot globals written by a generic
 resolver); the slot VALUE law is witnessed, the per-race mapping is
 [INFERRED] from the preload string law (t415: DATA\SMSHIP%02d.SHP pool
-0x8372C loaded per race). Port: load smship<playerSpecies>.shp from the
+0x8372C loaded per race).
+  CORRECTED 2026-12-21 tNOTATION-1-AUDIT — the "ZERO direct writers" claim is
+  RETRACTED, and the per-race mapping is no longer inferred. 0x895c2 is not a
+  DS offset; it is PAYLOAD-FILE notation (tNOTATION-1, docs/BLOCKED.md) for
+  DS 0x6a12 (0x895c2 - 0x82bb0). The real field HAS a writer, measured from the
+  save's runtime code bytes (scripts/tNOTATION1_field.py 0x6a12):
+      0x51db7  mov word ptr [0x248a12], ax        (restored image shows 0x6a12)
+  inside fn 0x51b68, where ax = WORD[race*2 + 0x2b1d60] loaded at 0x51daf from
+  the race byte BYTE [0x2b658e] (0x51daa). Measured over 100 saves in 5 banks:
+  the DS 0x6fd60 table reads [14,15,16,17,18,19,20] for indices 0..6 in
+  100/100, and the race byte DS 0x7458e == 0 in 100/100, so slot = 14 —
+  exactly the witnessed value and the slot whose cached name is
+  'DATA\SMSHIP19.SHP'. The per-race lib-slot mapping is now CITED, not
+  inferred. Siblings follow the same law: DS 0x6a14 (payload 0x895c4) writer
+  0x51e20, DS 0x6a16 (payload 0x895c6) writers 0x51dbf/0x51ddd, each guarded by
+  `cmp ax, 0xffff` then a name lookup at 0x244b30 'DATA\planets.shp' /
+  0x244b4f 'DATA\suns.shp' — 0x6a12/14/16 are a TRIPLE of lazily-initialised
+  lib-slot globals (smship/planets/suns), 0xffff meaning "not yet loaded".
+  The witnessed VALUE was always right; only the address label was in the
+  wrong notation, and the writer census that reported "zero" scanned the
+  wrong address space. Port: load smship<playerSpecies>.shp from the
 extracted data dir DIRECTLY (no cache-slot simulation), record selector =
 documented default 0 (the port has ONE design; class-field law cited but
 the model carries no per-ship class field — t256c boundary), named seam.

@@ -376,8 +376,22 @@ cell) is RUN AND ANSWERED. Method: one linear objdump of code object 0
 [0x14bb0,0x82bb0) over work/ascend_restored.bin (t60 file-provenance law),
 grepped at mnemonic level for stores to the cell displacement, cross-checked
 against scripts/r1_t107_writers_full.py 0x1c0 (independent encoding-
-enumeration + function-start boundary verification). Both methods return the
-SAME site set. Tools: scripts/r1_t180_state3_writers.py (census),
+enumeration + function-start boundary verification). CORRECTED 2026-12-21
+tNOTATION-1-AUDIT: the two methods do NOT return the same site set. The
+enumerator generates SIB forms with scale=00/index=100 only, i.e. it can emit
+`[base+disp]` but never `[base+index+disp]`, so it misses 9 of the 27 writers
+to +0x1c0 — and the 9 it misses ARE the relation-matrix cell writes themselves
+(a matrix cell is base+index): 0x274f8, 0x45572, 0x45584, 0x455d6, 0x455e8,
+0x4562f, 0x45641, 0x4570c, 0x45722 (e.g. `mov BYTE PTR [edi+eax*1+0x1c0],3`).
+Measured 2026-12-21 with scripts/tNOTATION1_writes.py, which decodes the SAVE's
+runtime code bytes and enumerates no opcodes: 26 record writes + 9 `[esp+0x1c0]`
+stack slots (0x18bf2 0x19a74 0x19eef 0x1d71d 0x1d77a 0x25b06 0x4552e 0x4ace4
+0x4ad10; the `fld` at 0x4ad47 is a read). The objdump leg DID find the
+base+index sites, and OQ-023 was closed on a live state-3 observation, so the
+§13 LAW STANDS — only the "same site set" cross-check claim was false.
+Authority for future "[reg+DISP] has no writer" claims is
+scripts/tNOTATION1_writes.py, not r1_t86/r1_t106/r1_t107.
+Tools: scripts/r1_t180_state3_writers.py (census),
 scripts/r1_t180_switchtbl.py, scripts/r1_t180_offer_switch.py (switch tables).
 Raw disasm retained at work/r1/t180/code0.txt (140,902 lines).
 

@@ -32,6 +32,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -250,6 +251,42 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPLIST-CAP3 2026-12-20 (THE BUILD LIST'S SHIP ROW PAINTS LIVE: THE
+SWAPPED HULL LIB + HALF-SCALE LAW WITNESSED END TO END; OQ-SHIPLISTALIGN'S
+ART HALF MEASURED, LABEL HALF OPEN.)
+Runs dbg-tSHIPLISTCAP3a1-20261220-092258..-112517 (6 runs; harness
+scripts/tSHIPLISTCAP3_session.py; findings docs/re/_wip_t631SHIPLISTCAP3.md
+C1..C9). Route: the scratch campaign can never RESEARCH Ship (item 23's gate
+FUN_0003830c needs a BUILT Shipyard sub-predicate at P0+0x38422 — CAP2's
+ladder walked 21,22,24 with no 23), so the harness NOPed exactly those 14
+bytes (80fa17..89c5 -> 90x14, pre-bytes verified, SMV write read-back
+verified) and let the vendor's OWN paint path admit item 23.
+WITNESSED (run -112517 stop scr15#0, reads.json + frozen frame
+29_stop_scr15#0.png): item 23 paints with lib 0x3be78c — the SWAPPED race
+HULL lib (magic "1.10", count 4), NOT the structure lib 0x48a998 — record 0
+(the 0x3c8a6 law), scale ebp = esp+0x20 u16 = 0x8000 (the 0x3a954 half-scale
+exception fired live), geo slot 0x3be794 -> L=-27 T=-17 R=32 B=9. Anchor law
+holds at 0.5 scale: predicted dest 147.5/228.5 vs measured art ink x
+147..177 y 228..241. THE SWAPPED GEOMETRY IS RACE-SPECIFIC (scratch hull
+rec 0 w60 lands art RIGHT of the structure column; the user's t631
+screenshot hull lands LEFT) — the port must read WORD[2*owner+0x6fd60]
+rec-0 geo through the same anchor law, never hardcode an offset.
+LADDER WITH PATCH: 1,2,3,4,6,7,8,11,12,15,16,18,20,21,22,23 — 23 enters
+right after 22 exactly like the vendor screenshot order.
+HARNESS LAWS BANKED (C9): DATA-segment disasm addresses map to linear
+DATA_BASE = P0+0x82BB0 (0x242000), NOT P0+offset; arm at most 2 bp legs (3
+legs -> 2 fires/row -> resume_and_rearm recursion cap -> fire with no
+poller -> silent freeze); wrap arm_all so re-arm cannot rebuild the lossy
+token patterns (t305 FirePat undercount: same-EIP repaints render as
+2-char cell-diff tokens); drain_frozen() watchdog (BREAK + EV eip, bank if
+stopped AT a leg) catches any missed fire; runs must be launched as tracked
+background processes (a 420 s foreground tool timeout killed run 5
+mid-ladder).
+STILL OPEN (OQ-SHIPLISTALIGN label half): the 0x2fb38 label-call args
+(label column is NOT constant — CAP3 same-frame pixel left edges
+202/202/190/186) and the USER race's hull-lib record geometry.
 
 LANDED tP9SYSDEPTH-1 2026-12-20 (THE VENDOR DOES DEPTH-SORT THE SYSTEM-FIELD
 DISPLAY LIST — W9'S "NO SORT" NEGATIVE WITHDRAWN: THE SORT CALL SITS IN THE

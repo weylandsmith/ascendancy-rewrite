@@ -236,60 +236,53 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tNOTATION-1-AUDIT (inserted ahead of Q8c): AUDIT FIVE PAST CENSUS SCRIPTS FOR THE
-RESTORED-IMAGE NOTATION BUG found by tP9MUSICCYCLE-2, because it can silently
-INVALIDATE CLOSED LEDGER ROWS, not just this one. THE BUG (docs/BLOCKED.md
-pitfall tNOTATION-1; proof docs/re/audio.md S8.1, docs/re/_wip_tP9MUSICCYCLE.md
-F9): work/ascend_restored.bin carries data-segment immediates in TWO notations —
-scripts/r1_restore_sites.py rewrites a loader-RELOCATED data immediate into
-payload-file-offset notation (rv - P0, where payload 0x82bb0 <-> DS 0) and leaves
-an unrelocated one as its link-time DS offset, and the value alone cannot tell
-them apart because DS offsets legitimately exceed 0x82bb0 (the pump's tick
-counter is DS 0xa2044). Any script that reads a disassembly immediate from the
-restored image and maps it through `linear = 0x242000 + ds_off` is therefore
-wrong by 0x82bb0 for the rewritten half and lands in a BSS hole that reads ZERO
-in every save. PROOF PAIR (same address DS 0x6a54, same function, both
-renderings in the same image, taken from the SAVE's runtime code bytes):
-0x54c1e restored `mov si,[0x6a54]` runtime `mov si,[0x248a54]` (KEPT: pristine
-   disp 0x6a54, restored disp 0x6a54) vs
-0x54c5a/0x54c81 restored `[0x89604]` runtime `[0x248a54]` (rewritten).
-FAILURE SIGNATURE TO GREP THE LEDGER FOR: any CLOSED or OPEN row whose evidence
-is "field X reads 0 in N/N saves AND no absolute-address writer for X exists" —
-both halves of that pair are this one bug until a runtime-byte decode says
-otherwise. WORK, static and cheap, in this order:
- (1) Re-derive, from RUNTIME code bytes (scripts/tP9MUSIC2_runtime_disasm.py is
-     the template: decode a relocated site as v - 0x242000, an unrelocated one
-     as v itself), the target immediates of these five scripts and diff against
-     the DS offsets they actually used: scripts/r1_t108_disp32_audit.py,
-     r1_t86_write_census.py, r1_t107_writers_full.py, r1_t106_writers.py,
-     r1_0x54_writer_sweep.py. A script is CLEAN if every immediate it used
-     decodes to the same DS offset under both notations.
- (2) Then a generic sweep: grep docs/re/*.md for claims of the failure signature
-     above (phrasings: "no writer", "zero writers", "0/N saves", "reads 0 in",
-     "never written", "dead code", "no absolute") and check ONLY the ones whose
-     target offset is >= 0x82bb0 in the restored image. Triage, do not re-derive:
-     name the rows that need re-measurement and queue them, close the ones that
-     were notation-safe.
- (3) Anything found wrong re-measure with the runtime-byte method, then fix the
-     ledger row and the doc that carried it. A row whose closure rests on a
-     notation-poisoned zero-reading is NOT a closed row — reopen it honestly.
-ORDER RATIONALE: this is the only task that can invalidate work already marked
-CLOSED, so it gates trust in the rest of the ledger and it is static, cheap and
-needs no capture; the music-cycle row's remaining witness (Q8c below) needs a
-debugger session and can wait one iteration; Q9 tP9-RSHOVERETA (port-run repro
-of "no research time on hover", researchDaysLine exists at ui.cpp:6276) stays
-the fallback if the audit turns up nothing.
+NEXT tP9-MUSICCYCLE-3 (CAPTURE, TIME-BOXED: the live rig self-terminates TONIGHT
+~19:06 EST — dosbox pid 832745 carries -time-limit 172800 and had 152695 s
+elapsed at 13:47 EST 2026-12-21, i.e. ~5 h 18 m of life left, and it has been
+IDLE at turn 1086 since Dec 19 so no further save-ring witness will come from
+it). Witness the music RE-ARM edge, the one thing that settles both open items
+of OQ-P9MUSICCYCLE: (a) which code stores obj+0x227 = 0 during play — the
+re-arm TRIGGER, which D46 still marks UNKNOWN, so no port may drop
+playMusic() = playTune(0) until it is witnessed; candidate set is CLOSED to
+0x4f9d2 / 0x4ee65 / the six callers of the stop helper 0x4f9bc
+(docs/re/audio.md S8.5); and (b) the actual cadence of the mod-5 order law,
+cited statically only today: ([DS 0xa2044]tick + [DS 0x484ec]mouseX)/5 mod 5
+over theme00..theme04, (last+1) mod 5 on repeat.
+METHOD: write watchpoints on guest-linear 0x248a54 (pump last-tune word, sole
+writer 0x54c81 — the play witness) and on obj+0x227 (linear 0x2ba85f /
+DS 0x7885f), protocol in docs/re/dosbox-debugger.md, skeleton
+scripts/r290_poke_session.py. A 10 s save ring CANNOT see this: a stop lasts
+one pump pass (~33 ms at 29.25 passes/s) and all 20 live saves read obj+0x227
+== -1 on both sides of a real 3->2 change. A tune change needs the game to be
+DRIVEN (VNC scripted input via the rig's existing tooling) — an idle game at
+turn 1086 will not produce one by itself.
+DECISION POINT THE SESSION MUST MAKE EARLY: if the debugger can only attach by
+relaunching dosbox, snapshot the save bank first
+(work/r1/playcap/save + save-bank-*), then relaunch and accept that the
+Dec-19 sitting ends — it is idle and expires tonight regardless. Do NOT start a
+SECOND concurrent capture (standing constraint).
+FALLBACK IF THE WINDOW IS LOST (no debugger attach, or no tune change reachable
+in the remaining hours): Q9 tP9-RSHOVERETA below — it needs no capture, and the
+rig dying does not block it. Say which branch you took in your LANDED block.
+ORDER RATIONALE: capture-dependent rows (Q8c, Q10, Q12) are the loop's
+bottleneck and this is the only live rig; it dies tonight, so the capture task
+with the smallest input requirement goes first. The static alternative that
+would otherwise have been next — auditing the rest of the ledger for the
+restored-image notation bug — is DONE (tNOTATION-1-AUDIT landed today: no
+closed row invalidated, one claim retracted, two tool defects fixed by
+substitution). Q9 stays the fallback.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
-lives there, not in the project .venv; the execute_code sandbox has NO capstone).
-Derive H per save from the BDA scan and P0 from the window-class vtable anchor
-(DS 0x5af0 entry0 == P0 + 0x2b3cc, entry1 == P0 + 0x30d08 selftest) — never
-hard-code. Do NOT mount the pristine game dir; scratch copies only. No new
-affordances without a TRIGGER (D46). Ghidra headless is up on 127.0.0.1:8089.
-The live capture rig (dosbox pid 832745, work/r1/playcap/live-timeline.jsonl) is
-STILL ONE CONTINUOUS SITTING since Dec 19 at turn 1086 — adjudicate with
-scripts/r1_t85g_sitting.py ONLY if a NEW sitting began.
-
-
+lives there, not in the project .venv; the execute_code sandbox has NO
+capstone). Derive H per save from the BDA scan and P0 from the window-class
+vtable anchor (DS 0x5af0 entry0 == P0 + 0x2b3cc, entry1 == P0 + 0x30d08
+selftest) — never hard-code. Do NOT mount the pristine game dir; scratch copies
+only. No new affordances without a TRIGGER (D46). Ghidra headless is up on
+127.0.0.1:8089. NOTATION LAW (docs/BLOCKED.md pitfall tNOTATION-1, extended
+today): never read a data immediate out of work/ascend_restored.bin — the image
+carries TWO notations and cannot even be disassembled linearly; decode from the
+SAVE's runtime code bytes with scripts/tNOTATION1_field.py (per-field writer
+census + value across all saves), tNOTATION1_writes.py ([base+disp] writes, no
+opcode enumeration) or tNOTATION1_sitetab.py (per-site KEPT/RELOCATED table).
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -314,10 +307,13 @@ Q10 (CAPTURE-READY, needs live session) FLEET-LIST capture wish: tMSG45GESTURE
    LIVE read of ds:0x9f100 (0x1c01-vs-0x1c02 selector 0x33356, zero writers —
    nonzero => name its writer, else 0x1c02 leg is dead code, flowmap-fleetlist
    F5) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
-   CAUTION tNOTATION-1: 0x9f100 >= 0x82bb0, so "zero writers" may be the
-   restored-image notation artifact of the NEXT ACTION — decode it from runtime
-   code bytes (scripts/tP9MUSIC2_writer_census.py template) BEFORE spending a
-   capture on it.
+   tNOTATION-1 CAUTION DISCHARGED 2026-12-21 (tNOTATION-1-AUDIT): DS 0x9f100
+   decoded from runtime code bytes is NOT a notation artifact — the code span
+   holds exactly ONE absolute site for it, 0x33356 `cmp dword ptr [0x2e1100], 0`
+   (image value 0x9f100, KEPT notation), and it is a READ not a store; zero
+   writers is real, value 0x0 in 20/20 saves. So the capture question stands as
+   written: a nonzero live read would name a writer the static census cannot
+   see; a zero read makes the 0x1c02 leg dead code. No re-derivation needed.
 Q11 (LOW, user 2026-12-19) tDATA-COB-OPTIONAL then tSETUP-SCRIPT (queue text
    unchanged from git history of this block).
 Q12 (CAPTURE-READY since tRIGREVIVE-2 2026-12-19; needs a live option-toggle
@@ -458,6 +454,72 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tNOTATION-1-AUDIT 2026-12-21 (THE RESTORED-IMAGE NOTATION BUG IS BOUNDED,
+AND IT COST US ONE RETRACTED CLAIM: THE FLEET-ROW ART SLOT HAS A WRITER)
+
+WHAT WAS ASKED: audit the five census scripts named in pitfall tNOTATION-1 and
+triage every ledger claim with the signature "field X reads 0 in N/N saves AND
+no absolute-address writer exists", because that signature is the bug's
+fingerprint and could have invalidated CLOSED rows. Full evidence:
+docs/re/_wip_tNOTATION1AUDIT.md (F1-F6); pitfall amended in docs/BLOCKED.md.
+
+PROVED (all from the SAVE's runtime code bytes, never the restored image):
+1. THE SPLIT, MEASURED (save 55.sav, H=0x88, P0=0x1bf450; 4726 absolute-form
+   sites in [0x14bb0,0x82bb0)): 4224 KEPT (89.4%) / 449 RELOCATED (9.6%, 214
+   distinct DS fields) / 53 anomaly. Proof pair reproduced exactly (0x54c1e
+   KEPT vs 0x54c5a/0x54c81 RELOCATED at the same DS 0x6a54).
+2. BLAST-RADIUS BOUND: every relocated site has a true DS < 0x82bb0 (range
+   0x17f..0x9c54). The bug HIDES sites, never invents them — high-DS
+   zero-readings cannot be false positives. This is what makes the triage safe.
+3. SECOND DEFECT: the restored image cannot be linearly disassembled at all —
+   a walk lands on 4592 sites and MISSES known-real ones (0x47dcd, 0x54c1e)
+   because r1_restore_sites.py rewrites aligned u32s inside instruction bodies.
+4. THIRD DEFECT (independent of notation): r1_t106/t107 enumerate SIB with
+   scale=00/index=100 only, so they cannot emit [base+index+disp] — they missed
+   9 of 27 writers to +0x1c0, and the 9 missed ARE the relation-matrix cell
+   writes (0x4562f/0x45641 among them). diplomacy.md S13's "both methods return
+   the SAME site set" is corrected in place; the S13 LAW STANDS (objdump leg
+   found them; OQ-023 closed on a live observation, not on the enumerator).
+5. VERDICTS: all five suspect scripts' banked claims SURVIVE. The four
+   [reg+disp] censuses were never exposed to the notation bug (a [base+disp]
+   disp is a record field offset, never relocated); r1_t108's absolute claims
+   re-derived clean (ds:0x7458e: exactly 2 stores, 0x21aa0/0x52cc6; all 277
+   sites KEPT-notation). Ledger triage: DS 0x9f100 NOTATION-SAFE (exactly one
+   absolute site, 0x33356, a READ; zero writers is real — Q10's caution
+   discharged); DS 0xa200c STRENGTHENED (zero absolute references at all,
+   0x0 in 20/20 saves); OQ-023/OQ-024 closures STAND (re-derived: +0x54 has 23
+   record writes, all six 0xFF clearers + activator 0x38b26 present).
+6. THE RETRACTION: "Writer of 0x895c2: ZERO direct writers" (_wip_t434.md,
+   echoed ships.md, _wip_tFLEETROW1.md) was the bug biting for real — 0x895c2
+   is PAYLOAD notation for DS 0x6a12, which HAS a writer: 0x51db7 `mov word
+   ptr [0x248a12], ax` in fn 0x51b68, ax = WORD[race*2 + 0x2b1d60] from race
+   byte BYTE [0x2b658e]. Measured 100 saves / 5 banks: DS 0x6fd60 table =
+   [14,15,16,17,18,19,20] for indices 0..6 in 100/100; race byte 0 in 100/100
+   -> slot 14 = DATA\SMSHIP19.SHP, exactly the witnessed value. The fleet-row
+   per-race mapping is now CITED, not inferred. Siblings 0x6a14/0x6a16
+   (planets.shp/suns.shp slot globals, 0xffff = not-yet-loaded) closed too.
+7. The other 33 high-DS citations in docs/re are float/string constants cited
+   in payload notation; every sampled one reads the SAME VALUE at both
+   addresses, so no conclusion changes. (Exception noted in the doc: 0x895dc's
+   value came from runtime; label wrong, value right.)
+
+TOOLS SHIPPED (the durable product; all decode from save runtime bytes):
+scripts/tNOTATION1_map.py (whole-span notation census, --reloc-list hazard
+set), tNOTATION1_sitetab.py (per-site KEPT/RELOCATED table ->
+work/tNOTATION1_sites.tsv), tNOTATION1_writes.py (runtime [base+disp] write
+census, no opcode enumeration, esp stack slots reported separately — NEW
+AUTHORITY for "no writer" claims), tNOTATION1_field.py (per-DS-field writer
+census + value across all saves).
+
+LEDGER: no row closed or reopened. OQ-022/023/024 annotated with their audit
+verdicts (all closures stand). Queue: Q10's tNOTATION-1 caution DISCHARGED.
+Gate: see commit. Rig note: dosbox pid 832745 still one continuous sitting at
+turn 1086, ~5 h left on its 48 h time-limit — NEXT ACTION is time-boxed to it.
 LANDED tP9MUSICCYCLE-2 2026-12-21 (THE VENDOR'S MUSIC PUMP IS THE WRITER AFTER
 ALL — THE EARLIER "DORMANT" VERDICT WAS A COORDINATE-NOTATION BUG IN OUR OWN
 CENSUS SCRIPT, AND THE SAME BUG MIS-ATTRIBUTED THE RACE-THEME HANDLER.)
@@ -943,38 +1005,3 @@ MUTATION-VERIFIED; LEDGER P9-SHOPART CLOSED.)
   item-23 branch out of draw1 0x3cbb1..0x3d120" — met with cited disasm +
   the CAP3 live witness). OQ-SHIPLISTALIGN untouched (its label-column half
   stays open; the box's own x/y anchors are named as this port's residual).
-
-LANDED tSHIPLIST-CAP3 2026-12-20 (THE BUILD LIST'S SHIP ROW PAINTS LIVE: THE
-SWAPPED HULL LIB + HALF-SCALE LAW WITNESSED END TO END; OQ-SHIPLISTALIGN'S
-ART HALF MEASURED, LABEL HALF OPEN.)
-Runs dbg-tSHIPLISTCAP3a1-20261220-092258..-112517 (6 runs; harness
-scripts/tSHIPLISTCAP3_session.py; findings docs/re/_wip_t631SHIPLISTCAP3.md
-C1..C9). Route: the scratch campaign can never RESEARCH Ship (item 23's gate
-FUN_0003830c needs a BUILT Shipyard sub-predicate at P0+0x38422 — CAP2's
-ladder walked 21,22,24 with no 23), so the harness NOPed exactly those 14
-bytes (80fa17..89c5 -> 90x14, pre-bytes verified, SMV write read-back
-verified) and let the vendor's OWN paint path admit item 23.
-WITNESSED (run -112517 stop scr15#0, reads.json + frozen frame
-29_stop_scr15#0.png): item 23 paints with lib 0x3be78c — the SWAPPED race
-HULL lib (magic "1.10", count 4), NOT the structure lib 0x48a998 — record 0
-(the 0x3c8a6 law), scale ebp = esp+0x20 u16 = 0x8000 (the 0x3a954 half-scale
-exception fired live), geo slot 0x3be794 -> L=-27 T=-17 R=32 B=9. Anchor law
-holds at 0.5 scale: predicted dest 147.5/228.5 vs measured art ink x
-147..177 y 228..241. THE SWAPPED GEOMETRY IS RACE-SPECIFIC (scratch hull
-rec 0 w60 lands art RIGHT of the structure column; the user's t631
-screenshot hull lands LEFT) — the port must read WORD[2*owner+0x6fd60]
-rec-0 geo through the same anchor law, never hardcode an offset.
-LADDER WITH PATCH: 1,2,3,4,6,7,8,11,12,15,16,18,20,21,22,23 — 23 enters
-right after 22 exactly like the vendor screenshot order.
-HARNESS LAWS BANKED (C9): DATA-segment disasm addresses map to linear
-DATA_BASE = P0+0x82BB0 (0x242000), NOT P0+offset; arm at most 2 bp legs (3
-legs -> 2 fires/row -> resume_and_rearm recursion cap -> fire with no
-poller -> silent freeze); wrap arm_all so re-arm cannot rebuild the lossy
-token patterns (t305 FirePat undercount: same-EIP repaints render as
-2-char cell-diff tokens); drain_frozen() watchdog (BREAK + EV eip, bank if
-stopped AT a leg) catches any missed fire; runs must be launched as tracked
-background processes (a 420 s foreground tool timeout killed run 5
-mid-ladder).
-STILL OPEN (OQ-SHIPLISTALIGN label half): the 0x2fb38 label-call args
-(label column is NOT constant — CAP3 same-frame pixel left edges
-202/202/190/186) and the USER race's hull-lib record geometry.

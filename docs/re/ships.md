@@ -3339,6 +3339,12 @@ Xvfb :97, base 0x1BF4D8 asserted). Full working log docs/re/_wip_t434b.md.
    => the ships-screen row render is DATA\SMSHIP<player-race>.SHP. The t434
    F3 slot-name witness and the content match AGREE; identity is no longer
    [inferred].
+   NOTATION NOTE 2026-12-21 (tNOTATION-1-AUDIT): "ds:0x895c2" above is
+   payload-file notation for DS 0x6a12; the slot HAS a writer — 0x51db7
+   `mov word ptr [0x248a12], ax` in fn 0x51b68, ax = WORD[race*2 + 0x2b1d60]
+   (loaded 0x51daf from race byte BYTE [0x2b658e]) — so the per-race mapping is
+   cited, not inferred. See docs/re/_wip_t434.md for the 100-save measurement
+   (table [14..20] for indices 0..6, race byte 0 in 100/100 -> slot 14).
 
 3. SELECTOR LAW: p3 = BYTE_HI([ship+0xa7]) (ship class); live value 1;
    smship libs hold N=4 records [measured headers smship19/00/01, dkship19].

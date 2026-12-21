@@ -49,7 +49,9 @@ ANCHOR. See F2.
 
 Contrast with the orbital arm (0x3c936: `WORD[ds:0x6fd60 + 2*owner]` — OWNER
 keyed, the tSYS2-SHIPART fix). The fleet arm reads a SINGLE global slot
-`WORD ds:0x895c2` with no owner index. That is not a contradiction: the fleet
+`WORD ds:0x895c2` with no owner index (tNOTATION-1-AUDIT 2026-12-21: that label
+is payload-file notation for DS 0x6a12, whose writer is 0x51db7 — see
+docs/re/_wip_t434.md; the no-owner-index reading is unaffected). That is not a contradiction: the fleet
 window is a per-race list (census fn 0x40ec0 takes the race byte), so every
 row in the window shares ONE lib — the viewer's own race lib. Witnessed
 32/32 fleet-open saves: slot 14 name = 'DATA\SMSHIP19.SHP' (t434 F3), and the
