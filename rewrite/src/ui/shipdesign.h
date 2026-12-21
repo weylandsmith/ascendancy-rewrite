@@ -543,4 +543,51 @@ inline bool hullGridCellValid(int hullClass, int row, int bit) {
            ((kHullGridMask[hullClass][row] >> bit) & 1) != 0;
 }
 
+// ---- THE SELECTED-DEVICE BOX (tP9-SHIPBUILD-B2) -------------------------
+// Law docs/re/_wip_tP9SHIPB2.md W1..W6 (paint FUN_0004e6fc block
+// 0x4e940..0x4ea3c, class table 0x88ac4 slot 3). EVIDENCE ROLES:
+//   TRIGGER   the rail's select-change msg 0x1c01 -> handler 0x4ddaf writes
+//             [win+0xbb] = the picked gizmo id (tSHIPYARD-3 F8/F9); the
+//             category buttons 0x4e5e4 reset it to 0xff then auto-select the
+//             rail's first row; msg 1 (open) opens category 4 = ENERGY.
+//   PREDICATE 0x4e95d `cmp byte [win+0xbb],0xff / je 0x4ea3c` — with NO
+//             selection the whole box body (fill, icon, name) is skipped.
+//   PRESENTATION 0x4e96a..0x4ea2a (W2): fill the rect with palette 0xf2,
+//             blit gizmos.shp record = the selected id at the anchor
+//             (x0 + ((x1-x0)>>1), y0 + 0x3a) + the record's signed bbox,
+//             then draw the gizmo's NAME centred at the top of the box.
+// THE RECT (0x4e96a..0x4e97e writes struct {0x484f8, 0x13b, 7, 0x1dc, 0x69}):
+inline constexpr Rect kSelDeviceBox{0x13b, 7, 0x1dc, 0x69};  // 315,7,476,105
+// The icon anchor (0x4e9a0 arg4 = (x1-x0)>>1 = 80; 0x4e9ab arg5 = 0x3a = 58;
+// 0x5caac adds the struct's x0/y0 then the record bbox). Verified against the
+// t688 witness: gizmo 28 (bbox -33,-33..34,15) lands at 362..429 x 32..80
+// where the witness measures 362.8..431.4 x 30.8..79.4 (+-2 px calibration).
+inline constexpr int kSelDeviceIconDx = 80;   // (0x1dc-0x13b)>>1
+inline constexpr int kSelDeviceIconDy = 0x3a; // 58
+// The name line: text object 0x7d382 = the SMALL face (h=8, fnt.md), pen
+// 0xf3 (0x2fb96 stores stack-arg2's low byte into [surface+0xf3]), flags
+// 0x42 — a bit NO leg of 0x2fb38 tests (the flag census over 0x2fb38..0x2fe20
+// hits 0x80/0x10/0x1/0x4/0x8/0x2/0x20 only), so the placement legs are the
+// same ones the tSTYLEBLOCK-calibrated readout call exercises with flags 0x2:
+// x = x0 + (x1-x0-w)/2 centred, y = y0 + 3 (ebx=3 at 0x4ea1c == the readout's
+// ebx=3 at 0x4ec66, whose y=y0+3 was witness-measured at +-1 px).
+// Witness: the B2 name ink measures y 9.4..16.8 (8-px face at y=10) centred
+// at x 397.5 vs the box centre 395.5.
+inline int selDeviceNameX(int textWidth) {
+    // The SAME centring the shipped readout site uses (tSTYLEBLOCK, witness
+    // +-1 px): x = x0 + (x1-x0-w)/2. Flags 0x42 exercises no leg that flags 2
+    // does not (bit 0x40 is untested in 0x2fb38), so the placement legs are
+    // identical to the calibrated call's.
+    return kSelDeviceBox.x0 + ((kSelDeviceBox.x1 - kSelDeviceBox.x0 - textWidth) / 2);
+}
+inline constexpr int kSelDeviceNameY = kSelDeviceBox.y0 + 3;
+// The fill colour: 0x4e983 pushes 0xf2 into the 0x5e940 fill; game.pal[0xf2]
+// = (3,8,12) raw = (12,32,48) converted, and the witness's box fill measures
+// (12,32,48) EXACTLY (81.4% of the box area).
+inline constexpr int kSelDeviceFillPal = 0xf2;
+// NAME SOURCE: the gizmo-table row's +0 pointer (0x4e9e7
+// `eax = ([win+0xb8]>>0x18)*0x6a + 0x7650c` -> sprintf "%s") = the gizmo's
+// NAME with the loader's '^'->' ' word-join already applied (research.md
+// §6a — RAM names never contain '^'), i.e. campaign gizmoAt(id)->name.
+
 }  // namespace ascend::ui

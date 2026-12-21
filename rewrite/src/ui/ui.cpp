@@ -7771,6 +7771,68 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             ++cell;
                         }
                 }
+                // tP9-SHIPBUILD-B2 THE SELECTED-DEVICE BOX (paint block
+                // 0x4e940..0x4ea3c of FUN_0004e6fc; law docs/re/
+                // _wip_tP9SHIPB2.md W2/W4/W5/W6). PAINT ORDER MATCHES THE
+                // VENDOR: grid loop, THEN this leg, THEN the drydock viewport
+                // at 0x4ea3f. TRIGGER: the rail's select-change msg 0x1c01 ->
+                // 0x4ddaf writes [win+0xbb] (tSHIPYARD-3 F8/F9) — the port's
+                // designSelGizmo, set by designAutoSelect() on open (0x4dfb8
+                // opens category 4 = ENERGY, whose first rail row auto-selects)
+                // and by the rail row click. PREDICATE 0x4e95d: [win+0xbb] ==
+                // 0xff skips the WHOLE body (fill, icon and name alike).
+                // THE BOX 0x4e96a: rect {0x13b,7,0x1dc,0x69} = 315,7..476,105
+                // filled with palette 0xf2 (0x4e983 `push 0xf2; call 0x5e940`;
+                // game.pal[0xf2] = (3,8,12) raw = (12,32,48), and the t688
+                // witness's box fill measures (12,32,48) over 81.4% of the
+                // rect). THE ICON 0x4e9a0..0x4e9da: gizmos.shp (WORD
+                // [0x6fd7c] = slot 28, the same lib as the grid icons) record =
+                // [win+0xb8]>>24 = the selected gizmo id, anchor
+                // (x0 + ((x1-x0)>>1), y0 + 0x3a) = (395, 65) plus the record's
+                // signed bbox, clipped to the rect (0x55208 sets the clip at
+                // the leg's entry, 0x55240 restores at 0x4ea37). THE NAME
+                // 0x4e9e7..0x4ea2a: sprintf("%s") of the gizmo-table row's +0
+                // name (0x7650c + id*0x6a), drawn through the SMALL-face text
+                // object 0x7d382 in pen 0xf3, flags 0x42 — no leg of 0x2fb38
+                // tests bit 0x40 (flag census 0x80/0x10/0x1/0x4/0x8/0x2/0x20),
+                // so the placement legs are the tSTYLEBLOCK-calibrated pair:
+                // x = x0 + (x1-x0-w)/2, y = y0 + ebx(3). Witness: name ink
+                // 8 px tall (smfont h=8) centred at x 397.5 vs box centre
+                // 395.5, top y 9.4 (predicted 10).
+                if (designSelGizmo >= 0 && designSelGizmo < int(gizmoLib.count())) {
+                    const SDL_Rect box{ascend::ui::kSelDeviceBox.x0,
+                                       ascend::ui::kSelDeviceBox.y0,
+                                       ascend::ui::kSelDeviceBox.x1 -
+                                           ascend::ui::kSelDeviceBox.x0 + 1,
+                                       ascend::ui::kSelDeviceBox.y1 -
+                                           ascend::ui::kSelDeviceBox.y0 + 1};
+                    const uint32_t fillArgb = chromePaletteArgb(
+                        ascend::ui::kSelDeviceFillPal);
+                    SDL_SetRenderDrawColor(
+                        ren, uint8_t((fillArgb >> 16) & 0xff),
+                        uint8_t((fillArgb >> 8) & 0xff),
+                        uint8_t(fillArgb & 0xff), 255);
+                    SDL_RenderFillRect(ren, &box);
+                    SDL_RenderSetClipRect(ren, &box);
+                    const auto& sr = gizmoLib.record(designSelGizmo);
+                    blitShape(ren, gizmoLib, designSelGizmo,
+                              ascend::ui::kSelDeviceBox.x0 +
+                                  ascend::ui::kSelDeviceIconDx + sr.left,
+                              ascend::ui::kSelDeviceBox.y0 +
+                                  ascend::ui::kSelDeviceIconDy + sr.top);
+                    if (const auto* g = camp.gizmoAt(designSelGizmo)) {
+                        const std::string nm = g->name;
+                        const uint32_t ta = chromePaletteArgb(0xf3);
+                        const SDL_Color pen{uint8_t((ta >> 16) & 0xff),
+                                            uint8_t((ta >> 8) & 0xff),
+                                            uint8_t(ta & 0xff), 255};
+                        txt.draw(ren,
+                                 ascend::ui::selDeviceNameX(
+                                     txt.width(nm, false)),
+                                 ascend::ui::kSelDeviceNameY, nm, false, pen);
+                    }
+                    SDL_RenderSetClipRect(ren, nullptr);
+                }
                 // t631-SHIPBUILD2-R1 THE DRYDOCK VIEWPORT (law block in
                 // shipdesign.h; docs/re/_wip_t631SHIPBUILD2R1.md F2..F7).
                 // PAINT ORDER MATCHES THE VENDOR: FUN_0004e6fc runs the grid

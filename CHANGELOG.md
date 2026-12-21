@@ -5,6 +5,15 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-20
+- The ship design screen now shows the device you have selected in the box at
+  the top middle: its art and its name (for example a Subatomic Scoop icon
+  above the words "Subatomic Scoop"). The original paints that box whenever a
+  device is picked from the right-hand list — a dark navy panel, the device's
+  icon in it, and the device's name along the top — and leaves it empty when
+  nothing is selected; the rewrite drew an empty panel. Opening the screen
+  selects the first Energy device, exactly as the original does, so the box is
+  filled from the moment you arrive (playtest-9 "the currently-selected device
+  should be shown (text and art) in the middle top box").
 - A freshly ordered ship now starts its design as a Small hull with five
   grid cells, like the original. The original's record creator stamps every
   new ship design class 0 "Small" (cap 5 cells, name "Small"); you then pick
