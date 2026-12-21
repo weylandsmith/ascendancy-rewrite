@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-20T20:30
+updated: 2026-12-21T02:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,34 +236,41 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-SHIPBUILD-B2 (queue Q6 remainder): the shipbuilder's MIDDLE-TOP
-box does not show the SELECTED device (the vendor's drydock/viewport region
-shows the selected gizmo; the rewrite shows only the race hull). RE FIRST:
-the design-screen device-paint arm in the SHIPDESSCREEN handler 0x4dd50
-family (the 0x4e6f8 repaint region already mapped by tSHIPYARD-3 F3..F7 —
-start there, plus the 0x4ebe5 readout family); EVIDENCE-ROLE: TRIGGER = the
-grid-cell hover/click msg path 0x4deb8/0x4d748 pick (already mapped), find
-PREDICATE + PRESENTATION for "selected gizmo shown in the top box" — do NOT
-invent a preview widget if the vendor has none (t631SHIPBUILD2R3's phantom-
-button lesson: measure the vendor band BEFORE building the fix; witness
-scratchpad/t688-shipbuilder-rewrite-vs-original.png). B3 (black backgrounds +
-race art top-left box) follows in the same ledger row OQ-SHIPBUILD2.
-ORDER RATIONALE: tP9-SHIPBUILD-B1 LANDED 2026-12-20 (fresh-design seed is
-class 0 "Small" — creation chain 0x40de0->0x24918->0x4904c->0x49534 measured
-end-to-end, ported, suite 1080/0, mutation-caught; ledger P9-SHIPBUILD B1
-CLOSED — see the LANDED block below). B2 is the next un-closed half of the
-ruling's group-4 shipbuilder trio; B1's RE also retired the stale "vendor
-initial class unmeasured" claim B2's row text carried.
+NEXT tP9-SHIPBUILD-B3 (queue Q6 remainder, the last open half of the
+playtest-9 shipbuilder trio): the design screen's TOP-LEFT box and the
+hull-cell box should have BLACK backgrounds and the TOP-LEFT box should carry
+the RACE ART; the rewrite shows neither. Measure the vendor band BEFORE
+building anything (t631SHIPBUILD2R3's phantom-button lesson — the same screen's
+"missing bottom button row" turned out not to exist).
+WHERE TO START (already-mapped anchors, do not re-derive): the SHIPDESSCREEN
+paint fn spans 0x4e400..0x4eb00 — the hull-grid loop 0x4e7cd..0x4e93b, the
+selected-device box leg 0x4e940..0x4ea3c (tP9-SHIPBUILD-B2, landed
+2026-12-21: fill 0x5e940 with pal 0xf2, icon 0x5caac(struct,payload,sel,80,
+0x3a), name 0x2fb38 flags 0x42 y=3), drydock viewport 0x4ea3f onward. The
+top-left box is the leg the B2 sweep did NOT open: find it by walking the
+paint fn BACKWARD from 0x4e7cd and forward from 0x4ea3f for fill calls to
+0x5e940 (the fill helper's 2nd arg is the palette index — a black box is a
+palette index, NOT rgb 0, so name the index from game.pal before painting)
+and for a shape blit whose lib is a RACE lib (smshipNN/race art), keyed the
+way the orbital arm keys owner (tSYS2-SHIPART: the lib array is OWNER-keyed
+from speciesRoster(), not species-id-keyed — that exact confusion caused the
+t575 repeat report). EVIDENCE-ROLE: this surface is PRESENTATION-only for both
+halves (B2 proved the selection trigger already exists port-side as
+designSelGizmo); do NOT port a state mutation without a TRIGGER->PREDICATE
+chain. Witness scratchpad/t688-shipbuilder-rewrite-vs-original.png (right half
+= original, gutter measured x≈783, NOT the naive 770 — measure the gutter
+before cropping halves).
+ORDER RATIONALE: B2 landed 2026-12-21 (selected-device box measured and
+ported, suite 1082/0, mutation-caught both ways; ledger P9-SHIPBUILD B2
+CLOSED). B3 is the same screen, the same paint fn, and the same witness, so
+its RE cost is lowest while that context is fresh; every other queue row (Q7
+save-from-title, Q8 music cycling, Q9 hover-ETA repro) is a different screen
+and would pay the context cost again. Q10/Q12 are CAPTURE-READY and stay
+parked until a live session exists.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q6 tP9-SHIPBUILD-B2/B3 (B1 CLOSED 2026-12-20 — fresh-design seed is class 0
-   "Small", creation chain 0x40de0->0x24918->0x4904c->0x49534, docs/re/
-   _wip_tP9SHIPB1.md W6, ported): B2 selected device not shown in the
-   middle-top box (vendor law unread — measure the vendor band first);
-   B3 black backgrounds + race art top-left box (witness
-   scratchpad/t688-shipbuilder-rewrite-vs-original.png).
 Q7 tP9-SAVETITLE: save-from-title plumbing (campaign ALIVE in RAM across
    eject — main.cpp:~818 already hands camp.get() to runTitleScreen; title.
    cpp:1500 refuses only because the save path isn't wired); + SAVECHROME
@@ -391,6 +398,77 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-SHIPBUILD-B2 2026-12-21 (THE DESIGN SCREEN'S MIDDLE-TOP BOX SHOWS
+THE SELECTED DEVICE — ART AND NAME. THE LEG WAS NEVER PORTED; THE TRIGGER
+ALREADY WAS.)
+- WHAT RAN: static RE of the SHIPDESSCREEN paint leg 0x4e940..0x4ea3c + pixel
+  witness on the banked original screenshot + port + mutation pins.
+  docs/re/_wip_tP9SHIPB2.md W1-W8. No live capture needed.
+- THE LEG (PRESENTATION-only, so D46 needs no new TRIGGER): sits BETWEEN the
+  hull-grid loop (ends 0x4e93b) and the drydock viewport (0x4ea3f), bracketed
+  by clip-set 0x55208 / clip-restore 0x55240. PREDICATE 0x4e94b
+  `cmp BYTE [win+0xbb],-1 / je`. TRIGGER reused from tSHIPYARD-3 F8/F9 (not
+  re-derived): SELECT-CHANGE msg 0x1c01 -> handler 0x4ddaf writes
+  byte[win+0xbb] = gizlist[idx].byte 0xcb. The port ALREADY had this edge
+  (designSelGizmo, ui.cpp:290, written by the ported 0x4e5e4 auto-select-
+  first-row law and by the rail row click ui.cpp:1948) — B2 was a missing
+  DRAW, not a missing input edge, which is why no affordance audit moved.
+- THREE EFFECTS, all measured: (1) FILL rect {315,7}-{476,105} with palette
+  index 0xf2 (0x4e983 push 0xf2 -> 0x5e940); game.pal[0xf2] raw (3,8,12) ->
+  (12,32,48), and the witness box fill measures EXACTLY (12,32,48).
+  (2) ICON blit 0x5caac(struct, gizmos payload, [win+0xbb], 80, 0x3a) ->
+  composed origin (x0+80+bbox.left, y0+58+bbox.top) per the 5caac.c anchor+
+  signed-bbox law. (3) NAME text 0x2fb38 flags 0x42 y-param 3 = horizontally
+  CENTRED in the rect at y0+3 (flag census of 0x2fb38: 0x80/0x10/0x1/0x4/0x8/
+  2/0x20 — bit 0x40 is tested NOWHERE in the function, so the placement legs
+  this call exercises are the same ones the already-calibrated tSTYLEBLOCK
+  readout call exercises at flags 0x2; the placement law BORROWS that
+  calibration rather than deriving 0x40 — NAMED, NOT CLOSED).
+- WITNESS, measured not eyeballed (scratchpad/t688-shipbuilder-rewrite-vs-
+  original.png, 1540x583, gutter x≈783 — NOT the naive 770 half-split; right
+  half = the original). Icon ink bbox maps to guest x 358.5..427.1
+  y 34.5..83.1 against the composed origin 362/32 for gizmo 28 (bbox L-33
+  T-33 R34 B15). HONEST LIMIT, pinned in the test: gizmo 28's bbox is
+  near-symmetric, so the vendor anchor (x0+80,y0+58)+bbox and a naive "centre
+  the sprite in the box" COINCIDE on this witness — the static immediates 80 /
+  0x3a are the primary evidence and only a gizmo asymmetric in y would
+  discriminate. Do not cite this witness as proof of the anchor form.
+- CLIP: 0x55208 is a VALIDATED clip setter (loads [eax+0x3006]/[eax+0x300a],
+  calls 0x5b732, asserts via 0x2a428 file 0x4ab line 0x2cf0 on an EMPTY
+  intersection) — which rect it installs is NOT derived (caller arg registers
+  at 0x4e940 untraced). The port clips icon+name to the BOX: a conservative
+  reading, observationally identical for all 76 gizmos.shp records (max bbox
+  70x52 at record 20, L=-34 T=-36, lands 361..430 x 29..80 inside). NAMED,
+  NOT CLOSED.
+- COORDINATE-SPACE FACT worth keeping: the box rect's y 7..105 lies ABOVE the
+  SHIPDESSCREEN windows.txt rect (7,114..476,472) yet the witness shows it
+  drawn — so this paint's coordinates are SCREEN-absolute and the window's
+  windows.txt Y0 is NOT the paint clip. The category buttons (y 7..76) and the
+  GIZLIST (y 86..471) are in the same space; every SHIPDESSCREEN child sits
+  above the parent's stated Y0. Saves the next session on this screen from
+  rejecting a correct rect.
+- PORT: shipdesign.h gains kSelDeviceBox/kSelDeviceIconDx 80/kSelDeviceIconDy
+  0x3a/selDeviceNameX/kSelDeviceNameY/kSelDeviceFillPal 0xf2; ui.cpp paints
+  the leg between the grid loop and the drydock leg IN THE VENDOR'S ORDER,
+  gated on designSelGizmo >= 0, clipped to the box. Suite 1082/0; pins
+  tests/test_seldevice_tp9shipb2.cpp x2 (law + source-anchor wiring);
+  MUTATION-CAUGHT both ways (kSelDeviceIconDy 0x3a->0x50 -> 4 failures;
+  disabling the whole leg -> the wiring pin fails; both restored 1082/0).
+- TWO SELF-CORRECTIONS worth keeping, both caught before landing: (a) I first
+  wrote a pin claiming the witness DISCRIMINATED the anchor law from naive
+  centring — the arithmetic says the two COINCIDE; the pin now states the
+  coincidence. (b) I first wrote selDeviceNameX with an invented `-2` padding
+  term read off 0x2fc42; the shipped tSTYLEBLOCK-calibrated centring is the
+  one that matches, so the invented term was dropped. Lesson: a flag bit the
+  function never tests cannot license new arithmetic.
+- LEDGER: P9-SHIPBUILD B2 CLOSED AT MEASUREMENT + PORTED; B3 is the only
+  remaining sub-row of the shipbuilder trio and is the next NEXT ACTION.
 
 LANDED tP9-SHIPBUILD-B1 2026-12-20 (THE VENDOR'S FRESH SHIP DESIGN IS SEEDED
 CLASS 0 "SMALL" — THE CREATION CHAIN MEASURED END-TO-END, PORTED; THE OLD
@@ -787,44 +865,3 @@ WITNESS NEEDS A SHIP-RESEARCHED STATE. OQ-SHIPLISTALIGN STAYS OPEN.)
   + notify is the only safe launch; item-name table order confirmed from
   planitem.txt (22 Shipyard, 23 Ship, 24 Orbital Docks, 25 Orbital Cloaker).
 - NEXT: tSHIPLIST-CAP3 (research-poke route to item 23 — see NEXT ACTION).
-
-LANDED tSHIPLIST-CAP1 2026-12-19 (THE BUILD-LIST ART GEOMETRY'S LAST RUNTIME
-UNKNOWN IS MEASURED LIVE: geo.L = -34 FOR THE WITNESSED ROWS, READ AT LIVE
-ADDRESSES; THE LOADED SHAPE LIB IS HEAP, WHICH EXPLAINS WHY EVERY SAVE-SIDE
-READ RETURNED 0. ROW PITCH 75 WITNESSED IN THE LIVE ROW RECTS. OQ-SHIPLISTALIGN
-STAYS OPEN — THE USER-DEFECT ITEM-23 (SHIP) ROW WAS NOT ON THE WITNESSED
-PLANET'S LIST, AND THE RUN'S SCREEN GRABS WERE BLANK).
-  EVIDENCE work/r1/dbg-tSHIPLISTCAP1a1-20261219-212419 (reads.json, session
-  log), harness scripts/tSHIPLISTCAP1_session.py, findings docs/re/
-  _wip_t631SHIPLISTCAP1.md C1..C9. One debugger session, two legs
-  (install 0x3b743, paint blit 0x3a9b8), scratch copy + own ring, armed ONLY
-  after campaign entry + ring-base census B=0x1bf4d8.
-  MEASURED (W3): install leg fired 1 s after the PLBUILD click on widget
-  0xfe6814 (magic 0x12345678, name "PLANLIST"); live painter edx 0x1f9d4c =
-  P0+0x3a8fc — F10's relocation inference CONFIRMED AT RUNTIME; +0x8c9 = 75.
-  MEASURED (W2): the two live row rects tile at 196-121 = 75 EXACTLY, rect.x0
-  = 121 live — the pitch FIELD is 75, witnessed in the rects themselves.
-  MEASURED (W1): paint leg fired twice with the full arg block: arg2 lib
-  0x48a998 (HEAP — magic "1.10", count 40, slot table self-rel 328), arg3
-  shape index 0/1 == item byte (the 0x3c84c law live), arg4 xoff 40, arg5
-  yoff 22/25, arg6 surface 0x28ac44 (the GIF87a surface; F15 re-confirmed
-  live). geo = lib + *(lib+8+8*idx) live-confirmed: row0 geo 0x48aae0 L=-34
-  T=-4 R=33 B=33; row1 geo 0x48b0d0 L=-34 T=-1 R=33 B=33. The lib being HEAP
-  is WHY the loaded-lib pointer table read 0 in all 786 banked saves
-  (tSYSVIEWBANK-1 / F19) — the named negative gets its mechanism.
-  NAMED NEGATIVES (why the row stays open): (1) the witnessed rows are
-  Factory/Agriplot — the USER DEFECT is the item-23 Ship row whose art comes
-  from the swapped lib/rec (0x3c88e..0x3c8a6), never fired this session; its
-  geo.L and the label-call (0x3a9fb / 0x2fb38 alignment leg) args are
-  UNMEASURED. (2) every screen grab of the open build list this run is BLANK
-  (guest rect 86% pure black; a first pixel "corroboration" of dest_x=127 was
-  published mid-session and RETRACTED same-session, C8 — the grab path works
-  at the title, not on this in-game surface). dest_x = 121+40-34 = 127 abs =
-  7.0 panel-rel stands on banked memory ONLY.
-  HARNESS LAWS LEARNED (both in the script): (a) a BREAK issued while the
-  TITLE screen is up killed the MCP channel outright (attempt a1
-  20261219-210305) — arm only after campaign entry; (b) the base
-  Sess.poll_stop consumes stops with a register-only bank — the instance-level
-  s.poll_stop = custom override is what banks the arg block (the base class is
-  shared, do not patch it).
-  NEXT: tSHIPLIST-CAP2 (item-23 row + label args + one non-blank frame).

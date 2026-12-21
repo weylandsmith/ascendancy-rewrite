@@ -5720,8 +5720,49 @@ list t631-RSHOVER closed). Repro first, then assign.
 P9-SHIPBUILD (shipbuilder: B1 defaults Enormous pre-research; B2 selected
 device not shown in middle-top box; B3 black backgrounds + missing race art
 top-left) — B1 CLOSED AT MEASUREMENT + PORTED tP9-SHIPBUILD-B1 2026-12-20;
-B2/B3 OPEN sub-rows of OQ-SHIPBUILD2. B1 THE MEASURED LAW (docs/re/
-_wip_tP9SHIPB1.md W1-W6): a fresh ship record is seeded class 0 "Small" —
+B2 CLOSED AT MEASUREMENT + PORTED tP9-SHIPBUILD-B2 2026-12-21 (docs/re/
+_wip_tP9SHIPB2.md W1-W8); B3 OPEN sub-row of OQ-SHIPBUILD2. B2 THE MEASURED
+LAW, PRESENTATION-ONLY (no state mutation, so D46 needs no TRIGGER beyond the
+already-ported selection): the paint block is 0x4e940..0x4ea3c of the
+SHIPDESSCREEN paint fn, sitting between the hull-grid loop (ends 0x4e93b) and
+the drydock viewport (0x4ea3f), bracketed by clip set 0x55208 / clip restore
+0x55240. PREDICATE 0x4e94b `cmp BYTE [win+0xbb],-1 / je` — the selected-device
+byte; TRIGGER (reused from tSHIPYARD-3 F8/F9, not re-derived) SELECT-CHANGE msg
+0x1c01 -> handler 0x4ddaf writes byte[win+0xbb] = gizlist[idx].byte 0xcb.
+EFFECTS: fill rect {315,7}-{476,105} with palette 0xf2 (0x4e983 push 0xf2 ->
+0x5e940); icon blit 0x5caac(struct, gizmos payload, [win+0xbb], 80, 0x3a) so
+the composed origin is (x0+80+bbox.left, y0+58+bbox.top); name text 0x2fb38
+with flags 0x42 and y-param 3 = horizontal-centred in the rect at y0+3.
+WITNESS (scratchpad/t688-shipbuilder-rewrite-vs-original.png, right half =
+original, gutter measured x≈783 not 770): box fill measures (12,32,48) == game
+.pal[0xf2] raw (3,8,12) scaled; icon ink bbox maps to guest x 358.5..427.1
+y 34.5..83.1 against the composed origin 362/32 for gizmo 28 (bbox L-33 T-33
+R34 B15). HONEST LIMIT, stated in the pin: gizmo 28's bbox is near-symmetric,
+so the vendor anchor (x0+80,y0+58)+bbox and a naive "centre the sprite in the
+box" COINCIDE on this witness — the static immediates 80/0x3a are the primary
+evidence, and any gizmo asymmetric in y would discriminate. PORT:
+shipdesign.h kSelDeviceBox/kSelDeviceIconDx 80/kSelDeviceIconDy 0x3a/
+selDeviceNameX/kSelDeviceNameY + kSelDeviceFillPal 0xf2; ui.cpp paints the leg
+between the grid loop and the drydock leg in the vendor's own order, gated on
+designSelGizmo >= 0, clipped to the box. Port trigger already existed
+(designAutoSelect = the ported 0x4e5e4 auto-select-first-row law, plus the rail
+row click ui.cpp:1948), so B2 needed no new input edge. Pins
+tests/test_seldevice_tp9shipb2.cpp x2 (law + source-anchor wiring), suite
+1082/0, MUTATION-CAUGHT both ways (kSelDeviceIconDy 0x3a->0x50 -> 4 failures;
+disabling the leg -> the wiring pin fails). NAMED RESIDUES, NOT CLOSED: the
+0x2fb38 flag bit 0x40 is never tested anywhere in the function (census
+0x80/0x10/0x1/0x4/0x8/2/0x20) so the placement law borrows the tSTYLEBLOCK
+calibration of the same legs at flags 0x2; and the CLIP — the leg is bracketed
+by 0x55208 (set) / 0x55240 (restore), where 0x55208 loads two words [eax+0x3006]
+/[eax+0x300a] and calls 0x5b732, asserting via 0x2a428 (file 0x4ab line 0x2cf0)
+if the intersection is empty, but WHICH rect it installs is not derived (the
+caller's arg registers at 0x4e940 are untraced) — so the port clipping the icon
+and name to the BOX is a conservative reading, not a measured law; it is
+observationally identical for all 76 gizmos.shp records (max bbox 70x52 at
+record 20, L=-34 T=-36, lands 361..430 x 29..80 inside the box). B3 site
+ui/shipdesign.cpp, vendor law unread; witness
+scratchpad/t688-shipbuilder-rewrite-vs-original.png.
+B1 THE MEASURED LAW (docs/re/_wip_tP9SHIPB1.md W1-W6): a fresh ship record is seeded class 0 "Small" —
 TRIGGER the design-window open msg 0x34 0x3b8c8/0x3b80d (predicate
 [ebp-0x1c]==0 no bound record) or the order path 0x3f84b -> PREDICATE the
 allocator 0x24918 free-slot scan (zeroes edx at 0x24965/0x24985) -> RESOLVER
@@ -5742,7 +5783,7 @@ MODE was never the seed); the design screen/grid/name follow the field
 test_pendinghull_t631shipinprog P1/re-order + test_projbox_tprojeta rec==0
 updated, buildpaint truncation pin re-targeted to class 1 (70|70 made every
 quotient exact); MUTATION-CAUGHT (seed back to 3 -> 3 tests fail, restored
-1080/0). B2/B3 sites in ui/shipdesign.cpp, vendor law unread; witness
+1080/0). B3 site ui/shipdesign.cpp, vendor law unread; witness
 scratchpad/t688-shipbuilder-rewrite-vs-original.png.
 
 P9-SAVETITLE (save from title screen must work when a game is in progress) —

@@ -27,6 +27,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -240,6 +241,48 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSHIPLIST-CAP1 2026-12-19 (THE BUILD-LIST ART GEOMETRY'S LAST RUNTIME
+UNKNOWN IS MEASURED LIVE: geo.L = -34 FOR THE WITNESSED ROWS, READ AT LIVE
+ADDRESSES; THE LOADED SHAPE LIB IS HEAP, WHICH EXPLAINS WHY EVERY SAVE-SIDE
+READ RETURNED 0. ROW PITCH 75 WITNESSED IN THE LIVE ROW RECTS. OQ-SHIPLISTALIGN
+STAYS OPEN — THE USER-DEFECT ITEM-23 (SHIP) ROW WAS NOT ON THE WITNESSED
+PLANET'S LIST, AND THE RUN'S SCREEN GRABS WERE BLANK).
+  EVIDENCE work/r1/dbg-tSHIPLISTCAP1a1-20261219-212419 (reads.json, session
+  log), harness scripts/tSHIPLISTCAP1_session.py, findings docs/re/
+  _wip_t631SHIPLISTCAP1.md C1..C9. One debugger session, two legs
+  (install 0x3b743, paint blit 0x3a9b8), scratch copy + own ring, armed ONLY
+  after campaign entry + ring-base census B=0x1bf4d8.
+  MEASURED (W3): install leg fired 1 s after the PLBUILD click on widget
+  0xfe6814 (magic 0x12345678, name "PLANLIST"); live painter edx 0x1f9d4c =
+  P0+0x3a8fc — F10's relocation inference CONFIRMED AT RUNTIME; +0x8c9 = 75.
+  MEASURED (W2): the two live row rects tile at 196-121 = 75 EXACTLY, rect.x0
+  = 121 live — the pitch FIELD is 75, witnessed in the rects themselves.
+  MEASURED (W1): paint leg fired twice with the full arg block: arg2 lib
+  0x48a998 (HEAP — magic "1.10", count 40, slot table self-rel 328), arg3
+  shape index 0/1 == item byte (the 0x3c84c law live), arg4 xoff 40, arg5
+  yoff 22/25, arg6 surface 0x28ac44 (the GIF87a surface; F15 re-confirmed
+  live). geo = lib + *(lib+8+8*idx) live-confirmed: row0 geo 0x48aae0 L=-34
+  T=-4 R=33 B=33; row1 geo 0x48b0d0 L=-34 T=-1 R=33 B=33. The lib being HEAP
+  is WHY the loaded-lib pointer table read 0 in all 786 banked saves
+  (tSYSVIEWBANK-1 / F19) — the named negative gets its mechanism.
+  NAMED NEGATIVES (why the row stays open): (1) the witnessed rows are
+  Factory/Agriplot — the USER DEFECT is the item-23 Ship row whose art comes
+  from the swapped lib/rec (0x3c88e..0x3c8a6), never fired this session; its
+  geo.L and the label-call (0x3a9fb / 0x2fb38 alignment leg) args are
+  UNMEASURED. (2) every screen grab of the open build list this run is BLANK
+  (guest rect 86% pure black; a first pixel "corroboration" of dest_x=127 was
+  published mid-session and RETRACTED same-session, C8 — the grab path works
+  at the title, not on this in-game surface). dest_x = 121+40-34 = 127 abs =
+  7.0 panel-rel stands on banked memory ONLY.
+  HARNESS LAWS LEARNED (both in the script): (a) a BREAK issued while the
+  TITLE screen is up killed the MCP channel outright (attempt a1
+  20261219-210305) — arm only after campaign entry; (b) the base
+  Sess.poll_stop consumes stops with a register-only bank — the instance-level
+  s.poll_stop = custom override is what banks the arg block (the base class is
+  shared, do not patch it).
+  NEXT: tSHIPLIST-CAP2 (item-23 row + label args + one non-blank frame).
 
 LANDED tRIGREVIVE-2 2026-12-19 (THE PRODUCTION CAPTURE RIG IS BACK UP UNDER
 THE STANDING D42 ORDER, AND THE WATCHER'S FULL-TIMELINE STARTUP SCAN — A SILENT
