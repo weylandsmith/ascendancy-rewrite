@@ -441,7 +441,7 @@ output=x11
 fullscreen=false
 autolock=false
 [mixer]
-nosound=true
+nosound={getattr(self, 'nosound_line', 'true')}
 [autoexec]
 MOUNT C {R293.SCRATCH}
 C:

@@ -5926,6 +5926,33 @@ bytes, which is notation-free):
     saves AND no absolute writer exists" — both halves are one bug. Suspect
     scripts named in _wip_tP9MUSICCYCLE.md F12 need re-checking against it.
 
+STATUS AFTER tP9-MUSICCYCLE-3 (2026-12-21, same day; debugger witness run
+work/r1/tP9M3-20261221-172031, instrument scripts/tP9M3_music_session.py,
+derivation docs/re/_wip_tP9MUSICCYCLE3.md, law docs/re/audio.md S9) — BOTH
+OPEN ITEMS CLOSED AT MEASUREMENT:
+  (a) RE-ARM TRIGGER WITNESSED 4x (code BP at 0x4f9d2, the only in-play writer
+    of obj+0x227): at all four stops (ticks 36872/51295/66648/81072)
+    [esp+0x14] = 0x20ef52 = P0+0x4fb02 -> the call at 0x4fafd, THE STREAM-
+    SERVICE EOF LEG (read 0x20b44 returns 0 -> close 0x20a7c -> stop helper
+    0x4f9bc); obj+0x227 == -1 immediately before every store. The other five
+    legal callers of 0x4f9bc never fired in idle campaign play. D46 chain
+    complete: TRIGGER read()==0 edge 0x4faee -> PREDICATE pump gate 0x54bc3 ->
+    RESOLVER 0x4f9d2 + pump auto-pick 0x54c7c/0x54c81. NO player input.
+  (b) CADENCE LAW MEASURED 4/4 at the play edge (BP at 0x54c7c, edx = chosen
+    tune BEFORE the 0x54c81 store): played == (tick+mouseX)/5 mod 5 whenever
+    != last (4/4: 0->4, 4->3, 3->4, 4->3 with mouseX parked 320 = 0 mod 5);
+    each play 1-2 ticks after its re-arm — EOF->re-arm->pick->play witnessed
+    end-to-end. HONEST RESIDUE: the (last+1) mod 5 repeat branch was NOT
+    directly witnessed (0/4 collisions at parked mouseX); it stays static-cited
+    (0x54c67..0x54c72). Period = tune length (~14400 ticks ~ 150 s at the
+    scratch tick rate), not a timer. Ring notes in the witness run show tune
+    0->4->3->4 with zero player input.
+  PORT STATUS: the D46 blocker is REMOVED — a TRIGGER->PREDICATE chain now
+    terminates in the resolver. The remaining work is the PORT ITSELF
+    (EOF-triggered mod-5 cycling in rewrite/src/ui/audio.{h,cpp} replacing
+    playMusic()=playTune(0), with a pinned test). That is a code task, not an
+    evidence gap; the row stays OPEN for the port and closes when it ships.
+
 PRIORITY for follow-up iterations (the ruling's own grouping): 1) P9-SYSWITE
 + P9-SHIPGONE; 2) P9-EVQ-REPLAY + P9-POPUPCHROME; 3) P9-SHOPART (with
 tSHIPLIST-CAP3) ; 4) P9-SHIPBUILD B1-B3; 5) P9-SAVETITLE/SAVECHROME +

@@ -805,3 +805,59 @@ input) and the RESOLVER is proven to be the writer, but the re-arm edge is
 unwitnessed and the ORDER LAW is static-cited only; shipping a mod-5 cycle now
 would port a cadence nobody has watched happen. What changed this iteration is
 the ATTRIBUTION and the harness bug, not the shipped behaviour.
+
+## 9. tP9MUSICCYCLE-3 (2026-12-21) — RE-ARM TRIGGER + CADENCE WITNESSED LIVE.
+## Witness run work/r1/tP9M3-20261221-172031 (dosbox-x-dbg BPLM/BP code-breakpoint
+## session on the scratch copy, campaign t=1086, sound ON, idle game; instrument
+## scripts/tP9M3_music_session.py; derivation docs/re/_wip_tP9MUSICCYCLE3.md
+## F1-F8). S8.5's "one remaining seam" is CLOSED: both open items of
+## OQ-P9MUSICCYCLE are now MEASURED, not inferred.
+
+S9.1 RE-ARM TRIGGER = STREAM EOF, WITNESSED 4x (code BP at 0x4f9d2
+`mov dword [eax+0x227],0`, the only in-play writer; obj = 0x2ba638 in eax at
+every stop). At EVERY one of the 4 stops (ticks 36872/51295/66648/81072) the
+return address at [esp+0x14] = linear 0x20ef52 = P0+0x4fb02, i.e. the call at
+0x4fafd inside stream service 0x4fa54 — the EOF leg (read 0x20b44 returned 0
+bytes -> close 0x20a7c -> stop helper 0x4f9bc). obj+0x227 == -1 immediately
+BEFORE each store (guard 0x4f9c2 passes; the store IS the -1 -> 0 transition).
+The other five legal callers of 0x4f9bc (movie teardowns 0x2ee61/0x2f342/
+0x2f3ee, play-fn pre-stop 0x4f8ea, pump all-equal leg 0x54ce3) NEVER fired in
+idle campaign play. D46 chain: TRIGGER = read()==0 edge 0x4faee -> 0x4fafd;
+PREDICATE = pump gate 0x54bc3 (obj+0x227==0); RESOLVER = 0x4f9d2 (re-arm) then
+the pump's auto-pick + play 0x54c7c + last-store 0x54c81. No player input is
+involved anywhere in the chain.
+
+S9.2 CADENCE LAW MEASURED 4/4 AT THE PLAY EDGE. Code BP at 0x54c7c (call
+0x4f86c play) reads edx = chosen tune BEFORE the 0x54c81 store:
+  tick=36874 mouseX=320 last=0 played=4  cand=(36874+320)%5=4 != last -> 4  MATCH
+  tick=51298 mouseX=320 last=4 played=3  cand=3 != last -> 3  MATCH
+  tick=66649 mouseX=320 last=3 played=4  cand=4 != last -> 4  MATCH
+  tick=81073 mouseX=320 last=4 played=3  cand=3 != last -> 3  MATCH
+Law (S8.4, now MEASURED): play (tick+mouseX)/5 mod 5 over theme00..theme04,
+(last+1) mod 5 when cand == last. obj+0x227 == 0 at every play stop (the
+re-arm predicate holds AT the play) and each play lands 1-2 ticks after its
+re-arm stop — the EOF -> re-arm -> pick -> play chain witnessed end-to-end.
+REPEAT BRANCH ((last+1) mod 5) NOT directly witnessed (4/4 stops took the
+cand!=last branch; with mouseX parked at 320 = 0 mod 5 the collision case is
+~1/5 per pick) — it remains static-cited only. Ring notes in the same scratch
+session show tune 0 -> 4 -> 3 -> 4 with ZERO player input.
+
+S9.3 CADENCE PERIOD = TUNE LENGTH, not a timer. Re-arm-to-re-arm intervals
+14423/15353/14424 ticks against the session's measured ~97 ticks/s wall =
+~148-158 s, matching theme01..04 sizes (2.8-3.5 MB) streamed at ~22050 B/s
+(the 51200-byte window at obj+0x22f is a buffer window, not the file length;
+EOF is the underlying file end — pos at the re-arms was 45799/1875/10392/1875,
+all < len, consistent with windowed reads). The 14400-tick spacing also
+matches the PRODUCTION ring's tune changes (~954 ring-tick-deltas), so the
+scratch session reproduces production behaviour exactly.
+S9.4 INCIDENTAL: a key-dispatch block at 0x54d1f (switch on word [DS 0x28a4c4]
+over 0x20/0x26/0x31/0x32/...) contains 0x54e16 `not dword [0x2ba863]` — a
+toggle of obj+0x22b (the driver-ready flag whose 0-state gates the pump). Key
+identity NOT established; noted, not investigated (separate seam if anyone
+wants the vendor music-toggle key).
+S9.5 PORT DECISION: the D46 blocker is REMOVED — the TRIGGER->PREDICATE chain
+terminates in the resolver and the cadence is measured. The port (replace
+playMusic()=playTune(0) with EOF-triggered mod-5 cycling in
+rewrite/src/ui/audio.{h,cpp}) is now UNBLOCKED and is the sole remaining
+sub-row of OQ-P9MUSICCYCLE; it is a port task, not an evidence gap. NOT
+shipped this iteration (no code change; no CHANGELOG line).

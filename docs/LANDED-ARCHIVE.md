@@ -33,6 +33,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -252,6 +253,45 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-SHOPART 2026-12-20 (THE PROJECT BOX'S SHIP ROW SWAP IS PORTED:
+THE BOX PAINTS THE OWNER'S HULL LIB AT 0.5, NOT PLANITEM RECORD 23; PINS +
+MUTATION-VERIFIED; LEDGER P9-SHOPART CLOSED.)
+- WHAT RAN: static read of the project-box body 0x3cbb1..0x3d120
+  (work/ascend_restored.bin, capstone) + port + pins. Findings
+  docs/re/_wip_t631SHIPLISTCAP3.md C10; law docs/re/projbox.h header block.
+- THE LAW (all cited this iteration): [esp+0x68]=item stored 0x3cfcb (or the
+  ARMED item 0x3cf73); bx=WORD[PL+0x52] 0x3d041 (item 35 skips the load
+  0x3d03b; the ARMED arm leaves bx=0xffff from 0x3cf51 — the armed arm is
+  FULLY DERIVED, it dispatches the item helper); 0x3d055 dispatch: cell
+  0xffff -> helper 0x3c84c (item branch: lib := WORD[ds:0x6fd60+2*[PL+0x57]],
+  rec FORCED 0 at 0x3c8a6), else helper 0x3c8b0 (cell branch: cell byte1 ==
+  0x17 -> 0x396cc resolves the kind-1 record, lib WORD[[ship+0x54]>>16 *2 +
+  0x6fd60], rec = BYTE[ship+0xaa] hull class, assert <4 0x3c94e); scale pair
+  0x3d087 mov edi,0x10000 / 0x3d08c cmp bl,0x17 / 0x3d091 mov edi,0x8000
+  pushed TWICE at 0x3d0e7/0x3d0e8 as the 0x5d5a1 SX/SY words (shp.md S29).
+  The CAP3 live witness (scr15#0: swapped lib magic "1.10" count 4, rec 0,
+  scale word 0x8000, anchor dest 147.5/228.5 vs ink 147..177/228..241)
+  covers the swap+scale+anchor law end-to-end at the row site.
+- PORT: new pure law fn projectBoxArt(camp, star, armedItem) in ui/projbox.{h,
+  cpp}; ui.cpp box paint site blits smshipLibs[owner] rec at 0.5 via
+  blitShapeScaleF for item 23 (rec = pendingHullClassFor when ordered with a
+  cell, 0 when cell-less/armed), planitem record item otherwise, NOTHING
+  idle. EVIDENCE-ROLE: PRESENTATION only (box paint pass), no state mutation.
+  NAMED RESIDUAL: the box blit's own x/y push words (0x3d0fc/0x3d107) are
+  NOT statically resolved — the centred placement stays a labelled port
+  choice; only swap/rec/scale are claimed.
+- PINS: projbox_ship_art_swaps_hull_lib_tshopart (idle no-art, non-ship
+  default rec=item, ordered Ship rec=hull class incl. HULL-button restamp
+  flow-through, armed Ship rec 0, armed non-ship default) +
+  projbox_ship_art_wiring_tshopart (statement anchors). Mutation-verified:
+  a.hull=true -> false kills 4 checks; rec-law -> const 0 kills 3. Suite
+  1073 tests 0 failed. CHANGELOG line added (player terms).
+- LEDGER: OQ-P9RULING row P9-SHOPART CLOSED (the row's own bar was "read the
+  item-23 branch out of draw1 0x3cbb1..0x3d120" — met with cited disasm +
+  the CAP3 live witness). OQ-SHIPLISTALIGN untouched (its label-column half
+  stays open; the box's own x/y anchors are named as this port's residual).
 
 LANDED tSHIPLIST-CAP3 2026-12-20 (THE BUILD LIST'S SHIP ROW PAINTS LIVE: THE
 SWAPPED HULL LIB + HALF-SCALE LAW WITNESSED END TO END; OQ-SHIPLISTALIGN'S

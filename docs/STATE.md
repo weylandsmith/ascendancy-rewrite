@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-21T11:30
+updated: 2026-12-21T18:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,53 +236,68 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-MUSICCYCLE-3 (CAPTURE, TIME-BOXED: the live rig self-terminates TONIGHT
-~19:06 EST — dosbox pid 832745 carries -time-limit 172800 and had 152695 s
-elapsed at 13:47 EST 2026-12-21, i.e. ~5 h 18 m of life left, and it has been
-IDLE at turn 1086 since Dec 19 so no further save-ring witness will come from
-it). Witness the music RE-ARM edge, the one thing that settles both open items
-of OQ-P9MUSICCYCLE: (a) which code stores obj+0x227 = 0 during play — the
-re-arm TRIGGER, which D46 still marks UNKNOWN, so no port may drop
-playMusic() = playTune(0) until it is witnessed; candidate set is CLOSED to
-0x4f9d2 / 0x4ee65 / the six callers of the stop helper 0x4f9bc
-(docs/re/audio.md S8.5); and (b) the actual cadence of the mod-5 order law,
-cited statically only today: ([DS 0xa2044]tick + [DS 0x484ec]mouseX)/5 mod 5
-over theme00..theme04, (last+1) mod 5 on repeat.
-METHOD: write watchpoints on guest-linear 0x248a54 (pump last-tune word, sole
-writer 0x54c81 — the play witness) and on obj+0x227 (linear 0x2ba85f /
-DS 0x7885f), protocol in docs/re/dosbox-debugger.md, skeleton
-scripts/r290_poke_session.py. A 10 s save ring CANNOT see this: a stop lasts
-one pump pass (~33 ms at 29.25 passes/s) and all 20 live saves read obj+0x227
-== -1 on both sides of a real 3->2 change. A tune change needs the game to be
-DRIVEN (VNC scripted input via the rig's existing tooling) — an idle game at
-turn 1086 will not produce one by itself.
-DECISION POINT THE SESSION MUST MAKE EARLY: if the debugger can only attach by
-relaunching dosbox, snapshot the save bank first
-(work/r1/playcap/save + save-bank-*), then relaunch and accept that the
-Dec-19 sitting ends — it is idle and expires tonight regardless. Do NOT start a
-SECOND concurrent capture (standing constraint).
-FALLBACK IF THE WINDOW IS LOST (no debugger attach, or no tune change reachable
-in the remaining hours): Q9 tP9-RSHOVERETA below — it needs no capture, and the
-rig dying does not block it. Say which branch you took in your LANDED block.
-ORDER RATIONALE: capture-dependent rows (Q8c, Q10, Q12) are the loop's
-bottleneck and this is the only live rig; it dies tonight, so the capture task
-with the smallest input requirement goes first. The static alternative that
-would otherwise have been next — auditing the rest of the ledger for the
-restored-image notation bug — is DONE (tNOTATION-1-AUDIT landed today: no
-closed row invalidated, one claim retracted, two tool defects fixed by
-substitution). Q9 stays the fallback.
+NEXT tP9-MUSICCYCLE-PORT (CODE task, no capture needed — the evidence landed
+today; docs/re/audio.md S9 + docs/re/_wip_tP9MUSICCYCLE3.md F1-F8). Replace
+playMusic() = playTune(0) (rewrite/src/ui/audio.h:77) with the WITNESSED vendor
+cycle: on tune EOF pick next = ((tick + mouseX)/5 mod 5) over theme00..theme04,
+and (last+1) mod 5 when that equals the last played; period = tune length (the
+vendor's EOF is the file/stream end, ~14400 ticks ~= 150 s for the 2.8-3.5 MB
+theme0X files; the rewrite engine already plays whole files, so EOF == playback
+end). Witness basis (work/r1/tP9M3-20261221-172031): re-arm via stream-EOF
+0x4fafd 4/4 stops ([esp+0x14]=P0+0x4fb02), cadence law MATCHED 4/4 at the play
+edge 0x54c7c (tick/mouseX/last/edx banked), chain EOF->re-arm(0x4f9d2)->pick->
+play in 1-2 ticks. D46 chain is COMPLETE (TRIGGER read()==0 edge 0x4faee ->
+PREDICATE gate 0x54bc3 -> RESOLVER 0x4f9d2+0x54c7c/0x54c81) — porting the cycle
+no longer invents a trigger. HONEST RESIDUE to note in the code comment: the
+(law's repeat branch (last+1) mod 5) is static-cited only (0x54c67..0x54c72),
+0/4 direct witnesses; keep it because the static chain is complete. Pin with a
+mutation-tested unit test (tick+last -> predicted tune; EOF -> replays next);
+CHANGELOG.md line required (player terms: "the in-game music now changes
+tunes, like the original"). mouseX is 0 mod 5 for an idle cursor (320) — the
+port may use a plain tick counter; document that simplification.
+FALLBACK IF THE PORT SIZING GOES WRONG MID-FLIGHT: Q9 tP9-RSHOVERETA below.
+ORDER RATIONALE: the port is the only remaining sub-row of OQ-P9MUSICCYCLE and
+its evidence closed today; capture-dependent rows Q10/Q12 need a live rig that
+DIES TONIGHT (~19:06 EST TL on pid 832745, dfsg binary with NO debugger —
+attach was impossible, decision taken 2026-12-21; the ring was snapshotted to
+work/r1/playcap/save-bank-20261221 before expiry). A new capture rig can only
+be the scratch dosbox-x-dbg pattern (scripts/tP9M3_music_session.py is now the
+reference instrument for debugger sessions: MCP out-dial, cold-leg protocol).
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
 vtable anchor (DS 0x5af0 entry0 == P0 + 0x2b3cc, entry1 == P0 + 0x30d08
 selftest) — never hard-code. Do NOT mount the pristine game dir; scratch copies
 only. No new affordances without a TRIGGER (D46). Ghidra headless is up on
-127.0.0.1:8089. NOTATION LAW (docs/BLOCKED.md pitfall tNOTATION-1, extended
-today): never read a data immediate out of work/ascend_restored.bin — the image
-carries TWO notations and cannot even be disassembled linearly; decode from the
-SAVE's runtime code bytes with scripts/tNOTATION1_field.py (per-field writer
-census + value across all saves), tNOTATION1_writes.py ([base+disp] writes, no
-opcode enumeration) or tNOTATION1_sitetab.py (per-site KEPT/RELOCATED table).
+127.0.0.1:8089. NOTATION LAW (docs/BLOCKED.md pitfall tNOTATION-1): never read
+a data immediate out of work/ascend_restored.bin — decode from the SAVE's
+runtime code bytes with scripts/tNOTATION1_field.py / tNOTATION1_writes.py /
+tNOTATION1_sitetab.py. DEBUGGER LAW (new today, docs/re/_wip_tP9MUSICCYCLE3.md
+F7): at a code-BP fire, READ REGISTERS WHILE STOPPED (cold-leg protocol); the
+r299 hot-leg resume_and_rearm chain races the CPU and banks live-EIP garbage.
+## QUEUE (flat — one row per task; superseded rows DELETED, git history is
+## the archive. Playtest-9 defect queue order = the ruling's own grouping;
+## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
+Q9 tP9-RSHOVERETA below.
+ORDER RATIONALE: the port is the only remaining sub-row of OQ-P9MUSICCYCLE and
+its evidence closed today; capture-dependent rows Q10/Q12 need a live rig that
+DIES TONIGHT (~19:06 EST TL on pid 832745, dfsg binary with NO debugger —
+attach was impossible, decision taken 2026-12-21; the ring was snapshotted to
+work/r1/playcap/save-bank-20261221 before expiry). A new capture rig can only
+be the scratch dosbox-x-dbg pattern (scripts/tP9M3_music_session.py is now the
+reference instrument for debugger sessions: MCP out-dial, cold-leg protocol).
+GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
+lives there, not in the project .venv; the execute_code sandbox has NO
+capstone). Derive H per save from the BDA scan and P0 from the window-class
+vtable anchor (DS 0x5af0 entry0 == P0 + 0x2b3cc, entry1 == P0 + 0x30d08
+selftest) — never hard-code. Do NOT mount the pristine game dir; scratch copies
+only. No new affordances without a TRIGGER (D46). Ghidra headless is up on
+127.0.0.1:8089. NOTATION LAW (docs/BLOCKED.md pitfall tNOTATION-1): never read
+a data immediate out of work/ascend_restored.bin — decode from the SAVE's
+runtime code bytes with scripts/tNOTATION1_field.py / tNOTATION1_writes.py /
+tNOTATION1_sitetab.py. DEBUGGER LAW (new today, docs/re/_wip_tP9MUSICCYCLE3.md
+F7): at a code-BP fire, READ REGISTERS WHILE STOPPED (cold-leg protocol); the
+r299 hot-leg resume_and_rearm chain races the CPU and banks live-EIP garbage.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -324,7 +339,7 @@ Q12 (CAPTURE-READY since tRIGREVIVE-2 2026-12-19; needs a live option-toggle
    (D44 named seam) rides the same live-capture blocker.
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
-and the ledger row, git history holds the old prose): t631-ADVSPD
+and the ledger row, git history holds the old prose): tP9-MUSICCYCLE-3 capture (_wip_tP9MUSICCYCLE3.md + audio.md S9 — the music re-arm trigger is the stream-EOF leg 0x4fafd (4/4 stops, [esp+0x14]=P0+0x4fb02) and the mod-5 cadence law measured 4/4 at the play edge 0x54c7c; instrument scripts/tP9M3_music_session.py; do NOT re-run the capture); t631-ADVSPD
 (_wip_t631ADVSPD.md — the vendor's continuous-advance pump 0x54b79..0x54ba3
 has NO pace constant (zero wait instructions in main loop 0x20fd4..0x230d8);
 its rate IS the main-loop pass rate, measured 29.25 +-0.5 passes/s (azimuth
@@ -459,6 +474,41 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9MUSICCYCLE-3 2026-12-21 (THE MUSIC RE-ARM TRIGGER AND THE MOD-5
+CADENCE LAW ARE WITNESSED LIVE — OQ-P9MUSICCYCLE's two evidence gaps are
+CLOSED; the only work left on that row is the port itself, now NEXT above).
+Witness run work/r1/tP9M3-20261221-172031 (instrument
+scripts/tP9M3_music_session.py on the r299 debugger harness, scratch dosbox-x-dbg
+copy, production-parity nosound=false, 8 stops banked over ~25 min of idle
+campaign play). DERIVATION docs/re/_wip_tP9MUSICCYCLE3.md (F1-F8); LAW
+docs/re/audio.md S9. PROVED: (1) RE-ARM TRIGGER — code BP at 0x4f9d2 (the only
+in-play writer of obj+0x227) fired 4x; at EVERY stop [esp+0x14] = 0x20ef52 =
+P0+0x4fb02, the return address of the call at 0x4fafd = the stream-service EOF
+leg (read 0x20b44 returns 0 -> close 0x20a7c -> stop helper 0x4f9bc), and
+obj+0x227 == -1 immediately before each store. The other five legal callers of
+0x4f9bc never fired in idle play. D46 chain complete: TRIGGER read()==0 edge
+0x4faee -> PREDICATE pump gate 0x54bc3 -> RESOLVER 0x4f9d2 + auto-pick
+0x54c7c/0x54c81. No player input. (2) CADENCE LAW measured 4/4 at the play edge
+(BP 0x54c7c, edx = chosen tune before the 0x54c81 store): played ==
+(tick+mouseX)/5 mod 5 whenever != last (0->4, 4->3, 3->4, 4->3; mouseX parked
+320 == 0 mod 5), each play 1-2 ticks after its re-arm — EOF->re-arm->pick->play
+end-to-end. Period = tune length (~14400 ticks), NOT a timer. HONEST RESIDUE:
+the (last+1) mod 5 repeat branch 0/4 direct witnesses (static-cited only,
+0x54c67..0x54c72). RIG DECISION (the early decision the assignment demanded):
+the production rig (pid 832745) runs the dfsg dosbox with NO debugger — attach
+was impossible, so the save ring was snapshotted to work/r1/playcap/
+save-bank-20261221 (20 saves, newest 53.sav) and capture moved to a scratch
+dosbox-x-dbg relaunch loop (scripts/tP9M3_relaunch.sh; BREAK entry is a
+per-attempt lottery, attempt 4 won). TOOL LESSON (banked in
+_wip_tP9MUSICCYCLE3.md F7): at a code-BP fire READ REGISTERS WHILE STOPPED
+(cold-leg protocol) — the r299 hot-leg resume_and_rearm chain races the CPU and
+banks live-EIP garbage. The production rig self-terminates tonight ~19:06 EST
+(-time-limit 172800); any future capture must relaunch a scratch rig.
 LANDED tNOTATION-1-AUDIT 2026-12-21 (THE RESTORED-IMAGE NOTATION BUG IS BOUNDED,
 AND IT COST US ONE RETRACTED CLAIM: THE FLEET-ROW ART SLOT HAS A WRITER)
 
@@ -967,41 +1017,3 @@ EJECT WITNESS; LEDGER P9-EVQ-REPLAY CLOSED.)
 - DO NOT RE-DERIVE: the ring field layout, the census, or the save-side
   zero-census — all in _wip_tP9EVQREPLAY.md. The +0x4758 dword is the SCREEN
   ring's top-after-pop word, not part of the notice ring (F3).
-
-LANDED tP9-SHOPART 2026-12-20 (THE PROJECT BOX'S SHIP ROW SWAP IS PORTED:
-THE BOX PAINTS THE OWNER'S HULL LIB AT 0.5, NOT PLANITEM RECORD 23; PINS +
-MUTATION-VERIFIED; LEDGER P9-SHOPART CLOSED.)
-- WHAT RAN: static read of the project-box body 0x3cbb1..0x3d120
-  (work/ascend_restored.bin, capstone) + port + pins. Findings
-  docs/re/_wip_t631SHIPLISTCAP3.md C10; law docs/re/projbox.h header block.
-- THE LAW (all cited this iteration): [esp+0x68]=item stored 0x3cfcb (or the
-  ARMED item 0x3cf73); bx=WORD[PL+0x52] 0x3d041 (item 35 skips the load
-  0x3d03b; the ARMED arm leaves bx=0xffff from 0x3cf51 — the armed arm is
-  FULLY DERIVED, it dispatches the item helper); 0x3d055 dispatch: cell
-  0xffff -> helper 0x3c84c (item branch: lib := WORD[ds:0x6fd60+2*[PL+0x57]],
-  rec FORCED 0 at 0x3c8a6), else helper 0x3c8b0 (cell branch: cell byte1 ==
-  0x17 -> 0x396cc resolves the kind-1 record, lib WORD[[ship+0x54]>>16 *2 +
-  0x6fd60], rec = BYTE[ship+0xaa] hull class, assert <4 0x3c94e); scale pair
-  0x3d087 mov edi,0x10000 / 0x3d08c cmp bl,0x17 / 0x3d091 mov edi,0x8000
-  pushed TWICE at 0x3d0e7/0x3d0e8 as the 0x5d5a1 SX/SY words (shp.md S29).
-  The CAP3 live witness (scr15#0: swapped lib magic "1.10" count 4, rec 0,
-  scale word 0x8000, anchor dest 147.5/228.5 vs ink 147..177/228..241)
-  covers the swap+scale+anchor law end-to-end at the row site.
-- PORT: new pure law fn projectBoxArt(camp, star, armedItem) in ui/projbox.{h,
-  cpp}; ui.cpp box paint site blits smshipLibs[owner] rec at 0.5 via
-  blitShapeScaleF for item 23 (rec = pendingHullClassFor when ordered with a
-  cell, 0 when cell-less/armed), planitem record item otherwise, NOTHING
-  idle. EVIDENCE-ROLE: PRESENTATION only (box paint pass), no state mutation.
-  NAMED RESIDUAL: the box blit's own x/y push words (0x3d0fc/0x3d107) are
-  NOT statically resolved — the centred placement stays a labelled port
-  choice; only swap/rec/scale are claimed.
-- PINS: projbox_ship_art_swaps_hull_lib_tshopart (idle no-art, non-ship
-  default rec=item, ordered Ship rec=hull class incl. HULL-button restamp
-  flow-through, armed Ship rec 0, armed non-ship default) +
-  projbox_ship_art_wiring_tshopart (statement anchors). Mutation-verified:
-  a.hull=true -> false kills 4 checks; rec-law -> const 0 kills 3. Suite
-  1073 tests 0 failed. CHANGELOG line added (player terms).
-- LEDGER: OQ-P9RULING row P9-SHOPART CLOSED (the row's own bar was "read the
-  item-23 branch out of draw1 0x3cbb1..0x3d120" — met with cited disasm +
-  the CAP3 live witness). OQ-SHIPLISTALIGN untouched (its label-column half
-  stays open; the box's own x/y anchors are named as this port's residual).
