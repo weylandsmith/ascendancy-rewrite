@@ -442,3 +442,34 @@ rewritten -- re-check any that reports an all-zero field with no writer):
 scripts/r1_t108_disp32_audit.py, scripts/r1_t86_write_census.py,
 scripts/r1_t107_writers_full.py, scripts/r1_t106_writers.py,
 scripts/r1_0x54_writer_sweep.py.
+
+## F13 — BLOCK-COPY HYPOTHESIS FOR THE 0x6a54 WRITER: CLOSED NEGATIVE
+## (2026-12-21, same iteration, follow-up to the late background output of
+## scripts/tP9MUSIC2_w6a54.py, which listed rep movsd/stosd sites and exposed
+## that the writer census enumerated only absolute and SIB base-relative
+## STORES, never a block copy reaching DS 0x6a54 through edi).
+Method: decode the pristine payload code range 0x44d0..0x9b000 with
+skip-on-failure (capstone 5 folds the rep prefix into the mnemonic, so
+`mnemonic == "rep"` matches NOTHING — a first attempt reported "0 block-move
+sites" and was a filter artifact, NOT a finding; the correct filter is
+`re.search(r'\brep\b', mnemonic + ' ' + op_str)`). 184700 insns decoded,
+164 rep block-move sites.
+Result: exactly ONE rep block site loads edi from an immediate in the DS
+neighbourhood — 0x5bdb8 `rep movsd es:[edi],[esi]` with 0x5bdae `mov edi,
+0x6a78` and 0x5bdb3 `mov ecx, 0xd`, cld, forward: destination
+[0x6a78, 0x6a78 + 13*4) = [0x6a78, 0x6aac), which does NOT overlap 0x6a54.
+No other rep site has an immediate-resolvable edi in 0x6a00..0x6a80.
+Corroboration on the PRISTINE image (the correct image for this question —
+it carries no relocation rewriting, so DS notation is uniform): every
+any-form reference resolving into DS 0x6a40..0x6a60 is one of 22 sites, and
+the ONLY store to [0x6a54] among them is 0x54c81 `mov word ptr [0x6a54], si`
+— the pump. Neighbours for orientation: reads at 0x1b748/0x1d944/0x1e6c2/
+0x52e03/0x52e92 [0x6a50]; stores at 0x3580a [0x6a60], 0x596a5 [0x6a50];
+0x55463 `mov edi,[0x6a5c]` is a register load FROM 0x6a5c, not a block-copy
+destination.
+RESIDUAL, stated not glossed: computed addressing (a base register whose
+value is loaded elsewhere and lands in 0x6a54) is NOT excluded statically —
+that needs value-set analysis or a debugger watchpoint, which is what the
+queued tNOTATION-1-AUDIT / live-watch next action is for. "Sole writer" is
+therefore asserted for absolute-notation stores and immediate-destination
+block copies, which is the strongest form the static evidence supports.

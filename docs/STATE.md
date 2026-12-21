@@ -576,7 +576,16 @@ scripts/tP9MUSICCYCLE_census.py):
    inferred to be base-relative or a block copy. REFUTED THE SAME DAY by
    tP9MUSICCYCLE-2 (block above): the other references are there, written in
    payload-offset notation 0x89604, so the byte-pattern scan could not see them.
-   The pump at 0x54c81 IS the sole writer.
+   The pump at 0x54c81 is the sole writer among (a) every absolute-notation
+   store to [0x6a54] in the PRISTINE payload — 22 any-form refs resolve into DS
+   0x6a40..0x6a60 and 0x54c81 is the only store, and (b) immediate-destination
+   rep block copies: 164 rep sites exist, exactly one loads edi from an imm in
+   DS 0x6a00..0x6a80 (0x5bdb8, edi=0x6a78, ecx=0xd, forward => covers
+   [0x6a78,0x6aac), which does NOT reach 0x6a54). RESIDUAL, not excluded:
+   computed addressing whose base register is loaded elsewhere (needs
+   value-set analysis or a watchpoint). _wip F13; NOTE the capstone-5 trap —
+   the rep prefix is folded into the mnemonic, so `mnemonic == "rep"` matches
+   nothing and a first pass reported a false "0 block sites".
 6. EVIDENCE-ROLE LAW (D46) APPLIED HONESTLY: TRIGGER UNKNOWN => no port.
    rewrite/src/ui/audio.{h,cpp} keeps playMusic() = playTune(0), which IS the
    measured fresh-game tune (584 saves). Porting the S7.2 modulo law now would

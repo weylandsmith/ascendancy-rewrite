@@ -745,6 +745,23 @@ play call 0x54c7c — and zero base-relative stores anywhere in 0x6a40..0x6a80.
 DS 0x6a54 == obj+0x6fc (current tune) in 1184/1304 saves; the 120 exceptions are
 exactly the state-id-13 saves, the one state the pump's own gate 0x54bd0
 excludes. There was never an unfindable writer (S7.6's "OPEN SEAM" is void).
+S8.2b SOLE-WRITER SCOPE, stated precisely (the honest limit of the static
+proof). "Sole writer" is proven for (a) every ABSOLUTE-notation store to
+[0x6a54]: decoding the pristine payload 0x44d0..0x9b000 with skip-on-failure
+(184700 insns) resolves 22 references into DS 0x6a40..0x6a60 and 0x54c81
+`mov word ptr [0x6a54], si` is the ONLY store among them (pristine image is the
+correct image for this question — no relocation rewriting, uniform DS
+notation); and (b) immediate-destination REP block copies: 164 rep sites exist,
+exactly one loads edi from an immediate inside DS 0x6a00..0x6a80 — 0x5bdb8
+`rep movsd es:[edi],[esi]` with 0x5bdae `mov edi, 0x6a78` and 0x5bdb3
+`mov ecx, 0xd`, cld/forward, covering [0x6a78, 0x6aac), which does NOT reach
+0x6a54. NOT excluded: computed addressing whose base register is loaded
+elsewhere (needs value-set analysis or a debugger watchpoint). TOOLING TRAP
+that nearly produced a false negative here: capstone 5 folds the rep prefix
+into the mnemonic (mnemonic 'rep', op_str 'movsd ...'), so filtering on
+`mnemonic == 'movsd'` OR on `mnemonic == 'rep'` alone matches nothing — filter
+on the assembled text. A first pass reporting "0 block-move sites" was that
+artifact, not a finding.
 S8.3 THE RACE-THEME HANDLER IS 0x26f60, MEASURED 120/120. Its index byte is DS
 0x6775 (runtime 0x248775), NOT the DS 0x89325 S7 read off the restored image —
 same bug as S8.1. With the corrected index: idx == 2 and BYTE[DS 0x12e17 +
