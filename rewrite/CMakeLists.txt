@@ -115,6 +115,7 @@ add_executable(run_tests
   tests/test_indframe_tpf5a.cpp
   tests/test_prodboxpopup_t631.cpp
   tests/test_popupframe_t631.cpp
+  tests/test_noticechrome_tp9popupchrome.cpp
   tests/test_stripanchor_tpf5.cpp
   tests/test_optionsfilter_tpf6.cpp
   tests/test_starttech_tpf8.cpp

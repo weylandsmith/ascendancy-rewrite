@@ -8224,15 +8224,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             }
             for (const auto& [br, label] :
                  noticeButtons(noticeQueue.front().topic)) {
-                SDL_Rect bb{br.x0, br.y0, br.x1 - br.x0 + 1,
-                            br.y1 - br.y0 + 1};
-                SDL_SetRenderDrawColor(ren, 8, 32, 49, 255);
-                SDL_RenderFillRect(ren, &bb);
-                SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
-                SDL_RenderDrawRect(ren, &bb);
+                // tP9-POPUPCHROME (docs/re/_wip_tP9POPUPCHROME.md W2/W5): the
+                // vendor paints an EVENTWIN button through the TYPE-0 class
+                // paint slot 0x30fb4: fill 0xf2 — the SAME colour as the
+                // dialog face (0x31053 push 0xf2 / call 0x5e940), so the well
+                // is INVISIBLE against the face — and the four bevel lines
+                // (0x310d0..0x31175) are gated on dword[win+0x5f] == -1
+                // (0x310c6): the window field-init 0x30bc0 writes 0 and the
+                // resyncing whole-image census finds the ONLY -1 writer at
+                // 0x558c3 (the dynamic 0x557xx bottom-right button family,
+                // not windows.txt EVENTBUTTON0/1). Witness
+                // _raw_11_popup.png: the whole band guest y337..367 x88..406
+                // is uniform palette 0xf2, zero outline pixels. The port's
+                // darker fill + 1-px outline were INVENTED chrome — deleted.
                 const int w = txt.width(label, false);
+                // Label pen 0xf3 = game.pal (63,63,63)*4 = pure white
+                // (default-pen leg 0x2fb8f; witness label ink (255,255,255)
+                // EXACT), and the ink TOP sits at band y0 + 8 (witness rows
+                // 345..354 vs band top 337; the 0x2fb38 vertical-leg
+                // selection for the button's flags=3 is the named residue
+                // W5a). X stays centred per flags bit0 (0x2fc71, tEVENTBTN
+                // W7 witness-verified to 0.75 px).
                 txt.draw(ren, br.x0 + (br.x1 - br.x0 + 1 - w) / 2,
-                         br.y0 + 6, label, false, kText);
+                         br.y0 + 8, label, false,
+                         SDL_Color{255, 255, 255, 255});
             }
         }
         SDL_RenderPresent(ren);

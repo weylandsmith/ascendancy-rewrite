@@ -25,6 +25,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -236,6 +237,48 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPUSH8 2026-12-19 (PLAYTEST-9 PUSH SHIPS THE SAVE WRITER + ZERO-SWITCH
+LAUNCH TO PUBLIC main @ 262b399; THE RULING PAGE REBUILT WITH THREE PLAIN-
+LANGUAGE ROWS; THE PRE-PUSH ORACLE UPGRADED TO A RELEASE BUILD AND CAUGHT TWO
+WARNING CLASSES + 5 DATA-LESS ABORTERS THE OLD ORACLE COULD NOT SEE).
+PUBLIC PUSH (docs/re/_wip_tPUSH8.md F1-F4): token live (rate_limit HTTP 200);
+export scripts/publish_public.sh -> tip 262b399, identity one line, vendor
+paths 0, lease read LIVE (ls-remote 83771ca) then --force-with-lease push
+"83771ca..262b399" fast-forward delta 5 commits (save writer e809290d,
+zero-switch launch 55db6629, push docs 6373de6a, + the two pre-push fixes
+below). Fresh-clone verification at the pushed tip: vendor paths 0, scrub
+patterns 0 hits, README build EXIT 0 ZERO warnings, run_tests exit 0
+"1068 tests, 537 skipped, 0 failed" — a visitor cloning right now gets the
+zero-option launch + working Alt-S saves (the two things the 2026-12-19 sheet
+said were missing).
+NEW PRE-PUSH ORACLE (F2, bank): the from-scratch export build MUST run
+-DCMAKE_BUILD_TYPE=Release — -O2 enables -Wmaybe-uninitialized that tPUSH7's
+default-type build never enabled, and it found 12 real warnings
+(test_hoverselect_tpf10.cpp:124 uninitialised ring-mean triples on the
+failure path, predates push7). Also caught 23 -Wmisleading-indentation in the
+NEW save reader camsave.cpp (guard+store on one line reads as guarded): split
+at same indent, semantics unchanged, suite 1068/0 before+after (working
+10e88e2a). 8th occurrence of the tPUSH7 data-less-aborter class: ALL FIVE
+camsave_*_tshipyard5 tests std::abort()ed on a vendor-less clone (fixture
+loads extracted/ascend00) — REQUIRE_DATA() added to each (working fe833659);
+verified IN THE EXPORT: run_tests exit 0, 537 skipped, and with data present
+all five still run 5/0.
+RULING PAGE (F5): scripts/tP9_ruling_page.py -> work/r1/d1page/index.html
+served live on :8613 (GET verified; previous sheet kept index-d18r.html).
+Three rows, NOTHING pre-checked (grep checked = JS selector only): playtest-9
+feedback ask vs 262b399 with the zero-option run recipe; OQ-019+OQ-016 in the
+user's own requested plain wording (per-ship hull+gizmo designs vs
+one-shared-fleet; last per-turn economy numbers needing a live DOSBox
+capture); D47 save-location confirmation (./savegames/ shipped vs launch
+folder). POST round-trip VERIFIED against a SCRATCH DECISIONS file on port
+8619 ("Ruling recorded" + correct USER: lines; real DECISIONS.md untouched).
+LEDGER: no row closed (publish + ask iteration; OQ-016/OQ-019 stay open per
+the user's fund-capture ruling, now asked in plain words).
+RIG OBSERVED (F6, not acted on — one task per iteration): r1_game_health.py
+UNHEALTHY (pid 3906220 gone, ring 51.sav 382136s stale) — TL-expired
+~2026-12-15; D42 standing revive order queued as the NEXT ACTION.
 
 LANDED tLAUNCH-0ARGS 2026-12-19 (D47 ZERO-SWITCH LAUNCH SHIPS: A BARE
 `./build/ascendancy` NOW PLAYS — USER 2026-12-18/19 verbatim: "launch it with

@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-20
+- The event popup's buttons no longer sit in dark grey-outlined boxes: the
+  original draws its notice buttons as invisible wells with a pure-white,
+  vertically centred label (measured: the whole button band is one flat
+  panel colour, zero outline pixels; the label ink is pure white at band-top
+  +8), so the popup now reads like the original instead of a boxed-up form
+  (playtest-9 "button wells draw as single-pixel outlines and the text is
+  not vertically centred").
 - Returning to the game from the title menu no longer replays every event
   popup you already dismissed. Pending notices now travel with the saved
   game's own lifetime (the original clears its notice queue on a save, and

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-20T16:05
+updated: 2026-12-20T17:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,25 +236,25 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-POPUPCHROME (queue Q4): the notice popup's button wells draw as
-single-pixel outlines and its text is not vertically centred; the vendor's
-EVENTWIN frame/bevel chrome is unmapped. Site: ui.cpp:1318-1330 noticeButtons
-wells + the notice painter (~ui.cpp:8154). RE FIRST (static, no capture to
-START): the EVENTWIN layout pass — jmp 0x34a04 per the t688-era note; the
-EVENTWIN window record in windows.txt (rect 60,100-395,355 per t245 vision
-bbox [83,118,417,362], flowmap-eventpopup.md header) — find the bevel/frame
-draw (which shp record / which helper paints the well outline; compare the
-buttonBandEdges/noticeButtons geometry tEVENTBTN closed vs the vendor's well
-rects), then a pixel witness from the t688 screenshots (scratchpad/t688-*.png)
-measuring the well outline thickness/palette + text baseline centring against
-the port's render. EVIDENCE-ROLE: chrome is PRESENTATION — port only what a
-layout/paint path draws; do not invent bevels the frame record lacks. Pin with
-a pixel-fit or geometry test like the tEVENTBTN band pins.
-ORDER RATIONALE: tP9-EVQREPLAY LANDED 2026-12-20 (ring-survives-eject law
-measured + ported + pins; see LANDED block below — ruling Q3 closed). Q4 is
-the next ruling row in the ruling's own grouping (2nd group: EVQ-REPLAY +
-POPUPCHROME; POPUPCHROME needs a fresh pixel witness but the RE half is
-static). Q6 tP9-SHIPBUILD-B1 follows; Q7-Q12 unchanged below.
+NEXT tP9-SHIPBUILD-B1 (queue Q6): a fresh ship design defaults to hull class
+Enormous (campaign.h:250/:323 default 3); the vendor's fresh-design INITIAL
+class is unmeasured. RE FIRST (static): read the design-window open handler /
+the 0x4da32 bind path for where a NEW design's hull-class field is seeded
+(start from docs/re/_wip_t631SHIPBUILD2R1..R3.md + _wip_t631SHIPLISTCAP2.md;
+the design-screen class list and its initial selection are separate fields —
+the defect is the INITIAL value, not the list). EVIDENCE-ROLE: TRIGGER = the
+New Design button press in the shipbuilder (flowmap-fleetlist /
+_wip_t631SHIPBUILD2R3 has the button msg ids); find TRIGGER -> PREDICATE ->
+RESOLVER for the seed, do not fill the seam from the resolver alone. Then
+port the default + pin. B2 (selected device not shown in the middle-top box)
++ B3 (black backgrounds + race art top-left box; witness
+scratchpad/t688-shipbuilder-rewrite-vs-original.png) follow as sub-tasks in
+the same ledger row OQ-SHIPBUILD2. Q7-Q12 unchanged below.
+ORDER RATIONALE: tP9-POPUPCHROME LANDED 2026-12-20 (the vendor draws NO
+button well — the port's outline was invented chrome; white label at band
+y0+8; pins + 3/3 mutations; ledger P9-POPUPCHROME CLOSED — see the LANDED
+block below). Q6 is the next ruling row (the ruling's group 4 shipbuilder
+trio, B1 first as the only static-RE one).
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
@@ -381,6 +381,55 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-POPUPCHROME 2026-12-20 (THE NOTICE POPUP'S BUTTON WELLS WERE
+INVENTED CHROME: THE VENDOR DRAWS NO WELL OUTLINE AT ALL — THE BUTTON FACE IS
+THE DIALOG FACE COLOUR AND THE BEVEL LINES ARE GATED OFF FOR windows.txt
+BUTTONS; THE LABEL IS PURE WHITE AT BAND-TOP+8; PORTED + PINNED + MUTATED
+3/3; LEDGER P9-POPUPCHROME CLOSED.)
+- WHAT RAN: static RE of the EVENTWIN button paint path + the banked
+  scale-1.0 witness pixel census + port + pins. Findings
+  docs/re/_wip_tP9POPUPCHROME.md W1..W5.
+- THE VENDOR FACT (W1/W2): after the band pass, paint pass 0x34a04 calls the
+  CHILD PAINTER 0x314a8 (0x34d08; paints children with [child+0x39]==-1 via
+  their class paint slot), so EVENTBUTTON0/1 (TYPE 0 -> table 0x5cb8 slot
+  0x30fb4) paint THEMSELVES. 0x30fb4: SHAPEFRAME arm skipped (-1 in
+  windows.txt ln 2204/2221); WELL FACE = fill 0xf2 (0x31053 call 0x5e940) =
+  the SAME palette entry as the dialog face (0x34a13) -> the well is
+  INVISIBLE; the four 0xf3 bevel lines (0x310d0/0x31112/0x3113d/0x31170) are
+  gated on dword[win+0x5f]==-1 (0x310c6) — field-init 0x30bc0 writes 0 and
+  the resyncing census finds the SOLE -1 writer at 0x558c3 (the dynamic
+  0x557xx bottom-right button family, NOT EVENTBUTTON0/1). LABEL (0x31096):
+  0x2fb38, button's own rect (copy at 0x7d3a2), default pen 0xf3 (0x2fb8f),
+  flags bit0|bit1 from field-init -1/-1 (0x30bae/0x30bb4); bit0 centre-X
+  (0x2fc71). WITNESS (_raw_11_popup.png, game.pal x4): band y337..367
+  x88..406 uniformly 0xf2 (rows 319/319, edge columns 31/31 pure) — ZERO
+  outline px; label ink (255,255,255) rows 345..354 -> INK TOP = band y0+8
+  (the 0x2fb38 vertical-leg choice for flags=3 is NAMED RESIDUE W5a; the
+  witness arbitrates). 0xf3 = game.pal (63,63,63)x4 = pure white EXACT.
+- PORT: ui.cpp notice painter — invented well fill (8,32,49) + outline
+  (150,130,110) DELETED (well draws nothing; the face fill covers it), label
+  pen kText(235) -> white, y br.y0+6 -> br.y0+8; x-centring unchanged
+  (tEVENTBTN W7 law). EVIDENCE-ROLE: PRESENTATION only, no state mutation.
+- PINS: test_noticechrome_tp9popupchrome.cpp x3 (no-well-chrome source scan,
+  white-at-y0+8 + kText-absent source scan, band geometry 88/337/247/407/367
+  unchanged). MUTATION-CAUGHT 3/3 (y0+8->y0+6 kills 1; white->235 kills 1;
+  re-adding RenderDrawRect kills 1). Suite 1080 tests 0 failed. CHANGELOG
+  line added (player terms).
+- DO NOT RE-DERIVE: the 0x30fb4 well law, the 0x5f bevel gate + its sole -1
+  writer census, the label pen/ink-top witness, and the palette x4
+  conversion (game.pal raw 6-bit -> RGB888 x4; 0xf2=(12,32,48),
+  0xf3=(255,255,255)) — all in _wip_tP9POPUPCHROME.md. RESIDUES NAMED there:
+  the 0x2fb38 vertical-leg chain for flags=3 (0x2fcd6 capstone desync); the
+  10-row .shp popup face vs the port's 8-row smfont (ui-runtime.md seam);
+  the 0x5bf71 bevel endpoint mapping (unreachable here); dialog BODY ink at
+  win.y0+130 vs the port's +120 (same face-inset seam — a future row if the
+  user reports it).
 
 LANDED tP9-EVQREPLAY 2026-12-20 (THE TITLE-RETURN POPUP REPLAY IS FIXED: THE
 VENDOR'S NOTICE RING SURVIVES AN EJECT AND A SAVE CARRIES AN EMPTY ONE; THE
@@ -779,45 +828,3 @@ capture sitting, no dosbox driving:
   OUTSIDE the block region between the queue and the first LANDED block —
   harmless to the verbatim guarantee, pure drag on every ranged read). NEXT:
   tSHIPLIST-CAP1 — the rig being up is what unblocks it.
-
-LANDED tPUSH8 2026-12-19 (PLAYTEST-9 PUSH SHIPS THE SAVE WRITER + ZERO-SWITCH
-LAUNCH TO PUBLIC main @ 262b399; THE RULING PAGE REBUILT WITH THREE PLAIN-
-LANGUAGE ROWS; THE PRE-PUSH ORACLE UPGRADED TO A RELEASE BUILD AND CAUGHT TWO
-WARNING CLASSES + 5 DATA-LESS ABORTERS THE OLD ORACLE COULD NOT SEE).
-PUBLIC PUSH (docs/re/_wip_tPUSH8.md F1-F4): token live (rate_limit HTTP 200);
-export scripts/publish_public.sh -> tip 262b399, identity one line, vendor
-paths 0, lease read LIVE (ls-remote 83771ca) then --force-with-lease push
-"83771ca..262b399" fast-forward delta 5 commits (save writer e809290d,
-zero-switch launch 55db6629, push docs 6373de6a, + the two pre-push fixes
-below). Fresh-clone verification at the pushed tip: vendor paths 0, scrub
-patterns 0 hits, README build EXIT 0 ZERO warnings, run_tests exit 0
-"1068 tests, 537 skipped, 0 failed" — a visitor cloning right now gets the
-zero-option launch + working Alt-S saves (the two things the 2026-12-19 sheet
-said were missing).
-NEW PRE-PUSH ORACLE (F2, bank): the from-scratch export build MUST run
--DCMAKE_BUILD_TYPE=Release — -O2 enables -Wmaybe-uninitialized that tPUSH7's
-default-type build never enabled, and it found 12 real warnings
-(test_hoverselect_tpf10.cpp:124 uninitialised ring-mean triples on the
-failure path, predates push7). Also caught 23 -Wmisleading-indentation in the
-NEW save reader camsave.cpp (guard+store on one line reads as guarded): split
-at same indent, semantics unchanged, suite 1068/0 before+after (working
-10e88e2a). 8th occurrence of the tPUSH7 data-less-aborter class: ALL FIVE
-camsave_*_tshipyard5 tests std::abort()ed on a vendor-less clone (fixture
-loads extracted/ascend00) — REQUIRE_DATA() added to each (working fe833659);
-verified IN THE EXPORT: run_tests exit 0, 537 skipped, and with data present
-all five still run 5/0.
-RULING PAGE (F5): scripts/tP9_ruling_page.py -> work/r1/d1page/index.html
-served live on :8613 (GET verified; previous sheet kept index-d18r.html).
-Three rows, NOTHING pre-checked (grep checked = JS selector only): playtest-9
-feedback ask vs 262b399 with the zero-option run recipe; OQ-019+OQ-016 in the
-user's own requested plain wording (per-ship hull+gizmo designs vs
-one-shared-fleet; last per-turn economy numbers needing a live DOSBox
-capture); D47 save-location confirmation (./savegames/ shipped vs launch
-folder). POST round-trip VERIFIED against a SCRATCH DECISIONS file on port
-8619 ("Ruling recorded" + correct USER: lines; real DECISIONS.md untouched).
-LEDGER: no row closed (publish + ask iteration; OQ-016/OQ-019 stay open per
-the user's fund-capture ruling, now asked in plain words).
-RIG OBSERVED (F6, not acted on — one task per iteration): r1_game_health.py
-UNHEALTHY (pid 3906220 gone, ring 51.sav 382136s stale) — TL-expired
-~2026-12-15; D42 standing revive order queued as the NEXT ACTION.
-

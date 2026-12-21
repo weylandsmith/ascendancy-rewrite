@@ -5644,12 +5644,49 @@ ALL LEGS PASS on the changed build (eject/re-entry/advance/exit). Sub-row of
 OQ-EVQ.
 
 P9-POPUPCHROME (single-pixel outlines around popup buttons; text not
-vertically centred) — OPEN. tEVENTBTN closed the button BAND geometry
-(layout.h buttonBandEdges/noticeButtons, kHelpDialogWin) but the well/outline
-DRAW and vertical text centring were never in scope; site ui.cpp:1318-1330 +
-the notice painter. Needs a vendor popup-chrome measurement (bevel/frame of
-the EVENTWIN button wells) — static RE of the EVENTWIN paint path (jmp
-0x34a04 layout, frame draw) + a pixel witness from scratchpad t688 popups.
+vertically centred) — CLOSED 2026-12-20 tP9-POPUPCHROME (THE VENDOR DRAWS NO
+BUTTON WELL AT ALL: the defect was INVENTED CHROME). Static RE of the paint
+path (docs/re/_wip_tP9POPUPCHROME.md W1..W5, work/ascend_restored.bin):
+EVENTWIN's paint slot 0x2b3b4 = jmp 0x34a04 (tEVENTBTN W2); after the band
+pass and the help-record loop it calls the CHILD PAINTER 0x34a04:0x34d08 ->
+0x314a8 (walks the [win+0x67] child array, paints each child with
+[child+0x39]==-1 through its own class paint slot), so the TYPE-0 buttons
+paint through 0x30fb4. THERE (0x30fc6..0x31175): SHAPEFRAME arm skipped
+(EVENTBUTTON0/1 SHAPEFRAME -1, windows.txt ln 2204/2221 verbatim); WELL FACE
+= fill palette 0xf2 (0x31053 push 0xf2 / call 0x5e940) — THE SAME COLOUR as
+the dialog face (0x34a13 fills the window rect 0xf2), so the well is
+invisible; the four 0xf3 bevel lines (0x310d0/0x31112/0x3113d/0x31170) are
+GATED on dword[win+0x5f]==-1 (0x310c6) and the field-init 0x30bc0 writes 0 —
+the resyncing whole-code-segment write census (tMSGPARAM1_scan.scan, the
+non-resyncing capstone truncation trap re-encountered and avoided) finds the
+SOLE -1 writer at 0x558c3, the dynamic 0x557xx bottom-right text-width button
+family (alloc 0xab bytes, name string id 0x1e), NOT the windows.txt
+EVENTBUTTONs. PIXEL WITNESS (work/r1/t298-run2-swallowed-popup/
+_raw_11_popup.png, scale 1.0, palette game.pal x4): the whole button band
+guest y337..367 x88..406 is uniformly 0xf2=(12,32,48) — rows 337/367 are
+319/319 pure, edge columns 88/89/246/247/248/405/406 over 337..367 are 31/31
+pure — ZERO outline pixels of any colour. LABEL LAW (0x31096..0x310be):
+0x2fb38 with the button's OWN rect (copied to 0x7d3a2), colour-int -1 ->
+default pen 0xf3 (0x2fb8f) = game.pal (63,63,63)x4 = (255,255,255) = the
+measured ink EXACTLY; flags bit0|bit1 from field-init 0x30bae/0x30bb4
+(-1/-1); bit0 centre-X (0x2fc71..0x2fc8d) confirmed by tEVENTBTN W7 (ink
+centres 167.0/327.0 vs 167.75/327.25); ink rows 345..354 vs band top 337 ->
+INK TOP = band y0 + 8 (the 0x2fb38 vertical-leg selection for flags=3 is the
+NAMED RESIDUE W5a — the witness is the arbiter for presentation). PORT:
+ui.cpp notice painter — the invented fill (8,32,49) + outline (150,130,110)
+DELETED (nothing drawn for the well; the face fill already covers it), label
+pen kText(235) -> white 0xf3, y br.y0+6 -> br.y0+8; x-centring unchanged.
+Pins test_noticechrome_tp9popupchrome.cpp x3 (no-well-chrome source scan,
+white-at-y0+8 source scan, band geometry unchanged 88/337/247/407/367);
+MUTATION-CAUGHT 3/3 (y0+8->y0+6 kills 1; white->kText kills 1; re-adding a
+RenderDrawRect kills 1); suite 1080/0. RESIDUES NAMED: (a) the 0x2fb38
+vertical-leg chain for flags=3/edx=-1 (0x2fcd6 capstone desync); (b) the
+vendor label face is the .shp popup face (10 rows) vs the port's smfont h=8
+— the pre-existing ui-runtime.md glyph-height seam; (c) the 0x5bf71 bevel
+endpoint mapping (unreachable for these buttons); (d) dialog BODY ink sits
+at win.y0+130 vs the port's +120 (same face-inset seam, not this row's
+defect). EVIDENCE-ROLE: everything ported is PRESENTATION (paint path only),
+no state mutation.
 
 P9-SHOPART (project box shows Orbital Missile Base art when project=Ship) —
 CLOSED 2026-12-20 tP9-SHOPART (port + pins, law cited + live-witnessed). The
