@@ -106,18 +106,28 @@ TEST(menulaw_load_list_missing_dir_is_honest_zero) {
 }
 
 TEST(menulaw_load_row_geometry_and_refusal) {
-    // Row law: pitch 39 from LOADLIST.y0=46, row band 30, gutter dead.
-    CHECK(au::kLoadRowH == 30 && au::kLoadRowPitch == 39);
+    // tP9-SAVETITLE MEASURED ROW LAW (docs/re/_wip_tP9SAVETITLE.md W5/W7,
+    // numpy over the banked vendor save-screen shots; the +40 capture
+    // letterbox t426 named for the map refcaps applies — law is stated in
+    // screen coords): pitch 86 from LOADLIST.y0=46, row band 68, gutter 18.
+    // (Supersedes the [inferred] RACE-census pitch 39 this test used to pin.)
+    CHECK(au::kLoadRowH == 68 && au::kLoadRowPitch == 86);
+    CHECK(au::kLoadRowCap == 5);  // five rows visible in the vendor shot
     CHECK(au::loadRowAt({100, 46}, 3) == 0);       // first row top edge
-    CHECK(au::loadRowAt({100, 75}, 3) == 0);       // row 0 bottom (46+29)
-    CHECK(au::loadRowAt({100, 76}, 3) == -1);      // gutter starts
-    CHECK(au::loadRowAt({100, 84}, 3) == -1);      // gutter ends (46+38)
-    CHECK(au::loadRowAt({100, 85}, 3) == 1);       // row 1 top (46+39)
-    CHECK(au::loadRowAt({100, 124}, 3) == 2);      // row 2 top (46+78)
-    CHECK(au::loadRowAt({100, 153}, 3) == 2);      // row 2 bottom (rel 107)
-    CHECK(au::loadRowAt({100, 163}, 3) == -1);     // rel 117 -> idx 3: past end
+    CHECK(au::loadRowAt({100, 113}, 3) == 0);      // row 0 bottom (46+67)
+    CHECK(au::loadRowAt({100, 114}, 3) == -1);     // gutter starts
+    CHECK(au::loadRowAt({100, 131}, 3) == -1);     // gutter ends (46+85)
+    CHECK(au::loadRowAt({100, 132}, 3) == 1);      // row 1 top (46+86)
+    CHECK(au::loadRowAt({100, 218}, 3) == 2);      // row 2 top (46+172)
+    CHECK(au::loadRowAt({100, 285}, 3) == 2);      // row 2 bottom (rel 239)
+    CHECK(au::loadRowAt({100, 305}, 5) == 3);      // row 3 top (46+258)
+    CHECK(au::loadRowAt({100, 392}, 5) == 4);      // row 4 top (46+344)
+    CHECK(au::loadRowAt({100, 305}, 3) == -1);     // row 3 past a 3-slot list
+    CHECK(au::loadRowAt({100, 470}, 5) == -1);     // rel 424 -> idx 4, past band
+    CHECK(au::loadRowAt({100, 46 + 5 * 86}, 8) == -1);  // past the 5th pitch step
     CHECK(au::loadRowAt({100, 45}, 3) == -1);      // above LOADLIST
     CHECK(au::loadRowAt({6, 100}, 3) == -1);       // left of LOADLIST (x0=7)
+    CHECK(au::loadRowAt({633, 100}, 3) == -1);     // right of LOADLIST (x1=632)
     CHECK(au::loadRowAt({100, 50}, 0) == -1);      // empty list: no rows
     CHECK(au::loadRowAt({100, 500}, 3) == -1);     // below last row / frame
 

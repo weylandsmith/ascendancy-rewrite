@@ -13,12 +13,15 @@
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
+#include <filesystem>  // tP9-SAVETITLE: the title-screen save writer's dir
+#include <functional>  // tP9-SAVETITLE: the saveWriter std::function binding
 #include <optional>
 #include <vector>
 
 #include "formats/gif.h"
 #include "formats/shp.h"
 #include "game/campaign.h"
+#include "game/camsave.h"  // tP9-SAVETITLE: writeCampaignSave (tSHIPYARD-5)
 #include "game/mapgen.h"  // tNG-B B1: wheel-galaxy rebuild (MapGenerator)
 #include "game/starstat.h"
 #include "ui/boot.h"
@@ -131,7 +134,17 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
                          const ascend::game::Campaign* previewCamp,
                          const std::vector<ascend::game::SpeciesInfo>* roster,
                          const std::vector<std::string>* lore,
-                         NewGameSettings* newGameOut, void* windowIn) {
+                         NewGameSettings* newGameOut, void* windowIn,
+                         // tP9-SAVETITLE: the LIVE campaign the title loop may
+                         // SAVE. main() passes camp.get() ONLY on the tESC-1
+                         // eject leg (the campaign is alive in RAM there —
+                         // t285 witness); a cold title passes nullptr and the
+                         // save screen keeps the honest refusal (no game in
+                         // progress). A slot pick writes via game/camsave.h
+                         // (the tSHIPYARD-5-SAVE writer, same path as the
+                         // in-campaign Alt-S seam) and returns Campaign =
+                         // help savescr's "take you to the Galactic Display".
+                         const ascend::game::Campaign* liveCampaign) {
     // tESC-1: reuse the campaign's handed-back window when present (the
     // campaign ejects to the title with the window ALIVE; creating a
     // second one would eat the title's first synthetic click, t385 law).
@@ -1504,19 +1517,63 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
             // enter the Save Game Screen") + `help savescr` ("Clicking on an
             // entry will save the current game in that slot, and take you to
             // the Galactic Display") make it a SCREEN with a per-slot WRITE,
-            // not an immediate save and certainly not a no-op. tSHIPYARD-5-SAVE
-            // (D40 "commission-save-writer") shipped the writer
-            // (game/camsave.h) and wired it to the IN-CAMPAIGN Alt-S seam
-            // (ui.cpp), which has a live Campaign. The TITLE screen has no
-            // live campaign to serialise, so its picks stay REFUSED with the
-            // named reason — the button is demonstrably wired and the gap is
-            // on-screen, not silent. (Title-screen save of an ejected
-            // campaign = the named residue, STATE NEXT ACTION.)
-            const std::vector<SaveSlot> slots = listSaveSlots(savesDir);
+            // not an immediate save and certainly not a no-op.
+            // tP9-SAVETITLE (D49, ledger OQ-P9-SAVETITLE): the writer is now
+            // wired HERE TOO, not just on the in-campaign Alt-S seam
+            // (tSHIPYARD-5-SAVE). The premise of the old refusal ("the title
+            // screen has no live campaign") is FALSE on the tESC-1 eject leg:
+            // main.cpp hands camp.get() in as liveCampaign (the eject law
+            // keeps the Campaign alive in RAM — t285 witness), so a save pick
+            // THERE writes the live game through the SAME writer the Alt-S
+            // seam uses (game/camsave.h writeCampaignSave, atomic .tmp +
+            // rename) and returns Campaign = help savescr's "take you to the
+            // Galactic Display" (the tESC-1 loop re-enters runCampaignUi on
+            // the same live object). A COLD title (never entered play) keeps
+            // the honest refusal: the vendor's cold-title SAVE behaviour was
+            // never witnessed (no save existed to save), so the port refuses
+            // with the reason on-screen instead of inventing a turn-0 default
+            // game the player never chose (D46: no invented trigger).
+            // A COLD title still LISTS the real save files (like the load
+            // screen — the vendor's save screen lists existing saves) but
+            // carries NO writer, so a pick is refused with the named reason;
+            // the live (eject-leg) title pads to the frame capacity with the
+            // vendor "%02d.sav" virtual rows (tSHIPYARD-5-SAVE law) because
+            // there IS a game to write into them.
+            const std::vector<SaveSlot> slots =
+                liveCampaign ? saveSlotsFor(savesDir) : listSaveSlots(savesDir);
+            std::function<bool(int, std::string*)> saveWriter;
+            if (liveCampaign && !savesDir.empty())
+                saveWriter = [&](int idx, std::string* werr) {
+                    std::error_code ec;
+                    std::filesystem::create_directories(savesDir, ec);
+                    const std::string path =
+                        savesDir + "/" + slots[size_t(idx)].name;
+                    return ascend::game::writeCampaignSave(*liveCampaign,
+                                                           path, werr);
+                };
+            // Same named refusal as the in-campaign Alt-S seam (ui.cpp
+            // tSHIPYARD-5-SAVE): a live game with no saves dir cannot write;
+            // say so instead of opening an unwritable screen.
+            if (liveCampaign && savesDir.empty()) {
+                std::printf("ui title save refuse: no saves dir "
+                            "(supply --saves DIR)\n");
+                std::fflush(stdout);
+                st = BootState::Title;
+            } else {
             const int pick = runLoadScreen(ren, txt, dataRoot, slots,
-                                           /*saveMode=*/true);
+                                           /*saveMode=*/true, saveWriter);
             if (pick == kLoadQuit) { st = BootState::Quit; break; }
+            if (pick >= 0 && liveCampaign) {
+                // help savescr: the write took -> Galactic Display (the same
+                // live Campaign; main.cpp's loop re-enters runCampaignUi).
+                std::printf("ui title save resume campaign turn %d\n",
+                            liveCampaign->turn());
+                std::fflush(stdout);
+                st = BootState::Campaign;
+                break;
+            }
             st = BootState::Title;
+            }
         }
     }
 

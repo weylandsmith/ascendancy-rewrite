@@ -825,6 +825,16 @@ int main(int argc, char** argv) {
         // campaign on re-entry.
         int rc = 0;
         BootState entryState = entry;  // tESC-1: re-entries land on Title
+        // tP9-SAVETITLE: the title SAVE screen may serialise the campaign ONLY
+        // once a game has actually been IN PLAY (the tESC-1 eject keeps camp
+        // alive in RAM — t285 witness). A cold title (never entered play)
+        // passes nullptr: the pre-built default scenario is not "the current
+        // game" (the vendor had no scenario at a cold title — its SAVE screen
+        // listed existing saves), so saving it would invent state the player
+        // never chose. camp is stable across the eject legs: the newGame
+        // rebuild (if any) happens AFTER runTitleScreen returns and BEFORE
+        // runCampaignUi, never while the title holds the pointer.
+        ascend::game::Campaign* liveForTitle = nullptr;
         for (;;) {
         newGame = ascend::ui::NewGameSettings{};
         const BootState exit = ascend::ui::runTitleScreen(
@@ -843,7 +853,8 @@ int main(int argc, char** argv) {
             // campaign's window alive-but-renderer-less as a zombie —
             // exactly the user's "opens a new window / things get buggy".
             // The vendor has ONE window for the whole session (t385 law).
-            handedWindow);
+            handedWindow,
+            liveForTitle);  // tP9-SAVETITLE: null until a game was in play
         if (exit == BootState::Quit && entry != BootState::Quit &&
             !terr.empty()) {
             std::printf("title: %s\n", terr.c_str());
@@ -910,6 +921,12 @@ int main(int argc, char** argv) {
         // draws the title overlay); on --resume the player picks RESUME
         // (msg 1/1, the same transition t440 models) to go back in.
         entryState = BootState::Title;
+        // tP9-SAVETITLE: from the FIRST eject leg on, the title's SAVE screen
+        // writes THIS live campaign (set AFTER runCampaignUi returns so a
+        // cold title never hands out a writer; a title-save -> Campaign ->
+        // eject round-trip keeps it set, and camp only ever changes via the
+        // newGame rebuild, which happens before the next title entry).
+        liveForTitle = camp.get();
         std::printf("main: campaign -> title (campaign alive turn %d)\n",
                     camp->turn());
         std::fflush(stdout);

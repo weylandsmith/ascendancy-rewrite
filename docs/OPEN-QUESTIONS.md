@@ -5821,14 +5821,23 @@ quotient exact); MUTATION-CAUGHT (seed back to 3 -> 3 tests fail, restored
 1080/0). B3 CLOSED 2026-12-21 (see the B3 block above).
 
 P9-SAVETITLE (save from title screen must work when a game is in progress) —
-OPEN, PORT-SIDE ONLY, no vendor RE needed: title.cpp:1500-1520 refuses
-because the save path isn't plumbed, yet main.cpp:~818 ALREADY hands
-camp.get() to runTitleScreen (for the New Game preview) and the eject law
-keeps the Campaign alive in RAM — hand the live campaign to camsave on a
-title save pick; help savescr law already cited there. P9-SAVECHROME (the
-mineral-frame chrome on save/load screens) rides the same screen: vendor
-LOADSCREEN/SAVE window records carry the frame art; runLoadScreen draws port
-chrome. P9-MUSICCYCLE (original cycled songs in-game; port plays theme00
+CLOSED 2026-12-21 (tP9-SAVETITLE, port-side). The eject leg hands the live
+Campaign to runTitleScreen (main.cpp arms liveForTitle ONLY after the eject
+break — mutation-pinned); a title SAVE pick writes the slot through the
+existing writeCampaignSave writer (witnessed 01.sav, CSAV magic, day = live
+turn) and resumes the campaign ("goes to the Galactic Display", help
+savescr). A COLD title (no game entered) lists the real .sav files like the
+load screen but refuses a pick with the named reason and writes NOTHING —
+the cold-title list law is an ANALOGY from the load screen, NAMED as such;
+the vendor cold-title screen was never witnessed, that cell stays UNKNOWN.
+Witness: scripts/tP9SAVETITLE_witness.sh ALL LEGS PASS (cold refusal + no
+write, chrome pixels, live write + resume). P9-SAVECHROME CLOSED 2026-12-21
+same task: runLoadScreen paints the MEASURED chrome both modes (mode band
+LOADSCREEN rect (7,7)-(632,37): save red pal115 (142,0,0), load green pal16
+(0,85,40); body navy pal242 (12,32,48); map Markov margins; rows pitch 86
+h 68 cap 5 — docs/re/_wip_tP9SAVETITLE.md W5-W8, pixel-witnessed LEG1b).
+The "mineral-frame" premise was REFUTED earlier (tTITLE_w W4/W6): no
+SHAPEFRAME art on this screen. P9-MUSICCYCLE (original cycled songs in-game; port plays theme00
 only — audio.h:77 playMusic()=playTune(0), the sole in-game music call; the
 ui.cpp:8180 cue table is movie-only) — OPEN, needs vendor RE of any tune-
 advance driver near the music pump (0x4f9bc mute word, audio obj 0x78638);

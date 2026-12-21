@@ -551,11 +551,50 @@ std::vector<std::string> wrapToWidth(
 // (7,46)-(632,472): the slot list interior. STATE "3 2 4 15" on both.
 inline constexpr Rect kLoadScreen{7, 7, 632, 37};
 inline constexpr Rect kLoadList{7, 46, 632, 472};
-// Row geometry [inferred — no cited row rect exists for LOADLIST]: rows are
-// 30 tall with pitch 39 starting at LOADLIST.y0, the verbatim law of the
-// only list census in windows.txt (RACE_1..RACE_7, y 7/46/85/124/...).
-inline constexpr int kLoadRowH = 30;
-inline constexpr int kLoadRowPitch = 39;
+
+// ---- tP9-SAVETITLE SAVE/LOAD SCREEN CHROME LAW (MEASURED 2026-12-21) ------
+// docs/re/_wip_tP9SAVETITLE.md W5-W7 (numpy over the banked vendor shots
+// work/r1/tTITLE-w-20261130-061828/20_save.png + tTITLE-wl-20261130-063600/
+// 10_load_t1.png). W7 CORRECTION: those captures carry the same +40 y
+// letterbox t426 named for the map refcaps (png = screen + 40); the law below
+// is stated in PORT screen coordinates (= windows.txt space, the space every
+// other port screen draws in). Proof of the offset: band png 47..77 minus 40
+// = the LOADSCREEN rect (7,7)-(632,37) EXACT; first row top png 86 - 40 =
+// LOADLIST.Y0 46 EXACT; the png 40..46 band is the map's own top chrome band
+// (rows 0..6, t426, pixel-identical to original-strategic-map.png).
+//  - MODE BAND (7,7)-(632,37) SOLID: SAVE rgb(142,0,0) = game.pal idx 115
+//    (raw 35,0,0, round(v*255/63)); LOAD rgb(0,85,40) = idx 16 (raw 0,21,10).
+//    Caption white large font CENTRED at band y+8 (ink bbox screen y 15..24,
+//    centre x 319.5 == screen centre).
+//  - BEVEL below the band, rows 38..45 x 7..632, flat per-row colours read at
+//    x=300 (identical save/load): 85,125,125 / 125,182,182 x2 / 85,125,125 /
+//    69,105,109 / 48,77,81 / 56,85,89 / 36,56,60; row 46 = the (36,56,60)
+//    edge line. The SHAPEFRAME-7 frame ART stays a named seam.
+//  - CHROME FRAME = the screen-fixed Markov field (chrome.md §1) on all four
+//    sides: cols x0..6 and x633..639 full height (measured pixel-IDENTICAL to
+//    original-strategic-map.png: col x0 380/380 rows, x639 480/480) + the top
+//    band rows 0..6 x 7..632 (measured field-identical at x=300). Rows 473..
+//    479 were NEVER CAPTURED (the +40 letterbox ate them); the port extends
+//    the map's bottom chrome band there — NAMED EXTRAPOLATION.
+//  - BODY flat rgb(12,32,48) = game.pal idx 242 (the known well-navy), the
+//    LOADLIST interior x 7..632 y 47..472, edge columns x7/x632 (36,56,60).
+//    The port's old (10,12,26) clear was NOT a palette entry and is retired;
+//    the 2savegam/4loadgam art family is UNUSED (W4/W6: inverted band colours
+//    vs the live screens) — tTITLE.md F7 stands.
+//  - ROWS (supersedes the [inferred] RACE-census pitch 39): top = LOADLIST.Y0
+//    46, PITCH 86, height 68 (measured content bands screen 48..113,
+//    134..198, 220..274, 306..368, 392..439 — five rows, gutters 18). Rows
+//    5 and below were never witnessed (OQ-SAVESLOTS stays open); the vendor
+//    shot shows exactly five numbered rows.
+inline constexpr int kLoadBandTop = kLoadScreen.y0;   // 7
+inline constexpr int kLoadBandBottom = kLoadScreen.y1;  // 37
+inline constexpr int kLoadBandPalSave = 115;  // rgb(142,0,0)
+inline constexpr int kLoadBandPalLoad = 16;   // rgb(0,85,40)
+inline constexpr int kLoadRowTop = kLoadList.y0;  // 46
+inline constexpr int kLoadRowH = 68;
+inline constexpr int kLoadRowPitch = 86;
+inline constexpr int kLoadRowCap =
+    (kLoadList.y1 - kLoadRowTop) / kLoadRowPitch + 1;  // == 5 visible rows
 
 // One entry of the save-slot list. Slot law (docs/re/r1-savestate.md;
 // Observer::rawDay): a raw .SAV carries its game-day as u32@0. A file
@@ -580,13 +619,14 @@ struct SaveSlot {
 // NEVER point this at game/: supply-your-own dir only (README law).
 std::vector<SaveSlot> listSaveSlots(const std::string& dir);
 
-// tLAUNCH-0ARGS (D47) SAVE-mode list: listSaveSlots padded up to 10 rows
-// with virtual "%02d.sav" slots (vendor template payload 0x846f5) so the
-// save screen is usable against a saves dir that does not exist yet — the
-// zero-switch promise: launch, Alt-S, click row 1, the file appears. The
-// cap 10 is the tSHIPYARD5SAVE F2 frame-capacity reading of LOADLIST
-// (7,46)-(632,472) at the RACE-census pitch 39 — FRAME CAPACITY, not a
-// measurement; the vendor's real slot count stays OQ-SAVESLOTS.
+// tLAUNCH-0ARGS (D47) SAVE-mode list: listSaveSlots padded up to the
+// LOADLIST frame capacity kLoadRowCap rows (MEASURED 5 by tP9-SAVETITLE
+// W5/W7: the vendor save screen shows five numbered rows at the pitch-86
+// law; the earlier "10" was the [inferred] pitch-39 reading) with virtual
+// "%02d.sav" slots (vendor template payload 0x846f5) so the save screen is
+// usable against a saves dir that does not exist yet — the zero-switch
+// promise: launch, Alt-S, click row 1, the file appears. The cap is FRAME
+// CAPACITY, not a measured vendor slot count (OQ-SAVESLOTS stays open).
 std::vector<SaveSlot> saveSlotsFor(const std::string& dir);
 
 // Which row index a click inside the load screen selects, -1 if the point is

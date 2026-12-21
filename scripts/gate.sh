@@ -687,7 +687,7 @@ else
         || { cat /tmp/gate_ui_load.log; err "save screen did not open (state-2 window)"; }
       DISPLAY=:80 "$ROOT/tools/xsend" "Ascendancy" 318 61 || err "xsend save-slot pick failed"
       sleep 1
-      grep -q 'ui save refuse 01.sav (no campaign writer t382' /tmp/gate_ui_load.log \
+      grep -q 'ui save refuse 01.sav (no game in progress' /tmp/gate_ui_load.log \
         || { cat /tmp/gate_ui_load.log; err "save slot pick was not refused with the named reason"; }
       DISPLAY=:80 "$ROOT/tools/xsend" "Ascendancy" key Escape || err "xsend esc save failed"
       sleep 1

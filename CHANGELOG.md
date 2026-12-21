@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-21
+- Saving from the title screen now works while a game is in progress: press
+  ESC in a game to return to the title, choose Save, pick a slot, and your
+  campaign is written to that slot and the game resumes where you left it.
+  With no game in progress the Save screen still lists your existing saves
+  but refuses a pick with an on-screen reason instead of silently doing
+  nothing. The save and load screens now also wear the original's chrome: a
+  red mode band for Save, green for Load, navy body, and the same textured
+  margins as the map.
 - The ship design screen's empty panels are now black, like the original, and
   the top-left box carries your race's flag emblem. The original paints the
   right-hand column, the hull-cell area below the drydock, and the design-name

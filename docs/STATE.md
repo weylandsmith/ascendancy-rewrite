@@ -236,39 +236,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-SAVETITLE (queue Q7): saving from the TITLE screen must work while a
-game is in progress. PORT-SIDE ONLY — no vendor RE needed (the ledger row says
-so explicitly, docs/OPEN-QUESTIONS.md P9-SAVETITLE): campaign.cpp keeps the
-Campaign ALIVE in RAM across the eject (main.cpp ~818 already hands
-camp.get() to runTitleScreen for the New Game preview), and title.cpp:1500
-refuses the save pick ONLY because the save path is not plumbed to it. Wire
-the live campaign into camsave on a title-screen save selection, reusing the
-in-game save path, then verify by hand: start a game, return to title, save,
-reload, confirm the game state survives. THEN the SAVECHROME half of the row:
-vendor LOADSCREEN/SAVE window records carry mineral-frame chrome art per
-windows.txt — read those records (windows.txt record law is already banked in
-docs/re/, see the help-savcr law cited in the ledger row) and port the frame
-the same way t631-POPUPFRAME ported help.shp k0 (fill + frame blit idiom,
-ui.cpp ability-dialog precedent).
-ORDER RATIONALE: the playtest-9 shipbuilder trio (Q6) CLOSED 2026-12-21
-(B3 landed same day, docs/re/_wip_tP9SHIPB3.md); Q7 is the next ruling row
-and the ONLY remaining queue row that needs no live capture and no fresh
-vendor RE — Q8 (music cycling) and Q9 (hover-ETA repro) need vendor RE of
-unmapped drivers, Q10/Q12 are CAPTURE-READY and stay parked until a live
-session exists (the dosbox session pid 832745 is still streaming; its
-timeline is one CONTINUOUS sitting since Dec 19, adjudicate with
-scripts/r1_t85g_sitting.py ONLY if a NEW sitting began after this block's
-timestamp). Q11 is LOW priority by user ruling 2026-12-19.
-GUARDRAILS: EVIDENCE-ROLE law applies to SAVECHROME (windows.txt records are
-PRESENTATION; the save plumbing is a state path — its trigger is the title
-menu's save pick, already ported as a menu item, so no new affordance is
-invented). Do NOT re-derive the windows.txt record grammar.
+NEXT tP9-MUSICCYCLE (queue Q8): the original cycled songs in-game; the port
+plays theme00 only (audio.h:77 playMusic() = playTune(0), the sole in-game
+music call; the ui.cpp:8180 cue table is movie-only). TASK: vendor RE for a
+tune-advance driver near the music pump — start at the mute word 0x4f9bc and
+the audio object 0x78638 (addresses banked in the ledger row), find whether
+the vendor advances a tune index on song-end (timer, callback, or poll of a
+playing flag) and what the tune ORDER is. EVIDENCE-ROLE LAW: a tune-advance
+RESOLVER without a witnessed TRIGGER does not license porting a cycle — if
+the trigger chain cannot be closed from the disassembly, write TRIGGER:
+UNKNOWN in docs/re/_wip_tP9MUSICCYCLE.md, keep the row OPEN with the honest
+negative, and stop. OQ-022's INACTIVE verdict covers only the span-vs-check
+engine, not a cycling driver — do not treat it as closing this.
+ORDER RATIONALE: Q7 tP9-SAVETITLE CLOSED 2026-12-21 (witnessed, see the
+LANDED block directly below); Q8 is the next unclaimed row in the ruling's
+own grouping (docs/re/_wip_tP9RULING1.md) and needs no live capture. Q9
+tP9-RSHOVERETA (port-run repro of "no research time on hover" —
+researchDaysLine exists, ui.cpp:6276) is the fallback if Q8's RE dead-ends
+early. Q10/Q12 stay parked until a live session exists (dosbox pid 832745
+still streaming; its timeline is ONE CONTINUOUS sitting since Dec 19 —
+adjudicate with scripts/r1_t85g_sitting.py ONLY if a NEW sitting began after
+this block's timestamp). Q11 is LOW priority by user ruling 2026-12-19.
+GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python
+(capstone lives there, not in the project .venv). Do NOT mount the pristine
+game dir; scratch copies only. No new affordances without a TRIGGER.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q8 tP9-MUSICCYCLE: vendor in-game tune-cycling driver RE (port plays theme00
-   only, audio.h:77; OQ-022 closed only the span-vs-check engine).
 Q9 tP9-RSHOVERETA: port-run repro of "no research time on hover"
    (researchDaysLine exists, ui.cpp:6276) before assigning a fix.
 Q10 (CAPTURE-READY, needs live session) FLEET-LIST capture wish: tMSG45GESTURE
@@ -400,6 +395,60 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-SAVETITLE 2026-12-21 (THE TITLE SCREEN'S SAVE BUTTON NOW SAVES THE
+LIVE GAME, AND THE SAVE/LOAD SCREENS PAINT THE MEASURED VENDOR CHROME — THE
+D34 "SAVE GAME BUTTON DOES NOTHING" DEFECT IS CLOSED, WITNESSED LIVE.)
+
+WHAT SHIPPED (rewrite/src, suite 1087/0, gate exit 0, live witness
+scripts/tP9SAVETITLE_witness.sh ALL LEGS PASS on the built binary):
+1. TRIGGER->PREDICATE->RESOLVER chain complete for title SAVE. TRIGGER: the
+   title SAVE button (windows.txt SAVE SENDMESSAGE 1 / SENDPARAM1 2, rect
+   159,400-477,430) -> bootClick "save" -> runLoadScreen(saveMode=true).
+   PREDICATE: a live campaign must exist — main.cpp arms liveForTitle ONLY
+   after the eject break (mutation: arming before the break FAILS
+   test main_arms_live_save_writer_only_on_eject). RESOLVER: the existing
+   writeCampaignSave via a saveWriter std::function handed into
+   runLoadScreen; a pick writes slot NN.sav (witnessed 01.sav 34712 bytes,
+   CSAV magic, day = live turn) and returns BootState::Campaign — help
+   savescr's "goes to the Galactic Display".
+2. COLD-TITLE LAW: with no game entered, the SAVE screen LISTS the real
+   .sav files (listSaveSlots, same list as the load screen) but carries no
+   writer, so a pick refuses with the named reason "no game in progress to
+   save (tP9-SAVETITLE cold-title refusal)" and writes NOTHING (witness:
+   stub 01.sav still 4 bytes after the click). The cold-lists-real-files
+   law is an ANALOGY from the load screen, NAMED as such — the vendor's
+   cold-title SAVE screen was never witnessed; that ledger cell stays
+   UNKNOWN even though the row closed on the port behaviour.
+3. MEASURED CHROME (docs/re/_wip_tP9SAVETITLE.md W5-W8; the "mineral-frame
+   SHAPEFRAME art" premise was REFUTED by tTITLE_w W4/W6 — there is no
+   frame art on this screen). runLoadScreen paints, both modes: mode band
+   LOADSCREEN rect (7,7)-(632,37) — SAVE red pal115 (142,0,0), LOAD green
+   pal16 (0,85,40); body flat navy pal242 (12,32,48); margins the map
+   Markov texture law at the SAME pixel columns; rows pitch 86 height 68
+   cap 5, tops 46/132/218/304/390 (LOADLIST (7,46)-(632,472), last row ends
+   458, no clipping). The +40 y-offset in the banked screenshots is a
+   CAPTURE ARTIFACT, not a paint offset (W7). Rows 473..479 were never
+   captured — the t426 bottom chrome band there is a NAMED extrapolation.
+   Witness LEG1b asserts the pixels: (300,22)=(142,0,0) save / (0,85,40)
+   load, (300,200)=(12,32,48) body, margin column x0..6 non-black.
+4. The open line gained "backdrop=none" so the tTITLE-LOAD-ART gate pin
+   (never paint 4loadgam.shp) keeps guarding BOTH modes; gate.sh's refusal
+   grep follows the new named reason. runLoadScreen's chrome texture is
+   built ONCE per open (t417b statusPerimTex pattern) and destroyed on
+   every return path.
+
+TESTS: rewrite/tests/test_savetitle_tp9savetitle.cpp (3 tests) — all three
+mutation-caught (arm-before-break, missing-resume-return, pitch drift 86->39
+fails 14 tests). Pins updated to the measured law: test_menulaw_t387 row
+geometry (pitch 39 was the old INVENTED value), test_launchpaths_tlaunch0args
+cap 10->kLoadRowCap=5, test_windowcount_tWIN1 arg-count (runTitleScreen
+gained the liveCampaign param after windowIn).
 
 LANDED tP9-SHIPBUILD-B3 2026-12-21 (THE DESIGN SCREEN'S PANELS GO BLACK AND
 THE NAME BOX CARRIES THE RACE FLAG — THE THIRD PAINT LEG OF FUN_0004e6fc WAS
@@ -813,50 +862,3 @@ DEPTH SORT AT ALL.)
 - LEDGER: OQ-P9RULING P9-SYSWITE white-disc half CLOSED AT MEASUREMENT;
   P9-SYSDEPTH half OPEN (this block's W9 is its first entry). Full detail
   docs/re/_wip_tP9SYSWITE1.md W1-W10 (W10: P9-SHIPGONE untouched, rides Q10).
-
-LANDED tP9RULING 2026-12-20 (THE PLAYTEST-9 DEFECT RULING IS TRIAGED INTO 9
-NAMED LEDGER ROWS WITH CODE SITES; TWO CAUSES FOUND STATICALLY: THE POPUP
-REPLAY IS A WATERMARK-SCOPE BUG AND THE WHITE SYSTEM DISCS ARE THE PORT'S OWN
-PLAYER-WHITE FALLBACK/MARKER ARCS. NO FIXES SHIPPED — TRIAGE ITERATION.)
-- WHAT RAN: ruling read (docs/DECISIONS.md:1698, 16 numbered defects +
-  OQ-019/016 fund-capture re-confirmed); every defect mapped to an existing
-  ledger row or a new named row in docs/re/_wip_tP9RULING1.md + ledger
-  OQ-P9RULING appended to docs/OPEN-QUESTIONS.md. Sitting check: timeline
-  last 400 KB = turn 1086 only (idle rig), r1_t85g_sitting.py not owed.
-- P9-EVQ-REPLAY ROOT CAUSE (static, cited): the notice watermark `noticeSeen`
-  is a runCampaignUi LOCAL (ui.cpp:331) while camp.events_ is a Campaign
-  member (campaign.h:1992) that SURVIVES the title eject (main.cpp:790-800 —
-  same live Campaign re-enters) and round-trips through saves
-  (camsave.cpp:317/537); the drain loop ui.cpp:1244 therefore re-queues the
-  ENTIRE event history on every title return — exactly the user's complaint.
-  The fix needs ONE vendor fact first: does the ring (post fn 0x55a60)
-  survive a vendor title return or is it drained on eject (Q3).
-- P9-SYSWITE MECHANISM (static + pixel): the white discs are the PORT's own
-  discs — owner marker colour kOwnerRgb[0]={255,255,255} (layout.cpp:61) and
-  the no-art fallback filledCircle whenever orbitArtRecord<0 (campaign.h:719)
-  — ui.cpp ~6595-6710. PIL cluster scan of the user's screenshot 1: 4
-  near-white clusters (255,255,255 n=89 bbox ~11px at img 227,227; 3x ~5px)
-  on field bodies while a body with real art draws fine. The occlusion half
-  is UNMEASURED vendor law: the port paints bodies in `dots` order with no
-  depth sort; the vendor display-list order (0x1d85d/0x1d893/0x1e698) is
-  cited in OQ-SYSSCR only for nebula-vs-stars. NEXT = tP9SYSWITE-1.
-- P9-NOBUILDPOPUP CAUSE KNOWN: the port ports the vendor's 0x39117 SKIP of
-  event01 for item 23 (campaign.cpp:1858) but never ported the REPLACEMENT
-  new-ship notice 0x49c9d/0x49cc2 (notices 0x11/0x12 via 0x55a60, ships.md:
-  3547 seam W2(b)) — static RE closes it, no capture.
-- P9-SHOPART SITE: project-box thumb blits planitemLib.record(projectItem)
-  INDEX==ITEM (ui.cpp:4741); record 23 is not ship art — the item-23 art
-  branch of draw1 0x3cbb1..0x3d120 is the RE (same item-23 family as the
-  OQ-SHIPLISTALIGN swapped-lib path 0x3c88e..0x3c8a6, different site).
-- P9-SAVETITLE: refusal at title.cpp:1500-1520 is plumbing-only — the eject
-  law keeps the Campaign alive and main.cpp already hands camp.get() to
-  runTitleScreen for the New Game preview; the save pick just isn't wired to
-  camsave. help savescr law already cited there.
-- P9-SHIPBUILD-B1 mechanism located: design hullClass default 3=Enormous
-  (campaign.h:250/:323); vendor fresh-design INITIAL class UNMEASURED
-  (0x4da32 bind path).
-- QUEUE REWRITTEN FLAT to the ruling's own priority order (Q2 tSHIPLIST-CAP3
-  unchanged; Q3-Q9 the defect rows; Q10 fleet-list capture wish incl the
-  P9-SHIPGONE click half; Q11 low-priority data UX; Q12 capture-ready BG2
-  residues kept). Superseded NEXT block (tP9RULING triage) deleted per the
-  rotation law.

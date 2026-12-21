@@ -283,13 +283,16 @@ std::vector<SaveSlot> saveSlotsFor(const std::string& dir) {
     // tLAUNCH-0ARGS (D47): SAVE-mode padding. Real .sav rows first (the
     // listSaveSlots name order), then virtual "%02d.sav" rows (the vendor's
     // own slot template string, payload 0x846f5 — see _wip_tSHIPYARD5SAVE
-    // F2) up to the 10-row LOADLIST frame capacity. A virtual row is a
+    // F2) up to the LOADLIST frame capacity. A virtual row is a
     // WRITE TARGET, not a claim that a file exists: picking it runs the
     // tSHIPYARD-5-SAVE writer, which creates the dir (lazily) and the file.
-    // Cap 10 = frame capacity of LOADLIST (7,46)-(632,472) at pitch 39 —
-    // NOT a measured vendor slot count (OQ-SAVESLOTS stays open).
+    // Cap = kLoadRowCap, the frame capacity of LOADLIST (7,46)-(632,472) at
+    // the MEASURED row pitch 86 (tP9-SAVETITLE W5/W7: five rows visible in
+    // the vendor save screen; the old pitch-39 reading of 10 was the
+    // [inferred] RACE-census law) — NOT a measured vendor slot count
+    // (OQ-SAVESLOTS stays open).
     std::vector<SaveSlot> out = listSaveSlots(dir);
-    constexpr int kFrameRows = (kLoadList.y1 - kLoadList.y0 + 1) / kLoadRowPitch;
+    constexpr int kFrameRows = kLoadRowCap;
     for (int n = 1; int(out.size()) < kFrameRows; ++n) {
         char buf[16];
         std::snprintf(buf, sizeof(buf), "%02d.sav", n);
@@ -309,13 +312,20 @@ std::vector<SaveSlot> saveSlotsFor(const std::string& dir) {
 }
 
 int loadRowAt(Pt p, int slotCount) {
-    if (!inside(kLoadList, p) || slotCount <= 0) return -1;
-    const int rel = p.y - kLoadList.y0;
+    // tP9-SAVETITLE MEASURED ROW LAW (docs/re/_wip_tP9SAVETITLE.md W5): the
+    // list paints at kLoadRowTop (= LOADLIST.y0 + the measured +40 paint
+    // offset of this screen) with rows kLoadRowH tall on pitch kLoadRowPitch
+    // (content bands 88..153, 174..238, 260..314, 347..408, 432..479 of the
+    // banked vendor shot); gutters between rows stay dead space, and a point
+    // past the last row is no row (the old law's shape, kept honest — the
+    // vendor's click behaviour BELOW the visible 5 rows was never witnessed).
+    if (p.x < kLoadList.x0 || p.x > kLoadList.x1 || p.y > kLoadList.y1 ||
+        slotCount <= 0)
+        return -1;
+    const int rel = p.y - kLoadRowTop;
     if (rel < 0) return -1;
     const int idx = rel / kLoadRowPitch;
     if (idx >= slotCount) return -1;
-    // Inside the row band? The pitch-row gutter is dead space by the RACE_n
-    // geometry law (rows are 30 of 39).
     if (rel - idx * kLoadRowPitch >= kLoadRowH) return -1;
     return idx;
 }

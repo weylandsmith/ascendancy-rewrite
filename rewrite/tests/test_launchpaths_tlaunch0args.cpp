@@ -183,15 +183,17 @@ TEST(launchpaths_ui_default_rule_tlaunch0args) {
 TEST(save_slots_for_pads_virtual_rows_tlaunch0args) {
     // tLAUNCH-0ARGS: the save screen against a MISSING dir still offers the
     // vendor "%02d.sav" template rows (payload 0x846f5) up to the LOADLIST
-    // frame capacity (472-46+1)/39 = 10 — a zero-switch first save has a
-    // clickable row. The cap is frame capacity, NOT a measured vendor slot
-    // count (OQ-SAVESLOTS stays open; _wip_tSHIPYARD5SAVE F2).
+    // frame capacity — a zero-switch first save has a clickable row. The cap
+    // is kLoadRowCap = 5, the MEASURED visible-row count at the pitch-86 law
+    // (tP9-SAVETITLE W5/W7; the earlier 10 came from the [inferred] pitch-39
+    // reading). NOT a measured vendor slot count (OQ-SAVESLOTS stays open;
+    // _wip_tSHIPYARD5SAVE F2).
     Scratch s;
     const std::string missing = (s.root / "nope").string();
     auto slots = ascend::ui::saveSlotsFor(missing);
-    CHECK(slots.size() == 10);
+    CHECK(slots.size() == 5);
     CHECK(slots[0].name == "01.sav" && slots[0].emptySlot);
-    CHECK(slots[9].name == "10.sav" && slots[9].emptySlot);
+    CHECK(slots[4].name == "05.sav" && slots[4].emptySlot);
     // A real file keeps its real row (day from the u32@0 law) and its name;
     // the virtual padding skips taken names.
     mk(s.root / "saves");
@@ -201,7 +203,7 @@ TEST(save_slots_for_pads_virtual_rows_tlaunch0args) {
         f.write(reinterpret_cast<const char*>(&day), 4);
     }
     slots = ascend::ui::saveSlotsFor((s.root / "saves").string());
-    CHECK(slots.size() == 10);
+    CHECK(slots.size() == 5);
     CHECK(slots[0].name == "01.sav" && !slots[0].emptySlot &&
           slots[0].day == 1066);
     CHECK(slots[1].name == "02.sav" && slots[1].emptySlot);

@@ -111,6 +111,7 @@ add_executable(run_tests
   tests/test_timecontrols_tPF1.cpp
   tests/test_quitcause_tPF1d.cpp
   tests/test_toTitle_tESC1.cpp
+  tests/test_savetitle_tp9savetitle.cpp
   tests/test_windowcount_tWIN1.cpp
   tests/test_indframe_tpf5a.cpp
   tests/test_prodboxpopup_t631.cpp

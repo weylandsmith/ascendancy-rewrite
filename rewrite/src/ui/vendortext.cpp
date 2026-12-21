@@ -586,48 +586,158 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                   const std::string& dataRoot,
                   const std::vector<SaveSlot>& slots, bool saveMode,
                   const std::function<bool(int, std::string*)>& saveWriter) {
-    const SDL_Color kChromeBg{10, 12, 26, 255};
     const SDL_Color kInk{235, 235, 235, 255};
-    const SDL_Color kBand{150, 130, 110, 255};
     const SDL_Color kSelInk{255, 244, 160, 255};
-    (void)dataRoot;  // tTITLE: no backdrop lib is loaded (named seam, see above)
-    std::printf("ui %s open slots=%zu backdrop=none (named seam: no cited "
-                "state-%d shape lib, docs/re/_wip_tTITLE.md F7)\n",
-                saveMode ? "save" : "load", slots.size(), saveMode ? 2 : 4);
+    // tP9-SAVETITLE MEASURED CHROME (docs/re/_wip_tP9SAVETITLE.md W5-W7,
+    // numpy over the banked vendor shots tTITLE-w-20261130-061828/20_save.png
+    // + tTITLE-wl-20261130-063600/10_load_t1.png; W7 CORRECTION: those
+    // captures carry the +40 y letterbox t426 named for the map refcaps —
+    // png = screen + 40 — and every law below is stated in PORT screen
+    // coordinates): CHROME FRAME = the screen-fixed Markov field (chrome.md
+    // §1) on all four sides (margins x0..6/x633..639 measured PIXEL-IDENTICAL
+    // to original-strategic-map.png: col x0 380/380 rows, x639 480/480; top
+    // band rows 0..6 field-identical at x=300); MODE BAND = the LOADSCREEN
+    // rect (7,7)-(632,37) solid game.pal 115 save (142,0,0) / 16 load
+    // (0,85,40), caption white large centred; BEVEL rows 38..45 (the
+    // SHAPEFRAME-7 widget frame, flat per-row reads; art = named seam); BODY
+    // = flat navy 242 (12,32,48) over the LOADLIST interior with (36,56,60)
+    // edge columns. Rows 473..479 were never captured (letterbox ate them);
+    // the bottom chrome band is the t426 map law EXTENDED — named
+    // extrapolation, not measurement.
+    (void)dataRoot;  // no backdrop lib: W4/W6 MEASURED the body flat navy,
+                     // the 2savegam/4loadgam art family is UNUSED (inverted
+                     // band colours vs the live screens) — tTITLE.md F7.
+    auto palCol = [](int idx) {
+        const uint32_t a = chromePaletteArgb(idx);
+        return SDL_Color{Uint8((a >> 16) & 0xff), Uint8((a >> 8) & 0xff),
+                         Uint8(a & 0xff), 255};
+    };
+    std::printf("ui %s open slots=%zu backdrop=none chrome=measured (docs/re/"
+                "_wip_tP9SAVETITLE.md W5)\n",
+                saveMode ? "save" : "load", slots.size());
     std::fflush(stdout);
+
+    // Bevel ramp rows below the band, measured at x=300 on BOTH shots
+    // (identical save/load): screen y 38..45 (png 78..86 minus the +40
+    // letterbox, W7).
+    static const SDL_Color kBevelBelow[8] = {
+        {85, 125, 125, 255}, {125, 182, 182, 255}, {125, 182, 182, 255},
+        {85, 125, 125, 255}, {69, 105, 109, 255},  {48, 77, 81, 255},
+        {56, 85, 89, 255},   {36, 56, 60, 255}};
+
+    // The chrome (frame + bevels + body) is mode-independent: build it ONCE
+    // as a static texture (the t417b statusPerimTex pattern), then each frame
+    // blits chrome + paints only the mode-dependent band/caption/rows. The
+    // guard destroys it on EVERY return path (the loop returns from five
+    // places; a leaked texture per open would accumulate across screens).
+    SDL_Texture* chromeTex = nullptr;
+    struct TexGuard {
+        SDL_Renderer* ren;
+        SDL_Texture** tex;
+        ~TexGuard() { if (*tex) SDL_DestroyTexture(*tex); }
+    } texGuard{ren, &chromeTex};
+    {
+        chromeTex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888,
+                                      SDL_TEXTUREACCESS_STATIC, kDisplayW,
+                                      kDisplayH);
+        if (chromeTex) {
+            std::vector<uint32_t> px(size_t(kDisplayW) * kDisplayH, 0u);
+            auto put = [&](int x, int y, uint32_t argb) {
+                px[size_t(y) * kDisplayW + x] = argb;
+            };
+            // Chrome frame: the map-margin Markov field at the SAME screen
+            // coords (chrome.md cross-screen identity — the two vendor
+            // shots' margins are pixel-identical to the map's, so sampling
+            // the same field at the same x columns reproduces them).
+            for (int y = 0; y < kDisplayH; y++) {
+                for (int x = 0; x <= 6; x++) {
+                    const RGB c = textureColourAt(x, y);
+                    put(x, y, 0xFF000000u | (uint32_t(c.r) << 16) |
+                                  (uint32_t(c.g) << 8) | c.b);
+                    const RGB c2 = textureColourAt(kDisplayW - 7 + x, y);
+                    put(kDisplayW - 7 + x, y,
+                        0xFF000000u | (uint32_t(c2.r) << 16) |
+                            (uint32_t(c2.g) << 8) | c2.b);
+                }
+            }
+            // Top band rows 0..6 (the map's own top chrome band, t426,
+            // measured field-identical on this screen's shot at x=300) and
+            // the bottom rows 473..479 (t426 law EXTENDED — never captured
+            // on this screen; named extrapolation).
+            for (int y = 0; y < kLoadBandTop; y++)
+                for (int x = kLoadScreen.x0; x <= kLoadScreen.x1; x++) {
+                    const RGB c = textureColourAt(x, y);
+                    px[size_t(y) * kDisplayW + x] =
+                        0xFF000000u | (uint32_t(c.r) << 16) |
+                        (uint32_t(c.g) << 8) | c.b;
+                }
+            for (int y = kLoadList.y1 + 1; y < kDisplayH; y++)
+                for (int x = kLoadScreen.x0; x <= kLoadScreen.x1; x++) {
+                    const RGB c = textureColourAt(x, y);
+                    px[size_t(y) * kDisplayW + x] =
+                        0xFF000000u | (uint32_t(c.r) << 16) |
+                        (uint32_t(c.g) << 8) | c.b;
+                }
+            // Bevel ramp rows 38..45 between the margins (x 7..632).
+            for (int i = 0; i < 8; i++)
+                for (int x = kLoadScreen.x0; x <= kLoadScreen.x1; x++)
+                    put(x, kLoadBandBottom + 1 + i,
+                        0xFF000000u | (uint32_t(kBevelBelow[i].r) << 16) |
+                            (uint32_t(kBevelBelow[i].g) << 8) |
+                            kBevelBelow[i].b);
+            // Body: flat navy 242 with the (36,56,60) edge columns, the
+            // LOADLIST interior (screen rows 46..472).
+            const uint32_t navy = chromePaletteArgb(242);
+            const uint32_t edge = 0xFF000000u | (36u << 16) | (56u << 8) | 60u;
+            for (int y = kLoadRowTop; y <= kLoadList.y1; y++)
+                for (int x = kLoadScreen.x0; x <= kLoadScreen.x1; x++)
+                    put(x, y, x == kLoadScreen.x0 || x == kLoadScreen.x1
+                                  ? edge
+                                  : navy);
+            SDL_UpdateTexture(chromeTex, nullptr, px.data(),
+                              kDisplayW * int(sizeof(uint32_t)));
+        }
+    }
 
     int hover = -1;
     for (;;) {
-        SDL_SetRenderDrawColor(ren, kChromeBg.r, kChromeBg.g, kChromeBg.b, 255);
+        // Rows outside the frame paint black (the chrome texture covers the
+        // frame itself; its alpha-0 interior lets the clear show through —
+        // the body fill below covers the LOADLIST interior).
+        SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
         SDL_RenderClear(ren);
-        // LOADSCREEN strip frame + caption. tTITLE-SAVE: the strip doubles as
-        // the SAVE GAME SCREEN caption (windows.txt: ONE LOADSCREEN/LOADLIST
-        // window serves STATE "3 2 4 15"; help savescr/loadscr are the two
-        // screen ids the engine carries, payload 0x846da/0x846e2).
-        SDL_Rect strip{kLoadScreen.x0, kLoadScreen.y0,
-                       kLoadScreen.x1 - kLoadScreen.x0 + 1,
-                       kLoadScreen.y1 - kLoadScreen.y0 + 1};
-        SDL_SetRenderDrawColor(ren, kBand.r, kBand.g, kBand.b, 255);
-        SDL_RenderDrawRect(ren, &strip);
-        txt.draw(ren, strip.x + 8, strip.y + 8,
-                 saveMode ? "Save Game" : "Load Game", true, kInk);
+        if (chromeTex)
+            SDL_RenderCopy(ren, chromeTex, nullptr, nullptr);
+        else  // texture creation failed: flat fallbacks, never a blank screen
+            SDL_RenderFillRect(ren, nullptr);
+        // MODE BAND (the one state-dependent band): solid pal 115 save /
+        // 16 load over the LOADSCREEN rect, caption centred white large.
+        const SDL_Color band = palCol(saveMode ? kLoadBandPalSave
+                                               : kLoadBandPalLoad);
+        SDL_SetRenderDrawColor(ren, band.r, band.g, band.b, 255);
+        SDL_Rect bandRect{kLoadScreen.x0, kLoadBandTop,
+                          kLoadScreen.x1 - kLoadScreen.x0 + 1,
+                          kLoadBandBottom - kLoadBandTop + 1};
+        SDL_RenderFillRect(ren, &bandRect);
+        const char* caption = saveMode ? "Save Game" : "Load Game";
+        txt.draw(ren, (kDisplayW - txt.width(caption, true)) / 2,
+                 kLoadBandTop + 8, caption, true,
+                 SDL_Color{255, 255, 255, 255});
         if (slots.empty()) {
-            txt.draw(ren, kLoadList.x0 + 8, kLoadList.y0 + 8,
+            txt.draw(ren, kLoadList.x0 + 8, kLoadRowTop + 2,
                      "No save slots: supply a saves dir (--saves DIR)", false,
                      kInk);
         }
         if (saveMode && !saveWriter) {  // honest on-screen state where NO
-            // writer is installed (the title screen has no live campaign —
-            // t382). The in-campaign Alt-S seam passes a real writer
-            // (tSHIPYARD-5-SAVE, D40) and this banner does not paint.
-            txt.draw(ren, kLoadList.x0 + 8, kLoadList.y0 + 8 + 20,
-                     "Writing slots is not implemented (no campaign writer)",
-                     false, kBand);
+            // writer is installed: a COLD title has no game in progress to
+            // serialise (tP9-SAVETITLE: the eject leg now arms a real writer;
+            // this banner is the cold-title refusal, never silent).
+            txt.draw(ren, kLoadList.x0 + 8, kLoadRowTop + 2 + 20,
+                     "No game in progress to save", false, kInk);
         }
-        for (size_t i = 0; i < slots.size(); i++) {
-            const int ry = kLoadList.y0 + int(i) * kLoadRowPitch;
-            if (ry + kLoadRowH > kLoadList.y1) break;  // list clipped by frame
-            const SaveSlot& s = slots[i];
+        for (int i = 0; i < int(slots.size()) && i < kLoadRowCap; i++) {
+            const int ry = kLoadRowTop + i * kLoadRowPitch;
+            const SaveSlot& s = slots[size_t(i)];
             // tLAUNCH-0ARGS: a virtual row (no file yet) reads "(empty)",
             // never "day N" — day is meaningless without a file, and the
             // row is a WRITE target for the save-mode writer.
@@ -635,14 +745,14 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                 s.emptySlot ? s.name + "  (empty)"
                             : s.name + (s.torn ? "  (torn)"
                                                : "  day " + std::to_string(s.day));
-            if (int(i) == hover) {
+            if (i == hover) {
                 SDL_Rect hl{kLoadList.x0, ry,
                             kLoadList.x1 - kLoadList.x0 + 1, kLoadRowH};
                 SDL_SetRenderDrawColor(ren, 40, 44, 66, 255);
                 SDL_RenderFillRect(ren, &hl);
             }
-            txt.draw(ren, kLoadList.x0 + 8, ry + 4, line, false,
-                     int(i) == hover ? kSelInk : kInk);
+            txt.draw(ren, kLoadList.x0 + 8, ry + 2, line, false,
+                     i == hover ? kSelInk : kInk);
         }
         SDL_RenderPresent(ren);
 
@@ -669,9 +779,9 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                 // slot and RETURNS the index (the caller resumes the campaign =
                 // "take you to the Galactic Display"); a write FAILURE prints
                 // the named reason and the screen stays open. WITHOUT a writer
-                // (the title screen — no live campaign to serialise) the pick
-                // stays REFUSED with the t382 reason, never silent, never
-                // faked.
+                // (a COLD title with no game in progress since tP9-SAVETITLE —
+                // the eject-leg title now carries one) the pick stays REFUSED
+                // with the named reason, never silent, never faked.
                 std::string werr;
                 if (saveWriter && saveWriter(idx, &werr)) {
                     std::printf("ui save wrote %s\n",
@@ -682,8 +792,8 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                 std::printf("ui save refuse %s (%s)\n",
                             slots[size_t(idx)].name.c_str(),
                             saveWriter ? werr.c_str()
-                                       : "no campaign writer t382: title screen "
-                                         "has no live campaign");
+                                       : "no game in progress to save "
+                                         "(tP9-SAVETITLE cold-title refusal)");
                 std::fflush(stdout);
                 continue;
             }

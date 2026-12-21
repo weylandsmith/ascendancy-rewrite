@@ -29,6 +29,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -244,6 +245,54 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9RULING 2026-12-20 (THE PLAYTEST-9 DEFECT RULING IS TRIAGED INTO 9
+NAMED LEDGER ROWS WITH CODE SITES; TWO CAUSES FOUND STATICALLY: THE POPUP
+REPLAY IS A WATERMARK-SCOPE BUG AND THE WHITE SYSTEM DISCS ARE THE PORT'S OWN
+PLAYER-WHITE FALLBACK/MARKER ARCS. NO FIXES SHIPPED — TRIAGE ITERATION.)
+- WHAT RAN: ruling read (docs/DECISIONS.md:1698, 16 numbered defects +
+  OQ-019/016 fund-capture re-confirmed); every defect mapped to an existing
+  ledger row or a new named row in docs/re/_wip_tP9RULING1.md + ledger
+  OQ-P9RULING appended to docs/OPEN-QUESTIONS.md. Sitting check: timeline
+  last 400 KB = turn 1086 only (idle rig), r1_t85g_sitting.py not owed.
+- P9-EVQ-REPLAY ROOT CAUSE (static, cited): the notice watermark `noticeSeen`
+  is a runCampaignUi LOCAL (ui.cpp:331) while camp.events_ is a Campaign
+  member (campaign.h:1992) that SURVIVES the title eject (main.cpp:790-800 —
+  same live Campaign re-enters) and round-trips through saves
+  (camsave.cpp:317/537); the drain loop ui.cpp:1244 therefore re-queues the
+  ENTIRE event history on every title return — exactly the user's complaint.
+  The fix needs ONE vendor fact first: does the ring (post fn 0x55a60)
+  survive a vendor title return or is it drained on eject (Q3).
+- P9-SYSWITE MECHANISM (static + pixel): the white discs are the PORT's own
+  discs — owner marker colour kOwnerRgb[0]={255,255,255} (layout.cpp:61) and
+  the no-art fallback filledCircle whenever orbitArtRecord<0 (campaign.h:719)
+  — ui.cpp ~6595-6710. PIL cluster scan of the user's screenshot 1: 4
+  near-white clusters (255,255,255 n=89 bbox ~11px at img 227,227; 3x ~5px)
+  on field bodies while a body with real art draws fine. The occlusion half
+  is UNMEASURED vendor law: the port paints bodies in `dots` order with no
+  depth sort; the vendor display-list order (0x1d85d/0x1d893/0x1e698) is
+  cited in OQ-SYSSCR only for nebula-vs-stars. NEXT = tP9SYSWITE-1.
+- P9-NOBUILDPOPUP CAUSE KNOWN: the port ports the vendor's 0x39117 SKIP of
+  event01 for item 23 (campaign.cpp:1858) but never ported the REPLACEMENT
+  new-ship notice 0x49c9d/0x49cc2 (notices 0x11/0x12 via 0x55a60, ships.md:
+  3547 seam W2(b)) — static RE closes it, no capture.
+- P9-SHOPART SITE: project-box thumb blits planitemLib.record(projectItem)
+  INDEX==ITEM (ui.cpp:4741); record 23 is not ship art — the item-23 art
+  branch of draw1 0x3cbb1..0x3d120 is the RE (same item-23 family as the
+  OQ-SHIPLISTALIGN swapped-lib path 0x3c88e..0x3c8a6, different site).
+- P9-SAVETITLE: refusal at title.cpp:1500-1520 is plumbing-only — the eject
+  law keeps the Campaign alive and main.cpp already hands camp.get() to
+  runTitleScreen for the New Game preview; the save pick just isn't wired to
+  camsave. help savescr law already cited there.
+- P9-SHIPBUILD-B1 mechanism located: design hullClass default 3=Enormous
+  (campaign.h:250/:323); vendor fresh-design INITIAL class UNMEASURED
+  (0x4da32 bind path).
+- QUEUE REWRITTEN FLAT to the ruling's own priority order (Q2 tSHIPLIST-CAP3
+  unchanged; Q3-Q9 the defect rows; Q10 fleet-list capture wish incl the
+  P9-SHIPGONE click half; Q11 low-priority data UX; Q12 capture-ready BG2
+  residues kept). Superseded NEXT block (tP9RULING triage) deleted per the
+  rotation law.
 
 LANDED tSHIPLIST-CAP2 2026-12-20 (THE BUILD LIST'S FULL ITEM LADDER PAINTS
 LIVE WITH NON-BLACK FRAMES: 22 OPEN-LIST FRAMES, SCROLL LAW MEASURED, ITEM 23

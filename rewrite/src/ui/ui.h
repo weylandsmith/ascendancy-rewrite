@@ -52,7 +52,14 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
                          // to-title eject hands its live window back, and
                          // swapping windows would eat the title's first
                          // synthetic click (t385 law). nullptr = create.
-                         void* windowIn = nullptr);
+                         void* windowIn = nullptr,
+                         // tP9-SAVETITLE: live campaign the title SAVE screen
+                         // may serialise (non-null ONLY on the tESC-1 eject
+                         // leg; a cold title keeps the honest refusal). The
+                         // save pick writes via game/camsave.h and returns
+                         // Campaign (help savescr: "save the current game in
+                         // that slot, and take you to the Galactic Display").
+                         const ascend::game::Campaign* liveCampaign = nullptr);
 
 // Opens the P5a window over a LIVE campaign (docs/re/ui-runtime.md §5).
 // Blocks until quit or `turns` turns elapsed (0 = until quit). Returns 0 on

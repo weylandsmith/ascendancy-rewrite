@@ -67,16 +67,27 @@ TEST(eject_reentry_passes_handedWindow_as_windowIn_tWIN1) {
     CHECK(depth == 0);
     if (depth != 0) return;
     const std::string args = src.substr(start, i - 1 - start);
-    // THE fix: the window handoff word must appear in the arg list, and as
-    // the LAST arg (the windowIn slot is the 12th/last parameter per
-    // ui.h:34-55). Count commas at depth 0 to prove last-ness.
+    // THE fix: the window handoff word must appear in the arg list, in the
+    // windowIn slot (ui.h:34-55). tP9-SAVETITLE appended liveCampaign as the
+    // 13th/last parameter, so handedWindow is now the SECOND-TO-LAST arg;
+    // the pin's real law (handedWindow reaches windowIn, nothing after it
+    // except the tP9-SAVETITLE live-campaign arg) is pinned by BOTH checks.
     CHECK(args.find("handedWindow") != std::string::npos);
     const size_t lastComma = args.rfind(',');
     CHECK(lastComma != std::string::npos);
     if (lastComma != std::string::npos) {
         const std::string lastArg = args.substr(lastComma + 1);
-        CHECK(lastArg.find("handedWindow") != std::string::npos);
-        CHECK(lastArg.find(',') == std::string::npos);  // truly last
+        // The last arg is the tP9-SAVETITLE live-campaign handoff.
+        CHECK(lastArg.find("liveForTitle") != std::string::npos);
+        // handedWindow sits in the slot right before it (windowIn).
+        const size_t prevComma = args.rfind(',', lastComma - 1);
+        CHECK(prevComma != std::string::npos);
+        if (prevComma != std::string::npos) {
+            const std::string windowInArg =
+                args.substr(prevComma + 1, lastComma - prevComma - 1);
+            CHECK(windowInArg.find("handedWindow") != std::string::npos);
+            CHECK(windowInArg.find(',') == std::string::npos);  // one arg
+        }
     }
     // Anti-vacuity: the word exists elsewhere too (the campaign call), so
     // the extraction — not a file-wide grep — is what makes this a pin.
