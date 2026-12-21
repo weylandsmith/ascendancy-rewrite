@@ -26,6 +26,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -238,6 +239,67 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tRIGREVIVE-2 2026-12-19 (THE PRODUCTION CAPTURE RIG IS BACK UP UNDER
+THE STANDING D42 ORDER, AND THE WATCHER'S FULL-TIMELINE STARTUP SCAN — A SILENT
+EVIDENCE-LOSS HAZARD — IS FIXED). Executed the BLOCKED.md runbook in order, no
+capture sitting, no dosbox driving:
+  RIG STATE AT START: r1_game_health.py 19:21:27 `UNHEALTHY | G:DEATH(pid
+  3906220 gone, zero harness dosbox-x in /proc); F:FEED-STALE(newest slot
+  51.sav 383123 s old > 60 s)` — 4.43 d of feed silence, the recurring
+  TL=172800 expiry, not a crash. Xvfb :9 (pid 2836748) and x11vnc :5910
+  (pid 2836758) had SURVIVED (daemon-like by the t85 design), so revival needed
+  neither. D42's human-VNC gate measured PASS: `ss -tn state established` over
+  :59[0-9][0-9] shows NOTHING (listeners only) — nobody held the campaign.
+  Nothing to TERM (basename(argv[0]) census over /proc, never `pkill -f`).
+  RUNBOOK: ring banked to work/r1/playcap/save-bank-20261219/ (20 slots, cp -a
+  so mtimes survive — the dedup key is (slot, mtime_ns));
+  `r1_playcap_vnc.sh start` -> `BRINGUP OK (ring row landed within 30 s:
+  41.sav)`; health 19:22:57 **HEALTHY | game pid 832745; TL expiry
+  2026-12-21 19:22:21; watcher 832760; ring 43.sav age 5 s**; exactly ONE
+  dosbox-x in /proc with cmdline carrying work/r1/vnc/session.conf (two-writer
+  law t266). Screen verified by screenshot
+  (work/r1/evidence/tRIGREVIVE2-screen.png): the TITLE MENU with
+  "Return to Current Game" — the recorded campaign (turn 1086, 26 systems
+  mine_any / 25 full, 30 ships, 4 relations) is intact and resumable, and the
+  loop did NOT click it.
+  NEW HAZARD FOUND WHILE VERIFYING (measured, fixed): the watcher's startup
+  dedup read the WHOLE live-timeline.jsonl before reading its first ring slot —
+  11,223 MB / 242,762 rows = **157.6 s at 99.8 % CPU** (`watch: start` printed
+  179 s after launch; the timeline grew 0 bytes during it) against a **200 s**
+  ring window (autosave=10 41-60). Margin at revival: 41 s, shrinking with the
+  ~400 MB a capture-day adds, so after roughly a WEEK of continuous capture the
+  pass exceeds the window and the earliest slots roll over UNREAD — silent
+  evidence loss, the exact failure this rig exists to prevent. FIX in
+  scripts/r1_playcap_watch.py `dedup_keys()`: bound the scan to a tail window
+  (PLAYCAP_DEDUP_TAIL_BYTES, default 32 MB, first partial line dropped).
+  MEASURED after the fix: 1415 keys in **0.46 s** (343x faster), bounded keys a
+  strict SUBSET of the full scan (0 invented), ring coverage proven — the one
+  apparent miss (59.sav) is an artifact of the live ring rolling over between
+  the two reads (its mtime is 160 s OLDER than the window head and the key IS
+  in the window); a 4 MB window also covers the ring, so 32 MB is ~8x margin.
+  Failure direction flipped from unrecoverable slot-loss to a survivable
+  DUPLICATE row (t214's TIMELINE-MINING LAW already forbids raw cross-segment
+  counts). End-to-end on a scratch ring of 3 real slots: pass 1 emits 3 rows,
+  pass 2 prints "3 prior observations deduped" and emits NOTHING.
+  PRODUCTION PROOF: scripts/r1_playcap_watch_relaunch.sh (NEW —
+  r1_playcap_vnc.sh start deliberately does NOT relaunch the watcher while
+  dosbox is alive, so a watcher killed under a live game needs this) cycled the
+  production watcher: `watch: start 19:52:47 (1415 prior observations deduped)`
+  vs 242,668 before, first row banked ~1 s later, +47402 B / 22 s, health
+  HEALTHY. Self-inflicted pitfall recorded the hard way: a kill loop that greps
+  /proc cmdline for 'r1_playcap_watch.py' matches ITS OWN cmdline and SIGTERMS
+  the executing shell (the BLOCKED.md pkill -f trap in a new costume) — match
+  basename(argv[0]) and exclude own pid.
+  LEDGER: nothing closed (strict-close — a rig being up is not a measurement).
+  ledger_audit OK: rows=20 open=['OQ-016','OQ-019'] closed=18. BLOCKED.md's rig
+  section rewritten from the tADJ-BRANCH-2 "STAY DOWN" default to the D42
+  standing order + current status + this pitfall. STATE.md: 44 duplicated
+  rotation-banner triples collapsed to 1 (213 lines of bookkeeping noise sitting
+  OUTSIDE the block region between the queue and the first LANDED block —
+  harmless to the verbatim guarantee, pure drag on every ranged read). NEXT:
+  tSHIPLIST-CAP1 — the rig being up is what unblocks it.
 
 LANDED tPUSH8 2026-12-19 (PLAYTEST-9 PUSH SHIPS THE SAVE WRITER + ZERO-SWITCH
 LAUNCH TO PUBLIC main @ 262b399; THE RULING PAGE REBUILT WITH THREE PLAIN-

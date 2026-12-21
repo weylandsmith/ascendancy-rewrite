@@ -5719,10 +5719,30 @@ list t631-RSHOVER closed). Repro first, then assign.
 
 P9-SHIPBUILD (shipbuilder: B1 defaults Enormous pre-research; B2 selected
 device not shown in middle-top box; B3 black backgrounds + missing race art
-top-left) — OPEN sub-rows of OQ-SHIPBUILD2. B1 mechanism located: design
-hullClass DEFAULT 3=Enormous (campaign.h:250/:323); the vendor's fresh-design
-INITIAL class is unmeasured (0x4da32 bind path / design-window open handler).
-B2/B3 sites in ui/shipdesign.cpp, vendor law unread; witness
+top-left) — B1 CLOSED AT MEASUREMENT + PORTED tP9-SHIPBUILD-B1 2026-12-20;
+B2/B3 OPEN sub-rows of OQ-SHIPBUILD2. B1 THE MEASURED LAW (docs/re/
+_wip_tP9SHIPB1.md W1-W6): a fresh ship record is seeded class 0 "Small" —
+TRIGGER the design-window open msg 0x34 0x3b8c8/0x3b80d (predicate
+[ebp-0x1c]==0 no bound record) or the order path 0x3f84b -> PREDICATE the
+allocator 0x24918 free-slot scan (zeroes edx at 0x24965/0x24985) -> RESOLVER
+0x4904c -> 0x49534 0x4953a `mov [rec+0xaa],dl` class:=0 + cap_table[0]=5
+(0x49556) + the class-NAME copy 0x4956f..0x4958b RUNS (name byte zeroed by
+0x4929c fails the player-skip) stamping "Small"; PRESENTATION witness: the
+user's own screenshot reads 'Chamachies "Small"' with the five class-0 cell
+diamonds (_wip_t631SHIPBUILD2 F1). The AI tier-mask chooser 0x40358 (sole
+caller 0x3f86d inside the AI builder 0x3f758; class = highest tier whose
+byte3 mask ds:0x747d6/0x74d1c/0x750a0 bit 1<<owner is set, walk-down floor
+1) explains the C3 AI distribution and has NO port surface (the port AI never
+queues Ship). The tORBITCELLC C2 zero-class census measures OUTCOMES (every
+corpus ship was HULL-cycled); the seed law and the census are consistent
+(R3's "unwitnessed class 0" is exactly the fresh untouched design). PORT:
+orderProject seeds pendingHullClass = 0 (campaign.cpp, was 3 — the C3 outcome
+MODE was never the seed); the design screen/grid/name follow the field
+(designNameView kHullClassNames[0]="Small", kCap[0]=5 grid); pins
+test_pendinghull_t631shipinprog P1/re-order + test_projbox_tprojeta rec==0
+updated, buildpaint truncation pin re-targeted to class 1 (70|70 made every
+quotient exact); MUTATION-CAUGHT (seed back to 3 -> 3 tests fail, restored
+1080/0). B2/B3 sites in ui/shipdesign.cpp, vendor law unread; witness
 scratchpad/t688-shipbuilder-rewrite-vs-original.png.
 
 P9-SAVETITLE (save from title screen must work when a game is in progress) —

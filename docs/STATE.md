@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-20T17:30
+updated: 2026-12-20T20:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,34 +236,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-SHIPBUILD-B1 (queue Q6): a fresh ship design defaults to hull class
-Enormous (campaign.h:250/:323 default 3); the vendor's fresh-design INITIAL
-class is unmeasured. RE FIRST (static): read the design-window open handler /
-the 0x4da32 bind path for where a NEW design's hull-class field is seeded
-(start from docs/re/_wip_t631SHIPBUILD2R1..R3.md + _wip_t631SHIPLISTCAP2.md;
-the design-screen class list and its initial selection are separate fields —
-the defect is the INITIAL value, not the list). EVIDENCE-ROLE: TRIGGER = the
-New Design button press in the shipbuilder (flowmap-fleetlist /
-_wip_t631SHIPBUILD2R3 has the button msg ids); find TRIGGER -> PREDICATE ->
-RESOLVER for the seed, do not fill the seam from the resolver alone. Then
-port the default + pin. B2 (selected device not shown in the middle-top box)
-+ B3 (black backgrounds + race art top-left box; witness
-scratchpad/t688-shipbuilder-rewrite-vs-original.png) follow as sub-tasks in
-the same ledger row OQ-SHIPBUILD2. Q7-Q12 unchanged below.
-ORDER RATIONALE: tP9-POPUPCHROME LANDED 2026-12-20 (the vendor draws NO
-button well — the port's outline was invented chrome; white label at band
-y0+8; pins + 3/3 mutations; ledger P9-POPUPCHROME CLOSED — see the LANDED
-block below). Q6 is the next ruling row (the ruling's group 4 shipbuilder
-trio, B1 first as the only static-RE one).
+NEXT tP9-SHIPBUILD-B2 (queue Q6 remainder): the shipbuilder's MIDDLE-TOP
+box does not show the SELECTED device (the vendor's drydock/viewport region
+shows the selected gizmo; the rewrite shows only the race hull). RE FIRST:
+the design-screen device-paint arm in the SHIPDESSCREEN handler 0x4dd50
+family (the 0x4e6f8 repaint region already mapped by tSHIPYARD-3 F3..F7 —
+start there, plus the 0x4ebe5 readout family); EVIDENCE-ROLE: TRIGGER = the
+grid-cell hover/click msg path 0x4deb8/0x4d748 pick (already mapped), find
+PREDICATE + PRESENTATION for "selected gizmo shown in the top box" — do NOT
+invent a preview widget if the vendor has none (t631SHIPBUILD2R3's phantom-
+button lesson: measure the vendor band BEFORE building the fix; witness
+scratchpad/t688-shipbuilder-rewrite-vs-original.png). B3 (black backgrounds +
+race art top-left box) follows in the same ledger row OQ-SHIPBUILD2.
+ORDER RATIONALE: tP9-SHIPBUILD-B1 LANDED 2026-12-20 (fresh-design seed is
+class 0 "Small" — creation chain 0x40de0->0x24918->0x4904c->0x49534 measured
+end-to-end, ported, suite 1080/0, mutation-caught; ledger P9-SHIPBUILD B1
+CLOSED — see the LANDED block below). B2 is the next un-closed half of the
+ruling's group-4 shipbuilder trio; B1's RE also retired the stale "vendor
+initial class unmeasured" claim B2's row text carried.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q6 tP9-SHIPBUILD-B1: fresh design defaults to Enormous (campaign.h:250/:323
-   default 3); vendor fresh-design INITIAL class unmeasured — read the
-   design-window open handler / 0x4da32 bind path. B2 (device shown in
-   middle-top box) + B3 (black backgrounds + race art top-left box, witness
-   t688-shipbuilder-rewrite-vs-original.png) follow as B2/B3 sub-tasks.
+Q6 tP9-SHIPBUILD-B2/B3 (B1 CLOSED 2026-12-20 — fresh-design seed is class 0
+   "Small", creation chain 0x40de0->0x24918->0x4904c->0x49534, docs/re/
+   _wip_tP9SHIPB1.md W6, ported): B2 selected device not shown in the
+   middle-top box (vendor law unread — measure the vendor band first);
+   B3 black backgrounds + race art top-left box (witness
+   scratchpad/t688-shipbuilder-rewrite-vs-original.png).
 Q7 tP9-SAVETITLE: save-from-title plumbing (campaign ALIVE in RAM across
    eject — main.cpp:~818 already hands camp.get() to runTitleScreen; title.
    cpp:1500 refuses only because the save path isn't wired); + SAVECHROME
@@ -387,6 +387,66 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-SHIPBUILD-B1 2026-12-20 (THE VENDOR'S FRESH SHIP DESIGN IS SEEDED
+CLASS 0 "SMALL" — THE CREATION CHAIN MEASURED END-TO-END, PORTED; THE OLD
+DEFAULT 3 WAS AN OUTCOME MODE MISTAKEN FOR A SEED.)
+- WHAT RAN: static RE of the fresh-record class seed (STATE NEXT ACTION Q6
+  B1) + port + mutation pins. docs/re/_wip_tP9SHIPB1.md W1-W6.
+- THE SEED CHAIN (TRIGGER->PREDICATE->RESOLVER complete, scripts/
+  tP9SHIPB1_dis.py linear sweep of work/ascend_restored.bin): design-window
+  open msg 0x34 (0x3b8c8 je 0x3b80d) with predicate [ebp-0x1c]==0, or the
+  order path 0x3f84b, -> 0x40de0 get/create -> 0x24918 allocator: the
+  free-slot scan CLOBBERS edx (0x24965 xor edx,edx loop index; 0x24985
+  xor edx,edx immediately before the init call 0x24987) -> 0x4904c (0x4904f
+  0x4929c zero: stat block, filled 0x15e, slots 0xff via the 0x49340 loop
+  which covers +0xab stride 7 and does NOT touch +0xaa; 0x49054 movsx
+  edx,dl -> 0x49059 call 0x49534) -> 0x49534 RESOLVER 0x4953a mov
+  [rec+0xaa],dl = CLASS 0, cap [rec+0x15a] := cap_table[0] = 5 (0x49556),
+  and the class-NAME copy 0x4956f..0x4958b RUNS on a fresh record for EVERY
+  owner (the player-skip at 0x49577 tests name byte [rec+0x34], which
+  0x4929c just zeroed) stamping DAT 0x78484+class*20 = "Small".
+  PRESENTATION witness: the user's own vendor screenshot half reads
+  'Chamachies "Small"' with exactly the five class-0 cell diamonds
+  (_wip_t631SHIPBUILD2 F1) — corroborating (the redesign copy 0x49838 makes
+  a cycled-to-0 design look identical; the static chain is primary).
+- THE W2 CONTRADICTION RESOLVED WITHOUT CONTRADICTING C2: tORBITCELLC C2's
+  zero class-0 records in 21626 is an OUTCOME census (every corpus ship was
+  HULL-cycled; C3's 534x3/20x1 human kind-1 distribution); the SEED is a
+  different quantity. C2's own R3 note ("class 0 unwitnessed, maybe just
+  never in the corpus") is exactly the fresh untouched design. The AI
+  re-stamp chooser 0x40358 (sole caller 0x3f86d, inside the AI builder
+  0x3f758 — verified sole-caller census this iteration) derives class from
+  the scenario tier masks (byte3 ds:0x747d6/0x74d1c/0x750a0 at bit 1<<
+  BYTE[planet+0], class = highest tier held, asserts 0x5c3 class!=0 / 0x5ca
+  <4, affordability walk-down 0x40435..0x4048b floor 1) — explains C3's
+  (31,0,0)/(7,0,0) lineages being ALL class 1 and the (15,3,1) lineage's
+  t0=3,t1=2,t2=1,t3=1. NO PORT SURFACE (the port AI never queues Ship).
+  0x49534's five callers now fully census-tagged: 0x40441/0x40492 (AI
+  chooser trials/final), 0x49059 (creation seed), 0x4982a (redesign inner,
+  sole caller 0x4e6d2 = the HULL button), 0x49d06 (completion idempotent
+  re-stamp of [rec+0xa7]>>24).
+- PORT: campaign.cpp orderProject seeds pendingHullClass = 0 (was 3);
+  campaign.h PlanetState::pendingHullClass default 0 + comment rewritten to
+  the seed law. The design screen, grid cap (kCap[0]=5 via the existing
+  0x4969b gate), and designNameView ("Small" via kHullClassNames[0]) all
+  follow the field — zero UI changes needed. ShipInTransit::hullClass
+  default 3 STAYS (aggregate-init fleets are not designs; tSYSSCR-9k
+  witness). Pins updated: test_pendinghull P1 + re-order pin 3->0,
+  test_projbox rec==3 -> rec==0, test_buildpaint truncation pin re-targeted
+  to class 1 (class 0's cost 70 divides 70 so every quotient is exact —
+  the test's own comment anticipated the case). SUITE 1080/0; MUTATION:
+  seed back to 3 -> 3 tests fail, restored 1080/0. CHANGELOG line added.
+- LEDGER: OQ-P9RULING P9-SHIPBUILD B1 CLOSED AT MEASUREMENT (B2/B3 stay
+  open). RESIDUES NAMED (W6): B1-R1 the 0x40358 affordability walk-down is
+  AI-chooser-only — there is NO human-side walk-down, so the 20/554
+  class-1 human kind-1 records are HULL-cycled, not seeded; B1-R2
+  [planet+0x1ae]>>24 patience field vs tADJAI's SHIP_PATIENCE +0x1b0
+  adjacency unresolved (AI-side only).
 LANDED tP9-POPUPCHROME 2026-12-20 (THE NOTICE POPUP'S BUTTON WELLS WERE
 INVENTED CHROME: THE VENDOR DRAWS NO WELL OUTLINE AT ALL — THE BUTTON FACE IS
 THE DIALOG FACE COLOUR AND THE BEVEL LINES ARE GATED OFF FOR windows.txt
@@ -768,63 +828,3 @@ PLANET'S LIST, AND THE RUN'S SCREEN GRABS WERE BLANK).
   s.poll_stop = custom override is what banks the arg block (the base class is
   shared, do not patch it).
   NEXT: tSHIPLIST-CAP2 (item-23 row + label args + one non-blank frame).
-
-LANDED tRIGREVIVE-2 2026-12-19 (THE PRODUCTION CAPTURE RIG IS BACK UP UNDER
-THE STANDING D42 ORDER, AND THE WATCHER'S FULL-TIMELINE STARTUP SCAN — A SILENT
-EVIDENCE-LOSS HAZARD — IS FIXED). Executed the BLOCKED.md runbook in order, no
-capture sitting, no dosbox driving:
-  RIG STATE AT START: r1_game_health.py 19:21:27 `UNHEALTHY | G:DEATH(pid
-  3906220 gone, zero harness dosbox-x in /proc); F:FEED-STALE(newest slot
-  51.sav 383123 s old > 60 s)` — 4.43 d of feed silence, the recurring
-  TL=172800 expiry, not a crash. Xvfb :9 (pid 2836748) and x11vnc :5910
-  (pid 2836758) had SURVIVED (daemon-like by the t85 design), so revival needed
-  neither. D42's human-VNC gate measured PASS: `ss -tn state established` over
-  :59[0-9][0-9] shows NOTHING (listeners only) — nobody held the campaign.
-  Nothing to TERM (basename(argv[0]) census over /proc, never `pkill -f`).
-  RUNBOOK: ring banked to work/r1/playcap/save-bank-20261219/ (20 slots, cp -a
-  so mtimes survive — the dedup key is (slot, mtime_ns));
-  `r1_playcap_vnc.sh start` -> `BRINGUP OK (ring row landed within 30 s:
-  41.sav)`; health 19:22:57 **HEALTHY | game pid 832745; TL expiry
-  2026-12-21 19:22:21; watcher 832760; ring 43.sav age 5 s**; exactly ONE
-  dosbox-x in /proc with cmdline carrying work/r1/vnc/session.conf (two-writer
-  law t266). Screen verified by screenshot
-  (work/r1/evidence/tRIGREVIVE2-screen.png): the TITLE MENU with
-  "Return to Current Game" — the recorded campaign (turn 1086, 26 systems
-  mine_any / 25 full, 30 ships, 4 relations) is intact and resumable, and the
-  loop did NOT click it.
-  NEW HAZARD FOUND WHILE VERIFYING (measured, fixed): the watcher's startup
-  dedup read the WHOLE live-timeline.jsonl before reading its first ring slot —
-  11,223 MB / 242,762 rows = **157.6 s at 99.8 % CPU** (`watch: start` printed
-  179 s after launch; the timeline grew 0 bytes during it) against a **200 s**
-  ring window (autosave=10 41-60). Margin at revival: 41 s, shrinking with the
-  ~400 MB a capture-day adds, so after roughly a WEEK of continuous capture the
-  pass exceeds the window and the earliest slots roll over UNREAD — silent
-  evidence loss, the exact failure this rig exists to prevent. FIX in
-  scripts/r1_playcap_watch.py `dedup_keys()`: bound the scan to a tail window
-  (PLAYCAP_DEDUP_TAIL_BYTES, default 32 MB, first partial line dropped).
-  MEASURED after the fix: 1415 keys in **0.46 s** (343x faster), bounded keys a
-  strict SUBSET of the full scan (0 invented), ring coverage proven — the one
-  apparent miss (59.sav) is an artifact of the live ring rolling over between
-  the two reads (its mtime is 160 s OLDER than the window head and the key IS
-  in the window); a 4 MB window also covers the ring, so 32 MB is ~8x margin.
-  Failure direction flipped from unrecoverable slot-loss to a survivable
-  DUPLICATE row (t214's TIMELINE-MINING LAW already forbids raw cross-segment
-  counts). End-to-end on a scratch ring of 3 real slots: pass 1 emits 3 rows,
-  pass 2 prints "3 prior observations deduped" and emits NOTHING.
-  PRODUCTION PROOF: scripts/r1_playcap_watch_relaunch.sh (NEW —
-  r1_playcap_vnc.sh start deliberately does NOT relaunch the watcher while
-  dosbox is alive, so a watcher killed under a live game needs this) cycled the
-  production watcher: `watch: start 19:52:47 (1415 prior observations deduped)`
-  vs 242,668 before, first row banked ~1 s later, +47402 B / 22 s, health
-  HEALTHY. Self-inflicted pitfall recorded the hard way: a kill loop that greps
-  /proc cmdline for 'r1_playcap_watch.py' matches ITS OWN cmdline and SIGTERMS
-  the executing shell (the BLOCKED.md pkill -f trap in a new costume) — match
-  basename(argv[0]) and exclude own pid.
-  LEDGER: nothing closed (strict-close — a rig being up is not a measurement).
-  ledger_audit OK: rows=20 open=['OQ-016','OQ-019'] closed=18. BLOCKED.md's rig
-  section rewritten from the tADJ-BRANCH-2 "STAY DOWN" default to the D42
-  standing order + current status + this pitfall. STATE.md: 44 duplicated
-  rotation-banner triples collapsed to 1 (213 lines of bookkeeping noise sitting
-  OUTSIDE the block region between the queue and the first LANDED block —
-  harmless to the verbatim guarantee, pure drag on every ranged read). NEXT:
-  tSHIPLIST-CAP1 — the rig being up is what unblocks it.
