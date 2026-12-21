@@ -5839,10 +5839,22 @@ h 68 cap 5 — docs/re/_wip_tP9SAVETITLE.md W5-W8, pixel-witnessed LEG1b).
 The "mineral-frame" premise was REFUTED earlier (tTITLE_w W4/W6): no
 SHAPEFRAME art on this screen. P9-MUSICCYCLE (original cycled songs in-game; port plays theme00
 only — audio.h:77 playMusic()=playTune(0), the sole in-game music call; the
-ui.cpp:8180 cue table is movie-only) — OPEN, INVESTIGATED 2026-12-21
-(tP9-MUSICCYCLE, docs/re/audio.md S7, derivation docs/re/_wip_tP9MUSICCYCLE.md
-F1-F8, witness scripts/tP9MUSICCYCLE_census.py over 1304 banked saves).
-HONEST NEGATIVE, nothing closed: the cycling is REAL AND MEASURED (six distinct
+ui.cpp:8180 cue table is movie-only) — OPEN, INVESTIGATED 2026-12-21 TWICE
+(tP9-MUSICCYCLE then tP9MUSICCYCLE-2). >>> THE SECOND PASS REFUTES THE CORE
+CLAIM OF THE FIRST: read docs/re/audio.md S8 and _wip_tP9MUSICCYCLE.md F9-F12
+before this paragraph. The paragraph below is kept for the record; its
+"PROVABLY NOT WHAT CHANGED THE TUNE" and its "OPEN SEAM" are both VOID — they
+came from mapping a restored-image immediate (0x89604) through the DS law when
+r1_restore_sites.py had already rewritten it into payload-offset notation
+(0x89604 == DS 0x6a54, the pump's own last-tune word). The pump IS the writer:
+DS 0x6a54 has exactly one store in the whole runtime code image (0x54c81, right
+after the pump's play call 0x54c7c) and equals the current tune in 1184/1304
+saves, the 120 exceptions being exactly the state-13 saves the pump's own gate
+excludes. TRIGGER is therefore ATTRIBUTED (the main-loop pump, not a player
+input). The row stays OPEN anyway: the re-arm edge (who stores obj+0x227 = 0 in
+play) is unwitnessed at a 10 s sample rate, and the mod-5 ORDER law is
+static-cited only. See the status block at the end of this row.
+HONEST NEGATIVE [SUPERSEDED IN PART — see above], nothing closed: the cycling is REAL AND MEASURED (six distinct
 tunes in saves — theme00 584, theme01 72, theme02 149, theme03 302, theme04 802,
 race11 120; live ring moved 4->3->2 in ~30 s), the vendor's tune-advance pump IS
 found and fully mapped (FUN_00054650's music block 0x54ba8..0x54c88: predicates
@@ -5862,11 +5874,57 @@ window handlers' table law (BYTE[DS:0x12e17+idx*494]+8) does not match the
 captured table bytes (27/28 vs the observed 19). OPEN SEAM: WORD[DS 0x6a54]
 mirrors the current tune in 1240/1304 saves yet has NO absolute-address store
 anywhere in the image (byte pattern occurs exactly once, the pump's own read at
-0x54c1f) — the writer is base-relative or a block copy, not yet found. Per the
+0x54c1e) — the writer was inferred to be base-relative or a block copy. That
+inference is REFUTED by tP9MUSICCYCLE-2 below (the other references exist in
+payload-offset notation 0x89604; the pump at 0x54c81 is the sole writer). Per the
 EVIDENCE-ROLE LAW (D46) the port KEEPS playMusic()=playTune(0) (theme00 = the
 measured fresh-game tune, 584 saves); no code shipped this iteration. The
 ledger row's "0x4f9bc mute word" label is CORRECTED: 0x4f9bc is the STOP-TUNE
 function, and obj+0x227 == -1 is the pollable "tune open" flag.
+
+STATUS AFTER tP9MUSICCYCLE-2 (2026-12-21, same day; docs/re/audio.md S8,
+derivation _wip_tP9MUSICCYCLE.md F9-F12, witnesses
+scripts/tP9MUSIC2_runtime_disasm.py / _writer_census.py / _census_fixed.py /
+_rearm_census.py — all decode data immediates from the SAVE's runtime code
+bytes, which is notation-free):
+  ATTRIBUTED (measured): the pump FUN_00054650's music block is the writer of
+    the in-game tune. TRIGGER = the main-loop pump itself (unconditional call
+    from 0x217b3), NOT a player input. Its store 0x54c81 to DS 0x6a54 is the
+    ONLY store to that word in the runtime code image (absolute + base-relative
+    sweep), and DS 0x6a54 == the current tune WORD[obj+0x6fc] in 1184/1304
+    saves; the 120 exceptions are exactly the state-13 race11 saves, which the
+    pump's own state gate 0x54bd0 excludes.
+  ATTRIBUTED (measured): the state-13 race-theme tune is handler 0x26f60,
+    120/120 — its index byte is DS 0x6775 (runtime 0x248775), not the DS
+    0x89325 the first pass read off the restored image; BYTE[DS 0x12e17 +
+    2*494]+8 == 19 == race11.raw. Handlers 0x2b414/0x2bee0 (index DS 0x7458e ==
+    0 everywhere, law would ask for tune 27, zero saves hold 27) never fired;
+    handler 0x5a85b is unreachable in captured play (zero static AND zero
+    runtime pointers to its 0x5a6df..0x5a8c0 cluster).
+  STILL OPEN — the re-arm edge: who stores obj+0x227 = 0 during in-game play.
+    Static chain complete (pump 0x54cea -> stream service 0x4fa54, whose guards
+    obj+0x22b==-1 and obj+0x20b==0 both measured NON-exiting in 1304/1304 ->
+    zero-length read 0x4faee -> stop 0x4f9bc at 0x4fafd -> 0x4f9d2 stores
+    obj+0x227 = 0 -> pump gate 0x54bc3 re-arms), but a 10 s save-ring sampler
+    cannot witness a stop that lasts one pump pass (~33 ms at the measured
+    29.25 passes/s): all 20 live saves read obj+0x227 == -1 on BOTH sides of a
+    real 3->2 tune change. Candidate writer set is CLOSED (0x4f9d2 inside the
+    stop helper; 0x4ee65 audio-object reset reachable only from 0x4ee05; the
+    stop helper's six callers — no other rel32 caller or runtime pointer exists).
+    WITNESS NEEDED: BPLM write-watchpoint on guest-linear 0x248a54 (pump
+    last-tune = the play witness) and DS 0x7885f/linear 0x2ba85f (obj+0x227) in
+    one short live session; the same session settles the ORDER LAW, which is
+    static-cited only (mod-5 evaluated at save time matches 33/83 transitions —
+    expected, tick/mouseX are sampled long after the play, not evidence
+    against).
+  PORT: UNCHANGED, playMusic() = playTune(0). Per D46 the re-arm edge is the
+    trigger for a cycle; without a witnessed cadence, shipping mod-5 rotation
+    would invent timing the vendor was never observed exhibiting.
+  HARNESS DEFECT FILED (docs/BLOCKED.md, pitfall tNOTATION-1): any census that
+    maps a restored-image immediate >= 0x82bb0 through linear = 0x242000 + a is
+    wrong by 0x82bb0 and silently reads BSS zero. Signature: "field is 0 in N/N
+    saves AND no absolute writer exists" — both halves are one bug. Suspect
+    scripts named in _wip_tP9MUSICCYCLE.md F12 need re-checking against it.
 
 PRIORITY for follow-up iterations (the ruling's own grouping): 1) P9-SYSWITE
 + P9-SHIPGONE; 2) P9-EVQ-REPLAY + P9-POPUPCHROME; 3) P9-SHOPART (with

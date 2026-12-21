@@ -17,7 +17,9 @@ _wip_tP9MUSICCYCLE.md):
     0x54c33 auto-pick leg: cand = ([0xa2044]tick + [0x484ec]mouseX)/5 mod 5;
             if cand == WORD[0x89604] then cand = (last+1) mod 5
     0x54c7c RESOLVER: mov eax,0x78638; call 0x4f86c (play tune)
-    0x54c81 WORD[0x89604] = si   <-- THE ONLY WRITER OF last-tune IN THE IMAGE
+    0x54c81 WORD[0x6a54] = si     <-- THE ONLY WRITER OF last-tune IN THE IMAGE
+      (work/ascend_restored.bin renders this immediate as 0x89604; same address,
+      payload 0x82bb0 <-> DS 0 -- see the CORRECTED note below)
   The audio object's tune id is WORD[obj+0x6fc] (written at 0x4f9aa by
   FUN_0004f86c on every play, whatever the caller), and the tune NAME is
   obj + 0x37a + tuneid*28 (t440 F1/F4, ZERO-based, bound WORD[obj+0x6fa]==29).
@@ -38,7 +40,20 @@ DS = 0x242000                          # data-segment linear base
 F_COUNT, F_CUR, F_TBL, F_PLAYING, F_223, F_22B, F_20B = (
     0x6fa, 0x6fc, 0x37a, 0x227, 0x223, 0x22b, 0x20b)
 PITCH = 28
-S_LASTTUNE, S_TICK, S_MOUSEX = 0x89604, 0xa2044, 0x484ec
+# CORRECTED 2026-12-21 (tP9MUSICCYCLE-2, docs/re/_wip_tP9MUSICCYCLE.md F9).
+# S_LASTTUNE was 0x89604, a value taken from work/ascend_restored.bin, where
+# r1_restore_sites.py rewrites loader-relocated data immediates into
+# payload-file-offset notation. 0x89604 and 0x6a54 are THE SAME ADDRESS
+# (payload 0x82bb0 <-> DS 0): the runtime bytes at the pump read
+# `mov ax,[0x248a54]` / `mov [0x248a54],si` at 0x54c5a/0x54c81 where the
+# restored image shows 0x89604 (proof: scripts/tP9MUSIC2_runtime_disasm.py).
+# Mapping 0x89604 through the DS law below lands on guest linear 0x2cb604, a BSS
+# hole that is zero in every save -- which is what produced the earlier
+# "the pump's last-tune word is 0 in 1304/1304 saves, therefore the pump is
+# dormant" verdict. It is not dormant. S_REQ likewise: 0x89602 == DS 0x6a52.
+# RULE: never map a restored-image immediate >= 0x82bb0 through DS + a; decode
+# data immediates from the save's runtime code bytes instead.
+S_LASTTUNE, S_TICK, S_MOUSEX = 0x6a54, 0xa2044, 0x484ec
 S_REQ, S_REQTUNE, S_RAMP, S_GUARD0 = 0x6a52, 0x6a54, 0x6a58, 0x789ca
 
 
@@ -176,7 +191,7 @@ def main():
         print(f"   {t[0]}: tune {t[1]} -> {t[2]}   last-tune {t[3]} -> {t[4]}   "
               f"state {t[5]} -> {t[6]}")
     attributed = sum(1 for t in trans if t[4] == t[2])
-    print(f"transitions where the pump's OWN last-tune word (0x89604, sole "
+    print(f"transitions where the pump's OWN last-tune word (DS 0x6a54, sole "
           f"writer 0x54c81) matches the new tune: {attributed}/{len(trans)}")
     print("VERDICT " + ("PASS (census complete)" if bad == 0 else
                         "FAIL: tune id outside the 0..28 table bound"))

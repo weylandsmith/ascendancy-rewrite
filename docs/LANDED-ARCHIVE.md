@@ -31,6 +31,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -248,6 +249,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9SYSDEPTH-1 2026-12-20 (THE VENDOR DOES DEPTH-SORT THE SYSTEM-FIELD
+DISPLAY LIST — W9'S "NO SORT" NEGATIVE WITHDRAWN: THE SORT CALL SITS IN THE
+CALLER OF BOTH RANGES IT SCANNED; PORTED, MUTATION-PINNED, P9-SYSWITE CLOSED.)
+- WHAT RAN: static RE of the frame pre-pass + port + mutation test + witness
+  shot, per STATE NEXT ACTION (playtest-9 cluster-1 occlusion half).
+- THE FINDING (docs/re/_wip_tP9SYSWITE1.md W11/W12): W9 call-scanned the
+  producer 0x1bfa4..0x1d360 and renderer 0x1a4f8..0x1a900 and found no sort —
+  correct but incomplete: the sort calls live in their CALLER, the frame
+  pre-pass 0x1d7dc: clear lists (0x1a338 x3, which is a CLEAR not an append —
+  W9 mis-read), producer 0x1bfa4 at 0x1d815, then SORT list OBJ win+0x1d36
+  at 0x1d81c and list B win+0x253a at 0x1d823 via generic sort 0x76ec6
+  (elem 4, median-of-3 quicksort, ascending under ITS comparator 0x770fd).
+  Comparator 0x1a364: float [item+0x2f], A>B -> -1 (0x1a386) = DESCENDING by
+  depth. item+0x2f = the perspective divisor: 0x530b4 out[2], the slot
+  0x53374 divides by (fld1; fdiv [eax+0x8] 0x53389), stored 0x1c33f/0x1c587
+  after the >0 cull 0x1c2da — LARGER = FARTHER. Renderer 0x1a4f8 walks
+  FORWARD (0x1a850 ebx++, bound [win+0x800] 0x1a868) = FARTHEST PAINTED
+  FIRST; hover hit-test 0x1a3b8 walks BACKWARD (0x1a3da) = nearest wins.
+  EVIDENCE-ROLE: presentation law (TRIGGER = window paint path -> 0x1d7dc,
+  unconditional), no input-affordance claim.
+- PORT: fieldDepth() extracted as the czm single source (sysview.cpp:196 =
+  0x530b4 out[2]); OrbitDot.depth (sysview.h); systemOrbits stable_sorts
+  DESCENDING (named deviation: vendor quicksort is unstable, float ties are
+  measure-zero); ui.cpp sun now draws AT ITS SORTED SLOT (sun key == zoom
+  exactly via 0x1c404 camera-plane law) with tail-draw for the all-farther
+  case; sysHoverHit needed NO change (already backward = 0x1a3da law).
+- TESTS: new test_sysdepth_tp9sysdepth1.cpp 2 pins (fieldDepth == hand-
+  computed czm + monotone-in-Y; orbits descending at yaw 0.7 + deterministic).
+  MUTATION: comparator flipped ascending -> 8 CHECK fails; revert -> SUITE
+  1071/0 (was 1069). test_sysview_t410 orbit-dots test updated to find the
+  colonised body BY planetIndex (vector no longer record-ordered).
+- WITNESS: scripts/tP9SYSWITE1_shot.sh --dbg-pending-build seed 5: white
+  census 13 px = sun-core glow only, green markers intact; bodies do not
+  overlap at that yaw so the sort itself is a LAW port, not a screenshot fit.
+- LEDGER: OQ-P9RULING P9-SYSWITE row CLOSED AT MEASUREMENT (both halves).
+- RESIDUES (named, not shipped, W12): lane droplines still a separate
+  pre-pass (vendor interleaves above-plane stubs into the sorted list,
+  0x1c9a7 arm); kind-7 -1.0 key nudge unmodelled; list A unsorted-first
+  (port matches by painting nebulae first anyway).
+- METHOD LESSON: a call-scan negative must name the CALL CHAIN it scanned —
+  "no sort in fn X" is only as strong as X's callers being included. W9
+  scanned callee ranges, missed the caller.
 
 LANDED tP9SYSWITE-1 2026-12-20 (THE WHITE SYSTEM-VIEW DISCS ARE THE BUILD-MARKER
 ARM DRAWN IN THE WRONG INK AND RADIUS — REPRODUCED ON HEAD, FIXED TO THE CITED

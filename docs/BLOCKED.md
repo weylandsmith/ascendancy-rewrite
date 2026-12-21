@@ -477,3 +477,36 @@ file mode 600) completes the push in one command per docs/re/_wip_tPUSH6.md
 P4b — re-read the lease sha live first. Do NOT re-run the whole gate from
 scratch: export + verify legs are recorded in _wip_tPUSH6.md and only need
 re-running if local main moves past the recorded head.
+
+## PITFALL tNOTATION-1 (2026-12-21, tP9MUSICCYCLE-2): work/ascend_restored.bin
+## carries data immediates in TWO notations — a census that maps both through
+## `linear = 0x242000 + ds_off` is wrong by 0x82bb0 and silently reads BSS zero.
+MECHANISM: scripts/r1_restore_sites.py rewrites a loader-RELOCATED data-segment
+immediate into payload-file-offset notation (`rv - P0`, payload 0x82bb0 <-> DS 0)
+and leaves an unrelocated one as its link-time DS offset. The value alone cannot
+tell the two apart, because DS offsets legitimately exceed 0x82bb0 (the core
+pump's tick counter is DS 0xa2044). Proof pair, same address DS 0x6a54, same
+function, both renderings in the same image:
+    0x54c1e  restored `mov si,[0x6a54]`    runtime `mov si,[0x248a54]`   (KEPT)
+    0x54c5a  restored `mov ax, [0x89604]`  runtime `mov ax, [0x248a54]`  (rewritten)
+    0x54c81  restored `mov [0x89604],si`   runtime `mov [0x248a54],si`   (rewritten)
+COST PAID: the whole of tP9-MUSICCYCLE's first pass — "the pump's last-tune word
+is 0 in 1304/1304 saves" and "DS 0x6a54 has no absolute store anywhere" are one
+and the same artifact (0x242000+0x89604 = 0x2cb604, a BSS hole). Corrected in
+docs/re/audio.md S8 and docs/re/_wip_tP9MUSICCYCLE.md F9.
+RULE: decode data immediates from the SAVE's runtime code bytes — a relocated
+site reads >= 0x242000 (DS = v - 0x242000), an unrelocated one reads < 0x82bb0
+(DS = v). Witness tool: scripts/tP9MUSIC2_runtime_disasm.py (disassembles the
+pump from a save); writer-census template scripts/tP9MUSIC2_writer_census.py
+(both notations, absolute + base-relative).
+FAILURE SIGNATURE to grep your own conclusions for: "field X reads 0 in N/N
+saves AND no absolute-address writer for X exists". Both halves of that pair are
+the same bug until a runtime-byte decode says otherwise.
+SUSPECT SCRIPTS (read the restored image for data immediates; their conclusions
+stand only if their targets were never rewritten — re-check any that reports the
+signature above): scripts/r1_t108_disp32_audit.py, r1_t86_write_census.py,
+r1_t107_writers_full.py, r1_t106_writers.py, r1_0x54_writer_sweep.py.
+SECOND INSTANCE, SAME BUG, SAME DAY: handler 0x26f60's race-theme index byte is
+DS 0x6775 (runtime 0x248775), NOT the DS 0x89325 the restored image shows; with
+the corrected byte the handler matches the observed race11 tune 120/120, where
+the wrong byte had predicted a tune no save holds.

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-21T08:40
+updated: 2026-12-21T11:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,57 +236,77 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-MUSICCYCLE-2 (queue Q8b): ATTRIBUTE the music-tune-change TRIGGER —
-the cycling is measured real and the vendor's pump is mapped but provably dormant,
-so the row cannot close until the writer is named. Full state:
-docs/re/_wip_tP9MUSICCYCLE.md F1-F8 + docs/re/audio.md S7; witness
-scripts/tP9MUSICCYCLE_census.py (coordinate law linear = 0x242000 + ds_off,
-member offset = linear + H; its OQ-014 item-table bias selftest MUST pass every
-save — it did 1304/1304). THREE named probes, static-first, in this order:
- (1) find the writer of WORD[DS 0x6a54] (it mirrors the current tune id in
-     1240/1304 saves, yet the byte pattern `54 6a 00 00` occurs EXACTLY ONCE in
-     work/ascend_restored.bin — the pump's own read at 0x54c1f — and a capstone
-     sweep of 0x6a40..0x6a60 / 0x895f8..0x89610 / 0x789c0..0x789e0 finds no
-     base-relative ref either). Look for a BLOCK COPY into the DS 0x6a50 struct
-     (rep movsd / a config-table copy near the 0x596a5 `mov [0x6a50],eax` writer
-     inside FUN_000575e4, the 'COSW' record parser at payload 0x85d7e) rather
-     than another absolute store.
- (2) attribute the four FUN_0004f86c callers that are window message handlers
-     (0x26f60, 0x2b414/0x2b459, 0x2bee0/0x2bf60, 0x5a85b) to their windows: the
-     class vtables are stored at 0x2b3c1/0x2b3f0/0x2bec2 (0x5af0 / 0x5ad8), so
-     walk the vtable -> windows.txt record -> screen, and read the msg-id arms
-     (dx==1 vs dx==2) against the banked message-id law.
- (3) re-run scripts/tP9MUSICCYCLE_census.py over a NEW live sitting (dosbox pid
-     832745 is still streaming into work/r1/playcap/live-timeline.jsonl; its
-     timeline is ONE CONTINUOUS sitting since Dec 19 — adjudicate with
-     scripts/r1_t85g_sitting.py ONLY if a NEW sitting began after this block)
-     and correlate each tune transition with the core state id (dword at
-     DS 0x7c582 = core base DS 0x7a35c + 0x4226, read DIRECTLY, not a pointer
-     deref) and with the screen the player was on.
-EVIDENCE-ROLE LAW (D46): TRIGGER is UNKNOWN today, so OQ-P9MUSICCYCLE stays
-OPEN and rewrite/src/ui/audio.{h,cpp} KEEPS playMusic() = playTune(0) (theme00
-= the measured fresh-game tune, 584 saves). Do NOT port the pump's modulo law
-(candidate = ([0xa2044]tick + [0x484ec]mouse-X)/5 mod 5 over theme00..theme04)
-without a witnessed trigger — that is the d665f08f failure mode.
-IF PROBE (1) AND (2) BOTH DEAD-END STATICALLY: do not spiral. Convert
-OQ-P9MUSICCYCLE to a CAPTURE-READY row naming the two witnesses needed, and make
-Q9 the next NEXT ACTION.
-ORDER RATIONALE: Q8 tP9-MUSICCYCLE was INVESTIGATED 2026-12-21 (see the LANDED
-block below) and produced a mapped mechanism plus a named, cheap, static-first
-follow-up; finishing attribution while the tooling and addresses are fresh costs
-far less than re-deriving them later, and it is the only remaining static path
-to closing a user-visible defect. Q9 tP9-RSHOVERETA (port-run repro of "no
-research time on hover" — researchDaysLine exists, ui.cpp:6276) is the FALLBACK
-if (1) and (2) dead-end. Q10/Q12 stay parked until a NEW live sitting exists;
-Q11 is LOW priority by user ruling 2026-12-19.
+NEXT tNOTATION-1-AUDIT (inserted ahead of Q8c): AUDIT FIVE PAST CENSUS SCRIPTS FOR THE
+RESTORED-IMAGE NOTATION BUG found by tP9MUSICCYCLE-2, because it can silently
+INVALIDATE CLOSED LEDGER ROWS, not just this one. THE BUG (docs/BLOCKED.md
+pitfall tNOTATION-1; proof docs/re/audio.md S8.1, docs/re/_wip_tP9MUSICCYCLE.md
+F9): work/ascend_restored.bin carries data-segment immediates in TWO notations —
+scripts/r1_restore_sites.py rewrites a loader-RELOCATED data immediate into
+payload-file-offset notation (rv - P0, where payload 0x82bb0 <-> DS 0) and leaves
+an unrelocated one as its link-time DS offset, and the value alone cannot tell
+them apart because DS offsets legitimately exceed 0x82bb0 (the pump's tick
+counter is DS 0xa2044). Any script that reads a disassembly immediate from the
+restored image and maps it through `linear = 0x242000 + ds_off` is therefore
+wrong by 0x82bb0 for the rewritten half and lands in a BSS hole that reads ZERO
+in every save. PROOF PAIR (same address DS 0x6a54, same function, both
+renderings in the same image, taken from the SAVE's runtime code bytes):
+0x54c1e restored `mov si,[0x6a54]` runtime `mov si,[0x248a54]` (KEPT: pristine
+   disp 0x6a54, restored disp 0x6a54) vs
+0x54c5a/0x54c81 restored `[0x89604]` runtime `[0x248a54]` (rewritten).
+FAILURE SIGNATURE TO GREP THE LEDGER FOR: any CLOSED or OPEN row whose evidence
+is "field X reads 0 in N/N saves AND no absolute-address writer for X exists" —
+both halves of that pair are this one bug until a runtime-byte decode says
+otherwise. WORK, static and cheap, in this order:
+ (1) Re-derive, from RUNTIME code bytes (scripts/tP9MUSIC2_runtime_disasm.py is
+     the template: decode a relocated site as v - 0x242000, an unrelocated one
+     as v itself), the target immediates of these five scripts and diff against
+     the DS offsets they actually used: scripts/r1_t108_disp32_audit.py,
+     r1_t86_write_census.py, r1_t107_writers_full.py, r1_t106_writers.py,
+     r1_0x54_writer_sweep.py. A script is CLEAN if every immediate it used
+     decodes to the same DS offset under both notations.
+ (2) Then a generic sweep: grep docs/re/*.md for claims of the failure signature
+     above (phrasings: "no writer", "zero writers", "0/N saves", "reads 0 in",
+     "never written", "dead code", "no absolute") and check ONLY the ones whose
+     target offset is >= 0x82bb0 in the restored image. Triage, do not re-derive:
+     name the rows that need re-measurement and queue them, close the ones that
+     were notation-safe.
+ (3) Anything found wrong re-measure with the runtime-byte method, then fix the
+     ledger row and the doc that carried it. A row whose closure rests on a
+     notation-poisoned zero-reading is NOT a closed row — reopen it honestly.
+ORDER RATIONALE: this is the only task that can invalidate work already marked
+CLOSED, so it gates trust in the rest of the ledger and it is static, cheap and
+needs no capture; the music-cycle row's remaining witness (Q8c below) needs a
+debugger session and can wait one iteration; Q9 tP9-RSHOVERETA (port-run repro
+of "no research time on hover", researchDaysLine exists at ui.cpp:6276) stays
+the fallback if the audit turns up nothing.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
-lives there, not in the project .venv). Do NOT mount the pristine game dir;
-scratch copies only. No new affordances without a TRIGGER. Ghidra headless is up
-on 127.0.0.1:8089 (scripts/ghidra_headless_up.sh is idempotent).
+lives there, not in the project .venv; the execute_code sandbox has NO capstone).
+Derive H per save from the BDA scan and P0 from the window-class vtable anchor
+(DS 0x5af0 entry0 == P0 + 0x2b3cc, entry1 == P0 + 0x30d08 selftest) — never
+hard-code. Do NOT mount the pristine game dir; scratch copies only. No new
+affordances without a TRIGGER (D46). Ghidra headless is up on 127.0.0.1:8089.
+The live capture rig (dosbox pid 832745, work/r1/playcap/live-timeline.jsonl) is
+STILL ONE CONTINUOUS SITTING since Dec 19 at turn 1086 — adjudicate with
+scripts/r1_t85g_sitting.py ONLY if a NEW sitting began.
+
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
+Q8c tP9-MUSICCYCLE-3 (CAPTURE-READY, needs a short debugger session, NOT save
+   scans): witness the music re-arm edge — BPLM WRITE watchpoints on guest-linear
+   0x248a54 (pump last-tune, sole writer 0x54c81 = the play witness) and on
+   obj+0x227 (linear 0x2ba85f / DS 0x7885f) per docs/re/dosbox-debugger.md
+   (scripts/r290_poke_session.py skeleton). One tune change settles BOTH open
+   items of OQ-P9MUSICCYCLE: which code stores obj+0x227 = 0 during play (the
+   re-arm trigger; candidate set is CLOSED to 0x4f9d2 / 0x4ee65 / the six
+   callers of the stop helper 0x4f9bc — docs/re/audio.md S8.5), and the actual
+   cadence of the mod-5 order law (static-cited only today: candidate =
+   ([DS 0xa2044]tick + [DS 0x484ec]mouseX)/5 mod 5 over theme00..theme04,
+   (last+1) mod 5 on repeat). A 10 s save ring CANNOT see it: a stop lasts one
+   pump pass (~33 ms at 29.25 passes/s) and all 20 live saves read obj+0x227 ==
+   -1 on both sides of a real 3->2 change. Only after that witness may
+   rewrite/src/ui/audio.{h,cpp} drop playMusic() = playTune(0) for a cycle.
 Q9 tP9-RSHOVERETA: port-run repro of "no research time on hover"
    (researchDaysLine exists, ui.cpp:6276) before assigning a fix.
 Q10 (CAPTURE-READY, needs live session) FLEET-LIST capture wish: tMSG45GESTURE
@@ -294,6 +314,10 @@ Q10 (CAPTURE-READY, needs live session) FLEET-LIST capture wish: tMSG45GESTURE
    LIVE read of ds:0x9f100 (0x1c01-vs-0x1c02 selector 0x33356, zero writers —
    nonzero => name its writer, else 0x1c02 leg is dead code, flowmap-fleetlist
    F5) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
+   CAUTION tNOTATION-1: 0x9f100 >= 0x82bb0, so "zero writers" may be the
+   restored-image notation artifact of the NEXT ACTION — decode it from runtime
+   code bytes (scripts/tP9MUSIC2_writer_census.py template) BEFORE spending a
+   capture on it.
 Q11 (LOW, user 2026-12-19) tDATA-COB-OPTIONAL then tSETUP-SCRIPT (queue text
    unchanged from git history of this block).
 Q12 (CAPTURE-READY since tRIGREVIVE-2 2026-12-19; needs a live option-toggle
@@ -429,6 +453,74 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9MUSICCYCLE-2 2026-12-21 (THE VENDOR'S MUSIC PUMP IS THE WRITER AFTER
+ALL — THE EARLIER "DORMANT" VERDICT WAS A COORDINATE-NOTATION BUG IN OUR OWN
+CENSUS SCRIPT, AND THE SAME BUG MIS-ATTRIBUTED THE RACE-THEME HANDLER.)
+
+WHAT WAS PROVEN (no rewrite/src change shipped; law banked docs/re/audio.md S8,
+derivation docs/re/_wip_tP9MUSICCYCLE.md F9-F12, witnesses
+scripts/tP9MUSIC2_runtime_disasm.py / tP9MUSIC2_writer_census.py /
+tP9MUSIC2_census_fixed.py / tP9MUSIC2_rearm_census.py; tP9MUSICCYCLE_census.py's
+bad constant corrected in place.)
+1. THE NOTATION BUG. work/ascend_restored.bin holds data immediates in TWO
+   notations: scripts/r1_restore_sites.py rewrites a loader-RELOCATED one into
+   payload-file-offset notation (rv - P0; payload 0x82bb0 <-> DS 0) and leaves an
+   unrelocated one as its link-time DS offset, and magnitude cannot separate them
+   because DS offsets legitimately exceed 0x82bb0 (the pump's tick counter is DS
+   0xa2044). Proof pair from the SAVE's runtime code bytes (P0 0x1bf450, H 0x88,
+   anchored on the DS 0x5af0 window-class vtable): 0x54c1f restored
+   `mov si,[0x6a54]` (pristine disp 0x6a54, unchanged) vs 0x54c5a `mov ax,` and
+   0x54c81 `mov [..],si` restored as `[0x89604]` (pristine disp 0x6a54 in both) —
+   runtime reads
+   [0x248a54] at ALL THREE sites. One address, two renderings. Mapping 0x89604
+   through linear = 0x242000 + a lands on 0x2cb604, a BSS hole that is zero in
+   every save. Filed as docs/BLOCKED.md pitfall tNOTATION-1 with its failure
+   signature ("field is 0 in N/N saves AND no absolute writer exists" = one bug,
+   not two) and five suspect scripts.
+2. THE PUMP IS THE WRITER (1304 saves, bias selftest PASS in all). DS 0x6a54 —
+   the pump's last-tune word, reported yesterday as "0x89604, reads 0 in
+   1304/1304" — has EXACTLY ONE store in the whole runtime code image: 0x54c81,
+   right after the pump's play call 0x54c7c (absolute AND base-relative sweep of
+   DS 0x6a40..0x6a80 found zero other stores). It equals the current tune
+   WORD[obj+0x6fc] in 1184/1304 saves; the 120 exceptions are EXACTLY the
+   state-id-13 saves, the one state the pump's own gate 0x54bd0 excludes. The
+   F5 "unfindable writer" seam is void. TRIGGER is attributed: the main-loop
+   pump itself (unconditional call from 0x217b3), not a player input.
+3. THE RACE-THEME HANDLER IS 0x26f60, 120/120. Its index byte is DS 0x6775
+   (runtime 0x248775), NOT the DS 0x89325 the restored image shows — same bug.
+   With the corrected byte: idx == 2 and BYTE[DS 0x12e17 + 2*494] + 8 == 19 ==
+   race11.raw in 120/120 state-13 saves. Handlers 0x2b414/0x2bee0 key on DS
+   0x7458e, 0 in every save (their law would ask for tune 27; no save holds 27)
+   — they never fired. Handler 0x5a85b is unreachable in captured play (zero
+   static AND zero runtime-RAM pointers into its 0x5a6df..0x5a8c0 cluster).
+4. STILL OPEN, HONESTLY: the re-arm edge. Static chain is complete (pump 0x54cea
+   -> stream service 0x4fa54, guards obj+0x22b == 0 and obj+0x20b == -1 measured
+   NON-exiting in 1304/1304 -> zero-length read 0x4faee -> stop helper 0x4f9bc at
+   0x4fafd -> 0x4f9d2 stores obj+0x227 = 0 -> pump gate 0x54bc3 re-arms), but a
+   10 s save ring cannot witness a stop lasting one pump pass (~33 ms at 29.25
+   passes/s): all 20 live saves read obj+0x227 == -1 on BOTH sides of a real
+   3->2 tune change (tick 13698404 -> 13699358), and the stream position reads
+   51200/51200 before and after. Candidate writer set is CLOSED (0x4f9d2 inside
+   the stop helper; 0x4ee65 audio-object reset reachable only from 0x4ee05; the
+   stop helper's six callers — no other rel32 caller or runtime pointer exists).
+   The mod-5 ORDER law stays static-cited (33/83 transitions predicted when
+   evaluated at save time, expected since tick/mouseX are sampled long after the
+   play). Per EVIDENCE-ROLE LAW D46 the port KEEPS playMusic() = playTune(0) and
+   OQ-P9MUSICCYCLE stays OPEN; witness needed = BPLM write-watch on guest-linear
+   0x248a54 and 0x2ba85f (queue Q8c).
+WHY IT MATTERS: the same notation bug can silently invalidate any past census
+that read a data immediate off the restored image — the next action audits the
+five suspect scripts, because a CLOSED row resting on a poisoned zero-reading is
+not a closed row.
+GATE: bash scripts/gate.sh exit 0 (milestone 6, all checks pass); no rewrite/src
+change, no CHANGELOG line (docs + analysis scripts only).
+
+
 LANDED tP9-MUSICCYCLE 2026-12-21 (THE VENDOR'S IN-GAME MUSIC CYCLING IS
 MEASURED AND ITS PUMP IS MAPPED — AND THE PUMP IS PROVABLY NOT WHAT CHANGES THE
 TUNE, SO THE PORT KEEPS theme00 AND THE ROW STAYS OPEN.)
@@ -480,10 +572,11 @@ scripts/tP9MUSICCYCLE_census.py):
    [esi+0xbf]==4, 0x4fa49 (dead), 0x54c7c the pump. NONE is tied to a witnessed
    input edge. OPEN SEAM, named not guessed: WORD[DS 0x6a54] mirrors the current
    tune in 1240/1304 saves yet its byte pattern `54 6a 00 00` occurs EXACTLY
-   ONCE in the image (the pump's own read at 0x54c1f) — so its writer is base-
-   relative or a block copy, and a capstone sweep that includes SIB+disp32 forms
-   found no other reference in 0x6a40..0x6a60 / 0x895f8..0x89610 / 0x789c0..
-   0x789e0 either.
+   ONCE in image bytes (the pump's own read at 0x54c1e) — so its writer was
+   inferred to be base-relative or a block copy. REFUTED THE SAME DAY by
+   tP9MUSICCYCLE-2 (block above): the other references are there, written in
+   payload-offset notation 0x89604, so the byte-pattern scan could not see them.
+   The pump at 0x54c81 IS the sole writer.
 6. EVIDENCE-ROLE LAW (D46) APPLIED HONESTLY: TRIGGER UNKNOWN => no port.
    rewrite/src/ui/audio.{h,cpp} keeps playMusic() = playTune(0), which IS the
    measured fresh-game tune (584 saves). Porting the S7.2 modulo law now would
@@ -876,46 +969,3 @@ mid-ladder).
 STILL OPEN (OQ-SHIPLISTALIGN label half): the 0x2fb38 label-call args
 (label column is NOT constant — CAP3 same-frame pixel left edges
 202/202/190/186) and the USER race's hull-lib record geometry.
-
-LANDED tP9SYSDEPTH-1 2026-12-20 (THE VENDOR DOES DEPTH-SORT THE SYSTEM-FIELD
-DISPLAY LIST — W9'S "NO SORT" NEGATIVE WITHDRAWN: THE SORT CALL SITS IN THE
-CALLER OF BOTH RANGES IT SCANNED; PORTED, MUTATION-PINNED, P9-SYSWITE CLOSED.)
-- WHAT RAN: static RE of the frame pre-pass + port + mutation test + witness
-  shot, per STATE NEXT ACTION (playtest-9 cluster-1 occlusion half).
-- THE FINDING (docs/re/_wip_tP9SYSWITE1.md W11/W12): W9 call-scanned the
-  producer 0x1bfa4..0x1d360 and renderer 0x1a4f8..0x1a900 and found no sort —
-  correct but incomplete: the sort calls live in their CALLER, the frame
-  pre-pass 0x1d7dc: clear lists (0x1a338 x3, which is a CLEAR not an append —
-  W9 mis-read), producer 0x1bfa4 at 0x1d815, then SORT list OBJ win+0x1d36
-  at 0x1d81c and list B win+0x253a at 0x1d823 via generic sort 0x76ec6
-  (elem 4, median-of-3 quicksort, ascending under ITS comparator 0x770fd).
-  Comparator 0x1a364: float [item+0x2f], A>B -> -1 (0x1a386) = DESCENDING by
-  depth. item+0x2f = the perspective divisor: 0x530b4 out[2], the slot
-  0x53374 divides by (fld1; fdiv [eax+0x8] 0x53389), stored 0x1c33f/0x1c587
-  after the >0 cull 0x1c2da — LARGER = FARTHER. Renderer 0x1a4f8 walks
-  FORWARD (0x1a850 ebx++, bound [win+0x800] 0x1a868) = FARTHEST PAINTED
-  FIRST; hover hit-test 0x1a3b8 walks BACKWARD (0x1a3da) = nearest wins.
-  EVIDENCE-ROLE: presentation law (TRIGGER = window paint path -> 0x1d7dc,
-  unconditional), no input-affordance claim.
-- PORT: fieldDepth() extracted as the czm single source (sysview.cpp:196 =
-  0x530b4 out[2]); OrbitDot.depth (sysview.h); systemOrbits stable_sorts
-  DESCENDING (named deviation: vendor quicksort is unstable, float ties are
-  measure-zero); ui.cpp sun now draws AT ITS SORTED SLOT (sun key == zoom
-  exactly via 0x1c404 camera-plane law) with tail-draw for the all-farther
-  case; sysHoverHit needed NO change (already backward = 0x1a3da law).
-- TESTS: new test_sysdepth_tp9sysdepth1.cpp 2 pins (fieldDepth == hand-
-  computed czm + monotone-in-Y; orbits descending at yaw 0.7 + deterministic).
-  MUTATION: comparator flipped ascending -> 8 CHECK fails; revert -> SUITE
-  1071/0 (was 1069). test_sysview_t410 orbit-dots test updated to find the
-  colonised body BY planetIndex (vector no longer record-ordered).
-- WITNESS: scripts/tP9SYSWITE1_shot.sh --dbg-pending-build seed 5: white
-  census 13 px = sun-core glow only, green markers intact; bodies do not
-  overlap at that yaw so the sort itself is a LAW port, not a screenshot fit.
-- LEDGER: OQ-P9RULING P9-SYSWITE row CLOSED AT MEASUREMENT (both halves).
-- RESIDUES (named, not shipped, W12): lane droplines still a separate
-  pre-pass (vendor interleaves above-plane stubs into the sorted list,
-  0x1c9a7 arm); kind-7 -1.0 key nudge unmodelled; list A unsorted-first
-  (port matches by painting nebulae first anyway).
-- METHOD LESSON: a call-scan negative must name the CALL CHAIN it scanned —
-  "no sort in fn X" is only as strong as X's callers being included. W9
-  scanned callee ranges, missed the caller.

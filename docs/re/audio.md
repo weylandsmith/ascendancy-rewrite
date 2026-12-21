@@ -644,6 +644,9 @@ any future deliberate use still resolves).
 ## 7. tP9-MUSICCYCLE (2026-12-21) — the vendor's in-game tune DOES change; the
 ## main-loop tune-advance pump is real but DORMANT; TRIGGER: UNKNOWN, so the
 ## port keeps theme00 (full derivation docs/re/_wip_tP9MUSICCYCLE.md F1-F8)
+## >>> SUPERSEDED IN PART by S8 BELOW (same day, tP9MUSICCYCLE-2): "DORMANT" and
+## the S7.6 "OPEN SEAM" were a coordinate-notation bug in the measuring script,
+## not a property of the game. Read S8 before relying on anything in S7.2-S7.6.
 
 S7.1 STOP-TUNE helper (corrects the ledger row's "0x4f9bc mute word" label):
 0x4f9bc is a FUNCTION, not data — `cmp [obj+0x227],-1 / jne ret / call 0x686cf
@@ -716,3 +719,72 @@ porting a cycle; porting S7.2's modulo law now would invent a trigger.
 OQ-P9MUSICCYCLE stays OPEN with the honest negative: the cycling is real and
 measured, the pump is mapped and dormant, and the trigger that actually changed
 the tune is unattributed.
+
+## 8. tP9MUSICCYCLE-2 (2026-12-21) — THE PUMP IS THE WRITER. S7's "dormant"
+## verdict and S7.6's "open seam" were a coordinate-notation bug in the census
+## script. Derivation: docs/re/_wip_tP9MUSICCYCLE.md F9-F12.
+S8.1 NOTATION LAW (BINDING, harness-wide). work/ascend_restored.bin carries
+data-segment immediates in TWO notations and the value alone cannot tell them
+apart: scripts/r1_restore_sites.py rewrites a loader-RELOCATED data immediate to
+payload-file-offset notation (rv - P0), and leaves an unrelocated one as its
+link-time DS offset. Payload 0x82bb0 <-> DS 0, so DS 0x6a54 appears as 0x89604
+at one site and as 0x6a54 at another. Mapping a restored value >= 0x82bb0
+through `linear = 0x242000 + a` lands 0x82bb0 too high, in a BSS hole that reads
+zero in every save. DS offsets legitimately exceed 0x82bb0 (the pump's tick
+counter is DS 0xa2044), so a value cannot be classified from its magnitude.
+RULE: decode data immediates from the SAVE's runtime code bytes — a relocated
+site reads >= 0x242000 (DS = v - 0x242000), an unrelocated one reads < 0x82bb0
+(DS = v). Witness tool: scripts/tP9MUSIC2_runtime_disasm.py. Failure signature
+to watch for: "field reads 0 in N/N saves AND no absolute writer exists" — both
+halves of that pair are the same bug.
+S8.2 THE PUMP IS NOT DORMANT (1304 saves, bias selftest PASS in all).
+scripts/tP9MUSIC2_writer_census.py over the RUNTIME code image: DS 0x6a54 (the
+pump's last-tune word, which S7 called 0x89604 and reported as "0 in 1304/1304")
+has EXACTLY ONE store in the whole image — 0x54c81, immediately after the pump's
+play call 0x54c7c — and zero base-relative stores anywhere in 0x6a40..0x6a80.
+DS 0x6a54 == obj+0x6fc (current tune) in 1184/1304 saves; the 120 exceptions are
+exactly the state-id-13 saves, the one state the pump's own gate 0x54bd0
+excludes. There was never an unfindable writer (S7.6's "OPEN SEAM" is void).
+S8.3 THE RACE-THEME HANDLER IS 0x26f60, MEASURED 120/120. Its index byte is DS
+0x6775 (runtime 0x248775), NOT the DS 0x89325 S7 read off the restored image —
+same bug as S8.1. With the corrected index: idx == 2 and BYTE[DS 0x12e17 +
+2*494] + 8 == 19 == race11.raw in 120/120 state-13 saves, matching the observed
+tune. Handlers 0x2b414 / 0x2bee0 key on DS 0x7458e, which is 0 in every save
+(their law would ask for tune 27; zero saves hold 27) — they never fired in
+captured play. Handler 0x5a85b (window class 4): zero static u32 references to
+0x5a6df..0x5a8c0 in the image AND zero runtime u32 pointers into that range —
+unreached in captured play, not a candidate.
+S8.4 TRIGGER = THE PUMP ITSELF, not a player input. FUN_00054650 runs once per
+main-loop pass (reached unconditionally from 0x217b3). Gates measured on 1304
+saves: obj+0x223 == -1 passes 1304/1304; obj+0x22b == 0 passes 1304/1304;
+obj+0x20b == -1 in 1304/1304 (so the stream service's early exit at 0x4fa69 does
+NOT fire); the state gate excludes only state 13. Request leg inert (guard
+[DS 0x789ca] == 0 in 1144/1304), so the pump always takes the AUTO-PICK leg:
+candidate = ([DS 0xa2044]tick + [DS 0x484ec]mouseX)/5 mod 5 over theme00..theme04,
+`(last+1) mod 5` when candidate == last; 0 immediate repeats in 65 tune
+transitions. ORDER LAW STATUS: static-cited only — evaluated at save time it
+matches 33/83 transitions, expected since tick/mouseX are sampled long after the
+play, NOT evidence against the law.
+S8.5 THE ONE REMAINING SEAM (why the row stays OPEN). The re-arm edge: who
+stores obj+0x227 = 0 during in-game play. Static chain is complete — the pump's
+all-equal stop leg 0x54ce3 never fires (fields are (-1,-1,0) in 1184 and
+(-1,0,0) in 120), so every pass takes 0x54cea -> stream service 0x4fa54 (sole
+caller), which on a zero-length read (0x4faee -> 0x4faf6) calls the stop helper
+0x4f9bc at 0x4fafd, and 0x4f9d2 stores obj+0x227 = 0, re-arming gate 0x54bc3.
+But the 10 s live ring catches obj+0x227 == -1 in all 20 saves (both before and
+after a real 3->2 change, tick 13698404 -> 13699358) while obj+0x233 pos ==
+obj+0x22f len == 51200: a stop lasting one pump pass (~33 ms at the measured
+29.25 passes/s) is invisible to a 10 s sampler. Writer census over the runtime
+image enumerates the candidates exhaustively (no rel32 caller and no runtime u32
+pointer exists outside these): 0x4f9d2 (inside the stop helper), 0x4ee65 (audio
+-object reset, reachable only from 0x4ee05), plus the stop helper's six callers
+(0x2ee61/0x2f342/0x2f3ee movie+subtitle, 0x4f8ea inside the play fn, 0x4fafd the
+stream EOF, 0x54ce3 the never-firing leg). Naming the in-game edge needs a BPLM
+write-watchpoint on guest-linear 0x248a54 and obj+0x227 (DS 0x7885f), not more
+save scans.
+S8.6 PORT DECISION: STILL NO CHANGE. rewrite/src/ui/audio.{h,cpp} keeps
+playMusic() = playTune(0). The TRIGGER is now attributed (the pump, not an
+input) and the RESOLVER is proven to be the writer, but the re-arm edge is
+unwitnessed and the ORDER LAW is static-cited only; shipping a mod-5 cycle now
+would port a cadence nobody has watched happen. What changed this iteration is
+the ATTRIBUTION and the harness bug, not the shipped behaviour.

@@ -162,7 +162,7 @@ The pump's request leg is inert in every measured save: WORD[DS 0x6a52] == 0
 and guard [DS 0x789ca] == 0 in 1304/1304, so 0x54c17 always jumps to 0x54c2b
 with si = -1 -> auto-pick. Note on the request word itself: the byte pattern
 `54 6a 00 00` occurs EXACTLY ONCE in the whole image (the pump's read at
-0x54c1f), yet WORD[DS 0x6a54] equals the current tune id in 1240/1304 saves
+0x54c1e), yet WORD[DS 0x6a54] equals the current tune id in 1240/1304 saves
 (the 64 exceptions are the race11 saves, where it reads 4). So a writer exists
 that is NOT an absolute-address store — computed/base-relative addressing, a
 block copy, or a data-driven table holding runtime-linear addresses. NOT yet
@@ -250,3 +250,195 @@ Corpus table (cur tune, [0x6a50] dword, [0x6a52] w, [0x6a56] req, [0x6a54] tune,
 Note [DS 0x6a50] == 9 in every save (the same value the load-time writer 0x596a5
 stores), and [DS 0x6a54] mirrors the current tune in 1240/1304 — a writer with
 no absolute-address store site in the image remains UNFOUND (F5 seam).
+
+## F9 — CORRECTION OF F4/F5/F8: the pump is NOT dormant. A coordinate-notation
+## bug made its last-tune word look like an always-zero BSS hole.
+**F4, F5's "unfindable writer" seam, F8's "request leg inert because 0x89602
+has no writer", and the part of F7 that rested on F4 are REFUTED.** The pump
+FUN_00054650's music block IS the writer of the in-game tune.
+
+THE BUG (mechanism, cited). `work/ascend_restored.bin` carries data-segment
+immediates in TWO notations, and the runtime bytes are the only discriminator:
+  * `scripts/r1_restore_sites.py` rewrites a loader-relocated data immediate to
+    payload-file-offset notation `rv - P0`. For a data target at DS 0x6a54 that
+    is `0x248a52 - 0x1bf450 = 0x89602` (payload 0x82bb0 <-> DS 0).
+  * `scripts/tP9MUSICCYCLE_census.py`'s mapping was
+    `linear = a if a >= 0x100000 else DS + a`, so it read the restored image's
+    `0x89604` as guest linear `0x242000 + 0x89604 = 0x2cb604` — a BSS hole that
+    is zero in every save. Correct decode: DS = 0x89604 - 0x82bb0 = **0x6a54**.
+  * AMBIGUITY WARNING for future readers: DS offsets legitimately run past
+    0x82bb0 (the pump's own tick counter is DS 0xa2044, runtime 0x2e4044), so a
+    restored-image value >= 0x82bb0 cannot be classified from its value alone.
+    RULE: take data immediates from the RUNTIME code bytes (a relocated site
+    reads >= 0x242000 -> DS = v - 0x242000; an unrelocated site reads < 0x82bb0
+    -> DS = v). `scripts/tP9MUSIC2_runtime_disasm.py` does this.
+PROOF, runtime bytes of live-ring save 55.sav (P0 0x1bf450, H 0x88, anchored on
+the window-class vtable at DS 0x5af0 entry0 == P0+0x2b3cc, entry1 selftest):
+    0x54bf4 runtime `mov eax,[0x248a52]`  restored `mov eax,[0x6a52]` (unrelocated)
+    0x54c33 runtime `mov eax,[0x248a52]`  restored `mov eax,[0x89602]` (REWRITTEN)
+    0x54c5a runtime `mov ax, [0x248a54]`  restored `mov ax, [0x89604]` (REWRITTEN)
+    0x54c81 runtime `mov [0x248a54],si`   restored `mov [0x89604],si` (REWRITTEN)
+    0x54c44 runtime `mov eax,[0x2e4044]`  restored `mov eax,[0xa2044]` (unrelocated)
+One and the same address DS 0x6a54 appears as 0x6a54 at 0x54c1e and as 0x89604
+at 0x54c5a/0x54c81 in the restored image. F5's byte-pattern scan for
+`54 6a 00 00` therefore found "exactly one" reference (the unrelocated one) and
+concluded a hidden writer existed. There is no hidden writer.
+
+WRITER CENSUS ON RUNTIME CODE BYTES (scripts/tP9MUSIC2_writer_census.py, decodes
+both notations, whole obj0 code range 0x14bb0..0x82bb0):
+    DS 0x6a54 pump last-tune : 3 refs, EXACTLY ONE STORE -> 0x54c81 (the pump,
+                               immediately after its play call 0x54c7c)
+    DS 0x6a52 pump request   : 2 refs, 0 stores (0x54bf4, 0x54c33)
+    DS 0x6a58 volume ramp    : 5 refs (0x54c25/0x54c99/0x54cb1 stores)
+    DS 0x7885b obj+0x223     : 0x54ba8 cmp, 0x54cc5 load
+    DS 0x7885f obj+0x227     : 0x54bc3 cmp, 0x54ccf load
+    DS 0x78863 obj+0x22b     : 0x54bb5 load, 0x54cd9 cmp,
+                               ** 0x54e16 `not dword [0x2ba863]` ** (new writer)
+    DS 0x78843 obj+0x20b     : 0x212cb cmp, 0x2ee72 cmp
+(base-relative writers such as 0x4f9d2's `mov [eax+0x227],0` are invisible to an
+absolute-address census by construction; F1 already enumerates them.)
+
+MEASURED ATTRIBUTION (scripts/tP9MUSIC2_census_fixed.py +
+scripts/tP9MUSIC2_rearm_census.py, 1304 saves, bias selftest PASS in all):
+  * DS 0x6a54 == obj+0x6fc (current tune) in **1184/1304** saves. The 120
+    mismatches are EXACTLY the 120 state-id-13 race11 saves (cur=19, last=4,
+    obj+0x227=0) — the one state the pump's own gate 0x54bd0 excludes, which is
+    the race-theme window-handler path. 1184/1184 agreement outside state 13.
+  * Tune pool: theme00 162, theme01 52, theme02 34, theme03 117, theme04 237
+    (= the pump's mod-5 pool) + race11 60 (the window-handler `table+8` path).
+  * Pump gate fields: (obj+0x223, +0x227, +0x22b) == (-1,-1,0) in 1184 saves
+    and (-1,0,0) in the 120 state-13 saves. So gate 0x54ba8 (0x223==-1) PASSES
+    in 1304/1304, gate 0x54bb5 (0x22b==0) PASSES in 1304/1304, and gate
+    0x54bc3 (0x227==0) is the only blocking predicate.
+  * Request leg: DS 0x6a52>>16 == 0 and guard [DS 0x789ca] == 0 in the corpus
+    (1144 saves all-zero guard words) -> the pump always takes the AUTO-PICK leg
+    0x54c33..0x54c72. F8's conclusion survives; its reasoning is now correct.
+  * Stream service guard obj+0x20b == -1 in **1304/1304** saves, so 0x4fa69's
+    early exit does NOT fire, and the pump's 0x54cc5 all-equal test fails
+    (0x22b == 0 != 0x227 == -1) so every pump pass takes 0x54cea ->
+    **call 0x4fa54, the stream service**. F7's "no song-end poll exists" was
+    wrong for the same reason as F4: it only examined the all-equal STOP leg.
+    The service reads the stream (0x69065 position, 0x20b44 buffered read),
+    and on a zero-length read (0x4faee `test eax,eax` -> 0x4faf0..0x4faf6) it
+    calls 0x4f9bc at 0x4fafd == STOP, which stores obj+0x227 = 0 and thereby
+    RE-ARMS the pump's play leg. Measured stream bookkeeping: obj+0x22f (len)
+    == 51200 and obj+0x233 (pos) == 51200 in 1142/1304 saves (pos consumed),
+    obj+0x234 format word 200 / 0x1000008 variants.
+
+WHAT IS NOW ESTABLISHED vs STILL OPEN (EVIDENCE-ROLE LAW D46):
+  TRIGGER   the pump itself: FUN_00054650 is reached unconditionally once per
+            main-loop pass from 0x217b3 (banked docs/re/flowmap-eventpopup.md:36,
+            docs/re/ships.md:1801). No player input is involved; the vendor's
+            music cycle is a background pump, not a button.
+  PREDICATE 0x54ba8 / 0x54bb5 measured PASSING 1304/1304; 0x54bd0 state gate
+            measured (the only excluded state in the corpus, 13, is exactly the
+            corpus's non-pump tune); 0x54bc3 (obj+0x227 == 0) is the re-arm gate.
+  RESOLVER  0x54c7c play + 0x54c81 store DS 0x6a54 — proven to be the writer of
+            the tune the saves record (1184/1184 outside state 13).
+  ORDER LAW (static, cited): candidate = ([DS 0xa2044]tick + [DS 0x484ec]mouseX)/5
+            mod 5 over theme00..theme04, with `(last+1) mod 5` when the
+            candidate equals last; no immediate repeat (measured: 0 immediate
+            repeats in 65 tune transitions).
+  STILL OPEN (the only real seam): the RE-ARM EDGE — which code path stores
+            obj+0x227 = 0 during normal in-game play. The stop helper 0x4f9bc
+            has six callers (F7); the pump's own all-equal leg never fires
+            (measured), the three subtitle/movie callers are movie paths, and
+            0x4f8ea is inside the play function (stop-then-start, cannot be the
+            first edge). Two candidates remain: the stream service's EOF stop at
+            0x4fafd, and the newly-found `not dword [obj+0x22b]` at 0x54e16
+            which can make the three fields all-equal and fire 0x54ce3.
+            A BPLM write-watchpoint on guest-linear **0x248a54** (pump last-tune)
+            and on obj+0x227 in one short live session names the writer and
+            captures the chosen-tune sequence directly. Until that witness
+            exists the row stays OPEN and the port keeps playMusic() =
+            playTune(0).
+  ORDER LAW NOT MEASURED: the mod-5 prediction evaluated at SAVE time matches
+            only 33/83 tune transitions, which is expected (tick and mouse-X are
+            sampled minutes-to-hours after the play, not at it) and is NOT
+            evidence against the law — but it means the law is static-cited
+            only. The same watchpoint session settles it.
+
+## F10 — PROBE (2) CLOSED, with a second instance of the same notation bug:
+## the race-theme handler IS attributed (120/120), and it is 0x26f60's, not
+## 0x2b414's / 0x2bee0's.
+F5 read the three window handlers' index byte as DS 0x89325 / DS 0x7458e off the
+restored image. Runtime bytes (scripts/tP9MUSIC2_runtime_disasm.py method) show:
+    0x2b42f runtime `mov dl,[0x2b658e]`  == DS 0x7458e   (unrelocated in image)
+    0x2bf36 runtime `mov dl,[0x2b658e]`  == DS 0x7458e
+    0x26f36 runtime `mov dl,[0x248775]`  == DS **0x6775** (image showed 0x89325)
+    0x26f29 runtime `mov cl,[0x248775]`  == DS 0x6775
+    all three read the table at runtime 0x254e17 == DS 0x12e17, stride 494
+    (0x1ee), tune = BYTE[table + idx*494] + 8.
+MEASURED over 1304 saves (runtime-decoded index bytes):
+    idx[DS 0x6775] == 2 and BYTE[table+2*494]+8 == 19 in 120/120 state-13 saves,
+    and cur == 19 == race11.raw in those same 120 saves -> **handler 0x26f60 is
+    the writer of the race-theme tune, 120/120 agreement.**
+    idx[DS 0x7458e] == 0 everywhere, table[0]+8 == 27, and cur == 27 in ZERO
+    saves -> handlers 0x2b414 and 0x2bee0 (both keyed on 0x7458e) never fired in
+    any captured save. Their F5 attribution was an artifact of the wrong index byte.
+    Non-state-13 saves hold cur in {0,1,2,3,4} only (the pump's mod-5 pool),
+    never 8..28. So the corpus splits cleanly: 1184 pump saves + 120 race-theme
+    saves, and every tune change in the corpus is now attributed to a named
+    caller of FUN_0004f86c.
+Window attribution of 0x26f60 remains open in the windows.txt sense (which
+screen), but the EVIDENCE-ROLE requirement is met by the measurement: the tune
+value equals that handler's own table law in 120/120 saves where it is the only
+caller whose law can produce it (the pump cannot produce >= 8: its candidate is
+`(tick+mouseX)/5 mod 5`, and 0x5a85b needs window class word [esi+0xbf]==4).
+Handler 0x5a85b (window class 4, tune from a vtable result): zero static u32
+references to 0x5a6df..0x5a8c0 anywhere in the image AND zero runtime u32
+pointers into that range in a live save -> no dispatch table reaches it in
+captured play; treated as unreached, not as a candidate.
+
+## F11 — the re-arm edge, narrowed to one unwitnessed link (still OPEN)
+Full static chain, all runtime-decoded:
+  pump 0x54cbb: the three fields are never all-equal in the corpus
+  ((-1,-1,0) 1184 saves, (-1,0,0) 120) so the pump's own stop leg 0x54ce3 never
+  fires; every pass takes 0x54cea -> call 0x4fa54 (stream service; sole caller,
+  rel32-verified). 0x4fa54's guards [obj+0x22b]==-1 and [obj+0x20b]==0 both FAIL
+  to exit (measured 0x20b == -1 in 1304/1304, 0x22b == 0 in 1304/1304), so the
+  service runs its body: 0x69065 position, buffer length 0x22f == 51200, position
+  0x233, read via 0x20b44, and **on a zero-length read (0x4faee `test eax,eax`
+  -> 0x4faf0/0x4faf6) it calls 0x4f9bc at 0x4fafd == STOP**, which stores
+  obj+0x227 = 0 (0x4f9d2) and thereby re-arms the pump's play gate 0x54bc3.
+  The chain is therefore COMPLETE statically: pump pass -> service -> EOF ->
+  stop -> 0x227=0 -> next pump pass plays the mod-5 candidate.
+WHY IT IS STILL NOT WITNESSED: every one of the 20 live-ring saves (10 s cadence)
+reads 0x227 == -1 and 0x233 == 0x22f == 51200, and the tune still changed
+(3 -> 2 between 53.sav/54.sav, tick 13698404 -> 13699358). A 10 s sampler cannot
+see a stop that lasts one pump pass (~33 ms at the measured 29.25 passes/s); the
+position field reads 51200 both before and after the play. Naming the writer of
+obj+0x227 = 0 during in-game play therefore needs a DEBUGGER WATCHPOINT, not
+more save scans: BPLM write-watch on guest-linear 0x248a54 (pump last-tune, the
+play witness) AND on obj+0x227 (0x2ba85f runtime / DS 0x7885f), one short
+unsupervised session, per docs/re/dosbox-debugger.md (scripts/r290_poke_session.py
+skeleton). Candidate writers of obj+0x227 = 0 enumerated over the whole runtime
+code image (base-relative census, this iteration): 0x4ee65 (audio-object reset,
+reachable only from 0x4ee05), 0x4f9d2 (inside the stop helper 0x4f9bc), and the
+stop helper's six callers (0x2ee61, 0x2f342, 0x2f3ee movie/subtitle; 0x4f8ea
+inside the play fn; 0x4fafd the stream EOF; 0x54ce3 the pump's never-firing leg).
+No rel32 caller and no runtime u32 pointer exists for 0x4f9bc, 0x4ee14, 0x4f86c
+or 0x4fa54 outside the ones already named, so the list is closed.
+
+## F12 — HARNESS DEFECT AND ITS BLAST RADIUS (fix before trusting any future
+## disp32 census that mixes notations)
+scripts/tP9MUSICCYCLE_census.py mapped every restored-image immediate < 0x100000
+as guest linear DS + a. For a value >= 0x82bb0 that came from r1_restore_sites.py's
+payload-offset rewrite, that mapping is WRONG by 0x82bb0 - it lands in a BSS hole
+and reads zero. Symptom shape to watch for: "field is 0 in N/N saves AND no
+absolute writer exists" -- both halves of that pair are the same bug. The fix is
+to decode data immediates from the save's runtime code bytes
+(scripts/tP9MUSIC2_runtime_disasm.py), or to subtract 0x82bb0 from any restored
+value >= 0x82bb0 that the runtime bytes show as >= 0x242000.
+Scripts written this iteration (all runtime-byte based, notation-safe):
+scripts/tP9MUSIC2_runtime_disasm.py (disassembles the pump from a save and
+censuses absolute refs by decoded DS), scripts/tP9MUSIC2_writer_census.py
+(writer census over the runtime code image for a DS target set),
+scripts/tP9MUSIC2_census_fixed.py and scripts/tP9MUSIC2_rearm_census.py
+(save-side census with the corrected DS 0x6a54).
+Scripts NOT re-verified this iteration (they read the restored image for other
+targets; their conclusions stand only if their target immediates were not
+rewritten -- re-check any that reports an all-zero field with no writer):
+scripts/r1_t108_disp32_audit.py, scripts/r1_t86_write_census.py,
+scripts/r1_t107_writers_full.py, scripts/r1_t106_writers.py,
+scripts/r1_0x54_writer_sweep.py.
