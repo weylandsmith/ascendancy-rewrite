@@ -2364,14 +2364,17 @@ bool Campaign::orderProject(int star, int item, int cell) {
     // one for bit-0x2-clear items, checker 0x3830c runs first at 0x3b43d].
     ps.pendingItem = item;
     ps.pendingCell = (pi->flags & 0x2) ? -1 : cell;
-    // t631-SHIPINPROG (a): every NEW order starts the design at the class the
-    // struct defaults to (3). The vendor stamps the record at order time
-    // (0x3f84b -> 0x40de0); the human's stamped value is UNMEASURED
-    // (tORBIT-CELL-C C3 measured only the outcome distribution 534/20 of 554),
-    // and 3 is both the mode and the pre-change completion value, so this is
-    // not a behaviour change — it makes the field PER-ORDER instead of
-    // leaking the class the last HULL press left behind.
-    ps.pendingHullClass = 3;
+    // tP9-SHIPBUILD-B1 (docs/re/_wip_tP9SHIPB1.md W6): every NEW ship order
+    // starts at class 0 "Small" — the vendor's MEASURED creation seed. The
+    // creation chain 0x40de0 -> 0x24918 (slot scan zeroes edx, 0x24965/
+    // 0x24985) -> 0x4904c -> 0x49534 writes [rec+0xaa] := 0 with cap 5
+    // (0x49556 cap_table[0]) and stamps the class NAME "Small" (0x4958b copy
+    // runs because 0x4929c zeroed the name byte, failing the player-skip at
+    // 0x49577). The old default 3 was the tORBITCELLC C3 outcome MODE, not
+    // the seed; the vendor's fresh design shows Small with five grid cells
+    // (user screenshot, _wip_t631SHIPBUILD2 F1). Per-order like before: a
+    // class chosen for a cancelled project cannot leak forward.
+    ps.pendingHullClass = 0;
     // t631-SHIPINPROG-A2: a NEW order starts a NEW record — the vendor's
     // 0x40de0 get/create hands the design window a record whose slot array
     // is all-0xff and [rec+0x15e] == 0 (recalc 0x49acc zeroes the stat block

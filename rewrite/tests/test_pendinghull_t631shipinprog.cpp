@@ -21,15 +21,16 @@
 // 5643/627/5445 — a constant is wrong for ~40% of them).
 //
 // THE PORT ANALOG IS THE QUEUE PAIR'S THIRD FIELD: PlanetState::
-// pendingHullClass, set at orderProject to 3 (the vendor's HUMAN order-time
-// stamp is UNMEASURED — C3 measured only the outcome distribution — and 3 is
-// both the mode and the pre-change completion value, so ordering alone
-// changes nothing), written by the HULL button through the vendor's own
-// hullCycleNext gates, CONSUMED at completion into ShipInTransit::hullClass,
-// and READ by the mid-build paint arm.
+// pendingHullClass, set at orderProject to 0 "Small" — the vendor's MEASURED
+// creation seed (tP9-SHIPBUILD-B1, docs/re/_wip_tP9SHIPB1.md W6: the record
+// creator chain 0x40de0 -> 0x24918 (edx zeroed by the slot scan) -> 0x4904c
+// -> 0x49534 writes class 0 + cap 5 + name "Small"; the old default 3 was
+// only the C3 outcome mode), written by the HULL button through the vendor's
+// own hullCycleNext gates, CONSUMED at completion into
+// ShipInTransit::hullClass, and READ by the mid-build paint arm.
 //
 // PINS (all game-model level; the paint arm is the same read):
-//   P1 a queued Ship carries class 3 (the order-time default) — ordering
+//   P1 a queued Ship carries class 0 (the creation seed) — ordering
 //      alone does not move it;
 //   P2 the HULL target setter moves it, and refuses out-of-domain classes
 //      (0x49540's `cmp dl,4 / jl` domain 0..3) and a planet with no queue;
@@ -129,9 +130,12 @@ TEST(pending_hull_carries_the_order_default_t631shipinprog) {
     if (!armShipOrder(c, star, cell, ship)) return;
     CHECK(c.pendingItemFor(star) == ship);
     CHECK(c.pendingCellFor(star) == cell);
-    // P1 the order-time default is 3 — the value the completion tail used
-    // BEFORE this change, so ordering alone is behaviour-preserving.
-    CHECK(c.pendingHullClassFor(star) == 3);
+    // P1 the order-time default is 0 "Small" — the vendor's MEASURED
+    // creation seed (tP9-SHIPBUILD-B1: the 0x40de0 -> 0x24918 -> 0x4904c ->
+    // 0x49534 chain writes [rec+0xaa] := 0 with cap 5 and stamps the name
+    // "Small"; docs/re/_wip_tP9SHIPB1.md W6). The old pin of 3 was the
+    // tORBITCELLC outcome MODE, not the seed.
+    CHECK(c.pendingHullClassFor(star) == 0);
 }
 
 TEST(pending_hull_setter_domain_t631shipinprog) {
@@ -221,5 +225,7 @@ TEST(pending_hull_does_not_leak_into_the_next_order_t631shipinprog) {
     CHECK(c.pendingItemFor(star) < 0);
     CHECK(c.pendingHullClassFor(star) == -1);
     CHECK(c.orderProject(star, ship, cell));
-    CHECK(c.pendingHullClassFor(star) == 3);
+    // tP9-SHIPBUILD-B1: the re-order restarts at the vendor creation seed 0
+    // ("Small"), not the old 3 default.
+    CHECK(c.pendingHullClassFor(star) == 0);
 }

@@ -337,7 +337,9 @@ TEST(projbox_ship_art_swaps_hull_lib_tshopart) {
     }
     // ORDERED SHIP: hull lib, rec = the pending hull class (cell helper
     // 0x3c968 BYTE[ship+0xaa] = the class the ORDER created / HULL button
-    // restamped). Default class 3 (t631-SHIPINPROG order stamp).
+    // restamped). Creation seed class 0 "Small" (tP9-SHIPBUILD-B1: the
+    // 0x40de0->0x24918->0x4904c->0x49534 chain stores class 0 into the
+    // fresh record; docs/re/_wip_tP9SHIPB1.md W6).
     const int ship = c.itemByName("Ship");
     CHECK(ship == 23);  // the 0x17 the whole law keys on
     if (ship == 23) {
@@ -345,7 +347,7 @@ TEST(projbox_ship_art_swaps_hull_lib_tshopart) {
         {
             const auto a = au::projectBoxArt(c, star, -1);
             CHECK(a.hull);
-            CHECK(a.rec == 3);  // order-time default class
+            CHECK(a.rec == 0);  // creation-seed class (tP9-SHIPBUILD-B1)
         }
         // HULL button restamp flows through: rec follows pendingHullClassFor.
         CHECK(c.setPendingHullClass(star, 1));

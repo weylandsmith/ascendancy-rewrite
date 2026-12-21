@@ -172,6 +172,11 @@ TEST(buildpaint_progress_arithmetic_t631shipinprogb2) {
     ag::Campaign& c = *co;
     int star = -1, k = -1;
     if (!armShipQueue(c, star, k)) return;
+    // tP9-SHIPBUILD-B1: the order now seeds class 0 "Small" whose hull cost
+    // is 70 (table {70,170,240,410}) — 70 | 70 makes EVERY quotient exact,
+    // so the truncation sample below needs a hull whose cost does not divide
+    // 70. Class 1 (170) is one HULL press away and keeps the pin's intent.
+    CHECK(c.setPendingHullClass(star, 1));
     const int cost = c.pendingCostFor(star);
     CHECK(cost > 0);
     auto& ps = const_cast<ag::PlanetState&>(c.planetAt(star));

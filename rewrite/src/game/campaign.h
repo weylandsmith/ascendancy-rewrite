@@ -126,13 +126,22 @@ struct PlanetState {
     // needs row 31) -> RESOLVER (0x4953a) -> PRESENTATION (0x3c968) all on ONE
     // kind-1 record. The port creates ShipInTransit at COMPLETION, so mid-build
     // there is no record to bind or read; this field is the queue's copy of
-    // [rec+0xaa]. INITIALISED to 3 at order time: the value the vendor stamps
-    // for a HUMAN order is UNMEASURED (tORBIT-CELL-C C3 measured only the
-    // outcome distribution — human kind-1 records are class 3 in 534/554,
-    // class 1 in 20/554), and 3 is both the measured mode and this struct's
-    // existing default, so ordering alone changes nothing and only the HULL
-    // button moves it. Consumed at completion into ShipInTransit::hullClass.
-    int pendingHullClass = 3;
+    // [rec+0xaa]. INITIALISED TO 0 "Small" AT ORDER TIME (tP9-SHIPBUILD-B1,
+    // docs/re/_wip_tP9SHIPB1.md W6 — the MEASURED vendor seed, superseding the
+    // old default 3 which was only ever the tORBITCELLC C3 outcome MODE):
+    // the creation chain 0x3b837/0x3f84b -> 0x40de0 -> 0x24918 (the slot scan
+    // zeroes edx at 0x24965/0x24985) -> 0x4904c (0x49054 movsx edx,dl ->
+    // 0x49059 call 0x49534) -> 0x49534 0x4953a `mov [rec+0xaa],dl` writes
+    // class 0, cap [rec+0x15a] := cap_table[0] = 5, and the name copy
+    // 0x4956f..0x4958b RUNS on the fresh record (name byte [rec+0x34] was
+    // just zeroed by 0x4929c, so the player-skip test fails) stamping
+    // DAT 0x78484 + 0*20 = "Small". Presentation witness: the user's vendor
+    // screenshot shows a fresh design reading 'Chamachies "Small"' with the
+    // five class-0 cell diamonds (_wip_t631SHIPBUILD2 F1). The AI's re-stamp
+    // 0x40358 (tier-mask law, _wip_tP9SHIPB1 W3/W4) sits on the AI builder
+    // only — the port's AI never queues Ship, so no AI surface exists here.
+    // Consumed at completion into ShipInTransit::hullClass.
+    int pendingHullClass = 0;
     // t631-SHIPINPROG-A2 THE PENDING DESIGN'S GIZMO SLOTS — the queue's copy
     // of the kind-1 record's slot array (stride 7, gizmo id at +0xab) and
     // filled counter [rec+0x15e]. The vendor's design window BINDS the

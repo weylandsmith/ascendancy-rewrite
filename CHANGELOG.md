@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-20
+- A freshly ordered ship now starts its design as a Small hull with five
+  grid cells, like the original. The original's record creator stamps every
+  new ship design class 0 "Small" (cap 5 cells, name "Small"); you then pick
+  a bigger hull with the HULL button once the research unlocks it. The
+  rewrite had been starting fresh designs at Enormous, which the original
+  only ever shows after you cycle to it (playtest-9 "new design defaults to
+  Enormous before the research exists").
 - The event popup's buttons no longer sit in dark grey-outlined boxes: the
   original draws its notice buttons as invisible wells with a pure-white,
   vertically centred label (measured: the whole button band is one flat
