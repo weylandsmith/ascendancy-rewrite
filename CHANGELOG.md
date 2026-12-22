@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-21
+- Setting up your own game data is one command now:
+  `scripts/setup_data.sh /path/to/ascendancy` asks for the folder holding your
+  `.cob` archives, unpacks them into `./data/` (the folder you launch from),
+  checks the file counts, and prints the bare run command; it never writes
+  into your source folder, and re-running refreshes in place.
 - The game now starts from an unpacked data folder alone: the `.cob` archives
   are optional. Point `--data` (or `./data`) at a folder holding just
   `extracted/` and it boots and plays as before; a folder without

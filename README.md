@@ -93,18 +93,30 @@ out). More flags: `--autoplay`, `--mute`,
 This project ships no copyrighted game content. To play:
 
 1. Obtain your own copy of MS-DOS *Ascendancy* (1995).
-2. Unpack the three archives with the included importer:
+2. Run the importer, pointing it at the folder that holds your
+   `ascend00.cob`, `ascend01.cob`, `ascend02.cob` (a DOS install tree works —
+   it also looks under `game/`). It asks if you don't pass the folder:
+
+       scripts/setup_data.sh /path/to/ascendancy            # or: scripts/setup_data.sh
+
+   It unpacks the three archives into `./data/extracted/ascend00/` (etc.) in
+   the folder you ran it from (`-d DIR` picks another), verifies the file
+   counts (54 / 328 / 89 — reference-tree verified 2026-11-11, `diff -r`
+   clean, including the compressed entries; `docs/re/datafiles.md` is the
+   container spec), prints the launch command, and never writes into your
+   source folder. Re-running refreshes `data/` in place. Under the hood it is
+   `python3 scripts/cob.py extract` per archive, so you can still unpack by
+   hand (into `extracted/` under whatever folder you launch from):
 
        python3 scripts/cob.py extract ascend00.cob extracted/ascend00
        python3 scripts/cob.py extract ascend01.cob extracted/ascend01
        python3 scripts/cob.py extract ascend02.cob extracted/ascend02
 
-   (Verified end-to-end 2026-11-11 against a reference tree: 54 / 328 / 89
-   files, `diff -r` clean — including the compressed entries on the
-   ascend01/02 side. `docs/re/datafiles.md` is the container spec.)
-3. Run with `--data` pointing at the result, or set `ASCENDANCY_DATA=<dir
-   containing the .cob archives and ascend.exe>` and run
-   `bash scripts/gate.sh --portable`, which performs steps 2–3 for you.
+3. Run with `--data` pointing at the result, or just `cd` into the folder you
+   set up and run the game with no options (a zero-switch launch finds
+   `./data/`), or set `ASCENDANCY_DATA=<dir containing the .cob archives and
+   ascend.exe>` and run `bash scripts/gate.sh --portable`, which performs
+   steps 2–3 for you.
 
    The `extracted/` tree is all the game reads. The `.cob` archives
    themselves are OPTIONAL (tDATA-COB-OPTIONAL): nothing reads them after

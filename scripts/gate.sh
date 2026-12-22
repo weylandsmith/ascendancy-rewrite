@@ -229,6 +229,35 @@ fi
   fi
 fi
 
+# 4b-3. tSETUP-SCRIPT (2026-12-21): the one-command importer must produce a
+# data tree with the exact archive manifest (54/328/89) from the vendor dir,
+# copying NO .cob container into the produced tree (vendor data never lands in
+# a user data dir; docs/re/_wip_tSETUPSCRIPT.md F1). Source-untouched is
+# already guarded gate-wide by the P0 bidirectional checksum of game/, and the
+# produced tree's bootability is 4b-2's extracted-only leg — this stage guards
+# the importer's own contract. Full witness (zero-arg title-screen boot,
+# idempotency, refusals, game/ subdir source): scripts/tSETUPSCRIPT_witness.sh.
+if [ "$VENDOR" = 1 ]; then   # t373 portable-wrap: 4b-3
+  TSD=/tmp/gate_setup_data
+  rm -rf "$TSD"
+  if timeout 300 bash "$ROOT/scripts/setup_data.sh" "$ROOT/game" -d "$TSD" -q \
+       >/tmp/gate_setup_data.log 2>&1; then
+    grep -q "SETUP_DATA_OK target=$TSD" /tmp/gate_setup_data.log \
+      || { tail -20 /tmp/gate_setup_data.log; err "4b-3: setup_data.sh succeeded without reporting SETUP_DATA_OK"; }
+    for pair in ascend00:54 ascend01:328 ascend02:89; do
+      a=${pair%%:*}; want=${pair##*:}
+      n=$(find "$TSD/data/extracted/$a" -type f 2>/dev/null | wc -l)
+      [ "$n" = "$want" ] || err "4b-3: setup_data.sh produced $TSD/data/extracted/$a with $n files, expected $want"
+    done
+    find "$TSD" -name '*.cob' | grep -q . \
+      && err "4b-3: setup_data.sh copied a .cob container into the produced tree (extracted output only)"
+  else
+    tail -20 /tmp/gate_setup_data.log
+    err "4b-3: scripts/setup_data.sh failed against the vendor dir (one-command setup is broken)"
+  fi
+  rm -rf "$TSD"
+fi
+
 # 3b. P1b invariant: .bin tables parse at stride 24, and the .cob extractor must
 # emit ALL directory entries (it silently dropped the last file of every archive
 # until 2026-10-03, so count is asserted, not trusted).
