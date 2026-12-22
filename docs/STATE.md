@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-21T23:59
+updated: 2026-12-22T00:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,54 +236,46 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tSETUP-SCRIPT (Q12 in the old numbering — the LAST capture-free row in the
-queue now that tDATA-COB-OPTIONAL landed 2026-12-21: one scripts/setup_data.sh
-that ASKS for the folder holding the original game files (prompt, or $1),
-locates ascend00/01/02.cob there (also accept them under a game/ subdir), runs
-the EXISTING scripts/cob.py extract per archive into
-<launch dir>/data/extracted/ascend00/ (etc — the D47 launch layout the game now
-accepts; the .cob themselves are NOT copied, extracted output only, vendor data
-stays out of the repo), verifies the 54/328/89 file counts (README §Supply your
-own data), prints where it put things plus the one-line bare-launch command,
-is idempotent (re-run refreshes) and NEVER writes into the source folder.
-Reuse scripts/cob.py — gate.sh --portable already scripts the same extraction
-from $ASCENDANCY_DATA (gate.sh:26-38), so the importer needs no new decoder.
-CLOSE BAR (strict-close: measurement, not intent): a run of the script against
-a scratch copy of the vendor dir must produce a tree the REAL BINARY boots from
-with zero switches — reuse scripts/tDATACOB1_witness.sh's scratch shape (its
-extracted-only leg already proves the destination layout is sufficient, so this
-row's new proof is the SCRIPT producing it: counts 54/328/89, source dir
-byte-unchanged before/after (checksum manifest), re-run idempotent, and a
-zero-arg launch from the produced dir reaching the title screen). Do NOT
-re-derive the launch law (docs/re/_wip_tDATACOB1.md).
-ORDER RATIONALE: Q10/Q11 (fleet-list capture wish; BG2-B/C nebula-ring
-residues + the D44 per-planet field-position law) and Q13 (mid-game "(N days)"
-port-screen witness) are ALL CAPTURE-BLOCKED — the Dec-19 rig's time-limit died
-~19:06 EST 2026-12-21 (dfsg binary, debugger attach impossible) and the ring is
-snapshotted to work/r1/playcap/save-bank-20261221; standing up a new
-dosbox-x-dbg rig is a multi-iteration task (reference instrument
-scripts/tP9M3_music_session.py: MCP out-dial, cold-leg register reads at BP
-fires), so an iteration that wants a rig must be DELIBERATELY sized for rig
-standup and should say so in its own NEXT row. OQ-016's residue list is
-EXHAUSTED (ledger line 269) and OQ-019 (per-ship design model) is
-multi-iteration RE, not a one-iteration task. tSETUP-SCRIPT is therefore the
-only row this iteration class can close.
+NEXT tRIG-1 — DELIBERATELY RIG-STANDUP-SIZED; this row IS the rig task, do not
+fold a capture question into it beyond one smoke witness. The Dec-19
+dosbox-x-dbg rig's 48 h time-limit died ~19:06 EST 2026-12-21 (dfsg binary,
+debugger attach impossible on it) and the play ring is snapshotted to
+work/r1/playcap/save-bank-20261221. DELIVERABLE: a standing debug-capable
+dosbox-x rig + a one-page runbook docs/re/_wip_tRIG1.md (bring-up, BP arming,
+save-ring snapshot/restore, teardown, and the cold-leg protocol — reference
+instrument scripts/tP9M3_music_session.py: MCP out-dial, READ REGISTERS WHILE
+STOPPED at BP fires per the DEBUGGER LAW below; the r299 hot-leg
+resume_and_rearm chain races the CPU and banks live-EIP garbage). PROVEN BY:
+one cold-leg register read at a KNOWN BP fire on a SCRATCH copy (never game/),
+plus a save-ring restore from save-bank-20261221 reaching a mid-game turn —
+the witness must print the at-fire register value, not a post-resume read. If
+the dfsg build genuinely cannot attach, the honest landing is that
+refutation PLUS the named alternative (which dosbox-x build/flag set can) — a
+real conclusion either way; record a dead attach route in
+docs/REFUTED-ROUTES.md if measured.
+ORDER RATIONALE: tSETUP-SCRIPT landed 2026-12-21 and it was the queue's LAST
+capture-free row. Q10 (fleet-list capture wish), Q11 (BG2-B/C nebula-ring
+residues + the D44 per-planet field-position law) and Q12 (mid-game
+"(N days)" port-screen witness) are ALL capture-blocked on exactly this rig;
+OQ-016's residue list is EXHAUSTED (ledger line) and OQ-019 (per-ship design
+model) is multi-iteration RE that also rides the rig. Nothing else in the
+ledger closes without a live capture, so the rig IS the task.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q10 (CAPTURE-BLOCKED until a new rig exists) FLEET-LIST capture wish:
+Q10 (BLOCKED ON tRIG-1) FLEET-LIST capture wish:
    tMSG45GESTURE legs (0x54b36 edx==5 hold-right on selected row; msg-0xc
    SHIFT+left) + one LIVE read of ds:0x9f100 (0x1c01-vs-0x1c02 selector
    0x33356, zero writers — nonzero => name its writer, else the 0x1c02 leg is
    dead code, flowmap-fleetlist F5; tNOTATION-1-AUDIT discharged the notation
    caution 2026-12-21: single absolute site, a READ, value 0x0 in 20/20
    saves) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
-Q11 (CAPTURE-BLOCKED until a new rig exists; save-scan route closed for good
+Q11 (BLOCKED ON tRIG-1; save-scan route closed for good
    by tSYSVIEWBANK-1, 786/786 saves gate==0xffffffff) BG2-B/C nebula-ring
    residues: the per-capture camera yaw is in no save (BG2-B) and the kind-4
    draw gate OFF state has never been witnessed (BG2-C). PER-PLANET
    FIELD-POSITION LAW (D44 named seam) rides the same live-capture blocker.
-Q12 (rides Q10/Q11's blocker, cheap when a rig exists) the tP9-RSHOVERETA
+Q12 (BLOCKED ON tRIG-1, cheap when it exists) the tP9-RSHOVERETA
    residual: a MID-GAME port screen witness of the "(N days)" branch (rate >
    0) — the fresh-game state the port repro reaches has RESsum 0 so it can
    only ever show "(No Progress)"; the law itself is pinned + live-RAM
@@ -470,6 +462,58 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tSETUP-SCRIPT 2026-12-21 (ONE COMMAND NOW TURNS A USER'S OWN ASCENDANCY
+FOLDER INTO A LAUNCHABLE DATA DIR, AND THE REAL BINARY BOOTS FROM WHAT IT
+PRODUCES WITH ZERO SWITCHES — OQ-SETUP-SCRIPT CLOSED AT MEASUREMENT, THE LAST
+CAPTURE-FREE ROW IN THE QUEUE). Law doc docs/re/_wip_tSETUPSCRIPT.md F1-F4.
+- TOOLING scripts/setup_data.sh (NEW; user-ruling class, NO rewrite/src change
+  and NO vendor claim): source = arg / $ASCENDANCY_DATA / interactive prompt
+  (prompt only on a tty — non-interactive with no source FAILS FAST with a
+  named remedy, never hangs on read); archives found at SRC/ascendNN.cob then
+  SRC/game/ascendNN.cob (DOS install-tree shape), all three required in ONE
+  folder; extraction reuses scripts/cob.py extract verbatim (no new decoder);
+  output lands at TARGET/data/extracted/ascendNN/ (TARGET default $PWD, -d
+  overrides) = the D47 launch-dir layout launchpaths.cpp candidate 1 already
+  resolves; staging dir + verify-then-swap so a truncated archive or full disk
+  cannot leave a half-written extracted/ (re-run = refresh, never merge);
+  source/target overlap (==, either inside the other) is a HARD REFUSAL before
+  any write — the user's folder is never written. Exit contract: progress on
+  stdout, errors 'setup_data:' on stderr, final 'SETUP_DATA_OK target=...
+  source=... counts=54/328/89' on success only.
+- WITNESS scripts/tSETUPSCRIPT_witness.sh PASS 2026-12-21 (scratch copy of the
+  vendor dir + decoy file, md5-manifested before/after): leg B counts 54/328/89
+  exact; leg C source byte-unchanged; leg D produced tree is extracted-ONLY
+  (zero .cob copied, no game/ subtree, nested ascend02/data/intro65a.flc
+  present); leg E ZERO-ARG launch with cwd=produced dir prints 'launch: data
+  /tmp/tsetupscript/launch/data ... archives none (optional, cross-check
+  skipped)' and reaches 'ui title art ok', zero 'data load FAILED'; leg F
+  re-run byte-identical, no staging leftovers; leg G refusals measured
+  (no-archive source names ascend00.cob not found and writes nothing;
+  target==source and target-inside-source refuse; no-source non-interactive
+  fails fast under timeout 10); leg H game/-subdir source found, extracted,
+  untouched. The interactive prompt itself run under a script-pty accepted a
+  typed path (54/328/89) — the prompt leg is real, not dead code.
+- GATE STAGE 4b-3 (scripts/gate.sh, vendor-gated): runs the importer against
+  game/ into /tmp, requires SETUP_DATA_OK + 54/328/89 + zero copied .cob in
+  the produced tree; source-untouched rides the gate-wide P0 bidirectional
+  game/ checksum, produced-tree bootability rides 4b-2. MUTATION CHECKS with
+  the script's own verify neutered: skip ascend01 extraction -> gate fails
+  'produced ascend01 with 0 files, expected 328'; copy a .cob into the target
+  -> gate fails 'copied a .cob container into the produced tree'; unmutated ->
+  passes. Both gate legs bite independently of the script's self-checks.
+  GATE_EXIT=0 full run; LEDGER AUDIT OK + LEDGER INDEX OK; SUITE unchanged
+  (no rewrite/src change this iteration).
+- LEDGER OQ-SETUP-SCRIPT CLOSED AT MEASUREMENT (open set still OQ-016/OQ-019);
+  README §Supply your own data now LEADS with the one command; CHANGELOG line
+  under 2026-12-21. NEXT: tRIG-1 — this was the queue's LAST capture-free row;
+  everything remaining (Q10/Q11/Q12, OQ-019) rides the dosbox-x-dbg rig
+  standup, so the next row IS deliberately rig-sized.
 
 LANDED tDATA-COB-OPTIONAL 2026-12-21 (THE GAME NOW BOOTS FROM AN UNPACKED DATA
 FOLDER ALONE — THE .cob ARCHIVES ARE OPTIONAL, AND THE MEASUREMENT THAT DECIDED
@@ -1020,68 +1064,3 @@ NEVER PORTED; ALL THREE B3 HALVES CLOSED, THE SHIPBUILDER TRIO IS DONE.)
   B3) is now fully closed; the row's "B3 site ... vendor law unread" stale
   notes deleted. NEXT: Q7 tP9-SAVETITLE (the only remaining no-capture,
   no-fresh-RE row).
-LANDED tP9-SHIPBUILD-B2 2026-12-21 (THE DESIGN SCREEN'S MIDDLE-TOP BOX SHOWS
-THE SELECTED DEVICE — ART AND NAME. THE LEG WAS NEVER PORTED; THE TRIGGER
-ALREADY WAS.)
-- WHAT RAN: static RE of the SHIPDESSCREEN paint leg 0x4e940..0x4ea3c + pixel
-  witness on the banked original screenshot + port + mutation pins.
-  docs/re/_wip_tP9SHIPB2.md W1-W8. No live capture needed.
-- THE LEG (PRESENTATION-only, so D46 needs no new TRIGGER): sits BETWEEN the
-  hull-grid loop (ends 0x4e93b) and the drydock viewport (0x4ea3f), bracketed
-  by clip-set 0x55208 / clip-restore 0x55240. PREDICATE 0x4e94b
-  `cmp BYTE [win+0xbb],-1 / je`. TRIGGER reused from tSHIPYARD-3 F8/F9 (not
-  re-derived): SELECT-CHANGE msg 0x1c01 -> handler 0x4ddaf writes
-  byte[win+0xbb] = gizlist[idx].byte 0xcb. The port ALREADY had this edge
-  (designSelGizmo, ui.cpp:290, written by the ported 0x4e5e4 auto-select-
-  first-row law and by the rail row click ui.cpp:1948) — B2 was a missing
-  DRAW, not a missing input edge, which is why no affordance audit moved.
-- THREE EFFECTS, all measured: (1) FILL rect {315,7}-{476,105} with palette
-  index 0xf2 (0x4e983 push 0xf2 -> 0x5e940); game.pal[0xf2] raw (3,8,12) ->
-  (12,32,48), and the witness box fill measures EXACTLY (12,32,48).
-  (2) ICON blit 0x5caac(struct, gizmos payload, [win+0xbb], 80, 0x3a) ->
-  composed origin (x0+80+bbox.left, y0+58+bbox.top) per the 5caac.c anchor+
-  signed-bbox law. (3) NAME text 0x2fb38 flags 0x42 y-param 3 = horizontally
-  CENTRED in the rect at y0+3 (flag census of 0x2fb38: 0x80/0x10/0x1/0x4/0x8/
-  2/0x20 — bit 0x40 is tested NOWHERE in the function, so the placement legs
-  this call exercises are the same ones the already-calibrated tSTYLEBLOCK
-  readout call exercises at flags 0x2; the placement law BORROWS that
-  calibration rather than deriving 0x40 — NAMED, NOT CLOSED).
-- WITNESS, measured not eyeballed (scratchpad/t688-shipbuilder-rewrite-vs-
-  original.png, 1540x583, gutter x≈783 — NOT the naive 770 half-split; right
-  half = the original). Icon ink bbox maps to guest x 358.5..427.1
-  y 34.5..83.1 against the composed origin 362/32 for gizmo 28 (bbox L-33
-  T-33 R34 B15). HONEST LIMIT, pinned in the test: gizmo 28's bbox is
-  near-symmetric, so the vendor anchor (x0+80,y0+58)+bbox and a naive "centre
-  the sprite in the box" COINCIDE on this witness — the static immediates 80 /
-  0x3a are the primary evidence and only a gizmo asymmetric in y would
-  discriminate. Do not cite this witness as proof of the anchor form.
-- CLIP: 0x55208 is a VALIDATED clip setter (loads [eax+0x3006]/[eax+0x300a],
-  calls 0x5b732, asserts via 0x2a428 file 0x4ab line 0x2cf0 on an EMPTY
-  intersection) — which rect it installs is NOT derived (caller arg registers
-  at 0x4e940 untraced). The port clips icon+name to the BOX: a conservative
-  reading, observationally identical for all 76 gizmos.shp records (max bbox
-  70x52 at record 20, L=-34 T=-36, lands 361..430 x 29..80 inside). NAMED,
-  NOT CLOSED.
-- COORDINATE-SPACE FACT worth keeping: the box rect's y 7..105 lies ABOVE the
-  SHIPDESSCREEN windows.txt rect (7,114..476,472) yet the witness shows it
-  drawn — so this paint's coordinates are SCREEN-absolute and the window's
-  windows.txt Y0 is NOT the paint clip. The category buttons (y 7..76) and the
-  GIZLIST (y 86..471) are in the same space; every SHIPDESSCREEN child sits
-  above the parent's stated Y0. Saves the next session on this screen from
-  rejecting a correct rect.
-- PORT: shipdesign.h gains kSelDeviceBox/kSelDeviceIconDx 80/kSelDeviceIconDy
-  0x3a/selDeviceNameX/kSelDeviceNameY/kSelDeviceFillPal 0xf2; ui.cpp paints
-  the leg between the grid loop and the drydock leg IN THE VENDOR'S ORDER,
-  gated on designSelGizmo >= 0, clipped to the box. Suite 1082/0; pins
-  tests/test_seldevice_tp9shipb2.cpp x2 (law + source-anchor wiring);
-  MUTATION-CAUGHT both ways (kSelDeviceIconDy 0x3a->0x50 -> 4 failures;
-  disabling the whole leg -> the wiring pin fails; both restored 1082/0).
-- TWO SELF-CORRECTIONS worth keeping, both caught before landing: (a) I first
-  wrote a pin claiming the witness DISCRIMINATED the anchor law from naive
-  centring — the arithmetic says the two COINCIDE; the pin now states the
-  coincidence. (b) I first wrote selDeviceNameX with an invented `-2` padding
-  term read off 0x2fc42; the shipped tSTYLEBLOCK-calibrated centring is the
-  one that matches, so the invented term was dropped. Lesson: a flag bit the
-  function never tests cannot license new arithmetic.
-- LEDGER: P9-SHIPBUILD B2 CLOSED AT MEASUREMENT + PORTED; B3 is the only
-  remaining sub-row of the shipbuilder trio and is the next NEXT ACTION.

@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -260,6 +261,73 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-SHIPBUILD-B2 2026-12-21 (THE DESIGN SCREEN'S MIDDLE-TOP BOX SHOWS
+THE SELECTED DEVICE — ART AND NAME. THE LEG WAS NEVER PORTED; THE TRIGGER
+ALREADY WAS.)
+- WHAT RAN: static RE of the SHIPDESSCREEN paint leg 0x4e940..0x4ea3c + pixel
+  witness on the banked original screenshot + port + mutation pins.
+  docs/re/_wip_tP9SHIPB2.md W1-W8. No live capture needed.
+- THE LEG (PRESENTATION-only, so D46 needs no new TRIGGER): sits BETWEEN the
+  hull-grid loop (ends 0x4e93b) and the drydock viewport (0x4ea3f), bracketed
+  by clip-set 0x55208 / clip-restore 0x55240. PREDICATE 0x4e94b
+  `cmp BYTE [win+0xbb],-1 / je`. TRIGGER reused from tSHIPYARD-3 F8/F9 (not
+  re-derived): SELECT-CHANGE msg 0x1c01 -> handler 0x4ddaf writes
+  byte[win+0xbb] = gizlist[idx].byte 0xcb. The port ALREADY had this edge
+  (designSelGizmo, ui.cpp:290, written by the ported 0x4e5e4 auto-select-
+  first-row law and by the rail row click ui.cpp:1948) — B2 was a missing
+  DRAW, not a missing input edge, which is why no affordance audit moved.
+- THREE EFFECTS, all measured: (1) FILL rect {315,7}-{476,105} with palette
+  index 0xf2 (0x4e983 push 0xf2 -> 0x5e940); game.pal[0xf2] raw (3,8,12) ->
+  (12,32,48), and the witness box fill measures EXACTLY (12,32,48).
+  (2) ICON blit 0x5caac(struct, gizmos payload, [win+0xbb], 80, 0x3a) ->
+  composed origin (x0+80+bbox.left, y0+58+bbox.top) per the 5caac.c anchor+
+  signed-bbox law. (3) NAME text 0x2fb38 flags 0x42 y-param 3 = horizontally
+  CENTRED in the rect at y0+3 (flag census of 0x2fb38: 0x80/0x10/0x1/0x4/0x8/
+  2/0x20 — bit 0x40 is tested NOWHERE in the function, so the placement legs
+  this call exercises are the same ones the already-calibrated tSTYLEBLOCK
+  readout call exercises at flags 0x2; the placement law BORROWS that
+  calibration rather than deriving 0x40 — NAMED, NOT CLOSED).
+- WITNESS, measured not eyeballed (scratchpad/t688-shipbuilder-rewrite-vs-
+  original.png, 1540x583, gutter x≈783 — NOT the naive 770 half-split; right
+  half = the original). Icon ink bbox maps to guest x 358.5..427.1
+  y 34.5..83.1 against the composed origin 362/32 for gizmo 28 (bbox L-33
+  T-33 R34 B15). HONEST LIMIT, pinned in the test: gizmo 28's bbox is
+  near-symmetric, so the vendor anchor (x0+80,y0+58)+bbox and a naive "centre
+  the sprite in the box" COINCIDE on this witness — the static immediates 80 /
+  0x3a are the primary evidence and only a gizmo asymmetric in y would
+  discriminate. Do not cite this witness as proof of the anchor form.
+- CLIP: 0x55208 is a VALIDATED clip setter (loads [eax+0x3006]/[eax+0x300a],
+  calls 0x5b732, asserts via 0x2a428 file 0x4ab line 0x2cf0 on an EMPTY
+  intersection) — which rect it installs is NOT derived (caller arg registers
+  at 0x4e940 untraced). The port clips icon+name to the BOX: a conservative
+  reading, observationally identical for all 76 gizmos.shp records (max bbox
+  70x52 at record 20, L=-34 T=-36, lands 361..430 x 29..80 inside). NAMED,
+  NOT CLOSED.
+- COORDINATE-SPACE FACT worth keeping: the box rect's y 7..105 lies ABOVE the
+  SHIPDESSCREEN windows.txt rect (7,114..476,472) yet the witness shows it
+  drawn — so this paint's coordinates are SCREEN-absolute and the window's
+  windows.txt Y0 is NOT the paint clip. The category buttons (y 7..76) and the
+  GIZLIST (y 86..471) are in the same space; every SHIPDESSCREEN child sits
+  above the parent's stated Y0. Saves the next session on this screen from
+  rejecting a correct rect.
+- PORT: shipdesign.h gains kSelDeviceBox/kSelDeviceIconDx 80/kSelDeviceIconDy
+  0x3a/selDeviceNameX/kSelDeviceNameY/kSelDeviceFillPal 0xf2; ui.cpp paints
+  the leg between the grid loop and the drydock leg IN THE VENDOR'S ORDER,
+  gated on designSelGizmo >= 0, clipped to the box. Suite 1082/0; pins
+  tests/test_seldevice_tp9shipb2.cpp x2 (law + source-anchor wiring);
+  MUTATION-CAUGHT both ways (kSelDeviceIconDy 0x3a->0x50 -> 4 failures;
+  disabling the whole leg -> the wiring pin fails; both restored 1082/0).
+- TWO SELF-CORRECTIONS worth keeping, both caught before landing: (a) I first
+  wrote a pin claiming the witness DISCRIMINATED the anchor law from naive
+  centring — the arithmetic says the two COINCIDE; the pin now states the
+  coincidence. (b) I first wrote selDeviceNameX with an invented `-2` padding
+  term read off 0x2fc42; the shipped tSTYLEBLOCK-calibrated centring is the
+  one that matches, so the invented term was dropped. Lesson: a flag bit the
+  function never tests cannot license new arithmetic.
+- LEDGER: P9-SHIPBUILD B2 CLOSED AT MEASUREMENT + PORTED; B3 is the only
+  remaining sub-row of the shipbuilder trio and is the next NEXT ACTION.
 
 LANDED tP9-SHIPBUILD-B1 2026-12-20 (THE VENDOR'S FRESH SHIP DESIGN IS SEEDED
 CLASS 0 "SMALL" — THE CREATION CHAIN MEASURED END-TO-END, PORTED; THE OLD

@@ -6083,3 +6083,33 @@ premise is what this task refutes). SUITE 1096/0; gate GATE_EXIT=0 (full run,
 CHECK: restoring the old conjunctive usability rule -> 10 unit failures;
 silencing the skip warning -> the witness fails at leg (b). NO OPEN RESIDUE:
 tSETUP-SCRIPT (the one-command unpacker) stays a separate queue row.
+
+## OQ-SETUP-SCRIPT — one-command importer for user-supplied game data — CLOSED AT MEASUREMENT 2026-12-21 tSETUP-SCRIPT (queue row Q12; user-ruling tooling, law docs/re/_wip_tSETUPSCRIPT.md)
+
+MEASURED ANSWER: `scripts/setup_data.sh` now produces a launch-ready data dir
+from a user's own Ascendancy folder, and the REAL binary boots from what it
+produces with ZERO switches. Witness `scripts/tSETUPSCRIPT_witness.sh` PASS
+2026-12-21 against a scratch copy of the vendor dir: produced tree counts
+54/328/89 exact; source folder byte-unchanged before/after (md5 manifest,
+decoy file intact); produced tree holds `extracted/` ONLY (zero `.cob` copied,
+no `game/` subtree, nested member `ascend02/data/intro65a.flc` present); a
+zero-arg launch with cwd = produced dir prints `launch: data
+/tmp/tsetupscript/launch/data ... archives none (optional, cross-check
+skipped)` and reaches `ui title art ok` with zero `data load FAILED` (the D47
+launch-dir rule picks it; the destination-layout sufficiency itself is
+tDATA-COB-OPTIONAL's measured result, docs/re/_wip_tDATACOB1.md F1 — this row's
+new proof is the SCRIPT producing that layout); re-run idempotent
+(byte-identical tree, no staging leftovers); refusals measured: no-archive
+source names `ascend00.cob not found` and writes nothing, target==source and
+target-inside-source refuse before any write, non-interactive-with-no-source
+fails fast (no hang on the prompt); DOS install-tree shape (archives under
+`SRC/game/`) found and left untouched; the interactive prompt path itself was
+run under a pty and accepted a typed path (54/328/89).
+
+TOOLING (no rewrite/src change, no vendor claim): source = arg, else
+`$ASCENDANCY_DATA`, else prompt; extraction reuses `scripts/cob.py extract`
+(no new decoder); staging-dir + count-verify-then-swap so a failed run cannot
+leave a half-written tree; gate stage 4b-3 guards the importer contract
+(counts + no copied container; source-untouched is the gate-wide P0 checksum
+of `game/`, produced-tree bootability is gate 4b-2). README §Supply your own
+data now leads with the one command. NO OPEN RESIDUE.
