@@ -1210,6 +1210,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         return row;
     };
 
+    // tP9-MUSICCYCLE-PORT: armed once per campaign ENTRY (not a function
+    // static — a title->campaign->title->campaign round trip must re-arm;
+    // see the law comment at the pump site below).
+    bool musicArmed = false;
     while (!quit) {
         // tPF6-CPU (D34 hover peg): EVENT COALESCING. WaitEventTimeout
         // sleeps when idle (autoplay/gates do not spin CPU), and the FIRST
@@ -1232,6 +1236,34 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // input and skips the paint.
         static Uint32 nextPaint = 0;
         const Uint32 nowT = SDL_GetTicks();
+        // tP9-MUSICCYCLE-PORT — THE VENDOR'S MUSIC CYCLE (docs/re/audio.md
+        // S9.1-S9.3, law + port shape docs/re/_wip_tP9MUSICPORT.md F1-F6).
+        // The vendor re-picks a tune at every tune EOF with NO player input:
+        // stream read()==0 (0x4faee) -> close 0x20a7c -> stop helper 0x4f9bc
+        // -> re-arm store 0x4f9d2 (obj+0x227 = 0), then the pump's auto-pick
+        // leg 0x54c33..0x54c74 plays (tick+mouseX) mod 5 over theme00..04
+        // ((last+1) mod 5 on a repeat), measured 4/4 at the play edge 0x54c7c.
+        // ARMED ONCE PER CAMPAIGN ENTRY (the vendor's 0x4f9d2 re-arm store has
+        // no campaign-entry caller in the captures — this is the port's
+        // entry-edge choice, named as residue in _wip F6; deliberately NOT a
+        // function-static: title->campaign->title->campaign must re-arm every
+        // entry, and the vendor's EOF arm can't fire while the title's
+        // LOOPING theme00 is open). Every pass after that runs
+        // pumpMusicCycle, which mirrors the vendor's block ORDER (pick block
+        // 0x54ba8 before service block 0x54cbb) and re-arms only on EOF.
+        // RESIDUES (named, not stubbed): the vendor suppresses the pick in
+        // states 6/7/13 (0x54bd0/0x54bdc/0x54be2/0x54bee, screens unmapped in
+        // the port), and the tick scale 98/s only sets the pick's PHASE
+        // (_wip F6).
+        if (audio && !musicArmed) { audio->beginCampaignMusic(); musicArmed = true; }
+        if (audio) {
+            int pmx = 0;
+            SDL_GetMouseState(&pmx, nullptr);  // logical coords, same 0..639
+                                               // space as the vendor's parked
+                                               // 320 (DS 0x484ec, 100/100 saves)
+            audio->pumpMusicCycle(AudioEngine::vendorTick(nowT), pmx);
+        }
+
         const int waitMs = int(nextPaint > nowT ? nextPaint - nowT : 0);
         // tEVENTS-1: drain NEW model events (watermark) into the notice
         // queue EVERY pass (a timeout pass with no input still shows a
@@ -8413,22 +8445,23 @@ int playIntro(const std::string& flicPath, int maxFrames, AudioEngine* audio) {
     // SUBTITLE.TXT cue table (the vendor subtitle script for this movie;
     // law + addresses docs/re/audio.md §6). DIGITALMUSIC lines carry vendor
     // TUNEIDs 6/7 — ZERO-BASED into the vendor's 29-entry music.txt table
-    // (measured t440, audio.md §6.3a): 6=intro00, 7=intro01. We address our
-    // own loaded table (audio.cpp trackNames: 0 theme00, 1 intro00, 2
-    // intro01), so the translation is 6->1, 7->2.
+    // (measured t440, audio.md §6.3a: 6=intro00, 7=intro01). Since
+    // tP9-MUSICCYCLE-PORT the port's trackNames() table is INDEX-ALIGNED to
+    // the vendor's TUNEID space (theme00..04, victory, intro00, intro01), so
+    // the cues use the vendor's own ids directly — no translation.
     struct Cue {
         int frame;   // FRAMENUMBER verbatim from subtitle.txt
         int tune;    // playTune index, or -1 = none
         int volume;  // vendor 0..127 scale, or -1 = none
     };
     static const Cue kCues[] = {
-        {20, 1, -1},    // DIGITALMUSIC TUNEID 6  -> intro00 (bulk of movie)
+        {20, 6, -1},    // DIGITALMUSIC TUNEID 6  -> intro00 (bulk of movie)
         {966, -1, 100}, // FADEMUSIC VOLUME ramp (CHANNEL 0): fade tune 6 out
         {971, -1, 80},
         {976, -1, 60},
         {981, -1, 30},
         {988, -1, 127}, // VOLUME 127 restore — same frame as...
-        {988, 2, -1},   // DIGITALMUSIC TUNEID 7  -> intro01 (movie tail)
+        {988, 7, -1},   // DIGITALMUSIC TUNEID 7  -> intro01 (movie tail)
     };
     SDL_Window* win = SDL_CreateWindow("Ascendancy", SDL_WINDOWPOS_CENTERED,
                                        SDL_WINDOWPOS_CENTERED, f.width(),

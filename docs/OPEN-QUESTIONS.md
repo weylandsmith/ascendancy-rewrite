@@ -5839,7 +5839,11 @@ h 68 cap 5 — docs/re/_wip_tP9SAVETITLE.md W5-W8, pixel-witnessed LEG1b).
 The "mineral-frame" premise was REFUTED earlier (tTITLE_w W4/W6): no
 SHAPEFRAME art on this screen. P9-MUSICCYCLE (original cycled songs in-game; port plays theme00
 only — audio.h:77 playMusic()=playTune(0), the sole in-game music call; the
-ui.cpp:8180 cue table is movie-only) — OPEN, INVESTIGATED 2026-12-21 TWICE
+ui.cpp:8180 cue table is movie-only) — CLOSED AT MEASUREMENT + PORTED
+tP9-MUSICCYCLE-PORT 2026-12-21 (see the STATUS AFTER tP9-MUSICCYCLE-PORT block
+below for the full evidence + the mod-5 FORM correction; the cycle ships with
+pins test_musiccycle_tp9musicport.cpp, 5/5 mutants killed). INVESTIGATED
+2026-12-21 TWICE
 (tP9-MUSICCYCLE then tP9MUSICCYCLE-2). >>> THE SECOND PASS REFUTES THE CORE
 CLAIM OF THE FIRST: read docs/re/audio.md S8 and _wip_tP9MUSICCYCLE.md F9-F12
 before this paragraph. The paragraph below is kept for the record; its
@@ -5952,6 +5956,45 @@ OPEN ITEMS CLOSED AT MEASUREMENT:
     (EOF-triggered mod-5 cycling in rewrite/src/ui/audio.{h,cpp} replacing
     playMusic()=playTune(0), with a pinned test). That is a code task, not an
     evidence gap; the row stays OPEN for the port and closes when it ships.
+  STATUS AFTER tP9-MUSICCYCLE-PORT (2026-12-21; docs/re/audio.md S10, port
+  trail docs/re/_wip_tP9MUSICPORT.md F0-F6, instrument
+  scripts/tP9MUSICPORT_decode.py) — CLOSED AT MEASUREMENT, PORT SHIPPED.
+  FORM CORRECTION FIRST: the "(tick+mouseX)/5 mod 5" phrasing above is a
+  MIS-TRANSCRIPTION of the instruction pair 0x54c56 xor edx,edx / 0x54c58 div
+  ecx — x86 div leaves the QUOTIENT in eax (dead, overwritten at 0x54c5a) and
+  the REMAINDER in edx, and 0x54c60 mov esi,edx takes the remainder: THE LAW IS
+  (tick + mouseX) MOD 5 (re-decoded from the save's runtime bytes per
+  tNOTATION-1; mod-5 predicts 4/4 banked witnesses, /5-then-mod-5 predicts
+  3/4 — misses tick 51298/mouseX 320/last 4 -> played 3). THE PORT:
+  trackNames() is index-aligned to the vendor TUNEID space {theme00..04,
+  victory, intro00, intro01} (t440 zero-based table; the intro cue table now
+  uses the vendor's own ids 6/7); musicCyclePick(tick,mouseX,last) implements
+  the mod-5 law + the static repeat branch (last+1)%5; beginCampaignMusic() is
+  the entry edge (re-issues the current tune as a SINGLE play — SDL2_mixer
+  cannot de-loop a playing tune; one audible restart at the boundary, NAMED
+  RESIDUE — because the witness shows theme00 ran UNBROKEN across the
+  title->campaign transition and EOFed at its full 371.5 s at tick 36872;
+  S10.2 measures the vendor plays a tune ONCE: re-arm intervals == tune byte
+  length at 22050 B/s on two tunes, 98.3+-0.1 ticks/s both); pumpMusicCycle
+  mirrors the vendor block order (pick 0x54ba8 before service 0x54cbb; EOF ==
+  !Mix_PlayingMusic() after a loops-0 play, verified vs SDL2_mixer 2.8.1 under
+  the dummy driver); the campaign pump calls it every pass with
+  SDL_GetTicks()*98/1000 + SDL_GetMouseState x. playMusic()=playTune(0) is
+  GONE; the title screen keeps looping theme00 (S6.6 unchanged). NAMED
+  RESIDUES: the pick chain's other two arms (request==-1 -> tune 0, and
+  guard!=0 -> replay last, S10.1 — measured inert in 120/120 saves), the
+  repeat branch (static-cited, 0/4 witnesses), the vendor's state 6/7/13 pick
+  suppression (0x54bd0/0x54bdc/0x54be2/0x54bee, screens unmapped in the port),
+  and the tick-scale phase (only the pick's phase depends on it). PINS
+  test_musiccycle_tp9musicport.cpp (the 4 banked witnesses; mouseX-sensitivity
+  pins that FAIL under the /5 mis-transcription; repeat branch incl the 4->0
+  wrap; never-repeat/domain sweep; headless state machine; campaign-entry law)
+  — 5/5 mutants killed (quotient-not-remainder, repeat->cand, modulus 4,
+  service-never-arms, begin-arms-while-playing). audio_music_tune_table_law +
+  audio_tuneid_zero_based_t440 + audio_tune_switch_law UPDATED to the 8-entry
+  table (index i == vendor TUNEID i, checked against music.txt line-by-line).
+  The title-screen Save-button row P9-SAVETITLE and P9-RSHOVERETA are separate
+  rows and stay as they were.
 
 PRIORITY for follow-up iterations (the ruling's own grouping): 1) P9-SYSWITE
 + P9-SHIPGONE; 2) P9-EVQ-REPLAY + P9-POPUPCHROME; 3) P9-SHOPART (with

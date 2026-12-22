@@ -34,6 +34,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-19 (tPUSH7): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -254,6 +255,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-EVQREPLAY 2026-12-20 (THE TITLE-RETURN POPUP REPLAY IS FIXED: THE
+VENDOR'S NOTICE RING SURVIVES AN EJECT AND A SAVE CARRIES AN EMPTY ONE; THE
+PORT'S RING MOVED FROM UI-LOOP STATE TO CAMPAIGN STATE; PINS + MUTATIONS +
+EJECT WITNESS; LEDGER P9-EVQ-REPLAY CLOSED.)
+- WHAT RAN: static census of the vendor notice-ring lifetime + a 100-save
+  measurement + the port fix + pins. Findings docs/re/_wip_tP9EVQREPLAY.md
+  F1-F6; flow-map row added to docs/re/flowmap-eventpopup.md.
+- THE VENDOR FACT (the task's open question, F2): the ring SURVIVES a title
+  return. Ring = game object 0x7a35c, write cursor WORD +0x475a, read cursor
+  WORD +0x475c, records 10 B at +0x475e (post fn 0x55a60 refuses at 32
+  0x55a7f, stores 0x55a92/0x55aac/0x55ac5, INCs write-only 0x55acc/0x55ad9;
+  pump 0x55ae8 reads via 0x55cbc..0x55cdf, advances 0x55d6f, and the ONLY
+  zeroing sites in the payload are the consume-path pair 0x55d8a/0x55d93 when
+  read catches write). Exhaustive aligned-disp census
+  (scripts/tEVQESCAPE_xref3.py, anchors 1949, range 0x14bb0..0x82bb0): +0x475a
+  7 refs / +0x475c 4 refs, every store inside the post fn or the consume
+  tail; the memset-like helper 0x304b4's 9 call sites never touch 0x7a35c;
+  the +0x4758 stores (0x56f27/0x56f32/0x56f56/0x5705b) belong to the SEPARATE
+  screen-history ring +0x4736 (depth +0x4756) in SET-STATE 0x56e10 / POP-STATE
+  0x57020. EVIDENCE-ROLE: no eject edge clears the ring, so NO drain-on-eject
+  was ported (the task's other branch, correctly rejected).
+- THE SAVE CONTRACT (F5, measured): ring cursors +0x475a/+0x475c == 0/0 and
+  the screen-ring canary all-0xffff in 100/100 banked vendor saves
+  (save-bank-20261219 + live ring, convention-A member B+0x82bb0+0x7a35c per
+  scripts/tFIXUPAUDIT_registry.py) — a LOAD starts with nothing queued.
+- PORT: noticeQueue/noticeSeen moved from runCampaignUi locals (the defect,
+  ui.cpp:331) to Campaign state (campaign.h noticeQueue_/noticeSeen_,
+  mutable-ref accessors; ui.cpp binds references); readCampaignStateInto
+  resets the ring EMPTY + watermark = events_.size() (camsave.cpp). EVIDENCE-
+  ROLE: PRESENTATION-queue lifetime, no sim mutation. NOT serialised (the
+  vendor's saves carry none).
+- PINS: test_noticering_tp9evqreplay.cpp x4 (second drain queues nothing +
+  same-ring identity; fresh campaign cold; save->load empty ring +
+  watermark==events_.size() + post-load drain queues nothing +
+  campaignStateEqual clean; ui/camsave wiring scan with anti-comment trap).
+  MUTATION-CAUGHT 3/3 (drop load clear -> 1 fail; drop watermark reset -> 3
+  fails; drop reference binding -> 1 fail). Suite 1077/0. Runtime witness:
+  scripts/tESC1_eject_witness.sh ALL LEGS PASS on the changed build (eject,
+  RESUME re-entry, advance, EXITTODOS).
+- DO NOT RE-DERIVE: the ring field layout, the census, or the save-side
+  zero-census — all in _wip_tP9EVQREPLAY.md. The +0x4758 dword is the SCREEN
+  ring's top-after-pop word, not part of the notice ring (F3).
 
 LANDED tP9-SHOPART 2026-12-20 (THE PROJECT BOX'S SHIP ROW SWAP IS PORTED:
 THE BOX PAINTS THE OWNER'S HULL LIB AT 0.5, NOT PLANITEM RECORD 23; PINS +

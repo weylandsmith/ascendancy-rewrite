@@ -76,24 +76,27 @@ std::vector<uint8_t> wrapWav(const af::Sample& s) {
 }  // namespace
 
 const std::vector<std::string>& AudioEngine::trackNames() {
-    // LOADED tune table (playTune index order). Members of the music.txt
-    // manifest (29 entries) chosen by CITED law only:
-    //  0 theme00  == music.txt track 0 == the value the captured global
-    //    selector DAT_00010ba0 holds in ALL banked saves (audio.md §3.3,
-    //    §3.4 closed "engine unreachable in captured states").
-    //  1 intro00  2 intro01  -- the intro-movie script law: subtitle.txt
-    //    DIGITALMUSIC/TUNEID 6 at FRAMENUMBER 20 and TUNEID 7 at 988, with
-    //    the FADEMUSIC dip 100->30 at frames 966-981 and VOLUME 127 restore
-    //    at 988 (audio.md §6). TUNEID IS ZERO-BASED into the vendor's 29-
-    //    entry music.txt-order table -- MEASURED t440 (index law 0x4f929..
-    //    0x4f945 obj+0x37a+tuneid*28; table read from banked saves 20/20,
-    //    scripts/t440_music_table.py): vendor 6 = intro00, vendor 7 =
-    //    intro01. This vector is the port's OWN loaded subset; the cue
-    //    table in ui.cpp translates vendor ids 6/7 to indices 1/2.
-    // The race00..20 themes stay UNLOADED: the race->theme selector never
+    // LOADED tune table, INDEX-ALIGNED TO THE VENDOR's TUNEID SPACE since
+    // tP9-MUSICCYCLE-PORT. Members of the music.txt manifest (29 entries);
+    // index i here == vendor TUNEID i, which is what the music-cycle law
+    // indexes (theme00..theme04 = vendor 0..4, audio.md S9.2) and what the
+    // intro subtitle script names (TUNEID 6/7, MEASURED zero-based t440:
+    // audio.md §6.3a, index law 0x4f929..0x4f945 obj+0x37a+tuneid*28, table
+    // read 29/29 in 20/20 banked saves by scripts/t440_music_table.py).
+    //   0..4 theme00..theme04  -- the music-cycle domain (audio.md S9.2)
+    //   5    victory           -- INDEX ALIGNMENT ONLY: no port code requests
+    //                             it (the victory-tune trigger is unmapped,
+    //                             OQ-022 lineage). Loaded so 6/7 stay the
+    //                             vendor's ids; costs 616 KB.
+    //   6    intro00  7 intro01 -- subtitle.txt DIGITALMUSIC TUNEID 6 at
+    //                             FRAMENUMBER 20 and 7 at 988, with the
+    //                             FADEMUSIC 100->30 ramp at 966-981 and the
+    //                             VOLUME 127 restore at 988 (audio.md §6).
+    // race00..20 (vendor 8..28) stay UNLOADED: the race->theme selector never
     // materialised in any capture (OQ-018 residue, §3.3) — named seam.
-    static const std::vector<std::string> kNames{"theme00", "intro00",
-                                                 "intro01"};
+    static const std::vector<std::string> kNames{
+        "theme00", "theme01", "theme02", "theme03", "theme04",
+        "victory", "intro00", "intro01"};
     return kNames;
 }
 
@@ -245,6 +248,74 @@ void AudioEngine::playTune(int t) {
     if (trace_) {
         std::printf("music %d %s\n", t, trackNames()[size_t(t)].c_str());
         std::fflush(stdout);
+    }
+}
+
+void AudioEngine::playTuneOnce(int t) {
+    // Bounds like playTune, but NO same-tune no-op: the vendor's play fn
+    // 0x4f86c always closes the current handle (0x4f8c2..0x4f8c8), runs the
+    // stop helper (0x4f8ea) and re-opens the requested tune — re-requesting
+    // the current tune RESTARTS it. (The same-tune no-op is a playTune /
+    // subtitle-script-path law, audio.md §6.6, not this path.) Loops ZERO
+    // extra times: the vendor plays a campaign tune ONCE and re-picks at its
+    // EOF (audio.md S9.3 + the loops=0 probe, _wip_tP9MUSICPORT.md F5). The
+    // tail mirrors the vendor's obj+0x227 = -1 store at 0x4f99b (tune OPEN:
+    // the pump must not re-pick until the EOF re-arms it).
+    if (t >= int(trackNames().size()) || t < 0) return;
+    if (inited_ && Mix_PlayingMusic()) Mix_HaltMusic();
+    if (inited_ && t < int(music_.size())) Mix_PlayMusic(music_[size_t(t)], 0);
+    currentTune_ = t;
+    musicCycleArmed_ = false;  // vendor 0x4f99b: tune OPEN
+    if (trace_) {
+        std::printf("music %d %s\n", t, trackNames()[size_t(t)].c_str());
+        std::fflush(stdout);
+    }
+}
+
+void AudioEngine::beginCampaignMusic() {
+    // Campaign ENTRY edge. The vendor's re-arm store 0x4f9d2 has no
+    // campaign-entry caller in any capture (mid-campaign saves all read
+    // obj+0x227 == -1, tune OPEN), and the witness run shows the title's
+    // tune00 running UNBROKEN across the transition into the campaign and
+    // reaching its EOF at tick 36872 — 375 s at the measured 98.3 ticks/s,
+    // i.e. theme00's full 8191719 B / 22050 B/s = 371.5 s (_wip F5). So the
+    // port must NOT cut the tune here and must NOT pick immediately.
+    // SDL2_mixer cannot change the loop count of an ALREADY-PLAYING tune, so
+    // the port re-issues the current tune as a SINGLE play: one audible
+    // restart at the title->campaign boundary (RESIDUE, named), after which
+    // the tune ends at its own EOF exactly like the vendor's stream end.
+    // With nothing playing (music stopped, or a direct-to-campaign boot) the
+    // cycle arms at once, so a tune still starts.
+    if (currentTune_ >= 0) {
+        playTuneOnce(currentTune_);
+    } else {
+        musicCycleArmed_ = true;
+    }
+}
+
+void AudioEngine::pumpMusicCycle(unsigned tick, int mouseX) {
+    // Mirrors the vendor pump's block ORDER (0x54ba8 pick block BEFORE the
+    // 0x54cbb stream-service block): the pick gate reads the flag as of pass
+    // entry, and the service leg may arm for the NEXT pass — that is the
+    // measured 1-pass re-arm -> re-play latency (1-2 ticks, audio.md S9.1).
+    //
+    // PICK LEG (gate 0x54bc3 obj+0x227 == 0 -> pick 0x54c33..0x54c74 -> play
+    // 0x54c7c -> store last 0x54c81):
+    if (musicCycleArmed_) {
+        const int next = musicCyclePick(tick, mouseX, currentTune_);
+        playTuneOnce(next);  // disarms (tune open) — vendor 0x4f99b
+    }
+    // SERVICE LEG (stream service 0x4fa54 every pass; read()==0 EOF edge
+    // 0x4faee -> close 0x20a7c -> stop helper 0x4f9bc -> arm store 0x4f9d2):
+    // the port's EOF is Mix_PlayingMusic() == 0 after a loops=0 play. Headless
+    // (no device) "playing" is always false, so the state machine advances
+    // one pick per pass — that is what makes the cycle unit-testable.
+    if (!musicCycleArmed_) {
+        const bool playing = inited_ && Mix_PlayingMusic();
+        if (!playing) {
+            if (inited_) Mix_HaltMusic();  // vendor close 0x20a7c (idempotent)
+            musicCycleArmed_ = true;
+        }
     }
 }
 

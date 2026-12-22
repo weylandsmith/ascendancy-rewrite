@@ -128,7 +128,8 @@ TEST(audio_tune_selector_oq018) {
     // has EXACTLY ONE writer in the image — MOV [0x10ba0],-1 @0x21309,
     // guarded by an option-key check (CALL 0x77ece) inside the music.txt
     // loader FUN_00020fd4. All banked saves read 0 == music.txt track 0 ==
-    // theme00.raw, which is what playMusic() plays.
+    // theme00.raw, the tune the title screen plays (the campaign cycle since
+    // tP9-MUSICCYCLE-PORT starts from the mod-5 law, not this selector).
     namespace fs = std::filesystem;
     const std::string imgp = kRepo + "/work/ascend_restored.bin";
     if (!fs::exists(imgp)) {
@@ -253,17 +254,62 @@ TEST(audio_subtitle_script_cues_oq018) {
 TEST(audio_music_tune_table_law) {
     REQUIRE_DATA();
     // The loaded tune table is cited-law-only (audio.cpp comment; audio.md
-    // §3.3 captured selector + §6 script). Members and ORDER are the pin.
+    // §3.3 captured selector + §6 script) and since tP9-MUSICCYCLE-PORT it is
+    // INDEX-ALIGNED to the vendor's TUNEID space: index i == vendor TUNEID i
+    // (t440 measured zero-based, audio.md §6.3a). Members 0..4 are the
+    // music-cycle domain (audio.md S9.2); 5 (victory) is loaded for index
+    // alignment only (no port caller — named seam); 6/7 are the intro pair.
     const auto& t = ascend::ui::AudioEngine::trackNames();
-    CHECK(t.size() == 3);
+    CHECK(t.size() == 8);
     CHECK(t[0] == "theme00");
-    CHECK(t[1] == "intro00");
-    CHECK(t[2] == "intro01");
+    CHECK(t[1] == "theme01");
+    CHECK(t[2] == "theme02");
+    CHECK(t[3] == "theme03");
+    CHECK(t[4] == "theme04");
+    CHECK(t[5] == "victory");
+    CHECK(t[6] == "intro00");
+    CHECK(t[7] == "intro01");
+    // Alignment invariant against the vendor manifest itself: music.txt line
+    // i+1 (after the count line) must be data\<t[i]>.raw for every loaded i.
+    {
+        std::FILE* mf = std::fopen(
+            (kRepo + "/extracted/ascend00/music.txt").c_str(), "rb");
+        CHECK(mf != nullptr);
+        if (mf) {
+            std::string all;
+            char mb[4096];
+            size_t mn;
+            while ((mn = std::fread(mb, 1, sizeof(mb), mf)) > 0)
+                all.append(mb, mn);
+            std::fclose(mf);
+            std::vector<std::string> lines;
+            size_t pos = 0;
+            while (pos < all.size()) {
+                size_t e = all.find('\n', pos);
+                if (e == std::string::npos) e = all.size();
+                std::string l = all.substr(pos, e - pos);
+                while (!l.empty() && (l.back() == '\r' || l.back() == ' '))
+                    l.pop_back();
+                if (!l.empty()) lines.push_back(l);
+                pos = e + 1;
+            }
+            CHECK(lines.size() == 30);  // count line + 29 names
+            for (size_t i = 0; i < t.size() && i + 1 < lines.size(); i++)
+                CHECK(lines[i + 1] == "data\\" + t[i] + ".raw");
+        }
+    }
     // Files exist where the loader looks, sizes match the banked census:
     // theme00 8191719 (ascend02), intro00 2000000 / intro01 479670
-    // (ascend01) — same numbers as audio.md §4 + t388b WIP inventory.
+    // (ascend01) — same numbers as audio.md §4 + t388b WIP inventory. The
+    // four cycle themes + victory are ascend02 (sizes measured 2026-12-21,
+    // ls extracted/ascend02/data).
     std::error_code ec;
     CHECK(std::filesystem::file_size(kRepo + "/extracted/ascend02/data/theme00.raw", ec) == 8191719u);
+    CHECK(std::filesystem::file_size(kRepo + "/extracted/ascend02/data/theme01.raw", ec) == 3504175u);
+    CHECK(std::filesystem::file_size(kRepo + "/extracted/ascend02/data/theme02.raw", ec) == 2867227u);
+    CHECK(std::filesystem::file_size(kRepo + "/extracted/ascend02/data/theme03.raw", ec) == 3445912u);
+    CHECK(std::filesystem::file_size(kRepo + "/extracted/ascend02/data/theme04.raw", ec) == 3232595u);
+    CHECK(std::filesystem::file_size(kRepo + "/extracted/ascend02/data/victory.raw", ec) == 616448u);
     CHECK(std::filesystem::file_size(kRepo + "/extracted/ascend01/data/intro00.raw", ec) == 2000000u);
     CHECK(std::filesystem::file_size(kRepo + "/extracted/ascend01/data/intro01.raw", ec) == 479670u);
     // Headerless shape: first bytes are 0x80-region PCM silence, NOT a
@@ -315,26 +361,30 @@ TEST(audio_tuneid_zero_based_t440) {
         CHECK(L[7] == "data\\intro01.raw");
         CHECK(L[8] == "data\\race00.raw");
     }
-    // Leg 2: the port's cue translation lands on the same tunes the vendor
-    // names. trackNames() is the port's OWN subset, so the invariant is the
-    // PAIRING, not the numeric index: vendor 6 -> intro00, vendor 7 -> intro01.
+    // Leg 2: the port's tune table is INDEX-ALIGNED to the vendor's TUNEID
+    // space since tP9-MUSICCYCLE-PORT (trackNames index i == vendor TUNEID i
+    // for every loaded member), so the pairing check is now the INDEX ITSELF:
+    // vendor 6 -> intro00, vendor 7 -> intro01 at those exact indices.
     const auto& t = ascend::ui::AudioEngine::trackNames();
-    CHECK(t.size() == 3);
-    if (t.size() == 3) {
-        CHECK(t[1] == "intro00");
-        CHECK(t[2] == "intro01");
-        CHECK(t[1] != t[2]);                         // a swap is detectable
+    CHECK(t.size() == 8);
+    if (t.size() == 8) {
+        CHECK(t[6] == "intro00");
+        CHECK(t[7] == "intro01");
+        CHECK(t[6] != t[7]);                         // a swap is detectable
+        CHECK(t[0] == "theme00");                    // cycle domain starts at 0
+        CHECK(t[4] == "theme04");
     }
     // Leg 3: the intro cue table maps the two DIGITALMUSIC frames to the
-    // intro members in vendor order (frame 20 -> intro00, 988 -> intro01).
+    // intro members in vendor order (frame 20 -> intro00, 988 -> intro01),
+    // using the vendor's own ids 6/7 (index-aligned table, no translation).
     std::FILE* s = std::fopen((kRepo + "/rewrite/src/ui/ui.cpp").c_str(), "rb");
     CHECK(s != nullptr);
     if (s) {
         std::string src;
         while ((n = std::fread(buf, 1, sizeof(buf), s)) > 0) src.append(buf, n);
         std::fclose(s);
-        CHECK(src.find("{20, 1, -1},") != std::string::npos);
-        CHECK(src.find("{988, 2, -1},") != std::string::npos);
+        CHECK(src.find("{20, 6, -1},") != std::string::npos);
+        CHECK(src.find("{988, 7, -1},") != std::string::npos);
     }
 }
 
@@ -371,8 +421,14 @@ TEST(audio_tune_switch_law) {
     CHECK(a.currentTune() == 1);
     a.playTune(2);
     CHECK(a.currentTune() == 2);
-    a.playTune(3);                          // out of range: no-op
+    // Out-of-range probe = trackNames().size(): the table is the vendor-
+    // index-aligned 8-entry subset since tP9-MUSICCYCLE-PORT (theme00..04,
+    // victory, intro00, intro01), so index 3 is a REAL tune now (theme03)
+    // and the no-op probe must track the table size, not a literal.
+    a.playTune(int(ascend::ui::AudioEngine::trackNames().size()));
     CHECK(a.currentTune() == 2);
+    a.playTune(3);                          // valid on the 8-entry table
+    CHECK(a.currentTune() == 3);
     a.playTune(-1);                         // stop (vendor TUNEID -1)
     CHECK(a.currentTune() == -1);
 }

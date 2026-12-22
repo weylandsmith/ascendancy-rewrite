@@ -861,3 +861,57 @@ playMusic()=playTune(0) with EOF-triggered mod-5 cycling in
 rewrite/src/ui/audio.{h,cpp}) is now UNBLOCKED and is the sole remaining
 sub-row of OQ-P9MUSICCYCLE; it is a port task, not an evidence gap. NOT
 shipped this iteration (no code change; no CHANGELOG line).
+
+## 10. tP9-MUSICCYCLE-PORT (2026-12-21) — THE CYCLE SHIPS; THE LAW'S FORM IS
+## SETTLED FROM THE INSTRUCTION STREAM (the two control docs disagreed).
+S9.2 stated the cadence as "(tick+mouseX)/5 mod 5" and STATE.md's NEXT ACTION
+repeated it; scripts/tP9MUSICPORT_decode.py re-decoded the pick leg from the
+SAVE's runtime code bytes (save 47.sav, H=0x88, P0=0x1bf450, canonical BDA +
+vtable-anchor derivation) and the instruction stream settles it: 0x54c44 loads
+tick [DS 0xa2044], 0x54c49 loads mouseX [DS 0x484ec], 0x54c54 adds, 0x54c56
+zeroes EDX, 0x54c58 `div ecx` (ecx=5) — THE CANDIDATE IS THE REMAINDER EDX
+(0x54c60 mov esi,edx); the QUOTIENT in eax is DEAD (overwritten at 0x54c5a by
+the last-tune load). THE LAW IS `cand = (tick + mouseX) MOD 5`; the "/5 mod 5"
+phrasing is a mis-transcription of the div pair. The four banked witnesses
+agree: mod-5 predicts 4/4, div-5-then-mod-5 predicts 3/4 (misses tick=51298,
+mouseX=320, last=4 -> played 3). Repeat branch 0x54c67..0x54c72: (last+1) sdiv
+5 remainder, unchanged.
+S10.1 THE PICK CHAIN HAS THREE ARMS (decoded 0x54bf4..0x54c74; S9 only
+describes the mod-5 arm because the witnesses all took it): request word
+[DS 0x6a52]>>16 == -1 -> tune 0 (0x54c33..0x54c40); request set but its guard
+byte [req*28 + obj+0x392] == 0 -> fall through to the MOD-5 LAW; guard != 0 ->
+0x54c1e replays LAST. MEASURED over 120 saves (live ring + every save-bank):
+request == last in 120/120 and the guard field is 0x0 for ALL 29 tune records
+(table read at obj+0x37a stride 28, names decode in music.txt order) — in
+campaign play the vendor is ALWAYS on the mod-5 arm. The port implements that
+arm; the replay arm and the request==-1 arm stay named residues.
+S10.2 THE VENDOR PLAYS A TUNE ONCE. The measured re-arm intervals equal the
+played tunes' byte lengths at 22050 B/s: theme04 3232595 B = 146.6 s vs 14423
+ticks measured; theme03 3445912 B = 156.3 s vs 15353 ticks -> 98.3 +-0.1
+ticks/s on both independently (S9.3's "~97 ticks/s" refined). An EOF at exactly
+the tune duration is only possible with NO loop. Verified locally: SDL2_mixer
+2.8.1 dummy driver, Mix_PlayMusic(m,0) plays once and Mix_PlayingMusic() drops
+to 0; loops=-1 keeps playing past the end (probe in _wip_tP9MUSICPORT.md F5).
+The port's EOF edge is therefore `!Mix_PlayingMusic()` after a loops-0 play.
+S10.3 THE PORT (rewrite/src/ui/audio.{h,cpp} + the campaign pump in ui.cpp):
+trackNames() is now INDEX-ALIGNED to the vendor TUNEID space {theme00..04,
+victory, intro00, intro01} (index i == vendor TUNEID i, t440 zero-based table;
+the intro cue table now uses the vendor's own 6/7); musicCyclePick(tick,mouseX,
+last) implements the mod-5 law + the static repeat branch; beginCampaignMusic()
+is the campaign-entry edge (re-issues the current tune as a SINGLE play —
+SDL2_mixer cannot de-loop a playing tune, one audible restart at the boundary,
+NAMED RESIDUE — because the witness shows theme00 ran UNBROKEN across the
+title->campaign transition and EOFed at its full 371.5 s at tick 36872; with
+nothing playing it arms directly); pumpMusicCycle(tick,mouseX) mirrors the
+vendor block ORDER (pick block 0x54ba8 before service block 0x54cbb: pick only
+when armed, then the EOF service leg arms for the next pass = the measured
+1-pass re-arm->re-play latency). Tick scale = SDL_GetTicks()*98/1000 (S10.2);
+only the pick's PHASE depends on it. playMusic()=playTune(0) is GONE; the
+title screen keeps the looping theme00 (S6.6 law unchanged). Pins
+test_musiccycle_tp9musicport.cpp (law on the 4 banked witnesses + mouseX
+sensitivity that KILLS the /5 mis-transcription + repeat branch + domain/
+never-repeat sweep + the state machine + the campaign-entry law); 5 mutants
+all killed (quotient-instead-of-remainder, repeat-returns-cand, modulus 4,
+service-leg-never-arms, begin-arms-while-playing). OQ-P9MUSICCYCLE CLOSES:
+trigger witnessed (S9.1), cadence measured (S9.2) and its FORM now settled
+from the instruction stream, port shipped with pins.

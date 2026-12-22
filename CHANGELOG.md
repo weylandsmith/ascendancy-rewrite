@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-21
+- The in-game music now changes tunes, like the original: each song plays
+  once to its end and the next one is picked from the five campaign themes
+  (the original picks by (game clock + mouse X) mod 5 and never repeats the
+  same song twice in a row). The title screen still loops theme00; the first
+  song restarts once when you enter the campaign, then cycles at each song's
+  end.
 - Saving from the title screen now works while a game is in progress: press
   ESC in a game to return to the title, choose Save, pick a slot, and your
   campaign is written to that slot and the game resumes where you left it.
