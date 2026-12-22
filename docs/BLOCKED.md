@@ -89,9 +89,12 @@ msg 0x1c01 to slot 61 exists (ships.md S58). RESIDUE STATUS: cited-dead class
 (EIGHT named legs, DECISIONS.md D3 OQ-016 entry). MOVEMENT NOW = USER RULING
 (accept-cited-dead on OQ-016 — the D3/OQ-016 ask in DECISIONS.md), not capture.
 
-### Production capture rig is UP — revived 2026-12-19 under the standing D42
+### Production capture rig is UP — revived 2026-12-22 under the standing D42
 ### order (replaces the tADJ-BRANCH-2 "STAY DOWN" default; evidence
-### docs/re/_wip_tRIGREVIVE2.md)
+### docs/re/_wip_tRIGREVIVE2.md; tRIG-1 re-revival 2026-12-22: TL expiry
+### 2026-12-21 19:22 hit, health G:DEATH, runbook re-run verbatim -> HEALTHY
+### pid 1037496 TL expiry 2026-12-24 01:25; ring banked
+### work/r1/playcap/save-bank-20261222 before start)
 STATUS 2026-12-19 19:22: HEALTHY — game pid 832745, TL expiry
 **2026-12-21 19:22:21**, watcher 832760, ring banking at the 10 s cadence,
 exactly ONE dosbox-x in /proc (cmdline carries `work/r1/vnc/session.conf`),

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-22T00:40
+updated: 2026-12-22T01:31
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,30 +236,46 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tRIG-1 — DELIBERATELY RIG-STANDUP-SIZED; this row IS the rig task, do not
-fold a capture question into it beyond one smoke witness. The Dec-19
-dosbox-x-dbg rig's 48 h time-limit died ~19:06 EST 2026-12-21 (dfsg binary,
-debugger attach impossible on it) and the play ring is snapshotted to
-work/r1/playcap/save-bank-20261221. DELIVERABLE: a standing debug-capable
-dosbox-x rig + a one-page runbook docs/re/_wip_tRIG1.md (bring-up, BP arming,
-save-ring snapshot/restore, teardown, and the cold-leg protocol — reference
-instrument scripts/tP9M3_music_session.py: MCP out-dial, READ REGISTERS WHILE
-STOPPED at BP fires per the DEBUGGER LAW below; the r299 hot-leg
-resume_and_rearm chain races the CPU and banks live-EIP garbage). PROVEN BY:
-one cold-leg register read at a KNOWN BP fire on a SCRATCH copy (never game/),
-plus a save-ring restore from save-bank-20261221 reaching a mid-game turn —
-the witness must print the at-fire register value, not a post-resume read. If
-the dfsg build genuinely cannot attach, the honest landing is that
-refutation PLUS the named alternative (which dosbox-x build/flag set can) — a
-real conclusion either way; record a dead attach route in
-docs/REFUTED-ROUTES.md if measured.
-ORDER RATIONALE: tSETUP-SCRIPT landed 2026-12-21 and it was the queue's LAST
-capture-free row. Q10 (fleet-list capture wish), Q11 (BG2-B/C nebula-ring
-residues + the D44 per-planet field-position law) and Q12 (mid-game
-"(N days)" port-screen witness) are ALL capture-blocked on exactly this rig;
-OQ-016's residue list is EXHAUSTED (ledger line) and OQ-019 (per-ship design
-model) is multi-iteration RE that also rides the rig. Nothing else in the
-ledger closes without a live capture, so the rig IS the task.
+NEXT tP9-RSHOVERETA-Q12 — the CHEAP capture the rig just unblocked (tRIG-1
+landed 2026-12-22; runbook docs/re/_wip_tRIG1.md): a MID-GAME port-screen
+witness of the "(N days)" hover branch (rate > 0). The law itself is pinned +
+live-RAM cross-checked (docs/re/_wip_tP9RSHOVERETA.md F10/F11); what is
+missing is ONLY the visual witness on the ORIGINAL at a state where RESsum>0
+(a fresh game can only ever show "(No Progress)"). PROVEN BY: restore the
+turn-1086 bank on the dfsg rig via scripts/tRIG1_session.py --phase B
+(attribution law: mount WITHOUT RESUME.GAM, verify pre-load autosave decodes
+turn=0, then 'Loaded. (Slot 60)' + post-load autosave turn=1086), open the
+port/research screen with xsend clicks, hover an UNOWNED tech row with the
+hover-true xsend `warp` input (tP9RSHOVERETA law: warp, NOT click), screenshot
+the tooltip band, and check for the '(N days)' text band vs
+'(No Progress)' (static #123). The bank's campaign owns 26 systems so
+RESsum>0 is structurally guaranteed; pick a tech row the game is actively
+researching (ring slot scan for the research-progress words if needed).
+ORDER RATIONALE: Q12 is ONE restore + ONE screenshot session on an instrument
+that just shipped (minutes of rig time), and it is the only queue row that
+closes with the rig as it stands TODAY; Q10 (fleet-list gesture legs) needs a
+BP session on the dbg rig and Q11 (BG2-B/C) needs a camera-yaw capture design
+first — both follow Q12 in that order.
+## QUEUE (flat — one row per task; superseded rows DELETED, git history is
+## the archive. Playtest-9 defect queue order = the ruling's own grouping;
+## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
+Q10 (rig READY — tRIG-1 landed; dbg-rig BP session, legs per
+   docs/re/_wip_tRIG1.md runbook + r299 LEGS dict) FLEET-LIST capture wish:
+   tMSG45GESTURE legs (0x54b36 edx==5 hold-right on selected row; msg-0xc
+   SHIFT+left) + one LIVE read of ds:0x9f100 (0x1c01-vs-0x1c02 selector
+   0x33356, zero writers — nonzero => name its writer, else the 0x1c02 leg is
+   dead code, flowmap-fleetlist F5; tNOTATION-1-AUDIT discharged the notation
+   caution 2026-12-21: single absolute site, a READ, value 0x0 in 20/20
+   saves) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
+   COLD-LEG CADENCE NOTE (tRIG-1): an idle campaign fired cos_hdlr ONCE in
+   240 s — pulse-click or size armed windows accordingly.
+Q11 (rig READY — tRIG-1 landed; needs a capture DESIGN first: the per-capture
+   camera yaw is in no save (BG2-B) so the witness must be pixel-space at a
+   KNOWN yaw, and BG2-C needs the kind-4 draw gate [win+0x504a] switched OFF
+   in a live session — a MEMORY WRITE on the dbg rig, not a save edit)
+   BG2-B/C nebula-ring residues + the D44 per-planet FIELD-POSITION law
+   (same live-capture blocker).
+Q12 = THE CURRENT TASK (promoted out of the queue above).
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -467,6 +483,53 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tRIG-1 2026-12-22 (THE DEBUG RIG STANDS AND THE SAVE-RING RESTORES —
+BOTH WITNESSES MEASURED; THE Q10/Q11/Q12 CAPTURE BLOCKER IS CLEARED; RUNBOOK
+docs/re/_wip_tRIG1.md). The STATE.md premise was HALF-STALE: the dfsg
+/usr/bin/dosbox-x has no debugger (t272 stands) but the Dec-19 rig that died
+at TL expiry was the PRODUCTION playcap rig, and the debug-capable
+work/r1/bin/dosbox-x-dbg (2026.10.01 --enable-debug=heavy) has been attachable
+all along (t282 BPLM fired; tP9M3 8/8 cold-leg stops 2026-12-21).
+- WITNESS A (cold-leg at-fire register read, scratch copy, NEVER game/): run
+  work/r1/tRIG1-A-20261222-011308, instrument scripts/tRIG1_session.py
+  --phase A (clone of tP9M3's cold-leg path) + scripts/tRIG1_relaunch.sh
+  (BREAK-lottery relaunch law). dosbox-x-dbg + MCP out-dial + core=normal on
+  work/r1/game-wp, campaign via Return-to-Current-Game, ring base
+  B=0x1bf4d8==EXPECT verified BEFORE arming (arm-after-load law), BP
+  cos_hdlr 0160:001E5F84 armed, fired, REGISTERS READ WHILE STOPPED:
+  eip=0x1e5f84 (=P0+0x26b34), eax=0xfd2310 (window record), edx=0x3b +
+  edi=0x3b (the pump msg id), esi=0x247a4c (COSMOSWnd class table),
+  esp=0x2e9108; MEMDUMPBIN 16 B at EIP == payload bytes at file 0x26b34
+  EXACT (pointer law OQ-011 verified AT the fire). coldleg.json on disk.
+  HONEST NOTE: the t304 "~1 fire/s" cadence did NOT hold idle-idle (1 fire /
+  240 s armed window, no clicks) — future armed windows PULSE-CLICK or size
+  up; banked in _wip_tRIG1.md.
+- WITNESS B (save-ring restore -> mid-game turn, ATTRIBUTED): run
+  work/r1/tRIG1-B-20261222-011204, scripts/tRIG1_session.py --phase B. dfsg
+  GUI mode (t260 route, no -nogui), external timeout -s KILL 20m (TL-BOUNCE),
+  savedir = COPY of save-bank-20261221/60.sav, mount dir = scratch COPY of
+  work/r1/game with RESUME.GAM HELD OUT. xsend Capture(315,8)->Load
+  state(350,197) -> log 'Loaded. (Slot 60)'; autosave slot 41 (mtime
+  click-7s) decodes turn=0 in_game=False, slot 42 (click+9s) decodes
+  turn=1086 in_game=True -> the ZIP is the ONLY source of the campaign state
+  (restore_witness.json attribution=true). NEW LAW banked: a restore witness
+  is VOID unless RESUME.GAM is held out of the mount AND a pre-click autosave
+  decodes not-in-game (attempt tRIG1-B-20261222-010900 measured the trap:
+  with RESUME.GAM present the title screen already decodes turn=1086).
+- PRODUCTION RIG REVIVED under the standing D42 order (health G:DEATH at
+  iteration start): ring banked work/r1/playcap/save-bank-20261222 (20
+  slots), no human VNC client, r1_playcap_vnc.sh start -> HEALTHY pid 1037496
+  TL expiry 2026-12-24 01:25, ring banking at 4 s age. BLOCKED.md status
+  header updated.
+- LEDGER: no row closes (rig standup is not a measurement of any OQ);
+  OQ-P9RULING carries the RIG STATUS note; Q10/Q11 queue rows re-marked
+  rig-READY. NEXT = Q12 (the cheap one-shot capture the rig enables today).
 
 LANDED tSETUP-SCRIPT 2026-12-21 (ONE COMMAND NOW TURNS A USER'S OWN ASCENDANCY
 FOLDER INTO A LAUNCHABLE DATA DIR, AND THE REAL BINARY BOOTS FROM WHAT IT
@@ -1017,50 +1080,3 @@ fails 14 tests). Pins updated to the measured law: test_menulaw_t387 row
 geometry (pitch 39 was the old INVENTED value), test_launchpaths_tlaunch0args
 cap 10->kLoadRowCap=5, test_windowcount_tWIN1 arg-count (runTitleScreen
 gained the liveCampaign param after windowIn).
-
-LANDED tP9-SHIPBUILD-B3 2026-12-21 (THE DESIGN SCREEN'S PANELS GO BLACK AND
-THE NAME BOX CARRIES THE RACE FLAG — THE THIRD PAINT LEG OF FUN_0004e6fc WAS
-NEVER PORTED; ALL THREE B3 HALVES CLOSED, THE SHIPBUILDER TRIO IS DONE.)
-- WHAT RAN: static RE of FUN_0004e6fc prologue fills + the [win+0xbd] leg
-  (0x4eae3..0x4ec84) + pixel witnesses on the NATIVE t253 shot + port +
-  mutation pins. docs/re/_wip_tP9SHIPB3.md W1-W9. No live capture needed
-  (W0: the playcap dir is ONE continuous sitting since Dec 19, no new sitting
-  began after the B1/B2 commits, so r1_t85g_sitting was not owed).
-- THE THREE LEGS (all PRESENTATION; D46 satisfied — the [win+0xbd] writers
-  0x4dfd6/0x4e458/0x4e517 are dirty-flag stores cleared by the paint leg
-  itself, not player inputs; the port repaints wholesale): (1) PROLOGUE FILLS
-  0x4e745/0x4e787 push 0 -> 0x5e940 = PALETTE INDEX 0 = black (the fill
-  helper's stack arg is the palette index, disasm-confirmed: rect struct at
-  [ebp+8], colour = pushed arg at [ebp+0xc]) over RIGHT COLUMN
-  {330,114..476,472} and HULL-CELL BOX {7,345..329,472}, FIRST every pass,
-  under everything; (2) NAME-BOX {7,7..304,102} black fill 0x4eb1f; (3) THE
-  RACE FLAG 0x4eb39 -> 0x53dd8/0x53e58: raceflag.shp (slot [0x6fd84]=32,
-  t427) record = player race byte ds:0x7458e, blitted at rect+(3,3)=(10,10);
-  rec0 decodes (port shp.h law) 15x25 bbox(0,0) WITH its own pal-19 outline
-  + 0xf2 interior + pal 10..13 glyph — witness native t253: pal-19 outline
-  columns EXACTLY x10/24 y10/34. NO separate frame draw (t426's cosmos
-  plaque frame is that screen's compositing, not this leg's).
-- RAMP LAW CORRECTED vs t427 F4: 0x53e58 rewrites palette slots 15..19 :=
-  B,B-1..B-4 with B=(4*BYTE[0x12e18+0x1ee*race]+0x13)&0xff (the shl 2 at
-  0x53e89 t427 missed); rec0's glyph uses 10..13+f2+13, OUTSIDE the ramp
-  window, so the witness is ramp-identity INDEPENDENT of the race byte;
-  tinting for records that DO use 15..19 stays named seam T427-D.
-- WITNESS LAW OF THE DAY: the t688 composite's original half is +-6 px off
-  (its name-text ink centre measures 149.1 vs the tSTYLEBLOCK-pinned 155.5)
-  — for PIXEL ANCHORS use the NATIVE work/screens/t253/design2_defenses_game
-  .png (640x480, no scaling); the composite is fine for WHICH-box questions.
-  My first flag-anchor read (+2,+0) came from the composite and was WRONG;
-  the exact-palette census on the native shot settled it at (10,10) ==
-  rect+(3,3) with bbox (0,0).
-- PORT: shipdesign.h kDesignRightColBox/kDesignHullBox/kDesignNameBox/
-  kDesignFlagX/Y; ui.cpp fills the two prologue rects black right after the
-  8shipdes.tmp frame blit, and fills the name box + blits raceflagLib
-  [playerSpecies] at (10,10) immediately before the readout text (vendor
-  pass order W9). Suite 1084/0; pins tests/test_designblack_tp9shipb3.cpp x2
-  (law + wiring/order); MUTATION-CAUGHT three ways (flag x 10->12 -> 3 fails;
-  name-box block disabled -> 4 fails; rightcol y0 0x72->0x73 -> 2 fails;
-  restored 1084/0). CHANGELOG line added.
-- LEDGER: P9-SHIPBUILD B3 CLOSED AT MEASUREMENT + PORTED — the trio (B1/B2/
-  B3) is now fully closed; the row's "B3 site ... vendor law unread" stale
-  notes deleted. NEXT: Q7 tP9-SAVETITLE (the only remaining no-capture,
-  no-fresh-RE row).

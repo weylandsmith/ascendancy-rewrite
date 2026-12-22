@@ -5526,6 +5526,11 @@ each handler's own entry.
 ## all six delta readers now ported.
 
 ## OQ-P9RULING — playtest-9 defect triage (USER RULING 2026-12-20 00:58, docs/DECISIONS.md:1698) — OPEN (triage landed tP9RULING-20261220; full rows in docs/re/_wip_tP9RULING1.md)
+RIG STATUS tRIG-1 2026-12-22: the capture blocker on the Q10/Q11/Q12 legs is
+CLEARED and MEASURED (docs/re/_wip_tRIG1.md — cold-leg BP register read on the
+dbg rig + attributed save-ring restore to turn 1086; runbook in the same doc).
+No ledger row closes on rig standup alone (strict-close); the rows below stay
+OPEN awaiting their captures.
 User played playtest-9 and filed 16 numbered defects + "OQ-019+OQ-016 =
 fund-capture" (re-confirmed; standing plain-language rule from DECISIONS.md
 applies to the next ruling page). Standing rule: user-reported defects

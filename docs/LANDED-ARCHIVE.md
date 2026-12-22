@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -262,6 +263,54 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-SHIPBUILD-B3 2026-12-21 (THE DESIGN SCREEN'S PANELS GO BLACK AND
+THE NAME BOX CARRIES THE RACE FLAG — THE THIRD PAINT LEG OF FUN_0004e6fc WAS
+NEVER PORTED; ALL THREE B3 HALVES CLOSED, THE SHIPBUILDER TRIO IS DONE.)
+- WHAT RAN: static RE of FUN_0004e6fc prologue fills + the [win+0xbd] leg
+  (0x4eae3..0x4ec84) + pixel witnesses on the NATIVE t253 shot + port +
+  mutation pins. docs/re/_wip_tP9SHIPB3.md W1-W9. No live capture needed
+  (W0: the playcap dir is ONE continuous sitting since Dec 19, no new sitting
+  began after the B1/B2 commits, so r1_t85g_sitting was not owed).
+- THE THREE LEGS (all PRESENTATION; D46 satisfied — the [win+0xbd] writers
+  0x4dfd6/0x4e458/0x4e517 are dirty-flag stores cleared by the paint leg
+  itself, not player inputs; the port repaints wholesale): (1) PROLOGUE FILLS
+  0x4e745/0x4e787 push 0 -> 0x5e940 = PALETTE INDEX 0 = black (the fill
+  helper's stack arg is the palette index, disasm-confirmed: rect struct at
+  [ebp+8], colour = pushed arg at [ebp+0xc]) over RIGHT COLUMN
+  {330,114..476,472} and HULL-CELL BOX {7,345..329,472}, FIRST every pass,
+  under everything; (2) NAME-BOX {7,7..304,102} black fill 0x4eb1f; (3) THE
+  RACE FLAG 0x4eb39 -> 0x53dd8/0x53e58: raceflag.shp (slot [0x6fd84]=32,
+  t427) record = player race byte ds:0x7458e, blitted at rect+(3,3)=(10,10);
+  rec0 decodes (port shp.h law) 15x25 bbox(0,0) WITH its own pal-19 outline
+  + 0xf2 interior + pal 10..13 glyph — witness native t253: pal-19 outline
+  columns EXACTLY x10/24 y10/34. NO separate frame draw (t426's cosmos
+  plaque frame is that screen's compositing, not this leg's).
+- RAMP LAW CORRECTED vs t427 F4: 0x53e58 rewrites palette slots 15..19 :=
+  B,B-1..B-4 with B=(4*BYTE[0x12e18+0x1ee*race]+0x13)&0xff (the shl 2 at
+  0x53e89 t427 missed); rec0's glyph uses 10..13+f2+13, OUTSIDE the ramp
+  window, so the witness is ramp-identity INDEPENDENT of the race byte;
+  tinting for records that DO use 15..19 stays named seam T427-D.
+- WITNESS LAW OF THE DAY: the t688 composite's original half is +-6 px off
+  (its name-text ink centre measures 149.1 vs the tSTYLEBLOCK-pinned 155.5)
+  — for PIXEL ANCHORS use the NATIVE work/screens/t253/design2_defenses_game
+  .png (640x480, no scaling); the composite is fine for WHICH-box questions.
+  My first flag-anchor read (+2,+0) came from the composite and was WRONG;
+  the exact-palette census on the native shot settled it at (10,10) ==
+  rect+(3,3) with bbox (0,0).
+- PORT: shipdesign.h kDesignRightColBox/kDesignHullBox/kDesignNameBox/
+  kDesignFlagX/Y; ui.cpp fills the two prologue rects black right after the
+  8shipdes.tmp frame blit, and fills the name box + blits raceflagLib
+  [playerSpecies] at (10,10) immediately before the readout text (vendor
+  pass order W9). Suite 1084/0; pins tests/test_designblack_tp9shipb3.cpp x2
+  (law + wiring/order); MUTATION-CAUGHT three ways (flag x 10->12 -> 3 fails;
+  name-box block disabled -> 4 fails; rightcol y0 0x72->0x73 -> 2 fails;
+  restored 1084/0). CHANGELOG line added.
+- LEDGER: P9-SHIPBUILD B3 CLOSED AT MEASUREMENT + PORTED — the trio (B1/B2/
+  B3) is now fully closed; the row's "B3 site ... vendor law unread" stale
+  notes deleted. NEXT: Q7 tP9-SAVETITLE (the only remaining no-capture,
+  no-fresh-RE row).
 
 LANDED tP9-SHIPBUILD-B2 2026-12-21 (THE DESIGN SCREEN'S MIDDLE-TOP BOX SHOWS
 THE SELECTED DEVICE — ART AND NAME. THE LEG WAS NEVER PORTED; THE TRIGGER
