@@ -236,38 +236,31 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-Q10-FLEETLIST — the dbg-rig BP session for the FLEET-LIST capture
-wish (queue order held from the tQ12 iteration: Q10 is the only row whose rig
-is READY; Q11 needs a capture DESIGN first; Q12b needs no rig and follows).
-LEGS (per docs/re/_wip_tRIG1.md runbook section A + r299 LEGS dict):
-tMSG45GESTURE legs (0x54b36 edx==5 hold-right on selected row; msg-0xc
-SHIFT+left) + ONE LIVE READ of ds:0x9f100 (0x1c01-vs-0x1c02 selector 0x33356,
-zero writers — nonzero => name its writer, else the 0x1c02 leg is dead code,
-flowmap-fleetlist F5; tNOTATION-1-AUDIT discharged: single absolute site, a
-READ, value 0x0 in 20/20 saves) + tFLEETROWCLICK msg-4/5/0xc intake. Rides
-P9-SHIPGONE's click half. COLD-LEG CADENCE (tRIG-1): an idle campaign fired
-cos_hdlr ONCE in 240 s — pulse-click or size armed windows accordingly.
-RIG LAWS FROM tQ12 (docs/re/_wip_tP9RSHOVERETA_Q12.md H1-H3, read before
-driving): (H1) the dfsg ZIP restore route restores RAM but NOT the UI loop
-(ring ZIPs snapshot an idle TITLE screen) — to reach a MID-GAME UI use the
-game's own Return-to-Current-Game on a mount that INCLUDES
-work/r1/game/RESUME.GAM (md5 453c75f0, the live campaign; game-wp holds the
-different Oct-29 5b382afb); the dbg rig already rides Return-to-Current-Game,
-this law matters for any dfsg leg. (H2) COORDINATE LAW: the dfsg GUI adds a
-17 px menubar — canvas origin root (80,117) vs window (80,100); t250's
-constants ((318,333) Return, rail rects from windows.txt) are GAME coords =
-window coords + (0,17); tRIG-1's Capture-menu clicks are WINDOW coords;
-mixing them clicks the wrong widget. (H3) Escape after Resume OPENS THE GAME
-MENU (no popup to drain); the rail click at x>=474 dismisses a popup by
-landing. Working instrument to clone: scripts/tP9RSHOVERETA_Q12_session.py
-(title wait, canvas-origin measure, rail click, autosave state-pin,
-glyph-decode of screenshots via scripts/tP9RSHOVERETA_readline.py).
-ORDER RATIONALE: Q10 needs the dbg rig while it's proven warm (tRIG-1 witness
-A landed 2026-12-22); its ds:0x9f100 read is a one-shot memory read at a BP
-fire that closes a dead-code question no save scan can answer; Q11 (BG2-B/C)
-is blocked behind its own capture-design step and Q12b (port-side (N days)
-screenshot — needs a mid-game PORT state, RESsum>0) needs no rig and is
-scheduled after Q10 so rig time is not split.
+NEXT tP9-Q10B-SELECTOR-WRITER — name the writer of ds:0x9f100 (runtime
+linear 0x2E1100) on the dbg rig. ORDERING: tP9-Q10-FLEETLIST landed
+2026-12-22 (LANDED block below): the selector reads LIVE 0x0 during
+hover/left/right windows and 0xFFFFFFFF from the first shift+left stop on,
+so per the standing rule ("nonzero => name its writer, else the 0x1c02 leg
+is dead code") the 0x1c02 road is NOT dead and its writer MUST be named
+before flowmap-fleetlist F5 can close. Static census is exhausted (byte-
+exact disp32 scan of the payload: refs only the 0x33358 read + one data hit
+0x415f), so the writer is INDIRECT. Instrument: dosbox-x-dbg write-
+breakpoint on linear 0x2E1100 if this build supports it (check `HELP BP` in
+the dbg console; EXEC BP has no documented write flag — if unsupported, BP
+the indirect-write candidates near the shift-latch code 0x56c49..0x56c87
+which writes [edx+0xa2024], and step). REPLAY the input sequence from run
+work/r1/tP9Q10-20261222-082202 (scripts/tP9Q10_session.py is the working
+instrument — clone it; W3 right-click pulses then W4 shift+left pulses
+bracket the flip). Also named residue from tP9Q10: the input pump hands
+button msgs 4/5/0xc a Y-word of 1 at 0x56c60..0x56c74 (ebx=[esp],
+ecx=[esp+4]) so in-rect 0x32742 rejects them against [w+0xc]=46 — trace
+pump loop head 0x56ba3 to name where button Y is built (this is why msg 4/5
+never reach 0x32771; the row-select road for clicks is 0x336b4, not the
+selector chain). LAWS CARRIED: cold-leg protocol (read regs while stopped);
+at 0x32664 ENTRY the msg id is EDX and the window rec is EAX (esi is caller
+garbage until 0x32667 `mov esi,eax`); display :99 with the stale-socket
+guard; BREAK lottery is a per-attempt coin (rc=2 = harness error, never
+retry).
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -481,6 +474,35 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-Q10-FLEETLIST 2026-12-22 (THE FLEET-LIST MESSAGE INTAKE IS
+WITNESSED LIVE AND THE 0x1C01/0x1C02 SELECTOR IS PROVEN DYNAMIC — docs/re/
+_wip_tP9Q10.md). Run work/r1/tP9Q10-20261222-082202 (dbg rig, turn-1086 ring,
+display :99, 20 stops): msg-8 hover POSTS 0x56cda->STATSHIPLST; msgs 4
+(clickdn), 5 (click3) and 0xc (shift+left) all ENTER handler 0x32664 with
+edx=msg and eax=the STATSHIPLST rec; runtime rect +08=7 +0c=46 +10=632
++14=472 matches windows.txt EXACTLY; NEW msg 0x0e posted to STATSHIPLST
+during shift+left. THE LIVE READ: ds:0x9f100 (linear 0x2E1100, one-shot
+MEMDUMPBIN at EVERY banked stop — the read needs no leg fire) = 0x00000000
+through hover/left/right windows, 0xFFFFFFFF from the first shift+left stop
+on — the selector has a LIVE writer that no static disp32 census finds
+(byte-exact scan: refs only 0x33358-read + 0x415f-data), so the 0x1c02 road
+is NOT dead code (t316 premise REFUTED for the dynamic value). CHAIN BREAK
+named: msgs 4/5/0xc can never reach the 0x33356 selector — dispatch routes
+them to the in-rect branch whose effect is call 0x336b4, and 0x33320 is
+reached only via 0x32771 (in-rect msgs outside {1,4,5,6,7,8,9}, <0x191);
+button msgs moreover carry Y=1 constant from pump 0x56c60 so in-rect
+rejects them at 0x32742. Instrument scripts/tP9Q10_session.py reusable
+(legs p4c/p5/lst/emit/sel/post + selector dump at every stop + stale-Xvfb
+:99 guard + diff-based fleet detector — the t253 rail-pixel detector was a
+FALSE-NEGATIVE on the vendor fleet window, LAW: use the r299 diff-vs-map-
+baseline detector). ENTRY-REG LAW: at 0x32664 msg id is EDX and window rec
+is EAX (esi garbage until 0x32667 executes). Next: tP9-Q10B writer hunt.
 
 LANDED tP9-RSHOVERETA-Q12 2026-12-22 (THE ORIGINAL RENDERS "(37 DAYS)" EXACTLY
 AS THE CLOSED LAW PREDICTS — MID-GAME VENDOR SCREEN WITNESS, READ
@@ -982,85 +1004,3 @@ not a closed row.
 GATE: bash scripts/gate.sh exit 0 (milestone 6, all checks pass); no rewrite/src
 change, no CHANGELOG line (docs + analysis scripts only).
 
-
-LANDED tP9-MUSICCYCLE 2026-12-21 (THE VENDOR'S IN-GAME MUSIC CYCLING IS
-MEASURED AND ITS PUMP IS MAPPED — AND THE PUMP IS PROVABLY NOT WHAT CHANGES THE
-TUNE, SO THE PORT KEEPS theme00 AND THE ROW STAYS OPEN.)
-
-WHAT WAS PROVEN (no rewrite/src change shipped; law banked docs/re/audio.md S7,
-derivation docs/re/_wip_tP9MUSICCYCLE.md F1-F8, witness
-scripts/tP9MUSICCYCLE_census.py):
-1. THE LEDGER ROW'S PREMISE WAS WRONG IN A USEFUL WAY: "the 0x4f9bc mute word"
-   is not a word, it is the STOP-TUNE function (`cmp [obj+0x227],-1 / jne ret /
-   call 0x686cf(handle)`, stores 0 to obj+0x227). FIELD LAW: obj+0x227 == -1
-   means a tune is OPEN (0x4f99b stores -1 on play, 0x4f9bc stores 0 on stop) —
-   that is the pollable playing-flag the task asked for.
-2. THE PUMP EXISTS AND IS FULLY MAPPED (static, cited): a music block inside
-   FUN_00054650, the per-main-loop-pass core pump (reached from 0x217b3 —
-   flowmap-eventpopup.md:36). Predicates 0x54ba8 obj+0x223==-1, 0x54bb5
-   obj+0x22b==0, 0x54bc3 obj+0x227==0 (no tune open), 0x54bd0 state id
-   [core+0x4226]>>16 not in {6,7,13}; then an explicit-request leg (0x54bf4,
-   request word DS 0x6a56, guard [req*28+DS 0x789ca]) or the AUTO-PICK leg
-   0x54c33..0x54c72: candidate = ([0xa2044]tick + [0x484ec]mouse-X)/5 mod 5,
-   and if candidate == WORD[0x89604] then (last+1) mod 5; RESOLVER 0x54c7c
-   `mov eax,0x78638; call 0x4f86c`; 0x54c81 stores the played tune. ORDER LAW:
-   pool = indices 0..4 == music.txt theme00..theme04, modulo tick+mouse-X with a
-   no-immediate-repeat fallback — NOT a rotation, NOT a timer.
-3. THE CYCLING IS REAL, MEASURED (1304 banked saves, bias selftest PASS in
-   every save): WORD[obj+0x6fc] decoded through each save's OWN table holds SIX
-   tunes — theme00 584, theme01 72, theme02 149, theme03 302, theme04 802,
-   race11.raw 120; the live ring moved 4 -> 3 -> 2 inside ~30 s of wall time.
-4. THE PUMP DID NOT DO IT (the iteration's real result): WORD[DS 0x89604], the
-   pump's own last-tune word whose SOLE writer in the image is 0x54c82 (disp32
-   scan `04 96 08 00` = exactly two refs, the read at 0x54c5c and that write),
-   reads 0 in 1304/1304 saves while 1216 saves hold a NON-ZERO tune. Because
-   DS 0x89604 is BSS (0x82bb0+0x89604 > image size 0x8cc83, zero-init), this
-   proves the pump never played a non-zero tune and never advanced the tune; it
-   cannot distinguish "never ran" from "ran once and played tune 0" — stated
-   that way on purpose. Its request leg is inert 1304/1304 ([DS 0x6a56]==0 and
-   guard[0]==0; the pump reads [0x6a52]>>16, i.e. the word at 0x6a56, NOT
-   0x6a52 — a width trap this iteration fell into and corrected). And NO
-   song-end detector exists anywhere: all six callers of 0x4f9bc are
-   subtitle/movie teardowns (0x2ee61, 0x2f342, 0x2f3ee after a 64-channel ramp),
-   the play helper's own pre-stop 0x4f8ea, or the pump's legs 0x4fafd/0x54ce3.
-   Measured corollary: obj+0x227 == 0 in ONLY the 120 race11 saves, all at
-   state id 13 — the one state the pump's own 0x54bd0 gate EXCLUDES.
-5. EVERY WRITER OF THE CURRENT-TUNE FIELD: WORD[obj+0x6fc] is written only at
-   0x4f9ab (inside play helper FUN_0004f86c) and 0x4fa33 (inside FUN_0004fa10,
-   ZERO callers = DEAD). FUN_0004f86c's callers (Ghidra xrefs and an independent
-   rel32 scan agree on 7): 0x2ee4b subtitle DIGITALMUSIC verb, 0x26f60/0x2b459/
-   0x2bf60 window msg handlers playing BYTE[DS:0x12e17+idx*494]+8 (the +8 ==
-   music.txt race00 offset law), 0x5a85b window handler on class word
-   [esi+0xbf]==4, 0x4fa49 (dead), 0x54c7c the pump. NONE is tied to a witnessed
-   input edge. OPEN SEAM, named not guessed: WORD[DS 0x6a54] mirrors the current
-   tune in 1240/1304 saves yet its byte pattern `54 6a 00 00` occurs EXACTLY
-   ONCE in image bytes (the pump's own read at 0x54c1e) — so its writer was
-   inferred to be base-relative or a block copy. REFUTED THE SAME DAY by
-   tP9MUSICCYCLE-2 (block above): the other references are there, written in
-   payload-offset notation 0x89604, so the byte-pattern scan could not see them.
-   The pump at 0x54c81 is the sole writer among (a) every absolute-notation
-   store to [0x6a54] in the PRISTINE payload — 22 any-form refs resolve into DS
-   0x6a40..0x6a60 and 0x54c81 is the only store, and (b) immediate-destination
-   rep block copies: 164 rep sites exist, exactly one loads edi from an imm in
-   DS 0x6a00..0x6a80 (0x5bdb8, edi=0x6a78, ecx=0xd, forward => covers
-   [0x6a78,0x6aac), which does NOT reach 0x6a54). RESIDUAL, not excluded:
-   computed addressing whose base register is loaded elsewhere (needs
-   value-set analysis or a watchpoint). _wip F13; NOTE the capstone-5 trap —
-   the rep prefix is folded into the mnemonic, so `mnemonic == "rep"` matches
-   nothing and a first pass reported a false "0 block sites".
-6. EVIDENCE-ROLE LAW (D46) APPLIED HONESTLY: TRIGGER UNKNOWN => no port.
-   rewrite/src/ui/audio.{h,cpp} keeps playMusic() = playTune(0), which IS the
-   measured fresh-game tune (584 saves). Porting the S7.2 modulo law now would
-   invent a trigger — the d665f08f failure mode. OQ-P9MUSICCYCLE stays OPEN.
-TOOLING: scripts/tP9MUSICCYCLE_census.py reads the tune state out of any bank of
-save states (coordinate law linear = 0x242000 + ds_off, member offset = linear +
-H, with an OQ-014 item-table bias selftest that must pass in every save — it
-does, 1304/1304). Exit 0 = census complete, 1 = a tune id left the 0..28 table
-bound, 2 = harness error.
-GUARD FOR THE NEXT SESSION: two traps were hit and are banked. (a) The disasm's
-data-segment immediates map to linear 0x242000+ds_off — the same law t440 used;
-reading them at raw ds_off reads the CODE image and returns garbage that looks
-plausible. (b) A width trap: [0x6a52]>>16 is the word at 0x6a56. Verify a
-DS-relative read against a known-value table (the OQ-014 item table at DS
-0x73e40 decodes IND@0=1 / REQUIRES@+5=0xFF) before believing any census.
-gate exit and ledger audits: see the commit body.

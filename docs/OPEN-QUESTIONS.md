@@ -6129,3 +6129,31 @@ leave a half-written tree; gate stage 4b-3 guards the importer contract
 (counts + no copied container; source-untouched is the gate-wide P0 checksum
 of `game/`, produced-tree bootability is gate 4b-2). README §Supply your own
 data now leads with the one command. NO OPEN RESIDUE.
+
+## tP9-Q10-FLEETLIST (2026-12-22) — fleet-list capture wish LANDED at
+## measurement; no ledger row closes (fleet surface has no OQ row — honest
+## negative, same as tFLEETMAP). Full evidence docs/re/_wip_tP9Q10.md.
+## Witnessed live (dbg rig, run work/r1/tP9Q10-20261222-082202, turn-1086
+## ring, cold-leg BP protocol): msg-8 hover POST 0x56cda->STATSHIPLST; msg 4
+## (clickdn) and msg 5 (click3) and msg 0xc (shift+left) all ENTER the
+## STATSHIPLST handler 0x32664 (edx=msg, eax=win rec, runtime rect
+## +08=7/+0c=46/+10=632/+14=472 = windows.txt EXACT); NEW msg 0x0e posted to
+## STATSHIPLST during shift+left (first sighting). LIVE READ ds:0x9f100
+## (linear 0x2E1100, one-shot MEMDUMPBIN at every stop): 0x00000000 through
+## hover/left/right windows, 0xFFFFFFFF from the first shift+left stop on —
+## THE SELECTOR HAS A LIVE (NON-STATIC) WRITER; t316's "zero writers in the
+## image" holds statically (byte-exact disp32 census: refs only 0x33358 read
+## + 0x415f data) but the value is DYNAMIC — the 0x1c02 leg is NOT dead code.
+## CHAIN BREAK (static, capstone full-image): msgs 4/5/0xc can NEVER reach
+## the 0x33356 selector — dispatch 0x32664 routes 4|5->0x32730, 0xc->same
+## in-rect branch that calls 0x336b4, and 0x33320 is reached ONLY via 0x32771
+## (in-rect msgs outside {1,4,5,6,7,8,9} and <0x191). Additionally the button
+## msgs arrive at 0x32664 with Y-word ecx=1 CONSTANT (dispatcher 0x56c60
+## loads ebx/ecx from the input pump stack) so in-rect rejects them at
+## 0x32742 (1 < 46) — the pump's Y-build (loop head 0x56ba3) is named
+## residue. REFUTED: "row click reaches 0x33356" (flowmap-fleetlist F5
+## premise); REFUTED: "0x1c02 leg is dead code". OPEN (capture wish refined):
+## (a) writer of ds:0x9f100 — dosbox WRITES bp on 0x2e1100 + shift-click;
+## (b) pump Y=1 origin 0x56ba3; (c) which msg id rides 0x32771 in real play
+## (0xa..0xbb candidates). Instrument scripts/tP9Q10_session.py (reusable:
+## legs p4c/p5/lst/emit/sel/post, one-shot selector dump at EVERY stop).
