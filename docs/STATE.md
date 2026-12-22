@@ -236,29 +236,17 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-SHIPGONE-3 — PORT the measured ship-object law into rewrite/src (the
-capture half CLOSED 2026-12-22 tSHIPGONE-2, docs/re/_wip_tP9SHIPGONE1.md
-S5f/S5g — read it first; do NOT re-capture). Two shipped changes: (1) the
-system view draws enemy+own STATE-4 ships as field OBJECTS — one item per
-state-4 ship at the star (state 1/2/3 orbited ships ABSENT, producer re-check
-0x1d6bb live-confirmed), shape = per-owner ship library (measured owner->lib
-0->14,1->15,2->16 = smship{specnum} family, tSYS2-SHIPART owner-index law),
-frame = hull class byte3 of design [+0xa7] (hull1->frame1, hull3->frame3
-live), dropline from the lifted sprite to its plane point (f1f=-1 default,
-item+0x25/+0x27>>16 screen px); TRIGGER->PREDICATE->RESOLVER chain complete
-per D46 (paint dispatch 0x1d85d <- producer 0x1d39c ship loop 0x1d6a9 <-
-predicate 0x22304). (2) the fleet-row LEFT press (msg 4, ebx=edx=row index —
-MEASURED live at 0x51F52) NAVIGATES the system view to the clicked ship's star
-(kind-4 arm 0x51ff6: current-star := ship's star + SET-STATE 16); right press
-msg 5 -> SHIPDESSCREEN is ALREADY ported (fleetlist.cpp), do not re-do it.
-Port site: rewrite/src/ui/sysview.cpp systemRowList stays the LIST; the object
-draw goes where the port draws star/planet/nebula field items (ui.cpp system
-view draw path); ShipInTransit needs NO new datum (owner+hull+star suffice —
-the vendor draws NO per-ship name in the field, OQ-019 residue untouched).
-Pin required (mutation-verified): state-4-only admission, owner-lib slot +
-hull frame selection, row-click navigation. Residues NOT blocking the port:
-kind-2 blit-stop census (blit leg fired kind-4 only before the harness
-timeout), BG2-C draw-gate OFF state, per-ship field NAME.
+NEXT Q12b — PORT-side mid-game witness of the research days line at rate>0.
+ORDERING: tP9-SHIPGONE-3 CLOSED+PORTED this iteration (LANDED below; ledger
+P9-SHIPGONE closed with the per-ship-position residual named honestly), so the
+queue's rig-free row goes first — Q11 needs a live-capture DESIGN (BG2-B yaw
+not in any save; BG2-C needs a dbg-rig memory write) while Q12b needs only a
+mid-game PORT state: advance a seeded campaign until researchRateForDisplay >
+0, screenshot the research pane's days line, glyph-fit with
+scripts/tP9RSHOVERETA_readline.py --face big against the vendor witness
+already banked (docs/re/_wip_tP9RSHOVERETA_Q12.md W1-W3, "(37 days)" at 0.00
+mismatch/char). The port's fresh seed-5 state has RESsum 0 (No-Progress arm
+only) — that is the whole blocker, and it is port-side.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -268,13 +256,10 @@ Q11 (rig READY — tRIG-1 landed; needs a capture DESIGN first: the per-capture
    in a live session — a MEMORY WRITE on the dbg rig, not a save edit)
    BG2-B/C nebula-ring residues + the D44 per-planet FIELD-POSITION law
    (same live-capture blocker).
-Q12b PORT-side mid-game witness of the research days line at rate>0: the
-   VENDOR side landed 2026-12-22 (docs/re/_wip_tP9RSHOVERETA_Q12.md W1-W3,
-   "(37 days)" read at 0.00 mismatch/char vs the law's pre-computed value);
-   the port's fresh seed-5 state has RESsum 0 (No-Progress arm only), so this
-   needs a mid-game port state (advance a seeded campaign until
-   researchRateForDisplay > 0, then screenshot + glyph-fit with
-   scripts/tP9RSHOVERETA_readline.py --face big). No rig needed.
+Q13 P9-NOBUILDPOPUP (ledger OPEN, no capture needed): port the REPLACEMENT
+   new-ship notice 0x49c9d/0x49cc2 (notices 0x11/0x12 via 0x55a60,
+   ships.md:3547 seam W2(b)) — static RE of the 0x49c9d handler (text DSL +
+   shape slots); the port already ports the vendor's 0x39117 event01 skip.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -487,6 +472,42 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-SHIPGONE-3 2026-12-22 (SHIPS IN TRANSIT NOW DRAW AS SYSTEM-FIELD
+OBJECTS — PORTED, 6/6 MUTATION KILLS; docs/re/_wip_tP9SHIPGONE1.md S5h/S5i/
+S5j). ITEM DUMP INVERTED (no rig — banked run 20261222-145312
+MEM_W3_PAINT#0_ITEMS, 30 items stride 0x35): the 13 kind-2 ship items carry
+scale16 16384 AT THE RECORD CAMERA (the 0x1c76f formula 16384*zoom/czm with a
+floor 16384 fits 18/18 items — every item whose formula fell below 16384 reads
+exactly 16384, ceiling 2.0 at 0x1c755); foot.y-pos.y inverts through the port
+camera to world-plane radius 4.888..13.431 cells with lift = 1.4 x radius
+(mean 1.407 over the 12 lifted; the 13th sits AT plane level, f1f=0) — the
+[item+0x1f] dropline-colour gate is MEASURED 13/13: set iff the sprite sits
+above its plane foot (pal144 211,255,8 vs pal114 121,0,0, gate 0x1a525); ship
+depths (item+0x2f) 7817.8..8323.8 INTERLEAVE with the planets' 6726.4..8012.6
+and the star's 7453.5 — ONE sorted list, not a second pass. NOT MEASURED
+(honest residual, S5i): NO float triple at any ship-record offset 0..0x15a
+projects to an item foot — the per-ship 3-D position is runtime state
+GAP-ROW-16 ShipInTransit does not carry, so the port scatters deterministically
+inside the measured band (labelled layout law, NOT vendor law). PORT: sysview
+sysShipFieldAdmit (state-4 analog orbitStar<0/orderTarget<0/target==star =
+0x22304+0x1d6bb), sysShipLayout (golden-angle ladder in band 4.9..13.4 cells,
+lift 1.4r), systemShipObjects (project+foot+DESCENDING depth sort+abovePlane+
+artRec=sysShipArtRec(hullClass)); ui.cpp merges ships into the EXISTING depth-
+sorted planet pass (tP9SYSDEPTH-1 sort), per item dropline then sprite
+smshipLibs[owner] frame artRec, scale clamp(0.25..2.0)*zoom/czm. Fleet-row
+LEFT-press navigation was ALREADY ported (tFLEETROWCLICK FleetRowAction::
+SystemView) and is re-pinned end-to-end. tests/test_shipfield_tp9shipgone.cpp
+4 tests; MUTATIONS: admit-orbiter KILLED(2), admit-transit KILLED(2),
+sort-ascending KILLED(8), radius-off-band KILLED(13), artRec-const KILLED(2),
+dropline-polarity KILLED(6) — the dropline pin was added AFTER M6 initially
+SURVIVED (tests checked the geometry predicate, not the abovePlane FIELD).
+Suite 1100/0. Ledger P9-SHIPGONE CLOSED with the position residual named.
 
 LANDED tP9-SHIPGONE-2 2026-12-22 (THE SYSTEM-VIEW SHIP DRAW LEG AND THE
 FLEET-ROW CLICK MSG ID ARE MEASURED LIVE — THE "DEAD LEGS" WERE A SILENT-
@@ -909,34 +930,3 @@ test_musiccycle_tp9musicport.cpp; CHANGELOG line added.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
-LANDED tP9MUSICCYCLE-3 2026-12-21 (THE MUSIC RE-ARM TRIGGER AND THE MOD-5
-CADENCE LAW ARE WITNESSED LIVE — OQ-P9MUSICCYCLE's two evidence gaps are
-CLOSED; the only work left on that row is the port itself, now NEXT above).
-Witness run work/r1/tP9M3-20261221-172031 (instrument
-scripts/tP9M3_music_session.py on the r299 debugger harness, scratch dosbox-x-dbg
-copy, production-parity nosound=false, 8 stops banked over ~25 min of idle
-campaign play). DERIVATION docs/re/_wip_tP9MUSICCYCLE3.md (F1-F8); LAW
-docs/re/audio.md S9. PROVED: (1) RE-ARM TRIGGER — code BP at 0x4f9d2 (the only
-in-play writer of obj+0x227) fired 4x; at EVERY stop [esp+0x14] = 0x20ef52 =
-P0+0x4fb02, the return address of the call at 0x4fafd = the stream-service EOF
-leg (read 0x20b44 returns 0 -> close 0x20a7c -> stop helper 0x4f9bc), and
-obj+0x227 == -1 immediately before each store. The other five legal callers of
-0x4f9bc never fired in idle play. D46 chain complete: TRIGGER read()==0 edge
-0x4faee -> PREDICATE pump gate 0x54bc3 -> RESOLVER 0x4f9d2 + auto-pick
-0x54c7c/0x54c81. No player input. (2) CADENCE LAW measured 4/4 at the play edge
-(BP 0x54c7c, edx = chosen tune before the 0x54c81 store): played ==
-(tick+mouseX)/5 mod 5 whenever != last (0->4, 4->3, 3->4, 4->3; mouseX parked
-320 == 0 mod 5), each play 1-2 ticks after its re-arm — EOF->re-arm->pick->play
-end-to-end. Period = tune length (~14400 ticks), NOT a timer. HONEST RESIDUE:
-the (last+1) mod 5 repeat branch 0/4 direct witnesses (static-cited only,
-0x54c67..0x54c72). RIG DECISION (the early decision the assignment demanded):
-the production rig (pid 832745) runs the dfsg dosbox with NO debugger — attach
-was impossible, so the save ring was snapshotted to work/r1/playcap/
-save-bank-20261221 (20 saves, newest 53.sav) and capture moved to a scratch
-dosbox-x-dbg relaunch loop (scripts/tP9M3_relaunch.sh; BREAK entry is a
-per-attempt lottery, attempt 4 won). TOOL LESSON (banked in
-_wip_tP9MUSICCYCLE3.md F7): at a code-BP fire READ REGISTERS WHILE STOPPED
-(cold-leg protocol) — the r299 hot-leg resume_and_rearm chain races the CPU and
-banks live-EIP garbage. The production rig self-terminates tonight ~19:06 EST
-(-time-limit 172800); any future capture must relaunch a scratch rig.

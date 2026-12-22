@@ -271,6 +271,7 @@ add_executable(run_tests
   tests/test_hullclass_torbitcellc.cpp
   tests/test_sysheader_tsysscr10.cpp
   tests/test_sysviewhold_tsys2rotate.cpp
+  tests/test_shipfield_tp9shipgone.cpp
   tests/test_syszoomclamp_tsysartflicker.cpp
   tests/test_syszoomlaw_t631syszoom.cpp
   tests/test_planetcount_t631planetcount.cpp

@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -272,6 +273,38 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9MUSICCYCLE-3 2026-12-21 (THE MUSIC RE-ARM TRIGGER AND THE MOD-5
+CADENCE LAW ARE WITNESSED LIVE — OQ-P9MUSICCYCLE's two evidence gaps are
+CLOSED; the only work left on that row is the port itself, now NEXT above).
+Witness run work/r1/tP9M3-20261221-172031 (instrument
+scripts/tP9M3_music_session.py on the r299 debugger harness, scratch dosbox-x-dbg
+copy, production-parity nosound=false, 8 stops banked over ~25 min of idle
+campaign play). DERIVATION docs/re/_wip_tP9MUSICCYCLE3.md (F1-F8); LAW
+docs/re/audio.md S9. PROVED: (1) RE-ARM TRIGGER — code BP at 0x4f9d2 (the only
+in-play writer of obj+0x227) fired 4x; at EVERY stop [esp+0x14] = 0x20ef52 =
+P0+0x4fb02, the return address of the call at 0x4fafd = the stream-service EOF
+leg (read 0x20b44 returns 0 -> close 0x20a7c -> stop helper 0x4f9bc), and
+obj+0x227 == -1 immediately before each store. The other five legal callers of
+0x4f9bc never fired in idle play. D46 chain complete: TRIGGER read()==0 edge
+0x4faee -> PREDICATE pump gate 0x54bc3 -> RESOLVER 0x4f9d2 + auto-pick
+0x54c7c/0x54c81. No player input. (2) CADENCE LAW measured 4/4 at the play edge
+(BP 0x54c7c, edx = chosen tune before the 0x54c81 store): played ==
+(tick+mouseX)/5 mod 5 whenever != last (0->4, 4->3, 3->4, 4->3; mouseX parked
+320 == 0 mod 5), each play 1-2 ticks after its re-arm — EOF->re-arm->pick->play
+end-to-end. Period = tune length (~14400 ticks), NOT a timer. HONEST RESIDUE:
+the (last+1) mod 5 repeat branch 0/4 direct witnesses (static-cited only,
+0x54c67..0x54c72). RIG DECISION (the early decision the assignment demanded):
+the production rig (pid 832745) runs the dfsg dosbox with NO debugger — attach
+was impossible, so the save ring was snapshotted to work/r1/playcap/
+save-bank-20261221 (20 saves, newest 53.sav) and capture moved to a scratch
+dosbox-x-dbg relaunch loop (scripts/tP9M3_relaunch.sh; BREAK entry is a
+per-attempt lottery, attempt 4 won). TOOL LESSON (banked in
+_wip_tP9MUSICCYCLE3.md F7): at a code-BP fire READ REGISTERS WHILE STOPPED
+(cold-leg protocol) — the r299 hot-leg resume_and_rearm chain races the CPU and
+banks live-EIP garbage. The production rig self-terminates tonight ~19:06 EST
+(-time-limit 172800); any future capture must relaunch a scratch rig.
 
 LANDED tNOTATION-1-AUDIT 2026-12-21 (THE RESTORED-IMAGE NOTATION BUG IS BOUNDED,
 AND IT COST US ONE RETRACTED CLAIM: THE FLEET-ROW ART SLOT HAS A WRITER)

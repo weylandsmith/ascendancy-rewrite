@@ -376,3 +376,109 @@ RUN NOTES: attempt 144832 lost the BREAK lottery; the relaunch loop's M1
 (145312) landed everything above before the 420 s foreground wrapper killed the
 loop process mid-W5 (the loop script itself must run background=true, not
 foreground-with-timeout — recorded in run notes, not a rig bug).
+
+## S5h — ITEM-DUMP FORENSICS ON THE PAINT FIRE (2026-12-22 tSHIPGONE-3, no rig)
+The W3_paint stop in run 20261222-145312 banked the WHOLE 30-item array
+(MEM_W3_PAINT#0_ITEMS_000000_00FE18F0.BIN, 30 x stride 0x35, identical bytes in
+the W4_PROJECTED dump). Decoding every item (struct at +0 kind, +1 parent,
++5 shape slot u16, +7 frame u16, +0xb scale_float, +0xf scale16, +0x1f drop
+colour, +0x25/+0x27 projected px, +0x29/+0x2b PLANE foot px, +0x2f depth):
+
+1. THE DROPLINE IS EVERY ITEM'S PLANE FOOT, NOT GARBAGE. +0x29/+0x2b are the
+   item's PLANE-POINT screen px (the renderer 0x1a54d..0x1a56d draws
+   (+0x25>>16,+0x27>>16) -> (+0x29>>16,+0x2b>>16)). For the STAR item the foot
+   (229,315) is EXACTLY the plane-point of the world origin through the
+   t631-SYSZOOM affine (foot of (0,0) = 321.86-row family; the star sits at
+   camera height, foot = plane 0). Every kind-2 foot inverts through the
+   camera to a sane plane point (radius 4.9..13.4 CELLS around the star foot).
+2. DROP COLOUR GATE CONFIRMED LIVE: 0x1a525 reads [item+0x1f] (0x72=pal114 if
+   ZERO, 0x90=pal144 otherwise). MEASURED 13/13 kind-2 items: f1f != 0 iff the
+   sprite sits ABOVE its plane foot (foot.y - pos.y > 0). The one ship at the
+   plane (foot.y - pos.y = -3) carries f1f = 0 -> pal114 (121,0,0); the twelve
+   lifted ships carry f1f = -1 -> pal144 (211,255,8). Same gate the lane
+   droplines use (0x1c9a7), now confirmed for ships.
+3. SHIP SPRITE SCALE IS FLAT 0.25 AT THE RECORD CAMERA: scale16 = 16384 on
+   ALL 13 kind-2 items (13/13, depths 7817.8..8323.8 span). Planet items at
+   the SAME camera carry 16384/18155/16505 = 16384*zoom/z (zoom = star-item
+   depth 7453.5, reproduces 2 of 3 exactly) — so the KIND-2 SCALE ARM does NOT
+   divide by item depth the way the planet arm does; one camera cannot split
+   0.25-constant from 0.25*zoom, and the port's sysFieldSpriteScale(zs) is
+   0.25 at zs=1 = the measured value. Named residue: ship scale vs ZOOM
+   (single-camera witness).
+4. SHIP LIFT: solving foot.y - pos.y = F*cosTilt*lift*W/czm per item gives
+   lift 0..18.6 CELLS above the plane; the ratio lift/plane-radius is
+   1.09..1.61 (mean 1.407) on the 12 LIFTED items, and the 13th sits ON the
+   plane (ratio -0.03, f1f=0). Plane radii 4.9..13.4 cells; azimuths CLUSTER
+   (52-87 deg for 11 of 13) toward one bearing, with outliers 120.1 and 166.3.
+   No float triple at ANY offset 0..0x15a of any ship record projects to its
+   item foot through the camera (exhaustive scan) — the per-ship world
+   position is runtime state outside the port's GAP-ROW-16 ship model, so a
+   per-ship exact position is NOT portable from the save. PORT LAW (labelled,
+   NOT vendor law): deterministic per-ship azimuth/radius inside the measured
+   band (r 4.9..13.4 cells) with lift 1.4 x radius, the lift ratio being the
+   measured 12/13 band. The azimuth cluster is NOT ported (one system, one
+   camera, cause unverified).
+5. DEPTHS: ship item+0x2f spans 7817.8..8323.8 and INTERLEAVES with the
+   planets (6726.4..8012.6) and the star (7453.5) — ships join the ONE sorted
+   display list (the tP9SYSDEPTH-1 sort), they are not a separate pass.
+6. OWNER/FRAME re-confirmed on all 13 items: slot 14/15/16 = owner 0/1/2's
+   ship lib (tSYS2-SHIPART owner-index law), frame = hull byte3 (twelve 1s,
+   the 'Stainer' hull-3 item frame 3), f33 = 0 on all (no tint flags).
+
+## S5i — THE ITEM TABLE FULLY INVERTED THROUGH THE CAMERA (same dump)
+Inverting every item's foot (+0x29/+0x2b) and sprite (+0x25/+0x27) through the
+t631-SYSZOOM affine (focal 726.2952271, tilt sin 0.3162278, plane 0.125*zoom;
+zoom = star item's own +0x2f = 7453.49) gives world cells + height:
+
+  kind 0 STAR     r 1.20  h 5.94   (h = the camera plane P/W = 5.823 +- 2% —
+                                    the 0x1c404 "items project at camera
+                                    height" law re-confirmed)
+  kind 1 x3       r 5.21/5.40/8.97  h 5.88/5.95/5.91  (planets AT the plane)
+  kind 3 x2       r 9.41/12.23      h -3.95/+15.86    (lane stubs both sides)
+  kind 2 x13      r 4.89..13.43     h -0.23..+17.12   (SHIPS SCATTER IN 3D)
+
+(1) SHIPS ARE NOT ON THE PLANE. Ship heights above the plane span -0.2..+17.1
+    cells; the dropline (renderer 0x1a54d, ALWAYS drawn before the sprite gate
+    0x1a575) is the sprite's HEIGHT shown: length px = F*cosTilt*160*h/czm.
+    The port's model has no per-ship 3-D position (GAP ROW 16) — no float
+    triple at ANY record offset 0..0x15a projects to the item foot (exhaustive
+    scan), so the per-ship scatter is runtime state the port cannot carry.
+    PORT LAW (labelled): deterministic golden-angle azimuth ladder, radius
+    4.9..13.4 cells (the MEASURED band), lift = 1.4 x radius cells (measured
+    lift/r mean 1.407 over the 12 lifted ships, band 1.09..1.61), the one
+    plane-level ship (-0.03 ratio) being the law's floor case h = max(0, ...).
+(2) THE SPRITE-SCALE FLOOR IS 16384 (0.25) — MEASURED. scale16 =
+    round(16384*zoom/czm) reproduces the three PLANET items exactly where the
+    formula is ABOVE 16384 (18155 @czm 6726.4, 16505 @ 7398.7) and the item
+    whose formula value 15241 is BELOW it reads exactly 16384; ALL 13 ships
+    and both lanes have czm > zoom (formula < 16384) and ALL read exactly
+    16384. 18/18 items consistent with floor [0x4a2] = 16384.0 in this run —
+    the tSYS2PLANETART F11b unreadable float-pool slot now has a measured
+    value (single-run witness; named residue: run-variance untested).
+(3) DROPLINE COLOUR GATE 0x1a525 CONFIRMED 13/13 on ships: [item+0x1f] != 0
+    (pal144 211,255,8) iff the sprite sits ABOVE its plane foot; the one
+    plane-level ship carries f1f = 0 -> pal114 (121,0,0).
+
+## S5j — PORT LANDED (2026-12-22 tP9-SHIPGONE-3)
+rewrite/src/ui/sysview.h/.cpp: `sysShipFieldAdmit` (state-4 analog: fleet_
+record, orbitStar<0, orderTarget<0, target==star), `sysShipLayout` (labelled
+golden-angle scatter inside the measured band 4.9..13.4 cells),
+`systemShipObjects` (project + drop-foot + depth sort DESCENDING + abovePlane
+gate + artRec = sysShipArtRec(hullClass)), struct SysShipObj.
+rewrite/src/ui/ui.cpp: the system-field painter builds shipObjs and MERGES
+them into the existing depth-sorted planet pass (one sorted walk, ships
+interleaved by depth >= dot.depth; flush after the loop; sun slot unchanged),
+draw order per item: dropline (pal144 211,255,8 if abovePlane else pal114
+121,0,0) then sprite (smshipLibs[owner] frame artRec, scale
+clamp(16384..2.0) * zoom/czm per S5i-2).
+Test rewrite/tests/test_shipfield_tp9shipgone.cpp (4 tests): admission
+(orbiter/lane-transit/other-star excluded), all-owners + hull-class frames +
+abovePlane gate, layout band + lift ratio constants, depth-descending order +
+fleetRowKindAction==SystemView for every admitted ship (the row-click
+navigation half, already ported by tFLEETROWCLICK, re-pinned end-to-end).
+MUTATION VERDICTS (full suite each): M1 admit-orbiter KILLED (2 failed),
+M2 admit-transit KILLED (2), M3 sort-ascending KILLED (8), M4 radius off-band
+KILLED (13), M5 artRec-const KILLED (2), M6 dropline-polarity KILLED (6) —
+M6 initially SURVIVED because the tests checked the geometry predicate but not
+the abovePlane FIELD; the CHECK(o.abovePlane == (foot.y > pos.y)) pin was
+added, then M6 died. Suite 1100 tests 0 failed clean.

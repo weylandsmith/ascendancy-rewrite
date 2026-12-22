@@ -6694,11 +6694,84 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             filledCircle(ren, sun.x, sun.y, 2);
                         }
                     };
+                    // tP9-SHIPGONE-3 (docs/re/_wip_tP9SHIPGONE1.md S5g/S5i):
+                    // state-4 ships at this star are FIELD OBJECTS — one
+                    // kind-2 item per admitted ship (producer 0x1d39c ship
+                    // loop, predicate 0x22304; orbited and lane-transit ships
+                    // ABSENT), drawn in the SAME depth-sorted pass as the
+                    // planets (measured item+0x2f depths 7817..8323 interleave
+                    // with the planets' 6726..8013 and the sun's 7453 — one
+                    // list, farthest first, tP9SYSDEPTH-1 sort law). Each
+                    // draws its DROPLINE first (renderer 0x1a54d runs before
+                    // the sprite gate for EVERY item; colour gate 0x1a525
+                    // [item+0x1f]: pal144 above the plane, pal114 at it —
+                    // measured 13/13), then the sprite: owner's smship lib
+                    // (0x1d6f7 WORD[0x6fd60+2*owner], the tSYS2-SHIPART
+                    // owner-index law — smshipLibs is already owner-keyed) at
+                    // record = hull class (0x1d6f1 byte3, sysShipArtRec),
+                    // scale 16384/65536 = 0.25 (measured on all 13 items at
+                    // the record camera; the S5i-2 floor law max(0.25,
+                    // 0.25*zoom/czm) evaluated at the item's OWN depth).
+                    const auto shipObjs =
+                        systemShipObjects(camp, selected, systemCam);
+                    size_t shipIdx = 0;
+                    auto drawShipObj = [&](const SysShipObj& so) {
+                        // Sun slot check first (ships interleave with the sun
+                        // by depth exactly like the dots below).
+                        if (!sunDrawn && !(so.depth > sunDepth)) drawSun();
+                        // DROPLINE first (0x1a54d precedes the sprite gate
+                        // 0x1a575 for every item kind).
+                        if (so.abovePlane)
+                            SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);
+                        else
+                            SDL_SetRenderDrawColor(ren, 121, 0, 0, 255);
+                        SDL_RenderDrawLine(ren, so.foot.x, so.foot.y,
+                                           so.pos.x, so.pos.y);
+                        // SPRITE (0x1a6d8 blit arm): owner lib x hull-class
+                        // record, anchored at the projected point (the
+                        // item+0x25/+0x27 anchor law, same as the planets).
+                        const int srec = so.artRec;
+                        const int nob = int(sizeof(smshipLibs) /
+                                            sizeof(smshipLibs[0]));
+                        if (so.owner >= 0 && so.owner < nob && srec >= 0 &&
+                            srec < int(smshipLibs[so.owner].count())) {
+                            // Measured scale law (S5i-2, 18/18 items at the
+                            // record camera): scale16 = max(16384,
+                            // 16384*zoom/czm) — the floor 0.25 held for every
+                            // item whose depth exceeded zoom (all 13 ships).
+                            const double ssc = std::min(
+                                kFieldSpriteMaxScale,
+                                std::max(kFieldSpriteUnitScale,
+                                         kFieldSpriteUnitScale *
+                                             sysZoomScalar(systemCam.zs) /
+                                             (so.depth > 0.0 ? so.depth : 1.0)));
+                            blitShapeScaleF(ren, smshipLibs[so.owner], srec,
+                                            so.pos.x, so.pos.y, ssc);
+                        } else {
+                            // HONEST DEGRADED CHROME (no lib for this owner /
+                            // data-less harness): a 3-px owner-colour marker
+                            // at the projected point, same posture as the
+                            // planets' fallback disc.
+                            SDL_Color c = so.owner >= 0
+                                              ? toSdl(kOwnerRgb[so.owner % 7])
+                                              : toSdl(kNeutralRgb);
+                            SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255);
+                            filledCircle(ren, so.pos.x, so.pos.y, 3);
+                        }
+                    };
                     // Painter order: far plane rows first (descending depth
                     // = ascending row y); stalks are VERTICAL screen lines
                     // from the plane point UP to the body (F1: stalk bottoms
                     // = plane positions, tops = spheres).
                     for (const auto& d : dots) {
+                        // tP9-SHIPGONE-3: ships interleave into the SAME
+                        // depth-sorted pass (measured item+0x2f depths span
+                        // the planets' range — one list, farthest first; the
+                        // vendor renderer 0x1a4f8 walks ONE sorted pointer
+                        // array, it does not paint ships in a second pass).
+                        while (shipIdx < shipObjs.size() &&
+                               shipObjs[shipIdx].depth >= d.depth)
+                            drawShipObj(shipObjs[shipIdx++]);
                         // tP9SYSDEPTH-1: the sun slot in the sorted order
                         // (drawn BEFORE the first body nearer than it).
                         if (!sunDrawn && !(d.depth > sunDepth)) drawSun();
@@ -6865,6 +6938,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // tP9SYSDEPTH-1: every body farther than the sun
                     // (d.depth > sunDepth for all) -> the sun is the NEAREST
                     // item and paints LAST in the sorted order.
+                    // tP9-SHIPGONE-3: flush the SHIPS nearer than every planet
+                    // first (the vendor walks the one sorted list to its end;
+                    // drawShipObj itself draws the sun first if a ship is
+                    // nearer than the sun's depth slot).
+                    for (; shipIdx < shipObjs.size(); ++shipIdx)
+                        drawShipObj(shipObjs[shipIdx]);
                     if (!sunDrawn) drawSun();
                     // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md
                     // F4/F8): the vendor's system-field status text is BARE

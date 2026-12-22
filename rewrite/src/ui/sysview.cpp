@@ -400,6 +400,54 @@ std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
     return out;
 }
 
+// tP9-SHIPGONE-3 (docs/re/_wip_tP9SHIPGONE1.md S1/S2/S5g/S5h/S5i): the
+// system-field SHIP OBJECTS. Vendor: producer 0x1d39c ship loop 0x1d6a9
+// emits one kind-2 item per ship the predicate 0x22304 admits (state 4 with
+// parent == the star record; orbited 1/2/3 and lane-transit 5 are ABSENT —
+// 13/13 state-4 ships present, the one state-3 orbited ship ABSENT, run
+// tP9SHIPGONE-20261222-145312), shape slot = the OWNER's ship library
+// (0x1d6f7 WORD[0x6fd60+2*owner], the tSYS2-SHIPART owner-index law), frame =
+// hull class byte3 (0x1d6f1), dropline sprite->plane foot with the 0x1a525
+// colour gate (measured 13/13: lifted ships pal144, the plane-level ship
+// pal114), depth key item+0x2f INTERLEAVED with the planets (one sorted list,
+// tP9SYSDEPTH-1). The per-ship 3-D position is runtime state the GAP-ROW-16
+// port model does not carry (no ship-record float triple projects to an item
+// foot — S5i exhaustive scan), so the layout is the labelled golden-angle law
+// sysShipLayout inside the MEASURED band (r 4.9..13.4 cells, lift 1.4*r).
+std::vector<SysShipObj> systemShipObjects(const ascend::game::Campaign& camp,
+                                          int star, const SysFieldCam& fc) {
+    std::vector<SysShipObj> out;
+    if (star < 0) return out;
+    const auto& fleet = camp.fleet();
+    for (size_t i = 0; i < fleet.size(); ++i) {
+        const auto& sh = fleet[i];
+        if (!sysShipFieldAdmit(sh, star)) continue;  // 0x22304 + 0x1d6bb
+        double r = 0.0, a = 0.0;
+        sysShipLayout(int(i), r, a);
+        const double ca = std::cos(a + fc.yaw), sa = std::sin(a + fc.yaw);
+        const double X = r * ca, Y = r * sa;
+        const double lift = kSysShipLiftRatio * r;  // measured band mean
+        SysShipObj o;
+        o.fleetIndex = int(i);
+        o.owner = sh.owner;
+        o.hullClass = sh.hullClass;
+        o.artRec = sysShipArtRec(sh.hullClass);  // 0x1d6f1 frame byte law
+        o.pos = fieldProject(fc, X, Y, lift);       // the lifted sprite point
+        o.foot = fieldProject(fc, X, Y, 0.0);       // 0x1c7b4 plane foot
+        o.depth = fieldDepth(fc, X, Y, lift);       // item+0x2f analog
+        o.abovePlane = o.foot.y > o.pos.y;          // the [item+0x1f] gate
+        out.push_back(o);
+    }
+    // The vendor sorts the ONE display list DESCENDING by depth (0x1a39c
+    // comparator 0x1a364, tP9SYSDEPTH-1); the painter walks forward =
+    // farthest first. Same stable_sort choice as systemOrbits.
+    std::stable_sort(out.begin(), out.end(),
+                     [](const SysShipObj& a, const SysShipObj& b) {
+                         return a.depth > b.depth;
+                     });
+    return out;
+}
+
 // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md F1..F9). The
 // vendor hit-tests the PAINTED display list BACKWARD (fn 0x1a3b8, 0x1a3da
 // `dec edi; sub esi,4` — last-drawn/topmost wins), RECT arm inclusive

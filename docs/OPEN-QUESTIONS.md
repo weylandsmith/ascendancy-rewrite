@@ -5591,8 +5591,13 @@ pre-repro; PIL cluster scan of screenshot 1: 4 white disc clusters at
 stalked bodies.)
 
 P9-SHIPGONE (ship not drawn in system after leaving orbit; fleet-pane click
-inert) — OPEN (PORT HALF UNIMPLEMENTED), VENDOR LAW CLOSED AT MEASUREMENT
-tP9-SHIPGONE-2 2026-12-22 (docs/re/_wip_tP9SHIPGONE1.md S5f/S5g). THE DRAW
+inert) — CLOSED + PORTED tP9-SHIPGONE-3 2026-12-22 (docs/re/
+_wip_tP9SHIPGONE1.md S5h/S5i/S5j; 6/6 mutation kills, suite 1100/0). RESIDUAL
+(kept honest, S5i): the per-ship 3-D POSITION law is NOT measured (no float
+triple at any ship-record offset 0..0x15a projects to an item foot — the
+position is runtime state GAP-ROW-16 ShipInTransit does not carry); the port
+scatters deterministically inside the MEASURED band (r 4.9..13.4 cells,
+lift/r 1.4). THE DRAW
 LEG IS THE FRAME PAINTER 0x1d85d (eax=win) — the S5d "legs are NOT the paint
 path" claim is RETRACTED: the zero stops were a SILENT-WINDOW ARTIFACT (the
 vendor repaints the field on INPUT and DOSBox only blits VRAM, so a paint-leg
@@ -5617,12 +5622,13 @@ _wip_tMSG45GESTURE) and EBX=EDX=7 = THE ROW INDEX, EAX=ESI=the ship record —
 kind-4 arm 0x51ff6 posts SET-STATE 16 + ds:0x43504 := ship's star, i.e. the
 click NAVIGATES the system view. Instrument law banked: paint/blit-leg
 capture windows MUST pulse input (scripts/tP9SHIPGONE_session.py w3_pulse).
-PORT HALF REMAINS (the defect itself): draw ships as system-field OBJECTS
-(all owners, state-4-only, owner-lib shape slot + hull-class frame, position
-law) in the port's system view, and make the fleet-row click NAVIGATE to the
-clicked ship's system (msg-4 analogue); today systemRowList (sysview.cpp:854)
-is the right-rail LIST only and fleetlist.cpp PopScreen only opens for
-orderTarget>=0. Cross-refs OQ-019 residue (OPEN-QUESTIONS:1006).
+PORT HALF DONE tP9-SHIPGONE-3 (S5j): systemShipObjects/sysShipFieldAdmit/
+sysShipLayout in sysview.h/.cpp + the merged depth-sorted paint pass in
+ui.cpp (dropline pal144/pal114 by the [item+0x1f] gate, smshipLibs[owner]
+frame sysShipArtRec(hullClass), scale floor 16384); row-click navigation was
+already ported by tFLEETROWCLICK and is re-pinned end-to-end in
+tests/test_shipfield_tp9shipgone.cpp. Cross-refs OQ-019 residue
+(OPEN-QUESTIONS:1006).
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — OPEN, CAUSE
 KNOWN: the port faithfully ports the vendor's 0x39117 SKIP of event01 for

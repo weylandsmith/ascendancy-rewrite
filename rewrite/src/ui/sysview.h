@@ -916,6 +916,93 @@ inline constexpr int kBgNebulaHeightMax = 597;
 struct NebulaRingRow { int azDeg; int height; };
 std::array<NebulaRingRow, 9> nebulaRingTable(unsigned seed);
 
+// ---- tP9-SHIPGONE-3 THE SYSTEM-FIELD SHIP OBJECTS (MEASURED law,
+// docs/re/_wip_tP9SHIPGONE1.md S1/S2/S5g/S5h/S5i) --------------------------
+// The vendor's frame painter 0x1d85d draws EVERY state-4 (in-system) ship at
+// the current star as a field OBJECT: the producer 0x1d39c ship loop
+// 0x1d6a9..0x1d712 builds one kind-2 item per ship admitted by the predicate
+// 0x22304 (state-4 ships with [ship+0x59] == the star record; states 1/2/3
+// orbited and 5 lane-transit ships are ABSENT — live-confirmed: 13/13
+// state-4 Atropos ships present, the ONE state-3 orbited ship absent, run
+// tP9SHIPGONE-20261222-145312). NO owner gate (measured owners {0:3,1:3,2:7}
+// in one field). Per item (banked item dump MEM_W3_PAINT#0_ITEMS, 13/13):
+//   SHAPE LIB  = WORD[ds:0x6fd60 + 2*owner] (0x1d6f7) = the owner's
+//                smship{roster[owner]}.shp slot (tSYS2-SHIPART owner-index
+//                law, re-confirmed live owner 0->14, 1->15, 2->16);
+//   FRAME      = byte3 of [ship+0xa7] = the HULL CLASS (0x1d6f1; hull-1 ships
+//                frame 1, the hull-3 'Stainer' frame 3) — the SAME
+//                sysShipArtRec law as the fleet list row;
+//   SCALE      = 16384 (0.25) on all 13 items at the record camera — the
+//                same 0x1c76f scale law as the planets, floor 16384 (S5i-2:
+//                every item whose formula 16384*zoom/czm < 16384 reads
+//                exactly 16384, 18/18 consistent);
+//   DROPLINE   = sprite point (+0x25/+0x27) -> PLANE FOOT (+0x29/+0x2b),
+//                drawn for EVERY item before the sprite gate (0x1a54d), colour
+//                gate 0x1a525 [item+0x1f]: pal144 (211,255,8) above the plane,
+//                pal114 (121,0,0) at plane level — MEASURED 13/13 (the one
+//                plane-level ship carries f1f=0, the 12 lifted carry -1);
+//   DEPTH      = item+0x2f interleaves with the planets and the star
+//                (7817..8324 vs planets 6726..8013, star 7453) — ships join
+//                the ONE depth-sorted display list (tP9SYSDEPTH-1 sort), they
+//                are NOT a separate pass.
+// POSITION (labelled PORT LAYOUT, NOT vendor law — the honest seam): the
+// measured per-ship foot inverts through the t631-SYSZOOM camera to world
+// cells r 4.9..13.4 around the star with height 1.4 x r above the plane
+// (lift/r mean 1.407, band 1.09..1.61 over the 12 lifted ships; S5i), but NO
+// float triple at ANY ship-record offset 0..0x15a projects to an item foot
+// (exhaustive scan of the banked records) — the per-ship 3-D position is
+// runtime state the port's GAP-ROW-16 ShipInTransit does not carry. The port
+// therefore places ships by the SAME labelled golden-angle layout law the
+// planets use (systemOrbits), radius scattered inside the MEASURED band and
+// lift = kSysShipLiftRatio * radius (measured band mean). Azimuth/radius
+// scatter is a port choice; the band, the lift ratio, the dropline and its
+// colour gate are measured.
+struct SysShipObj {
+    int fleetIndex = -1;   // index into Campaign::fleet()
+    int owner = -1;        // ship owner (the shape-lib slot law)
+    int hullClass = 3;     // raw hull class (0x1d6f1 byte3 source)
+    int artRec = 3;        // shape FRAME = sysShipArtRec(hullClass) (0x1d6f7
+                           // WORD table measured owner 0->14,1->15,2->16; the
+                           // frame byte is the hull class — hull-1 ships frame
+                           // 1, the hull-3 'Stainer' frame 3)
+    Pt pos{};              // sprite anchor (the lifted point, screen px)
+    Pt foot{};             // dropline foot on the camera plane (screen px)
+    double depth = 0.0;    // the item+0x2f sort key (fieldDepth at pos)
+    bool abovePlane = true;  // [item+0x1f] colour gate (foot.y > pos.y)
+};
+inline constexpr double kSysShipRadiusMin = 4.9;   // measured band (S5i)
+inline constexpr double kSysShipRadiusMax = 13.4;  // measured band (S5i)
+inline constexpr double kSysShipLiftRatio = 1.4;   // measured mean 1.407
+// The labelled layout law for ship slot i (ordinal among admitted ships):
+// radius inside the measured band, azimuth the golden-angle ladder (the same
+// deterministic spiral the planet dots use; the vendor's azimuth CLUSTER
+// 52..87 deg is one-system-one-camera evidence with an unverified cause —
+// NOT ported, S5i).
+inline void sysShipLayout(int slot, double& radiusCells, double& azimuthRad) {
+    const double g = slot * kGoldenAngle;
+    // Fractional turn [0,1) drives the radius spread across the measured
+    // band; the azimuth is the golden-angle ladder itself (the caller adds
+    // the camera yaw like systemOrbits does).
+    const double turn = g / (2.0 * 3.14159265358979);
+    const double frac = turn - std::floor(turn);
+    radiusCells = kSysShipRadiusMin + (kSysShipRadiusMax - kSysShipRadiusMin) * frac;
+    azimuthRad = g;
+}
+// THE ADMISSION PREDICATE (0x22304 state-4 arm 0x2237a + producer re-check
+// 0x1d6bb, mapped onto the port's record split — fleetlist.h kind table):
+// a fleet_ record IN SYSTEM (orbitStar < 0, no lane order pending) whose
+// CURRENT star (target, the [ship+0x59] analog — fleetRowDatumStar) is the
+// viewed star. Orbiters (kind 3) and lane-transit ships (kind 5) are
+// excluded exactly as the vendor predicate excludes them. NO owner gate.
+inline bool sysShipFieldAdmit(const ascend::game::ShipInTransit& s,
+                              int star) {
+    return s.orbitStar < 0 && s.orderTarget < 0 && s.target == star;
+}
+// The admitted ships as field objects, sorted DESCENDING by the vendor depth
+// key (the tP9SYSDEPTH-1 painter order: farthest first).
+std::vector<SysShipObj> systemShipObjects(const ascend::game::Campaign& camp,
+                                          int star, const SysFieldCam& fc);
+
 // ---- tSYS2-A THE FIELD SELECTION MARKER (D43 item 2; MEASURED law,
 // docs/re/_wip_tSYS2A.md F3/F4b/F6) ----------------------------------------
 // The vendor marks the SELECTED system object with a 1-px PURE-WHITE (255,

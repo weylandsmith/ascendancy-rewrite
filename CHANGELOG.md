@@ -4,6 +4,11 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-22
+- Ships in transit now appear in the system view as sprites above the
+  starfield — every owner's ships, each with the dropline its height needs,
+  drawn in the same depth order as the planets (like the original).
+
 ## 2026-12-21
 - Setting up your own game data is one command now:
   `scripts/setup_data.sh /path/to/ascendancy` asks for the folder holding your
