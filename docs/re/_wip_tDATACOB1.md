@@ -59,21 +59,40 @@ being changed is the PORT's own data-directory acceptance rule.
 4. README §Supply your own data: extracted/ is what the game reads; the
    archives are optional (kept = container cross-check).
 
-## F3 WITNESS (what DONE means here)
-- unit pins (test_launchpaths_tdatacob1.cpp): extracted-only dir IS usable
-  (root form AND game/extracted form); the archives field names the found
-  archive dir or is empty; a dir with an archive but NO extracted/ascend00
-  is still refused (the extracted tree is the hard requirement, the reverse
-  degrade is NOT symmetric); precedence unchanged; `--data` override still
-  beats every candidate and reports its own archive state.
-- loadGameData degrade law is in main.cpp's anonymous namespace, so it is
-  pinned by the REAL BINARY, not a unit test: scripts/tDATACOB1_witness.sh
-  builds a scratch data dir holding ONLY extracted/ascend00+01+02 (no .cob,
-  no game/), launches with ZERO args under Xvfb and requires (a) the D47
-  launch line naming that dir, (b) the `archives: SKIPPED` warning naming all
-  three names, (c) the title screen reached (no "data load FAILED"), and (d)
-  the same dir WITH ascend00.cob present reports `archives: 1` instead —
-  the cross-check leg still runs when the container is there.
-- gate stage 4b-2 (headless, no Xvfb): copied extracted/ascend00-only tree +
-  `--data` -> exit 0, warning present, NO "data load FAILED", and the stub
-  loop's `ok`. Guards the new law against a future re-tightening.
+## F3 WITNESS (what DONE means here — MEASURED PASS 2026-12-21)
+- unit pins test_launchpaths_tdatacob1.cpp x4: extracted-only dir IS usable
+  (and resolves through the normal search with `archives` empty); the
+  container dir is REPORTED (root form, game/ form, and ascend02.cob ALONE
+  counts, since the .bin cross-check lives there) or empty; `--data` override
+  still beats every candidate and carries the archives field; containers with
+  NO extracted/ascend00 are still refused and the refusal reason names
+  extracted/ascend00 ONLY; precedence order and the tLAUNCH-0ARGS saves law
+  unchanged. test_launchpaths_tlaunch0args.cpp is INVERTED at its old pin
+  "extracted/ present but the .cob pair missing is ALSO unusable — loadGameData
+  needs the archives" (that premise is what this task refutes). SUITE 1096/0.
+- MUTATION CHECK: restoring the old conjunctive usability rule -> 10 unit
+  failures; silencing the skip warning (silent `continue` instead of
+  recording the skip) -> the witness fails at leg (b).
+- scripts/tDATACOB1_witness.sh (real binary under Xvfb, scratch dir holding
+  ONLY copied extracted/ascend00+01+02 — no container, no game/): (a) launch
+  line `launch: data /tmp/tdatacob1/launch/data  saves ...  archives none
+  (optional, cross-check skipped)  ui default-on`; (b) `archives: SKIPPED 3 of
+  3 (.cob containers are optional — everything playable reads extracted/)`
+  plus one `skipped ascendNN.cob: not found under ...` line for each of the
+  three, then `archives: 0  (.bin tables parsed: 0)`; (c) the title screen is
+  reached (`ui window 640x480`, `ui title art ok`, `ui title exit: quit`) with
+  ZERO `data load FAILED`. Leg (d): the same dir + ascend02.cob ONLY ->
+  `archives /tmp/.../data`, `archives: SKIPPED 2 of 3`, `archives: 1 89`,
+  `(.bin tables parsed: 7)` — the container cross-check still RUNS when a
+  container is present (the queue row's explicit requirement). Leg (e)
+  control: `--data <dir with ascend00.cob and no extracted/>` exits non-zero
+  with `Expected a directory holding extracted/ascend00 (the .cob archives are
+  OPTIONAL ...)` and no archive blame.
+- gate stage 4b-2 (scripts/gate.sh) keeps the law in BOTH directions: an
+  extracted-only tree (symlinked, no container) must BOOT AND PLAY
+  (`--ui --resume --campaign 3 --autoplay` -> `ui ok: turn 3`) with the skip
+  warning present and no `data load FAILED`, and a container-only dir must
+  still be refused naming extracted/ascend00. Gate 4b's own
+  `(.bin tables parsed: 7)` on the full-data tree is unchanged. Full gate
+  GATE_EXIT=0; LEDGER AUDIT OK + LEDGER INDEX OK.
+
