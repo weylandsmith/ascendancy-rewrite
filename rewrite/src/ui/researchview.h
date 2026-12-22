@@ -114,11 +114,13 @@ std::string researchHeaderText(const std::string& ownerName);
 std::vector<std::string> allowsList(const ascend::game::Campaign& camp,
                                     int row);
 
-// The "(N days)" line for the CURRENT topic only (#124 "(%d day%s)",
-// singular iff N==1 — the t402/t407 plural-pair law). remaining/rate are
-// fed by the caller (Campaign accessors); rate<=0 -> "(0 days)" [port
-// default, labelled in the header block].
-std::string researchDaysLine(double remaining, double rateLastTurn);
+// The days line for the research pane (#124 "(%d day%s)" / #123
+// "(No Progress)"). tP9-RSHOVERETA: the shape is FUN_00047010 VERBATIM
+// (live decode 0x47010..0x47034, docs/re/_wip_tP9RSHOVERETA.md F9): rate<=0
+// -> "(No Progress)" (the 0xffff sentinel), else max(1,(rem-1)/rate+1).
+// remaining = runtimeCost - progress; rate = Campaign::researchRateForDisplay
+// (the 0x46de0 live law, NOT the t408 last-turn bucket).
+std::string researchDaysLine(int remaining, int rate);
 
 // ---- geometry -------------------------------------------------------------
 // The four pan buttons VERBATIM from windows.txt (see header block). Note

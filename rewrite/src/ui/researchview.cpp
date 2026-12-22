@@ -86,15 +86,21 @@ std::vector<std::string> allowsList(const ag::Campaign& camp, int row) {
     return out;
 }
 
-std::string researchDaysLine(double remaining, double rateLastTurn) {
-    // #124 "(%d day%s)"; singular iff N == 1 (the t402/t407 plural-pair
-    // law). PORT DEFAULT ETA: ceil(remaining / last-turn rate); rate<=0 ->
-    // 0 (the vendor rate law is unmeasured — n=2 dossier points, F6).
-    double days = 0.0;
-    if (rateLastTurn > 0.0 && remaining > 0.0)
-        days = std::ceil(remaining / rateLastTurn);
-    const int n = static_cast<int>(days);
-    return "(" + std::to_string(n) + (n == 1 ? " day)" : " days)");
+std::string researchDaysLine(int remaining, int rate) {
+    // tP9-RSHOVERETA: FUN_00047010 VERBATIM (live save 49.sav decode
+    // 0x47010..0x47034, docs/re/_wip_tP9RSHOVERETA.md F9; the SAME function
+    // the planet project box pins at indpopups countdownDays /
+    // planets-ui.md:917): rate <= 0 -> 0xffff = the caller draws static #123
+    // "(No Progress)"; else eax = (rem-1)/rate + 1 (C++ truncation matches the
+    // vendor's sar-sext idiv), clamped >= 1 at 0x47029 — the vendor NEVER
+    // shows "(0 days)". Plural pair: 0x4895f cmp eax,1 -> static #28 "" else
+    // #29 "s" (static.txt ids verified by "// N" marker). The old port shape
+    // ("(0 days)" for rate<=0 and for remaining<=0) was a t408 port default
+    // with no vendor counterpart.
+    if (rate <= 0) return "(No Progress)";  // 0xffff -> static #123
+    int d = (remaining - 1) / rate + 1;
+    if (d < 1) d = 1;                       // 0x47029 clamp
+    return "(" + std::to_string(d) + (d == 1 ? " day)" : " days)");
 }
 
 // ---- tRS-V1c: THE VENDOR TREE GEOMETRY (supersedes the t408 derived grid

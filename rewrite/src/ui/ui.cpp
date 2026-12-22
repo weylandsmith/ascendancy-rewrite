@@ -6345,12 +6345,24 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         }
                         centred(142, a, grn);
                         if (!b.empty()) centred(155, b, grn);
-                        if (paneRow == queued) {
-                            const double remain =
+                        // tP9-RSHOVERETA: the vendor draws the days line for
+                        // EVERY UNOWNED pane row, not only the studied one —
+                        // the gate at 0x488ec is the row's OWNED bit (dword
+                        // [row*75+0x2b678b]>>24 bit (1<<race), the same test
+                        // the study-commit arm 0x47dd3 uses), NOT a
+                        // pane==studied compare (that gate 0x486ab skips only
+                        // the 'Current Project:' header). Hover a queued-or-
+                        // not unowned circle -> its ETA shows. Rate = the
+                        // 0x46de0 live law (researchRateForDisplay), NOT the
+                        // t408 last-turn bucket; sentinel -> "(No Progress)".
+                        if (!paneOwned) {
+                            const int remain =
                                 tree->all()[paneRow].runtimeCost() -
-                                camp.techProgressFor(ag::kPlayer);
+                                int(camp.techProgressFor(ag::kPlayer));
                             centred(168, researchDaysLine(
-                                remain, camp.techRateFor(ag::kPlayer)), grn);
+                                remain,
+                                camp.researchRateForDisplay(ag::kPlayer)),
+                                grn);
                         }
                         // ALLOWS ENTRIES (0x489bc planitems THEN 0x48b59
                         // gizmos — vendor code order; the ui-runtime 6d

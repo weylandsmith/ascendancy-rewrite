@@ -67,6 +67,19 @@ int researchProgressAdd(double resBucket) {
     return static_cast<int>(std::floor(std::pow(resBucket + 1.0, 0.85)));
 }
 
+// tP9-RSHOVERETA DISPLAY-RATE LAW (FUN_00046de0 0x46de0..0x46e83, live save
+// 49.sav decode; docs/re/_wip_tP9RSHOVERETA.md F7). After summing the owner's
+// planet RES words: 0x46e4c sum==0 -> return 0 (je 0x46e79 with eax preset 0);
+// else 0x46e50 lea eax,[ebx+1]; pushes 0x3feb3333:0x33333333 (double 0.85,
+// struct-verified); fild; call 0x78a90 -> 0x78954 (Borland x87 pow, the SAME
+// helper the apply law 0x46bdb calls); 0x76e08 sets FPU RC=toward-zero +
+// fistp -> TRUNC((sum+1)^0.85). The 0.85 + trunc shape is identical to
+// researchProgressAdd above — the DISPLAY rate IS the per-turn add.
+int researchRateFromResSum(int resSum) {
+    if (resSum <= 0) return 0;  // 0x46e4c test ebx,ebx / je 0x46e79
+    return static_cast<int>(std::pow(static_cast<double>(resSum) + 1.0, 0.85));
+}
+
 // tRS-V2w FRELOADER TERM (cited 0x46b5b..0x46b77): per planet NOT owned by
 // the current-turn player, +1 into that owner's RES bucket iff the
 // government byte == 2 AND the planet's stored RES word < 15 (gate reads

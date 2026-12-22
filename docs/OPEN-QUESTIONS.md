@@ -5712,10 +5712,37 @@ the port keeps its centred placement (labelled choice).
 OQ-SHIPLISTALIGN itself stays open unchanged (user witnesses the misalignment
 persists; tSHIPLIST-CAP3 remains its closing capture).
 
-P9-RSHOVERETA (research hover shows no time-to-research) — OPEN. Port HAS
-researchDaysLine (researchview.cpp:89, drawn ui.cpp:6276) — needs a port-run
-repro to tell regression vs different hover target (tree circles vs the row
-list t631-RSHOVER closed). Repro first, then assign.
+P9-RSHOVERETA (research hover shows no time-to-research) — CLOSED AT
+MEASUREMENT + PORTED tP9-RSHOVERETA 2026-12-21 (docs/re/_wip_tP9RSHOVERETA.md
+F1-F12). THE DEFECT WAS TWO PARTS, both port inventions, both replaced by live
+save-byte decodes (save 49.sav, scripts/tP9RSHOVERETA_decode.py):
+(1) THE GATE — the vendor draws the days line for EVERY UNOWNED pane row
+(paint gate 0x488ec = the row's owned-bit dword[row*75+0x2b678b]>>24 &
+(1<<race), the same test the study-commit arm 0x47dd3 uses), NOT only the
+studied row (the paneRow==studied gate 0x486ab skips ONLY the 'Current
+Project:' header); the port gated the line on paneRow==queued so hovering an
+unqueued circle showed no time at all (port-run repro witness: pre-fix hover
+pane has no line, post-fix shows it — /tmp/rshovereta3 hit_1_row6_at_400_240
+.png).
+(2) THE RATE + SENTINEL — days = FUN_00047010 verbatim (rate<=0 -> 0xffff ->
+static #123 "(No Progress)"; else max(1,(rem-1)/rate+1), 0x47029 clamp;
+plural pair static #28 ""/#29 "s" at 0x4895f) and rate = FUN_00046de0
+(TRUNC((RESsum+1)^0.85) over the owner's planet RES words word[rec+0x46],
+sum 0 -> 0 -> the No-Progress arm; the fn ARG eax is IGNORED, 0x46de8). The
+port's old shape ("(0 days)" for rate<=0, rate = last-turn bucket techRate_
+pre-^0.85) never matches the vendor: the vendor NEVER renders "(0 days)".
+LIVE-RAM CROSS-CHECK (one ring turn sampled 20x, honest scope): race 0,
+RESsum 520 -> rate 203, row 59 cost 11760 prog 4279 -> 37 days.
+PORT: researchview.cpp researchDaysLine (0x47010 verbatim, int,int) +
+campaign.{h,cpp} researchRateFromResSum/researchRateForDisplay (0x46de0) +
+ui.cpp pane gate !paneOwned + indpopups.cpp PlRes rate operand switched off
+techRate_. Pins researchview_days_line_t408 (rewritten) +
+researchview_rate_law_tP9rshovereta, suite 1092/0, MUTATION-CAUGHT (clamp
+removal 2 fails after the pin was strengthened — the first pin set SURVIVED
+clamp removal, honest negative banked F12; exponent->raw-bucket 5 fails).
+RESIDUAL (row stays informative, not open): the rate>0 "(N days)" branch has
+unit + live-RAM witnesses but no port-SCREEN witness (fresh-game rate=0 shows
+the No-Progress arm; a mid-game screen witness rides the next rig run).
 
 P9-SHIPBUILD (shipbuilder: B1 defaults Enormous pre-research; B2 selected
 device not shown in middle-top box; B3 black backgrounds + missing race art

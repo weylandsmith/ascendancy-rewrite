@@ -126,15 +126,18 @@ std::vector<PopupLine> popupLinesFor(const ascend::game::Campaign& camp,
                     c.subject = tech.name.c_str();
                     c.verb = "be discovered";
                     c.noProgress = "No progress is being made on %s.";
-                    // 0x47010(eax=WORD[tech+0x3c] cost, edx=acc, ebx=bank).
-                    // Port analogs: cost = runtimeCost() (the OQ-013
-                    // runtime-cost law), acc = techProgressFor, rate =
-                    // techRateFor (the t408 read pair).
+                    // 0x47010(eax=WORD[tech+0x3c] cost, edx=acc, ebx=rate).
+                    // tP9-RSHOVERETA: the rate operand is the 0x46de0 LIVE
+                    // rate law (sum of the owner's planet RES words ->
+                    // TRUNC((sum+1)^0.85), _wip_tP9RSHOVERETA F7 — the same
+                    // fn the research pane calls at 0x488f6), NOT the t408
+                    // last-turn bucket. countdownDays == 0x47010 verbatim
+                    // (rate<=0 -> -1 = the 0xffff "(No Progress)" arm).
                     c.days = countdownDays(tech.runtimeCost(),
                                            int(camp.techProgressFor(
                                                ascend::game::kPlayer)),
-                                           int(camp.techRateFor(
-                                               ascend::game::kPlayer)));
+                                           camp.researchRateForDisplay(
+                                               ascend::game::kPlayer));
                 }
             }
             // No topic: +0x6e stays 0 (L-E never renders); L-D only.

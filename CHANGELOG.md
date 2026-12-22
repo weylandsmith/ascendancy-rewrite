@@ -5,6 +5,15 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-21
+- The research screen now shows a tech's time-to-research whenever you hover
+  its circle, not just for the project you queued, and a stalled project
+  reads "(No Progress)" instead of "(0 days)". The original draws the days
+  line on any un-researched row (its own gate is the row's owned bit), counts
+  days as ceil((cost - progress) / rate) clamped to at least 1, and derives
+  the rate live from your empire's research output — trunc((sum of your
+  planets' research output + 1) ^ 0.85) — so the number appears the moment
+  you hover, before the first turn ticks. The same rate law now feeds the
+  planet indicator's research popup.
 - The in-game music now changes tunes, like the original: each song plays
   once to its end and the next one is picked from the five campaign themes
   (the original picks by (game clock + mouse X) mod 5 and never repeats the

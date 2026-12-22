@@ -170,13 +170,48 @@ TEST(researchview_static_templates_t408) {
     CHECK(au::researchHeaderText("Chamachies") == "Chamachies Knowledge");
 }
 
-// ---- 2. days line: #124 shape + the singular-pair law ---------------------
+// ---- 2. days line: FUN_00047010 verbatim (tP9-RSHOVERETA F9) --------------
+// Live decode 0x47010..0x47034 (save 49.sav, docs/re/_wip_tP9RSHOVERETA.md):
+// rate<=0 -> 0xffff -> the caller draws static #123 "(No Progress)"; else
+// (rem-1)/rate + 1 with C++ truncation (the vendor's sar-sext idiv), clamped
+// >= 1 at 0x47029 — the vendor NEVER renders "(0 days)". Plural pair static
+// #28 ""/#29 "s" at 0x4895f. (The pre-tP9RSHOVERETA expectations "(0 days)"
+// were the t408 labelled port default, superseded at measurement.)
 TEST(researchview_days_line_t408) {
-    CHECK(au::researchDaysLine(100.0, 10.0) == "(10 days)");
-    CHECK(au::researchDaysLine(95.0, 10.0) == "(10 days)");   // ceil 9.5
-    CHECK(au::researchDaysLine(10.0, 10.0) == "(1 day)");     // singular iff 1
-    CHECK(au::researchDaysLine(0.0, 10.0) == "(0 days)");     // done/none
-    CHECK(au::researchDaysLine(50.0, 0.0) == "(0 days)");     // rate<=0 default
+    CHECK(au::researchDaysLine(100, 10) == "(10 days)");
+    CHECK(au::researchDaysLine(95, 10) == "(10 days)");    // (94)/10+1 = 10
+    CHECK(au::researchDaysLine(10, 10) == "(1 day)");      // singular iff 1
+    CHECK(au::researchDaysLine(0, 10) == "(1 day)");       // (-1)/10+1 = 1
+    CHECK(au::researchDaysLine(-5, 10) == "(1 day)");      // (-6)/10+1 = 1
+    // The clamp arm 0x47029 is ONLY observable once (rem-1)/rate+1 < 1, i.e.
+    // rem <= -rate: rem=-15 rate=10 -> (-16)/10 = -1 (C++ truncates toward
+    // zero; the vendor's idiv+sar sext does the same for inexact negatives)
+    // -> +1 = 0 -> clamp 1. Without the clamp the pane would render
+    // "(0 days)", the exact string the vendor never shows.
+    CHECK(au::researchDaysLine(-15, 10) == "(1 day)");     // clamp arm
+    CHECK(au::researchDaysLine(-10, 10) == "(1 day)");     // (-11)/10+1 = 0 -> clamp
+    CHECK(au::researchDaysLine(50, 0) == "(No Progress)"); // 0xffff sentinel
+    CHECK(au::researchDaysLine(50, -3) == "(No Progress)");
+    CHECK(au::researchDaysLine(1, 7) == "(1 day)");        // (0)/7+1
+}
+
+// ---- 2b. display RATE law: FUN_00046de0 (tP9-RSHOVERETA F7) ---------------
+// sum of the owner's planet RES words -> TRUNC((sum+1)^0.85), 0 when sum<=0
+// (0x46e4c je / 0x46e50 lea+1 / pow 0.85 / fistp RC=toward-zero via 0x76e08).
+// Same shape as researchProgressAdd (tRS-V2w): the rate shown IS the per-turn
+// add. Values recomputed from the law, not asserted from a run.
+TEST(researchview_rate_law_tP9rshovereta) {
+    CHECK(ag::researchRateFromResSum(0) == 0);    // 0x46e4c: sum 0 -> 0
+    CHECK(ag::researchRateFromResSum(-1) == 0);   // defensive, same arm
+    CHECK(ag::researchRateFromResSum(1) == 1);    // trunc(2^0.85)=1
+    CHECK(ag::researchRateFromResSum(3) == 3);    // trunc(4^0.85)=3
+    CHECK(ag::researchRateFromResSum(9) == 7);    // trunc(10^0.85)=7
+    CHECK(ag::researchRateFromResSum(10) == 7);   // trunc(11^0.85)=7
+    CHECK(ag::researchRateFromResSum(30) == 18);  // trunc(31^0.85)=18
+    // rate 0 feeds researchDaysLine's 0xffff arm: stalled empire shows
+    // "(No Progress)", never "(0 days)".
+    CHECK(au::researchDaysLine(100, ag::researchRateFromResSum(0)) ==
+          "(No Progress)");
 }
 
 // ---- 3. membership + partition over the REAL tree ------------------------

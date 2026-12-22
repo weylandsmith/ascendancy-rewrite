@@ -440,6 +440,15 @@ double colonyChannel(int acc, bool firstDoubleActive, bool compress);
 // and the gov-gated freeloader +1. Exposed for pins.
 int researchProgressAdd(double resBucket);
 int resFreeloaderAdd(int storedResWord, int govByte);
+// tP9-RSHOVERETA DISPLAY-RATE LAW (FUN_00046de0 0x46de0..0x46e83, live save
+// 49.sav decode, docs/re/_wip_tP9RSHOVERETA.md F7): the vendor's research
+// RATE shown in the research pane (call site 0x488f6) and the planet-indicator
+// popup (_wip_tPLB2.md:83) is TRUNC((RESsum+1)^0.85), 0 when the sum is 0 —
+// RESsum = sum of word[planet+0x46] (storedResFor) over planets owned by the
+// race (byte[rec+0x57] match 0x46e2f). The eax arg is IGNORED (0x46de8
+// overwrites it). Same shape as researchProgressAdd: the rate shown IS the
+// per-turn add. Exposed for pins.
+int researchRateFromResSum(int resSum);
 // tSYSSCR-14 AUTOMATION x3 COST LAW (FUN_000394d8 0x39545..0x39550, cited
 // docs/re/_wip_tSYSSCR14.md F0-F5): the build-cost resolver returns the
 // item-table COST word, TRIPLED iff the priced item is 35 Automation
@@ -1565,6 +1574,27 @@ public:
     // (seed regression must not move).
     double techProgressFor(int owner) const { return techProgress[owner]; }
     double techRateFor(int owner) const { return techRate_[owner]; }
+    // tP9-RSHOVERETA DISPLAY-RATE LAW (FUN_00046de0 0x46de0..0x46e83, live
+    // save 49.sav decode, docs/re/_wip_tP9RSHOVERETA.md F7): the vendor
+    // computes the research ETA denominator LIVE AT PAINT TIME from the planet
+    // table — sum word[planet+0x46] (the stored RES channel) over every planet
+    // whose owner byte (+0x57) matches the race, then
+    // TRUNC((sum + 1) ^ 0.85), 0 when the sum is 0. It is NOT the last turn's
+    // bucket (the t408 techRate_ reading divides by the pre-^0.85 stockpile and
+    // is 0 before the first researchPhase, which is what made the pane print
+    // "(0 days)"). Same shape as researchProgressAdd: the rate shown IS the
+    // per-turn add (0x46de0 has NO freeloader leg; the gov==2 +1 lives only in
+    // the bucket builder 0x46aec 0x46b5b..0x46b77, dead in the shipped
+    // scenario). Zero rng consumption (seed regression must not move).
+    int researchRateForDisplay(int owner) const {
+        int sum = 0;
+        const int n = static_cast<int>(galaxy_.stars.size());
+        for (int s = 0; s < n; ++s) {
+            if (owner_[s] != owner) continue;  // 0x46e2f byte[rec+0x57] match
+            sum += storedResFor(s);            // word[rec+0x46] analog
+        }
+        return researchRateFromResSum(sum);
+    }
     // TWO-LAYER CLAMPED ABSORB SPLIT [verified 0x4b7c4..0x4b7d1 + apply
     // 0x4b87a..0x4b890, S2h-audited]: the shield layer absorbs
     // min(volley, charges) and ONLY the remainder spills to the hull layer.

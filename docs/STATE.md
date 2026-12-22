@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-21T20:20
+updated: 2026-12-21T23:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,24 +236,37 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-RSHOVERETA (CODE+REPRO task, no capture needed — Q9 of the
-Playtest-9 ruling queue): the player report "no research time on hover" in the
-port. The port HAS researchDaysLine (rewrite/src/ui/ui.cpp:6276 area) — first
-step is a PORT-RUN REPRO (run the built binary, hover a research-tree row,
-capture what the hover pane draws; scripts/ has xvfb+inject precedents, e.g.
-gate 4c's xvfb runs) BEFORE assigning a fix. Then compare against the vendor's
-research-hover law (docs/re/_wip_tSYS2LANES* + the resHoverWord site the ui
-already cites at the pump hover block ui.cpp ~8197). If the repro shows the
-line drawing but empty/wrong, the fix is a data/format bug; if it never draws,
-trace the hover predicate chain in ui.cpp first. ORDER RATIONALE: the music
-port (previous NEXT) CLOSED today; the capture-dependent rows Q10/Q12 need a
-live rig and the Dec-19 rig's time-limit DIED ~19:06 EST 2026-12-21 (dfsg
-binary, debugger attach impossible; ring snapshotted to
-work/r1/playcap/save-bank-20261221) — a new rig is only the scratch
-dosbox-x-dbg pattern (scripts/tP9M3_music_session.py is the reference
-instrument: MCP out-dial, cold-leg register reads at BP fires), and standing
-up a rig is not a one-iteration task; Q11 is LOW. So the only actionable row
-is Q9.
+NEXT tDATA-COB-OPTIONAL (Q11 — CODE task, no capture needed; the LAST
+capture-free row in the queue after tP9-RSHOVERETA closed 2026-12-21). Make
+the .cob archives OPTIONAL at launch. Today launchpaths.cpp usable() requires
+extracted/ascend00 AND ascend00.cob at the data root (or under game/), but
+main.cpp loadGameData only parses the archives' .bin tables at boot and NO
+gameplay code reads them afterwards — everything playable reads extracted/.
+CHANGE: extracted/ascend00 alone makes a data dir usable; a missing .cob
+degrades to a printed warning naming what was skipped, not exit 1; keep the
+archive .bin parse when the archives ARE present (it is the container
+cross-check). Update the searched-path error text and README §Supply your own
+data; pin the degraded path with a test (extracted-only dir boots to title;
+.cob-missing warning printed; --data override unaffected). QUEUE TEXT VERBATIM
+from commit b65b6955 (git show b65b6955:docs/STATE.md, "tDATA-COB-OPTIONAL") —
+read it before starting; the user's 2026-12-19 ruling ranks it LOW but it is
+the only row that needs no rig. THEN tSETUP-SCRIPT (same queue entry, its own
+iteration): one scripts/setup_data.sh that asks for the folder holding the
+original files, locates ascend00/01/02.cob (also under game/), runs the
+existing scripts/cob.py extract per archive into <launch dir>/data/extracted/
+ascend00/, verifies the 54/328/89 counts, prints the bare-launch command,
+idempotent, never writes into the source folder (gate.sh --portable already
+scripts the same extraction from $ASCENDANCY_DATA — reuse scripts/cob.py).
+ORDER RATIONALE: Q10 and Q12 are CAPTURE-BLOCKED (the Dec-19 rig's time-limit
+died ~19:06 EST 2026-12-21, dfsg binary, debugger attach impossible; ring
+snapshotted to work/r1/playcap/save-bank-20261221) and standing up a new
+dosbox-x-dbg rig is a multi-iteration task (reference instrument
+scripts/tP9M3_music_session.py: MCP out-dial, cold-leg register reads at BP
+fires) — if a future iteration is deliberately sized for rig standup, do that
+INSTEAD of Q11 only when a capture-blocked row is the priority; otherwise
+Q11/Q12's blocker stands and Q11 is the actionable row. OQ-016's residue list
+is EXHAUSTED (ledger line 269) and OQ-019 (per-ship design model) is a
+multi-iteration RE row, not a one-iteration task.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -264,13 +277,16 @@ Q10 (CAPTURE-BLOCKED until a new rig exists) FLEET-LIST capture wish:
    dead code, flowmap-fleetlist F5; tNOTATION-1-AUDIT discharged the notation
    caution 2026-12-21: single absolute site, a READ, value 0x0 in 20/20
    saves) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
-Q11 (LOW, user 2026-12-19) tDATA-COB-OPTIONAL then tSETUP-SCRIPT (queue text
-   unchanged from git history of this block).
 Q12 (CAPTURE-BLOCKED until a new rig exists; save-scan route closed for good
    by tSYSVIEWBANK-1, 786/786 saves gate==0xffffffff) BG2-B/C nebula-ring
    residues: the per-capture camera yaw is in no save (BG2-B) and the kind-4
    draw gate OFF state has never been witnessed (BG2-C). PER-PLANET
    FIELD-POSITION LAW (D44 named seam) rides the same live-capture blocker.
+Q13 (rides Q10/Q12's blocker, cheap when a rig exists) the tP9-RSHOVERETA
+   residual: a MID-GAME port screen witness of the "(N days)" branch (rate >
+   0) — the fresh-game state the port repro reaches has RESsum 0 so it can
+   only ever show "(No Progress)"; the law itself is pinned + live-RAM
+   cross-checked (docs/re/_wip_tP9RSHOVERETA.md F10/F11).
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -287,7 +303,18 @@ READ REGISTERS WHILE STOPPED (cold-leg protocol); the r299 hot-leg
 resume_and_rearm chain races the CPU and banks live-EIP garbage.
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
-and the ledger row, git history holds the old prose): tP9-MUSICCYCLE-PORT
+and the ledger row, git history holds the old prose): tP9-RSHOVERETA
+(port SHIPPED 2026-12-21, OQ-P9RSHOVERETA CLOSED: hovering any UNOWNED
+research circle draws its time-to-research (vendor gate 0x488ec = the row's
+OWNED bit, NOT pane==studied — 0x486ab gates only the 'Current Project:'
+header), days = FUN_00047010 verbatim (rate<=0 -> static #123 "(No Progress)";
+else max(1,(rem-1)/rate+1) — the vendor NEVER renders "(0 days)"), rate =
+FUN_00046de0 TRUNC((RESsum+1)^0.85) over the owner's planet RES words (the
+fn's eax arg is ignored; the same shape as the tRS-V2w apply law, so the rate
+shown IS the per-turn add); law doc docs/re/_wip_tP9RSHOVERETA.md F1-F12,
+instrument scripts/tP9RSHOVERETA_decode.py + tP9RSHOVERETA_shot.sh (the
+hover-true input is xsend `warp`, NOT the legacy click form); do NOT
+re-derive); tP9-MUSICCYCLE-PORT
 (port SHIPPED 2026-12-21, OQ-P9MUSICCYCLE CLOSED: the cycle law is
 (tick+mouseX) MOD 5 — the "/5 mod 5" phrasing in older prose is a
 mis-transcription of div-ecx remainder edx (audio.md S10, _wip_tP9MUSICPORT.md,
@@ -432,6 +459,97 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-RSHOVERETA 2026-12-21 (HOVERING A RESEARCH CIRCLE NOW SHOWS THAT
+TECH'S TIME-TO-RESEARCH, AND A STALLED PROJECT READS "(No Progress)" INSTEAD
+OF "(0 days)" — OQ-P9RSHOVERETA CLOSED AT MEASUREMENT, THE PORT SHIPPED, AND
+THE RATE LAW'S FORM CORRECTED FROM THE INSTRUCTION STREAM: THE DISPLAY RATE IS
+TRUNC((RESsum+1)^0.85) COMPUTED LIVE FROM THE PLANET TABLE, NOT THE LAST
+TURN'S BUCKET). Code: rewrite/src/ui/researchview.{h,cpp} researchDaysLine ->
+FUN_00047010 verbatim (int,int; rate<=0 -> "(No Progress)" = the 0xffff arm;
+else max(1,(rem-1)/rate+1); the "(0 days)" port default is GONE — the vendor
+never renders it); rewrite/src/game/campaign.{h,cpp} researchRateFromResSum +
+Campaign::researchRateForDisplay (FUN_00046de0); rewrite/src/ui/ui.cpp pane
+gate paneRow==queued -> !paneOwned; rewrite/src/ui/indpopups.cpp PlRes rate
+operand switched off techRate_. CHANGELOG line added (player terms).
+- PORT-RUN REPRO FIRST (the assignment's own order): scripts/
+  tP9RSHOVERETA_shot.sh boots the built binary under Xvfb (FRESHGAME 318,295
+  -> BEGIN 566,422 -> dismiss 320,450 -> rail RESEARCH 553,223) and hovers
+  with tools/xsend's `warp` mode — POINTER-ONLY, the only hover-true input
+  here, since SDL rejects synthetic MotionNotify and re-reads the pointer
+  after XWarpPointer (xsend.c D13). HARNESS TRAP BANKED: the LEGACY
+  positional form `xsend title x y` is a CLICK, and the bottom-left corner
+  40,460 is the t419 "Exit <ESC>" popup — repro attempt 1 quit the app at its
+  first park (ui quit cause=sdl-window-close) before ever reaching research.
+  Repro 2 result: the hover WORD works (ui research hover 6/-1/2 log lines),
+  so the "trace the hover predicate" branch was REFUTED before any code was
+  touched; the defect was the days-line GATE and the rate READING.
+- THE GATE (live save 49.sav, scripts/tP9RSHOVERETA_decode.py): the pane's
+  days line is gated at 0x488ec on the row's OWNED BIT
+  (dword[row*75+0x2b678b]>>24 & (1<<race) — the same dword/bit the study-commit
+  arm 0x47dd3..0x47de5 uses to refuse studying an owned row), NOT on
+  pane==studied. The pane==studied compare at 0x486ab skips ONLY the 'Current
+  Project:' header (+its y ramp 0x486c0..0x486e6). Pane row = hover ?? studied
+  confirmed at 0x4862b..0x4866e (word[esp+0x134] studied, overridden by
+  word[ebp+0x9db] hover). D46 roles: TRIGGER = the msg 7/8 hover word
+  (_wip_t631RSHOVER F1/F1b, already ported); PREDICATE = 0x488ec; effect =
+  PRESENTATION only, no state mutation on this path.
+- THE RATE + SENTINEL (0x488f4..0x489b5 call setup, 0x47010 body, 0x46de0
+  body): cost = word[row*75+0x2b6782] (the OQ-013 runtime cost), progress =
+  word[0x2b84a0+race*2], rate = 0x46de0(race) — the fn's eax arg is IGNORED
+  (0x46de8 overwrites it). 0x46de0 sums word[rec+0x46] over planets whose
+  owner byte rec+0x57 matches (stride 0x7b, base 0x26d057, count
+  dword[0x27c091]>>16), returns 0 when the sum is 0 (0x46e4c je), else
+  TRUNC((sum+1)^0.85) (lea+1, push 0x3feb3333:0x33333333 = double 0.85
+  struct-verified, fild, 0x78a90 -> 0x78954 Borland pow, 0x76e08 FPU RC =
+  toward-zero, fistp) — the SAME shape as the tRS-V2w apply law
+  researchProgressAdd, i.e. the rate SHOWN is the per-turn ADD. 0x46de0 has NO
+  freeloader leg (the gov==2 +1 lives only in the bucket builder 0x46aec
+  0x46b5b..0x46b77, dead in the shipped scenario). 0x47010: rate<=0 -> eax
+  0xffff -> caller prints static #123 "(No Progress)"; else (rem-1) idiv rate
+  (sar-sext == C++ truncation) +1, clamped >=1 at 0x47029; plural pair static
+  #28 ""/#29 "s" chosen at 0x4895f. static.txt ids verified by "// N" marker
+  index (28/29/122/123/124/125). The same 0x47010 is already pinned for the
+  planet project box (planets-ui.md:917-924) — cross-confirmed, and the same
+  0x46de0 feeds the PlRes indicator popup (_wip_tPLB2.md:83), so indpopups.cpp
+  got the same rate fix.
+- LIVE-RAM CROSS-CHECK (honest scope stated): applying the chain to the ring
+  saves (data-index law guest-linear A -> mem[A+H], verified by the race name
+  "Minion" at 0x2b6590+H and nplanets=145) gives race 0, 80 of 145 planets,
+  RESsum 520 -> rate TRUNC(521^0.85)=203, studied row 59, cost 11760, progress
+  4279 -> 37 days. The 20 ring files are distinct (distinct DS md5) but ONE
+  game turn (identical studied/progress words) — one state sampled 20x, not 20
+  witnesses, and no vendor SCREEN witness of "37" exists (the Dec-19 rig is
+  dead). Screen witnesses exist for the OTHER arm: /tmp/rshovereta3
+  hit_1_row6_at_400_240.png (hover an unqueued row -> "(No Progress)" where
+  the pre-fix pane showed NO line) and 02_queued.png (queued row 2 ->
+  "(No Progress)", pre-fix "(0 days)").
+- MUTATION TESTS: the FIRST pin set SURVIVED removing the 0x47029 clamp
+  (honest negative — with rem >= -rate the expression never goes below 1, so
+  the clamp arm was unpinned); the pin was strengthened with rem=-15/-10 at
+  rate=10 (C++ truncation gives 0 pre-clamp) and the re-mutation then FAILS 2
+  checks. The rate-law mutation (researchRateFromResSum -> resSum+1, i.e. the
+  old raw-bucket reading) FAILS 5 checks. Restored: suite 1092 tests, 0
+  failed; gate ALL CHECKS PASS (milestone 6); ledger_audit + ledger_index_check
+  OK (open stays OQ-016/OQ-019 — P9-RSHOVERETA is a Playtest-9 ruling row, not
+  an OQ-0xx row).
+- QUEUE: Q11 (tDATA-COB-OPTIONAL + tSETUP-SCRIPT) is now the NEXT ACTION and
+  was VERIFIED still accurate against the code before being handed on
+  (rewrite/src/game/launchpaths.cpp:21-22 usable() requires ascend00.cob at
+  the data root or under game/, and the searched-path error text names it at
+  :60). Q10/Q12 stay CAPTURE-BLOCKED (Dec-19 rig dead). NEW Q13 queued: a
+  mid-game PORT screen witness of the "(N days)" branch — a fresh campaign's
+  RESsum is 0 so the repro can only ever exercise the "(No Progress)" arm; the
+  rate>0 arm has unit pins + the live-RAM cross-check but no screen witness.
+- LAW DOC: docs/re/_wip_tP9RSHOVERETA.md F1-F12 (F1 harness facts, F2 the
+  hover word works, F3 the defect, F4 the gate, F5 the days leg, F6 0x47010,
+  F7 0x46de0, F8 pre-fix witness, F9 integer shape, F10 live-RAM cross-check,
+  F11 the shipped fix + witnesses, F12 mutation tests).
 
 LANDED tP9-MUSICCYCLE-PORT 2026-12-21 (THE IN-GAME MUSIC NOW CYCLES TUNES LIKE
 THE ORIGINAL — OQ-P9MUSICCYCLE CLOSED AT MEASUREMENT, THE PORT SHIPPED, AND
@@ -949,46 +1067,3 @@ DEFAULT 3 WAS AN OUTCOME MODE MISTAKEN FOR A SEED.)
   class-1 human kind-1 records are HULL-cycled, not seeded; B1-R2
   [planet+0x1ae]>>24 patience field vs tADJAI's SHIP_PATIENCE +0x1b0
   adjacency unresolved (AI-side only).
-LANDED tP9-POPUPCHROME 2026-12-20 (THE NOTICE POPUP'S BUTTON WELLS WERE
-INVENTED CHROME: THE VENDOR DRAWS NO WELL OUTLINE AT ALL — THE BUTTON FACE IS
-THE DIALOG FACE COLOUR AND THE BEVEL LINES ARE GATED OFF FOR windows.txt
-BUTTONS; THE LABEL IS PURE WHITE AT BAND-TOP+8; PORTED + PINNED + MUTATED
-3/3; LEDGER P9-POPUPCHROME CLOSED.)
-- WHAT RAN: static RE of the EVENTWIN button paint path + the banked
-  scale-1.0 witness pixel census + port + pins. Findings
-  docs/re/_wip_tP9POPUPCHROME.md W1..W5.
-- THE VENDOR FACT (W1/W2): after the band pass, paint pass 0x34a04 calls the
-  CHILD PAINTER 0x314a8 (0x34d08; paints children with [child+0x39]==-1 via
-  their class paint slot), so EVENTBUTTON0/1 (TYPE 0 -> table 0x5cb8 slot
-  0x30fb4) paint THEMSELVES. 0x30fb4: SHAPEFRAME arm skipped (-1 in
-  windows.txt ln 2204/2221); WELL FACE = fill 0xf2 (0x31053 call 0x5e940) =
-  the SAME palette entry as the dialog face (0x34a13) -> the well is
-  INVISIBLE; the four 0xf3 bevel lines (0x310d0/0x31112/0x3113d/0x31170) are
-  gated on dword[win+0x5f]==-1 (0x310c6) — field-init 0x30bc0 writes 0 and
-  the resyncing census finds the SOLE -1 writer at 0x558c3 (the dynamic
-  0x557xx bottom-right button family, NOT EVENTBUTTON0/1). LABEL (0x31096):
-  0x2fb38, button's own rect (copy at 0x7d3a2), default pen 0xf3 (0x2fb8f),
-  flags bit0|bit1 from field-init -1/-1 (0x30bae/0x30bb4); bit0 centre-X
-  (0x2fc71). WITNESS (_raw_11_popup.png, game.pal x4): band y337..367
-  x88..406 uniformly 0xf2 (rows 319/319, edge columns 31/31 pure) — ZERO
-  outline px; label ink (255,255,255) rows 345..354 -> INK TOP = band y0+8
-  (the 0x2fb38 vertical-leg choice for flags=3 is NAMED RESIDUE W5a; the
-  witness arbitrates). 0xf3 = game.pal (63,63,63)x4 = pure white EXACT.
-- PORT: ui.cpp notice painter — invented well fill (8,32,49) + outline
-  (150,130,110) DELETED (well draws nothing; the face fill covers it), label
-  pen kText(235) -> white, y br.y0+6 -> br.y0+8; x-centring unchanged
-  (tEVENTBTN W7 law). EVIDENCE-ROLE: PRESENTATION only, no state mutation.
-- PINS: test_noticechrome_tp9popupchrome.cpp x3 (no-well-chrome source scan,
-  white-at-y0+8 + kText-absent source scan, band geometry 88/337/247/407/367
-  unchanged). MUTATION-CAUGHT 3/3 (y0+8->y0+6 kills 1; white->235 kills 1;
-  re-adding RenderDrawRect kills 1). Suite 1080 tests 0 failed. CHANGELOG
-  line added (player terms).
-- DO NOT RE-DERIVE: the 0x30fb4 well law, the 0x5f bevel gate + its sole -1
-  writer census, the label pen/ink-top witness, and the palette x4
-  conversion (game.pal raw 6-bit -> RGB888 x4; 0xf2=(12,32,48),
-  0xf3=(255,255,255)) — all in _wip_tP9POPUPCHROME.md. RESIDUES NAMED there:
-  the 0x2fb38 vertical-leg chain for flags=3 (0x2fcd6 capstone desync); the
-  10-row .shp popup face vs the port's 8-row smfont (ui-runtime.md seam);
-  the 0x5bf71 bevel endpoint mapping (unreachable here); dialog BODY ink at
-  win.y0+130 vs the port's +120 (same face-inset seam — a future row if the
-  user reports it).

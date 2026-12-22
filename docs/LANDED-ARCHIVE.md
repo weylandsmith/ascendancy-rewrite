@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -256,6 +257,51 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-POPUPCHROME 2026-12-20 (THE NOTICE POPUP'S BUTTON WELLS WERE
+INVENTED CHROME: THE VENDOR DRAWS NO WELL OUTLINE AT ALL — THE BUTTON FACE IS
+THE DIALOG FACE COLOUR AND THE BEVEL LINES ARE GATED OFF FOR windows.txt
+BUTTONS; THE LABEL IS PURE WHITE AT BAND-TOP+8; PORTED + PINNED + MUTATED
+3/3; LEDGER P9-POPUPCHROME CLOSED.)
+- WHAT RAN: static RE of the EVENTWIN button paint path + the banked
+  scale-1.0 witness pixel census + port + pins. Findings
+  docs/re/_wip_tP9POPUPCHROME.md W1..W5.
+- THE VENDOR FACT (W1/W2): after the band pass, paint pass 0x34a04 calls the
+  CHILD PAINTER 0x314a8 (0x34d08; paints children with [child+0x39]==-1 via
+  their class paint slot), so EVENTBUTTON0/1 (TYPE 0 -> table 0x5cb8 slot
+  0x30fb4) paint THEMSELVES. 0x30fb4: SHAPEFRAME arm skipped (-1 in
+  windows.txt ln 2204/2221); WELL FACE = fill 0xf2 (0x31053 call 0x5e940) =
+  the SAME palette entry as the dialog face (0x34a13) -> the well is
+  INVISIBLE; the four 0xf3 bevel lines (0x310d0/0x31112/0x3113d/0x31170) are
+  gated on dword[win+0x5f]==-1 (0x310c6) — field-init 0x30bc0 writes 0 and
+  the resyncing census finds the SOLE -1 writer at 0x558c3 (the dynamic
+  0x557xx bottom-right button family, NOT EVENTBUTTON0/1). LABEL (0x31096):
+  0x2fb38, button's own rect (copy at 0x7d3a2), default pen 0xf3 (0x2fb8f),
+  flags bit0|bit1 from field-init -1/-1 (0x30bae/0x30bb4); bit0 centre-X
+  (0x2fc71). WITNESS (_raw_11_popup.png, game.pal x4): band y337..367
+  x88..406 uniformly 0xf2 (rows 319/319, edge columns 31/31 pure) — ZERO
+  outline px; label ink (255,255,255) rows 345..354 -> INK TOP = band y0+8
+  (the 0x2fb38 vertical-leg choice for flags=3 is NAMED RESIDUE W5a; the
+  witness arbitrates). 0xf3 = game.pal (63,63,63)x4 = pure white EXACT.
+- PORT: ui.cpp notice painter — invented well fill (8,32,49) + outline
+  (150,130,110) DELETED (well draws nothing; the face fill covers it), label
+  pen kText(235) -> white, y br.y0+6 -> br.y0+8; x-centring unchanged
+  (tEVENTBTN W7 law). EVIDENCE-ROLE: PRESENTATION only, no state mutation.
+- PINS: test_noticechrome_tp9popupchrome.cpp x3 (no-well-chrome source scan,
+  white-at-y0+8 + kText-absent source scan, band geometry 88/337/247/407/367
+  unchanged). MUTATION-CAUGHT 3/3 (y0+8->y0+6 kills 1; white->235 kills 1;
+  re-adding RenderDrawRect kills 1). Suite 1080 tests 0 failed. CHANGELOG
+  line added (player terms).
+- DO NOT RE-DERIVE: the 0x30fb4 well law, the 0x5f bevel gate + its sole -1
+  writer census, the label pen/ink-top witness, and the palette x4
+  conversion (game.pal raw 6-bit -> RGB888 x4; 0xf2=(12,32,48),
+  0xf3=(255,255,255)) — all in _wip_tP9POPUPCHROME.md. RESIDUES NAMED there:
+  the 0x2fb38 vertical-leg chain for flags=3 (0x2fcd6 capstone desync); the
+  10-row .shp popup face vs the port's 8-row smfont (ui-runtime.md seam);
+  the 0x5bf71 bevel endpoint mapping (unreachable here); dialog BODY ink at
+  win.y0+130 vs the port's +120 (same face-inset seam — a future row if the
+  user reports it).
 
 LANDED tP9-EVQREPLAY 2026-12-20 (THE TITLE-RETURN POPUP REPLAY IS FIXED: THE
 VENDOR'S NOTICE RING SURVIVES AN EJECT AND A SAVE CARRIES AN EMPTY ONE; THE
