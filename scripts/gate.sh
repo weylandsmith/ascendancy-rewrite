@@ -172,6 +172,60 @@ if [ "$VENDOR" = 1 ]; then   # t373 portable-wrap: boot
       fi
     fi
 else note "boot smokes skipped (binary needs user-supplied game data)"; fi
+
+# 4b-2. tDATA-COB-OPTIONAL (2026-12-21): the .cob containers are OPTIONAL.
+# A data dir holding ONLY the extracted trees must boot and play, naming each
+# skipped container instead of refusing (law docs/re/_wip_tDATACOB1.md F1/F2:
+# nothing reads the archives after boot — GameData::archives feeds only the
+# boot report line; every play-time reader opens dataRoot/extracted/...).
+# Symlinks stand in for the trees (fs::is_directory follows them) so the leg
+# costs no copying. The full title-screen witness is
+# scripts/tDATACOB1_witness.sh (also proves the cross-check still RUNS when a
+# container is present, and that a container-only dir is still refused).
+if [ "$VENDOR" = 1 ] && [ -x "$ROOT/rewrite/build/ascendancy" ]; then
+  TDC=/tmp/gate_tdatacob1
+  rm -rf "$TDC" && mkdir -p "$TDC/data/extracted"
+  for _a in ascend00 ascend01 ascend02; do
+    ln -s "$ROOT/extracted/$_a" "$TDC/data/extracted/$_a" \
+      || err "4b-2: cannot stage extracted/$_a for the no-container boot"
+  done
+  # The positive leg builds a REAL campaign from that tree (restree/planitem/
+  # gizmos/starstat/names/help + raceNN.dip all read from extracted/), so it
+  # proves the extracted-only dir is PLAYABLE, not merely bootable.
+  if command -v xvfb-run >/dev/null 2>&1; then
+    timeout 120 xvfb-run -a "$ROOT/rewrite/build/ascendancy" --ui --resume \
+      --campaign 3 --autoplay --seed 9 --data "$TDC/data" \
+      >/tmp/gate_tdatacob1.log 2>&1 \
+      || { tail -20 /tmp/gate_tdatacob1.log; err "4b-2: extracted-only data dir (no .cob archives) failed to reach play — the containers must be OPTIONAL (tDATA-COB-OPTIONAL)"; }
+    grep -q 'ui ok: turn 3' /tmp/gate_tdatacob1.log \
+      || { tail -20 /tmp/gate_tdatacob1.log; err "4b-2: the no-container campaign did not complete 3 turns"; }
+  else
+    timeout 60 "$ROOT/rewrite/build/ascendancy" --headless --turns 3 \
+      --data "$TDC/data" >/tmp/gate_tdatacob1.log 2>&1 \
+      || { tail -20 /tmp/gate_tdatacob1.log; err "4b-2: extracted-only data dir (no .cob archives) failed to boot — the containers must be OPTIONAL (tDATA-COB-OPTIONAL)"; }
+    grep -q '^ok$' /tmp/gate_tdatacob1.log \
+      || { tail -20 /tmp/gate_tdatacob1.log; err "4b-2: the no-container boot did not complete the turn loop"; }
+    note "4b-2: xvfb-run unavailable — checked the no-container BOOT only (full play leg needs Xvfb)"
+  fi
+  grep -q 'archives: SKIPPED 3 of 3' /tmp/gate_tdatacob1.log \
+    || { tail -20 /tmp/gate_tdatacob1.log; err "4b-2: the no-container boot did not NAME the skipped containers (the degrade must be visible, not silent)"; }
+  grep -q 'archives none' /tmp/gate_tdatacob1.log \
+    || { tail -20 /tmp/gate_tdatacob1.log; err "4b-2: the launch line does not report the container state"; }
+  grep -q 'data load FAILED' /tmp/gate_tdatacob1.log \
+    && err "4b-2: a missing .cob still aborted the boot (tDATA-COB-OPTIONAL regression)"
+  # The reverse leg must STILL refuse: a container with no extracted/ tree is
+  # not a data dir (the containers are never a substitute for the tables).
+  TDC2=/tmp/gate_tdatacob1_cobonly
+  rm -rf "$TDC2" && mkdir -p "$TDC2"
+  cp "$ROOT/game/ascend00.cob" "$TDC2/" 2>/dev/null || true
+  if timeout 30 "$ROOT/rewrite/build/ascendancy" --headless --turns 1 \
+       --data "$TDC2" >/tmp/gate_tdatacob1_neg.log 2>&1; then
+    err "4b-2: a container-only data dir (no extracted/) was ACCEPTED — the degrade must not be symmetric"
+  fi
+  grep -q 'Expected a directory holding extracted/ascend00' /tmp/gate_tdatacob1_neg.log \
+    || { tail -20 /tmp/gate_tdatacob1_neg.log; err "4b-2: the refusal no longer names extracted/ascend00 as the requirement"; }
+  rm -rf "$TDC" "$TDC2"
+fi
   fi
 fi
 

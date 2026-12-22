@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -258,6 +259,63 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-SHIPBUILD-B1 2026-12-20 (THE VENDOR'S FRESH SHIP DESIGN IS SEEDED
+CLASS 0 "SMALL" — THE CREATION CHAIN MEASURED END-TO-END, PORTED; THE OLD
+DEFAULT 3 WAS AN OUTCOME MODE MISTAKEN FOR A SEED.)
+- WHAT RAN: static RE of the fresh-record class seed (STATE NEXT ACTION Q6
+  B1) + port + mutation pins. docs/re/_wip_tP9SHIPB1.md W1-W6.
+- THE SEED CHAIN (TRIGGER->PREDICATE->RESOLVER complete, scripts/
+  tP9SHIPB1_dis.py linear sweep of work/ascend_restored.bin): design-window
+  open msg 0x34 (0x3b8c8 je 0x3b80d) with predicate [ebp-0x1c]==0, or the
+  order path 0x3f84b, -> 0x40de0 get/create -> 0x24918 allocator: the
+  free-slot scan CLOBBERS edx (0x24965 xor edx,edx loop index; 0x24985
+  xor edx,edx immediately before the init call 0x24987) -> 0x4904c (0x4904f
+  0x4929c zero: stat block, filled 0x15e, slots 0xff via the 0x49340 loop
+  which covers +0xab stride 7 and does NOT touch +0xaa; 0x49054 movsx
+  edx,dl -> 0x49059 call 0x49534) -> 0x49534 RESOLVER 0x4953a mov
+  [rec+0xaa],dl = CLASS 0, cap [rec+0x15a] := cap_table[0] = 5 (0x49556),
+  and the class-NAME copy 0x4956f..0x4958b RUNS on a fresh record for EVERY
+  owner (the player-skip at 0x49577 tests name byte [rec+0x34], which
+  0x4929c just zeroed) stamping DAT 0x78484+class*20 = "Small".
+  PRESENTATION witness: the user's own vendor screenshot half reads
+  'Chamachies "Small"' with exactly the five class-0 cell diamonds
+  (_wip_t631SHIPBUILD2 F1) — corroborating (the redesign copy 0x49838 makes
+  a cycled-to-0 design look identical; the static chain is primary).
+- THE W2 CONTRADICTION RESOLVED WITHOUT CONTRADICTING C2: tORBITCELLC C2's
+  zero class-0 records in 21626 is an OUTCOME census (every corpus ship was
+  HULL-cycled; C3's 534x3/20x1 human kind-1 distribution); the SEED is a
+  different quantity. C2's own R3 note ("class 0 unwitnessed, maybe just
+  never in the corpus") is exactly the fresh untouched design. The AI
+  re-stamp chooser 0x40358 (sole caller 0x3f86d, inside the AI builder
+  0x3f758 — verified sole-caller census this iteration) derives class from
+  the scenario tier masks (byte3 ds:0x747d6/0x74d1c/0x750a0 at bit 1<<
+  BYTE[planet+0], class = highest tier held, asserts 0x5c3 class!=0 / 0x5ca
+  <4, affordability walk-down 0x40435..0x4048b floor 1) — explains C3's
+  (31,0,0)/(7,0,0) lineages being ALL class 1 and the (15,3,1) lineage's
+  t0=3,t1=2,t2=1,t3=1. NO PORT SURFACE (the port AI never queues Ship).
+  0x49534's five callers now fully census-tagged: 0x40441/0x40492 (AI
+  chooser trials/final), 0x49059 (creation seed), 0x4982a (redesign inner,
+  sole caller 0x4e6d2 = the HULL button), 0x49d06 (completion idempotent
+  re-stamp of [rec+0xa7]>>24).
+- PORT: campaign.cpp orderProject seeds pendingHullClass = 0 (was 3);
+  campaign.h PlanetState::pendingHullClass default 0 + comment rewritten to
+  the seed law. The design screen, grid cap (kCap[0]=5 via the existing
+  0x4969b gate), and designNameView ("Small" via kHullClassNames[0]) all
+  follow the field — zero UI changes needed. ShipInTransit::hullClass
+  default 3 STAYS (aggregate-init fleets are not designs; tSYSSCR-9k
+  witness). Pins updated: test_pendinghull P1 + re-order pin 3->0,
+  test_projbox rec==3 -> rec==0, test_buildpaint truncation pin re-targeted
+  to class 1 (class 0's cost 70 divides 70 so every quotient is exact —
+  the test's own comment anticipated the case). SUITE 1080/0; MUTATION:
+  seed back to 3 -> 3 tests fail, restored 1080/0. CHANGELOG line added.
+- LEDGER: OQ-P9RULING P9-SHIPBUILD B1 CLOSED AT MEASUREMENT (B2/B3 stay
+  open). RESIDUES NAMED (W6): B1-R1 the 0x40358 affordability walk-down is
+  AI-chooser-only — there is NO human-side walk-down, so the 20/554
+  class-1 human kind-1 records are HULL-cycled, not seeded; B1-R2
+  [planet+0x1ae]>>24 patience field vs tADJAI's SHIP_PATIENCE +0x1b0
+  adjacency unresolved (AI-side only).
 
 LANDED tP9-POPUPCHROME 2026-12-20 (THE NOTICE POPUP'S BUTTON WELLS WERE
 INVENTED CHROME: THE VENDOR DRAWS NO WELL OUTLINE AT ALL — THE BUTTON FACE IS

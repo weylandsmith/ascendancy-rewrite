@@ -177,7 +177,11 @@ void usage() {
         "usage: ascendancy                       # zero switches: UI + auto\n"
         "            data (./data, exe-dir data, $ASCENDANCY_DATA, repo\n"
         "            root) + saves to ./savegames (tLAUNCH-0ARGS, D47)\n"
-        "  --data ROOT   directory containing extracted/ (default: repo root)\n"
+        "  --data ROOT   directory containing extracted/ (default: repo root).\n"
+        "                The .cob archives are OPTIONAL — next to ROOT (or in\n"
+        "                ROOT/game) they add the .bin container cross-check;\n"
+        "                without them boot names each skipped archive and runs\n"
+        "                (tDATA-COB-OPTIONAL; README §Supply your own data)\n"
         "  --saves DIR   save-slot dir (default: ./savegames off the launch\n"
         "                dir, created on first save; tLAUNCH-0ARGS)\n"
         "  --turns N     run N turns of the turn loop then exit\n"
@@ -218,9 +222,24 @@ void usage() {
 // Loads the three archives from the ORIGINAL game/ directory, because the
 // verified container spec is the archive itself (docs/FINDINGS.md P1a). The
 // extracted/ tree is used as the cross-check corpus.
+//
+// tDATA-COB-OPTIONAL (2026-12-21, queue row Q11): the archives are OPTIONAL.
+// A MISSING archive is recorded in `skipped` and the boot continues; a
+// present archive that fails to PARSE is still reported per-archive (corrupt
+// supplied data is worth naming, but no longer aborts the run either — the
+// cross-check is a cross-check, not a dependency). Rationale, measured
+// (docs/re/_wip_tDATACOB1.md F1): nothing reads these archives after boot —
+// `archives` is consumed only by the boot report line below, and every
+// play-time reader opens dataRoot/extracted/... . The .bin parse therefore
+// stays exactly what it always was, a CONTAINER cross-check, and it runs over
+// whatever archives did load (all 7 .bin tables live in ascend02.cob).
 struct GameData {
     std::vector<CobArchive> archives;
     int bin_tables = 0;
+    // tDATA-COB-OPTIONAL: one line per archive NOT loaded ("ascend01.cob:
+    // not found under <dir>", "ascend02.cob: <parse error>"). Printed at boot
+    // so the degrade is visible, never silent.
+    std::vector<std::string> skipped;
     bool ok = false;
 };
 
@@ -231,11 +250,23 @@ bool loadGameData(const Options& o, GameData* g, std::string* err) {
     for (const char* name : {"ascend00.cob", "ascend01.cob", "ascend02.cob"}) {
         const fs::path p = game / name;
         if (!fs::exists(p)) {
-            *err = std::string("missing archive ") + p.string();
-            return false;
+            // tDATA-COB-OPTIONAL: absent containers are a NAMED SKIP. The
+            // extracted/ tree (the only thing gameplay reads) is complete
+            // without them; dataRootUsable already refused the dir if THAT
+            // were missing.
+            g->skipped.push_back(std::string(name) + ": not found under " +
+                                 game.string());
+            continue;
         }
-        auto a = CobArchive::load(p, err);
-        if (!a) return false;
+        std::string aerr;
+        auto a = CobArchive::load(p, &aerr);
+        if (!a) {
+            // Present but unparseable: name it and carry on. The cross-check
+            // is the only consumer, so a bad container degrades the cross-check
+            // rather than the game (docs/re/_wip_tDATACOB1.md F2 item 3).
+            g->skipped.push_back(std::string(name) + ": " + aerr);
+            continue;
+        }
         g->archives.push_back(std::move(*a));
     }
     for (const auto& a : g->archives) {
@@ -249,6 +280,10 @@ bool loadGameData(const Options& o, GameData* g, std::string* err) {
             if (BinTable::parse(p, n, &e2)) ++g->bin_tables;
         }
     }
+    // ok stays true even when every container was skipped: the caller's real
+    // requirement is the extracted tree, which dataRootUsable already checked.
+    // `err` names the skips so a caller that cares can print one line; it is
+    // no longer a refusal signal.
     g->ok = true;
     return true;
 }
@@ -574,17 +609,23 @@ int main(int argc, char** argv) {
             std::printf("ascendancy: no game data found. Searched:\n");
             for (const auto& s : lp.searched)
                 std::printf("  %s\n", s.c_str());
-            std::printf("Expected a directory holding extracted/ascend00 and "
-                        "the ascend00.cob archives (README §Supply your own "
-                        "data), placed as ./data off the launch folder, or "
-                        "pass --data DIR.\n");
+            std::printf("Expected a directory holding extracted/ascend00 "
+                        "(the .cob archives are OPTIONAL — unpack them with "
+                        "scripts/cob.py; README §Supply your own data), "
+                        "placed as ./data off the launch folder, or pass "
+                        "--data DIR.\n");
             return 1;
         }
         o.dataRoot = lp.dataRoot;
         o.savesDir = lp.savesDir;  // --saves already folded in by the resolver
-        std::printf("launch: data %s  saves %s  ui %s\n",
+        // tDATA-COB-OPTIONAL: the launch line now names the container state
+        // too, so "the cross-check did not run because no .cob is here" is
+        // visible at boot rather than inferred from a missing line.
+        std::printf("launch: data %s  saves %s  archives %s  ui %s\n",
                     o.dataRoot.string().c_str(),
                     o.savesDir.empty() ? "(none)" : o.savesDir.c_str(),
+                    lp.archives.empty() ? "none (optional, cross-check skipped)"
+                                        : lp.archives.c_str(),
                     o.ui ? "default-on" : "off (explicit mode switch)");
         std::fflush(stdout);
     }
@@ -690,9 +731,21 @@ int main(int argc, char** argv) {
 
     GameData g;
     std::string err;
-    if (!loadGameData(o, &g, &err)) {
-        std::printf("data load FAILED: %s\n", err.c_str());
-        return 1;
+    // tDATA-COB-OPTIONAL: loadGameData no longer fails on a missing container
+    // (nothing reads the archives after boot — docs/re/_wip_tDATACOB1.md F1),
+    // so there is no refusal leg here any more. A container that WILL NOT
+    // parse is still named on its own line below.
+    loadGameData(o, &g, &err);
+    // tDATA-COB-OPTIONAL: name what was skipped. The wording is deliberately
+    // "SKIPPED ... (optional)" so a reader who expected the container check
+    // knows it did not run, rather than hunting for a silent failure. gate.sh
+    // 4b asserts '(.bin tables parsed: 7)' on the FULL-data tree, where every
+    // container is present and this line is the old one verbatim.
+    if (!g.skipped.empty()) {
+        std::printf("archives: SKIPPED %zu of 3 (.cob containers are optional — "
+                    "everything playable reads extracted/):\n",
+                    g.skipped.size());
+        for (const auto& s : g.skipped) std::printf("  skipped %s\n", s.c_str());
     }
     std::printf("archives: %zu", g.archives.size());
     for (const auto& a : g.archives) std::printf(" %zu", a.count());

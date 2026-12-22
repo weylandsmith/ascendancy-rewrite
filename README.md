@@ -106,6 +106,17 @@ This project ships no copyrighted game content. To play:
    containing the .cob archives and ascend.exe>` and run
    `bash scripts/gate.sh --portable`, which performs steps 2–3 for you.
 
+   The `extracted/` tree is all the game reads. The `.cob` archives
+   themselves are OPTIONAL (tDATA-COB-OPTIONAL): nothing reads them after
+   boot, so you may throw them away once unpacked. Keep them and boot adds a
+   container cross-check (the seven `.bin` tables inside `ascend02.cob` are
+   parsed and counted); leave them out and boot prints one
+   `archives: SKIPPED n of 3` line naming each missing archive and carries on
+   — `launch: data ... archives none (optional, cross-check skipped)`. What a
+   data directory MUST have is `extracted/ascend00/` (plus `ascend01/` and
+   `ascend02/` for art, fonts and sound): a directory without it is refused,
+   naming every path it searched.
+
 ## Verification
 
     bash scripts/gate.sh              # full gate (needs the vendor data above)

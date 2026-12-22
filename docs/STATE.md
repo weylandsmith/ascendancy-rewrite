@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-21T23:30
+updated: 2026-12-21T23:59
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,37 +236,38 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tDATA-COB-OPTIONAL (Q11 — CODE task, no capture needed; the LAST
-capture-free row in the queue after tP9-RSHOVERETA closed 2026-12-21). Make
-the .cob archives OPTIONAL at launch. Today launchpaths.cpp usable() requires
-extracted/ascend00 AND ascend00.cob at the data root (or under game/), but
-main.cpp loadGameData only parses the archives' .bin tables at boot and NO
-gameplay code reads them afterwards — everything playable reads extracted/.
-CHANGE: extracted/ascend00 alone makes a data dir usable; a missing .cob
-degrades to a printed warning naming what was skipped, not exit 1; keep the
-archive .bin parse when the archives ARE present (it is the container
-cross-check). Update the searched-path error text and README §Supply your own
-data; pin the degraded path with a test (extracted-only dir boots to title;
-.cob-missing warning printed; --data override unaffected). QUEUE TEXT VERBATIM
-from commit b65b6955 (git show b65b6955:docs/STATE.md, "tDATA-COB-OPTIONAL") —
-read it before starting; the user's 2026-12-19 ruling ranks it LOW but it is
-the only row that needs no rig. THEN tSETUP-SCRIPT (same queue entry, its own
-iteration): one scripts/setup_data.sh that asks for the folder holding the
-original files, locates ascend00/01/02.cob (also under game/), runs the
-existing scripts/cob.py extract per archive into <launch dir>/data/extracted/
-ascend00/, verifies the 54/328/89 counts, prints the bare-launch command,
-idempotent, never writes into the source folder (gate.sh --portable already
-scripts the same extraction from $ASCENDANCY_DATA — reuse scripts/cob.py).
-ORDER RATIONALE: Q10 and Q12 are CAPTURE-BLOCKED (the Dec-19 rig's time-limit
-died ~19:06 EST 2026-12-21, dfsg binary, debugger attach impossible; ring
-snapshotted to work/r1/playcap/save-bank-20261221) and standing up a new
+NEXT tSETUP-SCRIPT (Q12 in the old numbering — the LAST capture-free row in the
+queue now that tDATA-COB-OPTIONAL landed 2026-12-21: one scripts/setup_data.sh
+that ASKS for the folder holding the original game files (prompt, or $1),
+locates ascend00/01/02.cob there (also accept them under a game/ subdir), runs
+the EXISTING scripts/cob.py extract per archive into
+<launch dir>/data/extracted/ascend00/ (etc — the D47 launch layout the game now
+accepts; the .cob themselves are NOT copied, extracted output only, vendor data
+stays out of the repo), verifies the 54/328/89 file counts (README §Supply your
+own data), prints where it put things plus the one-line bare-launch command,
+is idempotent (re-run refreshes) and NEVER writes into the source folder.
+Reuse scripts/cob.py — gate.sh --portable already scripts the same extraction
+from $ASCENDANCY_DATA (gate.sh:26-38), so the importer needs no new decoder.
+CLOSE BAR (strict-close: measurement, not intent): a run of the script against
+a scratch copy of the vendor dir must produce a tree the REAL BINARY boots from
+with zero switches — reuse scripts/tDATACOB1_witness.sh's scratch shape (its
+extracted-only leg already proves the destination layout is sufficient, so this
+row's new proof is the SCRIPT producing it: counts 54/328/89, source dir
+byte-unchanged before/after (checksum manifest), re-run idempotent, and a
+zero-arg launch from the produced dir reaching the title screen). Do NOT
+re-derive the launch law (docs/re/_wip_tDATACOB1.md).
+ORDER RATIONALE: Q10/Q11 (fleet-list capture wish; BG2-B/C nebula-ring
+residues + the D44 per-planet field-position law) and Q13 (mid-game "(N days)"
+port-screen witness) are ALL CAPTURE-BLOCKED — the Dec-19 rig's time-limit died
+~19:06 EST 2026-12-21 (dfsg binary, debugger attach impossible) and the ring is
+snapshotted to work/r1/playcap/save-bank-20261221; standing up a new
 dosbox-x-dbg rig is a multi-iteration task (reference instrument
 scripts/tP9M3_music_session.py: MCP out-dial, cold-leg register reads at BP
-fires) — if a future iteration is deliberately sized for rig standup, do that
-INSTEAD of Q11 only when a capture-blocked row is the priority; otherwise
-Q11/Q12's blocker stands and Q11 is the actionable row. OQ-016's residue list
-is EXHAUSTED (ledger line 269) and OQ-019 (per-ship design model) is a
-multi-iteration RE row, not a one-iteration task.
+fires), so an iteration that wants a rig must be DELIBERATELY sized for rig
+standup and should say so in its own NEXT row. OQ-016's residue list is
+EXHAUSTED (ledger line 269) and OQ-019 (per-ship design model) is
+multi-iteration RE, not a one-iteration task. tSETUP-SCRIPT is therefore the
+only row this iteration class can close.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -277,12 +278,12 @@ Q10 (CAPTURE-BLOCKED until a new rig exists) FLEET-LIST capture wish:
    dead code, flowmap-fleetlist F5; tNOTATION-1-AUDIT discharged the notation
    caution 2026-12-21: single absolute site, a READ, value 0x0 in 20/20
    saves) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
-Q12 (CAPTURE-BLOCKED until a new rig exists; save-scan route closed for good
+Q11 (CAPTURE-BLOCKED until a new rig exists; save-scan route closed for good
    by tSYSVIEWBANK-1, 786/786 saves gate==0xffffffff) BG2-B/C nebula-ring
    residues: the per-capture camera yaw is in no save (BG2-B) and the kind-4
    draw gate OFF state has never been witnessed (BG2-C). PER-PLANET
    FIELD-POSITION LAW (D44 named seam) rides the same live-capture blocker.
-Q13 (rides Q10/Q12's blocker, cheap when a rig exists) the tP9-RSHOVERETA
+Q12 (rides Q10/Q11's blocker, cheap when a rig exists) the tP9-RSHOVERETA
    residual: a MID-GAME port screen witness of the "(N days)" branch (rate >
    0) — the fresh-game state the port repro reaches has RESsum 0 so it can
    only ever show "(No Progress)"; the law itself is pinned + live-RAM
@@ -464,6 +465,79 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tDATA-COB-OPTIONAL 2026-12-21 (THE GAME NOW BOOTS FROM AN UNPACKED DATA
+FOLDER ALONE — THE .cob ARCHIVES ARE OPTIONAL, AND THE MEASUREMENT THAT DECIDED
+IT IS A CONSUMER CENSUS, NOT A BOOT TEST: NOTHING READS THE CONTAINERS AFTER
+BOOT, SO REQUIRING THEM AT LAUNCH GUARDED A DEAD PATH WHILE REFUSING A PERFECTLY
+COMPLETE USER DATA DIR). Law doc docs/re/_wip_tDATACOB1.md F1-F3.
+- F1 CENSUS (the premise, measured before touching code): CobArchive has NO
+  consumer outside formats/cob.* — the only reader is main.cpp loadGameData,
+  whose GameData::archives is read solely by the boot report line (:697-699
+  pre-change). Every PLAY-TIME reader opens dataRoot/extracted/...:
+  buildCampaign (restree/planitem/gizmos/starstat/names/help+raceNN.dip,
+  main.cpp:274-341), title.cpp (ascend01 art, ascend02 intro65a.flc), ui.cpp
+  (ascend01 shape libs + shipdesign.h kDrydockLibDir =
+  "extracted/ascend02/data"), audio.cpp (ascend00 soundfx.txt, ascend01
+  .voc/.raw, ascend02 .raw), and the --flic/--fonts/--intro smokes (which
+  already ran BEFORE loadGameData and were never archive-gated). The .bin
+  cross-check is ascend02-side ONLY: scripts/cob.py list 2026-12-21 ->
+  battle 50032 / beginnew 18424 / galactic 24688 / planet 83128 / ship 52072 /
+  species 28768 / tutintro 9232 = 7/7 members in ascend02.cob, ZERO .bin
+  members in ascend00.cob and ascend01.cob (so gate 4b's
+  '(.bin tables parsed: 7)' stays true whenever ascend02.cob is present, and
+  dataArchiveDir probes all three names for exactly that reason).
+- PORT (USER-RULING role, same class as D47 tLAUNCH-0ARGS — the vendor is a DOS
+  game launched from its own folder and always had its archives; nothing here
+  claims vendor law): dataRootUsable = extracted/ascend00 IS A DIRECTORY,
+  nothing else (launchpaths.cpp); new dataArchiveDir() REPORTS the container dir
+  (root, or game/) or "" — reported, never required; LaunchPaths gains
+  LaunchPaths::archives; loadGameData records a missing OR unparseable container
+  in GameData::skipped and returns ok (a corrupt container degrades the
+  cross-check, not the game); boot prints "archives: SKIPPED n of 3 (.cob
+  containers are optional — everything playable reads extracted/)" + one
+  "skipped <name>: <reason>" line each, then the unchanged count line; the D47
+  launch line gained "archives <dir>|none (optional, cross-check skipped)".
+  THE DEGRADE IS DELIBERATELY NOT SYMMETRIC: a dir with containers and NO
+  extracted/ascend00 is still REFUSED, and the refusal text now names
+  extracted/ascend00 ONLY (the old text blamed "the ascend00.cob archives",
+  sending users to unpack containers they already had).
+- WITNESS scripts/tDATACOB1_witness.sh PASS 2026-12-21 (real binary under Xvfb,
+  scratch dir holding ONLY copied extracted/ascend00+01+02 — no container, no
+  game/): "launch: data /tmp/tdatacob1/launch/data  saves ...  archives none
+  (optional, cross-check skipped)  ui default-on", then "archives: SKIPPED 3 of
+  3" naming all three, "archives: 0  (.bin tables parsed: 0)", "ui window
+  640x480", "ui title art ok", "ui title exit: quit", ZERO "data load FAILED".
+  Leg d (the cross-check is preserved, per the queue row): same dir +
+  ascend02.cob ONLY -> "archives /tmp/.../data", "SKIPPED 2 of 3", "archives: 1
+  89", "(.bin tables parsed: 7)". Leg e (control): --data <dir with
+  ascend00.cob and no extracted/> exits non-zero naming extracted/ascend00 and
+  NOT the archives.
+- PINS test_launchpaths_tdatacob1.cpp x4 (extracted-only usable + archives
+  empty; container dir reported incl. ascend02-only; --data override carries the
+  field; containers-alone refused with the extracted-only reason; precedence and
+  the tLAUNCH-0ARGS saves law unchanged) + test_launchpaths_tlaunch0args.cpp
+  INVERTED at its old pin "extracted/ present but the .cob pair missing is ALSO
+  unusable — loadGameData needs the archives" (that premise is what this task
+  refutes; the inversion is annotated in place). SUITE 1096/0. GATE_EXIT=0 full
+  run, and gate 4b's own '(.bin tables parsed: 7)' on the full-data tree is
+  unchanged. NEW GATE STAGE 4b-2: an extracted-only tree (symlinked, no
+  container) must BOOT AND PLAY (--ui --resume --campaign 3 --autoplay -> "ui ok:
+  turn 3") with the skip warning present and no "data load FAILED", AND a
+  container-only dir must still be refused by name — the law is guarded in both
+  directions. MUTATION CHECK: restoring the old conjunctive usability rule -> 10
+  unit failures; silencing the skip warning -> the witness fails at leg (b).
+- LEDGER: OQ-DATA-COB-OPTIONAL CLOSED AT MEASUREMENT (docs/OPEN-QUESTIONS.md
+  row added this iteration; the ledger's OQ-016/OQ-019 open set is untouched,
+  LEDGER AUDIT OK + LEDGER INDEX OK). README §Supply your own data + --help now
+  state the optional-container law in user terms; CHANGELOG entry under
+  2026-12-21. NO OPEN RESIDUE in this row: tSETUP-SCRIPT (the one-command
+  unpacker that PRODUCES this layout) is the next queue row, not a residue.
 
 LANDED tP9-RSHOVERETA 2026-12-21 (HOVERING A RESEARCH CIRCLE NOW SHOWS THAT
 TECH'S TIME-TO-RESEARCH, AND A STALLED PROJECT READS "(No Progress)" INSTEAD
@@ -1011,59 +1085,3 @@ ALREADY WAS.)
   function never tests cannot license new arithmetic.
 - LEDGER: P9-SHIPBUILD B2 CLOSED AT MEASUREMENT + PORTED; B3 is the only
   remaining sub-row of the shipbuilder trio and is the next NEXT ACTION.
-
-LANDED tP9-SHIPBUILD-B1 2026-12-20 (THE VENDOR'S FRESH SHIP DESIGN IS SEEDED
-CLASS 0 "SMALL" — THE CREATION CHAIN MEASURED END-TO-END, PORTED; THE OLD
-DEFAULT 3 WAS AN OUTCOME MODE MISTAKEN FOR A SEED.)
-- WHAT RAN: static RE of the fresh-record class seed (STATE NEXT ACTION Q6
-  B1) + port + mutation pins. docs/re/_wip_tP9SHIPB1.md W1-W6.
-- THE SEED CHAIN (TRIGGER->PREDICATE->RESOLVER complete, scripts/
-  tP9SHIPB1_dis.py linear sweep of work/ascend_restored.bin): design-window
-  open msg 0x34 (0x3b8c8 je 0x3b80d) with predicate [ebp-0x1c]==0, or the
-  order path 0x3f84b, -> 0x40de0 get/create -> 0x24918 allocator: the
-  free-slot scan CLOBBERS edx (0x24965 xor edx,edx loop index; 0x24985
-  xor edx,edx immediately before the init call 0x24987) -> 0x4904c (0x4904f
-  0x4929c zero: stat block, filled 0x15e, slots 0xff via the 0x49340 loop
-  which covers +0xab stride 7 and does NOT touch +0xaa; 0x49054 movsx
-  edx,dl -> 0x49059 call 0x49534) -> 0x49534 RESOLVER 0x4953a mov
-  [rec+0xaa],dl = CLASS 0, cap [rec+0x15a] := cap_table[0] = 5 (0x49556),
-  and the class-NAME copy 0x4956f..0x4958b RUNS on a fresh record for EVERY
-  owner (the player-skip at 0x49577 tests name byte [rec+0x34], which
-  0x4929c just zeroed) stamping DAT 0x78484+class*20 = "Small".
-  PRESENTATION witness: the user's own vendor screenshot half reads
-  'Chamachies "Small"' with exactly the five class-0 cell diamonds
-  (_wip_t631SHIPBUILD2 F1) — corroborating (the redesign copy 0x49838 makes
-  a cycled-to-0 design look identical; the static chain is primary).
-- THE W2 CONTRADICTION RESOLVED WITHOUT CONTRADICTING C2: tORBITCELLC C2's
-  zero class-0 records in 21626 is an OUTCOME census (every corpus ship was
-  HULL-cycled; C3's 534x3/20x1 human kind-1 distribution); the SEED is a
-  different quantity. C2's own R3 note ("class 0 unwitnessed, maybe just
-  never in the corpus") is exactly the fresh untouched design. The AI
-  re-stamp chooser 0x40358 (sole caller 0x3f86d, inside the AI builder
-  0x3f758 — verified sole-caller census this iteration) derives class from
-  the scenario tier masks (byte3 ds:0x747d6/0x74d1c/0x750a0 at bit 1<<
-  BYTE[planet+0], class = highest tier held, asserts 0x5c3 class!=0 / 0x5ca
-  <4, affordability walk-down 0x40435..0x4048b floor 1) — explains C3's
-  (31,0,0)/(7,0,0) lineages being ALL class 1 and the (15,3,1) lineage's
-  t0=3,t1=2,t2=1,t3=1. NO PORT SURFACE (the port AI never queues Ship).
-  0x49534's five callers now fully census-tagged: 0x40441/0x40492 (AI
-  chooser trials/final), 0x49059 (creation seed), 0x4982a (redesign inner,
-  sole caller 0x4e6d2 = the HULL button), 0x49d06 (completion idempotent
-  re-stamp of [rec+0xa7]>>24).
-- PORT: campaign.cpp orderProject seeds pendingHullClass = 0 (was 3);
-  campaign.h PlanetState::pendingHullClass default 0 + comment rewritten to
-  the seed law. The design screen, grid cap (kCap[0]=5 via the existing
-  0x4969b gate), and designNameView ("Small" via kHullClassNames[0]) all
-  follow the field — zero UI changes needed. ShipInTransit::hullClass
-  default 3 STAYS (aggregate-init fleets are not designs; tSYSSCR-9k
-  witness). Pins updated: test_pendinghull P1 + re-order pin 3->0,
-  test_projbox rec==3 -> rec==0, test_buildpaint truncation pin re-targeted
-  to class 1 (class 0's cost 70 divides 70 so every quotient is exact —
-  the test's own comment anticipated the case). SUITE 1080/0; MUTATION:
-  seed back to 3 -> 3 tests fail, restored 1080/0. CHANGELOG line added.
-- LEDGER: OQ-P9RULING P9-SHIPBUILD B1 CLOSED AT MEASUREMENT (B2/B3 stay
-  open). RESIDUES NAMED (W6): B1-R1 the 0x40358 affordability walk-down is
-  AI-chooser-only — there is NO human-side walk-down, so the 20/554
-  class-1 human kind-1 records are HULL-cycled, not seeded; B1-R2
-  [planet+0x1ae]>>24 patience field vs tADJAI's SHIP_PATIENCE +0x1b0
-  adjacency unresolved (AI-side only).

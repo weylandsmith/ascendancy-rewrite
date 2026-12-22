@@ -112,10 +112,21 @@ TEST(launchpaths_unusable_candidate_skipped_and_named_tlaunch0args) {
     CHECK(lp.dataRoot == (s.root / "exe" / "data").string());
     CHECK(lp.searched.size() == 2);
     CHECK(lp.searched[0].find("needs extracted/ascend00") != std::string::npos);
-    // extracted/ present but the .cob pair missing is ALSO unusable (both
-    // halves of the rule are required — loadGameData needs the archives).
+    // tDATA-COB-OPTIONAL INVERSION (2026-12-21, queue row Q11): this pin used
+    // to assert the OPPOSITE ("extracted/ present but the .cob pair missing is
+    // ALSO unusable — loadGameData needs the archives"). That premise is
+    // refuted: the archives' only post-boot reader is loadGameData's .bin
+    // cross-check (census docs/re/_wip_tDATACOB1.md F1 — GameData::archives is
+    // read by the boot report line and nothing else), so extracted/ascend00
+    // ALONE is a complete data dir and the containers are optional.
     mk(s.root / "mid" / "extracted" / "ascend00");
-    CHECK(!ag::dataRootUsable((s.root / "mid").string()));
+    CHECK(ag::dataRootUsable((s.root / "mid").string()));
+    // The degrade is NOT symmetric: containers without the extracted tree are
+    // still refused (nothing at play time reads a bare container).
+    mk(s.root / "conasonly");
+    std::ofstream(s.root / "conasonly" / "ascend00.cob", std::ios::binary)
+        << "stub";
+    CHECK(!ag::dataRootUsable((s.root / "conasonly").string()));
     // game/ subdir form counts (the dev-checkout layout loadGameData takes).
     mk(s.root / "gamedir" / "game");
     std::ofstream(s.root / "gamedir" / "game" / "ascend00.cob", std::ios::binary)
@@ -123,9 +134,11 @@ TEST(launchpaths_unusable_candidate_skipped_and_named_tlaunch0args) {
     mk(s.root / "gamedir" / "extracted" / "ascend00");
     CHECK(ag::dataRootUsable((s.root / "gamedir").string()));
     // Nothing usable at all: dataRoot empty, EVERY searched candidate named.
+    // (tDATA-COB-OPTIONAL: "mid" above is now usable, so this case uses a dir
+    // with neither the extracted tree nor a container.)
     const auto none = ag::resolveLaunchPaths((s.root / "launch").string(),
-                                             (s.root / "mid").string(), "", "",
-                                             "", "");
+                                             (s.root / "conasonly").string(),
+                                             "", "", "", "");
     CHECK(none.dataRoot.empty());
     CHECK(none.searched.size() == 2);
 }

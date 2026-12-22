@@ -19,10 +19,22 @@
 //     3. $ASCENDANCY_DATA         (the env var gate.sh --portable already
 //                                  uses; usable = same rule)
 //     4. the compiled-in repo root (ASCENDANCY_SOURCE_DIR — dev checkouts)
-//   USABLE(dir) = dir/extracted/ascend00 exists AND (dir/ascend00.cob OR
-//   dir/game/ascend00.cob) — the two things loadGameData and every table
-//   reader need; a candidate missing either is RECORDED with its reason so
-//   the failure message names every path searched (D47 requirement (2)).
+//   USABLE(dir) = dir/extracted/ascend00 exists. tDATA-COB-OPTIONAL
+//   (2026-12-21) DROPPED the old second half (an ascend00.cob at the root or
+//   under game/): every reader in the port — buildCampaign's tables, the
+//   title/UI shape libraries, audio's manifests, the media smokes — opens
+//   dataRoot/extracted/..., and the ONLY reader of the archives themselves is
+//   loadGameData's boot-time .bin cross-check (census: CobArchive has no
+//   consumer outside formats/cob.* and main.cpp's GameData, whose `archives`
+//   member is read only by the boot report line). So the extracted tree is
+//   the hard requirement and the containers are OPTIONAL; a data dir the user
+//   unpacked themselves is a complete data dir. The archive location is still
+//   RESOLVED and reported (LaunchPaths::archives) so the boot line can name
+//   what was skipped rather than refuse to start. A candidate missing
+//   extracted/ascend00 is RECORDED with its reason so the failure message
+//   names every path searched (D47 requirement (2)).
+//   The degrade is NOT symmetric: an archive with no extracted/ascend00 next
+//   to it is still unusable (the containers are not read at play time).
 //   --data DIR overrides the whole search.
 //   SAVES precedence: --saves DIR override; else <launch dir>/savegames
 //   when it exists or the launch dir is writable (created LAZILY by the
@@ -43,11 +55,23 @@ struct LaunchPaths {
     std::string dataRoot;   // empty = nothing usable found
     std::vector<std::string> searched;  // "path: reason" per candidate tried
     std::string savesDir;   // candidate dir; may NOT exist yet (lazy create)
+    // tDATA-COB-OPTIONAL: the directory holding the ascend00.cob container
+    // for the chosen dataRoot (the root itself, or its game/ subdir), or
+    // EMPTY when no container is present — the containers are optional and
+    // loadGameData names each one it skips instead of refusing to start.
+    std::string archives;
 };
 
-// True iff `dir` holds extracted/ascend00 AND ascend00.cob at its root or
-// under game/ (the D47 usable rule above).
+// True iff `dir` holds extracted/ascend00 (the tDATA-COB-OPTIONAL rule: the
+// extracted tree is the only hard requirement; see the law above).
 bool dataRootUsable(const std::string& dir);
+
+// The directory holding the .cob containers for `dir`: `dir` itself when a
+// container (ascend00/01/02.cob) sits there, `dir/game` when they sit in the
+// dev-checkout layout, else "" (no containers — an optional degrade, not a
+// refusal). Any one of the three counts: the .bin cross-check lives in
+// ascend02.cob, and loadGameData reports each missing archive by name.
+std::string dataArchiveDir(const std::string& dir);
 
 // Full resolution per the law above. Empty `dataOverride`/`savesOverride`
 // mean "no --data/--saves flag". `launchDir` is the process cwd at start,

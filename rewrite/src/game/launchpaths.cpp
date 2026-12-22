@@ -14,12 +14,36 @@ bool dataRootUsable(const std::string& dir) {
     if (dir.empty()) return false;
     std::error_code ec;
     if (!fs::is_directory(dir, ec)) return false;
-    if (!fs::is_directory(fs::path(dir) / "extracted" / "ascend00", ec))
-        return false;
-    // The .cob archives live at the data root (the D47 layout) or under
-    // game/ (the dev-checkout layout loadGameData already accepts).
-    return fs::exists(fs::path(dir) / "ascend00.cob", ec) ||
-           fs::exists(fs::path(dir) / "game" / "ascend00.cob", ec);
+    // tDATA-COB-OPTIONAL: extracted/ascend00 is the ONLY hard requirement.
+    // Census (docs/re/_wip_tDATACOB1.md F1): every play-time reader in the
+    // port opens dataRoot/extracted/... — the .cob containers are read once at
+    // boot by loadGameData's .bin cross-check and by nothing else, so a dir
+    // the user unpacked themselves is a complete data dir. The container
+    // location is resolved separately (dataArchiveDir) and reported, never
+    // required.
+    return fs::is_directory(fs::path(dir) / "extracted" / "ascend00", ec);
+}
+
+std::string dataArchiveDir(const std::string& dir) {
+    if (dir.empty()) return std::string();
+    std::error_code ec;
+    // The D47 layout keeps the containers at the data root; the dev-checkout
+    // layout keeps them under game/ (loadGameData has accepted both since
+    // before tDATA-COB-OPTIONAL). Any one of the three containers counts here
+    // — loadGameData probes each archive on its own and reports the ones it
+    // cannot find, so a partial set is named per-archive rather than hidden.
+    // Probing all three (not just ascend00.cob) matters for the cross-check:
+    // the 7 .bin tables live ONLY in ascend02.cob (scripts/cob.py list,
+    // 2026-12-21), so a tree holding just that one archive still has work for
+    // the cross-check to do.
+    for (const char* name : {"ascend00.cob", "ascend01.cob", "ascend02.cob"}) {
+        if (fs::exists(fs::path(dir) / name, ec)) return dir;
+    }
+    if (fs::is_directory(fs::path(dir) / "game", ec))
+        for (const char* name : {"ascend00.cob", "ascend01.cob", "ascend02.cob"})
+            if (fs::exists(fs::path(dir) / "game" / name, ec))
+                return (fs::path(dir) / "game").string();
+    return std::string();
 }
 
 LaunchPaths resolveLaunchPaths(const std::string& launchDir,
@@ -33,7 +57,10 @@ LaunchPaths resolveLaunchPaths(const std::string& launchDir,
     // ---- data: --data overrides the whole search (D47 requirement (2))
     if (!dataOverride.empty()) {
         out.searched.push_back(dataOverride + ": --data override");
-        if (dataRootUsable(dataOverride)) out.dataRoot = dataOverride;
+        if (dataRootUsable(dataOverride)) {
+            out.dataRoot = dataOverride;
+            out.archives = dataArchiveDir(dataOverride);
+        }
     } else {
         const std::vector<std::pair<std::string, std::string>> candidates = {
             {launchDir.empty() ? std::string()
@@ -53,11 +80,15 @@ LaunchPaths resolveLaunchPaths(const std::string& launchDir,
             }
             if (dataRootUsable(c.first)) {
                 out.dataRoot = c.first;
+                out.archives = dataArchiveDir(c.first);
                 out.searched.push_back(c.first + ": usable (" + c.second + ")");
                 break;
             }
-            out.searched.push_back(c.first + ": needs extracted/ascend00 + "
-                                          "ascend00.cob (" + c.second + ")");
+            // tDATA-COB-OPTIONAL: the ONLY reason a directory is refused is a
+            // missing extracted/ascend00 — the .cob containers no longer take
+            // part in this decision (they are optional; see dataRootUsable).
+            out.searched.push_back(c.first + ": needs extracted/ascend00 (" +
+                                   c.second + ")");
         }
     }
 

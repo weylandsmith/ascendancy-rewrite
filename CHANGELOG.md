@@ -5,6 +5,15 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-21
+- The game now starts from an unpacked data folder alone: the `.cob` archives
+  are optional. Point `--data` (or `./data`) at a folder holding just
+  `extracted/` and it boots and plays as before; a folder without
+  `extracted/ascend00` is still refused, and the message now names only that
+  requirement instead of blaming the archives. Keep the archives and boot
+  still runs its container cross-check (the seven `.bin` tables inside
+  `ascend02.cob`); leave them out and boot prints
+  `archives: SKIPPED 3 of 3 (...)` naming each one, plus
+  `launch: ... archives none (optional, cross-check skipped)`, and carries on.
 - The research screen now shows a tech's time-to-research whenever you hover
   its circle, not just for the project you queued, and a stalled project
   reads "(No Progress)" instead of "(0 days)". The original draws the days

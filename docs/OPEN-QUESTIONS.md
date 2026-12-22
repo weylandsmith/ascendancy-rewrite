@@ -6027,3 +6027,59 @@ PRIORITY for follow-up iterations (the ruling's own grouping): 1) P9-SYSWITE
 + P9-SHIPGONE; 2) P9-EVQ-REPLAY + P9-POPUPCHROME; 3) P9-SHOPART (with
 tSHIPLIST-CAP3) ; 4) P9-SHIPBUILD B1-B3; 5) P9-SAVETITLE/SAVECHROME +
 P9-MUSICCYCLE + P9-RSHOVERETA.
+
+
+## OQ-DATA-COB-OPTIONAL — are the .cob archives required to launch? — CLOSED AT MEASUREMENT 2026-12-21 tDATA-COB-OPTIONAL (queue row Q11; USER-RULING/PORT-SIDE, law docs/re/_wip_tDATACOB1.md)
+
+MEASURED ANSWER: NO — `extracted/ascend00` alone is a complete data dir, and
+the port now says so. Census (docs/re/_wip_tDATACOB1.md F1, grep CobArchive
+over rewrite/src, 2026-12-21): the ONLY reader of the containers outside
+`formats/cob.*` is `main.cpp` `loadGameData`, whose `GameData::archives` is
+consumed by the boot report line alone (`archives: N n0 n1 n2  (.bin tables
+parsed: N)`); every play-time reader opens `dataRoot/extracted/...`
+(buildCampaign restree/planitem/gizmos/starstat/names/help+raceNN.dip;
+title.cpp/ui.cpp ascend01+ascend02 shape libs; audio.cpp soundfx.txt +
+.voc/.raw; shipdesign.h kDrydockLibDir = "extracted/ascend02/data"). The 7
+`.bin` members the boot cross-check parses live ONLY in ascend02.cob
+(`python3 scripts/cob.py list`: battle 50032, beginnew 18424, galactic 24688,
+planet 83128, ship 52072, species 28768, tutintro 9232; ascend00/ascend01 hold
+zero .bin members) — so the cross-check is an ascend02-side container check and
+is worth keeping WHEN the container is there, which it still is.
+
+PORT (USER-RULING role, same class as D47 tLAUNCH-0ARGS; no vendor claim):
+`dataRootUsable` = `extracted/ascend00` is a directory, nothing else
+(launchpaths.cpp); new `dataArchiveDir()` reports the container dir (root, or
+`game/`, any of ascend00/01/02.cob) or "" — reported, never required; the
+refusal text names `extracted/ascend00` ONLY (the old text blamed
+"ascend00.cob" too, sending users to unpack archives they already had);
+`loadGameData` records a missing OR unparseable container in
+`GameData::skipped` and returns ok (boot prints
+`archives: SKIPPED n of 3 (.cob containers are optional ...)` + one `skipped
+<name>: <reason>` line each, then the usual count line); the launch line gained
+`archives <dir>|none (optional, cross-check skipped)`. THE DEGRADE IS NOT
+SYMMETRIC: containers with no `extracted/ascend00` are still refused — a
+container is not a substitute for the tables.
+
+WITNESS (scripts/tDATACOB1_witness.sh, PASS 2026-12-21, real binary under
+Xvfb, scratch dir holding ONLY copied extracted/ascend00+01+02 — no container,
+no game/): launch line `archives none (optional, cross-check skipped)`, then
+`archives: SKIPPED 3 of 3` naming all three, `archives: 0  (.bin tables
+parsed: 0)`, `ui window 640x480`, `ui title art ok`, exit 0, ZERO "data load
+FAILED". Leg d: same dir + ascend02.cob only -> `archives <dir>`, `SKIPPED 2 of
+3`, `archives: 1 89`, `(.bin tables parsed: 7)` — the cross-check still runs
+when a container is present. Leg e (control): `--data <dir with ascend00.cob
+and no extracted/>` exits non-zero with "no game data found ... Expected a
+directory holding extracted/ascend00 (the .cob archives are OPTIONAL ...)" and
+no archive blame. Gate stage 4b-2 keeps it: an extracted-only tree (symlinked)
+boots AND PLAYS (`--ui --resume --campaign 3 --autoplay` -> `ui ok: turn 3`)
+with the skip warning present, and the container-only dir is still refused.
+PINS test_launchpaths_tdatacob1.cpp x4 (extracted-only usable + archives
+empty; container dir reported, ascend02-only counts, --data override carries
+the field; containers alone refused with the extracted-only reason; precedence
+and saves law unchanged) + test_launchpaths_tlaunch0args.cpp INVERTED at its
+old "extracted/ present but the .cob pair missing is ALSO unusable" pin (that
+premise is what this task refutes). SUITE 1096/0; gate GATE_EXIT=0 (full run,
+4b's own `(.bin tables parsed: 7)` unchanged on the full-data tree). MUTATION
+CHECK: restoring the old conjunctive usability rule -> 10 unit failures;
+silencing the skip warning -> the witness fails at leg (b). NO OPEN RESIDUE:
+tSETUP-SCRIPT (the one-command unpacker) stays a separate queue row.
