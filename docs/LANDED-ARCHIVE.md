@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -268,6 +269,69 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9MUSICCYCLE-2 2026-12-21 (THE VENDOR'S MUSIC PUMP IS THE WRITER AFTER
+ALL — THE EARLIER "DORMANT" VERDICT WAS A COORDINATE-NOTATION BUG IN OUR OWN
+CENSUS SCRIPT, AND THE SAME BUG MIS-ATTRIBUTED THE RACE-THEME HANDLER.)
+
+WHAT WAS PROVEN (no rewrite/src change shipped; law banked docs/re/audio.md S8,
+derivation docs/re/_wip_tP9MUSICCYCLE.md F9-F12, witnesses
+scripts/tP9MUSIC2_runtime_disasm.py / tP9MUSIC2_writer_census.py /
+tP9MUSIC2_census_fixed.py / tP9MUSIC2_rearm_census.py; tP9MUSICCYCLE_census.py's
+bad constant corrected in place.)
+1. THE NOTATION BUG. work/ascend_restored.bin holds data immediates in TWO
+   notations: scripts/r1_restore_sites.py rewrites a loader-RELOCATED one into
+   payload-file-offset notation (rv - P0; payload 0x82bb0 <-> DS 0) and leaves an
+   unrelocated one as its link-time DS offset, and magnitude cannot separate them
+   because DS offsets legitimately exceed 0x82bb0 (the pump's tick counter is DS
+   0xa2044). Proof pair from the SAVE's runtime code bytes (P0 0x1bf450, H 0x88,
+   anchored on the DS 0x5af0 window-class vtable): 0x54c1f restored
+   `mov si,[0x6a54]` (pristine disp 0x6a54, unchanged) vs 0x54c5a `mov ax,` and
+   0x54c81 `mov [..],si` restored as `[0x89604]` (pristine disp 0x6a54 in both) —
+   runtime reads
+   [0x248a54] at ALL THREE sites. One address, two renderings. Mapping 0x89604
+   through linear = 0x242000 + a lands on 0x2cb604, a BSS hole that is zero in
+   every save. Filed as docs/BLOCKED.md pitfall tNOTATION-1 with its failure
+   signature ("field is 0 in N/N saves AND no absolute writer exists" = one bug,
+   not two) and five suspect scripts.
+2. THE PUMP IS THE WRITER (1304 saves, bias selftest PASS in all). DS 0x6a54 —
+   the pump's last-tune word, reported yesterday as "0x89604, reads 0 in
+   1304/1304" — has EXACTLY ONE store in the whole runtime code image: 0x54c81,
+   right after the pump's play call 0x54c7c (absolute AND base-relative sweep of
+   DS 0x6a40..0x6a80 found zero other stores). It equals the current tune
+   WORD[obj+0x6fc] in 1184/1304 saves; the 120 exceptions are EXACTLY the
+   state-id-13 saves, the one state the pump's own gate 0x54bd0 excludes. The
+   F5 "unfindable writer" seam is void. TRIGGER is attributed: the main-loop
+   pump itself (unconditional call from 0x217b3), not a player input.
+3. THE RACE-THEME HANDLER IS 0x26f60, 120/120. Its index byte is DS 0x6775
+   (runtime 0x248775), NOT the DS 0x89325 the restored image shows — same bug.
+   With the corrected byte: idx == 2 and BYTE[DS 0x12e17 + 2*494] + 8 == 19 ==
+   race11.raw in 120/120 state-13 saves. Handlers 0x2b414/0x2bee0 key on DS
+   0x7458e, 0 in every save (their law would ask for tune 27; no save holds 27)
+   — they never fired. Handler 0x5a85b is unreachable in captured play (zero
+   static AND zero runtime-RAM pointers into its 0x5a6df..0x5a8c0 cluster).
+4. STILL OPEN, HONESTLY: the re-arm edge. Static chain is complete (pump 0x54cea
+   -> stream service 0x4fa54, guards obj+0x22b == 0 and obj+0x20b == -1 measured
+   NON-exiting in 1304/1304 -> zero-length read 0x4faee -> stop helper 0x4f9bc at
+   0x4fafd -> 0x4f9d2 stores obj+0x227 = 0 -> pump gate 0x54bc3 re-arms), but a
+   10 s save ring cannot witness a stop lasting one pump pass (~33 ms at 29.25
+   passes/s): all 20 live saves read obj+0x227 == -1 on BOTH sides of a real
+   3->2 tune change (tick 13698404 -> 13699358), and the stream position reads
+   51200/51200 before and after. Candidate writer set is CLOSED (0x4f9d2 inside
+   the stop helper; 0x4ee65 audio-object reset reachable only from 0x4ee05; the
+   stop helper's six callers — no other rel32 caller or runtime pointer exists).
+   The mod-5 ORDER law stays static-cited (33/83 transitions predicted when
+   evaluated at save time, expected since tick/mouseX are sampled long after the
+   play). Per EVIDENCE-ROLE LAW D46 the port KEEPS playMusic() = playTune(0) and
+   OQ-P9MUSICCYCLE stays OPEN; witness needed = BPLM write-watch on guest-linear
+   0x248a54 and 0x2ba85f (queue Q8c).
+WHY IT MATTERS: the same notation bug can silently invalidate any past census
+that read a data immediate off the restored image — the next action audits the
+five suspect scripts, because a CLOSED row resting on a poisoned zero-reading is
+not a closed row.
+GATE: bash scripts/gate.sh exit 0 (milestone 6, all checks pass); no rewrite/src
+change, no CHANGELOG line (docs + analysis scripts only).
 
 LANDED tP9-MUSICCYCLE 2026-12-21 (THE VENDOR'S IN-GAME MUSIC CYCLING IS
 MEASURED AND ITS PUMP IS MAPPED — AND THE PUMP IS PROVABLY NOT WHAT CHANGES THE

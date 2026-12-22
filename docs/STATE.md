@@ -236,31 +236,29 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-Q10B-SELECTOR-WRITER — name the writer of ds:0x9f100 (runtime
-linear 0x2E1100) on the dbg rig. ORDERING: tP9-Q10-FLEETLIST landed
-2026-12-22 (LANDED block below): the selector reads LIVE 0x0 during
-hover/left/right windows and 0xFFFFFFFF from the first shift+left stop on,
-so per the standing rule ("nonzero => name its writer, else the 0x1c02 leg
-is dead code") the 0x1c02 road is NOT dead and its writer MUST be named
-before flowmap-fleetlist F5 can close. Static census is exhausted (byte-
-exact disp32 scan of the payload: refs only the 0x33358 read + one data hit
-0x415f), so the writer is INDIRECT. Instrument: dosbox-x-dbg write-
-breakpoint on linear 0x2E1100 if this build supports it (check `HELP BP` in
-the dbg console; EXEC BP has no documented write flag — if unsupported, BP
-the indirect-write candidates near the shift-latch code 0x56c49..0x56c87
-which writes [edx+0xa2024], and step). REPLAY the input sequence from run
-work/r1/tP9Q10-20261222-082202 (scripts/tP9Q10_session.py is the working
-instrument — clone it; W3 right-click pulses then W4 shift+left pulses
-bracket the flip). Also named residue from tP9Q10: the input pump hands
-button msgs 4/5/0xc a Y-word of 1 at 0x56c60..0x56c74 (ebx=[esp],
-ecx=[esp+4]) so in-rect 0x32742 rejects them against [w+0xc]=46 — trace
-pump loop head 0x56ba3 to name where button Y is built (this is why msg 4/5
-never reach 0x32771; the row-select road for clicks is 0x336b4, not the
-selector chain). LAWS CARRIED: cold-leg protocol (read regs while stopped);
-at 0x32664 ENTRY the msg id is EDX and the window rec is EAX (esi is caller
-garbage until 0x32667 `mov esi,eax`); display :99 with the stale-socket
-guard; BREAK lottery is a per-attempt coin (rc=2 = harness error, never
-retry).
+NEXT tP9-SHIPGONE-2 — name the vendor's system-view SHIP-OBJECT draw leg and
+the row-click order intake on the day-1253 Atropos witness. ORDERING: the
+steer's core question is already MEASURED YES (pixel witness + live census,
+LANDED tP9-SHIPGONE-1 below); what blocks the PORT is the draw leg and the
+msg-id, and the rig instrument scripts/tP9SHIPGONE_session.py + relaunch
+loop scripts/tP9SHIPGONE_relaunch.sh (disp 92, port 55997) are BUILT,
+debugged and one clean run from landing. INSTRUMENT STATE: legs sg_lst
+(P0+0x32664) and sg_kind (P0+0x51F52) FIRE and parse; the msg_or_ecx fix is
+in place — read the newest work/r1/tP9SHIPGONE-*/session.log for
+"STOP W2_rowclick KIND msg=" lines FIRST (a relaunch loop may have landed
+one while this session ended). DEAD LEGS DO NOT RE-ARM BLIND: sg_paint
+(P0+0x1d85d), sg_census (P0+0x1d714), sg_blit (P0+0x1a6d8) each armed fine
+but fired ZERO stops while the Atropos view was provably drawing (S5d
+screenshot) — the system-view object pass is NOT those fns; re-target from
+the window-proc paint dispatch of the system view (window class rec from the
+sg_lst win=0xfe7ac0 rec, vtable slot for WM_PAINT) or from the updater arms
+themselves (kind table LIVE 0x1DB414, arms 0x1C665/681/6A6/607/71A/71A/6EB —
+BP arms 0x1C605..0x1C71A linear P0+off during a 60s system-view window and
+read which arm runs per kind). LINEAR LAW (measured S5c): documented offsets
+are live-minus-P0 (P0=0x1BF450); payload FILE offset = documented+0x3549;
+link-time disp32s resolve in LIVE space (jump table at live 0x1DB414, NOT
+P0+0x7414). W0 census + W1 fleet-pane rows + W2 trigger are DONE (see LANDED
+block); do not re-measure them.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -480,6 +478,31 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-SHIPGONE-1 2026-12-22 (THE VENDOR DRAWS SHIPS AS SYSTEM-FIELD
+OBJECTS FOR MULTIPLE OWNERS — WITNESSED LIVE AND AT PIXEL LEVEL — docs/re/
+_wip_tP9SHIPGONE1.md S5a-S5e). Day-1253 Atropos witness save in the dbg rig
+(work/r1/tP9SHIPGONE-20261222-133728): live ship array gives 14 Atropos
+ships, owners {0:3,1:4,2:7}, states {4:13 in-transit, 3:1 orbited};
+screenshot _raw_18_system_view_after_click.png shows the Atropos view with
+ship sprites + yellow transit lines, owners 0/1/2. Updater kind jump table
+LIVE at 0x1DB414 (disp32 at P0+0x1c73f relocates; restored-image value
+0x7414 is a VA under another base — t631-SHIPLISTALIGN class): arms kinds
+0..6 = file offsets 0x1C665/681/6A6/607/71A/71A/6EB, kinds 4+5 share the
+out-of-range default arm 0x1C71A. Fleet-row click TRIGGER fn 0x51F52 fired
+live with EAX=ship record (clicked 'Adirondack' owner 0 state 4 starptr
+0x255c85 = star idx 2 Atropos) and the view navigated to Atropos. NEGATIVE
+(binding): legs sg_paint 0x1d85d / sg_census 0x1d714 / sg_blit 0x1a6d8 fire
+ZERO stops while the system view draws — the object pass is NOT those fns;
+tP9-SHIPGONE-2 re-targets from the window-proc paint dispatch or the updater
+arms. LINEAR LAW MEASURED: documented off = live-P0 (P0=0x1BF450); payload
+file off = documented+0x3549 (live bytes at P0+0x7414 == file 0xa95d).
+Harness: scripts/tP9SHIPGONE_session.py + tP9SHIPGONE_relaunch.sh (disp 92,
+port 55997); msg_or_ecx fix + W3/W5 arms left armed for the next run.
 LANDED tP9-Q10-FLEETLIST 2026-12-22 (THE FLEET-LIST MESSAGE INTAKE IS
 WITNESSED LIVE AND THE 0x1C01/0x1C02 SELECTOR IS PROVEN DYNAMIC — docs/re/
 _wip_tP9Q10.md). Run work/r1/tP9Q10-20261222-082202 (dbg rig, turn-1086 ring,
@@ -942,65 +965,3 @@ LEDGER: no row closed or reopened. OQ-022/023/024 annotated with their audit
 verdicts (all closures stand). Queue: Q10's tNOTATION-1 caution DISCHARGED.
 Gate: see commit. Rig note: dosbox pid 832745 still one continuous sitting at
 turn 1086, ~5 h left on its 48 h time-limit — NEXT ACTION is time-boxed to it.
-LANDED tP9MUSICCYCLE-2 2026-12-21 (THE VENDOR'S MUSIC PUMP IS THE WRITER AFTER
-ALL — THE EARLIER "DORMANT" VERDICT WAS A COORDINATE-NOTATION BUG IN OUR OWN
-CENSUS SCRIPT, AND THE SAME BUG MIS-ATTRIBUTED THE RACE-THEME HANDLER.)
-
-WHAT WAS PROVEN (no rewrite/src change shipped; law banked docs/re/audio.md S8,
-derivation docs/re/_wip_tP9MUSICCYCLE.md F9-F12, witnesses
-scripts/tP9MUSIC2_runtime_disasm.py / tP9MUSIC2_writer_census.py /
-tP9MUSIC2_census_fixed.py / tP9MUSIC2_rearm_census.py; tP9MUSICCYCLE_census.py's
-bad constant corrected in place.)
-1. THE NOTATION BUG. work/ascend_restored.bin holds data immediates in TWO
-   notations: scripts/r1_restore_sites.py rewrites a loader-RELOCATED one into
-   payload-file-offset notation (rv - P0; payload 0x82bb0 <-> DS 0) and leaves an
-   unrelocated one as its link-time DS offset, and magnitude cannot separate them
-   because DS offsets legitimately exceed 0x82bb0 (the pump's tick counter is DS
-   0xa2044). Proof pair from the SAVE's runtime code bytes (P0 0x1bf450, H 0x88,
-   anchored on the DS 0x5af0 window-class vtable): 0x54c1f restored
-   `mov si,[0x6a54]` (pristine disp 0x6a54, unchanged) vs 0x54c5a `mov ax,` and
-   0x54c81 `mov [..],si` restored as `[0x89604]` (pristine disp 0x6a54 in both) —
-   runtime reads
-   [0x248a54] at ALL THREE sites. One address, two renderings. Mapping 0x89604
-   through linear = 0x242000 + a lands on 0x2cb604, a BSS hole that is zero in
-   every save. Filed as docs/BLOCKED.md pitfall tNOTATION-1 with its failure
-   signature ("field is 0 in N/N saves AND no absolute writer exists" = one bug,
-   not two) and five suspect scripts.
-2. THE PUMP IS THE WRITER (1304 saves, bias selftest PASS in all). DS 0x6a54 —
-   the pump's last-tune word, reported yesterday as "0x89604, reads 0 in
-   1304/1304" — has EXACTLY ONE store in the whole runtime code image: 0x54c81,
-   right after the pump's play call 0x54c7c (absolute AND base-relative sweep of
-   DS 0x6a40..0x6a80 found zero other stores). It equals the current tune
-   WORD[obj+0x6fc] in 1184/1304 saves; the 120 exceptions are EXACTLY the
-   state-id-13 saves, the one state the pump's own gate 0x54bd0 excludes. The
-   F5 "unfindable writer" seam is void. TRIGGER is attributed: the main-loop
-   pump itself (unconditional call from 0x217b3), not a player input.
-3. THE RACE-THEME HANDLER IS 0x26f60, 120/120. Its index byte is DS 0x6775
-   (runtime 0x248775), NOT the DS 0x89325 the restored image shows — same bug.
-   With the corrected byte: idx == 2 and BYTE[DS 0x12e17 + 2*494] + 8 == 19 ==
-   race11.raw in 120/120 state-13 saves. Handlers 0x2b414/0x2bee0 key on DS
-   0x7458e, 0 in every save (their law would ask for tune 27; no save holds 27)
-   — they never fired. Handler 0x5a85b is unreachable in captured play (zero
-   static AND zero runtime-RAM pointers into its 0x5a6df..0x5a8c0 cluster).
-4. STILL OPEN, HONESTLY: the re-arm edge. Static chain is complete (pump 0x54cea
-   -> stream service 0x4fa54, guards obj+0x22b == 0 and obj+0x20b == -1 measured
-   NON-exiting in 1304/1304 -> zero-length read 0x4faee -> stop helper 0x4f9bc at
-   0x4fafd -> 0x4f9d2 stores obj+0x227 = 0 -> pump gate 0x54bc3 re-arms), but a
-   10 s save ring cannot witness a stop lasting one pump pass (~33 ms at 29.25
-   passes/s): all 20 live saves read obj+0x227 == -1 on BOTH sides of a real
-   3->2 tune change (tick 13698404 -> 13699358), and the stream position reads
-   51200/51200 before and after. Candidate writer set is CLOSED (0x4f9d2 inside
-   the stop helper; 0x4ee65 audio-object reset reachable only from 0x4ee05; the
-   stop helper's six callers — no other rel32 caller or runtime pointer exists).
-   The mod-5 ORDER law stays static-cited (33/83 transitions predicted when
-   evaluated at save time, expected since tick/mouseX are sampled long after the
-   play). Per EVIDENCE-ROLE LAW D46 the port KEEPS playMusic() = playTune(0) and
-   OQ-P9MUSICCYCLE stays OPEN; witness needed = BPLM write-watch on guest-linear
-   0x248a54 and 0x2ba85f (queue Q8c).
-WHY IT MATTERS: the same notation bug can silently invalidate any past census
-that read a data immediate off the restored image — the next action audits the
-five suspect scripts, because a CLOSED row resting on a poisoned zero-reading is
-not a closed row.
-GATE: bash scripts/gate.sh exit 0 (milestone 6, all checks pass); no rewrite/src
-change, no CHANGELOG line (docs + analysis scripts only).
-

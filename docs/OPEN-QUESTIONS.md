@@ -5591,15 +5591,22 @@ pre-repro; PIL cluster scan of screenshot 1: 4 white disc clusters at
 stalked bodies.)
 
 P9-SHIPGONE (ship not drawn in system after leaving orbit; fleet-pane click
-inert) — OPEN. Port: systemRowList (sysview.cpp:818) admits fleet_ ships
-with from==star to the LIST only; the object pass has no ship entries, and
-the vendor kind-arm citation (0x1a6d8) covers lanes/planets only — whether
-kind-4 ships draw as system-field OBJECTS is UNMEASURED. Click half:
-fleetlist.cpp:128 PopScreen only for orderTarget>=0. Cross-refs OQ-019
-residue (OPEN-QUESTIONS:1006 per-ship select + destination widget) — the
-fund-capture disposition applies; needs a capture of the vendor's kind-4
-object arm + the row-click intake (rides the FLEET-LIST capture wish in the
-STATE queue).
+inert) — OPEN, CAPTURE HALF-MEASURED tP9-SHIPGONE-1 2026-12-22
+(docs/re/_wip_tP9SHIPGONE1.md S5c/S5d). MEASURED: the vendor DOES draw ships
+as system-field objects for multiple owners — pixel witness
+work/r1/tP9SHIPGONE-20261222-133728/_raw_18_system_view_after_click.png
+(Atropos view, sprites + transit lines, owners 0/1/2) + live census (14
+Atropos ships, owners {0:3,1:4,2:7}, states {4:13 in-transit, 3:1 orbited});
+updater kind jump table LIVE at 0x1DB414 (arms 0x1C665/681/6A6/607/71A/71A/
+6EB — kind 4 and 5 share the out-of-range default arm 0x1C71A); fleet-row
+click TRIGGER fn 0x51F52 fired live (msg value lost to a harness bug, since
+fixed). STILL OPEN: which arm draws the kind-4 object + draw positions +
+sprite/owner-colour selection (legs sg_paint 0x1d85d / sg_census 0x1d714 /
+sg_blit 0x1a6d8 fired ZERO stops while the view was drawing — they are NOT
+the system-view paint path; re-target needed), and the row-click msg id +
+order intake. Port half unchanged: systemRowList (sysview.cpp:818) admits
+fleet_ ships to the LIST only; fleetlist.cpp:128 PopScreen only for
+orderTarget>=0. Cross-refs OQ-019 residue (OPEN-QUESTIONS:1006).
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — OPEN, CAUSE
 KNOWN: the port faithfully ports the vendor's 0x39117 SKIP of event01 for
