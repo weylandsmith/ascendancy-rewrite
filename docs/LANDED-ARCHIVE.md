@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -264,6 +265,56 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-SAVETITLE 2026-12-21 (THE TITLE SCREEN'S SAVE BUTTON NOW SAVES THE
+LIVE GAME, AND THE SAVE/LOAD SCREENS PAINT THE MEASURED VENDOR CHROME — THE
+D34 "SAVE GAME BUTTON DOES NOTHING" DEFECT IS CLOSED, WITNESSED LIVE.)
+
+WHAT SHIPPED (rewrite/src, suite 1087/0, gate exit 0, live witness
+scripts/tP9SAVETITLE_witness.sh ALL LEGS PASS on the built binary):
+1. TRIGGER->PREDICATE->RESOLVER chain complete for title SAVE. TRIGGER: the
+   title SAVE button (windows.txt SAVE SENDMESSAGE 1 / SENDPARAM1 2, rect
+   159,400-477,430) -> bootClick "save" -> runLoadScreen(saveMode=true).
+   PREDICATE: a live campaign must exist — main.cpp arms liveForTitle ONLY
+   after the eject break (mutation: arming before the break FAILS
+   test main_arms_live_save_writer_only_on_eject). RESOLVER: the existing
+   writeCampaignSave via a saveWriter std::function handed into
+   runLoadScreen; a pick writes slot NN.sav (witnessed 01.sav 34712 bytes,
+   CSAV magic, day = live turn) and returns BootState::Campaign — help
+   savescr's "goes to the Galactic Display".
+2. COLD-TITLE LAW: with no game entered, the SAVE screen LISTS the real
+   .sav files (listSaveSlots, same list as the load screen) but carries no
+   writer, so a pick refuses with the named reason "no game in progress to
+   save (tP9-SAVETITLE cold-title refusal)" and writes NOTHING (witness:
+   stub 01.sav still 4 bytes after the click). The cold-lists-real-files
+   law is an ANALOGY from the load screen, NAMED as such — the vendor's
+   cold-title SAVE screen was never witnessed; that ledger cell stays
+   UNKNOWN even though the row closed on the port behaviour.
+3. MEASURED CHROME (docs/re/_wip_tP9SAVETITLE.md W5-W8; the "mineral-frame
+   SHAPEFRAME art" premise was REFUTED by tTITLE_w W4/W6 — there is no
+   frame art on this screen). runLoadScreen paints, both modes: mode band
+   LOADSCREEN rect (7,7)-(632,37) — SAVE red pal115 (142,0,0), LOAD green
+   pal16 (0,85,40); body flat navy pal242 (12,32,48); margins the map
+   Markov texture law at the SAME pixel columns; rows pitch 86 height 68
+   cap 5, tops 46/132/218/304/390 (LOADLIST (7,46)-(632,472), last row ends
+   458, no clipping). The +40 y-offset in the banked screenshots is a
+   CAPTURE ARTIFACT, not a paint offset (W7). Rows 473..479 were never
+   captured — the t426 bottom chrome band there is a NAMED extrapolation.
+   Witness LEG1b asserts the pixels: (300,22)=(142,0,0) save / (0,85,40)
+   load, (300,200)=(12,32,48) body, margin column x0..6 non-black.
+4. The open line gained "backdrop=none" so the tTITLE-LOAD-ART gate pin
+   (never paint 4loadgam.shp) keeps guarding BOTH modes; gate.sh's refusal
+   grep follows the new named reason. runLoadScreen's chrome texture is
+   built ONCE per open (t417b statusPerimTex pattern) and destroyed on
+   every return path.
+
+TESTS: rewrite/tests/test_savetitle_tp9savetitle.cpp (3 tests) — all three
+mutation-caught (arm-before-break, missing-resume-return, pitch drift 86->39
+fails 14 tests). Pins updated to the measured law: test_menulaw_t387 row
+geometry (pitch 39 was the old INVENTED value), test_launchpaths_tlaunch0args
+cap 10->kLoadRowCap=5, test_windowcount_tWIN1 arg-count (runTitleScreen
+gained the liveCampaign param after windowIn).
 
 LANDED tP9-SHIPBUILD-B3 2026-12-21 (THE DESIGN SCREEN'S PANELS GO BLACK AND
 THE NAME BOX CARRIES THE RACE FLAG — THE THIRD PAINT LEG OF FUN_0004e6fc WAS

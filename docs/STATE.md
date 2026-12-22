@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-22T01:31
+updated: 2026-12-22T03:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,66 +236,54 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-RSHOVERETA-Q12 — the CHEAP capture the rig just unblocked (tRIG-1
-landed 2026-12-22; runbook docs/re/_wip_tRIG1.md): a MID-GAME port-screen
-witness of the "(N days)" hover branch (rate > 0). The law itself is pinned +
-live-RAM cross-checked (docs/re/_wip_tP9RSHOVERETA.md F10/F11); what is
-missing is ONLY the visual witness on the ORIGINAL at a state where RESsum>0
-(a fresh game can only ever show "(No Progress)"). PROVEN BY: restore the
-turn-1086 bank on the dfsg rig via scripts/tRIG1_session.py --phase B
-(attribution law: mount WITHOUT RESUME.GAM, verify pre-load autosave decodes
-turn=0, then 'Loaded. (Slot 60)' + post-load autosave turn=1086), open the
-port/research screen with xsend clicks, hover an UNOWNED tech row with the
-hover-true xsend `warp` input (tP9RSHOVERETA law: warp, NOT click), screenshot
-the tooltip band, and check for the '(N days)' text band vs
-'(No Progress)' (static #123). The bank's campaign owns 26 systems so
-RESsum>0 is structurally guaranteed; pick a tech row the game is actively
-researching (ring slot scan for the research-progress words if needed).
-ORDER RATIONALE: Q12 is ONE restore + ONE screenshot session on an instrument
-that just shipped (minutes of rig time), and it is the only queue row that
-closes with the rig as it stands TODAY; Q10 (fleet-list gesture legs) needs a
-BP session on the dbg rig and Q11 (BG2-B/C) needs a camera-yaw capture design
-first — both follow Q12 in that order.
+NEXT tP9-Q10-FLEETLIST — the dbg-rig BP session for the FLEET-LIST capture
+wish (queue order held from the tQ12 iteration: Q10 is the only row whose rig
+is READY; Q11 needs a capture DESIGN first; Q12b needs no rig and follows).
+LEGS (per docs/re/_wip_tRIG1.md runbook section A + r299 LEGS dict):
+tMSG45GESTURE legs (0x54b36 edx==5 hold-right on selected row; msg-0xc
+SHIFT+left) + ONE LIVE READ of ds:0x9f100 (0x1c01-vs-0x1c02 selector 0x33356,
+zero writers — nonzero => name its writer, else the 0x1c02 leg is dead code,
+flowmap-fleetlist F5; tNOTATION-1-AUDIT discharged: single absolute site, a
+READ, value 0x0 in 20/20 saves) + tFLEETROWCLICK msg-4/5/0xc intake. Rides
+P9-SHIPGONE's click half. COLD-LEG CADENCE (tRIG-1): an idle campaign fired
+cos_hdlr ONCE in 240 s — pulse-click or size armed windows accordingly.
+RIG LAWS FROM tQ12 (docs/re/_wip_tP9RSHOVERETA_Q12.md H1-H3, read before
+driving): (H1) the dfsg ZIP restore route restores RAM but NOT the UI loop
+(ring ZIPs snapshot an idle TITLE screen) — to reach a MID-GAME UI use the
+game's own Return-to-Current-Game on a mount that INCLUDES
+work/r1/game/RESUME.GAM (md5 453c75f0, the live campaign; game-wp holds the
+different Oct-29 5b382afb); the dbg rig already rides Return-to-Current-Game,
+this law matters for any dfsg leg. (H2) COORDINATE LAW: the dfsg GUI adds a
+17 px menubar — canvas origin root (80,117) vs window (80,100); t250's
+constants ((318,333) Return, rail rects from windows.txt) are GAME coords =
+window coords + (0,17); tRIG-1's Capture-menu clicks are WINDOW coords;
+mixing them clicks the wrong widget. (H3) Escape after Resume OPENS THE GAME
+MENU (no popup to drain); the rail click at x>=474 dismisses a popup by
+landing. Working instrument to clone: scripts/tP9RSHOVERETA_Q12_session.py
+(title wait, canvas-origin measure, rail click, autosave state-pin,
+glyph-decode of screenshots via scripts/tP9RSHOVERETA_readline.py).
+ORDER RATIONALE: Q10 needs the dbg rig while it's proven warm (tRIG-1 witness
+A landed 2026-12-22); its ds:0x9f100 read is a one-shot memory read at a BP
+fire that closes a dead-code question no save scan can answer; Q11 (BG2-B/C)
+is blocked behind its own capture-design step and Q12b (port-side (N days)
+screenshot — needs a mid-game PORT state, RESsum>0) needs no rig and is
+scheduled after Q10 so rig time is not split.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q10 (rig READY — tRIG-1 landed; dbg-rig BP session, legs per
-   docs/re/_wip_tRIG1.md runbook + r299 LEGS dict) FLEET-LIST capture wish:
-   tMSG45GESTURE legs (0x54b36 edx==5 hold-right on selected row; msg-0xc
-   SHIFT+left) + one LIVE read of ds:0x9f100 (0x1c01-vs-0x1c02 selector
-   0x33356, zero writers — nonzero => name its writer, else the 0x1c02 leg is
-   dead code, flowmap-fleetlist F5; tNOTATION-1-AUDIT discharged the notation
-   caution 2026-12-21: single absolute site, a READ, value 0x0 in 20/20
-   saves) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
-   COLD-LEG CADENCE NOTE (tRIG-1): an idle campaign fired cos_hdlr ONCE in
-   240 s — pulse-click or size armed windows accordingly.
 Q11 (rig READY — tRIG-1 landed; needs a capture DESIGN first: the per-capture
    camera yaw is in no save (BG2-B) so the witness must be pixel-space at a
    KNOWN yaw, and BG2-C needs the kind-4 draw gate [win+0x504a] switched OFF
    in a live session — a MEMORY WRITE on the dbg rig, not a save edit)
    BG2-B/C nebula-ring residues + the D44 per-planet FIELD-POSITION law
    (same live-capture blocker).
-Q12 = THE CURRENT TASK (promoted out of the queue above).
-## QUEUE (flat — one row per task; superseded rows DELETED, git history is
-## the archive. Playtest-9 defect queue order = the ruling's own grouping;
-## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q10 (BLOCKED ON tRIG-1) FLEET-LIST capture wish:
-   tMSG45GESTURE legs (0x54b36 edx==5 hold-right on selected row; msg-0xc
-   SHIFT+left) + one LIVE read of ds:0x9f100 (0x1c01-vs-0x1c02 selector
-   0x33356, zero writers — nonzero => name its writer, else the 0x1c02 leg is
-   dead code, flowmap-fleetlist F5; tNOTATION-1-AUDIT discharged the notation
-   caution 2026-12-21: single absolute site, a READ, value 0x0 in 20/20
-   saves) + tFLEETROWCLICK msg-4/5/0xc intake. Rides P9-SHIPGONE's click half.
-Q11 (BLOCKED ON tRIG-1; save-scan route closed for good
-   by tSYSVIEWBANK-1, 786/786 saves gate==0xffffffff) BG2-B/C nebula-ring
-   residues: the per-capture camera yaw is in no save (BG2-B) and the kind-4
-   draw gate OFF state has never been witnessed (BG2-C). PER-PLANET
-   FIELD-POSITION LAW (D44 named seam) rides the same live-capture blocker.
-Q12 (BLOCKED ON tRIG-1, cheap when it exists) the tP9-RSHOVERETA
-   residual: a MID-GAME port screen witness of the "(N days)" branch (rate >
-   0) — the fresh-game state the port repro reaches has RESsum 0 so it can
-   only ever show "(No Progress)"; the law itself is pinned + live-RAM
-   cross-checked (docs/re/_wip_tP9RSHOVERETA.md F10/F11).
+Q12b PORT-side mid-game witness of the research days line at rate>0: the
+   VENDOR side landed 2026-12-22 (docs/re/_wip_tP9RSHOVERETA_Q12.md W1-W3,
+   "(37 days)" read at 0.00 mismatch/char vs the law's pre-computed value);
+   the port's fresh seed-5 state has RESsum 0 (No-Progress arm only), so this
+   needs a mid-game port state (advance a seeded campaign until
+   researchRateForDisplay > 0, then screenshot + glyph-fit with
+   scripts/tP9RSHOVERETA_readline.py --face big). No rig needed.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -488,6 +476,51 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-RSHOVERETA-Q12 2026-12-22 (THE ORIGINAL RENDERS "(37 DAYS)" EXACTLY
+AS THE CLOSED LAW PREDICTS — MID-GAME VENDOR SCREEN WITNESS, READ
+MECHANICALLY AT 0.00 MISMATCH/CHAR; docs/re/_wip_tP9RSHOVERETA_Q12.md). The
+last residual of OQ-P9RSHOVERETA (the rate>0 "(N days)" branch had no screen
+witness) is CLOSED ON THE VENDOR SIDE: run
+work/r1/tP9RSHOVERETA-Q12-20261222-033004 (instrument
+scripts/tP9RSHOVERETA_Q12_session.py) entered the campaign via
+Return-to-Current-Game (game-coord (318,333) = window (318,350) — the dfsg GUI
+menubar is 17 px, canvas root origin (80,117) vs window (80,100), MEASURED),
+opened Research via the windows.txt rail rect (474,208..632,238 → 553,223),
+parked the cursor on the rail (x=553 > RESWIN right 476 → hover word stays
+0xffff, pane row = studied row, gate 0x488ec = owned bit), and screenshotted.
+STATE PINNED by the autosave 4.1 s after the shot (slot 43.sav turn=1086
+in_game=True): RESsum=520 rate=TRUNC(521^0.85)=203 prog=4279 studied row 59
+cost 11760 owned=0 → days=(11760-4279-1)//203+1=37; row-59 name read at
+record base row*75+0x2b6744 +62 = "Megagraph Theory". THE PIXELS: DP
+tile-decode of the pane band against the vendor bigfont (fnt.md law;
+scripts/tP9RSHOVERETA_readline.py, calibrated 'Minions Knowledge' cov=1.000
+strays=0 on the refcap) reads "Current Project" y134 / "Megagraph Theory" y219
+/ "(37 days)" y232 / "Allows" y266 / "Internet" y289 ALL at 0.00 mismatch/char;
+candidate fit discrimination (tP9RSHOVERETA_glyphfit.py): "(37 days)" 1.000/0
+strays vs "(36 days)" .857/8, "(38 days)" .851/8, "(No Progress)" .318/67 —
+the digit 7 and the plural s are discriminated, not assumed. Header reads
+"Chanmachies Knowledge" = race 0, the race the prediction used. The days line
+drew WITH NO HOVER (F4's gate law witnessed on the original: not gated on
+pane==studied-vs-queued). NEW LAWS (H1-H5 in the wip doc): (H1) THE tRIG-1
+PHASE-B ZIP ROUTE RESTORES RAM BUT NOT THE UI — ring ZIPs snapshot the CPU
+parked AT THE TITLE (run -025235: 'Loaded. (Slot 60)' + turn=1086 autosave,
+screen still the title menu 10 s later); mid-game UI requires the game's own
+Return-to-Current-Game on a mount INCLUDING RESUME.GAM (run -032440 proved the
+negative: Escape-after-Resume opens the game menu); (H2) the GAME-vs-WINDOW
+coordinate law above; (H3) Escape after Resume opens the game menu, the rail
+click dismisses popups by landing; (H4) screen-text reading law: bigfont scale
+1, DP tiling not greedy (tiny glyphs impostor wide ones), start 2 cols left of
+first ink (vendor glyphs have blank leading columns); (H5) work/r1/game
+RESUME.GAM md5 453c75f0 (live campaign) ≠ game-wp's Oct-29 5b382afb. NOT
+closed: the PORT-side mid-game (N days) screenshot (queue Q12b, no rig needed).
+No rewrite code changed this iteration; ledger OQ-P9RSHOVERETA residual
+updated; _wip_tRIG1.md carries the WITNESS B correction.
 
 LANDED tRIG-1 2026-12-22 (THE DEBUG RIG STANDS AND THE SAVE-RING RESTORES —
 BOTH WITNESSES MEASURED; THE Q10/Q11/Q12 CAPTURE BLOCKER IS CLEARED; RUNBOOK
@@ -1031,52 +1064,3 @@ plausible. (b) A width trap: [0x6a52]>>16 is the word at 0x6a56. Verify a
 DS-relative read against a known-value table (the OQ-014 item table at DS
 0x73e40 decodes IND@0=1 / REQUIRES@+5=0xFF) before believing any census.
 gate exit and ledger audits: see the commit body.
-
-LANDED tP9-SAVETITLE 2026-12-21 (THE TITLE SCREEN'S SAVE BUTTON NOW SAVES THE
-LIVE GAME, AND THE SAVE/LOAD SCREENS PAINT THE MEASURED VENDOR CHROME — THE
-D34 "SAVE GAME BUTTON DOES NOTHING" DEFECT IS CLOSED, WITNESSED LIVE.)
-
-WHAT SHIPPED (rewrite/src, suite 1087/0, gate exit 0, live witness
-scripts/tP9SAVETITLE_witness.sh ALL LEGS PASS on the built binary):
-1. TRIGGER->PREDICATE->RESOLVER chain complete for title SAVE. TRIGGER: the
-   title SAVE button (windows.txt SAVE SENDMESSAGE 1 / SENDPARAM1 2, rect
-   159,400-477,430) -> bootClick "save" -> runLoadScreen(saveMode=true).
-   PREDICATE: a live campaign must exist — main.cpp arms liveForTitle ONLY
-   after the eject break (mutation: arming before the break FAILS
-   test main_arms_live_save_writer_only_on_eject). RESOLVER: the existing
-   writeCampaignSave via a saveWriter std::function handed into
-   runLoadScreen; a pick writes slot NN.sav (witnessed 01.sav 34712 bytes,
-   CSAV magic, day = live turn) and returns BootState::Campaign — help
-   savescr's "goes to the Galactic Display".
-2. COLD-TITLE LAW: with no game entered, the SAVE screen LISTS the real
-   .sav files (listSaveSlots, same list as the load screen) but carries no
-   writer, so a pick refuses with the named reason "no game in progress to
-   save (tP9-SAVETITLE cold-title refusal)" and writes NOTHING (witness:
-   stub 01.sav still 4 bytes after the click). The cold-lists-real-files
-   law is an ANALOGY from the load screen, NAMED as such — the vendor's
-   cold-title SAVE screen was never witnessed; that ledger cell stays
-   UNKNOWN even though the row closed on the port behaviour.
-3. MEASURED CHROME (docs/re/_wip_tP9SAVETITLE.md W5-W8; the "mineral-frame
-   SHAPEFRAME art" premise was REFUTED by tTITLE_w W4/W6 — there is no
-   frame art on this screen). runLoadScreen paints, both modes: mode band
-   LOADSCREEN rect (7,7)-(632,37) — SAVE red pal115 (142,0,0), LOAD green
-   pal16 (0,85,40); body flat navy pal242 (12,32,48); margins the map
-   Markov texture law at the SAME pixel columns; rows pitch 86 height 68
-   cap 5, tops 46/132/218/304/390 (LOADLIST (7,46)-(632,472), last row ends
-   458, no clipping). The +40 y-offset in the banked screenshots is a
-   CAPTURE ARTIFACT, not a paint offset (W7). Rows 473..479 were never
-   captured — the t426 bottom chrome band there is a NAMED extrapolation.
-   Witness LEG1b asserts the pixels: (300,22)=(142,0,0) save / (0,85,40)
-   load, (300,200)=(12,32,48) body, margin column x0..6 non-black.
-4. The open line gained "backdrop=none" so the tTITLE-LOAD-ART gate pin
-   (never paint 4loadgam.shp) keeps guarding BOTH modes; gate.sh's refusal
-   grep follows the new named reason. runLoadScreen's chrome texture is
-   built ONCE per open (t417b statusPerimTex pattern) and destroyed on
-   every return path.
-
-TESTS: rewrite/tests/test_savetitle_tp9savetitle.cpp (3 tests) — all three
-mutation-caught (arm-before-break, missing-resume-return, pitch drift 86->39
-fails 14 tests). Pins updated to the measured law: test_menulaw_t387 row
-geometry (pitch 39 was the old INVENTED value), test_launchpaths_tlaunch0args
-cap 10->kLoadRowCap=5, test_windowcount_tWIN1 arg-count (runTitleScreen
-gained the liveCampaign param after windowIn).

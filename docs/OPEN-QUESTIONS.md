@@ -5746,8 +5746,19 @@ researchview_rate_law_tP9rshovereta, suite 1092/0, MUTATION-CAUGHT (clamp
 removal 2 fails after the pin was strengthened — the first pin set SURVIVED
 clamp removal, honest negative banked F12; exponent->raw-bucket 5 fails).
 RESIDUAL (row stays informative, not open): the rate>0 "(N days)" branch has
-unit + live-RAM witnesses but no port-SCREEN witness (fresh-game rate=0 shows
-the No-Progress arm; a mid-game screen witness rides the next rig run).
+unit + live-RAM witnesses and now a VENDOR SCREEN WITNESS (tP9-RSHOVERETA-Q12
+2026-12-22, docs/re/_wip_tP9RSHOVERETA_Q12.md W1-W3: the restored turn-1086
+campaign on the dfsg rig renders "(37 days)" under "Megagraph Theory" for the
+studied UNOWNED row 59 with NO hover, read mechanically off the screenshot at
+0.00 mismatch/char against the vendor bigfont with candidate discrimination
+"(36 days)" 0.857 / "(38 days)" 0.851 / "(No Progress)" 0.318 — the exact
+value the closed law predicts from that snapshot's own bytes before the
+screenshot). STILL OPEN AS A RESIDUAL (not this row): a PORT-side mid-game
+screen witness of the same branch — the port's fresh seed-5 state has RESsum 0
+so it can only show the No-Progress arm; the port's (N days) arm is pinned by
+researchview_days_line_t408 + researchview_rate_law_tP9rshovereta (suite
+1092/0, mutation-caught) and matches the vendor string, but no port SCREEN at
+rate>0 has been photographed. Queue row Q12b.
 
 P9-SHIPBUILD (shipbuilder: B1 defaults Enormous pre-research; B2 selected
 device not shown in middle-top box; B3 black backgrounds + missing race art

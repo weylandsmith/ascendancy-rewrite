@@ -162,6 +162,27 @@ work/r1/tRIG1-B-20261222-011204, instrument scripts/tRIG1_session.py
   RESTORABLE and mid-game. Q10/Q11/Q12 capture legs can ride this route for
   GAME STATE; the DEBUGGER legs ride the dbg rig (witness A).
 
+## CORRECTION (tP9-RSHOVERETA-Q12, 2026-12-22): WITNESS B's last bullet is
+## WRONG for a UI capture — the ZIP route restores RAM but NOT the UI loop.
+Measured run work/r1/tP9RSHOVERETA-Q12-20261222-025235: the phase-B route
+loaded save-bank-20261221/60.sav exactly as WITNESS B recorded ('Loaded.
+(Slot 60)', post-load autosave decodes turn=1086 in_game=True) and the
+screenshot 10 s later is STILL THE TITLE MENU (orange frac 0.30, menu rows
+visible). The ZIP restores CPU+RAM as they were when it was WRITTEN, and the
+production ring's autosave ZIPs are written while the game sits IDLE AT ITS
+TITLE — so resuming execution resumes the TITLE loop, not a campaign. t260's
+mid-campaign resume worked because ITS zip was captured inside a campaign
+(selfplay.md t260). => For any mid-game UI capture the route is the GAME'S OWN
+Return-to-Current-Game on a mount that INCLUDES work/r1/game/RESUME.GAM
+(md5 453c75f0 = the live campaign, NOT the Oct-29 5b382afb backup that
+work/r1/game-wp holds); the ZIP route serves RAM-only probes. Working
+instrument: scripts/tP9RSHOVERETA_Q12_session.py (Return-to-Current-Game at
+GAME coords (318,333) = window (318,350): the dfsg GUI adds a 17 px menubar,
+canvas origin root (80,117) vs window (80,100) — t250's constants are GAME
+coords, tRIG-1's menu clicks are WINDOW coords, mixing them clicks the wrong
+widget). Escape AFTER Resume OPENS THE GAME MENU (no popup to drain) — the
+rail click at x>=474 is outside the popup column and dismisses it by landing.
+
 WITNESS A (dbg rig cold-leg register read at a known BP fire):
 (see LANDED tRIG-1 block + work/r1/tRIG1-A-* dirs; console
 work/r1/tRIG1-A/attempt-*.log)
