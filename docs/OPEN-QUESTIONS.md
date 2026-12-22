@@ -5591,21 +5591,37 @@ pre-repro; PIL cluster scan of screenshot 1: 4 white disc clusters at
 stalked bodies.)
 
 P9-SHIPGONE (ship not drawn in system after leaving orbit; fleet-pane click
-inert) — OPEN, CAPTURE HALF-MEASURED tP9-SHIPGONE-1 2026-12-22
-(docs/re/_wip_tP9SHIPGONE1.md S5c/S5d). MEASURED: the vendor DOES draw ships
-as system-field objects for multiple owners — pixel witness
-work/r1/tP9SHIPGONE-20261222-133728/_raw_18_system_view_after_click.png
-(Atropos view, sprites + transit lines, owners 0/1/2) + live census (14
-Atropos ships, owners {0:3,1:4,2:7}, states {4:13 in-transit, 3:1 orbited});
-updater kind jump table LIVE at 0x1DB414 (arms 0x1C665/681/6A6/607/71A/71A/
-6EB — kind 4 and 5 share the out-of-range default arm 0x1C71A); fleet-row
-click TRIGGER fn 0x51F52 fired live (msg value lost to a harness bug, since
-fixed). STILL OPEN: which arm draws the kind-4 object + draw positions +
-sprite/owner-colour selection (legs sg_paint 0x1d85d / sg_census 0x1d714 /
-sg_blit 0x1a6d8 fired ZERO stops while the view was drawing — they are NOT
-the system-view paint path; re-target needed), and the row-click msg id +
-order intake. Port half unchanged: systemRowList (sysview.cpp:818) admits
-fleet_ ships to the LIST only; fleetlist.cpp:128 PopScreen only for
+inert) — OPEN (PORT HALF UNIMPLEMENTED), VENDOR LAW CLOSED AT MEASUREMENT
+tP9-SHIPGONE-2 2026-12-22 (docs/re/_wip_tP9SHIPGONE1.md S5f/S5g). THE DRAW
+LEG IS THE FRAME PAINTER 0x1d85d (eax=win) — the S5d "legs are NOT the paint
+path" claim is RETRACTED: the zero stops were a SILENT-WINDOW ARTIFACT (the
+vendor repaints the field on INPUT and DOSBox only blits VRAM, so a paint-leg
+window with no input pulses is a guaranteed zero; run 133728's _raw_18/19/20
+screenshots are byte-identical across the whole silent window while the
+autosave ring advanced — guest alive, screen frozen). With hover pulses over
+the field viewport the leg FIRES IN 4 s (run 20261222-145312): item array at
+the painter entry = 30 items kinds {6:1 sun spriteless slot 0xffff, 255:1
+cleared tail, 0:1 star slot 52, 1:3 planets slot 29, 3:2 lanes slot 53,
+2:13 SHIPS, 4:9 nebulae slot 54}. SHIP-OBJECT LAW MEASURED LIVE: one kind-2
+item per STATE-4 ship (all 13 state-4 Atropos ships present, the ONE state-3
+orbited ship ABSENT — producer re-check 0x1d6bb confirmed live), shape slot =
+OWNER'S LIB (owner 0->14, 1->15, 2->16, all 13 items), frame = HULL CLASS
+(hull-1 ships frame 1, hull-3 'Stainer' frame 3), position item+0x25/+0x27
+>>16 = SCREEN PIXELS (xs 141..343 ys 46..315, matching the pixel witness),
+f33=0 on every kind-2 item (no tint flags). BLIT LEG 0x1a6d8 FIRES and walks
+the stride-0x35 item array (banked stop esi = base+0x35*21 = kind-4 nebula
+item; a kind-2 blit stop is the row's one remaining capture residue, the
+window died at a harness timeout before keep() collected one). ROW-CLICK MSG
+ID MEASURED: fn 0x51F52 fires with ECX=0x4 (msg 4 = LEFT HELD, msg taxonomy
+_wip_tMSG45GESTURE) and EBX=EDX=7 = THE ROW INDEX, EAX=ESI=the ship record —
+kind-4 arm 0x51ff6 posts SET-STATE 16 + ds:0x43504 := ship's star, i.e. the
+click NAVIGATES the system view. Instrument law banked: paint/blit-leg
+capture windows MUST pulse input (scripts/tP9SHIPGONE_session.py w3_pulse).
+PORT HALF REMAINS (the defect itself): draw ships as system-field OBJECTS
+(all owners, state-4-only, owner-lib shape slot + hull-class frame, position
+law) in the port's system view, and make the fleet-row click NAVIGATE to the
+clicked ship's system (msg-4 analogue); today systemRowList (sysview.cpp:854)
+is the right-rail LIST only and fleetlist.cpp PopScreen only opens for
 orderTarget>=0. Cross-refs OQ-019 residue (OPEN-QUESTIONS:1006).
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — OPEN, CAUSE

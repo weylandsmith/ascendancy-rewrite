@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-22T03:55
+updated: 2026-12-22T15:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,29 +236,29 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP9-SHIPGONE-2 — name the vendor's system-view SHIP-OBJECT draw leg and
-the row-click order intake on the day-1253 Atropos witness. ORDERING: the
-steer's core question is already MEASURED YES (pixel witness + live census,
-LANDED tP9-SHIPGONE-1 below); what blocks the PORT is the draw leg and the
-msg-id, and the rig instrument scripts/tP9SHIPGONE_session.py + relaunch
-loop scripts/tP9SHIPGONE_relaunch.sh (disp 92, port 55997) are BUILT,
-debugged and one clean run from landing. INSTRUMENT STATE: legs sg_lst
-(P0+0x32664) and sg_kind (P0+0x51F52) FIRE and parse; the msg_or_ecx fix is
-in place — read the newest work/r1/tP9SHIPGONE-*/session.log for
-"STOP W2_rowclick KIND msg=" lines FIRST (a relaunch loop may have landed
-one while this session ended). DEAD LEGS DO NOT RE-ARM BLIND: sg_paint
-(P0+0x1d85d), sg_census (P0+0x1d714), sg_blit (P0+0x1a6d8) each armed fine
-but fired ZERO stops while the Atropos view was provably drawing (S5d
-screenshot) — the system-view object pass is NOT those fns; re-target from
-the window-proc paint dispatch of the system view (window class rec from the
-sg_lst win=0xfe7ac0 rec, vtable slot for WM_PAINT) or from the updater arms
-themselves (kind table LIVE 0x1DB414, arms 0x1C665/681/6A6/607/71A/71A/6EB —
-BP arms 0x1C605..0x1C71A linear P0+off during a 60s system-view window and
-read which arm runs per kind). LINEAR LAW (measured S5c): documented offsets
-are live-minus-P0 (P0=0x1BF450); payload FILE offset = documented+0x3549;
-link-time disp32s resolve in LIVE space (jump table at live 0x1DB414, NOT
-P0+0x7414). W0 census + W1 fleet-pane rows + W2 trigger are DONE (see LANDED
-block); do not re-measure them.
+NEXT tP9-SHIPGONE-3 — PORT the measured ship-object law into rewrite/src (the
+capture half CLOSED 2026-12-22 tSHIPGONE-2, docs/re/_wip_tP9SHIPGONE1.md
+S5f/S5g — read it first; do NOT re-capture). Two shipped changes: (1) the
+system view draws enemy+own STATE-4 ships as field OBJECTS — one item per
+state-4 ship at the star (state 1/2/3 orbited ships ABSENT, producer re-check
+0x1d6bb live-confirmed), shape = per-owner ship library (measured owner->lib
+0->14,1->15,2->16 = smship{specnum} family, tSYS2-SHIPART owner-index law),
+frame = hull class byte3 of design [+0xa7] (hull1->frame1, hull3->frame3
+live), dropline from the lifted sprite to its plane point (f1f=-1 default,
+item+0x25/+0x27>>16 screen px); TRIGGER->PREDICATE->RESOLVER chain complete
+per D46 (paint dispatch 0x1d85d <- producer 0x1d39c ship loop 0x1d6a9 <-
+predicate 0x22304). (2) the fleet-row LEFT press (msg 4, ebx=edx=row index —
+MEASURED live at 0x51F52) NAVIGATES the system view to the clicked ship's star
+(kind-4 arm 0x51ff6: current-star := ship's star + SET-STATE 16); right press
+msg 5 -> SHIPDESSCREEN is ALREADY ported (fleetlist.cpp), do not re-do it.
+Port site: rewrite/src/ui/sysview.cpp systemRowList stays the LIST; the object
+draw goes where the port draws star/planet/nebula field items (ui.cpp system
+view draw path); ShipInTransit needs NO new datum (owner+hull+star suffice —
+the vendor draws NO per-ship name in the field, OQ-019 residue untouched).
+Pin required (mutation-verified): state-4-only admission, owner-lib slot +
+hull frame selection, row-click navigation. Residues NOT blocking the port:
+kind-2 blit-stop census (blit leg fired kind-4 only before the harness
+timeout), BG2-C draw-gate OFF state, per-ship field NAME.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -483,6 +483,42 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-SHIPGONE-2 2026-12-22 (THE SYSTEM-VIEW SHIP DRAW LEG AND THE
+FLEET-ROW CLICK MSG ID ARE MEASURED LIVE — THE "DEAD LEGS" WERE A SILENT-
+WINDOW ARTIFACT; docs/re/_wip_tP9SHIPGONE1.md S5f/S5g). OFFLINE FIRST: the
+three "dead" legs' armed live bytes are BYTE-IDENTICAL to the payload modulo
+the +0x242000 DS relocation on each embedded immediate (run 133728
+MEM_CTL_CENSUS dumps: sg_blit push 0x28ac44==0x48c44, sg_census
+0x285502==0x43502, sg_paint 0x24c0e0==0xa000, sg_kind 0x244b6b==0x2b6b) —
+addresses were never wrong; and _raw_18/19/20 screenshots are BYTE-IDENTICAL
+across the whole silent W3/W5 window while the autosave ring advanced — the
+vendor repaints on INPUT and DOSBox only blits VRAM, so a paint-leg window
+with no input pulses is a guaranteed zero. INSTRUMENT FIX (scripts/
+tP9SHIPGONE_session.py): hover-warp pulses over the field viewport during
+paint/blit windows (+ escalation to a rail click). RUN
+work/r1/tP9SHIPGONE-20261222-145312 (attempt M1; attempt 144832 lost the
+BREAK lottery; the relaunch loop must run background=true, a 420 s foreground
+cap killed it mid-W5): PAINT LEG FIRES IN 4 s — fn 0x1d85d (eax=win 0xfdc89c)
+item array count 30, kinds {6:1 sun slot 0xffff, 255:1 cleared tail, 0:1 star
+slot 52, 1:3 planets slot 29, 3:2 lanes slot 53, 2:13 SHIPS, 4:9 nebulae slot
+54}. SHIP-OBJECT LAW LIVE: kind-2 item per STATE-4 ship ONLY (13/13 present,
+the 1 state-3 orbited ship absent — 0x1d6bb re-check live), shape slot =
+OWNER LIB (0->14, 1->15, 2->16 all 13 items), frame = hull class (hull1->1,
+hull3 'Stainer'->3), pos item+0x25/27>>16 = screen px 141..343 x 46..315,
+f33=0 all. BLIT LEG 0x1a6d8 FIRES, walks the stride-0x35 array (esi =
+base+0x35*21 = kind-4 nebula item; kind-2 blit stop = residue). ROW-CLICK:
+fn 0x51F52 ECX=0x4 (msg 4 LEFT HELD) EBX=EDX=7=row index, EAX=ESI=ship rec —
+kind-4 arm 0x51ff6 navigates the view (SET-STATE 16 + ds:0x43504:=star).
+win+0x504a=0xffffffff re-confirmed. Ledger P9-SHIPGONE: vendor half CLOSED
+AT MEASUREMENT, port half OPEN -> NEXT tP9-SHIPGONE-3 (port the object draw +
+row-click navigation). The sitting scan re-run first (playcap through t1335):
+relation/ship-presence diffs show nothing new beyond the t1253/1254 events
+already banked.
 LANDED tP9-SHIPGONE-1 2026-12-22 (THE VENDOR DRAWS SHIPS AS SYSTEM-FIELD
 OBJECTS FOR MULTIPLE OWNERS — WITNESSED LIVE AND AT PIXEL LEVEL — docs/re/
 _wip_tP9SHIPGONE1.md S5a-S5e). Day-1253 Atropos witness save in the dbg rig
@@ -904,64 +940,3 @@ _wip_tP9MUSICCYCLE3.md F7): at a code-BP fire READ REGISTERS WHILE STOPPED
 (cold-leg protocol) — the r299 hot-leg resume_and_rearm chain races the CPU and
 banks live-EIP garbage. The production rig self-terminates tonight ~19:06 EST
 (-time-limit 172800); any future capture must relaunch a scratch rig.
-LANDED tNOTATION-1-AUDIT 2026-12-21 (THE RESTORED-IMAGE NOTATION BUG IS BOUNDED,
-AND IT COST US ONE RETRACTED CLAIM: THE FLEET-ROW ART SLOT HAS A WRITER)
-
-WHAT WAS ASKED: audit the five census scripts named in pitfall tNOTATION-1 and
-triage every ledger claim with the signature "field X reads 0 in N/N saves AND
-no absolute-address writer exists", because that signature is the bug's
-fingerprint and could have invalidated CLOSED rows. Full evidence:
-docs/re/_wip_tNOTATION1AUDIT.md (F1-F6); pitfall amended in docs/BLOCKED.md.
-
-PROVED (all from the SAVE's runtime code bytes, never the restored image):
-1. THE SPLIT, MEASURED (save 55.sav, H=0x88, P0=0x1bf450; 4726 absolute-form
-   sites in [0x14bb0,0x82bb0)): 4224 KEPT (89.4%) / 449 RELOCATED (9.6%, 214
-   distinct DS fields) / 53 anomaly. Proof pair reproduced exactly (0x54c1e
-   KEPT vs 0x54c5a/0x54c81 RELOCATED at the same DS 0x6a54).
-2. BLAST-RADIUS BOUND: every relocated site has a true DS < 0x82bb0 (range
-   0x17f..0x9c54). The bug HIDES sites, never invents them — high-DS
-   zero-readings cannot be false positives. This is what makes the triage safe.
-3. SECOND DEFECT: the restored image cannot be linearly disassembled at all —
-   a walk lands on 4592 sites and MISSES known-real ones (0x47dcd, 0x54c1e)
-   because r1_restore_sites.py rewrites aligned u32s inside instruction bodies.
-4. THIRD DEFECT (independent of notation): r1_t106/t107 enumerate SIB with
-   scale=00/index=100 only, so they cannot emit [base+index+disp] — they missed
-   9 of 27 writers to +0x1c0, and the 9 missed ARE the relation-matrix cell
-   writes (0x4562f/0x45641 among them). diplomacy.md S13's "both methods return
-   the SAME site set" is corrected in place; the S13 LAW STANDS (objdump leg
-   found them; OQ-023 closed on a live observation, not on the enumerator).
-5. VERDICTS: all five suspect scripts' banked claims SURVIVE. The four
-   [reg+disp] censuses were never exposed to the notation bug (a [base+disp]
-   disp is a record field offset, never relocated); r1_t108's absolute claims
-   re-derived clean (ds:0x7458e: exactly 2 stores, 0x21aa0/0x52cc6; all 277
-   sites KEPT-notation). Ledger triage: DS 0x9f100 NOTATION-SAFE (exactly one
-   absolute site, 0x33356, a READ; zero writers is real — Q10's caution
-   discharged); DS 0xa200c STRENGTHENED (zero absolute references at all,
-   0x0 in 20/20 saves); OQ-023/OQ-024 closures STAND (re-derived: +0x54 has 23
-   record writes, all six 0xFF clearers + activator 0x38b26 present).
-6. THE RETRACTION: "Writer of 0x895c2: ZERO direct writers" (_wip_t434.md,
-   echoed ships.md, _wip_tFLEETROW1.md) was the bug biting for real — 0x895c2
-   is PAYLOAD notation for DS 0x6a12, which HAS a writer: 0x51db7 `mov word
-   ptr [0x248a12], ax` in fn 0x51b68, ax = WORD[race*2 + 0x2b1d60] from race
-   byte BYTE [0x2b658e]. Measured 100 saves / 5 banks: DS 0x6fd60 table =
-   [14,15,16,17,18,19,20] for indices 0..6 in 100/100; race byte 0 in 100/100
-   -> slot 14 = DATA\SMSHIP19.SHP, exactly the witnessed value. The fleet-row
-   per-race mapping is now CITED, not inferred. Siblings 0x6a14/0x6a16
-   (planets.shp/suns.shp slot globals, 0xffff = not-yet-loaded) closed too.
-7. The other 33 high-DS citations in docs/re are float/string constants cited
-   in payload notation; every sampled one reads the SAME VALUE at both
-   addresses, so no conclusion changes. (Exception noted in the doc: 0x895dc's
-   value came from runtime; label wrong, value right.)
-
-TOOLS SHIPPED (the durable product; all decode from save runtime bytes):
-scripts/tNOTATION1_map.py (whole-span notation census, --reloc-list hazard
-set), tNOTATION1_sitetab.py (per-site KEPT/RELOCATED table ->
-work/tNOTATION1_sites.tsv), tNOTATION1_writes.py (runtime [base+disp] write
-census, no opcode enumeration, esp stack slots reported separately — NEW
-AUTHORITY for "no writer" claims), tNOTATION1_field.py (per-DS-field writer
-census + value across all saves).
-
-LEDGER: no row closed or reopened. OQ-022/023/024 annotated with their audit
-verdicts (all closures stand). Queue: Q10's tNOTATION-1 caution DISCHARGED.
-Gate: see commit. Rig note: dosbox pid 832745 still one continuous sitting at
-turn 1086, ~5 h left on its 48 h time-limit — NEXT ACTION is time-boxed to it.

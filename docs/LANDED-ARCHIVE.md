@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -270,6 +271,69 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tNOTATION-1-AUDIT 2026-12-21 (THE RESTORED-IMAGE NOTATION BUG IS BOUNDED,
+AND IT COST US ONE RETRACTED CLAIM: THE FLEET-ROW ART SLOT HAS A WRITER)
+
+WHAT WAS ASKED: audit the five census scripts named in pitfall tNOTATION-1 and
+triage every ledger claim with the signature "field X reads 0 in N/N saves AND
+no absolute-address writer exists", because that signature is the bug's
+fingerprint and could have invalidated CLOSED rows. Full evidence:
+docs/re/_wip_tNOTATION1AUDIT.md (F1-F6); pitfall amended in docs/BLOCKED.md.
+
+PROVED (all from the SAVE's runtime code bytes, never the restored image):
+1. THE SPLIT, MEASURED (save 55.sav, H=0x88, P0=0x1bf450; 4726 absolute-form
+   sites in [0x14bb0,0x82bb0)): 4224 KEPT (89.4%) / 449 RELOCATED (9.6%, 214
+   distinct DS fields) / 53 anomaly. Proof pair reproduced exactly (0x54c1e
+   KEPT vs 0x54c5a/0x54c81 RELOCATED at the same DS 0x6a54).
+2. BLAST-RADIUS BOUND: every relocated site has a true DS < 0x82bb0 (range
+   0x17f..0x9c54). The bug HIDES sites, never invents them — high-DS
+   zero-readings cannot be false positives. This is what makes the triage safe.
+3. SECOND DEFECT: the restored image cannot be linearly disassembled at all —
+   a walk lands on 4592 sites and MISSES known-real ones (0x47dcd, 0x54c1e)
+   because r1_restore_sites.py rewrites aligned u32s inside instruction bodies.
+4. THIRD DEFECT (independent of notation): r1_t106/t107 enumerate SIB with
+   scale=00/index=100 only, so they cannot emit [base+index+disp] — they missed
+   9 of 27 writers to +0x1c0, and the 9 missed ARE the relation-matrix cell
+   writes (0x4562f/0x45641 among them). diplomacy.md S13's "both methods return
+   the SAME site set" is corrected in place; the S13 LAW STANDS (objdump leg
+   found them; OQ-023 closed on a live observation, not on the enumerator).
+5. VERDICTS: all five suspect scripts' banked claims SURVIVE. The four
+   [reg+disp] censuses were never exposed to the notation bug (a [base+disp]
+   disp is a record field offset, never relocated); r1_t108's absolute claims
+   re-derived clean (ds:0x7458e: exactly 2 stores, 0x21aa0/0x52cc6; all 277
+   sites KEPT-notation). Ledger triage: DS 0x9f100 NOTATION-SAFE (exactly one
+   absolute site, 0x33356, a READ; zero writers is real — Q10's caution
+   discharged); DS 0xa200c STRENGTHENED (zero absolute references at all,
+   0x0 in 20/20 saves); OQ-023/OQ-024 closures STAND (re-derived: +0x54 has 23
+   record writes, all six 0xFF clearers + activator 0x38b26 present).
+6. THE RETRACTION: "Writer of 0x895c2: ZERO direct writers" (_wip_t434.md,
+   echoed ships.md, _wip_tFLEETROW1.md) was the bug biting for real — 0x895c2
+   is PAYLOAD notation for DS 0x6a12, which HAS a writer: 0x51db7 `mov word
+   ptr [0x248a12], ax` in fn 0x51b68, ax = WORD[race*2 + 0x2b1d60] from race
+   byte BYTE [0x2b658e]. Measured 100 saves / 5 banks: DS 0x6fd60 table =
+   [14,15,16,17,18,19,20] for indices 0..6 in 100/100; race byte 0 in 100/100
+   -> slot 14 = DATA\SMSHIP19.SHP, exactly the witnessed value. The fleet-row
+   per-race mapping is now CITED, not inferred. Siblings 0x6a14/0x6a16
+   (planets.shp/suns.shp slot globals, 0xffff = not-yet-loaded) closed too.
+7. The other 33 high-DS citations in docs/re are float/string constants cited
+   in payload notation; every sampled one reads the SAME VALUE at both
+   addresses, so no conclusion changes. (Exception noted in the doc: 0x895dc's
+   value came from runtime; label wrong, value right.)
+
+TOOLS SHIPPED (the durable product; all decode from save runtime bytes):
+scripts/tNOTATION1_map.py (whole-span notation census, --reloc-list hazard
+set), tNOTATION1_sitetab.py (per-site KEPT/RELOCATED table ->
+work/tNOTATION1_sites.tsv), tNOTATION1_writes.py (runtime [base+disp] write
+census, no opcode enumeration, esp stack slots reported separately — NEW
+AUTHORITY for "no writer" claims), tNOTATION1_field.py (per-DS-field writer
+census + value across all saves).
+
+LEDGER: no row closed or reopened. OQ-022/023/024 annotated with their audit
+verdicts (all closures stand). Queue: Q10's tNOTATION-1 caution DISCHARGED.
+Gate: see commit. Rig note: dosbox pid 832745 still one continuous sitting at
+turn 1086, ~5 h left on its 48 h time-limit — NEXT ACTION is time-boxed to it.
 
 LANDED tP9MUSICCYCLE-2 2026-12-21 (THE VENDOR'S MUSIC PUMP IS THE WRITER AFTER
 ALL — THE EARLIER "DORMANT" VERDICT WAS A COORDINATE-NOTATION BUG IN OUR OWN

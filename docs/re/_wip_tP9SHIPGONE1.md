@@ -262,3 +262,117 @@ owner=0 state=4 (in-transit) starptr=0x255c85 hull=1 name='Adirondack'.
 A relaunch loop (scripts/tP9SHIPGONE_relaunch.sh, disp 92) was left running
 at end of iteration with the msg_or_ecx fix + W3/W5 legs; check newest
 work/r1/tP9SHIPGONE-*/session.log for "STOP W2_rowclick KIND msg=" lines.
+
+## S5f — OFFLINE FORENSICS ON THE "DEAD LEGS" (2026-12-22 tSHIPGONE-2, no rig)
+The S5d claim "0x1d85d/0x1a6d8 are NOT per-paint entries" is RETRACTED — two
+instrument facts explain the zero-stop windows without any wrong address:
+
+1. LEG ADDRESSES ARE CORRECT (byte-proved). The harness dumps a 16-byte code
+   control at each armed linear address (MEM_CTL_CENSUS_*.BIN in run
+   20261222-133728). Live bytes == work/ascend_payload.bin bytes at the
+   documented file offset (doc+0x3549) modulo the +0x242000 DS relocation on
+   the embedded immediates:
+     sg_blit   0x1a6d8 live push 0x28ac44 == payload push 0x48c44 (+0x242000)
+     sg_census 0x1d714 live 0x285502     == payload 0x43502     (+0x242000)
+     sg_paint  0x1d85d live 0x24c0e0     == payload 0xa000      (+0x242000)
+     sg_kind   0x51f52 live 0x244b6b     == payload 0x2b6b      (+0x242000)
+     sg_lst    0x32664 byte-identical (no immediate in the first 16 bytes)
+   So the legs were armed at the right code; the zero-stop windows were NOT
+   an addressing failure. (Static caller scan: 0x1d85d/0x1a4f8/0x1a6d8/
+   0x1bfa4/0x1d39c have NO direct E8/E9 callers in the payload — they are
+   reached via window/vtable dispatch, consistent with a message-driven
+   painter.)
+
+2. THE VIEW NEVER REPAINTED DURING THE SILENT WINDOWS. In run 133728 the
+   screenshots _raw_18/19/20 (after-click, after-90s-paint-window, final) are
+   BYTE-IDENTICAL (md5 bcd5785f...) while the autosave ring advanced
+   13:42:27 -> 13:45:37 (slot rotation 44..57) — guest alive, screen frozen.
+   The W3/W5 windows had NO input pulses; W1 (hover warps) and W2 (clicks)
+   fired their legs within seconds of pulsing. => the vendor repaints the
+   system view on INPUT (mouse/click), not on a timer, and DOSBox only blits
+   VRAM — an X expose cannot force the DOS app to repaint. A paint-leg window
+   with no input pulses is a guaranteed zero by construction.
+   FIX (applied to scripts/tP9SHIPGONE_session.py): pulse hover warps across
+   the field viewport during W3_paint and W5_blit; escalate to a right-rail
+   planet-row click if 45s of warps produce nothing.
+
+3. THE msg_or_ecx FIX RAN NEVER. The fix landed in the script at 14:06; the
+   relaunch loop's last attempt ended 13:45 (attempt-M1/M3/M4 logs all show
+   PARSE ERR KeyError('msg')). The W2 row-click MSG ID is still UNMEASURED.
+
+## S5g — tP9-SHIPGONE-2 MEASUREMENTS (run work/r1/tP9SHIPGONE-20261222-145312,
+## the PULSE-FIXED rig; msg-id fix + input-pulsed paint windows)
+
+### THE PAINT LEG IS 0x1d85d — S5d's RETRACTION IS ITSELF RETRACTED
+With the field-viewport hover pulses in place (warp x150..420 y180..380 every
+~1.2 s), leg sg_paint P0+0x1DCCAD (documented 0x1d85d) FIRES within 4 s of the
+first pulse: `STOP W3_paint#0 PAINT win=0xfdc89c count=30 kinds={6:1,255:1,
+0:1,1:3,3:2,2:13,4:9}`. The S5f diagnosis is CONFIRMED as the whole story:
+the leg address was always right (byte-identical live-vs-payload control,
+S5f-1); a silent window is a guaranteed zero because the vendor repaints the
+field on INPUT and DOSBox only blits VRAM. THE SYSTEM-VIEW DRAW LEG IS THE
+FRAME PAINTER 0x1d85d (eax = window 0xfdc89c at entry), exactly as S1/S2 read
+it statically.
+
+### THE ITEM ARRAY AT THE PAINTER ENTRY (win 0xfdc89c, count [win+0x1d32]=30)
+kind census: 6:1 (sun, slot 0xffff spriteless per 0x1d3e1 — frame/pos garbage
+as expected for a slotless item), 255:1 (slot garbage — the producer's
+clear-first slot, [win+0x1d32]=30 of cap 0x80, item 1 kind 255 = the cleared
+tail record; NOT a drawn object), 0:1 (the STAR, slot 52, parent = the Atropos
+star record 0x255c85, frame 4), 1:3 (the three planets, slot 29, frames
+29/0/42 = 5*terrain+size per 0x1d4cf), 3:2 (lanes, slot 53, frames 2/1 = the
+lane +0x23 bits0/1), 2:13 (SHIPS), 4:9 (the nebula ring, slot 54 = nebulae.shp
+cache slot per tSYS2BG2, frames 0..8 = records 0..8 — the tSYS2BG2 kind-4 law
+re-confirmed live). Kind numbering: 0 star, 1 planet, 2 SHIP, 3 lane, 4 nebula,
+6 sun-spriteless.
+
+### THE SHIP-OBJECT LAW, MEASURED LIVE (the task's headline)
+13 kind-2 items for the 14 Atropos ships. Cross-checked parent (item+1)
+against the live ship records:
+  item#8..#20 parent = the 13 STATE-4 ships (slots 1,2,3,4,6,9,11,12,14,15,
+  19,21,23 — owners {0:3, 1:3, 2:7}); the ONE state-3 (orbited) ship slot 25
+  'Ipshitz' has NO kind-2 item.
+=> THE PRODUCER'S STATE-4 RE-CHECK 0x1d6bb (`cmp byte [ebp+0x58],4; jne skip`)
+   IS LIVE-CONFIRMED: the system field draws IN-SYSTEM (state 4) ships as
+   objects; ORBITED (state 1/2/3) ships are NOT in the object pass (fn 0x22304
+   admits them to the pointer array; the producer's ship loop skips them).
+SHAPE SELECTOR (per item): slot = OWNER'S SHAPE LIB, measured owner->slot
+0->14, 1->15, 2->16 (all 13 items consistent; the ds:0x6fd60 TABLE values
+themselves were not dumped this run — the item slots ARE the measured law);
+frame = HULL CLASS byte3 of [ship+0xa7]: the twelve hull-1 ships carry frame 1,
+the hull-3 'Stainer' carries frame 3 (item#16). Owner colour = per-owner
+library, NOT a runtime tint (f33=0 on every kind-2 item; f1f = -1 on 12 items,
+0 on item#13 — the dropline-colour selector, colour direction unmeasured).
+POSITIONS: item+0x25/+0x27 >>16 are SCREEN PIXELS (kind-2 xs 141..343,
+ys 46..315 — the sprite cluster in the _raw_18 pixel witness spans the same
+box); no further projection needed downstream of the updater.
+
+### BLIT LEG (0x1a6d8) — FIRES, WALKS THE ITEM ARRAY AT STRIDE 0x35
+One blit stop banked before the harness timeout: esi=0xfe1d49 = item-array
+base 0xfe18f0 + 0x35*21 = item#21, kind 4 frame 0 (a nebula item). So the blit
+arm is the SHARED renderer leg (all kinds, not ship-specific) over the stride-
+0x35 array — consistent with S2. A kind-2 blit stop was NOT banked (keep-
+filter kind==2 kept 0 before the loop timeout; the window died at the 420 s
+harness foreground cap, W5 partial). RESIDUE: per-kind blit census.
+
+### ROW-CLICK MSG ID (the S5e residue) MEASURED
+W2 stop at fn 0x51F52 (eip_file_off 0x51f52 verified): EAX = ESI = 0x27c4bb
+(the Adirondack ship record, owner 0 state 4 star=0x255c85=Atropos),
+ECX = 0x4 = THE MSG ID, EBX = EDX = 7 = THE ROW INDEX (W1 measured the target
+at row index 7). Per the msg taxonomy (_wip_tMSG45GESTURE F1..F7: msg 4 = LEFT
+HELD repeating) the fleet-row order intake is msg 4 with the row index in
+ebx/edx, and the kind-4 arm 0x51ff6 (state-4 ship) posts SET-STATE 16 with
+ds:0x43504 := the ship's star — the click NAVIGATES the system view to the
+clicked ship's system. (The click that fired it was a plain xsend click; msg 5
+= right-press edge routes to SHIPDESSCREEN per S3, unexercised here.)
+
+### W3/W4 SELECTION STATE
+win+0xb3 = 0, win+0xb7 = 0x200 at the W4 bare-BREAK after the row click (no
+object selection was attempted in this run; the row click selects the ROW, not
+an object). win+0x504a = 0xffffffff (the BG2-C draw gate ON, as in 786/786
+banked saves).
+
+RUN NOTES: attempt 144832 lost the BREAK lottery; the relaunch loop's M1
+(145312) landed everything above before the 420 s foreground wrapper killed the
+loop process mid-W5 (the loop script itself must run background=true, not
+foreground-with-timeout — recorded in run notes, not a rig bug).

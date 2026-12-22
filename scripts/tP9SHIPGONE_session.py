@@ -782,10 +782,35 @@ def main():
         # (fn 0x1d85d is the view's paint slot; sg_census 0x1d714 only fires
         # when the producer rebuilds the item array, so paint is the
         # guaranteed leg). keep() only counts kind2-bearing stops.
-        recs3 = bank_window("W3_paint", ["sg_paint"], 90, args.cap)
+        # tSHIPGONE-2 FIX (measured, _wip_tP9SHIPGONE1 S5f): a SILENT paint
+        # window is a guaranteed zero — run 20261222-133728's _raw_18/19/20
+        # screenshots are BYTE-IDENTICAL across the whole 90s+60s paint/census
+        # windows while the autosave ring advanced (guest alive, screen
+        # frozen). The vendor repaints the field on INPUT, and DOSBox only
+        # blits VRAM, so an X expose cannot force a repaint. Every paint-leg
+        # window therefore PULSES hover warps across the field viewport.
+        wp = [0]
+
+        def w3_pulse():
+            # hover across the field viewport (x 150..430, y 180..380) — mouse
+            # motion over the field is what drives hover repaints.
+            wp[0] += 1
+            i = wp[0] % 12
+            x = 150 + (i % 4) * 90
+            y = 180 + (i // 4) * 100
+            s.send(["warp", str(x), str(y)])
+
+        recs3 = bank_window("W3_paint", ["sg_paint"], 90, args.cap,
+                            pulse=w3_pulse)
+        if not any(r.get("paint") for r in recs3):
+            s.log("W3 paint produced nothing on hover warps; escalating to a "
+                  "right-rail planet-row click (forces a detail repaint)")
+            recs3 += bank_window("W3_paint2", ["sg_paint"], 60, args.cap,
+                                 pulse=lambda: s.send(["click", "615", "250"]))
         if not any(r.get("paint") for r in recs3):
             s.log("W3 paint produced nothing; trying producer leg")
-            recs3 += bank_window("W3_census", ["sg_census"], 60, args.cap)
+            recs3 += bank_window("W3_census", ["sg_census"], 60, args.cap,
+                                 pulse=w3_pulse)
         for r in recs3:
             wl = (r.get("paint") or {}).get("win_lin") or \
                  (r.get("census") or {}).get("win_lin")
@@ -794,8 +819,10 @@ def main():
         s.grab("system_view_census")
         # W4: frames have run -> projected positions at a bare BREAK
         s.plain_break_dump("W4_projected")
-        # W5: blit-arm witness (kind filter in the bank), short window
+        # W5: blit-arm witness (kind filter in the bank), short window.
+        # Same S5f law as W3: pulse input or the blit arm never runs.
         recs5 = bank_window("W5_blit", ["sg_blit"], 45, 6,
+                            pulse=w3_pulse,
                             keep=lambda r: (r.get("item") or {}).get(
                                 "kind") == 2)
         kinds = [r.get("item", {}).get("kind") for r in recs5
