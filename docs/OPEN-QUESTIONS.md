@@ -5782,12 +5782,28 @@ studied UNOWNED row 59 with NO hover, read mechanically off the screenshot at
 0.00 mismatch/char against the vendor bigfont with candidate discrimination
 "(36 days)" 0.857 / "(38 days)" 0.851 / "(No Progress)" 0.318 — the exact
 value the closed law predicts from that snapshot's own bytes before the
-screenshot). STILL OPEN AS A RESIDUAL (not this row): a PORT-side mid-game
-screen witness of the same branch — the port's fresh seed-5 state has RESsum 0
-so it can only show the No-Progress arm; the port's (N days) arm is pinned by
-researchview_days_line_t408 + researchview_rate_law_tP9rshovereta (suite
-1092/0, mutation-caught) and matches the vendor string, but no port SCREEN at
-rate>0 has been photographed. Queue row Q12b.
+screenshot). PORT-SIDE SCREEN WITNESS CLOSED AT MEASUREMENT tP9-Q12B
+2026-12-22 (docs/re/_wip_tP9Q12B.md W1-W4; runs
+work/r1/tP9Q12B-{6campuses,2campuses}-20261222-192809, instrument
+scripts/tP9Q12b_port_witness.sh + the new --dbg-res-items witness hook in
+main.cpp, the --dbg-pending-build precedent, flag-gated so the seeded
+campaign is bit-identical without it): with N Research Campuses ACTIVE on the
+home star the port's research pane renders the rate>0 branch and the pixels
+agree with the closed law computed independently from the hook's own witness
+line BEFORE the screenshot — N=6 RESSUM=19 RATE=12 -> band y168..176 decodes
+"(8 days)" at 0.00 mismatch/char (unique: "(18 days)" 0.842/6, "(9 days)"
+0.989/1, "(No Progress)" 0.313/44) and N=2 RESSUM=7 RATE=5 -> "(18 days)"
+0.00 (unique: "(19 days)" 0.990/1, "(8 days)" 0.934/8), both == the vendor
+formula TRUNC((RESsum+1)^0.85) then max(1,(rem-1)/rate+1) with Xenobiology
+runtime cost 90. The same shots side-witness the GATE law on the port: the
+days line draws on a HOVERED UNOWNED row with no "Current Project:" header
+(03_hover) and the pane is fully BLANK with no hover and nothing queued
+(02_research_open), mirroring vendor W3 + the t268 blank. HONEST RESIDUALS
+that this does NOT claim: the rate came from INJECTED items rather than a
+naturally-played port campaign (the natural-state side is the vendor's W1-W3);
+and the port's pane face is smfont where the vendor's turn-1086 pane was
+bigfont — the FONT choice of the port pane is a separate, unresearched
+question, not this row's claim. Suite 1100/0.
 
 P9-SHIPBUILD (shipbuilder: B1 defaults Enormous pre-research; B2 selected
 device not shown in middle-top box; B3 black backgrounds + missing race art

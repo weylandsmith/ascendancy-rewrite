@@ -8,6 +8,10 @@ evidence behind each change (cited addresses, measurements, pin tests).
 - Ships in transit now appear in the system view as sprites above the
   starfield — every owner's ships, each with the dropline its height needs,
   drawn in the same depth order as the planets (like the original).
+- A testing switch (--dbg-res-items N) now seeds N Research Campuses on your
+  home world at launch, so the research pane's "(N days)" estimate can be
+  exercised from a fresh game (witness for the rate law; no effect without
+  the switch).
 
 ## 2026-12-21
 - Setting up your own game data is one command now:

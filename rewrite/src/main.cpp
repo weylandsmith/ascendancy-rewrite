@@ -89,6 +89,14 @@ struct Options {
                                                 // research tree shows the
                                                 // frame-3 NEW badge; -1 off;
                                                 // witness-only
+    int dbgResItems = 0;                        // tP9-Q12b: witness hook —
+                                                // add N Laboratories (planitem
+                                                // row 2, res field 1) to the
+                                                // home star so the research
+                                                // pane's rate>0 "(N days)" arm
+                                                // (FUN_00046de0 sum) has a
+                                                // live data path; 0 off;
+                                                // witness-only
     int playerSpecies = -1;                     // specnum 0..20 (docs/re/species.md)
     int stars = 50;                             // galaxy density (t78 ladder
                                                 // 15/25/50/75/100; mapgen.md
@@ -148,6 +156,8 @@ bool parseArgs(int argc, char** argv, Options* o) {
             o->dbgPendingBuild = true;  // tP9SYSWITE-1 witness hook (see Options)
         else if (a == "--dbg-seen-tech" && i + 1 < argc)
             o->dbgSeenTech = std::atoi(argv[++i]);  // tSYSSCR-12 witness hook
+        else if (a == "--dbg-res-items" && i + 1 < argc)
+            o->dbgResItems = std::atoi(argv[++i]);  // tP9-Q12b witness hook
         else if (a == "--species" && i + 1 < argc)
             o->playerSpecies = std::atoi(argv[++i]);
         else if (a == "--stars" && i + 1 < argc)
@@ -802,6 +812,44 @@ int main(int argc, char** argv) {
             }
             std::printf("dbg-pending-build star=%d pending=%d\n", hs,
                         ok ? camp->pendingItemFor(hs) : -1);
+            std::fflush(stdout);
+        }
+        // tP9-Q12b WITNESS HOOK: give the player's home star N RESEARCH-RES
+        // items so the research pane's rate>0 arm has a live data path. The
+        // vendor rate law FUN_00046de0 (campaign.h researchRateForDisplay)
+        // sums the owner's stored RES words word[rec+0x46]; a FRESH campaign
+        // has none (the home star carries only Colony Base, planitem row 5
+        // RES field 0), so RESsum == 0 -> rate 0 -> the pane can only ever
+        // draw static #123 "(No Progress)" and the "(N days)" branch
+        // (0x47010 else-arm) has no port-side screen witness. Item 8
+        // "Research Campus" (planitem row 8: IND 0 RES 3 PROS 0 UPOP 1) is
+        // the purest RES producer. The order gate (orderProject == 0x38840
+        // cmd2) CANNOT be used here: a pending order is not an ACTIVE item,
+        // so it adds nothing to the RES sum (the vendor word is the active
+        // item channel), and at turn 0 it refuses anyway (home pop 2 -
+        // Colony Base MPOP 2 = 0 free pop < UPOP 1). addItemForTest is the
+        // ACTIVE-item seam the channel law reads. Witness-only: flag-gated,
+        // so the seeded campaign is bit-identical without the flag.
+        if (o.dbgResItems > 0) {
+            const int hs = camp->homeStarFor(ascend::game::kPlayer);
+            const int lab = 8;  // "Research Campus" (planitem row 8, res 3)
+            for (int i = 0; i < o.dbgResItems; ++i)
+                camp->addItemForTest(hs, lab);
+            int ressum = 0;
+            const int nstars = int(camp->galaxy().stars.size());
+            for (int s = 0; s < nstars; ++s)
+                if (camp->starOwner(s) == ascend::game::kPlayer)
+                    ressum += camp->storedResForTest(s);
+            const int qrow = camp->queuedTechFor(ascend::game::kPlayer);
+            const ascend::game::ResearchTree* tr = camp->researchTree();
+            std::printf(
+                "dbg-res-items home=%d items=%d "
+                "RESSUM=%d RATE=%d queued_row=%d prog=%.0f cost=%d\n",
+                hs, o.dbgResItems, ressum,
+                camp->researchRateForDisplay(ascend::game::kPlayer), qrow,
+                camp->techProgressFor(ascend::game::kPlayer),
+                (tr && qrow >= 0 && qrow < tr->mainCount())
+                    ? tr->all()[qrow].runtimeCost() : -1);
             std::fflush(stdout);
         }
         // t385 (D8 user ruling 2026-11-14): --ui boots to the TITLE SCREEN;

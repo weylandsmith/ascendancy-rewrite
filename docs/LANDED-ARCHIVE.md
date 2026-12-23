@@ -21,6 +21,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -274,6 +275,71 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-MUSICCYCLE-PORT 2026-12-21 (THE IN-GAME MUSIC NOW CYCLES TUNES LIKE
+THE ORIGINAL — OQ-P9MUSICCYCLE CLOSED AT MEASUREMENT, THE PORT SHIPPED, AND
+THE LAW'S FORM WAS CORRECTED FROM THE INSTRUCTION STREAM: THE PICK IS
+(tick+mouseX) MOD 5, NOT "/5 mod 5"). Code: rewrite/src/ui/audio.{h,cpp}
+(musicCyclePick law + playTuneOnce + beginCampaignMusic + pumpMusicCycle),
+campaign pump call in ui.cpp, trackNames() vendor-index-aligned to 8 entries,
+intro cue table now uses the vendor's own TUNEIDs 6/7; pins
+test_musiccycle_tp9musicport.cpp; CHANGELOG line added.
+- FORM SETTLEMENT (the two control docs disagreed; the bytes arbitrated):
+  scripts/tP9MUSICPORT_decode.py decodes the pick leg from the SAVE's runtime
+  bytes (save 47.sav, H=0x88, P0=0x1bf450, canonical BDA+vtable derivation):
+  0x54c44 tick / 0x54c49 mouseX / 0x54c54 add / 0x54c56 xor edx,edx / 0x54c58
+  div 5 — the CANDIDATE IS THE REMAINDER EDX (0x54c60 mov esi,edx); the
+  quotient in eax is DEAD (overwritten at 0x54c5a). Law = (tick+mouseX) MOD 5;
+  repeat branch 0x54c67..0x54c72 (last+1) sdiv 5. Witnesses agree: mod-5 4/4,
+  /5-then-mod-5 3/4 (misses tick 51298 -> played 3). docs/re/audio.md S10.
+- THREE-ARM PICK CHAIN (S10.1, decoded 0x54bf4..0x54c74): request==-1 -> tune
+  0; request set + guard[req*28+obj+0x392]==0 -> MOD-5 LAW; guard!=0 -> replay
+  last. MEASURED 120/120 saves: request==last always, guard 0x0 for all 29
+  tune records — campaign play is ALWAYS on the mod-5 arm; other arms named
+  residues. playTuneOnce has NO same-tune no-op (vendor 0x4f86c always
+  re-opens: 0x4f8c2 close, 0x4f8ea stop helper, 0x4f99b store -1).
+- PLAY-ONCE PROVEN (S10.2): re-arm intervals == tune byte length at 22050 B/s
+  on two independent tunes (theme04 146.6 s vs 14423 ticks; theme03 156.3 vs
+  15353; 98.3+-0.1 ticks/s both) -> the port's EOF edge is !Mix_PlayingMusic()
+  after a loops-0 play (verified SDL2_mixer 2.8.1 dummy driver: loops=0 stops
+  at the end, loops=-1 never does — /tmp probe banked in _wip F5). Port tick
+  = SDL_GetTicks()*98/1000 (phase-only effect, named residue).
+- PORT SHAPE: beginCampaignMusic re-issues the current tune as a SINGLE play
+  (SDL2_mixer cannot de-loop a playing tune — one audible restart at the
+  title->campaign boundary, NAMED residue; the witness shows theme00 ran
+  UNBROKEN across the transition and EOFed at its full 371.5 s at tick 36872);
+  pumpMusicCycle mirrors the vendor block ORDER (pick block 0x54ba8 BEFORE
+  service block 0x54cbb — pick only when armed, service arms for the NEXT
+  pass = the measured 1-pass re-arm->re-play latency); playMusic()=playTune(0)
+  is GONE; title keeps looping theme00 (S6.6 unchanged); vendor state 6/7/13
+  pick suppression (0x54bd0/0x54bdc/0x54be2/0x54bee) unmapped in the port,
+  named residue.
+- PINS: 4 banked witnesses verbatim; mouseX-sensitivity pins that FAIL under
+  the /5 mis-transcription; repeat branch incl 4->0 wrap; domain +
+  never-repeat sweep; headless state machine; campaign-entry law (armed flag +
+  tune unchanged). MUTATION 5/5 KILLED (quotient-not-remainder 38 fails,
+  repeat->cand 1506, modulus-4 39, service-never-arms 2, begin-arms-while-
+  playing 2 — the last needed the entry-law pin added this iteration). Suite
+  1091 tests 0 failed; gate green.
+- TABLE CHANGE RIPPLE (all updated + green): trackNames 3->8 entries index-
+  aligned to vendor TUNEIDs (theme00..04, victory [alignment only, no caller],
+  intro00, intro01 — music.txt line i+1 == data\<name>.raw pinned line-by-line
+  in audio_music_tune_table_law); audio_tuneid_zero_based_t440 legs 2/3 now
+  check indices 6/7 and cues {20, 6, -1}/{988, 7, -1}; audio_tune_switch_law's
+  out-of-range probe now tracks trackNames().size() (index 3 IS a tune now).
+- SITTING CHECK (loop contract): live-timeline.jsonl grew after the last
+  commit but r1_t85g_sitting re-run shows NO new sitting (45227 rows, nothing
+  new after t=1335; tail is the same idle t=1086 game).
+- NEXT: tP9-RSHOVERETA (Q9, the only capture-free row left; the Dec-19 rig's
+  time-limit died ~19:06 EST 2026-12-21, dfsg binary no debugger, ring
+  snapshotted to save-bank-20261221 — Q10/Q12 wait for a new scratch
+  dosbox-x-dbg rig).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
 LANDED tP9MUSICCYCLE-3 2026-12-21 (THE MUSIC RE-ARM TRIGGER AND THE MOD-5
 CADENCE LAW ARE WITNESSED LIVE — OQ-P9MUSICCYCLE's two evidence gaps are

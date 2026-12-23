@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-22T15:40
+updated: 2026-12-22T19:45
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,17 +236,18 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT Q12b — PORT-side mid-game witness of the research days line at rate>0.
-ORDERING: tP9-SHIPGONE-3 CLOSED+PORTED this iteration (LANDED below; ledger
-P9-SHIPGONE closed with the per-ship-position residual named honestly), so the
-queue's rig-free row goes first — Q11 needs a live-capture DESIGN (BG2-B yaw
-not in any save; BG2-C needs a dbg-rig memory write) while Q12b needs only a
-mid-game PORT state: advance a seeded campaign until researchRateForDisplay >
-0, screenshot the research pane's days line, glyph-fit with
-scripts/tP9RSHOVERETA_readline.py --face big against the vendor witness
-already banked (docs/re/_wip_tP9RSHOVERETA_Q12.md W1-W3, "(37 days)" at 0.00
-mismatch/char). The port's fresh seed-5 state has RESsum 0 (No-Progress arm
-only) — that is the whole blocker, and it is port-side.
+NEXT Q13 — P9-NOBUILDPOPUP: port the REPLACEMENT new-ship notice.
+ORDERING: tP9-Q12B closed this iteration (ledger P9-RSHOVERETA residual CLOSED
+AT MEASUREMENT, LANDED below), and Q13 is the last rig-free row in the queue:
+static RE of the vendor's replacement-ship notice — handler 0x49c9d (text DSL
++ shape slots), notices 0x11/0x12 posted via 0x55a60, ships.md:3547 seam
+W2(b); the port already ports the vendor's 0x39117 event01 skip, so the work
+is the notice text/shape + wiring, no capture and no rig needed. Q11 stays
+queued behind it: Q11 first needs a live-capture DESIGN (BG2-B: the
+per-capture camera yaw is in no save, so the witness must be pixel-space at a
+KNOWN yaw; BG2-C: the kind-4 draw gate [win+0x504a] must be switched OFF in a
+live dbg-rig session — a MEMORY WRITE on the dbg rig, not a save edit). Same
+live-capture blocker covers the D44 per-planet FIELD-POSITION law.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
@@ -256,10 +257,6 @@ Q11 (rig READY — tRIG-1 landed; needs a capture DESIGN first: the per-capture
    in a live session — a MEMORY WRITE on the dbg rig, not a save edit)
    BG2-B/C nebula-ring residues + the D44 per-planet FIELD-POSITION law
    (same live-capture blocker).
-Q13 P9-NOBUILDPOPUP (ledger OPEN, no capture needed): port the REPLACEMENT
-   new-ship notice 0x49c9d/0x49cc2 (notices 0x11/0x12 via 0x55a60,
-   ships.md:3547 seam W2(b)) — static RE of the 0x49c9d handler (text DSL +
-   shape slots); the port already ports the vendor's 0x39117 event01 skip.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -477,6 +474,47 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-Q12B 2026-12-22 (THE PORT NOW SHOWS "(8 DAYS)" — THE RESEARCH
+PANE'S RATE>0 BRANCH WITNESSED ON THE PORT AT 0.00 MISMATCH/CHAR; docs/re/
+_wip_tP9Q12B.md W1-W4). THE BLOCKER WAS PORT-SIDE ONLY: a fresh seed-5
+campaign has RESsum 0 (home star carries Colony Base alone, RES field 0), so
+the pane could only ever draw the "(No Progress)" arm. HOOK: --dbg-res-items N
+(main.cpp, the --dbg-pending-build precedent, flag-gated — seeded campaign
+bit-identical without it) injects N Research Campuses (planitem row 8, RES
+field 3) ACTIVE on the home star (addItemForTest — the order gate CANNOT be
+used: a pending order is not an ACTIVE item, the vendor RES word is the
+active-item channel, and turn-0 free pop 0 < UPOP 1 refuses anyway) and
+prints the arithmetic inputs (RESSUM/RATE/queued row/prog/cost) BEFORE any
+screenshot. WITNESS (runs work/r1/tP9Q12B-{6campuses,2campuses}-20261222-
+192809, instrument scripts/tP9Q12b_port_witness.sh): N=6 -> RESSUM=19 RATE=12,
+pane band y168..176 decodes "(8 days)" 0.00 mismatch/char (readline.py --face
+sm); N=2 -> RESSUM=7 RATE=5 -> "(18 days)" 0.00. INDEPENDENT arithmetic
+(TRUNC((RESsum+1)^0.85) per 0x46de0, then max(1,(rem-1)/rate+1) per 0x47010,
+Xenobiology runtime cost 90) predicts 8 and 18 from the witness lines before
+the shots. DISCRIMINATION (glyphfit): N=6 band "(8 days)" cov 1.000/strays 0
+vs "(18 days)" 0.842/6, "(9 days)" 0.989/1, "(No Progress)" 0.313/44; N=2
+band "(18 days)" 1.000/0 vs "(19 days)" 0.990/1 — unique readings both ways.
+GATE SIDE-WITNESS: 03_hover shows the days line on a HOVERED UNOWNED row with
+NO "Current Project:" header (the !paneOwned 0x488ec mirror), and
+02_research_open (no hover, nothing queued) is fully BLANK (t268 vendor
+blank). HONEST RESIDUALS: rate came from injected items, not a naturally-
+played port campaign (natural-state side = vendor Q12 W1-W3); the port's pane
+face is smfont where the vendor's turn-1086 pane was bigfont — the port pane's
+FONT choice is a separate unresearched question, NOT claimed here. HARNESS:
+winpos geometry parse must chain rest2=${rest#* } (a mis-slice silently
+failed every shot as "geometry 0 0 640 480 ..." — tPF-5 template trap);
+readline face choice follows the band height (8 rows = smfont h=8), the big-
+face selftest passing does not license --face big on a smfont pane. Steering
+check first: playcap ring advanced but turn PINNED 1086 with an identical
+26-ship signature across 400 MB (~3.5 h wall) — idle re-saves, not a new
+sitting, so r1_t85g_sitting had nothing to adjudicate. Suite 1100/0. Ledger
+P9-RSHOVERETA port-side residual CLOSED AT MEASUREMENT.
 
 LANDED tP9-SHIPGONE-3 2026-12-22 (SHIPS IN TRANSIT NOW DRAW AS SYSTEM-FIELD
 OBJECTS — PORTED, 6/6 MUTATION KILLS; docs/re/_wip_tP9SHIPGONE1.md S5h/S5i/
@@ -866,67 +904,3 @@ operand switched off techRate_. CHANGELOG line added (player terms).
   hover word works, F3 the defect, F4 the gate, F5 the days leg, F6 0x47010,
   F7 0x46de0, F8 pre-fix witness, F9 integer shape, F10 live-RAM cross-check,
   F11 the shipped fix + witnesses, F12 mutation tests).
-
-LANDED tP9-MUSICCYCLE-PORT 2026-12-21 (THE IN-GAME MUSIC NOW CYCLES TUNES LIKE
-THE ORIGINAL — OQ-P9MUSICCYCLE CLOSED AT MEASUREMENT, THE PORT SHIPPED, AND
-THE LAW'S FORM WAS CORRECTED FROM THE INSTRUCTION STREAM: THE PICK IS
-(tick+mouseX) MOD 5, NOT "/5 mod 5"). Code: rewrite/src/ui/audio.{h,cpp}
-(musicCyclePick law + playTuneOnce + beginCampaignMusic + pumpMusicCycle),
-campaign pump call in ui.cpp, trackNames() vendor-index-aligned to 8 entries,
-intro cue table now uses the vendor's own TUNEIDs 6/7; pins
-test_musiccycle_tp9musicport.cpp; CHANGELOG line added.
-- FORM SETTLEMENT (the two control docs disagreed; the bytes arbitrated):
-  scripts/tP9MUSICPORT_decode.py decodes the pick leg from the SAVE's runtime
-  bytes (save 47.sav, H=0x88, P0=0x1bf450, canonical BDA+vtable derivation):
-  0x54c44 tick / 0x54c49 mouseX / 0x54c54 add / 0x54c56 xor edx,edx / 0x54c58
-  div 5 — the CANDIDATE IS THE REMAINDER EDX (0x54c60 mov esi,edx); the
-  quotient in eax is DEAD (overwritten at 0x54c5a). Law = (tick+mouseX) MOD 5;
-  repeat branch 0x54c67..0x54c72 (last+1) sdiv 5. Witnesses agree: mod-5 4/4,
-  /5-then-mod-5 3/4 (misses tick 51298 -> played 3). docs/re/audio.md S10.
-- THREE-ARM PICK CHAIN (S10.1, decoded 0x54bf4..0x54c74): request==-1 -> tune
-  0; request set + guard[req*28+obj+0x392]==0 -> MOD-5 LAW; guard!=0 -> replay
-  last. MEASURED 120/120 saves: request==last always, guard 0x0 for all 29
-  tune records — campaign play is ALWAYS on the mod-5 arm; other arms named
-  residues. playTuneOnce has NO same-tune no-op (vendor 0x4f86c always
-  re-opens: 0x4f8c2 close, 0x4f8ea stop helper, 0x4f99b store -1).
-- PLAY-ONCE PROVEN (S10.2): re-arm intervals == tune byte length at 22050 B/s
-  on two independent tunes (theme04 146.6 s vs 14423 ticks; theme03 156.3 vs
-  15353; 98.3+-0.1 ticks/s both) -> the port's EOF edge is !Mix_PlayingMusic()
-  after a loops-0 play (verified SDL2_mixer 2.8.1 dummy driver: loops=0 stops
-  at the end, loops=-1 never does — /tmp probe banked in _wip F5). Port tick
-  = SDL_GetTicks()*98/1000 (phase-only effect, named residue).
-- PORT SHAPE: beginCampaignMusic re-issues the current tune as a SINGLE play
-  (SDL2_mixer cannot de-loop a playing tune — one audible restart at the
-  title->campaign boundary, NAMED residue; the witness shows theme00 ran
-  UNBROKEN across the transition and EOFed at its full 371.5 s at tick 36872);
-  pumpMusicCycle mirrors the vendor block ORDER (pick block 0x54ba8 BEFORE
-  service block 0x54cbb — pick only when armed, service arms for the NEXT
-  pass = the measured 1-pass re-arm->re-play latency); playMusic()=playTune(0)
-  is GONE; title keeps looping theme00 (S6.6 unchanged); vendor state 6/7/13
-  pick suppression (0x54bd0/0x54bdc/0x54be2/0x54bee) unmapped in the port,
-  named residue.
-- PINS: 4 banked witnesses verbatim; mouseX-sensitivity pins that FAIL under
-  the /5 mis-transcription; repeat branch incl 4->0 wrap; domain +
-  never-repeat sweep; headless state machine; campaign-entry law (armed flag +
-  tune unchanged). MUTATION 5/5 KILLED (quotient-not-remainder 38 fails,
-  repeat->cand 1506, modulus-4 39, service-never-arms 2, begin-arms-while-
-  playing 2 — the last needed the entry-law pin added this iteration). Suite
-  1091 tests 0 failed; gate green.
-- TABLE CHANGE RIPPLE (all updated + green): trackNames 3->8 entries index-
-  aligned to vendor TUNEIDs (theme00..04, victory [alignment only, no caller],
-  intro00, intro01 — music.txt line i+1 == data\<name>.raw pinned line-by-line
-  in audio_music_tune_table_law); audio_tuneid_zero_based_t440 legs 2/3 now
-  check indices 6/7 and cues {20, 6, -1}/{988, 7, -1}; audio_tune_switch_law's
-  out-of-range probe now tracks trackNames().size() (index 3 IS a tune now).
-- SITTING CHECK (loop contract): live-timeline.jsonl grew after the last
-  commit but r1_t85g_sitting re-run shows NO new sitting (45227 rows, nothing
-  new after t=1335; tail is the same idle t=1086 game).
-- NEXT: tP9-RSHOVERETA (Q9, the only capture-free row left; the Dec-19 rig's
-  time-limit died ~19:06 EST 2026-12-21, dfsg binary no debugger, ring
-  snapshotted to save-bank-20261221 — Q10/Q12 wait for a new scratch
-  dosbox-x-dbg rig).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
