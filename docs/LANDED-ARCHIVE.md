@@ -25,6 +25,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -282,6 +283,49 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tRIG-1 2026-12-22 (THE DEBUG RIG STANDS AND THE SAVE-RING RESTORES —
+BOTH WITNESSES MEASURED; THE Q10/Q11/Q12 CAPTURE BLOCKER IS CLEARED; RUNBOOK
+docs/re/_wip_tRIG1.md). The STATE.md premise was HALF-STALE: the dfsg
+/usr/bin/dosbox-x has no debugger (t272 stands) but the Dec-19 rig that died
+at TL expiry was the PRODUCTION playcap rig, and the debug-capable
+work/r1/bin/dosbox-x-dbg (2026.10.01 --enable-debug=heavy) has been attachable
+all along (t282 BPLM fired; tP9M3 8/8 cold-leg stops 2026-12-21).
+- WITNESS A (cold-leg at-fire register read, scratch copy, NEVER game/): run
+  work/r1/tRIG1-A-20261222-011308, instrument scripts/tRIG1_session.py
+  --phase A (clone of tP9M3's cold-leg path) + scripts/tRIG1_relaunch.sh
+  (BREAK-lottery relaunch law). dosbox-x-dbg + MCP out-dial + core=normal on
+  work/r1/game-wp, campaign via Return-to-Current-Game, ring base
+  B=0x1bf4d8==EXPECT verified BEFORE arming (arm-after-load law), BP
+  cos_hdlr 0160:001E5F84 armed, fired, REGISTERS READ WHILE STOPPED:
+  eip=0x1e5f84 (=P0+0x26b34), eax=0xfd2310 (window record), edx=0x3b +
+  edi=0x3b (the pump msg id), esi=0x247a4c (COSMOSWnd class table),
+  esp=0x2e9108; MEMDUMPBIN 16 B at EIP == payload bytes at file 0x26b34
+  EXACT (pointer law OQ-011 verified AT the fire). coldleg.json on disk.
+  HONEST NOTE: the t304 "~1 fire/s" cadence did NOT hold idle-idle (1 fire /
+  240 s armed window, no clicks) — future armed windows PULSE-CLICK or size
+  up; banked in _wip_tRIG1.md.
+- WITNESS B (save-ring restore -> mid-game turn, ATTRIBUTED): run
+  work/r1/tRIG1-B-20261222-011204, scripts/tRIG1_session.py --phase B. dfsg
+  GUI mode (t260 route, no -nogui), external timeout -s KILL 20m (TL-BOUNCE),
+  savedir = COPY of save-bank-20261221/60.sav, mount dir = scratch COPY of
+  work/r1/game with RESUME.GAM HELD OUT. xsend Capture(315,8)->Load
+  state(350,197) -> log 'Loaded. (Slot 60)'; autosave slot 41 (mtime
+  click-7s) decodes turn=0 in_game=False, slot 42 (click+9s) decodes
+  turn=1086 in_game=True -> the ZIP is the ONLY source of the campaign state
+  (restore_witness.json attribution=true). NEW LAW banked: a restore witness
+  is VOID unless RESUME.GAM is held out of the mount AND a pre-click autosave
+  decodes not-in-game (attempt tRIG1-B-20261222-010900 measured the trap:
+  with RESUME.GAM present the title screen already decodes turn=1086).
+- PRODUCTION RIG REVIVED under the standing D42 order (health G:DEATH at
+  iteration start): ring banked work/r1/playcap/save-bank-20261222 (20
+  slots), no human VNC client, r1_playcap_vnc.sh start -> HEALTHY pid 1037496
+  TL expiry 2026-12-24 01:25, ring banking at 4 s age. BLOCKED.md status
+  header updated.
+- LEDGER: no row closes (rig standup is not a measurement of any OQ);
+  OQ-P9RULING carries the RIG STATUS note; Q10/Q11 queue rows re-marked
+  rig-READY. NEXT = Q12 (the cheap one-shot capture the rig enables today).
 
 LANDED tSETUP-SCRIPT 2026-12-21 (ONE COMMAND NOW TURNS A USER'S OWN ASCENDANCY
 FOLDER INTO A LAUNCHABLE DATA DIR, AND THE REAL BINARY BOOTS FROM WHAT IT

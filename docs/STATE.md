@@ -236,42 +236,43 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tQ11-NEBULA-3 — THE YAW-PUMP WITNESS + A VALID BG2-C GATE PAIR + THE
-KIND-3 FIELD-CLICK RECORD DUMP, on the dbg rig, one session.
-ORDERING: tQ11-NEBULA-2 (LANDED below) ENTERED the system view for the first
-time on the rig (scrolled fleet-row click, scroll word win+0x8cd read DIRECTLY
-at a break — the hover-warp re-fire route is dead) and caught the entry camera
-matrix yawed EXACTLY 32.00 deg. Three witnesses remain, all cheap on the same
-entry choreography (scripts/tQ11NEB2_session.py run 2 = work/r1/
-tQ11NEB2-20261223-013650 is the working template; run 1 failure mode and the
-scroll fix are in docs/re/_wip_tQ11NEBULA2.md F4):
-  W1 YAW HOLD (F6): xsend clickdn (press-only verb exists) at BATROTLEFT
-     (486,418) -> break -> read BYTE win+0x4f2f. bit0 SET => the msg-0x3a pump
-     runs but its repaint 0x1d7dc bypasses the 0x1db6e0 item-paint leg, so arm
-     the bank leg at 0x1d7dc instead and bank win+0x4e46 per pump pass -> the
-     live yaw RATE (edx=-2 * ds:0x9f108 per pass). bit0 CLEAR => click toggles
-     both edges; clickdn-only is the spin window. Either way the hold byte and
-     the matrix delta are the datum.
-  W2 BG2-C (F7): the run-2 pair was CONFOUNDED (view rotated between shots;
-     gate restore D:0xffffffff read back 0x0 — the dbg SM D: form rejects the
-     32-bit -1 literal; write D:-1 or two W:0xffff, VERIFY read-back both
-     ways). Protocol: enter, settle, shot ON, break, SM D:-1 verify 0, RUN,
-     repaint-pulse with NO view input, shot OFF, restore verify 0xffffffff.
-     diff==0 or a nebula-shaped delta both CLOSE BG2-C as a measurement.
-     NOTE the scratch copy 20261223-013650 is LEFT WITH GATE=0 (scratch only,
-     no pristine damage).
-  W3 D44 (F8): the entry stop caught kind-0 only, and the star record's +0x14
-     slot is garbage (1.1e27) => +0x14 is a per-kind union. Click a PLANET dot
-     in the FIELD after entry (field dots are the kind-3 items) to fire
-     q11_item 0x1c290 on a kind-3 stop; bank rec +0x24 + projected words +
-     camera block in ONE stop. F2's offline sign contradiction (docs/re/
-     _wip_tQ11NEBULA2.md F2) dies or hardens on that sample.
+NEXT tQ11-PLANETPOS-PORT — PORT THE MEASURED PLANET FIELD-POSITION LAW (the
+system view stops drawing planets on the invented golden-angle spiral) and pin it.
+ORDERING: tQ11-NEBULA-3 LANDED the law this iteration, rig-free, from the
+banked tP9SHIPGONE W3+W4 pair + autosave 46.sav — the planet's painted field
+position IS the planet record's own world triple through the view matrix and
+pinhole, member selected by bit 0 of the item flags byte (SET -> record+0x08,
+CLEAR -> record+0x14; the two members are exact negations). Law, witness
+numbers and every cited address: docs/re/_wip_tQ11NEBULA3.md F1-CORRECTION/F2/F3.
+It is now the cheapest open user-visible defect on the board (planets render at
+invented positions) and needs NO rig.
+  W1 PORT: sysview.cpp's planet field placement -> record triple (the port's
+     planet record must carry the vendor triple; if the port synthesises
+     positions today, derive the triple ONCE from the same seed the port already
+     uses and store it, so the RENDER path is the vendor's render path —
+     position = (M*v).xy / ((M*v).z + D) * f + centre, with M = the view matrix,
+     D = the win+0x4f1a analogue, f/centre already pinned by tSYS2-BG2 F16).
+     Pin the projection law against the two measured witnesses (rec 0x258195 ->
+     (96.85,376.84) d 7731.968 and rec 0x2589f6 -> (335.03,64.38) d 8219.714 at
+     the tP9SHIPGONE camera) as a numeric pin, not a visual one.
+  W2 DO NOT PORT THE BIT-0 SIGN blindly: what sets item flags33 bit0 is
+     UNMEASURED (both planets in the witness, one per arm). If the port needs
+     the bit, pin the two witnesses with the bit as a per-planet input and name
+     the population law as an open seam; do NOT invent a rule for it (D46: no
+     TRIGGER known).
+  W3 THE SHIP ARM STAYS OPEN: the kind-2 +0x9e read MISSES all 13 banked ships
+     (best ~29 px) — ships are interpolated elsewhere; do not "fix" ship
+     placement from this law.
+
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
-## the archive. Playtest-9 defect queue order = the ruling's own grouping;
-## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-(after tQ11-NEBULA-3: no further rig-free P9 rows remain — next candidates are the
-OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic and OQ-ALTCHORD
-port deltas, or a user ruling page; pick at the next iteration's top.)
+## the archive.)
+- tQ11-NEBULA-3 rig legs (one session, one entry choreography; spec = docs/re/
+  _wip_tQ11NEBULA2.md "WHAT THE NEXT SESSION MUST DO" items 1 and 2 with the
+  D:-1 gate write-form fix): W1 yaw-hold byte win+0x4f2f + live yaw RATE via
+  win+0x4e46 banking at 0x1d7dc; W2 valid BG2-C gate-OFF pair (verify read-back
+  both ways). NOTE the scratch copy 20261223-013650 is LEFT WITH GATE=0.
+- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
+  deltas; or a user ruling page. Pick at the next iteration's top.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -510,6 +511,43 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-NEBULA-3 2026-12-23 (THE PLANET FIELD-POSITION LAW IS CLOSED —
+RIG-FREE, FROM THE BANKED CAPTURE; NEBULA-2'S NEGATIVE WAS AN OFFSET ERROR).
+The D44 "per-planet field position" seam is CLOSED AT MEASUREMENT at the render
+level, no rig session needed: the tP9SHIPGONE W3 item dump + W4 window dump are
+ALREADY a same-instant witness; tQ11-NEBULA-2's F2 fit failed because F1 read
+the item projected words one word late. CORRECT ITEM FIELDS (painter stores):
+x WORD item+0x27 (store 0x1c571), y WORD item+0x29 (0x1c57c), depth FLOAT
+item+0x2f (0x1c587), kind BYTE item+0, record ptr DWORD item+1, flags BYTE
+item+0x33. LAW (disasm 0x1c607 arm select + 0x53324 view matrix + 0x1c43d
+target subtract + 0x53374 pinhole; docs/re/_wip_tQ11NEBULA3.md F2): the planet's
+painted position is the PLANET RECORD'S OWN world triple — rec+0x08 when item
+flags33 bit0 is SET, rec+0x14 when CLEAR (the pair members are exact negations;
+the bit picks the sign; NOT bit 0x10 as NEBULA-2 F1 claimed) — fed RAW (no
+star-subtract; the 0x1c43d target is the viewed star at the system origin,
+witnessed: the star item projects at EXACTLY the pinhole centre 229,232 with
+depth EXACTLY win+0x4f1a) through M=win+0x4e46, f=win+0x4e6e, centres
+win+0x4f20>>16 / win+0x4f22>>16, depth out = z + win+0x4f1a. WITNESS (banked
+W3+W4 same instant + playcap autosave 46.sav B=0x1bf4d8): rec 0x258195 via
++0x08 -> pred (96.85,376.84) d 7731.968 vs painted (98,377) d 7731.97; rec
+0x2589f6 via +0x14 -> pred (335.03,64.38) d 8219.714 vs painted (335,65) d
+8219.71 — sub-pixel both, depth exact; residual = the two-stop dump skew.
+NEGATIVES BANKED: the kind-2 ship +0x9e arm read MISSES all 13 banked ships
+(best ~29 px — ships interpolate elsewhere, do NOT port ship placement from
+this law); the 0x7414 kind jump table is NOT flat-decodable from
+ascend_payload.bin (no 8-dword code-range table anywhere in the file — arms
+identified by disasm reachability + the fit instead; do not re-try); payload
+file offset == disasm address (verified, base 0). OPEN RESIDUES: what WRITES
+the planet triple pair and sets flags33 bit0 (population law, no TRIGGER known
+— D46 blocks inventing it); the port change itself is the NEXT ACTION
+(tQ11-PLANETPOS-PORT). Rig legs W1/W2 from NEBULA-3 survive in the QUEUE
+unchanged. Ledger: OQ-SYSSCR updated (the NEBULA-2 D44 negative marked
+SUPERSEDED with the offset-error cause named).
 LANDED tQ11-NEBULA-2 2026-12-23 (SYSTEM-VIEW ENTRY ON THE DBG RIG WORKS; THE
 ENTRY CAMERA IS YAWED EXACTLY 32.00 DEG; THE D44 +0x14 TRIPLE IS REFUTED AS
 THE PAINTER'S SOURCE; BG2-C PAIR INVALID-BUT-SCOPED). Rig run work/r1/
@@ -809,45 +847,3 @@ RESUME.GAM md5 453c75f0 (live campaign) ≠ game-wp's Oct-29 5b382afb. NOT
 closed: the PORT-side mid-game (N days) screenshot (queue Q12b, no rig needed).
 No rewrite code changed this iteration; ledger OQ-P9RSHOVERETA residual
 updated; _wip_tRIG1.md carries the WITNESS B correction.
-
-LANDED tRIG-1 2026-12-22 (THE DEBUG RIG STANDS AND THE SAVE-RING RESTORES —
-BOTH WITNESSES MEASURED; THE Q10/Q11/Q12 CAPTURE BLOCKER IS CLEARED; RUNBOOK
-docs/re/_wip_tRIG1.md). The STATE.md premise was HALF-STALE: the dfsg
-/usr/bin/dosbox-x has no debugger (t272 stands) but the Dec-19 rig that died
-at TL expiry was the PRODUCTION playcap rig, and the debug-capable
-work/r1/bin/dosbox-x-dbg (2026.10.01 --enable-debug=heavy) has been attachable
-all along (t282 BPLM fired; tP9M3 8/8 cold-leg stops 2026-12-21).
-- WITNESS A (cold-leg at-fire register read, scratch copy, NEVER game/): run
-  work/r1/tRIG1-A-20261222-011308, instrument scripts/tRIG1_session.py
-  --phase A (clone of tP9M3's cold-leg path) + scripts/tRIG1_relaunch.sh
-  (BREAK-lottery relaunch law). dosbox-x-dbg + MCP out-dial + core=normal on
-  work/r1/game-wp, campaign via Return-to-Current-Game, ring base
-  B=0x1bf4d8==EXPECT verified BEFORE arming (arm-after-load law), BP
-  cos_hdlr 0160:001E5F84 armed, fired, REGISTERS READ WHILE STOPPED:
-  eip=0x1e5f84 (=P0+0x26b34), eax=0xfd2310 (window record), edx=0x3b +
-  edi=0x3b (the pump msg id), esi=0x247a4c (COSMOSWnd class table),
-  esp=0x2e9108; MEMDUMPBIN 16 B at EIP == payload bytes at file 0x26b34
-  EXACT (pointer law OQ-011 verified AT the fire). coldleg.json on disk.
-  HONEST NOTE: the t304 "~1 fire/s" cadence did NOT hold idle-idle (1 fire /
-  240 s armed window, no clicks) — future armed windows PULSE-CLICK or size
-  up; banked in _wip_tRIG1.md.
-- WITNESS B (save-ring restore -> mid-game turn, ATTRIBUTED): run
-  work/r1/tRIG1-B-20261222-011204, scripts/tRIG1_session.py --phase B. dfsg
-  GUI mode (t260 route, no -nogui), external timeout -s KILL 20m (TL-BOUNCE),
-  savedir = COPY of save-bank-20261221/60.sav, mount dir = scratch COPY of
-  work/r1/game with RESUME.GAM HELD OUT. xsend Capture(315,8)->Load
-  state(350,197) -> log 'Loaded. (Slot 60)'; autosave slot 41 (mtime
-  click-7s) decodes turn=0 in_game=False, slot 42 (click+9s) decodes
-  turn=1086 in_game=True -> the ZIP is the ONLY source of the campaign state
-  (restore_witness.json attribution=true). NEW LAW banked: a restore witness
-  is VOID unless RESUME.GAM is held out of the mount AND a pre-click autosave
-  decodes not-in-game (attempt tRIG1-B-20261222-010900 measured the trap:
-  with RESUME.GAM present the title screen already decodes turn=1086).
-- PRODUCTION RIG REVIVED under the standing D42 order (health G:DEATH at
-  iteration start): ring banked work/r1/playcap/save-bank-20261222 (20
-  slots), no human VNC client, r1_playcap_vnc.sh start -> HEALTHY pid 1037496
-  TL expiry 2026-12-24 01:25, ring banking at 4 s age. BLOCKED.md status
-  header updated.
-- LEDGER: no row closes (rig standup is not a measurement of any OQ);
-  OQ-P9RULING carries the RIG STATUS note; Q10/Q11 queue rows re-marked
-  rig-READY. NEXT = Q12 (the cheap one-shot capture the rig enables today).
