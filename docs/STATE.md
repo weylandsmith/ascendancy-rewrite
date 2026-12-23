@@ -236,36 +236,40 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tQ11-NEBULA-2 — ENTER THE SYSTEM VIEW ON THE DBG RIG (scroll-then-click
-fleet row) and run the BG2-C gate-OFF witness + D44 planet-record dump.
-ORDERING: tQ11-NEBULA-1 (LANDED below) proved the rig leg set fires-ready and
-killed the wrong entry routes, but never entered the system view — every
-route tried except the SCROLLED kind-4 fleet-row click is now MEASURED dead
-(green-annulus pip clicks select but never enter: 12 clicks, all diffs <=384
-px; scroll-0 row clicks miss the state-4 row, which sits at index 7 of 16 on
-this save). THE EXACT CHOREOGRAPHY IS tP9SHIPGONE's (run 20261222-145312,
-same RESUME.GAM turn 1086, entered successfully): arm leg sg_lst 0x32664
-(fleet row-list walker, eax=fleet window 0xfe7ac0, row ptrs win+0xc7+8*i,
-scroll word +0x8cd), hover-warp pulse 200+-17,96 to fire it, read row ptrs,
-map row->ship state via rec+0x58==4, scroll so the target is visible
-(gutter clicks 615,300 = +1 row), click row y=47+106*ivis+50 — dispatch
-0x51ff6 SET-STATE 16 enters the system view. scripts/tQ11NEB_session.py
-already carries the leg set (q11_item 0x1c290 item dispatch with full item +
-camera-block + gate dumps; matrix-provenance legs 0x1cb51/0x1cc34/0x1d2fe),
-the cold-leg bank protocol, and the BG2-C gate-OFF stage (SM CS:<win+0x504a>
-D:0 -> screenshot -> restore 0xffffffff -> screenshot; pixel diff = the OFF
-witness no save can give, gate is 0xffffffff in 786/786 saves). AFTER ENTRY:
-dump the two kind-3 planet item recptrs the W3 dump named (0x258195,
-0x2589f6 — the D44 field-position candidates; the win+0x4f80 table is
-ZERO at paint, so the records ARE the source) and their xyz fields, plus
-the camera matrix pre/post an F7 yaw so BG2-B's mid-session yaw is witnessed
-live, not inferred. Pulse law: real Button presses, not warps, drive paint
-(tP9SHIPGONE). Entry ORACLE: q11_item 0x1c290 fires ONLY in the system view —
-first fire == entered; bank the entry stop THEN continue (bank_cold re-arms).
+NEXT tQ11-NEBULA-3 — THE YAW-PUMP WITNESS + A VALID BG2-C GATE PAIR + THE
+KIND-3 FIELD-CLICK RECORD DUMP, on the dbg rig, one session.
+ORDERING: tQ11-NEBULA-2 (LANDED below) ENTERED the system view for the first
+time on the rig (scrolled fleet-row click, scroll word win+0x8cd read DIRECTLY
+at a break — the hover-warp re-fire route is dead) and caught the entry camera
+matrix yawed EXACTLY 32.00 deg. Three witnesses remain, all cheap on the same
+entry choreography (scripts/tQ11NEB2_session.py run 2 = work/r1/
+tQ11NEB2-20261223-013650 is the working template; run 1 failure mode and the
+scroll fix are in docs/re/_wip_tQ11NEBULA2.md F4):
+  W1 YAW HOLD (F6): xsend clickdn (press-only verb exists) at BATROTLEFT
+     (486,418) -> break -> read BYTE win+0x4f2f. bit0 SET => the msg-0x3a pump
+     runs but its repaint 0x1d7dc bypasses the 0x1db6e0 item-paint leg, so arm
+     the bank leg at 0x1d7dc instead and bank win+0x4e46 per pump pass -> the
+     live yaw RATE (edx=-2 * ds:0x9f108 per pass). bit0 CLEAR => click toggles
+     both edges; clickdn-only is the spin window. Either way the hold byte and
+     the matrix delta are the datum.
+  W2 BG2-C (F7): the run-2 pair was CONFOUNDED (view rotated between shots;
+     gate restore D:0xffffffff read back 0x0 — the dbg SM D: form rejects the
+     32-bit -1 literal; write D:-1 or two W:0xffff, VERIFY read-back both
+     ways). Protocol: enter, settle, shot ON, break, SM D:-1 verify 0, RUN,
+     repaint-pulse with NO view input, shot OFF, restore verify 0xffffffff.
+     diff==0 or a nebula-shaped delta both CLOSE BG2-C as a measurement.
+     NOTE the scratch copy 20261223-013650 is LEFT WITH GATE=0 (scratch only,
+     no pristine damage).
+  W3 D44 (F8): the entry stop caught kind-0 only, and the star record's +0x14
+     slot is garbage (1.1e27) => +0x14 is a per-kind union. Click a PLANET dot
+     in the FIELD after entry (field dots are the kind-3 items) to fire
+     q11_item 0x1c290 on a kind-3 stop; bank rec +0x24 + projected words +
+     camera block in ONE stop. F2's offline sign contradiction (docs/re/
+     _wip_tQ11NEBULA2.md F2) dies or hardens on that sample.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-(after tQ11-NEBULA-2: no further rig-free P9 rows remain — next candidates are the
+(after tQ11-NEBULA-3: no further rig-free P9 rows remain — next candidates are the
 OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic and OQ-ALTCHORD
 port deltas, or a user ruling page; pick at the next iteration's top.)
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
@@ -501,6 +505,56 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-NEBULA-2 2026-12-23 (SYSTEM-VIEW ENTRY ON THE DBG RIG WORKS; THE
+ENTRY CAMERA IS YAWED EXACTLY 32.00 DEG; THE D44 +0x14 TRIPLE IS REFUTED AS
+THE PAINTER'S SOURCE; BG2-C PAIR INVALID-BUT-SCOPED). Rig run work/r1/
+tQ11NEB2-20261223-013650 (scripts/tQ11NEB2_session.py, scratch copy, dbg rig
+disp 97 port 55997): ENTRY MEASURED — the fleet-list scroll word WORD
+win+0x8cd read DIRECTLY at a break (the hover-warp re-fire route is DEAD: 3
+attempts 0 walker fires, run 1) + gutter clicks (615,300) down/(615,150) up
+step it 0->10 (one transient garbage read 29295, retry-on-sane); fleet row 13
+(ship rec 0x27ee37 state WORD +0x58==4 in-transit) at scroll 10 sits at
+visible slot 3, click (200,415) -> dispatch 0x51ff6 SET-STATE 16 ENTERS the
+system view (screenshot 10_system_view_entered.png). The q11_item leg 0x1db6e0
+fired on entry: kind-0 star stop, and its win+0x4e46 matrix =
+(0.848048,0,0.529919 / 0.167575,0.948683,-0.268176 / -0.502726,0.316228,
+0.804529), det 1.0, rows unit — decomposes to YAW atan2(m02,m00) = 32.0000
+DEG EXACT + pitch asin(m21) = atan(1/3) = 18.4349 deg EXACT, m01 exactly 0.0.
+FIRST non-identity camera matrix ever witnessed (BG2-B: identity in 786/786
+banked saves) — a banked save's BatModeWnd is a never-entered shell, and the
+entry yaw is degree-quantised like the 0x1ca00 pump's edx*ds:0x9f108 space.
+D44 OFFLINE HALF (scripts/tQ11NEB2_records.py, offline over the tP9SHIPGONE
+W3 paint dump + same-scenario autosave): the two kind-3 planet records
+0x258195/0x2589f6 carry a triple AND ITS EXACT NEGATION at +0x08/+0x14
+(magnitudes 2098.4/2099.6 — lane-space, not intra-system); NEITHER kind-3
+item has flag bit 0x10 so BOTH take the bit-clear arm 0x1c63c whose source is
+[rec+0x14..]; but NO sign/scale/star-subtract convention reproduces the
+painter's own projected outputs (best residual 157 px / 485 px, the two items'
+implied rotated vectors DISAGREE IN SIGN under every single convention) — the
++0x14 pair is NOT the field position the painter consumes; and the run-2
+kind-0 star record's +0x14 slot reads garbage (0.0,0.0,1.1e27), so +0x14 is a
+per-kind UNION member. D44 stays open; the kind-3 FIELD-CLICK same-instant
+stop is the remaining route (tQ11-NEBULA-3 W3). YAW HOLD INCONCLUSIVE:
+BATROTLEFT click (486,418) produced zero spin samples — clickdn-vs-pump-bypass
+discriminator written (F6), hold byte win+0x4f2f read at break decides. BG2-C:
+gate write win+0x504a D:0 landed (read-back 0x0) but the OFF/ON shot pair was
+CONFOUNDED by the view rotating between shots (79770 px diff, NOT gate
+evidence either way) and the restore D:0xffffffff read back 0x0 — the dbg SM
+D: form rejects the 32-bit -1 literal (write D:-1; scratch copy
+20261223-013650 left gate=0, scratch only). YAW TRIGGER STATIC HALF CLOSED:
+the yaw trigger is the BATROTLEFT/BATROTRIGHT button pair (windows.txt msg 50/
+51 -> hold byte win+0x4f2f bits 0/1, pump msg 0x3a..0x4b arm 0x1b513 ->
+0x1ca00 rotates win+0x4e46 in place; BATZOOMIN/OUT msg 54/55 = bits 2/3 ->
+0x1ce68 +-10) — NOT a key; the F7 wording in older prose was a FINDING label.
+Law docs/re/_wip_tQ11NEBULA2.md F1-F8; instrument scripts/tQ11NEB2_session.py
+(run-1 scroll fix: direct memory read + disarm-before-gutter-clicks) +
+scripts/tQ11NEB2_records.py. OQ-SYSSCR stays OPEN (entry/yaw/BG2-C/D44 all
+named-seam progress, nothing closes at this standard).
 LANDED tQ11-NEBULA-1 2026-12-22 (THE SYSTEM-VIEW CAMERA AND NEBULA ITEM
 ARRAY ARE WITNESSED LIVE; THE STAR-PIP ENTRY ROUTE IS DEAD — 4 RIG RUNS,
 docs/re/_wip_tQ11NEBULA1.md). LIVE WITNESS from the tP9SHIPGONE W3 paint dump
@@ -797,50 +851,3 @@ all along (t282 BPLM fired; tP9M3 8/8 cold-leg stops 2026-12-21).
 - LEDGER: no row closes (rig standup is not a measurement of any OQ);
   OQ-P9RULING carries the RIG STATUS note; Q10/Q11 queue rows re-marked
   rig-READY. NEXT = Q12 (the cheap one-shot capture the rig enables today).
-
-LANDED tSETUP-SCRIPT 2026-12-21 (ONE COMMAND NOW TURNS A USER'S OWN ASCENDANCY
-FOLDER INTO A LAUNCHABLE DATA DIR, AND THE REAL BINARY BOOTS FROM WHAT IT
-PRODUCES WITH ZERO SWITCHES — OQ-SETUP-SCRIPT CLOSED AT MEASUREMENT, THE LAST
-CAPTURE-FREE ROW IN THE QUEUE). Law doc docs/re/_wip_tSETUPSCRIPT.md F1-F4.
-- TOOLING scripts/setup_data.sh (NEW; user-ruling class, NO rewrite/src change
-  and NO vendor claim): source = arg / $ASCENDANCY_DATA / interactive prompt
-  (prompt only on a tty — non-interactive with no source FAILS FAST with a
-  named remedy, never hangs on read); archives found at SRC/ascendNN.cob then
-  SRC/game/ascendNN.cob (DOS install-tree shape), all three required in ONE
-  folder; extraction reuses scripts/cob.py extract verbatim (no new decoder);
-  output lands at TARGET/data/extracted/ascendNN/ (TARGET default $PWD, -d
-  overrides) = the D47 launch-dir layout launchpaths.cpp candidate 1 already
-  resolves; staging dir + verify-then-swap so a truncated archive or full disk
-  cannot leave a half-written extracted/ (re-run = refresh, never merge);
-  source/target overlap (==, either inside the other) is a HARD REFUSAL before
-  any write — the user's folder is never written. Exit contract: progress on
-  stdout, errors 'setup_data:' on stderr, final 'SETUP_DATA_OK target=...
-  source=... counts=54/328/89' on success only.
-- WITNESS scripts/tSETUPSCRIPT_witness.sh PASS 2026-12-21 (scratch copy of the
-  vendor dir + decoy file, md5-manifested before/after): leg B counts 54/328/89
-  exact; leg C source byte-unchanged; leg D produced tree is extracted-ONLY
-  (zero .cob copied, no game/ subtree, nested ascend02/data/intro65a.flc
-  present); leg E ZERO-ARG launch with cwd=produced dir prints 'launch: data
-  /tmp/tsetupscript/launch/data ... archives none (optional, cross-check
-  skipped)' and reaches 'ui title art ok', zero 'data load FAILED'; leg F
-  re-run byte-identical, no staging leftovers; leg G refusals measured
-  (no-archive source names ascend00.cob not found and writes nothing;
-  target==source and target-inside-source refuse; no-source non-interactive
-  fails fast under timeout 10); leg H game/-subdir source found, extracted,
-  untouched. The interactive prompt itself run under a script-pty accepted a
-  typed path (54/328/89) — the prompt leg is real, not dead code.
-- GATE STAGE 4b-3 (scripts/gate.sh, vendor-gated): runs the importer against
-  game/ into /tmp, requires SETUP_DATA_OK + 54/328/89 + zero copied .cob in
-  the produced tree; source-untouched rides the gate-wide P0 bidirectional
-  game/ checksum, produced-tree bootability rides 4b-2. MUTATION CHECKS with
-  the script's own verify neutered: skip ascend01 extraction -> gate fails
-  'produced ascend01 with 0 files, expected 328'; copy a .cob into the target
-  -> gate fails 'copied a .cob container into the produced tree'; unmutated ->
-  passes. Both gate legs bite independently of the script's self-checks.
-  GATE_EXIT=0 full run; LEDGER AUDIT OK + LEDGER INDEX OK; SUITE unchanged
-  (no rewrite/src change this iteration).
-- LEDGER OQ-SETUP-SCRIPT CLOSED AT MEASUREMENT (open set still OQ-016/OQ-019);
-  README §Supply your own data now LEADS with the one command; CHANGELOG line
-  under 2026-12-21. NEXT: tRIG-1 — this was the queue's LAST capture-free row;
-  everything remaining (Q10/Q11/Q12, OQ-019) rides the dosbox-x-dbg rig
-  standup, so the next row IS deliberately rig-sized.

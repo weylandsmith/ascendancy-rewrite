@@ -24,6 +24,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -280,6 +281,54 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tSETUP-SCRIPT 2026-12-21 (ONE COMMAND NOW TURNS A USER'S OWN ASCENDANCY
+FOLDER INTO A LAUNCHABLE DATA DIR, AND THE REAL BINARY BOOTS FROM WHAT IT
+PRODUCES WITH ZERO SWITCHES — OQ-SETUP-SCRIPT CLOSED AT MEASUREMENT, THE LAST
+CAPTURE-FREE ROW IN THE QUEUE). Law doc docs/re/_wip_tSETUPSCRIPT.md F1-F4.
+- TOOLING scripts/setup_data.sh (NEW; user-ruling class, NO rewrite/src change
+  and NO vendor claim): source = arg / $ASCENDANCY_DATA / interactive prompt
+  (prompt only on a tty — non-interactive with no source FAILS FAST with a
+  named remedy, never hangs on read); archives found at SRC/ascendNN.cob then
+  SRC/game/ascendNN.cob (DOS install-tree shape), all three required in ONE
+  folder; extraction reuses scripts/cob.py extract verbatim (no new decoder);
+  output lands at TARGET/data/extracted/ascendNN/ (TARGET default $PWD, -d
+  overrides) = the D47 launch-dir layout launchpaths.cpp candidate 1 already
+  resolves; staging dir + verify-then-swap so a truncated archive or full disk
+  cannot leave a half-written extracted/ (re-run = refresh, never merge);
+  source/target overlap (==, either inside the other) is a HARD REFUSAL before
+  any write — the user's folder is never written. Exit contract: progress on
+  stdout, errors 'setup_data:' on stderr, final 'SETUP_DATA_OK target=...
+  source=... counts=54/328/89' on success only.
+- WITNESS scripts/tSETUPSCRIPT_witness.sh PASS 2026-12-21 (scratch copy of the
+  vendor dir + decoy file, md5-manifested before/after): leg B counts 54/328/89
+  exact; leg C source byte-unchanged; leg D produced tree is extracted-ONLY
+  (zero .cob copied, no game/ subtree, nested ascend02/data/intro65a.flc
+  present); leg E ZERO-ARG launch with cwd=produced dir prints 'launch: data
+  /tmp/tsetupscript/launch/data ... archives none (optional, cross-check
+  skipped)' and reaches 'ui title art ok', zero 'data load FAILED'; leg F
+  re-run byte-identical, no staging leftovers; leg G refusals measured
+  (no-archive source names ascend00.cob not found and writes nothing;
+  target==source and target-inside-source refuse; no-source non-interactive
+  fails fast under timeout 10); leg H game/-subdir source found, extracted,
+  untouched. The interactive prompt itself run under a script-pty accepted a
+  typed path (54/328/89) — the prompt leg is real, not dead code.
+- GATE STAGE 4b-3 (scripts/gate.sh, vendor-gated): runs the importer against
+  game/ into /tmp, requires SETUP_DATA_OK + 54/328/89 + zero copied .cob in
+  the produced tree; source-untouched rides the gate-wide P0 bidirectional
+  game/ checksum, produced-tree bootability rides 4b-2. MUTATION CHECKS with
+  the script's own verify neutered: skip ascend01 extraction -> gate fails
+  'produced ascend01 with 0 files, expected 328'; copy a .cob into the target
+  -> gate fails 'copied a .cob container into the produced tree'; unmutated ->
+  passes. Both gate legs bite independently of the script's self-checks.
+  GATE_EXIT=0 full run; LEDGER AUDIT OK + LEDGER INDEX OK; SUITE unchanged
+  (no rewrite/src change this iteration).
+- LEDGER OQ-SETUP-SCRIPT CLOSED AT MEASUREMENT (open set still OQ-016/OQ-019);
+  README §Supply your own data now LEADS with the one command; CHANGELOG line
+  under 2026-12-21. NEXT: tRIG-1 — this was the queue's LAST capture-free row;
+  everything remaining (Q10/Q11/Q12, OQ-019) rides the dosbox-x-dbg rig
+  standup, so the next row IS deliberately rig-sized.
 
 LANDED tDATA-COB-OPTIONAL 2026-12-21 (THE GAME NOW BOOTS FROM AN UNPACKED DATA
 FOLDER ALONE — THE .cob ARCHIVES ARE OPTIONAL, AND THE MEASUREMENT THAT DECIDED
