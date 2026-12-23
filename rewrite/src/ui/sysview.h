@@ -528,14 +528,23 @@ std::vector<FieldGridLine> fieldGridLines(const SysFieldCam& fc);
 // THE SUN'S LIFT IS THE CAMERA HEIGHT, NOT A FIT: kSunLiftCells /
 // sysSunHeightCells are defined with the affine block above (t631-SYSZOOM F5 —
 // the t338 fit value 5.4 WAS 0.125*zoom/160 at the record zoom).
-// Body lift above the plane: the vendor floats spheres on vertical screen
-// stalks 40..110 px tall (F1); the per-body height is GAME DATA (seam S9) —
-// port default 2.5 cells. t631-SYSZOOM F7: bodies ride law (c) — a FIXED
-// world height in cells (the lane-stub/model-table items' law, 0x1c396/
-// 0x1c607 read world triples with no zoom term), NOT the sun's camera-height
-// law (b) — the planet witness row 284 sits 45 px BELOW the camera-height
-// row 239, so planets are not bit-0x10 camera-height items.
-inline constexpr double kBodyLiftCells = 2.5;
+// Body lift above the plane: THERE IS NO CONSTANT. A field body (planet item,
+// kind 1) rides the CAMERA HEIGHT exactly like the sun, so its lift is
+// sysSunHeightCells(fc.zs) — zoom-scaled, 5.509 cells at the record zoom —
+// and the vertical screen stalk (40..110 px, tSYSSCR-1 F1) is the drop from
+// that point to the plane point, not a per-body height knob.
+// tQ11-BODYLIFT (2026-12-23, docs/re/_wip_tQ11BODYLIFT.md) DELETES the former
+// `kBodyLiftCells = 2.5` and REFUTES t631-SYSZOOM F7 law (c) for planets by
+// direct measurement: the three kind-1 items in the banked tP9SHIPGONE W3
+// paint dump draw at rows 216/258/234, the camera-height projection of their
+// own record triples gives 215/258/234 (<=1 px, depth word EXACT 3/3) and the
+// 2.5-cell lift gives 257/307/279 (off by 41..49 px). F7's "planet row 284 is
+// 45 px below the camera-height row 239" was never a height measurement — 239
+// is the camera-height row only at the WORLD ORIGIN (that is F5's sun result),
+// and its (287,284) witness is the port's own retired fit-gauge row
+// (test_sysfield_tsysscr2.cpp history), not a vendor row. Lane stubs keep law
+// (c) — their world triples really are zoom-free (0x1c607); only the PLANET
+// claim was wrong.
 
 // tSYS2-PLANET-ART (D44 item 1; docs/re/_wip_tSYS2PLANETART.md F11/F12/F13):
 // the SHAPE SCALE the system-view renderer applies to a field body, as a float

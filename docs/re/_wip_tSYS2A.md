@@ -126,7 +126,11 @@ slots — verify the Campaign API), console faces = the object-mode faces;
 ## vs box (243.0,214.5) = -2,-2.5 (blob includes stalk-top bleed; both within
 ## sprite asymmetry). The stalk-column-centre hypothesis is REFUTED as the
 ## anchor (it coincides in x only). PORT MAPPING: the box centres on
-## OrbitDot.pos (the lift-applied projected point, sysview.h kBodyLiftCells).
+## OrbitDot.pos (the lift-applied projected point; sysview.h's kBodyLiftCells
+## was DELETED by tQ11-BODYLIFT 2026-12-23 — the lift is the camera height
+## sysSunHeightCells, measured against the vendor's own painted planet rows;
+## the marker's "centres on the lifted body" law is unaffected, it just tracks
+## OrbitDot.pos whatever the lift law is).
 ## Header detail-mode geometry (measure5): the header repaints the OBJECT
 ## name green at the SAME line band y10..35 (BEFORE: star name+class rows;
 ## AFTER: object name only) + emblem-shaped green block bbox (476,11)-(499,35)

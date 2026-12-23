@@ -85,14 +85,17 @@ std::optional<ag::Campaign> seededCampaign() {
 TEST(sysdepth_fielddepth_is_the_pinhole_divisor_tp9sysdepth1) {
     au::SysFieldCam fc;  // defaults: zs 1.0, yaw 0
     const double zoom = au::sysZoomScalar(fc.zs);
+    // z = the BODY lift, which tQ11-BODYLIFT measured to be the CAMERA HEIGHT
+    // (sysSunHeightCells), not the retired kBodyLiftCells=2.5 constant.
+    const double zb = au::sysSunHeightCells(fc.zs);
     for (double X : {-7.0, 0.0, 3.5, 12.0}) {
         for (double Y : {-9.0, 0.0, 5.25}) {
             const double Yw = au::kFieldPlaneRatio * zoom -
-                              au::kBodyLiftCells * au::kFieldWorldPerCell;
+                              zb * au::kFieldWorldPerCell;
             const double Zw = Y * au::kFieldWorldPerCell;
             const double want =
                 au::kFieldSinTilt * Yw + au::kFieldCosTilt * Zw + zoom;
-            const double got = au::fieldDepth(fc, X, Y, au::kBodyLiftCells);
+            const double got = au::fieldDepth(fc, X, Y, zb);
             CHECK(got == want);
         }
     }

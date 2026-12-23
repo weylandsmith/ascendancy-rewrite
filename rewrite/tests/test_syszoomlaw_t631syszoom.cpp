@@ -82,13 +82,21 @@ TEST(syszoom_world_spreads_about_the_sun_t631syszoom) {
     // running rows toward the vanishing row (239 - f*tan(atan(1/3)) = -3.10,
     // above the window top — the direction the retired gauge ran UNBOUNDED;
     // sysZoomClampZs now bounds the run inside the measured band).
+    // The probe is a PLANE point 3 cells out from the disc centre (X=3, Y=3,
+    // z = 0 = on the grid plane), a genuinely world-fixed point. It used to
+    // ride kBodyLiftCells=2.5, which tQ11-BODYLIFT measured REFUTED for bodies
+    // (docs/re/_wip_tQ11BODYLIFT.md W1: the vendor's own painted planet rows
+    // match the camera-height projection to <=1 px and miss the 2.5-cell lift
+    // by 41..49 px). Y MUST be nonzero here: a point at Y=0 sits at the
+    // camera/plane row, which is zoom-INVARIANT (the F2 law the test above
+    // pins), so it could never run toward the vanishing row.
     au::SysFieldCam rest;
-    const au::Pt a = au::fieldProject(rest, 3.0, 0.0, au::kBodyLiftCells);
+    const au::Pt a = au::fieldProject(rest, 3.0, 3.0, 0.0);
     int prevDx = 0;
     for (const double zs : {1.25, 2.0, 4.0, au::kSysZoomZsMax}) {
         au::SysFieldCam fc;
         fc.zs = zs;
-        const au::Pt b = au::fieldProject(fc, 3.0, 0.0, au::kBodyLiftCells);
+        const au::Pt b = au::fieldProject(fc, 3.0, 3.0, 0.0);
         const int dx = std::abs(b.x - 236);
         CHECK(dx > std::abs(a.x - 236));   // spreads outward
         CHECK(dx > prevDx);                // monotonically with zs

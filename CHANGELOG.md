@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-23
+- Planets in the system view float at the camera's own height, and the code now
+  says so in one place only: the old fixed "planets hover 2.5 cells above the
+  grid" constant is gone (measured against the original's own painted planet
+  rows, it would have dropped every planet 41-49 pixels below where the
+  original draws it). No visible change this time — the renderer was already
+  doing the right thing; what shipped is the dead constant's removal, three
+  tests re-pinned to the measured rows, and the refuted law struck out.
 - Planets in the system view now sit where the original put them. Measured from
   332 saved games, the original places a system's planets from a fixed table of
   45 layouts (three sets, one set per game; each set holds one radius ladder

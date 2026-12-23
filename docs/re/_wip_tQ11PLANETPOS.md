@@ -325,6 +325,11 @@ sets <= 0.058 units = 0.0004 field cells, i.e. float noise). Family mix over
 511 fingerprint-distinct systems: n=1..5 -> 113/110/106/80/102.
 
 ## W8 — PORT LANDED (2026-12-23) + ONE UNRESOLVED TENSION TO CARRY FORWARD.
+RESOLVED THE SAME DAY BY tQ11-BODYLIFT (see docs/re/_wip_tQ11BODYLIFT.md W1):
+the body lift IS the camera height, F7's kBodyLiftCells = 2.5 is REFUTED and
+DELETED from sysview.h. Kept below as written, with the resolution marked,
+because the "do not let a later session read the code comment as settled"
+warning is exactly the failure mode that produced the contradiction.
 LANDED (rewrite/src, pinned by rewrite/tests/test_planetlayout_tq11planetpos.cpp,
 5 pins, suite 1108/1108 green):
   * game/mapgen.h now carries the MEASURED TABLE verbatim:

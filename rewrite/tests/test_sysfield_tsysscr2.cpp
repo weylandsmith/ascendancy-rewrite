@@ -93,20 +93,23 @@ TEST(sysfield_sun_and_dots_tSYSSCR2) {
 
 TEST(sysfield_orbit_dots_tSYSSCR2) {
     au::SysFieldCam fc;
-    // PORT layout law (sysview.h): planet i rides r = 3 + 2*i cells at the
-    // golden angle; planet 0 (the colonised world, t406) sits at r=3, angle 0.
-    // t631-SYSZOOM re-pins its rest-camera position to the vendor affine:
-    // (284,285), where the retired fit gauge put (287,284). The 3-px x shift
-    // is the anchor split the affine makes explicit: the GRID spine sits at
-    // x238 (lattice anchor +16 world units, FOCAL-3 F4) while ITEMS carry no
+    // A probe point 3 cells out on the plane, projected through the vendor
+    // affine. t631-SYSZOOM pinned this at (284,285) using the THEN-body lift
+    // kBodyLiftCells=2.5; tQ11-BODYLIFT measured that lift REFUTED for planets
+    // (docs/re/_wip_tQ11BODYLIFT.md W1: the three kind-1 items in the banked
+    // tP9SHIPGONE W3 paint dump draw within 1 px of the CAMERA-HEIGHT
+    // projection of their own record triples, and 41..49 px off the 2.5-cell
+    // lift), so the lift is sysSunHeightCells and this probe re-pins to
+    // (285,239) — the camera-height row, which at Y=0 is the principal row 239
+    // at every zoom (the same cancellation that pins the sun). The x shift
+    // 284->285 is the czm change from the smaller lift; the GRID spine stays
+    // x238 (lattice anchor +16 world units, FOCAL-3 F4) and ITEMS carry no
     // anchor (principal column 236 = the measured sun stalk column, t338).
-    // The tSYSSCR1 witness click (287,284) still lands inside hitOrbitDot's
-    // 9-px radius. The vendor's own planet placement is game data (t408 seam).
     const double r0 = 3.0;
     const au::Pt base = au::fieldProject(fc, r0, 0.0, 0.0);
-    const au::Pt pos = au::fieldProject(fc, r0, 0.0, au::kBodyLiftCells);
-    CHECK(std::abs(pos.x - 284) <= 1);
-    CHECK(std::abs(pos.y - 285) <= 1);
+    const au::Pt pos = au::fieldProject(fc, r0, 0.0, au::sysSunHeightCells(fc.zs));
+    CHECK(std::abs(pos.x - 285) <= 1);
+    CHECK(std::abs(pos.y - 239) <= 1);
     CHECK(base.y > pos.y);  // stalk hangs down to the plane
     CHECK(inRect(au::kBatModeWnd, pos) && inRect(au::kBatModeWnd, base));
     // t631-SYSZOOM ZOOM LAW (replaces the retired "scale (y-H) by zs" pin —

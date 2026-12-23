@@ -2162,14 +2162,40 @@ docs/re/_wip_tPOPUPLAYOUT.md P6-P7):
   position datum). Pins rewrite/tests/test_planetlayout_tq11planetpos.cpp
   (5 tests: table-is-the-measured-table, positions-come-only-from-the-table +
   one-set-per-galaxy, golden-angle-spiral-gone, determinism, projects-inside-
-  BatModeWnd), suite 1108/0. CARRIED FORWARD, NOT CLOSED (W8): the BODY LIFT
-  contradiction — W5 measures 3/3 witnesses reproducing with the body at
-  CAMERA HEIGHT (sysSunHeightCells), while tSYSZOOM F7 reads the same 0x1c404
-  and concludes planets are NOT camera-height items (row 284 sits 45 px below
-  row 239) and pins kBodyLiftCells=2.5; the port follows W5, kBodyLiftCells is
-  now unreferenced by any src/ path with a live claim still attached, and one
-  of the two must be re-measured and the other amended. Row STAYS OPEN on that
-  lift contradiction plus the pre-existing residues above.]
+  BatModeWnd), suite 1108/0. BODY LIFT CONTRADICTION CLOSED AT MEASUREMENT
+  tQ11-BODYLIFT 2026-12-23 (docs/re/_wip_tQ11BODYLIFT.md W0/W1, instrument
+  scripts/tQ11BODYLIFT_rows.py): CAMERA HEIGHT WINS, tSYSZOOM F7's fixed
+  kBodyLiftCells=2.5 IS REFUTED for planets. The three kind-1 items of the
+  banked tP9SHIPGONE W3 paint dump (work/r1/tP9SHIPGONE-20261222-145312,
+  items 3/4/5 = Atropos I/II/III, WORD y @item+0x29, depth FLOAT @+0x2f,
+  record ptr @+1 -> save blob linear+0x88, stride-123 record x@+0x00 z@+0x08
+  name@+0x24) draw at rows 216/258/234; the CAMERA-HEIGHT projection of their
+  own record triples gives 215/258/234 (<=1 px, subpixel floor) AND the depth
+  word is exact on all three (8012.57/6726.38/7398.75), which is what makes
+  the row a discriminator rather than a mis-read record; the 2.5-cell lift
+  gives 257/307/279 = 41..49 px off. F7's premise was a category error twice
+  over: (i) row 239 is the camera-height row ONLY at the world origin (F5's own
+  sun result), so "284 is 45 px below 239" measured DEPTH not height — Atropos
+  I draws 23 px ABOVE 239; (ii) its (287,284) witness is the port's own retired
+  fit-gauge click coordinate (test_sysfield_tsysscr2.cpp:99-103,
+  _wip_tSYSSCR2.md:225), never a vendor row. ACTIONS LANDED: kBodyLiftCells
+  DELETED from ui/sysview.h (no src/ consumer remained); F7 amended in place
+  with the refutation + why (arms (a)/(c) and the sun's law-(b) assignment
+  untouched — lane stubs really are zoom-free, 0x1c607); pin
+  test_planetlayout_tq11planetpos.cpp P6 pins the camera-height rows AND a
+  >25 px minimum miss for the 2.5-cell lift so it cannot be quietly restored;
+  test_sysfield_tsysscr2 re-pinned (284,285)->(285,239) camera-height row,
+  test_sysdepth_tp9sysdepth1 + test_syszoomlaw_t631syszoom re-pointed at
+  sysSunHeightCells / a plane point (the latter's Y=0 probe was itself a latent
+  bug — a Y=0 point is zoom-INVARIANT per F2, so its b.y<a.y check could never
+  have held; now Y=3). Suite 1109/0. INSTRUMENT TRAP worth keeping: the
+  stride-123 planet table stores names as "Name I\0" then BARE "II\0"/"III\0"
+  continuations, so anchoring the table on the longest regex name-chain starts
+  6 records EARLY (0x26d103 = Vega I's NAME field, not its record base) and
+  mis-keys every row; anchor on name@rec+0x24 AND a finite rec+0x00 triple
+  (145/145 records, 20/20 capture saves). Row STAYS OPEN on the pre-existing
+  residues above (planet POPULATION generator TRIGGER: UNKNOWN, BG2-B/C, the
+  grey-row rendered appearance, ship-detail k11 witness, S1 device faces).]
 LANE LINES — producer 0x1d60c builds kind-3 items straight from the lane
 pointer table (ds:0x43504+0x2c, 8-byte endpoint-pair records, xyz at +8: the
 same endpoint-star law as the cosmos drawer), frame updater fn 0x1bfa4

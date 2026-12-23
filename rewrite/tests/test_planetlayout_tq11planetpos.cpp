@@ -31,6 +31,8 @@
 //      positions, and the planet count sequence is unchanged by this law.
 //   P5 every planet projects inside the BatModeWnd field rect at the rest
 //      camera (the finite table is why the vendor never overflows the panel).
+//   P6 tQ11-BODYLIFT: the BODY LIFT IS THE CAMERA HEIGHT, not a fixed 2.5
+//      cells — pinned against the vendor's own paint-dump rows (see the test).
 #include "game/mapgen.h"
 #include "ui/sysview.h"
 
@@ -326,4 +328,64 @@ TEST(tq11planetpos_p5_planets_project_inside_the_field) {
         ++inside;
     }
     CHECK(inside > 0);
+}
+
+// P6 — tQ11-BODYLIFT: THE BODY LIFT IS THE CAMERA HEIGHT, MEASURED AGAINST THE
+// VENDOR'S OWN PAINT DUMP. docs/re/_wip_tQ11BODYLIFT.md W1.
+//
+// WITNESS (banked, no rig): work/r1/tP9SHIPGONE-20261222-145312 — the W3 paint
+// item array (MEM_W3_PAINT#0_ITEMS_*.BIN, stride 0x35: kind @+0, record ptr
+// @+1 guest-linear, screen x WORD @+0x27, y WORD @+0x29, depth FLOAT @+0x2f)
+// plus the same-instant window block (f=726.2952270507812 at win+0x4e6e,
+// D=7453.49169921875 at win+0x4f1a, centres 229/232 at win+0x4f20/22, yaw-0
+// tilt basis at win+0x4e46) and that capture's own saves (the stride-123
+// planet record: field x @+0x00, y @+0x04 == 0.0, z @+0x08, name @+0x24;
+// blob offset = guest linear + 0x88).
+//
+// THE TWO CANDIDATE LAWS, one row each, decided by the vendor's own numbers:
+//   CAMERA HEIGHT  z = sysSunHeightCells(zs)  (tSYSZOOM F5 / W5)  -> rows
+//                  215/258/234 vs the drawn 216/258/234: <=1 px, and the
+//                  DEPTH WORD is exact on all three (8012.57/6726.38/7398.75),
+//                  which is what makes the row a real discriminator.
+//   FIXED 2.5 CELLS kBodyLiftCells (tSYSZOOM F7 law (c))           -> rows
+//                  257/307/279: 41..49 px off, i.e. REFUTED.
+// F7's "planet row 284 sits 45 px below the camera-height row 239" was never a
+// height measurement: row 239 is the camera-height row only AT THE WORLD
+// ORIGIN (F5's own sun result), and its (287,284) witness is the port's own
+// retired fit-gauge row, not a vendor row. Reproduce with
+// scripts/tQ11BODYLIFT_rows.py.
+TEST(tq11planetpos_p6_body_lift_is_the_camera_height) {
+    struct Witness {
+        const char* name;
+        double recX, recZ;      // the planet record's own field triple
+        int obsX, obsY;         // the vendor's painted item word, window-relative
+        double obsDepth;        // item+0x2f
+    };
+    static const Witness kW[] = {
+        {"Atropos I",   322.92578125,   589.32373046875, 258, 216, 8012.57},
+        {"Atropos II",  649.0021362304688, -766.4403076171875, 299, 258, 6726.38},
+        {"Atropos III", -1332.4356689453125, -57.70274353027344, 99, 234, 7398.75},
+    };
+    // The captured camera: zs is the port's magnification inverse of the
+    // vendor zoom word D (FOCAL-4 mapping zs = kSysZoomDistanceRecord/zoom).
+    au::SysFieldCam fc;
+    fc.zs = au::kSysZoomDistanceRecord / 7453.49169921875;
+    const double h = au::sysSunHeightCells(fc.zs);   // the camera-height lift
+    for (const auto& w : kW) {
+        const au::Pt p = au::fieldProject(fc, w.recX / au::kFieldWorldPerCell,
+                                          w.recZ / au::kFieldWorldPerCell, h);
+        // The item words are window-relative centres 229/232; fieldProject
+        // adds the screen centres 236/239 (the line renderer's rect-origin
+        // add, tSYS2FOCAL-3 F2/F3) — hence the +7/+7 on the observed side.
+        CHECK(std::abs(p.x - (w.obsX + 7)) <= 1);
+        CHECK(std::abs(p.y - (w.obsY + 7)) <= 1);
+        CHECK(std::fabs(au::fieldDepth(fc, w.recX / au::kFieldWorldPerCell,
+                                       w.recZ / au::kFieldWorldPerCell, h) -
+                        w.obsDepth) < 0.01);
+        // AND the retired 2.5-cell lift must be WRONG by a wide margin, so a
+        // later session cannot quietly restore it: the miss is 41..49 px.
+        const au::Pt q = au::fieldProject(fc, w.recX / au::kFieldWorldPerCell,
+                                          w.recZ / au::kFieldWorldPerCell, 2.5);
+        CHECK(std::abs(q.y - (w.obsY + 7)) > 25);
+    }
 }

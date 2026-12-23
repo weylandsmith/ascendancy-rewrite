@@ -275,6 +275,38 @@ zoom, where no witness exists; (c) chosen because the two DATA arms are
 zoom-free and the planet witness row 284 is 45 px below the camera-height row
 239, so planets are NOT (b)).
 
+F7 SUPERSEDED FOR PLANETS (2026-12-23, tQ11-BODYLIFT, docs/re/
+_wip_tQ11BODYLIFT.md W1 — MEASURED, not re-argued). The last paragraph above is
+WRONG and the constant it pinned is DELETED from sysview.h. The three kind-1
+(planet) items in the banked tP9SHIPGONE W3 paint dump draw at rows
+216/258/234; projecting their OWN record triples (rec+0x00 x, rec+0x08 z) at
+the CAMERA HEIGHT gives 215/258/234 (<=1 px, and the item DEPTH word is exact
+on all three: 8012.57/6726.38/7398.75, which is what makes the row a real
+discriminator rather than a mis-read record); the 2.5-cell lift gives
+257/307/279 — 41..49 px off. So planets are law (b) members, exactly like the
+sun, and kBodyLiftCells is gone (port: systemOrbits uses sysSunHeightCells).
+WHY F7 went wrong, stated so the mistake is not repeated:
+  (i) WRONG COMPARAND. "Row 284 is 45 px below the camera-height row 239" is
+      not a height measurement. Row 239 is the camera-height row ONLY for a
+      body at the world origin — that is F5's own sun result ("the sun at
+      world (0,0): row = 239 at every zoom"). Any body at nonzero radius moves
+      off 239 by the depth term alone: Atropos I draws at 216, 23 px ABOVE 239.
+      Comparing a depth offset against the origin row reads as a height.
+  (ii) THE WITNESS WAS THE PORT'S OWN NUMBER. (287,284) is not a vendor row.
+      Its only occurrences are rewrite/tests/test_sysfield_tsysscr2.cpp:99-103
+      ("(284,285), where the RETIRED FIT GAUGE put (287,284)") and
+      _wip_tSYSSCR2.md:225 ("updated dot-0 click (287,284)") — a hitOrbitDot
+      CLICK coordinate derived from the port's projection under the fit gauge
+      that t631-SYSZOOM itself retired. No vendor row was ever compared to 239.
+STILL STANDING from F7: arms (a) and (c) and the SUN's law-(b) assignment are
+unaffected — lane stubs really do read zoom-free world triples (0x1c607), and
+the sun's camera-height evidence (core row, 69 px stalk, System-2 focal ask)
+is independent. The correction is confined to the PLANET claim and the
+constant it produced. Reproduce: scripts/tQ11BODYLIFT_rows.py; pinned by
+rewrite/tests/test_planetlayout_tq11planetpos.cpp P6 (both the camera-height
+rows AND a >25 px minimum miss for the 2.5-cell lift, so it cannot be quietly
+restored).
+
 ## F8 (MEASURED 2026-12-17, VERIFY witness — scripts/tSYSARTFLICKER_repro.sh
 ## re-run on the RE-GAUGED build, distinct-colour census over the field
 ## interior x10..460 y20..460):
