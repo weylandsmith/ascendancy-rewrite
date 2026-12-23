@@ -373,3 +373,14 @@ settled): the BODY LIFT.
 ### (n=1..5; n=3 worst 0.65 deg, n=4 exact). The radii ARE set-independent
 ### (max spread 0.058 units over 332 saves), so the table is 15 radius ladders
 ### + 45 azimuth fans, which is exactly what mapgen.h now carries.
+
+### W7d — THE TABLE IS REPRODUCIBLE FROM THE COMMITTED CENSUS SCRIPT.
+`scripts/tQ11PLANETPOS_poolcensus.py --cpp-table` now emits the C++ rows
+(15 radius ladders keyed (family,count) + 45 azimuth fans keyed
+(set,family,count), set A auto-labelled by the equiangular test <=2 deg).
+VERIFIED against the committed kPlanetFieldRadiiUnits/kPlanetFieldAzimuthDeg in
+rewrite/src/game/mapgen.h: 15/15 radius rows and 45/45 azimuth rows match, every
+azimuth to <=1.1 deg and every radius to <=0.072 units (0.0005 field cells; the
+delta is the script's 0.1-unit modal KEY rounding, the header holds the full
+floats). So a future session can re-derive or extend the table without the
+gitignored work/r1/tQ11_layout_table.json intermediate.

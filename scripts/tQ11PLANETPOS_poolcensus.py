@@ -213,6 +213,57 @@ def main():
             share = 100.0 * cnt / sum(cell.values())
             print(f"  base {fam:>4} n={n}: {list(best)}  x{cnt} ({share:.0f}% of cell,"
                   f" {len(cell)} variants)")
+    if "--cpp-table" in argv:
+        # Regenerate the kPlanetFieldRadiiUnits / kPlanetFieldAzimuthDeg tables
+        # in rewrite/src/game/mapgen.h from this corpus. Radii are modal per
+        # (family, count) and SET-INDEPENDENT (max spread 0.058 units over 332
+        # saves), so ONE ladder per (family, count) serves all three sets;
+        # azimuths are per SET, so 3 x 15 = 45 fans. Sets are recovered by
+        # taking the three modal azimuth sequences per (family, count); set A
+        # is labelled as the one matching the equiangular sequence
+        # az_i = -360/n*i within 2 deg (W7c: only A does; B/C fit no rotation
+        # of A -- worst single-phase fit 177.3 deg). This is the COMMITTED
+        # derivation path for that table; work/r1/tQ11_layout_table.json is
+        # under gitignored work/ and is only the working intermediate.
+        # VERIFIED 2026-12-23 against the committed header: 15 radius rows and
+        # 45 azimuth rows emitted, every azimuth row matching a committed row
+        # to <=1.1 deg, every radius row to <=0.072 units (0.0005 field cells --
+        # the delta is THIS script's 0.1-unit modal keying above, not a
+        # different measurement; the header carries the full float values).
+        def wrap(a):
+            return (a + 180.0) % 360.0 - 180.0
+        azl = collections.defaultdict(collections.Counter)
+        for _p, s in allsys:
+            fam = round(math.hypot(s[0][2], s[0][3]))
+            azl[(fam, len(s))][tuple(round(math.degrees(math.atan2(z, x)), 3)
+                                     for _b, _n, x, z in s)] += 1
+        print("\nCPP TABLE (radii per (family,count), then azimuth per "
+              "(set,family,count)):")
+        for fam in sorted(firsts, key=lambda f: -firsts[f]):
+            if firsts[fam] < 20:
+                continue
+            for n in range(1, 6):
+                cell = ladder.get((fam, n))
+                if not cell:
+                    continue
+                (best, _c), = cell.most_common(1)
+                print(f"  /* fam {fam} n={n} */ {{"
+                      + ", ".join(f"{v:.3f}f" for v in best) + "},")
+        for fam in sorted(firsts, key=lambda f: -firsts[f]):
+            if firsts[fam] < 20:
+                continue
+            for n in range(1, 6):
+                cell = azl.get((fam, n))
+                if not cell:
+                    continue
+                top = [t for t, _c in cell.most_common(3)]
+                for t in top:
+                    eq = max(abs(wrap(a + 360.0 * i / n))
+                             for i, a in enumerate(t))
+                    name = "A" if eq <= 2.0 else "?"
+                    print(f"  /* fam {fam} n={n} set {name}"
+                          f" (equiangular dev {eq:.2f} deg) */ {{"
+                          + ", ".join(f"{v:.3f}f" for v in t) + "},")
     if "--json" in argv:
         outp = argv[argv.index("--json") + 1] if len(argv) > argv.index("--json") + 1 else None
         payload = [{"save": p, "system": s[0][0],
