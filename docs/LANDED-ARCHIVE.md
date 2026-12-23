@@ -26,6 +26,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -284,6 +285,47 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-RSHOVERETA-Q12 2026-12-22 (THE ORIGINAL RENDERS "(37 DAYS)" EXACTLY
+AS THE CLOSED LAW PREDICTS — MID-GAME VENDOR SCREEN WITNESS, READ
+MECHANICALLY AT 0.00 MISMATCH/CHAR; docs/re/_wip_tP9RSHOVERETA_Q12.md). The
+last residual of OQ-P9RSHOVERETA (the rate>0 "(N days)" branch had no screen
+witness) is CLOSED ON THE VENDOR SIDE: run
+work/r1/tP9RSHOVERETA-Q12-20261222-033004 (instrument
+scripts/tP9RSHOVERETA_Q12_session.py) entered the campaign via
+Return-to-Current-Game (game-coord (318,333) = window (318,350) — the dfsg GUI
+menubar is 17 px, canvas root origin (80,117) vs window (80,100), MEASURED),
+opened Research via the windows.txt rail rect (474,208..632,238 → 553,223),
+parked the cursor on the rail (x=553 > RESWIN right 476 → hover word stays
+0xffff, pane row = studied row, gate 0x488ec = owned bit), and screenshotted.
+STATE PINNED by the autosave 4.1 s after the shot (slot 43.sav turn=1086
+in_game=True): RESsum=520 rate=TRUNC(521^0.85)=203 prog=4279 studied row 59
+cost 11760 owned=0 → days=(11760-4279-1)//203+1=37; row-59 name read at
+record base row*75+0x2b6744 +62 = "Megagraph Theory". THE PIXELS: DP
+tile-decode of the pane band against the vendor bigfont (fnt.md law;
+scripts/tP9RSHOVERETA_readline.py, calibrated 'Minions Knowledge' cov=1.000
+strays=0 on the refcap) reads "Current Project" y134 / "Megagraph Theory" y219
+/ "(37 days)" y232 / "Allows" y266 / "Internet" y289 ALL at 0.00 mismatch/char;
+candidate fit discrimination (tP9RSHOVERETA_glyphfit.py): "(37 days)" 1.000/0
+strays vs "(36 days)" .857/8, "(38 days)" .851/8, "(No Progress)" .318/67 —
+the digit 7 and the plural s are discriminated, not assumed. Header reads
+"Chanmachies Knowledge" = race 0, the race the prediction used. The days line
+drew WITH NO HOVER (F4's gate law witnessed on the original: not gated on
+pane==studied-vs-queued). NEW LAWS (H1-H5 in the wip doc): (H1) THE tRIG-1
+PHASE-B ZIP ROUTE RESTORES RAM BUT NOT THE UI — ring ZIPs snapshot the CPU
+parked AT THE TITLE (run -025235: 'Loaded. (Slot 60)' + turn=1086 autosave,
+screen still the title menu 10 s later); mid-game UI requires the game's own
+Return-to-Current-Game on a mount INCLUDING RESUME.GAM (run -032440 proved the
+negative: Escape-after-Resume opens the game menu); (H2) the GAME-vs-WINDOW
+coordinate law above; (H3) Escape after Resume opens the game menu, the rail
+click dismisses popups by landing; (H4) screen-text reading law: bigfont scale
+1, DP tiling not greedy (tiny glyphs impostor wide ones), start 2 cols left of
+first ink (vendor glyphs have blank leading columns); (H5) work/r1/game
+RESUME.GAM md5 453c75f0 (live campaign) ≠ game-wp's Oct-29 5b382afb. NOT
+closed: the PORT-side mid-game (N days) screenshot (queue Q12b, no rig needed).
+No rewrite code changed this iteration; ledger OQ-P9RSHOVERETA residual
+updated; _wip_tRIG1.md carries the WITNESS B correction.
 
 LANDED tRIG-1 2026-12-22 (THE DEBUG RIG STANDS AND THE SAVE-RING RESTORES —
 BOTH WITNESSES MEASURED; THE Q10/Q11/Q12 CAPTURE BLOCKER IS CLEARED; RUNBOOK

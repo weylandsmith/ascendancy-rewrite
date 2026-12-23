@@ -236,34 +236,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tQ11-PLANETPOS-PORT — PORT THE MEASURED PLANET FIELD-POSITION LAW (the
-system view stops drawing planets on the invented golden-angle spiral) and pin it.
-ORDERING: tQ11-NEBULA-3 LANDED the law this iteration, rig-free, from the
-banked tP9SHIPGONE W3+W4 pair + autosave 46.sav — the planet's painted field
-position IS the planet record's own world triple through the view matrix and
-pinhole, member selected by bit 0 of the item flags byte (SET -> record+0x08,
-CLEAR -> record+0x14; the two members are exact negations). Law, witness
-numbers and every cited address: docs/re/_wip_tQ11NEBULA3.md F1-CORRECTION/F2/F3.
-It is now the cheapest open user-visible defect on the board (planets render at
-invented positions) and needs NO rig.
-  W1 PORT: sysview.cpp's planet field placement -> record triple (the port's
-     planet record must carry the vendor triple; if the port synthesises
-     positions today, derive the triple ONCE from the same seed the port already
-     uses and store it, so the RENDER path is the vendor's render path —
-     position = (M*v).xy / ((M*v).z + D) * f + centre, with M = the view matrix,
-     D = the win+0x4f1a analogue, f/centre already pinned by tSYS2-BG2 F16).
-     Pin the projection law against the two measured witnesses (rec 0x258195 ->
-     (96.85,376.84) d 7731.968 and rec 0x2589f6 -> (335.03,64.38) d 8219.714 at
-     the tP9SHIPGONE camera) as a numeric pin, not a visual one.
-  W2 DO NOT PORT THE BIT-0 SIGN blindly: what sets item flags33 bit0 is
-     UNMEASURED (both planets in the witness, one per arm). If the port needs
-     the bit, pin the two witnesses with the bit as a per-planet input and name
-     the population law as an open seam; do NOT invent a rule for it (D46: no
-     TRIGGER known).
-  W3 THE SHIP ARM STAYS OPEN: the kind-2 +0x9e read MISSES all 13 banked ships
-     (best ~29 px) — ships are interpolated elsewhere; do not "fix" ship
-     placement from this law.
-
+NEXT tQ11-PLANETPOS-PORT — PORT THE NOW-VERIFIED PLANET FIELD-POSITION LAW
+(the system view stops drawing planets on the invented golden-angle spiral)
+and pin it. THE LAW IS VERIFIED 3/3 THIS ITERATION — docs/re/_wip_tQ11PLANETPOS.md
+W1/W4/W5 is the spec; do NOT re-derive it.
+  W1 PORT: give the port's Planet a world (x,z) pair (float world units,
+     y=0 — all 145 vendor planets measured y=0.0) synthesised ONCE at mapgen
+     from splitmix64(seed, star-slot, planet-index) (the t399 star.z pattern;
+     keeps rng_ trajectory and gate 3l byte-identity untouched). Draw
+     distribution from the 50-system/145-planet census (W4): first radius
+     uniform [544,896] world units, per-system CONSTANT step uniform
+     [313,352], azimuth uniform [0,2pi), strictly increasing radius.
+     Serialise the pair (camsave version bump as usual).
+  W2 RENDER: systemOrbits (sysview.cpp:301-318) becomes
+     d.base  = fieldProject(fc, x/160, z/160, sysSunHeightCells(fc.zs))
+     d.pos   = same (the vendor item point IS at camera height; the stalk
+               hangs from it to fieldProject(...,0.0) — check how ui.cpp
+               draws the stalk before changing kBodyLiftCells consumers)
+     d.depth = fieldDepth(fc, x/160, z/160, sysSunHeightCells(fc.zs))
+     with (x,z) rotated by fc.yaw FIRST (the lane-law convention; the
+     captured camera has yaw 0 so the witnesses pin the yaw-0 case).
+     VERIFIED against the W3 witness words (x WORD +0x27, y WORD +0x29,
+     depth FLOAT +0x2f of items 159/212/265 in
+     work/r1/tP9SHIPGONE-20261222-145312/MEM_W3_PAINT#0_ITEMS_*.BIN):
+     pred = obs + (7,7) on all three (the rect-origin add, tSYS2FOCAL-3
+     F2/F3), depth EXACT 8012.57/6726.38/7398.75. Pin THAT numeric triple
+     set, not a visual check.
+  W3 DO NOT touch the lane law (kind-3 stride-39 mirrored triples =
+     tSYS2LANES, already ported) and DO NOT "fix" ship placement (kind-2
+     arm misses all 13 banked ships; ships interpolate elsewhere).
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.)
 - tQ11-NEBULA-3 rig legs (one session, one entry choreography; spec = docs/re/
@@ -515,6 +516,43 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-PLANETPOS-VERIFY 2026-12-23 (THE PLANET FIELD-POSITION LAW IS
+RE-VERIFIED 3/3 WITH CORRECTED RECORD TRIPLES; THE PORT FORM IS NOW PINNED —
+THE PORT ITSELF IS THE NEXT TASK). The STATE premise that the NEBULA-3
+witnesses rec 0x258195/0x2589f6 were PLANETS was a KIND MISLABEL: those
+stride-39 mirrored-triple records are STAR-LANE stubs (tSYS2LANES law, rec+0
+= current-star pointer, already ported as systemLaneDrops). The PLANET items
+in the SAME W3 dump (kind-1, items 159/212/265 of
+MEM_W3_PAINT#0_ITEMS_000000_00FE18F0.BIN, rec ptr at item+1, file offset =
+linear + 0x88) point into the stride-123 planet table (name at rec+0x24 — the
+r1_planet_layout.py +0x20 offset is off by 4 for this table): Atropos
+I/II/III at rec file offsets 2544577/2544700/2544823 of capture-dir save
+46.sav. MEASURED LAW (3/3, depth exact): planet record float x@+0x00, z@+0x08,
+y=0 (all 145 planets y=0.0); at the captured yaw-0 tilt camera
+czm = D + cos(th)*z, sx = 229 + floor(f*x/czm+.5), sy = 232 +
+floor(f*(t - sin(th)*z)/czm+.5) reproduces the W3 item words x WORD +0x27 /
+y WORD +0x29 / depth FLOAT +0x2f to <=1 px with depth EXACT (8012.57/6726.38/
+7398.75). PORT FORM VERIFIED: fieldProject(fc, x/160, z/160 rotated by fc.yaw,
+sysSunHeightCells(fc.zs)) == obs+(7,7) (the rect-origin add, tSYS2FOCAL-3
+F2/F3) on all three — the vendor forces bit-0x10 items to CAMERA height
+(0x1c404, [win+0x1d22]=0), so the port's kBodyLiftCells=2.5 is refuted and
+the stalk hangs from the body point to the plane point. POPULATION CENSUS
+(50 systems/145 planets, capture-dir save 46.sav; scripts/tQ11PLANETPOS_census.py):
+radius strictly monotone in orbit index 50/50, first radius 3.40..5.60 cells,
+per-system CONSTANT gap 1.957..2.200 cells, azimuth full circle, y=0 always;
+the generator that WRITES x/z is still TRIGGER: UNKNOWN (D46) — the port
+synthesises from its own seed via the t399 splitmix pattern, a named seam,
+not claimed vendor. The port's golden-angle spiral (sysview.cpp:301-318) is
+REFUTED as vendor law; the port task (Planet x/z fields + mapgen synthesis +
+camsave + systemOrbits rewrite + numeric pins) is the NEXT ACTION. Full law:
+docs/re/_wip_tQ11PLANETPOS.md W0-W5. OQ-SYSSCR's per-planet-field-position
+seam: render law CLOSED, population law stays open — row STAYS OPEN.
 
 LANDED tQ11-NEBULA-3 2026-12-23 (THE PLANET FIELD-POSITION LAW IS CLOSED —
 RIG-FREE, FROM THE BANKED CAPTURE; NEBULA-2'S NEGATIVE WAS AN OFFSET ERROR).
@@ -807,43 +845,3 @@ rejects them at 0x32742. Instrument scripts/tP9Q10_session.py reusable
 FALSE-NEGATIVE on the vendor fleet window, LAW: use the r299 diff-vs-map-
 baseline detector). ENTRY-REG LAW: at 0x32664 msg id is EDX and window rec
 is EAX (esi garbage until 0x32667 executes). Next: tP9-Q10B writer hunt.
-
-LANDED tP9-RSHOVERETA-Q12 2026-12-22 (THE ORIGINAL RENDERS "(37 DAYS)" EXACTLY
-AS THE CLOSED LAW PREDICTS — MID-GAME VENDOR SCREEN WITNESS, READ
-MECHANICALLY AT 0.00 MISMATCH/CHAR; docs/re/_wip_tP9RSHOVERETA_Q12.md). The
-last residual of OQ-P9RSHOVERETA (the rate>0 "(N days)" branch had no screen
-witness) is CLOSED ON THE VENDOR SIDE: run
-work/r1/tP9RSHOVERETA-Q12-20261222-033004 (instrument
-scripts/tP9RSHOVERETA_Q12_session.py) entered the campaign via
-Return-to-Current-Game (game-coord (318,333) = window (318,350) — the dfsg GUI
-menubar is 17 px, canvas root origin (80,117) vs window (80,100), MEASURED),
-opened Research via the windows.txt rail rect (474,208..632,238 → 553,223),
-parked the cursor on the rail (x=553 > RESWIN right 476 → hover word stays
-0xffff, pane row = studied row, gate 0x488ec = owned bit), and screenshotted.
-STATE PINNED by the autosave 4.1 s after the shot (slot 43.sav turn=1086
-in_game=True): RESsum=520 rate=TRUNC(521^0.85)=203 prog=4279 studied row 59
-cost 11760 owned=0 → days=(11760-4279-1)//203+1=37; row-59 name read at
-record base row*75+0x2b6744 +62 = "Megagraph Theory". THE PIXELS: DP
-tile-decode of the pane band against the vendor bigfont (fnt.md law;
-scripts/tP9RSHOVERETA_readline.py, calibrated 'Minions Knowledge' cov=1.000
-strays=0 on the refcap) reads "Current Project" y134 / "Megagraph Theory" y219
-/ "(37 days)" y232 / "Allows" y266 / "Internet" y289 ALL at 0.00 mismatch/char;
-candidate fit discrimination (tP9RSHOVERETA_glyphfit.py): "(37 days)" 1.000/0
-strays vs "(36 days)" .857/8, "(38 days)" .851/8, "(No Progress)" .318/67 —
-the digit 7 and the plural s are discriminated, not assumed. Header reads
-"Chanmachies Knowledge" = race 0, the race the prediction used. The days line
-drew WITH NO HOVER (F4's gate law witnessed on the original: not gated on
-pane==studied-vs-queued). NEW LAWS (H1-H5 in the wip doc): (H1) THE tRIG-1
-PHASE-B ZIP ROUTE RESTORES RAM BUT NOT THE UI — ring ZIPs snapshot the CPU
-parked AT THE TITLE (run -025235: 'Loaded. (Slot 60)' + turn=1086 autosave,
-screen still the title menu 10 s later); mid-game UI requires the game's own
-Return-to-Current-Game on a mount INCLUDING RESUME.GAM (run -032440 proved the
-negative: Escape-after-Resume opens the game menu); (H2) the GAME-vs-WINDOW
-coordinate law above; (H3) Escape after Resume opens the game menu, the rail
-click dismisses popups by landing; (H4) screen-text reading law: bigfont scale
-1, DP tiling not greedy (tiny glyphs impostor wide ones), start 2 cols left of
-first ink (vendor glyphs have blank leading columns); (H5) work/r1/game
-RESUME.GAM md5 453c75f0 (live campaign) ≠ game-wp's Oct-29 5b382afb. NOT
-closed: the PORT-side mid-game (N days) screenshot (queue Q12b, no rig needed).
-No rewrite code changed this iteration; ledger OQ-P9RSHOVERETA residual
-updated; _wip_tRIG1.md carries the WITNESS B correction.
