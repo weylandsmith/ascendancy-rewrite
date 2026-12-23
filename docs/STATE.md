@@ -236,28 +236,36 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT Q11 — DESIGN + RUN THE DBG-RIG LIVE CAPTURE for the BG2-B/C nebula-ring
-residues + the D44 per-planet FIELD-POSITION law (ledger OQ-SYSSCR open seams;
-triage docs/re/_wip_tP9RULING1.md Q11).
-ORDERING: tP9-NOBUILDPOPUP closed this iteration (LANDED below; ledger row
-P9-NOBUILDPOPUP CLOSED AT MEASUREMENT) and it was the last rig-free row in the
-P9 queue — every remaining playtest-9 row is closed except Q11. Q11 is the
-only remaining P9 row and the rig is READY (tRIG-1 landed 2026-12-22:
-cold-leg BP register reads + attributed save-ring restore to turn 1086,
-runbook docs/re/_wip_tRIG1.md). The capture DESIGN is the work: BG2-B needs a
-PIXEL-SPACE witness at a KNOWN yaw (the per-capture camera yaw is in no save —
-BG2-B), BG2-C needs the kind-4 nebula draw gate [win+0x504a] switched OFF in
-a live dbg-rig session (a MEMORY WRITE on the rig, not a save edit — 786/786
-saves carry 0xffffffff so no save can witness OFF), and the same session can
-carry the D44 per-planet FIELD-POSITION probe (the planet xyz source for the
-system-field layout — no save carries it either, tSYS2-SUN probe6 refuted the
-orbit-pair hypothesis). Follow the tRIG-1 runbook; pulse input during capture
-windows (tP9SHIPGONE lesson: paint/blit capture windows MUST pulse, xsend
-`warp` for hover-true input).
+NEXT tQ11-NEBULA-2 — ENTER THE SYSTEM VIEW ON THE DBG RIG (scroll-then-click
+fleet row) and run the BG2-C gate-OFF witness + D44 planet-record dump.
+ORDERING: tQ11-NEBULA-1 (LANDED below) proved the rig leg set fires-ready and
+killed the wrong entry routes, but never entered the system view — every
+route tried except the SCROLLED kind-4 fleet-row click is now MEASURED dead
+(green-annulus pip clicks select but never enter: 12 clicks, all diffs <=384
+px; scroll-0 row clicks miss the state-4 row, which sits at index 7 of 16 on
+this save). THE EXACT CHOREOGRAPHY IS tP9SHIPGONE's (run 20261222-145312,
+same RESUME.GAM turn 1086, entered successfully): arm leg sg_lst 0x32664
+(fleet row-list walker, eax=fleet window 0xfe7ac0, row ptrs win+0xc7+8*i,
+scroll word +0x8cd), hover-warp pulse 200+-17,96 to fire it, read row ptrs,
+map row->ship state via rec+0x58==4, scroll so the target is visible
+(gutter clicks 615,300 = +1 row), click row y=47+106*ivis+50 — dispatch
+0x51ff6 SET-STATE 16 enters the system view. scripts/tQ11NEB_session.py
+already carries the leg set (q11_item 0x1c290 item dispatch with full item +
+camera-block + gate dumps; matrix-provenance legs 0x1cb51/0x1cc34/0x1d2fe),
+the cold-leg bank protocol, and the BG2-C gate-OFF stage (SM CS:<win+0x504a>
+D:0 -> screenshot -> restore 0xffffffff -> screenshot; pixel diff = the OFF
+witness no save can give, gate is 0xffffffff in 786/786 saves). AFTER ENTRY:
+dump the two kind-3 planet item recptrs the W3 dump named (0x258195,
+0x2589f6 — the D44 field-position candidates; the win+0x4f80 table is
+ZERO at paint, so the records ARE the source) and their xyz fields, plus
+the camera matrix pre/post an F7 yaw so BG2-B's mid-session yaw is witnessed
+live, not inferred. Pulse law: real Button presses, not warps, drive paint
+(tP9SHIPGONE). Entry ORACLE: q11_item 0x1c290 fires ONLY in the system view —
+first fire == entered; bank the entry stop THEN continue (bank_cold re-arms).
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-(after Q11: no further rig-free P9 rows remain — next candidates are the
+(after tQ11-NEBULA-2: no further rig-free P9 rows remain — next candidates are the
 OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic and OQ-ALTCHORD
 port deltas, or a user ruling page; pick at the next iteration's top.)
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
@@ -488,6 +496,45 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-NEBULA-1 2026-12-22 (THE SYSTEM-VIEW CAMERA AND NEBULA ITEM
+ARRAY ARE WITNESSED LIVE; THE STAR-PIP ENTRY ROUTE IS DEAD — 4 RIG RUNS,
+docs/re/_wip_tQ11NEBULA1.md). LIVE WITNESS from the tP9SHIPGONE W3 paint dump
+(work/r1/tP9SHIPGONE-20261222-145312 MEM_W3_PAINT#0_WIN_*.BIN, live
+BatModeWnd 0xFDC89C mid-paint, RESUME.GAM turn-1086 scenario): the display
+list (win+0x1d2a=0xfe18f0, stride 0x35, count win+0x1d32=30, kinds
+{6:1,255:1,0:1,1:3,3:2,2:13,4:9}) carries the NINE kind-4 nebula items with
+record pointers 0x28548d+0xd*i = ds:0x4348d+13*i CONSECUTIVE records 0..8 —
+LIVE CONFIRMATION of the BG2-B producer law (pointers into the world table,
+not copies). LIVE CAMERA at fresh view entry: matrix win+0x4e46 = yaw 0 EXACT
++ tilt atan(1/3)=18.4350 deg (3/sqrt(10), -1/sqrt(10) exact), sources
+win+0x4eea/win+0x56e identical to it, [win+0x4f20..26]=(17686,229,232,35) —
+the 232.0035 F7 constant live; focal 726.2952 live; gate win+0x504a =
+0xffffffff live (BG2-C OFF still unwitnessed). D44 NEGATIVE: the win+0x4f80
+position table is ALL ZEROS (rows 0..40) while 30 items paint — it is NOT the
+paint-time position source; the item RECORDS are (kind-3 planet recptrs
+0x258195/0x2589f6 live). Corpus census (scripts/tQ11NEB_census.py, 40
+view-open saves): row0 = star world-triple in 20 dirs, rows 1..5 zero in all
+— consistent with the live all-zero read. STATIC (work/r331_disasm.txt): the
+kind-4 projection 0x1c2ec/0x1c2f6 passes [win+0x4f22]>>16 / [win+0x4f20]>>16
+as the pinhole CENTRE offsets (0x53374 ADDS arg3/arg4 to projected x/y at
+0x533cb/0x533d2) — they are the PROJECTION CENTRE, not angles (confirms
+tSYSVIEWBANK-1 F7); matrix writers 0x1cb51 (copy from 0x4eea), 0x1cc34
+(builder 0x203b8 args 1.0/100000.0/fild[win+0x4f26]/[win+0x4f20]>>16), 0x1d2fe
+(copy from 0x56e). RIG ENTRY LAWS MEASURED THE HARD WAY (runs tQ11NEB-
+20261222-223719/225045/231329/233635, scripts/tQ11NEB_session.py): fleet-row
+click at scroll=0 lands on kind-3 rows -> PLANET view, 0x1c290 never fires;
+green-annulus star-pip clicks (t308 law, 6 pips x 2 passes) SELECT but NEVER
+enter a system view (all diffs <=384 px); the ONLY measured entry is the
+SCROLLED kind-4 fleet-row click (tP9SHIPGONE W1: scroll to 5, row idx 7,
+y=309). Entry oracle for next time: arm q11_item 0x1c290 FIRST — it fires
+ONLY in the system view, so first-fire == entered. BG2-B yaw-at-capture,
+BG2-C gate-OFF and the D44 record-source REMAIN OPEN; next = tQ11-NEBULA-2
+(scroll-then-click entry, then gate-OFF SM write + planet-record dumps).
 LANDED tP9-NOBUILDPOPUP 2026-12-22 (A FINISHED SHIP NOW POPS THE ORIGINAL'S
 "CONSTRUCTION OF SHIP ... IS COMPLETE" NOTICE — PORTED, 3/3 MUTATION KILLS;
 docs/re/_wip_tP9NOBUILDPOPUP.md W1-W7). THE KEY UNLOCK: the event-topic->
@@ -797,71 +844,3 @@ CAPTURE-FREE ROW IN THE QUEUE). Law doc docs/re/_wip_tSETUPSCRIPT.md F1-F4.
   under 2026-12-21. NEXT: tRIG-1 — this was the queue's LAST capture-free row;
   everything remaining (Q10/Q11/Q12, OQ-019) rides the dosbox-x-dbg rig
   standup, so the next row IS deliberately rig-sized.
-
-LANDED tDATA-COB-OPTIONAL 2026-12-21 (THE GAME NOW BOOTS FROM AN UNPACKED DATA
-FOLDER ALONE — THE .cob ARCHIVES ARE OPTIONAL, AND THE MEASUREMENT THAT DECIDED
-IT IS A CONSUMER CENSUS, NOT A BOOT TEST: NOTHING READS THE CONTAINERS AFTER
-BOOT, SO REQUIRING THEM AT LAUNCH GUARDED A DEAD PATH WHILE REFUSING A PERFECTLY
-COMPLETE USER DATA DIR). Law doc docs/re/_wip_tDATACOB1.md F1-F3.
-- F1 CENSUS (the premise, measured before touching code): CobArchive has NO
-  consumer outside formats/cob.* — the only reader is main.cpp loadGameData,
-  whose GameData::archives is read solely by the boot report line (:697-699
-  pre-change). Every PLAY-TIME reader opens dataRoot/extracted/...:
-  buildCampaign (restree/planitem/gizmos/starstat/names/help+raceNN.dip,
-  main.cpp:274-341), title.cpp (ascend01 art, ascend02 intro65a.flc), ui.cpp
-  (ascend01 shape libs + shipdesign.h kDrydockLibDir =
-  "extracted/ascend02/data"), audio.cpp (ascend00 soundfx.txt, ascend01
-  .voc/.raw, ascend02 .raw), and the --flic/--fonts/--intro smokes (which
-  already ran BEFORE loadGameData and were never archive-gated). The .bin
-  cross-check is ascend02-side ONLY: scripts/cob.py list 2026-12-21 ->
-  battle 50032 / beginnew 18424 / galactic 24688 / planet 83128 / ship 52072 /
-  species 28768 / tutintro 9232 = 7/7 members in ascend02.cob, ZERO .bin
-  members in ascend00.cob and ascend01.cob (so gate 4b's
-  '(.bin tables parsed: 7)' stays true whenever ascend02.cob is present, and
-  dataArchiveDir probes all three names for exactly that reason).
-- PORT (USER-RULING role, same class as D47 tLAUNCH-0ARGS — the vendor is a DOS
-  game launched from its own folder and always had its archives; nothing here
-  claims vendor law): dataRootUsable = extracted/ascend00 IS A DIRECTORY,
-  nothing else (launchpaths.cpp); new dataArchiveDir() REPORTS the container dir
-  (root, or game/) or "" — reported, never required; LaunchPaths gains
-  LaunchPaths::archives; loadGameData records a missing OR unparseable container
-  in GameData::skipped and returns ok (a corrupt container degrades the
-  cross-check, not the game); boot prints "archives: SKIPPED n of 3 (.cob
-  containers are optional — everything playable reads extracted/)" + one
-  "skipped <name>: <reason>" line each, then the unchanged count line; the D47
-  launch line gained "archives <dir>|none (optional, cross-check skipped)".
-  THE DEGRADE IS DELIBERATELY NOT SYMMETRIC: a dir with containers and NO
-  extracted/ascend00 is still REFUSED, and the refusal text now names
-  extracted/ascend00 ONLY (the old text blamed "the ascend00.cob archives",
-  sending users to unpack containers they already had).
-- WITNESS scripts/tDATACOB1_witness.sh PASS 2026-12-21 (real binary under Xvfb,
-  scratch dir holding ONLY copied extracted/ascend00+01+02 — no container, no
-  game/): "launch: data /tmp/tdatacob1/launch/data  saves ...  archives none
-  (optional, cross-check skipped)  ui default-on", then "archives: SKIPPED 3 of
-  3" naming all three, "archives: 0  (.bin tables parsed: 0)", "ui window
-  640x480", "ui title art ok", "ui title exit: quit", ZERO "data load FAILED".
-  Leg d (the cross-check is preserved, per the queue row): same dir +
-  ascend02.cob ONLY -> "archives /tmp/.../data", "SKIPPED 2 of 3", "archives: 1
-  89", "(.bin tables parsed: 7)". Leg e (control): --data <dir with
-  ascend00.cob and no extracted/> exits non-zero naming extracted/ascend00 and
-  NOT the archives.
-- PINS test_launchpaths_tdatacob1.cpp x4 (extracted-only usable + archives
-  empty; container dir reported incl. ascend02-only; --data override carries the
-  field; containers-alone refused with the extracted-only reason; precedence and
-  the tLAUNCH-0ARGS saves law unchanged) + test_launchpaths_tlaunch0args.cpp
-  INVERTED at its old pin "extracted/ present but the .cob pair missing is ALSO
-  unusable — loadGameData needs the archives" (that premise is what this task
-  refutes; the inversion is annotated in place). SUITE 1096/0. GATE_EXIT=0 full
-  run, and gate 4b's own '(.bin tables parsed: 7)' on the full-data tree is
-  unchanged. NEW GATE STAGE 4b-2: an extracted-only tree (symlinked, no
-  container) must BOOT AND PLAY (--ui --resume --campaign 3 --autoplay -> "ui ok:
-  turn 3") with the skip warning present and no "data load FAILED", AND a
-  container-only dir must still be refused by name — the law is guarded in both
-  directions. MUTATION CHECK: restoring the old conjunctive usability rule -> 10
-  unit failures; silencing the skip warning -> the witness fails at leg (b).
-- LEDGER: OQ-DATA-COB-OPTIONAL CLOSED AT MEASUREMENT (docs/OPEN-QUESTIONS.md
-  row added this iteration; the ledger's OQ-016/OQ-019 open set is untouched,
-  LEDGER AUDIT OK + LEDGER INDEX OK). README §Supply your own data + --help now
-  state the optional-container law in user terms; CHANGELOG entry under
-  2026-12-21. NO OPEN RESIDUE in this row: tSETUP-SCRIPT (the one-command
-  unpacker that PRODUCES this layout) is the next queue row, not a residue.

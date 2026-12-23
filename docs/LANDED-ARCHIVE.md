@@ -23,6 +23,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -278,6 +279,75 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tDATA-COB-OPTIONAL 2026-12-21 (THE GAME NOW BOOTS FROM AN UNPACKED DATA
+FOLDER ALONE — THE .cob ARCHIVES ARE OPTIONAL, AND THE MEASUREMENT THAT DECIDED
+IT IS A CONSUMER CENSUS, NOT A BOOT TEST: NOTHING READS THE CONTAINERS AFTER
+BOOT, SO REQUIRING THEM AT LAUNCH GUARDED A DEAD PATH WHILE REFUSING A PERFECTLY
+COMPLETE USER DATA DIR). Law doc docs/re/_wip_tDATACOB1.md F1-F3.
+- F1 CENSUS (the premise, measured before touching code): CobArchive has NO
+  consumer outside formats/cob.* — the only reader is main.cpp loadGameData,
+  whose GameData::archives is read solely by the boot report line (:697-699
+  pre-change). Every PLAY-TIME reader opens dataRoot/extracted/...:
+  buildCampaign (restree/planitem/gizmos/starstat/names/help+raceNN.dip,
+  main.cpp:274-341), title.cpp (ascend01 art, ascend02 intro65a.flc), ui.cpp
+  (ascend01 shape libs + shipdesign.h kDrydockLibDir =
+  "extracted/ascend02/data"), audio.cpp (ascend00 soundfx.txt, ascend01
+  .voc/.raw, ascend02 .raw), and the --flic/--fonts/--intro smokes (which
+  already ran BEFORE loadGameData and were never archive-gated). The .bin
+  cross-check is ascend02-side ONLY: scripts/cob.py list 2026-12-21 ->
+  battle 50032 / beginnew 18424 / galactic 24688 / planet 83128 / ship 52072 /
+  species 28768 / tutintro 9232 = 7/7 members in ascend02.cob, ZERO .bin
+  members in ascend00.cob and ascend01.cob (so gate 4b's
+  '(.bin tables parsed: 7)' stays true whenever ascend02.cob is present, and
+  dataArchiveDir probes all three names for exactly that reason).
+- PORT (USER-RULING role, same class as D47 tLAUNCH-0ARGS — the vendor is a DOS
+  game launched from its own folder and always had its archives; nothing here
+  claims vendor law): dataRootUsable = extracted/ascend00 IS A DIRECTORY,
+  nothing else (launchpaths.cpp); new dataArchiveDir() REPORTS the container dir
+  (root, or game/) or "" — reported, never required; LaunchPaths gains
+  LaunchPaths::archives; loadGameData records a missing OR unparseable container
+  in GameData::skipped and returns ok (a corrupt container degrades the
+  cross-check, not the game); boot prints "archives: SKIPPED n of 3 (.cob
+  containers are optional — everything playable reads extracted/)" + one
+  "skipped <name>: <reason>" line each, then the unchanged count line; the D47
+  launch line gained "archives <dir>|none (optional, cross-check skipped)".
+  THE DEGRADE IS DELIBERATELY NOT SYMMETRIC: a dir with containers and NO
+  extracted/ascend00 is still REFUSED, and the refusal text now names
+  extracted/ascend00 ONLY (the old text blamed "the ascend00.cob archives",
+  sending users to unpack containers they already had).
+- WITNESS scripts/tDATACOB1_witness.sh PASS 2026-12-21 (real binary under Xvfb,
+  scratch dir holding ONLY copied extracted/ascend00+01+02 — no container, no
+  game/): "launch: data /tmp/tdatacob1/launch/data  saves ...  archives none
+  (optional, cross-check skipped)  ui default-on", then "archives: SKIPPED 3 of
+  3" naming all three, "archives: 0  (.bin tables parsed: 0)", "ui window
+  640x480", "ui title art ok", "ui title exit: quit", ZERO "data load FAILED".
+  Leg d (the cross-check is preserved, per the queue row): same dir +
+  ascend02.cob ONLY -> "archives /tmp/.../data", "SKIPPED 2 of 3", "archives: 1
+  89", "(.bin tables parsed: 7)". Leg e (control): --data <dir with
+  ascend00.cob and no extracted/> exits non-zero naming extracted/ascend00 and
+  NOT the archives.
+- PINS test_launchpaths_tdatacob1.cpp x4 (extracted-only usable + archives
+  empty; container dir reported incl. ascend02-only; --data override carries the
+  field; containers-alone refused with the extracted-only reason; precedence and
+  the tLAUNCH-0ARGS saves law unchanged) + test_launchpaths_tlaunch0args.cpp
+  INVERTED at its old pin "extracted/ present but the .cob pair missing is ALSO
+  unusable — loadGameData needs the archives" (that premise is what this task
+  refutes; the inversion is annotated in place). SUITE 1096/0. GATE_EXIT=0 full
+  run, and gate 4b's own '(.bin tables parsed: 7)' on the full-data tree is
+  unchanged. NEW GATE STAGE 4b-2: an extracted-only tree (symlinked, no
+  container) must BOOT AND PLAY (--ui --resume --campaign 3 --autoplay -> "ui ok:
+  turn 3") with the skip warning present and no "data load FAILED", AND a
+  container-only dir must still be refused by name — the law is guarded in both
+  directions. MUTATION CHECK: restoring the old conjunctive usability rule -> 10
+  unit failures; silencing the skip warning -> the witness fails at leg (b).
+- LEDGER: OQ-DATA-COB-OPTIONAL CLOSED AT MEASUREMENT (docs/OPEN-QUESTIONS.md
+  row added this iteration; the ledger's OQ-016/OQ-019 open set is untouched,
+  LEDGER AUDIT OK + LEDGER INDEX OK). README §Supply your own data + --help now
+  state the optional-container law in user terms; CHANGELOG entry under
+  2026-12-21. NO OPEN RESIDUE in this row: tSETUP-SCRIPT (the one-command
+  unpacker that PRODUCES this layout) is the next queue row, not a residue.
 
 LANDED tP9-RSHOVERETA 2026-12-21 (HOVERING A RESEARCH CIRCLE NOW SHOWS THAT
 TECH'S TIME-TO-RESEARCH, AND A STALLED PROJECT READS "(No Progress)" INSTEAD
