@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-23T13:30
+updated: 2026-12-23T16:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,41 +236,39 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tQ11-BODYLIFT — SETTLE THE PLANET BODY LIFT, the one seam the planet
-position port left standing. ORDERING RATIONALE: tQ11-PLANETPOS-PORT landed the
-vendor's measured layout table, and it projects bodies at CAMERA HEIGHT; an
-older law in docs/re/_wip_tSYSZOOM.md F7 pins the OPPOSITE (a fixed 2.5-cell
-world lift) from what it says is the same address. Both claims cannot hold, the
-disagreement is worth ~45 px on every planet sprite in the system view, and the
-port now follows the newer claim while the older one still stands in the docs
-with a constant behind it that no code path reads. Resolve it before any further
-system-view work builds on planet screen rows.
-  W1 MEASURE, do not re-derive the projection (it is pinned): in the banked tP9
-     paint witness work/r1/tP9SHIPGONE-20261222-145312/MEM_W3_PAINT#0_ITEMS_*.BIN
-     find the PLANET sprite rows (kind-1 items, record ptr at item+1, file
-     offset = linear + 0x88; planet names at rec+0x24 of the stride-123 record)
-     and compare each sprite's drawn y WORD against the CAMERA-HEIGHT projection
-     of its own record triple (x@+0x00, z@+0x08). W5 measured pred = obs+(7,7)
-     with depth exact on 3/3; F7 measured a 45 px BELOW-camera row. Decide which
-     row each measurement actually read — the likely reconciliation is that F7
-     read a different item KIND (a ship or a lane stub) or the label row rather
-     than the sprite row, but MEASURE it, do not assume the reconciliation.
-  W2 THEN one of two edits, whichever the measurement supports: restore
-     kBodyLiftCells as the planet lift in ui/sysview.cpp systemOrbits() and
-     amend docs/re/_wip_tQ11PLANETPOS.md W5; or delete kBodyLiftCells (it is
-     currently referenced by NO src/ code path — grep says only its own
-     definition and two comments) and amend docs/re/_wip_tSYSZOOM.md F7. Do not
-     leave both claims standing, and do not leave a live constant with no
-     consumer.
-  W3 Pin the chosen lift numerically in
-     rewrite/tests/test_planetlayout_tq11planetpos.cpp (P6) against the same
-     witness words W5 pinned, so a later session cannot flip it silently.
-  DO NOT re-derive: the layout table (W6/W7 of _wip_tQ11PLANETPOS.md, 332 saves,
-     45 layouts), the field projection (tSYSZOOM F1-F8), the lane law
-     (tSYS2LANES), or ship placement (kind-2 arm misses all 13 banked ships).
-  TRIGGER: UNKNOWN for the vendor's layout draw — the census is a cross-section,
-     not a generator (D46). That is fine for a PRESENTATION port and is why this
-     task is a measurement task, not a disassembly task.
+NEXT tQ11-SHIPARM — SETTLE WHAT rec+0x9e IS, THEN PORT THE SHIP FIELD POSITION
+FROM IT. ORDERING RATIONALE: this iteration's body-lift instrument
+(scripts/tQ11BODYLIFT_rows.py, addressing fixed) re-tested the kind-2 (SHIP)
+arm that tQ11-NEBULA-3 recorded as "misses all 13 banked ships, best ~29 px".
+With the +0x88 linear->blob fix it FITS 13/13 EXACTLY (max |dx|=|dy|=1 px,
+depth exact) from FLOAT[rec+0x9e]/+0xa2/+0xa6 through the SAME camera affine,
+identity permutation, Yw NOT negated. So a live port defect is now in scope:
+the port's ship-in-transit field position (tP9-SHIPGONE-2/3) DERIVES its own
+position, while the vendor paints ships from a record triple. That is a
+visible-fidelity bug with a measured target, and unlike the rig legs it can be
+finished without touching the running guest session. Full numbers, the
+per-ship table, and the three open questions are banked in docs/re/
+_wip_tQ11BODYLIFT.md W2 — read that first; do not re-derive the fit.
+  W1 DECIDE CACHE vs AUTHORITATIVE (do this BEFORE any port). Read rec+0x9e for
+     the SAME ship in saves taken at DIFFERENT camera yaws (the banked capture
+     dirs span several yaws; the lane records' +0x08/+0x14 exact-negation pair
+     is the precedent for a projection CACHE). If +0x9e rotates with the view
+     it is a cache the painter writes -> the port must keep deriving and only
+     MIRROR the cache shape; if it does not rotate, it is the authoritative
+     field position -> the port reads it. Name which, with the yaw pair and the
+     per-ship numbers, in docs/re/_wip_tQ11SHIPARM.md.
+  W2 ONLY IF W1 says authoritative: port ship field position to the record
+     triple in ui/sysview.cpp's ship arm, pin it against the 13 banked words
+     (the same witness form as test_planetlayout_tq11planetpos.cpp P6), and
+     state the +0x9e/+0xa2/+0xa6 field meanings rather than a fitting read.
+     If W1 says cache, NO port: bank the negative and stop.
+  DO NOT re-derive: the planet body lift (CLOSED this iteration, docs/re/
+     _wip_tQ11BODYLIFT.md W1 — camera height, kBodyLiftCells deleted), the
+     planet layout table (W6/W7 of _wip_tQ11PLANETPOS.md), the field projection
+     (tSYSZOOM F1-F8), the lane law (tSYS2LANES).
+  TRIGGER: UNKNOWN for what WRITES rec+0x9e (D46). W1 is a save-side
+     cross-yaw test, not a disassembly hunt; if it needs the writer, name the
+     seam and stop rather than inventing a generator.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.)
 - tQ11-NEBULA-3 rig legs (one session, one entry choreography; spec = docs/re/
@@ -280,6 +278,11 @@ system-view work builds on planet screen rows.
   both ways). NOTE the scratch copy 20261223-013650 is LEFT WITH GATE=0.
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
   deltas; or a user ruling page. Pick at the next iteration's top.
+- RIG NOTE (2026-12-23): a guest session is RUNNING (dosbox-x pid 1037496
+  since Dec 22, playcap live-timeline growing, turn frozen at 1086 — idle
+  polling, NOT a new sitting; r1_t85g_sitting re-runs are not warranted by a
+  growing file alone). Any rig task must use its OWN scratch copy per the
+  BLOCKED.md runbook; never mount the pristine game dir.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -532,6 +535,54 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-BODYLIFT 2026-12-23 (THE PLANET BODY LIFT IS THE CAMERA HEIGHT;
+THE 2.5-CELL CONSTANT IS MEASURED DEAD AND DELETED, AND THE SAME ADDRESSING FIX
+THAT SETTLED IT REVIVES THE "MISSING" SHIP FIELD-POSITION LAW). ONE MEASUREMENT
+SETTLED THE CONTRADICTION tQ11-PLANETPOS-PORT left standing. The three kind-1
+(planet) items of the banked tP9SHIPGONE-20261222-145312 W3 paint dump (items
+3/4/5 = Atropos I/II/III; WORD y @item+0x29, depth FLOAT @+0x2f, record ptr
+@+1 -> save-blob offset linear+0x88; stride-123 record x@+0x00 z@+0x08 y=0
+name@+0x24) DRAW at rows 216/258/234. Projecting each record's own triple at
+CAMERA HEIGHT gives 215/258/234 — <=1 px, subpixel floor — and the DEPTH WORD
+is exact on all three (8012.57/6726.38/7398.75), which is what makes the row a
+discriminator and not a mis-read record. The fixed 2.5-cell lift gives
+257/307/279, i.e. 41..49 px WRONG on every body. So W5 was right, tSYSZOOM F7
+law (c) is REFUTED for planets, and its premise was a category error twice
+over: (i) row 239 is the camera-height row ONLY AT THE WORLD ORIGIN (F5's own
+sun result), so "row 284 sits 45 px below 239" measured DEPTH, not height —
+Atropos I actually draws 23 px ABOVE 239; and (ii) the (287,284) "witness" is
+the PORT'S OWN retired fit-gauge click coordinate (test_sysfield_tsysscr2.cpp
+:99-103, _wip_tSYSSCR2.md:225), never a vendor row — a law was inferred from
+the port's own output under a gauge t631-SYSZOOM itself retired. LANDED:
+kBodyLiftCells DELETED from ui/sysview.h (no src/ consumer remained);
+F7 amended in place with the refutation and both failure modes (arms (a)/(c)
+and the sun's law-(b) assignment are untouched — lane stubs really are
+zoom-free, 0x1c607); new pin test_planetlayout_tq11planetpos.cpp P6 pins the
+camera-height rows AND a >25 px MINIMUM miss for the 2.5-cell lift so the
+constant cannot be quietly restored; test_sysfield_tsysscr2 re-pinned
+(284,285)->(285,239); test_sysdepth_tp9sysdepth1 re-pointed at
+sysSunHeightCells; test_syszoomlaw_t631syszoom's spread probe moved to a plane
+point (its old Y=0 probe was itself latent-wrong — a Y=0 point is
+zoom-INVARIANT per F2, so its b.y<a.y check could never have held; now Y=3).
+Suite 1109/0, gate green. INSTRUMENT TRAP (cost the first three runs): the
+stride-123 planet table stores names as "Name I\0" then BARE "II\0"/"III\0"
+continuations, so anchoring the table on the longest regex name-chain starts 6
+RECORDS EARLY (0x26d103 = Vega I's NAME field, not its record base) and
+mis-keys every row silently; anchor on name@rec+0x24 AND a finite rec+0x00
+triple (145/145 records, 20/20 capture saves). THE SAME 0x88 FIX REVIVED A DEAD
+ROUTE: the kind-2 (SHIP) arm, recorded by tQ11-NEBULA-3 as "+0x9e read MISSES
+all 13 banked ships, best ~29 px", in fact fits 13/13 EXACTLY (max |dx|=|dy|=
+1 px, depth exact) from FLOAT[rec+0x9e]/+0xa2/+0xa6 through the same affine,
+identity permutation, Yw NOT negated — the old read used the item's guest
+LINEAR pointer as a save-file offset. Queued as tQ11-SHIPARM (cache vs
+authoritative first; do NOT port on the fit alone). Law doc docs/re/
+_wip_tQ11BODYLIFT.md W0/W1/W2; instrument scripts/tQ11BODYLIFT_rows.py.
 
 LANDED tQ11-PLANETPOS-PORT 2026-12-23 (PLANETS NO LONGER DRAW ON THE PORT'S
 INVENTED GOLDEN-ANGLE SPIRAL — THEY DRAW ON THE VENDOR'S MEASURED LAYOUT
@@ -859,23 +910,3 @@ AT MEASUREMENT, port half OPEN -> NEXT tP9-SHIPGONE-3 (port the object draw +
 row-click navigation). The sitting scan re-run first (playcap through t1335):
 relation/ship-presence diffs show nothing new beyond the t1253/1254 events
 already banked.
-LANDED tP9-SHIPGONE-1 2026-12-22 (THE VENDOR DRAWS SHIPS AS SYSTEM-FIELD
-OBJECTS FOR MULTIPLE OWNERS — WITNESSED LIVE AND AT PIXEL LEVEL — docs/re/
-_wip_tP9SHIPGONE1.md S5a-S5e). Day-1253 Atropos witness save in the dbg rig
-(work/r1/tP9SHIPGONE-20261222-133728): live ship array gives 14 Atropos
-ships, owners {0:3,1:4,2:7}, states {4:13 in-transit, 3:1 orbited};
-screenshot _raw_18_system_view_after_click.png shows the Atropos view with
-ship sprites + yellow transit lines, owners 0/1/2. Updater kind jump table
-LIVE at 0x1DB414 (disp32 at P0+0x1c73f relocates; restored-image value
-0x7414 is a VA under another base — t631-SHIPLISTALIGN class): arms kinds
-0..6 = file offsets 0x1C665/681/6A6/607/71A/71A/6EB, kinds 4+5 share the
-out-of-range default arm 0x1C71A. Fleet-row click TRIGGER fn 0x51F52 fired
-live with EAX=ship record (clicked 'Adirondack' owner 0 state 4 starptr
-0x255c85 = star idx 2 Atropos) and the view navigated to Atropos. NEGATIVE
-(binding): legs sg_paint 0x1d85d / sg_census 0x1d714 / sg_blit 0x1a6d8 fire
-ZERO stops while the system view draws — the object pass is NOT those fns;
-tP9-SHIPGONE-2 re-targets from the window-proc paint dispatch or the updater
-arms. LINEAR LAW MEASURED: documented off = live-P0 (P0=0x1BF450); payload
-file off = documented+0x3549 (live bytes at P0+0x7414 == file 0xa95d).
-Harness: scripts/tP9SHIPGONE_session.py + tP9SHIPGONE_relaunch.sh (disp 92,
-port 55997); msg_or_ecx fix + W3/W5 arms left armed for the next run.

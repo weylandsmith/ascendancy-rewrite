@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-23 (tQ11-BODYLIFT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -288,6 +289,28 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-SHIPGONE-1 2026-12-22 (THE VENDOR DRAWS SHIPS AS SYSTEM-FIELD
+OBJECTS FOR MULTIPLE OWNERS — WITNESSED LIVE AND AT PIXEL LEVEL — docs/re/
+_wip_tP9SHIPGONE1.md S5a-S5e). Day-1253 Atropos witness save in the dbg rig
+(work/r1/tP9SHIPGONE-20261222-133728): live ship array gives 14 Atropos
+ships, owners {0:3,1:4,2:7}, states {4:13 in-transit, 3:1 orbited};
+screenshot _raw_18_system_view_after_click.png shows the Atropos view with
+ship sprites + yellow transit lines, owners 0/1/2. Updater kind jump table
+LIVE at 0x1DB414 (disp32 at P0+0x1c73f relocates; restored-image value
+0x7414 is a VA under another base — t631-SHIPLISTALIGN class): arms kinds
+0..6 = file offsets 0x1C665/681/6A6/607/71A/71A/6EB, kinds 4+5 share the
+out-of-range default arm 0x1C71A. Fleet-row click TRIGGER fn 0x51F52 fired
+live with EAX=ship record (clicked 'Adirondack' owner 0 state 4 starptr
+0x255c85 = star idx 2 Atropos) and the view navigated to Atropos. NEGATIVE
+(binding): legs sg_paint 0x1d85d / sg_census 0x1d714 / sg_blit 0x1a6d8 fire
+ZERO stops while the system view draws — the object pass is NOT those fns;
+tP9-SHIPGONE-2 re-targets from the window-proc paint dispatch or the updater
+arms. LINEAR LAW MEASURED: documented off = live-P0 (P0=0x1BF450); payload
+file off = documented+0x3549 (live bytes at P0+0x7414 == file 0xa95d).
+Harness: scripts/tP9SHIPGONE_session.py + tP9SHIPGONE_relaunch.sh (disp 92,
+port 55997); msg_or_ecx fix + W3/W5 arms left armed for the next run.
 
 LANDED tP9-Q10-FLEETLIST 2026-12-22 (THE FLEET-LIST MESSAGE INTAKE IS
 WITNESSED LIVE AND THE 0x1C01/0x1C02 SELECTOR IS PROVEN DYNAMIC — docs/re/
