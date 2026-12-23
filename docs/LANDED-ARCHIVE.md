@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-BODYLIFT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -290,6 +291,39 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-SHIPGONE-2 2026-12-22 (THE SYSTEM-VIEW SHIP DRAW LEG AND THE
+FLEET-ROW CLICK MSG ID ARE MEASURED LIVE — THE "DEAD LEGS" WERE A SILENT-
+WINDOW ARTIFACT; docs/re/_wip_tP9SHIPGONE1.md S5f/S5g). OFFLINE FIRST: the
+three "dead" legs' armed live bytes are BYTE-IDENTICAL to the payload modulo
+the +0x242000 DS relocation on each embedded immediate (run 133728
+MEM_CTL_CENSUS dumps: sg_blit push 0x28ac44==0x48c44, sg_census
+0x285502==0x43502, sg_paint 0x24c0e0==0xa000, sg_kind 0x244b6b==0x2b6b) —
+addresses were never wrong; and _raw_18/19/20 screenshots are BYTE-IDENTICAL
+across the whole silent W3/W5 window while the autosave ring advanced — the
+vendor repaints on INPUT and DOSBox only blits VRAM, so a paint-leg window
+with no input pulses is a guaranteed zero. INSTRUMENT FIX (scripts/
+tP9SHIPGONE_session.py): hover-warp pulses over the field viewport during
+paint/blit windows (+ escalation to a rail click). RUN
+work/r1/tP9SHIPGONE-20261222-145312 (attempt M1; attempt 144832 lost the
+BREAK lottery; the relaunch loop must run background=true, a 420 s foreground
+cap killed it mid-W5): PAINT LEG FIRES IN 4 s — fn 0x1d85d (eax=win 0xfdc89c)
+item array count 30, kinds {6:1 sun slot 0xffff, 255:1 cleared tail, 0:1 star
+slot 52, 1:3 planets slot 29, 3:2 lanes slot 53, 2:13 SHIPS, 4:9 nebulae slot
+54}. SHIP-OBJECT LAW LIVE: kind-2 item per STATE-4 ship ONLY (13/13 present,
+the 1 state-3 orbited ship absent — 0x1d6bb re-check live), shape slot =
+OWNER LIB (0->14, 1->15, 2->16 all 13 items), frame = hull class (hull1->1,
+hull3 'Stainer'->3), pos item+0x25/27>>16 = screen px 141..343 x 46..315,
+f33=0 all. BLIT LEG 0x1a6d8 FIRES, walks the stride-0x35 array (esi =
+base+0x35*21 = kind-4 nebula item; kind-2 blit stop = residue). ROW-CLICK:
+fn 0x51F52 ECX=0x4 (msg 4 LEFT HELD) EBX=EDX=7=row index, EAX=ESI=ship rec —
+kind-4 arm 0x51ff6 navigates the view (SET-STATE 16 + ds:0x43504:=star).
+win+0x504a=0xffffffff re-confirmed. Ledger P9-SHIPGONE: vendor half CLOSED
+AT MEASUREMENT, port half OPEN -> NEXT tP9-SHIPGONE-3 (port the object draw +
+row-click navigation). The sitting scan re-run first (playcap through t1335):
+relation/ship-presence diffs show nothing new beyond the t1253/1254 events
+already banked.
 
 LANDED tP9-SHIPGONE-1 2026-12-22 (THE VENDOR DRAWS SHIPS AS SYSTEM-FIELD
 OBJECTS FOR MULTIPLE OWNERS — WITNESSED LIVE AND AT PIXEL LEVEL — docs/re/
