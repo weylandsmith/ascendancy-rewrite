@@ -5630,12 +5630,41 @@ already ported by tFLEETROWCLICK and is re-pinned end-to-end in
 tests/test_shipfield_tp9shipgone.cpp. Cross-refs OQ-019 residue
 (OPEN-QUESTIONS:1006).
 
-P9-NOBUILDPOPUP (no popup on first ship build completion) — OPEN, CAUSE
-KNOWN: the port faithfully ports the vendor's 0x39117 SKIP of event01 for
-item 23 (campaign.cpp:1858) but never ported the REPLACEMENT new-ship notice
-0x49c9d/0x49cc2 (notices 0x11/0x12 via 0x55a60, ships.md:3547 named seam
-W2(b)). Fix = static RE of the 0x49c9d handler (text DSL + shape slots), no
-capture needed.
+P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
+MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/
+_wip_tP9NOBUILDPOPUP.md W1-W7). THE VENDOR LAW (runtime code bytes, save
+57.sav H=0x88 P0=0x1bf450, instrument scripts/tP9NOBUILD_decode.py): the
+build-completion tail 0x391ba calls 0x49c14; kind==1 arm 0x49c8c gates
+owner==player (ds:0x7458e) + 0x49c98 mode!=0x11, then 0x49c9d posts ring
+topic 0x11 via 0x55a60 (ebx=ship rec, ecx=build-planet rec from 0x49c4e)
+BEFORE setting kind:=3 at 0x49cd6; kind==2 posts 0x12 (refit) at 0x49cc2.
+THE TOPIC->HANDLER TABLE IS RUNTIME-ONLY: 0x2ab04 dispatches
+`jmp [edi+disp32]`, the FILE-image disp 0x15eec reads as relocated garbage;
+the runtime disp is guest-linear 0x1e9eec and the save's bytes give topic
+17 AND 18 -> handler 0x2ad76 (topic 1 -> 0x2acfa — CORRECTS the header label
+of _wip_t631POPUPART W2; its W5 table/W9 were already right). Handler 0x2ad76
+formats help.txt event17 'Construction of ship "%s" is complete on %s.'+
+'@@%s has %d free population...' from (ship name rec+0x34 = the hull-class
+name, planet name +0x24 x2, free pop +0x42-+0x4c UNCONDITIONAL), writes shape
+slot1 = 0x0E+player-race lib (slot table word[0x6fd44+2i] IDENTITY 45/45 on
+runtime save bytes -> the owner-keyed smship family, tSYS2-SHIPART) record =
+BYTE[ship+0xaa] hull class (0x2adad..0x2adc8), slot2 = planets.shp
+5*terrain+size. Pump goto arm 0x55d1c->0x55bc7: topics 0x10/0x11/0x12 arm
+edi=0x11 PLANET view + DAT_0x43508:=p2 (the build planet) — the port's
+noticeGoto default 17 + front.star already matched. PORT: campaign.cpp
+build-completion tail posts CampaignEvent{topic 17, star, event17 text,
+shipClass} for o==kPlayer right after the orbiters_ push (the 0x39117
+event01 skip stays); ui.cpp popup paints smshipLibs[player].record(shipClass)
+at inset+(80,50) + the planets.shp sprite at (240,60) for topic 17;
+CampaignEvent.shipClass + camsave v2 round-trip. Pins
+test_newshipnotice_tp9nobuildpopup x3 (fires+text+class+no-event01; hull
+class follows setPendingHullClass; save round-trip + load queues nothing),
+mutation 3/3 CAUGHT (drop post, topic 17->1, class->-1); suite 1103/0.
+RESIDUES (named, not invented): topic 0x12 REFIT has no producer to port (the
+port's Refit button is the shared-leg no-op, ui.cpp named seam); the 0x49c98
+mode-0x11 drop-gate is the same model-layer residue event01/event15 carry; no
+live screenshot witness of the popup (pins are static-law + mutation, the
+tSHIP-ORBIT standard).
 
 P9-EVQ-REPLAY (returning from title replays ALL past popups) — CLOSED AT
 MEASUREMENT + PORTED tP9-EVQREPLAY 2026-12-20 (docs/re/_wip_tP9EVQREPLAY.md

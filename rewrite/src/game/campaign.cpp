@@ -1869,11 +1869,14 @@ void Campaign::buildPhase() {
                     // tSHIP-ORBIT: the 0x39117 gate `cmp BYTE [planet+0x54],
                     // 0x17 / je 0x3913b` SKIPS event01 when the completed
                     // item is 23 SHIP (the ship's own notice is the 0x49c9d/
-                    // 0x49cc2 new-ship event instead, not modelled — named
-                    // seam W2(b)). The old comment claimed this was INHERENT
-                    // ("the rewrite never queues item 23"); the planet-view
-                    // project list DOES offer item 23 (planetview
-                    // vendorShipLegAllowed), so the gate is now explicit.
+                    // 0x49cc2 new-ship event instead — PORTED tP9-NOBUILDPOPUP,
+                    // docs/re/_wip_tP9NOBUILDPOPUP.md: topic 0x11 posted right
+                    // after the orbiters_ push below, help.txt event17 text,
+                    // topic-17 handler 0x2ad76 shape slots). The old comment
+                    // claimed the skip was INHERENT ("the rewrite never queues
+                    // item 23"); the planet-view project list DOES offer item
+                    // 23 (planetview vendorShipLegAllowed), so the gate is
+                    // explicit.
                     if (ps.pendingItem != itemId("Ship")) {
                     // t631-POPUPART (docs/re/_wip_t631POPUPART.md W9): the
                     // vendor topic-1 handler 0x2acfa sprintfs the help.txt
@@ -1993,6 +1996,44 @@ void Campaign::buildPhase() {
                                        ? -1
                                        : ps.itemCells.back();
                     orbiters_.push_back(sh);
+                    // tP9-NOBUILDPOPUP (docs/re/_wip_tP9NOBUILDPOPUP.md W1):
+                    // the vendor posts the REPLACEMENT new-ship notice here —
+                    // 0x49c14 (called from the item-23 completion tail 0x391ba,
+                    // right after the 0x39117 gate skipped event01) reads kind
+                    // == 1, stamps the birth day (0x49c7c, ported above), then
+                    // 0x49c8c gates on owner == player race (0x7458e) and
+                    // 0x49c9d posts ring topic 0x11 (ebx = the ship record,
+                    // ecx = the build planet from 0x49c4e) via 0x55a60. The
+                    // topic-17 handler 0x2ad76 formats help.txt event17
+                    // "Construction of ship \"%s\" is complete on %s." + the
+                    // @@ free-pop paragraph from (ship name rec+0x34, planet
+                    // name +0x24, +0x24, free pop +0x42-+0x4c) — the same
+                    // four-arg shape event01's handler 0x2acfa uses. The ship
+                    // name at +0x34 is the hull-class NAME (the 0x49534 copy,
+                    // kHullClassNames), so the vendor prints e.g.
+                    // Construction of ship "Small" is complete on Chamachies.
+                    // The 0x49c98 mode gate (drop while the planet view is
+                    // open) is the same named residue event01/event15 carry.
+                    // REFIT (kind 2 -> topic 0x12, 0x49cc2) has no port-side
+                    // completion pipeline (the Refit button is the shared-leg
+                    // no-op, ui.cpp named seam) — nothing posts 18.
+                    if (o == kPlayer) {
+                        const auto& srec17 = galaxy_.stars[s];
+                        const int oi17 = colonisedOrbit(int(s));
+                        const std::string pname17 =
+                            oi17 < static_cast<int>(srec17.planets.size())
+                                ? srec17.planets[size_t(oi17)].name
+                                : srec17.name;
+                        const int freePop17 =
+                            int(ps.pop) - usedPopFor(int(s));
+                        events_.push_back({turn_,
+                            "Construction of ship \"" + sh.designName +
+                            "\" is complete on " + pname17 + ".@@" +
+                            pname17 + " has " +
+                            std::to_string(freePop17) +
+                            " free population for additional projects.",
+                            static_cast<int>(s), 17, -1, sh.hullClass});
+                    }
                 }
                 ps.pendingItem = -1;
                 ps.pendingCell = -1;  // 0x39290 +0x52 := 0xffff

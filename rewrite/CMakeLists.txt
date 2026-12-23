@@ -143,6 +143,7 @@ add_executable(run_tests
   tests/test_ruinart_t631.cpp
   tests/test_popuptext_t631popuptext.cpp
   tests/test_popupqueue_t631.cpp
+  tests/test_newshipnotice_tp9nobuildpopup.cpp
   tests/test_noticering_tp9evqreplay.cpp
   tests/test_firstcontact_tFIRSTCONTACT.cpp
   tests/test_ailaunch_tAIl.cpp

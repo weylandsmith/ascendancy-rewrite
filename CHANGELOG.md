@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-22
+- Finishing a ship now tells you: the build-complete popup returns for ships
+  with the original's "Construction of ship "Small" is complete on <planet>"
+  notice (plus the free-population line), showing the ship's own art and the
+  planet, and its Go to Planet button opens the build world — the original
+  swaps the building popup for this one; the port had only the swap-out.
 - Ships in transit now appear in the system view as sprites above the
   starfield — every owner's ships, each with the dropline its height needs,
   drawn in the same depth order as the planets (like the original).

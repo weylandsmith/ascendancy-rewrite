@@ -389,6 +389,15 @@ struct CampaignEvent {
     // write records[1]+3 = id at 0x2ad4c). -1 = not a completion notice.
     // docs/re/_wip_t631POPUPART.md W9.
     int item = -1;
+    // tP9-NOBUILDPOPUP: the SHIP HULL CLASS for the topic-17 new-ship notice
+    // (docs/re/_wip_tP9NOBUILDPOPUP.md W1/W6). Vendor: the build-completion
+    // tail 0x49c14 posts ring topic 0x11 (0x49c9d/0x49cce, player-owned only
+    // 0x49c8c) and the topic-17 handler 0x2ad76 draws the popup's first shape
+    // slot from the SHIP record's hull byte: records[1]+1 := 0x0E + player
+    // race (slot-table word[0x6fd44+2i] is IDENTITY, measured) and
+    // records[1]+3 := BYTE[ship+0xaa] (the hull class, 0x2adad..0x2adc8).
+    // -1 = not a ship notice.
+    int shipClass = -1;
 };
 
 struct CampaignConfig {

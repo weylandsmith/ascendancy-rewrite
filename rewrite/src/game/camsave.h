@@ -69,7 +69,7 @@
 
 namespace ascend::game {
 
-inline constexpr uint32_t kSaveVersion = 1;
+inline constexpr uint32_t kSaveVersion = 2;
 inline constexpr uint32_t kSaveMagic = 0x56415343u;  // 'CSAV' little-endian
 
 // The caller's table set. A save names the table SIZES it was written against

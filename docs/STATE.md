@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-22T19:45
+updated: 2026-12-22T21:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,27 +236,30 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT Q13 — P9-NOBUILDPOPUP: port the REPLACEMENT new-ship notice.
-ORDERING: tP9-Q12B closed this iteration (ledger P9-RSHOVERETA residual CLOSED
-AT MEASUREMENT, LANDED below), and Q13 is the last rig-free row in the queue:
-static RE of the vendor's replacement-ship notice — handler 0x49c9d (text DSL
-+ shape slots), notices 0x11/0x12 posted via 0x55a60, ships.md:3547 seam
-W2(b); the port already ports the vendor's 0x39117 event01 skip, so the work
-is the notice text/shape + wiring, no capture and no rig needed. Q11 stays
-queued behind it: Q11 first needs a live-capture DESIGN (BG2-B: the
-per-capture camera yaw is in no save, so the witness must be pixel-space at a
-KNOWN yaw; BG2-C: the kind-4 draw gate [win+0x504a] must be switched OFF in a
-live dbg-rig session — a MEMORY WRITE on the dbg rig, not a save edit). Same
-live-capture blocker covers the D44 per-planet FIELD-POSITION law.
+NEXT Q11 — DESIGN + RUN THE DBG-RIG LIVE CAPTURE for the BG2-B/C nebula-ring
+residues + the D44 per-planet FIELD-POSITION law (ledger OQ-SYSSCR open seams;
+triage docs/re/_wip_tP9RULING1.md Q11).
+ORDERING: tP9-NOBUILDPOPUP closed this iteration (LANDED below; ledger row
+P9-NOBUILDPOPUP CLOSED AT MEASUREMENT) and it was the last rig-free row in the
+P9 queue — every remaining playtest-9 row is closed except Q11. Q11 is the
+only remaining P9 row and the rig is READY (tRIG-1 landed 2026-12-22:
+cold-leg BP register reads + attributed save-ring restore to turn 1086,
+runbook docs/re/_wip_tRIG1.md). The capture DESIGN is the work: BG2-B needs a
+PIXEL-SPACE witness at a KNOWN yaw (the per-capture camera yaw is in no save —
+BG2-B), BG2-C needs the kind-4 nebula draw gate [win+0x504a] switched OFF in
+a live dbg-rig session (a MEMORY WRITE on the rig, not a save edit — 786/786
+saves carry 0xffffffff so no save can witness OFF), and the same session can
+carry the D44 per-planet FIELD-POSITION probe (the planet xyz source for the
+system-field layout — no save carries it either, tSYS2-SUN probe6 refuted the
+orbit-pair hypothesis). Follow the tRIG-1 runbook; pulse input during capture
+windows (tP9SHIPGONE lesson: paint/blit capture windows MUST pulse, xsend
+`warp` for hover-true input).
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive. Playtest-9 defect queue order = the ruling's own grouping;
 ## full per-row triage docs/re/_wip_tP9RULING1.md + ledger OQ-P9RULING.)
-Q11 (rig READY — tRIG-1 landed; needs a capture DESIGN first: the per-capture
-   camera yaw is in no save (BG2-B) so the witness must be pixel-space at a
-   KNOWN yaw, and BG2-C needs the kind-4 draw gate [win+0x504a] switched OFF
-   in a live session — a MEMORY WRITE on the dbg rig, not a save edit)
-   BG2-B/C nebula-ring residues + the D44 per-planet FIELD-POSITION law
-   (same live-capture blocker).
+(after Q11: no further rig-free P9 rows remain — next candidates are the
+OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic and OQ-ALTCHORD
+port deltas, or a user ruling page; pick at the next iteration's top.)
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -479,6 +482,50 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP9-NOBUILDPOPUP 2026-12-22 (A FINISHED SHIP NOW POPS THE ORIGINAL'S
+"CONSTRUCTION OF SHIP ... IS COMPLETE" NOTICE — PORTED, 3/3 MUTATION KILLS;
+docs/re/_wip_tP9NOBUILDPOPUP.md W1-W7). THE KEY UNLOCK: the event-topic->
+handler jump table at 0x2ac1e `jmp [edi+disp32]` is RUNTIME-ONLY — the file
+image's disp 0x15eec reads relocated garbage; the runtime disp is GUEST-LINEAR
+0x1e9eec, and reading the SAVE's bytes at mem[0x1e9eec+H] gives the real 26-
+entry table (instrument scripts/tP9NOBUILD_decode.py, save 57.sav H=0x88
+P0=0x1bf450): topics 17 AND 18 -> handler 0x2ad76, topic 1 -> 0x2acfa (this
+CORRECTS the header label of _wip_t631POPUPART W2; its W5 table/W9 were
+already right). PRODUCER (TRIGGER->PREDICATE->POST, runtime bytes): build
+completion 0x391ba -> 0x49c14; kind==1 arm 0x49c8c owner==player (ds:0x7458e)
++ 0x49c98 mode!=0x11 -> 0x49c9d posts ring topic 0x11 via 0x55a60 (ebx=ship
+rec, ecx=build-planet rec) BEFORE kind:=3 at 0x49cd6; kind==2 posts 0x12
+(refit) 0x49cc2. HANDLER 0x2ad76 formats help.txt event17 'Construction of
+ship "%s" is complete on %s.'+'@@%s has %d free population...' from (ship
+name rec+0x34 = the hull-class NAME, planet name +0x24 x2, free pop
++0x42-+0x4c UNCONDITIONAL) and writes shape slot1 = 0x0E+player-race lib /
+record = BYTE[ship+0xaa] hull class (0x2adad..0x2adc8; slot table
+word[0x6fd44+2i] measured IDENTITY 45/45 on runtime save bytes -> the
+owner-keyed smship family, tSYS2-SHIPART), slot2 = planets.shp 5*terr+size.
+PUMP GOTO ARM 0x55d1c->0x55bc7: topics 0x10/11/12 arm edi=0x11 PLANET view +
+DAT_0x43508 := p2 — the port's noticeGoto default 17 + front.star already
+matched (an earlier draft of W5 misread the dispatch tree; corrected against
+the verbatim tree before shipping). PORT: campaign.cpp build-completion tail
+posts CampaignEvent{topic 17, star, event17 text, shipClass} for o==kPlayer
+right after the orbiters_ push (the 0x39117 event01 skip stays ported);
+ui.cpp popup paints smshipLibs[player].record(shipClass) at inset+(80,50) +
+planets.shp sprite at (240,60); CampaignEvent.shipClass field + camsave
+VERSION 1->2 (write/read/equal). PINS test_newshipnotice_tp9nobuildpopup x3
+(fires+text+class+no-event01; class follows setPendingHullClass; save
+round-trip + load queues nothing), MUTATION 3/3 CAUGHT (drop post / topic
+17->1 / class->-1); suite 1103/0. RESIDUES (named): topic 0x12 REFIT has no
+port-side producer (Refit is the shared-leg no-op, ui.cpp named seam); the
+0x49c98 mode-0x11 drop-gate is the same model-layer residue event01/event15
+carry; no live screenshot witness of the popup (static-law + mutation pins).
+Steering check: playcap ring still pinned turn 1086 (wall 20:51, ships 30,
+planets 26 — same idle re-save signature as tP9-Q12B's check), no new
+sitting. Ledger P9-NOBUILDPOPUP CLOSED AT MEASUREMENT.
 
 LANDED tP9-Q12B 2026-12-22 (THE PORT NOW SHOWS "(8 DAYS)" — THE RESEARCH
 PANE'S RATE>0 BRANCH WITNESSED ON THE PORT AT 0.00 MISMATCH/CHAR; docs/re/
@@ -818,89 +865,3 @@ COMPLETE USER DATA DIR). Law doc docs/re/_wip_tDATACOB1.md F1-F3.
   state the optional-container law in user terms; CHANGELOG entry under
   2026-12-21. NO OPEN RESIDUE in this row: tSETUP-SCRIPT (the one-command
   unpacker that PRODUCES this layout) is the next queue row, not a residue.
-
-LANDED tP9-RSHOVERETA 2026-12-21 (HOVERING A RESEARCH CIRCLE NOW SHOWS THAT
-TECH'S TIME-TO-RESEARCH, AND A STALLED PROJECT READS "(No Progress)" INSTEAD
-OF "(0 days)" — OQ-P9RSHOVERETA CLOSED AT MEASUREMENT, THE PORT SHIPPED, AND
-THE RATE LAW'S FORM CORRECTED FROM THE INSTRUCTION STREAM: THE DISPLAY RATE IS
-TRUNC((RESsum+1)^0.85) COMPUTED LIVE FROM THE PLANET TABLE, NOT THE LAST
-TURN'S BUCKET). Code: rewrite/src/ui/researchview.{h,cpp} researchDaysLine ->
-FUN_00047010 verbatim (int,int; rate<=0 -> "(No Progress)" = the 0xffff arm;
-else max(1,(rem-1)/rate+1); the "(0 days)" port default is GONE — the vendor
-never renders it); rewrite/src/game/campaign.{h,cpp} researchRateFromResSum +
-Campaign::researchRateForDisplay (FUN_00046de0); rewrite/src/ui/ui.cpp pane
-gate paneRow==queued -> !paneOwned; rewrite/src/ui/indpopups.cpp PlRes rate
-operand switched off techRate_. CHANGELOG line added (player terms).
-- PORT-RUN REPRO FIRST (the assignment's own order): scripts/
-  tP9RSHOVERETA_shot.sh boots the built binary under Xvfb (FRESHGAME 318,295
-  -> BEGIN 566,422 -> dismiss 320,450 -> rail RESEARCH 553,223) and hovers
-  with tools/xsend's `warp` mode — POINTER-ONLY, the only hover-true input
-  here, since SDL rejects synthetic MotionNotify and re-reads the pointer
-  after XWarpPointer (xsend.c D13). HARNESS TRAP BANKED: the LEGACY
-  positional form `xsend title x y` is a CLICK, and the bottom-left corner
-  40,460 is the t419 "Exit <ESC>" popup — repro attempt 1 quit the app at its
-  first park (ui quit cause=sdl-window-close) before ever reaching research.
-  Repro 2 result: the hover WORD works (ui research hover 6/-1/2 log lines),
-  so the "trace the hover predicate" branch was REFUTED before any code was
-  touched; the defect was the days-line GATE and the rate READING.
-- THE GATE (live save 49.sav, scripts/tP9RSHOVERETA_decode.py): the pane's
-  days line is gated at 0x488ec on the row's OWNED BIT
-  (dword[row*75+0x2b678b]>>24 & (1<<race) — the same dword/bit the study-commit
-  arm 0x47dd3..0x47de5 uses to refuse studying an owned row), NOT on
-  pane==studied. The pane==studied compare at 0x486ab skips ONLY the 'Current
-  Project:' header (+its y ramp 0x486c0..0x486e6). Pane row = hover ?? studied
-  confirmed at 0x4862b..0x4866e (word[esp+0x134] studied, overridden by
-  word[ebp+0x9db] hover). D46 roles: TRIGGER = the msg 7/8 hover word
-  (_wip_t631RSHOVER F1/F1b, already ported); PREDICATE = 0x488ec; effect =
-  PRESENTATION only, no state mutation on this path.
-- THE RATE + SENTINEL (0x488f4..0x489b5 call setup, 0x47010 body, 0x46de0
-  body): cost = word[row*75+0x2b6782] (the OQ-013 runtime cost), progress =
-  word[0x2b84a0+race*2], rate = 0x46de0(race) — the fn's eax arg is IGNORED
-  (0x46de8 overwrites it). 0x46de0 sums word[rec+0x46] over planets whose
-  owner byte rec+0x57 matches (stride 0x7b, base 0x26d057, count
-  dword[0x27c091]>>16), returns 0 when the sum is 0 (0x46e4c je), else
-  TRUNC((sum+1)^0.85) (lea+1, push 0x3feb3333:0x33333333 = double 0.85
-  struct-verified, fild, 0x78a90 -> 0x78954 Borland pow, 0x76e08 FPU RC =
-  toward-zero, fistp) — the SAME shape as the tRS-V2w apply law
-  researchProgressAdd, i.e. the rate SHOWN is the per-turn ADD. 0x46de0 has NO
-  freeloader leg (the gov==2 +1 lives only in the bucket builder 0x46aec
-  0x46b5b..0x46b77, dead in the shipped scenario). 0x47010: rate<=0 -> eax
-  0xffff -> caller prints static #123 "(No Progress)"; else (rem-1) idiv rate
-  (sar-sext == C++ truncation) +1, clamped >=1 at 0x47029; plural pair static
-  #28 ""/#29 "s" chosen at 0x4895f. static.txt ids verified by "// N" marker
-  index (28/29/122/123/124/125). The same 0x47010 is already pinned for the
-  planet project box (planets-ui.md:917-924) — cross-confirmed, and the same
-  0x46de0 feeds the PlRes indicator popup (_wip_tPLB2.md:83), so indpopups.cpp
-  got the same rate fix.
-- LIVE-RAM CROSS-CHECK (honest scope stated): applying the chain to the ring
-  saves (data-index law guest-linear A -> mem[A+H], verified by the race name
-  "Minion" at 0x2b6590+H and nplanets=145) gives race 0, 80 of 145 planets,
-  RESsum 520 -> rate TRUNC(521^0.85)=203, studied row 59, cost 11760, progress
-  4279 -> 37 days. The 20 ring files are distinct (distinct DS md5) but ONE
-  game turn (identical studied/progress words) — one state sampled 20x, not 20
-  witnesses, and no vendor SCREEN witness of "37" exists (the Dec-19 rig is
-  dead). Screen witnesses exist for the OTHER arm: /tmp/rshovereta3
-  hit_1_row6_at_400_240.png (hover an unqueued row -> "(No Progress)" where
-  the pre-fix pane showed NO line) and 02_queued.png (queued row 2 ->
-  "(No Progress)", pre-fix "(0 days)").
-- MUTATION TESTS: the FIRST pin set SURVIVED removing the 0x47029 clamp
-  (honest negative — with rem >= -rate the expression never goes below 1, so
-  the clamp arm was unpinned); the pin was strengthened with rem=-15/-10 at
-  rate=10 (C++ truncation gives 0 pre-clamp) and the re-mutation then FAILS 2
-  checks. The rate-law mutation (researchRateFromResSum -> resSum+1, i.e. the
-  old raw-bucket reading) FAILS 5 checks. Restored: suite 1092 tests, 0
-  failed; gate ALL CHECKS PASS (milestone 6); ledger_audit + ledger_index_check
-  OK (open stays OQ-016/OQ-019 — P9-RSHOVERETA is a Playtest-9 ruling row, not
-  an OQ-0xx row).
-- QUEUE: Q11 (tDATA-COB-OPTIONAL + tSETUP-SCRIPT) is now the NEXT ACTION and
-  was VERIFIED still accurate against the code before being handed on
-  (rewrite/src/game/launchpaths.cpp:21-22 usable() requires ascend00.cob at
-  the data root or under game/, and the searched-path error text names it at
-  :60). Q10/Q12 stay CAPTURE-BLOCKED (Dec-19 rig dead). NEW Q13 queued: a
-  mid-game PORT screen witness of the "(N days)" branch — a fresh campaign's
-  RESsum is 0 so the repro can only ever exercise the "(No Progress)" arm; the
-  rate>0 arm has unit pins + the live-RAM cross-check but no screen witness.
-- LAW DOC: docs/re/_wip_tP9RSHOVERETA.md F1-F12 (F1 harness facts, F2 the
-  hover word works, F3 the defect, F4 the gate, F5 the days leg, F6 0x47010,
-  F7 0x46de0, F8 pre-fix witness, F9 integer shape, F10 live-RAM cross-check,
-  F11 the shipped fix + witnesses, F12 mutation tests).

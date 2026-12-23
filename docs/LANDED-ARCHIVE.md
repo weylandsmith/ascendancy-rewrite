@@ -22,6 +22,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-21 (tP9-RSHOVERETA): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -276,6 +277,93 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-RSHOVERETA 2026-12-21 (HOVERING A RESEARCH CIRCLE NOW SHOWS THAT
+TECH'S TIME-TO-RESEARCH, AND A STALLED PROJECT READS "(No Progress)" INSTEAD
+OF "(0 days)" — OQ-P9RSHOVERETA CLOSED AT MEASUREMENT, THE PORT SHIPPED, AND
+THE RATE LAW'S FORM CORRECTED FROM THE INSTRUCTION STREAM: THE DISPLAY RATE IS
+TRUNC((RESsum+1)^0.85) COMPUTED LIVE FROM THE PLANET TABLE, NOT THE LAST
+TURN'S BUCKET). Code: rewrite/src/ui/researchview.{h,cpp} researchDaysLine ->
+FUN_00047010 verbatim (int,int; rate<=0 -> "(No Progress)" = the 0xffff arm;
+else max(1,(rem-1)/rate+1); the "(0 days)" port default is GONE — the vendor
+never renders it); rewrite/src/game/campaign.{h,cpp} researchRateFromResSum +
+Campaign::researchRateForDisplay (FUN_00046de0); rewrite/src/ui/ui.cpp pane
+gate paneRow==queued -> !paneOwned; rewrite/src/ui/indpopups.cpp PlRes rate
+operand switched off techRate_. CHANGELOG line added (player terms).
+- PORT-RUN REPRO FIRST (the assignment's own order): scripts/
+  tP9RSHOVERETA_shot.sh boots the built binary under Xvfb (FRESHGAME 318,295
+  -> BEGIN 566,422 -> dismiss 320,450 -> rail RESEARCH 553,223) and hovers
+  with tools/xsend's `warp` mode — POINTER-ONLY, the only hover-true input
+  here, since SDL rejects synthetic MotionNotify and re-reads the pointer
+  after XWarpPointer (xsend.c D13). HARNESS TRAP BANKED: the LEGACY
+  positional form `xsend title x y` is a CLICK, and the bottom-left corner
+  40,460 is the t419 "Exit <ESC>" popup — repro attempt 1 quit the app at its
+  first park (ui quit cause=sdl-window-close) before ever reaching research.
+  Repro 2 result: the hover WORD works (ui research hover 6/-1/2 log lines),
+  so the "trace the hover predicate" branch was REFUTED before any code was
+  touched; the defect was the days-line GATE and the rate READING.
+- THE GATE (live save 49.sav, scripts/tP9RSHOVERETA_decode.py): the pane's
+  days line is gated at 0x488ec on the row's OWNED BIT
+  (dword[row*75+0x2b678b]>>24 & (1<<race) — the same dword/bit the study-commit
+  arm 0x47dd3..0x47de5 uses to refuse studying an owned row), NOT on
+  pane==studied. The pane==studied compare at 0x486ab skips ONLY the 'Current
+  Project:' header (+its y ramp 0x486c0..0x486e6). Pane row = hover ?? studied
+  confirmed at 0x4862b..0x4866e (word[esp+0x134] studied, overridden by
+  word[ebp+0x9db] hover). D46 roles: TRIGGER = the msg 7/8 hover word
+  (_wip_t631RSHOVER F1/F1b, already ported); PREDICATE = 0x488ec; effect =
+  PRESENTATION only, no state mutation on this path.
+- THE RATE + SENTINEL (0x488f4..0x489b5 call setup, 0x47010 body, 0x46de0
+  body): cost = word[row*75+0x2b6782] (the OQ-013 runtime cost), progress =
+  word[0x2b84a0+race*2], rate = 0x46de0(race) — the fn's eax arg is IGNORED
+  (0x46de8 overwrites it). 0x46de0 sums word[rec+0x46] over planets whose
+  owner byte rec+0x57 matches (stride 0x7b, base 0x26d057, count
+  dword[0x27c091]>>16), returns 0 when the sum is 0 (0x46e4c je), else
+  TRUNC((sum+1)^0.85) (lea+1, push 0x3feb3333:0x33333333 = double 0.85
+  struct-verified, fild, 0x78a90 -> 0x78954 Borland pow, 0x76e08 FPU RC =
+  toward-zero, fistp) — the SAME shape as the tRS-V2w apply law
+  researchProgressAdd, i.e. the rate SHOWN is the per-turn ADD. 0x46de0 has NO
+  freeloader leg (the gov==2 +1 lives only in the bucket builder 0x46aec
+  0x46b5b..0x46b77, dead in the shipped scenario). 0x47010: rate<=0 -> eax
+  0xffff -> caller prints static #123 "(No Progress)"; else (rem-1) idiv rate
+  (sar-sext == C++ truncation) +1, clamped >=1 at 0x47029; plural pair static
+  #28 ""/#29 "s" chosen at 0x4895f. static.txt ids verified by "// N" marker
+  index (28/29/122/123/124/125). The same 0x47010 is already pinned for the
+  planet project box (planets-ui.md:917-924) — cross-confirmed, and the same
+  0x46de0 feeds the PlRes indicator popup (_wip_tPLB2.md:83), so indpopups.cpp
+  got the same rate fix.
+- LIVE-RAM CROSS-CHECK (honest scope stated): applying the chain to the ring
+  saves (data-index law guest-linear A -> mem[A+H], verified by the race name
+  "Minion" at 0x2b6590+H and nplanets=145) gives race 0, 80 of 145 planets,
+  RESsum 520 -> rate TRUNC(521^0.85)=203, studied row 59, cost 11760, progress
+  4279 -> 37 days. The 20 ring files are distinct (distinct DS md5) but ONE
+  game turn (identical studied/progress words) — one state sampled 20x, not 20
+  witnesses, and no vendor SCREEN witness of "37" exists (the Dec-19 rig is
+  dead). Screen witnesses exist for the OTHER arm: /tmp/rshovereta3
+  hit_1_row6_at_400_240.png (hover an unqueued row -> "(No Progress)" where
+  the pre-fix pane showed NO line) and 02_queued.png (queued row 2 ->
+  "(No Progress)", pre-fix "(0 days)").
+- MUTATION TESTS: the FIRST pin set SURVIVED removing the 0x47029 clamp
+  (honest negative — with rem >= -rate the expression never goes below 1, so
+  the clamp arm was unpinned); the pin was strengthened with rem=-15/-10 at
+  rate=10 (C++ truncation gives 0 pre-clamp) and the re-mutation then FAILS 2
+  checks. The rate-law mutation (researchRateFromResSum -> resSum+1, i.e. the
+  old raw-bucket reading) FAILS 5 checks. Restored: suite 1092 tests, 0
+  failed; gate ALL CHECKS PASS (milestone 6); ledger_audit + ledger_index_check
+  OK (open stays OQ-016/OQ-019 — P9-RSHOVERETA is a Playtest-9 ruling row, not
+  an OQ-0xx row).
+- QUEUE: Q11 (tDATA-COB-OPTIONAL + tSETUP-SCRIPT) is now the NEXT ACTION and
+  was VERIFIED still accurate against the code before being handed on
+  (rewrite/src/game/launchpaths.cpp:21-22 usable() requires ascend00.cob at
+  the data root or under game/, and the searched-path error text names it at
+  :60). Q10/Q12 stay CAPTURE-BLOCKED (Dec-19 rig dead). NEW Q13 queued: a
+  mid-game PORT screen witness of the "(N days)" branch — a fresh campaign's
+  RESsum is 0 so the repro can only ever exercise the "(No Progress)" arm; the
+  rate>0 arm has unit pins + the live-RAM cross-check but no screen witness.
+- LAW DOC: docs/re/_wip_tP9RSHOVERETA.md F1-F12 (F1 harness facts, F2 the
+  hover word works, F3 the defect, F4 the gate, F5 the days leg, F6 0x47010,
+  F7 0x46de0, F8 pre-fix witness, F9 integer shape, F10 live-RAM cross-check,
+  F11 the shipped fix + witnesses, F12 mutation tests).
 
 LANDED tP9-MUSICCYCLE-PORT 2026-12-21 (THE IN-GAME MUSIC NOW CYCLES TUNES LIKE
 THE ORIGINAL — OQ-P9MUSICCYCLE CLOSED AT MEASUREMENT, THE PORT SHIPPED, AND

@@ -184,6 +184,11 @@ void writeEvent(Writer& w, const CampaignEvent& e) {
     w.i32(e.star);
     w.i32(e.topic);
     w.i32(e.item);
+    // tP9-NOBUILDPOPUP: the topic-17 new-ship notice carries the hull class
+    // the vendor's handler 0x2ad76 reads off the ship record (+0xaa) for the
+    // popup's ship-art shape slot. Format version bumped 1 -> 2 with this
+    // field (the reader below refuses a mismatched version).
+    w.i32(e.shipClass);
 }
 
 }  // namespace  (byte helpers above; the inventory walks below are
@@ -538,7 +543,8 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
     for (uint32_t k = 0; k < u; k++) {
         CampaignEvent e;
         if (!in.i32(e.turn) || !in.str(e.text) || !in.i32(e.star) ||
-            !in.i32(e.topic) || !in.i32(e.item)) return false;
+            !in.i32(e.topic) || !in.i32(e.item) || !in.i32(e.shipClass))
+            return false;
         c.events_.push_back(std::move(e));
     }
     // tP9-EVQREPLAY (docs/re/_wip_tP9EVQREPLAY.md F5): a loaded campaign
@@ -1064,7 +1070,8 @@ bool campaignStateEqual(const Campaign& a, const Campaign& b,
             a.events_[k].text != b.events_[k].text ||
             a.events_[k].star != b.events_[k].star ||
             a.events_[k].topic != b.events_[k].topic ||
-            a.events_[k].item != b.events_[k].item)
+            a.events_[k].item != b.events_[k].item ||
+            a.events_[k].shipClass != b.events_[k].shipClass)
             return neq("events_");
     // t365 bridge: record count + sim digest + LCG + turn + census size.
     const bool sa = a.fleetSim_ != nullptr, sb = b.fleetSim_ != nullptr;

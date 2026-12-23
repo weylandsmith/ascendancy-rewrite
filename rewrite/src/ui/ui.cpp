@@ -8457,6 +8457,40 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         }
                     }
                 }
+                // tP9-NOBUILDPOPUP (docs/re/_wip_tP9NOBUILDPOPUP.md W6): the
+                // topic-17 handler 0x2ad76 writes the SAME two help.txt shape
+                // slots (event17's `shape 0 0 80 50` + `shape 0 0 240 60`) but
+                // the FIRST slot is the SHIP, not the planitem icon:
+                // records[1]+1 := 0x0E + player race (0x2adad/0x2adbc; the
+                // slot table word[0x6fd44+2i] is IDENTITY — measured 45/45 on
+                // runtime save bytes — so slot 14+race is the owner-keyed
+                // smship family, tSYS2-SHIPART), records[1]+3 := hull class
+                // BYTE[ship+0xaa] (0x2adc0; every smship lib holds 4 records,
+                // tSYSSCR-9k). records[2] = the same planets.shp sprite as
+                // topic 1 (0x2adcc/0x2ade3, 5*terrain+size).
+                if (nev.topic == 17 && nev.star >= 0) {
+                    const int owner = ag::kPlayer;  // 0x49c8c player-gate
+                    const auto& lib = smshipLibs[owner];
+                    if (lib.count() > 0 && nev.shipClass >= 0 &&
+                        nev.shipClass < lib.count()) {
+                        const auto& r = lib.record(nev.shipClass);
+                        blitShape(ren, lib, nev.shipClass,
+                                  nw.x0 + 10 + 80 + int(r.left),
+                                  nw.y0 + 10 + 50 + int(r.top));
+                    }
+                    if (nev.star < int(camp.galaxy().stars.size())) {
+                        const auto& ps = camp.planetAt(nev.star);
+                        const int prec = statusPlanetSelector(
+                            ps.terrainRow,
+                            ag::Campaign::sizeClassFor(ps.surfaceCells));
+                        if (kLibs[4].count() == 55 && prec >= 0) {
+                            const auto& r = kLibs[4].record(prec);
+                            blitShape(ren, kLibs[4], prec,
+                                      nw.x0 + 10 + 240 + int(r.left),
+                                      nw.y0 + 10 + 60 + int(r.top));
+                        }
+                    }
+                }
             }
             for (const auto& [br, label] :
                  noticeButtons(noticeQueue.front().topic)) {
