@@ -192,15 +192,86 @@ Galaxy MapGenerator::generate() const {
     std::uniform_real_distribution<double> u01(0.0, 1.0);
     for (auto& s : g.stars) s.type = stats_->pickType(u01(rng));
 
-    // --- 3. planets: uniform count 1..maxPlanets, names "<base> <roman>"
+    // --- 3. planets: uniform count 1..maxPlanets, names "<star base> <roman>"
     //        (§4.3; orbit numerals I..V verified, docs/re/mapgen.md §3)
     std::uniform_int_distribution<int> nplan(1, cfg_.maxPlanets);
-    for (auto& s : g.stars) {
+    // tQ11-PLANETPOS (docs/re/_wip_tQ11PLANETPOS.md W1/W2/W7): THE VENDOR'S
+    // PLANET RECORD CARRIES ITS FIELD POSITION (rec+0x00 x, rec+0x08 z, y == 0
+    // on all 50290 census planets) and the system view projects THAT triple
+    // through the field camera at camera height (0x1c404 forces the item's
+    // world y to the camera plane, tSYSZOOM F5). Verified 3/3 against the
+    // tP9SHIPGONE W3/W4 paint dump: predicted screen == observed + (7,7) (the
+    // line renderer's rect-origin add) and depth EXACT for Atropos I/II/III.
+    // The port's golden-angle spiral this replaces is REFUTED as vendor law.
+    //
+    // POSITION IS LOOKED UP, NOT GENERATED (W7): the layout comes from the
+    // measured table in mapgen.h — planetFieldRadii(family, count) and
+    // planetFieldAzimuthDeg(set, family, count). Only TWO random choices
+    // remain, and BOTH are the vendor's unknown selector (TRIGGER: UNKNOWN):
+    //   (1) WHICH of the three layout sets the game uses — drawn ONCE per
+    //       game, uniformly. Measured: the set is fixed for a whole game and
+    //       is not a function of the star-name/count seed (W7b); the corpus
+    //       cannot estimate its weights (re-saves of a few games), so the
+    //       draw is uniform and that is a NAMED SEAM, not a vendor law.
+    //   (2) WHICH family (first radius 544/672/896) a system gets — drawn per
+    //       system over the measured mix kPlanetFieldFamilyWeights
+    //       {202,561,318} = 18.69/51.90/29.42 % of 1081 systems.
+    // Both draws are splitmix64(seed, star slot) so the engine rng_ trajectory
+    // is untouched (gate 3l byte-identity; the t399 Star.z precedent).
+    // Positions are stable across saves because they regenerate from the seed.
+    auto smx = [](uint64_t h) {
+        h ^= h >> 30; h *= 0xBF58476D1CE4E5B9ull;
+        h ^= h >> 27; h *= 0x94D049BB133111EBull;
+        h ^= h >> 31;
+        return h;
+    };
+    // One layout set per game (draw (1) above).
+    const int layoutSet = static_cast<int>(
+        smx(static_cast<uint64_t>(cfg_.seed) * 0x9E3779B97F4A7C15ull ^
+            0x4C4159u) %
+        static_cast<uint64_t>(kPlanetLayoutSetCount));
+    constexpr int kFamilyWeightTotal =
+        kPlanetFieldFamilyWeights[0] + kPlanetFieldFamilyWeights[1] +
+        kPlanetFieldFamilyWeights[2];
+    for (size_t si = 0; si < g.stars.size(); ++si) {
+        auto& s = g.stars[si];
         const int n = nplan(rng);
         s.planets.reserve(n);
+        const uint64_t sysmix =
+            static_cast<uint64_t>(cfg_.seed) * 0x9E3779B97F4A7C15ull +
+            static_cast<uint64_t>(si) * 0xD1B5BA8D4B2B2A1ull + 0x51ED7ull;
+        // Draw (2): the family, over the measured mix.
+        const uint32_t famRoll =
+            static_cast<uint32_t>(smx(sysmix ^ 0x46414Dull) %
+                                  static_cast<uint64_t>(kFamilyWeightTotal));
+        int family = 1;
+        if (famRoll < static_cast<uint32_t>(kPlanetFieldFamilyWeights[0]))
+            family = 0;
+        else if (famRoll >= static_cast<uint32_t>(kPlanetFieldFamilyWeights[0] +
+                                                  kPlanetFieldFamilyWeights[1]))
+            family = 2;
+        const double* radii = planetFieldRadii(family, n);
+        const double* azdeg = planetFieldAzimuthDeg(layoutSet, family, n);
         for (int k = 0; k < n; ++k) {
             Planet p;
             p.index = k;
+            // A short count (maxPlanets < 5) still indexes the measured row
+            // for THAT count, so the ladder stays the vendor's for the
+            // shorter system rather than a truncation of the n=5 ladder
+            // (W6: the vendor's ladder is per-COUNT, family 544 runs
+            // {544,896} at n=2 but {544,889.1,1218.5} at n=3).
+            if (radii == nullptr || azdeg == nullptr) {
+                // n outside 1..5 cannot happen (nplan is bounded by
+                // maxPlanets; MapConfig::maxPlanets is 5). Fall back to the
+                // n=5 row's leading entries rather than emitting 0/0, which
+                // would stack every planet on the star.
+                radii = planetFieldRadii(family, 5);
+                azdeg = planetFieldAzimuthDeg(layoutSet, family, 5);
+                if (radii == nullptr || azdeg == nullptr) break;
+            }
+            const double az = azdeg[k] * (3.14159265358979323846 / 180.0);
+            p.fx = radii[k] * std::cos(az);   // field x (vendor rec+0x00)
+            p.fz = radii[k] * std::sin(az);   // field z (vendor rec+0x08; y=0)
             s.planets.push_back(std::move(p));
         }
     }

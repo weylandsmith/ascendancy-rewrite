@@ -298,24 +298,42 @@ std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
         d.colonised = owner >= 0 && pl.index == 0;
         d.radius = d.colonised ? 7 : 4;
         d.owner = owner;
-        // PORT LAYOUT LAW (header): golden-angle spiral in PLANE CELLS,
-        // radius 3 + 2*i capped inside the rim (measured planet radii 3.3..
-        // 13.9 cells, _wip_tSYSSCR2 F8; the port's small N never reaches the
-        // cap). Yaw spins the LAYOUT (screen spin of a plane about its
-        // centre is equivalent for yaw; seam S7 covers pitch).
-        const double a = orbitAngle(pl.index) + fc.yaw;
-        const double r = std::min(3.0 + 2.0 * pl.index, 12.0);
-        d.base = fieldProject(fc, r * std::cos(a), r * std::sin(a), 0.0);
-        d.pos = fieldProject(fc, r * std::cos(a), r * std::sin(a),
-                             kBodyLiftCells);
+        // tQ11-PLANETPOS (docs/re/_wip_tQ11PLANETPOS.md W1/W2/W5 — replaces
+        // the golden-angle spiral, which is REFUTED as vendor law): the
+        // vendor's planet record carries its FIELD POSITION (rec+0x00 x,
+        // rec+0x08 z, y == 0 on all 145 census planets) and the painter
+        // projects THAT triple through the field camera at CAMERA HEIGHT
+        // (0x1c404 forces the item's world y to the camera plane, tSYSZOOM
+        // F5). VERIFIED 3/3 against the tP9SHIPGONE W3/W4 paint dump at the
+        // captured camera (zs = record/7453.4917): predicted screen ==
+        // observed + (7,7) (the line renderer's rect-origin add, FOCAL-3
+        // F2/F3) and depth EXACT (8012.57 / 6726.38 / 7398.75) for Atropos
+        // I/II/III. The port's stand-in for the record triple is
+        // Planet::fx/fz (mapgen synthesis over the measured W4 distribution;
+        // the vendor's generator is TRIGGER: UNKNOWN — named seam, not a
+        // vendor-law claim). YAW: the vendor rotates the MATRIX (win+0x4e46,
+        // yaw 0 in the captured basis — W2), the port has no matrix, so the
+        // layout is spun by fc.yaw exactly as systemLaneDrops does.
+        // Camera-height lift: Yw = 0 <=> z = 0.125*zoom/160 =
+        // sysSunHeightCells(fc.zs) — the SAME height law as the sun, not the
+        // old kBodyLiftCells constant (no vendor support; the stalk hangs
+        // from the body at camera height down to the plane point, tSYSSCR-1
+        // F13 + W5).
+        const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
+        const double X = (pl.fx * ca - pl.fz * sa) / kFieldWorldPerCell;
+        const double Y = (pl.fx * sa + pl.fz * ca) / kFieldWorldPerCell;
+        const double h = sysSunHeightCells(fc.zs);
+        d.base = fieldProject(fc, X, Y, 0.0);   // stalk foot on the plane
+        d.pos = fieldProject(fc, X, Y, h);      // the item point, camera height
         // tP9SYSDEPTH-1: vendor item+0x2f = the perspective divisor AT THE
         // BODY'S PROJECTED POSITION (0x530b4 out[2] -> 0x53374's divisor ->
         // store 0x1c33f). The body projects at camera height (tSYSZOOM F5:
         // 0x1c404 forces bit-0x10 items' y to the camera plane), so the key
         // is fieldDepth at the LIFTED position — same (X,Y,z) the dot's
-        // screen pos came from.
-        d.depth = fieldDepth(fc, r * std::cos(a), r * std::sin(a),
-                             kBodyLiftCells);
+        // screen pos came from. WITNESS: this is exactly the quantity that
+        // reproduced the three W3 depth words EXACTLY (8012.57/6726.38/
+        // 7398.75) with the record triple at z = camera height.
+        d.depth = fieldDepth(fc, X, Y, h);
         out.push_back(std::move(d));
     }
     // tP9SYSDEPTH-1 (docs/re/_wip_tP9SYSWITE1.md W11): THE VENDOR DEPTH-SORTS

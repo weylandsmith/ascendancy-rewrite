@@ -77,14 +77,16 @@
 //   147+84*i) (measured bands 147/231/315, pitch 84). Row sphere art +
 //   row-click routing = seams S3.
 //
-//   ORBITAL LAYOUT [PORT LAW — no vendor per-planet position datum exists
-//   in the rewrite model]: centre = viewport centre, ring radius
-//   orbitRadius(i) = kOrbitBase + kOrbitPitch*i, angle orbitAngle(i) =
-//   i * kGoldenAngle wrapped into [0,2pi) — deterministic, ZERO rng, zero
-//   Campaign mutation (seed md5s untouched by construction). Colonised dot
-//   == planet index 0 iff the star is owned (t406: the port models ONE
-//   PlanetState per star, the per-star colonised world). The vendor organic
-//   positions are the same class of seam t408 named for the research tree.
+//   ORBITAL LAYOUT [tQ11-PLANETPOS — MEASURED VENDOR LAW, replaces the port's
+//   golden-angle spiral, which is REFUTED]: each planet carries its own field
+//   position (Planet::fx/fz, the port's stand-in for vendor planet-record
+//   +0x00/+0x08 with y == 0; docs/re/_wip_tQ11PLANETPOS.md W1/W2 witness,
+//   W6/W7 census, table in game/mapgen.h). systemOrbits projects that triple
+//   through the field camera at CAMERA HEIGHT (sysSunHeightCells, tSYSZOOM F5)
+//   and spins it by fc.yaw exactly as systemLaneDrops does (the vendor rotates
+//   the matrix win+0x4e46; the port has no matrix). Colonised dot == planet
+//   index 0 iff the star is owned (t406: the port models ONE PlanetState per
+//   star, the per-star colonised world).
 //
 //   SHIPS: tSYSSCR-9h PORTED the ship list-row arm (S3b, see the
 //   tSYSSCR-9 section at the bottom of this header): the BatListWnd row
@@ -215,12 +217,21 @@ int sysCtlShapeRecord(SysCtl c);
 // of domain (never fabricate a name).
 const char* sysStarClass(int typeIdx);
 
-// ---- orbital layout (PORT law; header cites the witnesses) ----------------
+// ---- orbital layout helpers [SUPERSEDED for planets by tQ11-PLANETPOS] -----
+// kGoldenAngle / orbitAngle / orbitRadius were the port's PLANET layout law
+// (radius 3 + 2*i, angle i*kGoldenAngle). tQ11-PLANETPOS REFUTED that as
+// vendor law — planets now come from the measured lookup table in
+// game/mapgen.h (docs/re/_wip_tQ11PLANETPOS.md W6/W7) — so NOTHING IN src/
+// calls orbitAngle/orbitRadius any more (they survive only pinned by
+// test_sysview_t410 as the historical law). kGoldenAngle is STILL LIVE for
+// SHIP placement (sysShipLayout below): the vendor's per-ship 3-D position is
+// runtime state the port does not carry, so ships keep the labelled golden-
+// angle scatter. Do not reuse orbitAngle/orbitRadius for planets.
 inline constexpr double kGoldenAngle = 2.399963229728653;  // pi*(3-sqrt(5))
 inline constexpr double kOrbitBase = 60.0;
 inline constexpr double kOrbitPitch = 34.0;
-double orbitAngle(int i);   // wrapped into [0, 2pi)
-double orbitRadius(int i);  // px in field space
+double orbitAngle(int i);   // wrapped into [0, 2pi) — superseded, see above
+double orbitRadius(int i);  // px in field space — superseded, see above
 
 // ---- tSYSSCR-2 THE MEASURED FIELD CAMERA (docs/re/_wip_tSYSSCR2.md F5/F8) --
 // The vendor state-16 field is a SQUARE GRID of unit cells on a plane, drawn
@@ -575,10 +586,15 @@ struct OrbitDot {
 };
 
 // One dot per star-record planet name (the vendor view shows every body;
-// the t244 dossier: "planet-icons row selects planet"). PORT LAYOUT LAW:
-// golden-angle spiral, radius ladder 3.0 + 2.0*i cells capped inside the
-// rim (R=13) — the vendor per-planet positions are game data (t408-class
-// seam); the PROJECTION is the measured tSYSSCR-2 law above.
+// the t244 dossier: "planet-icons row selects planet"). tQ11-PLANETPOS
+// REPLACES THE PORT LAYOUT LAW: the golden-angle spiral (radius 3 + 2*i,
+// angle i*kGoldenAngle) is REFUTED as vendor law — the vendor's planet record
+// carries the field position itself (rec+0x00 x, rec+0x08 z, y == 0) and that
+// triple comes from the measured lookup table in game/mapgen.h
+// (docs/re/_wip_tQ11PLANETPOS.md W1/W2 witness, W6/W7 census). The PROJECTION
+// is unchanged: the measured tSYSSCR-2/t631-SYSZOOM affine below, with the
+// body at CAMERA HEIGHT (tSYSZOOM F5: 0x1c404 forces bit-0x10 items' world y
+// to the camera plane), not at the old kBodyLiftCells constant.
 std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
                                    int star, const SysFieldCam& fc);
 
@@ -952,11 +968,15 @@ std::array<NebulaRingRow, 9> nebulaRingTable(unsigned seed);
 // float triple at ANY ship-record offset 0..0x15a projects to an item foot
 // (exhaustive scan of the banked records) — the per-ship 3-D position is
 // runtime state the port's GAP-ROW-16 ShipInTransit does not carry. The port
-// therefore places ships by the SAME labelled golden-angle layout law the
-// planets use (systemOrbits), radius scattered inside the MEASURED band and
-// lift = kSysShipLiftRatio * radius (measured band mean). Azimuth/radius
-// scatter is a port choice; the band, the lift ratio, the dropline and its
-// colour gate are measured.
+// therefore places ships by a labelled golden-angle scatter (sysShipLayout
+// below), radius inside the MEASURED band and lift = kSysShipLiftRatio *
+// radius (measured band mean). NOTE tQ11-PLANETPOS: the PLANETS no longer use
+// this law — they carry a measured position from game/mapgen.h; ships remain
+// on the labelled scatter because the ship position datum does not exist in
+// the port's records (an earlier version of this comment said ships shared the
+// planet law; that became false when planets got real positions). Azimuth/
+// radius scatter is a port choice; the band, the lift ratio, the dropline and
+// its colour gate are measured.
 struct SysShipObj {
     int fleetIndex = -1;   // index into Campaign::fleet()
     int owner = -1;        // ship owner (the shape-lib slot law)

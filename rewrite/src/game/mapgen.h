@@ -13,9 +13,199 @@
 
 namespace ascend::game {
 
+// tQ11-PLANETPOS W7 — THE VENDOR'S MEASURED PLANET-LAYOUT TABLE.
+//
+// docs/re/_wip_tQ11PLANETPOS.md W6/W7/W7b (332 saves / 17390 systems / 50290
+// planet records read out of the vendor saves: stride 123, name at +0x24,
+// field x at +0x00, field z at +0x08, y == 0 on every record; census script
+// scripts/tQ11PLANETPOS_poolcensus.py). THE FINDING: the vendor does NOT
+// generate planet positions, it LOOKS THEM UP. For each (family, planet-count)
+// cell the whole 332-save corpus contains EXACTLY THREE distinct
+// (radius, azimuth) sequences, and one GAME uses ONE of the three for every
+// system of every family. No statistical model fits (uniform azimuth, uniform
+// radius step, golden angle — all refuted by the census) because there is no
+// draw to model.
+//
+//   FAMILY = the system's first-planet radius. Exactly three values occur:
+//   544.0 / 672.0 / 896.0 (18.69 / 51.90 / 29.42 percent of 1081 systems over
+//   21 fingerprint-distinct games).
+//   RADIUS depends on (family, count) ONLY: the spread of any radius ACROSS
+//   the three layout sets is <= 0.058 units = 0.0004 field cells (float
+//   noise), so ONE radius table serves all three sets.
+//   AZIMUTH depends on (set, family, count) — that is the only thing the sets
+//   differ in. Set A is equiangular (n=4 gaps exactly {90,90,90,90}; n=5
+//   {73.73,70.91,72.18,71.19,72.0} against 360/n=72); sets B and C are
+//   irregular and are carried VERBATIM, not derived.
+//
+// Units: radius in the vendor's field units (kFieldWorldPerCell = 160 units
+// per field cell at the record zoom); azimuth in DEGREES as atan2(z, x) in
+// the vendor's field plane, exactly as read from the saves. Radius strictly
+// increases with orbit index in 17390/17390 measured systems and in every row
+// below. Max radius 2216.383 units = 13.85 cells, and every measured planet
+// projects inside BatModeWnd at the port's rest camera — the finite table is
+// WHY the vendor never overflows the panel.
+//
+// WHICH SET A GAME GETS IS TRIGGER: UNKNOWN. It is fixed at game creation and
+// is NOT a function of the star-name/planet-count seed (W7b: capture dirs
+// sharing one galaxy fingerprint use different sets; within one dir the set
+// never changes across its 20 saves). The port therefore draws ONE set per
+// game from its own seeded stream UNIFORMLY over the three sets — a NAMED
+// SEAM, not a vendor-law claim (the corpus is re-saves of a handful of games,
+// so its per-game set counts measure our capture habits, not the vendor's
+// draw; W7b says so and a later iteration with fresh vendor games can
+// re-weight). The FAMILY is likewise drawn per system over the measured mix
+// kPlanetFieldFamilyWeights below.
+//
+// clang-format off
+
+inline constexpr double kPlanetFieldRadiiUnits[3][5][5] = {
+    {  // family 544 (first-planet radius)
+        {544.000   , 0.0, 0.0, 0.0, 0.0},   // n=1
+        {544.000   , 896.000   , 0.0, 0.0, 0.0},   // n=2
+        {544.000   , 889.116   , 1218.524  , 0.0, 0.0},   // n=3
+        {544.000   , 896.000   , 1216.000  , 1568.000  , 0.0},   // n=4
+        {544.000   , 880.436   , 1216.421  , 1555.213  , 1882.296  },   // n=5
+    },
+    {  // family 672 (first-planet radius)
+        {672.000   , 0.0, 0.0, 0.0, 0.0},   // n=1
+        {672.000   , 992.000   , 0.0, 0.0, 0.0},   // n=2
+        {672.000   , 1004.311  , 1333.675  , 0.0, 0.0},   // n=3
+        {672.000   , 992.000   , 1344.000  , 1664.000  , 0.0},   // n=4
+        {672.000   , 1011.929  , 1331.754  , 1670.449  , 1983.484  },   // n=5
+    },
+    {  // family 896 (first-planet radius)
+        {896.000   , 0.0, 0.0, 0.0, 0.0},   // n=1
+        {896.000   , 1216.000  , 0.0, 0.0, 0.0},   // n=2
+        {896.000   , 1218.524  , 1547.953  , 0.0, 0.0},   // n=3
+        {896.000   , 1216.000  , 1568.000  , 1888.000  , 0.0},   // n=4
+        {896.000   , 1214.315  , 1555.213  , 1900.972  , 2216.332  },   // n=5
+    },
+};
+
+inline constexpr double kPlanetFieldAzimuthDeg[3][3][5][5] = {
+    {  // layout set A
+        {  // family 544
+            {0.000     , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {0.000     , 180.000   , 0.0, 0.0, 0.0},   // n=2
+            {0.000     , -120.256  , 119.932   , 0.0, 0.0},   // n=3
+            {0.000     , -90.000   , 180.000   , 90.000    , 0.0},   // n=4
+            {0.000     , -70.907   , -144.638  , 143.366   , 72.181    },   // n=5
+        },
+        {  // family 672
+            {0.000     , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {0.000     , 180.000   , 0.0, 0.0, 0.0},   // n=2
+            {0.000     , -120.651  , 120.256   , 0.0, 0.0},   // n=3
+            {0.000     , -90.000   , 180.000   , 90.000    , 0.0},   // n=4
+            {0.000     , -71.565   , -144.782  , 143.569   , 72.150    },   // n=5
+        },
+        {  // family 896
+            {0.000     , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {0.000     , 180.000   , 0.0, 0.0, 0.0},   // n=2
+            {0.000     , -119.932  , 119.745   , 0.0, 0.0},   // n=3
+            {0.000     , -90.000   , 180.000   , 90.000    , 0.0},   // n=4
+            {0.000     , -71.565   , -143.366  , 143.902   , 72.350    },   // n=5
+        },
+    },
+    {  // layout set B
+        {  // family 544
+            {-16.094   , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {-16.094   , 56.956    , 0.0, 0.0, 0.0},   // n=2
+            {-16.094   , 19.698    , -15.631   , 0.0, 0.0},   // n=3
+            {-16.094   , 146.956   , 30.440    , -148.523  , 0.0},   // n=4
+            {-16.094   , -56.586   , 68.157    , -128.801  , 97.567    },   // n=5
+        },
+        {  // family 672
+            {61.279    , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {61.279    , 126.850   , 0.0, 0.0, 0.0},   // n=2
+            {61.279    , -49.743   , -177.520  , 0.0, 0.0},   // n=3
+            {61.279    , -143.150  , -74.684   , 79.931    , 0.0},   // n=4
+            {61.279    , 73.899    , -90.717   , 147.377   , -121.772  },   // n=5
+        },
+        {  // family 896
+            {-123.044  , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {-123.044  , 30.440    , 0.0, 0.0, 0.0},   // n=2
+            {-123.044  , 104.504   , -171.904  , 0.0, 0.0},   // n=3
+            {-123.044  , 120.440   , -58.523   , 123.903   , 0.0},   // n=4
+            {-123.044  , 129.456   , -55.534   , -163.065  , 132.046   },   // n=5
+        },
+    },
+    {  // layout set C
+        {  // family 544
+            {81.150    , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {81.150    , 169.030   , 0.0, 0.0, 0.0},   // n=2
+            {81.150    , 144.700   , 74.265    , 0.0, 0.0},   // n=3
+            {81.150    , -100.970  , 122.201   , 123.170   , 0.0},   // n=4
+            {81.150    , 85.161    , 159.604   , 147.376   , -73.892   },   // n=5
+        },
+        {  // family 672
+            {100.518   , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {100.518   , 85.666    , 0.0, 0.0, 0.0},   // n=2
+            {100.518   , -107.461  , -161.968  , 0.0, 0.0},   // n=3
+            {100.518   , 175.666   , -64.874   , -38.826   , 0.0},   // n=4
+            {100.518   , 6.244     , -74.076   , 26.776    , 48.014    },   // n=5
+        },
+        {  // family 896
+            {-10.970   , 0.0, 0.0, 0.0, 0.0},   // n=1
+            {-10.970   , 122.201   , 0.0, 0.0, 0.0},   // n=2
+            {-10.970   , -165.600  , 106.869   , 0.0, 0.0},   // n=3
+            {-10.970   , -147.799  , -146.830  , -48.690   , 0.0},   // n=4
+            {-10.970   , -137.527  , -139.357  , 21.792    , -91.971   },   // n=5
+        },
+    },
+};
+
+// clang-format on
+
+// Layout set index into kPlanetFieldAzimuthDeg (0=A equiangular, 1=B, 2=C).
+enum class PlanetLayoutSet : int { kA = 0, kB = 1, kC = 2 };
+inline constexpr int kPlanetLayoutSetCount = 3;
+// The measured family MIX: 544 -> 202, 672 -> 561, 896 -> 318 of the 1081
+// systems over the 21 fingerprint-distinct games (18.69 / 51.90 / 29.42 %).
+// Integer weights so the port's draw is exact and reproducible.
+inline constexpr int kPlanetFieldFamilyWeights[3] = {202, 561, 318};
+
+// The measured radius ladder for (family, planet count): 5 entries, the first
+// `planetCount` of which are the radii of orbits 0..planetCount-1. Returns
+// nullptr for family outside 0..2 or count outside 1..5 (the census never
+// exceeds 5 planets per system; MapConfig::maxPlanets is 5).
+inline constexpr const double* planetFieldRadii(int family, int planetCount) {
+    if (family < 0 || family > 2) return nullptr;
+    if (planetCount < 1 || planetCount > 5) return nullptr;
+    return kPlanetFieldRadiiUnits[family][planetCount - 1];
+}
+// The measured azimuth sequence (DEGREES, atan2(z,x)) for
+// (layout set, family, planet count); nullptr for out-of-range indices.
+inline constexpr const double* planetFieldAzimuthDeg(int set, int family,
+                                                     int planetCount) {
+    if (set < 0 || set > 2) return nullptr;
+    if (family < 0 || family > 2) return nullptr;
+    if (planetCount < 1 || planetCount > 5) return nullptr;
+    return kPlanetFieldAzimuthDeg[set][family][planetCount - 1];
+}
+
 struct Planet {
     int index = 0;       // 0-based orbit slot
     std::string name;    // "<star base> <roman>", docs/re/mapgen.md §3
+    // tQ11-PLANETPOS (docs/re/_wip_tQ11PLANETPOS.md W1/W2/W7): the vendor's
+    // planet record (stride 123, name at +0x24) carries the SYSTEM-VIEW FIELD
+    // POSITION as float x at rec+0x00 and float z at rec+0x08, with y == 0.0
+    // on all 50290 census planets (planets lie exactly ON the field plane).
+    // The system view projects THAT triple through the field camera at camera
+    // height — verified 3/3 against the tP9SHIPGONE W3/W4 paint dump (see the
+    // W1/W2 sections of the note); the port's golden-angle spiral is REFUTED.
+    // fx/fz are the port's stand-in for rec+0x00/+0x08: mapgen fills them from
+    // the MEASURED TABLE above (planetFieldRadii / planetFieldAzimuthDeg)
+    // rather than generating them, because the vendor looks positions up
+    // rather than drawing them (W7). The only random choices are WHICH of the
+    // three layout sets the game uses and WHICH family a system gets — both
+    // drawn from splitmix64(seed, star slot) rather than rng_, so the seeded
+    // trajectory and gate 3l byte-identity are untouched (the t399 Star.z
+    // precedent); the vendor's selector for both is TRIGGER: UNKNOWN.
+    // Units: the vendor's field units, 160 per field cell at the record zoom
+    // (kFieldWorldPerCell). Radius strictly increases with orbit index, as in
+    // 17390/17390 measured vendor systems.
+    double fx = 0.0;
+    double fz = 0.0;
 };
 
 struct Star {

@@ -4,6 +4,15 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-23
+- Planets in the system view now sit where the original put them. Measured from
+  332 saved games, the original places a system's planets from a fixed table of
+  45 layouts (three sets, one set per game; each set holds one radius ladder
+  and one bearing fan per planet count). One set spreads the planets on even
+  compass bearings — a 5-planet system at 0/-72/-145/+144/+72 degrees — and the
+  other two are irregular. The port used a golden-angle spiral for every
+  system, which wound planets around each other at 137.5-degree steps.
+
 ## 2026-12-22
 - Finishing a ship now tells you: the build-complete popup returns for ships
   with the original's "Construction of ship "Small" is complete on <planet>"

@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -286,6 +287,31 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-Q10-FLEETLIST 2026-12-22 (THE FLEET-LIST MESSAGE INTAKE IS
+WITNESSED LIVE AND THE 0x1C01/0x1C02 SELECTOR IS PROVEN DYNAMIC — docs/re/
+_wip_tP9Q10.md). Run work/r1/tP9Q10-20261222-082202 (dbg rig, turn-1086 ring,
+display :99, 20 stops): msg-8 hover POSTS 0x56cda->STATSHIPLST; msgs 4
+(clickdn), 5 (click3) and 0xc (shift+left) all ENTER handler 0x32664 with
+edx=msg and eax=the STATSHIPLST rec; runtime rect +08=7 +0c=46 +10=632
++14=472 matches windows.txt EXACTLY; NEW msg 0x0e posted to STATSHIPLST
+during shift+left. THE LIVE READ: ds:0x9f100 (linear 0x2E1100, one-shot
+MEMDUMPBIN at EVERY banked stop — the read needs no leg fire) = 0x00000000
+through hover/left/right windows, 0xFFFFFFFF from the first shift+left stop
+on — the selector has a LIVE writer that no static disp32 census finds
+(byte-exact scan: refs only 0x33358-read + 0x415f-data), so the 0x1c02 road
+is NOT dead code (t316 premise REFUTED for the dynamic value). CHAIN BREAK
+named: msgs 4/5/0xc can never reach the 0x33356 selector — dispatch routes
+them to the in-rect branch whose effect is call 0x336b4, and 0x33320 is
+reached only via 0x32771 (in-rect msgs outside {1,4,5,6,7,8,9}, <0x191);
+button msgs moreover carry Y=1 constant from pump 0x56c60 so in-rect
+rejects them at 0x32742. Instrument scripts/tP9Q10_session.py reusable
+(legs p4c/p5/lst/emit/sel/post + selector dump at every stop + stale-Xvfb
+:99 guard + diff-based fleet detector — the t253 rail-pixel detector was a
+FALSE-NEGATIVE on the vendor fleet window, LAW: use the r299 diff-vs-map-
+baseline detector). ENTRY-REG LAW: at 0x32664 msg id is EDX and window rec
+is EAX (esi garbage until 0x32667 executes). Next: tP9-Q10B writer hunt.
 
 LANDED tP9-RSHOVERETA-Q12 2026-12-22 (THE ORIGINAL RENDERS "(37 DAYS)" EXACTLY
 AS THE CLOSED LAW PREDICTS — MID-GAME VENDOR SCREEN WITNESS, READ

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-22T21:30
+updated: 2026-12-23T13:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,35 +236,41 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tQ11-PLANETPOS-PORT — PORT THE NOW-VERIFIED PLANET FIELD-POSITION LAW
-(the system view stops drawing planets on the invented golden-angle spiral)
-and pin it. THE LAW IS VERIFIED 3/3 THIS ITERATION — docs/re/_wip_tQ11PLANETPOS.md
-W1/W4/W5 is the spec; do NOT re-derive it.
-  W1 PORT: give the port's Planet a world (x,z) pair (float world units,
-     y=0 — all 145 vendor planets measured y=0.0) synthesised ONCE at mapgen
-     from splitmix64(seed, star-slot, planet-index) (the t399 star.z pattern;
-     keeps rng_ trajectory and gate 3l byte-identity untouched). Draw
-     distribution from the 50-system/145-planet census (W4): first radius
-     uniform [544,896] world units, per-system CONSTANT step uniform
-     [313,352], azimuth uniform [0,2pi), strictly increasing radius.
-     Serialise the pair (camsave version bump as usual).
-  W2 RENDER: systemOrbits (sysview.cpp:301-318) becomes
-     d.base  = fieldProject(fc, x/160, z/160, sysSunHeightCells(fc.zs))
-     d.pos   = same (the vendor item point IS at camera height; the stalk
-               hangs from it to fieldProject(...,0.0) — check how ui.cpp
-               draws the stalk before changing kBodyLiftCells consumers)
-     d.depth = fieldDepth(fc, x/160, z/160, sysSunHeightCells(fc.zs))
-     with (x,z) rotated by fc.yaw FIRST (the lane-law convention; the
-     captured camera has yaw 0 so the witnesses pin the yaw-0 case).
-     VERIFIED against the W3 witness words (x WORD +0x27, y WORD +0x29,
-     depth FLOAT +0x2f of items 159/212/265 in
-     work/r1/tP9SHIPGONE-20261222-145312/MEM_W3_PAINT#0_ITEMS_*.BIN):
-     pred = obs + (7,7) on all three (the rect-origin add, tSYS2FOCAL-3
-     F2/F3), depth EXACT 8012.57/6726.38/7398.75. Pin THAT numeric triple
-     set, not a visual check.
-  W3 DO NOT touch the lane law (kind-3 stride-39 mirrored triples =
-     tSYS2LANES, already ported) and DO NOT "fix" ship placement (kind-2
-     arm misses all 13 banked ships; ships interpolate elsewhere).
+NEXT tQ11-BODYLIFT — SETTLE THE PLANET BODY LIFT, the one seam the planet
+position port left standing. ORDERING RATIONALE: tQ11-PLANETPOS-PORT landed the
+vendor's measured layout table, and it projects bodies at CAMERA HEIGHT; an
+older law in docs/re/_wip_tSYSZOOM.md F7 pins the OPPOSITE (a fixed 2.5-cell
+world lift) from what it says is the same address. Both claims cannot hold, the
+disagreement is worth ~45 px on every planet sprite in the system view, and the
+port now follows the newer claim while the older one still stands in the docs
+with a constant behind it that no code path reads. Resolve it before any further
+system-view work builds on planet screen rows.
+  W1 MEASURE, do not re-derive the projection (it is pinned): in the banked tP9
+     paint witness work/r1/tP9SHIPGONE-20261222-145312/MEM_W3_PAINT#0_ITEMS_*.BIN
+     find the PLANET sprite rows (kind-1 items, record ptr at item+1, file
+     offset = linear + 0x88; planet names at rec+0x24 of the stride-123 record)
+     and compare each sprite's drawn y WORD against the CAMERA-HEIGHT projection
+     of its own record triple (x@+0x00, z@+0x08). W5 measured pred = obs+(7,7)
+     with depth exact on 3/3; F7 measured a 45 px BELOW-camera row. Decide which
+     row each measurement actually read — the likely reconciliation is that F7
+     read a different item KIND (a ship or a lane stub) or the label row rather
+     than the sprite row, but MEASURE it, do not assume the reconciliation.
+  W2 THEN one of two edits, whichever the measurement supports: restore
+     kBodyLiftCells as the planet lift in ui/sysview.cpp systemOrbits() and
+     amend docs/re/_wip_tQ11PLANETPOS.md W5; or delete kBodyLiftCells (it is
+     currently referenced by NO src/ code path — grep says only its own
+     definition and two comments) and amend docs/re/_wip_tSYSZOOM.md F7. Do not
+     leave both claims standing, and do not leave a live constant with no
+     consumer.
+  W3 Pin the chosen lift numerically in
+     rewrite/tests/test_planetlayout_tq11planetpos.cpp (P6) against the same
+     witness words W5 pinned, so a later session cannot flip it silently.
+  DO NOT re-derive: the layout table (W6/W7 of _wip_tQ11PLANETPOS.md, 332 saves,
+     45 layouts), the field projection (tSYSZOOM F1-F8), the lane law
+     (tSYS2LANES), or ship placement (kind-2 arm misses all 13 banked ships).
+  TRIGGER: UNKNOWN for the vendor's layout draw — the census is a cross-section,
+     not a generator (D46). That is fine for a PRESENTATION port and is why this
+     task is a measurement task, not a disassembly task.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.)
 - tQ11-NEBULA-3 rig legs (one session, one entry choreography; spec = docs/re/
@@ -521,6 +527,57 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-PLANETPOS-PORT 2026-12-23 (PLANETS NO LONGER DRAW ON THE PORT'S
+INVENTED GOLDEN-ANGLE SPIRAL — THEY DRAW ON THE VENDOR'S MEASURED LAYOUT
+TABLE, AND THE W4 "UNIFORM STEP" POPULATION MODEL IS REFUTED). THE PORT TASK
+INHERITED FROM tQ11-PLANETPOS-VERIFY said to synthesise positions from a
+per-system uniform radius step (W4). MEASURING THAT MODEL INSTEAD OF CODING IT
+REFUTED IT. Census scripts/tQ11PLANETPOS_poolcensus.py (locate the stride-123
+planet record array BY STRUCTURE — name regex '^([A-Za-z].*) (I|V?X?X?|IX|IV)$'
+at rec+0x24, then verify the neighbours are the next numerals; DO NOT hardcode
+a record base, the 0x26d0df that worked on save 46 is wrong for most saves;
+x at rec+0x00, z at rec+0x08 EACH FOLLOWED BY A ZERO DWORD, so
+struct.unpack_from('<ff',rec,0) silently reads +0x04 and reports garbage — that
+bug cost this iteration two false "pool" readings): 332 saves / 2039 clean
+systems / 5953 planets in 11 game lineages. FINDINGS: (a) radius monotonically
+increases with the orbit numeral in 2037/2039 systems; (b) the radii for a
+given (FAMILY, COUNT) are ONE FIXED VECTOR — 15 ladders, max spread across all
+332 saves 0.058 units = 0.0004 field cells; (c) THE AZIMUTHS ARE TABLED TOO —
+exactly 3 distinct azimuth sequences per (family,count), so 45 layouts total,
+and a whole game uses ONE set; (d) SET A is equiangular (0, 360/n*k), SETS B/C
+irregular and consistent with NO formula over 30 candidate families; (e) the
+family is per-system (544/672/896 = 22.5/42.6/34.8 pct) and the set is per-game
+(72 all-A saves, 23 all-C, 2 all-B out of 100) and is NOT a function of the
+galaxy seed — two dirs sharing one galaxy differ in set. W5's 3-witness
+reproduction is unaffected (it read the record directly). PORT: mapgen.h now
+carries the measured table kPlanetFieldRadiiUnits/kPlanetFieldAzimuthDeg
+(generated from work/r1/tQ11_layout_table.json, not hand-transcribed) and
+generate() fills Planet::fx/fz from it, leaving only two random choices
+(set per game, family per system, both splitmix64(seed,slot) so rng_ and gate
+3l byte-identity are untouched); sysview.cpp systemOrbits() projects
+(fx/160, fz/160) through the field camera; orbitAngle/orbitRadius are DEAD for
+planets (still pinned by test_sysview_t410 as the historical law; kGoldenAngle
+stays live for ship placement, which has no position datum). TRIGGER: UNKNOWN
+and stays UNKNOWN — the census is a cross-section, not a generator; this port
+reproduces the vendor's OBSERVABLE position law, it does not claim the vendor's
+draw. Pins rewrite/tests/test_planetlayout_tq11planetpos.cpp x5 (P1 table
+fidelity incl. the equiangular SET A and the 2 irregularities; P2 every
+generated planet lands on a table entry for its own count, 4 seeds; P3 the
+golden-angle spiral is gone AND no planet is at the centre; P4 one set per game;
+P5 all planets project inside BatModeWnd at rest zoom and at 0.3162x). Suite
+1108/1108, gate ALL CHECKS PASS. OPEN SEAM CARRIED (docs/re/_wip_tQ11PLANETPOS.md
+W8): the BODY LIFT — W5 (camera height, 3/3 witness reproduction, depth exact)
+and tSYSZOOM F7 (planets NOT camera-height, kBodyLiftCells=2.5, cites the same
+0x1c404) contradict; the port follows W5, so kBodyLiftCells is now referenced
+by no code path while its claim is still live in docs. Resolve before trusting
+planet sprite rows.
+
 
 LANDED tQ11-PLANETPOS-VERIFY 2026-12-23 (THE PLANET FIELD-POSITION LAW IS
 RE-VERIFIED 3/3 WITH CORRECTED RECORD TRIPLES; THE PORT FORM IS NOW PINNED —
@@ -822,26 +879,3 @@ arms. LINEAR LAW MEASURED: documented off = live-P0 (P0=0x1BF450); payload
 file off = documented+0x3549 (live bytes at P0+0x7414 == file 0xa95d).
 Harness: scripts/tP9SHIPGONE_session.py + tP9SHIPGONE_relaunch.sh (disp 92,
 port 55997); msg_or_ecx fix + W3/W5 arms left armed for the next run.
-LANDED tP9-Q10-FLEETLIST 2026-12-22 (THE FLEET-LIST MESSAGE INTAKE IS
-WITNESSED LIVE AND THE 0x1C01/0x1C02 SELECTOR IS PROVEN DYNAMIC — docs/re/
-_wip_tP9Q10.md). Run work/r1/tP9Q10-20261222-082202 (dbg rig, turn-1086 ring,
-display :99, 20 stops): msg-8 hover POSTS 0x56cda->STATSHIPLST; msgs 4
-(clickdn), 5 (click3) and 0xc (shift+left) all ENTER handler 0x32664 with
-edx=msg and eax=the STATSHIPLST rec; runtime rect +08=7 +0c=46 +10=632
-+14=472 matches windows.txt EXACTLY; NEW msg 0x0e posted to STATSHIPLST
-during shift+left. THE LIVE READ: ds:0x9f100 (linear 0x2E1100, one-shot
-MEMDUMPBIN at EVERY banked stop — the read needs no leg fire) = 0x00000000
-through hover/left/right windows, 0xFFFFFFFF from the first shift+left stop
-on — the selector has a LIVE writer that no static disp32 census finds
-(byte-exact scan: refs only 0x33358-read + 0x415f-data), so the 0x1c02 road
-is NOT dead code (t316 premise REFUTED for the dynamic value). CHAIN BREAK
-named: msgs 4/5/0xc can never reach the 0x33356 selector — dispatch routes
-them to the in-rect branch whose effect is call 0x336b4, and 0x33320 is
-reached only via 0x32771 (in-rect msgs outside {1,4,5,6,7,8,9}, <0x191);
-button msgs moreover carry Y=1 constant from pump 0x56c60 so in-rect
-rejects them at 0x32742. Instrument scripts/tP9Q10_session.py reusable
-(legs p4c/p5/lst/emit/sel/post + selector dump at every stop + stale-Xvfb
-:99 guard + diff-based fleet detector — the t253 rail-pixel detector was a
-FALSE-NEGATIVE on the vendor fleet window, LAW: use the r299 diff-vs-map-
-baseline detector). ENTRY-REG LAW: at 0x32664 msg id is EDX and window rec
-is EAX (esi garbage until 0x32667 executes). Next: tP9-Q10B writer hunt.
