@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-BODYLIFT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -300,6 +301,53 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tQ11-NEBULA-2 2026-12-23 (SYSTEM-VIEW ENTRY ON THE DBG RIG WORKS; THE
+ENTRY CAMERA IS YAWED EXACTLY 32.00 DEG; THE D44 +0x14 TRIPLE IS REFUTED AS
+THE PAINTER'S SOURCE; BG2-C PAIR INVALID-BUT-SCOPED). Rig run work/r1/
+tQ11NEB2-20261223-013650 (scripts/tQ11NEB2_session.py, scratch copy, dbg rig
+disp 97 port 55997): ENTRY MEASURED — the fleet-list scroll word WORD
+win+0x8cd read DIRECTLY at a break (the hover-warp re-fire route is DEAD: 3
+attempts 0 walker fires, run 1) + gutter clicks (615,300) down/(615,150) up
+step it 0->10 (one transient garbage read 29295, retry-on-sane); fleet row 13
+(ship rec 0x27ee37 state WORD +0x58==4 in-transit) at scroll 10 sits at
+visible slot 3, click (200,415) -> dispatch 0x51ff6 SET-STATE 16 ENTERS the
+system view (screenshot 10_system_view_entered.png). The q11_item leg 0x1db6e0
+fired on entry: kind-0 star stop, and its win+0x4e46 matrix =
+(0.848048,0,0.529919 / 0.167575,0.948683,-0.268176 / -0.502726,0.316228,
+0.804529), det 1.0, rows unit — decomposes to YAW atan2(m02,m00) = 32.0000
+DEG EXACT + pitch asin(m21) = atan(1/3) = 18.4349 deg EXACT, m01 exactly 0.0.
+FIRST non-identity camera matrix ever witnessed (BG2-B: identity in 786/786
+banked saves) — a banked save's BatModeWnd is a never-entered shell, and the
+entry yaw is degree-quantised like the 0x1ca00 pump's edx*ds:0x9f108 space.
+D44 OFFLINE HALF (scripts/tQ11NEB2_records.py, offline over the tP9SHIPGONE
+W3 paint dump + same-scenario autosave): the two kind-3 planet records
+0x258195/0x2589f6 carry a triple AND ITS EXACT NEGATION at +0x08/+0x14
+(magnitudes 2098.4/2099.6 — lane-space, not intra-system); NEITHER kind-3
+item has flag bit 0x10 so BOTH take the bit-clear arm 0x1c63c whose source is
+[rec+0x14..]; but NO sign/scale/star-subtract convention reproduces the
+painter's own projected outputs (best residual 157 px / 485 px, the two items'
+implied rotated vectors DISAGREE IN SIGN under every single convention) — the
++0x14 pair is NOT the field position the painter consumes; and the run-2
+kind-0 star record's +0x14 slot reads garbage (0.0,0.0,1.1e27), so +0x14 is a
+per-kind UNION member. D44 stays open; the kind-3 FIELD-CLICK same-instant
+stop is the remaining route (tQ11-NEBULA-3 W3). YAW HOLD INCONCLUSIVE:
+BATROTLEFT click (486,418) produced zero spin samples — clickdn-vs-pump-bypass
+discriminator written (F6), hold byte win+0x4f2f read at break decides. BG2-C:
+gate write win+0x504a D:0 landed (read-back 0x0) but the OFF/ON shot pair was
+CONFOUNDED by the view rotating between shots (79770 px diff, NOT gate
+evidence either way) and the restore D:0xffffffff read back 0x0 — the dbg SM
+D: form rejects the 32-bit -1 literal (write D:-1; scratch copy
+20261223-013650 left gate=0, scratch only). YAW TRIGGER STATIC HALF CLOSED:
+the yaw trigger is the BATROTLEFT/BATROTRIGHT button pair (windows.txt msg 50/
+51 -> hold byte win+0x4f2f bits 0/1, pump msg 0x3a..0x4b arm 0x1b513 ->
+0x1ca00 rotates win+0x4e46 in place; BATZOOMIN/OUT msg 54/55 = bits 2/3 ->
+0x1ce68 +-10) — NOT a key; the F7 wording in older prose was a FINDING label.
+Law docs/re/_wip_tQ11NEBULA2.md F1-F8; instrument scripts/tQ11NEB2_session.py
+(run-1 scroll fix: direct memory read + disarm-before-gutter-clicks) +
+scripts/tQ11NEB2_records.py. OQ-SYSSCR stays OPEN (entry/yaw/BG2-C/D44 all
+named-seam progress, nothing closes at this standard).
 
 LANDED tQ11-NEBULA-1 2026-12-22 (THE SYSTEM-VIEW CAMERA AND NEBULA ITEM
 ARRAY ARE WITNESSED LIVE; THE STAR-PIP ENTRY ROUTE IS DEAD — 4 RIG RUNS,

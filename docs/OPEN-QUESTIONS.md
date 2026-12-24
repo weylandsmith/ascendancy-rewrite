@@ -6325,3 +6325,28 @@ data now leads with the one command. NO OPEN RESIDUE.
 ## (b) pump Y=1 origin 0x56ba3; (c) which msg id rides 0x32771 in real play
 ## (0xa..0xbb candidates). Instrument scripts/tP9Q10_session.py (reusable:
 ## legs p4c/p5/lst/emit/sel/post, one-shot selector dump at EVERY stop).
+
+
+## P10-LOAD (playtest-10 General-2: "When I load a save, it should go to the galaxy screen. In this build, it drops back to the title screen, and I can't actually access the saved game. When I click return to current game ... it returns to a different game that's at day 0 ... no species selected") — CLOSED 2026-12-24 tP10-LOAD (port-side; law docs/re/_wip_tP10LOAD.md F1-F7)
+
+MEASURED DEFECT (source-level, @0ddc70ae): the title Load screen's accepted
+pick discarded its result (title.cpp computed the slot path then fell through
+to the title loop), and cold RESUME ("Return to Current Game") always booted
+a FRESH scenario (main.cpp entered the campaign constructor unconditionally —
+the day-0/no-species symptom; playerSpecies -1 = human default). FIX: title
+Load pick + mid-game Alt-L pick + cold RESUME all route through
+loadCampaignSaveWithTablesFor (the existing pinned restore machinery, same
+writer/reader as tP9-SAVETITLE); main.cpp loop restores before the campaign
+entry; a loadDir validator rejects non-CSAV slots at the pick (named refuse,
+nothing loaded). E2E WITNESS scripts/tP10LOAD_witness.sh PASS (xvfb+xsend,
+real binary): load pick at title -> "load restore ... turn 1" enters the
+campaign at the SAVED turn (not day 0); cold restart RESUME -> "ui title
+resume restore" enters the saved game. Pins test_loadentry_tp10load.cpp
+(round-trip campaignStateEqual, newest-loadable pick law, foreign-slot
+refuse, title-branch shape) suite 1115/0. HONEST NEGATIVES: the vendor
+load-screen row-click TRIGGER is still unmapped (D46: this wires the EFFECT
+of an affordance that already existed on the port's own screen — no new
+affordance, no vendor-behaviour claim); the day-0/no-species symptom is
+closed only insofar as a cold RESUME with a save on disk now restores it — a
+truly fresh machine with zero saves still shows the fresh scenario (correct);
+vendor .SAV import stays out of scope (REFUTED route).

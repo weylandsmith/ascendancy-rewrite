@@ -236,36 +236,34 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-LOAD — FIX THE PLAYTEST-10 LOAD DEFECT: loading a save must ENTER
-the game (galaxy/system view), not drop back to the title screen. USER RULING
-2026-12-24 01:59 (playtest-10 = done-notes, docs/DECISIONS.md) reports,
-verbatim: "When I load a save, it should go to the galaxy screen. In this
-build, it drops back to the title screen, and I can't actually access the
-saved game. When I click return to current game in the title screen, it
-returns to a different game that's at day 0. Weirdly, this day-0 game that
-the return to current game option presents has no species selected, and
-apparently lets me play through the game with no species selected."
-SPEC: (1) reproduce locally on the playtest-10 build (public main c941259
-tree, rewrite/src); find the load path in ui.cpp/main.cpp — what state the
-load button actually restores and why the title screen re-asserts; (2) the
-"return to current game" day-0/no-species symptom says the title path is
-booting a FRESH scenario instead of restoring the saved one — find where the
-rewrite decides restore-vs-new and fix it to restore; (3) the vendor's own
-semantics are the reference: title screen reachable mid-game and Return
-resumes the live game (playtest-9 note 2 confirms the vendor behaviour the
-user expects). Vendor-side load code is already mapped in the ledger family
-(OQ-019/OQ-016 note areas, save/load docs under docs/re/) — start there, not
-from scratch. (4) ship the fix with a pin; CHANGELOG.md line in player terms.
-ORDERING RATIONALE: the user's newest ruling is the highest-priority signal
-(the flat queue row "or a user ruling page" resolved to THIS); load is
-day-1-blocking for every other playtest-10 item (the tester cannot reach any
-screen to re-verify the rest); it is a rewrite-code bug, so no rig lottery is
-spent on it. The remaining playtest-10 items are queued below in the user's
-severity order.
+NEXT tP10-SYSVIEW(a) — THE SYSTEM-VIEW SUN IS DRAWN AS "SUN ART SUPERIMPOSED
+OVER RED LINK ART" (user ruling 2026-12-24 playtest-10, System-screen item 1,
+docs/DECISIONS.md:1703, verbatim: "Sun isn't drawn right - it looks like sun
+art superimposed over red link art"). SPEC: reproduce on a scratch copy of the
+playtest-10 build (any save with a system view open; the Atropos day-1254
+save named in the ruling is the reference system); find the sun draw in
+rewrite/src/ui system-view code (grep the sun sprite selection — the red-link
+art is the starlane/orbit link blit; the symptom says a link sprite draws
+under/over the sun disc where the vendor draws only the sun, or the sun COLOUR
+page is wrong — compare against tQ11-NEBULA-4's bg2-c chrome-page law
+docs/re/_wip_tQ11NEBULA4.md and the SHIPARM W4 frame work). The lane-mid-system
+item (c) below shares the lane-endpoint frame question — if the sun fault
+traces to lane endpoints at (0,0)-on-axis, that IS item (c); fix the frame
+once. Evidence-role law applies: any vendor address cited gets a
+TRIGGER/PREDICATE/RESOLVER/PRESENTATION tag; draw-order faults are
+PRESENTATION-law questions (see docs/re/ships.md S78 + the tQ11-SHIPARM
+position law — the position triple is CLOSED, the draw frame rides on it).
+ORDERING RATIONALE: tP10-LOAD LANDED this iteration (see the LANDED block at
+the top of the region) — the tester can now reach every screen, which
+unblocks re-verifying the whole playtest-10 list; among the remaining ruling
+items the user's own order puts the system screen first, and items (a) and (c)
+likely share one root cause (lane/sun draw frame), making it the cheapest
+pair. Ship with a pixel-witness pin + CHANGELOG line in player terms.
+
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.)
-- tP10-SYSVIEW items from the 2026-12-24 ruling (pick after LOAD): (a) sun
-  drawn as "sun art superimposed over red link art"; (b) planet still
+- tP10-SYSVIEW items from the 2026-12-24 ruling ((a) is the NEXT ACTION
+  above): (b) planet still
   occludes a connecting line that's in front of it; (c) a star lane drawn
   mid-system on the axes above the sun (vendor lanes are off to the side —
   check the port's lane endpoint frame, ties to tQ11-SHIPARM W4(a)); (d)
@@ -581,6 +579,54 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-LOAD 2026-12-24 (LOADING A SAVE NOW ENTERS THE GAME AT THE
+SAVED DAY; COLD RESUME RESTORES THE NEWEST SAVE; THE DAY-0/NO-SPECIES
+SYMPTOM IS THE FRESH-BOOT PATH LEAKING THROUGH — CLOSED AT MEASUREMENT,
+PORT-SIDE). USER RULING playtest-10 General-2 (docs/DECISIONS.md:1703):
+"When I load a save, it should go to the galaxy screen. In this build, it
+drops back to the title screen, and I can't actually access the saved game.
+When I click return to current game ... it returns to a different game
+that's at day 0 ... no species selected". ROOT CAUSES (source-level,
+@0ddc70ae, docs/re/_wip_tP10LOAD.md F1-F2): (1) the title Load screen's
+accepted pick was COMPUTED AND DISCARDED — title.cpp called runLoadScreen,
+took the pick index, and fell through back to the title loop; nothing read
+the slot. (2) cold RESUME always booted a FRESH scenario — main.cpp's title
+loop entered the Campaign constructor unconditionally, so "Return to
+Current Game" with a save on disk made a new day-0 game (playerSpecies -1
+= the human default = the "no species selected" symptom). FIX (port-side;
+no vendor-behaviour claim needed — the affordance already existed, D46
+clean): title Load pick, mid-game Alt-L pick, and cold-title RESUME all
+route through loadCampaignSaveWithTablesFor (the existing pinned
+writer/reader machinery from tSHIPYARD-5-SAVE/tP9-SAVETITLE — dip set
+rebuilt per load via deserializeCampaign, tree/items/gizmos cached per
+dataRoot); main.cpp loop restores BEFORE the campaign entry and skips the
+title on a pending mid-game load; runLoadScreen gained a loadDir validator
+that refuses non-CSAV slots BY NAME at the pick (loadPickAccepts stays the
+pure law; nothing loads on refuse). newestLoadableSave (menulaw) picks the
+newest CSAV magic-valid .sav for cold RESUME. E2E WITNESS
+scripts/tP10LOAD_witness.sh PASS (xvfb+xsend real binary): save at turn 1
+-> Esc to title -> LOAD row click -> "load restore ... turn 1" enters the
+campaign at the SAVED turn; cold restart + RESUME -> "ui title resume
+restore" enters the saved game (not day 0). PINS test_loadentry_tp10load.cpp
+(4 pins: save->load campaignStateEqual round-trip + turn/species/seed;
+newest-loadable pick law incl. foreign/garbage refusal; title Load-branch
+shape routes the pick to restore not back-to-title; main.cpp restore-before
+-entry shape) — suite 1115/0, gate green. Pins updated for the arg-list
+growth (tWIN1 tail, tP9SAVETITLE arg, tESC1 two-setter law, tPF1d
+quit-count 7). HONEST NEGATIVES: the vendor load-screen row-click TRIGGER
+stays unmapped (windows.txt LOADSCREEN msg ids exist; the ENTER-GAME effect
+is the USER RULING on the port's own screen — no vendor flow claimed); a
+foreign vendor .SAV still refuses by magic (import stays out of scope,
+REFUTED route); a fresh machine with ZERO saves still shows the fresh
+scenario (correct behaviour, not the defect). CHANGELOG 2026-12-24 line
+ships.
+
 
 LANDED tQ11-YAWTRIG-STATIC 2026-12-24 (THE MOUSE->MSG-50 YAW TRIGGER CHAIN
 IS CLOSED STATICALLY + THE GATE STATE IS MEASURED IN A SAVE; THE YAW RATE
@@ -928,48 +974,3 @@ the planet triple pair and sets flags33 bit0 (population law, no TRIGGER known
 (tQ11-PLANETPOS-PORT). Rig legs W1/W2 from NEBULA-3 survive in the QUEUE
 unchanged. Ledger: OQ-SYSSCR updated (the NEBULA-2 D44 negative marked
 SUPERSEDED with the offset-error cause named).
-LANDED tQ11-NEBULA-2 2026-12-23 (SYSTEM-VIEW ENTRY ON THE DBG RIG WORKS; THE
-ENTRY CAMERA IS YAWED EXACTLY 32.00 DEG; THE D44 +0x14 TRIPLE IS REFUTED AS
-THE PAINTER'S SOURCE; BG2-C PAIR INVALID-BUT-SCOPED). Rig run work/r1/
-tQ11NEB2-20261223-013650 (scripts/tQ11NEB2_session.py, scratch copy, dbg rig
-disp 97 port 55997): ENTRY MEASURED — the fleet-list scroll word WORD
-win+0x8cd read DIRECTLY at a break (the hover-warp re-fire route is DEAD: 3
-attempts 0 walker fires, run 1) + gutter clicks (615,300) down/(615,150) up
-step it 0->10 (one transient garbage read 29295, retry-on-sane); fleet row 13
-(ship rec 0x27ee37 state WORD +0x58==4 in-transit) at scroll 10 sits at
-visible slot 3, click (200,415) -> dispatch 0x51ff6 SET-STATE 16 ENTERS the
-system view (screenshot 10_system_view_entered.png). The q11_item leg 0x1db6e0
-fired on entry: kind-0 star stop, and its win+0x4e46 matrix =
-(0.848048,0,0.529919 / 0.167575,0.948683,-0.268176 / -0.502726,0.316228,
-0.804529), det 1.0, rows unit — decomposes to YAW atan2(m02,m00) = 32.0000
-DEG EXACT + pitch asin(m21) = atan(1/3) = 18.4349 deg EXACT, m01 exactly 0.0.
-FIRST non-identity camera matrix ever witnessed (BG2-B: identity in 786/786
-banked saves) — a banked save's BatModeWnd is a never-entered shell, and the
-entry yaw is degree-quantised like the 0x1ca00 pump's edx*ds:0x9f108 space.
-D44 OFFLINE HALF (scripts/tQ11NEB2_records.py, offline over the tP9SHIPGONE
-W3 paint dump + same-scenario autosave): the two kind-3 planet records
-0x258195/0x2589f6 carry a triple AND ITS EXACT NEGATION at +0x08/+0x14
-(magnitudes 2098.4/2099.6 — lane-space, not intra-system); NEITHER kind-3
-item has flag bit 0x10 so BOTH take the bit-clear arm 0x1c63c whose source is
-[rec+0x14..]; but NO sign/scale/star-subtract convention reproduces the
-painter's own projected outputs (best residual 157 px / 485 px, the two items'
-implied rotated vectors DISAGREE IN SIGN under every single convention) — the
-+0x14 pair is NOT the field position the painter consumes; and the run-2
-kind-0 star record's +0x14 slot reads garbage (0.0,0.0,1.1e27), so +0x14 is a
-per-kind UNION member. D44 stays open; the kind-3 FIELD-CLICK same-instant
-stop is the remaining route (tQ11-NEBULA-3 W3). YAW HOLD INCONCLUSIVE:
-BATROTLEFT click (486,418) produced zero spin samples — clickdn-vs-pump-bypass
-discriminator written (F6), hold byte win+0x4f2f read at break decides. BG2-C:
-gate write win+0x504a D:0 landed (read-back 0x0) but the OFF/ON shot pair was
-CONFOUNDED by the view rotating between shots (79770 px diff, NOT gate
-evidence either way) and the restore D:0xffffffff read back 0x0 — the dbg SM
-D: form rejects the 32-bit -1 literal (write D:-1; scratch copy
-20261223-013650 left gate=0, scratch only). YAW TRIGGER STATIC HALF CLOSED:
-the yaw trigger is the BATROTLEFT/BATROTRIGHT button pair (windows.txt msg 50/
-51 -> hold byte win+0x4f2f bits 0/1, pump msg 0x3a..0x4b arm 0x1b513 ->
-0x1ca00 rotates win+0x4e46 in place; BATZOOMIN/OUT msg 54/55 = bits 2/3 ->
-0x1ce68 +-10) — NOT a key; the F7 wording in older prose was a FINDING label.
-Law docs/re/_wip_tQ11NEBULA2.md F1-F8; instrument scripts/tQ11NEB2_session.py
-(run-1 scroll fix: direct memory read + disarm-before-gutter-clicks) +
-scripts/tQ11NEB2_records.py. OQ-SYSSCR stays OPEN (entry/yaw/BG2-C/D44 all
-named-seam progress, nothing closes at this standard).
