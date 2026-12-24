@@ -179,11 +179,10 @@ TEST(tq11planetpos_p2_positions_come_only_from_the_table) {
         // (the vendor's per-game set, W7b).
         const int setMask = galaxyLayoutSet(*g);
         CHECK(setMask > 0);
-        bool sawMulti = false, sawAllCounts[6] = {false};
+        bool sawMulti = false;
         for (const auto& s : g->stars) {
             const int n = static_cast<int>(s.planets.size());
             if (n >= 2) sawMulti = true;
-            if (n >= 1 && n <= 5) sawAllCounts[n] = true;
         }
         CHECK(sawMulti);   // a galaxy with only 1-planet systems tests nothing
     }
