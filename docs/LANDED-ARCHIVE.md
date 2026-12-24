@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-BODYLIFT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -298,6 +299,42 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tQ11-NEBULA-1 2026-12-22 (THE SYSTEM-VIEW CAMERA AND NEBULA ITEM
+ARRAY ARE WITNESSED LIVE; THE STAR-PIP ENTRY ROUTE IS DEAD — 4 RIG RUNS,
+docs/re/_wip_tQ11NEBULA1.md). LIVE WITNESS from the tP9SHIPGONE W3 paint dump
+(work/r1/tP9SHIPGONE-20261222-145312 MEM_W3_PAINT#0_WIN_*.BIN, live
+BatModeWnd 0xFDC89C mid-paint, RESUME.GAM turn-1086 scenario): the display
+list (win+0x1d2a=0xfe18f0, stride 0x35, count win+0x1d32=30, kinds
+{6:1,255:1,0:1,1:3,3:2,2:13,4:9}) carries the NINE kind-4 nebula items with
+record pointers 0x28548d+0xd*i = ds:0x4348d+13*i CONSECUTIVE records 0..8 —
+LIVE CONFIRMATION of the BG2-B producer law (pointers into the world table,
+not copies). LIVE CAMERA at fresh view entry: matrix win+0x4e46 = yaw 0 EXACT
++ tilt atan(1/3)=18.4350 deg (3/sqrt(10), -1/sqrt(10) exact), sources
+win+0x4eea/win+0x56e identical to it, [win+0x4f20..26]=(17686,229,232,35) —
+the 232.0035 F7 constant live; focal 726.2952 live; gate win+0x504a =
+0xffffffff live (BG2-C OFF still unwitnessed). D44 NEGATIVE: the win+0x4f80
+position table is ALL ZEROS (rows 0..40) while 30 items paint — it is NOT the
+paint-time position source; the item RECORDS are (kind-3 planet recptrs
+0x258195/0x2589f6 live). Corpus census (scripts/tQ11NEB_census.py, 40
+view-open saves): row0 = star world-triple in 20 dirs, rows 1..5 zero in all
+— consistent with the live all-zero read. STATIC (work/r331_disasm.txt): the
+kind-4 projection 0x1c2ec/0x1c2f6 passes [win+0x4f22]>>16 / [win+0x4f20]>>16
+as the pinhole CENTRE offsets (0x53374 ADDS arg3/arg4 to projected x/y at
+0x533cb/0x533d2) — they are the PROJECTION CENTRE, not angles (confirms
+tSYSVIEWBANK-1 F7); matrix writers 0x1cb51 (copy from 0x4eea), 0x1cc34
+(builder 0x203b8 args 1.0/100000.0/fild[win+0x4f26]/[win+0x4f20]>>16), 0x1d2fe
+(copy from 0x56e). RIG ENTRY LAWS MEASURED THE HARD WAY (runs tQ11NEB-
+20261222-223719/225045/231329/233635, scripts/tQ11NEB_session.py): fleet-row
+click at scroll=0 lands on kind-3 rows -> PLANET view, 0x1c290 never fires;
+green-annulus star-pip clicks (t308 law, 6 pips x 2 passes) SELECT but NEVER
+enter a system view (all diffs <=384 px); the ONLY measured entry is the
+SCROLLED kind-4 fleet-row click (tP9SHIPGONE W1: scroll to 5, row idx 7,
+y=309). Entry oracle for next time: arm q11_item 0x1c290 FIRST — it fires
+ONLY in the system view, so first-fire == entered. BG2-B yaw-at-capture,
+BG2-C gate-OFF and the D44 record-source REMAIN OPEN; next = tQ11-NEBULA-2
+(scroll-then-click entry, then gate-OFF SM write + planet-record dumps).
 
 LANDED tP9-NOBUILDPOPUP 2026-12-22 (A FINISHED SHIP NOW POPS THE ORIGINAL'S
 "CONSTRUCTION OF SHIP ... IS COMPLETE" NOTICE — PORTED, 3/3 MUTATION KILLS;

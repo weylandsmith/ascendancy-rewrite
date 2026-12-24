@@ -3761,3 +3761,43 @@ right-press on FLEET-window buttons (fn_0x336b4 generic arm); the msg-0xc
 SHIFT road and the 0x3f1 window-target semantics; the LIVE delivery witness
 of the msg-5 broadcast stays with the t631-SHIPLISTALIGN capture (a leg at
 0x54b36 with a real right-click confirms F3 end-to-end).
+
+## S78 tQ11-YAWTRIG (2026-12-24) — AMENDMENT TO S58(3a): THE 0x56c34 CHILD
+## RULE IS INVERTED IN S58; THE REAL GATE IS [w+0x35]. FULL MOUSE->MSG-50
+## TRIGGER CHAIN CLOSED (static + one save measurement).
+Full working notes: docs/re/_wip_tQ11YAWTRIG.md (F1-F8); instrument
+scripts/tQ11YAWTRIG_dump.py (address dumper), scripts/tQ11YAWTRIG_vtbl.py
+(runtime vtable reader, notation-law-safe).
+(1) S58(3a) CORRECTION (measured from bytes 0x56c3a..0x56c49): the child rule
+    is `msg <= 2 -> SKIP (0x56c49), msg > 2 -> DELIVER` — the OPPOSITE of the
+    "msg>2 child SKIPPED" phrasing in S58(3a). The universal gate is
+    0x56c1a `[w+0x35] != 0` (msg 1/0xe exempt at 0x56c2f/0x56c2a). So msg 4
+    DOES reach child widgets — whenever the child's group is active. S58's
+    live zero-witness observations stand; its static justification (3a) and
+    (3b) do not: the 0x30e0e rect-test runs on the CHILD's own rect.
+(2) MOUSE->MSG-50 CHAIN (roles per D46): TRIGGER INT33 fn_0x2a744 left-edge
+    sets [ds:0x484dc]=-1 -> pump fn_0x54650 0x54981 gate -> fn_0x56b5c msg-4
+    broadcast (gate [w+0x35]) -> generic widget msg-4 arm fn_0x30e0e rect-test
+    -> 0x30ecb fn_0x56ca4 targeted post of [w+0x45] (=50 BATROTLEFT) to parent
+    slot [w+0x63] -> BatModeWnd handler 0x1aef8 arm 0x1b3ab/0x1b3cc TOGGLES
+    win+0x4f2f bit0 (per PRESS, toggle not hold; msg 51 = bit1 at 0x1b417).
+    Whole-image msg-50/51 literal census: 4 sites, none is the mouse.
+(3) ACTIVATION LAW (closes how children ever get [w+0x35]!=0): msg 0xe is the
+    child-reaching activator — gate exemption 0x56c2f lets msg 0xe through a
+    [w+0x35]==0 window, child rule delivers it (msg>2), and the handler arm
+    0x30dbb sets [w+0x35]=-1,[w+0x39]=-1. The screen-group open path posts it
+    to the whole new group at 0x5548c (after the fn_0x57284 slot-table copy at
+    0x5545e); msg 2 (arm 0x30d63) deactivates on close. A widget is live IFF
+    its group is the active group ([core+0x4226]>>16).
+(4) MEASURED (save 49.sav, H=0x88, P0=0x1bf450): the live BATROTLEFT record at
+    linear 0xfe5b80 (rect 479,403-493,433, unique hit): [rec+0x45]=50,
+    [rec+0x63]=0x3f parent slot, [rec+0xa7]=0x247cb8 whose slot2 IS fn_0x336b4
+    (generic widget handler CONFIRMED live), and [rec+0x35]=0 — INACTIVE,
+    because 49.sav is a SYSTEMS-screen sitting. This is the runtime
+    explanation of the tQ11-NEBULA-4 rig failure (synthetic clicks while the
+    bat group is inactive hit the 0x56c1a skip, never the rect test).
+(5) NOTATION TRAP (new): ctor 0x33724 stores [w+0xa7]=0x5c40 — a CLASS INDEX
+    into the DS class table (runtime vptr 0x247cb8 = DS+0x5cb8 region), NOT a
+    file-offset vtable. Reading "vtable at file offset 0x5c40" from the
+    restored image yields code bytes garbage. Read vtables from SAVE runtime
+    bytes (scripts/tQ11YAWTRIG_vtbl.py).

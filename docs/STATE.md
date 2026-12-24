@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-24T00:40
+updated: 2026-12-24T02:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,50 +236,66 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tQ11-YAWTRIG-STATIC — READ THE WINDOW-MANAGER DISPATCH THAT TURNS A
-MOUSE RELEASE INTO SENDMESSAGE 50/51 (the BATROTLEFT/BATROTRIGHT yaw arm),
-STATIC FIRST, no rig. (tPUSH9 LANDED 2026-12-24: the playtest-10 build is on
-public main c941259 and the ruling page carries the READY note — this row is
-the queue head the push steering deferred to.) WHY THIS IS NEXT: tQ11-NEBULA-4
-CLOSED the BG2-C nebula
-draw gate at measurement (LANDED below) but W1's yaw RATE stays UNMEASURED
-because synthetic xsend clicks at the recorded BATROTLEFT rect (479,403)-
-(493,433) NEVER set hold byte win+0x4f2f bit0 — press edge AND release edge
-both failed in two rig runs (docs/re/_wip_tQ11NEBULA4.md F7), while canvas
-clicks repaint fine, so the button's SENDMESSAGE 50 does not follow from a raw
-click at its recorded rect. The D46 TRIGGER for the yaw pump is therefore
-still UNMEASURED as an input edge: arm 0x1b3cc (hold byte win+0x4f2f bits0/1)
-and pump 0x1b513 -> rotator 0x1ca00 are cited, but WHO posts msg 50/51 and
-under what predicate is unread. SPEC: in work/r331_disasm.txt find the
-window-manager button hit-test/dispatch (candidates: the handler prologue
-0x1b3ab gates [ebp+0x39] != -1 into a help-mode 0x2a428 call with ebx=0x2e5
-= HELPINDEX batspin; windows.txt gives BATROTLEFT state "1 16" and msgs 50/
-51; find the poster of 50/51 — grep the message-id constants through the WMM
-dispatch, the button-record structure, and the mouse-up path) and write the
-TRIGGER->PREDICATE chain to a law doc (docs/re/_wip_tQ11YAWTRIG.md). IF the
-static read names an actionable synthetic-input route (a different rect, a
-capture-then-release timing, a parent-window hit-test quirk), ONE rig attempt
-at the rate is in-scope (scripts/tQ11NEB4_rig.py is the working instrument:
-entry choreography proven 3/4 launches, rot leg 0x1ca00 armed, hold-byte
-reads; relaunch on the dbg BREAK crash, F8). If not, land the static chain +
-honest negative and hand the rate back with the corrected input recipe.
-ORDERING RATIONALE: it is the only open item of the NEBULA family, it is
-static-first so it does not burn the rig lottery, and the rate measurement is
-gated behind it by the EVIDENCE-ROLE LAW (D46) — a RESOLVER (0x1ca00) is
-already cited; porting or pinning a rate without the TRIGGER edge is exactly
-what D46 forbids.
+NEXT tP10-LOAD — FIX THE PLAYTEST-10 LOAD DEFECT: loading a save must ENTER
+the game (galaxy/system view), not drop back to the title screen. USER RULING
+2026-12-24 01:59 (playtest-10 = done-notes, docs/DECISIONS.md) reports,
+verbatim: "When I load a save, it should go to the galaxy screen. In this
+build, it drops back to the title screen, and I can't actually access the
+saved game. When I click return to current game in the title screen, it
+returns to a different game that's at day 0. Weirdly, this day-0 game that
+the return to current game option presents has no species selected, and
+apparently lets me play through the game with no species selected."
+SPEC: (1) reproduce locally on the playtest-10 build (public main c941259
+tree, rewrite/src); find the load path in ui.cpp/main.cpp — what state the
+load button actually restores and why the title screen re-asserts; (2) the
+"return to current game" day-0/no-species symptom says the title path is
+booting a FRESH scenario instead of restoring the saved one — find where the
+rewrite decides restore-vs-new and fix it to restore; (3) the vendor's own
+semantics are the reference: title screen reachable mid-game and Return
+resumes the live game (playtest-9 note 2 confirms the vendor behaviour the
+user expects). Vendor-side load code is already mapped in the ledger family
+(OQ-019/OQ-016 note areas, save/load docs under docs/re/) — start there, not
+from scratch. (4) ship the fix with a pin; CHANGELOG.md line in player terms.
+ORDERING RATIONALE: the user's newest ruling is the highest-priority signal
+(the flat queue row "or a user ruling page" resolved to THIS); load is
+day-1-blocking for every other playtest-10 item (the tester cannot reach any
+screen to re-verify the rest); it is a rewrite-code bug, so no rig lottery is
+spent on it. The remaining playtest-10 items are queued below in the user's
+severity order.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.)
-- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
-  deltas; or a user ruling page. Pick at the next iteration's top.
+- tP10-SYSVIEW items from the 2026-12-24 ruling (pick after LOAD): (a) sun
+  drawn as "sun art superimposed over red link art"; (b) planet still
+  occludes a connecting line that's in front of it; (c) a star lane drawn
+  mid-system on the axes above the sun (vendor lanes are off to the side —
+  check the port's lane endpoint frame, ties to tQ11-SHIPARM W4(a)); (d)
+  double-click a planet row must open the planet screen; (e) ship after
+  leaving orbit must sit NEAR the planet it left (port draws it at the sun —
+  ties to the arrival-seed frame W4(a)) and be selectable; (f) ships in a
+  star lane (in transit) draw nowhere.
+- tP10-PLANET items: build-list + popup frames wrong; Escape from a square
+  popup must close ONLY the popup (currently dumps to system screen);
+  orbital ship build-slot art/text still mis-aligned; current-project art
+  mis-aligned when a ship is the project; (keep the semi-transparent build
+  list background — user likes it).
+- tP10-SHIPBUILDER: component-selector list background colour off; on exit
+  with components placed, present the ship-NAME popup (vendor behaviour).
+- tP10-FONTS: "fonts are too small" — compare port font metrics vs vendor
+  .fnt (OQ-017 codec already closed; this is a scale/selection bug).
+- tQ11-YAWRATE (UNBLOCKED by tQ11-YAWTRIG, recipe in
+  docs/re/_wip_tQ11YAWTRIG.md F8): enter galaxy view on the dbg rig so the
+  bat group is ACTIVE (msg-0xe activation broadcast 0x5548c fires at group
+  open), ONE press inside (479,403)-(493,433) arms win+0x4f2f bit0 (TOGGLE —
+  second press disarms), then bank win+0x4e46 per pump pass at rotator
+  0x1ca00 for the rate. scripts/tQ11NEB4_rig.py is the instrument.
 - tQ11-SHIPARM-PORT residue W4(a): the lane-ENDPOINT triple's FRAME (the
   arrival seed's origin). Read the lane pool THROUGH each star's name+0x10
   sub-struct pointers (tSYS2LANES law: 58 records, stride 0x27, endpoints are
   EXACT negations in the +-1845 space) — the ds:0x16147 flat walk gave count
-  641, the wrong structure. Offline, needs no rig.
-- tQ11-YAWRATE (blocked behind tQ11-YAWTRIG-STATIC): once the msg-50/51
-  poster is known, measure the yaw rate at rot 0x1ca00 fires (bank
-  win+0x4e46 per fire; entry yaw 32.0000 deg is the only yaw witness so far).
+  641, the wrong structure. Offline, needs no rig. (playtest-10 items (c)/(e)
+  above likely ride on this frame — consider pairing.)
+- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
+  deltas.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -291,9 +307,12 @@ a data immediate out of work/ascend_restored.bin — decode from the SAVE's
 runtime code bytes with scripts/tNOTATION1_field.py / tNOTATION1_writes.py /
 tNOTATION1_sitetab.py (tP9MUSICCYCLE-PORT adds scripts/tP9MUSICPORT_decode.py
 as the canonical pattern: BDA H + vtable-anchor P0 + capstone over the runtime
-span). DEBUGGER LAW (docs/re/_wip_tP9MUSICCYCLE3.md F7): at a code-BP fire,
-READ REGISTERS WHILE STOPPED (cold-leg protocol); the r299 hot-leg
-resume_and_rearm chain races the CPU and banks live-EIP garbage.
+span). NEW NOTATION TRAP (tQ11-YAWTRIG, ships.md S78(5)): a ctor store
+[w+0xa7]=0x5c40 is a CLASS INDEX into the DS class table, not a file-offset
+vtable — read live vtables from save runtime bytes (scripts/tQ11YAWTRIG_vtbl.py).
+DEBUGGER LAW (docs/re/_wip_tP9MUSICCYCLE3.md F7): at a code-BP fire, READ
+REGISTERS WHILE STOPPED (cold-leg protocol); the r299 hot-leg resume_and_rearm
+chain races the CPU and banks live-EIP garbage.
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
 and the ledger row, git history holds the old prose): tP9-RSHOVERETA
@@ -557,6 +576,57 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-YAWTRIG-STATIC 2026-12-24 (THE MOUSE->MSG-50 YAW TRIGGER CHAIN
+IS CLOSED STATICALLY + THE GATE STATE IS MEASURED IN A SAVE; THE YAW RATE
+STAYS OPEN; THE NEBULA-4 RIG FAILURE IS EXPLAINED). Static pass over
+work/r331_disasm.txt + one save-side runtime read (scripts/tQ11YAWTRIG_dump.py,
+scripts/tQ11YAWTRIG_vtbl.py; law docs/re/_wip_tQ11YAWTRIG.md F1-F8, law
+summary ships.md S78). PROVED: (1) TRIGGER CHAIN with roles (D46): INT33
+fn_0x2a744 left-EDGE sets [ds:0x484dc]=-1 (press AND release edges; a HELD
+button posts ONE msg 4 per edge, fn_0x2a7c4 clears the flag when the state is
+unchanged) -> pump fn_0x54650 gate 0x54981 -> fn_0x56b5c msg-4 broadcast ->
+PREDICATE gate 0x56c1a [w+0x35]!=0 -> generic widget msg-4 arm fn_0x30e0e
+rect-test on the CHILD's OWN rect [w+8..0x14] -> 0x30ecb fn_0x56ca4 TARGETED
+post of [w+0x45] (=50 BATROTLEFT, windows.txt) to parent slot [w+0x63] ->
+BatModeWnd handler 0x1aef8 arm 0x1b3ab -> 0x1b3cc TOGGLES win+0x4f2f bit0 PER
+PRESS (msg 51 bit1 at 0x1b417) — the vendor rotate is a TOGGLE per click, not
+hold-to-spin ("hold byte" is a misnomer). Whole-image msg-50/51 literal
+census: 4 sites, NONE is the mouse. (2) ships.md S58(3a) CORRECTED at the
+byte level: the 0x56c34 child rule is msg<=2 SKIP / msg>2 DELIVER (0x56c3a
+`cmp edx,2; jle 0x56c49`) — the OPPOSITE of the recorded "msg>2 child
+skipped"; the universal gate is [w+0x35] at 0x56c1a (msg 1/0xe exempt). S58's
+live zero-witness observations stand; its static justification (3a)/(3b) does
+not (the rect test runs on the child's rect, not the parent's). (3)
+ACTIVATION LAW closes the F2 residue: msg 0xe is the CHILD-REACHING activator
+(gate exemption 0x56c2f + handler arm 0x30dbb sets [w+0x35]=-1,[w+0x39]=-1),
+posted to the WHOLE new group at group-open 0x5548c (after the fn_0x57284
+slot-table copy); msg 2 (arm 0x30d63) deactivates at close. A widget is live
+IFF its group is the active group ([core+0x4226]>>16). (4) MEASURED save
+49.sav (H=0x88, P0=0x1bf450): live BATROTLEFT record at linear 0xfe5b80
+(rect 479,403-493,433, unique hit): [rec+0x45]=50, [rec+0x63]=0x3f parent
+slot, [rec+0xa7]=0x247cb8 with slot2 == fn_0x336b4 (generic-widget handler
+CONFIRMED live), [rec+0x35]=0 INACTIVE — 49.sav is a SYSTEMS sitting, so the
+bat group is not active. THIS IS THE RUNTIME EXPLANATION of the NEBULA-4 rig
+failure F7: synthetic clicks landed while the bat group was inactive, so msg
+4 hit the 0x56c1a skip and never reached the rect test. NOTATION TRAP
+(ships.md S78(5)): the ctor store [w+0xa7]=0x5c40 (0x33724) is a CLASS INDEX
+into the DS class table (live vptr 0x247cb8 = DS+0x5cb8 region), NOT a
+file-offset vtable — reading "vtable at file offset 0x5c40" from the restored
+image yields code-byte garbage; read vtables from SAVE runtime bytes.
+HONEST NEGATIVE: the yaw RATE is still UNMEASURED (no rig run this iteration;
+D46 bars porting a rate without the rig witness) — tQ11-YAWRATE row STAYS
+OPEN, but the route is now stated (queue): active bat group + ONE press in
+the rect + bank win+0x4e46 per pump pass at 0x1ca00. The queued
+tQ11-YAWTRIG-STATIC task is DONE; rig recipe handed to tQ11-YAWRATE.
+COLLATERAL: playtest-10 ruling (2026-12-24 01:59, docs/DECISIONS.md) landed
+mid-iteration — its items are now the flat queue head (tP10-LOAD first:
+load-a-save drops to title / Return-to-game resumes a day-0 no-species game).
 
 LANDED tPUSH9 2026-12-24 (PLAYTEST-10 BUILD PUSHED TO PUBLIC main 262b399 ->
 c941259 FAST-FORWARD; RELEASE BUILD WARNING-FREE AFTER ONE DEAD-FLAG FIX; THE
@@ -903,37 +973,3 @@ Law docs/re/_wip_tQ11NEBULA2.md F1-F8; instrument scripts/tQ11NEB2_session.py
 (run-1 scroll fix: direct memory read + disarm-before-gutter-clicks) +
 scripts/tQ11NEB2_records.py. OQ-SYSSCR stays OPEN (entry/yaw/BG2-C/D44 all
 named-seam progress, nothing closes at this standard).
-LANDED tQ11-NEBULA-1 2026-12-22 (THE SYSTEM-VIEW CAMERA AND NEBULA ITEM
-ARRAY ARE WITNESSED LIVE; THE STAR-PIP ENTRY ROUTE IS DEAD — 4 RIG RUNS,
-docs/re/_wip_tQ11NEBULA1.md). LIVE WITNESS from the tP9SHIPGONE W3 paint dump
-(work/r1/tP9SHIPGONE-20261222-145312 MEM_W3_PAINT#0_WIN_*.BIN, live
-BatModeWnd 0xFDC89C mid-paint, RESUME.GAM turn-1086 scenario): the display
-list (win+0x1d2a=0xfe18f0, stride 0x35, count win+0x1d32=30, kinds
-{6:1,255:1,0:1,1:3,3:2,2:13,4:9}) carries the NINE kind-4 nebula items with
-record pointers 0x28548d+0xd*i = ds:0x4348d+13*i CONSECUTIVE records 0..8 —
-LIVE CONFIRMATION of the BG2-B producer law (pointers into the world table,
-not copies). LIVE CAMERA at fresh view entry: matrix win+0x4e46 = yaw 0 EXACT
-+ tilt atan(1/3)=18.4350 deg (3/sqrt(10), -1/sqrt(10) exact), sources
-win+0x4eea/win+0x56e identical to it, [win+0x4f20..26]=(17686,229,232,35) —
-the 232.0035 F7 constant live; focal 726.2952 live; gate win+0x504a =
-0xffffffff live (BG2-C OFF still unwitnessed). D44 NEGATIVE: the win+0x4f80
-position table is ALL ZEROS (rows 0..40) while 30 items paint — it is NOT the
-paint-time position source; the item RECORDS are (kind-3 planet recptrs
-0x258195/0x2589f6 live). Corpus census (scripts/tQ11NEB_census.py, 40
-view-open saves): row0 = star world-triple in 20 dirs, rows 1..5 zero in all
-— consistent with the live all-zero read. STATIC (work/r331_disasm.txt): the
-kind-4 projection 0x1c2ec/0x1c2f6 passes [win+0x4f22]>>16 / [win+0x4f20]>>16
-as the pinhole CENTRE offsets (0x53374 ADDS arg3/arg4 to projected x/y at
-0x533cb/0x533d2) — they are the PROJECTION CENTRE, not angles (confirms
-tSYSVIEWBANK-1 F7); matrix writers 0x1cb51 (copy from 0x4eea), 0x1cc34
-(builder 0x203b8 args 1.0/100000.0/fild[win+0x4f26]/[win+0x4f20]>>16), 0x1d2fe
-(copy from 0x56e). RIG ENTRY LAWS MEASURED THE HARD WAY (runs tQ11NEB-
-20261222-223719/225045/231329/233635, scripts/tQ11NEB_session.py): fleet-row
-click at scroll=0 lands on kind-3 rows -> PLANET view, 0x1c290 never fires;
-green-annulus star-pip clicks (t308 law, 6 pips x 2 passes) SELECT but NEVER
-enter a system view (all diffs <=384 px); the ONLY measured entry is the
-SCROLLED kind-4 fleet-row click (tP9SHIPGONE W1: scroll to 5, row idx 7,
-y=309). Entry oracle for next time: arm q11_item 0x1c290 FIRST — it fires
-ONLY in the system view, so first-fire == entered. BG2-B yaw-at-capture,
-BG2-C gate-OFF and the D44 record-source REMAIN OPEN; next = tQ11-NEBULA-2
-(scroll-then-click entry, then gate-OFF SM write + planet-record dumps).
