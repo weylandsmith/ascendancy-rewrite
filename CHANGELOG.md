@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-24
+- Star lanes no longer cut through the sun in the system view. Stars are now
+  placed on their shell sphere the way the original does (the original's star
+  coordinates lie exactly on the shell sphere; the rewrite placed them on a
+  cylinder, which made some lanes run almost straight "up" and drop their
+  marker line right through the sun's screen column — the playtest-10
+  "sun art superimposed over red link art" complaint). Existing saves keep
+  their old star positions; new games are affected.
 - Loading a save now puts you in the game. Picking a save on the title
   screen's Load list (or Alt-L in play) restores that game and shows the
   galaxy view at the saved day, instead of dropping back to the title;

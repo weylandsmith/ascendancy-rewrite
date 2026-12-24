@@ -172,10 +172,18 @@ TEST(galaxy_positions_follow_measured_shell_law) {
         Galaxy g = MapGenerator(cfg, *st, names).generate();
         int pops[7] = {0, 0, 0, 0, 0, 0, 0};
         for (size_t k = 0; k < g.stars.size(); ++k) {
-            const double dx = g.stars[k].x - 512.0, dy = g.stars[k].y - 512.0;
-            const double r = std::sqrt(dx * dx + dy * dy);
-            // rounding of int coords: |r - shell| <= ~0.71
-            CHECK(std::abs(r - shell(static_cast<int>(k))) < 1.0);
+            const double dx = g.stars[k].x - 512.0, dy = g.stars[k].y - 512.0,
+                         dz = double(g.stars[k].z);
+            // tP10-LANE-FRAME F2 (docs/re/_wip_tP10LANEFRAME.md): the SHELL
+            // is a SPHERE — the vendor triple's |v| equals the shell radius
+            // on 50/50 stars of 56.sav (max deviation 4.87e-05,
+            // scripts/tP10LANE_stubframe.py). The pre-F2 pin asserted the
+            // 2D xy radius sat on the shell (the v1 cylinder hybrid, which
+            // made near-vertical lane stubs possible — the playtest-10
+            // sun-overlay artifact). THE 3D RADIUS IS THE SHELL NOW:
+            // tolerance covers int rounding of all three coords.
+            const double r = std::sqrt(dx * dx + dy * dy + dz * dz);
+            CHECK(std::abs(r - shell(static_cast<int>(k))) < 1.75);
             int band = k < 26 ? 0 : k < 38 ? 1 : k < 44 ? 2 : k < 47 ? 3 : k == 47 ? 4 : k == 48 ? 5 : 5;
             ++pops[band];
         }
@@ -221,12 +229,20 @@ TEST(galaxy_density_ladder_matches_measured_sizes) {
         std::vector<int> radii;
         radii.reserve(g.stars.size());
         for (const auto& s : g.stars) {
-            const double dx = s.x - 512.0, dy = s.y - 512.0;
-            CHECK(dx * dx + dy * dy <= 441.0 * 441.0);
-            radii.push_back(static_cast<int>(std::llround(std::sqrt(dx * dx + dy * dy))));
+            const double dx = s.x - 512.0, dy = s.y - 512.0,
+                         dz = double(s.z);
+            // tP10-LANE-FRAME F2: the shell is the 3D radius (the vendor
+            // triple lies ON the shell sphere, 50/50 in 56.sav), so the
+            // envelope check and the shell-classification run BOTH use the
+            // 3D radius; the xy radius is sqrt(shell^2 - z^2) under the
+            // sphere law and no longer classifies shells.
+            CHECK(dx * dx + dy * dy + dz * dz <= 441.0 * 441.0);
+            radii.push_back(
+                static_cast<int>(std::llround(std::sqrt(dx * dx + dy * dy + dz * dz))));
         }
         // runs of the NEAREST shell index (integer-rounded coords carry
-        // <=0.71 radius error; shells are >=15 apart, so nearest is exact)
+        // <=~1.3 radius error on three axes; shells are >=15 apart, so
+        // nearest is exact)
         auto nearestShell = [&kR](double r) {
             int best = 0;
             for (int j = 1; j < 7; ++j)

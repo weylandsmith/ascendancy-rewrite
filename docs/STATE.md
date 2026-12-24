@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-24T02:30
+updated: 2026-12-24T11:00
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,41 +236,48 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SYSVIEW(a) — THE SYSTEM-VIEW SUN IS DRAWN AS "SUN ART SUPERIMPOSED
-OVER RED LINK ART" (user ruling 2026-12-24 playtest-10, System-screen item 1,
-docs/DECISIONS.md:1703, verbatim: "Sun isn't drawn right - it looks like sun
-art superimposed over red link art"). SPEC: reproduce on a scratch copy of the
-playtest-10 build (any save with a system view open; the Atropos day-1254
-save named in the ruling is the reference system); find the sun draw in
-rewrite/src/ui system-view code (grep the sun sprite selection — the red-link
-art is the starlane/orbit link blit; the symptom says a link sprite draws
-under/over the sun disc where the vendor draws only the sun, or the sun COLOUR
-page is wrong — compare against tQ11-NEBULA-4's bg2-c chrome-page law
-docs/re/_wip_tQ11NEBULA4.md and the SHIPARM W4 frame work). The lane-mid-system
-item (c) below shares the lane-endpoint frame question — if the sun fault
-traces to lane endpoints at (0,0)-on-axis, that IS item (c); fix the frame
-once. Evidence-role law applies: any vendor address cited gets a
-TRIGGER/PREDICATE/RESOLVER/PRESENTATION tag; draw-order faults are
-PRESENTATION-law questions (see docs/re/ships.md S78 + the tQ11-SHIPARM
-position law — the position triple is CLOSED, the draw frame rides on it).
-ORDERING RATIONALE: tP10-LOAD LANDED this iteration (see the LANDED block at
-the top of the region) — the tester can now reach every screen, which
-unblocks re-verifying the whole playtest-10 list; among the remaining ruling
-items the user's own order puts the system screen first, and items (a) and (c)
-likely share one root cause (lane/sun draw frame), making it the cheapest
-pair. Ship with a pixel-witness pin + CHANGELOG line in player terms.
+NEXT tP10-SYSVIEW(b) — A PLANET STILL OCCLUDES A CONNECTING LINE THAT IS IN
+FRONT OF IT (user ruling 2026-12-24 playtest-10, System-screen item 2,
+docs/DECISIONS.md:1703, verbatim: "Perspective is better, but there is still
+a case where a planet occludes a connecting line that's in front of it").
+PRESENTATION-role law question (D46). The port paints lanes FIRST, then the
+sorted body list (ui.cpp: systemLaneDrops pass BEFORE the sun + the
+depth-sorted dots, tP9SYSDEPTH-1 interleaves planets with ships by item+0x2f)
+— so ANY lane line is behind EVERY planet, while the vendor draws each item's
+LINE and SPRITE from the SAME sorted display-list entry (renderer 0x1a4f8
+forward walk 0x1a850/0x1a868, one list: line then sprite per item, painter
+words item+0x27/+0x29/+0x2b + sprite arm 0x1a6d8). SPEC: read the vendor
+renderer's per-item draw ORDER (line vs sprite within one item entry) and
+where lane items sort in the 0x1d81c sort vs body items (their item+0x2f
+depth key = the projected stub depth — the updater stores it like kind-1/2);
+then port the interleaving: lane droplines+sprites must sort INTO the body
+list by stub depth instead of painting as a separate first pass. The witness
+is the t728 screenshot's occlusion case itself (a planet disc over a line
+segment that projects in FRONT of the disc): reproduce on a scratch build,
+fix, pixel-witness pin + CHANGELOG line. The lane-item depth-key producer
+address is the unknown (UNKNOWN TRIGGER-tag: none needed — pure PRESENTATION);
+start at 0x1a4f8/0x1d81c in work/r331_disasm.txt. ORDERING RATIONALE:
+tP10-LANE-FRAME LANDED this iteration (LANDED block at the top of the region)
+— items (a)+(c) closed at the data layer (the sun overlay WAS lane droplines
+through the sun column; sun-disc SIZE stays seam S2b, named), so the ruling's
+next open system-screen item is (b), and it rides the SAME lane-draw code
+path just measured (systemLaneDrops + the sorted-body-list paint order) while
+that context is fresh. Items (d)(e)(f) are input/transit features (bigger,
+independent); the sun-glow S2b seam is a texture-fit task with a REFUTED
+history (_wip_tSYSSCR3 F5) — (b) is the cheapest real win next.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.)
-- tP10-SYSVIEW items from the 2026-12-24 ruling ((a) is the NEXT ACTION
-  above): (b) planet still
-  occludes a connecting line that's in front of it; (c) a star lane drawn
-  mid-system on the axes above the sun (vendor lanes are off to the side —
-  check the port's lane endpoint frame, ties to tQ11-SHIPARM W4(a)); (d)
-  double-click a planet row must open the planet screen; (e) ship after
-  leaving orbit must sit NEAR the planet it left (port draws it at the sun —
-  ties to the arrival-seed frame W4(a)) and be selectable; (f) ships in a
-  star lane (in transit) draw nowhere.
+- tP10-SYSVIEW items from the 2026-12-24 ruling ((a) sun-over-red-link and
+  (c) lane-mid-system CLOSED tP10-LANE-FRAME 2026-12-24 — the fault was the
+  cylinder star law, fixed at the data layer, docs/re/_wip_tP10LANEFRAME.md;
+  (b) is the NEXT ACTION above): (d) double-click a planet row must open the
+  planet screen; (e) ship after leaving orbit must sit NEAR the planet it
+  left (port draws it at the sun — ties to the arrival-seed frame W4(a)) and
+  be selectable; (f) ships in a star lane (in transit) draw nowhere;
+  sun-disc SIZE seam S2b stays open (port 12-px glow vs measured 195x50
+  bbox, _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3
+  F5).
 - tP10-PLANET items: build-list + popup frames wrong; Escape from a square
   popup must close ONLY the popup (currently dumps to system screen);
   orbital ship build-slot art/text still mis-aligned; current-project art
@@ -290,8 +297,9 @@ pair. Ship with a pixel-witness pin + CHANGELOG line in player terms.
   arrival seed's origin). Read the lane pool THROUGH each star's name+0x10
   sub-struct pointers (tSYS2LANES law: 58 records, stride 0x27, endpoints are
   EXACT negations in the +-1845 space) — the ds:0x16147 flat walk gave count
-  641, the wrong structure. Offline, needs no rig. (playtest-10 items (c)/(e)
-  above likely ride on this frame — consider pairing.)
+  641, the wrong structure. Offline, needs no rig. (tP10-LANE-FRAME resolved
+  item (c) WITHOUT the endpoint frame — the fault was the star z law; item
+  (e) may still ride on this frame.)
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
   deltas.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
@@ -584,6 +592,54 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-LANE-FRAME 2026-12-24 (THE SYSTEM-VIEW HEIGHT AXIS IS THE
+TRIPLE'S y; THE STAR FIELD MOVES FROM THE CYLINDER TO THE MEASURED SHELL
+SPHERE; THE PLAYTEST-10 'SUN ART OVER RED LINK ART' FAULT IS A PORT DATA
+ARTIFACT, FIXED AT THE DATA LAYER — CLOSED AT MEASUREMENT). USER RULING
+playtest-10 system items (a)+(c) (sun overlaid by red link art; a lane drawn
+mid-system on the axes above the sun). MEASURED (docs/re/_wip_tP10LANEFRAME.md
+F1-F5, scripts/tP10LANE_stubframe.py on t338 56.sav): (F1) the system-view
+HEIGHT AXIS is the triple's y — the 58/58 lane stubs' plane fraction under
+the y-height reading is min 0.322 median 0.909 (NEVER near the sun axis),
+and the probe5/F15 solved streaks 0.871/0.952 match the Icarus lanes' hf_y
+(1.000/0.947) but have NO candidate under hf_z (max 0.835); consistent with
+planet rec y==0-on-plane (tQ11-PLANETPOS) and ship y-as-Yw depth-exact 3/3
+(tQ11-SHIPARM-1) — seam G2's AXIS half closes (the SCALE half stays open).
+(F2) THE VENDOR STAR TRIPLE LIES EXACTLY ON THE SHELL SPHERE: |v| == shell
+radius 50/50 stars of 56.sav, max deviation 4.87e-05 — while the port placed
+xy at full shell radius with an INDEPENDENT uniform z (the t399 cylinder), so
+9.49% of cylinder-law lanes have plane fraction < the vendor's measured 0.322
+floor and 3.09% < 0.11 (stub within ~1 cell of the sun column -> the drawn
+dropline crosses the sun: the exact t728 screenshot fault, pal114 px x227
+y207..215 under the disc, measured from the PNG). (F3 PREDICATE, disasm
+0x1c4f2/0x1c79c + ds:0x49e MEASURED 0.5 in 56.sav): the vendor draws NO
+dropline when the stub is beyond R/2 = win+0x4f2a*0.5 = 2223.37 units = 13.9
+cells — INERT in the port at kLaneStubCells=13 (2080 units), documented, not
+ported. PORT: mapgen.cpp star placement = r*unit-vector (z keeps the SAME
+splitmix64 draw per seed, xy radius = sqrt(r^2-z^2); rng_ stream untouched,
+gate 3l byte-identity intact); pins updated to the 3D-radius shell law
+(test_mapgen shell + density-ladder classification, cam3d_t399 |z| bound);
+control_end_to_end_flood_wins_t291 re-swept under the new topology (seed 1 V
+60->23 below the bar; pin moved to seed 7 V=60; sweep
+rewrite/tests/probe_t291seed_tP10.cpp). SUITE 1115/0, gate GATE_EXIT=0,
+ledger audit OK. LIVE WITNESS scripts/tP10LANE_witness.sh (seed 5): sun stalk
+x236 rows 252..322 (the vendor's own stalk law x236 y248..322) with ZERO row
+overlap with the disc rows 141..241; lane droplines off-axis at x181/x266.
+HONEST LIMITS: (i) EXISTING saves keep their cylinder star triples (camsave
+stores st.z) — the playtester's day-1254 save keeps its fault until a new
+game; (ii) the fix is STATISTICAL (sphere-law residual 5.2% lanes below the
+vendor floor 0.322 vs vendor 0/58 sampled — the vendor sample is one map, the
+residual class cannot be excluded from the vendor law by n=58); (iii) the sun
+disc's own size stays seam S2b (port 12-px glow vs measured 195x50 bbox,
+_wip_tSYSSCR2 F8) — the small disc is WHY a crossing line reads as
+'superimposed'; (iv) ruling item (a) is closed for the red-link overlay, the
+glow-texture half stays S2b.
 
 LANDED tP10-LOAD 2026-12-24 (LOADING A SAVE NOW ENTERS THE GAME AT THE
 SAVED DAY; COLD RESUME RESTORES THE NEWEST SAVE; THE DAY-0/NO-SPECIES
@@ -941,36 +997,3 @@ REFUTED as vendor law; the port task (Planet x/z fields + mapgen synthesis +
 camsave + systemOrbits rewrite + numeric pins) is the NEXT ACTION. Full law:
 docs/re/_wip_tQ11PLANETPOS.md W0-W5. OQ-SYSSCR's per-planet-field-position
 seam: render law CLOSED, population law stays open — row STAYS OPEN.
-
-LANDED tQ11-NEBULA-3 2026-12-23 (THE PLANET FIELD-POSITION LAW IS CLOSED —
-RIG-FREE, FROM THE BANKED CAPTURE; NEBULA-2'S NEGATIVE WAS AN OFFSET ERROR).
-The D44 "per-planet field position" seam is CLOSED AT MEASUREMENT at the render
-level, no rig session needed: the tP9SHIPGONE W3 item dump + W4 window dump are
-ALREADY a same-instant witness; tQ11-NEBULA-2's F2 fit failed because F1 read
-the item projected words one word late. CORRECT ITEM FIELDS (painter stores):
-x WORD item+0x27 (store 0x1c571), y WORD item+0x29 (0x1c57c), depth FLOAT
-item+0x2f (0x1c587), kind BYTE item+0, record ptr DWORD item+1, flags BYTE
-item+0x33. LAW (disasm 0x1c607 arm select + 0x53324 view matrix + 0x1c43d
-target subtract + 0x53374 pinhole; docs/re/_wip_tQ11NEBULA3.md F2): the planet's
-painted position is the PLANET RECORD'S OWN world triple — rec+0x08 when item
-flags33 bit0 is SET, rec+0x14 when CLEAR (the pair members are exact negations;
-the bit picks the sign; NOT bit 0x10 as NEBULA-2 F1 claimed) — fed RAW (no
-star-subtract; the 0x1c43d target is the viewed star at the system origin,
-witnessed: the star item projects at EXACTLY the pinhole centre 229,232 with
-depth EXACTLY win+0x4f1a) through M=win+0x4e46, f=win+0x4e6e, centres
-win+0x4f20>>16 / win+0x4f22>>16, depth out = z + win+0x4f1a. WITNESS (banked
-W3+W4 same instant + playcap autosave 46.sav B=0x1bf4d8): rec 0x258195 via
-+0x08 -> pred (96.85,376.84) d 7731.968 vs painted (98,377) d 7731.97; rec
-0x2589f6 via +0x14 -> pred (335.03,64.38) d 8219.714 vs painted (335,65) d
-8219.71 — sub-pixel both, depth exact; residual = the two-stop dump skew.
-NEGATIVES BANKED: the kind-2 ship +0x9e arm read MISSES all 13 banked ships
-(best ~29 px — ships interpolate elsewhere, do NOT port ship placement from
-this law); the 0x7414 kind jump table is NOT flat-decodable from
-ascend_payload.bin (no 8-dword code-range table anywhere in the file — arms
-identified by disasm reachability + the fit instead; do not re-try); payload
-file offset == disasm address (verified, base 0). OPEN RESIDUES: what WRITES
-the planet triple pair and sets flags33 bit0 (population law, no TRIGGER known
-— D46 blocks inventing it); the port change itself is the NEXT ACTION
-(tQ11-PLANETPOS-PORT). Rig legs W1/W2 from NEBULA-3 survive in the QUEUE
-unchanged. Ledger: OQ-SYSSCR updated (the NEBULA-2 D44 negative marked
-SUPERSEDED with the offset-error cause named).

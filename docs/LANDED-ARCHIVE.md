@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-BODYLIFT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -302,6 +303,40 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tQ11-NEBULA-3 2026-12-23 (THE PLANET FIELD-POSITION LAW IS CLOSED —
+RIG-FREE, FROM THE BANKED CAPTURE; NEBULA-2'S NEGATIVE WAS AN OFFSET ERROR).
+The D44 "per-planet field position" seam is CLOSED AT MEASUREMENT at the render
+level, no rig session needed: the tP9SHIPGONE W3 item dump + W4 window dump are
+ALREADY a same-instant witness; tQ11-NEBULA-2's F2 fit failed because F1 read
+the item projected words one word late. CORRECT ITEM FIELDS (painter stores):
+x WORD item+0x27 (store 0x1c571), y WORD item+0x29 (0x1c57c), depth FLOAT
+item+0x2f (0x1c587), kind BYTE item+0, record ptr DWORD item+1, flags BYTE
+item+0x33. LAW (disasm 0x1c607 arm select + 0x53324 view matrix + 0x1c43d
+target subtract + 0x53374 pinhole; docs/re/_wip_tQ11NEBULA3.md F2): the planet's
+painted position is the PLANET RECORD'S OWN world triple — rec+0x08 when item
+flags33 bit0 is SET, rec+0x14 when CLEAR (the pair members are exact negations;
+the bit picks the sign; NOT bit 0x10 as NEBULA-2 F1 claimed) — fed RAW (no
+star-subtract; the 0x1c43d target is the viewed star at the system origin,
+witnessed: the star item projects at EXACTLY the pinhole centre 229,232 with
+depth EXACTLY win+0x4f1a) through M=win+0x4e46, f=win+0x4e6e, centres
+win+0x4f20>>16 / win+0x4f22>>16, depth out = z + win+0x4f1a. WITNESS (banked
+W3+W4 same instant + playcap autosave 46.sav B=0x1bf4d8): rec 0x258195 via
++0x08 -> pred (96.85,376.84) d 7731.968 vs painted (98,377) d 7731.97; rec
+0x2589f6 via +0x14 -> pred (335.03,64.38) d 8219.714 vs painted (335,65) d
+8219.71 — sub-pixel both, depth exact; residual = the two-stop dump skew.
+NEGATIVES BANKED: the kind-2 ship +0x9e arm read MISSES all 13 banked ships
+(best ~29 px — ships interpolate elsewhere, do NOT port ship placement from
+this law); the 0x7414 kind jump table is NOT flat-decodable from
+ascend_payload.bin (no 8-dword code-range table anywhere in the file — arms
+identified by disasm reachability + the fit instead; do not re-try); payload
+file offset == disasm address (verified, base 0). OPEN RESIDUES: what WRITES
+the planet triple pair and sets flags33 bit0 (population law, no TRIGGER known
+— D46 blocks inventing it); the port change itself is the NEXT ACTION
+(tQ11-PLANETPOS-PORT). Rig legs W1/W2 from NEBULA-3 survive in the QUEUE
+unchanged. Ledger: OQ-SYSSCR updated (the NEBULA-2 D44 negative marked
+SUPERSEDED with the offset-error cause named).
 
 LANDED tQ11-NEBULA-2 2026-12-23 (SYSTEM-VIEW ENTRY ON THE DBG RIG WORKS; THE
 ENTRY CAMERA IS YAWED EXACTLY 32.00 DEG; THE D44 +0x14 TRIPLE IS REFUTED AS

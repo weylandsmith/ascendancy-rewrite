@@ -115,12 +115,18 @@ TEST(control_operand_is_v_not_owned_t291) {
 // sweep under THIS topology: V = 60/37/65/65/45/64/49/57/54/57/43 for seeds
 // 1/3/7/11/42/99/777/1234/5555/2024/2026 and V=13 for seed 2 — the flood is
 // branch-pruned behind bridge-adjacent hostile homes, score.md S6/S10) seed
-// 1 floods V=60 >= thr 34. The exact flood value is the producer's business
+// 1 floods V=60 >= thr 34. RE-SWEPT tP10-LANE-FRAME (sphere star law,
+// docs/re/_wip_tP10LANEFRAME.md F2 — lane distances now include z, so the
+// bridge topology shifted): V = 23/48/60/42/53/58/31/55/44/48/52 for seeds
+// 1/3/7/11/42/99/777/1234/5555/2024/2026 and V=55 for seed 2
+// (scripts/probe via rewrite/tests/probe_t291seed_tP10.cpp). Seed 1 dropped
+// below the bar (23 < 34); THE PIN MOVED TO SEED 7 (V=60, same flood class).
+// The exact flood value is the producer's business
 // (test_score_t284 pins it); this pin locks the WIRING: a real advance()
 // whose recomputed V >= floor(2T/3)+1 reports Control.
 TEST(control_end_to_end_flood_wins_t291) {
     REQUIRE_DATA();
-    auto c = makeCampaignSized(1, 1, 50);
+    auto c = makeCampaignSized(7, 1, 50);
     const int total = static_cast<int>(c.galaxy().stars.size());
     const int thr = (2 * total) / 3 + 1;
     CHECK(thr == 34);

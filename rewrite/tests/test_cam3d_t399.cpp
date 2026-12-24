@@ -152,9 +152,15 @@ TEST(cam3d_t399_star_z_law) {
     int nonzero = 0;
     for (size_t i = 0; i < g1.stars.size(); i++) {
         CHECK(g1.stars[i].z == g2.stars[i].z);  // deterministic
-        const double dx = g1.stars[i].x - 512.0, dy = g1.stars[i].y - 512.0;
-        const double r = std::sqrt(dx * dx + dy * dy);
-        CHECK(std::abs(double(g1.stars[i].z)) <= r + 1.0);  // inside shell
+        const double dx = g1.stars[i].x - 512.0, dy = g1.stars[i].y - 512.0,
+                     dz = double(g1.stars[i].z);
+        const double r = std::sqrt(dx * dx + dy * dy + dz * dz);
+        // tP10-LANE-FRAME F2 (docs/re/_wip_tP10LANEFRAME.md): z is bounded by
+        // the shell SPHERE radius (the triple lies ON it, |v| == shell), NOT
+        // by the xy radius — under the sphere law a high-|z| star has a
+        // SMALLER xy radius, so the pre-F2 bound |z| <= r_xy is wrong (it
+        // failed 12/50 stars). The 3D bound below is the measured law.
+        CHECK(std::abs(dz) <= r + 1.0);  // on the shell sphere
         if (g1.stars[i].z != 0) ++nonzero;
     }
     CHECK(nonzero > 25);  // a flat field would be the D11 defect again

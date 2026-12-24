@@ -171,20 +171,36 @@ Galaxy MapGenerator::generate() const {
     for (int i = 0; i < cfg_.starCount; ++i) {
         Star s;
         s.id = i;
-        const double a = uang(rng);
+        // tP10-LANE-FRAME SPHERE FIX (docs/re/_wip_tP10LANEFRAME.md F2): the
+        // vendor star triple sits EXACTLY on the shell SPHERE — |v| equals
+        // the shell radius on 50/50 stars of 56.sav (max deviation 4.87e-05,
+        // scripts/tP10LANE_stubframe.py; OQ-012(c) "shell radius x random
+        // unit vector"). The old CYLINDER hybrid (xy at full radius r, z an
+        // INDEPENDENT uniform on [-r,r]) is what put lane droplines through
+        // the system-view sun in playtest-10 (system items (a)+(c)): with
+        // independent z, 3.6% of port lanes have |dz|/|d| > 0.9, so the
+        // lane-stub direction (unit(far-cur)*kLaneStubCells, sysview
+        // systemLaneDrops) collapses onto the sun's screen column; the
+        // vendor's 58/58 real lanes keep a plane fraction >= 0.322 and NEVER
+        // do this. THE FIX IS AT THE DATA LAYER (the cylinder was the
+        // artifact; the drawer law is the vendor's): z keeps the SAME
+        // splitmix64 draw (values per seed unchanged, rng_ stream untouched —
+        // gate 3l byte-identity law, the t399 precedent) and the xy radius
+        // becomes sqrt(r^2 - z^2): star = r * unit vector, the measured law.
         const double r = shellR[static_cast<size_t>(i)] * scale;
-        s.x = static_cast<int>(std::llround(cx + r * std::cos(a)));
-        s.y = static_cast<int>(std::llround(cy + r * std::sin(a)));
-        // t399 field depth (Star.z): splitmix64(seed, slot) — NOT rng_, so
-        // the seeded trajectory stream is untouched (gate 3l byte identity).
-        // Uniform-marginal over [-r, r] like the measured sphere z law
-        // (r1-savestate OQ-012(c)); xy stays the documented 2D hybrid.
         uint64_t h = static_cast<uint64_t>(cfg_.seed) * 0x9E3779B97F4A7C15ull +
                      static_cast<uint64_t>(i) * 0xD1B5BA8D4B2B2A1ull + 0x7A5B6C3Dull;
         h ^= h >> 30; h *= 0xBF58476D1CE4E5B9ull;
         h ^= h >> 27; h *= 0x94D049BB133111EBull;
         h ^= h >> 31;
         s.z = static_cast<int>(std::llround(r * (double(h) / 18446744073709551616.0 * 2.0 - 1.0)));
+        const double zc = std::min(std::max(double(s.z), -r), r);
+        const double rxy = std::sqrt(r * r - zc * zc);
+        // Azimuth stays the rng_ draw (draw ORDER unchanged: azimuth is still
+        // the single rng_ draw per star, z stays on the splitmix stream).
+        const double a = uang(rng);
+        s.x = static_cast<int>(std::llround(cx + rxy * std::cos(a)));
+        s.y = static_cast<int>(std::llround(cy + rxy * std::sin(a)));
         g.stars.push_back(std::move(s));
     }
 
