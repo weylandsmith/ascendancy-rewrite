@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-BODYLIFT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -292,6 +293,38 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-SHIPGONE-3 2026-12-22 (SHIPS IN TRANSIT NOW DRAW AS SYSTEM-FIELD
+OBJECTS — PORTED, 6/6 MUTATION KILLS; docs/re/_wip_tP9SHIPGONE1.md S5h/S5i/
+S5j). ITEM DUMP INVERTED (no rig — banked run 20261222-145312
+MEM_W3_PAINT#0_ITEMS, 30 items stride 0x35): the 13 kind-2 ship items carry
+scale16 16384 AT THE RECORD CAMERA (the 0x1c76f formula 16384*zoom/czm with a
+floor 16384 fits 18/18 items — every item whose formula fell below 16384 reads
+exactly 16384, ceiling 2.0 at 0x1c755); foot.y-pos.y inverts through the port
+camera to world-plane radius 4.888..13.431 cells with lift = 1.4 x radius
+(mean 1.407 over the 12 lifted; the 13th sits AT plane level, f1f=0) — the
+[item+0x1f] dropline-colour gate is MEASURED 13/13: set iff the sprite sits
+above its plane foot (pal144 211,255,8 vs pal114 121,0,0, gate 0x1a525); ship
+depths (item+0x2f) 7817.8..8323.8 INTERLEAVE with the planets' 6726.4..8012.6
+and the star's 7453.5 — ONE sorted list, not a second pass. NOT MEASURED
+(honest residual, S5i): NO float triple at any ship-record offset 0..0x15a
+projects to an item foot — the per-ship 3-D position is runtime state
+GAP-ROW-16 ShipInTransit does not carry, so the port scatters deterministically
+inside the measured band (labelled layout law, NOT vendor law). PORT: sysview
+sysShipFieldAdmit (state-4 analog orbitStar<0/orderTarget<0/target==star =
+0x22304+0x1d6bb), sysShipLayout (golden-angle ladder in band 4.9..13.4 cells,
+lift 1.4r), systemShipObjects (project+foot+DESCENDING depth sort+abovePlane+
+artRec=sysShipArtRec(hullClass)); ui.cpp merges ships into the EXISTING depth-
+sorted planet pass (tP9SYSDEPTH-1 sort), per item dropline then sprite
+smshipLibs[owner] frame artRec, scale clamp(0.25..2.0)*zoom/czm. Fleet-row
+LEFT-press navigation was ALREADY ported (tFLEETROWCLICK FleetRowAction::
+SystemView) and is re-pinned end-to-end. tests/test_shipfield_tp9shipgone.cpp
+4 tests; MUTATIONS: admit-orbiter KILLED(2), admit-transit KILLED(2),
+sort-ascending KILLED(8), radius-off-band KILLED(13), artRec-const KILLED(2),
+dropline-polarity KILLED(6) — the dropline pin was added AFTER M6 initially
+SURVIVED (tests checked the geometry predicate, not the abovePlane FIELD).
+Suite 1100/0. Ledger P9-SHIPGONE CLOSED with the position residual named.
 
 LANDED tP9-SHIPGONE-2 2026-12-22 (THE SYSTEM-VIEW SHIP DRAW LEG AND THE
 FLEET-ROW CLICK MSG ID ARE MEASURED LIVE — THE "DEAD LEGS" WERE A SILENT-

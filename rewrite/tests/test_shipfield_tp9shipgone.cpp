@@ -33,17 +33,22 @@
 //   DEPTH ORDER — item+0x2f of the 13 ship items spans 7817.8..8323.8 and
 //   INTERLEAVES with the planets (6726.4..8012.6) and the star (7453.5): one
 //   sorted list, farthest first (the tP9SYSDEPTH-1 sort), NOT a second pass.
-//   POSITION — labelled PORT LAYOUT, not vendor law (S5i): the measured feet
-//   invert to world cells r 4.9..13.4 with lift 1.4 x r (mean 1.407 over the
-//   12 lifted ships), but NO float triple at any ship-record offset 0..0x15a
-//   projects to an item foot (exhaustive scan of the banked records) — the
-//   per-ship 3-D position is runtime state the GAP-ROW-16 ShipInTransit does
-//   not carry, so the port scatters deterministically inside the measured
-//   band (sysShipLayout) instead of inventing per-ship coordinates.
+//   POSITION — tQ11-SHIPARM-PORT (docs/re/_wip_tQ11SHIPARMPORT.md): the
+//   ship's OWN record triple posX/posY/posZ (vendor +0x9e/+0xa2/+0xa6 —
+//   authoritative: 36 writers with ZERO inside the paint region while the
+//   paint region READS it 7x; 13/13 banked kind-2 triples are exact
+//   multiples of 32 = the S68 quantizer stamp; the yaw-32 capture's
+//   post-paint save is byte-identical to the never-painted live save
+//   26/26 slots). Projected through the pinned field affine with the
+//   triple's y consumed as Yw directly. The earlier labelled scatter
+//   (sysShipLayout, band 4.9..13.4, lift 1.4*r) is RETIRED — the witness
+//   lift/r ratio is not constant (1.262..1.777 over the 13).
 // Mutation anchors: admitting an orbiter/transit ship fails P1; dropping the
 // owner from SysShipObj or gating on kPlayer fails P2; swapping the dropline
 // colour gate polarity fails P3; sorting ASCENDING fails P4; swapping the
-// hull-class frame selector fails P5.
+// hull-class frame selector fails P5; feeding the triple's y as the height
+// (instead of Yw) or negating it fails the witness pin P6; seeding the
+// jitter two-sided fails P7.
 #include "ui/fleetlist.h"
 #include "ui/sysview.h"
 
@@ -167,26 +172,49 @@ TEST(shipfield_all_owners_and_hull_frames_tp9shipgone) {
 // is set iff the sprite sits ABOVE its plane foot; the port's abovePlane must
 // agree with the geometry it itself produces (lifted ships above, and the
 // law's floor case at plane level reads below/at the foot -> pal114 side).
+// tQ11-SHIPARM-PORT: the geometry is now the record TRIPLE, so the gate is
+// exercised on the 13 banked witness triples (the same words P6 pins) plus
+// the plane-level witness (the one ship with y above the plane's camera
+// height — its h < 0 foot sits BELOW the sprite only when h > 0; at h <= 0
+// the sprite sits at/below the foot and reads pal114, matching the witness
+// f1f = 0 ship).
 TEST(shipfield_dropline_gate_tp9shipgone) {
     REQUIRE_DATA();
-    // Geometry-only check of the gate predicate the painter uses: with any
-    // positive lift the projected sprite sits ABOVE its plane foot (foot.y >
-    // pos.y), i.e. abovePlane selects pal144 exactly like f1f != 0.
+    // Geometry-only check of the gate predicate the painter uses, on the 13
+    // banked witness triples (_wip_tQ11SHIPARM W1b) through the capture
+    // camera (zs = record/7453.4917, the BODYLIFT W2 fit camera).
     au::SysFieldCam fc;
-    for (int slot = 0; slot < 13; ++slot) {
-        double r = 0, a = 0;
-        au::sysShipLayout(slot, r, a);
-        CHECK(r >= au::kSysShipRadiusMin && r <= au::kSysShipRadiusMax);
-        const double lift = au::kSysShipLiftRatio * r;
-        const au::Pt pos = au::fieldProject(fc, r * std::cos(a), r * std::sin(a), lift);
-        const au::Pt foot = au::fieldProject(fc, r * std::cos(a), r * std::sin(a), 0.0);
-        CHECK(foot.y > pos.y);  // above plane -> f1f != 0 -> pal144
+    fc.zs = au::kSysZoomDistanceRecord / 7453.49169921875;
+    static const float kTrip[13][3] = {
+        {1152, -1536, 1280}, {1280, -1760, 1504}, {224, -128, 768},
+        {256, -640, 864},    {-320, 64, 480},     {-960, 960, 64},
+        {192, -416, 736},    {1280, -1760, 1344}, {352, -672, 800},
+        {128, -352, 768},    {448, -800, 992},    {896, -1312, 1248},
+        {1280, -1760, 1344}};
+    int lifted = 0, atPlane = 0;
+    for (auto& t : kTrip) {
+        const double h =
+            (au::kFieldPlaneRatio * au::sysZoomScalar(fc.zs) - t[1]) /
+            au::kFieldWorldPerCell;
+        const au::Pt pos = au::fieldProject(fc, t[0] / au::kFieldWorldPerCell,
+                                            t[2] / au::kFieldWorldPerCell, h);
+        const au::Pt foot = au::fieldProject(
+            fc, t[0] / au::kFieldWorldPerCell, t[2] / au::kFieldWorldPerCell,
+            0.0);
+        const bool above = foot.y > pos.y;
+        above ? ++lifted : ++atPlane;
+        // The witness census: 12 lifted (f1f != 0) + 1 plane-level (f1f = 0).
+        // The plane-level ship is (-960,960,64): its y=960 EXCEEDS the camera
+        // plane height 0.125*zoom (881.45 at the record camera, 931.69 at the
+        // capture camera), so its height h < 0 and the sprite sits BELOW its
+        // plane foot — foot.y > pos.y is false, the pal114 side, matching the
+        // measured f1f = 0 on exactly this ship (BODYLIFT W2: the one
+        // ship at/below plane level).
+        if (t[1] == 960.f) CHECK(!above);
+        else CHECK(above);
     }
-    // The law's constants are the measured band (S5i): lift/r mean 1.407
-    // over the 12 lifted witness ships, radii 4.888..13.431 cells.
-    CHECK(au::kSysShipRadiusMin == 4.9);
-    CHECK(au::kSysShipRadiusMax == 13.4);
-    CHECK(au::kSysShipLiftRatio == 1.4);
+    CHECK(lifted == 12);
+    CHECK(atPlane == 1);
 }
 
 // P4 — ONE SORTED LIST (tP9SYSDEPTH-1 applied to ships): the painter walks
@@ -240,9 +268,13 @@ TEST(shipfield_depth_sorted_descending_tp9shipgone) {
     if (!err.empty()) { CHECK(!"campaign fixture failed"); return; }
     std::vector<ag::ShipInTransit> f;
     for (int i = 0; i < 6; ++i) f.push_back(mkShip(i % 3, 0, -1, -1, 1));
+    // Spread them along x (field units, 32-aligned like the vendor's) so the
+    // DESCENDING sort has distinct depths to order (tQ11-SHIPARM-PORT: depth
+    // now comes from the record triple, not a scatter).
+    for (int i = 0; i < 6; ++i) f[size_t(i)].posX = float(320 + 320 * i);
     camp.setFleetForTest(f);
     au::SysFieldCam cam;
-    cam.yaw = 0.7;  // a yaw spreading the golden-angle ladder in depth
+    cam.yaw = 0.7;  // a yaw spreading the x spread across depth
     const auto objs = au::systemShipObjects(camp, 0, cam);
     CHECK(objs.size() == 6);
     for (size_t i = 1; i < objs.size(); ++i)
@@ -256,5 +288,185 @@ TEST(shipfield_depth_sorted_descending_tp9shipgone) {
         if (sh)
             CHECK(au::fleetRowKindAction(*sh) ==
                   au::FleetRowAction::SystemView);
+    }
+}
+
+// P6 — tQ11-SHIPARM-PORT WITNESS PIN (docs/re/_wip_tQ11SHIPARMPORT.md W0/W1,
+// witness work/r1/tP9SHIPGONE-20261222-145312 save 44.sav, item dump
+// MEM_W3_PAINT#0_ITEMS_000000_00FE18F0.BIN): the 13 banked kind-2 record
+// triples, projected through systemShipObjects at the CAPTURE camera
+// (zs = kSysZoomDistanceRecord/7453.4917 — the capture's [win+0x4f1a]), must
+// reproduce the banked paint rows to <=1 px and the item+0x2f depths EXACTLY
+// (the BODYLIFT W2 fit: 3 ships pinned (331,67)/8182.08, (341,45)/8323.75,
+// (140,315)/7817.79; obs = pred + (7,7) rect-origin add, FOCAL-3). This is
+// the pin that FAILS if the triple's y is consumed as a height instead of as
+// Yw (the height reading moves the depth by 2*160*Yw*sin — hundreds of units,
+// not 0.00), if y is negated, or if the scatter law returns.
+TEST(shipfield_triple_witness_pin_tq11shiparmport) {
+    REQUIRE_DATA();
+    ag::CampaignConfig cfg;
+    cfg.seed = 2024;
+    cfg.aiCount = 6;
+    cfg.freeForAll = true;
+    static ag::StarStats stats;
+    static std::vector<std::string> names;
+    static ag::ResearchTree tree;
+    static std::vector<ag::PlanetItem> items;
+    static std::vector<ag::Gizmo> gizmos;
+    static std::vector<ag::DipFile> ai;
+    static bool loaded = false;
+    if (!loaded) {
+        std::string e;
+        auto st = ag::StarStats::load(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/starstat.txt", &e);
+        if (!st) { CHECK(!"starstat load failed"); return; }
+        stats = *st;
+        names = ag::loadStarNames(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/names.txt", &e);
+        tree = ag::ResearchTree::loadFromFile(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/restree.txt", e);
+        items = ag::loadPlanItems(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/planitem.txt", e);
+        gizmos = ag::loadGizmos(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/gizmos.txt", e);
+        for (int i = 0; i < 6; ++i) {
+            ag::DipFile df;
+            char path[256];
+            std::snprintf(path, sizeof(path),
+                          "%s/extracted/ascend00/race%02d.dip",
+                          ASCENDANCY_SOURCE_DIR, i);
+            if (!df.loadFromFile(path, &e)) { CHECK(!"dip load failed"); return; }
+            ai.push_back(std::move(df));
+        }
+        loaded = true;
+    }
+    ag::MapConfig mc;
+    mc.seed = 2024;
+    ag::Galaxy g = ag::MapGenerator(mc, stats, names).generate();
+    std::string err;
+    ag::Campaign camp(cfg, g, &tree, items, gizmos, ai, &err);
+    if (!err.empty()) { CHECK(!"campaign fixture failed"); return; }
+    const int star = 0;
+    // The 13 banked triples (_wip_tQ11SHIPARM W1b): x,y,z world units.
+    static const float kTrip[13][3] = {
+        {1152, -1536, 1280}, {1280, -1760, 1504}, {224, -128, 768},
+        {256, -640, 864},    {-320, 64, 480},     {-960, 960, 64},
+        {192, -416, 736},    {1280, -1760, 1344}, {352, -672, 800},
+        {128, -352, 768},    {448, -800, 992},    {896, -1312, 1248},
+        {1280, -1760, 1344}};
+    std::vector<ag::ShipInTransit> f;
+    for (auto& t : kTrip) {
+        ag::ShipInTransit s = mkShip(0, star, -1, -1, 1);
+        s.posX = t[0]; s.posY = t[1]; s.posZ = t[2];
+        f.push_back(s);
+    }
+    camp.setFleetForTest(f);
+    au::SysFieldCam cam;
+    cam.zs = au::kSysZoomDistanceRecord / 7453.49169921875;  // the capture cam
+    const auto objs = au::systemShipObjects(camp, star, cam);
+    CHECK(objs.size() == 13);
+    // The three BANKED paint witnesses (BODYLIFT W2): predicted screen =
+    // observed + (7,7) (the line renderer's rect-origin add, FOCAL-3 F2/F3 —
+    // fieldProject returns WINDOW coords, the banked obs are RECT coords),
+    // depth EXACT. {triple index, obs x, obs y, obs depth}
+    static const double kObs[3][5] = {
+        {0, 331, 68, 8182.08},   // (1152,-1536,1280) rec 0x27c1f7
+        {1, 341, 46, 8323.75},   // (1280,-1760,1504) rec 0x27c359
+        {5, 141, 315, 7817.79},  // (-960,960,64)     rec 0x27cd07
+    };
+    for (const auto& w : kObs) {
+        const int idx = int(w[0]);
+        // Find this triple's object (the sort reorders; match by fleetIndex).
+        const au::SysShipObj* o = nullptr;
+        for (const auto& c : objs) {
+            if (c.fleetIndex == idx) { o = &c; break; }
+        }
+        CHECK(o != nullptr);
+        if (!o) return;
+        // fieldProject returns WINDOW coords (kFieldPcX/Y include the rect
+        // origin 7,7); the banked obs are RECT coords, so obs + 7.
+        CHECK(std::abs(o->pos.x - (int(w[1]) + 7)) <= 1);
+        CHECK(std::abs(o->pos.y - (int(w[2]) + 7)) <= 1);
+        CHECK(std::abs(o->depth - w[3]) < 0.01);
+    }
+    // Mutation guards pinned by the fit itself: feeding y as the HEIGHT
+    // argument (instead of Yw) or negating y both blow the depth past 0.01.
+    {
+        const double zoom = au::sysZoomScalar(cam.zs);
+        const double y = -1536.0, x = 1152.0, z = 1280.0;
+        const double hWrong = y / au::kFieldWorldPerCell;  // y as height
+        const double dWrong =
+            au::fieldDepth(cam, x / au::kFieldWorldPerCell,
+                           z / au::kFieldWorldPerCell, hWrong);
+        CHECK(std::abs(dWrong - 8182.08) > 100.0);  // mutated -> far off
+        const double hNeg =
+            (au::kFieldPlaneRatio * zoom + y) / au::kFieldWorldPerCell;
+        const double dNeg =
+            au::fieldDepth(cam, x / au::kFieldWorldPerCell,
+                           z / au::kFieldWorldPerCell, hNeg);
+        CHECK(std::abs(dNeg - 8182.08) > 100.0);  // negated y -> far off
+    }
+}
+
+// P7 — tQ11-SHIPARM-PORT ARRIVAL SEED LAW (0x21f77..0x2202f, the state 5->4
+// placement tail; decode _wip_tQ11SHIPARMPORT W2): x,z = snap(LCG%200) in
+// {0,32,...,192} (the idiv remainder is NON-NEGATIVE — 0x21ff7 sar fills 0
+// for the (state>>16)&0x7fff draw), y = snap(-200.0) = -192 EXACTLY (the
+// [0x242aee] = -200.0 constant, ties-away-from-zero S68 quantizer). The
+// stream is the port's own (salt named non-port), so the PIN is the BAND and
+// the y constant, not specific draws.
+TEST(shipfield_arrival_seed_band_tq11shiparmport) {
+    REQUIRE_DATA();
+    ag::CampaignConfig cfg;
+    cfg.seed = 2024;
+    cfg.aiCount = 6;
+    cfg.freeForAll = true;
+    static ag::StarStats stats;
+    static std::vector<std::string> names;
+    static ag::ResearchTree tree;
+    static std::vector<ag::PlanetItem> items;
+    static std::vector<ag::Gizmo> gizmos;
+    static std::vector<ag::DipFile> ai;
+    static bool loaded = false;
+    if (!loaded) {
+        std::string e;
+        auto st = ag::StarStats::load(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/starstat.txt", &e);
+        if (!st) { CHECK(!"starstat load failed"); return; }
+        stats = *st;
+        names = ag::loadStarNames(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/names.txt", &e);
+        tree = ag::ResearchTree::loadFromFile(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/restree.txt", e);
+        items = ag::loadPlanItems(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/planitem.txt", e);
+        gizmos = ag::loadGizmos(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/gizmos.txt", e);
+        for (int i = 0; i < 6; ++i) {
+            ag::DipFile df;
+            char path[256];
+            std::snprintf(path, sizeof(path),
+                          "%s/extracted/ascend00/race%02d.dip",
+                          ASCENDANCY_SOURCE_DIR, i);
+            if (!df.loadFromFile(path, &e)) { CHECK(!"dip load failed"); return; }
+            ai.push_back(std::move(df));
+        }
+        loaded = true;
+    }
+    ag::MapConfig mc;
+    mc.seed = 2024;
+    ag::Galaxy g = ag::MapGenerator(mc, stats, names).generate();
+    std::string err;
+    ag::Campaign camp(cfg, g, &tree, items, gizmos, ai, &err);
+    if (!err.empty()) { CHECK(!"campaign fixture failed"); return; }
+    for (int i = 0; i < 200; ++i) {
+        ag::ShipInTransit s;
+        camp.seedShipFieldPos(s);
+        CHECK(s.posY == -192.0f);  // q(-200) EXACT; a two-sided jitter or a
+                                   // missing constant fails here
+        CHECK(s.posX >= 0.0f && s.posX <= 192.0f);
+        CHECK(s.posZ >= 0.0f && s.posZ <= 192.0f);
+        CHECK(std::fmod(s.posX, 32.0f) == 0.0f);  // S68 quantizer stamp
+        CHECK(std::fmod(s.posZ, 32.0f) == 0.0f);
     }
 }

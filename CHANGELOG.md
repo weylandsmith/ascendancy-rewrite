@@ -5,6 +5,15 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-23
+- Ships in the system view now stand at their recorded positions instead of a
+  decorative spiral. Each ship record carries a measured 3-D position (the
+  original's ship-record position field, reproduced to the pixel against the
+  captured screen: 3 witness ships land within 1 pixel and their depth-sort
+  keys match exactly), arriving ships are placed at their destination star
+  with the original's arrival scatter (a one-sided jitter snapped to the
+  32-unit grid, 0..192 units), and the old golden-angle scatter with its
+  1.4x lift rule is gone — the witness ships' lift ratios were never a
+  constant, so no lift rule could have matched them.
 - Planets in the system view float at the camera's own height, and the code now
   says so in one place only: the old fixed "planets hover 2.5 cells above the
   grid" constant is gone (measured against the original's own painted planet

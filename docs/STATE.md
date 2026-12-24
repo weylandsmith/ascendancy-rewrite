@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-23T16:05
+updated: 2026-12-23T21:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -236,65 +236,37 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tQ11-SHIPARM-PORT — SHIP THE SYSTEM VIEW'S SHIP SPRITES ONTO THE
-MEASURED RECORD TRIPLE (rec+0x9e/+0xa2/+0xa6), REPLACING THE LABELLED
-GOLDEN-ANGLE SCATTER. ORDERING RATIONALE: tQ11-SHIPARM-1 (this iteration)
-CLOSED the cache-vs-authoritative question the previous iteration left open:
-rec+0x9e/+0xa2/+0xa6 IS the authoritative world-frame position (zero writers
-of the triple inside the paint region [0x1a000,0x1f000) while the paint region
-READS it 7x — 0x1a00f..0x1a026 copies it to window scratch [edi+0x4f8c],
-0x1c6a9..0x1c6c3 stages [[esi+1]]+0x9e.. into the projection scratch; all 13
-banked kind-2 triples are exact multiples of 32 on x, y AND z = the S68
-quantizer stamp, impossible for a view-space cache; and the yaw-32 scratch
-capture's post-paint save is byte-identical to the never-painted live save at
-the same turn, 26/26 slots). docs/re/_wip_tQ11SHIPARM.md W1/W1b holds the
-measurements — read it first, do NOT re-derive. The port half is now the only
-thing standing between the measured law and the screen: ui/sysview.cpp
-systemShipObjects() still places ships by sysShipLayout (sysview.h:1010,
-kSysShipRadiusMin/Max/LiftRatio — a labelled port scatter, not vendor law),
-because ShipInTransit (campaign.h:221, the GAP-ROW-16 boundary) carries no
-position field while shipsim.h:186 Ship::pos[3] already IS the +0x9e analog
-and walkLaw already snaps it to the 32 lattice (shipsim.cpp:982, snapGrid).
-  W1 BRIDGE: surface ShipSim Ship::pos[3] to the campaign's fleet view the way
-     campaign_fleet_bridge.cpp already surfaces gizmos (it already writes
-     shooter->pos at :190/:220 — follow that pattern, do NOT widen GAP ROW 16
-     with invented state; the position exists in the sim, it just is not
-     plumbed). A ship with no sim position yet must fall back to the star's
-     position, never to the scatter.
-  W2 PLACEMENT SEED for ships that appear in-system: the vendor's arrival law
-     (FUN_00021f58 tail 0x21f77..0x2202f, runtime-decoded this iteration):
-     triple := lane endpoint ([lane+0x08] if edi==[lane] else [lane+0x14])
-     + (LCG%200 on X, [0x242aee] = -200.0 on Y, LCG%200 on Z) through the
-     quantizer 0x49aa8 (q = trunc(round(v+16*sign(v))/32)*32, ships.md S68).
-     Pin the band, not the LCG draws (the LCG state is per-game).
-  W3 PAINT: project the triple through the pinned field affine (tSYSZOOM
-     F1-F8, the same call systemOrbits uses for planets — Yw NOT negated,
-     identity permutation, 13/13 exact with depth exact per
-     _wip_tQ11BODYLIFT.md W2). Delete sysShipLayout + kSysShipRadiusMin/Max/
-     LiftRatio when no consumer remains; pin against the 13 banked words in
-     work/r1/tP9SHIPGONE-20261222-145312 (same witness form as
-     test_planetlayout_tq11planetpos.cpp P6).
-  DO NOT re-derive: the +0x9e cache question (closed this iteration), the
-     planet body lift (CLOSED, _wip_tQ11BODYLIFT.md W1), the field projection
-     (tSYSZOOM F1-F8), the lane law (tSYS2LANES), the 32-lattice quantizer
-     (ships.md S68).
-  TRIGGER: the walk/placement chain IS the trigger (0x4a89c/0x4a8af walk
-     commit; 0x21f58 tail arrival placement) — D46-satisfied; the port already
-     implements both shapes in shipsim.cpp walkLaw.
+NEXT tQ11-NEBULA-3-RIG — RUN THE TWO RIG LEGS THE NEBULA-3 CLOSURE LEFT
+OPEN (one session, one entry choreography). SPEC: docs/re/_wip_tQ11NEBULA2.md
+"WHAT THE NEXT SESSION MUST DO" items 1 and 2, WITH THE D:-1 GATE WRITE-FORM
+FIX (the dbg SM D:0xffffffff read-back came 0x0 — write D:-1, NEBULA-2 F8).
+  W1: yaw-hold byte win+0x4f2f bits0/1 + the live yaw RATE by banking
+      win+0x4e46 at the 0x1d7dc paint break (the entry camera yaw 32.0000 deg
+      is the only yaw witness so far; the RATE is what the port's rotation
+      pump needs — _wip_tQ11NEBULA2 F4 names it).
+  W2: a VALID BG2-C gate-OFF pair (nebulae.shp draw gate [win+0x504a], the
+      one saved-display-option seam no banked save can witness — verify the
+      write read-back BOTH ways before trusting the pair).
+ORDERING RATIONALE: the guest dosbox-x session (pid 1037496, live playcap,
+turn frozen 1086 = idle polling) is a RUNNING RIG and it holds the time limit
+(172800s from Dec 22); the offline ledger rows below have no expiry, this one
+does. tQ11-SHIPARM-PORT just LANDED (this session, below) so the system-view
+position family is done to the port's limits — its two residues (lane-endpoint
+frame W4(a); aggregate in-system walk W4(b), OQ-019 territory) need either the
+rig lane-pool read or per-ship state, in that order of cheapness.
+RIG RULES: use your OWN scratch copy per the BLOCKED.md runbook (the prior
+scratch 20261223-013650 is LEFT WITH GATE=0 — do not trust its display
+options); NEVER mount the pristine game dir; cold-leg register reads only
+(_wip_tP9MUSICCYCLE3.md F7).
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.)
-- tQ11-NEBULA-3 rig legs (one session, one entry choreography; spec = docs/re/
-  _wip_tQ11NEBULA2.md "WHAT THE NEXT SESSION MUST DO" items 1 and 2 with the
-  D:-1 gate write-form fix): W1 yaw-hold byte win+0x4f2f + live yaw RATE via
-  win+0x4e46 banking at 0x1d7dc; W2 valid BG2-C gate-OFF pair (verify read-back
-  both ways). NOTE the scratch copy 20261223-013650 is LEFT WITH GATE=0.
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
   deltas; or a user ruling page. Pick at the next iteration's top.
-- RIG NOTE (2026-12-23): a guest session is RUNNING (dosbox-x pid 1037496
-  since Dec 22, playcap live-timeline growing, turn frozen at 1086 — idle
-  polling, NOT a new sitting; r1_t85g_sitting re-runs are not warranted by a
-  growing file alone). Any rig task must use its OWN scratch copy per the
-  BLOCKED.md runbook; never mount the pristine game dir.
+- tQ11-SHIPARM-PORT residue W4(a): the lane-ENDPOINT triple's FRAME (the
+  arrival seed's origin). Read the lane pool THROUGH each star's name+0x10
+  sub-struct pointers (tSYS2LANES law: 58 records, stride 0x27, endpoints are
+  EXACT negations in the +-1845 space) — the ds:0x16147 flat walk gave count
+  641, the wrong structure. Offline, needs no rig.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -557,6 +529,52 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-SHIPARM-PORT 2026-12-23 (THE SYSTEM VIEW'S SHIPS NOW STAND ON
+THEIR MEASURED RECORD TRIPLE; THE GOLDEN-ANGLE SCATTER IS DEAD). Ported the
+closed law (tQ11-SHIPARM-1 W1b): ShipInTransit carries posX/posY/posZ (the
+vendor +0x9e/+0xa2/+0xa6 analog; save format v2->v3, the reader refuses v2),
+systemShipObjects projects the triple through the pinned field affine with the
+record y consumed as Yw DIRECTLY (z-arg = (0.125*zoom - y)/160) — the W0 fit
+(_wip_tQ11SHIPARMPORT.md) reproduces the 3 banked paint witnesses to <=1 px
+and item+0x2f depth EXACT (0.00 delta on 3/3) at the capture camera zs =
+kSysZoomDistanceRecord/7453.4917; a reproduction that substitutes the RECORD
+zoom constant for the capture's D = [win+0x4f1a] 7453.4917 shows a CONSTANT
+-401.86 depth delta — a units trap, not a refutation (the port zs is the
+magnification INVERSE). THE SCATTER IS REFUTED, NOT RETUNED: the witness
+lift/r ratio is NOT constant (1.262..1.777 over the 13, W1) so no lift/r law
+could match; sysShipLayout + kSysShipRadiusMin/Max/LiftRatio DELETED. THE
+ARRIVAL SEED is ported from the runtime decode (scripts/tQ11SHIPARMPORT_
+jittersign.py, save-60 runtime bytes): x,z = snap(LCG%200) NON-NEGATIVE (the
+idiv dividend (state>>16)&0x7fff is non-negative — sar edx,0x1f fills 0; the
+jitter is ONE-QUADRANT [0,200), NOT +-(200,200)), y = q(-200.0) = -192 EXACT
+([0x242aee] read back exact), snapped by the S68 quantizer (ties away from
+zero); fires ONLY on the march arrival leg (the 0x21f77 state 5->4 guard), on
+an isolated shipPosLcg_ stream (salt 0x9e51, named non-port per colonLcg_).
+RESIDUES NAMED NOT FILLED (W4): (a) the lane-ENDPOINT triple's frame is
+UNMEASURED — the seed uses the STAR ORIGIN (W3: the affine applies no
+target-subtract to the kind-2 arm and the star projects at the pinhole
+centre); this session's lane-pool probe at ds:0x16147 read count 641 != 58 =
+WRONG STRUCTURE (resolve via each star's name+0x10 sub-struct, queue row);
+(b) the aggregate model has NO in-system walk, so a seeded ship HOLDS at its
+seed while the 13 witnesses sit 3.6..12.3 cells out because the VENDOR'S WALK
+commits move +0x9e every turn — per-ship walk = OQ-019 territory. PINS:
+shipfield_triple_witness_pin_tq11shiparmport (the 13 triples -> the 3 banked
+witness rows + depth-exact + mutation guards on the y-consumption form) and
+shipfield_arrival_seed_band_tq11shiparmport (band {0..192}/32 + y == -192);
+P3 re-pinned from the retired scatter to the witness triples (12 lifted + the
+1 plane-level ship y=960 -> pal114 side, matches the measured f1f=0 census).
+Suite 1111/0; gate green. D46: TRIGGER = the march arrival (0x21f58 tail),
+PREDICATE = the state 5->4 guard, RESOLVER = the quantizing store 0x49aa8 —
+the chain terminates in the seeded store; the built-ship default (0,0,0) =
+star origin is a DOCUMENTED DEFAULT (kind-3 birth never runs the placement
+tail), not a measured law. OQ-SYSSCR ship-position sub-seam CLOSED at
+measurement+port; W4(a)/(b) stay open in the queue/OQ-019.
 
 LANDED tQ11-SHIPARM-1 2026-12-23 (SHIP FIELD POSITION IS THE RECORD TRIPLE
 rec+0x9e/+0xa2/+0xa6 — AUTHORITATIVE, NOT A PAINTER CACHE — AND THE VENDOR'S
@@ -900,34 +918,3 @@ check first: playcap ring advanced but turn PINNED 1086 with an identical
 26-ship signature across 400 MB (~3.5 h wall) — idle re-saves, not a new
 sitting, so r1_t85g_sitting had nothing to adjudicate. Suite 1100/0. Ledger
 P9-RSHOVERETA port-side residual CLOSED AT MEASUREMENT.
-
-LANDED tP9-SHIPGONE-3 2026-12-22 (SHIPS IN TRANSIT NOW DRAW AS SYSTEM-FIELD
-OBJECTS — PORTED, 6/6 MUTATION KILLS; docs/re/_wip_tP9SHIPGONE1.md S5h/S5i/
-S5j). ITEM DUMP INVERTED (no rig — banked run 20261222-145312
-MEM_W3_PAINT#0_ITEMS, 30 items stride 0x35): the 13 kind-2 ship items carry
-scale16 16384 AT THE RECORD CAMERA (the 0x1c76f formula 16384*zoom/czm with a
-floor 16384 fits 18/18 items — every item whose formula fell below 16384 reads
-exactly 16384, ceiling 2.0 at 0x1c755); foot.y-pos.y inverts through the port
-camera to world-plane radius 4.888..13.431 cells with lift = 1.4 x radius
-(mean 1.407 over the 12 lifted; the 13th sits AT plane level, f1f=0) — the
-[item+0x1f] dropline-colour gate is MEASURED 13/13: set iff the sprite sits
-above its plane foot (pal144 211,255,8 vs pal114 121,0,0, gate 0x1a525); ship
-depths (item+0x2f) 7817.8..8323.8 INTERLEAVE with the planets' 6726.4..8012.6
-and the star's 7453.5 — ONE sorted list, not a second pass. NOT MEASURED
-(honest residual, S5i): NO float triple at any ship-record offset 0..0x15a
-projects to an item foot — the per-ship 3-D position is runtime state
-GAP-ROW-16 ShipInTransit does not carry, so the port scatters deterministically
-inside the measured band (labelled layout law, NOT vendor law). PORT: sysview
-sysShipFieldAdmit (state-4 analog orbitStar<0/orderTarget<0/target==star =
-0x22304+0x1d6bb), sysShipLayout (golden-angle ladder in band 4.9..13.4 cells,
-lift 1.4r), systemShipObjects (project+foot+DESCENDING depth sort+abovePlane+
-artRec=sysShipArtRec(hullClass)); ui.cpp merges ships into the EXISTING depth-
-sorted planet pass (tP9SYSDEPTH-1 sort), per item dropline then sprite
-smshipLibs[owner] frame artRec, scale clamp(0.25..2.0)*zoom/czm. Fleet-row
-LEFT-press navigation was ALREADY ported (tFLEETROWCLICK FleetRowAction::
-SystemView) and is re-pinned end-to-end. tests/test_shipfield_tp9shipgone.cpp
-4 tests; MUTATIONS: admit-orbiter KILLED(2), admit-transit KILLED(2),
-sort-ascending KILLED(8), radius-off-band KILLED(13), artRec-const KILLED(2),
-dropline-polarity KILLED(6) — the dropline pin was added AFTER M6 initially
-SURVIVED (tests checked the geometry predicate, not the abovePlane FIELD).
-Suite 1100/0. Ledger P9-SHIPGONE CLOSED with the position residual named.

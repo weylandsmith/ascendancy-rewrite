@@ -298,6 +298,31 @@ struct ShipInTransit {
     // ps.pendingCell (the cell the order took). Paint-side datum like
     // birthTurn/hullClass; -1 = no cell (pre-tPLN2-3 records).
     int orbitCell = -1;
+    // tQ11-SHIPARM-PORT FIELD POSITION (docs/re/_wip_tQ11SHIPARMPORT.md):
+    // the vendor's [rec+0x9e/+0xa2/+0xa6] float triple — the ship's position
+    // in the SYSTEM FIELD frame (star at origin, 160 units/cell, y = the
+    // affine's Yw directly: the tQ11BODYLIFT W2 fit reproduces the 13 banked
+    // witness ships' screen px and item+0x2f depth EXACTLY through the pinned
+    // field affine with y consumed untransformed). This is the MEASURED
+    // authoritative position (36 writers, ZERO inside the paint region
+    // [0x1a000,0x1f000) while the paint region READS it 7x; 13/13 exact
+    // multiples of 32 = the S68 quantizer stamp; the yaw-32 capture's
+    // post-paint save is byte-identical to the never-painted live save —
+    // _wip_tQ11SHIPARM W1b). NOT part of the GAP-ROW-16 AI/order gap: it is
+    // a measured vendor field, and ShipSim::Ship::pos (shipsim.h, the +0x9e
+    // analog) already carries the same law for the per-ship engine.
+    // DEFAULT (0,0,0) = THE STAR ORIGIN, a DOCUMENTED DEFAULT not a measured
+    // law: the cited seed writer is the arrival placement tail 0x21f58 alone
+    // (kind-4 writer census, tSHIP-ORBIT W1), and kind-3 birth at 0x49cd6
+    // never runs it — so no cited law puts a built ship anywhere else until
+    // its first arrival seeds it. The 13 banked in-system witnesses sit
+    // 3.6..12.3 cells out because the WALK commits (0x4a89c/0x4a8af, the
+    // 0x4a2cf quantizing store) move +0x9e every turn; the aggregate model
+    // has no per-turn in-system walk, so a port ship holds its seed (named
+    // residue W4(b), _wip_tQ11SHIPARMPORT).
+    // Seeded at the ARRIVAL placement leg by seedShipFieldPos (campaign.cpp);
+    // leave-orbit does NOT re-seed (0x22127 re-points the parent only).
+    float posX = 0.f, posY = 0.f, posZ = 0.f;
     // tSHIPYARD-3 DESIGN SLOTS (docs/re/_wip_tSHIPYARD3.md F2/F10): the
     // vendor's design record carries its gizmos at [design+0xab] with STRIDE
     // 7 (0x496a3 `lea edx,[ebx*8]; sub edx,ebx` = 7*idx — 25 slots x 7 = the
@@ -1982,6 +2007,36 @@ private:
     uint32_t orbitArtLcg_ = 0;
     int orbitArtNext();
     void seedOrbitArt();
+    // tQ11-SHIPARM-PORT ARRIVAL PLACEMENT (docs/re/_wip_tQ11SHIPARMPORT.md
+    // W2/W5): the vendor's placement tail FUN_00021f58 0x21f77..0x2202f
+    // (runtime-decoded, the tNOTATION-1 decode in _wip_tQ11SHIPARMPORT_jittersign)
+    // seeds the record's +0x9e triple on the state->4 arrival leg:
+    //   X := q(endpoint.x + LCG()%200)   (0x21feb call 0x7824f, 0x21ff7
+    //                                     `sar edx,0x1f` + `idiv ebx=0xc8` ->
+    //                                     NON-NEGATIVE remainder, W2)
+    //   Y := q(-200.0)                   (0x21fe1 fadd [0x242aee] = -200.0
+    //                                     EXACT; q(-200) = -192)
+    //   Z := q(endpoint.z + LCG()%200)   (same idiv leg, second draw)
+    //   then 0x2202a call 0x49aa8 (the S68 quantizer, q = ties-away-from-zero
+    //     snap to 32) and 0x2202f BYTE[+0x58] := 4.
+    // The endpoint triple's FRAME is UNMEASURED (residue W4(a): the lane
+    // pool's endpoint pairs are +-1845-space negations, a different scale
+    // from the ship triples' 3.6..12.3-cell span), so the port seeds at the
+    // STAR ORIGIN — the frame origin IS the viewed star (W3, the affine has
+    // no target subtract and the star projects at the pinhole centre).
+    // Isolated stream shipPosLcg_ (same FUN_0007824f form, seeded
+    // cfg.seed ^ 0x9e51u — salt named non-port, colonLcg_ precedent): the
+    // draw SHAPE (%200 twice through the LCG) is the ported law; the stream
+    // position is not a vendor claim. The band pins: x,z in {0..192} snapped
+    // = {0,32,...,192}, y EXACTLY -192.
+    uint32_t shipPosLcg_ = 0;
+    int shipPosNext();
+
+  public:
+    // Test-visible (setFleetForTest precedent): the arrival placement seed.
+    void seedShipFieldPos(ShipInTransit& sh);
+
+  private:
     std::vector<char> war_;
     // t204: attacked-mark array analog of [0x48304] — t205 CORRECTED the
     // index identity: one byte PER STAR (0x43afa writes

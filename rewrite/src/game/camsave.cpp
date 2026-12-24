@@ -48,6 +48,11 @@ class Writer {
         std::memcpy(&u, &d, 8);  // IEEE-754 bit image, exact round-trip
         u64(u);
     }
+    void f32(float f) {
+        uint32_t u;
+        std::memcpy(&u, &f, 4);  // IEEE-754 bit image, exact round-trip
+        u32(u);
+    }
     void boolean(bool v) { u8(v ? 1 : 0); }
     void str(const std::string& s) {
         u32(static_cast<uint32_t>(s.size()));
@@ -172,6 +177,14 @@ void writeShip(Writer& w, const ShipInTransit& s) {
     w.i32(s.hullClass);
     w.i32(s.orbitStar);
     w.i32(s.orbitCell);
+    // tQ11-SHIPARM-PORT: the field position triple (vendor +0x9e/+0xa2/+0xa6)
+    // — the system view draws the ship from these, so a save that dropped
+    // them would teleport every in-system ship to the star on restore.
+    // Format version 2 -> 3 with this field (the reader refuses a mismatched
+    // version, the tP9-NOBUILDPOPUP precedent).
+    w.f32(s.posX);
+    w.f32(s.posY);
+    w.f32(s.posZ);
     for (uint8_t b : s.designSlots) w.u8(b);
     w.i32(s.designFilled);
     w.str(s.designName);
@@ -245,6 +258,7 @@ bool writeCampaignState(const Campaign& c, std::vector<uint8_t>* out) {
     w.u32(c.homeLcg_);
     w.u32(c.colonLcg_);
     w.u32(c.orbitArtLcg_);
+    w.u32(c.shipPosLcg_);  // tQ11-SHIPARM-PORT arrival-placement stream (v3)
     w.u32(c.visLcg_);
     // ---- roster / ownership / planets ----
     w.i32Vec(c.specOf_);
@@ -407,6 +421,7 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
     if (!in.u32(c.homeLcg_)) return false;
     if (!in.u32(c.colonLcg_)) return false;
     if (!in.u32(c.orbitArtLcg_)) return false;
+    if (!in.u32(c.shipPosLcg_)) return false;  // tQ11-SHIPARM-PORT (v3)
     if (!in.u32(c.visLcg_)) return false;
     if (!in.i32Vec(c.specOf_)) return false;
     if (!in.i32Vec(c.owner_)) return false;
@@ -457,6 +472,8 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
         if (!in.i32(s.owner) || !in.i32(s.from) || !in.i32(s.target) ||
             !in.i32(s.birthTurn) || !in.i32(s.hullClass) ||
             !in.i32(s.orbitStar) || !in.i32(s.orbitCell)) return false;
+        // tQ11-SHIPARM-PORT field triple (paired with writeShip; version 3).
+        if (!in.f32(s.posX) || !in.f32(s.posY) || !in.f32(s.posZ)) return false;
         for (uint8_t& byte : s.designSlots)
             if (!in.u8(byte)) return false;
         if (!in.i32(s.designFilled) || !in.str(s.designName) ||
@@ -470,6 +487,7 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
         if (!in.i32(s.owner) || !in.i32(s.from) || !in.i32(s.target) ||
             !in.i32(s.birthTurn) || !in.i32(s.hullClass) ||
             !in.i32(s.orbitStar) || !in.i32(s.orbitCell)) return false;
+        if (!in.f32(s.posX) || !in.f32(s.posY) || !in.f32(s.posZ)) return false;
         for (uint8_t& byte : s.designSlots)
             if (!in.u8(byte)) return false;
         if (!in.i32(s.designFilled) || !in.str(s.designName) ||
@@ -666,6 +684,12 @@ bool CampaignSaveReader::dbl(double& v) {
     if (!u32(lo) || !u32(hi)) return false;
     uint64_t u = (uint64_t(lo)) | (uint64_t(hi) << 32);
     std::memcpy(&v, &u, 8);
+    return true;
+}
+bool CampaignSaveReader::f32(float& v) {
+    uint32_t u;
+    if (!u32(u)) return false;
+    std::memcpy(&v, &u, 4);
     return true;
 }
 bool CampaignSaveReader::boolean(bool& v) {
@@ -967,6 +991,7 @@ bool campaignStateEqual(const Campaign& a, const Campaign& b,
     if (!eqi("homeLcg_", a.homeLcg_, b.homeLcg_)) return false;
     if (!eqi("colonLcg_", a.colonLcg_, b.colonLcg_)) return false;
     if (!eqi("orbitArtLcg_", a.orbitArtLcg_, b.orbitArtLcg_)) return false;
+    if (!eqi("shipPosLcg_", a.shipPosLcg_, b.shipPosLcg_)) return false;
     if (!eqi("visLcg_", a.visLcg_, b.visLcg_)) return false;
     if (!eqv("specOf_", a.specOf_, b.specOf_)) return false;
     if (!eqv("owner_", a.owner_, b.owner_)) return false;
@@ -1013,6 +1038,7 @@ bool campaignStateEqual(const Campaign& a, const Campaign& b,
             if (p.owner != q.owner || p.from != q.from || p.target != q.target ||
                 p.birthTurn != q.birthTurn || p.hullClass != q.hullClass ||
                 p.orbitStar != q.orbitStar || p.orbitCell != q.orbitCell ||
+                p.posX != q.posX || p.posY != q.posY || p.posZ != q.posZ ||
                 p.designSlots != q.designSlots ||
                 p.designFilled != q.designFilled ||
                 p.designName != q.designName || p.orderTarget != q.orderTarget)

@@ -223,10 +223,11 @@ const char* sysStarClass(int typeIdx);
 // vendor law — planets now come from the measured lookup table in
 // game/mapgen.h (docs/re/_wip_tQ11PLANETPOS.md W6/W7) — so NOTHING IN src/
 // calls orbitAngle/orbitRadius any more (they survive only pinned by
-// test_sysview_t410 as the historical law). kGoldenAngle is STILL LIVE for
-// SHIP placement (sysShipLayout below): the vendor's per-ship 3-D position is
-// runtime state the port does not carry, so ships keep the labelled golden-
-// angle scatter. Do not reuse orbitAngle/orbitRadius for planets.
+// test_sysview_t410 as the historical law). kGoldenAngle's LAST consumer was
+// sysShipLayout (the ship scatter), RETIRED by tQ11-SHIPARM-PORT — ships now
+// carry the measured record triple (docs/re/_wip_tQ11SHIPARMPORT.md); the
+// constant survives only for orbitAngle's historical pin. Do not reuse
+// orbitAngle/orbitRadius for planets or ships.
 inline constexpr double kGoldenAngle = 2.399963229728653;  // pi*(3-sqrt(5))
 inline constexpr double kOrbitBase = 60.0;
 inline constexpr double kOrbitPitch = 34.0;
@@ -970,22 +971,25 @@ std::array<NebulaRingRow, 9> nebulaRingTable(unsigned seed);
 //                (7817..8324 vs planets 6726..8013, star 7453) — ships join
 //                the ONE depth-sorted display list (tP9SYSDEPTH-1 sort), they
 //                are NOT a separate pass.
-// POSITION (labelled PORT LAYOUT, NOT vendor law — the honest seam): the
-// measured per-ship foot inverts through the t631-SYSZOOM camera to world
-// cells r 4.9..13.4 around the star with height 1.4 x r above the plane
-// (lift/r mean 1.407, band 1.09..1.61 over the 12 lifted ships; S5i), but NO
-// float triple at ANY ship-record offset 0..0x15a projects to an item foot
-// (exhaustive scan of the banked records) — the per-ship 3-D position is
-// runtime state the port's GAP-ROW-16 ShipInTransit does not carry. The port
-// therefore places ships by a labelled golden-angle scatter (sysShipLayout
-// below), radius inside the MEASURED band and lift = kSysShipLiftRatio *
-// radius (measured band mean). NOTE tQ11-PLANETPOS: the PLANETS no longer use
-// this law — they carry a measured position from game/mapgen.h; ships remain
-// on the labelled scatter because the ship position datum does not exist in
-// the port's records (an earlier version of this comment said ships shared the
-// planet law; that became false when planets got real positions). Azimuth/
-// radius scatter is a port choice; the band, the lift ratio, the dropline and
-// its colour gate are measured.
+// POSITION (tQ11-SHIPARM-PORT — the labelled scatter is RETIRED): the vendor's
+// per-ship position IS the record's +0x9e/+0xa2/+0xa6 float triple (36
+// writers, ZERO inside the paint region [0x1a000,0x1f000) while the paint
+// region READS it 7x — 0x1a00f..0x1a026 copies it to window scratch,
+// 0x1c6a9..0x1c6c3 stages it into the projection scratch; 13/13 banked kind-2
+// triples are exact multiples of 32 = the S68 quantizer stamp; the yaw-32
+// capture's post-paint save is byte-identical to the never-painted live save —
+// docs/re/_wip_tQ11SHIPARM W1b). The triple projects through the SAME pinned
+// field affine as the planets with the record's y consumed as Yw DIRECTLY
+// (z-arg = (0.125*zoom - y)/160): the fit reproduces the 3 witness ships'
+// screen px to <=1 px and item+0x2f depth EXACTLY (0.00 delta) at the capture
+// camera zs = kSysZoomDistanceRecord/7453.4917 — docs/re/_wip_tQ11BODYLIFT.md
+// W2 + _wip_tQ11SHIPARMPORT W0. THE RETIRED SCATTER (sysShipLayout golden-
+// angle ladder, radius band 4.9..13.4, lift = 1.4*r) is REFUTED as a law by
+// the same fit: the witness lift/r ratio is NOT constant (1.262..1.777 over
+// the 13, _wip_tQ11SHIPARMPORT W1), and the triple reproduces all 13 rows
+// where no lift/r law can. The port carries the triple on ShipInTransit
+// (posX/posY/posZ, campaign.h) — seeded at arrival by the 0x21f58 placement
+// law, (0,0,0) = star origin default for ships that never arrived.
 struct SysShipObj {
     int fleetIndex = -1;   // index into Campaign::fleet()
     int owner = -1;        // ship owner (the shape-lib slot law)
@@ -999,24 +1003,6 @@ struct SysShipObj {
     double depth = 0.0;    // the item+0x2f sort key (fieldDepth at pos)
     bool abovePlane = true;  // [item+0x1f] colour gate (foot.y > pos.y)
 };
-inline constexpr double kSysShipRadiusMin = 4.9;   // measured band (S5i)
-inline constexpr double kSysShipRadiusMax = 13.4;  // measured band (S5i)
-inline constexpr double kSysShipLiftRatio = 1.4;   // measured mean 1.407
-// The labelled layout law for ship slot i (ordinal among admitted ships):
-// radius inside the measured band, azimuth the golden-angle ladder (the same
-// deterministic spiral the planet dots use; the vendor's azimuth CLUSTER
-// 52..87 deg is one-system-one-camera evidence with an unverified cause —
-// NOT ported, S5i).
-inline void sysShipLayout(int slot, double& radiusCells, double& azimuthRad) {
-    const double g = slot * kGoldenAngle;
-    // Fractional turn [0,1) drives the radius spread across the measured
-    // band; the azimuth is the golden-angle ladder itself (the caller adds
-    // the camera yaw like systemOrbits does).
-    const double turn = g / (2.0 * 3.14159265358979);
-    const double frac = turn - std::floor(turn);
-    radiusCells = kSysShipRadiusMin + (kSysShipRadiusMax - kSysShipRadiusMin) * frac;
-    azimuthRad = g;
-}
 // THE ADMISSION PREDICATE (0x22304 state-4 arm 0x2237a + producer re-check
 // 0x1d6bb, mapped onto the port's record split — fleetlist.h kind table):
 // a fleet_ record IN SYSTEM (orbitStar < 0, no lane order pending) whose

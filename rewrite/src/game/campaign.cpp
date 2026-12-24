@@ -210,6 +210,11 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     // tSYS2-PLANET-ART: isolated per-orbit ART SELECTOR stream (seedOrbitArt
     // is the SOLE consumer; same discipline as colonLcg_, own salt).
     orbitArtLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0x0a21u;
+    // tQ11-SHIPARM-PORT: isolated arrival-placement stream (seedShipFieldPos
+    // is the SOLE consumer; salt named non-port per the colonLcg_ precedent —
+    // the DRAW SHAPE %200 twice is the ported 0x21feb/0x2200c law, the stream
+    // position is not a vendor claim).
+    shipPosLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0x9e51u;
     // tPL-D1: homes must exist BEFORE the terrain loop so the per-spec home
     // TABLE can feed size/row (law block at the terrain loop below).
     pickHomeStars();
@@ -772,6 +777,49 @@ int Campaign::colonNext() {
 int Campaign::orbitArtNext() {
     orbitArtLcg_ = orbitArtLcg_ * 0x41C64E6Du + 0x3039u;
     return static_cast<int>((orbitArtLcg_ >> 16) & 0x7fffu);
+}
+
+// tQ11-SHIPARM-PORT (docs/re/_wip_tQ11SHIPARMPORT.md W2/W5): the arrival
+// placement tail FUN_00021f58 0x21f77..0x2202f seeds the record's +0x9e
+// triple when the ship leaves a lane (state 5 -> 4):
+//   Y += [0x242aee] = -200.0 exactly (0x21fdd fld / 0x21fe1 fadd / 0x21fe7
+//       fstp, the constant read back EXACT -200.0 from the save's runtime
+//       code bytes — scripts/tQ11SHIPARMPORT_jittersign.py);
+//   Z += LCG()%200 (0x21feb call 0x7824f, 0x21ff7 `sar edx,0x1f` fills 0 for
+//       the NON-NEGATIVE draw (state>>16)&0x7fff, 0x21ffa idiv ebx=0xc8 ->
+//       remainder in [0,199]; the dividend sign makes it NON-NEGATIVE — the
+//       jitter is ONE-QUADRANT [0,200), not +-(200,200));
+//   X += LCG()%200 (second identical leg 0x2200c..0x2201c);
+//   0x2202a call 0x49aa8 = the S68 QUANTIZING STORE (q = ties-away-from-zero
+//   snap to 32, ships.md S68 banked tie semantics — the same shape as
+//   shipsim.cpp snapGrid, duplicated here as a file-local copy of the law),
+//   then 0x2202f BYTE[+0x58] := 4.
+// Through the quantizer the band is x,z in {0,32,...,192} and y EXACTLY -192.
+// The endpoint triple's FRAME is UNMEASURED (residue W4(a)), so the port
+// seeds at the STAR ORIGIN (W3: the field frame's origin IS the viewed star;
+// the affine applies no target subtract to the kind-2 arm). The LCG stream
+// is the port's OWN isolated shipPosLcg_ (salt named non-port, colonLcg_
+// precedent): the DRAW SHAPE (%200 twice) is the ported law, not the stream
+// position.
+float shipPosQuantize(float v) {
+    // S68 tie semantics: q = trunc(round(v + 16*sign(v))/32)*32 — ties go
+    // AWAY FROM ZERO, identical to shipsim.cpp snapGrid (std::round(a/g)*g).
+    return std::round(v / 32.0f) * 32.0f;
+}
+
+int Campaign::shipPosNext() {
+    shipPosLcg_ = shipPosLcg_ * 0x41C64E6Du + 0x3039u;
+    return static_cast<int>((shipPosLcg_ >> 16) & 0x7fffu);
+}
+
+void Campaign::seedShipFieldPos(ShipInTransit& sh) {
+    // The 0x21f77 GUARD (cmp ah,[esi+0x58]; cmp 5 — ONLY lane-transit ->
+    // in-system seeds): the caller reaches here on the march ARRIVAL leg,
+    // the port's state-5 -> state-4 transition. Leave-orbit (0x22127,
+    // shipLeaveOrbit) re-points the parent only and must NOT seed.
+    sh.posX = shipPosQuantize(static_cast<float>(shipPosNext() % 200));
+    sh.posY = shipPosQuantize(-200.0f);  // 0x242aee = -200.0 EXACT -> -192
+    sh.posZ = shipPosQuantize(static_cast<float>(shipPosNext() % 200));
 }
 
 // tSYS2-PLANET-ART (D44 item 1; docs/re/_wip_tSYS2PLANETART.md F4/F7/F13): seed
@@ -2990,6 +3038,14 @@ void Campaign::shipOrderMarchPhase() {
                                  // position (vendor: no gradient -> no move)
         sh.from = sh.target;
         sh.target = next;
+        // tQ11-SHIPARM-PORT ARRIVAL PLACEMENT (0x21f77 guard: seeds ONLY on
+        // the lane-transit -> in-system transition, i.e. the FINAL hop that
+        // lands the ship in the destination system). The vendor's placement
+        // tail 0x21f77..0x2202f writes the +0x9e triple exactly when BYTE
+        // [+0x58] flips 5 -> 4; mid-lane hops keep the lane-local march
+        // fields and never touch +0x9e (ships.md S68 RUNTIME: the march never
+        // writes galactic +0x9e). So the seed fires when the hop LANDS.
+        if (sh.target == sh.orderTarget) seedShipFieldPos(sh);
     }
 }
 

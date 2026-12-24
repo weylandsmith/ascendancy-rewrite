@@ -69,7 +69,11 @@
 
 namespace ascend::game {
 
-inline constexpr uint32_t kSaveVersion = 2;
+inline constexpr uint32_t kSaveVersion = 3;  // v3 (tQ11-SHIPARM-PORT): the
+// ShipInTransit field triple posX/posY/posZ (vendor +0x9e/+0xa2/+0xa6) joins
+// writeShip/readShip AND the shipPosLcg_ stream joins the LCG block; a v2
+// file cannot carry them, so the reader refuses it by name (the v1 -> v2
+// bump precedent: the tP9-NOBUILDPOPUP topic-17 field, camsave.cpp:189).
 inline constexpr uint32_t kSaveMagic = 0x56415343u;  // 'CSAV' little-endian
 
 // The caller's table set. A save names the table SIZES it was written against
@@ -113,6 +117,7 @@ class CampaignSaveReader {
     bool u64(uint64_t& v);
     bool i32(int& v);
     bool dbl(double& v);
+    bool f32(float& v);  // tQ11-SHIPARM-PORT: the ship field triple
     bool boolean(bool& v);
     bool str(std::string& s);
     // Raw POD image (the file carries the writer's sizeof, checked against

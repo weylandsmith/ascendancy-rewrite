@@ -428,32 +428,54 @@ std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
 // hull class byte3 (0x1d6f1), dropline sprite->plane foot with the 0x1a525
 // colour gate (measured 13/13: lifted ships pal144, the plane-level ship
 // pal114), depth key item+0x2f INTERLEAVED with the planets (one sorted list,
-// tP9SYSDEPTH-1). The per-ship 3-D position is runtime state the GAP-ROW-16
-// port model does not carry (no ship-record float triple projects to an item
-// foot — S5i exhaustive scan), so the layout is the labelled golden-angle law
-// sysShipLayout inside the MEASURED band (r 4.9..13.4 cells, lift 1.4*r).
+// tP9SYSDEPTH-1). POSITION (tQ11-SHIPARM-PORT, docs/re/_wip_tQ11SHIPARMPORT):
+// the ship's OWN record triple posX/posY/posZ (the vendor +0x9e/+0xa2/+0xa6
+// — authoritative, _wip_tQ11SHIPARM W1b), projected through the SAME field
+// affine as the planets with the triple's y consumed as Yw DIRECTLY: the
+// affine's third argument is z-HEIGHT above the plane, and Yw =
+// 0.125*zoom - z*160, so the z-arg is (0.125*zoom - posY)/160. The W0 fit
+// (_wip_tQ11SHIPARMPORT) reproduces the 3 witness ships' screen px to <=1 px
+// and the item+0x2f depth EXACTLY (0.00 delta on 3/3) at the capture camera
+// zs = kSysZoomDistanceRecord/7453.4917. The golden-angle scatter it replaces
+// (sysShipLayout, band 4.9..13.4, lift 1.4*r) is REFUTED as a law (lift/r is
+// NOT constant across the 13 witnesses: 1.262..1.777). Yaw: like
+// systemOrbits/systemLaneDrops, the port spins the LAYOUT by fc.yaw (the
+// vendor rotates the matrix, win+0x4e46, yaw 0 in the captured basis).
 std::vector<SysShipObj> systemShipObjects(const ascend::game::Campaign& camp,
                                           int star, const SysFieldCam& fc) {
     std::vector<SysShipObj> out;
     if (star < 0) return out;
     const auto& fleet = camp.fleet();
+    // The record y is Yw (world units at the CURRENT camera zoom scale
+    // 160/zoom); fieldProject's z-arg is the HEIGHT ABOVE THE PLANE in cells,
+    // and its own Yw term is kFieldPlaneRatio*sysZoomScalar(zs) - z*160, so
+    // z = (0.125*zoom - posY)/160 feeds posY through as Yw unchanged. The
+    // witness fit pins this exact consumption (depth delta 0.00 on 3/3).
+    const double zoom = sysZoomScalar(fc.zs);
     for (size_t i = 0; i < fleet.size(); ++i) {
         const auto& sh = fleet[i];
         if (!sysShipFieldAdmit(sh, star)) continue;  // 0x22304 + 0x1d6bb
-        double r = 0.0, a = 0.0;
-        sysShipLayout(int(i), r, a);
-        const double ca = std::cos(a + fc.yaw), sa = std::sin(a + fc.yaw);
-        const double X = r * ca, Y = r * sa;
-        const double lift = kSysShipLiftRatio * r;  // measured band mean
+        // The record triple is star-local FIELD frame (W3: the affine applies
+        // no camera-target subtract to the kind-2 arm and the viewed star
+        // projects at the pinhole centre, tQ11PLANETPOS W1/W5). Yaw rotates
+        // the horizontal components (x,z) exactly as systemOrbits rotates the
+        // planet layout; the y component is the height axis, unchanged.
+        const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
+        const double X = (double(sh.posX) * ca - double(sh.posZ) * sa) /
+                         kFieldWorldPerCell;
+        const double Y = (double(sh.posX) * sa + double(sh.posZ) * ca) /
+                         kFieldWorldPerCell;
+        const double hAbovePlane =
+            (kFieldPlaneRatio * zoom - double(sh.posY)) / kFieldWorldPerCell;
         SysShipObj o;
         o.fleetIndex = int(i);
         o.owner = sh.owner;
         o.hullClass = sh.hullClass;
         o.artRec = sysShipArtRec(sh.hullClass);  // 0x1d6f1 frame byte law
-        o.pos = fieldProject(fc, X, Y, lift);       // the lifted sprite point
-        o.foot = fieldProject(fc, X, Y, 0.0);       // 0x1c7b4 plane foot
-        o.depth = fieldDepth(fc, X, Y, lift);       // item+0x2f analog
-        o.abovePlane = o.foot.y > o.pos.y;          // the [item+0x1f] gate
+        o.pos = fieldProject(fc, X, Y, hAbovePlane);  // the sprite point
+        o.foot = fieldProject(fc, X, Y, 0.0);         // 0x1c7b4 plane foot
+        o.depth = fieldDepth(fc, X, Y, hAbovePlane);  // item+0x2f analog
+        o.abovePlane = o.foot.y > o.pos.y;            // the [item+0x1f] gate
         out.push_back(o);
     }
     // The vendor sorts the ONE display list DESCENDING by depth (0x1a39c
