@@ -236,28 +236,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tQ11-NEBULA-3-RIG — RUN THE TWO RIG LEGS THE NEBULA-3 CLOSURE LEFT
-OPEN (one session, one entry choreography). SPEC: docs/re/_wip_tQ11NEBULA2.md
-"WHAT THE NEXT SESSION MUST DO" items 1 and 2, WITH THE D:-1 GATE WRITE-FORM
-FIX (the dbg SM D:0xffffffff read-back came 0x0 — write D:-1, NEBULA-2 F8).
-  W1: yaw-hold byte win+0x4f2f bits0/1 + the live yaw RATE by banking
-      win+0x4e46 at the 0x1d7dc paint break (the entry camera yaw 32.0000 deg
-      is the only yaw witness so far; the RATE is what the port's rotation
-      pump needs — _wip_tQ11NEBULA2 F4 names it).
-  W2: a VALID BG2-C gate-OFF pair (nebulae.shp draw gate [win+0x504a], the
-      one saved-display-option seam no banked save can witness — verify the
-      write read-back BOTH ways before trusting the pair).
-ORDERING RATIONALE: the guest dosbox-x session (pid 1037496, live playcap,
-turn frozen 1086 = idle polling) is a RUNNING RIG and it holds the time limit
-(172800s from Dec 22); the offline ledger rows below have no expiry, this one
-does. tQ11-SHIPARM-PORT just LANDED (this session, below) so the system-view
-position family is done to the port's limits — its two residues (lane-endpoint
-frame W4(a); aggregate in-system walk W4(b), OQ-019 territory) need either the
-rig lane-pool read or per-ship state, in that order of cheapness.
-RIG RULES: use your OWN scratch copy per the BLOCKED.md runbook (the prior
-scratch 20261223-013650 is LEFT WITH GATE=0 — do not trust its display
-options); NEVER mount the pristine game dir; cold-leg register reads only
-(_wip_tP9MUSICCYCLE3.md F7).
+NEXT tQ11-YAWTRIG-STATIC — READ THE WINDOW-MANAGER DISPATCH THAT TURNS A
+MOUSE RELEASE INTO SENDMESSAGE 50/51 (the BATROTLEFT/BATROTRIGHT yaw arm),
+STATIC FIRST, no rig. WHY THIS IS NEXT: tQ11-NEBULA-4 CLOSED the BG2-C nebula
+draw gate at measurement (LANDED below) but W1's yaw RATE stays UNMEASURED
+because synthetic xsend clicks at the recorded BATROTLEFT rect (479,403)-
+(493,433) NEVER set hold byte win+0x4f2f bit0 — press edge AND release edge
+both failed in two rig runs (docs/re/_wip_tQ11NEBULA4.md F7), while canvas
+clicks repaint fine, so the button's SENDMESSAGE 50 does not follow from a raw
+click at its recorded rect. The D46 TRIGGER for the yaw pump is therefore
+still UNMEASURED as an input edge: arm 0x1b3cc (hold byte win+0x4f2f bits0/1)
+and pump 0x1b513 -> rotator 0x1ca00 are cited, but WHO posts msg 50/51 and
+under what predicate is unread. SPEC: in work/r331_disasm.txt find the
+window-manager button hit-test/dispatch (candidates: the handler prologue
+0x1b3ab gates [ebp+0x39] != -1 into a help-mode 0x2a428 call with ebx=0x2e5
+= HELPINDEX batspin; windows.txt gives BATROTLEFT state "1 16" and msgs 50/
+51; find the poster of 50/51 — grep the message-id constants through the WMM
+dispatch, the button-record structure, and the mouse-up path) and write the
+TRIGGER->PREDICATE chain to a law doc (docs/re/_wip_tQ11YAWTRIG.md). IF the
+static read names an actionable synthetic-input route (a different rect, a
+capture-then-release timing, a parent-window hit-test quirk), ONE rig attempt
+at the rate is in-scope (scripts/tQ11NEB4_rig.py is the working instrument:
+entry choreography proven 3/4 launches, rot leg 0x1ca00 armed, hold-byte
+reads; relaunch on the dbg BREAK crash, F8). If not, land the static chain +
+honest negative and hand the rate back with the corrected input recipe.
+ORDERING RATIONALE: it is the only open item of the NEBULA family, it is
+static-first so it does not burn the rig lottery, and the rate measurement is
+gated behind it by the EVIDENCE-ROLE LAW (D46) — a RESOLVER (0x1ca00) is
+already cited; porting or pinning a rate without the TRIGGER edge is exactly
+what D46 forbids.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.)
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
@@ -267,6 +274,9 @@ options); NEVER mount the pristine game dir; cold-leg register reads only
   sub-struct pointers (tSYS2LANES law: 58 records, stride 0x27, endpoints are
   EXACT negations in the +-1845 space) — the ds:0x16147 flat walk gave count
   641, the wrong structure. Offline, needs no rig.
+- tQ11-YAWRATE (blocked behind tQ11-YAWTRIG-STATIC): once the msg-50/51
+  poster is known, measure the yaw rate at rot 0x1ca00 fires (bank
+  win+0x4e46 per fire; entry yaw 32.0000 deg is the only yaw witness so far).
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -534,6 +544,48 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tQ11-NEBULA-4 2026-12-23 (THE BG2-C NEBULA DISPLAY GATE IS MEASURED:
+GATE OFF HIDES THE NEBULA PICTURE — THE PORT'S UNCONDITIONAL DRAW MATCHES THE
+SHIPPED DEFAULT; THE YAW-HOLD INPUT EDGE IS REFUTED FOR SYNTHETIC CLICKS AT
+THE RECORDED RECT). W2 CLOSED AT MEASUREMENT (rig run tQ11NEB4-20261223-233211,
+scripts/tQ11NEB4_rig.py, docs/re/_wip_tQ11NEBULA4.md F6): live pair on the dbg
+rig with PROOF OF REPAINT — gate win+0x504a written 0 (SM D:0, read-back 0x0)
+vs ON (SMV b:ff ff ff ff, read-back 0xffffffff; the SM/SMV D:/d: EXPRESSION
+FORMS for -1/0xffffffff WRITE ZERO while reporting hdr OK — read-back-verify
+EVERY dbg write, F2), identical repaint-pulse input both windows; diff
+OFF-vs-ON = 1010 px ALL inside ONE 59x72 bbox x205..264 y162..234 = one
+nebula item's 72x63 record footprint, ALL 1010 brighter ON (nebula pixels
+present ON, absent OFF at repaint; vision-confirmed spiral-galaxy picture in
+the ON crop, black in the OFF crop). Caveat measured too: a click repaints
+only the clicked item's dirty rect, so stale ON pixels survive OUTSIDE it —
+the cull acts at repaint of the item's rect, matching static PREDICATE 0x1a87f
+(cmp BYTE[esi],4 / cmp DWORD[eax+0x504a],0 / je skip) inside visibility
+predicate 0x1a4f8 (callers 0x1d893/0x1d8a7/0x1d92f, the frame painter —
+PRESENTATION role). Gate default 0xffffffff in 786/786 saves = the vendor
+draws nebulae; NO port change. W1 HONEST NEGATIVE (F7): xsend clickdn
+(press-only, run 222734) AND click (press+release, run 233211) at the
+windows.txt BATROTLEFT rect (479,403)-(493,433) both leave hold byte
+win+0x4f2f = 0x00 and the rot leg (BP 0x1ca00, single caller 0x1b531,
+reachable ONLY with hold bit0|bit1) fires ZERO — while canvas clicks repaint
+fine, so input reaches the window but the button's SENDMESSAGE 50 does not
+follow from a raw click at its recorded rect; the WM hit-test/dispatch that
+posts 50/51 is UNREAD (candidate: handler prologue 0x1b3ab [ebp+0x39]!=-1
+help-mode swallow into 0x2a428 ebx=0x2e5 HELPINDEX batspin). YAW RATE stays
+UNMEASURED; entry yaw 32.0000 deg re-confirmed a THIRD time (run 7 enter stop,
+mat0 0.848048). HARNESS (F8): dbg-build BREAK crash ("corrupted double-linked
+list", runs 5/6 of 7 — relaunch is the mitigation, do not re-arch settle
+timing); diff_px indexes a FIXED 640x480 grid (crop+diff => IndexError; diff
+full frames or re-diff crops in numpy); entry walker hover re-fire is
+stochastic (run 4 3/3 misses vs 2/3/7 first-try). Ledger: OQ-SYSSCR BG2-C
+CLOSED (the named seam now carries the measured gate pair + the yaw-trigger
+negative); row stays OPEN on its other named seams. NEXT: tQ11-YAWTRIG-STATIC
+(the msg-50/51 poster, static first).
 
 LANDED tQ11-SHIPARM-PORT 2026-12-23 (THE SYSTEM VIEW'S SHIPS NOW STAND ON
 THEIR MEASURED RECORD TRIPLE; THE GOLDEN-ANGLE SCATTER IS DEAD). Ported the
@@ -882,39 +934,3 @@ carry; no live screenshot witness of the popup (static-law + mutation pins).
 Steering check: playcap ring still pinned turn 1086 (wall 20:51, ships 30,
 planets 26 — same idle re-save signature as tP9-Q12B's check), no new
 sitting. Ledger P9-NOBUILDPOPUP CLOSED AT MEASUREMENT.
-
-LANDED tP9-Q12B 2026-12-22 (THE PORT NOW SHOWS "(8 DAYS)" — THE RESEARCH
-PANE'S RATE>0 BRANCH WITNESSED ON THE PORT AT 0.00 MISMATCH/CHAR; docs/re/
-_wip_tP9Q12B.md W1-W4). THE BLOCKER WAS PORT-SIDE ONLY: a fresh seed-5
-campaign has RESsum 0 (home star carries Colony Base alone, RES field 0), so
-the pane could only ever draw the "(No Progress)" arm. HOOK: --dbg-res-items N
-(main.cpp, the --dbg-pending-build precedent, flag-gated — seeded campaign
-bit-identical without it) injects N Research Campuses (planitem row 8, RES
-field 3) ACTIVE on the home star (addItemForTest — the order gate CANNOT be
-used: a pending order is not an ACTIVE item, the vendor RES word is the
-active-item channel, and turn-0 free pop 0 < UPOP 1 refuses anyway) and
-prints the arithmetic inputs (RESSUM/RATE/queued row/prog/cost) BEFORE any
-screenshot. WITNESS (runs work/r1/tP9Q12B-{6campuses,2campuses}-20261222-
-192809, instrument scripts/tP9Q12b_port_witness.sh): N=6 -> RESSUM=19 RATE=12,
-pane band y168..176 decodes "(8 days)" 0.00 mismatch/char (readline.py --face
-sm); N=2 -> RESSUM=7 RATE=5 -> "(18 days)" 0.00. INDEPENDENT arithmetic
-(TRUNC((RESsum+1)^0.85) per 0x46de0, then max(1,(rem-1)/rate+1) per 0x47010,
-Xenobiology runtime cost 90) predicts 8 and 18 from the witness lines before
-the shots. DISCRIMINATION (glyphfit): N=6 band "(8 days)" cov 1.000/strays 0
-vs "(18 days)" 0.842/6, "(9 days)" 0.989/1, "(No Progress)" 0.313/44; N=2
-band "(18 days)" 1.000/0 vs "(19 days)" 0.990/1 — unique readings both ways.
-GATE SIDE-WITNESS: 03_hover shows the days line on a HOVERED UNOWNED row with
-NO "Current Project:" header (the !paneOwned 0x488ec mirror), and
-02_research_open (no hover, nothing queued) is fully BLANK (t268 vendor
-blank). HONEST RESIDUALS: rate came from injected items, not a naturally-
-played port campaign (natural-state side = vendor Q12 W1-W3); the port's pane
-face is smfont where the vendor's turn-1086 pane was bigfont — the port pane's
-FONT choice is a separate unresearched question, NOT claimed here. HARNESS:
-winpos geometry parse must chain rest2=${rest#* } (a mis-slice silently
-failed every shot as "geometry 0 0 640 480 ..." — tPF-5 template trap);
-readline face choice follows the band height (8 rows = smfont h=8), the big-
-face selftest passing does not license --face big on a smfont pane. Steering
-check first: playcap ring advanced but turn PINNED 1086 with an identical
-26-ship signature across 400 MB (~3.5 h wall) — idle re-saves, not a new
-sitting, so r1_t85g_sitting had nothing to adjudicate. Suite 1100/0. Ledger
-P9-RSHOVERETA port-side residual CLOSED AT MEASUREMENT.

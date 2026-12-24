@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-BODYLIFT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -294,6 +295,43 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-Q12B 2026-12-22 (THE PORT NOW SHOWS "(8 DAYS)" — THE RESEARCH
+PANE'S RATE>0 BRANCH WITNESSED ON THE PORT AT 0.00 MISMATCH/CHAR; docs/re/
+_wip_tP9Q12B.md W1-W4). THE BLOCKER WAS PORT-SIDE ONLY: a fresh seed-5
+campaign has RESsum 0 (home star carries Colony Base alone, RES field 0), so
+the pane could only ever draw the "(No Progress)" arm. HOOK: --dbg-res-items N
+(main.cpp, the --dbg-pending-build precedent, flag-gated — seeded campaign
+bit-identical without it) injects N Research Campuses (planitem row 8, RES
+field 3) ACTIVE on the home star (addItemForTest — the order gate CANNOT be
+used: a pending order is not an ACTIVE item, the vendor RES word is the
+active-item channel, and turn-0 free pop 0 < UPOP 1 refuses anyway) and
+prints the arithmetic inputs (RESSUM/RATE/queued row/prog/cost) BEFORE any
+screenshot. WITNESS (runs work/r1/tP9Q12B-{6campuses,2campuses}-20261222-
+192809, instrument scripts/tP9Q12b_port_witness.sh): N=6 -> RESSUM=19 RATE=12,
+pane band y168..176 decodes "(8 days)" 0.00 mismatch/char (readline.py --face
+sm); N=2 -> RESSUM=7 RATE=5 -> "(18 days)" 0.00. INDEPENDENT arithmetic
+(TRUNC((RESsum+1)^0.85) per 0x46de0, then max(1,(rem-1)/rate+1) per 0x47010,
+Xenobiology runtime cost 90) predicts 8 and 18 from the witness lines before
+the shots. DISCRIMINATION (glyphfit): N=6 band "(8 days)" cov 1.000/strays 0
+vs "(18 days)" 0.842/6, "(9 days)" 0.989/1, "(No Progress)" 0.313/44; N=2
+band "(18 days)" 1.000/0 vs "(19 days)" 0.990/1 — unique readings both ways.
+GATE SIDE-WITNESS: 03_hover shows the days line on a HOVERED UNOWNED row with
+NO "Current Project:" header (the !paneOwned 0x488ec mirror), and
+02_research_open (no hover, nothing queued) is fully BLANK (t268 vendor
+blank). HONEST RESIDUALS: rate came from injected items, not a naturally-
+played port campaign (natural-state side = vendor Q12 W1-W3); the port's pane
+face is smfont where the vendor's turn-1086 pane was bigfont — the port pane's
+FONT choice is a separate unresearched question, NOT claimed here. HARNESS:
+winpos geometry parse must chain rest2=${rest#* } (a mis-slice silently
+failed every shot as "geometry 0 0 640 480 ..." — tPF-5 template trap);
+readline face choice follows the band height (8 rows = smfont h=8), the big-
+face selftest passing does not license --face big on a smfont pane. Steering
+check first: playcap ring advanced but turn PINNED 1086 with an identical
+26-ship signature across 400 MB (~3.5 h wall) — idle re-saves, not a new
+sitting, so r1_t85g_sitting had nothing to adjudicate. Suite 1100/0. Ledger
+P9-RSHOVERETA port-side residual CLOSED AT MEASUREMENT.
 
 LANDED tP9-SHIPGONE-3 2026-12-22 (SHIPS IN TRANSIT NOW DRAW AS SYSTEM-FIELD
 OBJECTS — PORTED, 6/6 MUTATION KILLS; docs/re/_wip_tP9SHIPGONE1.md S5h/S5i/
