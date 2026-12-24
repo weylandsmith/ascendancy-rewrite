@@ -25,166 +25,31 @@ policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement
 ## hand-edit; gate 3t runs both audits every gate.)
 ledger:
   closed:
-    - "OQ-021 end-ctrl threshold CLOSED 2026-11-03 t292 (live presenter
-      witness): comparator V >= floor(2T/3)+1 MEASURED — scratch poke session
-      work/r1/t290-poke-a40-20261103-165405 (scripts/r290_poke_session.py
-      --mode poke 40, freeze-free): sentinel BPLM 0028A2FB mid-pass stop file
-      0x24274, drain 0x243b3/0x243f4/0x24372 V 40->56, evaluator FUN_00024a34
-      fired: ring t1087 20/20 sel 0->5 (DAT_00043510 @0x24d9f) + rank
-      65535->42 (DAT_0004350c @0x24dab) + end-ctrl.txt text verbatim on screen
-      ('Your score is 42%', 'Interstellar Subjugator'); law distilled
-      docs/re/score.md S20; rewrite arm campaign.cpp:2157 upgraded t291 to the
-      cited law (pins test_control_t291.cpp x4 mutation-verified)."
-    - "OQ-027 intro TUNEID index base + per-button vendor SFX id CLOSED
-      2026-11-20 t440 ((b) t437 + (a) t440). (a) MEASURED ZERO-BASE: DIGITALMUSIC
-      dispatch 0x2ee3b calls FUN_0004f86c on static audio obj (save fixup
-      runtime linear 0x2ba638); index law 0x4f929..0x4f945 obj+0x37a+tuneid*28
-      NO bias, bound WORD[+0x6fa]==29; table 29/29 music.txt order in 20/20
-      banked saves (scripts/t440_music_table.py PASS) -> TUNEID 6=intro00,
-      7=intro01; 'heap-relative/not statically decidable' REFUTED (audio.md
-      S6.1/S6.3a); port outcome already correct, comments cited, pin
-      audio_tuneid_zero_based_t440 mutation-verified. (b) windows.txt
-      SOUNDCHANNEL -> record +0x59 == 0 on 2400/2400 x 20 saves: vendor plays
-      manifest[0] 'button' on file-declared presses, nothing on map
-      (audio.md S6.9); sfxForPress upgraded + pin sfx_press_buttons_button_t437"
-    - "OQ-026 visibility layer CLOSED 2026-10-29 t195 (implement+pin, the
-      row's own closure bar set t194): rewrite campaign.{h,cpp} models
-      laneVis_ (rec+0x20) + starLaneVis_/starSelVis_ (obj +0x16/+0x17 twins,
-      kept separate per differing t193 censuses); viewerMaskFor == FUN_00021a84
-      verbatim; filter == 0x2914e AND; stars unconditional (L9 honest negative);
-      shareLaneVision == FUN_00046354 shape (N=rand%(3|6)+1, OR-only; BIDIR at
-      alliance formation 0x45778 wired, RECEIVE-only first-contact one-shot
-      per cited shape 0x55f6e); SA_KnowStarLanes/SA_KnowHomeWorlds wired at
-      scenario init, LEFT the FILED NO-OP set (kNotes 4->2). Pin
-      campaign_visibility_law_oq026_t195, 111 tests 0 fail; ships.md S23 L10;
-      residues documented in the ledger row."
-    - "OQ-001 .cob offsets = N not N+1"
-    - "OQ-002 FLIC codec (both vendor videos, golden-pinned)"
-    - "OQ-023 relation-state enum semantics CLOSED 2026-10-29 t189b — state-3
-      ALLIANCE event OBSERVED (cell0i=celli0=3 @t1335 wall 23:47:43, att
-      +10/+10, 68 sustained raw rows, scripts/r1_t188_state3_arbiter.py RC=0
-      re-run); flip comparator atti0=631 > Orfa ACCEPT_ALLIANCE 570 = the t180
-      static law (0x4562f/0x45641) corroborated end-to-end; identity
-      2=WAR(t85b)/1=PEACE(t187)/3=ALLIANCE(this); docs/re/diplomacy.md §13+§16;
-      rewrite unchanged diplomacy.cpp:227/:244; engine-build residual ->
-      docs/PLAN.md A7"
-    - "OQ-022 music span-vs-check contradiction CLOSED 2026-10-07 t8 — player
-      FUN_00059c70's 0x1d4d0 span check never sees theme00 (guard @0x59984
-      precedes the checked call; DS:0xa200c all-zeros 10/10 saves,
-      DAT_00010ba0==0); engine INACTIVE in captured states, audio.md §3.4,
-      no rewrite dependency; menu-music server explicitly unmapped (non-claim
-      banked)"
-    - "OQ-024 planet GOVERNOR assignment law CLOSED t45 — @0x38df0 branch of
-      FUN_00038ba4 pinned verbatim (item 33 -> PROS+=IND>>2, item 34 ->
-      RES+=IND>>2); [0x743b9]>>0x18 == item-table UPOP(35), 32/32 saves;
-      writer census r1_0x54_writer_sweep.py, activator @0x38b26 sole trigger,
-      0/2810 corpus records hold 33/34/35; rewrite PlanetState::governor +
-      storedProsFor/storedResFor (campaign.cpp/.h), pin
-      campaign_governor_law_t45"
-    - "OQ-007 text encodings CP437"
-    - "OQ-008 loader model usable for control flow (imagebase 0)"
-    - "OQ-009 AI data side (21 raceNN.dip parameter sets)"
-    - "OQ-011 POINTER LAW: runtime_u32 = P0 + payload_file_offset(target); P0 = B - H per-run; guest linear == physical; obj0 code [0x14bb0,0x82bb0)@0x1d4000, obj1 data [0x82bb0,0x8cc83)@0x242000 (battery scripts/r1_pointer_law.py 12/12 slots, gate 3q)"
-    - "OQ-017 vendor .fnt codec + wired into UI"
-    - "OQ-013 RESTREE LIVE TABLE LAW: in play = 66 main rows only (loader
-      FUN_00046870 row loop bounded by count line 66; variants 0/40 in 27 slots
-      x 13 captures); record = stride 75 (count u16@+0, name 60B@+2 ^->space,
-      runtime cost u16@+62, prereq bytes@+64 (0FF term, <=5), child slots@+69..72
-      (second pass, 66/66 exact), field0 u8@+76); MEASURED COST LAW runtime =
-      file_cost x (2row-20) for row>10 clamp 65000 (instructions 0x4691d..0x46a15,
-      reproduced 66/66; row65 300->33000); resume.gam block byte-identical to
-      fresh RAM (static data); rewrite upgraded (Tech::runtimeCost,
-      includeVariants default false) + 2 pinned tests; docs/re/research.md 6"
-    - "OQ-014 PLANITEM LAWS: loader FUN_00037fc0 + checker FUN_0003830c +
-      init FUN_00037d80 (restored image; strings verified payload
-      0x8488d..0x848d6); record stride 0x28 IND@0 RES@+1 PROS@+2 MPOP@+3
-      UPOP@+4 REQUIRES@+5 FLAGS u16@+6 COST u16@+8 name30@+10, 39/39
-      byte-exact vs file (2 captures, table phys 0x2b5f50). REQUIRES law:
-      avail iff req==0xFF || (req<66 && owned) -> 254 DEAD (rewrite
-      requiresAvailable, gatedBy deleted). Count triple: 22=SURFACE
-      (RAM 0x73e3c==22 4/4) XOR placement law idx<=30 specials-exempt;
-      9=ORBITAL rows 22..30. Grid C row sums = size-class surface cells
-      {7,11,23,45,73}: live +0x18 2650/2650 x 17 captures, cap==cells+10
-      zero violations. MPOP=upkeep-demolition, UPOP=start-gate. FLAG bits
-      consumer-mapped (bit4 set by no shipped row, bit7 no consumer); RAM
-      census == file 39/39. Spec docs/re/economy.md §4; 3 pin tests (89
-      tests 0 fail); gate green incl seed-2024 Control t145. Per-cell
-      terrain/nuke laws documented, rewrite wiring PARKED (no cell model)"
-    - "OQ-004 TABLE LOADING + .COB GRAMMAR: pool-relative immediate law (imm =
-      str_off-0x82BB0 -> relocated P0+str_off; 337 RAM-verified sites; census
-      docs/re/datafiles.md — every pool name has a referrer, refuting 06r .shp
-      false-zero); ascend02 .bin/.tsv opened via RAM name table @0x250c1c
-      (3/3 captures) from .cob TOC, zero exe literals; .cob = u32 N + N x 50B
-      names + N x u32 blob offsets, ascend00 54/54 md5 round-trip; gate
-      scripts/cob_probe.py (3i2); NO rewrite delta — rewrite reads the
-      extracted dir directly, nothing TOC-side to upgrade (datafiles.md S5)"
-    - "OQ-018 soundfx.txt header pairs, VOC u16@25, theme selection mapping
-      — CLOSED 2026-10-07 (STATE index was stale, moved 2026-10-08 t28):
-      header pairs = voices/size-band law (voiceBand() +
-      test_audio_voice_band_law_oq018, 327/328 spans == disk sizes); VOC
-      field map 15/15 (u16@25==0x0911 constant, audio.md §2.1, voc.cpp
-      pins); race->theme map REFUTED (DAT_00010ba0 single writer 0x21309)"
-    - "OQ-010 combat application law CLOSED t89 (static law S2d..S2h
-      instruction-verified t85g..t88a + rewrite UPGRADE S2j): firing order =
-      stored gizmo-slot order every cat-0 engages (0x4a5c1); damage =
-      design[+0x52] guns / [+0x4a] specials, NO hit roll (measured-negative);
-      two-layer clamped absorb shield-then-hull + death 0x49d2c; commit law
-      mode==1 only 0x25560/0x25570. Code sites: rewrite/src/game/
-      campaign.cpp attackScore (volley = SUM researched cat-0 Levels,
-      replaces MAX), defenseScore (hull layer only), combatPhase (noise draws
-      REMOVED per cited determinism; capture iff volley - MIN(volley,
-      shieldChargesFor) > hull), shieldChargesFor/setAllTechs + campaign.h
-      absorbSplit; pin TEST(campaign_combat_law_oq010) (file sums 49/16,
-      volley delta 49 full-vs-none tech, split edges, determinism). 109 tests
-      0 failed; timelines regenerated: 2024 Control t777 / 42 Extinct t581 /
-      13 Extinct t503 / 1 Control t842 / 2 Control t677, all FINITE <1200;
-      PLAYTHROUGH.md regenerated. AGGREGATE model caveats S2i (no per-ship
-      slots/same-system/range gates; per-ship = OQ-019)"
-    - "OQ-006 headerless sample rate CLOSED 2026-10-07: DEVICE rate = 22050
-      MEASURED — open chain PUSH 0x5622 @0x4f690/@0x4f90b -> CALL 0x68816 ->
-      unique edge 0x68882 -> rate setter 0x6e000 stores [obj+0x3c]; constructor
-      default 11025 @0x6df3e always overwritten; audio.md 3.1; pin
-      audio_open_rate_measured_oq006 (channels: no vendor field, mono by
-      convention)"
-    - "OQ-012 mapgen CLOSED t78: (a) size options measured 2026-10-12 (density
-      cycle 50/75/100/15/25, wraps; rewrite --stars knob), (b) closed 06o (pps
-      U{1..5}), (c) closed 06p/06q (shell position law; rewrite upgraded +
-      tested), (d) closed 06k (sphere extent, refined by (c))"
-    - "OQ-015 DA_ template selection order + full %token table CLOSED
-      2026-10-08 (t12-t14): chooser FUN_00044a44 return == ACTIONS pool idx;
-      DIPVALUES field map via FUN_00044290; trade gates/cadence rekeyed into
-      OQ-023 as BUILD work (law in hand, engine unwired); %token census 22/22
-      files == {%m,%y,%s,%t}; pins dip_action_chooser_law_oq015_t12 +
-      dip_strict_threshold_oq015_t13 + dip_trade_predicate_bytes_oq015_t14"
-    - "OQ-020 ability charge days CLOSED t100: cadence word
-      WORD[0x6780+2*ability] (live 60.sav == FILE 0x89330, zero writers;
-      5:60 6:100 7:62 8:77 9:90 10:150 11:70 12:63 13:66 14:72 16:92 17:100
-      19:89 20:68, zeros == passive set) wired as kCad[21] in species.cpp
-      abilityChargeTurns + abilityPhase COUNT-UP law; pins + verify tool
-      r1_t100_cad_verify.py both legs"
-    - "OQ-025 mapgen non-default-density POSITION law CLOSED t79: shell radii
-      fixed at every size, populations = halving law (T//2+1 then halve);
-      reproduces the T=50 battery table exactly; rewrite shellRadiiFor()
-      replaces the wrong i%50 wrap; ladder test extended"
-    - "OQ-003 .gam packed-entropy residue CLOSED t181 by MEASURED DISCLAIM
-      (the row's own decision option): three-class diff
-      scripts/r1_t181_banddiff.py at located RAM addresses — band boot-vs-
-      played 432/2048 (21.1%) vs header/S-table/pool/block11200 87-100%;
-      baseline member 0x2e7a0e = 0/16 nonzero; not compressed (0/2316 blocks
-      >=6.8 b/B); game runs without it x3 (golden resume.gam band span 133
-      nonzero bytes boots; RESUME-014 EOF 0x12753). Writer-side copied
-      session memory, not a format field set; scratch identity stays
-      UNNAMED non-claim. docs/re/savegame.md §t181; rewrite unchanged
-      (fresh-start-only)"
-    - "OQ-005 .shp pixel codec CLOSED 2026-11-09 t367 (D1 USER RULING, the
-      row's own named closer; docs/DECISIONS.md USER block 2026-11-09 12:45
-      verbatim: mouse k5/k6/k7 keep, batch-41 accepted, A6-A8 keep, no B-row
-      misID). t367 code+pin: corner-anchor gate fallback in
-      rewrite/src/formats/shp.cpp decode() decodes k5/k6/k7 at signed-bbox
-      78x47 (planes byte-identical md5 b2d049bbf5b5..., census 543287,
-      TEST shp_corner_anchor_fallback_t367 admits EXACTLY these 3 corpus-
-      wide; cos_star/1starmap/sg50expl stay vendor-gate-rejected); Python
-      validator unchanged by design (two-consumer law); docs/re/shp.md S28."
+    - "OQ-021 end-ctrl threshold CLOSED 2026-11-03 t292 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-027 intro TUNEID index base per-button (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-026 visibility layer CLOSED 2026-10-29 t195 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-001 cob offsets N not N (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-002 FLIC codec both vendor videos (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-023 relation-state enum semantics CLOSED 2026-10-29 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-022 music span-vs-check contradiction CLOSED 2026-10-07 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-024 planet GOVERNOR assignment law CLOSED (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-007 text encodings CP437 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-008 loader model usable for control (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-009 AI data side 21 raceNN (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-011 POINTER LAW runtime u32 P0 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-017 vendor fnt codec wired into (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-013 RESTREE LIVE TABLE LAW in (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-014 PLANITEM LAWS loader FUN 00037fc0 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-004 TABLE LOADING COB GRAMMAR pool-relative (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-018 soundfx txt header pairs VOC (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-010 combat application law CLOSED t89 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-006 headerless sample rate CLOSED 2026-10-07 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-012 mapgen CLOSED t78 a size (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-015 DA template selection order full (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-020 ability charge days CLOSED t100 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-025 mapgen non-default-density POSITION law CLOSED (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-003 gam packed-entropy residue CLOSED t181 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
+    - "OQ-005 shp pixel codec CLOSED 2026-11-09 (evidence: grep this id in docs/OPEN-QUESTIONS.md)"
   open:
     - "OQ-016 campaign per-turn constants — scope NARROWED t29: income,
       growth, cadence, build order, AI SELECTOR LAW (S9) and POP-CAP SEED LAW
@@ -236,70 +101,69 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SYSVIEW(b) — A PLANET STILL OCCLUDES A CONNECTING LINE THAT IS IN
-FRONT OF IT (user ruling 2026-12-24 playtest-10, System-screen item 2,
-docs/DECISIONS.md:1703, verbatim: "Perspective is better, but there is still
-a case where a planet occludes a connecting line that's in front of it").
-PRESENTATION-role law question (D46). The port paints lanes FIRST, then the
-sorted body list (ui.cpp: systemLaneDrops pass BEFORE the sun + the
-depth-sorted dots, tP9SYSDEPTH-1 interleaves planets with ships by item+0x2f)
-— so ANY lane line is behind EVERY planet, while the vendor draws each item's
-LINE and SPRITE from the SAME sorted display-list entry (renderer 0x1a4f8
-forward walk 0x1a850/0x1a868, one list: line then sprite per item, painter
-words item+0x27/+0x29/+0x2b + sprite arm 0x1a6d8). SPEC: read the vendor
-renderer's per-item draw ORDER (line vs sprite within one item entry) and
-where lane items sort in the 0x1d81c sort vs body items (their item+0x2f
-depth key = the projected stub depth — the updater stores it like kind-1/2);
-then port the interleaving: lane droplines+sprites must sort INTO the body
-list by stub depth instead of painting as a separate first pass. The witness
-is the t728 screenshot's occlusion case itself (a planet disc over a line
-segment that projects in FRONT of the disc): reproduce on a scratch build,
-fix, pixel-witness pin + CHANGELOG line. The lane-item depth-key producer
-address is the unknown (UNKNOWN TRIGGER-tag: none needed — pure PRESENTATION);
-start at 0x1a4f8/0x1d81c in work/r331_disasm.txt. ORDERING RATIONALE:
-tP10-LANE-FRAME LANDED this iteration (LANDED block at the top of the region)
-— items (a)+(c) closed at the data layer (the sun overlay WAS lane droplines
-through the sun column; sun-disc SIZE stays seam S2b, named), so the ruling's
-next open system-screen item is (b), and it rides the SAME lane-draw code
-path just measured (systemLaneDrops + the sorted-body-list paint order) while
-that context is fresh. Items (d)(e)(f) are input/transit features (bigger,
-independent); the sun-glow S2b seam is a texture-fit task with a REFUTED
-history (_wip_tSYSSCR3 F5) — (b) is the cheapest real win next.
+NEXT tP10-SHIPORDER — SHIPS MUST BE SELECTABLE AND TAKE MOVEMENT/ACTION
+ORDERS (USER PRIORITIZATION 2026-12-24, verbatim: "please prioritize the
+work to allow ships to be given orders in the queue. I'd really like to get
+the rewrite to a state where it's fully playable by tomorrow"). This is the
+playability-critical path: merge of queue items tP10-SYSVIEW (e)+(f) and
+OQ-P9-SHIPGONE's command half. Sub-goals in order (each lands its own commit
++ CHANGELOG line; rig instrument scripts/tP9Q10_session.py is warm):
+ (1) SELECTION: a fleet-pane row click selects the ship and the selection
+     renders; the click INTAKE IS ALREADY MEASURED LIVE (tP9-Q10: msgs 4
+     left / 5 right / 0xc shift+left enter STATSHIPLST handler 0x32664,
+     edx=msg eax=winrec; ds:0x9f100 selector has a live writer, 0xFFFFFFFF
+     after first shift+left — tP9-Q10B-SELECTOR-WRITER residue). Port-side
+     blocker named: fleetlist.cpp:128 PopScreen only when orderTarget>=0.
+ (2) ORDERS: click-destination issues a move order to the SELECTED ship
+     (per-ship, not the shared-fleet model — OQ-019 fund-capture ruling
+     applies). Derive the vendor TRIGGER->PREDICATE->RESOLVER chain from the
+     0x32664 arms (docs/re/flowmap-fleetlist.md) — evidence-role law: no
+     affordance without a witnessed TRIGGER.
+ (3) DRAW: in-transit (lane) ships draw in the system view — already TRUE
+     for in-system ships (tP10-SHIPPOS landed: ships stand at recorded
+     positions, user-witnessed Atropos day-1253 multi-race); item (f) says
+     lane-transit ships draw nowhere; the kind-4 object arm + arrival-seed
+     FRAME residue W4(a) (lane-endpoint triple via star name+0x10 sub-structs,
+     NOT the ds:0x16147 flat walk) is the open RE.
+ (4) POSITION: a ship that just left orbit sits NEAR the planet it left, not
+     at the sun (rides W4(a)).
+Witness: user's day-1253 save 02.SAV Atropos system (ships of 3 owners
+present; protected dir ~/ascendancy-saves-protected/, scratch copy only).
+ORDERING RATIONALE: user wants full playability by tomorrow; orders are the
+last playability gap in the system screen (drawing landed, colonize command
+landed, fleet-pane right-click design screen landed).
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
-## the archive.)
-- tP10-SYSVIEW items from the 2026-12-24 ruling ((a) sun-over-red-link and
-  (c) lane-mid-system CLOSED tP10-LANE-FRAME 2026-12-24 — the fault was the
-  cylinder star law, fixed at the data layer, docs/re/_wip_tP10LANEFRAME.md;
-  (b) is the NEXT ACTION above): (d) double-click a planet row must open the
-  planet screen; (e) ship after leaving orbit must sit NEAR the planet it
-  left (port draws it at the sun — ties to the arrival-seed frame W4(a)) and
-  be selectable; (f) ships in a star lane (in transit) draw nowhere;
-  sun-disc SIZE seam S2b stays open (port 12-px glow vs measured 195x50
-  bbox, _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3
-  F5).
+## the archive.) ORDER = playability-first per the 2026-12-24 user directive
+## ("fully playable by tomorrow"); cosmetics last.
+- tP10-SHIPORDER is the NEXT ACTION above (absorbs old tP10-SYSVIEW (e)+(f)
+  and the tQ11-SHIPARM-PORT W4(a) residue — do NOT duplicate those below).
+- tP10-SYSVIEW-remnant (2026-12-24 ruling): (d) double-click a planet row
+  must open the planet screen; sun-disc SIZE seam S2b stays open (port 12-px
+  glow vs measured 195x50 bbox, _wip_tSYSSCR2 F8 — the texture-fit history is
+  REFUTED, _wip_tSYSSCR3 F5).
 - tP10-PLANET items: build-list + popup frames wrong; Escape from a square
-  popup must close ONLY the popup (currently dumps to system screen);
+  popup must close ONLY the popup (currently dumps to system screen —
+  PLAYABILITY: the planet screen is unusable mid-turn without this);
   orbital ship build-slot art/text still mis-aligned; current-project art
   mis-aligned when a ship is the project; (keep the semi-transparent build
   list background — user likes it).
 - tP10-SHIPBUILDER: component-selector list background colour off; on exit
-  with components placed, present the ship-NAME popup (vendor behaviour).
+  with components placed, present the ship-NAME popup (vendor behaviour —
+  playability: you cannot name a ship without it).
 - tP10-FONTS: "fonts are too small" — compare port font metrics vs vendor
   .fnt (OQ-017 codec already closed; this is a scale/selection bug).
-- tQ11-YAWRATE (UNBLOCKED by tQ11-YAWTRIG, recipe in
-  docs/re/_wip_tQ11YAWTRIG.md F8): enter galaxy view on the dbg rig so the
-  bat group is ACTIVE (msg-0xe activation broadcast 0x5548c fires at group
-  open), ONE press inside (479,403)-(493,433) arms win+0x4f2f bit0 (TOGGLE —
-  second press disarms), then bank win+0x4e46 per pump pass at rotator
-  0x1ca00 for the rate. scripts/tQ11NEB4_rig.py is the instrument.
-- tQ11-SHIPARM-PORT residue W4(a): the lane-ENDPOINT triple's FRAME (the
-  arrival seed's origin). Read the lane pool THROUGH each star's name+0x10
-  sub-struct pointers (tSYS2LANES law: 58 records, stride 0x27, endpoints are
-  EXACT negations in the +-1845 space) — the ds:0x16147 flat walk gave count
-  641, the wrong structure. Offline, needs no rig. (tP10-LANE-FRAME resolved
-  item (c) WITHOUT the endpoint frame — the fault was the star z law; item
-  (e) may still ride on this frame.)
+- tP10-SYSVIEW(b) DEFERRED (cosmetic, was NEXT): a planet still occludes a
+  connecting line that is in front of it; full spec lives in git history at
+  the reprioritization commit (renderer 0x1a4f8 single sorted list,
+  line+sprite per entry; port paints lanes as a separate first pass).
+- tQ11-YAWRATE (DEFERRED — capture-only, not playability; UNBLOCKED by
+  tQ11-YAWTRIG, recipe in docs/re/_wip_tQ11YAWTRIG.md F8): enter galaxy view
+  on the dbg rig so the bat group is ACTIVE (msg-0xe activation broadcast
+  0x5548c fires at group open), ONE press inside (479,403)-(493,433) arms
+  win+0x4f2f bit0 (TOGGLE — second press disarms), then bank win+0x4e46 per
+  pump pass at rotator 0x1ca00 for the rate. scripts/tQ11NEB4_rig.py is the
+  instrument.
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
   deltas.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
@@ -382,220 +246,9 @@ surface loop's build arm 0x3bf34/0x3bf4c..0x3c08b, the value-bit-0x2 cell-less
 census, and the 0x61770 clip census; do NOT re-derive), plus
 every older task in docs/LANDED-ARCHIVE.md.
 
-
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
-
----
-# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# not in STATE.md. This file keeps only the 4 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
 LANDED tP10-LANE-FRAME 2026-12-24 (THE SYSTEM-VIEW HEIGHT AXIS IS THE
@@ -762,238 +415,3 @@ layout table, ship-completion popup, music cycling, research hover ETA,
 zero-switch launch + scripts/setup_data.sh. F7 LEDGER: no OQ row closed
 (publish+handoff iteration — honest negative). NEXT: tQ11-YAWTRIG-STATIC
 (the queue head the steering note deferred to).
-
-LANDED tQ11-NEBULA-4 2026-12-23 (THE BG2-C NEBULA DISPLAY GATE IS MEASURED:
-GATE OFF HIDES THE NEBULA PICTURE — THE PORT'S UNCONDITIONAL DRAW MATCHES THE
-SHIPPED DEFAULT; THE YAW-HOLD INPUT EDGE IS REFUTED FOR SYNTHETIC CLICKS AT
-THE RECORDED RECT). W2 CLOSED AT MEASUREMENT (rig run tQ11NEB4-20261223-233211,
-scripts/tQ11NEB4_rig.py, docs/re/_wip_tQ11NEBULA4.md F6): live pair on the dbg
-rig with PROOF OF REPAINT — gate win+0x504a written 0 (SM D:0, read-back 0x0)
-vs ON (SMV b:ff ff ff ff, read-back 0xffffffff; the SM/SMV D:/d: EXPRESSION
-FORMS for -1/0xffffffff WRITE ZERO while reporting hdr OK — read-back-verify
-EVERY dbg write, F2), identical repaint-pulse input both windows; diff
-OFF-vs-ON = 1010 px ALL inside ONE 59x72 bbox x205..264 y162..234 = one
-nebula item's 72x63 record footprint, ALL 1010 brighter ON (nebula pixels
-present ON, absent OFF at repaint; vision-confirmed spiral-galaxy picture in
-the ON crop, black in the OFF crop). Caveat measured too: a click repaints
-only the clicked item's dirty rect, so stale ON pixels survive OUTSIDE it —
-the cull acts at repaint of the item's rect, matching static PREDICATE 0x1a87f
-(cmp BYTE[esi],4 / cmp DWORD[eax+0x504a],0 / je skip) inside visibility
-predicate 0x1a4f8 (callers 0x1d893/0x1d8a7/0x1d92f, the frame painter —
-PRESENTATION role). Gate default 0xffffffff in 786/786 saves = the vendor
-draws nebulae; NO port change. W1 HONEST NEGATIVE (F7): xsend clickdn
-(press-only, run 222734) AND click (press+release, run 233211) at the
-windows.txt BATROTLEFT rect (479,403)-(493,433) both leave hold byte
-win+0x4f2f = 0x00 and the rot leg (BP 0x1ca00, single caller 0x1b531,
-reachable ONLY with hold bit0|bit1) fires ZERO — while canvas clicks repaint
-fine, so input reaches the window but the button's SENDMESSAGE 50 does not
-follow from a raw click at its recorded rect; the WM hit-test/dispatch that
-posts 50/51 is UNREAD (candidate: handler prologue 0x1b3ab [ebp+0x39]!=-1
-help-mode swallow into 0x2a428 ebx=0x2e5 HELPINDEX batspin). YAW RATE stays
-UNMEASURED; entry yaw 32.0000 deg re-confirmed a THIRD time (run 7 enter stop,
-mat0 0.848048). HARNESS (F8): dbg-build BREAK crash ("corrupted double-linked
-list", runs 5/6 of 7 — relaunch is the mitigation, do not re-arch settle
-timing); diff_px indexes a FIXED 640x480 grid (crop+diff => IndexError; diff
-full frames or re-diff crops in numpy); entry walker hover re-fire is
-stochastic (run 4 3/3 misses vs 2/3/7 first-try). Ledger: OQ-SYSSCR BG2-C
-CLOSED (the named seam now carries the measured gate pair + the yaw-trigger
-negative); row stays OPEN on its other named seams. NEXT: tQ11-YAWTRIG-STATIC
-(the msg-50/51 poster, static first).
-
-LANDED tQ11-SHIPARM-PORT 2026-12-23 (THE SYSTEM VIEW'S SHIPS NOW STAND ON
-THEIR MEASURED RECORD TRIPLE; THE GOLDEN-ANGLE SCATTER IS DEAD). Ported the
-closed law (tQ11-SHIPARM-1 W1b): ShipInTransit carries posX/posY/posZ (the
-vendor +0x9e/+0xa2/+0xa6 analog; save format v2->v3, the reader refuses v2),
-systemShipObjects projects the triple through the pinned field affine with the
-record y consumed as Yw DIRECTLY (z-arg = (0.125*zoom - y)/160) — the W0 fit
-(_wip_tQ11SHIPARMPORT.md) reproduces the 3 banked paint witnesses to <=1 px
-and item+0x2f depth EXACT (0.00 delta on 3/3) at the capture camera zs =
-kSysZoomDistanceRecord/7453.4917; a reproduction that substitutes the RECORD
-zoom constant for the capture's D = [win+0x4f1a] 7453.4917 shows a CONSTANT
--401.86 depth delta — a units trap, not a refutation (the port zs is the
-magnification INVERSE). THE SCATTER IS REFUTED, NOT RETUNED: the witness
-lift/r ratio is NOT constant (1.262..1.777 over the 13, W1) so no lift/r law
-could match; sysShipLayout + kSysShipRadiusMin/Max/LiftRatio DELETED. THE
-ARRIVAL SEED is ported from the runtime decode (scripts/tQ11SHIPARMPORT_
-jittersign.py, save-60 runtime bytes): x,z = snap(LCG%200) NON-NEGATIVE (the
-idiv dividend (state>>16)&0x7fff is non-negative — sar edx,0x1f fills 0; the
-jitter is ONE-QUADRANT [0,200), NOT +-(200,200)), y = q(-200.0) = -192 EXACT
-([0x242aee] read back exact), snapped by the S68 quantizer (ties away from
-zero); fires ONLY on the march arrival leg (the 0x21f77 state 5->4 guard), on
-an isolated shipPosLcg_ stream (salt 0x9e51, named non-port per colonLcg_).
-RESIDUES NAMED NOT FILLED (W4): (a) the lane-ENDPOINT triple's frame is
-UNMEASURED — the seed uses the STAR ORIGIN (W3: the affine applies no
-target-subtract to the kind-2 arm and the star projects at the pinhole
-centre); this session's lane-pool probe at ds:0x16147 read count 641 != 58 =
-WRONG STRUCTURE (resolve via each star's name+0x10 sub-struct, queue row);
-(b) the aggregate model has NO in-system walk, so a seeded ship HOLDS at its
-seed while the 13 witnesses sit 3.6..12.3 cells out because the VENDOR'S WALK
-commits move +0x9e every turn — per-ship walk = OQ-019 territory. PINS:
-shipfield_triple_witness_pin_tq11shiparmport (the 13 triples -> the 3 banked
-witness rows + depth-exact + mutation guards on the y-consumption form) and
-shipfield_arrival_seed_band_tq11shiparmport (band {0..192}/32 + y == -192);
-P3 re-pinned from the retired scatter to the witness triples (12 lifted + the
-1 plane-level ship y=960 -> pal114 side, matches the measured f1f=0 census).
-Suite 1111/0; gate green. D46: TRIGGER = the march arrival (0x21f58 tail),
-PREDICATE = the state 5->4 guard, RESOLVER = the quantizing store 0x49aa8 —
-the chain terminates in the seeded store; the built-ship default (0,0,0) =
-star origin is a DOCUMENTED DEFAULT (kind-3 birth never runs the placement
-tail), not a measured law. OQ-SYSSCR ship-position sub-seam CLOSED at
-measurement+port; W4(a)/(b) stay open in the queue/OQ-019.
-
-LANDED tQ11-SHIPARM-1 2026-12-23 (SHIP FIELD POSITION IS THE RECORD TRIPLE
-rec+0x9e/+0xa2/+0xa6 — AUTHORITATIVE, NOT A PAINTER CACHE — AND THE VENDOR'S
-ARRIVAL PLACEMENT LAW IS READ OFF RUNTIME BYTES). tQ11-BODYLIFT W2 revived the
-kind-2 (ship) arm of the field-position law (its earlier "misses all 13" was
-the +0x88 linear->blob addressing error) and left ONE question: is the triple
-the authoritative world position or a projection cache the painter writes?
-THREE INDEPENDENT MEASUREMENTS CLOSE IT AS AUTHORITATIVE (docs/re/
-_wip_tQ11SHIPARM.md W1/W1b; instruments scripts/tQ11SHIPARM_cache.py,
-tQ11SHIPARM_savelegs.py, tQ11SHIPARM_place.py, all runtime-bytes-from-save per
-tNOTATION-1, H=0x88 P0=0x1bf450 from 54.sav): (i) WRITER CENSUS — 36 writers of
-+0x9e/+0xa2/+0xa6 across obj0, ZERO inside the paint region [0x1a000,0x1f000),
-while the paint region READS the triple 7x: 0x1a00f/0x1a017/0x1a020 copy
-[[esi+1]]+0x9e.. to window scratch [edi+0x4f8c] then 0x1a039 add ebx,0x9e ->
-call 0x17694 walks the stride-0x35 item array matching [eax+1]==rec ptr;
-0x1c6a9/0x1c6b6/0x1c6c3 stage the triple into projection scratch [esp+0xb8/c0]
-(the [esi+1] record-pointer shape confirms the item-array form tQ11-BODYLIFT
-measured); (ii) LATTICE STAMP — all 13 banked kind-2 triples (paint dump
-tP9SHIPGONE-20261222-145312 W3) are exact multiples of 32 on x, y AND z, the
-ships.md S68 quantizer stamp — a view-space cache cannot be world-32-aligned;
-(iii) PAINT DID NOT WRITE — the yaw-32 scratch capture 20261223-013650 painted
-the system view then saved, and its save is BYTE-IDENTICAL to the never-painted
-live save at the same turn 1086 across all 26 ship slots (state+triple). BONUS
-LAW (W1b): the arrival placement is FUN_00021f58 tail 0x21f77..0x2202f — on
-state 5->4 the triple := lane endpoint ([lane+0x08] if edi==[lane] else
-[lane+0x14]) + (LCG%200 X, const [0x242aee]=-200.0 Y, LCG%200 Z) through
-quantizer 0x49aa8; the 13 witnesses sit outside that band because they have
-been walking since arrival (0x4a89c/0x4a8af). PORT HALF NOT DONE: sysview.cpp
-systemShipObjects still scatters by sysShipLayout (sysview.h:1010) because
-ShipInTransit (campaign.h:221) carries no position while shipsim.h:186
-Ship::pos[3] already is the +0x9e analog — queued as tQ11-SHIPARM-PORT with
-the bridge pattern (campaign_fleet_bridge.cpp:190/:220). Ledger: OQ-SYSSCR
-kind-2 ship-arm residue updated (cache question CLOSED AT MEASUREMENT, port
-half OPEN). No rewrite/src change this iteration; gate green; rig note: guest
-dosbox pid 1037496 still live, turn frozen 1086 (idle polling, not a sitting).
-
-
-LANDED tQ11-BODYLIFT 2026-12-23 (THE PLANET BODY LIFT IS THE CAMERA HEIGHT;
-THE 2.5-CELL CONSTANT IS MEASURED DEAD AND DELETED, AND THE SAME ADDRESSING FIX
-THAT SETTLED IT REVIVES THE "MISSING" SHIP FIELD-POSITION LAW). ONE MEASUREMENT
-SETTLED THE CONTRADICTION tQ11-PLANETPOS-PORT left standing. The three kind-1
-(planet) items of the banked tP9SHIPGONE-20261222-145312 W3 paint dump (items
-3/4/5 = Atropos I/II/III; WORD y @item+0x29, depth FLOAT @+0x2f, record ptr
-@+1 -> save-blob offset linear+0x88; stride-123 record x@+0x00 z@+0x08 y=0
-name@+0x24) DRAW at rows 216/258/234. Projecting each record's own triple at
-CAMERA HEIGHT gives 215/258/234 — <=1 px, subpixel floor — and the DEPTH WORD
-is exact on all three (8012.57/6726.38/7398.75), which is what makes the row a
-discriminator and not a mis-read record. The fixed 2.5-cell lift gives
-257/307/279, i.e. 41..49 px WRONG on every body. So W5 was right, tSYSZOOM F7
-law (c) is REFUTED for planets, and its premise was a category error twice
-over: (i) row 239 is the camera-height row ONLY AT THE WORLD ORIGIN (F5's own
-sun result), so "row 284 sits 45 px below 239" measured DEPTH, not height —
-Atropos I actually draws 23 px ABOVE 239; and (ii) the (287,284) "witness" is
-the PORT'S OWN retired fit-gauge click coordinate (test_sysfield_tsysscr2.cpp
-:99-103, _wip_tSYSSCR2.md:225), never a vendor row — a law was inferred from
-the port's own output under a gauge t631-SYSZOOM itself retired. LANDED:
-kBodyLiftCells DELETED from ui/sysview.h (no src/ consumer remained);
-F7 amended in place with the refutation and both failure modes (arms (a)/(c)
-and the sun's law-(b) assignment are untouched — lane stubs really are
-zoom-free, 0x1c607); new pin test_planetlayout_tq11planetpos.cpp P6 pins the
-camera-height rows AND a >25 px MINIMUM miss for the 2.5-cell lift so the
-constant cannot be quietly restored; test_sysfield_tsysscr2 re-pinned
-(284,285)->(285,239); test_sysdepth_tp9sysdepth1 re-pointed at
-sysSunHeightCells; test_syszoomlaw_t631syszoom's spread probe moved to a plane
-point (its old Y=0 probe was itself latent-wrong — a Y=0 point is
-zoom-INVARIANT per F2, so its b.y<a.y check could never have held; now Y=3).
-Suite 1109/0, gate green. INSTRUMENT TRAP (cost the first three runs): the
-stride-123 planet table stores names as "Name I\0" then BARE "II\0"/"III\0"
-continuations, so anchoring the table on the longest regex name-chain starts 6
-RECORDS EARLY (0x26d103 = Vega I's NAME field, not its record base) and
-mis-keys every row silently; anchor on name@rec+0x24 AND a finite rec+0x00
-triple (145/145 records, 20/20 capture saves). THE SAME 0x88 FIX REVIVED A DEAD
-ROUTE: the kind-2 (SHIP) arm, recorded by tQ11-NEBULA-3 as "+0x9e read MISSES
-all 13 banked ships, best ~29 px", in fact fits 13/13 EXACTLY (max |dx|=|dy|=
-1 px, depth exact) from FLOAT[rec+0x9e]/+0xa2/+0xa6 through the same affine,
-identity permutation, Yw NOT negated — the old read used the item's guest
-LINEAR pointer as a save-file offset. Queued as tQ11-SHIPARM (cache vs
-authoritative first; do NOT port on the fit alone). Law doc docs/re/
-_wip_tQ11BODYLIFT.md W0/W1/W2; instrument scripts/tQ11BODYLIFT_rows.py.
-
-LANDED tQ11-PLANETPOS-PORT 2026-12-23 (PLANETS NO LONGER DRAW ON THE PORT'S
-INVENTED GOLDEN-ANGLE SPIRAL — THEY DRAW ON THE VENDOR'S MEASURED LAYOUT
-TABLE, AND THE W4 "UNIFORM STEP" POPULATION MODEL IS REFUTED). THE PORT TASK
-INHERITED FROM tQ11-PLANETPOS-VERIFY said to synthesise positions from a
-per-system uniform radius step (W4). MEASURING THAT MODEL INSTEAD OF CODING IT
-REFUTED IT. Census scripts/tQ11PLANETPOS_poolcensus.py (locate the stride-123
-planet record array BY STRUCTURE — name regex '^([A-Za-z].*) (I|V?X?X?|IX|IV)$'
-at rec+0x24, then verify the neighbours are the next numerals; DO NOT hardcode
-a record base, the 0x26d0df that worked on save 46 is wrong for most saves;
-x at rec+0x00, z at rec+0x08 EACH FOLLOWED BY A ZERO DWORD, so
-struct.unpack_from('<ff',rec,0) silently reads +0x04 and reports garbage — that
-bug cost this iteration two false "pool" readings): 332 saves / 2039 clean
-systems / 5953 planets in 11 game lineages. FINDINGS: (a) radius monotonically
-increases with the orbit numeral in 2037/2039 systems; (b) the radii for a
-given (FAMILY, COUNT) are ONE FIXED VECTOR — 15 ladders, max spread across all
-332 saves 0.058 units = 0.0004 field cells; (c) THE AZIMUTHS ARE TABLED TOO —
-exactly 3 distinct azimuth sequences per (family,count), so 45 layouts total,
-and a whole game uses ONE set; (d) SET A is equiangular (0, 360/n*k), SETS B/C
-irregular and consistent with NO formula over 30 candidate families; (e) the
-family is per-system (544/672/896 = 22.5/42.6/34.8 pct) and the set is per-game
-(72 all-A saves, 23 all-C, 2 all-B out of 100) and is NOT a function of the
-galaxy seed — two dirs sharing one galaxy differ in set. W5's 3-witness
-reproduction is unaffected (it read the record directly). PORT: mapgen.h now
-carries the measured table kPlanetFieldRadiiUnits/kPlanetFieldAzimuthDeg
-(generated from work/r1/tQ11_layout_table.json, not hand-transcribed) and
-generate() fills Planet::fx/fz from it, leaving only two random choices
-(set per game, family per system, both splitmix64(seed,slot) so rng_ and gate
-3l byte-identity are untouched); sysview.cpp systemOrbits() projects
-(fx/160, fz/160) through the field camera; orbitAngle/orbitRadius are DEAD for
-planets (still pinned by test_sysview_t410 as the historical law; kGoldenAngle
-stays live for ship placement, which has no position datum). TRIGGER: UNKNOWN
-and stays UNKNOWN — the census is a cross-section, not a generator; this port
-reproduces the vendor's OBSERVABLE position law, it does not claim the vendor's
-draw. Pins rewrite/tests/test_planetlayout_tq11planetpos.cpp x5 (P1 table
-fidelity incl. the equiangular SET A and the 2 irregularities; P2 every
-generated planet lands on a table entry for its own count, 4 seeds; P3 the
-golden-angle spiral is gone AND no planet is at the centre; P4 one set per game;
-P5 all planets project inside BatModeWnd at rest zoom and at 0.3162x). Suite
-1108/1108, gate ALL CHECKS PASS. OPEN SEAM CARRIED (docs/re/_wip_tQ11PLANETPOS.md
-W8): the BODY LIFT — W5 (camera height, 3/3 witness reproduction, depth exact)
-and tSYSZOOM F7 (planets NOT camera-height, kBodyLiftCells=2.5, cites the same
-0x1c404) contradict; the port follows W5, so kBodyLiftCells is now referenced
-by no code path while its claim is still live in docs. Resolve before trusting
-planet sprite rows.
-
-
-LANDED tQ11-PLANETPOS-VERIFY 2026-12-23 (THE PLANET FIELD-POSITION LAW IS
-RE-VERIFIED 3/3 WITH CORRECTED RECORD TRIPLES; THE PORT FORM IS NOW PINNED —
-THE PORT ITSELF IS THE NEXT TASK). The STATE premise that the NEBULA-3
-witnesses rec 0x258195/0x2589f6 were PLANETS was a KIND MISLABEL: those
-stride-39 mirrored-triple records are STAR-LANE stubs (tSYS2LANES law, rec+0
-= current-star pointer, already ported as systemLaneDrops). The PLANET items
-in the SAME W3 dump (kind-1, items 159/212/265 of
-MEM_W3_PAINT#0_ITEMS_000000_00FE18F0.BIN, rec ptr at item+1, file offset =
-linear + 0x88) point into the stride-123 planet table (name at rec+0x24 — the
-r1_planet_layout.py +0x20 offset is off by 4 for this table): Atropos
-I/II/III at rec file offsets 2544577/2544700/2544823 of capture-dir save
-46.sav. MEASURED LAW (3/3, depth exact): planet record float x@+0x00, z@+0x08,
-y=0 (all 145 planets y=0.0); at the captured yaw-0 tilt camera
-czm = D + cos(th)*z, sx = 229 + floor(f*x/czm+.5), sy = 232 +
-floor(f*(t - sin(th)*z)/czm+.5) reproduces the W3 item words x WORD +0x27 /
-y WORD +0x29 / depth FLOAT +0x2f to <=1 px with depth EXACT (8012.57/6726.38/
-7398.75). PORT FORM VERIFIED: fieldProject(fc, x/160, z/160 rotated by fc.yaw,
-sysSunHeightCells(fc.zs)) == obs+(7,7) (the rect-origin add, tSYS2FOCAL-3
-F2/F3) on all three — the vendor forces bit-0x10 items to CAMERA height
-(0x1c404, [win+0x1d22]=0), so the port's kBodyLiftCells=2.5 is refuted and
-the stalk hangs from the body point to the plane point. POPULATION CENSUS
-(50 systems/145 planets, capture-dir save 46.sav; scripts/tQ11PLANETPOS_census.py):
-radius strictly monotone in orbit index 50/50, first radius 3.40..5.60 cells,
-per-system CONSTANT gap 1.957..2.200 cells, azimuth full circle, y=0 always;
-the generator that WRITES x/z is still TRIGGER: UNKNOWN (D46) — the port
-synthesises from its own seed via the t399 splitmix pattern, a named seam,
-not claimed vendor. The port's golden-angle spiral (sysview.cpp:301-318) is
-REFUTED as vendor law; the port task (Planet x/z fields + mapgen synthesis +
-camsave + systemOrbits rewrite + numeric pins) is the NEXT ACTION. Full law:
-docs/re/_wip_tQ11PLANETPOS.md W0-W5. OQ-SYSSCR's per-planet-field-position
-seam: render law CLOSED, population law stays open — row STAYS OPEN.

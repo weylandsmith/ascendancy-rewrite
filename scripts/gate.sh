@@ -115,6 +115,17 @@ STATE_BYTES=$(wc -c < "$ROOT/docs/STATE.md" 2>/dev/null || echo 0)
 if [ "${STATE_BYTES:-0}" -gt 256000 ]; then
   err "docs/STATE.md is $STATE_BYTES bytes (>250 KB) — rotate LANDED blocks to docs/LANDED-ARCHIVE.md (scripts/rotate_landed.py --keep 10, then scripts/verify_rotation.py to prove nothing was lost)"
 fi
+# 3b-2. ROTATION-BANNER RATCHET (2026-12-24). MEASURED: 43 copies of the
+# rotate_landed.py pointer banner had accumulated — the script appended its
+# banner to the pre-block region on every run, and that region already held
+# the previous run's banner. Script fixed (collapse-all-then-write-one);
+# this guard catches any regression: more than 2 banner copies (the pointer
+# plus one tolerated duplicate) means a writer appends instead of replaces.
+BANNERS=$(grep -c "Finished-work history lives in docs/LANDED-ARCHIVE.md" \
+  "$ROOT/docs/STATE.md" 2>/dev/null || echo 0)
+if [ "${BANNERS:-0}" -gt 2 ]; then
+  err "docs/STATE.md holds $BANNERS copies of the rotation pointer banner (max 2) — a rotation writer is appending instead of replacing; collapse to one (rotate_landed.py idempotent-pointer fix landed 2026-12-24)"
+fi
 # The archive must exist and be non-empty once STATE.md has been rotated; an
 # empty/absent archive plus a slim STATE.md would mean blocks were DELETED
 # rather than moved (the rotation's one unrecoverable failure mode).

@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -304,6 +305,242 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tQ11-NEBULA-4 2026-12-23 (THE BG2-C NEBULA DISPLAY GATE IS MEASURED:
+GATE OFF HIDES THE NEBULA PICTURE — THE PORT'S UNCONDITIONAL DRAW MATCHES THE
+SHIPPED DEFAULT; THE YAW-HOLD INPUT EDGE IS REFUTED FOR SYNTHETIC CLICKS AT
+THE RECORDED RECT). W2 CLOSED AT MEASUREMENT (rig run tQ11NEB4-20261223-233211,
+scripts/tQ11NEB4_rig.py, docs/re/_wip_tQ11NEBULA4.md F6): live pair on the dbg
+rig with PROOF OF REPAINT — gate win+0x504a written 0 (SM D:0, read-back 0x0)
+vs ON (SMV b:ff ff ff ff, read-back 0xffffffff; the SM/SMV D:/d: EXPRESSION
+FORMS for -1/0xffffffff WRITE ZERO while reporting hdr OK — read-back-verify
+EVERY dbg write, F2), identical repaint-pulse input both windows; diff
+OFF-vs-ON = 1010 px ALL inside ONE 59x72 bbox x205..264 y162..234 = one
+nebula item's 72x63 record footprint, ALL 1010 brighter ON (nebula pixels
+present ON, absent OFF at repaint; vision-confirmed spiral-galaxy picture in
+the ON crop, black in the OFF crop). Caveat measured too: a click repaints
+only the clicked item's dirty rect, so stale ON pixels survive OUTSIDE it —
+the cull acts at repaint of the item's rect, matching static PREDICATE 0x1a87f
+(cmp BYTE[esi],4 / cmp DWORD[eax+0x504a],0 / je skip) inside visibility
+predicate 0x1a4f8 (callers 0x1d893/0x1d8a7/0x1d92f, the frame painter —
+PRESENTATION role). Gate default 0xffffffff in 786/786 saves = the vendor
+draws nebulae; NO port change. W1 HONEST NEGATIVE (F7): xsend clickdn
+(press-only, run 222734) AND click (press+release, run 233211) at the
+windows.txt BATROTLEFT rect (479,403)-(493,433) both leave hold byte
+win+0x4f2f = 0x00 and the rot leg (BP 0x1ca00, single caller 0x1b531,
+reachable ONLY with hold bit0|bit1) fires ZERO — while canvas clicks repaint
+fine, so input reaches the window but the button's SENDMESSAGE 50 does not
+follow from a raw click at its recorded rect; the WM hit-test/dispatch that
+posts 50/51 is UNREAD (candidate: handler prologue 0x1b3ab [ebp+0x39]!=-1
+help-mode swallow into 0x2a428 ebx=0x2e5 HELPINDEX batspin). YAW RATE stays
+UNMEASURED; entry yaw 32.0000 deg re-confirmed a THIRD time (run 7 enter stop,
+mat0 0.848048). HARNESS (F8): dbg-build BREAK crash ("corrupted double-linked
+list", runs 5/6 of 7 — relaunch is the mitigation, do not re-arch settle
+timing); diff_px indexes a FIXED 640x480 grid (crop+diff => IndexError; diff
+full frames or re-diff crops in numpy); entry walker hover re-fire is
+stochastic (run 4 3/3 misses vs 2/3/7 first-try). Ledger: OQ-SYSSCR BG2-C
+CLOSED (the named seam now carries the measured gate pair + the yaw-trigger
+negative); row stays OPEN on its other named seams. NEXT: tQ11-YAWTRIG-STATIC
+(the msg-50/51 poster, static first).
+
+LANDED tQ11-SHIPARM-PORT 2026-12-23 (THE SYSTEM VIEW'S SHIPS NOW STAND ON
+THEIR MEASURED RECORD TRIPLE; THE GOLDEN-ANGLE SCATTER IS DEAD). Ported the
+closed law (tQ11-SHIPARM-1 W1b): ShipInTransit carries posX/posY/posZ (the
+vendor +0x9e/+0xa2/+0xa6 analog; save format v2->v3, the reader refuses v2),
+systemShipObjects projects the triple through the pinned field affine with the
+record y consumed as Yw DIRECTLY (z-arg = (0.125*zoom - y)/160) — the W0 fit
+(_wip_tQ11SHIPARMPORT.md) reproduces the 3 banked paint witnesses to <=1 px
+and item+0x2f depth EXACT (0.00 delta on 3/3) at the capture camera zs =
+kSysZoomDistanceRecord/7453.4917; a reproduction that substitutes the RECORD
+zoom constant for the capture's D = [win+0x4f1a] 7453.4917 shows a CONSTANT
+-401.86 depth delta — a units trap, not a refutation (the port zs is the
+magnification INVERSE). THE SCATTER IS REFUTED, NOT RETUNED: the witness
+lift/r ratio is NOT constant (1.262..1.777 over the 13, W1) so no lift/r law
+could match; sysShipLayout + kSysShipRadiusMin/Max/LiftRatio DELETED. THE
+ARRIVAL SEED is ported from the runtime decode (scripts/tQ11SHIPARMPORT_
+jittersign.py, save-60 runtime bytes): x,z = snap(LCG%200) NON-NEGATIVE (the
+idiv dividend (state>>16)&0x7fff is non-negative — sar edx,0x1f fills 0; the
+jitter is ONE-QUADRANT [0,200), NOT +-(200,200)), y = q(-200.0) = -192 EXACT
+([0x242aee] read back exact), snapped by the S68 quantizer (ties away from
+zero); fires ONLY on the march arrival leg (the 0x21f77 state 5->4 guard), on
+an isolated shipPosLcg_ stream (salt 0x9e51, named non-port per colonLcg_).
+RESIDUES NAMED NOT FILLED (W4): (a) the lane-ENDPOINT triple's frame is
+UNMEASURED — the seed uses the STAR ORIGIN (W3: the affine applies no
+target-subtract to the kind-2 arm and the star projects at the pinhole
+centre); this session's lane-pool probe at ds:0x16147 read count 641 != 58 =
+WRONG STRUCTURE (resolve via each star's name+0x10 sub-struct, queue row);
+(b) the aggregate model has NO in-system walk, so a seeded ship HOLDS at its
+seed while the 13 witnesses sit 3.6..12.3 cells out because the VENDOR'S WALK
+commits move +0x9e every turn — per-ship walk = OQ-019 territory. PINS:
+shipfield_triple_witness_pin_tq11shiparmport (the 13 triples -> the 3 banked
+witness rows + depth-exact + mutation guards on the y-consumption form) and
+shipfield_arrival_seed_band_tq11shiparmport (band {0..192}/32 + y == -192);
+P3 re-pinned from the retired scatter to the witness triples (12 lifted + the
+1 plane-level ship y=960 -> pal114 side, matches the measured f1f=0 census).
+Suite 1111/0; gate green. D46: TRIGGER = the march arrival (0x21f58 tail),
+PREDICATE = the state 5->4 guard, RESOLVER = the quantizing store 0x49aa8 —
+the chain terminates in the seeded store; the built-ship default (0,0,0) =
+star origin is a DOCUMENTED DEFAULT (kind-3 birth never runs the placement
+tail), not a measured law. OQ-SYSSCR ship-position sub-seam CLOSED at
+measurement+port; W4(a)/(b) stay open in the queue/OQ-019.
+
+LANDED tQ11-SHIPARM-1 2026-12-23 (SHIP FIELD POSITION IS THE RECORD TRIPLE
+rec+0x9e/+0xa2/+0xa6 — AUTHORITATIVE, NOT A PAINTER CACHE — AND THE VENDOR'S
+ARRIVAL PLACEMENT LAW IS READ OFF RUNTIME BYTES). tQ11-BODYLIFT W2 revived the
+kind-2 (ship) arm of the field-position law (its earlier "misses all 13" was
+the +0x88 linear->blob addressing error) and left ONE question: is the triple
+the authoritative world position or a projection cache the painter writes?
+THREE INDEPENDENT MEASUREMENTS CLOSE IT AS AUTHORITATIVE (docs/re/
+_wip_tQ11SHIPARM.md W1/W1b; instruments scripts/tQ11SHIPARM_cache.py,
+tQ11SHIPARM_savelegs.py, tQ11SHIPARM_place.py, all runtime-bytes-from-save per
+tNOTATION-1, H=0x88 P0=0x1bf450 from 54.sav): (i) WRITER CENSUS — 36 writers of
++0x9e/+0xa2/+0xa6 across obj0, ZERO inside the paint region [0x1a000,0x1f000),
+while the paint region READS the triple 7x: 0x1a00f/0x1a017/0x1a020 copy
+[[esi+1]]+0x9e.. to window scratch [edi+0x4f8c] then 0x1a039 add ebx,0x9e ->
+call 0x17694 walks the stride-0x35 item array matching [eax+1]==rec ptr;
+0x1c6a9/0x1c6b6/0x1c6c3 stage the triple into projection scratch [esp+0xb8/c0]
+(the [esi+1] record-pointer shape confirms the item-array form tQ11-BODYLIFT
+measured); (ii) LATTICE STAMP — all 13 banked kind-2 triples (paint dump
+tP9SHIPGONE-20261222-145312 W3) are exact multiples of 32 on x, y AND z, the
+ships.md S68 quantizer stamp — a view-space cache cannot be world-32-aligned;
+(iii) PAINT DID NOT WRITE — the yaw-32 scratch capture 20261223-013650 painted
+the system view then saved, and its save is BYTE-IDENTICAL to the never-painted
+live save at the same turn 1086 across all 26 ship slots (state+triple). BONUS
+LAW (W1b): the arrival placement is FUN_00021f58 tail 0x21f77..0x2202f — on
+state 5->4 the triple := lane endpoint ([lane+0x08] if edi==[lane] else
+[lane+0x14]) + (LCG%200 X, const [0x242aee]=-200.0 Y, LCG%200 Z) through
+quantizer 0x49aa8; the 13 witnesses sit outside that band because they have
+been walking since arrival (0x4a89c/0x4a8af). PORT HALF NOT DONE: sysview.cpp
+systemShipObjects still scatters by sysShipLayout (sysview.h:1010) because
+ShipInTransit (campaign.h:221) carries no position while shipsim.h:186
+Ship::pos[3] already is the +0x9e analog — queued as tQ11-SHIPARM-PORT with
+the bridge pattern (campaign_fleet_bridge.cpp:190/:220). Ledger: OQ-SYSSCR
+kind-2 ship-arm residue updated (cache question CLOSED AT MEASUREMENT, port
+half OPEN). No rewrite/src change this iteration; gate green; rig note: guest
+dosbox pid 1037496 still live, turn frozen 1086 (idle polling, not a sitting).
+
+
+LANDED tQ11-BODYLIFT 2026-12-23 (THE PLANET BODY LIFT IS THE CAMERA HEIGHT;
+THE 2.5-CELL CONSTANT IS MEASURED DEAD AND DELETED, AND THE SAME ADDRESSING FIX
+THAT SETTLED IT REVIVES THE "MISSING" SHIP FIELD-POSITION LAW). ONE MEASUREMENT
+SETTLED THE CONTRADICTION tQ11-PLANETPOS-PORT left standing. The three kind-1
+(planet) items of the banked tP9SHIPGONE-20261222-145312 W3 paint dump (items
+3/4/5 = Atropos I/II/III; WORD y @item+0x29, depth FLOAT @+0x2f, record ptr
+@+1 -> save-blob offset linear+0x88; stride-123 record x@+0x00 z@+0x08 y=0
+name@+0x24) DRAW at rows 216/258/234. Projecting each record's own triple at
+CAMERA HEIGHT gives 215/258/234 — <=1 px, subpixel floor — and the DEPTH WORD
+is exact on all three (8012.57/6726.38/7398.75), which is what makes the row a
+discriminator and not a mis-read record. The fixed 2.5-cell lift gives
+257/307/279, i.e. 41..49 px WRONG on every body. So W5 was right, tSYSZOOM F7
+law (c) is REFUTED for planets, and its premise was a category error twice
+over: (i) row 239 is the camera-height row ONLY AT THE WORLD ORIGIN (F5's own
+sun result), so "row 284 sits 45 px below 239" measured DEPTH, not height —
+Atropos I actually draws 23 px ABOVE 239; and (ii) the (287,284) "witness" is
+the PORT'S OWN retired fit-gauge click coordinate (test_sysfield_tsysscr2.cpp
+:99-103, _wip_tSYSSCR2.md:225), never a vendor row — a law was inferred from
+the port's own output under a gauge t631-SYSZOOM itself retired. LANDED:
+kBodyLiftCells DELETED from ui/sysview.h (no src/ consumer remained);
+F7 amended in place with the refutation and both failure modes (arms (a)/(c)
+and the sun's law-(b) assignment are untouched — lane stubs really are
+zoom-free, 0x1c607); new pin test_planetlayout_tq11planetpos.cpp P6 pins the
+camera-height rows AND a >25 px MINIMUM miss for the 2.5-cell lift so the
+constant cannot be quietly restored; test_sysfield_tsysscr2 re-pinned
+(284,285)->(285,239); test_sysdepth_tp9sysdepth1 re-pointed at
+sysSunHeightCells; test_syszoomlaw_t631syszoom's spread probe moved to a plane
+point (its old Y=0 probe was itself latent-wrong — a Y=0 point is
+zoom-INVARIANT per F2, so its b.y<a.y check could never have held; now Y=3).
+Suite 1109/0, gate green. INSTRUMENT TRAP (cost the first three runs): the
+stride-123 planet table stores names as "Name I\0" then BARE "II\0"/"III\0"
+continuations, so anchoring the table on the longest regex name-chain starts 6
+RECORDS EARLY (0x26d103 = Vega I's NAME field, not its record base) and
+mis-keys every row silently; anchor on name@rec+0x24 AND a finite rec+0x00
+triple (145/145 records, 20/20 capture saves). THE SAME 0x88 FIX REVIVED A DEAD
+ROUTE: the kind-2 (SHIP) arm, recorded by tQ11-NEBULA-3 as "+0x9e read MISSES
+all 13 banked ships, best ~29 px", in fact fits 13/13 EXACTLY (max |dx|=|dy|=
+1 px, depth exact) from FLOAT[rec+0x9e]/+0xa2/+0xa6 through the same affine,
+identity permutation, Yw NOT negated — the old read used the item's guest
+LINEAR pointer as a save-file offset. Queued as tQ11-SHIPARM (cache vs
+authoritative first; do NOT port on the fit alone). Law doc docs/re/
+_wip_tQ11BODYLIFT.md W0/W1/W2; instrument scripts/tQ11BODYLIFT_rows.py.
+
+LANDED tQ11-PLANETPOS-PORT 2026-12-23 (PLANETS NO LONGER DRAW ON THE PORT'S
+INVENTED GOLDEN-ANGLE SPIRAL — THEY DRAW ON THE VENDOR'S MEASURED LAYOUT
+TABLE, AND THE W4 "UNIFORM STEP" POPULATION MODEL IS REFUTED). THE PORT TASK
+INHERITED FROM tQ11-PLANETPOS-VERIFY said to synthesise positions from a
+per-system uniform radius step (W4). MEASURING THAT MODEL INSTEAD OF CODING IT
+REFUTED IT. Census scripts/tQ11PLANETPOS_poolcensus.py (locate the stride-123
+planet record array BY STRUCTURE — name regex '^([A-Za-z].*) (I|V?X?X?|IX|IV)$'
+at rec+0x24, then verify the neighbours are the next numerals; DO NOT hardcode
+a record base, the 0x26d0df that worked on save 46 is wrong for most saves;
+x at rec+0x00, z at rec+0x08 EACH FOLLOWED BY A ZERO DWORD, so
+struct.unpack_from('<ff',rec,0) silently reads +0x04 and reports garbage — that
+bug cost this iteration two false "pool" readings): 332 saves / 2039 clean
+systems / 5953 planets in 11 game lineages. FINDINGS: (a) radius monotonically
+increases with the orbit numeral in 2037/2039 systems; (b) the radii for a
+given (FAMILY, COUNT) are ONE FIXED VECTOR — 15 ladders, max spread across all
+332 saves 0.058 units = 0.0004 field cells; (c) THE AZIMUTHS ARE TABLED TOO —
+exactly 3 distinct azimuth sequences per (family,count), so 45 layouts total,
+and a whole game uses ONE set; (d) SET A is equiangular (0, 360/n*k), SETS B/C
+irregular and consistent with NO formula over 30 candidate families; (e) the
+family is per-system (544/672/896 = 22.5/42.6/34.8 pct) and the set is per-game
+(72 all-A saves, 23 all-C, 2 all-B out of 100) and is NOT a function of the
+galaxy seed — two dirs sharing one galaxy differ in set. W5's 3-witness
+reproduction is unaffected (it read the record directly). PORT: mapgen.h now
+carries the measured table kPlanetFieldRadiiUnits/kPlanetFieldAzimuthDeg
+(generated from work/r1/tQ11_layout_table.json, not hand-transcribed) and
+generate() fills Planet::fx/fz from it, leaving only two random choices
+(set per game, family per system, both splitmix64(seed,slot) so rng_ and gate
+3l byte-identity are untouched); sysview.cpp systemOrbits() projects
+(fx/160, fz/160) through the field camera; orbitAngle/orbitRadius are DEAD for
+planets (still pinned by test_sysview_t410 as the historical law; kGoldenAngle
+stays live for ship placement, which has no position datum). TRIGGER: UNKNOWN
+and stays UNKNOWN — the census is a cross-section, not a generator; this port
+reproduces the vendor's OBSERVABLE position law, it does not claim the vendor's
+draw. Pins rewrite/tests/test_planetlayout_tq11planetpos.cpp x5 (P1 table
+fidelity incl. the equiangular SET A and the 2 irregularities; P2 every
+generated planet lands on a table entry for its own count, 4 seeds; P3 the
+golden-angle spiral is gone AND no planet is at the centre; P4 one set per game;
+P5 all planets project inside BatModeWnd at rest zoom and at 0.3162x). Suite
+1108/1108, gate ALL CHECKS PASS. OPEN SEAM CARRIED (docs/re/_wip_tQ11PLANETPOS.md
+W8): the BODY LIFT — W5 (camera height, 3/3 witness reproduction, depth exact)
+and tSYSZOOM F7 (planets NOT camera-height, kBodyLiftCells=2.5, cites the same
+0x1c404) contradict; the port follows W5, so kBodyLiftCells is now referenced
+by no code path while its claim is still live in docs. Resolve before trusting
+planet sprite rows.
+
+
+LANDED tQ11-PLANETPOS-VERIFY 2026-12-23 (THE PLANET FIELD-POSITION LAW IS
+RE-VERIFIED 3/3 WITH CORRECTED RECORD TRIPLES; THE PORT FORM IS NOW PINNED —
+THE PORT ITSELF IS THE NEXT TASK). The STATE premise that the NEBULA-3
+witnesses rec 0x258195/0x2589f6 were PLANETS was a KIND MISLABEL: those
+stride-39 mirrored-triple records are STAR-LANE stubs (tSYS2LANES law, rec+0
+= current-star pointer, already ported as systemLaneDrops). The PLANET items
+in the SAME W3 dump (kind-1, items 159/212/265 of
+MEM_W3_PAINT#0_ITEMS_000000_00FE18F0.BIN, rec ptr at item+1, file offset =
+linear + 0x88) point into the stride-123 planet table (name at rec+0x24 — the
+r1_planet_layout.py +0x20 offset is off by 4 for this table): Atropos
+I/II/III at rec file offsets 2544577/2544700/2544823 of capture-dir save
+46.sav. MEASURED LAW (3/3, depth exact): planet record float x@+0x00, z@+0x08,
+y=0 (all 145 planets y=0.0); at the captured yaw-0 tilt camera
+czm = D + cos(th)*z, sx = 229 + floor(f*x/czm+.5), sy = 232 +
+floor(f*(t - sin(th)*z)/czm+.5) reproduces the W3 item words x WORD +0x27 /
+y WORD +0x29 / depth FLOAT +0x2f to <=1 px with depth EXACT (8012.57/6726.38/
+7398.75). PORT FORM VERIFIED: fieldProject(fc, x/160, z/160 rotated by fc.yaw,
+sysSunHeightCells(fc.zs)) == obs+(7,7) (the rect-origin add, tSYS2FOCAL-3
+F2/F3) on all three — the vendor forces bit-0x10 items to CAMERA height
+(0x1c404, [win+0x1d22]=0), so the port's kBodyLiftCells=2.5 is refuted and
+the stalk hangs from the body point to the plane point. POPULATION CENSUS
+(50 systems/145 planets, capture-dir save 46.sav; scripts/tQ11PLANETPOS_census.py):
+radius strictly monotone in orbit index 50/50, first radius 3.40..5.60 cells,
+per-system CONSTANT gap 1.957..2.200 cells, azimuth full circle, y=0 always;
+the generator that WRITES x/z is still TRIGGER: UNKNOWN (D46) — the port
+synthesises from its own seed via the t399 splitmix pattern, a named seam,
+not claimed vendor. The port's golden-angle spiral (sysview.cpp:301-318) is
+REFUTED as vendor law; the port task (Planet x/z fields + mapgen synthesis +
+camsave + systemOrbits rewrite + numeric pins) is the NEXT ACTION. Full law:
+docs/re/_wip_tQ11PLANETPOS.md W0-W5. OQ-SYSSCR's per-planet-field-position
+seam: render law CLOSED, population law stays open — row STAYS OPEN.
 
 LANDED tQ11-NEBULA-3 2026-12-23 (THE PLANET FIELD-POSITION LAW IS CLOSED —
 RIG-FREE, FROM THE BANKED CAPTURE; NEBULA-2'S NEGATIVE WAS AN OFFSET ERROR).

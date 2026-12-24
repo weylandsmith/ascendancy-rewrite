@@ -158,8 +158,19 @@ def main():
         f"{args.keep} most recent LANDED blocks (rotation law:\n"
         "# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).\n"
     )
-    new_state = pre.rstrip("\n") + "\n" + pointer + "\n" + \
-        "\n".join(keep)
+    # IDEMPOTENT POINTER (measured 2026-12-24: 43 copies of this banner had
+    # accumulated across rotations). pre is EVERYTHING before the first LANDED
+    # block, so it already carries every previous run's banner; the old code
+    # appended a fresh one each run. Strip all existing banners from pre and
+    # write exactly ONE back.
+    old_pointer_re = re.compile(
+        r"\n---\n# Finished-work history lives in docs/LANDED-ARCHIVE\.md;"
+        r"[^\n]*\n(?:#[^\n]*\n)+")
+    n_pointers = len(old_pointer_re.findall(pre))
+    if n_pointers:
+        pre = old_pointer_re.sub("", pre)
+        print(f"pointer: collapsed {n_pointers} existing banner(s) to one")
+    new_state = pre.rstrip("\n") + "\n" + pointer + "\n" + "\n".join(keep)
 
     # ---- lossless proof BEFORE writing: every moved block must appear
     # verbatim in the new archive, and the kept blocks verbatim in STATE.md.
