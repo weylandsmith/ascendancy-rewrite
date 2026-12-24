@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-23T21:20
+updated: 2026-12-24T00:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -238,7 +238,10 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
 ## NEXT ACTION (exactly one)
 NEXT tQ11-YAWTRIG-STATIC — READ THE WINDOW-MANAGER DISPATCH THAT TURNS A
 MOUSE RELEASE INTO SENDMESSAGE 50/51 (the BATROTLEFT/BATROTRIGHT yaw arm),
-STATIC FIRST, no rig. WHY THIS IS NEXT: tQ11-NEBULA-4 CLOSED the BG2-C nebula
+STATIC FIRST, no rig. (tPUSH9 LANDED 2026-12-24: the playtest-10 build is on
+public main c941259 and the ruling page carries the READY note — this row is
+the queue head the push steering deferred to.) WHY THIS IS NEXT: tQ11-NEBULA-4
+CLOSED the BG2-C nebula
 draw gate at measurement (LANDED below) but W1's yaw RATE stays UNMEASURED
 because synthetic xsend clicks at the recorded BATROTLEFT rect (479,403)-
 (493,433) NEVER set hold byte win+0x4f2f bit0 — press edge AND release edge
@@ -549,6 +552,44 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+---
+# Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tPUSH9 2026-12-24 (PLAYTEST-10 BUILD PUSHED TO PUBLIC main 262b399 ->
+c941259 FAST-FORWARD; RELEASE BUILD WARNING-FREE AFTER ONE DEAD-FLAG FIX; THE
+RULING PAGE CARRIES THE PLAYTEST-10 READY NOTE). USER STEERING 2026-12-23:
+"getting close to a good checkpoint for another playtest... queue another push"
+— this iteration IS the push (procedure = tPUSH6/tPUSH8 legs; full detail
+docs/re/_wip_tPUSH9.md F1-F7). F1 token probe HTTP 200. F2 the Release export
+build caught test_planetlayout_tq11planetpos.cpp:182 sawAllCounts
+set-but-unused (the checked assertion sawMulti unchanged; fix aba04624, suite
+1111/0 before+after) — tPUSH8 F2's Release-oracle class, 2nd occurrence, and
+the CMake root is rewrite/ not the repo root (root cmake .. fails, hit once).
+F3 CHANGELOG audit: all 18 rewrite/src commits since 2681c9e1 already carry
+player-facing lines; the test-only fix ships no behaviour so gets none. F4
+export vendor-free (ls-files vendor-pattern 0; trap: unanchored game/ grep
+matches rewrite/src/game/ — anchor at ^), identity one Weyland Smith line,
+fast-forward proven via merge-base --is-ancestor BEFORE push, lease read LIVE
+at push time, --force-with-lease push -> "262b399..c941259", askpass helper
+mode-700 deleted after, token never on disk in any log. F5 FRESH-CLONE
+verification at the pushed tip: vendor 0, Release build 0 warnings, run_tests
+1111 tests 554 skipped 0 FAILED. F6 ruling page rebuilt
+(scripts/tP10_ruling_page.py -> work/r1/d1page/index.html, old sheet kept as
+index-d19r.html, live on :8613 GET-verified): playtest-10 feedback ask,
+nothing pre-checked, POST round-trip verified against a SCRATCH DECISIONS on
+port 8619 (scratch server killed, port verified closed, real DECISIONS.md
+git-clean). BANKED TRAP: this host's curl routes through proxy
+172.29.254.13:3128 — LAN URLs (http://192.168.8.11:8613/) time out HTTP 000
+through it while the server is healthy; verify LAN pages with curl --noproxy
+<host>. WHAT THE PLAYTESTER SHOULD LOOK AT (the READY note content): ships in
+transit visible at recorded positions (the day-1253 Atropos case), planet
+layout table, ship-completion popup, music cycling, research hover ETA,
+zero-switch launch + scripts/setup_data.sh. F7 LEDGER: no OQ row closed
+(publish+handoff iteration — honest negative). NEXT: tQ11-YAWTRIG-STATIC
+(the queue head the steering note deferred to).
 
 LANDED tQ11-NEBULA-4 2026-12-23 (THE BG2-C NEBULA DISPLAY GATE IS MEASURED:
 GATE OFF HIDES THE NEBULA PICTURE — THE PORT'S UNCONDITIONAL DRAW MATCHES THE
@@ -896,41 +937,3 @@ y=309). Entry oracle for next time: arm q11_item 0x1c290 FIRST — it fires
 ONLY in the system view, so first-fire == entered. BG2-B yaw-at-capture,
 BG2-C gate-OFF and the D44 record-source REMAIN OPEN; next = tQ11-NEBULA-2
 (scroll-then-click entry, then gate-OFF SM write + planet-record dumps).
-LANDED tP9-NOBUILDPOPUP 2026-12-22 (A FINISHED SHIP NOW POPS THE ORIGINAL'S
-"CONSTRUCTION OF SHIP ... IS COMPLETE" NOTICE — PORTED, 3/3 MUTATION KILLS;
-docs/re/_wip_tP9NOBUILDPOPUP.md W1-W7). THE KEY UNLOCK: the event-topic->
-handler jump table at 0x2ac1e `jmp [edi+disp32]` is RUNTIME-ONLY — the file
-image's disp 0x15eec reads relocated garbage; the runtime disp is GUEST-LINEAR
-0x1e9eec, and reading the SAVE's bytes at mem[0x1e9eec+H] gives the real 26-
-entry table (instrument scripts/tP9NOBUILD_decode.py, save 57.sav H=0x88
-P0=0x1bf450): topics 17 AND 18 -> handler 0x2ad76, topic 1 -> 0x2acfa (this
-CORRECTS the header label of _wip_t631POPUPART W2; its W5 table/W9 were
-already right). PRODUCER (TRIGGER->PREDICATE->POST, runtime bytes): build
-completion 0x391ba -> 0x49c14; kind==1 arm 0x49c8c owner==player (ds:0x7458e)
-+ 0x49c98 mode!=0x11 -> 0x49c9d posts ring topic 0x11 via 0x55a60 (ebx=ship
-rec, ecx=build-planet rec) BEFORE kind:=3 at 0x49cd6; kind==2 posts 0x12
-(refit) 0x49cc2. HANDLER 0x2ad76 formats help.txt event17 'Construction of
-ship "%s" is complete on %s.'+'@@%s has %d free population...' from (ship
-name rec+0x34 = the hull-class NAME, planet name +0x24 x2, free pop
-+0x42-+0x4c UNCONDITIONAL) and writes shape slot1 = 0x0E+player-race lib /
-record = BYTE[ship+0xaa] hull class (0x2adad..0x2adc8; slot table
-word[0x6fd44+2i] measured IDENTITY 45/45 on runtime save bytes -> the
-owner-keyed smship family, tSYS2-SHIPART), slot2 = planets.shp 5*terr+size.
-PUMP GOTO ARM 0x55d1c->0x55bc7: topics 0x10/11/12 arm edi=0x11 PLANET view +
-DAT_0x43508 := p2 — the port's noticeGoto default 17 + front.star already
-matched (an earlier draft of W5 misread the dispatch tree; corrected against
-the verbatim tree before shipping). PORT: campaign.cpp build-completion tail
-posts CampaignEvent{topic 17, star, event17 text, shipClass} for o==kPlayer
-right after the orbiters_ push (the 0x39117 event01 skip stays ported);
-ui.cpp popup paints smshipLibs[player].record(shipClass) at inset+(80,50) +
-planets.shp sprite at (240,60); CampaignEvent.shipClass field + camsave
-VERSION 1->2 (write/read/equal). PINS test_newshipnotice_tp9nobuildpopup x3
-(fires+text+class+no-event01; class follows setPendingHullClass; save
-round-trip + load queues nothing), MUTATION 3/3 CAUGHT (drop post / topic
-17->1 / class->-1); suite 1103/0. RESIDUES (named): topic 0x12 REFIT has no
-port-side producer (Refit is the shared-leg no-op, ui.cpp named seam); the
-0x49c98 mode-0x11 drop-gate is the same model-layer residue event01/event15
-carry; no live screenshot witness of the popup (static-law + mutation pins).
-Steering check: playcap ring still pinned turn 1086 (wall 20:51, ships 30,
-planets 26 — same idle re-save signature as tP9-Q12B's check), no new
-sitting. Ledger P9-NOBUILDPOPUP CLOSED AT MEASUREMENT.

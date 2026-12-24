@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-BODYLIFT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-23 (tQ11-PLANETPOS-PORT): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -296,6 +297,46 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP9-NOBUILDPOPUP 2026-12-22 (A FINISHED SHIP NOW POPS THE ORIGINAL'S
+"CONSTRUCTION OF SHIP ... IS COMPLETE" NOTICE — PORTED, 3/3 MUTATION KILLS;
+docs/re/_wip_tP9NOBUILDPOPUP.md W1-W7). THE KEY UNLOCK: the event-topic->
+handler jump table at 0x2ac1e `jmp [edi+disp32]` is RUNTIME-ONLY — the file
+image's disp 0x15eec reads relocated garbage; the runtime disp is GUEST-LINEAR
+0x1e9eec, and reading the SAVE's bytes at mem[0x1e9eec+H] gives the real 26-
+entry table (instrument scripts/tP9NOBUILD_decode.py, save 57.sav H=0x88
+P0=0x1bf450): topics 17 AND 18 -> handler 0x2ad76, topic 1 -> 0x2acfa (this
+CORRECTS the header label of _wip_t631POPUPART W2; its W5 table/W9 were
+already right). PRODUCER (TRIGGER->PREDICATE->POST, runtime bytes): build
+completion 0x391ba -> 0x49c14; kind==1 arm 0x49c8c owner==player (ds:0x7458e)
++ 0x49c98 mode!=0x11 -> 0x49c9d posts ring topic 0x11 via 0x55a60 (ebx=ship
+rec, ecx=build-planet rec) BEFORE kind:=3 at 0x49cd6; kind==2 posts 0x12
+(refit) 0x49cc2. HANDLER 0x2ad76 formats help.txt event17 'Construction of
+ship "%s" is complete on %s.'+'@@%s has %d free population...' from (ship
+name rec+0x34 = the hull-class NAME, planet name +0x24 x2, free pop
++0x42-+0x4c UNCONDITIONAL) and writes shape slot1 = 0x0E+player-race lib /
+record = BYTE[ship+0xaa] hull class (0x2adad..0x2adc8; slot table
+word[0x6fd44+2i] measured IDENTITY 45/45 on runtime save bytes -> the
+owner-keyed smship family, tSYS2-SHIPART), slot2 = planets.shp 5*terr+size.
+PUMP GOTO ARM 0x55d1c->0x55bc7: topics 0x10/11/12 arm edi=0x11 PLANET view +
+DAT_0x43508 := p2 — the port's noticeGoto default 17 + front.star already
+matched (an earlier draft of W5 misread the dispatch tree; corrected against
+the verbatim tree before shipping). PORT: campaign.cpp build-completion tail
+posts CampaignEvent{topic 17, star, event17 text, shipClass} for o==kPlayer
+right after the orbiters_ push (the 0x39117 event01 skip stays ported);
+ui.cpp popup paints smshipLibs[player].record(shipClass) at inset+(80,50) +
+planets.shp sprite at (240,60); CampaignEvent.shipClass field + camsave
+VERSION 1->2 (write/read/equal). PINS test_newshipnotice_tp9nobuildpopup x3
+(fires+text+class+no-event01; class follows setPendingHullClass; save
+round-trip + load queues nothing), MUTATION 3/3 CAUGHT (drop post / topic
+17->1 / class->-1); suite 1103/0. RESIDUES (named): topic 0x12 REFIT has no
+port-side producer (Refit is the shared-leg no-op, ui.cpp named seam); the
+0x49c98 mode-0x11 drop-gate is the same model-layer residue event01/event15
+carry; no live screenshot witness of the popup (static-law + mutation pins).
+Steering check: playcap ring still pinned turn 1086 (wall 20:51, ships 30,
+planets 26 — same idle re-save signature as tP9-Q12B's check), no new
+sitting. Ledger P9-NOBUILDPOPUP CLOSED AT MEASUREMENT.
 
 LANDED tP9-Q12B 2026-12-22 (THE PORT NOW SHOWS "(8 DAYS)" — THE RESEARCH
 PANE'S RATE>0 BRANCH WITNESSED ON THE PORT AT 0.00 MISMATCH/CHAR; docs/re/
