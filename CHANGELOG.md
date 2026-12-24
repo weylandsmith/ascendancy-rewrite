@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-24
+- Ships in the system view are now selectable, and a selected ship takes a
+  move order when you click a destination star. Clicking a ship in the field
+  (or its fleet-list row) marks it with the original's white hollow-rect
+  selection marker; only one object is selected at a time, and clicking
+  empty space deselects. Enemy, orbiting, and already-ordered ships can't be
+  selected, matching the original's click predicate.
 - Star lanes no longer cut through the sun in the system view. Stars are now
   placed on their shell sphere the way the original does (the original's star
   coordinates lie exactly on the shell sphere; the rewrite placed them on a

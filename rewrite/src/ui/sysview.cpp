@@ -488,6 +488,25 @@ std::vector<SysShipObj> systemShipObjects(const ascend::game::Campaign& camp,
     return out;
 }
 
+// tP10-SHIPORDER (docs/re/_wip_tP10SHIPORDER.md F2/F3/F5.2): the port's
+// stand-in for the vendor's clip hit test. The vendor resolves a click to a
+// CLIP (clip rebuild 0x1d39c stamps kind 2 per kind-4 ship at 0x1d6e6 with
+// the record at [clip+1]; the click road 0x1b070 -> 0x1b91c -> 0x1b9f6 tests
+// the kind), and the clip's pixel geometry is the uncited residue (t296 S6).
+// The port hits the NEAREST ship sprite point within kSysHoverFallbackRadius,
+// the same fallback radius the measured hover law already uses
+// (kSysHoverFallbackRadius, tSYS2-HOVER), with hitOrbitDot's tie-break.
+int sysShipHit(const std::vector<SysShipObj>& objs, Pt p, int radius) {
+    int best = -1;
+    long bestD2 = long(radius) * radius;
+    for (size_t i = 0; i < objs.size(); i++) {
+        const long dx = objs[i].pos.x - p.x, dy = objs[i].pos.y - p.y;
+        const long d2 = dx * dx + dy * dy;
+        if (d2 <= bestD2) { bestD2 = d2; best = int(i); }
+    }
+    return best;
+}
+
 // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md F1..F9). The
 // vendor hit-tests the PAINTED display list BACKWARD (fn 0x1a3b8, 0x1a3da
 // `dec edi; sub esi,4` — last-drawn/topmost wins), RECT arm inclusive
@@ -953,10 +972,12 @@ std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
     // or in-transit); orbiting records live in Campaign::orbiters() and are
     // never iterated here. A ship that LEAVES orbit (shipLeaveOrbit, the
     // 0x22127 kind 3->4 + parent-repoint law) enters fleet_ and appears.
-    for (const auto& sh : camp.fleet())
+    for (size_t fi = 0; fi < camp.fleet().size(); ++fi) {
+        const auto& sh = camp.fleet()[fi];
         if (sh.owner == ascend::game::kPlayer && sh.from == star)
             out.push_back(SysRow{true, sh.owner, -1, sh.birthTurn,
-                                 sh.hullClass});
+                                 sh.hullClass, int(fi)});
+    }
     // LOOP B (0x1683f): the star's own-race planets in planet order. The
     // port models ONE colonised world per star (t406), owned iff
     // starOwner(star) == player. tSYSSCR-16: the record is the star's

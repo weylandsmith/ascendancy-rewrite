@@ -5758,6 +5758,33 @@ already ported by tFLEETROWCLICK and is re-pinned end-to-end in
 tests/test_shipfield_tp9shipgone.cpp. Cross-refs OQ-019 residue
 (OPEN-QUESTIONS:1006).
 
+tP10-SHIPORDER (ships selectable in the system field; field-click issues a
+move order) — SELECT LEG CLOSED AT STATIC MEASUREMENT + PORTED
+2026-12-24 (docs/re/_wip_tP10SHIPORDER.md F1..F6). TRIGGER cited: msg-4
+dispatcher 0x1b070 -> 0x1b91c (entered only when [win+0xaf] != 0 or the
+click hits a clip); PREDICATE 0x1b9f6..0x1ba39 (clicked clip kind==2, mode
+[win+0xb7]==0, owner gate, MOVES gate); RESOLVER [win+0xb7]:=2 +
+[win+0xb3]:=clip (0x1ba08), highlight paint 0x1d662 kind-agnostic. PORT:
+sysSelShip state + sysShipHit/sysShipSelectable (sysview.h/.cpp) + the
+white hollow-rect marker (S5 law) on the selected sprite + row/dot/ship
+mutual exclusion (one selected object, 0x1bdb4) + empty-space deselect
+(0x1b93d -> 0x1ca38). ISSUE LEG: the vendor's own arms are the kind-1
+mode-0 same-clip publish 0x1baa7 (command 0x11 -> executor 0x3ca60
+[ship+0x58]:=2/[ship+0x59]:=target) and the mode-1 msg-0x322 relay
+(0x1b96a..0x1b99e -> 0x162ac action-3 arm [ship+0x5d]:=0); the mode-1 ARM
+MSG 0x51 is UNREACHABLE-BY-CAPTURE (REFUTED-ROUTES t321(2)/t322 binding),
+so the port fires the ALREADY-CITED S11 issuer (0x41adf..0x41b60,
+Campaign::issueShipOrder) on a map-star click while a ship is selected —
+LABELLED PORT CHOICE, honest seam F5.2: the vendor binds the destination to
+a clip in the same system view; the port binds it to the strategic-map star
+click. Pins tests/test_shipselect_tp10shiporder.cpp (select predicate
+owner/kind gates, nearest-within-radius hit, mutual exclusion wiring),
+MUTATION-CAUGHT 4/4 (drop owner gate 4 fail; drop kind gates 7 fail;
+unbounded radius 3 fail; farthest-wins 9 fail), suite 1120/0. Row status:
+SELECT leg CLOSED; the ISSUE-leg destination-binding seam and the
+lane-transit ship draw (tP10-SHIPORDER item 3, W4(a) residue) STAY OPEN
+(strict-close: no live witness of the select->order click pair, t306/t322).
+
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/
 _wip_tP9NOBUILDPOPUP.md W1-W7). THE VENDOR LAW (runtime code bytes, save

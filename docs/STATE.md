@@ -101,56 +101,44 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPORDER — SHIPS MUST BE SELECTABLE AND TAKE MOVEMENT/ACTION
-ORDERS (USER PRIORITIZATION 2026-12-24, verbatim: "please prioritize the
-work to allow ships to be given orders in the queue. I'd really like to get
-the rewrite to a state where it's fully playable by tomorrow"). This is the
-playability-critical path: merge of queue items tP10-SYSVIEW (e)+(f) and
-OQ-P9-SHIPGONE's command half. Sub-goals in order (each lands its own commit
-+ CHANGELOG line; rig instrument scripts/tP9Q10_session.py is warm):
- (1) SELECTION: a fleet-pane row click selects the ship and the selection
-     renders; the click INTAKE IS ALREADY MEASURED LIVE (tP9-Q10: msgs 4
-     left / 5 right / 0xc shift+left enter STATSHIPLST handler 0x32664,
-     edx=msg eax=winrec; ds:0x9f100 selector has a live writer, 0xFFFFFFFF
-     after first shift+left — tP9-Q10B-SELECTOR-WRITER residue). Port-side
-     blocker named: fleetlist.cpp:128 PopScreen only when orderTarget>=0.
- (2) ORDERS: click-destination issues a move order to the SELECTED ship
-     (per-ship, not the shared-fleet model — OQ-019 fund-capture ruling
-     applies). Derive the vendor TRIGGER->PREDICATE->RESOLVER chain from the
-     0x32664 arms (docs/re/flowmap-fleetlist.md) — evidence-role law: no
-     affordance without a witnessed TRIGGER.
- (3) DRAW: in-transit (lane) ships draw in the system view — already TRUE
-     for in-system ships (tP10-SHIPPOS landed: ships stand at recorded
-     positions, user-witnessed Atropos day-1253 multi-race); item (f) says
-     lane-transit ships draw nowhere; the kind-4 object arm + arrival-seed
-     FRAME residue W4(a) (lane-endpoint triple via star name+0x10 sub-structs,
-     NOT the ds:0x16147 flat walk) is the open RE.
- (4) POSITION: a ship that just left orbit sits NEAR the planet it left, not
-     at the sun (rides W4(a)).
-Witness: user's day-1253 save 02.SAV Atropos system (ships of 3 owners
-present; protected dir ~/ascendancy-saves-protected/, scratch copy only).
-ORDERING RATIONALE: user wants full playability by tomorrow; orders are the
-last playability gap in the system screen (drawing landed, colonize command
-landed, fleet-pane right-click design screen landed).
+NEXT tP10-PLANET-ESCAPE — ESCAPE FROM A SQUARE POPUP MUST CLOSE ONLY THE
+POPUP (queue row tP10-PLANET: today Escape inside a square popup dumps the
+whole planet screen to the system screen, so the planet screen is UNUSABLE
+mid-turn — the worst remaining playability break with ship orders now
+landed). Vendor route to read first: the planet-screen window's msg-1
+(close/escape) handler chain in windows.txt + the popup window's parent
+hide-propagation pair (the research-window analogue is already measured:
+tSYSSCR-11/12, msg 2 = window-hide, 0x30f40/0x3cb00 parent->child pair —
+start from fn 0x30f40's callers and the planet-window class in
+extracted/ascend00/windows.txt). Evidence-role law D46: cite the TRIGGER
+(the Escape keypath or close-button msg id) before porting the
+close-only-popup behaviour. Rig: scripts/tP9Q10_session.py warm; scratch
+copies of ~/ascendancy-saves-protected/ only.
+ORDERING RATIONALE: user wants full playability by tomorrow (2026-12-24
+directive); orders+selection landed this iteration, the planet screen is the
+screen a player lives in every turn and it currently cannot survive a popup.
+Ship-naming popup (tP10-SHIPBUILDER row) is the next item after this one.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
 ## ("fully playable by tomorrow"); cosmetics last.
-- tP10-SHIPORDER is the NEXT ACTION above (absorbs old tP10-SYSVIEW (e)+(f)
-  and the tQ11-SHIPARM-PORT W4(a) residue — do NOT duplicate those below).
+- tP10-SHIPBUILDER: on exit with components placed, present the ship-NAME
+  popup (vendor behaviour — playability: you cannot name a ship without it);
+  component-selector list background colour off (cosmetic, same row).
 - tP10-SYSVIEW-remnant (2026-12-24 ruling): (d) double-click a planet row
   must open the planet screen; sun-disc SIZE seam S2b stays open (port 12-px
   glow vs measured 195x50 bbox, _wip_tSYSSCR2 F8 — the texture-fit history is
   REFUTED, _wip_tSYSSCR3 F5).
-- tP10-PLANET items: build-list + popup frames wrong; Escape from a square
-  popup must close ONLY the popup (currently dumps to system screen —
-  PLAYABILITY: the planet screen is unusable mid-turn without this);
-  orbital ship build-slot art/text still mis-aligned; current-project art
-  mis-aligned when a ship is the project; (keep the semi-transparent build
-  list background — user likes it).
-- tP10-SHIPBUILDER: component-selector list background colour off; on exit
-  with components placed, present the ship-NAME popup (vendor behaviour —
-  playability: you cannot name a ship without it).
+- tP10-SHIPORDER REMNANTS (do NOT re-do the select/order port, LANDED
+  2026-12-24): lane-transit ships draw NOWHERE (item (f); W4(a) residue =
+  the arrival-seed lane-endpoint triple's FRAME — resolve via each star's
+  name+0x10 sub-struct, NOT the ds:0x16147 flat walk which gave count 641
+  != 58); a ship that just left orbit sits at the seed near the star, not
+  hugging the planet it left (rides W4(a)); ISSUE-leg seam F5.2 (vendor
+  binds the order destination to a same-view clip; port binds the map-star
+  click — a live witness of the vendor click-pair is REFUTED-BY-CAPTURE
+  t306/t322, so this seam closes only by user playtest acceptance or a new
+  capture).
 - tP10-FONTS: "fonts are too small" — compare port font metrics vs vendor
   .fnt (OQ-017 codec already closed; this is a scale/selection bug).
 - tP10-SYSVIEW(b) DEFERRED (cosmetic, was NEXT): a planet still occludes a
@@ -250,6 +238,41 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 4 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPORDER 2026-12-24 (SYSTEM-VIEW SHIPS ARE SELECTABLE AND TAKE
+MOVE ORDERS; THE VENDOR SELECT->ORDER CHAIN IS READ OFF THE PAYLOAD AND THE
+D46 ROLE GAP IS CLOSED HONESTLY). THE VENDOR LAW (docs/re/_wip_tP10SHIPORDER.md
+F1..F6, all static from work/ascend_payload.bin): TRIGGER msg-4 click router
+0x1b070 -> dispatcher 0x1b91c (entered when [win+0xaf] != 0); PREDICATE
+0x1b9f6..0x1ba39 (clicked clip kind==2 SHIP, mode [win+0xb7]==0, owner gate,
+MOVES gate); RESOLVER 0x1ba08 [win+0xb7]:=2 (SELECTED) + [win+0xb3]:=clip;
+ONE selected object (0x1bdb4 clears on kind-1/3, 0x1b93d -> deselect 0x1ca38
+on empty-space click); highlight 0x1d662 is KIND-AGNOSTIC (marks any clip
+whose record is the selected object). THE ORDER ISSUE HAS TWO VENDOR ARMS,
+neither a plain ship->planet click pair: kind-1 mode-0 same-clip publish
+0x1baa7 ([0x43508]:=[clip+1], command 0x11 -> executor 0x3ca60
+[ship+0x58]:=2/[ship+0x59]:=target), and the mode-1 msg-0x322 relay
+(0x1b96a..0x1b99e -> COSMOSWnd 0x162ac action-3 arm [ship+0x5d]:=0) whose ARM
+MSG 0x51 is UNREACHABLE-BY-CAPTURE (REFUTED-ROUTES t321(2)/t322 binding — the
+batcon buttons that post it are unreachable; windows.txt SENDMESSAGE census
+has no 77..81). PORT (D46-honest): sysSelShip state (the [win+0xaf] analog) +
+sysShipHit/sysShipSelectable (sysview.h/.cpp, nearest-sprite hit within
+kSysHoverFallbackRadius, hit set = admitted set like clip rebuild 0x1d6bb) +
+the S5 white hollow-rect marker on the selected sprite (painted after the
+dropline, before the body) + row/dot/ship mutual exclusion + empty-space
+deselect; the ISSUE fires the ALREADY-CITED S11 issuer (0x41adf..0x41b60,
+Campaign::issueShipOrder) on a strategic-map star click while a ship is
+selected — LABELLED PORT CHOICE F5.2 (the vendor binds the destination to a
+same-view clip; no live witness of the vendor click-pair exists, so the seam
+stays named, not closed). Row-click on a SHIP row now sets sysSelShip too
+(systemRowList carries shipFleetIndex). PINS
+tests/test_shipselect_tp10shiporder.cpp (owner gate, orbit/in-transit kind
+gates, nearest-within-radius + tie-break, mutual-exclusion wiring),
+MUTATION-CAUGHT 4/4 (drop owner gate 4 fail / drop kind gates 7 fail /
+unbounded radius 3 fail / farthest-wins 9 fail), suite 1120/0, gate green.
+Pinned-string incident: a comment insertion between sysSelRow and sysSelDot
+overflowed test_sysview_t410's 1600-char grep window — comments in that
+click-chain block must stay terse (t410 pins grep windows, not semantics).
 
 LANDED tP10-LANE-FRAME 2026-12-24 (THE SYSTEM-VIEW HEIGHT AXIS IS THE
 TRIPLE'S y; THE STAR FIELD MOVES FROM THE CYLINDER TO THE MEASURED SHELL

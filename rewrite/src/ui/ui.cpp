@@ -511,6 +511,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // object art + list->build-slots) is a NAMED SEAM pending its own
     // measurement — do not invent it.
     int sysSelRow = -1;
+    // tP10-SHIPORDER (docs/re/_wip_tP10SHIPORDER.md F1/F2/F3): THE SELECTED
+    // SHIP — the port's [win+0xaf] (the vendor keeps ONE selected object,
+    // written by the three-tier clip lookup 0x1bdb4, and the highlight law
+    // 0x1d662 `or byte[clip+0x33],1` fires for ANY clip whose record is that
+    // object, ship clips included). Index into Campaign::fleet() (the
+    // kind-4/5 vector — only a kind-4 ship has a clip at all, 0x1d6bb), -1 =
+    // none. Set by a field click that resolves to a SELECTABLE ship
+    // (sysShipSelectable: owner + kind-4, 0x1b9f6..0x1ba39), cleared by any
+    // other field click (0x1b93d no-clip deselect / 0x1ba5e mode clear) and
+    // at issue time (0x1bab3 `[win+0xaf] := -1`). Consumed by the map
+    // order-issue affordance below. Reset on every entry into state 16 with
+    // sysSelDot/sysSelRow.
+    int sysSelShip = -1;
     int played = 0;
     // tPF-1b: >0 when the harness turn cap ended the run; the final line
     // (after "ui ok: turn N") names it so it can never read like game-over.
@@ -2175,7 +2188,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 selected = key.star;
                                 stack.push(kScreenSystemView);
                                 screen = kScreenSystemView;
-                                sysSelDot = sysSelRow = -1;  // fresh entry
+                                sysSelDot = sysSelRow = sysSelShip = -1;  // fresh entry
                                 sysHover = SysHover{};       // tSYS2-HOVER
                                 std::printf("ui status sun %s -> system view "
                                             "(state 16)\n", s.name.c_str());
@@ -2342,6 +2355,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         screen = kScreenSystemView;
                                         sysSelDot = -1;  // fresh entry
                                         sysSelRow = -1;
+                                        sysSelShip = -1;  // tP10-SHIPORDER
                                         sysHover = SysHover{};
                                         std::printf(
                                             "ui fleet row %d in system %s -> "
@@ -3288,33 +3302,60 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // Silent like every map click (t404; COSMOSWnd
                     // SOUNDCHANNEL -1, t437).
                     bool orderIssued = false;
+                    // tP10-SHIPORDER: the order subject may come from EITHER
+                    // selection surface — the fleet-list row (fleetSel, the
+                    // t631-SHIPORDER path) or the SYSTEM-FIELD ship selection
+                    // (sysSelShip, set by the field click whose vendor chain is
+                    // cited in docs/re/_wip_tP10SHIPORDER.md F1-F4: click the
+                    // ship clip -> [win+0xaf] select 0x1b9f6..0x1ba39 -> click
+                    // the destination -> publish 0x1baa7 -> command 0x11 ->
+                    // executor 0x3ca60 burns order-kind 2 + target). The vendor
+                    // keeps ONE selected object, so the field selection clears
+                    // at the issue exactly like the row selection does
+                    // (0x1bab3 `[win+0xaf] := -1`).
+                    FleetRowKey subject{-1, -1};
                     if (selected >= 0 && fleetSel >= 0) {
                         const auto all = fleetRows(camp, ag::kPlayer);
-                        if (fleetSel < int(all.size())) {
-                            const auto key = all[size_t(fleetSel)];
-                            const int idx = camp.issueShipOrder(
-                                ag::kPlayer, key.fleetIndex, key.orbitIndex,
-                                selected);
-                            if (idx >= 0) {
-                                orderIssued = true;
-                                // The order rides the RECORD (the vendor's
-                                // re-issue reads +0x5e, not the selection);
-                                // the selection clears like the vendor's
-                                // focus drop at the issue (0x41a0b leg).
-                                fleetSel = -1;
-                                std::printf("ui ship order row %d -> %s\n",
-                                            key.fleetIndex >= 0 ? key.fleetIndex
-                                                                : key.orbitIndex,
-                                            camp.galaxy().stars[selected].name.c_str());
-                                std::fflush(stdout);
-                            } else {
-                                std::printf("ui ship order refused row %d -> %s\n",
-                                            fleetSel,
-                                            camp.galaxy().stars[selected].name.c_str());
-                                std::fflush(stdout);
-                            }
-                        } else {
+                        if (fleetSel < int(all.size()))
+                            subject = all[size_t(fleetSel)];
+                        else
                             fleetSel = -1;  // stale row index (fleet changed)
+                    } else if (selected >= 0 && sysSelShip >= 0) {
+                        const auto all = fleetRows(camp, ag::kPlayer);
+                        bool found = false;
+                        for (const auto& k : all)
+                            if (k.fleetIndex == sysSelShip) {
+                                subject = k;
+                                found = true;
+                                break;
+                            }
+                        if (!found) sysSelShip = -1;  // stale (fleet changed)
+                    }
+                    if (selected >= 0 && (subject.fleetIndex >= 0 ||
+                                          subject.orbitIndex >= 0)) {
+                        const int idx = camp.issueShipOrder(
+                            ag::kPlayer, subject.fleetIndex, subject.orbitIndex,
+                            selected);
+                        if (idx >= 0) {
+                            orderIssued = true;
+                            // The order rides the RECORD (the vendor's
+                            // re-issue reads +0x5e, not the selection); BOTH
+                            // selection surfaces clear at the issue (0x1bab3).
+                            fleetSel = -1;
+                            sysSelShip = -1;
+                            std::printf("ui ship order row %d -> %s\n",
+                                        subject.fleetIndex >= 0
+                                            ? subject.fleetIndex
+                                            : subject.orbitIndex,
+                                        camp.galaxy().stars[selected].name.c_str());
+                            std::fflush(stdout);
+                        } else {
+                            std::printf("ui ship order refused row %d -> %s\n",
+                                        subject.fleetIndex >= 0
+                                            ? subject.fleetIndex
+                                            : subject.orbitIndex,
+                                        camp.galaxy().stars[selected].name.c_str());
+                            std::fflush(stdout);
                         }
                     }
                     if (selected >= 0 && !orderIssued) {
@@ -3328,6 +3369,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         sysSelDot = -1;  // tSYSSCR-1: fresh entry, no dot
                                          // selected (two-click select law)
                         sysSelRow = -1;  // tSYS2-A: fresh entry, no row
+                        sysSelShip = -1;  // tP10-SHIPORDER: fresh entry, no
+                                          // field ship selected either
                         sysHover = SysHover{};  // tSYS2-HOVER-PORT: fresh
                                                 // entry, nothing hovered
                         std::printf("ui system view %s (state 16)\n",
@@ -3415,14 +3458,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // slots). The detail-mode repaint is a NAMED SEAM
                         // pending its own measurement (header art rect law);
                         // what IS ported here: the selection state + the
-                        // measured field marker. A SHIP row selects but draws
-                        // no field marker (ShipInTransit has no field
-                        // position — the t256c GAP-ROW-16 seam); the vendor
-                        // marks the ship sprite in the field, the port has no
-                        // field sprite for it yet.
+                        // measured field marker. A SHIP row selects too; its
+                        // field marker rides sysSelShip (tP10-SHIPORDER, the
+                        // kind-agnostic highlight 0x1d662).
                         const auto rows = systemRowList(camp, selected);
                         if (row < int(rows.size())) {
                             sysSelRow = row;
+                            // tP10-SHIPORDER: one selected object (0x1bdb4).
+                            sysSelShip = rows[size_t(row)].ship
+                                             ? rows[size_t(row)].shipFleetIndex
+                                             : -1;
                             sysSelDot = rows[size_t(row)].ship
                                             ? -1
                                             : rows[size_t(row)].planetIndex;
@@ -3436,9 +3481,57 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const auto dots = systemOrbits(camp, selected,
                                                        systemCam);
                         const int hit = hitOrbitDot(dots, p);
-                        if (hit >= 0 && hit < int(dots.size()) &&
-                            dots[size_t(hit)].colonised &&
-                            hit == sysSelDot) {
+                        // tP10-SHIPORDER (docs/re/_wip_tP10SHIPORDER.md
+                        // F1/F2/F3): the vendor's field click resolves to a
+                        // CLIP (0x1b070 bounds gate -> 0x1b91c dispatcher ->
+                        // 0x1b9f6 kind test) and the SHIP clips (kind 2, one
+                        // per kind-4 ship, 0x1d6bb/0x1d6e6) live in the SAME
+                        // clip array as the planet clips (kind 1, 0x1d4c9) —
+                        // so a field click can select a SHIP, and the
+                        // highlight law 0x1d662 marks whichever clip's record
+                        // is the selected object. WHICH of two overlapping
+                        // clips the engine's hit test returns is UNCITED
+                        // (t296 S6: the clip hit-slot geometry was never
+                        // traced), so the port picks the NEARER candidate by
+                        // screen distance — a labelled approximation, not a
+                        // claimed law.
+                        const auto shipObjs =
+                            systemShipObjects(camp, selected, systemCam);
+                        const int shipHit = sysShipHit(shipObjs, p);
+                        auto dist2 = [](Pt a, Pt b) {
+                            return long(a.x - b.x) * (a.x - b.x) +
+                                   long(a.y - b.y) * (a.y - b.y);
+                        };
+                        const bool dotNearer =
+                            hit >= 0 && hit < int(dots.size()) &&
+                            (shipHit < 0 ||
+                             dist2(dots[size_t(hit)].pos, p) <=
+                                 dist2(shipObjs[size_t(shipHit)].pos, p));
+                        if (!dotNearer && shipHit >= 0) {
+                            // THE SHIP ARM (0x1b9f6..0x1ba39): select iff the
+                            // record is MINE and kind-4; the vendor's third
+                            // gate MOVES>0 ([ship+0x88]) has NO port field
+                            // (named seam F5.3). The vendor keeps ONE selected
+                            // object ([win+0xaf], three-tier lookup 0x1bdb4),
+                            // so selecting a ship CLEARS the dot selection.
+                            const int fi = shipObjs[size_t(shipHit)].fleetIndex;
+                            const auto* sh = camp.fleetRowAt(fi, -1);
+                            if (sh && sysShipSelectable(*sh, ag::kPlayer)) {
+                                sysSelShip = fi;
+                                sysSelDot = -1;
+                                sysSelRow = -1;
+                                std::printf("ui system select ship %d\n", fi);
+                            } else {
+                                // 0x1b9fb: a non-selectable clip leaves the
+                                // mode alone; the no-clip arm 0x1b93d clears.
+                                sysSelShip = -1;
+                                std::printf("ui system ship click %d not "
+                                            "selectable (0x1b9f6 gate)\n", fi);
+                            }
+                            std::fflush(stdout);
+                        } else if (hit >= 0 && hit < int(dots.size()) &&
+                                   dots[size_t(hit)].colonised &&
+                                   hit == sysSelDot) {
                             // tSYSSCR-1 TWO-CLICK SELECT [verified text law,
                             // planet.txt info01 + help batmode p2 verbatim]:
                             // the FIRST click SELECTS, the click AGAIN opens
@@ -3468,10 +3561,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // opening state 17 there would show data that
                             // does not exist (port data-model seam).
                             sysSelDot = hit;
+                            sysSelShip = -1;  // one selected object (0x1bdb4)
                             std::printf("ui system select dot %d%s\n", hit,
                                         dots[size_t(hit)].colonised
                                             ? "" : " (bare body)");
                             std::fflush(stdout);
+                        } else {
+                            // tP10-SHIPORDER: a field click that resolves to
+                            // NO clip deselects (0x1b93d test ecx -> 0x1ca38
+                            // the deselect helper; the same helper the
+                            // no-modifier selected-object click calls).
+                            sysSelShip = -1;
                         }
                     }
                 }
@@ -6746,6 +6846,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             SDL_SetRenderDrawColor(ren, 121, 0, 0, 255);
                         SDL_RenderDrawLine(ren, so.foot.x, so.foot.y,
                                            so.pos.x, so.pos.y);
+                        // tP10-SHIPORDER SELECTION MARKER ON A SELECTED SHIP.
+                        // The vendor's highlight law is KIND-AGNOSTIC: clip
+                        // rebuild 0x1d662 `or byte[clip+0x33],1` fires for ANY
+                        // clip whose record == ds:0x43504 (the selected
+                        // object), and the ship clips (kind 2, 0x1d6e6) are in
+                        // the SAME clip array as the planet clips — so the
+                        // selected SHIP gets the same marker the tSYS2-A
+                        // witnesses measured for a planet: 25x24 1-px
+                        // PURE-WHITE hollow rect centred on the floating
+                        // position, painted UNDER the body art (VEGA's bottom
+                        // border row 15/25 px white = the body overpaints it;
+                        // same position in the dot loop's stalk -> marker ->
+                        // body order). sysSelBox is that measured geometry.
+                        if (sysSelShip >= 0 && so.fleetIndex == sysSelShip) {
+                            const Rect m = sysSelBox(so.pos);
+                            SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+                            SDL_Rect r{m.x0, m.y0, m.x1 - m.x0 + 1,
+                                       m.y1 - m.y0 + 1};
+                            SDL_RenderDrawRect(ren, &r);
+                        }
                         // SPRITE (0x1a6d8 blit arm): owner lib x hull-class
                         // record, anchored at the projected point (the
                         // item+0x25/+0x27 anchor law, same as the planets).
