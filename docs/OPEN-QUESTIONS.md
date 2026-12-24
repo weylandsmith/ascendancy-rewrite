@@ -6411,3 +6411,29 @@ affordance, no vendor-behaviour claim); the day-0/no-species symptom is
 closed only insofar as a cold RESUME with a save on disk now restores it — a
 truly fresh machine with zero saves still shows the fresh scenario (correct);
 vendor .SAV import stays out of scope (REFUTED route).
+
+## P10-PLANET-ESCAPE (playtest-10: "Escape inside a square popup dumps the whole planet screen to the system screen") — CLOSED AT MEASUREMENT + PORTED 2026-12-24 tP10-PLANET-ESCAPE (law docs/re/_wip_tP10PLANETESC.md F1..F11)
+VENDOR LAW, TRIGGER->PREDICATE->EFFECT fully cited: the hotkey ESC arm
+0x54e96 GATES STATE 17 OUT OF THE SCREEN POP (`cmp [core+0x4226]>>16, 0x11 /
+mov eax,-1 / jmp epilogue` — raw 0x54ead b8 ff ff ff ff e9 61 01 00 00, a
+DIFFERENT epilogue from the pop leg's 0x54ec3 `xor eax,eax`), so the pump's
+consume test 0x54956 falls through and ESC reaches the state's windows as
+msg 3; PLANETALLOC's key tree 0x3aea0 (dispatches on the SAVED scan code
+[ebp-0x1c]) arm scan==1 = ESC arm 0x3ad05: hides PLANLIST ([w+0x35], msg 2
+targeted post 0x56ca4 at 0x3ad0e..0x3ad21), ELSE hides PLSQUARE (0x3ad32..
+0x3ad42, the same teardown the popup OK button drives — t631-PRODBOXPOPUP),
+ELSE queues msg 3 with the scan code ZEROED (0x3ad4c, xor ecx,ecx 0x3ad56)
+whose queue-runner case-3 arm 0x55fcb contains NO pop call — ESC ON AN IDLE
+PLANET SCREEN DOES NOTHING. Escape NEVER leaves state 17; the keyboard has NO
+exit from the planet screen at all (no set-state call anywhere in handler
+0x3aa0a..0x3c200; exits are mouse affordances only). The old _wip_t410 "Esc
+17->16 [verified]" claim described the PORT's default, not the vendor (F9).
+PORT: doEscape gains three state-17 arms in the measured precedence (close
+project list / dismiss square popup / inert), no stack escape, no screen
+assignment (rewrite/src/ui/ui.cpp); pins test_planetescape_tp10.cpp x4
+(source-scan pattern of test_toTitle_tESC1.cpp; list-before-popup ORDER
+pinned to 0x3ad0c's test order); suite 1124/0; LIVE WITNESS
+scripts/tP10PLANETESC_witness.sh VERDICT PASS 4/4 legs (open list -> ESC
+closes list, open popup -> ESC closes popup, idle -> inert; ZERO "ui screen "
+transitions across all three ESC presses; screenshots /tmp/tp10_esc_shots,
+every after-esc shot byte-identical in size to the planet-view baseline).

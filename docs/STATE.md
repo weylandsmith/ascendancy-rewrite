@@ -101,23 +101,25 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-PLANET-ESCAPE — ESCAPE FROM A SQUARE POPUP MUST CLOSE ONLY THE
-POPUP (queue row tP10-PLANET: today Escape inside a square popup dumps the
-whole planet screen to the system screen, so the planet screen is UNUSABLE
-mid-turn — the worst remaining playability break with ship orders now
-landed). Vendor route to read first: the planet-screen window's msg-1
-(close/escape) handler chain in windows.txt + the popup window's parent
-hide-propagation pair (the research-window analogue is already measured:
-tSYSSCR-11/12, msg 2 = window-hide, 0x30f40/0x3cb00 parent->child pair —
-start from fn 0x30f40's callers and the planet-window class in
-extracted/ascend00/windows.txt). Evidence-role law D46: cite the TRIGGER
-(the Escape keypath or close-button msg id) before porting the
-close-only-popup behaviour. Rig: scripts/tP9Q10_session.py warm; scratch
-copies of ~/ascendancy-saves-protected/ only.
+NEXT tP10-SHIPBUILDER — SHIP DESIGNER MUST PRESENT THE SHIP-NAME POPUP ON
+EXIT WITH COMPONENTS PLACED (queue row tP10-SHIPBUILDER: you cannot name a
+ship without it, so a finished design currently exits unnamed — the worst
+remaining playability break now that planet-screen Escape is fixed
+tP10-PLANET-ESCAPE LANDED below). Vendor route to read first: the
+SHIPDESSCREEN window msg handlers (windows.txt SHIPDESSCREEN records, msg-50
+family handlers around 0x3b80d already partly mapped by tPLN2-5 — the exit/
+done button msg id and the name-popup window open path). Evidence-role law
+D46: cite the TRIGGER (the exit-button msg id) before porting the popup-open.
+Also in-row cosmetic: the component-selector list background colour is off
+(same queue row). Rig: scratch copies of ~/ascendancy-saves-protected/ only;
+the ship-designer screen is reachable in the port via the fleet-row design
+route (tPLN2-5).
 ORDERING RATIONALE: user wants full playability by tomorrow (2026-12-24
-directive); orders+selection landed this iteration, the planet screen is the
-screen a player lives in every turn and it currently cannot survive a popup.
-Ship-naming popup (tP10-SHIPBUILDER row) is the next item after this one.
+directive). tP10-PLANET-ESCAPE (the worst break) landed today; the ship-name
+popup is the next playability blocker the queue names, and its window family
+(SHIPDESSCREEN msg-50 handlers) is already partly mapped, so it is the
+cheapest remaining playability row. Remaining queue after it: tP10-SYSVIEW-
+remnant (d) double-click planet row -> planet screen, then fonts.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
@@ -238,6 +240,40 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 4 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-PLANET-ESCAPE 2026-12-24 (ESCAPE ON THE PLANET SCREEN NOW CLOSES
+ONLY THE PROJECT LIST OR THE SQUARE POPUP — IT NEVER LEAVES THE SCREEN)
+Vendor law FULLY CITED (docs/re/_wip_tP10PLANETESC.md F1..F11): the hotkey ESC
+arm 0x54e96 gates state 17 OUT of the pop (cmp [core+0x4226]>>16, 0x11 / mov
+eax,-1 / jmp epilogue — raw differs from the pop leg's xor eax,eax epilogue),
+so ESC is broadcast to the state's windows as msg 3 and PLANETALLOC's key tree
+0x3aea0 (dispatches the SAVED scan code [ebp-0x1c]) arm scan==1 (0x3ad05)
+hides PLANLIST first (msg 2 targeted post, 0x3ad0e), else PLSQUARE (0x3ad32,
+the OK-button teardown), else queues msg 3 with the scan code ZEROED (0x3ad4c)
+whose runner arm 0x55fcb has NO pop call — idle planet screen: ESC does
+NOTHING. The keyboard has NO exit from state 17 (no set-state call in handler
+0x3aa0a..0x3c200; exits are mouse-only). The _wip_t410 "Esc 17->16" claim was
+the PORT's default, not the vendor (F9). CORRECTION TRAIL kept in the doc: an
+intermediate draft read the ESC arm's mov eax,ecx as the scan code and called
+the tree dead — refuted by the handler head (ecx := PLANLIST record at
+0x3aa36; the key tree reads [ebp-0x1c]) and by DS:0x36 being assert-string
+bytes in 662/662 banked saves (scripts/tP10PLANETESC_leg1.py).
+PORT: doEscape gains three state-17 arms in the measured precedence (close
+project list / dismiss square popup+content / inert print), NO stack.escape
+and NO screen assignment inside them; the corner "Exit <ESC>" click inherits
+the same law through doEscape. Pins rewrite/tests/test_planetescape_tp10.cpp
+x4 (arm order list-before-popup pinned to 0x3ad0c; no-stack/no-screen/
+no-quit inside arms; generic chain still pops for other states), suite
+1124/0. LIVE WITNESS scripts/tP10PLANETESC_witness.sh VERDICT PASS 4/4
+(seed 5: list open -> ESC closes list; popup open -> ESC closes popup; idle
+-> inert; ZERO ui-screen transitions across all three presses; after-esc
+screenshots byte-identical in size to the planet-view baseline).
+Ledger: P10-PLANET-ESCAPE row CLOSED in docs/OPEN-QUESTIONS.md. NOTE for the
+next sessions: doEscape planet arms must NOT introduce a literal
+`if (projectOpen) {` inside doEscape — the popup-frame pin
+test_popupframe_t631.cpp anchors find("if (projectOpen) {") on the PAINT
+block and a shadow copy breaks it (measured this iteration, fixed by making
+the arms `screen == kScreenPlanet && projectOpen` chain legs).
 
 LANDED tP10-SHIPORDER 2026-12-24 (SYSTEM-VIEW SHIPS ARE SELECTABLE AND TAKE
 MOVE ORDERS; THE VENDOR SELECT->ORDER CHAIN IS READ OFF THE PAYLOAD AND THE

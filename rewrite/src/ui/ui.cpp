@@ -1069,6 +1069,43 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     // including any swapped-in abresNN panel
             std::printf("ui ability dialog dismiss (esc)\n");
             std::fflush(stdout);
+        } else if (screen == kScreenPlanet && projectOpen) {
+            // PLANLIST msg 2 (0x3ad0e..0x3ad21): the project list closes and
+            // the popup is untouched (the vendor tests PLANLIST's +0x35 flag
+            // BEFORE PLSQUARE's).
+            projectOpen = false;
+            std::printf("ui planet project-list closed (esc)\n");
+            std::fflush(stdout);
+        } else if (screen == kScreenPlanet && planetPopupOpen) {
+            // PLSQUARE msg 2 (0x3ad32..0x3ad42): the square popup tears down
+            // — the same teardown the popup's OK button drives
+            // (t631-PRODBOXPOPUP).
+            planetPopup.clear();
+            planetPopupIds.clear();
+            planetPopupOpen = false;
+            std::printf("ui planet popup dismissed (esc)\n");
+            std::fflush(stdout);
+        } else if (screen == kScreenPlanet) {
+            // tP10-PLANET-ESCAPE (docs/re/_wip_tP10PLANETESC.md F1/F7/F10).
+            // The vendor's hotkey ESC arm 0x54e96 GATES STATE 17 OUT OF THE
+            // SCREEN POP: `cmp state,0x11 / mov eax,-1 / jmp epilogue` — no
+            // call to the pop 0x57020 — so the pump's consume test 0x54956
+            // falls through and ESC is broadcast to the state's windows as
+            // msg 3 instead. PLANETALLOC's key tree 0x3aea0 arm scan==1
+            // (ESC arm 0x3ad05) hides the project list, else the square
+            // popup (the two arms above), else queues msg 3 with the scan
+            // code ZEROED (0x3ad4c, `xor ecx,ecx` at 0x3ad56); the queue
+            // runner's case-3 arm 0x55fcb contains no pop call at all, so
+            // ESC on an IDLE planet screen does NOTHING.
+            // Escape therefore NEVER leaves the planet screen (F9: the old
+            // "Esc 17->16" note described this port's default, not the
+            // vendor). Exits from state 17 are mouse affordances only
+            // (status-row sun/row, fleet row kind-4, star pip — t406/t410).
+            // Nothing else is cleared: the vendor msg-2 hide arm 0x30d63
+            // touches only +0x39/+0x35/focus, so an armed tile pick and a
+            // pending builder survive the hide.
+            std::printf("ui escape inert on planet screen\n");
+            std::fflush(stdout);
         } else if (screen == kScreenShipDesign) {
             // tPLN2-5: SHIPDESSCREEN is a WINDOW, not a chain level — the
             // vendor ESC pops the state stack (t252 live: "fleet list <-

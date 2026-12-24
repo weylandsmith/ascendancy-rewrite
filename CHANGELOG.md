@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-24
+- Escape on the planet screen now closes just what's open: the project list
+  first, then the square info popup, and nothing at all when the screen is
+  idle — it no longer dumps you back to the system view. This matches the
+  original, where Escape on the planet screen never leaves the screen (its
+  exits are the star and row clicks).
 - Ships in the system view are now selectable, and a selected ship takes a
   move order when you click a destination star. Clicking a ship in the field
   (or its fleet-list row) marks it with the original's white hollow-rect
