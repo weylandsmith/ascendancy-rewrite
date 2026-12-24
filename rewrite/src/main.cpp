@@ -23,6 +23,7 @@
 #include "formats/flic.h"
 #include "formats/fnt.h"
 #include "game/campaign.h"
+#include "game/camsave.h"  // tP10-LOAD: loadCampaignSaveWithTablesFor
 #include "game/diplomacy.h"
 #include "game/economy.h"
 #include "game/launchpaths.h"  // tLAUNCH-0ARGS: zero-switch data/saves law (D47)
@@ -936,8 +937,43 @@ int main(int argc, char** argv) {
         // rebuild (if any) happens AFTER runTitleScreen returns and BEFORE
         // runCampaignUi, never while the title holds the pointer.
         ascend::game::Campaign* liveForTitle = nullptr;
+        // tP10-LOAD (user ruling 2026-12-24): the slot the title's Load
+        // screen (or mid-game Alt-L) picked, awaiting restore. The restore
+        // happens HERE — main owns the Campaign unique_ptr, the UI only
+        // names the file. On a failed restore the named reason prints and
+        // the loop re-enters the title (never enter play on a half-read
+        // game; the reader itself is all-or-nothing, camsave.h).
+        std::string pendingLoad;
+        // tP10-LOAD: the dbg witness hooks are per-Campaign; a restore
+        // replaces camp, so re-apply them the same way the newGame rebuild
+        // does below. Witness-only flags, no game-law effect.
+        auto applyDbgHooks = [&](ascend::game::Campaign* c) {
+            if (!c) return;
+            c->setDbgRes(o.dbgRes);
+            if (o.dbgSeenTech >= 0)
+                c->dbgSetSeenTech(ascend::game::kPlayer, o.dbgSeenTech);
+            if (o.dbgFleetHome) {
+                for (int s = 0; s < int(c->galaxy().stars.size()); ++s)
+                    if (c->starOwner(s) == ascend::game::kPlayer) {
+                        c->setFleetForTest({{ascend::game::kPlayer, s, s}});
+                        break;
+                    }
+            }
+            if (o.dbgPendingBuild) {
+                const int hs = c->homeStarFor(ascend::game::kPlayer);
+                for (int item : {0, 1, 2, 35})
+                    if (c->orderProject(hs, item)) break;
+            }
+        };
         for (;;) {
         newGame = ascend::ui::NewGameSettings{};
+        // tP10-LOAD: a pending load (mid-game Alt-L pick, or a title Load
+        // pick folded in below) SKIPS the title screen — the player asked to
+        // enter a saved game, not to see the menu again. Cleared up-front so
+        // a failed restore falls through to the title instead of looping.
+        std::string loadReq = pendingLoad;
+        pendingLoad.clear();
+        if (loadReq.empty()) {
         const BootState exit = ascend::ui::runTitleScreen(
             o.dataRoot.string(), entryState,
             o.introFrames >= 0 ? o.introFrames : 0,  // 0 = all frames
@@ -955,7 +991,8 @@ int main(int argc, char** argv) {
             // exactly the user's "opens a new window / things get buggy".
             // The vendor has ONE window for the whole session (t385 law).
             handedWindow,
-            liveForTitle);  // tP9-SAVETITLE: null until a game was in play
+            liveForTitle,  // tP9-SAVETITLE: null until a game was in play
+            &loadReq);     // tP10-LOAD: an accepted Load pick names its slot
         if (exit == BootState::Quit && entry != BootState::Quit &&
             !terr.empty()) {
             std::printf("title: %s\n", terr.c_str());
@@ -973,7 +1010,10 @@ int main(int argc, char** argv) {
         // world layer + the atmosphere global 0x52b44). Rebuild from the
         // handoff triple; on build failure keep the pre-built campaign and
         // print the honest degrade (play still enters, settings unapplied).
-        if (newGame.set) {
+        // A Load pick and a Begin press are mutually exclusive title exits
+        // (the Load branch breaks out before RaceIntro can run), so the
+        // loadReq guard below never races this rebuild.
+        if (newGame.set && loadReq.empty()) {
             std::string aerr;
             auto applied = buildCampaign(o, &aerr, &newGame);
             if (applied) {
@@ -1008,11 +1048,46 @@ int main(int argc, char** argv) {
             }
             std::fflush(stdout);
         }
+        }  // if (loadReq.empty()) — the title-screen leg ends here
+        // tP10-LOAD (user ruling 2026-12-24, the playtest-10 defect): a Load
+        // pick (title Load screen, or mid-game Alt-L folded in at the top of
+        // this loop) RESTORES the named slot and plays THAT game. Before
+        // this, the pick printed and the loop entered the PRE-BUILT default
+        // campaign — the user's "it drops back to the title screen, and I
+        // can't actually access the saved game / Return to Current Game
+        // returns a different game that's at day 0 [with] no species
+        // selected". The restore is all-or-nothing (camsave.h reader: magic/
+        // version/ABI/table-count/dip-fingerprint guards, named reason on
+        // refusal); on failure the reason prints and the loop re-enters the
+        // TITLE — never play on a half-read game, never a silent fallback.
+        if (!loadReq.empty()) {
+            std::string lerr;
+            auto loaded = ascend::game::loadCampaignSaveWithTablesFor(
+                loadReq, o.dataRoot.string(), &lerr);
+            if (!loaded) {
+                std::printf("load restore FAILED %s: %s (back to title)\n",
+                            loadReq.c_str(), lerr.c_str());
+                std::fflush(stdout);
+                entryState = BootState::Title;
+                continue;  // the slot stays on disk; the title lists it again
+            }
+            std::printf("load restore %s turn %d species %d seed %u\n",
+                        loadReq.c_str(), loaded->turn(),
+                        loaded->playerSpecies(), loaded->galaxy().seed);
+            std::fflush(stdout);
+            camp = std::move(loaded);
+            applyDbgHooks(camp.get());  // witness hooks are per-Campaign
+            // The restored game becomes the live game: liveForTitle is armed
+            // below (after runCampaignUi returns, the tP9-SAVETITLE ordering
+            // law — the title never holds the pointer while it is being
+            // (re)built/restored), so from the first eject leg on the title
+            // SAVE screen writes THIS game and RESUME resumes it in RAM.
+        }
         bool toTitle = false;
         rc = ascend::ui::runCampaignUi(*camp, o.campaign, o.autoplay,
                                        o.dataRoot.string(), audio.get(),
                                        handedWindow, savesDir, &rosterForUi(o),
-                                       &toTitle, &handedWindow);
+                                       &toTitle, &handedWindow, &pendingLoad);
         if (!toTitle) break;
         // tESC-1 eject leg: same law as the vendor — campaign ALIVE in RAM
         // (t285: autosave kept writing after ejection), window handed back
@@ -1021,6 +1096,10 @@ int main(int argc, char** argv) {
         // Re-entry ALWAYS lands on the Title menu (vendor: the ejection
         // draws the title overlay); on --resume the player picks RESUME
         // (msg 1/1, the same transition t440 models) to go back in.
+        // tP10-LOAD EXCEPTION: a mid-game Alt-L LOAD PICK sets pendingLoad
+        // and skips the title — the player named the game to play, so the
+        // loop restores it straight away (the window still hands back and is
+        // reused, t385 single-window law).
         entryState = BootState::Title;
         // tP9-SAVETITLE: from the FIRST eject leg on, the title's SAVE screen
         // writes THIS live campaign (set AFTER runCampaignUi returns so a

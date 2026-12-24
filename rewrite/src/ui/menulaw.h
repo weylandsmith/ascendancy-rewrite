@@ -639,8 +639,22 @@ int loadRowAt(Pt p, int slotCount);
 // verified playable material; importing the state into a live Campaign is a
 // named seam (docs/re/boot.md §6) — the rewrite has no campaign-state
 // importer yet (Observer is read-only by contract).
+// tP10-LOAD UPDATE: the importer NOW EXISTS (game/camsave.h
+// loadCampaignSaveWithTablesFor); acceptance here still means only "the slot
+// is clickable", the header/magic guards live in the loader.
 bool loadPickAccepts(const std::vector<SaveSlot>& slots, int index,
                      std::string* why);
+
+// tP10-LOAD (user ruling 2026-12-24): the newest LOADABLE save in `dir`, by
+// last-write time, or "" when none. "Loadable" = readCampaignSaveHeader
+// accepts it (size >= 4 AND CSAV magic AND current version) — a foreign
+// file (a vendor ZIP, a 4-byte autosave stub) is NOT a resume candidate,
+// so listing it and refusing it stay consistent. This is the port-side
+// RESUME store: the vendor's RESUME.GAM is a REFUTED route
+// (docs/REFUTED-ROUTES.md, docs/re/savegame.md), so "Return to Current
+// Game" with no live campaign resumes the newest port save; with no
+// loadable save the caller keeps its own fallback.
+std::string newestLoadableSave(const std::string& dir);
 
 // tNG-C3 BEGIN STARFIELD LAW (D19 seed #3 CLOSED; cited law body
 // 0x526f0..0x5282f, docs/re/_wip_tNGC.md F15-3): every galaxy star

@@ -144,7 +144,25 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
                          // (the tSHIPYARD-5-SAVE writer, same path as the
                          // in-campaign Alt-S seam) and returns Campaign =
                          // help savescr's "take you to the Galactic Display".
-                         const ascend::game::Campaign* liveCampaign) {
+                         const ascend::game::Campaign* liveCampaign,
+                         // tP10-LOAD (user ruling 2026-12-24 "When I load a
+                         // save, it should go to the galaxy screen. In this
+                         // build, it drops back to the title screen, and I
+                         // can't actually access the saved game"): on an
+                         // ACCEPTED load-screen pick the title writes the
+                         // chosen slot's full path here and exits Campaign;
+                         // main() restores it via game/camsave.h
+                         // loadCampaignSaveWithTablesFor and enters play on
+                         // the RESTORED campaign (the t387 named seam, wired
+                         // on top of the tSHIPYARD-5-SAVE importer). A
+                         // cold-title RESUME with a loadable save present
+                         // sets it to the NEWEST loadable slot (see the
+                         // RESUME branch — the port-side resume store is the
+                         // newest port save; the vendor RESUME.GAM route is
+                         // REFUTED, R-t439). Untouched = enter with the
+                         // caller's live campaign (eject / --resume / Begin
+                         // paths unchanged).
+                         std::string* loadPathOut) {
     // tESC-1: reuse the campaign's handed-back window when present (the
     // campaign ejects to the title with the window ALIVE; creating a
     // second one would eat the title's first synthetic click, t385 law).
@@ -1476,6 +1494,28 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
                 // off-manifest and vendor-unreachable).
                 if (const char* sfx = sfxForPress(UiPressSite::TitleButton))
                     if (audio) audio->play(sfx);
+                // tP10-LOAD (user ruling 2026-12-24): a COLD-title RESUME
+                // ("Return to Current Game", windows.txt msg 1/1) with a
+                // loadable save present restores that save instead of
+                // entering the pre-built default scenario. The vendor's
+                // RESUME resumes THE IN-PROGRESS GAME (boot.md §1) — the
+                // vendor always has one; the port's persistent "current
+                // game" is the newest loadable port save (the vendor
+                // RESUME.GAM store is REFUTED, R-t439; the pre-built
+                // day-0/species-less default the user reported is NOT a
+                // game the player chose). Live-eject leg (liveCampaign set)
+                // keeps resuming the in-RAM game untouched; no loadable save
+                // keeps the fresh default (gate 4c-b's no-saves RESUME).
+                if (next == BootState::Campaign && st == BootState::Title &&
+                    loadPathOut && !liveCampaign) {
+                    const std::string s = newestLoadableSave(savesDir);
+                    if (!s.empty()) {
+                        *loadPathOut = s;
+                        std::printf("ui title resume restore %s\n",
+                                    s.c_str());
+                        std::fflush(stdout);
+                    }
+                }
                 std::printf("ui title click %s -> %s\n",
                             idx >= 0 ? kTitleButtons[idx].name : "?",
                             bootStateName(next));
@@ -1502,13 +1542,29 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
             // t387: real load screen (cited LOADSCREEN/LOADLIST chrome only;
             // tTITLE-LOAD-ART removed the uncited 4loadgam backdrop). The
             // vendor's RESUME.GAM is NOT faked (REFUTED-ROUTES: resume.gam lacks the
-            // reference metadata; supply-your-own slots only). An accepted
-            // slot prints its pick; importing it into a live Campaign is the
-            // named seam (Observer is read-only by contract, t382) — so the
-            // screen returns to Title with the pick banked on stdout.
+            // reference metadata; supply-your-own slots only).
+            // tP10-LOAD (user ruling 2026-12-24): an ACCEPTED pick now ENDS
+            // THE TITLE and enters the game — the old comment here called
+            // importing "the named seam (Observer is read-only by contract,
+            // t382)"; that seam CLOSED with the tSHIPYARD-5-SAVE importer
+            // (game/camsave.h loadCampaignSaveWithTablesFor). The title hands
+            // main() the slot path (loadPathOut) and exits Campaign; main
+            // restores and enters play on the RESTORED campaign. A refused
+            // pick (torn/foreign) prints its reason in runLoadScreen and the
+            // screen stays open (refusal-not-clamp, t387 law); Esc cancels.
             const std::vector<SaveSlot> slots = listSaveSlots(savesDir);
-            const int pick = runLoadScreen(ren, txt, dataRoot, slots);
+            const int pick = runLoadScreen(ren, txt, dataRoot, slots,
+                                           /*saveMode=*/false, nullptr,
+                                           savesDir);  // tP10-LOAD validate
             if (pick == kLoadQuit) { st = BootState::Quit; break; }
+            if (pick >= 0 && loadPathOut && !savesDir.empty()) {
+                *loadPathOut = savesDir + "/" + slots[size_t(pick)].name;
+                std::printf("ui title load pick %s -> restore\n",
+                            slots[size_t(pick)].name.c_str());
+                std::fflush(stdout);
+                st = BootState::Campaign;
+                break;
+            }
             st = BootState::Title;
         } else if (st == BootState::Save) {
             // tTITLE-SAVE (D34: "the save game button does nothing"). VENDOR

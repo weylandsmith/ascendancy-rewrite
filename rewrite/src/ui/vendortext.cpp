@@ -12,6 +12,8 @@
 #include <map>  // tPF6-CPU blit texture cache
 
 #include "ui/mapchrome.h"  // t415: textureColourAt (the chrome page law)
+#include "game/camsave.h"  // tP10-LOAD: readCampaignSaveHeader (load-pick
+                           // validation — the same header the restore uses)
 #include "ui/raceintro.h"
 #include "ui/teamblock_law.h"  // tSYSSCR-9i: ship-row team-block tables
 
@@ -585,7 +587,8 @@ bool blitShapeFlatPen(SDL_Renderer* ren,
 int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                   const std::string& dataRoot,
                   const std::vector<SaveSlot>& slots, bool saveMode,
-                  const std::function<bool(int, std::string*)>& saveWriter) {
+                  const std::function<bool(int, std::string*)>& saveWriter,
+                  const std::string& loadDir) {
     const SDL_Color kInk{235, 235, 235, 255};
     const SDL_Color kSelInk{255, 244, 160, 255};
     // tP9-SAVETITLE MEASURED CHROME (docs/re/_wip_tP9SAVETITLE.md W5-W7,
@@ -803,6 +806,41 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                             slots[size_t(idx)].name.c_str(), why.c_str());
                 std::fflush(stdout);
                 continue;  // refusal is not a cancel and never a clamp
+            }
+            // tP10-LOAD: with a load dir given, the pick is validated with
+            // the SAME header the restore will use (readCampaignSaveHeader:
+            // size + CSAV magic + version) BEFORE the screen closes. A
+            // foreign file (a vendor .SAV ZIP, an autosave stub) is refused
+            // IN PLACE like a torn slot — the player never exits to a
+            // restore that must fail. Refusal-not-clamp, the t387 law.
+            if (!loadDir.empty()) {
+                const std::string path =
+                    loadDir + "/" + slots[size_t(idx)].name;
+                std::ifstream f(path, std::ios::binary);
+                std::vector<uint8_t> bytes;
+                bool ok = false;
+                std::string herr = "cannot open";
+                if (f) {
+                    f.seekg(0, std::ios::end);
+                    const std::streamsize n = f.tellg();
+                    if (n >= 4) {
+                        bytes.resize(size_t(n));
+                        f.seekg(0);
+                        f.read(reinterpret_cast<char*>(bytes.data()), n);
+                        uint32_t day = 0;
+                        ok = ascend::game::readCampaignSaveHeader(bytes, &day,
+                                                                  &herr);
+                    } else {
+                        herr = "torn save (< 4 bytes)";
+                    }
+                }
+                if (!ok) {
+                    std::printf("ui load refuse %s (%s)\n",
+                                slots[size_t(idx)].name.c_str(),
+                                herr.c_str());
+                    std::fflush(stdout);
+                    continue;  // stays open; never exit to a doomed restore
+                }
             }
             std::printf("ui load pick %s day %u\n", slots[size_t(idx)].name.c_str(),
                         slots[size_t(idx)].day);

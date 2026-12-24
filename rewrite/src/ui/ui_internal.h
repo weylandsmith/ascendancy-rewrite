@@ -180,7 +180,14 @@ int runLoadScreen(SDL_Renderer* ren, VendorText& txt,
                   const std::string& dataRoot,
                   const std::vector<SaveSlot>& slots, bool saveMode = false,
                   const std::function<bool(int, std::string*)>& saveWriter =
-                      nullptr);
+                      nullptr,
+                  // tP10-LOAD: when a load dir is given, a LOAD-mode pick is
+                  // validated with readCampaignSaveHeader BEFORE the screen
+                  // closes — a foreign/torn file is REFUSED in place (the
+                  // screen stays open, refusal-not-clamp), so the caller
+                  // never exits to a restore that must fail. Empty dir =
+                  // the pre-tP10-LOAD accept law (torn-only).
+                  const std::string& loadDir = std::string());
 
 // t412: the race-intro screen (docs/re/raceintro.h + _wip_t412.md F3-F5 +
 // _wip_t415.md F1-F5). Reads history.txt (supply-your-own; a refusal

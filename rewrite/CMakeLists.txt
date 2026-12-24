@@ -125,6 +125,7 @@ add_executable(run_tests
   tests/test_hoverpane_t631rshover.cpp
   tests/test_campaign_fleet_t365.cpp
   tests/test_camsave_tshipyard5.cpp
+  tests/test_loadentry_tp10load.cpp
   tests/test_launchpaths_tlaunch0args.cpp
   tests/test_launchpaths_tdatacob1.cpp
   tests/test_diponattack_t204.cpp

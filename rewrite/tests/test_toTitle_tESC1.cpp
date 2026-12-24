@@ -63,8 +63,22 @@ TEST(toTitle_eject_leg_sets_flag_and_cause_tESC1) {
     CHECK(ok != std::string::npos);
     if (print != std::string::npos && ok != std::string::npos)
         CHECK(print < ok);
-    // Exactly one eject-flag setter and one witness emit site (anti-vacuity).
-    CHECK(src.find("toTitle = true;") == src.rfind("toTitle = true;"));
+    // Exactly one EJECT setter and one witness emit site (anti-vacuity),
+    // plus the ONE sanctioned second setter: the tP10-LOAD load-pick leg
+    // (an accepted mid-game Alt-L pick unwinds through the SAME handoff —
+    // the window must survive for the restored game, and main must re-enter
+    // its loop rather than break). Exactly TWO setters total: the escape
+    // eject and the load-pick, the latter sitting after the "load-pick"
+    // cause assignment (tPF-1d: every unwind names its cause first).
+    const size_t firstSet = src.find("toTitle = true;");
+    const size_t lastSet = src.rfind("toTitle = true;");
+    CHECK(firstSet != std::string::npos);
+    CHECK(firstSet != lastSet);  // exactly the sanctioned second setter
+    CHECK(src.find("toTitle = true;", firstSet + 1) == lastSet);
+    const size_t lp = src.find("quitCause = \"load-pick\"");
+    CHECK(lp != std::string::npos);
+    if (lp != std::string::npos)
+        CHECK(lastSet > lp && lastSet - lp < 200);
 }
 
 TEST(toTitle_window_handoff_only_on_eject_tESC1) {
@@ -93,8 +107,11 @@ TEST(toTitle_main_reentry_loop_tESC1) {
     const std::string src = slurp("rewrite/src/main.cpp");
     // main() loops title<->campaign: the runCampaignUi call passes BOTH
     // handoff out-params, the loop breaks only when NOT ejecting, and the
-    // re-entry witness names the live turn.
-    CHECK(src.find("&toTitle, &handedWindow);") != std::string::npos);
+    // re-entry witness names the live turn. tP10-LOAD appended the
+    // outLoadPath arg (&pendingLoad) after windowOut, so the pin's arg
+    // triple is &toTitle, &handedWindow, &pendingLoad.
+    CHECK(src.find("&toTitle, &handedWindow, &pendingLoad);") !=
+          std::string::npos);
     CHECK(src.find("if (!toTitle) break;") != std::string::npos);
     CHECK(src.find("main: campaign -> title (campaign alive turn %d)") !=
           std::string::npos);
@@ -103,7 +120,10 @@ TEST(toTitle_main_reentry_loop_tESC1) {
     // loop, before the runTitleScreen call.
     const size_t reset = src.find("newGame = ascend::ui::NewGameSettings{};");
     const size_t call = src.find("const BootState exit = ascend::ui::runTitleScreen(");
-    const size_t reentry = src.find("entryState = BootState::Title;");
+    // tP10-LOAD adds an EARLIER `entryState = BootState::Title;` (the
+    // restore-failure leg returns to the title), so the eject-leg re-entry
+    // is the LAST one in the loop body, not the first.
+    const size_t reentry = src.rfind("entryState = BootState::Title;");
     CHECK(reset != std::string::npos);
     CHECK(call != std::string::npos);
     CHECK(reentry != std::string::npos);

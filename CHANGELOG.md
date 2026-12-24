@@ -4,6 +4,14 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-24
+- Loading a save now puts you in the game. Picking a save on the title
+  screen's Load list (or Alt-L in play) restores that game and shows the
+  galaxy view at the saved day, instead of dropping back to the title;
+  "Return to Current Game" on a fresh start resumes your most recent save
+  rather than opening an empty day-0 game. Unreadable or foreign save files
+  are refused by name and change nothing.
+
 ## 2026-12-23
 - Ships in the system view now stand at their recorded positions instead of a
   decorative spiral. Each ship record carries a measured 3-D position (the

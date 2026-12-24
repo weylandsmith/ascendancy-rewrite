@@ -60,17 +60,19 @@ TEST(quitcause_every_path_named_tPF1d) {
     for (size_t p = src.find("quitCause ="); p != std::string::npos;
          p = src.find("quitCause =", p + 1))
         ++causes;
-    // 6 quit=true sites: doEscape else-branch, SDL_QUIT, load-screen,
-    // save-screen (tSHIPYARD-5-SAVE Alt-S writer leg), cap, victory. Causes:
-    // declaration initializer + the same 6 assignments = 7
+    // 7 quit=true sites: doEscape else-branch, SDL_QUIT, load-screen,
+    // load-pick (tP10-LOAD: an accepted Alt-L pick unwinds via the tESC-1
+    // handoff), save-screen (tSHIPYARD-5-SAVE Alt-S writer leg), cap,
+    // victory. Causes: declaration initializer + the same 7 assignments = 8
     // (doEscape's site takes the cause via its parameter).
-    CHECK(quits == 6);
-    CHECK(causes == 7);
+    CHECK(quits == 7);
+    CHECK(causes == 8);
     // The named paths (D31's list, minus victory which is its own test).
     CHECK(src.find("\"sdl-window-close\"") != std::string::npos);
     CHECK(src.find("\"escape-key-at-bottom\"") != std::string::npos);
     CHECK(src.find("\"corner-exit-click\"") != std::string::npos);
     CHECK(src.find("\"load-screen-quit\"") != std::string::npos);
+    CHECK(src.find("\"load-pick\"") != std::string::npos);  // tP10-LOAD
     CHECK(src.find("\"save-screen-quit\"") != std::string::npos);
     CHECK(src.find("\"harness-turn-cap\"") != std::string::npos);
     // doEscape must take the cause so the keyboard leg and the corner-click

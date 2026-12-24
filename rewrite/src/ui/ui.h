@@ -59,7 +59,18 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
                          // save pick writes via game/camsave.h and returns
                          // Campaign (help savescr: "save the current game in
                          // that slot, and take you to the Galactic Display").
-                         const ascend::game::Campaign* liveCampaign = nullptr);
+                         const ascend::game::Campaign* liveCampaign = nullptr,
+                         // tP10-LOAD (user ruling 2026-12-24 "when I load a
+                         // save, it should go to the galaxy screen"): on an
+                         // ACCEPTED load-screen pick (and on a cold-title
+                         // RESUME with a loadable save present) the title
+                         // writes the chosen slot's full path here and exits
+                         // Campaign; main() restores it via
+                         // game/camsave.h loadCampaignSaveWithTablesFor and
+                         // enters play on the RESTORED campaign. nullptr /
+                         // untouched = enter with the caller's live campaign
+                         // (the eject leg / --resume / Begin paths unchanged).
+                         std::string* loadPathOut = nullptr);
 
 // Opens the P5a window over a LIVE campaign (docs/re/ui-runtime.md §5).
 // Blocks until quit or `turns` turns elapsed (0 = until quit). Returns 0 on
@@ -87,7 +98,14 @@ int runCampaignUi(ascend::game::Campaign& camp, int turns, bool autoplay,
                   // windowOut — on the eject leg the window is handed
                   // back ALIVE (the t385 single-window law holds across
                   // the eject; a swap would eat the title's first click).
-                  void** windowOut = nullptr);
+                  void** windowOut = nullptr,
+                  // tP10-LOAD (user ruling 2026-12-24): mid-game Alt-L an
+                  // ACCEPTED load pick names the slot file here, sets
+                  // outToTitle (the window handoff rides the eject leg) and
+                  // unwinds the loop; main() restores the named slot and
+                  // re-enters play on the RESTORED campaign. nullptr = the
+                  // pick is inert (pre-tP10-LOAD behaviour).
+                  std::string* outLoadPath = nullptr);
 
 // tHALT-1 (D37 item 2, supersedes the TPF1-A seam) — the continuous-advance
 // HALT predicate. VENDOR LAW MEASURED (docs/re/_wip_tHALT1.md H4): the frame

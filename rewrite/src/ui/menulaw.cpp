@@ -6,9 +6,11 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 
+#include "game/camsave.h"  // tP10-LOAD: readCampaignSaveHeader (loadable test)
 #include "game/observer.h"
 
 namespace ascend::ui {
@@ -341,6 +343,52 @@ bool loadPickAccepts(const std::vector<SaveSlot>& slots, int index,
         return false;
     }
     return true;
+}
+
+// tP10-LOAD (user ruling 2026-12-24): newest-first scan of dir for a slot
+// the PORT READER can actually open — readCampaignSaveHeader is the single
+// arbiter (>= header size, CSAV magic at offset 4, current version), so a
+// foreign file (vendor ZIP "PK\x03\x04", a 4-byte autosave stub from the
+// capture ring) is skipped, not offered. Returns "" when nothing loads.
+std::string newestLoadableSave(const std::string& dir) {
+    std::error_code ec;
+    if (!fs::is_directory(dir, ec)) return {};
+    // file_time_type is directly comparable (libstdc++'s clock has no
+    // to_time_t before C++20), so sort on it instead of converting.
+    std::vector<std::pair<fs::file_time_type, std::string>> found;
+    for (const auto& e : fs::directory_iterator(dir, ec)) {
+        if (ec) break;
+        if (!e.is_regular_file(ec)) continue;
+        std::string ext = e.path().extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+        if (ext != ".sav") continue;
+        std::ifstream f(e.path(), std::ios::binary);
+        if (!f) continue;
+        std::vector<uint8_t> buf;
+        f.seekg(0, std::ios::end);
+        const std::streamsize n = f.tellg();
+        if (n < 4) continue;  // torn (t366 law) — not a resume candidate
+        buf.resize(size_t(n));
+        f.seekg(0);
+        f.read(reinterpret_cast<char*>(buf.data()), n);
+        if (f.gcount() != n) continue;
+        uint32_t day = 0;
+        std::string herr;
+        if (!ascend::game::readCampaignSaveHeader(buf, &day, &herr)) continue;
+        fs::file_time_type mt{};
+        const auto ftime = fs::last_write_time(e.path(), ec);
+        if (!ec) mt = ftime;
+        found.emplace_back(mt, e.path().string());
+    }
+    // Newest first; ties broken by name DESCENDING so the higher-numbered
+    // ring slot wins a same-second tie (the vendor ring names 01..99).
+    std::sort(found.begin(), found.end(),
+              [](const std::pair<fs::file_time_type, std::string>& a,
+                 const std::pair<fs::file_time_type, std::string>& b) {
+                  if (a.first != b.first) return a.first > b.first;
+                  return a.second > b.second;
+              });
+    return found.empty() ? std::string() : found.front().second;
 }
 
 // ---- t401 NEW GAME ART LAW (header docblock carries the citations) --------

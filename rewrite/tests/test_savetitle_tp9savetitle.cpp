@@ -111,9 +111,13 @@ TEST(main_arms_live_save_writer_only_on_eject_tP9SAVETITLE) {
         return;
     CHECK(init < call);   // cold title: null before the first title visit
     CHECK(brk < arm);     // armed only past the eject-leg break
-    // The handoff reaches the runTitleScreen call (last arg, tWIN1 law).
-    const size_t arg = src.find("handedWindow,\n            liveForTitle)");
+    // The handoff reaches the runTitleScreen call (the tP10-LOAD out-param
+    // &loadReq is now LAST; liveForTitle sits right before it).
+    const size_t arg = src.find("handedWindow,\n            liveForTitle,");
     CHECK(arg != std::string::npos);
+    if (arg != std::string::npos)
+        CHECK(src.find("&loadReq)", arg) != std::string::npos &&
+              src.find("&loadReq)", arg) - arg < 80);
 }
 
 // P3: the MEASURED chrome geometry (menulaw.h constants are the single source

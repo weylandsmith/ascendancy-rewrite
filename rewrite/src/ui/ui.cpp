@@ -137,7 +137,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                   const std::string& dataRoot, AudioEngine* audio,
                   void* window, const std::string& savesDir,
                   const std::vector<ag::SpeciesInfo>* roster,
-                  bool* outToTitle, void** windowOut) {
+                  bool* outToTitle, void** windowOut,
+                  std::string* outLoadPath) {
     // t385: on a title->campaign transition the title loop hands over its
     // LIVE window (ui.h law: a fresh Xvfb window drops its first synthetic
     // click, so per-state window swaps eat injected gate input). Reuse it;
@@ -1515,10 +1516,28 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         ? char('a' + (ev.key.keysym.sym - SDLK_a))
                                         : '?';
                 if (letter == 'l') {
+                    // tP10-LOAD (user ruling 2026-12-24): an accepted pick
+                    // now LOADS. The old seam comment ("no campaign-state
+                    // writer/reader, t382") died with tSHIPYARD-5-SAVE's
+                    // importer; the pick names the slot via outLoadPath and
+                    // unwinds the loop (quitCause names the cause, tPF-1d
+                    // law). main() restores the slot and re-enters play on
+                    // the RESTORED campaign — "when I load a save, it should
+                    // go to the galaxy screen", no title detour mid-game.
                     const std::vector<SaveSlot> slots = listSaveSlots(savesDir);
-                    const int pick = runLoadScreen(ren, txt, dataRoot, slots);
+                    const int pick = runLoadScreen(ren, txt, dataRoot, slots,
+                                                   false, nullptr,
+                                                   savesDir);  // tP10-LOAD
                     if (pick == kLoadQuit) {
                         quitCause = "load-screen-quit";  // tPF-1d
+                        quit = true;
+                    } else if (pick >= 0 && outLoadPath && !savesDir.empty()) {
+                        // The load-pick leg rides the tESC-1 handoff: the
+                        // window survives (handOff keys on toTitle) and main
+                        // restores the named slot before re-entering play.
+                        *outLoadPath = savesDir + "/" + slots[size_t(pick)].name;
+                        quitCause = "load-pick";  // tPF-1d cause line
+                        toTitle = true;
                         quit = true;
                     }
                 } else if (letter == 's') {

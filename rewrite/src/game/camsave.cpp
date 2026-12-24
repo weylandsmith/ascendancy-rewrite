@@ -784,6 +784,37 @@ bool readCampaignSaveHeader(const std::vector<uint8_t>& bytes, uint32_t* day,
     return true;
 }
 
+// tP10-LOAD: header + the six cfg-block fields writeCampaignState writes
+// first (camsave.cpp writeCampaignState: seed, freeForAll, aiCount,
+// starCount, initialPop, playerSpecies — that exact order). Header-invalid
+// files refuse with readCampaignSaveHeader's named reason.
+bool peekSaveConfig(const std::vector<uint8_t>& bytes, SaveCfgPeek* out,
+                    std::string* err) {
+    if (!out) return false;
+    if (!readCampaignSaveHeader(bytes, &out->day, err)) return false;
+    CampaignSaveReader in(bytes.data(), bytes.size());
+    uint32_t d, magic, version, szShip, szLane, szFact, techN, itemN, gizmoN,
+        dipN, flags;
+    uint64_t dipFp;
+    uint32_t seed = 0;
+    int ai = 0, species = 0, stride = 0;
+    bool b = false;
+    double dd = 0.0;
+    if (!in.u32(d) || !in.u32(magic) || !in.u32(version) ||
+        !in.u32(szShip) || !in.u32(szLane) || !in.u32(szFact) ||
+        !in.u32(techN) || !in.u32(itemN) || !in.u32(gizmoN) ||
+        !in.u32(dipN) || !in.u64(dipFp) || !in.u32(flags) ||
+        !in.u32(seed) || !in.boolean(b) || !in.i32(ai) || !in.i32(stride) ||
+        !in.dbl(dd) || !in.i32(species)) {
+        if (err) *err = "short header/cfg peek";
+        return false;
+    }
+    out->seed = seed;
+    out->aiCount = ai;
+    out->playerSpecies = species;
+    return true;
+}
+
 std::unique_ptr<Campaign> deserializeCampaign(
     const std::vector<uint8_t>& bytes, const CampaignSaveTables& tables,
     std::string* err) {
@@ -925,6 +956,85 @@ std::unique_ptr<Campaign> loadCampaignSave(const std::string& path,
     if (f.gcount() != n) {
         if (err) *err = "short read of " + path;
         return nullptr;
+    }
+    return deserializeCampaign(bytes, tables, err);
+}
+
+// tP10-LOAD: see camsave.h. The dip-set reconstruction is the ONLY part
+// with a choice in it, and the choice is forced: deserializeCampaign
+// refuses a dip fingerprint mismatch (camsave.h guard), and the fingerprint
+// (this file, dipFingerprint) hashes dip.size() plus each file's values,
+// display name and ability token IN ORDER. buildCampaign's dip order is
+// roster entries 1..aiCount (main.cpp: `for (ri = 1; ri < rosterSpecs.size();
+// ++ri) snprintf("/race%02d.dip", rosterSpecs[ri])`), and speciesRosterDraw's
+// PREFIX PROPERTY (campaign.h tSYSSCR-21 law: "roster(k owners) is a prefix of
+// roster(k' owners), k<k' — a caller may load per-owner parameters for a
+// clamped owner count and owner i+1 keeps the same spec") means re-drawing
+// with the SAVED seed + aiCount+1 + playerSpecies reproduces that order
+// exactly. No other order can pass the guard, so there is nothing to guess.
+std::unique_ptr<Campaign> loadCampaignSaveWithTablesFor(
+    const std::string& path, const std::string& dataRoot, std::string* err) {
+    std::vector<uint8_t> bytes;
+    {
+        std::ifstream f(path, std::ios::binary | std::ios::ate);
+        if (!f) {
+            if (err) *err = "cannot open " + path;
+            return nullptr;
+        }
+        const std::streamsize n = f.tellg();
+        if (n < 4) {
+            if (err) *err = "torn save (< 4 bytes)";
+            return nullptr;
+        }
+        bytes.resize(size_t(n));
+        f.seekg(0);
+        f.read(reinterpret_cast<char*>(bytes.data()), n);
+        if (f.gcount() != n) {
+            if (err) *err = "short read of " + path;
+            return nullptr;
+        }
+    }
+    SaveCfgPeek peek;
+    if (!peekSaveConfig(bytes, &peek, err)) return nullptr;
+    const fs::path d0 = fs::path(dataRoot) / "extracted" / "ascend00";
+    CampaignSaveTables tables;
+    std::string terr;
+    static thread_local ResearchTree treeCache;
+    static thread_local std::vector<PlanetItem> itemsCache;
+    static thread_local std::vector<Gizmo> gizmosCache;
+    static thread_local std::string cacheKey;
+    const std::string key = d0.string();
+    if (cacheKey != key) {  // reload only when the data root changes
+        itemsCache = loadPlanItems((d0 / "planitem.txt").string(), terr);
+        gizmosCache = loadGizmos((d0 / "gizmos.txt").string(), terr);
+        treeCache = ResearchTree::loadFromFile((d0 / "restree.txt").string(),
+                                               terr);
+        cacheKey = key;
+    }
+    if (itemsCache.size() != 39 || gizmosCache.size() != 76) {
+        if (err)
+            *err = "tables at " + key +
+                   " unusable (planitem " + std::to_string(itemsCache.size()) +
+                   "/39 gizmos " + std::to_string(gizmosCache.size()) + "/76)";
+        return nullptr;
+    }
+    tables.items = &itemsCache;
+    tables.gizmos = &gizmosCache;
+    tables.tree = &treeCache;
+    // Dip set: roster order 1..aiCount (see the header note above).
+    const std::vector<int> roster =
+        speciesRosterDraw(peek.seed, peek.aiCount + 1, peek.playerSpecies);
+    for (int ri = 1; ri < int(roster.size()); ++ri) {
+        DipFile df;
+        char name[32];
+        std::snprintf(name, sizeof(name), "/race%02d.dip", roster[size_t(ri)]);
+        std::string derr;
+        if (!df.loadFromFile(d0.string() + name, &derr)) {
+            if (err) *err = "dip table " + std::string(name) +
+                            " refused for the saved roster: " + derr;
+            return nullptr;
+        }
+        tables.aiDip.push_back(std::move(df));
     }
     return deserializeCampaign(bytes, tables, err);
 }

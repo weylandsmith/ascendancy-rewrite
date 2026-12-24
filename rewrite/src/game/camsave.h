@@ -171,6 +171,25 @@ class CampaignSaveReader {
 bool readCampaignSaveHeader(const std::vector<uint8_t>& bytes, uint32_t* day,
                             std::string* err);
 
+// tP10-LOAD (user ruling 2026-12-24): the CONFIG PEEK — header + the first
+// six body fields (the cfg block writeCampaignState writes first, in that
+// exact order: seed, freeForAll, aiCount, starCount, initialPop,
+// playerSpecies). A loader needs seed/aiCount/playerSpecies BEFORE
+// deserializeCampaign because the dip-fingerprint guard demands the SAME dip
+// set the save was written with, and that set is a pure function of the
+// save's own config (buildCampaign loads raceNN.dip for owners 1..aiCount in
+// speciesRosterDraw(cfg.seed, aiCount+1, cfg.playerSpecies) order — the
+// tSYSSCR-21 roster law). Header-invalid files refuse with the header's own
+// named reason.
+struct SaveCfgPeek {
+    uint32_t seed = 0;
+    int aiCount = 0;
+    int playerSpecies = -1;
+    uint32_t day = 0;
+};
+bool peekSaveConfig(const std::vector<uint8_t>& bytes, SaveCfgPeek* out,
+                    std::string* err);
+
 // Full restore. Builds a Campaign against the caller's tables and reads every
 // field into it; returns nullptr with a NAMED reason on any refusal (bad
 // magic, bad version, ABI size change, table-count or dip fingerprint
@@ -181,6 +200,19 @@ std::unique_ptr<Campaign> deserializeCampaign(
 std::unique_ptr<Campaign> loadCampaignSave(const std::string& path,
                                            const CampaignSaveTables& tables,
                                            std::string* err);
+
+// tP10-LOAD (user ruling 2026-12-24 "when I load a save, it should go to
+// the galaxy screen"): the ONE-CALL loader for a UI that knows only the
+// dataRoot and a file path. Peeks the save's cfg (seed/aiCount/
+// playerSpecies), rebuilds CampaignSaveTables from
+// <dataRoot>/extracted/ascend00 exactly the way buildCampaign assembles
+// them (restree.txt / planitem.txt / gizmos.txt + raceNN.dip files in
+// speciesRosterDraw(seed, aiCount+1, playerSpecies) order — the tSYSSCR-21
+// roster law, the ONLY order whose dip fingerprint passes the guard above),
+// then runs loadCampaignSave. Refuses with a NAMED reason at the first
+// missing table or header mismatch; never guesses a dip set.
+std::unique_ptr<Campaign> loadCampaignSaveWithTablesFor(
+    const std::string& path, const std::string& dataRoot, std::string* err);
 
 // Full-field equality over the SAME inventory the writer serialises, MINUS
 // scoreStars_ (derived state, never serialized — t284 law; pin P4 asserts it

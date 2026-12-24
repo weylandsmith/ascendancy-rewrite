@@ -72,21 +72,32 @@ TEST(eject_reentry_passes_handedWindow_as_windowIn_tWIN1) {
     // 13th/last parameter, so handedWindow is now the SECOND-TO-LAST arg;
     // the pin's real law (handedWindow reaches windowIn, nothing after it
     // except the tP9-SAVETITLE live-campaign arg) is pinned by BOTH checks.
+    // tP10-LOAD appends the load-path out-param (&loadReq) as the LAST arg
+    // (ui.h loadPathOut), so the arg tail is now
+    // handedWindow, liveForTitle, &loadReq.
     CHECK(args.find("handedWindow") != std::string::npos);
     const size_t lastComma = args.rfind(',');
     CHECK(lastComma != std::string::npos);
     if (lastComma != std::string::npos) {
         const std::string lastArg = args.substr(lastComma + 1);
-        // The last arg is the tP9-SAVETITLE live-campaign handoff.
-        CHECK(lastArg.find("liveForTitle") != std::string::npos);
-        // handedWindow sits in the slot right before it (windowIn).
+        // The last arg is the tP10-LOAD load-path out-param.
+        CHECK(lastArg.find("&loadReq") != std::string::npos);
+        // The tP9-SAVETITLE live-campaign handoff sits right before it.
         const size_t prevComma = args.rfind(',', lastComma - 1);
         CHECK(prevComma != std::string::npos);
         if (prevComma != std::string::npos) {
-            const std::string windowInArg =
+            const std::string liveArg =
                 args.substr(prevComma + 1, lastComma - prevComma - 1);
-            CHECK(windowInArg.find("handedWindow") != std::string::npos);
-            CHECK(windowInArg.find(',') == std::string::npos);  // one arg
+            CHECK(liveArg.find("liveForTitle") != std::string::npos);
+            // handedWindow sits in the slot right before that (windowIn).
+            const size_t prev2 = args.rfind(',', prevComma - 1);
+            CHECK(prev2 != std::string::npos);
+            if (prev2 != std::string::npos) {
+                const std::string windowInArg =
+                    args.substr(prev2 + 1, prevComma - prev2 - 1);
+                CHECK(windowInArg.find("handedWindow") != std::string::npos);
+                CHECK(windowInArg.find(',') == std::string::npos);  // one arg
+            }
         }
     }
     // Anti-vacuity: the word exists elsewhere too (the campaign call), so
