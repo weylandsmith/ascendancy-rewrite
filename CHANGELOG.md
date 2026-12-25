@@ -5,6 +5,17 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-24
+- Leaving the ship design screen after ordering a ship now asks you to name
+  it: a "Name Your Ship" text box (up to 20 characters; OK or Enter commits,
+  Escape commits like the vendor) appears when you return to the planet
+  screen, and the typed name rides the build to completion and is what the
+  system view and the completion notice show. Opening the designer from a
+  fleet row does not ask (the vendor only asks on the planet route), and
+  changing the hull size resets the name to the class name, as in the
+  original.
+
+
+## 2026-12-24
 - Escape on the planet screen now closes just what's open: the project list
   first, then the square info popup, and nothing at all when the screen is
   idle — it no longer dumps you back to the system view. This matches the

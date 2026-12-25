@@ -164,6 +164,12 @@ void writePlanet(Writer& w, const PlanetState& p) {
     w.i32(p.pendingHullClass);
     for (uint8_t s : p.pendingDesignSlots) w.u8(s);
     w.i32(p.pendingDesignFilled);
+    // tP10-SHIPNAME (kSaveVersion 4): the typed ship name rides the queue
+    // pair mid-build (the vendor's record holds it at [rec+0x34] across the
+    // kind 1->3 flip; the port's record is born at completion, so the queue
+    // pair must carry it across a save).
+    w.u8(p.pendingDesignNamed ? 1 : 0);
+    w.str(p.pendingDesignName);
     w.i32(p.buildAcc);
     w.i32(p.terrainRow);
     w.i32(p.governor);
@@ -438,8 +444,15 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
             !in.i32(p.pendingCell) || !in.i32(p.pendingHullClass)) return false;
         for (uint8_t& byte : p.pendingDesignSlots)
             if (!in.u8(byte)) return false;
-        if (!in.i32(p.pendingDesignFilled) || !in.i32(p.buildAcc) ||
-            !in.i32(p.terrainRow) || !in.i32(p.governor)) return false;
+        // tP10-SHIPNAME (kSaveVersion 4): the typed ship name rides the queue
+        // pair mid-build; read order MIRRORS writePlanet (filled, named, name,
+        // buildAcc, terrainRow, governor).
+        uint8_t namedByte = 0;
+        if (!in.i32(p.pendingDesignFilled) || !in.u8(namedByte) ||
+            !in.str(p.pendingDesignName) || !in.i32(p.buildAcc) ||
+            !in.i32(p.terrainRow) || !in.i32(p.governor))
+            return false;
+        p.pendingDesignNamed = namedByte != 0;
         c.planets_.push_back(std::move(p));
     }
     if (!in.u32(u)) return false;
@@ -1126,6 +1139,8 @@ bool campaignStateEqual(const Campaign& a, const Campaign& b,
             !eqi("planet.pendingHullClass", x.pendingHullClass, y.pendingHullClass) ||
             !eqv("planet.pendingDesignSlots", x.pendingDesignSlots, y.pendingDesignSlots) ||
             !eqi("planet.pendingDesignFilled", x.pendingDesignFilled, y.pendingDesignFilled) ||
+            x.pendingDesignNamed != y.pendingDesignNamed ||
+            x.pendingDesignName != y.pendingDesignName ||
             !eqi("planet.buildAcc", x.buildAcc, y.buildAcc) ||
             !eqi("planet.terrainRow", x.terrainRow, y.terrainRow) ||
             !eqi("planet.governor", x.governor, y.governor)) return false;

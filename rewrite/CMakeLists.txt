@@ -112,6 +112,7 @@ add_executable(run_tests
   tests/test_quitcause_tPF1d.cpp
   tests/test_toTitle_tESC1.cpp
   tests/test_planetescape_tp10.cpp
+  tests/test_shipname_tp10shipname.cpp
   tests/test_savetitle_tp9savetitle.cpp
   tests/test_windowcount_tWIN1.cpp
   tests/test_indframe_tpf5a.cpp

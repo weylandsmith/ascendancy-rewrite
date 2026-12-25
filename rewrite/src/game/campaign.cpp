@@ -2027,13 +2027,18 @@ void Campaign::buildPhase() {
                         // from those slots, so the cost paid would buy nothing).
                         sh.designSlots = ps.pendingDesignSlots;
                         sh.designFilled = ps.pendingDesignFilled;
-                        // The name follows the class exactly as the vendor's
-                        // redesign re-copy does (0x49838..0x49867, unconditional
-                        // for every class change that went through 0x497a8).
-                        // No rename UI exists yet in the port; when it does, the
-                        // pending design must carry the typed name through this
-                        // hand-off instead (named residue, S16).
-                        sh.designName = kHullClassNames[sh.hullClass];
+                        // tP10-SHIPNAME THE NAME HANDS OVER WITH THE DESIGN.
+                        // The vendor's completion 0x49c14 flips the SAME
+                        // kind-1 record to kind 3 (0x49cd6), so the name the
+                        // dialog wrote at [rec+0x34] needs no move. The port's
+                        // record springs into existence HERE, so the typed
+                        // name must be MOVED or it evaporates at completion
+                        // (the named-residue S16 note this closes). An
+                        // unnamed design keeps the class-name display —
+                        // 0x49534's creation stamp, ships.md S18.
+                        sh.designName = ps.pendingDesignNamed
+                                            ? ps.pendingDesignName
+                                            : kHullClassNames[sh.hullClass];
                     }
                     // tPLN2-3: the vendor hangs the ship record on the BUILD
                     // CELL (0x396cc resolves the orbital-slot art through the
@@ -2484,6 +2489,12 @@ bool Campaign::orderProject(int star, int item, int cell) {
     // cancelled project's grid held cannot leak into the next ship.
     ps.pendingDesignSlots.fill(0xff);
     ps.pendingDesignFilled = 0;
+    // tP10-SHIPNAME: a new order is a new record, so the NAME resets too —
+    // the vendor's 0x49534 creation stamp re-stamps the class name because
+    // 0x4929c zeroed the name byte (player-skip gate 0x49577 fails, ships.md
+    // S18). The port's equivalent: unnamed until the dialog commits.
+    ps.pendingDesignNamed = false;
+    ps.pendingDesignName.clear();
     return true;
 }
 

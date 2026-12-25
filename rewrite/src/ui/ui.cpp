@@ -276,6 +276,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // the order — the vendor opens on the ARM, not on order success),
     // cleared on Escape with the window.
     int designShipStar = -1;
+    // tP10-SHIPNAME THE SHIP-NAME DIALOG (vendor stager 0x3c978 + modal
+    // 0x55748; law block in ui/shipdesign.h). shipNameArmed is the port's
+    // WORD[PLANETALLOC+0xb0] ship-arm cell: set when the design screen opens
+    // from the PLANET screen (the vendor's row-pick/tile-arm writers
+    // 0x3b4b8/0x3b36f both arm then send msg 0x34; the fleet-row msg-5 route
+    // 0x51f5d does NOT arm). The stager consumes it when the PLANET window
+    // reopens (msg-1 tail 0x3ab55): armed + design bound -> dialog; armed +
+    // no design -> nothing (the vendor also cancels the order there, 0x3c9c0;
+    // the port's arm only rides a successful arm path, so there is nothing to
+    // cancel). shipNameAsk is the deferred ask: evaluated at design-screen
+    // EXIT with the binding still alive (the vendor evaluates it against the
+    // hidden window's [win+0xab]), fired on the next planet-screen frame.
+    bool shipNameArmed = false;
+    bool shipNameAsk = false;
+    int shipNameStar = -1;  // binding captured at design-screen exit
+    bool shipNameOpen = false;
+    std::string shipNameBuf;  // the dialog buffer (vendor design record +0x34)
     // Selected tab message (windows.txt tab SENDMESSAGE). F9 (0x4dfb8 msg-1
     // init) MEASURED: at open, if no gizmo is selected the window SELECTS
     // CATEGORY 4 = GENERATOR = the ENERGY tab (msg 55) — the old "default
@@ -1112,6 +1129,31 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             // design screen") and the window closes WITH its level. The
             // binding dies with the window (msg-52 handler 0x3b80d binds a
             // fresh ship per open; no persistent window state survives).
+            // tP10-SHIPNAME: leaving the design screen RE-OPENS the planet
+            // window, and the PLANETALLOC msg-1 tail 0x3ab55 runs the name
+            // stager 0x3c978 there — armed cell + bound design -> the name
+            // dialog. Capture the binding NOW (it dies with designShipStar)
+            // and fire the dialog on the next planet-screen frame; the arm is
+            // CONSUMED either way (0x3ca6d clears w+0xb0 unconditionally).
+            // The binding test inlines designOrbiterIdx()/pendingDesignSlotsAt
+            // (defined later in this scope): orbiter for the star, else the
+            // queue pair while a Ship build is pending.
+            if (shipNameArmed) {
+                bool designBound = false;
+                for (const auto& o : camp.orbiters())
+                    if (o.orbitStar == designShipStar) { designBound = true; break; }
+                if (!designBound && designShipStar >= 0 &&
+                    designShipStar < int(camp.galaxy().stars.size())) {
+                    const auto& ps = camp.planetAt(designShipStar);
+                    designBound = ps.pendingItem >= 0 &&
+                                  ps.pendingItem == camp.itemByName("Ship");
+                }
+                if (ascend::ui::shipNameDialogOpens(true, designBound)) {
+                    shipNameAsk = true;
+                    shipNameStar = designShipStar;
+                }
+            }
+            shipNameArmed = false;  // 0x3ca6d: the stager consumes the arm
             designShipStar = -1;  // the vendor closes the window
             stack.escape();
             screen = stack.top();
@@ -1167,8 +1209,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             designGizmos(), designTabMsg, camp.playerTechs());
         if (!rows.empty()) designSelGizmo = rows.front();
     };
-    auto openShipDesign = [&](const char* why) {
+    auto openShipDesign = [&](const char* why, bool armNameDialog) {
         designShipStar = planetStar;
+        // tP10-SHIPNAME TRIGGER ARM (0x3b36f/0x3b4c9 arm WORD[w+0xb0] THEN
+        // send msg 0x34 0x3b38b/0x3b4e9 -> handler 0x3b80d opens SHIPDESSCREEN):
+        // only the PLANET-screen routes arm the cell; the fleet-row msg-5
+        // route 0x51f5d opens the window WITHOUT arming, so leaving that route
+        // shows no name dialog (0x3ab5c `cmp eax,0xffff / jge` skips the
+        // stager). The arm is consumed on the design screen's exit.
+        shipNameArmed = armNameDialog;
+        shipNameAsk = false;
         // F9 (0x4dfb8 msg-1 init): opening with no gizmo selected SELECTS
         // CATEGORY 4 = Generator = the ENERGY tab (msg 55); the selector
         // 0x4e5e4 then auto-selects the rail's FIRST row when the rail is
@@ -1230,6 +1280,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     auto designNameView = [&]() -> std::string {
         const int idx = designOrbiterIdx();
         if (idx >= 0) return camp.orbiters()[size_t(idx)].designName;
+        // tP10-SHIPNAME: the pending design's record field [rec+0x34] is the
+        // dialog's buffer (0x3c999 hands it over IN PLACE), so once the
+        // player has named it the readout 0x4ebe5 prints THE TYPED NAME; an
+        // unnamed design still shows the class name (0x49534's creation
+        // stamp, ships.md S18 — 40608/4141 census rows carry it verbatim).
+        if (designShipStar >= 0 &&
+            designShipStar < int(camp.galaxy().stars.size())) {
+            const auto& ps = camp.planetAt(size_t(designShipStar));
+            if (ps.pendingDesignNamed) return ps.pendingDesignName;
+        }
         const int hc = camp.pendingHullClassFor(designShipStar);
         return hc >= 0 && hc < 4 ? ascend::game::kHullClassNames[hc]
                                  : std::string();
@@ -1266,6 +1326,47 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // see the law comment at the pump site below).
     bool musicArmed = false;
     while (!quit) {
+        // tP10-SHIPNAME THE STAGER FIRES HERE (vendor PLANETALLOC msg-1 tail
+        // 0x3ab55/0x3ab63: the stager 0x3c978 runs when the PLANET WINDOW
+        // REOPENS after the design screen is left — the port's "returned to
+        // the planet screen" frame). shipNameAsk/shipNameStar were captured at
+        // the design screen's exit (the binding dies with designShipStar);
+        // the dialog 0x55748 opens AFTER the planet window hides (0x3ab6a),
+        // so it paints OVER the planet screen. Buffer PREFILL: 0x33c34 binds
+        // the caller's buffer and `repne scasb` strlen's it — the field opens
+        // showing the current name (the class name on a fresh design, 0x49534
+        // stamp). ONE-SHOT: the ask is consumed here (0x3ca6d/0x3aba0 clear
+        // both the arm and the staging global).
+        if (shipNameAsk && screen == kScreenPlanet) {
+            shipNameAsk = false;
+            shipNameOpen = true;
+            // Prefill = the bound record's name (0x3c999 hands the dialog
+            // design+0x34 directly): orbiter name, else the pending design's
+            // typed name, else the class name.
+            shipNameBuf.clear();
+            {
+                const int sidx = shipNameStar;
+                int oidx = -1;
+                const auto& orbs = camp.orbiters();
+                for (size_t i = 0; i < orbs.size(); ++i)
+                    if (orbs[i].orbitStar == sidx) { oidx = int(i); break; }
+                if (oidx >= 0) shipNameBuf = orbs[size_t(oidx)].designName;
+                else if (sidx >= 0 && sidx < int(camp.galaxy().stars.size())) {
+                    const auto& ps = camp.planetAt(sidx);
+                    if (ps.pendingDesignNamed)
+                        shipNameBuf = ps.pendingDesignName;
+                    else {
+                        const int hc = camp.pendingHullClassFor(sidx);
+                        if (hc >= 0 && hc < 4)
+                            shipNameBuf = ascend::game::kHullClassNames[hc];
+                    }
+                }
+            }
+            SDL_StartTextInput();  // the port's FIRST text-entry affordance
+            std::printf("ui ship-name dialog open \"%s\"\n",
+                        shipNameBuf.c_str());
+            std::fflush(stdout);
+        }
         // tPF6-CPU (D34 hover peg): EVENT COALESCING. WaitEventTimeout
         // sleeps when idle (autoplay/gates do not spin CPU), and the FIRST
         // event wakes the pass; the drain loop below then processes EVERY
@@ -1390,6 +1491,70 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             if (ev.type == SDL_QUIT) {
                 quitCause = "sdl-window-close";  // tPF-1d
                 quit = true;
+            }
+            // tP10-SHIPNAME THE NAME DIALOG IS MODAL (vendor 0x55748 runs the
+            // nested pump 0x541a8 -> 0x5526c -> 0x54250 — nothing else processes
+            // while it is up; the branch chain below is inert exactly as the
+            // notice/ability modals make it). INPUT (widget class 0xab, msg id
+            // 0xc9 at 0x558ca; the keystroke filter inside the widget is named
+            // seam N1 — port default: printable ASCII, cap 20):
+            //   TEXTINPUT   append (0x33c34 binds the buffer in place, so the
+            //               field edits design+0x34 live; the port stages in
+            //               shipNameBuf and commits on OK)
+            //   BACKSPACE   edit (no vendor leg measured; the widget's own
+            //               erase is seam N1 — every text widget erases)
+            //   OK button   msg 0 (0x5596d word[+0x45]=0) -> the pump returns
+            //               and the buffer STAYS (in-place binding; there is
+            //               no cancel button, 0x5586a builds ONE button)
+            //   ESCAPE      tEVQESCAPE EP-6: the runner 0x5526c returns
+            //               [core+0x48a2]=0 = the SAME value as OK — Escape
+            //               commits, it does not cancel.
+            else if (shipNameOpen) {
+                const int gw = txt.width(ascend::ui::kShipNameOkLabel, false);
+                const int aw = txt.width("A", false);
+                const ascend::ui::Rect field =
+                    ascend::ui::shipNameFieldRect(aw);
+                const ascend::ui::Rect ok =
+                    ascend::ui::shipNameOkRect(field, gw, aw);
+                bool commit = false;
+                if (ev.type == SDL_TEXTINPUT) {
+                    if (ascend::ui::shipNameAcceptChar(
+                            static_cast<unsigned char>(ev.text.text[0]),
+                            shipNameBuf.size()))
+                        shipNameBuf += ev.text.text[0];
+                } else if (ev.type == SDL_KEYDOWN) {
+                    const auto k = ev.key.keysym.sym;
+                    if (k == SDLK_BACKSPACE || k == SDLK_DELETE) {
+                        if (!shipNameBuf.empty()) shipNameBuf.pop_back();
+                    } else if (k == SDLK_RETURN || k == SDLK_RETURN2 ||
+                               k == SDLK_KP_ENTER || k == SDLK_ESCAPE) {
+                        commit = true;  // EP-6: Escape == OK value
+                    }
+                } else if (ev.type == SDL_MOUSEBUTTONDOWN &&
+                           ev.button.button == SDL_BUTTON_LEFT) {
+                    if (ascend::ui::inRect(ok, Pt{ev.button.x, ev.button.y}))
+                        commit = true;
+                }
+                if (commit) {
+                    // THE COMMIT (0x55748's in-place buffer: OK simply tears
+                    // the widgets down at 0x574a4; the buffer already holds
+                    // what was typed). Route by the binding captured at open.
+                    const int oidx = [&] {
+                        const auto& orbs = camp.orbiters();
+                        for (size_t i = 0; i < orbs.size(); ++i)
+                            if (orbs[i].orbitStar == shipNameStar)
+                                return int(i);
+                        return -1;
+                    }();
+                    const bool ok2 = oidx >= 0
+                        ? camp.setOrbiterDesignName(size_t(oidx), shipNameBuf)
+                        : camp.setPendingDesignName(shipNameStar, shipNameBuf);
+                    std::printf("ui ship-name commit \"%s\" (%s)\n",
+                                shipNameBuf.c_str(), ok2 ? "bound" : "no binding");
+                    shipNameOpen = false;
+                    SDL_StopTextInput();
+                    std::fflush(stdout);
+                }
             }
             // tEVENTS-1 NOTICE MODAL input (vendor EVENTWIN: both buttons
             // SENDMESSAGE 50 = dismiss; Escape closes per the selfplay
@@ -2795,7 +2960,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     : -1);
                             std::fflush(stdout);
                             if (arm)
-                                openShipDesign("row pick on armed cell");
+                                openShipDesign("row pick on armed cell", true);
                             planetPick = -1;   // 0x3b487 unconditional clear
                             planetCell = -1;   // rec+0xae := 0xffff
                             planetCellArmed = false;
@@ -2985,7 +3150,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // 0x3b2f0 tests byte1 before its writer
                                 // 0x38840 lands the 0x38b1b occupancy).
                                 armAvail && cellFreePre))
-                            openShipDesign("tile click with Ship pending");
+                            openShipDesign("tile click with Ship pending", true);
                         // tPLACE-1: the cell AND its class byte are logged so a
                         // witness can grade that the completed structure sits on
                         // the clicked square, on the colour the user chose
@@ -3710,7 +3875,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             if (star >= 0 &&
                                 star < int(camp.galaxy().stars.size())) {
                                 openShipDesign("fleet row msg-5 right press "
-                                               "(0x51f5d)");
+                                               "(0x51f5d)",
+                                               false);  // tP10-SHIPNAME: the
+                                        // fleet route does NOT arm w+0xb0
+                                        // (0x51f5d opens SHIPDESSCREEN
+                                        // directly; PLANETALLOC never sees
+                                        // msg 1, so no name dialog on exit)
                                 designShipStar = star;  // bind AFTER open:
                                 // openShipDesign binds planetStar (the
                                 // planet-screen entry); the row's star is
@@ -3786,7 +3956,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         }
         if (!paintNow) continue;
         nextPaint = SDL_GetTicks() + 16;
-        if (autoplay && SDL_GetTicks() >= nextAuto) {
+        // tP10-SHIPNAME: the name dialog runs a NESTED pump (0x541a8 ->
+        // 0x5526c -> 0x54250), which SUSPENDS the outer frame pump — game
+        // time does not advance while it is up. Same for the notice/ability
+        // modals (tHALT-1 disarms contMode on a notice).
+        if (autoplay && !shipNameOpen && SDL_GetTicks() >= nextAuto) {
             advanceOnce();
             nextAuto = SDL_GetTicks() + 250;
         }
@@ -3804,7 +3978,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         noticeQueue.front().text.c_str());
             std::fflush(stdout);
         }
-        if (contMode && !autoplay && noticeQueue.empty() &&
+        if (contMode && !autoplay && noticeQueue.empty() && !shipNameOpen &&
             SDL_GetTicks() >= nextAuto) {
             advanceOnce();
             // Witness instrument (change-only, contMode-gated; the banked
@@ -8539,6 +8713,63 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // Honest vector frame (the EVENTWIN lib record is uncited — same
         // ruling class as the t417b well fills), kText text, button wells +
         // CENTRED labels per the tPF-2d band law.
+        // tP10-SHIPNAME THE NAME DIALOG PAINT (vendor 0x55748 draws THREE
+        // widgets: widget 1 class 0xab carries the title string + the field
+        // rect, widget 2 is the OK button, widget 3 EDITWND class 0xc1 is the
+        // text field itself — NO frame widget exists, so the port paints
+        // exactly the measured rects, no invented chrome). Geometry from
+        // shipdesign.h: field x (640-155)/2..+155 (0x557c2), band y centred
+        // with h = 4*w("A")+5 (0x55767 measure), EDITWND inset x+15
+        // (0x5592b/0x55934) at y = field.y0 + w("A") + 8 (0x5593e..0x55956),
+        // OK button at field.x1-okw-10..field.x1-3 / field.y1-w("A")-5..-2
+        // (0x55886..0x558ac). Painted LAST (after the notice block) because
+        // the vendor's dialog runs a NESTED pump — it is always on top.
+        if (shipNameOpen) {
+            const int aw = txt.width("A", false);
+            const int gw = txt.width(ascend::ui::kShipNameOkLabel, false);
+            const ascend::ui::Rect field = ascend::ui::shipNameFieldRect(aw);
+            const ascend::ui::Rect ok =
+                ascend::ui::shipNameOkRect(field, gw, aw);
+            // The band background: the port has no widget-class 0xab paint,
+            // so the field/OK rects get the popup navy fill (palette 0xf2,
+            // the generic-dialog fill 0x34a13 the other popups use) so the
+            // text is legible over the planet screen behind.
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(ren, 12, 32, 48, 255);
+            const SDL_Rect band{field.x0 - 8, field.y0 - aw - 6,
+                                (field.x1 + 8) - (field.x0 - 8),
+                                (field.y1 + 8) - (field.y0 - aw - 6)};
+            SDL_RenderFillRect(ren, &band);
+            // Title: getter(34) "Name Your Ship" (0x3c9a1), centred over the
+            // band (widget 1's 0x2f824 measure centres the title width).
+            const std::string title = ascend::ui::kShipNameTitle;
+            txt.draw(ren, field.x0 + (ascend::ui::kShipNameBandW -
+                                      txt.width(title, false)) / 2,
+                     field.y0, title, false, kText);
+            // The EDITWND rect + the buffer text (the field edits the buffer
+            // in place — 0x33c34; the caret is seam N1, port draws a static
+            // underscore after the text).
+            const ascend::ui::Rect edit{field.x0 + 15, field.y0 + aw + 8,
+                                        field.x1 - 15,
+                                        field.y0 + aw + 8 + aw + 8};
+            SDL_Rect eb{edit.x0, edit.y0, edit.x1 - edit.x0,
+                        edit.y1 - edit.y0};
+            SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);  // field ground
+            SDL_RenderFillRect(ren, &eb);
+            SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
+            SDL_RenderDrawRect(ren, &eb);
+            txt.draw(ren, edit.x0 + 3, edit.y0 + 2, shipNameBuf + "_", false,
+                     kText);
+            // OK button (widget 2, label getter(30), msg id 0 at 0x5596d).
+            SDL_Rect ob{ok.x0, ok.y0, ok.x1 - ok.x0, ok.y1 - ok.y0};
+            SDL_SetRenderDrawColor(ren, 12, 32, 48, 255);
+            SDL_RenderFillRect(ren, &ob);
+            SDL_SetRenderDrawColor(ren, 150, 130, 110, 255);
+            SDL_RenderDrawRect(ren, &ob);
+            txt.draw(ren, ok.x0 + (ok.x1 - ok.x0 + 1 - gw) / 2, ok.y0 + 2,
+                     ascend::ui::kShipNameOkLabel, false,
+                     SDL_Color{255, 255, 255, 255});
+        }
         if (noticeUp()) {
             // tEVENTBTN: the RUNTIME rect the vendor's help-dialog opener
             // 0x33f40 writes (0x33fa6..0x33fef), NOT the windows.txt row

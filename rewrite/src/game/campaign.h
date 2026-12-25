@@ -159,6 +159,20 @@ struct PlanetState {
         0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
         0xff, 0xff, 0xff, 0xff, 0xff}};
     int pendingDesignFilled = 0;  // [rec+0x15e] analog
+    // tP10-SHIPNAME (docs/re/_wip_tP10SHIPNAME.md F2/F5): the NAME the player
+    // typed into the ship-name dialog lives IN THE RECORD the design window
+    // edits (buffer = [win+0xab]+0x34, dialog 0x55748 binds it IN PLACE at
+    // 0x33c34). The port's record mid-build is the queue pair, so the typed
+    // name lives here until completion MOVES it onto the born ship (the
+    // vendor's 0x49c14 kind 1->3 flip edits the SAME record, so it needs no
+    // hand-off; the port's hand-off must carry it or the name evaporates —
+    // named residue S16 closed). named=false until the dialog commits once:
+    // an unnamed design DISPLAYS the class name (0x49534's creation stamp,
+    // ships.md S18). HULL CHANGE overwrites even a typed name (redesign
+    // 0x49838..0x49867 copies UNCONDITIONALLY, measured 4141/4141 saves —
+    // tSHIPYARD-3 F10).
+    bool pendingDesignNamed = false;
+    std::string pendingDesignName;
     int buildAcc = 0;
     // TERRAIN WEIGHT-ROW INDEX (+0x16 analog, income-law.md S10 world-gen):
     // the ctor's `rng % 11` draw (0x23a97/aa8), stored t281 because the cited
@@ -1174,6 +1188,13 @@ public:
                     ps.pendingDesignSlots[size_t(r)];
         for (; w < 25; ++w) ps.pendingDesignSlots[size_t(w)] = 0xff;
         ps.pendingHullClass = hullClass;
+        // tP10-SHIPNAME: redesign 0x49838..0x49867 re-copies the hull-class
+        // name into [rec+0x34] UNCONDITIONALLY, bypassing the player-name
+        // gate 0x49577 (ships.md S18, measured 4141/4141). So hulling up over
+        // a typed name CLEARS it — the pending design reverts to the class
+        // name display.
+        ps.pendingDesignNamed = false;
+        ps.pendingDesignName.clear();
         return true;
     }
     // t631-SHIPINPROG-A2 THE MID-BUILD DESIGN SUBJECT (the vendor's ONE
@@ -1195,6 +1216,35 @@ public:
         if (star < 0 || star >= int(planets_.size())) return 0;
         if (!pendingDesignSlotsAt(star)) return 0;
         return planets_[size_t(star)].pendingDesignFilled;
+    }
+    // tP10-SHIPNAME THE NAME THE DIALOG WRITES (vendor: dialog 0x55748 binds
+    // the buffer IN PLACE at [design+0x34] via 0x33c34, so typing commits with
+    // no separate save step — 0x3c999 hands the record's own field to the
+    // dialog). The port's mid-build record is the queue pair, so the commit
+    // lands here; the completion hand-off below moves it onto the born ship.
+    // Refuses when the queue is not a ship (no record to bind — the vendor's
+    // 0x3c9b6 predicate). Empty name allowed: the vendor's dialog has no
+    // non-empty gate (0x55748 runs no strlen check on the buffer before OK;
+    // 0x33c34's `repne scasb` only PREFILLS), so an empty name is the player's
+    // own doing and displays empty.
+    bool setPendingDesignName(int star, const std::string& name) {
+        if (!pendingDesignSlotsAt(star)) return false;
+        PlanetState& ps = planets_[size_t(star)];
+        ps.pendingDesignName = name;
+        ps.pendingDesignNamed = true;
+        return true;
+    }
+    // The orbiter-side commit: the vendor dialog edits [rec+0x34] IN PLACE
+    // (0x33c34 binds the caller's buffer), so a commit on a finished ship is
+    // just the field write. No named-flag is needed on this side: the ONLY
+    // path that would clobber the name is the hull-change redesign
+    // (0x49838..0x49867), which the vendor measures as an UNCONDITIONAL
+    // class-name re-copy (tSHIPYARD-3 F10) — setOrbiterHullClass already
+    // reproduces that.
+    bool setOrbiterDesignName(size_t idx, const std::string& name) {
+        if (idx >= orbiters_.size()) return false;
+        orbiters_[idx].designName = name;
+        return true;
     }
     // PLACE 0x49698 verbatim on the queue pair (laws identical to
     // placeDesignGizmo: ordinal > cap refused / == cap ADMITTED 0x4969b;

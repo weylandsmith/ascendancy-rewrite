@@ -101,32 +101,24 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPBUILDER — SHIP DESIGNER MUST PRESENT THE SHIP-NAME POPUP ON
-EXIT WITH COMPONENTS PLACED (queue row tP10-SHIPBUILDER: you cannot name a
-ship without it, so a finished design currently exits unnamed — the worst
-remaining playability break now that planet-screen Escape is fixed
-tP10-PLANET-ESCAPE LANDED below). Vendor route to read first: the
-SHIPDESSCREEN window msg handlers (windows.txt SHIPDESSCREEN records, msg-50
-family handlers around 0x3b80d already partly mapped by tPLN2-5 — the exit/
-done button msg id and the name-popup window open path). Evidence-role law
-D46: cite the TRIGGER (the exit-button msg id) before porting the popup-open.
-Also in-row cosmetic: the component-selector list background colour is off
-(same queue row). Rig: scratch copies of ~/ascendancy-saves-protected/ only;
-the ship-designer screen is reachable in the port via the fleet-row design
-route (tPLN2-5).
-ORDERING RATIONALE: user wants full playability by tomorrow (2026-12-24
-directive). tP10-PLANET-ESCAPE (the worst break) landed today; the ship-name
-popup is the next playability blocker the queue names, and its window family
-(SHIPDESSCREEN msg-50 handlers) is already partly mapped, so it is the
-cheapest remaining playability row. Remaining queue after it: tP10-SYSVIEW-
-remnant (d) double-click planet row -> planet screen, then fonts.
+NEXT tP10-SHIPBUILDER-REST — THE COMPONENT-SELECTOR LIST BACKGROUND COLOUR IS
+OFF (the cosmetic half of the old tP10-SHIPBUILDER queue row; the ship-NAME
+popup half LANDED 2026-12-24 — see the LANDED block below). The GIZLIST rail
+background on the ship-design screen renders the wrong colour vs the vendor
+(start from the row-painter fill 0x96 gated on the rail cursor [win+0x8cf],
+paint loop 0x32a81..0x32a97 — tSHIPYARD-4b F4b — and the two PROLOGUE fills
+0x4e745/0x4e787 documented in ui/shipdesign.h; compare a vendor capture of
+8shipdes.tmp chrome).
+ORDERING RATIONALE: user directive 2026-12-24 = playability first, cosmetics
+last; this is the last cosmetic on the playability queue before
+tP10-SYSVIEW-remnant (d). If the user rules the colour acceptable first, take
+tP10-SYSVIEW-remnant (d) below as NEXT instead.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
 ## ("fully playable by tomorrow"); cosmetics last.
-- tP10-SHIPBUILDER: on exit with components placed, present the ship-NAME
-  popup (vendor behaviour — playability: you cannot name a ship without it);
-  component-selector list background colour off (cosmetic, same row).
+- tP10-SHIPBUILDER-REST: component-selector list background colour off
+  (cosmetic; the name-popup half of this row LANDED 2026-12-24).
 - tP10-SYSVIEW-remnant (2026-12-24 ruling): (d) double-click a planet row
   must open the planet screen; sun-disc SIZE seam S2b stays open (port 12-px
   glow vs measured 195x50 bbox, _wip_tSYSSCR2 F8 — the texture-fit history is
@@ -240,6 +232,42 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 4 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPNAME 2026-12-24 (THE SHIP DESIGNER NOW ASKS YOU TO NAME THE
+SHIP ON EXIT — full vendor chain measured + ported; law doc
+docs/re/_wip_tP10SHIPNAME.md F1-F7 + PORT LANDED section).
+MEASURED (work/ascend_restored.bin, scripts/tP10SHIPNAME_*.py): TRIGGER =
+PLANETALLOC msg-1 tail 0x3ab55 gated on the ship-arm cell WORD[w+0xb0] !=
+0xffff (armed by the planet row-pick/tile-arm 0x3b36f/0x3b4c9 which then send
+msg 0x34 -> handler 0x3b80d opens SHIPDESSCREEN; the fleet-row msg-5 route
+0x51f5d opens WITHOUT arming, so that route never asks — the assignment's
+"exit button msg id" phrasing is REFUTED: the stager 0x3c978 has exactly ONE
+caller 0x3ab63, inside the PLANETALLOC msg-1 handler). PREDICATE =
+[SHIPDESSCREEN+0xab] != 0 (design bound; unbound -> suppressed 0x3c9c0 AND
+the armed order cancelled 0x3c9ce..0x3c9fc — "with components placed" is NOT
+the gate). RESOLVER = modal 0x55748 (title getter 34 "Name Your Ship"
+0x3c9a1; buffer = design record +0x34 bound IN PLACE via 0x33c34, prefilled;
+maxlen ecx=0x14; ONE OK button getter 30 msg-0 0x5596d, NO cancel; Escape
+returns the same OK value per tEVQESCAPE EP-6; geometry 0x557c2..0x558ac;
+ONE-SHOT 0x3ca6d/0x3aba0). The "Rename Your Ship?" title (getter 35) needs
+[+0xc9]==-1; both UI-reachable binders pass 0 (0x3b8a3/0x51f75) — binder
+0x4d99c UNTRACED, rename leg NOT ported (named seam N2). PORT: ui/shipdesign.h
+law block + measured geometry helpers; campaign pendingDesignNamed/
+pendingDesignName on the queue pair + setPendingDesignName/
+setOrbiterDesignName + hull-change clears the name (0x49838 unconditional
+re-copy, ships.md S18 4141/4141) + the completion hand-off carries it (named
+residue S16 closed); camsave v4 (the two fields join writePlanet/readPlanet/
+equality); ui.cpp arm on the planet routes ONLY, ask captured at design-screen
+exit, fires on the planet-screen reopen frame, modal input leg (the port's
+FIRST SDL_TEXTINPUT; the time pump suspends while up — nested pump
+0x541a8/0x5526c), paint at the measured rects. Named seams N1 (widget
+keystroke filter — port default printable ASCII cap 20) and N3 (widget-class
+0xab chrome paint) stand. TESTS: tests/test_shipname_tp10shipname.cpp 7 pins
+(geometry arithmetic, predicate table, keystroke cap, hull-clears-name,
+completion hand-off, save round-trip v4, wiring source-scan incl.
+fleet-route-no-arm); suite 1131/0 (was 1124). FOLLOW-UP CANDIDATE: the port
+has NO rename path for FINISHED ships — the vendor's rename binder 0x4d99c is
+untraced (N2); do NOT invent one (D46).
 
 LANDED tP10-PLANET-ESCAPE 2026-12-24 (ESCAPE ON THE PLANET SCREEN NOW CLOSES
 ONLY THE PROJECT LIST OR THE SQUARE POPUP — IT NEVER LEAVES THE SCREEN)

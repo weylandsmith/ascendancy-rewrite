@@ -627,4 +627,87 @@ inline constexpr int kDesignFlagY = 10;   // 7 + 3
 // NAME with the loader's '^'->' ' word-join already applied (research.md
 // §6a — RAM names never contain '^'), i.e. campaign gizmoAt(id)->name.
 
+// ---------------------------------------------------------------------------
+// tP10-SHIPNAME — THE SHIP-NAME POPUP (docs/re/_wip_tP10SHIPNAME.md F1-F7).
+//
+// THE VENDOR FLOW (D46 chain, all addresses from work/ascend_restored.bin):
+//   TRIGGER   PLANETALLOC msg-1 (window SHOW) tail 0x3ab55: the ship-arm cell
+//             WORD[w+0xb0] != 0xffff -> stager 0x3c978 (SOLE caller 0x3ab65).
+//             w+0xb0 is armed by the planet row-pick/tile-arm (0x3b36f/0x3b4c9
+//             read it, msg 0x34 senders 0x3b38b/0x3b4e9) — i.e. only the
+//             PLANET-screen route arms it; the fleet-row msg-5 route
+//             (0x51f5d) opens the design screen WITHOUT arming, so leaving
+//             THAT route shows no dialog. The stager fires when the planet
+//             window REOPENS after the design screen is left — the user's
+//             "on exit" observation.
+//   PREDICATE [SHIPDESSCREEN+0xab] != 0 (a design record is bound, 0x3c9ab).
+//             No binding -> NO dialog (0x3c9c0 suppresses via the staging
+//             global [0x74520]=0) AND the armed order is cancelled
+//             (0x3c9ce..0x3c9fc). The predicate is the BINDING, not
+//             "components placed" — a just-ordered ship always has the
+//             kind-1 record, so the dialog fires even with an empty grid.
+//   RESOLVER  0x55748 modal text-entry dialog (called 0x3ab89 after the
+//             planet window hides at 0x3ab6a): title getter(34) "Name Your
+//             Ship" (0x3c9a1), buffer = design record +0x34 EDITS IN PLACE
+//             (0x3c999 + 0x33c34 binds the caller's buffer, prefilled by the
+//             strlen scan), maxlen ecx=0x14=20 (0x3ab89), ONE "OK" button
+//             (getter 30, msg id 0 at 0x5596d) — NO cancel button; Escape
+//             returns the same OK value (tEVQESCAPE EP-6: runner 0x5526c
+//             returns [core+0x48a2]=0). ONE-SHOT: w+0xb0 cleared 0x3ca6d,
+//             staging global cleared 0x3aba0.
+//             The rename title getter(35) "Rename Your Ship?" needs
+//             [SHIPDESSCREEN+0xc9]==-1 (0x3ca03); both UI-reachable binders
+//             pass 0 (0x3b8a3, 0x51f75) — the -1 binder 0x4d99c is UNTRACED
+//             (named seam N2), so the port ships the NAME leg only.
+//
+// DIALOG GEOMETRY (0x55748 verbatim; edi=0x9b=155 at 0x55777):
+//   band y: h = 4*w("A")+5 (0x55767 measures pool string 0x2d57='A' on font
+//   handle 0x7d3a2; 0x55772-0x5577c), y0 = (480-h)/2, y1 = y0+h
+//   (0x557d1-0x557e7). field x: (640-155)/2 .. +155 (0x557c2-0x557d9) =
+//   242..397. OK button (widget 2): x = field.x1 - okw - 10 .. field.x1 - 3
+//   (0x55886-0x55897), y = field.y1 - w("A") - 5 .. field.y1 - 2
+//   (0x5589a-0x558ac). EDITWND (class 0xc1, 0x558f1): inset x+15 (0x5592b/
+//   0x55934), y = field.y0 + w("A") + 8 .. + h + 8 (0x5593e-0x55956).
+//   NAMED SEAM N3: 0x2f824's font handle 0x7d3a2 is unread; the port uses the
+//   big face (the title is drawn on it in the port's popups) — the band
+//   height is the MEASURED formula either way.
+inline constexpr int kShipNameMaxLen = 0x14;  // ecx at 0x3ab89 (and 0x3b08c)
+inline constexpr int kShipNameBandW = 0x9b;   // edi 0x55777
+inline constexpr const char* kShipNameTitle = "Name Your Ship";  // getter 34
+inline constexpr const char* kShipNameOkLabel = "OK";            // getter 30
+
+// Band height from the title-glyph width (0x55767 measure: eax*4+5).
+inline int shipNameBandH(int titleGlyphW) { return titleGlyphW * 4 + 5; }
+inline Rect shipNameFieldRect(int titleGlyphW, int screenW = 640,
+                              int screenH = 480) {
+    const int x0 = (screenW - kShipNameBandW) / 2;  // 0x557c2..0x557d9
+    const int h = shipNameBandH(titleGlyphW);
+    const int y0 = (screenH - h) / 2;               // 0x557d1..0x557e7
+    return {x0, y0, x0 + kShipNameBandW, y0 + h};
+}
+inline Rect shipNameOkRect(Rect field, int okTextW, int titleGlyphW) {
+    // 0x55886..0x558ac: x = field.x1-okw-10 .. field.x1-3,
+    //                  y = field.y1-w("A")-5 .. field.y1-2.
+    return {field.x1 - okTextW - 10, field.y1 - titleGlyphW - 5,
+            field.x1 - 3, field.y1 - 2};
+}
+
+// THE PREDICATE (0x3c9ab): the dialog opens IFF a design record is bound to
+// the window. Port mapping: the design screen's subject — the star's orbiter
+// or the queue pair's pending ship design (designOrbiterIdx/designSlotsView).
+// `armed` = WORD[w+0xb0] != 0xffff (the planet-screen arm; the fleet-row
+// route never arms). The stager ALWAYS consumes the arm (0x3ca6d clears
+// w+0xb0 unconditionally), so the caller clears `armed` either way.
+inline bool shipNameDialogOpens(bool armed, bool designBound) {
+    return armed && designBound;  // 0x3c9b6/0x3c9b8 (suppressed when unbound)
+}
+
+// The keystroke filter lives INSIDE the generic class-0xab input widget and
+// is UNMEASURED (named seam N1). Port default (labelled): printable ASCII
+// 32..126, capped at kShipNameMaxLen. Backspace/Delete are handled by the
+// caller (they edit, not append).
+inline bool shipNameAcceptChar(unsigned char c, size_t len) {
+    return len < size_t(kShipNameMaxLen) && c >= 32 && c < 127;
+}
+
 }  // namespace ascend::ui

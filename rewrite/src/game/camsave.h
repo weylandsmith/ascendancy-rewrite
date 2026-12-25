@@ -69,7 +69,11 @@
 
 namespace ascend::game {
 
-inline constexpr uint32_t kSaveVersion = 3;  // v3 (tQ11-SHIPARM-PORT): the
+inline constexpr uint32_t kSaveVersion = 4;  // v4 (tP10-SHIPNAME): the typed
+// ship name (pendingDesignNamed + pendingDesignName) joins writePlanet/
+// readPlanet and the planet equality check; a v3 file cannot carry it, so the
+// reader refuses it by name (the v2 -> v3 bump precedent below).
+// v3 (tQ11-SHIPARM-PORT): the
 // ShipInTransit field triple posX/posY/posZ (vendor +0x9e/+0xa2/+0xa6) joins
 // writeShip/readShip AND the shipPosLcg_ stream joins the LCG block; a v2
 // file cannot carry them, so the reader refuses it by name (the v1 -> v2
