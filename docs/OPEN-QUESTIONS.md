@@ -6440,12 +6440,13 @@ every after-esc shot byte-identical in size to the planet-view baseline).
 
 ## OQ-P10-SYSROW — system-view planet-row press -> planet screen (playtest-10
 ## note 4: "I'm unable to double-click other planets in the system and view
-## them") — OPEN (TRIGGER+PREDICATE CLOSED tP10-SYSROW-DCLICK-A 2026-12-25; the
-## screen-change RESOLVER is now IDENTIFIED AT MEASUREMENT tP10-SYSROW-CONSUMER
-## 2026-12-25 clause (6) — fn 0x56e10's store at 0x56f66, msg id == windows.txt
-## STATE/screen id — but D46 still withholds the TRANSITION port until the
-## live witness L1/L2 lands, so the row does NOT close). Law: docs/re/
-## _wip_tP10SYSROW.md F0-F15 (F10/F11 SUPERSEDED by F13/F15 — read those).
+## them") — OPEN (TRIGGER+PREDICATE CLOSED tP10-SYSROW-DCLICK-A 2026-12-25;
+## the screen-change RESOLVER IDENTIFIED AT MEASUREMENT tP10-SYSROW-CONSUMER
+## 2026-12-25 clause (6); THE LIVE TRIGGER WITNESS L1/L2 LANDED FOR BOTH
+## BRANCHES tP10-SYSROW-WITNESS 2026-12-25 clause (7) — D46's withhold is
+## LIFTED; the row stays open ONLY for the PORT (tP10-SYSROW-DCLICK-B), no
+## rewrite/ site changed yet). Law: docs/re/_wip_tP10SYSROW.md F0-F18
+## (F10/F11 SUPERSEDED by F13/F15 — read those).
 WHAT CLOSED (all measured from save 49.sav runtime code bytes, instruments
 scripts/tP10SYSROW2_lin.py + tP10SYSROW2_xref.py + tP10SYSROW2_dispx.py):
 (1) SURFACE IDENTITY CORRECTED — the system-view planet list is STATPLANLST
@@ -6541,15 +6542,34 @@ census of all 44 call sites of the enqueue fn 0x56ad4): the other sites posting
 BatModeWnd family) and the site posting 0x10 writes DAT 0x43504 first (0x28ed8)
 — the same planet-record/0x11 vs star-record/0x10 pairing as the STATPLANLST
 arm, from code the STATUSWND path does not touch.
-STILL OPEN (why this row does NOT close, strict-close): two links are
-static-only and D46 forbids porting a RESOLVER on static evidence alone —
-(L1) that a row press's FIFO entry is actually DRAINED (fn 0x55df1's code table
-is reached from below CODE_LO; F12 measured zero in-span callers, so the pump is
-off-image and unproven at runtime), and (L2) that [mgr+0x4228] actually becomes
-0x10/0x17 at play time (the store at 0x56f66). ONE-LEG WITNESS for both: arm
-fn 0x56e10 (linear P0+0x56e10, last-4 token 6e10 — unique) and read EDI plus
-[mgr+0x4228] before/after while pressing a STATPLANLST row on both sides of
-x=150. Do NOT also arm 0x56fdb (same function body — tSYSSCR-9D caller+callee
-freeze law). PORT RULE UNCHANGED: port SELECT (the DAT 0x43504/0x43508
-assignment) now; the TRANSITION stays blocked until L1/L2 are witnessed.
-NEXT (tP10-SYSROW-DCLICK-B): the one-leg live witness above, then the port.
+(7) LIVE TRIGGER WITNESS LANDED tP10-SYSROW-WITNESS 2026-12-25 for BOTH
+BRANCHES (_wip_tP10SYSROW.md F16-F18; rig scripts/tP10SYSROWW_session.py,
+runs dbg-tP10SYSROWW2-20261225-094157 / -W4-20261225-101636 / -W5): register-
+grade cold stops on a scratch copy, x86dbg-MCP legs.
+(a) PLANET BRANCH (press x=300 on a STATPLANLST row, STATUS screen state 10
+save-axis-verified): fn 0x56ad4 fires ebx=0x11 edx=1 ecx=1 ret0=0x51a9f (the
+planet-branch call site's return address, F13), mouse X ds:0x484ec=300 (>150
+side of the 0x51a78 split); then fn 0x56e10 fires edx=0x11 with
+[mgr+0x4228]=10 BEFORE the store, ret0=0x55ea8 (INSIDE the fn 0x55df1 drain
+body — the drainer RUNS at play time; the F12 "no in-span caller" question was
+moot), and the save axis moves 10 -> 17 (r337 file_truth oracle). The screen
+after is the PLANET ALLOCATION screen (run 2 29_C0_after.png, native vision:
+"Oslo II Prosperity: 6 per day", square grid, build rail) = the windows.txt
+state-17 PLANETALLOC family, exactly as F15(d) predicted from the id map.
+(b) STAR BRANCH (press x=100, same list): fn 0x56ad4 ebx=0x10 ret0=0x51ad6
+(the star-branch call site), DAT 0x43504 (star record) changed while 0x43508
+stable; fn 0x56e10 edx=0x10, [mgr+0x4228] 10 -> save axis 16; the screen after
+(run 4 12_C0_after.png, native vision) is THE STAR-SYSTEM VIEW (3-D grid, star
+orbs with lanes, "Oslo" header + spectral key, planet list Oslo I/II/III) —
+so the windows.txt state-16 BatControlWnd family (16battle.tmp) DOUBLES as the
+system view in campaign play; t332's "battle map" label was a naming error and
+F15's NAMING CAVEAT is CLOSED (F18.3).
+(c) CONTROL: the STATUS rail button (553,145) fires fn 0x56e10 edx=0xa with
+axis 1 -> 10 — the same function serving a known-good screen change, so the
+witness rig's negative space is calibrated.
+L1 AND L2 ARE BOTH WITNESSED; D46's withhold on the TRANSITION port is LIFTED.
+PORT RULE NOW: port the whole flow — row press (hover-gated, fn 0x33320 gate
+[list+0x8cd]>>16 != -1; xsend-style click alone sends no motion and fails it)
+-> select record (DAT 0x43504/0x43508 by the 0x51a78 x>150 split) -> screen
+change to 17 (planet) / 16 (star-system view). NEXT (tP10-SYSROW-DCLICK-B):
+the port itself into rewrite/src, flow-map row = STATPLANLST row press.

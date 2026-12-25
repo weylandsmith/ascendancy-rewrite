@@ -13,6 +13,7 @@ they can never be absorbed into a block's text.
 
 Rotations performed (newest first):
 
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -306,6 +307,40 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPUSH9 2026-12-24 (PLAYTEST-10 BUILD PUSHED TO PUBLIC main 262b399 ->
+c941259 FAST-FORWARD; RELEASE BUILD WARNING-FREE AFTER ONE DEAD-FLAG FIX; THE
+RULING PAGE CARRIES THE PLAYTEST-10 READY NOTE). USER STEERING 2026-12-23:
+"getting close to a good checkpoint for another playtest... queue another push"
+— this iteration IS the push (procedure = tPUSH6/tPUSH8 legs; full detail
+docs/re/_wip_tPUSH9.md F1-F7). F1 token probe HTTP 200. F2 the Release export
+build caught test_planetlayout_tq11planetpos.cpp:182 sawAllCounts
+set-but-unused (the checked assertion sawMulti unchanged; fix aba04624, suite
+1111/0 before+after) — tPUSH8 F2's Release-oracle class, 2nd occurrence, and
+the CMake root is rewrite/ not the repo root (root cmake .. fails, hit once).
+F3 CHANGELOG audit: all 18 rewrite/src commits since 2681c9e1 already carry
+player-facing lines; the test-only fix ships no behaviour so gets none. F4
+export vendor-free (ls-files vendor-pattern 0; trap: unanchored game/ grep
+matches rewrite/src/game/ — anchor at ^), identity one Weyland Smith line,
+fast-forward proven via merge-base --is-ancestor BEFORE push, lease read LIVE
+at push time, --force-with-lease push -> "262b399..c941259", askpass helper
+mode-700 deleted after, token never on disk in any log. F5 FRESH-CLONE
+verification at the pushed tip: vendor 0, Release build 0 warnings, run_tests
+1111 tests 554 skipped 0 FAILED. F6 ruling page rebuilt
+(scripts/tP10_ruling_page.py -> work/r1/d1page/index.html, old sheet kept as
+index-d19r.html, live on :8613 GET-verified): playtest-10 feedback ask,
+nothing pre-checked, POST round-trip verified against a SCRATCH DECISIONS on
+port 8619 (scratch server killed, port verified closed, real DECISIONS.md
+git-clean). BANKED TRAP: this host's curl routes through proxy
+172.29.254.13:3128 — LAN URLs (http://192.168.8.11:8613/) time out HTTP 000
+through it while the server is healthy; verify LAN pages with curl --noproxy
+<host>. WHAT THE PLAYTESTER SHOULD LOOK AT (the READY note content): ships in
+transit visible at recorded positions (the day-1253 Atropos case), planet
+layout table, ship-completion popup, music cycling, research hover ETA,
+zero-switch launch + scripts/setup_data.sh. F7 LEDGER: no OQ row closed
+(publish+handoff iteration — honest negative). NEXT: tQ11-YAWTRIG-STATIC
+(the queue head the steering note deferred to).
 
 LANDED tQ11-NEBULA-4 2026-12-23 (THE BG2-C NEBULA DISPLAY GATE IS MEASURED:
 GATE OFF HIDES THE NEBULA PICTURE — THE PORT'S UNCONDITIONAL DRAW MATCHES THE

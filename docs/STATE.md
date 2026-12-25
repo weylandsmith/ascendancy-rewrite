@@ -101,68 +101,59 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SYSROW-WITNESS — ONE-LEG LIVE WITNESS THAT A STATPLANLST ROW PRESS
-CHANGES THE SCREEN (dbg rig; the last un-witnessed link of a chain this
-iteration closed STATICALLY, docs/re/_wip_tP10SYSROW.md F13/F15 + ledger
-OQ-P10-SYSROW clause (6)). WHAT IS NOW MEASURED — DO NOT RE-DERIVE: the row
-press posts {code 1, msg id} into the FIFO (fn 0x56ad4; 0x11 planet branch /
-0x10 star branch at 0x51a89/0x51abd), the FIFO's code-1 arm IS fn 0x56e10 =
-THE SCREEN-CHANGE FUNCTION (0x56e10..0x5701f read whole: leave-handler leg ->
-screen-stack push -> **0x56f66 `mov word [mgr+0x4228], di` = the screen-change
-store** -> enter-handler of the NEW id at entry+0x30ec), and that enter handler
-fn 0x5a294 is a screen-id -> template switch (0x219694 table; 1->1starmap,
-8->8shipdes, 16->16battle, 20->20res, 2/4/10/14/15/18->10status, and ids
-5/6/11/17/19 have NO ARM -> id 17 switches WITHOUT a template load, which is
-the answer to the old "0x11 is registered nowhere" paradox, not a gap).
-THE TWO UN-WITNESSED LINKS: (L1) that a row press's FIFO entry is actually
-DRAINED (fn 0x55df1's code table is reached from below CODE_LO — F12 measured
-zero in-span callers, so the pump is off-image), and (L2) that [mgr+0x4228]
-becomes 0x10/0x17 at play time. MEASURE: mgr = the static object at DS 0x7a35c
-= guest linear 0x2bc35c; [mgr+0x4228] = the CURRENT SCREEN ID (20/20 playcap
-saves read 0 = title, and boot's `mov eax,0x2bc35c; xor edx,edx; call 0x56e10`
-at 0x21733 = "show screen 0" corroborates the id space = windows.txt STATE ids).
-CAPTURE SHAPE (ONE LEG — tSYSSCR-9D forbids arming a caller with its callee,
-and 0x56fdb/0x56f66 are the SAME function body as 0x56e10, so arm ONLY
-0x56e10): arm linear P0+0x56e10 (last-4 token 6e10, unique), drive to the
-system view, press a planet row, and at the stop read EDI (the requested screen
-id) + [mgr+0x4228] before/after; press on both sides of x=150 if the split is
-in play. Instruments: scripts/r1_dbg_session.py / r299_leg_session.py (t305
-FirePat detection, t304 core=normal, t302 resume protocol are baked in),
-scripts/tSYSSCR9g_session.py is the nearest driver (system-view entry + row
-clicks at (543,250)/(543,292), ICARUS_PIP (238,282)). RUN INTERPRETER:
-~/.hermes/hermes-agent/venv/bin/python (system python3 has no PIL).
-DO NOT re-derive from F10/F11: those sections' handler identities (0x5a20c,
-0x26670) and their "0x11 registered nowhere => seam" conclusion are SUPERSEDED
-by F13/F15 — the cause was tP10SYSROW2_lin.py's `; imm->DS` annotation, which
-subtracts DS_LIMIT from EVERY immediate including CODE pointers (a code pointer
-is P0+code_addr, so it reads 0x88 LOW). Read F13/F15, not F10/F11.
-ALSO OPEN ON THIS ROW, name it in the capture: whether screen 16 IS the system
-view (t332 called the BatControlWnd/BatModeWnd family the battle map) — the
-live screen after the star-branch press is what settles it.
-PORT RULE UNCHANGED (D46): the SELECT half (DAT 0x43504 star record / DAT
-0x43508 planet record, keyed by [DS 0x484ec] > 150) is portable NOW; the
-screen TRANSITION stays blocked until L1/L2 are witnessed. Do not write a
-CHANGELOG line claiming a screen opens.
-ORDERING RATIONALE: this is still the last playability row between the build
-and "fully playable" (user directive 2026-12-24), and this iteration cut the
-open question from a six-leg capture to a ONE-LEG witness — so the cheapest
-remaining step is one dbg-rig run, and the port half (tP10-SYSROW-DCLICK-B)
-can start the moment it lands.
+NEXT tP10-SYSROW-DCLICK-B — PORT THE STATUS-SCREEN ROW PRESS (the witness
+landed tP10-SYSROW-WITNESS 2026-12-25: D46's withhold on the TRANSITION is
+LIFTED; the full flow is now TRIGGER->PREDICATE->RESOLVER witnessed end to
+end, so the port is unblocked and this is the last playability row between
+the build and "fully playable" per the 2026-12-24 user directive).
+FLOW TO PORT (vendor, all legs witnessed — docs/re/_wip_tP10SYSROW.md
+F13/F15/F16/F18 + ledger OQ-P10-SYSROW clauses (6)/(7); DO NOT RE-DERIVE):
+  TRIGGER   STATPLANLST (TYPE 10 child of STATUSWND) row press. The list
+            handler fn 0x33320 gates on the HOVER row [list+0x8cd]>>16 != -1
+            (0x33340) — a click with no preceding motion event fails the gate
+            (measured: xsend click alone does nothing; warp+click works).
+            Handler posts msg 0x1c01 + row index to STATUSWND.
+  PREDICATE STATUSWND handler fn 0x51834 arm 0x51a67; the branch at 0x51a78
+            tests mouse X [DS 0x484ec] > 150: >150 = PLANET branch (sets DAT
+            0x43508 = row's planet record, posts {code 1, id 0x11} via fn
+            0x56ad4, ret site 0x51a9f); <=150 = STAR branch (DAT 0x43504 =
+            star record, posts {code 1, id 0x10}, ret site 0x51ad6). NOT a
+            click count — no timer on the path (clause (5)).
+  RESOLVER  the code-1 FIFO arm is fn 0x56e10 = THE SCREEN CHANGE: early-out
+            if already on that screen ([mgr+0x4228]), leave-handler, screen-
+            stack push, STORE [mgr+0x4228] = id (0x56f66), enter-handler
+            fn 0x5a294 template switch (id 17 = PLANETALLOC family loads NO
+            template — per-state visibility shows it; id 16 = 16battle.tmp
+            family, which IS the star-system view in campaign play — t332's
+            "battle map" label was a naming error, F18.3).
+  WITNESSED planet: press (300,105/150/200) -> 0x56ad4 ebx=0x11 ret0 0x51a9f
+            -> drain fn 0x55df1 (ret0 0x55ea8) -> 0x56e10 edx=0x11 -> save
+            axis 10->17, screen = planet allocation ("Oslo II Prosperity: 6
+            per day", run dbg-tP10SYSROWW2-20261225-094157/29_C0_after.png).
+            star: press (100,105/150) -> ebx=0x10 ret0 0x51ad6, DAT 0x43504
+            changed -> 0x56e10 edx=0x10 -> axis 10->16, screen = star-system
+            view (run dbg-tP10SYSROWW4-20261225-101636/12_C0_after.png).
+            control: STATUS rail (553,145) -> edx=0xa, axis 1->10.
+PORT SHAPE (rewrite/src): on the status-list row press, resolve the hovered
+row, pick planet-vs-star by the same x>150 split the port already draws the
+list with, set the selected planet/star, and push the corresponding screen
+(planet allocation / system view) with the vendor's leave/enter semantics
+(already modelled for other screens — reuse the existing screen-stack path;
+Escape from screen 17 already returns, tP10-PLANET-ESCAPE landed). Add pins
+for BOTH branches (x>150 and x<=150) and for the hover-gate (a press with no
+row hovered must do nothing). CHANGELOG line required (player terms:
+"clicking a planet row on the status screen opens that planet; clicking the
+star opens its system"). Cite flow-map row STATPLANLST-row-press in the
+commit body; task: tP10-SYSROW-DCLICK-B.
+ORDERING RATIONALE: the RE half closed this session with a live two-branch
+witness; the port is now the only thing between the build and the
+playtest-10 complaint ("unable to double-click other planets in the system
+and view them") being fixed. Everything else in the queue is cosmetic or
+capture-only.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
 ## ("fully playable by tomorrow"); cosmetics last.
-- tP10-SYSROW-DCLICK-B (port half; RE-SCOPED by tP10-SYSROW-CONSUMER
-  2026-12-25, docs/re/_wip_tP10SYSROW.md F13/F15): PORT THE SELECT HALF NOW —
-  STATPLANLST row press -> fn 0x32664 -> fn 0x33320 posts msg 0x1c01 + row index
-  to STATUSWND -> fn 0x51834 arm 0x51a67 sets DAT_43508 = row record (planet
-  branch) or DAT_43504 = star record (star branch), keyed by the [DS 0x484ec] >
-  150 test at 0x51a78 (NOT a click count — no timer exists on the path). The
-  TRANSITION is now statically specified (msg 0x10 -> screen 16, msg 0x11 ->
-  screen 17 PLANETALLOC, via fn 0x56e10's screen-change store at 0x56f66) but
-  stays UNPORTED until the one-leg witness in NEXT lands (D46: a statically-
-  found RESOLVER still needs its trigger witnessed). No CHANGELOG line claiming
-  a screen opens until then.
 - tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
@@ -273,9 +264,40 @@ every older task in docs/LANDED-ARCHIVE.md.
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps AT MOST 10 LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c) + the ROTATION LAW at the top; guard:
-# scripts/gate.sh fails above 250 KB or if LANDED-ARCHIVE.md is missing/empty).
+# not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SYSROW-WITNESS 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
+WITNESSED LIVE ON BOTH BRANCHES — PRESS -> ENQUEUE -> DRAIN -> SCREEN CHANGE,
+PLANET ROW OPENS SCREEN 17, STAR ROW OPENS SCREEN 16 = THE SYSTEM VIEW; RE
+ONLY, NO CODE SHIPPED).
+Law doc docs/re/_wip_tP10SYSROW.md F16-F18; ledger OQ-P10-SYSROW clause (7).
+Rig scripts/tP10SYSROWW_session.py (cold-leg protocol: fire-detect -> BREAK
+-> read stopped -> BPDEL -> RUN -> re-arm; --star-only mode). Runs
+work/r1/dbg-tP10SYSROWW2-20261225-094157 (planet), -W4-20261225-101636 (star
+screen), -W5-20261225-102615 (star enqueue).
+PROVED: (1) L1 enqueue — STATPLANLST row press fires fn 0x56ad4 with
+ebx=0x11/edx=1/ecx=1 ret0=0x51a9f (planet, mouse x=300) and ebx=0x10
+ret0=0x51ad6 (star, x=100, DAT 0x43504 star record mutated); the x>150 split
+at 0x51a78 is the planet/star selector, confirmed live. (2) L2 screen change —
+fn 0x56e10 fires edx=0x11 / edx=0x10 with [mgr+0x4228]=10 before the store and
+ret0=0x55ea8 INSIDE the fn 0x55df1 drain body (the F12 "who pumps the FIFO"
+static question is MOOT — the drainer runs at play time); save axis moves
+10->17 (planet allocation screen, vision-verified screenshot) and 10->16
+(star-system view: grid floor, star orbs with lanes, "Oslo" header + spectral
+key, planet list — vision-verified). (3) SCREEN-16 NAMING CLOSED: the
+windows.txt state-16 BatControlWnd/BatModeWnd family (16battle.tmp) DOUBLES
+as the star-system view in campaign play; t332's "battle map" label was a
+naming error; the W/S/Z/I+Auto/Pass/Repeat chrome is inert-until-combat on
+the same family. (4) CONTROL: STATUS rail button (553,145) fires fn 0x56e10
+edx=0xa axis 1->10 — same function, known-good screen, rig calibrated.
+RIG LAWS LEARNED (F18.5): argparse flags must be plumbed to the session
+OBJECT (run 3 ran the wrong phase — caught by log, killed); the STATUS rail
+is x>150 so it can never exercise the star branch; the list hover gate
+(fn 0x33320 @0x33340, [list+0x8cd]>>16 != -1) fails a click with no motion
+event — warp then click; hot-leg resume_and_rearm banks RUNNING-guest garbage
+(eip 0x20eea4) — cold-leg only.
+NEXT: tP10-SYSROW-DCLICK-B (the port; D46 withhold lifted).
 
 LANDED tP10-SYSROW-CONSUMER 2026-12-25 (THE SCREEN-CHANGE MECHANISM IS FOUND
 STATICALLY — THE CONSUMER THE LAST SIX ITERATIONS CALLED UNMEASURED IS THE
@@ -639,36 +661,3 @@ tQ11-YAWTRIG-STATIC task is DONE; rig recipe handed to tQ11-YAWRATE.
 COLLATERAL: playtest-10 ruling (2026-12-24 01:59, docs/DECISIONS.md) landed
 mid-iteration — its items are now the flat queue head (tP10-LOAD first:
 load-a-save drops to title / Return-to-game resumes a day-0 no-species game).
-
-LANDED tPUSH9 2026-12-24 (PLAYTEST-10 BUILD PUSHED TO PUBLIC main 262b399 ->
-c941259 FAST-FORWARD; RELEASE BUILD WARNING-FREE AFTER ONE DEAD-FLAG FIX; THE
-RULING PAGE CARRIES THE PLAYTEST-10 READY NOTE). USER STEERING 2026-12-23:
-"getting close to a good checkpoint for another playtest... queue another push"
-— this iteration IS the push (procedure = tPUSH6/tPUSH8 legs; full detail
-docs/re/_wip_tPUSH9.md F1-F7). F1 token probe HTTP 200. F2 the Release export
-build caught test_planetlayout_tq11planetpos.cpp:182 sawAllCounts
-set-but-unused (the checked assertion sawMulti unchanged; fix aba04624, suite
-1111/0 before+after) — tPUSH8 F2's Release-oracle class, 2nd occurrence, and
-the CMake root is rewrite/ not the repo root (root cmake .. fails, hit once).
-F3 CHANGELOG audit: all 18 rewrite/src commits since 2681c9e1 already carry
-player-facing lines; the test-only fix ships no behaviour so gets none. F4
-export vendor-free (ls-files vendor-pattern 0; trap: unanchored game/ grep
-matches rewrite/src/game/ — anchor at ^), identity one Weyland Smith line,
-fast-forward proven via merge-base --is-ancestor BEFORE push, lease read LIVE
-at push time, --force-with-lease push -> "262b399..c941259", askpass helper
-mode-700 deleted after, token never on disk in any log. F5 FRESH-CLONE
-verification at the pushed tip: vendor 0, Release build 0 warnings, run_tests
-1111 tests 554 skipped 0 FAILED. F6 ruling page rebuilt
-(scripts/tP10_ruling_page.py -> work/r1/d1page/index.html, old sheet kept as
-index-d19r.html, live on :8613 GET-verified): playtest-10 feedback ask,
-nothing pre-checked, POST round-trip verified against a SCRATCH DECISIONS on
-port 8619 (scratch server killed, port verified closed, real DECISIONS.md
-git-clean). BANKED TRAP: this host's curl routes through proxy
-172.29.254.13:3128 — LAN URLs (http://192.168.8.11:8613/) time out HTTP 000
-through it while the server is healthy; verify LAN pages with curl --noproxy
-<host>. WHAT THE PLAYTESTER SHOULD LOOK AT (the READY note content): ships in
-transit visible at recorded positions (the day-1253 Atropos case), planet
-layout table, ship-completion popup, music cycling, research hover ETA,
-zero-switch launch + scripts/setup_data.sh. F7 LEDGER: no OQ row closed
-(publish+handoff iteration — honest negative). NEXT: tQ11-YAWTRIG-STATIC
-(the queue head the steering note deferred to).

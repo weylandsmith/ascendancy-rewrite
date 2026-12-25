@@ -639,3 +639,147 @@ PORT RULE UPDATE: the SELECT half stays portable; the TRANSITION is now
 statically specified (screen 16 star / 17 planet, keyed by [DS 0x484ec] > 150)
 but under D46 a RESOLVER found only statically still needs the trigger witness
 before the port may switch screens — keep the port at SELECT until L1/L2 land.
+
+## F16 — LIVE WITNESS RUN 1 (tP10-SYSROW-WITNESS, run
+## work/r1/dbg-tP10SYSROWW-20261225-083624, rig scripts/tP10SYSROWW_session.py):
+## L1 IS WITNESSED FOR THE CONTROL PRESS; THE ROW-PRESS LEG FAILED ON A RIG
+## DEFECT (close_eventwin ejects the status screen), NOT on the chain.
+F16.1 [MEASURED] The STATUS rail button (windows.txt SNDMSG 1 10 1) fires the
+    ENQUEUE fn 0x56ad4 LIVE: banked stop regs eax=0x2bc35c (mgr), edx=1 (code
+    1), ebx=0xa (screen id 10), ecx=1, esi=window record magic-ok NAME
+    'STATUS', ret0=0x1f02e2 -> file 0x30e92 (the button class-table dispatch
+    site, above CODE_LO — the SNDMSG poster path, not the row path), mouse X
+    ds:0x484ec=553 (the click x — t310's mouse-X reading RE-CONFIRMED LIVE),
+    and the ring entry area mgr+0x422c reads {code 1, id 1->(written 0xa next
+    slot), param 1} at index mgr+0x44aa>>16. THE SAVE AXIS MOVED 1 -> 10
+    (state_hist A_status_pre=1, A_status_post=10, r337 oracle, debugger-
+    independent) and the pty census counted setstate_56e10 = 1 fire whose
+    DrawCode render is '6260 51 / 6261 56 / 6262 57' = the fn 0x56e10 prologue
+    51 56 57 (push ecx/esi/edi) AT 0x216260. So: a code-1 FIFO entry IS drained
+    into fn 0x56e10 and [mgr+0x4228] becomes the posted id — L1 and L2 are
+    WITNESSED MECHANISM-WISE (id 10 case). The banked-register copy of that
+    stop mis-attributed eip to 0x20eea4 (r299 hot-leg race: poll_stop re-read a
+    PEEKED-not-consumed fire line while the guest had resumed — the debugger
+    law "read registers while stopped" applies); the register-grade witness
+    (edi/edx = 0x11) still needs the clean cold-leg re-run below.
+F16.2 [MEASURED, RIG DEFECT] close_eventwin()'s t293 white-pixel detector
+    FALSE-POSITIVES on the STATUS screen (881 near-white px in the EVENTWIN
+    rect vs threshold 400 — the bright list panel, run screenshots
+    11_A_status_after/12_ewc0), so its Escape EJECTS state 10 -> 1 before the
+    row click lands (state_pre=10 -> state_post=1 on ALL of B0/B1/C0/C1; the
+    clicks hit the galaxy map, no leg fired). FIX: never Escape while the
+    save-axis state is 10/16/17; drive the row clicks from a state-verified
+    status screen with a cold-leg window that does not call close_eventwin.
+F16.3 [MEASURED] STATUS rail (553,145) -> state 10 confirmed live twice
+    (state_hist 1->10, screen diff 153800); Escape from state 10 -> state 1
+    (map) confirmed; re-click restores 10. The STATUS button's own screen
+    change posts {1,0xa} through 0x56ad4 — an INDEPENDENT live corroboration
+    that the FIFO code word 1 means "change screen to the msg id", on top of
+    the static F15 chain.
+
+## F17 — LIVE WITNESS RUN W2 (run work/r1/dbg-tP10SYSROWW2-20261225-094157,
+## rig scripts/tP10SYSROWW_session.py cold-leg protocol; run 1
+## dbg-tP10SYSROWW-20261225-083624 = F16): THE PLANET BRANCH IS FULLY
+## WITNESSED — L1 AND L2 ARE CLOSED FOR MSG 0x11. THE STAR BRANCH (0x10) WAS
+## NOT YET WITNESSED IN THIS RUN (phase-C break fired on the first 17; CLOSED
+## IN RUNS W4/W5 — see F18).
+F17.1 [MEASURED, L1 CLOSED for 0x11] With ONLY fn 0x56ad4 armed, a STATPLANLST
+    row press at (300,105)/(300,150)/(300,200) on the STATUS screen (state 10
+    verified on the save axis before every press) fires the enqueue leg with
+    eax=0x2bc35c (mgr), edx=1 (CODE 1), ebx=0x11, ecx=1, [mgr+0x4228]=10
+    BEFORE, ret0=0x51a9f — EXACTLY the return address of the planet-branch
+    `call 0x56ad4` at 0x51a9a (F13 static). mouse X ds:0x484ec=300 (>150, the
+    F13 split). 3/3 presses identical (B0/B1/B2). The DAT pair moved as F13
+    predicts: DAT 0x43508 (planet record) changed per row (0x26fe77 ->
+    0x26f3e5 -> 0x26d1c8), DAT 0x43504 (star) unchanged.
+F17.2 [MEASURED, L2 CLOSED for 0x11] With ONLY fn 0x56e10 armed, the same row
+    press fires the SCREEN-CHANGE entry with edx=0x11, [mgr+0x4228]=10 BEFORE
+    the store, ret0=0x55ea8 — INSIDE fn 0x55df1's drain body (the F12 "pump is
+    off-image" question: ret0 0x55ea8 IS in-span 0x55df1..0x56367; what F12
+    could not find is a CALLER of fn 0x55df1 — that remains unproven statically
+    but is now IRRELEVANT: the drain demonstrably runs at play time). The save
+    axis moves 10 -> 17 in the post-press autosave (r337 oracle, debugger-
+    independent) and the screen visibly changes (diff 180460 px). A_status
+    control: STATUS rail (553,145) fires fn 0x56e10 with edx=0xa from ret0
+    0x55ea8, state 1->10 — same drainer, same store path, the id space is the
+    windows.txt STATE id space LIVE.
+F17.3 [MEASURED, RIG LAWS] (a) the r299 resume_and_rearm cycle RACES this rig
+    (run 1 banked a RUNNING guest eip 0x20eea4 after a fire render); the
+    cold-leg protocol (fire detect -> BREAK -> read registers stopped -> BPDEL
+    -> RUN -> liveness -> re-arm) reads them correctly. (b) close_eventwin's
+    white-pixel detector false-positives on the status screen (881>400) and its
+    Escape EJECTS state 10->1 — suppressed behind the save-axis state guard.
+    (c) xsend `warp` then `click` at the same point satisfies the fn 0x33320
+    hover gate 0x33340 ([list+0x8cd]>>16 != -1) — a bare click also worked in
+    run 1's B0 once the Escape bug was gone. (d) A_status edx=0xa proves the
+    drainer's arg is EDX at fn 0x56e10 entry (edi=edi-copy garbage 0x2c06c8 at
+    the entry bp — edi is set INSIDE the fn at 0x56e1b; read EDX, not EDI).
+F17.4 STAR BRANCH STATUS: run 2's phase C broke on state 17 at C0 (300,105)
+    before trying x=100 rows (rig break-condition defect, fixed by --star-only
+    mode). 0x10/screen-16 remains WITNESSED ONLY STATICALLY (F15 + the
+    0x28ed8 sibling site). t338's measured law "the Icarus pip click enters
+    state 16" stands independently; whether the STATUS-list STAR row press
+    reaches 16 via 0x56e10 edx=0x10 is the one remaining leg.
+F17.5 [MEASURED, screen identity] The screen VISIBLE after the 0x11 press is
+    the PLANET ALLOCATION screen: run 2 screenshot
+    work/r1/dbg-tP10SYSROWW2-20261225-094157/29_C0_after.png shows the planet
+    globe with improvement tiles, the square-tile grid, and the build rail
+    ("Research Campus / 2 days until completion") with header text "Oslo II
+    Prosperity: 6 per day" — i.e. windows.txt state 17 = PLANETALLOC (+13) is
+    the planet screen, NOT the battle family. The t332 "16battle = system/battle
+    family" naming tension applies only to screen 16 (star branch, un-witnessed
+    live). A genuine event popup ("Population has no more room to grow", OK
+    button) was ALSO on screen after the press — the F16.2 Escape-suppression
+    guard therefore also suppresses closing REAL popups on sub-screens; noted,
+    acceptable for this rig (the press lands regardless — legs fired).
+
+## F18 — LIVE WITNESS RUNS 4/5 (tP10-SYSROWW4/5, runs
+## work/r1/dbg-tP10SYSROWW4-20261225-101636 + dbg-tP10SYSROWW5-20261225-10261x,
+## rig scripts/tP10SYSROWW_session.py --star-only): THE STAR BRANCH IS
+## WITNESSED TOO, AND SCREEN 16 IS THE STAR-SYSTEM VIEW — THE F15 NAMING
+## CAVEAT IS CLOSED. L1+L2 NOW CLOSED FOR BOTH BRANCHES; THE D46 TRIGGER
+## REQUIREMENT FOR THE TRANSITION PORT IS SATISFIED.
+F18.1 [MEASURED, L1 CLOSED for 0x10, run 5 PHASE B] With ONLY fn 0x56ad4 armed,
+    a STATPLANLST row press at (100,105)/(100,150) on the STATUS screen (state
+    10 save-axis-verified) fires the enqueue leg ebx=0x10 edx=1 ecx=1,
+    ret0=0x51ad6 = EXACTLY the return address of the STAR-branch
+    `call 0x56ad4` at 0x51ad1 (F13), mouse X ds:0x484ec=100 (<=150 side of the
+    0x51a78 split), DAT 0x43504 (star record) 0x256525 changed/0x43508 stable,
+    [mgr+0x4228]=10 before. 2/2 presses identical. witness_verdict run 5:
+    "post_56ad4 row-press ids=['0x10','0x10']; ret0 post-site hits=['True']".
+F18.2 [MEASURED, L2 CLOSED for 0x10, run 4 PHASE C] With ONLY fn 0x56e10 armed,
+    the same x=100 press fires the screen-change entry edx=0x10,
+    [mgr+0x4228]=10 BEFORE the store, ret0=0x55ea8 (inside the fn 0x55df1
+    drain body — the drainer RUNS at play time; the F12 "who calls fn 0x55df1"
+    static question is moot), save axis 10 -> 16 (r337 oracle), screen diff
+    132568 px. 0x10 x1 WITNESSED.
+F18.3 [MEASURED, SCREEN-16 IDENTITY, run 4 screenshot
+    work/r1/dbg-tP10SYSROWW4-20261225-101636/12_C0_after.png, native vision]:
+    after the 0x10 press the screen shows THE STAR-SYSTEM VIEW — 3-D grid
+    floor, star orbs with lanes, right panel "Oslo" header + "Pink=Red Giant"
+    spectral key, planet list Oslo I/II/III, system-control button grid.
+    windows.txt state 16 = the BatControlWnd/BatModeWnd family (16battle.tmp),
+    so t332 clause (2)'s "BATTLE-MAP family, never active in captured campaign
+    play" was a NAMING error: family 16 doubles as THE STAR-SYSTEM VIEW in
+    normal campaign play (the W/S/Z/I + Auto/Pass/Repeat combat controls are
+    the same family's inert-until-combat chrome — consistent with t332's
+    zero-witness mode-1 chain outside combat). F15's caveat is CLOSED.
+F18.4 THE COMPLETE LIVE CHAIN (runs 2+4+5, all legs register-grade cold stops):
+    planet branch (x>150): row press -> fn 0x56ad4 {code 1, id 0x11} ret0
+    0x51a9f -> drainer fn 0x55df1 (ret0 0x55ea8) -> fn 0x56e10 edx=0x11 ->
+    [mgr+0x4228] 10->17 -> PLANETALLOC (vision: "Oslo II Prosperity: 6 per
+    day", square grid, build rail; run 2 29_C0_after.png).
+    star branch (x<=150): row press -> fn 0x56ad4 {code 1, id 0x10} ret0
+    0x51ad6 -> drainer -> fn 0x56e10 edx=0x10 -> 10->16 -> star-system view.
+    control: STATUS rail (553,145) -> fn 0x56e10 edx=0xa -> 1->10.
+    THE TRANSITION PORT IS UNBLOCKED (D46 trigger witnessed end to end).
+F18.5 [RIG LAWS] (a) --star-only must be plumbed to the session OBJECT
+    (ds.star_only), not just argparse — run 3 ran the planet rows anyway
+    (caught by the PHASE B log; killed, no data wasted); (b) the STATUS rail
+    click (553,145) is x>150 so it can NEVER exercise the star branch — it is
+    the control, not a test; (c) run-4/5 star rows used (100,105)/(100,150) —
+    x<=150 inside the STATPLANLST rect (7,46-632,472) satisfies the hover gate
+    with warp+click; (d) cold-leg protocol (fire detect -> BREAK -> read
+    stopped -> BPDEL -> RUN -> liveness -> re-arm) is the reliable pattern on
+    this rig; the r299 resume_and_rearm cycle banks RUNNING-guest garbage here
+    (run 1 measured eip 0x20eea4).
