@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-24T11:00
+updated: 2026-12-25T01:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,28 +101,27 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPBUILDER-REST — THE COMPONENT-SELECTOR LIST BACKGROUND COLOUR IS
-OFF (the cosmetic half of the old tP10-SHIPBUILDER queue row; the ship-NAME
-popup half LANDED 2026-12-24 — see the LANDED block below). The GIZLIST rail
-background on the ship-design screen renders the wrong colour vs the vendor
-(start from the row-painter fill 0x96 gated on the rail cursor [win+0x8cf],
-paint loop 0x32a81..0x32a97 — tSHIPYARD-4b F4b — and the two PROLOGUE fills
-0x4e745/0x4e787 documented in ui/shipdesign.h; compare a vendor capture of
-8shipdes.tmp chrome).
-ORDERING RATIONALE: user directive 2026-12-24 = playability first, cosmetics
-last; this is the last cosmetic on the playability queue before
-tP10-SYSVIEW-remnant (d). If the user rules the colour acceptable first, take
-tP10-SYSVIEW-remnant (d) below as NEXT instead.
+NEXT tP10-SYSVIEW-remnant (d) — DOUBLE-CLICK A PLANET ROW IN THE SYSTEM VIEW
+MUST OPEN THE PLANET SCREEN (playability; the 2026-12-24 ruling demoted
+cosmetics and promoted this). Start points: the system-view row hit law
+(84-px row band, tSYS2-A), the planet-screen entry already ported from the
+map (stack.push kScreenPlanet in ui.cpp), and the vendor row msg-family in
+the BatListWnd handler 0x16741 (build-slot arm 0x16aba context,
+docs/re/_wip_tSYS2DETAIL2.md F0). Establish the vendor TRIGGER for the
+planet-row double-click (D46: TRIGGER->PREDICATE chain, not the resolver)
+before porting. Sun-disc SIZE seam S2b stays open below (port 12-px glow vs
+measured 195x50 bbox, _wip_tSYSSCR2 F8 — texture-fit history REFUTED,
+_wip_tSYSSCR3 F5).
+ORDERING RATIONALE: tP10-SHIPBUILDER-REST LANDED 2026-12-25 (this iteration,
+LANDED block below); (d) is now the top playability row per the 2026-12-24
+user directive ("fully playable by tomorrow").
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
 ## ("fully playable by tomorrow"); cosmetics last.
-- tP10-SHIPBUILDER-REST: component-selector list background colour off
-  (cosmetic; the name-popup half of this row LANDED 2026-12-24).
-- tP10-SYSVIEW-remnant (2026-12-24 ruling): (d) double-click a planet row
-  must open the planet screen; sun-disc SIZE seam S2b stays open (port 12-px
-  glow vs measured 195x50 bbox, _wip_tSYSSCR2 F8 — the texture-fit history is
-  REFUTED, _wip_tSYSSCR3 F5).
+- tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
+  seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
+  _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
 - tP10-SHIPORDER REMNANTS (do NOT re-do the select/order port, LANDED
   2026-12-24): lane-transit ships draw NOWHERE (item (f); W4(a) residue =
   the arrival-seed lane-endpoint triple's FRAME — resolve via each star's
@@ -232,6 +231,41 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 4 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPBUILDER-REST 2026-12-25 (THE SHIP-DESIGN COMPONENT RAIL IS
+NOW THE VENDOR'S FRAMED NAVY PANEL — GIZLIST window-class background + frame
+ported; law doc docs/re/_wip_tP10SHIPBGR.md F1-F7).
+MEASURED (work/ascend_restored.bin + work/screens/t253/design2_defenses_game.
+png vs extracted/ascend01/data/game.pal): the vendor GIZLIST rail rect
+(windows.txt X0=485 Y0=86 X1=632 Y1=471) is 76.6% palette 0xf2 (12,32,49)
+interior with ZERO 0x96 px; perimeter 100% pal 0x31 (36,56,60) (second-window
+cross-check: map RACES window 474,286-632,316 perimeter 364/370 px same teal).
+STATIC (PRESENTATION role): TYPE-10 list-window paint prologue 0x32950 fills
+the whole window rect with [win+0xc5] (=0xf2 for GIZLIST) at 0x32967, then the
+frame primitives 0x5bf71 border [win+0xc4] at 0x32983..; the port painted the
+tmp-chrome blit + row loop but NEVER the window-class background/frame, so the
+app backdrop (16,16,24) showed through (the reported defect).
+PORTED: ui.cpp kScreenDesign paints kGizListRect 485,86-632,471 fill
+kGizListBgPal=0xf2 then 1-px frame kGizListBorderPal=0x31 BEFORE chrome rows
+(ui/shipdesign.h constants); pins rewrite/tests/test_shipbgr_tp10shipbgr.cpp,
+MUTATION-CAUGHT 2/2 (bg 0xf2->0x96 caught; rect inset caught), suite 1134/0.
+LIVE WITNESS PASS (scripts/tP10SHIPBGR_fleetshot.sh + tP10SHIPBGR_census.py,
+seed 5, /tmp/pbo/02-design.png): interior pal-0xf2 56064/56064 = 100%,
+perimeter pal-0x31 1064/1064 = 100% (port list empty at turn 0 so interior is
+all background; vendor 76.6% is the row-art-occupied case). Design screen
+reached by the FLEET-ROW route: rail FLEET -> RIGHT-press row 0 (TRIGGER
+0x51f5d, port FleetRightPress::OpenDesign) — log "ui ship-design open (fleet
+row msg-5 right press (0x51f5d))".
+COLLATERAL FIX (witness-hook defect, main.cpp ~1027): the Begin-New-Game
+campaign rebuild re-applied ONLY setDbgRes, silently dropping
+--dbg-fleet-home/--dbg-pending-build (measured: fleet screen "No ships in
+transit" with the hook ON). The rebuild site now calls applyDbgHooks(). This
+unblocks the fleet-row witness route for every future fresh-game run.
+DRIVER TRAPS (for witness authors, also in the law doc): (1) the t631
+research-route driver wedges since 583ccdc9 (Escape on the planet screen
+closes only popups now) — use the fleet right-press route; (2) a concurrent
+pkill -x ascendancy kills a running witness app mid-run ("window died before
+release" in xsend.log) — one witness at a time.
 
 LANDED tP10-SHIPNAME 2026-12-24 (THE SHIP DESIGNER NOW ASKS YOU TO NAME THE
 SHIP ON EXIT — full vendor chain measured + ported; law doc
