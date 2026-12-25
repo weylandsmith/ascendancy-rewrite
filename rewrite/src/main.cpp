@@ -1020,8 +1020,14 @@ int main(int argc, char** argv) {
                 std::printf("newgame applied stars %d owners %d gov %d\n",
                             newGame.stars, newGame.owners, newGame.gov);
                 camp = std::move(applied);
-                camp->setDbgRes(o.dbgRes);  // tRS-V2w (rebuild replaces the
-                                            // instrumented campaign)
+                // tRS-V2w (rebuild replaces the instrumented campaign).
+                // tP10-SHIPBGR fix: re-apply ALL dbg witness hooks, not just
+                // dbgRes — the rebuild dropped --dbg-fleet-home and
+                // --dbg-pending-build, so a Begin-New-Game run showed an
+                // empty fleet screen despite the hook (measured
+                // scripts/tP10SHIPBGR_fleetshot.sh run /tmp/pbn: "No ships
+                // in transit" with the flag on).
+                applyDbgHooks(camp.get());
                 // LIVE terms: the rebuild actually took — ownerCount() ==
                 // owners (cfg.aiCount+1) and the play galaxy carries the
                 // rung count (witness reads this line, not the intent line).
