@@ -55,3 +55,362 @@ image's table at file 0x1b94 reads 0x70001/0x980208c3 garbage). The MESSAGE
 dispatcher is the 0x15xxx family (writers of [win+0xb9]: 0x15b1e=2,
 0x15b48=3, 0x15b51=1, 0x15842=1, 0x1584b=4; "message-arg dispatcher at
 0x15b72 maps arg2->mode3, arg3->mode2").
+
+## F4 — THE BatControlWnd MESSAGE HANDLER IS fn 0x156d4 AND THE 0x1c01 ARM DOES
+## NOT OPEN THE PLANET SCREEN: IT POSTS MSG 0x51 TO BatModeWnd. (A1 ANSWERED,
+## all addresses measured this iteration from save 49.sav runtime bytes with
+## scripts/tP10SYSROW2_lin.py; ROLE tags per D46.)
+Instrument note: scripts/tP10SYSROW2_lin.py = bounded LINEAR disasm over the
+save's runtime code bytes (the recursive descsent in tP10SYSROW_decode.py
+explodes on these switch bodies). BIAS CORRECTION to F1: a jump-table ENTRY
+value converts to a code address as `v - P0`, NOT `v - P0 - H`. Proof: the
+0x15ebf table at guest 0x1d4b04 reads {0x1d5349,0x1d543d,0x1d55d1,0x1d5349,
+0x1d569d,0x1d5635}; minus P0 gives {0x15ef9,0x15fed,0x16181,0x15ef9,0x1624d,
+0x161e5} which lands exactly on t331's independently-cited arm 0x15fed; minus
+P0-H lands 0x88 early on mid-instruction bytes. (F1's bias claim holds for the
+TABLE BLOB index — read the blob at guest+H — but the entry VALUES need only
+-P0. scripts/tP10SYSROW_decode.py:jump_table() applies the wrong second bias
+and its fileoff column is 0x88 low; do not trust it, use tP10SYSROW2_lin.py.)
+
+### Handler shape (TRIGGER edge)
+fn 0x156d4 = BatControlWnd msg handler (PREDICATE+RESOLVER dispatcher).
+Entry ABI 0x156dd-0x156e8: eax=window->ebp, edx(msg)->edi then movsx edx,di,
+ecx->esi, ebx spilled to [esp+0x84]. Dispatch tree 0x156ec..0x15735:
+  cmp dx,0x327 / 0x32b / 0x32d / **0x1c01** / 0x1c02, else tail-call fn 0x336b4
+  (0x15749). **dx == 0x1c01 -> 0x15ebf. dx == 0x1c02 -> 0x1625c.**
+So 0x1c01 is a FIRST-CLASS arm of this handler, not a fallthrough.
+
+### The 0x1c01 arm (0x15ebf), gate then panel-mode dispatch
+  0x15ebf mov eax,[ebp+0xbb]           ; the BatModeWnd window record
+  0x15ec5 cmp byte [eax+0xb7],4 / je 0x1589b     ; PREDICATE: mode must not be 4
+  0x15ed2 al = [ebp+0xb9] (panel mode); 0xbf=0; dec al; cmp al,3; ja 0x15b39(ret -1)
+  0x15ef1 jmp dword cs:[eax*4+0x1d4b04]  ; RAM jump table (t331 cited member)
+            arms: mode1->0x15ef9  mode2->0x15fed  mode3->0x16181  mode0->0x15ef9
+(the panel-mode REPAINT table 0x1d5b94 in F3 is a different table; the
+0x1c01 DISPATCH table is 0x1d4b04.)
+
+### MODE-2 ARM 0x15fed = THE PLANET-ROW PATH (PREDICATE chain, measured)
+  0x15fef bx = [esp+0x84]              ; = the ROW INDEX the list posted in ebx
+  0x15fff call 0x32f34(list=[ebp+0xb5], edx=row) ; jne 0x15b39 -> row INVALID, ret -1
+  0x1600c call 0x32fa4(list, edx=row) -> esi = row record; 0x1601d cmp byte[esi],0xff
+        je 0x16022 (assert 0x39c)
+  0x16033 eax = cl*0x6a + 0x2b850c     ; PLANET RECORD, stride 0x6a, base DS 0x7650c
+  0x1603e dx  = [planet+0x33]          ; the t248 owner word
+  0x16044 and dl,0x80 / test / jne 0x15b39   ; PREDICATE: owner bit 0x80 -> NO-OP
+  0x16058 and dl,0x20 / test / je 0x16076    ; bit 0x20 set -> call 0x49e78([ebp+0xac],
+                                             rowrec) then jmp 0x16162 (SELF-RELAY 0x1c01)
+  0x16083 al  = [planet+0x33] & 0x40 / test / je 0x16147  ; PREDICATE: bit 0x40
+  0x16147 POST: ebx=0x51 ; edx=[ebp+0xbb]->[edx+0x41] (slot id) ; ecx=0 ; push edx
+        eax=0x2bc35c (window manager) ; 0x1615d call 0x56ca4   ; RESOLVER-POST
+  0x16162 shared tail: mov edx,0x1c01; eax=ebp; call [ebx+0xc]  ; SELF-RELAY (t332 S4)
+Arm 0x16181 (mode 3) is the same shape with 0x161b1 [ebp+0xb0]=2 and posts
+ebx=0x51 at 0x161c5; arm 0x15f96 (mode 1/0, esi!=4) is a DIFFERENT path
+(0x32fa4 -> 0x17694 -> 0x1ca38 -> 0x1d7dc, no post).
+
+### THE ABI FACT THAT INVALIDATES THE t321 SENDER CENSUS (A2 lead)
+fn 0x56ca4 (the poster, 0x56ca4..0x56cdf): `mov edi,ebx` (msg id), `mov ebx,ecx`
+(param), indexes the window registry at [mgr+0x4226]>>16, then
+`movsx edx,di; call [esi+8]` — i.e. **the caller passes the MESSAGE ID IN EBX
+and the param in ECX/stack**; EDX is the target SLOT ID only.
+Consequence: REFUTED-ROUTES t321 clause (2) "MSG-0x50 HAS NO SENDER OUTSIDE
+fn 0x1aef8 — whole-image `mov edx,0x50` census = 3 sites" censused the WRONG
+REGISTER. Every 0x56ca4-style post of msg 0x50 would read `mov ebx,0x50`.
+That clause's negative is therefore NOT a negative about posts; it is only a
+negative about direct edx-form dispatches. The 0x50 sender question is RE-OPENED
+on correct-register evidence (this is a correction of a refuted route by a
+measurement of the calling convention, not a re-run of a dead battery).
+Note t332 S4 already states the self-relay at 0x16162 uses edx — that one IS an
+edx-form direct class-table call, so both forms exist; the census must cover both.
+
+## F5 — F2'S PARENT IDENTIFICATION IS WRONG, AND THE CORRECTION IS MEASURED:
+## THE SYSTEM-VIEW PLANET LIST IS STATPLANLST, AND ITS PARENT'S HANDLER IS
+## fn 0x51834 (STATUSWND), NOT fn 0x156d4 (BatControlWnd).
+windows.txt (work/r1/game/windows.txt:1018..1052): STATUSWND TYPE 16 PARENT
+NONE STATE `1 10` rect 7,7-632,472; child STATPLANLST TYPE 10 PARENT STATUSWND
+STATE `1 10` rect 7,46-632,472 SHAPEFRAME 7 HELPINDEX statwnd. That IS the
+system-view planet list. BatControlWnd/BatListWnd/BatModeWnd are the STATE `1 16`
+BATTLE-MAP family (t332 clause (2) already proved STATE 1 16 never appears in
+captured campaign sessions) — so F3/F4's BatControlWnd chain is the battle-map
+item list, NOT the playtest complaint's surface. F4's work stands as battle-map
+documentation but is NOT the DCLICK answer.
+
+### WINDOW-RECORD CLASS LAW (measured this iteration, save 49.sav, member addr
+### = guest + H, H=0x88; magic 0x12345678 at rec+0 verified on all six):
+[rec+0xa7] IS THE CLASS TABLE POINTER (runtime, already rebased — read it
+directly, no bias). Measured:
+  STATUSWND     rec 0xfd9fbc slot[+0x41]=54  [rec+0xa7]=0x247fc0 -> msg fn 0x51834
+  STATPLANLST   rec 0xfda074 slot[+0x41]=55  [rec+0xa7]=0x247c70 -> msg fn 0x32664
+  STATSHIPLST   rec 0xfe7b48 slot[+0x41]=96  [rec+0xa7]=0x247c70 -> msg fn 0x32664
+  PLANLIST      rec 0xfe689c slot[+0x41]=82  [rec+0xa7]=0x247c70 -> msg fn 0x32664
+  BatListWnd    rec 0xfdbfc8 slot[+0x41]=62  [rec+0xa7]=0x247c70 -> msg fn 0x32664
+  BatControlWnd rec 0xfdbebc slot[+0x41]=61  [rec+0xa7]=0x247850 -> msg fn 0x156d4
+So the planet list and the fleet list and the planet-alloc list are ALL the same
+TYPE-10 class (table 0x247c70, msg slot fn 0x32664) — they differ only by parent.
+The class table is installed at ctor time by `mov dword [reg+0xa7], imm32`
+(59 such sites in the code span; 0x324e0/0x32513 store 0x247c70, 0x1561c/0x15654
+store 0x247850).
+NOTE vs t339 clause (3): "window records are NOT in the save image AT ALL" is
+TRUE ONLY of the t299-leg corpus. In playcap/save/49.sav the records ARE
+resident at 0xfdxxxx/0xfexxxx guest (member +0x88) with magic 0x12345678 at
+rec+0 and the name at rec+0x20... measured above. Do not re-derive and do not
+re-claim "records absent" for playcap saves.
+
+### CONSEQUENCE FOR THE TRIGGER HUNT (A1, corrected)
+The chain to answer is: STATPLANLST row press -> class handler fn 0x32664
+(msg 4 / msg 0xc in-rect test) -> fn 0x33320 -> fn 0x56ca4 POSTS msg 0x1c01 to
+[w+0x63] = 54 = STATUSWND -> STATUSWND's msg handler fn 0x51834, 0x1c01 branch.
+(REFUTED-ROUTES:669 already records "the fn-0x51834 msg-0x1c01 branch selects on
+screen-X>150" — that branch is the target, and it is a SIBLING of the FLEETWND
+handler fn 0x51cc4 (tables 0x247fc0 vs 0x247fa8), which is why the t310-t322
+fleet captures kept landing on the wrong window.)
+
+## F6 — THE TRIGGER CHAIN IS CLOSED AT MEASUREMENT. STATUSWND's msg-0x1c01 arm
+## AT 0x51a67 IS THE PLANET-SYSTEM SCREEN OPENER. (A1 + A2 answered; A3 below.)
+### TRIGGER (input edge)
+STATPLANLST (TYPE 10, class table 0x247c70, msg slot fn 0x32664, parent slot 54
+= STATUSWND) receives the mouse msg; its in-rect row test calls fn 0x33320,
+which posts **msg 0x1c01 with param = the hover row index** to [w+0x63] = 54
+via fn 0x56ca4 (the post ABI: EBX=msg id, ECX/stack=param, EDX=target slot id;
+fn 0x56ca4 0x56ca8 `mov edi,ebx` / 0x56caa `mov ebx,ecx` / 0x56cda `call [esi+8]`).
+### PREDICATE (fn 0x51834 = STATUSWND msg handler, class table 0x247fc0)
+ABI 0x5183a-0x51844: eax->ebp, msg dx->[esp+8], ebx->[esp], ecx->[esp+4].
+Dispatch 0x51848: cmp dx,2 / 0x1c01 -> **0x51a67**; everything else tail-calls
+fn 0x336b4 (0x51873).
+The child ref is lazily bound BY NAME at 0x5188d..0x5189c:
+  fn 0x56d1c(mgr=DS 0x7a35c, "STATPLANLST" @DS 0x2abe) -> [ebp+0xab].
+  (String verified in the save: member 0x244abe == "STATPLANLST\0..\\status.cp",
+  and the assert string 0x244aca == "..\\status.cpp" — the assert at 0x518a6
+  0x1cb fires if the lookup fails.)
+### THE 0x1c01 ARM 0x51a67 (PREDICATE + RESOLVER, measured verbatim)
+  0x51a67 edx=0; eax=[ebp+0xab] (the STATPLANLST child)
+  0x51a6f dx = [esp]  (= the posted param = hover row index)
+  0x51a73 call 0x32fa4            -> eax = the list ROW RECORD for that row
+  0x51a78 cmp dword [DS 0x484ec], 0x96   ; **THE PREDICATE: 150**
+  0x51a82 jle 0x51aa1
+  ---- TAKEN ([DS 0x484ec] > 150):
+  0x51a84 ecx=1 ; 0x51a89 **ebx=0x11** ; 0x51a8e **[DS 0x43508] = row record**
+  0x51a9a call fn 0x56ad4(mgr, edx=1, msg=0x11)
+  ---- NOT TAKEN (<= 150):
+  0x51aa1 edx = [rowrec+0xa] >> 16        ; the row's STAR INDEX
+  0x51aa7 lea eax,[edx*4]; 0x51ab3 sub eax,edx; 0x51aba shl eax,5   => idx*96
+  0x51ab5 edx = 0x255bc5 (= DS 0x13bc5, the STAR TABLE base, stride 96 — the
+          t248 star-table law) + idx*96   -> the STAR RECORD
+  0x51abd ebx=0x10 ; 0x51ac9 **[DS 0x43504] = star record pointer**
+  0x51ad1 call fn 0x56ad4(mgr, edx=1, msg=0x10)
+  ---- COMMON TAIL 0x51ad6:
+  0x51ad6 [ebp+0xaf] = word [[ebp+0xab]+0x8cd]   (STATUSWND mirrors the list's
+          hover row into its own +0xaf)
+So DAT_43504 (star record) / DAT_43508 (row record) — the two DATs the whole
+t306..t322 OQ-019 hunt chased as "the destination store" — HAVE A SECOND,
+CAMPAIGN-REACHABLE WRITER, and it is the STATUSWND list-row handler.
+
+## F7 — THE TWO BRANCHES ARE STAR-SCREEN vs PLANET-SCREEN, GATED ON MOUSE X,
+## AND THE EFFECT IS AN ENQUEUED SCREEN-EVENT (0x10 / 0x11), NOT A DIRECT OPEN.
+### The predicate datum is the MOUSE X (measured, not assumed)
+DS+0x484ec (guest 0x28a4ec) is written at 0x2a786 together with DS+0x484f0
+(0x2a78f) and DS+0x484e8 (reset to -1 on change, 0; set to 0 when x AND y are
+both unchanged) — the classic (x, y, same-position-counter) mouse tracker. The
+same datum is compared against the SAME constant 150 at 0x505cd
+(`cmp dword [0x28a4ec],0x96`) inside a layout routine that swaps two rect
+fields (0xa8/0xb4 of a stack struct) between 0xf3 and a computed value — i.e.
+150 is the layout split between the two halves of the status screen.
+So 0x51a78's `cmp [DS 0x484ec], 0x96 / jle` is "is the mouse in the RIGHT half
+(x > 150)". REFUTED-ROUTES:669 ("the fn-0x51834 msg-0x1c01 branch selects on
+screen-X>150") is now MEASURED, not inferred, and its two arms are named below.
+### The effect datum pair
+  DAT 0x43504 (guest 0x285504) = the selected STAR record pointer
+      (0x51ac9 store = DS 0x13bc5 + (rowrec[+0xa]>>16)*96 — the t248 star table,
+      stride 96; rowrec+0xa>>16 = the row's star index)
+  DAT 0x43508 (guest 0x285508) = the selected PLANET ROW record pointer
+      (0x51a8e store = the fn 0x32fa4 row record for the hover row)
+Writer census (scripts/tP10SYSROW2_xref.py, whole code span, disp-form refs):
+  DAT_43504 STORES: 0x28ec2, 0x28ef6, 0x36b01, **0x51ac9 (STATUSWND 0x1c01 arm,
+  NEW — never before credited)**, 0x52003 (FLEETWND), 0x55c52, 0x55d35.
+  DAT_43508 STORES: 0x1b5e6, 0x1baa7 (the two BatModeWnd legs the whole
+  t306..t322 hunt chased and could never wake), plus 0x3a8xx/0x3bxxx readers.
+  The t306..t322 conclusion "publication is reachable ONLY via batcon
+  msg-0x1c01 legs" was wrong because BatControlWnd/BatModeWnd are the BATTLE-MAP
+  family (STATE 1 16, never active in campaign play) — the campaign-reachable
+  writer is STATUSWND's arm at 0x51a67.
+### fn 0x56ad4 IS AN ENQUEUE, NOT A DIRECT WINDOW POST (measured 0x56ad4..0x56b55)
+  eax = mgr (DS 0x7a35c); idx = [mgr+0x44aa]>>16, ASSERTED == 0x20 (assert 0x9aa
+  @DS 0x2eea); entry = 10 bytes at [mgr + idx*10 + 0x422c]:
+  WORD arg1 @+0x422c, DWORD msg-id @+0x422e, DWORD arg2 @+0x4232;
+  then `inc word [mgr+0x44ac]` (queue count).
+  Contrast fn 0x56ca4 (the window-slot post used by fn 0x33320 and by the
+  BatControlWnd arms): indexes [mgr+0x4226]>>16 entries of 6 and calls the
+  TARGET WINDOW's class-table msg slot [w+0xa7]+8 directly.
+  So STATUSWND's row press does NOT post a msg to a window — it enqueues a
+  SCREEN EVENT (id 0x10 = star/system screen for DAT_43504, id 0x11 = planet
+  screen for DAT_43508) with arg1=1, arg2=1.
+### CHAIN AS MEASURED (the DCLICK answer, TRIGGER -> PREDICATE -> RESOLVER)
+  TRIGGER    STATPLANLST (TYPE 10, class table 0x247c70, msg fn 0x32664) row
+             press -> in-rect test 0x32730..0x3274e -> fn 0x33320 ->
+             fn 0x56ca4 posts msg 0x1c01, param = hover row, to slot 54.
+  PREDICATE  STATUSWND msg handler fn 0x51834 arm 0x51a67 (msg 0x1c01 ONLY —
+             msg 4/0xc fall through to fn 0x336b4 at 0x51873):
+             rowrec = fn 0x32fa4(STATPLANLST, param);
+             if MOUSE X (DS 0x484ec) > 150 -> PLANET branch (DAT_43508 = rowrec,
+             event 0x11); else -> STAR branch (DAT_43504 = star table +
+             (rowrec[+0xa]>>16)*96, event 0x10).
+  RESOLVER   fn 0x56ad4 enqueue of event 0x10 / 0x11 (arg1=1, arg2=1), then
+             0x51ad6 mirrors [STATPLANLST+0x8cd] into [STATUSWND+0xaf].
+  PRESENTATION the event consumer (screen switch) — see F8.
+NOTE ON "DOUBLE"-CLICK: the vendor trigger is a SINGLE row press (msg 4 ->
+fn 0x33320), and the star-vs-planet choice is the MOUSE-X HALF-SCREEN test, not
+a click count. There is no tick/timer compare anywhere in the 0x32664/0x32664->
+0x33320 path, and none in fn 0x51834 (A3 answered NEGATIVE for this chain: the
+"double-click" in the user's complaint maps to the two-half semantics, not to a
+double-click interval).
+
+## F8 — CORRECTION TO F7'S LAST STEP: fn 0x56ad4 IS A WINDOW-MSG POST THROUGH
+## THE RUNTIME MSG-ROUTE TABLE, NOT A "SCREEN EVENT QUEUE". (measured)
+fn 0x56ad4 (the STATUSWND arm's effect) writes a 10-byte entry {WORD code,
+DWORD msg-id, DWORD param} into a 32-deep FIFO at [mgr+0x422c] (idx =
+[mgr+0x44aa]>>16, asserted < 0x20 via assert 0x9aa @DS 0x2eea), and `inc word
+[mgr+0x44ac]` = count. The SINGLE consumer is fn 0x55df1 (0x55e02 copies the
+320-byte FIFO to [mgr+0x436c], zeroes the count, loops entries):
+  0x55e77 `cmp dx,8 / ja 0x56336` — dx is the entry's WORD code, NOT the msg id;
+  ids > 8 fall through 0x56336 (a non-fatal trace call 0x2a428 that FALLS
+  THROUGH to the loop-continue at 0x56347) — so the code field is a small kind.
+  Code 1 arm 0x55e8e: ebx = (param==0 ? 0 : -1); edx = entry msg-id ( ecx);
+  call fn 0x56e10.
+fn 0x56e10 IS THE ROUTED WINDOW-MSG DELIVERY: bounds-checks id 0..0x1f, indexes
+the MSG-ROUTE TABLE at [mgr + id*142 + 0x3064] (stride 142 measured from
+0x56e81 `lea eax,[ebx*8]; add; shl 3; sub` = 71i, then `*2` = 142i), and
+delivers to the window registered for that msg id.
+STATUSWND's arm posts CODE 1 with msg id **0x10** (star branch) / **0x11**
+(planet branch), param 1. So the port target is: "which window is registered
+for msg 0x10 / 0x11". The route table is RUNTIME-REBUILT — read at member
+mgr+0x3064 in save 49.sav it is ALL ZERO for ids 0..0x21 (consistent with
+t316 clause (1): the registry is not persisted). So the registrant must be
+found statically, not from a save.
+
+## F9 — THE PREDICATE DATUM IS NOT THE LIVE MOUSE X. (negative, corrects F7)
+DS+0x484ec / DS+0x484f0 read (320, 240) in 20/20 playcap saves — the 320x240
+SCREEN RESOLUTION, not a cursor position (a cursor would vary save to save).
+The 0x2a76a..0x2a79c writer stores a (x,y) pair with a same-position counter at
+DS+0x484e8, and 0x59ac4/0x59ad0 rewrite it from a stack value, so the datum IS
+a position that is being fed the resolution in these captures. The 150 constant
+is the same 150 the layout routine at 0x505cd uses to swap two rect fields
+(0xa8/0xb4 <-> 0xf3), i.e. a HALF-WIDTH split of 320.
+STATUS: the split is MEASURED (compare [DS 0x484ec] > 150 selects the planet
+branch, <= 150 the star branch) but WHICH coordinate it is remains UNVERIFIED
+(the captures froze it at the resolution constant). Do NOT port it as "mouse X"
+without a live witness; the honest port statement is "the >150 datum at
+DS+0x484ec selects planet-vs-star".
+
+## F10 — THE POSTED MSG IDS AND THEIR BOOT-TIME ROUTE ARE MEASURED; THE LAST
+## SEAM (what msg 0x10/0x11 opens) IS THE NEXT ROW, NOT ANSWERED HERE.
+### The two post sites (both inside the STATUSWND 0x1c01 arm, measured F6/F7)
+  0x51a89/0x51a9a  ebx=0x11, DAT_43508 = row record, call fn 0x56ad4  (the >150 branch)
+  0x51abd/0x51ad1  ebx=0x10, DAT_43504 = star record, call fn 0x56ad4 (the <=150 branch)
+fn 0x56ad4 ABI (measured 0x56ad4..0x56b55): EDX = WORD code, EBX = msg id,
+ECX = param; entry = {WORD code @ mgr+idx*10+0x422c, DWORD msgid @ +0x422e,
+DWORD param @ +0x4232}, idx = [mgr+0x44aa]>>16 (asserted < 0x20), count
+inc @ mgr+0x44ac. So STATUSWND posts {code 1, msgid 0x11, param 1} or
+{code 1, msgid 0x10, param 1}.
+### The consumer and the route table (measured)
+fn 0x55df1 is the SOLE consumer of that FIFO (0x55e02 copies 320 bytes from
+mgr+0x422c to mgr+0x436c, zeroes the count, loops): entry code word must be
+<= 8 (0x55e77 `cmp dx,8 / ja 0x56336`, and 0x56336 is a non-fatal trace call
+that falls through to the loop continue at 0x56347). Code 1 -> 0x55e8e ->
+fn 0x56e10(mgr, edx=msgid, ebx = (param==0 ? 0 : -1)).
+fn 0x56e10 (0x56e10..0x56ee5): bounds-checks msgid 0..0x1f (assert 0xa90 @DS
+0x2f06), then indexes a 32-entry MSG-ROUTE TABLE at [mgr + id*142 + 0x3064]
+(stride 142 = 71i via lea/shl/sub then *2), and calls the per-entry handler
+installed at +0x30f0 with edx = pointer to the entry's id word (+0x3066).
+### BOOT REGISTRATION (measured, the whole census — 16 sites, all in fn 0x2157a..0x216ba)
+Setters: fn 0x57464 writes [mgr+id*142+0x30ec]; fn 0x57484 writes [mgr+id*142+
+0x30f0]. Whole-code-span call census: fn 0x57464 has EXACTLY 16 callers,
+fn 0x57484 exactly 1, ALL inside the boot-init block 0x2157a..0x216ba:
+  msgid 1 -> 0x57484 handler 0x5a20c? NO: 0x215a2 registers msgid 1 -> handler
+  0x26670 in slot +0x30f0; msgids {1,2,3,4,7,8,9,0xa,0xc,0xd,0xe,0xf,0x10,0x12,
+  0x14} -> handler 0x5a20c in slot +0x30ec (the fn 0x56fdb dispatcher's slot).
+  0x11 IS NOT REGISTERED ANYWHERE. (Handler 0x5a20c measured 0x5a20c..0x5a242:
+  it loops the window array at [mgr+0x3000] step 12 and calls
+  [win class-table + 0x14] for each — a broadcast to every window's 5th slot.)
+OPEN SEAM (honest, do not paper over): fn 0x56e10 (the code-1 consumer) reads
+slot +0x30f0, where only msgid 1 is registered, and asserts "no handler" at
+0x56e9e for an unregistered id. So either (a) msg 0x10/0x11 is consumed by the
+OTHER dispatcher (fn 0x56fdb/0x56ff0 reads +0x30ec, where 0x10 IS registered ->
+0x5a20c broadcast), or (b) the route table is filled at RUNTIME by a path this
+static census cannot see. THE SCREEN-OPENER STEP IS NOT YET MEASURED — the row
+ends here; the port row must not assume it.
+
+## F11 — THE QUEUE-CONSUMER WIRING, AND THE ONE SEAM THAT REMAINS (A3 ANSWERED)
+fn 0x55df1 (the FIFO consumer) has ZERO E8 callers and NO pointer is stored to it
+anywhere in the 0x14bb0..0x82bb0 code span NOR anywhere in the save blob
+(measured: pointer-value census for fn 0x56fdb / 0x56e10 / 0x56b5c / 0x56ca4 /
+0x56ad4 = 0 occurrences in both). It is reached from outside the scanned span
+(the main loop lives below 0x14bb0) — do NOT re-run this census expecting a
+caller; the negative is measured, not a search failure.
+CONSUMER SHAPE (measured 0x55e4d..0x55e8e): entry code word `dx` indexes a
+9-arm table at guest 0x215220 (blob index +H): code 0->0x56347 (no-op),
+1->0x55e8e, 2->0x55ebe, 3->0x55ead, 4->0x55fcb, 5->0x5630f, 6->0x56324,
+7->0x55ecb, 8->0x55f93; code > 8 -> 0x56336 (trace call, falls through).
+Code 1 arm 0x55e8e: ebx = (param==0 ? 0 : -1), edx = msg id -> fn 0x56e10, the
+route-table dispatcher (slot +0x30f0; the OTHER dispatcher 0x56fdb reads slot
++0x30ec). BOOT REGISTRATION (fn 0x2157a..0x216ba, whole-span census: fn 0x57464
+has EXACTLY 16 callers, fn 0x57484 exactly 1): slot +0x30ec gets handler
+0x5a20c (a broadcast to every window's class-table slot +0x14) for msg ids
+{1,2,3,4,7,8,9,0xa,0xc,0xd,0xe,0xf,0x10,0x12,0x14} and slot +0x30f0 gets
+0x26670 for msg id 1 ONLY.
+THE SEAM, STATED HONESTLY: msg 0x11 is registered NOWHERE, and msg 0x10 is
+registered only in the slot the code-1 dispatcher does not read. So the step
+"posted msg 0x10/0x11 -> the screen actually opens" is NOT MEASURED. Two
+candidates, both unproven: (a) the route table is filled per-session by a path
+outside the static census (the registry is runtime-rebuilt — t316 clause (1));
+(b) 0x56e10's +0x30f0 slot read is fed by a registration site the static span
+misses. DO NOT PORT THE SCREEN SWITCH ON THIS.
+CORROBORATION THAT 0x10/0x11 ARE SCREEN IDS (not proof): windows.txt STATE-line
+second field takes {0,1,2,3,6,7,8,9,10,12,13,14,16,17,18,20}; the registered id
+set {1,2,3,4,7,8,9,10,12,13,14,15,16,18,20} overlaps it on 13 of 15 with only
+4 and 15 extra, and 0/6/17 missing. State 10 = STATUSWND/STATPLANLST, 17 =
+PLANETALLOC family, 16 = the battle family, 18 = FLEETWND. The overlap is
+consistent with "msg id == target screen id" but 17 being unregistered is
+unexplained, so it stays [inferred], not [verified].
+
+## A3 ANSWER — THE "DOUBLE-CLICK" IS NOT A CLICK COUNT
+No tick/timer compare exists anywhere on the measured path: fn 0x32664 (list msg
+handler), fn 0x33320 (the 0x1c01 poster), fn 0x51834 (STATUSWND handler) and the
+0x51a67 arm contain NO timer/tick read. The vendor's two-outcome behaviour comes
+from the `cmp dword [DS 0x484ec], 0x96` SPLIT (0x51a78), not from click timing.
+The datum's identity is UNVERIFIED (F9): it reads (320,240) = the resolution
+constant in 20/20 playcap saves, so it is a position that these captures froze;
+the same 150 constant is the half-width split the layout code at 0x505cd uses.
+DO NOT PORT "double-click" and do NOT port "mouse X > 150" as if measured.
+
+## WHAT THE PORT MAY AND MAY NOT DO (D46 verdict for tP10-SYSROW-DCLICK-B)
+ESTABLISHED TRIGGER->PREDICATE (portable): a row press in the system-view planet
+list (TYPE-10 class fn 0x32664, in-rect test 0x32730..0x3274e) posts msg 0x1c01
+with the row index to the parent STATUSWND (slot 54), whose handler 0x51834 arm
+0x51a67 resolves the row to EITHER a star record (star table DS 0x13bc5 +
+(rowrec[+0xa]>>16)*96 -> DAT 0x43504) OR a planet row record (-> DAT 0x43508)
+under the [DS 0x484ec] > 150 split, and posts msg 0x10 / 0x11.
+BLOCKED (write "TRIGGER: UNKNOWN" per D46): the consumer that turns msg 0x10 /
+0x11 into the screen change. Until it is measured, the port may implement
+SELECT (set the selected star/planet datum) but must NOT invent the screen
+transition.
+
+## F12 — CORRECTIONS + ONE LIVE-DATA OBSERVATION ON F11 (so the next session
+## does not re-litigate them).
+(1) The F11 "no pointer to fn 0x55df1/0x56e10/0x56fdb/0x56ad4/0x56ca4 anywhere"
+negative was FIRST computed with the WRONG pointer bias (P0+H+addr). Re-run with
+the CORRECT code-pointer bias from F4 (guest = P0 + code_addr, NO +H): still
+ZERO occurrences across the whole save blob for all five functions, AND zero
+E8/E9 callers in the region below CODE_LO (0x1000..0x14bb0). The negative
+stands, now measured under both biases. These entry points are reached only
+through the class-table/vtable indirection or from the sub-0x14bb0 main loop,
+never by an address-taken reference in the save image.
+(2) QUEUE STATE IN A QUIESCENT SAVE: mgr+0x44aa (write idx) = 0 and mgr+0x44ac
+(count) = 0 in saves 49..60, while mgr+0x4226 (the fn 0x56ca4 slot-table index)
+= 0x12 (18 registered windows) in 55..60 and 0 in 49.sav. So the FIFO is empty
+between events and the window-slot table is runtime-populated — consistent with
+t316 clause (1) (registry rebuilt per session, not persisted). A LIVE capture is
+the only way to see a 0x10/0x11 entry in flight; that is the recommended shape
+for the next row (arm 0x51a67 / 0x56ad4 / 0x56e10 / the 0x215220 code-1 arm).
+(3) DO NOT re-derive in a later session: the STATPLANLST identity (F5), the
+EBX-carries-the-msg-id ABI (F4), the 0x51834/0x51a67 arm and its DAT writes
+(F6/F7), the absence of any click-count/timer predicate (A3/F11), and the
+[DS 0x484ec] = (320,240)-in-saves caveat (F9). All measured this iteration.

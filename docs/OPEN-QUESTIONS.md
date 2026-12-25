@@ -6437,3 +6437,78 @@ scripts/tP10PLANETESC_witness.sh VERDICT PASS 4/4 legs (open list -> ESC
 closes list, open popup -> ESC closes popup, idle -> inert; ZERO "ui screen "
 transitions across all three ESC presses; screenshots /tmp/tp10_esc_shots,
 every after-esc shot byte-identical in size to the planet-view baseline).
+
+## OQ-P10-SYSROW — system-view planet-row press -> planet screen (playtest-10
+## note 4: "I'm unable to double-click other planets in the system and view
+## them") — OPEN (TRIGGER+PREDICATE CLOSED AT MEASUREMENT tP10-SYSROW-DCLICK-A
+## 2026-12-25; the screen-transition RESOLVER is TRIGGER: UNKNOWN per D46, so
+## the row does NOT close). Law: docs/re/_wip_tP10SYSROW.md F0-F11.
+WHAT CLOSED (all measured from save 49.sav runtime code bytes, instruments
+scripts/tP10SYSROW2_lin.py + tP10SYSROW2_xref.py + tP10SYSROW2_dispx.py):
+(1) SURFACE IDENTITY CORRECTED — the system-view planet list is STATPLANLST
+(TYPE 10, PARENT STATUSWND, STATE `1 10`, rect 7,46-632,472,
+work/r1/game/windows.txt:1034), NOT BatListWnd. BatControlWnd/BatListWnd/
+BatModeWnd are the STATE `1 16` BATTLE-MAP family (t332 clause (2): never
+active in captured campaign play), so every t306..t339 conclusion about the
+"planet row" chain was about the battle map, not this surface.
+(2) WINDOW-RECORD CLASS LAW: [rec+0xa7] IS the class-table pointer (read
+directly from the save, no bias). Measured 6 records in 49.sav (magic
+0x12345678 at rec+0, slot id at rec+0x41): STATUSWND 0xfd9fbc slot 54 -> table
+0x247fc0 (msg fn 0x51834); STATPLANLST 0xfda074 slot 55 -> 0x247c70 (msg fn
+0x32664); STATSHIPLST slot 96, PLANLIST slot 82, BatListWnd slot 62 -> ALL the
+same 0x247c70; BatControlWnd slot 61 -> 0x247850 (msg fn 0x156d4). The class
+table is installed by `mov dword [reg+0xa7], imm32` at ctor time (59 sites;
+0x324e0/0x32513 -> 0x247c70). CORRECTS t339 clause (3) for this corpus: window
+records ARE resident in playcap/save/49.sav (t339's "absent" holds only for the
+t299-leg corpus).
+(3) POST ABI, WHICH INVALIDATES A PRIOR NEGATIVE: fn 0x56ca4 takes the MESSAGE
+ID IN EBX and the param in ECX/stack (0x56ca8 mov edi,ebx / 0x56caa mov ebx,ecx
+/ 0x56cda call [esi+8]); EDX carries only the target slot id. Therefore
+REFUTED-ROUTES t321 clause (2) ("MSG-0x50 HAS NO SENDER OUTSIDE fn 0x1aef8 —
+whole-image `mov edx,0x50` census") censused the WRONG REGISTER and is not a
+negative about posts. A correct-register census (mov ebx,0x50/0x51 across
+0x14bb0..0x82bb0) finds 9 sites, 0x16147/0x161b8/0x51a9a/0x51ad1/0x5200f being
+the window-posting ones.
+(4) TRIGGER -> PREDICATE (portable half): STATPLANLST row press -> class msg fn
+0x32664 in-rect test 0x32730..0x3274e -> fn 0x33320 -> fn 0x56ca4 posts msg
+0x1c01, param = hover row, to slot [w+0x63] = 54 = STATUSWND. STATUSWND's
+handler fn 0x51834 dispatches msg 0x1c01 to 0x51a67 (msg 4/0xc fall through to
+fn 0x336b4 at 0x51873); the child is bound BY NAME at 0x5188d via fn 0x56d1c
+("STATPLANLST", string verified at member 0x244abe, assert 0x1cb @0x518a6).
+Arm 0x51a67: rowrec = fn 0x32fa4(list, param); PREDICATE `cmp dword [DS
+0x484ec], 0x96` at 0x51a78; TAKEN -> DAT 0x43508 = rowrec + post msg 0x11
+(0x51a8e/0x51a9a); NOT TAKEN -> DAT 0x43504 = star table DS 0x13bc5 +
+(rowrec[+0xa]>>16)*96 + post msg 0x10 (0x51ac9/0x51ad1); tail 0x51ad6 mirrors
+[STATPLANLST+0x8cd] into [STATUSWND+0xaf]. DAT_43504 therefore has a
+CAMPAIGN-REACHABLE writer (0x51ac9) that the t306..t322 hunt never credited —
+its writer census is now 0x28ec2, 0x28ef6, 0x36b01, 0x51ac9, 0x52003, 0x55c52,
+0x55d35.
+(5) "DOUBLE-CLICK" IS NOT A CLICK COUNT: no tick/timer compare exists in fn
+0x32664, fn 0x33320, fn 0x51834 or arm 0x51a67. The two-outcome behaviour is
+the 0x51a78 split. WHAT [DS 0x484ec] IS REMAINS UNVERIFIED: it reads (320,240)
+= the resolution constant in 20/20 playcap saves (writer 0x2a786/0x2a78f stores
+an (x,y) pair with a same-position counter at DS+0x484e8), and the same 150 is
+the half-width split the layout code at 0x505cd uses. DO NOT PORT "mouse X >
+150" as if it were measured.
+(6) STILL OPEN — THE RESOLVER SEAM (D46: TRIGGER: UNKNOWN, do not fill with the
+resolver's own semantics): fn 0x56ad4 ENQUEUES {WORD code, DWORD msg id, DWORD
+param} into a 32-deep FIFO at [mgr+0x422c] (idx [mgr+0x44aa]>>16 asserted <0x20,
+count inc [mgr+0x44ac]); the sole consumer fn 0x55df1 copies it to [mgr+0x436c]
+and dispatches on the CODE word through a 9-arm table at guest 0x215220 (code
+1 -> 0x55e8e -> fn 0x56e10), which indexes a 32-entry route table at
+[mgr+id*142+0x3064] and calls the handler at +0x30f0. Boot registration
+(fn 0x2157a..0x216ba; whole-span census: fn 0x57464 has EXACTLY 16 callers, fn
+0x57484 exactly 1) installs handler 0x5a20c (broadcast to every window's
+class-table slot +0x14) at slot +0x30ec for ids {1,2,3,4,7,8,9,0xa,0xc,0xd,0xe,
+0xf,0x10,0x12,0x14} and 0x26670 at +0x30f0 for id 1 ONLY. So msg 0x11 is
+registered nowhere and msg 0x10 only in the slot the code-1 dispatcher does not
+read: "posted msg 0x10/0x11 opens the screen" is NOT MEASURED. Corroboration
+only ([inferred]): windows.txt STATE-line ids are {0,1,2,3,6,7,8,9,10,12,13,14,
+16,17,18,20} and the registered set overlaps 13 of 15 (extra 4,15; missing 0,6,
+17), consistent with msg id == target screen id. fn 0x55df1 has ZERO E8 callers
+and no stored pointer anywhere in the code span or the save blob — it is reached
+from below 0x14bb0; do not re-run that census.
+NEXT (tP10-SYSROW-DCLICK-B, re-scoped): measure the consumer seam LIVE (arm
+0x51a67, 0x56ad4, 0x56e10 and the 0x215220 code-1 arm on the dbg rig while a
+STATPLANLST row is clicked) rather than statically; port SELECT (the DAT
+assignment) first, and the screen transition ONLY once the consumer is witnessed.

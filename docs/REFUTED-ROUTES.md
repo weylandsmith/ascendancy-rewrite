@@ -2341,3 +2341,51 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ## surface: whether ANY OTHER window consumes msg 3.) Also dead: "the key
 ## road arms the hold-repeat timer" — fn_0x56374's pager arms are 0x333f2/
 ## 0x3340f (mouse only); key repeat is BIOS typematic (INT 16h).
+
+# tP10-SYSROW-DCLICK-A AMENDMENTS (binding, 2026-12-25; evidence
+# docs/re/_wip_tP10SYSROW.md F0-F12, instruments scripts/tP10SYSROW2_lin.py +
+# tP10SYSROW2_xref.py + tP10SYSROW2_dispx.py, save 49.sav runtime bytes).
+## (1) THE SYSTEM-VIEW PLANET LIST IS STATPLANLST, NOT BatListWnd. BINDING for
+##     every future planet-row question. windows.txt:1034 STATPLANLST TYPE 10
+##     PARENT STATUSWND STATE `1 10`; the BatControlWnd/BatListWnd/BatModeWnd
+##     family is STATE `1 16` = the BATTLE MAP (t332 clause (2): never active in
+##     captured campaign play). Any chain reasoned from BatControlWnd fn 0x156d4
+##     is the battle-map item list, NOT the strategic planet list. The handler
+##     that matters is STATUSWND's fn 0x51834 (class table 0x247fc0), and
+##     STATPLANLST/STATSHIPLST/PLANLIST/BatListWnd ALL share class table 0x247c70
+##     (msg slot fn 0x32664) — they differ only by parent slot.
+## (2) REFUTED (register error, not a re-run of a dead battery): t321 clause (2)
+##     "MSG-0x50 HAS NO SENDER OUTSIDE fn 0x1aef8 — whole-image `mov edx,0x50`
+##     census = 3 sites". fn 0x56ca4 takes the MESSAGE ID IN EBX (0x56ca8
+##     `mov edi,ebx`), the param in ECX/stack, and EDX carries ONLY the target
+##     slot id — so an edx-form census cannot see a post at all. Correct-register
+##     census (mov ebx,0x50/0x51 over 0x14bb0..0x82bb0) = 9 sites, of which
+##     0x16147/0x161b8/0x51a9a/0x51ad1/0x5200f are window posts. The t306..t322
+##     conclusion "DAT_43504/0x43508 publication is reachable ONLY via batcon
+##     msg-0x1c01 legs" is VOID: 0x51ac9 writes DAT_43504 and 0x51a89 writes
+##     DAT_43508 from STATUSWND's msg-0x1c01 arm, in campaign play.
+## (3) t339 clause (3) ("window records are NOT in the save image AT ALL") is
+##     SCOPE-LIMITED to the t299-leg corpus. In playcap/save/*.sav the records
+##     ARE resident (magic 0x12345678 at rec+0, name at rec+0x20, slot id at
+##     rec+0x41, CLASS TABLE POINTER at rec+0xa7 read with NO bias). Do not
+##     re-claim "records absent" for a playcap save, and do not re-derive the
+##     rec+0xa7 law.
+## (4) DEAD (static, both pointer biases): "find who calls fn 0x55df1 / 0x56e10
+##     / 0x56fdb / 0x56ad4 / 0x56ca4 by scanning for their address". ZERO E8/E9
+##     callers in 0x14bb0..0x82bb0 AND in 0x1000..0x14bb0, and ZERO address-taken
+##     occurrences anywhere in the save blob — checked under guest = P0+addr AND
+##     guest = P0+addr+H (the second is the wrong bias for a code pointer; the
+##     first is right, and F4's earlier +H claim applies to jump-table BLOB
+##     indices only, not to entry values). The consumer is reachable only from
+##     the sub-0x14bb0 main loop or a vtable: instrument it LIVE.
+## (5) DEAD: "the planet-row action is a DOUBLE-CLICK". No tick/timer compare
+##     exists in fn 0x32664, fn 0x33320, fn 0x51834 or arm 0x51a67. The vendor's
+##     two outcomes come from the split `cmp dword [DS 0x484ec], 0x96` at
+##     0x51a78. Do not port a click-count or a double-click interval here.
+## (6) UNVERIFIED, DO NOT PORT AS FACT: that [DS 0x484ec] is the live mouse X.
+##     It reads (320,240) — the screen resolution constant — in 20/20 playcap
+##     saves; its writers (0x2a786/0x2a78f plus 0x59ac4/0x59ad0) do store an
+##     (x,y) pair with a same-position counter at DS+0x484e8, and the same 150
+##     is the half-width split the layout code at 0x505cd uses, so it is a
+##     position that these captures froze. Read it AT A BREAKPOINT before
+##     asserting a mouse-X rule.

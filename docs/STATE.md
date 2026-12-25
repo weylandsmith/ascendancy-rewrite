@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-25T01:40
+updated: 2026-12-25T04:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,46 +101,55 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SYSROW-DCLICK-A — FIND THE VENDOR TRIGGER CHAIN planet-row press
--> planet screen (RE ONLY, NO PORT; the park split of tP10-SYSVIEW-remnant
-(d), 2026-12-25). CONTEXT LAW for this row (two sessions died of context
-exhaustion on it): bound every disasm dump (head -60), bank findings to
-docs/re/_wip_tP10SYSROW.md AS YOU GO (F-sections), and land a commit with
-whatever you have before context runs low — a partial banked F-section is a
-PASS, an unbanked insight is a NO_COMMIT. Instrument: scripts/
-tP10SYSROW_decode.py (save-runtime bytes + jump-table resolution; the
-restored image is CORRUPTED in the 0x15xxx/0x16xxx region — never disasm
-from work/ascend_restored.bin here, tNOTATION-1 + F1 of the wip doc).
-BANKED SO FAR (F1-F3, commit 9f32d9a8): the planet-row list is a TYPE-10
-BatListWnd; a row press posts 0x1c01 to the PARENT BatControlWnd via
-fn_0x33320 -> fn_0x56ca4 (ecx = hover row); the parent's panel-mode table is
-guest 0x1d5b94 arms {0x16702,0x1683e,0x16a32,0x16b8f}; msg-0x50 IS the
-planet-screen opener (SET-STATE 17 at 0x1b5ba, found by iteration 737).
-DELIVERABLES this session: (A1) BatControlWnd's MESSAGE handler (the 0x15xxx
-family — writers of [win+0xb9]: 0x15b1e=2, 0x15b48=3, 0x15b51=1, 0x15842=1,
-0x1584b=4; dispatcher ~0x15b72) and what it does with the 0x1c01 arm — does
-it open the planet screen directly, or set [win+0xb9] panel mode? (A2) WHO
-POSTS msg 0x50 and under what predicate (callers via the decode script's
-callers mode; is it the double-click — two presses under the double-click
-interval — or a single press on a mode-2 panel row?). (A3) the DOUBLE-CLICK
-predicate if one exists (search the 0x15xxx family for a tick/timer compare
-near the press path). Bank each as F4/F5/F6 with TRIGGER/PREDICATE/RESOLVER
-role tags. NO PORT this row — the port is the NEXT row (tP10-SYSROW-DCLICK-B
-in the QUEUE) and writes its own commit.
-ORDERING RATIONALE: last playability row standing between the current build
-and "fully playable" (user directive 2026-12-24); the RE half is now cheap
-with the decode instrument, which is exactly the step the two dead sessions
-ran out of context on.
+NEXT tP10-SYSROW-CONSUMER — MEASURE LIVE WHAT CONSUMES THE POSTED MSG 0x10 /
+0x11 AND OPENS THE SCREEN (dbg-rig capture; the unmeasured last hop of the
+planet-row chain, docs/re/_wip_tP10SYSROW.md F11/F12). WHAT IS ALREADY
+MEASURED — DO NOT RE-DERIVE (wip doc F4-F12): the surface is STATPLANLST
+(TYPE 10, PARENT STATUSWND slot 54; NOT BatListWnd — that is the battle-map
+family), its row press posts msg 0x1c01 + row index to STATUSWND, STATUSWND's
+handler fn 0x51834 arm 0x51a67 resolves the row and branches on `cmp dword
+[DS 0x484ec],0x96` (0x51a78) to DAT 0x43508 + post 0x11 (planet) or DAT
+0x43504 + post 0x10 (star), and fn 0x56ad4 ENQUEUES {code 1, msg id, param}
+into the 32-deep FIFO at [mgr+0x422c] (idx [mgr+0x44aa]>>16, count [mgr+0x44ac])
+which fn 0x55df1 drains through the 9-arm code table at guest 0x215220 (code 1
+-> 0x55e8e -> fn 0x56e10, route table [mgr+id*142+0x3064], handler slot
++0x30f0). THE GAP: boot registers handler 0x5a20c at slot +0x30ec for ids
+{1,2,3,4,7,8,9,0xa,0xc,0xd,0xe,0xf,0x10,0x12,0x14} and 0x26670 at +0x30f0 for
+id 1 ONLY — msg 0x11 is registered nowhere and 0x10 only in the slot the code-1
+dispatcher does not read, so "post -> screen opens" is UNMEASURED and D46 says
+do not fill the seam with the resolver's own semantics.
+CAPTURE SHAPE (F12: the FIFO is empty in a quiescent save and no pointer to
+these five fns exists in the save image or below CODE_LO, so static search is
+exhausted — instrument live): on the dbg rig arm {0x51a67 STATUSWND 0x1c01 arm,
+0x51a78 the split, 0x56ad4 enqueue entry, 0x55df1 drain entry, 0x55e8e code-1
+arm, 0x56e10 entry} and click a STATPLANLST row on BOTH sides of x=150 (the
+split datum reads (320,240) in a quiescent save, so read it AT THE BP rather
+than from a save — F9). Bank per-fire: the msg id, the code word, the split
+datum's live value, and the route-table slot actually taken. Instruments:
+scripts/tP10SYSROW2_lin.py (bounded disasm, save-runtime bytes),
+tP10SYSROW2_xref.py / tP10SYSROW2_dispx.py (disp xrefs), r1_wp_session.py /
+r290_poke_session.py (dbg rig). CONTEXT LAW: bound every dump (head -60), bank
+F-sections as you go, commit whatever you have.
+PORT RULE while this is open: the SELECT half (DAT 0x43504/0x43508 assignment
++ the row-index param) is portable now; the SCREEN TRANSITION is NOT until the
+consumer is witnessed.
+ORDERING RATIONALE: still the last playability row between the build and
+"fully playable" (user directive 2026-12-24), and this iteration converted it
+from "we don't know the chain" to "one hop unknown" — a live capture is now the
+cheapest remaining step, cheaper than any further static dig.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
 ## ("fully playable by tomorrow"); cosmetics last.
-- tP10-SYSROW-DCLICK-B (port half of (d), runs ONLY after
-  tP10-SYSROW-DCLICK-A banks F4-F6): port the planet-row double-click ->
-  planet-screen trigger exactly as measured (evidence-role law: implement the
-  witnessed TRIGGER->PREDICATE chain, no invented seam), pin with a test,
-  CHANGELOG line "double-clicking a planet row in the system view opens that
-  planet's screen".
+- tP10-SYSROW-DCLICK-B (port half of (d); RE-SCOPED by tP10-SYSROW-DCLICK-A
+  2026-12-25, docs/re/_wip_tP10SYSROW.md F4-F12): the vendor trigger is a SINGLE
+  row press, NOT a double-click, and the star-vs-planet split is the [DS
+  0x484ec] > 150 test at 0x51a78, not a click count. PORTABLE NOW (measured
+  TRIGGER->PREDICATE): STATPLANLST row press -> fn 0x32664 -> fn 0x33320 posts
+  msg 0x1c01 + row index to STATUSWND -> fn 0x51834 arm 0x51a67 sets DAT_43508 =
+  row record (planet branch) or DAT_43504 = star record (star branch). NOT
+  portable until tP10-SYSROW-CONSUMER witnesses it: the screen TRANSITION. Do
+  not write a CHANGELOG line claiming the screen opens until then.
 - tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
@@ -253,6 +262,64 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 4 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SYSROW-DCLICK-A 2026-12-25 (THE SYSTEM-VIEW PLANET ROW'S REAL
+OWNER AND ITS PRESS HANDLER ARE MEASURED — THE SURFACE WE WERE LOOKING AT WAS
+THE WRONG WINDOW FOR SIX ITERATIONS; RE ONLY, NO CODE SHIPPED).
+Law doc docs/re/_wip_tP10SYSROW.md F0-F12; instruments scripts/tP10SYSROW2_lin.py
+(bounded linear disasm of save-runtime code bytes), tP10SYSROW2_xref.py,
+tP10SYSROW2_dispx.py. MEASURED (save 49.sav runtime bytes, H=0x88 P0=0x1bf450):
+(1) THE SURFACE IS STATPLANLST, NOT BatListWnd. windows.txt:1034 gives
+STATPLANLST TYPE 10 PARENT STATUSWND STATE `1 10` rect 7,46-632,472; the
+BatControlWnd/BatListWnd/BatModeWnd family is STATE `1 16` (the battle map,
+never active in campaign play per t332 clause (2)) — so every earlier
+"planet-row" conclusion built on BatControlWnd fn 0x156d4 was about the battle
+map. The F2/F3 chain in the wip doc is kept as battle-map documentation.
+(2) WINDOW-RECORD CLASS LAW: [rec+0xa7] IS the class-table pointer, readable
+straight from the save (no bias). Measured on six records (magic 0x12345678 at
+rec+0, slot id at rec+0x41): STATUSWND 0xfd9fbc slot 54 -> table 0x247fc0 (msg
+fn 0x51834); STATPLANLST 0xfda074 slot 55 / STATSHIPLST slot 96 / PLANLIST slot
+82 / BatListWnd slot 62 -> ALL table 0x247c70 (msg fn 0x32664); BatControlWnd
+slot 61 -> 0x247850 (msg fn 0x156d4). Installed by `mov dword [reg+0xa7],imm32`
+at ctor time (59 sites; 0x324e0/0x32513 -> 0x247c70). CORRECTS t339 clause (3)
+for this corpus: window records ARE resident in playcap saves.
+(3) POST ABI CORRECTION THAT REOPENS A REFUTED ROUTE: fn 0x56ca4 takes the
+MESSAGE ID IN EBX (0x56ca8 mov edi,ebx), the param in ECX, and EDX is only the
+target slot id. REFUTED-ROUTES t321 clause (2)'s "no msg-0x50 sender exists —
+whole-image `mov edx,0x50` census" therefore censused the wrong register and is
+NOT a negative about posts. Correct-register census: 9 sites, of which
+0x16147/0x161b8/0x51a9a/0x51ad1/0x5200f are window posts.
+(4) TRIGGER -> PREDICATE CLOSED: STATPLANLST row press -> fn 0x32664 in-rect
+test 0x32730..0x3274e -> fn 0x33320 posts msg 0x1c01 + hover row to slot
+[w+0x63]=54 -> STATUSWND fn 0x51834 dispatches 0x1c01 to arm 0x51a67 (msg 4/0xc
+fall through to fn 0x336b4) -> child bound BY NAME via fn 0x56d1c("STATPLANLST",
+string at member 0x244abe, assert 0x1cb) -> rowrec = fn 0x32fa4(list,row) ->
+PREDICATE `cmp dword [DS 0x484ec],0x96` at 0x51a78 -> TAKEN: DAT 0x43508=rowrec
++ post msg 0x11 (0x51a8e/0x51a9a); NOT TAKEN: DAT 0x43504 = star table DS
+0x13bc5 + (rowrec[+0xa]>>16)*96 + post msg 0x10 (0x51ac9/0x51ad1); tail 0x51ad6
+mirrors [STATPLANLST+0x8cd] into [STATUSWND+0xaf]. DAT_43504 thus HAS a
+campaign-reachable writer (0x51ac9) the whole t306..t322 hunt never credited —
+its writer set is now 0x28ec2/0x28ef6/0x36b01/0x51ac9/0x52003/0x55c52/0x55d35.
+(5) "DOUBLE-CLICK" IS NOT A CLICK COUNT: no tick/timer compare exists in fn
+0x32664, fn 0x33320, fn 0x51834 or arm 0x51a67; the two outcomes come from the
+0x51a78 split. [DS 0x484ec] reads (320,240) = the resolution constant in 20/20
+playcap saves, so its identity as a live cursor position is UNVERIFIED — do not
+port "mouse X > 150" as measured fact.
+(6) THE ONE HOP STILL UNKNOWN (D46: TRIGGER: UNKNOWN, row stays OPEN): fn 0x56ad4
+enqueues {code 1, msg id, param} into the 32-deep FIFO at [mgr+0x422c]; fn
+0x55df1 drains it through the 9-arm code table at guest 0x215220 (code 1 ->
+0x55e8e -> fn 0x56e10, route table [mgr+id*142+0x3064], handler slot +0x30f0);
+boot registration (fn 0x2157a..0x216ba; fn 0x57464 has EXACTLY 16 callers, fn
+0x57484 exactly 1) installs 0x5a20c at slot +0x30ec for ids {1,2,3,4,7,8,9,0xa,
+0xc,0xd,0xe,0xf,0x10,0x12,0x14} and 0x26670 at +0x30f0 for id 1 ONLY — msg 0x11
+is registered nowhere and 0x10 only in the slot the code-1 dispatcher does not
+read. Static search is exhausted: zero address-taken references to fn
+0x55df1/0x56e10/0x56fdb/0x56ad4/0x56ca4 anywhere in the save blob or below
+CODE_LO (checked under BOTH pointer biases after catching an off-by-H error),
+and the FIFO reads empty in quiescent saves 49..60 while mgr+0x4226 = 0x12 in
+55..60. NEXT ROW tP10-SYSROW-CONSUMER is a dbg-rig live capture of that hop.
+LEDGER: OQ-P10-SYSROW opened (OPEN — strict-close respected, the transition is
+unmeasured). Gate green; no rewrite/src change this iteration.
 
 LANDED tP10-SHIPBUILDER-REST 2026-12-25 (THE SHIP-DESIGN COMPONENT RAIL IS
 NOW THE VENDOR'S FRAMED NAVY PANEL — GIZLIST window-class background + frame
