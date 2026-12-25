@@ -131,6 +131,31 @@ inline constexpr int kGizTextDx = 63;       // icon/text anchor x offset (0x3f)
 inline constexpr int kGizIconDy = 45;       // icon anchor y offset (0x2d)
 inline constexpr int kGizSelBarPal = 0x96;  // selection bar palette (0x4d6ce)
 
+// THE RAIL'S OWN BACKGROUND + FRAME (tP10-SHIPBGR, docs/re/
+// _wip_tP10SHIPBGR.md F2/F3). The TYPE-10 list window class paints these
+// ITSELF in its paint prologue 0x32950, BEFORE the row loop:
+//   0x3295c mov al,[win+0xc5] / 0x32967 call 0x5e940  = fill the WHOLE
+//     window rect 485,86-632,471 with the window's BACKGROUND colour byte;
+//   0x3297d mov al,[win+0xc4] / 0x32983..0x329ef five 0x5bf71 line calls =
+//     the four rect edges in the window's BORDER colour byte.
+// Both bytes are TYPE-10 ctor constants, written ONCE (byte-wide scans find
+// exactly one [win+0xc4] writer and four [win+0xc5] writers in the image;
+// the GIZLIST's ctor is the one that sets them):
+//   0x32589 mov byte [ecx+0xc4], 0x31   -> border palette 0x31
+//   0x32596 mov byte [ecx+0xc5], 0xf2   -> background palette 0xf2
+// WITNESS (t253 design2_defenses_game.png, F2): the rail interior IS palette
+// 0xf2 navy (43788/57128 px = 76.6%) and EVERY one of the 1060 perimeter
+// samples of rect 485,86-632,471 is palette 0x31 (33,56,57); the navy extent
+// is EXACTLY x 486..631 / y 87..470 = the rect inset by the 1-px frame. The
+// frame's edge lengths match the 0x5bf71 rect arithmetic exactly (H+1 = 386
+// px columns at x=485 and x=632; W+1 = 148 px rows at y=86 and y=471).
+// The port never ported this prologue, so the rail showed the app backdrop
+// (16,16,24) through the 8shipdes.tmp chrome, which writes ZERO pixels inside
+// the rail rect (F4). EVIDENCE ROLE: PRESENTATION only (D46).
+inline constexpr int kGizListBgPal = 0xf2;      // 0x32596 [win+0xc5]
+inline constexpr int kGizListBorderPal = 0x31;  // 0x32589 [win+0xc4]
+inline constexpr Rect kGizListRect{485, 86, 632, 471};  // windows.txt GIZLIST
+
 // THE ROW GEOMETRY LAW as one pure function (tSHIPYARD-4b F2/F3/F4c; pinned
 // test_shipdesignrail_tshipyard4b). Row r's RECT is [Y0+1 + r*pitch,
 // +pitch-1] (paint loop 0x32a48: first top = win.y0+1, next top = prev

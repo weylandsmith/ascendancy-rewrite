@@ -7884,6 +7884,43 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                            255);
                     SDL_RenderDrawRect(ren, &dp);
                 }
+                // tP10-SHIPBGR (docs/re/_wip_tP10SHIPBGR.md F2/F3/F6): the
+                // GIZLIST paints ITS OWN background and frame — the TYPE-10
+                // list window class prologue 0x32950 fills the whole window
+                // rect 485,86-632,471 with the window's background byte
+                // [win+0xc5] = 0xf2 (ctor 0x32596) via 0x5e940, then draws the
+                // four rect edges in the border byte [win+0xc4] = 0x31 (ctor
+                // 0x32589) with five 0x5bf71 line calls. The port never
+                // ported that prologue, so the rail showed the app backdrop
+                // (16,16,24) through the 8shipdes.tmp chrome — the chrome
+                // record writes ZERO pixels inside the rail rect (F4).
+                // WITNESS: t253 design2_defenses_game.png rail interior
+                // 43788/57128 px = palette 0xf2, and all 1060 perimeter
+                // samples of the rect are palette 0x31; navy extent exactly
+                // x 486..631 / y 87..470 = the rect inset by the 1-px frame.
+                // EVIDENCE ROLE: PRESENTATION only (D46). The rect overlaps
+                // neither the tab pad (ends y 76) nor the two black fills
+                // below (x <= 476), so its position in the pass order is
+                // not load-bearing here.
+                {
+                    const SDL_Rect railFill{
+                        kGizListRect.x0, kGizListRect.y0,
+                        kGizListRect.x1 - kGizListRect.x0 + 1,
+                        kGizListRect.y1 - kGizListRect.y0 + 1};
+                    const uint32_t bg = chromePaletteArgb(kGizListBgPal);
+                    SDL_SetRenderDrawColor(
+                        ren, uint8_t((bg >> 16) & 0xff),
+                        uint8_t((bg >> 8) & 0xff), uint8_t(bg & 0xff), 255);
+                    SDL_RenderFillRect(ren, &railFill);
+                    const uint32_t bd = chromePaletteArgb(kGizListBorderPal);
+                    SDL_SetRenderDrawColor(
+                        ren, uint8_t((bd >> 16) & 0xff),
+                        uint8_t((bd >> 8) & 0xff), uint8_t(bd & 0xff), 255);
+                    // The 0x5bf71 rect frame: four edge lines on the rect
+                    // boundary itself (witness: full-height columns at x0 and
+                    // x1, full-width rows at y0 and y1).
+                    SDL_RenderDrawRect(ren, &railFill);
+                }
                 // tP9-SHIPBUILD-B3 (docs/re/_wip_tP9SHIPB3.md W2/W9): the
                 // vendor's paint fn OPENS with two palette-0 (black) fills
                 // before anything else (0x4e745 and 0x4e787, both

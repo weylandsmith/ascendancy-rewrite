@@ -4,6 +4,11 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-25
+- The ship design screen's right-hand component rail is now the vendor's
+  framed navy panel (dark navy interior with a teal frame) instead of the
+  flat black backdrop showing through it.
+
 ## 2026-12-24
 - Leaving the ship design screen after ordering a ship now asks you to name
   it: a "Name Your Ship" text box (up to 20 characters; OK or Enter commits,
