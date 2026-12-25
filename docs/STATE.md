@@ -101,24 +101,46 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SYSVIEW-remnant (d) — DOUBLE-CLICK A PLANET ROW IN THE SYSTEM VIEW
-MUST OPEN THE PLANET SCREEN (playability; the 2026-12-24 ruling demoted
-cosmetics and promoted this). Start points: the system-view row hit law
-(84-px row band, tSYS2-A), the planet-screen entry already ported from the
-map (stack.push kScreenPlanet in ui.cpp), and the vendor row msg-family in
-the BatListWnd handler 0x16741 (build-slot arm 0x16aba context,
-docs/re/_wip_tSYS2DETAIL2.md F0). Establish the vendor TRIGGER for the
-planet-row double-click (D46: TRIGGER->PREDICATE chain, not the resolver)
-before porting. Sun-disc SIZE seam S2b stays open below (port 12-px glow vs
-measured 195x50 bbox, _wip_tSYSSCR2 F8 — texture-fit history REFUTED,
-_wip_tSYSSCR3 F5).
-ORDERING RATIONALE: tP10-SHIPBUILDER-REST LANDED 2026-12-25 (this iteration,
-LANDED block below); (d) is now the top playability row per the 2026-12-24
-user directive ("fully playable by tomorrow").
+NEXT tP10-SYSROW-DCLICK-A — FIND THE VENDOR TRIGGER CHAIN planet-row press
+-> planet screen (RE ONLY, NO PORT; the park split of tP10-SYSVIEW-remnant
+(d), 2026-12-25). CONTEXT LAW for this row (two sessions died of context
+exhaustion on it): bound every disasm dump (head -60), bank findings to
+docs/re/_wip_tP10SYSROW.md AS YOU GO (F-sections), and land a commit with
+whatever you have before context runs low — a partial banked F-section is a
+PASS, an unbanked insight is a NO_COMMIT. Instrument: scripts/
+tP10SYSROW_decode.py (save-runtime bytes + jump-table resolution; the
+restored image is CORRUPTED in the 0x15xxx/0x16xxx region — never disasm
+from work/ascend_restored.bin here, tNOTATION-1 + F1 of the wip doc).
+BANKED SO FAR (F1-F3, commit 9f32d9a8): the planet-row list is a TYPE-10
+BatListWnd; a row press posts 0x1c01 to the PARENT BatControlWnd via
+fn_0x33320 -> fn_0x56ca4 (ecx = hover row); the parent's panel-mode table is
+guest 0x1d5b94 arms {0x16702,0x1683e,0x16a32,0x16b8f}; msg-0x50 IS the
+planet-screen opener (SET-STATE 17 at 0x1b5ba, found by iteration 737).
+DELIVERABLES this session: (A1) BatControlWnd's MESSAGE handler (the 0x15xxx
+family — writers of [win+0xb9]: 0x15b1e=2, 0x15b48=3, 0x15b51=1, 0x15842=1,
+0x1584b=4; dispatcher ~0x15b72) and what it does with the 0x1c01 arm — does
+it open the planet screen directly, or set [win+0xb9] panel mode? (A2) WHO
+POSTS msg 0x50 and under what predicate (callers via the decode script's
+callers mode; is it the double-click — two presses under the double-click
+interval — or a single press on a mode-2 panel row?). (A3) the DOUBLE-CLICK
+predicate if one exists (search the 0x15xxx family for a tick/timer compare
+near the press path). Bank each as F4/F5/F6 with TRIGGER/PREDICATE/RESOLVER
+role tags. NO PORT this row — the port is the NEXT row (tP10-SYSROW-DCLICK-B
+in the QUEUE) and writes its own commit.
+ORDERING RATIONALE: last playability row standing between the current build
+and "fully playable" (user directive 2026-12-24); the RE half is now cheap
+with the decode instrument, which is exactly the step the two dead sessions
+ran out of context on.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
 ## ("fully playable by tomorrow"); cosmetics last.
+- tP10-SYSROW-DCLICK-B (port half of (d), runs ONLY after
+  tP10-SYSROW-DCLICK-A banks F4-F6): port the planet-row double-click ->
+  planet-screen trigger exactly as measured (evidence-role law: implement the
+  witnessed TRIGGER->PREDICATE chain, no invented seam), pin with a test,
+  CHANGELOG line "double-clicking a planet row in the system view opens that
+  planet's screen".
 - tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
