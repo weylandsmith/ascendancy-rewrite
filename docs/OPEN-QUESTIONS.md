@@ -6490,25 +6490,63 @@ the 0x51a78 split. WHAT [DS 0x484ec] IS REMAINS UNVERIFIED: it reads (320,240)
 an (x,y) pair with a same-position counter at DS+0x484e8), and the same 150 is
 the half-width split the layout code at 0x505cd uses. DO NOT PORT "mouse X >
 150" as if it were measured.
-(6) STILL OPEN — THE RESOLVER SEAM (D46: TRIGGER: UNKNOWN, do not fill with the
-resolver's own semantics): fn 0x56ad4 ENQUEUES {WORD code, DWORD msg id, DWORD
-param} into a 32-deep FIFO at [mgr+0x422c] (idx [mgr+0x44aa]>>16 asserted <0x20,
-count inc [mgr+0x44ac]); the sole consumer fn 0x55df1 copies it to [mgr+0x436c]
-and dispatches on the CODE word through a 9-arm table at guest 0x215220 (code
-1 -> 0x55e8e -> fn 0x56e10), which indexes a 32-entry route table at
-[mgr+id*142+0x3064] and calls the handler at +0x30f0. Boot registration
-(fn 0x2157a..0x216ba; whole-span census: fn 0x57464 has EXACTLY 16 callers, fn
-0x57484 exactly 1) installs handler 0x5a20c (broadcast to every window's
-class-table slot +0x14) at slot +0x30ec for ids {1,2,3,4,7,8,9,0xa,0xc,0xd,0xe,
-0xf,0x10,0x12,0x14} and 0x26670 at +0x30f0 for id 1 ONLY. So msg 0x11 is
-registered nowhere and msg 0x10 only in the slot the code-1 dispatcher does not
-read: "posted msg 0x10/0x11 opens the screen" is NOT MEASURED. Corroboration
-only ([inferred]): windows.txt STATE-line ids are {0,1,2,3,6,7,8,9,10,12,13,14,
-16,17,18,20} and the registered set overlaps 13 of 15 (extra 4,15; missing 0,6,
-17), consistent with msg id == target screen id. fn 0x55df1 has ZERO E8 callers
-and no stored pointer anywhere in the code span or the save blob — it is reached
-from below 0x14bb0; do not re-run that census.
-NEXT (tP10-SYSROW-DCLICK-B, re-scoped): measure the consumer seam LIVE (arm
-0x51a67, 0x56ad4, 0x56e10 and the 0x215220 code-1 arm on the dbg rig while a
-STATPLANLST row is clicked) rather than statically; port SELECT (the DAT
-assignment) first, and the screen transition ONLY once the consumer is witnessed.
+(6) RESOLVED STATICALLY tP10-SYSROW-CONSUMER 2026-12-25 (_wip_tP10SYSROW.md
+F13/F15) — THE CONSUMER IS THE SCREEN-CHANGE FUNCTION, AND MSG ID == SCREEN ID.
+Correction first: the pre-F13 reading of this clause was WRONG in two ways, both
+from the off-by-H immediate-annotation trap (scripts/tP10SYSROW2_lin.py's
+`; imm->DS` annotation subtracts DS_LIMIT from EVERY immediate, which is wrong
+for CODE pointers — a code pointer is P0+code_addr, so it reads 0x88 low).
+(a) The boot handlers are 0x5a294 (+0x30ec) and 0x266f8 (+0x30f0), NOT 0x5a20c/
+0x26670 (those land mid-body). (b) fn 0x56e10 is NOT a route-table dispatcher
+cut off at 0x56ee5 — read whole (0x56e10..0x5701f) it is THE SCREEN CHANGE:
+early-out `cmp di,[mgr+0x4228]; je` (already on that screen), leave-handler leg
+(index = [mgr+0x4226]>>16, handler +0x30f0), screen-stack push of the outgoing
+id (mgr+0x4736/index +0x4758/count +0x4756, wraps at 0x10), then
+**0x56f66 `mov word [mgr+0x4228], di` = the screen-change store**, then the
+ENTER handler of the NEW id at entry+0x30ec called with eax = the id (0x56fc5->
+0x56ff0). Corroboration that the id space is the windows.txt STATE/SCREEN id
+space: boot calls fn 0x56e10 with edx=0 (0x21733) = screen 0, whose windows.txt
+state-0 top-level windows are INTRO/FRESHGAME/RESUME/LOAD/SAVE/EXITTODOS.
+(c) THE ENTER HANDLER fn 0x5a294 IS A SCREEN-ID -> TEMPLATE SWITCH
+(`dec eax; cmp ax,0x13; jmp [eax*4+0x219694]`, arms 0x5a2ae..0x5a3eb), each arm
+loading a named template through fn 0x1fe20 (get-or-load-by-name over
+[obj+0x2ede] stride-0x32 entries via 0x775aa, loader 0x1f95c). MEASURED MAP
+(strings DS 0x37f2..0x388e at P0+H+DS, cross-checked against the windows.txt
+STATE-id parse): 1->1starmap(COSMOSWnd/STATUS/FLEET/RESEARCH state 1),
+3->3cfgnew, 7->7racesel(RACE_1..7), 8->8shipdes(SHIPDESSCREEN), 9->9ENDGAME,
+12->12start(STARTGAME), 13->13negot(NEGSCREEN), 16->16battle(BatControlWnd/
+BatModeWnd), 20->20res(RESWIN); ids 2/4/10/14/15/18 share 10status.tmp;
+ids 5/6/11/17/19 have NO ARM (0x5a3eb returns without loading).
+(d) SO THE ANSWER TO THE SEAM: the row press posts {code 1, id 0x11} (planet
+branch, [DS 0x484ec] > 150) and {code 1, id 0x10} (star branch), code 1 in the
+0x215220 table IS fn 0x56e10 = the screen change, so 0x11 = SCREEN 17 = the
+PLANETALLOC family (windows.txt state-17 top-level = PLANETALLOC +13) and
+0x10 = SCREEN 16 = the BatControlWnd/BatModeWnd family (template
+16battle.tmp). The PLANET branch is the one the playtest-10 complaint asks
+about and it lands on the planet-allocation screen — coherent. NAMING CAVEAT:
+t332 labelled the state-16 family the BATTLE map; whether it doubles as the
+system view is NOT settled by this iteration, so read "0x10 = screen 16" as a
+screen-ID fact, not as "the star-system view". F7's planet-vs-star split of
+the 0x51a78 branch is CONFIRMED (planet record -> 0x11, star record -> 0x10).
+The "0x11 is registered nowhere" paradox DISSOLVES: 17 having no
+enter-handler and no template arm is the ANSWER (switching to it changes
+mgr+0x4228 and posts msg 6/msg 2 but loads no template — PLANETALLOC's 14
+state-17 windows are shown by per-state visibility), not a gap.
+(e) INDEPENDENT CROSS-CHECK of the id meanings (same iteration, whole-span
+census of all 44 call sites of the enqueue fn 0x56ad4): the other sites posting
+0x11 write DAT 0x43508 first (0x1b5f2, 0x1bab9 — inside the BatControlWnd/
+BatModeWnd family) and the site posting 0x10 writes DAT 0x43504 first (0x28ed8)
+— the same planet-record/0x11 vs star-record/0x10 pairing as the STATPLANLST
+arm, from code the STATUSWND path does not touch.
+STILL OPEN (why this row does NOT close, strict-close): two links are
+static-only and D46 forbids porting a RESOLVER on static evidence alone —
+(L1) that a row press's FIFO entry is actually DRAINED (fn 0x55df1's code table
+is reached from below CODE_LO; F12 measured zero in-span callers, so the pump is
+off-image and unproven at runtime), and (L2) that [mgr+0x4228] actually becomes
+0x10/0x17 at play time (the store at 0x56f66). ONE-LEG WITNESS for both: arm
+fn 0x56e10 (linear P0+0x56e10, last-4 token 6e10 — unique) and read EDI plus
+[mgr+0x4228] before/after while pressing a STATPLANLST row on both sides of
+x=150. Do NOT also arm 0x56fdb (same function body — tSYSSCR-9D caller+callee
+freeze law). PORT RULE UNCHANGED: port SELECT (the DAT 0x43504/0x43508
+assignment) now; the TRANSITION stays blocked until L1/L2 are witnessed.
+NEXT (tP10-SYSROW-DCLICK-B): the one-leg live witness above, then the port.

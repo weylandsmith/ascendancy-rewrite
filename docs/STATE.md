@@ -101,55 +101,68 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SYSROW-CONSUMER — MEASURE LIVE WHAT CONSUMES THE POSTED MSG 0x10 /
-0x11 AND OPENS THE SCREEN (dbg-rig capture; the unmeasured last hop of the
-planet-row chain, docs/re/_wip_tP10SYSROW.md F11/F12). WHAT IS ALREADY
-MEASURED — DO NOT RE-DERIVE (wip doc F4-F12): the surface is STATPLANLST
-(TYPE 10, PARENT STATUSWND slot 54; NOT BatListWnd — that is the battle-map
-family), its row press posts msg 0x1c01 + row index to STATUSWND, STATUSWND's
-handler fn 0x51834 arm 0x51a67 resolves the row and branches on `cmp dword
-[DS 0x484ec],0x96` (0x51a78) to DAT 0x43508 + post 0x11 (planet) or DAT
-0x43504 + post 0x10 (star), and fn 0x56ad4 ENQUEUES {code 1, msg id, param}
-into the 32-deep FIFO at [mgr+0x422c] (idx [mgr+0x44aa]>>16, count [mgr+0x44ac])
-which fn 0x55df1 drains through the 9-arm code table at guest 0x215220 (code 1
--> 0x55e8e -> fn 0x56e10, route table [mgr+id*142+0x3064], handler slot
-+0x30f0). THE GAP: boot registers handler 0x5a20c at slot +0x30ec for ids
-{1,2,3,4,7,8,9,0xa,0xc,0xd,0xe,0xf,0x10,0x12,0x14} and 0x26670 at +0x30f0 for
-id 1 ONLY — msg 0x11 is registered nowhere and 0x10 only in the slot the code-1
-dispatcher does not read, so "post -> screen opens" is UNMEASURED and D46 says
-do not fill the seam with the resolver's own semantics.
-CAPTURE SHAPE (F12: the FIFO is empty in a quiescent save and no pointer to
-these five fns exists in the save image or below CODE_LO, so static search is
-exhausted — instrument live): on the dbg rig arm {0x51a67 STATUSWND 0x1c01 arm,
-0x51a78 the split, 0x56ad4 enqueue entry, 0x55df1 drain entry, 0x55e8e code-1
-arm, 0x56e10 entry} and click a STATPLANLST row on BOTH sides of x=150 (the
-split datum reads (320,240) in a quiescent save, so read it AT THE BP rather
-than from a save — F9). Bank per-fire: the msg id, the code word, the split
-datum's live value, and the route-table slot actually taken. Instruments:
-scripts/tP10SYSROW2_lin.py (bounded disasm, save-runtime bytes),
-tP10SYSROW2_xref.py / tP10SYSROW2_dispx.py (disp xrefs), r1_wp_session.py /
-r290_poke_session.py (dbg rig). CONTEXT LAW: bound every dump (head -60), bank
-F-sections as you go, commit whatever you have.
-PORT RULE while this is open: the SELECT half (DAT 0x43504/0x43508 assignment
-+ the row-index param) is portable now; the SCREEN TRANSITION is NOT until the
-consumer is witnessed.
-ORDERING RATIONALE: still the last playability row between the build and
-"fully playable" (user directive 2026-12-24), and this iteration converted it
-from "we don't know the chain" to "one hop unknown" — a live capture is now the
-cheapest remaining step, cheaper than any further static dig.
+NEXT tP10-SYSROW-WITNESS — ONE-LEG LIVE WITNESS THAT A STATPLANLST ROW PRESS
+CHANGES THE SCREEN (dbg rig; the last un-witnessed link of a chain this
+iteration closed STATICALLY, docs/re/_wip_tP10SYSROW.md F13/F15 + ledger
+OQ-P10-SYSROW clause (6)). WHAT IS NOW MEASURED — DO NOT RE-DERIVE: the row
+press posts {code 1, msg id} into the FIFO (fn 0x56ad4; 0x11 planet branch /
+0x10 star branch at 0x51a89/0x51abd), the FIFO's code-1 arm IS fn 0x56e10 =
+THE SCREEN-CHANGE FUNCTION (0x56e10..0x5701f read whole: leave-handler leg ->
+screen-stack push -> **0x56f66 `mov word [mgr+0x4228], di` = the screen-change
+store** -> enter-handler of the NEW id at entry+0x30ec), and that enter handler
+fn 0x5a294 is a screen-id -> template switch (0x219694 table; 1->1starmap,
+8->8shipdes, 16->16battle, 20->20res, 2/4/10/14/15/18->10status, and ids
+5/6/11/17/19 have NO ARM -> id 17 switches WITHOUT a template load, which is
+the answer to the old "0x11 is registered nowhere" paradox, not a gap).
+THE TWO UN-WITNESSED LINKS: (L1) that a row press's FIFO entry is actually
+DRAINED (fn 0x55df1's code table is reached from below CODE_LO — F12 measured
+zero in-span callers, so the pump is off-image), and (L2) that [mgr+0x4228]
+becomes 0x10/0x17 at play time. MEASURE: mgr = the static object at DS 0x7a35c
+= guest linear 0x2bc35c; [mgr+0x4228] = the CURRENT SCREEN ID (20/20 playcap
+saves read 0 = title, and boot's `mov eax,0x2bc35c; xor edx,edx; call 0x56e10`
+at 0x21733 = "show screen 0" corroborates the id space = windows.txt STATE ids).
+CAPTURE SHAPE (ONE LEG — tSYSSCR-9D forbids arming a caller with its callee,
+and 0x56fdb/0x56f66 are the SAME function body as 0x56e10, so arm ONLY
+0x56e10): arm linear P0+0x56e10 (last-4 token 6e10, unique), drive to the
+system view, press a planet row, and at the stop read EDI (the requested screen
+id) + [mgr+0x4228] before/after; press on both sides of x=150 if the split is
+in play. Instruments: scripts/r1_dbg_session.py / r299_leg_session.py (t305
+FirePat detection, t304 core=normal, t302 resume protocol are baked in),
+scripts/tSYSSCR9g_session.py is the nearest driver (system-view entry + row
+clicks at (543,250)/(543,292), ICARUS_PIP (238,282)). RUN INTERPRETER:
+~/.hermes/hermes-agent/venv/bin/python (system python3 has no PIL).
+DO NOT re-derive from F10/F11: those sections' handler identities (0x5a20c,
+0x26670) and their "0x11 registered nowhere => seam" conclusion are SUPERSEDED
+by F13/F15 — the cause was tP10SYSROW2_lin.py's `; imm->DS` annotation, which
+subtracts DS_LIMIT from EVERY immediate including CODE pointers (a code pointer
+is P0+code_addr, so it reads 0x88 LOW). Read F13/F15, not F10/F11.
+ALSO OPEN ON THIS ROW, name it in the capture: whether screen 16 IS the system
+view (t332 called the BatControlWnd/BatModeWnd family the battle map) — the
+live screen after the star-branch press is what settles it.
+PORT RULE UNCHANGED (D46): the SELECT half (DAT 0x43504 star record / DAT
+0x43508 planet record, keyed by [DS 0x484ec] > 150) is portable NOW; the
+screen TRANSITION stays blocked until L1/L2 are witnessed. Do not write a
+CHANGELOG line claiming a screen opens.
+ORDERING RATIONALE: this is still the last playability row between the build
+and "fully playable" (user directive 2026-12-24), and this iteration cut the
+open question from a six-leg capture to a ONE-LEG witness — so the cheapest
+remaining step is one dbg-rig run, and the port half (tP10-SYSROW-DCLICK-B)
+can start the moment it lands.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
 ## ("fully playable by tomorrow"); cosmetics last.
-- tP10-SYSROW-DCLICK-B (port half of (d); RE-SCOPED by tP10-SYSROW-DCLICK-A
-  2026-12-25, docs/re/_wip_tP10SYSROW.md F4-F12): the vendor trigger is a SINGLE
-  row press, NOT a double-click, and the star-vs-planet split is the [DS
-  0x484ec] > 150 test at 0x51a78, not a click count. PORTABLE NOW (measured
-  TRIGGER->PREDICATE): STATPLANLST row press -> fn 0x32664 -> fn 0x33320 posts
-  msg 0x1c01 + row index to STATUSWND -> fn 0x51834 arm 0x51a67 sets DAT_43508 =
-  row record (planet branch) or DAT_43504 = star record (star branch). NOT
-  portable until tP10-SYSROW-CONSUMER witnesses it: the screen TRANSITION. Do
-  not write a CHANGELOG line claiming the screen opens until then.
+- tP10-SYSROW-DCLICK-B (port half; RE-SCOPED by tP10-SYSROW-CONSUMER
+  2026-12-25, docs/re/_wip_tP10SYSROW.md F13/F15): PORT THE SELECT HALF NOW —
+  STATPLANLST row press -> fn 0x32664 -> fn 0x33320 posts msg 0x1c01 + row index
+  to STATUSWND -> fn 0x51834 arm 0x51a67 sets DAT_43508 = row record (planet
+  branch) or DAT_43504 = star record (star branch), keyed by the [DS 0x484ec] >
+  150 test at 0x51a78 (NOT a click count — no timer exists on the path). The
+  TRANSITION is now statically specified (msg 0x10 -> screen 16, msg 0x11 ->
+  screen 17 PLANETALLOC, via fn 0x56e10's screen-change store at 0x56f66) but
+  stays UNPORTED until the one-leg witness in NEXT lands (D46: a statically-
+  found RESOLVER still needs its trigger witnessed). No CHANGELOG line claiming
+  a screen opens until then.
 - tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
@@ -260,8 +273,42 @@ every older task in docs/LANDED-ARCHIVE.md.
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
-# not in STATE.md. This file keeps only the 4 most recent LANDED blocks (rotation law:
-# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+# not in STATE.md. This file keeps AT MOST 10 LANDED blocks (rotation law:
+# docs/TASK_CONTRACT.txt step (c) + the ROTATION LAW at the top; guard:
+# scripts/gate.sh fails above 250 KB or if LANDED-ARCHIVE.md is missing/empty).
+
+LANDED tP10-SYSROW-CONSUMER 2026-12-25 (THE SCREEN-CHANGE MECHANISM IS FOUND
+STATICALLY — THE CONSUMER THE LAST SIX ITERATIONS CALLED UNMEASURED IS THE
+WINDOW MANAGER'S SCREEN CHANGER, AND THE MSG IDS ARE SCREEN IDS; RE ONLY, NO
+CODE SHIPPED).
+Law doc docs/re/_wip_tP10SYSROW.md F13/F15 (F10/F11 SUPERSEDED — read F13/F15);
+ledger OQ-P10-SYSROW clause (6) rewritten. Instruments
+scripts/tP10SYSROW3_slots.py + tP10SYSROW3_route.py (whole-code-span capstone
+sweeps + route-table reads over save-runtime bytes).
+MEASURED: (1) fn 0x56e10 read WHOLE (0x56e10..0x5701f) is the SCREEN CHANGE,
+not a dispatcher — the screen-change store is 0x56f66 `mov word [mgr+0x4228],
+di`; boot calls it with edx=0 at 0x21733 = "show screen 0" (windows.txt state-0
+top-levels = INTRO/FRESHGAME/RESUME/LOAD/SAVE/EXITTODOS). (2) The enter handler
+fn 0x5a294 is a screen-id -> .tmp-template switch (table 0x219694, loader
+0x1fe20/0x1f95c): 1->1starmap, 3->3cfgnew, 7->7racesel, 8->8shipdes,
+9->9ENDGAME, 12->12start, 13->13negot, 16->16battle, 20->20res; 2/4/10/14/15/18
+share 10status.tmp; 5/6/11/17/19 have NO ARM. (3) So the row press's msg 0x11 =
+SCREEN 17 (PLANETALLOC family) and 0x10 = SCREEN 16 (BatControlWnd family);
+id 17's missing registration is the ANSWER (a no-template screen switch), not a
+gap. (4) Independent cross-check: of the 44 call sites of the enqueue fn
+0x56ad4, the ones posting 0x11 write DAT 0x43508 (planet record) first
+(0x1b5f2, 0x1bab9) and the one posting 0x10 writes DAT 0x43504 (star record)
+first (0x28ed8) — same pairing as the STATUSWND arm, from code that path never
+touches.
+STILL OPEN (why the row does NOT close): L1 (the FIFO is actually drained on a
+row press — fn 0x55df1's pump is off-image) and L2 ([mgr+0x4228] becomes
+0x10/0x17 at play time) are static-only, and D46 forbids porting a RESOLVER on
+static evidence. One-leg witness specified in NEXT ACTION.
+LESSON WORTH KEEPING (banked in docs/re/dosbox-debugger.md): an immediate in a
+disassembly is EITHER a data address (DS-relative, +H to index the save) OR a
+code pointer (P0-relative, NO +H) — annotating every immediate the first way
+silently shifts handler addresses by 0x88 and can turn a solved problem into a
+"seam". Check which one an immediate is before believing the annotation.
 
 LANDED tP10-SYSROW-DCLICK-A 2026-12-25 (THE SYSTEM-VIEW PLANET ROW'S REAL
 OWNER AND ITS PRESS HANDLER ARE MEASURED — THE SURFACE WE WERE LOOKING AT WAS

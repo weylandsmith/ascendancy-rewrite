@@ -414,3 +414,225 @@ for the next row (arm 0x51a67 / 0x56ad4 / 0x56e10 / the 0x215220 code-1 arm).
 EBX-carries-the-msg-id ABI (F4), the 0x51834/0x51a67 arm and its DAT writes
 (F6/F7), the absence of any click-count/timer predicate (A3/F11), and the
 [DS 0x484ec] = (320,240)-in-saves caveat (F9). All measured this iteration.
+
+## F13 — THE CONSUMER IS FOUND STATICALLY: fn 0x5a294 IS THE MSG-ID ->
+## SCREEN-TEMPLATE LOADER, AND THE FIFO PATH THE PREVIOUS ITERATION FOLLOWED
+## IS A NO-OP IN EVERY CAPTURED SAVE. (measured THIS iteration from save 49.sav
+## runtime code+data with scripts/tP10SYSROW2_lin.py + a whole-span capstone
+## sweep; P0=0x1bf450 H=0x88. This section REPLACES an earlier F13/F14 draft
+## that contained an off-by-H data-bias error — git history holds it; the
+## corrected readings are below and are the ones to trust.)
+
+### BIAS LAWS RE-CONFIRMED THE HARD WAY (do not re-derive)
+  1. CODE immediates in RAM are `P0 + code_addr` (so boot `mov ebx,0x2196e4`
+     = handler 0x5a294, `mov ebx,0x1e5b48` = 0x266f8 — F10's 0x5a20c/0x26670
+     readings were 0x88 low and land mid-body; the true entries begin
+     `push ebx; push ecx`).
+  2. DATA addresses in RAM are `0x242000 + X` (the tSHIPLISTCAP3 live law),
+     and the SAVE member index of guest linear G is `G + 0x88`. So a DS
+     displacement X reads `MEM[P0 + H + (0x242000 - 0x242000) + X]` — in
+     this repo's indexing terms `MEM[P0 + H + DS + X]` where DS=0x242000,
+     which is what tP10SYSROW_decode.annotate() prints as `imm->DS X`.
+     A read at `MEM[DS + X]` (no P0+H) returns the SAME bytes only because
+     P0+H+DS ≡ DS + 0x82BB0 ... IT DOES NOT: the two differ. The strings
+     below are from the P0+H+DS indexing; the earlier draft read them at
+     DS+X and got empty, which is what exposed the error.
+
+### fn 0x5a294 = THE SCREEN SWITCH (TRIGGER-side PREDICATE+RESOLVER, measured
+### 0x5a294..0x5a3ed, save 49.sav runtime bytes)
+`dec eax; cmp ax,0x13; ja 0x5a3eb(default ret); jmp dword [eax*4 + 0x219694]`
+— a 20-arm switch on the MSG ID in eax. Each arm:
+  `ebx=-1; edx=&"DATA\Nxxx.tmp"; eax=0x2e110c (DS 0x9f10c, the screen-template
+   object); call 0x1fe20` → ecx = template index; shared tail 0x5a3ab
+  `cmp ax,-1` → assert 0x115d @DS 0x38a0 ("..\winmgr.cpp") on miss, else
+  `call 0x1fc34(mgr,0,idx)` then `push eax; push 0x28a50c; call 0x5caac`.
+fn 0x1fe20 (measured 0x1fe20..0x1fe88) = get-or-load-by-name: scans
+[obj+0x2ede] entries of stride 0x32 from obj+0x7d0 with fn 0x775aa(name), and
+on a miss with ebx==-1 calls 0x1f95c (the loader).
+THE ID -> TEMPLATE MAP (strings read at P0+H+DS, DS 0x37f2..0x388e):
+  id 1  -> DATA\1starmap.tmp     id 9  -> DATA\9ENDGAME.tmp
+  id 2  -> DATA\10status.tmp     id 12 -> DATA\12start.tmp
+  id 3  -> DATA\3cfgnew.tmp      id 13 -> DATA\13negot.tmp
+  id 4  -> DATA\10status.tmp     id 14 -> DATA\10status.tmp
+  id 7  -> DATA\7racesel.tmp     id 15 -> DATA\10status.tmp
+  id 8  -> DATA\8shipdes.tmp     id 16 -> DATA\16battle.tmp
+  id 10 -> DATA\10status.tmp     id 18 -> DATA\10status.tmp
+  id 20 -> DATA\20res.tmp
+  ids 5,6,11,17,19 -> default 0x5a3eb = RETURN, NO SCREEN.
+So the msg id IS a SCREEN id (windows.txt STATE ids), and SIX ids share the
+status screen. This is the mechanism the loop has been hunting: the thing that
+turns a msg id into a screen is fn 0x5a294, and it is reached by the +0x30ec
+route slot (boot-registered for exactly ids {1,2,3,4,7,8,9,0xa,0xc,0xd,0xe,
+0xf,10,12,14} — the same id set this switch arms, which is the strongest
+cross-check that the +0x30ec slot set is keyed by SCREEN ID).
+A SECOND, INDEPENDENT CALLER OF THE SCREEN SWITCH EXISTS: 0x479bd
+`mov eax,0x14; ...; call 0x5a294` — a direct open of screen 20 (20res).
+
+### THE TWO ROUTE SLOTS ARE DIFFERENT MACHINES (measured; replaces F11's
+### "two slots of one table" shorthand)
+  +0x30ec (dispatcher A, fn 0x56fdb, boot handler 0x5a294) — indexes
+  entry[di] where di is the msg id being switched TO (0x56fc5 movsx ecx,di ->
+  ecx*142 -> `call [entry+0x30ec]` with eax=ecx=id, edx=&entry.id). Its
+  ENCLOSING function (0x56f66..0x56fdc measured) is the SCREEN-CHANGE path:
+  it WRITES mgr+0x4228 = di (the new screen id, 0x56f66), posts msg 6
+  (0x56ef0 via fn 0x56ca4) and msg 2 (0x56f0f via fn 0x56b5c), calls 0x5b68c
+  and 0x551a8(mgr, ecx=0x27f, push 0x1df). fn 0x56fdb has ZERO direct E8/E9
+  callers across 0x1000..0x82bb0 — it is fallthrough-reachable from 0x56f66,
+  so the screen-change path reaches it, not a dispatcher.
+  +0x30f0 (dispatcher B, fn 0x56e10, boot handler 0x266f8 = a 3-dword clear of
+  mgr+0x192..0x19a) — the FIFO code-1 consumer. MEASURED SHAPE
+  (0x56e10..0x56ee5): early-out `cmp di,[mgr+0x4228]; je return` (posting the
+  id you are already on does nothing); bounds-assert id 0..0x1f (0xa90 @DS
+  0x2f06 winmgr.cpp); then the dispatch index is **[mgr+0x4226]>>16**, NOT the
+  msg id (0x56e4a/0x56eaa `mov ebx,[esi+0x4226]; sar ebx,0x10`), and it calls
+  `entry(index)+0x30f0` with edx = &entry(index).id.
+  MEASURED CONSEQUENCE (20 playcap saves 41..60, scripts run this iteration):
+  dword [mgr+0x4226] = 0x00000012 in ALL 20 (low half 18 = registered count,
+  HIGH HALF ZERO), and slot 0's +0x30f0 handler = 0 in all 20. So in every
+  captured state the code-1 FIFO tail takes `cmp [edx+0x30f0],0 / je` and does
+  NOTHING. HONEST LIMIT: only the low half of 0x4226 has measured writers
+  (`inc/dec word` at 0x57207/0x5711e); no writer of its high half was found in
+  the 0x1000..0x82bb0 sweep, so "the FIFO code-1 leg never dispatches" is
+  MEASURED FOR EVERY CAPTURED SAVE and INFERRED (absence of a writer) for
+  uncaptured states.
+
+### WHAT THIS DOES AND DOES NOT SETTLE FOR THE PORT (D46 verdict)
+SETTLED (static, cited): the msg-id -> screen mechanism is fn 0x5a294's
+template switch, reached through the +0x30ec route slot, and the id set is the
+windows.txt STATE/SCREEN id set. So 0x10 (=16) is 16battle.tmp and 0x11 (=17)
+has NO ARM — which means F7's "0x10 = star screen / 0x11 = planet screen"
+reading of the 0x51a78 split is WRONG as a screen mapping. The row press's
+`mov ebx,0x10/0x11` posts go into the FIFO (fn 0x56ad4), whose code-1 consumer
+is the no-op-in-captured-states dispatcher B — so the row press's SCREEN
+change is NOT the FIFO leg.
+NOT SETTLED: which post/path actually changes the screen when a status-list
+row is pressed. Candidates, in cost order: (a) the STATUSWND arm's own tail
+(0x51ad6..0x51af2 writes [ebp+0x8cd] -> [ebp+0xaf] and returns — a
+SELECTION-then-repaint, no screen call: measured, so (a) is looking like
+SELECT-only, which matches what the port is already allowed to do); (b) a
+0x56ca4-style post of a SCREEN id elsewhere in the STATUSWND handler that F7
+did not enumerate; (c) the live path really is the FIFO and
+[mgr+0x4226]>>16 is nonzero at play time.
+THE LIVE CAPTURE IS STILL THE RIGHT NEXT STEP and its target is now ONE leg
+instead of six: arm fn 0x5a294 (code 0x5a294 -> linear P0+0x5a294) and read
+EAX/EDX at the stop while pressing a STATPLANLST row. eax==2/4/10/14/15/18
+=> the status screen (screen id 10 family) is what opens and the 0x10/0x11
+pair is unrelated to the screen; eax==16/17 => F7's ids are screen ids after
+all; ZERO fires => the row press opens no screen at all and the port's SELECT
+half is the whole truth.
+
+## F15 — THE CHAIN IS CLOSED STATICALLY: fn 0x56e10 IS THE SCREEN-CHANGE
+## FUNCTION, THE FIFO's CODE-1 WORD MEANS "CHANGE SCREEN TO MSG-ID", AND THE
+## MSG-ID == windows.txt STATE/SCREEN-ID MAP IS MEASURED. THE ROW PRESS POSTS
+## 0x10 = SCREEN 16 (BatControlWnd family = the STAR-SYSTEM VIEW) and
+## 0x11 = SCREEN 17 (PLANETALLOC = the PLANET screen). F7's star-vs-planet
+## reading is CONFIRMED; F10/F11's "0x11 is registered nowhere so the screen
+## step is unmeasured" is RESOLVED (17 having no enter-handler is the ANSWER,
+## not a gap). (measured this iteration, save 49.sav runtime bytes,
+## scripts/tP10SYSROW2_lin.py + whole-span capstone sweeps; no live capture.)
+
+### fn 0x56e10 IS NOT A DISPATCHER, IT IS THE SCREEN CHANGE (measured
+### 0x56e10..0x5701f as ONE function — F11 cut it short at 0x56ee5)
+  0x56e20 `cmp di,[mgr+0x4228]; je return`   ; di = the NEW screen id; posting
+                                             the id you are already on is a no-op
+  0x56e2d assert id in 0..0x1f (0xa90 @DS 0x2f06 winmgr.cpp)
+  0x56e4a/0x56e8f/0x56eaa LEAVE leg: index = [mgr+0x4226]>>16 (the CURRENT
+           slot), assert entry.id != -1, `call entry+0x30f0` = the LEAVE handler
+  0x56ee5 if [mgr+0x3002] != -1 -> fn 0x56ca4 post msg 6 to the outgoing window
+  0x56f0f -> fn 0x56b5c msg 2
+  0x56f1a..0x56f5f push the outgoing id on the SCREEN STACK (mgr+0x4736 array,
+           index mgr+0x4758, count mgr+0x4756, wraps at 0x10 = 10-deep)
+  0x56f66 `mov word [mgr+0x4228], di`        ; *** THE SCREEN CHANGE ***
+  0x56f9d call 0x5b68c; 0x56fc0 call 0x551a8(mgr, ecx=0x27f, push 0x1df)
+  0x56fc5 movsx ecx,di -> ecx*142 -> edx = mgr+id*142+0x3064 ; eax = ecx = id
+  0x56fdb `cmp [edx+0x30ec],0 / je 0x56ff6` ; 0x56ff0 `call [ebx+0x30ec]`
+           = the ENTER handler of the NEW id, called with eax = the id
+  0x56ff6 post msg 6 / fn 0x56b5c msg 2; [mgr+0x3002] = -1; call 0x56890; ret
+CORROBORATION THAT THE ID IS THE windows.txt SCREEN ID: the boot block calls
+fn 0x56e10 with edx=0 (0x21733 `mov eax,0x2bc35c; xor edx,edx; call 0x56e10`)
+= "show screen 0", and windows.txt STATE 0's top-level windows ARE the title
+screen (INTRO, FRESHGAME, RESUME, LOAD, SAVE, EXITTODOS). Other callers pass
+edx=2 (0x54d92) and edx=4 (0x54dba).
+
+### THE ENTER HANDLER IS A SCREEN-ID -> TEMPLATE SWITCH (fn 0x5a294, measured
+### 0x5a294..0x5a3ed; boot-registered at entry+0x30ec for ids {1,2,3,4,7,8,9,
+### 0xa,0xc,0xd,0xe,0xf,0x10,0x12,0x14})
+`dec eax; cmp ax,0x13; ja 0x5a3eb(ret); jmp [eax*4 + 0x219694]`, each arm:
+`ebx=-1; edx=&"DATA\Nxxx.tmp"; eax=0x2e110c (DS 0x9f10c template object);
+call 0x1fe20` (get-or-load-by-name: scans [obj+0x2ede] stride-0x32 entries from
+obj+0x7d0 via fn 0x775aa, loads via 0x1f95c on a miss), then the shared tail
+0x5a3ab asserts on -1 (0x115d @DS 0x38a0 winmgr.cpp) and calls
+`0x1fc34(mgr,0,idx)` + `0x5caac(idx, 0x28a50c, loaded)`.
+MEASURED ID -> TEMPLATE MAP (strings at P0+H+DS, DS 0x37f2..0x388e) against the
+windows.txt STATE-id parse (same iteration):
+  1  1starmap.tmp   | windows.txt state 1 = COSMOSWnd, STATUS, FLEET, RESEARCH,
+                      SPECIALAB, TURNCOUNT, NEXTTURN  (the main map)
+  2  10status.tmp   | state 2 = LOADSCREEN
+  3  3cfgnew.tmp    | state 3 = NEWGAMEWND + COSMOSWnd zoom/rotate controls
+  4  10status.tmp   | state 4 = LOADSCREEN
+  7  7racesel.tmp   | state 7 = RACE_1..7, Intelligence (race select)
+  8  8shipdes.tmp   | state 8 = SHIPDESSCREEN
+  9  9ENDGAME.tmp   | state 9 = ENDGAME
+  10 10status.tmp   | state 10 = STATUSWND  (top-level)
+  12 12start.tmp    | state 12 = STARTGAME
+  13 13negot.tmp    | state 13 = NEGSCREEN + COSMOSWnd
+  14 10status.tmp   | state 14 = INTELSCREEN
+  16 16battle.tmp   | state 16 = BatControlWnd, BatModeWnd (+18 more)
+  17 NO ARM -> 0x5a3eb returns without loading | state 17 = PLANETALLOC (+13)
+  18 10status.tmp   | state 18 = FLEETWND
+  20 20res.tmp      | state 20 = RESWIN
+  ids 5,6,11,19 -> default 0x5a3eb, no screen.
+HONEST LIMIT: the .tmp NAME is not a 1:1 screen name (four states share
+10status.tmp), so the template map proves the id space is the windows.txt
+STATE id space but does not name the screen by itself — the windows.txt
+STATE-id parse is the naming evidence, and it agrees on all ten uniquely-named
+ids (1,3,7,8,9,10,12,13,16,20).
+
+### THE ANSWER TO THE ASSIGNED QUESTION (tP10-SYSROW-CONSUMER)
+The STATUSWND 0x1c01 arm (0x51a67) posts {code 1, id 0x11, param 1} when
+[DS 0x484ec] > 150 and {code 1, id 0x10, param 1} otherwise. code 1 in the
+0x215220 nine-arm table IS fn 0x56e10 = the screen change. Therefore:
+  PLANET branch (x>150) -> msg 0x11 = SCREEN 17 = the PLANETALLOC family.
+  STAR branch  (x<=150) -> msg 0x10 = SCREEN 16 = the BatControlWnd /
+                        BatModeWnd family (template 16battle.tmp).
+NAMING CAVEAT, STATED AS AN OPEN TENSION (do not resolve it on this evidence):
+t332 clause (2) records the BatControlWnd/BatListWnd/BatModeWnd family as the
+STATE `1 16` BATTLE-MAP family, "never active in captured campaign play". If
+0x10 really is that screen, the star branch of a status-list row press opens
+the battle family — which is either what the vendor does (a system view and a
+battle view sharing window family 16) or evidence that this post is NOT the
+row-press's screen transition. The screen-ID -> family mapping above is
+MEASURED; the identity of screen 16 as "the system view" is NOT. The live
+witness below is what settles which screen actually appears on screen.
+The 0x11 paradox is resolved, not papered over: id 17 has NO enter-handler and
+no template arm, so switching to it changes mgr+0x4228 and posts msg 6/msg 2
+to the outgoing/incoming windows WITHOUT loading a template — PLANETALLOC's
+14 windows are shown by the window-manager's per-state visibility, not by a
+template load. That is why the boot registration set omits 17 while windows.txt
+has 14 windows in state 17.
+CROSS-CHECK FROM A SIBLING POST SITE (independent of STATUSWND): fn 0x56ad4
+(the enqueue) has 44 call sites; the ones posting 0x11/0x10 with the SAME
+DAT_43508/DAT_43504 pair are 0x1b5f2 and 0x1bab9 (inside the BatControlWnd/
+BatModeWnd family, `mov ebx,0x11` after `mov [0x285508],eax` = planet record)
+and 0x28ed8 (`mov ebx,0x10` after `mov [0x285504],eax` = star record). A
+captured-planet flow posting 0x11 -> PLANETALLOC is coherent, and it confirms
+0x10/0x11 are screen ids rather than list-select notifications.
+
+### WHAT STILL NEEDS A LIVE WITNESS (much smaller than before)
+The chain is TRIGGER -> PREDICATE -> RESOLVER end to end in static evidence,
+but strict-close wants the transition witnessed, and two links are static-only:
+ (L1) the FIFO actually runs code 1 on a row press (fn 0x55df1's code table is
+      reached from below CODE_LO — F12 measured zero in-span callers, so the
+      pump is off-image; unproven that a row press's entry is drained).
+ (L2) [mgr+0x4228] actually becomes 0x10/0x17 (the screen-change store at
+      0x56f66) — the single datum that turns "posts a screen-id request" into
+      "the screen changed".
+CHEAPEST WITNESS, ONE LEG: arm fn 0x56e10 (linear P0+0x56e10) and read EDI
+(the requested screen id) plus [mgr+0x4228] before/after at the stop, while
+pressing a STATPLANLST row on BOTH sides of x=150. Last-4 token 6e10 is unique
+against the other legs in that run (t305 FirePat law). Do NOT also arm
+0x56fdb (callee of the same function body — tSYSSCR-9D caller+callee freeze law).
+PORT RULE UPDATE: the SELECT half stays portable; the TRANSITION is now
+statically specified (screen 16 star / 17 planet, keyed by [DS 0x484ec] > 150)
+but under D46 a RESOLVER found only statically still needs the trigger witness
+before the port may switch screens — keep the port at SELECT until L1/L2 land.

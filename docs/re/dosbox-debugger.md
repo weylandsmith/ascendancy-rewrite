@@ -490,3 +490,16 @@ Correct sweep: restart at addr+1 on any gap —
 Also: `jmp [eax*4+0xb04]`-style jump tables whose operand is BELOW P0 0x1bf450
 live in guest RAM, NOT in the payload file — never read them from the file
 (the 0x15eec dispatcher table is one).
+
+## IMMEDIATE-KIND LAW (tP10-SYSROW-CONSUMER, 2026-12-25) — an annotation is not
+## a fact. `scripts/tP10SYSROW_decode.py:annotate()` labels EVERY disassembly
+## immediate as a DS data address (`imm - DS_LIMIT`). That is right for DATA
+## immediates and WRONG for CODE POINTERS: a pointer to code stored in RAM is
+## `P0 + code_addr` (no +H), so the annotation reads 0x88 LOW. Cost: six
+## iterations carried "handler 0x5a20c / 0x26670" and the conclusion "msg 0x11
+## is registered nowhere, so the screen transition is unmeasured" — the true
+## handlers are 0x5a294 and 0x266f8, and the conclusion was an artefact of the
+## annotation. RULE: before believing an `imm->DS` note, decide which kind it is
+## — `imm - P0` landing inside CODE_LO..CODE_HI means it is a CODE POINTER and
+## the DS reading is meaningless. Both readings cost one line of Python; the
+## wrong one cost an iteration.
