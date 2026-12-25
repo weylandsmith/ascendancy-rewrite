@@ -6440,9 +6440,12 @@ every after-esc shot byte-identical in size to the planet-view baseline).
 
 ## OQ-P10-SYSROW — system-view planet-row press -> planet screen (playtest-10
 ## note 4: "I'm unable to double-click other planets in the system and view
-## them") — OPEN (TRIGGER+PREDICATE CLOSED AT MEASUREMENT tP10-SYSROW-DCLICK-A
-## 2026-12-25; the screen-transition RESOLVER is TRIGGER: UNKNOWN per D46, so
-## the row does NOT close). Law: docs/re/_wip_tP10SYSROW.md F0-F11.
+## them") — OPEN (TRIGGER+PREDICATE CLOSED tP10-SYSROW-DCLICK-A 2026-12-25; the
+## screen-change RESOLVER is now IDENTIFIED AT MEASUREMENT tP10-SYSROW-CONSUMER
+## 2026-12-25 clause (6) — fn 0x56e10's store at 0x56f66, msg id == windows.txt
+## STATE/screen id — but D46 still withholds the TRANSITION port until the
+## live witness L1/L2 lands, so the row does NOT close). Law: docs/re/
+## _wip_tP10SYSROW.md F0-F15 (F10/F11 SUPERSEDED by F13/F15 — read those).
 WHAT CLOSED (all measured from save 49.sav runtime code bytes, instruments
 scripts/tP10SYSROW2_lin.py + tP10SYSROW2_xref.py + tP10SYSROW2_dispx.py):
 (1) SURFACE IDENTITY CORRECTED — the system-view planet list is STATPLANLST

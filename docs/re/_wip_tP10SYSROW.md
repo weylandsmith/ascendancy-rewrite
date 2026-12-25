@@ -416,12 +416,15 @@ EBX-carries-the-msg-id ABI (F4), the 0x51834/0x51a67 arm and its DAT writes
 [DS 0x484ec] = (320,240)-in-saves caveat (F9). All measured this iteration.
 
 ## F13 — THE CONSUMER IS FOUND STATICALLY: fn 0x5a294 IS THE MSG-ID ->
-## SCREEN-TEMPLATE LOADER, AND THE FIFO PATH THE PREVIOUS ITERATION FOLLOWED
-## IS A NO-OP IN EVERY CAPTURED SAVE. (measured THIS iteration from save 49.sav
+## SCREEN-TEMPLATE LOADER, AND THE LEAVE-HANDLER LEG OF fn 0x56e10 IS A NO-OP
+## IN EVERY CAPTURED SAVE. (measured THIS iteration from save 49.sav
 ## runtime code+data with scripts/tP10SYSROW2_lin.py + a whole-span capstone
 ## sweep; P0=0x1bf450 H=0x88. This section REPLACES an earlier F13/F14 draft
 ## that contained an off-by-H data-bias error — git history holds it; the
-## corrected readings are below and are the ones to trust.)
+## corrected readings are below and are the ones to trust. READ F15 TOO: it
+## completes this section, and the "no-op" scope below is ONLY the leave-handler
+## leg at 0x56eaa — the screen-change store at 0x56f66 and the enter-handler
+## call at 0x56ff0 are NOT gated on it.)
 
 ### BIAS LAWS RE-CONFIRMED THE HARD WAY (do not re-derive)
   1. CODE immediates in RAM are `P0 + code_addr` (so boot `mov ebx,0x2196e4`

@@ -9,13 +9,18 @@ Object base: the window manager is the STATIC object at DS disp 0x7a35c
 Entry i = base + i*142 + 0x3064; fields: id word (high half of +0x3064),
 +0x30ea word, handler A +0x30ec, handler B +0x30f0.
 
-BIAS (F4 correction): code bytes at MEM[P0 + H + code_addr]; a stored POINTER
-value v points at bytes MEM[P0 + H + (v - P0)].
+BIAS LAWS (docs/re/dosbox-debugger.md IMMEDIATE-KIND LAW; F4/F13 correction):
+  CODE address X      -> save bytes MEM[P0 + H + X]
+  DATA address X      -> save bytes MEM[DS + H + X]   (DS = 0x242000; the
+                         manager object is DS disp 0x7a35c -> guest 0x2bc35c)
+  A stored POINTER value v points at MEM[P0 + H + (v - P0)] == MEM[H + v].
+P0 + DS is NOT a valid base — it double-counts the image base and reads empty
+space (that bug produced a bogus "mgr pointer = 0" during this iteration).
 
 Run under /home/hrethric/tools/revenv/bin/python.
   tP10SYSROW3_route.py table      # the 32 route entries as stored in the save
   tP10SYSROW3_route.py counts     # mgr+0x4226 / +0x4228 / +0x44aa / +0x44ac
-  tP10SYSROW3_route.py dis START END [grep]
+  tP10SYSROW3_route.py str DISP N # NUL-string at a DS displacement
 """
 import struct
 import sys
@@ -35,7 +40,12 @@ def bytes_at_guest(v, n):
 
 
 def u32_at(disp, off=0):
-    return struct.unpack_from("<I", D.MEM, D.P0 + D.H + D.DS + disp + off)[0]
+    """u32 at a DS displacement: DATA bias MEM[DS + H + disp]."""
+    return struct.unpack_from("<I", D.MEM, D.DS + D.H + disp + off)[0]
+
+
+def ds_str(disp, n=64):
+    return D.MEM[D.DS + D.H + disp: D.DS + D.H + disp + n].split(b"\x00")[0]
 
 
 def code_name(v):
@@ -83,9 +93,8 @@ def counts():
         print(f"  entry[{i}] code={code} msgid={mid:#x} param={par:#x}")
 
 
-def dis(lo, hi, pat=None):
-    import re
-    m = Cs(CS_ARCH_X86, CS_MODE_32)
+def dis_unused():
+    raise SystemExit("use tP10SYSROW2_lin.py dump for disassembly")
     data = D.MEM[D.P0 + D.H + lo: D.P0 + D.H + hi]
     n = 0
     for ins in m.disasm(data, lo):
@@ -102,6 +111,6 @@ if __name__ == "__main__":
         table()
     elif mode == "counts":
         counts()
-    elif mode == "dis":
-        dis(int(sys.argv[2], 16), int(sys.argv[3], 16),
-            sys.argv[4] if len(sys.argv) > 4 else None)
+    elif mode == "str":
+        print(repr(ds_str(int(sys.argv[2], 16),
+                          int(sys.argv[3]) if len(sys.argv) > 3 else 64)))
