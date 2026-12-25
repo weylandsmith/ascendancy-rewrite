@@ -5,6 +5,15 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-25
+- Text in popups, dialog boxes, the current-project box, and the research
+  detail pane is now the original's BIG font — the same complaint as
+  playtest-10's "fonts are too small" had one measured cause: the game drew
+  the small 8-pixel face where the original draws its 11-pixel face (the
+  original's own pixels matched the big face exactly, pixel for pixel, on
+  every string measured). Button labels and dialog body lines also moved up
+  to the original's measured ink lines, and multi-line popup text now uses
+  the original's 13-pixel line pitch (the old 12 came from a scaled-down
+  screenshot that couldn't tell 12 from 13).
 - Clicking a planet row on the Planets (status) screen now follows the
   original's left/right rule: press the LEFT half of a row (x <= 150, where
   the star's sun art sits) and you get that star's system view; press the

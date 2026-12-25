@@ -256,7 +256,7 @@ TEST(projbox_paint_wiring_tprojnone) {
     if (kUi.empty()) { CHECK(!"ui.cpp unreadable"); return; }
     CHECK(kUi.find("projectBoxLine2Y(camp, planetStar, planetPick)") !=
           std::string::npos);
-    CHECK(kUi.find("pb.y0 + (y2 > 0 ? y2 : 80), ln2, false,") !=
+    CHECK(kUi.find("pb.y0 + (y2 > 0 ? y2 : 80), ln2, true,") !=
           std::string::npos);
     CHECK(kUi.find("pb.y1 - 14, ln2") == std::string::npos);
     // The law module owns the anchors (0x3d162 ebx=0x19=25, 0x3d133
@@ -284,7 +284,7 @@ TEST(projbox_paint_wiring_tprojeta) {
     CHECK(kUi.find("if (boxLines.size() > 1) {") != std::string::npos);
     CHECK(kUi.find("projectBoxLine2Y(camp, planetStar, planetPick)") !=
           std::string::npos);
-    CHECK(kUi.find("pb.y0 + (y2 > 0 ? y2 : 80), ln2, false,") !=
+    CHECK(kUi.find("pb.y0 + (y2 > 0 ? y2 : 80), ln2, true,") !=
           std::string::npos);
     CHECK(kUi.find("pb.y1 - 14, ln2") == std::string::npos);
     // The hard-coded "No Project" default for THIS panel is gone: the only

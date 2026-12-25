@@ -96,7 +96,46 @@ TEST(popup_centre_and_pitch_tpoplayout) {
     CHECK(au::popupCentreX(100, 300, 100) == 200);   // exact centre
     CHECK(au::popupCentreX(100, 300, 101) == 199);   // integer law == C div
     CHECK(au::popupCentreX(75, 305, 0) == 227);      // EVENTWIN box x0
-    CHECK(au::kPopupLinePitch == 12);                // refcap-measured
+    // tP10-FONTS: 13, measured AT SCALE 1.0 (banked t298 notice-popup
+    // witness, guest ink tops 250/263/289 -> pitch 13, paragraph gap 26 =
+    // 2x13; docs/re/_wip_tP10FONTS.md F10). The old 12 came from the 512x398
+    // refcap (10 capture rows / 0.829 = 12.06) — a scale-converted reading
+    // that cannot separate 12 from 13. Law 0x2fc42 pitch = faceH + 2 with
+    // the MEASURED popup face height 11 (bigfont) gives 13.
+    CHECK(au::kPopupLinePitch == 13);
+}
+
+// 3b. tP10-FONTS FACE LAW: the popup family draws the BIG face. Witness:
+// the t728 rewrite-vs-original composite (planet-square popup, scale 1.0)
+// fits bigfont at IoU 1.000 on four independent strings (title/body/Build/
+// Cancel) while smfont fits at <=0.44; the banked t298 notice witness at
+// scale 1.0 shows 10-11-row ink bands (bigfont caps 0..9; sm caps 0..6).
+// docs/re/_wip_tP10FONTS.md F6/F10. Port-side re-measure:
+// scripts/tP10FONTS_witness.sh (title 'Research' big IoU 1.000 / sm 0.279).
+TEST(popup_face_big_tP10fonts) {
+    const std::string ui = slurp("rewrite/src/ui/ui.cpp");
+    CHECK(!ui.empty());  // anti-vacuity
+    // The planet-square popup title/body loop draws the BIG face (true) with
+    // the wrap lambda measuring the SAME face.
+    CHECK(ui.find("ly, s, true, kText);") != std::string::npos);
+    CHECK(ui.find("return txt.width(q, true);") != std::string::npos);
+    // Planet popup button labels: big face at the measured ink-top law
+    // band y0 + 8 (witness ink rows 345..354 = band 337+8).
+    CHECK(ui.find("b.y0 + 8, lab, true, kText);") != std::string::npos);
+    // Notice (EVENTWIN) body + button label: big face; body anchor moved to
+    // the scale-1.0 witness ink top win.y0+130 (tP9-POPUPCHROME named seam).
+    CHECK(ui.find("int ly = nw.y0 + 130;") != std::string::npos);
+    CHECK(ui.find("br.y0 + 8, label, true,") != std::string::npos);
+    // Ability dialog: same family, big face.
+    CHECK(ui.find("kAbilityWin.y0 + 50, ap->title, true, grn);") !=
+          std::string::npos);
+    // The planet project-box lines draw the big face (witness: "No Project"
+    // ink rows 18..28 = PLBUILD y0 8 + 10, 11 rows big caps).
+    CHECK(ui.find("pb.y0 + 10, pj, true, kText);") != std::string::npos);
+    // RETIRED: the sm-face popup draws these replaced must stay gone.
+    CHECK(ui.find("ly, s, false, kText);") == std::string::npos);
+    CHECK(ui.find("b.y0 + 11, lab, false, kText);") == std::string::npos);
+    CHECK(ui.find("int ly = nw.y0 + 120;") == std::string::npos);
 }
 
 // 4. WIRING: every popup paint route uses the shared helper. Source-scan

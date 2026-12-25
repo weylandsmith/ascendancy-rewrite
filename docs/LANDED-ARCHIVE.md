@@ -15,6 +15,7 @@ Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -310,6 +311,49 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-LOAD 2026-12-24 (LOADING A SAVE NOW ENTERS THE GAME AT THE
+SAVED DAY; COLD RESUME RESTORES THE NEWEST SAVE; THE DAY-0/NO-SPECIES
+SYMPTOM IS THE FRESH-BOOT PATH LEAKING THROUGH — CLOSED AT MEASUREMENT,
+PORT-SIDE). USER RULING playtest-10 General-2 (docs/DECISIONS.md:1703):
+"When I load a save, it should go to the galaxy screen. In this build, it
+drops back to the title screen, and I can't actually access the saved game.
+When I click return to current game ... it returns to a different game
+that's at day 0 ... no species selected". ROOT CAUSES (source-level,
+@0ddc70ae, docs/re/_wip_tP10LOAD.md F1-F2): (1) the title Load screen's
+accepted pick was COMPUTED AND DISCARDED — title.cpp called runLoadScreen,
+took the pick index, and fell through back to the title loop; nothing read
+the slot. (2) cold RESUME always booted a FRESH scenario — main.cpp's title
+loop entered the Campaign constructor unconditionally, so "Return to
+Current Game" with a save on disk made a new day-0 game (playerSpecies -1
+= the human default = the "no species selected" symptom). FIX (port-side;
+no vendor-behaviour claim needed — the affordance already existed, D46
+clean): title Load pick, mid-game Alt-L pick, and cold-title RESUME all
+route through loadCampaignSaveWithTablesFor (the existing pinned
+writer/reader machinery from tSHIPYARD-5-SAVE/tP9-SAVETITLE — dip set
+rebuilt per load via deserializeCampaign, tree/items/gizmos cached per
+dataRoot); main.cpp loop restores BEFORE the campaign entry and skips the
+title on a pending mid-game load; runLoadScreen gained a loadDir validator
+that refuses non-CSAV slots BY NAME at the pick (loadPickAccepts stays the
+pure law; nothing loads on refuse). newestLoadableSave (menulaw) picks the
+newest CSAV magic-valid .sav for cold RESUME. E2E WITNESS
+scripts/tP10LOAD_witness.sh PASS (xvfb+xsend real binary): save at turn 1
+-> Esc to title -> LOAD row click -> "load restore ... turn 1" enters the
+campaign at the SAVED turn; cold restart + RESUME -> "ui title resume
+restore" enters the saved game (not day 0). PINS test_loadentry_tp10load.cpp
+(4 pins: save->load campaignStateEqual round-trip + turn/species/seed;
+newest-loadable pick law incl. foreign/garbage refusal; title Load-branch
+shape routes the pick to restore not back-to-title; main.cpp restore-before
+-entry shape) — suite 1115/0, gate green. Pins updated for the arg-list
+growth (tWIN1 tail, tP9SAVETITLE arg, tESC1 two-setter law, tPF1d
+quit-count 7). HONEST NEGATIVES: the vendor load-screen row-click TRIGGER
+stays unmapped (windows.txt LOADSCREEN msg ids exist; the ENTER-GAME effect
+is the USER RULING on the port's own screen — no vendor flow claimed); a
+foreign vendor .SAV still refuses by magic (import stays out of scope,
+REFUTED route); a fresh machine with ZERO saves still shows the fresh
+scenario (correct behaviour, not the defect). CHANGELOG 2026-12-24 line
+ships.
 
 LANDED tQ11-YAWTRIG-STATIC 2026-12-24 (THE MOUSE->MSG-50 YAW TRIGGER CHAIN
 IS CLOSED STATICALLY + THE GATE STATE IS MEASURED IN A SAVE; THE YAW RATE

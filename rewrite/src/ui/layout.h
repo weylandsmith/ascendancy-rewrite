@@ -98,12 +98,17 @@ inline int popupCentreX(int boxX0, int boxW, int lineWidth) {
 // LINE PITCH LAW [verified 0x2fc42 `add eax,2`: pitch = face height + 2].
 // The popup family draws through a .shp font record (0x1fc34(0x9f10c, lib 7,
 // rec WORD[0x6fd52+race*2]) — that face is NOT the decoded .fnt faces; its
-// height is uncited). THE MEASURED POPUP PITCH is 12 px: refcap
-// scratchpad/original-planet-screen-popup-*.png body line1->line2 = 10 rows
-// on the 398-tall capture == 12.06 logical px. The port draws sm glyphs at
-// that measured pitch (vendor popup-face height 10 by the faceH+2 law —
-// named seam, the .shp font record is undecoded).
-inline constexpr int kPopupLinePitch = 12;
+// height was uncited. tP10-FONTS MEASURED the face at scale 1.0 (banked
+// witness work/r1/t298-run2-swallowed-popup/_raw_11_popup.png, guest =
+// img-(80,100): body ink tops guest 250/263/289 = PITCH 13, band heights
+// 10-11 rows = bigfont caps+descenders, NOT smfont's 8; button-label ink
+// rows 345..354 = 10-row caps). The earlier 12 came from the 512x398 refcap
+// ("10 capture rows = 12.06 logical") — a scale-converted reading that
+// cannot distinguish 12 from 13 (a true 13 reads 10.4-10.8 rows at 0.83).
+// faceH = 11 (the .fnt bigfont, whose GLYPHS the same witness proves
+// pixel-exact at the planet popup, docs/re/_wip_tP10FONTS.md F6/F10), so the
+// law's own arithmetic now gives 13.
+inline constexpr int kPopupLinePitch = 13;
 
 // tRES2-1 NOTICE BUTTON LAW (event21/event22, docs/re/_wip_tRES2-1.md T8):
 // the EVENTWIN carries TWO static button wells (windows.txt EVENTBUTTON0

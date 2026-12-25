@@ -5161,8 +5161,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                   pb.y0 + 30);
                     }
                     txt.draw(ren,
-                             (pb.x0 + pb.x1) / 2 - txt.width(pj, false) / 2,
-                             pb.y0 + 10, pj, false, kText);
+                             (pb.x0 + pb.x1) / 2 - txt.width(pj, true) / 2,
+                             pb.y0 + 10, pj, true, kText);
                     // tPROJ-NONE F9: line-2 anchor is CITED, not a guess —
                     // draw1 ebx=0x50 (armed/ordered, 0x3d133) or ebx=0x19
                     // (idle no-pop pair, 0x3d162), added to the rect y0 by
@@ -5174,8 +5174,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const int y2 =
                             projectBoxLine2Y(camp, planetStar, planetPick);
                         txt.draw(ren, (pb.x0 + pb.x1) / 2 -
-                                           txt.width(ln2, false) / 2,
-                                 pb.y0 + (y2 > 0 ? y2 : 80), ln2, false,
+                                           txt.width(ln2, true) / 2,
+                                 pb.y0 + (y2 > 0 ? y2 : 80), ln2, true,
                                  kText);
                         // Witness line (once per rendered string).
                         static std::set<std::string> sLoggedEta;
@@ -6079,12 +6079,21 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             for (const auto& s : ascend::ui::popupWrap(
                                      planetPopup[li].text, bxW,
                                      [&](const std::string& q) {
-                                         return txt.width(q, false);
+                                         return txt.width(q, true);
                                      })) {
+                                // tP10-FONTS: BIG face — the vendor draws the
+                                // popup family in bigfont, PIXEL-EXACT at
+                                // IoU 1.000 on the t728 rewrite-vs-original
+                                // witness (title/body/button labels, all four
+                                // runs; docs/re/_wip_tP10FONTS.md F6). The
+                                // smfont draw was playtest-10 General-1
+                                // "fonts are too small". Caps of BOTH faces
+                                // start at cell row 0, so the cited anchors
+                                // (frameTop+44/+101) are face-invariant.
                                 txt.draw(ren,
                                          ascend::ui::popupCentreX(
-                                             bx0, bxW, txt.width(s, false)),
-                                         ly, s, false, kText);
+                                             bx0, bxW, txt.width(s, true)),
+                                         ly, s, true, kText);
                                 ly += ascend::ui::kPopupLinePitch;
                             }
                         }
@@ -6120,10 +6129,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                             int(i));
                             // tPOPUPLAYOUT-1: REAL ink metrics replace the
                             // 7px/char approximation (the tPF-2d named seam;
-                            // advance == width, fnt.md).
-                            const int lw = txt.width(lab, false);
+                            // advance == width, fnt.md). tP10-FONTS: BIG face
+                            // + ink-top law INK TOP = band y0 + 8 (t728
+                            // witness: vendor label ink guest rows 345..354 =
+                            // band 337+8, 10-row big caps; docs/re/
+                            // _wip_tP10FONTS.md F6/F10/F12 — the +11 sm draw
+                            // sat 3 px low AND 3 rows short).
+                            const int lw = txt.width(lab, true);
                             txt.draw(ren, b.x0 + (b.x1 - b.x0 + 1 - lw) / 2,
-                                     b.y0 + 11, lab, false, kText);
+                                     b.y0 + 8, lab, true, kText);
                         }
                     }
                 }
@@ -6630,10 +6644,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         if (nd.state == TechNodeState::Study) queued = nd.row;
                     const int paneRow = resSel >= 0 ? resSel : queued;
                     if (paneRow >= 0) {
+                        // tP10-FONTS: the vendor research pane is WITNESSED
+                        // bigfont at 0.00 mismatch/char (DP-tile decode of
+                        // "Current Project"/"(37 days)" on the restored
+                        // turn-1086 capture, docs/re/_wip_tP9RSHOVERETA_Q12.md
+                        // W2 — the tP9Q12B residual "the port's pane face is
+                        // smfont where the vendor's was bigfont" CLOSED).
                         auto centred = [&](int y, const std::string& s,
                                            SDL_Color col) {
-                            const int w = txt.width(s, false);
-                            txt.draw(ren, panelCx - w / 2, y, s, false, col);
+                            const int w = txt.width(s, true);
+                            txt.draw(ren, panelCx - w / 2, y, s, true, col);
                         };
                         const SDL_Color grn{0, 230, 90, 255};
                         // TECH ART + RING (0x4871e art, 0x487a4 ring; the
@@ -8498,19 +8518,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // (window-relative), pitch 12; box x-inset 15 per side.
                 const int abx0 = kAbilityWin.x0 + 15,
                          abW = (kAbilityWin.x1 - 15) - abx0;
+                // tP10-FONTS: the ability popup is the SAME 0x2fb38 popup
+                // family as the planet popup (help.txt pos anchors, pitch
+                // kPopupLinePitch) whose face is MEASURED bigfont at IoU
+                // 1.000 (docs/re/_wip_tP10FONTS.md F6) and whose notice twin
+                // is witnessed big at scale 1.0 (F10). Face flipped; anchors
+                // untouched (caps start at cell row 0 in both faces).
                 txt.draw(ren,
                          ascend::ui::popupCentreX(
-                             abx0, abW, txt.width(ap->title, false)),
-                         kAbilityWin.y0 + 50, ap->title, false, grn);
+                             abx0, abW, txt.width(ap->title, true)),
+                         kAbilityWin.y0 + 50, ap->title, true, grn);
                 int y = kAbilityWin.y0 + 125;
                 for (const auto& ln : ascend::ui::popupWrap(
                          ap->body, abW, [&](const std::string& q) {
-                             return txt.width(q, false);
+                             return txt.width(q, true);
                          })) {
                     txt.draw(ren,
                              ascend::ui::popupCentreX(
-                                 abx0, abW, txt.width(ln, false)),
-                             y, ln, false, kText);
+                                 abx0, abW, txt.width(ln, true)),
+                             y, ln, true, kText);
                     y += ascend::ui::kPopupLinePitch;
                 }
                 if (!ap->chargeLine.empty()) {
@@ -8527,7 +8553,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // ready" was the vendor law, not a guess.
                     if (rem > 0)
                         txt.draw(ren, kAbilityWin.x0 + 10, kAbilityWin.y0 + 160,
-                                 formatChargeLine(ap->chargeLine, rem), false,
+                                 formatChargeLine(ap->chargeLine, rem), true,
                                  kDim);
                 }
                 // tABIL-USE-2 + t631-ABILCHARGE (docs/re/_wip_tABILUSE2.md
@@ -8866,16 +8892,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // (measured 250..272 first body line in the witness; the hard
                 // 220 this line used to carry was 100+120 off the dead
                 // windows.txt row).
-                int ly = nw.y0 + 120;
+                // tP10-FONTS: face BIG + ink-top law MEASURED AT SCALE 1.0
+                // (banked witness work/r1/t298-run2-swallowed-popup/
+                // _raw_11_popup.png, guest = img-(80,100): body ink tops at
+                // guest y 250/263/289 = win.y0(120) + 130, pitch 13; band
+                // heights 10-11 rows = bigfont caps+descenders). The +120
+                // anchor sat 10 px HIGH against that witness — the seam
+                // tP9-POPUPCHROME named ("dialog BODY ink sits at win.y0+130
+                // vs the port's +120") is CLOSED here. docs/re/
+                // _wip_tP10FONTS.md F10.
+                int ly = nw.y0 + 130;
                 for (const auto& s : ascend::ui::popupWrap(
                          ascend::ui::popupDslTransform(ntext), bxW,
                          [&](const std::string& q) {
-                             return txt.width(q, false);
+                             return txt.width(q, true);
                          })) {
                     txt.draw(ren,
                              ascend::ui::popupCentreX(bx0, bxW,
-                                                      txt.width(s, false)),
-                             ly, s, false, kText);
+                                                      txt.width(s, true)),
+                             ly, s, true, kText);
                     ly += ascend::ui::kPopupLinePitch;
                 }
             }
@@ -8959,16 +8994,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // _raw_11_popup.png: the whole band guest y337..367 x88..406
                 // is uniform palette 0xf2, zero outline pixels. The port's
                 // darker fill + 1-px outline were INVENTED chrome — deleted.
-                const int w = txt.width(label, false);
+                const int w = txt.width(label, true);
                 // Label pen 0xf3 = game.pal (63,63,63)*4 = pure white
                 // (default-pen leg 0x2fb8f; witness label ink (255,255,255)
                 // EXACT), and the ink TOP sits at band y0 + 8 (witness rows
                 // 345..354 vs band top 337; the 0x2fb38 vertical-leg
                 // selection for the button's flags=3 is the named residue
                 // W5a). X stays centred per flags bit0 (0x2fc71, tEVENTBTN
-                // W7 witness-verified to 0.75 px).
+                // W7 witness-verified to 0.75 px). tP10-FONTS: the witness
+                // ink bands are 10 ROWS = bigfont caps (smfont caps are 7),
+                // so the face is BIG — the sm draw put 7-row glyphs at the
+                // 10-row ink-top anchor.
                 txt.draw(ren, br.x0 + (br.x1 - br.x0 + 1 - w) / 2,
-                         br.y0 + 8, label, false,
+                         br.y0 + 8, label, true,
                          SDL_Color{255, 255, 255, 255});
             }
         }

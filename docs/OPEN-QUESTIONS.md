@@ -6618,3 +6618,56 @@ PORT NOW RUNS THE WITNESSED FLOW, NOT THE OLD SUN-ART SPLIT:
     never disagree). A synthetic motion-then-off-band-click sequence could
     disagree; no vendor witness of that sequence exists, so the port keeps the
     press-point resolution and this residue stays named, not closed.
+
+## P10-FONTS (playtest-10 General-1: "Fonts are too small.") — CAUSE CLOSED AT MEASUREMENT + PORTED tP10-FONTS 2026-12-25 (law docs/re/_wip_tP10FONTS.md F1-F12); ROW STAYS OPEN for the unwitnessed small-face sites (list at the end).
+CAUSE (a) FACE SELECTION, NOT (b) SCALE — the t728 rewrite-vs-original
+composite is 1:1 in both halves (popup interior px-count identical 7803/4879/
+3582/615 vs 7785/4892/3583/615; chrome bevels at the same rows), so the port
+draws the 8-row smfont where the vendor draws the 11-row BIG face. PROOF
+(F6): .fnt template IoU fit of four independent strings in the composite —
+LEFT (port) fits smfont at IoU 1.000 (title "White Square" w60, body 56-glyph
+line inter 563/union 563, "Build" 20, "Cancel" 30, "No Project" 51), RIGHT
+(vendor) fits bigfont at IoU 1.000 (w67/282/23/33/57); near-miss offsets
+score <=0.44. Ink band heights: port 7-8 rows (sm caps 0..6), vendor 10-11
+(big caps 0..9 + descenders 3..10).
+SECOND MEASUREMENT FROM THE SAME WITNESS (F10, the banked t298 notice popup
+_raw_11_popup.png at scale 1.0, guest=img-(80,100)): popup body ink tops guest
+250/263/289 -> LINE PITCH 13 (paragraph gap 26 = 2x13), bands 10-11 rows =
+bigfont; button-label ink 345..354 = band y0 337+8, 10-row caps. The banked
+kPopupLinePitch=12 came from the 512x398 refcap (10 rows / 0.829 = 12.06) —
+a scale-converted reading that cannot separate 12 from 13; the scale-1.0
+witness wins. Law 0x2fc42 pitch = faceH+2 with faceH=11 (bigfont, whose glyphs
+F6 proves pixel-exact) now computes 13.
+PORT (rewrite/src; PRESENTATION-only, no state mutation): face false->true
+(smfont->bigfont) at the WITNESSED popup-family sites — planet-square popup
+title/body (ui.cpp planetPopup loop + wrap lambda), planet popup button labels
+(+ y b.y0+11->+8: vendor ink top 345 = band 337+8, the +11 sm draw sat 3px
+low AND 3 rows short), notice (EVENTWIN) body (+ anchor y0+120->+130: the
+scale-1.0 ink-top witness CLOSES the tP9-POPUPCHROME named seam "body ink
+sits at win.y0+130 vs the port's +120"), notice button label (+8 stays, face
+flips — the banked 345..354 witness bands ARE 10-row big caps), ability
+dialog title/body/charge line (same 0x2fb38 family; NAMED RESIDUE: no direct
+ability-popup pixel witness), project-box lines 1+2 (witness "No Project" ink
+18..28 = PLBUILD y0 8 + 10, anchor unchanged), research-pane centred() lambda
+(the vendor pane was ALREADY witnessed bigfont at 0.00 mismatch/char —
+_wip_tP9RSHOVERETA_Q12 W2; the tP9Q12B residual "port pane is smfont where
+vendor was bigfont" CLOSED). kPopupLinePitch 12->13 (layout.h, law arithmetic
+restored). Caps of BOTH faces start at cell row 0 (fnt.md S1), so every cited
+anchor is face-invariant — only the pitch and the +11->+8 button top moved.
+PINS test_poplayout_tPOPUPLAYOUT popup_face_big_tP10fonts (statement anchors
++ retired-defect absences), kPopupLinePitch pin 12->13 with the witness
+cited, test_projbox_tprojeta ln2 anchor updated; MUTATION-CAUGHT (flip one
+draw back to false -> 2 CHECKs fail); suite 1137/0.
+LIVE PORT WITNESS scripts/tP10FONTS_witness.sh + tP10FONTS_portmeasure.py
+VERDICT PASS on the rebuilt binary: title band 11 rows, button-label band 10
+rows, title "Research" template fit big IoU 1.000 vs sm 0.279.
+STILL OPEN (unwitnessed small-face sites, NOT flipped this iteration): the
+0x2fc42 popup-family law is face-11 MEASURED, but typography.md S2 says the
+TEXTITEM face field decides face-per-site, so the remaining txt.draw(...,
+false, ...) sites are per-surface questions: system-view header name rows
+(ui.cpp 515/10 + 493/12 + class row; test_sysheader_tsysscr10 PINS the false
+at 515/10 — the t728 composite's system-view header was NOT in frame), sys
+hover text, cosmos readout, status detail rows, ability button labels
+(br.y+5), ship-name edit, load list, intro wells. Each needs its own vendor
+witness (the t728 composites + t298 banked shots cover the popup family;
+typography.md S2 already proves BIG for rail labels/newgame labels by fit).

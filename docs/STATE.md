@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-25T05:35
+updated: 2026-12-25T12:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,40 +101,33 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-FONTS — THE PORT'S TEXT IS TOO SMALL (playtest-10 General note 1,
-verbatim: "Fonts are too small."). This is the top GENERAL complaint of the
-2026-12-24 ruling and it degrades EVERY screen, so it outranks the remaining
-system-view cosmetics; tPUSH10 (the user-queued public push) follows it
-directly, so landing this first puts the fix in that push.
-TASK SHAPE (size by probe count, ~30 probes):
-  1. MEASURE, do not guess: the vendor face metrics are already closed (OQ-017,
-     docs/re/fnt.md — the .fnt codec + the 1B/px law; faces smfont.fnt,
-     bigfont.fnt, intro.fnt; main.cpp --fonts prints an ink census). What is
-     NOT measured is which face the vendor draws WHERE and at what cell pitch:
-     the port's own glyph cell + line pitch is the suspect. Measure the
-     VENDOR's text metrics from banked captures (work/r1 captures are
-     800x600 of a 640x480 guest = /1.25 to native; the t3/t417b status-row
-     captures already have ink-column censuses) — glyph cap height, ink pitch,
-     and line pitch per screen — and compare against the port's face selection
-     (rewrite/src/ui/ui_internal.h vendor faces, layout.h:100 notes the
-     system-view face is NOT a decoded .fnt face).
-     INSTRUMENT PATTERN TO COPY: scripts/t417b_statusbg_witness.sh +
-     scripts/t427_witness_census.py (capture -> /1.25 -> ink-column census).
-  2. DECIDE with evidence which of the two causes it is: (a) the port draws
-     the SMALL face where the vendor draws the LARGE face (face SELECTION), or
-     (b) the port draws the right face at the wrong cell size (SCALE/BLIT).
-     These have different fixes; do not ship a scale factor without (1).
-  3. PORT the measured law + pins + a pixel witness (an ink-height measurement
-     on a port capture vs the vendor capture at the SAME screen), CHANGELOG
-     line in player terms.
-DO NOT invent a scale factor. If the measurement shows the port already draws
-the vendor's metrics on the screens measurable from banked captures, the honest
-output is that finding + a NAMED seam for the unmeasurable screens, and the
-row stays open.
-ORDERING RATIONALE: playability-first per the 2026-12-24 directive; the row
-press (tP10-SYSROW-DCLICK-B, playtest-10 System note 4) LANDED this iteration,
-so this General-note-1 row is the head of the queue, and tPUSH10 is queued
-immediately behind it by user request.
+NEXT tPUSH10 (USER-REQUESTED 2026-12-25, verbatim: "queue up a push to github
+after tP10-FONTS") — tP10-FONTS LANDED 2026-12-25 (see the LANDED block at the
+top of the block region), so the push is now the head of the queue.
+Procedure = the proven tPUSH9 one (LANDED tPUSH9 block + docs/re/_wip_tPUSH6.md
+P4): (1) TOKEN PROBE FIRST — curl with Authorization Bearer ~/.config/gh-pub-token
+against api.github.com/rate_limit; 401 = DEAD, then SKIP the push, file USER
+ACTION REQUIRED in the LANDED block (mint fine-grained PAT, contents:write,
+replace the file mode 600) and continue to the next queue row. (2) gate green
+on local main. (3) CHANGELOG.md completeness: every rewrite/src commit since
+the tPUSH9 tip 88640e2b gets a player-facing line (ship select+move orders,
+planet-popup Escape, ship naming dialog, component rail, status-row screen
+open, fonts — the fonts line LANDED with tP10-FONTS, verify it reads well for
+a visitor). (4) export GITHUB_USER=weylandsmith bash scripts/publish_public.sh
+/tmp/pubpush-tpush10; verify 0 vendor paths in ls-files, uniform Weyland Smith
+identity. (5) verify FAST-FORWARD vs the LIVE lease sha before building;
+Release build + run_tests 0 failed IN the export. (6) push with the lease read
+LIVE at push time (git ls-remote), throwaway GIT_ASKPASS helper mode 700
+(Username->weylandsmith, Password->token file, delete after),
+--force-with-lease=refs/heads/main:"$LEASE" against
+https://github.com/weylandsmith/ascendancy-rewrite.git
+refs/heads/main:refs/heads/main. NEVER push on a failed lease read. (7)
+FRESH-CLONE verify (tip sha, vendor-free, build, tests) + LANDED block +
+ruling-page READY note naming what to playtest (the fonts fix is the headline
+item for the playtest: popups/dialogs/project box/research pane are now big
+font; ask the user specifically whether the popup text size now matches).
+ORDERING RATIONALE: the user queued the push directly behind tP10-FONTS and
+FONTS has landed; every other queue row waits.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
@@ -152,30 +145,6 @@ immediately behind it by user request.
   click — a live witness of the vendor click-pair is REFUTED-BY-CAPTURE
   t306/t322, so this seam closes only by user playtest acceptance or a new
   capture).
-- tP10-FONTS: "fonts are too small" — compare port font metrics vs vendor
-  .fnt (OQ-017 codec already closed; this is a scale/selection bug).
-- tPUSH10 (USER-REQUESTED 2026-12-25, verbatim: "queue up a push to github
-  after tP10-FONTS") — PUBLIC PUSH immediately after tP10-FONTS lands, before
-  every row below it. Procedure = the proven tPUSH9 one (LANDED tPUSH9 block
-  + docs/re/_wip_tPUSH6.md P4): (1) TOKEN PROBE FIRST — curl with
-  Authorization Bearer ~/.config/gh-pub-token against api.github.com/
-  rate_limit; 401 = DEAD, then SKIP the push, file USER ACTION REQUIRED in
-  the LANDED block (mint fine-grained PAT, contents:write, replace the file
-  mode 600) and continue to the next queue row. (2) gate green on local main.
-  (3) CHANGELOG.md completeness: every rewrite/src commit since the tPUSH9
-  tip 88640e2b gets a player-facing line (ship select+move orders, planet-
-  popup Escape, ship naming dialog, component rail, status-row screen open,
-  fonts). (4) export GITHUB_USER=weylandsmith bash scripts/publish_public.sh
-  /tmp/pubpush-tpush10; verify 0 vendor paths in ls-files, uniform Weyland
-  Smith identity. (5) verify FAST-FORWARD vs the LIVE lease sha before
-  building; Release build + run_tests 0 failed IN the export. (6) push with
-  the lease read LIVE at push time (git ls-remote), throwaway GIT_ASKPASS
-  helper mode 700 (Username->weylandsmith, Password->token file, delete
-  after), --force-with-lease=refs/heads/main:"$LEASE" against
-  https://github.com/weylandsmith/ascendancy-rewrite.git
-  refs/heads/main:refs/heads/main. NEVER push on a failed lease read. (7)
-  FRESH-CLONE verify (tip sha, vendor-free, build, tests) + LANDED block +
-  ruling-page READY note naming what to playtest.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic, was NEXT): a planet still occludes a
   connecting line that is in front of it; full spec lives in git history at
   the reprioritization commit (renderer 0x1a4f8 single sorted list,
@@ -273,6 +242,49 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-FONTS 2026-12-25 (THE PORT DREW ITS POPUPS/DIALOGS/PROJECT BOX IN
+THE SMALL FONT; THE VENDOR DRAWS THEM IN THE BIG FONT — MEASURED PIXEL-EXACT
+AND FIXED; LEDGER P10-FONTS CAUSE CLOSED + PORTED, ROW STAYS OPEN FOR THE
+UNWITNESSED SITES). CAUSE (playtest-10 General-1 "Fonts are too small."):
+FACE SELECTION, not scale. The t728 rewrite-vs-original composite is 1:1 in
+BOTH halves (interior px census identical 7803/4879/3582/615 vs
+7785/4892/3583/615, bevels same rows) — refuting the WM-scale hypothesis
+(t394's logical-size fix stands) — and a .fnt TEMPLATE IoU fit of four
+independent strings fits the port's ink to smfont at 1.000 (w60/20/30/51) and
+the vendor's ink to BIGFONT at 1.000 (w67/23/33/33->33/57; body line 56 glyphs
+inter 563/563 and 712/712); near-miss offsets <=0.44 (docs/re/_wip_tP10FONTS.md
+F6). SECOND scale-1.0 witness (banked t298 _raw_11_popup.png, guest=img-
+(80,100)): notice body ink tops guest 250/263/289 = PITCH 13 (paragraph gap
+26=2x13), bands 10-11 rows = bigfont caps 0..9/descenders 3..10 (sm caps 0..6,
+max band 8); button-label ink 345..354 = band y0 337+8, 10 rows. THE PITCH
+LAW 0x2fc42 pitch=faceH+2 with faceH=11 computes 13 — the old kPopupLinePitch
+=12 came from the 512x398 refcap (10 rows/0.829=12.06), a scale-converted
+reading that cannot separate 12 from 13; the scale-1.0 witness wins (F10).
+PORT (PRESENTATION-only, D46: no state mutation; faces flipped false->true
+ONLY at witnessed sites): planet-square popup title/body+wrap lambda; popup
+button labels + ink-top law b.y0+11->+8 (vendor ink 345=337+8; the +11 sm draw
+sat 3px low AND 3 rows short); notice (EVENTWIN) body + anchor y0+120->+130
+(the scale-1.0 ink-top witness CLOSES the tP9-POPUPCHROME named seam); notice
+button label (+8 stays, face flips); ability dialog title/body/charge (same
+0x2fb38 family, NAMED RESIDUE: no direct pixel witness); project-box lines
+1+2 (witness "No Project" ink 18..28 = PLBUILD y0 8+10, anchor unchanged);
+research-pane centred() lambda (the vendor pane was ALREADY witnessed bigfont
+0.00 mismatch/char tP9RSHOVERETA-Q12 W2 — that residual CLOSED);
+kPopupLinePitch 12->13 (layout.h). Caps of BOTH faces start at cell row 0
+(fnt.md S1) so every cited anchor is face-invariant. PINS:
+popup_face_big_tP10fonts (statement anchors + retired-defect absences),
+kPopupLinePitch pin 12->13 cited, projbox ln2 anchor updated;
+MUTATION-CAUGHT (one flip reverted -> 2 CHECKs fail); suite 1137/0. LIVE PORT
+WITNESS scripts/tP10FONTS_witness.sh + tP10FONTS_portmeasure.py VERDICT PASS
+(title band 11 rows, button band 10 rows, "Research" big IoU 1.000 / sm 0.279
+on the rebuilt binary). CHANGELOG line added in player terms. STILL OPEN on
+this row: the remaining txt.draw(...,false,...) sites (sys header 515/10 +
+493/12 — tsysscr10 PINS the false, sys hover, cosmos readout, status detail,
+ability buttons br.y+5, ship-name edit, load list, intro wells) need
+per-surface vendor witnesses; typography.md S2 says TEXTITEM fields all render
+BIG, which makes big the prior, but strict-close wants a witness per surface.
+NEXT: tPUSH10 (queued by the user directly behind this one).
 
 LANDED tP10-SYSROW-DCLICK-B 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
 PORTED: A PRESS ON THE LEFT HALF OF A PLANETS-LIST ROW OPENS THAT STAR'S
@@ -639,46 +651,3 @@ disc's own size stays seam S2b (port 12-px glow vs measured 195x50 bbox,
 _wip_tSYSSCR2 F8) — the small disc is WHY a crossing line reads as
 'superimposed'; (iv) ruling item (a) is closed for the red-link overlay, the
 glow-texture half stays S2b.
-
-LANDED tP10-LOAD 2026-12-24 (LOADING A SAVE NOW ENTERS THE GAME AT THE
-SAVED DAY; COLD RESUME RESTORES THE NEWEST SAVE; THE DAY-0/NO-SPECIES
-SYMPTOM IS THE FRESH-BOOT PATH LEAKING THROUGH — CLOSED AT MEASUREMENT,
-PORT-SIDE). USER RULING playtest-10 General-2 (docs/DECISIONS.md:1703):
-"When I load a save, it should go to the galaxy screen. In this build, it
-drops back to the title screen, and I can't actually access the saved game.
-When I click return to current game ... it returns to a different game
-that's at day 0 ... no species selected". ROOT CAUSES (source-level,
-@0ddc70ae, docs/re/_wip_tP10LOAD.md F1-F2): (1) the title Load screen's
-accepted pick was COMPUTED AND DISCARDED — title.cpp called runLoadScreen,
-took the pick index, and fell through back to the title loop; nothing read
-the slot. (2) cold RESUME always booted a FRESH scenario — main.cpp's title
-loop entered the Campaign constructor unconditionally, so "Return to
-Current Game" with a save on disk made a new day-0 game (playerSpecies -1
-= the human default = the "no species selected" symptom). FIX (port-side;
-no vendor-behaviour claim needed — the affordance already existed, D46
-clean): title Load pick, mid-game Alt-L pick, and cold-title RESUME all
-route through loadCampaignSaveWithTablesFor (the existing pinned
-writer/reader machinery from tSHIPYARD-5-SAVE/tP9-SAVETITLE — dip set
-rebuilt per load via deserializeCampaign, tree/items/gizmos cached per
-dataRoot); main.cpp loop restores BEFORE the campaign entry and skips the
-title on a pending mid-game load; runLoadScreen gained a loadDir validator
-that refuses non-CSAV slots BY NAME at the pick (loadPickAccepts stays the
-pure law; nothing loads on refuse). newestLoadableSave (menulaw) picks the
-newest CSAV magic-valid .sav for cold RESUME. E2E WITNESS
-scripts/tP10LOAD_witness.sh PASS (xvfb+xsend real binary): save at turn 1
--> Esc to title -> LOAD row click -> "load restore ... turn 1" enters the
-campaign at the SAVED turn; cold restart + RESUME -> "ui title resume
-restore" enters the saved game (not day 0). PINS test_loadentry_tp10load.cpp
-(4 pins: save->load campaignStateEqual round-trip + turn/species/seed;
-newest-loadable pick law incl. foreign/garbage refusal; title Load-branch
-shape routes the pick to restore not back-to-title; main.cpp restore-before
--entry shape) — suite 1115/0, gate green. Pins updated for the arg-list
-growth (tWIN1 tail, tP9SAVETITLE arg, tESC1 two-setter law, tPF1d
-quit-count 7). HONEST NEGATIVES: the vendor load-screen row-click TRIGGER
-stays unmapped (windows.txt LOADSCREEN msg ids exist; the ENTER-GAME effect
-is the USER RULING on the port's own screen — no vendor flow claimed); a
-foreign vendor .SAV still refuses by magic (import stays out of scope,
-REFUTED route); a fresh machine with ZERO saves still shows the fresh
-scenario (correct behaviour, not the defect). CHANGELOG 2026-12-24 line
-ships.
-

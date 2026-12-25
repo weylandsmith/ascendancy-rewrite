@@ -62,3 +62,20 @@ with blended edges (225,227,229)/(164,171,177) — the CORE is the class.
 Title white is the TITLE palette's (215,215,215) (t392 band-closure:
 inside a button rect only fill (0,0,8) + ink (215,215,215) exist) — do
 not unify the two whites.
+
+## 5. THE POPUP FAMILY DRAWS BIG (tP10-FONTS 2026-12-25)
+Every text run of the popup family (square/tile popups, EVENTWIN notice,
+ability dialog, project box, research detail pane) renders BIGFONT, not
+smfont. Proof (docs/re/_wip_tP10FONTS.md F6/F10): .fnt template IoU fits of
+four independent strings on the t728 rewrite-vs-original composite fit the
+port's ink to smfont 1.000 / the vendor's ink to bigfont 1.000 (near-miss
+offsets <=0.44), and the banked t298 notice witness at SCALE 1.0 shows
+10-11-row ink bands = bigfont caps 0..9 + descenders 3..10 (sm caps 0..6).
+LINE PITCH is therefore 13 = faceH(11)+2 (law 0x2fc42) — the old 12 was read
+off a 0.83-scale refcap where 13 rows measure 10.4-10.8, indistinguishable
+from 12. Scale-converted captures can NEVER settle face/pitch questions
+between 8-row and 11-row faces; only scale-1.0 captures or template fits can.
+smfont remains the body face ONLY where S2 fits prove it (newgame lore block).
+The remaining unwitnessed small-face sites are listed in the P10-FONTS ledger
+row; typography.md S2's TEXTITEM-BIG law makes big the prior, but each site
+needs its own witness before flipping (strict-close).
