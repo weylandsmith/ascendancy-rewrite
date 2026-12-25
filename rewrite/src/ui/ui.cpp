@@ -2349,7 +2349,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         }
                     }
                 } else if (screen == kScreenStatus &&
-                           statusHitFor(p, kStatusRowsTop).kind != StatusHit::None) {
+                           statusHitFor(p, kStatusRowsTop).kind !=
+                               StatusHit::None) {
                     // t405 UNIFIED HIT-MAP (statuslist.h): arrows own their
                     // measured art rects; the scrollbar column is inert
                     // (None); rows own the table left of x 619. Replaces the
@@ -2363,44 +2364,51 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         ++statusScroll;  // statusWindow clamps
                         std::printf("ui status scroll down %d\n", statusScroll);
                     } else {
+                        // tP10-SYSROW-DCLICK-B ROW PRESS (flow-map row
+                        // STATPLANLST-row-press; docs/re/_wip_tP10SYSROW.md
+                        // F13/F15/F18/F19, LIVE-witnessed runs
+                        // dbg-tP10SYSROWW2/-W4/-W5). Vendor: fn 0x33320 HOVER
+                        // GATE (no hover row -> NO post, 0x3334f) -> STATUSWND
+                        // fn 0x51834 arm 0x51a67 -> 0x51a78 `cmp [DS
+                        // 0x484ec],150 / jle`: X > 150 = PLANET branch (DAT
+                        // 0x43508 + msg 0x11 -> screen 17), X <= 150 = STAR
+                        // branch (DAT 0x43504 + msg 0x10 -> screen 16 the
+                        // system view). Witness: x=300 -> ebx=0x11 axis
+                        // 10->17; x=100 -> ebx=0x10 axis 10->16. NOT a click
+                        // count (no timer on the path, clause (5)). This
+                        // supersedes the tSTARCLICK sun-art-bbox split: the
+                        // sun (centre x=80) sits inside the measured STAR
+                        // half, so "click the star to see the system" still
+                        // holds, but the boundary is the measured 150, not
+                        // the art edge (145), and the whole right half of the
+                        // row is now the PLANET half.
                         const auto all = statusPlanets(camp, ag::kPlayer);
                         const auto win = statusWindow(all, statusScroll);
-                        if (h.row < int(win.size())) {
-                            statusSel = statusScroll + h.row;
-                            // tSTARCLICK (D38-6): the row click is KIND-TYPED,
-                            // not row-typed. Vendor fn 0x51cc7 msg-0x1c01 arm
-                            // 0x51f3b reads the clicked ITEM's kind byte and
-                            // dispatches via the table at file 0x51cb0: kinds
-                            // 1/2/3 (PLANET items) -> 0x51fb5 DAT_43508 + STATE
-                            // 17; kind 4 (the STAR/sun item) -> 0x51ff6
-                            // DAT_43504 (the selected-star datum, same as the
-                            // map star-click fn 0x28e70) + STATE 16. planet.txt
-                            // info12: "click on either the planet or the star to
-                            // go directly to them". The port splits at the
-                            // MEASURED sun-art bbox (t427 F5/F6; statuslist.h
-                            // statusSunHit) — sun -> SYSTEM view (state 16),
-                            // everything else keeps the planet route (t406).
-                            const auto& key = win[h.row];
+                        // HOVER GATE (fn 0x3334f): no row hovered -> inert.
+                        const auto hov = statusHoveredRow(p, kStatusRowsTop,
+                                                          int(win.size()));
+                        if (hov && *hov < int(win.size())) {
+                            statusSel = statusScroll + *hov;
+                            const auto& key = win[*hov];
                             const auto& s = camp.galaxy().stars[key.star];
-                            const int rowTop = kStatusRowsTop +
-                                               h.row * kStatusRowPitch;
-                            if (statusSunHit(p, rowTop)) {
-                                // Kind-4 leg (0x51ff6): DAT_43504 analog =
-                                // the session's selected star; STATE 16 push.
+                            if (statusRowBranch(p) == StatusRowBranch::Star) {
+                                // STAR branch (0x51aa1..0x51ad1): DAT_43504
+                                // analog = the session's selected star; msg
+                                // 0x10 -> fn 0x56e10 -> SCREEN 16 (the
+                                // star-system view, F18.3 screenshot).
                                 selected = key.star;
                                 stack.push(kScreenSystemView);
                                 screen = kScreenSystemView;
                                 sysSelDot = sysSelRow = sysSelShip = -1;  // fresh entry
                                 sysHover = SysHover{};       // tSYS2-HOVER
-                                std::printf("ui status sun %s -> system view "
+                                std::printf("ui status star %s -> system view "
                                             "(state 16)\n", s.name.c_str());
                                 std::fflush(stdout);
                             } else {
-                            // t406: the row click OPENS the planet view
-                            // (state 17) — planet.txt info05: from the
-                            // Planets screen "click on either the planet or
-                            // the star to go directly to them". (The old
-                            // line printed a state-17 seam instead.)
+                                // PLANET branch (0x51a84..0x51a9a): DAT_43508
+                                // analog = the row's planet; msg 0x11 ->
+                                // fn 0x56e10 -> SCREEN 17 (PLANETALLOC, the
+                                // allocation screen, F17.5 screenshot).
                             planetStar = key.star;
                             planetName = key.planetIndex < int(s.planets.size())
                                              ? s.planets[key.planetIndex].name
@@ -2439,7 +2447,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 }
                             std::printf("ui status select %s -> planet view "
                                         "(state 17)\n", planetName.c_str());
-                            }  // tSTARCLICK sun/planet split
+                            }  // tP10-SYSROW x>150 planet / x<=150 star split
                         }
                     }
                 } else if (screen == kScreenStatus) {

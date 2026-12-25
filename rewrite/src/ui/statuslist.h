@@ -244,31 +244,64 @@ struct StatusHitResult {
 };
 StatusHitResult statusHitFor(Pt p, int topY);
 
-// ---- tSTARCLICK (D38-6) ROW SUB-PART LAW: SUN vs PLANET ------------------
-// The vendor row click is KIND-TYPED, not row-typed (docs/re/_wip_tSTARCLICK.md
-// F7, fn 0x51cc7 msg-0x1c01 arm 0x51f3b -> kind byte [item+0x58] -> jump table
-// the 5 dwords inline at file 0x51cb0..0x51cc4): kinds 1/2/3 -> 0x51fb5
-// (DAT_43508 := item, RING-A STATE 17 = PLANET screen), kind 4 -> 0x51ff6
-// (DAT_43504 := item — the SAME selected-STAR datum the galaxy-map star-click
-// fn 0x28e70 stores (t308 witnessed Icarus->Vega) — then RING-A STATE 16 =
-// SYSTEM screen), kind 5 -> 0x52037 (STATE 3). help planet.txt info12
-// ln 288-292 is the text of this law: "the ability to click on either the
-// planet or the star to go directly to them."
-// The vendor's per-item hit rects are RUNTIME-built (fn 0x56890 reads
-// [win+0x67]) and are NOT statically readable — the split below is MEASURED
-// art geometry instead (t427 F5/F6 warm-pixel bbox of the row-0 sun:
-// x 16..145, y rowTop+2..rowTop+127; kStatusSunCx=80 centre, suns k1 bbox
-// 130x127). STRICT RULE: only the measured sun bbox routes to the system
-// screen; every other point in the row keeps the pre-existing planet route
-// (the text/pip-zone items are unmeasured, so they get no new routing).
+// ---- tSTARCLICK (D38-6) SUN ART GEOMETRY (drawing reference only) --------
+// The measured row-0 sun bbox (t427 F5/F6 warm-pixel census: x 16..145,
+// y rowTop+2..rowTop+127; kStatusSunCx=80 centre, suns k1 bbox 130x127).
+// tP10-SYSROW-DCLICK-B SUPERSEDES this as the ROUTING rule (see the branch
+// law below — the live witness pins an x>150 split, not an art bbox); the
+// constants stay as the measured art geometry and the pin that pins it.
 inline constexpr int kStatusSunX0 = 16, kStatusSunX1 = 145;  // row-rel x
 inline constexpr int kStatusSunY0 = 2, kStatusSunY1 = 127;   // rowTop-rel y
-// True iff p is inside the MEASURED sun art of row top `rowTop` (the kind-4
-// sub-item; tSTARCLICK F7/F10).
+// True iff p is inside the MEASURED sun art of row top `rowTop`. Geometry
+// only — routing uses statusRowBranch() below (the sun sits inside the star
+// half of the measured split, so "click the star to see the system" holds).
 inline bool statusSunHit(Pt p, int rowTop) {
     return p.x >= kStatusSunX0 && p.x <= kStatusSunX1 &&
            p.y >= rowTop + kStatusSunY0 && p.y <= rowTop + kStatusSunY1;
 }
+
+// ---- tP10-SYSROW-DCLICK-B ROW-PRESS BRANCH LAW (LIVE-WITNESSED) ----------
+// The STATUS-list row press flow, end to end (docs/re/_wip_tP10SYSROW.md
+// F13/F15/F18/F19; ledger OQ-P10-SYSROW clauses (4)-(7)). Vendor chain:
+//   TRIGGER   STATPLANLST (TYPE 10 child of STATUSWND, msg fn 0x32664) press
+//             -> in-rect test 0x32730..0x3274e -> fn 0x33320, whose HOVER
+//             GATE at 0x33344..0x33350 no-POSTS when no row is hovered
+//             ([[list+0x8cd]>>16 == -1 -> je 0x3344f); the posted param is
+//             THE HOVER ROW (0x3337c/0x33386), msg 0x1c01 to the parent.
+//   PREDICATE STATUSWND handler fn 0x51834 arm 0x51a67: rowrec = fn 0x32fa4
+//             (list, hover row); 0x51a78 `cmp dword [DS 0x484ec], 0x96` /
+//             0x51a82 `jle` — STRICT: mouse X > 150 TAKEN = PLANET branch
+//             (0x51a8e DAT 0x43508 = row record, post 0x11); X <= 150 =
+//             STAR branch (0x51ac9 DAT 0x43504 = star table DS 0x13bc5 +
+//             (rowrec[+0xa]>>16)*96, post 0x10).
+//   RESOLVER  fn 0x56e10 (the drainer's code-1 arm) stores [mgr+0x4228] =
+//             the posted id = THE SCREEN CHANGE: 0x11 -> screen 17
+//             (PLANETALLOC), 0x10 -> screen 16 (the star-system view; F18.3
+//             screenshot closes the old "battle map" naming caveat).
+// LIVE WITNESS (runs dbg-tP10SYSROWW2/-W4/-W5, register-grade cold stops):
+// press x=300 -> fn 0x56ad4 ebx=0x11 ret0 0x51a9f, axis 10->17; press x=100
+// -> ebx=0x10 ret0 0x51ad6, axis 10->16; control STATUS rail x=553 -> 0xa.
+// NOT a click count: no tick/timer compare exists on the path (clause (5)).
+enum class StatusRowBranch { Planet, Star };
+// The measured split constant: 0x51a78 compares MOUSE X (DS 0x484ec, the raw
+// screen-space x the witness read back as 300/100/553) against 0x96 = 150.
+inline constexpr int kStatusBranchSplitX = 150;
+// The branch a press at p takes. X <= 150 -> STAR (screen 16, the system
+// view), X > 150 -> PLANET (screen 17, the allocation screen). STRICT jle:
+// x == 150 is the STAR side (0x51a82 takes the not-taken arm at equality).
+inline StatusRowBranch statusRowBranch(Pt p) {
+    return p.x > kStatusBranchSplitX ? StatusRowBranch::Planet
+                                     : StatusRowBranch::Star;
+}
+// The HOVER GATE as the port models it: the press acts on the HOVERED row,
+// and a press with no row hovered does NOTHING (0x3334f je 0x3344f — no
+// post, no screen change). The vendor's hover word is written by the list's
+// mouse-move message (fn 0x32f6c stores the row into [list+0x8cd]); for a
+// human pointer the row under the press point IS that word's value, so the
+// port resolves it from the press position. nullopt = nothing hovered (the
+// point is outside the row band, left of the table, on the scroll column, or
+// past the end of a short list) -> the press is inert.
+std::optional<int> statusHoveredRow(Pt p, int topY, int visibleRows);
 
 // Hit-map: which visible row owns point p (0..2), nullopt outside rows.
 // `topY` = native y of row 0's top (the port anchors row 0 at interior y0).

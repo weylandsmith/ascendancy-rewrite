@@ -158,6 +158,24 @@ std::optional<int> statusRowAt(Pt p, int topY) {
     return i;
 }
 
+// tP10-SYSROW-DCLICK-B HOVER GATE (vendor fn 0x33320 0x33344..0x33350: the
+// press posts ONLY when the list's hover word [list+0x8cd]>>16 != -1; the
+// posted param IS that hover row — 0x3337c/0x33386). The hover word is
+// written by the list's mouse-move message (fn 0x32f6c), so for a human
+// pointer it equals the row under the press point; the port resolves it from
+// the press position (SDL re-reads the pointer for a press, so the two can
+// never disagree here). In-rect test 0x32730..0x3274e + the scroll-column
+// exclusion (the t405 art-rect law) bound it; a row index past the end of a
+// short window has no row record (fn 0x32fa4 asserts, assert 0x68d) — the
+// port returns nullopt (refuse-not-crash) so the press is inert.
+std::optional<int> statusHoveredRow(Pt p, int topY, int visibleRows) {
+    if (p.x < kStatusInterior.x0 || p.x >= kStatusScrollCol.x0)
+        return std::nullopt;  // outside the table / on the scroll column
+    const auto i = statusRowAt(p, topY);
+    if (!i || *i >= visibleRows) return std::nullopt;  // no row record
+    return i;
+}
+
 StatusHeader statusHeaderFor(const ascend::game::Campaign& camp, int owner) {
     // PLANETS: count owned planets at call time (the vendor freezes the
     // number per screen OPEN, t249; the port recomputes per frame — named

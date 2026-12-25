@@ -783,3 +783,52 @@ F18.5 [RIG LAWS] (a) --star-only must be plumbed to the session OBJECT
     stopped -> BPDEL -> RUN -> liveness -> re-arm) is the reliable pattern on
     this rig; the r299 resume_and_rearm cycle banks RUNNING-guest garbage here
     (run 1 measured eip 0x20eea4).
+
+## F19 — PORT ITERATION (tP10-SYSROW-DCLICK-B, 2026-12-25): THE X-SPLIT IS
+## THE MEASURED SPLIT; THE PORT'S SUN-ART BBOX SPLIT IS SUPERSEDED; AND THE
+## HOVER GATE IS MEASURED VERBATIM.
+F19.1 [MEASURED, save 49.sav runtime bytes, scripts/tP10SYSROW2_lin.py] The
+    STATUSWND 0x1c01 arm verbatim (0x51a67..0x51ad6):
+      0x51a6f dx = [esp] (the posted param = the list's HOVER row, fn 0x33320
+            posts [list+0x8cd]>>16 at 0x3337c/0x33386);
+      0x51a73 call 0x32fa4 -> row record;
+      0x51a78 cmp dword [DS 0x484ec], 0x96 / 0x51a82 jle 0x51aa1 — STRICT:
+            x > 150 TAKEN = PLANET branch (DAT 0x43508 = rowrec, ebx=0x11);
+            x <= 150 NOT-TAKEN = STAR branch (DAT 0x43504 =
+            DS 0x13bc5 + (rowrec[+0xa]>>16)*96, ebx=0x10).
+    The live witness already pins both sides (F18: x=300 -> 0x11 planet,
+    x=100 -> 0x10 star), so the split is witness-grade, not inferred.
+F19.2 [MEASURED, fn 0x33320 0x33326..0x333af] THE HOVER GATE VERBATIM:
+    0x33340 `cmp edx,ecx / jbe 0x333b4` (click x must be < win.x1-[win+0xbf]
+    = the list interior right edge); 0x33344/0x3334a/0x3334d
+    `[[list+0x8cd]>>16 == -1 -> 0x3334f je 0x3344f` = NO-POST when no row is
+    hovered; 0x33356 `[DS 0x9f100] != 0 -> 0x3338b` posts msg 0x1c02 instead
+    of 0x1c01 (a modal/keyboard-mode flag — NAMED SEAM: the port has no
+    analog, treated as always 0); 0x33374..0x3339c posts msg 0x1c01 (ebx) with
+    ecx = [list+0x8cd]>>16 (THE HOVER ROW, not the click-resolved row) to the
+    parent slot [w+0x63]. 0x333af tail = fn 0x33058.
+    HOVER-ROW WRITER: fn 0x32f6c (0x32f6c..0x32fa1) stores dx into
+    [list+0x8cd] when bounds pass; 0x33033 clears it to 0 on list reset;
+    0x3280a/0x328a9 page-step it (msg 0x191/0x192 pager arms). The hover
+    word is therefore PERSISTENT state, not per-click.
+F19.3 [MEASURED, save 49.sav class-table census] A SECOND handler with the
+    same two-outcome shape exists: fn 0x51cc4 (prologue 0x51cc5/0x51cc7
+    sub esp,0x1bc; kind-jmp table = the 5 inline dwords file 0x51cb0..0x51cc4
+    = arms {0x51fb5,0x51fb5,0x51fb5,0x51ff6,0x52037}; tSTARCLICK F7 read its
+    prologue 2 bytes late). A whole-image dword scan finds EXACTLY ONE pointer
+    to it, at DS 0x247fb8 (class-table region, stride-8 entry
+    {0x51b20, 0x30d08, MSG 0x51cc4, 0x51b64}); the STATUSWND handler 0x51834
+    sits at DS 0x247fc8 (entry {0x51630, 0x30d08, MSG 0x51834, 0x51680}) —
+    TWO DIFFERENT CLASSES. The live witness (F17/F18: ret0 0x51a9f/0x51ad6 =
+    the 0x51834 arm's call sites, on the STATUS screen) is decisive for the
+    STATUS list: the STATUS row press runs fn 0x51834's x-split arm. The
+    0x51cc4 kind-kind handler belongs to another window of the same family
+    (owner NOT identified this iteration — its records were not matched by
+    the class-table pointer scan; do not port it, the x-split is the measured
+    STATUS law). NOTE the tSTARCLICK port (sun-art bbox x16..145) was fitted
+    to that kind-table READING; the live x-split witness supersedes it for
+    STATUS: x<=150 -> STAR, x>150 -> PLANET. The sun art centre is x=80, so
+    the sun still opens the SYSTEM view (help planet.txt info12 stays true);
+    the difference is the boundary: art bbox right edge 145 vs the measured
+    150, and the left-of-150 zone (incl. the sun) is the STAR half while
+    the whole right half (text/pip zone) is the PLANET half.

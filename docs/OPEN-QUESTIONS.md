@@ -6440,13 +6440,14 @@ every after-esc shot byte-identical in size to the planet-view baseline).
 
 ## OQ-P10-SYSROW — system-view planet-row press -> planet screen (playtest-10
 ## note 4: "I'm unable to double-click other planets in the system and view
-## them") — OPEN (TRIGGER+PREDICATE CLOSED tP10-SYSROW-DCLICK-A 2026-12-25;
-## the screen-change RESOLVER IDENTIFIED AT MEASUREMENT tP10-SYSROW-CONSUMER
-## 2026-12-25 clause (6); THE LIVE TRIGGER WITNESS L1/L2 LANDED FOR BOTH
-## BRANCHES tP10-SYSROW-WITNESS 2026-12-25 clause (7) — D46's withhold is
-## LIFTED; the row stays open ONLY for the PORT (tP10-SYSROW-DCLICK-B), no
-## rewrite/ site changed yet). Law: docs/re/_wip_tP10SYSROW.md F0-F18
-## (F10/F11 SUPERSEDED by F13/F15 — read those).
+## them") — CLOSED AT MEASUREMENT + PORTED tP10-SYSROW-DCLICK-B 2026-12-25
+## (TRIGGER+PREDICATE CLOSED tP10-SYSROW-DCLICK-A; RESOLVER IDENTIFIED
+## tP10-SYSROW-CONSUMER clause (6); LIVE TRIGGER WITNESS L1/L2 BOTH BRANCHES
+## tP10-SYSROW-WITNESS clause (7); PORT clause (8) below — rewrite/src sites
+## statuslist.{h,cpp} + ui.cpp, pins test_starclick_tstarclick.cpp, live
+## witness scripts/tSTARCLICK_witness.sh PASS). Law:
+## docs/re/_wip_tP10SYSROW.md F0-F19 (F10/F11 SUPERSEDED by F13/F15 — read
+## those).
 WHAT CLOSED (all measured from save 49.sav runtime code bytes, instruments
 scripts/tP10SYSROW2_lin.py + tP10SYSROW2_xref.py + tP10SYSROW2_dispx.py):
 (1) SURFACE IDENTITY CORRECTED — the system-view planet list is STATPLANLST
@@ -6573,3 +6574,47 @@ PORT RULE NOW: port the whole flow — row press (hover-gated, fn 0x33320 gate
 -> select record (DAT 0x43504/0x43508 by the 0x51a78 x>150 split) -> screen
 change to 17 (planet) / 16 (star-system view). NEXT (tP10-SYSROW-DCLICK-B):
 the port itself into rewrite/src, flow-map row = STATPLANLST row press.
+
+(8) PORTED tP10-SYSROW-DCLICK-B 2026-12-25 (rewrite/src; flow-map row
+STATPLANLST-row-press; law docs/re/_wip_tP10SYSROW.md F13/F15/F18/F19). THE
+PORT NOW RUNS THE WITNESSED FLOW, NOT THE OLD SUN-ART SPLIT:
+  - statuslist.h/.cpp gain StatusRowBranch + kStatusBranchSplitX = 150 +
+    statusRowBranch(p) (0x51a78 `cmp dword [DS 0x484ec],0x96` / 0x51a82 `jle`:
+    STRICT — x > 150 PLANET, x <= 150 STAR) and statusHoveredRow(p,topY,rows)
+    (the fn 0x33320 hover gate 0x33344..0x33350: no hovered row -> NO post ->
+    inert press; the posted param IS the hover row, 0x3337c/0x33386).
+  - ui.cpp's status-row branch: hover gate first, then the x-split — STAR leg
+    sets the selected-star datum (DAT 0x43504 analog) and pushes
+    kScreenSystemView (screen 16, the msg-0x10 target); PLANET leg keeps the
+    t406 planet-view route (screen 17, the msg-0x11 target). printf lines
+    "ui status star %s -> system view (state 16)" / "ui status select %s ->
+    planet view (state 17)".
+  - SUPERSEDED (documented, not silently): the tSTARCLICK sun-art-bbox split
+    (statusSunHit x16..145) was fitted to the fn 0x51cc7 KIND-jump-table
+    reading; a whole-image dword census of save 49.sav finds EXACTLY ONE
+    pointer to fn 0x51cc4 (class-table msg slot at DS 0x247fb8) while the
+    STATUS list's parent class carries fn 0x51834 (DS 0x247fc8) — the handler
+    the live witness proves (ret0 0x51a9f/0x51ad6 sit inside ITS 0x1c01 arm).
+    statusSunHit stays as measured ART GEOMETRY (its geometry pin stands);
+    routing no longer uses it. The sun (centre x=80) sits inside the measured
+    STAR half, so planet.txt info12 ("click on either the planet or the star
+    to go directly to them") still holds.
+  - PINS rewrite/tests/test_starclick_tstarclick.cpp (sysrow_branch_split_tp10
+    incl. the strict x==150 STAR side; sysrow_hover_gate_tp10 incl. the
+    short-window/outside-table inert legs; sysrow_wiring_tp10 pins the gate-
+    before-branch order, both legs, and that the superseded sun-bbox split is
+    GONE from ui.cpp). Suite 1136/0.
+  - LIVE PORT WITNESS scripts/tSTARCLICK_witness.sh VERDICT PASS: left-half
+    press (80,121) -> "ui status star Amoroso -> system view (state 16)";
+    right-half press (300,100) -> "ui status select Amoroso II -> planet view
+    (state 17)"; the divider-strip press (300,50, no row hovered) opens
+    NOTHING (the hover-gate leg); Escape from the star-opened system view
+    returns to the status screen; zero laser01.
+  - NAMED RESIDUE, NOT CLOSED HERE: the vendor's hover word is written by the
+    list's MOUSE-MOVE message (fn 0x32f6c stores the row into [list+0x8cd]),
+    so a press after a MOVE that left the row band posts the LAST hovered row,
+    not the row under the click. The port resolves the hover row from the
+    press point (SDL re-reads the pointer for a press, so a human click can
+    never disagree). A synthetic motion-then-off-band-click sequence could
+    disagree; no vendor witness of that sequence exists, so the port keeps the
+    press-point resolution and this residue stays named, not closed.

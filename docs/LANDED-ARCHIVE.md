@@ -14,6 +14,7 @@ they can never be absorbed into a block's text.
 Rotations performed (newest first):
 
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -308,6 +309,53 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tQ11-YAWTRIG-STATIC 2026-12-24 (THE MOUSE->MSG-50 YAW TRIGGER CHAIN
+IS CLOSED STATICALLY + THE GATE STATE IS MEASURED IN A SAVE; THE YAW RATE
+STAYS OPEN; THE NEBULA-4 RIG FAILURE IS EXPLAINED). Static pass over
+work/r331_disasm.txt + one save-side runtime read (scripts/tQ11YAWTRIG_dump.py,
+scripts/tQ11YAWTRIG_vtbl.py; law docs/re/_wip_tQ11YAWTRIG.md F1-F8, law
+summary ships.md S78). PROVED: (1) TRIGGER CHAIN with roles (D46): INT33
+fn_0x2a744 left-EDGE sets [ds:0x484dc]=-1 (press AND release edges; a HELD
+button posts ONE msg 4 per edge, fn_0x2a7c4 clears the flag when the state is
+unchanged) -> pump fn_0x54650 gate 0x54981 -> fn_0x56b5c msg-4 broadcast ->
+PREDICATE gate 0x56c1a [w+0x35]!=0 -> generic widget msg-4 arm fn_0x30e0e
+rect-test on the CHILD's OWN rect [w+8..0x14] -> 0x30ecb fn_0x56ca4 TARGETED
+post of [w+0x45] (=50 BATROTLEFT, windows.txt) to parent slot [w+0x63] ->
+BatModeWnd handler 0x1aef8 arm 0x1b3ab -> 0x1b3cc TOGGLES win+0x4f2f bit0 PER
+PRESS (msg 51 bit1 at 0x1b417) — the vendor rotate is a TOGGLE per click, not
+hold-to-spin ("hold byte" is a misnomer). Whole-image msg-50/51 literal
+census: 4 sites, NONE is the mouse. (2) ships.md S58(3a) CORRECTED at the
+byte level: the 0x56c34 child rule is msg<=2 SKIP / msg>2 DELIVER (0x56c3a
+`cmp edx,2; jle 0x56c49`) — the OPPOSITE of the recorded "msg>2 child
+skipped"; the universal gate is [w+0x35] at 0x56c1a (msg 1/0xe exempt). S58's
+live zero-witness observations stand; its static justification (3a)/(3b) does
+not (the rect test runs on the child's rect, not the parent's). (3)
+ACTIVATION LAW closes the F2 residue: msg 0xe is the CHILD-REACHING activator
+(gate exemption 0x56c2f + handler arm 0x30dbb sets [w+0x35]=-1,[w+0x39]=-1),
+posted to the WHOLE new group at group-open 0x5548c (after the fn_0x57284
+slot-table copy); msg 2 (arm 0x30d63) deactivates at close. A widget is live
+IFF its group is the active group ([core+0x4226]>>16). (4) MEASURED save
+49.sav (H=0x88, P0=0x1bf450): live BATROTLEFT record at linear 0xfe5b80
+(rect 479,403-493,433, unique hit): [rec+0x45]=50, [rec+0x63]=0x3f parent
+slot, [rec+0xa7]=0x247cb8 with slot2 == fn_0x336b4 (generic-widget handler
+CONFIRMED live), [rec+0x35]=0 INACTIVE — 49.sav is a SYSTEMS sitting, so the
+bat group is not active. THIS IS THE RUNTIME EXPLANATION of the NEBULA-4 rig
+failure F7: synthetic clicks landed while the bat group was inactive, so msg
+4 hit the 0x56c1a skip and never reached the rect test. NOTATION TRAP
+(ships.md S78(5)): the ctor store [w+0xa7]=0x5c40 (0x33724) is a CLASS INDEX
+into the DS class table (live vptr 0x247cb8 = DS+0x5cb8 region), NOT a
+file-offset vtable — reading "vtable at file offset 0x5c40" from the restored
+image yields code-byte garbage; read vtables from SAVE runtime bytes.
+HONEST NEGATIVE: the yaw RATE is still UNMEASURED (no rig run this iteration;
+D46 bars porting a rate without the rig witness) — tQ11-YAWRATE row STAYS
+OPEN, but the route is now stated (queue): active bat group + ONE press in
+the rect + bank win+0x4e46 per pump pass at 0x1ca00. The queued
+tQ11-YAWTRIG-STATIC task is DONE; rig recipe handed to tQ11-YAWRATE.
+COLLATERAL: playtest-10 ruling (2026-12-24 01:59, docs/DECISIONS.md) landed
+mid-iteration — its items are now the flat queue head (tP10-LOAD first:
+load-a-save drops to title / Return-to-game resumes a day-0 no-species game).
 
 LANDED tPUSH9 2026-12-24 (PLAYTEST-10 BUILD PUSHED TO PUBLIC main 262b399 ->
 c941259 FAST-FORWARD; RELEASE BUILD WARNING-FREE AFTER ONE DEAD-FLAG FIX; THE

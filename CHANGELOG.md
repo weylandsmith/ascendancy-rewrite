@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-25
+- Clicking a planet row on the Planets (status) screen now follows the
+  original's left/right rule: press the LEFT half of a row (x <= 150, where
+  the star's sun art sits) and you get that star's system view; press the
+  RIGHT half and you get the planet screen. The split is the original's own
+  mouse-x test, and a press with no row under the cursor now does nothing,
+  as in the original.
 - The ship design screen's right-hand component rail is now the vendor's
   framed navy panel (dark navy interior with a teal frame) instead of the
   flat black backdrop showing through it.

@@ -101,55 +101,40 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SYSROW-DCLICK-B — PORT THE STATUS-SCREEN ROW PRESS (the witness
-landed tP10-SYSROW-WITNESS 2026-12-25: D46's withhold on the TRANSITION is
-LIFTED; the full flow is now TRIGGER->PREDICATE->RESOLVER witnessed end to
-end, so the port is unblocked and this is the last playability row between
-the build and "fully playable" per the 2026-12-24 user directive).
-FLOW TO PORT (vendor, all legs witnessed — docs/re/_wip_tP10SYSROW.md
-F13/F15/F16/F18 + ledger OQ-P10-SYSROW clauses (6)/(7); DO NOT RE-DERIVE):
-  TRIGGER   STATPLANLST (TYPE 10 child of STATUSWND) row press. The list
-            handler fn 0x33320 gates on the HOVER row [list+0x8cd]>>16 != -1
-            (0x33340) — a click with no preceding motion event fails the gate
-            (measured: xsend click alone does nothing; warp+click works).
-            Handler posts msg 0x1c01 + row index to STATUSWND.
-  PREDICATE STATUSWND handler fn 0x51834 arm 0x51a67; the branch at 0x51a78
-            tests mouse X [DS 0x484ec] > 150: >150 = PLANET branch (sets DAT
-            0x43508 = row's planet record, posts {code 1, id 0x11} via fn
-            0x56ad4, ret site 0x51a9f); <=150 = STAR branch (DAT 0x43504 =
-            star record, posts {code 1, id 0x10}, ret site 0x51ad6). NOT a
-            click count — no timer on the path (clause (5)).
-  RESOLVER  the code-1 FIFO arm is fn 0x56e10 = THE SCREEN CHANGE: early-out
-            if already on that screen ([mgr+0x4228]), leave-handler, screen-
-            stack push, STORE [mgr+0x4228] = id (0x56f66), enter-handler
-            fn 0x5a294 template switch (id 17 = PLANETALLOC family loads NO
-            template — per-state visibility shows it; id 16 = 16battle.tmp
-            family, which IS the star-system view in campaign play — t332's
-            "battle map" label was a naming error, F18.3).
-  WITNESSED planet: press (300,105/150/200) -> 0x56ad4 ebx=0x11 ret0 0x51a9f
-            -> drain fn 0x55df1 (ret0 0x55ea8) -> 0x56e10 edx=0x11 -> save
-            axis 10->17, screen = planet allocation ("Oslo II Prosperity: 6
-            per day", run dbg-tP10SYSROWW2-20261225-094157/29_C0_after.png).
-            star: press (100,105/150) -> ebx=0x10 ret0 0x51ad6, DAT 0x43504
-            changed -> 0x56e10 edx=0x10 -> axis 10->16, screen = star-system
-            view (run dbg-tP10SYSROWW4-20261225-101636/12_C0_after.png).
-            control: STATUS rail (553,145) -> edx=0xa, axis 1->10.
-PORT SHAPE (rewrite/src): on the status-list row press, resolve the hovered
-row, pick planet-vs-star by the same x>150 split the port already draws the
-list with, set the selected planet/star, and push the corresponding screen
-(planet allocation / system view) with the vendor's leave/enter semantics
-(already modelled for other screens — reuse the existing screen-stack path;
-Escape from screen 17 already returns, tP10-PLANET-ESCAPE landed). Add pins
-for BOTH branches (x>150 and x<=150) and for the hover-gate (a press with no
-row hovered must do nothing). CHANGELOG line required (player terms:
-"clicking a planet row on the status screen opens that planet; clicking the
-star opens its system"). Cite flow-map row STATPLANLST-row-press in the
-commit body; task: tP10-SYSROW-DCLICK-B.
-ORDERING RATIONALE: the RE half closed this session with a live two-branch
-witness; the port is now the only thing between the build and the
-playtest-10 complaint ("unable to double-click other planets in the system
-and view them") being fixed. Everything else in the queue is cosmetic or
-capture-only.
+NEXT tP10-FONTS — THE PORT'S TEXT IS TOO SMALL (playtest-10 General note 1,
+verbatim: "Fonts are too small."). This is the top GENERAL complaint of the
+2026-12-24 ruling and it degrades EVERY screen, so it outranks the remaining
+system-view cosmetics; tPUSH10 (the user-queued public push) follows it
+directly, so landing this first puts the fix in that push.
+TASK SHAPE (size by probe count, ~30 probes):
+  1. MEASURE, do not guess: the vendor face metrics are already closed (OQ-017,
+     docs/re/fnt.md — the .fnt codec + the 1B/px law; faces smfont.fnt,
+     bigfont.fnt, intro.fnt; main.cpp --fonts prints an ink census). What is
+     NOT measured is which face the vendor draws WHERE and at what cell pitch:
+     the port's own glyph cell + line pitch is the suspect. Measure the
+     VENDOR's text metrics from banked captures (work/r1 captures are
+     800x600 of a 640x480 guest = /1.25 to native; the t3/t417b status-row
+     captures already have ink-column censuses) — glyph cap height, ink pitch,
+     and line pitch per screen — and compare against the port's face selection
+     (rewrite/src/ui/ui_internal.h vendor faces, layout.h:100 notes the
+     system-view face is NOT a decoded .fnt face).
+     INSTRUMENT PATTERN TO COPY: scripts/t417b_statusbg_witness.sh +
+     scripts/t427_witness_census.py (capture -> /1.25 -> ink-column census).
+  2. DECIDE with evidence which of the two causes it is: (a) the port draws
+     the SMALL face where the vendor draws the LARGE face (face SELECTION), or
+     (b) the port draws the right face at the wrong cell size (SCALE/BLIT).
+     These have different fixes; do not ship a scale factor without (1).
+  3. PORT the measured law + pins + a pixel witness (an ink-height measurement
+     on a port capture vs the vendor capture at the SAME screen), CHANGELOG
+     line in player terms.
+DO NOT invent a scale factor. If the measurement shows the port already draws
+the vendor's metrics on the screens measurable from banked captures, the honest
+output is that finding + a NAMED seam for the unmeasurable screens, and the
+row stays open.
+ORDERING RATIONALE: playability-first per the 2026-12-24 directive; the row
+press (tP10-SYSROW-DCLICK-B, playtest-10 System note 4) LANDED this iteration,
+so this General-note-1 row is the head of the queue, and tPUSH10 is queued
+immediately behind it by user request.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
@@ -288,6 +273,66 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SYSROW-DCLICK-B 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
+PORTED: A PRESS ON THE LEFT HALF OF A PLANETS-LIST ROW OPENS THAT STAR'S
+SYSTEM VIEW, A PRESS ON THE RIGHT HALF OPENS THAT PLANET, AND A PRESS WITH NO
+ROW UNDER THE CURSOR DOES NOTHING; LEDGER OQ-P10-SYSROW CLOSED AT MEASUREMENT).
+Law doc docs/re/_wip_tP10SYSROW.md F19 (+F13/F15/F18 for the vendor chain);
+ledger clause (8). PORT (rewrite/src): statuslist.h/.cpp gain
+StatusRowBranch + kStatusBranchSplitX = 150 + statusRowBranch(p) (vendor
+0x51a78 `cmp dword [DS 0x484ec],0x96` / 0x51a82 `jle` — STRICT, x == 150 is
+the STAR side) and statusHoveredRow(p,topY,rows) (the fn 0x33320 hover gate
+0x33344..0x33350 `[[list+0x8cd]>>16 == -1 -> je 0x3344f` = NO POST; the posted
+param IS the hover row, 0x3337c/0x33386); ui.cpp's status-row branch gates on
+the hover row FIRST, then splits — STAR leg sets the selected-star datum (DAT
+0x43504 analog) and pushes kScreenSystemView (screen 16 = the msg-0x10 target,
+F18.3 screenshot), PLANET leg keeps the t406 planet route (screen 17 = the
+msg-0x11 target). PINS rewrite/tests/test_starclick_tstarclick.cpp
+(sysrow_branch_split_tp10 incl. the strict x==150 side, sysrow_hover_gate_tp10
+incl. the short-window/outside-table/scroll-column inert legs,
+sysrow_wiring_tp10 pins gate-before-branch order + both legs + that the
+superseded sun-bbox split is GONE from ui.cpp); suite 1136/0. PORT WITNESS
+scripts/tSTARCLICK_witness.sh VERDICT PASS: (80,121) -> "ui status star
+Amoroso -> system view (state 16)", (300,100) -> "ui status select Amoroso II
+-> planet view (state 17)", the divider-strip press (300,50, nothing hovered)
+opens NOTHING, Escape from the star-opened system view returns to the status
+screen, zero laser01.
+THE SUPERSESSION IS THE FINDING (measured, save 49.sav runtime bytes,
+scripts/tP10SYSROW2_lin.py + a whole-image dword census): the tSTARCLICK port
+split the row at the MEASURED SUN-ART BBOX (x16..145) because it was fitted to
+the fn 0x51cc7 KIND-jump-table reading (arms 0x51fb5/0x51ff6 = planet/star).
+A whole-image dword scan finds EXACTLY ONE pointer to fn 0x51cc4 — class-table
+msg slot DS 0x247fb8 (entry {0x51b20,0x30d08,MSG 0x51cc4,0x51b64}) — while the
+STATUS list's parent class carries fn 0x51834 at DS 0x247fc8 (entry
+{0x51630,0x30d08,MSG 0x51834,0x51680}), and the live witness's return
+addresses 0x51a9f/0x51ad6 sit inside 0x51834's 0x1c01 arm. So the STATUS list
+runs the X-SPLIT handler, not the kind-table handler: the boundary is the
+measured 150, not the art edge 145, and the WHOLE RIGHT HALF of a row is the
+planet half (tSTARCLICK's strict "only the sun bbox routes to the system" rule
+starved the star branch of every click except the art itself). statusSunHit
+stays as measured ART GEOMETRY (its geometry pin stands); routing no longer
+uses it. The sun centre x=80 sits inside the star half, so planet.txt info12
+("click on either the planet or the star to go directly to them") still holds.
+SECOND FINDING (the class-table census, reusable): a class table is a stride-8
+{?, msgfn, ?, ?} slot list at DS ~0x247f..; msg fn 0x32664 (the TYPE-10 list
+class) sits at DS 0x247c78, fn 0x51834 at 0x247fc8, fn 0x156d4 at 0x247858 —
+found by scanning the save for dwords == P0+addr (the POINTER-VALUE LAW: a
+stored code pointer is P0+code_addr, NOT P0+H+code_addr; the +H form finds
+nothing, which is why an earlier window-record scan keyed on
+[rec+0xa7] == P0+H+table found ZERO records and was wrong).
+NAMED RESIDUE (NOT closed): the vendor's hover word is written by the list's
+MOUSE-MOVE message (fn 0x32f6c stores the row into [list+0x8cd]; 0x33033
+clears it on list reset; the 0x191/0x192 pager arms step it at 0x3280a/
+0x328a9), so a press AFTER a move that left the row band posts the LAST
+hovered row, not the row under the click. The port resolves the hover row from
+the press point (SDL re-reads the pointer for a press, so a human click cannot
+disagree); no vendor witness of the move-then-off-band-click sequence exists,
+so the residue is named, not closed. Also named: the gate's 0x33356
+[DS 0x9f100] != 0 leg posts msg 0x1c02 instead of 0x1c01 (a modal/keyboard
+mode the port does not model — treated as always 0).
+NEXT: tP10-FONTS (playtest-10 General note 1), then tPUSH10.
+
 
 LANDED tP10-SYSROW-WITNESS 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
 WITNESSED LIVE ON BOTH BRANCHES — PRESS -> ENQUEUE -> DRAIN -> SCREEN CHANGE,
@@ -637,49 +682,3 @@ REFUTED route); a fresh machine with ZERO saves still shows the fresh
 scenario (correct behaviour, not the defect). CHANGELOG 2026-12-24 line
 ships.
 
-
-LANDED tQ11-YAWTRIG-STATIC 2026-12-24 (THE MOUSE->MSG-50 YAW TRIGGER CHAIN
-IS CLOSED STATICALLY + THE GATE STATE IS MEASURED IN A SAVE; THE YAW RATE
-STAYS OPEN; THE NEBULA-4 RIG FAILURE IS EXPLAINED). Static pass over
-work/r331_disasm.txt + one save-side runtime read (scripts/tQ11YAWTRIG_dump.py,
-scripts/tQ11YAWTRIG_vtbl.py; law docs/re/_wip_tQ11YAWTRIG.md F1-F8, law
-summary ships.md S78). PROVED: (1) TRIGGER CHAIN with roles (D46): INT33
-fn_0x2a744 left-EDGE sets [ds:0x484dc]=-1 (press AND release edges; a HELD
-button posts ONE msg 4 per edge, fn_0x2a7c4 clears the flag when the state is
-unchanged) -> pump fn_0x54650 gate 0x54981 -> fn_0x56b5c msg-4 broadcast ->
-PREDICATE gate 0x56c1a [w+0x35]!=0 -> generic widget msg-4 arm fn_0x30e0e
-rect-test on the CHILD's OWN rect [w+8..0x14] -> 0x30ecb fn_0x56ca4 TARGETED
-post of [w+0x45] (=50 BATROTLEFT, windows.txt) to parent slot [w+0x63] ->
-BatModeWnd handler 0x1aef8 arm 0x1b3ab -> 0x1b3cc TOGGLES win+0x4f2f bit0 PER
-PRESS (msg 51 bit1 at 0x1b417) — the vendor rotate is a TOGGLE per click, not
-hold-to-spin ("hold byte" is a misnomer). Whole-image msg-50/51 literal
-census: 4 sites, NONE is the mouse. (2) ships.md S58(3a) CORRECTED at the
-byte level: the 0x56c34 child rule is msg<=2 SKIP / msg>2 DELIVER (0x56c3a
-`cmp edx,2; jle 0x56c49`) — the OPPOSITE of the recorded "msg>2 child
-skipped"; the universal gate is [w+0x35] at 0x56c1a (msg 1/0xe exempt). S58's
-live zero-witness observations stand; its static justification (3a)/(3b) does
-not (the rect test runs on the child's rect, not the parent's). (3)
-ACTIVATION LAW closes the F2 residue: msg 0xe is the CHILD-REACHING activator
-(gate exemption 0x56c2f + handler arm 0x30dbb sets [w+0x35]=-1,[w+0x39]=-1),
-posted to the WHOLE new group at group-open 0x5548c (after the fn_0x57284
-slot-table copy); msg 2 (arm 0x30d63) deactivates at close. A widget is live
-IFF its group is the active group ([core+0x4226]>>16). (4) MEASURED save
-49.sav (H=0x88, P0=0x1bf450): live BATROTLEFT record at linear 0xfe5b80
-(rect 479,403-493,433, unique hit): [rec+0x45]=50, [rec+0x63]=0x3f parent
-slot, [rec+0xa7]=0x247cb8 with slot2 == fn_0x336b4 (generic-widget handler
-CONFIRMED live), [rec+0x35]=0 INACTIVE — 49.sav is a SYSTEMS sitting, so the
-bat group is not active. THIS IS THE RUNTIME EXPLANATION of the NEBULA-4 rig
-failure F7: synthetic clicks landed while the bat group was inactive, so msg
-4 hit the 0x56c1a skip and never reached the rect test. NOTATION TRAP
-(ships.md S78(5)): the ctor store [w+0xa7]=0x5c40 (0x33724) is a CLASS INDEX
-into the DS class table (live vptr 0x247cb8 = DS+0x5cb8 region), NOT a
-file-offset vtable — reading "vtable at file offset 0x5c40" from the restored
-image yields code-byte garbage; read vtables from SAVE runtime bytes.
-HONEST NEGATIVE: the yaw RATE is still UNMEASURED (no rig run this iteration;
-D46 bars porting a rate without the rig witness) — tQ11-YAWRATE row STAYS
-OPEN, but the route is now stated (queue): active bat group + ONE press in
-the rect + bank win+0x4e46 per pump pass at 0x1ca00. The queued
-tQ11-YAWTRIG-STATIC task is DONE; rig recipe handed to tQ11-YAWRATE.
-COLLATERAL: playtest-10 ruling (2026-12-24 01:59, docs/DECISIONS.md) landed
-mid-iteration — its items are now the flat queue head (tP10-LOAD first:
-load-a-save drops to title / Return-to-game resumes a day-0 no-species game).
