@@ -16,6 +16,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -312,6 +313,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-LANE-FRAME 2026-12-24 (THE SYSTEM-VIEW HEIGHT AXIS IS THE
+TRIPLE'S y; THE STAR FIELD MOVES FROM THE CYLINDER TO THE MEASURED SHELL
+SPHERE; THE PLAYTEST-10 'SUN ART OVER RED LINK ART' FAULT IS A PORT DATA
+ARTIFACT, FIXED AT THE DATA LAYER — CLOSED AT MEASUREMENT). USER RULING
+playtest-10 system items (a)+(c) (sun overlaid by red link art; a lane drawn
+mid-system on the axes above the sun). MEASURED (docs/re/_wip_tP10LANEFRAME.md
+F1-F5, scripts/tP10LANE_stubframe.py on t338 56.sav): (F1) the system-view
+HEIGHT AXIS is the triple's y — the 58/58 lane stubs' plane fraction under
+the y-height reading is min 0.322 median 0.909 (NEVER near the sun axis),
+and the probe5/F15 solved streaks 0.871/0.952 match the Icarus lanes' hf_y
+(1.000/0.947) but have NO candidate under hf_z (max 0.835); consistent with
+planet rec y==0-on-plane (tQ11-PLANETPOS) and ship y-as-Yw depth-exact 3/3
+(tQ11-SHIPARM-1) — seam G2's AXIS half closes (the SCALE half stays open).
+(F2) THE VENDOR STAR TRIPLE LIES EXACTLY ON THE SHELL SPHERE: |v| == shell
+radius 50/50 stars of 56.sav, max deviation 4.87e-05 — while the port placed
+xy at full shell radius with an INDEPENDENT uniform z (the t399 cylinder), so
+9.49% of cylinder-law lanes have plane fraction < the vendor's measured 0.322
+floor and 3.09% < 0.11 (stub within ~1 cell of the sun column -> the drawn
+dropline crosses the sun: the exact t728 screenshot fault, pal114 px x227
+y207..215 under the disc, measured from the PNG). (F3 PREDICATE, disasm
+0x1c4f2/0x1c79c + ds:0x49e MEASURED 0.5 in 56.sav): the vendor draws NO
+dropline when the stub is beyond R/2 = win+0x4f2a*0.5 = 2223.37 units = 13.9
+cells — INERT in the port at kLaneStubCells=13 (2080 units), documented, not
+ported. PORT: mapgen.cpp star placement = r*unit-vector (z keeps the SAME
+splitmix64 draw per seed, xy radius = sqrt(r^2-z^2); rng_ stream untouched,
+gate 3l byte-identity intact); pins updated to the 3D-radius shell law
+(test_mapgen shell + density-ladder classification, cam3d_t399 |z| bound);
+control_end_to_end_flood_wins_t291 re-swept under the new topology (seed 1 V
+60->23 below the bar; pin moved to seed 7 V=60; sweep
+rewrite/tests/probe_t291seed_tP10.cpp). SUITE 1115/0, gate GATE_EXIT=0,
+ledger audit OK. LIVE WITNESS scripts/tP10LANE_witness.sh (seed 5): sun stalk
+x236 rows 252..322 (the vendor's own stalk law x236 y248..322) with ZERO row
+overlap with the disc rows 141..241; lane droplines off-axis at x181/x266.
+HONEST LIMITS: (i) EXISTING saves keep their cylinder star triples (camsave
+stores st.z) — the playtester's day-1254 save keeps its fault until a new
+game; (ii) the fix is STATISTICAL (sphere-law residual 5.2% lanes below the
+vendor floor 0.322 vs vendor 0/58 sampled — the vendor sample is one map, the
+residual class cannot be excluded from the vendor law by n=58); (iii) the sun
+disc's own size stays seam S2b (port 12-px glow vs measured 195x50 bbox,
+_wip_tSYSSCR2 F8) — the small disc is WHY a crossing line reads as
+'superimposed'; (iv) ruling item (a) is closed for the red-link overlay, the
+glow-texture half stays S2b.
 
 LANDED tP10-LOAD 2026-12-24 (LOADING A SAVE NOW ENTERS THE GAME AT THE
 SAVED DAY; COLD RESUME RESTORES THE NEWEST SAVE; THE DAY-0/NO-SPECIES

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-25T12:30
+updated: 2026-12-25T17:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,33 +101,26 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tPUSH10 (USER-REQUESTED 2026-12-25, verbatim: "queue up a push to github
-after tP10-FONTS") — tP10-FONTS LANDED 2026-12-25 (see the LANDED block at the
-top of the block region), so the push is now the head of the queue.
-Procedure = the proven tPUSH9 one (LANDED tPUSH9 block + docs/re/_wip_tPUSH6.md
-P4): (1) TOKEN PROBE FIRST — curl with Authorization Bearer ~/.config/gh-pub-token
-against api.github.com/rate_limit; 401 = DEAD, then SKIP the push, file USER
-ACTION REQUIRED in the LANDED block (mint fine-grained PAT, contents:write,
-replace the file mode 600) and continue to the next queue row. (2) gate green
-on local main. (3) CHANGELOG.md completeness: every rewrite/src commit since
-the tPUSH9 tip 88640e2b gets a player-facing line (ship select+move orders,
-planet-popup Escape, ship naming dialog, component rail, status-row screen
-open, fonts — the fonts line LANDED with tP10-FONTS, verify it reads well for
-a visitor). (4) export GITHUB_USER=weylandsmith bash scripts/publish_public.sh
-/tmp/pubpush-tpush10; verify 0 vendor paths in ls-files, uniform Weyland Smith
-identity. (5) verify FAST-FORWARD vs the LIVE lease sha before building;
-Release build + run_tests 0 failed IN the export. (6) push with the lease read
-LIVE at push time (git ls-remote), throwaway GIT_ASKPASS helper mode 700
-(Username->weylandsmith, Password->token file, delete after),
---force-with-lease=refs/heads/main:"$LEASE" against
-https://github.com/weylandsmith/ascendancy-rewrite.git
-refs/heads/main:refs/heads/main. NEVER push on a failed lease read. (7)
-FRESH-CLONE verify (tip sha, vendor-free, build, tests) + LANDED block +
-ruling-page READY note naming what to playtest (the fonts fix is the headline
-item for the playtest: popups/dialogs/project box/research pane are now big
-font; ask the user specifically whether the popup text size now matches).
-ORDERING RATIONALE: the user queued the push directly behind tP10-FONTS and
-FONTS has landed; every other queue row waits.
+NEXT tP10-SHIPORDER-F (the lane-transit draw gap, item (f) of the
+tP10-SHIPORDER REMNANTS queue row): ships moving between stars draw NOWHERE in
+the port's system view — the arrival-seed lane-endpoint triple exists but its
+FRAME (where along the lane a mid-transit ship sits at a given turn) is
+unresolved, so the port has no position to draw. Resolve the FRAME from the
+VENDOR: each star's name+0x10 sub-struct (NOT the ds:0x16147 flat walk, which
+gave count 641 != 58 — REFUTED, see _wip_tP10SHIPORDER.md); instrument via the
+save-runtime decode pattern (scripts/tNOTATION1_field.py / tP9MUSICPORT_decode.py
+canon: BDA H + vtable-anchor P0 + capstone over the runtime span) on a captured
+save that contains an in-transit ship (the tP10-SHIPBGR fleet witness used
+--dbg-fleet-home; the day-1253 Atropos case is the classic witness). Derive
+the per-turn interpolation law, pin it, port the draw, verify with a live
+witness screenshot. Law doc docs/re/_wip_tP10SHIPORDER.md (F-section continues).
+ORDERING RATIONALE: tPUSH10 LANDED 2026-12-25 (pushed c941259..3bfeb53, ruling
+page live). Of the remaining queue, this is the only PLAYABILITY row (a ship
+the player ordered vanishes mid-transit — the same complaint class as the
+Atropos case the user filed); per the 2026-12-24 directive cosmetics
+(sun-disc size, occlusion) go last. The fonts witness question is now with the
+user via the ruling page — if a ruling lands in docs/DECISIONS.md before you
+start, it outranks this row.
 
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
@@ -135,16 +128,14 @@ FONTS has landed; every other queue row waits.
 - tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
-- tP10-SHIPORDER REMNANTS (do NOT re-do the select/order port, LANDED
-  2026-12-24): lane-transit ships draw NOWHERE (item (f); W4(a) residue =
-  the arrival-seed lane-endpoint triple's FRAME — resolve via each star's
-  name+0x10 sub-struct, NOT the ds:0x16147 flat walk which gave count 641
-  != 58); a ship that just left orbit sits at the seed near the star, not
-  hugging the planet it left (rides W4(a)); ISSUE-leg seam F5.2 (vendor
-  binds the order destination to a same-view clip; port binds the map-star
-  click — a live witness of the vendor click-pair is REFUTED-BY-CAPTURE
-  t306/t322, so this seam closes only by user playtest acceptance or a new
-  capture).
+- tP10-SHIPORDER REMNANTS-2 (do NOT re-do the select/order port, LANDED
+  2026-12-24; item (f) lane-transit draw is NOW THE NEXT ROW above): a ship
+  that just left orbit sits at the seed near the star, not hugging the planet
+  it left (rides the same lane-endpoint triple work); ISSUE-leg seam F5.2
+  (vendor binds the order destination to a same-view clip; port binds the
+  map-star click — a live witness of the vendor click-pair is
+  REFUTED-BY-CAPTURE t306/t322, so this seam closes only by user playtest
+  acceptance or a new capture).
 - tP10-SYSVIEW(b) DEFERRED (cosmetic, was NEXT): a planet still occludes a
   connecting line that is in front of it; full spec lives in git history at
   the reprioritization commit (renderer 0x1a4f8 single sorted list,
@@ -242,6 +233,40 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tPUSH10 2026-12-25 (PLAYTEST-11 BUILD PUSHED TO PUBLIC main
+c941259..3bfeb53 FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN
+0-WARNING 1137 TESTS 0 FAILED; THE RULING PAGE CARRIES THE PLAYTEST-11 READY
+NOTE WITH THE FONTS QUESTION AS ITS HEADLINE). USER QUEUED THIS VERBATIM
+"queue up a push to github after tP10-FONTS"; tP10-FONTS landed same day, so
+this iteration IS the push (procedure = tPUSH9 legs; full detail
+docs/re/_wip_tPUSH10.md F1-F8). F1 token probe HTTP 200 (core 5000/5000). F2
+gate green on local main 2f11b71f before exporting. F3 CHANGELOG audit: all
+8 player-visible rewrite/src commits since tPUSH9 tip 88640e2b already carry
+player-facing lines (9th = 5dd6aabf, --dbg witness hooks only, no line
+required); pushed CHANGELOG diff +57 lines. F4 export vendor-free (anchored
+^ ls-files pattern 0 hits — the unanchored game/ grep trap re-confirmed:
+26 false hits from rewrite/src/game/), identity census 1196 commits ONE
+Weyland Smith, fast-forward proven via merge-base --is-ancestor vs the LIVE
+lease BEFORE building, Release build in-export MAKE_EXIT=0 zero warnings,
+run_tests 1137/561skipped/0 FAILED, push --force-with-lease with the lease
+re-read live at push time, mode-700 askpass deleted after. F5 FRESH-CLONE at
+the pushed tip 3bfeb53fa2397488f563d2d3ec8f78e185d9bcc8: vendor 0, single
+identity, Release 0 warnings, 1137/0 FAILED. F6 ruling sheet rebuilt
+(scripts/tPUSH10_ruling_page.py -> work/r1/d1page/index.html, old sheet kept
+as index-d19r.html, live on :8613 GET-verified via curl --noproxy): headline
+row asks whether popup text size now matches the original and NAMES the
+unwitnessed sites (system-view header, status detail pane, ability buttons)
+in the free-text hint; second row = playtest-11 feedback; nothing pre-checked;
+POST round-trip verified on a SCRATCH DECISIONS at port 8619 (scratch killed,
+port verified closed 000, real DECISIONS.md git-clean). BANKED TRAPS: server.py
+takes its port from the D11_PAGE_PORT ENV, NOT argv (argv arg -> binds default
+port, scratch POST connection-refused); NEVER pkill -f server.py from a shell
+whose own command line contains 'server.py' — it self-matches and SIGTERMS
+the shell (hit once; kill scratch servers by recorded PID). F7 LEDGER: no OQ
+row closed (publish+handoff iteration — honest negative); P10-FONTS stays open
+for the unwitnessed small-face sites, now with a live user-facing witness ask.
+NEXT: tP10-SHIPORDER-F (the queue's only playability row).
 
 LANDED tP10-FONTS 2026-12-25 (THE PORT DREW ITS POPUPS/DIALOGS/PROJECT BOX IN
 THE SMALL FONT; THE VENDOR DRAWS THEM IN THE BIG FONT — MEASURED PIXEL-EXACT
@@ -608,46 +633,3 @@ unbounded radius 3 fail / farthest-wins 9 fail), suite 1120/0, gate green.
 Pinned-string incident: a comment insertion between sysSelRow and sysSelDot
 overflowed test_sysview_t410's 1600-char grep window — comments in that
 click-chain block must stay terse (t410 pins grep windows, not semantics).
-
-LANDED tP10-LANE-FRAME 2026-12-24 (THE SYSTEM-VIEW HEIGHT AXIS IS THE
-TRIPLE'S y; THE STAR FIELD MOVES FROM THE CYLINDER TO THE MEASURED SHELL
-SPHERE; THE PLAYTEST-10 'SUN ART OVER RED LINK ART' FAULT IS A PORT DATA
-ARTIFACT, FIXED AT THE DATA LAYER — CLOSED AT MEASUREMENT). USER RULING
-playtest-10 system items (a)+(c) (sun overlaid by red link art; a lane drawn
-mid-system on the axes above the sun). MEASURED (docs/re/_wip_tP10LANEFRAME.md
-F1-F5, scripts/tP10LANE_stubframe.py on t338 56.sav): (F1) the system-view
-HEIGHT AXIS is the triple's y — the 58/58 lane stubs' plane fraction under
-the y-height reading is min 0.322 median 0.909 (NEVER near the sun axis),
-and the probe5/F15 solved streaks 0.871/0.952 match the Icarus lanes' hf_y
-(1.000/0.947) but have NO candidate under hf_z (max 0.835); consistent with
-planet rec y==0-on-plane (tQ11-PLANETPOS) and ship y-as-Yw depth-exact 3/3
-(tQ11-SHIPARM-1) — seam G2's AXIS half closes (the SCALE half stays open).
-(F2) THE VENDOR STAR TRIPLE LIES EXACTLY ON THE SHELL SPHERE: |v| == shell
-radius 50/50 stars of 56.sav, max deviation 4.87e-05 — while the port placed
-xy at full shell radius with an INDEPENDENT uniform z (the t399 cylinder), so
-9.49% of cylinder-law lanes have plane fraction < the vendor's measured 0.322
-floor and 3.09% < 0.11 (stub within ~1 cell of the sun column -> the drawn
-dropline crosses the sun: the exact t728 screenshot fault, pal114 px x227
-y207..215 under the disc, measured from the PNG). (F3 PREDICATE, disasm
-0x1c4f2/0x1c79c + ds:0x49e MEASURED 0.5 in 56.sav): the vendor draws NO
-dropline when the stub is beyond R/2 = win+0x4f2a*0.5 = 2223.37 units = 13.9
-cells — INERT in the port at kLaneStubCells=13 (2080 units), documented, not
-ported. PORT: mapgen.cpp star placement = r*unit-vector (z keeps the SAME
-splitmix64 draw per seed, xy radius = sqrt(r^2-z^2); rng_ stream untouched,
-gate 3l byte-identity intact); pins updated to the 3D-radius shell law
-(test_mapgen shell + density-ladder classification, cam3d_t399 |z| bound);
-control_end_to_end_flood_wins_t291 re-swept under the new topology (seed 1 V
-60->23 below the bar; pin moved to seed 7 V=60; sweep
-rewrite/tests/probe_t291seed_tP10.cpp). SUITE 1115/0, gate GATE_EXIT=0,
-ledger audit OK. LIVE WITNESS scripts/tP10LANE_witness.sh (seed 5): sun stalk
-x236 rows 252..322 (the vendor's own stalk law x236 y248..322) with ZERO row
-overlap with the disc rows 141..241; lane droplines off-axis at x181/x266.
-HONEST LIMITS: (i) EXISTING saves keep their cylinder star triples (camsave
-stores st.z) — the playtester's day-1254 save keeps its fault until a new
-game; (ii) the fix is STATISTICAL (sphere-law residual 5.2% lanes below the
-vendor floor 0.322 vs vendor 0/58 sampled — the vendor sample is one map, the
-residual class cannot be excluded from the vendor law by n=58); (iii) the sun
-disc's own size stays seam S2b (port 12-px glow vs measured 195x50 bbox,
-_wip_tSYSSCR2 F8) — the small disc is WHY a crossing line reads as
-'superimposed'; (iv) ruling item (a) is closed for the red-link overlay, the
-glow-texture half stays S2b.
