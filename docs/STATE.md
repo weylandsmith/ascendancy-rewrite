@@ -169,6 +169,28 @@ capture-only.
   capture).
 - tP10-FONTS: "fonts are too small" — compare port font metrics vs vendor
   .fnt (OQ-017 codec already closed; this is a scale/selection bug).
+- tPUSH10 (USER-REQUESTED 2026-12-25, verbatim: "queue up a push to github
+  after tP10-FONTS") — PUBLIC PUSH immediately after tP10-FONTS lands, before
+  every row below it. Procedure = the proven tPUSH9 one (LANDED tPUSH9 block
+  + docs/re/_wip_tPUSH6.md P4): (1) TOKEN PROBE FIRST — curl with
+  Authorization Bearer ~/.config/gh-pub-token against api.github.com/
+  rate_limit; 401 = DEAD, then SKIP the push, file USER ACTION REQUIRED in
+  the LANDED block (mint fine-grained PAT, contents:write, replace the file
+  mode 600) and continue to the next queue row. (2) gate green on local main.
+  (3) CHANGELOG.md completeness: every rewrite/src commit since the tPUSH9
+  tip 88640e2b gets a player-facing line (ship select+move orders, planet-
+  popup Escape, ship naming dialog, component rail, status-row screen open,
+  fonts). (4) export GITHUB_USER=weylandsmith bash scripts/publish_public.sh
+  /tmp/pubpush-tpush10; verify 0 vendor paths in ls-files, uniform Weyland
+  Smith identity. (5) verify FAST-FORWARD vs the LIVE lease sha before
+  building; Release build + run_tests 0 failed IN the export. (6) push with
+  the lease read LIVE at push time (git ls-remote), throwaway GIT_ASKPASS
+  helper mode 700 (Username->weylandsmith, Password->token file, delete
+  after), --force-with-lease=refs/heads/main:"$LEASE" against
+  https://github.com/weylandsmith/ascendancy-rewrite.git
+  refs/heads/main:refs/heads/main. NEVER push on a failed lease read. (7)
+  FRESH-CLONE verify (tip sha, vendor-free, build, tests) + LANDED block +
+  ruling-page READY note naming what to playtest.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic, was NEXT): a planet still occludes a
   connecting line that is in front of it; full spec lives in git history at
   the reprioritization commit (renderer 0x1a4f8 single sorted list,
