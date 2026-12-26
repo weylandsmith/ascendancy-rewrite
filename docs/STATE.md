@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-26T09:30
+updated: 2026-12-26T14:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,49 +101,52 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPCMD-L6 (USER LAW D48 item L6, docs/DECISIONS.md:1705; the
-user's fixed order L2,L4,L5,L6 — L2, L4, L5 all LANDED 2026-12-26, L6 is the
-last D48 leg): after selecting a WEAPON SYSTEM row in the L2 ship pane,
-clicking a targetable (enemy ship, planet with orbiters, lane blocker)
-issues an attack order. THE ARM IS ALREADY PORTED (sysArmedGiz, the
-[ship+0x62]=1 kind-5 block armed by 0x16094..0x1611b,
-docs/re/_wip_tP10SHIPL2_F2.md F4) and THE RESOLVER IS ALREADY BANKED
-(_wip_tP10SHIPL4.md F5b: msg 0x326 with the action == armed-kind arm 0x15d36
-writes [ship+0x5d]:=3 + [ship+0x5e]:=target via the 0x15d8f common tail).
-THE MISSING LEG IS THE TRIGGER (D46): which click posts msg 0x326 with the
-weapon-target action — candidates inside the msg-4 handler family mapped
-this iteration (_wip_tP10SHIPL4.md F1/F6): the clip dispatcher 0x1b91c
-ecx=1 path with the armed state held ([win+0xb3] != 0 / [ship+0x62] pending
-block — the kind arms 0x1b9f6/0x1ba45/0x1bad3 are a KIND DISPATCH, and the
-kind-1 planet arm 0x1ba45 + kind-3 lane arm 0x1bad3 bodies were NOT yet
-read past their kind tests), and the ship-detail pane's own msg-4 arm
-(0x16076 row-click family) relaying to COSMOSWnd. DECODE FROM SAVE RUNTIME
-BYTES (scripts/tP10SHIPL2_decode.py, save 49.sav H=0x88 P0=0x1bf450 — the
-same instrument, proven this iteration; restored image corrupted,
-tNOTATION-1). Read 0x1b91c's kind-1/kind-3 arms fully (0x1ba45..0x1bb1f)
-for the armed-branch post, and the 0x162ac consumer's action-kind arms
-already partly banked at F5b (action 3 = the tP10SHIPORDER arm; the
-weapon-target arm sets [ship+0x5d]:=3). D46: if the TRIGGER stays
-unrecovered, write TRIGGER: UNKNOWN and let the user law govern the port —
-the L4 precedent (this iteration) shows the full arm family IS decodable
-from the save image. The order-state-7 switch table (0x200694, runtime-
-constructed; case arms located: 1->0x419cf 2->0x41cc6 3->0x41bb3 4/5/6->
-0x41ded shared-clear 7->0x41c56, _wip_tP10SHIPL4.md F8c) is the consumer
-side L6's [ship+0x5d]:=3 flows into — the state-3 arm 0x41bb3 reads
-[ship+0x5e] (target): read it for what the weapon-target order DOES per
-turn (the attack resolution leg).
-Playtest-13 should re-test selection+orders+the new systems pane + the new
-two-click 3-D move order on a LOADED save.
+NEXT tP10-SHIPCMD-L6-PORT (port the WEAPON-TARGET ATTACK ORDER — the last
+D48 leg, docs/DECISIONS.md:1705 "select a weapon system, click a targetable
+object ... to attack it"; ORDERING: L2/L4/L5 LANDED 2026-12-26 and this
+iteration CLOSED THE TRIGGER MEASUREMENT (docs/re/_wip_tP10SHIPL6.md F1..F9),
+so the port is now fully cited and the game is unplayable until it exists.
+THE MEASURED CHAIN IS IN _wip_tP10SHIPL6.md — read it first; do NOT re-derive.
+Read the F7 CORRECTION before touching code: the attack order is NOT the
+[ship+0x5d]:=3 write (that is the MOVE-TO-TARGET order, and 0x15e23 proves it
+is skipped whenever a system row is selected). THE PORT SURFACE:
+  1. ui.cpp: the rail gizmo-row click already arms sysArmedGiz (L2). Add the
+     vendor's TARGET MODE: while sysArmedGiz >= 0 the map click resolves
+     through the 0x1b953 mode-1 arm mapping — clicked SHIP clip -> action 3,
+     PLANET dot -> 2, LANE -> 4 (F2); the armed state persists until ACCEPTED
+     (0x1b9ab tests the consumer's -1), a REFUSED click keeps it armed (F2/F3).
+  2. The consumer law (F3): gate = a ship is selected in the rail; the write
+     is the REQUEST BLOCK [ship+0x62]=1/[ship+0x63]=gizmo row/[ship+0x66]=
+     target/[ship+0x67]=sub-action, NOT [ship+0x5d]; acceptance = 0x4a360's
+     return through [ship+0x84] bit 0 (F6): charges word != 0 AND the target
+     validator passes (F7 ship predicate: both kind-4, SAME STAR, range;
+     planet 0x4c794 / lane 0x4ca50 bodies UNREAD — port ship targets first,
+     name the other two as seams).
+  3. THE SHIP-SIDE MODEL IS ALREADY THERE (shipsim.cpp gunEngageFlag/
+     commitShot/engageRound cite 0x4b8e4 legs): the port gap is the UI->sim
+     WIRE — Campaign needs a requestAttack(fleetIdx, gizmoSlot, target) that
+     sets the sim's activeSlot/fireTarget and runs the cited validator; the
+     per-turn fire pass exists (combatPhase -> resolveEngagement).
+  4. THE MOVEMENT LAW (F7, user-visible): attacking does NOT move the ship
+     (0x15e23 skips the order write while a system is selected); a target
+     click with NO system selected writes the MOVE-TO-TARGET order (state 3,
+     consumer 0x41bb3 re-arms the march each turn until arrival — F9).
+  NAMED SEAMS to keep named: the 0x16de8 charge-spend caller chain (which msg
+  id reaches it), validators 0x4c794/0x4ca50, design[+0x36]/[+0x3a] names vs
+  gizmos.txt, lane-blocker targetability (the user law names it; the vendor
+  lane validator is 0x4ca50, unread).
+Playtest-13 should re-test selection+orders+the systems pane+the two-click
+point order on a LOADED save, and the attack leg once this lands.
 
-- tP10-SHIPCMD-L2 named seams (cheap follow-ups, fold into L6 or a paint
-  pass): the child show/hide leg msg 0x53 via 0x56ca4 at 0x15f6d (which
-  button-set is visible per pane mode — port assumption: tabs ship-detail
-  only); the slot ACTIVE/charges dword (grey rows never paint yet — OQ-019
-  owns per-slot state); the ship-mode header rect pixel witness.
-- tP10-SHIPCMD-L4 named residues (fold into a witness pass, do NOT re-
-  derive the law): the march STEP RATE (vendor queue-consumer math
-  undecoded; port steps one lane-mouth |T| per turn — playtest-13 will show
-  if the speed reads wrong); the [win+0x1d22] plane-base reading in
+- tP10-SHIPCMD-L2 named seams (fold into a paint pass): the child show/hide
+  leg msg 0x53 via 0x56ca4 at 0x15f6d (which button-set is visible per pane
+  mode — port assumption: tabs ship-detail only); the slot ACTIVE/charges
+  dword (grey rows never paint yet — OQ-019 owns per-slot state); the
+  ship-mode header rect pixel witness.
+- tP10-SHIPCMD-L4 named residues (fold into a witness pass, do NOT re-derive
+  the law): the march STEP RATE (vendor queue-consumer math undecoded; port
+  steps one lane-mouth |T| per turn — playtest-13 will show if the speed
+  reads wrong); the [win+0x1d22] plane-base reading in
   sysPointHeightWorldYw (labelled inference, F12); ghost-clip sort slot in
   the painter (colour law pinned, sort position unmeasured).
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
@@ -161,6 +164,7 @@ two-click 3-D move order on a LOADED save.
   waits on playtest acceptance or a new capture).
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
   deltas.
+
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
 capstone). Derive H per save from the BDA scan and P0 from the window-class
@@ -245,6 +249,34 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPCMD-L6-MEASURE 2026-12-26 (D48 L6 THE WEAPON-TARGET TRIGGER
+CHAIN, MEASURED END-TO-END; docs/re/_wip_tP10SHIPL6.md F1..F9, save 49.sav
+runtime bytes via scripts/tP10SHIPL2_decode.py — restored image corrupted,
+tNOTATION-1). D46 TRIGGER RECOVERED, no UNKNOWN fallback needed: the rail
+system-row click 0x16076 stores the selected system ([win+0xb0/b1]) and, for
+a TARGETABLE gizmo (flags&0x40 CLEAR — _wip_tP10SHIPL2_F2 F4 had this branch
+INVERTED, corrected at F1), posts msg 0x51 (0x16147) which the map's arm
+0x1b7dd turns into TARGET MODE 1; the map click then runs dispatcher 0x1b91c
+mode-1 arm 0x1b953 (kind2 SHIP->action 3, kind1 PLANET->2, kind3 LANE->4)
+which POSTS msg 0x322; consumer 0x15baa gates on a rail-selected ship
+([win+0xab]==3), writes the REQUEST BLOCK [ship+0x62]=1/+0x63=gizmo row/
++0x66=target/+0x67=sub-action, and the kick 0x49f28 (F5: dispatches on
+[ship+0x62]==1 into 0x4a360, result -> [ship+0x84]) answers ACCEPT/-1 or
+REFUSE — the map LEAVES mode 1 only on accept (0x1b9ab), so a refused shot
+keeps the crosshair armed. THE HEADLINE CORRECTION (F7/F9): the attack order
+is NOT the [ship+0x5d]:=3 write the old NEXT row named — 0x15d4a is the
+MOVE-TO-TARGET order and its 0x326 consumer SKIPS the write whenever a system
+row is selected (0x15e23, [win+0xb0]!=0): firing does NOT retarget movement.
+The order-state-3 consumer 0x41bb3 confirms state 3 is movement (re-arms the
+march at 0x41c2f..0x41c4e toward [ship+0x5e], clears+announces msg 0x10 on
+arrival, and asserts the ship is the current player's, 0x9a6). THE SHIP
+VALIDATOR 0x4b8e4 (F7): design range cap, target non-null, BOTH kind-4,
+SAME STAR ([ship+0x59]==[target+0x59]), then range maths; the charge gate is
+0x4a360's [rowrec+1]!=0 with the SPEND at the edx=1 caller 0x16de8 (F8
+call-site census — NOT the turn engine). msg-0x323 has NO arm (falls to the
+default — the F3 tree is re-read with correct condition codes). PORT NOT YET
+BUILT — the next row is tP10-SHIPCMD-L6-PORT with the full port surface.
 
 LANDED tP10-SHIPCMD-L4+L5 2026-12-26 (D48 L4 THE TWO-CLICK 3-D MOVE ORDER +
 L5 THE RIGHT-CLICK CANCEL, MEASURED + PORTED; docs/re/_wip_tP10SHIPL4.md
@@ -603,46 +635,3 @@ the shell (hit once; kill scratch servers by recorded PID). F7 LEDGER: no OQ
 row closed (publish+handoff iteration — honest negative); P10-FONTS stays open
 for the unwitnessed small-face sites, now with a live user-facing witness ask.
 NEXT: tP10-SHIPORDER-F (the queue's only playability row).
-
-LANDED tP10-FONTS 2026-12-25 (THE PORT DREW ITS POPUPS/DIALOGS/PROJECT BOX IN
-THE SMALL FONT; THE VENDOR DRAWS THEM IN THE BIG FONT — MEASURED PIXEL-EXACT
-AND FIXED; LEDGER P10-FONTS CAUSE CLOSED + PORTED, ROW STAYS OPEN FOR THE
-UNWITNESSED SITES). CAUSE (playtest-10 General-1 "Fonts are too small."):
-FACE SELECTION, not scale. The t728 rewrite-vs-original composite is 1:1 in
-BOTH halves (interior px census identical 7803/4879/3582/615 vs
-7785/4892/3583/615, bevels same rows) — refuting the WM-scale hypothesis
-(t394's logical-size fix stands) — and a .fnt TEMPLATE IoU fit of four
-independent strings fits the port's ink to smfont at 1.000 (w60/20/30/51) and
-the vendor's ink to BIGFONT at 1.000 (w67/23/33/33->33/57; body line 56 glyphs
-inter 563/563 and 712/712); near-miss offsets <=0.44 (docs/re/_wip_tP10FONTS.md
-F6). SECOND scale-1.0 witness (banked t298 _raw_11_popup.png, guest=img-
-(80,100)): notice body ink tops guest 250/263/289 = PITCH 13 (paragraph gap
-26=2x13), bands 10-11 rows = bigfont caps 0..9/descenders 3..10 (sm caps 0..6,
-max band 8); button-label ink 345..354 = band y0 337+8, 10 rows. THE PITCH
-LAW 0x2fc42 pitch=faceH+2 with faceH=11 computes 13 — the old kPopupLinePitch
-=12 came from the 512x398 refcap (10 rows/0.829=12.06), a scale-converted
-reading that cannot separate 12 from 13; the scale-1.0 witness wins (F10).
-PORT (PRESENTATION-only, D46: no state mutation; faces flipped false->true
-ONLY at witnessed sites): planet-square popup title/body+wrap lambda; popup
-button labels + ink-top law b.y0+11->+8 (vendor ink 345=337+8; the +11 sm draw
-sat 3px low AND 3 rows short); notice (EVENTWIN) body + anchor y0+120->+130
-(the scale-1.0 ink-top witness CLOSES the tP9-POPUPCHROME named seam); notice
-button label (+8 stays, face flips); ability dialog title/body/charge (same
-0x2fb38 family, NAMED RESIDUE: no direct pixel witness); project-box lines
-1+2 (witness "No Project" ink 18..28 = PLBUILD y0 8+10, anchor unchanged);
-research-pane centred() lambda (the vendor pane was ALREADY witnessed bigfont
-0.00 mismatch/char tP9RSHOVERETA-Q12 W2 — that residual CLOSED);
-kPopupLinePitch 12->13 (layout.h). Caps of BOTH faces start at cell row 0
-(fnt.md S1) so every cited anchor is face-invariant. PINS:
-popup_face_big_tP10fonts (statement anchors + retired-defect absences),
-kPopupLinePitch pin 12->13 cited, projbox ln2 anchor updated;
-MUTATION-CAUGHT (one flip reverted -> 2 CHECKs fail); suite 1137/0. LIVE PORT
-WITNESS scripts/tP10FONTS_witness.sh + tP10FONTS_portmeasure.py VERDICT PASS
-(title band 11 rows, button band 10 rows, "Research" big IoU 1.000 / sm 0.279
-on the rebuilt binary). CHANGELOG line added in player terms. STILL OPEN on
-this row: the remaining txt.draw(...,false,...) sites (sys header 515/10 +
-493/12 — tsysscr10 PINS the false, sys hover, cosmos readout, status detail,
-ability buttons br.y+5, ship-name edit, load list, intro wells) need
-per-surface vendor witnesses; typography.md S2 says TEXTITEM fields all render
-BIG, which makes big the prior, but strict-close wants a witness per surface.
-NEXT: tPUSH10 (queued by the user directly behind this one).

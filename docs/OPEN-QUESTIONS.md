@@ -5939,9 +5939,43 @@ and an ALREADY-ISSUED order is NOT cancelled (the arm never touches the ship
 record). Ported in the same commit (ui.cpp msg-5 arm); the S6 witness note
 stays valid — the deselect was unobservable there because issue already
 cleared selection at 0x1bab3.
-L6 weapon-system targeting (the ARM state sysArmedGiz is ported; the
-target-click leg is L6 — its resolver 0x15d36 al==dl arm [ship+0x5d]:=3 +
-[ship+0x5e]:=target is banked in _wip_tP10SHIPL4.md F5b for that task).
+L6 weapon-system targeting — TRIGGER CHAIN CLOSED AT MEASUREMENT tP10-SHIPCMD-L6
+2026-12-26 (docs/re/_wip_tP10SHIPL6.md F1..F9, save 49.sav runtime bytes via
+scripts/tP10SHIPL2_decode.py); THE PORT IS STILL OPEN.
+THE MEASURED CHAIN (every link cited in the WIP doc): TRIGGER = the rail
+system-row click 0x16076 stores [win+0xb0/b1] and, for a TARGETABLE gizmo
+(flags&0x40 CLEAR — the L2 doc had this branch INVERTED, corrected at F1),
+posts msg 0x51 0x16147 which the map's arm 0x1b7dd turns into MODE 1; the map
+click then runs the dispatcher's mode-1 arm 0x1b953, which maps the clicked
+clip kind to an ACTION (kind2 SHIP->3, kind1 PLANET->2, kind3 LANE->4) and
+POSTS msg 0x322; the consumer 0x15baa gates on a ship being selected in the
+rail ([win+0xab]==3), writes the ARMED REQUEST BLOCK [ship+0x62]=1/
+[ship+0x63]=gizmo row rec/[ship+0x66]=target/[ship+0x67]=sub-action, and the
+kick 0x49f28 dispatches on [ship+0x62]==1 into 0x4a360 (charge gate
+[rowrec+1]!=0, then the per-target validator 0x4b8e4 ship / 0x4c794 planet /
+0x4ca50 lane / 0x4cd90 no-target); the return lands in [ship+0x84] and the
+map tests bit 0 (0x15cd0) — ACCEPTED (-1) leaves mode 1 and posts 0x326,
+REFUSED keeps the crosshair armed. THE SHIP-TARGET VALIDATOR 0x4b8e4: design
+range cap, target non-null, BOTH records kind-4 (in free space), SAME STAR
+([ship+0x59]==[target+0x59] — a system test, not a distance test), then the
+range maths.
+*** CORRECTION, THE HEADLINE FINDING: the weapon attack order is NOT the
+[ship+0x5d]:=3 write the previous row named. 0x15d4a is the MOVE-TO-TARGET
+order and it runs on the follow-up msg 0x326 ONLY WHEN [win+0xb0]==0, i.e.
+when NO system row is selected — firing at something does NOT retarget the
+ship's movement. The order-state-3 consumer 0x41bb3 confirms it: state 3
+re-arms the march toward [ship+0x5e] each turn (0x41c2f..0x41c4e, sub-action
+1 = walk to the target's position triple) and clears + announces on arrival
+(0x41bff + msg 0x10), and the whole arm ASSERTS the ship is the CURRENT
+PLAYER's (0x9a6 assert) — it is a movement order, never an attack. The attack
+carrier is the [ship+0x62..] request block, spent by the 0x4a360 caller that
+passes edx=1 (0x16de8 rail-window family, 0x25569 the AI issuer). ***
+REMAINING OPEN (strict-close, port not yet built): the port leg (a weapon
+row selected + a target click must post the request block, honour the
+accept/refuse split, and NOT clear the selection on refuse); the 0x16de8
+caller chain (which msg id reaches the charge-spending kick); validator
+bodies 0x4c794 (planet) / 0x4ca50 (lane) unread; design[+0x36]/[+0x3a] field
+names unconfirmed against gizmos.txt; the msg-0x323 caller unmeasured.
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

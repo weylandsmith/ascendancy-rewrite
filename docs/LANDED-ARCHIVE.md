@@ -25,6 +25,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -330,6 +331,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-FONTS 2026-12-25 (THE PORT DREW ITS POPUPS/DIALOGS/PROJECT BOX IN
+THE SMALL FONT; THE VENDOR DRAWS THEM IN THE BIG FONT — MEASURED PIXEL-EXACT
+AND FIXED; LEDGER P10-FONTS CAUSE CLOSED + PORTED, ROW STAYS OPEN FOR THE
+UNWITNESSED SITES). CAUSE (playtest-10 General-1 "Fonts are too small."):
+FACE SELECTION, not scale. The t728 rewrite-vs-original composite is 1:1 in
+BOTH halves (interior px census identical 7803/4879/3582/615 vs
+7785/4892/3583/615, bevels same rows) — refuting the WM-scale hypothesis
+(t394's logical-size fix stands) — and a .fnt TEMPLATE IoU fit of four
+independent strings fits the port's ink to smfont at 1.000 (w60/20/30/51) and
+the vendor's ink to BIGFONT at 1.000 (w67/23/33/33->33/57; body line 56 glyphs
+inter 563/563 and 712/712); near-miss offsets <=0.44 (docs/re/_wip_tP10FONTS.md
+F6). SECOND scale-1.0 witness (banked t298 _raw_11_popup.png, guest=img-
+(80,100)): notice body ink tops guest 250/263/289 = PITCH 13 (paragraph gap
+26=2x13), bands 10-11 rows = bigfont caps 0..9/descenders 3..10 (sm caps 0..6,
+max band 8); button-label ink 345..354 = band y0 337+8, 10 rows. THE PITCH
+LAW 0x2fc42 pitch=faceH+2 with faceH=11 computes 13 — the old kPopupLinePitch
+=12 came from the 512x398 refcap (10 rows/0.829=12.06), a scale-converted
+reading that cannot separate 12 from 13; the scale-1.0 witness wins (F10).
+PORT (PRESENTATION-only, D46: no state mutation; faces flipped false->true
+ONLY at witnessed sites): planet-square popup title/body+wrap lambda; popup
+button labels + ink-top law b.y0+11->+8 (vendor ink 345=337+8; the +11 sm draw
+sat 3px low AND 3 rows short); notice (EVENTWIN) body + anchor y0+120->+130
+(the scale-1.0 ink-top witness CLOSES the tP9-POPUPCHROME named seam); notice
+button label (+8 stays, face flips); ability dialog title/body/charge (same
+0x2fb38 family, NAMED RESIDUE: no direct pixel witness); project-box lines
+1+2 (witness "No Project" ink 18..28 = PLBUILD y0 8+10, anchor unchanged);
+research-pane centred() lambda (the vendor pane was ALREADY witnessed bigfont
+0.00 mismatch/char tP9RSHOVERETA-Q12 W2 — that residual CLOSED);
+kPopupLinePitch 12->13 (layout.h). Caps of BOTH faces start at cell row 0
+(fnt.md S1) so every cited anchor is face-invariant. PINS:
+popup_face_big_tP10fonts (statement anchors + retired-defect absences),
+kPopupLinePitch pin 12->13 cited, projbox ln2 anchor updated;
+MUTATION-CAUGHT (one flip reverted -> 2 CHECKs fail); suite 1137/0. LIVE PORT
+WITNESS scripts/tP10FONTS_witness.sh + tP10FONTS_portmeasure.py VERDICT PASS
+(title band 11 rows, button band 10 rows, "Research" big IoU 1.000 / sm 0.279
+on the rebuilt binary). CHANGELOG line added in player terms. STILL OPEN on
+this row: the remaining txt.draw(...,false,...) sites (sys header 515/10 +
+493/12 — tsysscr10 PINS the false, sys hover, cosmos readout, status detail,
+ability buttons br.y+5, ship-name edit, load list, intro wells) need
+per-surface vendor witnesses; typography.md S2 says TEXTITEM fields all render
+BIG, which makes big the prior, but strict-close wants a witness per surface.
+NEXT: tPUSH10 (queued by the user directly behind this one).
 
 LANDED tP10-SYSROW-DCLICK-B 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
 PORTED: A PRESS ON THE LEFT HALF OF A PLANETS-LIST ROW OPENS THAT STAR'S
