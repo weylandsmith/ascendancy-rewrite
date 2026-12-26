@@ -125,6 +125,26 @@ start, it outranks this row.
 ## QUEUE (flat — one row per task; superseded rows DELETED, git history is
 ## the archive.) ORDER = playability-first per the 2026-12-24 user directive
 ## ("fully playable by tomorrow"); cosmetics last.
+- tP10-ESCPLANET (USER GAME-BREAKER 2026-12-25 — also delivered as a steer
+  for the immediately-next iteration; DEDUP FIRST: if a LANDED block for
+  tP10-ESCPLANET exists, DELETE this row and take the next one). Escape on an
+  idle planet screen must POP THE SCREEN 17->16; popup open -> Escape closes
+  only the popup; project list open -> closes only the list. The current
+  inert-on-idle leg (ui.cpp doEscape, from tP10-PLANET-ESCAPE 583ccdc9, cites
+  ESC arm 0x54e96 gating state 17 out of pop 0x57020 + zeroed-scan msg-3
+  runner 0x55fcb) contradicts the user's playtest — the vendor leg behind
+  the idle exit was NOT FOUND, which is not proof of absence. Find it
+  (callers of 0x57020; what the zeroed-scan msg-3 broadcast actually
+  dispatches to; state-17 window msg-3 arms; scripts/tP10SYSROW_decode.py
+  reads the save runtime bytes the restored image corrupts) and bank
+  F-sections in docs/re/_wip_tP10PLANETESC.md with TRIGGER/PREDICATE/
+  RESOLVER tags; if unrecoverable in budget, port the USER LAW anyway with
+  the vendor leg named UNKNOWN TRIGGER in the comment (user law outranks the
+  RE gap for a user-reported game-breaker). Reproduce FIRST (port run: enter
+  the planet screen, press Escape with nothing open, the "ui escape inert"
+  printf is the reproduction witness), pin test_planetescape_tp10.cpp
+  extensions (idle Escape pops; popup-open Escape does NOT pop), CHANGELOG
+  line "Escape leaves the planet screen when nothing is open".
 - tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
