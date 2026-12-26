@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-26
+- Select a ship in the system view, then left-click empty space: a line
+  appears at the cursor and dragging the mouse up/down raises or lowers it —
+  the second click issues a 3-D move order to that point, and the ship
+  marches there over the following turns. Right-click cancels the pending
+  line; right-click over a ship or planet deselects it (the original's
+  two-context right button). Clicking a lane still orders a hop, and a lane
+  order overtakes a pending point order, as in the original.
 - Clicking your ship in the system view now opens its SYSTEMS pane: the
   right-hand list switches to the ship's fitted gizmos, and the W / S / I / Z
   rail buttons filter it to Weapons / Shields / Additional (passive) /

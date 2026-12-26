@@ -541,6 +541,34 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // order-issue affordance below. Reset on every entry into state 16 with
     // sysSelDot/sysSelRow.
     int sysSelShip = -1;
+    // tP10-SHIPCMD-L4 POINT-ORDER ARM (D48 L4; docs/re/_wip_tP10SHIPL4.md
+    // F1/F3/F7). THE VENDOR MODE WORD is [win+0xb7]: a ship-select click
+    // sets mode 2 (0x1ba39), the FIRST empty-space click sets mode 3
+    // (0x1b103) and computes the z from the cursor row (0x1bd80), the SECOND
+    // empty-space click commits msg 0x326 action 5 (0x1b11d) and clears the
+    // mode. The pending point triple [win+0x1d0a/0e/12] is updated by the
+    // MOUSE-MOVE arm (mode 2: full triple via the hover projection 0x1bb70;
+    // mode 3: ONLY the y slot via 0x1bd80 — x/z freeze at the first click,
+    // F3). sysPointArmed IS mode 3; the triples are in the ship-record frame
+    // (posX/posY/posZ, posY = the height/Yw axis, tQ11SHIPARMPORT W0).
+    // sysPointValid mirrors the vendor's z-sentinel [win+0x1d0e] != 987654.375
+    // (0x1b267 sets it when the cursor leaves the field bounds — the drag
+    // aborts, F7 SENTINEL). Cleared on commit, on the right-click cancel
+    // (msg-5 arm 0x1b20f clears the mode, F10), and at every state-16 entry.
+    // sysPointMode MIRRORS [win+0xb7] (0 idle / 2 ship-selected / 3 z-drag
+    // armed): the mode is NOT derived from sysSelShip because the commit arm
+    // 0x1b11d keeps the selection while clearing the mode to 0, and a mode-0
+    // empty click takes the 0x1b160 deselect relay — so after a commit the
+    // NEXT empty click deselects (vendor-faithful), it does not re-arm.
+    int sysPointMode = 0;
+    bool sysPointValid = false;
+    FieldPoint sysPointCursor{};  // the pending point (win+0x1d0a analog).
+                                  // The FIRST click rewrites ONLY its y slot
+                                  // (0x1bd80 writes [win+0x1d0e] alone), so
+                                  // x/z stay frozen at the hover projection
+                                  // while the drag moves y — the rubber band
+                                  // is the VERTICAL foot->point dropline at
+                                  // the frozen x/z (the D48 L4 "z line").
     // tP10-SHIPCMD-L2 (docs/re/_wip_tP10SHIPL2_F2.md F2/F4): the ship-context
     // pane state. THE VENDOR KEEPS TWO BYTES: [win+0xb9] pane mode (1 object
     // list / 2 SHIP detail / 3 planet detail / 4 OtherItems — writers
@@ -2001,6 +2029,52 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         std::printf("ui sysview hover %d\n", int(h.kind));
                         std::fflush(stdout);
                     }
+                    // tP10-SHIPCMD-L4 THE PENDING-POINT HOVER ARM (vendor
+                    // msg-8 arm 0x1b29f: ONLY while NO clip is hovered does
+                    // the move arm drive the pending point — mode 2 calls
+                    // the hover projection 0x1bb70 (full triple), mode 3
+                    // calls 0x1bd80 (Y SLOT ONLY — x/z froze at the first
+                    // click); the out-of-bounds arm 0x1b267 sets the
+                    // 987654.375 sentinel. docs/re/_wip_tP10SHIPL4.md F3.)
+                    if (sysPointMode == 3 &&
+                        inRect(kBatModeWnd, Pt{ev.motion.x, ev.motion.y})) {
+                        // MODE 3 (z-drag armed): only the Y SLOT updates
+                        // (0x1b2cb -> 0x1bd80 writes [win+0x1d0e] alone;
+                        // x/z froze at the first click).
+                        sysPointCursor.y = sysPointHeightWorldYw(
+                            systemCam, double(ev.motion.y));
+                        sysPointValid = true;
+                    } else if (sysPointMode == 2 && sysSelShip >= 0 &&
+                               h.kind == SysHoverKind::None &&
+                               inRect(kBatModeWnd,
+                                      Pt{ev.motion.x, ev.motion.y})) {
+                        // Mode 2 (ship selected, nothing hovered): the
+                        // full triple. THE HOVER IS NOT A PLANE INTERSECTION
+                        // (a ray from the camera lies IN its own height
+                        // plane — intersecting the plane at 0.125*zoom is
+                        // degenerate for most rows): the vendor's 0x1bb70
+                        // derives the Y SLOT FROM THE CURSOR ROW (the same
+                        // row->height law as the click arm 0x1bd80) and
+                        // solves x/z from the ray AT that height. The port:
+                        // y = the PLANE (0x1bb70 intersects the camera
+                        // plane triple [win+0x1d1e]); x/z solve the ray at
+                        // that height through the pinned 27/27 affine
+                        // (round-trip verified 1px inside the field rect —
+                        // scripts/tP10SHIPL4_unproj.py). fieldHoverPoint
+                        // fails only above the horizon row (czm<=0 cull,
+                        // the vendor's own 0x1c2da gate) — the sentinel
+                        // then holds and the first click cannot arm (the
+                        // [win+0xbc] ghost-projected gate, F8a).
+                        sysPointValid = fieldHoverPoint(
+                            systemCam, double(ev.motion.x),
+                            double(ev.motion.y), sysPointCursor);
+                    } else {
+                        // The 0x1b267 out-of-bounds arm sets the sentinel;
+                        // hovering a real clip is the OTHER no-pending state
+                        // (the move arm only touches the point while NO clip
+                        // is hovered, 0x1b29f).
+                        sysPointValid = false;
+                    }
                 } else if (sysHover.kind != SysHoverKind::None) {
                     sysHover = SysHover{};
                 }
@@ -2455,6 +2529,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 sysSelDot = sysSelRow = sysSelShip = -1;  // fresh entry
                                 sysGizFilter = 0; sysSelGizRow = -1;  // tP10-SHIPCMD-L2
                                 sysArmedGiz = -1;                    // pane state
+                                sysPointMode = 0; sysPointValid = false;  // tP10-SHIPCMD-L4
                                 sysHover = SysHover{};       // tSYS2-HOVER
                                 std::printf("ui status star %s -> system view "
                                             "(state 16)\n", s.name.c_str());
@@ -2624,6 +2699,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         sysGizFilter = 0;  // tP10-SHIPCMD-L2
                                         sysSelGizRow = -1;
                                         sysArmedGiz = -1;
+                                        sysPointMode = 0;  // tP10-SHIPCMD-L4
+                                        sysPointValid = false;
                                         sysHover = SysHover{};
                                         std::printf(
                                             "ui fleet row %d in system %s -> "
@@ -3642,6 +3719,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         sysGizFilter = 0;  // tP10-SHIPCMD-L2: pane state is
                         sysSelGizRow = -1; // per-entry (0x15852 filter-reset
                         sysArmedGiz = -1;  // arm runs on every pane entry)
+                        sysPointMode = 0;  // tP10-SHIPCMD-L4: the mode word
+                        sysPointValid = false;  // is per-entry too (0x15852
+                                                // resets [win+0xb7] with it)
                         sysHover = SysHover{};  // tSYS2-HOVER-PORT: fresh
                                                 // entry, nothing hovered
                         std::printf("ui system view %s (state 16)\n",
@@ -3934,6 +4014,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 sysSelShip = fi;
                                 sysSelDot = -1;
                                 sysSelRow = -1;
+                                // THE SHIP-SELECT MODE (0x1ba39: the select
+                                // arm sets [win+0xb7] := 2 — mode 2 is the
+                                // L4 arm precondition; tP10SHIPL4 F1).
+                                sysPointMode = 2;
+                                sysPointValid = false;
                                 std::printf("ui system select ship %d\n", fi);
                             } else {
                                 // 0x1b9fb: a non-selectable clip leaves the
@@ -4098,24 +4183,127 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             .c_str());
                                     std::fflush(stdout);
                                     sysSelShip = -1;
-                                }
+                                    sysPointMode = 0;  // selection gone ->
+                                    sysPointValid = false;  // mode 2/3 dead
+                                    }
+                            } else if (hh.kind == SysHoverKind::None &&
+                                       sysSelShip >= 0 &&
+                                       sysPointMode == 3) {
+                            // tP10-SHIPCMD-L4 SECOND EMPTY CLICK = COMMIT
+                            // (msg-4 mode-3 arm 0x1b11d: posts msg 0x326
+                            // action 5 with the pending point block
+                            // [win+0x1d0a] and clears the mode 0x1b138 —
+                            // the SELECTION SURVIVES the commit (contrast
+                            // the lane-order arm 0x1bab3 which clears
+                            // [win+0xaf]). Consumer 0x1638f: [ship+0x5d]:=7,
+                            // [ship+0x5e]:=0, triple -> [ship+0x6a/6e/72].
+                            // docs/re/_wip_tP10SHIPL4.md F1/F5b/F7.
+                            const int idx = camp.issueShipPointOrder(
+                                ag::kPlayer, sysSelShip,
+                                float(sysPointCursor.x),
+                                float(sysPointCursor.y),
+                                float(sysPointCursor.z));
+                            sysPointMode = 0;  // 0x1b138 mode := 0
+                            sysPointValid = false;
+                            if (idx >= 0) {
+                                std::printf(
+                                    "ui sysview point order ship %d -> "
+                                    "(%.0f,%.0f,%.0f)\n",
+                                    sysSelShip, sysPointCursor.x,
+                                    sysPointCursor.y, sysPointCursor.z);
+                                std::fflush(stdout);
                             } else {
+                                // Refused (foreign/absent record — the
+                                // state-7 gates 0x41c56/0x41c78): the mode
+                                // still cleared (0x1b138 precedes the post).
+                                std::printf("ui sysview point order refused "
+                                            "ship %d\n",
+                                            sysSelShip);
+                                std::fflush(stdout);
+                            }
+                        } else if (hh.kind == SysHoverKind::None &&
+                                   sysSelShip >= 0 && sysPointMode == 2 &&
+                                   sysPointValid) {
+                            // tP10-SHIPCMD-L4 FIRST EMPTY CLICK = ARM THE
+                            // Z-DRAG (msg-4 mode-2 arm 0x1b0d6: the
+                            // [win+0xbc] ghost-projected gate 0x1b0e3 — the
+                            // hover must have painted at least once, the
+                            // port's sysPointValid — then 0x1b103 mode := 3
+                            // and 0x1bd80 recomputes the Y slot from the
+                            // CLICK ROW; x/z stay the hover projection).
+                            // No anchor field is needed: mode 3 updates
+                            // ONLY cursor.y (0x1bd80 writes the y slot), so
+                            // cursor.x/z remain the first-click anchor.
+                            sysPointCursor.y = sysPointHeightWorldYw(
+                                systemCam, double(p.y));
+                            sysPointMode = 3;
+                            std::printf("ui sysview point arm ship %d "
+                                        "(%.0f,%.0f,%.0f)\n",
+                                        sysSelShip, sysPointCursor.x,
+                                        sysPointCursor.y, sysPointCursor.z);
+                            std::fflush(stdout);
+                        } else {
                             // tP10-SHIPORDER: a field click that resolves to
                             // NO clip deselects (0x1b93d test ecx -> 0x1ca38
                             // the deselect helper; the same helper the
-                            // no-modifier selected-object click calls).
+                            // no-modifier selected-object click calls). The
+                            // mode drops with the selection (0x1ba5e).
                             sysSelShip = -1;
+                            sysPointMode = 0;
+                            sysPointValid = false;
                             }
                         } else {
                             // tP10-SHIPORDER: a field click that resolves to
                             // NO clip deselects (0x1b93d test ecx -> 0x1ca38
                             // the deselect helper; the same helper the
-                            // no-modifier selected-object click calls).
+                            // no-modifier selected-object click calls). The
+                            // mode drops with the selection (0x1ba5e).
                             sysSelShip = -1;
+                            sysPointMode = 0;
+                            sysPointValid = false;
                         }
                     }
                 }
                 }  // t409 end: !abilityOpen left-click chain
+            } else if (ev.type == SDL_MOUSEBUTTONDOWN &&
+                       ev.button.button == SDL_BUTTON_RIGHT &&
+                       screen == kScreenSystemView) {
+                const Pt p{ev.button.x, ev.button.y};
+                // tP10-SHIPCMD-L5 RIGHT-CLICK CANCEL (docs/re/
+                // _wip_tP10SHIPL4.md F10, the msg-5 arm 0x1b89f -> 0x1b19a):
+                // bounds-checked hit-test 0x1bdb4, THEN
+                //   [win+0xaf] != 0 (a clip hovered) -> dispatcher ecx=0 ->
+                //   0x1b93d test ecx -> 0x1ca38 THE DESELECT HELPER: right-
+                //   click over ANY hovered clip DESELECTS it;
+                //   else an armed state pending -> 0x1b20f [win+0xb7] := 0:
+                //   the z-drag ARM (mode 3) is CANCELLED.
+                // D48 L5's question ("cancels the order, or de-selects?")
+                // resolves statically to BOTH, context-split by what is
+                // under the cursor. An ALREADY-ISSUED point order is NOT
+                // cancelled — the msg-5 arm touches only window state, never
+                // the ship record (F10). The hit test reuses the hover state
+                // the msg-8 arm recomputes on every motion (the vendor
+                // re-hit-tests at 0x1b19a; the port's hover is fresh per
+                // motion — labelled equivalence, D46 TRIGGER measured).
+                if (inRect(kBatModeWnd, p)) {
+                    const bool hovered =
+                        sysSelShip >= 0 || sysSelDot >= 0 ||
+                        sysHover.kind != SysHoverKind::None;
+                    if (hovered) {
+                        sysSelShip = -1;  // 0x1ca38 deselect helper
+                        sysSelDot = -1;
+                        sysSelRow = -1;
+                        sysPointMode = 0;
+                        sysPointValid = false;
+                        std::printf("ui sysview right-click deselect\n");
+                        std::fflush(stdout);
+                    } else if (sysPointMode == 3) {
+                        sysPointMode = 0;  // 0x1b20f mode := 0
+                        sysPointValid = false;
+                        std::printf("ui sysview point-order arm cancelled\n");
+                        std::fflush(stdout);
+                    }
+                }
             } else if (ev.type == SDL_MOUSEBUTTONDOWN &&
                        ev.button.button == SDL_BUTTON_RIGHT &&
                        screen == kScreenShipDesign) {
@@ -7703,6 +7891,56 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     for (; shipIdx < shipObjs.size(); ++shipIdx)
                         drawShipObj(shipObjs[shipIdx]);
                     if (!sunDrawn) drawSun();
+                    // tP10-SHIPCMD-L4 THE RUBBER BAND (docs/re/
+                    // _wip_tP10SHIPL4.md F5/F9): the vendor's pending-point
+                    // GHOST is a KIND-6 CLIP in the same display list
+                    // (stamped 0x1d3d8, projected by the 0x1c248 rebuild arm
+                    // while mode 2/3 + no clip hovered + z != sentinel), and
+                    // the SHARED clip painter draws it as a LINE through the
+                    // 0x5bf71 drawer at 0x1a54d with the dropline palette
+                    // gate [clip+0x1f]: pal 114 (below plane) / 144 (above),
+                    // OVERRIDDEN to pal 0xf3 (243) exactly while
+                    // clip==kind6 && mode==3 (0x1a536..0x1a548). The line
+                    // runs the projected foot (frozen x/z at the plane) to
+                    // the projected point — the vertical z-line the user
+                    // drags. Painted LAST in the sorted pass: the ghost is
+                    // appended after the bodies in the rebuild and the
+                    // painter walks the sorted list; its exact interleave
+                    // depth is UNMEASURED (named seam — the F9 read pins the
+                    // colour law, not the sort slot).
+                    if (sysPointValid && sysSelShip >= 0 &&
+                        (sysPointMode == 2 || sysPointMode == 3)) {
+                        // Endpoints in the RECORD frame: the point triple
+                        // (frozen x/z, dragged y) and its PLANE FOOT (the
+                        // same x/z at the plane height planeRatio*zoom —
+                        // the foot the dropline convention draws, same as
+                        // every ship/planet stalk above).
+                        const double planeYw =
+                            kFieldPlaneRatio * sysZoomScalar(systemCam.zs);
+                        const Pt head = fieldProject(
+                            systemCam, sysPointCursor.x / kFieldWorldPerCell,
+                            sysPointCursor.z / kFieldWorldPerCell,
+                            (planeYw - sysPointCursor.y) /
+                                kFieldWorldPerCell);
+                        const Pt foot = fieldProject(
+                            systemCam, sysPointCursor.x / kFieldWorldPerCell,
+                            sysPointCursor.z / kFieldWorldPerCell, 0.0);
+                        // Palette (0x1a525 gate + the 0x1a536..0x1a548 kind-6
+                        // override): 114 below the plane, 144 above, 243 for
+                        // the WHOLE line while the z-drag is armed (mode 3).
+                        const bool abovePlane =
+                            sysPointCursor.y < planeYw;  // posY grows down
+                        const int pal = sysPointMode == 3   ? 0xf3
+                                        : abovePlane        ? 144
+                                                            : 114;
+                        const uint32_t argb = chromePaletteArgb(pal);
+                        SDL_SetRenderDrawColor(
+                            ren, uint8_t((argb >> 16) & 0xff),
+                            uint8_t((argb >> 8) & 0xff),
+                            uint8_t(argb & 0xff), 255);
+                        SDL_RenderDrawLine(ren, foot.x, foot.y, head.x,
+                                           head.y);
+                    }
                     // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md
                     // F4/F8): the vendor's system-field status text is BARE
                     // ANCHORED TEXT at (win.x1-200, win.y1-30) = (265,442)

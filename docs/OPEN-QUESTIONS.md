@@ -5914,11 +5914,34 @@ showing bare chrome there); the slot ACTIVE/charges dword (port rows paint
 charged/active, never grey — OQ-019 owns per-slot state); the ship-mode
 header rect is not pixel-witnessed (both F12 header witnesses were planet
 rows). REMAINING OPEN (strict-close):
-L4 empty-space z rubber-band (vendor leg TRIGGER: UNKNOWN), L5 right-click
-cancel SCOPE (order-only vs also-deselect — S6 showed no observable change
-because the issue already cleared selection at 0x1bab3; needs a dbg-rig
-msg-5 arm or save-delta measurement), L6 weapon-system targeting (the ARM
-state sysArmedGiz is ported; the target-click leg is L6).
+L4 empty-space z rubber-band — CLOSED AT MEASUREMENT + PORTED tP10-SHIPCMD-L4
+2026-12-26 (docs/re/_wip_tP10SHIPL4.md F1..F12; the TRIGGER the old row
+called UNKNOWN is MEASURED: BatControlWnd msg-4 click arm 0x1b0d6 mode 2->3
++ 0x1bd80 row->z, second click 0x1b11d posts COSMOSWnd msg 0x326 action 5
+with the [win+0x1d0a] point block, consumer 0x1638f writes [ship+0x5d]=7/
+[ship+0x5e]=0/the triple +0x6a/6e/72, turn-engine case-7 arm 0x41c56 re-
+posts the march; the mouse-move arm 0x1b29f drives the pending point; the
+painter is the kind-6 ghost clip 0x1a525 palette gate with the 0xf3 armed
+override 0x1a536..0x1a548). PORT: sysPointMode mirrors [win+0xb7], the
+hover/click/commit/cancel arms + the rubber-band paint in ui.cpp,
+issueShipPointOrder + the march leg in campaign (LABELLED RESIDUES: the
+march STEP RATE — the vendor's queue-consumer math is undecoded, the port
+steps one lane-mouth |T| per turn; the hover's plane-intersection METHOD is
+a labelled choice verified 18576/18576 <=1px round-trip, scripts/
+tP10SHIPL4_unproj.cpp; the order is TRANSIENT across saves by design).
+Pins tests/test_pointorder_tp10l4.cpp x5, suite 1158/0.
+L5 right-click cancel SCOPE — CLOSED AT MEASUREMENT + PORTED (same WIP doc
+F10, the msg-5 arm 0x1b89f->0x1b19a read end-to-end): the answer is BOTH,
+context-split — right-click over a hovered/selected clip DESELECTS (ecx=0
+into the dispatcher, 0x1b93d test ecx -> 0x1ca38 deselect helper); over
+EMPTY space with the z-drag armed it CLEARS the mode (0x1b20f [win+0xb7]:=0)
+and an ALREADY-ISSUED order is NOT cancelled (the arm never touches the ship
+record). Ported in the same commit (ui.cpp msg-5 arm); the S6 witness note
+stays valid — the deselect was unobservable there because issue already
+cleared selection at 0x1bab3.
+L6 weapon-system targeting (the ARM state sysArmedGiz is ported; the
+target-click leg is L6 — its resolver 0x15d36 al==dl arm [ship+0x5d]:=3 +
+[ship+0x5e]:=target is banked in _wip_tP10SHIPL4.md F5b for that task).
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

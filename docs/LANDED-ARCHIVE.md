@@ -24,6 +24,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -328,6 +329,66 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SYSROW-DCLICK-B 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
+PORTED: A PRESS ON THE LEFT HALF OF A PLANETS-LIST ROW OPENS THAT STAR'S
+SYSTEM VIEW, A PRESS ON THE RIGHT HALF OPENS THAT PLANET, AND A PRESS WITH NO
+ROW UNDER THE CURSOR DOES NOTHING; LEDGER OQ-P10-SYSROW CLOSED AT MEASUREMENT).
+Law doc docs/re/_wip_tP10SYSROW.md F19 (+F13/F15/F18 for the vendor chain);
+ledger clause (8). PORT (rewrite/src): statuslist.h/.cpp gain
+StatusRowBranch + kStatusBranchSplitX = 150 + statusRowBranch(p) (vendor
+0x51a78 `cmp dword [DS 0x484ec],0x96` / 0x51a82 `jle` — STRICT, x == 150 is
+the STAR side) and statusHoveredRow(p,topY,rows) (the fn 0x33320 hover gate
+0x33344..0x33350 `[[list+0x8cd]>>16 == -1 -> je 0x3344f` = NO POST; the posted
+param IS the hover row, 0x3337c/0x33386); ui.cpp's status-row branch gates on
+the hover row FIRST, then splits — STAR leg sets the selected-star datum (DAT
+0x43504 analog) and pushes kScreenSystemView (screen 16 = the msg-0x10 target,
+F18.3 screenshot), PLANET leg keeps the t406 planet route (screen 17 = the
+msg-0x11 target). PINS rewrite/tests/test_starclick_tstarclick.cpp
+(sysrow_branch_split_tp10 incl. the strict x==150 side, sysrow_hover_gate_tp10
+incl. the short-window/outside-table/scroll-column inert legs,
+sysrow_wiring_tp10 pins gate-before-branch order + both legs + that the
+superseded sun-bbox split is GONE from ui.cpp); suite 1136/0. PORT WITNESS
+scripts/tSTARCLICK_witness.sh VERDICT PASS: (80,121) -> "ui status star
+Amoroso -> system view (state 16)", (300,100) -> "ui status select Amoroso II
+-> planet view (state 17)", the divider-strip press (300,50, nothing hovered)
+opens NOTHING, Escape from the star-opened system view returns to the status
+screen, zero laser01.
+THE SUPERSESSION IS THE FINDING (measured, save 49.sav runtime bytes,
+scripts/tP10SYSROW2_lin.py + a whole-image dword census): the tSTARCLICK port
+split the row at the MEASURED SUN-ART BBOX (x16..145) because it was fitted to
+the fn 0x51cc7 KIND-jump-table reading (arms 0x51fb5/0x51ff6 = planet/star).
+A whole-image dword scan finds EXACTLY ONE pointer to fn 0x51cc4 — class-table
+msg slot DS 0x247fb8 (entry {0x51b20,0x30d08,MSG 0x51cc4,0x51b64}) — while the
+STATUS list's parent class carries fn 0x51834 at DS 0x247fc8 (entry
+{0x51630,0x30d08,MSG 0x51834,0x51680}), and the live witness's return
+addresses 0x51a9f/0x51ad6 sit inside 0x51834's 0x1c01 arm. So the STATUS list
+runs the X-SPLIT handler, not the kind-table handler: the boundary is the
+measured 150, not the art edge 145, and the WHOLE RIGHT HALF of a row is the
+planet half (tSTARCLICK's strict "only the sun bbox routes to the system" rule
+starved the star branch of every click except the art itself). statusSunHit
+stays as measured ART GEOMETRY (its geometry pin stands); routing no longer
+uses it. The sun centre x=80 sits inside the star half, so planet.txt info12
+("click on either the planet or the star to go directly to them") still holds.
+SECOND FINDING (the class-table census, reusable): a class table is a stride-8
+{?, msgfn, ?, ?} slot list at DS ~0x247f..; msg fn 0x32664 (the TYPE-10 list
+class) sits at DS 0x247c78, fn 0x51834 at 0x247fc8, fn 0x156d4 at 0x247858 —
+found by scanning the save for dwords == P0+addr (the POINTER-VALUE LAW: a
+stored code pointer is P0+code_addr, NOT P0+H+code_addr; the +H form finds
+nothing, which is why an earlier window-record scan keyed on
+[rec+0xa7] == P0+H+table found ZERO records and was wrong).
+NAMED RESIDUE (NOT closed): the vendor's hover word is written by the list's
+MOUSE-MOVE message (fn 0x32f6c stores the row into [list+0x8cd]; 0x33033
+clears it on list reset; the 0x191/0x192 pager arms step it at 0x3280a/
+0x328a9), so a press AFTER a move that left the row band posts the LAST
+hovered row, not the row under the click. The port resolves the hover row from
+the press point (SDL re-reads the pointer for a press, so a human click cannot
+disagree); no vendor witness of the move-then-off-band-click sequence exists,
+so the residue is named, not closed. Also named: the gate's 0x33356
+[DS 0x9f100] != 0 leg posts msg 0x1c02 instead of 0x1c01 (a modal/keyboard
+mode the port does not model — treated as always 0).
+NEXT: tP10-FONTS (playtest-10 General note 1), then tPUSH10.
 
 LANDED tP10-SYSROW-WITNESS 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
 WITNESSED LIVE ON BOTH BRANCHES — PRESS -> ENQUEUE -> DRAIN -> SCREEN CHANGE,

@@ -384,6 +384,21 @@ struct ShipInTransit {
     // paths (range gates the AI auto-chooser FUN_0x4105c only), so an order
     // to any reachable star is legal regardless of drive tech.
     int orderTarget = -1;
+    // tP10-SHIPCMD-L4 POINT ORDER (D48 L4; docs/re/_wip_tP10SHIPL4.md F7/F8).
+    // THE VENDOR ANALOG is order-state byte [rec+0x5d] == 7 with the point
+    // triple [rec+0x6a/0x6e/0x72] and target [rec+0x5e] := 0 (commit arm
+    // 0x1638f: msg 0x326 action 5 writes +0x5d=7/+0x5e=0 and the triple
+    // lands at +0x6a/6e/72 via the 0x15d8f common tail; turn-engine case-7
+    // arm 0x41c56 re-arms the march queue entry while +0x62==0). These are
+    // MEASURED vendor fields, not invented AI state (GAP ROW 16 is about
+    // un-witnessed AI state; this trio has a cited writer and consumer).
+    // TRANSIENT BY DESIGN: writeShip/readShip stay at kSaveVersion 4 (a
+    // version bump would REFUSE every existing save incl. the tP10SHIPCMD
+    // fixture — the F2 lesson); a save mid-march keeps the ship's current
+    // position (posX/Y/Z already persist) and drops the pending point order
+    // (named seam, docs/re/_wip_tP10SHIPL4.md F11).
+    bool pointOrder = false;
+    float orderX = 0.f, orderY = 0.f, orderZ = 0.f;  // field world units
 };
 
 struct CampaignEvent {
@@ -968,6 +983,35 @@ public:
     // current star, no lane-graph path. Returns the ship's NEW fleet index
     // on success.
     int issueShipOrder(int owner, int fleetIdx, int orbiterIdx, int targetStar);
+    // tP10-SHIPCMD-L4 POINT-ORDER ISSUE (docs/re/_wip_tP10SHIPL4.md F5b/F7).
+    // THE VENDOR COMMIT CONSUMER IS MEASURED END-TO-END: msg 0x326 action 5
+    // (posted by the second empty-space click, msg-4 arm 0x1b11d) lands at
+    // 0x1638f: [ship+0x5d]:=7, [ship+0x5e]:=0, and the pending point triple
+    // stored at [ship+0x6a/0x6e/0x72] via the 0x15d8f common tail, then the
+    // ship-update kick 0x49f28. The TRIGGER chain (D46) is measured (F7), so
+    // the mutation is licensed. Refusals (-1): no such record; foreign owner
+    // (the state-7 turn arm 0x41c56 gates [ship+0x54]>>16 == player); the
+    // kind gate 0x41c78 ([ship+0x58]==4, in-system field ship) maps to
+    // sysShipFieldAdmit's analog — orbiters and lane-transit ships cannot
+    // hold a point order. Coordinates are the record frame (posX/posY/posZ,
+    // posY = the height axis, tQ11SHIPARMPORT W0).
+    int issueShipPointOrder(int owner, int fleetIdx, float x, float y,
+                            float z) {
+        if (fleetIdx < 0 || fleetIdx >= int(fleet_.size())) return -1;
+        auto& sh = fleet_[size_t(fleetIdx)];
+        if (sh.owner != owner) return -1;
+        if (sh.orbitStar >= 0 || sh.orderTarget >= 0) return -1;
+        sh.pointOrder = true;
+        // THE INTERLOCK (vendor state-7 arm 0x41ca1: a pending target
+        // request [ship+0x62]!=0 CLEARS the point order [ship+0x5d]:=0):
+        // issuing a LANE order (the target-request analog) while a point
+        // order stands drops the point order — the march leg honours the
+        // lane order, and the point order is cleared there.
+        sh.orderX = x;
+        sh.orderY = y;
+        sh.orderZ = z;
+        return fleetIdx;
+    }
     // Resolve a fleetRows() key pair to the live record.
     const ShipInTransit* fleetRowAt(int fleetIdx, int orbiterIdx) const {
         if (fleetIdx >= 0)

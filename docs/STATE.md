@@ -101,45 +101,51 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPCMD-L4 (USER LAW D48 item L4, docs/DECISIONS.md:1705): after a
-ship is selected, a LEFT-CLICK ON EMPTY SPACE sets the x/y of a move order
-and draws a LINE FOLLOWING THE CURSOR for Z; the second click commits the
-3-D move order. L2 LANDED 2026-12-26 (LANDED block below) so the user's
-fixed order L2,L4,L5,L6 puts L4 next. THE MEASUREMENT TASK: the vendor
-mouse-5 handler family in BatModeWnd is already located from L1/L3
-(0x1b93d no-clip arm, 0x1b9f6..0x1ba39 selectable-clip arm, 0x1ba5e mode
-clear, 0x1bab3 issue-clears-selection — docs/re/_wip_tP10SHIPCMD.md) but the
-EMPTY-SPACE two-click arm and the rubber-band PAINTER are UNMAPPED (TRIGGER:
-UNKNOWN — D46 says measure, and the user law governs the port if the arm
-stays unrecovered). Decode from SAVE RUNTIME BYTES (tP10SHIPL2_decode.py
-pattern; restored image corrupted — tNOTATION-1): walk the msg-5 handler
-arms for the no-clip branch, find the first-click store (candidate: the
-[ship+0x62] target-request block family armed by 0x16094..0x1611b for
-weapon targeting — the SAME block may serve move-to-point) and the
-cursor-line painter (batfx/line drawer 0x5bf71 caller survey is banked in
-_wip_tSYS2SUN/_wip_tSYS2LANES6). L5 (right-click cancel SCOPE) and L6
-(attack orders — the L2 port ALREADY ships the armed-awaiting-target state
-sysArmedGiz + the 0x16094 arming law) queue behind in the user's order.
-Playtest-13 should re-test selection+orders+the new systems pane on a LOADED
-save.
+NEXT tP10-SHIPCMD-L6 (USER LAW D48 item L6, docs/DECISIONS.md:1705; the
+user's fixed order L2,L4,L5,L6 — L2, L4, L5 all LANDED 2026-12-26, L6 is the
+last D48 leg): after selecting a WEAPON SYSTEM row in the L2 ship pane,
+clicking a targetable (enemy ship, planet with orbiters, lane blocker)
+issues an attack order. THE ARM IS ALREADY PORTED (sysArmedGiz, the
+[ship+0x62]=1 kind-5 block armed by 0x16094..0x1611b,
+docs/re/_wip_tP10SHIPL2_F2.md F4) and THE RESOLVER IS ALREADY BANKED
+(_wip_tP10SHIPL4.md F5b: msg 0x326 with the action == armed-kind arm 0x15d36
+writes [ship+0x5d]:=3 + [ship+0x5e]:=target via the 0x15d8f common tail).
+THE MISSING LEG IS THE TRIGGER (D46): which click posts msg 0x326 with the
+weapon-target action — candidates inside the msg-4 handler family mapped
+this iteration (_wip_tP10SHIPL4.md F1/F6): the clip dispatcher 0x1b91c
+ecx=1 path with the armed state held ([win+0xb3] != 0 / [ship+0x62] pending
+block — the kind arms 0x1b9f6/0x1ba45/0x1bad3 are a KIND DISPATCH, and the
+kind-1 planet arm 0x1ba45 + kind-3 lane arm 0x1bad3 bodies were NOT yet
+read past their kind tests), and the ship-detail pane's own msg-4 arm
+(0x16076 row-click family) relaying to COSMOSWnd. DECODE FROM SAVE RUNTIME
+BYTES (scripts/tP10SHIPL2_decode.py, save 49.sav H=0x88 P0=0x1bf450 — the
+same instrument, proven this iteration; restored image corrupted,
+tNOTATION-1). Read 0x1b91c's kind-1/kind-3 arms fully (0x1ba45..0x1bb1f)
+for the armed-branch post, and the 0x162ac consumer's action-kind arms
+already partly banked at F5b (action 3 = the tP10SHIPORDER arm; the
+weapon-target arm sets [ship+0x5d]:=3). D46: if the TRIGGER stays
+unrecovered, write TRIGGER: UNKNOWN and let the user law govern the port —
+the L4 precedent (this iteration) shows the full arm family IS decodable
+from the save image. The order-state-7 switch table (0x200694, runtime-
+constructed; case arms located: 1->0x419cf 2->0x41cc6 3->0x41bb3 4/5/6->
+0x41ded shared-clear 7->0x41c56, _wip_tP10SHIPL4.md F8c) is the consumer
+side L6's [ship+0x5d]:=3 flows into — the state-3 arm 0x41bb3 reads
+[ship+0x5e] (target): read it for what the weapon-target order DOES per
+turn (the attack resolution leg).
+Playtest-13 should re-test selection+orders+the new systems pane + the new
+two-click 3-D move order on a LOADED save.
 
-- tP10-SHIPCMD-L5 right-click cancel SCOPE (D48 L5): order-only vs also
-  de-select — MEASURE on the dbg rig (BP msg-5 arm 0x1b93d -> 0x1ca38) or
-  by save-delta; user recall uncertain, do NOT guess. Witness S6 showed no
-  observable change because issuing an order already clears the selection
-  (0x1bab3 law).
-- tP10-SHIPCMD-L6 weapon-system attack orders (D48 L6: click a targetable —
-  enemy ship, planet with orbiters, lane blocker — after selecting a WEAPON
-  SYSTEM row in the L2 pane). L2 LANDED the precondition: the armed
-  awaiting-target state sysArmedGiz ([ship+0x62]=1 kind 5, 0x16094..0x1611b
-  measured, docs/re/_wip_tP10SHIPL2_F2.md F4) + the row-click flag law; the
-  TARGET-CLICK leg (what the armed click resolves to and the order it
-  issues) is the remaining measurement.
 - tP10-SHIPCMD-L2 named seams (cheap follow-ups, fold into L6 or a paint
   pass): the child show/hide leg msg 0x53 via 0x56ca4 at 0x15f6d (which
   button-set is visible per pane mode — port assumption: tabs ship-detail
   only); the slot ACTIVE/charges dword (grey rows never paint yet — OQ-019
   owns per-slot state); the ship-mode header rect pixel witness.
+- tP10-SHIPCMD-L4 named residues (fold into a witness pass, do NOT re-
+  derive the law): the march STEP RATE (vendor queue-consumer math
+  undecoded; port steps one lane-mouth |T| per turn — playtest-13 will show
+  if the speed reads wrong); the [win+0x1d22] plane-base reading in
+  sysPointHeightWorldYw (labelled inference, F12); ghost-clip sort slot in
+  the painter (colour law pinned, sort position unmeasured).
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
   line that is in front of it; full spec lives in git history at the
   reprioritization commit (renderer 0x1a4f8 single sorted list, line+sprite
@@ -240,6 +246,45 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+LANDED tP10-SHIPCMD-L4+L5 2026-12-26 (D48 L4 THE TWO-CLICK 3-D MOVE ORDER +
+L5 THE RIGHT-CLICK CANCEL, MEASURED + PORTED; docs/re/_wip_tP10SHIPL4.md
+F1..F12; instrument scripts/tP10SHIPL2_decode.py on save 49.sav + probes
+scripts/tP10SHIPL4_probe*.py + scripts/tP10SHIPL4_unproj.cpp). THE TRIGGER
+THE LEDGER CALLED UNKNOWN IS MEASURED END-TO-END: BatControlWnd msg-4 click
+arm 0x1b0d6 (no clip, mode 2 -> 0x1b103 mode:=3 + 0x1bd80 z-from-row), the
+mouse-move arm 0x1b29f drives the pending point [win+0x1d0a/0e/12] (mode 2:
+full triple via the hover projection 0x1bb70; mode 3: the Y SLOT ONLY — x/z
+freeze at the first click), the SECOND click 0x1b11d posts COSMOSWnd msg
+0x326 action 5 with the point block, consumer 0x1638f writes [ship+0x5d]=7
+(point order) + [ship+0x5e]=0 + the triple [ship+0x6a/6e/72] via the 0x15d8f
+tail + kick 0x49f28, and the turn-engine case-7 arm 0x41c56 (jump table
+0x200694 RUNTIME-constructed — the member-linear law member=linear+H applies
+to cs: tables too, F8c) re-posts the march while [ship+0x62]==0 with the
+0x41ca1 target-request interlock. THE RUBBER BAND IS THE KIND-6 GHOST CLIP:
+stamped 0x1d3d8, projected by the 0x1c248 rebuild arm (mode 2/3, no clip
+hovered, z != the 987654.375 sentinel 0x1b267), painted by the SHARED clip
+painter 0x1a525 with the dropline palette gate 114/144 and the kind-6+mode-3
+OVERRIDE to pal 0xf3 (0x1a536..0x1a548); the first-click gate [win+0xbc] is
+the per-frame ghost-projected stamp (F8a). L5 ANSWERED STATICALLY (F10): the
+msg-5 arm 0x1b89f->0x1b19a does BOTH — over a hovered clip ecx=0 -> 0x1b93d
+-> 0x1ca38 DESELECT; over empty with the drag armed, 0x1b20f clears the mode
+(cancel); an ISSUED order is never touched. PORT (ui.cpp + campaign.{h,cpp}
++ sysview.h): sysPointMode mirrors [win+0xb7] (0/2/3), the hover/click/
+commit/cancel arms, the rubber-band paint (pal 114/144, 0xf3 armed),
+issueShipPointOrder + the march leg (LABELLED step rate: one lane-mouth |T|
+per turn — the vendor queue-consumer step math is the named residue F8c;
+the 0x41ca1 interlock: a lane order clears a pending point order), the
+fieldUnproject/fieldHoverPoint/sysPointHeightWorldYw inverse-affine trio
+(F12 CORRECTION: the hover intersects the FIELD PLANE Yw=0.125*zoom, NOT
+the camera's own plane — the naive reading failed its 1-px round-trip, the
+field-plane reading passes 18576/18576 samples x 4 zooms x 3 yaws,
+scripts/tP10SHIPL4_unproj.cpp). The order is TRANSIENT across saves (no
+kSaveVersion bump, the F2 lesson; pinned by a REAL serialize round-trip).
+Pins tests/test_pointorder_tp10l4.cpp x5 (issue trio, refusals incl. the
+0x41c56 owner gate + 0x41c78 kind gate, march-and-arrive with the lane
+interlock, transient save round-trip); suite 1158/0. Ledger rows L4+L5
+CLOSED AT MEASUREMENT in docs/OPEN-QUESTIONS.md; L6 (weapon-target TRIGGER)
+is the next D48 leg — its resolver 0x15d36 is already banked at F5b.
 LANDED tP10-SHIPCMD-L2 2026-12-26 (D48 L2: THE SHIP-CONTEXT RIGHT PANE —
 selecting your ship in the system view now switches the pane to its SYSTEMS,
 the W/S/I/Z rail buttons filter Weapons/Shields/Additional(passive)/Special,
@@ -601,63 +646,3 @@ ability buttons br.y+5, ship-name edit, load list, intro wells) need
 per-surface vendor witnesses; typography.md S2 says TEXTITEM fields all render
 BIG, which makes big the prior, but strict-close wants a witness per surface.
 NEXT: tPUSH10 (queued by the user directly behind this one).
-
-LANDED tP10-SYSROW-DCLICK-B 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
-PORTED: A PRESS ON THE LEFT HALF OF A PLANETS-LIST ROW OPENS THAT STAR'S
-SYSTEM VIEW, A PRESS ON THE RIGHT HALF OPENS THAT PLANET, AND A PRESS WITH NO
-ROW UNDER THE CURSOR DOES NOTHING; LEDGER OQ-P10-SYSROW CLOSED AT MEASUREMENT).
-Law doc docs/re/_wip_tP10SYSROW.md F19 (+F13/F15/F18 for the vendor chain);
-ledger clause (8). PORT (rewrite/src): statuslist.h/.cpp gain
-StatusRowBranch + kStatusBranchSplitX = 150 + statusRowBranch(p) (vendor
-0x51a78 `cmp dword [DS 0x484ec],0x96` / 0x51a82 `jle` — STRICT, x == 150 is
-the STAR side) and statusHoveredRow(p,topY,rows) (the fn 0x33320 hover gate
-0x33344..0x33350 `[[list+0x8cd]>>16 == -1 -> je 0x3344f` = NO POST; the posted
-param IS the hover row, 0x3337c/0x33386); ui.cpp's status-row branch gates on
-the hover row FIRST, then splits — STAR leg sets the selected-star datum (DAT
-0x43504 analog) and pushes kScreenSystemView (screen 16 = the msg-0x10 target,
-F18.3 screenshot), PLANET leg keeps the t406 planet route (screen 17 = the
-msg-0x11 target). PINS rewrite/tests/test_starclick_tstarclick.cpp
-(sysrow_branch_split_tp10 incl. the strict x==150 side, sysrow_hover_gate_tp10
-incl. the short-window/outside-table/scroll-column inert legs,
-sysrow_wiring_tp10 pins gate-before-branch order + both legs + that the
-superseded sun-bbox split is GONE from ui.cpp); suite 1136/0. PORT WITNESS
-scripts/tSTARCLICK_witness.sh VERDICT PASS: (80,121) -> "ui status star
-Amoroso -> system view (state 16)", (300,100) -> "ui status select Amoroso II
--> planet view (state 17)", the divider-strip press (300,50, nothing hovered)
-opens NOTHING, Escape from the star-opened system view returns to the status
-screen, zero laser01.
-THE SUPERSESSION IS THE FINDING (measured, save 49.sav runtime bytes,
-scripts/tP10SYSROW2_lin.py + a whole-image dword census): the tSTARCLICK port
-split the row at the MEASURED SUN-ART BBOX (x16..145) because it was fitted to
-the fn 0x51cc7 KIND-jump-table reading (arms 0x51fb5/0x51ff6 = planet/star).
-A whole-image dword scan finds EXACTLY ONE pointer to fn 0x51cc4 — class-table
-msg slot DS 0x247fb8 (entry {0x51b20,0x30d08,MSG 0x51cc4,0x51b64}) — while the
-STATUS list's parent class carries fn 0x51834 at DS 0x247fc8 (entry
-{0x51630,0x30d08,MSG 0x51834,0x51680}), and the live witness's return
-addresses 0x51a9f/0x51ad6 sit inside 0x51834's 0x1c01 arm. So the STATUS list
-runs the X-SPLIT handler, not the kind-table handler: the boundary is the
-measured 150, not the art edge 145, and the WHOLE RIGHT HALF of a row is the
-planet half (tSTARCLICK's strict "only the sun bbox routes to the system" rule
-starved the star branch of every click except the art itself). statusSunHit
-stays as measured ART GEOMETRY (its geometry pin stands); routing no longer
-uses it. The sun centre x=80 sits inside the star half, so planet.txt info12
-("click on either the planet or the star to go directly to them") still holds.
-SECOND FINDING (the class-table census, reusable): a class table is a stride-8
-{?, msgfn, ?, ?} slot list at DS ~0x247f..; msg fn 0x32664 (the TYPE-10 list
-class) sits at DS 0x247c78, fn 0x51834 at 0x247fc8, fn 0x156d4 at 0x247858 —
-found by scanning the save for dwords == P0+addr (the POINTER-VALUE LAW: a
-stored code pointer is P0+code_addr, NOT P0+H+code_addr; the +H form finds
-nothing, which is why an earlier window-record scan keyed on
-[rec+0xa7] == P0+H+table found ZERO records and was wrong).
-NAMED RESIDUE (NOT closed): the vendor's hover word is written by the list's
-MOUSE-MOVE message (fn 0x32f6c stores the row into [list+0x8cd]; 0x33033
-clears it on list reset; the 0x191/0x192 pager arms step it at 0x3280a/
-0x328a9), so a press AFTER a move that left the row band posts the LAST
-hovered row, not the row under the click. The port resolves the hover row from
-the press point (SDL re-reads the pointer for a press, so a human click cannot
-disagree); no vendor witness of the move-then-off-band-click sequence exists,
-so the residue is named, not closed. Also named: the gate's 0x33356
-[DS 0x9f100] != 0 leg posts msg 0x1c02 instead of 0x1c01 (a modal/keyboard
-mode the port does not model — treated as always 0).
-NEXT: tP10-FONTS (playtest-10 General note 1), then tPUSH10.
-

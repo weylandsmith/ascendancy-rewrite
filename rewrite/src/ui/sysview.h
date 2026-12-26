@@ -102,6 +102,7 @@
 //   planets.
 
 #include <array>
+#include <cmath>
 #include <optional>
 #include <vector>
 
@@ -436,6 +437,98 @@ double fieldDepthX(const SysFieldCam& fc, double x, double Y);
 // kFieldPcX, t338 F1/F8); the GRID lattice adds kFieldLatticeAnchor inside
 // fieldGridLines, which is why the grid's central spine measures x238.
 Pt fieldProject(const SysFieldCam& fc, double X, double Y, double z = 0.0);
+// tP10-SHIPCMD-L4 (docs/re/_wip_tP10SHIPL4.md F4/F8): the ANALYTIC INVERSE of
+// fieldProject at a chosen world height — the empty-space point-order pick.
+// The vendor's hover fn 0x1bb70 ray-intersects the cursor against the camera
+// plane (0x5303c/0x5324c, plane triple [win+0x1d1e]) and stores the world
+// triple [win+0x1d0a/0e/12]; this is the same geometry solved through the
+// port's pinned affine (algebraically exact inverse of fieldProject at the
+// given height; the ray-vs-plane INTERSECTION METHOD at a CHOSEN height is
+// the labelled part — the affine itself is the t631-SYSZOOM 27/27 law).
+// Returns the world triple in the SHIP-RECORD frame (posX/posY/posZ: posY is
+// the height axis the affine consumes as Yw, tQ11SHIPARMPORT W0), yaw
+// un-rotated exactly as systemShipObjects rotates it on the way out.
+// heightWorldYw is the Yw gauge (posY frame) the ray-plane intersection
+// plane sits at; the plane itself is at planeRatio*zoom (kFieldPlaneRatio).
+struct FieldPoint {
+    double x = 0.0, y = 0.0, z = 0.0;  // world units, posY = height axis
+};
+inline FieldPoint fieldUnproject(const SysFieldCam& fc, double sx, double sy,
+                                 double heightWorldYw) {
+    const double zoom = sysZoomScalar(fc.zs);
+    const double Yw = heightWorldYw;
+    const double u = sy - kFieldPcY;
+    const double den = u * kFieldCosTilt + kFieldFocal * kFieldSinTilt;
+    FieldPoint fp;
+    if (den == 0.0) return fp;
+    const double Zw =
+        (kFieldFocal * (kFieldCosTilt * Yw + kFieldAffineT) -
+         u * (kFieldSinTilt * Yw + zoom)) /
+        den;
+    const double czm = kFieldSinTilt * Yw + kFieldCosTilt * Zw + zoom;
+    if (czm <= 0.0) return fp;
+    // fieldProject's X leg is f * (X_cells * W) / czm with X_cells*W the
+    // WORLD X, so the camera-frame world X is (sx - pcx) * czm / f. The
+    // forward applies NO yaw (systemShipObjects rotates before projecting);
+    // the un-rotation here is the inverse of THAT rotation.
+    const double Xw = (sx - kFieldPcX) * czm / kFieldFocal;
+    // Un-rotate the yaw (forward law systemShipObjects: Xw = posX*ca -
+    // posZ*sa, Zw = posX*sa + posZ*ca).
+    const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
+    fp.x = Xw * ca + Zw * sa;
+    fp.z = -Xw * sa + Zw * ca;
+    fp.y = Yw;
+    return fp;
+}
+// The z-DRAG height law (vendor click fn 0x1bd80, F2/F8d): the pending Yw
+// slot = (clickY - windowTop - 240) * [win+0x4f16] * DS+0x465(=0.00125) +
+// [win+0x1d22]. Window top is 7 (kBatModeWnd rect), so the zero row is 247
+// in logical window coords. [win+0x1d22] is read as the CAMERA-PLANE BASE
+// 0.125*zoom (kFieldPlaneRatio*sysZoomScalar) — a LABELLED INFERENCE: the
+// slot's stored value was not dumped, but the camera sits IN its own plane
+// (czm = 0 at Yw = planeRatio*zoom) and only this reading lands the anchor
+// row 247 ON the field plane, which is the rubber band's observed rest
+// position. Yw gauge (posY frame): grows DOWNWARD in world height, so a
+// cursor BELOW row 247 lowers the point.
+inline double sysPointHeightWorldYw(const SysFieldCam& fc, double screenY) {
+    const double zoom = sysZoomScalar(fc.zs);
+    return kFieldPlaneRatio * zoom + (screenY - 247.0) * zoom * 0.00125;
+}
+// The hover ray solve (0x1bb70, F4): the cursor ray intersected with the
+// FIELD PLANE (the camera-plane triple [win+0x1d1e] — the plane at
+// Yw = 0.125*zoom, the same plane every dropline foot sits on; the camera
+// itself sits far above it at Yw ~ -0.316*zoom, so field-rect rows 7..472
+// all meet it at finite points — the parallel row is the horizon at row
+// -3.1, off-field). The hover's Y slot is the plane; the CLICK arm 0x1bd80
+// then overwrites ONLY the Y slot with the row law above (F2), which is
+// what lifts the point off the ground and grows the rubber band.
+// VALIDITY: czm > 0 only (the vendor clip-rebuild's own cull, 0x1c2da) —
+// rays at or above the horizon row (-3.1, off the BatModeWnd rect) solve to
+// no finite point. NO disc clamp: the vendor's ghost follows the cursor
+// anywhere in the field rect (the plane extends past the drawn disc; the
+// march step that decides how far a point order actually travels is the
+// labelled residue at the march leg), and clamping would break the
+// cursor->point->screen round-trip the ghost's draw depends on.
+inline bool fieldHoverPoint(const SysFieldCam& fc, double sx, double sy,
+                            FieldPoint& out) {
+    const double zoom = sysZoomScalar(fc.zs);
+    const double u = sy - kFieldPcY;
+    const double den = u * kFieldCosTilt + kFieldFocal * kFieldSinTilt;
+    const double Yw = kFieldPlaneRatio * zoom;
+    out.y = Yw;
+    if (den == 0.0) return false;
+    const double Zw =
+        (kFieldFocal * (kFieldCosTilt * Yw + kFieldAffineT) -
+         u * (kFieldSinTilt * Yw + zoom)) /
+        den;
+    const double czm = kFieldSinTilt * Yw + kFieldCosTilt * Zw + zoom;
+    if (czm <= 0.0) return false;
+    const double Xw = (sx - kFieldPcX) * czm / kFieldFocal;
+    const double ca = std::cos(fc.yaw), sa = std::sin(fc.yaw);
+    out.x = Xw * ca + Zw * sa;
+    out.z = -Xw * sa + Zw * ca;
+    return true;
+}
 // tP9SYSDEPTH-1 (docs/re/_wip_tP9SYSWITE1.md W11): the vendor's DEPTH KEY for
 // the system-field display list is item+0x2f = the THIRD output of the camera
 // transform 0x530b4 (out[2] at [eax+0x8]) — the same slot the pinhole 0x53374

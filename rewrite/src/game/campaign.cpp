@@ -3131,6 +3131,43 @@ void Campaign::shipOrderMarchPhase() {
     // launch (vendor: contact fires at the march endpoint, FUN_0004a74c
     // 0x4a8c2).
     for (auto& sh : fleet_) {
+        // tP10-SHIPCMD-L4 POINT-ORDER MARCH (docs/re/_wip_tP10SHIPL4.md
+        // F8c): the vendor's turn-engine case-7 arm 0x41c56 re-posts the
+        // ship as queue-entry kind 3 ("march to point") every turn while
+        // [+0x62]==0; the STEP MATH lives in that queue consumer and is NOT
+        // yet decoded (named residue). The port steps toward the point at a
+        // LABELLED rate kPointMarchStep: the exit-stub lane-mouth length
+        // |T| = 25/22*d + 2000 world units (tP10SHIPORDER-F F3) at a
+        // representative lane d, so a point order moves at roughly the
+        // SPEED a lane order does (one lane hop per turn, S11). Arrival =
+        // within one step of the point: snap and clear. TRANSIENT BY DESIGN:
+        // the order never serialises (campaign.h pointOrder note). THE
+        // INTERLOCK (0x41ca1: a pending target request clears [+0x5d]): a
+        // LANE order issued after a point order wins and the point order
+        // dies — checked first so the lane march below runs instead.
+        if (sh.pointOrder && sh.orderTarget >= 0) sh.pointOrder = false;
+        if (sh.pointOrder) {
+            constexpr float kPointMarchStep = 2600.f;  // see note above
+            const float dx = sh.orderX - sh.posX,
+                        dy = sh.orderY - sh.posY,
+                        dz = sh.orderZ - sh.posZ;
+            const float d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 <= kPointMarchStep * kPointMarchStep) {
+                sh.posX = sh.orderX;
+                sh.posY = sh.orderY;
+                sh.posZ = sh.orderZ;
+                sh.pointOrder = false;
+            } else {
+                const float d = std::sqrt(d2);
+                const float s = kPointMarchStep / d;
+                sh.posX += dx * s;
+                sh.posY += dy * s;
+                sh.posZ += dz * s;
+            }
+            continue;  // a point-ordered ship holds its lane state (the
+                       // vendor's kind-7 ship is an IN-SYSTEM field ship —
+                       // kind gate 0x41c78 — it never hops a lane)
+        }
         if (sh.orderTarget < 0) continue;  // aggregate launch: claim loop
         if (sh.target == sh.orderTarget) continue;  // arrived, pending claim
         const int next = laneHopFrom(sh.target, sh.orderTarget, sh.owner);
