@@ -20,6 +20,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -320,6 +321,42 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPBUILDER-REST 2026-12-25 (THE SHIP-DESIGN COMPONENT RAIL IS
+NOW THE VENDOR'S FRAMED NAVY PANEL — GIZLIST window-class background + frame
+ported; law doc docs/re/_wip_tP10SHIPBGR.md F1-F7).
+MEASURED (work/ascend_restored.bin + work/screens/t253/design2_defenses_game.
+png vs extracted/ascend01/data/game.pal): the vendor GIZLIST rail rect
+(windows.txt X0=485 Y0=86 X1=632 Y1=471) is 76.6% palette 0xf2 (12,32,49)
+interior with ZERO 0x96 px; perimeter 100% pal 0x31 (36,56,60) (second-window
+cross-check: map RACES window 474,286-632,316 perimeter 364/370 px same teal).
+STATIC (PRESENTATION role): TYPE-10 list-window paint prologue 0x32950 fills
+the whole window rect with [win+0xc5] (=0xf2 for GIZLIST) at 0x32967, then the
+frame primitives 0x5bf71 border [win+0xc4] at 0x32983..; the port painted the
+tmp-chrome blit + row loop but NEVER the window-class background/frame, so the
+app backdrop (16,16,24) showed through (the reported defect).
+PORTED: ui.cpp kScreenDesign paints kGizListRect 485,86-632,471 fill
+kGizListBgPal=0xf2 then 1-px frame kGizListBorderPal=0x31 BEFORE chrome rows
+(ui/shipdesign.h constants); pins rewrite/tests/test_shipbgr_tp10shipbgr.cpp,
+MUTATION-CAUGHT 2/2 (bg 0xf2->0x96 caught; rect inset caught), suite 1134/0.
+LIVE WITNESS PASS (scripts/tP10SHIPBGR_fleetshot.sh + tP10SHIPBGR_census.py,
+seed 5, /tmp/pbo/02-design.png): interior pal-0xf2 56064/56064 = 100%,
+perimeter pal-0x31 1064/1064 = 100% (port list empty at turn 0 so interior is
+all background; vendor 76.6% is the row-art-occupied case). Design screen
+reached by the FLEET-ROW route: rail FLEET -> RIGHT-press row 0 (TRIGGER
+0x51f5d, port FleetRightPress::OpenDesign) — log "ui ship-design open (fleet
+row msg-5 right press (0x51f5d))".
+COLLATERAL FIX (witness-hook defect, main.cpp ~1027): the Begin-New-Game
+campaign rebuild re-applied ONLY setDbgRes, silently dropping
+--dbg-fleet-home/--dbg-pending-build (measured: fleet screen "No ships in
+transit" with the hook ON). The rebuild site now calls applyDbgHooks(). This
+unblocks the fleet-row witness route for every future fresh-game run.
+DRIVER TRAPS (for witness authors, also in the law doc): (1) the t631
+research-route driver wedges since 583ccdc9 (Escape on the planet screen
+closes only popups now) — use the fleet right-press route; (2) a concurrent
+pkill -x ascendancy kills a running witness app mid-run ("window died before
+release" in xsend.log) — one witness at a time.
 
 LANDED tP10-SHIPNAME 2026-12-24 (THE SHIP DESIGNER NOW ASKS YOU TO NAME THE
 SHIP ON EXIT — full vendor chain measured + ported; law doc

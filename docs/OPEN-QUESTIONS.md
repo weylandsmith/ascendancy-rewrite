@@ -2158,9 +2158,19 @@ zero overlap with the disc rows 141..241, lane droplines off-axis x181/x266,
 the t728 fault (pal114 px x227 y207..215 under the disc) does not reproduce.
 HONEST LIMITS: (i) the fix is DATA-LAW — EXISTING saves carry the old
 cylinder star triples (camsave stores st.z), so the playtester's day-1254
-save keeps its fault until re-created; (ii) the sun disc's own size is seam
-S2b (port 12-px glow vs measured 195x50 bbox, _wip_tSYSSCR2 F8) — the small
-disc made the crossing lines visible THROUGH it and stays open; (iii) the
+save keeps its fault until re-created; (ii) the sun disc's own size seam CLOSED + PORTED
+tP10-SUNSIZE 2026-12-26 (docs/re/_wip_tP10SUNSIZE.md F1-F7: the vendor field
+sun is suns.shp rec [star sunType] blitted at the field sprite scale 0.25 —
+measured warm extent 18x19 px on the t338 capture vs rec 12's 76x77 content
+(x0.25 = 19x19); the port's flat 12-px glow rings are REPLACED by the sprite
+blit (same statusSunSelector the header disc uses), hover hit-shape follows
+the drawn sprite bbox, fallback r9 disc only when suns.shp is absent; live
+witness tP10SUNSIZE_witness.sh: 50 distinct colours in the port's sun
+neighbourhood (fallback draws 3), warm bbox 23x23 for rec 8's 107x107 content;
+residual named in F7: the vendor blitter's sub-pixel dither PHASE is
+unrecovered — offline resample models fit even the byte-verified header-disc
+case only 26.4%, so pixel identity is NOT claimed, size/record/placement is);
+(iii) the
 F3 vendor dropline gate (no line when stub |p| >= R/2 = win+0x4f2a*ds:0x49e,
 ds:0x49e MEASURED 0.5 from 56.sav DS pool, R/2 = 2223.37 units = 13.9 cells)
 is INERT at the port's fixed kLaneStubCells=13 (2080 units) — documented,

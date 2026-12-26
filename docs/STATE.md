@@ -101,36 +101,30 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SUNSIZE (the top queue row, promoted 2026-12-25 after tPUSH11
-LANDED): the system-view sun-disc SIZE seam S2b — the port draws a 12-px glow
-where the vendor's measured sun bbox is 195x50 (docs/re/_wip_tSYSSCR2 F8; the
-texture-fit hypothesis for the size is REFUTED, _wip_tSYSSCR3 F5 — do NOT
-re-fit textures). Work the size law from the vendor draw path: the sun disc is
-an object on the plane centre (tSYS2-SUN: its own pal144 dropline, stalk under
-the disc), so start from the sun/kind draw arm in the frame painter 0x1d85d ->
-0x1e698 star pass and find where the disc radius/scale comes from (glow rings
-vs a shape record vs a scale law), then port + pin. Read
-docs/re/_wip_tSYSSCR2.md F8 and _wip_tSYSSCR3.md F5 FIRST so the refuted
-routes are not re-walked.
-ORDERING RATIONALE: tPUSH11 LANDED 2026-12-25 (public main 3bfeb53..5535b4c,
-playtest-12 sheet live on :8613) so no user-filed row is outstanding; the
-playtest-12 rulings, when they arrive in docs/DECISIONS.md, outrank this row —
-check that file first. Sun size is the top of the standing queue and is
-static-analysis work (no capture rig needed), unlike the deferred capture-only
-rows below.
+NEXT tP10-SHIPORDER-G (LEAVE-ORBIT SEED): a ship that just left orbit sits at
+the arrival seed near the STAR, not near the planet it left — playtest-10 item
+5 ("After leaving orbit, it should be near the planet that it left orbit
+from"). The arrival law is already ported and witnessed (tP10-SHIPORDER-F:
+0x21f58 tail seeds lane-endpoint + LCG%200 jitter at state 5->4,
+docs/re/_wip_tP10SHIPORDERF.md). The LEAVE-ORBIT leg is the unread half:
+0x22127 re-points the parent only, NO seed was found there — measure what the
+vendor actually writes into rec+0x9e/+0xa2/+0xa6 when a ship transitions
+in-system -> in-transit-from-orbit (banked-save census across a campaign bank
+where a ship leaves orbit: find the turn it departs and diff the triple; the
+tSYS2LANES6 lane-pool lesson applies: resolve lane records via each star's
+name+0x10 sub-struct, NOT a flat stride walk at ds:0x16147 which miscounts).
+Then port the departure seed into the port's leaveOrbit path (ShipInTransit
+carries posX/posY/posZ since tQ11-SHIPARM-PORT) and pin it.
+ORDERING RATIONALE: tP10-SUNSIZE LANDED 2026-12-26 (field sun now draws its
+suns.shp record; see LANDED below). No new ruling in docs/DECISIONS.md since
+playtest-10 (checked 2026-12-26) — if a playtest-12 ruling arrives it
+outranks this row. This item is user-reported (playtest-10 item 5), is
+save-census work (no capture rig needed), and its sibling leg already landed,
+so the remaining seam is narrow. The ISSUE-leg seam F5.2 (vendor binds the
+order destination to a same-view clip) stays queued below: it is
+REFUTED-BY-CAPTURE for a live witness (t306/t322) and waits on user
+acceptance or a new capture, not on analysis.
 
-- tP10-SHIPORDER REMNANTS-2 (do NOT re-do the select/order port, LANDED
-  2026-12-24, and do NOT re-open item (f) lane-transit draw — CLOSED AT
-  MEASUREMENT tP10-SHIPORDER-F 2026-12-25: the vendor draws NOTHING mid-lane
-  (predicate 0x22304 states 1/2/3/4 only) and the arrival seed now lands at
-  the measured lane mouth, _wip_tP10SHIPORDERF.md): a ship that just left
-  orbit sits at the seed near the star, not hugging the planet it left
-  (leave-orbit 0x22127 re-points the parent only, no seed — needs its own
-  measurement); ISSUE-leg seam F5.2
-  (vendor binds the order destination to a same-view clip; port binds the
-  map-star click — a live witness of the vendor click-pair is
-  REFUTED-BY-CAPTURE t306/t322, so this seam closes only by user playtest
-  acceptance or a new capture).
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
   line that is in front of it; full spec lives in git history at the
   reprioritization commit (renderer 0x1a4f8 single sorted list, line+sprite
@@ -142,6 +136,8 @@ rows below.
   win+0x4f2f bit0 (TOGGLE — second press disarms), then bank win+0x4e46 per
   pump pass at rotator 0x1ca00 for the rate. scripts/tQ11NEB4_rig.py is the
   instrument.
+- tP10-SHIPORDER ISSUE-leg seam F5.2 (REFUTED-BY-CAPTURE for a live witness;
+  waits on playtest acceptance or a new capture).
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
   deltas.
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
@@ -228,6 +224,38 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SUNSIZE 2026-12-26 (THE SYSTEM-VIEW FIELD SUN NOW DRAWS THE
+STAR'S suns.shp RECORD AT THE FIELD SPRITE SCALE — THE 12-PX FLAT GLOW DISC IS
+GONE; docs/re/_wip_tP10SUNSIZE.md F1-F7). MEASURED ON THE t338 CAPTURE
+(work/r1/dbg-t338-20261107-224027/10_state16_screen.png, palette-exact index
+map vs game.pal): the sun's warm component is an 18x19 px dithered disc of ~50
+distinct palette colours, NOT the 195x50 bbox quoted in _wip_tSYSSCR2 F8 (that
+bbox is a region, not the disc — the disc sits inside it). suns.shp record dims
+law CONFIRMED EXACT (probe5: slack 0 all 13 records); rec 12 (Icarus, star
+type 12) content 76x77 -> x0.25 = 19x19 vs measured 18x19. OFFLINE BLIT MODELS
+ARE NOT A TRUSTWORTHY INSTRUMENT HERE (F5): the vendor blitter iterates SOURCE
+pixels (dest steps fractional deltas, downscale overwrites), and even the
+byte-verified HEADER disc — whose record and scale are known exactly — fits
+only 26.4% under any offline nearest/phase model (probe11/probe12), so the
+dither PHASE question was closed as unresolvable offline rather than fitted.
+PORT (ui.cpp drawSun): blitShapeScaleF(suns.shp, statusSunSelector(star.type),
+projected sun point, sysFieldSpriteScale) — same record selector as the header
+disc (tSYSSCR7 F15/F16), same scale law as planet/ship field sprites; stalk
+still drawn UNDER the disc (tSYS2-SUN law kept); flat glow survives ONLY as
+the no-suns.shp fallback, resized to the measured 18x19 (r9). HOVER follows
+the DRAWN shape: sysHoverHit gained sunArt/sunScale args (the RECT arm
+0x1a44c..0x1a4e3 the planets use); no lib -> r9 box. WITNESS
+(scripts/tP10SUNSIZE_witness.sh + tP10SUNSIZE_measure2.py, seed 5 --ui
+--resume, star Amoroso rec 8 content 107x107): sun neighbourhood holds 50
+DISTINCT colours (fallback drew 3) — the sprite draws; warm bbox 23x23 vs the
+26.8 px scaled frame (content sparser than bbox, same relation as the vendor's
+18x19-inside-76x77). Suite 1140/0 incl. new pin
+sysview_sunart_wiring_tp10sunsz + updated tsys2sun stalk-order and
+tsys2lanes4 call-tail pins. NAMED RESIDUALS: vendor dither phase unrecovered
+(size/record/placement cited, pixel identity NOT claimed); witness star is
+Amoroso rec 8 while the size law was measured on Icarus rec 12. 12 probe
+scripts scripts/tP10SUNSIZE_probe1..12.py bank the negative results.)
 
 LANDED tPUSH11 2026-12-26 (PLAYTEST-12 BUILD PUSHED TO PUBLIC main
 3bfeb53..5535b4c FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN, ZERO
@@ -604,38 +632,3 @@ and the FIFO reads empty in quiescent saves 49..60 while mgr+0x4226 = 0x12 in
 55..60. NEXT ROW tP10-SYSROW-CONSUMER is a dbg-rig live capture of that hop.
 LEDGER: OQ-P10-SYSROW opened (OPEN — strict-close respected, the transition is
 unmeasured). Gate green; no rewrite/src change this iteration.
-
-LANDED tP10-SHIPBUILDER-REST 2026-12-25 (THE SHIP-DESIGN COMPONENT RAIL IS
-NOW THE VENDOR'S FRAMED NAVY PANEL — GIZLIST window-class background + frame
-ported; law doc docs/re/_wip_tP10SHIPBGR.md F1-F7).
-MEASURED (work/ascend_restored.bin + work/screens/t253/design2_defenses_game.
-png vs extracted/ascend01/data/game.pal): the vendor GIZLIST rail rect
-(windows.txt X0=485 Y0=86 X1=632 Y1=471) is 76.6% palette 0xf2 (12,32,49)
-interior with ZERO 0x96 px; perimeter 100% pal 0x31 (36,56,60) (second-window
-cross-check: map RACES window 474,286-632,316 perimeter 364/370 px same teal).
-STATIC (PRESENTATION role): TYPE-10 list-window paint prologue 0x32950 fills
-the whole window rect with [win+0xc5] (=0xf2 for GIZLIST) at 0x32967, then the
-frame primitives 0x5bf71 border [win+0xc4] at 0x32983..; the port painted the
-tmp-chrome blit + row loop but NEVER the window-class background/frame, so the
-app backdrop (16,16,24) showed through (the reported defect).
-PORTED: ui.cpp kScreenDesign paints kGizListRect 485,86-632,471 fill
-kGizListBgPal=0xf2 then 1-px frame kGizListBorderPal=0x31 BEFORE chrome rows
-(ui/shipdesign.h constants); pins rewrite/tests/test_shipbgr_tp10shipbgr.cpp,
-MUTATION-CAUGHT 2/2 (bg 0xf2->0x96 caught; rect inset caught), suite 1134/0.
-LIVE WITNESS PASS (scripts/tP10SHIPBGR_fleetshot.sh + tP10SHIPBGR_census.py,
-seed 5, /tmp/pbo/02-design.png): interior pal-0xf2 56064/56064 = 100%,
-perimeter pal-0x31 1064/1064 = 100% (port list empty at turn 0 so interior is
-all background; vendor 76.6% is the row-art-occupied case). Design screen
-reached by the FLEET-ROW route: rail FLEET -> RIGHT-press row 0 (TRIGGER
-0x51f5d, port FleetRightPress::OpenDesign) — log "ui ship-design open (fleet
-row msg-5 right press (0x51f5d))".
-COLLATERAL FIX (witness-hook defect, main.cpp ~1027): the Begin-New-Game
-campaign rebuild re-applied ONLY setDbgRes, silently dropping
---dbg-fleet-home/--dbg-pending-build (measured: fleet screen "No ships in
-transit" with the hook ON). The rebuild site now calls applyDbgHooks(). This
-unblocks the fleet-row witness route for every future fresh-game run.
-DRIVER TRAPS (for witness authors, also in the law doc): (1) the t631
-research-route driver wedges since 583ccdc9 (Escape on the planet screen
-closes only popups now) — use the fleet right-press route; (2) a concurrent
-pkill -x ascendancy kills a running witness app mid-run ("window died before
-release" in xsend.log) — one witness at a time.
