@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-25T23:40
+updated: 2026-12-26T00:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,31 +101,24 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tPUSH11 (USER-REQUESTED 2026-12-25, verbatim: "queue another github push
-after the escape fix") — the escape fix LANDED the same day (LANDED block
-tP10-ESCPLANET at the top of the block region), so the push is NOW due, before
-every row below it. Same proven procedure as tPUSH10 (LANDED tPUSH9/tPUSH10
-blocks + docs/re/_wip_tPUSH6.md P4): token probe against
-api.github.com/rate_limit FIRST (401 -> SKIP push, file USER ACTION
-REQUIRED, continue the queue); gate green; CHANGELOG completeness for every
-rewrite/src commit since the tPUSH10 public tip (read the LIVE
-ls-remote sha, the local export SHAs differ); sanitized export via
-scripts/publish_public.sh (0 vendor paths, Weyland Smith identity);
-fast-forward check vs the LIVE lease BEFORE building; Release build +
-run_tests 0 failed in the export; push --force-with-lease with the lease
-read live at push time, throwaway GIT_ASKPASS (delete after); FRESH-CLONE
-verify; LANDED block + ruling-page READY note naming what to playtest
-(planet-screen Escape both ways is the headline: idle Escape now leaves the
-planet screen, list/popup Escape still closes only the popup).
-ORDERING RATIONALE: tP10-ESCPLANET LANDED 2026-12-25 — the missing vendor leg
-WAS FOUND (queue-runner case 3 = 0x55ead pops; the old F10 read the dispatch
-table one slot off), so the port rests on cited measurement, not on the user
-law alone. Suite 1139/0, witness PASS 4/4, mutation 4/4 killed. The user's
-queued push must carry this fix; nothing below it is user-filed.
+NEXT tP10-SUNSIZE (the top queue row, promoted 2026-12-25 after tPUSH11
+LANDED): the system-view sun-disc SIZE seam S2b — the port draws a 12-px glow
+where the vendor's measured sun bbox is 195x50 (docs/re/_wip_tSYSSCR2 F8; the
+texture-fit hypothesis for the size is REFUTED, _wip_tSYSSCR3 F5 — do NOT
+re-fit textures). Work the size law from the vendor draw path: the sun disc is
+an object on the plane centre (tSYS2-SUN: its own pal144 dropline, stalk under
+the disc), so start from the sun/kind draw arm in the frame painter 0x1d85d ->
+0x1e698 star pass and find where the disc radius/scale comes from (glow rings
+vs a shape record vs a scale law), then port + pin. Read
+docs/re/_wip_tSYSSCR2.md F8 and _wip_tSYSSCR3.md F5 FIRST so the refuted
+routes are not re-walked.
+ORDERING RATIONALE: tPUSH11 LANDED 2026-12-25 (public main 3bfeb53..5535b4c,
+playtest-12 sheet live on :8613) so no user-filed row is outstanding; the
+playtest-12 rulings, when they arrive in docs/DECISIONS.md, outrank this row —
+check that file first. Sun size is the top of the standing queue and is
+static-analysis work (no capture rig needed), unlike the deferred capture-only
+rows below.
 
-- tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
-  seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
-  _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
 - tP10-SHIPORDER REMNANTS-2 (do NOT re-do the select/order port, LANDED
   2026-12-24, and do NOT re-open item (f) lane-transit draw — CLOSED AT
   MEASUREMENT tP10-SHIPORDER-F 2026-12-25: the vendor draws NOTHING mid-lane
@@ -138,10 +131,10 @@ queued push must carry this fix; nothing below it is user-filed.
   map-star click — a live witness of the vendor click-pair is
   REFUTED-BY-CAPTURE t306/t322, so this seam closes only by user playtest
   acceptance or a new capture).
-- tP10-SYSVIEW(b) DEFERRED (cosmetic, was NEXT): a planet still occludes a
-  connecting line that is in front of it; full spec lives in git history at
-  the reprioritization commit (renderer 0x1a4f8 single sorted list,
-  line+sprite per entry; port paints lanes as a separate first pass).
+- tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
+  line that is in front of it; full spec lives in git history at the
+  reprioritization commit (renderer 0x1a4f8 single sorted list, line+sprite
+  per entry; port paints lanes as a separate first pass).
 - tQ11-YAWRATE (DEFERRED — capture-only, not playability; UNBLOCKED by
   tQ11-YAWTRIG, recipe in docs/re/_wip_tQ11YAWTRIG.md F8): enter galaxy view
   on the dbg rig so the bat group is ACTIVE (msg-0xe activation broadcast
@@ -235,6 +228,44 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tPUSH11 2026-12-26 (PLAYTEST-12 BUILD PUSHED TO PUBLIC main
+3bfeb53..5535b4c FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN, ZERO
+WARNINGS; THE ESCAPE FIX AND THE LANE-MOUTH ARRIVAL ARE NOW ON GITHUB).
+USER-QUEUED ("queue another github push after the escape fix"). TOKEN PROBE
+FIRST (tPUSH6 P4b law): api.github.com/rate_limit HTTP 200, core 5000/5000 —
+token live. Gate green BEFORE export (ALL CHECKS PASS, GATE_EXIT=0, suite
+1139/0, input-surface DEAD AFFORDANCES 0). CHANGELOG AUDIT: the two
+rewrite/src commits since the tPUSH10 source tip 2f11b71f (b6907a96 escape,
+27aaac6b lane-mouth arrival) both carry player-facing lines under the
+2026-12-25 heading; the other three in-range commits are docs-only — no line
+required. EXPORT (scripts/publish_public.sh, fresh /tmp/pubpush-tpush11):
+"vendor-free history, 14249 objects, 18M .git"; anchored vendor ls-files 0
+(the unanchored '(^|/)game/' grep hits 26 rewrite/src/game/ files — known
+trap, re-confirmed); rev-list --objects --all anchored 0; identity census
+1202 commits ONE identity Weyland Smith <weylandsmith@users.noreply.github.
+com>; keep-list 9/9 present. FAST-FORWARD PROVEN BEFORE PUSH in the export
+(merge-base --is-ancestor 3bfeb53 HEAD true, delta 6 commits — measured
+EXPORT-side per the tPUSH6 P1 law, the working repo has no merge-base with the
+public tip). Release build IN THE EXPORT: MAKE_EXIT=0, ZERO warnings;
+run_tests data-less 1139 tests / 562 skipped / 0 FAILED. PUSH: lease re-read
+LIVE at push time (git ls-remote = 3bfeb53...), throwaway GIT_ASKPASS mode 700
+deleted immediately after; "3bfeb53..5535b4c main -> main". FRESH-CLONE
+VERIFY at the pushed tip: tip matches, vendor 0, single identity, Release
+MAKE_EXIT=0 0 warnings, 1139/562/0. RULING PAGE: scripts/tPUSH11_ruling_page.py
+(NEW, committed) regenerated work/r1/d1page/index.html (previous kept as
+index-d19r.html); live on http://192.168.8.11:8613/ GET-verified with
+--noproxy; HEADLINE ASK planet-screen Escape BOTH WAYS (idle Escape leaves the
+planet screen; Escape with list/popup open closes only the popup), second row
+lane-mouth arrival position, third playtest-12 free-text; NOTHING pre-checked;
+POST round-trip verified against a SCRATCH DECISIONS on port 8619
+(D11_PAGE_ROOT/D11_DECISIONS_FILE/D11_PAGE_PORT env — port from ENV not argv),
+scratch killed BY PID, port verified closed (HTTP 000), real docs/DECISIONS.md
+git-clean throughout. LEDGER: no OQ row closed (publish + handoff iteration —
+honest negative); the pushed ports' rows were closed by their own landings.
+Full record: docs/re/_wip_tPUSH11.md F1-F7. NEXT: tP10-SUNSIZE (sun-disc size
+seam S2b, static-analysis; check docs/DECISIONS.md for playtest-12 rulings
+first — they outrank it).
 
 LANDED tP10-ESCPLANET 2026-12-25 (THE MISSING ESCAPE-EXIT LEG WAS FOUND: THE
 VENDOR DEFERS THE PLANET-SCREEN POP ONE PUMP STEP AND TAKES IT WHEN NOTHING IS
@@ -608,39 +639,3 @@ research-route driver wedges since 583ccdc9 (Escape on the planet screen
 closes only popups now) — use the fleet right-press route; (2) a concurrent
 pkill -x ascendancy kills a running witness app mid-run ("window died before
 release" in xsend.log) — one witness at a time.
-
-LANDED tP10-SHIPNAME 2026-12-24 (THE SHIP DESIGNER NOW ASKS YOU TO NAME THE
-SHIP ON EXIT — full vendor chain measured + ported; law doc
-docs/re/_wip_tP10SHIPNAME.md F1-F7 + PORT LANDED section).
-MEASURED (work/ascend_restored.bin, scripts/tP10SHIPNAME_*.py): TRIGGER =
-PLANETALLOC msg-1 tail 0x3ab55 gated on the ship-arm cell WORD[w+0xb0] !=
-0xffff (armed by the planet row-pick/tile-arm 0x3b36f/0x3b4c9 which then send
-msg 0x34 -> handler 0x3b80d opens SHIPDESSCREEN; the fleet-row msg-5 route
-0x51f5d opens WITHOUT arming, so that route never asks — the assignment's
-"exit button msg id" phrasing is REFUTED: the stager 0x3c978 has exactly ONE
-caller 0x3ab63, inside the PLANETALLOC msg-1 handler). PREDICATE =
-[SHIPDESSCREEN+0xab] != 0 (design bound; unbound -> suppressed 0x3c9c0 AND
-the armed order cancelled 0x3c9ce..0x3c9fc — "with components placed" is NOT
-the gate). RESOLVER = modal 0x55748 (title getter 34 "Name Your Ship"
-0x3c9a1; buffer = design record +0x34 bound IN PLACE via 0x33c34, prefilled;
-maxlen ecx=0x14; ONE OK button getter 30 msg-0 0x5596d, NO cancel; Escape
-returns the same OK value per tEVQESCAPE EP-6; geometry 0x557c2..0x558ac;
-ONE-SHOT 0x3ca6d/0x3aba0). The "Rename Your Ship?" title (getter 35) needs
-[+0xc9]==-1; both UI-reachable binders pass 0 (0x3b8a3/0x51f75) — binder
-0x4d99c UNTRACED, rename leg NOT ported (named seam N2). PORT: ui/shipdesign.h
-law block + measured geometry helpers; campaign pendingDesignNamed/
-pendingDesignName on the queue pair + setPendingDesignName/
-setOrbiterDesignName + hull-change clears the name (0x49838 unconditional
-re-copy, ships.md S18 4141/4141) + the completion hand-off carries it (named
-residue S16 closed); camsave v4 (the two fields join writePlanet/readPlanet/
-equality); ui.cpp arm on the planet routes ONLY, ask captured at design-screen
-exit, fires on the planet-screen reopen frame, modal input leg (the port's
-FIRST SDL_TEXTINPUT; the time pump suspends while up — nested pump
-0x541a8/0x5526c), paint at the measured rects. Named seams N1 (widget
-keystroke filter — port default printable ASCII cap 20) and N3 (widget-class
-0xab chrome paint) stand. TESTS: tests/test_shipname_tp10shipname.cpp 7 pins
-(geometry arithmetic, predicate table, keystroke cap, hull-clears-name,
-completion hand-off, save round-trip v4, wiring source-scan incl.
-fleet-route-no-arm); suite 1131/0 (was 1124). FOLLOW-UP CANDIDATE: the port
-has NO rename path for FINISHED ships — the vendor's rename binder 0x4d99c is
-untraced (N2); do NOT invent one (D46).

@@ -19,6 +19,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -318,6 +319,43 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPNAME 2026-12-24 (THE SHIP DESIGNER NOW ASKS YOU TO NAME THE
+SHIP ON EXIT — full vendor chain measured + ported; law doc
+docs/re/_wip_tP10SHIPNAME.md F1-F7 + PORT LANDED section).
+MEASURED (work/ascend_restored.bin, scripts/tP10SHIPNAME_*.py): TRIGGER =
+PLANETALLOC msg-1 tail 0x3ab55 gated on the ship-arm cell WORD[w+0xb0] !=
+0xffff (armed by the planet row-pick/tile-arm 0x3b36f/0x3b4c9 which then send
+msg 0x34 -> handler 0x3b80d opens SHIPDESSCREEN; the fleet-row msg-5 route
+0x51f5d opens WITHOUT arming, so that route never asks — the assignment's
+"exit button msg id" phrasing is REFUTED: the stager 0x3c978 has exactly ONE
+caller 0x3ab63, inside the PLANETALLOC msg-1 handler). PREDICATE =
+[SHIPDESSCREEN+0xab] != 0 (design bound; unbound -> suppressed 0x3c9c0 AND
+the armed order cancelled 0x3c9ce..0x3c9fc — "with components placed" is NOT
+the gate). RESOLVER = modal 0x55748 (title getter 34 "Name Your Ship"
+0x3c9a1; buffer = design record +0x34 bound IN PLACE via 0x33c34, prefilled;
+maxlen ecx=0x14; ONE OK button getter 30 msg-0 0x5596d, NO cancel; Escape
+returns the same OK value per tEVQESCAPE EP-6; geometry 0x557c2..0x558ac;
+ONE-SHOT 0x3ca6d/0x3aba0). The "Rename Your Ship?" title (getter 35) needs
+[+0xc9]==-1; both UI-reachable binders pass 0 (0x3b8a3/0x51f75) — binder
+0x4d99c UNTRACED, rename leg NOT ported (named seam N2). PORT: ui/shipdesign.h
+law block + measured geometry helpers; campaign pendingDesignNamed/
+pendingDesignName on the queue pair + setPendingDesignName/
+setOrbiterDesignName + hull-change clears the name (0x49838 unconditional
+re-copy, ships.md S18 4141/4141) + the completion hand-off carries it (named
+residue S16 closed); camsave v4 (the two fields join writePlanet/readPlanet/
+equality); ui.cpp arm on the planet routes ONLY, ask captured at design-screen
+exit, fires on the planet-screen reopen frame, modal input leg (the port's
+FIRST SDL_TEXTINPUT; the time pump suspends while up — nested pump
+0x541a8/0x5526c), paint at the measured rects. Named seams N1 (widget
+keystroke filter — port default printable ASCII cap 20) and N3 (widget-class
+0xab chrome paint) stand. TESTS: tests/test_shipname_tp10shipname.cpp 7 pins
+(geometry arithmetic, predicate table, keystroke cap, hull-clears-name,
+completion hand-off, save round-trip v4, wiring source-scan incl.
+fleet-route-no-arm); suite 1131/0 (was 1124). FOLLOW-UP CANDIDATE: the port
+has NO rename path for FINISHED ships — the vendor's rename binder 0x4d99c is
+untraced (N2); do NOT invent one (D46).
 
 LANDED tP10-PLANET-ESCAPE 2026-12-24 (ESCAPE ON THE PLANET SCREEN NOW CLOSES
 ONLY THE PROJECT LIST OR THE SQUARE POPUP — IT NEVER LEAVES THE SCREEN)
