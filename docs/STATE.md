@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-25T17:40
+updated: 2026-12-25T21:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,50 +101,30 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPORDER-F (the lane-transit draw gap, item (f) of the
-tP10-SHIPORDER REMNANTS queue row): ships moving between stars draw NOWHERE in
-the port's system view — the arrival-seed lane-endpoint triple exists but its
-FRAME (where along the lane a mid-transit ship sits at a given turn) is
-unresolved, so the port has no position to draw. Resolve the FRAME from the
-VENDOR: each star's name+0x10 sub-struct (NOT the ds:0x16147 flat walk, which
-gave count 641 != 58 — REFUTED, see _wip_tP10SHIPORDER.md); instrument via the
-save-runtime decode pattern (scripts/tNOTATION1_field.py / tP9MUSICPORT_decode.py
-canon: BDA H + vtable-anchor P0 + capstone over the runtime span) on a captured
-save that contains an in-transit ship (the tP10-SHIPBGR fleet witness used
---dbg-fleet-home; the day-1253 Atropos case is the classic witness). Derive
-the per-turn interpolation law, pin it, port the draw, verify with a live
-witness screenshot. Law doc docs/re/_wip_tP10SHIPORDER.md (F-section continues).
-ORDERING RATIONALE: tPUSH10 LANDED 2026-12-25 (pushed c941259..3bfeb53, ruling
-page live). Of the remaining queue, this is the only PLAYABILITY row (a ship
-the player ordered vanishes mid-transit — the same complaint class as the
-Atropos case the user filed); per the 2026-12-24 directive cosmetics
-(sun-disc size, occlusion) go last. The fonts witness question is now with the
-user via the ruling page — if a ruling lands in docs/DECISIONS.md before you
-start, it outranks this row.
+NEXT tP10-ESCPLANET (USER GAME-BREAKER 2026-12-25, verbatim steer "queue another
+github push after the escape fix" implies the fix FIRST). Escape on an idle
+planet screen must POP THE SCREEN 17->16; popup open -> Escape closes only the
+popup; project list open -> closes only the list. The current inert-on-idle leg
+(ui.cpp doEscape, from tP10-PLANET-ESCAPE 583ccdc9, cites ESC arm 0x54e96 gating
+state 17 out of pop 0x57020 + zeroed-scan msg-3 runner 0x55fcb) contradicts the
+user's playtest — the vendor leg behind the idle exit was NOT FOUND, which is
+not proof of absence. Find it (callers of 0x57020; what the zeroed-scan msg-3
+broadcast actually dispatches to; state-17 window msg-3 arms;
+scripts/tP10SYSROW_decode.py reads the save runtime bytes the restored image
+corrupts) and bank F-sections in docs/re/_wip_tP10PLANETESC.md with
+TRIGGER/PREDICATE/RESOLVER tags; if unrecoverable in budget, port the USER LAW
+anyway with the vendor leg named UNKNOWN TRIGGER in the comment (user law
+outranks the RE gap for a user-reported game-breaker). Reproduce FIRST (port
+run: enter the planet screen, press Escape with nothing open, the "ui escape
+inert" printf is the reproduction witness), pin test_planetescape_tp10.cpp
+extensions (idle Escape pops; popup-open Escape does NOT pop), CHANGELOG line
+"Escape leaves the planet screen when nothing is open".
+ORDERING RATIONALE: tP10-SHIPORDER-F LANDED 2026-12-25 (arrival seed at the
+lane mouth, suite 1138/0, mutation-caught). The ESCPLANET row is the only
+user-filed game-breaker left and tPUSH11 must follow it immediately (user
+verbatim). No ruling-page answer has landed in docs/DECISIONS.md for the fonts
+question as of this iteration; if one lands before you start, it outranks.
 
-## QUEUE (flat — one row per task; superseded rows DELETED, git history is
-## the archive.) ORDER = playability-first per the 2026-12-24 user directive
-## ("fully playable by tomorrow"); cosmetics last.
-- tP10-ESCPLANET (USER GAME-BREAKER 2026-12-25 — also delivered as a steer
-  for the immediately-next iteration; DEDUP FIRST: if a LANDED block for
-  tP10-ESCPLANET exists, DELETE this row and take the next one). Escape on an
-  idle planet screen must POP THE SCREEN 17->16; popup open -> Escape closes
-  only the popup; project list open -> closes only the list. The current
-  inert-on-idle leg (ui.cpp doEscape, from tP10-PLANET-ESCAPE 583ccdc9, cites
-  ESC arm 0x54e96 gating state 17 out of pop 0x57020 + zeroed-scan msg-3
-  runner 0x55fcb) contradicts the user's playtest — the vendor leg behind
-  the idle exit was NOT FOUND, which is not proof of absence. Find it
-  (callers of 0x57020; what the zeroed-scan msg-3 broadcast actually
-  dispatches to; state-17 window msg-3 arms; scripts/tP10SYSROW_decode.py
-  reads the save runtime bytes the restored image corrupts) and bank
-  F-sections in docs/re/_wip_tP10PLANETESC.md with TRIGGER/PREDICATE/
-  RESOLVER tags; if unrecoverable in budget, port the USER LAW anyway with
-  the vendor leg named UNKNOWN TRIGGER in the comment (user law outranks the
-  RE gap for a user-reported game-breaker). Reproduce FIRST (port run: enter
-  the planet screen, press Escape with nothing open, the "ui escape inert"
-  printf is the reproduction witness), pin test_planetescape_tp10.cpp
-  extensions (idle Escape pops; popup-open Escape does NOT pop), CHANGELOG
-  line "Escape leaves the planet screen when nothing is open".
 - tPUSH11 (USER-REQUESTED 2026-12-25, verbatim: "queue another github push
   after the escape fix") — PUBLIC PUSH immediately after tP10-ESCPLANET
   lands, before every row below it. Same proven procedure as tPUSH10 (LANDED
@@ -163,9 +143,13 @@ start, it outranks this row.
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
 - tP10-SHIPORDER REMNANTS-2 (do NOT re-do the select/order port, LANDED
-  2026-12-24; item (f) lane-transit draw is NOW THE NEXT ROW above): a ship
-  that just left orbit sits at the seed near the star, not hugging the planet
-  it left (rides the same lane-endpoint triple work); ISSUE-leg seam F5.2
+  2026-12-24, and do NOT re-open item (f) lane-transit draw — CLOSED AT
+  MEASUREMENT tP10-SHIPORDER-F 2026-12-25: the vendor draws NOTHING mid-lane
+  (predicate 0x22304 states 1/2/3/4 only) and the arrival seed now lands at
+  the measured lane mouth, _wip_tP10SHIPORDERF.md): a ship that just left
+  orbit sits at the seed near the star, not hugging the planet it left
+  (leave-orbit 0x22127 re-points the parent only, no seed — needs its own
+  measurement); ISSUE-leg seam F5.2
   (vendor binds the order destination to a same-view clip; port binds the
   map-star click — a live witness of the vendor click-pair is
   REFUTED-BY-CAPTURE t306/t322, so this seam closes only by user playtest
@@ -267,6 +251,42 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPORDER-F 2026-12-25 (THE ARRIVAL SEED NOW LANDS AT THE MEASURED
+LANE MOUTH; THE MID-LANE SHIP DRAW QUESTION ANSWERED: THE VENDOR DRAWS NOTHING
+MID-LANE, SO NOTHING EXISTED TO PORT). W4(a) FRAME RESOLVED AT MEASUREMENT:
+the state-5 lane-march triple and the arrival-seed endpoint triple
+[lane+0x08]/[lane+0x14] are the SYSTEM-VIEW STUB VECTORS — |cached| ==
+25/22*|starB-starA| + 2000 FIELD UNITS (160/cell), parallel to the strategic
+delta within 0.5 units, 20/20 endpoints on bank-t261-t1255
+(scripts/tP10SHIPORDERF_frame2.py; F2b in docs/re/_wip_tP10SHIPORDERF.md).
+ENDPOINT SELECTION PROVEN STATICALLY at 0x2203a (`cmp ah,4 / mov [esi+0x59],
+edi` — the placement tail 0x21f58 stores the CHOSEN endpoint pointer AS the
+state-4 parent handle, and the state-4 parent IS the star the ship is in,
+predicate 0x2237a/tP9SHIPGONE S1): chosen endpoint == arrival star, so the
+seed vector in the arrival star's frame is unit(src-dst)*(25/22|d|+2000) plus
+the 0x21fdd -200.0 height offset (exact, [0x242aee]) and the two %200
+one-quadrant jitters (0x21feb Z-leg before 0x2200c X-leg), S68 32-grid snap at
+0x2202a. Caller census: 0x43e98 is the arrival leg (y-flag selects the exit
+end); the stale-bank numeric witness was NOT needed (the t261 flips are
+163-turn ring-wrapped, honest limit banked). F0 (draw question): predicate
+0x22304 admits states 1/2/3/4 ONLY — a state-5 ship is ABSENT from the system
+view by the vendor's own admission law (tP9SHIPGONE 13/13 census); drawing one
+would be an invented affordance (D46), and the port's hop model already
+matches. PORT: Campaign::seedShipFieldPos(src,dst) seeds the mouth vector
+(port star (x,y)=field plane, star z=height axis; vendor y=height=star .z,
+vendor z=star .y) instead of the star origin; degenerate no-lane keeps the old
+origin+jitter band. PIN shipfield_arrival_seed_lane_mouth_tp10shiporderf
+(30-lane census x 25 seeds: per-axis jitter bound 215 = 199+16 snap,
+dot(pos,src-dst)>0 kills the star-origin placeholder, exact y=snap(mouth-200),
+32-grid stamps, degenerate band re-pinned) MUTATION-CAUGHT (mouth scale zeroed
+-> 3299 failures). Suite 1138/0. CHANGELOG line added. Scripts this iteration:
+tP10SHIPORDERF_{laneframe,scan,frame,frame2,seed,flipstream}.py (frame2 is the
+decisive one; flipstream found 0 fresh flips in 744923 state-5 timeline rows —
+the ring never caught an arrival turn, which is WHY the static 0x2203a proof
+carries the endpoint claim). Ledger: tP10-SHIPORDER item 3 CLOSED AT
+MEASUREMENT; the ISSUE-leg F5.2 seam stays open (REFUTED-BY-CAPTURE pair,
+user-playtest-only closure).
 
 LANDED tPUSH10 2026-12-25 (PLAYTEST-11 BUILD PUSHED TO PUBLIC main
 c941259..3bfeb53 FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN
@@ -632,38 +652,3 @@ next sessions: doEscape planet arms must NOT introduce a literal
 test_popupframe_t631.cpp anchors find("if (projectOpen) {") on the PAINT
 block and a shadow copy breaks it (measured this iteration, fixed by making
 the arms `screen == kScreenPlanet && projectOpen` chain legs).
-
-LANDED tP10-SHIPORDER 2026-12-24 (SYSTEM-VIEW SHIPS ARE SELECTABLE AND TAKE
-MOVE ORDERS; THE VENDOR SELECT->ORDER CHAIN IS READ OFF THE PAYLOAD AND THE
-D46 ROLE GAP IS CLOSED HONESTLY). THE VENDOR LAW (docs/re/_wip_tP10SHIPORDER.md
-F1..F6, all static from work/ascend_payload.bin): TRIGGER msg-4 click router
-0x1b070 -> dispatcher 0x1b91c (entered when [win+0xaf] != 0); PREDICATE
-0x1b9f6..0x1ba39 (clicked clip kind==2 SHIP, mode [win+0xb7]==0, owner gate,
-MOVES gate); RESOLVER 0x1ba08 [win+0xb7]:=2 (SELECTED) + [win+0xb3]:=clip;
-ONE selected object (0x1bdb4 clears on kind-1/3, 0x1b93d -> deselect 0x1ca38
-on empty-space click); highlight 0x1d662 is KIND-AGNOSTIC (marks any clip
-whose record is the selected object). THE ORDER ISSUE HAS TWO VENDOR ARMS,
-neither a plain ship->planet click pair: kind-1 mode-0 same-clip publish
-0x1baa7 ([0x43508]:=[clip+1], command 0x11 -> executor 0x3ca60
-[ship+0x58]:=2/[ship+0x59]:=target), and the mode-1 msg-0x322 relay
-(0x1b96a..0x1b99e -> COSMOSWnd 0x162ac action-3 arm [ship+0x5d]:=0) whose ARM
-MSG 0x51 is UNREACHABLE-BY-CAPTURE (REFUTED-ROUTES t321(2)/t322 binding — the
-batcon buttons that post it are unreachable; windows.txt SENDMESSAGE census
-has no 77..81). PORT (D46-honest): sysSelShip state (the [win+0xaf] analog) +
-sysShipHit/sysShipSelectable (sysview.h/.cpp, nearest-sprite hit within
-kSysHoverFallbackRadius, hit set = admitted set like clip rebuild 0x1d6bb) +
-the S5 white hollow-rect marker on the selected sprite (painted after the
-dropline, before the body) + row/dot/ship mutual exclusion + empty-space
-deselect; the ISSUE fires the ALREADY-CITED S11 issuer (0x41adf..0x41b60,
-Campaign::issueShipOrder) on a strategic-map star click while a ship is
-selected — LABELLED PORT CHOICE F5.2 (the vendor binds the destination to a
-same-view clip; no live witness of the vendor click-pair exists, so the seam
-stays named, not closed). Row-click on a SHIP row now sets sysSelShip too
-(systemRowList carries shipFleetIndex). PINS
-tests/test_shipselect_tp10shiporder.cpp (owner gate, orbit/in-transit kind
-gates, nearest-within-radius + tie-break, mutual-exclusion wiring),
-MUTATION-CAUGHT 4/4 (drop owner gate 4 fail / drop kind gates 7 fail /
-unbounded radius 3 fail / farthest-wins 9 fail), suite 1120/0, gate green.
-Pinned-string incident: a comment insertion between sysSelRow and sysSelDot
-overflowed test_sysview_t410's 1600-char grep window — comments in that
-click-chain block must stay terse (t410 pins grep windows, not semantics).

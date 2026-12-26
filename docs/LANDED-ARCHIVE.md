@@ -17,6 +17,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -314,6 +315,42 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPORDER 2026-12-24 (SYSTEM-VIEW SHIPS ARE SELECTABLE AND TAKE
+MOVE ORDERS; THE VENDOR SELECT->ORDER CHAIN IS READ OFF THE PAYLOAD AND THE
+D46 ROLE GAP IS CLOSED HONESTLY). THE VENDOR LAW (docs/re/_wip_tP10SHIPORDER.md
+F1..F6, all static from work/ascend_payload.bin): TRIGGER msg-4 click router
+0x1b070 -> dispatcher 0x1b91c (entered when [win+0xaf] != 0); PREDICATE
+0x1b9f6..0x1ba39 (clicked clip kind==2 SHIP, mode [win+0xb7]==0, owner gate,
+MOVES gate); RESOLVER 0x1ba08 [win+0xb7]:=2 (SELECTED) + [win+0xb3]:=clip;
+ONE selected object (0x1bdb4 clears on kind-1/3, 0x1b93d -> deselect 0x1ca38
+on empty-space click); highlight 0x1d662 is KIND-AGNOSTIC (marks any clip
+whose record is the selected object). THE ORDER ISSUE HAS TWO VENDOR ARMS,
+neither a plain ship->planet click pair: kind-1 mode-0 same-clip publish
+0x1baa7 ([0x43508]:=[clip+1], command 0x11 -> executor 0x3ca60
+[ship+0x58]:=2/[ship+0x59]:=target), and the mode-1 msg-0x322 relay
+(0x1b96a..0x1b99e -> COSMOSWnd 0x162ac action-3 arm [ship+0x5d]:=0) whose ARM
+MSG 0x51 is UNREACHABLE-BY-CAPTURE (REFUTED-ROUTES t321(2)/t322 binding — the
+batcon buttons that post it are unreachable; windows.txt SENDMESSAGE census
+has no 77..81). PORT (D46-honest): sysSelShip state (the [win+0xaf] analog) +
+sysShipHit/sysShipSelectable (sysview.h/.cpp, nearest-sprite hit within
+kSysHoverFallbackRadius, hit set = admitted set like clip rebuild 0x1d6bb) +
+the S5 white hollow-rect marker on the selected sprite (painted after the
+dropline, before the body) + row/dot/ship mutual exclusion + empty-space
+deselect; the ISSUE fires the ALREADY-CITED S11 issuer (0x41adf..0x41b60,
+Campaign::issueShipOrder) on a strategic-map star click while a ship is
+selected — LABELLED PORT CHOICE F5.2 (the vendor binds the destination to a
+same-view clip; no live witness of the vendor click-pair exists, so the seam
+stays named, not closed). Row-click on a SHIP row now sets sysSelShip too
+(systemRowList carries shipFleetIndex). PINS
+tests/test_shipselect_tp10shiporder.cpp (owner gate, orbit/in-transit kind
+gates, nearest-within-radius + tie-break, mutual-exclusion wiring),
+MUTATION-CAUGHT 4/4 (drop owner gate 4 fail / drop kind gates 7 fail /
+unbounded radius 3 fail / farthest-wins 9 fail), suite 1120/0, gate green.
+Pinned-string incident: a comment insertion between sysSelRow and sysSelDot
+overflowed test_sysview_t410's 1600-char grep window — comments in that
+click-chain block must stay terse (t410 pins grep windows, not semantics).
 
 LANDED tP10-LANE-FRAME 2026-12-24 (THE SYSTEM-VIEW HEIGHT AXIS IS THE
 TRIPLE'S y; THE STAR FIELD MOVES FROM THE CYLINDER TO THE MEASURED SHELL

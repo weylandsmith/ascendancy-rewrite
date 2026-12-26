@@ -5781,9 +5781,20 @@ click. Pins tests/test_shipselect_tp10shiporder.cpp (select predicate
 owner/kind gates, nearest-within-radius hit, mutual exclusion wiring),
 MUTATION-CAUGHT 4/4 (drop owner gate 4 fail; drop kind gates 7 fail;
 unbounded radius 3 fail; farthest-wins 9 fail), suite 1120/0. Row status:
-SELECT leg CLOSED; the ISSUE-leg destination-binding seam and the
-lane-transit ship draw (tP10-SHIPORDER item 3, W4(a) residue) STAY OPEN
+SELECT leg CLOSED; the ISSUE-leg destination-binding seam STAYS OPEN
 (strict-close: no live witness of the select->order click pair, t306/t322).
+Item 3 (lane-transit ship draw, W4(a) residue) CLOSED AT MEASUREMENT
+2026-12-25 tP10-SHIPORDER-F (docs/re/_wip_tP10SHIPORDERF.md F0/F2b/F3/F4):
+the vendor DRAWS NOTHING mid-lane (predicate 0x22304 admits states 1/2/3/4
+only — tP9SHIPGONE 13/13 census; the cosmos builder emits no kind-5 ship),
+so there is no mid-transit draw to port; the real gap was the ARRIVAL SEED
+FRAME, now measured: the placement tail 0x21f58 seeds at the lane EXIT-END
+stub vector, unit(src-dst)*(25/22|d|+2000) field units (F2b 20/20 endpoints,
+bank-t261-t1255), endpoint = arrival star proven statically at 0x2203a (the
+tail stores the chosen endpoint ptr as the state-4 parent handle); ported to
+Campaign::seedShipFieldPos(src,dst), pin
+shipfield_arrival_seed_lane_mouth_tp10shiporderf mutation-caught (mouth
+offset zeroed -> 3299 failures), suite 1138/0.
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/
