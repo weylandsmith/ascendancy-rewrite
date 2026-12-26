@@ -302,3 +302,54 @@ OPEN, NAMED (do not fill in from imagination):
   - [design+0x36] / [design+0x3a] field NAMES (weapon range cap / range-type
    word): the offsets are measured, the gizmos.md name mapping for +0x36 is
    NOT yet confirmed against the extracted gizmo table.
+
+## F10 (MEASURED, PORT ITERATION 2026-12-26) — THE COMMIT TAIL'S DEAD WRITE,
+## THE POST-COMMIT STATE CLEAR, AND THE +0x36/+0x3a ROLE CORRECTION.
+Runtime bytes (save 49.sav H=0x88 P0=0x1bf450, scripts/tP10SHIPL2_decode.py):
+  0x15e23 (the msg-0x326 commit arm WITH a system row still selected) builds
+  a 0x28-byte block on the STACK ([esp]=1, [esp+1]=[win+0xb1], [esp+5]=0,
+  [esp+6]=[win+0xac]) and then `jmp 0x15e7c` — it SKIPS the 0x15d8f common
+  tail that stores the block into the ship and kicks 0x49f28. THE STACK BLOCK
+  IS DISCARDED. F7's "NO order-state write" is confirmed at the byte level:
+  with a weapon row selected the commit writes NOTHING to the ship record.
+  0x15e43 (the kind!=3 fall-through) asserts cl==2 ([esp+0x84]==3) and
+  asserts again — a dead arm for the ship path.
+  0x15e7c..0x15e9b THE POST-COMMIT CLEAR (every msg-0x326 path lands here):
+  [win+0xb9]:=1 (pane -> OBJECT LIST), call 0x16cf0 (repaint), [win+0xb0]:=0
+  and [win+0xb1]:=0 (the SELECTED-SYSTEM store is cleared). [win+0xaf] (the
+  selected OBJECT) is NOT touched — the ship stays selected after a commit.
+  => PORT LAW: an ACCEPTED attack drops the armed system-row selection and
+  returns the pane to the object list, and KEEPS the ship selected.
+  FIELD-ROLE CORRECTION to F7 (binding for the port): PREDICATE 1 at 0x4b94b
+  reads [design+0x36] against [ship+0x88]. +0x36 is the gizmo POWER COST
+  (gizmos.txt col 2; shipsim.h SimDesign::power = +0x36; the handler-1
+  affordability gate 0x4c7c9 reads the SAME pair: affordable := design[+0x36]
+  <= power), NOT a range cap. The RANGE is [design+0x3a] (PREDICATE 5 at
+  0x4b9a3: `cmp dword [edi+0x3a],0 / je 0x4bad4` skips the distance maths —
+  the same range==0-unlimited leg shipsim.cpp gunEngageFlag already cites at
+  0x4baae with limit = design[+0x3a]<<5). F7's "(RANGE CAP)" label on +0x36
+  is wrong; the gate ORDER is: affordability -> target non-null -> both
+  kind-4 -> same star -> range-type/range maths.
+
+## F11 (MEASURED, PORT ITERATION) — THE 0x326 COMMIT ARM HEAD, AND THE
+## DEAD al==3 PATH (closes F3's "al==3 falls through with [ship+0x5d]=0").
+0x1632f (msg-0x326 arm, cl==3 ship kind, runtime bytes save 49.sav):
+  0x16331..0x1635b zero the 0x28-byte stack block's coordinate slots;
+  dl:=2, [esp]:=2; 0x16364 eax=[win+0xac];
+  0x1636a `mov byte [eax+0x5d],0` — THE MOVEMENT-ORDER CLEAR IS
+  UNCONDITIONAL ON EVERY SHIP-KIND 0x326 COMMIT (both the dh!=0 weapon path
+  and the dh==0 move path pass through it). *** PLAYER-VISIBLE LAW: an
+  ACCEPTED weapon commit CANCELS the ship's pending movement order. ***
+  (The map posts 0x326 only after acceptance — F2 — so this clear only ever
+  runs on accepted commits.)
+  Then dh=[win+0xb0]: dh!=0 -> 0x15e23 (the F10 dead stack block + pane
+  clear); dh==0 -> al dispatch: al==5 -> 0x1638f point order; al==2 ->
+  state-3 move-to-planet; al==4 -> state-1 lane move; al==3 (SHIP target, NO
+  system selected) falls to the 0x15d8f tail with [esp]=2 — the armed byte
+  would be 2, not 1 — and [esp+6] left at the zeroed slot (target 0). THE
+  PATH IS DEAD IN PRACTICE: mode 1 (the only publisher of a kind-3/action-3
+  0x322 pair, 0x1b953->0x1b9a3) is entered ONLY by 0x1b7dd, which is reached
+  ONLY by the msg-0x51 arm 0x16147, which runs ONLY after 0x16076 set
+  [win+0xb0]=1; nothing clears +0xb0 while mode 1 is armed (0x15b5a clears
+  the mode WITH it). So dh==0 && al==3 never co-occur — F3's "al==3 falls
+  through" line is the dead-arm reading, now closed.

@@ -8,6 +8,7 @@
 // absorb); aggregate-model caveats in S2i.
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <memory>
 #include <random>
 #include <string>
@@ -399,6 +400,23 @@ struct ShipInTransit {
     // (named seam, docs/re/_wip_tP10SHIPL4.md F11).
     bool pointOrder = false;
     float orderX = 0.f, orderY = 0.f, orderZ = 0.f;  // field world units
+    // tP10-SHIPCMD-L6 WEAPON-REQUEST BLOCK (docs/re/_wip_tP10SHIPL6.md
+    // F3/F7/F10). THE VENDOR ANALOG is the request block the msg-0x322
+    // consumer writes at 0x15c63: [ship+0x62]=1 armed, [ship+0x63]=the
+    // selected gizmo row record, [ship+0x66]=the clicked target object,
+    // [ship+0x67]=sub-action (0 ship / 1 planet / 2 lane). MEASURED FIELDS
+    // with cited writers (GAP ROW 16 is about un-witnessed AI state; this
+    // block has a TRIGGER->PREDICATE chain, _wip_tP10SHIPL6 F7), and like
+    // pointOrder it is TRANSIENT: writeShip/readShip stay at kSaveVersion 4,
+    // a mid-attack save drops the pending request (same named seam class as
+    // the point order, _wip_tP10SHIPL4 F11). THE FIRE PASS that SPENDS the
+    // charge is the 0x4a360 caller with edx=1 (0x16de8 rail family, F8) —
+    // its msg-id caller chain is a NAMED OPEN seam, so nothing here consumes
+    // these fields yet; they are the ordered-request state, not damage.
+    int attackGizmo = -1;   // [+0x63] analog: the armed gizmo id (-1 = no
+                            // armed request; the vendor's [+0x62] armed byte)
+    int attackTarget = -1;  // [+0x66] analog: target SHIP fleet index
+    int attackSub = -1;     // [+0x67] sub-action (0 = ship target)
 };
 
 struct CampaignEvent {
@@ -1011,6 +1029,91 @@ public:
         sh.orderY = y;
         sh.orderZ = z;
         return fleetIdx;
+    }
+    // tP10-SHIPCMD-L6 WEAPON-REQUEST VALIDATOR (D48 L6; docs/re/
+    // _wip_tP10SHIPL6.md F2/F3/F7/F10). THE VENDOR CHAIN: rail system-row
+    // click 0x16076 stores the selected system + msg 0x51 0x16147 -> map
+    // TARGET MODE 1 (0x1b7dd); the map click in mode 1 (dispatcher 0x1b91c
+    // mode-1 arm 0x1b953) maps the clicked clip KIND to a sub-action
+    // (SHIP->0, PLANET->1, LANE->2 — 0x1b96a..0x1b984) and posts msg 0x322;
+    // consumer 0x15baa writes the REQUEST BLOCK (0x15c63) and kicks 0x49f28
+    // -> 0x4a360, whose return is the ACCEPT word. THIS FUNCTION IS THE
+    // 0x4a360 SUB-ACTION-0 VALIDATOR (0x4b8e4) for SHIP targets, mapped onto
+    // ShipInTransit:
+    //   0x4b982 BOTH RECORDS KIND-4 (in-system): the port's kind-4 analog is
+    //         sysShipFieldAdmit's kind test (orbitStar < 0 && orderTarget < 0,
+    //         sysview.h) — an orbiter or lane-transit ship REFUSES;
+    //   0x4b997 SAME STAR: [ship+0x59] == [target+0x59] — the port's +0x59
+    //         analog is the current star (fleetRowDatumStar == .target);
+    //   0x4bae2 SELF EXCLUDED (the engage-flag block the accept value folds);
+    //   0x4b9a3/0x4baae RANGE: design[+0x3a] == 0 -> UNLIMITED (the je
+    //   0x4bad4 skips the distance maths with the in-range sentinel set —
+    //   shipsim.cpp gunEngageFlag C9); else the 0x9e-triple distance must be
+    //   <= range<<5 (the same 32x scale gunEngageFlag cites at 0x4baae).
+    // NAMED SEAMS (refusing them would invent law; admitting them is stated):
+    //   (a) the CHARGE gate 0x4a37f ([rowrec+1] charges word != 0) has no
+    //       port field — ShipInTransit::designSlots carries the gizmo id only
+    //       (per-slot use words are OQ-019); the gate passes;
+    //   (b) the AFFORD gate 0x4b94b (design[+0x36] power <= [ship+0x88]
+    //       power, F10 correction: +0x36 is the POWER COST, not a range cap)
+    //       — ShipInTransit carries no power word (OQ-019); the gate passes;
+    //   (c) PLANET (0x4c794) and LANE (0x4ca50) validator bodies are UNREAD —
+    //       sub-actions 1/2 are NOT served here (the UI names the seam and
+    //       keeps the crosshair armed, the vendor's refused behaviour F2);
+    //   (d) nothing SPENDS the request yet: the charge-spending caller
+    //       0x16de8 (edx=1, F8) has no traced msg-id caller chain, and the
+    //       port's per-turn fire pass is the aggregate bridge, not this wire.
+    // Returns true == the vendor's ACCEPT (-1 at 0x15cd0: the map leaves
+    // target mode and posts the 0x326 commit, which with a system row
+    // selected writes NO movement order — 0x15e23/F10, the headline law).
+    bool requestAttack(int owner, int fleetIdx, int gizmoIdx,
+                       int targetFleetIdx) {
+        if (fleetIdx < 0 || fleetIdx >= int(fleet_.size())) return false;
+        auto& sh = fleet_[size_t(fleetIdx)];
+        if (sh.owner != owner) return false;  // the rail only ever selects MY
+                                              // ship (0x1b9f6 owner gate)
+        if (targetFleetIdx < 0 || targetFleetIdx >= int(fleet_.size()))
+            return false;
+        auto& tg = fleet_[size_t(targetFleetIdx)];
+        if (targetFleetIdx == fleetIdx) return false;  // 0x4bae2
+        // 0x4b982 both kind-4; 0x4b997 same star (the port's +0x59 analog).
+        if (sh.orbitStar >= 0 || sh.orderTarget >= 0) return false;
+        if (tg.orbitStar >= 0 || tg.orderTarget >= 0) return false;
+        if (sh.target != tg.target) return false;
+        const Gizmo* gz = gizmoAt(gizmoIdx);
+        if (!gz) return false;  // no such row record
+        // 0x4bae6..0x4baf3 (engage-flag AND-term, shipsim.cpp gunEngageFlag
+        // cites the same leg): design[+0x33] bit 0 GZ_TARGETSHIP — all 10
+        // cat-0 weapon rows carry it (gizmos.txt census, gizmos.md §1); a
+        // gizmo without the flag is REFUSED as a ship target.
+        if ((gz->flags & 1) == 0) return false;
+        // 0x4b9a3 range-type + 0x4baae distance (range 0 = UNLIMITED, C9).
+        if (gz->range != 0) {
+            const double dx = double(tg.posX) - sh.posX;
+            const double dy = double(tg.posY) - sh.posY;
+            const double dz = double(tg.posZ) - sh.posZ;
+            if (std::sqrt(dx * dx + dy * dy + dz * dz) >
+                double(gz->range) * 32.0)
+                return false;
+        }
+        // ACCEPT. The vendor ORDER is write-then-test (0x15c63 stores the
+        // block, THEN 0x15cc5 kicks the validator): a refused request leaves
+        // a stale block on the record, harmless because nothing consumes it
+        // until the fire pass (seam (d)) and the next click rewrites it. The
+        // port tests first — the UI-visible accept/refuse is identical.
+        // Request-block store (armed=1, row record, target object,
+        // sub-action 0 = SHIP target).
+        sh.attackGizmo = gizmoIdx;
+        sh.attackTarget = targetFleetIdx;
+        sh.attackSub = 0;
+        // F11 (0x1636a, runs on EVERY ship-kind 0x326 commit BEFORE the
+        // dh test): [ship+0x5d] := 0 — an ACCEPTED weapon commit CANCELS the
+        // ship's pending movement order (lane march AND point order; the
+        // port's state-byte analogs). Firing does not move the ship, but it
+        // does stop its march.
+        sh.orderTarget = -1;
+        sh.pointOrder = false;
+        return true;
     }
     // Resolve a fleetRows() key pair to the live record.
     const ShipInTransit* fleetRowAt(int fleetIdx, int orbiterIdx) const {

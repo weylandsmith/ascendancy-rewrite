@@ -586,10 +586,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // every state-16 entry site with sysSelRow.
     int sysGizFilter = 0;
     int sysSelGizRow = -1;
-    // Consumed by D48 L6 (the target-click leg fires the order from this
-    // state); L2 ports the ARMING only, so until L6 lands the value is
-    // written + reset but not yet read by an order path.
-    [[maybe_unused]] int sysArmedGiz = -1;
+    // THE TARGET-MODE ARM PAIR (tP10-SHIPCMD-L6, docs/re/_wip_tP10SHIPL6.md
+    // F1): the vendor keeps [win+0xb0/b1] (selected-system store) on the RAIL
+    // window and [win+0xb7]==1 (TARGET MODE) on the MAP window; the row click
+    // 0x16076 stores the pair and, for a TARGETABLE gizmo (flags&0x40 CLEAR —
+    // F1 correction), relays msg 0x51 (0x16147) which the map arm 0x1b7dd
+    // turns into mode 1. The port keeps them as ONE consistent pair:
+    // sysArmedGiz >= 0 == "system row selected AND map in target mode".
+    // (The vendor lets the two skew — a NOTARGET (flags&0x40) row click
+    // writes its fire-without-target block and CLEARS +0xb0/+0xb1 at 0x1611b
+    // while the map stays mode 1, so the next field click posts a request
+    // with a NULL row record into the 0x4a360 null deref — an unnamed vendor
+    // edge the port refuses to reproduce: any non-targetable row click
+    // disarms.)
+    int sysArmedGiz = -1;
     int played = 0;
     // tPF-1b: >0 when the harness turn cap ended the run; the final line
     // (after "ui ok: turn N") names it so it can never read like game-over.
@@ -4001,7 +4011,144 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             shipHit >= 0
                                 ? shipObjs[size_t(shipHit)].depth
                                 : 0.0);
-                        if (!dotNearer && shipHit >= 0) {
+                        // The lane hover, hoisted above the click chain so
+                        // the L6 target arm and the L3 lane-order arm share
+                        // ONE hit computation (drawn-shape-is-hit-shape law
+                        // 0x1a44c..0x1a4e3, lane sprite bbox when lanes.shp
+                        // is loaded; planets > sun > lanes precedence).
+                        const auto lanes = systemLaneDrops(
+                            camp, selected, systemCam);
+                        SysHoverArt laneArt;
+                        if (lanesLib.count() > kLaneShapeRecord) {
+                            const auto& lr =
+                                lanesLib.record(kLaneShapeRecord);
+                            laneArt = SysHoverArt{
+                                int(lr.left), int(lr.top), int(lr.width),
+                                int(lr.height)};
+                        }
+                        const double laneScale =
+                            sysFieldSpriteScale(systemCam.zs);
+                        const Pt sunPt = fieldProject(
+                            systemCam, 0.0, 0.0,
+                            sysSunHeightCells(systemCam.zs));
+                        // The SUN's hit shape is passed too so the hit
+                        // priority is the hover's exactly (planets > sun >
+                        // lanes, the reverse-paint law): a lane drop that
+                        // crosses the sun sprite must not silently win
+                        // over, or steal from, the sun.
+                        SysHoverArt sunArt;
+                        const int sunRecHit = statusSunSelector(
+                            camp.galaxy().stars[size_t(selected)].type);
+                        if (sunRecHit >= 0 &&
+                            sunRecHit < int(kLibs[7].count())) {
+                            const auto& sr = kLibs[7].record(sunRecHit);
+                            sunArt = SysHoverArt{int(sr.left), int(sr.top),
+                                                 int(sr.width),
+                                                 int(sr.height)};
+                        }
+                        const SysHover hh =
+                            sysHoverHit(dots, {}, 0.0, sunPt, lanes, p,
+                                        laneArt, laneScale, sunArt,
+                                        laneScale);
+                        // tP10-SHIPCMD-L6 TARGET MODE (docs/re/
+                        // _wip_tP10SHIPL6.md F1/F2/F3/F7/F10). A TARGETABLE
+                        // gizmo-row click arms the map into mode 1 (rail
+                        // 0x16076 stores the row, 0x16147 relays msg 0x51,
+                        // the map arm 0x1b7dd sets [win+0xb7]=1). While
+                        // armed, the dispatcher's MODE-1 ARM 0x1b953 runs
+                        // BEFORE the select arm 0x1b9ee and maps the clicked
+                        // clip kind to an action (0x1b96a..0x1b984: SHIP
+                        // clip -> 3, PLANET clip -> 2, LANE clip -> 4),
+                        // posting msg 0x322; the rail consumer 0x15baa
+                        // writes the request block 0x15c63 and the kick
+                        // 0x49f28 -> 0x4a360 answers ACCEPT/REFUSE (tested
+                        // at 0x15cd0). ACCEPTANCE (0x1b9ab == -1): the map
+                        // LEAVES mode 1 (0x1b9b4) and posts the 0x326
+                        // commit; the commit arm 0x1632f clears the ship's
+                        // MOVEMENT order ([ship+0x5d]:=0 at 0x1636a — F11:
+                        // firing CANCELS a pending move) and 0x15e7e drops
+                        // the rail pane to the object list + clears the
+                        // selected-system store (F10) while KEEPING the
+                        // selected object ([win+0xaf] untouched). REFUSAL
+                        // keeps the crosshair ARMED (F2 — click another
+                        // target without re-clicking the system row). An
+                        // EMPTY click in mode 1 does NOTHING: 0x1b0bd skips
+                        // the dispatcher when no clip is hovered and the
+                        // 0x1b160 tail `test ah,ah; jne ret` returns
+                        // WITHOUT clearing the mode.
+                        if (sysArmedGiz >= 0) {
+                            const int attacker = sysSelShip;
+                            if (attacker < 0) {
+                                // 0x15bb8 `cmp bh,3` — the consumer drops
+                                // the request unless a SHIP is selected in
+                                // the rail. Unreachable through the UI (the
+                                // row click needs the ship pane open, and
+                                // every deselect path below disarms); the
+                                // guard keeps the invariant honest.
+                                std::printf("ui sysview target: no ship "
+                                            "selected, request dropped "
+                                            "(0x15bb8)\n");
+                            } else if (!dotNearer && shipHit >= 0) {
+                                // Kind-2 clip -> action 3 -> the ship-target
+                                // validator 0x4b8e4 (Campaign::requestAttack
+                                // carries the cited predicate chain).
+                                const int tgt =
+                                    shipObjs[size_t(shipHit)].fleetIndex;
+                                if (camp.requestAttack(ag::kPlayer, attacker,
+                                                       sysArmedGiz, tgt)) {
+                                    std::printf(
+                                        "ui sysview attack: ship %d fires "
+                                        "giz %d at ship %d (request block "
+                                        "0x15c63 accepted by 0x4b8e4; NO "
+                                        "movement order — 0x15e23 skips it "
+                                        "while a system row is selected)\n",
+                                        attacker, sysArmedGiz, tgt);
+                                    sysArmedGiz = -1;   // 0x1b9b4 mode := 0
+                                    sysPointMode = 0;   // same mode byte
+                                    sysPointValid = false;
+                                    sysSelGizRow = -1;  // 0x15e91 clears
+                                                        // [win+0xb1]
+                                    sysSelRow = -1;     // 0x15e7e pane ->
+                                                        // object list
+                                    // [win+0xaf] (the selected OBJECT) is
+                                    // NOT touched at 0x15e7e..0x15e9b — the
+                                    // ship stays selected after the commit.
+                                } else {
+                                    // REFUSED: the crosshair stays armed
+                                    // (the 0x1b9ab non-accept path).
+                                    std::printf(
+                                        "ui sysview attack refused: ship %d "
+                                        "giz %d -> ship %d (0x4b8e4: both "
+                                        "kind-4 + same star + TARGETSHIP "
+                                        "flag + range; crosshair stays "
+                                        "armed)\n",
+                                        attacker, sysArmedGiz, tgt);
+                                }
+                            } else if (dotIdx >= 0) {
+                                // Kind-1 clip -> action 2 -> validator
+                                // 0x4c794: body UNREAD (named seam,
+                                // _wip_tP10SHIPL6 OPEN list). No state
+                                // change; the crosshair stays armed,
+                                // exactly the vendor's refused shape.
+                                std::printf("ui sysview target seam: planet "
+                                            "target validator 0x4c794 unread "
+                                            "(crosshair stays armed)\n");
+                            } else if (hh.kind == SysHoverKind::Lane) {
+                                // Kind-3 clip -> action 4 -> validator
+                                // 0x4ca50: body UNREAD (same named seam).
+                                // NOT the L3 move arm — the mode-1 arm runs
+                                // BEFORE the move chain (0x1b953 before
+                                // 0x1b9ee).
+                                std::printf("ui sysview target seam: lane "
+                                            "target validator 0x4ca50 unread "
+                                            "(crosshair stays armed)\n");
+                            } else {
+                                std::printf("ui sysview target mode: empty "
+                                            "click, crosshair stays armed "
+                                            "(0x1b160)\n");
+                            }
+                            std::fflush(stdout);
+                        } else if (!dotNearer && shipHit >= 0) {
                             // THE SHIP ARM (0x1b9f6..0x1ba39): select iff the
                             // record is MINE and kind-4; the vendor's third
                             // gate MOVES>0 ([ship+0x88]) has NO port field
@@ -4099,41 +4246,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // the drawn lane. A REFUSED order (no path,
                             // already there) falls through to the deselect
                             // arm below, like the map leg falls through to
-                            // its entry law.
-                            const auto lanes = systemLaneDrops(
-                                camp, selected, systemCam);
-                            SysHoverArt laneArt;
-                            if (lanesLib.count() > kLaneShapeRecord) {
-                                const auto& lr =
-                                    lanesLib.record(kLaneShapeRecord);
-                                laneArt = SysHoverArt{
-                                    int(lr.left), int(lr.top), int(lr.width),
-                                    int(lr.height)};
-                            }
-                            const double laneScale =
-                                sysFieldSpriteScale(systemCam.zs);
-                            const Pt sunPt = fieldProject(
-                                systemCam, 0.0, 0.0,
-                                sysSunHeightCells(systemCam.zs));
-                            // The SUN's hit shape is passed too so the hit
-                            // priority is the hover's exactly (planets > sun >
-                            // lanes, the reverse-paint law): a lane drop that
-                            // crosses the sun sprite must not silently win
-                            // over, or steal from, the sun.
-                            SysHoverArt sunArt;
-                            const int sunRecHit = statusSunSelector(
-                                camp.galaxy().stars[size_t(selected)].type);
-                            if (sunRecHit >= 0 &&
-                                sunRecHit < int(kLibs[7].count())) {
-                                const auto& sr = kLibs[7].record(sunRecHit);
-                                sunArt = SysHoverArt{int(sr.left), int(sr.top),
-                                                     int(sr.width),
-                                                     int(sr.height)};
-                            }
-                            const SysHover hh =
-                                sysHoverHit(dots, {}, 0.0, sunPt, lanes, p,
-                                            laneArt, laneScale, sunArt,
-                                            laneScale);
+                            // its entry law. THE HOVER IS THE HOISTED `hh`
+                            // computed above (one hit computation shared with
+                            // the L6 target arm; drawn-shape-is-hit-shape law
+                            // 0x1a44c..0x1a4e3, lane sprite bbox when
+                            // lanes.shp is loaded, planets > sun > lanes).
                             FleetRowKey subject{-1, -1};
                             if (sysSelShip >= 0) {
                                 for (const auto& k :

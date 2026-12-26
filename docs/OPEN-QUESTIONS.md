@@ -5970,12 +5970,46 @@ re-arms the march toward [ship+0x5e] each turn (0x41c2f..0x41c4e, sub-action
 PLAYER's (0x9a6 assert) — it is a movement order, never an attack. The attack
 carrier is the [ship+0x62..] request block, spent by the 0x4a360 caller that
 passes edx=1 (0x16de8 rail-window family, 0x25569 the AI issuer). ***
-REMAINING OPEN (strict-close, port not yet built): the port leg (a weapon
-row selected + a target click must post the request block, honour the
-accept/refuse split, and NOT clear the selection on refuse); the 0x16de8
-caller chain (which msg id reaches the charge-spending kick); validator
-bodies 0x4c794 (planet) / 0x4ca50 (lane) unread; design[+0x36]/[+0x3a] field
-names unconfirmed against gizmos.txt; the msg-0x323 caller unmeasured.
+REMAINING OPEN (strict-close): the PLANET/LANE target validators — bodies
+0x4c794 / 0x4ca50 unread (the port names the seam and keeps the crosshair
+armed on those clicks, the vendor's refused shape F2); the 0x16de8
+caller chain (which msg id reaches the charge-spending kick — until it is
+traced, NOTHING SPENDS the request block: the order is ordered-but-unfired,
+the fire pass is OQ-010/OQ-019 territory); the per-slot CHARGE word 0x4a37f
+and the power word pair (+0x36/+0x88 afford gate F10) have no port fields
+(OQ-019 owns per-slot state); design[+0x3a] name-vs-gizmos.txt mapping
+(F10 corrected +0x36 = POWER COST, not a range cap — the range leg is
++0x3a, the same leg gunEngageFlag cites at 0x4baae); the msg-0x323 caller
+unmeasured (F3: 0x323 has no arm — falls to the default; no open question
+remains unless a caller is found).
+PORT LANDED tP10-SHIPCMD-L6-PORT 2026-12-26 (the SHIP-target leg, every
+link cited by F1..F11 above): Campaign::requestAttack (campaign.h) is the
+0x4b8e4 validator mapped onto ShipInTransit — both kind-4 (0x4b982 via
+sysShipFieldAdmit's kind test), SAME STAR (0x4b997 via .target), self
+excluded (0x4bae2), GZ_TARGETSHIP flag bit 0 (0x4bae6, gizmos.md §1 — all
+10 cat-0 rows carry it), range 0 = unlimited else dist <= range<<5
+(0x4b9a3/0x4baae, the gunEngageFlag C9 reading); ACCEPT writes the request
+block (attackGizmo/attackTarget/attackSub = [+0x63]/[+0x66]/[+0x67]) and
+CLEARS the movement order (F11 0x1636a: an accepted commit zeroes the
+order byte — firing CANCELS a pending march, and F7: it never writes a new
+one). THE UI (ui.cpp state-16 click chain): a targetable gizmo-row click
+arms TARGET MODE (sysArmedGiz = the [win+0xb0/b1]+map-mode-1 pair, F1);
+while armed the map click resolves through the mode-1 arm 0x1b953 kind map
+(SHIP clip -> requestAttack; PLANET/LANE -> named-seam printf, crosshair
+stays armed; EMPTY click -> nothing, 0x1b160 test-ah-ret — the mode is NOT
+cleared); ACCEPT drops target mode + the gizmo selection + the pane to the
+object list (0x1b9b4/0x15e7e/0x15e91) and KEEPS the ship selected ([win+
+0xaf] untouched); REFUSE keeps everything armed (0x1b9ab). The lane-order
+hover computation was hoisted so the L3 arm and the L6 arm share ONE hit
+test. F11 MEASURED THIS ITERATION (0x1632f head: [ship+0x5d]:=0 runs
+BEFORE the dh test — every ship-kind commit clears the order byte; plus
+the dead al==3-without-system-row path closure, _wip F11). Pins
+tests/test_attackreq_tp10l6.cpp x3 (accept writes block + clears order +
+never moves the ship; the six refusal predicates incl. the owner gate
+living in the CALLER not the validator; the range leg both sides), suite
+1161/0. test_sysview_t410 wiring pin updated: the accepted-attack commit
+is the SECOND legal unpaired sysSelRow reset (0x15e7e pane reset without
+[win+0xaf]).
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

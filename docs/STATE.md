@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-26T14:40
+updated: 2026-12-26T18:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,69 +101,63 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPCMD-L6-PORT (port the WEAPON-TARGET ATTACK ORDER — the last
-D48 leg, docs/DECISIONS.md:1705 "select a weapon system, click a targetable
-object ... to attack it"; ORDERING: L2/L4/L5 LANDED 2026-12-26 and this
-iteration CLOSED THE TRIGGER MEASUREMENT (docs/re/_wip_tP10SHIPL6.md F1..F9),
-so the port is now fully cited and the game is unplayable until it exists.
-THE MEASURED CHAIN IS IN _wip_tP10SHIPL6.md — read it first; do NOT re-derive.
-Read the F7 CORRECTION before touching code: the attack order is NOT the
-[ship+0x5d]:=3 write (that is the MOVE-TO-TARGET order, and 0x15e23 proves it
-is skipped whenever a system row is selected). THE PORT SURFACE:
-  1. ui.cpp: the rail gizmo-row click already arms sysArmedGiz (L2). Add the
-     vendor's TARGET MODE: while sysArmedGiz >= 0 the map click resolves
-     through the 0x1b953 mode-1 arm mapping — clicked SHIP clip -> action 3,
-     PLANET dot -> 2, LANE -> 4 (F2); the armed state persists until ACCEPTED
-     (0x1b9ab tests the consumer's -1), a REFUSED click keeps it armed (F2/F3).
-  2. The consumer law (F3): gate = a ship is selected in the rail; the write
-     is the REQUEST BLOCK [ship+0x62]=1/[ship+0x63]=gizmo row/[ship+0x66]=
-     target/[ship+0x67]=sub-action, NOT [ship+0x5d]; acceptance = 0x4a360's
-     return through [ship+0x84] bit 0 (F6): charges word != 0 AND the target
-     validator passes (F7 ship predicate: both kind-4, SAME STAR, range;
-     planet 0x4c794 / lane 0x4ca50 bodies UNREAD — port ship targets first,
-     name the other two as seams).
-  3. THE SHIP-SIDE MODEL IS ALREADY THERE (shipsim.cpp gunEngageFlag/
-     commitShot/engageRound cite 0x4b8e4 legs): the port gap is the UI->sim
-     WIRE — Campaign needs a requestAttack(fleetIdx, gizmoSlot, target) that
-     sets the sim's activeSlot/fireTarget and runs the cited validator; the
-     per-turn fire pass exists (combatPhase -> resolveEngagement).
-  4. THE MOVEMENT LAW (F7, user-visible): attacking does NOT move the ship
-     (0x15e23 skips the order write while a system is selected); a target
-     click with NO system selected writes the MOVE-TO-TARGET order (state 3,
-     consumer 0x41bb3 re-arms the march each turn until arrival — F9).
-  NAMED SEAMS to keep named: the 0x16de8 charge-spend caller chain (which msg
-  id reaches it), validators 0x4c794/0x4ca50, design[+0x36]/[+0x3a] names vs
-  gizmos.txt, lane-blocker targetability (the user law names it; the vendor
-  lane validator is 0x4ca50, unread).
-Playtest-13 should re-test selection+orders+the systems pane+the two-click
-point order on a LOADED save, and the attack leg once this lands.
-
-- tP10-SHIPCMD-L2 named seams (fold into a paint pass): the child show/hide
-  leg msg 0x53 via 0x56ca4 at 0x15f6d (which button-set is visible per pane
-  mode — port assumption: tabs ship-detail only); the slot ACTIVE/charges
-  dword (grey rows never paint yet — OQ-019 owns per-slot state); the
-  ship-mode header rect pixel witness.
-- tP10-SHIPCMD-L4 named residues (fold into a witness pass, do NOT re-derive
-  the law): the march STEP RATE (vendor queue-consumer math undecoded; port
-  steps one lane-mouth |T| per turn — playtest-13 will show if the speed
-  reads wrong); the [win+0x1d22] plane-base reading in
-  sysPointHeightWorldYw (labelled inference, F12); ghost-clip sort slot in
-  the painter (colour law pinned, sort position unmeasured).
-- tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
-  line that is in front of it; full spec lives in git history at the
-  reprioritization commit (renderer 0x1a4f8 single sorted list, line+sprite
-  per entry; port paints lanes as a separate first pass).
-- tQ11-YAWRATE (DEFERRED — capture-only, not playability; UNBLOCKED by
-  tQ11-YAWTRIG, recipe in docs/re/_wip_tQ11YAWTRIG.md F8): enter galaxy view
-  on the dbg rig so the bat group is ACTIVE (msg-0xe activation broadcast
-  0x5548c fires at group open), ONE press inside (479,403)-(493,433) arms
-  win+0x4f2f bit0 (TOGGLE — second press disarms), then bank win+0x4e46 per
-  pump pass at rotator 0x1ca00 for the rate. scripts/tQ11NEB4_rig.py is the
-  instrument.
+NEXT tP10-SHIPL6-FIRE (THE WEAPON FIRE CADENCE — trace the charge-spending
+caller and port the effect, or name the seam exactly). ORDERING: L6's
+TRIGGER+VALIDATOR+COMMIT landed 2026-12-26 (LANDED block below; the whole
+measure doc is docs/re/_wip_tP10SHIPL6.md F1..F11 — read it first, do NOT
+re-derive), but the ordered request block [ship+0x62/63/66/67] is written
+and NOTHING SPENDS IT: an ordered attack never fires. The spend site IS
+measured (0x4a360 called with edx=1 -> 0x4a38b `dec word [rowrec+1]`, F8);
+what is NOT measured is WHO reaches the spend caller 0x16de8 and what the
+per-turn cadence is. THE PROBE PATH (~<=10 probes, static, runtime bytes
+via scripts/tP10SHIPL2_decode.py — the restored image is corrupted across
+this page, tNOTATION-1):
+  1. CALLER CENSUS of 0x16de8 (the fn itself is a rail-window family member
+     — its own gate 0x16dee requires a rail-selected ship, so it is a UI
+     command, not the turn engine). Scan the runtime code span for
+     `call 0x16de8` (E8 rel32) the same way F8's census scanned call
+     0x49f28; find the msg-id arm that reaches it (the msg tree around
+     0x15b5a..0x1641f, or a button msg id — D48's ruling
+     (docs/DECISIONS.md:1705) says click-a-target IS the attack, so a
+     per-turn auto-fire would contradict the ruling: the MEASUREMENT
+     decides, not the ruling).
+  2. THE AI SPEND SITE 0x25569 (edx=1, right after call 0x41260 the AI
+     order issuer): read the surrounding 0x2547c executor-sweep legs to
+     learn whether the AI fires EVERY TURN while a request block stands, or
+     once per order. That answers the cadence question independent of the
+     UI leg.
+  3. DECIDE + PORT: if the spend is the UI click itself, the port's
+     requestAttack ACCEPT must additionally decrement the per-slot charge
+     word — WHICH DOES NOT EXIST on ShipInTransit (OQ-019 per-slot state;
+     seam NAMED, do not invent a field); if it is a turn pass, the pass
+     belongs beside combatPhase with the cited cadence, and the D48 ruling
+     reading (click = order, fire at the turn edge) becomes the port law.
+  BANK into docs/re/_wip_tP10SHIPL6.md as F12+ before writing code.
+NEXT-2 (after FIRE, or as the playtest iteration): PLAYTEST-13 on a LOADED
+save — selection + lane order + two-click point order + the systems pane +
+THE NEW ATTACK LEG (click weapon row -> click enemy -> the request printf
+"ui sysview attack:"; refused clicks keep the crosshair). Ruling page per
+the standing user preference.
+FLAT QUEUE (one row each; superseded text deleted — git history is the
+archive):
+- tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
+  0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect
+  pixel witness.
+- tP10-SHIPCMD-L4 named residues (witness pass): march STEP RATE (vendor
+  queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
+  [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort
+  slot.
+- tP10-SHIPL6 named seams: planet validator 0x4c794 / lane validator 0x4ca50
+  bodies UNREAD (the port prints the seam and keeps the crosshair armed);
+  design[+0x3a] name-vs-gizmos.txt mapping; lane-blocker targetability.
+- tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
+  it; full spec in git history at the reprioritization commit.
+- tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md
+  F8; rig scripts/tQ11NEB4_rig.py).
 - tP10-SHIPORDER ISSUE-leg seam F5.2 (REFUTED-BY-CAPTURE for a live witness;
-  waits on playtest acceptance or a new capture).
-- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
-  deltas.
+  waits on playtest acceptance).
+- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD
+  port deltas.
 
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
@@ -249,6 +243,43 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPCMD-L6-PORT 2026-12-26 (D48 L6 THE WEAPON-TARGET ATTACK IS
+ORDERED IN THE PORT; docs/re/_wip_tP10SHIPL6.md F1..F11 — F10/F11 measured
+THIS iteration: F10 the msg-0x326 commit tail 0x15e23 builds its block on
+the STACK and jmps 0x15e7c SKIPPING the 0x15d8f ship-store tail (with a
+system row selected the commit writes NOTHING to the ship record — byte-
+level confirmation of F7's headline), and 0x15e7e/0x15e8a/0x15e9b clear the
+pane mode + the selected-system store while KEEPING the selected object;
+F11 0x1636a `mov byte [ship+0x5d],0` runs BEFORE the dh test on EVERY
+ship-kind commit — AN ACCEPTED WEAPON COMMIT CANCELS THE SHIP'S MOVEMENT
+ORDER (F11 also closes F3's al==3 line: mode 1 only ever exists with
+[win+0xb0]=1, so the al==3-without-system-row path is DEAD). F10 also
+CORRECTS F7's field labels: 0x4b94b's [design+0x36] is the POWER COST
+(gizmos.txt col 2, same pair as handler-1's afford gate 0x4c7c9), the RANGE
+is [design+0x3a] (0x4b9a3 je-skip, the leg shipsim.cpp gunEngageFlag cites
+at 0x4baae). THE PORT (ship-target leg; planet 0x4c794 / lane 0x4ca50 stay
+NAMED seams): Campaign::requestAttack (campaign.h) = the 0x4b8e4 validator
+on ShipInTransit — both kind-4 (0x4b982), SAME STAR (0x4b997 via .target),
+self excluded (0x4bae2), GZ_TARGETSHIP bit 0 (0x4bae6; all 10 cat-0 rows
+carry it), range 0=unlimited else dist<=range<<5 (0x4b9a3/0x4baae); ACCEPT
+writes the request block (attackGizmo/Target/Sub = [+0x63]/[+0x66]/[+0x67],
+0x15c63 analog) + clears the movement order (F11), NEVER moves the ship
+(F7); REFUSE writes nothing. UI (ui.cpp state-16 chain): a targetable
+gizmo-row click arms TARGET MODE (sysArmedGiz = the [win+0xb0/b1]+map-mode-1
+pair — the port keeps them consistent, the vendor's NOTARGET-null-rowrecord
+skew is refused, not reproduced); while armed the map click resolves
+through the 0x1b953 kind map (SHIP clip->requestAttack, PLANET/LANE->seam
+printf crosshair stays armed, EMPTY->nothing per 0x1b160 test-ah-ret);
+ACCEPT drops mode+gizmo selection+pane-to-object-list, KEEPS the ship
+selected; REFUSE stays armed (0x1b9ab). The lane-order hover computation was
+HOISTED so L3/L6 share one hit test. THE OWNER GATE IS THE CALLER'S
+(0x1b9f6 MY-ship), NOT the validator's — pinned. THE REQUEST IS ORDERED,
+NOT FIRED: nothing spends [ship+0x62] yet (0x16de8 caller chain untraced —
+NEXT tP10-SHIPL6-FIRE). Pins tests/test_attackreq_tp10l6.cpp x3 (accept/
+refusals/range both sides), suite 1161/0; test_sysview_t410 wiring pin
+updated (the accepted-attack commit is the 2nd legal unpaired sysSelRow
+reset). CHANGELOG line added.
 
 LANDED tP10-SHIPCMD-L6-MEASURE 2026-12-26 (D48 L6 THE WEAPON-TARGET TRIGGER
 CHAIN, MEASURED END-TO-END; docs/re/_wip_tP10SHIPL6.md F1..F9, save 49.sav
@@ -601,37 +632,3 @@ the ring never caught an arrival turn, which is WHY the static 0x2203a proof
 carries the endpoint claim). Ledger: tP10-SHIPORDER item 3 CLOSED AT
 MEASUREMENT; the ISSUE-leg F5.2 seam stays open (REFUTED-BY-CAPTURE pair,
 user-playtest-only closure).
-
-LANDED tPUSH10 2026-12-25 (PLAYTEST-11 BUILD PUSHED TO PUBLIC main
-c941259..3bfeb53 FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN
-0-WARNING 1137 TESTS 0 FAILED; THE RULING PAGE CARRIES THE PLAYTEST-11 READY
-NOTE WITH THE FONTS QUESTION AS ITS HEADLINE). USER QUEUED THIS VERBATIM
-"queue up a push to github after tP10-FONTS"; tP10-FONTS landed same day, so
-this iteration IS the push (procedure = tPUSH9 legs; full detail
-docs/re/_wip_tPUSH10.md F1-F8). F1 token probe HTTP 200 (core 5000/5000). F2
-gate green on local main 2f11b71f before exporting. F3 CHANGELOG audit: all
-8 player-visible rewrite/src commits since tPUSH9 tip 88640e2b already carry
-player-facing lines (9th = 5dd6aabf, --dbg witness hooks only, no line
-required); pushed CHANGELOG diff +57 lines. F4 export vendor-free (anchored
-^ ls-files pattern 0 hits — the unanchored game/ grep trap re-confirmed:
-26 false hits from rewrite/src/game/), identity census 1196 commits ONE
-Weyland Smith, fast-forward proven via merge-base --is-ancestor vs the LIVE
-lease BEFORE building, Release build in-export MAKE_EXIT=0 zero warnings,
-run_tests 1137/561skipped/0 FAILED, push --force-with-lease with the lease
-re-read live at push time, mode-700 askpass deleted after. F5 FRESH-CLONE at
-the pushed tip 3bfeb53fa2397488f563d2d3ec8f78e185d9bcc8: vendor 0, single
-identity, Release 0 warnings, 1137/0 FAILED. F6 ruling sheet rebuilt
-(scripts/tPUSH10_ruling_page.py -> work/r1/d1page/index.html, old sheet kept
-as index-d19r.html, live on :8613 GET-verified via curl --noproxy): headline
-row asks whether popup text size now matches the original and NAMES the
-unwitnessed sites (system-view header, status detail pane, ability buttons)
-in the free-text hint; second row = playtest-11 feedback; nothing pre-checked;
-POST round-trip verified on a SCRATCH DECISIONS at port 8619 (scratch killed,
-port verified closed 000, real DECISIONS.md git-clean). BANKED TRAPS: server.py
-takes its port from the D11_PAGE_PORT ENV, NOT argv (argv arg -> binds default
-port, scratch POST connection-refused); NEVER pkill -f server.py from a shell
-whose own command line contains 'server.py' — it self-matches and SIGTERMS
-the shell (hit once; kill scratch servers by recorded PID). F7 LEDGER: no OQ
-row closed (publish+handoff iteration — honest negative); P10-FONTS stays open
-for the unwitnessed small-face sites, now with a live user-facing witness ask.
-NEXT: tP10-SHIPORDER-F (the queue's only playability row).

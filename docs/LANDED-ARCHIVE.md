@@ -26,6 +26,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -332,6 +333,41 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPUSH10 2026-12-25 (PLAYTEST-11 BUILD PUSHED TO PUBLIC main
+c941259..3bfeb53 FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN
+0-WARNING 1137 TESTS 0 FAILED; THE RULING PAGE CARRIES THE PLAYTEST-11 READY
+NOTE WITH THE FONTS QUESTION AS ITS HEADLINE). USER QUEUED THIS VERBATIM
+"queue up a push to github after tP10-FONTS"; tP10-FONTS landed same day, so
+this iteration IS the push (procedure = tPUSH9 legs; full detail
+docs/re/_wip_tPUSH10.md F1-F8). F1 token probe HTTP 200 (core 5000/5000). F2
+gate green on local main 2f11b71f before exporting. F3 CHANGELOG audit: all
+8 player-visible rewrite/src commits since tPUSH9 tip 88640e2b already carry
+player-facing lines (9th = 5dd6aabf, --dbg witness hooks only, no line
+required); pushed CHANGELOG diff +57 lines. F4 export vendor-free (anchored
+^ ls-files pattern 0 hits — the unanchored game/ grep trap re-confirmed:
+26 false hits from rewrite/src/game/), identity census 1196 commits ONE
+Weyland Smith, fast-forward proven via merge-base --is-ancestor vs the LIVE
+lease BEFORE building, Release build in-export MAKE_EXIT=0 zero warnings,
+run_tests 1137/561skipped/0 FAILED, push --force-with-lease with the lease
+re-read live at push time, mode-700 askpass deleted after. F5 FRESH-CLONE at
+the pushed tip 3bfeb53fa2397488f563d2d3ec8f78e185d9bcc8: vendor 0, single
+identity, Release 0 warnings, 1137/0 FAILED. F6 ruling sheet rebuilt
+(scripts/tPUSH10_ruling_page.py -> work/r1/d1page/index.html, old sheet kept
+as index-d19r.html, live on :8613 GET-verified via curl --noproxy): headline
+row asks whether popup text size now matches the original and NAMES the
+unwitnessed sites (system-view header, status detail pane, ability buttons)
+in the free-text hint; second row = playtest-11 feedback; nothing pre-checked;
+POST round-trip verified on a SCRATCH DECISIONS at port 8619 (scratch killed,
+port verified closed 000, real DECISIONS.md git-clean). BANKED TRAPS: server.py
+takes its port from the D11_PAGE_PORT ENV, NOT argv (argv arg -> binds default
+port, scratch POST connection-refused); NEVER pkill -f server.py from a shell
+whose own command line contains 'server.py' — it self-matches and SIGTERMS
+the shell (hit once; kill scratch servers by recorded PID). F7 LEDGER: no OQ
+row closed (publish+handoff iteration — honest negative); P10-FONTS stays open
+for the unwitnessed small-face sites, now with a live user-facing witness ask.
+NEXT: tP10-SHIPORDER-F (the queue's only playability row).
 
 LANDED tP10-FONTS 2026-12-25 (THE PORT DREW ITS POPUPS/DIALOGS/PROJECT BOX IN
 THE SMALL FONT; THE VENDOR DRAWS THEM IN THE BIG FONT — MEASURED PIXEL-EXACT

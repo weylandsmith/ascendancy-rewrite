@@ -440,12 +440,15 @@ TEST(sysview_rowclick_wiring_tsys2a) {
     CHECK(dotReset >= 2);
     // tP10-SHIPCMD-L2: the My^Items PANE-EXIT arm (vendor 0x158c0, msg 804:
     // [win+0xb9] := 1, repaint — it does NOT touch the field selection
-    // [win+0xaf]) clears sysSelRow WITHOUT sysSelDot. That arm is the ONE
-    // legal unpaired sysSelRow reset: the detail-pane selection and the
+    // [win+0xaf]) clears sysSelRow WITHOUT sysSelDot. That arm is one legal
+    // unpaired sysSelRow reset: the detail-pane selection and the
     // field-marker selection are SEPARATE vendor bytes (0xac vs 0xaf), so
     // leaving the field marker up while the pane returns to the object list
-    // is the measured behaviour. Entry sites still reset both together.
-    CHECK(rowReset == dotReset + 1);
+    // is the measured behaviour. tP10-SHIPCMD-L6 adds the SECOND legal
+    // unpaired site: the accepted-attack commit tail (0x15e7e/0x15e9b, the
+    // same [win+0xb9]:=1 pane reset, again without touching [win+0xaf]).
+    // Entry sites still reset both together.
+    CHECK(rowReset == dotReset + 2);
     CHECK(count("pane -> object list") >= 1);  // the My^Items exit is wired
 }
 

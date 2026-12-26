@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-26
+- In the system view, click one of your ships, click a WEAPON row in its
+  SYSTEMS pane, then click an enemy ship: the attack is ordered. The weapon
+  must be in range and both ships must be in the same star system; a refused
+  shot keeps the crosshair armed so you can click another target without
+  re-picking the weapon. Firing never moves your ship — but an accepted
+  shot cancels whatever move order it was carrying, exactly as the original
+  does. Clicking an enemy with no weapon row selected still issues the old
+  move-to-target order.
 - Select a ship in the system view, then left-click empty space: a line
   appears at the cursor and dragging the mouse up/down raises or lowers it —
   the second click issues a 3-D move order to that point, and the ship
