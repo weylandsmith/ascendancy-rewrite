@@ -177,3 +177,34 @@ A PLANET-dot click with a ship selected stays a no-order case in the port:
 the vendor order target [rec+0x5e] is a STAR index, the ship is already at
 this star, and cancel-at-destination (0x41a0b) makes same-focus a stop — the
 port's issueShipOrder refuses target==cur (-1), which IS the stop.
+
+## F7 (MEASURED 2026-12-26, witness run 2) — L3 LANES NOW ISSUE ORDERS; THE
+## LANE HIT TARGET IS THE SPRITE STUB, NOT THE DROPLINE MIDPOINT.
+Witness scripts/tP10SHIPCMD_witness.sh run 2 on the user fixture, after the
+lane-order arm landed in ui.cpp (system-view field-click chain, after the
+dot arms, gated on sysSelShip>=0 || fleetSel>=0):
+  S3  field click (236,239) -> "ui system select ship 0"
+  S4  marker 94/96 white px
+  S3b re-select (236,239) -> "ui system select ship 0"; lane click (34,393)
+      -> "ui sysview lane order ship 0 -> Terpsichore"   [D48 L3 WITNESSED]
+The lane-click arm resolves the target through sysHoverHit with the SAME
+inputs the hover leg uses (lane sprite rec-0 bbox 118x118 at
+sysFieldSpriteScale 0.25 + sun art; planets passed empty so lane vs sun
+priority is the hover's). probe_tp10lanehit.cpp MEASURED the hit geometry on
+the fixture: lane 6 (far star 18 Terpsichore) drop (34,393)-(29,345) is
+hittable at the STUB end (34,393 kind 2 idx 6 far 18; 34,388 kind 2) and
+NOT at the mid-dropline (31,369 kind -1) — the 118x118 sprite at 0.25 is a
+~30px box centred on the projected stub, so the dropline itself is painted
+chrome, not the hit target (matches the tSYS2-LANES-4 law "the clickable
+lane IS the drawn marker at the line's end"). The witness LANEXY default is
+(34,393) for exactly this reason.
+L5 MEASURED PARTIALLY: after the order issued, selection was already cleared
+by the issue arm (0x1bab3 law), so the S6 right-click showed no observable
+change ("select-ship lines before 2 after 2"). The right-click cancel scope
+(pending order vs selection) stays OPEN for vendor measurement (dbg rig on
+the msg-5 arm) — queued, NOT guessed.
+S5 NOTE: the witness's S5 xsend segfaulted at (553,200) in runs 1+2 while
+the APP stayed alive (scripts/tP10SHIPCMD_s5probe.sh ran every step with an
+app-alive check and L1b "ui sysview row 0 select ship" logged there). The
+fault is in tools/xsend against this Xvfb, not the game; s5probe is the
+authoritative L1b witness.

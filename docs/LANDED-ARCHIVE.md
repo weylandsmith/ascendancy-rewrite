@@ -22,6 +22,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -324,6 +325,40 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SYSROW-CONSUMER 2026-12-25 (THE SCREEN-CHANGE MECHANISM IS FOUND
+STATICALLY — THE CONSUMER THE LAST SIX ITERATIONS CALLED UNMEASURED IS THE
+WINDOW MANAGER'S SCREEN CHANGER, AND THE MSG IDS ARE SCREEN IDS; RE ONLY, NO
+CODE SHIPPED).
+Law doc docs/re/_wip_tP10SYSROW.md F13/F15 (F10/F11 SUPERSEDED — read F13/F15);
+ledger OQ-P10-SYSROW clause (6) rewritten. Instruments
+scripts/tP10SYSROW3_slots.py + tP10SYSROW3_route.py (whole-code-span capstone
+sweeps + route-table reads over save-runtime bytes).
+MEASURED: (1) fn 0x56e10 read WHOLE (0x56e10..0x5701f) is the SCREEN CHANGE,
+not a dispatcher — the screen-change store is 0x56f66 `mov word [mgr+0x4228],
+di`; boot calls it with edx=0 at 0x21733 = "show screen 0" (windows.txt state-0
+top-levels = INTRO/FRESHGAME/RESUME/LOAD/SAVE/EXITTODOS). (2) The enter handler
+fn 0x5a294 is a screen-id -> .tmp-template switch (table 0x219694, loader
+0x1fe20/0x1f95c): 1->1starmap, 3->3cfgnew, 7->7racesel, 8->8shipdes,
+9->9ENDGAME, 12->12start, 13->13negot, 16->16battle, 20->20res; 2/4/10/14/15/18
+share 10status.tmp; 5/6/11/17/19 have NO ARM. (3) So the row press's msg 0x11 =
+SCREEN 17 (PLANETALLOC family) and 0x10 = SCREEN 16 (BatControlWnd family);
+id 17's missing registration is the ANSWER (a no-template screen switch), not a
+gap. (4) Independent cross-check: of the 44 call sites of the enqueue fn
+0x56ad4, the ones posting 0x11 write DAT 0x43508 (planet record) first
+(0x1b5f2, 0x1bab9) and the one posting 0x10 writes DAT 0x43504 (star record)
+first (0x28ed8) — same pairing as the STATUSWND arm, from code that path never
+touches.
+STILL OPEN (why the row does NOT close): L1 (the FIFO is actually drained on a
+row press — fn 0x55df1's pump is off-image) and L2 ([mgr+0x4228] becomes
+0x10/0x17 at play time) are static-only, and D46 forbids porting a RESOLVER on
+static evidence. One-leg witness specified in NEXT ACTION.
+LESSON WORTH KEEPING (banked in docs/re/dosbox-debugger.md): an immediate in a
+disassembly is EITHER a data address (DS-relative, +H to index the save) OR a
+code pointer (P0-relative, NO +H) — annotating every immediate the first way
+silently shifts handler addresses by 0x88 and can turn a solved problem into a
+"seam". Check which one an immediate is before believing the annotation.
 
 LANDED tP10-SYSROW-DCLICK-A 2026-12-25 (THE SYSTEM-VIEW PLANET ROW'S REAL
 OWNER AND ITS PRESS HANDLER ARE MEASURED — THE SURFACE WE WERE LOOKING AT WAS

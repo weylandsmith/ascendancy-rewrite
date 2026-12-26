@@ -5844,6 +5844,55 @@ re-stamps: no -192 survives into orbiters_); MUTATION-CAUGHT 3/3 (M1 build
 stamp removed -> 2 fail; M2 landing re-stamp removed -> P3 fails o.posY;
 M3 radius constant 300 -> 1 fail); suite 1143/0.
 
+tP10-SHIPCMD (D48 playtest-12 "unable to select a ship in the system view,
+or issue orders to it") — L1+L3 CLOSED AT MEASUREMENT + PORTED 2026-12-26
+(docs/re/_wip_tP10SHIPCMD.md F0..F7; repro fixture
+work/r1/evidence/tp10shipcmd_repro_03.sav, the reporter's own CSAV v4 day-391
+save; witness scripts/tP10SHIPCMD_witness.sh, geometry probe
+scripts/tP10SHIPCMD_probe.sh + rewrite/tests/probe_tp10shipcmd.cpp, lane-hit
+probe rewrite/tests/probe_tp10lanehit.cpp). ROOT CAUSE (F2/F3, MEASURED):
+Planet::fx/fz (the system-field position, tQ11-PLANETPOS stand-in) is DERIVED
+state the save format never writes (writer stores index+name only) and the
+reader (readCampaignStateInto) never re-derived — every loaded game stacked
+EVERY planet of EVERY system on the sun's principal point (0,0 projects to
+(236,239) at every camera), and with the dots on the sun the field click's
+dot-vs-ship tie (F4: screen-distance `<=`, dot always wins) resolved to the
+DOT and the arm it entered CLEARS the ship selection — the exact reported
+defect; a fresh game never showed it because generation fills fx/fz. FIX:
+applyPlanetFieldPositions(planets, seed, slot) called from the reader (the
+derivation is a pure function of (seed, slot, count), mapgen.cpp
+tQ11-PLANETPOS W7; regeneration reproduces the fixture's galaxy 100/100
+stars, 313/313 planet names, Crell slot-6 planet 0 at fx=322.9 fz=589.3 =
+the 672-family radius the tP10-SHIPORDERG F4a census measures; golden
+checksums a926d020cd65e494/3cd286c0881cfdfb/29ef77ea05d9b026 identical
+pre/post refactor = generation no-op; NOT serialised: bumping kSaveVersion
+would refuse every existing save). Tie-break fixed to DEPTH per the vendor's
+one-list backward hit-walk (0x1d7dc sort DESCENDING [item+0x2f], 0x1a3b8/
+0x1a3da; tie->ship is a NAMED choice, vendor equal-depth clip order TRIGGER:
+UNKNOWN t296 S6), and the planetIndex-vs-vector-index mixup in the dot arm
+fixed (sysDotVectorIndex; the colonised flag was read off the wrong dot).
+L3 LANDED: with a ship selected, a system-view click on a LANE marker issues
+issueShipOrder to the lane's far endpoint — LABELLED PORT CHOICE at the
+TRIGGER (BatModeWnd arming chain unreachable by capture, t323/t332; same
+precedence as the map leg's seam F5.2), predicates/resolvers cited in
+Campaign::issueShipOrder; lane hit = the hover's own sprite-bbox test
+(tSYS2-LANES-4), MEASURED hittable at the stub end (34,393 kind 2) NOT the
+dropline midpoint (31,369 kind -1) — the dropline is chrome, the marker is
+the target. WITNESSED end-to-end on the reporter's save: field click
+(236,239) -> "ui system select ship 0" + marker 94/96 white px; lane click
+(34,393) -> "ui sysview lane order ship 0 -> Terpsichore"; fleet-row select
+"ui sysview row 0 select ship" (s5probe, app alive throughout — the witness
+S5 xsend segfault is xsend-vs-Xvfb, not the game). PINS tests/
+test_planetpos_tp10shipcmd.cpp P1-P3 (fx/fz survive save/load exact, none
+zero) + P4 (fixture load -> order -> save -> reload, orderTarget survives;
+fixture stays read-only), suite 1147/0. ALSO MEASURED (F0): --resume never
+loads the save (main.cpp:902 pre-selects Campaign); the load route is the
+title LOAD menu. REMAINING OPEN (strict-close): L2 ship-context right pane,
+L4 empty-space z rubber-band (vendor leg TRIGGER: UNKNOWN), L5 right-click
+cancel SCOPE (order-only vs also-deselect — S6 showed no observable change
+because the issue already cleared selection at 0x1bab3; needs a dbg-rig
+msg-5 arm or save-delta measurement), L6 weapon-system targeting.
+
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/
 _wip_tP9NOBUILDPOPUP.md W1-W7). THE VENDOR LAW (runtime code bytes, save

@@ -101,43 +101,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPCMD (USER LAW D48, docs/DECISIONS.md:1705, 2026-12-26):
-REPRODUCE the L1 selection defect against the BUILT game, then fix what
-fails. D48 verbatim: "I am still unable to select a ship in the system view,
-or issue orders to it" — L1 (click ship / click fleet row -> visible
-selection, tP10-SHIPORDER commit 9cc7cb5d) is ported and pinned but the
-user's playtest-12 witness says it DOES NOT WORK IN THE BUILT GAME. That is
-a user-reported-defect closure (reproduce first, do not argue from pins).
-The most likely cause is now MEASURED AND FIXED by tP10-SHIPORDER-G (LANDED
-below): orbiting ships sat at (0,0,0) ON THE SUN, where the sun sprite (and
-the sun hover arm, tP10-SUNSIZE) swallows clicks — sysHoverHit priority is
-PLANETS > SUN > LANES and sysShipHit only wins within kSysHoverFallbackRadius
-of the sprite point. Repro recipe: build, start a campaign, finish a ship
-build (Laboratory -> tech row -> Shipyard -> Ship, ~800 turns at default
-income, scripts/tFLEETROW2_fleet_witness.py drives exactly this), open the
-system view, click the ship sprite (now on the planet's orbit circle, NOT on
-the sun), check the white hollow-rect marker appears and a planet/lane click
-issues the order. If selection still fails, instrument sysShipHit/sysSelShip
-in ui.cpp (the hit path is ui.cpp ~3741/7156) and pin the failure.
-D48 REMAINDER (queue order fixed by the user's law; one row each):
-- L2 ship-context right pane with selectable weapon systems.
-- L3 planet and star-lane click = move order to that object (port currently
-  orders to a DESTINATION STAR click on the strategic map, seam F5.2).
-- L4 empty-space two-click move with the z rubber-band line.
-- L5 right-click cancel (MEASURE whether it cancels the pending order or
-  also de-selects — user recall uncertain; dbg rig or save-delta, do not guess).
-- L6 weapon-system attack orders (enemy ship / planet with orbiters / lane
-  blocker).
-Do NOT re-implement L1 blind — reproduce against the built game first (D48
-STATUS note, DECISIONS.md:1705 block).
-ORDERING RATIONALE: tP10-SHIPORDER-G LANDED 2026-12-26 (leave-orbit seed
-CLOSED AT MEASUREMENT + PORTED — see LANDED block; playtest-10 item 5's
-"near the planet it left" half, and the measured cause of D48's "unable to
-select" witness). D48's own words make ship orders THE playability blocker
-("Without being able to issue orders to ships, the game is still unplayable"),
-so L1-repro leads. tP10-SYSVIEW(b) (cosmetic occlusion) and tQ11-YAWRATE
-(capture-only) stay deferred below.
+NEXT tP10-SHIPCMD-L2 (USER LAW D48 item L2, docs/DECISIONS.md:1705):
+ON SHIP SELECTION THE RIGHT PANE SWITCHES TO A SHIP CONTEXT showing the
+ship's systems, with WEAPON SYSTEMS SELECTABLE there. L1 (select, visible)
+and L3 (lane click = move order) LANDED 2026-12-26 witnessed on the user's
+own save (LANDED tP10-SHIPCMD below) — L2 is the next row in the user's own
+order and the PREREQUISITE for L6 (attack orders need a selected weapon
+system). Evidence discipline (D46): the vendor pane is the BatModeWnd
+object-DETAIL repaint (fn 0x16741 mode-2 arm -> mode_setter 0x16c0d, cited
+in tSYS2-A for the row-click detail mode) — TRIGGER known (the select
+itself); the PREDICATE chain for which system rows are listed/clickable is
+the unknown, decode from SAVE RUNTIME BYTES (scripts/tNOTATION1_field.py
+pattern; the restored image is corrupted in this region — tNOTATION-1). The
+port already repaints the pane to detail mode on row select (tSYS2-A named
+seam, header art rect pending); L2 finishes that seam and adds the
+weapon-row selection state. If the vendor weapon-row affordance stays
+UNRECOVERED, implement the user law with TRIGGER: UNKNOWN named in the
+comment (tP10-ESCPLANET precedence) and pin the selection state, not the
+art.
+ORDERING RATIONALE: user-fixed order L2, L4, L5, L6 (D48 steering; L1/L3
+land this iteration — they are what make the game playable). L4 (empty-space
+z rubber-band) and L5 (right-click cancel scope — needs a dbg-rig msg-5 arm
+or save-delta measurement; witness S6 showed no observable change because
+issuing an order already clears the selection) and L6 (depends on L2) queue
+behind. Playtest-13 should re-test selection+orders on a LOADED save (the
+F2 load bug is fixed; any save saved before this fix still loads correctly —
+positions regenerate).
 
+- tP10-SHIPCMD-L4 empty-space two-click move with the z rubber-band line
+  (D48 L4; vendor leg TRIGGER: UNKNOWN, user law governs — first click sets
+  x/y from the click, a rubber-band follows the cursor for Z, second click
+  commits the 3-D move order).
+- tP10-SHIPCMD-L5 right-click cancel SCOPE (D48 L5): order-only vs also
+  de-select — MEASURE on the dbg rig (BP msg-5 arm 0x1b93d -> 0x1ca38) or
+  by save-delta; user recall uncertain, do NOT guess. Witness S6 this
+  iteration showed no observable change because issuing an order already
+  clears the selection (0x1bab3 law).
+- tP10-SHIPCMD-L6 weapon-system attack orders (D48 L6: select ship, select
+  WEAPON SYSTEM in the L2 pane, click a targetable — enemy ship, planet with
+  orbiters, lane blocker). DEPENDS ON L2.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
   line that is in front of it; full spec lives in git history at the
   reprioritization commit (renderer 0x1a4f8 single sorted list, line+sprite
@@ -237,6 +239,51 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPCMD 2026-12-26 (D48 L1+L3: SHIPS SELECT IN A LOADED GAME,
+AND A LANE CLICK MOVES THEM — THE PLAYTEST-12 "UNABLE TO SELECT OR ORDER"
+DEFECT IS REPRODUCED, ROOT-CAUSED AND FIXED ON THE REPORTER'S OWN SAVE).
+REPRODUCTION FIRST (docs/re/_wip_tP10SHIPCMD.md F0/F1): the reporter's save
+work/r1/evidence/tp10shipcmd_repro_03.sav (CSAV v4, day 391, Enterprise at
+Crell) loads via the title LOAD route (--resume NEVER loads a save —
+main.cpp:902 pre-selects Campaign and builds a fresh one, F0) and the probe
+(probe_tp10shipcmd.cpp) measured the ship AND both planet dots projecting to
+the SAME pixel (236,239) — the pinhole. ROOT CAUSE (F2/F3): Planet::fx/fz —
+the system-field position — is DERIVED state the save never writes (index +
+name only) and the reader never re-derived, so EVERY planet of EVERY loaded
+system sat on the sun; the field click's dot-vs-ship tie was SCREEN
+DISTANCE with <= (dot always won at the same pixel) and the dot arm CLEARS
+the ship selection (F4) — no ship was selectable in ANY loaded game, while
+fresh games (generation fills fx/fz) never showed it. FIX: the reader
+re-derives positions via applyPlanetFieldPositions(planets, seed, slot) —
+EXACT, not approximate: regeneration reproduces the fixture 100/100 star
+slots, 313/313 planet names, Crell p0 at the 672-family radius the
+tP10-SHIPORDERG F4a census measures; golden checksums
+a926d020cd65e494/3cd286c0881cfdfb/29ef77ea05d9b026 identical pre/post the
+mapgen refactor (generation is a no-op). NOT serialised: kSaveVersion bump
+would refuse every existing save including the reporter's. Tie-break now
+DEPTH (vendor one-list backward hit-walk 0x1d7dc sort DESC [item+0x2f],
+0x1a3b8/0x1a3da; tie->ship is a NAMED choice, equal-depth clip order
+TRIGGER: UNKNOWN t296 S6) via sysFieldPickPrefersDot, and the dot arm's
+planetIndex-vs-vector-index mixup fixed (sysDotVectorIndex — the colonised
+flag was read off the WRONG dot). L3 LANDED: ship selected + click a LANE
+MARKER in the system view issues issueShipOrder to the lane's far endpoint
+(LaneDrop::farStar, hover law 0x1dd66..0x1dd84) — TRIGGER UNKNOWN vendor
+(t323/t332 arming chain unreachable), user law governs (tP10-ESCPLANET
+precedence); lane hit = the hover's own sprite-bbox test, MEASURED hittable
+at the stub end (34,393 kind 2), NOT the dropline midpoint (31,369 kind -1)
+— the marker is the target, the line is chrome. WITNESSED on the reporter's
+save (scripts/tP10SHIPCMD_witness.sh): field click (236,239) -> "ui system
+select ship 0" + marker 94/96 white px; lane click (34,393) -> "ui sysview
+lane order ship 0 -> Terpsichore"; row click -> "ui sysview row 0 select
+ship" (s5probe, app alive throughout — the witness S5 xsend segfault is
+xsend-vs-Xvfb, not the game). PINS test_planetpos_tp10shipcmd.cpp P1-P3
+(fx/fz survive save/load exact, none zero) + P4 (fixture load -> order ->
+save -> reload -> orderTarget survives; fixture read-only), suite 1147/0.
+L5 MEASURED PARTIALLY: right-click after an order shows no observable change
+(the issue clears selection at the 0x1bab3 law) — the cancel SCOPE stays
+open for the dbg-rig measurement. CHANGELOG: two player-visible lines.
+NEXT: tP10-SHIPCMD-L2 (ship-context right pane).
 
 LANDED tP10-SHIPORDER-G 2026-12-26 (A SHIP LEAVES ORBIT NEAR THE PLANET IT
 LEFT — THE ORBIT-SLOT TRIPLE IS MEASURED AND PORTED; playtest-10 item 5;
@@ -603,36 +650,3 @@ is x>150 so it can never exercise the star branch; the list hover gate
 event — warp then click; hot-leg resume_and_rearm banks RUNNING-guest garbage
 (eip 0x20eea4) — cold-leg only.
 NEXT: tP10-SYSROW-DCLICK-B (the port; D46 withhold lifted).
-
-LANDED tP10-SYSROW-CONSUMER 2026-12-25 (THE SCREEN-CHANGE MECHANISM IS FOUND
-STATICALLY — THE CONSUMER THE LAST SIX ITERATIONS CALLED UNMEASURED IS THE
-WINDOW MANAGER'S SCREEN CHANGER, AND THE MSG IDS ARE SCREEN IDS; RE ONLY, NO
-CODE SHIPPED).
-Law doc docs/re/_wip_tP10SYSROW.md F13/F15 (F10/F11 SUPERSEDED — read F13/F15);
-ledger OQ-P10-SYSROW clause (6) rewritten. Instruments
-scripts/tP10SYSROW3_slots.py + tP10SYSROW3_route.py (whole-code-span capstone
-sweeps + route-table reads over save-runtime bytes).
-MEASURED: (1) fn 0x56e10 read WHOLE (0x56e10..0x5701f) is the SCREEN CHANGE,
-not a dispatcher — the screen-change store is 0x56f66 `mov word [mgr+0x4228],
-di`; boot calls it with edx=0 at 0x21733 = "show screen 0" (windows.txt state-0
-top-levels = INTRO/FRESHGAME/RESUME/LOAD/SAVE/EXITTODOS). (2) The enter handler
-fn 0x5a294 is a screen-id -> .tmp-template switch (table 0x219694, loader
-0x1fe20/0x1f95c): 1->1starmap, 3->3cfgnew, 7->7racesel, 8->8shipdes,
-9->9ENDGAME, 12->12start, 13->13negot, 16->16battle, 20->20res; 2/4/10/14/15/18
-share 10status.tmp; 5/6/11/17/19 have NO ARM. (3) So the row press's msg 0x11 =
-SCREEN 17 (PLANETALLOC family) and 0x10 = SCREEN 16 (BatControlWnd family);
-id 17's missing registration is the ANSWER (a no-template screen switch), not a
-gap. (4) Independent cross-check: of the 44 call sites of the enqueue fn
-0x56ad4, the ones posting 0x11 write DAT 0x43508 (planet record) first
-(0x1b5f2, 0x1bab9) and the one posting 0x10 writes DAT 0x43504 (star record)
-first (0x28ed8) — same pairing as the STATUSWND arm, from code that path never
-touches.
-STILL OPEN (why the row does NOT close): L1 (the FIFO is actually drained on a
-row press — fn 0x55df1's pump is off-image) and L2 ([mgr+0x4228] becomes
-0x10/0x17 at play time) are static-only, and D46 forbids porting a RESOLVER on
-static evidence. One-leg witness specified in NEXT ACTION.
-LESSON WORTH KEEPING (banked in docs/re/dosbox-debugger.md): an immediate in a
-disassembly is EITHER a data address (DS-relative, +H to index the save) OR a
-code pointer (P0-relative, NO +H) — annotating every immediate the first way
-silently shifts handler addresses by 0x88 and can turn a solved problem into a
-"seam". Check which one an immediate is before believing the annotation.
