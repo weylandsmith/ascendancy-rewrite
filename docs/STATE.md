@@ -125,6 +125,17 @@ order destination to a same-view clip) stays queued below: it is
 REFUTED-BY-CAPTURE for a live witness (t306/t322) and waits on user
 acceptance or a new capture, not on analysis.
 
+- tP10-SHIPCMD is the NEXT ACTION (user law D48 — ship select + order
+  interaction; steer delivered 2026-12-26). If its session lands only part
+  of the law, queue the remainder HERE in this order, one row each, citing
+  D48: (a) L2 ship-context right pane with selectable weapon systems;
+  (b) L4 empty-space two-click move with the z rubber-band line; (c) L5
+  right-click cancel (MEASURE whether it cancels the pending order or also
+  de-selects — the user's recall is uncertain); (d) L6 weapon-system attack
+  orders onto enemy ships / planets with orbiters / lane blockers; (e) L3
+  planet and star-lane move targets if not landed with the NEXT row. Do NOT
+  re-implement L1 selection if a LANDED tP10-SHIPCMD block covers it —
+  reproduce against the built game instead and fix what fails.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
   line that is in front of it; full spec lives in git history at the
   reprioritization commit (renderer 0x1a4f8 single sorted list, line+sprite
