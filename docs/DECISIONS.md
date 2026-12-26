@@ -1701,3 +1701,57 @@ USER: ADJ OQ-019+OQ-016 disposition = fund-capture
 
 ## USER RULING 2026-12-24 01:59:44 (from ruling page)
 USER: ADJ playtest-10 = done-notes | notes: Descriptively-named screenshots (t728*.png) have been placed in the scratchpad/ folder.  General:  1. Fonts are too small. 2. When I load a save, it should go to the galaxy screen. In this build, it drops back to the title screen, and I can't actually access the saved game. When I click return to current game in the title screen, it returns to a different game that's at day 0. Weirdly, this day-0 game that the return to current game option presents has no species selected, and apparently lets me play through the game with no species selected.  System screen: 1. Sun isn't drawn right - it looks like sun art superimposed over red link art 2. Perpsective is better, but there is still a case where a planet occludes a connecting line that's in front of it 3. In the home system I started with, there is a star lane right in the middle of the system (on the x and y axes), above the sun. I'm pretty sure star lanes are supposed to always be more off to the side 4. I'm unable to double-click other planets in the system and view them (pull up the planet screen for them) 5. When a ship has left orbit, in this build, it is drawn in the same position as the sun, and it can't be selected or moved. After leaving orbit, it should be near the planet that it left orbit from.  Planet screen: 1. Frame is wrong around build list, and around around buttons on the popup when a square is clicked 2. Escape from the popop when a square is clicked should only close that popup, but here it dumps back to the system screen 3. Picture and text are still mis-aligned for the ship option in the orbital build list 4. When a ship is the current project, the art is mis-aligned  5. The background is wrong on the build list, the rewrite has a semi-transparent background where the original is opaque - this is actually kind of cool though, I wouldn't be offended if you left it like that.  Shipbuilder screen: nearly spot on, from what I've seen so far.  1. The background color is off in the component selector list on the right 2. When exiting the shipbuilder screen, if components were placed, it should present a popup where I can name the ship.  Notes on the ships in the Atropos system on the day-1254 save: those ships aren't in transit beween systems. Some of them are moving within the system, and they eventually move to a star lane and start transitinig between systems. When a ship is in a star lane (in transit between systems), it's not drawn anywhere.
+
+## D48 — SHIP SELECTION AND ORDER INTERACTION LAW (USER, 2026-12-26, verbatim)
+
+> I am still unable to select a ship in the system view, or issue orders to
+> it; also, a ship *should* appear in the system near the planet that it left
+> orbit from. I should be able to left-click a ship in the system view, or
+> select it in the list at the right; then, after selecting it, the pane at
+> the right should change to a ship context where I can select systems on the
+> ship. After selecting a ship, if I don't click any systems in the view on
+> the right, and I left-click on a planet or star lane, it should issue a
+> move order to that object. If I left-click on empty space, it should set
+> the x/y coordinates for a move order, and then draw a line following the
+> mouse cursor for z coordinates - a second left-click here will set a move
+> order to those coordinates. If I right-click, it should cancel the
+> selection. (I can't remember now if it just cancels the move order, or
+> de-selects that ship.) If I left-click on a ship, and then select a weapon
+> system, I should then be able to click a targetable object in the system
+> view to attack it - either another ship, or a planet with objects in orbit,
+> or a lane blocker over a star lane. Without being able to issue orders to
+> ships, the game is still unplayable.
+
+BINDING USER LAW (playtest-12 witness). This is the interaction contract the
+port must satisfy; it OVERRIDES any narrower reading of the vendor RE where
+the two conflict, and where the RE cannot reach a leg, the user law is the
+spec with the vendor leg named UNKNOWN TRIGGER (same precedence rule as
+tP10-ESCPLANET). Decomposed:
+  L1 SELECT: left-click a ship in the system view selects it; OR select it
+      in the right-hand fleet list. Selection must be VISIBLE.
+  L2 CONTEXT PANE: on selection the right pane switches to a SHIP CONTEXT
+      showing the ship's systems (weapon systems selectable there).
+  L3 MOVE-TO-OBJECT: with a ship selected and no system selected in the
+      right pane, left-click a PLANET or a STAR LANE -> move order to that
+      object.
+  L4 MOVE-TO-POINT: left-click EMPTY SPACE -> x/y are taken from the click,
+      then a rubber-band line follows the cursor to set Z; a SECOND
+      left-click commits the 3-D move order at those coordinates.
+  L5 CANCEL: right-click cancels. Whether it cancels only a pending order or
+      also de-selects the ship is UNCERTAIN in the user's recall — measure it
+      (dbg rig or save-delta), do not guess.
+  L6 ATTACK: select a ship, select a WEAPON SYSTEM (in the ship-context
+      pane), then click a targetable object in the system view -> attack
+      order. Targetables: an enemy ship, a planet with objects in orbit, a
+      lane blocker on a star lane.
+STATUS vs PORT (measured, not asserted): the port has L1 for OWN ships
+already (tP10-SHIPORDER commit 9cc7cb5d — click ship or fleet row, white
+hollow-rect marker, one selection at a time, empty click deselects) and a
+MOVE order fires when you click a DESTINATION STAR. L2 (ship-context pane),
+L3 (planet/lane as move targets), L4 (empty-space two-click 3-D point order
+with the z rubber band), L5 (right-click cancel) and L6 (weapon-system
+targeting incl. planets-with-orbiters and lane blockers) are NOT ported and
+were not previously on any row. The user's "still unable to select" witness
+means the landed L1 does not work in the built game as shipped — that is a
+DEFECT to reproduce first (user-reported-defect closure law), not a
+"already done" row.
