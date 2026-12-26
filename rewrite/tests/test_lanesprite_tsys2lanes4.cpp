@@ -230,7 +230,9 @@ TEST(lanesprite_wiring_tsys2lanes4) {
     const size_t hover = src.find("SysHoverArt laneArt;");
     CHECK(hover != std::string::npos);
     CHECK(src.find("lanesLib.record(kLaneShapeRecord)") != std::string::npos);
-    const std::string htail = src.substr(hover, 900);
-    CHECK(htail.find("laneArt, artScale)") != std::string::npos);
+    const std::string htail = src.substr(hover, 2200);
+    // tP10-SUNSIZE extended the call with the sun's sprite bbox: the pin now
+    // matches the full argument tail (laneArt, artScale, sunArt, artScale).
+    CHECK(htail.find("laneArt, artScale, sunArt, artScale)") != std::string::npos);
 }
 }  // namespace

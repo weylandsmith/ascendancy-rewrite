@@ -703,10 +703,12 @@ std::vector<LaneDrop> systemLaneDrops(const ascend::game::Campaign& camp,
 //           (dst = pos + round(scale*bbox.left/top), size = round(scale*W/H),
 //           inclusive), scale = sysFieldSpriteScale(zoom). No sprite (artRec
 //           < 0 / lib empty) -> the DECLARED radius-9 fallback circle.
-//   SUN:    the port's drawn 12-px glow disc as a 25x25 box about the
-//           projected sun point (the vendor sun sprite bbox is not ported —
-//           same "drawn shape is the hit shape" law applied to the port's
-//           own drawn shape).
+//   SUN:    the DRAWN sun shape (drawn shape = hit shape law; the vendor sun
+//           item is RECT-arm like every system-field kind, F7). With sunArt
+//           supplied (tP10-SUNSIZE: the sun is now the suns.shp sprite, so its
+//           drawn shape is scale*bbox about the projected point, exactly like
+//           the planets) the hit rect is that bbox, inclusive. Without it
+//           (no suns.shp) the fallback is the port's drawn glow disc.
 //   LANE:   +-4 px band (SEAM H1) on the vertical dropline segment.
 enum class SysHoverKind : int { None = -1, Planet = 0, Sun = 1, Lane = 2 };
 struct SysHover {
@@ -732,7 +734,8 @@ struct SysHoverArt {
 SysHover sysHoverHit(const std::vector<OrbitDot>& dots,
                      const std::vector<SysHoverArt>& arts, double artScale,
                      Pt sun, const std::vector<LaneDrop>& lanes, Pt p,
-                     const SysHoverArt& laneArt = {}, double laneScale = 0.0);
+                     const SysHoverArt& laneArt = {}, double laneScale = 0.0,
+                     const SysHoverArt& sunArt = {}, double sunScale = 0.0);
 
 // THE TEXT LAW (fn 0x1d7dc kind table 0x1d840, static.txt ids 3/4/5/8/9/10
 // verbatim, extracted/ascend00/static.txt:22/25/28/37/40/43):

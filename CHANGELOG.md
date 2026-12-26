@@ -4,6 +4,13 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-26
+- The star in the system view is now drawn from the original's sun art
+  library at the field scale — the real dithered sun picture for that star
+  class — instead of a flat 25-pixel glow disc. Hovering the sun now hits the
+  picture you see. (Record chosen by the star's sun type, the same selector
+  the header disc uses; measured 18x19 px on a captured original frame.)
+
 ## 2026-12-25
 - Escape leaves the planet screen when nothing is open; popups still close one
   at a time. (The previous fix over-applied the original's rule: the original

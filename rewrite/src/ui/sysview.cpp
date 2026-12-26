@@ -520,7 +520,8 @@ int sysShipHit(const std::vector<SysShipObj>& objs, Pt p, int radius) {
 SysHover sysHoverHit(const std::vector<OrbitDot>& dots,
                      const std::vector<SysHoverArt>& arts, double artScale,
                      Pt sun, const std::vector<LaneDrop>& lanes, Pt p,
-                     const SysHoverArt& laneArt, double laneScale) {
+                     const SysHoverArt& laneArt, double laneScale,
+                     const SysHoverArt& sunArt, double sunScale) {
     SysHover none;  // kind None: the vendor no-hover case draws NO text
                     // (0x1d984 `jmp 0x1d9e8` skips the staging tail).
     // PLANETS, last-painted first (0x1a3da backward iteration).
@@ -551,10 +552,22 @@ SysHover sysHoverHit(const std::vector<OrbitDot>& dots,
             return SysHover{SysHoverKind::Planet, d.planetIndex, d.colonised,
                             -1};
     }
-    // SUN: the port's drawn 12-px glow disc = 25x25 inclusive box about the
-    // projected sun point (drawn shape = hit shape law; the vendor sun item
-    // is RECT-arm like every system-field kind, F7).
-    if (std::abs(p.x - sun.x) <= 12 && std::abs(p.y - sun.y) <= 12)
+    // SUN: the DRAWN sun shape (drawn shape = hit shape law; the vendor sun
+    // item is RECT-arm like every system-field kind, F7). tP10-SUNSIZE: the
+    // sun now draws as the suns.shp sprite (docs/re/_wip_tP10SUNSIZE.md F6),
+    // so when sunArt is supplied the hit rect is scale*bbox about the
+    // projected sun point, inclusive — the same RECT arm as the planets
+    // (0x1a44c..0x1a4e3). Without sunArt (no suns.shp) the fallback is the
+    // port's drawn glow disc (radius 9, the measured 18x19 disc).
+    if (sunArt.w > 0 && sunArt.h > 0) {
+        const double ss = sunScale > 0.0 ? sunScale : artScale;
+        const int x0 = sun.x + int(std::lround(ss * sunArt.left));
+        const int y0 = sun.y + int(std::lround(ss * sunArt.top));
+        const int x1 = x0 + int(std::lround(ss * sunArt.w)) - 1;
+        const int y1 = y0 + int(std::lround(ss * sunArt.h)) - 1;
+        if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)
+            return SysHover{SysHoverKind::Sun, -1, false, -1};
+    } else if (std::abs(p.x - sun.x) <= 9 && std::abs(p.y - sun.y) <= 9)
         return SysHover{SysHoverKind::Sun, -1, false, -1};
     // LANES. TWO regimes, and the vendor's is the SPRITE RECT:
     //  (a) laneArt supplied (lanes.shp loaded) -> the vendor RECT arm

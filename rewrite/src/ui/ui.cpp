@@ -1955,11 +1955,25 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                                   int(lr.width),
                                                   int(lr.height)};
                         }
+                        // tP10-SUNSIZE: the sun's HIT shape is the shape the
+                        // draw leg paints — the suns.shp sprite bbox at the
+                        // field sprite scale (docs/re/_wip_tP10SUNSIZE.md F6;
+                        // the draw leg ui.cpp drawSun blits kLibs[7]
+                        // [star sunType] at sysFieldSpriteScale). No suns.shp
+                        // -> w stays 0 -> the drawn-disc fallback (r9).
+                        SysHoverArt sunArt;
+                        const int sunRecHit = statusSunSelector(
+                            camp.galaxy().stars[size_t(selected)].type);
+                        if (sunRecHit >= 0 && sunRecHit < int(kLibs[7].count())) {
+                            const auto& sr = kLibs[7].record(sunRecHit);
+                            sunArt = SysHoverArt{int(sr.left), int(sr.top),
+                                                 int(sr.width), int(sr.height)};
+                        }
                         h = sysHoverHit(hdots, arts, artScale, sunPt,
                                         systemLaneDrops(camp, selected,
                                                         systemCam),
                                         Pt{ev.motion.x, ev.motion.y},
-                                        laneArt, artScale);
+                                        laneArt, artScale, sunArt, artScale);
                     }
                     if (h.kind != sysHover.kind || h.index != sysHover.index) {
                         sysHover = h;
@@ -7062,12 +7076,62 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);
                         SDL_RenderDrawLine(ren, sunFoot.x, sunFoot.y, sun.x, sun.y);
                         if (sun.y >= kBatModeWnd.y0 && sun.y <= kBatModeWnd.y1) {
-                            SDL_SetRenderDrawColor(ren, 97, 36, 24, 255);
-                            filledCircle(ren, sun.x, sun.y, 12);
-                            SDL_SetRenderDrawColor(ren, 255, 158, 66, 255);
-                            filledCircle(ren, sun.x, sun.y, 6);
-                            SDL_SetRenderDrawColor(ren, 255, 255, 243, 255);
-                            filledCircle(ren, sun.x, sun.y, 2);
+                            // tP10-SUNSIZE (docs/re/_wip_tP10SUNSIZE.md F1-F6):
+                            // the field sun is the STAR's ART RECORD, not a
+                            // glow circle. Three measured legs: (a) the field
+                            // star item is built with CLASS 1 = suns.shp and
+                            // RECORD = star type (_wip_tSYS2PLANETART F4 "the
+                            // sun gets art by the same law",
+                            // _wip_tSYS2LANES-F20 "CLASS 1 = suns.shp, RECORD =
+                            // star type") and renderer 0x1a4f8's shape arm
+                            // 0x1a6d8 blits [item+7] at scale [item+0xf];
+                            // (b) the sun's measured index set (22 warm
+                            // families, t338 capture) is EXACTLY suns.shp
+                            // record [star sunType]'s warm set — no other
+                            // record covers it (probe3/probe7);
+                            // (c) its measured field extent is 18x19 px
+                            // (palette-exact component, probe1) and rec 12's
+                            // bbox-diff content 76x77 (tA1 law, span-exact for
+                            // all 13 records, probe5) at the field sprite scale
+                            // 0.25 (scale16 = round(16384*zoom/z),
+                            // 0x1c5a3..0x1c77d) draws 19x19 — one px of the
+                            // measurement. The old 12-px glow circles (25 px
+                            // across) were wrong in BOTH size and substance;
+                            // the "vendor sun is 195x50" premise was a
+                            // scattered-family bbox over the sun PLUS two warm
+                            // planets (_wip_tSYSSCR2 F1's orange predicate),
+                            // NOT a sun extent — F1 refutes it.
+                            // NAMED RESIDUAL (F5): the vendor blitter's
+                            // sub-pixel step-delta lattice is unrecovered, so
+                            // the port's nearest resample is not pixel-identical
+                            // to the vendor's dither phase — the same
+                            // limitation the header disc carries (tSYSSCR7
+                            // F16's dest-origin note). Identity is not
+                            // claimable offline; the record/scale/placement law
+                            // is what is cited.
+                            const int sunRec = selected >= 0 &&
+                                    selected < int(camp.galaxy().stars.size())
+                                ? statusSunSelector(
+                                      camp.galaxy().stars[size_t(selected)].type)
+                                : -1;
+                            const double sunScale =
+                                sysFieldSpriteScale(systemCam.zs);
+                            bool artDrawn = false;
+                            if (sunRec >= 0 && sunRec < int(kLibs[7].count()))
+                                artDrawn = blitShapeScaleF(
+                                    ren, kLibs[7], sunRec, sun.x, sun.y,
+                                    sunScale);
+                            if (!artDrawn) {
+                                // NO-LIB FALLBACK (data-less harness): the
+                                // old flat glow, now sized to the MEASURED
+                                // 18x19 disc (radius 9) instead of 12.
+                                SDL_SetRenderDrawColor(ren, 97, 36, 24, 255);
+                                filledCircle(ren, sun.x, sun.y, 9);
+                                SDL_SetRenderDrawColor(ren, 255, 158, 66, 255);
+                                filledCircle(ren, sun.x, sun.y, 6);
+                                SDL_SetRenderDrawColor(ren, 255, 255, 243, 255);
+                                filledCircle(ren, sun.x, sun.y, 2);
+                            }
                         }
                     };
                     // tP9-SHIPGONE-3 (docs/re/_wip_tP9SHIPGONE1.md S5g/S5i):

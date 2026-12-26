@@ -612,7 +612,11 @@ TEST(sysview_sunstalk_wiring_tsys2sun) {
     CHECK(foot != std::string::npos && foot - sun < 1200);
     const size_t stalkCol = src.find("SDL_SetRenderDrawColor(ren, 211, 255, 8, 255);", sun);
     const size_t stalkLine = src.find("SDL_RenderDrawLine(ren, sunFoot.x, sunFoot.y, sun.x, sun.y);", sun);
-    const size_t glow = src.find("filledCircle(ren, sun.x, sun.y, 12)", sun);
+    // tP10-SUNSIZE: the sun's BODY is now the suns.shp sprite (the old
+    // filledCircle(...,12) glow is the no-lib fallback at the measured r9);
+    // the stalk-first ordering law is unchanged, so pin the ordering against
+    // whatever the body draw is — the first body op after the stalk line.
+    const size_t glow = src.find("blitShapeScaleF(", sun);
     CHECK(stalkCol != std::string::npos);
     CHECK(stalkLine != std::string::npos);
     CHECK(glow != std::string::npos);
@@ -620,6 +624,44 @@ TEST(sysview_sunstalk_wiring_tsys2sun) {
         glow == std::string::npos) return;
     CHECK(stalkCol < stalkLine);
     CHECK(stalkLine < glow);   // stalk UNDER the disc (t338 overpaint law)
+}
+
+// tP10-SUNSIZE WIRING PIN (docs/re/_wip_tP10SUNSIZE.md F1..F6): the field sun
+// is the STAR's ART RECORD, not a glow circle. Legs: (a) the vendor's field
+// star item is built with CLASS 1 = suns.shp and RECORD = star type
+// (_wip_tSYS2PLANETART F4, _wip_tSYS2LANES-F20) and renderer 0x1a4f8's shape
+// arm 0x1a6d8 blits [item+7] at scale [item+0xf]; (b) the t338 field sun's
+// index set is EXACTLY suns.shp rec [star sunType]'s warm set (probe3/probe7:
+// rec 12 covers all 22 measured warm families, no other record does); (c) its
+// measured field extent is 18x19 px and rec 12's bbox-diff content 76x77 at
+// the field sprite scale 0.25 (0x1c5a3..0x1c77d) draws 19x19. The old three
+// flat filledCircle glow rings (25 px across) were wrong in both size and
+// substance; the "vendor sun is 195x50" premise was a scattered-family bbox
+// over the sun PLUS two warm planets (F1 refutes it).
+TEST(sysview_sunart_wiring_tp10sunsz) {
+    std::ifstream f(std::string(ASCENDANCY_SOURCE_DIR) + "/rewrite/src/ui/ui.cpp");
+    std::string src((std::istreambuf_iterator<char>(f)),
+                    std::istreambuf_iterator<char>());
+    CHECK(!f.fail());
+    const size_t sun = src.find("auto drawSun = [&] {");
+    CHECK(sun != std::string::npos);
+    if (sun == std::string::npos) return;
+    const std::string body = src.substr(sun, 6200);
+    // the body is the suns.shp record for THIS star, at the field sprite scale
+    CHECK(body.find("statusSunSelector(") != std::string::npos);
+    CHECK(body.find("kLibs[7]") != std::string::npos);   // suns.shp (t427 order)
+    CHECK(body.find("blitShapeScaleF(") != std::string::npos);
+    CHECK(body.find("sysFieldSpriteScale(systemCam.zs)") != std::string::npos);
+    // the flat glow survives ONLY as the no-lib fallback (inside the
+    // `if (!artDrawn)` guard), and at the MEASURED disc radius 9, not 12.
+    const size_t guard = body.find("if (!artDrawn)");
+    CHECK(guard != std::string::npos);
+    CHECK(body.find("filledCircle(ren, sun.x, sun.y, 9)") > guard);
+    CHECK(body.find("filledCircle(ren, sun.x, sun.y, 12)") == std::string::npos);
+    // and the hover hit shape follows the drawn shape (sysHoverHit sunArt arg)
+    const size_t hv = src.find("SysHoverArt sunArt;");
+    CHECK(hv != std::string::npos);
+    CHECK(src.find("laneArt, artScale, sunArt, artScale)") > hv);
 }
 
 // ---- tSYS2-LANES-P: the lane dropline LAW (docs/re/_wip_tSYS2LANES.md
@@ -876,12 +918,38 @@ TEST(sysview_hover_hit_tsys2hover) {
     CHECK(h.kind == au::SysHoverKind::Planet && h.index == 7);
     h = au::sysHoverHit(dots, noart, sc, sun, lanes, au::Pt{300, 210});
     CHECK(h.kind == au::SysHoverKind::None);
-    // SUN: the drawn 12-px glow disc as a 25x25 inclusive box; a point on
-    // the sun beats a lane but loses to a planet sprite.
-    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{100, 312});
+    // SUN (tP10-SUNSIZE): the hit shape is the DRAWN sun. With no suns.shp
+    // (sunArt.w == 0) the port draws the fallback glow disc at radius 9 (the
+    // measured 18x19 field disc, docs/re/_wip_tP10SUNSIZE.md F1), so the box
+    // is 19x19 inclusive: dy 9 hits, dy 10 misses. A point on the sun beats a
+    // lane but loses to a planet sprite.
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{100, 309});
     CHECK(h.kind == au::SysHoverKind::Sun);
-    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{100, 313});
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{100, 310});
     CHECK(h.kind == au::SysHoverKind::None);
+    // WITH suns.shp the sun's hit rect is the SPRITE bbox at the field sprite
+    // scale, inclusive on all four edges (the same RECT arm 0x1a44c..0x1a4e3
+    // the planets use): rec 12's bbox (-38,-39) 76x77 at scale 0.25 about
+    // sun(100,300) -> x0 = 100+round(-9.5) = 90, y0 = 300+round(-9.75) = 290,
+    // w = h = round(19) = 19 -> inclusive box (90,290)..(108,308).
+    const au::SysHoverArt sunArt{-38, -39, 76, 77};
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{90, 290}, {}, 0.0,
+                        sunArt, sc);
+    CHECK(h.kind == au::SysHoverKind::Sun);
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{108, 308}, {}, 0.0,
+                        sunArt, sc);
+    CHECK(h.kind == au::SysHoverKind::Sun);
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{89, 290}, {}, 0.0,
+                        sunArt, sc);
+    CHECK(h.kind == au::SysHoverKind::None);
+    h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{109, 308}, {}, 0.0,
+                        sunArt, sc);
+    CHECK(h.kind == au::SysHoverKind::None);
+    // A planet sprite painted LATER still wins the overlap (topmost-wins
+    // 0x1a3da ordering holds across kinds with the sprite sun rect too).
+    h = au::sysHoverHit(dots, arts, sc, au::Pt{100, 100}, lanes,
+                        au::Pt{95, 95}, {}, 0.0, sunArt, sc);
+    CHECK(h.kind == au::SysHoverKind::Planet && h.index == 3);
     // LANE: the +-4 px band on the SEGMENT (not the infinite line) — SEAM H1
     // half-width, named not measured.
     h = au::sysHoverHit(dots, arts, sc, sun, lanes, au::Pt{404, 150});
