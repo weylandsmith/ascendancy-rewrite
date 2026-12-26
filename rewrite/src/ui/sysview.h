@@ -1277,6 +1277,151 @@ struct SysRow {
 std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
                                   int star);
 
+// ---- tP10-SHIPCMD-L2 THE SHIP-CONTEXT PANE (USER LAW D48 L2) -------------
+// Law source: docs/re/_wip_tP10SHIPL2_F2.md F2..F7 (runtime-byte decodes of
+// fn 0x156d4 msg dispatch / mode-2 arm 0x168c6 / painter 0x15218, save 49.sav).
+// The vendor's right pane has FOUR modes in [win+0xb9] (0 none, 1 object
+// list, 2 SHIP detail, 3 planet detail, 4 OtherItems) and a filter byte
+// [win+0xba] with EXACTLY five writers, all inside the msg handler:
+//   msg 0x324 (My^Items btn 804) -> 0x158c0: mode := 1
+//   msg 0x325 (Other^Items 805)  -> 0x158f3: mode := 4
+//   msg 0x32A (W btn 810)        -> 0x16286: filter := 0
+//   msg 0x32B (S btn 811)        -> 0x15926: filter := 1
+//   msg 0x32C (I btn 812)        -> 0x1594c: filter := 4
+//   msg 0x32D (Z btn 813)        -> 0x15972: filter := 5
+//   msg 0x1c01 row click         -> 0x15ebf arm 0x15f2e/0x15f35: a SHIP row
+//     (0x32f34 high bit CLEAR) sets kind=3 + mode := 2 (THE L2 TRIGGER).
+// Each filter setter is `cmp [win+0xba],K; je skip; store; repaint 0x16754`.
+enum class SysPaneMode : int {
+    kNone = 0,
+    kObjectList = 1,   // 0x158c0 (My^Items)
+    kShipDetail = 2,   // 0x15f35  (row click on a ship row)
+    kPlanetDetail = 3, // 0x15f25  (row click on a planet row)
+    kOtherItems = 4,   // 0x158fe  (Other^Items)
+};
+// The category-tab filter byte [win+0xba]. The four values are the W/S/I/Z
+// buttons' measured stores; the vendor help texts (help.txt batlw/batls/
+// batelse/batspec) name them Weapons / Shields / Additional Components /
+// Special Components.
+enum class SysGizFilter : int {
+    kWeapons = 0,   // W btn 810 -> 0x16286 store 0
+    kShields = 1,   // S btn 811 -> 0x15926 store 1
+    kPassive = 4,   // I btn 812 -> 0x1594c store 4
+    kSpecials = 5,  // Z btn 813 -> 0x15972 store 5
+};
+// THE INCLUDE LAW (0x16a32..0x16a6d; design record = cidx*0x6a + DS 0x7650c,
+// category byte +0x32, flag word +0x33): INCLUDE iff (cat == filter AND
+// PASSIVE bit clear) OR (PASSIVE bit set AND filter == 4). bit 0x80 = the
+// gizmos.md §1 PASSIVE flag; help batelse names tab I "the PASSIVE items on
+// your ship". CLOSURE CHECK (F5): the four tabs partition all 76 gizmos
+// exactly once — 10 weapons + 6 shields + 23 passive + 37 specials = 76.
+// `cat` is the GizmoCat value (== vendor design[+0x32], economy.cpp
+// loadGizmos v[0]) and `flags` the vendor flag word (bit 128 = PASSIVE).
+inline bool sysShipPaneIncludes(int cat, int flags, SysGizFilter filter) {
+    const bool passive = (flags & 0x80) != 0;
+    if (passive) return filter == SysGizFilter::kPassive;
+    const int f = static_cast<int>(filter);
+    // Filters 0/1/5 admit their own category only. Filter 4 admits NOTHING
+    // else (0x16a58: category-equal + PASSIVE-clear falls to the 0x16a61
+    // test, PASSIVE-clear -> SKIP).
+    if (f == int(SysGizFilter::kWeapons) || f == int(SysGizFilter::kShields) ||
+        f == int(SysGizFilter::kSpecials))
+        return cat == f;
+    return false;
+}
+// The W/S/Z/I button -> filter map (windows.txt SENDMESSAGE verbatim:
+// W=810 S=811 I=812 Z=813; the dispatch tree 0x156ec..0x15735 keys on
+// 0x32A/0x32B/0x32C/0x32D). -1 = not a filter button.
+inline int sysGizFilterForCtl(int sendMessage) {
+    switch (sendMessage) {
+        case 810: return int(SysGizFilter::kWeapons);
+        case 811: return int(SysGizFilter::kShields);
+        case 812: return int(SysGizFilter::kPassive);
+        case 813: return int(SysGizFilter::kSpecials);
+        default: return -1;
+    }
+}
+// THE ROW MODE WORD (0x32ee0 store arg ebx built at 0x1697d..0x169d9; feeds
+// painter 0x15218's grey legs). Inputs: the gizmo design record (category,
+// flags, per-day-use budget design[+0x42] ~ Gizmo::numUses, power cost
+// design[+0x36] ~ Gizmo::power), the slot word [edi+1] (charges left today —
+// the port models a slot as CHARGED unless told otherwise), and the ship's
+// POWER [rec+0x88] (pership-spec.md +0x88 multi-turn budget).
+//   0x1697d flags bit 0x20 CLEAR ->
+//         design[+0x42] != 0 && charges == 0 -> 2  ("(depleted)", str table
+//                                                    index 0, 0x153d5)
+//         shipPower < design[+0x36]          -> 3  ("(insufficient power)",
+//                                                    str table index 1)
+//   0x169b0 flags bit 0x80 SET   -> 500 + cidx
+//   0x169c6 cat == 2 (drive)     -> 600 + cidx
+//   0x169d9 cat == 4 (generator) -> 700 + cidx
+//   else                          -> 0   (normal row; the ONLY mode the
+//                                          selection bar paints, 0x15250)
+// TOGGLEABLE (bit 0x20) items take NO grey mode (0x1697d skips them).
+inline int sysShipRowMode(int cat, int flags, int perDayUses,
+                          int chargesLeft, int powerMinusCost, int gizmoIdx) {
+    // VENDOR ORDER IS SEQUENTIAL, NOT SHORT-CIRCUIT (0x1697d..0x169e7 read
+    // end-to-end: the grey stores jmp 0x169b0, and the 500/600/700 stores
+    // OVERWRITE ebx — so a PASSIVE item that also reads grey takes the 500+
+    // mode, and a cat-4 item takes 700 over everything. The grey modes 2/3
+    // survive ONLY for cat {0,1,3,5} non-passive items.
+    int mode = 0;
+    if ((flags & 0x20) == 0) {
+        if (perDayUses != 0 && chargesLeft == 0) mode = 2;
+        else if (powerMinusCost < 0) mode = 3;
+    }
+    // The 500/600/700 stores OVERWRITE (ebx is re-stored, not guarded):
+    // 0x169b0 passive -> 500+cidx, then 0x169c6 cat==2 -> 600+cidx (drives,
+    // which are all passive, land at 600), then 0x169d9 cat==4 -> 700+cidx
+    // (generators land at 700). Scanners (cat 3, all passive) and the 7
+    // passive cat-5 items keep 500+cidx.
+    if ((flags & 0x80) != 0) mode = 500 + gizmoIdx;
+    if (cat == 2) mode = 600 + gizmoIdx;
+    if (cat == 4) mode = 700 + gizmoIdx;
+    return mode;
+}
+// THE ROW-CLICK LAW (msg 0x1c01 mode-2 arm 0x15fed, F4): a row click on a
+// gizmo row resolves the ring slot via 0x32fa4, then
+//   0x1603e PASSIVE (bit 0x80)      -> ret -1 (NOT selectable, no state)
+//   0x16058 TOGGLEABLE (bit 0x20)   -> call 0x49e78(ship, slot) = TOGGLE,
+//                                      then self-relay msg 0x1c01 (repaint)
+//   else                            -> [win+0xb0]=1, [win+0xb1]=rowrec
+//                                      (SELECTED-SYSTEM store); and when
+//                                      NOTARGET (bit 0x40) is CLEAR the
+//                                      0x16094..0x1611b leg ARMS the ship's
+//                                      target-request block [ship+0x62]=1,
+//                                      [ship+0x63]=rowrec, kind 5 — the L6
+//                                      attack-order precondition (ported as
+//                                      the armed flag; the target-click leg
+//                                      is D48 L6, not this task).
+enum class SysShipRowClick : int {
+    kIgnored,      // PASSIVE row (0x1603e ret -1)
+    kToggle,       // TOGGLEABLE row: toggle the system, repaint
+    kSelect,       // select only (NOTARGET set: no target arming)
+    kSelectArmed,  // select + arm awaiting-target ([ship+0x62]=1, kind 5)
+};
+inline SysShipRowClick sysShipRowClickOf(int flags) {
+    if ((flags & 0x80) != 0) return SysShipRowClick::kIgnored;
+    if ((flags & 0x20) != 0) return SysShipRowClick::kToggle;
+    if ((flags & 0x40) != 0) return SysShipRowClick::kSelect;
+    return SysShipRowClick::kSelectArmed;
+}
+// THE SHIP-DETAIL ROW LIST: the selected ship's gizmo ring (rec+0xab, stride
+// 7, count [rec+0x15a] — port ShipInTransit::designSlots, 25 slots, 0xff
+// empty) filtered by the include law, IN SLOT ORDER (the 0x16919..0x16a2d
+// loop walks the ring forward, 0x16a00 `add edi,7`). Returns gizmo indices.
+inline std::vector<int> sysShipPaneRows(const std::array<uint8_t, 25>& slots,
+                                        SysGizFilter filter,
+                                        const int* catOf, const int* flagsOf) {
+    std::vector<int> out;
+    for (uint8_t s : slots) {
+        if (s == 0xff) continue;  // 0x16a2a skip-empty
+        if (sysShipPaneIncludes(catOf[s], flagsOf[s], filter))
+            out.push_back(int(s));
+    }
+    return out;
+}
+
 // OWN-ROW GATE (0x14d3a..0x14d63, capstone re-verified t9H): flag=-1 (own)
 // iff race == byte[0x7458e] (current race) OR contact-fn 0x4aa84(rec) > 0.
 // The contact fn is UNREAD — the port predicate Campaign::playerKnows is the

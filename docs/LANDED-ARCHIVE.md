@@ -23,6 +23,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -326,6 +327,39 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SYSROW-WITNESS 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
+WITNESSED LIVE ON BOTH BRANCHES — PRESS -> ENQUEUE -> DRAIN -> SCREEN CHANGE,
+PLANET ROW OPENS SCREEN 17, STAR ROW OPENS SCREEN 16 = THE SYSTEM VIEW; RE
+ONLY, NO CODE SHIPPED).
+Law doc docs/re/_wip_tP10SYSROW.md F16-F18; ledger OQ-P10-SYSROW clause (7).
+Rig scripts/tP10SYSROWW_session.py (cold-leg protocol: fire-detect -> BREAK
+-> read stopped -> BPDEL -> RUN -> re-arm; --star-only mode). Runs
+work/r1/dbg-tP10SYSROWW2-20261225-094157 (planet), -W4-20261225-101636 (star
+screen), -W5-20261225-102615 (star enqueue).
+PROVED: (1) L1 enqueue — STATPLANLST row press fires fn 0x56ad4 with
+ebx=0x11/edx=1/ecx=1 ret0=0x51a9f (planet, mouse x=300) and ebx=0x10
+ret0=0x51ad6 (star, x=100, DAT 0x43504 star record mutated); the x>150 split
+at 0x51a78 is the planet/star selector, confirmed live. (2) L2 screen change —
+fn 0x56e10 fires edx=0x11 / edx=0x10 with [mgr+0x4228]=10 before the store and
+ret0=0x55ea8 INSIDE the fn 0x55df1 drain body (the F12 "who pumps the FIFO"
+static question is MOOT — the drainer runs at play time); save axis moves
+10->17 (planet allocation screen, vision-verified screenshot) and 10->16
+(star-system view: grid floor, star orbs with lanes, "Oslo" header + spectral
+key, planet list — vision-verified). (3) SCREEN-16 NAMING CLOSED: the
+windows.txt state-16 BatControlWnd/BatModeWnd family (16battle.tmp) DOUBLES
+as the star-system view in campaign play; t332's "battle map" label was a
+naming error; the W/S/Z/I+Auto/Pass/Repeat chrome is inert-until-combat on
+the same family. (4) CONTROL: STATUS rail button (553,145) fires fn 0x56e10
+edx=0xa axis 1->10 — same function, known-good screen, rig calibrated.
+RIG LAWS LEARNED (F18.5): argparse flags must be plumbed to the session
+OBJECT (run 3 ran the wrong phase — caught by log, killed); the STATUS rail
+is x>150 so it can never exercise the star branch; the list hover gate
+(fn 0x33320 @0x33340, [list+0x8cd]>>16 != -1) fails a click with no motion
+event — warp then click; hot-leg resume_and_rearm banks RUNNING-guest garbage
+(eip 0x20eea4) — cold-leg only.
+NEXT: tP10-SYSROW-DCLICK-B (the port; D46 withhold lifted).
 
 LANDED tP10-SYSROW-CONSUMER 2026-12-25 (THE SCREEN-CHANGE MECHANISM IS FOUND
 STATICALLY — THE CONSUMER THE LAST SIX ITERATIONS CALLED UNMEASURED IS THE

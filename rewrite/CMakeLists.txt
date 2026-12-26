@@ -266,6 +266,7 @@ add_executable(run_tests
   tests/test_laneconn_tsys2lanes9.cpp
   tests/test_detailart_tsys2detail2.cpp
   tests/test_rowclick_tsys2rowclick.cpp
+  tests/test_shipctx_tp10l2.cpp
   tests/test_rowship_tsysscr9h.cpp
   tests/test_shiporbit_tshiporbit.cpp
   tests/test_orbitslot_tp10shiporderg.cpp

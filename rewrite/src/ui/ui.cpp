@@ -541,6 +541,27 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // order-issue affordance below. Reset on every entry into state 16 with
     // sysSelDot/sysSelRow.
     int sysSelShip = -1;
+    // tP10-SHIPCMD-L2 (docs/re/_wip_tP10SHIPL2_F2.md F2/F4): the ship-context
+    // pane state. THE VENDOR KEEPS TWO BYTES: [win+0xb9] pane mode (1 object
+    // list / 2 SHIP detail / 3 planet detail / 4 OtherItems — writers
+    // 0x158c0/0x15f35/0x15f25/0x158fe) and [win+0xba] the category-tab filter
+    // (EXACTLY five writers: W 810->0 @0x16286, S 811->1 @0x15926, I
+    // 812->4 @0x1594c, Z 813->5 @0x15972, plus the 0x15852 reset). The port
+    // derives the mode from sysSelRow (>=0 + row.ship == mode 2), so only the
+    // FILTER needs new state: 0=Weapons 1=Shields 4=Passive 5=Specials
+    // (SysGizFilter, sysview.h). Default 0: the 0x15852 arm sets filter 0 on
+    // pane entry. sysSelGizRow = the selected row WITHIN the filtered list
+    // ([win+0xb0]/[win+0xb1] selected-system store, mode-2 click arm
+    // 0x16076); sysArmedGiz = the gizmo idx whose row click ARMED the
+    // awaiting-target block ([ship+0x62]=1 kind 5, 0x16094..0x1611b — the L6
+    // precondition; the target-click leg is D48 L6, not this task). Reset at
+    // every state-16 entry site with sysSelRow.
+    int sysGizFilter = 0;
+    int sysSelGizRow = -1;
+    // Consumed by D48 L6 (the target-click leg fires the order from this
+    // state); L2 ports the ARMING only, so until L6 lands the value is
+    // written + reset but not yet read by an order path.
+    [[maybe_unused]] int sysArmedGiz = -1;
     int played = 0;
     // tPF-1b: >0 when the harness turn cap ended the run; the final line
     // (after "ui ok: turn N") names it so it can never read like game-over.
@@ -2432,6 +2453,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 stack.push(kScreenSystemView);
                                 screen = kScreenSystemView;
                                 sysSelDot = sysSelRow = sysSelShip = -1;  // fresh entry
+                                sysGizFilter = 0; sysSelGizRow = -1;  // tP10-SHIPCMD-L2
+                                sysArmedGiz = -1;                    // pane state
                                 sysHover = SysHover{};       // tSYS2-HOVER
                                 std::printf("ui status star %s -> system view "
                                             "(state 16)\n", s.name.c_str());
@@ -2598,6 +2621,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         sysSelDot = -1;  // fresh entry
                                         sysSelRow = -1;
                                         sysSelShip = -1;  // tP10-SHIPORDER
+                                        sysGizFilter = 0;  // tP10-SHIPCMD-L2
+                                        sysSelGizRow = -1;
+                                        sysArmedGiz = -1;
                                         sysHover = SysHover{};
                                         std::printf(
                                             "ui fleet row %d in system %s -> "
@@ -3613,6 +3639,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         sysSelRow = -1;  // tSYS2-A: fresh entry, no row
                         sysSelShip = -1;  // tP10-SHIPORDER: fresh entry, no
                                           // field ship selected either
+                        sysGizFilter = 0;  // tP10-SHIPCMD-L2: pane state is
+                        sysSelGizRow = -1; // per-entry (0x15852 filter-reset
+                        sysArmedGiz = -1;  // arm runs on every pane entry)
                         sysHover = SysHover{};  // tSYS2-HOVER-PORT: fresh
                                                 // entry, nothing hovered
                         std::printf("ui system view %s (state 16)\n",
@@ -3673,6 +3702,58 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 std::printf("ui sysview abandon refused "
                                             "(no destruction model)\n");
                                 break;
+                            case SysCtl::W:
+                            case SysCtl::S:
+                            case SysCtl::Z:
+                            case SysCtl::I: {
+                                // tP10-SHIPCMD-L2 (D48 L2; docs/re/
+                                // _wip_tP10SHIPL2_F2.md F2/F5): the four rail
+                                // buttons ARE the ship-context pane's category
+                                // tabs. fn 0x156d4 dispatch 0x156ec..0x15735:
+                                // W 810=0x32A -> 0x16286 store [win+0xba]=0,
+                                // S 811=0x32B -> 0x15926 store 1, I 812=0x32C
+                                // -> 0x1594c store 4, Z 813=0x32D -> 0x15972
+                                // store 5; each setter is `cmp [win+0xba],K;
+                                // je skip; store; repaint 0x16754` (idempotent
+                                // re-press = no-op). Vendor help texts name
+                                // them Weapons / Shields / Additional
+                                // (PASSIVE) Components / Special Components.
+                                const int f = ascend::ui::sysGizFilterForCtl(
+                                    cc.sendMessage);
+                                if (f >= 0 && f != sysGizFilter) {
+                                    sysGizFilter = f;
+                                    // The vendor repaints the filtered list;
+                                    // the selected-system store [win+0xb0/b1]
+                                    // is NOT cleared by the tab setter
+                                    // (0x15926/0x1594c/0x15972 touch only
+                                    // +0xba), so sysSelGizRow (a GIZMO idx,
+                                    // identity like the vendor's rowrec ptr)
+                                    // survives a tab switch and only paints
+                                    // the bar when present in the new list.
+                                    std::printf("ui sysview gizmo filter %d\n",
+                                                f);
+                                }
+                                break;
+                            }
+                            case SysCtl::MyItems:
+                                // tP10-SHIPCMD-L2 EXIT (0x158c0, msg 804=
+                                // 0x324): [win+0xb9] := 1 (object list) +
+                                // repaint. The port's mode byte is derived
+                                // from sysSelRow, so mode := 1 == drop the
+                                // detail selection. (Other^Items 805 -> mode
+                                // 4 = the OTHER-EMPIRE items list is NOT this
+                                // task; it stays the seam printf below.)
+                                // 0x158c0 writes ONLY [win+0xb9] and
+                                // repaints — it does NOT clear the selected
+                                // object [win+0xaf], so the FIELD marker
+                                // stays up (sysSelShip untouched); only the
+                                // pane mode + gizmo selection drop.
+                                sysSelRow = -1;
+                                sysSelGizRow = -1;
+                                sysArmedGiz = -1;
+                                std::printf("ui sysview pane -> object list "
+                                            "(My^Items 0x158c0)\n");
+                                break;
                             default:
                                 std::printf("ui sysview seam %s (msg %d: no "
                                             "per-ship order model, t256c)\n",
@@ -3689,6 +3770,61 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     gridOn ? 1 : 0);
                         std::fflush(stdout);
                     } else if (const int row = sysRowHit(p); row >= 0) {
+                      if (sysSelRow >= 0 && sysSelShip >= 0) {
+                        // tP10-SHIPCMD-L2 (D48 L2; docs/re/
+                        // _wip_tP10SHIPL2_F2.md F4): in SHIP-CONTEXT mode
+                        // ([win+0xb9]==2) a BatListWnd row click runs the
+                        // mode-2 ARM 0x15fed, NOT the object-list arm:
+                        // 0x15fff validity (row beyond the filtered list ->
+                        // ret -1, nothing happens), 0x16014 resolve the gizmo
+                        // slot, then by the design flag word
+                        //   0x1603e PASSIVE (0x80)    -> ret -1 (row NOT
+                        //                             selectable)
+                        //   0x16058 TOGGLEABLE (0x20) -> 0x49e78 toggle +
+                        //                             repaint relay
+                        //   else -> selected-system store [win+0xb0/b1], and
+                        //         when NOTARGET (0x40) is CLEAR the
+                        //         0x16094..0x1611b leg ARMS the ship's
+                        //         target-request block ([ship+0x62]=1 kind 5)
+                        //         = the L6 attack-order precondition.
+                        const auto& sh = camp.fleet()[size_t(sysSelShip)];
+                        int catOf[76], flgOf[76];
+                        for (int gi = 0; gi < 76; gi++) {
+                            const auto* gz = camp.gizmoAt(gi);
+                            catOf[gi] = gz ? int(gz->cat) : 0;
+                            flgOf[gi] = gz ? gz->flags : 0;
+                        }
+                        const auto grows = ascend::ui::sysShipPaneRows(
+                            sh.designSlots,
+                            static_cast<ascend::ui::SysGizFilter>(sysGizFilter),
+                            catOf, flgOf);
+                        if (row < int(grows.size())) {
+                            const int g = grows[size_t(row)];
+                            const auto* gz = camp.gizmoAt(g);
+                            const auto kind =
+                                ascend::ui::sysShipRowClickOf(gz ? gz->flags
+                                                                 : 0x80);
+                            // The list's own selection mark (0x3326a) rides
+                            // the click — the 0x96 bar paints on it (painter
+                            // 0x15250: ecx!=0 && mode==0).
+                            sysSelGizRow = g;
+                            sysArmedGiz = kind == ascend::ui::SysShipRowClick::
+                                                    kSelectArmed
+                                              ? g
+                                              : -1;
+                            std::printf("ui sysview gizmo row %d -> giz %d %s%s\n",
+                                        row, g, gz ? gz->name.c_str() : "?",
+                                        kind == ascend::ui::SysShipRowClick::
+                                                    kToggle
+                                            ? " (TOGGLEABLE: vendor 0x49e78 "
+                                              "toggles the slot's active "
+                                              "word; no per-slot active state "
+                                              "in the port — OQ-019 owns it, "
+                                              "seam)"
+                                            : "");
+                        }
+                        std::fflush(stdout);
+                      } else {
                         // tSYS2-A (D43 item 2) ROW CLICK SELECTS. Measured on
                         // the t9G-CRELL + t9E-VEGA witness pairs (docs/re/
                         // _wip_tSYS2A.md F4b): the click selects the row's
@@ -3713,12 +3849,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             sysSelDot = rows[size_t(row)].ship
                                             ? -1
                                             : rows[size_t(row)].planetIndex;
+                            // tP10-SHIPCMD-L2: entering the SHIP-CONTEXT pane
+                            // (0x15f35 mode := 2, 0x15f67 [win+0xac] = the row
+                            // record) starts with NO gizmo row marked; the
+                            // list rebuild (0x16754) drops the old selection.
+                            sysSelGizRow = -1;
+                            sysArmedGiz = -1;
                             std::printf("ui sysview row %d select %s%s\n", row,
                                         rows[size_t(row)].ship ? "ship"
                                                                : "planet",
                                         sysSelDot >= 0 ? " (marker)" : "");
                             std::fflush(stdout);
                         }
+                      }
                     } else if (inRect(kBatModeWnd, p)) {
                         const auto dots = systemOrbits(camp, selected,
                                                        systemCam);
@@ -7693,6 +7836,32 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // modes. sysview.h sysCtlSuppressedInDetail carries the law.
                 for (int i = 0; i < kSysCtlCount; i++) {
                     const SysCtl ctl = static_cast<SysCtl>(i);
+                    // tP10-SHIPCMD-L2: in the SHIP-context pane the four
+                    // CATEGORY TABS W/S/Z/I (windows.txt BatControlWnd
+                    // children, msg 810/811/813/812 -> filter stores
+                    // 0/1/5/4, fn 0x156d4 dispatch) are the pane's controls
+                    // and paint. NAMED SEAM (F7): the vendor's child
+                    // show/hide leg (msg 0x53 via 0x56ca4 at 0x15f6d) for
+                    // which button-set is visible per pane mode was not
+                    // decoded; windows.txt lists both sets as STATE-16
+                    // BatControlWnd children and the planet-detail witness
+                    // (tSYS2DETAIL F11) shows row 2 as BARE CHROME there, so
+                    // the tabs are painted in SHIP detail only.
+                    if (sysDetailShip && (ctl == SysCtl::W ||
+                                          ctl == SysCtl::S ||
+                                          ctl == SysCtl::Z ||
+                                          ctl == SysCtl::I)) {
+                        const SysCtlControl& cc = kSysCtl[i];
+                        const int rec = kSysCtl[i].shapeFrame;
+                        if (batLib >= 0 && rec >= 0 &&
+                            rec < int(kLibs[batLib].count())) {
+                            const auto& fr = kLibs[batLib].record(rec);
+                            blitShape(ren, kLibs[batLib], rec,
+                                      cc.rect.x0 + fr.left,
+                                      cc.rect.y0 + fr.top);
+                        }
+                        continue;
+                    }
                     if (sysDetail && sysCtlSuppressedInDetail(kSysCtl[i].parent))
                         continue;
                     if (ctl == SysCtl::W || ctl == SysCtl::S ||
@@ -7761,6 +7930,53 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                               .name;
                         }
                         txt.draw(ren, 493, 12, objName, false, nameCol);
+                    } else if (sysDetailShip && sysSelShip >= 0 &&
+                               sysSelShip < int(camp.fleet().size())) {
+                        // tP10-SHIPCMD-L2 SHIP-CONTEXT HEADER (D48 L2;
+                        // docs/re/_wip_tP10SHIPL2_F2.md F7): fn 0x16420's
+                        // mode-2 arm 0x164c3 passes frame k11 + ebx=0 to the
+                        // body painter 0x14bc0 — ebx>=0 selects the SHIP arm
+                        // 0x14d07..0x14d84: smship[race] lib (word
+                        // [race*2+0x6fd60]), record [rec+0xa7]>>24 = HULL
+                        // CLASS (the tSYSSCR-9k law, same addresses), own-row
+                        // team-block blit, CENTRED by 0x2fed0 in the rect the
+                        // caller copies at 0x1648d — the SAME header rect the
+                        // planet arm uses. The planet arm's geometry
+                        // x474+(158-W)/2, y7+((87-H)>>1) is pixel-witnessed
+                        // (tSYS2DETAIL F7); the ship-mode rect is NOT
+                        // pixel-witnessed (named seam — same rect passed by
+                        // 0x1648d for both arms, so the same centring is
+                        // applied). Header emblem+name = the F12 object
+                        // header law (emblem T17[owner] at (476,11), object
+                        // name at (493,12)); the ship's name datum is the
+                        // design name [rec+0x34] (tSHIPYARD-5), the port's
+                        // designName. NAMED SEAM: both F12 header witnesses
+                        // were PLANET rows; the ship-mode pair is the same
+                        // tail of fn 0x16420 running with the ship record.
+                        const auto& shp = camp.fleet()[size_t(sysSelShip)];
+                        const int harec = sysShipArtRec(shp.hullClass);
+                        if (harec >= 0 && shp.owner >= 0 &&
+                            shp.owner < 7 &&
+                            smshipLibs[shp.owner].count() > harec) {
+                            const auto& hr =
+                                smshipLibs[shp.owner].record(harec);
+                            const int hcx = 474 + (158 - int(hr.width)) / 2;
+                            const int hcy = 7 + ((87 - int(hr.height)) >> 1);
+                            blitShapeIndexed(
+                                ren, smshipLibs[shp.owner], harec,
+                                hcx - hr.left, hcy - hr.top,
+                                sysShipBlitBlockOffset(sysShipBlit(
+                                    true, kSysShipWitnessC88,
+                                    kSysShipWitnessC8c, kSysShipWitnessC98,
+                                    sysShipT17(shp.owner))));
+                        }
+                        if (const int erec = sysHeaderEmblemRec(shp.owner);
+                            erec >= 0 && erec < int(raceflagLib.count()))
+                            blitShape(ren, raceflagLib, erec, 476, 11);
+                        static const SDL_Color kShipNameGreen{0, 170, 81,
+                                                              255};
+                        txt.draw(ren, 493, 12, shp.designName, false,
+                                 kShipNameGreen);
                     } else {
                     const int sunRec = statusSunSelector(s.type);
                     const int sunLib = 7;  // suns.shp (kLibFiles order, t427)
@@ -7888,6 +8104,114 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             txt.draw(ren, 481, 145 + 84 * drow, pi->name,
                                      false, kSysNameGreen);
                             ++drow;
+                        }
+                    } else if (sysDetailShip && sysSelShip >= 0 &&
+                               sysSelShip < int(camp.fleet().size())) {
+                        // tP10-SHIPCMD-L2 SHIP-CONTEXT ROW LIST (D48 L2;
+                        // docs/re/_wip_tP10SHIPL2_F2.md F2-F7, USER LAW D48
+                        // "selecting a ship shows its systems, weapon
+                        // systems selectable there"). The vendor's mode-2 arm
+                        // 0x168c6 installs painter 0x15218 (pitch 0x54=84 at
+                        // 0x16900) over the ship's GIZMO RING (rec+0xab,
+                        // stride 7) filtered by [win+0xba] (0x16a32..0x16a6d
+                        // include law, ported in ui/sysview.h
+                        // sysShipPaneRows). PAINTER 0x15218 per row:
+                        //  1. 0x15250 selected && mode==0 -> SOLID 0x96 fill
+                        //     of the row rect (0x5e940); grey rows never get
+                        //     the bar.
+                        //  2. 0x1522a/0x152a4 gizmos.shp (lib slot [DS
+                        //     0x6fd7c]) record = THE GIZMO CIDX, centred in
+                        //     the row rect by 0x2fed0; mode 2/3 rows blit
+                        //     TINTED through block [DS 0x48c33]+0x700
+                        //     (0x152bc/0x152df).
+                        //  3. 0x152fe slot-active dword != 0: TOGGLEABLE
+                        //     items get the row-rect OUTLINE in team ink
+                        //     0x13+4*T18[race] (0x1535f call 0x2fe04) — help
+                        //     batls "ACTIVE SHIELDS ARE INDICATED BY AN
+                        //     OUTLINE"; then the NAME draws unconditionally
+                        //     (0x15364): design record start, clip width 91,
+                        //     same team ink, left x=rect.x0+2.
+                        //  4. mode 2 -> string-table 0 "(depleted)", mode 3
+                        //     -> 1 "(insufficient power)" at ebx=0xc, ink 0xf
+                        //     (0x153d5..0x15419; the tSYS2DETAIL2 F5 save-RAM
+                        //     string table).
+                        // Port state: sysGizFilter (the W/S/Z/I tabs),
+                        // sysSelGizRow (the click mark). The slot ACTIVE dword
+                        // and per-day charges have NO port-side model
+                        // (ShipInTransit models slot byte 0 only, GAP-ROW-16;
+                        // OQ-019 owns the rest) — rows paint CHARGED/ACTIVE
+                        // (mode 0, outline on toggleables), never grey: a
+                        // NAMED seam, not an invented state.
+                        const auto& shp = camp.fleet()[size_t(sysSelShip)];
+                        int catOf[76], flgOf[76];
+                        for (int gi = 0; gi < 76; gi++) {
+                            const auto* gz = camp.gizmoAt(gi);
+                            catOf[gi] = gz ? int(gz->cat) : 0;
+                            flgOf[gi] = gz ? gz->flags : 0;
+                        }
+                        const auto grows = ascend::ui::sysShipPaneRows(
+                            shp.designSlots,
+                            static_cast<ascend::ui::SysGizFilter>(
+                                sysGizFilter),
+                            catOf, flgOf);
+                        constexpr int kRowX = kBatListWnd.x0 + 1;
+                        constexpr int kRowW =
+                            (kBatListWnd.x1 - 1) - kRowX;
+                        for (int r = 0; r < int(grows.size()) &&
+                                      r < (kBatListWnd.y1 - kBatListWnd.y0) /
+                                              kSysRowPitch;
+                             r++) {
+                            const int g = grows[size_t(r)];
+                            const auto* gz = camp.gizmoAt(g);
+                            if (!gz) continue;
+                            const SDL_Rect rr{kRowX, kBatListWnd.y0 + 1 +
+                                                              kSysRowPitch * r,
+                                              kRowW, kSysRowPitch};
+                            // 1. selection bar (0x15250, mode==0 only).
+                            if (g == sysSelGizRow) {
+                                const uint32_t ba =
+                                    chromePaletteArgb(kGizSelBarPal);
+                                SDL_SetRenderDrawColor(
+                                    ren, uint8_t((ba >> 16) & 0xff),
+                                    uint8_t((ba >> 8) & 0xff),
+                                    uint8_t(ba & 0xff), 255);
+                                SDL_RenderFillRect(ren, &rr);
+                            }
+                            // 2. the gizmo sprite, centred (0x2fed0 law).
+                            if (g < int(gizmoLib.count())) {
+                                const auto& gr = gizmoLib.record(g);
+                                const int cx = kRowX + (kRowW - int(gr.width)) / 2;
+                                const int cy = kBatListWnd.y0 + 1 +
+                                               kSysRowPitch * r +
+                                               (kSysRowPitch - int(gr.height)) / 2;
+                                blitShape(ren, gizmoLib, g, cx - gr.left,
+                                          cy - gr.top);
+                            }
+                            // 3. ACTIVE outline for TOGGLEABLE items
+                            // (0x1535f; the port has no slot-active state so
+                            // every toggleable row shows it — named seam) in
+                            // team ink 0x13+4*T18[race] (tSYSSCR-9M/10 law).
+                            const int tnk = sysHeaderNameInk(shp.owner);
+                            const SDL_Color inkin = tnk == 0x13
+                                ? SDL_Color{0, 170, 81, 255}
+                                : SDL_Color{0xff, 0xff, 0xff, 255};
+                            if ((gz->flags & 0x20) != 0) {
+                                SDL_SetRenderDrawColor(ren, inkin.r, inkin.g,
+                                                       inkin.b, 255);
+                                SDL_RenderDrawRect(ren, &rr);
+                            }
+                            // 3b. name, x = rect.x0 + 2, CLIPPED to 91 px
+                            // (0x1537a call 0x76c79 width 0x5b before the
+                            // 0x2fb38 draw). Port clip = truncate the string
+                            // at the vendor font's advance width (advance ==
+                            // width law, ui_internal.h VendorText::width).
+                            std::string nm = gz->name;
+                            while (!nm.empty() &&
+                                   txt.width(nm, false) > 91)
+                                nm.pop_back();
+                            txt.draw(ren, kRowX + 2,
+                                     kBatListWnd.y0 + 1 + kSysRowPitch * r + 2,
+                                     nm, false, inkin);
                         }
                     } else if (selected >= 0 &&
                         selected < int(camp.galaxy().stars.size()) &&

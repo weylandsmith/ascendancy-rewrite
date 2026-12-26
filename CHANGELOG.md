@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-26
+- Clicking your ship in the system view now opens its SYSTEMS pane: the
+  right-hand list switches to the ship's fitted gizmos, and the W / S / I / Z
+  rail buttons filter it to Weapons / Shields / Additional (passive) /
+  Special components — the same four tabs the original uses, with the same
+  partition of all 76 gizmos. Clicking a weapon row selects it (solid bar);
+  shields toggle, passive rows are inert, exactly as the original's row
+  handler decides from each gizmo's flags. Clicking My^Items returns to the
+  object list.
 - Ships in a loaded game can be selected in the system view again. Saving
   lost each planet's position in the system display, so after loading every
   planet sat on top of the sun — and a click there always hit the planet,

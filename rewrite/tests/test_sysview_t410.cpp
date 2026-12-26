@@ -399,7 +399,13 @@ TEST(sysview_rowclick_wiring_tsys2a) {
         return;
     CHECK(ctl < row && row < dots);
     // (2) the row branch SETS the selection state (sysSelRow + sysSelDot).
-    const std::string blk = src.substr(row, 1600);
+    // tP10-SHIPCMD-L2 WINDOW WIDENING (docs/re/_wip_tP10SHIPL2_F2.md F4):
+    // the sysRowHit branch now BRANCHES FIRST on pane mode — in ship-detail
+    // mode (sysSelRow>=0 && sysSelShip>=0) the click runs the vendor mode-2
+    // arm 0x15fed gizmo-row handler; the object-list arm (which sets
+    // sysSelRow/sysSelDot) follows in the else. The pin window covers both
+    // arms; the ordering law (console < rowhit < dots) is unchanged.
+    const std::string blk = src.substr(row, 5200);
     CHECK(blk.find("sysSelRow = row;") != std::string::npos);
     CHECK(blk.find("sysSelDot = rows[size_t(row)].ship") != std::string::npos);
     // (3) the field painter draws the marker when d.planetIndex == sysSelDot
@@ -432,7 +438,15 @@ TEST(sysview_rowclick_wiring_tsys2a) {
                          count("sysSelDot = sysSelRow = -1");
     const int rowReset = count("sysSelRow = -1");  // incl. the paired site
     CHECK(dotReset >= 2);
-    CHECK(dotReset == rowReset);
+    // tP10-SHIPCMD-L2: the My^Items PANE-EXIT arm (vendor 0x158c0, msg 804:
+    // [win+0xb9] := 1, repaint — it does NOT touch the field selection
+    // [win+0xaf]) clears sysSelRow WITHOUT sysSelDot. That arm is the ONE
+    // legal unpaired sysSelRow reset: the detail-pane selection and the
+    // field-marker selection are SEPARATE vendor bytes (0xac vs 0xaf), so
+    // leaving the field marker up while the pane returns to the object list
+    // is the measured behaviour. Entry sites still reset both together.
+    CHECK(rowReset == dotReset + 1);
+    CHECK(count("pane -> object list") >= 1);  // the My^Items exit is wired
 }
 
 // ---- tSYS2-FRAME (D43 item 1): the upper-right button FRAME --------------

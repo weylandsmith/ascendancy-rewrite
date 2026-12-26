@@ -5887,11 +5887,38 @@ test_planetpos_tp10shipcmd.cpp P1-P3 (fx/fz survive save/load exact, none
 zero) + P4 (fixture load -> order -> save -> reload, orderTarget survives;
 fixture stays read-only), suite 1147/0. ALSO MEASURED (F0): --resume never
 loads the save (main.cpp:902 pre-selects Campaign); the load route is the
-title LOAD menu. REMAINING OPEN (strict-close): L2 ship-context right pane,
+title LOAD menu. L2 SHIP-CONTEXT RIGHT PANE CLOSED AT MEASUREMENT + PORTED
+tP10-SHIPCMD-L2 2026-12-26 (docs/re/_wip_tP10SHIPL2_F2.md F2..F7; TRIGGER->
+PREDICATE->RESOLVER chain measured end-to-end from save 49.sav runtime bytes,
+instruments scripts/tP10SHIPL2_decode.py + tP10SHIPL2_writers.py; the
+STATE.md fallback "TRIGGER: UNKNOWN" clause DOES NOT APPLY — the trigger is
+the row click msg 0x1c01 arm 0x15f2e/0x15f35 [win+0xab]:=3 + [win+0xb9]:=2,
+and the four category tabs are the windows.txt W/S/I/Z buttons msg
+810/811/812/813 -> [win+0xba] stores 0/1/4/5 at 0x16286/0x15926/0x1594c/
+0x15972, corroborated INDEPENDENTLY by the vendor's own help.txt batlw/
+batls/batelse/batspec texts). The include law 0x16a32..0x16a6d partitions
+ALL 76 gizmos exactly once across the four tabs (10+6+23+37, verified
+against the shipped gizmos.txt census in pins test_shipctx_tp10l2.cpp);
+the row painter fn 0x15218 law (gizmos.shp rec=cidx centred, selection bar
+0x96 mode-0-only, active-toggleable outline ink 0x13+4*T18, name clip 91,
+grey modes 2/3 = "(depleted)"/"(insufficient power)") + the row-click law
+0x15fed (PASSIVE not selectable / TOGGLEABLE toggles / else select +
+NOTARGET-clear arms the [ship+0x62] target-request block = the L6
+precondition) are PORTED (ui/sysview.h sysShipPaneIncludes/sysShipRowMode/
+sysShipRowClickOf/sysGizFilterForCtl + ui.cpp pane paint, tab handlers,
+My^Items exit 0x158c0, ship header art k11 arm 0x164c3). NAMED SEAMS (not
+closed by this row): the child show/hide leg for which button-set is visible
+per pane mode (msg 0x53 via 0x56ca4 at 0x15f6d, undecoded — port assumption:
+tabs visible in ship-detail only, corroborated by the planet-detail witness
+showing bare chrome there); the slot ACTIVE/charges dword (port rows paint
+charged/active, never grey — OQ-019 owns per-slot state); the ship-mode
+header rect is not pixel-witnessed (both F12 header witnesses were planet
+rows). REMAINING OPEN (strict-close):
 L4 empty-space z rubber-band (vendor leg TRIGGER: UNKNOWN), L5 right-click
 cancel SCOPE (order-only vs also-deselect — S6 showed no observable change
 because the issue already cleared selection at 0x1bab3; needs a dbg-rig
-msg-5 arm or save-delta measurement), L6 weapon-system targeting.
+msg-5 arm or save-delta measurement), L6 weapon-system targeting (the ARM
+state sysArmedGiz is ported; the target-click leg is L6).
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

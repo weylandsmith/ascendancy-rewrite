@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-26T07:30
+updated: 2026-12-26T09:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,45 +101,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPCMD-L2 (USER LAW D48 item L2, docs/DECISIONS.md:1705):
-ON SHIP SELECTION THE RIGHT PANE SWITCHES TO A SHIP CONTEXT showing the
-ship's systems, with WEAPON SYSTEMS SELECTABLE there. L1 (select, visible)
-and L3 (lane click = move order) LANDED 2026-12-26 witnessed on the user's
-own save (LANDED tP10-SHIPCMD below) — L2 is the next row in the user's own
-order and the PREREQUISITE for L6 (attack orders need a selected weapon
-system). Evidence discipline (D46): the vendor pane is the BatModeWnd
-object-DETAIL repaint (fn 0x16741 mode-2 arm -> mode_setter 0x16c0d, cited
-in tSYS2-A for the row-click detail mode) — TRIGGER known (the select
-itself); the PREDICATE chain for which system rows are listed/clickable is
-the unknown, decode from SAVE RUNTIME BYTES (scripts/tNOTATION1_field.py
-pattern; the restored image is corrupted in this region — tNOTATION-1). The
-port already repaints the pane to detail mode on row select (tSYS2-A named
-seam, header art rect pending); L2 finishes that seam and adds the
-weapon-row selection state. If the vendor weapon-row affordance stays
-UNRECOVERED, implement the user law with TRIGGER: UNKNOWN named in the
-comment (tP10-ESCPLANET precedence) and pin the selection state, not the
-art.
-ORDERING RATIONALE: user-fixed order L2, L4, L5, L6 (D48 steering; L1/L3
-land this iteration — they are what make the game playable). L4 (empty-space
-z rubber-band) and L5 (right-click cancel scope — needs a dbg-rig msg-5 arm
-or save-delta measurement; witness S6 showed no observable change because
-issuing an order already clears the selection) and L6 (depends on L2) queue
-behind. Playtest-13 should re-test selection+orders on a LOADED save (the
-F2 load bug is fixed; any save saved before this fix still loads correctly —
-positions regenerate).
+NEXT tP10-SHIPCMD-L4 (USER LAW D48 item L4, docs/DECISIONS.md:1705): after a
+ship is selected, a LEFT-CLICK ON EMPTY SPACE sets the x/y of a move order
+and draws a LINE FOLLOWING THE CURSOR for Z; the second click commits the
+3-D move order. L2 LANDED 2026-12-26 (LANDED block below) so the user's
+fixed order L2,L4,L5,L6 puts L4 next. THE MEASUREMENT TASK: the vendor
+mouse-5 handler family in BatModeWnd is already located from L1/L3
+(0x1b93d no-clip arm, 0x1b9f6..0x1ba39 selectable-clip arm, 0x1ba5e mode
+clear, 0x1bab3 issue-clears-selection — docs/re/_wip_tP10SHIPCMD.md) but the
+EMPTY-SPACE two-click arm and the rubber-band PAINTER are UNMAPPED (TRIGGER:
+UNKNOWN — D46 says measure, and the user law governs the port if the arm
+stays unrecovered). Decode from SAVE RUNTIME BYTES (tP10SHIPL2_decode.py
+pattern; restored image corrupted — tNOTATION-1): walk the msg-5 handler
+arms for the no-clip branch, find the first-click store (candidate: the
+[ship+0x62] target-request block family armed by 0x16094..0x1611b for
+weapon targeting — the SAME block may serve move-to-point) and the
+cursor-line painter (batfx/line drawer 0x5bf71 caller survey is banked in
+_wip_tSYS2SUN/_wip_tSYS2LANES6). L5 (right-click cancel SCOPE) and L6
+(attack orders — the L2 port ALREADY ships the armed-awaiting-target state
+sysArmedGiz + the 0x16094 arming law) queue behind in the user's order.
+Playtest-13 should re-test selection+orders+the new systems pane on a LOADED
+save.
 
-- tP10-SHIPCMD-L4 empty-space two-click move with the z rubber-band line
-  (D48 L4; vendor leg TRIGGER: UNKNOWN, user law governs — first click sets
-  x/y from the click, a rubber-band follows the cursor for Z, second click
-  commits the 3-D move order).
 - tP10-SHIPCMD-L5 right-click cancel SCOPE (D48 L5): order-only vs also
   de-select — MEASURE on the dbg rig (BP msg-5 arm 0x1b93d -> 0x1ca38) or
-  by save-delta; user recall uncertain, do NOT guess. Witness S6 this
-  iteration showed no observable change because issuing an order already
-  clears the selection (0x1bab3 law).
-- tP10-SHIPCMD-L6 weapon-system attack orders (D48 L6: select ship, select
-  WEAPON SYSTEM in the L2 pane, click a targetable — enemy ship, planet with
-  orbiters, lane blocker). DEPENDS ON L2.
+  by save-delta; user recall uncertain, do NOT guess. Witness S6 showed no
+  observable change because issuing an order already clears the selection
+  (0x1bab3 law).
+- tP10-SHIPCMD-L6 weapon-system attack orders (D48 L6: click a targetable —
+  enemy ship, planet with orbiters, lane blocker — after selecting a WEAPON
+  SYSTEM row in the L2 pane). L2 LANDED the precondition: the armed
+  awaiting-target state sysArmedGiz ([ship+0x62]=1 kind 5, 0x16094..0x1611b
+  measured, docs/re/_wip_tP10SHIPL2_F2.md F4) + the row-click flag law; the
+  TARGET-CLICK leg (what the armed click resolves to and the order it
+  issues) is the remaining measurement.
+- tP10-SHIPCMD-L2 named seams (cheap follow-ups, fold into L6 or a paint
+  pass): the child show/hide leg msg 0x53 via 0x56ca4 at 0x15f6d (which
+  button-set is visible per pane mode — port assumption: tabs ship-detail
+  only); the slot ACTIVE/charges dword (grey rows never paint yet — OQ-019
+  owns per-slot state); the ship-mode header rect pixel witness.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
   line that is in front of it; full spec lives in git history at the
   reprioritization commit (renderer 0x1a4f8 single sorted list, line+sprite
@@ -239,6 +239,49 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPCMD-L2 2026-12-26 (D48 L2: THE SHIP-CONTEXT RIGHT PANE —
+selecting your ship in the system view now switches the pane to its SYSTEMS,
+the W/S/I/Z rail buttons filter Weapons/Shields/Additional(passive)/Special,
+clicking a weapon row selects it (solid bar) and arms it for the future L6
+attack order; My^Items returns to the object list. MEASURED END-TO-END
+(D46-clean: TRIGGER->PREDICATE->RESOLVER all cited; the STATE fallback
+"TRIGGER: UNKNOWN" did NOT apply): docs/re/_wip_tP10SHIPL2_F2.md F2..F7,
+runtime-byte decodes of save 49.sav (scripts/tP10SHIPL2_decode.py,
+tP10SHIPL2_writers.py — linear disasm desyncs across this family, the
+raw-byte writer census is the working method). F2: pane mode [win+0xb9] +
+filter byte [win+0xba] with EXACTLY 5 writers all in msg handler 0x156d4;
+mode-2 arm 0x168c6 builds the row list from the ship's GIZMO RING (rec+0xab
+stride 7, skip 0xff) filtered by the include law 0x16a32..0x16a6d
+(INCLUDE iff (cat==filter AND !PASSIVE) OR (PASSIVE AND filter==4)); row
+mode word 0x1697d..0x169e7 SEQUENTIAL stores (grey 2/3 overwritten by
+500/600/700 for passive/drive/generator). F3 painter 0x15218: gizmos.shp
+rec=cidx centred, selection bar pal 0x96 mode-0-only, TOGGLEABLE+active rows
+get the team-ink row outline (help batls "ACTIVE SHIELDS ARE INDICATED BY AN
+OUTLINE"), name clip 91 ink 0x13+4*T18, grey rows label "(depleted)"/
+"(insufficient power)" ink 0xf. F4 TRIGGER: msg 0x1c01 arm 0x15f2e/0x15f35
+(ship row -> kind=3, mode:=2); row-click arm 0x15fed: PASSIVE ret -1,
+TOGGLEABLE -> 0x49e78 toggle, else select [win+0xb0/b1] + NOTARGET-clear
+ARMS [ship+0x62]=1 kind 5 (THE L6 PRECONDITION, ported as sysArmedGiz).
+F5 CLOSURE CHECK: the four tabs partition all 76 gizmos EXACTLY ONCE
+(10+6+23+37) — verified against the shipped gizmos.txt census in pins
+test_shipctx_tp10l2.cpp (6 tests, suite 1153/0); the vendor help.txt
+batlw/batls/batelse/batspec texts independently corroborate every leg.
+F7: fn 0x16420 mode-2 arm frame k11 + body ebx=0 (ship header art, hull-
+class rec, team-block blit — header rect NOT pixel-witnessed, named seam).
+PORT: ui/sysview.h sysPaneMode/sysGizFilter/sysShipPaneIncludes/
+sysShipRowMode/sysShipRowClickOf/sysGizFilterForCtl + ui.cpp pane paint,
+tab handlers (W/S/I/Z msg 810/811/813/812), My^Items exit (0x158c0 mode:=1,
+does NOT clear the field selection — separate vendor bytes 0xac vs 0xaf),
+ship header art, row-click arm. NAMED SEAMS (row stays open on them,
+folded into the queue): child show/hide leg msg 0x53@0x56ca4 which
+button-set per pane mode (port assumption: tabs ship-detail only,
+corroborated by the planet-detail bare-chrome witness); slot ACTIVE/charges
+dword (grey rows never paint yet; OQ-019 owns per-slot state); the ship
+header rect pixel witness. Wiring-pin widening in
+test_sysview_tsys2a's sibling test_sysview_t410 (the row-click branch now
+branches on pane mode first; window 1600->5200, My^Items exit is the ONE
+legal unpaired sysSelRow reset, pin updated with the reason).)
 
 LANDED tP10-SHIPCMD 2026-12-26 (D48 L1+L3: SHIPS SELECT IN A LOADED GAME,
 AND A LANE CLICK MOVES THEM — THE PLAYTEST-12 "UNABLE TO SELECT OR ORDER"
@@ -618,35 +661,3 @@ so the residue is named, not closed. Also named: the gate's 0x33356
 mode the port does not model — treated as always 0).
 NEXT: tP10-FONTS (playtest-10 General note 1), then tPUSH10.
 
-
-LANDED tP10-SYSROW-WITNESS 2026-12-25 (THE STATUS-SCREEN ROW PRESS IS
-WITNESSED LIVE ON BOTH BRANCHES — PRESS -> ENQUEUE -> DRAIN -> SCREEN CHANGE,
-PLANET ROW OPENS SCREEN 17, STAR ROW OPENS SCREEN 16 = THE SYSTEM VIEW; RE
-ONLY, NO CODE SHIPPED).
-Law doc docs/re/_wip_tP10SYSROW.md F16-F18; ledger OQ-P10-SYSROW clause (7).
-Rig scripts/tP10SYSROWW_session.py (cold-leg protocol: fire-detect -> BREAK
--> read stopped -> BPDEL -> RUN -> re-arm; --star-only mode). Runs
-work/r1/dbg-tP10SYSROWW2-20261225-094157 (planet), -W4-20261225-101636 (star
-screen), -W5-20261225-102615 (star enqueue).
-PROVED: (1) L1 enqueue — STATPLANLST row press fires fn 0x56ad4 with
-ebx=0x11/edx=1/ecx=1 ret0=0x51a9f (planet, mouse x=300) and ebx=0x10
-ret0=0x51ad6 (star, x=100, DAT 0x43504 star record mutated); the x>150 split
-at 0x51a78 is the planet/star selector, confirmed live. (2) L2 screen change —
-fn 0x56e10 fires edx=0x11 / edx=0x10 with [mgr+0x4228]=10 before the store and
-ret0=0x55ea8 INSIDE the fn 0x55df1 drain body (the F12 "who pumps the FIFO"
-static question is MOOT — the drainer runs at play time); save axis moves
-10->17 (planet allocation screen, vision-verified screenshot) and 10->16
-(star-system view: grid floor, star orbs with lanes, "Oslo" header + spectral
-key, planet list — vision-verified). (3) SCREEN-16 NAMING CLOSED: the
-windows.txt state-16 BatControlWnd/BatModeWnd family (16battle.tmp) DOUBLES
-as the star-system view in campaign play; t332's "battle map" label was a
-naming error; the W/S/Z/I+Auto/Pass/Repeat chrome is inert-until-combat on
-the same family. (4) CONTROL: STATUS rail button (553,145) fires fn 0x56e10
-edx=0xa axis 1->10 — same function, known-good screen, rig calibrated.
-RIG LAWS LEARNED (F18.5): argparse flags must be plumbed to the session
-OBJECT (run 3 ran the wrong phase — caught by log, killed); the STATUS rail
-is x>150 so it can never exercise the star branch; the list hover gate
-(fn 0x33320 @0x33340, [list+0x8cd]>>16 != -1) fails a click with no motion
-event — warp then click; hot-leg resume_and_rearm banks RUNNING-guest garbage
-(eip 0x20eea4) — cold-leg only.
-NEXT: tP10-SYSROW-DCLICK-B (the port; D46 withhold lifted).
