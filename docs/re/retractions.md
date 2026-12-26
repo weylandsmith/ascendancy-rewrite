@@ -216,3 +216,24 @@ Add an entry HERE the moment you retract something, citing both sides.
     overlay interior maps the decoded disc pixel under the diamond
     (dst := TABLE[idx][screen], tPF-3e F15/F18). The 0x892ac per-class TABLE
     refutation itself STANDS — only the fill POSITIVE fell.
+
+26. "ESC on an IDLE planet screen does NOTHING (queue case 3 = 0x55fcb, no pop)".
+    SAID: tP10-PLANET-ESCAPE F10/F7 (docs/re/_wip_tP10PLANETESC.md,
+    2026-12-24) — shipped as the port's inert idle-Escape arm; the user's
+    playtest called it a game-breaker ("I can't exit the planet screen at all").
+    BY: tP10-ESCPLANET (same file, F12..F14; tool
+    scripts/tP10ESCPLANET_table.py): the queue runner's dispatch table
+    (jmp [eax*4+0x215220], cmp dx,8 = 9 cases) was read ONE SLOT too far right
+    (base 0x55dd4 instead of disp32-P0 = 0x55dd0); the REAL case 3 is 0x55ead
+    = `mov edx,-1 / call 0x57020` — the SAME screen pop every other state's
+    hotkey arm takes. Boundary arbitration on save-runtime bytes: correct base
+    9/9 entries on instruction boundaries, wrong base 4/9 + 1 outside the code
+    span. F7's supporting negative (callers of 0x57020 from the RESTORED
+    image) had missed caller 0x55eb4 — the runtime-bytes census finds 3.
+    CURRENT: state 17 DEFERS the pop one pump step so the window tree gets the
+    key first (list, else popup, else QUEUE msg type 3 at 0x3ad4c -> runner
+    case 3 pops one level); the old t410 "Esc 17->16" note is vindicated.
+    GENERAL LAW: a jump-table disp32 converts as payload = guest - P0 (NOT
+    - P0-H — the tNOTATION-1 off-by-H class reaching table TARGETS), and a
+    "no X anywhere" negative over a dispatch table must carry boundary-
+    arbitration evidence.

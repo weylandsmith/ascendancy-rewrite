@@ -1103,26 +1103,44 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             std::printf("ui planet popup dismissed (esc)\n");
             std::fflush(stdout);
         } else if (screen == kScreenPlanet) {
-            // tP10-PLANET-ESCAPE (docs/re/_wip_tP10PLANETESC.md F1/F7/F10).
-            // The vendor's hotkey ESC arm 0x54e96 GATES STATE 17 OUT OF THE
-            // SCREEN POP: `cmp state,0x11 / mov eax,-1 / jmp epilogue` — no
-            // call to the pop 0x57020 — so the pump's consume test 0x54956
-            // falls through and ESC is broadcast to the state's windows as
-            // msg 3 instead. PLANETALLOC's key tree 0x3aea0 arm scan==1
-            // (ESC arm 0x3ad05) hides the project list, else the square
-            // popup (the two arms above), else queues msg 3 with the scan
-            // code ZEROED (0x3ad4c, `xor ecx,ecx` at 0x3ad56); the queue
-            // runner's case-3 arm 0x55fcb contains no pop call at all, so
-            // ESC on an IDLE planet screen does NOTHING.
-            // Escape therefore NEVER leaves the planet screen (F9: the old
-            // "Esc 17->16" note described this port's default, not the
-            // vendor). Exits from state 17 are mouse affordances only
-            // (status-row sun/row, fleet row kind-4, star pip — t406/t410).
+            // tP10-ESCPLANET (docs/re/_wip_tP10PLANETESC.md F12/F13). IDLE
+            // planet screen + Escape POPS THE SCREEN 17 -> 16 — the SAME pop
+            // every other screen takes. The tP10-PLANET-ESCAPE inert leg was
+            // built on a mis-decoded jump table: the queue runner's dispatch
+            // `0x55e86 jmp dword cs:[eax*4+0x215220]` (cmp dx,8 -> 9 cases)
+            // resolves at payload base 0x215220-P0 = 0x55dd0, where ALL NINE
+            // entries land on instruction boundaries of a linear walk of the
+            // runner; the old base 0x55dd4 shifted the table one slot LEFT and
+            // read case 4 (0x55fcb, the message-string builder) as case 3.
+            // THE REAL case 3 is 0x55ead:
+            //     mov edx,-1 / mov eax,ebp / call 0x57020 / jmp 0x56347
+            // — the pop 0x57020 with the SAME edx=-1 the hotkey arm 0x54ebe
+            // passes for every non-17 state, unguarded.
+            // THE VENDOR LAW IS A DEFERRAL, NOT A SUPPRESSION (F13): the
+            // hotkey arm 0x54e96 gates state 17 out of the IMMEDIATE pop and
+            // returns -1 so the pump broadcasts msg 3 to the windows first;
+            // PLANETALLOC's ESC arm 0x3ad05 closes the list (0x3ad0e) else the
+            // popup (0x3ad32) — both DONE, no queue — and only the
+            // nothing-open leg 0x3ad4c queues msg TYPE 3, which the runner
+            // pops. Queue type 3 is the generic deferred screen-pop request:
+            // 0x35715 / 0x36bbf / 0x52045 post it identically and the arm
+            // reads none of the record's params (the zeroed scan code is an
+            // unused parameter, not a re-dispatch trick).
             // Nothing else is cleared: the vendor msg-2 hide arm 0x30d63
             // touches only +0x39/+0x35/focus, so an armed tile pick and a
-            // pending builder survive the hide.
-            std::printf("ui escape inert on planet screen\n");
-            std::fflush(stdout);
+            // pending builder survive the hide, and the pop does not touch
+            // them either (0x57020 only edits the level stack at core+0x4736
+            // /+0x4756/+0x4758 and calls the set-state 0x56e10). The depth-0
+            // guard 0x5702f (depth==0 -> return 0, no pop) is stack.escape()
+            // returning false: nothing pops and nothing quits, so the arm must
+            // not fall through to the bottom-of-stack title ejection.
+            if (stack.escape()) {
+                const int from = screen;
+                screen = stack.top();
+                std::printf("ui screen %s -> %s (esc)\n",
+                            screenName(from), screenName(screen));
+                std::fflush(stdout);
+            }
         } else if (screen == kScreenShipDesign) {
             // tPLN2-5: SHIPDESSCREEN is a WINDOW, not a chain level — the
             // vendor ESC pops the state stack (t252 live: "fleet list <-

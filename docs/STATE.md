@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-25T21:05
+updated: 2026-12-25T23:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,44 +101,28 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-ESCPLANET (USER GAME-BREAKER 2026-12-25, verbatim steer "queue another
-github push after the escape fix" implies the fix FIRST). Escape on an idle
-planet screen must POP THE SCREEN 17->16; popup open -> Escape closes only the
-popup; project list open -> closes only the list. The current inert-on-idle leg
-(ui.cpp doEscape, from tP10-PLANET-ESCAPE 583ccdc9, cites ESC arm 0x54e96 gating
-state 17 out of pop 0x57020 + zeroed-scan msg-3 runner 0x55fcb) contradicts the
-user's playtest — the vendor leg behind the idle exit was NOT FOUND, which is
-not proof of absence. Find it (callers of 0x57020; what the zeroed-scan msg-3
-broadcast actually dispatches to; state-17 window msg-3 arms;
-scripts/tP10SYSROW_decode.py reads the save runtime bytes the restored image
-corrupts) and bank F-sections in docs/re/_wip_tP10PLANETESC.md with
-TRIGGER/PREDICATE/RESOLVER tags; if unrecoverable in budget, port the USER LAW
-anyway with the vendor leg named UNKNOWN TRIGGER in the comment (user law
-outranks the RE gap for a user-reported game-breaker). Reproduce FIRST (port
-run: enter the planet screen, press Escape with nothing open, the "ui escape
-inert" printf is the reproduction witness), pin test_planetescape_tp10.cpp
-extensions (idle Escape pops; popup-open Escape does NOT pop), CHANGELOG line
-"Escape leaves the planet screen when nothing is open".
-ORDERING RATIONALE: tP10-SHIPORDER-F LANDED 2026-12-25 (arrival seed at the
-lane mouth, suite 1138/0, mutation-caught). The ESCPLANET row is the only
-user-filed game-breaker left and tPUSH11 must follow it immediately (user
-verbatim). No ruling-page answer has landed in docs/DECISIONS.md for the fonts
-question as of this iteration; if one lands before you start, it outranks.
+NEXT tPUSH11 (USER-REQUESTED 2026-12-25, verbatim: "queue another github push
+after the escape fix") — the escape fix LANDED the same day (LANDED block
+tP10-ESCPLANET at the top of the block region), so the push is NOW due, before
+every row below it. Same proven procedure as tPUSH10 (LANDED tPUSH9/tPUSH10
+blocks + docs/re/_wip_tPUSH6.md P4): token probe against
+api.github.com/rate_limit FIRST (401 -> SKIP push, file USER ACTION
+REQUIRED, continue the queue); gate green; CHANGELOG completeness for every
+rewrite/src commit since the tPUSH10 public tip (read the LIVE
+ls-remote sha, the local export SHAs differ); sanitized export via
+scripts/publish_public.sh (0 vendor paths, Weyland Smith identity);
+fast-forward check vs the LIVE lease BEFORE building; Release build +
+run_tests 0 failed in the export; push --force-with-lease with the lease
+read live at push time, throwaway GIT_ASKPASS (delete after); FRESH-CLONE
+verify; LANDED block + ruling-page READY note naming what to playtest
+(planet-screen Escape both ways is the headline: idle Escape now leaves the
+planet screen, list/popup Escape still closes only the popup).
+ORDERING RATIONALE: tP10-ESCPLANET LANDED 2026-12-25 — the missing vendor leg
+WAS FOUND (queue-runner case 3 = 0x55ead pops; the old F10 read the dispatch
+table one slot off), so the port rests on cited measurement, not on the user
+law alone. Suite 1139/0, witness PASS 4/4, mutation 4/4 killed. The user's
+queued push must carry this fix; nothing below it is user-filed.
 
-- tPUSH11 (USER-REQUESTED 2026-12-25, verbatim: "queue another github push
-  after the escape fix") — PUBLIC PUSH immediately after tP10-ESCPLANET
-  lands, before every row below it. Same proven procedure as tPUSH10 (LANDED
-  tPUSH9/tPUSH10 blocks + docs/re/_wip_tPUSH6.md P4): token probe against
-  api.github.com/rate_limit FIRST (401 -> SKIP push, file USER ACTION
-  REQUIRED, continue the queue); gate green; CHANGELOG completeness for every
-  rewrite/src commit since the tPUSH10 public tip (read the LIVE
-  ls-remote sha, the local export SHAs differ); sanitized export via
-  scripts/publish_public.sh (0 vendor paths, Weyland Smith identity);
-  fast-forward check vs the LIVE lease BEFORE building; Release build +
-  run_tests 0 failed in the export; push --force-with-lease with the lease
-  read live at push time, throwaway GIT_ASKPASS (delete after); FRESH-CLONE
-  verify; LANDED block + ruling-page READY note naming what to playtest
-  (planet-screen Escape both ways is the headline).
 - tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
@@ -251,6 +235,48 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-ESCPLANET 2026-12-25 (THE MISSING ESCAPE-EXIT LEG WAS FOUND: THE
+VENDOR DEFERS THE PLANET-SCREEN POP ONE PUMP STEP AND TAKES IT WHEN NOTHING IS
+OPEN; THE 2026-12-24 "INERT" READING WAS A JUMP TABLE READ ONE SLOT OFF).
+USER GAME-BREAKER REPRODUCED FIRST (witness L4 printed "ui escape inert on
+planet screen" with zero screen transitions), then located, then fixed the same
+day. THE ROOT CAUSE (docs/re/_wip_tP10PLANETESC.md F12/F13, tool
+scripts/tP10ESCPLANET_table.py): the queue runner's dispatch
+`0x55e86 jmp dword cs:[eax*4+0x215220]` (cmp dx,8 -> 9 cases) has its table at
+payload 0x55dd0 = disp32 - P0; F10 read 0x55dd4, shifting every case one slot
+LEFT, so its "case 3" (0x55fcb, a message-string builder, no pop) was really
+case 4. ARBITRATION (save-runtime bytes, 49.sav): the correct base puts 9/9
+entries on instruction boundaries of a linear walk of 0x55df0..0x56380; the
+wrong base 4/9 with its 9th entry outside the code span. THE REAL case 3 =
+0x55ead = `mov edx,-1 / mov eax,ebp / call 0x57020` — the SAME screen pop the
+hotkey arm 0x54ebe runs for every non-17 state, unguarded; runtime-bytes caller
+census finds exactly 3 callers of 0x57020 (0x54a1c, 0x54ebe, 0x55eb4) where the
+restored-image census had missed 0x55eb4. THE LAW (D46-complete): TRIGGER ESC
+-> hotkey arm 0x54e96 gates state 17 out of the IMMEDIATE pop (F1 stands);
+PREDICATE PLANETALLOC ESC arm 0x3ad05: list open -> hide list DONE, popup open
+-> hide popup DONE, neither -> QUEUE msg type 3 (0x3ad4c); RESOLVER runner case
+3 0x55ead pops one level. Queue type 3 is the GENERIC deferred screen-pop
+request (0x35715/0x36bbf/0x52045 post it identically; the arm reads none of the
+record params — the zeroed scan code F10 flagged is an unused parameter). The
+old t410 "Esc 17->16" note is VINDICATED; F9's retraction of it was wrong.
+GENERAL LAWS: (1) a jump-table disp32 converts as payload = guest - P0, NOT
+- P0-H (tNOTATION-1's off-by-H class reaching table TARGETS;
+tP10SYSROW_decode.py's guest_to_file is wrong for such tables); (2) any "no X
+anywhere" negative over a dispatch table must carry boundary-arbitration
+evidence — F7's restored-image caller census + F10's unarbitrated table read
+were both weak legs of the same false negative. PORT: doEscape's idle planet
+arm pops one guarded level (`if (stack.escape())`, the guard mirroring the
+pop's own depth-0 no-op 0x5702f — nothing pops and nothing quits at the bottom);
+list/popup legs UNCHANGED. PINS test_planetescape_tp10.cpp rewritten (inert
+line ABSENT, guarded single pop, list<popup<pop order, ScreenStack 17->16->map
+->false behaviour pin); MUTATION scripts/tP10ESCPLANET_mutate.py 4/4 KILLED
+(inert restored / pop ignores precedence / depth guard dropped / over-pop);
+md5 restore verified. Suite 1139/0. LIVE WITNESS scripts/tP10PLANETESC_witness.sh
+rewritten to the user law, VERDICT PASS 4/4: list-open ESC closes only the
+list, popup-open ESC closes only the popup, idle ESC logs "ui screen Planet
+Display -> Planets (esc)" (ONE level) and the inert line is gone. CHANGELOG
+line added. NEXT: tPUSH11 (the user's queued public push now carries this fix).
 
 LANDED tP10-SHIPORDER-F 2026-12-25 (THE ARRIVAL SEED NOW LANDS AT THE MEASURED
 LANE MOUTH; THE MID-LANE SHIP DRAW QUESTION ANSWERED: THE VENDOR DRAWS NOTHING
@@ -618,37 +644,3 @@ completion hand-off, save round-trip v4, wiring source-scan incl.
 fleet-route-no-arm); suite 1131/0 (was 1124). FOLLOW-UP CANDIDATE: the port
 has NO rename path for FINISHED ships — the vendor's rename binder 0x4d99c is
 untraced (N2); do NOT invent one (D46).
-
-LANDED tP10-PLANET-ESCAPE 2026-12-24 (ESCAPE ON THE PLANET SCREEN NOW CLOSES
-ONLY THE PROJECT LIST OR THE SQUARE POPUP — IT NEVER LEAVES THE SCREEN)
-Vendor law FULLY CITED (docs/re/_wip_tP10PLANETESC.md F1..F11): the hotkey ESC
-arm 0x54e96 gates state 17 OUT of the pop (cmp [core+0x4226]>>16, 0x11 / mov
-eax,-1 / jmp epilogue — raw differs from the pop leg's xor eax,eax epilogue),
-so ESC is broadcast to the state's windows as msg 3 and PLANETALLOC's key tree
-0x3aea0 (dispatches the SAVED scan code [ebp-0x1c]) arm scan==1 (0x3ad05)
-hides PLANLIST first (msg 2 targeted post, 0x3ad0e), else PLSQUARE (0x3ad32,
-the OK-button teardown), else queues msg 3 with the scan code ZEROED (0x3ad4c)
-whose runner arm 0x55fcb has NO pop call — idle planet screen: ESC does
-NOTHING. The keyboard has NO exit from state 17 (no set-state call in handler
-0x3aa0a..0x3c200; exits are mouse-only). The _wip_t410 "Esc 17->16" claim was
-the PORT's default, not the vendor (F9). CORRECTION TRAIL kept in the doc: an
-intermediate draft read the ESC arm's mov eax,ecx as the scan code and called
-the tree dead — refuted by the handler head (ecx := PLANLIST record at
-0x3aa36; the key tree reads [ebp-0x1c]) and by DS:0x36 being assert-string
-bytes in 662/662 banked saves (scripts/tP10PLANETESC_leg1.py).
-PORT: doEscape gains three state-17 arms in the measured precedence (close
-project list / dismiss square popup+content / inert print), NO stack.escape
-and NO screen assignment inside them; the corner "Exit <ESC>" click inherits
-the same law through doEscape. Pins rewrite/tests/test_planetescape_tp10.cpp
-x4 (arm order list-before-popup pinned to 0x3ad0c; no-stack/no-screen/
-no-quit inside arms; generic chain still pops for other states), suite
-1124/0. LIVE WITNESS scripts/tP10PLANETESC_witness.sh VERDICT PASS 4/4
-(seed 5: list open -> ESC closes list; popup open -> ESC closes popup; idle
--> inert; ZERO ui-screen transitions across all three presses; after-esc
-screenshots byte-identical in size to the planet-view baseline).
-Ledger: P10-PLANET-ESCAPE row CLOSED in docs/OPEN-QUESTIONS.md. NOTE for the
-next sessions: doEscape planet arms must NOT introduce a literal
-`if (projectOpen) {` inside doEscape — the popup-frame pin
-test_popupframe_t631.cpp anchors find("if (projectOpen) {") on the PAINT
-block and a shadow copy breaks it (measured this iteration, fixed by making
-the arms `screen == kScreenPlanet && projectOpen` chain legs).

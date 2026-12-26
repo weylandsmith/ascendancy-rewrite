@@ -18,6 +18,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -316,6 +317,41 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-PLANET-ESCAPE 2026-12-24 (ESCAPE ON THE PLANET SCREEN NOW CLOSES
+ONLY THE PROJECT LIST OR THE SQUARE POPUP — IT NEVER LEAVES THE SCREEN)
+Vendor law FULLY CITED (docs/re/_wip_tP10PLANETESC.md F1..F11): the hotkey ESC
+arm 0x54e96 gates state 17 OUT of the pop (cmp [core+0x4226]>>16, 0x11 / mov
+eax,-1 / jmp epilogue — raw differs from the pop leg's xor eax,eax epilogue),
+so ESC is broadcast to the state's windows as msg 3 and PLANETALLOC's key tree
+0x3aea0 (dispatches the SAVED scan code [ebp-0x1c]) arm scan==1 (0x3ad05)
+hides PLANLIST first (msg 2 targeted post, 0x3ad0e), else PLSQUARE (0x3ad32,
+the OK-button teardown), else queues msg 3 with the scan code ZEROED (0x3ad4c)
+whose runner arm 0x55fcb has NO pop call — idle planet screen: ESC does
+NOTHING. The keyboard has NO exit from state 17 (no set-state call in handler
+0x3aa0a..0x3c200; exits are mouse-only). The _wip_t410 "Esc 17->16" claim was
+the PORT's default, not the vendor (F9). CORRECTION TRAIL kept in the doc: an
+intermediate draft read the ESC arm's mov eax,ecx as the scan code and called
+the tree dead — refuted by the handler head (ecx := PLANLIST record at
+0x3aa36; the key tree reads [ebp-0x1c]) and by DS:0x36 being assert-string
+bytes in 662/662 banked saves (scripts/tP10PLANETESC_leg1.py).
+PORT: doEscape gains three state-17 arms in the measured precedence (close
+project list / dismiss square popup+content / inert print), NO stack.escape
+and NO screen assignment inside them; the corner "Exit <ESC>" click inherits
+the same law through doEscape. Pins rewrite/tests/test_planetescape_tp10.cpp
+x4 (arm order list-before-popup pinned to 0x3ad0c; no-stack/no-screen/
+no-quit inside arms; generic chain still pops for other states), suite
+1124/0. LIVE WITNESS scripts/tP10PLANETESC_witness.sh VERDICT PASS 4/4
+(seed 5: list open -> ESC closes list; popup open -> ESC closes popup; idle
+-> inert; ZERO ui-screen transitions across all three presses; after-esc
+screenshots byte-identical in size to the planet-view baseline).
+Ledger: P10-PLANET-ESCAPE row CLOSED in docs/OPEN-QUESTIONS.md. NOTE for the
+next sessions: doEscape planet arms must NOT introduce a literal
+`if (projectOpen) {` inside doEscape — the popup-frame pin
+test_popupframe_t631.cpp anchors find("if (projectOpen) {") on the PAINT
+block and a shadow copy breaks it (measured this iteration, fixed by making
+the arms `screen == kScreenPlanet && projectOpen` chain legs).
 
 LANDED tP10-SHIPORDER 2026-12-24 (SYSTEM-VIEW SHIPS ARE SELECTABLE AND TAKE
 MOVE ORDERS; THE VENDOR SELECT->ORDER CHAIN IS READ OFF THE PAYLOAD AND THE

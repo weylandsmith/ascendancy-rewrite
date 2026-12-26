@@ -256,3 +256,175 @@ D46 licenses once TRIGGER->PREDICATE->EFFECT is fully cited (F7). The corner
 "Exit <ESC>" popup click routes through the same doEscape and therefore also
 inherits the state-17 law — consistent with the vendor, where the glyph names
 the same key the hotkey dispatcher gates.
+
+
+## F12 — F10'S JUMP-TABLE BASE WAS OFF BY 4; CASE 3 **IS** THE SCREEN POP [MEASURED 2026-12-25 tP10-ESCPLANET]
+
+USER DEFECT (verbatim): "we've gotten over-zealous with the escape thing from the
+last batch, now I can't exit the planet screen at all. When there is a popup open
+over the planet window, pressing escape should exit just the popup. When there is
+no pop-up open, I should be able to press escape to exit the planet screen."
+
+THE F10 NO-EXIT-NEGATIVE WAS AN ARITHMETIC ERROR, NOT A MEASUREMENT. F10 read the
+queue runner's dispatch table at file offset 0x55dd4 and read case 3 = 0x55fcb.
+The dispatch is `0x55e77 cmp dx,8 / 0x55e7b ja 0x56336 / 0x55e86 jmp dword cs:
+[eax*4 + 0x215220]` — 9 cases (0..8), so the table holds EXACTLY 9 entries.
+Resolving the disp32 needs the RUNTIME convention (guest = payload + P0, NOT
+payload + P0 + H; scripts/tP10SYSROW_decode.py's guest_to_file subtracts P0+H and
+is WRONG for this table — the tNOTATION-1 law in the wrong direction).
+
+ARBITRATION (scripts run on 49.sav runtime bytes, H=0x88, P0=0x1bf450): a linear
+capstone walk of the runner 0x55df0..0x5637e yields 365 instruction boundaries;
+of the two candidate conversions, ONE puts all 9 table entries on instruction
+boundaries and the other puts only 4 of 9 there:
+
+    base = 0x215220 - P0 = 0x55dd0   -> entries 0x56347 0x55e8e 0x55ebe 0x55ead
+                                        0x55fcb 0x5630f 0x56324 0x55ecb 0x55f93
+                                        9/9 ON BOUNDARY, all inside the runner
+    base = 0x215220 - P0 - H         -> 0x562bf 0x55e06 0x55e36 0x55e25 0x55f43
+                                        0x56287 0x5629c 0x55e43 0x55f0b
+                                        4/9 ON BOUNDARY (5 land mid-instruction)
+
+So F10's table was shifted ONE SLOT LEFT: what it called "case 3" (0x55fcb) is
+CASE 4, and the real case-3 arm is 0x55ead. The 9th entry under the wrong base
+(0x56365d03) is not even in the code span — the wrong base is refuted twice over.
+
+THE REAL CASE-3 ARM (0x55ead..0x55eb9, runtime bytes 4d ff ff ff ff 89 e8 e8 67
+11 00 00 e9 89 04 00 00):
+
+    55ead  mov  edx, 0xffffffff
+    55eb2  mov  eax, ebp                  ; ebp = the core
+    55eb4  call 0x57020                   ; *** POP ONE SCREEN LEVEL ***
+    55eb9  jmp  0x56347                   ; the runner epilogue (same tail as
+                                          ; every other arm)
+
+This is the SECOND of the THREE callers of the pop 0x57020 that a runtime-bytes
+census finds (`tP10SYSROW_decode.py callers 0x57020` -> 0x54a1c, 0x54ebe, 0x55eb4,
+total 3). F1/F7 only ever accounted for 0x54ebe (the hotkey arm) and therefore
+concluded the keyboard had no exit at state 17. The pop call at 0x55eb4 passes
+THE SAME edx = -1 that the hotkey arm 0x54ebe passes (`54eb7 mov edx,0xffffffff`),
+i.e. the deferred pop is the SAME pop every other screen takes on Escape — not a
+different, weaker operation.
+
+THE CHAIN, CLOSED (D46 roles):
+  TRIGGER   ESC at state 17 -> hotkey arm 0x54e96 returns -1 WITHOUT popping
+            (F1, unchanged and still correct — the gate is real).
+  PREDICATE PLANETALLOC msg-3 key tree 0x3aea0, ESC arm 0x3ad05 (F3, unchanged):
+            [PLANLIST+0x35] ? hide list : [PLSQUARE+0x35] ? hide popup : LEG 3.
+  QUEUE     LEG 3 0x3ad4c (aligned decode, runtime bytes ba 03 00 00 00 b8 5c c3
+            2b 00 31 c9 e8 77 bd 01 00): `mov edx,3 / mov eax,0x2bc35c(=DS
+            0x7a35c, the core) / xor ecx,ecx / call 0x56ad4` — POSTS QUEUE MESSAGE
+            TYPE 3 to the core queue. F10 read this correctly.
+  RUNNER    0x55df4 copies the pending bank (0x140 bytes at core+0x422c -> the
+            frame area the loop reads at ebp+0x436c, offset delta exactly 0x140 —
+            which is why the poster's +0x422c/+0x422e/+0x4232 triple and the
+            reader's +0x436c/+0x436e/+0x4372 triple are the SAME 10-byte record),
+            takes word type at +0, `cmp dx,8 / ja default`, dispatches.
+  RESOLVER  case 3 = 0x55ead: POP ONE SCREEN LEVEL, edx = -1. NO GUARD OF ANY
+            KIND in the arm (no state test, no modal test, no flag test) — the
+            arm is five instructions and an unconditional jump to the epilogue.
+  So: IDLE PLANET SCREEN + ESCAPE POPS 17 -> 16. The state-17 hotkey gate DEFERS
+  the pop by one pump step so the window tree gets the key FIRST (list/popup
+  close wins); when nothing is open the deferral lands on the pop anyway.
+
+WHY THE DEFERRAL EXISTS (inferred from the now-cited chain, and it is the whole
+point of the design): the hotkey arm cannot know whether a window will consume
+the key, so at state 17 it hands the key to the windows and queues "pop unless a
+window claimed it". Legs 1 and 2 answer the window's own msg-2 hide and DO NOT
+queue; only the nothing-open leg queues. That is exactly the two-level Escape
+behaviour the user reported from the original.
+
+CONSEQUENCE FOR THE PORT: the inert leg in rewrite/src/ui/ui.cpp doEscape (the
+`printf("ui escape inert on planet screen")` arm shipped by tP10-PLANET-ESCAPE)
+implements a vendor behaviour that DOES NOT EXIST. The correct arm is the same
+pop every other screen takes. Legs 1 and 2 (list, popup) are unaffected and stay.
+
+## F13 CORROBORATION: QUEUE TYPE 3 IS THE GENERIC "POP ONE SCREEN" REQUEST [MEASURED]
+
+Three UNRELATED sites post queue type 3 with the same argument shape
+(`mov edx,3 / mov eax,0x2bc35c /* the core */ / xor ecx,ecx / xor ebx,ebx /
+call 0x56ad4`): 0x35715, 0x36bbf, 0x52045 — plus the PLANETALLOC ESC leg 0x3ad58
+(which zeroes only ecx, since ebx already holds 2 from the popup leg it fell
+through). A queue message TYPE is a request to the runner, not a key event: the
+type-3 arm 0x55ead pops a screen level and takes NO parameters from the record
+(it reads nothing at [ebp+0x436e]/[ebp+0x4372], the record's param fields), so
+the zeroed scan code F10 flagged as a mystery is simply an unused parameter.
+F10's "the zeroed scan can never re-enter the ESC arm" was right but its
+conclusion ("-> NO POP") was the arithmetic error in F12.
+
+THE POP ITSELF, 0x57020 (eax = core, edx = -1), read in full:
+    57024  mov edx,[core+0x4754] ; sar 16 ; test -> if 0, return 0 (depth guard)
+    57036  mov edx,[core+0x4756] ; sar 16 -> depth d
+    5703f  test edx,edx / mov edx,0xf (if d==0) / else dec edx
+    5704e  mov cx, word [core + ecx*2 + 0x4736]   ; the SCREEN STACK entry
+    57056  cmp ebx,-1 / jne 0x5708e               ; ebx = the edx param
+    5705b  mov [core+0x4758], dx                  ; the new level
+    5706b  mov word [core + d*2 + 0x4736], 0xffff ; clear the popped slot
+    5707d  mov [core+0x4756], bx                  ; depth -= 1
+    57089  call 0x56e10                           ; SET STATE
+    5708e  mov eax, ecx ; ret                     ; returns the popped level
+Identical in shape to what the hotkey arm 0x54ebe does for every non-17 state,
+and to the port's stack.escape(); screen == stack.top(). So the port's FIX is to
+let the state-17 idle arm fall through to the SAME pop, not to invent a new one.
+
+LAW (replaces F10; F1..F9 stand unchanged):
+  TRIGGER   ESC keypress (scancode 1) -> hotkey dispatcher 0x54d18 arm 0x54e96.
+  PREDICATE state == 17: DEFER (return -1, no pop, F1). Any other state: pop now.
+  PREDICATE 2 (deferred path) PLANETALLOC msg-3 key tree ESC arm 0x3ad05:
+            [PLANLIST+0x35] -> hide list, DONE (no queue, 0x3ad26 jmp 0x3aef1)
+            [PLSQUARE+0x35] -> hide popup, DONE (no queue, 0x3ad47 jmp 0x3aef1)
+            else            -> queue msg type 3 (0x3ad4c)
+  RESOLVER  runner 0x55df4 case 3 = 0x55ead -> POP ONE LEVEL (0x57020, edx=-1).
+  Net user-visible law, exactly as the user described it: popup open -> Escape
+  closes ONLY the popup; project list open -> closes ONLY the list; nothing open
+  -> Escape leaves the planet screen (17 -> 16) by the same pop every other
+  screen uses. The t410 note "Esc 17->16" was RIGHT after all; F9 was wrong.
+
+## F14 PORT LANDED + LIVE WITNESS [SHIPPED 2026-12-25 tP10-ESCPLANET]
+
+REPRODUCTION FIRST (user-defect law): ran the pre-fix build under Xvfb
+(scripts/tP10PLANETESC_witness.sh, campaign 1 seed 5) — L4 printed
+"ui escape inert on planet screen" with ZERO "ui screen " transitions: the
+user\'s game-breaker reproduced exactly ("I can\'t exit the planet screen at all").
+
+PORT (rewrite/src/ui/ui.cpp doEscape, the third planet arm): the inert printf is
+REPLACED by the deferred pop — `if (stack.escape()) { screen = stack.top(); }`
+plus the standard "ui screen %s -> %s (esc)" log, i.e. the SAME pop every other
+screen takes. The guard mirrors the pop\'s own depth-0 no-op 0x5702f (depth 0 ->
+return 0, no pop, no quit), so the planet arm can never eject to the title.
+Legs 1 and 2 (list, popup) are UNCHANGED — F3\'s precedence stands and the
+witness re-passes both.
+
+LIVE WITNESS POST-FIX (scripts/tP10PLANETESC_witness.sh, VERDICT PASS 4/4):
+  L2 list open  -> ESC closes the list,   zero "ui screen " transitions
+  L3 popup open -> ESC closes the popup,  zero "ui screen " transitions
+  L4 idle       -> ESC pops: "ui screen Planet Display -> Planets (esc)"
+                   (17 -> 16, ONE level; the status screen underneath)
+  L4 also asserts the inert line is GONE from the log.
+
+PINS rewrite/tests/test_planetescape_tp10.cpp (rewritten; the old pins pinned
+the refuted inert law): arm order list<popup<pop; inert line ABSENT; guarded
+pop on real code; exactly ONE stack.escape() call on real code (no unwind
+loop); no quit/toTitle in the arm; behavioural ScreenStack pin 17->16->map->
+false (the depth guard); generic chain behind still pops for other states.
+MUTATION scripts/tP10ESCPLANET_mutate.py 4/4 KILLED (M1 inert restored, M2 pop
+ignores list/popup precedence, M3 depth guard dropped, M4 over-pop whole
+stack); md5 restore verified. Suite 1139/0.
+
+TOOL the fix rests on: scripts/tP10ESCPLANET_table.py — arbitrates a jump-table
+base by INSTRUCTION-BOUNDARY COUNT (the correct base puts all N case targets on
+boundaries of a linear walk of the enclosing function; the wrong base does not)
+and prints the case arms. Run: /home/hrethric/tools/revenv/bin/python
+scripts/tP10ESCPLANET_table.py. Reusable law banked here: **a jump-table
+disp32 is guest-linear and converts as payload = guest - P0 (NOT - P0 - H);
+scripts/tP10SYSROW_decode.py\'s guest_to_file subtracts P0+H and is WRONG for
+tables whose disp already carries P0 — always arbitrate by boundaries.** The
+same off-by-H class as tNOTATION-1, this time hitting table TARGETS rather than
+data immediates.
+
+GENERALISATION (the lesson, not the log): F10\'s NO-EXIT-NEGATIVE was a
+single-table-read inference dressed as a measurement. A "no X anywhere" claim
+over a dispatch table must carry the boundary-arbitration evidence; F7\'s
+caller census over the restored image (which tNOTATION-1 says cannot be
+disassembled) was the second weak leg of the same conclusion. Both legs now
+re-derived from save-runtime bytes with the arbitration script.

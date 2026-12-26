@@ -6448,6 +6448,36 @@ scripts/tP10PLANETESC_witness.sh VERDICT PASS 4/4 legs (open list -> ESC
 closes list, open popup -> ESC closes popup, idle -> inert; ZERO "ui screen "
 transitions across all three ESC presses; screenshots /tmp/tp10_esc_shots,
 every after-esc shot byte-identical in size to the planet-view baseline).
+**AMENDED + PARTLY REFUTED 2026-12-25 tP10-ESCPLANET (user game-breaker: "now
+I can't exit the planet screen at all") — the IDLE leg of the law above is
+WRONG and the port is FIXED; legs 1/2 (list, popup) STAND (docs/re/
+_wip_tP10PLANETESC.md F12..F14).** THE ERROR: F10 read the queue runner's
+dispatch table (`0x55e86 jmp dword cs:[eax*4+0x215220]`, cmp dx,8 -> 9 cases)
+ONE SLOT too far right (base 0x55dd4), reading case 4 (0x55fcb, a
+message-string builder with no pop) as case 3. THE TRUTH (save-runtime bytes,
+arbitrated by scripts/tP10ESCPLANET_table.py: the correct base 0x55dd0 =
+disp32 - P0 puts ALL NINE entries on instruction boundaries of a linear walk
+of 0x55df0..0x56380, 9/9; the wrong base 4/9 with its 9th entry outside the
+code span): REAL case 3 = 0x55ead = `mov edx,-1 / mov eax,ebp / call 0x57020`
+— the SAME screen pop the hotkey arm 0x54ebe runs for every non-17 state,
+UNGUARDED. So the state-17 hotkey gate DEFERS the pop one pump step (windows
+get the key first: list/popup close wins, legs 1/2 jmp out WITHOUT queueing)
+and the nothing-open leg 0x3ad4c QUEUES msg type 3, which the runner turns
+into the pop. Queue type 3 is the generic deferred screen-pop request —
+0x35715/0x36bbf/0x52045 post it identically and the arm reads none of the
+record params (the zeroed scan code is an unused parameter). The old t410
+"Esc 17->16" note is VINDICATED (F9's retraction of it was wrong). PORT:
+doEscape's idle planet arm now pops one guarded level (`if (stack.escape())
+{ screen = stack.top(); }`, the guard mirroring the pop's own depth-0 no-op
+0x5702f); pins rewritten (inert line ABSENT, guarded single pop, one-level
+ScreenStack behaviour, list<popup<pop order), mutation 4/4 KILLED
+(scripts/tP10ESCPLANET_mutate.py), suite 1139/0; LIVE WITNESS re-run PASS 4/4
+with L4 = "ui screen Planet Display -> Planets (esc)" and the inert line gone.
+GENERAL LAWS BANKED: (1) a jump-table disp32 converts as payload = guest - P0,
+NOT - P0-H (tNOTATION-1's off-by-H class reaching table TARGETS), and any
+"no X anywhere" claim over a dispatch table must carry boundary-arbitration
+evidence; (2) scripts/tP10SYSROW_decode.py's guest_to_file is wrong for tables
+whose disp already carries P0 — arbitrate by instruction boundaries, always.
 
 ## OQ-P10-SYSROW — system-view planet-row press -> planet screen (playtest-10
 ## note 4: "I'm unable to double-click other planets in the system and view

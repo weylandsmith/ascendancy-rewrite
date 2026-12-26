@@ -68,8 +68,9 @@ sleep 0.5
 X 300 100            # x>150 -> planet view (state 17)
 sleep 0.5
 shot planet-open
-K Escape             # the planet screen's Escape (prints "escape inert" —
-                     # the 'escaped back' check counts both esc lines)
+K Escape             # the planet screen's Escape: idle -> pops one level
+                     # (tP10-ESCPLANET, 0x55ead); the 'escaped back' check
+                     # counts both esc lines
 shot back
 
 kill $APP 2>/dev/null; kill $XV 2>/dev/null

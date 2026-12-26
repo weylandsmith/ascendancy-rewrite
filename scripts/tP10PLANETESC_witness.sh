@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# tP10-PLANET-ESCAPE LIVE WITNESS (2026-12-24).
-# Vendor law (docs/re/_wip_tP10PLANETESC.md F1/F7/F10): Escape at state 17
-# NEVER pops the screen. PLANETALLOC's ESC arm 0x3ad05 hides the PLANLIST
-# first, the PLSQUARE popup second, and does nothing when both are closed.
+# tP10-PLANET-ESCAPE + tP10-ESCPLANET LIVE WITNESS (2026-12-24, corrected
+# 2026-12-25). Vendor law (docs/re/_wip_tP10PLANETESC.md F1..F13): Escape at
+# state 17 DEFERS the screen pop one pump step so the planet window gets the
+# key first. PLANETALLOC's ESC arm 0x3ad05 hides the PLANLIST first, the
+# PLSQUARE popup second, and when both are closed QUEUES msg type 3 (0x3ad4c)
+# which the queue runner's case-3 arm 0x55ead turns into ONE screen pop
+# (call 0x57020, edx=-1) — the same pop every other screen takes.
 # Legs (each asserts its OWN log line, tPF-9 per-leg law):
 #   L1 open planet view (state 17)
 #   L2 PLBUILD -> project list open; ESC -> list closes, NO screen pop
 #   L3 PLRES panel -> square popup open;  ESC -> popup closes, NO screen pop
-#   L4 idle planet screen;             ESC -> inert line, NO screen pop
+#   L4 idle planet screen;             ESC -> POPS 17 -> 16 (user law + 0x55ead)
 # Screenshots -> $OUT for native-vision grading.
 # Exit 0 = all legs pass; 1 = a leg failed (port deviates); 2 = harness fail.
 set -u
@@ -67,15 +70,19 @@ else
   echo "FAIL L3 popup never opened (nav geometry?)"; pass=0
 fi
 
-# --- L4 idle planet screen + ESC
+# --- L4 idle planet screen + ESC  (tP10-ESCPLANET: must POP one level)
 N3=$(grep -c "ui screen " "$OUT/app.log")
 KEY Escape
 shot l4-idle-esc
-grep -q "ui escape inert on planet screen" "$OUT/app.log" \
-  && echo "ok L4 inert leg fired" || { echo "FAIL L4 no inert line"; pass=0; }
 N4=$(grep -c "ui screen " "$OUT/app.log")
-[ "$N4" = "$N3" ] && echo "ok L4 no screen pop" \
-  || { echo "FAIL L4 ESC POPPED THE SCREEN ($N3 -> $N4)"; pass=0; }
+if [ "$N4" -gt "$N3" ]; then
+  echo "ok L4 idle Escape popped the screen ($(grep 'ui screen ' "$OUT/app.log" | tail -1))"
+else
+  echo "FAIL L4 idle Escape did NOT pop the screen ($N3 -> $N4)"; pass=0
+fi
+grep -q "ui escape inert on planet screen" "$OUT/app.log" \
+  && { echo "FAIL L4 the inert leg is still live"; pass=0; } \
+  || echo "ok L4 no inert leg"
 
 kill $APP 2>/dev/null; kill $XV 2>/dev/null
 [ $pass = 1 ] && echo VERDICT PASS || echo VERDICT FAIL

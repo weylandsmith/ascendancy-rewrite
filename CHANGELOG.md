@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-25
+- Escape leaves the planet screen when nothing is open; popups still close one
+  at a time. (The previous fix over-applied the original's rule: the original
+  defers Escape by one step so an open project list or production popup closes
+  first, and only pops the screen when nothing is open — the deferred pop was
+  missed because a dispatch-table read was off by one slot.)
 - A ship that finishes its final jump now arrives at the mouth of the lane it
   travelled, out beside the destination's lane stub, instead of materialising
   on top of the sun. (The original seeds arriving ships at the lane-end stub
