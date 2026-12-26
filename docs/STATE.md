@@ -145,6 +145,20 @@ start, it outranks this row.
   printf is the reproduction witness), pin test_planetescape_tp10.cpp
   extensions (idle Escape pops; popup-open Escape does NOT pop), CHANGELOG
   line "Escape leaves the planet screen when nothing is open".
+- tPUSH11 (USER-REQUESTED 2026-12-25, verbatim: "queue another github push
+  after the escape fix") — PUBLIC PUSH immediately after tP10-ESCPLANET
+  lands, before every row below it. Same proven procedure as tPUSH10 (LANDED
+  tPUSH9/tPUSH10 blocks + docs/re/_wip_tPUSH6.md P4): token probe against
+  api.github.com/rate_limit FIRST (401 -> SKIP push, file USER ACTION
+  REQUIRED, continue the queue); gate green; CHANGELOG completeness for every
+  rewrite/src commit since the tPUSH10 public tip (read the LIVE
+  ls-remote sha, the local export SHAs differ); sanitized export via
+  scripts/publish_public.sh (0 vendor paths, Weyland Smith identity);
+  fast-forward check vs the LIVE lease BEFORE building; Release build +
+  run_tests 0 failed in the export; push --force-with-lease with the lease
+  read live at push time, throwaway GIT_ASKPASS (delete after); FRESH-CLONE
+  verify; LANDED block + ruling-page READY note naming what to playtest
+  (planet-screen Escape both ways is the headline).
 - tP10-SYSVIEW-remnant (2026-12-24 ruling) residue after (d): sun-disc SIZE
   seam S2b stays open (port 12-px glow vs measured 195x50 bbox,
   _wip_tSYSSCR2 F8 — the texture-fit history is REFUTED, _wip_tSYSSCR3 F5).
