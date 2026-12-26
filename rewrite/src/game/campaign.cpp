@@ -215,6 +215,10 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     // the DRAW SHAPE %200 twice is the ported 0x21feb/0x2200c law, the stream
     // position is not a vendor claim).
     shipPosLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0x9e51u;
+    // tP10-SHIPORDER-G: orbit-slot azimuth stream (seedOrbitSlotPos sole
+    // consumer); salt named non-port, isolated from shipPosLcg_ so the
+    // arrival-seed stream and its pins are untouched.
+    orbitPosLcg_ = static_cast<uint32_t>(cfg.seed) ^ 0x0b71u;
     // tPL-D1: homes must exist BEFORE the terrain loop so the per-spec home
     // TABLE can feed size/row (law block at the terrain loop below).
     pickHomeStars();
@@ -810,6 +814,42 @@ float shipPosQuantize(float v) {
 int Campaign::shipPosNext() {
     shipPosLcg_ = shipPosLcg_ * 0x41C64E6Du + 0x3039u;
     return static_cast<int>((shipPosLcg_ >> 16) & 0x7fffu);
+}
+
+// tP10-SHIPORDER-G orbit-slot seed (docs/re/_wip_tP10SHIPORDERG.md F1-F5).
+// MEASURED LAW (census 420/420 + 309/309 kind-3 save rows, scripts/
+// tP10SHIPORDERG_census.py / _orbit.py / _wide.py): every ORBITING ship's
+// record triple rec+0x9e/+0xa2/+0xa6 is y == 0 EXACT, x/z 32-aligned, at a
+// RADIUS FROM THE STAR equal to its parent planet's field radius (residual
+// <= 10.5 units = the 32-grid quantiser), at a per-SHIP azimuth (F5: deltas
+// vs the parent planet's azimuth span the full circle, so NOT a shared slot
+// and NOT a fixed offset). The triple is STABLE across turns (0/128 keys
+// drift) — a creation-time stamp. Leave-orbit 0x22127 writes kind + parent
+// ONLY (re-verified in runtime code bytes this iteration), so the triple a
+// just-launched ship shows IS this stamp; the stamping write site itself is
+// TRIGGER: UNKNOWN (D46), hence the invariant is what is ported, not a call
+// site. The azimuth draw is the port's OWN isolated stream (orbitPosLcg_,
+// salt a named non-port per the colonLcg_ precedent — separate from
+// shipPosLcg_ so the arrival-seed stream position, and every existing pin on
+// it, is untouched; rng_/worldLcg_ are untouched so gate 3l byte-identity
+// holds). Radius/azimuth SOURCE is the parent planet's Planet::fx/fz, the
+// tQ11-PLANETPOS measured table, so the orbiter sits ON the planet's orbit
+// circle exactly as measured.
+void Campaign::seedOrbitSlotPos(ShipInTransit& sh, int star, int planetIndex) {
+    const int n = static_cast<int>(galaxy_.stars.size());
+    if (star < 0 || star >= n) return;
+    const auto& pls = galaxy_.stars[size_t(star)].planets;
+    if (planetIndex < 0 || planetIndex >= int(pls.size())) return;
+    const auto& pl = pls[size_t(planetIndex)];
+    const double r = std::sqrt(pl.fx * pl.fx + pl.fz * pl.fz);
+    // One draw per orbit entry over the full circle (F5: per-ship azimuth,
+    // full-circle spread). 15-bit LCG draw -> [0, 2pi).
+    orbitPosLcg_ = orbitPosLcg_ * 0x41C64E6Du + 0x3039u;
+    const double a = double((orbitPosLcg_ >> 16) & 0x7fffu) / 32768.0 * 2.0 *
+                     3.14159265358979323846;
+    sh.posX = shipPosQuantize(float(r * std::cos(a)));
+    sh.posY = 0.0f;  // MEASURED y == 0 on every kind-3 row (F2/F4c)
+    sh.posZ = shipPosQuantize(float(r * std::sin(a)));
 }
 
 void Campaign::seedShipFieldPos(ShipInTransit& sh, int srcStar, int dstStar) {
@@ -2084,6 +2124,20 @@ void Campaign::buildPhase() {
                     sh.orbitCell = ps.itemCells.empty()
                                        ? -1
                                        : ps.itemCells.back();
+                    // tP10-SHIPORDER-G (docs/re/_wip_tP10SHIPORDERG.md
+                    // F1-F5): the ORBIT-SLOT stamp. A kind-3 (orbiting)
+                    // record carries y == 0 EXACT at the parent planet's
+                    // orbit radius, 32-aligned, per-ship azimuth (census
+                    // 420/420 + 309/309; the stamping write site is
+                    // TRIGGER: UNKNOWN, the invariant is the ported law).
+                    // Without this the record carries the (0,0,0) default
+                    // and a just-launched ship draws ON THE SUN — the
+                    // playtest-10 item-5 complaint. The port's parent planet
+                    // is the star's colonised orbit (t406 one-PlanetState
+                    // model); its fx/fz is the tQ11-PLANETPOS measured field
+                    // position.
+                    seedOrbitSlotPos(sh, static_cast<int>(s),
+                                     colonisedOrbit(static_cast<int>(s)));
                     orbiters_.push_back(sh);
                     // tP9-NOBUILDPOPUP (docs/re/_wip_tP9NOBUILDPOPUP.md W1):
                     // the vendor posts the REPLACEMENT new-ship notice here —
@@ -3191,6 +3245,16 @@ void Campaign::expansionPhase() {
     // (the kind 4 -> 3 move, +0x58 store law tSHIP-ORBIT W1).
     for (auto it = fleet_.begin(); it != fleet_.end();) {
         if (it->orbitStar >= 0) {
+            // tP10-SHIPORDER-G: kind 3 means the ORBIT-SLOT triple (y == 0
+            // EXACT at the parent planet's orbit radius — census 420/420
+            // kind-3 rows carry NO trace of the arrival seed's y = -192
+            // plane, docs/re/_wip_tP10SHIPORDERG.md F2/F4c). The vendor's
+            // 4->3 leg's stamping site is TRIGGER: UNKNOWN; the invariant is
+            // the ported law, so re-stamp here exactly as at build
+            // completion. Without this an arriving ship orbits at the
+            // arrival-seed height below the field plane.
+            seedOrbitSlotPos(*it, it->orbitStar,
+                             colonisedOrbit(it->orbitStar));
             orbiters_.push_back(*it);
             it = fleet_.erase(it);
         } else {

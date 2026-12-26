@@ -2099,6 +2099,11 @@ private:
     // the degenerate branch — named, not claimed as vendor law).
     uint32_t shipPosLcg_ = 0;
     int shipPosNext();
+    // tP10-SHIPORDER-G: the orbit-slot azimuth stream (seedOrbitSlotPos is
+    // the SOLE consumer). ISOLATED from shipPosLcg_ so the arrival-seed
+    // stream position and its pins are untouched; same FUN_0007824f form;
+    // salt is a named non-port (colonLcg_ precedent).
+    uint32_t orbitPosLcg_ = 0;
 
   public:
     // Test-visible (setFleetForTest precedent): the arrival placement seed,
@@ -2106,6 +2111,24 @@ private:
     // branch). tP10-SHIPORDER-F.
     void seedShipFieldPos(ShipInTransit& sh, int srcStar = -1,
                           int dstStar = -1);
+
+    // tP10-SHIPORDER-G (docs/re/_wip_tP10SHIPORDERG.md F1-F5): the ORBIT-SLOT
+    // seed. The census (420/420 + 309/309 kind-3 rows across the banked-save
+    // corpus) measures every ORBITING ship's record triple at y == 0 EXACT,
+    // x/z 32-aligned, at a RADIUS FROM THE STAR equal to its parent planet's
+    // field radius (|r_ship - r_planet| <= 10.5 units = the 32-grid
+    // quantisation residual), at a per-SHIP azimuth (F5: deltas vs the
+    // planet's own azimuth span the full circle, not a fixed offset). The
+    // triple is STABLE across turns (0/128 keys drift). Leave-orbit 0x22127
+    // writes kind + parent ONLY, so the triple a just-launched ship shows IS
+    // this orbit-slot stamp — the playtest-10 item-5 complaint was the
+    // MISSING ENTRY SEED. The stamping write site is TRIGGER: UNKNOWN (full
+    // disp32 scan of the code span finds no float store to +0x9e/+0xa2/+0xa6
+    // on the build-completion or leave-orbit paths); the ported LAW is the
+    // invariant, and the azimuth draw is the port's own isolated stream
+    // (named non-port, colonLcg_ precedent). Radius/azimuth source: the
+    // parent planet's Planet::fx/fz (tQ11-PLANETPOS measured table).
+    void seedOrbitSlotPos(ShipInTransit& sh, int star, int planetIndex);
 
   private:
     std::vector<char> war_;

@@ -5806,6 +5806,44 @@ Campaign::seedShipFieldPos(src,dst), pin
 shipfield_arrival_seed_lane_mouth_tp10shiporderf mutation-caught (mouth
 offset zeroed -> 3299 failures), suite 1138/0.
 
+tP10-SHIPORDER-G (the LEAVE-ORBIT SEED — playtest-10 item 5 "after leaving
+orbit it should be near the planet it left orbit from") — CLOSED AT
+MEASUREMENT + PORTED 2026-12-26 (docs/re/_wip_tP10SHIPORDERG.md F1-F5;
+instruments scripts/tP10SHIPORDERG_census.py / _sig.py / _orbit.py / _wide.py
+over the banked-save corpus, 420/420 + 309/309 kind-3 rows across 120 save
+dirs). THE ORBITING (kind-3) RECORD CARRIES AN ORBIT-SLOT TRIPLE: y == 0
+EXACT (420/420 — the PLANET plane, not the arrival seed's y=-192 plane), x/z
+32-aligned (420/420, the S68 quantiser), at a RADIUS FROM THE STAR EQUAL TO
+ITS PARENT PLANET'S FIELD RADIUS (residual min 0.0000 / median 0.0086 / max
+0.0229 relative = the 32-grid quantiser; 309/309 within 5%), at a per-SHIP
+azimuth (F5: deltas vs the parent planet's own azimuth span the full circle
+{-140..+135}, NOT a fixed offset, NOT a shared slot). The triple is STABLE
+across turns (0/128 (game,slot,planet) keys drift). HYPOTHESIS REFUTED FIRST:
+the triple is NOT the parent planet's position (0/420 exact, F1). STATIC
+(role-tagged, D46): leave-orbit 0x22127 is the RESOLVER and writes kind := 4 +
+parent := star ONLY (runtime code bytes re-verified this iteration:
+0x22127 mov byte[ecx+0x58],4 / 0x22130 mov [ecx+0x59],eax); the leave-orbit
+fn 0x49d30 case-3 writes kind+parent+slot-free and NO triple; a full disp32
+scan of the code span for +0x9e/+0xa2/+0xa6 finds NO float store on the
+build-completion or leave-orbit paths — THE STAMPING WRITE SITE IS TRIGGER:
+UNKNOWN, so what is ported is the MEASURED INVARIANT (every kind-3 row
+carries an orbit-slot triple), not a call site. PORT: Campaign::
+seedOrbitSlotPos (radius = parent planet's Planet::fx/fz hypot, azimuth = one
+draw per orbit entry on the isolated orbitPosLcg_ stream (salt named non-port,
+colonLcg_ precedent; shipPosLcg_ and rng_/worldLcg_ untouched so gate 3l
+byte-identity holds), x/z through shipPosQuantize, y = 0 EXACT), called at
+BOTH orbit-entry points: the build-completion tail and the lane-arrival 4->3
+drop (the census shows NO kind-3 row keeping the arrival seed's -192 height,
+so the landing re-stamps). Leave-orbit PRESERVES the triple (0x22127 writes
+kind+parent only) — the port already preserved; THE BUG WAS THE MISSING ENTRY
+SEED: the port's orbiter carried the (0,0,0) default, so a just-launched ship
+drew ON THE SUN. Pins tests/test_orbitslot_tp10shiporderg.cpp P1 (born ship:
+y==0, 32-aligned, radius == planet radius within 22.7, r > 100 not-the-sun),
+P2 (leave-orbit preserves the stamp byte-exact), P3 (a staged 4->3 landing
+re-stamps: no -192 survives into orbiters_); MUTATION-CAUGHT 3/3 (M1 build
+stamp removed -> 2 fail; M2 landing re-stamp removed -> P3 fails o.posY;
+M3 radius constant 300 -> 1 fail); suite 1143/0.
+
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/
 _wip_tP9NOBUILDPOPUP.md W1-W7). THE VENDOR LAW (runtime code bytes, save

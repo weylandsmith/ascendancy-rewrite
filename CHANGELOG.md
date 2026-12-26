@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-26
+- A ship that finishes building in orbit — or finishes a jump and lands — now
+  sits on its planet's orbit circle, not on top of the sun. Leaving orbit
+  starts it from there, so it departs near the planet it left (playtest-10
+  item 5). (Measured from the original's save files: every orbiting ship sits
+  at its planet's orbit radius, on the planet plane, at its own angle; the
+  port was leaving the position at the default origin.)
 - The star in the system view is now drawn from the original's sun art
   library at the field scale — the real dithered sun picture for that star
   class — instead of a flat 25-pixel glow disc. Hovering the sun now hits the

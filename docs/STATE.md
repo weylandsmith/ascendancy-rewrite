@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-26T00:40
+updated: 2026-12-26T07:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,41 +101,43 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPORDER-G (LEAVE-ORBIT SEED): a ship that just left orbit sits at
-the arrival seed near the STAR, not near the planet it left — playtest-10 item
-5 ("After leaving orbit, it should be near the planet that it left orbit
-from"). The arrival law is already ported and witnessed (tP10-SHIPORDER-F:
-0x21f58 tail seeds lane-endpoint + LCG%200 jitter at state 5->4,
-docs/re/_wip_tP10SHIPORDERF.md). The LEAVE-ORBIT leg is the unread half:
-0x22127 re-points the parent only, NO seed was found there — measure what the
-vendor actually writes into rec+0x9e/+0xa2/+0xa6 when a ship transitions
-in-system -> in-transit-from-orbit (banked-save census across a campaign bank
-where a ship leaves orbit: find the turn it departs and diff the triple; the
-tSYS2LANES6 lane-pool lesson applies: resolve lane records via each star's
-name+0x10 sub-struct, NOT a flat stride walk at ds:0x16147 which miscounts).
-Then port the departure seed into the port's leaveOrbit path (ShipInTransit
-carries posX/posY/posZ since tQ11-SHIPARM-PORT) and pin it.
-ORDERING RATIONALE: tP10-SUNSIZE LANDED 2026-12-26 (field sun now draws its
-suns.shp record; see LANDED below). No new ruling in docs/DECISIONS.md since
-playtest-10 (checked 2026-12-26) — if a playtest-12 ruling arrives it
-outranks this row. This item is user-reported (playtest-10 item 5), is
-save-census work (no capture rig needed), and its sibling leg already landed,
-so the remaining seam is narrow. The ISSUE-leg seam F5.2 (vendor binds the
-order destination to a same-view clip) stays queued below: it is
-REFUTED-BY-CAPTURE for a live witness (t306/t322) and waits on user
-acceptance or a new capture, not on analysis.
+NEXT tP10-SHIPCMD (USER LAW D48, docs/DECISIONS.md:1705, 2026-12-26):
+REPRODUCE the L1 selection defect against the BUILT game, then fix what
+fails. D48 verbatim: "I am still unable to select a ship in the system view,
+or issue orders to it" — L1 (click ship / click fleet row -> visible
+selection, tP10-SHIPORDER commit 9cc7cb5d) is ported and pinned but the
+user's playtest-12 witness says it DOES NOT WORK IN THE BUILT GAME. That is
+a user-reported-defect closure (reproduce first, do not argue from pins).
+The most likely cause is now MEASURED AND FIXED by tP10-SHIPORDER-G (LANDED
+below): orbiting ships sat at (0,0,0) ON THE SUN, where the sun sprite (and
+the sun hover arm, tP10-SUNSIZE) swallows clicks — sysHoverHit priority is
+PLANETS > SUN > LANES and sysShipHit only wins within kSysHoverFallbackRadius
+of the sprite point. Repro recipe: build, start a campaign, finish a ship
+build (Laboratory -> tech row -> Shipyard -> Ship, ~800 turns at default
+income, scripts/tFLEETROW2_fleet_witness.py drives exactly this), open the
+system view, click the ship sprite (now on the planet's orbit circle, NOT on
+the sun), check the white hollow-rect marker appears and a planet/lane click
+issues the order. If selection still fails, instrument sysShipHit/sysSelShip
+in ui.cpp (the hit path is ui.cpp ~3741/7156) and pin the failure.
+D48 REMAINDER (queue order fixed by the user's law; one row each):
+- L2 ship-context right pane with selectable weapon systems.
+- L3 planet and star-lane click = move order to that object (port currently
+  orders to a DESTINATION STAR click on the strategic map, seam F5.2).
+- L4 empty-space two-click move with the z rubber-band line.
+- L5 right-click cancel (MEASURE whether it cancels the pending order or
+  also de-selects — user recall uncertain; dbg rig or save-delta, do not guess).
+- L6 weapon-system attack orders (enemy ship / planet with orbiters / lane
+  blocker).
+Do NOT re-implement L1 blind — reproduce against the built game first (D48
+STATUS note, DECISIONS.md:1705 block).
+ORDERING RATIONALE: tP10-SHIPORDER-G LANDED 2026-12-26 (leave-orbit seed
+CLOSED AT MEASUREMENT + PORTED — see LANDED block; playtest-10 item 5's
+"near the planet it left" half, and the measured cause of D48's "unable to
+select" witness). D48's own words make ship orders THE playability blocker
+("Without being able to issue orders to ships, the game is still unplayable"),
+so L1-repro leads. tP10-SYSVIEW(b) (cosmetic occlusion) and tQ11-YAWRATE
+(capture-only) stay deferred below.
 
-- tP10-SHIPCMD is the NEXT ACTION (user law D48 — ship select + order
-  interaction; steer delivered 2026-12-26). If its session lands only part
-  of the law, queue the remainder HERE in this order, one row each, citing
-  D48: (a) L2 ship-context right pane with selectable weapon systems;
-  (b) L4 empty-space two-click move with the z rubber-band line; (c) L5
-  right-click cancel (MEASURE whether it cancels the pending order or also
-  de-selects — the user's recall is uncertain); (d) L6 weapon-system attack
-  orders onto enemy ships / planets with orbiters / lane blockers; (e) L3
-  planet and star-lane move targets if not landed with the NEXT row. Do NOT
-  re-implement L1 selection if a LANDED tP10-SHIPCMD block covers it —
-  reproduce against the built game instead and fix what fails.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet still occludes a connecting
   line that is in front of it; full spec lives in git history at the
   reprioritization commit (renderer 0x1a4f8 single sorted list, line+sprite
@@ -235,6 +237,55 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPORDER-G 2026-12-26 (A SHIP LEAVES ORBIT NEAR THE PLANET IT
+LEFT — THE ORBIT-SLOT TRIPLE IS MEASURED AND PORTED; playtest-10 item 5;
+docs/re/_wip_tP10SHIPORDERG.md F1-F5; instruments scripts/
+tP10SHIPORDERG_census.py / _sig.py / _orbit.py / _wide.py over the banked-save
+corpus). THE MEASURED LAW (420/420 + 309/309 kind-3 rows, 120 save dirs):
+EVERY ORBITING ship's record triple rec+0x9e/+0xa2/+0xa6 is y == 0 EXACT (the
+PLANET plane, NOT the arrival seed's y = -192 plane), x/z 32-aligned (S68
+quantiser), at a RADIUS FROM THE STAR EQUAL TO ITS PARENT PLANET'S FIELD
+RADIUS (relative residual min 0.0000 / median 0.0086 / max 0.0229 = the 32-grid
+quantiser; 309/309 within 5%), at a PER-SHIP azimuth (F5: deltas vs the parent
+planet's own azimuth span the full circle, -140..+135 — NOT a fixed offset,
+NOT a shared slot with the planet). The triple is STABLE ACROSS TURNS (0 of
+128 (game,slot,planet) keys drift) — a creation-time stamp, the ship does not
+animate along its orbit. REFUTED FIRST: the triple is NOT the parent planet's
+position (0/420 exact, F1) and NOT the star origin. STATIC, role-tagged (D46):
+leave-orbit 0x22127 is a RESOLVER writing kind := 4 (0x22127) + parent := star
+(0x22130) ONLY, and the leave-orbit fn 0x49d30 case-3 writes kind+parent+slot-
+free with NO triple write; a disp32 scan of the whole code span for
++0x9e/+0xa2/+0xa6 finds NO float store on the build-completion or leave-orbit
+paths (the 0x4be86/0x4ce82/0x4bbfe-0x4c137 f-family sites are the 0x4b/0x4c
+record family, not the ship triple). SO THE STAMPING WRITE SITE IS TRIGGER:
+UNKNOWN, and what the port implements is the MEASURED INVARIANT (every kind-3
+row carries an orbit-slot triple), not a claimed call site. PORT
+(Campaign::seedOrbitSlotPos, campaign.cpp after shipPosNext): radius = the
+parent planet's Planet::fx/fz hypot (the tQ11-PLANETPOS measured table),
+azimuth = ONE draw per orbit entry on the ISOLATED orbitPosLcg_ stream (salt
+cfg.seed ^ 0x0b71, a named non-port per the colonLcg_ precedent — shipPosLcg_,
+rng_ and worldLcg_ are untouched so gate 3l byte-identity holds), x/z through
+shipPosQuantize, y = 0 EXACT. Called at BOTH orbit-entry points: the build-
+completion tail (campaign.cpp orbiters_.push_back site) AND the lane-arrival
+4->3 drop (campaign.cpp ~3245), because the census shows NO kind-3 row keeping
+the arrival seed's -192 height, so landing RE-STAMPS. Leave-orbit PRESERVES
+the triple (0x22127 writes kind+parent only) — the port already preserved; THE
+BUG WAS THE MISSING ENTRY SEED: the port's orbiter carried the (0,0,0) struct
+default so a just-built ship drew ON THE SUN, which is exactly playtest-10
+item 5 AND the likely mechanical cause of D48's "still unable to select a
+ship" witness (a sprite at the sun's centre sits under the sun's own hover
+arm, sysHoverHit priority PLANETS > SUN > LANES). Pins
+tests/test_orbitslot_tp10shiporderg.cpp P1 (born ship: y == 0, 32-aligned,
+radius == the parent planet's radius within the quantiser bound, r > 100 =
+not-the-sun) / P2 (leave-orbit preserves the stamp byte-exact) / P3 (a staged
+4->3 landing re-stamps: no -192 survives into orbiters_); MUTATION-CAUGHT 3/3
+(M1 build-completion stamp removed -> 2 failures; M2 landing re-stamp removed
+-> P3 fails on o.posY == 0.0f; M3 radius hardcoded 300 -> 1 failure); suite
+1143/0, gate green. NAMED NON-PORTS: the azimuth generator (vendor generator
+TRIGGER: UNKNOWN, same status as the planet azimuth pool tQ11PLANETPOS W7) and
+the port's one-PlanetState-per-star model (t406) standing in for the vendor's
+parent planet record. do NOT re-derive the orbit-slot law.
 
 LANDED tP10-SUNSIZE 2026-12-26 (THE SYSTEM-VIEW FIELD SUN NOW DRAWS THE
 STAR'S suns.shp RECORD AT THE FIELD SPRITE SCALE — THE 12-PX FLAT GLOW DISC IS
@@ -585,61 +636,3 @@ disassembly is EITHER a data address (DS-relative, +H to index the save) OR a
 code pointer (P0-relative, NO +H) — annotating every immediate the first way
 silently shifts handler addresses by 0x88 and can turn a solved problem into a
 "seam". Check which one an immediate is before believing the annotation.
-
-LANDED tP10-SYSROW-DCLICK-A 2026-12-25 (THE SYSTEM-VIEW PLANET ROW'S REAL
-OWNER AND ITS PRESS HANDLER ARE MEASURED — THE SURFACE WE WERE LOOKING AT WAS
-THE WRONG WINDOW FOR SIX ITERATIONS; RE ONLY, NO CODE SHIPPED).
-Law doc docs/re/_wip_tP10SYSROW.md F0-F12; instruments scripts/tP10SYSROW2_lin.py
-(bounded linear disasm of save-runtime code bytes), tP10SYSROW2_xref.py,
-tP10SYSROW2_dispx.py. MEASURED (save 49.sav runtime bytes, H=0x88 P0=0x1bf450):
-(1) THE SURFACE IS STATPLANLST, NOT BatListWnd. windows.txt:1034 gives
-STATPLANLST TYPE 10 PARENT STATUSWND STATE `1 10` rect 7,46-632,472; the
-BatControlWnd/BatListWnd/BatModeWnd family is STATE `1 16` (the battle map,
-never active in campaign play per t332 clause (2)) — so every earlier
-"planet-row" conclusion built on BatControlWnd fn 0x156d4 was about the battle
-map. The F2/F3 chain in the wip doc is kept as battle-map documentation.
-(2) WINDOW-RECORD CLASS LAW: [rec+0xa7] IS the class-table pointer, readable
-straight from the save (no bias). Measured on six records (magic 0x12345678 at
-rec+0, slot id at rec+0x41): STATUSWND 0xfd9fbc slot 54 -> table 0x247fc0 (msg
-fn 0x51834); STATPLANLST 0xfda074 slot 55 / STATSHIPLST slot 96 / PLANLIST slot
-82 / BatListWnd slot 62 -> ALL table 0x247c70 (msg fn 0x32664); BatControlWnd
-slot 61 -> 0x247850 (msg fn 0x156d4). Installed by `mov dword [reg+0xa7],imm32`
-at ctor time (59 sites; 0x324e0/0x32513 -> 0x247c70). CORRECTS t339 clause (3)
-for this corpus: window records ARE resident in playcap saves.
-(3) POST ABI CORRECTION THAT REOPENS A REFUTED ROUTE: fn 0x56ca4 takes the
-MESSAGE ID IN EBX (0x56ca8 mov edi,ebx), the param in ECX, and EDX is only the
-target slot id. REFUTED-ROUTES t321 clause (2)'s "no msg-0x50 sender exists —
-whole-image `mov edx,0x50` census" therefore censused the wrong register and is
-NOT a negative about posts. Correct-register census: 9 sites, of which
-0x16147/0x161b8/0x51a9a/0x51ad1/0x5200f are window posts.
-(4) TRIGGER -> PREDICATE CLOSED: STATPLANLST row press -> fn 0x32664 in-rect
-test 0x32730..0x3274e -> fn 0x33320 posts msg 0x1c01 + hover row to slot
-[w+0x63]=54 -> STATUSWND fn 0x51834 dispatches 0x1c01 to arm 0x51a67 (msg 4/0xc
-fall through to fn 0x336b4) -> child bound BY NAME via fn 0x56d1c("STATPLANLST",
-string at member 0x244abe, assert 0x1cb) -> rowrec = fn 0x32fa4(list,row) ->
-PREDICATE `cmp dword [DS 0x484ec],0x96` at 0x51a78 -> TAKEN: DAT 0x43508=rowrec
-+ post msg 0x11 (0x51a8e/0x51a9a); NOT TAKEN: DAT 0x43504 = star table DS
-0x13bc5 + (rowrec[+0xa]>>16)*96 + post msg 0x10 (0x51ac9/0x51ad1); tail 0x51ad6
-mirrors [STATPLANLST+0x8cd] into [STATUSWND+0xaf]. DAT_43504 thus HAS a
-campaign-reachable writer (0x51ac9) the whole t306..t322 hunt never credited —
-its writer set is now 0x28ec2/0x28ef6/0x36b01/0x51ac9/0x52003/0x55c52/0x55d35.
-(5) "DOUBLE-CLICK" IS NOT A CLICK COUNT: no tick/timer compare exists in fn
-0x32664, fn 0x33320, fn 0x51834 or arm 0x51a67; the two outcomes come from the
-0x51a78 split. [DS 0x484ec] reads (320,240) = the resolution constant in 20/20
-playcap saves, so its identity as a live cursor position is UNVERIFIED — do not
-port "mouse X > 150" as measured fact.
-(6) THE ONE HOP STILL UNKNOWN (D46: TRIGGER: UNKNOWN, row stays OPEN): fn 0x56ad4
-enqueues {code 1, msg id, param} into the 32-deep FIFO at [mgr+0x422c]; fn
-0x55df1 drains it through the 9-arm code table at guest 0x215220 (code 1 ->
-0x55e8e -> fn 0x56e10, route table [mgr+id*142+0x3064], handler slot +0x30f0);
-boot registration (fn 0x2157a..0x216ba; fn 0x57464 has EXACTLY 16 callers, fn
-0x57484 exactly 1) installs 0x5a20c at slot +0x30ec for ids {1,2,3,4,7,8,9,0xa,
-0xc,0xd,0xe,0xf,0x10,0x12,0x14} and 0x26670 at +0x30f0 for id 1 ONLY — msg 0x11
-is registered nowhere and 0x10 only in the slot the code-1 dispatcher does not
-read. Static search is exhausted: zero address-taken references to fn
-0x55df1/0x56e10/0x56fdb/0x56ad4/0x56ca4 anywhere in the save blob or below
-CODE_LO (checked under BOTH pointer biases after catching an off-by-H error),
-and the FIFO reads empty in quiescent saves 49..60 while mgr+0x4226 = 0x12 in
-55..60. NEXT ROW tP10-SYSROW-CONSUMER is a dbg-rig live capture of that hop.
-LEDGER: OQ-P10-SYSROW opened (OPEN — strict-close respected, the transition is
-unmeasured). Gate green; no rewrite/src change this iteration.
