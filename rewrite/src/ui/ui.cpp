@@ -3723,6 +3723,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         const auto dots = systemOrbits(camp, selected,
                                                        systemCam);
                         const int hit = hitOrbitDot(dots, p);
+                        // tP10-SHIPCMD F2/F4 (docs/re/_wip_tP10SHIPCMD.md):
+                        // hitOrbitDot returns the PLANET INDEX, while `dots`
+                        // is sorted DESCENDING by depth (tP9SYSDEPTH-1), so
+                        // the two are DIFFERENT orderings — the pre-fix code
+                        // indexed dots[hit] as if they matched, which read
+                        // some OTHER planet's position/colonised flag whenever
+                        // the sort moved the hit dot. Resolve the vector index
+                        // through planetIndex (sysSelDot itself stays a
+                        // PLANET INDEX — the paint leg compares
+                        // d.planetIndex == sysSelDot at the marker arm).
+                        int dotIdx = sysDotVectorIndex(dots, hit);
                         // tP10-SHIPORDER (docs/re/_wip_tP10SHIPORDER.md
                         // F1/F2/F3): the vendor's field click resolves to a
                         // CLIP (0x1b070 bounds gate -> 0x1b91c dispatcher ->
@@ -3731,24 +3742,42 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // clip array as the planet clips (kind 1, 0x1d4c9) —
                         // so a field click can select a SHIP, and the
                         // highlight law 0x1d662 marks whichever clip's record
-                        // is the selected object. WHICH of two overlapping
-                        // clips the engine's hit test returns is UNCITED
-                        // (t296 S6: the clip hit-slot geometry was never
-                        // traced), so the port picks the NEARER candidate by
-                        // screen distance — a labelled approximation, not a
-                        // claimed law.
+                        // is the selected object.
                         const auto shipObjs =
                             systemShipObjects(camp, selected, systemCam);
                         const int shipHit = sysShipHit(shipObjs, p);
-                        auto dist2 = [](Pt a, Pt b) {
-                            return long(a.x - b.x) * (a.x - b.x) +
-                                   long(a.y - b.y) * (a.y - b.y);
-                        };
-                        const bool dotNearer =
-                            hit >= 0 && hit < int(dots.size()) &&
-                            (shipHit < 0 ||
-                             dist2(dots[size_t(hit)].pos, p) <=
-                                 dist2(shipObjs[size_t(shipHit)].pos, p));
+                        // THE TIE-BREAK IS DEPTH, NOT SCREEN DISTANCE
+                        // (tP10-SHIPCMD F4). The vendor hit-tests ONE
+                        // depth-sorted display list BACKWARD (0x1d7dc sorts
+                        // list OBJ at 0x1a39c with comparator 0x1a364 =
+                        // DESCENDING by float [item+0x2f]; 0x1a3b8 walks it
+                        // backward at 0x1a3da `dec edi`), so the winner of two
+                        // overlapping items is the NEAREST-BY-DEPTH one — the
+                        // same law sysHoverHit already implements for
+                        // planets/sun/lanes (sysview.cpp:344-349). The port
+                        // previously compared SCREEN DISTANCE with `<=`, so a
+                        // dot and a ship at the same pixel always resolved to
+                        // the DOT, and the arm it resolved into CLEARS the
+                        // ship selection — the mechanism behind the D48
+                        // witness "I am still unable to select a ship in the
+                        // system view" once F2 stacked every dot on the sun's
+                        // point. Depth is smaller-nearer: systemOrbits sorts
+                        // DESCENDING and the painter walks forward = farthest
+                        // first, so the backward hit-walk wants the MINIMUM
+                        // depth. Ties (a ship parked exactly at a planet's
+                        // depth, e.g. both at the star origin) go to the SHIP:
+                        // the vendor's clip-array ORDER for equal depth is
+                        // TRIGGER: UNKNOWN (t296 S6 — the clip hit-slot
+                        // geometry was never traced), and D48 L1 makes the
+                        // ship the required winner of an ambiguous click on
+                        // itself. NAMED CHOICE, not a measured vendor law.
+                        const bool dotNearer = sysFieldPickPrefersDot(
+                            hit >= 0,
+                            dotIdx >= 0 ? dots[size_t(dotIdx)].depth : 0.0,
+                            shipHit >= 0,
+                            shipHit >= 0
+                                ? shipObjs[size_t(shipHit)].depth
+                                : 0.0);
                         if (!dotNearer && shipHit >= 0) {
                             // THE SHIP ARM (0x1b9f6..0x1ba39): select iff the
                             // record is MINE and kind-4; the vendor's third
@@ -3771,8 +3800,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             "selectable (0x1b9f6 gate)\n", fi);
                             }
                             std::fflush(stdout);
-                        } else if (hit >= 0 && hit < int(dots.size()) &&
-                                   dots[size_t(hit)].colonised &&
+                        } else if (dotIdx >= 0 &&
+                                   dots[size_t(dotIdx)].colonised &&
                                    hit == sysSelDot) {
                             // tSYSSCR-1 TWO-CLICK SELECT [verified text law,
                             // planet.txt info01 + help batmode p2 verbatim]:
@@ -3781,6 +3810,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             // dots only (one PlanetState per star, t406); an
                             // uncolonised dot selects but never opens (port
                             // data-model seam).
+                            // tP10-SHIPCMD F4: the colonised flag is read off
+                            // dots[dotIdx] (the VECTOR index) while the planet
+                            // name is read off stars[hit] (the PLANET INDEX
+                            // hitOrbitDot returns) — the two orderings differ
+                            // once the depth sort moves the dots, and the
+                            // pre-fix code used `hit` for both, so a
+                            // second-click-to-open tested some OTHER planet's
+                            // colonised flag.
                             const auto& s = camp.galaxy().stars[selected];
                             planetStar = selected;
                             planetName = hit < int(s.planets.size())
@@ -3805,9 +3842,127 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             sysSelDot = hit;
                             sysSelShip = -1;  // one selected object (0x1bdb4)
                             std::printf("ui system select dot %d%s\n", hit,
-                                        dots[size_t(hit)].colonised
+                                        dotIdx >= 0 &&
+                                                dots[size_t(dotIdx)].colonised
                                             ? "" : " (bare body)");
                             std::fflush(stdout);
+                        } else if (sysSelShip >= 0 || fleetSel >= 0) {
+                            // D48 L3 (docs/re/_wip_tP10SHIPCMD.md F6): with
+                            // a ship selected, a click on a STAR-LANE drop
+                            // issues a MOVE ORDER to the lane's far endpoint.
+                            // LABELLED PORT CHOICE at the TRIGGER, same
+                            // precedence as the map-screen order leg above
+                            // (t631-SHIPORDER): the vendor's BatModeWnd
+                            // arming chain is unreachable by capture (ships.md
+                            // S49 t323 activation-pinned, S51 t332), so the
+                            // TRIGGER is UNKNOWN and the USER LAW governs;
+                            // every PREDICATE/RESOLVER behind the call is
+                            // cited in Campaign::issueShipOrder (one-hop march
+                            // 0x41adf..0x41b60, cancel-at-destination 0x41a0b,
+                            // leave-orbit 0x22127). THE LANE IS THE ORDER
+                            // OBJECT: LaneDrop::farStar is the endpoint the
+                            // hover text names (law 0x1dd66..0x1dd84), and
+                            // the order target [rec+0x5e] is a STAR index —
+                            // so a lane click orders the one hop the player
+                            // pointed at. The hit test is the hover's own
+                            // (sysHoverHit, drawn-shape-is-hit-shape law
+                            // 0x1a44c..0x1a4e3, lane sprite bbox when
+                            // lanes.shp is loaded), so the clickable lane IS
+                            // the drawn lane. A REFUSED order (no path,
+                            // already there) falls through to the deselect
+                            // arm below, like the map leg falls through to
+                            // its entry law.
+                            const auto lanes = systemLaneDrops(
+                                camp, selected, systemCam);
+                            SysHoverArt laneArt;
+                            if (lanesLib.count() > kLaneShapeRecord) {
+                                const auto& lr =
+                                    lanesLib.record(kLaneShapeRecord);
+                                laneArt = SysHoverArt{
+                                    int(lr.left), int(lr.top), int(lr.width),
+                                    int(lr.height)};
+                            }
+                            const double laneScale =
+                                sysFieldSpriteScale(systemCam.zs);
+                            const Pt sunPt = fieldProject(
+                                systemCam, 0.0, 0.0,
+                                sysSunHeightCells(systemCam.zs));
+                            // The SUN's hit shape is passed too so the hit
+                            // priority is the hover's exactly (planets > sun >
+                            // lanes, the reverse-paint law): a lane drop that
+                            // crosses the sun sprite must not silently win
+                            // over, or steal from, the sun.
+                            SysHoverArt sunArt;
+                            const int sunRecHit = statusSunSelector(
+                                camp.galaxy().stars[size_t(selected)].type);
+                            if (sunRecHit >= 0 &&
+                                sunRecHit < int(kLibs[7].count())) {
+                                const auto& sr = kLibs[7].record(sunRecHit);
+                                sunArt = SysHoverArt{int(sr.left), int(sr.top),
+                                                     int(sr.width),
+                                                     int(sr.height)};
+                            }
+                            const SysHover hh =
+                                sysHoverHit(dots, {}, 0.0, sunPt, lanes, p,
+                                            laneArt, laneScale, sunArt,
+                                            laneScale);
+                            FleetRowKey subject{-1, -1};
+                            if (sysSelShip >= 0) {
+                                for (const auto& k :
+                                     fleetRows(camp, ag::kPlayer))
+                                    if (k.fleetIndex == sysSelShip) {
+                                        subject = k;
+                                        break;
+                                    }
+                            } else {
+                                const auto all =
+                                    fleetRows(camp, ag::kPlayer);
+                                if (fleetSel < int(all.size()))
+                                    subject = all[size_t(fleetSel)];
+                            }
+                            if (hh.kind == SysHoverKind::Lane &&
+                                hh.farStar >= 0 &&
+                                (subject.fleetIndex >= 0 ||
+                                 subject.orbitIndex >= 0)) {
+                                const int idx = camp.issueShipOrder(
+                                    ag::kPlayer, subject.fleetIndex,
+                                    subject.orbitIndex, hh.farStar);
+                                if (idx >= 0) {
+                                    // The order rides the record, not the
+                                    // selection (0x1bab3 clears on issue).
+                                    sysSelShip = -1;
+                                    sysSelDot = -1;
+                                    sysSelRow = -1;
+                                    fleetSel = -1;
+                                    std::printf(
+                                        "ui sysview lane order ship %d -> "
+                                        "%s\n",
+                                        subject.fleetIndex >= 0
+                                            ? subject.fleetIndex
+                                            : subject.orbitIndex,
+                                        camp.galaxy()
+                                            .stars[size_t(hh.farStar)]
+                                            .name
+                                            .c_str());
+                                    std::fflush(stdout);
+                                } else {
+                                    std::printf(
+                                        "ui sysview lane order refused -> "
+                                        "%s\n",
+                                        camp.galaxy()
+                                            .stars[size_t(hh.farStar)]
+                                            .name
+                                            .c_str());
+                                    std::fflush(stdout);
+                                    sysSelShip = -1;
+                                }
+                            } else {
+                            // tP10-SHIPORDER: a field click that resolves to
+                            // NO clip deselects (0x1b93d test ecx -> 0x1ca38
+                            // the deselect helper; the same helper the
+                            // no-modifier selected-object click calls).
+                            sysSelShip = -1;
+                            }
                         } else {
                             // tP10-SHIPORDER: a field click that resolves to
                             // NO clip deselects (0x1b93d test ecx -> 0x1ca38

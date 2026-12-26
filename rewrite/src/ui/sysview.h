@@ -609,7 +609,48 @@ std::vector<OrbitDot> systemOrbits(const ascend::game::Campaign& camp,
                                    int star, const SysFieldCam& fc);
 
 // Nearest dot within `radius` px of p, or -1 (the planet.txt info00 click).
+// RETURNS THE PLANET INDEX (the value sysSelDot holds and the paint leg
+// compares with `d.planetIndex == sysSelDot`), NOT the vector slot — the
+// vector is depth-sorted by systemOrbits, so the two orderings differ; use
+// sysDotVectorIndex to get the slot (tP10-SHIPCMD F4b).
 int hitOrbitDot(const std::vector<OrbitDot>& dots, Pt p, int radius = 9);
+
+// tP10-SHIPCMD F4b: the VECTOR SLOT of the dot hitOrbitDot named by planet
+// index, or -1. The pre-fix click path indexed `dots[hit]` directly, which
+// read some OTHER planet's position/colonised flag as soon as the depth sort
+// moved the dots (tP9SYSDEPTH-1 sorted systemOrbits descending; the click path
+// predates that sort and was never updated).
+inline int sysDotVectorIndex(const std::vector<OrbitDot>& dots,
+                             int planetIndex) {
+    if (planetIndex < 0) return -1;
+    for (int i = 0; i < int(dots.size()); ++i)
+        if (dots[size_t(i)].planetIndex == planetIndex) return i;
+    return -1;
+}
+
+// tP10-SHIPCMD F4 (docs/re/_wip_tP10SHIPCMD.md): THE DOT-vs-SHIP CLICK
+// TIE-BREAK IS DEPTH, NOT SCREEN DISTANCE. THE VENDOR LAW: the system field is
+// ONE depth-sorted display list — the frame pre-pass 0x1d7dc sorts list OBJ at
+// 0x1a39c with comparator 0x1a364 (DESCENDING by float [item+0x2f]) and the
+// hit-test 0x1a3b8 walks it BACKWARD (0x1a3da `dec edi; sub esi,4`), so of two
+// overlapping items the NEAREST-BY-DEPTH one wins. sysHoverHit already
+// implements exactly this for planets/sun/lanes (sysview.cpp's reverse-paint
+// priority); the click path instead compared SCREEN distance with `<=`, which
+// hands every coincident click to the DOT — and the arm it resolved into
+// CLEARS the ship selection. That is the mechanism of the D48 playtest-12
+// witness "I am still unable to select a ship in the system view": once every
+// planet dot sat on the sun's own pixel (F2, the load-time fx/fz defect) the
+// ship could never win the tie. Ties go to the SHIP: the vendor's clip-array
+// order for equal depth is TRIGGER: UNKNOWN (t296 S6 — the clip hit-slot
+// geometry was never traced), and D48 L1 requires a ship to be selectable, so
+// the ambiguous case resolves toward the law rather than against it. NAMED
+// CHOICE, not a measured vendor law.
+inline bool sysFieldPickPrefersDot(bool dotHit, double dotDepth, bool shipHit,
+                                   double shipDepth) {
+    if (!shipHit) return dotHit;
+    if (!dotHit) return false;
+    return dotDepth < shipDepth;
+}
 
 // ---- tSYS2-LANES-P STAR-LANE DROPLINES (D43 item 4; MEASURED law,
 // docs/re/_wip_tSYS2LANES.md F14/F15/F16) ----------------------------------

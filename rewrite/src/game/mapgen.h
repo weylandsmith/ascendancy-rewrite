@@ -4,6 +4,7 @@
 // Galaxy generator. Model + citations: docs/re/mapgen.md section 4.
 // Deterministic: the same Config/seed produces a byte-identical galaxy.
 
+#include <cmath>
 #include <cstdint>
 #include <random>
 #include <string>
@@ -183,6 +184,7 @@ inline constexpr const double* planetFieldAzimuthDeg(int set, int family,
     return kPlanetFieldAzimuthDeg[set][family][planetCount - 1];
 }
 
+
 struct Planet {
     int index = 0;       // 0-based orbit slot
     std::string name;    // "<star base> <roman>", docs/re/mapgen.md §3
@@ -207,6 +209,82 @@ struct Planet {
     double fx = 0.0;
     double fz = 0.0;
 };
+
+// tP10-SHIPCMD (docs/re/_wip_tP10SHIPCMD.md F3): the (layout set, family)
+// pair for a (seed, star slot) — THE ONE DRAW SEQUENCE behind
+// Planet::fx/fz, extracted from MapGenerator::generate so the LOAD path can
+// re-derive the positions the save does not carry. Both draws are
+// splitmix64 of (seed, slot) and consume NO other stream state, so the pair —
+// and therefore every planet position — is a PURE FUNCTION of (seed, slot)
+// for a fixed planet count. Draw (1) the layout set, once per game, uniformly
+// over the three measured sets (W7b: fixed for a whole game; the corpus
+// cannot estimate weights, so uniform is a NAMED SEAM not a vendor law).
+// Draw (2) the family per system over the measured mix
+// kPlanetFieldFamilyWeights {202,561,318} = 18.69/51.90/29.42 % of 1081
+// systems (W7). Both keyed off seed/slot only, so the engine rng_ trajectory
+// is untouched (gate 3l byte-identity; the t399 Star.z precedent).
+inline void planetFieldLayoutFor(unsigned seed, size_t slot, int* layoutSet,
+                                 int* family) {
+    auto smx = [](uint64_t h) {
+        h ^= h >> 30; h *= 0xBF58476D1CE4E5B9ull;
+        h ^= h >> 27; h *= 0x94D049BB133111EBull;
+        h ^= h >> 31;
+        return h;
+    };
+    *layoutSet = static_cast<int>(
+        smx(static_cast<uint64_t>(seed) * 0x9E3779B97F4A7C15ull ^
+            0x4C4159u) %
+        static_cast<uint64_t>(kPlanetLayoutSetCount));
+    constexpr int kFamilyWeightTotal =
+        kPlanetFieldFamilyWeights[0] + kPlanetFieldFamilyWeights[1] +
+        kPlanetFieldFamilyWeights[2];
+    const uint64_t sysmix =
+        static_cast<uint64_t>(seed) * 0x9E3779B97F4A7C15ull +
+        static_cast<uint64_t>(slot) * 0xD1B5BA8D4B2B2A1ull + 0x51ED7ull;
+    const uint32_t famRoll =
+        static_cast<uint32_t>(smx(sysmix ^ 0x46414Dull) %
+                              static_cast<uint64_t>(kFamilyWeightTotal));
+    *family = 1;
+    if (famRoll < static_cast<uint32_t>(kPlanetFieldFamilyWeights[0]))
+        *family = 0;
+    else if (famRoll >=
+             static_cast<uint32_t>(kPlanetFieldFamilyWeights[0] +
+                                   kPlanetFieldFamilyWeights[1]))
+        *family = 2;
+}
+
+// Fills p.fx/p.fz for every planet of ONE star from the measured table (the
+// W7 lookup above) keyed by (seed, slot). THE LOAD PATH MUST CALL THIS: the
+// save format stores a planet's index + name ONLY (camsave.cpp
+// writeCampaignStateInto), so fx/fz are DERIVED state like scoreStars_ — a
+// galaxy read back from a save carries 0/0 unless it is re-derived, and 0/0
+// projects to the field's principal point, stacking every planet of every
+// system ON the sun (tP10-SHIPCMD F2: the load path never called anything, so
+// the mapgen.h "positions regenerate from the seed" claim was aspirational).
+// Measured exact against the user's own save: re-deriving reproduces the
+// generated positions bit-for-bit for the same (seed, slot, count) —
+// probe_tp10shipcmd.cpp `regen` leg, 100/100 star slots / 313/313 planets.
+// A planet count outside 1..5 falls back to the n=5 ladder row (the mapgen
+// fallback, kept verbatim) and clamps to the row's 5 entries.
+inline void applyPlanetFieldPositions(std::vector<Planet>& planets,
+                                      unsigned seed, size_t slot) {
+    int layoutSet = 0, family = 1;
+    planetFieldLayoutFor(seed, slot, &layoutSet, &family);
+    const int n = static_cast<int>(planets.size());
+    const double* radii = planetFieldRadii(family, n);
+    const double* azdeg = planetFieldAzimuthDeg(layoutSet, family, n);
+    if (radii == nullptr || azdeg == nullptr) {  // the mapgen fallback
+        radii = planetFieldRadii(family, 5);
+        azdeg = planetFieldAzimuthDeg(layoutSet, family, 5);
+        if (radii == nullptr || azdeg == nullptr) return;
+    }
+    for (int k = 0; k < n; ++k) {
+        if (k >= 5) break;  // the measured table has 5 entries (W6)
+        const double az = azdeg[k] * (3.14159265358979323846 / 180.0);
+        planets[size_t(k)].fx = radii[k] * std::cos(az);  // vendor rec+0x00
+        planets[size_t(k)].fz = radii[k] * std::sin(az);  // vendor rec+0x08
+    }
+}
 
 struct Star {
     int id = 0;

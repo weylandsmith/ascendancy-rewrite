@@ -5,6 +5,18 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-26
+- Ships in a loaded game can be selected in the system view again. Saving
+  lost each planet's position in the system display, so after loading every
+  planet sat on top of the sun — and a click there always hit the planet,
+  never your ship. Loaded games now regenerate the positions exactly as the
+  original does, and a click where a ship overlaps a planet now picks the
+  nearer one in depth, like the original's draw order. (Found from the
+  playtest-12 save: on load, every planet's field position came back as 0,0.)
+- Clicking a star lane in the system view now sends your selected ship along
+  that lane to the star it leads to. Select the ship (click it in the field
+  or its row in the list), then click the lane marker; the ship leaves orbit
+  or re-points and marches one jump per turn. (The order follows the same
+  rules the map-screen order used.)
 - A ship that finishes building in orbit — or finishes a jump and lands — now
   sits on its planet's orbit circle, not on top of the sun. Leaving orbit
   starts it from there, so it departs near the planet it left (playtest-10

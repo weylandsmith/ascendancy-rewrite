@@ -410,6 +410,34 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
         st.planets.assign(pu, Planet{});
         for (uint32_t pk = 0; pk < pu; pk++)
             if (!in.i32(st.planets[pk].index) || !in.str(st.planets[pk].name)) return false;
+        // tP10-SHIPCMD (docs/re/_wip_tP10SHIPCMD.md F2/F3): RE-DERIVE THE
+        // PLANET FIELD POSITIONS. The writer above stores a planet's index +
+        // name ONLY, so Planet::fx/fz — the SYSTEM VIEW's field position, the
+        // tQ11-PLANETPOS rec+0x00/+0x08 stand-in — came back 0/0 from EVERY
+        // load. 0,0 projects to the field's PRINCIPAL POINT at every camera
+        // (sysview.cpp systemOrbits), so a loaded game stacked EVERY planet of
+        // EVERY system on the sun's own pixel; the field click's dot-vs-ship
+        // tie then resolved to the dot every time (F4) and NO SHIP WAS
+        // SELECTABLE IN A LOADED GAME — the measured mechanism of the D48
+        // playtest-12 witness "I am still unable to select a ship in the
+        // system view". A FRESH game never showed it because generation fills
+        // fx/fz, which is why the tP10-SHIPORDER pins passed. mapgen.h's
+        // "positions are stable across saves because they regenerate from the
+        // seed" was always the intent; nothing ever called it on this path.
+        // DERIVED STATE, NOT SERIALISED: the layout draw is splitmix64(seed)
+        // for the layout set and splitmix64(seed, star slot) for the family
+        // (mapgen.cpp tQ11-PLANETPOS W7) and consumes no other stream, so the
+        // positions are a pure function of (seed, slot, count) — serialising
+        // them instead would bump kSaveVersion and REFUSE every existing save,
+        // the reporter's own included. Measured exact on the reporter's save
+        // BEFORE the fix (scripts/tP10SHIPCMD_probe.sh ->
+        // tests/probe_tp10shipcmd.cpp `regen` leg): regenerating from the
+        // save's own seed reproduces 100/100 star slots, 100/100 per-star
+        // planet counts and 313/313 planet NAMES, with Crell slot 6 planet 0
+        // at fx=322.9 fz=589.3 = the 672-family radius the tP10-SHIPORDERG
+        // F4a vendor-orbiter census measures. Pinned by
+        // test_planetpos_tp10shipcmd.cpp P1/P2/P3.
+        applyPlanetFieldPositions(st.planets, c.cfg_.seed, k);
     }
     if (!in.u32(u)) return false;
     c.galaxy_.lanes.assign(u, Lane{});
