@@ -2064,27 +2064,48 @@ private:
     //   X := q(endpoint.x + LCG()%200)   (0x21feb call 0x7824f, 0x21ff7
     //                                     `sar edx,0x1f` + `idiv ebx=0xc8` ->
     //                                     NON-NEGATIVE remainder, W2)
-    //   Y := q(-200.0)                   (0x21fe1 fadd [0x242aee] = -200.0
-    //                                     EXACT; q(-200) = -192)
+    //   Y := q(endpoint.y - 200.0)       (0x21fe1 fadd [0x242aee] = -200.0
+    //                                     EXACT applied to the endpoint's y
+    //                                     FIRST (0x21fdd fld [esp+4] is the
+    //                                     endpoint y copied in at 0x21f9f),
+    //                                     then the draws add on X and Z)
     //   Z := q(endpoint.z + LCG()%200)   (same idiv leg, second draw)
     //   then 0x2202a call 0x49aa8 (the S68 quantizer, q = ties-away-from-zero
     //     snap to 32) and 0x2202f BYTE[+0x58] := 4.
-    // The endpoint triple's FRAME is UNMEASURED (residue W4(a): the lane
-    // pool's endpoint pairs are +-1845-space negations, a different scale
-    // from the ship triples' 3.6..12.3-cell span), so the port seeds at the
-    // STAR ORIGIN — the frame origin IS the viewed star (W3, the affine has
-    // no target subtract and the star projects at the pinhole centre).
+    // THE ENDPOINT TRIPLE'S FRAME IS NOW MEASURED (tP10-SHIPORDER-F F2b/F3,
+    // docs/re/_wip_tP10SHIPORDERF.md — this REPLACES the W4(a) "UNMEASURED,
+    // seed at the star origin" placeholder): the lane record's cached pair
+    // lane+0x08/+0x14 is the SYSTEM-VIEW STUB VECTOR pair +-T in the field
+    // frame (|T| = 25/22*|starB-starA| + 2000 re-verified 0.1-unit exact on
+    // bank-t261-t1255 lanes; parallel to the star delta within 0.5 units;
+    // 20/20 endpoint keying), and the exit-end selector is the ship's
+    // state-5 y flag (caller 0x43ecc `test [ship+0xa2],0x7fffffff`: y!=0 ->
+    // [lane+0x00] end -> seed triple [lane+0x08]; y==0 -> the other end).
+    // The endpoint the ship exits AT is the one whose stub points AWAY from
+    // it, i.e. the seed anchor = unit(src - dst) * (25/22*d + 2000) — the
+    // destination star's lane MOUTH pointing back toward the star it came
+    // from (F4). Port axes: (x,y) strategic plane, z = height
+    // (tP10LANEFRAME F1: the system-view height axis is the vendor's y = the
+    // port's z); the seed's -200 y-offset applies to the HEIGHT axis (the
+    // port's z), matching the stub's height component.
     // Isolated stream shipPosLcg_ (same FUN_0007824f form, seeded
     // cfg.seed ^ 0x9e51u — salt named non-port, colonLcg_ precedent): the
-    // draw SHAPE (%200 twice through the LCG) is the ported law; the stream
-    // position is not a vendor claim. The band pins: x,z in {0..192} snapped
-    // = {0,32,...,192}, y EXACTLY -192.
+    // draw SHAPE (%200 twice through the LCG, z-draw first per the
+    // 0x21feb-before-0x2200c instruction order) is the ported law; the
+    // stream position is not a vendor claim.
+    // Degenerate (no lane / same star): the vendor's caller 0x43ed4 tests
+    // the y flag against the lane it holds; a port ship with no lane hop has
+    // no mouth, and seeds at the ORIGIN + jitter (the old default, kept as
+    // the degenerate branch — named, not claimed as vendor law).
     uint32_t shipPosLcg_ = 0;
     int shipPosNext();
 
   public:
-    // Test-visible (setFleetForTest precedent): the arrival placement seed.
-    void seedShipFieldPos(ShipInTransit& sh);
+    // Test-visible (setFleetForTest precedent): the arrival placement seed,
+    // lane-mouth form (src/dst star indices; -1/-1 = the degenerate origin
+    // branch). tP10-SHIPORDER-F.
+    void seedShipFieldPos(ShipInTransit& sh, int srcStar = -1,
+                          int dstStar = -1);
 
   private:
     std::vector<char> war_;

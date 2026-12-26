@@ -812,14 +812,50 @@ int Campaign::shipPosNext() {
     return static_cast<int>((shipPosLcg_ >> 16) & 0x7fffu);
 }
 
-void Campaign::seedShipFieldPos(ShipInTransit& sh) {
+void Campaign::seedShipFieldPos(ShipInTransit& sh, int srcStar, int dstStar) {
     // The 0x21f77 GUARD (cmp ah,[esi+0x58]; cmp 5 — ONLY lane-transit ->
     // in-system seeds): the caller reaches here on the march ARRIVAL leg,
     // the port's state-5 -> state-4 transition. Leave-orbit (0x22127,
     // shipLeaveOrbit) re-points the parent only and must NOT seed.
-    sh.posX = shipPosQuantize(static_cast<float>(shipPosNext() % 200));
-    sh.posY = shipPosQuantize(-200.0f);  // 0x242aee = -200.0 EXACT -> -192
-    sh.posZ = shipPosQuantize(static_cast<float>(shipPosNext() % 200));
+    // THE ENDPOINT (tP10-SHIPORDER-F F3/F4, docs/re/_wip_tP10SHIPORDERF.md):
+    // the vendor seeds at the EXIT-END stub vector [lane+0x08]/[lane+0x14],
+    // which measures as unit(srcStar - dstStar) * (25/22*d + 2000) in the
+    // system-field frame (F2b: |T| law exact to 0.1 units, parallel to the
+    // star delta within 0.5, on bank-t261-t1255 lanes; the pair is the
+    // system-view stub pair the lane drawer projects, tSYS2LANES F1). Port
+    // axes: the ship triple stores VENDOR axes (posY = the height axis the
+    // field affine consumes as Yw, tQ11SHIPARM-PORT W0); the star triple
+    // stores (x,y) plane + z height (tP10LANEFRAME F1), so vendor y (height)
+    // = star .z and vendor z = star .y. The -200.0 offset (0x21fdd fadd
+    // [0x242aee], EXACT) applies to the endpoint's OWN y = the height axis,
+    // and NO jitter is added to y (0x21fdd..0x21fe7 mutate [esp+4] once, the
+    // two idiv legs add to [esp+8]=Z first at 0x22004 and [esp]=X second at
+    // 0x22022 — the DRAW ORDER is z-then-x).
+    float mx = 0.f, my = 0.f, mz = 0.f;  // the mouth vector, vendor axes
+    const int n = static_cast<int>(galaxy_.stars.size());
+    if (srcStar >= 0 && dstStar >= 0 && srcStar != dstStar &&
+        srcStar < n && dstStar < n) {
+        const auto& a = galaxy_.stars[size_t(srcStar)];
+        const auto& b = galaxy_.stars[size_t(dstStar)];
+        const double dx = double(a.x) - b.x;
+        const double dy = double(a.y) - b.y;  // vendor z (plane)
+        const double dz = double(a.z) - b.z;  // vendor y (height)
+        const double d = std::sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > 1e-9) {
+            const double s = (25.0 / 22.0 * d + 2000.0) / d;  // |T|/|d|
+            mx = float(dx * s);
+            mz = float(dy * s);
+            my = float(dz * s);
+        }
+    }
+    // Degenerate (no lane / same star / bad index): the origin + jitter —
+    // the pre-F placeholder, kept ONLY for the no-lane case the vendor's
+    // exit-end selector never faces (its caller always holds a lane record).
+    const float jz = static_cast<float>(shipPosNext() % 200);  // 0x21feb leg
+    const float jx = static_cast<float>(shipPosNext() % 200);  // 0x2200c leg
+    sh.posX = shipPosQuantize(mx + jx);
+    sh.posY = shipPosQuantize(my - 200.0f);  // 0x242aee = -200.0 EXACT
+    sh.posZ = shipPosQuantize(mz + jz);
 }
 
 // tSYS2-PLANET-ART (D44 item 1; docs/re/_wip_tSYS2PLANETART.md F4/F7/F13): seed
@@ -3056,7 +3092,12 @@ void Campaign::shipOrderMarchPhase() {
         // [+0x58] flips 5 -> 4; mid-lane hops keep the lane-local march
         // fields and never touch +0x9e (ships.md S68 RUNTIME: the march never
         // writes galactic +0x9e). So the seed fires when the hop LANDS.
-        if (sh.target == sh.orderTarget) seedShipFieldPos(sh);
+        // tP10-SHIPORDER-F: the seed takes the HOP's src/dst stars so it can
+        // be placed at the destination's LANE MOUTH (unit(src-dst) *
+        // (25/22*d+2000) + jitter, the measured exit-end stub vector —
+        // docs/re/_wip_tP10SHIPORDERF.md F2b/F3/F4), not the star origin.
+        if (sh.target == sh.orderTarget)
+            seedShipFieldPos(sh, sh.from, sh.target);
     }
 }
 

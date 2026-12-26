@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-25
+- A ship that finishes its final jump now arrives at the mouth of the lane it
+  travelled, out beside the destination's lane stub, instead of materialising
+  on top of the sun. (The original seeds arriving ships at the lane-end stub
+  vector — unit(src-destination) * (25/22*distance + 2000) field units — then
+  adds its one-quadrant jitter; measured on 20/20 lane endpoints of a captured
+  bank and pinned in the test suite.)
 - Text in popups, dialog boxes, the current-project box, and the research
   detail pane is now the original's BIG font — the same complaint as
   playtest-10's "fonts are too small" had one measured cause: the game drew

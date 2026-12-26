@@ -470,3 +470,109 @@ TEST(shipfield_arrival_seed_band_tq11shiparmport) {
         CHECK(std::fmod(s.posZ, 32.0f) == 0.0f);
     }
 }
+
+// P8 — tP10-SHIPORDER-F ARRIVAL SEED AT THE LANE MOUTH
+// (docs/re/_wip_tP10SHIPORDERF.md F2b/F3/F4). The vendor's placement tail
+// 0x21f58 seeds the state-4 triple at the lane record's EXIT-END stub vector
+// [lane+0x08]/[lane+0x14] PLUS the 0x21fdd/-200.0 height offset and the two
+// %200 jitters. Measured law (bank-t261-t1255, 20/20 endpoints): the stub
+// vector is unit(srcStar - dstStar) * (25/22*|d| + 2000) FIELD UNITS
+// (160/cell — same units the lane drawer's kLaneStubCells=13 stub uses),
+// parallel to the strategic star delta within 0.5 units; the endpoint chosen
+// is the ARRIVAL star's end because the tail itself stores the chosen
+// endpoint pointer as the state-4 parent handle (0x2203a `mov [esi+0x59],edi`)
+// and the state-4 parent IS the star the ship is in (predicate 0x2237a).
+// So: mouth direction = unit(src - dst) from the destination, length
+// 25/22*|d|+2000; jitter adds %200 to X and Z only (0x21feb, 0x2200c), and
+// -200.0 to the HEIGHT axis (0x21fdd [0x242aee], exact).
+TEST(shipfield_arrival_seed_lane_mouth_tp10shiporderf) {
+    REQUIRE_DATA();
+    ag::CampaignConfig cfg;
+    cfg.seed = 2024;
+    cfg.aiCount = 6;
+    cfg.freeForAll = true;
+    static ag::StarStats stats;
+    static std::vector<std::string> names;
+    static ag::ResearchTree tree;
+    static std::vector<ag::PlanetItem> items;
+    static ag::Gizmo gizmos2[1];
+    static std::vector<ag::Gizmo> giz;
+    static std::vector<ag::DipFile> ai;
+    static bool loaded = false;
+    (void)gizmos2;
+    if (!loaded) {
+        std::string e;
+        auto st = ag::StarStats::load(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/starstat.txt", &e);
+        if (!st) { CHECK(!"starstat load failed"); return; }
+        stats = *st;
+        names = ag::loadStarNames(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/names.txt", &e);
+        tree = ag::ResearchTree::loadFromFile(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/restree.txt", e);
+        items = ag::loadPlanItems(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/planitem.txt", e);
+        giz = ag::loadGizmos(
+            std::string(ASCENDANCY_SOURCE_DIR) + "/extracted/ascend00/gizmos.txt", e);
+        for (int i = 0; i < 6; ++i) {
+            ag::DipFile df;
+            char path[256];
+            std::snprintf(path, sizeof(path),
+                          "%s/extracted/ascend00/race%02d.dip",
+                          ASCENDANCY_SOURCE_DIR, i);
+            if (!df.loadFromFile(path, &e)) { CHECK(!"dip load failed"); return; }
+            ai.push_back(std::move(df));
+        }
+        loaded = true;
+    }
+    ag::MapConfig mc;
+    mc.seed = 2024;
+    ag::Galaxy g = ag::MapGenerator(mc, stats, names).generate();
+    std::string err;
+    ag::Campaign camp(cfg, g, &tree, items, giz, ai, &err);
+    if (!err.empty()) { CHECK(!"campaign fixture failed"); return; }
+
+    int checked = 0;
+    for (const auto& ln : g.lanes) {
+        if (checked >= 30) break;  // a lane census, not the whole galaxy
+        ++checked;
+        const auto& a = g.stars[size_t(ln.a)];
+        const auto& b = g.stars[size_t(ln.b)];
+        // Mouth vector in field units: unit(a-b) * (25/22|d| + 2000);
+        // port star (x,y) = field plane, star z = field HEIGHT axis.
+        const double dx = double(a.x) - b.x, dy = double(a.y) - b.y,
+                     dz = double(a.z) - b.z;
+        const double d = std::sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < 1e-9) continue;
+        const double s = (25.0 / 22.0 * d + 2000.0) / d;
+        for (int i = 0; i < 25; ++i) {
+            ag::ShipInTransit sh;
+            camp.seedShipFieldPos(sh, ln.a, ln.b);  // arriving FROM a AT b
+            // The seed sits on the stub circle about the destination mouth,
+            // within the jitter: per axis |err| <= 199 (the %200 draws) + 16
+            // (the S68 snap), so <= sqrt(2)*215 ~= 305 (the %200 draws).
+            const double ex = sh.posX - dx * s, ey = sh.posZ - dy * s;
+            CHECK(std::sqrt(ex * ex + ey * ey) <= 305.0);
+            CHECK(std::abs(ex) <= 215.0 + 1.0);
+            CHECK(std::abs(ey) <= 215.0 + 1.0);
+            // Direction: the seed must be on the FAR side of the mouth from
+            // the destination (dot with the mouth direction > 0) — a star-
+            // origin seed (the pre-F placeholder) fails this on long lanes.
+            CHECK(dx * sh.posX + dy * sh.posZ > 0.0);
+            // Height: vendor y = star z axis; -200 exact, no jitter leg
+            // (0x21fdd once on the height axis; idiv legs hit X/Z only).
+            CHECK(sh.posY == std::round((dz * s - 200.0) / 32.0) * 32.0f);
+            CHECK(std::fmod(sh.posX, 32.0f) == 0.0f);  // S68 quantizer stamp
+            CHECK(std::fmod(sh.posZ, 32.0f) == 0.0f);
+        }
+    }
+    CHECK(checked >= 10);
+    // Degenerate branch: no lane (src == dst or -1) keeps the old band law.
+    for (int i = 0; i < 25; ++i) {
+        ag::ShipInTransit sh;
+        camp.seedShipFieldPos(sh);
+        CHECK(sh.posY == -192.0f);
+        CHECK(sh.posX >= 0.0f && sh.posX <= 192.0f);
+        CHECK(sh.posZ >= 0.0f && sh.posZ <= 192.0f);
+    }
+}
