@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-27
+- Firing a Lane Blocker at a star lane now CLOSES it: ships can no longer
+  march through that lane, and the lane stays closed until someone fires a
+  Level 2+ weapon down the same lane, which sweeps the block clear (the
+  original's block-and-sweep pair). Firing a Level 1 weapon or a non-blocker
+  special changes nothing. A Lane Endoscope shot instead reveals the far end
+  of the lane it was fired along.
 - A lane weapon's range is now measured as a MAXIMUM, not a minimum: the jump
   gate accepted targets beyond its range and refused ones within it, so a
   short-hop magnetron jump was refused while an unreachable one was allowed.

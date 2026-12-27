@@ -31,6 +31,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -342,6 +343,56 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPORDER-G 2026-12-26 (A SHIP LEAVES ORBIT NEAR THE PLANET IT
+LEFT — THE ORBIT-SLOT TRIPLE IS MEASURED AND PORTED; playtest-10 item 5;
+docs/re/_wip_tP10SHIPORDERG.md F1-F5; instruments scripts/
+tP10SHIPORDERG_census.py / _sig.py / _orbit.py / _wide.py over the banked-save
+corpus). THE MEASURED LAW (420/420 + 309/309 kind-3 rows, 120 save dirs):
+EVERY ORBITING ship's record triple rec+0x9e/+0xa2/+0xa6 is y == 0 EXACT (the
+PLANET plane, NOT the arrival seed's y = -192 plane), x/z 32-aligned (S68
+quantiser), at a RADIUS FROM THE STAR EQUAL TO ITS PARENT PLANET'S FIELD
+RADIUS (relative residual min 0.0000 / median 0.0086 / max 0.0229 = the 32-grid
+quantiser; 309/309 within 5%), at a PER-SHIP azimuth (F5: deltas vs the parent
+planet's own azimuth span the full circle, -140..+135 — NOT a fixed offset,
+NOT a shared slot with the planet). The triple is STABLE ACROSS TURNS (0 of
+128 (game,slot,planet) keys drift) — a creation-time stamp, the ship does not
+animate along its orbit. REFUTED FIRST: the triple is NOT the parent planet's
+position (0/420 exact, F1) and NOT the star origin. STATIC, role-tagged (D46):
+leave-orbit 0x22127 is a RESOLVER writing kind := 4 (0x22127) + parent := star
+(0x22130) ONLY, and the leave-orbit fn 0x49d30 case-3 writes kind+parent+slot-
+free with NO triple write; a disp32 scan of the whole code span for
++0x9e/+0xa2/+0xa6 finds NO float store on the build-completion or leave-orbit
+paths (the 0x4be86/0x4ce82/0x4bbfe-0x4c137 f-family sites are the 0x4b/0x4c
+record family, not the ship triple). SO THE STAMPING WRITE SITE IS TRIGGER:
+UNKNOWN, and what the port implements is the MEASURED INVARIANT (every kind-3
+row carries an orbit-slot triple), not a claimed call site. PORT
+(Campaign::seedOrbitSlotPos, campaign.cpp after shipPosNext): radius = the
+parent planet's Planet::fx/fz hypot (the tQ11-PLANETPOS measured table),
+azimuth = ONE draw per orbit entry on the ISOLATED orbitPosLcg_ stream (salt
+cfg.seed ^ 0x0b71, a named non-port per the colonLcg_ precedent — shipPosLcg_,
+rng_ and worldLcg_ are untouched so gate 3l byte-identity holds), x/z through
+shipPosQuantize, y = 0 EXACT. Called at BOTH orbit-entry points: the build-
+completion tail (campaign.cpp orbiters_.push_back site) AND the lane-arrival
+4->3 drop (campaign.cpp ~3245), because the census shows NO kind-3 row keeping
+the arrival seed's -192 height, so landing RE-STAMPS. Leave-orbit PRESERVES
+the triple (0x22127 writes kind+parent only) — the port already preserved; THE
+BUG WAS THE MISSING ENTRY SEED: the port's orbiter carried the (0,0,0) struct
+default so a just-built ship drew ON THE SUN, which is exactly playtest-10
+item 5 AND the likely mechanical cause of D48's "still unable to select a
+ship" witness (a sprite at the sun's centre sits under the sun's own hover
+arm, sysHoverHit priority PLANETS > SUN > LANES). Pins
+tests/test_orbitslot_tp10shiporderg.cpp P1 (born ship: y == 0, 32-aligned,
+radius == the parent planet's radius within the quantiser bound, r > 100 =
+not-the-sun) / P2 (leave-orbit preserves the stamp byte-exact) / P3 (a staged
+4->3 landing re-stamps: no -192 survives into orbiters_); MUTATION-CAUGHT 3/3
+(M1 build-completion stamp removed -> 2 failures; M2 landing re-stamp removed
+-> P3 fails on o.posY == 0.0f; M3 radius hardcoded 300 -> 1 failure); suite
+1143/0, gate green. NAMED NON-PORTS: the azimuth generator (vendor generator
+TRIGGER: UNKNOWN, same status as the planet azimuth pool tQ11PLANETPOS W7) and
+the port's one-PlanetState-per-star model (t406) standing in for the vendor's
+parent planet record. do NOT re-derive the orbit-slot law.
 
 LANDED tP10-SUNSIZE 2026-12-26 (THE SYSTEM-VIEW FIELD SUN NOW DRAWS THE
 STAR'S suns.shp RECORD AT THE FIELD SPRITE SCALE — THE 12-PX FLAT GLOW DISC IS

@@ -6106,6 +6106,19 @@ FULLY MEASURED (SET by cidx 0x20 Lane Blocker at 0x4cd7c->0x4cc0e; CLEAR by a
 cat-0 weapon with design[+0x52] Level>1 at 0x4cbe9/0x4cbf3->0x4cbfd; the port
 has no writer for SimLane.closed so the transit-DENY path is dead code) and
 are the next task tP10-LANEBLOCK-PORT.
+tP10-LANEBLOCK-PORT LANDED 2026-12-27 (docs/re/_wip_tP10LANEBLOCKPORT.md
+F1..F6): the marker spend legs ARE PORTED (Campaign::requestAttackLane commit
+tail — SET cidx 0x20, CLEAR cat-0 level>1 via SimDesign::level, parent-or
+cidx 0x3e ORs 1<<owner into the FAR end's starSelVis_; the +0x3e-vs-+0x52
+field question resolved by probe: the two dwords agree on EVERY cat-0 row
+10/10 and +0x52 is 0 on every non-cat-0 row, so level is the right field);
+the deny consumer is laneHopFrom (0x49a21's deny shape at hop granularity,
+labelled seam) — the deny path's first live witness pins green
+(test_laneblock_tp10lane, 4 tests, three mutants killed). STILL OPEN on this
+row: the power-afford seam, the [ship+0x9c] bit-4 doubler, the per-slot
+charge word, design[+0x3a] name-vs-gizmos.txt mapping, the Destabilizer
+0x4cc40 walk and the 0x41b42 arm-instead-of-hop issuer leg (F6, no player
+trigger mapped — D46 blocked).
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

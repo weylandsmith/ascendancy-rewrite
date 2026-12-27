@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-27T05:55
+updated: 2026-12-27T09:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,69 +101,60 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-LANEBLOCK-PORT (PORT THE LANE-BLOCKED MARKER SPEND LEGS SO THE
-LANE-CLOSE DENY PATH STOPS BEING DEAD CODE). ORDERING: this iteration's F6/F7
-(docs/re/_wip_tT377POLARITY.md) measured the WHOLE law inside the lane-target
-handler the previous iteration ported, so the seam is now fully specified and
-needs no new capture — and it is the one seam in the queue whose port-side
-consequence is already PROVEN dead: SimLane.closed (shipsim.h:68,
-byte[lane+0x23]&0x2) is READ by starArrivalComplete (shipsim.h:705 denies
-transit) and has NO WRITER anywhere in rewrite/src (grep `closed =` -> the
-declaration only). THE MEASURED LAW (all bytes dumped this iteration, saves
-44/46/54/56.sav via scripts/tT377POL_decode.py — reuse it, do NOT re-derive):
-  SET   0x4cd7c `cmp cl,0x20; je 0x4cc0e` -> `or byte [lane+0x23],2` — firing
-        cidx 0x20 (live row 32 = cat5/pow3/rng40 = Lane Blocker, value-unique)
-        at the lane blocks it.
-  CLEAR 0x4cbe9 `cmp byte [design+0x32],0` / 0x4cbf3 `cmp dword
-        [design+0x52],1` -> fall-through 0x4cbfd `and byte [lane+0x23],0xfd` —
-        a cat-0 WEAPON whose +0x52 Level > 1 clears the block (live census
-        8/76 rows: Fourier Missiles(2), Quantum Singularity Launcher(4),
-        Molecular Disassociator(4), Plasmatron(4), Ueberlaser(6), Fergnatz
-        Lens(4), Hypersphere Driver(10), Nanomanipulator(13) — all carry
-        TARGETLANE in [+0x33], which is the AND-conjunct 0x4cba7 that lets the
-        handler reach this tail at all).
-  ALSO  0x4cc1f parent-or leg (cidx==0x3e): `mov eax,[lane+0]; cmp
-        eax,[ship+0x59]; jne+3; mov eax,[lane+4]` then `mov dl,1; mov
-        cl,[ship+0x56]; shl dl,cl; or byte [eax+0x17],dl` — sets bit
-        [ship+0x56] in the FAR end's STAR record +0x17 bitset, reusing the
-        0x4cad1 end-select rule already ported in requestAttackLane.
-  NOTE  the tail runs ONLY on the commit path (0x4cbd4 tests accumulator
-        bit0 first) and ONLY when the cidx case tree falls through, i.e. the
-        SET leg is reached from the cidx<0x33 branch and the CLEAR leg from
-        the design[+0x32]==0 branch — two different entries, one marker bit.
-FIRST PROBE (one, before coding): which SimDesign field carries the cat-0
-Level the CLEAR leg reads. shipsim.h:110 says "cat0 weapon +0x52=Level" and
-this iteration measured live +0x52 == the gizmos.txt Level column on 10/10
-cat-0 rows, but SimDesign::level is documented at +0x3e (shipsim.h:119) —
-resolve which field the port must read (dump live +0x3e for the same 10 rows
-and compare; if +0x3e is a different word, the port needs a new field, NOT a
-reused one). Then port SET/CLEAR into the lane-attack commit tail
-(Campaign::requestAttackLane, campaign.h ~1188..) with the TRIGGER already
-mapped (mode-1 LANE clip -> msg 0x322 action 4 -> 0x4ca50, tP10-SHIPCMD-L6) —
-D46-compliant, no new affordance. PINS: block-set on cidx 0x20, block-clear
-on a Level>1 cat-0 weapon, NO marker change for a Level<=1 weapon or a
-cat-5 non-blocker, and starArrivalComplete flipping from deny to allow once a
-blocker has closed the lane (the deny path's first live witness). THEN the
-0x4cc1f parent-or leg if budget allows; if not, name it and stop.
-DO NOT: re-derive the mouth law (F17, 58/58), re-derive the range gate
-(F1/F2/F3 this iteration), or start the push (push happens only on the page's
-Q1 push-now answer or a queued user order).
+NEXT tGIZMO-TARGETMODE (BUILD THE 3-STEP GIZMO TARGETING MODE IN THE SHIP
+CONTEXT PANE — BUTTON -> LIST ENTRY -> RETICLE + LEADER LINE -> EXISTING SIM
+PATH). ORDERING: the user's D48a/D48b witness (docs/DECISIONS.md, committed
+a16eca48/2d47f6ff 2026-12-27) is what CLOSED the D46 TRIGGER gap that held
+this behind the lane-block port; the effect side (useMagnetron sim law,
+t377 + tT377 polarity gate; the lane-block spend legs, tP10-LANEBLOCK-PORT
+this session) is already landed, so this is the missing TRIGGER->PREDICATE
+half and the largest user-visible seam left in the queue. FLOW-MAP ROW: the
+ship-context pane gizmo use — (1) category-filter button (3rd icon = Special
+Components, msg 813, windows.txt BatControlWnd child Z; siblings W=810
+Weapons, S=811 Shields, I=812 Additional; file order W,S,Z,I is NOT msg
+order — do not assume left-to-right == ascending msg; plus My^Items 804,
+Other^Items 805, Repeat 809, Pass 807, Auto 808 in the same pane); (2) the
+gizmo LIST ENTRY (one row per gizmo INSTANCE: green name + item art; help.txt
+laws: click-item-then-click-object is the GENERAL use law; depleted gizmos
+render GRAYED and re-arm next day — that gray predicate must be read from the
+handler, not guessed); (3) TARGET ACQUISITION — cursor swaps to a RETICLE
+(light-blue ring + red cross) and a WHITE ship->target leader line draws;
+WHITE = in range, DARK = out of range (independent corroboration of the
+tT377 max-range gate); targetables include lane links, enemy ships, planets
+with orbiters (D48 L6). Build it as ONE targeting mode with a payload kind
+(gizmo id / weapon system) — D48 L6 attack orders share this machinery, so
+the reticle/leader-line code is written once. FIRST PROBE (one, before
+coding): windows.txt BatControlWnd subtree — the four filter children and the
+list window id, then the handlers for msgs 810/811/813/812 to read the
+bucket-membership predicate (gizmos.txt flag bits PASSIVE 128 / NOTARGET 64 /
+TARGETLANE 2 / TARGETSHIP 1 predict membership better than Cat — the exact
+predicate lives in the handler). Then the BatModeWnd paint path (start
+0x1bdb4 hit-test / 0x1d662 clip-flag family) for the cursor swap + leader
+line. PINS: hover cursor swap (PRESENTATION), white/dark leader-line range
+rule, bucket membership per gizmo flag bits, click-target wiring into the
+EXISTING useMagnetron/requestAttackLane sim paths (no second resolver).
+DO NOT: re-derive the mouth law (F17, 58/58), the range gate (tT377 F1-F3),
+or the lane-block laws (docs/re/_wip_tP10LANEBLOCKPORT.md F1-F7); do not
+start the push (only on the page's Q1 push-now answer or a queued user
+order).
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
-- PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines
-  (page scripts/tP13_ruling_page.py, live 2026-12-26; STILL UNANSWERED as of
-  2026-12-27 — DECISIONS.md mtime 12-26 00:57). "P13 push build = push-now"
-  -> the PUSH task jumps the queue (procedure docs/re/_wip_tPUSH11.md; export
-  base local main 69ceefbe already carries the user's README edit 7d36a095).
-  Any "no" on P13 select/attack/orders -> that leg becomes the next measure
-  task WITH the user's witness attached.
+- PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
+  scripts/tP13_ruling_page.py, live 2026-12-26; UNANSWERED as of 2026-12-27
+  09:10 re-check). "P13 push build = push-now" -> the PUSH task jumps the
+  queue (procedure docs/re/_wip_tPUSH11.md; export base local main 69ceefbe
+  already carries the user's README edit 7d36a095). Any "no" on P13
+  select/attack/orders -> that leg becomes the next measure task WITH the
+  user's witness attached.
 - tP10-SHIPL6-TARGETS remaining named seams (docs/re/_wip_tP10SHIPL6TARGETS.md
   PORT section): power-afford gate (ShipInTransit has no power word — same
-  seam as requestAttack (b)); [ship+0x9c] bit-4 budget doubler (no status
-  word); design[+0x3a] name-vs-gizmos.txt mapping (this iteration measured the
-  live<->file index map is only 29/76 UNIQUE on (cat,power,range,level) and
-  23/74 index-aligned — do NOT assume index order, match on value triples and
-  report the ambiguity).
+  seam as requestAttack (b); NOW ALSO blocks the gizmo power spend 0x4cbe3);
+  [ship+0x9c] bit-4 budget doubler (no status word); design[+0x3a]
+  name-vs-gizmos.txt mapping (live<->file index map is only 29/76 UNIQUE on
+  (cat,power,range,level) and 23/74 index-aligned — match on value triples,
+  report ambiguity; NOTE tP10-LANEBLOCK-PORT F4 measured the cidx->file index
+  identity as 76/76 for the gizmo case tree, a different mapping — do not
+  conflate).
 - tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
   0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect
   pixel witness.
@@ -171,43 +162,6 @@ archive):
   queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
   [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort
   slot.
-- GIZMO-USE TRIGGER (D46) — UNBLOCKED BY USER WITNESS 2026-12-27, was:
-  useMagnetron and the orderType-2 handler had no player trigger in the port.
-  EVIDENCE (read-only copies work/r1/evidence/gizmo-use-trigger-magnetron-
-  example-{original,annotated}.png; originals scratchpad/, day-1253 save,
-  ship "Guandagnini" selected in Vernunft, magnetron targeting the RED lane
-  link "Red Link to Atropos", ship deliberately moved off the lane):
-  TRIGGER CHAIN (annotated circles; CORRECTED 2026-12-27 by D48b — the four
-  icons under the ship header are FOUR CATEGORY FILTERS, not one gizmo list):
-  (1) the SPECIAL-COMPONENTS button = 3rd icon (msg 813, helpindex batspec,
-  windows.txt BatControlWnd child Z) — magenta/torch icon ~x635 y140;
-  siblings W=Weapons msg 810, S=Shields msg 811, I=Additional Components
-  msg 812 (file order W,S,Z,I; msg order puts Z before I — do NOT assume
-  left-to-right == ascending msg). Plus My^Items 804 / Other^Items 805 /
-  Repeat 809 / Pass 807 / Auto 808 in the same pane. (2) the GIZMO LIST
-  ENTRY — the pane shows one row per gizmo instance: green name label +
-  item art (this ship lists Lane Magnetron / Accutron / Lane Magnetron),
-  circle 2 encloses the first Lane Magnetron row; (3) TARGET ACQUISITION —
-  with a gizmo selected, hovering the system view turns the cursor from its
-  plain circle into a RETICULE (light-blue ring + red center cross, measured
-  at the red lane's END NODE ~438,405, not on the planet disc) and a WHITE
-  LINE draws from ship center to target center (the white run visible from
-  the ship sprite ~470,392 toward the node; lane link itself is the red
-  vertical segment with green tick tops at ~443,355-400). TARGETABLES
-  include a lane link (this witness), per D48 L6 also enemy ships and
-  planets with orbiters. RESOLVER after the target click: unknown yet —
-  useMagnetron sim law already landed (t377 + tT377-MAGNETRON-POLARITY max-
-  range gate, shipsim.cpp); what is missing is exactly this UI chain + the
-  post-use feedback. PORT TASK: implement the 3-step chain in the ship-
-  context pane (button -> gizmo list -> target mode with reticle cursor +
-  ship->target leader line, cleared on right-click per D48 L5), wire the
-  target click to useMagnetron's existing sim path, and pin the hover-state
-  cursor swap (PRESENTATION role). Vendor RE to cite: the gizmo-list button
-  msg id + list window in windows.txt ship-context tree; the target-mode
-  cursor swap + leader line live in the BatModeWnd paint path (start
-  0x1bdb4 hit-test / 0x1d662 clip-flag family). D48 L6 attack orders share
-  this target-mode machinery — build it as ONE targeting mode with a
-  payload kind (gizmo id / weapon system).
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
   it; full spec in git history at the reprioritization commit.
 - tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md
@@ -301,6 +255,33 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-LANEBLOCK-PORT 2026-12-27 (THE LANE BLOCKER NOW CLOSES THE LANE;
+THE TRANSIT-DENY PATH HAS ITS FIRST LIVE WRITER. docs/re/
+_wip_tP10LANEBLOCKPORT.md F1-F7. MEASURED: the [lane+0x23] bit1 marker has
+exactly THREE byte-RMW sites in the whole code span (byte-pattern census,
+saves 48/51/55/56.sav): SET 0x4cc0e `or 2` reached from the cidx case tree at
+0x4cd7c `cmp cl,0x20` (row 32 = Lane Blocker, value-unique, F4 cidx->file
+index identity 76/76); CLEAR 0x4cbfd `and 0xfd` gated by cat-0 (0x4cbe9
+[design+0x32]==0) AND Level>1 (0x4cbf3 [design+0x52]>1 — live census: +0x52 IS
+the gizmos.txt Level column 10/10 cat-0 rows, +0x3e is NOT, probe3; the 8
+clearing gizmos listed F2); plus 0x247f7 `or 1` = bit0, pool-create, NOT the
+blocker. Reader: 0x41b42 test in the order issuer (0x41b69 clear-path hop
+store; the arm-instead-of-hop leg stays UNPORTED — no player trigger mapped,
+D46). PORTED: requestAttackLane commit tail sets/clears laneClosed_ per those
+gates (0x3e parent-or sets starSelVis_ at the far end via the 0x4cad1
+end-select rule); laneHopFrom refuses a closed lane (0x49a21 deny at hop
+granularity; gradient BFS deliberately unfiltered); camsave carries
+laneClosed_ as a post-blob TAIL with NO version bump (old files load all-open,
+pinned). PINS tests/test_laneblock_tp10lane.cpp 4 tests, suite 1169/0;
+MUTATION: SET-leg removal killed by 6 assertions, CLEAR level-gate by 1,
+consumer-gate by 3. NOTE: a concurrent session's commit 2d47f6ff swept this
+iteration's src edits mid-flight; this session's follow-up commit adds the
+test file + docs so HEAD builds from clean. NAMED UNPORTED: power spend
+0x4cbe3 (no power word), Destabilizer walk 0x4cc40, magnetron leg 0x4ccfe,
+0x41b42 arm leg, [ship+0x9c] bit-4 doubler. SimLane::closed stays the
+sim-side mirror (campaign bridge never carries lanes — by design).
+---
 
 LANDED tT377-MAGNETRON-POLARITY 2026-12-27 (THE ORDER-TYPE-2 RANGE GATE IS
 MAX-RANGE; THE PORT'S INVERTED PREDICATE IS FIXED. docs/re/
@@ -634,52 +615,3 @@ L5 MEASURED PARTIALLY: right-click after an order shows no observable change
 (the issue clears selection at the 0x1bab3 law) — the cancel SCOPE stays
 open for the dbg-rig measurement. CHANGELOG: two player-visible lines.
 NEXT: tP10-SHIPCMD-L2 (ship-context right pane).
-
-LANDED tP10-SHIPORDER-G 2026-12-26 (A SHIP LEAVES ORBIT NEAR THE PLANET IT
-LEFT — THE ORBIT-SLOT TRIPLE IS MEASURED AND PORTED; playtest-10 item 5;
-docs/re/_wip_tP10SHIPORDERG.md F1-F5; instruments scripts/
-tP10SHIPORDERG_census.py / _sig.py / _orbit.py / _wide.py over the banked-save
-corpus). THE MEASURED LAW (420/420 + 309/309 kind-3 rows, 120 save dirs):
-EVERY ORBITING ship's record triple rec+0x9e/+0xa2/+0xa6 is y == 0 EXACT (the
-PLANET plane, NOT the arrival seed's y = -192 plane), x/z 32-aligned (S68
-quantiser), at a RADIUS FROM THE STAR EQUAL TO ITS PARENT PLANET'S FIELD
-RADIUS (relative residual min 0.0000 / median 0.0086 / max 0.0229 = the 32-grid
-quantiser; 309/309 within 5%), at a PER-SHIP azimuth (F5: deltas vs the parent
-planet's own azimuth span the full circle, -140..+135 — NOT a fixed offset,
-NOT a shared slot with the planet). The triple is STABLE ACROSS TURNS (0 of
-128 (game,slot,planet) keys drift) — a creation-time stamp, the ship does not
-animate along its orbit. REFUTED FIRST: the triple is NOT the parent planet's
-position (0/420 exact, F1) and NOT the star origin. STATIC, role-tagged (D46):
-leave-orbit 0x22127 is a RESOLVER writing kind := 4 (0x22127) + parent := star
-(0x22130) ONLY, and the leave-orbit fn 0x49d30 case-3 writes kind+parent+slot-
-free with NO triple write; a disp32 scan of the whole code span for
-+0x9e/+0xa2/+0xa6 finds NO float store on the build-completion or leave-orbit
-paths (the 0x4be86/0x4ce82/0x4bbfe-0x4c137 f-family sites are the 0x4b/0x4c
-record family, not the ship triple). SO THE STAMPING WRITE SITE IS TRIGGER:
-UNKNOWN, and what the port implements is the MEASURED INVARIANT (every kind-3
-row carries an orbit-slot triple), not a claimed call site. PORT
-(Campaign::seedOrbitSlotPos, campaign.cpp after shipPosNext): radius = the
-parent planet's Planet::fx/fz hypot (the tQ11-PLANETPOS measured table),
-azimuth = ONE draw per orbit entry on the ISOLATED orbitPosLcg_ stream (salt
-cfg.seed ^ 0x0b71, a named non-port per the colonLcg_ precedent — shipPosLcg_,
-rng_ and worldLcg_ are untouched so gate 3l byte-identity holds), x/z through
-shipPosQuantize, y = 0 EXACT. Called at BOTH orbit-entry points: the build-
-completion tail (campaign.cpp orbiters_.push_back site) AND the lane-arrival
-4->3 drop (campaign.cpp ~3245), because the census shows NO kind-3 row keeping
-the arrival seed's -192 height, so landing RE-STAMPS. Leave-orbit PRESERVES
-the triple (0x22127 writes kind+parent only) — the port already preserved; THE
-BUG WAS THE MISSING ENTRY SEED: the port's orbiter carried the (0,0,0) struct
-default so a just-built ship drew ON THE SUN, which is exactly playtest-10
-item 5 AND the likely mechanical cause of D48's "still unable to select a
-ship" witness (a sprite at the sun's centre sits under the sun's own hover
-arm, sysHoverHit priority PLANETS > SUN > LANES). Pins
-tests/test_orbitslot_tp10shiporderg.cpp P1 (born ship: y == 0, 32-aligned,
-radius == the parent planet's radius within the quantiser bound, r > 100 =
-not-the-sun) / P2 (leave-orbit preserves the stamp byte-exact) / P3 (a staged
-4->3 landing re-stamps: no -192 survives into orbiters_); MUTATION-CAUGHT 3/3
-(M1 build-completion stamp removed -> 2 failures; M2 landing re-stamp removed
--> P3 fails on o.posY == 0.0f; M3 radius hardcoded 300 -> 1 failure); suite
-1143/0, gate green. NAMED NON-PORTS: the azimuth generator (vendor generator
-TRIGGER: UNKNOWN, same status as the planet azimuth pool tQ11PLANETPOS W7) and
-the port's one-PlanetState-per-star model (t406) standing in for the vendor's
-parent planet record. do NOT re-derive the orbit-slot law.
