@@ -30,6 +30,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -340,6 +341,39 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SUNSIZE 2026-12-26 (THE SYSTEM-VIEW FIELD SUN NOW DRAWS THE
+STAR'S suns.shp RECORD AT THE FIELD SPRITE SCALE — THE 12-PX FLAT GLOW DISC IS
+GONE; docs/re/_wip_tP10SUNSIZE.md F1-F7). MEASURED ON THE t338 CAPTURE
+(work/r1/dbg-t338-20261107-224027/10_state16_screen.png, palette-exact index
+map vs game.pal): the sun's warm component is an 18x19 px dithered disc of ~50
+distinct palette colours, NOT the 195x50 bbox quoted in _wip_tSYSSCR2 F8 (that
+bbox is a region, not the disc — the disc sits inside it). suns.shp record dims
+law CONFIRMED EXACT (probe5: slack 0 all 13 records); rec 12 (Icarus, star
+type 12) content 76x77 -> x0.25 = 19x19 vs measured 18x19. OFFLINE BLIT MODELS
+ARE NOT A TRUSTWORTHY INSTRUMENT HERE (F5): the vendor blitter iterates SOURCE
+pixels (dest steps fractional deltas, downscale overwrites), and even the
+byte-verified HEADER disc — whose record and scale are known exactly — fits
+only 26.4% under any offline nearest/phase model (probe11/probe12), so the
+dither PHASE question was closed as unresolvable offline rather than fitted.
+PORT (ui.cpp drawSun): blitShapeScaleF(suns.shp, statusSunSelector(star.type),
+projected sun point, sysFieldSpriteScale) — same record selector as the header
+disc (tSYSSCR7 F15/F16), same scale law as planet/ship field sprites; stalk
+still drawn UNDER the disc (tSYS2-SUN law kept); flat glow survives ONLY as
+the no-suns.shp fallback, resized to the measured 18x19 (r9). HOVER follows
+the DRAWN shape: sysHoverHit gained sunArt/sunScale args (the RECT arm
+0x1a44c..0x1a4e3 the planets use); no lib -> r9 box. WITNESS
+(scripts/tP10SUNSIZE_witness.sh + tP10SUNSIZE_measure2.py, seed 5 --ui
+--resume, star Amoroso rec 8 content 107x107): sun neighbourhood holds 50
+DISTINCT colours (fallback drew 3) — the sprite draws; warm bbox 23x23 vs the
+26.8 px scaled frame (content sparser than bbox, same relation as the vendor's
+18x19-inside-76x77). Suite 1140/0 incl. new pin
+sysview_sunart_wiring_tp10sunsz + updated tsys2sun stalk-order and
+tsys2lanes4 call-tail pins. NAMED RESIDUALS: vendor dither phase unrecovered
+(size/record/placement cited, pixel identity NOT claimed); witness star is
+Amoroso rec 8 while the size law was measured on Icarus rec 12. 12 probe
+scripts scripts/tP10SUNSIZE_probe1..12.py bank the negative results.)
 
 LANDED tPUSH11 2026-12-26 (PLAYTEST-12 BUILD PUSHED TO PUBLIC main
 3bfeb53..5535b4c FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN, ZERO

@@ -67,6 +67,23 @@ C1 GATE POLARITY CORRECTION (t185 T3 prose was inverted). Raw 0x4cb76..95:
   dist>=1600 PASS = fine under the corrected polarity (4700 >= 1600 -> pass).
   The t185 inverted reading would have REFUSED M1 — the correction is
   witness-verified, not just byte-verified.
+
+  ** THIS C1 READING IS ITSELF REFUTED — tT377-MAGNETRON-POLARITY 2026-12-27,
+  ** superseded by docs/re/_wip_tT377POLARITY.md F1..F5. Kept verbatim above
+  ** as the audit trail of how the wrong reading survived a "correction".
+  ** Both halves are wrong: (a) the fail leg 0x4cb95 `mov [esp+0x58],ebx` runs
+  ** AFTER `xor ebx,ebx` at 0x4cb01, so it writes 0 = FALSE into the
+  ** accumulator that 0x4ca79 initialised to -1 = TRUE — the gate PASSES on the
+  ** jae-taken leg, i.e. pass iff budget >= dist (MAX-RANGE, equal passes);
+  ** executing the five-instruction leg confirms it (scripts/tT377POL_decode.py
+  ** fpu: budget 1600 -> 800 PASS, 1600 PASS, 1601 REFUSE, 4700 REFUSE).
+  ** (b) the M1 corroboration used the WRONG DISTANCE: the gate subtracts the
+  ** AIM triple the handler stores at [ship+0x78] (0x4caed), which for a lane
+  ** target is the lane MOUTH stub ([lane+8]/[lane+14],
+  ** _wip_tP10SHIPL6TARGETS F17), not the star — M1's gate distance is 257.2,
+  ** so the too-close reading would have REFUSED the witnessed commit. The
+  ** port's `rangeOK = !(dist < range*32)` inherited (a) and is fixed to
+  ** `dist <= range*32`; pins rebuilt on the measured aim triple.
 C2 ACTIVATION = three conjuncts (0x4cb99..0x4cbbd + 0x4cbd4):
   bit0 = affordable(cost<=power, 0x4ca90) AND rangeOK(0x4cb95 leg);
   bit1 = design[+0x33] TARGETLANE flag (0x4cba7 and al,0x2). The COMMIT test

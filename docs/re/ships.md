@@ -756,15 +756,26 @@ FUN_0004a360 (combat.md §286) routes order-kind [+0x67]==2 (star-target)
 to FUN_0004ca50 (0x4a3ac). Inside 0x4ca50:
   lane-d = sqrt(|target_star.pos - ship[+0x9e]|^2)   (pos = star rec f32
       at +8/+0xc/+0x10, alternate triple +0/+4 used when ptr[0]==ship+0x59)
-  GATE 1 (range) POLARITY CORRECTED t377 (raw re-read 0x4cb76..0x4cb95:
-      fild(Range<<5); fcomp dist; jae pass -> the FAIL leg fires when
-      dist < Range*32: a target TOO CLOSE is rejected, a FAR target passes;
-      Range==0 skips the check (je 0x4cb99). The original t185 wording
-      ("Range*32 < lane-d -> fails") had it INVERTED; witness M1 (world-dist
-      ~4700 vs bound 1600, use COMMITTED) corroborates the raw bytes, and
-      the RAM row 60 readout (range=50, scripts/r377_design_rows.py,
-      bank-play-20261111 3/3, B=0x1bf4d8) matches the file column. Full
-      audit + the bit0-vs-bit1 activation law: docs/re/_wip_t377.md C1/C2.
+  GATE 1 (range) POLARITY CORRECTED t377, CORRECTED AGAIN tT377-POLARITY —
+      THE GATE IS MAX-RANGE: PASS iff dist <= Range<<5, EQUAL PASSES,
+      Range==0 skips the check (0x4cb7f je 0x4cb99 leaves the accumulator's
+      -1 TRUE init from 0x4ca79). Raw 0x4cb88..0x4cb93 `fild(Range<<5);
+      fcomp dist; fnstsw; sahf; jae PASS` — fcomps computes ST0-ST1 =
+      budget-dist, so jae is taken iff budget >= dist; the FAIL leg 0x4cb95
+      stores ebx AFTER `xor ebx,ebx` at 0x4cb01, i.e. it writes FALSE (the
+      t377 note read it as writing -1/TRUE, which is what inverted the
+      reading). Proved twice: executed x87 transcription (scripts/
+      tT377POL_decode.py fpu: budget 1600 -> dist 800 PASS, 1600 PASS,
+      1601 REFUSE, 4700 REFUSE) and the cross-checking gun gate
+      0x4ba9d..0x4baae (`fld dist; fcomp limit; jbe pass` — same predicate,
+      operands swapped). t377's witness corroboration was ALSO mis-computed:
+      the gate measures the AIM triple the handler stores at [ship+0x78]
+      (0x4caed, from the lane record's mouth stub), not the star, so M1's
+      gate distance is 257.2 (to [lane+8]) and the use COMMITTED — under the
+      t377 too-close reading that same witnessed use would have REFUSED.
+      Full re-derivation: docs/re/_wip_tT377POLARITY.md F1..F5 (bytes from
+      save 54.sav runtime via scripts/tT377POL_decode.py); the port fix is
+      shipsim.cpp useMagnetron `dist <= range*32`.
   "GATE 2" (flag) CORRECTED t377: TARGETLANE (bit1 of WORD design[+0x33],
       0x4cba7 `and al,0x2`) is OR-ed into the return word (bit1) but the
       COMMIT test at 0x4cbd4 is `test BYTE [esp+0x5c],0x1` — bit0 ONLY
@@ -3118,14 +3129,17 @@ lands NOTHING (0x4cbcd early exit; DEC is mode-1-only so probes cannot
 spend ammo). Non-magnetron cidx under this seam: generic gates + charge
 land, no leg (0x20/0x34../0x3e bookkeeping legs = named non-goals outside
 the ship model).
-PINS rewrite/tests/test_shipsim_t377.cpp x12 (M1-valued fixture: power 90,
+PINS rewrite/tests/test_shipsim_t377.cpp x14 (M1-valued fixture: power 90,
 row 60 shape cat5/power10/range50/uses1/TARGETLANE; expected placement
 computed from the sim's own LCG, NEVER vendor coordinates — S64 neg-(a)
 stands): burn-exact 90->80; slot-consumed-once (cidx->0xff, filled dec);
 placement-form + 32-grid + exactly-2-draws; no-second-use (digest
 identical); zero-carried never fires (activeSlot -1 and 0xff, zero state
-change); gate-fail-DECs-still (TOO-CLOSE dist 800<1600: use 3->2, no
-charge, no placement); unaffordable-DECs-still (power 5: DEC paid, no
+change); gate-fail-DECs-still (BEYOND-MAX-RANGE: the far mouth of M1's lane
+[lane+14] = 4517.2 vs budget 50<<5 = 1600 -> use 3->2, no charge, no
+placement — tT377-POLARITY F1/F2); a polarity pin (dist 800 PASS / 1600 EQUAL
+PASS / 1601 REFUSE against budget 1600) and a range-0-unlimited pin (0x4cb7f
+je-skip: 4517.2 commits when design range is 0); unaffordable-DECs-still (power 5: DEC paid, no
 charge); mode-0 probe lands nothing (flags+cost reported, digest
 identical, 0 draws); non-magnetron cidx no leg; TARGETLANE-not-a-gate
 (unflagged row commits identically); target-gate shape (kind!=4: DEC+charge

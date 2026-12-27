@@ -858,6 +858,27 @@ test_shipsim_t377.cpp (M1 burn-exact/slot-gone/placement-form; C7
 gate-fail-DECs x2; mode-0 lands nothing; zero-carried; no-second-use),
 MUTATION 9/9 CAUGHT, suite 238/0. ships.md S65. Row STILL OPEN — the named
 closer (sugar-cube residue, user ruling) is untouched; strict-close holds.
+tT377-MAGNETRON-POLARITY NOTE (2026-12-27, CODE LANDED, CORRECTS THE t377
+C1 LINE ABOVE): the range gate at 0x4cb76..0x4cb95 is MAX-RANGE, not
+too-close. Two independent measurements (docs/re/_wip_tT377POLARITY.md F1/F2,
+instrument scripts/tT377POL_decode.py over save 54.sav runtime bytes + an
+executed x87 transcription of the five-instruction leg): `fild budget; fcomp
+dist; fnstsw; sahf; jae PASS` passes iff budget(=design[+0x3a]<<5) >= dist,
+EQUAL PASSES, and the fail leg 0x4cb95 writes ebx AFTER `xor ebx,ebx`
+(0x4cb01) so it stores FALSE into the accumulator that 0x4ca79 initialised
+-1/TRUE — the t377 C1 note had both halves inverted, including its witness
+corroboration (M1's gate distance is the 257.2 to the LANE MOUTH per
+_wip_tP10SHIPL6TARGETS F17, not the ~4571 to the star). The gun gate
+0x4ba9d..0x4baae (`fld dist; fcomp limit; jbe pass`) is the same predicate
+with the operands swapped — cross-check F3. PORT FIX: shipsim.cpp
+useMagnetron `rangeOK = dist <= range*32` (was the inverse); pins
+test_shipsim_t377 rebuilt on the MEASURED aim triple (257.27 near mouth PASS /
+4517.2 far mouth REFUSE / 800-1600-1601 boundary trio / range-0 unlimited),
+7 pins kill the old predicate as a mutant. NO PLAYER-VISIBLE CHANGE: no UI or
+campaign path calls useMagnetron yet (the Create-Colony-class TRIGGER for
+gizmo use is unmapped, D46), so this is a latent-defect fix inside the sim.
+Row STILL OPEN (strict-close: the named closer is the sugar-cube residue /
+user ruling).
 t378 NOTE (2026-11-12, CODE LANDED): the M3 destination-atomicity law is now
 IN THE REWRITE — ShipSim::issueDestination/clearDestination
 (rewrite/src/game/shipsim.{h,cpp}): the empty-space order writes type 3 + the
@@ -6077,7 +6098,14 @@ per-slot charge word, the power pair, design[+0x3a] name-vs-gizmos.txt
 mapping. NEW DEFECT FOUND THIS ITERATION: shipsim.cpp useMagnetron carries
 t377 C1's INVERTED too-close polarity (`rangeOK = !(dist < range*32)`,
 shipsim.cpp ~858) — the F16 proof + M1 witness show the vendor gate is
-MAX-RANGE; fix queued (pin surgery in test_shipsim_t377 included).
+MAX-RANGE. FIXED THE SAME DAY (tT377-MAGNETRON-POLARITY, see the OQ-019 note
+above: docs/re/_wip_tT377POLARITY.md F1..F7) — predicate flipped to
+`dist <= range*32`, pins rebuilt on the measured aim triple, the old predicate
+killed as a mutant by 7 pins. The [lane+0x23] blocked-marker legs are now
+FULLY MEASURED (SET by cidx 0x20 Lane Blocker at 0x4cd7c->0x4cc0e; CLEAR by a
+cat-0 weapon with design[+0x52] Level>1 at 0x4cbe9/0x4cbf3->0x4cbfd; the port
+has no writer for SimLane.closed so the transit-DENY path is dead code) and
+are the next task tP10-LANEBLOCK-PORT.
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

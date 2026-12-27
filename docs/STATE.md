@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-27T02:30
+updated: 2026-12-27T05:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,35 +101,69 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tT377-MAGNETRON-POLARITY (FIX THE INVERTED MAGNETRON RANGE GATE THE
-TARGETS ITERATION EXPOSED). ORDERING: tP10-SHIPL6-TARGETS landed
-2026-12-27 (LANDED block at the top of the region) and PROVED by executed
-x87 (work/tP10SHIPL6TARGETS_x87gate.c: budget=1600 dist=4700 pass=0 /
-dist=800 pass=1 / dist=1600 pass=1) plus the M1 magnetron witness
-re-adjudication (257.2 <= 1600 COMMITTED, docs/re/_wip_tP10SHIPL6TARGETS.md
-F16/F17) that the vendor gate is MAX-RANGE (pass iff dist <= range<<5).
-shipsim.cpp useMagnetron carries t377 C1's INVERTED too-close reading
-(`rangeOK = !(dist < range*32)`, shipsim.cpp ~858) — the port currently
-REFUSES exactly the witnessed-good long-range jumps and ACCEPTS close ones.
-METHOD: flip the predicate to dist <= range*32 (range 0 = unlimited, the
-0x4cb76 je-skip leg), fix the test_shipsim_t377 "TOO-CLOSE" pins to the
-measured polarity (they pin the DEFECT, not the vendor), keep every other
-t377 pin green, cite F16/F17 in the pin comments. Do NOT re-derive the
-mouth law (F17, 58/58 census). Do NOT start the push yourself: push happens
-only on the page's Q1 push-now answer or a queued user order.
+NEXT tP10-LANEBLOCK-PORT (PORT THE LANE-BLOCKED MARKER SPEND LEGS SO THE
+LANE-CLOSE DENY PATH STOPS BEING DEAD CODE). ORDERING: this iteration's F6/F7
+(docs/re/_wip_tT377POLARITY.md) measured the WHOLE law inside the lane-target
+handler the previous iteration ported, so the seam is now fully specified and
+needs no new capture — and it is the one seam in the queue whose port-side
+consequence is already PROVEN dead: SimLane.closed (shipsim.h:68,
+byte[lane+0x23]&0x2) is READ by starArrivalComplete (shipsim.h:705 denies
+transit) and has NO WRITER anywhere in rewrite/src (grep `closed =` -> the
+declaration only). THE MEASURED LAW (all bytes dumped this iteration, saves
+44/46/54/56.sav via scripts/tT377POL_decode.py — reuse it, do NOT re-derive):
+  SET   0x4cd7c `cmp cl,0x20; je 0x4cc0e` -> `or byte [lane+0x23],2` — firing
+        cidx 0x20 (live row 32 = cat5/pow3/rng40 = Lane Blocker, value-unique)
+        at the lane blocks it.
+  CLEAR 0x4cbe9 `cmp byte [design+0x32],0` / 0x4cbf3 `cmp dword
+        [design+0x52],1` -> fall-through 0x4cbfd `and byte [lane+0x23],0xfd` —
+        a cat-0 WEAPON whose +0x52 Level > 1 clears the block (live census
+        8/76 rows: Fourier Missiles(2), Quantum Singularity Launcher(4),
+        Molecular Disassociator(4), Plasmatron(4), Ueberlaser(6), Fergnatz
+        Lens(4), Hypersphere Driver(10), Nanomanipulator(13) — all carry
+        TARGETLANE in [+0x33], which is the AND-conjunct 0x4cba7 that lets the
+        handler reach this tail at all).
+  ALSO  0x4cc1f parent-or leg (cidx==0x3e): `mov eax,[lane+0]; cmp
+        eax,[ship+0x59]; jne+3; mov eax,[lane+4]` then `mov dl,1; mov
+        cl,[ship+0x56]; shl dl,cl; or byte [eax+0x17],dl` — sets bit
+        [ship+0x56] in the FAR end's STAR record +0x17 bitset, reusing the
+        0x4cad1 end-select rule already ported in requestAttackLane.
+  NOTE  the tail runs ONLY on the commit path (0x4cbd4 tests accumulator
+        bit0 first) and ONLY when the cidx case tree falls through, i.e. the
+        SET leg is reached from the cidx<0x33 branch and the CLEAR leg from
+        the design[+0x32]==0 branch — two different entries, one marker bit.
+FIRST PROBE (one, before coding): which SimDesign field carries the cat-0
+Level the CLEAR leg reads. shipsim.h:110 says "cat0 weapon +0x52=Level" and
+this iteration measured live +0x52 == the gizmos.txt Level column on 10/10
+cat-0 rows, but SimDesign::level is documented at +0x3e (shipsim.h:119) —
+resolve which field the port must read (dump live +0x3e for the same 10 rows
+and compare; if +0x3e is a different word, the port needs a new field, NOT a
+reused one). Then port SET/CLEAR into the lane-attack commit tail
+(Campaign::requestAttackLane, campaign.h ~1188..) with the TRIGGER already
+mapped (mode-1 LANE clip -> msg 0x322 action 4 -> 0x4ca50, tP10-SHIPCMD-L6) —
+D46-compliant, no new affordance. PINS: block-set on cidx 0x20, block-clear
+on a Level>1 cat-0 weapon, NO marker change for a Level<=1 weapon or a
+cat-5 non-blocker, and starArrivalComplete flipping from deny to allow once a
+blocker has closed the lane (the deny path's first live witness). THEN the
+0x4cc1f parent-or leg if budget allows; if not, name it and stop.
+DO NOT: re-derive the mouth law (F17, 58/58), re-derive the range gate
+(F1/F2/F3 this iteration), or start the push (push happens only on the page's
+Q1 push-now answer or a queued user order).
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines
-  (page scripts/tP13_ruling_page.py, live 2026-12-26). "P13 push build =
-  push-now" -> the PUSH task jumps the queue (procedure docs/re/
-  _wip_tPUSH11.md; export base local main 69ceefbe already carries the
-  user's README edit 7d36a095). Any "no" on P13 select/attack/orders ->
-  that leg becomes the next measure task WITH the user's witness attached.
-- tP10-SHIPL6-TARGETS named seams (docs/re/_wip_tP10SHIPL6TARGETS.md PORT
-  section): power-afford gate (ShipInTransit has no power word — same seam
-  as requestAttack (b)); [ship+0x9c] bit-4 budget doubler (no status word);
-  [lane+0x23] blocked-marker spend legs 0x4cbe9..0x4cc33; design[+0x3a]
-  name-vs-gizmos.txt mapping; lane-blocker targetability.
+  (page scripts/tP13_ruling_page.py, live 2026-12-26; STILL UNANSWERED as of
+  2026-12-27 — DECISIONS.md mtime 12-26 00:57). "P13 push build = push-now"
+  -> the PUSH task jumps the queue (procedure docs/re/_wip_tPUSH11.md; export
+  base local main 69ceefbe already carries the user's README edit 7d36a095).
+  Any "no" on P13 select/attack/orders -> that leg becomes the next measure
+  task WITH the user's witness attached.
+- tP10-SHIPL6-TARGETS remaining named seams (docs/re/_wip_tP10SHIPL6TARGETS.md
+  PORT section): power-afford gate (ShipInTransit has no power word — same
+  seam as requestAttack (b)); [ship+0x9c] bit-4 budget doubler (no status
+  word); design[+0x3a] name-vs-gizmos.txt mapping (this iteration measured the
+  live<->file index map is only 29/76 UNIQUE on (cat,power,range,level) and
+  23/74 index-aligned — do NOT assume index order, match on value triples and
+  report the ambiguity).
 - tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
   0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect
   pixel witness.
@@ -137,6 +171,10 @@ archive):
   queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
   [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort
   slot.
+- GIZMO-USE TRIGGER hunt (D46): useMagnetron and the whole orderType-2 handler
+  have no player trigger in the port (no UI emits it) — the Create-Colony-
+  class button hunt covers this too; until it lands, magnetron/lane-gizmo use
+  is sim-only and the CHANGELOG must say so.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
   it; full spec in git history at the reprioritization commit.
 - tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md
@@ -230,6 +268,55 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tT377-MAGNETRON-POLARITY 2026-12-27 (THE ORDER-TYPE-2 RANGE GATE IS
+MAX-RANGE; THE PORT'S INVERTED PREDICATE IS FIXED. docs/re/
+_wip_tT377POLARITY.md F1..F7, instrument scripts/tT377POL_decode.py (runtime
+code bytes from save 54.sav H=0x88 P0=0x1bf450 + an EXECUTED x87 transcription
+of the five-instruction leg; `-m32` needs gcc-multilib, absent here — native
+64-bit is valid for fild/fcomp/fnstsw/sahf/jae). MEASURED: 0x4cb88 `fild
+budget` / 0x4cb8c `fcomp dist` / 0x4cb90 fnstsw / 0x4cb92 sahf / 0x4cb93 `jae
+PASS` -> PASS iff budget(design[+0x3a]<<5) >= dist, EQUAL PASSES; the fail leg
+0x4cb95 stores ebx AFTER `xor ebx,ebx` (0x4cb01) so it writes FALSE into the
+accumulator 0x4ca79 initialised -1/TRUE, and 0x4cb7f `je 0x4cb99` skips the
+maths for range 0 = UNLIMITED. Executed proof: budget 1600 -> dist 800 PASS,
+1600 PASS, 1600.01 REFUSE, 4517.2 REFUSE. CROSS-CHECK F3: the gun gate
+0x4ba9d..0x4baae is the same predicate with operands swapped (`fld dist; fcomp
+limit; jbe pass`), already ported correctly at shipsim.cpp gunEngageFlag. WHY
+t377 C1 got it backwards (F4): it read the fail leg as storing -1/TRUE AND
+corroborated with the WRONG DISTANCE — the gate subtracts the AIM triple the
+handler stores at [ship+0x78] (0x4caed, the lane MOUTH stub), not the star, so
+M1's gate distance is 257.2 (pass), not the ~4571 to the star; the too-close
+reading would have REFUSED a witnessed commit. PORT FIX: shipsim.cpp
+useMagnetron `rangeOK = dist <= d.range*32` (was `!(dist < range*32)`); pins
+test_shipsim_t377 rebuilt on the MEASURED aim triple (near mouth 257.27 PASS /
+far mouth [lane+14] 4517.2 REFUSE / 800-1600-1601 boundary trio / range-0
+unlimited) — 14 pins green, and installing the OLD predicate as a mutant is
+killed by 8 of them (commit-burn-exact, slot-consumed, placement-form,
+no-second-use, gate-fail-DECs, the new polarity pin, mode-0 probe,
+TARGETLANE-not-a-gate). The fixtures previously set targetPos := the STAR
+(4571 away), which is why the inverted gate survived its own suite. NO PLAYER-VISIBLE
+CHANGE: no UI/campaign path calls useMagnetron (the gizmo-use TRIGGER is still
+unmapped, D46) — latent-defect fix. F6/F7 FREE BY-PRODUCTS (feeds the queued
+lane-blocked seam): the 0x4cd51 case tree dispatches on the slot cidx byte —
+cidx<0x33 -> 0x4cd79 `cmp cl,0x20; je 0x4cc0e` SETS [lane+0x23] bit1 (live row
+32 = (5,3,40,0) = Lane Blocker, value-unique); cidx==0x33 -> 0x4cc40 measures
+the lane's END-triple distance then rewrites [rec+0x9e] for every kind-5 record
+whose [+0x59]==this lane (live row 51 = (5,7,40,0) = Lane Destabilizer);
+cidx==0x3c -> 0x4ccfe the magnetron leg; cidx==0x3e -> 0x4cc1f parent-or (sets
+bit [ship+0x56] in the FAR star's +0x17, same end-select as the 0x4cad1 aim
+rule); the bit-1 CLEAR leg 0x4cbfd needs design[+0x32]==0 AND design[+0x52]>1
+(census 8/76 rows, all TARGETLANE cat-0 weapons; +0x52 is the cat-0 Level word
+per shipsim.h:110, verified 10/10). THE PORT HAS NO WRITER FOR SimLane.closed
+(shipsim.h:68, read by starArrivalComplete) — the lane-blocked DENY path is
+dead code until those two spend legs are ported: that is now the next task.
+HONEST NEGATIVE: the live-design-index -> gizmos.txt name map is only 29/76
+unique on (cat,power,range,level) and 23/74 index-aligned — the two names above
+rest on VALUE uniqueness, not index order. Docs corrected in place: ships.md
+S19-era GATE-1 note (was labelled "CORRECTED" while inverted), _wip_t377.md C1
+(annotated refuted, text kept as the audit trail), OQ-019 row note. Ledger:
+NOTHING CLOSED this iteration (OQ-016, OQ-019 stay open — strict-close). Gate
+green, suite 1165/0, ledger_audit + ledger_index_check OK.
 
 LANDED tP10-SHIPL6-TARGETS 2026-12-27 (THE PLANET AND LANE WEAPON-TARGET
 VALIDATORS 0x4c794/0x4ca50 ARE DECODED AND PORTED. docs/re/
@@ -563,35 +650,3 @@ not-the-sun) / P2 (leave-orbit preserves the stamp byte-exact) / P3 (a staged
 TRIGGER: UNKNOWN, same status as the planet azimuth pool tQ11PLANETPOS W7) and
 the port's one-PlanetState-per-star model (t406) standing in for the vendor's
 parent planet record. do NOT re-derive the orbit-slot law.
-
-LANDED tP10-SUNSIZE 2026-12-26 (THE SYSTEM-VIEW FIELD SUN NOW DRAWS THE
-STAR'S suns.shp RECORD AT THE FIELD SPRITE SCALE — THE 12-PX FLAT GLOW DISC IS
-GONE; docs/re/_wip_tP10SUNSIZE.md F1-F7). MEASURED ON THE t338 CAPTURE
-(work/r1/dbg-t338-20261107-224027/10_state16_screen.png, palette-exact index
-map vs game.pal): the sun's warm component is an 18x19 px dithered disc of ~50
-distinct palette colours, NOT the 195x50 bbox quoted in _wip_tSYSSCR2 F8 (that
-bbox is a region, not the disc — the disc sits inside it). suns.shp record dims
-law CONFIRMED EXACT (probe5: slack 0 all 13 records); rec 12 (Icarus, star
-type 12) content 76x77 -> x0.25 = 19x19 vs measured 18x19. OFFLINE BLIT MODELS
-ARE NOT A TRUSTWORTHY INSTRUMENT HERE (F5): the vendor blitter iterates SOURCE
-pixels (dest steps fractional deltas, downscale overwrites), and even the
-byte-verified HEADER disc — whose record and scale are known exactly — fits
-only 26.4% under any offline nearest/phase model (probe11/probe12), so the
-dither PHASE question was closed as unresolvable offline rather than fitted.
-PORT (ui.cpp drawSun): blitShapeScaleF(suns.shp, statusSunSelector(star.type),
-projected sun point, sysFieldSpriteScale) — same record selector as the header
-disc (tSYSSCR7 F15/F16), same scale law as planet/ship field sprites; stalk
-still drawn UNDER the disc (tSYS2-SUN law kept); flat glow survives ONLY as
-the no-suns.shp fallback, resized to the measured 18x19 (r9). HOVER follows
-the DRAWN shape: sysHoverHit gained sunArt/sunScale args (the RECT arm
-0x1a44c..0x1a4e3 the planets use); no lib -> r9 box. WITNESS
-(scripts/tP10SUNSIZE_witness.sh + tP10SUNSIZE_measure2.py, seed 5 --ui
---resume, star Amoroso rec 8 content 107x107): sun neighbourhood holds 50
-DISTINCT colours (fallback drew 3) — the sprite draws; warm bbox 23x23 vs the
-26.8 px scaled frame (content sparser than bbox, same relation as the vendor's
-18x19-inside-76x77). Suite 1140/0 incl. new pin
-sysview_sunart_wiring_tp10sunsz + updated tsys2sun stalk-order and
-tsys2lanes4 call-tail pins. NAMED RESIDUALS: vendor dither phase unrecovered
-(size/record/placement cited, pixel identity NOT claimed); witness star is
-Amoroso rec 8 while the size law was measured on Icarus rec 12. 12 probe
-scripts scripts/tP10SUNSIZE_probe1..12.py bank the negative results.)
