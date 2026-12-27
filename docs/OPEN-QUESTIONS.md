@@ -6119,6 +6119,43 @@ row: the power-afford seam, the [ship+0x9c] bit-4 doubler, the per-slot
 charge word, design[+0x3a] name-vs-gizmos.txt mapping, the Destabilizer
 0x4cc40 walk and the 0x41b42 arm-instead-of-hop issuer leg (F6, no player
 trigger mapped — D46 blocked).
+tGIZMO-TARGETMODE LANDED 2026-12-27 (docs/re/_wip_tGIZMOTARGET.md F1..F4 —
+THE TARGETING PRESENTATION HALF: reticle cursor + hover leader line, D48a
+witness "light-blue ring + red cross"). F1 THE CURSOR LAW, fn 0x1be10
+(PRESENTATION): record id = [win+0xb8 base = CURSORSHAPE lib, windows.txt
+attaches CURSORSHAPE 2 to exactly two windows — BatModeWnd L1186 the system
+view, and L216] + mode offset (map-mode 1 -> +8; modes 2/3 -> +6; else +0) +
+([win+0xaf] hovered-clip != 0). mouse.shp decoded with the validated
+r1_shp_unifiedlaw parser + the C++ ShapeLibrary dims law (bbox-DIFF, game.pal
+6-bit v*255/63): rec 10 = a 17x17 light-blue RING (palette ramp 105-107,
+109-111,151) hotspot centre; rec 11 = the SAME ring PLUS red pixels (82,83)
+forming the cross — exactly the D48a witness; ring-accept = 10, ring+cross =
+11 (the +1 hover term: hover a CLIP and the cross appears). F2 THE LEADER
+LINE, hover leg 0x1b2d9..0x1b384 (PRESENTATION over the PREDICATE): the hover
+pass posts the SAME msg 0x322 validator the click posts and keeps ONLY its
+accept bit -> line colour 0xf3 white (accepted/in-range) vs 0x6b dark
+(refused); help.txt batlw p2 corroborates "WHITE if you are IN RANGE, or DARK
+if you are OUT". F3 the armed-clip [win+0xaf] is the click arm's own hit set
+(ship>dot>lane, depth tie-break); F4 out-of-bounds clears it (0x1b25b) -> no
+clip, no line, cursor base-10. PORT: sysview.h sysCursorShape +
+sysTargetLineColor + SysTargetHover (pure); campaign.h requestAttack/
+requestAttackPlanet/requestAttackLane split into CONST predicate halves
+(attackShipPredicate/attackPlanetPredicate/attackLanePredicate — the hover
+line asks the SAME question the click asks, NEVER the mutating commit; the
+marker legs 0x4cbe9..0x4cc1f stay on the mutating side per D46) — no
+behaviour change on the click path; ui.cpp hover leg resolves the clip with
+the click chain's own hit helpers and paints the line ship->clip-tip in the
+verdict colour, and the cursor swaps mouse.shp rec 10/11 via
+SDL_CreateColorCursor while armed (restored every non-armed frame). WITNESS
+scripts/tGTM_witness.sh PASS (xsend warp-only motion, NO click): hover on the
+enemy -> 27 white corridor px, hover off -> 0 new px (w2 keeps only the
+ship's own 12), re-hover -> the SAME 27 px set (w3==w1 exact); zero "ui
+sysview attack" log lines = hover painted without committing. Pins
+tests/test_gizmotarget_tp10tm.cpp x6 (cursor id law, colour law, predicate
+agrees-with-and-never-mutates-request x3, no-hover-no-line), suite 1175/0.
+STILL OPEN on this row: the armed-click REFUSE feedback beyond keeping the
+crosshair (0x1b9ab) and the msg-0x323 caller remain as previously named.
+
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

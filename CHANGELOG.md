@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-27
+- Targeting now looks like the original: with a weapon or special row armed
+  in the system view, the cursor becomes the light-blue reticle ring and
+  gains the red cross while it hovers a targetable object, and a leader line
+  is drawn from your ship to whatever is under the cursor — WHITE when the
+  shot would be accepted (in range, valid target), DARK when it would be
+  refused. Hovering never fires anything; the line is the same accept/refuse
+  answer the click gives, drawn before you click.
 - Firing a Lane Blocker at a star lane now CLOSES it: ships can no longer
   march through that lane, and the lane stays closed until someone fires a
   Level 2+ weapon down the same lane, which sweeps the block clear (the

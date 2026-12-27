@@ -101,73 +101,39 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tGIZMO-TARGETMODE (BUILD THE 3-STEP GIZMO TARGETING MODE IN THE SHIP
-CONTEXT PANE — BUTTON -> LIST ENTRY -> RETICLE + LEADER LINE -> EXISTING SIM
-PATH). ORDERING: the user's D48a/D48b witness (docs/DECISIONS.md, committed
-a16eca48/2d47f6ff 2026-12-27) is what CLOSED the D46 TRIGGER gap that held
-this behind the lane-block port; the effect side (useMagnetron sim law,
-t377 + tT377 polarity gate; the lane-block spend legs, tP10-LANEBLOCK-PORT
-this session) is already landed, so this is the missing TRIGGER->PREDICATE
-half and the largest user-visible seam left in the queue. FLOW-MAP ROW: the
-ship-context pane gizmo use — (1) category-filter button (3rd icon = Special
-Components, msg 813, windows.txt BatControlWnd child Z; siblings W=810
-Weapons, S=811 Shields, I=812 Additional; file order W,S,Z,I is NOT msg
-order — do not assume left-to-right == ascending msg; plus My^Items 804,
-Other^Items 805, Repeat 809, Pass 807, Auto 808 in the same pane); (2) the
-gizmo LIST ENTRY (one row per gizmo INSTANCE: green name + item art; help.txt
-laws: click-item-then-click-object is the GENERAL use law; depleted gizmos
-render GRAYED and re-arm next day — that gray predicate must be read from the
-handler, not guessed); (3) TARGET ACQUISITION — cursor swaps to a RETICLE
-(light-blue ring + red cross) and a WHITE ship->target leader line draws;
-WHITE = in range, DARK = out of range (independent corroboration of the
-tT377 max-range gate); targetables include lane links, enemy ships, planets
-with orbiters (D48 L6). Build it as ONE targeting mode with a payload kind
-(gizmo id / weapon system) — D48 L6 attack orders share this machinery, so
-the reticle/leader-line code is written once. FIRST PROBE (one, before
-coding): windows.txt BatControlWnd subtree — the four filter children and the
-list window id, then the handlers for msgs 810/811/813/812 to read the
-bucket-membership predicate (gizmos.txt flag bits PASSIVE 128 / NOTARGET 64 /
-TARGETLANE 2 / TARGETSHIP 1 predict membership better than Cat — the exact
-predicate lives in the handler). Then the BatModeWnd paint path (start
-0x1bdb4 hit-test / 0x1d662 clip-flag family) for the cursor swap + leader
-line. PINS: hover cursor swap (PRESENTATION), white/dark leader-line range
-rule, bucket membership per gizmo flag bits, click-target wiring into the
-EXISTING useMagnetron/requestAttackLane sim paths (no second resolver).
-DO NOT: re-derive the mouth law (F17, 58/58), the range gate (tT377 F1-F3),
-or the lane-block laws (docs/re/_wip_tP10LANEBLOCKPORT.md F1-F7); do not
-start the push (only on the page's Q1 push-now answer or a queued user
-order).
+NEXT tP10-PANECTRLS (WAKE UP THE FOUR DEAD SYSTEM-PANE CONTROL BUTTONS —
+Pass 807 / Auto 808 / Repeat 809 / OtherItems 805). ORDERING: the D48
+targeting chain is now complete end-to-end (arm 0x16076 -> reticle cursor +
+hover leader line tGIZMO-TARGETMODE 2026-12-27 -> click validators -> commit
+tails), so the largest remaining PLAYABILITY hole in the same pane is these
+four buttons, which the user's D48c witness (work/r1/evidence/
+windows-txt-button-labels.png, committed 53fb01b7) found DEAD: they all fall
+into sysview.cpp's default seam printf; only MyItems(804) does anything
+(handler 0x158c0, ported as the pane-mode-1 exit). TRIGGERs are measured
+(windows.txt BatControlWnd children msg ids); RESOLVERs unread — start at the
+BatControlWnd 0x15xxx msg dispatcher (writers of [win+0xb9]; the MyItems arm
+0x158c0 is the anchor, siblings are nearby). LAW (help.txt verbatim, D48c):
+Pass = "make no move this round; other species in the system get a chance to
+act"; Repeat = "just ordered a move, press to continue its movement"; Auto =
+TWO modes (enemies present -> ships attack automatically until out of power;
+no enemies -> continuous Repeat Move for nav-ordered ships); Other Items =
+list objects you do NOT own. PORT ORDER by playability: Pass first (it gates
+ending a system round), then Repeat, then Auto's no-enemies mode, then the
+OtherItems list, then Auto-combat last (needs the attack resolver). Each: RE
+the handler, port, pin, CHANGELOG line. ALSO FIX THE AUDITOR BLIND SPOT in
+this task (measured 2026-12-27): scripts/input_surface_audit.py reports
+DEAD AFFORDANCES: 0 while these four buttons do nothing — its detector only
+flags kPb*/kBtn* constants with a label line and zero USE lines, so
+table-dispatched controls (kSysCtl) with a catch-all default arm count as
+"covered"; treat a kSysCtl name whose only ui.cpp appearance is table +
+default arm as DEAD and re-run with --bump. DO NOT: re-derive the targeting
+presentation (docs/re/_wip_tGIZMOTARGET.md F1-F4), the mouth law (F17), the
+range gate (tT377), or the lane-block laws; do not start the push (only on a
+Q1 push-now answer or a queued user order).
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
-- tP10-PANECTRLS (USER WITNESS D48c 2026-12-27,
-  work/r1/evidence/windows-txt-button-labels.png — the five system-pane
-  control buttons are IDENTIFIED and FOUR ARE DEAD IN THE PORT): Pass(807)/
-  Repeat(809)/Auto(808)/OtherItems(805) all fall into sysview.cpp's default
-  seam printf arm ("no per-ship order model, t256c") — only MyItems(804)
-  does anything. This is the same playability class as the D48 order gaps:
-  Pass is the system-level turn control, Auto the auto-combat control.
-  LAW (help.txt verbatim, D48c): Pass = "make no move this round; other
-  species in the system get a chance to act"; Repeat = "just ordered a move,
-  press to continue its movement"; Auto = TWO modes (enemies present -> your
-  ships attack automatically until out of power; no enemies -> continuous
-  Repeat Move for ships with nav orders); Player Items = list objects you
-  own in this system; Other Items = list objects you do NOT own. TRIGGERs
-  are measured (the msg ids above, windows.txt BatControlWnd children);
-  RESOLVERs unread — start at the BatControlWnd 0x15xxx msg dispatcher
-  (writers of [win+0xb9]; MyItems' handler 0x158c0 is already ported as the
-  pane-mode-1 exit, so the sibling arms are nearby). Port order by
-  playability: Pass first (it gates ending a system round), then Repeat,
-  then Auto's no-enemies mode, then OtherItems list, then Auto-combat last
-  (it needs the attack resolver). Each: RE the handler, port, pin, CHANGELOG.
-  AUDITOR BLIND SPOT (measured 2026-12-27, do not trust the green count here):
-  scripts/input_surface_audit.py reports DEAD AFFORDANCES: 0 while these four
-  buttons do nothing, because its detector only flags kPb*/kBtn* CONSTANTS
-  that have a label line and zero USE lines; these buttons are dispatched
-  through the kSysCtl TABLE with a catch-all default arm, so they count as
-  "covered". A table-dispatched control whose only handler is the default
-  seam printf is exactly the same defect class the detector was built to
-  catch. Fix the detector in this task: treat a kSysCtl/SysCtl name whose
-  only appearance in ui.cpp is in the table + the default arm as DEAD.
+FLAT QUEUE (one row each; superseded text deleted — git history is the
+archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; UNANSWERED as of 2026-12-27
   09:10 re-check). "P13 push build = push-now" -> the PUSH task jumps the
@@ -284,6 +250,44 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tGIZMO-TARGETMODE 2026-12-27 (THE RETICLE CURSOR AND THE HOVER
+LEADER LINE ARE LIVE — the D48a targeting presentation half). MEASURED
+(docs/re/_wip_tGIZMOTARGET.md F1..F4): F1 THE CURSOR LAW fn 0x1be10
+(PRESENTATION) id = [win+0xb8 CURSORSHAPE lib base — windows.txt attaches
+CURSORSHAPE 2 to exactly 2 windows, BatModeWnd L1186 the system view + L216]
++ mode offset (map-mode 1 -> +8, modes 2/3 -> +6, else +0) + ([win+0xaf]
+hovered-clip != 0); mouse.shp via the validated r1_shp_unifiedlaw parser +
+the C++ ShapeLibrary bbox-DIFF dims law: rec 10 = 17x17 light-blue RING
+(palette ramp 105-107/109-111/151) hotspot centre, rec 11 = SAME ring PLUS
+red 82/83 cross pixels — the D48a witness exactly; hover a clip -> the cross
+appears. F2 THE LEADER LINE hover leg 0x1b2d9..0x1b384: the hover pass posts
+the SAME msg 0x322 validator the click posts and keeps ONLY its accept bit ->
+line colour 0xf3 white accepted / 0x6b dark refused (help.txt batlw p2
+corroborates WHITE-in-range / DARK-out). F3 the armed clip [win+0xaf] is the
+click arm's own hit set (ship>dot>lane, depth tie-break); F4 out-of-bounds
+clears it (0x1b25b) -> no clip no line, cursor base 10. PORT: sysview.h pure
+sysCursorShape/sysTargetLineColor/SysTargetHover; campaign.h
+requestAttack/requestAttackPlanet/requestAttackLane SPLIT into const
+predicate halves (attackShipPredicate/attackPlanetPredicate/
+attackLanePredicate — hover asks the click's own question, NEVER commits; the
+marker legs 0x4cbe9..0x4cc1f stay mutating per D46; click behaviour
+unchanged); ui.cpp hover leg resolves the clip with the click chain's OWN hit
+helpers (sysShipHit/hitOrbitDot+sysDotVectorIndex/sysHoverHit +
+sysFieldPickPrefersDot — one hit law, cannot diverge), paints the
+ship->clip-tip line in the verdict colour, and swaps the OS cursor to
+mouse.shp rec 10/11 via SDL_CreateColorCursor while armed, restored every
+non-armed frame. WITNESS scripts/tGTM_witness.sh PASS: xsend warp-only motion
+(NO click) hover-on-enemy -> 27 white corridor px, hover-off -> 0 new px,
+re-hover -> the SAME 27 px (w3==w1 set-equal); zero attack log lines = hover
+painted without committing. Pins test_gizmotarget_tp10tm.cpp x6 (cursor id
+law, colour law, predicate-agrees-and-never-mutates x3, no-hover-no-line),
+suite 1175/0, full ctest green. NOT PORTED (named): the target-mode cursor
+hotspot-vs-pointer anchor offset (vendor clip-hotspot semantics for shape
+cursors unmeasured — hotspot = ring centre measured from the record bbox);
+the cursor per-frame create/destroy churn (a cache is a perf task, not a law
+task); the armed-click REFUSE feedback beyond keeping the crosshair (0x1b9ab)
+and the msg-0x323 caller stay as previously named on the OQ-P9RULING row.
 
 LANDED tP10-LANEBLOCK-PORT 2026-12-27 (THE LANE BLOCKER NOW CLOSES THE LANE;
 THE TRANSIT-DENY PATH HAS ITS FIRST LIVE WRITER. docs/re/
@@ -599,48 +603,3 @@ header rect pixel witness. Wiring-pin widening in
 test_sysview_tsys2a's sibling test_sysview_t410 (the row-click branch now
 branches on pane mode first; window 1600->5200, My^Items exit is the ONE
 legal unpaired sysSelRow reset, pin updated with the reason).)
-
-LANDED tP10-SHIPCMD 2026-12-26 (D48 L1+L3: SHIPS SELECT IN A LOADED GAME,
-AND A LANE CLICK MOVES THEM — THE PLAYTEST-12 "UNABLE TO SELECT OR ORDER"
-DEFECT IS REPRODUCED, ROOT-CAUSED AND FIXED ON THE REPORTER'S OWN SAVE).
-REPRODUCTION FIRST (docs/re/_wip_tP10SHIPCMD.md F0/F1): the reporter's save
-work/r1/evidence/tp10shipcmd_repro_03.sav (CSAV v4, day 391, Enterprise at
-Crell) loads via the title LOAD route (--resume NEVER loads a save —
-main.cpp:902 pre-selects Campaign and builds a fresh one, F0) and the probe
-(probe_tp10shipcmd.cpp) measured the ship AND both planet dots projecting to
-the SAME pixel (236,239) — the pinhole. ROOT CAUSE (F2/F3): Planet::fx/fz —
-the system-field position — is DERIVED state the save never writes (index +
-name only) and the reader never re-derived, so EVERY planet of EVERY loaded
-system sat on the sun; the field click's dot-vs-ship tie was SCREEN
-DISTANCE with <= (dot always won at the same pixel) and the dot arm CLEARS
-the ship selection (F4) — no ship was selectable in ANY loaded game, while
-fresh games (generation fills fx/fz) never showed it. FIX: the reader
-re-derives positions via applyPlanetFieldPositions(planets, seed, slot) —
-EXACT, not approximate: regeneration reproduces the fixture 100/100 star
-slots, 313/313 planet names, Crell p0 at the 672-family radius the
-tP10-SHIPORDERG F4a census measures; golden checksums
-a926d020cd65e494/3cd286c0881cfdfb/29ef77ea05d9b026 identical pre/post the
-mapgen refactor (generation is a no-op). NOT serialised: kSaveVersion bump
-would refuse every existing save including the reporter's. Tie-break now
-DEPTH (vendor one-list backward hit-walk 0x1d7dc sort DESC [item+0x2f],
-0x1a3b8/0x1a3da; tie->ship is a NAMED choice, equal-depth clip order
-TRIGGER: UNKNOWN t296 S6) via sysFieldPickPrefersDot, and the dot arm's
-planetIndex-vs-vector-index mixup fixed (sysDotVectorIndex — the colonised
-flag was read off the WRONG dot). L3 LANDED: ship selected + click a LANE
-MARKER in the system view issues issueShipOrder to the lane's far endpoint
-(LaneDrop::farStar, hover law 0x1dd66..0x1dd84) — TRIGGER UNKNOWN vendor
-(t323/t332 arming chain unreachable), user law governs (tP10-ESCPLANET
-precedence); lane hit = the hover's own sprite-bbox test, MEASURED hittable
-at the stub end (34,393 kind 2), NOT the dropline midpoint (31,369 kind -1)
-— the marker is the target, the line is chrome. WITNESSED on the reporter's
-save (scripts/tP10SHIPCMD_witness.sh): field click (236,239) -> "ui system
-select ship 0" + marker 94/96 white px; lane click (34,393) -> "ui sysview
-lane order ship 0 -> Terpsichore"; row click -> "ui sysview row 0 select
-ship" (s5probe, app alive throughout — the witness S5 xsend segfault is
-xsend-vs-Xvfb, not the game). PINS test_planetpos_tp10shipcmd.cpp P1-P3
-(fx/fz survive save/load exact, none zero) + P4 (fixture load -> order ->
-save -> reload -> orderTarget survives; fixture read-only), suite 1147/0.
-L5 MEASURED PARTIALLY: right-click after an order shows no observable change
-(the issue clears selection at the 0x1bab3 law) — the cancel SCOPE stays
-open for the dbg-rig measurement. CHANGELOG: two player-visible lines.
-NEXT: tP10-SHIPCMD-L2 (ship-context right pane).

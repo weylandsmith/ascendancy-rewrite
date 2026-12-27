@@ -32,6 +32,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -344,6 +345,52 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPCMD 2026-12-26 (D48 L1+L3: SHIPS SELECT IN A LOADED GAME,
+AND A LANE CLICK MOVES THEM — THE PLAYTEST-12 "UNABLE TO SELECT OR ORDER"
+DEFECT IS REPRODUCED, ROOT-CAUSED AND FIXED ON THE REPORTER'S OWN SAVE).
+REPRODUCTION FIRST (docs/re/_wip_tP10SHIPCMD.md F0/F1): the reporter's save
+work/r1/evidence/tp10shipcmd_repro_03.sav (CSAV v4, day 391, Enterprise at
+Crell) loads via the title LOAD route (--resume NEVER loads a save —
+main.cpp:902 pre-selects Campaign and builds a fresh one, F0) and the probe
+(probe_tp10shipcmd.cpp) measured the ship AND both planet dots projecting to
+the SAME pixel (236,239) — the pinhole. ROOT CAUSE (F2/F3): Planet::fx/fz —
+the system-field position — is DERIVED state the save never writes (index +
+name only) and the reader never re-derived, so EVERY planet of EVERY loaded
+system sat on the sun; the field click's dot-vs-ship tie was SCREEN
+DISTANCE with <= (dot always won at the same pixel) and the dot arm CLEARS
+the ship selection (F4) — no ship was selectable in ANY loaded game, while
+fresh games (generation fills fx/fz) never showed it. FIX: the reader
+re-derives positions via applyPlanetFieldPositions(planets, seed, slot) —
+EXACT, not approximate: regeneration reproduces the fixture 100/100 star
+slots, 313/313 planet names, Crell p0 at the 672-family radius the
+tP10-SHIPORDERG F4a census measures; golden checksums
+a926d020cd65e494/3cd286c0881cfdfb/29ef77ea05d9b026 identical pre/post the
+mapgen refactor (generation is a no-op). NOT serialised: kSaveVersion bump
+would refuse every existing save including the reporter's. Tie-break now
+DEPTH (vendor one-list backward hit-walk 0x1d7dc sort DESC [item+0x2f],
+0x1a3b8/0x1a3da; tie->ship is a NAMED choice, equal-depth clip order
+TRIGGER: UNKNOWN t296 S6) via sysFieldPickPrefersDot, and the dot arm's
+planetIndex-vs-vector-index mixup fixed (sysDotVectorIndex — the colonised
+flag was read off the WRONG dot). L3 LANDED: ship selected + click a LANE
+MARKER in the system view issues issueShipOrder to the lane's far endpoint
+(LaneDrop::farStar, hover law 0x1dd66..0x1dd84) — TRIGGER UNKNOWN vendor
+(t323/t332 arming chain unreachable), user law governs (tP10-ESCPLANET
+precedence); lane hit = the hover's own sprite-bbox test, MEASURED hittable
+at the stub end (34,393 kind 2), NOT the dropline midpoint (31,369 kind -1)
+— the marker is the target, the line is chrome. WITNESSED on the reporter's
+save (scripts/tP10SHIPCMD_witness.sh): field click (236,239) -> "ui system
+select ship 0" + marker 94/96 white px; lane click (34,393) -> "ui sysview
+lane order ship 0 -> Terpsichore"; row click -> "ui sysview row 0 select
+ship" (s5probe, app alive throughout — the witness S5 xsend segfault is
+xsend-vs-Xvfb, not the game). PINS test_planetpos_tp10shipcmd.cpp P1-P3
+(fx/fz survive save/load exact, none zero) + P4 (fixture load -> order ->
+save -> reload -> orderTarget survives; fixture read-only), suite 1147/0.
+L5 MEASURED PARTIALLY: right-click after an order shows no observable change
+(the issue clears selection at the 0x1bab3 law) — the cancel SCOPE stays
+open for the dbg-rig measurement. CHANGELOG: two player-visible lines.
+NEXT: tP10-SHIPCMD-L2 (ship-context right pane).
 
 LANDED tP10-SHIPORDER-G 2026-12-26 (A SHIP LEAVES ORBIT NEAR THE PLANET IT
 LEFT — THE ORBIT-SLOT TRIPLE IS MEASURED AND PORTED; playtest-10 item 5;
