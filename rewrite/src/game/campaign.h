@@ -1075,15 +1075,23 @@ public:
     // Returns true == the vendor's ACCEPT (-1 at 0x15cd0: the map leaves
     // target mode and posts the 0x326 commit, which with a system row
     // selected writes NO movement order — 0x15e23/F10, the headline law).
-    bool requestAttack(int owner, int fleetIdx, int gizmoIdx,
-                       int targetFleetIdx) {
+    // tGIZMO-TARGETMODE QUERY FORM (docs/re/_wip_tGIZMOTARGET.md F2): the
+    // vendor's HOVER leg 0x1b2d9..0x1b336 posts the SAME msg 0x322 the click
+    // leg posts and keeps ONLY the accept bit — it discards the return value
+    // except to pick the leader-line colour (0xf3 white / 0x6b dark), so the
+    // validator runs on EVERY HOVER with no commit. The predicate therefore
+    // has to be callable without mutating: each request* validator is split
+    // into this const test + the commit tail. NO SECOND PREDICATE EXISTS —
+    // the hover line and the click share one body, so they cannot diverge.
+    bool attackShipPredicate(int owner, int fleetIdx, int gizmoIdx,
+                             int targetFleetIdx) const {
         if (fleetIdx < 0 || fleetIdx >= int(fleet_.size())) return false;
-        auto& sh = fleet_[size_t(fleetIdx)];
+        const auto& sh = fleet_[size_t(fleetIdx)];
         if (sh.owner != owner) return false;  // the rail only ever selects MY
                                               // ship (0x1b9f6 owner gate)
         if (targetFleetIdx < 0 || targetFleetIdx >= int(fleet_.size()))
             return false;
-        auto& tg = fleet_[size_t(targetFleetIdx)];
+        const auto& tg = fleet_[size_t(targetFleetIdx)];
         if (targetFleetIdx == fleetIdx) return false;  // 0x4bae2
         // 0x4b982 both kind-4; 0x4b997 same star (the port's +0x59 analog).
         if (sh.orbitStar >= 0 || sh.orderTarget >= 0) return false;
@@ -1105,6 +1113,13 @@ public:
                 double(gz->range) * 32.0)
                 return false;
         }
+        return true;
+    }
+    bool requestAttack(int owner, int fleetIdx, int gizmoIdx,
+                       int targetFleetIdx) {
+        if (!attackShipPredicate(owner, fleetIdx, gizmoIdx, targetFleetIdx))
+            return false;
+        auto& sh = fleet_[size_t(fleetIdx)];
         // ACCEPT. The vendor ORDER is write-then-test (0x15c63 stores the
         // block, THEN 0x15cc5 kicks the validator): a refused request leaves
         // a stale block on the record, harmless because nothing consumes it
@@ -1152,10 +1167,13 @@ public:
     // CLEARS the pending move order (0x1636a runs on every accepted 0x326
     // commit, F11). The POWER SPEND is the edx==1 order-issue edge (0x4c958,
     // FIRE LAW F8) — seam (d), not this wire.
-    bool requestAttackPlanet(int owner, int fleetIdx, int gizmoIdx,
-                             int starIdx, int planetIdx) {
+    // tGIZMO-TARGETMODE QUERY FORM (see attackShipPredicate): the predicate
+    // half split out so the hover leader line can ask the SAME question the
+    // click asks (docs/re/_wip_tGIZMOTARGET.md F2), without committing.
+    bool attackPlanetPredicate(int owner, int fleetIdx, int gizmoIdx,
+                               int starIdx, int planetIdx) const {
         if (fleetIdx < 0 || fleetIdx >= int(fleet_.size())) return false;
-        auto& sh = fleet_[size_t(fleetIdx)];
+        const auto& sh = fleet_[size_t(fleetIdx)];
         if (sh.owner != owner) return false;  // rail selects MY ship only
         if (starIdx < 0 || starIdx >= int(galaxy_.stars.size())) return false;
         const auto& pl = galaxy_.stars[size_t(starIdx)].planets;
@@ -1174,6 +1192,14 @@ public:
                 double(gz->range) * 32.0)          // 0x4c8f4 max-range, F16
                 return false;
         }
+        return true;
+    }
+    bool requestAttackPlanet(int owner, int fleetIdx, int gizmoIdx,
+                             int starIdx, int planetIdx) {
+        if (!attackPlanetPredicate(owner, fleetIdx, gizmoIdx, starIdx,
+                                   planetIdx))
+            return false;
+        auto& sh = fleet_[size_t(fleetIdx)];
         sh.attackGizmo = gizmoIdx;                 // 0x15c63 request block
         sh.attackTarget = planetIdx;
         sh.attackTargetStar = starIdx;
@@ -1206,10 +1232,15 @@ public:
     // 0x4cbe9..0x4cd7c runs right after the accept-AND + power spend, so
     // THIS wire is the vendor's edx==1 edge; the POWER SPEND 0x4cbe3 itself
     // stays the named ShipInTransit-no-power-word seam).
-    bool requestAttackLane(int owner, int fleetIdx, int gizmoIdx,
-                           int laneIdx) {
+    // tGIZMO-TARGETMODE QUERY FORM (see attackShipPredicate): everything up
+    // to the request-block store, const. THE COMMIT TAIL (the marker legs
+    // 0x4cbe9..0x4cc1f) stays on the mutating side ONLY — hovering must not
+    // close a lane (docs/re/_wip_tGIZMOTARGET.md F2: the hover leg reads the
+    // verdict, it never commits).
+    bool attackLanePredicate(int owner, int fleetIdx, int gizmoIdx,
+                             int laneIdx) const {
         if (fleetIdx < 0 || fleetIdx >= int(fleet_.size())) return false;
-        auto& sh = fleet_[size_t(fleetIdx)];
+        const auto& sh = fleet_[size_t(fleetIdx)];
         if (sh.owner != owner) return false;
         if (laneIdx < 0 || laneIdx >= int(galaxy_.lanes.size())) return false;
         const Gizmo* gz = gizmoAt(gizmoIdx);
@@ -1247,6 +1278,13 @@ public:
                 double(gz->range) * 32.0)         // 0x4cb88 max-range, F16
                 return false;
         }
+        return true;
+    }
+    bool requestAttackLane(int owner, int fleetIdx, int gizmoIdx,
+                           int laneIdx) {
+        if (!attackLanePredicate(owner, fleetIdx, gizmoIdx, laneIdx))
+            return false;
+        auto& sh = fleet_[size_t(fleetIdx)];
         sh.attackGizmo = gizmoIdx;                 // 0x15c63 request block
         sh.attackTarget = laneIdx;
         sh.attackTargetStar = -1;                  // lanes are galaxy-wide
@@ -1275,6 +1313,7 @@ public:
         //   choice above (the end the ship is NOT at).
         //   cidx 0x33 (Lane Destabilizer 0x4cc40) and 0x3c (magnetron
         //   0x4ccfe) are NAMED UNPORTED legs (_wip_tP10LANEBLOCKPORT F6).
+        const Gizmo* gz = gizmoAt(gizmoIdx);  // predicate already proved != null
         if (gz->cat == GizmoCat::Weapon && gz->level > 1)
             laneClosed_[size_t(laneIdx)] = 0;      // 0x4cbfd and 0xfd
         else if (gizmoIdx == int(kCidxLaneBlocker))

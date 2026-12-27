@@ -139,6 +139,26 @@ start the push (only on the page's Q1 push-now answer or a queued user
 order).
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
+- tP10-PANECTRLS (USER WITNESS D48c 2026-12-27,
+  work/r1/evidence/windows-txt-button-labels.png — the five system-pane
+  control buttons are IDENTIFIED and FOUR ARE DEAD IN THE PORT): Pass(807)/
+  Repeat(809)/Auto(808)/OtherItems(805) all fall into sysview.cpp's default
+  seam printf arm ("no per-ship order model, t256c") — only MyItems(804)
+  does anything. This is the same playability class as the D48 order gaps:
+  Pass is the system-level turn control, Auto the auto-combat control.
+  LAW (help.txt verbatim, D48c): Pass = "make no move this round; other
+  species in the system get a chance to act"; Repeat = "just ordered a move,
+  press to continue its movement"; Auto = TWO modes (enemies present -> your
+  ships attack automatically until out of power; no enemies -> continuous
+  Repeat Move for ships with nav orders); Player Items = list objects you
+  own in this system; Other Items = list objects you do NOT own. TRIGGERs
+  are measured (the msg ids above, windows.txt BatControlWnd children);
+  RESOLVERs unread — start at the BatControlWnd 0x15xxx msg dispatcher
+  (writers of [win+0xb9]; MyItems' handler 0x158c0 is already ported as the
+  pane-mode-1 exit, so the sibling arms are nearby). Port order by
+  playability: Pass first (it gates ending a system round), then Repeat,
+  then Auto's no-enemies mode, then OtherItems list, then Auto-combat last
+  (it needs the attack resolver). Each: RE the handler, port, pin, CHANGELOG.
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; UNANSWERED as of 2026-12-27
   09:10 re-check). "P13 push build = push-now" -> the PUSH task jumps the

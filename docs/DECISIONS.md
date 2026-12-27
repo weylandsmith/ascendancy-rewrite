@@ -1828,3 +1828,45 @@ row (HULL/WEAPONS/DEFENSES/SENSORS/ENGINES/ENERGY/SPECIAL, msgs 50-57,
 already ported as hudlayout gizmoCatForShipTab). The four-button pane in the
 SYSTEM VIEW is a separate surface with msgs 810/811/813/812 and is NOT the
 same control.
+
+## D48c — THE FIVE SYSTEM-PANE CONTROL BUTTONS, IDENTIFIED (USER WITNESS,
+2026-12-27, work/r1/evidence/windows-txt-button-labels.png: "1 is Pass, 2 is
+Repeat Move, 3 is Auto, 4 is Player Items, 5 is Other Items") — CONFIRMED
+against windows.txt geometry + help.txt titles; this CLOSES the discrepancy
+D48b raised about those five names.
+
+NUMBER -> BUTTON -> windows.txt NAME/MSG/HELPINDEX -> PORT RECT (already in
+rewrite/src/ui/sysview.cpp kSysCtl table) -> help.txt LAW:
+  1 Pass         Pass        807 batpass  479,55-522,85   "make no move this
+                                    round; other species in the system will
+                                    have a chance to act when you press Pass"
+  2 Repeat Move  Repeat      809 batrep   531,55-574,85   "if you have just
+                                    ordered a ship to move, pressing this
+                                    button will cause it to continue its
+                                    movement"
+  3 Auto         Auto        808 batauto  583,55-626,85   TWO MODES: enemies
+                                    in system -> your ships attack
+                                    automatically until out of power; no
+                                    enemies -> continuous Repeat Move for
+                                    ships with navigation orders
+  4 Player Items My^Items    804 myitem   479,103-548,133 "fill the list with
+                                    the objects you OWN in this system"
+  5 Other Items  Other^Items 805 otitem   557,103-626,133 "fill the list with
+                                    the objects you DO NOT own in this system"
+Top row left-to-right = Pass, Repeat, Auto (the port's own RECT table
+independently gives that left-to-right order and it matches the numbered
+screenshot 1/2/3); second row = Player Items, Other Items = 4/5. The four
+gizmo-category buttons of D48b (W/S/Z/I, msgs 810/811/813/812) are a
+DIFFERENT row, lower still, under the ship header.
+
+PORT STATUS MEASURED (not assumed): all five have RECT+msg wired in
+kSysCtl (sysview.cpp:46-50), and MyItems(804) is the ONLY one with behavior
+(tP10-SHIPCMD-L2 exit 0x158c0 -> pane mode 1, drops the detail selection).
+Pass/Repeat/Auto/OtherItems fall into the default arm: a seam printf "no
+per-ship order model, t256c" — FOUR DEAD BUTTONS in the system view, one of
+which (Pass) is the system-level turn control and Auto is the auto-combat
+control. That is a PLAYABILITY gap of the same class as the D48 order gaps,
+and it is why the system view feels inert. The help text above is the law for
+each; the TRIGGER is measured (msg ids above), the RESOLVER for 807/808/809/
+805 is unread (start at the msg dispatcher the D48a work mapped: BatControlWnd
+0x15xxx family, writers of [win+0xb9]).

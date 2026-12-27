@@ -283,6 +283,7 @@ add_executable(run_tests
   tests/test_pointorder_tp10l4.cpp
   tests/test_attackreq_tp10l6.cpp
   tests/test_laneblock_tp10lane.cpp
+  tests/test_gizmotarget_tp10tm.cpp
   tests/test_planetpos_tp10shipcmd.cpp
   tests/test_syszoomclamp_tsysartflicker.cpp
   tests/test_syszoomlaw_t631syszoom.cpp

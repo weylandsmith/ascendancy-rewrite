@@ -77,6 +77,46 @@ const SDL_Color kDim{150, 130, 110, 255};
 // site ever measured). Rail labels draw kRailInk; other kText sites stay.
 const SDL_Color kRailInk{255, 255, 255, 255};
 
+// tGIZMO-TARGETMODE F1 (docs/re/_wip_tGIZMOTARGET.md): build the OS cursor
+// from a MOUSE.SHP record. The vendor's cursor chooser fn 0x1be10 selects a
+// record of the window's CURSORSHAPE library (windows.txt: only BatModeWnd
+// L1186 and cosmos L216 carry CURSORSHAPE, both value 2 — this library) by
+// id = base + mode-offset + (clip-under-cursor ? 1 : 0). Transparent pixels
+// are the row-walk SKIP runs: decode() writes only written pixels, so the
+// blitShapeFlatPen double-decode sentinel trick (fill 0xAA / 0x55, decode
+// both, equal == written) marks them. Hotspot = the record anchor: every
+// target-mode record measures bbox (-8,-8)-(8,8), i.e. hotspot (-left,-top)
+// = the glyph CENTRE (the measured k10/k11 rings are centred on the anchor).
+static SDL_Cursor* makeShapeCursor(
+    const ascend::formats::ShapeLibrary& lib, int rec) {
+    if (rec < 0 || rec >= int(lib.count())) return nullptr;
+    const auto& r = lib.record(rec);
+    if (r.width == 0 || r.height == 0 || r.width > 64 || r.height > 64)
+        return nullptr;  // cursor sanity bound (vendor cursors are <=16x16)
+    std::vector<uint8_t> a(size_t(r.width) * r.height, 0xAA),
+        b(size_t(r.width) * r.height, 0x55);
+    if (!lib.decode(rec, a) || !lib.decode(rec, b)) return nullptr;
+    SDL_Surface* surf = SDL_CreateRGBSurfaceWithFormat(
+        0, int(r.width), int(r.height), 32, SDL_PIXELFORMAT_ARGB8888);
+    if (!surf) return nullptr;
+    if (SDL_MUSTLOCK(surf)) SDL_LockSurface(surf);
+    auto* px = static_cast<uint32_t*>(surf->pixels);
+    for (int y = 0; y < int(r.height); y++)
+        for (int x = 0; x < int(r.width); x++) {
+            const size_t k = size_t(y) * r.width + size_t(x);
+            // Written pixel -> game.pal colour; skip-run -> fully
+            // transparent (the cursor shows the game beneath it).
+            px[y * surf->pitch / 4 + x] =
+                (a[k] == b[k])
+                    ? (0xFF000000u | (chromePaletteArgb(a[k]) & 0x00FFFFFFu))
+                    : 0u;
+        }
+    if (SDL_MUSTLOCK(surf)) SDL_UnlockSurface(surf);
+    SDL_Cursor* c = SDL_CreateColorCursor(surf, -int(r.left), -int(r.top));
+    SDL_FreeSurface(surf);
+    return c;
+}
+
 void filledCircle(SDL_Renderer* r, int cx, int cy, int rad) {
     for (int dy = -rad; dy <= rad; ++dy)
         for (int dx = -rad; dx <= rad; ++dx)
@@ -600,6 +640,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // edge the port refuses to reproduce: any non-targetable row click
     // disarms.)
     int sysArmedGiz = -1;
+    // tGIZMO-TARGETMODE F2/F3 (docs/re/_wip_tGIZMOTARGET.md): what the hover
+    // leg resolved under the cursor WHILE sysArmedGiz >= 0 (the vendor's
+    // [win+0xaf] hovered clip + the msg-0x322 verdict the leader-line colour
+    // rides). Reset every motion event; only meaningful while armed.
+    ascend::ui::SysTargetHover sysTargetHover{};
+    // F1: ANY clip under the cursor (the vendor's +1 term tests [win+0xaf]
+    // != 0 — sun/planet/lane/ship/decor all count, 0x1d39c clip list), which
+    // is BROADEN than sysTargetHover.kind (targetable kinds only).
+    bool sysTargetClipHovered = false;
     int played = 0;
     // tPF-1b: >0 when the harness turn cap ended the run; the final line
     // (after "ui ok: turn N") names it so it can never read like game-over.
@@ -712,6 +761,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             std::printf("ui sysview nebulae refused: %s\n", serr.c_str());
         std::fflush(stdout);
     }
+    // tGIZMO-TARGETMODE F1 (docs/re/_wip_tGIZMOTARGET.md): MOUSE.SHP is the
+    // CURSORSHAPE library — windows.txt attaches CURSORSHAPE 2 to exactly two
+    // windows (BatModeWnd L1186 = the system map, cosmos L216), and the
+    // chooser fn 0x1be10 indexes THIS library (already loaded above for the
+    // exit-corner glyph) by base+mode-offset+hover. Measured record content
+    // (validated r1_shp_unifiedlaw parse + game.pal): k2 green ramp (idle),
+    // k3 blue+yellow ramp (idle over a clip), k10 the light-blue ring
+    // {105..107,109..111,151} (target mode, nothing under the cursor), k11
+    // the SAME ring plus reds {82,83} (target mode over a clip) — the D48a
+    // witness "plain circle -> light-blue ring + red cross".
+    // The currently-installed SDL cursor built from mouseLib (-2 = none
+    // installed, -1 = installed default arrow). Rebuilt only when the
+    // computed record id CHANGES (the vendor's chooser runs per hover msg
+    // but SetCursor per-frame would churn the OS).
+    int installedCursorRec = -2;
+    SDL_Cursor* installedCursor = nullptr;
     for (int i = 0; i < 11; i++) {
         std::string lerr;
         if (!kLibs[i].load(dataRoot + "/extracted/ascend01/data/" + kLibFiles[i],
@@ -2087,6 +2152,88 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     }
                 } else if (sysHover.kind != SysHoverKind::None) {
                     sysHover = SysHover{};
+                }
+                // tGIZMO-TARGETMODE F1/F2 (docs/re/_wip_tGIZMOTARGET.md):
+                // while the gizmo row has ARMED map target mode (sysArmedGiz
+                // >= 0 — the rail-row TRIGGER 0x16076/0x1b7dd leg already
+                // landed in tP10-SHIPL6), the vendor's HOVER leg 0x1b2d9
+                // re-runs the click's hit resolution EVERY motion event and
+                // posts the SAME msg 0x322 validator, keeping only the
+                // accept bit for the leader-line colour (0xf3 white / 0x6b
+                // dark; help.txt batlw p2 "WHITE if you are IN RANGE, or
+                // DARK if you are OUT of range"). The port mirrors that:
+                // resolve the hovered clip with the click chain's OWN hit
+                // helpers (one hit law, cannot diverge), query the const
+                // predicate halves (NEVER the mutating request* — hovering
+                // must not commit), and store the verdict for the paint leg.
+                // NO clip hovered -> no line (the 0x1b25b out-of-bounds arm
+                // clears [win+0xaf], F4).
+                sysTargetHover = SysTargetHover{};
+                sysTargetClipHovered = false;
+                if (sysArmedGiz >= 0 && sysSelShip >= 0 &&
+                    screen == kScreenSystemView && selected >= 0 &&
+                    inRect(kBatModeWnd, Pt{ev.motion.x, ev.motion.y})) {
+                    const auto tDots = systemOrbits(camp, selected, systemCam);
+                    const auto tLanes =
+                        systemLaneDrops(camp, selected, systemCam);
+                    const auto tShips =
+                        systemShipObjects(camp, selected, systemCam);
+                    const Pt p{ev.motion.x, ev.motion.y};
+                    const int tShipHit = sysShipHit(tShips, p);
+                    // hitOrbitDot names a PLANET INDEX; vector access goes
+                    // through sysDotVectorIndex (tP10-SHIPCMD F4b — the sort
+                    // moved the dot).
+                    const int tHit = hitOrbitDot(tDots, p);
+                    const int tDotHit = sysDotVectorIndex(tDots, tHit);
+                    const SysHover tH = sysHoverHit(
+                        tDots, {}, 0.0,
+                        fieldProject(systemCam, 0.0, 0.0,
+                                     sysSunHeightCells(systemCam.zs)),
+                        tLanes, p, SysHoverArt{}, 0.0, SysHoverArt{}, 0.0);
+                    const bool tDotNearer = sysFieldPickPrefersDot(
+                        tDotHit >= 0,
+                        tDotHit >= 0 ? tDots[size_t(tDotHit)].depth : 0.0,
+                        tShipHit >= 0,
+                        tShipHit >= 0
+                            ? tShips[size_t(tShipHit)].depth
+                            : 0.0);
+                    // THE CLIP UNDER THE CURSOR (the vendor's [win+0xaf]):
+                    // the click arm's own hit set — ship > dot > lane, the
+                    // depth tie-break the click uses (tP10-SHIPCMD F4).
+                    SysTargetHover th;
+                    // F1's +1 term is ANY clip under the cursor (the vendor
+                    // tests [win+0xaf] != 0 — sun/planet/lane/ship/decor,
+                    // 0x1d39c), BROADER than the targetable kinds below.
+                    sysTargetClipHovered = tShipHit >= 0 || tDotHit >= 0 ||
+                                           tH.kind != SysHoverKind::None;
+                    if (!tDotNearer && tShipHit >= 0) {
+                        th.kind = 2;
+                        th.index = tShips[size_t(tShipHit)].fleetIndex;
+                        th.tip = tShips[size_t(tShipHit)].pos;
+                        th.accepted = camp.attackShipPredicate(
+                            ag::kPlayer, sysSelShip, sysArmedGiz, th.index);
+                    } else if (tDotHit >= 0) {
+                        th.kind = 1;
+                        th.index = tDots[size_t(tDotHit)].planetIndex;
+                        th.tip = tDots[size_t(tDotHit)].pos;
+                        th.accepted = camp.attackPlanetPredicate(
+                            ag::kPlayer, sysSelShip, sysArmedGiz, selected,
+                            th.index);
+                    } else if (tH.kind == SysHoverKind::Lane) {
+                        th.kind = 3;
+                        th.index = tH.index;
+                        // THE LINE'S ENDPOINT IS THE LANE'S STUB POINT (the
+                        // clip's +0x25/+0x27 screen anchor, F2), i.e. the
+                        // projected stub the lane dropline starts at.
+                        for (const auto& ld : tLanes)
+                            if (ld.lane == th.index) {
+                                th.tip = ld.top;
+                                break;
+                            }
+                        th.accepted = camp.attackLanePredicate(
+                            ag::kPlayer, sysSelShip, sysArmedGiz, th.index);
+                    }
+                    sysTargetHover = th;
                 }
             } else if (ev.type == SDL_MOUSEBUTTONUP &&
                        ev.button.button == SDL_BUTTON_LEFT &&
@@ -8105,6 +8252,110 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         SDL_RenderDrawLine(ren, foot.x, foot.y, head.x,
                                            head.y);
                     }
+                    // tGIZMO-TARGETMODE F2 (docs/re/_wip_tGIZMOTARGET.md):
+                    // THE TARGET LEADER LINE. The vendor's hover leg
+                    // 0x1b2d9..0x1b384 draws a line from the ARMED clip
+                    // ([win+0xb3] = the selected ship's clip; the click arm
+                    // 0x1b9df stores it on arm) to the HOVERED clip
+                    // ([win+0xaf]) — endpoints are the clips' +0x25/+0x27
+                    // screen anchors read with sar 16 — through the 0x5bf71
+                    // line drawer with the palette index in edi: 0xf3 WHITE
+                    // when the msg-0x322 validator ACCEPTED the hovered pair
+                    // (`cmp eax,-1`), 0x6b DARK otherwise (help.txt batlw p2:
+                    // "WHITE if you are IN RANGE, or DARK if you are OUT of
+                    // range"). THE PORT: the hover leg above resolved the
+                    // hovered clip + ran the const predicate halves
+                    // (attackShip/Planet/LanePredicate — the SAME bodies the
+                    // click runs, no second predicate, no mutation); the line
+                    // rides that verdict via sysTargetLineColor. THE ARMED
+                    // CLIP is the selected ship's field marker (sysSelShip ->
+                    // its SysShipObj pos); no ship marker on screen -> NO
+                    // LINE (F3: the vendor derefs [win+0xb3] unguarded; the
+                    // port guards — named seam). Hover nothing -> kind 0 ->
+                    // no line (F4, the 0x1b25b clear). Drawn AFTER the bodies
+                    // and the pending-move dropline, BEFORE the hover text —
+                    // an overlay, never occluded by what it points at.
+                    if (sysArmedGiz >= 0 && sysTargetHover.kind != 0 &&
+                        sysSelShip >= 0) {
+                        // Resolve BOTH endpoints from THIS frame's projected
+                        // vectors (the vendor drawer reads the clips'
+                        // +0x25/+0x27 slots, which the updater refreshes
+                        // every frame — a moving camera drags the line's
+                        // endpoints with the bodies; the hover only sets the
+                        // clip IDENTITY, not its pixels).
+                        Pt armed{}, tip{};
+                        bool armedOk = false, tipOk = false;
+                        for (const auto& so : shipObjs)
+                            if (so.fleetIndex == sysSelShip) {
+                                armed = so.pos;
+                                armedOk = true;
+                                break;
+                            }
+                        if (sysTargetHover.kind == 2)
+                            for (const auto& so : shipObjs)
+                                if (so.fleetIndex == sysTargetHover.index) {
+                                    tip = so.pos;
+                                    tipOk = true;
+                                    break;
+                                }
+                        else if (sysTargetHover.kind == 1)
+                            for (const auto& d : dots)
+                                if (d.planetIndex == sysTargetHover.index) {
+                                    tip = d.pos;
+                                    tipOk = true;
+                                    break;
+                                }
+                        else if (sysTargetHover.kind == 3)
+                            for (const auto& ld :
+                                 systemLaneDrops(camp, selected, systemCam))
+                                if (ld.lane == sysTargetHover.index) {
+                                    tip = ld.top;  // stub anchor (F2)
+                                    tipOk = true;
+                                    break;
+                                }
+                        if (armedOk && tipOk) {
+                            const uint32_t largb = chromePaletteArgb(
+                                ascend::ui::sysTargetLineColor(
+                                    sysTargetHover.accepted));
+                            SDL_SetRenderDrawColor(
+                                ren, uint8_t((largb >> 16) & 0xff),
+                                uint8_t((largb >> 8) & 0xff),
+                                uint8_t(largb & 0xff), 255);
+                            SDL_RenderDrawLine(ren, armed.x, armed.y, tip.x,
+                                               tip.y);
+                        }
+                    }
+                    // tGIZMO-TARGETMODE F1: THE TARGET-MODE CURSOR. The
+                    // vendor's chooser fn 0x1be10 runs per hover msg and
+                    // selects MOUSE.SHP record base(2) + (mode==1 ? 8 :
+                    // mode 2/3 ? 6 : 0) + (clip under cursor ? 1 : 0) — in
+                    // target mode: k10 (light-blue ring) over empty field,
+                    // k11 (ring + red cross) over ANY clip. The port installs
+                    // the decoded record as the OS cursor whenever the
+                    // computed id changes, and restores the arrow the moment
+                    // target mode disarms or the field is left. (The +1 term
+                    // is ANY clip, F1's honest note — hence
+                    // sysTargetClipHovered, not the targetable-only kind.)
+                    // THE ACTIVE-WINDOW GATE 0x1be13 ([win+0x41] == active)
+                    // maps to: only while the system view owns the screen;
+                    // every other screen keeps the arrow (the restore branch
+                    // below runs OUTSIDE the system-view paint branch for
+                    // exactly this reason).
+                    if (sysArmedGiz >= 0 && mouseLib.count() > 11) {
+                        const int rec = ascend::ui::sysCursorShape(
+                            ascend::ui::SysCursorMode::kTarget,
+                            sysTargetClipHovered);
+                        if (rec != installedCursorRec) {
+                            SDL_Cursor* nc = makeShapeCursor(mouseLib, rec);
+                            if (nc) {
+                                SDL_SetCursor(nc);
+                                if (installedCursor)
+                                    SDL_FreeCursor(installedCursor);
+                                installedCursor = nc;
+                                installedCursorRec = rec;
+                            }
+                        }
+                    }
                     // tSYS2-HOVER-PORT (D44 item 4; docs/re/_wip_tSYS2HOVER.md
                     // F4/F8): the vendor's system-field status text is BARE
                     // ANCHORED TEXT at (win.x1-200, win.y1-30) = (265,442)
@@ -9972,6 +10223,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                          br.y0 + 8, label, true,
                          SDL_Color{255, 255, 255, 255});
             }
+        }
+        // tGIZMO-TARGETMODE F1 RESTORE BRANCH (fn 0x1be13's active-window
+        // gate, ported): the target-mode cursor is installed ONLY while the
+        // system view paints with target mode armed; ANY other frame (screen
+        // change, disarm, mouse leave) restores the arrow. Runs OUTSIDE the
+        // system-view paint branch on purpose — the install branch above only
+        // runs there, so this is the single restore point every frame.
+        if (!(sysArmedGiz >= 0 && screen == kScreenSystemView &&
+              mouseLib.count() > 11) &&
+            installedCursorRec != -1) {
+            SDL_SetCursor(SDL_GetDefaultCursor());
+            if (installedCursor) {
+                SDL_FreeCursor(installedCursor);
+                installedCursor = nullptr;
+            }
+            installedCursorRec = -1;
         }
         SDL_RenderPresent(ren);
     }

@@ -1185,6 +1185,84 @@ inline bool sysShipSelectable(const ascend::game::ShipInTransit& s,
 int sysShipHit(const std::vector<SysShipObj>& objs, Pt p,
                int radius = kSysHoverFallbackRadius);
 
+// ---- tGIZMO-TARGETMODE THE TARGET-MODE CURSOR LAW ------------------------
+// docs/re/_wip_tGIZMOTARGET.md F1 (runtime bytes of save 54.sav via
+// scripts/tP10SHIPL2_decode.py; byte-identical in work/r331_disasm.txt
+// 8412..8435). fn 0x1be10 is THE cursor chooser for the active window:
+//   0x1be13 [eax+0x41] == ds:0x7d35e  -> only the ACTIVE window sets a cursor
+//   0x1be1e bl = [eax+0xb7]           -> the window MODE byte (0 idle,
+//                                      1 TARGET-SELECT, 2 ship-selected,
+//                                      3 z-drag; 0x1b7dd/0x1ba39/0x1b103)
+//   0x1be24 edx = [eax+0xb8]          -> the window's CURSORSHAPE base
+//                                        (windows.txt: only TWO windows carry
+//                                        the key — BatModeWnd L1186 and
+//                                        cosmos L216, both value 2)
+//   0x1be2a mode 1        -> edx += 8   (TARGET MODE)
+//   0x1be34 mode 2 or 3   -> edx += 6
+//   0x1be41 [eax+0xaf] != 0 -> edx += 1  (A CLIP IS UNDER THE CURSOR)
+//   0x1be4b -> fn 0x5a1e4 -> fn 0x30a60(lib, id) = select MOUSE.SHP record id
+//                                            (geometry query 0x64ea9, call
+//                                            site 0x30aa7; t344 S1.3/S3.4)
+// So for the SYSTEM VIEW (base 2) the six reachable records are
+//   mode 0: 2 / 3     mode 1 (TARGET): 10 / 11     mode 2|3: 8 / 9
+// THE GLYPH CONTENT (mouse.shp decoded with the t61/t197 codec + game.pal
+// 6-bit scaled, 12 records, k2/k3/k8..k11 all 16x16 bbox (-8,-8,8,8) = the
+// hotspot is the CENTRE):
+//   k2  green ramp {146..151,193,240}      idle, nothing under the cursor
+//   k3  blue ramp {96..101,144,145}+yellow  idle, a clip under the cursor
+//   k10 LIGHT-BLUE ramp ONLY {105..107,109..111,151}  target mode, no clip
+//   k11 k10's blue ramp PLUS reds {81,82,83}          target mode + clip
+// k11 IS the user's D48a witness ("cursor is a plain circle over non-targets
+// and swaps to a reticule — light-blue ring + red cross — over a targetable
+// object"): the ring is k10, the cross is the red addition.
+// HONEST NOTE ON THE WITNESS: the measured +1 term is `[win+0xaf] != 0`, i.e.
+// ANY clip under the cursor (the system field's clip list carries sun/planet/
+// lane/ship/decor kinds, 0x1d39c), NOT "a targetable clip". Targetability is
+// what the LEADER-LINE COLOUR says (sysTargetLineColor below), not the cursor.
+// THE PORT'S CLIP SET is the click arm's own hit set (sysHoverHit + sysShipHit
+// with the same depth tie-break), so "a clip is hovered" means "the click
+// would resolve to an object" — the closest faithful reading.
+enum class SysCursorMode : int {
+    kIdle = 0, kTarget = 1, kShipSelected = 2, kHeightDrag = 3,
+};
+// The MOUSE.SHP record index for (mode, clip-under-cursor), `base` being the
+// window's CURSORSHAPE value (2 for BatModeWnd AND cosmos — windows.txt only
+// ever sets 2, so no other base is reachable in the port).
+inline int sysCursorShape(SysCursorMode mode, bool clipHovered, int base = 2) {
+    const int off = mode == SysCursorMode::kTarget
+                        ? 8
+                        : (mode == SysCursorMode::kShipSelected ||
+                           mode == SysCursorMode::kHeightDrag)
+                              ? 6
+                              : 0;
+    return base + off + (clipHovered ? 1 : 0);
+}
+// THE LEADER-LINE COLOUR LAW (docs/re/_wip_tGIZMOTARGET.md F2; the vendor's
+// HOVER leg 0x1b2d9..0x1b384 posts msg 0x322 with the HOVERED clip and keeps
+// ONLY the accept bit: `cmp eax,-1` -> edi = 0xf3, else edi stays 0x6b, then
+// the 0x5bf71 line drawer writes edi as the palette index per pixel
+// (`mov BYTE PTR [edi],al` 0x5c4b8)). game.pal 6-bit scaled: 0xf3 =
+// (255,255,255) WHITE, 0x6b = (68,109,161) dark slate. help.txt batlw page 2
+// says the same thing in prose: "The line pointing at the target you have
+// selected will be WHITE if you are IN RANGE, or DARK if you are OUT of
+// range" — the line is the RANGE/TARGET-FLAG GATE MADE VISIBLE.
+inline int sysTargetLineColor(bool accepted) { return accepted ? 0xf3 : 0x6b; }
+
+// THE HOVER TARGET RECORD (docs/re/_wip_tGIZMOTARGET.md F2/F3): what the
+// hover leg resolved the cursor's clip to, plus the validator's verdict the
+// leader-line colour rides. kind 0 = nothing hovered (the 0x1b25b arm clears
+// [win+0xaf], so NO line); 1 planet, 2 ship, 3 lane (the msg-0x322 action
+// kinds 2/3/4 of the click arm 0x1b96a..0x1b984, minus the sun — a sun clip
+// carries no targetable record). `tip` is the LINE'S ENDPOINT: the hovered
+// clip's screen anchor, the clip +0x25/+0x27 the drawer reads with sar 16
+// (ship/planet pos, lane STUB point — the projected stub, not the foot).
+struct SysTargetHover {
+    int kind = 0;
+    int index = -1;      // planetIndex / fleetIndex / lane index
+    Pt tip{};
+    bool accepted = false;  // the QUERY predicate's verdict (no mutation)
+};
+
 // ---- tSYS2-A THE FIELD SELECTION MARKER (D43 item 2; MEASURED law,
 // docs/re/_wip_tSYS2A.md F3/F4b/F6) ----------------------------------------
 // The vendor marks the SELECTED system object with a 1-px PURE-WHITE (255,
