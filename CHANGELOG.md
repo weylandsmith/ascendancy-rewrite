@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-26
+- A debug launch flag `--dbg-attack-demo` now stages a two-ship combat scene
+  (your ship with a fitted Mass Barrage Gun, plus an enemy ship in the same
+  star) so the new ship-attack flow can be exercised without playing to an
+  encounter. Witness instrumentation only — no game rules change; ordinary
+  games are untouched.
 - In the system view, click one of your ships, click a WEAPON row in its
   SYSTEMS pane, then click an enemy ship: the attack is ordered. The weapon
   must be in range and both ships must be in the same star system; a refused

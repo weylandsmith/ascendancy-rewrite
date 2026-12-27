@@ -98,6 +98,15 @@ struct Options {
                                                 // (FUN_00046de0 sum) has a
                                                 // live data path; 0 off;
                                                 // witness-only
+    bool dbgAttackDemo = false;                 // tP13-PLAYTEST witness hook:
+                                                // player ship WITH a fitted
+                                                // weapon + one enemy ship in
+                                                // the SAME star, the whole
+                                                // state the L6 attack chain
+                                                // (0x4b8e4 both-kind-4 +
+                                                // same-star + TARGETSHIP
+                                                // gizmo) needs and no boot
+                                                // path produces; witness-only
     int playerSpecies = -1;                     // specnum 0..20 (docs/re/species.md)
     int stars = 50;                             // galaxy density (t78 ladder
                                                 // 15/25/50/75/100; mapgen.md
@@ -159,6 +168,8 @@ bool parseArgs(int argc, char** argv, Options* o) {
             o->dbgSeenTech = std::atoi(argv[++i]);  // tSYSSCR-12 witness hook
         else if (a == "--dbg-res-items" && i + 1 < argc)
             o->dbgResItems = std::atoi(argv[++i]);  // tP9-Q12b witness hook
+        else if (a == "--dbg-attack-demo")
+            o->dbgAttackDemo = true;  // tP13-PLAYTEST witness hook (see Options)
         else if (a == "--species" && i + 1 < argc)
             o->playerSpecies = std::atoi(argv[++i]);
         else if (a == "--stars" && i + 1 < argc)
@@ -204,6 +215,9 @@ void usage() {
         "  --audio-trace print one line per played sound (wiring instrument)\n"
         "  --dbg-res     print 'dbg-res t<turn> owner <o> bucket <b> add <a>\n"
         "                prog <p> cost <c>' per owner per turn (tRS-V2w)\n"
+        "  --dbg-attack-demo tP13 witness hook: player ship WITH a fitted\n"
+        "                Mass Barrage Gun + one enemy ship in the home star\n"
+        "                (the L6 attack-chain witness state; witness-only)\n"
         "  --campaign N  play N turns of a seeded campaign (docs/re/turnloop.md)\n"
         "  --seed S      seed for --campaign (default 1)\n"
         "  --ui          boot to the TITLE SCREEN (t385, docs/re/boot.md);\n"
@@ -798,6 +812,51 @@ int main(int argc, char** argv) {
                     break;
                 }
         }
+        // tP13-PLAYTEST WITNESS HOOK: the L6 attack chain (Campaign::
+        // requestAttack = vendor 0x4b8e4) needs BOTH a player ship WITH a
+        // fitted weapon row AND an enemy ship in the SAME star system —
+        // no boot path produces either (fleet_ starts empty; no enemy ever
+        // parks in the home star; designSlots stay 0xff without a design
+        // step, OQ-019). Inject the minimal state the cited validator
+        // reads: player ship (fleet 0) with designSlots[0] = gizmo row 0
+        // Mass^Barrage^Gun (gizmos.txt: cat 0, power 1, RANGE 25, flags
+        // {0,1,2} -> GZ_TARGETSHIP bit 0; range limit 25<<5 = 800 world
+        // units), and one enemy (fleet 1, owner 1, hull class 1 Medium) at
+        // posZ 640 — inside the 800-unit range, and it projects ~19 px
+        // ABOVE the player ship at the default system cam (the fieldProject
+        // affine at yaw 0, zs 1.0: (0,0,0) -> (236,239), (0,0,640) ->
+        // (236,220)), so both sprites are separately clickable inside the
+        // 9 px sysShipHit radius. REPLACES fleet_ wholesale (setFleetForTest
+        // precedent) — on a loaded save the restored fleet is swapped for
+        // the demo pair; the flag is opt-in, the untouched paths stay
+        // bit-identical. Witness-only, NOT a game-law change.
+        if (o.dbgAttackDemo) {
+            int hs = camp->homeStarFor(ascend::game::kPlayer);
+            if (hs < 0)
+                for (int s = 0; s < int(camp->galaxy().stars.size()); ++s)
+                    if (camp->starOwner(s) == ascend::game::kPlayer) {
+                        hs = s;
+                        break;
+                    }
+            if (hs >= 0) {
+                ascend::game::ShipInTransit me;
+                me.owner = ascend::game::kPlayer;
+                me.from = hs;
+                me.target = hs;
+                me.designSlots[0] = 0;  // Mass^Barrage^Gun (gizmos row 0)
+                me.designFilled = 1;
+                ascend::game::ShipInTransit foe;
+                foe.owner = 1;
+                foe.from = hs;
+                foe.target = hs;
+                foe.hullClass = 1;  // Medium (kVendorAiHullClass law)
+                foe.posZ = 640.f;   // 640 <= 25<<5: inside gun range
+                camp->setFleetForTest({me, foe});
+                std::printf("dbg-attack-demo home=%d player=fleet0(giz0) "
+                            "enemy=fleet1 posZ=640\n", hs);
+                std::fflush(stdout);
+            }
+        }
         // tP9SYSWITE-1 WITNESS HOOK: order a project on the player's home star
         // so the system-view BUILD-MARKER arm (ui.cpp pendingItemFor(selected)
         // >= 0) has a live data path, exactly the state the playtest-9 witness
@@ -958,6 +1017,36 @@ int main(int argc, char** argv) {
                         c->setFleetForTest({{ascend::game::kPlayer, s, s}});
                         break;
                     }
+            }
+            // tP13-PLAYTEST WITNESS HOOK (same body as the fresh-campaign
+            // site above — the load path REPLACES the restored fleet; the
+            // flag is opt-in, so a plain load stays bit-identical).
+            if (o.dbgAttackDemo) {
+                int hs = c->homeStarFor(ascend::game::kPlayer);
+                if (hs < 0)
+                    for (int s = 0; s < int(c->galaxy().stars.size()); ++s)
+                        if (c->starOwner(s) == ascend::game::kPlayer) {
+                            hs = s;
+                            break;
+                        }
+                if (hs >= 0) {
+                    ascend::game::ShipInTransit me;
+                    me.owner = ascend::game::kPlayer;
+                    me.from = hs;
+                    me.target = hs;
+                    me.designSlots[0] = 0;  // Mass^Barrage^Gun row 0
+                    me.designFilled = 1;
+                    ascend::game::ShipInTransit foe;
+                    foe.owner = 1;
+                    foe.from = hs;
+                    foe.target = hs;
+                    foe.hullClass = 1;
+                    foe.posZ = 640.f;
+                    c->setFleetForTest({me, foe});
+                    std::printf("dbg-attack-demo home=%d player=fleet0(giz0) "
+                                "enemy=fleet1 posZ=640\n", hs);
+                    std::fflush(stdout);
+                }
             }
             if (o.dbgPendingBuild) {
                 const int hs = c->homeStarFor(ascend::game::kPlayer);
