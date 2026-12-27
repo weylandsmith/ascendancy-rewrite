@@ -5970,12 +5970,39 @@ re-arms the march toward [ship+0x5e] each turn (0x41c2f..0x41c4e, sub-action
 PLAYER's (0x9a6 assert) — it is a movement order, never an attack. The attack
 carrier is the [ship+0x62..] request block, spent by the 0x4a360 caller that
 passes edx=1 (0x16de8 rail-window family, 0x25569 the AI issuer). ***
+THE SPEND/CADENCE QUESTION CLOSED AT MEASUREMENT tP10-SHIPL6-FIRE 2026-12-26
+(F12/F13, docs/re/_wip_tP10SHIPL6.md; instruments scripts/tP10SHIPL6FIRE_scan.py
++ _tree.py): a byte-exact census of EVERY word-decrement encoding in the code
+span [0x14bb0,0x82bb0) finds EXACTLY ONE site — `dec word [ecx+1]` at 0x4a390,
+the edx==1 leg of 0x4a360 — so the charge has ONE spend site, reached only via
+the kick 0x49f28 with edx==1, and the edx==1 caller census is exactly TWO
+roads: (A) THE AI: fn 0x25400 (inside the once-per-turn race routine 0x249b4,
+caller 0x25056) issues each order through 0x41260 (its only two callers
+program-wide: here and the UI group-commit 0x16eb0) and 0x25580 dispatches the
+returned kind — kind 3 -> 0x25560 edx=1 kick = ONE CHARGE AT ISSUE TIME, once
+per order, inside the per-order loop, with NO re-fire leg for a standing
+request; (B) THE PLAYER: fn 0x16de8 (kind 3 -> edx=1 kick, kind 2 -> 0x39c10,
+BOTH arms then clear the selection at 0x16e22) reached from exactly 3 sites
+and NO table entry (full E8 + full-image u32 census): 0x1b8e3 (BatModeWnd
+msg-1/2 arm gated [win+0xb7]==4, the ship-DETAIL pane that 0x17224 sets —
+leaving detail spends the pending request of the selected ship; msg-8
+reachability to this arm is WALKER-AMBIGUOUS, named), 0x1764d (the
+[win+0x4f37] switch arm 0x17611, success-only after posting msg 0x52), and
+0x16f09 (the tail of the group-order commit fn 0x16e4c, callers 0x159f9/
+0x15a7e = the msg 0x324/0x325 arms: issue every queued order through 0x41260,
+validate kind-3 with edx=0, then spend once at finish). THE PER-TURN WEAPON
+PASS 0x4a5c5..0x4a5fc (the loop the port's shipsim dispatcher already ports)
+calls 0x49f28 with `xor edx,edx` at 0x4a5ec — IT NEVER SPENDS; it validates
+slots and banks the engage bit. So THE CADENCE LAW: one charge per ISSUED
+order, spent at issue/finish time, never per turn while an order stands; the
+port's aggregate once-per-fire consumption (shipsim.cpp --slot.use at 608/842)
+is cadence-EQUIVALENT — no port change ships. THE RESIDUAL SEAM (unchanged,
+OQ-019-owned): the vendor's player-side spend EVENT (leave-detail /
+group-finish, coupled to the 0x16e22 deselect) has no port analog because
+ShipInTransit carries no per-slot charge word — same count, different instant.
 REMAINING OPEN (strict-close): the PLANET/LANE target validators — bodies
 0x4c794 / 0x4ca50 unread (the port names the seam and keeps the crosshair
-armed on those clicks, the vendor's refused shape F2); the 0x16de8
-caller chain (which msg id reaches the charge-spending kick — until it is
-traced, NOTHING SPENDS the request block: the order is ordered-but-unfired,
-the fire pass is OQ-010/OQ-019 territory); the per-slot CHARGE word 0x4a37f
+armed on those clicks, the vendor's refused shape F2); the per-slot CHARGE word 0x4a37f
 and the power word pair (+0x36/+0x88 afford gate F10) have no port fields
 (OQ-019 owns per-slot state); design[+0x3a] name-vs-gizmos.txt mapping
 (F10 corrected +0x36 = POWER COST, not a range cap — the range leg is

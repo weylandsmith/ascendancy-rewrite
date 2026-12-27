@@ -27,6 +27,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -334,6 +335,43 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPORDER-F 2026-12-25 (THE ARRIVAL SEED NOW LANDS AT THE MEASURED
+LANE MOUTH; THE MID-LANE SHIP DRAW QUESTION ANSWERED: THE VENDOR DRAWS NOTHING
+MID-LANE, SO NOTHING EXISTED TO PORT). W4(a) FRAME RESOLVED AT MEASUREMENT:
+the state-5 lane-march triple and the arrival-seed endpoint triple
+[lane+0x08]/[lane+0x14] are the SYSTEM-VIEW STUB VECTORS — |cached| ==
+25/22*|starB-starA| + 2000 FIELD UNITS (160/cell), parallel to the strategic
+delta within 0.5 units, 20/20 endpoints on bank-t261-t1255
+(scripts/tP10SHIPORDERF_frame2.py; F2b in docs/re/_wip_tP10SHIPORDERF.md).
+ENDPOINT SELECTION PROVEN STATICALLY at 0x2203a (`cmp ah,4 / mov [esi+0x59],
+edi` — the placement tail 0x21f58 stores the CHOSEN endpoint pointer AS the
+state-4 parent handle, and the state-4 parent IS the star the ship is in,
+predicate 0x2237a/tP9SHIPGONE S1): chosen endpoint == arrival star, so the
+seed vector in the arrival star's frame is unit(src-dst)*(25/22|d|+2000) plus
+the 0x21fdd -200.0 height offset (exact, [0x242aee]) and the two %200
+one-quadrant jitters (0x21feb Z-leg before 0x2200c X-leg), S68 32-grid snap at
+0x2202a. Caller census: 0x43e98 is the arrival leg (y-flag selects the exit
+end); the stale-bank numeric witness was NOT needed (the t261 flips are
+163-turn ring-wrapped, honest limit banked). F0 (draw question): predicate
+0x22304 admits states 1/2/3/4 ONLY — a state-5 ship is ABSENT from the system
+view by the vendor's own admission law (tP9SHIPGONE 13/13 census); drawing one
+would be an invented affordance (D46), and the port's hop model already
+matches. PORT: Campaign::seedShipFieldPos(src,dst) seeds the mouth vector
+(port star (x,y)=field plane, star z=height axis; vendor y=height=star .z,
+vendor z=star .y) instead of the star origin; degenerate no-lane keeps the old
+origin+jitter band. PIN shipfield_arrival_seed_lane_mouth_tp10shiporderf
+(30-lane census x 25 seeds: per-axis jitter bound 215 = 199+16 snap,
+dot(pos,src-dst)>0 kills the star-origin placeholder, exact y=snap(mouth-200),
+32-grid stamps, degenerate band re-pinned) MUTATION-CAUGHT (mouth scale zeroed
+-> 3299 failures). Suite 1138/0. CHANGELOG line added. Scripts this iteration:
+tP10SHIPORDERF_{laneframe,scan,frame,frame2,seed,flipstream}.py (frame2 is the
+decisive one; flipstream found 0 fresh flips in 744923 state-5 timeline rows —
+the ring never caught an arrival turn, which is WHY the static 0x2203a proof
+carries the endpoint claim). Ledger: tP10-SHIPORDER item 3 CLOSED AT
+MEASUREMENT; the ISSUE-leg F5.2 seam stays open (REFUTED-BY-CAPTURE pair,
+user-playtest-only closure).
 
 LANDED tPUSH10 2026-12-25 (PLAYTEST-11 BUILD PUSHED TO PUBLIC main
 c941259..3bfeb53 FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN

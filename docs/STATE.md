@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-26T18:30
+updated: 2026-12-26T23:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,43 +101,29 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPL6-FIRE (THE WEAPON FIRE CADENCE — trace the charge-spending
-caller and port the effect, or name the seam exactly). ORDERING: L6's
-TRIGGER+VALIDATOR+COMMIT landed 2026-12-26 (LANDED block below; the whole
-measure doc is docs/re/_wip_tP10SHIPL6.md F1..F11 — read it first, do NOT
-re-derive), but the ordered request block [ship+0x62/63/66/67] is written
-and NOTHING SPENDS IT: an ordered attack never fires. The spend site IS
-measured (0x4a360 called with edx=1 -> 0x4a38b `dec word [rowrec+1]`, F8);
-what is NOT measured is WHO reaches the spend caller 0x16de8 and what the
-per-turn cadence is. THE PROBE PATH (~<=10 probes, static, runtime bytes
-via scripts/tP10SHIPL2_decode.py — the restored image is corrupted across
-this page, tNOTATION-1):
-  1. CALLER CENSUS of 0x16de8 (the fn itself is a rail-window family member
-     — its own gate 0x16dee requires a rail-selected ship, so it is a UI
-     command, not the turn engine). Scan the runtime code span for
-     `call 0x16de8` (E8 rel32) the same way F8's census scanned call
-     0x49f28; find the msg-id arm that reaches it (the msg tree around
-     0x15b5a..0x1641f, or a button msg id — D48's ruling
-     (docs/DECISIONS.md:1705) says click-a-target IS the attack, so a
-     per-turn auto-fire would contradict the ruling: the MEASUREMENT
-     decides, not the ruling).
-  2. THE AI SPEND SITE 0x25569 (edx=1, right after call 0x41260 the AI
-     order issuer): read the surrounding 0x2547c executor-sweep legs to
-     learn whether the AI fires EVERY TURN while a request block stands, or
-     once per order. That answers the cadence question independent of the
-     UI leg.
-  3. DECIDE + PORT: if the spend is the UI click itself, the port's
-     requestAttack ACCEPT must additionally decrement the per-slot charge
-     word — WHICH DOES NOT EXIST on ShipInTransit (OQ-019 per-slot state;
-     seam NAMED, do not invent a field); if it is a turn pass, the pass
-     belongs beside combatPhase with the cited cadence, and the D48 ruling
-     reading (click = order, fire at the turn edge) becomes the port law.
-  BANK into docs/re/_wip_tP10SHIPL6.md as F12+ before writing code.
-NEXT-2 (after FIRE, or as the playtest iteration): PLAYTEST-13 on a LOADED
-save — selection + lane order + two-click point order + the systems pane +
-THE NEW ATTACK LEG (click weapon row -> click enemy -> the request printf
-"ui sysview attack:"; refused clicks keep the crosshair). Ruling page per
-the standing user preference.
+NEXT PLAYTEST-13 (THE LOADED-SAVE ACCEPTANCE PASS for the whole tP10 ship-command
+leg — selection, lane order, two-click point order, the systems pane, and THE
+NEW ATTACK LEG). ORDERING: tP10-SHIPL6-FIRE landed 2026-12-26 (LANDED block at
+the top of the region below) and closed the spend/cadence question with NO code
+change — so the L6 attack leg, the L4 two-click order, the L2 ship pane and the
+L1 selection legs are ALL now measured AND shipped with zero live human
+witness. Five consecutive measurement iterations have stacked UI behaviour that
+has only ever been checked by pins and synthetic clicks; the accumulated risk is
+a wiring bug a five-minute play session catches, not another static seam. THE
+RULING PAGE IS THE USER-FACING ARTIFACT (standing preference: the visual page
+gets answers, chat asks do not): build it per the scripts/r1_playcap_vnc.sh +
+r287_title_nav flow on a LOADED save (work/r1/playcap/save/ newest bank), drive
+the checklist with scripts/r1_t261_drive.py / xsend, and post ONE page with
+screenshots + radio buttons covering: (1) click a ship row -> the right pane
+shows the ship detail (tP10-SHIPCMD-L2); (2) click a lane -> the ship marches
+that lane (L3); (3) two-click empty space -> the point order (L4); (4) click a
+weapon row then an enemy ship -> the printf "ui sysview attack:" appears, the
+crosshair clears, the ship does NOT move, and its pending march STOPS (L6 +
+F11); (5) refuse-path: click a weapon row then empty space -> crosshair stays
+armed (F2). Record the answer per item; a NO answer becomes the next measure
+task with the witness attached. Do NOT start a second measurement task.
+FLAT QUEUE (one row each; superseded text deleted — git history is the
+archive):
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
@@ -243,6 +229,37 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPL6-FIRE 2026-12-26 (THE WEAPON-CHARGE SPEND AND CADENCE ARE
+MEASURED; NO PORT CHANGE SHIPS. docs/re/_wip_tP10SHIPL6.md F12/F13, instruments
+scripts/tP10SHIPL6FIRE_scan.py + tP10SHIPL6FIRE_tree.py, save 49.sav runtime
+bytes. THE SPEND IS UNIQUE: a byte-exact census of every word-decrement
+encoding over the whole code span finds exactly ONE `dec word [ecx+1]` —
+0x4a390, the edx==1 leg of 0x4a360 (the naive capstone linear sweep MISSES it;
+byte-pattern census is the sound form). THE edx==1 CALLER CENSUS OF THE KICK
+0x49f28 IS TWO ROADS: the AI issues each order through 0x41260 inside the
+once-per-turn race routine 0x249b4 and spends at 0x25560 AT ISSUE TIME (kind==3
+arm 0x25560, inside the per-order loop, no re-fire leg for a standing order);
+the player spends through fn 0x16de8 — reached from exactly 3 sites and ZERO
+table entries (0x1b8e3 the BatModeWnd msg-1/2 arm gated [win+0xb7]==4 =
+leaving the ship-DETAIL pane; 0x1764d the [win+0x4f37]-switch success arm after
+posting msg 0x52; 0x16f09 the tail of the group-order commit fn 0x16e4c whose
+callers are the msg 0x324/0x325 arms) — and 0x16de8 spends AND deselects
+([win+0xab]:=0 at 0x16e22) as ONE event. THE PER-TURN WEAPON PASS 0x4a5c5..
+0x4a5fc calls the kick with xor edx,edx at 0x4a5ec: IT NEVER SPENDS, it only
+validates slots and banks the engage bit. CADENCE LAW: one charge per ISSUED
+order, never per turn while an order stands — the assignment's "fire at the
+turn edge" reading is REFUTED for the spend, D48's click=order ruling stands,
+and the port's aggregate once-per-fire consumption (shipsim.cpp --slot.use) is
+cadence-equivalent, so NOTHING SHIPS. RESIDUAL SEAM (named, OQ-019-owned): the
+vendor's player-side spend EVENT (leave-detail/group-finish + deselect) has no
+port analog — ShipInTransit has no per-slot charge word; same count, different
+instant. LEDGER: the L6 row's "0x16de8 caller chain untraced / order
+ordered-but-unfired" open item is CLOSED AT MEASUREMENT; the row stays open on
+the 0x4c794/0x4ca50 validator bodies + the per-slot charge word (unchanged).
+Named-residue kept honest: msg 8's reachability to the 0x1b8d2 mode-4 arm is
+WALKER-AMBIGUOUS (two walk variants disagree at 0x1b87e) — msg 1..2 is the
+sound floor. NEXT: PLAYTEST-13 (the queue's NEXT row).
 
 LANDED tP10-SHIPCMD-L6-PORT 2026-12-26 (D48 L6 THE WEAPON-TARGET ATTACK IS
 ORDERED IN THE PORT; docs/re/_wip_tP10SHIPL6.md F1..F11 — F10/F11 measured
@@ -596,39 +613,3 @@ rewritten to the user law, VERDICT PASS 4/4: list-open ESC closes only the
 list, popup-open ESC closes only the popup, idle ESC logs "ui screen Planet
 Display -> Planets (esc)" (ONE level) and the inert line is gone. CHANGELOG
 line added. NEXT: tPUSH11 (the user's queued public push now carries this fix).
-
-LANDED tP10-SHIPORDER-F 2026-12-25 (THE ARRIVAL SEED NOW LANDS AT THE MEASURED
-LANE MOUTH; THE MID-LANE SHIP DRAW QUESTION ANSWERED: THE VENDOR DRAWS NOTHING
-MID-LANE, SO NOTHING EXISTED TO PORT). W4(a) FRAME RESOLVED AT MEASUREMENT:
-the state-5 lane-march triple and the arrival-seed endpoint triple
-[lane+0x08]/[lane+0x14] are the SYSTEM-VIEW STUB VECTORS — |cached| ==
-25/22*|starB-starA| + 2000 FIELD UNITS (160/cell), parallel to the strategic
-delta within 0.5 units, 20/20 endpoints on bank-t261-t1255
-(scripts/tP10SHIPORDERF_frame2.py; F2b in docs/re/_wip_tP10SHIPORDERF.md).
-ENDPOINT SELECTION PROVEN STATICALLY at 0x2203a (`cmp ah,4 / mov [esi+0x59],
-edi` — the placement tail 0x21f58 stores the CHOSEN endpoint pointer AS the
-state-4 parent handle, and the state-4 parent IS the star the ship is in,
-predicate 0x2237a/tP9SHIPGONE S1): chosen endpoint == arrival star, so the
-seed vector in the arrival star's frame is unit(src-dst)*(25/22|d|+2000) plus
-the 0x21fdd -200.0 height offset (exact, [0x242aee]) and the two %200
-one-quadrant jitters (0x21feb Z-leg before 0x2200c X-leg), S68 32-grid snap at
-0x2202a. Caller census: 0x43e98 is the arrival leg (y-flag selects the exit
-end); the stale-bank numeric witness was NOT needed (the t261 flips are
-163-turn ring-wrapped, honest limit banked). F0 (draw question): predicate
-0x22304 admits states 1/2/3/4 ONLY — a state-5 ship is ABSENT from the system
-view by the vendor's own admission law (tP9SHIPGONE 13/13 census); drawing one
-would be an invented affordance (D46), and the port's hop model already
-matches. PORT: Campaign::seedShipFieldPos(src,dst) seeds the mouth vector
-(port star (x,y)=field plane, star z=height axis; vendor y=height=star .z,
-vendor z=star .y) instead of the star origin; degenerate no-lane keeps the old
-origin+jitter band. PIN shipfield_arrival_seed_lane_mouth_tp10shiporderf
-(30-lane census x 25 seeds: per-axis jitter bound 215 = 199+16 snap,
-dot(pos,src-dst)>0 kills the star-origin placeholder, exact y=snap(mouth-200),
-32-grid stamps, degenerate band re-pinned) MUTATION-CAUGHT (mouth scale zeroed
--> 3299 failures). Suite 1138/0. CHANGELOG line added. Scripts this iteration:
-tP10SHIPORDERF_{laneframe,scan,frame,frame2,seed,flipstream}.py (frame2 is the
-decisive one; flipstream found 0 fresh flips in 744923 state-5 timeline rows —
-the ring never caught an arrival turn, which is WHY the static 0x2203a proof
-carries the endpoint claim). Ledger: tP10-SHIPORDER item 3 CLOSED AT
-MEASUREMENT; the ISSUE-leg F5.2 seam stays open (REFUTED-BY-CAPTURE pair,
-user-playtest-only closure).

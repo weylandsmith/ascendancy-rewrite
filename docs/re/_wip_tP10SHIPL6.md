@@ -353,3 +353,154 @@ Runtime bytes (save 49.sav H=0x88 P0=0x1bf450, scripts/tP10SHIPL2_decode.py):
   [win+0xb0]=1; nothing clears +0xb0 while mode 1 is armed (0x15b5a clears
   the mode WITH it). So dh==0 && al==3 never co-occur — F3's "al==3 falls
   through" line is the dead-arm reading, now closed.
+
+## F12 (MEASURED, tP10-SHIPL6-FIRE) — WHO REACHES THE SPEND CALLER 0x16de8:
+## ALL THREE CALLERS ARE UI-COMMIT SITES, AND THE AI SPEND IS COUPLED TO
+## ORDER ISSUANCE, NOT TO A TURN PASS. (instrument
+## scripts/tP10SHIPL6FIRE_scan.py xref; runtime bytes of save 49.sav, H=0x88,
+## P0=0x1bf450 — the restored image is unusable here per tNOTATION-1.)
+  E8-rel32 census over the whole code span 0x14bb0..0x82bb0 for target 0x16de8:
+  EXACTLY THREE call sites, no u32 table entry anywhere in the image points at
+  0x16de8 (so it is never a vtable/msg-table target).
+    (a) 0x1b8e3  BatModeWnd msg-id dispatch, arm reached for msg id >= 2 and
+        != 3 and != 4, GATED by `cmp byte [ebp+0xb7],4; jne 0x1b8e8` (0x1b8d2)
+        — i.e. WINDOW MODE 4 ONLY. eax=[win+0xab] (the selected record),
+        edx=0 (0x16de8 overwrites edx itself, see (d)). After the call,
+        0x1b8e8..0x1b902 posts msg 0xffffffff to the core (0x56434,
+        [win+0x41]) then 0x1d17c + 0x336b4 (the repaint pair).
+        THE MSG TREE IS A BINARY SEARCH, NOT A JUMP TABLE (measured: no
+        indirect jump and no u32 table anywhere reaches the arms 0x1af2a..
+        0x1b8c2 — the dispatch is the cmp dx / jb-jbe tree rooted at 0x1af2a:
+        dx<3 -> 0x1b8c2 {dx<1 -> default 0x1af4e; dx==1 -> 0x1b017; else the
+        mode-4 arm 0x1b8d2}; dx==3 -> 0x1afe1; dx==4 -> 0x1b070 (the map
+        click, F2); dx>4 -> the 0x50/0x51/0x52../0x54 band).
+    (b) 0x1764d  the tail of the [win+0x4f37] switch (0x175dc `al =
+        [win+0x4f37]+1; cmp al,0x10; ja 0x175c6` (assert 0xf8) else
+        `jmp [eax*4+0x1d66b4]` — a REAL jump table, entries 0x1d6a0c.. ->
+        code 0x175bc, 0x174ca, ... reached only through that indirect jump).
+        The arm 0x17611..0x17651 loops the [win+0x5032]>>16 entry list calling
+        0x176fc per entry, then vtable-call [ebx+0xc](eax=win, edx=1),
+        `inc dword [win+0x4f38]`, and ONLY when edi == -1 (success) posts
+        assert-id 0x52 to the core and calls 0x16de8(eax=[win+0xab],
+        edx=edi=-1 — again edx is overwritten inside the callee).
+    (c) 0x16f09  inside fn 0x16e4c (the GROUP-ORDER COMMIT): 0x16e58 loops the
+        [win+0xd2] list, per entry `imul design,0x1ee + 0x254e16` ->
+        `call 0x41260` (THE AI/GROUP ORDER ISSUER — the same callee the AI
+        sweep uses at 0x2554f), stores the result word into [win+ebx*4+0xe8],
+        and repeats while the result byte [esp] != 0; then 0x16ecd copies the
+        result record into [win+0xab] and: kind==3 -> `call 0x49f28` with
+        edx=0 (VALIDATE ONLY); if the loop ended with result == -1 -> 0x16f05
+        `call 0x16de8` (THE SPEND).
+    (d) fn 0x16de8 ITSELF (0x16de8..0x16e4a): `cmp byte [eax+0xab],3; jne
+        0x16e09` (selected kind must be 3 = SHIP) -> `edx=1; eax=[win+0xac]`
+        (the selected SHIP record) -> `call 0x49f28`; else kind==2 ->
+        `call 0x39c10` with edx=1 (the movement-commit twin); and in BOTH arms
+        0x16e22 `mov byte [win+0xab],0` — *** THE SELECTION IS CLEARED. ***
+        fn 0x16de8 is therefore "FINISH WITH THIS SELECTED OBJECT": it spends
+        the pending request and deselects.
+  THE AI CADENCE (0x2547c..0x2559d, the executor sweep that probe 2 asked
+  about): per list entry, `call 0x41260` (0x2554f) issues the order and
+  returns a KIND BYTE at [esp+0x10]; 0x25580 dispatches on it —
+  kind<=1 -> assert 0x8f5; kind==2 -> 0x25570 `edx=1; call 0x39c10` (the MOVE
+  commit); kind==3 -> 0x25560 `edx=1; call 0x49f28` (THE WEAPON SPEND). The
+  spend is INSIDE the per-entry loop (the loop head 0x2550c/0x2551b is the
+  block that follows every arm), so it fires ONCE PER ISSUED ORDER, at issue
+  time — there is no per-turn re-fire and no "request block stands, so fire
+  again next turn" leg anywhere in this sweep.
+*** CONCLUSION (FIRE probe 1+2): THE CHARGE IS SPENT AT ORDER-COMMIT TIME,
+    ONCE PER ORDER, BY THE SAME CODE PATH THAT ISSUES/CLEARS THE ORDER — NOT
+    BY A TURN-EDGE PASS. The vendor has no per-turn weapon cadence for a
+    standing request block: the request block [ship+0x62..] is written by the
+    click (F3), validated by 0x4a360(edx=0), and the charge word [rowrec+1]
+    decrements only when a commit path calls 0x49f28 with edx=1 — the AI at
+    issue time (0x25560), the UI at finish-with-the-selected-ship (0x16de8 via
+    0x1b8e3 / 0x1764d / 0x16f09). ***
+
+## F13 (MEASURED, tP10-SHIPL6-FIRE) — THE CHARGE SPEND IS UNIQUE AND THE
+## PER-TURN WEAPON PASS NEVER SPENDS. Closes F9's first open item.
+  BYTE-EXACT CENSUS over the whole runtime code span [0x14bb0,0x82bb0) for
+  every word-decrement form (66 FF /1 all modrm/mod encodings, 66 81 /5
+  imm16=1, 66 83 /5 imm8=1): the ONLY instruction in the game that decrements
+  a word at displacement +1 is `dec word [ecx+1]` AT 0x4a390 — the edx==1
+  leg of 0x4a360 (F6). So there is exactly ONE charge-spend site, and it is
+  reached ONLY through the kick 0x49f28 with edx==1 (instrument
+  scripts/tP10SHIPL6FIRE_scan.py; the naive capstone linear sweep MISSES this
+  site — desync — the byte-pattern census is the sound form).
+  THE edx==1 CALLER CENSUS of 0x49f28 (F8's 13-call census, re-read with the
+  edx assignment in front of each site) is exactly TWO spend paths:
+    (SPEND-A) 0x25569 in fn 0x25400 (the AI ORDER-ISSUING pass; caller
+        0x25056 inside the race-turn routine fn 0x249b4, which begins by
+        zeroing DS 0x48304 and ends with the per-ship loop 0x2503c..0x25052
+        over count [ebp+0x27281]>>16 — a once-per-turn pass). Inside 0x25400:
+        loop the race's ship list (stride 0x60 at [race+0xdb5], count
+        [race+0x3335]), skip enemy races (race-bit mask DS 0x7458e), per ship
+        `call 0x2547c`; inside 0x2547c the per-order loop calls THE ORDER
+        ISSUER 0x41260 (0x2554f; its ONLY two callers in the whole program
+        are here and the UI group-commit 0x16eb0), reads the returned kind
+        byte at [esp+0x10], and 0x25580 dispatches: kind==2 -> 0x25570
+        `edx=1; call 0x39c10` (MOVE commit, spends nothing); kind==3 ->
+        0x25560 `edx=1; call 0x49f28` -> 0x4a360 SPENDS ONE CHARGE; kind<=1
+        -> assert 0x8f5. THE SPEND IS INSIDE THE PER-ORDER LOOP: the AI pays
+        the charge AT ORDER-ISSUE TIME, once per issued order. There is NO
+        re-fire leg: nothing in this sweep re-calls 0x49f28 for an order that
+        merely stands.
+    (SPEND-B) fn 0x16de8 (F8): the UI finish-with-the-selected-object helper,
+        reached from exactly 3 sites (full E8 census + full-image u32
+        table-entry census: ZERO table entries point at it):
+          0x1b8e3  BatModeWnd msg-tree arm gated `[win+0xb7]==4` (the
+                 ship-DETAIL mode set by 0x17224 — the fn the 0x326 commit
+                 tail and the row-click arm both call when entering detail);
+                 the arm's tree interval is msg ids 1..2 (the enter/leave
+                 broadcast family — msg 1 = enter, msg 2 = leave per
+                 research.md's 0x30f40/0x3cb00 propagation pair), so
+                 LEAVING THE SHIP-DETAIL PANE spends the pending request of
+                 the still-selected ship; then 0x1b8e8 posts msg -1 to the
+                 core and repaints. (Walker caveat, named: the msg-id
+                 interval walk from head 0x1af0a also routes msg 8 through
+                 0x1b87e -> 0x1b232; whether msg 8 can ALSO reach the 0x1b8d2
+                 mode-4 arm is WALKER-AMBIGUOUS — the fall-through interval
+                 bookkeeping at 0x1b87e/0x1b889 disagrees between two walk
+                 variants; msg 1..2 is the sound floor.)
+          0x1764d  the [win+0x4f37]-switch arm 0x17611 (jump table
+                 [win/DS 0x1d66b4], reached only via the indirect jump
+                 0x175eb): sweeps the [win+0x5032]>>16 entry list calling
+                 0x176fc per entry, vtable-call [ebx+0xc](edx=1), `inc
+                 [win+0x4f38]`, and ONLY on success (edi==-1) posts msg 0x52
+                 to the core and calls 0x16de8(eax=[win+0xab]).
+          0x16f09  the tail of the GROUP-ORDER COMMIT fn 0x16e4c (callers
+                 0x159f9 and 0x15a7e — the msg 0x324/0x325 arms F3, gated on
+                 empty selection lists + own-race mask; and 0x16e43 from
+                 0x16de8's own tail). 0x16e4c loops the pending-order list
+                 calling THE SAME ORDER ISSUER 0x41260 (0x16eb0) per entry,
+                 copies the result record into [win+0xab] (0x16ecd movsd),
+                 kind==3 -> `call 0x49f28` edx=0 (VALIDATE ONLY at issue),
+                 and when the loop's last result was -1 -> 0x16f05/0x16f09
+                 `call 0x16de8` — THE SPEND at group-finish.
+        fn 0x16de8 itself: kind 3 -> edx=1 kick 0x49f28 (spend); kind 2 ->
+        edx=1 call 0x39c10; BOTH arms then `mov byte [win+0xab],0` — the
+        spend and the DESELECT are one atomic UI event.
+  THE NON-SPEND PATHS (the F8 list re-read at the byte level): the per-turn
+  weapon-slot pass 0x4a5c5..0x4a5fc (the loop shipsim.cpp's dispatcher
+  already ports) calls 0x49f28 with `xor edx,edx` at 0x4a5ec — THE VENDOR'S
+  PER-TURN WEAPON PASS NEVER SPENDS A CHARGE; it validates only (0x4a38b
+  `cmp edx,1; jne` skips the dec). Same for 0x15cc5 (the click validator),
+  0x15df0 (the 0x326 commit tail), 0x16ee1 (group-commit kind-3 validate)
+  and 0x4240a/0x4247f/0x433ba/0x4342f/0x438af/0x439c9/0x4a5f1 (all edx=0 —
+  the 0x42xxx/0x43xxx family is the movement-commit family via 0x39c10's
+  sibling paths, not a second spend road).
+*** FIRE LAW (the cadence answer, MEASURED): A WEAPON CHARGE IS SPENT EXACTLY
+    ONCE PER ORDER, AT ORDER-ISSUE TIME — by the AI at 0x25560 inside the
+    once-per-turn issue pass, and by the PLAYER at the finish edge (fn
+    0x16de8: leaving the ship-detail pane in mode 4, the 0x4f37 switch arm,
+    or the group-order commit) — NEVER by the per-turn weapon pass, which
+    passes edx=0 and only validates. THE ASSIGNMENT'S "fire at the turn edge"
+    READING IS REFUTED for the spend; the D48 ruling (click = the order)
+    stands, and the port's click-time request + aggregate once-per-fire
+    charge consumption in shipsim.cpp (the 0x4a5f1-leg model, `if (mode==1)
+    --slot.use` at shipsim.cpp:608/842) is cadence-equivalent to the vendor
+    (one decrement per issued fire) — NO PORT CHANGE SHIPS for the cadence.
+    THE RESIDUAL SEAM, NAMED (unchanged, OQ-019-owned): the vendor's
+    player-side spend EVENT (leave-detail/group-finish, with the
+    deselect-at-0x16e22 coupling) has no port analog because ShipInTransit
+    carries no per-slot charge word; the port spends at the aggregate fire,
+    the vendor at the UI finish edge — same count, different instant.
