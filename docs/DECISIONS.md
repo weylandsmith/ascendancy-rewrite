@@ -1755,3 +1755,21 @@ were not previously on any row. The user's "still unable to select" witness
 means the landed L1 does not work in the built game as shipped — that is a
 DEFECT to reproduce first (user-reported-defect closure law), not a
 "already done" row.
+
+## D48a — GIZMO USE IS A 3-STEP TARGETING CHAIN (USER WITNESS, 2026-12-27,
+supplements D48; images work/r1/evidence/gizmo-use-trigger-magnetron-example-
+{original,annotated}.png, day-1253 save, ship Guandagnini in Vernunft)
+
+The gizmo-use TRIGGER that D46 flagged UNKNOWN: (1) press the gizmo-list
+button (3rd icon under the ship header in the ship-context pane); (2) pick a
+gizmo from the one-row-per-instance list (green name + item art; witness
+shows Lane Magnetron / Accutron / Lane Magnetron); (3) the system view enters
+TARGET MODE: cursor is a plain circle over non-targets and swaps to a
+reticule (light-blue ring + red cross) over targetable objects, a WHITE
+leader line draws ship-center -> target-center while hovering, and the click
+commits. Witnessed target: a RED lane link's end node ("Red Link to
+Atropos"). Same target-mode machinery serves D48 L6 weapon attacks — build
+ONE targeting mode parameterized by payload (gizmo id / weapon system).
+The post-click RESOLVER (feedback, charge/charge-count decrement display)
+is still unmeasured; sim side (useMagnetron max-range gate etc.) already
+landed under t377/tT377-POLARITY.

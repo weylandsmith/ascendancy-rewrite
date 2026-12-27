@@ -171,10 +171,38 @@ archive):
   queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
   [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort
   slot.
-- GIZMO-USE TRIGGER hunt (D46): useMagnetron and the whole orderType-2 handler
-  have no player trigger in the port (no UI emits it) — the Create-Colony-
-  class button hunt covers this too; until it lands, magnetron/lane-gizmo use
-  is sim-only and the CHANGELOG must say so.
+- GIZMO-USE TRIGGER (D46) — UNBLOCKED BY USER WITNESS 2026-12-27, was:
+  useMagnetron and the orderType-2 handler had no player trigger in the port.
+  EVIDENCE (read-only copies work/r1/evidence/gizmo-use-trigger-magnetron-
+  example-{original,annotated}.png; originals scratchpad/, day-1253 save,
+  ship "Guandagnini" selected in Vernunft, magnetron targeting the RED lane
+  link "Red Link to Atropos", ship deliberately moved off the lane):
+  TRIGGER CHAIN (annotated circles): (1) the GIZMO-LIST BUTTON — third icon
+  in the icon row under the ship header of the ship-context pane (magenta/
+  pink torch-like icon, ~x635 y140 in the 640x480 frame); (2) the GIZMO LIST
+  ENTRY — the pane shows one row per gizmo instance: green name label +
+  item art (this ship lists Lane Magnetron / Accutron / Lane Magnetron),
+  circle 2 encloses the first Lane Magnetron row; (3) TARGET ACQUISITION —
+  with a gizmo selected, hovering the system view turns the cursor from its
+  plain circle into a RETICULE (light-blue ring + red center cross, measured
+  at the red lane's END NODE ~438,405, not on the planet disc) and a WHITE
+  LINE draws from ship center to target center (the white run visible from
+  the ship sprite ~470,392 toward the node; lane link itself is the red
+  vertical segment with green tick tops at ~443,355-400). TARGETABLES
+  include a lane link (this witness), per D48 L6 also enemy ships and
+  planets with orbiters. RESOLVER after the target click: unknown yet —
+  useMagnetron sim law already landed (t377 + tT377-MAGNETRON-POLARITY max-
+  range gate, shipsim.cpp); what is missing is exactly this UI chain + the
+  post-use feedback. PORT TASK: implement the 3-step chain in the ship-
+  context pane (button -> gizmo list -> target mode with reticle cursor +
+  ship->target leader line, cleared on right-click per D48 L5), wire the
+  target click to useMagnetron's existing sim path, and pin the hover-state
+  cursor swap (PRESENTATION role). Vendor RE to cite: the gizmo-list button
+  msg id + list window in windows.txt ship-context tree; the target-mode
+  cursor swap + leader line live in the BatModeWnd paint path (start
+  0x1bdb4 hit-test / 0x1d662 clip-flag family). D48 L6 attack orders share
+  this target-mode machinery — build it as ONE targeting mode with a
+  payload kind (gizmo id / weapon system).
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
   it; full spec in git history at the reprioritization commit.
 - tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md
