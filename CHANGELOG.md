@@ -5,6 +5,11 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-27
+- A lane weapon's range is now measured as a MAXIMUM, not a minimum: the jump
+  gate accepted targets beyond its range and refused ones within it, so a
+  short-hop magnetron jump was refused while an unreachable one was allowed.
+  (Sim-side only for now — no in-game button fires a lane gizmo yet, so you
+  will not see this change on screen until the ability button lands.)
 - With a weapon row armed in the system view, you can now click a PLANET or
   a LANE to order an attack on it, not just an enemy ship. Each weapon
   strikes what its target flags allow (orbital/surface weapons hit planets,

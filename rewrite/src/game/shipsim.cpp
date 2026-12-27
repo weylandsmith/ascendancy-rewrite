@@ -843,16 +843,24 @@ ShipSim::MagnetronReport ShipSim::useMagnetron(int shipId, int mode) {
     }
     // Handler 0x4ca50 gates (generic orderType-2 handler; the magnetron leg
     // is the tail case tree below):
-    // C1 range gate 0x4cb76..0x4cb95 — CORRECTED POLARITY: FAIL iff
-    // dist < Range*32 (TOO-CLOSE rejected; Range==0 skips via je 0x4cb99).
-    // dist measured from the ACTIVE target triple (sim holds targetPos).
+    // C1 range gate 0x4cb76..0x4cb95 — MAX-RANGE (tT377-MAGNETRON-POLARITY
+    // F1/F2, docs/re/_wip_tT377POLARITY.md): PASS iff dist <= Range<<5, EQUAL
+    // PASSES; Range==0 skips the maths entirely (0x4cb7f je 0x4cb99, the
+    // accumulator keeps its -1 TRUE init from 0x4ca79). The t377 C1 "too-close
+    // rejected" reading is REFUTED twice over: the fail leg 0x4cb95 stores
+    // ebx AFTER `xor ebx,ebx` at 0x4cb01 (so it writes FALSE, not TRUE), and
+    // executing the five-instruction leg (scripts/tT377POL_decode.py fpu)
+    // gives pass iff budget >= dist. dist is measured to the AIM triple the
+    // handler stored at [ship+0x78] (0x4caed) — for a lane target that is the
+    // lane MOUTH stub, not the star (M1: 257.2 to the mouth vs 4700 to the
+    // star, F17 of _wip_tP10SHIPL6TARGETS.md); the sim's targetPos stands in.
     bool rangeOK = true;
     if (d.range != 0) {
         const double dx = static_cast<double>(s->targetPos[0]) - s->pos[0];
         const double dy = static_cast<double>(s->targetPos[1]) - s->pos[1];
         const double dz = static_cast<double>(s->targetPos[2]) - s->pos[2];
         const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);  // 0x76da0
-        rangeOK = !(dist < static_cast<double>(d.range) * 32.0);
+        rangeOK = dist <= static_cast<double>(d.range) * 32.0;
     }
     // C2 return word 0x4cbd4: bit0 = affordable (design cost <= power,
     // 0x4ca90) AND rangeOK — the ONLY commit test. bit1 = TARGETLANE flag,

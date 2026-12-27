@@ -8,7 +8,15 @@
 // 'Power 10' EXACT, ring slot REMOVED same event). Laws pinned:
 //   C7 prologue DEC BEFORE the handler, mode-1-only, ungated by handler-side
 //     gates (gate-fail still consumes);
-//   C1 CORRECTED range polarity (FAIL iff dist < Range*32; Range==0 skips);
+//   C1 range gate is MAX-RANGE: PASS iff dist <= Range<<5, EQUAL passes,
+//     Range==0 skips the maths entirely (tT377-MAGNETRON-POLARITY F1/F2,
+//     docs/re/_wip_tT377POLARITY.md — the earlier "too-close rejected" reading
+//     of 0x4cb93 is REFUTED by re-dumped bytes + executed x87; the fail leg
+//     0x4cb95 stores ebx AFTER `xor ebx,ebx` at 0x4cb01, so it writes FALSE).
+//     The distance is to the handler's AIM triple [ship+0x78] (stored 0x4caed
+//     from the lane record), NOT to the placement star — witness M1 measures
+//     257.2 to the mouth vs ~4571 to the star, so the fixtures below keep the
+//     aim and the star SEPARATE (see magAim()).
 //   C2 commit tests bit0 ONLY (TARGETLANE is a return flag);
 //   C3 charge min(power,cost) at entry;
 //   C4 single-use via clearSlot; mode-0 probe lands nothing.
@@ -53,13 +61,36 @@ as::Ship mkMagShip(int id, uint16_t use = 1) {
     s.activeSlot = 14;
     return s;
 }
-// A target star far enough to pass the CORRECTED gate (dist ~4500 >= 1600).
-// y = -1560 so star.y + (-200) = -1760 (M1's landing y, form corroboration —
-// the pin computes the expected value from the LCG, never asserts M1's x/z).
+// The placement star for the pins: M1's landing-form star (y = -1560 so
+// star.y + (-200) = -1760, M1's landing y — form corroboration only; the pins
+// compute the expected landing from the LCG and never assert M1's x/z). NOTE
+// this star is ~4571 from M1's ship, i.e. OUTSIDE the 1600 range budget: the
+// gate does not measure to it (see setMagAim below) — the handler measures to the
+// aim triple it stored at [ship+0x78] and only the PLACEMENT uses the star.
 as::SimStar farStar(int id) {
     as::SimStar st;
     st.id = id; st.pos[0] = 1280; st.pos[1] = -1560; st.pos[2] = 1344;
     return st;
+}
+// THE AIM TRIPLE the range gate measures (tT377-MAGNETRON-POLARITY F1/F5):
+// the handler measures [ship+0x9e] -> the aim it stored at [ship+0x78]
+// (0x4caed), which for a lane target is the lane MOUTH stub, NOT the
+// placement star. Witness M1 (docs/re/ships.md S64 + _wip_tP10SHIPL6TARGETS
+// F17): ship (-1184,1344,-1184), lane 57 [lane+8] mouth (-1200.0,1557.4,
+// -1326.8) -> gate distance 257.27 <= 50<<5 = 1600 PASS, while the star it
+// lands at is ~4571 away. The sim has no lane record on ShipSim, so
+// Ship::targetPos stands in for the aim triple; the placement star stays
+// farStar(). Keeping them SEPARATE is what makes the max-range gate testable
+// at all — with targetPos := star (4571) the corrected gate refuses, which is
+// how the inverted predicate survived these pins.
+constexpr float kMagAimX = -1200.0f, kMagAimY = 1557.4f, kMagAimZ = -1326.8f;
+// The FAR mouth of the same lane, [lane+14] = -[lane+8] (F17 census 58/58):
+// distance 4517.2 > 1600 -> the measured BEYOND-RANGE witness.
+constexpr float kMagAimFarX = 1200.0f, kMagAimFarY = -1557.4f,
+                kMagAimFarZ = 1326.8f;
+void setMagAim(as::Ship* s) {
+    s->targetPos[0] = kMagAimX; s->targetPos[1] = kMagAimY;
+    s->targetPos[2] = kMagAimZ;
 }
 float snapRef(float v) {
     const float a = v < 0 ? -v : v;
@@ -79,7 +110,7 @@ TEST(shipsim_magnetron_commit_burn_exact_t377) {
     sim.addShip(mkMagShip(28));
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     auto rep = sim.useMagnetron(28, 1);
     CHECK(rep.ranHandler);
     CHECK(rep.committed);
@@ -99,7 +130,7 @@ TEST(shipsim_magnetron_slot_consumed_once_t377) {
     sim.addShip(mkMagShip(28));
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     auto rep = sim.useMagnetron(28, 1);
     CHECK(rep.placed);
     CHECK(s->inv[14].cidx == 0xff);           // slot GONE same event
@@ -117,7 +148,7 @@ TEST(shipsim_magnetron_placement_form_t377) {
     sim.addShip(mkMagShip(28));
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     as::Lcg l; l.state = 1;
     const int jx = l.next();
     const int jz = l.next();
@@ -144,7 +175,7 @@ TEST(shipsim_magnetron_no_second_use_t377) {
     sim.addShip(mkMagShip(28));
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     auto r1 = sim.useMagnetron(28, 1);
     CHECK(r1.committed);
     const uint64_t d1 = sim.digest();
@@ -182,18 +213,24 @@ TEST(shipsim_magnetron_zero_carried_t377) {
 TEST(shipsim_magnetron_gate_fail_decs_still_t377) {
     // C7 (the mutant-visible seam): the prologue DEC runs BEFORE the
     // handler and is UNGATED by handler-side gates — a use rejected by the
-    // CORRECTED range gate (dist 800 < Range*32 = 1600, TOO-CLOSE) still
-    // consumes a charge (use 3 -> 2) and charges NO power (bit0 fail -> the
-    // charge tail is behind the commit test). Zero-witness law, flagged.
+    // MAX-RANGE gate (0x4cb93: pass iff dist <= Range<<5) still consumes a
+    // charge (use 3 -> 2) and charges NO power (bit0 fail -> the charge tail
+    // is behind the commit test). Zero-witness law, flagged.
+    // THE REFUSING WITNESS IS MEASURED, not invented: the FAR mouth of M1's
+    // lane 57, [lane+14] = -[lane+8] = (1200.0,-1557.4,1326.8) (F17 census
+    // 58/58, docs/re/_wip_tP10SHIPL6TARGETS.md) is 4517.2 from M1's ship
+    // (-1184,1344,-1184) against a budget of 50<<5 = 1600 -> REFUSE, where
+    // the near mouth at 257.27 PASSES (the commit pin above). tT377-
+    // MAGNETRON-POLARITY F1/F2.
     as::ShipSim sim(1, 1253);
     sim.setDesigns(mkMagDesigns(3));          // numUses 3 (M2-shape row)
     sim.addStar(farStar(0));
     sim.addShip(mkMagShip(28, 3));
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    // target 800 away on x: dist 800 < 1600 -> rangeOK false (TOO-CLOSE).
-    s->targetPos[0] = -1184.0f + 800.0f;
-    s->targetPos[1] = 1344.0f; s->targetPos[2] = -1184.0f;
+    s->targetPos[0] = kMagAimFarX;            // 4517.2 away > 1600 -> refuse
+    s->targetPos[1] = kMagAimFarY;
+    s->targetPos[2] = kMagAimFarZ;
     auto rep = sim.useMagnetron(28, 1);
     CHECK(rep.ranHandler);
     CHECK(!rep.committed);                    // bit0 clear -> fail leg
@@ -202,6 +239,64 @@ TEST(shipsim_magnetron_gate_fail_decs_still_t377) {
     CHECK(s->inv[14].use == 2);               // DEC STILL APPLIED (C7)
     CHECK(s->inv[14].cidx == 0x3c);           // slot NOT consumed
     CHECK(s->pos[0] == -1184.0f);             // nothing placed
+}
+
+TEST(shipsim_magnetron_range_polarity_t377) {
+    // C1 POLARITY PIN (tT377-MAGNETRON-POLARITY F1/F2, executed x87 of the
+    // vendor leg 0x4cb88..0x4cb93: `fild budget; fcomp dist; fnstsw; sahf;
+    // jae pass` -> pass iff budget >= dist). Budget = design[+0x3a]<<5 =
+    // 50<<5 = 1600. Three boundaries, all on the x axis from the ship at
+    // (-1184,1344,-1184) so dist is exact:
+    //   inside (800)   -> PASS    (the t377 "too-close" reading refused this)
+    //   EQUAL (1600)   -> PASS    (0x4cb93 jae takes the equal case)
+    //   beyond (1601)  -> REFUSE  (the t377 reading accepted this)
+    // The polarity mutant `dist >= range*32` fails the inside case and the
+    // equal case; `dist < range*32` fails the beyond case.
+    struct { float dx; bool expectPass; } cases[] = {
+        {  800.0f, true },    // M1-class: well inside the budget
+        { 1600.0f, true },    // exactly on the boundary -> jae takes it
+        { 1601.0f, false },   // one unit beyond -> fail leg 0x4cb95
+    };
+    for (const auto& c : cases) {
+        as::ShipSim sim(1, 1253);
+        sim.setDesigns(mkMagDesigns());
+        sim.addStar(farStar(0));
+        sim.addShip(mkMagShip(28));
+        as::Ship* s = sim.findShip(28);
+        s->targetStar = 0;
+        s->targetPos[0] = -1184.0f + c.dx;
+        s->targetPos[1] = 1344.0f;
+        s->targetPos[2] = -1184.0f;
+        auto rep = sim.useMagnetron(28, 1);
+        CHECK(rep.ranHandler);
+        CHECK(((rep.flags & 1) != 0) == c.expectPass);
+        CHECK(rep.committed == c.expectPass);
+        CHECK((s->power == 80) == c.expectPass);   // charge only on commit
+    }
+}
+
+TEST(shipsim_magnetron_range_zero_unlimited_t377) {
+    // 0x4cb76..0x4cb7f: `mov eax,[ebp+0x3a]; test eax,eax; je 0x4cb99` skips
+    // the whole distance computation, so the range accumulator keeps its -1
+    // TRUE init (0x4ca79 `mov ebx,0xffffffff; mov [esp+0x58],ebx`) — Range 0
+    // means UNLIMITED, not "always refuse". A design row with range 0 at a
+    // distance the 50-range row refuses must still commit.
+    as::ShipSim sim(1, 1253);
+    std::vector<as::SimDesign> t = mkMagDesigns();
+    t[0x3c].range = 0;
+    sim.setDesigns(t);
+    sim.addStar(farStar(0));
+    sim.addShip(mkMagShip(28));
+    as::Ship* s = sim.findShip(28);
+    s->targetStar = 0;
+    s->targetPos[0] = kMagAimFarX;            // 4517.2: refused when range=50
+    s->targetPos[1] = kMagAimFarY;
+    s->targetPos[2] = kMagAimFarZ;
+    auto rep = sim.useMagnetron(28, 1);
+    CHECK(rep.committed);                     // range 0 -> no gate at all
+    CHECK((rep.flags & 1) != 0);
+    CHECK(s->power == 80);
+    CHECK(rep.placed);
 }
 
 TEST(shipsim_magnetron_unaffordable_decs_still_t377) {
@@ -215,7 +310,7 @@ TEST(shipsim_magnetron_unaffordable_decs_still_t377) {
     sim.addShip(s0);
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     auto rep = sim.useMagnetron(28, 1);
     CHECK(rep.ranHandler);
     CHECK(!rep.committed);
@@ -233,7 +328,7 @@ TEST(shipsim_magnetron_mode0_probe_lands_nothing_t377) {
     sim.addShip(mkMagShip(28));
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     const uint64_t d0 = sim.digest();
     auto rep = sim.useMagnetron(28, 0);
     CHECK(rep.ranHandler);
@@ -265,7 +360,7 @@ TEST(shipsim_magnetron_nonmagnetron_cidx_no_leg_t377) {
     sim.addShip(s0);
     as::Ship* s = sim.findShip(22);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     auto rep = sim.useMagnetron(22, 1);
     CHECK(rep.ranHandler);
     CHECK(rep.committed);
@@ -291,7 +386,7 @@ TEST(shipsim_magnetron_targetlane_not_a_gate_t377) {
     sim.addShip(mkMagShip(28));
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     auto rep = sim.useMagnetron(28, 1);
     CHECK(rep.committed);
     CHECK((rep.flags & 1) != 0);
@@ -314,7 +409,7 @@ TEST(shipsim_magnetron_target_gate_shape_t377) {
     sim.addShip(s0);
     as::Ship* s = sim.findShip(28);
     s->targetStar = 0;
-    s->targetPos[0] = 1280; s->targetPos[1] = -1560; s->targetPos[2] = 1344;
+    setMagAim(s);   // the AIM triple (257.27 away, <= 1600 budget), not the star
     auto rep = sim.useMagnetron(28, 1);
     CHECK(rep.ranHandler);
     CHECK(rep.committed);                     // gates passed (kind is not a
@@ -337,8 +432,7 @@ TEST(shipsim_magnetron_determinism_t377) {
         sim.addShip(mkMagShip(28));
         as::Ship* s = sim.findShip(28);
         s->targetStar = 0;
-        s->targetPos[0] = 1280; s->targetPos[1] = -1560;
-        s->targetPos[2] = 1344;
+            setMagAim(s);
         sim.useMagnetron(28, 1);
         return std::pair<uint64_t, float>(sim.digest(), s->pos[0]);
     };

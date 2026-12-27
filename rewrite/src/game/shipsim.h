@@ -563,9 +563,15 @@ class ShipSim {
     //     DEC; slot use==0 -> BLOCK, handler never runs; else DEC mode-1-
     //     ONLY, BEFORE the handler, UNGATED by any handler-side gate — a
     //     gate-failed use STILL consumes a charge (zero-witness, flagged).
-    //   C1 range gate 0x4cb76..0x4cb95: FAIL iff dist < Range*32 (TOO-CLOSE
-    //     rejected — t185's inverted reading refused witness M1; the
-    //     correction is witness-verified); Range==0 skips the check (je).
+    //   C1 range gate 0x4cb76..0x4cb95: MAX-RANGE — PASS iff dist <= Range<<5,
+    //     EQUAL passes, Range==0 skips the maths (je 0x4cb99, accumulator keeps
+    //     its -1 TRUE init). tT377-MAGNETRON-POLARITY F1/F2 (docs/re/
+    //     _wip_tT377POLARITY.md): re-dumped bytes + the executed x87 leg refute
+    //     the earlier "TOO-CLOSE rejected" reading (the fail leg 0x4cb95 stores
+    //     ebx AFTER xor ebx,ebx -> FALSE) and with it this port's inverted
+    //     predicate. dist is to the AIM triple [ship+0x78] (stored 0x4caed from
+    //     the lane record), NOT the placement star: witness M1 passes at 257.2
+    //     to the lane mouth while its star is ~4571 away.
     //   C2 0x4cbd4: bit0 = affordable(design cost <= power, 0x4ca90) AND
     //     rangeOK — the ONLY commit gate; bit1 = design TARGETLANE is a
     //     RETURN FLAG, not a gate (consumers elsewhere, unbanked).
