@@ -28,6 +28,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -336,6 +337,49 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-ESCPLANET 2026-12-25 (THE MISSING ESCAPE-EXIT LEG WAS FOUND: THE
+VENDOR DEFERS THE PLANET-SCREEN POP ONE PUMP STEP AND TAKES IT WHEN NOTHING IS
+OPEN; THE 2026-12-24 "INERT" READING WAS A JUMP TABLE READ ONE SLOT OFF).
+USER GAME-BREAKER REPRODUCED FIRST (witness L4 printed "ui escape inert on
+planet screen" with zero screen transitions), then located, then fixed the same
+day. THE ROOT CAUSE (docs/re/_wip_tP10PLANETESC.md F12/F13, tool
+scripts/tP10ESCPLANET_table.py): the queue runner's dispatch
+`0x55e86 jmp dword cs:[eax*4+0x215220]` (cmp dx,8 -> 9 cases) has its table at
+payload 0x55dd0 = disp32 - P0; F10 read 0x55dd4, shifting every case one slot
+LEFT, so its "case 3" (0x55fcb, a message-string builder, no pop) was really
+case 4. ARBITRATION (save-runtime bytes, 49.sav): the correct base puts 9/9
+entries on instruction boundaries of a linear walk of 0x55df0..0x56380; the
+wrong base 4/9 with its 9th entry outside the code span. THE REAL case 3 =
+0x55ead = `mov edx,-1 / mov eax,ebp / call 0x57020` — the SAME screen pop the
+hotkey arm 0x54ebe runs for every non-17 state, unguarded; runtime-bytes caller
+census finds exactly 3 callers of 0x57020 (0x54a1c, 0x54ebe, 0x55eb4) where the
+restored-image census had missed 0x55eb4. THE LAW (D46-complete): TRIGGER ESC
+-> hotkey arm 0x54e96 gates state 17 out of the IMMEDIATE pop (F1 stands);
+PREDICATE PLANETALLOC ESC arm 0x3ad05: list open -> hide list DONE, popup open
+-> hide popup DONE, neither -> QUEUE msg type 3 (0x3ad4c); RESOLVER runner case
+3 0x55ead pops one level. Queue type 3 is the GENERIC deferred screen-pop
+request (0x35715/0x36bbf/0x52045 post it identically; the arm reads none of the
+record params — the zeroed scan code F10 flagged is an unused parameter). The
+old t410 "Esc 17->16" note is VINDICATED; F9's retraction of it was wrong.
+GENERAL LAWS: (1) a jump-table disp32 converts as payload = guest - P0, NOT
+- P0-H (tNOTATION-1's off-by-H class reaching table TARGETS;
+tP10SYSROW_decode.py's guest_to_file is wrong for such tables); (2) any "no X
+anywhere" negative over a dispatch table must carry boundary-arbitration
+evidence — F7's restored-image caller census + F10's unarbitrated table read
+were both weak legs of the same false negative. PORT: doEscape's idle planet
+arm pops one guarded level (`if (stack.escape())`, the guard mirroring the
+pop's own depth-0 no-op 0x5702f — nothing pops and nothing quits at the bottom);
+list/popup legs UNCHANGED. PINS test_planetescape_tp10.cpp rewritten (inert
+line ABSENT, guarded single pop, list<popup<pop order, ScreenStack 17->16->map
+->false behaviour pin); MUTATION scripts/tP10ESCPLANET_mutate.py 4/4 KILLED
+(inert restored / pop ignores precedence / depth guard dropped / over-pop);
+md5 restore verified. Suite 1139/0. LIVE WITNESS scripts/tP10PLANETESC_witness.sh
+rewritten to the user law, VERDICT PASS 4/4: list-open ESC closes only the
+list, popup-open ESC closes only the popup, idle ESC logs "ui screen Planet
+Display -> Planets (esc)" (ONE level) and the inert line is gone. CHANGELOG
+line added. NEXT: tPUSH11 (the user's queued public push now carries this fix).
 
 LANDED tP10-SHIPORDER-F 2026-12-25 (THE ARRIVAL SEED NOW LANDS AT THE MEASURED
 LANE MOUTH; THE MID-LANE SHIP DRAW QUESTION ANSWERED: THE VENDOR DRAWS NOTHING

@@ -6037,6 +6037,23 @@ living in the CALLER not the validator; the range leg both sides), suite
 1161/0. test_sysview_t410 wiring pin updated: the accepted-attack commit
 is the SECOND legal unpaired sysSelRow reset (0x15e7e pane reset without
 [win+0xaf]).
+LIVE ACCEPTANCE tP13-PLAYTEST 2026-12-26 (rewrite-side, NOT vendor
+measurement — the row stays OPEN on the named seams below): the whole
+weapon-target leg was driven END-TO-END on screen for the first time
+(scripts/tP13_playtest13_witness.sh on the playtest-12 repro save 03.sav,
+9/9 assertions, log /tmp/p13a/a.log): weapon-row arm -> enemy click ->
+"ui sysview attack: ship 0 fires giz 0 at ship 1 (0x4b8e4 accepted)" ->
+pane drops to the object list with the ship still selected; the F2
+refuse-path (empty click keeps the crosshair armed, second target click
+accepts WITHOUT re-arming) passes live; the L1/L2/L3/L4 legs pass on the
+same run. The scene needed a new witness hook (--dbg-attack-demo,
+main.cpp: player ship with designSlots[0]=gizmo 0 Mass^Barrage^Gun + one
+owner-1 ship same-star posZ +640, 18.5 px apart at the default cam —
+outside the 9 px sysShipHit radius). The attack REQUEST is what was
+witnessed; the FIRE itself stays the per-turn aggregate pass (tP10-
+SHIPL6-FIRE cadence law). The REMAINING-OPEN list above (validators
+0x4c794/0x4ca50, the per-slot charge word, the power pair, design[+0x3a]
+mapping) is UNCHANGED — nothing on it closed this iteration.
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

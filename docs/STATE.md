@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-26T23:55
+updated: 2026-12-27T00:45
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,31 +101,35 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT PLAYTEST-13 (THE LOADED-SAVE ACCEPTANCE PASS for the whole tP10 ship-command
-leg — selection, lane order, two-click point order, the systems pane, and THE
-NEW ATTACK LEG). ORDERING: tP10-SHIPL6-FIRE landed 2026-12-26 (LANDED block at
-the top of the region below) and closed the spend/cadence question with NO code
-change — so the L6 attack leg, the L4 two-click order, the L2 ship pane and the
-L1 selection legs are ALL now measured AND shipped with zero live human
-witness. Five consecutive measurement iterations have stacked UI behaviour that
-has only ever been checked by pins and synthetic clicks; the accumulated risk is
-a wiring bug a five-minute play session catches, not another static seam. THE
-RULING PAGE IS THE USER-FACING ARTIFACT (standing preference: the visual page
-gets answers, chat asks do not): build it per the scripts/r1_playcap_vnc.sh +
-r287_title_nav flow on a LOADED save (work/r1/playcap/save/ newest bank), drive
-the checklist with scripts/r1_t261_drive.py / xsend, and post ONE page with
-screenshots + radio buttons covering: (1) click a ship row -> the right pane
-shows the ship detail (tP10-SHIPCMD-L2); (2) click a lane -> the ship marches
-that lane (L3); (3) two-click empty space -> the point order (L4); (4) click a
-weapon row then an enemy ship -> the printf "ui sysview attack:" appears, the
-crosshair clears, the ship does NOT move, and its pending march STOPS (L6 +
-F11); (5) refuse-path: click a weapon row then empty space -> crosshair stays
-armed (F2). Record the answer per item; a NO answer becomes the next measure
-task with the witness attached. Do NOT start a second measurement task.
+NEXT tP10-SHIPL6-TARGETS (THE TWO UNREAD WEAPON-TARGET VALIDATORS: PLANET
+0x4c794 AND LANE 0x4ca50). ORDERING: PLAYTEST-13 landed 2026-12-26 (LANDED
+block at the top of the region) — the five ship-command legs are now driven
+end-to-end on screen (scripts/tP13_playtest13_witness.sh, 9/9) and the ruling
+page with the push ask is LIVE at :8613, so the user-side answers gate
+themselves via DECISIONS.md; the one measurement task that EXTENDS what was
+just witnessed and is not user-gated is the pair of validator bodies the L6
+port still refuses: with a weapon row armed, clicking a PLANET or a LANE
+prints the seam and keeps the crosshair armed, because 0x4c794/0x4ca50 were
+never read (docs/re/_wip_tP10SHIPL6.md OPEN list; docs/OPEN-QUESTIONS.md
+OQ-019 L6 paragraph). METHOD: decode from the SAVE's runtime code bytes per
+the tNOTATION-1 law (scripts/tP10SHIPL2_decode.py rt() pattern, save
+work/r1/playcap/save/49.sav; NEVER work/ascend_restored.bin data
+immediates); start at 0x4c794 (planet validator, msg-0x322 action 2 arm per
+the 0x1b953 kind map already measured) and walk the predicate chain to its
+accept store; the D46 role law binds every cited address (TRIGGER/PREDICATE/
+RESOLVER). If the bodies yield a portable predicate, port it in the same
+iteration the way tP10-SHIPL6-PORT did (requestAttack planet arm + ui.cpp
+arm + pins + CHANGELOG); if they yield only seams, bank the decode and keep
+the row open. Do NOT start the push yourself: push happens only on the page's
+Q1 push-now answer or a queued user order.
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
-FLAT QUEUE (one row each; superseded text deleted — git history is the
-archive):
+- PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines
+  (page scripts/tP13_ruling_page.py, live 2026-12-26). "P13 push build =
+  push-now" -> the PUSH task jumps the queue (procedure docs/re/
+  _wip_tPUSH11.md; export base local main 69ceefbe already carries the
+  user's README edit 7d36a095). Any "no" on P13 select/attack/orders ->
+  that leg becomes the next measure task WITH the user's witness attached.
 - tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
   0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect
   pixel witness.
@@ -133,8 +137,7 @@ archive):
   queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
   [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort
   slot.
-- tP10-SHIPL6 named seams: planet validator 0x4c794 / lane validator 0x4ca50
-  bodies UNREAD (the port prints the seam and keeps the crosshair armed);
+- tP10-SHIPL6 named seams (AFTER the NEXT ACTION decodes them):
   design[+0x3a] name-vs-gizmos.txt mapping; lane-blocker targetability.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
   it; full spec in git history at the reprioritization commit.
@@ -229,6 +232,37 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP13-PLAYTEST 2026-12-26 (PLAYTEST-13: THE SHIP-COMMAND LEG IS
+DRIVEN END-TO-END ON SCREEN; THE RULING PAGE IS LIVE. docs/re/
+_wip_tP13PLAYTEST.md F0-F5. WITNESS (scripts/tP13_playtest13_witness.sh, run
+/tmp/p13a, 9/9 assertions on the playtest-12 repro save 03.sav via the title
+LOAD route): L1 field-click select (white marker 79/100 border px, 0 before
+the click) + rail row select; L2 ship-context pane + weapon-row selection
+(the Mass Barrage Gun row paints the solid bar, 3705 px fill vs 0 before);
+L6 ATTACK ACCEPT live for the first time — "ui sysview attack: ship 0 fires
+giz 0 at ship 1 (0x4b8e4 accepted)", pane drops to the object list, the ship
+stays selected and does NOT move; the F2 REFUSE-PATH live too (empty click
+keeps the crosshair armed, the next enemy click accepts WITHOUT re-arming);
+L4 two-click point order (arm then commit, x/z froze and y tracked the click
+row exactly as the 0x1bd80 y-slot-only law says); L3 lane order. THE NEW
+WITNESS HOOK --dbg-attack-demo (main.cpp, both boot paths): player ship with
+designSlots[0]=gizmo 0 + one owner-1 enemy same-star at posZ +640 (projects
+18.5 px away at the default cam, outside the 9 px sysShipHit radius) — no
+boot path produces an armed weapon or an in-system enemy, so the legs had
+NEVER been drivable before. Suite 1161/0, gate green. THE PAGE:
+scripts/tP13_ruling_page.py regenerated :8613 index (imgs img/p13/*, POST
+round-trip verified on a scratch DECISIONS/port, real DECISIONS untouched);
+Q1 asks the PUSH (the build is local-only; public tip 7d36a095 is the USER's
+own README edit, cherry-picked into local main as 69ceefbe so the next export
+carries it), Q2-Q5 are the five acceptance items + faithfulness, with the
+honest gap stated (planet/lane weapon targets stay unarmed — 0x4c794/0x4ca50
+unread). RIG: revived per D42 (banked save-bank-20261226, HEALTHY, TL expiry
+2026-12-28 20:53; no new sitting since 12-24, so the sitting re-check was a
+no-op and this assignment stood). LEDGER: nothing closed (strict-close — the
+witness is rewrite-side acceptance, not vendor measurement); the OQ-019 L6
+paragraph gained the LIVE-ACCEPTANCE note. NEXT: tP10-SHIPL6-TARGETS (the two
+unread validators) unless a P13 answer jumps the push or a defect witness.
 
 LANDED tP10-SHIPL6-FIRE 2026-12-26 (THE WEAPON-CHARGE SPEND AND CADENCE ARE
 MEASURED; NO PORT CHANGE SHIPS. docs/re/_wip_tP10SHIPL6.md F12/F13, instruments
@@ -571,45 +605,3 @@ honest negative); the pushed ports' rows were closed by their own landings.
 Full record: docs/re/_wip_tPUSH11.md F1-F7. NEXT: tP10-SUNSIZE (sun-disc size
 seam S2b, static-analysis; check docs/DECISIONS.md for playtest-12 rulings
 first — they outrank it).
-
-LANDED tP10-ESCPLANET 2026-12-25 (THE MISSING ESCAPE-EXIT LEG WAS FOUND: THE
-VENDOR DEFERS THE PLANET-SCREEN POP ONE PUMP STEP AND TAKES IT WHEN NOTHING IS
-OPEN; THE 2026-12-24 "INERT" READING WAS A JUMP TABLE READ ONE SLOT OFF).
-USER GAME-BREAKER REPRODUCED FIRST (witness L4 printed "ui escape inert on
-planet screen" with zero screen transitions), then located, then fixed the same
-day. THE ROOT CAUSE (docs/re/_wip_tP10PLANETESC.md F12/F13, tool
-scripts/tP10ESCPLANET_table.py): the queue runner's dispatch
-`0x55e86 jmp dword cs:[eax*4+0x215220]` (cmp dx,8 -> 9 cases) has its table at
-payload 0x55dd0 = disp32 - P0; F10 read 0x55dd4, shifting every case one slot
-LEFT, so its "case 3" (0x55fcb, a message-string builder, no pop) was really
-case 4. ARBITRATION (save-runtime bytes, 49.sav): the correct base puts 9/9
-entries on instruction boundaries of a linear walk of 0x55df0..0x56380; the
-wrong base 4/9 with its 9th entry outside the code span. THE REAL case 3 =
-0x55ead = `mov edx,-1 / mov eax,ebp / call 0x57020` — the SAME screen pop the
-hotkey arm 0x54ebe runs for every non-17 state, unguarded; runtime-bytes caller
-census finds exactly 3 callers of 0x57020 (0x54a1c, 0x54ebe, 0x55eb4) where the
-restored-image census had missed 0x55eb4. THE LAW (D46-complete): TRIGGER ESC
--> hotkey arm 0x54e96 gates state 17 out of the IMMEDIATE pop (F1 stands);
-PREDICATE PLANETALLOC ESC arm 0x3ad05: list open -> hide list DONE, popup open
--> hide popup DONE, neither -> QUEUE msg type 3 (0x3ad4c); RESOLVER runner case
-3 0x55ead pops one level. Queue type 3 is the GENERIC deferred screen-pop
-request (0x35715/0x36bbf/0x52045 post it identically; the arm reads none of the
-record params — the zeroed scan code F10 flagged is an unused parameter). The
-old t410 "Esc 17->16" note is VINDICATED; F9's retraction of it was wrong.
-GENERAL LAWS: (1) a jump-table disp32 converts as payload = guest - P0, NOT
-- P0-H (tNOTATION-1's off-by-H class reaching table TARGETS;
-tP10SYSROW_decode.py's guest_to_file is wrong for such tables); (2) any "no X
-anywhere" negative over a dispatch table must carry boundary-arbitration
-evidence — F7's restored-image caller census + F10's unarbitrated table read
-were both weak legs of the same false negative. PORT: doEscape's idle planet
-arm pops one guarded level (`if (stack.escape())`, the guard mirroring the
-pop's own depth-0 no-op 0x5702f — nothing pops and nothing quits at the bottom);
-list/popup legs UNCHANGED. PINS test_planetescape_tp10.cpp rewritten (inert
-line ABSENT, guarded single pop, list<popup<pop order, ScreenStack 17->16->map
-->false behaviour pin); MUTATION scripts/tP10ESCPLANET_mutate.py 4/4 KILLED
-(inert restored / pop ignores precedence / depth guard dropped / over-pop);
-md5 restore verified. Suite 1139/0. LIVE WITNESS scripts/tP10PLANETESC_witness.sh
-rewritten to the user law, VERDICT PASS 4/4: list-open ESC closes only the
-list, popup-open ESC closes only the popup, idle ESC logs "ui screen Planet
-Display -> Planets (esc)" (ONE level) and the inert line is gone. CHANGELOG
-line added. NEXT: tPUSH11 (the user's queued public push now carries this fix).
