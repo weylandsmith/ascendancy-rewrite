@@ -34,6 +34,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -348,6 +349,47 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPCMD-L4+L5 2026-12-26 (D48 L4 THE TWO-CLICK 3-D MOVE ORDER +
+L5 THE RIGHT-CLICK CANCEL, MEASURED + PORTED; docs/re/_wip_tP10SHIPL4.md
+F1..F12; instrument scripts/tP10SHIPL2_decode.py on save 49.sav + probes
+scripts/tP10SHIPL4_probe*.py + scripts/tP10SHIPL4_unproj.cpp). THE TRIGGER
+THE LEDGER CALLED UNKNOWN IS MEASURED END-TO-END: BatControlWnd msg-4 click
+arm 0x1b0d6 (no clip, mode 2 -> 0x1b103 mode:=3 + 0x1bd80 z-from-row), the
+mouse-move arm 0x1b29f drives the pending point [win+0x1d0a/0e/12] (mode 2:
+full triple via the hover projection 0x1bb70; mode 3: the Y SLOT ONLY — x/z
+freeze at the first click), the SECOND click 0x1b11d posts COSMOSWnd msg
+0x326 action 5 with the point block, consumer 0x1638f writes [ship+0x5d]=7
+(point order) + [ship+0x5e]=0 + the triple [ship+0x6a/6e/72] via the 0x15d8f
+tail + kick 0x49f28, and the turn-engine case-7 arm 0x41c56 (jump table
+0x200694 RUNTIME-constructed — the member-linear law member=linear+H applies
+to cs: tables too, F8c) re-posts the march while [ship+0x62]==0 with the
+0x41ca1 target-request interlock. THE RUBBER BAND IS THE KIND-6 GHOST CLIP:
+stamped 0x1d3d8, projected by the 0x1c248 rebuild arm (mode 2/3, no clip
+hovered, z != the 987654.375 sentinel 0x1b267), painted by the SHARED clip
+painter 0x1a525 with the dropline palette gate 114/144 and the kind-6+mode-3
+OVERRIDE to pal 0xf3 (0x1a536..0x1a548); the first-click gate [win+0xbc] is
+the per-frame ghost-projected stamp (F8a). L5 ANSWERED STATICALLY (F10): the
+msg-5 arm 0x1b89f->0x1b19a does BOTH — over a hovered clip ecx=0 -> 0x1b93d
+-> 0x1ca38 DESELECT; over empty with the drag armed, 0x1b20f clears the mode
+(cancel); an ISSUED order is never touched. PORT (ui.cpp + campaign.{h,cpp}
++ sysview.h): sysPointMode mirrors [win+0xb7] (0/2/3), the hover/click/
+commit/cancel arms, the rubber-band paint (pal 114/144, 0xf3 armed),
+issueShipPointOrder + the march leg (LABELLED step rate: one lane-mouth |T|
+per turn — the vendor queue-consumer step math is the named residue F8c;
+the 0x41ca1 interlock: a lane order clears a pending point order), the
+fieldUnproject/fieldHoverPoint/sysPointHeightWorldYw inverse-affine trio
+(F12 CORRECTION: the hover intersects the FIELD PLANE Yw=0.125*zoom, NOT
+the camera's own plane — the naive reading failed its 1-px round-trip, the
+field-plane reading passes 18576/18576 samples x 4 zooms x 3 yaws,
+scripts/tP10SHIPL4_unproj.cpp). The order is TRANSIENT across saves (no
+kSaveVersion bump, the F2 lesson; pinned by a REAL serialize round-trip).
+Pins tests/test_pointorder_tp10l4.cpp x5 (issue trio, refusals incl. the
+0x41c56 owner gate + 0x41c78 kind gate, march-and-arrive with the lane
+interlock, transient save round-trip); suite 1158/0. Ledger rows L4+L5
+CLOSED AT MEASUREMENT in docs/OPEN-QUESTIONS.md; L6 (weapon-target TRIGGER)
+is the next D48 leg — its resolver 0x15d36 is already banked at F5b.
 
 LANDED tP10-SHIPCMD-L2 2026-12-26 (D48 L2: THE SHIP-CONTEXT RIGHT PANE —
 selecting your ship in the system view now switches the pane to its SYSTEMS,

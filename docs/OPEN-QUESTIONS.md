@@ -7074,7 +7074,7 @@ hover text, cosmos readout, status detail rows, ability button labels
 witness (the t728 composites + t298 banked shots cover the popup family;
 typography.md S2 already proves BIG for rail labels/newgame labels by fit).
 
-## OQ-PANECTRL — the system-pane control buttons Pass(807) / Auto(808) / Repeat(809) / OtherItems(805) — OPEN (all four arms MEASURED 2026-12-27 tP10-PANECTRLS, docs/re/_wip_tP10PANECTRLS.md F1-F14; NONE ported; the auditor blind spot that hid them is FIXED)
+## OQ-PANECTRL — the system-pane control buttons Pass(807) / Auto(808) / Repeat(809) / OtherItems(805) — OPEN (all four arms MEASURED; REPEAT PORTED 2026-12-27 tP10-REPEAT-PORT with the F15-F17 raw-byte corrections below; Pass/Auto stay BLOCKED on the round trigger per D46; OtherItems needs the unread mode-4 list painter; the auditor blind spot that hid them is FIXED and the dead_table ratchet is 4 -> 3)
 TRIGGERs were already measured (windows.txt BatControlWnd children msg ids,
 user witness work/r1/evidence/windows-txt-button-labels.png). THE RESOLVERS
 WERE "UNREAD" — they are now read from the SAVE's runtime code bytes
@@ -7151,3 +7151,45 @@ menulaw.cpp's NewgameControl[3] with an unrelated 3-entry enum (three FALSE
 positives — the fallback is gone, the enum name must prefix-match the table's
 struct type), and a paint call that wraps lines made OtherItems look handled
 (the paint test now reads a 3-line window).
+
+CORRECTION + PORT STATUS (2026-12-27 tP10-REPEAT-PORT, raw-byte re-decode
+F15-F17 in docs/re/_wip_tP10PANECTRLS.md — READ THAT FILE INSTEAD of the
+F13b/F13c sketch above where they disagree):
+1. THE PREDICATE PARAPHRASE ABOVE IS WRONG at (3): 0x15ac6 is
+   `mov ebx,[DS 0x43504]; cmp ebx,[ship+0x59]` — the STORED SHIP'S PARENT
+   STAR == THE VIEWED SYSTEM's star record (ships.md S297-A: ds:0x43504 is
+   the current-system star pointer while in a system view), NOT "owner ==
+   the actor". The Repeat arm has NO owner gate; ownership is inherited
+   because only the local player's own commits ever write the memo.
+2. THE SLOT MAP IS {[win+0xbf] ship ptr, [win+0xc0].byte3 == [win+0xc3]
+   action, [win+0xc4] target ptr} (one dword, not two slots — F15 item 1
+   full register-scoped census: 0x15e08/0x15e0e/0x15e1b are the ONLY
+   writers; 0x15aba/0x15add/0x15afa/0x15b00 the only readers).
+3. THE MEMO LIFECYCLE (F15 item 2, F17): wiped at the ctor 0x157fd, at THE
+   HEAD OF THE 0x322 TARGET-CLICK HANDLER 0x15bb2 (every target-mode click
+   AND every target-mode hover posts 0x322 — hovering a target ERASES the
+   repeat memory before validating), and at the OtherItems arm 0x162ce;
+   written ONLY by the 0x326 commit tail 0x15e08 gated `test [ship+0x84],8`
+   (bit-8 producer undecoded inside 0x49f54 — named seam). The 0x322
+   ACCEPT path itself never reaches the refill (its tail 0x15c63..0x15d33
+   returns; the follow-on 0x326 post takes the dh!=0 skip 0x15e23 because a
+   weapon commit carries the rail system-row selected) — so THE VENDOR'S
+   OWN WRITE PATH PARKS ONLY ACTION 5 (the point order, the dh==0 commit)
+   IN THE MEMO. help.txt batrep corroborates: Repeat continues MOVEMENT.
+4. THE 0x326 ARM IS 0x1632f (in-handler, guard 0x16320 [win+0xab]==3), NOT a
+   separate handler: clears [ship+0x5d] (0x1636a) THEN dispatches on the
+   stored action — 5 -> point order re-issued from the stored triple
+   (0x16397), 4 -> lane march to the lane end AWAY from the viewed star
+   (0x15d59 + the far-star law 0x15d6f..0x15d8c), 2 -> engage order routed
+   through the MOVEMENT bookkeeping 0x49f54 (armed byte 0 on this path —
+   a planet-action replay MOVES, it NEVER re-fires), 3 -> STOP.
+PORT LANDED (tP10-REPEAT-PORT): Campaign::RepeatMemo + repeatLastOrder
+(campaign.h, every leg cited), the ui.cpp button arm (case SysCtl::Repeat),
+the memo refill at the point-order commit (the port's only dh==0 commit),
+and the 0x15bb2 hover-wipe. Pins tests/test_repeat_tp10rep.cpp (6 tests:
+point replay + idempotence, the 0x1636a clear + the kind-5 reject negative,
+the far-star law both directions, the planet-engage replay never re-fires,
+every predicate reject-without-mutation incl. NO-owner-gate, and the march
+teeth). dead_table ratchet 4 -> 3 (Repeat off the dead list). STILL OPEN IN
+THIS ROW: Pass/Auto (round-actor advance TRIGGER UNKNOWN, D46 BLOCKED —
+unchanged) and OtherItems (mode-4 list painter unread, presentation).

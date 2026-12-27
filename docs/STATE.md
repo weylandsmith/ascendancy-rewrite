@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-27T09:20
+updated: 2026-12-27T15:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,34 +101,32 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-REPEAT-PORT (PORT THE REPEAT BUTTON 809 — the one pane control whose
-TRIGGER->PREDICATE->RESOLVER chain is fully measured). ORDERING: tP10-PANECTRLS
-(2026-12-27, docs/re/_wip_tP10PANECTRLS.md) read all four BatControlWnd arms;
-Repeat 0x329 is the only one whose chain terminates in the port's model
-(Pass/Auto need the per-system round — TRIGGER: UNKNOWN, BLOCKED per D46, see
-OQ-PANECTRL; OtherItems needs the unread mode-4 list painter = presentation).
-THE PORT MAP IS WRITTEN: _wip_tP10PANECTRLS.md F13c — record {ship, action,
-target} at the port's accepted-commit arms (the ports of the vendor 0x15d8f
-tail; the vendor stores them at [win+0xbf]/[win+0xc3]/[win+0xc4], writer
-measured 0x15e08/0x15e1b/0x15e0e, gated by test byte [ship+0x84],8 at 0x15dfb)
-and Repeat re-runs the SAME commit with the stored values. PREDICATES
-(measured, arm 0x15a8f): selected object is a ship ([[win+0xbf]+0x58]==4 ->
-the port's in-system ship kind) and owner == the acting race; the mode!=4
-predicate is vacuous in the port. Replay semantics (F13b): the arm posts msg
-0x326 to itself with the stored action byte; action 5 -> point order
-([ship+0x5d]:=7 + triple), 2 -> planet (3, +0x5e=target), 4 -> lane (1 + star
-resolution), 3 -> [ship+0x5d]=0; and because [win+0xb0]:=0 it takes the dh==0
-MOVEMENT path 0x16378. help.txt batrep corroborates verbatim. DO: implement
-the last-commit memory + the Repeat arm in sysview/ui dispatch, pin
-(press-Repeat after each action type replays it; wrong-kind selection and
-wrong-owner do nothing; no prior order = no-op), CHANGELOG line, then
-re-run scripts/input_surface_audit.py --bump (baseline dead_table is 4; it
-must go to 3). DO NOT: port Pass/Auto (blocked, OQ-PANECTRL), re-derive the
-targeting presentation (_wip_tGIZMOTARGET.md F1-F4), the mouth law (F17), the
-range gate (tT377), or the lane-block laws; do not start the push (only on a
-Q1 push-now answer or a queued user order).
-FLAT QUEUE (one row each; superseded text deleted — git history is the
-archive):
+NEXT tP10-OTHERITEMS (READ + PORT THE Other^Items BUTTON 805 — the last
+pane control NOT blocked by D46). ORDERING: tP10-PANECTRLS read all four
+BatControlWnd arms and tP10-REPEAT-PORT (landed 2026-12-27,
+docs/re/_wip_tP10PANECTRLS.md F15-F17) shipped Repeat; Pass/Auto stay
+BLOCKED per D46 (round-actor advance [DS 0x7458e] writer fn 0x21a82 has
+zero direct call edges — TRIGGER: UNKNOWN, do NOT port the resolver);
+OtherItems is the only remaining dead_table control (auditor baseline 3 =
+Auto/Other^Items/Pass) whose arm is fully read: 0x158f3 = [win+0xb9]:=4 +
+child shape redraw 0x16cf0 + self-post msg 0 — a MODE SWITCH whose LIST
+PAINTER is unread. DO: decode the mode-4 painter from SAVE runtime bytes
+(scripts/tP10PANECTRL_span.py; the list painter is reached through the
+0x16cf0 redraw chain — trace which painter fn mode 4 selects and what rows
+it draws: the vendor name says OTHER-EMPIRE items in the current system);
+cross-check the row content against windows.txt BatListWnd + the F46
+LOOP A/B law (sysview.h tSYSSCR-9h: mode 1 = [own ships, own-race planets]
+— mode 4 is presumably the non-own counterpart, MEASURE don't assume); if
+the painter is fully readable, port the pane mode + pin + CHANGELOG line +
+input_surface_audit --bump (dead_table 3 -> 2). If the painter dead-ends
+(anti-analysis or an unresolved indirect), BANK the negative in
+_wip_tP10PANECTRLS.md F18+ and leave the row open with the honest block —
+do NOT fill the seam with an invented list. DO NOT: port Pass/Auto (D46),
+re-derive the Repeat memo (_wip_tP10PANECTRLS F15-F17 is the corrected
+record — the F13b/F13c sketch is superseded where they differ), touch the
+targeting presentation (_wip_tGIZMOTARGET.md), or start the push (needs a
+Q1/P13 push-now answer from docs/DECISIONS.md — UNANSWERED as of
+2026-12-27).
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
@@ -248,6 +246,44 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+LANDED tP10-REPEAT-PORT 2026-12-27 (THE REPEAT BUTTON 809 WORKS: IT REPLAYS
+THE LAST COMMITTED ORDER; THREE WIP-DOC CLAIMS CORRECTED FROM RAW BYTES).
+MEASURED (docs/re/_wip_tP10PANECTRLS.md F15/F16/F17, save runtime bytes via
+scripts/tP10PANECTRL_span.py): CORRECTION 1 — the F4/OQ-PANECTRL paraphrase
+"predicate 4 = owner==actor" is WRONG: 0x15ac6 compares [ship+0x59] against
+[DS 0x43504] = the CURRENT-SYSTEM STAR record (ships.md S297-A witness);
+the Repeat arm has NO owner gate (ownership is inherited — only local
+commits ever write the memo). CORRECTION 2 — the F13c slot map: [win+0xc3]
+IS byte 3 of [win+0xc0] (one dword, full register-scoped census); writers
+are ONLY the commit tail 0x15e08/0x15e0e/0x15e1b (gate 0x15dfb test
+[ship+0x84],8 — bit-8 producer undecoded inside 0x49f54, named seam); the
+memo is WIPED at the ctor 0x157fd, at the HEAD of the 0x322 target-click
+handler 0x15bb2 (every target-mode click AND hover posts 0x322 — hovering a
+target ERASES the repeat memory), and at the OtherItems arm 0x162ce.
+CORRECTION 3 — the 0x326 arm is 0x1632f INSIDE fn 0x156d4 (guard 0x16320
+[win+0xab]==3): it clears [ship+0x5d] at 0x1636a FIRST, then dispatches the
+stored action — 5 -> point order re-issued from the stored triple (0x16397;
+the stored target ptr IS the point block), 4 -> lane march to the lane end
+AWAY from the viewed star (0x15d59 + far-star law 0x15d6f..0x15d8c), 2 ->
+engage order routed through MOVEMENT bookkeeping 0x49f54 (armed byte 0 on
+this path — a planet replay MOVES, NEVER re-fires), 3 -> STOP. The 0x322
+accept path never reaches the refill (its tail returns at 0x15d33; the
+follow-on 0x326 post takes the dh!=0 skip 0x15e23 with a rail row selected)
+=> THE VENDOR'S OWN WRITE PATH PARKS ONLY ACTION 5 IN THE MEMO (help.txt
+batrep corroborates: Repeat continues MOVEMENT). PORT: Campaign::RepeatMemo
++ repeatLastOrder (campaign.h, every leg cited), the ui.cpp SysCtl::Repeat
+arm, the memo refill at the point-order commit (the port's only dh==0
+commit) + the ctor wipe + the 0x322-head hover wipe; the vendor's pointer
+identity is guarded by a birthTurn stamp (fleet_ compacts on erase —
+labelled stricter-than-vendor divergence). Pins tests/test_repeat_tp10rep.cpp
+x6 (point replay idempotence; the 0x1636a clear + kind-5 reject negative;
+far-star law both directions; planet replay moves and never re-fires; every
+predicate rejects WITHOUT mutating incl. the NO-owner-gate line; the march
+teeth through advance()). test_sysview_t410 row-reset pin 4->5 (the Repeat
+tail 0x15e7c is the fifth legal unpaired sysSelRow reset). AUDITOR
+dead_table 4 -> 3 (Repeat off the dead list; baseline bumped). Suite
+1181/0; gate green. OQ-PANECTRL STAYS OPEN (Pass/Auto D46-blocked;
+OtherItems painter unread — now the NEXT task).
 LANDED tP10-PANECTRLS 2026-12-27 (THE FOUR DEAD SYSTEM-PANE BUTTONS ARE ALL
 READ; REPEAT'S CHAIN IS THE ONLY ONE THE PORT CAN SHIP YET; THE AUDITOR
 BLIND SPOT IS FIXED). MEASURED (docs/re/_wip_tP10PANECTRLS.md F1-F14, runtime
@@ -555,43 +591,3 @@ SAME STAR ([ship+0x59]==[target+0x59]), then range maths; the charge gate is
 call-site census — NOT the turn engine). msg-0x323 has NO arm (falls to the
 default — the F3 tree is re-read with correct condition codes). PORT NOT YET
 BUILT — the next row is tP10-SHIPCMD-L6-PORT with the full port surface.
-
-LANDED tP10-SHIPCMD-L4+L5 2026-12-26 (D48 L4 THE TWO-CLICK 3-D MOVE ORDER +
-L5 THE RIGHT-CLICK CANCEL, MEASURED + PORTED; docs/re/_wip_tP10SHIPL4.md
-F1..F12; instrument scripts/tP10SHIPL2_decode.py on save 49.sav + probes
-scripts/tP10SHIPL4_probe*.py + scripts/tP10SHIPL4_unproj.cpp). THE TRIGGER
-THE LEDGER CALLED UNKNOWN IS MEASURED END-TO-END: BatControlWnd msg-4 click
-arm 0x1b0d6 (no clip, mode 2 -> 0x1b103 mode:=3 + 0x1bd80 z-from-row), the
-mouse-move arm 0x1b29f drives the pending point [win+0x1d0a/0e/12] (mode 2:
-full triple via the hover projection 0x1bb70; mode 3: the Y SLOT ONLY — x/z
-freeze at the first click), the SECOND click 0x1b11d posts COSMOSWnd msg
-0x326 action 5 with the point block, consumer 0x1638f writes [ship+0x5d]=7
-(point order) + [ship+0x5e]=0 + the triple [ship+0x6a/6e/72] via the 0x15d8f
-tail + kick 0x49f28, and the turn-engine case-7 arm 0x41c56 (jump table
-0x200694 RUNTIME-constructed — the member-linear law member=linear+H applies
-to cs: tables too, F8c) re-posts the march while [ship+0x62]==0 with the
-0x41ca1 target-request interlock. THE RUBBER BAND IS THE KIND-6 GHOST CLIP:
-stamped 0x1d3d8, projected by the 0x1c248 rebuild arm (mode 2/3, no clip
-hovered, z != the 987654.375 sentinel 0x1b267), painted by the SHARED clip
-painter 0x1a525 with the dropline palette gate 114/144 and the kind-6+mode-3
-OVERRIDE to pal 0xf3 (0x1a536..0x1a548); the first-click gate [win+0xbc] is
-the per-frame ghost-projected stamp (F8a). L5 ANSWERED STATICALLY (F10): the
-msg-5 arm 0x1b89f->0x1b19a does BOTH — over a hovered clip ecx=0 -> 0x1b93d
--> 0x1ca38 DESELECT; over empty with the drag armed, 0x1b20f clears the mode
-(cancel); an ISSUED order is never touched. PORT (ui.cpp + campaign.{h,cpp}
-+ sysview.h): sysPointMode mirrors [win+0xb7] (0/2/3), the hover/click/
-commit/cancel arms, the rubber-band paint (pal 114/144, 0xf3 armed),
-issueShipPointOrder + the march leg (LABELLED step rate: one lane-mouth |T|
-per turn — the vendor queue-consumer step math is the named residue F8c;
-the 0x41ca1 interlock: a lane order clears a pending point order), the
-fieldUnproject/fieldHoverPoint/sysPointHeightWorldYw inverse-affine trio
-(F12 CORRECTION: the hover intersects the FIELD PLANE Yw=0.125*zoom, NOT
-the camera's own plane — the naive reading failed its 1-px round-trip, the
-field-plane reading passes 18576/18576 samples x 4 zooms x 3 yaws,
-scripts/tP10SHIPL4_unproj.cpp). The order is TRANSIENT across saves (no
-kSaveVersion bump, the F2 lesson; pinned by a REAL serialize round-trip).
-Pins tests/test_pointorder_tp10l4.cpp x5 (issue trio, refusals incl. the
-0x41c56 owner gate + 0x41c78 kind gate, march-and-arrive with the lane
-interlock, transient save round-trip); suite 1158/0. Ledger rows L4+L5
-CLOSED AT MEASUREMENT in docs/OPEN-QUESTIONS.md; L6 (weapon-target TRIGGER)
-is the next D48 leg — its resolver 0x15d36 is already banked at F5b.

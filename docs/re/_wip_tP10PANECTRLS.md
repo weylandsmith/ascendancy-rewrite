@@ -276,3 +276,191 @@ scripts/input_surface_audit.py only flags kPb*/kBtn* constants with label+zero
 USE lines; table-dispatched kSysCtl names with a catch-all default arm count
 as covered. Fixed: a kSysCtl name whose only ui.cpp appearances are the table
 row + the default arm is now reported DEAD.
+
+## F15 (tP10-REPEAT-PORT, 2026-12-27) RAW-BYTE CORRECTIONS TO F13b/F13c.
+All re-decoded from save runtime bytes (scripts/tP10PANECTRL_span.py, saves
+41..60 ring — the ring rotates, any save in it is a valid witness since the
+code segment is static):
+1. F13c's "[win+0xc3] and [win+0xc0]>>24" are THE SAME SLOT: little-endian
+   byte 3 of the dword at +0xc0. Full-image register-scoped census (every
+   disp 0xc0/0xc3/0xc4 with no index, whole code span): [ebp+0xc3] has ONE
+   writer (0x15e1b), [ebp+0xc4] one writer (0x15e0e) + one reader (0x15afa,
+   the Repeat arm), [ebp+0xc0] ONE reader (0x15b00, the Repeat arm). No
+   other code touches the window slots. THE REPEAT MEMORY IS EXACTLY
+   {+0xbf ship-ptr, +0xc0 byte3 action, +0xc4 target-ptr} and NOTHING else
+   ever writes or clears the action/target slots.
+2. THE MEMORY IS CLEARED AT THREE SITES (all [win+0xbf]:=0; the action/target
+   slots are NEVER cleared — the ship-ptr is the liveness gate, 0x15aa2):
+   0x157fd (window ctor arm 0x15758, msg 0x1), 0x15bb2 (THE HEAD OF THE
+   0x322 TARGET-CLICK HANDLER — every target click wipes the repeat memory
+   FIRST, and the 0x15e08 refill happens ONLY after a successful kick:
+   `test byte [ship+0x84],8; jne 0x15e7c` — so a REFUSED click leaves it
+   empty), and 0x162ce (the 0x325 Other^Items arm). THE REPEAT ARM 0x15a8f
+   does NOT clear it — repeated presses re-run the same order.
+3. THE 0x326 ARM IS 0x1632f, INSIDE THIS SAME HANDLER (dispatch 0x162ac:
+   <0x322->0x163f4, in[0x322,0x325]->0x15baa, <0x329 sub-tree, in[0x329,
+   0x1c01)->... and the 0x326 fallthrough: 0x163e4 cmp 0x324 arm; the
+   entry guard 0x16320 `cmp byte [ebp+0xab],3; jne 0x15e43` — which is why
+   the Repeat arm sets [win+0xab]:=3 at 0x15acf first). The arm ZEROES the
+   0x15d8f-tail block (esp+0xa..0x22, 0x88) at 0x16334..0x1635b, sets
+   [ship+0x5d]:=0 (0x1636a, the F11 cancel), then dh=[win+0xb0] (Repeat
+   sets 0) -> falls through to 0x1637e, NOT 0x15e23.
+4. THE REPLAY DISPATCH (0x1637e..0x163df, al = [esp+0x88] = the arg-ebx
+   byte-3 = the stored action, ecx = the stored target):
+   al==2 -> 0x15d36: `cmp al,dl` (dl:=2) EQUAL -> order byte [ship+0x5d]:=3,
+     [ship+0x5e]:=target ptr  — PLANET/attack-target order;
+   al==4 -> falls to 0x15e23: [ship+0x5d]:=1, block esp+0x51=[win+0xb1]=0,
+     esp+0x56=[ship] — LANE/MOVE order (target at +0x5e via tail);
+   al==5 -> 0x16397: block esp+0xa..0x12 := THE STORED TRIPLE read from
+     [ecx], [ecx+4], [ecx+8] (the target ptr IS the old point triple),
+     [ship+0x5d]:=7, [ship+0x5e]:=0 — POINT order;
+   al==3 -> falls through BOTH tests to the tail with [ship+0x5d]=0: clears
+     the order byte (the "stop" action; the WIP's "3 -> zero" was right).
+   Then the COMMON TAIL 0x15d8f writes the request block from the (zeroed,
+   except the action-dispatched fields) stack block + kick 0x49f28(edx=0) +
+   the gate `test byte [ship+0x84],8` -> refill the repeat memory 0x15e08/
+   0x15e0e/0x15e1b (self-refreshing: replaying re-stores the same triple).
+   THE TRIPLE FOR ACTION 5 IS READ FROM THE STORED TARGET POINTER — the
+   vendor stores a POINTER to the point block, so a replay of a point order
+   re-reads the live triple block [win+0xc8] (0x163b0 copies [esi] triple
+   into [ebp+0xc8] at commit; the Repeat arm re-reads it — same block).
+5. PREDICATE 4 CORRECTION (F4 was WRONG): 0x15ac6 is
+   `mov ebx,[DS 0x43504]; cmp ebx,[ship+0x59]` — NOT owner==actor. Per
+   ships.md S297-A (ds:0x43504 = the CURRENT-SYSTEM STAR record pointer
+   while in a system view, witness "Icarus" t1086) and ships.md 3652
+   ("DAT_00043504 := datum + ring state 16 = system screen"), PRED 4 =
+   THE STORED SHIP'S PARENT STAR == THE VIEWED SYSTEM. The Repeat arm has
+   NO owner gate of its own; ownership is inherited because the memory is
+   only ever written from the acting player's own accepted commits (0x15e08
+   is inside the 0x322 accept tail).
+6. THE ACTION CODES ARE THE MAP-CLICK ACTIONS (0x15c4f dispatch in the
+   0x322 handler): 2->0x15bd0 (bh=1), 3->0x15bdd (bh=3, planet-target leg
+   `cmp bl,[win+0xb0]`), 4->0x15c00 (ah=2), 5 default->0x15c14 (bh=5).
+   The commit tail's ORDER BYTE [ship+0x5d] mapping (measured at the three
+   dispatch legs + 0x16397): action 4 -> 1 (lane move), action 2/3 -> 3
+   (engage target), action 5 -> 7 (point). Port mapping: the port's
+   requestAttack* write the REQUEST BLOCK (attackSub 0/1/2); the vendor's
+   order byte is a distinct field — the port replay must re-run the port's
+   COMMIT (the request* / issueShipOrder call), not fabricate an order-byte
+   write the port does not model.
+
+## F16 (tP10-REPEAT-PORT) THE FULL REPLAY DISPATCH + MEMORY LIFECYCLE.
+THE 0x326 ARM IS 0x1632f (inside fn 0x156d4, reached from the dispatch
+0x162ac fallthrough; entry guard 0x16320 `cmp byte [ebp+0xab],3; jne 0x15e43`
+— which is why the Repeat arm writes [win+0xab]:=3 FIRST at 0x15acf). The
+handler entry 0x156e1 stores the post's ebx at [esp+0x84]; the map-click
+commit post 0x1b9bb..0x1b9da passes ebx=ACTION (the 0x1b96a..0x1b984 clip-kind
+map: SHIP clip->3, PLANET->2, LANE->4, point->5), ecx=the clip's record
+([clip+1]) pushed on the stack, msg edx=0x326 — the post helper 0x56ca4
+shuffles ebx->handler-ebx, stack->handler-ecx. The Repeat arm 0x15aed posts
+THE SAME TRIPLE from its memory (ebx=[win+0xc0]>>24, ecx=[win+0xc4]).
+THE 0x326 ARM BODY (0x1632f..0x163df, verbatim):
+  0x16334..0x1635b ZERO the request-block stack frame ([esp+0xa..0x22]);
+  0x1636a [ship+0x5d] := 0  (THE ORDER CANCEL, runs on EVERY replay, F11);
+  0x1636e dh = [win+0xb0] (the Repeat arm set it 0) -> dh==0 path 0x1637e;
+  al = action byte:
+    al==2 -> 0x15d36: [esp+5]:=1, [ship+0x5d]:=3 (ENGAGE order),
+             [ship+0x5e]:=target rec, [esp+6]:=target rec;
+    al==4 -> 0x15d59: [esp+5]:=2, [ship+0x5d]:=1 (LANE MARCH), and THE
+             FAR-STAR LAW 0x15d6f..0x15d8c: edx=[DS 0x43504] (current-system
+             star rec), eax=[target+0]; if [lane+0]==current star take
+             [lane+4] else keep [lane+0]; [ship+0x5e]:=that — order to the
+             lane end AWAY from the viewed star (the port's farStar law,
+             the same reading as the L3 lane-click arm 0x1dd66);
+    al==5 -> 0x16397: [esp+5]:=3, the POINT TRIPLE = the three dwords at
+             [ecx] (the stored target POINTER is the point block; 0x163b0
+             also copies it to [win+0xc8] at commit — the replay re-reads
+             the block), [ship+0x5d]:=7, [ship+0x5e]:=0;
+    al==3 -> falls through BOTH tests to the tail with [ship+0x5d] left at
+             the 0x1636a ZERO = a STOP order (the ship-target replay stops
+             the march; it does NOT re-fire the weapon).
+  tail 0x15d8f writes the request block from the (zeroed) frame, kicks
+  0x49f28(edx=0) — with the armed byte [esp]/[ship+0x62] = 0 on this path
+  the kick routes to the MOVEMENT bookkeeping 0x49f54 (0x49f28 gate: 0 ->
+  0x49f54, 1 -> the gizmo dispatcher 0x4a360, combat.md S2g), so A REPLAY
+  NEVER FIRES THE WEAPON — it re-issues MOVEMENT only; then the refill gate
+  0x15dfb `test byte [ship+0x84],8; jne skip` (bit 8 = the kick's
+  bookkeeping-refusal flag, the same bit the turn engine 0x41c8f reads to
+  clear [ship+0x5d]; its producer inside 0x49f54 is UNDECODED — named seam)
+  and the refill 0x15e08/0x15e0e/0x15e1b stores {ship, [esp+0x88] action,
+  target} — SELF-REFRESHING: a replay re-stores the same values.
+  shared tail 0x15e7c: [win+0xb9]:=1 (pane -> object list) + repaint 0x16cf0
+  + [win+0xb0]:=0 + [win+0xb1]:=0 + repaint + call 0x17224 (the mode-4
+  transient + msg 0x52 animation post — presentation, the SAME tail the
+  accept arms take; the port's accept arms already do the pane drop).
+MEMORY LIFECYCLE (full register-scoped census, F15 item 1): writers of
+[win+0xbf] are ONLY 0x157fd (window ctor arm msg 0x1), 0x15bb2 (THE HEAD OF
+THE 0x322 HANDLER — every target click AND every target-mode HOVER posts
+0x322 (hover leg 0x1b336), so arming the crosshair and hovering ERASES the
+repeat memory; only a completed accepted commit restores it), and 0x162ce
+(the OtherItems 0x158f3 arm). The 0x322 ACCEPT path (0x15cd0 bit-0 test ->
+0x15d25 ecx=-1 -> ret 0x15d33) does NOT touch the memory — the refill is
+SOLELY the 0x326 commit tail. THE REPEAT ARM ITSELF NEVER CLEARS.
+PORT MAPPING (what the port HAS a cited analog for, and nothing more):
+  memo {ship idx, action, target payload, point triple} =
+    {[win+0xbf], [win+0xc3], [win+0xc4], [win+0xc8]} — UI window state,
+    transient (no save bump, same seam class as pointOrder).
+  WIPE sites: state-16 entry (ctor analog), every target-mode hover
+    evaluation and every target-mode click (both post 0x322). OtherItems
+    0x162ce is not ported (seam printf) — noted, not faked.
+  REFILL sites (the 0x326 commit tail): the three accepted request* arms
+    (actions 3/2/4 — the vendor reaches the commit in one click: 0x322
+    accept then the map posts 0x326 at 0x1b9c7) and the point-order commit
+    (action 5, the L4 road 0x1b11d posts 0x326 directly). The L3 lane-click
+    road (0x1baa7 command-0x11) does NOT touch the memory — the port's
+    lane-click order does NOT refill either (faithful asymmetry).
+  REPLAY arms in the port: 5 -> issueShipPointOrder with the STORED triple;
+    4 -> issueShipOrder to the stored lane's FAR star (law above);
+    2/3 -> clear the ship's pending move order (the 0x1636a cancel, which
+    runs on every replay) and NOTHING ELSE — the vendor's engage-order byte
+    [ship+0x5d]=3 has NO port field (its issuer case-3 march semantics are
+    undecoded; inventing one would fill the seam with the resolver's own
+    semantics, forbidden by D46). NAMED SEAM.
+  PREDICATES (arm 0x15a95..0x15ac9, CORRECTED per F15 item 5): (1) pane mode
+    != 4 — the port has no mode-4 transient, VACUOUS, documented; (2) memo
+    non-empty; (3) [[win+0xbf]+0x58]==4 — the stored ship is still kind 4 =
+    port orbitStar<0 (kind-3 orbiters excluded; a kind-5 in-lane ship's
+    +0x59 is not the star record so predicate 4 also fails it); (4)
+    [[win+0xbf]+0x59]==[DS 0x43504] — the stored ship's CURRENT star == the
+    VIEWED system (ships.md S297-A: ds:0x43504 IS the current-system star
+    record pointer; NOT the actor — the WIP F4/OQ-PANECTRL paraphrase
+    "owner==actor" is WRONG, corrected here; ownership is inherited because
+    the memory is only ever written by the local player's own commits).
+    NO owner check exists on this arm — the port adds NONE.
+
+## F17 (tP10-REPEAT-PORT) MEMO WRITE REACHABILITY — CORRECTS F13c's "record
+## at the ports' accepted-commit arms". THE REFILL 0x15e08 IS REACHABLE ONLY
+## ON THE dh==0 PATH OF THE 0x326 ARM:
+- The 0x322 WEAPON-CLICK arm (0x15baa) has its OWN tail 0x15c63..0x15d33
+  (request-block write + kick + bit-0 accept test -> ecx=-1 -> RET at
+  0x15d33). It NEVER reaches 0x15d8f/0x15e08. The map's post-accept 0x326
+  post (0x1b9c7) DOES reach the 0x1632f arm, but a weapon-target commit
+  happens WITH A RAIL SYSTEM ROW SELECTED ([win+0xb0] set by the rail-row
+  click 0x16076), so 0x16378 `jne 0x15e23` takes the SKIP path (the already
+  -banked F10 "0x15e23 skips the state-3 move write") which jumps straight
+  to the 0x15e7c pane tail, skipping BOTH the request-block tail and the
+  refill. => A WEAPON COMMIT NEVER WRITES THE REPEAT MEMO.
+- The memo IS written by: (a) the POINT-ORDER commit — the L4 road posts
+  0x326 action 5 with NO system row selected (mode 2/3 = ship-selected,
+  b0==0 after every commit tail 0x15e8a clears b0/b1; ctor state b0=0),
+  so dh==0 -> 0x16397 point leg -> 0x15d8f tail -> refill {ship, 5,
+  point-block ptr}; and (b) EVERY REPEAT REPLAY (the Repeat arm forces
+  [win+0xb0]:=0 at 0x15ad6, so its own post always takes dh==0 and
+  re-stores the same values — the memo is SELF-REFRESHING and idempotent).
+- THE MEMO IS WIPED at three sites, all [win+0xbf]:=0 (the action/target
+  slots are NEVER cleared; the ship ptr is the liveness gate 0x15aa2):
+  0x157fd window ctor; 0x15bb2 THE HEAD OF THE 0x322 HANDLER — every
+  target-mode CLICK and every target-mode HOVER (the tGIZMO-TARGETMODE F2
+  hover leg 0x1b336 posts 0x322 per motion over a clip) ERASES the memo
+  before validating, and only a completed dh==0 commit restores it; and
+  0x162ce the OtherItems arm.
+- CONSEQUENCE (help.txt batrep corroborates, verbatim: "If you have just
+  ordered a ship to move to a location, pressing this button will cause it
+  to CONTINUE ITS MOVEMENT"): the memo holds the last MOVING commit (the
+  point order). Weapon targeting (even a mere hover) kills it; Repeat after
+  that is a no-op (predicate 2 fails). The action-2/3/4 replay legs at
+  0x1637e/0x15d36/0x15d59 are CODED in the vendor and ported for fidelity,
+  but the vendor's own write-path can only park action 5 in the memo
+  (a lane/weapon commit reaching the dh==0 arm would need [win+0xb0]==0
+  with a target clip — the rail-row selection makes that unreachable in
+  normal flow; labelled as such, NOT as a claim the vendor can never).
