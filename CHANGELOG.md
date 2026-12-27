@@ -4,6 +4,16 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-27
+- With a weapon row armed in the system view, you can now click a PLANET or
+  a LANE to order an attack on it, not just an enemy ship. Each weapon
+  strikes what its target flags allow (orbital/surface weapons hit planets,
+  lane-capable weapons hit lane mouths), within its range measured from the
+  ship to the target — a lane weapon aims at the mouth of the lane nearest
+  the far end, as in the original. A refused shot keeps the crosshair armed,
+  and an accepted shot cancels the ship's pending move order, same as the
+  ship-target rule.
+
 ## 2026-12-26
 - A debug launch flag `--dbg-attack-demo` now stages a two-ship combat scene
   (your ship with a fitted Mass Barrage Gun, plus an enemy ship in the same

@@ -29,6 +29,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -338,6 +339,45 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tPUSH11 2026-12-26 (PLAYTEST-12 BUILD PUSHED TO PUBLIC main
+3bfeb53..5535b4c FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN, ZERO
+WARNINGS; THE ESCAPE FIX AND THE LANE-MOUTH ARRIVAL ARE NOW ON GITHUB).
+USER-QUEUED ("queue another github push after the escape fix"). TOKEN PROBE
+FIRST (tPUSH6 P4b law): api.github.com/rate_limit HTTP 200, core 5000/5000 —
+token live. Gate green BEFORE export (ALL CHECKS PASS, GATE_EXIT=0, suite
+1139/0, input-surface DEAD AFFORDANCES 0). CHANGELOG AUDIT: the two
+rewrite/src commits since the tPUSH10 source tip 2f11b71f (b6907a96 escape,
+27aaac6b lane-mouth arrival) both carry player-facing lines under the
+2026-12-25 heading; the other three in-range commits are docs-only — no line
+required. EXPORT (scripts/publish_public.sh, fresh /tmp/pubpush-tpush11):
+"vendor-free history, 14249 objects, 18M .git"; anchored vendor ls-files 0
+(the unanchored '(^|/)game/' grep hits 26 rewrite/src/game/ files — known
+trap, re-confirmed); rev-list --objects --all anchored 0; identity census
+1202 commits ONE identity Weyland Smith <weylandsmith@users.noreply.github.
+com>; keep-list 9/9 present. FAST-FORWARD PROVEN BEFORE PUSH in the export
+(merge-base --is-ancestor 3bfeb53 HEAD true, delta 6 commits — measured
+EXPORT-side per the tPUSH6 P1 law, the working repo has no merge-base with the
+public tip). Release build IN THE EXPORT: MAKE_EXIT=0, ZERO warnings;
+run_tests data-less 1139 tests / 562 skipped / 0 FAILED. PUSH: lease re-read
+LIVE at push time (git ls-remote = 3bfeb53...), throwaway GIT_ASKPASS mode 700
+deleted immediately after; "3bfeb53..5535b4c main -> main". FRESH-CLONE
+VERIFY at the pushed tip: tip matches, vendor 0, single identity, Release
+MAKE_EXIT=0 0 warnings, 1139/562/0. RULING PAGE: scripts/tPUSH11_ruling_page.py
+(NEW, committed) regenerated work/r1/d1page/index.html (previous kept as
+index-d19r.html); live on http://192.168.8.11:8613/ GET-verified with
+--noproxy; HEADLINE ASK planet-screen Escape BOTH WAYS (idle Escape leaves the
+planet screen; Escape with list/popup open closes only the popup), second row
+lane-mouth arrival position, third playtest-12 free-text; NOTHING pre-checked;
+POST round-trip verified against a SCRATCH DECISIONS on port 8619
+(D11_PAGE_ROOT/D11_DECISIONS_FILE/D11_PAGE_PORT env — port from ENV not argv),
+scratch killed BY PID, port verified closed (HTTP 000), real docs/DECISIONS.md
+git-clean throughout. LEDGER: no OQ row closed (publish + handoff iteration —
+honest negative); the pushed ports' rows were closed by their own landings.
+Full record: docs/re/_wip_tPUSH11.md F1-F7. NEXT: tP10-SUNSIZE (sun-disc size
+seam S2b, static-analysis; check docs/DECISIONS.md for playtest-12 rulings
+first — they outrank it).
 
 LANDED tP10-ESCPLANET 2026-12-25 (THE MISSING ESCAPE-EXIT LEG WAS FOUND: THE
 VENDOR DEFERS THE PLANET-SCREEN POP ONE PUMP STEP AND TAKES IT WHEN NOTHING IS

@@ -6051,9 +6051,33 @@ main.cpp: player ship with designSlots[0]=gizmo 0 Mass^Barrage^Gun + one
 owner-1 ship same-star posZ +640, 18.5 px apart at the default cam —
 outside the 9 px sysShipHit radius). The attack REQUEST is what was
 witnessed; the FIRE itself stays the per-turn aggregate pass (tP10-
-SHIPL6-FIRE cadence law). The REMAINING-OPEN list above (validators
-0x4c794/0x4ca50, the per-slot charge word, the power pair, design[+0x3a]
-mapping) is UNCHANGED — nothing on it closed this iteration.
+SHIPL6-FIRE cadence law).
+VALIDATORS 0x4c794/0x4ca50 CLOSED AT MEASUREMENT + PORTED
+tP10-SHIPL6-TARGETS 2026-12-27 (docs/re/_wip_tP10SHIPL6TARGETS.md F10/F11/
+F13/F14/F16/F17, runtime bytes saves 42-51.sav): the PLANET validator is
+AFFORD(design[+0x36] power <= [ship+0x88]) AND range-0-unlimited (0x4c831)
+AND MAX-RANGE dist <= range<<5 EQUAL-PASSES (0x4c8f4 jbe; executed x87 proof
+work/tP10SHIPL6TARGETS_x87gate.c) AND flag design[+0x33]&0xC
+(TARGETORBIT|TARGETSURFACE, 0x4c928; +0x33 IS the gizmos.txt flag mask,
+live-table census 76/76); NO same-star gate (0x4b997 is ship-validator
+only). The LANE validator is AFFORD AND range-0-unlimited AND MAX-RANGE to
+the lane MOUTH (0x4cb88 fild-budget/fcomp-dist/jae — same max-range
+polarity; t377 C1's too-close reading REFUTED by the executed proof AND the
+M1 magnetron witness re-adjudication: 257.2 <= 1600 commit) AND flag
+design[+0x33]&0x2 (0x4cba7); aim point = unit(A-B)*(25/22*d+2000) mouth
+stub, end chosen by 0x4cad1 (at the A end aim toward B), mouth law measured
+58/58 lanes in saves (F17). PORT: Campaign::requestAttackPlanet /
+requestAttackLane (campaign.h) + the ui.cpp mode-1 PLANET/LANE arms
+(sub-actions 1/2, order-clear 0x1636a); pins test_attackreq_tp10l6 P4/P5;
+test_sysview_t410 wiring pin rowReset==dotReset+4. NAMED SEAMS left open:
+power-afford (ShipInTransit has no power word — same seam as requestAttack
+(b)), the [ship+0x9c] bit-4 budget doubler (no status word on the port
+record), the [lane+0x23] blocked-marker spend legs (0x4cbe9..0x4cc33), the
+per-slot charge word, the power pair, design[+0x3a] name-vs-gizmos.txt
+mapping. NEW DEFECT FOUND THIS ITERATION: shipsim.cpp useMagnetron carries
+t377 C1's INVERTED too-close polarity (`rangeOK = !(dist < range*32)`,
+shipsim.cpp ~858) — the F16 proof + M1 witness show the vendor gate is
+MAX-RANGE; fix queued (pin surgery in test_shipsim_t377 included).
 
 P9-NOBUILDPOPUP (no popup on first ship build completion) — CLOSED AT
 MEASUREMENT + PORTED tP9-NOBUILDPOPUP 2026-12-22 (docs/re/

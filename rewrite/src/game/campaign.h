@@ -415,8 +415,17 @@ struct ShipInTransit {
     // these fields yet; they are the ordered-request state, not damage.
     int attackGizmo = -1;   // [+0x63] analog: the armed gizmo id (-1 = no
                             // armed request; the vendor's [+0x62] armed byte)
-    int attackTarget = -1;  // [+0x66] analog: target SHIP fleet index
-    int attackSub = -1;     // [+0x67] sub-action (0 = ship target)
+    int attackTarget = -1;  // [+0x66] analog: target SHIP fleet index; for
+                            // sub 1 the PLANET orbit index, for sub 2 the
+                            // LANE index (the vendor stores the object
+                            // RECORD pointer; the port stores its index)
+    int attackSub = -1;     // [+0x67] sub-action (0 ship / 1 planet / 2 lane
+                            // — the 0x15bd0/0x15c00 action map, F3)
+    // The star a sub-1 (planet) target belongs to: the vendor's [ship+0x66]
+    // planet RECORD pointer needs no star, but the port's planet identity is
+    // (star, orbit index). -1 for sub 0/2. TRANSIENT like the rest of the
+    // block (kSaveVersion stays 4).
+    int attackTargetStar = -1;
 };
 
 struct CampaignEvent {
@@ -1057,9 +1066,9 @@ public:
     //   (b) the AFFORD gate 0x4b94b (design[+0x36] power <= [ship+0x88]
     //       power, F10 correction: +0x36 is the POWER COST, not a range cap)
     //       — ShipInTransit carries no power word (OQ-019); the gate passes;
-    //   (c) PLANET (0x4c794) and LANE (0x4ca50) validator bodies are UNREAD —
-    //       sub-actions 1/2 are NOT served here (the UI names the seam and
-    //       keeps the crosshair armed, the vendor's refused behaviour F2);
+    //   (c) PLANET (0x4c794) and LANE (0x4ca50) validators are PORTED as
+    //       requestAttackPlanet/requestAttackLane below (bodies measured in
+    //       docs/re/_wip_tP10SHIPL6TARGETS.md F10/F11/F16);
     //   (d) nothing SPENDS the request yet: the charge-spending caller
     //       0x16de8 (edx=1, F8) has no traced msg-id caller chain, and the
     //       port's per-turn fire pass is the aggregate bridge, not this wire.
@@ -1112,6 +1121,135 @@ public:
         // port's state-byte analogs). Firing does not move the ship, but it
         // does stop its march.
         sh.orderTarget = -1;
+        sh.pointOrder = false;
+        return true;
+    }
+    // tP10-SHIPL6-TARGETS PLANET-TARGET VALIDATOR (vendor fn 0x4c794, the
+    // msg-0x322 sub-action-1 arm; docs/re/_wip_tP10SHIPL6TARGETS.md F10/
+    // F13/F16). THE VENDOR CHAIN: rail row click -> map mode 1 -> click the
+    // PLANET clip posts msg 0x322 action 2 (0x1b978) -> consumer 0x15baa
+    // writes the request block -> kick 0x49f28 -> 0x4a360 dispatch [ship
+    // +0x67]==1 -> 0x4c794. THE PREDICATE CHAIN (every link cited in the
+    // wip doc):
+    //   0x4c7cf AFFORD: design[+0x36] (POWER COST) <= [ship+0x88] (power
+    //     pool) — ShipInTransit carries NO power word (same named seam as
+    //     requestAttack (b)): the gate PASSES.
+    //   0x4c831 RANGE: design[+0x3a]==0 -> UNLIMITED (accumulator keeps its
+    //     -1 init); else MAX-RANGE dist <= range<<5, EQUAL PASSES (F16
+    //     executed x87 proof: `fld dist; fcomp budget; jbe pass`). The
+    //     [ship+0x9c] bit-0x4 budget DOUBLER (0x4c8e6, DS 0x2762 = f32 2.0)
+    //     has NO port field (no status word on ShipInTransit — named seam,
+    //     the doubler never applies).
+    //   0x4c928 FLAG GATE: design[+0x33] & 0xc (TARGETORBIT|TARGETSURFACE;
+    //     +0x33 IS the gizmos.txt target-flag mask — live-table census 76/76
+    //     match, wip doc F14).
+    // The vendor has NO same-star gate here (0x4b997 is ship-validator only)
+    // and no kind check on the shooter (the rail only lists ships); the port
+    // adds NONE. NAMED SEAM: planet field positions are system-LOCAL
+    // (Planet::fx/fz), so the caller must pass a planet in the shooter's
+    // viewed system — the UI arm (the only caller) always does.
+    // ACCEPT writes the request block (sub-action 1, the 0x15c63 analog) and
+    // CLEARS the pending move order (0x1636a runs on every accepted 0x326
+    // commit, F11). The POWER SPEND is the edx==1 order-issue edge (0x4c958,
+    // FIRE LAW F8) — seam (d), not this wire.
+    bool requestAttackPlanet(int owner, int fleetIdx, int gizmoIdx,
+                             int starIdx, int planetIdx) {
+        if (fleetIdx < 0 || fleetIdx >= int(fleet_.size())) return false;
+        auto& sh = fleet_[size_t(fleetIdx)];
+        if (sh.owner != owner) return false;  // rail selects MY ship only
+        if (starIdx < 0 || starIdx >= int(galaxy_.stars.size())) return false;
+        const auto& pl = galaxy_.stars[size_t(starIdx)].planets;
+        if (planetIdx < 0 || planetIdx >= int(pl.size())) return false;
+        const Gizmo* gz = gizmoAt(gizmoIdx);
+        if (!gz) return false;
+        if ((gz->flags & 0xc) == 0) return false;  // 0x4c928 orbit/surface
+        if (gz->range != 0) {                      // 0x4c831 unlimited leg
+            // 0x4c802 copies the PLANET record's field triple; Planet::fx/fz
+            // are the port's stand-in for rec+0x00/+0x08 with y==0
+            // (tQ11PLANETPOS W1/W2), the same frame the ship triple lives in.
+            const double dx = pl[size_t(planetIdx)].fx - sh.posX;
+            const double dy = 0.0 - sh.posY;
+            const double dz = pl[size_t(planetIdx)].fz - sh.posZ;
+            if (std::sqrt(dx * dx + dy * dy + dz * dz) >
+                double(gz->range) * 32.0)          // 0x4c8f4 max-range, F16
+                return false;
+        }
+        sh.attackGizmo = gizmoIdx;                 // 0x15c63 request block
+        sh.attackTarget = planetIdx;
+        sh.attackTargetStar = starIdx;
+        sh.attackSub = 1;                          // 0x15bd0 action 2 -> 1
+        sh.orderTarget = -1;                       // 0x1636a on the commit
+        sh.pointOrder = false;
+        return true;
+    }
+    // tP10-SHIPL6-TARGETS LANE-TARGET VALIDATOR (vendor fn 0x4ca50, the
+    // msg-0x322 sub-action-2 arm; wip doc F11/F13/F16/F17). THE PREDICATE
+    // CHAIN: 0x4ca89 afford (same seam as above, PASSES); 0x4cb76 RANGE:
+    // design[+0x3a]==0 -> UNLIMITED, else MAX-RANGE dist <= range<<5, EQUAL
+    // PASSES (F16 executed x87 proof on 0x4cb88 `fild budget; fcomp dist;
+    // jae pass` — t377 C1's "too-close rejected" reading is REFUTED by the
+    // M1 magnetron witness re-adjudicated in F17: dist 257.2 <= budget 1600
+    // COMMITTED; too-close semantics would have refused a witnessed use);
+    // 0x4cbad FLAG GATE design[+0x33] & 2 (TARGETLANE). NO [ship+0x9c]&4
+    // doubler on this leg (measured absent). NO same-star gate.
+    // THE AIM POINT (0x4cab8/0x4cad1, F17 measured 58/58 lanes): the lane's
+    // MOUTH stub [lane+0x14] == unit(starA - starB) * (25/22*d + 2000) in
+    // FIELD units (star-table units x160 = field units: kFieldWorldPerCell),
+    // [lane+8] == -[lane+14]; the validator aims at [lane+8] iff the ship's
+    // parent star is the lane's A end, else [lane+14] — operationally the
+    // mouth TOWARD THE FAR END from wherever the shooter stands
+    // (tP10-SHIPORDER-F F2b's exit-stub formula, re-verified 58/58).
+    // ACCEPT writes the request block (sub-action 2) + clears the move
+    // order; the charge/spend and the per-gizmo effect tree (0x4cbe9:
+    // Lane Blocker CLOSES the lane, Destabilizer relocates lane-transit
+    // ships, Magnetron relocates the shooter — useMagnetron's seam) are the
+    // edx==1 order-issue edge, seam (d), NOT this wire.
+    bool requestAttackLane(int owner, int fleetIdx, int gizmoIdx,
+                           int laneIdx) {
+        if (fleetIdx < 0 || fleetIdx >= int(fleet_.size())) return false;
+        auto& sh = fleet_[size_t(fleetIdx)];
+        if (sh.owner != owner) return false;
+        if (laneIdx < 0 || laneIdx >= int(galaxy_.lanes.size())) return false;
+        const Gizmo* gz = gizmoAt(gizmoIdx);
+        if (!gz) return false;
+        if ((gz->flags & 2) == 0) return false;    // 0x4cbad TARGETLANE
+        if (gz->range != 0) {                      // 0x4cb76 unlimited leg
+            const auto& ln = galaxy_.lanes[size_t(laneIdx)];
+            if (ln.a >= int(galaxy_.stars.size()) ||
+                ln.b >= int(galaxy_.stars.size()))
+                return false;
+            const auto& sa = galaxy_.stars[size_t(ln.a)];
+            const auto& sb = galaxy_.stars[size_t(ln.b)];
+            // STAR-TABLE UNITS directly, NO x160: the F17 census measured
+            // [lane+0x14] == unit(starA-starB)*(25/22*d+2000) with d the RAW
+            // star-table distance (residual < 1.0 on 58/58 lanes), the same
+            // units seedShipFieldPos (campaign.cpp:875) uses for the mouth
+            // vector and the ship triples live in. Star (x,y) plane + z
+            // height maps to the ship triple's (X, Z-plane, Y-height) axis
+            // order (tP10-SHIPORDER-F frame note).
+            const double vx = double(sa.x) - sb.x;  // A-B, plane x
+            const double vy = double(sa.y) - sb.y;  // A-B, plane y (ship Z)
+            const double vz = double(sa.z) - sb.z;  // A-B, height (ship Y)
+            const double d = std::sqrt(vx * vx + vy * vy + vz * vz);
+            if (d < 1e-9) return false;            // degenerate lane
+            const double k = 25.0 / 22.0 * d + 2000.0;        // F2b/F17
+            // 0x4cad1: at the A end aim [lane+8] = unit(B-A)*k (toward B);
+            // else aim [lane+14] = unit(A-B)*k (toward A).
+            const bool atA = sh.target == ln.a;
+            const double sgn = atA ? -1.0 : 1.0;
+            const double ax = sgn * vx / d * k, ay = sgn * vy / d * k,
+                         az = sgn * vz / d * k;   // vendor axes
+            const double dx = ax - sh.posX, dy = az - sh.posY,
+                         dz = ay - sh.posZ;       // ship axes (Y = height)
+            if (std::sqrt(dx * dx + dy * dy + dz * dz) >
+                double(gz->range) * 32.0)         // 0x4cb88 max-range, F16
+                return false;
+        }
+        sh.attackGizmo = gizmoIdx;                 // 0x15c63 request block
+        sh.attackTarget = laneIdx;
+        sh.attackTargetStar = -1;                  // lanes are galaxy-wide
+        sh.attackSub = 2;                          // 0x15c00 action 4 -> 2
+        sh.orderTarget = -1;                       // 0x1636a on the commit
         sh.pointOrder = false;
         return true;
     }

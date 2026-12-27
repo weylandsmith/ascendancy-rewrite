@@ -4126,22 +4126,69 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 }
                             } else if (dotIdx >= 0) {
                                 // Kind-1 clip -> action 2 -> validator
-                                // 0x4c794: body UNREAD (named seam,
-                                // _wip_tP10SHIPL6 OPEN list). No state
-                                // change; the crosshair stays armed,
-                                // exactly the vendor's refused shape.
-                                std::printf("ui sysview target seam: planet "
-                                            "target validator 0x4c794 unread "
-                                            "(crosshair stays armed)\n");
+                                // 0x4c794 (PORTED tP10-SHIPL6-TARGETS:
+                                // afford seam + max-range dist <= range<<5
+                                // (range 0 unlimited) + TARGETORBIT|
+                                // TARGETSURFACE flag gate; docs/re/
+                                // _wip_tP10SHIPL6TARGETS.md F10/F16). The
+                                // planet is in the VIEWED system and the
+                                // attacker is a ship listed in it, so the
+                                // system-local frames agree (named seam in
+                                // Campaign::requestAttackPlanet).
+                                if (camp.requestAttackPlanet(
+                                        ag::kPlayer, attacker, sysArmedGiz,
+                                        selected, dots[size_t(dotIdx)].planetIndex)) {
+                                    std::printf(
+                                        "ui sysview attack: ship %d fires "
+                                        "giz %d at planet %d (0x4c794 accept; "
+                                        "movement order cancelled 0x1636a)\n",
+                                        attacker, sysArmedGiz,
+                                        dots[size_t(dotIdx)].planetIndex);
+                                    sysArmedGiz = -1;   // 0x1b9b4 mode := 0
+                                    sysPointMode = 0;
+                                    sysPointValid = false;
+                                    sysSelGizRow = -1;  // 0x15e91
+                                    sysSelRow = -1;     // 0x15e7e pane
+                                } else {
+                                    std::printf(
+                                        "ui sysview attack refused: ship %d "
+                                        "giz %d -> planet %d (0x4c794: "
+                                        "orbit/surface flag + range; "
+                                        "crosshair stays armed)\n",
+                                        attacker, sysArmedGiz,
+                                        dots[size_t(dotIdx)].planetIndex);
+                                }
                             } else if (hh.kind == SysHoverKind::Lane) {
                                 // Kind-3 clip -> action 4 -> validator
-                                // 0x4ca50: body UNREAD (same named seam).
+                                // 0x4ca50 (PORTED tP10-SHIPL6-TARGETS:
+                                // TARGETLANE flag gate + max-range against
+                                // the lane MOUTH stub unit(A-B)*(25/22*d +
+                                // 2000), the end chosen by 0x4cad1; docs/re/
+                                // _wip_tP10SHIPL6TARGETS.md F11/F16/F17).
                                 // NOT the L3 move arm — the mode-1 arm runs
                                 // BEFORE the move chain (0x1b953 before
                                 // 0x1b9ee).
-                                std::printf("ui sysview target seam: lane "
-                                            "target validator 0x4ca50 unread "
-                                            "(crosshair stays armed)\n");
+                                if (camp.requestAttackLane(
+                                        ag::kPlayer, attacker, sysArmedGiz,
+                                        hh.index)) {
+                                    std::printf(
+                                        "ui sysview attack: ship %d fires "
+                                        "giz %d at lane %d (0x4ca50 accept; "
+                                        "movement order cancelled 0x1636a)\n",
+                                        attacker, sysArmedGiz, hh.index);
+                                    sysArmedGiz = -1;   // 0x1b9b4 mode := 0
+                                    sysPointMode = 0;
+                                    sysPointValid = false;
+                                    sysSelGizRow = -1;  // 0x15e91
+                                    sysSelRow = -1;     // 0x15e7e pane
+                                } else {
+                                    std::printf(
+                                        "ui sysview attack refused: ship %d "
+                                        "giz %d -> lane %d (0x4ca50: "
+                                        "TARGETLANE flag + mouth range; "
+                                        "crosshair stays armed)\n",
+                                        attacker, sysArmedGiz, hh.index);
+                                }
                             } else {
                                 std::printf("ui sysview target mode: empty "
                                             "click, crosshair stays armed "

@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-27T00:45
+updated: 2026-12-27T02:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,27 +101,22 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-SHIPL6-TARGETS (THE TWO UNREAD WEAPON-TARGET VALIDATORS: PLANET
-0x4c794 AND LANE 0x4ca50). ORDERING: PLAYTEST-13 landed 2026-12-26 (LANDED
-block at the top of the region) — the five ship-command legs are now driven
-end-to-end on screen (scripts/tP13_playtest13_witness.sh, 9/9) and the ruling
-page with the push ask is LIVE at :8613, so the user-side answers gate
-themselves via DECISIONS.md; the one measurement task that EXTENDS what was
-just witnessed and is not user-gated is the pair of validator bodies the L6
-port still refuses: with a weapon row armed, clicking a PLANET or a LANE
-prints the seam and keeps the crosshair armed, because 0x4c794/0x4ca50 were
-never read (docs/re/_wip_tP10SHIPL6.md OPEN list; docs/OPEN-QUESTIONS.md
-OQ-019 L6 paragraph). METHOD: decode from the SAVE's runtime code bytes per
-the tNOTATION-1 law (scripts/tP10SHIPL2_decode.py rt() pattern, save
-work/r1/playcap/save/49.sav; NEVER work/ascend_restored.bin data
-immediates); start at 0x4c794 (planet validator, msg-0x322 action 2 arm per
-the 0x1b953 kind map already measured) and walk the predicate chain to its
-accept store; the D46 role law binds every cited address (TRIGGER/PREDICATE/
-RESOLVER). If the bodies yield a portable predicate, port it in the same
-iteration the way tP10-SHIPL6-PORT did (requestAttack planet arm + ui.cpp
-arm + pins + CHANGELOG); if they yield only seams, bank the decode and keep
-the row open. Do NOT start the push yourself: push happens only on the page's
-Q1 push-now answer or a queued user order.
+NEXT tT377-MAGNETRON-POLARITY (FIX THE INVERTED MAGNETRON RANGE GATE THE
+TARGETS ITERATION EXPOSED). ORDERING: tP10-SHIPL6-TARGETS landed
+2026-12-27 (LANDED block at the top of the region) and PROVED by executed
+x87 (work/tP10SHIPL6TARGETS_x87gate.c: budget=1600 dist=4700 pass=0 /
+dist=800 pass=1 / dist=1600 pass=1) plus the M1 magnetron witness
+re-adjudication (257.2 <= 1600 COMMITTED, docs/re/_wip_tP10SHIPL6TARGETS.md
+F16/F17) that the vendor gate is MAX-RANGE (pass iff dist <= range<<5).
+shipsim.cpp useMagnetron carries t377 C1's INVERTED too-close reading
+(`rangeOK = !(dist < range*32)`, shipsim.cpp ~858) — the port currently
+REFUSES exactly the witnessed-good long-range jumps and ACCEPTS close ones.
+METHOD: flip the predicate to dist <= range*32 (range 0 = unlimited, the
+0x4cb76 je-skip leg), fix the test_shipsim_t377 "TOO-CLOSE" pins to the
+measured polarity (they pin the DEFECT, not the vendor), keep every other
+t377 pin green, cite F16/F17 in the pin comments. Do NOT re-derive the
+mouth law (F17, 58/58 census). Do NOT start the push yourself: push happens
+only on the page's Q1 push-now answer or a queued user order.
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines
@@ -130,6 +125,11 @@ archive):
   _wip_tPUSH11.md; export base local main 69ceefbe already carries the
   user's README edit 7d36a095). Any "no" on P13 select/attack/orders ->
   that leg becomes the next measure task WITH the user's witness attached.
+- tP10-SHIPL6-TARGETS named seams (docs/re/_wip_tP10SHIPL6TARGETS.md PORT
+  section): power-afford gate (ShipInTransit has no power word — same seam
+  as requestAttack (b)); [ship+0x9c] bit-4 budget doubler (no status word);
+  [lane+0x23] blocked-marker spend legs 0x4cbe9..0x4cc33; design[+0x3a]
+  name-vs-gizmos.txt mapping; lane-blocker targetability.
 - tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
   0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect
   pixel witness.
@@ -137,8 +137,6 @@ archive):
   queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
   [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort
   slot.
-- tP10-SHIPL6 named seams (AFTER the NEXT ACTION decodes them):
-  design[+0x3a] name-vs-gizmos.txt mapping; lane-blocker targetability.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
   it; full spec in git history at the reprioritization commit.
 - tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md
@@ -232,6 +230,36 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-SHIPL6-TARGETS 2026-12-27 (THE PLANET AND LANE WEAPON-TARGET
+VALIDATORS 0x4c794/0x4ca50 ARE DECODED AND PORTED. docs/re/
+_wip_tP10SHIPL6TARGETS.md F10/F11/F13/F14/F16/F17, runtime bytes saves
+42-51.sav via scripts/tP10SHIPL2_decode.py. MEASURED: the planet validator
+gate = AFFORD(design[+0x36] vs [ship+0x88]) AND range-0-unlimited (0x4c831)
+AND MAX-RANGE dist <= range<<5 EQUAL-PASSES (0x4c8f4 `fld dist; fcomp
+budget; jbe`) AND design[+0x33]&0xC TARGETORBIT|TARGETSURFACE (0x4c928); NO
+same-star gate (0x4b997 is ship-validator only). The lane validator gate =
+AFFORD AND range-0-unlimited AND MAX-RANGE to the lane MOUTH (0x4cb88
+`fild budget; fcomp dist; jae` — SAME max-range polarity; t377 C1's
+too-close reading REFUTED by the executed x87 proof
+work/tP10SHIPL6TARGETS_x87gate.c AND the M1 magnetron witness
+re-adjudication 257.2<=1600 COMMITTED) AND design[+0x33]&0x2 (0x4cba7).
+THE MOUTH LAW measured 58/58 lanes in saves 44/52/59: [lane+0x14] ==
+unit(starA-starB)*(25/22*d+2000), [lane+8] == -[lane+0x14]; the 0x4cad1
+end-select aims [lane+8] iff [lane+0]==[ship+0x59] else [lane+14]. +0x33 IS
+the gizmos.txt target-flag mask (live-table census 76/76). PORT:
+Campaign::requestAttackPlanet/requestAttackLane (campaign.h) + the ui.cpp
+mode-1 PLANET/LANE arms (sub-actions 1/2, order-clear 0x1636a); pins
+test_attackreq_tp10l6 P4/P5 (flag refusals, EQUAL-pass/beyond-refuse
+boundaries, range-0 unlimited, the 0x4cad1 aim reversal); test_sysview_t410
+wiring pin rowReset==dotReset+4. NAMED SEAMS LEFT OPEN: power-afford (no
+power word on ShipInTransit), [ship+0x9c] bit-4 doubler, [lane+0x23]
+blocked-marker spend legs 0x4cbe9..0x4cc33, design[+0x3a] name mapping.
+NEW DEFECT FOUND: shipsim.cpp useMagnetron carries t377 C1's INVERTED
+too-close polarity — fix is the NEXT task tT377-MAGNETRON-POLARITY.
+PROCESS NOTE: a mid-iteration cleanup patch truncated this doc's F1..F16
+sections; every fact above was RE-DERIVED from re-dumped bytes before
+landing — trust only re-verified numbers in that file.)
 
 LANDED tP13-PLAYTEST 2026-12-26 (PLAYTEST-13: THE SHIP-COMMAND LEG IS
 DRIVEN END-TO-END ON SCREEN; THE RULING PAGE IS LIVE. docs/re/
@@ -567,41 +595,3 @@ tsys2lanes4 call-tail pins. NAMED RESIDUALS: vendor dither phase unrecovered
 (size/record/placement cited, pixel identity NOT claimed); witness star is
 Amoroso rec 8 while the size law was measured on Icarus rec 12. 12 probe
 scripts scripts/tP10SUNSIZE_probe1..12.py bank the negative results.)
-
-LANDED tPUSH11 2026-12-26 (PLAYTEST-12 BUILD PUSHED TO PUBLIC main
-3bfeb53..5535b4c FAST-FORWARD; EXPORT + FRESH-CLONE RELEASE BUILDS CLEAN, ZERO
-WARNINGS; THE ESCAPE FIX AND THE LANE-MOUTH ARRIVAL ARE NOW ON GITHUB).
-USER-QUEUED ("queue another github push after the escape fix"). TOKEN PROBE
-FIRST (tPUSH6 P4b law): api.github.com/rate_limit HTTP 200, core 5000/5000 —
-token live. Gate green BEFORE export (ALL CHECKS PASS, GATE_EXIT=0, suite
-1139/0, input-surface DEAD AFFORDANCES 0). CHANGELOG AUDIT: the two
-rewrite/src commits since the tPUSH10 source tip 2f11b71f (b6907a96 escape,
-27aaac6b lane-mouth arrival) both carry player-facing lines under the
-2026-12-25 heading; the other three in-range commits are docs-only — no line
-required. EXPORT (scripts/publish_public.sh, fresh /tmp/pubpush-tpush11):
-"vendor-free history, 14249 objects, 18M .git"; anchored vendor ls-files 0
-(the unanchored '(^|/)game/' grep hits 26 rewrite/src/game/ files — known
-trap, re-confirmed); rev-list --objects --all anchored 0; identity census
-1202 commits ONE identity Weyland Smith <weylandsmith@users.noreply.github.
-com>; keep-list 9/9 present. FAST-FORWARD PROVEN BEFORE PUSH in the export
-(merge-base --is-ancestor 3bfeb53 HEAD true, delta 6 commits — measured
-EXPORT-side per the tPUSH6 P1 law, the working repo has no merge-base with the
-public tip). Release build IN THE EXPORT: MAKE_EXIT=0, ZERO warnings;
-run_tests data-less 1139 tests / 562 skipped / 0 FAILED. PUSH: lease re-read
-LIVE at push time (git ls-remote = 3bfeb53...), throwaway GIT_ASKPASS mode 700
-deleted immediately after; "3bfeb53..5535b4c main -> main". FRESH-CLONE
-VERIFY at the pushed tip: tip matches, vendor 0, single identity, Release
-MAKE_EXIT=0 0 warnings, 1139/562/0. RULING PAGE: scripts/tPUSH11_ruling_page.py
-(NEW, committed) regenerated work/r1/d1page/index.html (previous kept as
-index-d19r.html); live on http://192.168.8.11:8613/ GET-verified with
---noproxy; HEADLINE ASK planet-screen Escape BOTH WAYS (idle Escape leaves the
-planet screen; Escape with list/popup open closes only the popup), second row
-lane-mouth arrival position, third playtest-12 free-text; NOTHING pre-checked;
-POST round-trip verified against a SCRATCH DECISIONS on port 8619
-(D11_PAGE_ROOT/D11_DECISIONS_FILE/D11_PAGE_PORT env — port from ENV not argv),
-scratch killed BY PID, port verified closed (HTTP 000), real docs/DECISIONS.md
-git-clean throughout. LEDGER: no OQ row closed (publish + handoff iteration —
-honest negative); the pushed ports' rows were closed by their own landings.
-Full record: docs/re/_wip_tPUSH11.md F1-F7. NEXT: tP10-SUNSIZE (sun-disc size
-seam S2b, static-analysis; check docs/DECISIONS.md for playtest-12 rulings
-first — they outrank it).

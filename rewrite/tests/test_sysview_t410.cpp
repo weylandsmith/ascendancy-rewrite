@@ -447,8 +447,12 @@ TEST(sysview_rowclick_wiring_tsys2a) {
     // is the measured behaviour. tP10-SHIPCMD-L6 adds the SECOND legal
     // unpaired site: the accepted-attack commit tail (0x15e7e/0x15e9b, the
     // same [win+0xb9]:=1 pane reset, again without touching [win+0xaf]).
+    // tP10-SHIPL6-TARGETS adds the THIRD and FOURTH: the planet-target and
+    // lane-target accepted-attack commit tails (0x4c794/0x4ca50 accept ->
+    // the SAME 0x1b9b4 mode-clear + 0x15e7e/0x15e9b pane reset, [win+0xaf]
+    // untouched — docs/re/_wip_tP10SHIPL6TARGETS.md F10 post-commit law).
     // Entry sites still reset both together.
-    CHECK(rowReset == dotReset + 2);
+    CHECK(rowReset == dotReset + 4);
     CHECK(count("pane -> object list") >= 1);  // the My^Items exit is wired
 }
 
