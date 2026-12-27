@@ -1773,3 +1773,58 @@ ONE targeting mode parameterized by payload (gizmo id / weapon system).
 The post-click RESOLVER (feedback, charge/charge-count decrement display)
 is still unmeasured; sim side (useMagnetron max-range gate etc.) already
 landed under t377/tT377-POLARITY.
+
+## D48b — THE FOUR SHIP-PANE BUTTONS ARE GIZMO CATEGORY FILTERS (USER,
+2026-12-27: "I think all four of those buttons under the ship headers are
+gizmo lists, of different classes of gizmos - weapons, shields, special
+components, and additional components.") — CONFIRMED BY VENDOR DATA, four
+independent sources agree:
+
+1. windows.txt: BatControlWnd (the system-view ship pane) has exactly these
+   button children — My^Items (msg 804), Other^Items (805), Repeat (809),
+   Pass (807), Auto (808), and FOUR single-letter gizmo buttons: W (msg 810,
+   helpindex batlw), S (811, batls), Z (813, batspec), I (812, batelse).
+   NOTE msg order != left-to-right order: the file order is W,S,Z,I but the
+   SENDMESSAGE values put Z(813) before I(812).
+2. help.txt titles: batlw="Weapons", batls="Shields", batspec="Special
+   Components", batelse="Additional Components" — verbatim the user's four
+   names.
+3. help.txt body text (verbatim, and load-bearing):
+   - batlw: "Press this button to fill the list with weapons that can be used
+     to attack enemy ships or planets in this system. Weapons that appear
+     GRAYED are depleted and cannot be used until the following day. To use a
+     weapon on an object, CLICK ON IT AND THEN CLICK ON THE OBJECT it should
+     be used on." -> confirms the D48a two-click chain as the GENERAL gizmo/
+     weapon use law, plus a per-day depletion + grayed-out law.
+   - batlw page 2: "The line pointing at the target you have selected will be
+     WHITE if you are in range, or DARK if you are out of range." -> THE
+     D48a WHITE LEADER LINE IS A RANGE INDICATOR, not decoration. This is
+     independent corroboration of tT377-MAGNETRON-POLARITY (max-range gate
+     budget >= dist, equal passes): same law, now with its presentation rule.
+   - batls: shields TOGGLE on/off by clicking, ACTIVE SHIELDS SHOW AN OUTLINE,
+     power draw proportional to strength.
+   - batspec: "Some special components require a target. Others are activated
+     by a single click." -> the gizmo's TARGETABLE-NESS is data, not per-item
+     code.
+   - batelse: "the PASSIVE items on your ship -- items you do not use directly
+     but whose use is implicit."
+4. gizmos.txt flag bits (bit POSITIONS; docs/re/gizmos.md:10) predict the
+   bucket membership better than raw Cat: PASSIVE=bit7(128) -> I button
+   (ALL drives/scanners/generators are flag (7); 7 specials are too),
+   NOTARGET=bit6(64) -> usable, single-click, Z button (13 incl. Accutron),
+   TARGETLANE=bit1(2) -> Z button needing a lane target (4 incl. Lane
+   Magnetron — the D48a witness), TARGETSHIP=bit0(1) -> weapons/targetable
+   set. So the bucket rule is FLAG-DERIVED, with Cat as a correlate:
+   W=cat0, S=cat1, Z=usable specials (cat5 flags != PASSIVE), I=PASSIVE
+   (flag bit7 across cats 2/3/4/5). VERIFY the exact bucket predicate in the
+   handler before porting — do not code the guess above.
+
+CORRECTION TO THE QUEUE ROW: the D48a witness's circle "1" is the THIRD icon
+and it is the SPECIAL COMPONENTS button (Z, msg 813) — NOT a generic
+"gizmo-list button". The Magnetron is a cat-5 special, so the witness is
+consistent, but the row must not port a single generic gizmo button.
+DO NOT CONFLATE: the ship DESIGN screen has a different, 6-button category
+row (HULL/WEAPONS/DEFENSES/SENSORS/ENGINES/ENERGY/SPECIAL, msgs 50-57,
+already ported as hudlayout gizmoCatForShipTab). The four-button pane in the
+SYSTEM VIEW is a separate surface with msgs 810/811/813/812 and is NOT the
+same control.

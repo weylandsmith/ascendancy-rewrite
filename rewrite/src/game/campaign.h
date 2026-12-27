@@ -1200,10 +1200,12 @@ public:
     // mouth TOWARD THE FAR END from wherever the shooter stands
     // (tP10-SHIPORDER-F F2b's exit-stub formula, re-verified 58/58).
     // ACCEPT writes the request block (sub-action 2) + clears the move
-    // order; the charge/spend and the per-gizmo effect tree (0x4cbe9:
-    // Lane Blocker CLOSES the lane, Destabilizer relocates lane-transit
-    // ships, Magnetron relocates the shooter — useMagnetron's seam) are the
-    // edx==1 order-issue edge, seam (d), NOT this wire.
+    // order; the charge/spend and the per-gizmo effect tree ride the SAME
+    // accept edge (tP10-SHIPL6-FIRE F12/F13: the spend call 0x16de8 IS the
+    // order-commit, there is no per-turn re-fire — the effect tail
+    // 0x4cbe9..0x4cd7c runs right after the accept-AND + power spend, so
+    // THIS wire is the vendor's edx==1 edge; the POWER SPEND 0x4cbe3 itself
+    // stays the named ShipInTransit-no-power-word seam).
     bool requestAttackLane(int owner, int fleetIdx, int gizmoIdx,
                            int laneIdx) {
         if (fleetIdx < 0 || fleetIdx >= int(fleet_.size())) return false;
@@ -1251,6 +1253,40 @@ public:
         sh.attackSub = 2;                          // 0x15c00 action 4 -> 2
         sh.orderTarget = -1;                       // 0x1636a on the commit
         sh.pointOrder = false;
+        // tP10-LANEBLOCK-PORT COMMIT TAIL 0x4cbe9..0x4cd7c (docs/re/
+        // _wip_tP10LANEBLOCKPORT.md F2/F5): the marker legs run ONLY on the
+        // accepted commit (accept-AND 0x4cbd4 AND the edx==1 spend 0x4cbcb —
+        // tP10-SHIPL6-FIRE F12/F13 measured the spend edge to BE the order
+        // commit, so this merged validate+commit IS that edge; the POWER
+        // SPEND 0x4cbe3 stays the named ShipInTransit-no-power-word seam).
+        // gizmoIdx IS the vendor cidx: live design index == gizmos.txt row
+        // index measured 76/76 (_wip_tP10LANEBLOCKPORT F4).
+        //   CLEAR 0x4cbe9/0x4cbf3 -> 0x4cbfd: cat-0 weapon with level > 1
+        //   clears the lane's blocked marker (the +0x52 accumulator == the
+        //   file Level column on every cat-0 row, probe F1 — the level field
+        //   SimDesign::level/Gizmo::level is the same word on that
+        //   population).
+        //   SET 0x4cd79/0x4cd7c -> 0x4cc0e: cidx 0x20 (gizmos.txt row 32
+        //   "Lane Blocker", tuple (5,3,40,0) value-unique, F4) sets it.
+        //   PARENT-OR 0x4cc1f (cidx 0x3e row 62 "Lane Endoscope"): FAR-end
+        //   star record +0x17 |= 1 << [ship+0x56] (owner) — the port's +0x17
+        //   analog is starSelVis_ (starSelectableBy reads exactly that bit,
+        //   ships.md S23); the end-select is the SAME rule as the 0x4cad1 aim
+        //   choice above (the end the ship is NOT at).
+        //   cidx 0x33 (Lane Destabilizer 0x4cc40) and 0x3c (magnetron
+        //   0x4ccfe) are NAMED UNPORTED legs (_wip_tP10LANEBLOCKPORT F6).
+        if (gz->cat == GizmoCat::Weapon && gz->level > 1)
+            laneClosed_[size_t(laneIdx)] = 0;      // 0x4cbfd and 0xfd
+        else if (gizmoIdx == int(kCidxLaneBlocker))
+            laneClosed_[size_t(laneIdx)] = 1;      // 0x4cc0e or 2
+        else if (gizmoIdx == int(kCidxLaneEndoscope)) {
+            const auto& ln = galaxy_.lanes[size_t(laneIdx)];
+            const bool atA = sh.target == ln.a;    // same rule as the aim leg
+            const int far = atA ? ln.b : ln.a;
+            if (far >= 0 && far < int(starSelVis_.size()))
+                starSelVis_[size_t(far)] |=
+                    static_cast<char>(viewerMaskFor(owner));
+        }
         return true;
     }
     // Resolve a fleetRows() key pair to the live record.
@@ -1416,6 +1452,28 @@ public:
     int chargeFor(int owner) const { return charge_[owner]; }
     bool atWar(int a, int b) const { return war_[a * Nowner_ + b] != 0; }
     bool laneBlockedStar(int star) const { return laneBlock_[star] != 0; }
+    // tP10-LANEBLOCK-PORT: the [lane+0x23] bit1 blocked marker (docs/re/
+    // _wip_tP10LANEBLOCKPORT.md). Written by the lane-attack commit tail
+    // (requestAttackLane: SET cidx 0x20 0x4cc0e / CLEAR cat-0 level>1
+    // 0x4cbfd); CONSUMED by laneHopFrom (the 0x49a21 arrival-deny analog at
+    // hop granularity — the port marches one hop/turn so admission and hop
+    // entry coincide). Sticky until a level>1 sweep: the byte census (F3)
+    // found NO other writer. Distinct from laneBlock_ (SA_BlockStarLanes,
+    // per-STAR, per-turn ability).
+    bool laneMarkerClosed(int lane) const {
+        return lane >= 0 && lane < int(laneClosed_.size()) &&
+               laneClosed_[size_t(lane)] != 0;
+    }
+    // The galaxy lane index joining stars a/b (the vendor lane RECORD
+    // pointer analog), -1 when no lane joins them.
+    int laneBetween(int a, int b) const {
+        for (size_t i = 0; i < galaxy_.lanes.size(); ++i) {
+            const Lane& l = galaxy_.lanes[i];
+            if ((l.a == a && l.b == b) || (l.a == b && l.b == a))
+                return int(i);
+        }
+        return -1;
+    }
     bool invincibleStar(int star) const { return invincible_[star] != 0; }
     bool sapActiveFor(int owner) const { return sapActive_[owner] != 0; }
     // Full planet state for law pin-tests (cellClasses/capBase, T36).
@@ -2443,6 +2501,20 @@ private:
     std::vector<SpeciesAbility> ability_;
     std::vector<int> charge_;
     std::vector<char> doublePower_, sapActive_, invincible_, laneBlock_;
+    // tP10-LANEBLOCK-PORT: the [lane+0x23] BIT 1 analog, one byte per galaxy
+    // lane (the vendor lane-record byte's blocked bit; bit 0 connector is
+    // Lane::connector in mapgen). WRITERS (all three, byte-census-complete
+    // docs/re/_wip_tP10LANEBLOCKPORT.md F3): SET 0x4cc0e (Lane Blocker cidx
+    // 0x20 commit), CLEAR 0x4cbfd (cat-0 weapon level>1 commit), map-gen
+    // bit-0 (lane build, not this vector). CONSUMER: the hop gate
+    // laneHopFrom (the vendor's arrival-admission deny 0x49a21 `test
+    // [lane+0x23],2; jne -> DENIED`, ported at hop granularity — the port
+    // marches one hop/turn so admission and entry coincide); the 0x41b42
+    // arm-instead-of-hop issuer leg is NAMED UNPORTED (F6). Sticky until a
+    // level>1 sweep (no per-turn clear exists: the census found no other
+    // writer). Shipsim mirror: SimLane::closed (same vendor byte, deny
+    // pinned test_shipsim_t363).
+    std::vector<char> laneClosed_;
     std::vector<int> fleetDamage_;  // per owner: accumulated hull damage (SA_DoubleHull / SA_HealShips / SA_SapAlienPower)
     // OQ-026 visibility state (docs/re/ships.md S23). Masks are OR-only
     // (sticky law, S23 L5): laneVis_ per galaxy lane (rec+0x20 analog),

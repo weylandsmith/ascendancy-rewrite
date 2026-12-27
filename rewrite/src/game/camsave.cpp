@@ -359,6 +359,12 @@ bool writeCampaignState(const Campaign& c, std::vector<uint8_t>* out) {
         // non-empty blob here is a misuse, not a save.
         if (!b.sim.stars.empty() || !b.sim.lanes.empty()) return false;
     }
+    // tP10-LANEBLOCK-PORT TAIL: the [lane+0x23] bit-1 blocked-lane marker,
+    // appended AFTER the bridge blob with NO kSaveVersion bump (the F2
+    // lesson: a bump refuses every existing save). Old readers ignore the
+    // tail (they never assert trailing bytes); new readers treat a missing
+    // tail as all-open (readCampaignStateInto's remaining()>0 read).
+    w.charVec(c.laneClosed_);
     *out = w.take();
     return true;
 }
@@ -648,6 +654,14 @@ bool readCampaignStateInto(Campaign& c, CampaignSaveReader& in,
             return false;
         }
     }
+    // tP10-LANEBLOCK-PORT TAIL (no kSaveVersion bump — the F2 lesson: a bump
+    // refuses every existing save incl. the user's): the [lane+0x23] bit-1
+    // blocked-lane marker rides the TAIL after the bridge blob; old files
+    // end here with remaining()==0 and keep the constructor's all-open
+    // zeros (correct: no blocker had been fired when they were written...
+    // and honestly: a pre-port save that HAD a blocked lane loses it —
+    // named seam, the vendor byte predates the port).
+    if (in.remaining() > 0 && !in.charVec(c.laneClosed_)) return false;
     if (err) err->clear();
     return true;
 }
@@ -1232,6 +1246,8 @@ bool campaignStateEqual(const Campaign& a, const Campaign& b,
     if (!eqv("fortify_", a.fortify_, b.fortify_)) return false;
     if (!eqv("invModules_", a.invModules_, b.invModules_)) return false;
     if (!eqv("laneVis_", a.laneVis_, b.laneVis_)) return false;
+    // tP10-LANEBLOCK-PORT: the blocked-lane marker rides the save tail.
+    if (!eqv("laneClosed_", a.laneClosed_, b.laneClosed_)) return false;
     if (!eqv("starLaneVis_", a.starLaneVis_, b.starLaneVis_)) return false;
     if (!eqv("starSelVis_", a.starSelVis_, b.starSelVis_)) return false;
     if (!eqv("noticeStar_", a.noticeStar_, b.noticeStar_)) return false;

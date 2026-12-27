@@ -389,6 +389,10 @@ Campaign::Campaign(const CampaignConfig& cfg, Galaxy galaxy, const ResearchTree*
     // + L9, seeding law per L6/L7 witnesses — see seedVisibility()).
     laneVis_.assign(galaxy_.lanes.size(), 0);   // rec+0x20 analog, zeroed
                                                 // like pool-create 0x248ab
+    laneClosed_.assign(galaxy_.lanes.size(), 0);  // [lane+0x23] bit1 analog,
+                                                // zeroed like pool-create
+                                                // 0x248ab memset (tP10-
+                                                // LANEBLOCK-PORT)
     starLaneVis_.assign(galaxy_.stars.size(), 0);
     starSelVis_.assign(galaxy_.stars.size(), 0);
     contacted_.assign(Nowner_ * Nowner_, 0);
@@ -3553,11 +3557,31 @@ int Campaign::laneHopFrom(int from, int to, int owner) const {
     // strict-gradient test MAT[A][N] == D0-1, 0x41b03). Ties break on the
     // neighbour iteration order (galaxy order — the vendor scans the target's
     // lane list; tie-break is an UNMEASURED seam, labelled).
+    // tP10-LANEBLOCK-PORT: a lane whose [lane+0x23] bit-1 marker is SET is
+    // IMPASSABLE here — the vendor's admission gate FUN_000499f8 0x49a21
+    // `test byte [lane+0x23],2; jne -> DENIED` refuses arrival through a
+    // blocked lane (already ported sim-side as ShipSim::starArrivalComplete
+    // `l->closed`, shipsim.h:68 pinned test_shipsim_t363). The port marches
+    // one whole hop per turn (no mid-lane dwell state), so the arrival deny
+    // lands at the hop boundary: the hop is simply not offered, the order
+    // stands and the ship holds position — the march loop's existing
+    // path-blocked shape (campaign.cpp march comment). GRANULARITY SEAM
+    // (labelled): the vendor denies mid-lane at arrival; the port denies at
+    // entry. The vendor's ISSUER leg 0x41b42 responds to a blocked chosen
+    // hop by ARMING the ship against that lane (kind-3 lane-target order,
+    // 0x41b5e/0x41b61) instead of moving — NAMED UNPORTED, no player trigger
+    // mapped (D46; docs/re/_wip_tP10LANEBLOCKPORT.md F6). The gradient BFS
+    // (laneHops, the DAT_00045beb analog) is deliberately NOT filtered: the
+    // vendor's distance grid knows nothing about the marker; only the hop
+    // pick and the arrival gate consult the byte.
     const int d0 = laneHops(from, to, owner);
     if (d0 <= 0) return -1;  // already there / unreachable
-    for (int nb : galaxy_.neighbours(from))
-        if (lanePassable(owner, nb) && laneHops(nb, to, owner) == d0 - 1)
-            return nb;
+    for (int nb : galaxy_.neighbours(from)) {
+        if (!lanePassable(owner, nb)) continue;
+        const int li = laneBetween(from, nb);
+        if (li >= 0 && laneMarkerClosed(li)) continue;  // 0x49a21 deny
+        if (laneHops(nb, to, owner) == d0 - 1) return nb;
+    }
     return -1;
 }
 

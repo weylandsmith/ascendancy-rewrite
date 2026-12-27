@@ -177,9 +177,14 @@ archive):
   example-{original,annotated}.png; originals scratchpad/, day-1253 save,
   ship "Guandagnini" selected in Vernunft, magnetron targeting the RED lane
   link "Red Link to Atropos", ship deliberately moved off the lane):
-  TRIGGER CHAIN (annotated circles): (1) the GIZMO-LIST BUTTON — third icon
-  in the icon row under the ship header of the ship-context pane (magenta/
-  pink torch-like icon, ~x635 y140 in the 640x480 frame); (2) the GIZMO LIST
+  TRIGGER CHAIN (annotated circles; CORRECTED 2026-12-27 by D48b — the four
+  icons under the ship header are FOUR CATEGORY FILTERS, not one gizmo list):
+  (1) the SPECIAL-COMPONENTS button = 3rd icon (msg 813, helpindex batspec,
+  windows.txt BatControlWnd child Z) — magenta/torch icon ~x635 y140;
+  siblings W=Weapons msg 810, S=Shields msg 811, I=Additional Components
+  msg 812 (file order W,S,Z,I; msg order puts Z before I — do NOT assume
+  left-to-right == ascending msg). Plus My^Items 804 / Other^Items 805 /
+  Repeat 809 / Pass 807 / Auto 808 in the same pane. (2) the GIZMO LIST
   ENTRY — the pane shows one row per gizmo instance: green name label +
   item art (this ship lists Lane Magnetron / Accutron / Lane Magnetron),
   circle 2 encloses the first Lane Magnetron row; (3) TARGET ACQUISITION —

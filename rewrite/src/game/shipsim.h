@@ -75,9 +75,19 @@ struct SimLane {
 // S3b reproduces the measured gate/cost/level multisets EXACTLY).
 enum : uint8_t {
     kCidxCloaker = 0x2a,        // recalc +0x24++ per copy      (0x49bc9)
+    kCidxLaneBlocker = 0x20,    // SETS [lane+0x23] bit1 on a lane-target
+                                // commit (case tree 0x4cd79 -> 0x4cc0e,
+                                // _wip_tP10LANEBLOCKPORT F2; live index ==
+                                // gizmos.txt row 32 "Lane Blocker", 76/76
+                                // index identity measured F4)
     kCidxLaneDrive = 0x2b,      // recalc lane-step-X pool copy (0x49bb6)
     kCidxHyperdrive = 0x2c,     // recalc lane-step-Z pool copy (0x49bc0)
+    kCidxLaneDestabilizer = 0x33, // case-tree leg 0x4cc40 (lane-end distance
+                                // walk rewriting [rec+0x9e]) — NAMED UNPORTED
+                                // (_wip_tP10LANEBLOCKPORT F6); row 51
     kCidxMagnetron = 0x3c,      // residue HOME only (zero-carried, S4/S5)
+    kCidxLaneEndoscope = 0x3e,  // parent-or leg 0x4cc1f (far-end star +0x17
+                                // |= 1<<owner); row 62, flags TARGETLANE
     kCidxPhaseBomb = 0x46,      // residue HOME only (zero-carried, S4/S5)
     kCidxColonizer = 0x47,      // recalc +0x28 := -1           (0x49b9b)
     kCidxInvasionModule = 0x49, // carrier/cargo C1/C2
