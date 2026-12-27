@@ -159,6 +159,15 @@ archive):
   playability: Pass first (it gates ending a system round), then Repeat,
   then Auto's no-enemies mode, then OtherItems list, then Auto-combat last
   (it needs the attack resolver). Each: RE the handler, port, pin, CHANGELOG.
+  AUDITOR BLIND SPOT (measured 2026-12-27, do not trust the green count here):
+  scripts/input_surface_audit.py reports DEAD AFFORDANCES: 0 while these four
+  buttons do nothing, because its detector only flags kPb*/kBtn* CONSTANTS
+  that have a label line and zero USE lines; these buttons are dispatched
+  through the kSysCtl TABLE with a catch-all default arm, so they count as
+  "covered". A table-dispatched control whose only handler is the default
+  seam printf is exactly the same defect class the detector was built to
+  catch. Fix the detector in this task: treat a kSysCtl/SysCtl name whose
+  only appearance in ui.cpp is in the table + the default arm as DEAD.
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; UNANSWERED as of 2026-12-27
   09:10 re-check). "P13 push build = push-now" -> the PUSH task jumps the
