@@ -5,6 +5,16 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-27
+- The system view's Repeat button works. After you give a ship a move order,
+  pressing Repeat sends it on its way again — the button replays the last
+  order you committed for that ship rather than asking for a new target
+  (the original's "Repeat Move: if you have just ordered a ship to move to a
+  location, pressing this button will cause it to continue its movement").
+  Like the original, arming a weapon target wipes that memory (the original
+  clears it even when you merely hover a target with a weapon selected), so
+  Repeat after targeting does nothing until the next order; it also does
+  nothing if the ship has left the system you're looking at, and it never
+  re-fires a weapon.
 - Targeting now looks like the original: with a weapon or special row armed
   in the system view, the cursor becomes the light-blue reticle ring and
   gains the red cross while it hovers a targetable object, and a leader line

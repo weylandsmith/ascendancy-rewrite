@@ -1039,6 +1039,157 @@ public:
         sh.orderZ = z;
         return fleetIdx;
     }
+    // tP10-REPEAT-PORT THE REPEAT-BUTTON LAST-COMMIT MEMORY (D48 pane
+    // controls; docs/re/_wip_tP10PANECTRLS.md F4/F13b/F15/F16/F17). THE
+    // VENDOR STATE is the BatControlWnd slots written by the msg-0x326
+    // commit tail (0x15e08 [win+0xbf]=ship rec, 0x15e0e [win+0xc4]=target,
+    // 0x15e1b [win+0xc3]=action byte — full-image census: those are the
+    // ONLY writers, and [win+0xbf] is the liveness gate the Repeat arm
+    // tests at 0x15aa2). The REPEAT arm 0x15a8f re-posts msg 0x326 with the
+    // stored triple (0x15aed/0x15afa/0x15b00) — REPEAT REPLAYS THE LAST
+    // COMMITTED ORDER, it never issues a new one (help.txt batrep: "If you
+    // have just ordered a ship to move to a location, pressing this button
+    // will cause it to continue its movement"). THE PORT HOLDS THE MEMO AS
+    // UI STATE (window state, transient like pointOrder); repeatLastOrder
+    // below is the replay commit arm 0x1632f..0x163df.
+    struct RepeatMemo {
+        int ship = -1;   // [win+0xbf] analog: fleet index, -1 = empty (the
+                         // 0x15aa2 gate; the vendor keeps a raw pointer and
+                         // a dead ship is its OWN dangling-pointer hazard —
+                         // the port re-validates instead, a labelled
+                         // divergence that cannot crash)
+        int stamp = -1;  // record-identity guard: the vendor's pointer is
+                         // the ship's IDENTITY (fixed-stride record table,
+                         // stride 0x1ee); the port's fleet_ vector compacts
+                         // on erase, so a stale index can silently name a
+                         // DIFFERENT ship. birthTurn is the port's identity
+                         // token — replay demands index AND stamp agree
+                         // (labelled divergence: stricter than the vendor's
+                         // dangling-pointer behaviour, never looser).
+        int action = 0;  // [win+0xc3]: 5 point / 4 lane / 2 planet / 3 stop
+                         // (the 0x1b96a..0x1b984 clip-kind action map)
+        int lane = -1;   // action-4 payload: the lane record index
+        int star = -1;   // action-2 payload: target planet's star
+        int planet = -1; // action-2 payload: the planet index
+        // action-5 payload: the point triple. THE VENDOR STORES A POINTER
+        // ([win+0xc4] -> the committer's block, re-read at replay 0x16397);
+        // the port stores the VALUE at commit time — faithful because the
+        // commit clears the map mode (0x1b138) and the hover arm only
+        // updates the block in modes 2/3 (0x1b29f), so the vendor's block
+        // is frozen at commit too.
+        float px = 0.f, py = 0.f, pz = 0.f;
+    };
+    // THE REPLAY COMMIT ARM (0x15a8f predicates -> 0x1632f commit).
+    // PREDICATES (arm 0x15a95..0x15ac9, F15 item 5): memo non-null
+    // (0x15aa2); the stored ship is STILL kind 4 (0x15ab0
+    // [[win+0xbf]+0x58]==4 — the port's kind-4 analog is orbitStar<0 &&
+    // orderTarget<0, sysview.h sysShipFieldAdmit); and 0x15ac6
+    // [[win+0xbf]+0x59] == [DS 0x43504] — the ship's PARENT STAR equals the
+    // VIEWED SYSTEM's star record (ships.md S297-A: ds:0x43504 IS the
+    // current-system star pointer while in a system view; NOT the actor —
+    // the earlier "owner==actor" paraphrase is corrected in F15). The arm
+    // has NO owner check and the port adds NONE (the memo is only ever
+    // written by the local player's own commits). Predicate 1 (mode!=4,
+    // 0x15a95) is VACUOUS in the port: the mode-4 transient of fn 0x17224
+    // is presentation and unported. The commit-queue cursor gate 0x16302
+    // (hi([win+0xd2])==0, the Pass/Auto pump cursor) is likewise vacuous —
+    // the port has no pump (OQ-PANECTRL).
+    // EFFECT (0x1632f, every replay first clears the order byte at 0x1636a,
+    // then dispatches on the stored action, F16):
+    //   5 -> 0x16397: [ship+0x5d]:=7 + the stored triple = the point order
+    //      (issueShipPointOrder re-issues it; the vendor re-reads its point
+    //      block, the port re-uses the stored triple);
+    //   4 -> 0x15d59: [ship+0x5d]:=1 + [ship+0x5e]:= THE LANE END AWAY FROM
+    //      THE VIEWED STAR (0x15d6f..0x15d8c: [lane+0]==current ? [lane+4] :
+    //      [lane+0]) — the one-hop lane march (issueShipOrder to the far
+    //      star; the issuer re-issues per turn, S11 one-hop law);
+    //   2 -> 0x15d36: [ship+0x5d]:=3 engage-target order; the kick routes
+    //      the ENGAGE order through the MOVEMENT bookkeeping 0x49f54
+    //      (armed byte [ship+0x62]=0 on this path — 0x16385 stores dh=0 —
+    //      and the [ship+0x67]==1 leg 0x49fb4 reads the TARGET record's
+    //      field triple at +0x00/+0x04/+0x08 = the planet x/y/z,
+    //      tQ11PLANETPOS): REPLAYING A PLANET ATTACK MOVES THE SHIP TO THE
+    //      PLANET, it never re-fires the weapon. The port's analog is a
+    //      point order at the planet's field triple (Planet::fx/fz);
+    //   3 -> falls through BOTH legs with [ship+0x5d] left at the 0x1636a
+    //      zero = STOP (replaying a SHIP-target attack stops the march).
+    // ACTIONS 2/3/4 ARE SYNTHETIC IN THE PORT: the memo write path (F17) is
+    // the 0x15d8f tail reached ONLY on the dh==0 path of the commit arm,
+    // and the port's only dh==0 commit is the point order (a weapon commit
+    // carries the rail system-row selected -> dh!=0 -> the 0x15e23 skip,
+    // and the 0x322 target-click arm wipes the memo at its head 0x15bb2
+    // BEFORE validating). The legs are implemented and pinned because they
+    // are MEASURED vendor code, but the vendor's own write path can park
+    // only action 5 in the memo (help.txt corroborates: Repeat continues
+    // MOVEMENT).
+    // RETURNS 0 = replayed (order issued or stop applied), -1 = predicate
+    // reject (NOTHING mutated — the arm rejects before the 0x1636a clear).
+    // Divergence, labelled: the vendor's commit is unconditional and the
+    // per-turn issuer 0x41260 resolves the march (asserting on no-path);
+    // the port's issueShipOrder REFUSES an unreachable target (existing
+    // labelled divergence), leaving the 0x1636a clear applied (ship stops).
+    // The vendor's refill gate 0x15dfb `test [ship+0x84],8` (the kick's
+    // bookkeeping-refusal flag, producer UNDECODED inside 0x49f54 — named
+    // seam) has no port field: the port refills the memo on every
+    // successful replay/commit (the replay re-stores the same values, so
+    // the memo is idempotent either way).
+    int repeatLastOrder(int owner, RepeatMemo& memo, int viewedStar) {
+        if (memo.ship < 0 || memo.ship >= int(fleet_.size())) return -1;
+        ShipInTransit& sh = fleet_[size_t(memo.ship)];
+        // Record identity (the vendor's pointer-identity analog, above).
+        if (sh.birthTurn != memo.stamp) return -1;
+        // 0x15ab0 kind-4 analog + 0x15ac6 parent-star == viewed system.
+        if (sh.orbitStar >= 0 || sh.orderTarget >= 0) return -1;
+        if (sh.target != viewedStar) return -1;
+        // 0x1636a: EVERY replay clears the order byte first.
+        sh.orderTarget = -1;
+        sh.pointOrder = false;
+        switch (memo.action) {
+            case 5:  // 0x16397 point-order leg
+                sh.pointOrder = true;
+                sh.orderX = memo.px;
+                sh.orderY = memo.py;
+                sh.orderZ = memo.pz;
+                break;
+            case 4: {  // 0x15d59 lane-march leg (far end from the viewed
+                       // star, 0x15d6f..0x15d8c)
+                if (memo.lane < 0 ||
+                    memo.lane >= int(galaxy_.lanes.size()))
+                    break;  // no lane record: the 0x1636a clear stands
+                const Lane& ln = galaxy_.lanes[size_t(memo.lane)];
+                const int far = (ln.a == viewedStar) ? ln.b : ln.a;
+                // The vendor writes [ship+0x5e] unconditionally and lets
+                // the per-turn issuer resolve; the port refuses a no-path
+                // target here (labelled above) and leaves the stop.
+                if (far != sh.target && laneHops(sh.target, far, sh.owner) >= 0)
+                    sh.orderTarget = far;
+                break;
+            }
+            case 2: {  // 0x15d36 engage leg == MOVE TO THE PLANET (0x49f54
+                       // dh==1 leg reads the target's +0x14 field triple)
+                if (memo.star < 0 ||
+                    memo.star >= int(galaxy_.stars.size()))
+                    break;
+                const auto& pl =
+                    galaxy_.stars[size_t(memo.star)].planets;
+                if (memo.planet < 0 || memo.planet >= int(pl.size()))
+                    break;
+                sh.pointOrder = true;
+                sh.orderX = pl[size_t(memo.planet)].fx;
+                sh.orderY = 0.f;  // the planet field plane (tQ11PLANETPOS)
+                sh.orderZ = pl[size_t(memo.planet)].fz;
+                break;
+            }
+            case 3:  // 0x1637e fall-through: [ship+0x5d] stays 0 = STOP.
+            default:
+                break;
+        }
+        // The 0x15e08 self-refill re-stores the SAME values (idempotent);
+        // the memo therefore stands unchanged here.
+        (void)owner;  // the vendor arm has NO owner gate (F15 item 5); the
+                      // parameter documents the acting race for the caller.
+        return 0;
+    }
     // tP10-SHIPCMD-L6 WEAPON-REQUEST VALIDATOR (D48 L6; docs/re/
     // _wip_tP10SHIPL6.md F2/F3/F7/F10). THE VENDOR CHAIN: rail system-row
     // click 0x16076 stores the selected system + msg 0x51 0x16147 -> map

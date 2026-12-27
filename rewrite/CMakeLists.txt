@@ -281,6 +281,7 @@ add_executable(run_tests
   tests/test_shipfield_tp9shipgone.cpp
   tests/test_shipselect_tp10shiporder.cpp
   tests/test_pointorder_tp10l4.cpp
+  tests/test_repeat_tp10rep.cpp
   tests/test_attackreq_tp10l6.cpp
   tests/test_laneblock_tp10lane.cpp
   tests/test_gizmotarget_tp10tm.cpp

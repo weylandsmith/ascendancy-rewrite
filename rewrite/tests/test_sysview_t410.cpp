@@ -451,8 +451,14 @@ TEST(sysview_rowclick_wiring_tsys2a) {
     // lane-target accepted-attack commit tails (0x4c794/0x4ca50 accept ->
     // the SAME 0x1b9b4 mode-clear + 0x15e7e/0x15e9b pane reset, [win+0xaf]
     // untouched — docs/re/_wip_tP10SHIPL6TARGETS.md F10 post-commit law).
+    // tP10-REPEAT-PORT adds the FIFTH: the Repeat arm's shared commit tail
+    // 0x15e7c ([win+0xb9]:=1 + [win+0xb1]:=0 at 0x15e9b, [win+0xaf] the
+    // selected FIELD object untouched — docs/re/_wip_tP10PANECTRLS.md F16;
+    // the arm 0x15ad6 zeroes [win+0xb0] BEFORE posting, so the rail store
+    // is gone too — the port's sysSelRow/sysSelGizRow/sysArmedGiz drop,
+    // sysSelShip stands).
     // Entry sites still reset both together.
-    CHECK(rowReset == dotReset + 4);
+    CHECK(rowReset == dotReset + 5);
     CHECK(count("pane -> object list") >= 1);  // the My^Items exit is wired
 }
 

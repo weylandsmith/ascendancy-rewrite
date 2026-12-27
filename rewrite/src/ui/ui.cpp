@@ -640,6 +640,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // edge the port refuses to reproduce: any non-targetable row click
     // disarms.)
     int sysArmedGiz = -1;
+    // tP10-REPEAT-PORT (docs/re/_wip_tP10PANECTRLS.md F13b/F15/F16/F17):
+    // the BatControlWnd LAST-COMMIT MEMORY [win+0xbf]/[win+0xc3]/[win+0xc4]
+    // (writers: the 0x326 commit tail 0x15e08/0x15e0e/0x15e1b ONLY — census;
+    // wipers: ctor 0x157fd, the 0x322-handler HEAD 0x15bb2 that every
+    // target-mode click AND hover runs, and the OtherItems arm 0x162ce).
+    // The Repeat button (msg 809, arm 0x15a8f) replays it; see
+    // Campaign::repeatLastOrder for the predicates and the action dispatch.
+    // WINDOW STATE, transient like sysPointMode (no save field, F17).
+    ascend::game::Campaign::RepeatMemo sysRepeatMemo{};
     // tGIZMO-TARGETMODE F2/F3 (docs/re/_wip_tGIZMOTARGET.md): what the hover
     // leg resolved under the cursor WHILE sysArmedGiz >= 0 (the vendor's
     // [win+0xaf] hovered clip + the msg-0x322 verdict the leader-line colour
@@ -2206,6 +2215,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // 0x1d39c), BROADER than the targetable kinds below.
                     sysTargetClipHovered = tShipHit >= 0 || tDotHit >= 0 ||
                                            tH.kind != SysHoverKind::None;
+                    // tP10-REPEAT-PORT (F15 item 2): EVERY target-mode
+                    // hover posts msg 0x322 (hover leg 0x1b336), and the
+                    // 0x322 handler's HEAD wipes the repeat memory at
+                    // 0x15bb2 BEFORE validating. So hovering a clip while
+                    // the crosshair is armed ERASES the last committed
+                    // order — only a completed commit restores it (the
+                    // 0x15e08 refill). The wipe is conditional on a clip
+                    // being hovered because the hover leg skips the post
+                    // when no clip is under the cursor (0x1b2e6/0x1b2ee).
+                    if (sysTargetClipHovered) sysRepeatMemo = {};
                     if (!tDotNearer && tShipHit >= 0) {
                         th.kind = 2;
                         th.index = tShips[size_t(tShipHit)].fleetIndex;
@@ -3873,6 +3892,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         sysSelRow = -1;  // tSYS2-A: fresh entry, no row
                         sysSelShip = -1;  // tP10-SHIPORDER: fresh entry, no
                                           // field ship selected either
+                        // tP10-REPEAT-PORT: the BatControlWnd CTOR arm
+                        // 0x157fd wipes the repeat memory ([win+0xbf]:=0)
+                        // on every window open — fresh system view, fresh
+                        // memo (_wip_tP10PANECTRLS F15 item 2).
+                        sysRepeatMemo = {};
                         sysGizFilter = 0;  // tP10-SHIPCMD-L2: pane state is
                         sysSelGizRow = -1; // per-entry (0x15852 filter-reset
                         sysArmedGiz = -1;  // arm runs on every pane entry)
@@ -3991,6 +4015,64 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 std::printf("ui sysview pane -> object list "
                                             "(My^Items 0x158c0)\n");
                                 break;
+                            case SysCtl::Repeat: {
+                                // tP10-REPEAT-PORT (D48; docs/re/
+                                // _wip_tP10PANECTRLS.md F4/F15/F16/F17):
+                                // the vendor arm 0x15a8f does NOT issue a
+                                // new order — it REPLAYS THE LAST COMMITTED
+                                // ONE (help.txt batrep: "If you have just
+                                // ordered a ship to move to a location,
+                                // pressing this button will cause it to
+                                // continue its movement"). The memory is
+                                // the [win+0xbf/c3/c4] trio, written ONLY
+                                // by the 0x326 commit tail 0x15e08/0x15e0e/
+                                // 0x15e1b (census F15.1) and wiped by the
+                                // 0x322-handler head 0x15bb2 on every
+                                // target-mode click/hover (F15.2) and by
+                                // the ctor 0x157fd. Predicates (0x15a95..
+                                // 0x15ac9: memo set; stored ship still
+                                // kind 4; the ship's star == the VIEWED
+                                // system — 0x15ac6 compares [ship+0x59]
+                                // against [DS 0x43504] = the current-system
+                                // star record per ships.md S297-A, NOT the
+                                // actor) and the action dispatch (0x1632f:
+                                // clear the order byte 0x1636a, then 5 =
+                                // point / 4 = lane / 2 = engage-move / 3 =
+                                // stop) live in Campaign::repeatLastOrder,
+                                // cited there. THE TAIL 0x15e7c drops the
+                                // pane to the object list ([win+0xb9]:=1)
+                                // and clears the rail store ([win+0xb1]:=0
+                                // at 0x15e9b; [win+0xb0] was zeroed by the
+                                // arm itself at 0x15ad6) — the port's
+                                // analogs sysSelRow/sysSelGizRow/
+                                // sysArmedGiz. THE MEMO STANDS (the arm
+                                // never clears it; the 0x15e08 self-refill
+                                // re-stores the same values), so repeated
+                                // presses keep replaying.
+                                const int rr = camp.repeatLastOrder(
+                                    ag::kPlayer, sysRepeatMemo, selected);
+                                if (rr == 0) {
+                                    sysSelRow = -1;    // 0x15e7e b9:=1
+                                    sysSelGizRow = -1; // 0x15e9b b1:=0
+                                    sysArmedGiz = -1;  // same store
+                                    std::printf("ui sysview repeat %d: "
+                                                "ship %d replayed (memo "
+                                                "action %d, 0x15a8f)\n",
+                                                cc.sendMessage,
+                                                sysRepeatMemo.ship,
+                                                sysRepeatMemo.action);
+                                } else {
+                                    // Predicate reject (0x15aa2 memo empty,
+                                    // 0x15ab0 not kind 4, 0x15ac6 wrong
+                                    // system): NOTHING mutates.
+                                    std::printf("ui sysview repeat %d: no "
+                                                "replayable last order "
+                                                "(0x15aa2/0x15ab0/0x15ac9)\n",
+                                                cc.sendMessage);
+                                }
+                                std::fflush(stdout);
+                                break;
+                            }
                             default:
                                 std::printf("ui sysview seam %s (msg %d: no "
                                             "per-ship order model, t256c)\n",
@@ -4517,6 +4599,33 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                             sysPointMode = 0;  // 0x1b138 mode := 0
                             sysPointValid = false;
                             if (idx >= 0) {
+                                // tP10-REPEAT-PORT THE MEMO REFILL (the
+                                // 0x15e08/0x15e0e/0x15e1b commit-tail
+                                // store, gated 0x15dfb `test [ship+0x84],8`
+                                // — the kick's bookkeeping-refusal flag,
+                                // producer undecoded, named seam: the port
+                                // refills on every ACCEPT). THE POINT-ORDER
+                                // COMMIT IS THE PORT'S ONLY dh==0 COMMIT
+                                // (F17): the weapon-commit arms take the
+                                // 0x15e23 skip (rail system row selected)
+                                // and never reach the tail, so action 5 is
+                                // the only value the vendor's own write
+                                // path ever parks in the memo — help.txt
+                                // batrep corroborates ("continue its
+                                // MOVEMENT"). The vendor stores a POINTER
+                                // to the point block (re-read at replay
+                                // 0x16397); the block is frozen once the
+                                // commit clears the map mode (the hover arm
+                                // 0x1b29f only updates it in modes 2/3),
+                                // so storing the VALUE is equivalent.
+                                sysRepeatMemo = {};
+                                sysRepeatMemo.ship = idx;
+                                sysRepeatMemo.stamp =
+                                    camp.fleet()[size_t(idx)].birthTurn;
+                                sysRepeatMemo.action = 5;
+                                sysRepeatMemo.px = float(sysPointCursor.x);
+                                sysRepeatMemo.py = float(sysPointCursor.y);
+                                sysRepeatMemo.pz = float(sysPointCursor.z);
                                 std::printf(
                                     "ui sysview point order ship %d -> "
                                     "(%.0f,%.0f,%.0f)\n",

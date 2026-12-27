@@ -1,12 +1,11 @@
 {
   "dead": 0,
   "dead_names": [],
-  "dead_table": 4,
+  "dead_table": 3,
   "dead_table_names": [
     "Auto",
     "Other^Items",
-    "Pass",
-    "Repeat"
+    "Pass"
   ],
   "unaccounted": 0,
   "unaccounted_names": []
