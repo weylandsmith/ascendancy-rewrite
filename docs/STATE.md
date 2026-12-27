@@ -101,33 +101,30 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-PANECTRLS (WAKE UP THE FOUR DEAD SYSTEM-PANE CONTROL BUTTONS —
-Pass 807 / Auto 808 / Repeat 809 / OtherItems 805). ORDERING: the D48
-targeting chain is now complete end-to-end (arm 0x16076 -> reticle cursor +
-hover leader line tGIZMO-TARGETMODE 2026-12-27 -> click validators -> commit
-tails), so the largest remaining PLAYABILITY hole in the same pane is these
-four buttons, which the user's D48c witness (work/r1/evidence/
-windows-txt-button-labels.png, committed 53fb01b7) found DEAD: they all fall
-into sysview.cpp's default seam printf; only MyItems(804) does anything
-(handler 0x158c0, ported as the pane-mode-1 exit). TRIGGERs are measured
-(windows.txt BatControlWnd children msg ids); RESOLVERs unread — start at the
-BatControlWnd 0x15xxx msg dispatcher (writers of [win+0xb9]; the MyItems arm
-0x158c0 is the anchor, siblings are nearby). LAW (help.txt verbatim, D48c):
-Pass = "make no move this round; other species in the system get a chance to
-act"; Repeat = "just ordered a move, press to continue its movement"; Auto =
-TWO modes (enemies present -> ships attack automatically until out of power;
-no enemies -> continuous Repeat Move for nav-ordered ships); Other Items =
-list objects you do NOT own. PORT ORDER by playability: Pass first (it gates
-ending a system round), then Repeat, then Auto's no-enemies mode, then the
-OtherItems list, then Auto-combat last (needs the attack resolver). Each: RE
-the handler, port, pin, CHANGELOG line. ALSO FIX THE AUDITOR BLIND SPOT in
-this task (measured 2026-12-27): scripts/input_surface_audit.py reports
-DEAD AFFORDANCES: 0 while these four buttons do nothing — its detector only
-flags kPb*/kBtn* constants with a label line and zero USE lines, so
-table-dispatched controls (kSysCtl) with a catch-all default arm count as
-"covered"; treat a kSysCtl name whose only ui.cpp appearance is table +
-default arm as DEAD and re-run with --bump. DO NOT: re-derive the targeting
-presentation (docs/re/_wip_tGIZMOTARGET.md F1-F4), the mouth law (F17), the
+NEXT tP10-REPEAT-PORT (PORT THE REPEAT BUTTON 809 — the one pane control whose
+TRIGGER->PREDICATE->RESOLVER chain is fully measured). ORDERING: tP10-PANECTRLS
+(2026-12-27, docs/re/_wip_tP10PANECTRLS.md) read all four BatControlWnd arms;
+Repeat 0x329 is the only one whose chain terminates in the port's model
+(Pass/Auto need the per-system round — TRIGGER: UNKNOWN, BLOCKED per D46, see
+OQ-PANECTRL; OtherItems needs the unread mode-4 list painter = presentation).
+THE PORT MAP IS WRITTEN: _wip_tP10PANECTRLS.md F13c — record {ship, action,
+target} at the port's accepted-commit arms (the ports of the vendor 0x15d8f
+tail; the vendor stores them at [win+0xbf]/[win+0xc3]/[win+0xc4], writer
+measured 0x15e08/0x15e1b/0x15e0e, gated by test byte [ship+0x84],8 at 0x15dfb)
+and Repeat re-runs the SAME commit with the stored values. PREDICATES
+(measured, arm 0x15a8f): selected object is a ship ([[win+0xbf]+0x58]==4 ->
+the port's in-system ship kind) and owner == the acting race; the mode!=4
+predicate is vacuous in the port. Replay semantics (F13b): the arm posts msg
+0x326 to itself with the stored action byte; action 5 -> point order
+([ship+0x5d]:=7 + triple), 2 -> planet (3, +0x5e=target), 4 -> lane (1 + star
+resolution), 3 -> [ship+0x5d]=0; and because [win+0xb0]:=0 it takes the dh==0
+MOVEMENT path 0x16378. help.txt batrep corroborates verbatim. DO: implement
+the last-commit memory + the Repeat arm in sysview/ui dispatch, pin
+(press-Repeat after each action type replays it; wrong-kind selection and
+wrong-owner do nothing; no prior order = no-op), CHANGELOG line, then
+re-run scripts/input_surface_audit.py --bump (baseline dead_table is 4; it
+must go to 3). DO NOT: port Pass/Auto (blocked, OQ-PANECTRL), re-derive the
+targeting presentation (_wip_tGIZMOTARGET.md F1-F4), the mouth law (F17), the
 range gate (tT377), or the lane-block laws; do not start the push (only on a
 Q1 push-now answer or a queued user order).
 FLAT QUEUE (one row each; superseded text deleted — git history is the
@@ -250,6 +247,43 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-PANECTRLS 2026-12-27 (THE FOUR DEAD SYSTEM-PANE BUTTONS ARE ALL
+READ; REPEAT'S CHAIN IS THE ONLY ONE THE PORT CAN SHIP YET; THE AUDITOR
+BLIND SPOT IS FIXED). MEASURED (docs/re/_wip_tP10PANECTRLS.md F1-F14, runtime
+bytes from saves 41..60.sav via new instruments scripts/tP10PANECTRL_span.py
++ tP10PANECTRL_abs.py): CORRECTION — t339 clause "807..813 have NO branch" is
+WRONG; dispatcher fn 0x156d4 (tree 0x156ec..0x15735) branches 0x327->0x15998
+Pass, 0x328->0x15a0a Auto, 0x329->0x15a8f Repeat, 0x325->0x158f3 OtherItems.
+Pass/Auto share PREDICATES (mode!=4; actor bit in [core+0x14]; [win+0x104]==0;
+hi([win+0xd2])==0) and the RESOLVER fn 0x16e4c (walk system ship list
+[win+0xd8]/[win+0xd6], ask issuer fn 0x41260, commit first pending order,
+edx=-1 tail fn 0x17224 -> mode 4 + msg 0x52 whose consumer fn 0x172a8 is the
+weapon-class animation step = PRESENTATION); Auto adds [win+0xd4]:=-1 +
+[win+0x104]:=-1 — the continuous-flag, cleared by refill fn 0x16f18 when no
+slot holds -1. THE ROUND-ACTOR ADVANCE IS THE BLOCK: [DS 0x7458e] has exactly
+2 writers in 140,190 decoded insns (0x21aa0 in fn 0x21a82 — ZERO direct call
+edges, table/thunk caller UNRESOLVED — and 0x52cc6), and the port has no
+per-system round, so TRIGGER: UNKNOWN and Pass/Auto are BLOCKED per D46
+despite full resolvers. REPEAT IS CLOSED END-TO-END: arm 0x15a8f predicates
+(ship kind [obj+0x58]==4, owner==actor), then posts msg 0x326 to itself with
+the STORED last commit — writer measured in the 0x326 commit tail: 0x15e08
+[win+0xbf]=ship, 0x15e0e [win+0xc4]=target, 0x15e1b [win+0xc3]=action, gated
+by test byte [ship+0x84],8 at 0x15dfb; replay dispatches on the stored action
+(5 point/2 planet/4 lane/3 zero) through the dh==0 movement path 0x16378.
+OtherItems 0x158f3 = [win+0xb9]:=4 list-mode switch + redraw 0x16cf0 + self-
+post msg 0 (presentation; the mode-4 painter is unread). NEW LEDGER ROW
+OQ-PANECTRL (OPEN — Pass/Auto blocked on the round trigger; Repeat ported to
+NEXT tP10-REPEAT-PORT). AUDITOR: scripts/input_surface_audit.py gains
+dead_table_controls() — table-dispatched enum rows whose only non-table,
+non-paint appearance is a catch-all default were invisible to the kPb*-style
+detector (it reported DEAD AFFORDANCES: 0 while four painted buttons did
+nothing); baseline key dead_table seeded at 4 (Auto/Other^Items/Pass/Repeat),
+ratchet now counts these DOWN. Two detector bugs fixed en route: a row-count
+enum fallback mispaired NewgameControl[3] with an unrelated enum (false
+positives — fallback removed, enum name must prefix-match the table struct
+type), and wrapped paint calls needed a 3-line window. NEXT: tP10-REPEAT-PORT
+(port map F13c in the WIP doc).
 
 LANDED tGIZMO-TARGETMODE 2026-12-27 (THE RETICLE CURSOR AND THE HOVER
 LEADER LINE ARE LIVE — the D48a targeting presentation half). MEASURED
@@ -561,45 +595,3 @@ Pins tests/test_pointorder_tp10l4.cpp x5 (issue trio, refusals incl. the
 interlock, transient save round-trip); suite 1158/0. Ledger rows L4+L5
 CLOSED AT MEASUREMENT in docs/OPEN-QUESTIONS.md; L6 (weapon-target TRIGGER)
 is the next D48 leg — its resolver 0x15d36 is already banked at F5b.
-LANDED tP10-SHIPCMD-L2 2026-12-26 (D48 L2: THE SHIP-CONTEXT RIGHT PANE —
-selecting your ship in the system view now switches the pane to its SYSTEMS,
-the W/S/I/Z rail buttons filter Weapons/Shields/Additional(passive)/Special,
-clicking a weapon row selects it (solid bar) and arms it for the future L6
-attack order; My^Items returns to the object list. MEASURED END-TO-END
-(D46-clean: TRIGGER->PREDICATE->RESOLVER all cited; the STATE fallback
-"TRIGGER: UNKNOWN" did NOT apply): docs/re/_wip_tP10SHIPL2_F2.md F2..F7,
-runtime-byte decodes of save 49.sav (scripts/tP10SHIPL2_decode.py,
-tP10SHIPL2_writers.py — linear disasm desyncs across this family, the
-raw-byte writer census is the working method). F2: pane mode [win+0xb9] +
-filter byte [win+0xba] with EXACTLY 5 writers all in msg handler 0x156d4;
-mode-2 arm 0x168c6 builds the row list from the ship's GIZMO RING (rec+0xab
-stride 7, skip 0xff) filtered by the include law 0x16a32..0x16a6d
-(INCLUDE iff (cat==filter AND !PASSIVE) OR (PASSIVE AND filter==4)); row
-mode word 0x1697d..0x169e7 SEQUENTIAL stores (grey 2/3 overwritten by
-500/600/700 for passive/drive/generator). F3 painter 0x15218: gizmos.shp
-rec=cidx centred, selection bar pal 0x96 mode-0-only, TOGGLEABLE+active rows
-get the team-ink row outline (help batls "ACTIVE SHIELDS ARE INDICATED BY AN
-OUTLINE"), name clip 91 ink 0x13+4*T18, grey rows label "(depleted)"/
-"(insufficient power)" ink 0xf. F4 TRIGGER: msg 0x1c01 arm 0x15f2e/0x15f35
-(ship row -> kind=3, mode:=2); row-click arm 0x15fed: PASSIVE ret -1,
-TOGGLEABLE -> 0x49e78 toggle, else select [win+0xb0/b1] + NOTARGET-clear
-ARMS [ship+0x62]=1 kind 5 (THE L6 PRECONDITION, ported as sysArmedGiz).
-F5 CLOSURE CHECK: the four tabs partition all 76 gizmos EXACTLY ONCE
-(10+6+23+37) — verified against the shipped gizmos.txt census in pins
-test_shipctx_tp10l2.cpp (6 tests, suite 1153/0); the vendor help.txt
-batlw/batls/batelse/batspec texts independently corroborate every leg.
-F7: fn 0x16420 mode-2 arm frame k11 + body ebx=0 (ship header art, hull-
-class rec, team-block blit — header rect NOT pixel-witnessed, named seam).
-PORT: ui/sysview.h sysPaneMode/sysGizFilter/sysShipPaneIncludes/
-sysShipRowMode/sysShipRowClickOf/sysGizFilterForCtl + ui.cpp pane paint,
-tab handlers (W/S/I/Z msg 810/811/813/812), My^Items exit (0x158c0 mode:=1,
-does NOT clear the field selection — separate vendor bytes 0xac vs 0xaf),
-ship header art, row-click arm. NAMED SEAMS (row stays open on them,
-folded into the queue): child show/hide leg msg 0x53@0x56ca4 which
-button-set per pane mode (port assumption: tabs ship-detail only,
-corroborated by the planet-detail bare-chrome witness); slot ACTIVE/charges
-dword (grey rows never paint yet; OQ-019 owns per-slot state); the ship
-header rect pixel witness. Wiring-pin widening in
-test_sysview_tsys2a's sibling test_sysview_t410 (the row-click branch now
-branches on pane mode first; window 1600->5200, My^Items exit is the ONE
-legal unpaired sysSelRow reset, pin updated with the reason).)

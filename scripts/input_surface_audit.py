@@ -157,6 +157,127 @@ def dead_affordances():
     return {n: k for n, k in sorted(kinds.items()) if not k["USE"]}
 
 
+# ---- table-dispatched controls (the tP10-PANECTRLS blind spot) -------------
+# dead_affordances() above only sees kPb*/kBtn*/kAbil*/kButton* CONSTANTS with a
+# label line. The state-16 system console is dispatched differently: windows.txt
+# rows are tabled in one array (kSysCtl) and the click switch has a catch-all
+# `default:` printf, so a control can exist in the table, be PAINTED, and be
+# handled by NOTHING while the constant detector reports DEAD AFFORDANCES: 0.
+# Measured 2026-12-27: Pass(807)/Auto(808)/Repeat(809)/OtherItems(805) all fall
+# into the default arm (docs/re/_wip_tP10PANECTRLS.md F1-F3) and none was
+# counted. Rule: a table row whose enumerator's ONLY appearances are the enum
+# declaration, the table row itself, and PAINT code has no handler = DEAD.
+PAINT_MARKERS = ("blitface", "blitshape", "shapeframe", "sysctlshaperecord",
+                 "klibs[", "drawface", "paintface")
+
+
+def _enum_entries(text):
+    """{enum_name: [entry, ...]} for `enum class NAME : int { ... };` blocks."""
+    out = {}
+    for m in re.finditer(r"enum\s+class\s+(\w+)\s*:\s*int\s*\{([^}]*)\}", text,
+                         re.S):
+        body = m.group(2)
+        body = re.sub(r"//[^\n]*", "", body)
+        names = []
+        for part in body.split(","):
+            part = part.strip()
+            if not part:
+                continue
+            name = part.split("=")[0].strip()
+            if re.fullmatch(r"\w+", name):
+                names.append(name)
+        out[m.group(1)] = names
+    return out
+
+
+def dead_table_controls():
+    """Table-dispatched controls with a paint site and NO handler arm.
+
+    Returns {name: {"table": where, "reason": str}}. A row counts as HANDLED
+    when its enumerator appears in a `case Enum::X:` label or in any non-paint
+    statement (a real `if (ctl == Enum::X)` branch counts).
+    """
+    files = []
+    for dirpath, _d, fns in os.walk(SRC):
+        for fn in fns:
+            if fn.endswith((".cpp", ".h")):
+                p = os.path.join(dirpath, fn)
+                try:
+                    with open(p, "r", errors="replace") as fh:
+                        files.append((p, fh.read()))
+                except OSError:
+                    pass
+    # 1. enums across the tree (the kSysCtl table lives in sysview.cpp while
+    # its enum lives in sysview.h — same-file matching would find nothing)
+    enums = {}
+    for p, t in files:
+        decl = re.sub(r"//[^\n]*", "", t)
+        for en, names in _enum_entries(t).items():
+            enums.setdefault(en, (p, names, decl))
+    # 2. tables: const <Type> <name>[<N>] = { "Name", ... };  rows in array
+    # order (array index == enum value is the port's convention, stated at
+    # sysview.h's enum: "None = -1 so the enum VALUE equals the ARRAY INDEX")
+    dead = {}
+    for p, text in files:
+        code = re.sub(r"//[^\n]*", "", text)
+        for m in re.finditer(
+                r"const\s+(\w+)\s+(\w+)\s*\[\s*\w+\s*\]\s*=\s*\{(.*?)\n\};",
+                code, re.S):
+            tbl_type, table_name = m.group(1), m.group(2)
+            rows = re.findall(r"\{\s*\"([^\"]+)\"", m.group(3))
+            if len(rows) < 2:
+                continue
+            # Enum identity: the enum's NAME must be a PREFIX of the table's
+            # struct type (SysCtlControl -> SysCtl). A row-count fallback is
+            # NOT used: measured, it mispaired menulaw.cpp's NewgameControl[3]
+            # with an unrelated 3-entry enum (PlanetLayoutSet) and reported
+            # three FALSE dead controls. No unique prefix match -> SKIP.
+            cands = [e for e in enums if tbl_type.startswith(e)]
+            if len(cands) != 1:
+                continue
+            enum = cands[0]
+            _epp, enames, edecl = enums[enum]
+            # drop the sentinel entry (e.g. `None = -1`) that has no table row
+            entries = [n for n in enames
+                       if not re.search(r"\b" + re.escape(n) + r"\s*=\s*-1",
+                                        edecl)]
+            if len(entries) != len(rows):
+                continue
+            for row_name, entry in zip(rows, entries):
+                qual = "%s::%s" % (enum, entry)
+                handled, appears = False, []
+                for p2, t2 in files:
+                    lines = t2.splitlines()
+                    for ln, line in enumerate(lines):
+                        c = re.sub(r"//[^\n]*", "", line)
+                        if qual not in c:
+                            continue
+                        # a blit call wraps: judge PAINT-only over a 3-line
+                        # window (measured: kSysCtl[int(SysCtl::OtherItems)]
+                        # / .shapeFrame spans two lines, so a 1-line test
+                        # called that paint reference a handler)
+                        win = " ".join(re.sub(r"//[^\n]*", "", x)
+                                       for x in lines[ln:ln + 3]).lower()
+                        if "case " + qual in c:
+                            handled = True
+                        elif any(k in win for k in PAINT_MARKERS):
+                            pass                      # paint only
+                        elif re.search(r"\benum\s+class\b", c):
+                            pass                      # the enum declaration
+                        else:
+                            handled = True
+                        appears.append("%s:%d" % (os.path.basename(p2), ln))
+                if not handled:
+                    dead[row_name] = {
+                        "table": "%s (%s[%d])" % (os.path.basename(p),
+                                                  m.group(1), len(rows)),
+                        "reason": "enumerator %s has no handler arm — table + "
+                                  "paint only (catch-all default arm)" % qual,
+                        "sites": appears[:6],
+                    }
+    return dead
+
+
 def main():
     as_json = "--json" in sys.argv
     want_baseline = "--baseline" in sys.argv
@@ -197,8 +318,9 @@ def main():
             unaccounted.append(r)
 
     dead = dead_affordances()
+    dead_tbl = dead_table_controls()
 
-    baseline = {"unaccounted": 0, "dead": 0}
+    baseline = {"unaccounted": 0, "dead": 0, "dead_table": 0}
     if os.path.exists(BASELINE_FILE):
         with open(BASELINE_FILE) as fh:
             baseline.update(json.load(fh))
@@ -206,10 +328,13 @@ def main():
     if bump:
         with open(BASELINE_FILE, "w") as fh:
             json.dump({"unaccounted": len(unaccounted), "dead": len(dead),
+                       "dead_table": len(dead_tbl),
                        "dead_names": sorted(dead),
+                       "dead_table_names": sorted(dead_tbl),
                        "unaccounted_names": sorted(r["name"] for r in unaccounted)},
                       fh, indent=2, sort_keys=True)
-        print("baseline written: unaccounted=%d dead=%d" % (len(unaccounted), len(dead)))
+        print("baseline written: unaccounted=%d dead=%d dead_table=%d"
+              % (len(unaccounted), len(dead), len(dead_tbl)))
         return 0
 
     if want_baseline:
@@ -229,6 +354,10 @@ def main():
         where = (k["DECL"] or k["LABEL"])[:1]
         print("      DEAD %-22s declared/labelled at %s, emitted by NOTHING"
               % (name, ", ".join(where)))
+    print("  DEAD TABLE CONTROLS : %d  (baseline %s)" % (len(dead_tbl),
+                                                         baseline.get("dead_table", 0)))
+    for name, k in sorted(dead_tbl.items()):
+        print("      DEAD %-22s %s" % (name, k["reason"]))
     if unaccounted:
         print("\nUnaccounted input edges -- each must become COVERED, WAIVED with a")
         print("reason naming the decision that scoped it out, or an implemented action:")
@@ -244,6 +373,9 @@ def main():
             "via_parent": len(via_parent),
             "waived": len(waived),
             "unaccounted": len(unaccounted),
+            "dead": len(dead),
+            "dead_table": len(dead_tbl),
+            "dead_table_names": sorted(dead_tbl),
             "baseline": baseline,
             "names": sorted(r["name"] for r in unaccounted),
         }, indent=2))
@@ -258,6 +390,14 @@ def main():
         print("\nFAIL: %d new DEAD AFFORDANCE(S) vs baseline %d -- a UI command the"
               " player can never press (the colonize-bug class, D46)."
               % (len(dead) - int(baseline.get("dead", 0)), baseline.get("dead", 0)))
+        rc = 1
+    if len(dead_tbl) > int(baseline.get("dead_table", 0)):
+        print("\nFAIL: %d new DEAD TABLE CONTROL(S) vs baseline %d -- a tabled"
+              " control with a paint site and no handler arm (the tP10-PANECTRLS"
+              " blind spot: Pass/Auto/Repeat/OtherItems painted, clicked, and"
+              " swallowed by a catch-all default)."
+              % (len(dead_tbl) - int(baseline.get("dead_table", 0)),
+                 baseline.get("dead_table", 0)))
         rc = 1
     return rc
 

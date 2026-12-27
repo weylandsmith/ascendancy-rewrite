@@ -7073,3 +7073,81 @@ hover text, cosmos readout, status detail rows, ability button labels
 (br.y+5), ship-name edit, load list, intro wells. Each needs its own vendor
 witness (the t728 composites + t298 banked shots cover the popup family;
 typography.md S2 already proves BIG for rail labels/newgame labels by fit).
+
+## OQ-PANECTRL — the system-pane control buttons Pass(807) / Auto(808) / Repeat(809) / OtherItems(805) — OPEN (all four arms MEASURED 2026-12-27 tP10-PANECTRLS, docs/re/_wip_tP10PANECTRLS.md F1-F14; NONE ported; the auditor blind spot that hid them is FIXED)
+TRIGGERs were already measured (windows.txt BatControlWnd children msg ids,
+user witness work/r1/evidence/windows-txt-button-labels.png). THE RESOLVERS
+WERE "UNREAD" — they are now read from the SAVE's runtime code bytes
+(instruments scripts/tP10PANECTRL_span.py + tP10PANECTRL_abs.py, saves
+41..60.sav, H=0x88 P0=0x1bf450). CORRECTION TO BANKED PROSE: t339 S7 /
+_wip_t339.md clause (6) "807..813 have NO branch" is WRONG — the dispatcher
+fn 0x156d4 tree (runtime bytes 0x156ec..0x15735) branches 0x327->0x15998
+(Pass), 0x328->0x15a0a (Auto), 0x329->0x15a8f (Repeat); only 0x32a..0x32d
+beyond 0x325 share arms with the W/S/I/Z tabs. THE FOUR ARMS:
+(1) PASS 0x15998: four predicates (BatModeWnd [w+0xb7]!=4; the actor's bit set
+in [core+0x14] where core=[DS 0x43504] and the actor byte is [DS 0x7458e];
+[win+0x104]==0; hi([win+0xd2])==0) then call fn 0x16e4c with edx=-1.
+(2) AUTO 0x15a0a: the SAME four predicates, plus [win+0xd4]:=-1 and
+[win+0x104]:=-1 BEFORE the same fn 0x16e4c call. So Auto == Pass + the auto
+flag; fn 0x16f18 (the refill the pump calls when its cursor is spent) clears
+[win+0x104] back to 0 as soon as no slot holds -1 — that flag IS help.txt
+batauto's "continuous Repeat Move", not a separate code path.
+(3) REPEAT 0x15a8f: predicates mode!=4 + [win+0xbf] non-null + [[win+0xbf]+0x58]
+==4 (a SHIP) + [[win+0xbf]+0x59]==core (owner == the actor); then
+[win+0xab]:=3, [win+0xb0]:=0, [win+0xb1]:=0, [win+0xac]:=[win+0xbf] and it
+POSTS MSG 0x326 TO ITSELF with ecx=[win+0xc4] / ebx=[win+0xc0]>>24. THE
+WRITER OF THOSE SLOTS IS THE 0x326 COMMIT TAIL ITSELF: 0x15e08 stores the
+committed ship in [win+0xbf], 0x15e0e the target in [win+0xc4], 0x15e1b the
+action byte in [win+0xc3] (all after the 0x15df0 kick and gated by the
+0x15dfb test byte [ship+0x84],8). REPEAT IS A REPLAY OF THE LAST COMMITTED
+ORDER (help.txt batrep corroborates verbatim), and because [win+0xb0]:=0 it
+takes the 0x16378 dh==0 MOVEMENT-order path, not the 0x15e23 skip.
+(4) OTHERITEMS 0x158f3: [win+0xb9]:=4 + child shape-redraw 0x16cf0 (string-id
+0x13e) + self-post msg 0 — an object-list MODE switch, not an order.
+THE PUMP fn 0x16e4c (F7): walks the window's ship list ([win+0xd8] hi-words,
+count [win+0xd6], rebuilt by fn 0x16f18 via fn 0x222a4), asks the ORDER ISSUER
+fn 0x41260 (the same door the AI's per-race routine 0x249b4 uses —
+_wip_tP10SHIPL6.md) for each ship's pending order at DS 0x12e16 stride 0x1ee,
+commits the first non-zero kind (kind 3 -> the 0x49f28 combat kick, else
+0x39c10), and on edx==-1 ends through fn 0x17224, which sets BatModeWnd
+[w+0x4f37]:=0xff, [w+0xb3]:=0, [w+0x5034]:=0, [w+0xb7]:=4 and POSTS MSG 0x52;
+msg 0x52's consumer is fn 0x172a8 (BatModeWnd arm 0x1b66e), whose body selects
+a WEAPON-CLASS ANIMATION/RESOLUTION STEP from the committed order's gizmo class
+byte (0x34->3, 0x37->4, 0x20->5, 0x38/0x4a->6, 0x3a->7, 0x2e->8, 0x3c->9,
+0x3b/0x44->0xa, 0x2d->0xb, 0x28/0x27->0xc, 0x24->0xd, 0x48->0xe, 0x26->0xf,
+else the gizmo-table bit-0x40 test at 0x173ed) — i.e. PRESENTATION/RESOLUTION,
+NOT a round scheduler.
+WHAT STILL BLOCKS Pass AND Auto (strict-close, D46): the ROUND-ACTOR ADVANCE.
+[DS 0x7458e] has exactly TWO writers in the whole code span (runtime-byte
+census, 140,190 instructions): 0x21aa0 inside fn 0x21a82 (al==0xff -> byte:=0
+and [DS 0x6774]:=0xff, else byte:=al and [DS 0x6774]:=1<<al) and 0x52cc6.
+fn 0x21a82 has ZERO direct E8/E9 call edges (census: callers 0x21a82 -> 0), so
+its caller is a table/thunk indirection that is UNRESOLVED. The mask
+semantics of [core+0x14] are likewise UNMEASURED (live reads 44.sav..49.sav:
+core=0x256825, [core+0x14]=0x26 bits {1,2,5}, actor byte 0, cached mask 0x1 —
+consistent with "races present in this system" per the ctor arm 0x1582f that
+picks object-list mode 1-vs-4 from the same expression, NOT proven). THE PORT
+HAS NO PER-SYSTEM ROUND AND NO DEFERRED ORDER QUEUE (orders commit at click
+time in Campaign::shipOrderMarchPhase, campaign.cpp:3097), so the pump has no
+port analog. TRIGGER: UNKNOWN for Pass's "other species get a chance to act"
+leg and for Auto's continuous leg — per the EVIDENCE-ROLE LAW (D46) the
+resolver chain (F7/F8/F9/F11) does NOT license porting either button.
+WHAT IS PORTABLE NOW: Repeat, whose whole chain is TRIGGER->PREDICATE->
+RESOLVER with the replay pair measured (F13b) and whose port map is written
+(F13c: record {ship, action, target} at the port's accepted-commit arms = the
+vendor's [win+0xbf]/[win+0xc3]/[win+0xc4], then re-run the same commit).
+OtherItems needs only the mode-4 LIST PAINTER leg (unread) — presentation.
+AUDITOR: scripts/input_surface_audit.py could not see any of these four —
+its detector only flags kPb*/kBtn*/kAbil*/kButton* constants with a label line
+and zero USE lines, so table-dispatched kSysCtl rows swallowed by a catch-all
+`default:` printf counted as covered (it reported DEAD AFFORDANCES: 0 while
+four painted buttons did nothing). Added dead_table_controls(): a table row
+whose enumerator's only appearances are the enum declaration, the table row and
+PAINT code is a DEAD TABLE CONTROL, ratcheted by a new baseline key
+dead_table (seeded 4 = Auto/Other^Items/Pass/Repeat at 2026-12-27, so the
+number can now only go DOWN as each is implemented). Two detector bugs found
+and fixed while building it: a row-count enum fallback mispaired
+menulaw.cpp's NewgameControl[3] with an unrelated 3-entry enum (three FALSE
+positives — the fallback is gone, the enum name must prefix-match the table's
+struct type), and a paint call that wraps lines made OtherItems look handled
+(the paint test now reads a 3-line window).

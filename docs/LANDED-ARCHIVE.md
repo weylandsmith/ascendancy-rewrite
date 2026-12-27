@@ -33,6 +33,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -346,6 +347,50 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPCMD-L2 2026-12-26 (D48 L2: THE SHIP-CONTEXT RIGHT PANE —
+selecting your ship in the system view now switches the pane to its SYSTEMS,
+the W/S/I/Z rail buttons filter Weapons/Shields/Additional(passive)/Special,
+clicking a weapon row selects it (solid bar) and arms it for the future L6
+attack order; My^Items returns to the object list. MEASURED END-TO-END
+(D46-clean: TRIGGER->PREDICATE->RESOLVER all cited; the STATE fallback
+"TRIGGER: UNKNOWN" did NOT apply): docs/re/_wip_tP10SHIPL2_F2.md F2..F7,
+runtime-byte decodes of save 49.sav (scripts/tP10SHIPL2_decode.py,
+tP10SHIPL2_writers.py — linear disasm desyncs across this family, the
+raw-byte writer census is the working method). F2: pane mode [win+0xb9] +
+filter byte [win+0xba] with EXACTLY 5 writers all in msg handler 0x156d4;
+mode-2 arm 0x168c6 builds the row list from the ship's GIZMO RING (rec+0xab
+stride 7, skip 0xff) filtered by the include law 0x16a32..0x16a6d
+(INCLUDE iff (cat==filter AND !PASSIVE) OR (PASSIVE AND filter==4)); row
+mode word 0x1697d..0x169e7 SEQUENTIAL stores (grey 2/3 overwritten by
+500/600/700 for passive/drive/generator). F3 painter 0x15218: gizmos.shp
+rec=cidx centred, selection bar pal 0x96 mode-0-only, TOGGLEABLE+active rows
+get the team-ink row outline (help batls "ACTIVE SHIELDS ARE INDICATED BY AN
+OUTLINE"), name clip 91 ink 0x13+4*T18, grey rows label "(depleted)"/
+"(insufficient power)" ink 0xf. F4 TRIGGER: msg 0x1c01 arm 0x15f2e/0x15f35
+(ship row -> kind=3, mode:=2); row-click arm 0x15fed: PASSIVE ret -1,
+TOGGLEABLE -> 0x49e78 toggle, else select [win+0xb0/b1] + NOTARGET-clear
+ARMS [ship+0x62]=1 kind 5 (THE L6 PRECONDITION, ported as sysArmedGiz).
+F5 CLOSURE CHECK: the four tabs partition all 76 gizmos EXACTLY ONCE
+(10+6+23+37) — verified against the shipped gizmos.txt census in pins
+test_shipctx_tp10l2.cpp (6 tests, suite 1153/0); the vendor help.txt
+batlw/batls/batelse/batspec texts independently corroborate every leg.
+F7: fn 0x16420 mode-2 arm frame k11 + body ebx=0 (ship header art, hull-
+class rec, team-block blit — header rect NOT pixel-witnessed, named seam).
+PORT: ui/sysview.h sysPaneMode/sysGizFilter/sysShipPaneIncludes/
+sysShipRowMode/sysShipRowClickOf/sysGizFilterForCtl + ui.cpp pane paint,
+tab handlers (W/S/I/Z msg 810/811/813/812), My^Items exit (0x158c0 mode:=1,
+does NOT clear the field selection — separate vendor bytes 0xac vs 0xaf),
+ship header art, row-click arm. NAMED SEAMS (row stays open on them,
+folded into the queue): child show/hide leg msg 0x53@0x56ca4 which
+button-set per pane mode (port assumption: tabs ship-detail only,
+corroborated by the planet-detail bare-chrome witness); slot ACTIVE/charges
+dword (grey rows never paint yet; OQ-019 owns per-slot state); the ship
+header rect pixel witness. Wiring-pin widening in
+test_sysview_tsys2a's sibling test_sysview_t410 (the row-click branch now
+branches on pane mode first; window 1600->5200, My^Items exit is the ONE
+legal unpaired sysSelRow reset, pin updated with the reason).)
 
 LANDED tP10-SHIPCMD 2026-12-26 (D48 L1+L3: SHIPS SELECT IN A LOADED GAME,
 AND A LANE CLICK MOVES THEM — THE PLAYTEST-12 "UNABLE TO SELECT OR ORDER"
