@@ -7074,7 +7074,7 @@ hover text, cosmos readout, status detail rows, ability button labels
 witness (the t728 composites + t298 banked shots cover the popup family;
 typography.md S2 already proves BIG for rail labels/newgame labels by fit).
 
-## OQ-PANECTRL — the system-pane control buttons Pass(807) / Auto(808) / Repeat(809) / OtherItems(805) — OPEN (all four arms MEASURED; REPEAT PORTED 2026-12-27 tP10-REPEAT-PORT with the F15-F17 raw-byte corrections below; Pass/Auto stay BLOCKED on the round trigger per D46; OtherItems needs the unread mode-4 list painter; the auditor blind spot that hid them is FIXED and the dead_table ratchet is 4 -> 3)
+## OQ-PANECTRL — the system-pane control buttons Pass(807) / Auto(808) / Repeat(809) / OtherItems(805) — OPEN (all four arms MEASURED; REPEAT PORTED 2026-12-27 tP10-REPEAT-PORT with the F15-F17 raw-byte corrections below; OTHERITEMS PORTED 2026-12-27 tP10-OTHERITEMS — the mode-4 list painter is READ and SHIPPED (docs/re/_wip_tP10OTHERITEMS.md F1-F11: painter fn 0x16754 jump slot 4 = 0x16c17, the owner-INVERTED two-loop list; LOOP-B source is the star's FULL planet array incl. UNCOLONISED orbits, 26 vs 25 rows measured on the live ring; ctor seed = colonised-owner mask 72/72; row-click arm shared with mode 1; foreign-row paint = raw blit, no pips, white name, no flag; dead_table 3 -> 2); Pass/Auto stay BLOCKED on the round trigger per D46 — THE ONLY REMAINING LEG OF THIS ROW; the auditor blind spot that hid them is FIXED and the dead_table ratchet is 4 -> 3 -> 2)
 TRIGGERs were already measured (windows.txt BatControlWnd children msg ids,
 user witness work/r1/evidence/windows-txt-button-labels.png). THE RESOLVERS
 WERE "UNREAD" — they are now read from the SAVE's runtime code bytes
@@ -7192,4 +7192,14 @@ the far-star law both directions, the planet-engage replay never re-fires,
 every predicate reject-without-mutation incl. NO-owner-gate, and the march
 teeth). dead_table ratchet 4 -> 3 (Repeat off the dead list). STILL OPEN IN
 THIS ROW: Pass/Auto (round-actor advance TRIGGER UNKNOWN, D46 BLOCKED —
-unchanged) and OtherItems (mode-4 list painter unread, presentation).
+unchanged). OtherItems CLOSED 2026-12-27 (tP10-OTHERITEMS): painter READ
+(0x16c17 jump slot 4 of fn 0x16754, runtime bytes saves 42..60) and PORTED
+(systemRowListOther + sysPlanetNameInk in ui/sysview.h; mode state
+sysPaneMode seeded per the F8 ctor law; foreign-row paint per F7/F10; suite
+1181/0). Residual named seam INSIDE the closed leg (does not re-open it): the
+vendor LOOP-B owner test is PER-PLANET [pl+0x57] while the port models one
+colony per star (t406) — the 17/18 agreement on the live ring; the single
+disagreement (Fomalhaut, a player star holding a foreign-owned orbit) is
+unreachable in the port engine (no foreign-conquest-of-a-player-star path).
+If a future build adds foreign colonies inside player stars, revisit with the
+F9 table as the pin.

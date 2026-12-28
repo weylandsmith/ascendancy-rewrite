@@ -101,50 +101,46 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-OTHERITEMS (READ + PORT THE Other^Items BUTTON 805 — the last
-pane control NOT blocked by D46). ORDERING: tP10-PANECTRLS read all four
-BatControlWnd arms and tP10-REPEAT-PORT (landed 2026-12-27,
-docs/re/_wip_tP10PANECTRLS.md F15-F17) shipped Repeat; Pass/Auto stay
-BLOCKED per D46 (round-actor advance [DS 0x7458e] writer fn 0x21a82 has
-zero direct call edges — TRIGGER: UNKNOWN, do NOT port the resolver);
-OtherItems is the only remaining dead_table control (auditor baseline 3 =
-Auto/Other^Items/Pass) whose arm is fully read: 0x158f3 = [win+0xb9]:=4 +
-child shape redraw 0x16cf0 + self-post msg 0 — a MODE SWITCH whose LIST
-PAINTER is unread. DO: decode the mode-4 painter from SAVE runtime bytes
-(scripts/tP10PANECTRL_span.py; the list painter is reached through the
-0x16cf0 redraw chain — trace which painter fn mode 4 selects and what rows
-it draws: the vendor name says OTHER-EMPIRE items in the current system);
-cross-check the row content against windows.txt BatListWnd + the F46
-LOOP A/B law (sysview.h tSYSSCR-9h: mode 1 = [own ships, own-race planets]
-— mode 4 is presumably the non-own counterpart, MEASURE don't assume); if
-the painter is fully readable, port the pane mode + pin + CHANGELOG line +
-input_surface_audit --bump (dead_table 3 -> 2). If the painter dead-ends
-(anti-analysis or an unresolved indirect), BANK the negative in
-_wip_tP10PANECTRLS.md F18+ and leave the row open with the honest block —
-do NOT fill the seam with an invented list. DO NOT: port Pass/Auto (D46),
-re-derive the Repeat memo (_wip_tP10PANECTRLS F15-F17 is the corrected
-record — the F13b/F13c sketch is superseded where they differ), touch the
-targeting presentation (_wip_tGIZMOTARGET.md), or start the push (needs a
-Q1/P13 push-now answer from docs/DECISIONS.md — UNANSWERED as of
-2026-12-27).
+NEXT tP10-PANECTRLS-PLAYTEST (ASK THE USER TO WITNESS THE OTHER^ITEMS PANE on
+the ruling page — the pane port is DONE at measurement but its PIXELS are
+unseen, and the ruling page is the only feedback channel that gets answered
+(USER profile: text asks go unanswered; the visual page does). ORDERING:
+tP10-OTHERITEMS landed 2026-12-27 (docs/re/_wip_tP10OTHERITEMS.md F1-F11):
+button 805 switches pane modes, the mode-4 list painter 0x16c17 is measured
+and ported (systemRowListOther), foreign rows paint raw-blit/no-pips/white
+name/no-flag, and the ctor seeds mode 4 at any star the viewer does not
+colonise — a VISIBLE behaviour change on first open of every foreign system,
+so a wrong seed or wrong row content is cheap to catch by eye. DO: extend
+scripts/tP13_ruling_page.py with ONE image-pair question: open the system
+view over an AI/uncolonised star in the built game + in the original (the
+playcap save ring has Amoroso/Highbeam/Cambria = foreign-owned, Stavern/
+Sentril = uncolonised; the port build runs the same scenario seed), ask
+"does the list show the same worlds / do the row paintings match class
+(colour/no-flag rules per F10)". DO NOT: port Pass/Auto (D46 BLOCKED —
+round-actor advance TRIGGER UNKNOWN, writer 0x21a82 has zero call edges);
+re-derive the OtherItems law (F1-F11 is the record); touch the targeting
+presentation (_wip_tGIZMOTARGET.md); start the push (P13 push-now answer
+UNANSWERED as of 2026-12-27 — grep docs/DECISIONS.md for 'P13 ' first, a
+push-now answer JUMPS the queue, procedure docs/re/_wip_tPUSH11.md).
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
-  scripts/tP13_ruling_page.py, live 2026-12-26; UNANSWERED as of 2026-12-27
-  09:10 re-check). "P13 push build = push-now" -> the PUSH task jumps the
-  queue (procedure docs/re/_wip_tPUSH11.md; export base local main 69ceefbe
-  already carries the user's README edit 7d36a095). Any "no" on P13
-  select/attack/orders -> that leg becomes the next measure task WITH the
-  user's witness attached.
+  scripts/tP13_ruling_page.py, live 2026-12-26; UNANSWERED as of 2026-12-27).
+  Any "no" on P13 select/attack/orders -> that leg becomes the next measure
+  task WITH the user's witness attached.
+- tP10-OTHERITEMS RESIDUAL (small, do after the playtest verdict): the
+  per-planet-owner model gap (F9/F11: a foreign colony inside a PLAYER star
+  is unrepresentable — 17/18 agreement on the live ring, Fomalhaut the sole
+  disagreement; unreachable in the port today). Only live if the user's
+  witness shows a row-content mismatch; otherwise stays a named seam in
+  _wip_tP10OTHERITEMS.md F11.
 - tP10-SHIPL6-TARGETS remaining named seams (docs/re/_wip_tP10SHIPL6TARGETS.md
   PORT section): power-afford gate (ShipInTransit has no power word — same
-  seam as requestAttack (b); NOW ALSO blocks the gizmo power spend 0x4cbe3);
+  seam as requestAttack (b); also blocks the gizmo power spend 0x4cbe3);
   [ship+0x9c] bit-4 budget doubler (no status word); design[+0x3a]
-  name-vs-gizmos.txt mapping (live<->file index map is only 29/76 UNIQUE on
-  (cat,power,range,level) and 23/74 index-aligned — match on value triples,
-  report ambiguity; NOTE tP10-LANEBLOCK-PORT F4 measured the cidx->file index
-  identity as 76/76 for the gizmo case tree, a different mapping — do not
-  conflate).
+  name-vs-gizmos.txt mapping (match on value triples, report ambiguity; do
+  NOT conflate with the cidx->file-index identity 76/76 of
+  tP10-LANEBLOCK-PORT F4).
 - tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
   0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect
   pixel witness.
@@ -245,6 +241,52 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP10-OTHERITEMS 2026-12-27 (THE OTHER^ITEMS BUTTON 805 WORKS: THE
+MODE-4 LIST PAINTER IS READ AND PORTED — FOREIGN SHIPS AND EVERY WORLD YOU
+DO NOT OWN, UNCOLONISED ONES INCLUDED — AND THE PANE SEEDS ITS MODE FROM THE
+STAR'S COLONY MASK).
+- MEASURED (docs/re/_wip_tP10OTHERITEMS.md F1-F11, runtime bytes saves
+  42..60.sav via scripts/tP10PANECTRL_span.py + tP10OI_*.py): the button arm
+  0x158f3 is a mode switch ([win+0xb9]:=4, F1); the LIST PAINTER is fn
+  0x16754 jump-table slot 4 = 0x16c17 (F3; the assignment's premise that
+  0x16cf0 paints the list is REFUTED — 0x16cf0 is child-button enable, and
+  modes 1/4 share its default pattern, F2). Mode 4 = mode 1's two-loop list
+  with BOTH owner predicates INVERTED (F4): LOOP A keeps ships with
+  [ship+0x54]>>16 != actor, LOOP B keeps planets with [pl+0x57] != actor —
+  and the LOOP-B source array [[core]+0x46] is the star's FULL planet array,
+  so UNCOLONISED worlds (owner 0xFF) are ROWS (F9 measured on the live ring:
+  Highbeam [FF,FF,FF,2,FF] -> 5 rows; ring totals mode-1 25 rows vs mode-4
+  26; the per-planet owner mapping agrees with a star-level port model
+  17/18, Fomalhaut the sole disagreement).
+- THE CTOR SEED CLOSED (F8, scripts/tP10OI_maskprobe.py, 72/72 star-reads
+  across 4 saves): [star+0x14] low7 == OR(1<<owner) over the star's COLONISED
+  planets (reconfirms t248), so the pane OPENS in My^Items iff the viewer
+  colonises the viewed star, else Other^Items. This also re-reads the Pass
+  button's predicate 0x159bd as "you have a colony here" — Pass/Auto stay
+  D46-BLOCKED on the round-actor TRIGGER (unchanged).
+- ROW PAINT (F7/F10): foreign ship rows blit WITHOUT the team-colour block
+  (0x14f07 -> 0x5caac raw), draw the race flag and white name, and get NO
+  pips (0x14fa9 gates on the own-row sentinel); the 0x4aa84 upgrade clause
+  is a NAMED SEAM (meaning undecoded, not ported). Planet rows: flag iff
+  owner != 0xFF (0x14c81), name ink 0x13+4*T18[owner] with T18 measured
+  unanimous {0,1,6,2,2,...} across saves (own -> pal19 green as before,
+  foreign -> race ramp), UNCOLONISED rows WHITE (0xf3) with no flag — the
+  vendor never indexes T18 with 0xFF.
+- ROW CLICK SHARED (F6): jump table 0x1d4b04 maps modes 1 AND 4 to the same
+  arm 0x15ef9 — a foreign row click opens the same detail pane; no mode-4
+  click handling exists. Port: sysSelRow resolves through the CURRENT mode's
+  list; order-issue owner guards (issueShipOrder/attackShipPredicate) refuse
+  foreign ships, so selection cannot leak an order.
+- PORTED: sysPaneMode (seeded per F8 at all three state-16 entry sites; the
+  805/804 arms set 4/1), systemRowListOther + sysPlanetNameInk (ui/sysview.h/
+  .cpp), the paint arms (raw blit / no pips / per-orbit art orbitArtRecord /
+  F10 ink+flag), the detail-header + click + paint paths all mode-aware.
+  input_surface_audit --bump: dead_table 3 -> 2 (Auto/Pass remain, D46).
+  Suite 1181/0 after 5 wiring-pin updates (test_sysview_t410 window+reset
+  count, test_rowplanet_tsysscr8 selector text, starclick window).
+- PLAYTEST PENDING (the queue's NEXT): pixels unseen — ruling-page witness
+  ask over a foreign/uncolonised star (see NEXT).
 
 LANDED tP10-REPEAT-PORT 2026-12-27 (THE REPEAT BUTTON 809 WORKS: IT REPLAYS
 THE LAST COMMITTED ORDER; THREE WIP-DOC CLAIMS CORRECTED FROM RAW BYTES).
@@ -563,31 +605,3 @@ NEXT tP10-SHIPL6-FIRE). Pins tests/test_attackreq_tp10l6.cpp x3 (accept/
 refusals/range both sides), suite 1161/0; test_sysview_t410 wiring pin
 updated (the accepted-attack commit is the 2nd legal unpaired sysSelRow
 reset). CHANGELOG line added.
-
-LANDED tP10-SHIPCMD-L6-MEASURE 2026-12-26 (D48 L6 THE WEAPON-TARGET TRIGGER
-CHAIN, MEASURED END-TO-END; docs/re/_wip_tP10SHIPL6.md F1..F9, save 49.sav
-runtime bytes via scripts/tP10SHIPL2_decode.py — restored image corrupted,
-tNOTATION-1). D46 TRIGGER RECOVERED, no UNKNOWN fallback needed: the rail
-system-row click 0x16076 stores the selected system ([win+0xb0/b1]) and, for
-a TARGETABLE gizmo (flags&0x40 CLEAR — _wip_tP10SHIPL2_F2 F4 had this branch
-INVERTED, corrected at F1), posts msg 0x51 (0x16147) which the map's arm
-0x1b7dd turns into TARGET MODE 1; the map click then runs dispatcher 0x1b91c
-mode-1 arm 0x1b953 (kind2 SHIP->action 3, kind1 PLANET->2, kind3 LANE->4)
-which POSTS msg 0x322; consumer 0x15baa gates on a rail-selected ship
-([win+0xab]==3), writes the REQUEST BLOCK [ship+0x62]=1/+0x63=gizmo row/
-+0x66=target/+0x67=sub-action, and the kick 0x49f28 (F5: dispatches on
-[ship+0x62]==1 into 0x4a360, result -> [ship+0x84]) answers ACCEPT/-1 or
-REFUSE — the map LEAVES mode 1 only on accept (0x1b9ab), so a refused shot
-keeps the crosshair armed. THE HEADLINE CORRECTION (F7/F9): the attack order
-is NOT the [ship+0x5d]:=3 write the old NEXT row named — 0x15d4a is the
-MOVE-TO-TARGET order and its 0x326 consumer SKIPS the write whenever a system
-row is selected (0x15e23, [win+0xb0]!=0): firing does NOT retarget movement.
-The order-state-3 consumer 0x41bb3 confirms state 3 is movement (re-arms the
-march at 0x41c2f..0x41c4e toward [ship+0x5e], clears+announces msg 0x10 on
-arrival, and asserts the ship is the current player's, 0x9a6). THE SHIP
-VALIDATOR 0x4b8e4 (F7): design range cap, target non-null, BOTH kind-4,
-SAME STAR ([ship+0x59]==[target+0x59]), then range maths; the charge gate is
-0x4a360's [rowrec+1]!=0 with the SPEND at the edx=1 caller 0x16de8 (F8
-call-site census — NOT the turn engine). msg-0x323 has NO arm (falls to the
-default — the F3 tree is re-read with correct condition codes). PORT NOT YET
-BUILT — the next row is tP10-SHIPCMD-L6-PORT with the full port surface.

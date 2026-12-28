@@ -35,6 +35,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -350,6 +351,35 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPCMD-L6-MEASURE 2026-12-26 (D48 L6 THE WEAPON-TARGET TRIGGER
+CHAIN, MEASURED END-TO-END; docs/re/_wip_tP10SHIPL6.md F1..F9, save 49.sav
+runtime bytes via scripts/tP10SHIPL2_decode.py — restored image corrupted,
+tNOTATION-1). D46 TRIGGER RECOVERED, no UNKNOWN fallback needed: the rail
+system-row click 0x16076 stores the selected system ([win+0xb0/b1]) and, for
+a TARGETABLE gizmo (flags&0x40 CLEAR — _wip_tP10SHIPL2_F2 F4 had this branch
+INVERTED, corrected at F1), posts msg 0x51 (0x16147) which the map's arm
+0x1b7dd turns into TARGET MODE 1; the map click then runs dispatcher 0x1b91c
+mode-1 arm 0x1b953 (kind2 SHIP->action 3, kind1 PLANET->2, kind3 LANE->4)
+which POSTS msg 0x322; consumer 0x15baa gates on a rail-selected ship
+([win+0xab]==3), writes the REQUEST BLOCK [ship+0x62]=1/+0x63=gizmo row/
++0x66=target/+0x67=sub-action, and the kick 0x49f28 (F5: dispatches on
+[ship+0x62]==1 into 0x4a360, result -> [ship+0x84]) answers ACCEPT/-1 or
+REFUSE — the map LEAVES mode 1 only on accept (0x1b9ab), so a refused shot
+keeps the crosshair armed. THE HEADLINE CORRECTION (F7/F9): the attack order
+is NOT the [ship+0x5d]:=3 write the old NEXT row named — 0x15d4a is the
+MOVE-TO-TARGET order and its 0x326 consumer SKIPS the write whenever a system
+row is selected (0x15e23, [win+0xb0]!=0): firing does NOT retarget movement.
+The order-state-3 consumer 0x41bb3 confirms state 3 is movement (re-arms the
+march at 0x41c2f..0x41c4e toward [ship+0x5e], clears+announces msg 0x10 on
+arrival, and asserts the ship is the current player's, 0x9a6). THE SHIP
+VALIDATOR 0x4b8e4 (F7): design range cap, target non-null, BOTH kind-4,
+SAME STAR ([ship+0x59]==[target+0x59]), then range maths; the charge gate is
+0x4a360's [rowrec+1]!=0 with the SPEND at the edx=1 caller 0x16de8 (F8
+call-site census — NOT the turn engine). msg-0x323 has NO arm (falls to the
+default — the F3 tree is re-read with correct condition codes). PORT NOT YET
+BUILT — the next row is tP10-SHIPCMD-L6-PORT with the full port surface.
 
 LANDED tP10-SHIPCMD-L4+L5 2026-12-26 (D48 L4 THE TWO-CLICK 3-D MOVE ORDER +
 L5 THE RIGHT-CLICK CANCEL, MEASURED + PORTED; docs/re/_wip_tP10SHIPL4.md
