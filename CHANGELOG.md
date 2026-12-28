@@ -5,6 +5,9 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-28
+- Strategic-map buttons now light up under the mouse too: the map control row
+  (rotate, zoom, centre, and the four layer toggles) turns teal when hovered,
+  or purple when a layer that is ON is hovered, exactly like the original.
 - System-view buttons now light up under the mouse, like the original. Hovering
   My^Items, Other^Items, Pass, Repeat, Auto, the rotate/zoom buttons or a
   grid/elevation toggle turns that one button's navy well teal (a toggle that

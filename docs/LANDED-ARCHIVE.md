@@ -38,6 +38,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -356,6 +357,38 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP13-PLAYTEST 2026-12-26 (PLAYTEST-13: THE SHIP-COMMAND LEG IS
+DRIVEN END-TO-END ON SCREEN; THE RULING PAGE IS LIVE. docs/re/
+_wip_tP13PLAYTEST.md F0-F5. WITNESS (scripts/tP13_playtest13_witness.sh, run
+/tmp/p13a, 9/9 assertions on the playtest-12 repro save 03.sav via the title
+LOAD route): L1 field-click select (white marker 79/100 border px, 0 before
+the click) + rail row select; L2 ship-context pane + weapon-row selection
+(the Mass Barrage Gun row paints the solid bar, 3705 px fill vs 0 before);
+L6 ATTACK ACCEPT live for the first time — "ui sysview attack: ship 0 fires
+giz 0 at ship 1 (0x4b8e4 accepted)", pane drops to the object list, the ship
+stays selected and does NOT move; the F2 REFUSE-PATH live too (empty click
+keeps the crosshair armed, the next enemy click accepts WITHOUT re-arming);
+L4 two-click point order (arm then commit, x/z froze and y tracked the click
+row exactly as the 0x1bd80 y-slot-only law says); L3 lane order. THE NEW
+WITNESS HOOK --dbg-attack-demo (main.cpp, both boot paths): player ship with
+designSlots[0]=gizmo 0 + one owner-1 enemy same-star at posZ +640 (projects
+18.5 px away at the default cam, outside the 9 px sysShipHit radius) — no
+boot path produces an armed weapon or an in-system enemy, so the legs had
+NEVER been drivable before. Suite 1161/0, gate green. THE PAGE:
+scripts/tP13_ruling_page.py regenerated :8613 index (imgs img/p13/*, POST
+round-trip verified on a scratch DECISIONS/port, real DECISIONS untouched);
+Q1 asks the PUSH (the build is local-only; public tip 7d36a095 is the USER's
+own README edit, cherry-picked into local main as 69ceefbe so the next export
+carries it), Q2-Q5 are the five acceptance items + faithfulness, with the
+honest gap stated (planet/lane weapon targets stay unarmed — 0x4c794/0x4ca50
+unread). RIG: revived per D42 (banked save-bank-20261226, HEALTHY, TL expiry
+2026-12-28 20:53; no new sitting since 12-24, so the sitting re-check was a
+no-op and this assignment stood). LEDGER: nothing closed (strict-close — the
+witness is rewrite-side acceptance, not vendor measurement); the OQ-019 L6
+paragraph gained the LIVE-ACCEPTANCE note. NEXT: tP10-SHIPL6-TARGETS (the two
+unread validators) unless a P13 answer jumps the push or a defect witness.
 
 LANDED tP10-SHIPL6-FIRE 2026-12-26 (THE WEAPON-CHARGE SPEND AND CADENCE ARE
 MEASURED; NO PORT CHANGE SHIPS. docs/re/_wip_tP10SHIPL6.md F12/F13, instruments

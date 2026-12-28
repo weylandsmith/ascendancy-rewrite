@@ -7288,3 +7288,32 @@ per-button witness; (c) the My^Items cold-count delta (port 1167 vs vendor
 1317 navy px) is the pre-existing tSYSSCR-1 seam S1 (the dynamic emblem glyph
 the port does not model), not a hot-face delta; (d) the list-repaint LAG in
 seam (ii) above stays NOT ported (timing-only).
+
+tP15-HOTFACE-MAP 2026-12-28 — the generic-widget hot face is PORTED to the
+STRATEGIC-MAP control row (COSMOSWnd ROTLEFT..TOGCOLONIES, the 11 kMapCtl
+controls). docs/re/_wip_tP15HOTMAP.md F13..F18. OFF+hover is now DIRECTLY
+witnessed on the vendor (t434b f09/f10 TOGSHIPS: maroon 708 px -> teal 637 px
+with the mouse arrow inside the rect), which closes the seam F9.2/F11 named
+("OFF+hover has no witness"); ON+hover (idx 202) stays a class transfer from
+TOGGRID t338 f27/28, stated as such. A 4241-PNG corpus sweep
+(scripts/tP15HOTMAP_sweep.py) found 136 candidate frames; classification
+shows the only map-row hover witness in the corpus is t434b f10 (the rest are
+the same-coordinate system-view trap frames F12/F16 warned about). PORT:
+mapchrome.h mapCtlWellIdx(on,hot) pure picker {242,80,150,202} + ui.cpp
+map-cluster leg reads the pointer at paint time and blits EVERY kMapCtl
+control through blitShapePalSwap (TYPE-0 spin/zoom records take the OFF
+column — they have no BUTTONSTATE; windows.txt ln223-325). Live witness
+scripts/tP15HOTMAP_witness.sh + census tP15HOTMAP_census.py CENSUS_EXIT=0:
+9/9 frames exactly-one-hot-and-correct, cold well counts EXACT vs vendor
+(707/705/708/638). Pins test_maphotface_tp15hotmap.cpp P0 (the four well-table
+cells as VALUES) + P2 (TYPE-25 subset = enum tail; BUTTONSTATE 1/0/1/1; rect
+overlap) + P3 (wiring); mutation A (arms deleted) and D (150<->202 swapped)
+killed by P0, mutation C (hot forced false behind a (void) decoy) initially
+SURVIVED a text-grep P3 — pin weakness found and fixed (law moved into the
+function; P3 now pins the exact assignment text), C then fails P3 + census
+7/9. Suite 1188/0. NOT ported, named in F18 with reasons: RACECONTROLS (TYPE
+3, third vtable), NEXTTURN/NEXTTURNCONT pair (TYPE 0/25; map-screen hover
+UNWITNESSED and NEXTTURNCONT's [win+0xab] state has no port model; behaviour
+stays D46-BLOCKED TRIGGER-UNKNOWN), the rail buttons (no SHAPEFRAME at all —
+different mechanism, largest remaining unpainted-by-this-law surface, next
+census starts there), fleet rows (different law, 0xf3 hover-ink).

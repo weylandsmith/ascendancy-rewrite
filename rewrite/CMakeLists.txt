@@ -206,6 +206,7 @@ add_executable(run_tests
   tests/test_shipdeschrome_t631shipbuild2a.cpp
   tests/test_tabface_t631shipbuild2r2.cpp
   tests/test_hotface_tp14hotface.cpp
+  tests/test_maphotface_tp15hotmap.cpp
   tests/test_hullgrid_spritelaw_tshipyard4c.cpp
   tests/test_designdays_tshipyard6.cpp
   tests/test_readoutrace_trosterreadout.cpp

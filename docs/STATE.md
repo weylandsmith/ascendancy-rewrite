@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-28T04:45
+updated: 2026-12-28T06:30
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,43 +101,31 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP15-HOTFACE-MAP (THE STRATEGIC-MAP TOGGLE ROW HAS NO HOT FACE — the
-law tP14-HOTFACE just measured is a GENERIC WIDGET law, and one more painted
-button surface in the port still ignores it). ORDERING: tP14-HOTFACE LANDED
-this iteration and established the law for the SYSTEM console (the button
-under the pointer repaints its SHAPEFRAME through the palette-translation
-blitter: well idx 242 -> 150 teal, and for a TYPE-25 toggle that is ON, 242 ->
-202 (77,60,85); docs/re/_wip_tP14PANEPIC.md F7..F12). The vendor's paint pair
-FUN_000317bc (cold, plain blit FUN_0005caac) / FUN_00031a30 (hot, remap blit
-FUN_0005cf77+0x5cf96 through slot [pal_base+0xf2], 0x96 normal / 0xca when
-[win+0xab] == -1) is the GENERIC widget vtable pair, dispatched by the
-mouse-over test at 0x317d4 (DAT_0007d35e == [win+0x41]) — so it governs EVERY
-windows.txt button, not just the system console. The strategic-map toggle row
-(TOGLANES/TOGEMPIRE/TOGSHIPS/TOGCOLONIES, TYPE 25, PARENT COSMOSWnd, msg
-57/60/58/61, STATE "3 1 7 13") is the next surface: the port paints it at
-rewrite/src/ui/ui.cpp ~5637 (kMapCtl, 1starmap k15..k18) with the t425c ON swap
-242->80 and NO hover arm at all, so hovering a map toggle does nothing while
-the original turns it purple (ON) / teal (OFF). DO: (1) port the hover arm on
-that leg using the SAME kSysCtlWellHotIdx/kSysCtlWellOnHotIdx pair (the
-widget-class evidence transfers: TOGGRID is TYPE 25 too and its ON+hover
-purple idx 202 is WITNESSED at t338 frames 27/28 — say plainly in the law doc
-that the MAP row's own ON+hover is a class transfer, not a direct witness, and
-that OFF+hover has NO witness anywhere: F12 swept all 8316 PNGs under work/r1/
-and the only two hits were a different screen, the galaxy-size chooser). (2)
-CENSUS the remaining painted button surfaces for the same gap and NAME them in
-docs/re/_wip_tP14PANEPIC.md (F13) without porting them: the ship-design tabs
-ALREADY have it (t631-SHIPBUILD2-R2, kTabWellHoverIdx 150), so the census is
-for what is left (fleet-list rows use a different law — the 0xf3 hover-ink law
-in docs/re/flowmap-fleetlist.md R1 — do NOT re-port that as a well swap). (3)
-WITNESS on the port's own map screen (scripts/tP14HOTFACE_witness.sh is the
-template: WARP-only steps, then scripts/tP14HOTFACE_census.py-style rect
-census; the map screen is state 1 and needs no save navigation beyond loading
-a game). Pin in rewrite/tests/ mirroring test_hotface_tp14hotface.cpp P1/P3.
-DO NOT: invent a hover face for any widget whose TYPE is not 0/25 without a
-witness; port Pass/Auto round-advance (D46 BLOCKED — TRIGGER UNKNOWN, writer
-0x21a82 has zero call edges); re-derive the system-console law (F7..F12 are
-the record); touch the targeting presentation (_wip_tGIZMOTARGET.md); start
-the push (P13 push-now answer UNANSWERED as of this iteration — grep
+NEXT tP16-HOTFACE-RAIL (DOES THE VENDOR'S RAIL BUTTON ROW HAVE A HOT FACE AT
+ALL? — measure first; port only if a witness exists). ORDERING:
+tP15-HOTFACE-MAP LANDED the generic-widget hot arm onto the map control row
+and its census (docs/re/_wip_tP15HOTMAP.md F18) named the RAIL BUTTONS
+(RACES/RESEARCH/FLEET/STATUS/SPECIALAB/Intelligence) as the largest surface
+still unpainted by the 242->150 well law — and named WHY the law may not
+transfer: their windows.txt records carry SHAPEFRAME -1 (drawn from
+sidebarIcon art + text, no well), so the vendor's rail hot face (if any) is a
+DIFFERENT mechanism and must be MEASURED, not assumed (D46). DO: (1) corpus
+sweep for a rail-button hover witness — reuse scripts/tP15HOTMAP_sweep.py's
+method over the rail rects in work/r1/game/windows.txt; first CHECK whether
+any capture frame holds the pointer on a rail button at all, and classify
+before believing a hit (the same-coordinate system-view trap,
+_wip_tP15HOTMAP F12/F16). (2a) If NO frame holds a rail hover: honest
+NEGATIVE — record it in docs/re/_wip_tP16HOTRAIL.md, keep the port as-is,
+close the question as UNWITNESSED-BY-ABSENCE (do NOT invent a hot face).
+(2b) If a witness exists: measure the hovered rail button's pixel delta vs a
+cold frame, find the drawing code (windows.txt paint slot -> vtable off the DS
+class table per the tQ11-YAWTRIG notation trap), port with a live witness
+script + mutation-killed pins mirroring test_maphotface_tp15hotmap.cpp's P0
+value-table pattern. DO NOT: port Pass/Auto round-advance (D46 BLOCKED,
+TRIGGER UNKNOWN, writer 0x21a82 zero call edges); re-port the fleet rows as a
+well swap (different law, 0xf3 hover-ink, docs/re/flowmap-fleetlist.md R1);
+touch the targeting presentation (_wip_tGIZMOTARGET.md); start the push (P13
+push-now answer still UNANSWERED as of the tP15 iteration — grep
 docs/DECISIONS.md for 'P13 ' first; a push-now answer JUMPS the queue,
 procedure docs/re/_wip_tPUSH11.md).
 
@@ -261,12 +249,51 @@ tNEBRNG-2 / tNEBRNG-1 (_wip_tNEBRNG2.md / _wip_tNEBRNG1.md), tSYS2FOCAL-1..5
 t631-GHOSTOUTLINE (_wip_t631GHOSTOUTLINE.md F1-F5 — the
 surface loop's build arm 0x3bf34/0x3bf4c..0x3c08b, the value-bit-0x2 cell-less
 census, and the 0x61770 clip census; do NOT re-derive), plus
+tP15-HOTFACE-MAP (_wip_tP15HOTMAP.md F13..F18 — the map-row hot well table
+mapCtlWellIdx {242,80,150,202}, the t434b f10 OFF+hover witness, and the
+F18 census of surfaces the law does NOT cover; do NOT re-derive), plus
 every older task in docs/LANDED-ARCHIVE.md.
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP15-HOTFACE-MAP 2026-12-28 (THE STRATEGIC-MAP CONTROL ROW NOW LIGHTS
+UP UNDER THE POINTER — THE GENERIC WIDGET HOT ARM PORTS, AND THE OFF+HOVER ARM
+GETS ITS FIRST DIRECT VENDOR WITNESS). THE LAW (docs/re/_wip_tP15HOTMAP.md
+F13..F18): the map row's eleven kMapCtl controls (ROTLEFT..TOGCOLONIES) paint
+their SHAPEFRAME well idx 242 through mapCtlWellIdx(state-on, hot) = {cold
+OFF 242 navy, cold ON 80 maroon, hot OFF 150 teal, hot ON 202 purple} — the
+same four-cell table as the system console (tP14-HOTFACE), asserted equal by
+pin P1 so the two surfaces of one widget law cannot drift. EVIDENCE: the
+4241-PNG corpus sweep (scripts/tP15HOTMAP_sweep.py) yields 136 raw hits of
+which exactly ONE is a map-row hover — t434b f10, TOGSHIPS mid-toggle: maroon
+708 px -> teal 637 px with the mouse arrow inside the rect (f09 = the cold
+control) — so OFF+hover is now DIRECTLY witnessed (closes the F9.2/F11 named
+seam); ON+hover (202) stays a class transfer from TOGGRID t338 f27/28 and is
+labelled as such. The TYPE-0 spin/zoom records (no BUTTONSTATE at all,
+windows.txt ln223-325) take the OFF column when hovered. PORT:
+mapchrome.h mapCtlWellIdx (pure, so the pin tests the FUNCTION not the text —
+mutation C, `hot` forced false behind a (void) decoy, SURVIVED the original
+text-grep P3; that pin weakness is fixed by the value-table pin P0 plus the
+exact assignment-text pin, and C now fails P3 and the live census 7/9 frames),
+ui.cpp map-cluster leg reads SDL_GetMouseState at paint time and blits EVERY
+control through blitShapePalSwap (cold path 242->242 == blitShape, so cold
+pixels are byte-unchanged by construction). LIVE WITNESS
+scripts/tP15HOTMAP_witness.sh + census tP15HOTMAP_census.py CENSUS_EXIT=0:
+9/9 frames exactly-one-hot-and-correct (TogLanes/TogShips/TogColonies purple,
+default-OFF TogEmpire teal, the three TYPE-0 controls teal, both parked frames
+none) and the COLD well counts match the vendor t434b f09 EXACTLY
+(707/705/708/638). Pins test_maphotface_tp15hotmap.cpp P0/P2/P3, suite
+1188/0. NOT PORTED, NAMED (F18): RACECONTROLS strip (TYPE 3 = a third
+vtable, law not transferable by class); NEXTTURN/NEXTTURNCONT (TYPE 0/25 —
+map-screen hover UNWITNESSED, the t338 teal hits in their rects are the
+system-view same-coordinate trap, and NEXTTURNCONT's [win+0xab] state bit has
+no port model; round-advance BEHAVIOUR stays D46-BLOCKED, TRIGGER UNKNOWN);
+the RAIL buttons (no SHAPEFRAME — different mechanism; the NEXT TASK); fleet
+rows (different law, 0xf3 hover-ink — do NOT re-port as a well swap).
+
 
 LANDED tP14-HOTFACE 2026-12-28 (THE SYSTEM-CONSOLE BUTTONS' HOT FACE IS THE
 POINTER, NOT THE PANE MODE — THE ASSIGNED "PRESSED FACE" PREMISE IS REFUTED BY
@@ -659,34 +686,3 @@ too-close polarity — fix is the NEXT task tT377-MAGNETRON-POLARITY.
 PROCESS NOTE: a mid-iteration cleanup patch truncated this doc's F1..F16
 sections; every fact above was RE-DERIVED from re-dumped bytes before
 landing — trust only re-verified numbers in that file.)
-
-LANDED tP13-PLAYTEST 2026-12-26 (PLAYTEST-13: THE SHIP-COMMAND LEG IS
-DRIVEN END-TO-END ON SCREEN; THE RULING PAGE IS LIVE. docs/re/
-_wip_tP13PLAYTEST.md F0-F5. WITNESS (scripts/tP13_playtest13_witness.sh, run
-/tmp/p13a, 9/9 assertions on the playtest-12 repro save 03.sav via the title
-LOAD route): L1 field-click select (white marker 79/100 border px, 0 before
-the click) + rail row select; L2 ship-context pane + weapon-row selection
-(the Mass Barrage Gun row paints the solid bar, 3705 px fill vs 0 before);
-L6 ATTACK ACCEPT live for the first time — "ui sysview attack: ship 0 fires
-giz 0 at ship 1 (0x4b8e4 accepted)", pane drops to the object list, the ship
-stays selected and does NOT move; the F2 REFUSE-PATH live too (empty click
-keeps the crosshair armed, the next enemy click accepts WITHOUT re-arming);
-L4 two-click point order (arm then commit, x/z froze and y tracked the click
-row exactly as the 0x1bd80 y-slot-only law says); L3 lane order. THE NEW
-WITNESS HOOK --dbg-attack-demo (main.cpp, both boot paths): player ship with
-designSlots[0]=gizmo 0 + one owner-1 enemy same-star at posZ +640 (projects
-18.5 px away at the default cam, outside the 9 px sysShipHit radius) — no
-boot path produces an armed weapon or an in-system enemy, so the legs had
-NEVER been drivable before. Suite 1161/0, gate green. THE PAGE:
-scripts/tP13_ruling_page.py regenerated :8613 index (imgs img/p13/*, POST
-round-trip verified on a scratch DECISIONS/port, real DECISIONS untouched);
-Q1 asks the PUSH (the build is local-only; public tip 7d36a095 is the USER's
-own README edit, cherry-picked into local main as 69ceefbe so the next export
-carries it), Q2-Q5 are the five acceptance items + faithfulness, with the
-honest gap stated (planet/lane weapon targets stay unarmed — 0x4c794/0x4ca50
-unread). RIG: revived per D42 (banked save-bank-20261226, HEALTHY, TL expiry
-2026-12-28 20:53; no new sitting since 12-24, so the sitting re-check was a
-no-op and this assignment stood). LEDGER: nothing closed (strict-close — the
-witness is rewrite-side acceptance, not vendor measurement); the OQ-019 L6
-paragraph gained the LIVE-ACCEPTANCE note. NEXT: tP10-SHIPL6-TARGETS (the two
-unread validators) unless a P13 answer jumps the push or a defect witness.

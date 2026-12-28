@@ -5618,6 +5618,13 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         //    control: the same swap degrades it 74.6% -> 21.5%).
         {
             const int iconLib = libFor(kScreenMap);
+            // tP15-HOTFACE-MAP: the pointer position for the hot-face test, read
+            // at paint time exactly as the system-console leg (ui.cpp
+            // tP14-HOTFACE) and the ship-design tab leg do — the vendor's
+            // TRIGGER is the window-under-mouse global (DAT_0007d35e vs each
+            // record's [win+0x41], dispatch 0x317d4), not any game state.
+            int hfmx = 0, hfmy = 0;
+            SDL_GetMouseState(&hfmx, &hfmy);
             for (int i = 0; i < kMapCtlCount; i++) {
                 const MapControl& mc = kMapCtl[i];
                 SDL_Rect r{mc.rect.x0, mc.rect.y0,
@@ -5632,14 +5639,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     default: on = false; break;
                 }
                 const bool isToggle = i >= int(MapCtl::TogLanes);
+                // tP15-HOTFACE-MAP (_wip_tP15HOTMAP F13..F16): the control under
+                // the pointer takes the hot well. TYPE-25 with its layer ON ->
+                // 202 (witnessed on the console's TOGGRID, t338 f27/28, class
+                // transfer); state OFF — the TYPE-25 OFF case AND the seven
+                // TYPE-0 spin/zoom records, which have no BUTTONSTATE at all ->
+                // 150 (OFF+hover DIRECTLY witnessed on TOGSHIPS, t434b f10:
+                // maroon 708 -> teal 637 with the white arrow inside the rect).
+                // mapCtlWellIdx holds the table so the pin tests the function.
+                const bool hot = inRect(mc.rect, Pt{hfmx, hfmy});
+                const int well = mapCtlWellIdx(isToggle && on, hot);
                 const bool painted =
                     iconLib >= 0 &&
-                    (isToggle ? blitShapePalSwap(
-                                     ren, kLibs[iconLib], mc.shapeFrame, r.x,
-                                     r.y, kToggleWellIdx,
-                                     on ? kToggleWellOnIdx : kToggleWellIdx)
-                               : blitShape(ren, kLibs[iconLib], mc.shapeFrame,
-                                          r.x, r.y));
+                    blitShapePalSwap(ren, kLibs[iconLib], mc.shapeFrame, r.x,
+                                     r.y, kToggleWellIdx, well);
                 if (!painted) {
                     SDL_SetRenderDrawColor(ren, 40, 40, 56, 255);
                     SDL_RenderFillRect(ren, &r);

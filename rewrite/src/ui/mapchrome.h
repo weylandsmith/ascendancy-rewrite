@@ -104,6 +104,49 @@ inline constexpr unsigned kRaceFilterInit = 0xff;
 inline constexpr int kToggleWellIdx = 242;
 inline constexpr int kToggleWellOnIdx = 80;
 
+// tP15-HOTFACE-MAP MAP-ROW HOT FACE (docs/re/_wip_tP15HOTMAP.md F13..F16,
+// 2026-12-28): the same generic widget paint pair the system console uses
+// (FUN_000317bc cold plain blit / FUN_00031a30 hot remap blit
+// FUN_0005cf77/0x5cf96, TRIGGER = the mouse-over dispatch 0x317d4 test
+// DAT_0007d35e == [win+0x41]) governs the COSMOSWnd control row too, because
+// every one of these controls is its own windows.txt record — so the face
+// UNDER THE POINTER repaints its SHAPEFRAME through the palette translation
+// blitter and well idx 242 renders as kMapCtlWellHotIdx, while a TYPE-25
+// toggle whose state is ON renders it as kMapCtlWellOnHotIdx
+// (0x31a30's `[win+0xab] == -1` arm, slot [pal_base+0xf2] = 0xca).
+// DIRECT WITNESS (F14): work/r1/dbg-t434b-a1-20261120-034442
+// 10_ships_screen.png — session.log `xsend click 572 418` lands inside
+// TOGSHIPS' rect, the frame's field diff shows the ship-layer greens going to
+// zero (the click was consumed as a toggle), the white mouse arrow is inside
+// the rect at (573,421)-(577,425), and the face reads idx150 teal 637 px where
+// the previous frame read idx80 maroon 708 px. TOGSHIPS is OFF in that frame,
+// so this is the OFF+hover arm: 242 -> 150 measured, which is the arm
+// _wip_tP14PANEPIC F9.2/F11 had to leave [inferred]. ON+hover = 202 is the
+// t338 frames 27/28 TOGGRID witness (F9.2) transferred by widget class (TYPE
+// 25 + BUTTONSTATE 1, the same arm of the same function).
+// Values are IDENTICAL to sysview.h kSysCtlWellHotIdx/kSysCtlWellOnHotIdx on
+// purpose — one widget law, two surfaces; pin P1 asserts they stay equal.
+inline constexpr int kMapCtlWellHotIdx = 150;    // navy 242 -> teal (16,69,77)
+inline constexpr int kMapCtlWellOnHotIdx = 202;  // toggle ON -> (77,60,85)
+
+// THE WELL PICKER (tP15-HOTFACE-MAP): which palette index the SHAPEFRAME's well
+// idx 242 renders as, for a map-row control. `on` is the control's STATE bit —
+// a TYPE-0 control (the seven spin/zoom records, windows.txt ln223-325, no
+// BUTTONSTATE line) has none, so it passes false and takes the OFF column.
+// Pure so the law is pinnable (test_maphotface_tp15hotmap) rather than asserted
+// against source text: mutation-killing means the FUNCTION carries the law.
+//   not hot, state OFF -> 242 (navy)     t425c (900/900 px) + F11 + F14
+//   not hot, state ON  ->  80 (maroon)   t425c (900/900 px) + F11 + F14
+//   hot,    state OFF  -> 150 (teal)     F14 DIRECT (t434b f10, TOGSHIPS)
+//   hot,    state ON   -> 202 (purple)   t338 f27/28 TOGGRID (class transfer)
+// The TYPE-0 hot arm (150) is witnessed on the system console's TYPE-0
+// BATROTLEFT/BATZOOMIN (_wip_tP14PANEPIC F9 frames 29/31) and on the
+// ship-design tabs (t631-SHIPBUILD2-R2 F5) — same vtable, same arm.
+inline constexpr int mapCtlWellIdx(bool on, bool hot) {
+    if (!hot) return on ? kToggleWellOnIdx : kToggleWellIdx;
+    return on ? kMapCtlWellOnHotIdx : kMapCtlWellHotIdx;
+}
+
 // ---- t426 PLAQUE + HOME-CREST LAW (docs/re/_wip_t426.md F2/F3) ------------
 // Measured 100.0% exact (336/336 opaque px, tol<=3, vendor round(v*255/63))
 // against docs/assets/refcap/original-strategic-map.png (png = screen + 40),
