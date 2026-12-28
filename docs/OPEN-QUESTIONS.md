@@ -7317,3 +7317,30 @@ UNWITNESSED and NEXTTURNCONT's [win+0xab] state has no port model; behaviour
 stays D46-BLOCKED TRIGGER-UNKNOWN), the rail buttons (no SHAPEFRAME at all —
 different mechanism, largest remaining unpainted-by-this-law surface, next
 census starts there), fleet rows (different law, 0xf3 hover-ink).
+
+tP16-HOTFACE-RAIL 2026-12-28 — THE RAIL BUTTONS DO HAVE A HOT FACE, AND IT IS
+THE POINTER'S HOVER: PORTED + WITNESSED. docs/re/_wip_tP16HOTRAIL.md F1..F10.
+The corpus could not answer the question (F4/F7: teal rows appear ONLY in
+sessions whose xsend-warped click left the pointer parked on the row — warps
+deliver no SDL-accepted motion, so the vendor's leave-repaint never fires and
+the face LOOKS sticky; dbg-t330 f19-22 even shows two teal rows at once for
+this reason). The answer came from the LIVE vendor session
+(scripts/tP16HOTRAIL_live.py, RFB->XTEST motion — the one channel SDL accepts,
+r287 law): moving onto STATUS/FLEET/RESEARCH/SPECIALAB/RACES swaps the WHOLE
+rect fill pal242 navy (12,32,48) -> pal150 teal (16,69,77) with NO click
+(3810/3664/3757/3400/3145 teal px), moving off restores navy, one row max;
+SPECIALAB's live 3400 == the corpus census value exactly (same face).
+Intelligence draws NO fill on the map at all (no navy, no teal at (553,325)) —
+no hover face there, and its species-menu (screen 7) hover is UNMEASURED
+(named seam, port excludes it). TRIGGER mouse-move / PREDICATE railActive &&
+in-rect / PRESENTATION fill colour — chain complete, portable per D46. PORT:
+hudlayout.h railFillColour + ui.cpp paint leg (SDL_GetMouseState at paint time,
+same pattern as tP14/tP15 legs). PINS test_railhover_tp16hotrail.cpp P0-P3,
+mutations A (hot forced false, killed by P3), B (colour swap, killed by P0),
+C (Intelligence exclusion removed, killed by P0). Suite 1192/0 (was 1188/0).
+PORT WITNESS scripts/tP16HOTRAIL_witness.sh + census CENSUS_EXIT=0 9/9: parked
+= zero teal rows, each hover lights exactly its own row, Intel band never teal.
+STILL OPEN: (a) Intelligence hover on the SPECIES MENU (screen 7) — unmeasured;
+(b) the vendor map draws no Intel-row fill while the port draws chrome there —
+a chrome question, not a hover question; (c) NEXTTURN/NEXTTURNCONT stay
+D46-BLOCKED (unchanged from tP15 F18).

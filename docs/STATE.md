@@ -101,51 +101,45 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP16-HOTFACE-RAIL (DOES THE VENDOR'S RAIL BUTTON ROW HAVE A HOT FACE AT
-ALL? — measure first; port only if a witness exists). ORDERING:
-tP15-HOTFACE-MAP LANDED the generic-widget hot arm onto the map control row
-and its census (docs/re/_wip_tP15HOTMAP.md F18) named the RAIL BUTTONS
-(RACES/RESEARCH/FLEET/STATUS/SPECIALAB/Intelligence) as the largest surface
-still unpainted by the 242->150 well law — and named WHY the law may not
-transfer: their windows.txt records carry SHAPEFRAME -1 (drawn from
-sidebarIcon art + text, no well), so the vendor's rail hot face (if any) is a
-DIFFERENT mechanism and must be MEASURED, not assumed (D46). DO: (1) corpus
-sweep for a rail-button hover witness — reuse scripts/tP15HOTMAP_sweep.py's
-method over the rail rects in work/r1/game/windows.txt; first CHECK whether
-any capture frame holds the pointer on a rail button at all, and classify
-before believing a hit (the same-coordinate system-view trap,
-_wip_tP15HOTMAP F12/F16). (2a) If NO frame holds a rail hover: honest
-NEGATIVE — record it in docs/re/_wip_tP16HOTRAIL.md, keep the port as-is,
-close the question as UNWITNESSED-BY-ABSENCE (do NOT invent a hot face).
-(2b) If a witness exists: measure the hovered rail button's pixel delta vs a
-cold frame, find the drawing code (windows.txt paint slot -> vtable off the DS
-class table per the tQ11-YAWTRIG notation trap), port with a live witness
-script + mutation-killed pins mirroring test_maphotface_tp15hotmap.cpp's P0
-value-table pattern. DO NOT: port Pass/Auto round-advance (D46 BLOCKED,
-TRIGGER UNKNOWN, writer 0x21a82 zero call edges); re-port the fleet rows as a
-well swap (different law, 0xf3 hover-ink, docs/re/flowmap-fleetlist.md R1);
-touch the targeting presentation (_wip_tGIZMOTARGET.md); start the push (P13
-push-now answer still UNANSWERED as of the tP15 iteration — grep
-docs/DECISIONS.md for 'P13 ' first; a push-now answer JUMPS the queue,
-procedure docs/re/_wip_tPUSH11.md).
+NEXT tP17-HOTFACE-INTEL (DOES THE INTELLIGENCE ROW HAVE A HOVER FACE ON THE
+SPECIES MENU? — the last unmeasured rail surface after tP16). ORDERING:
+tP16-HOTFACE-RAIL landed the rail hover face for the five MAP rows (live
+vendor witness + port + pins + port witness, docs/re/_wip_tP16HOTRAIL.md
+F1..F10). The one rail surface left UNMEASURED is the Intelligence row on the
+SPECIES MENU (screen 7 — its STATE list is "1 7", t264 windows.txt ln843): on
+the MAP it draws no button fill at all (F9 S6: neither navy nor teal at
+(553,325); the row area there is chrome texture), and the port's
+railActive(Intelligence, map)==false already matches that. DO: extend
+scripts/tP16HOTRAIL_live.py (works against the live production session,
+display :9 — RFB->XTEST motion ONLY, `import -window root`, origin +80+100,
+colour drift +-1 so census tolerance L1<=6): click RACES (553,295) to open the
+species menu, census the INTEL rect (474,303-632,633 clipped) cold, warp onto
+it, census hot, warp off, census clear, Escape back to map. TEST, don't
+assume: if the row has no fill on screen 7 either, the honest answer is NO
+HOVER FACE and the question closes UNWITNESSED-BY-ABSENCE; if it lights, port
+one hover arm for screen 7 (railFillColour already takes the button argument;
+the pin file test_railhover_tp16hotrail.cpp P0 currently pins Intelligence as
+NO-hover — a positive witness flips that pin, with the witness cited).
+RELATED-BUT-SEPARATE if Intel closes negative: the RACECONTROLS species rows
+(TYPE 3, third vtable, tP15 F18) are the next unmeasured hover surface.
+DO NOT: re-measure the five map rows (closed, F6/F9/F10); port Pass/Auto
+round-advance (D46 BLOCKED, TRIGGER UNKNOWN); touch fleet rows (0xf3
+hover-ink, docs/re/flowmap-fleetlist.md R1); start the push (P13 push-now
+answer still UNANSWERED as of this iteration — grep docs/DECISIONS.md for
+'P13 ' first; a push-now answer JUMPS the queue, docs/re/_wip_tPUSH11.md).
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
-  ADDED 2026-12-28 — field 'P13 other-items list =', answers uncolonised-ok /
-  only-foreign / look-wrong / not-yet; UNANSWERED as of 2026-12-28). Any "no"
-  on P13 select/attack/orders -> that leg becomes the next measure task WITH
-  the user's witness attached. 'only-foreign' REOPENS the LOOP-B uncolonised
-  content law (F1/26-vs-25-row census would be the counter-evidence — argue
-  with it); 'look-wrong' on the button faces is now MOOT — tP14-HOTFACE
-  measured the face as the POINTER's hover face (not a pressed/mode face) and
-  ported it (_wip_tP14PANEPIC F9); a 'look-wrong' answer on a build after this
-  one means re-census the port against F9's per-rect well counts, not a new law.
+  ADDED 2026-12-28; UNANSWERED as of 2026-12-28). Any "no" on P13
+  select/attack/orders -> that leg becomes the next measure task WITH the
+  user's witness attached. 'only-foreign' REOPENS the LOOP-B uncolonised
+  content law; 'look-wrong' on rail/map button faces after tP14/tP15/tP16
+  means re-census the port against those F-tables, not a new law.
 - tP10-OTHERITEMS RESIDUAL (small, do after the playtest verdict): the
   per-planet-owner model gap (F9/F11: a foreign colony inside a PLAYER star
-  is unrepresentable — 17/18 agreement on the live ring, Fomalhaut the sole
-  disagreement; unreachable in the port today). Only live if the user's
+  is unrepresentable; unreachable in the port today). Only live if the user's
   witness shows a row-content mismatch; otherwise stays a named seam in
   _wip_tP10OTHERITEMS.md F11.
 - tP10-SHIPL6-TARGETS remaining named seams (docs/re/_wip_tP10SHIPL6TARGETS.md
@@ -258,6 +252,40 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP16-HOTFACE-RAIL 2026-12-28 (THE RAIL BUTTONS NOW LIGHT UP UNDER THE
+MOUSE — THE RAIL HOVER FACE IS MEASURED ON THE LIVE VENDOR, PORTED, PINNED,
+AND PORT-WITNESSED). THE LAW (docs/re/_wip_tP16HOTRAIL.md F1..F10): the five
+MAP rail rows (STATUS/FLEET/RESEARCH/SPECIALAB/RACES, windows.txt rects
+474,130..632,316) swap their WHOLE-RECT fill pal242 navy (12,32,48) -> pal150
+teal (16,69,77) while the pointer is inside the rect, and restore navy on
+leave — TRIGGER mouse-move (no click), PREDICATE railActive && in-rect,
+PRESENTATION fill colour; label text and SHAPEITEM icon never change (px
+delta 3925/4929 on the STATUS rect, 3823 of them the navy->teal pair). THE
+CORPUS COULD NOT ANSWER THIS (F4/F7): teal rows in old captures appear ONLY
+where an xsend-warped click parked the pointer (warps deliver no SDL-accepted
+motion, so the leave-repaint never fires — dbg-t330 f19-22 shows TWO teal
+rows for exactly this reason). The answer came from the LIVE production
+session (scripts/tP16HOTRAIL_live.py, RFB->XTEST motion): FLEET 3810 / STATUS
+3664 / RESEARCH 3757 / SPECIALAB 3400 / RACES 3145 teal px under the pointer,
+all-cold when parked, and SPECIALAB's live 3400 == the corpus census value
+exactly (same face). Intelligence draws NO fill on the map at all (no navy,
+no teal at (553,325)) — no hover face there; its species-menu (screen 7)
+hover stays UNMEASURED (named seam, next task tP17). PORT: hudlayout.h
+kRailFillCold/kRailFillHot/railHasHoverFace/railFillColour + ui.cpp rail paint
+leg reads SDL_GetMouseState at paint time (same pattern as tP14 sysview /
+tP15 map-ctl legs). PINS test_railhover_tp16hotrail.cpp P0 fill-table (values
++ Intelligence exclusion), P1 game.pal idx 242/150 exact rgb, P2 geometry
+(each witness poke hits exactly ONE active row; Intel inactive on map), P3
+wiring; MUTATIONS A (hot forced false) killed by P3, B (colour swap) killed by
+P0, C (Intelligence exclusion removed) killed by P0. Suite 1192/0 (was 1188/0).
+PORT WITNESS scripts/tP16HOTRAIL_witness.sh + tP16HOTRAIL_census.py
+CENSUS_EXIT=0 9/9: parked frames zero teal rows, each hover lights EXACTLY its
+own row (FLEET 3695t/0n, STATUS 3549t, RESEARCH 3642t, SPECIALAB 3272t, RACES
+3689t), Intel exclusive band never teal. NOT ported, named: Intelligence
+hover on screen 7 (unmeasured -> tP17); NEXTTURN/NEXTTURNCONT stay D46-BLOCKED
+(unchanged from tP15 F18); fleet rows stay 0xf3 hover-ink law.
+
 
 LANDED tP15-HOTFACE-MAP 2026-12-28 (THE STRATEGIC-MAP CONTROL ROW NOW LIGHTS
 UP UNDER THE POINTER — THE GENERIC WIDGET HOT ARM PORTS, AND THE OFF+HOVER ARM
@@ -656,33 +684,3 @@ S19-era GATE-1 note (was labelled "CORRECTED" while inverted), _wip_t377.md C1
 (annotated refuted, text kept as the audit trail), OQ-019 row note. Ledger:
 NOTHING CLOSED this iteration (OQ-016, OQ-019 stay open — strict-close). Gate
 green, suite 1165/0, ledger_audit + ledger_index_check OK.
-
-LANDED tP10-SHIPL6-TARGETS 2026-12-27 (THE PLANET AND LANE WEAPON-TARGET
-VALIDATORS 0x4c794/0x4ca50 ARE DECODED AND PORTED. docs/re/
-_wip_tP10SHIPL6TARGETS.md F10/F11/F13/F14/F16/F17, runtime bytes saves
-42-51.sav via scripts/tP10SHIPL2_decode.py. MEASURED: the planet validator
-gate = AFFORD(design[+0x36] vs [ship+0x88]) AND range-0-unlimited (0x4c831)
-AND MAX-RANGE dist <= range<<5 EQUAL-PASSES (0x4c8f4 `fld dist; fcomp
-budget; jbe`) AND design[+0x33]&0xC TARGETORBIT|TARGETSURFACE (0x4c928); NO
-same-star gate (0x4b997 is ship-validator only). The lane validator gate =
-AFFORD AND range-0-unlimited AND MAX-RANGE to the lane MOUTH (0x4cb88
-`fild budget; fcomp dist; jae` — SAME max-range polarity; t377 C1's
-too-close reading REFUTED by the executed x87 proof
-work/tP10SHIPL6TARGETS_x87gate.c AND the M1 magnetron witness
-re-adjudication 257.2<=1600 COMMITTED) AND design[+0x33]&0x2 (0x4cba7).
-THE MOUTH LAW measured 58/58 lanes in saves 44/52/59: [lane+0x14] ==
-unit(starA-starB)*(25/22*d+2000), [lane+8] == -[lane+0x14]; the 0x4cad1
-end-select aims [lane+8] iff [lane+0]==[ship+0x59] else [lane+14]. +0x33 IS
-the gizmos.txt target-flag mask (live-table census 76/76). PORT:
-Campaign::requestAttackPlanet/requestAttackLane (campaign.h) + the ui.cpp
-mode-1 PLANET/LANE arms (sub-actions 1/2, order-clear 0x1636a); pins
-test_attackreq_tp10l6 P4/P5 (flag refusals, EQUAL-pass/beyond-refuse
-boundaries, range-0 unlimited, the 0x4cad1 aim reversal); test_sysview_t410
-wiring pin rowReset==dotReset+4. NAMED SEAMS LEFT OPEN: power-afford (no
-power word on ShipInTransit), [ship+0x9c] bit-4 doubler, [lane+0x23]
-blocked-marker spend legs 0x4cbe9..0x4cc33, design[+0x3a] name mapping.
-NEW DEFECT FOUND: shipsim.cpp useMagnetron carries t377 C1's INVERTED
-too-close polarity — fix is the NEXT task tT377-MAGNETRON-POLARITY.
-PROCESS NOTE: a mid-iteration cleanup patch truncated this doc's F1..F16
-sections; every fact above was RE-DERIVED from re-dumped bytes before
-landing — trust only re-verified numbers in that file.)

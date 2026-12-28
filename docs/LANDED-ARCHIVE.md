@@ -39,6 +39,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -358,6 +359,37 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPL6-TARGETS 2026-12-27 (THE PLANET AND LANE WEAPON-TARGET
+VALIDATORS 0x4c794/0x4ca50 ARE DECODED AND PORTED. docs/re/
+_wip_tP10SHIPL6TARGETS.md F10/F11/F13/F14/F16/F17, runtime bytes saves
+42-51.sav via scripts/tP10SHIPL2_decode.py. MEASURED: the planet validator
+gate = AFFORD(design[+0x36] vs [ship+0x88]) AND range-0-unlimited (0x4c831)
+AND MAX-RANGE dist <= range<<5 EQUAL-PASSES (0x4c8f4 `fld dist; fcomp
+budget; jbe`) AND design[+0x33]&0xC TARGETORBIT|TARGETSURFACE (0x4c928); NO
+same-star gate (0x4b997 is ship-validator only). The lane validator gate =
+AFFORD AND range-0-unlimited AND MAX-RANGE to the lane MOUTH (0x4cb88
+`fild budget; fcomp dist; jae` — SAME max-range polarity; t377 C1's
+too-close reading REFUTED by the executed x87 proof
+work/tP10SHIPL6TARGETS_x87gate.c AND the M1 magnetron witness
+re-adjudication 257.2<=1600 COMMITTED) AND design[+0x33]&0x2 (0x4cba7).
+THE MOUTH LAW measured 58/58 lanes in saves 44/52/59: [lane+0x14] ==
+unit(starA-starB)*(25/22*d+2000), [lane+8] == -[lane+0x14]; the 0x4cad1
+end-select aims [lane+8] iff [lane+0]==[ship+0x59] else [lane+14]. +0x33 IS
+the gizmos.txt target-flag mask (live-table census 76/76). PORT:
+Campaign::requestAttackPlanet/requestAttackLane (campaign.h) + the ui.cpp
+mode-1 PLANET/LANE arms (sub-actions 1/2, order-clear 0x1636a); pins
+test_attackreq_tp10l6 P4/P5 (flag refusals, EQUAL-pass/beyond-refuse
+boundaries, range-0 unlimited, the 0x4cad1 aim reversal); test_sysview_t410
+wiring pin rowReset==dotReset+4. NAMED SEAMS LEFT OPEN: power-afford (no
+power word on ShipInTransit), [ship+0x9c] bit-4 doubler, [lane+0x23]
+blocked-marker spend legs 0x4cbe9..0x4cc33, design[+0x3a] name mapping.
+NEW DEFECT FOUND: shipsim.cpp useMagnetron carries t377 C1's INVERTED
+too-close polarity — fix is the NEXT task tT377-MAGNETRON-POLARITY.
+PROCESS NOTE: a mid-iteration cleanup patch truncated this doc's F1..F16
+sections; every fact above was RE-DERIVED from re-dumped bytes before
+landing — trust only re-verified numbers in that file.)
 
 LANDED tP13-PLAYTEST 2026-12-26 (PLAYTEST-13: THE SHIP-COMMAND LEG IS
 DRIVEN END-TO-END ON SCREEN; THE RULING PAGE IS LIVE. docs/re/

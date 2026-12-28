@@ -5483,6 +5483,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // ghosts: an inert button that looks live is the fakery this phase
         // bans. Icons per sidebarIcon (1starmap frames); text-only buttons
         // (RACES WINITEMS 1, Intelligence WINITEMS 0) get none.
+        // tP16-HOTFACE-RAIL: the pointer at paint time (same read the map-ctl
+        // and sysview legs use). TRIGGER = mouse-move into the rect (LIVE
+        // witness scripts/tP16HOTRAIL_live.py: moving onto a row swaps its
+        // fill navy->teal with NO click; moving off restores navy; one row
+        // max). PRESENTATION = whole-rect fill pal 242 -> pal 150; label and
+        // SHAPEITEM icon unchanged. Intelligence has no hover face (draws no
+        // fill on the map at all; species-menu hover unmeasured) —
+        // railFillColour encodes the exclusion.
+        int rfmx = 0, rfmy = 0;
+        SDL_GetMouseState(&rfmx, &rfmy);
         for (int i = 0; i < kRailButtonCount; i++) {
             const RailButton b = static_cast<RailButton>(i);
             if (!railActive(b, screen)) continue;
@@ -5493,7 +5503,9 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             // (palette.md §4; the t398 witness's single outside colour was
             // this port's own (40,40,56)). The raceflag faces' dominant
             // colour is the same value — they blit seamlessly on it.
-            SDL_SetRenderDrawColor(ren, 12, 32, 48, 255);
+            // tP16: hot arm pal 150 (16,69,77) — hudlayout.h law.
+            const RGB railFill = railFillColour(b, inRect(rc.rect, Pt{rfmx, rfmy}));
+            SDL_SetRenderDrawColor(ren, railFill.r, railFill.g, railFill.b, 255);
             SDL_RenderFillRect(ren, &rr);
             SDL_SetRenderDrawColor(ren, kText.r, kText.g, kText.b, 255);
             SDL_RenderDrawRect(ren, &rr);

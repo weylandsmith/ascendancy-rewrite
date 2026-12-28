@@ -102,6 +102,40 @@ std::optional<ShapeRef> sidebarIcon(RailButton b);
 // symptom was the pre-t394 vector-rect build, not a vendor scale.
 inline constexpr int kRailIconDx = 109;  // SHAPEITEM dx verbatim
 
+// ---- tP16-HOTFACE-RAIL: THE RAIL BUTTON HOVER FACE -------------------------
+// docs/re/_wip_tP16HOTRAIL.md F6/F9. LIVE WITNESS on the production vendor
+// session (scripts/tP16HOTRAIL_live.py: pointer moved ONLY via r287_vncinput
+// RFB->XTEST, SDL-accepted motion; captures `import -window root`):
+//   neutral (200,400) -> all five map rows cold navy 3771/3912/3859/3502/3733 px
+//   (553,184)          -> FLEET teal 3810, others cold
+//   (553,145)          -> STATUS teal 3664, FLEET back to cold 3912
+//   neutral            -> all five cold again (leave clears; NOT sticky)
+//   (553,223)/(553,262)/(553,295) -> RESEARCH 3757 / SPECIALAB 3400 / RACES 3145
+// The swap is the WHOLE RECT's fill colour: pal 242 (12,32,48) -> pal 150
+// (16,69,77), measured px-by-px on dbg-t330 04_entered vs 11_scr_status over
+// the STATUS rect (3925/4929 px changed; the navy->teal pair is 3823 of them,
+// the rest the mouse-arrow bitmap; the 1004 UNCHANGED px are the label text
+// and the SHAPEITEM icon). Same palette PAIR as the SHAPEFRAME widget law
+// (tP14/tP15 kMapCtlWellHotIdx) but a FILL swap, not a well swap: these rows
+// have SHAPEFRAME -1, so mapCtlWellIdx does NOT transfer — only the colours.
+// TRIGGER: mouse-move into the rect (no click). PREDICATE: railActive(b,screen)
+// && pointer inside the windows.txt rect. PRESENTATION: the fill colour.
+// The corpus's apparent stickiness is a CAPTURE ARTEFACT (F7: xsend warps do
+// not deliver SDL-accepted motion, so the leave-repaint never fires) — the
+// port must NOT model a click-sticky selected state.
+// Intelligence is EXCLUDED: on the map it draws no button fill at all (F9 S6:
+// neither navy nor teal at (553,325) — the row area is chrome texture), and
+// its hover on the species menu (screen 7, its other active screen) is
+// UNMEASURED. Named seam, not an invented state.
+inline constexpr RGB kRailFillCold{12, 32, 48};  // game.pal idx 242
+inline constexpr RGB kRailFillHot{16, 69, 77};   // game.pal idx 150
+inline constexpr bool railHasHoverFace(RailButton b) {
+    return b != RailButton::Intelligence;
+}
+inline constexpr RGB railFillColour(RailButton b, bool hot) {
+    return (hot && railHasHoverFace(b)) ? kRailFillHot : kRailFillCold;
+}
+
 // ---- tA3 RAIL TEXT LAW (docs/re/_wip_tA3.md F1b/F3) ------------------------
 // The rail label is the window's TEXTITEM (e.g. "0 Species 0 2 2"): font
 // field 0 renders the BIG face (measured: ink band 11 rows, per-glyph runs
