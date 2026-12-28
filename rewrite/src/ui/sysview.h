@@ -204,6 +204,29 @@ inline bool sysCtlSuppressedInDetail(SysCtlParent p) {
 extern const SysCtlControl kSysCtl[17];
 inline constexpr int kSysCtlCount = 17;
 
+// tP14-HOTFACE CONSOLE HOT-FACE WELL LAW (docs/re/_wip_tP14PANEPIC.md F9,
+// 40-frame census of the t338 corpus work/r1/dbg-t338-20261107-224027,
+// 2026-12-28): the console button UNDER THE POINTER repaints its SHAPEFRAME
+// through the palette-translation blitter so well idx 242 renders as
+// kSysCtlWellHotIdx; every other index in the face is byte-identical
+// hot-vs-cold (frame 12->13 diff: 1025 px 242->150, zero other index
+// changes; hot->hot across a mode switch: 0 px). NOT a pressed/pane-mode
+// face — frames 25-32/39-40/43-44 keep BOTH pane buttons cold with the mode
+// unchanged whenever the pointer is off them, and the momentary hold-axis
+// buttons (msg 50/54, no displayable state) go warm under the pointer too.
+// TYPE-25 toggle ON+hover takes the OTHER hot arm (0x31a30 [win+0xab]==-1:
+// slot [pal_base+0xf2]=0xca): TOGGRID ON is maroon idx 80 cold (730 px) and
+// idx 202 (77,60,85) 660 px in the only two frames whose pointer is inside
+// its rect (27/28 at 572,418). Toggle OFF+hover is UNWITNESSED (both toggles
+// were ON all session) — the code's else-arm says 242->150, ported as such.
+// Mechanism (EVIDENCE-ROLE): TRIGGER mouse-over dispatch 0x317d4
+// (DAT_0007d35e == [win+0x41]); PRESENTATION 0x31a30 remap blit
+// FUN_0005cf77/0x5cf96, cold arm FUN_000317bc plain blit FUN_0005caac —
+// the same widget family as the ship-design tab hover
+// (_wip_t631SHIPBUILD2R2 F4/F5) and the t425c toggle-ON swap (242->80).
+inline constexpr int kSysCtlWellHotIdx = 150;     // navy -> teal (16,69,77)
+inline constexpr int kSysCtlWellOnHotIdx = 202;   // ON+hover -> (77,60,85)
+
 // The console control owning p (file-order scan, last match wins); None
 // outside every rect.
 SysCtl sysCtlFor(Pt p);

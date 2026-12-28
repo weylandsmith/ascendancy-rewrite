@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-28T03:20
+updated: 2026-12-28T04:45
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,34 +101,46 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP14-PRESSEDFACE (THE SYSTEM-PANE BUTTONS PAINT NO PRESSED FACE —
-MEASURED GAP, PAINT-ONLY FIX, NO USER INPUT NEEDED). ORDERING: the
-tP10-PANECTRLS-PLAYTEST ask LANDED this iteration (ruling-page Question 6
-posted 2026-12-28, live on :8613 — its answer is pickup-only, queue row 1),
-and the same witness pass MEASURED a fresh gap on the PORT side: pressing
-My^Items (804) or Other^Items (805) switches the LIST correctly but NEITHER
-button changes face — port button-rect luminance is identical before/after
-the press (MY 53.4 / OTHER 44.2 in both modes, docs/re/_wip_tP14PANEPIC.md
-F5), while the ORIGINAL repaints the pressed button fill (12,32,48) ->
-(16,69,77) (lum 50.4->66.1 / 44.2->64.1, frame-by-frame census of the t338
-corpus, F4). DO: in rewrite/src/ui/sysview.cpp kSysCtl paint, draw the
-pressed face for the ACTIVE pane button (pane mode 1 -> 804 pressed, mode 4
--> 805 pressed) with the MEASURED vendor fill (16,69,77); evidence-role:
-PRESENTATION at the vendor's 0x1590a generic-repaint — the TRIGGER/
-PREDICATE/RESOLVER chain is already ported (tP10-OTHERITEMS), so this is
-paint-only and needs no new disassembly. Also measure the other kSysCtl
-buttons' pressed faces from the same t338 frames (w/s/z/i clicks at y=118
-flip the My/Other rects per the F4 mislabel note — the real gizmo row is
-lower; census it before painting). Pin: pixel census over both button rects
-(479,103-548,133 / 557,103-626,133) before/after the mode switch, mirroring
-the F5 census. DO NOT port the vendor's list-repaint LAG (F4: the original's
-list repaint lags the press by >=1 repaint — timing-only, explicitly NOT
-ported). DO NOT: port Pass/Auto (D46 BLOCKED — round-actor advance TRIGGER
-UNKNOWN, writer 0x21a82 has zero call edges); re-derive the OtherItems law
-(F1-F11 + tP14PANEPIC F1-F6 are the record); touch the targeting presentation
-(_wip_tGIZMOTARGET.md); start the push (P13 push-now answer UNANSWERED —
-grep docs/DECISIONS.md for 'P13 ' first; a push-now answer JUMPS the queue,
+NEXT tP15-HOTFACE-MAP (THE STRATEGIC-MAP TOGGLE ROW HAS NO HOT FACE — the
+law tP14-HOTFACE just measured is a GENERIC WIDGET law, and one more painted
+button surface in the port still ignores it). ORDERING: tP14-HOTFACE LANDED
+this iteration and established the law for the SYSTEM console (the button
+under the pointer repaints its SHAPEFRAME through the palette-translation
+blitter: well idx 242 -> 150 teal, and for a TYPE-25 toggle that is ON, 242 ->
+202 (77,60,85); docs/re/_wip_tP14PANEPIC.md F7..F12). The vendor's paint pair
+FUN_000317bc (cold, plain blit FUN_0005caac) / FUN_00031a30 (hot, remap blit
+FUN_0005cf77+0x5cf96 through slot [pal_base+0xf2], 0x96 normal / 0xca when
+[win+0xab] == -1) is the GENERIC widget vtable pair, dispatched by the
+mouse-over test at 0x317d4 (DAT_0007d35e == [win+0x41]) — so it governs EVERY
+windows.txt button, not just the system console. The strategic-map toggle row
+(TOGLANES/TOGEMPIRE/TOGSHIPS/TOGCOLONIES, TYPE 25, PARENT COSMOSWnd, msg
+57/60/58/61, STATE "3 1 7 13") is the next surface: the port paints it at
+rewrite/src/ui/ui.cpp ~5637 (kMapCtl, 1starmap k15..k18) with the t425c ON swap
+242->80 and NO hover arm at all, so hovering a map toggle does nothing while
+the original turns it purple (ON) / teal (OFF). DO: (1) port the hover arm on
+that leg using the SAME kSysCtlWellHotIdx/kSysCtlWellOnHotIdx pair (the
+widget-class evidence transfers: TOGGRID is TYPE 25 too and its ON+hover
+purple idx 202 is WITNESSED at t338 frames 27/28 — say plainly in the law doc
+that the MAP row's own ON+hover is a class transfer, not a direct witness, and
+that OFF+hover has NO witness anywhere: F12 swept all 8316 PNGs under work/r1/
+and the only two hits were a different screen, the galaxy-size chooser). (2)
+CENSUS the remaining painted button surfaces for the same gap and NAME them in
+docs/re/_wip_tP14PANEPIC.md (F13) without porting them: the ship-design tabs
+ALREADY have it (t631-SHIPBUILD2-R2, kTabWellHoverIdx 150), so the census is
+for what is left (fleet-list rows use a different law — the 0xf3 hover-ink law
+in docs/re/flowmap-fleetlist.md R1 — do NOT re-port that as a well swap). (3)
+WITNESS on the port's own map screen (scripts/tP14HOTFACE_witness.sh is the
+template: WARP-only steps, then scripts/tP14HOTFACE_census.py-style rect
+census; the map screen is state 1 and needs no save navigation beyond loading
+a game). Pin in rewrite/tests/ mirroring test_hotface_tp14hotface.cpp P1/P3.
+DO NOT: invent a hover face for any widget whose TYPE is not 0/25 without a
+witness; port Pass/Auto round-advance (D46 BLOCKED — TRIGGER UNKNOWN, writer
+0x21a82 has zero call edges); re-derive the system-console law (F7..F12 are
+the record); touch the targeting presentation (_wip_tGIZMOTARGET.md); start
+the push (P13 push-now answer UNANSWERED as of this iteration — grep
+docs/DECISIONS.md for 'P13 ' first; a push-now answer JUMPS the queue,
 procedure docs/re/_wip_tPUSH11.md).
+
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
@@ -138,7 +150,10 @@ archive):
   on P13 select/attack/orders -> that leg becomes the next measure task WITH
   the user's witness attached. 'only-foreign' REOPENS the LOOP-B uncolonised
   content law (F1/26-vs-25-row census would be the counter-evidence — argue
-  with it); 'look-wrong' folds into tP14-PRESSEDFACE.
+  with it); 'look-wrong' on the button faces is now MOOT — tP14-HOTFACE
+  measured the face as the POINTER's hover face (not a pressed/mode face) and
+  ported it (_wip_tP14PANEPIC F9); a 'look-wrong' answer on a build after this
+  one means re-census the port against F9's per-rect well counts, not a new law.
 - tP10-OTHERITEMS RESIDUAL (small, do after the playtest verdict): the
   per-planet-owner model gap (F9/F11: a foreign colony inside a PLAYER star
   is unrepresentable — 17/18 agreement on the live ring, Fomalhaut the sole
@@ -252,6 +267,85 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP14-HOTFACE 2026-12-28 (THE SYSTEM-CONSOLE BUTTONS' HOT FACE IS THE
+POINTER, NOT THE PANE MODE — THE ASSIGNED "PRESSED FACE" PREMISE IS REFUTED BY
+A 40-FRAME CENSUS AND THE MEASURED LAW IS PORTED AND WITNESSED).
+- THE ASSIGNED TASK WAS WRONG AND THE CENSUS SAID SO (docs/re/_wip_tP14PANEPIC
+  F7..F9). tP14-PRESSEDFACE asked for a PRESSED face keyed to the pane mode
+  (mode 1 -> My^Items warm, mode 4 -> Other^Items warm). A full census of
+  work/r1/dbg-t338-20261107-224027 (40 state-16 frames x EVERY console rect,
+  palette-indexed against game.pal) shows the teal face tracks the POINTER:
+  exactly one rect is warm per frame and it is always the rect holding the
+  parked pointer — 13 (513,118) My^Items, 15 (591,118) Other^Items, 29
+  (486,418) BATROTLEFT, 31 (533,410) BATZOOMIN, 45/47/49 Pass/Auto/Repeat in
+  turn, 27/28 (572,418) TOGGRID. THREE independent refutations of the mode
+  model: (a) frames 25-32/39-40/43-44 hold pane mode 4 (list EMPTY at
+  fully-owned Icarus; mode 1 there paints 912 green list px) with the pointer
+  OFF the pane and BOTH pane buttons COLD; (b) BATROTLEFT/BATZOOMIN (msg
+  50/54) are momentary hold-axis buttons with NO displayable state and they go
+  warm too; (c) xsend leaves no button held, and the face is still warm ~60 s
+  after the click. F4's 2026-12-27 "the original repaints the pressed button
+  fill" was a MISREAD — the t338 driver parks the pointer exactly where it
+  clicks, so the two frames it sampled could not separate hover from press.
+  D46 again vindicated: the fill is PRESENTATION whose TRIGGER is the pointer.
+- THE LAW (F9.2, ported): the button under the pointer repaints its SHAPEFRAME
+  through the palette-TRANSLATION blitter so well idx 242 renders as palette
+  150 (12,32,48 -> 16,69,77); every OTHER index in the face is byte-identical
+  hot-vs-cold (12_precheck -> 13_ewc0 with the list content identical: 1127 of
+  2170 px change, ALL of it 242->150 plus the 102-px mouse arrow; hot->hot
+  across an intervening mode switch 13->33 = 0 px changed). TRIGGER 0x317d4
+  (DAT_0007d35e == [win+0x41], the window-under-mouse global — every console
+  button is its own windows.txt record, so exactly one is under the pointer);
+  PRESENTATION FUN_00031a30 remap blit FUN_0005cf77/0x5cf96, cold arm
+  FUN_000317bc plain blit FUN_0005caac (_wip_t631SHIPBUILD2R2 F5 — same widget
+  family as the ship-design tab hover). NEW LIVE WITNESS FOR AN ARM THAT WAS
+  ONLY INFERRED: a TYPE-25 toggle that is ON takes the OTHER hot arm — TOGGRID
+  (BUTTONSTATE 1) is maroon idx 80 (89,24,56) 730 px cold in every frame whose
+  pointer is elsewhere and idx 202 (77,60,85) 660 px in the only two frames
+  whose pointer is inside its rect = 0x31a30's [win+0xab] == -1 arm, slot
+  [pal_base+0xf2] = 0xca. F11 corroborates the OFF side from the strategic-map
+  refcap (TOGEMPIRE BUTTONSTATE 0 = navy 242 705 px, zero teal/purple, while
+  the three ON toggles read maroon 707/708/638).
+- PORT: ui/sysview.h kSysCtlWellHotIdx=150 / kSysCtlWellOnHotIdx=202; ui.cpp
+  blitFace() picks the well from SDL_GetMouseState at paint time and always
+  calls blitShapePalSwap (from == to IS blitShape, so the cold path is
+  byte-unchanged by construction); the wide-row composite's k9 FRAME blit takes
+  the same swap (F9.3: cold navy 1476 -> hot 0 over the Other rect, the
+  residual ~200 navy px sit inside the k7 content bbox = the dynamic emblem,
+  seam S1). sysPaneMode appears NOWHERE in the hot-face path (pin P3 asserts
+  its absence so the refuted premise cannot creep back).
+- LIVE WITNESS scripts/tP14HOTFACE_witness.sh + tP14HOTFACE_census.py (scratch
+  save copy, Xvfb :97, WARP-ONLY steps so the pane mode never leaves 1 — that
+  is what makes it a clean hover witness): exactly one hot rect per frame,
+  always the hovered one, ALL cold with the pointer parked at (300,300),
+  CENSUS_EXIT=0. Port-vs-vendor well counts: cold EXACT on three rects (Other
+  1476 navy, TogGrid 730 maroon, RotLeft 293 navy); hot differs by exactly the
+  vendor's mouse-arrow box (Other delta 93 px inside bbox 590,117..601,132 at
+  the (591,118) click — the same arrow residual t631SHIPBUILD2R2 F4 measured;
+  the port draws a real hardware cursor so the arrow is not composited into
+  the face). MUTATION-TESTED: deleting the hot-arm selection fails 2 unit pins
+  AND the live witness (7 of 9 hover frames lose the face), then restores
+  clean. Suite 1184/0, gate green, input-surface audit 0/0.
+- LESSON FOR THE LOOP (worth re-reading before any future "the button should
+  show state" task): a capture corpus whose pointer always parks on the last
+  click point CANNOT distinguish hover from press. Census EVERY rect across
+  ALL frames and look for a frame where the state-holder is OFF and some
+  stateless button is warm — that single frame decides it. Here one frame
+  (29/31, the rotate/zoom buttons warm with no state to hold) refuted the
+  assignment, and F9.1(c) (xsend never holds a button) closed the alternative.
+- NAMED SEAMS LEFT OPEN (no row closed — strict-close): (a) TYPE-25 toggle
+  OFF+hover has NO witness anywhere (both system toggles were ON all session;
+  F12 swept all 8316 PNGs under work/r1/ for teal in the strategic-map toggle
+  rects — the only two hits are the GALAXY-SIZE screen, a different screen at
+  the same x/y, logged as a false positive so nobody re-uses it); the port's
+  242->150 for OFF+hover is an [inferred] reading of 0x31a30's else-arm.
+  (b) ABANDON / RECENTER / BATROTRIGHT / BATZOOMOUT / TOGELEV were never
+  hovered in any corpus — ported on the generic vtable mechanism, not on a
+  per-button witness. (c) the My^Items cold delta (port 1167 vs vendor 1317
+  navy) is the pre-existing tSYSSCR-1 emblem seam S1, not a hot-face delta.
+  (d) the list-repaint LAG stays NOT ported (timing-only, no state effect).
+
 
 LANDED tP14-PANEPIC 2026-12-28 (THE OTHER^ITEMS PANE IS PIXEL-WITNESSED ON
 BOTH SIDES AND THE RULING-PAGE QUESTION IS POSTED; THE PORT'S BUTTON PRESSED
@@ -596,34 +690,3 @@ no-op and this assignment stood). LEDGER: nothing closed (strict-close — the
 witness is rewrite-side acceptance, not vendor measurement); the OQ-019 L6
 paragraph gained the LIVE-ACCEPTANCE note. NEXT: tP10-SHIPL6-TARGETS (the two
 unread validators) unless a P13 answer jumps the push or a defect witness.
-
-LANDED tP10-SHIPL6-FIRE 2026-12-26 (THE WEAPON-CHARGE SPEND AND CADENCE ARE
-MEASURED; NO PORT CHANGE SHIPS. docs/re/_wip_tP10SHIPL6.md F12/F13, instruments
-scripts/tP10SHIPL6FIRE_scan.py + tP10SHIPL6FIRE_tree.py, save 49.sav runtime
-bytes. THE SPEND IS UNIQUE: a byte-exact census of every word-decrement
-encoding over the whole code span finds exactly ONE `dec word [ecx+1]` —
-0x4a390, the edx==1 leg of 0x4a360 (the naive capstone linear sweep MISSES it;
-byte-pattern census is the sound form). THE edx==1 CALLER CENSUS OF THE KICK
-0x49f28 IS TWO ROADS: the AI issues each order through 0x41260 inside the
-once-per-turn race routine 0x249b4 and spends at 0x25560 AT ISSUE TIME (kind==3
-arm 0x25560, inside the per-order loop, no re-fire leg for a standing order);
-the player spends through fn 0x16de8 — reached from exactly 3 sites and ZERO
-table entries (0x1b8e3 the BatModeWnd msg-1/2 arm gated [win+0xb7]==4 =
-leaving the ship-DETAIL pane; 0x1764d the [win+0x4f37]-switch success arm after
-posting msg 0x52; 0x16f09 the tail of the group-order commit fn 0x16e4c whose
-callers are the msg 0x324/0x325 arms) — and 0x16de8 spends AND deselects
-([win+0xab]:=0 at 0x16e22) as ONE event. THE PER-TURN WEAPON PASS 0x4a5c5..
-0x4a5fc calls the kick with xor edx,edx at 0x4a5ec: IT NEVER SPENDS, it only
-validates slots and banks the engage bit. CADENCE LAW: one charge per ISSUED
-order, never per turn while an order stands — the assignment's "fire at the
-turn edge" reading is REFUTED for the spend, D48's click=order ruling stands,
-and the port's aggregate once-per-fire consumption (shipsim.cpp --slot.use) is
-cadence-equivalent, so NOTHING SHIPS. RESIDUAL SEAM (named, OQ-019-owned): the
-vendor's player-side spend EVENT (leave-detail/group-finish + deselect) has no
-port analog — ShipInTransit has no per-slot charge word; same count, different
-instant. LEDGER: the L6 row's "0x16de8 caller chain untraced / order
-ordered-but-unfired" open item is CLOSED AT MEASUREMENT; the row stays open on
-the 0x4c794/0x4ca50 validator bodies + the per-slot charge word (unchanged).
-Named-residue kept honest: msg 8's reachability to the 0x1b8d2 mode-4 arm is
-WALKER-AMBIGUOUS (two walk variants disagree at 0x1b87e) — msg 1..2 is the
-sound floor. NEXT: PLAYTEST-13 (the queue's NEXT row).

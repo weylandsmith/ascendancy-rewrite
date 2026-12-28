@@ -8626,6 +8626,51 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // Residual mismatch = the dynamic My^Items emblem glyph
                 // (help myitem: the list fills with the SELECTED object's
                 // class; the port models no ships, t256c — seam S1).
+                // tP14-HOTFACE: THE CONSOLE HOT-FACE LAW (docs/re/
+                // _wip_tP14PANEPIC.md F9, 40-frame census of the t338 corpus
+                // work/r1/dbg-t338-20261107-224027). The vendor paints the
+                // console button UNDER THE POINTER through the palette-
+                // TRANSLATION blitter so its well index 242 renders as
+                // palette 150 (navy (12,32,48) -> teal (16,69,77)); every
+                // other index in the face is byte-identical hot-vs-cold.
+                // MEASURED (frame -> last click -> warm rect, one and only
+                // one rect warm per frame): 13 (513,118) My^Items; 15
+                // (591,118) Other^Items; 29 (486,418) BATROTLEFT; 31
+                // (533,410) BATZOOMIN; 45/47/49 (500,70)/(604,70)/(552,70)
+                // Pass/Auto/Repeat in turn; 27/28 (572,418) TOGGRID. The
+                // face is NOT a pressed/mode face: frames 25-32/39-40/43-44
+                // have the pointer OFF the pane and BOTH pane buttons COLD
+                // while the pane mode is unchanged, and the momentary
+                // hold-axis buttons (msg 50/54, no displayable state) go warm
+                // too. EVIDENCE-ROLE: TRIGGER = the generic mouse-over
+                // dispatch 0x317d4 (DAT_0007d35e == [win+0x41], the window
+                // under the mouse — each console button is its own windows.txt
+                // record, so exactly one is under the pointer); PRESENTATION =
+                // 0x31a30's steady-slot remap blit FUN_0005cf77/0x5cf96 with
+                // [pal_base+0xf2] = 0x96 -> idx 150; cold arm FUN_000317bc
+                // plain blit FUN_0005caac. Same mechanism as the ship-design
+                // tab hover (_wip_t631SHIPBUILD2R2 F4/F5) and the t425c
+                // toggle-ON swap (242->80).
+                // TYPE-25 TOGGLES take the other hot arm: TOGGRID is ON
+                // (BUTTONSTATE 1) in every t338 frame and paints maroon idx 80
+                // (89,24,56) 730 px COLD, but in the only two frames whose
+                // pointer is inside its rect (27/28, 572,418) it is idx 202
+                // (77,60,85) 660 px — 0x31a30's `[win+0xab] == -1` arm, which
+                // remaps through [pal_base+0xf2] = 0xca. OFF+hover is
+                // UNWITNESSED (both toggles were ON all session); the code's
+                // else-arm says 242->150, ported as such — NAMED SEAM.
+                // tP14-HOTFACE: the pointer position for the hot-face test.
+                // The vendor's TRIGGER is the window-under-mouse global
+                // (DAT_0007d35e vs each record's [win+0x41], dispatch 0x317d4),
+                // so the port reads the pointer at paint time exactly as the
+                // ship-design tab leg does (ui.cpp tab loop,
+                // _wip_t631SHIPBUILD2R2 F5). Logical coords (SetLogicalSize),
+                // the same 0..639 space as the kSysCtl rects.
+                int hfmx = 0, hfmy = 0;
+                SDL_GetMouseState(&hfmx, &hfmy);
+                const auto sysCtlHot = [&](SysCtl c) {
+                    return inRect(kSysCtl[int(c)].rect, Pt{hfmx, hfmy});
+                };
                 auto blitFace = [&](SysCtl ctl) {
                     const SysCtlControl& cc = kSysCtl[int(ctl)];
                     const int rec = sysCtlShapeRecord(ctl);
@@ -8634,15 +8679,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     const bool toggle = ctl == SysCtl::TogGrid ||
                                         ctl == SysCtl::TogElevation;
                     const bool on = ctl == SysCtl::TogGrid ? gridOn : elevOn;
-                    const bool painted =
-                        toggle ? blitShapePalSwap(
-                                     ren, kLibs[batLib], rec,
-                                     cc.rect.x0 + fr.left, cc.rect.y0 + fr.top,
-                                     kToggleWellIdx,
-                                     on ? kToggleWellOnIdx : kToggleWellIdx)
-                               : blitShape(ren, kLibs[batLib], rec,
-                                           cc.rect.x0 + fr.left,
-                                           cc.rect.y0 + fr.top);
+                    // from == to is exactly blitShape (ui_internal.h), so the
+                    // cold path is unchanged by construction.
+                    const int well = toggle && on
+                                         ? (sysCtlHot(ctl) ? kSysCtlWellOnHotIdx
+                                                            : kToggleWellOnIdx)
+                                         : (sysCtlHot(ctl) ? kSysCtlWellHotIdx
+                                                           : kToggleWellIdx);
+                    const bool painted = blitShapePalSwap(
+                        ren, kLibs[batLib], rec, cc.rect.x0 + fr.left,
+                        cc.rect.y0 + fr.top, kToggleWellIdx, well);
                     if (painted) return;
                     SDL_Rect rr{cc.rect.x0, cc.rect.y0,
                                 cc.rect.x1 - cc.rect.x0 + 1,
@@ -8707,13 +8753,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         ctl == SysCtl::Z || ctl == SysCtl::I)
                         continue;  // covered by the wide object-mode faces
                     if (ctl == SysCtl::MyItems || ctl == SysCtl::Abandon) {
-                        // wide-row composite: k9 frame under the content
+                        // wide-row composite: k9 frame under the content.
+                        // tP14-HOTFACE F9.3: when the pointer is inside this
+                        // rect the FRAME record swaps too (cold navy 1476 px
+                        // -> hot 0 navy / 1383 teal over the Other rect; the
+                        // My rect's residual ~200 navy px sit inside the k7
+                        // content bbox and are the dynamic emblem glyph,
+                        // seam S1), so the frame blit takes the SAME swap.
                         const SysCtlControl& cc = kSysCtl[i];
-                        if (batLib >= 0)
-                            blitShape(ren, kLibs[batLib],
-                                      kSysCtl[int(SysCtl::OtherItems)]
-                                          .shapeFrame,
-                                      cc.rect.x0, cc.rect.y0);
+                        if (batLib >= 0) {
+                            const int frameRec =
+                                kSysCtl[int(SysCtl::OtherItems)].shapeFrame;
+                            if (sysCtlHot(ctl))
+                                blitShapePalSwap(
+                                    ren, kLibs[batLib], frameRec, cc.rect.x0,
+                                    cc.rect.y0, kToggleWellIdx,
+                                    kSysCtlWellHotIdx);
+                            else
+                                blitShape(ren, kLibs[batLib], frameRec,
+                                          cc.rect.x0, cc.rect.y0);
+                        }
                         blitFace(ctl);
                         continue;
                     }

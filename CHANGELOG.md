@@ -4,6 +4,16 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-28
+- System-view buttons now light up under the mouse, like the original. Hovering
+  My^Items, Other^Items, Pass, Repeat, Auto, the rotate/zoom buttons or a
+  grid/elevation toggle turns that one button's navy well teal (a toggle that
+  is already on turns purple instead), and it goes back to navy the moment the
+  pointer leaves. Not a pressed-state effect: the original lights whichever
+  button the pointer is resting on, and keeps it lit long after the click —
+  both pane buttons stay dark while the pointer is elsewhere, whatever list is
+  showing.
+
 ## 2026-12-27
 - The system view's Other^Items button works. In another empire's (or an
   uncolonised) system the pane now opens on that system's FOREIGN items list —

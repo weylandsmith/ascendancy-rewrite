@@ -37,6 +37,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -354,6 +355,38 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPL6-FIRE 2026-12-26 (THE WEAPON-CHARGE SPEND AND CADENCE ARE
+MEASURED; NO PORT CHANGE SHIPS. docs/re/_wip_tP10SHIPL6.md F12/F13, instruments
+scripts/tP10SHIPL6FIRE_scan.py + tP10SHIPL6FIRE_tree.py, save 49.sav runtime
+bytes. THE SPEND IS UNIQUE: a byte-exact census of every word-decrement
+encoding over the whole code span finds exactly ONE `dec word [ecx+1]` —
+0x4a390, the edx==1 leg of 0x4a360 (the naive capstone linear sweep MISSES it;
+byte-pattern census is the sound form). THE edx==1 CALLER CENSUS OF THE KICK
+0x49f28 IS TWO ROADS: the AI issues each order through 0x41260 inside the
+once-per-turn race routine 0x249b4 and spends at 0x25560 AT ISSUE TIME (kind==3
+arm 0x25560, inside the per-order loop, no re-fire leg for a standing order);
+the player spends through fn 0x16de8 — reached from exactly 3 sites and ZERO
+table entries (0x1b8e3 the BatModeWnd msg-1/2 arm gated [win+0xb7]==4 =
+leaving the ship-DETAIL pane; 0x1764d the [win+0x4f37]-switch success arm after
+posting msg 0x52; 0x16f09 the tail of the group-order commit fn 0x16e4c whose
+callers are the msg 0x324/0x325 arms) — and 0x16de8 spends AND deselects
+([win+0xab]:=0 at 0x16e22) as ONE event. THE PER-TURN WEAPON PASS 0x4a5c5..
+0x4a5fc calls the kick with xor edx,edx at 0x4a5ec: IT NEVER SPENDS, it only
+validates slots and banks the engage bit. CADENCE LAW: one charge per ISSUED
+order, never per turn while an order stands — the assignment's "fire at the
+turn edge" reading is REFUTED for the spend, D48's click=order ruling stands,
+and the port's aggregate once-per-fire consumption (shipsim.cpp --slot.use) is
+cadence-equivalent, so NOTHING SHIPS. RESIDUAL SEAM (named, OQ-019-owned): the
+vendor's player-side spend EVENT (leave-detail/group-finish + deselect) has no
+port analog — ShipInTransit has no per-slot charge word; same count, different
+instant. LEDGER: the L6 row's "0x16de8 caller chain untraced / order
+ordered-but-unfired" open item is CLOSED AT MEASUREMENT; the row stays open on
+the 0x4c794/0x4ca50 validator bodies + the per-slot charge word (unchanged).
+Named-residue kept honest: msg 8's reachability to the 0x1b8d2 mode-4 arm is
+WALKER-AMBIGUOUS (two walk variants disagree at 0x1b87e) — msg 1..2 is the
+sound floor. NEXT: PLAYTEST-13 (the queue's NEXT row).
 
 LANDED tP10-SHIPCMD-L6-PORT 2026-12-26 (D48 L6 THE WEAPON-TARGET ATTACK IS
 ORDERED IN THE PORT; docs/re/_wip_tP10SHIPL6.md F1..F11 — F10/F11 measured
