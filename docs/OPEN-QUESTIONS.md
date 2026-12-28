@@ -7379,3 +7379,86 @@ tP16: (b) the vendor map draws no Intel-row fill while the port draws chrome
 there (a chrome question, not a hover question); (c) NEXTTURN/NEXTTURNCONT
 stay D46-BLOCKED. Next unmeasured hover surface per tP15 F18: the RACECONTROLS
 species rows (TYPE 3, third vtable).
+
+tP18-HOTFACE-RACECONTROLS 2026-12-28 — THE RACE-CONTROL STRIP HAS A HOVER FACE
+AND IT IS THE FACE FAMILY'S +3 MEMBER, NOT THE 242->150 FILL: MEASURED + PORTED
++ WITNESSED. docs/re/_wip_tP18RACECTRL.md F0..F11. Closes tP15 F18(a) (the
+TYPE-3 surface tP15/tP16/tP17 all named as the largest unmeasured hover surface).
+TASKING CORRECTION FIRST (F0): the assignment placed these rows at "y=50..290,
+right above the Intelligence row" citing a t436 sighting of "four large circular
+race portraits" — those are the RACE_1..RACE_7 RAIL rows (windows.txt ln725-826,
+TYPE 6, STATE "1 7", 474,7-632,271, SHAPEFRAME -1), a different surface. The
+RACECONTROLS strip is ln415-435: TYPE 3, PARENT COSMOSWnd, STATE "3 1 7 13",
+rect 474,442-632,472, SENDMESSAGE 62, with seven 17x17 RACEnCONTROL sub-rects on
+a 22 px pitch (x0 479/501/523/545/567/589/611, y 449-465) — the sidebar BOTTOM,
+BELOW Intelligence. Because STATE contains 1 the strip is on the MAP screen the
+production session already sits on, so the whole measurement needed ZERO clicks
+(stricter than tP17's one click: a click on a slot sends msg 62 and toggles a
+race filter).
+LIVE WITNESS (scripts/tP18RACECTRL_live2.py, display :9, RFB->XTEST motion only,
+frames work/r1/tP18RACECTRL2/, census scripts/tP18RACECTRL_census.py, ref
+BASE_park0): hovering a VISIBLE slot's rect centre changes 208 of its 289 px —
+191 face px plus 17 mouse-arrow px — with the hue PRESERVED and luminance up
+~+31: slot1 (0,85,41)->(0,142,66), slot2 (74,40,74)->(132,69,140), slot3
+(115,48,0)->(198,97,0), slot4 (165,101,0)->(231,190,66); leave-clears next
+frame on all seven. n242 == n150 == n202 == 0 in EVERY slot in EVERY frame, so
+the tP14/tP15/tP16 flat-fill law does NOT apply here — tP15 F18(a)'s TYPE-3
+prediction CONFIRMED. FILTERED slots 5-7 (the +4 grey member, cold mean lum
+33.2): the only change under the pointer is the 48 px arrow overlay, FACE PIXELS
+UNCHANGED — so the predicate is `visible && pointer-in-rect`, not pointer alone.
+NEGATIVE CONTROLS: the 5 px gap between slots and the strip backdrop each light
+NOTHING, so the predicate is per-slot-rect, not strip-level.
+MECHANISM IS A STATIC ART SWAP, NOT A RUNTIME RAMP (scripts/tP18_face_family.py
++ tP18_memberid.py + tP18_perpixel.py, canonical t425b row-walk over
+extracted/ascend01/data/1starmap.shp): every measured cold colour is the family's
++2 member dominant index and every hot colour the SAME family's +3 member
+dominant index, within the live x11 drift (L1<=5) — +2 idx16 (0,85,40) -> +3
+idx18 (0,142,69); idx20->idx22; idx40->idx42; idx24->idx26. Per pixel (slot 1,
+family base 20, sprite aligned rect origin minus (1,1), 289/289 agreement between
+the live dark mask and the +2 member's idx16 mask): cold = 191 px idx16 + 98 px
+bright, hot = 144 px idx18 + 81 px bright + 64 px arrow, and 144+47(arrow-cover)
+== 191, 81+17 == 98 — every face pixel moved members. PORT: mapchrome.h
+kRaceSlotFrameHover(i) = base+3 + the pure picker raceSlotFace(i,visible,hot)
+(!visible -> +4 always, visible&&hot -> +3, else +2); ui.cpp:5703ff reads the
+pointer at paint time (SDL_GetMouseState, the tP14/tP15 pattern) and calls it.
+PINS test_racehothover_tp18racectrl.cpp P0 (three picker cells + the +3 identity
+and distinctness), P1 (the measured colour pair pinned against game.pal, incl. a
+negative pin that the hover colour is NOT kMapCtlWellHotIdx 150), P2 (per-slot
+rect geometry incl. the two measured negative controls + inclusive edges), P3
+(leg wiring, two-state ternary gone). Mutations: A (hot arm deleted) 7 failures
+via P0; B (visible guard dropped) 7 failures via P0. Suite 1196/0 (was 1192/0).
+PORT WITNESS scripts/tP18RACECTRL_pwitness.py (Xvfb :98, scratch saves, WARP-only
+since a click would toggle a filter): exactly ONE slot shows its family's +3
+dominant colour per hover frame and it is the hovered one, all seven leave frames
+return to cold 191 px (docs/re/_wip_tP18RACECTRL.md F10 table).
+NEWLY OPEN, NAMED, NOT FIXED (all three measured, none guessed): (F8.1) the
+vendor draws a 19x19 idx103 ((190,255,255)) 1-px ring at each VISIBLE slot's rect
++/-1 — 72 px (= 19*4-4) in the 19x19 band of each of the 4 visible slots and 0 in
+each of the 3 filtered ones, on the COLD frame, surviving hover — and the strip's
+own backdrop k19 contains ZERO idx103 px (decoded indices {0,44,104,193,195,196,
+197,200,242}), so the ring is a SEPARATE draw whose producer is UNMAPPED: D46
+BLOCKED, not ported. (F8.2) the +2/+3 members each carry 33 idx103 px whose STATIC
+palette colour is (190,255,255) but the live slot renders those 33 positions in
+the race's BRIGHT tone (slot1 (0,170,82) == pal idx19; arithmetic exact: live
+bright px 98 = 65 own-idx19 + 33 idx103 positions, all one colour) and NO
+1starmap record carries the live {191,98} two-colour shape (census over all 68
+records: zero hits), so the vendor remaps idx103 at blit time; the port's plain
+blitShape renders those 33 px white. Pre-existing since t425b, mechanism
+UNMEASURED. (F11, PORT DEFECT) the t419 corner "Exit <ESC>" popup
+(kCornerProbePx = 24, an explicitly labelled PORT DEFAULT) fires at slot 7's
+centre (619,457) — dx=21, dy=23 — and its 78x47 glyph at (562,433)-(639,479)
+COVERS slots 5-7; the VENDOR HAS NO POPUP THERE (measured from the already-captured
+work/r1/tP18RACECTRL2 frames: the same box holds navy=6 white=0 green=0 px in
+every frame, slot 7 keeps its face px), so the port's corner probe swallows 3 of
+the 7 filter slots the vendor keeps reachable. Sweep script
+scripts/tP18_corner_collision_live.py written for the probe-extent measurement,
+unused so far. (F6) windows.txt's frame column 20/25/.../50 is indexed by RACE and
+the live strip order is a PERMUTATION of it (live slot 3 paints family base 50 =
+RACE7CONTROL's face, live slot 4 paints base 30 = RACE3CONTROL's), so the port's
+slot-indexed kRaceSlotFrameBase(i) is right only when the save's race order
+matches the table; the win+0xd8 bit->race binding is UNMEASURED.
+HARNESS NOTE: r1_game_health.py's NOWATCHER check matches the watcher's cmdline
+against the ABSOLUTE OUT path (scripts/r1_game_health.py:50 OUT=ROOT/work/
+playcap, matched at :156), so relaunching the watcher with a RELATIVE OUT path
+leaves health RED while the feed itself banks fine — restart it with the absolute
+path (the way r1_playcap_vnc.sh:186 does).

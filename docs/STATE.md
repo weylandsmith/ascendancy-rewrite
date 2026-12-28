@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-28T09:20
+updated: 2026-12-28T11:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,73 +101,100 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP18-HOTFACE-RACECONTROLS (DO THE SPECIES-MENU RACE ROWS HAVE A HOVER
-FACE? — the next unmeasured hover surface after tP17). ORDERING: tP16 landed
-the rail hover for the five MAP rows; tP17 landed the Intelligence row on the
-species menu (live witness + port + pins + port witness,
-docs/re/_wip_tP17INTEL.md F1..F6). tP15 F18(c) named the RACECONTROLS species
-rows (TYPE 3, THIRD vtable — not the TYPE 0/TYPE 5 families the 242->150 fill
-law and the SHAPEFRAME well law were measured on) as the largest surface the
-hover laws do NOT yet cover; they live on the species menu (screen 7) right
-above the Intelligence row, and tP17's live rig already opens that screen
-safely. DO: extend scripts/tP17INTEL_live.py (works against the live
-production session, display :9 — RFB->XTEST motion ONLY, `import -window
-root`, origin +80+100, colour drift +-1 so census tolerance L1<=6; Escape the
-menu via `DISPLAY=:9 ./tools/xsend "DOSBox-X 2025.02.01: ASCEND - 100%" key
-Escape` — the RFB key channel did NOT land Escape, tP17 F5). Get the
-RACECONTROLS row rects from windows.txt (TYPE 3 records, PARENT RACECONTROLS
-— grep ln843 neighbourhood; the rows sit roughly y=50..290 x=474..632 by the
-t436 sighting of "four large circular race portraits"), then census
-cold/hot/clear per row exactly as tP17 F2 (two hover points per row inside
-each rect, park between). TEST, don't assume: TYPE 3 may use the SHAPEFRAME
-well swap (242->150/202, tP14 law) or a portrait-frame effect instead of the
-flat fill swap — census BOTH pal150 teal and pal202 purple (77,60,85), and
-diff the whole row rect cold-vs-hot for any third mechanism. If rows have no
-hover face, the honest answer is NO HOVER FACE (close by absence with the
-census cited); if they do, port one hover arm for TYPE-3 rows with the pin +
-port witness per the tP17 pattern. DO NOT: re-measure the rail rows or
-Intelligence (closed, tP16 F6/F9/F10, tP17 F2); port Pass/Auto round-advance
-(D46 BLOCKED, TRIGGER UNKNOWN); touch fleet rows (0xf3 hover-ink,
-docs/re/flowmap-fleetlist.md R1); start the push (P13 push-now answer still
-UNANSWERED as of 2026-12-28 — grep docs/DECISIONS.md for 'P13 ' first; a
-push-now answer JUMPS the queue, docs/re/_wip_tPUSH11.md).
+NEXT tP19-CORNERPROBE (THE PORT'S "Exit <ESC>" CORNER POPUP SWALLOWS THREE OF
+THE SEVEN RACE-FILTER SLOTS — MEASURE THE VENDOR'S PROBE EXTENT AND FIX THE
+PORT DEFAULT). ORDERING: tP18 landed the race-control hover face and, while
+witnessing the port, FOUND A LIVE PORT DEFECT (docs/re/_wip_tP18RACECTRL.md
+F11): exitpopup.h `kCornerProbePx = 24` is an explicitly LABELLED PORT DEFAULT
+(the header itself says "no vendor capture covers the corner probe"), and the
+78x47 glyph `exitPopupRect` paints flush to the corner = (562,433)-(639,479) on
+a 640x480 field. Slot 7's rect centre (619,457) is dx=21/dy=23 from the corner,
+INSIDE that probe box, so in the PORT the popup covers slots 5-7 (x 562..639 vs
+the strip's 474..472 band y 442..472) — witnessed in
+/tmp/p18race/27-hover-slot7.png (vision-verified: "Exit <ESC>" glyph over the
+strip). THE VENDOR HAS NO POPUP THERE: measured from frames already captured in
+work/r1/tP18RACECTRL2 (BASE_park0 / HOT_slot7 / PK_after_slot7), the same
+(562,433)-(640,480) box holds navy=6 white=0 green=0 px in EVERY frame and slot
+7 keeps its face pixels (black 191 / grey 98); the only change in that box is
+the 15 white arrow px. So the port makes 3 of 7 race filters unreachable where
+the original does not. DO: measure the VENDOR's probe extent on the live
+session (display :9, RFB->XTEST MOTION ONLY — never click: a click on the glyph
+performs the Escape action). scripts/tP18_corner_collision_live.py is already
+written for exactly this sweep (probe box census: navy/white/green px in the
+78x47 corner box at a grid of probe points) — extend it to a grid over the
+bottom-right corner (x in 600..639 step 8, y in 440..479 step 8, plus control
+points well outside), record the FIRST x/y at which the glyph appears, and
+derive the vendor's probe extent. Then set kCornerProbePx to the measured value
+(or, if the vendor has NO corner popup on the map screen at all, that is a
+bigger finding: t419's whole feature is unmeasured and would need its TRIGGER
+re-derived per D46 — say so and leave the port's behaviour gated rather than
+guessing). Pin whatever is measured in test_exitpopup_t419.cpp (it exists and
+currently pins the 24 px DEFAULT as a default, not a measurement). DO NOT:
+re-measure the race-control hover (closed, _wip_tP18RACECTRL.md F2/F4/F5); touch
+the idx103 remap seam or the slot->race ordering seam (queued below, each needs
+its own producer measurement); assume the vendor popup exists at 24 px.
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
-  ADDED 2026-12-28; UNANSWERED as of 2026-12-28). Any "no" on P13
-  select/attack/orders -> that leg becomes the next measure task WITH the
-  user's witness attached. 'only-foreign' REOPENS the LOOP-B uncolonised
-  content law; 'look-wrong' on rail/map button faces after tP14/tP15/tP16
-  means re-census the port against those F-tables, not a new law.
+  ADDED 2026-12-28; UNANSWERED as of 2026-12-28 tP18 — grep returned ZERO P13
+  lines). Any "no" on P13 select/attack/orders -> that leg becomes the next
+  measure task WITH the user's witness attached. 'only-foreign' REOPENS the
+  LOOP-B uncolonised content law; 'look-wrong' on rail/map/race-strip button
+  faces after tP14..tP18 means re-census the port against those F-tables, not a
+  new law.
+- tP19b-RACESTRIP-OUTLINE (tP18 F8.2): the vendor renders the +2/+3 race-face
+  members' 33 idx103 outline px in the race's BRIGHT tone (slot1 (0,170,82) ==
+  pal idx19; arithmetic exact: live bright px 98 = 65 own-idx19 + 33 idx103
+  positions, all one colour) and NO 1starmap record carries the live {191,98}
+  two-colour shape (census over all 68 records: zero hits), so the vendor remaps
+  idx103 at BLIT time. The port's plain blitShape paints those 33 px WHITE
+  (190,255,255). Needs the remap's producer (a per-blit palette remap vs a
+  palette-animated index 103) — do not guess the mechanism.
+- tP19c-RACESTRIP-RING (tP18 F8.1): the vendor draws a 19x19 idx103
+  ((190,255,255)) 1-px ring at each VISIBLE slot's rect +/-1 (72 px = 19*4-4 per
+  visible slot, 0 for filtered, on the COLD frame, surviving hover) and the
+  strip's own backdrop k19 has ZERO idx103 px (decoded indices
+  {0,44,104,193,195,196,197,200,242}) — so it is a SEPARATE draw whose producer
+  is UNMAPPED. D46: TRIGGER UNKNOWN, do not port until found.
+- tP19d-RACESLOT-RACEORDER (tP18 F6): windows.txt's RACE<N>CONTROL frame column
+  20/25/.../50 is indexed by RACE and the live strip order is a PERMUTATION of it
+  (live slot 3 paints family base 50 = RACE7CONTROL's face, live slot 4 paints
+  base 30 = RACE3CONTROL's). The port's kRaceSlotFrameBase(i) indexes by SLOT,
+  correct only when the save's race order matches the table. Needs the win+0xd8
+  filter byte's bit->race binding. Gameplay-visible: do not guess.
 - tP10-OTHERITEMS RESIDUAL (small, do after the playtest verdict): the
   per-planet-owner model gap (F9/F11: a foreign colony inside a PLAYER star
   is unrepresentable; unreachable in the port today). Only live if the user's
   witness shows a row-content mismatch; otherwise stays a named seam in
   _wip_tP10OTHERITEMS.md F11.
 - tP10-SHIPL6-TARGETS remaining named seams (docs/re/_wip_tP10SHIPL6TARGETS.md
-  PORT section): power-afford gate (ShipInTransit has no power word — same
-  seam as requestAttack (b); also blocks the gizmo power spend 0x4cbe3);
+  PORT section): power-afford gate (ShipInTransit has no power word — same seam
+  as requestAttack (b); also blocks the gizmo power spend 0x4cbe3);
   [ship+0x9c] bit-4 budget doubler (no status word); design[+0x3a]
-  name-vs-gizmos.txt mapping (match on value triples, report ambiguity; do
-  NOT conflate with the cidx->file-index identity 76/76 of
-  tP10-LANEBLOCK-PORT F4).
+  name-vs-gizmos.txt mapping (match on value triples, report ambiguity; do NOT
+  conflate with the cidx->file-index identity 76/76 of tP10-LANEBLOCK-PORT F4).
 - tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
-  0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect
-  pixel witness.
+  0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect pixel
+  witness.
 - tP10-SHIPCMD-L4 named residues (witness pass): march STEP RATE (vendor
   queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
-  [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort
-  slot.
+  [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort slot.
+- tP15 F18(b)/(e) STILL UNMEASURED: the NEXTTURN/NEXTTURNCONT pair (TYPE 0/25;
+  map-screen hover unwitnessed, NEXTTURNCONT's [win+0xab] state has no port
+  model, round-advance BEHAVIOUR stays D46-BLOCKED TRIGGER UNKNOWN) and the
+  ABANDON button (BatModeWnd TYPE 31, SHAPEFRAME 8, never hovered in any
+  corpus). tP15 F18(a) RACECONTROLS is CLOSED by tP18; F18(c) rail buttons and
+  (d) fleet rows are closed by tP16/tP17 and flowmap-fleetlist R1.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
   it; full spec in git history at the reprioritization commit.
-- tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md
-  F8; rig scripts/tQ11NEB4_rig.py).
+- tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md F8;
+  rig scripts/tQ11NEB4_rig.py).
 - tP10-SHIPORDER ISSUE-leg seam F5.2 (REFUTED-BY-CAPTURE for a live witness;
   waits on playtest acceptance).
-- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD
-  port deltas.
+- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
+  deltas.
 
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
@@ -188,7 +215,28 @@ REGISTERS WHILE STOPPED (cold-leg protocol); the r299 hot-leg resume_and_rearm
 chain races the CPU and banks live-EIP garbage.
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
-and the ledger row, git history holds the old prose): tP9-RSHOVERETA
+and the ledger row, git history holds the old prose): tP18-HOTFACE-RACECONTROLS
+(RACE-CONTROL STRIP HOVER CLOSED 2026-12-28, docs/re/_wip_tP18RACECTRL.md
+F0..F11: the seven RACEnCONTROL slots (windows.txt ln429-435, TYPE 3, strip
+474,442-632,472) DO have a hover face and it is NOT the 242->150 fill — it is
+the t425b face family's +3 member (base 20+5i, +3 = 23/28/33/38/43/48/53),
+measured live: a VISIBLE slot's 17x17 rect swaps its +2 dominant index to its
++3 dominant (idx16 (0,85,40) -> idx18 (0,142,69); idx20->22; idx40->42;
+idx24->26) on 191 face px, hue preserved, +31 lum, leave-clears; FILTERED slots
+(+4 grey) have NO hover face (only the 48 px arrow overlay moved) so the
+predicate is visible && in-rect; n242==n150==n202==0 in every slot frame so the
+tP14/tP15/tP16 fill law does NOT apply (tP15 F18(a) TYPE-3 prediction
+confirmed); port = mapchrome.h raceSlotFace(i,visible,hot) + ui.cpp:5703ff
+pointer-at-paint-time, pins test_racehothover_tp18racectrl.cpp P0-P3, mutations
+A/B each killed with 7 failures, suite 1196/0, port witness
+scripts/tP18RACECTRL_pwitness.py one-hot-per-frame; the tasking's
+"y=50..290 above Intelligence" geometry was WRONG (those are the RACE_1..7 RAIL
+rows ln725-826 TYPE 6) — the strip is at the sidebar BOTTOM and is on the map
+screen, so this needed ZERO clicks. Three NEW named seams stay open: the
+idx103->race-bright-tone blit remap (F8.2), the 19x19 white ring at each visible
+slot's rect +/-1 whose producer is unmapped (F8.1, D46-blocked), and the
+slot->race PERMUTATION of the windows.txt frame column (F6). tP15 F18(a) is
+CLOSED by this. do NOT re-derive); tP9-RSHOVERETA
 (port SHIPPED 2026-12-21, OQ-P9RSHOVERETA CLOSED: hovering any UNOWNED
 research circle draws its time-to-research (vendor gate 0x488ec = the row's
 OWNED bit, NOT pane==studied — 0x486ab gates only the 'Current Project:'
@@ -256,6 +304,77 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP18-HOTFACE-RACECONTROLS 2026-12-28 (THE RACE-FILTER BUTTONS NOW LIGHT
+UP UNDER THE MOUSE, IN THEIR OWN RACE COLOURS — MEASURED ON THE LIVE VENDOR,
+PORTED, PINNED, PORT-WITNESSED). THE LAW (docs/re/_wip_tP18RACECTRL.md F0..F11):
+the seven RACEnCONTROL filter slots on the map's bottom-right strip (windows.txt
+ln429-435, TYPE 3 children of RACECONTROLS 474,442-632,472, STATE "3 1 7 13")
+have a hover face that is NOT the rail/well 242->150 fill: it is the t425b face
+FAMILY's +3 member. LIVE WITNESS (scripts/tP18RACECTRL_live2.py, display :9,
+RFB->XTEST motion ONLY — zero clicks, since a click sends msg 62 and toggles a
+race filter; frames work/r1/tP18RACECTRL2/, census
+scripts/tP18RACECTRL_census.py): hovering a VISIBLE slot's 17x17 rect centre
+changes 208 of its 289 px — 191 face px + 17 mouse-arrow px — with the hue
+PRESERVED and luminance up ~+31: slot1 (0,85,41)->(0,142,66), slot2
+(74,40,74)->(132,69,140), slot3 (115,48,0)->(198,97,0), slot4
+(165,101,0)->(231,190,66); leave-clears next frame on all seven. n242 == n150 ==
+n202 == 0 in EVERY slot in EVERY frame, so tP15 F18(a)'s TYPE-3 prediction (the
+flat-fill law is not transferable here) is CONFIRMED. FILTERED slots 5-7 (the +4
+grey member, cold mean lum 33.2) show ONLY the 48 px arrow overlay — the face
+pixels do not move — so the predicate is `visible && pointer-in-rect`, not
+pointer alone. Negative controls: the 5 px gap between slots and the strip
+backdrop each light NOTHING, so the predicate is per-slot, not strip-level.
+MECHANISM IS A STATIC ART SWAP, NOT A RUNTIME RAMP (scripts/tP18_face_family.py
++ tP18_memberid.py + tP18_perpixel.py, canonical t425b row-walk over
+extracted/ascend01/data/1starmap.shp): each measured cold colour IS that family's
++2 member dominant palette index and each hot colour the SAME family's +3 member
+index (idx16 (0,85,40) -> idx18 (0,142,69); 20->22; 40->42; 24->26), within the
+live x11 drift L1<=5; per-pixel on slot 1 (family base 20, sprite aligned at the
+rect origin minus (1,1), 289/289 agreement between the live dark mask and the +2
+member's idx16 mask) cold = 191 px idx16 + 98 px bright, hot = 144 px idx18 + 81
+px bright + 64 px arrow, and 144+47(arrow-covered) == 191, 81+17 == 98 — every
+face pixel moved members. PORT: mapchrome.h kRaceSlotFrameHover(i) = base+3 and
+the pure picker raceSlotFace(i,visible,hot) (!visible -> +4 ALWAYS, visible&&hot
+-> +3, else +2); ui.cpp:5703ff reads SDL_GetMouseState at paint time like the
+tP14/tP15 legs. PINS test_racehothover_tp18racectrl.cpp P0 picker cells / P1 the
+measured colour pair against game.pal + a negative pin that the hover colour is
+NOT kMapCtlWellHotIdx 150 / P2 per-slot geometry incl. both measured negative
+controls / P3 wiring; mutation A (hot arm deleted) and B (visible guard dropped)
+each die with 7 P0 failures; suite 1196/0 (was 1192/0). PORT WITNESS
+scripts/tP18RACECTRL_pwitness.py (Xvfb :98, scratch saves, WARP-only): exactly
+ONE slot shows its family's +3 dominant per hover frame, it is the hovered one,
+all seven leave frames return to cold 191 px. THREE NEW NAMED SEAMS, measured and
+deliberately NOT ported: (F8.2) the +2/+3 members' 33 idx103 outline px render in
+the race's BRIGHT tone live (slot1 (0,170,82) == pal idx19; exact: live bright px
+98 = 65 own-idx19 + 33 idx103 positions, one colour) and NO 1starmap record
+carries the live {191,98} shape (0 hits over all 68 records), so the vendor
+remaps idx103 at BLIT time while the port's plain blitShape paints them white —
+pre-existing since t425b, mechanism UNMEASURED; (F8.1) a 19x19 idx103
+((190,255,255)) 1-px ring at each VISIBLE slot's rect +/-1 (72 px = 19*4-4 per
+visible slot, 0 for filtered, present cold, survives hover) whose producer is
+UNMAPPED and whose backdrop k19 has ZERO idx103 px (decoded indices
+{0,44,104,193,195,196,197,200,242}) — D46 TRIGGER UNKNOWN, not ported; (F6) the
+windows.txt frame column is indexed by RACE and the live strip order is a
+PERMUTATION (live slot 3 paints family base 50 = RACE7CONTROL's face, live slot 4
+base 30 = RACE3CONTROL's), so the port's slot-indexed kRaceSlotFrameBase(i) is
+right only when the save's race order matches the table. PORT DEFECT FOUND BY
+THE WITNESS (F11, next task tP19-CORNERPROBE): the t419 corner "Exit <ESC>" popup
+(kCornerProbePx = 24, an explicitly labelled PORT DEFAULT) fires at slot 7's
+centre (619,457) — dx=21/dy=23 — and its 78x47 glyph (562,433)-(639,479) COVERS
+slots 5-7, while the VENDOR has NO popup there (measured from the already-captured
+work/r1/tP18RACECTRL2 frames: that box holds navy=6 white=0 green=0 px in every
+frame, slot 7 keeps its 191 black / 98 grey face px; only 15 white arrow px
+change) — so the port makes 3 of 7 race filters unreachable where the original
+does not. HARNESS NOTE: r1_game_health.py's NOWATCHER check matches the watcher
+cmdline against the ABSOLUTE OUT path (OUT=ROOT/work/r1/playcap at :50, matched
+at :156), so relaunching the watcher with a RELATIVE path leaves health RED while
+the feed banks fine — restart with the absolute path as r1_playcap_vnc.sh:186
+does. TASKING CORRECTION: the assignment placed these rows at "y=50..290 right
+above Intelligence" citing a t436 sighting of "four large circular race
+portraits" — those are the RACE_1..RACE_7 RAIL rows (ln725-826, TYPE 6, STATE
+"1 7", 474,7-632,271, SHAPEFRAME -1); the strip is at the sidebar BOTTOM and its
+STATE list contains 1, so it is on the map screen and needed ZERO clicks.
 
 LANDED tP17-HOTFACE-INTEL 2026-12-28 (THE INTELLIGENCE BUTTON NOW LIGHTS UP
 TEAL UNDER THE MOUSE ON THE SPECIES SCREEN — MEASURED ON THE LIVE VENDOR,
@@ -653,30 +772,3 @@ cursors unmeasured — hotspot = ring centre measured from the record bbox);
 the cursor per-frame create/destroy churn (a cache is a perf task, not a law
 task); the armed-click REFUSE feedback beyond keeping the crosshair (0x1b9ab)
 and the msg-0x323 caller stay as previously named on the OQ-P9RULING row.
-
-LANDED tP10-LANEBLOCK-PORT 2026-12-27 (THE LANE BLOCKER NOW CLOSES THE LANE;
-THE TRANSIT-DENY PATH HAS ITS FIRST LIVE WRITER. docs/re/
-_wip_tP10LANEBLOCKPORT.md F1-F7. MEASURED: the [lane+0x23] bit1 marker has
-exactly THREE byte-RMW sites in the whole code span (byte-pattern census,
-saves 48/51/55/56.sav): SET 0x4cc0e `or 2` reached from the cidx case tree at
-0x4cd7c `cmp cl,0x20` (row 32 = Lane Blocker, value-unique, F4 cidx->file
-index identity 76/76); CLEAR 0x4cbfd `and 0xfd` gated by cat-0 (0x4cbe9
-[design+0x32]==0) AND Level>1 (0x4cbf3 [design+0x52]>1 — live census: +0x52 IS
-the gizmos.txt Level column 10/10 cat-0 rows, +0x3e is NOT, probe3; the 8
-clearing gizmos listed F2); plus 0x247f7 `or 1` = bit0, pool-create, NOT the
-blocker. Reader: 0x41b42 test in the order issuer (0x41b69 clear-path hop
-store; the arm-instead-of-hop leg stays UNPORTED — no player trigger mapped,
-D46). PORTED: requestAttackLane commit tail sets/clears laneClosed_ per those
-gates (0x3e parent-or sets starSelVis_ at the far end via the 0x4cad1
-end-select rule); laneHopFrom refuses a closed lane (0x49a21 deny at hop
-granularity; gradient BFS deliberately unfiltered); camsave carries
-laneClosed_ as a post-blob TAIL with NO version bump (old files load all-open,
-pinned). PINS tests/test_laneblock_tp10lane.cpp 4 tests, suite 1169/0;
-MUTATION: SET-leg removal killed by 6 assertions, CLEAR level-gate by 1,
-consumer-gate by 3. NOTE: a concurrent session's commit 2d47f6ff swept this
-iteration's src edits mid-flight; this session's follow-up commit adds the
-test file + docs so HEAD builds from clean. NAMED UNPORTED: power spend
-0x4cbe3 (no power word), Destabilizer walk 0x4cc40, magnetron leg 0x4ccfe,
-0x41b42 arm leg, [ship+0x9c] bit-4 doubler. SimLane::closed stays the
-sim-side mirror (campaign bridge never carries lanes — by design).
----

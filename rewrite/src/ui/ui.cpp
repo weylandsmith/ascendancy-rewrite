@@ -5703,8 +5703,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                            rs.rect.x1 - rs.rect.x0 + 1,
                            rs.rect.y1 - rs.rect.y0 + 1};
                 const bool visible = (raceVisibleMask & (1u << i)) != 0u;
-                const int face = visible ? kRaceSlotFrameVisible(i)
-                                         : kRaceSlotFrameHidden(i);
+                // tP18-HOTFACE-RACECONTROLS (docs/re/_wip_tP18RACECTRL.md F2/F4/
+                // F5): the vendor swaps this slot's face from the family's +2
+                // member to its +3 member while the pointer is inside the slot
+                // rect, and ONLY for a visible slot (a filtered +4 grey slot has
+                // no brighter member and measured no change under the pointer).
+                // Read at paint time like the map-control and system-console
+                // legs: the TRIGGER is the pointer, not any game state.
+                int hfx = 0, hfy = 0;
+                SDL_GetMouseState(&hfx, &hfy);
+                const bool hot = visible && inRect(rs.rect, Pt{hfx, hfy});
+                const int face = raceSlotFace(i, visible, hot);
                 if (iconLib >= 0 && blitShape(ren, kLibs[iconLib], face,
                                               r.x, r.y))
                     continue;

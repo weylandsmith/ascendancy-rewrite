@@ -204,6 +204,55 @@ inline constexpr int kRaceSlotFrameBase(int i) { return 20 + 5 * i; }
 inline constexpr int kRaceSlotFrameVisible(int i) { return kRaceSlotFrameBase(i) + 2; }
 inline constexpr int kRaceSlotFrameHidden(int i) { return kRaceSlotFrameBase(i) + 4; }
 
+// tP18-HOTFACE-RACECONTROLS HOVER LAW (docs/re/_wip_tP18RACECTRL.md F2/F4/F5).
+// The third family member +3 ("brighter + outline", 17x17) is the HOVER face,
+// and it is entered by a VISIBLE slot only. Measured LIVE on the production
+// vendor session (motion only, zero clicks; scripts/tP18RACECTRL_live2.py,
+// frames work/r1/tP18RACECTRL2/, ref BASE_park0): hovering slot N's 17x17 rect
+// changes 208 of its 289 px, of which 191 are the face and 17 the mouse arrow:
+//   slot1 (0,85,41)->(0,142,66)   slot2 (74,40,74)->(132,69,140)
+//   slot3 (115,48,0)->(198,97,0)  slot4 (165,101,0)->(231,190,66)
+// and leave-clears on the next frame. Each measured cold colour is that family's
+// +2 member dominant index and each hot colour the SAME family's +3 member
+// dominant index, within the live x11 drift (L1<=5): +2 idx16 (0,85,40) -> +3
+// idx18 (0,142,69); idx20->idx22; idx40->idx42; idx24->idx26
+// (scripts/tP18_face_family.py). It is NOT a runtime ramp and NOT the
+// 242->150 rail/well fill of tP14/tP15/tP16 — n242/n150/n202 are ZERO in every
+// slot in every frame, exactly as tP15 F18(a) predicted from the TYPE-3 vtable.
+// FILTERED SLOTS HAVE NO HOVER FACE: slots 5-7 (the +4 grey member) changed by
+// the 48 px of mouse-arrow overlay and NOTHING else in all three frames
+// (tP18 F4), so the predicate is `visible && pointer-in-rect`, not pointer-only.
+// TRIGGER/PREDICATE (D46): TRIGGER = mouse-move into the slot rect (XTEST
+// motion, no click — SENDMESSAGE 62 fires on click only); PREDICATE = the slot's
+// visible bit (win+0xd8, ui.cpp:3797) AND the pointer inside kRaceSlots[i].rect;
+// PRESENTATION = blit base+3 instead of base+2. Per-slot, not strip-level: the
+// 5 px gap between slots and the strip backdrop both light NOTHING (tP18 F2).
+inline constexpr int kRaceSlotFrameHover(int i) { return kRaceSlotFrameBase(i) + 3; }
+// The picker, pure so the law is pinned rather than asserted against source
+// text: a filtered slot NEVER takes +3, and a hot visible slot never takes +2.
+inline constexpr int raceSlotFace(int i, bool visible, bool hot) {
+    if (!visible) return kRaceSlotFrameHidden(i);
+    return hot ? kRaceSlotFrameHover(i) : kRaceSlotFrameVisible(i);
+}
+
+// tP18 F5 SECOND FINDING (cold-render seam, NOT part of the hover law): the
+// vendor draws a 19x19 WHITE (game.pal idx103 = (190,255,255)) 1-px ring at the
+// slot rect +/- 1 for every VISIBLE slot and none for a filtered one — measured
+// 72 white px in the 19x19 band for each of the 4 visible slots and 0 for each
+// of the 3 filtered ones, on the cold frame, and the ring survives hover
+// (slot1 hot: 60 px, the 12-loss being the arrow's own footprint). Inside the
+// rect the face's OWN 33 idx103 outline px render in the race's BRIGHT tone
+// (slot1 (0,170,82) == pal idx19), not white: live bright px = 98 = 65 (the
+// member's idx19 px) + 33 (its idx103 positions), all one colour, and no
+// 1starmap record has the {191,98} two-colour shape, so the vendor remaps
+// idx103 for this blit. The port blits +2 through plain blitShape, so it draws
+// those 33 px white and draws no outer ring. NAMED SEAM, unfixed here: the
+// remap's mechanism (per-blit palette remap vs a different record) is UNMEASURED
+// and the ring's producer is UNMEASURED — D46 forbids porting a PRESENTATION
+// whose TRIGGER is unknown, and no pin of the hover law depends on it.
+inline constexpr int kRaceSlotOutlineIdx = 103;  // game.pal (190,255,255)
+
+
 // The race-control slot (if any) owning p. Slots are disjoint (pitch 22,
 // width 16: gaps 517..522 etc. hit nothing).
 std::optional<int> raceSlotFor(Pt p);  // returns index 0..6

@@ -41,6 +41,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -362,6 +363,34 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-LANEBLOCK-PORT 2026-12-27 (THE LANE BLOCKER NOW CLOSES THE LANE;
+THE TRANSIT-DENY PATH HAS ITS FIRST LIVE WRITER. docs/re/
+_wip_tP10LANEBLOCKPORT.md F1-F7. MEASURED: the [lane+0x23] bit1 marker has
+exactly THREE byte-RMW sites in the whole code span (byte-pattern census,
+saves 48/51/55/56.sav): SET 0x4cc0e `or 2` reached from the cidx case tree at
+0x4cd7c `cmp cl,0x20` (row 32 = Lane Blocker, value-unique, F4 cidx->file
+index identity 76/76); CLEAR 0x4cbfd `and 0xfd` gated by cat-0 (0x4cbe9
+[design+0x32]==0) AND Level>1 (0x4cbf3 [design+0x52]>1 — live census: +0x52 IS
+the gizmos.txt Level column 10/10 cat-0 rows, +0x3e is NOT, probe3; the 8
+clearing gizmos listed F2); plus 0x247f7 `or 1` = bit0, pool-create, NOT the
+blocker. Reader: 0x41b42 test in the order issuer (0x41b69 clear-path hop
+store; the arm-instead-of-hop leg stays UNPORTED — no player trigger mapped,
+D46). PORTED: requestAttackLane commit tail sets/clears laneClosed_ per those
+gates (0x3e parent-or sets starSelVis_ at the far end via the 0x4cad1
+end-select rule); laneHopFrom refuses a closed lane (0x49a21 deny at hop
+granularity; gradient BFS deliberately unfiltered); camsave carries
+laneClosed_ as a post-blob TAIL with NO version bump (old files load all-open,
+pinned). PINS tests/test_laneblock_tp10lane.cpp 4 tests, suite 1169/0;
+MUTATION: SET-leg removal killed by 6 assertions, CLEAR level-gate by 1,
+consumer-gate by 3. NOTE: a concurrent session's commit 2d47f6ff swept this
+iteration's src edits mid-flight; this session's follow-up commit adds the
+test file + docs so HEAD builds from clean. NAMED UNPORTED: power spend
+0x4cbe3 (no power word), Destabilizer walk 0x4cc40, magnetron leg 0x4ccfe,
+0x41b42 arm leg, [ship+0x9c] bit-4 doubler. SimLane::closed stays the
+sim-side mirror (campaign bridge never carries lanes — by design).
+---
 
 LANDED tT377-MAGNETRON-POLARITY 2026-12-27 (THE ORDER-TYPE-2 RANGE GATE IS
 MAX-RANGE; THE PORT'S INVERTED PREDICATE IS FIXED. docs/re/

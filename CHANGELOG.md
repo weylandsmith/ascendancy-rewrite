@@ -5,6 +5,12 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-28
+- The race-filter buttons along the bottom of the strategic map now brighten
+  under the mouse, in their own race colour, like the original: hovering a
+  species whose colour is shown lights that one button to its brighter shade and
+  it dims again when the pointer leaves. A species you have filtered out stays
+  grey — hovering it does nothing, which is what the original does too
+  (measured, not assumed).
 - The right-hand rail buttons (Planets, Ships, Research, Special Ability,
   Species) now light up teal under the mouse, exactly like the original: the
   whole button fill turns teal while hovered and returns to navy when the
