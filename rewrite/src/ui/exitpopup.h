@@ -21,17 +21,43 @@
 // k11 ...); the port blits the FALLBACK-DECODING record (record 5 decodes
 // 78x47 via the signed path) and declines with no-op when the lib refused.
 //
-// TRIGGER LAW [port default, labelled — no vendor capture covers the corner
-// probe]: cursor within kCornerProbePx of BOTH a screen edge pair (any of
-// the four corners) -> popup shown at that corner; leaving clears. The
-// popup is an AFFORDANCE HINT only: it changes no state. Esc keeps the
-// t410 CHAIN LAW (unwind one level) — the glyph text names it.
+// TRIGGER LAW [MEASURED tP19-CORNERPROBE 2026-12-28 — no longer a port
+// default]: the vendor's corner predicate is EXACT-PIXEL EQUALITY, extent
+// 1 px, NOT a probe band. Static: fn_0x54650 0x5473b..0x54783 computes the
+// corner index [core+0x24da8] from `test X,0` / `cmp X,0x27f` / `test Y,0` /
+// `cmp Y,0x1df` — no subtraction, no threshold immediate — so it is nonzero at
+// exactly four pixels of 640x480: (0,0)=0, (639,0)=1, (0,479)=2, (639,479)=3.
+// Live witness: scripts/tP19_corner_index_live.py, 13/13 probes with all three
+// guards ([core+0x24da4], [core+0x489e], [core+0x4226]>>16) clean — the four
+// exact corners read 0/1/2/3, (639,460) and (620,479) (one axis exact) read
+// -1, and every interior probe reads -1. docs/re/_wip_tP19CORNERPROBE.md F1/F3.
+// The prior value 24 was a LABELLED PORT DEFAULT ("no vendor capture covers
+// the corner probe") and it was WRONG in the player-visible direction: 24 made
+// the 78x47 glyph box (562,433)-(639,479) swallow three of the seven
+// RACECONTROLS filter slots (strip 474,442-632,472; slot 7 centre (619,457)
+// read index -1 on the vendor — tP18 F11).
+// The vendor's EFFECT is a corner-anchored CURSOR SHAPE (mouse.shp k4..k7,
+// shape id = index+4 via 0x5479d `lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60),
+// not a painted overlay; at the exact corner pixel the flush overlay used here
+// coincides with the measured flush glyph bbox (docs/re/_wip_tP19CORNERPROBE.md
+// F4). The vendor's separate EXIT trigger — left button HELD (0x549d1) while
+// the index != -1 -> fn_0x57020 POP-STATE (0x549e9..0x54a1c) — is a different
+// input edge; the click leg below shares this predicate, which is consistent
+// with it, but the held-button repeat semantics are NOT ported.
+// Cursor-shape-mechanism residue (named, NOT ported): the vendor's glyph paint
+// was witnessed flush at TL/BL/BR and ABSENT at TR, yet two later sweeps saw
+// no glyph at any corner while the index read 0/1/2/3 — the per-window cursor
+// chooser fn_0x1be10 likely overwrites k4..k7 back to the window's own shape.
+// The PAINT trigger is therefore not fully closed per D46; do not re-shape
+// this module to a cursor-shape model until it is.
 
 #include "ui/layout.h"
 
 namespace ascend::ui {
 
-inline constexpr int kCornerProbePx = 24;   // [port default]
+// Measured, not defaulted: 1 px = the vendor's exact-pixel corner predicate
+// (see the TRIGGER LAW above; tP19CORNERPROBE F1 static + F3 live 13/13).
+inline constexpr int kCornerProbePx = 1;   // [measured tP19-CORNERPROBE]
 inline constexpr int kExitGlyphW = 78;      // [verified signed bbox W]
 inline constexpr int kExitGlyphH = 47;      // [verified signed bbox H]
 inline constexpr int kExitGlyphRec = 5;     // the t367-decoding record

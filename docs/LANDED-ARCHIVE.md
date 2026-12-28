@@ -42,6 +42,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -364,6 +365,45 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tGIZMO-TARGETMODE 2026-12-27 (THE RETICLE CURSOR AND THE HOVER
+LEADER LINE ARE LIVE — the D48a targeting presentation half). MEASURED
+(docs/re/_wip_tGIZMOTARGET.md F1..F4): F1 THE CURSOR LAW fn 0x1be10
+(PRESENTATION) id = [win+0xb8 CURSORSHAPE lib base — windows.txt attaches
+CURSORSHAPE 2 to exactly 2 windows, BatModeWnd L1186 the system view + L216]
++ mode offset (map-mode 1 -> +8, modes 2/3 -> +6, else +0) + ([win+0xaf]
+hovered-clip != 0); mouse.shp via the validated r1_shp_unifiedlaw parser +
+the C++ ShapeLibrary bbox-DIFF dims law: rec 10 = 17x17 light-blue RING
+(palette ramp 105-107/109-111/151) hotspot centre, rec 11 = SAME ring PLUS
+red 82/83 cross pixels — the D48a witness exactly; hover a clip -> the cross
+appears. F2 THE LEADER LINE hover leg 0x1b2d9..0x1b384: the hover pass posts
+the SAME msg 0x322 validator the click posts and keeps ONLY its accept bit ->
+line colour 0xf3 white accepted / 0x6b dark refused (help.txt batlw p2
+corroborates WHITE-in-range / DARK-out). F3 the armed clip [win+0xaf] is the
+click arm's own hit set (ship>dot>lane, depth tie-break); F4 out-of-bounds
+clears it (0x1b25b) -> no clip no line, cursor base 10. PORT: sysview.h pure
+sysCursorShape/sysTargetLineColor/SysTargetHover; campaign.h
+requestAttack/requestAttackPlanet/requestAttackLane SPLIT into const
+predicate halves (attackShipPredicate/attackPlanetPredicate/
+attackLanePredicate — hover asks the click's own question, NEVER commits; the
+marker legs 0x4cbe9..0x4cc1f stay mutating per D46; click behaviour
+unchanged); ui.cpp hover leg resolves the clip with the click chain's OWN hit
+helpers (sysShipHit/hitOrbitDot+sysDotVectorIndex/sysHoverHit +
+sysFieldPickPrefersDot — one hit law, cannot diverge), paints the
+ship->clip-tip line in the verdict colour, and swaps the OS cursor to
+mouse.shp rec 10/11 via SDL_CreateColorCursor while armed, restored every
+non-armed frame. WITNESS scripts/tGTM_witness.sh PASS: xsend warp-only motion
+(NO click) hover-on-enemy -> 27 white corridor px, hover-off -> 0 new px,
+re-hover -> the SAME 27 px (w3==w1 set-equal); zero attack log lines = hover
+painted without committing. Pins test_gizmotarget_tp10tm.cpp x6 (cursor id
+law, colour law, predicate-agrees-and-never-mutates x3, no-hover-no-line),
+suite 1175/0, full ctest green. NOT PORTED (named): the target-mode cursor
+hotspot-vs-pointer anchor offset (vendor clip-hotspot semantics for shape
+cursors unmeasured — hotspot = ring centre measured from the record bbox);
+the cursor per-frame create/destroy churn (a cache is a perf task, not a law
+task); the armed-click REFUSE feedback beyond keeping the crosshair (0x1b9ab)
+and the msg-0x323 caller stay as previously named on the OQ-P9RULING row.
 
 LANDED tP10-LANEBLOCK-PORT 2026-12-27 (THE LANE BLOCKER NOW CLOSES THE LANE;
 THE TRANSIT-DENY PATH HAS ITS FIRST LIVE WRITER. docs/re/

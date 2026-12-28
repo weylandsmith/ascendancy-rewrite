@@ -250,20 +250,43 @@ TEST(researchframe_budget_t419) {
 // ---- 5. corner popup law ----------------------------------------------------
 TEST(exitpopup_corner_t419) {
     using EC = au::ExitCorner;
-    // Corners hit (probe 24 default); edges alone and interior miss.
+    // THE PROBE EXTENT IS MEASURED, NOT DEFAULTED (tP19-CORNERPROBE 2026-12-28,
+    // docs/re/_wip_tP19CORNERPROBE.md F1 static + F3 live 13/13): the vendor's
+    // corner index [core+0x24da8] is computed by EXACT-PIXEL EQUALITY
+    // (fn_0x54650 0x5473b..0x54783: test X,0 / cmp X,0x27f / test Y,0 /
+    // cmp Y,0x1df — no subtraction, no threshold immediate), so it is nonzero
+    // at EXACTLY the four corner pixels of 640x480. Live: (0,0)->0, (639,0)->1,
+    // (0,479)->2, (639,479)->3; (639,460) and (620,479) — one axis exact — and
+    // every interior probe read -1, guards clean in 13/13.
+    // kCornerProbePx used to be 24, a labelled port default that made the
+    // 78x47 glyph box (562,433)-(639,479) swallow race-filter slots 5-7 of the
+    // RACECONTROLS strip (474,442-632,472) — tP18 F11. These CHECKs are the
+    // refutation of that default: pin the measured 1 px extent.
+    CHECK(au::kCornerProbePx == 1);
     CHECK(au::exitCornerFor(0, 0, 640, 480) == EC::TopLeft);
-    CHECK(au::exitCornerFor(23, 23, 640, 480) == EC::TopLeft);
-    CHECK(au::exitCornerFor(24, 23, 640, 480) == EC::None);
     CHECK(au::exitCornerFor(639, 0, 640, 480) == EC::TopRight);
-    CHECK(au::exitCornerFor(616, 0, 640, 480) == EC::TopRight);
-    CHECK(au::exitCornerFor(615, 0, 640, 480) == EC::None);
     CHECK(au::exitCornerFor(0, 479, 640, 480) == EC::BottomLeft);
     CHECK(au::exitCornerFor(639, 479, 640, 480) == EC::BottomRight);
+    // ONE PIXEL IN FROM ANY EDGE IS NOT A CORNER (the vendor's index reads -1
+    // at (638,478)/(637,477)/(633,473) — tP19CORNERPROBE F3 probes br_in1/in2/
+    // in6 — and the live glyph is absent there).
+    CHECK(au::exitCornerFor(1, 1, 640, 480) == EC::None);
+    CHECK(au::exitCornerFor(638, 478, 640, 480) == EC::None);
+    CHECK(au::exitCornerFor(619, 457, 640, 480) == EC::None);  // slot 7 centre
+    CHECK(au::exitCornerFor(620, 460, 640, 480) == EC::None);
+    // One axis exact, the other off, is NOT a corner (live probes
+    // x_exact_y_off (639,460) and y_exact_x_off (620,479) both read -1).
+    CHECK(au::exitCornerFor(639, 460, 640, 480) == EC::None);
+    CHECK(au::exitCornerFor(620, 479, 640, 480) == EC::None);
     CHECK(au::exitCornerFor(320, 240, 640, 480) == EC::None);
     CHECK(au::exitCornerFor(10, 240, 640, 480) == EC::None);  // edge only
     CHECK(au::exitCornerFor(320, 10, 640, 480) == EC::None);
     // Rects: 78x47 glyph tucked flush into each corner (vendor anchor
-    // posture, shp.md S27 signed bbox halves).
+    // posture, shp.md S27 signed bbox halves; the flush posture is corroborated
+    // by the measured painted bbox — the BR glyph's lime text bbox
+    // (581,458)-(617,468) sits +19/+25 inside the flush (562,433)-(639,479)
+    // box, and the BL glyph's sits +19/+25 inside (0,433)-(77,479),
+    // tP19CORNERPROBE F4).
     const auto tl = au::exitPopupRect(EC::TopLeft, 640, 480);
     CHECK(tl.x0 == 0 && tl.y0 == 0 && tl.x1 == 77 && tl.y1 == 46);
     const auto br = au::exitPopupRect(EC::BottomRight, 640, 480);

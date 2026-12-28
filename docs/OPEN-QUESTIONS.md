@@ -7444,15 +7444,47 @@ bright px 98 = 65 own-idx19 + 33 idx103 positions, all one colour) and NO
 1starmap record carries the live {191,98} two-colour shape (census over all 68
 records: zero hits), so the vendor remaps idx103 at blit time; the port's plain
 blitShape renders those 33 px white. Pre-existing since t425b, mechanism
-UNMEASURED. (F11, PORT DEFECT) the t419 corner "Exit <ESC>" popup
-(kCornerProbePx = 24, an explicitly labelled PORT DEFAULT) fires at slot 7's
-centre (619,457) — dx=21, dy=23 — and its 78x47 glyph at (562,433)-(639,479)
-COVERS slots 5-7; the VENDOR HAS NO POPUP THERE (measured from the already-captured
-work/r1/tP18RACECTRL2 frames: the same box holds navy=6 white=0 green=0 px in
-every frame, slot 7 keeps its face px), so the port's corner probe swallows 3 of
-the 7 filter slots the vendor keeps reachable. Sweep script
-scripts/tP18_corner_collision_live.py written for the probe-extent measurement,
-unused so far. (F6) windows.txt's frame column 20/25/.../50 is indexed by RACE and
+UNMEASURED. (F11, PORT DEFECT — CLOSED AT MEASUREMENT + PORTED tP19-CORNERPROBE
+2026-12-28, docs/re/_wip_tP19CORNERPROBE.md F1-F5) the t419 corner "Exit <ESC>"
+popup (kCornerProbePx = 24, an explicitly labelled PORT DEFAULT) fired at slot
+7's centre (619,457) and its 78x47 glyph at (562,433)-(639,479) covered
+slots 5-7. THE VENDOR'S PROBE EXTENT IS 1 PIXEL, MEASURED TWO WAYS: (a) STATIC —
+fn_0x54650 0x5473b..0x54783 computes the corner index [core+0x24da8] by EXACT-
+PIXEL EQUALITY (`test X,0` / `cmp X,0x27f` / `test Y,0` / `cmp Y,0x1df`, no
+subtraction and no threshold immediate anywhere in the block) so it is nonzero at
+exactly four pixels of 640x480: (0,0)=0 (639,0)=1 (0,479)=2 (639,479)=3, and the
+three guards [core+0x24da4]==0, [core+0x489e]==0, [core+0x4226]>>16 != 0 only
+suppress it; scripts/tP19CORNER_probe.py decodes the span from SAVE runtime
+bytes (tNOTATION-1 law). (b) LIVE — scripts/tP19_corner_index_live.py parks the
+pointer (RFB->XTEST, MOTION ONLY: a left PRESS with index != -1 pops a screen
+state, 0x549d1..0x54a1c -> fn_0x57020) and reads [core+0x24da8] out of the next
+ring autosave: 13/13 probes match the exact-pixel prediction with all three
+guards clean — the four exact corners read 0/1/2/3, (639,460) and (620,479) (one
+axis exact) read -1, (619,457) = slot 7's centre reads -1, (638,478)/(637,477)/
+(633,473) read -1. PORT: kCornerProbePx 24 -> 1 (exitpopup.h, measured not
+defaulted); with probe=1 exitCornerFor IS the exact-pixel predicate, so the
+glyph box exists only when the cursor is ON a corner pixel and the race strip is
+reachable everywhere the vendor's is. Pins test_research3d_t419.cpp
+exitpopup_corner_t419 (pins kCornerProbePx==1 plus the four exact corners and
+the measured negatives incl. slot 7's centre and the one-axis-exact probes);
+MUTATION-CAUGHT — restoring 24 fails 7 checks (1196/0 -> 1196/7).
+EFFECT MECHANISM, MEASURED, NOT PORTED (named seam): the index's effect is
+0x5479d `lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60, i.e. it selects MOUSE.SHP
+SHAPE corner_index+4 = k4..k7 (the four byte-identical 78x47 "Exit <ESC>"
+planes, shp.md S27/S28) — a corner-anchored CURSOR SHAPE, not a painted overlay.
+The glyph was witnessed painting FLUSH at TL/BL/BR (lime-text bbox +19/+25
+inside the flush 78x47 box at BR and BL; the plane's whole navy field 1775 px in
+the BR box) and ABSENT at TR, but two later sweeps saw no glyph at ANY corner
+while the index read 0/1/2/3 from the save at the same instants
+(work/r1/tP19corner2/3/4/5; dwell 0.5..20 s + leave/revisit control) — the
+per-window cursor chooser fn_0x1be10 (t344 S4) is the candidate overwriter. So
+the INDEX trigger is closed and the PAINT trigger is D46-BLOCKED; the port keeps
+its flush overlay (which coincides with the measured flush bbox at the exact
+corner pixel) and does NOT suppress its top-right glyph.
+scripts/tP18_corner_collision_live.py is superseded by
+scripts/tP19_corner_extent_live.py / _index_live.py / _glyph_live.py /
+_glyph_confirm.py (it detected the glyph by navy px, which the map chrome also
+contains: navy=6 is the baseline, so it could not discriminate). (F6) windows.txt's frame column 20/25/.../50 is indexed by RACE and
 the live strip order is a PERMUTATION of it (live slot 3 paints family base 50 =
 RACE7CONTROL's face, live slot 4 paints base 30 = RACE3CONTROL's), so the port's
 slot-indexed kRaceSlotFrameBase(i) is right only when the save's race order

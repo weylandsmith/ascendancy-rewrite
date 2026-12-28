@@ -5,6 +5,16 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-28
+- The "Exit <ESC>" corner popup no longer swallows the right-hand race-filter
+  button. It used to appear whenever the mouse came within 24 pixels of a
+  screen corner — a guess, labelled as one — and that 24x24 corner zone
+  overlaps the lower-right of the rightmost race-filter button on the
+  strategic map: clicking there exited the screen instead of filtering, and
+  while shown the popup's 78x47 art lay across the three right-hand buttons.
+  The original triggers only when the pointer is ON the corner pixel itself
+  (measured: its corner flag is set at exactly four screen pixels and reads
+  "not in a corner" one pixel in from any edge), and the popup now behaves the
+  same way.
 - The race-filter buttons along the bottom of the strategic map now brighten
   under the mouse, in their own race colour, like the original: hovering a
   species whose colour is shown lights that one button to its brighter shade and

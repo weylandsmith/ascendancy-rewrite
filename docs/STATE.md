@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-28T11:05
+updated: 2026-12-28T12:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,69 +101,75 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19-CORNERPROBE (THE PORT'S "Exit <ESC>" CORNER POPUP SWALLOWS THREE OF
-THE SEVEN RACE-FILTER SLOTS — MEASURE THE VENDOR'S PROBE EXTENT AND FIX THE
-PORT DEFAULT). ORDERING: tP18 landed the race-control hover face and, while
-witnessing the port, FOUND A LIVE PORT DEFECT (docs/re/_wip_tP18RACECTRL.md
-F11): exitpopup.h `kCornerProbePx = 24` is an explicitly LABELLED PORT DEFAULT
-(the header itself says "no vendor capture covers the corner probe"), and the
-78x47 glyph `exitPopupRect` paints flush to the corner = (562,433)-(639,479) on
-a 640x480 field. Slot 7's rect centre (619,457) is dx=21/dy=23 from the corner,
-INSIDE that probe box, so in the PORT the popup covers slots 5-7 (x 562..639 vs
-the strip's 474..472 band y 442..472) — witnessed in
-/tmp/p18race/27-hover-slot7.png (vision-verified: "Exit <ESC>" glyph over the
-strip). THE VENDOR HAS NO POPUP THERE: measured from frames already captured in
-work/r1/tP18RACECTRL2 (BASE_park0 / HOT_slot7 / PK_after_slot7), the same
-(562,433)-(640,480) box holds navy=6 white=0 green=0 px in EVERY frame and slot
-7 keeps its face pixels (black 191 / grey 98); the only change in that box is
-the 15 white arrow px. So the port makes 3 of 7 race filters unreachable where
-the original does not. DO: measure the VENDOR's probe extent on the live
-session (display :9, RFB->XTEST MOTION ONLY — never click: a click on the glyph
-performs the Escape action). scripts/tP18_corner_collision_live.py is already
-written for exactly this sweep (probe box census: navy/white/green px in the
-78x47 corner box at a grid of probe points) — extend it to a grid over the
-bottom-right corner (x in 600..639 step 8, y in 440..479 step 8, plus control
-points well outside), record the FIRST x/y at which the glyph appears, and
-derive the vendor's probe extent. Then set kCornerProbePx to the measured value
-(or, if the vendor has NO corner popup on the map screen at all, that is a
-bigger finding: t419's whole feature is unmeasured and would need its TRIGGER
-re-derived per D46 — say so and leave the port's behaviour gated rather than
-guessing). Pin whatever is measured in test_exitpopup_t419.cpp (it exists and
-currently pins the 24 px DEFAULT as a default, not a measurement). DO NOT:
-re-measure the race-control hover (closed, _wip_tP18RACECTRL.md F2/F4/F5); touch
-the idx103 remap seam or the slot->race ordering seam (queued below, each needs
-its own producer measurement); assume the vendor popup exists at 24 px.
+NEXT tP19d-RACESLOT-RACEORDER (THE RACE-FILTER STRIP PAINTS FACES INDEXED BY
+SLOT; THE VENDOR INDEXES THEM BY RACE — MEASURE THE SLOT->RACE BINDING AND FIX
+THE PORT). ORDERING: tP19-CORNERPROBE landed 2026-12-28 (the corner probe is
+1 px, measured, ported, pinned) and its F11 defect is closed, so the race strip
+has three residuals left in the ledger (docs/OPEN-QUESTIONS.md OQ-PANECTRL's
+tP18 block, F6/F8.1/F8.2). THIS ONE IS THE ONLY GAMEPLAY-VISIBLE ONE: windows.txt
+ln429-435 gives each RACE<N>CONTROL row a bit column (1,2,4,8,16,32,64 = 1<<slot,
+the msg-62 filter bit, CLOSED t425) AND a shapeframe column 20/25/30/35/40/45/50
+that is indexed BY RACE, and tP18 F6 measured that the live strip order is a
+PERMUTATION of that table (live slot 3 paints family base 50 = RACE7CONTROL's
+face; live slot 4 paints base 30 = RACE3CONTROL's). The port's
+kRaceSlotFrameBase(i) (mapchrome.h) indexes by SLOT, so whenever a save's race
+order differs from the table order the strip shows the wrong face on the wrong
+button — the player filters race X by clicking the button that shows race Y.
+DO: read the win+0xd8 filter-byte bit->race binding off the LIVE session (the
+production ring at work/r1/playcap/save is at turn 1086 with roster [19,2,11,0,9]
+per docs/OPEN-QUESTIONS.md OQ-PLNSCR — a roster that is NOT the table order, so
+it is a ready witness), and pair it with the per-slot FACE identity already
+measured in docs/re/_wip_tP18RACECTRL.md F2/F4 (each slot's +2/+3 dominant
+palette index identifies which RACE<n>CONTROL family base it paints). The
+binding candidate to test, not assume: slot i takes the face family base of the
+race at roster index i (Campaign::speciesRoster()), and the msg-62 bit stays
+1<<slot. Then port the frame base to be roster-keyed (the same owner-vs-species
+class of bug tSYS2-SHIPART closed for the orbital ship libs — see
+docs/OPEN-QUESTIONS.md OQ-PLNSCR: "the slot CONTENT FOLLOWS THE ROSTER").
+WITNESS THE PORT with scripts/tP18RACECTRL_pwitness.py (Xvfb :98, scratch saves,
+WARP-only — a click would toggle a filter). DO NOT: re-measure the hover face
+(CLOSED, _wip_tP18RACECTRL.md F2/F4/F5); touch the idx103 blit-time remap
+(tP19b below, needs its own producer measurement) or the 19x19 idx103 ring
+(tP19c, D46-BLOCKED, TRIGGER UNKNOWN); assume the roster is the binding without
+reading win+0xd8 on a live save.
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
-  ADDED 2026-12-28; UNANSWERED as of 2026-12-28 tP18 — grep returned ZERO P13
-  lines). Any "no" on P13 select/attack/orders -> that leg becomes the next
-  measure task WITH the user's witness attached. 'only-foreign' REOPENS the
-  LOOP-B uncolonised content law; 'look-wrong' on rail/map/race-strip button
-  faces after tP14..tP18 means re-census the port against those F-tables, not a
-  new law.
+  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-28 tP19-CORNERPROBE — grep
+  returned ZERO P13 lines, DECISIONS.md untouched since 2026-12-27 12:00). Any
+  "no" on P13 select/attack/orders -> that leg becomes the next measure task
+  WITH the user's witness attached. 'only-foreign' REOPENS the LOOP-B
+  uncolonised content law; 'look-wrong' on rail/map/race-strip button faces
+  after tP14..tP18 means re-census the port against those F-tables, not a new
+  law.
+- tP19e-CORNERGLYPH MECHANISM (tP19-CORNERPROBE F4, NAMED NOT PORTED): the
+  vendor's corner effect is a corner-anchored CURSOR SHAPE (0x5479d
+  `lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60 selects mouse.shp shape
+  corner_index+4 = k4..k7), not the painted overlay the port uses; the glyph was
+  witnessed painting FLUSH at TL/BL/BR (lime-text bbox +19/+25 inside the flush
+  78x47 box) and ABSENT at TR, yet two later sweeps saw NO glyph at any corner
+  while [core+0x24da8] read 0/1/2/3 at the same instants (work/r1/tP19corner2/
+  3/4/5, dwell 0.5..20 s + leave/revisit control) — the per-window cursor
+  chooser fn_0x1be10 (t344 S4) is the candidate overwriter. D46: THE PAINT
+  TRIGGER IS UNKNOWN, do not re-shape exitpopup.{h,cpp} into a cursor-shape
+  model until it is measured; the k4..k7 -> corner anchor mapping is INFERRED
+  from three corners, only three of four witnessed.
 - tP19b-RACESTRIP-OUTLINE (tP18 F8.2): the vendor renders the +2/+3 race-face
   members' 33 idx103 outline px in the race's BRIGHT tone (slot1 (0,170,82) ==
   pal idx19; arithmetic exact: live bright px 98 = 65 own-idx19 + 33 idx103
   positions, all one colour) and NO 1starmap record carries the live {191,98}
-  two-colour shape (census over all 68 records: zero hits), so the vendor remaps
-  idx103 at BLIT time. The port's plain blitShape paints those 33 px WHITE
-  (190,255,255). Needs the remap's producer (a per-blit palette remap vs a
-  palette-animated index 103) — do not guess the mechanism.
+  two-colour shape (census over all 68 records: zero hits), so the vendor
+  remaps idx103 at BLIT time. The port's plain blitShape paints those 33 px
+  WHITE (190,255,255). Needs the remap's producer (a per-blit palette remap vs
+  a palette-animated index 103) — do not guess the mechanism.
 - tP19c-RACESTRIP-RING (tP18 F8.1): the vendor draws a 19x19 idx103
   ((190,255,255)) 1-px ring at each VISIBLE slot's rect +/-1 (72 px = 19*4-4 per
   visible slot, 0 for filtered, on the COLD frame, surviving hover) and the
   strip's own backdrop k19 has ZERO idx103 px (decoded indices
   {0,44,104,193,195,196,197,200,242}) — so it is a SEPARATE draw whose producer
   is UNMAPPED. D46: TRIGGER UNKNOWN, do not port until found.
-- tP19d-RACESLOT-RACEORDER (tP18 F6): windows.txt's RACE<N>CONTROL frame column
-  20/25/.../50 is indexed by RACE and the live strip order is a PERMUTATION of it
-  (live slot 3 paints family base 50 = RACE7CONTROL's face, live slot 4 paints
-  base 30 = RACE3CONTROL's). The port's kRaceSlotFrameBase(i) indexes by SLOT,
-  correct only when the save's race order matches the table. Needs the win+0xd8
-  filter byte's bit->race binding. Gameplay-visible: do not guess.
 - tP10-OTHERITEMS RESIDUAL (small, do after the playtest verdict): the
   per-planet-owner model gap (F9/F11: a foreign colony inside a PLAYER star
   is unrepresentable; unreachable in the port today). Only live if the user's
@@ -215,7 +221,20 @@ REGISTERS WHILE STOPPED (cold-leg protocol); the r299 hot-leg resume_and_rearm
 chain races the CPU and banks live-EIP garbage.
 
 CLOSED — DO NOT RE-RUN (flat index; detail lives in the named docs/re file
-and the ledger row, git history holds the old prose): tP18-HOTFACE-RACECONTROLS
+and the ledger row, git history holds the old prose): tP19-CORNERPROBE
+(THE "Exit <ESC>" CORNER PROBE EXTENT IS 1 PIXEL, NOT 24 — CLOSED 2026-12-28,
+docs/re/_wip_tP19CORNERPROBE.md F1..F5: the vendor's corner index [core+0x24da8]
+is computed at fn_0x54650 0x5473b..0x54783 by EXACT-PIXEL EQUALITY (test X,0 /
+cmp X,0x27f / test Y,0 / cmp Y,0x1df — no subtraction, no threshold immediate)
+so it is nonzero at EXACTLY (0,0)/(639,0)/(0,479)/(639,479) = 0/1/2/3; live
+13/13 probes with all three guards clean (scripts/tP19_corner_index_live.py
+reads [core+0x24da8] out of the ring autosave after parking the pointer, MOTION
+ONLY); port kCornerProbePx 24 -> 1, pin exitpopup_corner_t419, mutation 7
+failures at 24; do NOT re-measure the extent. The EFFECT is a cursor SHAPE
+(mouse.shp k4..k7 via 0x5479d -> fn_0x5a1e4 -> fn_0x30a60), NOT a painted
+overlay, and its PAINT TRIGGER is D46-BLOCKED (queued tP19e); the 24 px default
+was what swallowed race slot 7, so tP18 F11 is CLOSED with this);
+tP18-HOTFACE-RACECONTROLS
 (RACE-CONTROL STRIP HOVER CLOSED 2026-12-28, docs/re/_wip_tP18RACECTRL.md
 F0..F11: the seven RACEnCONTROL slots (windows.txt ln429-435, TYPE 3, strip
 474,442-632,472) DO have a hover face and it is NOT the 242->150 fill — it is
@@ -304,6 +323,65 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP19-CORNERPROBE 2026-12-28 (THE "Exit <ESC>" CORNER POPUP NOW TRIGGERS
+AT THE CORNER PIXEL, NOT WITHIN 24 PX OF IT — THE PORT'S LABELLED DEFAULT WAS
+1 PX TOO GENEROUS AND SWALLOWED A RACE-FILTER BUTTON). THE MEASUREMENT
+(docs/re/_wip_tP19CORNERPROBE.md F1..F5). STATIC (scripts/tP19CORNER_probe.py,
+NEW — decodes any span from SAVE runtime bytes per the tNOTATION-1 law, and
+carries a capstone-5.0.7 RESYNC LOOP because disasm() STOPS AT THE FIRST
+UNDECODABLE BYTE and silently yields ZERO instructions when a span starts on one
+— here `lock xchg edx,[0x24d002]` at 0x54700; step-one-byte-and-retry or the
+whole span prints nothing): fn_0x54650 0x5473b..0x54783 computes the corner
+index [core+0x24da8] by EXACT-PIXEL EQUALITY — `test X,0` / `cmp X,0x27f` /
+`test Y,0` / `cmp Y,0x1df`, NO subtraction and NO threshold immediate anywhere
+in the block — so it is nonzero at EXACTLY FOUR PIXELS of 640x480: (0,0)=0,
+(639,0)=1, (0,479)=2, (639,479)=3; the three guards ([core+0x24da4]==0,
+[core+0x489e]==0, [core+0x4226]>>16 != 0) only SUPPRESS it, and 0x54788 fires
+the effect ON CHANGE ONLY. LIVE (scripts/tP19_corner_index_live.py, NEW — parks
+the pointer by RFB->XTEST MOTION ONLY, never a click since a left PRESS with
+index != -1 pops a screen state 0x549d1..0x54a1c -> fn_0x57020, then reads
+[core+0x24da8] out of the NEXT ring autosave): 13/13 probes match the exact-pixel
+prediction with all three guards clean — the four exact corners read 0/1/2/3,
+(639,460) and (620,479) (one axis exact) read -1, (619,457) = race slot 7's
+centre reads -1, and (638,478)/(637,477)/(633,473) read -1. THE PORT FIX:
+kCornerProbePx 24 -> 1 (exitpopup.h, now labelled [measured]); probe=1 makes
+exitCornerFor exactly the vendor predicate, so the 78x47 glyph box exists only
+when the cursor is ON a corner pixel and the RACECONTROLS strip (474,442-632,472)
+is reachable everywhere the vendor's is — closing tP18 F11, where the 24 px
+default painted the glyph across slots 5-7 and made slot 7's centre click EXIT
+instead of filter (the click branch ui.cpp:2392 precedes the slot branch
+ui.cpp:3779 in the same else-if chain). Pins test_research3d_t419.cpp
+exitpopup_corner_t419 (kCornerProbePx==1 + the four exact corners + the measured
+negatives incl. slot 7's centre and the one-axis-exact probes + the flush rects);
+MUTATION-CAUGHT — restoring 24 fails 7 checks (suite 1196/0 -> 1196/7).
+THE EFFECT IS A CURSOR SHAPE, NOT A PAINTED OVERLAY (F4, D46 roles): 0x5479d
+`lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60 selects MOUSE.SHP shape
+corner_index+4 = k4..k7, the four byte-identical 78x47 "Exit <ESC>" planes
+(shp.md S27/S28) — which is why they share one plane and differ only in corner
+anchor. The glyph WAS witnessed painting FLUSH at TL/BL/BR (lime-text bbox
++19/+25 inside the flush 78x47 box; the plane's whole 1775-px navy field in the
+BR box) and ABSENT at TR, but TWO LATER SWEEPS saw no glyph at ANY corner while
+the index read 0/1/2/3 from the save at the same instants (work/r1/tP19corner2/
+3/4/5; dwell 0.5/2/5/10/20 s + leave-and-revisit control) — the per-window
+cursor chooser fn_0x1be10 (t344 S4) is the candidate overwriter. So the INDEX
+trigger is CLOSED and the PAINT trigger is D46-BLOCKED: the port keeps its flush
+overlay (it coincides with the measured flush bbox AT the corner pixel) and does
+NOT suppress its top-right glyph. NAMED AS tP19e IN THE QUEUE.
+METHOD NOTES WORTH KEEPING: (1) the ring writer REUSES filenames 0..60.sav, so
+detecting "a new autosave" by SET DIFFERENCE never fires — baseline each name's
+MTIME (scripts/tP19_corner_index_live.py newest_readable()); the newest file can
+also be mid-write (zipfile.BadZipFile) so walk back to the newest that opens.
+(2) The glyph's LIME text (116,228,8) is the only reliable detector — the map
+chrome contains the glyph's navy (12,32,48) too, so a navy census cannot
+discriminate, which is why the pre-written scripts/tP18_corner_collision_live.py
+(navy/white/green in the corner box) could not answer this question and is now
+marked superseded. (3) Baseline a corner sweep at a NEUTRAL point, not at a
+corner: parking at (0,0) to baseline the TL box hides the very glyph under test.
+(4) STATE.md's own claim that test_exitpopup_t419.cpp exists was WRONG — the
+corner pins live in test_research3d_t419.cpp and test_mapctl_t425.cpp; verify a
+pin's file before telling the next session where it is.
+
 
 LANDED tP18-HOTFACE-RACECONTROLS 2026-12-28 (THE RACE-FILTER BUTTONS NOW LIGHT
 UP UNDER THE MOUSE, IN THEIR OWN RACE COLOURS — MEASURED ON THE LIVE VENDOR,
@@ -734,41 +812,3 @@ enum fallback mispaired NewgameControl[3] with an unrelated enum (false
 positives — fallback removed, enum name must prefix-match the table struct
 type), and wrapped paint calls needed a 3-line window. NEXT: tP10-REPEAT-PORT
 (port map F13c in the WIP doc).
-
-LANDED tGIZMO-TARGETMODE 2026-12-27 (THE RETICLE CURSOR AND THE HOVER
-LEADER LINE ARE LIVE — the D48a targeting presentation half). MEASURED
-(docs/re/_wip_tGIZMOTARGET.md F1..F4): F1 THE CURSOR LAW fn 0x1be10
-(PRESENTATION) id = [win+0xb8 CURSORSHAPE lib base — windows.txt attaches
-CURSORSHAPE 2 to exactly 2 windows, BatModeWnd L1186 the system view + L216]
-+ mode offset (map-mode 1 -> +8, modes 2/3 -> +6, else +0) + ([win+0xaf]
-hovered-clip != 0); mouse.shp via the validated r1_shp_unifiedlaw parser +
-the C++ ShapeLibrary bbox-DIFF dims law: rec 10 = 17x17 light-blue RING
-(palette ramp 105-107/109-111/151) hotspot centre, rec 11 = SAME ring PLUS
-red 82/83 cross pixels — the D48a witness exactly; hover a clip -> the cross
-appears. F2 THE LEADER LINE hover leg 0x1b2d9..0x1b384: the hover pass posts
-the SAME msg 0x322 validator the click posts and keeps ONLY its accept bit ->
-line colour 0xf3 white accepted / 0x6b dark refused (help.txt batlw p2
-corroborates WHITE-in-range / DARK-out). F3 the armed clip [win+0xaf] is the
-click arm's own hit set (ship>dot>lane, depth tie-break); F4 out-of-bounds
-clears it (0x1b25b) -> no clip no line, cursor base 10. PORT: sysview.h pure
-sysCursorShape/sysTargetLineColor/SysTargetHover; campaign.h
-requestAttack/requestAttackPlanet/requestAttackLane SPLIT into const
-predicate halves (attackShipPredicate/attackPlanetPredicate/
-attackLanePredicate — hover asks the click's own question, NEVER commits; the
-marker legs 0x4cbe9..0x4cc1f stay mutating per D46; click behaviour
-unchanged); ui.cpp hover leg resolves the clip with the click chain's OWN hit
-helpers (sysShipHit/hitOrbitDot+sysDotVectorIndex/sysHoverHit +
-sysFieldPickPrefersDot — one hit law, cannot diverge), paints the
-ship->clip-tip line in the verdict colour, and swaps the OS cursor to
-mouse.shp rec 10/11 via SDL_CreateColorCursor while armed, restored every
-non-armed frame. WITNESS scripts/tGTM_witness.sh PASS: xsend warp-only motion
-(NO click) hover-on-enemy -> 27 white corridor px, hover-off -> 0 new px,
-re-hover -> the SAME 27 px (w3==w1 set-equal); zero attack log lines = hover
-painted without committing. Pins test_gizmotarget_tp10tm.cpp x6 (cursor id
-law, colour law, predicate-agrees-and-never-mutates x3, no-hover-no-line),
-suite 1175/0, full ctest green. NOT PORTED (named): the target-mode cursor
-hotspot-vs-pointer anchor offset (vendor clip-hotspot semantics for shape
-cursors unmeasured — hotspot = ring centre measured from the record bbox);
-the cursor per-frame create/destroy churn (a cache is a perf task, not a law
-task); the armed-click REFUSE feedback beyond keeping the crosshair (0x1b9ab)
-and the msg-0x323 caller stay as previously named on the OQ-P9RULING row.
