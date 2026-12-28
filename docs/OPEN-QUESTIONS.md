@@ -7203,3 +7203,27 @@ disagreement (Fomalhaut, a player star holding a foreign-owned orbit) is
 unreachable in the port engine (no foreign-conquest-of-a-player-star path).
 If a future build adds foreign colonies inside player stars, revisit with the
 F9 table as the pin.
+
+WITNESS PASS 2026-12-27 (tP14-PANEPIC, docs/re/_wip_tP14PANEPIC.md — no leg
+re-opened, no leg closed): (a) PORT pixels measured on the shipped build
+(Crell, day 391): mode 1 own ship+colony rows (team block, flag, green
+(0,170,81) colony name), mode 4 = the one uncolonised orbit, name pure
+(255,255,255) 61 px, ZERO flag pixels in the flag column — F7/F10 arms hold
+in the shipped pixels. (b) ORIGINAL-side mode-4 pixels FOUND in the t338
+corpus (dbg-t338-20261107-224027, Icarus = fully-owned star): after the 805
+press the list is PIXEL-IDENTICAL to mode 1 for two consecutive frames
+(diff 0 over 158x252) and goes EMPTY at the next repaint — LOOP-B-excludes-
+owned-orbits CONFIRMED from the original side; button pressed face measured
+(16,69,77) vs unpressed (12,32,48). Two NEW named seams (presentation-only,
+do not re-open closed legs): (i) the port paints NO pressed face on 804/805
+(both buttons lum-identical before/after the press — F5); (ii) the original's
+LIST repaint lags the press until the next list-window repaint (flusher NOT
+identified), the port repaints synchronously — timing-only divergence, NOT
+ported. (c) CORRECTION to t338 evidence labels: ROWS_A w/s/z/i_btn at
+(494/533/572/611,118) fall INSIDE the My^Items/Other^Items rects — those
+A-phase "gizmo button" clicks were pane-button clicks (button luminance flips
+exactly with them); re-read any t338 conclusion built on them. (d) RULING
+PAGE: Question 6 posted on the playtest-13 page (port Crell pair vs original
+Icarus pair, served :8613, POST round-trip self-tested on scratch port 8699,
+real DECISIONS.md untouched) — the uncolonised-worlds-in-Other^Items content
+law awaits the USER's memory as final witness; row stays OPEN for Pass/Auto.

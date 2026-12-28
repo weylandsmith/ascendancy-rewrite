@@ -36,6 +36,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -352,6 +353,44 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-SHIPCMD-L6-PORT 2026-12-26 (D48 L6 THE WEAPON-TARGET ATTACK IS
+ORDERED IN THE PORT; docs/re/_wip_tP10SHIPL6.md F1..F11 — F10/F11 measured
+THIS iteration: F10 the msg-0x326 commit tail 0x15e23 builds its block on
+the STACK and jmps 0x15e7c SKIPPING the 0x15d8f ship-store tail (with a
+system row selected the commit writes NOTHING to the ship record — byte-
+level confirmation of F7's headline), and 0x15e7e/0x15e8a/0x15e9b clear the
+pane mode + the selected-system store while KEEPING the selected object;
+F11 0x1636a `mov byte [ship+0x5d],0` runs BEFORE the dh test on EVERY
+ship-kind commit — AN ACCEPTED WEAPON COMMIT CANCELS THE SHIP'S MOVEMENT
+ORDER (F11 also closes F3's al==3 line: mode 1 only ever exists with
+[win+0xb0]=1, so the al==3-without-system-row path is DEAD). F10 also
+CORRECTS F7's field labels: 0x4b94b's [design+0x36] is the POWER COST
+(gizmos.txt col 2, same pair as handler-1's afford gate 0x4c7c9), the RANGE
+is [design+0x3a] (0x4b9a3 je-skip, the leg shipsim.cpp gunEngageFlag cites
+at 0x4baae). THE PORT (ship-target leg; planet 0x4c794 / lane 0x4ca50 stay
+NAMED seams): Campaign::requestAttack (campaign.h) = the 0x4b8e4 validator
+on ShipInTransit — both kind-4 (0x4b982), SAME STAR (0x4b997 via .target),
+self excluded (0x4bae2), GZ_TARGETSHIP bit 0 (0x4bae6; all 10 cat-0 rows
+carry it), range 0=unlimited else dist<=range<<5 (0x4b9a3/0x4baae); ACCEPT
+writes the request block (attackGizmo/Target/Sub = [+0x63]/[+0x66]/[+0x67],
+0x15c63 analog) + clears the movement order (F11), NEVER moves the ship
+(F7); REFUSE writes nothing. UI (ui.cpp state-16 chain): a targetable
+gizmo-row click arms TARGET MODE (sysArmedGiz = the [win+0xb0/b1]+map-mode-1
+pair — the port keeps them consistent, the vendor's NOTARGET-null-rowrecord
+skew is refused, not reproduced); while armed the map click resolves
+through the 0x1b953 kind map (SHIP clip->requestAttack, PLANET/LANE->seam
+printf crosshair stays armed, EMPTY->nothing per 0x1b160 test-ah-ret);
+ACCEPT drops mode+gizmo selection+pane-to-object-list, KEEPS the ship
+selected; REFUSE stays armed (0x1b9ab). The lane-order hover computation was
+HOISTED so L3/L6 share one hit test. THE OWNER GATE IS THE CALLER'S
+(0x1b9f6 MY-ship), NOT the validator's — pinned. THE REQUEST IS ORDERED,
+NOT FIRED: nothing spends [ship+0x62] yet (0x16de8 caller chain untraced —
+NEXT tP10-SHIPL6-FIRE). Pins tests/test_attackreq_tp10l6.cpp x3 (accept/
+refusals/range both sides), suite 1161/0; test_sysview_t410 wiring pin
+updated (the accepted-attack commit is the 2nd legal unpaired sysSelRow
+reset). CHANGELOG line added.
 
 LANDED tP10-SHIPCMD-L6-MEASURE 2026-12-26 (D48 L6 THE WEAPON-TARGET TRIGGER
 CHAIN, MEASURED END-TO-END; docs/re/_wip_tP10SHIPL6.md F1..F9, save 49.sav

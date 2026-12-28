@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-27T15:30
+updated: 2026-12-28T03:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,33 +101,44 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP10-PANECTRLS-PLAYTEST (ASK THE USER TO WITNESS THE OTHER^ITEMS PANE on
-the ruling page — the pane port is DONE at measurement but its PIXELS are
-unseen, and the ruling page is the only feedback channel that gets answered
-(USER profile: text asks go unanswered; the visual page does). ORDERING:
-tP10-OTHERITEMS landed 2026-12-27 (docs/re/_wip_tP10OTHERITEMS.md F1-F11):
-button 805 switches pane modes, the mode-4 list painter 0x16c17 is measured
-and ported (systemRowListOther), foreign rows paint raw-blit/no-pips/white
-name/no-flag, and the ctor seeds mode 4 at any star the viewer does not
-colonise — a VISIBLE behaviour change on first open of every foreign system,
-so a wrong seed or wrong row content is cheap to catch by eye. DO: extend
-scripts/tP13_ruling_page.py with ONE image-pair question: open the system
-view over an AI/uncolonised star in the built game + in the original (the
-playcap save ring has Amoroso/Highbeam/Cambria = foreign-owned, Stavern/
-Sentril = uncolonised; the port build runs the same scenario seed), ask
-"does the list show the same worlds / do the row paintings match class
-(colour/no-flag rules per F10)". DO NOT: port Pass/Auto (D46 BLOCKED —
-round-actor advance TRIGGER UNKNOWN, writer 0x21a82 has zero call edges);
-re-derive the OtherItems law (F1-F11 is the record); touch the targeting
-presentation (_wip_tGIZMOTARGET.md); start the push (P13 push-now answer
-UNANSWERED as of 2026-12-27 — grep docs/DECISIONS.md for 'P13 ' first, a
-push-now answer JUMPS the queue, procedure docs/re/_wip_tPUSH11.md).
+NEXT tP14-PRESSEDFACE (THE SYSTEM-PANE BUTTONS PAINT NO PRESSED FACE —
+MEASURED GAP, PAINT-ONLY FIX, NO USER INPUT NEEDED). ORDERING: the
+tP10-PANECTRLS-PLAYTEST ask LANDED this iteration (ruling-page Question 6
+posted 2026-12-28, live on :8613 — its answer is pickup-only, queue row 1),
+and the same witness pass MEASURED a fresh gap on the PORT side: pressing
+My^Items (804) or Other^Items (805) switches the LIST correctly but NEITHER
+button changes face — port button-rect luminance is identical before/after
+the press (MY 53.4 / OTHER 44.2 in both modes, docs/re/_wip_tP14PANEPIC.md
+F5), while the ORIGINAL repaints the pressed button fill (12,32,48) ->
+(16,69,77) (lum 50.4->66.1 / 44.2->64.1, frame-by-frame census of the t338
+corpus, F4). DO: in rewrite/src/ui/sysview.cpp kSysCtl paint, draw the
+pressed face for the ACTIVE pane button (pane mode 1 -> 804 pressed, mode 4
+-> 805 pressed) with the MEASURED vendor fill (16,69,77); evidence-role:
+PRESENTATION at the vendor's 0x1590a generic-repaint — the TRIGGER/
+PREDICATE/RESOLVER chain is already ported (tP10-OTHERITEMS), so this is
+paint-only and needs no new disassembly. Also measure the other kSysCtl
+buttons' pressed faces from the same t338 frames (w/s/z/i clicks at y=118
+flip the My/Other rects per the F4 mislabel note — the real gizmo row is
+lower; census it before painting). Pin: pixel census over both button rects
+(479,103-548,133 / 557,103-626,133) before/after the mode switch, mirroring
+the F5 census. DO NOT port the vendor's list-repaint LAG (F4: the original's
+list repaint lags the press by >=1 repaint — timing-only, explicitly NOT
+ported). DO NOT: port Pass/Auto (D46 BLOCKED — round-actor advance TRIGGER
+UNKNOWN, writer 0x21a82 has zero call edges); re-derive the OtherItems law
+(F1-F11 + tP14PANEPIC F1-F6 are the record); touch the targeting presentation
+(_wip_tGIZMOTARGET.md); start the push (P13 push-now answer UNANSWERED —
+grep docs/DECISIONS.md for 'P13 ' first; a push-now answer JUMPS the queue,
+procedure docs/re/_wip_tPUSH11.md).
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
-  scripts/tP13_ruling_page.py, live 2026-12-26; UNANSWERED as of 2026-12-27).
-  Any "no" on P13 select/attack/orders -> that leg becomes the next measure
-  task WITH the user's witness attached.
+  scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
+  ADDED 2026-12-28 — field 'P13 other-items list =', answers uncolonised-ok /
+  only-foreign / look-wrong / not-yet; UNANSWERED as of 2026-12-28). Any "no"
+  on P13 select/attack/orders -> that leg becomes the next measure task WITH
+  the user's witness attached. 'only-foreign' REOPENS the LOOP-B uncolonised
+  content law (F1/26-vs-25-row census would be the counter-evidence — argue
+  with it); 'look-wrong' folds into tP14-PRESSEDFACE.
 - tP10-OTHERITEMS RESIDUAL (small, do after the playtest verdict): the
   per-planet-owner model gap (F9/F11: a foreign colony inside a PLAYER star
   is unrepresentable — 17/18 agreement on the live ring, Fomalhaut the sole
@@ -241,6 +252,54 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP14-PANEPIC 2026-12-28 (THE OTHER^ITEMS PANE IS PIXEL-WITNESSED ON
+BOTH SIDES AND THE RULING-PAGE QUESTION IS POSTED; THE PORT'S BUTTON PRESSED
+FACE IS MEASURED MISSING).
+- PORT PIXELS (docs/re/_wip_tP14PANEPIC.md F1, /tmp/p14 shots, build HEAD
+  78ffafff, Crell day-391 save, Xvfb :96 + xsend): mode 1 = own ship row
+  (team block, flag, pips) + own colony row (sphere, flag, green (0,170,81)
+  name); Other^Items press logs 'ui sysview pane -> other-items list' and the
+  list becomes the ONE uncolonised orbit, name pure (255,255,255) 61 px, ZERO
+  flag pixels in the flag column — F7/F10 arms hold in shipped pixels.
+- ORIGINAL-SIDE PIXELS FOUND IN THE t338 CORPUS (F4, no new capture needed):
+  dbg-t338-20261107-224027 frames + t338_run.out click log pin each frame to
+  its click. Icarus (all 3 orbits owned): before the 805 press the list shows
+  3 green flag rows; frames 15/16 (+59 s) and 21/22 (+67 s) show OTHER button
+  PRESSED (fill (16,69,77), lum 64.1 vs unpressed (12,32,48) 44.2) with the
+  list PIXEL-IDENTICAL to mode 1 (diff 0 over 158x252); the NEXT repaint
+  (frame 23) shows the list EMPTY. LOOP-B-excludes-owned-orbits CONFIRMED
+  from the original side; button pressed face MEASURED; the list-repaint LAG
+  (>=1 repaint after the press, flusher unidentified) is presentation-timing
+  and explicitly NOT ported. A list-body click clears BOTH pane buttons
+  (frames 25-32, lum 50.4/44.2, list empty).
+- EVIDENCE-QUALITY CORRECTION (F4): t338 ROWS_A w/s/z/i_btn at (494/533/572/
+  611, y=118) land INSIDE the My^Items (479-548) / Other^Items (557-626)
+  rects — those A-phase "gizmo button" clicks were pane-button clicks (button
+  luminance flips exactly with them). Re-read any t338 conclusion built on
+  A_w_btn..A_i_btn.
+- NEW MEASURED GAP (F5, becomes NEXT tP14-PRESSEDFACE): the port paints NO
+  pressed face on 804/805 — button-rect luminance identical before/after the
+  mode switch (MY 53.4 / OTHER 44.2 in BOTH modes); the vendor moves the
+  (16,69,77) fill with the mode. PRESENTATION-role gap at the 0x1590a repaint;
+  TRIGGER/PREDICATE/RESOLVER already ported, paint-only fix.
+- RULING PAGE (F6): scripts/tP13_ruling_page.py Question 6 posted (port Crell
+  My/Other pair vs ORIGINAL Icarus My/Other-empty pair; images banked under
+  work/r1/d1page/img/p14/), served live :8613 (HTTP 200, img 200s), POST
+  round-trip self-tested on scratch port 8699 with a scratch DECISIONS file,
+  scratch server killed by PID and port verified closed, real DECISIONS.md
+  untouched. The uncolonised-worlds content law now awaits the user's memory
+  ('P13 other-items list =' field).
+- HONEST NEGATIVES: no original-side mode-4 frame with a FOREIGN SHIP or
+  FOREIGN COLONY row exists (t338's Icarus is fully owned; a foreign-owned
+  star capture would need a new dosbox session on a scratch ring — not run,
+  the live playcap dosbox is untouched); the port-side Crell witness has no
+  foreign ship either (none in Crell at day 391). OQ-PANECTRL stays OPEN
+  (Pass/Auto D46-blocked as before; content law awaits the user ruling).
+- HARNESS NOTE: scratch-copy originals for a pixel witness are NOT needed
+  when a capture corpus already exists — grep the dbg-* corpora frame mtimes
+  against the session's xsend click log FIRST (this iteration found the
+  original-side mode-4 witness in 4 tool calls that way).
 
 LANDED tP10-OTHERITEMS 2026-12-27 (THE OTHER^ITEMS BUTTON 805 WORKS: THE
 MODE-4 LIST PAINTER IS READ AND PORTED — FOREIGN SHIPS AND EVERY WORLD YOU
@@ -568,40 +627,3 @@ the 0x4c794/0x4ca50 validator bodies + the per-slot charge word (unchanged).
 Named-residue kept honest: msg 8's reachability to the 0x1b8d2 mode-4 arm is
 WALKER-AMBIGUOUS (two walk variants disagree at 0x1b87e) — msg 1..2 is the
 sound floor. NEXT: PLAYTEST-13 (the queue's NEXT row).
-
-LANDED tP10-SHIPCMD-L6-PORT 2026-12-26 (D48 L6 THE WEAPON-TARGET ATTACK IS
-ORDERED IN THE PORT; docs/re/_wip_tP10SHIPL6.md F1..F11 — F10/F11 measured
-THIS iteration: F10 the msg-0x326 commit tail 0x15e23 builds its block on
-the STACK and jmps 0x15e7c SKIPPING the 0x15d8f ship-store tail (with a
-system row selected the commit writes NOTHING to the ship record — byte-
-level confirmation of F7's headline), and 0x15e7e/0x15e8a/0x15e9b clear the
-pane mode + the selected-system store while KEEPING the selected object;
-F11 0x1636a `mov byte [ship+0x5d],0` runs BEFORE the dh test on EVERY
-ship-kind commit — AN ACCEPTED WEAPON COMMIT CANCELS THE SHIP'S MOVEMENT
-ORDER (F11 also closes F3's al==3 line: mode 1 only ever exists with
-[win+0xb0]=1, so the al==3-without-system-row path is DEAD). F10 also
-CORRECTS F7's field labels: 0x4b94b's [design+0x36] is the POWER COST
-(gizmos.txt col 2, same pair as handler-1's afford gate 0x4c7c9), the RANGE
-is [design+0x3a] (0x4b9a3 je-skip, the leg shipsim.cpp gunEngageFlag cites
-at 0x4baae). THE PORT (ship-target leg; planet 0x4c794 / lane 0x4ca50 stay
-NAMED seams): Campaign::requestAttack (campaign.h) = the 0x4b8e4 validator
-on ShipInTransit — both kind-4 (0x4b982), SAME STAR (0x4b997 via .target),
-self excluded (0x4bae2), GZ_TARGETSHIP bit 0 (0x4bae6; all 10 cat-0 rows
-carry it), range 0=unlimited else dist<=range<<5 (0x4b9a3/0x4baae); ACCEPT
-writes the request block (attackGizmo/Target/Sub = [+0x63]/[+0x66]/[+0x67],
-0x15c63 analog) + clears the movement order (F11), NEVER moves the ship
-(F7); REFUSE writes nothing. UI (ui.cpp state-16 chain): a targetable
-gizmo-row click arms TARGET MODE (sysArmedGiz = the [win+0xb0/b1]+map-mode-1
-pair — the port keeps them consistent, the vendor's NOTARGET-null-rowrecord
-skew is refused, not reproduced); while armed the map click resolves
-through the 0x1b953 kind map (SHIP clip->requestAttack, PLANET/LANE->seam
-printf crosshair stays armed, EMPTY->nothing per 0x1b160 test-ah-ret);
-ACCEPT drops mode+gizmo selection+pane-to-object-list, KEEPS the ship
-selected; REFUSE stays armed (0x1b9ab). The lane-order hover computation was
-HOISTED so L3/L6 share one hit test. THE OWNER GATE IS THE CALLER'S
-(0x1b9f6 MY-ship), NOT the validator's — pinned. THE REQUEST IS ORDERED,
-NOT FIRED: nothing spends [ship+0x62] yet (0x16de8 caller chain untraced —
-NEXT tP10-SHIPL6-FIRE). Pins tests/test_attackreq_tp10l6.cpp x3 (accept/
-refusals/range both sides), suite 1161/0; test_sysview_t410 wiring pin
-updated (the accepted-attack commit is the 2nd legal unpaired sysSelRow
-reset). CHANGELOG line added.

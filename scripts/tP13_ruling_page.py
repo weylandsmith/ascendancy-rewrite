@@ -48,8 +48,10 @@ img{max-width:100%;border:1px solid #333;margin:6px 0}
 the SYSTEMS pane, lane orders, two-click 3-D point orders, right-click cancel,
 and the new weapon-target attack. All six are driven and checked here in the
 rewrite against a loaded save (the day-391 save you filed from playtest 12);
-the screenshots below are from that run. Submitting any subset appends a dated
-block to docs/DECISIONS.md and the next loop session acts on it.</p>
+the screenshots below are from that run. A seventh question was added
+2026-12-27: the <i>Other&nbsp;Items</i> list in the system view. Submitting
+any subset appends a dated block to docs/DECISIONS.md and the next loop
+session acts on it.</p>
 
 <h2>Question 1 &mdash; push this build to GitHub now?</h2>
 <p class="hint">The loop only pushes when you say so. Until it does, questions
@@ -120,6 +122,29 @@ nothing. Your memory of the original matters most here.</p>
 </fieldset>
 <textarea id=q4n placeholder="which parts feel off vs the original"></textarea>
 
+<h2>Question 6 &mdash; the <i>Other&nbsp;Items</i> list in the system view (added 2026-12-27)</h2>
+<p class="hint">This one landed after the screenshots above were taken, so it
+isn't in the build you may have pulled: pressing <i>Other&nbsp;Items</i> in the
+system view now fills the right-hand list with the things in that system you
+do <b>not</b> own &mdash; foreign ships, and worlds nobody has colonised.
+<i>My&nbsp;Items</i> goes back to your own ships and colonies. The first pair
+below is the rewrite at your home system Crell (you own Crell&nbsp;II;
+Crell&nbsp;I is uncolonised). The second pair is the <b>original</b> game at
+your home system Icarus, where all three worlds are yours &mdash; there the
+list goes <i>empty</i> when Other&nbsp;Items is pressed, because there is
+nothing there you don't own. What I need from your memory of the original:</p>
+<img src="img/p14/port-crell-myitems.png" alt="rewrite, Crell, My Items: ship Red Dwarf and colony Crell II">
+<img src="img/p14/port-crell-otheritems.png" alt="rewrite, Crell, Other Items: the uncolonised world Crell I, white name, no flag">
+<img src="img/p14/orig-icarus-myitems.png" alt="original, Icarus, My Items: three colony rows with flags and green names">
+<img src="img/p14/orig-icarus-other-empty.png" alt="original, Icarus, Other Items: the list is empty">
+<fieldset><legend>The Other Items list</legend>
+<label><input type=radio name=q6 value="uncolonised-ok"> yes &mdash; the original's Other&nbsp;Items list does show uncolonised worlds like that</label>
+<label><input type=radio name=q6 value="only-foreign"> no &mdash; it only ever showed other players' ships, not uncolonised worlds (describe)</label>
+<label><input type=radio name=q6 value="look-wrong"> the contents are right but the row look is wrong &mdash; colour, flag, or the dots at the right (describe)</label>
+<label><input type=radio name=q6 value="not-yet"> not yet &mdash; I haven't run the new build</label>
+</fieldset>
+<textarea id=q6n placeholder="what the original's Other Items list showed, and what these rows should look like"></textarea>
+
 <h2>Playtest 13 feedback</h2>
 <fieldset><legend>Anything else you hit on the new build</legend>
 <label><input type=radio name=q5 value="none"> nothing else this pass</label>
@@ -139,6 +164,7 @@ function send(){
   add('P13 attack =', radio('q2') + (note('q2n') ? ' | notes: '+note('q2n') : ''));
   add('P13 orders =', radio('q3') + (note('q3n') ? ' | notes: '+note('q3n') : ''));
   add('P13 faithfulness =', radio('q4') + (note('q4n') ? ' | notes: '+note('q4n') : ''));
+  add('P13 other-items list =', radio('q6') + (note('q6n') ? ' | notes: '+note('q6n') : ''));
   add('P13 playtest-13 =', radio('q5') + (note('q5n') ? ' | notes: '+note('q5n') : ''));
   if (!fields.length) { alert('nothing selected'); return; }
   fetch('/ruling', {method:'POST', headers:{'Content-Type':'application/json'},
