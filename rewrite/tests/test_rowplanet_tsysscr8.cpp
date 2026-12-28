@@ -142,8 +142,11 @@ TEST(rowplanet_paint_wiring_tsysscr8) {
     // dest uses the law constants (not literals). tSYSSCR-9h UPDATE: the
     // row block moved into the systemRowList loop (row index variable, the
     // F46 [ships..., planets...] list) — the pin tracks the rewired call.
-    CHECK(ui.find("statusPlanetSelector(\n                                    ps.terrainRow,") !=
-          std::string::npos);
+    // tP10-OTHERITEMS F9 UPDATE: the selector call now branches on the row's
+    // owner (own colony -> PlanetState pair; foreign/uncolonised orbit ->
+    // camp.orbitArtRecord), so the pinned call text carries the planetAt arg.
+    CHECK(ui.find("statusPlanetSelector(") != std::string::npos &&
+          ui.find("camp.planetAt(selected).terrainRow") != std::string::npos);
     CHECK(ui.find("kSysRowRectX0 +") != std::string::npos);
     CHECK(ui.find("sysRowCenterOff(\n                                                      int(r.width))") !=
           std::string::npos);

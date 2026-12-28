@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-27
+- The system view's Other^Items button works. In another empire's (or an
+  uncolonised) system the pane now opens on that system's FOREIGN items list —
+  other empires' ships plus every world you don't own, uncolonised worlds
+  included — and the button switches between it and your own My^Items list.
+  Foreign rows paint differently, as the original does: ship art without team
+  colours and no experience pips, uncolonised worlds named in white with no
+  race flag. Clicking a foreign row selects and inspects it; you still cannot
+  order another empire's ship anywhere.
 - The system view's Repeat button works. After you give a ship a move order,
   pressing Repeat sends it on its way again — the button replays the last
   order you committed for that ship rather than asking for a new target

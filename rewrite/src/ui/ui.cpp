@@ -649,6 +649,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // Campaign::repeatLastOrder for the predicates and the action dispatch.
     // WINDOW STATE, transient like sysPointMode (no save field, F17).
     ascend::game::Campaign::RepeatMemo sysRepeatMemo{};
+    // tP10-OTHERITEMS (docs/re/_wip_tP10OTHERITEMS.md F1/F8): the vendor's
+    // [win+0xb9] PANE MODE. 2/3 (ship/planet detail) stay DERIVED from
+    // sysSelRow (tP10-SHIPCMD-L2); this variable only distinguishes the two
+    // LIST flavours: 1 = My^Items (arm 0x158c0 store 1), 4 = Other^Items
+    // (arm 0x158f3 store 4, the mode-4 painter 0x16c17 = the same two-loop
+    // list with BOTH owner predicates INVERTED, F4). The CTOR SEED (F8,
+    // 0x1582f..0x1584b + 72/72 save-ring measurement): [star+0x14] low7 ==
+    // the star's colonised-owner mask, so the pane opens in mode 1 iff the
+    // viewer COLONISES the viewed star, else mode 4 (seeded at every
+    // state-16 entry site below).
+    int sysPaneMode = 1;
     // tGIZMO-TARGETMODE F2/F3 (docs/re/_wip_tGIZMOTARGET.md): what the hover
     // leg resolved under the cursor WHILE sysArmedGiz >= 0 (the vendor's
     // [win+0xaf] hovered clip + the msg-0x322 verdict the leader-line colour
@@ -2705,6 +2716,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 sysSelDot = sysSelRow = sysSelShip = -1;  // fresh entry
                                 sysGizFilter = 0; sysSelGizRow = -1;  // tP10-SHIPCMD-L2
                                 sysArmedGiz = -1;                    // pane state
+                                // tP10-OTHERITEMS F8 ctor seed (0x1582f):
+                                // mode 1 iff the viewer colonises the star.
+                                sysPaneMode = camp.starOwner(key.star) ==
+                                                        ag::kPlayer ? 1 : 4;
                                 sysPointMode = 0; sysPointValid = false;  // tP10-SHIPCMD-L4
                                 sysHover = SysHover{};       // tSYS2-HOVER
                                 std::printf("ui status star %s -> system view "
@@ -2875,6 +2890,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         sysGizFilter = 0;  // tP10-SHIPCMD-L2
                                         sysSelGizRow = -1;
                                         sysArmedGiz = -1;
+                                        sysPaneMode = camp.starOwner(st) ==
+                                                ag::kPlayer ? 1 : 4;  // F8
                                         sysPointMode = 0;  // tP10-SHIPCMD-L4
                                         sysPointValid = false;
                                         sysHover = SysHover{};
@@ -3897,6 +3914,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // on every window open — fresh system view, fresh
                         // memo (_wip_tP10PANECTRLS F15 item 2).
                         sysRepeatMemo = {};
+                        // tP10-OTHERITEMS F8 ctor seed: mode 1 iff the
+                        // viewer colonises the viewed star, else mode 4.
+                        sysPaneMode =
+                            camp.starOwner(selected) == ag::kPlayer ? 1 : 4;
                         sysGizFilter = 0;  // tP10-SHIPCMD-L2: pane state is
                         sysSelGizRow = -1; // per-entry (0x15852 filter-reset
                         sysArmedGiz = -1;  // arm runs on every pane entry)
@@ -4001,20 +4022,42 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // 0x324): [win+0xb9] := 1 (object list) +
                                 // repaint. The port's mode byte is derived
                                 // from sysSelRow, so mode := 1 == drop the
-                                // detail selection. (Other^Items 805 -> mode
-                                // 4 = the OTHER-EMPIRE items list is NOT this
-                                // task; it stays the seam printf below.)
-                                // 0x158c0 writes ONLY [win+0xb9] and
-                                // repaints — it does NOT clear the selected
-                                // object [win+0xaf], so the FIELD marker
-                                // stays up (sysSelShip untouched); only the
-                                // pane mode + gizmo selection drop.
+                                // detail selection. 0x158c0 writes ONLY
+                                // [win+0xb9] and repaints — it does NOT
+                                // clear the selected object [win+0xaf], so
+                                // the FIELD marker stays up (sysSelShip
+                                // untouched); only the pane mode + gizmo
+                                // selection drop.
+                                sysPaneMode = 1;
                                 sysSelRow = -1;
                                 sysSelGizRow = -1;
                                 sysArmedGiz = -1;
                                 std::printf("ui sysview pane -> object list "
                                             "(My^Items 0x158c0)\n");
                                 break;
+                            case SysCtl::OtherItems: {
+                                // tP10-OTHERITEMS (msg 805 = 0x325, arm
+                                // 0x158f3; docs/re/_wip_tP10OTHERITEMS.md
+                                // F1): byte-for-byte the My^Items shape
+                                // with mode 4 — [win+0xb9] := 4, child
+                                // enable redraw 0x16cf0 (mode-1/4 share the
+                                // enable pattern, F2), generic repaint. The
+                                // LIST difference lives in the painter
+                                // fn 0x16754 jump-table slot 4 = 0x16c17,
+                                // the owner-INVERTED two-loop list (F4/F9):
+                                // foreign ships + every planet the viewer
+                                // does not own, UNCOLONISED worlds included.
+                                // Like My^Items it does NOT clear the
+                                // selected object; only pane mode + gizmo
+                                // selection drop.
+                                sysPaneMode = 4;
+                                sysSelRow = -1;
+                                sysSelGizRow = -1;
+                                sysArmedGiz = -1;
+                                std::printf("ui sysview pane -> other-items "
+                                            "list (Other^Items 0x158f3)\n");
+                                break;
+                            }
                             case SysCtl::Repeat: {
                                 // tP10-REPEAT-PORT (D48; docs/re/
                                 // _wip_tP10PANECTRLS.md F4/F15/F16/F17):
@@ -4158,7 +4201,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         // measured field marker. A SHIP row selects too; its
                         // field marker rides sysSelShip (tP10-SHIPORDER, the
                         // kind-agnostic highlight 0x1d662).
-                        const auto rows = systemRowList(camp, selected);
+                        const auto rows =
+                            sysPaneMode == 4
+                                ? ascend::ui::systemRowListOther(camp,
+                                                                 selected,
+                                                                 ag::kPlayer)
+                                : systemRowList(camp, selected);
                         if (row < int(rows.size())) {
                             sysSelRow = row;
                             // tP10-SHIPORDER: one selected object (0x1bdb4).
@@ -5057,20 +5105,49 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // 5*7+4=39, Vega 5*8+4=44 = the fitted records).
         const bool sysDetail = (screen == kScreenSystemView) &&
                                (sysSelRow >= 0);
+        // tP10-OTHERITEMS F6: the row-CLICK arm is SHARED between modes 1
+        // and 4 (jump table 0x1d4b04: mode1 -> 0x15ef9, mode4 -> 0x15ef9 —
+        // byte-identical), so sysSelRow indexes the CURRENT MODE's list;
+        // the detail-mode derivation must resolve through the SAME list the
+        // click ran against, else a mode-4 row index resolves into the
+        // mode-1 list.
+        const auto sysPaneRows =
+            (screen == kScreenSystemView && selected >= 0 &&
+             selected < int(camp.galaxy().stars.size()))
+                ? (sysPaneMode == 4
+                       ? ascend::ui::systemRowListOther(camp, selected,
+                                                        ag::kPlayer)
+                       : systemRowList(camp, selected))
+                : std::vector<ascend::ui::SysRow>{};
         const bool sysDetailShip =
-            sysDetail && selected >= 0 &&
-            selected < int(camp.galaxy().stars.size()) &&
-            sysSelRow < int(systemRowList(camp, selected).size()) &&
-            systemRowList(camp, selected)[size_t(sysSelRow)].ship;
+            sysDetail && sysSelRow < int(sysPaneRows.size()) &&
+            sysPaneRows[size_t(sysSelRow)].ship;
         if (screen == kScreenSystemView && sysDetail) {
             SDL_Rect rail{466, 0, 174, 142};
             SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
             SDL_RenderFillRect(ren, &rail);
             if (!sysDetailShip) {
-                const auto& ps = camp.planetAt(selected);
-                const int hdrec = statusPlanetSelector(
-                    ps.terrainRow,
-                    ag::Campaign::sizeClassFor(ps.surfaceCells));
+                // tP10-OTHERITEMS F9: a mode-4 row can be a FOREIGN or
+                // UNCOLONISED orbit; the header art is the RECORD's own
+                // terrain/size (orbitArtRecord, the tSYSSCR-18 per-orbit
+                // table whose home/colony slot IS the PlanetState selector),
+                // so foreign rows draw their own sphere instead of the
+                // star-colony PlanetState.
+                const int pidx = sysSelRow < int(sysPaneRows.size())
+                                     ? sysPaneRows[size_t(sysSelRow)]
+                                           .planetIndex
+                                     : -1;
+                const bool ownCol =
+                    sysSelRow >= 0 && sysSelRow < int(sysPaneRows.size()) &&
+                    sysPaneRows[size_t(sysSelRow)].planetOwner ==
+                        ag::kPlayer;
+                const int hdrec =
+                    ownCol
+                        ? statusPlanetSelector(
+                              camp.planetAt(selected).terrainRow,
+                              ag::Campaign::sizeClassFor(
+                                  camp.planetAt(selected).surfaceCells))
+                        : camp.orbitArtRecord(selected, pidx);
                 if (hdrec >= 0 && hdrec < int(kLibs[4].count())) {
                     const auto& r = kLibs[4].record(hdrec);
                     blitShape(ren, kLibs[4], hdrec,
@@ -8683,7 +8760,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         if (erec >= 0 && erec < int(raceflagLib.count()))
                             blitShape(ren, raceflagLib, erec, 476, 11);
                         std::string objName = s.name;
-                        const auto drows = systemRowList(camp, selected);
+                        // tP10-OTHERITEMS F6: resolve the selected row
+                        // through the CURRENT pane mode's list (the click
+                        // arm 0x15ef9 is shared by modes 1/4, so sysSelRow
+                        // indexes whichever list was on screen).
+                        const auto drows =
+                            sysPaneMode == 4
+                                ? ascend::ui::systemRowListOther(camp,
+                                                                 selected,
+                                                                 ag::kPlayer)
+                                : systemRowList(camp, selected);
                         if (sysSelRow < int(drows.size())) {
                             const SysRow& sr = drows[size_t(sysSelRow)];
                             if (!sr.ship && sr.planetIndex >= 0 &&
@@ -8976,15 +9062,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                      nm, false, inkin);
                         }
                     } else if (selected >= 0 &&
-                        selected < int(camp.galaxy().stars.size()) &&
-                        camp.starOwner(selected) == ag::kPlayer) {
+                        selected < int(camp.galaxy().stars.size())) {
                         const auto& s = camp.galaxy().stars[selected];
                         // tSYSSCR-9 ROW LIST (F46 LOOP A/B: own ships first,
                         // then own-race planets; sysview.h systemRowList —
                         // the t9G CRELL witness list [ship idx0, Crell II
                         // idx1]). t8's row-0 sphere drawing generalises to
                         // the planet rows; ship rows draw the SHIP ARM chrome.
-                        const auto rows = systemRowList(camp, selected);
+                        // tP10-OTHERITEMS (F3/F4): the pane MODE picks the
+                        // list — mode 4 (Other^Items, arm 0x158f3, painter
+                        // 0x16c17) is the same two-loop list with BOTH owner
+                        // predicates INVERTED (systemRowListOther); the
+                        // vendor's mode-1 list at an unowned star is EMPTY,
+                        // which is why the ctor seeds mode 4 there (F8), so
+                        // dropping the old starOwner==kPlayer paint gate is
+                        // mode-1-equivalent AND lets mode 4 draw.
+                        const bool otherPane = (sysPaneMode == 4);
+                        const auto rows = otherPane
+                            ? ascend::ui::systemRowListOther(camp, selected,
+                                                             ag::kPlayer)
+                            : systemRowList(camp, selected);
                         int row = 0;
                         for (const auto& sr : rows) {
                             if (sr.ship) {
@@ -9026,6 +9123,23 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // seamed-not-drawn (x-form built inside
                                 // 0x53e58, rec 0x11 not in the extracted lib).
                                 const int owner = sr.shipOwner;
+                                // tP10-OTHERITEMS F7 (row painter 0x14bc0
+                                // ship arm, runtime bytes 0x14d4e..0x14fba):
+                                // the PAINT-STYLE sentinel is -1 (own-row
+                                // paint) iff owner == actor; a FOREIGN row
+                                // takes branch 0x14f07 = the PLAIN blit
+                                // 0x5caac with NO team-colour block, then
+                                // the COMMON tail: flag 0x53dd8(rec,owner,
+                                // 4,2) and the name in white both draw for
+                                // foreign rows too, while the pip loop at
+                                // 0x14fa9 is GATED on the sentinel (`je
+                                // 0x14fe4` skips it when != -1). The
+                                // 0x4aa84 upgrade clause (a category-3 gizmo
+                                // range/capacity probe that promotes some
+                                // foreign rows to own-paint) is a NAMED
+                                // SEAM (F7) — the port draws every foreign
+                                // row on the plain path, never guessing.
+                                const bool ownRow = (owner == ag::kPlayer);
                                 const int arec = sysShipArtRec(sr.shipHull);
                                 const bool have =
                                     owner >= 0 && owner < 7 && arec >= 0 &&
@@ -9035,8 +9149,12 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                         smshipLibs[owner].record(arec);
                                     const Pt d = sysShipRowDest(
                                         int(ar.width), int(ar.height), row);
+                                    // F7: !ownRow -> SysShipBlit::Raw ->
+                                    // blockOffset 0 -> blitShapeIndexed draws
+                                    // UNTRANSLATED, exactly the vendor's
+                                    // 0x14f07 -> 0x5caac plain-blit branch.
                                     const SysShipBlit arm = sysShipBlit(
-                                        true, kSysShipWitnessC88,
+                                        ownRow, kSysShipWitnessC88,
                                         kSysShipWitnessC8c,
                                         kSysShipWitnessC98,
                                         sysShipT17(owner));
@@ -9107,7 +9225,8 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // the Y coordinate, the race arg is dead).
                                 const int npips = sysShipPipCount(
                                     camp.turn(), sr.shipBirth);
-                                if (npips > 0 && shipiconLib.count() > 0) {
+                                if (npips > 0 && ownRow &&
+                                    shipiconLib.count() > 0) {
                                     for (int pi = 0; pi < npips; pi++)
                                         blitShape(ren, shipiconLib, 0,
                                                   kSysShipPipX0 +
@@ -9135,11 +9254,29 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 // fill -> sphere -> name (sphere BEFORE
                                 // text). Witness: t338 row 0 rec11 0/1175 px,
                                 // row 2 rec31 0/1119.
-                                const auto& ps = camp.planetAt(selected);
-                                const int srec = statusPlanetSelector(
-                                    ps.terrainRow,
-                                    ag::Campaign::sizeClassFor(
-                                        ps.surfaceCells));
+                                // tP10-OTHERITEMS F9/F10: a mode-4 row may be
+                                // a FOREIGN or UNCOLONISED orbit (the vendor's
+                                // LOOP-B array is the star's FULL planet
+                                // array, owner byte [pl+0x57] per RECORD).
+                                // The vendor draws the RECORD's own
+                                // terrain/size art; the port's per-orbit art
+                                // table orbitArtRecord (tSYSSCR-18) is that
+                                // record, so non-own orbits draw their own
+                                // sphere while the player's colony keeps the
+                                // witnessed PlanetState selector.
+                                const bool ownOrbitRow =
+                                    sr.planetOwner == ag::kPlayer &&
+                                    sr.planetIndex ==
+                                        camp.colonisedOrbit(selected);
+                                const int srec = ownOrbitRow
+                                    ? statusPlanetSelector(
+                                          camp.planetAt(selected).terrainRow,
+                                          ag::Campaign::sizeClassFor(camp
+                                                              .planetAt(
+                                                                  selected)
+                                                              .surfaceCells))
+                                    : camp.orbitArtRecord(selected,
+                                                          sr.planetIndex);
                                 if (srec >= 0 && kLibs[4].count() == 55) {
                                     const auto& r = kLibs[4].record(srec);
                                     blitShape(ren, kLibs[4], srec,
@@ -9153,16 +9290,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     // tSYSSCR-9j OWNER FLAG on PLANET rows
                                     // too (planet arm 0x14c97 calls the SAME
                                     // 0x53dd8 helper, gate [pl+0x57]!=0xff =
-                                    // has-owner — LOOP B rows are own-race
-                                    // so always drawn): raceflag rec
-                                    // T17[owner] RAW at (477, 147+84*row),
-                                    // BEFORE the name text (0x14c97 <
-                                    // 0x14cf8). Witness: rec19 fits 1.000 at
-                                    // (477,147) and (477,231) — the t8 grab
-                                    // rows (_wip_tSYSSCR9j.md F11).
-                                    {
+                                    // has-owner): raceflag rec T17[owner]
+                                    // RAW at (477, 147+84*row), BEFORE the
+                                    // name text (0x14c97 < 0x14cf8). Witness:
+                                    // rec19 fits 1.000 at (477,147) and
+                                    // (477,231) — the t8 grab rows
+                                    // (_wip_tSYSSCR9j.md F11). tP10-OTHERITEMS
+                                    // F10: the gate is the row's OWNER BYTE —
+                                    // an UNCOLONISED mode-4 row (owner 0xFF,
+                                    // the port's -1) draws NO flag (0x14c81
+                                    // `je 0x14cc3` skips both flag and ramp).
+                                    if (sr.planetOwner >= 0) {
                                         const int pfrec =
-                                            sysShipT17(sr.shipOwner);
+                                            sysShipT17(sr.planetOwner);
                                         if (pfrec >= 0 &&
                                             pfrec < int(raceflagLib.count()))
                                             blitShape(ren, raceflagLib, pfrec,
@@ -9189,10 +9329,29 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     }
                                 }
                                 if (!s.planets.empty() &&
-                                    sr.planetIndex < int(s.planets.size()))
+                                    sr.planetIndex < int(s.planets.size())) {
+                                    // tP10-OTHERITEMS F10 NAME INK (planet
+                                    // arm 0x14c6b..0x14cbf): default ink
+                                    // 0xf3 WHITE; a row WITH an owner gets
+                                    // 0x13 + 4*T18[owner] (measured T18 =
+                                    // {0,1,6,2,2,...} unanimous across saves
+                                    // 54/55/56 — owner 0 -> 0x13 = pal19
+                                    // green, exactly the mode-1 own-row ink
+                                    // the port already drew). An UNCOLONISED
+                                    // row never indexes T18 (0x14c81 je), so
+                                    // it draws WHITE.
+                                    const int pink = ascend::ui::
+                                        sysPlanetNameInk(sr.planetOwner);
+                                    const uint32_t pa = chromePaletteArgb(
+                                        pink);
+                                    const SDL_Color pc{
+                                        uint8_t((pa >> 16) & 0xff),
+                                        uint8_t((pa >> 8) & 0xff),
+                                        uint8_t(pa & 0xff), 255};
                                     txt.draw(ren, 494, 147 + kSysRowPitch * row,
                                              s.planets[sr.planetIndex].name,
-                                             false, kSysNameGreen);
+                                             false, pc);
+                                }
                             }
                             ++row;
                         }

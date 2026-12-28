@@ -1004,4 +1004,50 @@ std::vector<SysRow> systemRowList(const ascend::game::Campaign& camp,
     return out;
 }
 
+// tP10-OTHERITEMS (docs/re/_wip_tP10OTHERITEMS.md F3/F4/F9) — the mode-4 arm
+// 0x16c17 of the ONE list painter fn 0x16754 (jump-table slot 4 at code
+// 0x1d5b94+4*4; the mode byte [win+0xb9] is set by the Other^Items button
+// arm 0x158f3). Verbatim diff vs mode 1 (F4): LOOP A keeps ships whose
+// owner != actor (`je next` at 0x16c70 vs mode 1's `jne next`), LOOP B keeps
+// planets whose owner byte != actor (0x16cbc). The LOOP-B SOURCE is the
+// star's FULL planet array [[core]+0x46+4i] count [core+0x5a] — measured
+// (F9, save 59.sav) to hold EVERY orbit incl. UNCOLONISED ones (owner byte
+// 0xFF): Highbeam [FF,FF,FF,2,FF] yields 5 mode-4 rows, Stavern [FF] yields
+// 1. Insert calls, row order (ships then planets) and the row-mode word
+// encoding are mode-IDENTICAL (F4), so sysRowIsShip's sign law is unchanged.
+// PORT MODEL (named seam, F9 agreement table 17/18): the port models ONE
+// colonised orbit per star (t406), so the port's per-planet owner is
+// starOwner(star) at colonisedOrbit(star) and -1 (vendor 0xFF) elsewhere;
+// multi-colony foreign stars collapse to the single-colony model.
+std::vector<SysRow> systemRowListOther(const ascend::game::Campaign& camp,
+                                       int star, int viewer) {
+    std::vector<SysRow> out;
+    const auto& g = camp.galaxy();
+    if (star < 0 || star >= int(g.stars.size())) return out;
+    // LOOP A (0x16c36): 0x22304 same-system scan minus owner==actor. The
+    // port's kind-4 analog is fleet_ (systemRowList's t256c seam applies
+    // unchanged); the mode-4 arm has NO owner>=7 name leg (F4: mode 1's
+    // 0x167e2 leg is absent here).
+    for (size_t fi = 0; fi < camp.fleet().size(); ++fi) {
+        const auto& sh = camp.fleet()[fi];
+        if (sh.owner != viewer && sh.from == star)
+            out.push_back(SysRow{true, sh.owner, -1, sh.birthTurn,
+                                 sh.hullClass, int(fi)});
+    }
+    // LOOP B (0x16ca0): every orbit of the viewed star except the viewer's.
+    const int so = camp.starOwner(star);
+    const int colony = (so >= 0) ? camp.colonisedOrbit(star) : -1;
+    const auto& pls = g.stars[size_t(star)].planets;
+    for (int i = 0; i < int(pls.size()); ++i) {
+        const int owner = (i == colony) ? so : -1;  // -1 = vendor 0xFF
+        if (owner == viewer) continue;              // 0x16cbc je next
+        SysRow r;
+        r.ship = false;
+        r.planetIndex = i;
+        r.planetOwner = owner;
+        out.push_back(r);
+    }
+    return out;
+}
+
 }  // namespace ascend::ui

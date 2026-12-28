@@ -405,7 +405,7 @@ TEST(sysview_rowclick_wiring_tsys2a) {
     // arm 0x15fed gizmo-row handler; the object-list arm (which sets
     // sysSelRow/sysSelDot) follows in the else. The pin window covers both
     // arms; the ordering law (console < rowhit < dots) is unchanged.
-    const std::string blk = src.substr(row, 5200);
+    const std::string blk = src.substr(row, 5900);  // tP10-OTHERITEMS widened (mode-branch insert)
     CHECK(blk.find("sysSelRow = row;") != std::string::npos);
     CHECK(blk.find("sysSelDot = rows[size_t(row)].ship") != std::string::npos);
     // (3) the field painter draws the marker when d.planetIndex == sysSelDot
@@ -458,7 +458,9 @@ TEST(sysview_rowclick_wiring_tsys2a) {
     // is gone too — the port's sysSelRow/sysSelGizRow/sysArmedGiz drop,
     // sysSelShip stands).
     // Entry sites still reset both together.
-    CHECK(rowReset == dotReset + 5);
+    // tP10-OTHERITEMS +1: the Other^Items arm 0x158f3 clears the pane row
+    // selection like the My^Items arm (F1: byte-identical shape, mode 4).
+    CHECK(rowReset == dotReset + 6);
     CHECK(count("pane -> object list") >= 1);  // the My^Items exit is wired
 }
 
