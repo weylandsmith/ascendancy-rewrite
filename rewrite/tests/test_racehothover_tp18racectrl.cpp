@@ -168,7 +168,9 @@ TEST(race_slot_hot_rect_is_per_slot_not_strip_level_tp18racectrl) {
 TEST(race_slot_paint_leg_uses_the_picker_tp18racectrl) {
     const std::string src = readRepo("rewrite/src/ui/ui.cpp");
     CHECK(!src.empty());
-    const auto at = src.find("raceSlotFace(i, visible, hot)");
+    // tP19d: the picker takes the colour-byte vector too (vendor 0x32000
+    // indexes the family off the race's colour byte, not the slot index).
+    const auto at = src.find("raceSlotFace(i, visible, hot, cbyte");
     CHECK(at != std::string::npos);
     if (at == std::string::npos) return;
     const std::string near = src.substr(at - 700, 900);

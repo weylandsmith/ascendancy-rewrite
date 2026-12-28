@@ -5,6 +5,16 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-28
+- The race-filter buttons now show each species in the colour that species was
+  actually dealt this game, instead of always showing the same colour in the
+  same slot. The original picks a different colour per race when the game is
+  set up and paints each button from that race's colour; the buttons are now
+  the same set of colours in a per-game order, and a button beyond the number
+  of races in play stays grey.
+- Each race-filter button's thin pale outline now sits one pixel outside the
+  button, where the original draws it. It used to be drawn one pixel down and
+  to the right, which dragged 33 pale pixels of outline across the face of the
+  species portrait inside the button.
 - The "Exit <ESC>" corner popup no longer swallows the right-hand race-filter
   button. It used to appear whenever the mouse came within 24 pixels of a
   screen corner — a guess, labelled as one — and that 24x24 corner zone

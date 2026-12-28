@@ -200,9 +200,50 @@ extern const RaceSlot kRaceSlots[7];
 // CHROMATIC per slot; hidden 23.2 and NEUTRAL (max-min channel < 1) — so the
 // on/off encoding is hue+outline AND luminance (the CVD law is satisfied by
 // the vendor art itself, no port ramp needed).
-inline constexpr int kRaceSlotFrameBase(int i) { return 20 + 5 * i; }
-inline constexpr int kRaceSlotFrameVisible(int i) { return kRaceSlotFrameBase(i) + 2; }
-inline constexpr int kRaceSlotFrameHidden(int i) { return kRaceSlotFrameBase(i) + 4; }
+// tP19d-RACESLOT-RACEORDER (docs/re/_wip_tP18RACECTRL.md F12/F13/F14): the
+// family index is the slot's race COLOUR BYTE, not the slot index. Producer
+// 0x32000 (save-runtime code bytes): `imul ebx, race_row(i)[+2], 5; add ebx,0x14;
+// mov word [i*0xe + [esi+0xab] + 0xc], bx` for i < word[state+0xd88] — i.e.
+// control[i].shapeframe = 20 + 5*colour(i), and slots AT/BEYOND the race count
+// never get their frame word written. MEASURED (20 saves of the t=1086 sitting,
+// scripts/tP19d_raceslot_race.py): race-row byte +2 = [0,1,6,2,2,0,0] with the
+// count word 4, and the live strip paints family bases [20,25,50,30] in slot
+// order (tP18 F6) — 20+5*{0,1,6,2} exactly; a byte-offset scan of the whole
+// 494-byte race record finds byte +2 as the ONLY offset whose rows 0..3 read
+// [0,1,6,2] (scripts/tP19d_discriminate.py), so it is neither the slot index
+// (would give 20,25,30,35) nor the species index (roster [19,2,11,0,9] would
+// give out-of-range bases). Byte +2 is the same byte the star-paint ramp reads
+// at 0x29980 (`0x13 + 4*byte`, t425b S-f) and the byte FUN_000232ec assigns as
+// a distinct rand()%7 draw per race row (0x232f5/0x23320 write row+8 of the
+// 0x1ee-stride row base 0x12e16 == row+2) — the port's own copy of that law is
+// assignRaceColours() (menulaw.cpp, cited FUN_000232ec).
+// SLOTS >= THE RACE COUNT render the family's +4 GREY member: the seven +4
+// members (frames 24,29,...,54) are SEVEN BYTE-IDENTICAL 16x16 faces, index
+// multiset {0:191, 6:65} and no other 1starmap record has that signature, so
+// grey is family-independent; the live frames at count=4 show exactly 4
+// chromatic slots + 3 achromatic ones (mean |max-min| 0.7, slots 5-7,
+// work/r1/tP18RACECTRL2/BASE_park0.png), and [win+0xd8] inits 0xff with NO
+// count-masking writer anywhere (tP19d_mask_writer.py: the only byte[+0xd8]
+// writers are the two 0xff inits, the msg-62 toggle 0x2783a/0x27846 and the
+// scene-frame restore 0x29349), so the grey CANNOT be the filter mask.
+// SEAM (named, not closed): whether the grey comes from the unwritten frame
+// word or from a mask bit the saves cannot show — the control array and
+// win+0xd8 are NOT in the save image (stride-14 scan for the frame vectors
+// [20,25,50,30]/[22,27,52,32]/[24,29,54,34]/[20,25,30,35]: zero hits,
+// scripts/tP19d_ctrlarray_find.py). Both mechanisms render identically because
+// the +4 member is family-invariant, so the port implements the observable.
+// colourByte < 0 (no colour data for the slot) falls back to the slot index —
+// the windows.txt template column, which is what the table itself carries.
+inline constexpr int kRaceSlotFrameBase(int i, int colourByte = -1) {
+    return colourByte >= 0 && colourByte < 7 ? 20 + 5 * colourByte : 20 + 5 * i;
+}
+inline constexpr int kRaceSlotFrameVisible(int i, int colourByte = -1) {
+    return kRaceSlotFrameBase(i, colourByte) + 2;
+}
+inline constexpr int kRaceSlotFrameHidden(int i, int colourByte = -1) {
+    return kRaceSlotFrameBase(i, colourByte) + 4;
+}
+
 
 // tP18-HOTFACE-RACECONTROLS HOVER LAW (docs/re/_wip_tP18RACECTRL.md F2/F4/F5).
 // The third family member +3 ("brighter + outline", 17x17) is the HOVER face,
@@ -227,13 +268,26 @@ inline constexpr int kRaceSlotFrameHidden(int i) { return kRaceSlotFrameBase(i) 
 // visible bit (win+0xd8, ui.cpp:3797) AND the pointer inside kRaceSlots[i].rect;
 // PRESENTATION = blit base+3 instead of base+2. Per-slot, not strip-level: the
 // 5 px gap between slots and the strip backdrop both light NOTHING (tP18 F2).
-inline constexpr int kRaceSlotFrameHover(int i) { return kRaceSlotFrameBase(i) + 3; }
-// The picker, pure so the law is pinned rather than asserted against source
-// text: a filtered slot NEVER takes +3, and a hot visible slot never takes +2.
-inline constexpr int raceSlotFace(int i, bool visible, bool hot) {
-    if (!visible) return kRaceSlotFrameHidden(i);
-    return hot ? kRaceSlotFrameHover(i) : kRaceSlotFrameVisible(i);
+inline constexpr int kRaceSlotFrameHover(int i, int colourByte = -1) {
+    return kRaceSlotFrameBase(i, colourByte) + 3;
 }
+// tP19d RACE-COUNT BOUND (F13/F14): 0x32000 writes the per-slot shapeframe word
+// only for i < word[state+0xd88] (the race-count word), so a slot at or beyond
+// the count has no family at all and renders the +4 GREY member — and since the
+// grey member has no brighter sibling (tP18 F5: the +4 member is 16x16
+// idx0/idx6 with no brighter variant in the family), it takes NO hover face
+// either. `raceCount` is the port's owner count (Campaign::ownerCount), the
+// port's analogue of the count word; pass 7 to mean "all slots initialised".
+// The picker, pure so the law is pinned rather than asserted against source
+// text: a filtered or uninitialised slot NEVER takes +3, and a hot visible slot
+// never takes +2.
+inline constexpr int raceSlotFace(int i, bool visible, bool hot,
+                                  int colourByte = -1, int raceCount = 7) {
+    if (!visible || i >= raceCount) return kRaceSlotFrameHidden(i, colourByte);
+    return hot ? kRaceSlotFrameHover(i, colourByte)
+               : kRaceSlotFrameVisible(i, colourByte);
+}
+
 
 // tP18 F5 SECOND FINDING (cold-render seam, NOT part of the hover law): the
 // vendor draws a 19x19 WHITE (game.pal idx103 = (190,255,255)) 1-px ring at the

@@ -237,6 +237,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // msg 62 toggles bit (1<<slot); consumer 0x27258 skips a race's records
     // when its bit is clear). bit i == race slot i VISIBLE.
     unsigned raceVisibleMask = kRaceFilterInit;
+    // tP19d-RACESLOT-RACEORDER (docs/re/_wip_tP18RACECTRL.md F12/F13/F14): the
+    // per-slot race COLOUR BYTE (vendor race-row byte +2, the byte 0x32000 turns
+    // into the slot's shapeframe via `20 + 5*byte`). The port's copy of the
+    // writer is assignRaceColours() (menulaw.cpp, cited FUN_000232ec @0x232ec:
+    // row0 = the player's picked chip, rows 1..count-1 = distinct rand()%7
+    // draws, nothing written at all when count <= 1). Computed ONCE here from
+    // the same seed the species screen uses (the seed value itself is a named
+    // seam, title.cpp:275 — the LAW ports, not one save's permutation), so the
+    // strip and the species rings can never disagree about a race's colour.
+    unsigned char raceColour[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    {
+        unsigned int colourLcg = 0x12e10u;
+        assignRaceColours(0, camp.ownerCount(), &colourLcg, raceColour);
+    }
+    // The vendor's race-count word (word[state+0xd88]) bounds which slots get a
+    // face at all (0x32000 loop bound); the port's analogue is the campaign's
+    // owner count clamped to the 7 controls windows.txt declares.
+    const int raceSlotCount =
+        camp.ownerCount() < 0 ? 0 : (camp.ownerCount() > 7 ? 7 : camp.ownerCount());
+
     int selected = -1;
     // t402 PLANETS LIST screen state: scroll step + selected row (indices
     // into statusPlanets(); selection is PORT law — the vendor row click
@@ -5703,6 +5723,16 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                            rs.rect.x1 - rs.rect.x0 + 1,
                            rs.rect.y1 - rs.rect.y0 + 1};
                 const bool visible = (raceVisibleMask & (1u << i)) != 0u;
+                // tP19d-RACESLOT-RACEORDER (docs/re/_wip_tP18RACECTRL.md
+                // F12/F13/F14): the family this slot paints is chosen by the
+                // slot's race COLOUR BYTE, not by the slot index — vendor
+                // 0x32000 stores control[i].shapeframe = 20 + 5*race_row(i)[+2]
+                // (measured: row+2 = [0,1,6,2,2,0,0] with the count word 4, and
+                // the live strip paints families [20,25,50,30] in slot order,
+                // tP18 F6). Slots at or beyond the race count never get a frame
+                // word written, so they render the +4 grey member — which is
+                // byte-identical for all seven families, hence grey regardless.
+                const int cbyte = i < raceSlotCount ? int(raceColour[i]) : -1;
                 // tP18-HOTFACE-RACECONTROLS (docs/re/_wip_tP18RACECTRL.md F2/F4/
                 // F5): the vendor swaps this slot's face from the family's +2
                 // member to its +3 member while the pointer is inside the slot
@@ -5713,12 +5743,20 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 int hfx = 0, hfy = 0;
                 SDL_GetMouseState(&hfx, &hfy);
                 const bool hot = visible && inRect(rs.rect, Pt{hfx, hfy});
-                const int face = raceSlotFace(i, visible, hot);
-                if (iconLib >= 0 && blitShape(ren, kLibs[iconLib], face,
-                                              r.x, r.y))
+                const int face = raceSlotFace(i, visible, hot, cbyte,
+                                              raceSlotCount);
+                if (iconLib >= 0 &&
+                    blitShapeScaleF(ren, kLibs[iconLib], face, r.x, r.y, 1.0))
                     continue;
                 // DEGRADED (data-less clone path, publish law): CVD-safe
-                // kOwnerRgb fill, luminance-halved when filtered.
+                // kOwnerRgb fill, luminance-halved when filtered. STILL keyed by
+                // SLOT index, deliberately: kOwnerRgb is the port's own
+                // searched CVD-safe set indexed by OWNER (layout.h), not the
+                // vendor's 0x10+4*colour-byte ramp, so keying it by cbyte would
+                // mix two unrelated colour systems. Mapping the port's owner
+                // palette through the vendor colour byte is a separate question
+                // (it would move star tints and fleet pips too) — named seam in
+                // docs/re/_wip_tP18RACECTRL.md F14(5b), NOT done here.
                 RGB c = kOwnerRgb[i];
                 if (!visible)
                     c = RGB{uint8_t(c.r / 2), uint8_t(c.g / 2), uint8_t(c.b / 2)};
