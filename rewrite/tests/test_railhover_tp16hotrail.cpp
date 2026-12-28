@@ -17,10 +17,12 @@
 //                         value (F7), so corpus teal and live hover are the
 //                         same face
 //   (553,295)          -> RACES teal 3145 (the two raceflag faces eat fill px)
-//   (553,325) Intel    -> NO teal AND no navy fill: the Intelligence row draws
-//                         no button fill on the map at all (its STATE list is
-//                         "1 7"); its species-menu hover is UNMEASURED, so it
-//                         gets no hover face here (named seam, not invented).
+//   (553,325) Intel    -> NO teal AND no navy fill on the MAP: the row draws
+//                         no fill on screen 1 at all (railActive fact). Its
+//                         SPECIES-MENU hover was measured later
+//                         (tP17-HOTFACE-INTEL, scripts/tP17INTEL_live.py):
+//                         teal 4691 px full-rect, leave-clears — hover is
+//                         universal, screen-gating is railActive's job.
 // The FACE (px-by-px on dbg-t330 04_entered vs 11_scr_status, STATUS rect):
 // 3925/4929 px changed; the dominant pair is navy (12,32,48)=pal242 -> teal
 // (16,69,77)=pal150 with 3823 px; the remaining changed px are the mouse-arrow
@@ -66,11 +68,18 @@ TEST(rail_hover_fill_table_tp16hotrail) {
     CHECK(au::railHasHoverFace(au::RailButton::Research));
     CHECK(au::railHasHoverFace(au::RailButton::SpecialAbility));
     CHECK(au::railHasHoverFace(au::RailButton::Races));
-    // Intelligence: UNMEASURED hover (F9 S6 — no fill on the map at all), so
-    // it must NEVER take the hot arm (named seam).
-    CHECK(!au::railHasHoverFace(au::RailButton::Intelligence));
-    CHECK(au::railFillColour(au::RailButton::Intelligence, true).r == 12);
-    CHECK(au::railFillColour(au::RailButton::Intelligence, true).b == 48);
+    // Intelligence DOES have the hover face (tP17-HOTFACE-INTEL F2, live
+    // vendor witness on the SPECIES MENU: cold navy n=4756 -> hover teal
+    // t=4691 over its whole rect at (553,325) and (500,320), clearing on
+    // leave; docs/re/_wip_tP17INTEL.md). The tP16 exclusion was this test's
+    // invention from the MAP-side absence (no fill on screen 1 at all) — that
+    // is a railActive fact (P2), not a hover-face fact.
+    CHECK(au::railHasHoverFace(au::RailButton::Intelligence));
+    CHECK(au::railFillColour(au::RailButton::Intelligence, true).r == 16);
+    CHECK(au::railFillColour(au::RailButton::Intelligence, true).g == 69);
+    CHECK(au::railFillColour(au::RailButton::Intelligence, true).b == 77);
+    CHECK(au::railFillColour(au::RailButton::Intelligence, false).r == 12);
+    CHECK(au::railFillColour(au::RailButton::Intelligence, false).b == 48);
 }
 
 // P1 — the two fills are game.pal indices 242 and 150 (the SAME pair the
@@ -102,8 +111,9 @@ TEST(rail_hover_fills_are_pal_242_and_150_tp16hotrail) {
 // P2 — GEOMETRY: the hot-test set is the five MAP rows via railActive, the
 // rects the witness poked are inside their own row and no neighbour's, and
 // the rows are disjoint from each other EXCEPT the documented RACES /
-// Intelligence overlap (286-316 vs 303-333) — which can never double-light
-// because Intelligence has no hover face (P0) and is inactive on the map.
+// Intelligence overlap (286-316 vs 303-333) — which can never double-light:
+// on the map Intelligence is inactive (railActive), and on the species menu
+// RACES is inactive, so at most one hoverable row ever covers the overlap.
 TEST(rail_hover_rects_and_active_set_tp16hotrail) {
     // The witness poke points (live steps S1/S2/S4/S5/S8) land on exactly one
     // active row each.
@@ -122,6 +132,28 @@ TEST(rail_hover_rects_and_active_set_tp16hotrail) {
     // RACES/Intelligence rect overlap can never produce two hot rows.
     CHECK(!au::railActive(au::RailButton::Intelligence, au::kScreenMap));
     CHECK(au::railActive(au::RailButton::Intelligence, au::kScreenSpecies));
+    // tP17 witness points: (553,325)/(500,320) sit in the Intel-exclusive
+    // band y317-333; (553,295) (the RACES-open click) sits in the RACES-only
+    // band y286-302. Screen 7: ONLY Intel is active (STATE "1 7"), so the
+    // Intel-band points hit exactly 1 and the RACES-band point hits 0. Map:
+    // the Intel-band points hit NOTHING active (Intel inactive, points below
+    // RACES' y316 — that is tP16 F9 S6's "no fill on the map") while
+    // (553,295) hits RACES exactly once.
+    const std::array<std::array<int, 4>, 3> p17{{
+        {{553, 325, 1, 0}}, {{500, 320, 1, 0}}, {{553, 295, 0, 1}}}};
+    for (const auto& pr : p17) {
+        const au::Pt p{pr[0], pr[1]};
+        int hits7 = 0, hits1 = 0;
+        for (int i = 0; i < au::kRailButtonCount; i++) {
+            const au::RailButton b = static_cast<au::RailButton>(i);
+            if (au::railActive(b, au::kScreenSpecies) && au::inRect(au::kRail[i].rect, p))
+                hits7++;
+            if (au::railActive(b, au::kScreenMap) && au::inRect(au::kRail[i].rect, p))
+                hits1++;
+        }
+        CHECK(hits7 == pr[2]);
+        CHECK(hits1 == pr[3]);
+    }
     // The neutral point (200,400) — the witness's cold baseline — is outside
     // every rail rect.
     for (int i = 0; i < au::kRailButtonCount; i++)

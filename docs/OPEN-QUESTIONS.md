@@ -7344,3 +7344,38 @@ STILL OPEN: (a) Intelligence hover on the SPECIES MENU (screen 7) — unmeasured
 (b) the vendor map draws no Intel-row fill while the port draws chrome there —
 a chrome question, not a hover question; (c) NEXTTURN/NEXTTURNCONT stay
 D46-BLOCKED (unchanged from tP15 F18).
+
+tP17-HOTFACE-INTEL 2026-12-28 — THE INTELLIGENCE ROW DOES HAVE A HOVER FACE
+ON THE SPECIES MENU: MEASURED + PORTED + WITNESSED. docs/re/_wip_tP17INTEL.md
+F1..F6. Closes tP16 STILL-OPEN (a). LIVE vendor witness
+(scripts/tP17INTEL_live.py, display :9, RFB->XTEST motion only, ONE click the
+whole protocol — the RACES rail at (553,295) to open screen 7, MOVE-only
+inside it): cold navy n=4756 / hover teal t=4691 over the full Intel rect
+474,303-632,333 at TWO pointer points (553,325) and (500,320), leave clears
+(n=4756 again); vision-verified (the button reads "Intelligence" navy cold,
+teal with the arrow on it hot). AMBIGUITY KILLED TWICE: (a) table control —
+among all 132 windows.txt records, Intelligence is the ONLY window whose STATE
+list contains 7 AND whose rect overlaps 474,303-632,333; (b) band control —
+the pokes sit in the Intel-exclusive band y317-333 that no other rail rect
+covers (RACES ends y316), and that band censuses teal t=2399/2361 hot vs
+n=2612 cold. LAW: TRIGGER mouse-move into the rect on screen 7 (no click);
+PREDICATE railActive (STATE "1 7") && pointer in rect; PRESENTATION whole-
+rect fill pal242 (12,32,48) -> pal150 (16,69,77), label unchanged, no icon
+(WINITEMS 0). THE RAIL HOVER FACE IS UNIVERSAL across all six rail buttons;
+what differs per button is WHICH SCREEN it draws on (the STATE list), already
+modelled by railActive. The tP16 exclusion railHasHoverFace(Intelligence)==
+false was an over-generalisation of the MAP-side absence (no fill at all on
+screen 1 — a railActive fact, not a hover fact). PORT: hudlayout.h
+railHasHoverFace -> always true (railActive unchanged); pins
+test_railhover_tp16hotrail.cpp P0 flipped to hover-TRUE with the witness
+cited, P2 gains the screen-7 geometry arm (Intel-band pokes hit exactly one
+active row on screen 7, zero on the map; (553,295) hits zero active on screen
+7 — RACES inactive there — and one on the map). MUTATION: re-adding the
+exclusion -> 4 P0 kills; restored -> suite 1192/0. PORT WITNESS
+scripts/tP17INTEL_witness.sh + tP17INTEL_pcensus.py CENSUS_EXIT=0 (Xvfb :97,
+warp-only): cold n=4380 -> hover INTEL-only t=2512 + overlap t=1868 -> leave
+cleared; map frames show no Intel-band fill (matches vendor). STILL OPEN from
+tP16: (b) the vendor map draws no Intel-row fill while the port draws chrome
+there (a chrome question, not a hover question); (c) NEXTTURN/NEXTTURNCONT
+stay D46-BLOCKED. Next unmeasured hover surface per tP15 F18: the RACECONTROLS
+species rows (TYPE 3, third vtable).

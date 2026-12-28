@@ -123,15 +123,18 @@ inline constexpr int kRailIconDx = 109;  // SHAPEITEM dx verbatim
 // The corpus's apparent stickiness is a CAPTURE ARTEFACT (F7: xsend warps do
 // not deliver SDL-accepted motion, so the leave-repaint never fires) — the
 // port must NOT model a click-sticky selected state.
-// Intelligence is EXCLUDED: on the map it draws no button fill at all (F9 S6:
-// neither navy nor teal at (553,325) — the row area is chrome texture), and
-// its hover on the species menu (screen 7, its other active screen) is
-// UNMEASURED. Named seam, not an invented state.
+// HOVER IS UNIVERSAL across all six rail buttons (tP17-HOTFACE-INTEL F2/F3,
+// docs/re/_wip_tP17INTEL.md): the Intelligence row was measured LIVE on the
+// species menu — cold navy n=4756 / hover teal t=4691 over its full rect
+// (pointer at (553,325) and (500,320), leave clears; vision-verified), and it
+// is the ONLY window whose STATE list contains 7 overlapping its rect. What
+// differs per button is WHICH SCREEN it draws on — the STATE list — and that
+// is railActive's job (statuslaw.cpp), not this predicate's. The map-side
+// absence (tP16 F9 S6: no fill at (553,325) on screen 1) is a railActive
+// fact, already modelled; it is NOT a hover-face exclusion.
 inline constexpr RGB kRailFillCold{12, 32, 48};  // game.pal idx 242
 inline constexpr RGB kRailFillHot{16, 69, 77};   // game.pal idx 150
-inline constexpr bool railHasHoverFace(RailButton b) {
-    return b != RailButton::Intelligence;
-}
+inline constexpr bool railHasHoverFace(RailButton /*b*/) { return true; }
 inline constexpr RGB railFillColour(RailButton b, bool hot) {
     return (hot && railHasHoverFace(b)) ? kRailFillHot : kRailFillCold;
 }

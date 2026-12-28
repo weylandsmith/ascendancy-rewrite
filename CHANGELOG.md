@@ -8,8 +8,9 @@ evidence behind each change (cited addresses, measurements, pin tests).
 - The right-hand rail buttons (Planets, Ships, Research, Special Ability,
   Species) now light up teal under the mouse, exactly like the original: the
   whole button fill turns teal while hovered and returns to navy when the
-  pointer leaves. The Intelligence row has no hover face, matching the
-  original.
+  pointer leaves. The Intelligence button lights up the same way on the
+  Species screen, where it lives (measured on the original this time, not
+  assumed).
 - Strategic-map buttons now light up under the mouse too: the map control row
   (rotate, zoom, centre, and the four layer toggles) turns teal when hovered,
   or purple when a layer that is ON is hovered, exactly like the original.

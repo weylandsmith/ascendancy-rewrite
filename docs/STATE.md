@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-28T06:30
+updated: 2026-12-28T09:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,32 +101,36 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP17-HOTFACE-INTEL (DOES THE INTELLIGENCE ROW HAVE A HOVER FACE ON THE
-SPECIES MENU? — the last unmeasured rail surface after tP16). ORDERING:
-tP16-HOTFACE-RAIL landed the rail hover face for the five MAP rows (live
-vendor witness + port + pins + port witness, docs/re/_wip_tP16HOTRAIL.md
-F1..F10). The one rail surface left UNMEASURED is the Intelligence row on the
-SPECIES MENU (screen 7 — its STATE list is "1 7", t264 windows.txt ln843): on
-the MAP it draws no button fill at all (F9 S6: neither navy nor teal at
-(553,325); the row area there is chrome texture), and the port's
-railActive(Intelligence, map)==false already matches that. DO: extend
-scripts/tP16HOTRAIL_live.py (works against the live production session,
-display :9 — RFB->XTEST motion ONLY, `import -window root`, origin +80+100,
-colour drift +-1 so census tolerance L1<=6): click RACES (553,295) to open the
-species menu, census the INTEL rect (474,303-632,633 clipped) cold, warp onto
-it, census hot, warp off, census clear, Escape back to map. TEST, don't
-assume: if the row has no fill on screen 7 either, the honest answer is NO
-HOVER FACE and the question closes UNWITNESSED-BY-ABSENCE; if it lights, port
-one hover arm for screen 7 (railFillColour already takes the button argument;
-the pin file test_railhover_tp16hotrail.cpp P0 currently pins Intelligence as
-NO-hover — a positive witness flips that pin, with the witness cited).
-RELATED-BUT-SEPARATE if Intel closes negative: the RACECONTROLS species rows
-(TYPE 3, third vtable, tP15 F18) are the next unmeasured hover surface.
-DO NOT: re-measure the five map rows (closed, F6/F9/F10); port Pass/Auto
-round-advance (D46 BLOCKED, TRIGGER UNKNOWN); touch fleet rows (0xf3
-hover-ink, docs/re/flowmap-fleetlist.md R1); start the push (P13 push-now
-answer still UNANSWERED as of this iteration — grep docs/DECISIONS.md for
-'P13 ' first; a push-now answer JUMPS the queue, docs/re/_wip_tPUSH11.md).
+NEXT tP18-HOTFACE-RACECONTROLS (DO THE SPECIES-MENU RACE ROWS HAVE A HOVER
+FACE? — the next unmeasured hover surface after tP17). ORDERING: tP16 landed
+the rail hover for the five MAP rows; tP17 landed the Intelligence row on the
+species menu (live witness + port + pins + port witness,
+docs/re/_wip_tP17INTEL.md F1..F6). tP15 F18(c) named the RACECONTROLS species
+rows (TYPE 3, THIRD vtable — not the TYPE 0/TYPE 5 families the 242->150 fill
+law and the SHAPEFRAME well law were measured on) as the largest surface the
+hover laws do NOT yet cover; they live on the species menu (screen 7) right
+above the Intelligence row, and tP17's live rig already opens that screen
+safely. DO: extend scripts/tP17INTEL_live.py (works against the live
+production session, display :9 — RFB->XTEST motion ONLY, `import -window
+root`, origin +80+100, colour drift +-1 so census tolerance L1<=6; Escape the
+menu via `DISPLAY=:9 ./tools/xsend "DOSBox-X 2025.02.01: ASCEND - 100%" key
+Escape` — the RFB key channel did NOT land Escape, tP17 F5). Get the
+RACECONTROLS row rects from windows.txt (TYPE 3 records, PARENT RACECONTROLS
+— grep ln843 neighbourhood; the rows sit roughly y=50..290 x=474..632 by the
+t436 sighting of "four large circular race portraits"), then census
+cold/hot/clear per row exactly as tP17 F2 (two hover points per row inside
+each rect, park between). TEST, don't assume: TYPE 3 may use the SHAPEFRAME
+well swap (242->150/202, tP14 law) or a portrait-frame effect instead of the
+flat fill swap — census BOTH pal150 teal and pal202 purple (77,60,85), and
+diff the whole row rect cold-vs-hot for any third mechanism. If rows have no
+hover face, the honest answer is NO HOVER FACE (close by absence with the
+census cited); if they do, port one hover arm for TYPE-3 rows with the pin +
+port witness per the tP17 pattern. DO NOT: re-measure the rail rows or
+Intelligence (closed, tP16 F6/F9/F10, tP17 F2); port Pass/Auto round-advance
+(D46 BLOCKED, TRIGGER UNKNOWN); touch fleet rows (0xf3 hover-ink,
+docs/re/flowmap-fleetlist.md R1); start the push (P13 push-now answer still
+UNANSWERED as of 2026-12-28 — grep docs/DECISIONS.md for 'P13 ' first; a
+push-now answer JUMPS the queue, docs/re/_wip_tPUSH11.md).
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
@@ -252,6 +256,47 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP17-HOTFACE-INTEL 2026-12-28 (THE INTELLIGENCE BUTTON NOW LIGHTS UP
+TEAL UNDER THE MOUSE ON THE SPECIES SCREEN — MEASURED ON THE LIVE VENDOR,
+PORTED, PINNED, PORT-WITNESSED). THE LAW (docs/re/_wip_tP17INTEL.md F1..F6):
+the Intelligence rail button (windows.txt ln843, TYPE 0, STATE "1 7", rect
+474,303-632,333, SHAPEFRAME -1) HAS the same hover face as the five map rail
+rows — whole-rect fill pal242 (12,32,48) -> pal150 (16,69,77) while the
+pointer is inside the rect on screen 7, navy on leave. LIVE VENDOR WITNESS
+(scripts/tP17INTEL_live.py, display :9, RFB->XTEST motion only, ONE click the
+whole protocol — RACES rail (553,295) opens screen 7; MOVE-only inside it):
+cold n=4756 t=0 -> hover teal t=4691 at (553,325) AND (500,320) -> leave
+cleared n=4756; vision-verified ("Intelligence" label navy cold / teal with
+the arrow on it). OVERLAP AMBIGUITY KILLED TWICE: (a) table control — of all
+132 windows.txt records, Intelligence is the ONLY window whose STATE list
+contains 7 AND whose rect overlaps 474,303-632,333; (b) band control — the
+pokes sit in the Intel-EXCLUSIVE band y317-333 (RACES ends y316): cold
+n=2612/t=0 -> hot n=0/t=2399. LAW complete per D46: TRIGGER mouse-move into
+the rect (no click); PREDICATE railActive (STATE "1 7") && in-rect;
+PRESENTATION the fill colour, label unchanged, no icon (WINITEMS 0). THE RAIL
+HOVER FACE IS UNIVERSAL across all six rail buttons — what differs per button
+is WHICH SCREEN it draws on (the STATE list), already modelled by railActive.
+THE tP16 EXCLUSION railHasHoverFace(Intelligence)==false was an
+over-generalisation of the MAP-side absence (no fill at all on screen 1 — a
+railActive fact, not a hover fact). PORT: hudlayout.h railHasHoverFace ->
+always true (railActive unchanged; the paint leg already routes every ACTIVE
+rail button through railFillColour, so screen 7 lights for free). PINS
+test_railhover_tp16hotrail.cpp: P0 flipped to hover-TRUE with the witness
+cited; P2 gains the screen-7 geometry arm (Intel-band pokes hit exactly 1
+active row on screen 7 / 0 on the map; (553,295) hits 0 active on screen 7 —
+RACES inactive there — and 1 on the map). MUTATION: re-adding the exclusion
+-> 4 P0 kills; restored -> suite 1192/0. PORT WITNESS
+scripts/tP17INTEL_witness.sh + tP17INTEL_pcensus.py CENSUS_EXIT=0 (Xvfb :97,
+warp-only): cold n=4380 -> hover INTEL-only t=2512 + overlap t=1868 -> leave
+cleared; map frames show no Intel-band fill (matches vendor). OPERATIONAL
+(tP17 F5): the live session's Escape does NOT land via the RFB key channel —
+close the species menu with `DISPLAY=:9 ./tools/xsend "DOSBox-X 2025.02.01:
+ASCEND - 100%" key Escape` (title from xwininfo -root -tree; "Ascendancy" is
+the PORT's window title, not the vendor's); session left healthy on the map,
+ring banking. LEDGER: tP16 STILL-OPEN (a) CLOSED by measurement; (b)
+map-chrome and (c) NEXTTURN D46-block stay open. NEXT: tP18-HOTFACE-
+RACECONTROLS (the TYPE-3 species rows, third vtable).
 
 LANDED tP16-HOTFACE-RAIL 2026-12-28 (THE RAIL BUTTONS NOW LIGHT UP UNDER THE
 MOUSE — THE RAIL HOVER FACE IS MEASURED ON THE LIVE VENDOR, PORTED, PINNED,
@@ -635,52 +680,3 @@ test file + docs so HEAD builds from clean. NAMED UNPORTED: power spend
 0x41b42 arm leg, [ship+0x9c] bit-4 doubler. SimLane::closed stays the
 sim-side mirror (campaign bridge never carries lanes — by design).
 ---
-
-LANDED tT377-MAGNETRON-POLARITY 2026-12-27 (THE ORDER-TYPE-2 RANGE GATE IS
-MAX-RANGE; THE PORT'S INVERTED PREDICATE IS FIXED. docs/re/
-_wip_tT377POLARITY.md F1..F7, instrument scripts/tT377POL_decode.py (runtime
-code bytes from save 54.sav H=0x88 P0=0x1bf450 + an EXECUTED x87 transcription
-of the five-instruction leg; `-m32` needs gcc-multilib, absent here — native
-64-bit is valid for fild/fcomp/fnstsw/sahf/jae). MEASURED: 0x4cb88 `fild
-budget` / 0x4cb8c `fcomp dist` / 0x4cb90 fnstsw / 0x4cb92 sahf / 0x4cb93 `jae
-PASS` -> PASS iff budget(design[+0x3a]<<5) >= dist, EQUAL PASSES; the fail leg
-0x4cb95 stores ebx AFTER `xor ebx,ebx` (0x4cb01) so it writes FALSE into the
-accumulator 0x4ca79 initialised -1/TRUE, and 0x4cb7f `je 0x4cb99` skips the
-maths for range 0 = UNLIMITED. Executed proof: budget 1600 -> dist 800 PASS,
-1600 PASS, 1600.01 REFUSE, 4517.2 REFUSE. CROSS-CHECK F3: the gun gate
-0x4ba9d..0x4baae is the same predicate with operands swapped (`fld dist; fcomp
-limit; jbe pass`), already ported correctly at shipsim.cpp gunEngageFlag. WHY
-t377 C1 got it backwards (F4): it read the fail leg as storing -1/TRUE AND
-corroborated with the WRONG DISTANCE — the gate subtracts the AIM triple the
-handler stores at [ship+0x78] (0x4caed, the lane MOUTH stub), not the star, so
-M1's gate distance is 257.2 (pass), not the ~4571 to the star; the too-close
-reading would have REFUSED a witnessed commit. PORT FIX: shipsim.cpp
-useMagnetron `rangeOK = dist <= d.range*32` (was `!(dist < range*32)`); pins
-test_shipsim_t377 rebuilt on the MEASURED aim triple (near mouth 257.27 PASS /
-far mouth [lane+14] 4517.2 REFUSE / 800-1600-1601 boundary trio / range-0
-unlimited) — 14 pins green, and installing the OLD predicate as a mutant is
-killed by 8 of them (commit-burn-exact, slot-consumed, placement-form,
-no-second-use, gate-fail-DECs, the new polarity pin, mode-0 probe,
-TARGETLANE-not-a-gate). The fixtures previously set targetPos := the STAR
-(4571 away), which is why the inverted gate survived its own suite. NO PLAYER-VISIBLE
-CHANGE: no UI/campaign path calls useMagnetron (the gizmo-use TRIGGER is still
-unmapped, D46) — latent-defect fix. F6/F7 FREE BY-PRODUCTS (feeds the queued
-lane-blocked seam): the 0x4cd51 case tree dispatches on the slot cidx byte —
-cidx<0x33 -> 0x4cd79 `cmp cl,0x20; je 0x4cc0e` SETS [lane+0x23] bit1 (live row
-32 = (5,3,40,0) = Lane Blocker, value-unique); cidx==0x33 -> 0x4cc40 measures
-the lane's END-triple distance then rewrites [rec+0x9e] for every kind-5 record
-whose [+0x59]==this lane (live row 51 = (5,7,40,0) = Lane Destabilizer);
-cidx==0x3c -> 0x4ccfe the magnetron leg; cidx==0x3e -> 0x4cc1f parent-or (sets
-bit [ship+0x56] in the FAR star's +0x17, same end-select as the 0x4cad1 aim
-rule); the bit-1 CLEAR leg 0x4cbfd needs design[+0x32]==0 AND design[+0x52]>1
-(census 8/76 rows, all TARGETLANE cat-0 weapons; +0x52 is the cat-0 Level word
-per shipsim.h:110, verified 10/10). THE PORT HAS NO WRITER FOR SimLane.closed
-(shipsim.h:68, read by starArrivalComplete) — the lane-blocked DENY path is
-dead code until those two spend legs are ported: that is now the next task.
-HONEST NEGATIVE: the live-design-index -> gizmos.txt name map is only 29/76
-unique on (cat,power,range,level) and 23/74 index-aligned — the two names above
-rest on VALUE uniqueness, not index order. Docs corrected in place: ships.md
-S19-era GATE-1 note (was labelled "CORRECTED" while inverted), _wip_t377.md C1
-(annotated refuted, text kept as the audit trail), OQ-019 row note. Ledger:
-NOTHING CLOSED this iteration (OQ-016, OQ-019 stay open — strict-close). Gate
-green, suite 1165/0, ledger_audit + ledger_index_check OK.

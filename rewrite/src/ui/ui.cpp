@@ -5488,9 +5488,10 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // witness scripts/tP16HOTRAIL_live.py: moving onto a row swaps its
         // fill navy->teal with NO click; moving off restores navy; one row
         // max). PRESENTATION = whole-rect fill pal 242 -> pal 150; label and
-        // SHAPEITEM icon unchanged. Intelligence has no hover face (draws no
-        // fill on the map at all; species-menu hover unmeasured) —
-        // railFillColour encodes the exclusion.
+        // SHAPEITEM icon unchanged. Hover is UNIVERSAL (tP17-HOTFACE-INTEL:
+        // the Intelligence row hovers teal on the species menu too — live
+        // witness scripts/tP17INTEL_live.py); which screen a row draws on at
+        // all is railActive's STATE-list job, not the hover predicate's.
         int rfmx = 0, rfmy = 0;
         SDL_GetMouseState(&rfmx, &rfmy);
         for (int i = 0; i < kRailButtonCount; i++) {

@@ -40,6 +40,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -360,6 +361,56 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tT377-MAGNETRON-POLARITY 2026-12-27 (THE ORDER-TYPE-2 RANGE GATE IS
+MAX-RANGE; THE PORT'S INVERTED PREDICATE IS FIXED. docs/re/
+_wip_tT377POLARITY.md F1..F7, instrument scripts/tT377POL_decode.py (runtime
+code bytes from save 54.sav H=0x88 P0=0x1bf450 + an EXECUTED x87 transcription
+of the five-instruction leg; `-m32` needs gcc-multilib, absent here — native
+64-bit is valid for fild/fcomp/fnstsw/sahf/jae). MEASURED: 0x4cb88 `fild
+budget` / 0x4cb8c `fcomp dist` / 0x4cb90 fnstsw / 0x4cb92 sahf / 0x4cb93 `jae
+PASS` -> PASS iff budget(design[+0x3a]<<5) >= dist, EQUAL PASSES; the fail leg
+0x4cb95 stores ebx AFTER `xor ebx,ebx` (0x4cb01) so it writes FALSE into the
+accumulator 0x4ca79 initialised -1/TRUE, and 0x4cb7f `je 0x4cb99` skips the
+maths for range 0 = UNLIMITED. Executed proof: budget 1600 -> dist 800 PASS,
+1600 PASS, 1600.01 REFUSE, 4517.2 REFUSE. CROSS-CHECK F3: the gun gate
+0x4ba9d..0x4baae is the same predicate with operands swapped (`fld dist; fcomp
+limit; jbe pass`), already ported correctly at shipsim.cpp gunEngageFlag. WHY
+t377 C1 got it backwards (F4): it read the fail leg as storing -1/TRUE AND
+corroborated with the WRONG DISTANCE — the gate subtracts the AIM triple the
+handler stores at [ship+0x78] (0x4caed, the lane MOUTH stub), not the star, so
+M1's gate distance is 257.2 (pass), not the ~4571 to the star; the too-close
+reading would have REFUSED a witnessed commit. PORT FIX: shipsim.cpp
+useMagnetron `rangeOK = dist <= d.range*32` (was `!(dist < range*32)`); pins
+test_shipsim_t377 rebuilt on the MEASURED aim triple (near mouth 257.27 PASS /
+far mouth [lane+14] 4517.2 REFUSE / 800-1600-1601 boundary trio / range-0
+unlimited) — 14 pins green, and installing the OLD predicate as a mutant is
+killed by 8 of them (commit-burn-exact, slot-consumed, placement-form,
+no-second-use, gate-fail-DECs, the new polarity pin, mode-0 probe,
+TARGETLANE-not-a-gate). The fixtures previously set targetPos := the STAR
+(4571 away), which is why the inverted gate survived its own suite. NO PLAYER-VISIBLE
+CHANGE: no UI/campaign path calls useMagnetron (the gizmo-use TRIGGER is still
+unmapped, D46) — latent-defect fix. F6/F7 FREE BY-PRODUCTS (feeds the queued
+lane-blocked seam): the 0x4cd51 case tree dispatches on the slot cidx byte —
+cidx<0x33 -> 0x4cd79 `cmp cl,0x20; je 0x4cc0e` SETS [lane+0x23] bit1 (live row
+32 = (5,3,40,0) = Lane Blocker, value-unique); cidx==0x33 -> 0x4cc40 measures
+the lane's END-triple distance then rewrites [rec+0x9e] for every kind-5 record
+whose [+0x59]==this lane (live row 51 = (5,7,40,0) = Lane Destabilizer);
+cidx==0x3c -> 0x4ccfe the magnetron leg; cidx==0x3e -> 0x4cc1f parent-or (sets
+bit [ship+0x56] in the FAR star's +0x17, same end-select as the 0x4cad1 aim
+rule); the bit-1 CLEAR leg 0x4cbfd needs design[+0x32]==0 AND design[+0x52]>1
+(census 8/76 rows, all TARGETLANE cat-0 weapons; +0x52 is the cat-0 Level word
+per shipsim.h:110, verified 10/10). THE PORT HAS NO WRITER FOR SimLane.closed
+(shipsim.h:68, read by starArrivalComplete) — the lane-blocked DENY path is
+dead code until those two spend legs are ported: that is now the next task.
+HONEST NEGATIVE: the live-design-index -> gizmos.txt name map is only 29/76
+unique on (cat,power,range,level) and 23/74 index-aligned — the two names above
+rest on VALUE uniqueness, not index order. Docs corrected in place: ships.md
+S19-era GATE-1 note (was labelled "CORRECTED" while inverted), _wip_t377.md C1
+(annotated refuted, text kept as the audit trail), OQ-019 row note. Ledger:
+NOTHING CLOSED this iteration (OQ-016, OQ-019 stay open — strict-close). Gate
+green, suite 1165/0, ledger_audit + ledger_index_check OK.
 
 LANDED tP10-SHIPL6-TARGETS 2026-12-27 (THE PLANET AND LANE WEAPON-TARGET
 VALIDATORS 0x4c794/0x4ca50 ARE DECODED AND PORTED. docs/re/
