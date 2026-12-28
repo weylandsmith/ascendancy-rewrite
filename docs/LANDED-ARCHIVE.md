@@ -43,6 +43,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -366,6 +367,44 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-PANECTRLS 2026-12-27 (THE FOUR DEAD SYSTEM-PANE BUTTONS ARE ALL
+READ; REPEAT'S CHAIN IS THE ONLY ONE THE PORT CAN SHIP YET; THE AUDITOR
+BLIND SPOT IS FIXED). MEASURED (docs/re/_wip_tP10PANECTRLS.md F1-F14, runtime
+bytes from saves 41..60.sav via new instruments scripts/tP10PANECTRL_span.py
++ tP10PANECTRL_abs.py): CORRECTION — t339 clause "807..813 have NO branch" is
+WRONG; dispatcher fn 0x156d4 (tree 0x156ec..0x15735) branches 0x327->0x15998
+Pass, 0x328->0x15a0a Auto, 0x329->0x15a8f Repeat, 0x325->0x158f3 OtherItems.
+Pass/Auto share PREDICATES (mode!=4; actor bit in [core+0x14]; [win+0x104]==0;
+hi([win+0xd2])==0) and the RESOLVER fn 0x16e4c (walk system ship list
+[win+0xd8]/[win+0xd6], ask issuer fn 0x41260, commit first pending order,
+edx=-1 tail fn 0x17224 -> mode 4 + msg 0x52 whose consumer fn 0x172a8 is the
+weapon-class animation step = PRESENTATION); Auto adds [win+0xd4]:=-1 +
+[win+0x104]:=-1 — the continuous-flag, cleared by refill fn 0x16f18 when no
+slot holds -1. THE ROUND-ACTOR ADVANCE IS THE BLOCK: [DS 0x7458e] has exactly
+2 writers in 140,190 decoded insns (0x21aa0 in fn 0x21a82 — ZERO direct call
+edges, table/thunk caller UNRESOLVED — and 0x52cc6), and the port has no
+per-system round, so TRIGGER: UNKNOWN and Pass/Auto are BLOCKED per D46
+despite full resolvers. REPEAT IS CLOSED END-TO-END: arm 0x15a8f predicates
+(ship kind [obj+0x58]==4, owner==actor), then posts msg 0x326 to itself with
+the STORED last commit — writer measured in the 0x326 commit tail: 0x15e08
+[win+0xbf]=ship, 0x15e0e [win+0xc4]=target, 0x15e1b [win+0xc3]=action, gated
+by test byte [ship+0x84],8 at 0x15dfb; replay dispatches on the stored action
+(5 point/2 planet/4 lane/3 zero) through the dh==0 movement path 0x16378.
+OtherItems 0x158f3 = [win+0xb9]:=4 list-mode switch + redraw 0x16cf0 + self-
+post msg 0 (presentation; the mode-4 painter is unread). NEW LEDGER ROW
+OQ-PANECTRL (OPEN — Pass/Auto blocked on the round trigger; Repeat ported to
+NEXT tP10-REPEAT-PORT). AUDITOR: scripts/input_surface_audit.py gains
+dead_table_controls() — table-dispatched enum rows whose only non-table,
+non-paint appearance is a catch-all default were invisible to the kPb*-style
+detector (it reported DEAD AFFORDANCES: 0 while four painted buttons did
+nothing); baseline key dead_table seeded at 4 (Auto/Other^Items/Pass/Repeat),
+ratchet now counts these DOWN. Two detector bugs fixed en route: a row-count
+enum fallback mispaired NewgameControl[3] with an unrelated enum (false
+positives — fallback removed, enum name must prefix-match the table struct
+type), and wrapped paint calls needed a 3-line window. NEXT: tP10-REPEAT-PORT
+(port map F13c in the WIP doc).
 
 LANDED tGIZMO-TARGETMODE 2026-12-27 (THE RETICLE CURSOR AND THE HOVER
 LEADER LINE ARE LIVE — the D48a targeting presentation half). MEASURED

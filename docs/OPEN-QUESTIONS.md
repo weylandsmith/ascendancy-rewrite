@@ -7437,14 +7437,30 @@ vendor draws a 19x19 idx103 ((190,255,255)) 1-px ring at each VISIBLE slot's rec
 each of the 3 filtered ones, on the COLD frame, surviving hover — and the strip's
 own backdrop k19 contains ZERO idx103 px (decoded indices {0,44,104,193,195,196,
 197,200,242}), so the ring is a SEPARATE draw whose producer is UNMAPPED: D46
-BLOCKED, not ported. (F8.2) the +2/+3 members each carry 33 idx103 px whose STATIC
-palette colour is (190,255,255) but the live slot renders those 33 positions in
-the race's BRIGHT tone (slot1 (0,170,82) == pal idx19; arithmetic exact: live
-bright px 98 = 65 own-idx19 + 33 idx103 positions, all one colour) and NO
-1starmap record carries the live {191,98} two-colour shape (census over all 68
-records: zero hits), so the vendor remaps idx103 at blit time; the port's plain
-blitShape renders those 33 px white. Pre-existing since t425b, mechanism
-UNMEASURED. (F11, PORT DEFECT — CLOSED AT MEASUREMENT + PORTED tP19-CORNERPROBE
+BLOCKED, not ported. -- CLOSED BY DELETION tP19d-2 2026-12-28: it is NOT a
+separate draw. The face record IS 19x19 with signed bbox L=T=-1 carrying its own
+72 idx103 PERIMETER px, and the port's blitShape composes dst{x,y,w,h} and
+IGNORES the signed bbox — so the port drew the ring at rect+0 and 33 of its
+perimeter px fell INSIDE the 17x17 slot, over the face. blitShapeScaleF (the
+tRS-V2p anchor law, vendortext.cpp:228-232) composes anchor + lround(scale*bbox)
+and puts it at rect-1 = the vendor span. WITNESS: vendor ring x478..496
+y448..466 px=72 == port ring x478..496 y448..466 px=72, port slot interiors now
+clean two-colour with ZERO cyan (scripts/tP19d_raceslot_pwitness.py,
+/tmp/p19drace3; docs/re/_wip_tP18RACECTRL.md F15). (F8.2) the +2/+3 members each
+carry 33 idx103 px whose STATIC palette colour is (190,255,255) but the live slot
+renders those 33 positions in the race's BRIGHT tone (slot1 (0,170,82) == pal
+idx19; arithmetic exact: live bright px 98 = 65 own-idx19 + 33 idx103 positions,
+all one colour) and NO 1starmap record carries the live {191,98} two-colour shape
+(census over all 68 records: zero hits), so the vendor remaps idx103 at blit
+time; the port's plain blitShape renders those 33 px white. Pre-existing since
+t425b, mechanism UNMEASURED. -- REFUTED tP19d-2 2026-12-28: the census that found
+"zero hits" was the PYTHON walk in scripts/t425b_face_census.py, which decodes
+record 22 as 16x16 {16:191, 19:65} and is WRONG. The PORT's decoder
+(rewrite/src/formats/shp.cpp, the shp.md canonical walk) decodes the same record
+as 19x19 L=-1 T=-1 {16:191, 19:98, 103:72}, and its INNER 17x17 IS EXACTLY the
+live {16:191, 19:98} with ZERO cyan (scripts/tP19d_family_decode.py over all 35
+family records + a per-pixel dump of recs 22/27). There is no blit-time remap:
+the 33 cyan px were the port's own mis-anchored ring, and they are gone. (F11, PORT DEFECT — CLOSED AT MEASUREMENT + PORTED tP19-CORNERPROBE
 2026-12-28, docs/re/_wip_tP19CORNERPROBE.md F1-F5) the t419 corner "Exit <ESC>"
 popup (kCornerProbePx = 24, an explicitly labelled PORT DEFAULT) fired at slot
 7's centre (619,457) and its 78x47 glyph at (562,433)-(639,479) covered
@@ -7488,7 +7504,41 @@ contains: navy=6 is the baseline, so it could not discriminate). (F6) windows.tx
 the live strip order is a PERMUTATION of it (live slot 3 paints family base 50 =
 RACE7CONTROL's face, live slot 4 paints base 30 = RACE3CONTROL's), so the port's
 slot-indexed kRaceSlotFrameBase(i) is right only when the save's race order
-matches the table; the win+0xd8 bit->race binding is UNMEASURED.
+matches the table; the win+0xd8 bit->race binding is UNMEASURED. -- CLOSED AT
+MEASUREMENT + PORTED tP19d 2026-12-28 (docs/re/_wip_tP18RACECTRL.md F12/F13/F14/
+F15): the family index is the race record's COLOUR BYTE at row+2 of the stride-
+0x1ee race table (runtime 0x12e16), producer 0x32000 `word[i*0xe + ctrlbase +
+0xc] = 20 + 5*row(i)[+2]` with the loop bound = the race-count word
+word[state+0xd88]; the colour byte's own producer is FUN_000232ec (row0 = the
+picked chip, rows 1..count-1 = DISTINCT rand()%7 draws), which the port already
+implements as assignRaceColours (rewrite/src/ui/menulaw.cpp) — the strip just
+never read it. kRaceSlotFrameBase(i, colourByte) now takes the colour byte and
+raceSlotFace(i, visible, hot, cbyte, raceCount) returns the +4 grey member for
+i >= raceCount. MEASURED: 20 saves of the t=1086 sitting give row+2 =
+[0,1,6,2,2,0,0] with count word 4 and live families [20,25,50,30] + slots 5-7
+grey (scripts/tP19d_raceslot_race.py); the +4 member is byte-identical across all
+seven families so grey is family-independent. PORT WITNESS
+scripts/tP19d_raceslot_pwitness.py (Xvfb :99, scratch saves, warp-only): the
+port's cold strip now paints dark idx [16,24,28,40,32,36,20] = colour bytes
+[0,2,3,6,4,5,1] — a NON-identity permutation, where the pre-fix slot-index law
+could only ever emit [16,20,24,28,32,36,40]. NAMED SEAMS, NOT closed: (a) the
+port's LCG seed for assignRaceColours (title.cpp:275, no cited initial value) so
+the port's colour ORDER need not equal a given vendor save's; (b) the grey
+(count-bound) arm is CODE+PIN only — no port campaign with ownerCount < 7 was
+run, the port's default is aiCount+1 = 7; (c) whether the vendor's grey comes
+from the unwritten frame word or a cleared [win+0xd8] bit is UNSEPARABLE (neither
+the control array nor win+0xd8 is in the save image — stride-14 scan for
+[20,25,50,30]/[22,27,52,32]/[24,29,54,34]/[20,25,30,35]: zero hits,
+scripts/tP19d_ctrlarray_find.py) and both mechanisms render identically;
+(d) THE BOUND IS NOT THE OWNER COUNT — MEASURED, OPEN. Re-measured on the
+production ring (41/60.sav, pointer-value law, member 0x82bb0):
+word[state+0xd88] = 4 in BOTH while the race table carries FIVE live owner rows
+(owner=[0,1,2,3,4], rows 5/6 = 0xffff) — the bound is the MAJOR-race count (the
+ring matrix is n=4), not ownerCount. The port binds raceSlotCount =
+camp.ownerCount() (aiCount+1, default 7; main.cpp:382-384) because it has NO
+major/minor race concept at all (grep minor|isMinor|minorRace over
+rewrite/src/game/*: zero hits), so the vendor's 4-coloured-plus-3-grey would
+render 7 coloured in the port. docs/re/_wip_tP18RACECTRL.md F15b.
 HARNESS NOTE: r1_game_health.py's NOWATCHER check matches the watcher's cmdline
 against the ABSOLUTE OUT path (scripts/r1_game_health.py:50 OUT=ROOT/work/
 playcap, matched at :156), so relaunching the watcher with a RELATIVE OUT path

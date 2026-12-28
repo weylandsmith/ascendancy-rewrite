@@ -101,37 +101,43 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19d-RACESLOT-RACEORDER (THE RACE-FILTER STRIP PAINTS FACES INDEXED BY
-SLOT; THE VENDOR INDEXES THEM BY RACE — MEASURE THE SLOT->RACE BINDING AND FIX
-THE PORT). ORDERING: tP19-CORNERPROBE landed 2026-12-28 (the corner probe is
-1 px, measured, ported, pinned) and its F11 defect is closed, so the race strip
-has three residuals left in the ledger (docs/OPEN-QUESTIONS.md OQ-PANECTRL's
-tP18 block, F6/F8.1/F8.2). THIS ONE IS THE ONLY GAMEPLAY-VISIBLE ONE: windows.txt
-ln429-435 gives each RACE<N>CONTROL row a bit column (1,2,4,8,16,32,64 = 1<<slot,
-the msg-62 filter bit, CLOSED t425) AND a shapeframe column 20/25/30/35/40/45/50
-that is indexed BY RACE, and tP18 F6 measured that the live strip order is a
-PERMUTATION of that table (live slot 3 paints family base 50 = RACE7CONTROL's
-face; live slot 4 paints base 30 = RACE3CONTROL's). The port's
-kRaceSlotFrameBase(i) (mapchrome.h) indexes by SLOT, so whenever a save's race
-order differs from the table order the strip shows the wrong face on the wrong
-button — the player filters race X by clicking the button that shows race Y.
-DO: read the win+0xd8 filter-byte bit->race binding off the LIVE session (the
-production ring at work/r1/playcap/save is at turn 1086 with roster [19,2,11,0,9]
-per docs/OPEN-QUESTIONS.md OQ-PLNSCR — a roster that is NOT the table order, so
-it is a ready witness), and pair it with the per-slot FACE identity already
-measured in docs/re/_wip_tP18RACECTRL.md F2/F4 (each slot's +2/+3 dominant
-palette index identifies which RACE<n>CONTROL family base it paints). The
-binding candidate to test, not assume: slot i takes the face family base of the
-race at roster index i (Campaign::speciesRoster()), and the msg-62 bit stays
-1<<slot. Then port the frame base to be roster-keyed (the same owner-vs-species
-class of bug tSYS2-SHIPART closed for the orbital ship libs — see
-docs/OPEN-QUESTIONS.md OQ-PLNSCR: "the slot CONTENT FOLLOWS THE ROSTER").
-WITNESS THE PORT with scripts/tP18RACECTRL_pwitness.py (Xvfb :98, scratch saves,
-WARP-only — a click would toggle a filter). DO NOT: re-measure the hover face
-(CLOSED, _wip_tP18RACECTRL.md F2/F4/F5); touch the idx103 blit-time remap
-(tP19b below, needs its own producer measurement) or the 19x19 idx103 ring
-(tP19c, D46-BLOCKED, TRIGGER UNKNOWN); assume the roster is the binding without
-reading win+0xd8 on a live save.
+NEXT tP19e-RACECOUNT (THE STRIP'S GREY SLOTS ARE BOUNDED BY A COUNT THAT IS NOT
+THE OWNER COUNT — MEASURE WHAT word[state+0xd88] COUNTS AND GIVE THE PORT THAT
+QUANTITY). ORDERING: tP19d landed 2026-12-28 and CLOSED the slot->face binding
+(the family index is the race record's colour byte at row+2, producer 0x32000
+`word[i*0xe + ctrlbase + 0xc] = 20 + 5*row(i)[+2]`, docs/re/_wip_tP18RACECTRL.md
+F12/F13/F14) AND the ring geometry (F15: the 19x19 idx103 ring is the face
+record's OWN signed bbox L=T=-1, not a separate draw — the port's blitShape
+ignored the bbox and smeared 33 outline px across the face; fixed to
+blitShapeScaleF, witness vendor ring x478..496 == port ring x478..496, 72 px
+both). What that landing LEFT MEASURED-BUT-UNPORTED is F15b, and it is a real
+player-visible difference: on the production ring saves 41/60.sav
+word[state+0xd88] = 4 while the race table carries FIVE live owner rows
+(owner=[0,1,2,3,4], rows 5/6 = 0xffff), so the VENDOR paints FOUR coloured
+filter buttons plus three grey ones and the PORT paints SEVEN coloured ones —
+raceSlotCount is camp.ownerCount() (aiCount+1, default 7, main.cpp:382-384) and
+the port has no major/minor race concept at all (grep minor|isMinor|minorRace
+over rewrite/src/game/*: ZERO hits). DO: measure what the word counts. The
+diplomacy-loop role is already named (t295 S1 calls it RACE COUNT / the
+diplomacy loop bound) and the ring's relation matrix on these same saves is n=4
+(Chamachies/Orfa/Ungooma/Minions), which is the candidate: MAJOR races only,
+with row 4 (owner 4, spec 9, colour byte 2 — the SAME colour byte as row 3,
+which is why the live strip's slot 5 face base 30 duplicates slot 4's) being a
+MINOR that gets a row but no button. Read the word's WRITERS (scripts/
+tNOTATION1_writes.py over the runtime code bytes, DS 0x255b98 - 0x242000 =
+state(0x12e10)+0xd88) and find whether a minor race is excluded at the write or
+merely counted elsewhere; cross-check against a save with a DIFFERENT owner
+count (the banked corpus has rosters [19,2,11,0,9] and [20,4,18,0,9] per
+OQ-PLNSCR, and a 5-owner save where the word is NOT 4 would refute the
+major-only reading outright). THEN port the quantity, not a guess: if it is a
+major count the port needs a major/minor split in CampaignConfig, which is a
+game-state change — size it before writing it, and if it turns out the port
+cannot express it, leave raceSlotCount as-is with F15b cited at the call site
+and say so in the ledger rather than inventing a concept. DO NOT: re-measure the
+slot->face law (CLOSED, F12/F13/F14) or the ring geometry (CLOSED, F15); do not
+re-open the idx103 blit-time-remap premise (tP19b) or the separate-ring-draw
+premise (tP19c) — BOTH ARE REFUTED, see the ledger's F8.1/F8.2 entries; do not
+assume ownerCount is wrong without the writer measurement.
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
@@ -156,20 +162,12 @@ archive):
   TRIGGER IS UNKNOWN, do not re-shape exitpopup.{h,cpp} into a cursor-shape
   model until it is measured; the k4..k7 -> corner anchor mapping is INFERRED
   from three corners, only three of four witnessed.
-- tP19b-RACESTRIP-OUTLINE (tP18 F8.2): the vendor renders the +2/+3 race-face
-  members' 33 idx103 outline px in the race's BRIGHT tone (slot1 (0,170,82) ==
-  pal idx19; arithmetic exact: live bright px 98 = 65 own-idx19 + 33 idx103
-  positions, all one colour) and NO 1starmap record carries the live {191,98}
-  two-colour shape (census over all 68 records: zero hits), so the vendor
-  remaps idx103 at BLIT time. The port's plain blitShape paints those 33 px
-  WHITE (190,255,255). Needs the remap's producer (a per-blit palette remap vs
-  a palette-animated index 103) — do not guess the mechanism.
-- tP19c-RACESTRIP-RING (tP18 F8.1): the vendor draws a 19x19 idx103
-  ((190,255,255)) 1-px ring at each VISIBLE slot's rect +/-1 (72 px = 19*4-4 per
-  visible slot, 0 for filtered, on the COLD frame, surviving hover) and the
-  strip's own backdrop k19 has ZERO idx103 px (decoded indices
-  {0,44,104,193,195,196,197,200,242}) — so it is a SEPARATE draw whose producer
-  is UNMAPPED. D46: TRIGGER UNKNOWN, do not port until found.
+- tP19d RESIDUE (small, only if the user reports a colour-order mismatch): the
+  port's LCG seed for assignRaceColours has no cited initial value
+  (title.cpp:275), so a port game's colour ORDER need not equal a given vendor
+  save's [0,1,6,2] — the LAW (distinct rand()%7 draw -> family 20+5*colour) is
+  what ports, not one save's permutation. Measure the vendor's srand seed source
+  before changing anything.
 - tP10-OTHERITEMS RESIDUAL (small, do after the playtest verdict): the
   per-planet-owner model gap (F9/F11: a foreign colony inside a PLAYER star
   is unrepresentable; unreachable in the port today). Only live if the user's
@@ -323,6 +321,81 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP19d 2026-12-28 (THE RACE-FILTER BUTTONS NOW SHOW THE COLOUR EACH RACE
+WAS ACTUALLY DEALT, AND EACH BUTTON'S OUTLINE SITS WHERE THE ORIGINAL PUTS IT).
+TWO SHIPPED FIXES + ONE REFUTED PREMISE + ONE NEWLY-MEASURED OPEN SEAM.
+docs/re/_wip_tP18RACECTRL.md F12..F15b; pins rewrite/tests/
+test_raceslotface_tp19d.cpp P1..P5; suite 1202/0; gate green.
+
+(1) SLOT->FACE BINDING, MEASURED + PORTED (F12/F13/F14). The strip's face family
+is the race record's COLOUR BYTE at row+2 of the stride-0x1ee race table (runtime
+0x12e16), NOT the slot index: producer 0x32000 `word[i*0xe + ctrlbase + 0xc] =
+20 + 5*row(i)[+2]` with loop bound word[state+0xd88] (D46 chain: TRIGGER msg
+0x3210a switch / init 0x52b37 -> PREDICATE i < count -> RESOLVER the store). The
+colour byte's own producer is FUN_000232ec: row 0 = the chip the player picked,
+rows 1..count-1 = DISTINCT rand()%7 draws (0x2333e call 0x7824f, 0x23345 idiv 7,
+0x2336d/0x2337a collision re-draw) — the port ALREADY implemented that law as
+assignRaceColours (rewrite/src/ui/menulaw.cpp); the strip simply never read it.
+MEASURED 20 saves of the t=1086 sitting: row+2 = [0,1,6,2,2,0,0] with live
+families [20,25,50,30] (scripts/tP19d_raceslot_race.py, verdicts 20/20 match);
+the +4 grey member is byte-identical {idx0:191, idx6:98} across all SEVEN
+families, so an out-of-range slot is grey regardless of family. PORT:
+kRaceSlotFrameBase(i, colourByte) + raceSlotFace(i, visible, hot, cbyte,
+raceCount) (mapchrome.h) and the ui.cpp strip leg passes the colour byte and the
+count. PORT WITNESS scripts/tP19d_raceslot_pwitness.py (Xvfb, scratch saves,
+warp-only): the port's cold strip now paints dark idx [16,24,28,40,32,36,20] =
+colour bytes [0,2,3,6,4,5,1], a NON-identity permutation, where the pre-fix
+slot-index law could only ever emit [16,20,24,28,32,36,40]. MUTATION 3/3 CAUGHT
+(anchor reverted 1202/2; colour-byte law reverted 16 fails; count bound dropped
+8 fails), md5-verified restore.
+
+(2) THE OUTLINE GEOMETRY, MEASURED + PORTED, AND A PREMISE REFUTED (F15). tP18
+F8.1 recorded the 19x19 idx103 ring as "a SEPARATE draw whose producer is
+UNMAPPED, D46-BLOCKED" and F8.2 as "the vendor remaps idx103 at blit time"
+because no 1starmap record carried the live {191,98} shape. BOTH WERE ARTIFACTS
+OF THE PYTHON WALK: scripts/t425b_face_census.py decodes record 22 as 16x16
+{16:191, 19:65}; the PORT'S decoder (rewrite/src/formats/shp.cpp, the shp.md
+canonical walk) decodes it as 19x19 L=T=-1 {16:191, 19:98, 103:72}, and the
+LIVE PIXELS side with the port — the vendor slot interior 17x17 is exactly
+{16:191, 19:98} with ZERO cyan, and the 72 cyan px are the record's own hollow
+19x19 PERIMETER at rect-1 (scripts/tP19d_family_decode.py + a per-pixel dump of
+recs 22/27). So there is no remap and no separate draw: the defect was the
+PORT's blit. blitShape composes dst{x,y,w,h} and IGNORES the record's signed
+bbox, so the ring landed at rect+0 and 33 of its perimeter px painted cyan ACROSS
+THE FACE (measured on the pre-fix port: ring x479..497 y449..467, slot1 interior
+{16:191, 19:65, 103:33}). One-line fix: the strip blits through
+blitShapeScaleF(...,1.0), the tRS-V2p anchor law (vendortext.cpp:228-232,
+composes anchor + lround(scale*bbox)). WITNESS AFTER: port ring x478..496
+y448..466 px=72 == VENDOR ring x478..496 y448..466 px=72, and all seven port
+slot interiors are clean two-colour with ZERO cyan. NOTE FOR FUTURE SHAPE WORK:
+blitShape is the bbox-IGNORING path and blitShapeScaleF the bbox-COMPOSING one —
+any record with a non-zero signed bbox blurs its geometry through the former.
+
+(3) NEWLY MEASURED, DELIBERATELY NOT PORTED (F15b, now the NEXT ACTION). The
+0x32000 loop bound word[state+0xd88] = 4 on saves 41/60.sav while those saves
+carry FIVE live owner rows (owner=[0,1,2,3,4], rows 5/6 = 0xffff) — the bound is
+the MAJOR-race count (the ring matrix is n=4), NOT the owner count. The port
+binds raceSlotCount = camp.ownerCount() (aiCount+1, default 7, main.cpp:382-384)
+and has no major/minor concept at all (grep minor|isMinor|minorRace over
+rewrite/src/game/*: zero hits), so the vendor's four-coloured-plus-three-grey
+would render seven coloured. Named in the ledger as an OPEN seam rather than
+patched with a guessed concept.
+
+(4) HONEST NEGATIVES from this iteration: the RACECONTROLS control array and
+window byte [win+0xd8] are NOT IN THE SAVE IMAGE (stride-14 scan of the whole
+Memory member for the frame vectors [20,25,50,30]/[22,27,52,32]/[24,29,54,34]/
+[20,25,30,35] -> ZERO hits, scripts/tP19d_ctrlarray_find.py; [0x2bc35c] reads 0),
+so whether the vendor's grey comes from the unwritten frame word or a cleared
+mask bit is UNSEPARABLE from saves — both render identically because of (1)'s
+family-invariant grey member, so the port implements the OBSERVABLE rule and the
+mechanism stays a named seam. The grey/count arm is CODE+PIN only: no port
+campaign with ownerCount < 7 was run. Also corrected mid-iteration: my own first
+mask-writer scan reported "0 writes to [reg+0xd8]" because it tested
+op.type == 4 for a memory operand when capstone's X86_OP_MEM is 3 — the negative
+was a bug, not a finding; the corrected scan found the writers (0x26e0d/0x271b4
+init 0xff, the msg-62 toggle 0x2783a/0x27846, scene-frame restore 0x29349) and
+that is what rules out a count-masking writer.
 
 LANDED tP19-CORNERPROBE 2026-12-28 (THE "Exit <ESC>" CORNER POPUP NOW TRIGGERS
 AT THE CORNER PIXEL, NOT WITHIN 24 PX OF IT — THE PORT'S LABELLED DEFAULT WAS
@@ -776,39 +849,3 @@ tail 0x15e7c is the fifth legal unpaired sysSelRow reset). AUDITOR
 dead_table 4 -> 3 (Repeat off the dead list; baseline bumped). Suite
 1181/0; gate green. OQ-PANECTRL STAYS OPEN (Pass/Auto D46-blocked;
 OtherItems painter unread — now the NEXT task).
-LANDED tP10-PANECTRLS 2026-12-27 (THE FOUR DEAD SYSTEM-PANE BUTTONS ARE ALL
-READ; REPEAT'S CHAIN IS THE ONLY ONE THE PORT CAN SHIP YET; THE AUDITOR
-BLIND SPOT IS FIXED). MEASURED (docs/re/_wip_tP10PANECTRLS.md F1-F14, runtime
-bytes from saves 41..60.sav via new instruments scripts/tP10PANECTRL_span.py
-+ tP10PANECTRL_abs.py): CORRECTION — t339 clause "807..813 have NO branch" is
-WRONG; dispatcher fn 0x156d4 (tree 0x156ec..0x15735) branches 0x327->0x15998
-Pass, 0x328->0x15a0a Auto, 0x329->0x15a8f Repeat, 0x325->0x158f3 OtherItems.
-Pass/Auto share PREDICATES (mode!=4; actor bit in [core+0x14]; [win+0x104]==0;
-hi([win+0xd2])==0) and the RESOLVER fn 0x16e4c (walk system ship list
-[win+0xd8]/[win+0xd6], ask issuer fn 0x41260, commit first pending order,
-edx=-1 tail fn 0x17224 -> mode 4 + msg 0x52 whose consumer fn 0x172a8 is the
-weapon-class animation step = PRESENTATION); Auto adds [win+0xd4]:=-1 +
-[win+0x104]:=-1 — the continuous-flag, cleared by refill fn 0x16f18 when no
-slot holds -1. THE ROUND-ACTOR ADVANCE IS THE BLOCK: [DS 0x7458e] has exactly
-2 writers in 140,190 decoded insns (0x21aa0 in fn 0x21a82 — ZERO direct call
-edges, table/thunk caller UNRESOLVED — and 0x52cc6), and the port has no
-per-system round, so TRIGGER: UNKNOWN and Pass/Auto are BLOCKED per D46
-despite full resolvers. REPEAT IS CLOSED END-TO-END: arm 0x15a8f predicates
-(ship kind [obj+0x58]==4, owner==actor), then posts msg 0x326 to itself with
-the STORED last commit — writer measured in the 0x326 commit tail: 0x15e08
-[win+0xbf]=ship, 0x15e0e [win+0xc4]=target, 0x15e1b [win+0xc3]=action, gated
-by test byte [ship+0x84],8 at 0x15dfb; replay dispatches on the stored action
-(5 point/2 planet/4 lane/3 zero) through the dh==0 movement path 0x16378.
-OtherItems 0x158f3 = [win+0xb9]:=4 list-mode switch + redraw 0x16cf0 + self-
-post msg 0 (presentation; the mode-4 painter is unread). NEW LEDGER ROW
-OQ-PANECTRL (OPEN — Pass/Auto blocked on the round trigger; Repeat ported to
-NEXT tP10-REPEAT-PORT). AUDITOR: scripts/input_surface_audit.py gains
-dead_table_controls() — table-dispatched enum rows whose only non-table,
-non-paint appearance is a catch-all default were invisible to the kPb*-style
-detector (it reported DEAD AFFORDANCES: 0 while four painted buttons did
-nothing); baseline key dead_table seeded at 4 (Auto/Other^Items/Pass/Repeat),
-ratchet now counts these DOWN. Two detector bugs fixed en route: a row-count
-enum fallback mispaired NewgameControl[3] with an unrelated enum (false
-positives — fallback removed, enum name must prefix-match the table struct
-type), and wrapped paint calls needed a 3-line window. NEXT: tP10-REPEAT-PORT
-(port map F13c in the WIP doc).
