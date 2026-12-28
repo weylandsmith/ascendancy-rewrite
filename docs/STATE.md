@@ -101,9 +101,9 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19e-RACECOUNT (THE STRIP'S GREY SLOTS ARE BOUNDED BY A COUNT THAT IS NOT
-THE OWNER COUNT — MEASURE WHAT word[state+0xd88] COUNTS AND GIVE THE PORT THAT
-QUANTITY). ORDERING: tP19d landed 2026-12-28 and CLOSED the slot->face binding
+NEXT tP19e-RACECOUNT (THE STRIP'S GREY SLOTS ARE GATED BY A PER-SLOT +0xa FLAG
+IN THE SAVE'S CONTROL ARRAY, AND BY A COUNT THAT IS NOT THE OWNER COUNT —
+MEASURE THE FLAG FIRST, THEN WHAT word[state+0xd88] COUNTS). ORDERING: tP19d landed 2026-12-28 and CLOSED the slot->face binding
 (the family index is the race record's colour byte at row+2, producer 0x32000
 `word[i*0xe + ctrlbase + 0xc] = 20 + 5*row(i)[+2]`, docs/re/_wip_tP18RACECTRL.md
 F12/F13/F14) AND the ring geometry (F15: the 19x19 idx103 ring is the face
@@ -117,19 +117,30 @@ word[state+0xd88] = 4 while the race table carries FIVE live owner rows
 filter buttons plus three grey ones and the PORT paints SEVEN coloured ones —
 raceSlotCount is camp.ownerCount() (aiCount+1, default 7, main.cpp:382-384) and
 the port has no major/minor race concept at all (grep minor|isMinor|minorRace
-over rewrite/src/game/*: ZERO hits). DO: measure what the word counts. The
-diplomacy-loop role is already named (t295 S1 calls it RACE COUNT / the
-diplomacy loop bound) and the ring's relation matrix on these same saves is n=4
-(Chamachies/Orfa/Ungooma/Minions), which is the candidate: MAJOR races only,
-with row 4 (owner 4, spec 9, colour byte 2 — the SAME colour byte as row 3,
-which is why the live strip's slot 5 face base 30 duplicates slot 4's) being a
-MINOR that gets a row but no button. Read the word's WRITERS (scripts/
-tNOTATION1_writes.py over the runtime code bytes, DS 0x255b98 - 0x242000 =
-state(0x12e10)+0xd88) and find whether a minor race is excluded at the write or
-merely counted elsewhere; cross-check against a save with a DIFFERENT owner
-count (the banked corpus has rosters [19,2,11,0,9] and [20,4,18,0,9] per
-OQ-PLNSCR, and a 5-owner save where the word is NOT 4 would refute the
-major-only reading outright). THEN port the quantity, not a guess: if it is a
+over rewrite/src/game/*: ZERO hits). DO, IN THIS ORDER. (1) THE ARRAY IS READABLE NOW - START THERE, NOT AT THE
+WORD. tP19d-3 corrected a false negative of mine the same day (F16): the
+RACECONTROLS control array IS in the save image at member 0xfd5e3c (8 stride-14
+records; byte0 = the filter bit 1<<i = 1/2/4/8/16/32/64/0 matching windows.txt
+ln429-435; rect at +2/+4/+6/+8; frame word at +0xc) - read it with scripts/
+tP19d_ctrlarray_readout.py. It exposes a field nobody had accounted for: +0xa is
+5 for exactly the four in-count slots and 0 for the three out-of-count ones, and
+slot 4's FRAME WORD is 25 - neither the formula value (30) nor the windows.txt
+template (40), i.e. stale residue - while slot 4 renders GREY live. So the
+renderer keys grey off +0xa, not off the frame word. MEASURE WHAT +0xa IS (read
+its writer; 5 is absent from windows.txt's seven columns and is not a 7-slot bit
+mask, so do NOT assume "boolean initialised flag"), and read [win+0xd8] through
+it: the back-pointer hunt for the array's member address as a 4-byte LE dword
+found ZERO hits, so the stored pointer is some other form (segment:offset, or
+reached through a table) - find the form rather than guessing another one.
+(2) THEN the count question, which the array does NOT answer:
+word[state+0xd88] = 4 on saves carrying FIVE live owner rows, so it is not the
+owner count; the candidate remains MAJOR races (the ring matrix on these same
+saves is n=4; row 4 = owner 4, spec 9, colour byte 2 duplicating row 3's, i.e. a
+row that exists but gets no button). Read the word's WRITERS
+(scripts/tNOTATION1_writes.py over runtime code bytes, DS 0x255b98 - 0x242000 =
+state(0x12e10)+0xd88) and cross-check a save whose owner count differs (banked
+rosters [19,2,11,0,9] and [20,4,18,0,9] per OQ-PLNSCR; a 5-owner save where the
+word is NOT 4 refutes major-only outright). THEN port the quantity, not a guess: if it is a
 major count the port needs a major/minor split in CampaignConfig, which is a
 game-state change — size it before writing it, and if it turns out the port
 cannot express it, leave raceSlotCount as-is with F15b cited at the call site
@@ -382,15 +393,28 @@ rewrite/src/game/*: zero hits), so the vendor's four-coloured-plus-three-grey
 would render seven coloured. Named in the ledger as an OPEN seam rather than
 patched with a guessed concept.
 
-(4) HONEST NEGATIVES from this iteration: the RACECONTROLS control array and
-window byte [win+0xd8] are NOT IN THE SAVE IMAGE (stride-14 scan of the whole
-Memory member for the frame vectors [20,25,50,30]/[22,27,52,32]/[24,29,54,34]/
-[20,25,30,35] -> ZERO hits, scripts/tP19d_ctrlarray_find.py; [0x2bc35c] reads 0),
-so whether the vendor's grey comes from the unwritten frame word or a cleared
-mask bit is UNSEPARABLE from saves — both render identically because of (1)'s
-family-invariant grey member, so the port implements the OBSERVABLE rule and the
-mechanism stays a named seam. The grey/count arm is CODE+PIN only: no port
-campaign with ownerCount < 7 was run. Also corrected mid-iteration: my own first
+(4) A FALSE NEGATIVE I BANKED MID-ITERATION, CORRECTED THE SAME DAY (F16). I
+first recorded that the RACECONTROLS control array is NOT in the save image
+("stride-14 scan ... ZERO hits"). THAT WAS WRONG: the zero-hits result came from
+the STRIDE-2 scan (tP19d_ctrlarray_scan.py searches frame words as consecutive
+u16s, which cannot hit a stride-14 layout) and I restated it as if it covered
+the stride-14 scan, which in fact HITS at member 0xfd5e3c. The array IS in the
+save and READABLE (scripts/tP19d_ctrlarray_readout.py): 8 stride-14 records,
+byte0 = the filter bit 1<<i (1,2,4,8,16,32,64,0 — windows.txt ln429-435 exactly),
+rect at +2/+4/+6/+8 matching the RACE<N>CONTROL rects, frame word at +0xc. It
+CONFIRMS the count bound as written fact (slots 0..3 carry frame == 20+5*colour
+exactly: 20/25/50/30 for colour [0,1,6,2]) and it SEPARATES the grey mechanism
+that F14 had left unseparated: slot 4's frame word is 25, neither the formula
+value (30) nor the windows.txt template (40) — stale residue — yet slot index 4
+renders GREY live (tP18 F4), so the renderer cannot key grey off the frame word.
+It keys off the per-slot +0xa field, which is 5 for exactly the four in-count
+slots and 0 for the three out-of-count ones. The value 5 itself is UNEXPLAINED
+(not in windows.txt's columns, not a 7-slot bit mask) and is NOT claimed. STILL
+UNREAD: the back-pointer hunt found ZERO occurrences of the array's member
+address as a 4-byte little-endian value anywhere in the Memory member, so
+[win+0xd8] (the FILTER mask) remains unavailable from saves — the stored pointer
+is probably not a bare member-index dword. The grey/count arm is CODE+PIN only:
+no port campaign with ownerCount < 7 was run. Also corrected mid-iteration: my own first
 mask-writer scan reported "0 writes to [reg+0xd8]" because it tested
 op.type == 4 for a memory operand when capstone's X86_OP_MEM is 3 — the negative
 was a bug, not a finding; the corrected scan found the writers (0x26e0d/0x271b4

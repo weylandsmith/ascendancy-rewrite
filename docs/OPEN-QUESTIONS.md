@@ -7526,10 +7526,24 @@ port's LCG seed for assignRaceColours (title.cpp:275, no cited initial value) so
 the port's colour ORDER need not equal a given vendor save's; (b) the grey
 (count-bound) arm is CODE+PIN only — no port campaign with ownerCount < 7 was
 run, the port's default is aiCount+1 = 7; (c) whether the vendor's grey comes
-from the unwritten frame word or a cleared [win+0xd8] bit is UNSEPARABLE (neither
-the control array nor win+0xd8 is in the save image — stride-14 scan for
-[20,25,50,30]/[22,27,52,32]/[24,29,54,34]/[20,25,30,35]: zero hits,
-scripts/tP19d_ctrlarray_find.py) and both mechanisms render identically;
+from the unwritten frame word or a cleared [win+0xd8] bit: SEPARATED, AFTER A
+CORRECTED FALSE NEGATIVE — the control array IS in the save (member 0xfd5e3c, 8
+stride-14 records, byte0 = the filter bit 1<<i = 1/2/4/8/16/32/64/0 matching
+windows.txt ln429-435, rect at +2/+4/+6/+8, frame word at +0xc —
+scripts/tP19d_ctrlarray_readout.py). An earlier draft of this entry claimed
+"stride-14 scan ... zero hits": that was the STRIDE-2 scan's result
+(tP19d_ctrlarray_scan.py searches consecutive u16s and cannot hit a stride-14
+layout) restated as if it covered the stride-14 scan, which hits. Slots 0..3
+carry frame == 20+5*colour EXACTLY (20/25/50/30 for colour [0,1,6,2]) and slot
+4's frame word is 25 — neither the formula value (30) nor the windows.txt
+template (40), i.e. stale residue — yet slot 4 renders GREY live (tP18 F4), so
+grey keys off the per-slot +0xa field (5 for the four in-count slots, 0 for the
+three out-of-count ones), NOT off the frame word's value. The value 5 is
+unexplained and unclaimed (absent from windows.txt's columns, not a 7-slot bit
+mask). [win+0xd8] (the FILTER mask) remains unread: zero occurrences of the
+array's member address as a 4-byte LE value anywhere in the Memory member, so
+the pointer is not stored as a bare member index.
+docs/re/_wip_tP18RACECTRL.md F16;
 (d) THE BOUND IS NOT THE OWNER COUNT — MEASURED, OPEN. Re-measured on the
 production ring (41/60.sav, pointer-value law, member 0x82bb0):
 word[state+0xd88] = 4 in BOTH while the race table carries FIVE live owner rows

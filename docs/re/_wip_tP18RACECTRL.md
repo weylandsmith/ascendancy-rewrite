@@ -483,14 +483,17 @@ window record carries before 0x32000 overwrites it per slot with 20+5*colour.
     at count=4, which is what the live frames show.
     HONEST SEAM (do not close here): which of the two mechanisms the vendor
     uses internally (unwritten frame word vs a cleared mask bit) is NOT
-    separated — [win+0xd8] and the control array are NOT IN THE SAVE IMAGE
-    (stride-14 scan of the whole 16 MB Memory member for the word vectors
-    [20,25,50,30]/[22,27,52,32]/[24,29,54,34]/[20,25,30,35] returns ZERO hits,
-    scripts/tP19d_ctrlarray_find.py, and [0x2bc35c] reads 0), and the jump
-    table of the msg switch that calls 0x32000 (cs:[eax*4+0x1f1524]) does not
-    resolve under any of the three address-space readings tried. Both
-    mechanisms render identically BECAUSE of (3), so the port implements the
-    observable rule and the mechanism stays a named seam.
+    separated -- SEE F16 BELOW, WHICH CORRECTS THE EVIDENCE CLAIMED HERE. The
+    "ZERO hits" in the draft above was the STRIDE-2 scan's result
+    (tP19d_ctrlarray_scan.py searches consecutive u16s, which cannot hit a
+    stride-14 layout) restated as if it covered the stride-14 scan; the
+    stride-14 scan HITS at member 0xfd5e3c and the array IS readable. What
+    F16 establishes supersedes the paragraph: the frame word for an
+    out-of-count slot is stale RESIDUE (slot 4 = 25, neither formula 30 nor
+    template 40), so the renderer keys grey off the per-slot +0xa field
+    (5 for in-count, 0 for out-of-count), not off the frame word. [win+0xd8]
+    itself is still unread (the back-pointer hunt found zero occurrences of the
+    array address as a member-index dword).
 (5) PORT (this iteration): the strip's family index becomes the slot's COLOUR
     byte, obtained from the port's own FUN_000232ec implementation, and slots
     at/beyond the race count render the grey member and take no hover. Named
@@ -593,3 +596,68 @@ NOT: which quantity bounds the loop in the port's model. NEXT TASK SHOULD MEASUR
 what word[state+0xd88] counts (major races only? playable races? the diplomacy
 loop bound t295 S1 names) and whether the port's aiCount should split into a
 major count + minor rows.
+
+## F16 tP19d-3 — CORRECTION TO F14(4): THE CONTROL ARRAY *IS* IN THE SAVE, AND
+##     IT CARRIES A PER-SLOT INITIALISED FLAG THAT IS WHAT SEPARATES GREY FROM
+##     COLOURED. MY EARLIER "ZERO HITS" NEGATIVE WAS WRONG.
+WHAT I GOT WRONG: F14(4) (and the STATE.md LANDED block, and the ledger's F6
+entry) state that the control array is NOT in the save image, citing
+"stride-14 scan ... returns ZERO hits, scripts/tP19d_ctrlarray_find.py". That is
+FALSE. scripts/tP19d_ctrlarray_find.py DOES hit; its own output (left running in
+the background and reported after I had already banked the negative) is
+`colour 20+5c (4 slots) [20, 25, 50, 30]: 1 hits ['0xfd5e3c']`. The zero-hits
+result belongs to the EARLIER stride-2 scan (tP19d_ctrlarray_scan.py, which
+searched the frame words as consecutive u16s and therefore could not hit a
+stride-14 layout), and I restated its result as if it covered the stride-14
+scan. Lesson banked: a negative from scan A does not license a claim about scan
+B's geometry — re-read scan A's own output before generalising.
+
+THE ARRAY, READ OUT (scripts/tP19d_ctrlarray_readout.py, 54.sav and 60.sav, both
+identical; base B=0x1bf4d8, member 0x82bb0, array at member 0xfd5e3c = DS
+0xf5328c). EIGHT stride-14 records; byte0 is the filter bit 1<<i, which
+identifies the records beyond doubt (1,2,4,8,16,32,64,0 — matching windows.txt
+ln429-435's bit column 1/2/4/8/16/32/64 exactly), the rect is at +2/+4/+6/+8
+(479,449)-(495,465) etc., matching windows.txt's RACE<N>CONTROL rects exactly:
+
+  slot byte0  rect                   +0xa   frame(+0xc)  20+5c  template
+    0    1    (479,449)-(495,465)      5        20         20      20   FORMULA
+    1    2    (501,449)-(517,465)      5        25         25      25   FORMULA
+    2    4    (523,449)-(539,465)      5        50         50      30   FORMULA
+    3    8    (545,449)-(561,465)      5        30         30      35   FORMULA
+    4   16    (567,449)-(583,465)      0        25         30      40   NEITHER
+    5   32    (589,449)-(605,465)      0        45         20      45   TEMPLATE
+    6   64    (611,449)-(627,465)      0        50         20      50   TEMPLATE
+    7    0    (garbage — past the 7 controls)               40      -1
+
+THREE THINGS THIS SETTLES.
+(1) THE COUNT BOUND IS CONFIRMED AS A WRITTEN FACT, not an inference: slots
+    0..count-1 (count = word[state+0xd88] = 4 here) carry frame == 20+5*colour
+    EXACTLY (20/25/50/30 for colour [0,1,6,2]), and slots >= count do not.
+(2) THE GREY MECHANISM IS THE +0xa FLAG, NOT THE FRAME WORD. Slot 4's frame word
+    is 25 — NEITHER the formula value (30) NOR the windows.txt template (40),
+    i.e. stale residue from an earlier init pass — yet tP18 F4 measured slot 5
+    (index 4) rendering the +4 GREY member live. So the renderer cannot be
+    keying grey off the frame word's value; it must be testing the per-slot
+    +0xa field, which is 5 for exactly the four in-count slots and 0 for exactly
+    the three out-of-count ones. F14(4)'s "which of the two mechanisms the
+    vendor uses is NOT separated" is now SEPARATED: the frame word is
+    uninitialised garbage for out-of-count slots and the discriminator is +0xa.
+    (The +0xa VALUE 5 is still unexplained — it is not in windows.txt's seven
+    columns, and 5 is not a bit mask for 7 slots. Candidate reading: a
+    state/kind enum where 5 = initialised-visible. NOT claimed.)
+(3) ROW 4's COLOUR BYTE IS RESIDUE, SO THE ASSIGNMENT LOOP IS BOUNDED TOO.
+    Row 4's colour byte is 2, identical to row 3's, which F14(2) already read as
+    "never assigned"; the frame word being residue (2) above CONFIRMS it from a
+    second field. FUN_000232ec's loop bound and 0x32000's loop bound are the same
+    word and both stop at count.
+
+STILL NOT FOUND (honest): the back-pointer hunt for the owning window object
+found ZERO occurrences of the array's member address as a 4-byte little-endian
+value anywhere in the Memory member (scan over the whole member in
+tP19d_ctrlarray_readout.py), so [win+0xd8] (the race-visible mask, init 0xff at
+0x26e0d/0x271b4, msg-62 toggle 0x2783a/0x27846) is STILL unread from saves and
+the mask-vs-flag question for the FILTER (as distinct from the grey) stays open.
+The stored pointer is probably not a bare member-index dword (guest segment:
+offset, or the array is reached through a table the scan did not model); the
+next attempt should search for the array address under the guest-physical
+conversions the save loader applies rather than one guessed form.
