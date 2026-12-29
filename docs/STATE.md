@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-28T12:40
+updated: 2026-12-29T02:20
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,60 +101,56 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19h-TURNWRITER (FIND THE FUNCTION THAT INCREMENTS THE DAY COUNTER — the
-last unnamed link in the round-advance chain; tP19g measured both ends and the
-middle is the gap).
-ORDERING: tP19g landed 2026-12-28 and measured the round-advance TRIGGER end to
-end for the first time (docs/re/_wip_tP19GNEXTTURN.md F1..F7): a click is
-framework msg 1 into dispatcher 0x2f27d, whose id-1 arm 0x2f31b..0x2f32c posts
-the record's +0x43 HIGH WORD (NEXTTURN 7, NEXTTURNCONT 8, measured in save
-51.sav, matching windows.txt ln 545/566) through the queued sender 0x56ad4; the
-pump 0x56b5c delivers it to the RECORD'S OWN class slot-+8 handler (NEXTTURN
-class 0x247cb8 -> 0x336b4, NEXTTURNCONT class 0x247ca0 -> 0x31760, COSMOSWnd
-0x247a4c -> 0x26b34 — so the assignment's premise that msg 7/8 land in COSMOSWnd
-is REFUTED: its 7/8 arms 0x27c2c/0x2773e are map-geometry arms ending in the
-distance test 0x28bd8). NEXTTURN's id-7 arm 0x30de2 tests record words
-+0x39/+0x35/+0x3d non-zero then repaints edx=3 and returns -1; NEXTTURNCONT's 8
-forwards to 0x336b4 whose id-8 arm 0x30f46 is `cmp dx,0xc; ret 0` — UNHANDLED.
-Neither reaches the day counter, so the D46 block on Pass/Auto is now precisely
-"the button -> day-counter coupling". Close that coupling.
-THE GAP, MEASURED: the day counter DS+0x12e10 (guest-phys 0x254e10, t249b
-"day == turn") has 67 refs in code span 0x14bb0..0x82bb0 and ZERO direct writes
-to the absolute operand (scripts/tP19g_turnctr_access.py, capstone
-operand-access bits: 40 absolute operands of which 12 are `cmp [0x254e10], imm`
-threshold tests at 0x3f7a0/0x40752/0x40774/0x40970/0x4098b/0x409ae/0x40bf5/
-0x40c21/0x40c58/0x40fe0/0x40ff0/0x41029, the rest reads; PLUS 27
-`mov eax,0x254e10` = opcode B8 ADDRESS-OF loads). Zero refs use a
-[base+0x12e10] form. So the incrementer is reached THROUGH AN ESCAPED POINTER
-and the 27 address-of sites are the candidate list, already classified (F7):
-callees 0x22574 (from 0x21a6b with edx=1 — but 0x22574 overwrites edx with 7 and
-is a table-builder calling 0x77304 seven times, so read it as a counter-table
-INIT, not an increment), 0x2351c (from 0x52a6c), 0x25d30 (from 0x53f89), 0x24f24
-(from 0x55f01), 0x249b4 (from 0x49e1d); and global stores 0x45759->[0x2b6734],
-0x45800->[0x2b6738], 0x4589a->[0x2b673c]. DO, IN THIS ORDER:
-(1) Dump each callee with scripts/tP19e_dump.py and find the instruction that
-    WRITES through the escaped pointer (`inc [eax]` / `add dword ptr [reg],1` /
-    a store of a computed day value). Name ONE function and its caller chain up
-    to a TRIGGER. Check whether [0x2b6734/0x2b6738/0x2b673c] are the counter's
-    MIRROR triple (three of the 27 address stores land there consecutively, and
-    the 12 threshold `cmp`s compare against scenario constants 0xaa/0x190/0x1f4/
-    0x258/0x320/0x3e8/0x708 — a day-threshold ladder).
-(2) If the writer's caller chain terminates at a message handler, name the
-    TRIGGER and the PREDICATE and the row closes. If it terminates at a pump /
-    timer / scheduler, the honest answer is "the round advances on the pump, the
-    button only ARMS it" — publishable, and it changes the port's model, so say
-    so in docs/re/_wip_tP19HTURNWRITER.md and keep the row OPEN per STRICT-CLOSE
-    unless the chain is measured end to end.
-(3) Live witness ONLY if the user plays: work/r1/playcap is live but frozen at
-    turn 1086 in ONE distinct state since 12:04 on 2026-12-28 (22 idle rollover
-    days in watch.log; max turn ever 1335 at watch.log line 239201). Do NOT
-    start a capture.
-DO NOT: re-derive the click dispatch (tP19g F1..F4 closed it); re-measure the
-race strip (tP18/tP19d/e/f closed it); re-run the counter sweep expecting a
-DIRECT writer (F7: there is none — go through the escaped pointers); treat the
-port's click-advances-turn code as evidence of the vendor's coupling; or port
-Pass/Auto (D46 — the TRIGGER->PREDICATE chain does not terminate in the resolver
-yet).
+NEXT tP20-PASSAUTO-PORT (PORT Pass/Auto ON THE NOW-MEASURED ROUND-ADVANCE TRIPLE
+— the D46 block is CLEARED, this is a build task, not a measurement task).
+ORDERING: tP19h landed 2026-12-29 and closed the last unnamed link
+(docs/re/_wip_tP19HTURNWRITER.md F1..F8, scripts tP19h_writer_scan.py /
+tP19h_writer_census.py / tP19h_taint_walk.py / tP19h_day_diff.py /
+tP19h_candidate_writers.py / tP19h_callers_up.py, all exit 0 on save 51.sav).
+The measured triple to port, roles per D46:
+  TRIGGER    queued msg id 7 (NEXTTURN button posts its record's +0x43 high
+             word through sender fn 0x56ad4; queue count word [rec+0x44ac],
+             push inc at 0x56b4e) dequeued by winmgr pump fn 0x54650 loop head
+             0x54b3b -> dispatcher fn 0x55df4, msg-id switch on WORD
+             [ebp+0x436c] through the table at runtime 0x215220 (code 0x55dd0,
+             8 valid cases): CASE 7 ARM = 0x55ecb, CASE 8 (NEXTTURNCONT) =
+             0x55f93.
+  PREDICATE  fn 0x24dd0 called at 0x55ed0 with eax=&day: race-count mask
+             DS+0x7458e over the planet job array [game+0xdb5] stride 0x60,
+             busy bit `or byte [...+DS+0x48304],1`. Nonzero (jobs pending) ->
+             re-queue via 0x55a60 (edx=0x13, ecx=7 or 8 by [ebp+0x24d9c]==-1)
+             and the day HOLDS. Zero -> advance.
+  RESOLVER   fn 0x24f24 (single caller 0x55f06, eax=&day DS+0x12e10,
+             `mov ebp,eax` at 0x24f30): guard DS+0x10ba4==-1 AND day>=5000
+             (0x24f3f cmp 0x1388) -> per-turn subroutines 0x226e4/0x2351c/
+             0x238e8/0x23388/0x232ec then reset `mov [ebp],0` at 0x24fd5;
+             else the plain increment `mov esi,[ebp]; inc esi; mov [ebp],esi`
+             at 0x252cd/0x252d0/0x252d7. Post-increment guard 0x55f0b
+             [ebp+0x24da0]==-1 gates follow-up work in the arm.
+DO, IN THIS ORDER:
+(1) Read the port's current Pass/Auto handling (rewrite/src, grep Pass/Auto/
+    passTurn) and map it onto the triple: the click posts msg 7; the pump
+    applies the predicate; only when it passes does day += 1. The port's
+    click-advances-turn shortcut must gain the all-jobs-drained predicate or
+    model the re-queue.
+(2) Port with pins. Cite flow-map rows and the addresses above in the commit
+    body; CHANGELOG.md line in player terms ("Passing the turn waits until
+    every planet's queued job is done" or whatever the measurement supports).
+(3) Named seams to NOT silently fill (write TRIGGER/measure notes, keep the
+    port conservative): writer of guard DS+0x10ba4 (selects the day>=5000
+    end-of-scenario branch — until measured, port the >=5000 reset WITHOUT a
+    guard or measure it first); fn 0x24dd0 return tail 0x24ea0..0x24f11; the
+    repost edx=0x13 semantics in generic poster 0x55a60; Auto (808) is the
+    repeat-until-human variant — its vendor arm is case 8 0x55f93 (NEXTTURNCONT
+    reposting), read it before modelling Auto.
+DO NOT: re-derive the writer (tP19h F1-F3 closed it: `inc` at 0x252d7 through
+the escaped &day pointer — absolute sweeps find NOTHING, that is measured, not
+un-searched); re-derive the click dispatch (tP19g F1..F4); re-run the day-value
+differential (tP19h F7: 21 co-movers, all 20 non-code, no shadow counter);
+treat tP19g's "the button is not the trigger" as current (corrected by tP19h
+F8: msg 7 advances the day through the winmgr QUEUE, the class-handler path
+0x56b5c->0x336b4 arm 0x30de2 only repaints); start a capture (playcap frozen at
+turn 1086, do NOT run one).
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
@@ -162,8 +158,8 @@ FLAT QUEUE (one row each; superseded text deleted — git history is the archive
   ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-28 tP19g — grep returned ZERO
   P13 lines). Any "no" on P13 select/attack/orders -> that leg becomes the next
   measure task WITH the user's witness attached.
-- OQ-PANECTRL REMAINING LEG: Pass/Auto stay D46-blocked on the button->day-counter
-  coupling (the NEXT ACTION above IS that leg); OtherItems needs only the mode-4
+- OQ-PANECTRL REMAINING LEG: Pass/Auto PORT (the measurement leg CLOSED
+  2026-12-29 tP19h — see NEXT ACTION above); OtherItems needs only the mode-4
   LIST PAINTER leg (presentation).
 - tP19f RESIDUE (named, not ported): face jumptable 0x1f1744 has EIGHT arms and
   flags 1/3 (enabled with bit2 CLEAR) remain UNWITNESSED — 140/140 saves carry 5
@@ -331,6 +327,42 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP19h 2026-12-29 (THE DAY COUNTER'S WRITER AND ITS FULL TRIGGER CHAIN
+ARE MEASURED — docs/re/_wip_tP19HTURNWRITER.md F1..F8, scripts
+tP19h_writer_scan.py / tP19h_writer_census.py / tP19h_taint_walk.py /
+tP19h_day_diff.py / tP19h_candidate_writers.py / tP19h_callers_up.py, all
+exit 0 on save 51.sav):
+THE INCREMENT IS `mov esi,[ebp]; inc esi; mov [ebp],esi` at 0x252cd/0x252d0/
+0x252d7 inside fn 0x24f24, where ebp = eax = &day (DS+0x12e10) passed as the
+Watcom first argument (mov ebp,eax at 0x24f30). Absolute sweeps find ZERO
+writers because every write goes through the escaped pointer — tP19g's F7
+conclusion was right, and the interprocedural walk that found it needed the
+Watcom rule that eax/edx/ecx are CALLER-SAVED (a call KILLS the caller's
+tainted arg regs; without the kill the walk reports 20 false positives, worst
+0x78265 which reloads eax from the LCG state DS+0x9730 at 0x78249). Same fn
+resets day:=0 at 0x24fd5 on the cmp [eax],0x1388 (day>=5000) path after calling
+the per-turn subroutines 0x226e4/0x2351c/0x238e8/0x23388/0x232ec with eax=&day.
+Second writer fn 0x25d30 0x25e5c mov [edi],eax = the SAVE-LOAD path (value from
+serialised accessor 0x20b44), not the round advance. TRIGGER->PREDICATE->
+RESOLVER MEASURED END TO END (D46 block on Pass/Auto CLEARED): queued msg id 7
+(NEXTTURN, posted via 0x56ad4; queue count [rec+0x44ac], push inc 0x56b4e) ->
+winmgr pump fn 0x54650 loop 0x54b3b -> dispatcher fn 0x55df4 msg-id switch on
+WORD [ebp+0x436c] via table runtime 0x215220 (8 cases; case 7 arm 0x55ecb =
+NEXTTURN, case 8 0x55f93 = NEXTTURNCONT) -> PREDICATE fn 0x24dd0 (race mask
+DS+0x7458e over planet job array [game+0xdb5] stride 0x60, busy bit DS+0x48304
+bit0; jobs pending -> re-queue via 0x55a60 edx=0x13, day HOLDS) -> 0x55f01 call
+0x24f24 -> day += 1. CORRECTION TO tP19g: msg 7 is delivered TWICE — class
+broadcast 0x56b5c->0x336b4 arm 0x30de2 only repaints (tP19g F4, correct as far
+as it went) AND the winmgr queue path above, which IS the advance; "the button
+is not the trigger" is superseded, the button posts msg 7 and case 7 advances
+the day. Differential cross-check: 699 readable saves / 109 distinct day
+values; adjacent pair day 1235->1236 (bank-t261-final-1236 58/59.sav) has 21
+u32 words that ticked +1 and ALL 20 co-movers have ZERO code references — no
+shadow counter, the day lives at DS+0x12e10 only. Named seams kept open: guard
+DS+0x10ba4 writer (day>=5000 branch selector), fn 0x24dd0 return tail
+0x24ea0..0x24f11, repost edx=0x13 semantics in 0x55a60, Auto's case-8 arm
+0x55f93. NEXT: tP20-PASSAUTO-PORT.
 
 LANDED tP19g 2026-12-28 (THE ROUND-ADVANCE BUTTON'S CLICK TRIGGER IS MEASURED,
 AND IT TURNS OUT THE BUTTON DOES NOT ADVANCE THE ROUND — docs/re/
@@ -871,83 +903,4 @@ system-view same-coordinate trap, and NEXTTURNCONT's [win+0xab] state bit has
 no port model; round-advance BEHAVIOUR stays D46-BLOCKED, TRIGGER UNKNOWN);
 the RAIL buttons (no SHAPEFRAME — different mechanism; the NEXT TASK); fleet
 rows (different law, 0xf3 hover-ink — do NOT re-port as a well swap).
-
-
-LANDED tP14-HOTFACE 2026-12-28 (THE SYSTEM-CONSOLE BUTTONS' HOT FACE IS THE
-POINTER, NOT THE PANE MODE — THE ASSIGNED "PRESSED FACE" PREMISE IS REFUTED BY
-A 40-FRAME CENSUS AND THE MEASURED LAW IS PORTED AND WITNESSED).
-- THE ASSIGNED TASK WAS WRONG AND THE CENSUS SAID SO (docs/re/_wip_tP14PANEPIC
-  F7..F9). tP14-PRESSEDFACE asked for a PRESSED face keyed to the pane mode
-  (mode 1 -> My^Items warm, mode 4 -> Other^Items warm). A full census of
-  work/r1/dbg-t338-20261107-224027 (40 state-16 frames x EVERY console rect,
-  palette-indexed against game.pal) shows the teal face tracks the POINTER:
-  exactly one rect is warm per frame and it is always the rect holding the
-  parked pointer — 13 (513,118) My^Items, 15 (591,118) Other^Items, 29
-  (486,418) BATROTLEFT, 31 (533,410) BATZOOMIN, 45/47/49 Pass/Auto/Repeat in
-  turn, 27/28 (572,418) TOGGRID. THREE independent refutations of the mode
-  model: (a) frames 25-32/39-40/43-44 hold pane mode 4 (list EMPTY at
-  fully-owned Icarus; mode 1 there paints 912 green list px) with the pointer
-  OFF the pane and BOTH pane buttons COLD; (b) BATROTLEFT/BATZOOMIN (msg
-  50/54) are momentary hold-axis buttons with NO displayable state and they go
-  warm too; (c) xsend leaves no button held, and the face is still warm ~60 s
-  after the click. F4's 2026-12-27 "the original repaints the pressed button
-  fill" was a MISREAD — the t338 driver parks the pointer exactly where it
-  clicks, so the two frames it sampled could not separate hover from press.
-  D46 again vindicated: the fill is PRESENTATION whose TRIGGER is the pointer.
-- THE LAW (F9.2, ported): the button under the pointer repaints its SHAPEFRAME
-  through the palette-TRANSLATION blitter so well idx 242 renders as palette
-  150 (12,32,48 -> 16,69,77); every OTHER index in the face is byte-identical
-  hot-vs-cold (12_precheck -> 13_ewc0 with the list content identical: 1127 of
-  2170 px change, ALL of it 242->150 plus the 102-px mouse arrow; hot->hot
-  across an intervening mode switch 13->33 = 0 px changed). TRIGGER 0x317d4
-  (DAT_0007d35e == [win+0x41], the window-under-mouse global — every console
-  button is its own windows.txt record, so exactly one is under the pointer);
-  PRESENTATION FUN_00031a30 remap blit FUN_0005cf77/0x5cf96, cold arm
-  FUN_000317bc plain blit FUN_0005caac (_wip_t631SHIPBUILD2R2 F5 — same widget
-  family as the ship-design tab hover). NEW LIVE WITNESS FOR AN ARM THAT WAS
-  ONLY INFERRED: a TYPE-25 toggle that is ON takes the OTHER hot arm — TOGGRID
-  (BUTTONSTATE 1) is maroon idx 80 (89,24,56) 730 px cold in every frame whose
-  pointer is elsewhere and idx 202 (77,60,85) 660 px in the only two frames
-  whose pointer is inside its rect = 0x31a30's [win+0xab] == -1 arm, slot
-  [pal_base+0xf2] = 0xca. F11 corroborates the OFF side from the strategic-map
-  refcap (TOGEMPIRE BUTTONSTATE 0 = navy 242 705 px, zero teal/purple, while
-  the three ON toggles read maroon 707/708/638).
-- PORT: ui/sysview.h kSysCtlWellHotIdx=150 / kSysCtlWellOnHotIdx=202; ui.cpp
-  blitFace() picks the well from SDL_GetMouseState at paint time and always
-  calls blitShapePalSwap (from == to IS blitShape, so the cold path is
-  byte-unchanged by construction); the wide-row composite's k9 FRAME blit takes
-  the same swap (F9.3: cold navy 1476 -> hot 0 over the Other rect, the
-  residual ~200 navy px sit inside the k7 content bbox = the dynamic emblem,
-  seam S1). sysPaneMode appears NOWHERE in the hot-face path (pin P3 asserts
-  its absence so the refuted premise cannot creep back).
-- LIVE WITNESS scripts/tP14HOTFACE_witness.sh + tP14HOTFACE_census.py (scratch
-  save copy, Xvfb :97, WARP-ONLY steps so the pane mode never leaves 1 — that
-  is what makes it a clean hover witness): exactly one hot rect per frame,
-  always the hovered one, ALL cold with the pointer parked at (300,300),
-  CENSUS_EXIT=0. Port-vs-vendor well counts: cold EXACT on three rects (Other
-  1476 navy, TogGrid 730 maroon, RotLeft 293 navy); hot differs by exactly the
-  vendor's mouse-arrow box (Other delta 93 px inside bbox 590,117..601,132 at
-  the (591,118) click — the same arrow residual t631SHIPBUILD2R2 F4 measured;
-  the port draws a real hardware cursor so the arrow is not composited into
-  the face). MUTATION-TESTED: deleting the hot-arm selection fails 2 unit pins
-  AND the live witness (7 of 9 hover frames lose the face), then restores
-  clean. Suite 1184/0, gate green, input-surface audit 0/0.
-- LESSON FOR THE LOOP (worth re-reading before any future "the button should
-  show state" task): a capture corpus whose pointer always parks on the last
-  click point CANNOT distinguish hover from press. Census EVERY rect across
-  ALL frames and look for a frame where the state-holder is OFF and some
-  stateless button is warm — that single frame decides it. Here one frame
-  (29/31, the rotate/zoom buttons warm with no state to hold) refuted the
-  assignment, and F9.1(c) (xsend never holds a button) closed the alternative.
-- NAMED SEAMS LEFT OPEN (no row closed — strict-close): (a) TYPE-25 toggle
-  OFF+hover has NO witness anywhere (both system toggles were ON all session;
-  F12 swept all 8316 PNGs under work/r1/ for teal in the strategic-map toggle
-  rects — the only two hits are the GALAXY-SIZE screen, a different screen at
-  the same x/y, logged as a false positive so nobody re-uses it); the port's
-  242->150 for OFF+hover is an [inferred] reading of 0x31a30's else-arm.
-  (b) ABANDON / RECENTER / BATROTRIGHT / BATZOOMOUT / TOGELEV were never
-  hovered in any corpus — ported on the generic vtable mechanism, not on a
-  per-button witness. (c) the My^Items cold delta (port 1167 vs vendor 1317
-  navy) is the pre-existing tSYSSCR-1 emblem seam S1, not a hot-face delta.
-  (d) the list-repaint LAG stays NOT ported (timing-only, no state effect).
 

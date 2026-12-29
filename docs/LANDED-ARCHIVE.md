@@ -47,6 +47,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -374,6 +375,85 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP14-HOTFACE 2026-12-28 (THE SYSTEM-CONSOLE BUTTONS' HOT FACE IS THE
+POINTER, NOT THE PANE MODE — THE ASSIGNED "PRESSED FACE" PREMISE IS REFUTED BY
+A 40-FRAME CENSUS AND THE MEASURED LAW IS PORTED AND WITNESSED).
+- THE ASSIGNED TASK WAS WRONG AND THE CENSUS SAID SO (docs/re/_wip_tP14PANEPIC
+  F7..F9). tP14-PRESSEDFACE asked for a PRESSED face keyed to the pane mode
+  (mode 1 -> My^Items warm, mode 4 -> Other^Items warm). A full census of
+  work/r1/dbg-t338-20261107-224027 (40 state-16 frames x EVERY console rect,
+  palette-indexed against game.pal) shows the teal face tracks the POINTER:
+  exactly one rect is warm per frame and it is always the rect holding the
+  parked pointer — 13 (513,118) My^Items, 15 (591,118) Other^Items, 29
+  (486,418) BATROTLEFT, 31 (533,410) BATZOOMIN, 45/47/49 Pass/Auto/Repeat in
+  turn, 27/28 (572,418) TOGGRID. THREE independent refutations of the mode
+  model: (a) frames 25-32/39-40/43-44 hold pane mode 4 (list EMPTY at
+  fully-owned Icarus; mode 1 there paints 912 green list px) with the pointer
+  OFF the pane and BOTH pane buttons COLD; (b) BATROTLEFT/BATZOOMIN (msg
+  50/54) are momentary hold-axis buttons with NO displayable state and they go
+  warm too; (c) xsend leaves no button held, and the face is still warm ~60 s
+  after the click. F4's 2026-12-27 "the original repaints the pressed button
+  fill" was a MISREAD — the t338 driver parks the pointer exactly where it
+  clicks, so the two frames it sampled could not separate hover from press.
+  D46 again vindicated: the fill is PRESENTATION whose TRIGGER is the pointer.
+- THE LAW (F9.2, ported): the button under the pointer repaints its SHAPEFRAME
+  through the palette-TRANSLATION blitter so well idx 242 renders as palette
+  150 (12,32,48 -> 16,69,77); every OTHER index in the face is byte-identical
+  hot-vs-cold (12_precheck -> 13_ewc0 with the list content identical: 1127 of
+  2170 px change, ALL of it 242->150 plus the 102-px mouse arrow; hot->hot
+  across an intervening mode switch 13->33 = 0 px changed). TRIGGER 0x317d4
+  (DAT_0007d35e == [win+0x41], the window-under-mouse global — every console
+  button is its own windows.txt record, so exactly one is under the pointer);
+  PRESENTATION FUN_00031a30 remap blit FUN_0005cf77/0x5cf96, cold arm
+  FUN_000317bc plain blit FUN_0005caac (_wip_t631SHIPBUILD2R2 F5 — same widget
+  family as the ship-design tab hover). NEW LIVE WITNESS FOR AN ARM THAT WAS
+  ONLY INFERRED: a TYPE-25 toggle that is ON takes the OTHER hot arm — TOGGRID
+  (BUTTONSTATE 1) is maroon idx 80 (89,24,56) 730 px cold in every frame whose
+  pointer is elsewhere and idx 202 (77,60,85) 660 px in the only two frames
+  whose pointer is inside its rect = 0x31a30's [win+0xab] == -1 arm, slot
+  [pal_base+0xf2] = 0xca. F11 corroborates the OFF side from the strategic-map
+  refcap (TOGEMPIRE BUTTONSTATE 0 = navy 242 705 px, zero teal/purple, while
+  the three ON toggles read maroon 707/708/638).
+- PORT: ui/sysview.h kSysCtlWellHotIdx=150 / kSysCtlWellOnHotIdx=202; ui.cpp
+  blitFace() picks the well from SDL_GetMouseState at paint time and always
+  calls blitShapePalSwap (from == to IS blitShape, so the cold path is
+  byte-unchanged by construction); the wide-row composite's k9 FRAME blit takes
+  the same swap (F9.3: cold navy 1476 -> hot 0 over the Other rect, the
+  residual ~200 navy px sit inside the k7 content bbox = the dynamic emblem,
+  seam S1). sysPaneMode appears NOWHERE in the hot-face path (pin P3 asserts
+  its absence so the refuted premise cannot creep back).
+- LIVE WITNESS scripts/tP14HOTFACE_witness.sh + tP14HOTFACE_census.py (scratch
+  save copy, Xvfb :97, WARP-ONLY steps so the pane mode never leaves 1 — that
+  is what makes it a clean hover witness): exactly one hot rect per frame,
+  always the hovered one, ALL cold with the pointer parked at (300,300),
+  CENSUS_EXIT=0. Port-vs-vendor well counts: cold EXACT on three rects (Other
+  1476 navy, TogGrid 730 maroon, RotLeft 293 navy); hot differs by exactly the
+  vendor's mouse-arrow box (Other delta 93 px inside bbox 590,117..601,132 at
+  the (591,118) click — the same arrow residual t631SHIPBUILD2R2 F4 measured;
+  the port draws a real hardware cursor so the arrow is not composited into
+  the face). MUTATION-TESTED: deleting the hot-arm selection fails 2 unit pins
+  AND the live witness (7 of 9 hover frames lose the face), then restores
+  clean. Suite 1184/0, gate green, input-surface audit 0/0.
+- LESSON FOR THE LOOP (worth re-reading before any future "the button should
+  show state" task): a capture corpus whose pointer always parks on the last
+  click point CANNOT distinguish hover from press. Census EVERY rect across
+  ALL frames and look for a frame where the state-holder is OFF and some
+  stateless button is warm — that single frame decides it. Here one frame
+  (29/31, the rotate/zoom buttons warm with no state to hold) refuted the
+  assignment, and F9.1(c) (xsend never holds a button) closed the alternative.
+- NAMED SEAMS LEFT OPEN (no row closed — strict-close): (a) TYPE-25 toggle
+  OFF+hover has NO witness anywhere (both system toggles were ON all session;
+  F12 swept all 8316 PNGs under work/r1/ for teal in the strategic-map toggle
+  rects — the only two hits are the GALAXY-SIZE screen, a different screen at
+  the same x/y, logged as a false positive so nobody re-uses it); the port's
+  242->150 for OFF+hover is an [inferred] reading of 0x31a30's else-arm.
+  (b) ABANDON / RECENTER / BATROTRIGHT / BATZOOMOUT / TOGELEV were never
+  hovered in any corpus — ported on the generic vtable mechanism, not on a
+  per-button witness. (c) the My^Items cold delta (port 1167 vs vendor 1317
+  navy) is the pre-existing tSYSSCR-1 emblem seam S1, not a hot-face delta.
+  (d) the list-repaint LAG stays NOT ported (timing-only, no state effect).
 
 LANDED tP14-PANEPIC 2026-12-28 (THE OTHER^ITEMS PANE IS PIXEL-WITNESSED ON
 BOTH SIDES AND THE RULING-PAGE QUESTION IS POSTED; THE PORT'S BUTTON PRESSED

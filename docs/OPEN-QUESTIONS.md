@@ -7074,7 +7074,7 @@ hover text, cosmos readout, status detail rows, ability button labels
 witness (the t728 composites + t298 banked shots cover the popup family;
 typography.md S2 already proves BIG for rail labels/newgame labels by fit).
 
-## OQ-PANECTRL — the system-pane control buttons Pass(807) / Auto(808) / Repeat(809) / OtherItems(805) — OPEN (all four arms MEASURED; REPEAT PORTED 2026-12-27 tP10-REPEAT-PORT with the F15-F17 raw-byte corrections below; OTHERITEMS PORTED 2026-12-27 tP10-OTHERITEMS — the mode-4 list painter is READ and SHIPPED (docs/re/_wip_tP10OTHERITEMS.md F1-F11: painter fn 0x16754 jump slot 4 = 0x16c17, the owner-INVERTED two-loop list; LOOP-B source is the star's FULL planet array incl. UNCOLONISED orbits, 26 vs 25 rows measured on the live ring; ctor seed = colonised-owner mask 72/72; row-click arm shared with mode 1; foreign-row paint = raw blit, no pips, white name, no flag; dead_table 3 -> 2); Pass/Auto stay BLOCKED on the round trigger per D46 — THE ONLY REMAINING LEG OF THIS ROW; the auditor blind spot that hid them is FIXED and the dead_table ratchet is 4 -> 3 -> 2)
+## OQ-PANECTRL — the system-pane control buttons Pass(807) / Auto(808) / Repeat(809) / OtherItems(805) — OPEN (all four arms MEASURED; REPEAT PORTED 2026-12-27 tP10-REPEAT-PORT with the F15-F17 raw-byte corrections below; OTHERITEMS PORTED 2026-12-27 tP10-OTHERITEMS — the mode-4 list painter is READ and SHIPPED (docs/re/_wip_tP10OTHERITEMS.md F1-F11: painter fn 0x16754 jump slot 4 = 0x16c17, the owner-INVERTED two-loop list; LOOP-B source is the star's FULL planet array incl. UNCOLONISED orbits, 26 vs 25 rows measured on the live ring; ctor seed = colonised-owner mask 72/72; row-click arm shared with mode 1; foreign-row paint = raw blit, no pips, white name, no flag; dead_table 3 -> 2); Pass/Auto UNBLOCKED 2026-12-29 tP19h — the round trigger is MEASURED (docs/re/_wip_tP19HTURNWRITER.md F3/F8: TRIGGER queued msg 7 dequeued by winmgr pump fn 0x54650 -> dispatcher fn 0x55df4 jump-table case 7 arm 0x55ecb; PREDICATE fn 0x24dd0 all-planet-jobs-drained, else the record re-queues via 0x55a60 edx=0x13 and the day holds; RESOLVER fn 0x24f24 inc at 0x252d7 through ebp=&day, day>=5000 reset arm 0x24fd5; tP19g's 'the button is not the trigger' corrected — msg 7 advances the day through the QUEUE, not the class handler); the port itself is NOT yet built, so the row stays OPEN for the port; the auditor blind spot that hid them is FIXED and the dead_table ratchet is 4 -> 3 -> 2)
 TRIGGERs were already measured (windows.txt BatControlWnd children msg ids,
 user witness work/r1/evidence/windows-txt-button-labels.png). THE RESOLVERS
 WERE "UNREAD" — they are now read from the SAVE's runtime code bytes
@@ -7763,3 +7763,58 @@ press/face word — ids 4/5 take rect-checked arm 0x31781 which does
 only forwards +0x45/+0x47/+0x4b to the winmgr). So the two round buttons are NOT
 a matched pair on hover, and the port's single shared hover model for both is a
 named delta (not ported — no pixel witness).
+
+### tP19h 2026-12-29 — THE DAY COUNTER'S WRITER AND ITS TRIGGER CHAIN ARE MEASURED (row's D46 block CLEARED; port still owed)
+
+The round advance had no named writer. It does: **`inc` at 0x252d7 inside fn
+0x24f24**, through `ebp = &day` (the counter's ADDRESS arrives as the Watcom
+first argument in eax, `mov ebp,eax` at 0x24f30). That is why every absolute
+sweep found zero writers — DS+0x12e10 has 40 absolute READS and 27 address-of
+loads, and every WRITE goes through the escaped pointer. Instruments:
+`tP19h_writer_scan.py` (coordinate-law-pinned sweep of the whole code span:
+zero absolute stores, zero segment-override stores — the span uses `cs:` only on
+jump tables), `tP19h_taint_walk.py` (interprocedural walk from the 27 address-of
+sites; the rule that made it work is that **eax/edx/ecx are caller-saved under
+Watcom cdecl, so a `call` KILLS the caller's tainted arg registers** — without
+the kill the walk reports 23 hits, 20 of them false, the worst being 0x78265
+which reloads eax from the LCG state DS+0x9730 at 0x78249),
+`tP19h_day_diff.py` (adjacent-day save differential: 109 distinct day values
+across 699 readable saves; the day 1235->1236 pair has 21 u32 words that ticked
++1 and **all 20 co-movers have ZERO code references**, so there is no shadow
+counter — the day lives at DS+0x12e10 only), `tP19h_callers_up.py`.
+
+Three writers through the escaped pointer, all measured: 0x252d7 (day += 1),
+0x24fd5 (day := 0 on the `cmp [eax],0x1388` day>=5000 path, same fn), and
+0x25e5c inside fn 0x25d30 (day := value from the serialised accessor 0x20b44 —
+the SAVE-LOAD path, not the round advance). fn 0x24f24 has exactly ONE caller,
+0x55f06.
+
+TRIGGER -> PREDICATE -> RESOLVER, complete (full derivation
+docs/re/_wip_tP19HTURNWRITER.md F3, F8): queued msg id 7 (NEXTTURN, tP19g F1)
+-> winmgr pump fn 0x54650 loop head 0x54b3b drains `[rec+0x44ac]` (queue count,
+exactly two writers: push `inc word [esi+0x44ac]` at 0x56b4e, clear at 0x55e3b)
+-> dispatcher **fn 0x55df4** copies the 0x140-byte queue block and switches on
+the msg id WORD [ebp+0x436c] through the table at runtime 0x215220 — **case 7 =
+0x55ecb is the NEXTTURN arm, case 8 = 0x55f93 is NEXTTURNCONT** -> PREDICATE fn
+0x24dd0 (race-count mask DS+0x7458e over the planet job array [game+0xdb5]
+stride 0x60, busy bit `or byte [...+DS+0x48304],1`): pending jobs -> re-queue
+via 0x55a60 with edx=0x13 and the day HOLDS; no pending jobs -> 0x55f01
+`mov eax,0x254e10; call 0x24f24` -> day += 1.
+
+CORRECTION TO tP19g: msg 7 is delivered by TWO mechanisms and tP19g read only
+one. The class-handler broadcast 0x56b5c -> NEXTTURN class slot+8 handler 0x336b4
+does indeed only repaint (id-7 arm 0x30de2), but the winmgr QUEUE path above is
+the advance. "The button is not the trigger" is wrong as written — the button
+posts msg 7 and the queue's case-7 arm advances the day. t302's live witness
+(turn advancing on the NEXTTURN click, run
+work/r1/t299-leg-20261105-004605) is consistent with the queue path, not with
+the class handler.
+
+NAMED SEAMS (do not re-derive): writer of the guard DS+0x10ba4 (read `==-1` at
+fn 0x24f24 entry to select the day>=5000 branch, read again at 0x252de and at
+0x5529d); the repost arm's edx=0x13 semantics in the generic poster 0x55a60; fn
+0x24dd0's return-value tail 0x24ea0..0x24f11; the `rep movsd/stosd` class is
+address-free and not attributable statically (covered for the &day-receiving
+fns by the taint walk, not covered globally). NEXT: port Pass/Auto on the
+measured triple — TRIGGER msg 7, PREDICATE all-jobs-drained, RESOLVER day += 1
+with the 5000-day reset — and pin it.
