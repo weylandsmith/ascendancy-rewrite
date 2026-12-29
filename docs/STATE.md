@@ -101,57 +101,67 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19e-RACECOUNT (THE STRIP'S GREY SLOTS ARE GATED BY A PER-SLOT +0xa FLAG
-IN THE SAVE'S CONTROL ARRAY, AND BY A COUNT THAT IS NOT THE OWNER COUNT —
-MEASURE THE FLAG FIRST, THEN WHAT word[state+0xd88] COUNTS). ORDERING: tP19d landed 2026-12-28 and CLOSED the slot->face binding
-(the family index is the race record's colour byte at row+2, producer 0x32000
-`word[i*0xe + ctrlbase + 0xc] = 20 + 5*row(i)[+2]`, docs/re/_wip_tP18RACECTRL.md
-F12/F13/F14) AND the ring geometry (F15: the 19x19 idx103 ring is the face
-record's OWN signed bbox L=T=-1, not a separate draw — the port's blitShape
-ignored the bbox and smeared 33 outline px across the face; fixed to
-blitShapeScaleF, witness vendor ring x478..496 == port ring x478..496, 72 px
-both). What that landing LEFT MEASURED-BUT-UNPORTED is F15b, and it is a real
-player-visible difference: on the production ring saves 41/60.sav
-word[state+0xd88] = 4 while the race table carries FIVE live owner rows
-(owner=[0,1,2,3,4], rows 5/6 = 0xffff), so the VENDOR paints FOUR coloured
-filter buttons plus three grey ones and the PORT paints SEVEN coloured ones —
-raceSlotCount is camp.ownerCount() (aiCount+1, default 7, main.cpp:382-384) and
-the port has no major/minor race concept at all (grep minor|isMinor|minorRace
-over rewrite/src/game/*: ZERO hits). DO, IN THIS ORDER. (1) THE ARRAY IS READABLE NOW - START THERE, NOT AT THE
-WORD. tP19d-3 corrected a false negative of mine the same day (F16): the
-RACECONTROLS control array IS in the save image at member 0xfd5e3c (8 stride-14
-records; byte0 = the filter bit 1<<i = 1/2/4/8/16/32/64/0 matching windows.txt
-ln429-435; rect at +2/+4/+6/+8; frame word at +0xc) - read it with scripts/
-tP19d_ctrlarray_readout.py. It exposes a field nobody had accounted for: +0xa is
-5 for exactly the four in-count slots and 0 for the three out-of-count ones, and
-slot 4's FRAME WORD is 25 - neither the formula value (30) nor the windows.txt
-template (40), i.e. stale residue - while slot 4 renders GREY live. So the
-renderer keys grey off +0xa, not off the frame word. MEASURE WHAT +0xa IS (read
-its writer; 5 is absent from windows.txt's seven columns and is not a 7-slot bit
-mask, so do NOT assume "boolean initialised flag"), and read [win+0xd8] through
-it: the back-pointer hunt for the array's member address as a 4-byte LE dword
-found ZERO hits, so the stored pointer is some other form (segment:offset, or
-reached through a table) - find the form rather than guessing another one.
-(2) THEN the count question, which the array does NOT answer:
-word[state+0xd88] = 4 on saves carrying FIVE live owner rows, so it is not the
-owner count; the candidate remains MAJOR races (the ring matrix on these same
-saves is n=4; row 4 = owner 4, spec 9, colour byte 2 duplicating row 3's, i.e. a
-row that exists but gets no button). Read the word's WRITERS
-(scripts/tNOTATION1_writes.py over runtime code bytes, DS 0x255b98 - 0x242000 =
-state(0x12e10)+0xd88) and cross-check a save whose owner count differs (banked
-rosters [19,2,11,0,9] and [20,4,18,0,9] per OQ-PLNSCR; a 5-owner save where the
-word is NOT 4 refutes major-only outright). THEN port the quantity, not a guess: if it is a
-major count the port needs a major/minor split in CampaignConfig, which is a
-game-state change — size it before writing it, and if it turns out the port
-cannot express it, leave raceSlotCount as-is with F15b cited at the call site
-and say so in the ledger rather than inventing a concept. DO NOT: re-measure the
-slot->face law (CLOSED, F12/F13/F14) or the ring geometry (CLOSED, F15); do not
-re-open the idx103 blit-time-remap premise (tP19b) or the separate-ring-draw
-premise (tP19c) — BOTH ARE REFUTED, see the ledger's F8.1/F8.2 entries; do not
-assume ownerCount is wrong without the writer measurement.
+NEXT tP19e-CLICKTRIGGER (THE PORT GREYS A RACE-FILTER BUTTON WHEN YOU CLICK IT;
+THE VENDOR DOES NOT — MEASURE THE VENDOR'S CLICK TRIGGER, THEN DECIDE THE PORT).
+ORDERING: tP19e landed 2026-12-28 and CLOSED both halves of the assignment
+(docs/re/_wip_tP18RACECTRL.md F17..F21): word[state+0xd88] is the SETUP race
+count read off the save stream at 0x26122 (the loader then restores EXACTLY
+`count` race records at 0x2612e..0x26150), so the port's raceSlotCount =
+camp.ownerCount() is the RIGHT quantity and tP19d's "fifth live owner" was a
+residue misread (F18/F20); and the grey slot is the control record's +0xa flags
+word mapped through the painter's jumptable at code 0x1f1744, frame =
+shapeframe + J[flags], J = {0:+4 GREY, 1:+0, 3:+1, 5:+2 VISIBLE, 7:+3 HOVER},
+2/4/6 -> error reporter 0x2a438 #0x48a (F19). What that LEFT, and why it is
+next: the painter 0x322f4 NEVER reads the race-visible mask [win+0xd8] (zero
+reads in its decoded body), while the port's ui.cpp:5725 `visible =
+raceVisibleMask & (1u << i)` feeds BOTH raceSlotFace (the grey) AND the map legs
+(ui.cpp:5335 star tint / 5360 system rows / 5486 ship rows). So in the port a
+filter click greys the button; in the vendor the button keeps its colour and
+only that race's MAP CONTENT disappears. That is a player-visible divergence on
+a surface the user has already reported on twice (tP18, tP19d). DO, IN THIS
+ORDER. (1) FIND THE TRIGGER, NOT THE RESOLVER (D46 — the resolver is already
+known: the per-bit mask toggle at 0x27824..0x27846 (`dl=[esp+0x10]`; bit set ->
+`and byte [esi+0xd8], ~dl`, else `or ah,dl`) followed by the repaint call
+`call dword [ebx+0xc]` at 0x27856). Walk BACKWARD from 0x27824: find its
+function start, then its message-id case in the owning window's switch (the
+RACECONTROLS switch is at 0x3210a `dec eax; cmp ax,8; ja 0x322d8; jmp
+cs:[eax*4+0x1f1524]` — the 8 cases are at 0x1f1524+4k; the RACE<i>CONTROL click
+must route there or to the parent). A click TRIGGER is a msg id, and windows.txt
+gives NO msg column for RACE1..7CONTROL, so the id must come from the vendor's
+own dispatch (sendmsg site or the TYPE-3 vtable), not from a guess. (2) WHICH
+WINDOW'S MASK: COSMOSWnd's +0xd8 measures 0xff in 140/140 saves
+(scripts/tP19e_winmask_read.py) and the star-paint leg 0x29976 reads `[eax+0xd8]`
+where eax is that window — identify eax's owner (the enclosing function
+0x29788..0x29e97 window object) before assuming the strip's window and the
+map's window share one mask byte. (3) READ THE 0x31d58 ID DUALITY FIRST IF (1)
+ROUTES THROUGH IT: caller 0x32284 passes the hit INDEX where 0x31d58 matches its
+edx against the record's BIT id at rec+0, which cannot match for slot > 0 —
+either that call site is dead or the id/index duality is real; do not port the
+click leg until it is read. (4) ONLY THEN decide the port: the minimal change is
+to drop `visible` from raceSlotFace's grey arm (grey = i >= raceSlotCount only)
+and keep the mask for the map legs — but that is a player-visible behaviour
+change and needs the TRIGGER measured first, plus a port witness (a click on a
+race button showing the button unchanged and the map content hidden). DO NOT:
+re-measure the count (CLOSED F17/F20), the +0xa jumptable (CLOSED F19), the
+mask's value (0xff, 140/140, F21), the slot->face binding (F12/F13/F14), the
+ring geometry (F15), or the corner probe (tP19-CORNERPROBE); do not resurrect
+the major/minor-race hypothesis (F20 refutes it: the loader restores exactly
+`count` race rows, so row 4's owner byte is unreached residue).
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
+- tP19e RESIDUE (small, fold into the CLICKTRIGGER task above): the vendor's
+  face jumptable at code 0x1f1744 has EIGHT arms (docs/re/_wip_tP18RACECTRL.md
+  F19: flags 0->+4 grey, 1->+0, 3->+1, 5->+2, 7->+3, and 2/4/6 branch to the
+  error reporter 0x2a438 #0x48a) while the port's raceSlotFace has THREE arms.
+  The two extra vendor faces (flags 1 and 3 = bit0 set with bit2 CLEAR) are
+  UNWITNESSED: 140/140 saves carry flags 5 or 0, so the port's reduction is
+  incomplete, not wrong. Only worth porting if a capture ever shows bit2 clear
+  on an enabled slot (bit2 is toggled only at 0x320bf/0x320c5 inside fn 0x32048,
+  whose sole caller 0x32224 sends the child message 0x56ca4 when the bit becomes
+  SET). Also named: fn 0x31d58's caller 0x32284 passes a hit INDEX where the
+  callee matches its argument against the record's BIT id (rec+0) — read it
+  before porting any click leg.
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
   ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-28 tP19-CORNERPROBE — grep
@@ -327,11 +337,129 @@ tP15-HOTFACE-MAP (_wip_tP15HOTMAP.md F13..F18 — the map-row hot well table
 mapCtlWellIdx {242,80,150,202}, the t434b f10 OFF+hover witness, and the
 F18 census of surfaces the law does NOT cover; do NOT re-derive), plus
 every older task in docs/LANDED-ARCHIVE.md.
+# docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
 ---
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP19e 2026-12-28 (WHAT THE RACE-COUNT WORD COUNTS, AND WHAT ACTUALLY
+GREYS A RACE-FILTER BUTTON — BOTH MEASURED, AND THE "FIFTH LIVE RACE" THAT
+MOTIVATED THE LAST ITERATION TURNS OUT NOT TO EXIST). docs/re/_wip_tP18RACECTRL.md
+F17..F21. NO CODE CHANGE SHIPPED (the port's raceSlotCount turns out to be the
+RIGHT quantity; the divergence this iteration found is a NEW one, D46-blocked on
+an unmeasured trigger, and is the next task). Docs + five new probe scripts.
+
+(1) THE COUNT WORD IS THE SETUP RACE COUNT, NOT A MAJOR/MINOR PARTITION (F17/F20;
+scripts/tP19e_d88_writers.py, tP19e_callers.py, tP19e_dump.py,
+tP19e_racecount_census.py). tP19d left F15b open on the premise "word[state+0xd88]
+= 4 while the race table carries FIVE live owner rows, so the bound is the MAJOR
+race count and the port's ownerCount() is the wrong quantity". THE PREMISE IS
+FALSE. The census that produced it read the race row's owner as a u16 at row+0;
+row 4's owner byte is 4 but NOTHING else says that race exists: 153 planets
+(owner byte name+0x33, the t248 law) are owned {0:80, 1:11, 2:13, 255:49} —
+OWNERS 3 AND 4 OWN NOTHING; the same save's 30 ship slots are owned {0:11, 1:7,
+2:8} + 4 free; row 4's self relation cell [+0x1c0] is 0 while rows 0..3 read
+256/1/257/258; row 4's colour byte duplicates row 3's (already read as "never
+assigned" by F14(2)). THE LOADER SETTLES IT: exactly THREE record writers of
+[reg+0xd88] exist in the whole code span (tNOTATION1_writes.py, 140190
+runtime-decoded insns, 0 undecoded gaps; tNOTATION1_field.py 0x255b98 finds ZERO
+absolute-notation stores, so the census is complete) — 0x226c3 zeroes it inside
+the state-reset block (which also zeroes [ebp+0x3335]/[+0x49c3]/[+0x3067b]),
+0x22d05 stores a window-message ARGUMENT (callers 0x52d9b/0x52e8d both
+`mov eax,0x254e10` + `edx=[ebp+0xb7]>>16`), and 0x26122 `mov word [edi+0xd88],ax`
+is fed by `call 0x20b44` (the buffered SAVE-STREAM read, ebx=4) and is followed
+at 0x26129..0x26150 by a loop that reads EXACTLY `count` 0x1ee race records off
+the same stream — rows beyond the count are NEVER RESTORED, so row 4 is unreached
+image residue. NOTHING decrements the word on elimination (owner 3 has zero
+planets and zero ships and is still inside the count), so it is the count AS SET
+UP — which is what t423-newgame-law.md already banked from the Begin wheel
+("species word -> word[state+0xd88] = TOTAL races INCLUDING the player => port
+owners = species, aiCount = species-1"), what the windows.txt loader loop
+0x58ae6..0x58b3e uses to enable one control per slot, and what the relation
+matrix n = u32[0x13b96]>>16 = 4 agrees with. CONSEQUENCE: the port's
+raceSlotCount = camp.ownerCount() is CORRECT and NO major/minor concept is to be
+invented (F15b's proposed game-state change is withdrawn). HONEST LIMIT: one
+campaign (140 saves, one lineage, ONE distinct (count, rows, species) triple),
+and a mid-game elimination is unobserved.
+
+(2) THE +0xa FIELD IS A BITFIELD AND THE PAINTER SELECTS THE FACE WITH A JUMPTABLE
+ON IT (F19; scripts/tP19e_dump.py, tP19e_ctrl_flags.py). F16 left "the value 5 is
+unexplained and unclaimed". IT IS bit0|bit2, and the painter 0x322f4 computes
+frame = control.shapeframe + J[control+0xa] via the jumptable at code 0x1f1744
+(all eight entries read out of the save and decoded against P0; 0x32381
+`cmp ax,7` / 0x32385 ja -> error reporter 0x2a438 #0x48a at DS+0x186b):
+J = {0:+4 GREY, 1:+0, 3:+1, 5:+2 VISIBLE, 7:+3 HOVER}, 2/4/6 ASSERT. So flags 5
+-> +2 (the coloured face tP18 measured live) and flags 0 -> +4 (the grey), which
+also explains why slot 4's STALE frame word 25 is harmless (25+4 = 29 = family
+1's +4, and all seven +4 members are byte-identical per F14(3)). BIT SEMANTICS
+FROM THEIR WRITERS (tNOTATION1_writes.py 0xa; of 27 record writes of [reg+0xa]
+only five are control-table functions): bit0 ENABLED is written whole-word by fn
+0x31d58 (0x31dd0), which the windows.txt loader loop 0x58ae6..0x58b3e calls with
+id=1<<k, value=1 for k < word[state+0xd88] (t333 S5b), and is read as a presence
+test at 0x31fa1/0x320a2; bit1 CURRENT is set/cleared ONLY inside the
+current-control setter fn 0x31f30 (0x31fab set-if-enabled, 0x31f7b clear on the
+old index) whose trigger is the pointer message case 0x321ca + the rect hit-test
+fn 0x31e74 — i.e. bit1 IS the hover face tP18 measured with the mouse; bit2 is
+toggled only at 0x320bf/0x320c5 inside fn 0x32048, whose sole caller 0x32224
+sends the child message 0x56ca4 exactly when the bit becomes SET. D46 roles
+tagged in F19/F21; nothing ported on a resolver alone.
+
+(3) THE FILTER MASK IS READ BY THE MAP, NOT THE STRIP — AND THE POINTER HUNT THAT
+FAILED LAST ITERATION FAILED ON THE POINTER-VALUE LAW (F21; new tool
+scripts/tP19e_winmask_read.py, 140/140 saves). F16 searched the Memory member for
+the control array's MEMBER INDEX and got zero hits, then hypothesised
+"segment:offset, or reached through a table". The stored form is the
+GUEST-PHYSICAL value (member - 0x88); with that conversion [win+0xab] = 0xfd5db4
+resolves to base+0xb8 of the RACECONTROLS window record (member 0xfd5d84, magic
+0x12345678 + NAME at +0x20), i.e. THE CONTROL TABLE IS EMBEDDED IN THE WINDOW
+RECORD — which also means base+0xd8 is NOT a mask byte but control record 2's
+rect x1 (539 = 0x21b, windows.txt RACE3CONTROL x1). An intermediate draft of
+this iteration's F21 reported 0x1b as "the mask" and built an argument on it;
+corrected in place before landing, and the correction is banked as part of F21
+because the trap is the reusable part: when a table is embedded in a record,
+every offset above the table base belongs to the TABLE. THE MASK THE MAP PAINT
+READS is COSMOSWnd's +0xd8 (the star/system/ship legs read `[eax+0xd8]` at
+0x29976/0x29d42) and it measures 0xff — all seven races visible — in 140/140
+saves, while three slots paint grey; and the strip painter 0x322f4 reads ONLY
+[edi+0x18]/+0xaf/+0xab/+0xc..+0x14 plus the control's +0xa/+0xc, ZERO reads of
++0xd8. So "the grey cannot be the mask" is now MEASURED, not inferred from the
+init value, and F14(4)/F16's mask-vs-flag question is CLOSED.
+
+(4) THE NEW DIVERGENCE, AND WHY NOTHING SHIPPED (F21, next task). The vendor
+keeps two quantities apart: the per-control ENABLED bit0 (greys the FACE, set by
+the loader, cleared by nothing) and the player's FILTER MASK COSMOSWnd+0xd8
+(toggled per bit by the message handler 0x27824..0x27846 — `dl=[esp+0x10]`, bit
+set -> `and byte[esi+0xd8], ~dl`, else `or ah,dl` — then the repaint call
+`call dword [ebx+0xc]` at 0x27856 — and read by the star/system/ship paint
+legs). The port has ONE quantity: ui.cpp:5725 `visible = raceVisibleMask &
+(1u << i)` feeds raceSlotFace (the grey) AND the map legs (5335/5360/5486). So a
+filter click GREYS THE PORT'S BUTTON; in the vendor the button keeps its colour
+and only that race's map content vanishes. NOT PORTED: the message id that
+reaches 0x27824 from a RACE<i>CONTROL click is UNMEASURED (windows.txt has no msg
+column for RACE1..7CONTROL), no capture in the corpus has ever clicked a race
+button, and fn 0x31d58's other caller 0x32284 passes a hit INDEX where the callee
+matches its argument against the record's BIT id at rec+0 — which cannot match
+for slot > 0. Under D46 the click leg stays BLOCKED rather than being guessed in
+either direction, so this iteration ships NO code change: the port's existing
+grey arm (i >= raceSlotCount -> the +4 member) is unchanged and still matches the
+vendor's cold-render behaviour, which is the only behaviour with a witness.
+CHANGELOG: no line (no shipped change).
+
+HARNESS NOTES. (a) The pointer-value law bit (member vs member-0x88) bit me twice
+in one iteration: first a census addressed save DATA with p0+0x82bb0+X and printed
+word=0/owner=[0,0,...] (p0 is valid for the CODE span only), then the back-pointer
+hunt missed because it used the member index. Both fixed in
+scripts/tP19e_d88_writers.py / tP19e_winmask_read.py, which derive B via
+r1_sav_scan.find_base and print it. (b) A window record is found by magic
+0x12345678 at record+0x00 with the NAME at +0x20 (t333 S5a's record) — searching
+for the NAME string alone lands on the name at +0x20, so subtract 0x20 before
+reading fields; scripts/tP19e_winmask_read.py does this and prints both windows.
+(c) The jumptable at code 0x1f1744 sits between functions, so a linear capstone
+walk decodes it as garbage instructions — read the eight dwords as data and
+subtract P0 (the entries land inside the code span, which is the check that the
+base is right).
 
 LANDED tP19d 2026-12-28 (THE RACE-FILTER BUTTONS NOW SHOW THE COLOUR EACH RACE
 WAS ACTUALLY DEALT, AND EACH BUTTON'S OUTLINE SITS WHERE THE ORIGINAL PUTS IT).
@@ -834,42 +962,3 @@ STAR'S COLONY MASK).
   count, test_rowplanet_tsysscr8 selector text, starclick window).
 - PLAYTEST PENDING (the queue's NEXT): pixels unseen — ruling-page witness
   ask over a foreign/uncolonised star (see NEXT).
-
-LANDED tP10-REPEAT-PORT 2026-12-27 (THE REPEAT BUTTON 809 WORKS: IT REPLAYS
-THE LAST COMMITTED ORDER; THREE WIP-DOC CLAIMS CORRECTED FROM RAW BYTES).
-MEASURED (docs/re/_wip_tP10PANECTRLS.md F15/F16/F17, save runtime bytes via
-scripts/tP10PANECTRL_span.py): CORRECTION 1 — the F4/OQ-PANECTRL paraphrase
-"predicate 4 = owner==actor" is WRONG: 0x15ac6 compares [ship+0x59] against
-[DS 0x43504] = the CURRENT-SYSTEM STAR record (ships.md S297-A witness);
-the Repeat arm has NO owner gate (ownership is inherited — only local
-commits ever write the memo). CORRECTION 2 — the F13c slot map: [win+0xc3]
-IS byte 3 of [win+0xc0] (one dword, full register-scoped census); writers
-are ONLY the commit tail 0x15e08/0x15e0e/0x15e1b (gate 0x15dfb test
-[ship+0x84],8 — bit-8 producer undecoded inside 0x49f54, named seam); the
-memo is WIPED at the ctor 0x157fd, at the HEAD of the 0x322 target-click
-handler 0x15bb2 (every target-mode click AND hover posts 0x322 — hovering a
-target ERASES the repeat memory), and at the OtherItems arm 0x162ce.
-CORRECTION 3 — the 0x326 arm is 0x1632f INSIDE fn 0x156d4 (guard 0x16320
-[win+0xab]==3): it clears [ship+0x5d] at 0x1636a FIRST, then dispatches the
-stored action — 5 -> point order re-issued from the stored triple (0x16397;
-the stored target ptr IS the point block), 4 -> lane march to the lane end
-AWAY from the viewed star (0x15d59 + far-star law 0x15d6f..0x15d8c), 2 ->
-engage order routed through MOVEMENT bookkeeping 0x49f54 (armed byte 0 on
-this path — a planet replay MOVES, NEVER re-fires), 3 -> STOP. The 0x322
-accept path never reaches the refill (its tail returns at 0x15d33; the
-follow-on 0x326 post takes the dh!=0 skip 0x15e23 with a rail row selected)
-=> THE VENDOR'S OWN WRITE PATH PARKS ONLY ACTION 5 IN THE MEMO (help.txt
-batrep corroborates: Repeat continues MOVEMENT). PORT: Campaign::RepeatMemo
-+ repeatLastOrder (campaign.h, every leg cited), the ui.cpp SysCtl::Repeat
-arm, the memo refill at the point-order commit (the port's only dh==0
-commit) + the ctor wipe + the 0x322-head hover wipe; the vendor's pointer
-identity is guarded by a birthTurn stamp (fleet_ compacts on erase —
-labelled stricter-than-vendor divergence). Pins tests/test_repeat_tp10rep.cpp
-x6 (point replay idempotence; the 0x1636a clear + kind-5 reject negative;
-far-star law both directions; planet replay moves and never re-fires; every
-predicate rejects WITHOUT mutating incl. the NO-owner-gate line; the march
-teeth through advance()). test_sysview_t410 row-reset pin 4->5 (the Repeat
-tail 0x15e7c is the fifth legal unpaired sysSelRow reset). AUDITOR
-dead_table 4 -> 3 (Repeat off the dead list; baseline bumped). Suite
-1181/0; gate green. OQ-PANECTRL STAYS OPEN (Pass/Auto D46-blocked;
-OtherItems painter unread — now the NEXT task).

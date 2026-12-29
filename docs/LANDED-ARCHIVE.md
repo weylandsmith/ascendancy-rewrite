@@ -44,6 +44,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -368,6 +369,46 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-REPEAT-PORT 2026-12-27 (THE REPEAT BUTTON 809 WORKS: IT REPLAYS
+THE LAST COMMITTED ORDER; THREE WIP-DOC CLAIMS CORRECTED FROM RAW BYTES).
+MEASURED (docs/re/_wip_tP10PANECTRLS.md F15/F16/F17, save runtime bytes via
+scripts/tP10PANECTRL_span.py): CORRECTION 1 — the F4/OQ-PANECTRL paraphrase
+"predicate 4 = owner==actor" is WRONG: 0x15ac6 compares [ship+0x59] against
+[DS 0x43504] = the CURRENT-SYSTEM STAR record (ships.md S297-A witness);
+the Repeat arm has NO owner gate (ownership is inherited — only local
+commits ever write the memo). CORRECTION 2 — the F13c slot map: [win+0xc3]
+IS byte 3 of [win+0xc0] (one dword, full register-scoped census); writers
+are ONLY the commit tail 0x15e08/0x15e0e/0x15e1b (gate 0x15dfb test
+[ship+0x84],8 — bit-8 producer undecoded inside 0x49f54, named seam); the
+memo is WIPED at the ctor 0x157fd, at the HEAD of the 0x322 target-click
+handler 0x15bb2 (every target-mode click AND hover posts 0x322 — hovering a
+target ERASES the repeat memory), and at the OtherItems arm 0x162ce.
+CORRECTION 3 — the 0x326 arm is 0x1632f INSIDE fn 0x156d4 (guard 0x16320
+[win+0xab]==3): it clears [ship+0x5d] at 0x1636a FIRST, then dispatches the
+stored action — 5 -> point order re-issued from the stored triple (0x16397;
+the stored target ptr IS the point block), 4 -> lane march to the lane end
+AWAY from the viewed star (0x15d59 + far-star law 0x15d6f..0x15d8c), 2 ->
+engage order routed through MOVEMENT bookkeeping 0x49f54 (armed byte 0 on
+this path — a planet replay MOVES, NEVER re-fires), 3 -> STOP. The 0x322
+accept path never reaches the refill (its tail returns at 0x15d33; the
+follow-on 0x326 post takes the dh!=0 skip 0x15e23 with a rail row selected)
+=> THE VENDOR'S OWN WRITE PATH PARKS ONLY ACTION 5 IN THE MEMO (help.txt
+batrep corroborates: Repeat continues MOVEMENT). PORT: Campaign::RepeatMemo
++ repeatLastOrder (campaign.h, every leg cited), the ui.cpp SysCtl::Repeat
+arm, the memo refill at the point-order commit (the port's only dh==0
+commit) + the ctor wipe + the 0x322-head hover wipe; the vendor's pointer
+identity is guarded by a birthTurn stamp (fleet_ compacts on erase —
+labelled stricter-than-vendor divergence). Pins tests/test_repeat_tp10rep.cpp
+x6 (point replay idempotence; the 0x1636a clear + kind-5 reject negative;
+far-star law both directions; planet replay moves and never re-fires; every
+predicate rejects WITHOUT mutating incl. the NO-owner-gate line; the march
+teeth through advance()). test_sysview_t410 row-reset pin 4->5 (the Repeat
+tail 0x15e7c is the fifth legal unpaired sysSelRow reset). AUDITOR
+dead_table 4 -> 3 (Repeat off the dead list; baseline bumped). Suite
+1181/0; gate green. OQ-PANECTRL STAYS OPEN (Pass/Auto D46-blocked;
+OtherItems painter unread — now the NEXT task).
 
 LANDED tP10-PANECTRLS 2026-12-27 (THE FOUR DEAD SYSTEM-PANE BUTTONS ARE ALL
 READ; REPEAT'S CHAIN IS THE ONLY ONE THE PORT CAN SHIP YET; THE AUDITOR

@@ -278,6 +278,29 @@ inline constexpr int kRaceSlotFrameHover(int i, int colourByte = -1) {
 // idx0/idx6 with no brighter variant in the family), it takes NO hover face
 // either. `raceCount` is the port's owner count (Campaign::ownerCount), the
 // port's analogue of the count word; pass 7 to mean "all slots initialised".
+// tP19e MEASUREMENT THAT THIS QUANTITY IS THE RIGHT ONE (docs/re/
+// _wip_tP18RACECTRL.md F17..F20): word[state+0xd88] is NOT a major/minor race
+// partition — 0x26122 reads it straight off the save stream and the loader then
+// restores EXACTLY that many 0x1ee race records (0x2612e..0x26150), so it is the
+// SETUP race count, and the port's ownerCount() (main.cpp aiWant =
+// min(7, apply->owners)-1) is its analogue. The tP19d "FIVE live owner rows vs
+// count 4" premise was a misread: row 4's owner byte is unreached image residue
+// (0 planets of 153, 0 ships of 30, self relation cell 0 — F18), and the loader
+// never restores it. NO major/minor concept is needed and none is invented here.
+// WHAT THE VENDOR ACTUALLY GREYS ON (F19/F21, and a NAMED DIVERGENCE the port
+// keeps): the vendor's strip painter 0x322f4 picks the face as
+// shapeframe + J[control+0xa] with J = {0:+4 grey, 1:+0, 3:+1, 5:+2, 7:+3}
+// (jumptable at code 0x1f1744, all eight entries decoded; 2/4/6 branch to the
+// error reporter 0x2a438 #0x48a), and it NEVER reads the race-visible mask
+// [win+0xd8] — that mask gates the STAR/SYSTEM/SHIP paint legs (0x29976) and
+// measures 0xff (all seven visible) in 140/140 saves of the production lineage.
+// The grey is the control's ENABLED bit0, set by the windows.txt loader loop
+// 0x58ae6..0x58b3e for k < the race count and cleared by nothing. So the vendor
+// greys a slot by the race count, NOT by the player's filter click, while the
+// port's `visible` term (ui.cpp raceVisibleMask) greys it by the click. That
+// divergence is NOT ported: the vendor's click path to the mask (msg handler
+// 0x27824..0x27846) has no witnessed TRIGGER id, so under D46 the click effect
+// stays BLOCKED rather than being guessed in either direction.
 // The picker, pure so the law is pinned rather than asserted against source
 // text: a filtered or uninitialised slot NEVER takes +3, and a hot visible slot
 // never takes +2.
