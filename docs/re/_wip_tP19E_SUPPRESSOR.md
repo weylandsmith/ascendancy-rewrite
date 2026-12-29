@@ -1,0 +1,185 @@
+# tP19E-CORNERCURSOR — the suppressor word [core+0x24da4] is the MOUSE-BUTTON-HELD cursor mode, not a modal/dialog suspend
+
+Parent task: docs/STATE.md NEXT tP19E-CORNERCURSOR. Prerequisite doc:
+docs/re/_wip_tP19E_CORNERTRIG.md (trigger already measured). All addresses are
+PAYLOAD offsets in save 51.sav (H=0x88, P0=0x1bf450, runtime = payload +
+0x1aa928; DS runtime 0x242000). Self-test DS+0x1ca1 == b'abres%02d' PASSING on
+every read below. Decode from the SAVE's runtime code bytes per notation law
+tNOTATION-1 (scripts/tALTCHORDG_disp.py, scripts/tP19e_dump.py,
+scripts/tP19EC_callers.py); Ghidra's active program is work/ascend_restored.bin
+(image base 0) whose addresses equal these payload offsets.
+
+## F1 CENSUS OF [core+0x24da4] — 16 instructions, ALL in one function body
+`scripts/tALTCHORDG_disp.py 24da4` (the disp-census tool, NOT a byte grep — see
+the capstone mem.disp/imm aliasing note in that script's docstring) prints
+exactly 16 hits, and the `IMM mov esi,0x24da4` lines are the modrm-sib
+mis-decode shadows of the 8 real memory hits (each real hit is
+`<op> [esi+disp32]`, and the disp32 bytes also decode as `mov esi,imm32` one
+byte in). The 8 REAL memory sites:
+
+  WRITERS (4)
+    0x54532  mov dword [ecx+0x24da4], 0        (init/clear; see F3)
+    0x546a5  mov dword [esi+0x24da4], -1       (ENTER)
+    0x546d0  mov dword [esi+0x24da4], ebx      (EXIT; ebx==0 proven at 0x546c5)
+    0x54b10  mov dword [esi+0x24da4], 0        (clear; see F4)
+  READERS (4)
+    0x54687  cmp dword [esi+0x24da4], 0        (ENTER gate)
+    0x546b6  cmp dword [esi+0x24da4], 0        (EXIT gate)
+    0x5470e  mov edi,[esi+0x24da4] / test / jne 0x54788   (CORNER GATE)
+    0x54a88  cmp edi, [esi+0x24da4]            (the msg-0xc-vs-4 poster gate,
+                                               already law'd in
+                                               docs/REFUTED-ROUTES.md t319
+                                               amendment 2 + tFLEETMAP-adjacent
+                                               notes — NOT this task's subject)
+    0x5a1e8  mov edi,[esi+0x24da4]             (the corner-setter suppressor
+                                               this task was assigned to name)
+
+ALL FOUR WRITERS AND ALL FIVE READERS live in the payload range
+0x54532..0x54b10 plus the one callee 0x5a1e4. Ghidra: the site at 0x54b10 is
+inside FUN_00054650 (body 0x54650..0x54d15 — the same input pump that holds the
+corner-index computation and the ALT dispatcher), and 0x54532 is NOT inside any
+Ghidra function (`get_function_by_address 0x54532` -> "No function found"; it is
+the tail of the preceding function, see F3). So the word is PRIVATE TO THE INPUT
+PUMP. It is not a global modal/dialog mode: no window code, no dialog code, no
+day-advance code touches it. That answers the assignment's branch question
+directly — "if only the corner site is affected, the word is a corner-specific
+mode; if the other six too, it is a global cursor-suspend". Neither framing was
+right: it is a THIRD thing, a button-held cursor mode that happens to gate the
+corner site.
+
+## F2 THE "8 CALLERS OF 0x5a1e4" IN THE ASSIGNMENT IS A BYTE-GREP PHANTOM LIST
+STATE.md's NEXT ACTION listed callers `0x1b7aa 0x1be54 0x27c3b 0x27cab 0x28c6d
+0x28d44 0x547a6 0x54a06`. Verified two ways this iteration:
+ - scripts/tP19EC_callers.py (E8 rel32 scan over the runtime code span) decodes
+   those addresses as DATA/misaligned bytes — e.g. 0x1b7aa decodes `mov ebp,eax`
+   and 0x27c3b decodes `push 0`, i.e. they are not call instructions at all.
+ - Ghidra `get_function_callers(address=0x5a1e4)` -> total 3:
+   FUN_0001be10 (0x1be10), FUN_00028bd8 (0x28bd8), FUN_00054650 (0x54650).
+So the setter has THREE callers, and the only one in the input pump is
+FUN_00054650 at 0x547a6 (the corner edge). The other two are the same
+0x5a1e4-with-ecx-? question; see F5.
+
+## F3 THE ENTER/EXIT PAIR IS DRIVEN BY THE BUTTON-HELD WORD  (0x54673..0x546d6)
+Verbatim from the save's runtime bytes (scripts/tP19e_dump.py 0x54650 0x547c0):
+
+```
+0x54673  mov  edi, dword [0x28a4ac(DS+0x484ac)]   ; THE INPUT TO THE LATCH
+0x54679  mov  dword [esi+0x48b2], -1
+0x54683  test edi, edi
+0x54685  je   0x546b6                    ; word == 0 -> take the EXIT leg
+0x54687  cmp  dword [esi+0x24da4], 0
+0x5468e  jne  0x546b6                    ; already entered -> no re-enter
+0x54690  cmp  dword [esi+0x489e], 0
+0x54697  jne  0x546b6                    ; second gate (see F4)
+0x54699  mov  edx, 1                     ; shape index 1
+0x5469e  mov  eax, 0x28a4f8(DS+0x484f8)  ; the cursor object
+0x546a3  xor  ebx, ebx
+0x546a5  mov  dword [esi+0x24da4], -1    ; WRITE -1  = latch SET
+0x546af  call 0x30a60                    ; set cursor shape 1
+0x546b4  jmp  0x5470e
+0x546b6  cmp  dword [esi+0x24da4], 0
+0x546bd  je   0x5470e                    ; not latched -> nothing to do
+0x546bf  mov  ebx, dword [0x28a4ac]
+0x546c5  test ebx, ebx
+0x546c7  jne  0x5470e                    ; still held -> stay latched
+0x546c9  mov  eax, 0x28a4f8(DS+0x484f8)
+0x546ce  xor  edx, edx                   ; shape index 0
+0x546d0  mov  dword [esi+0x24da4], ebx   ; WRITE 0    = latch CLEAR (ebx==0)
+0x546d6  call 0x30a60                    ; restore cursor shape 0
+0x546db  mov  ecx,[esi+0x3002] / cmp -1 / je 0x5470e
+0x546e6..0x54709  call 0x56ca4 (ebx=6, edx=[esi+0x3002]) and
+                  call 0x56ca4 (ebx=7, edx=[esi+0x3002])   ; the release posts
+```
+
+So [core+0x24da4] is a TRANSITION LATCH on the global word DS+0x484ac: -1 for
+the whole time that word is nonzero, 0 while it is zero, and the latch's
+transitions themselves set cursor shape 1 (on) / shape 0 (off). It is therefore
+NOT a corner-specific mode and NOT a dialog mode — it is the "a button is
+currently held, so the cursor is in its held skin" mode, and the corner gate at
+0x5470e simply declines to compute a corner index while that mode is on.
+
+WHAT DS+0x484ac IS is the remaining half of the naming question: see F4.
+
+## F4 THE SUPPRESSOR IS THE SHIFT-HELD CURSOR LATCH — NAMED (this closes the
+## naming question the task asked)
+The latch's only INPUT is global word DS+0x484ac, read at 0x54673 (ENTER leg)
+and again at 0x546bf (EXIT leg). That word's writer is fn 0x2a5f0, verbatim
+from the save's runtime bytes (scripts/tP19e_dump.py 0x2a5f0 0x2a650):
+
+```
+0x2a5f4  mov ah,2 / int 0x16            ; BIOS KEYBOARD SHIFT-FLAGS service
+0x2a611  and bl,1                        ; AL bit0 = RIGHT SHIFT
+0x2a61a  jne 0x2a629                     ;   held -> -1
+0x2a61c..0x2a627  dl = AL & 2            ; AL bit1 = LEFT SHIFT
+0x2a627  je  0x2a635                     ;   not held -> store 0
+0x2a629  mov dword [0x28a4ac], -1        ; EITHER SHIFT HELD
+0x2a635  mov dword [0x28a4ac], ebx       ; (ebx = AL&1 = 0 on this road) not held
+```
+This agrees with the BINDING tMSG45GESTURE amendment in
+docs/REFUTED-ROUTES.md: "the full decoded field map is bit0/1 SHIFT -> 0x484ac,
+bit2 CTRL -> 0x484a8, bit3 ALT -> 0x484a4" (fn 0x2a5f0 = INT 16h AH=2, NOT a
+mouse poll — the older t320 "button-held" reading is REFUTED there). So the
+NAME of [core+0x24da4] is: **SHIFT-HELD CURSOR MODE LATCH** (-1 while either
+SHIFT key is held, 0 otherwise), maintained by the input pump fn 0x54650.
+
+What the latch does, all inside fn 0x54650 (the same pump as the corner edge):
+  ENTER  (0x54687..0x546b4): iff DS+0x484ac != 0 AND latch == 0 AND
+         [core+0x489e] == 0  ->  latch := -1 AND cursor shape := 1
+         (0x546af call 0x30a60 with edx=1, eax = cursor object 0x28a4f8 =
+         DS+0x484f8, whose shape table is DATA\MOUSE.SHP — the string literal
+         at DS+0x1764 measured this iteration).
+  EXIT   (0x546b6..0x54709): iff latch != 0 AND DS+0x484ac == 0  ->
+         latch := 0 AND cursor shape := 0, then posts msg 6 and msg 7 with
+         edx = [core+0x3002] (0x546f3 / 0x54709).
+  CORNER GATE (0x5470e..0x5471b): `mov edi,[esi+0x24da4]; mov eax,-1;
+         test edi,edi; jne 0x54788` — while the latch is SET the corner index
+         is FORCED to -1, so the k4..k7 corner cursor is never selected and the
+         corner-click screen-pop at 0x549e9..0x54aca cannot fire.
+  FOURTH WRITER 0x54b10 (pump right-button region): iff [DS+0x484d4] != 0 (the
+         RIGHT button word per tMSG45GESTURE's field map) AND latch == -1 ->
+         latch := 0 and call 0x309d4 (the cursor restore sibling of 0x30a60).
+  INIT 0x54532: latch := 0 alongside [core+0x489e]:=0, [core+0x24d9c]:=0,
+         [core+0x24da0]:=0, [core+0x24da8]:=-1 — one core-init block that
+         initialises the corner index to -1 in the same breath. Not inside any
+         Ghidra function body (get_function_by_address 0x54532 -> none).
+
+ANSWER TO THE ASSIGNMENT'S BRANCH QUESTION: neither option it offered. The word
+is not corner-specific (it has three other readers in the pump) and not a
+modal/dialog suspend (no window or dialog code touches it; the modal-pump flag
+is a DIFFERENT field, [core+0x489e], set -1 by FUN_0005558c's loop and cleared
+at 0x54a26 / 0x54ecb / 0x56324 / init 0x5450a). It is the SHIFT-held cursor
+mode, and the corner gate is one of four consumers of it.
+
+## F5 THE FULL CORNER PREDICATE CHAIN (0x5470e..0x54788, fn 0x54650)
+eax is preset to -1 at 0x54714, then four gates must all pass for it to become
+0/1/2/3 (tP19-CORNERPROBE's exact-pixel law):
+  P1 0x54719 [core+0x24da4] == 0   (SHIFT not held)          <- this task
+  P2 0x54721 [core+0x489e] == 0    (no modal message pump: -1 is set by
+                                    FUN_0005558c's loop, cleared on pump exit)
+  P3 0x5472e [core+0x4226] >> 16 != 0   (a nesting counter's high word —
+                                    inc'd at 0x57207, dec'd at 0x5711e; its
+                                    non-window-meaning is NOT measured here)
+  P4 0x5473b..0x54783 exact-pixel corner test on DS+0x484f0 (Y) / DS+0x484ec (X)
+Then the TRIGGER edge 0x54788 `cmp eax,[esi+0x24da8] / je 0x547ab` and the
+EFFECT 0x547a6 -> 0x5a1e4 (shape = corner+4).
+LIVE VALUES in save 51.sav (member = linear + H, core = guest-linear 0x2bc35c):
+  core+0x24da4 = 0        (shift not held at save time — latch clear)
+  core+0x24da8 = 3        (corner index = 3, i.e. pointer parked at 639,479)
+  core+0x489e  = 0        (no modal pump)
+  core+0x4226  = 0x00010012  (high word 1 -> P3 passes)
+  DS+0x484ac   = 0        (shift word clear)
+  DS+0x484f0   = 479      DS+0x484ec = 639   (the exact bottom-right corner)
+That is a self-consistent witness: all four gates pass and the stored corner
+index is exactly the value the P4 law predicts for the stored pointer position.
+It does NOT witness the k4..k7 cursor being displayed (that would need a
+capture, which this task is scoped not to run).
+
+## F6 SETTER SHAPE (for the port): FUN_0005a1e4 decompiles to exactly
+```
+if ((*(int*)(param_1 + 0x24da4) == 0) || (param_3 == -1)) FUN_00030a60();
+```
+(__regparm3; Ghidra FUN_0005a1e4). The corner call site 0x547a6 passes
+ecx = 0 (0x547a2 `xor ecx,ecx`), so the `|| param_3 == -1` bypass NEVER
+applies on the corner edge — the suppressor is absolute there. Ghidra's
+caller list for 0x5a1e4 is 3 (FUN_0001be10, FUN_00028bd8, FUN_00054650); the
+other two are the mouse-shape-table loader paths and are not corner edges.
