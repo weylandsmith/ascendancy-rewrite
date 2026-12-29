@@ -7621,8 +7621,64 @@ has ever clicked a race button, so the click effect stays BLOCKED rather than
 being guessed either way; fn 0x31d58's other caller 0x32284 passes the hit INDEX
 where the function matches its argument against the record's BIT id (rec+0),
 which cannot match for slot > 0 — read that before porting the click leg.
+-- CLOSED AT MEASUREMENT + PORTED tP19f-CLICKTRIGGER 2026-12-28 (same day): the
+TRIGGER is the strip's own SENDMESSAGE 62, the "hit INDEX vs BIT id" mismatch is
+a mis-read of fn 0x32048 (it compares the argument against rec+0 BIT id and the
+click case passes 1<<slot), and the port's grey-on-filter is a DEFECT now
+replaced by the measured ring-off law. Full chain, face family, and port
+witness: docs/re/_wip_tP19FCLICK.md F1..F7 and the tP19f entry below.
 HARNESS NOTE: r1_game_health.py's NOWATCHER check matches the watcher's cmdline
 against the ABSOLUTE OUT path (scripts/r1_game_health.py:50 OUT=ROOT/work/
 playcap, matched at :156), so relaunching the watcher with a RELATIVE OUT path
 leaves health RED while the feed itself banks fine — restart it with the absolute
 path (the way r1_playcap_vnc.sh:186 does).
+
+tP19f-CLICKTRIGGER 2026-12-28 — THE RACE-FILTER CLICK TRIGGER IS CLOSED END TO
+END (TRIGGER -> PREDICATE -> RESOLVER -> PRESENTATION) AND THE PORT'S
+GREY-ON-CLICK IS REPLACED BY THE MEASURED RING-OFF LAW. docs/re/_wip_tP19FCLICK.md
+F1..F7; flow map docs/re/flowmap-racecontrols.md rows R1..R6. This closes the
+D46 "no witnessed TRIGGER message id" block the entry above left open.
+
+TRIGGER (measured, no guess left): windows.txt ln415-435 RACECONTROLS carries
+`SENDMESSAGE 62` (= 0x3e) with `PARENT COSMOSWnd`; the message id is DATA (the
+window record's +0x43 high word, tP19f_chain.py), which is why no `mov dx,0x3e`
+exists anywhere in the payload (tP19f_imm.py: 0 sites). The strip's click switch
+0x3210a (jump table 0x1f1524) case 3/4 hands the id to the deferred queue push
+0x56ad4 (writes window slots +0x422c/+0x422e/+0x4232, count +0x44ac); the pump
+0x56b5c dispatches it through the PARENT's class vtable slot +8 = 0x26b34, whose
+case body 0x26b75 is `cmp dx,0x3e / jb / jbe 0x27824`. RESOLVER 0x27824 toggles
+COSMOSWnd's mask at +0xd8 per bit and repaints (0x27856). PARAM = 1<<slot, and
+the toggle fires on EVERY click of an ENABLED slot — both bit2 paths in fn
+0x32048 return -1, correcting tP19e F19's "set-edge only". The mask window is
+COSMOSWnd, NOT the strip: base+0xd8 of the RACECONTROLS record is control 2's
+rect x1, already corrected in F21 above.
+
+PRESENTATION (the part that changed the port): the jumptable arms tP19e F19 read
+as +2 VISIBLE / +3 HOVER / +4 GREY left +0 and +1 unwitnessed. Decoding all five
+1starmap face members per race family (rewrite/tests/probe_tp19f_faces.cpp over
+the port's own shape decoder, all 35 members across 7 families) shows +0/+1 are
+REAL COLOURED ART — the same hue as +2/+3 — and the +4 member is the only grey.
+So a FILTERED slot loses its WHITE RING and keeps the race's colour; it does not
+grey. The port had one quantity (raceVisibleMask) feeding both the face and the
+map legs, so clicking a race greyed its BUTTON — a defect, not a divergence.
+PORT: mapchrome.h raceSlotFace now keys the face pair on the hover bit only and
+suppresses the ring for filtered slots; ui.cpp's hover gate is the race-count
+bound (ownerCount), not filter visibility. Pins test_raceslotface_tp19d.cpp P1 +
+test_racehothover_tp18racectrl.cpp P0 re-cut to the measured law; suite 1203/0;
+MUTATION-KILLED 2/2 (revert to grey-on-filter -> 29 failures; re-gate hover on
+visible -> 2 failures).
+
+PORT WITNESS scripts/tP19f_CLICKpwitness.py (Xvfb, scratch saves, warp-only)
+exit 0, runs /tmp/p19fclick2: clicking slot 1 changes the face's dominant tone 0
+px and drops the white-ring count 72 -> 0, a second click restores 72; the
+filtered slot still brightens under the pointer (hover face is not filter-gated),
+and the grey +4 member never appears (grey px 0 in every frame). Slot 2 is the
+control: its tone is not slot-index-coloured, so the witness measures the
+dominant tone rather than a fixed palette index.
+
+HONEST LIMITS, still open: (i) the vendor side of the click is STATIC-only — no
+vendor capture has ever clicked a race button, so the toggle's effect on MAP
+content is unobserved in the vendor and the port's map-side leg is unchanged by
+this iteration; (ii) the mask's own initial value is 0xff in 140/140 saves, so a
+filtered state has never been witnessed at all; (iii) flow-map rows R4/R5 (the
+strip's child message 9 and the right-click leg) stay UNKNOWN.

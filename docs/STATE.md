@@ -101,76 +101,73 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19e-CLICKTRIGGER (THE PORT GREYS A RACE-FILTER BUTTON WHEN YOU CLICK IT;
-THE VENDOR DOES NOT — MEASURE THE VENDOR'S CLICK TRIGGER, THEN DECIDE THE PORT).
-ORDERING: tP19e landed 2026-12-28 and CLOSED both halves of the assignment
-(docs/re/_wip_tP18RACECTRL.md F17..F21): word[state+0xd88] is the SETUP race
-count read off the save stream at 0x26122 (the loader then restores EXACTLY
-`count` race records at 0x2612e..0x26150), so the port's raceSlotCount =
-camp.ownerCount() is the RIGHT quantity and tP19d's "fifth live owner" was a
-residue misread (F18/F20); and the grey slot is the control record's +0xa flags
-word mapped through the painter's jumptable at code 0x1f1744, frame =
-shapeframe + J[flags], J = {0:+4 GREY, 1:+0, 3:+1, 5:+2 VISIBLE, 7:+3 HOVER},
-2/4/6 -> error reporter 0x2a438 #0x48a (F19). What that LEFT, and why it is
-next: the painter 0x322f4 NEVER reads the race-visible mask [win+0xd8] (zero
-reads in its decoded body), while the port's ui.cpp:5725 `visible =
-raceVisibleMask & (1u << i)` feeds BOTH raceSlotFace (the grey) AND the map legs
-(ui.cpp:5335 star tint / 5360 system rows / 5486 ship rows). So in the port a
-filter click greys the button; in the vendor the button keeps its colour and
-only that race's MAP CONTENT disappears. That is a player-visible divergence on
-a surface the user has already reported on twice (tP18, tP19d). DO, IN THIS
-ORDER. (1) FIND THE TRIGGER, NOT THE RESOLVER (D46 — the resolver is already
-known: the per-bit mask toggle at 0x27824..0x27846 (`dl=[esp+0x10]`; bit set ->
-`and byte [esi+0xd8], ~dl`, else `or ah,dl`) followed by the repaint call
-`call dword [ebx+0xc]` at 0x27856). Walk BACKWARD from 0x27824: find its
-function start, then its message-id case in the owning window's switch (the
-RACECONTROLS switch is at 0x3210a `dec eax; cmp ax,8; ja 0x322d8; jmp
-cs:[eax*4+0x1f1524]` — the 8 cases are at 0x1f1524+4k; the RACE<i>CONTROL click
-must route there or to the parent). A click TRIGGER is a msg id, and windows.txt
-gives NO msg column for RACE1..7CONTROL, so the id must come from the vendor's
-own dispatch (sendmsg site or the TYPE-3 vtable), not from a guess. (2) WHICH
-WINDOW'S MASK: COSMOSWnd's +0xd8 measures 0xff in 140/140 saves
-(scripts/tP19e_winmask_read.py) and the star-paint leg 0x29976 reads `[eax+0xd8]`
-where eax is that window — identify eax's owner (the enclosing function
-0x29788..0x29e97 window object) before assuming the strip's window and the
-map's window share one mask byte. (3) READ THE 0x31d58 ID DUALITY FIRST IF (1)
-ROUTES THROUGH IT: caller 0x32284 passes the hit INDEX where 0x31d58 matches its
-edx against the record's BIT id at rec+0, which cannot match for slot > 0 —
-either that call site is dead or the id/index duality is real; do not port the
-click leg until it is read. (4) ONLY THEN decide the port: the minimal change is
-to drop `visible` from raceSlotFace's grey arm (grey = i >= raceSlotCount only)
-and keep the mask for the map legs — but that is a player-visible behaviour
-change and needs the TRIGGER measured first, plus a port witness (a click on a
-race button showing the button unchanged and the map content hidden). DO NOT:
-re-measure the count (CLOSED F17/F20), the +0xa jumptable (CLOSED F19), the
-mask's value (0xff, 140/140, F21), the slot->face binding (F12/F13/F14), the
-ring geometry (F15), or the corner probe (tP19-CORNERPROBE); do not resurrect
-the major/minor-race hypothesis (F20 refutes it: the loader restores exactly
-`count` race rows, so row 4's owner byte is unreached residue).
+NEXT tP19g-NEXTTURN (THE ROUND-ADVANCE BUTTONS STILL HAVE NO MEASURED TRIGGER —
+CLOSE IT THE WAY tP19f CLOSED THE RACE-STRIP CLICK: FROM THE windows.txt
+SENDMESSAGE ID, NOT FROM A HUNTED IMMEDIATE).
+ORDERING: tP19f landed 2026-12-28 and closed the last D46 block on the race
+strip by finding that the message id is DATA in the window record (windows.txt
+`SENDMESSAGE 62` == the record's +0x43 high word) — which is why no
+`mov dx,0x3e` exists anywhere in the payload (tP19f_imm.py: 0 sites) and why
+three earlier sessions called that trigger unknowable. The same table now hands
+us the next task for free, and it is the LAST map-screen surface tP15 F18 left
+without a measured trigger: NEXTTURN (work/r1/game/windows.txt ln 536-550) is
+TYPE 0, PARENT NONE, STATE "1 1", rect 474,52-548,82, SHAPEFRAME 65,
+`SENDMESSAGE 7` SENDPARAM1/2 0, HELPINDEX 1next1; NEXTTURNCONT (ln 553-568) is
+TYPE 25, same PARENT/STATE, rect 557,52-632,82, SHAPEFRAME 66, `SENDMESSAGE 8`,
+HELPINDEX 1next2. Round-advance BEHAVIOUR has stayed D46-BLOCKED for every
+iteration because the TRIGGER was unknown; msg 7 and 8 are now CITED, so the
+block is liftable by measurement rather than by assumption. DO, IN THIS ORDER.
+(1) PREDICATE/CASE TABLE: find who receives msg 7 and 8. tP19f F2/F3 proved the
+dispatch shape — a send goes through the deferred queue push 0x56ad4 (writes
+window slots +0x422c/+0x422e/+0x4232, count +0x44ac), the pump 0x56b5c
+dispatches `[class+8]`, and for the map/COSMOSWnd class 0x247a4c slot +8 is the
+handler 0x26b34 whose case body 0x26b75 is a `cmp dx,<id>` chain (the 0x3e arm
+jbe's to 0x27824). Enumerate EVERY id that chain tests and its target arm, and
+say which arm is 7 and which is 8. scripts/tP19f_dump-style tooling
+(scripts/tP19e_dump.py 0x26b30 0x26d00) plus scripts/tP19f_senders.py cover
+both halves already.
+(2) TRIGGER: for each of the two ids find the SEND site (queue push 0x56ad4 or a
+direct 0x56ca4) and the click path that reaches it — for the race strip that was
+switch 0x3210a, jump table 0x1f1524, case 3/4. If the id is data, decode it from
+the SAVE's runtime bytes (tNOTATION-1 law: scripts/tNOTATION1_field.py /
+_writes.py, BDA H + vtable-anchor P0), NEVER from work/ascend_restored.bin.
+(3) THEN the hover question tP15 F18(b) asked, cheaply: if the handler's
+pointer-move arm has no case for 7/8, the honest answer is "these two buttons
+have NO hover face", which is publishable — tP16 already proved hover faces are
+universal on the rail and that the map-screen absence is a STATE fact, so a
+NEGATIVE here closes a row rather than failing.
+(4) Port only what a TRIGGER -> PREDICATE chain terminates in (D46), and back it
+with a port witness in the scripts/tP19f_CLICKpwitness.py shape (Xvfb, scratch
+saves, warp-only, differential pixel census, exit 0) before claiming it.
+DO NOT: re-measure the race strip (tP18/tP19d/tP19e/tP19f closed face family,
+count word, grey mechanism, click trigger, ring-off law —
+docs/re/_wip_tP18RACECTRL.md, _wip_tP19FCLICK.md, flowmap-racecontrols.md);
+re-open the major/minor-race hypothesis (F20 refutes it); treat the port's
+existing click-advances-the-turn code as evidence (that behaviour is the
+ASSUMPTION under test, not proof of the vendor's); or reshape the corner glyph
+(tP19e-CORNERGLYPH below stays TRIGGER-UNKNOWN).
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the
 archive):
-- tP19e RESIDUE (small, fold into the CLICKTRIGGER task above): the vendor's
-  face jumptable at code 0x1f1744 has EIGHT arms (docs/re/_wip_tP18RACECTRL.md
-  F19: flags 0->+4 grey, 1->+0, 3->+1, 5->+2, 7->+3, and 2/4/6 branch to the
-  error reporter 0x2a438 #0x48a) while the port's raceSlotFace has THREE arms.
-  The two extra vendor faces (flags 1 and 3 = bit0 set with bit2 CLEAR) are
-  UNWITNESSED: 140/140 saves carry flags 5 or 0, so the port's reduction is
-  incomplete, not wrong. Only worth porting if a capture ever shows bit2 clear
-  on an enabled slot (bit2 is toggled only at 0x320bf/0x320c5 inside fn 0x32048,
-  whose sole caller 0x32224 sends the child message 0x56ca4 when the bit becomes
-  SET). Also named: fn 0x31d58's caller 0x32284 passes a hit INDEX where the
-  callee matches its argument against the record's BIT id (rec+0) — read it
-  before porting any click leg.
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
-  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-28 tP19-CORNERPROBE — grep
-  returned ZERO P13 lines, DECISIONS.md untouched since 2026-12-27 12:00). Any
-  "no" on P13 select/attack/orders -> that leg becomes the next measure task
-  WITH the user's witness attached. 'only-foreign' REOPENS the LOOP-B
-  uncolonised content law; 'look-wrong' on rail/map/race-strip button faces
-  after tP14..tP18 means re-census the port against those F-tables, not a new
-  law.
+  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-28 tP19f — grep returned ZERO
+  P13 lines, DECISIONS.md untouched since 2026-12-27 12:07). Any "no" on P13
+  select/attack/orders -> that leg becomes the next measure task WITH the user's
+  witness attached. 'only-foreign' REOPENS the LOOP-B uncolonised content law;
+  'look-wrong' on rail/map/race-strip faces after tP14..tP19f means re-census
+  the port against those F-tables, not a new law.
+- tP19f RESIDUE (named, not ported): the vendor's face jumptable at code
+  0x1f1744 has EIGHT arms (flags 0->+4 grey, 1->+0, 3->+1, 5->+2, 7->+3, and
+  2/4/6 -> error reporter 0x2a438 #0x48a) and tP19f F6 measured +0/+1 as real
+  COLOURED art, so the port's three arms now cover every OBSERVED state — but
+  flags 1/3 (enabled with bit2 CLEAR, i.e. a button never clicked) remain
+  UNWITNESSED: 140/140 saves carry 5 or 0. Also unwitnessed: any FILTERED state
+  at all (COSMOSWnd mask +0xd8 is 0xff in 140/140 saves) and the vendor-side MAP
+  effect of a filter click (tP19f's vendor side is static-only).
+- tP19f flow-map rows R4/R5 UNKNOWN (docs/re/flowmap-racecontrols.md): the
+  strip's CHILD message 9 (fn 0x32048's sole caller 0x32224 sends 0x56ca4 when
+  bit2 becomes SET — receiver and effect unread) and the right-click leg.
 - tP19e-CORNERGLYPH MECHANISM (tP19-CORNERPROBE F4, NAMED NOT PORTED): the
   vendor's corner effect is a corner-anchored CURSOR SHAPE (0x5479d
   `lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60 selects mouse.shp shape
@@ -206,12 +203,11 @@ archive):
 - tP10-SHIPCMD-L4 named residues (witness pass): march STEP RATE (vendor
   queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
   [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort slot.
-- tP15 F18(b)/(e) STILL UNMEASURED: the NEXTTURN/NEXTTURNCONT pair (TYPE 0/25;
-  map-screen hover unwitnessed, NEXTTURNCONT's [win+0xab] state has no port
-  model, round-advance BEHAVIOUR stays D46-BLOCKED TRIGGER UNKNOWN) and the
-  ABANDON button (BatModeWnd TYPE 31, SHAPEFRAME 8, never hovered in any
-  corpus). tP15 F18(a) RACECONTROLS is CLOSED by tP18; F18(c) rail buttons and
-  (d) fleet rows are closed by tP16/tP17 and flowmap-fleetlist R1.
+- tP15 F18(e) STILL UNMEASURED: the ABANDON button (BatModeWnd TYPE 31,
+  SHAPEFRAME 8, never hovered in any corpus). F18(a) RACECONTROLS CLOSED by
+  tP18 + tP19d/e/f; F18(b) NEXTTURN/NEXTTURNCONT is the NEXT ACTION above;
+  F18(c) rail buttons and (d) fleet rows closed by tP16/tP17 and
+  flowmap-fleetlist R1.
 - tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
   it; full spec in git history at the reprioritization commit.
 - tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md F8;
@@ -343,6 +339,60 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP19f 2026-12-28 (CLICKING A RACE-FILTER BUTTON NOW KEEPS THAT RACE'S
+COLOUR AND DROPS ITS WHITE RING — THE TRIGGER CHAIN IS CLOSED END TO END AND THE
+PORT'S GREY-ON-CLICK WAS A DEFECT, NOT A DIVERGENCE). docs/re/_wip_tP19FCLICK.md
+F1..F7 + the first flow map for this surface, docs/re/flowmap-racecontrols.md
+(rows R1..R6; R4/R5 UNKNOWN and named). THE TRIGGER, which four earlier sessions
+called unknowable: windows.txt ln415-435 RACECONTROLS carries `SENDMESSAGE 62`
+(= 0x3e) with `PARENT COSMOSWnd`, and the id is DATA — the window record's
++0x43 high word (scripts/tP19f_chain.py, saves 43/45/46/52/53/54/57/58/59/60
+agree) — which is exactly why no `mov dx,0x3e` exists anywhere in the payload
+(scripts/tP19f_imm.py: 0 sites) and why the earlier immediate hunt came up empty.
+Chain, each link cited: strip click switch 0x3210a (jump table 0x1f1524) case
+3/4 -> fn 0x32048 toggles control bit2 and returns -1 on BOTH its bit2 paths, so
+the send fires on EVERY click of an ENABLED slot (this CORRECTS tP19e F19's
+"returns -1 only on the set edge"); sole caller 0x32224 hands the record's id to
+the deferred queue push 0x56ad4 (window slots +0x422c/+0x422e/+0x4232, count
++0x44ac) with param 1<<slot; the pump 0x56b5c dispatches `[class+8]`, and for
+COSMOSWnd class descriptor 0x247a4c slot +8 IS handler 0x26b34 (tP19f_class.py,
+tP19f_vtbl.py — pointer law: stored class value + 0x88 = member, P0 = 0x1bf450);
+case body 0x26b75 `cmp dx,0x3e / jb / jbe 0x27824`; RESOLVER 0x27824 toggles
+COSMOSWnd's mask +0xd8 per bit and repaints via `call [ebx+0xc]` at 0x27856.
+MASK OWNERSHIP CORRECTED: the mask window is COSMOSWnd, NOT the strip —
+base+0xd8 of the RACECONTROLS record is control 2's rect x1 (tP19f_winmask.py),
+consistent with F21's correction. THREE DEAD ENDS WORTH RECORDING so nobody
+repeats them: zero control transfers INTO 0x26b34 exist (tP19f_xfer.py — it is
+reached only through the class vtable); zero `mov dx,0x3e` sites (the id is
+data); and the strip's own child message is 9, not 62, so searching the strip's
+switch for 62 finds nothing. THE PRESENTATION FINDING THAT CHANGED THE PORT:
+tP19e F19's jumptable at code 0x1f1744 (J = {0:+4 GREY, 1:+0, 3:+1, 5:+2
+VISIBLE, 7:+3 HOVER}, 2/4/6 -> reporter 0x2a438 #0x48a) left arms +0 and +1
+unwitnessed, and the port filled that gap by greying a filtered button. Decoding
+all 35 face members across the 7 race families with the PORT's own shape decoder
+(rewrite/tests/probe_tp19f_faces.cpp over 1starmap) shows +0 and +1 are REAL
+COLOURED ART of the same hue as +2/+3 and that +4 is the ONLY grey member — so a
+filtered slot loses its WHITE RING and keeps its colour. PORT: mapchrome.h
+raceSlotFace keys the face pair on the hover bit only and suppresses the ring for
+filtered slots; ui.cpp's hover gate is the race-count bound (ownerCount), not
+filter visibility, and the ring colour is kOwnerRgb[i] (black beyond the count).
+Pins test_raceslotface_tp19d.cpp P1 and test_racehothover_tp18racectrl.cpp P0
+re-cut to the measured law; suite 1203 tests / 0 skipped; MUTATION-KILLED 2/2
+(revert to grey-on-filter -> 29 failures; re-gate hover on visibility -> 2).
+PORT WITNESS scripts/tP19f_CLICKpwitness.py exit 0 (Xvfb, scratch saves,
+warp-only, run /tmp/p19fclick2): clicking slot 1 changes the face's dominant
+tone 0 px and drops the white-ring count 72 -> 0, a second click restores 72,
+the filtered slot STILL brightens under the pointer (hover is not filter-gated),
+and the grey +4 member never appears (0 grey px in every frame); slot 2 is the
+control because its tone is not slot-index-coloured, which is why the witness
+measures the dominant tone instead of a fixed palette index. HONEST LIMITS: the
+vendor side is STATIC-ONLY — no capture in the corpus has ever clicked a race
+button, and the COSMOSWnd mask is 0xff (all visible) in 140/140 saves, so a
+FILTERED state has never been witnessed on the vendor at all and the vendor's
+MAP-side effect of a filter click stays unobserved; flow-map rows R4 (the
+strip's child message 9 — receiver and effect unread) and R5 (right-click) stay
+UNKNOWN. Gate green, ledger audit OK.
 
 LANDED tP19e 2026-12-28 (WHAT THE RACE-COUNT WORD COUNTS, AND WHAT ACTUALLY
 GREYS A RACE-FILTER BUTTON — BOTH MEASURED, AND THE "FIFTH LIVE RACE" THAT
@@ -916,49 +966,3 @@ FACE IS MEASURED MISSING).
   when a capture corpus already exists — grep the dbg-* corpora frame mtimes
   against the session's xsend click log FIRST (this iteration found the
   original-side mode-4 witness in 4 tool calls that way).
-
-LANDED tP10-OTHERITEMS 2026-12-27 (THE OTHER^ITEMS BUTTON 805 WORKS: THE
-MODE-4 LIST PAINTER IS READ AND PORTED — FOREIGN SHIPS AND EVERY WORLD YOU
-DO NOT OWN, UNCOLONISED ONES INCLUDED — AND THE PANE SEEDS ITS MODE FROM THE
-STAR'S COLONY MASK).
-- MEASURED (docs/re/_wip_tP10OTHERITEMS.md F1-F11, runtime bytes saves
-  42..60.sav via scripts/tP10PANECTRL_span.py + tP10OI_*.py): the button arm
-  0x158f3 is a mode switch ([win+0xb9]:=4, F1); the LIST PAINTER is fn
-  0x16754 jump-table slot 4 = 0x16c17 (F3; the assignment's premise that
-  0x16cf0 paints the list is REFUTED — 0x16cf0 is child-button enable, and
-  modes 1/4 share its default pattern, F2). Mode 4 = mode 1's two-loop list
-  with BOTH owner predicates INVERTED (F4): LOOP A keeps ships with
-  [ship+0x54]>>16 != actor, LOOP B keeps planets with [pl+0x57] != actor —
-  and the LOOP-B source array [[core]+0x46] is the star's FULL planet array,
-  so UNCOLONISED worlds (owner 0xFF) are ROWS (F9 measured on the live ring:
-  Highbeam [FF,FF,FF,2,FF] -> 5 rows; ring totals mode-1 25 rows vs mode-4
-  26; the per-planet owner mapping agrees with a star-level port model
-  17/18, Fomalhaut the sole disagreement).
-- THE CTOR SEED CLOSED (F8, scripts/tP10OI_maskprobe.py, 72/72 star-reads
-  across 4 saves): [star+0x14] low7 == OR(1<<owner) over the star's COLONISED
-  planets (reconfirms t248), so the pane OPENS in My^Items iff the viewer
-  colonises the viewed star, else Other^Items. This also re-reads the Pass
-  button's predicate 0x159bd as "you have a colony here" — Pass/Auto stay
-  D46-BLOCKED on the round-actor TRIGGER (unchanged).
-- ROW PAINT (F7/F10): foreign ship rows blit WITHOUT the team-colour block
-  (0x14f07 -> 0x5caac raw), draw the race flag and white name, and get NO
-  pips (0x14fa9 gates on the own-row sentinel); the 0x4aa84 upgrade clause
-  is a NAMED SEAM (meaning undecoded, not ported). Planet rows: flag iff
-  owner != 0xFF (0x14c81), name ink 0x13+4*T18[owner] with T18 measured
-  unanimous {0,1,6,2,2,...} across saves (own -> pal19 green as before,
-  foreign -> race ramp), UNCOLONISED rows WHITE (0xf3) with no flag — the
-  vendor never indexes T18 with 0xFF.
-- ROW CLICK SHARED (F6): jump table 0x1d4b04 maps modes 1 AND 4 to the same
-  arm 0x15ef9 — a foreign row click opens the same detail pane; no mode-4
-  click handling exists. Port: sysSelRow resolves through the CURRENT mode's
-  list; order-issue owner guards (issueShipOrder/attackShipPredicate) refuse
-  foreign ships, so selection cannot leak an order.
-- PORTED: sysPaneMode (seeded per F8 at all three state-16 entry sites; the
-  805/804 arms set 4/1), systemRowListOther + sysPlanetNameInk (ui/sysview.h/
-  .cpp), the paint arms (raw blit / no pips / per-orbit art orbitArtRecord /
-  F10 ink+flag), the detail-header + click + paint paths all mode-aware.
-  input_surface_audit --bump: dead_table 3 -> 2 (Auto/Pass remain, D46).
-  Suite 1181/0 after 5 wiring-pin updates (test_sysview_t410 window+reset
-  count, test_rowplanet_tsysscr8 selector text, starclick window).
-- PLAYTEST PENDING (the queue's NEXT): pixels unseen — ruling-page witness
-  ask over a foreign/uncolonised star (see NEXT).

@@ -45,6 +45,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -370,6 +371,53 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP10-OTHERITEMS 2026-12-27 (THE OTHER^ITEMS BUTTON 805 WORKS: THE
+MODE-4 LIST PAINTER IS READ AND PORTED — FOREIGN SHIPS AND EVERY WORLD YOU
+DO NOT OWN, UNCOLONISED ONES INCLUDED — AND THE PANE SEEDS ITS MODE FROM THE
+STAR'S COLONY MASK).
+- MEASURED (docs/re/_wip_tP10OTHERITEMS.md F1-F11, runtime bytes saves
+  42..60.sav via scripts/tP10PANECTRL_span.py + tP10OI_*.py): the button arm
+  0x158f3 is a mode switch ([win+0xb9]:=4, F1); the LIST PAINTER is fn
+  0x16754 jump-table slot 4 = 0x16c17 (F3; the assignment's premise that
+  0x16cf0 paints the list is REFUTED — 0x16cf0 is child-button enable, and
+  modes 1/4 share its default pattern, F2). Mode 4 = mode 1's two-loop list
+  with BOTH owner predicates INVERTED (F4): LOOP A keeps ships with
+  [ship+0x54]>>16 != actor, LOOP B keeps planets with [pl+0x57] != actor —
+  and the LOOP-B source array [[core]+0x46] is the star's FULL planet array,
+  so UNCOLONISED worlds (owner 0xFF) are ROWS (F9 measured on the live ring:
+  Highbeam [FF,FF,FF,2,FF] -> 5 rows; ring totals mode-1 25 rows vs mode-4
+  26; the per-planet owner mapping agrees with a star-level port model
+  17/18, Fomalhaut the sole disagreement).
+- THE CTOR SEED CLOSED (F8, scripts/tP10OI_maskprobe.py, 72/72 star-reads
+  across 4 saves): [star+0x14] low7 == OR(1<<owner) over the star's COLONISED
+  planets (reconfirms t248), so the pane OPENS in My^Items iff the viewer
+  colonises the viewed star, else Other^Items. This also re-reads the Pass
+  button's predicate 0x159bd as "you have a colony here" — Pass/Auto stay
+  D46-BLOCKED on the round-actor TRIGGER (unchanged).
+- ROW PAINT (F7/F10): foreign ship rows blit WITHOUT the team-colour block
+  (0x14f07 -> 0x5caac raw), draw the race flag and white name, and get NO
+  pips (0x14fa9 gates on the own-row sentinel); the 0x4aa84 upgrade clause
+  is a NAMED SEAM (meaning undecoded, not ported). Planet rows: flag iff
+  owner != 0xFF (0x14c81), name ink 0x13+4*T18[owner] with T18 measured
+  unanimous {0,1,6,2,2,...} across saves (own -> pal19 green as before,
+  foreign -> race ramp), UNCOLONISED rows WHITE (0xf3) with no flag — the
+  vendor never indexes T18 with 0xFF.
+- ROW CLICK SHARED (F6): jump table 0x1d4b04 maps modes 1 AND 4 to the same
+  arm 0x15ef9 — a foreign row click opens the same detail pane; no mode-4
+  click handling exists. Port: sysSelRow resolves through the CURRENT mode's
+  list; order-issue owner guards (issueShipOrder/attackShipPredicate) refuse
+  foreign ships, so selection cannot leak an order.
+- PORTED: sysPaneMode (seeded per F8 at all three state-16 entry sites; the
+  805/804 arms set 4/1), systemRowListOther + sysPlanetNameInk (ui/sysview.h/
+  .cpp), the paint arms (raw blit / no pips / per-orbit art orbitArtRecord /
+  F10 ink+flag), the detail-header + click + paint paths all mode-aware.
+  input_surface_audit --bump: dead_table 3 -> 2 (Auto/Pass remain, D46).
+  Suite 1181/0 after 5 wiring-pin updates (test_sysview_t410 window+reset
+  count, test_rowplanet_tsysscr8 selector text, starclick window).
+- PLAYTEST PENDING (the queue's NEXT): pixels unseen — ruling-page witness
+  ask over a foreign/uncolonised star (see NEXT).
 
 LANDED tP10-REPEAT-PORT 2026-12-27 (THE REPEAT BUTTON 809 WORKS: IT REPLAYS
 THE LAST COMMITTED ORDER; THREE WIP-DOC CLAIMS CORRECTED FROM RAW BYTES).
