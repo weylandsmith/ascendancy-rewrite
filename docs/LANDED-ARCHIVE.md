@@ -46,6 +46,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -372,6 +373,55 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP14-PANEPIC 2026-12-28 (THE OTHER^ITEMS PANE IS PIXEL-WITNESSED ON
+BOTH SIDES AND THE RULING-PAGE QUESTION IS POSTED; THE PORT'S BUTTON PRESSED
+FACE IS MEASURED MISSING).
+- PORT PIXELS (docs/re/_wip_tP14PANEPIC.md F1, /tmp/p14 shots, build HEAD
+  78ffafff, Crell day-391 save, Xvfb :96 + xsend): mode 1 = own ship row
+  (team block, flag, pips) + own colony row (sphere, flag, green (0,170,81)
+  name); Other^Items press logs 'ui sysview pane -> other-items list' and the
+  list becomes the ONE uncolonised orbit, name pure (255,255,255) 61 px, ZERO
+  flag pixels in the flag column — F7/F10 arms hold in shipped pixels.
+- ORIGINAL-SIDE PIXELS FOUND IN THE t338 CORPUS (F4, no new capture needed):
+  dbg-t338-20261107-224027 frames + t338_run.out click log pin each frame to
+  its click. Icarus (all 3 orbits owned): before the 805 press the list shows
+  3 green flag rows; frames 15/16 (+59 s) and 21/22 (+67 s) show OTHER button
+  PRESSED (fill (16,69,77), lum 64.1 vs unpressed (12,32,48) 44.2) with the
+  list PIXEL-IDENTICAL to mode 1 (diff 0 over 158x252); the NEXT repaint
+  (frame 23) shows the list EMPTY. LOOP-B-excludes-owned-orbits CONFIRMED
+  from the original side; button pressed face MEASURED; the list-repaint LAG
+  (>=1 repaint after the press, flusher unidentified) is presentation-timing
+  and explicitly NOT ported. A list-body click clears BOTH pane buttons
+  (frames 25-32, lum 50.4/44.2, list empty).
+- EVIDENCE-QUALITY CORRECTION (F4): t338 ROWS_A w/s/z/i_btn at (494/533/572/
+  611, y=118) land INSIDE the My^Items (479-548) / Other^Items (557-626)
+  rects — those A-phase "gizmo button" clicks were pane-button clicks (button
+  luminance flips exactly with them). Re-read any t338 conclusion built on
+  A_w_btn..A_i_btn.
+- NEW MEASURED GAP (F5, becomes NEXT tP14-PRESSEDFACE): the port paints NO
+  pressed face on 804/805 — button-rect luminance identical before/after the
+  mode switch (MY 53.4 / OTHER 44.2 in BOTH modes); the vendor moves the
+  (16,69,77) fill with the mode. PRESENTATION-role gap at the 0x1590a repaint;
+  TRIGGER/PREDICATE/RESOLVER already ported, paint-only fix.
+- RULING PAGE (F6): scripts/tP13_ruling_page.py Question 6 posted (port Crell
+  My/Other pair vs ORIGINAL Icarus My/Other-empty pair; images banked under
+  work/r1/d1page/img/p14/), served live :8613 (HTTP 200, img 200s), POST
+  round-trip self-tested on scratch port 8699 with a scratch DECISIONS file,
+  scratch server killed by PID and port verified closed, real DECISIONS.md
+  untouched. The uncolonised-worlds content law now awaits the user's memory
+  ('P13 other-items list =' field).
+- HONEST NEGATIVES: no original-side mode-4 frame with a FOREIGN SHIP or
+  FOREIGN COLONY row exists (t338's Icarus is fully owned; a foreign-owned
+  star capture would need a new dosbox session on a scratch ring — not run,
+  the live playcap dosbox is untouched); the port-side Crell witness has no
+  foreign ship either (none in Crell at day 391). OQ-PANECTRL stays OPEN
+  (Pass/Auto D46-blocked as before; content law awaits the user ruling).
+- HARNESS NOTE: scratch-copy originals for a pixel witness are NOT needed
+  when a capture corpus already exists — grep the dbg-* corpora frame mtimes
+  against the session's xsend click log FIRST (this iteration found the
+  original-side mode-4 witness in 4 tool calls that way).
 
 LANDED tP10-OTHERITEMS 2026-12-27 (THE OTHER^ITEMS BUTTON 805 WORKS: THE
 MODE-4 LIST PAINTER IS READ AND PORTED — FOREIGN SHIPS AND EVERY WORLD YOU

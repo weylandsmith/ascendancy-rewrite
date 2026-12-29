@@ -7682,3 +7682,84 @@ content is unobserved in the vendor and the port's map-side leg is unchanged by
 this iteration; (ii) the mask's own initial value is 0xff in 140/140 saves, so a
 filtered state has never been witnessed at all; (iii) flow-map rows R4/R5 (the
 strip's child message 9 and the right-click leg) stay UNKNOWN.
+
+
+### tP19g 2026-12-28 — THE ROUND-ADVANCE TRIGGER MEASURED, AND IT IS NOT THE BUTTON (row STAYS OPEN, honest negative)
+
+The row's last leg says "Pass/Auto stay BLOCKED on the round trigger per D46".
+That trigger is now measured end to end for the two round-advance buttons, and
+the measurement says the button is NOT the trigger. Full derivation
+`docs/re/_wip_tP19GNEXTTURN.md` F1..F6; scripts
+`tP19g_winrec.py`, `tP19g_turnctr.py`, `tP19g_turnctx.py` (all exit 0, reads the
+save's runtime bytes, P0 0x1bf450 / H 0x88 on save 51.sav).
+
+MEASURED (TRIGGER): a click is framework message 1 into dispatcher fn 0x2f27d
+(`dec eax; cmp ax,9; jmp cs:[eax*4+0x1ee6a8]`, arms read with
+`tP19f_probe.py jumptable 0x1ee6a8 10`); its id-1 arm at 0x2f31b..0x2f32c posts
+`[record+0x43]>>16` — windows.txt's `SENDMESSAGE` word — to the winmgr object
+0x2bc35c through the QUEUED sender 0x56ad4 (slots +0x422c/+0x422e/+0x4232, count
++0x44ac). NEXTTURN's record carries `+0x43 = 0x00070000` and NEXTTURNCONT's
+`+0x43 = 0x00080000`, measured in the save, matching windows.txt ln 545/566
+verbatim. tP19f's SENDMESSAGE-is-data law therefore generalises beyond
+RACECONTROLS.
+
+MEASURED (RECEIVER — this REFUTES the assignment's premise): the queued message
+is dispatched by the pump 0x56b5c to the RECORD'S OWN class vtable slot +8, and
+each button has its own class: NEXTTURN class 0x247cb8 -> handler 0x336b4,
+NEXTTURNCONT class 0x247ca0 -> handler 0x31760, COSMOSWnd class 0x247a4c ->
+0x26b34 (`tP19f_vtbl.py slots`). COSMOSWnd does have arms for 7 and 8 (0x27c2c,
+0x2773e) but both are map-geometry arms guarded by `[esi+0xc0] & 0x15 == 0` and
+`[0x2e10f8] == 0` and both end in the distance-test fn 0x28bd8 — neither touches
+the day counter. In NEXTTURN's own handler id 7 -> 0x30de2 = three flag tests
+(`[+0x39]`, `[+0x35]`, `[+0x3d]` all non-zero) then a repaint with edx=3 and
+return -1; NEXTTURNCONT forwards 8 to 0x336b4, whose id-8 arm 0x30f46 tests
+`cmp dx,0xc` and RETURNS 0 — id 8 is unhandled.
+
+MEASURED (THE REAL ROUND ADVANCE — CLAIM CORRECTED, DO NOT OVERREAD IT): the
+day counter DS+0x12e10 (t249b "day == turn") has 67 references in the code span
+0x14bb0..0x82bb0, and **ZERO of them is a DIRECT write to the absolute
+operand** [0x254e10] — scripts/tP19g_turnctr_access.py classifies all 67 with
+capstone operand-access bits: 40 are absolute memory operands (12 `cmp
+dword ptr [0x254e10], imm` threshold tests at 0x3f7a0/0x40752/0x40774/0x40970/
+0x4098b/0x409ae/0x40bf5/0x40c21/0x40c58/0x40fe0/0x40ff0/0x41029, the rest reads)
+and 27 are `mov eax, 0x254e10` — that is opcode B8, loading the counter's
+ADDRESS, not its value. Those 27 are pointer escapes: the address is handed to a
+callee (0x21a6b -> `mov edx,1; call 0x22574`, 0x52a6c -> `call 0x2351c`, 0x53f89
+-> `call 0x25d30`, 0x55f01 -> `call 0x24f24`, and others) or stored into a
+global (0x45759 -> [0x2b6734], 0x45805 -> [0x2b6738], 0x458a4 -> [0x2b673c]).
+So the honest statement is NO DIRECT WRITER, NOT "no writer": the increment is
+reached INDIRECTLY through one of those escaped pointers, and naming which one
+is the remaining work. (A naive capstone slide-window walk reports only 13 refs
+because it stops at the first undecodable byte — that is how a stronger "no
+writer" claim nearly got asserted from an incomplete scan; the sweep must step
+instruction-aligned over the span.) The only DIRECT writes nearby are to the
+ADJACENT words DS+0x12e08/+0x12e0c (fn 0x218b2). The
+per-turn body is fn 0x20fc0 (it reads the counter at 0x21427/0x21433/0x214a3/
+0x214b5/0x2150f/0x2152b/0x21564 and calls 0x226e4 / 0x238e8 / 0x232ec / 0x23388
+on it), and it is reached ONLY through a registered-callback pump: table base
+DS+0x2e4724 with count DS+0x2e47a4 and capacity 0x20, registrar fn 0x78060
+(`mov [ecx*4+0x2e4724], ebx` at 0x78080) whose ONE caller in the payload is
+0x21041 registering `mov eax,0x1e0410` = P0+0x20fc0, iterator fn 0x78029
+(`mov ebx,[0x2e47a4]; mov [0x2e47a4],0x20;` then `call dword [esp]` in reverse
+order). Neither button message reaches it: a depth-4 call-graph walk from the id-7
+arm 0x30de2 and from the ENTER/SPACE arm 0x1af65 both fail to reach 0x20fc0 or
+any counter site.
+
+D46 VERDICT: TRIGGER measured, PREDICATE measured, RESOLVER NOT REACHED FROM
+EITHER MESSAGE. The coupling between the armed button (flags +0x35/+0x39/+0x3d,
+set by id 1 at 0x30d37, cleared by ids 2/3 at 0x30d63 which then post record
++0x41 = 0x1b/0x1c to the winmgr via 0x56730 / 0x56434) and the callback pump is
+the named open seam. The port's click-advances-the-turn behaviour is NOT changed
+by this: t302 already witnessed the turn advancing on the NEXTTURN click live
+(`btn_hdlr ... edx=0x7`, run work/r1/t299-leg-20261105-004605), so the behaviour
+is right and only the vendor's internal coupling is unnamed. Pass/Auto therefore
+STAY blocked on D46 — the block is now named as "the button->pump coupling", not
+"the trigger".
+
+CLOSED AS A SIDE RESULT (tP15 F18(b), the hover question): NEXTTURNCONT has a
+press/face word — ids 4/5 take rect-checked arm 0x31781 which does
+`not dword [esi+0xab]` and repaints through its own paint virtual
+`[class+0x10]` = 0x1f0e7c; NEXTTURN has NO such arm (its ids 4/5 path 0x30e0e
+only forwards +0x45/+0x47/+0x4b to the winmgr). So the two round buttons are NOT
+a matched pair on hover, and the port's single shared hover model for both is a
+named delta (not ported — no pixel witness).

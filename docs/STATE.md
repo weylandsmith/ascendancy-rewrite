@@ -101,121 +101,113 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19g-NEXTTURN (THE ROUND-ADVANCE BUTTONS STILL HAVE NO MEASURED TRIGGER —
-CLOSE IT THE WAY tP19f CLOSED THE RACE-STRIP CLICK: FROM THE windows.txt
-SENDMESSAGE ID, NOT FROM A HUNTED IMMEDIATE).
-ORDERING: tP19f landed 2026-12-28 and closed the last D46 block on the race
-strip by finding that the message id is DATA in the window record (windows.txt
-`SENDMESSAGE 62` == the record's +0x43 high word) — which is why no
-`mov dx,0x3e` exists anywhere in the payload (tP19f_imm.py: 0 sites) and why
-three earlier sessions called that trigger unknowable. The same table now hands
-us the next task for free, and it is the LAST map-screen surface tP15 F18 left
-without a measured trigger: NEXTTURN (work/r1/game/windows.txt ln 536-550) is
-TYPE 0, PARENT NONE, STATE "1 1", rect 474,52-548,82, SHAPEFRAME 65,
-`SENDMESSAGE 7` SENDPARAM1/2 0, HELPINDEX 1next1; NEXTTURNCONT (ln 553-568) is
-TYPE 25, same PARENT/STATE, rect 557,52-632,82, SHAPEFRAME 66, `SENDMESSAGE 8`,
-HELPINDEX 1next2. Round-advance BEHAVIOUR has stayed D46-BLOCKED for every
-iteration because the TRIGGER was unknown; msg 7 and 8 are now CITED, so the
-block is liftable by measurement rather than by assumption. DO, IN THIS ORDER.
-(1) PREDICATE/CASE TABLE: find who receives msg 7 and 8. tP19f F2/F3 proved the
-dispatch shape — a send goes through the deferred queue push 0x56ad4 (writes
-window slots +0x422c/+0x422e/+0x4232, count +0x44ac), the pump 0x56b5c
-dispatches `[class+8]`, and for the map/COSMOSWnd class 0x247a4c slot +8 is the
-handler 0x26b34 whose case body 0x26b75 is a `cmp dx,<id>` chain (the 0x3e arm
-jbe's to 0x27824). Enumerate EVERY id that chain tests and its target arm, and
-say which arm is 7 and which is 8. scripts/tP19f_dump-style tooling
-(scripts/tP19e_dump.py 0x26b30 0x26d00) plus scripts/tP19f_senders.py cover
-both halves already.
-(2) TRIGGER: for each of the two ids find the SEND site (queue push 0x56ad4 or a
-direct 0x56ca4) and the click path that reaches it — for the race strip that was
-switch 0x3210a, jump table 0x1f1524, case 3/4. If the id is data, decode it from
-the SAVE's runtime bytes (tNOTATION-1 law: scripts/tNOTATION1_field.py /
-_writes.py, BDA H + vtable-anchor P0), NEVER from work/ascend_restored.bin.
-(3) THEN the hover question tP15 F18(b) asked, cheaply: if the handler's
-pointer-move arm has no case for 7/8, the honest answer is "these two buttons
-have NO hover face", which is publishable — tP16 already proved hover faces are
-universal on the rail and that the map-screen absence is a STATE fact, so a
-NEGATIVE here closes a row rather than failing.
-(4) Port only what a TRIGGER -> PREDICATE chain terminates in (D46), and back it
-with a port witness in the scripts/tP19f_CLICKpwitness.py shape (Xvfb, scratch
-saves, warp-only, differential pixel census, exit 0) before claiming it.
-DO NOT: re-measure the race strip (tP18/tP19d/tP19e/tP19f closed face family,
-count word, grey mechanism, click trigger, ring-off law —
-docs/re/_wip_tP18RACECTRL.md, _wip_tP19FCLICK.md, flowmap-racecontrols.md);
-re-open the major/minor-race hypothesis (F20 refutes it); treat the port's
-existing click-advances-the-turn code as evidence (that behaviour is the
-ASSUMPTION under test, not proof of the vendor's); or reshape the corner glyph
-(tP19e-CORNERGLYPH below stays TRIGGER-UNKNOWN).
+NEXT tP19h-TURNWRITER (FIND THE FUNCTION THAT INCREMENTS THE DAY COUNTER — the
+last unnamed link in the round-advance chain; tP19g measured both ends and the
+middle is the gap).
+ORDERING: tP19g landed 2026-12-28 and measured the round-advance TRIGGER end to
+end for the first time (docs/re/_wip_tP19GNEXTTURN.md F1..F7): a click is
+framework msg 1 into dispatcher 0x2f27d, whose id-1 arm 0x2f31b..0x2f32c posts
+the record's +0x43 HIGH WORD (NEXTTURN 7, NEXTTURNCONT 8, measured in save
+51.sav, matching windows.txt ln 545/566) through the queued sender 0x56ad4; the
+pump 0x56b5c delivers it to the RECORD'S OWN class slot-+8 handler (NEXTTURN
+class 0x247cb8 -> 0x336b4, NEXTTURNCONT class 0x247ca0 -> 0x31760, COSMOSWnd
+0x247a4c -> 0x26b34 — so the assignment's premise that msg 7/8 land in COSMOSWnd
+is REFUTED: its 7/8 arms 0x27c2c/0x2773e are map-geometry arms ending in the
+distance test 0x28bd8). NEXTTURN's id-7 arm 0x30de2 tests record words
++0x39/+0x35/+0x3d non-zero then repaints edx=3 and returns -1; NEXTTURNCONT's 8
+forwards to 0x336b4 whose id-8 arm 0x30f46 is `cmp dx,0xc; ret 0` — UNHANDLED.
+Neither reaches the day counter, so the D46 block on Pass/Auto is now precisely
+"the button -> day-counter coupling". Close that coupling.
+THE GAP, MEASURED: the day counter DS+0x12e10 (guest-phys 0x254e10, t249b
+"day == turn") has 67 refs in code span 0x14bb0..0x82bb0 and ZERO direct writes
+to the absolute operand (scripts/tP19g_turnctr_access.py, capstone
+operand-access bits: 40 absolute operands of which 12 are `cmp [0x254e10], imm`
+threshold tests at 0x3f7a0/0x40752/0x40774/0x40970/0x4098b/0x409ae/0x40bf5/
+0x40c21/0x40c58/0x40fe0/0x40ff0/0x41029, the rest reads; PLUS 27
+`mov eax,0x254e10` = opcode B8 ADDRESS-OF loads). Zero refs use a
+[base+0x12e10] form. So the incrementer is reached THROUGH AN ESCAPED POINTER
+and the 27 address-of sites are the candidate list, already classified (F7):
+callees 0x22574 (from 0x21a6b with edx=1 — but 0x22574 overwrites edx with 7 and
+is a table-builder calling 0x77304 seven times, so read it as a counter-table
+INIT, not an increment), 0x2351c (from 0x52a6c), 0x25d30 (from 0x53f89), 0x24f24
+(from 0x55f01), 0x249b4 (from 0x49e1d); and global stores 0x45759->[0x2b6734],
+0x45800->[0x2b6738], 0x4589a->[0x2b673c]. DO, IN THIS ORDER:
+(1) Dump each callee with scripts/tP19e_dump.py and find the instruction that
+    WRITES through the escaped pointer (`inc [eax]` / `add dword ptr [reg],1` /
+    a store of a computed day value). Name ONE function and its caller chain up
+    to a TRIGGER. Check whether [0x2b6734/0x2b6738/0x2b673c] are the counter's
+    MIRROR triple (three of the 27 address stores land there consecutively, and
+    the 12 threshold `cmp`s compare against scenario constants 0xaa/0x190/0x1f4/
+    0x258/0x320/0x3e8/0x708 — a day-threshold ladder).
+(2) If the writer's caller chain terminates at a message handler, name the
+    TRIGGER and the PREDICATE and the row closes. If it terminates at a pump /
+    timer / scheduler, the honest answer is "the round advances on the pump, the
+    button only ARMS it" — publishable, and it changes the port's model, so say
+    so in docs/re/_wip_tP19HTURNWRITER.md and keep the row OPEN per STRICT-CLOSE
+    unless the chain is measured end to end.
+(3) Live witness ONLY if the user plays: work/r1/playcap is live but frozen at
+    turn 1086 in ONE distinct state since 12:04 on 2026-12-28 (22 idle rollover
+    days in watch.log; max turn ever 1335 at watch.log line 239201). Do NOT
+    start a capture.
+DO NOT: re-derive the click dispatch (tP19g F1..F4 closed it); re-measure the
+race strip (tP18/tP19d/e/f closed it); re-run the counter sweep expecting a
+DIRECT writer (F7: there is none — go through the escaped pointers); treat the
+port's click-advances-turn code as evidence of the vendor's coupling; or port
+Pass/Auto (D46 — the TRIGGER->PREDICATE chain does not terminate in the resolver
+yet).
 
-FLAT QUEUE (one row each; superseded text deleted — git history is the
-archive):
+FLAT QUEUE (one row each; superseded text deleted — git history is the archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
-  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-28 tP19f — grep returned ZERO
-  P13 lines, DECISIONS.md untouched since 2026-12-27 12:07). Any "no" on P13
-  select/attack/orders -> that leg becomes the next measure task WITH the user's
-  witness attached. 'only-foreign' REOPENS the LOOP-B uncolonised content law;
-  'look-wrong' on rail/map/race-strip faces after tP14..tP19f means re-census
-  the port against those F-tables, not a new law.
-- tP19f RESIDUE (named, not ported): the vendor's face jumptable at code
-  0x1f1744 has EIGHT arms (flags 0->+4 grey, 1->+0, 3->+1, 5->+2, 7->+3, and
-  2/4/6 -> error reporter 0x2a438 #0x48a) and tP19f F6 measured +0/+1 as real
-  COLOURED art, so the port's three arms now cover every OBSERVED state — but
-  flags 1/3 (enabled with bit2 CLEAR, i.e. a button never clicked) remain
-  UNWITNESSED: 140/140 saves carry 5 or 0. Also unwitnessed: any FILTERED state
-  at all (COSMOSWnd mask +0xd8 is 0xff in 140/140 saves) and the vendor-side MAP
-  effect of a filter click (tP19f's vendor side is static-only).
+  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-28 tP19g — grep returned ZERO
+  P13 lines). Any "no" on P13 select/attack/orders -> that leg becomes the next
+  measure task WITH the user's witness attached.
+- OQ-PANECTRL REMAINING LEG: Pass/Auto stay D46-blocked on the button->day-counter
+  coupling (the NEXT ACTION above IS that leg); OtherItems needs only the mode-4
+  LIST PAINTER leg (presentation).
+- tP19f RESIDUE (named, not ported): face jumptable 0x1f1744 has EIGHT arms and
+  flags 1/3 (enabled with bit2 CLEAR) remain UNWITNESSED — 140/140 saves carry 5
+  or 0; also unwitnessed any FILTERED state (COSMOSWnd mask +0xd8 is 0xff in
+  140/140 saves) and the vendor-side MAP effect of a filter click.
 - tP19f flow-map rows R4/R5 UNKNOWN (docs/re/flowmap-racecontrols.md): the
   strip's CHILD message 9 (fn 0x32048's sole caller 0x32224 sends 0x56ca4 when
   bit2 becomes SET — receiver and effect unread) and the right-click leg.
-- tP19e-CORNERGLYPH MECHANISM (tP19-CORNERPROBE F4, NAMED NOT PORTED): the
-  vendor's corner effect is a corner-anchored CURSOR SHAPE (0x5479d
-  `lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60 selects mouse.shp shape
-  corner_index+4 = k4..k7), not the painted overlay the port uses; the glyph was
-  witnessed painting FLUSH at TL/BL/BR (lime-text bbox +19/+25 inside the flush
-  78x47 box) and ABSENT at TR, yet two later sweeps saw NO glyph at any corner
-  while [core+0x24da8] read 0/1/2/3 at the same instants (work/r1/tP19corner2/
-  3/4/5, dwell 0.5..20 s + leave/revisit control) — the per-window cursor
-  chooser fn_0x1be10 (t344 S4) is the candidate overwriter. D46: THE PAINT
-  TRIGGER IS UNKNOWN, do not re-shape exitpopup.{h,cpp} into a cursor-shape
-  model until it is measured; the k4..k7 -> corner anchor mapping is INFERRED
-  from three corners, only three of four witnessed.
-- tP19d RESIDUE (small, only if the user reports a colour-order mismatch): the
-  port's LCG seed for assignRaceColours has no cited initial value
-  (title.cpp:275), so a port game's colour ORDER need not equal a given vendor
-  save's [0,1,6,2] — the LAW (distinct rand()%7 draw -> family 20+5*colour) is
-  what ports, not one save's permutation. Measure the vendor's srand seed source
-  before changing anything.
-- tP10-OTHERITEMS RESIDUAL (small, do after the playtest verdict): the
-  per-planet-owner model gap (F9/F11: a foreign colony inside a PLAYER star
-  is unrepresentable; unreachable in the port today). Only live if the user's
-  witness shows a row-content mismatch; otherwise stays a named seam in
-  _wip_tP10OTHERITEMS.md F11.
+- tP19e-CORNERGLYPH MECHANISM (NAMED NOT PORTED): the vendor's corner effect is a
+  corner-anchored CURSOR SHAPE (0x5479d -> fn_0x5a1e4 -> fn_0x30a60 selects
+  mouse.shp shape corner_index+4 = k4..k7), not the painted overlay the port
+  uses; PAINT TRIGGER UNKNOWN, do not re-shape exitpopup.{h,cpp} until measured.
+- tP19g RESIDUE (named, not ported): NEXTTURNCONT has a press/face word (ids 4/5
+  rect-checked arm 0x31781 does `not dword [esi+0xab]` + repaint via its own
+  paint virtual 0x1f0e7c) and NEXTTURN has NO such arm (its ids 4/5 path 0x30e0e
+  only forwards +0x45/+0x47/+0x4b) — the two round buttons are NOT a matched pair
+  on hover, so the port's single shared hover model is a named delta (unported,
+  no pixel witness). Also named: NEXTTURN's arm 0x30f55 (msg<7) repaints the
+  whole COSMOSWnd via [0x2e10f8] with edx=7 while its 64x30 rect is 474,52-548,82.
+- tP10-OTHERITEMS RESIDUAL: per-planet-owner model gap (F9/F11: a foreign colony
+  inside a PLAYER star is unrepresentable). Live only if the user's witness shows
+  a row-content mismatch.
 - tP10-SHIPL6-TARGETS remaining named seams (docs/re/_wip_tP10SHIPL6TARGETS.md
-  PORT section): power-afford gate (ShipInTransit has no power word — same seam
-  as requestAttack (b); also blocks the gizmo power spend 0x4cbe3);
-  [ship+0x9c] bit-4 budget doubler (no status word); design[+0x3a]
-  name-vs-gizmos.txt mapping (match on value triples, report ambiguity; do NOT
-  conflate with the cidx->file-index identity 76/76 of tP10-LANEBLOCK-PORT F4).
+  PORT section): power-afford gate (ShipInTransit has no power word — same seam as
+  requestAttack (b); also blocks the gizmo power spend 0x4cbe3); [ship+0x9c]
+  bit-4 budget doubler; design[+0x3a] name-vs-gizmos.txt mapping.
 - tP10-SHIPCMD-L2 named seams (paint pass): child show/hide msg 0x53 via
   0x56ca4@0x15f6d; slot ACTIVE/charges dword (OQ-019); ship header rect pixel
   witness.
 - tP10-SHIPCMD-L4 named residues (witness pass): march STEP RATE (vendor
-  queue-consumer math undecoded; port steps one lane-mouth |T|/turn);
-  [win+0x1d22] plane-base reading (labelled inference F12); ghost-clip sort slot.
+  queue-consumer math undecoded); [win+0x1d22] plane-base reading (labelled
+  inference F12); ghost-clip sort slot.
 - tP15 F18(e) STILL UNMEASURED: the ABANDON button (BatModeWnd TYPE 31,
-  SHAPEFRAME 8, never hovered in any corpus). F18(a) RACECONTROLS CLOSED by
-  tP18 + tP19d/e/f; F18(b) NEXTTURN/NEXTTURNCONT is the NEXT ACTION above;
-  F18(c) rail buttons and (d) fleet rows closed by tP16/tP17 and
-  flowmap-fleetlist R1.
-- tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of
-  it; full spec in git history at the reprioritization commit.
+  SHAPEFRAME 8, never hovered in any corpus). F18(a) CLOSED by tP18+tP19d/e/f;
+  F18(b) NEXTTURN/NEXTTURNCONT trigger CLOSED by tP19g, hover delta named;
+  F18(c)/(d) closed by tP16/tP17 and flowmap-fleetlist R1.
+- tP10-SYSVIEW(b) DEFERRED (cosmetic): a planet occludes a lane in front of it.
 - tQ11-YAWRATE (DEFERRED — capture-only; recipe docs/re/_wip_tQ11YAWTRIG.md F8;
   rig scripts/tQ11NEB4_rig.py).
 - tP10-SHIPORDER ISSUE-leg seam F5.2 (REFUTED-BY-CAPTURE for a live witness;
   waits on playtest acceptance).
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
   deltas.
+
 
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
 lives there, not in the project .venv; the execute_code sandbox has NO
@@ -339,6 +331,47 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP19g 2026-12-28 (THE ROUND-ADVANCE BUTTON'S CLICK TRIGGER IS MEASURED,
+AND IT TURNS OUT THE BUTTON DOES NOT ADVANCE THE ROUND — docs/re/
+_wip_tP19GNEXTTURN.md F1..F7, scripts tP19g_winrec.py / tP19g_turnctr.py /
+tP19g_turnctx.py / tP19g_turnctr_access.py, all exit 0 on save 51.sav):
+TRIGGER measured — a click is framework msg 1 into dispatcher 0x2f27d (`dec eax;
+cmp ax,9; jmp cs:[eax*4+0x1ee6a8]`), whose id-1 arm 0x2f31b..0x2f32c posts the
+window record's +0x43 HIGH WORD through the queued sender 0x56ad4; NEXTTURN's
+record carries 0x00070000 and NEXTTURNCONT's 0x00080000 (measured in the save,
+matching windows.txt ln 545/566 verbatim), so tP19f's "SENDMESSAGE is data" law
+generalises beyond RACECONTROLS. RECEIVER — the assignment's premise is REFUTED:
+the pump 0x56b5c delivers to the RECORD'S OWN class slot +8, and each button has
+its own class (NEXTTURN 0x247cb8 -> 0x336b4, NEXTTURNCONT 0x247ca0 -> 0x31760,
+COSMOSWnd 0x247a4c -> 0x26b34; tP19f_vtbl.py slots). COSMOSWnd's own 7/8 arms
+0x27c2c/0x2773e are MAP-GEOMETRY arms gated by `[esi+0xc0] & 0x15 == 0` and
+`[0x2e10f8] == 0`, both ending in the distance test 0x28bd8 — neither touches the
+day counter. NEXTTURN's id-7 arm 0x30de2 tests record words +0x39/+0x35/+0x3d
+non-zero then repaints edx=3 and returns -1; NEXTTURNCONT forwards 8 to 0x336b4
+whose id-8 arm 0x30f46 is `cmp dx,0xc; ret 0` = UNHANDLED. DAY COUNTER — DS+
+0x12e10 has 67 refs in code span 0x14bb0..0x82bb0 and NO DIRECT WRITE to the
+absolute operand (operand-access-bits census, tP19g_turnctr_access.py: 40
+absolute operands incl. 12 `cmp [0x254e10], imm` scenario-threshold tests, plus
+27 `mov eax,0x254e10` ADDRESS-OF loads; zero [base+0x12e10] forms), so the
+increment is reached through an escaped pointer and the 27 sites are the named
+candidate list (callees 0x22574/0x2351c/0x25d30/0x24f24/0x249b4, mirror globals
+[0x2b6734]/[0x2b6738]/[0x2b673c]) — that is tP19h. Also corrected in-flight: an
+earlier sweep of mine reported "no writer at all" and a capstone SLIDE-window
+walk reports only 13 refs because it stops at the first undecodable byte — the
+sweep must be instruction-aligned. And the per-turn body 0x20fc0's invoker is
+UNKNOWN (zero E8 callers and zero data pointers to it in the span), so the
+"callback pump 0x78029" story is a hypothesis, not a measurement. CLOSED as a
+side result: tP15 F18(b) hover — NEXTTURNCONT has a press/face word (ids 4/5 arm
+0x31781 `not dword [esi+0xab]` + repaint via paint virtual 0x1f0e7c) and NEXTTURN
+has NONE, so the two round buttons are NOT a matched pair and the port's single
+shared hover model is a named delta (unported, no pixel witness). OQ-PANECTRL
+STAYS OPEN (honest negative): Pass/Auto remain D46-blocked, now named precisely
+as "the button -> day-counter coupling" rather than "the trigger unknown".
+Capture note: work/r1/playcap is live but frozen at turn 1086 in ONE distinct
+state since 12:04 on 2026-12-28 (22 idle rollover days; max turn ever 1335 at
+watch.log line 239201), so no new sitting was incorporated and no capture was
+started.
 
 LANDED tP19f 2026-12-28 (CLICKING A RACE-FILTER BUTTON NOW KEEPS THAT RACE'S
 COLOUR AND DROPS ITS WHITE RING — THE TRIGGER CHAIN IS CLOSED END TO END AND THE
@@ -918,51 +951,3 @@ A 40-FRAME CENSUS AND THE MEASURED LAW IS PORTED AND WITNESSED).
   navy) is the pre-existing tSYSSCR-1 emblem seam S1, not a hot-face delta.
   (d) the list-repaint LAG stays NOT ported (timing-only, no state effect).
 
-
-LANDED tP14-PANEPIC 2026-12-28 (THE OTHER^ITEMS PANE IS PIXEL-WITNESSED ON
-BOTH SIDES AND THE RULING-PAGE QUESTION IS POSTED; THE PORT'S BUTTON PRESSED
-FACE IS MEASURED MISSING).
-- PORT PIXELS (docs/re/_wip_tP14PANEPIC.md F1, /tmp/p14 shots, build HEAD
-  78ffafff, Crell day-391 save, Xvfb :96 + xsend): mode 1 = own ship row
-  (team block, flag, pips) + own colony row (sphere, flag, green (0,170,81)
-  name); Other^Items press logs 'ui sysview pane -> other-items list' and the
-  list becomes the ONE uncolonised orbit, name pure (255,255,255) 61 px, ZERO
-  flag pixels in the flag column — F7/F10 arms hold in shipped pixels.
-- ORIGINAL-SIDE PIXELS FOUND IN THE t338 CORPUS (F4, no new capture needed):
-  dbg-t338-20261107-224027 frames + t338_run.out click log pin each frame to
-  its click. Icarus (all 3 orbits owned): before the 805 press the list shows
-  3 green flag rows; frames 15/16 (+59 s) and 21/22 (+67 s) show OTHER button
-  PRESSED (fill (16,69,77), lum 64.1 vs unpressed (12,32,48) 44.2) with the
-  list PIXEL-IDENTICAL to mode 1 (diff 0 over 158x252); the NEXT repaint
-  (frame 23) shows the list EMPTY. LOOP-B-excludes-owned-orbits CONFIRMED
-  from the original side; button pressed face MEASURED; the list-repaint LAG
-  (>=1 repaint after the press, flusher unidentified) is presentation-timing
-  and explicitly NOT ported. A list-body click clears BOTH pane buttons
-  (frames 25-32, lum 50.4/44.2, list empty).
-- EVIDENCE-QUALITY CORRECTION (F4): t338 ROWS_A w/s/z/i_btn at (494/533/572/
-  611, y=118) land INSIDE the My^Items (479-548) / Other^Items (557-626)
-  rects — those A-phase "gizmo button" clicks were pane-button clicks (button
-  luminance flips exactly with them). Re-read any t338 conclusion built on
-  A_w_btn..A_i_btn.
-- NEW MEASURED GAP (F5, becomes NEXT tP14-PRESSEDFACE): the port paints NO
-  pressed face on 804/805 — button-rect luminance identical before/after the
-  mode switch (MY 53.4 / OTHER 44.2 in BOTH modes); the vendor moves the
-  (16,69,77) fill with the mode. PRESENTATION-role gap at the 0x1590a repaint;
-  TRIGGER/PREDICATE/RESOLVER already ported, paint-only fix.
-- RULING PAGE (F6): scripts/tP13_ruling_page.py Question 6 posted (port Crell
-  My/Other pair vs ORIGINAL Icarus My/Other-empty pair; images banked under
-  work/r1/d1page/img/p14/), served live :8613 (HTTP 200, img 200s), POST
-  round-trip self-tested on scratch port 8699 with a scratch DECISIONS file,
-  scratch server killed by PID and port verified closed, real DECISIONS.md
-  untouched. The uncolonised-worlds content law now awaits the user's memory
-  ('P13 other-items list =' field).
-- HONEST NEGATIVES: no original-side mode-4 frame with a FOREIGN SHIP or
-  FOREIGN COLONY row exists (t338's Icarus is fully owned; a foreign-owned
-  star capture would need a new dosbox session on a scratch ring — not run,
-  the live playcap dosbox is untouched); the port-side Crell witness has no
-  foreign ship either (none in Crell at day 391). OQ-PANECTRL stays OPEN
-  (Pass/Auto D46-blocked as before; content law awaits the user ruling).
-- HARNESS NOTE: scratch-copy originals for a pixel witness are NOT needed
-  when a capture corpus already exists — grep the dbg-* corpora frame mtimes
-  against the session's xsend click log FIRST (this iteration found the
-  original-side mode-4 witness in 4 tool calls that way).
