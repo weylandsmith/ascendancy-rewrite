@@ -48,6 +48,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -376,6 +377,42 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP15-HOTFACE-MAP 2026-12-28 (THE STRATEGIC-MAP CONTROL ROW NOW LIGHTS
+UP UNDER THE POINTER — THE GENERIC WIDGET HOT ARM PORTS, AND THE OFF+HOVER ARM
+GETS ITS FIRST DIRECT VENDOR WITNESS). THE LAW (docs/re/_wip_tP15HOTMAP.md
+F13..F18): the map row's eleven kMapCtl controls (ROTLEFT..TOGCOLONIES) paint
+their SHAPEFRAME well idx 242 through mapCtlWellIdx(state-on, hot) = {cold
+OFF 242 navy, cold ON 80 maroon, hot OFF 150 teal, hot ON 202 purple} — the
+same four-cell table as the system console (tP14-HOTFACE), asserted equal by
+pin P1 so the two surfaces of one widget law cannot drift. EVIDENCE: the
+4241-PNG corpus sweep (scripts/tP15HOTMAP_sweep.py) yields 136 raw hits of
+which exactly ONE is a map-row hover — t434b f10, TOGSHIPS mid-toggle: maroon
+708 px -> teal 637 px with the mouse arrow inside the rect (f09 = the cold
+control) — so OFF+hover is now DIRECTLY witnessed (closes the F9.2/F11 named
+seam); ON+hover (202) stays a class transfer from TOGGRID t338 f27/28 and is
+labelled as such. The TYPE-0 spin/zoom records (no BUTTONSTATE at all,
+windows.txt ln223-325) take the OFF column when hovered. PORT:
+mapchrome.h mapCtlWellIdx (pure, so the pin tests the FUNCTION not the text —
+mutation C, `hot` forced false behind a (void) decoy, SURVIVED the original
+text-grep P3; that pin weakness is fixed by the value-table pin P0 plus the
+exact assignment-text pin, and C now fails P3 and the live census 7/9 frames),
+ui.cpp map-cluster leg reads SDL_GetMouseState at paint time and blits EVERY
+control through blitShapePalSwap (cold path 242->242 == blitShape, so cold
+pixels are byte-unchanged by construction). LIVE WITNESS
+scripts/tP15HOTMAP_witness.sh + census tP15HOTMAP_census.py CENSUS_EXIT=0:
+9/9 frames exactly-one-hot-and-correct (TogLanes/TogShips/TogColonies purple,
+default-OFF TogEmpire teal, the three TYPE-0 controls teal, both parked frames
+none) and the COLD well counts match the vendor t434b f09 EXACTLY
+(707/705/708/638). Pins test_maphotface_tp15hotmap.cpp P0/P2/P3, suite
+1188/0. NOT PORTED, NAMED (F18): RACECONTROLS strip (TYPE 3 = a third
+vtable, law not transferable by class); NEXTTURN/NEXTTURNCONT (TYPE 0/25 —
+map-screen hover UNWITNESSED, the t338 teal hits in their rects are the
+system-view same-coordinate trap, and NEXTTURNCONT's [win+0xab] state bit has
+no port model; round-advance BEHAVIOUR stays D46-BLOCKED, TRIGGER UNKNOWN);
+the RAIL buttons (no SHAPEFRAME — different mechanism; the NEXT TASK); fleet
+rows (different law, 0xf3 hover-ink — do NOT re-port as a well swap).
 
 LANDED tP14-HOTFACE 2026-12-28 (THE SYSTEM-CONSOLE BUTTONS' HOT FACE IS THE
 POINTER, NOT THE PANE MODE — THE ASSIGNED "PRESSED FACE" PREMISE IS REFUTED BY

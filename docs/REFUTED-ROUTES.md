@@ -2389,3 +2389,31 @@ docs/re/_wip_tSYSVIEWBANK1.md F1..F10.
 ##     is the half-width split the layout code at 0x505cd uses, so it is a
 ##     position that these captures froze. Read it AT A BREAKPOINT before
 ##     asserting a mouse-X rule.
+## (2026-12-29 tP20-PASSAUTO) DEAD: "the msg-7 day-advance PREDICATE fn 0x24dd0
+## is an all-planet-jobs-drained gate, so the port's click->advance needs a
+## jobs-pending gate". tP19h's F8 step-4 paraphrase was wrong. fn 0x24dd0
+## (docs/re/_wip_tP20PASSAUTO.md F1/F7, read whole 0x24dd0..0x24f21) is a
+## WAR-ENCOUNTER NOTICE SWEEP over the STAR records (count word DS+0x16145 ==
+## star count 50/50): it clears bit0 of the DS+0x48304 mark array, marks one
+## unmarked star per pass (0x24e84), and returns nonzero ONLY when a star's
+## presence byte +0x15 holds the actor's bit AND a race at diplo state 2 (war)
+## with the actor (fn 0x439f4 war mask), and an object there (fn 0x22304) owned
+## by the actor or that hostile has dword +0x88 > 0; the repost edx=0x13 is a
+## NOTICE CODE into the ring-B notice queue (fn 0x55a60), popped one per pump
+## pass into EVENTWIN. There is no job queue anywhere in it. Do not add a
+## "pending jobs" gate to the port's advanceOnce(); in the corpus the war mask
+## is 0 in 20/20 saves so the predicate returns 0 and the plain advance is
+## already faithful.
+## (2026-12-29 tP20-PASSAUTO) DEAD: "the day>=5000 reset branch in fn 0x24f24
+## is scenario state that needs porting". Its guard DS+0x10ba4 has exactly ONE
+## writer in the whole code span — 0x2132b, a startup file-exists probe on the
+## string 'flash.pop' (call 0x77ece at 0x21322, corn.cpp block at DS+0x937) —
+## and 0 in 20/20 saves (its sibling 0x10ba0, the 'nougat.lf' flag, is -1 in
+## 20/20). Debug flag, not scenario state: the day only ever takes the inc
+## path 0x252cd/0x252d7. Do not port the >=5000 reset.
+## (2026-12-29 tP20-PASSAUTO) DEAD: reading save DATA at mem[DS+off]. Data
+## reads need mem[DS+H+off] (H = the save-header offset the pointer law
+## already derives) — an H-less read of DS+0x12e10 reads 0 and looks like
+## "state absent", which nearly produced a false "the day counter is zero in
+## every save" claim this iteration. tNOTATION-1 covers code bytes; this is the
+## same trap on the DATA side.

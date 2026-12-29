@@ -224,6 +224,19 @@ independently-addressed counters. Only DS+0x12e10 has code references (40 reads
 ## F8 (tP19h, second sitting) — THE TRIGGER -> PREDICATE -> RESOLVER CHAIN IS
 ## MEASURED END TO END. D46's "TRIGGER: UNKNOWN" on the round advance is CLEARED.
 
+> **CORRECTION 2026-12-29 (tP20-PASSAUTO):** steps 1-3 and 5 below stand.
+> Step 4's PREDICATE paraphrase ("all planet jobs drained") is WRONG.
+> fn 0x24dd0 is a WAR-ENCOUNTER NOTICE SWEEP over the STAR records, not a
+> job-queue drain: it clears a bit-0 latch over all stars, marks one
+> not-yet-inspected star per pass in the DS+0x48304 array, and returns
+> nonzero (HOLD) only when a star's presence byte +0x15 holds the actor's bit
+> AND a race at diplo state 2 (war) with the actor, and an object there owned
+> by the actor or that hostile has dword +0x88 > 0. Its return value is the
+> object pointer, and the repost edx=0x13 is a NOTICE CODE (fn 0x55a60 is the
+> ring-B notice poster; the pump pops one notice per pass into EVENTWIN).
+> Zero corpus witnesses in the 20-save sitting (war mask = 0, marks all zero).
+> Full read + measurements: docs/re/_wip_tP20PASSAUTO.md F1/F2/F3/F7.
+
 The F5 seam ("caller chain not walked to a trigger") closed the same session.
 The confusion was a decode artifact: 0x55dbb..0x55df3 is **jump-table DATA**
 (capstone decodes it as garbage `nop/dec ebx/push esp`), which is why the

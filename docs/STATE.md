@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-29T02:20
+updated: 2026-12-29T03:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,66 +101,83 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP20-PASSAUTO-PORT (PORT Pass/Auto ON THE NOW-MEASURED ROUND-ADVANCE TRIPLE
-— the D46 block is CLEARED, this is a build task, not a measurement task).
-ORDERING: tP19h landed 2026-12-29 and closed the last unnamed link
-(docs/re/_wip_tP19HTURNWRITER.md F1..F8, scripts tP19h_writer_scan.py /
-tP19h_writer_census.py / tP19h_taint_walk.py / tP19h_day_diff.py /
-tP19h_candidate_writers.py / tP19h_callers_up.py, all exit 0 on save 51.sav).
-The measured triple to port, roles per D46:
-  TRIGGER    queued msg id 7 (NEXTTURN button posts its record's +0x43 high
-             word through sender fn 0x56ad4; queue count word [rec+0x44ac],
-             push inc at 0x56b4e) dequeued by winmgr pump fn 0x54650 loop head
-             0x54b3b -> dispatcher fn 0x55df4, msg-id switch on WORD
-             [ebp+0x436c] through the table at runtime 0x215220 (code 0x55dd0,
-             8 valid cases): CASE 7 ARM = 0x55ecb, CASE 8 (NEXTTURNCONT) =
-             0x55f93.
-  PREDICATE  fn 0x24dd0 called at 0x55ed0 with eax=&day: race-count mask
-             DS+0x7458e over the planet job array [game+0xdb5] stride 0x60,
-             busy bit `or byte [...+DS+0x48304],1`. Nonzero (jobs pending) ->
-             re-queue via 0x55a60 (edx=0x13, ecx=7 or 8 by [ebp+0x24d9c]==-1)
-             and the day HOLDS. Zero -> advance.
-  RESOLVER   fn 0x24f24 (single caller 0x55f06, eax=&day DS+0x12e10,
-             `mov ebp,eax` at 0x24f30): guard DS+0x10ba4==-1 AND day>=5000
-             (0x24f3f cmp 0x1388) -> per-turn subroutines 0x226e4/0x2351c/
-             0x238e8/0x23388/0x232ec then reset `mov [ebp],0` at 0x24fd5;
-             else the plain increment `mov esi,[ebp]; inc esi; mov [ebp],esi`
-             at 0x252cd/0x252d0/0x252d7. Post-increment guard 0x55f0b
-             [ebp+0x24da0]==-1 gates follow-up work in the arm.
-DO, IN THIS ORDER:
-(1) Read the port's current Pass/Auto handling (rewrite/src, grep Pass/Auto/
-    passTurn) and map it onto the triple: the click posts msg 7; the pump
-    applies the predicate; only when it passes does day += 1. The port's
-    click-advances-turn shortcut must gain the all-jobs-drained predicate or
-    model the re-queue.
-(2) Port with pins. Cite flow-map rows and the addresses above in the commit
-    body; CHANGELOG.md line in player terms ("Passing the turn waits until
-    every planet's queued job is done" or whatever the measurement supports).
-(3) Named seams to NOT silently fill (write TRIGGER/measure notes, keep the
-    port conservative): writer of guard DS+0x10ba4 (selects the day>=5000
-    end-of-scenario branch — until measured, port the >=5000 reset WITHOUT a
-    guard or measure it first); fn 0x24dd0 return tail 0x24ea0..0x24f11; the
-    repost edx=0x13 semantics in generic poster 0x55a60; Auto (808) is the
-    repeat-until-human variant — its vendor arm is case 8 0x55f93 (NEXTTURNCONT
-    reposting), read it before modelling Auto.
-DO NOT: re-derive the writer (tP19h F1-F3 closed it: `inc` at 0x252d7 through
-the escaped &day pointer — absolute sweeps find NOTHING, that is measured, not
-un-searched); re-derive the click dispatch (tP19g F1..F4); re-run the day-value
-differential (tP19h F7: 21 co-movers, all 20 non-code, no shadow counter);
-treat tP19g's "the button is not the trigger" as current (corrected by tP19h
-F8: msg 7 advances the day through the winmgr QUEUE, the class-handler path
-0x56b5c->0x336b4 arm 0x30de2 only repaints); start a capture (playcap frozen at
-turn 1086, do NOT run one).
+NEXT tP20B-PASSPUMP (READ THE PASS/AUTO ORDER ROUND fn 0x41260 END TO END AND
+DECIDE WHETHER THE PORT CAN MAP ONTO IT — a measurement task that decides if
+OQ-PANECTRL can ever close).
+ORDERING: tP20-PASSAUTO (LANDED below) REFUTED the assignment's premise — the
+msg-7 predicate is a war-encounter NOTICE SWEEP, not a job drain, so the port's
+click->advanceOnce()->Campaign::advance() is ALREADY faithful for every corpus
+state (war mask 0 in 20/20 saves) and NOTHING ships from that assignment. What
+is left of Pass/Auto is the EFFECT: the pump fn 0x16e4c walks a RACE-INDEX list
+of the races present at the viewed star (refill fn 0x222a4 builds it from the
+star record's presence|sensed word +0x14|+0x15) and runs ONE race per press
+through the order issuer fn 0x41260 (the same door the AI's per-race routine
+0x249b4 uses), committing the first non-zero order it finds (kind 3 -> kick
+0x49f28, else 0x39c10) and self-clearing the Auto flag at the refill when no
+slot holds -1 (docs/re/_wip_tP20PASSAUTO.md F8). THE OPEN QUESTION IS NOT the
+gates (F6/F9 closed those) but what fn 0x41260 actually commits, and whether
+the port's click-time order commit (tP10-SHIPL6, Campaign::issueShipOrder /
+issueShipPointOrder) leaves anything for a per-race round to do.
+DO, IN THIS ORDER (~30 probes):
+(1) Read fn 0x41260 (0x41260..0x419c0, save runtime bytes via
+    scripts/tP19e_dump.py; head read THIS iteration: presence gate
+    0x4129d..0x412c0, object collect via fn 0x22304, owner filter
+    [obj+0x54]>>16 == race at 0x4134a, power gate [obj+0x88]>0 at 0x4134e,
+    kind-1 skip 0x41357, accumulators [esp+0x3a0]/[esp+0x3ac], the
+    outstanding-order flag [obj+0x5d]!=0 -> -1 at 0x413a0, the
+    [esp+0x39c]==[edi+7] "viewed star" test at 0x41440, 0x45d4c calls at
+    0x414f0/0x4150c with edx=2/3). Name the OUT-BLOCK shape ([esp+0x3bc] kind
+    byte + the dword at [esp+1] the kicks consume) and the kinds it returns.
+(2) Read the commit kicks fn 0x49f28 / fn 0x39c10 far enough to NAME what each
+    mutates (kind 3 = the combat kick per _wip_tP10PANECTRLS F7). Do NOT
+    re-derive 0x49f28's combat math — combat.md owns it.
+(3) DECIDE and write the verdict into docs/re/_wip_tP20PASSAUTO.md (append, do
+    not rewrite): either (a) a port map — Pass = run one present race's pending
+    orders at the viewed star using the port's EXISTING order state
+    (orderTarget/pointOrder), Auto = keep running until no race has an
+    outstanding order (F8's self-clear law), with pins; or (b) the honest
+    negative: the vendor's round commits orders the port commits at click time,
+    so Pass/Auto have no state to act on — write that into OQ-PANECTRL as a
+    NAMED ARCHITECTURAL SEAM (deferred per-race order queue, same family as
+    OQ-019) and keep the buttons seam-logging. STRICT-CLOSE: (b) keeps the row
+    OPEN; do not close it on a plausible default.
+NAMED SEAMS THIS ITERATION ALREADY CLOSED OR NAMED (do not re-derive):
+  CLOSED the guard DS+0x10ba4 writer (0x2132b, startup file-exists probe on
+    'flash.pop', call 0x77ece, corn.cpp block DS+0x937; 0 in 20/20 saves, its
+    sibling 0x10ba0 'nougat.lf' is -1 20/20) -> the day>=5000 reset branch in
+    fn 0x24f24 is DEAD in shipping conditions; DO NOT port the reset.
+  CLOSED [core+0x14] semantics (the tP10PANECTRLS F6 open question): the
+    viewed star record's +0x14/+0x15 presence|sensed word, not a
+    "races-not-yet-passed" mask.
+  CLOSED fn 0x55a60's edx=0x13 semantics: it is the ring-B NOTICE poster
+    (ring at [core+0x4758] write idx, [core+0x475a] read+count, 10-byte
+    entries at +0x475e; the pump pops one per pass into EVENTWIN via 0x55b23;
+    0x55a66 returns WITHOUT posting when guard DS+0x10ba4 == -1).
+  NAMED NOT PORTED: the msg-7 war-encounter HOLD (zero witnesses: war mask 0
+    in 20/20 saves, sweep marks DS+0x48304 all zero; no port notice-sweep
+    state); the notice RESUME leg 0x55bd7/0x55bf5 (a dismissed type-19 notice
+    re-posts command 7 or re-arms the latch — refines tHALT-1 L3; the port's
+    notice queue has no type/param field to carry a resume code); the case-7
+    post-advance per-race loop 0x55f0b..0x55f73 (0x46524/0x46354 per non-actor
+    race, gated on [core+0x24da0]==-1; ships.md 1129: zero witnesses).
+DO NOT: re-derive the day writer or the msg-7 dispatch (tP19h F1-F8); re-derive
+the Pass/Auto gates or the pump's race-list refill (tP20 F6/F8/F9); add a
+"pending jobs" gate to advanceOnce() (REFUTED, REFUTED-ROUTES tP20 entry);
+port the day>=5000 reset (dead debug-flag branch); read save data at
+mem[DS+off] without the +H header offset (tP20 trap, REFUTED-ROUTES); start a
+capture (playcap frozen at turn 1086).
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
-  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-28 tP19g — grep returned ZERO
+  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-29 tP20 — grep returned ZERO
   P13 lines). Any "no" on P13 select/attack/orders -> that leg becomes the next
   measure task WITH the user's witness attached.
-- OQ-PANECTRL REMAINING LEG: Pass/Auto PORT (the measurement leg CLOSED
-  2026-12-29 tP19h — see NEXT ACTION above); OtherItems needs only the mode-4
-  LIST PAINTER leg (presentation).
+- OQ-PANECTRL REMAINING LEG: the Pass/Auto EFFECT only (gates CLOSED tP20; the
+  round-actor TRIGGER is CLOSED — msg 7 IS the round advance and the Pass pump
+  runs the AI's own per-race door). Next task above. Repeat and OtherItems are
+  SHIPPED (tP10-REPEAT-PORT, tP10-OTHERITEMS) — the queue row that said
+  OtherItems still needed its list painter was stale and is deleted here.
 - tP19f RESIDUE (named, not ported): face jumptable 0x1f1744 has EIGHT arms and
   flags 1/3 (enabled with bit2 CLEAR) remain UNWITNESSED — 140/140 saves carry 5
   or 0; also unwitnessed any FILTERED state (COSMOSWnd mask +0xd8 is 0xff in
@@ -203,6 +220,7 @@ FLAT QUEUE (one row each; superseded text deleted — git history is the archive
   waits on playtest acceptance).
 - OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
   deltas.
+
 
 
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
@@ -327,6 +345,65 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP20-PASSAUTO 2026-12-29 (THE PASS/AUTO PUMP IS A PER-RACE ORDER ROUND,
+AND THE MSG-7 DAY HOLD IS A WAR-ENCOUNTER NOTICE SWEEP — the assignment's
+"all planet jobs drained" premise is REFUTED; docs/re/_wip_tP20PASSAUTO.md
+F1..F11; NO code shipped, strict-close honest negative):
+fn 0x24dd0 READ WHOLE (0x24dd0..0x24f21, save runtime bytes, 51.sav): it clears
+bit0 of the DS+0x48304 mark array over all stars when the sweep word [day+4]'s
+companion [ebp+2] is 0 (0x24e22..0x24e48), marks one UNMARKED star per pass
+(0x24e84), and returns nonzero only where the star's presence byte +0x15 holds
+BOTH the actor bit (DS+0x7458e) AND a bit of the WAR mask from fn 0x439f4
+(alive races, diplo byte == 2, self excluded), AND an object at that star (fn
+0x22304: kinds 1/2/3 via their own record's star index, kind 4 via the
+parent-star pointer) owned by the actor or that hostile has dword +0x88 > 0;
+the nonzero return bumps word [day+4] (0x24ef7/0x24efe) and returns the object
+ptr. fn 0x24f24's normal path MEMSETS the mark array (0x25003 mov ebx,0x64 /
+call 0x76e30) and zeroes [day+4], so the sweep restarts each day and holds the
+clock ONE STAR PER PUMP PASS. The repost edx=0x13 is a NOTICE CODE: fn 0x55a60
+is the ring-B notice poster (ring [core+0x4758] write idx, [core+0x475a]
+read+count, 10-byte entries at +0x475e); the pump pops one per pass into
+EVENTWIN (0x55b23 names the window). CORPUS: war mask 0 and marks all-zero in
+20/20 saves of the sitting — the actor IS at war with race 3 (diplo row
+[self,1,1,2] at the fn 0x439f4 row stride 248) but that race's exclusion dword
+[RT+0x1ee*3+3] is -1 in all 20, so the sole belligerent is dead and the mask
+comes out 0 — the predicate returns 0 and the port's
+click->advanceOnce()->Campaign::advance() is ALREADY faithful — adding a
+"pending jobs" gate would be WRONG (REFUTED-ROUTES tP20 entry).
+CLOSED tP10PANECTRLS F6: [core+0x14] IS the viewed star record's presence/
+sensed word — [DS+0x43504] = 0x256825 = star record 33 in 20/20 saves
+(0x256825-(DS+0x13bc5) = 33*0x60), +0x14=0x01/+0x15=0x00, actor byte 0 -> the
+Pass/Auto predicate PASSES; the same word pair the refill fn 0x222a4 ORs.
+CLOSED the guard DS+0x10ba4 writer: 0x2132b, a STARTUP FILE-EXISTS PROBE on
+'flash.pop' (call 0x77ece at 0x21322, strings from the corn.cpp block DS+0x937;
+sibling 0x10ba0 = 'nougat.lf' is -1 in 20/20 while 0x10ba4 is 0 in 20/20) — so
+the day>=5000 reset branch in fn 0x24f24 is DEAD in shipping conditions and
+fn 0x55a60's guard-0 early return is a debug notice-suppressor. DO NOT port the
+reset (REFUTED-ROUTES tP20 entry).
+PASS/AUTO MECHANISM (F8, fn 0x16e4c + refill fn 0x222a4 read whole): the pump's
+"[win+0xd8] list" is a RACE-INDEX list of the races present/sensed at the viewed
+star (refill: `al=[rec+0x15]|ah:[rec+0x14]`, word[i]=i per set bit, count
+[win+0xd6]); each press advances the cursor ([win+0xd4] hi half) and runs ONE
+race's record (stride 0x1ee from DS+0x12e16) through the order issuer fn 0x41260
+— the AI's own door — committing the first non-zero order (kind 3 -> kick
+0x49f28, else 0x39c10); Auto pre-sets the cursor to -1 and arms [win+0x104]:=-1,
+which the refill SELF-CLEARS when no slot [win+0xe8+4i] holds -1 (F8 = help.txt
+batauto's "continuous Repeat Move" in code). Auto is NOT a toggle (predicate 3
+[win+0x104]==0 rejects a second press while armed). THE PORT HAS NOTHING FOR
+THE PUMP TO COMMIT (player orders commit at click time, tP10-SHIPL6) — named
+architectural seam, row stays OPEN.
+ALSO NAMED (F11): the notice consumer 0x55ae8's type tree ends at 0x55bd7/
+0x55bf5 — a dismissed notice re-POSTS command 7 or ARMS the continuance latch
+[core+0x24d9c]:=-1, which REFINES tHALT-1 L3 ("the popup disarms the latch"):
+the 0x552a7 disarm is real but dismissal can re-arm; the port's notice queue
+carries no type/param field to carry a resume code (named delta, unported).
+DATA-READ TRAP BANKED (REFUTED-ROUTES): save DATA reads need mem[DS+H+off], not
+mem[DS+off] — the H-less read returns 0 and reads as "state absent" (it nearly
+produced a false "day counter is 0 in every save").
+NO CODE SHIPPED, so no CHANGELOG line (docs-only iteration). gate/ledger audits:
+see the commit. OQ-PANECTRL stays OPEN (the Pass/Auto EFFECT leg); NEXT is
+tP20B-PASSPUMP (read fn 0x41260 whole, decide port-map vs named seam).
 
 LANDED tP19h 2026-12-29 (THE DAY COUNTER'S WRITER AND ITS FULL TRIGGER CHAIN
 ARE MEASURED — docs/re/_wip_tP19HTURNWRITER.md F1..F8, scripts
@@ -867,40 +944,4 @@ own row (FLEET 3695t/0n, STATUS 3549t, RESEARCH 3642t, SPECIALAB 3272t, RACES
 3689t), Intel exclusive band never teal. NOT ported, named: Intelligence
 hover on screen 7 (unmeasured -> tP17); NEXTTURN/NEXTTURNCONT stay D46-BLOCKED
 (unchanged from tP15 F18); fleet rows stay 0xf3 hover-ink law.
-
-
-LANDED tP15-HOTFACE-MAP 2026-12-28 (THE STRATEGIC-MAP CONTROL ROW NOW LIGHTS
-UP UNDER THE POINTER — THE GENERIC WIDGET HOT ARM PORTS, AND THE OFF+HOVER ARM
-GETS ITS FIRST DIRECT VENDOR WITNESS). THE LAW (docs/re/_wip_tP15HOTMAP.md
-F13..F18): the map row's eleven kMapCtl controls (ROTLEFT..TOGCOLONIES) paint
-their SHAPEFRAME well idx 242 through mapCtlWellIdx(state-on, hot) = {cold
-OFF 242 navy, cold ON 80 maroon, hot OFF 150 teal, hot ON 202 purple} — the
-same four-cell table as the system console (tP14-HOTFACE), asserted equal by
-pin P1 so the two surfaces of one widget law cannot drift. EVIDENCE: the
-4241-PNG corpus sweep (scripts/tP15HOTMAP_sweep.py) yields 136 raw hits of
-which exactly ONE is a map-row hover — t434b f10, TOGSHIPS mid-toggle: maroon
-708 px -> teal 637 px with the mouse arrow inside the rect (f09 = the cold
-control) — so OFF+hover is now DIRECTLY witnessed (closes the F9.2/F11 named
-seam); ON+hover (202) stays a class transfer from TOGGRID t338 f27/28 and is
-labelled as such. The TYPE-0 spin/zoom records (no BUTTONSTATE at all,
-windows.txt ln223-325) take the OFF column when hovered. PORT:
-mapchrome.h mapCtlWellIdx (pure, so the pin tests the FUNCTION not the text —
-mutation C, `hot` forced false behind a (void) decoy, SURVIVED the original
-text-grep P3; that pin weakness is fixed by the value-table pin P0 plus the
-exact assignment-text pin, and C now fails P3 and the live census 7/9 frames),
-ui.cpp map-cluster leg reads SDL_GetMouseState at paint time and blits EVERY
-control through blitShapePalSwap (cold path 242->242 == blitShape, so cold
-pixels are byte-unchanged by construction). LIVE WITNESS
-scripts/tP15HOTMAP_witness.sh + census tP15HOTMAP_census.py CENSUS_EXIT=0:
-9/9 frames exactly-one-hot-and-correct (TogLanes/TogShips/TogColonies purple,
-default-OFF TogEmpire teal, the three TYPE-0 controls teal, both parked frames
-none) and the COLD well counts match the vendor t434b f09 EXACTLY
-(707/705/708/638). Pins test_maphotface_tp15hotmap.cpp P0/P2/P3, suite
-1188/0. NOT PORTED, NAMED (F18): RACECONTROLS strip (TYPE 3 = a third
-vtable, law not transferable by class); NEXTTURN/NEXTTURNCONT (TYPE 0/25 —
-map-screen hover UNWITNESSED, the t338 teal hits in their rects are the
-system-view same-coordinate trap, and NEXTTURNCONT's [win+0xab] state bit has
-no port model; round-advance BEHAVIOUR stays D46-BLOCKED, TRIGGER UNKNOWN);
-the RAIL buttons (no SHAPEFRAME — different mechanism; the NEXT TASK); fleet
-rows (different law, 0xf3 hover-ink — do NOT re-port as a well swap).
 
