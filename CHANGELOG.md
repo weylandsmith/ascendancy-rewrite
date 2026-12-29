@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-29
+- The pump-speed keys now work with Alt held down, like the original. The '-' and
+  '=' keys slow down and speed up the three animation pumps (research tree
+  scroll/rotation, system-view spin/zoom, star map spin). Holding Alt used to make
+  them do nothing; in the original the Alt chord table has no entry for those two
+  keys, so they fall through to exactly the same handler as the bare keys and still
+  scale the pump. All three pumps share one speed setting, so one press slows all
+  three, and the speed stays inside the original's bounds (0.1 to 10.0).
 - Alt-G saves a picture of the screen. The original has a built-in screenshot key:
   pressing Alt-G writes `scr000.gif`, and each further press the next number up,
   beside the game. The rewrite now does the same, into your saves folder, as a

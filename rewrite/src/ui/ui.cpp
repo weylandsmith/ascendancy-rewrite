@@ -1924,10 +1924,15 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                  k == SDLK_PAGEUP || k == SDLK_KP_9;
                 const bool bottom = k == SDLK_END || k == SDLK_KP_1 ||
                                     k == SDLK_PAGEDOWN || k == SDLK_KP_3;
-                const bool finer = k == SDLK_MINUS &&
-                                   !(ev.key.keysym.mod & KMOD_ALT);
-                const bool coarser = k == SDLK_EQUALS &&
-                                     !(ev.key.keysym.mod & KMOD_ALT);
+                // tALTCHORD-F: NO KMOD_ALT guard here, deliberately. The
+                // vendor's ALT dispatcher 0x54d18 has no arm for scancode
+                // 0x0c/0x0d, so it returns -1 = UNCLAIMED (0x5500b), and Gate
+                // B's `cmp eax,-1 / jne` at 0x54956 does not jump — Alt+'-'
+                // falls through into the SAME msg-3 broadcast as the bare key
+                // and reaches the pump arms 0x479e1/0x47a1c, which read only
+                // the global DS+0x9f108 (docs/re/_wip_tALTCHORDF.md F1-F4).
+                const bool finer = k == SDLK_MINUS;
+                const bool coarser = k == SDLK_EQUALS;
                 if (top || bottom || finer || coarser) {
                     if (top || bottom) {
                         resCam.posY = top ? ResCam::kScrollToTop
@@ -1960,8 +1965,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
             } else if (ev.type == SDL_KEYDOWN && !abilityOpen &&
                        (screen == kScreenMap || screen == kScreenSystemView) &&
                        (ev.key.keysym.sym == SDLK_MINUS ||
-                        ev.key.keysym.sym == SDLK_EQUALS) &&
-                       !(ev.key.keysym.mod & KMOD_ALT)) {
+                        ev.key.keysym.sym == SDLK_EQUALS)) {
                 // tCOSPUMPSCALE-1 PUMP-SPEED KEYS on the two camera screens
                 // (vendor: BatModeWnd msg-3 tree 0x1afe1 -> '-' 0x0c =
                 // 0x1af85, '=' 0x0d = 0x1afb5; COSMOSWnd msg-3 tree 0x27614 ->
@@ -1981,6 +1985,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // "4 1 3 7 13" — the port renders its camera on state 1
                 // (kScreenMap) only, so the other three states are a named
                 // seam rather than a guessed mapping.
+                // tALTCHORD-F: this arm deliberately carries NO `!KMOD_ALT`
+                // guard. Alt+'-' / Alt+'=' are UNCLAIMED by the vendor's ALT
+                // table (no 0x0c/0x0d arm; dispatcher 0x54d18 falls to
+                // `mov eax,-1 / ret` at 0x5500b) and Gate B's `cmp eax,-1 /
+                // jne 0x5497b` therefore does NOT jump, so the chord reaches
+                // the same msg-3 broadcast as the bare key and hits these very
+                // arms (docs/re/_wip_tALTCHORDF.md F1-F4). The pump has always
+                // scaled with ALT held; the guard was the port's invention.
                 const bool coarser = ev.key.keysym.sym == SDLK_EQUALS;
                 pumpScale() = pumpScaleStep(pumpScale(), coarser);
                 std::printf("ui pump scale %s %.4f\n",
