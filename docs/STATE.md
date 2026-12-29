@@ -101,67 +101,64 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tALTCHORD-F-PORT (ACCEPT '-' AND '=' WITH ALT HELD ON THE THREE PUMP-SPEED
-SCREENS -- the measurement is DONE, this is the code half, ~10-15 probes).
-ORDERING: it is the only open row that needs NEITHER a capture (playcap FROZEN
-at turn 1086) NOR a user witness (PLAYTEST-13 STILL UNANSWERED -- grep
-docs/DECISIONS.md for "P13 " returned ZERO lines as of 2026-12-29
-tALTCHORDG-PORT) NOR the per-ship power/moves/aim model (OQ-PANECTRL / OQ-019
-family). Everything else open is capture-only, user-gated, or an architectural
-seam. tALTCHORDG-PORT shipped the Alt-G screenshot key this iteration, so this
-is the next-cheapest measured-and-unported chord delta.
-THE LAW (re-verified THIS iteration from save 51.sav runtime bytes with
-scripts/tALTCHORDX_dis.py, PAYLOAD notation; sc 0x0c = '-' and 0x0d = '='):
-  0x54d18 dispatcher: `cmp ax,0x20 / jb 0x2143ff`  -> 0x54faf  (0xc/0xd < 0x20)
-  0x54faf: `cmp ax,0x12 / jb 0x214441`             -> 0x54ff1  (0xc/0xd < 0x12)
-  0x54ff1: `cmp ax,1 / jb 0x2142fd / jbe 0x2142e6` -> neither fires for 0xc or
-           0xd; `cmp ax,0x11 / je 0x214242` -> no; FALLS THROUGH to
-  0x5500b: `mov eax,0xffffffff; ret` = UNCLAIMED (the 13-arm ALT table has no
-           '-' or '=' arm, so the chord is NOT claimed).
-  Back at Gate B, 0x54956 `cmp eax,-1 / jne 0x213dcb` does NOT jump on -1, so
-  control falls through to the msg-3 broadcast at 0x5495b (edx=3, ecx=scancode)
-  -- Alt+'-' and Alt+'=' take the SAME road as the bare keys and reach the
-  pump-scale arms. THE VENDOR SCALES THE PUMP WITH ALT HELD.
-THE PORT IS STRICTER (that is the whole fix): ui.cpp:1928 and ui.cpp:1930 (the
-research screen's finer/coarser arms, tRESWINKEY-1) and ui.cpp:1964 (the map /
-system-view pump-scale arm, tCOSPUMPSCALE-1) each require
-`!(ev.key.keysym.mod & KMOD_ALT)`, so Alt+'-' does NOTHING there while the
-vendor scales all three pumps off the SAME global (ds:0x9f108; HI 10.0 /
-MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, guards evaluated BEFORE the multiply --
-scripts/tCOSPUMPSCALE_f4.py, 40/40 saves unanimous).
+NEXT tP19E-CORNERCURSOR (CENSUS THE SUPPRESSOR WORD [core+0x24da4], THEN DECIDE
+WHETHER THE CORNER GLYPH BECOMES A CURSOR SHAPE INSTEAD OF A PAINTED OVERLAY --
+~12-18 probes, STATIC ONLY, no capture and no user witness needed).
+ORDERING: it is the only open row whose TRIGGER is already measured, so the one
+missing fact is a single word's writer set -- everything else open is
+capture-only (OQ-016, OQ-019, OQ-SHIPLISTALIGN label column, tQ11-YAWRATE),
+user-gated (PLAYTEST-13 has ZERO "P13 " lines in docs/DECISIONS.md as of
+2026-12-29 tALTCHORD-F; OQ-PANECTRL's Pass leg is a named architectural seam),
+or a named residue with no measurable next step. The queued row for this task
+says "PAINT TRIGGER UNKNOWN, do not re-shape exitpopup.{h,cpp} until measured"
+-- the trigger IS now measured (docs/re/_wip_tP19E_CORNERTRIG.md F1, done while
+sizing this assignment), so only the predicate is left.
+WHAT IS ALREADY MEASURED (do NOT re-derive; docs/re/_wip_tP19E_CORNERTRIG.md,
+payload notation, save 51.sav, runtime = payload + 0x1aa928):
+  TRIGGER  0x54788 `cmp eax,[esi+0x24da8] / je 0x547ab` -- the corner-cursor set
+           happens ONLY on the corner-index CHANGE EDGE, inside the input pump
+           (the same pump as Gate B 0x54939 / the ALT dispatcher 0x54d18). There
+           is NO paint site, which is why the old "PAINT TRIGGER UNKNOWN" framing
+           never found one.
+  SHAPE    0x54798 `cmp eax,-1 / je 0x547a0` else 0x5479d `lea edx,[eax+4]` ->
+           mouse.shp k4..k7 (tP19-CORNERPROBE already read the four shapes and
+           the exact-pixel index law 0/1/2/3 -- CLOSED, do not re-measure).
+  EFFECT   0x5a1e4 -> 0x30a60 (assert pair 0x2c7/0x2c8 "..\gsystem.cpp") ->
+           0x64ea9, which keeps a (cursor-object, shape-index) pair in globals
+           0x2e408c / 0x2e4074 and RE-APPLIES ONLY ON CHANGE (0x64ec1..0x64ece),
+           then calls 0x61058. So the vendor's corner affordance is a state
+           machine with its own change guard, not a per-frame paint.
+  THE ONE UNKNOWN (the whole task)  0x5a1e8 `mov edi,[esi+0x24da4] / test
+           edi,edi / je 0x5a1f9` then `cmp ecx,-1 / jne 0x5a203` = RET without
+           setting. The corner site always passes ecx = 0 (0x5a1a2 `xor ecx,ecx`
+           -- 0x547a2), so a NONZERO [core+0x24da4] always suppresses the corner
+           cursor. Its meaning is unnamed.
 DO:
-(1) DROP the `!KMOD_ALT` condition at those THREE sites only. Do NOT touch the
-    ALT-letter chain at ui.cpp:1989 -- the letters are the separate CLAIMED
-    table; '-'/'=' are not in it, which is exactly what 0x5500b proves.
-(2) PIN THE GATE, not the arithmetic (pumpScaleStep is already the shared law
-    helper): follow the source-pin pattern of
-    tests/test_altchordx_taltchordx.cpp (it greps the arm out of ui.cpp) and
-    assert no `!KMOD_ALT` guard remains on the '-'/'=' arms, so a future
-    tidy-up that re-adds it dies. Name the pin tALTCHORD-F.
-(3) ONE CHANGELOG.md line under `## YYYY-MM-DD` in PLAYER terms ("the pump-speed
-    keys work with Alt held too, like the original"). Cite this row and
-    docs/re/_wip_tALTCHORDG.md in the commit BODY; the subject stays plain
-    English.
-(4) WITNESS if cheap: scripts/tALTCHORDG_witness.sh is the working
-    Xvfb+xsend skeleton from this iteration (RESUME click 318,335, then
-    `xsend "Ascendancy" keyalt g`); `keyalt minus` / `keyalt equals` are the
-    same channel, and the port already prints
-    "ui pump scale finer|coarser <value>", so the witness is a grep.
-DO NOT: re-derive the ALT table, Gate B, or the 13-arm set (CLOSED,
-OQ-ALTCHORD); re-derive the pump constants (CLOSED, tCOSPUMPSCALE-1); touch the
-research scroll-to-top/bottom keys (Kp7/Kp9/Kp1/Kp3, a DIFFERENT arm of the same
-tree); start a capture; re-run the Alt-N reader census (leg (b), found NO
-reader).
-NOTATION TRAPS: (i) printed addresses are PAYLOAD in scripts/tALTCHORDX_dis.py
-and RUNTIME in older docs (runtime 0x2142b9 == payload 0x54e69); (ii) a DS data
-immediate reads at member index `imm + H`, NOT `imm - P0 + H` (self-test:
-DS+0x1ca1 must read `abres%02d` -- scripts/tALTCHORDG_PORT_probe.py runs that
-self-test on every run); (iii) a naive byte-grep for a displacement finds
-PHANTOMS, and the capstone binding here aliases op.mem.disp onto the imm union
-slot, so `op.type==2 and op.mem.disp==X` silently drops every REAL memory hit --
-use scripts/tALTCHORDG_disp.py, which prints every decode carrying the disp with
-its role and its start address (tALTCHORD-G F10, cost that iteration two false
-"no readers").
+(1) CENSUS [core+0x24da4] (runtime 0x24da4 + core base -- derive the core base
+    the way tALTCHORDG F3 does, do NOT hard-code) with
+    scripts/tALTCHORDG_disp.py, which prints every decode carrying the
+    displacement WITH ITS ROLE and its start address. DO NOT use a naive byte
+    grep: the capstone binding here aliases op.mem.disp onto the imm union slot,
+    so `op.type==2 and op.mem.disp==X` silently drops every real memory hit, and
+    a byte grep adds PHANTOMS (tALTCHORD-G F10 cost that iteration two false
+    "no readers"). Name each writer by what it does, and read the 8 callers of
+    0x5a1e4 (0x1b7aa 0x1be54 0x27c3b 0x27cab 0x28c6d 0x28d44 0x547a6 0x54a06) to
+    see which of them the suppressor silences -- if only the corner site is
+    affected, the word is a corner-specific mode; if the other six too, it is a
+    global cursor-suspend (a modal/dialog mode is the obvious hypothesis --
+    HYPOTHESIS ONLY, do not port a hypothesis).
+(2) ONLY IF the suppressor's writers are named AND readable: port the edge
+    trigger (set-on-change, cursor shape corner+4) and retire exitpopup's painted
+    overlay, with a pin that the overlay is GONE and the edge set is present, and
+    a witness. If the suppressor cannot be named, STOP and record it as a named
+    seam -- the painted overlay stays as it is, and the row stays open. Do not
+    fill the seam with the shape law alone: that is the D46 error (a RESOLVER
+    never licenses a TRIGGER).
+DO NOT: re-derive the corner INDEX law (tP19-CORNERPROBE closed it: exact-pixel
+equality, 1 px, indices 0/1/2/3, live 13/13); re-derive the mouse.shp k4..k7
+shape bboxes (exitpopup.h:12-15 has them, md5 b2d049bbf5b5); start a capture;
+touch the pump-scale work (tALTCHORD-F shipped this iteration); re-run the
+Alt-N reader census (leg (b) found NO reader, do not repeat).
 NOTE FOR ANY UI RUN: `--intro 0` HANGS before the title screen on this machine
 (pre-existing, unrelated to audio; tALTCHORD-M F11) -- use the default intro.
 
@@ -171,11 +168,12 @@ FLAT QUEUE (one row each; superseded text deleted — git history is the archive
   ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-29 tALTCHORD-G — grep
   returned ZERO P13 lines). Any "no" on P13 select/attack/orders -> that leg
   becomes the next measure task WITH the user's witness attached.
-- OQ-ALTCHORD legs still open and NOT closable statically: (b) Alt-N effect
-  (persisted as ascend.cfg dword 0, whole-image census found NO reader — do NOT
-  re-run it), (e) RETURN/SPACE next-turn (USER call: removing a shipped
-  convenience key is the user's, and the vendor's map-screen next-turn is the
-  NEXTTURN BUTTON per flowmap-keyboard F2).
+- OQ-ALTCHORD legs still open and NOT closable statically (leg (f) CLOSED AND
+  SHIPPED tALTCHORD-F 2026-12-29 — Alt+'-' / Alt+'=' now scale the pump): (b)
+  Alt-N effect (persisted as ascend.cfg dword 0, whole-image census found NO
+  reader — do NOT re-run it), (e) RETURN/SPACE next-turn (USER call: removing a
+  shipped convenience key is the user's, and the vendor's map-screen next-turn is
+  the NEXTTURN BUTTON per flowmap-keyboard F2).
 - tALTCHORD-M RESIDUE (named, not ported): ascend.cfg dword 2 (core+0x24dac,
   float 1.0) has NO cited reader — the port round-trips dwords 0 and 2 verbatim
   rather than inventing semantics; and the port's unmute lets the music cycle
@@ -194,10 +192,13 @@ FLAT QUEUE (one row each; superseded text deleted — git history is the archive
 - tP19f flow-map rows R4/R5 UNKNOWN (docs/re/flowmap-racecontrols.md): the
   strip's CHILD message 9 (fn 0x32048's sole caller 0x32224 sends 0x56ca4 when
   bit2 becomes SET — receiver and effect unread) and the right-click leg.
-- tP19e-CORNERGLYPH MECHANISM (NAMED NOT PORTED): the vendor's corner effect is a
-  corner-anchored CURSOR SHAPE (0x5479d -> fn_0x5a1e4 -> fn_0x30a60 selects
-  mouse.shp shape corner_index+4 = k4..k7), not the painted overlay the port
-  uses; PAINT TRIGGER UNKNOWN, do not re-shape exitpopup.{h,cpp} until measured.
+- tP19e-CORNERGLYPH MECHANISM: PROMOTED TO NEXT ACTION (tP19E-CORNERCURSOR).
+  The old "PAINT TRIGGER UNKNOWN" framing is RETIRED — the trigger is measured
+  (docs/re/_wip_tP19E_CORNERTRIG.md F1: corner-index CHANGE EDGE in the input
+  pump at 0x54788 `cmp eax,[esi+0x24da8] / je 0x547ab`, effect call 0x547a6 ->
+  0x5a1e4; the vendor keeps a (cursor-obj, shape-index) pair at 0x2e408c /
+  0x2e4074 and re-applies only on change). What remains is the SUPPRESSOR word
+  [core+0x24da4] (0x5a1e8) — census it before touching exitpopup.{h,cpp}.
 - tP19g RESIDUE (named, not ported): NEXTTURNCONT has a press/face word (ids 4/5
   rect-checked arm 0x31781 does `not dword [esi+0xab]` + repaint via its own
   paint virtual 0x1f0e7c) and NEXTTURN has NO such arm (its ids 4/5 path 0x30e0e
@@ -352,6 +353,80 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tALTCHORD-F 2026-12-29 (THE PUMP-SPEED KEYS NOW WORK WITH ALT HELD --
+'-' AND '=' SCALE ALL THREE ANIMATION PUMPS EVEN UNDER ALT, BECAUSE THE VENDOR'S
+ALT TABLE HAS NO ARM FOR THOSE SCANCODES AND AN UNCLAIMED CHORD FALLS THROUGH TO
+THE SAME msg-3 BROADCAST AS THE BARE KEY; THE PORT'S `!KMOD_ALT` GUARD WAS AN
+INVENTION WITH NO VENDOR BASIS; docs/re/_wip_tALTCHORDF.md F1-F6; OQ-ALTCHORD
+leg (f) CLOSED AND SHIPPED)
+
+THE LAW, RE-DERIVED THIS ITERATION FROM SAVE 51.sav RUNTIME CODE BYTES (payload
+notation, runtime = payload + 0x1aa928; pointer-law self-test DS+0x1ca1 reads
+`abres%02d` on the same read). TRIGGER: dispatcher 0x54d18 reads the scancode
+word [0x28a4c4]; 0x0c ('-') and 0x0d ('=') take NO arm of the 13-arm table
+(`cmp ax,0x20 / jb 0x54faf` -> `cmp ax,0x12 / jb 0x54ff1` -> `cmp ax,1 / jb
+0x54ead / jbe 0x54e96` -> `cmp ax,0x11 / je 0x54df2` -> 0x5500b `mov
+eax,0xffffffff; ret`), i.e. the CHORD IS UNCLAIMED. PREDICATE: none -- Gate B's
+`cmp eax,-1 / jne 0x5497b` at 0x54956 does NOT jump on -1, so the ALT-held path
+falls into the SAME msg-3 broadcast (0x5495b, edx=3, ecx=scancode) that the
+non-ALT path reaches at 0x5494d. That [0x28a4c4] still carries the scancode
+while ALT is down is proved by the table itself: its letters 0x1f 'S' / 0x26 'L'
+/ 0x2d 'X' / 0x32 'M' are reachable ONLY with ALT held. RESOLVER: all six pump
+arms -- BatModeWnd '-' 0x1af85 / '=' 0x1afb5 (dispatch 0x1b005 `cmp ecx,0xc / je
+0x1af85`, 0x1afe6 `jbe 0x1afb5`), COSMOSWnd '-' 0x275b0 / '=' 0x275e4, research
+0x479e1 / 0x47a1c -- mutate the ONE global f32 DS+0x9f108 (runtime 0x2e1108,
+live value 1.0 in save 51.sav) and touch nothing else; the twelve constants were
+re-read this iteration and are unanimous with tCOSPUMPSCALE-1's 40-save census
+(HI 10.0 f32 / MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, guard evaluated BEFORE the
+multiply; BatModeWnd DS+0x432/0x436/0x43e/0x446, COSMOSWnd DS+0xf29/0xf2d/
+0xf35/0xf3d, research DS+0x24f0/0x24f4/0x24fc/0x2504). No arm body reads any
+shift/ALT-state operand. TRIGGER -> PREDICATE -> RESOLVER terminates in the
+mutation, so D46 licensed the port.
+
+WHAT SHIPPED: the `!KMOD_ALT` condition is REMOVED from the three port sites --
+the research screen's `finer`/`coarser` bools (the tRESWINKEY-1 arms) and the map
+/ system-view pump-scale arm (tCOSPUMPSCALE-1). The arithmetic was already the
+vendor's (`pumpScaleStep`), so this is a STRICTNESS fix, not a formula change:
+before, Alt+'-' did nothing; now it scales exactly like the bare key. UNTOUCHED:
+the ALT-LETTER chain (ui.cpp `(ev.key.keysym.mod & KMOD_ALT) &&` -- the vendor's
+CLAIMED table, from which 0x0c/0x0d are provably absent, which is exactly what
+the 0x5500b fall-through proves) and title.cpp (the title screen has no pump).
+
+EVIDENCE: 4 source pins tests/test_altchordf_taltchordf.cpp -- (1) no KMOD_ALT on
+any of the three arms, (2) the arms still step the shared global (call count
+n==2), (3) the letter chain KEEPS its ALT gate and still reaches m/x/l/s so a
+blanket "delete every KMOD_ALT" mutation dies, (4) title.cpp gains no pump arm.
+MUTATION-KILLED individually: guard re-added to the research `finer` bool -> pin
+1 FAILS at the statement-window check; guard re-added to the map/system-view arm
+-> pin 1 FAILS on the condition window; the letter gate widened to drop KMOD_ALT
+-> pin 3 FAILS; the research arm's pump step deleted -> pin 2 FAILS and the
+existing test_pumpscale_tcospumpscale n==2 count pin FAILS in lockstep. RUNTIME
+WITNESS scripts/tALTCHORDF_witness.sh (Xvfb + tools/xsend, live game, campaign
+rail after the RESUME click at 318,335): bare '-' 1.0 -> 0.8000, Alt+'-' 0.8000
+-> 0.6400, Alt+'=' 0.6400 -> 0.8000, asserted as an ORDERED SEQUENCE (a
+membership grep would let a dead press pass on an earlier line -- the first
+draft of this witness had exactly that bug and was caught by running it against
+the guard-restored build) plus exactly three pump lines and no ALT-letter
+side-effect line. THE WITNESS IS DISCRIMINATING: with the guard re-added and the
+binary rebuilt it FAILS `pump sequence is [0.8000], want [0.8000 0.6400 0.8000]`
+-- the Alt chords go dead, which is precisely the defect this row described.
+Suite 1224 tests 0 failed; gate GATE_EXIT=0; ledger audit OK (20 rows, open =
+OQ-016/OQ-019). NOTE: the xsend keysym for '=' is `equal`, not `equals` (the
+first witness run died on `bad keysym 'equals'`).
+
+MEASURED ON THE WAY, BANKED, NOT PORTED: while sizing the next assignment the
+queued "corner glyph PAINT TRIGGER UNKNOWN" residue was chased and its TRIGGER
+is now measured -- docs/re/_wip_tP19E_CORNERTRIG.md F1-F4: the corner-cursor set
+is a CHANGE EDGE in the input pump (0x54788 `cmp eax,[esi+0x24da8] / je 0x547ab`
+-> 0x5479d `lea edx,[eax+4]` -> 0x547a6 `call 0x5a1e4`), there is NO paint site
+(which is why the old framing never found one), and fn_0x64ea9 keeps a
+(cursor-object, shape-index) pair in globals 0x2e408c / 0x2e4074 and re-applies
+ONLY when one changes (0x64ec1..0x64ece). The ONE thing still unnamed is the
+suppressor [core+0x24da4] tested at 0x5a1e8 (a nonzero value suppresses the
+corner cursor; the corner site always passes ecx = 0, so on that edge the
+exception path is unreachable). That census is the next assignment; porting the
+shape swap WITHOUT it would be the D46 error in the other direction.
 
 LANDED tALTCHORDG-PORT 2026-12-29 (ALT-G NOW SAVES A PICTURE OF THE SCREEN:
 `scr000.gif`, THEN `scr001.gif`, IN THE SAVES DIR -- A GIF87a THE PORT WRITES IN
@@ -933,120 +1008,3 @@ FILTERED state has never been witnessed on the vendor at all and the vendor's
 MAP-side effect of a filter click stays unobserved; flow-map rows R4 (the
 strip's child message 9 — receiver and effect unread) and R5 (right-click) stay
 UNKNOWN. Gate green, ledger audit OK.
-
-LANDED tP19e 2026-12-28 (WHAT THE RACE-COUNT WORD COUNTS, AND WHAT ACTUALLY
-GREYS A RACE-FILTER BUTTON — BOTH MEASURED, AND THE "FIFTH LIVE RACE" THAT
-MOTIVATED THE LAST ITERATION TURNS OUT NOT TO EXIST). docs/re/_wip_tP18RACECTRL.md
-F17..F21. NO CODE CHANGE SHIPPED (the port's raceSlotCount turns out to be the
-RIGHT quantity; the divergence this iteration found is a NEW one, D46-blocked on
-an unmeasured trigger, and is the next task). Docs + five new probe scripts.
-
-(1) THE COUNT WORD IS THE SETUP RACE COUNT, NOT A MAJOR/MINOR PARTITION (F17/F20;
-scripts/tP19e_d88_writers.py, tP19e_callers.py, tP19e_dump.py,
-tP19e_racecount_census.py). tP19d left F15b open on the premise "word[state+0xd88]
-= 4 while the race table carries FIVE live owner rows, so the bound is the MAJOR
-race count and the port's ownerCount() is the wrong quantity". THE PREMISE IS
-FALSE. The census that produced it read the race row's owner as a u16 at row+0;
-row 4's owner byte is 4 but NOTHING else says that race exists: 153 planets
-(owner byte name+0x33, the t248 law) are owned {0:80, 1:11, 2:13, 255:49} —
-OWNERS 3 AND 4 OWN NOTHING; the same save's 30 ship slots are owned {0:11, 1:7,
-2:8} + 4 free; row 4's self relation cell [+0x1c0] is 0 while rows 0..3 read
-256/1/257/258; row 4's colour byte duplicates row 3's (already read as "never
-assigned" by F14(2)). THE LOADER SETTLES IT: exactly THREE record writers of
-[reg+0xd88] exist in the whole code span (tNOTATION1_writes.py, 140190
-runtime-decoded insns, 0 undecoded gaps; tNOTATION1_field.py 0x255b98 finds ZERO
-absolute-notation stores, so the census is complete) — 0x226c3 zeroes it inside
-the state-reset block (which also zeroes [ebp+0x3335]/[+0x49c3]/[+0x3067b]),
-0x22d05 stores a window-message ARGUMENT (callers 0x52d9b/0x52e8d both
-`mov eax,0x254e10` + `edx=[ebp+0xb7]>>16`), and 0x26122 `mov word [edi+0xd88],ax`
-is fed by `call 0x20b44` (the buffered SAVE-STREAM read, ebx=4) and is followed
-at 0x26129..0x26150 by a loop that reads EXACTLY `count` 0x1ee race records off
-the same stream — rows beyond the count are NEVER RESTORED, so row 4 is unreached
-image residue. NOTHING decrements the word on elimination (owner 3 has zero
-planets and zero ships and is still inside the count), so it is the count AS SET
-UP — which is what t423-newgame-law.md already banked from the Begin wheel
-("species word -> word[state+0xd88] = TOTAL races INCLUDING the player => port
-owners = species, aiCount = species-1"), what the windows.txt loader loop
-0x58ae6..0x58b3e uses to enable one control per slot, and what the relation
-matrix n = u32[0x13b96]>>16 = 4 agrees with. CONSEQUENCE: the port's
-raceSlotCount = camp.ownerCount() is CORRECT and NO major/minor concept is to be
-invented (F15b's proposed game-state change is withdrawn). HONEST LIMIT: one
-campaign (140 saves, one lineage, ONE distinct (count, rows, species) triple),
-and a mid-game elimination is unobserved.
-
-(2) THE +0xa FIELD IS A BITFIELD AND THE PAINTER SELECTS THE FACE WITH A JUMPTABLE
-ON IT (F19; scripts/tP19e_dump.py, tP19e_ctrl_flags.py). F16 left "the value 5 is
-unexplained and unclaimed". IT IS bit0|bit2, and the painter 0x322f4 computes
-frame = control.shapeframe + J[control+0xa] via the jumptable at code 0x1f1744
-(all eight entries read out of the save and decoded against P0; 0x32381
-`cmp ax,7` / 0x32385 ja -> error reporter 0x2a438 #0x48a at DS+0x186b):
-J = {0:+4 GREY, 1:+0, 3:+1, 5:+2 VISIBLE, 7:+3 HOVER}, 2/4/6 ASSERT. So flags 5
--> +2 (the coloured face tP18 measured live) and flags 0 -> +4 (the grey), which
-also explains why slot 4's STALE frame word 25 is harmless (25+4 = 29 = family
-1's +4, and all seven +4 members are byte-identical per F14(3)). BIT SEMANTICS
-FROM THEIR WRITERS (tNOTATION1_writes.py 0xa; of 27 record writes of [reg+0xa]
-only five are control-table functions): bit0 ENABLED is written whole-word by fn
-0x31d58 (0x31dd0), which the windows.txt loader loop 0x58ae6..0x58b3e calls with
-id=1<<k, value=1 for k < word[state+0xd88] (t333 S5b), and is read as a presence
-test at 0x31fa1/0x320a2; bit1 CURRENT is set/cleared ONLY inside the
-current-control setter fn 0x31f30 (0x31fab set-if-enabled, 0x31f7b clear on the
-old index) whose trigger is the pointer message case 0x321ca + the rect hit-test
-fn 0x31e74 — i.e. bit1 IS the hover face tP18 measured with the mouse; bit2 is
-toggled only at 0x320bf/0x320c5 inside fn 0x32048, whose sole caller 0x32224
-sends the child message 0x56ca4 exactly when the bit becomes SET. D46 roles
-tagged in F19/F21; nothing ported on a resolver alone.
-
-(3) THE FILTER MASK IS READ BY THE MAP, NOT THE STRIP — AND THE POINTER HUNT THAT
-FAILED LAST ITERATION FAILED ON THE POINTER-VALUE LAW (F21; new tool
-scripts/tP19e_winmask_read.py, 140/140 saves). F16 searched the Memory member for
-the control array's MEMBER INDEX and got zero hits, then hypothesised
-"segment:offset, or reached through a table". The stored form is the
-GUEST-PHYSICAL value (member - 0x88); with that conversion [win+0xab] = 0xfd5db4
-resolves to base+0xb8 of the RACECONTROLS window record (member 0xfd5d84, magic
-0x12345678 + NAME at +0x20), i.e. THE CONTROL TABLE IS EMBEDDED IN THE WINDOW
-RECORD — which also means base+0xd8 is NOT a mask byte but control record 2's
-rect x1 (539 = 0x21b, windows.txt RACE3CONTROL x1). An intermediate draft of
-this iteration's F21 reported 0x1b as "the mask" and built an argument on it;
-corrected in place before landing, and the correction is banked as part of F21
-because the trap is the reusable part: when a table is embedded in a record,
-every offset above the table base belongs to the TABLE. THE MASK THE MAP PAINT
-READS is COSMOSWnd's +0xd8 (the star/system/ship legs read `[eax+0xd8]` at
-0x29976/0x29d42) and it measures 0xff — all seven races visible — in 140/140
-saves, while three slots paint grey; and the strip painter 0x322f4 reads ONLY
-[edi+0x18]/+0xaf/+0xab/+0xc..+0x14 plus the control's +0xa/+0xc, ZERO reads of
-+0xd8. So "the grey cannot be the mask" is now MEASURED, not inferred from the
-init value, and F14(4)/F16's mask-vs-flag question is CLOSED.
-
-(4) THE NEW DIVERGENCE, AND WHY NOTHING SHIPPED (F21, next task). The vendor
-keeps two quantities apart: the per-control ENABLED bit0 (greys the FACE, set by
-the loader, cleared by nothing) and the player's FILTER MASK COSMOSWnd+0xd8
-(toggled per bit by the message handler 0x27824..0x27846 — `dl=[esp+0x10]`, bit
-set -> `and byte[esi+0xd8], ~dl`, else `or ah,dl` — then the repaint call
-`call dword [ebx+0xc]` at 0x27856 — and read by the star/system/ship paint
-legs). The port has ONE quantity: ui.cpp:5725 `visible = raceVisibleMask &
-(1u << i)` feeds raceSlotFace (the grey) AND the map legs (5335/5360/5486). So a
-filter click GREYS THE PORT'S BUTTON; in the vendor the button keeps its colour
-and only that race's map content vanishes. NOT PORTED: the message id that
-reaches 0x27824 from a RACE<i>CONTROL click is UNMEASURED (windows.txt has no msg
-column for RACE1..7CONTROL), no capture in the corpus has ever clicked a race
-button, and fn 0x31d58's other caller 0x32284 passes a hit INDEX where the callee
-matches its argument against the record's BIT id at rec+0 — which cannot match
-for slot > 0. Under D46 the click leg stays BLOCKED rather than being guessed in
-either direction, so this iteration ships NO code change: the port's existing
-grey arm (i >= raceSlotCount -> the +4 member) is unchanged and still matches the
-vendor's cold-render behaviour, which is the only behaviour with a witness.
-CHANGELOG: no line (no shipped change).
-
-HARNESS NOTES. (a) The pointer-value law bit (member vs member-0x88) bit me twice
-in one iteration: first a census addressed save DATA with p0+0x82bb0+X and printed
-word=0/owner=[0,0,...] (p0 is valid for the CODE span only), then the back-pointer
-hunt missed because it used the member index. Both fixed in
-scripts/tP19e_d88_writers.py / tP19e_winmask_read.py, which derive B via
-r1_sav_scan.find_base and print it. (b) A window record is found by magic
-0x12345678 at record+0x00 with the NAME at +0x20 (t333 S5a's record) — searching
-for the NAME string alone lands on the name at +0x20, so subtract 0x20 before
-reading fields; scripts/tP19e_winmask_read.py does this and prints both windows.
-(c) The jumptable at code 0x1f1744 sits between functions, so a linear capstone
-walk decodes it as garbage instructions — read the eight dwords as data and
-subtract P0 (the entries land inside the code span, which is the check that the
-base is right).

@@ -54,6 +54,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -388,6 +389,124 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP19e 2026-12-28 (WHAT THE RACE-COUNT WORD COUNTS, AND WHAT ACTUALLY
+GREYS A RACE-FILTER BUTTON — BOTH MEASURED, AND THE "FIFTH LIVE RACE" THAT
+MOTIVATED THE LAST ITERATION TURNS OUT NOT TO EXIST). docs/re/_wip_tP18RACECTRL.md
+F17..F21. NO CODE CHANGE SHIPPED (the port's raceSlotCount turns out to be the
+RIGHT quantity; the divergence this iteration found is a NEW one, D46-blocked on
+an unmeasured trigger, and is the next task). Docs + five new probe scripts.
+
+(1) THE COUNT WORD IS THE SETUP RACE COUNT, NOT A MAJOR/MINOR PARTITION (F17/F20;
+scripts/tP19e_d88_writers.py, tP19e_callers.py, tP19e_dump.py,
+tP19e_racecount_census.py). tP19d left F15b open on the premise "word[state+0xd88]
+= 4 while the race table carries FIVE live owner rows, so the bound is the MAJOR
+race count and the port's ownerCount() is the wrong quantity". THE PREMISE IS
+FALSE. The census that produced it read the race row's owner as a u16 at row+0;
+row 4's owner byte is 4 but NOTHING else says that race exists: 153 planets
+(owner byte name+0x33, the t248 law) are owned {0:80, 1:11, 2:13, 255:49} —
+OWNERS 3 AND 4 OWN NOTHING; the same save's 30 ship slots are owned {0:11, 1:7,
+2:8} + 4 free; row 4's self relation cell [+0x1c0] is 0 while rows 0..3 read
+256/1/257/258; row 4's colour byte duplicates row 3's (already read as "never
+assigned" by F14(2)). THE LOADER SETTLES IT: exactly THREE record writers of
+[reg+0xd88] exist in the whole code span (tNOTATION1_writes.py, 140190
+runtime-decoded insns, 0 undecoded gaps; tNOTATION1_field.py 0x255b98 finds ZERO
+absolute-notation stores, so the census is complete) — 0x226c3 zeroes it inside
+the state-reset block (which also zeroes [ebp+0x3335]/[+0x49c3]/[+0x3067b]),
+0x22d05 stores a window-message ARGUMENT (callers 0x52d9b/0x52e8d both
+`mov eax,0x254e10` + `edx=[ebp+0xb7]>>16`), and 0x26122 `mov word [edi+0xd88],ax`
+is fed by `call 0x20b44` (the buffered SAVE-STREAM read, ebx=4) and is followed
+at 0x26129..0x26150 by a loop that reads EXACTLY `count` 0x1ee race records off
+the same stream — rows beyond the count are NEVER RESTORED, so row 4 is unreached
+image residue. NOTHING decrements the word on elimination (owner 3 has zero
+planets and zero ships and is still inside the count), so it is the count AS SET
+UP — which is what t423-newgame-law.md already banked from the Begin wheel
+("species word -> word[state+0xd88] = TOTAL races INCLUDING the player => port
+owners = species, aiCount = species-1"), what the windows.txt loader loop
+0x58ae6..0x58b3e uses to enable one control per slot, and what the relation
+matrix n = u32[0x13b96]>>16 = 4 agrees with. CONSEQUENCE: the port's
+raceSlotCount = camp.ownerCount() is CORRECT and NO major/minor concept is to be
+invented (F15b's proposed game-state change is withdrawn). HONEST LIMIT: one
+campaign (140 saves, one lineage, ONE distinct (count, rows, species) triple),
+and a mid-game elimination is unobserved.
+
+(2) THE +0xa FIELD IS A BITFIELD AND THE PAINTER SELECTS THE FACE WITH A JUMPTABLE
+ON IT (F19; scripts/tP19e_dump.py, tP19e_ctrl_flags.py). F16 left "the value 5 is
+unexplained and unclaimed". IT IS bit0|bit2, and the painter 0x322f4 computes
+frame = control.shapeframe + J[control+0xa] via the jumptable at code 0x1f1744
+(all eight entries read out of the save and decoded against P0; 0x32381
+`cmp ax,7` / 0x32385 ja -> error reporter 0x2a438 #0x48a at DS+0x186b):
+J = {0:+4 GREY, 1:+0, 3:+1, 5:+2 VISIBLE, 7:+3 HOVER}, 2/4/6 ASSERT. So flags 5
+-> +2 (the coloured face tP18 measured live) and flags 0 -> +4 (the grey), which
+also explains why slot 4's STALE frame word 25 is harmless (25+4 = 29 = family
+1's +4, and all seven +4 members are byte-identical per F14(3)). BIT SEMANTICS
+FROM THEIR WRITERS (tNOTATION1_writes.py 0xa; of 27 record writes of [reg+0xa]
+only five are control-table functions): bit0 ENABLED is written whole-word by fn
+0x31d58 (0x31dd0), which the windows.txt loader loop 0x58ae6..0x58b3e calls with
+id=1<<k, value=1 for k < word[state+0xd88] (t333 S5b), and is read as a presence
+test at 0x31fa1/0x320a2; bit1 CURRENT is set/cleared ONLY inside the
+current-control setter fn 0x31f30 (0x31fab set-if-enabled, 0x31f7b clear on the
+old index) whose trigger is the pointer message case 0x321ca + the rect hit-test
+fn 0x31e74 — i.e. bit1 IS the hover face tP18 measured with the mouse; bit2 is
+toggled only at 0x320bf/0x320c5 inside fn 0x32048, whose sole caller 0x32224
+sends the child message 0x56ca4 exactly when the bit becomes SET. D46 roles
+tagged in F19/F21; nothing ported on a resolver alone.
+
+(3) THE FILTER MASK IS READ BY THE MAP, NOT THE STRIP — AND THE POINTER HUNT THAT
+FAILED LAST ITERATION FAILED ON THE POINTER-VALUE LAW (F21; new tool
+scripts/tP19e_winmask_read.py, 140/140 saves). F16 searched the Memory member for
+the control array's MEMBER INDEX and got zero hits, then hypothesised
+"segment:offset, or reached through a table". The stored form is the
+GUEST-PHYSICAL value (member - 0x88); with that conversion [win+0xab] = 0xfd5db4
+resolves to base+0xb8 of the RACECONTROLS window record (member 0xfd5d84, magic
+0x12345678 + NAME at +0x20), i.e. THE CONTROL TABLE IS EMBEDDED IN THE WINDOW
+RECORD — which also means base+0xd8 is NOT a mask byte but control record 2's
+rect x1 (539 = 0x21b, windows.txt RACE3CONTROL x1). An intermediate draft of
+this iteration's F21 reported 0x1b as "the mask" and built an argument on it;
+corrected in place before landing, and the correction is banked as part of F21
+because the trap is the reusable part: when a table is embedded in a record,
+every offset above the table base belongs to the TABLE. THE MASK THE MAP PAINT
+READS is COSMOSWnd's +0xd8 (the star/system/ship legs read `[eax+0xd8]` at
+0x29976/0x29d42) and it measures 0xff — all seven races visible — in 140/140
+saves, while three slots paint grey; and the strip painter 0x322f4 reads ONLY
+[edi+0x18]/+0xaf/+0xab/+0xc..+0x14 plus the control's +0xa/+0xc, ZERO reads of
++0xd8. So "the grey cannot be the mask" is now MEASURED, not inferred from the
+init value, and F14(4)/F16's mask-vs-flag question is CLOSED.
+
+(4) THE NEW DIVERGENCE, AND WHY NOTHING SHIPPED (F21, next task). The vendor
+keeps two quantities apart: the per-control ENABLED bit0 (greys the FACE, set by
+the loader, cleared by nothing) and the player's FILTER MASK COSMOSWnd+0xd8
+(toggled per bit by the message handler 0x27824..0x27846 — `dl=[esp+0x10]`, bit
+set -> `and byte[esi+0xd8], ~dl`, else `or ah,dl` — then the repaint call
+`call dword [ebx+0xc]` at 0x27856 — and read by the star/system/ship paint
+legs). The port has ONE quantity: ui.cpp:5725 `visible = raceVisibleMask &
+(1u << i)` feeds raceSlotFace (the grey) AND the map legs (5335/5360/5486). So a
+filter click GREYS THE PORT'S BUTTON; in the vendor the button keeps its colour
+and only that race's map content vanishes. NOT PORTED: the message id that
+reaches 0x27824 from a RACE<i>CONTROL click is UNMEASURED (windows.txt has no msg
+column for RACE1..7CONTROL), no capture in the corpus has ever clicked a race
+button, and fn 0x31d58's other caller 0x32284 passes a hit INDEX where the callee
+matches its argument against the record's BIT id at rec+0 — which cannot match
+for slot > 0. Under D46 the click leg stays BLOCKED rather than being guessed in
+either direction, so this iteration ships NO code change: the port's existing
+grey arm (i >= raceSlotCount -> the +4 member) is unchanged and still matches the
+vendor's cold-render behaviour, which is the only behaviour with a witness.
+CHANGELOG: no line (no shipped change).
+
+HARNESS NOTES. (a) The pointer-value law bit (member vs member-0x88) bit me twice
+in one iteration: first a census addressed save DATA with p0+0x82bb0+X and printed
+word=0/owner=[0,0,...] (p0 is valid for the CODE span only), then the back-pointer
+hunt missed because it used the member index. Both fixed in
+scripts/tP19e_d88_writers.py / tP19e_winmask_read.py, which derive B via
+r1_sav_scan.find_base and print it. (b) A window record is found by magic
+0x12345678 at record+0x00 with the NAME at +0x20 (t333 S5a's record) — searching
+for the NAME string alone lands on the name at +0x20, so subtract 0x20 before
+reading fields; scripts/tP19e_winmask_read.py does this and prints both windows.
+(c) The jumptable at code 0x1f1744 sits between functions, so a linear capstone
+walk decodes it as garbage instructions — read the eight dwords as data and
+subtract P0 (the entries land inside the code span, which is the check that the
+base is right).
 
 LANDED tP19d 2026-12-28 (THE RACE-FILTER BUTTONS NOW SHOW THE COLOUR EACH RACE
 WAS ACTUALLY DEALT, AND EACH BUTTON'S OUTLINE SITS WHERE THE ORIGINAL PUTS IT).

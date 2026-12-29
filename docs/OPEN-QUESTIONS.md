@@ -4764,7 +4764,7 @@ at 0x55b80 on running the modal runner at all (its two store sites are
 race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).
 
 
-## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; legs (c) CLOSED and (d) CLOSED-AND-SHIPPED tALTCHORD-M/X 2026-12-29, leg (a) CLOSED AND SHIPPED tALTCHORD-G + tALTCHORDG-PORT 2026-12-29 (Alt-G IS the vendor's scr%03d.gif screenshot key and the port now writes it — tALTCHORDG-PORT block at the end of this section); legs (b),(e),(f) stay open)
+## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; legs (c) CLOSED and (d) CLOSED-AND-SHIPPED tALTCHORD-M/X 2026-12-29, leg (a) CLOSED AND SHIPPED tALTCHORD-G + tALTCHORDG-PORT 2026-12-29 (Alt-G IS the vendor's scr%03d.gif screenshot key and the port now writes it — tALTCHORDG-PORT block at the end of this section); legs (b),(e) stay open; leg (f) CLOSED AND SHIPPED tALTCHORD-F 2026-12-29)
 
 MEASURED THIS ITERATION (docs/re/_wip_tALTGATE1.md F1..F5, static disassembly
 of `work/ascend_restored.bin` + `extracted/ascend00/windows.txt` + 20 banked
@@ -4893,9 +4893,15 @@ arm is K5 BatModeWnd's msg-3 tree 0x1afe1 -> 0x1af65 (`[ebp+0x5036] = -1`,
 effect UNNAMED, state 16 = the system view); COSMOSWnd (state 1) has no
 ENTER/SPACE arm, so the vendor's map-screen next-turn is the NEXTTURN BUTTON.
 Removing a shipped convenience key is a USER call, so it is named, not changed;
-(f) the port gates its '-'/=' pump-scale keys on `!KMOD_ALT` (ui.cpp:1398-1401,
-1433-1435) while the vendor's msg-3 road is not ALT-gated at all — the port is
-stricter than the vendor. CORRECTED THIS ITERATION: the port comment at
+(f) **CLOSED AND SHIPPED tALTCHORD-F 2026-12-29** — the port's `!KMOD_ALT`
+gate on the '-'/=' pump-scale keys was a PORT INVENTION, not vendor law: the
+13-arm ALT table has no 0x0c/0x0d arm (dispatcher 0x54d18 falls through
+0x54d25 -> 0x54faf -> 0x54ff1 -> 0x5500b `mov eax,0xffffffff / ret` =
+UNCLAIMED), so Gate B's `cmp eax,-1 / jne 0x5497b` at 0x54956 does NOT jump and
+the ALT-held path falls into the SAME msg-3 broadcast (0x5495b, edx=3,
+ecx=scancode) the bare-key path reaches at 0x5494d; the six pump arms read only
+the global DS+0x9f108 and its four constants, never an ALT-state operand. Full
+chain, witnesses and mutation kills in the tALTCHORD-F block below. CORRECTED THIS ITERATION: the port comment at
 ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — that is
 WRONG, they ARE vendor law (same state ids as the title buttons); and
 flowmap-keyboard.md F0's "every key goes to the dispatcher" was FALSE.
@@ -4946,8 +4952,62 @@ grab on a non-4:3 window (the port grabs the letterboxed content rect, so a
 1280x720 window yields 960x720 — P4ii).
 STILL OPEN IN THIS ROW: (b) the Alt-N effect (persisted ascend.cfg dword 0, no
 reader found — do NOT re-run that census); (e) RETURN/SPACE next-turn (a USER
-call, DECISIONS.md has zero "P13 " lines as of 2026-12-29); (f) the '-'/='
-ALT-gating delta, measured and unported (the flat queue in docs/STATE.md).
+call, DECISIONS.md has zero "P13 " lines as of 2026-12-29).
+
+### tALTCHORD-F 2026-12-29 — LEG (f) CLOSED AND SHIPPED: Alt+'-' / Alt+'=' scale the pump
+THE LAW (docs/re/_wip_tALTCHORDF.md F1-F4, re-derived THIS iteration from save
+51.sav runtime code bytes — H=0x88, P0=0x1bf450, addresses PAYLOAD, pointer law
+self-test DS+0x1ca1 == "abres%02d" PASSING on the same read):
+ TRIGGER   dispatcher 0x54d18 reads the scancode word [0x28a4c4]; 0x0c ('-') and
+           0x0d ('=') take NO arm of the 13-arm table (`cmp ax,0x20 / jb 0x54faf`
+           -> `cmp ax,0x12 / jb 0x54ff1` -> `cmp ax,1 / jb 0x54ead / jbe 0x54e96`
+           -> `cmp ax,0x11 / je 0x54df2` -> 0x5500b `mov eax,0xffffffff; ret`),
+           i.e. the CHORD IS UNCLAIMED. Gate B's `cmp eax,-1 / jne 0x5497b` at
+           0x54956 therefore does NOT jump, so the ALT-held path falls into the
+           SAME msg-3 broadcast (0x5495b, edx=3, ecx=scancode) that the non-ALT
+           path reaches at 0x5494d. That `[0x28a4c4]` still carries the scancode
+           while ALT is held is proved by the table itself: its letters 0x1f 'S'
+           / 0x26 'L' / 0x2d 'X' / 0x32 'M' are reachable ONLY with ALT held.
+ PREDICATE none. All six pump arms — BatModeWnd '-' 0x1af85 / '=' 0x1afb5
+           (dispatch 0x1b005 `cmp ecx,0xc / je 0x1af85`, 0x1afe6 `jbe 0x1afb5`),
+           COSMOSWnd '-' 0x275b0 / '=' 0x275e4, research 0x479e1 / 0x47a1c —
+           read ONLY the one global f32 DS+0x9f108 (runtime 0x2e1108, live value
+           1.0 in save 51.sav) plus four constants, and no arm body touches any
+           shift/ALT-state operand. Constants re-read this iteration and
+           unanimous with tCOSPUMPSCALE-1's 40-save census: HI 10.0 (f32) /
+           MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, guard BEFORE the multiply, in
+           all three windows (BatModeWnd DS+0x432/0x436/0x43e/0x446, COSMOSWnd
+           DS+0xf29/0xf2d/0xf35/0xf3d, research DS+0x24f0/0x24f4/0x24fc/0x2504).
+ RESOLVER  that shared global, reached identically with or without ALT.
+So the vendor scales all three pumps with ALT HELD and the port's `!KMOD_ALT`
+was an invention with no vendor basis. D46-licensed (TRIGGER -> PREDICATE ->
+RESOLVER terminates in the mutation).
+WHAT SHIPPED: the `!KMOD_ALT` condition is REMOVED from the three port sites —
+the research screen's `finer`/`coarser` bools (tRESWINKEY-1 arms) and the map /
+system-view pump-scale arm (tCOSPUMPSCALE-1). The arithmetic was already the
+vendor's (`pumpScaleStep`), so this is a strictness fix, not a formula change.
+UNTOUCHED: the ALT-LETTER chain (ui.cpp `(ev.key.keysym.mod & KMOD_ALT) &&` —
+the vendor's CLAIMED table, from which 0x0c/0x0d are provably absent) and
+title.cpp (the title screen has no pump; test 4 pins that it gains none).
+EVIDENCE: 4 source pins tests/test_altchordf_taltchordf.cpp — (1) no KMOD_ALT on
+any of the three arms, (2) the arms still step the shared global (count n==2),
+(3) the letter chain KEEPS its ALT gate and still reaches m/x/l/s, so a blanket
+"delete every KMOD_ALT" mutation dies, (4) title.cpp gains no pump arm. Each is
+mutation-killed: guard re-added to the research bool -> pin 1 FAILS; guard
+re-added to the map/system-view arm -> pin 1 FAILS on the condition window;
+letter gate widened -> pin 3 FAILS; research pump step deleted -> pin 2 FAILS
+and test_pumpscale_tcospumpscale's n==2 count pin FAILS in lockstep. Runtime
+witness scripts/tALTCHORDF_witness.sh (Xvfb + tools/xsend, campaign rail):
+bare '-' 1.0 -> 0.8000, Alt+'-' 0.8000 -> 0.6400, Alt+'=' 0.6400 -> 0.8000,
+asserted as an ORDERED SEQUENCE plus exactly three pump lines and no ALT-letter
+side-effect line. The witness is DISCRIMINATING: with the guard re-added and the
+binary rebuilt it FAILS `pump sequence is [0.8000], want [0.8000 0.6400 0.8000]`
+— the Alt chords go dead, which is exactly the defect this row described.
+NAMED RESIDUE (not touched this iteration, out of leg (f)'s scope): the port
+comment at the ALT-letter chain still calls Alt-L/Alt-S "convenience, not
+vendor law", which the tALTGATE-1 correction above says is WRONG (they are
+vendor law, same state ids as the title buttons). A comment-accuracy fix, not a
+behaviour change — the chords themselves are shipped and correct.
 
 ## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (geo.L/pitch/rect.x0 MEASURED tSHIPLIST-CAP1; CAP2 2026-12-20 MEASURED the full item ladder 1..34 live + non-black open-list frames (W2' CLOSED); CAP3 2026-12-20 WITNESSED the Ship row item 23 live — swapped hull lib 0x3be78c rec 0, scale 0x8000, geo L=-27 w60, anchor law holds at 0.5 scale — MEASURED; the label-column arithmetic and the USER race's hull record stay UNMEASURED, NOT closed)
 
