@@ -79,6 +79,12 @@ TEST(race_slot_family_is_the_colour_byte_not_the_slot_tp19d) {
 // brighter sibling (tP18 F5). Measured live at count 4: slots 1-4 chromatic,
 // slots 5-7 achromatic (mean |max-min| 0.7), and tP18 F4 measured no hover face
 // on those three.
+// tP19f CORRECTION (docs/re/_wip_tP19FCLICK.md F5/F6): the FILTERED arm of this
+// test was wrong for slots INSIDE the count. The vendor's painter jumptable
+// (code 0x1f1744, arms 0->+4 1->+0 3->+1 5->+2 7->+3 on control word +0xa) gives
+// a filtered-but-dealt slot +0/+1, and the grey +4 only for bit0 CLEAR = beyond
+// the count. The old assertion conflated the two because every save in the
+// corpus has mask 0xff, so no filtered-in-count slot was ever witnessed.
 TEST(race_slot_beyond_the_race_count_is_grey_and_never_hots_tp19d) {
     const int count = 4;  // word[state+0xd88] measured 4 in the live save
     const int measured[7] = {0, 1, 6, 2, 2, 0, 0};
@@ -91,9 +97,11 @@ TEST(race_slot_beyond_the_race_count_is_grey_and_never_hots_tp19d) {
         CHECK(au::raceSlotFace(i, true, true, measured[i], count) ==
               (inited ? au::kRaceSlotFrameHover(i, measured[i])
                       : au::kRaceSlotFrameHidden(i, measured[i])));
-        // A filtered slot is grey whichever bound it falls under.
+        // FILTERED: beyond the count stays grey; inside the count drops to the
+        // family's plain pair (control flags 1/3, tP19f F6).
         CHECK(au::raceSlotFace(i, false, true, measured[i], count) ==
-              au::kRaceSlotFrameHidden(i, measured[i]));
+              (inited ? au::kRaceSlotFramePlainHot(i, measured[i])
+                      : au::kRaceSlotFrameHidden(i, measured[i])));
     }
     // The grey member is FAMILY-INVARIANT (F14(3): frames 24/29/34/39/44/49/54
     // are seven byte-identical 16x16 faces), so "grey" must not depend on which

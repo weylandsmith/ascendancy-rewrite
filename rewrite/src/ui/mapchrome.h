@@ -243,6 +243,31 @@ inline constexpr int kRaceSlotFrameVisible(int i, int colourByte = -1) {
 inline constexpr int kRaceSlotFrameHidden(int i, int colourByte = -1) {
     return kRaceSlotFrameBase(i, colourByte) + 4;
 }
+// tP19f THE OTHER TWO FAMILY MEMBERS (docs/re/_wip_tP19FCLICK.md F6, measured
+// with the port's own decoder over extracted/ascend01/data/1starmap.shp, all
+// seven families identical in shape — family 0 shown, family f is 16+4f/18+4f):
+//   +0 17x17 L=T=0   idx16:191 idx19:98                (dark tone, NO ring)
+//   +1 17x17 L=T=0   idx18:191 idx19:98                (bright tone, NO ring)
+//   +2 19x19 L=T=-1  idx16:191 idx19:98 idx103:72      (dark + WHITE ring)
+//   +3 19x19 L=T=-1  idx18:191 idx19:98 idx103:72      (bright + WHITE ring)
+//   +4 17x17 L=T=0   idx0:191  idx6:98   family-INVARIANT grey
+// The vendor's strip painter 0x322f4 selects `shapeframe + J[control+0xa]`
+// through the jumptable at code 0x1f1744 (all eight arms decoded, tP19e F19):
+//   flags 0 -> +4 grey   flags 1 -> +0   flags 3 -> +1   flags 5 -> +2   flags 7 -> +3
+// where bit0 = the slot is within the race count (loader-set, cleared by
+// NOTHING), bit1 = the pointer is on it, bit2 = the race is SHOWN on the map.
+// So the WHITE RING is the shown/race-hidden signal, NOT the colour: a filtered
+// slot keeps its race's dark tone and merely loses the ring, and it still takes
+// the bright member under the pointer (bit1 is gated on bit0 only, fn 0x31f30).
+// tP18 F4's "filtered slots have no hover face" is unaffected: that measured
+// slots 5..7 of a FOUR-race game, i.e. flags 0 -> the family-invariant grey,
+// which genuinely has no brighter member.
+inline constexpr int kRaceSlotFramePlain(int i, int colourByte = -1) {
+    return kRaceSlotFrameBase(i, colourByte) + 0;
+}
+inline constexpr int kRaceSlotFramePlainHot(int i, int colourByte = -1) {
+    return kRaceSlotFrameBase(i, colourByte) + 1;
+}
 
 
 // tP18-HOTFACE-RACECONTROLS HOVER LAW (docs/re/_wip_tP18RACECTRL.md F2/F4/F5).
@@ -287,28 +312,40 @@ inline constexpr int kRaceSlotFrameHover(int i, int colourByte = -1) {
 // count 4" premise was a misread: row 4's owner byte is unreached image residue
 // (0 planets of 153, 0 ships of 30, self relation cell 0 — F18), and the loader
 // never restores it. NO major/minor concept is needed and none is invented here.
-// WHAT THE VENDOR ACTUALLY GREYS ON (F19/F21, and a NAMED DIVERGENCE the port
-// keeps): the vendor's strip painter 0x322f4 picks the face as
-// shapeframe + J[control+0xa] with J = {0:+4 grey, 1:+0, 3:+1, 5:+2, 7:+3}
-// (jumptable at code 0x1f1744, all eight entries decoded; 2/4/6 branch to the
-// error reporter 0x2a438 #0x48a), and it NEVER reads the race-visible mask
-// [win+0xd8] — that mask gates the STAR/SYSTEM/SHIP paint legs (0x29976) and
-// measures 0xff (all seven visible) in 140/140 saves of the production lineage.
-// The grey is the control's ENABLED bit0, set by the windows.txt loader loop
-// 0x58ae6..0x58b3e for k < the race count and cleared by nothing. So the vendor
-// greys a slot by the race count, NOT by the player's filter click, while the
-// port's `visible` term (ui.cpp raceVisibleMask) greys it by the click. That
-// divergence is NOT ported: the vendor's click path to the mask (msg handler
-// 0x27824..0x27846) has no witnessed TRIGGER id, so under D46 the click effect
-// stays BLOCKED rather than being guessed in either direction.
+// WHAT THE VENDOR ACTUALLY GREYS ON (F19/F21, and tP19f F5/F6 which RESOLVES
+// the divergence the earlier draft left open): the vendor's strip painter
+// 0x322f4 picks the face as shapeframe + J[control+0xa] with J = {0:+4 grey,
+// 1:+0, 3:+1, 5:+2, 7:+3} (jumptable at code 0x1f1744, all eight arms decoded;
+// 2/4/6 branch to the error reporter 0x2a438 #0x48a), and it NEVER reads the
+// race-visible mask [win+0xd8] — that mask gates the STAR/SYSTEM/SHIP paint legs
+// (0x29976) and measures 0xff (all seven visible) in 140/140 saves of the
+// production lineage. The grey +4 is reachable ONLY with control bit0 CLEAR,
+// which the windows.txt loader loop 0x58ae6..0x58b3e sets for k < the race count
+// and NOTHING ever clears. So a filter click NEVER greys a button.
+// THE TRIGGER IS MEASURED (tP19f F1..F5, docs/re/_wip_tP19FCLICK.md): clicking an
+// ENABLED slot runs RACECONTROLS msg-switch arm [3]/[4] (0x321ca), which toggles
+// control bit2 (fn 0x32048, -1 on BOTH edges — both branches fall through to
+// 0x320c9) and sends message [win+0x43]>>16 = 0x3e (windows.txt ln424
+// `SENDMESSAGE 62`) to the PARENT COSMOSWnd with ebx = 1<<slot; the map window's
+// class-vtable slot +8 handler 0x26b34 case `cmp dx,0x3e` toggles the bits of
+// [COSMOSWnd+0xd8] named by that byte and repaints. One boolean therefore drives
+// BOTH the mask and the ring, and the port's single raceVisibleMask is the right
+// model — it was only its EFFECT on the face that was wrong.
+// THE LAW, IN PLAYER TERMS: the white ring means THIS RACE IS DRAWN ON THE MAP.
+// Filtering removes the ring and keeps the race's colour; grey means the race was
+// not dealt into this game.
 // The picker, pure so the law is pinned rather than asserted against source
-// text: a filtered or uninitialised slot NEVER takes +3, and a hot visible slot
-// never takes +2.
+// text: an uninitialised slot is grey and takes NO hover face; an enabled slot
+// takes its family's bright member under the pointer WHETHER OR NOT the race is
+// shown (vendor bit1 is gated on bit0 only — fn 0x31f30 checks bit0 and says
+// nothing about bit2).
 inline constexpr int raceSlotFace(int i, bool visible, bool hot,
                                   int colourByte = -1, int raceCount = 7) {
-    if (!visible || i >= raceCount) return kRaceSlotFrameHidden(i, colourByte);
-    return hot ? kRaceSlotFrameHover(i, colourByte)
-               : kRaceSlotFrameVisible(i, colourByte);
+    if (i >= raceCount) return kRaceSlotFrameHidden(i, colourByte);
+    return visible ? (hot ? kRaceSlotFrameHover(i, colourByte)
+                          : kRaceSlotFrameVisible(i, colourByte))
+                   : (hot ? kRaceSlotFramePlainHot(i, colourByte)
+                          : kRaceSlotFramePlain(i, colourByte));
 }
 
 

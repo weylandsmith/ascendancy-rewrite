@@ -11,6 +11,11 @@ evidence behind each change (cited addresses, measurements, pin tests).
   set up and paints each button from that race's colour; the buttons are now
   the same set of colours in a per-game order, and a button beyond the number
   of races in play stays grey.
+- Clicking a race-filter button now hides that race on the map without greying
+  the button: the species keeps its colour and only its thin pale outline goes,
+  exactly as in the original. Clicking it again brings the outline back. A
+  button for a hidden race still brightens when you move the mouse over it, and
+  a button for a race that isn't in the game stays grey.
 - Each race-filter button's thin pale outline now sits one pixel outside the
   button, where the original draws it. It used to be drawn one pixel down and
   to the right, which dragged 33 pale pixels of outline across the face of the

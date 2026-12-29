@@ -5734,35 +5734,50 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // byte-identical for all seven families, hence grey regardless.
                 const int cbyte = i < raceSlotCount ? int(raceColour[i]) : -1;
                 // tP18-HOTFACE-RACECONTROLS (docs/re/_wip_tP18RACECTRL.md F2/F4/
-                // F5): the vendor swaps this slot's face from the family's +2
-                // member to its +3 member while the pointer is inside the slot
-                // rect, and ONLY for a visible slot (a filtered +4 grey slot has
-                // no brighter member and measured no change under the pointer).
-                // Read at paint time like the map-control and system-console
-                // legs: the TRIGGER is the pointer, not any game state.
+                // F5) + tP19f (docs/re/_wip_tP19FCLICK.md F5/F6): the vendor
+                // swaps this slot's face to its family's BRIGHT member while the
+                // pointer is inside the slot rect. tP19f CORRECTS the "and ONLY
+                // for a visible slot" half: the vendor's hover bit (control bit1,
+                // set by fn 0x31f30) is gated on bit0 = the slot being within the
+                // RACE COUNT, and says nothing about the shown/hidden bit2, so a
+                // FILTERED slot still brightens under the pointer (+1 instead of
+                // +0). The +4 grey member belongs to bit0 CLEAR only, which no
+                // click can produce. Read at paint time like the map-control and
+                // system-console legs: the TRIGGER is the pointer.
                 int hfx = 0, hfy = 0;
                 SDL_GetMouseState(&hfx, &hfy);
-                const bool hot = visible && inRect(rs.rect, Pt{hfx, hfy});
+                const bool hot = i < raceSlotCount && inRect(rs.rect, Pt{hfx, hfy});
                 const int face = raceSlotFace(i, visible, hot, cbyte,
                                               raceSlotCount);
                 if (iconLib >= 0 &&
                     blitShapeScaleF(ren, kLibs[iconLib], face, r.x, r.y, 1.0))
                     continue;
                 // DEGRADED (data-less clone path, publish law): CVD-safe
-                // kOwnerRgb fill, luminance-halved when filtered. STILL keyed by
-                // SLOT index, deliberately: kOwnerRgb is the port's own
-                // searched CVD-safe set indexed by OWNER (layout.h), not the
-                // vendor's 0x10+4*colour-byte ramp, so keying it by cbyte would
-                // mix two unrelated colour systems. Mapping the port's owner
-                // palette through the vendor colour byte is a separate question
-                // (it would move star tints and fleet pips too) — named seam in
-                // docs/re/_wip_tP18RACECTRL.md F14(5b), NOT done here.
-                RGB c = kOwnerRgb[i];
-                if (!visible)
-                    c = RGB{uint8_t(c.r / 2), uint8_t(c.g / 2), uint8_t(c.b / 2)};
+                // kOwnerRgb fill. STILL keyed by SLOT index, deliberately:
+                // kOwnerRgb is the port's own searched CVD-safe set indexed by
+                // OWNER (layout.h), not the vendor's 0x10+4*colour-byte ramp, so
+                // keying it by cbyte would mix two unrelated colour systems.
+                // Mapping the port's owner palette through the vendor colour byte
+                // is a separate question (it would move star tints and fleet pips
+                // too) — named seam in docs/re/_wip_tP18RACECTRL.md F14(5b), NOT
+                // done here. tP19f F6: the vendor's shown/hidden difference is the
+                // 72-px white RING on the +2/+3 members, not a darkening, so a
+                // filtered slot keeps its FULL owner colour here and only a race
+                // outside the race count renders grey (the +4 member's idx0/idx6).
+                RGB c = i < raceSlotCount ? kOwnerRgb[i] : RGB{0, 0, 0};
                 SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255);
                 SDL_RenderFillRect(ren, &r);
-                SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+                // The border carries the shown/hidden state, because that is what
+                // the art carries: the shown members add 72 px of game.pal idx103
+                // = (190,255,255) OUTSIDE the 17x17 rect, the hidden-but-dealt
+                // members add nothing, and the out-of-count grey member is
+                // idx0 (0,0,0) + idx6 (97,97,97). The port has no ±1 margin here,
+                // so the ring is drawn ON the rect edge — an approximation of the
+                // ring's presence, which is the signal, not its position.
+                const RGB ring = visible
+                    ? RGB{190, 255, 255}
+                    : (i < raceSlotCount ? c : RGB{97, 97, 97});
+                SDL_SetRenderDrawColor(ren, ring.r, ring.g, ring.b, 255);
                 SDL_RenderDrawRect(ren, &r);
             }
         }

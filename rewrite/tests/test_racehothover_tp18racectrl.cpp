@@ -78,25 +78,62 @@ std::string readRepo(const char* rel) {
 }  // namespace
 
 // P0 — THE FACE PICKER ITSELF (behaviour, not plumbing). raceSlotFace is the
-// single function the paint leg calls, so pinning its three cells pins what the
-// slot blits. Reverting to the pre-tP18 `visible ? +2 : +4` ternary fails the
-// hot cell; dropping the `visible` guard fails the filtered cells.
+// single function the paint leg calls, so pinning its cells pins what the slot
+// blits. Reverting to the pre-tP18 `visible ? +2 : +4` ternary fails the hot
+// cell; reverting to the pre-tP19f `!visible -> +4` fails the filtered cells.
+// tP19f tP19FCLICK F5/F6 CORRECTS the filtered cells: the vendor's painter 0x322f4
+// picks `shapeframe + J[control+0xa]` (jumptable code 0x1f1744, all eight arms:
+// 0->+4, 1->+0, 3->+1, 5->+2, 7->+3) and NEVER reads the race-visible mask, so a
+// FILTERED slot takes +0/+1 (the family's plain pair, no white ring) and NOT the
+// grey +4 — +4 is reachable only with control bit0 clear, which nothing but the
+// loader ever sets. The hover bit (control bit1, fn 0x31f30) is gated on bit0
+// ONLY, so a filtered slot still takes its bright member under the pointer.
 TEST(race_slot_face_three_states_tp18racectrl) {
     for (int i = 0; i < 7; i++) {
         CHECK(au::raceSlotFace(i, true, false) == au::kRaceSlotFrameVisible(i));
         CHECK(au::raceSlotFace(i, true, true) == au::kRaceSlotFrameHover(i));
-        // FILTERED: no hover face at all (slots 5-7 measured unchanged under
-        // the pointer; the +4 grey member has no brighter sibling in use).
-        CHECK(au::raceSlotFace(i, false, false) == au::kRaceSlotFrameHidden(i));
-        CHECK(au::raceSlotFace(i, false, true) == au::kRaceSlotFrameHidden(i));
-        // The hover member is the family's +3, distinct from both painted faces.
+        // FILTERED (mask bit clear, slot within the race count): the plain pair,
+        // bright under the pointer. NOT the grey member.
+        CHECK(au::raceSlotFace(i, false, false) == au::kRaceSlotFramePlain(i));
+        CHECK(au::raceSlotFace(i, false, true) == au::kRaceSlotFramePlainHot(i));
+        // The hover member is the family's +3, distinct from every other face.
         CHECK(au::kRaceSlotFrameHover(i) == au::kRaceSlotFrameBase(i) + 3);
         CHECK(au::kRaceSlotFrameHover(i) != au::kRaceSlotFrameVisible(i));
         CHECK(au::kRaceSlotFrameHover(i) != au::kRaceSlotFrameHidden(i));
+        CHECK(au::kRaceSlotFramePlain(i) == au::kRaceSlotFrameBase(i) + 0);
+        CHECK(au::kRaceSlotFramePlainHot(i) == au::kRaceSlotFrameBase(i) + 1);
     }
     // Family bases are the windows.txt SHAPEFRAME column, verbatim ln429/435.
     CHECK(au::kRaceSlotFrameHover(0) == 23);  // RACE1CONTROL base 20 + 3
     CHECK(au::kRaceSlotFrameHover(6) == 53);  // RACE7CONTROL base 50 + 3
+}
+
+// P0b tP19f — GREY IS THE RACE-COUNT ARM ALONE. The grey +4 member is the
+// vendor's "no such race in this game" face (control bit0 clear, set by the
+// windows.txt loader loop 0x58ae6..0x58b3e for k < word[state+0xd88] and cleared
+// by nothing), so it must depend on the COUNT and never on the filter mask.
+TEST(race_slot_grey_is_the_count_arm_not_the_filter_tp19f) {
+    for (int i = 0; i < 7; i++) {
+        // Beyond the count: grey whether shown or hidden, hot or not.
+        CHECK(au::raceSlotFace(i, true, false, -1, 0) ==
+              au::kRaceSlotFrameHidden(i));
+        CHECK(au::raceSlotFace(i, false, true, -1, 0) ==
+              au::kRaceSlotFrameHidden(i));
+    }
+    // A filtered slot inside the count is NEVER grey (this is the tP19f fix;
+    // the pre-tP19f picker returned +4 here).
+    CHECK(au::raceSlotFace(0, false, false, 0, 7) != au::kRaceSlotFrameHidden(0));
+    CHECK(au::raceSlotFace(0, false, false, 0, 7) == 20);  // family 0 + 0
+    CHECK(au::raceSlotFace(0, false, true, 0, 7) == 21);   // family 0 + 1
+    // The four measured live families (colour bytes [0,1,6,2], tP19d F12) in the
+    // filtered state: 20+5*c + 0/+1, never the grey 24/29/54/34.
+    const int cb[4] = {0, 1, 6, 2};
+    const int plain[4] = {20, 25, 50, 30};
+    const int plainHot[4] = {21, 26, 51, 31};
+    for (int i = 0; i < 4; i++) {
+        CHECK(au::raceSlotFace(i, false, false, cb[i], 4) == plain[i]);
+        CHECK(au::raceSlotFace(i, false, true, cb[i], 4) == plainHot[i]);
+    }
 }
 
 // P1 — THE MEASURED COLOUR PAIR, pinned against game.pal: for each of the four
@@ -176,8 +213,12 @@ TEST(race_slot_paint_leg_uses_the_picker_tp18racectrl) {
     const std::string near = src.substr(at - 700, 900);
     CHECK(near.find("SDL_GetMouseState(&hfx, &hfy)") != std::string::npos);
     CHECK(near.find("inRect(rs.rect, Pt{hfx, hfy})") != std::string::npos);
-    // The gate is ANDed with visibility (F4: filtered slots have no face).
-    CHECK(near.find("visible && inRect") != std::string::npos);
+    // tP19f: the hover gate is the RACE-COUNT bound, not the filter mask — the
+    // vendor's hover bit (control bit1, fn 0x31f30) is gated on bit0 (slot within
+    // the race count) and says nothing about the shown/hidden bit2, so a filtered
+    // slot still brightens (flags 1 -> +0, flags 3 -> +1; jumptable 0x1f1744).
+    CHECK(near.find("i < raceSlotCount && inRect") != std::string::npos);
+    CHECK(near.find("visible && inRect") == std::string::npos);
     // The pre-tP18 two-state form must be gone from this leg.
     CHECK(near.find("visible ? kRaceSlotFrameVisible") == std::string::npos);
 }
