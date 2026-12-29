@@ -4764,7 +4764,7 @@ at 0x55b80 on running the modal runner at all (its two store sites are
 race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).
 
 
-## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; legs (c) CLOSED and (d) CLOSED-AND-SHIPPED tALTCHORD-M/X 2026-12-29; legs (a),(b),(e),(f) stay open)
+## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; legs (c) CLOSED and (d) CLOSED-AND-SHIPPED tALTCHORD-M/X 2026-12-29, leg (a) CLOSED AT MEASUREMENT tALTCHORD-G 2026-12-29 (Alt-G = the vendor's scr%03d.gif screenshot key; port queued, needs a quantisation the vendor gives no basis for); legs (b),(e),(f) stay open)
 
 MEASURED THIS ITERATION (docs/re/_wip_tALTGATE1.md F1..F5, static disassembly
 of `work/ascend_restored.bin` + `extracted/ascend00/windows.txt` + 20 banked
@@ -4797,9 +4797,47 @@ arms (all behind `[0x10ba0]==-1` = the `nougat.lf` debug file, measured 0 in
 WINEVENT.BIN record/playback pair 0x54ee7/0x54f41 — DEAD IN SHIPPED PLAY, do
 not port. STILL OPEN after tALTCHORD-X (strict-close — legs (c) and (d) are now
 CLOSED with cited measurement and shipped code, see below):
-(a) Alt-G 0x22 (0x54e69 -> 0x20080/0x35ea8/0x1f898 over core+0x24db0, the
-`+0x2eec` 0/-1 pair, reader 0x1fc43) — EFFECT UNNAMED; (b) Alt-N 0x31 (0x54e24
--> `not [0x7884b]` = AUDIO_OBJ+0x213) — whole-image anchored census finds NO
+(a) **CLOSED AT MEASUREMENT tALTCHORD-G 2026-12-29 — Alt-G IS THE VENDOR'S
+SCREENSHOT KEY** (docs/re/_wip_tALTCHORDG.md F1-F12; flowmap-keyboard.md Alt-G
+row). The old "the `+0x2eec` 0/-1 pair, reader 0x1fc43" framing was the seam,
+not the effect: an exhaustive census (0x2eec > 0x7fff so NO disp8/disp16 can
+encode it, hence every access carries the literal bytes `ec 2e 00 00`; whole
+code-span scan finds EXACTLY THREE sites (instruction starts 0x1f898 the -1
+store, 0x1fc43 THE ONLY READER, 0x20088 the 0 store; a naive back-decode adds a
+PHANTOM at 0x1fc44, the cmp re-decoded one byte late) leaving ONE reader,
+0x1fc43, and it is an ASSERT:
+`cmp dword [eax+0x2eec],0 / jne 0x1df0ad` past `mov ebx,0xa2 / mov edx,
+DS+0x2754 ("..\shipgiz.cpp") / xor eax,eax / call 0x1e9878` (the reporter that
+prints file+line when eax==0), and BOTH legs converge on 0x1df0ad — so the flag
+selects which assertion fires and gates NO behaviour. The EFFECT is the arm's
+MIDDLE callee: TRIGGER Gate B 0x54939 (ALT held, upstream of the tree, live on
+every screen) -> dispatcher 0x54d18 -> 2nd level 0x54f90 `cmp ax,0x22 / je
+0x2142b9` (sc 0x22 = 'G'; NO predicate inside the arm, like Alt-M/Alt-X) ->
+RESOLVER fn 0x1f52f8 (payload 0x35ea8) WRITES `scr%03d.gif` — name template
+DS+0x1b8f read byte-for-byte ("GIF87a\0scr%03d.gif\0"), counter DS+0x2b21e0
+read at 0x36048 BEFORE the write and incremented at 0x360cd AFTER it, so the
+first press is scr000.gif; a GIF87a 640x480 image of the video surface at
+obj+0x2ee4 (GCT scaled `imul 0xff / idiv 0x3f` = the VGA DAC 0..63 -> 0..255
+conversion at 0x35fe3..0x3600d), written through the DOS int-21 file API
+(0x236fb6 carries `mov ah,0x42/int 0x21`, sibling 0x236c16 `mov ah,0x3e/int
+0x21`). PREDICATE `cmp edx,0x9a6e8 / jl skip` on the surface's ALLOCATION SIZE
+(obj+0x2ee8), measured 0xc2f2c0 = 12,776,128 in save 51.sav, so it PASSES in a
+live game. OBJECT BASE, arithmetic closed with no free parameter: core =
+0x2bc35c (the immediate 161 `mov eax,0x2bc35c` sites pass to the ship-gizmo
+accessors), so the arm's `lea ebx,[ecx+0x24db0]` = 0x2e110c and `[ecx+0x27c94]`
+/ `[ecx+0x27c98]` land EXACTLY on ebx+0x2ee4 / ebx+0x2ee8 — the same two fields
+the gizmo allocator writes at 0x1f8f7/0x1f927. SOLE-CALLER PROOF that this is
+the vendor's ONLY screenshot route: fn 0x35ea8 has exactly ONE caller in the
+whole code span (0x54e82, this arm) and its GIF-header writer 0x1f51e8 has ZERO
+E8 callers. NOT PORTED THIS ITERATION (named, specced, queued): the vendor dumps
+its Mode-X INDEX PLANE plus the DAC-scaled GCT, while the port renders ARGB8888
+with no index plane, so a frame->256-colour quantisation is required and the
+vendor supplies no basis for one — inventing it would be the D46 error in
+pixel form. Spec for the port (arm shape, filename/counter law, header bytes,
+and the quantisation delta to be named at the call site) is in
+_wip_tALTCHORDG.md F8/F9/F11.
+(b) Alt-N 0x31 (0x54e24
+ -> `not [0x7884b]` = AUDIO_OBJ+0x213) — whole-image anchored census finds NO
 in-payload reader beyond the toggle and the save/restore pair 0x597cc/0x59838,
 so it is a persisted option whose effect is UNNAMED (the "sound-effects toggle"
 guess is NOT cited and was NOT ported); (c) **CLOSED AT MEASUREMENT

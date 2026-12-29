@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-29T13:40
+updated: 2026-12-29T13:05
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,69 +101,73 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tALTCHORD-G (NAME THE Alt-G EFFECT THROUGH ITS READER, THEN PORT IT ONLY IF
-THE EFFECT IS NAMED — the last unmeasured arm of OQ-ALTCHORD, and the only open
-row closable by STATIC reading with the tooling this iteration just built).
-ORDERING: tALTCHORD-X (LANDED below) closed OQ-ALTCHORD legs (c) and (d) and
-shipped campaign-rail Alt-X. Of the four legs left: (b) Alt-N's whole-image
-reader census is DONE and found no reader (do NOT re-run it); (e) RETURN/SPACE
-is a USER call (removing a shipped convenience key is the user's, and
-docs/DECISIONS.md still has ZERO "P13 " lines as of this iteration — PLAYTEST-13
-stays unanswered); (f) the '-'/=' ALT-gating delta is ALREADY fully measured and
-needs a port plus a pin, not a measurement — it is the first FLAT QUEUE row and
-is the fallback if Alt-G's reader turns out to name nothing, and this iteration's
-own disassembly supplies the missing half of its evidence (see queue row (f)).
-Every other open row needs a CAPTURE (tP19f face-jumptable arms 1/3,
-tP10-SHIPCMD-L4 march step rate, tQ11-YAWRATE) and the playcap is FROZEN at turn
-1086, or a USER WITNESS (OQ-SHIPLISTALIGN label column), or is blocked on the
-per-ship power/moves/aim model (OQ-PANECTRL = OQ-019 family, not measurement).
-Alt-G is the one row where a static read can still ship a player-visible key.
-DO, IN THIS ORDER (~15-20 probes, tooling ready: scripts/tALTCHORDX_dis.py is a
-generic disasm / E8-xref / DS-data dump over SAVE runtime bytes with both
-notation traps already fixed — reuse it, do not rewrite it):
-(1) READ THE Alt-G ARM END TO END: payload 0x54e69 (`lea ebx,[ecx+0x24db0]` then
-    call 0x1df4d0, then the two further callees OQ-ALTCHORD names, 0x35ea8 and
-    0x1f898). Name each callee by WHAT IT MUTATES, not by shape, and tag every
-    address TRIGGER / PREDICATE / RESOLVER / PRESENTATION per D46. Scancode is
-    0x22 and the arm is reached through the FIRST-level dispatcher leg `cmp
-    ax,0x26 / jb 0x2141ec` — the tree itself is CLOSED, do not re-derive it.
-(2) READ THE READER 0x1fc43 and name what behaviour depends on core+0x2eec (the
-    0/-1 pair). A reader gating a PAINT/presentation path is portable; a reader
-    reachable only from a debug path is DEAD IN SHIPPED PLAY exactly like the
-    W/E/D/F/R/P arms, which gate on DS+0x10ba0 (`nougat.lf`, measured 0 = off in
-    266/277 saves). Establish REACHABILITY FROM THE PAINT PATH before porting —
-    that is the step that decides whether this row ships anything at all.
-(3) PORT ONLY IF STEP 2 NAMES AN EFFECT. Add the arm to ui.cpp's KMOD_ALT chain
-    as an else-if (NEVER `continue` — that loop re-fetches its event at its TAIL,
-    so a `continue` re-processes the same event forever; see the Alt-M/Alt-X arms
-    for the shape). Pin it, cite the flowmap-keyboard.md Alt-G ROW ID in the
-    commit body, and add one CHANGELOG.md line under `## YYYY-MM-DD` in PLAYER
-    terms. If step 2 names nothing, write the honest negative into the ledger,
-    leave leg (a) OPEN, and ship NO code — a RESOLVER without a named effect is
-    not a licence to invent one (D46).
-(4) STRICT-CLOSE leg (a) ONLY with a named effect plus a cited address. Legs (b),
-    (e), (f) are OUT OF SCOPE here.
-DO NOT: re-derive the 13-arm ALT tree, Gate B, or the Alt-S/L state ids (closed,
-OQ-ALTCHORD); re-derive the ascend.cfg format, its direction, or its
-read-at-boot/write-at-exit timing (tALTCHORD-M F1-F6 — direction is proven by the
-TRANSFER SYSCALLS AH=0x3f vs AH=0x40, NOT by open-mode bit arithmetic, which that
-iteration tried and did NOT resolve); re-open Alt-X or the loop-exit teardown
-(CLOSED tALTCHORD-X: ascend.cfg save 0x59810@0x217e3 -> resume.gam write
-0x53fe8@0x217ef -> file close 0x20778@0x217fb -> the image's ONLY DOS terminate
-`mov ah,0x4c / int 0x21` @0x785eb); re-run the Alt-N whole-image reader census;
-port fn 0x41260 as a Pass handler (a validate-only round is NOT a movement
-commit; the "pending jobs" gate on advanceOnce() is REFUTED, REFUTED-ROUTES
-tP20); read a jumptable/data immediate as a PAYLOAD offset when it is a
-RUNTIME-linear address (subtract P0 first); read save data at mem[DS+off]
-without the +H header offset; start a capture (playcap frozen at turn 1086).
-TWO NOTATION TRAPS ALREADY SOLVED — do not re-hit them (docs/re/_wip_tALTCHORDX.md
-F0): (i) whether a printed address is RUNTIME or PAYLOAD depends on whether the
-disassembler subtracts P0; tALTCHORDX_dis.py prints PAYLOAD, older docs often
-quote RUNTIME (runtime 0x213438 == payload 0x53fe8), so convert before quoting;
-(ii) a DS data immediate reads at member index `imm + H`, NOT `imm - P0 + H` —
-the wrong form reads ZEROS and looks like "the string is not there", which cost
-tALTCHORD-X one wrong conclusion. Two-second self-test: DS+0x1ca1 must read
-`abres%02d` and DS+0x2a14 must read `%d %d`.
+NEXT tALTCHORD-G-PORT (SHIP Alt-G AS THE SCREENSHOT KEY — the measurement is
+DONE and banked, docs/re/_wip_tALTCHORDG.md F1-F12; this is the code half).
+ORDERING: tALTCHORD-G (this iteration) CLOSED OQ-ALTCHORD leg (a) at
+measurement — Alt-G is the vendor's `scr%03d.gif` screen dump: TRIGGER Gate B
+0x54939 -> dispatcher 0x54d18 -> 0x54f90 `cmp ax,0x22 / je 0x2142b9` ->
+PREDICATE `cmp [obj+0x2ee8],0x9a6e8 / jl skip` -> RESOLVER fn 0x35ea8 writes the
+file. D46 is satisfied (a TRIGGER->PREDICATE chain terminates in the write), so
+the port is licensed and needs no further measurement. It is the ONLY open row
+needing neither a capture (playcap FROZEN at turn 1086) nor a user witness
+(PLAYTEST-13 still unanswered — grep of docs/DECISIONS.md returned ZERO "P13 "
+lines this iteration) nor the per-ship power/moves/aim model (OQ-PANECTRL /
+OQ-019 family).
+DO (~15-20 probes):
+(1) WRITE A GIF87a ENCODER beside the existing DECODER (rewrite/src/formats/
+    gif.h/.cpp already hold gifDecodeFrame — add the writer there, do NOT add a
+    dependency). Match the vendor's byte layout EXACTLY as measured at payload
+    0x35ea8 0x35fb7..0x36043 and banked in docs/re/_wip_tALTCHORDG.md F8:
+    "GIF87a", u16 640, u16 480, packed 0x87, bg 0xff, reserved 0, 768-byte GCT,
+    image separator 0x2c, u16 left 0, u16 top 0, u16 640, u16 480, packed 7,
+    then min-code-size 8 + LZW data. VERIFY BY ROUND-TRIP through the port's own
+    gifDecodeFrame (extend tests/test_gif_t390.cpp): a file the port's own
+    decoder accepts is the pin.
+(2) THE ONE NAMED DELTA, stated at the call site: the vendor dumps its Mode-X
+    INDEX PLANE and scales the VGA DAC `imul 0xff / idiv 0x3f` (payload
+    0x35fe3..0x3600d); the port renders ARGB8888 through SDL and has NO index
+    plane, so the frame->256-colour mapping has NO vendor basis. Do NOT dress it
+    up as fidelity: use a deterministic uniform cube (6x6x6 + 8 grey steps =
+    248, pad to 256) and label it a delta. PIN THE HEADER BYTES AND THE COUNTER
+    LAW, NOT THE PIXEL BYTES — pixel equality against the vendor is unreachable
+    without its DAC and must not be claimed.
+(3) FILE NAME AND COUNTER LAW verbatim from the vendor: template DS+0x1b8f ==
+    "scr%03d.gif"; the counter DS+0x2b21e0 is READ at 0x36048 BEFORE the write
+    and incremented at 0x360cd AFTER it, so the first press writes scr000.gif
+    and a FAILED write does not burn a number.
+(4) ARM SHAPE: ui.cpp's KMOD_ALT else-if chain (ui.cpp:1902, beside the Alt-M /
+    Alt-X arms) — an else-if, NEVER `continue` (this loop re-fetches its event
+    at its TAIL; see the Alt-M/Alt-X comments). Put the law helper beside
+    altChordExit in ui.h so a pin can test it without a renderer. Grab the frame
+    with SDL_RenderReadPixels right AFTER SDL_RenderPresent (ui.cpp:10704) so the
+    frame the player just saw is what lands in the file.
+(5) PIN + a runtime witness (run the binary under Xvfb, press Alt-G, prove a
+    scr000.gif appears and decodes) + one CHANGELOG.md line under `## YYYY-MM-DD`
+    in PLAYER terms ("Alt-G saves a picture of the screen as scr000.gif"). Cite
+    the flowmap-keyboard.md Alt-G row and _wip_tALTCHORDG.md in the commit BODY;
+    the subject line stays plain English.
+DO NOT: re-derive the Alt-G arm, the object base, or the assert finding (all
+CLOSED this iteration, _wip_tALTCHORDG.md F1-F12); port the obj+0x2eec
+clear/restore bracket (its ONLY reader in the whole image is the shipgiz.cpp:162
+assert — F10 — so no behaviour depends on it); re-derive the 13-arm ALT tree,
+Gate B, or the Alt-S/L state ids (CLOSED, OQ-ALTCHORD); re-run the Alt-N
+whole-image reader census (found NO reader); touch leg (e) RETURN/SPACE (a USER
+call — DECISIONS.md has zero "P13 " lines as of this iteration); start a capture
+(playcap frozen at turn 1086).
+NOTATION TRAPS: (i) printed addresses are PAYLOAD in scripts/tALTCHORDX_dis.py
+and RUNTIME in older docs (runtime 0x2142b9 == payload 0x54e69) — convert before
+quoting; (ii) a DS data immediate reads at member index `imm + H`, NOT
+`imm - P0 + H` (self-test: DS+0x1ca1 must read `abres%02d`); (iii) NEW THIS
+ITERATION (_wip_tALTCHORDG.md F10): a naive byte-grep for a displacement finds
+PHANTOMS — capstone decodes mid-instruction bytes into a different valid
+instruction that happens to carry the same disp32 (a 1-byte-late re-decode of a
+`cmp [reg+disp],imm` prints as `mov eax,disp` — a phantom). Worse, the capstone
+Python binding here uses operand type 2=IMM / 3=MEM while `op.mem.disp` ALIASES
+the imm union slot, so testing `op.type==2 and op.mem.disp==X` silently drops
+EVERY real memory hit and reports zero references (that bug cost this iteration
+two false "no readers" readings). scripts/tALTCHORDG_disp.py is the corrected
+form: it prints every decode that carries the disp with its role and start
+address, so a phantom is visible as a start that is not an instruction boundary.
 NOTE FOR ANY UI RUN: `--intro 0` HANGS before the title screen on this machine
 (pre-existing, unrelated to audio; tALTCHORD-M F11) — use the default intro for
 runtime witnesses.
@@ -171,11 +175,11 @@ runtime witnesses.
 FLAT QUEUE (one row each; superseded text deleted — git history is the archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
-  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-29 tALTCHORD-M — grep
+  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-29 tALTCHORD-G — grep
   returned ZERO P13 lines). Any "no" on P13 select/attack/orders -> that leg
   becomes the next measure task WITH the user's witness attached.
 - OQ-ALTCHORD leg (f) the '-'/=' ALT-gating delta, MEASURED AND UNPORTED — the
-  cheap next one if tALTCHORD-G stalls (OQ-ALTCHORD leg (f) holds the K3/K4
+  cheap next one after tALTCHORD-G-PORT (OQ-ALTCHORD leg (f) holds the K3/K4
   scale-arm evidence; tALTCHORD-X measured the DISPATCHER half of this leg, so
   it needs no further measurement): sc 0x0c '-' and 0x0d '=' are NOT in the
   13-arm ALT set, so they walk the dispatcher to its unclaimed exit — 0x54d18
@@ -369,6 +373,77 @@ every older task in docs/LANDED-ARCHIVE.md.
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
 
+LANDED tALTCHORD-G 2026-12-29 (ALT-G IS THE VENDOR'S SCREENSHOT KEY — IT WRITES
+`scr%03d.gif`, AND THE 0/-1 FLAG EVERY EARLIER READING BLAMED FOR IT IS ONLY AN
+ASSERT SWITCH; docs/re/_wip_tALTCHORDG.md F1-F12; MEASUREMENT ONLY, NO CODE
+SHIPPED; OQ-ALTCHORD leg (a) CLOSED AT MEASUREMENT):
+THE ARM, END TO END (F1, payload 0x54e69 = runtime 0x2142b9, reached through the
+second-level dispatcher 0x54f90 `cmp ax,0x22 / je 0x2142b9`): `lea ebx,[ecx+
+0x24db0]` then THREE calls — 0x1df4d0 (payload 0x20080), 0x1f52f8 (payload
+0x35ea8), 0x1dece8 (payload 0x1f898) — then the claimed epilogue (xor eax,eax,
+ret), and NO PREDICATE inside the arm, exactly like Alt-M and Alt-X. The earlier
+"two further callees over core+0x24db0" framing undercounted: 0x20080 IS one of
+the three calls, not a precondition.
+THE MIDDLE CALLEE IS THE EFFECT (F2/F6/F7/F8): fn 0x35ea8 writes a GIF FILE.
+`push 0x243b8f` at 0x36059 is the template DS+0x1b8f, read byte-for-byte as
+"GIF87a\0scr%03d.gif\0"; the counter at DS+0x2b21e0 is read at 0x36048 BEFORE
+the write and incremented at 0x360cd AFTER it, so the FIRST press is scr000.gif
+and a failed write burns no number. The byte stream is built at 0x35fb7..0x36043:
+"GIF87a", u16 640, u16 480, packed 0x87, bg 0xff, reserved 0, a 768-byte GCT
+built by scaling the surface palette `imul 0xff / idiv 0x3f` (the VGA DAC 0..63
+-> 0..255 conversion, 0x35fe3..0x3600d), separator 0x2c, u16 0/0, u16 640/480,
+packed 7, then min-code-size 8 + LZW via 0x236ba2, terminated by 0x236fb6 (which
+carries `mov ah,0x42 / int 0x21`) and 0x236c16 (`mov ah,0x3e / int 0x21` = DOS
+CLOSE) — the same DOS file API family the ascend.cfg save uses, so this is a
+real on-disk write. PREDICATE `cmp edx,0x9a6e8 / jl skip` on the surface's
+ALLOCATION SIZE; measured 0xc2f2c0 = 12,776,128 in save 51.sav, so it PASSES in
+a live game. SOLE-CALLER PROOF that Alt-G is the vendor's ONLY screenshot route:
+fn 0x35ea8 has exactly ONE caller in the whole code span (0x54e82, this arm) and
+its GIF-header writer 0x1f51e8 has ZERO E8 callers.
+THE OBJECT BASE, CLOSED WITH NO FREE PARAMETER (F12): the arm's object is the
+immediate 0x2bc35c (161 `mov eax,0x2bc35c` sites, the argument the ship-gizmo
+accessors 0x1f8cb/0x1f8a4 take), so `lea ebx,[ecx+0x24db0]` = 0x2e110c and the
+arm's [ecx+0x27c94] / [ecx+0x27c98] land EXACTLY on ebx+0x2ee4 / ebx+0x2ee8 —
+the same two fields the gizmo allocator writes at 0x1f8f7 / 0x1f927 (surface
+pointer, allocation size). Measured in save 51.sav: ebx+0x2ee4 = 0x39e9b8 (heap,
+above the image), ebx+0x2ee8 = 0xc2f2c0, ebx+0x2eec = 0xffffffff.
+THE 0/-1 FLAG IS AN ASSERT SWITCH, NOT A BEHAVIOUR (F5/F10 — this is the finding
+that unblocks the row): exhaustive census, not a sampling claim — 0x2eec >
+0x7fff so NEITHER disp8 NOR disp16 can encode it (both sign-extend), therefore
+every access carries the literal bytes ec 2e 00 00; a whole-code-span scan finds
+EXACTLY THREE instruction starts carrying it — 0x1f898 the -1 store, 0x1fc43 the
+compare, 0x20088 the 0 store — plus a PHANTOM at 0x1fc44 (the cmp re-decoded one
+byte late, printing `mov eax,0x2eec`), and the DS-absolute form (0x2e5ffc) has
+ZERO. The same scan on the two SENSED fields returns the profile of an
+allocation-backed buffer: +0x2ee4 has 10 MEM refs (0x1f8f7 stores the allocator's
+result, 0x1f8b2/0x1f870 clear it, 0x1f968/0x1fa6e test before use) and +0x2ee8
+has 7 (0x1f927 stores the size, 0x1fcf5 bounds-checks against it) — which is why
+reading +0x2ee4 as "the drawing surface" is evidence, not guesswork.
+The single reader 0x1fc43 is `cmp dword [eax+0x2eec],0 / jne 0x1df0ad` sitting
+BEFORE `mov ebx,0xa2 / mov edx,DS+0x2754 ("..\shipgiz.cpp") / xor eax,eax / call
+0x1e9878` (the reporter that prints file+line when eax==0), and BOTH legs
+converge on 0x1df0ad — the flag selects WHICH assertion fires and gates NO
+behaviour, so there is nothing to port on that field (D46: no TRIGGER->PREDICATE
+chain terminates in a state mutation there).
+NEW TOOLING (reusable, both fix traps the next disasm session will hit):
+scripts/tALTCHORDG_disp.py (displacement census with INSTRUCTION-BOUNDARY
+checking — a naive byte-grep finds PHANTOMS because capstone happily decodes
+mid-instruction bytes into a different valid instruction carrying the same
+disp32; that bug cost this iteration two wrong "zero references" readings before
+it was caught) and scripts/tALTCHORDG_obj.py (object-base resolution plus the
+code-AND-data reference census, since vtable/jumptable targets are data
+references an E8 scan cannot see).
+NOT SHIPPED, AND WHY (named, specced, queued as tALTCHORD-G-PORT): the vendor
+dumps its Mode-X INDEX PLANE plus the DAC-scaled GCT, while the port renders
+ARGB8888 through SDL with no index plane, so a frame->256-colour quantisation is
+required and the vendor supplies NO basis for one — inventing it would be the
+D46 error in pixel form. The port spec (arm shape in ui.cpp's KMOD_ALT else-if
+chain, the filename/counter law, the exact header bytes, the cube-palette delta
+to name at the call site, and "pin the header and the counter, never the
+pixels") is in _wip_tALTCHORDG.md F8/F9/F11.
+DO NOT RE-DERIVE: the Alt-G arm, its object base, the assert finding, the GIF
+byte layout, or the 3-reference census. Also do NOT port the obj+0x2eec
+clear/restore bracket — no behaviour depends on it (F10).
 LANDED tALTCHORD-X 2026-12-29 (THE LOOP-EXIT TEARDOWN IS NAMED: THE VENDOR'S
 Alt-X SAVES ascend.cfg, SAVES resume.gam, AND HANDS THE PROCESS BACK TO DOS --
 SO Alt-X IS NOW ON THE CAMPAIGN RAIL AS A REAL QUIT, AND Escape STAYS THE
@@ -969,62 +1044,3 @@ op.type == 4 for a memory operand when capstone's X86_OP_MEM is 3 — the negati
 was a bug, not a finding; the corrected scan found the writers (0x26e0d/0x271b4
 init 0xff, the msg-62 toggle 0x2783a/0x27846, scene-frame restore 0x29349) and
 that is what rules out a count-masking writer.
-
-LANDED tP19-CORNERPROBE 2026-12-28 (THE "Exit <ESC>" CORNER POPUP NOW TRIGGERS
-AT THE CORNER PIXEL, NOT WITHIN 24 PX OF IT — THE PORT'S LABELLED DEFAULT WAS
-1 PX TOO GENEROUS AND SWALLOWED A RACE-FILTER BUTTON). THE MEASUREMENT
-(docs/re/_wip_tP19CORNERPROBE.md F1..F5). STATIC (scripts/tP19CORNER_probe.py,
-NEW — decodes any span from SAVE runtime bytes per the tNOTATION-1 law, and
-carries a capstone-5.0.7 RESYNC LOOP because disasm() STOPS AT THE FIRST
-UNDECODABLE BYTE and silently yields ZERO instructions when a span starts on one
-— here `lock xchg edx,[0x24d002]` at 0x54700; step-one-byte-and-retry or the
-whole span prints nothing): fn_0x54650 0x5473b..0x54783 computes the corner
-index [core+0x24da8] by EXACT-PIXEL EQUALITY — `test X,0` / `cmp X,0x27f` /
-`test Y,0` / `cmp Y,0x1df`, NO subtraction and NO threshold immediate anywhere
-in the block — so it is nonzero at EXACTLY FOUR PIXELS of 640x480: (0,0)=0,
-(639,0)=1, (0,479)=2, (639,479)=3; the three guards ([core+0x24da4]==0,
-[core+0x489e]==0, [core+0x4226]>>16 != 0) only SUPPRESS it, and 0x54788 fires
-the effect ON CHANGE ONLY. LIVE (scripts/tP19_corner_index_live.py, NEW — parks
-the pointer by RFB->XTEST MOTION ONLY, never a click since a left PRESS with
-index != -1 pops a screen state 0x549d1..0x54a1c -> fn_0x57020, then reads
-[core+0x24da8] out of the NEXT ring autosave): 13/13 probes match the exact-pixel
-prediction with all three guards clean — the four exact corners read 0/1/2/3,
-(639,460) and (620,479) (one axis exact) read -1, (619,457) = race slot 7's
-centre reads -1, and (638,478)/(637,477)/(633,473) read -1. THE PORT FIX:
-kCornerProbePx 24 -> 1 (exitpopup.h, now labelled [measured]); probe=1 makes
-exitCornerFor exactly the vendor predicate, so the 78x47 glyph box exists only
-when the cursor is ON a corner pixel and the RACECONTROLS strip (474,442-632,472)
-is reachable everywhere the vendor's is — closing tP18 F11, where the 24 px
-default painted the glyph across slots 5-7 and made slot 7's centre click EXIT
-instead of filter (the click branch ui.cpp:2392 precedes the slot branch
-ui.cpp:3779 in the same else-if chain). Pins test_research3d_t419.cpp
-exitpopup_corner_t419 (kCornerProbePx==1 + the four exact corners + the measured
-negatives incl. slot 7's centre and the one-axis-exact probes + the flush rects);
-MUTATION-CAUGHT — restoring 24 fails 7 checks (suite 1196/0 -> 1196/7).
-THE EFFECT IS A CURSOR SHAPE, NOT A PAINTED OVERLAY (F4, D46 roles): 0x5479d
-`lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60 selects MOUSE.SHP shape
-corner_index+4 = k4..k7, the four byte-identical 78x47 "Exit <ESC>" planes
-(shp.md S27/S28) — which is why they share one plane and differ only in corner
-anchor. The glyph WAS witnessed painting FLUSH at TL/BL/BR (lime-text bbox
-+19/+25 inside the flush 78x47 box; the plane's whole 1775-px navy field in the
-BR box) and ABSENT at TR, but TWO LATER SWEEPS saw no glyph at ANY corner while
-the index read 0/1/2/3 from the save at the same instants (work/r1/tP19corner2/
-3/4/5; dwell 0.5/2/5/10/20 s + leave-and-revisit control) — the per-window
-cursor chooser fn_0x1be10 (t344 S4) is the candidate overwriter. So the INDEX
-trigger is CLOSED and the PAINT trigger is D46-BLOCKED: the port keeps its flush
-overlay (it coincides with the measured flush bbox AT the corner pixel) and does
-NOT suppress its top-right glyph. NAMED AS tP19e IN THE QUEUE.
-METHOD NOTES WORTH KEEPING: (1) the ring writer REUSES filenames 0..60.sav, so
-detecting "a new autosave" by SET DIFFERENCE never fires — baseline each name's
-MTIME (scripts/tP19_corner_index_live.py newest_readable()); the newest file can
-also be mid-write (zipfile.BadZipFile) so walk back to the newest that opens.
-(2) The glyph's LIME text (116,228,8) is the only reliable detector — the map
-chrome contains the glyph's navy (12,32,48) too, so a navy census cannot
-discriminate, which is why the pre-written scripts/tP18_corner_collision_live.py
-(navy/white/green in the corner box) could not answer this question and is now
-marked superseded. (3) Baseline a corner sweep at a NEUTRAL point, not at a
-corner: parking at (0,0) to baseline the TL box hides the very glyph under test.
-(4) STATE.md's own claim that test_exitpopup_t419.cpp exists was WRONG — the
-corner pins live in test_research3d_t419.cpp and test_mapctl_t425.cpp; verify a
-pin's file before telling the next session where it is.
-

@@ -52,6 +52,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -384,6 +385,65 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP19-CORNERPROBE 2026-12-28 (THE "Exit <ESC>" CORNER POPUP NOW TRIGGERS
+AT THE CORNER PIXEL, NOT WITHIN 24 PX OF IT — THE PORT'S LABELLED DEFAULT WAS
+1 PX TOO GENEROUS AND SWALLOWED A RACE-FILTER BUTTON). THE MEASUREMENT
+(docs/re/_wip_tP19CORNERPROBE.md F1..F5). STATIC (scripts/tP19CORNER_probe.py,
+NEW — decodes any span from SAVE runtime bytes per the tNOTATION-1 law, and
+carries a capstone-5.0.7 RESYNC LOOP because disasm() STOPS AT THE FIRST
+UNDECODABLE BYTE and silently yields ZERO instructions when a span starts on one
+— here `lock xchg edx,[0x24d002]` at 0x54700; step-one-byte-and-retry or the
+whole span prints nothing): fn_0x54650 0x5473b..0x54783 computes the corner
+index [core+0x24da8] by EXACT-PIXEL EQUALITY — `test X,0` / `cmp X,0x27f` /
+`test Y,0` / `cmp Y,0x1df`, NO subtraction and NO threshold immediate anywhere
+in the block — so it is nonzero at EXACTLY FOUR PIXELS of 640x480: (0,0)=0,
+(639,0)=1, (0,479)=2, (639,479)=3; the three guards ([core+0x24da4]==0,
+[core+0x489e]==0, [core+0x4226]>>16 != 0) only SUPPRESS it, and 0x54788 fires
+the effect ON CHANGE ONLY. LIVE (scripts/tP19_corner_index_live.py, NEW — parks
+the pointer by RFB->XTEST MOTION ONLY, never a click since a left PRESS with
+index != -1 pops a screen state 0x549d1..0x54a1c -> fn_0x57020, then reads
+[core+0x24da8] out of the NEXT ring autosave): 13/13 probes match the exact-pixel
+prediction with all three guards clean — the four exact corners read 0/1/2/3,
+(639,460) and (620,479) (one axis exact) read -1, (619,457) = race slot 7's
+centre reads -1, and (638,478)/(637,477)/(633,473) read -1. THE PORT FIX:
+kCornerProbePx 24 -> 1 (exitpopup.h, now labelled [measured]); probe=1 makes
+exitCornerFor exactly the vendor predicate, so the 78x47 glyph box exists only
+when the cursor is ON a corner pixel and the RACECONTROLS strip (474,442-632,472)
+is reachable everywhere the vendor's is — closing tP18 F11, where the 24 px
+default painted the glyph across slots 5-7 and made slot 7's centre click EXIT
+instead of filter (the click branch ui.cpp:2392 precedes the slot branch
+ui.cpp:3779 in the same else-if chain). Pins test_research3d_t419.cpp
+exitpopup_corner_t419 (kCornerProbePx==1 + the four exact corners + the measured
+negatives incl. slot 7's centre and the one-axis-exact probes + the flush rects);
+MUTATION-CAUGHT — restoring 24 fails 7 checks (suite 1196/0 -> 1196/7).
+THE EFFECT IS A CURSOR SHAPE, NOT A PAINTED OVERLAY (F4, D46 roles): 0x5479d
+`lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60 selects MOUSE.SHP shape
+corner_index+4 = k4..k7, the four byte-identical 78x47 "Exit <ESC>" planes
+(shp.md S27/S28) — which is why they share one plane and differ only in corner
+anchor. The glyph WAS witnessed painting FLUSH at TL/BL/BR (lime-text bbox
++19/+25 inside the flush 78x47 box; the plane's whole 1775-px navy field in the
+BR box) and ABSENT at TR, but TWO LATER SWEEPS saw no glyph at ANY corner while
+the index read 0/1/2/3 from the save at the same instants (work/r1/tP19corner2/
+3/4/5; dwell 0.5/2/5/10/20 s + leave-and-revisit control) — the per-window
+cursor chooser fn_0x1be10 (t344 S4) is the candidate overwriter. So the INDEX
+trigger is CLOSED and the PAINT trigger is D46-BLOCKED: the port keeps its flush
+overlay (it coincides with the measured flush bbox AT the corner pixel) and does
+NOT suppress its top-right glyph. NAMED AS tP19e IN THE QUEUE.
+METHOD NOTES WORTH KEEPING: (1) the ring writer REUSES filenames 0..60.sav, so
+detecting "a new autosave" by SET DIFFERENCE never fires — baseline each name's
+MTIME (scripts/tP19_corner_index_live.py newest_readable()); the newest file can
+also be mid-write (zipfile.BadZipFile) so walk back to the newest that opens.
+(2) The glyph's LIME text (116,228,8) is the only reliable detector — the map
+chrome contains the glyph's navy (12,32,48) too, so a navy census cannot
+discriminate, which is why the pre-written scripts/tP18_corner_collision_live.py
+(navy/white/green in the corner box) could not answer this question and is now
+marked superseded. (3) Baseline a corner sweep at a NEUTRAL point, not at a
+corner: parking at (0,0) to baseline the TL box hides the very glyph under test.
+(4) STATE.md's own claim that test_exitpopup_t419.cpp exists was WRONG — the
+corner pins live in test_research3d_t419.cpp and test_mapctl_t425.cpp; verify a
+pin's file before telling the next session where it is.
 
 LANDED tP18-HOTFACE-RACECONTROLS 2026-12-28 (THE RACE-FILTER BUTTONS NOW LIGHT
 UP UNDER THE MOUSE, IN THEIR OWN RACE COLOURS — MEASURED ON THE LIVE VENDOR,
