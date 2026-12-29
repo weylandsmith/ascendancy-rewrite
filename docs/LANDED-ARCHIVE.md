@@ -49,6 +49,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -378,6 +379,40 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP16-HOTFACE-RAIL 2026-12-28 (THE RAIL BUTTONS NOW LIGHT UP UNDER THE
+MOUSE — THE RAIL HOVER FACE IS MEASURED ON THE LIVE VENDOR, PORTED, PINNED,
+AND PORT-WITNESSED). THE LAW (docs/re/_wip_tP16HOTRAIL.md F1..F10): the five
+MAP rail rows (STATUS/FLEET/RESEARCH/SPECIALAB/RACES, windows.txt rects
+474,130..632,316) swap their WHOLE-RECT fill pal242 navy (12,32,48) -> pal150
+teal (16,69,77) while the pointer is inside the rect, and restore navy on
+leave — TRIGGER mouse-move (no click), PREDICATE railActive && in-rect,
+PRESENTATION fill colour; label text and SHAPEITEM icon never change (px
+delta 3925/4929 on the STATUS rect, 3823 of them the navy->teal pair). THE
+CORPUS COULD NOT ANSWER THIS (F4/F7): teal rows in old captures appear ONLY
+where an xsend-warped click parked the pointer (warps deliver no SDL-accepted
+motion, so the leave-repaint never fires — dbg-t330 f19-22 shows TWO teal
+rows for exactly this reason). The answer came from the LIVE production
+session (scripts/tP16HOTRAIL_live.py, RFB->XTEST motion): FLEET 3810 / STATUS
+3664 / RESEARCH 3757 / SPECIALAB 3400 / RACES 3145 teal px under the pointer,
+all-cold when parked, and SPECIALAB's live 3400 == the corpus census value
+exactly (same face). Intelligence draws NO fill on the map at all (no navy,
+no teal at (553,325)) — no hover face there; its species-menu (screen 7)
+hover stays UNMEASURED (named seam, next task tP17). PORT: hudlayout.h
+kRailFillCold/kRailFillHot/railHasHoverFace/railFillColour + ui.cpp rail paint
+leg reads SDL_GetMouseState at paint time (same pattern as tP14 sysview /
+tP15 map-ctl legs). PINS test_railhover_tp16hotrail.cpp P0 fill-table (values
++ Intelligence exclusion), P1 game.pal idx 242/150 exact rgb, P2 geometry
+(each witness poke hits exactly ONE active row; Intel inactive on map), P3
+wiring; MUTATIONS A (hot forced false) killed by P3, B (colour swap) killed by
+P0, C (Intelligence exclusion removed) killed by P0. Suite 1192/0 (was 1188/0).
+PORT WITNESS scripts/tP16HOTRAIL_witness.sh + tP16HOTRAIL_census.py
+CENSUS_EXIT=0 9/9: parked frames zero teal rows, each hover lights EXACTLY its
+own row (FLEET 3695t/0n, STATUS 3549t, RESEARCH 3642t, SPECIALAB 3272t, RACES
+3689t), Intel exclusive band never teal. NOT ported, named: Intelligence
+hover on screen 7 (unmeasured -> tP17); NEXTTURN/NEXTTURNCONT stay D46-BLOCKED
+(unchanged from tP15 F18); fleet rows stay 0xf3 hover-ink law.
 
 LANDED tP15-HOTFACE-MAP 2026-12-28 (THE STRATEGIC-MAP CONTROL ROW NOW LIGHTS
 UP UNDER THE POINTER — THE GENERIC WIDGET HOT ARM PORTS, AND THE OFF+HOVER ARM

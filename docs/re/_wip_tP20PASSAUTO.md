@@ -308,3 +308,297 @@ measured-from-code plus the save corpus:
   * fn 0x55fa1 (the msg-8 CONT arm) reads the guard == 0 as a PRECONDITION of
     the repost — so under shipping conditions (guard 0) the CONT repost is
     live, matching tHALT-1's observed continuous-advance behaviour.
+
+
+## F12 (tP20B-PASSPUMP) — fn 0x41260 READ END TO END: THE ORDER ISSUER'S TWO
+## CALLERS ARE THE PASS PUMP AND **THE DAY ADVANCE ITSELF** (the OPEN QUESTION
+## IN OQ-PANECTRL ANSWERED WITH A NAMED ARCHITECTURAL SEAM, ROW STAYS OPEN)
+
+Raw decode: scripts/tP19e_dump.py 0x41260 0x419d0 (save 51.sav, P0=0x1bf450),
+plus 0x419cf..0x41ded (the act arms), 0x41e1e (the dispatch), 0x253fd..0x25602
+(the day-advance sweep), 0x49f28 (the kick). Caller census (e8 rel32 scan over
+the whole code span, save-runtime bytes):
+
+    fn 0x41260 callers: 0x16eb0 (THE PASS/AUTO PUMP, tP20 F8)
+                        0x2554f (THE DAY-ADVANCE SWEEP — NEW THIS ITERATION)
+
+### F12a SIGNATURE AND OUT-BLOCK (the assignment's "name the OUT-BLOCK shape")
+`fn 0x41260(eax = RACE RECORD (stride 0x1ee from DS+0x12e16, row byte [race]
+== race index, [race+7] = that race's VIEWED-STAR record), edx = STAR RECORD,
+ebx = &OUT BLOCK)`. The out block is FIVE BYTES: a KIND BYTE at [out+0] and a
+DWORD ARG at [out+1] — the same 5-byte shape the pump copies into [win+0xab]
+with `movsd + movsb` (0x16ecd..0x16ed4, tP10 F7). RETURN VALUE: eax = -1 means
+"AN ORDER WAS COMMITTED into the out block", 0 means nothing (0x419c0 `xor
+ebx,ebx` / 0x419c2 `mov eax,ebx`). Every kind store inside fn 0x41260 is
+KIND 3 (0x415d5, 0x41c4b, 0x41cbb, 0x41de2 — always `mov byte [out],3;
+mov dword [out+1], <object record>`), so the pump's `kind==3 -> 0x49f28` arm is
+the ONLY kind fn 0x41260 itself returns; other kinds can only come from the
+AI-decision callee fn 0x41e34 (0x41910, which receives the out block pointer
+as a push arg at 0x418bc).
+KIND -> KICK (both callers, verified in both): kind 3 -> fn 0x49f28, else ->
+fn 0x39c10. fn 0x49f28 (0x49f28..0x49f52, read whole) is a TWO-WAY GATE, not a
+combat routine: `[ship+0x62]==0 -> fn 0x49f54` (movement bookkeeping from the
+order triple) and `==1 -> fn 0x4a360` (the weapon/ability path), result stored
+to `[ship+0x84]` (0x49f4a). The edx PARAM is the SPEND flag (combat.md 424-471
+FIRE LAW): the PASS PUMP calls both kicks with `xor edx,edx` = VALIDATE ONLY
+(0x16edf/0x16eec), THE DAY SWEEP calls them with `mov edx,1` = SPEND
+(0x25560 kind 3 / 0x25570 kind 2, dispatch 0x25580 `cmp ah,2`).
+
+### F12b THE ISSUER'S BODY, IN ORDER (0x41260..0x419ce, all read)
+1. PRESENCE GATE 0x4129d..0x412c0: `1<<[race]` vs `[star+0x14]|[star+0x15]`;
+   absent -> return 0. (tP20 F6's presence word, confirmed as the gate.)
+2. OBJECT COLLECT 0x4130f: fn 0x22304(star, &[esp+0x1ac]) -> count in ebp;
+   filter 0x41340..0x4135b: keep `[obj+0x54]>>16 == [race]`, `[obj+0x88] > 0`
+   (power), `[obj+0x58] != 1`; accumulate POWER into [esp+0x3a0] (+= [obj+0x88])
+   and MOVES into [esp+0x3ac] (+= [obj+0x94]), count [esp+0x3a4 hi];
+   0x413a0 ANY kept object with `[obj+0x5d] != 0` sets [esp+0x38c] = -1
+   (the OUTSTANDING-ORDER FLAG).
+3. PLANET COLLECT 0x413c3..0x41417: loop `[star+0x5a]` planet slots via
+   `[star+0x46+4i]`, keep `[planet+0x57] == race` into [esp+0x358+], count
+   [esp+0x3b4].
+4. EMPTY GATE 0x41419: no objects AND no planets -> return 0.
+5. FOREIGN-STAR BLOCK 0x41439..0x4155a (only when `[star] != [race+7]`, some
+   objects exist, race != local player DS+0x7458e, and the race's bit in the
+   DS+0x77429 word is set): calls the WAR MASK fn 0x439f4 (tP20 F2) plus the
+   fn 0x45d4c(edx=2)/fn 0x45d4c(edx=3) pair at 0x414f0/0x4150c, clamps the
+   edx=2 result to [1, 0x1869f] and requires `2*res(edx=2) > res(edx=3)` else
+   esi = -1 (a threat/odds computation — NAMED, NOT PORTED, no port analog).
+6. THE ARMED-WEAPON PASS 0x41562..0x415ea: for each collected object with
+   `[obj+0x58]==4` (field ship) and `[obj+0x88] != 0`: fn 0x49768(obj, edx=0x24)
+   -> slot; on success sets `[ship+0x62]=1` (armed), `[ship+0x63] =
+   &[ship+0xab + 7*slot]`, `[ship+0x67]=5`, then kicks fn 0x49f28(ship, edx=0);
+   if `al & 1` -> OUT BLOCK kind 3 + ship, return -1. (This is the weapon
+   FIRE leg: validate-only at issue time, per the FIRE LAW.)
+7. THE PRESENCE/CLAIM TABLE 0x415ef..0x4188b: builds an 8-race byte table at
+   [esp+0x36c] (bit 8 = sensed `[star+0x15]`, bit 0x10 = present `[star+0x14]`,
+   bit 0x20 = EXCLUDED — set by the local-player rule 0x4160a..0x41668, the
+   DS+0x10ba4-guarded rule 0x41701..0x4174c, and the "another race is already
+   in a hostile relation state 2 at [race+0x1c0+j] / [DS+0x254fd6+r+c]" rule
+   0x4183c..0x41884), sets [esp+0x37c] = -1 when exactly ONE race is in the
+   system (0x41770..0x4177f).
+8. THE AI DECISION CALL 0x4188d..0x41922: when no exclusion fired, calls
+   fn 0x41e34(eax=race, edx=star, ebx=[esp+0x3ae], ecx=[esp+0x3b2], pushed:
+   power total, race count, &[esp+0x36c] table, &[esp+0x380], &objects,
+   &[out block]) — THE AI ORDER GENERATOR — and returns whatever it returns.
+9. THE HUMAN-RACE LEG 0x41928..0x419ba (THE ANSWER TO THE OPEN QUESTION):
+   `dl = DS+0x7458e (local race); cmp dl, [race]; jne 0x41949` —
+     * race != local -> straight to the loop below.
+     * race == local AND the OUTSTANDING-ORDER FLAG [esp+0x38c] != 0 -> the
+       loop below (0x4193a jne 0x41949).
+     * race == local AND no outstanding order AND guard DS+0x10ba4 == 0
+       (shipping, tP20 F10) -> RETURN 0 (0x41943).
+   THE LOOP 0x41949..0x419b6: for each collected object —
+     if `[obj+0x5d] == 0` (NO standing order) -> fn 0x40178(race, obj), which
+       for a HUMAN ship stores `[ship+0x5d] = 0` = HOLD (t631FREEPLANET
+       0x401c4) and for an AI ship generates an order (0x401d3 auto-target);
+     and it TRACKS esi = the ordered object (`[obj+0x5d] != 0`) with the
+       LOWEST `[obj+0x88]` power (strict `<`, first-in-list on ties — the same
+       tie law ships.md 591 records).
+   `test esi,esi; jne 0x41e1e` -> EXECUTE THAT ONE ORDER through the act
+   jumptable (F12c). THE RETURN IS -1 WITH ONE COMMITTED ORDER, OR 0.
+
+### F12c THE ACT JUMPTABLE (0x41e1e `al = [ship+0x5d]-1; cmp al,6; ja 0x41ded`)
+Table RUNTIME 0x200694 (payload 0x41244 — a RUNTIME-linear immediate, so read
+it as `mem[P0+H+0x200694-P0]`, NOT as a payload offset; reading it as a payload
+offset yields zeros, the trap that cost three probes here):
+  act 1 -> 0x419cf   act 2 -> 0x41cc6   act 3/4/5 -> 0x41ded
+  act 6 -> 0x41c56   (default >6 -> 0x41ded)
+Matches aicode.md 7.4's independently-derived table exactly
+([0x419cf,0x41cc6,0x41bb3,0x41ded x3,0x41c56]). What each arm COMMITS:
+  act 1 (0x419cf, LANE/MOVE order): kind 3 -> fn 0x39894; requires kind 4
+    (assert 0x93e); if the target star `[ship+0x5e]` == the current star ->
+    `[ship+0x5d]=0` (order consumed, nothing to do) + fn 0x40178 re-decide for
+    a non-local ship (0x41a34) and RETURN -1; else the 0x41a5c leg resolves the
+    LANE (fn 0x223a4 target lookup 0x41a0b for non-local races, the
+    `[star+0x44]` lane array walk 0x41a9b..0x41b20) and the lane-distance cost.
+  act 2 (0x41bb3, ENGAGE/TARGET order): owner must be the local race (assert
+    0x9a6); kind 3 -> `[ship+0x5d]=0` and, when `[DS+0x7e582]>>16 != 0x10`,
+    POSTS NOTICE edx=0x10 via fn 0x55a60 (0x41c17 — the ring-B notice poster of
+    tP20 F11); kind 4 -> `[ship+0x5d]=0`; kind 5-ish arm 0x41c2f sets
+    `[ship+0x62]=0 [ship+0x63]=0 [ship+0x68]=[ship+0x5e] [ship+0x67]=1` and
+    returns OUT kind 3 + ship.
+  act 6 (0x41c56, the POINT order's cancel leg): owner==local (assert 0x9d0),
+    kind must be 4 (assert 0x9d1); `[ship+0x84] & 8` or `[ship+0x62] != 0` ->
+    `[ship+0x5d]=0`; else `[ship+0x67]=3` + OUT kind 3 + ship.
+  act 7 (0x41cc6, THE ARRIVE/COLONIZE ARM — the D46-relevant one): needs
+    `[ship+0x28]` (assert 0x9f2) and the target planet UNOWNED
+    (`[planet+0x57] == -1`, 0x41ce3); kind 3 -> the 0x41db4 leg (assert kind 4
+    0xa1f, `[ship+0x62]=0 [ship+0x63]=0 [ship+0x67]=1 [ship+0x68]=target`,
+    OUT kind 3); kind 4 -> 0x41cf6: fn 0x49768(edx=0x47) slot + fn 0x496e4,
+    THEN `[planet+0x42] := 2` (population seed), `[planet+0x57] := race`
+    (0x41d64 OWNER STORE), `[planet+0x67] := day (DS+0x12e10)`, call 0x38818
+    (edx=5), `[ship+0x88] -= 1` (power spent), `[star+0x14] |= 1<<race`
+    (PRESENCE GRANTED), budget `[esp+0x3a0] -= [ship+0x88]`, `[ship+0x5d] = 0`.
+    THESE ARE EXACTLY THE THREE STORES commit d665f08f ported without a
+    trigger (D46). D46's correction STANDS and is now REINFORCED: the trigger
+    is the standing order byte `[ship+0x5d] == 7`, reached only through this
+    round (or the UI commit path), NEVER at arrival time.
+  act 3/4/5 and the >6 default (0x41ded, THE COMPLETION LEG — aicode 7.4):
+    `[ship+0x94] = 0; [ship+0x88] = 0` folding the delta into the budget
+    `[esp+0x3a0]`, and for the kind-4 sub-arm `[ship+0x62]=0 [ship+0x63]=0
+    [ship+0x67]=1 [ship+0x68]=ecx` + OUT kind 3 + ship.
+
+
+## F13 (tP20B-PASSPUMP) — THE VERDICT: fn 0x41260 IS THE DAY ADVANCE'S OWN
+## ORDER EXECUTOR, AND THE PASS PUMP CALLS IT IN **VALIDATE-ONLY MODE** — SO
+## PASS/AUTO HAVE NO PORT-REPRESENTABLE EFFECT (option (b): NAMED SEAM, ROW
+## STAYS OPEN)
+
+THE DECIDING MEASUREMENT — fn 0x41260 has EXACTLY TWO CALLERS (e8 rel32 census
+over the whole code span, save-runtime bytes, 51.sav):
+
+    0x16eb0  THE PASS/AUTO PUMP fn 0x16e4c            (tP20 F8)
+    0x2554f  THE DAY-ADVANCE ORDER SWEEP fn 0x2547c   (NEW THIS ITERATION)
+
+and the two callers pass DIFFERENT MODE FLAGS to the commit kick, which is the
+whole answer:
+
+### F13a THE DAY-ADVANCE SWEEP PAIR (fn 0x24f24 -> 0x25400 + 0x255a4 -> 0x2547c)
+fn 0x24f24 IS THE DAY WRITER (tP19h F8: `inc esi; mov [ebp],esi` at 0x252d0/
+0x252d7, sole caller 0x55f06 = the msg-7 round-advance arm). Two of its calls
+run the order round (call census of 0x24f24..0x25340):
+  0x2501c  call 0x25400        (sweep driver A)
+  0x25023  call 0x255a4        (sweep driver B)
+Both loop the star array [campaign+0xdb5] (count [campaign+0x3335]) and call
+fn 0x2547c(eax = campaign base — the DAY-COUNTER address DS+0x12e10, so its
+ebp+6 IS the race-table base DS+0x12e16, stride 0x1ee, the same table fn 0x16e4c
+indexes at 0x16ea1) per star. THE PARTITION IS THE NEW FACT:
+  DRIVER A fn 0x25400 (0x25400..0x25479): builds mask `1<<DS+0x7458e` (the
+    LOCAL race) at 0x25410..0x25421; per star sets the scratch word
+    `[star+0x5c] := 0` (0x2544e), SKIPS the star when the local race's bit is
+    set in `[star+0x14]|[star+0x15]` (0x25455), skips it when NOBODY is
+    present (0x25459), and otherwise calls 0x2547c with **ebx = 0** (0x25461)
+    then marks `[star+0x5c] := -1` (0x25468). So AFTER driver A,
+    `[star+0x5c] == 0` ⟺ the local race is present-or-sensed there.
+  DRIVER B fn 0x255a4 (0x255a4..0x25602): loops the stars with
+    `[star+0x5c] != -1` (0x255d9) — exactly the local-present stars driver A
+    skipped — requires SOME presence (0x255eb), and calls 0x2547c with
+    **ebx = -1** (0x255ed), then marks -1. Clean partition: no star is swept
+    twice, and every star is swept once per day.
+  fn 0x2547c's race loop (0x25496..0x254fc) takes its INCLUDE-LOCAL flag from
+    that ebx: `0x25487 mov edx, ebx`, then the debug-guard override
+    (`0x25489 cmp DS+0x10ba4,-1; jne; mov edx,-1` — forced -1 only under the
+    dead debug flag, tP20 F10), then `0x254b7 test edx,edx; jne 0x254ca`:
+      edx == 0 (driver A) -> 0x254bb..0x254c6 SKIPS the LOCAL race (cmp edi,
+        DS+0x7458e; je next);
+      edx != 0 (driver B) -> that skip is jumped over, so THE LOCAL RACE IS
+        INCLUDED.
+    PRESENCE IS CHECKED IN BOTH PATHS (0x254e3 `test ebx,edi; je next` — the
+    race's bit in the star's `[+0x14]|[+0x15]` word), so the two drivers differ
+    ONLY in whether the local player's races take a turn. THE SWEEP LOOP
+    (0x25496..0x25530, raw-byte resolved — an apparent off-by-one is NOT one):
+    the eligible-race WORDS are stored at `[esp + count*2]` (0x254f8, count =
+    the hi half of the dword at [esp+0x16], i.e. the word at [esp+0x18]) and
+    READ BACK as the HIGH HALF of a dword at `[esp + i*2 - 2]` (0x2553a
+    `mov eax,[esp+eax*2-2]` then `sar eax,0x10`) — so entry i reads the word at
+    esp+2i, exactly. The race record is `[esp+0x16 base] + 6 + race*0x1ee`
+    (0x25509 `add ebp,6` on the campaign base = DS+0x12e16, the SAME race table
+    the Pass pump indexes at 0x16ea1), the out block is `[esp+0x10]` (kind byte,
+    read back at 0x25556 `mov ah,[esp+0x10]`) with its 5-byte body at
+    [esp+0x11], and THE WHOLE RACE LOOP RE-RUNS WHILE ANY RACE COMMITTED
+    (0x25525 `test edi,edi; jne 0x2550c`, edi accumulated by `or edi,eax` at
+    0x25554) — the ships.md T4 "repeats sweeps while any ship reports work" law,
+    now seen from the caller's side.
+  *** SO THE DAY ADVANCE EXECUTES THE LOCAL PLAYER'S STANDING ORDERS TOO, at
+  the stars where that race is present/sensed. *** It is not an AI-only sweep.
+  THE SPEND MODE IS THE OTHER HALF: driver B's per-race loop kicks at 0x25560
+  `mov edx,1; call 0x49f28` (kind 3) and 0x25570 `mov edx,1; call 0x39c10`
+  (kind 2), dispatch 0x25580 (`cmp ah,2 / cmp ah,3`, anything else -> runtime
+  error 0x2a438 assert 0x8f5 line 0xd92).
+
+### F13b THE MODE FLAG IS THE COMMIT GATE — THE PASS PUMP MOVES NOTHING
+fn 0x49f28 (0x49f28..0x49f52, read whole) passes its edx THROUGH to the
+movement leg: `[ship+0x62]==0 -> 0x49f54` (edx unchanged, captured at 0x49f61
+`mov edi,edx`), `==1 -> 0x4a360` (the weapon/ability leg), result ->
+`[ship+0x84]`. Inside fn 0x49f54 the COMMIT IS GATED ON THAT PARAM:
+    0x4a2ba..0x4a2ca  ALWAYS writes the AIM triple [ship+0x78/+0x7c/+0x80] =
+                      [ship+0x9e] + normalize(delta)*(walk/steps)*160
+    0x4a2cd          call 0x533e0 (the 32-grid quantiser, ships.md S16)
+    0x4a2d4          cmp edi, 1 ; jne 0x4a342      <-- THE COMMIT GATE
+    0x4a2d9..0x4a2ed [ship+0x9e/+0xa2/+0xa6] := the quantised triple
+    0x4a2f0..0x4a314 [ship+0x88] -= steps (POWER SPEND); [ship+0x94] :=
+                     round(remaining walk) (MOVES)
+    0x4a31a          arrived flag 8 -> arrival hooks 0x49880 (kind 1) /
+                     0x49a34 (kind 2)
+So mode 0 computes and stores the AIM triple and NOTHING ELSE; mode 1 is the
+only mode that moves the ship, spends power, and fires arrival. This is
+combat.md's COMMIT LAW ("mode==1 commit ... THE ONLY TWO: 0x25560 and 0x25570",
+combat.md 471-473) re-derived from the arithmetic site, and it now has the
+other half: **the Pass/Auto pump calls both kicks with `xor edx,edx`**
+(0x16edf kind 3, 0x16eec otherwise), i.e. THE PUMP RUNS THE ROUND IN
+VALIDATE-ONLY MODE — it commits NO position, NO power spend, NO arrival.
+
+### F13c WHAT THE PUMP DOES COMMIT, THEN (the honest scope of Pass/Auto)
+fn 0x41260's own mutations are NOT mode-gated, so one Pass press does:
+  * the order-byte state machine (act jumptable, RUNTIME 0x200694 = PAYLOAD
+    0x41244 — a RUNTIME-linear immediate; reading it as a payload offset yields
+    zeros, the trap that cost three probes here):
+      act 1 -> 0x419cf (lane/move: target==current star -> `[ship+0x5d]=0`
+        order consumed + fn 0x40178 re-decide for a non-local ship at 0x41a45;
+        else the lane walk 0x41a5c..0x41b20 -> `[ship+0x62]=0, [ship+0x63]=0,
+        [ship+0x68]=lane rec, [ship+0x67]=2`, OUT kind 3 + ship)
+      act 2 -> 0x41bb3 (engage: owner must be the acting race (assert 0x9a6);
+        kind 3 -> `[ship+0x5d]=0` AND POSTS NOTICE 0x10 via fn 0x55a60 at
+        0x41c17 when `[DS+0x7e582]>>16 != 0x10`; kind 4 -> `[ship+0x5d]=0`;
+        kind-5 arm 0x41c2f sets the armed triple + OUT kind 3)
+      act 6 -> 0x41c56 (point-order cancel leg: `[ship+0x84]&8` or
+        `[ship+0x62]!=0` -> `[ship+0x5d]=0`; else `[ship+0x67]=3` + OUT kind 3)
+      act 7 -> 0x41cc6 THE COLONIZE ARM (needs `[ship+0x28]` assert 0x9f2 and
+        `[planet+0x57] == -1` unowned at 0x41ce3): fn 0x49768(edx=0x47) slot +
+        fn 0x496e4, THEN `[planet+0x42] := 2` (pop seed), `[planet+0x57] := race`
+        (OWNER STORE 0x41d64), `[planet+0x67] := day (DS+0x12e10)`, fn 0x38818
+        (edx=5), `[ship+0x88] -= 1`, `[star+0x14] |= 1<<race`, budget
+        `[esp+0x3a0] -= [ship+0x88]`, `[ship+0x5d] = 0`. THESE ARE THE THREE
+        STORES commit d665f08f ported without a trigger; D46's correction is
+        REINFORCED — the trigger is the STANDING ORDER BYTE `[ship+0x5d]==7`
+        reached only through this round (or the UI commit path), never arrival.
+      act 3/4/5 and the `>6` default -> 0x41ded (the completion leg, aicode
+        7.4): `[ship+0x94]=0, [ship+0x88]=0` folding the delta into the budget.
+  * the armed-weapon pass 0x41562..0x415ea (kind-4 ships with `[obj+0x88]!=0`:
+    fn 0x49768(edx=0x24) -> slot, `[ship+0x62]=1`, `[ship+0x63] =
+    &[ship+0xab + 7*slot]`, `[ship+0x67]=5`, kick mode 0; `al&1` -> OUT kind 3).
+  * the LOCAL-RACE LEG 0x41928..0x419ba: when the race IS the local player AND
+    NO collected object has a standing order (`[esp+0x38c]==0`) AND the dead
+    debug guard is 0 -> RETURN 0 (nothing to do). Otherwise it loops the
+    collected objects, calling fn 0x40178 (the HOLD/auto-target decider:
+    `[ship+0x5d]=0` HOLD for a human ship at 0x401c4, auto-target for an AI
+    ship) for each order-less object, and TRACKS the ordered object with the
+    MINIMUM `[obj+0x88]` power (strict `<`, first-in-list on ties — the same
+    tie law ships.md 591 records) -> fn 0x41e1e dispatches THAT ONE order.
+  * then the pump copies the 5-byte OUT block into `[win+0xab]` (0x16ecd
+    movsd+movsb) and calls fn 0x17224 (0x17224..0x0x17263, read whole):
+    `[win+0x4f37] := -1`, `[win+0xb3] := 0`, `[win+0x5034] := 0`,
+    `[win+0xb7] := 4` (the mode-4 transient) and posts msg 0x52 via 0x56374 —
+    i.e. PRESENTATION: repaint the system pane.
+So Pass = "run one present race's order round at the viewed star in validate-
+only mode, then repaint"; Auto = keep pressing until the refill finds no slot
+holding -1 (tP20 F8). NEITHER ADVANCES THE DAY AND NEITHER SPENDS MOVEMENT.
+
+### F13d THE PORT MAP DECISION (the assignment's option (b), NAMED SEAM)
+The prior framing ("the port commits orders at click time, so a per-race round
+has nothing to act on") is now SUPERSEDED, and in the port's FAVOUR: the
+vendor's day advance IS the order executor for the local player too (F13a), and
+the port's `Campaign::advance() -> shipOrderMarchPhase()` (campaign.cpp:3098,
+"Ordered ships (orderTarget >= 0, set only by issueShipOrder) walk ONE lane hop
+per turn") already models that leg. Porting fn 0x41260 as a Pass press would
+be a FIDELITY BUG, not a fidelity win:
+  * the vendor's Pass is mode-0 (F13b) — it must NOT move a ship, spend power,
+    or fire arrival; the port has no mode-0/mode-1 split at all
+    (`ShipInTransit` — campaign.h:236 — carries owner/from/target/birthTurn/
+    hull/art ONLY: no power word, no moves word, no aim triple, by the
+    GAP-ROW-16 boundary the header itself documents);
+  * the vendor's round commits ORDER-STATE mutations (`[ship+0x5d]` consume,
+    `[ship+0x62]/0x63/0x67/0x68` armed triple, the colonize trio, the notice
+    post) that the port either owns nowhere or already applies at its own
+    commit edges;
+  * the pump's only player-visible effect that the port COULD represent is the
+    mode-4 repaint transient + msg 0x52, which is presentation of state the
+    port does not change.
+VERDICT: option (b). OQ-PANECTRL's Pass/Auto leg stays OPEN as a NAMED
+ARCHITECTURAL SEAM — "a mode-0 (validate-only) per-race order round over a
+per-ship power/moves/aim model the port does not carry" — same family as
+OQ-019 (the per-ship model), NOT closable by a plausible default. STRICT-CLOSE:
+nothing ships this iteration; the buttons stay seam-logging (ui.cpp:4138
+default arm). The seam is now named with its REAL dependency (the per-ship
+power/moves model), which is a narrower and more honest statement than "no
+port analog".

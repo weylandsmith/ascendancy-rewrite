@@ -7818,3 +7818,57 @@ address-free and not attributable statically (covered for the &day-receiving
 fns by the taint walk, not covered globally). NEXT: port Pass/Auto on the
 measured triple — TRIGGER msg 7, PREDICATE all-jobs-drained, RESOLVER day += 1
 with the 5000-day reset — and pin it.
+
+
+ADDENDUM 2026-12-29 tP20B-PASSPUMP — THE Pass/Auto EFFECT IS NOW FULLY READ AND
+IT IS **NOT PORT-REPRESENTABLE TODAY**; the row STAYS OPEN as a NAMED
+ARCHITECTURAL SEAM with its real dependency named (docs/re/_wip_tP20PASSAUTO.md
+F12/F13, all addresses decoded from save-runtime bytes, 51.sav P0=0x1bf450).
+  MEASURED THIS ITERATION:
+  * fn 0x41260 (the order issuer) has EXACTLY TWO CALLERS — the Pass/Auto pump
+    0x16eb0 AND **THE DAY ADVANCE ITSELF** at 0x2554f, reached fn 0x24f24 (the
+    day writer, sole caller 0x55f06 = the msg-7 round arm) -> 0x2501c call
+    0x25400 + 0x25023 call 0x255a4 -> 0x2547c per star. The two sweep drivers
+    partition the stars on the scratch word [star+0x5c]: driver A skips stars
+    where the LOCAL race's bit is set in the presence word and passes ebx=0
+    (which makes 0x254bb skip the local race); driver B takes exactly those
+    stars and passes ebx=-1, which INCLUDES the local race. SO THE DAY ADVANCE
+    RUNS THE LOCAL PLAYER'S STANDING ORDERS TOO — it is not an AI-only sweep,
+    and the port's Campaign::advance()/shipOrderMarchPhase() models that leg.
+  * THE MODE FLAG IS THE COMMIT GATE: fn 0x49f28 passes edx THROUGH to the
+    movement leg fn 0x49f54, where 0x4a2d4 `cmp edi,1; jne 0x4a342` gates the
+    ENTIRE commit — [ship+0x9e..0xa6] position, [ship+0x88] power spend,
+    [ship+0x94] moves, and the arrival hooks 0x49880/0x49a34. Mode 0 writes ONLY
+    the aim triple [ship+0x78/0x7c/0x80] (0x4a2ba..0x4a2ca). THE PASS PUMP CALLS
+    BOTH KICKS WITH edx=0 (0x16edf, 0x16eec) = VALIDATE ONLY; the day sweep
+    calls them with edx=1 (0x25560 kind 3, 0x25570 kind 2) = the real commit.
+    So a Pass press MOVES NO SHIP, SPENDS NO POWER, FIRES NO ARRIVAL.
+  * What a Pass press DOES change: fn 0x41260's own order-state machine — the
+    act jumptable at RUNTIME 0x200694 = PAYLOAD 0x41244 (a RUNTIME-linear
+    immediate; reading it as a payload offset yields zeros — cost three probes)
+    dispatching [ship+0x5d]-1: 1->0x419cf lane, 2->0x41bb3 engage (posts notice
+    0x10 via 0x55a60 at 0x41c17), 3/4/5 and default->0x41ded completion
+    ([ship+0x94]:=[ship+0x88]:=0), 6->0x41c56, 7->0x41cc6 THE COLONIZE ARM
+    ([planet+0x42]:=2, [planet+0x57]:=race, [planet+0x67]:=day, [ship+0x88]-=1,
+    [star+0x14] |= 1<<race) — plus the armed-weapon pass 0x41562..0x415ea
+    ([ship+0x62]:=1, [ship+0x63]:=&[ship+0xab+7*slot], [ship+0x67]:=5, kick
+    mode 0), and the LOCAL-RACE leg 0x41928..0x419ba (no standing order +
+    shipping guard -> return 0; else fn 0x40178 re-decide per order-less object,
+    then dispatch the MINIMUM-[ship+0x88] ordered object). Then the pump copies
+    the 5-byte out block to [win+0xab] and calls fn 0x17224 — presentation only
+    ([win+0xb7]:=4 + msg 0x52 repaint).
+  * D46 REINFORCED, not weakened: the colonize trio's TRIGGER is the STANDING
+    ORDER BYTE [ship+0x5d]==7 reaching the act-7 arm through a round, never the
+    arrival event. The commit d665f08f error stays corrected.
+  VERDICT (the assignment's option (b), honest negative — NOTHING SHIPS): the
+  vendor's Pass is a VALIDATE-ONLY per-race order round, so porting fn 0x41260
+  onto the port's click-time commit would be a FIDELITY BUG, not a win — the
+  port has no mode-0/mode-1 split and ShipInTransit (campaign.h:236) carries no
+  power word, no moves word and no aim triple by its own GAP-ROW-16 boundary.
+  The seam is therefore renamed from "no port analog" to: **a mode-0
+  (validate-only) per-race order round requires the per-ship power/moves/aim
+  model — same family as OQ-019** — and it is NOT closeable by a plausible
+  default. The Pass/Auto buttons stay seam-logging (ui.cpp default arm).
+  DO NOT: port fn 0x41260 as a Pass handler; add a "pending jobs" gate to
+  advanceOnce() (REFUTED, REFUTED-ROUTES tP20); re-derive the pump/refill
+  (tP20 F6/F8/F9), the msg-7 hold (tP20 F7) or the guard DS+0x10ba4 (tP20 F10).
