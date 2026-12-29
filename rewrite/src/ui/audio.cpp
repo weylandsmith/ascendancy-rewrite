@@ -223,6 +223,157 @@ void AudioEngine::play(const std::string& sfxName) {
     }
 }
 
+// tALTCHORD-M — the vendor's ascend.cfg codec (law + every address cited in
+// audio.h and docs/re/_wip_tALTCHORDM.md F1-F6). Three little-endian dwords,
+// no header, no key names, 12 bytes total — the shipped game/ascend.cfg is
+// exactly that: 00 00 00 00 | 00 00 00 00 | 00 00 80 3f (0, 0, float 1.0).
+// The codec is DUMB on purpose: only dword 1 has a measured meaning, so dwords
+// 0 and 2 round-trip verbatim rather than being re-derived from a guess.
+VendorAudioCfg VendorAudioCfg::fromBytes(const uint8_t* p) {
+    // ZERO-initialised, then assigned: the struct's defaults (0, 0, float 1.0)
+    // are the MISSING-FILE defaults, and OR-ing file bytes into them would
+    // corrupt a field whose stored value is not all-ones. (Caught by
+    // test_altchordm_cfg_roundtrip: scaleWord 0x40800000 on disk read back as
+    // 0x7f800000 because the default 0x3f800000 was still OR'd in.)
+    VendorAudioCfg c{0u, 0u, 0u};
+    for (int i = 0; i < 4; i++) {
+        c.altNFlag |= uint32_t(p[0 + i]) << (8 * i);
+        c.musicFlag |= uint32_t(p[4 + i]) << (8 * i);
+        c.scaleWord |= uint32_t(p[8 + i]) << (8 * i);
+    }
+    return c;
+}
+
+void VendorAudioCfg::toBytes(uint8_t* out) const {
+    const uint32_t w[3] = {altNFlag, musicFlag, scaleWord};
+    for (int i = 0; i < 3; i++)
+        for (int b = 0; b < 4; b++) out[i * 4 + b] = uint8_t(w[i] >> (8 * b));
+}
+
+bool loadVendorAudioCfg(const std::string& path, VendorAudioCfg* out,
+                        std::string* why) {
+    if (!out) return false;
+    // The vendor LOAD (fn 0x5979c) branches AROUND its three reads when the
+    // open fails (0x597c2 `test eax,eax / jne 0x597fa`). A missing file is
+    // therefore the DEFAULT state, not an error: report the reason, leave the
+    // caller's in-RAM values alone, create nothing.
+    std::FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) {
+        if (why) *why = "no ascend.cfg (vendor default: keep in-RAM values)";
+        return false;
+    }
+    uint8_t buf[VendorAudioCfg::kBytes];
+    const size_t got = std::fread(buf, 1, sizeof buf, f);
+    std::fclose(f);
+    // A SHORT file is a read failure, not a partial config. The vendor sizes
+    // every transfer from the caller's ebx (=4 at 0x597c6/0x597dc/0x597ed) and
+    // asserts the count on the write side (0x20c48 raises error 0x244 with the
+    // literal "chunksize==byteswritten" @0x833dd when byteswritten != chunksize,
+    // i.e. a short file is an ERROR to the vendor, not a smaller config).
+    // Three 4-byte transfers = 12 bytes, so anything shorter is not a config.
+    if (got != sizeof buf) {
+        if (why) *why = "ascend.cfg short: read " + std::to_string(got) +
+                        " of 12 bytes";
+        return false;
+    }
+    *out = VendorAudioCfg::fromBytes(buf);
+    if (why) *why = "loaded";
+    return true;
+}
+
+bool writeVendorAudioCfg(const std::string& path, const VendorAudioCfg& cfg,
+                         std::string* why) {
+    // The vendor's save side WRITES via 0x20c48 -> int 21 AH=0x40 on the
+    // loop-EXIT path only (0x217e3, reached when the pump guard 0x217d5 stops
+    // looping). It writes exactly 12 bytes and nothing else, so no directory
+    // is created here either: the caller supplies a location that exists.
+    std::FILE* f = std::fopen(path.c_str(), "wb");
+    if (!f) {
+        if (why) *why = "cannot open for write: " + path;
+        return false;
+    }
+    uint8_t buf[VendorAudioCfg::kBytes];
+    cfg.toBytes(buf);
+    const size_t put = std::fwrite(buf, 1, sizeof buf, f);
+    const int rc = std::fclose(f);
+    if (put != sizeof buf || rc != 0) {
+        if (why) *why = "short write: " + std::to_string(put) + " of 12 bytes";
+        return false;
+    }
+    if (why) *why = "written";
+    return true;
+}
+
+void AudioEngine::setMusicMuted(bool muted) {
+    // The TOGGLE (0x54e16 `not dword [0x78863]`) is a bare RAM write — the
+    // vendor's Alt-M arm calls NO audio fn and writes NO file (persistence is
+    // the boot/exit pair 0x5979c/0x59810, see audio.h). What makes it AUDIBLE
+    // is the pump's next pass (0x54cd9 routes to the stop fn 0x4f9bc once the
+    // flag equals the tune-open word). The port stops on the EDGE so the mute
+    // lands immediately instead of up to a pump pass later, and disarms the
+    // cycle so the pick leg fires on the pass after an UNMUTE — which is the
+    // vendor's own post-0x4f9d2 state (+0x227 = 0 = armed).
+    if (vendorCfg_.musicMuted() == muted) return;
+    vendorCfg_.toggleMusic();
+    if (muted) {
+        if (inited_ && Mix_PlayingMusic()) Mix_HaltMusic();
+        // NAMED DELTA (measured, so it is named rather than claimed as
+        // fidelity): the vendor's stop fn 0x4f9bc re-arms obj+0x227 = 0 and
+        // closes the stream, but does NOT clear the pump's last-played word
+        // (that word is written ONLY by the pick leg at 0x54c81), so the tune
+        // chosen after an unmute still obeys the "never repeat the previous
+        // tune" rule against the PRE-mute pick. The port's currentTune_ doubles
+        // as "playing now" and "last picked", and its stop path clearing it is
+        // the convention already pinned by test_musiccycle_tp9musicport
+        // (playTune(-1) -> next pick uses last == -1). Net effect: after an
+        // unmute the port may pick one tune differently from the vendor when
+        // the mod-5 candidate happens to equal the pre-mute tune. Audible
+        // choice only, never a hang or a wrong table; left matching the port's
+        // existing pinned stop semantics.
+        currentTune_ = -1;
+        musicCycleArmed_ = true;  // vendor 0x4f9d2 stores 0 = armed
+    }
+    if (trace_) {
+        std::printf("music %s\n", muted ? "mute" : "unmute");
+        std::fflush(stdout);
+    }
+}
+
+void AudioEngine::loadVendorCfg(const std::string& savesDir) {
+    // NAMED LOCATION DELTA (audio.h): the vendor opens the BARE relative name
+    // `ascend.cfg` so it lands beside ascend.exe; the port must never write
+    // into game/ (the gate P0-checksums that tree bidirectionally) and its
+    // only writable location is --saves DIR. No saves dir => no persistence,
+    // and the toggle still works for the session (the vendor's own missing-file
+    // behaviour, 0x597c2).
+    if (savesDir.empty()) {
+        vendorCfgPath_.clear();
+        std::printf("audio cfg: no saves dir, toggle is session-only\n");
+        std::fflush(stdout);
+        return;
+    }
+    vendorCfgPath_ = savesDir + "/ascend.cfg";
+    std::string why;
+    if (loadVendorAudioCfg(vendorCfgPath_, &vendorCfg_, &why)) {
+        std::printf("audio cfg: loaded %s music=%s\n",
+                    vendorCfgPath_.c_str(),
+                    vendorCfg_.musicMuted() ? "OFF" : "ON");
+    } else {
+        std::printf("audio cfg: %s\n", why.c_str());
+    }
+    std::fflush(stdout);
+}
+
+bool AudioEngine::saveVendorCfg() const {
+    if (vendorCfgPath_.empty()) return false;
+    std::string why;
+    const bool ok = writeVendorAudioCfg(vendorCfgPath_, vendorCfg_, &why);
+    std::printf("audio cfg: %s (%s)\n", ok ? "saved" : "save FAILED",
+                why.c_str());
+    std::fflush(stdout);
+    return ok;
+}
+
 void AudioEngine::playTune(int t) {
     // Out-of-range is a no-op against the STATIC law (trackNames), so the
     // request state machine behaves identically with or without a device —
@@ -252,6 +403,13 @@ void AudioEngine::playTune(int t) {
 }
 
 void AudioEngine::playTuneOnce(int t) {
+    // tALTCHORD-M MUTE GATE: vendor play fn 0x4f86c opens with
+    // `0x4f87a cmp dword [eax+0x22b],-1 / je 0x4f88c -> xor eax,eax; ret` —
+    // while the Alt-M flag is -1 the play fn REFUSES ANY tune, BEFORE its
+    // tune-index bounds check at 0x4f89a. (eax is AUDIO_OBJ 0x78638 at all
+    // seven callers of 0x4f86c, measured.) This is the port's AUDIO_OBJ play
+    // path, so it refuses identically.
+    if (vendorCfg_.musicMuted()) return;
     // Bounds like playTune, but NO same-tune no-op: the vendor's play fn
     // 0x4f86c always closes the current handle (0x4f8c2..0x4f8c8), runs the
     // stop helper (0x4f8ea) and re-opens the requested tune — re-requesting
@@ -299,23 +457,50 @@ void AudioEngine::pumpMusicCycle(unsigned tick, int mouseX) {
     // entry, and the service leg may arm for the NEXT pass — that is the
     // measured 1-pass re-arm -> re-play latency (1-2 ticks, audio.md S9.1).
     //
-    // PICK LEG (gate 0x54bc3 obj+0x227 == 0 -> pick 0x54c33..0x54c74 -> play
-    // 0x54c7c -> store last 0x54c81):
-    if (musicCycleArmed_) {
+    // tALTCHORD-M: the mute flag now gates BOTH blocks, exactly as measured
+    // (docs/re/_wip_tALTCHORDM.md F7): the pick block is skipped while the flag
+    // is nonzero (0x54bb5 `mov ecx,[0x78863]; test ecx,ecx; jne 0x54cbb`), and
+    // the service block routes to the STOP fn 0x4f9bc when the flag EQUALS the
+    // tune-open word (0x54cd9/0x54cdf). The three-word gate (obj+0x223,
+    // obj+0x227, obj+0x22b) is measured (-1, -1, 0) in 1184/1304 banked saves,
+    // so in unmuted play the pump behaves EXACTLY as tP9-MUSICCYCLE-PORT left
+    // it — the two blocks stay SEQUENTIAL (the pick mutates the armed word
+    // before the service block tests it), which is what preserves the measured
+    // one-pick-per-pass cadence.
+    const bool muted = vendorCfg_.musicMuted();
+    // PICK BLOCK (gates 0x54ba8 obj+0x223 == -1, 0x54bb5 mute, 0x54bc3
+    // obj+0x227 == 0 -> pick 0x54c33..0x54c74 -> play 0x54c7c -> store last
+    // 0x54c81):
+    if (musicPickLeg(musicCycleArmed_, muted)) {
         const int next = musicCyclePick(tick, mouseX, currentTune_);
         playTuneOnce(next);  // disarms (tune open) — vendor 0x4f99b
     }
-    // SERVICE LEG (stream service 0x4fa54 every pass; read()==0 EOF edge
-    // 0x4faee -> close 0x20a7c -> stop helper 0x4f9bc -> arm store 0x4f9d2):
-    // the port's EOF is Mix_PlayingMusic() == 0 after a loops=0 play. Headless
-    // (no device) "playing" is always false, so the state machine advances
-    // one pick per pass — that is what makes the cycle unit-testable.
-    if (!musicCycleArmed_) {
-        const bool playing = inited_ && Mix_PlayingMusic();
-        if (!playing) {
+    // SERVICE BLOCK (runs on the armed word AS MUTATED by the pick block above,
+    // mirroring 0x54cbb reading obj+0x227 after the pick block has run):
+    switch (musicServiceStep(musicCycleArmed_, muted)) {
+        case MusicPumpStep::kStop: {
+            // MUTE-STOP LEG (0x54cd9 equal -> 0x4f9bc): halt, and the stop fn
+            // stores 0 to obj+0x227 at 0x4f9d2 = ARMED, so an unmute resumes
+            // picking on the next pass without waiting for an EOF.
             if (inited_) Mix_HaltMusic();  // vendor close 0x20a7c (idempotent)
             musicCycleArmed_ = true;
+            break;
         }
+        case MusicPumpStep::kService: {
+            // SERVICE LEG (0x4fa54 every pass; read()==0 EOF edge 0x4faee ->
+            // close 0x20a7c -> stop helper 0x4f9bc -> arm store 0x4f9d2): the
+            // port's EOF is Mix_PlayingMusic() == 0 after a loops=0 play.
+            // Headless (no device) "playing" is always false, so the state
+            // machine advances one pick per pass — what makes it unit-testable.
+            const bool playing = inited_ && Mix_PlayingMusic();
+            if (!playing) {
+                if (inited_) Mix_HaltMusic();  // vendor close (idempotent)
+                musicCycleArmed_ = true;
+            }
+            break;
+        }
+        case MusicPumpStep::kIdle:
+            break;  // tune open and not at EOF, or muted while armed.
     }
 }
 

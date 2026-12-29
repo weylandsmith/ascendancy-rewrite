@@ -1912,7 +1912,22 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                             ev.key.keysym.sym <= SDLK_z
                                         ? char('a' + (ev.key.keysym.sym - SDLK_a))
                                         : '?';
-                if (letter == 'l') {
+                // tALTCHORD-M Alt-M (music mute) — vendor ALT dispatcher
+                // 0x54d18 arm 0x54d51 (scancode 0x32) -> 0x54e16 `not dword
+                // [0x78863]`: a bare toggle of the AUDIO_OBJ music flag, no
+                // state change, no window message (the arm returns 0 = claimed,
+                // suppressing the msg-3 broadcast at 0x54956). Gate B (0x54939,
+                // ALT held) is UPSTREAM of the whole tree, so the arm is live on
+                // EVERY screen — that is why this arm sits ahead of the letter
+                // routing rather than inside a screen branch. windows.txt has no
+                // 'Alt-M' TEXTITEM (grep -ci 'alt-' == 3), so no label is drawn.
+                // FIRST in the chain and an else-if, NOT a `continue`: this
+                // event loop re-fetches at its TAIL (ui.cpp `have =
+                // SDL_PollEvent(&ev)`), so skipping the rest of the body would
+                // re-process the same event forever.
+                if (letter == 'm') {
+                    if (audio) audio->toggleMusicMuted();
+                } else if (letter == 'l') {
                     // tP10-LOAD (user ruling 2026-12-24): an accepted pick
                     // now LOADS. The old seam comment ("no campaign-state
                     // writer/reader, t382") died with tSHIPYARD-5-SAVE's

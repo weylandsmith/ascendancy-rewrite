@@ -4,6 +4,15 @@ Player-visible changes to the Ascendancy rewrite, newest first. This file lists
 what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
+## 2026-12-29
+- Alt-M now mutes and unmutes the music, and the game remembers which way you
+  left it — including on a machine with no working sound device. The setting is
+  kept in a small settings file beside your saves and is read once when the game
+  starts and written once when it quits, like the original, which stores it in
+  `ascend.cfg` and never writes it when you press the key. A session that ended
+  quiet starts quiet. Muting stops the tune that is playing; unmuting lets the
+  music pick a new tune on its next turn rather than restarting the old one.
+
 ## 2026-12-28
 - The race-filter buttons now show each species in the colour that species was
   actually dealt this game, instead of always showing the same colour in the

@@ -415,7 +415,15 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
         // while the Title screen is UP, not only after the intro. Re-asking
         // the same tune is a no-op (audio.h switch law), so this is safe
         // every frame and also covers Title re-entries from Load/Tutorial.
-        if (audio) {
+        if (audio && !audio->musicMuted()) {
+            // tALTCHORD-M CALL-SITE GATE: the Alt-M flag gates the vendor's
+            // AUDIO_OBJ play fn 0x4f86c at its FIRST instruction (0x4f87a
+            // `cmp [eax+0x22b],-1 / je -> ret`), so a muted player cannot be
+            // re-started by the frame loop. Without this guard the request
+            // below would immediately restart theme00 after an Alt-M mute,
+            // because playTune's same-tune no-op keys on currentTune_ and the
+            // mute clears it. Named seam: which vendor fn plays the TITLE
+            // theme is unmeasured (audio.h).
             const int want = bootTune(st);
             if (want != kTuneNoChange) audio->playTune(want);
         }
@@ -1267,6 +1275,24 @@ BootState runTitleScreen(const std::string& dataRoot, BootState initial,
             // Save, Alt-X = Exit to DOS from the title screen — the on-
             // screen buttons' hotkey twins. Routing lives in bootHotkey
             // (pinned).
+            // tALTCHORD-M: Alt-M (music mute) is handled BEFORE bootHotkey and
+            // is NOT a boot-state transition. Vendor: the ALT-HELD dispatcher
+            // 0x54d18 arms scancode 0x32 ('M') at 0x54d51 -> 0x54e16 `not dword
+            // [0x78863]` — a bare RAM toggle of the AUDIO_OBJ music flag, no
+            // state change and no window message (the arm returns 0 = claimed,
+            // suppressing the msg-3 broadcast at 0x54956). Gate B (0x54939) is
+            // UPSTREAM of the whole tree, so Alt-M is live on the title screen
+            // too. windows.txt carries NO 'Alt-M' TEXTITEM (grep -ci 'alt-'
+            // == 3: Alt-L/Alt-S/Alt-X only), so there is no label to draw and
+            // bootHotkey must keep returning `from` for 'm'.
+            if (e.type == SDL_KEYDOWN && (e.key.keysym.mod & KMOD_ALT) &&
+                e.key.keysym.sym == SDLK_m && audio) {
+                // TRIGGER -> RESOLVER only: the vendor's arm toggles the flag
+                // and nothing else; audibility comes from the pump's next pass
+                // (0x54cd9 -> stop fn 0x4f9bc), which AudioEngine mirrors.
+                audio->toggleMusicMuted();
+                continue;
+            }
             if (e.type == SDL_KEYDOWN &&
                 (e.key.keysym.mod & KMOD_ALT)) {
                 const char letter =

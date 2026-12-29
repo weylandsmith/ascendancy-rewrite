@@ -44,6 +44,52 @@ const char* sfxForEvent(const std::string& eventText);
 constexpr int kVendorVolMax = 127;
 inline bool vendorVolumeOk(int v) { return v > -1 && v <= kVendorVolMax; }
 
+// tALTCHORD-M — THE VENDOR'S ascend.cfg (docs/re/_wip_tALTCHORDM.md F1-F6).
+// MEASURED, not modelled: the vendor persists THREE little-endian dwords, no
+// header and no key names, in a bare relative path `ascend.cfg` (string
+// verbatim at image offset 0x860e1 / 0x860ec, in the winmgr.cpp string block).
+//   LOAD  fn 0x5979c — three 4-byte READS via 0x20b44 (-> 0x779e6 lseek,
+//         0x77a03 int 21 AH=0x3f READ into the caller's buffer):
+//         dword0 -> AUDIO_OBJ(0x78638)+0x213, dword1 -> +0x22b, dword2 ->
+//         core+0x24dac. Sole caller 0x216c4, on the boot path of fn 0x20fd4.
+//   SAVE  fn 0x59810 — three 4-byte WRITES via 0x20c48 (-> 0x77b40 -> 0x77b1b
+//         int 21 AH=0x40 WRITE from ebx). Sole caller 0x217e3, on the
+//         LOOP-EXIT path of the same fn 0x20fd4 (reached once `cmp [0x660c],-1`
+//         at 0x217d5 stops looping — the same word Alt-X clears at 0x54dc9).
+// Direction is proven by the transfer SYSCALLS (AH=0x3f read vs AH=0x40 write),
+// not by open-mode-bit decoding (which this iteration did not fully resolve —
+// see F6). So the file is READ ONCE AT BOOT and WRITTEN ONCE AT EXIT, never on
+// the keypress. A MISSING FILE ON THE LOAD SIDE IS THE DEFAULT: the load
+// branches around its three reads when the open fails (0x597c2 `test eax,eax
+// / jne 0x597fa`), leaving the in-RAM defaults — which are the shipped file's
+// bytes.
+// Shipped artifact (read-only, gate-checksummed game/ascend.cfg, 12 bytes):
+//   00 00 00 00 | 00 00 00 00 | 00 00 80 3f  = 0, 0, IEEE-754 float 1.0.
+// Only dword 1 has a MEASURED meaning (the Alt-M music flag, +0x22b). Dword 0
+// is the Alt-N flag (+0x213, persisted but its EFFECT has no cited reader —
+// OQ-ALTCHORD leg (b), still open) and dword 2 is core+0x24dac (no cited
+// reader). The port therefore round-trips dwords 0 and 2 VERBATIM instead of
+// inventing semantics for them.
+struct VendorAudioCfg {
+    uint32_t altNFlag = 0;              // dword 0 -> AUDIO_OBJ+0x213 (UNNAMED)
+    uint32_t musicFlag = 0;             // dword 1 -> +0x22b: 0 = ON, -1 = MUTED
+    uint32_t scaleWord = 0x3f800000u;   // dword 2 -> core+0x24dac, float 1.0
+    static constexpr size_t kBytes = 12;  // 3 dwords, measured file size
+    bool musicMuted() const { return musicFlag == 0xffffffffu; }
+    // The vendor's flag is a `not`-toggled dword: 0 <-> 0xffffffff (0x54e16
+    // `not dword [0x78863]`), so only those two values are ever stored.
+    void toggleMusic() { musicFlag = ~musicFlag; }
+    static VendorAudioCfg fromBytes(const uint8_t* p);
+    void toBytes(uint8_t* out) const;
+};
+// Read/write the 12-byte file. Missing/short/oversized file -> false with a
+// named reason and *out untouched (the vendor's own "open failed, keep the
+// in-RAM defaults" behaviour). No create-on-read, no truncation surprises.
+bool loadVendorAudioCfg(const std::string& path, VendorAudioCfg* out,
+                        std::string* why);
+bool writeVendorAudioCfg(const std::string& path, const VendorAudioCfg& cfg,
+                         std::string* why);
+
 // SDL2_mixer over the vendor samples (docs/re/audio.md §5,§6). One instance
 // per process; dtor frees chunks + music + closes the device.
 class AudioEngine {
@@ -155,7 +201,86 @@ class AudioEngine {
     void setMusicVolume(int vendorScale);
     int musicVolume() const { return musicVol_; }
 
-    // Headless-safe instrument: prints one "sfx <name>" / "music N <name>"
+    // ---- tALTCHORD-M: the Alt-M MUSIC MUTE (docs/re/_wip_tALTCHORDM.md) ----
+    // THE VENDOR'S FLAG is AUDIO_OBJ(0x78638)+0x22b (runtime 0x78863), a dword
+    // toggled by `not dword [0x78863]` at 0x54e16 (Alt-M, scancode 0x32, inside
+    // the ALT-HELD dispatcher 0x54d18 — Gate B 0x54939, OQ-ALTCHORD F1). It
+    // alternates 0 <-> -1, so "muted" is exactly `flag == -1`. THREE guards
+    // read it, all with that polarity:
+    //   0x54bb5 (pump PICK leg)  test ecx,ecx / jne 0x54cbb  -> a nonzero flag
+    //                             skips the auto-pick leg ENTIRELY;
+    //   0x54cd9 (pump SERVICE)   cmp [0x78863],obj+0x227 / jne -> when the flag
+    //                             EQUALS the tune-open word (-1) the pump calls
+    //                             the STOP fn 0x4f9bc (which stores 0 to +0x227
+    //                             at 0x4f9d2 = re-arm) instead of the service fn
+    //                             0x4fa54;
+    //   0x4f87a (play fn 0x4f86c) cmp [eax+0x22b],-1 / je -> refuses to play
+    //                             ANY tune while muted, BEFORE the tune-index
+    //                             bounds check.
+    // NOT gated (measured negative): the subtitle-script music fn 0x67b85 (the
+    // DIGITALMUSIC path) contains NO reference to +0x22b — it reaches the mixer
+    // via 0x74a34 with no audio-object guard. The vendor therefore has TWO music
+    // paths and only the AUDIO_OBJ one (eax = 0x78638 at all seven 0x4f86c
+    // callers) is mute-gated. The port's mapping: playTuneOnce + the pump are
+    // the AUDIO_OBJ path (GATED, cited); the intro subtitle cue (ui.cpp
+    // playIntro -> playTune) is the 0x67b85 path and stays UNGATED, matching
+    // the measurement. The title screen's per-frame theme request is the port's
+    // stand-in for a 0x4f86c caller, so its call site is gated too — NAMED
+    // SEAM: which vendor fn plays the TITLE theme is UNMEASURED (the seven
+    // 0x4f86c callers are window handlers). What IS measured: the pump fn
+    // 0x54650 (whose pick leg 0x54bb5 is mute-gated and whose pick range is
+    // theme00..04) has exactly two callers, 0x217b3 and 0x555f9, and 0x217b3
+    // sits in the same main pump loop that loads ascend.cfg at boot (0x216c4)
+    // and saves it at exit (0x217e3); and Gate B is UPSTREAM of the whole ALT
+    // dispatcher (OQ-ALTCHORD F1), so Alt-M is accepted in every game state.
+    // Without that call-site gate Alt-M would look broken on the title
+    // screen: the next frame's idempotent request would restart what the mute
+    // had just stopped.
+    enum class MusicPumpStep { kIdle, kStop, kService };
+    // The vendor's pump runs TWO BLOCKS in one pass, in this order
+    // (0x54ba8 pick block, then 0x54cbb service block), and the pick block's
+    // play mutates obj+0x227 before the service block tests it — which is the
+    // measured 1-pass re-arm -> re-play cadence (audio.md S9.1). So these are
+    // TWO predicates evaluated in sequence, NOT one switch: collapsing them
+    // halves the pick rate (pinned by music_cycle_state_machine_tp9musicport).
+    //   PICK leg    runs iff armed (obj+0x227 == 0, gate 0x54bc3) AND the mute
+    //               flag is 0 (0x54bb5 `test ecx,ecx / jne 0x54cbb` skips the
+    //               whole pick block while muted).
+    static bool musicPickLeg(bool armed, bool muted) {
+        return armed && !muted;
+    }
+    //   SERVICE block runs iff the tune is open (obj+0x227 == -1). Inside it,
+    //               0x54cd9 compares the mute flag against obj+0x227: EQUAL
+    //               (flag == -1, muted) -> STOP fn 0x4f9bc; otherwise -> the
+    //               service fn 0x4fa54, whose EOF leg closes and re-arms.
+    static MusicPumpStep musicServiceStep(bool armed, bool muted) {
+        if (armed) return MusicPumpStep::kIdle;
+        return muted ? MusicPumpStep::kStop : MusicPumpStep::kService;
+    }
+    // The toggle itself (0x54e16). Stopping on the mute edge mirrors the
+    // vendor's 0x54cd9 -> 0x4f9bc leg, which the pump takes on the NEXT pass;
+    // the port does it on the edge so the mute is audible immediately, and
+    // disarms so the pick leg fires the pass after an unmute (measured: after
+    // 0x4f9d2 stores 0 the pick leg runs as soon as the flag is 0 again).
+    void setMusicMuted(bool muted);
+    void toggleMusicMuted() { setMusicMuted(!vendorCfg_.musicMuted()); }
+    bool musicMuted() const { return vendorCfg_.musicMuted(); }
+
+    // PERSISTENCE (F1-F6): read once at boot, write once at exit — NEVER on
+    // the keypress (the vendor's transfer sites are the boot path 0x216c4 and
+    // the loop-exit path 0x217e3 of fn 0x20fd4, not the Alt-M arm). NAMED
+    // LOCATION DELTA: the vendor opens the BARE relative name `ascend.cfg`, so
+    // it lands in the install dir next to ascend.exe; the port must never write
+    // into game/ (the gate P0-checksums it bidirectionally) and its only
+    // writable location is --saves DIR, so the port uses <savesDir>/ascend.cfg
+    // and does NOTHING when no saves dir is known (in-session toggle only).
+    // Format, field order and boot-read/exit-write timing are the vendor's.
+    void loadVendorCfg(const std::string& savesDir);
+    bool saveVendorCfg() const;
+    const VendorAudioCfg& vendorCfg() const { return vendorCfg_; }
+    const std::string& vendorCfgPath() const { return vendorCfgPath_; }
+
+    // Headless-safe instrument: prints one "sfx <name>"/"music N <name>"
     // line per played sound (--audio-trace). Wiring is machine-verified;
     // hearing stays the USER's grade (R13).
     void setTrace(bool on) { trace_ = on; }
@@ -175,6 +300,12 @@ class AudioEngine {
     // is open (vendor play fn stores -1 at 0x4f99b). See audio.h cycle docs.
     bool musicCycleArmed_ = false;
     int musicVol_ = kVendorVolMax;  // vendor constructor state: full scale
+    // tALTCHORD-M: the vendor's AUDIO_OBJ+0x213 / +0x22b / core+0x24dac trio as
+    // it round-trips through ascend.cfg. Defaults are the SHIPPED file's bytes
+    // (0, 0, float 1.0) — measured, and identical to what a missing file leaves
+    // in RAM (the vendor branches around both transfers on open failure).
+    VendorAudioCfg vendorCfg_;
+    std::string vendorCfgPath_;  // empty = no writable location -> no persistence
     std::unordered_map<std::string, Mix_Chunk*> chunks_;
     std::vector<Mix_Music*> music_;
     unsigned long musicBytes_ = 0;

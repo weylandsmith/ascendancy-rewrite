@@ -941,7 +941,18 @@ int main(int argc, char** argv) {
                 std::printf("audio: %s (degraded: silent%s%s)\n", aerr.c_str(),
                             tried.empty() ? "" : "; last path tried: ",
                             tried.empty() ? "" : tried.back().c_str());
-                audio.reset();
+                // tALTCHORD-M: the engine is KEPT ALIVE (was `audio.reset()`).
+                // The vendor reads ascend.cfg from fn 0x20fd4's BOOT path
+                // (caller 0x216c4) with NO dependency on the sound device being
+                // up — the cfg is a settings file, not a device resource. Nulling
+                // the engine here made the Alt-M preference evaporate on exactly
+                // the machines that print this line (no sound card), so a session
+                // that ended muted restarted unmuted. Every mixer call in the
+                // engine is `inited_`-guarded, so a live-but-uninited engine is a
+                // request-recorder only: playTune records currentTune_ and calls
+                // no mixer function, and play() finds an empty chunk table (a
+                // device-open failure returns before any sample loads, so the
+                // trace stays as silent as it was under reset()).
             } else {
                 // t395 DIAGNOSTIC LINE (unmissable, printed on EVERY healthy
                 // boot now that audio is default-on): device + counts. The
@@ -951,11 +962,40 @@ int main(int argc, char** argv) {
                             audio->tunesLoaded(), audio->musicVolume());
                 std::printf("audio ok: %d sfx chunks, music %lu B\n",
                             audio->chunksLoaded(), audio->musicBytes());
-                // Title-screen music: tune 0 = theme00 == the captured
-                // selector value in every banked save (audio.md §3.3/§3.4).
-                audio->playTune(0);
             }
+            // tALTCHORD-M PERSISTENCE (docs/re/_wip_tALTCHORDM.md F1-F3, F9):
+            // the vendor reads ascend.cfg ONCE on fn 0x20fd4's BOOT path
+            // (caller 0x216c4) and writes it ONCE on that fn's LOOP-EXIT path
+            // (caller 0x217e3, reached when `cmp dword [0x660c],-1` at 0x217d5
+            // stops looping) — NEVER on the Alt-M keypress, whose arm 0x54e16 is
+            // a bare RAM `not dword [0x78863]`. The read happens BEFORE any tune
+            // is requested, so a session that ended muted starts muted (the
+            // vendor's play fn 0x4f86c refuses every tune while the flag is set,
+            // 0x4f87a). It sits OUTSIDE the device-init outcome above because the
+            // vendor's load has no dependency on the sound device: ascend.cfg is
+            // a settings file, not a device resource.
+            // LOCATION DELTA: the vendor opens the BARE relative name
+            // `ascend.cfg` (string at 0x860e1), landing beside ascend.exe in the
+            // install dir. The port must never write into game/ (the gate
+            // P0-checksums that tree bidirectionally) and --saves DIR is its only
+            // writable location, so the port uses <savesDir>/ascend.cfg and does
+            // nothing when no saves dir is known — an in-session toggle only,
+            // which is also the vendor's own missing-file behaviour (0x597c2
+            // branches around its three reads when the open fails).
+            audio->loadVendorCfg(o.savesDir);
         }
+        // Writes ascend.cfg ONCE when it leaves scope — the vendor's exit-path
+        // timing (0x59810 @0x217e3), not a write per keypress. Declared AFTER
+        // `audio` so it is destroyed FIRST, while the engine is still alive, and
+        // it covers every return below (title exit, campaign exit, errors).
+        struct AudioCfgGuard {
+            ascend::ui::AudioEngine* a;
+            ~AudioCfgGuard() {
+                if (!a) return;
+                a->saveVendorCfg();  // prints its own outcome line
+            }
+        };
+        AudioCfgGuard audioCfgGuard{audio.get()};
         using ascend::ui::BootState;
         const BootState entry =
             o.resume ? BootState::Campaign : BootState::Title;
