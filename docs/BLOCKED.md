@@ -548,3 +548,15 @@ SECOND INSTANCE, SAME BUG, SAME DAY: handler 0x26f60's race-theme index byte is
 DS 0x6775 (runtime 0x248775), NOT the DS 0x89325 the restored image shows; with
 the corrected byte the handler matches the observed race11 tune 120/120, where
 the wrong byte had predicted a tune no save holds.
+
+- 2026-12-29 tALTCHORD-X TRAP (harness, not a blocker): run rotate_landed.py
+  ONLY AFTER the LANDED block text is final. verify_rotation.py compares the
+  pre-rotation copy against STATE+archive BYTE-VERBATIM, so editing the newest
+  block after rotating makes the verifier report that block as "moved but not
+  byte-verbatim" (it was in STATE at copy time, and it is not in the archive).
+  The rotation itself is fine — the moved block sits verbatim in
+  docs/LANDED-ARCHIVE.md — but the FAIL is indistinguishable from a real
+  glue/corruption failure without re-deriving which block actually moved.
+  Recovery used here: rebuild a pre-rotation copy from the CURRENT STATE blocks
+  plus the one archive block rotation reported moving, then re-run the verifier
+  (VERIFIED ROTATION OK, 1/1 verbatim). Cheaper: finish prose, then rotate.

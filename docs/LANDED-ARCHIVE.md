@@ -50,6 +50,8 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -380,6 +382,120 @@ Rotations performed (newest first):
 
 
 
+
+
+
+LANDED tP18-HOTFACE-RACECONTROLS 2026-12-28 (THE RACE-FILTER BUTTONS NOW LIGHT
+UP UNDER THE MOUSE, IN THEIR OWN RACE COLOURS — MEASURED ON THE LIVE VENDOR,
+PORTED, PINNED, PORT-WITNESSED). THE LAW (docs/re/_wip_tP18RACECTRL.md F0..F11):
+the seven RACEnCONTROL filter slots on the map's bottom-right strip (windows.txt
+ln429-435, TYPE 3 children of RACECONTROLS 474,442-632,472, STATE "3 1 7 13")
+have a hover face that is NOT the rail/well 242->150 fill: it is the t425b face
+FAMILY's +3 member. LIVE WITNESS (scripts/tP18RACECTRL_live2.py, display :9,
+RFB->XTEST motion ONLY — zero clicks, since a click sends msg 62 and toggles a
+race filter; frames work/r1/tP18RACECTRL2/, census
+scripts/tP18RACECTRL_census.py): hovering a VISIBLE slot's 17x17 rect centre
+changes 208 of its 289 px — 191 face px + 17 mouse-arrow px — with the hue
+PRESERVED and luminance up ~+31: slot1 (0,85,41)->(0,142,66), slot2
+(74,40,74)->(132,69,140), slot3 (115,48,0)->(198,97,0), slot4
+(165,101,0)->(231,190,66); leave-clears next frame on all seven. n242 == n150 ==
+n202 == 0 in EVERY slot in EVERY frame, so tP15 F18(a)'s TYPE-3 prediction (the
+flat-fill law is not transferable here) is CONFIRMED. FILTERED slots 5-7 (the +4
+grey member, cold mean lum 33.2) show ONLY the 48 px arrow overlay — the face
+pixels do not move — so the predicate is `visible && pointer-in-rect`, not
+pointer alone. Negative controls: the 5 px gap between slots and the strip
+backdrop each light NOTHING, so the predicate is per-slot, not strip-level.
+MECHANISM IS A STATIC ART SWAP, NOT A RUNTIME RAMP (scripts/tP18_face_family.py
++ tP18_memberid.py + tP18_perpixel.py, canonical t425b row-walk over
+extracted/ascend01/data/1starmap.shp): each measured cold colour IS that family's
++2 member dominant palette index and each hot colour the SAME family's +3 member
+index (idx16 (0,85,40) -> idx18 (0,142,69); 20->22; 40->42; 24->26), within the
+live x11 drift L1<=5; per-pixel on slot 1 (family base 20, sprite aligned at the
+rect origin minus (1,1), 289/289 agreement between the live dark mask and the +2
+member's idx16 mask) cold = 191 px idx16 + 98 px bright, hot = 144 px idx18 + 81
+px bright + 64 px arrow, and 144+47(arrow-covered) == 191, 81+17 == 98 — every
+face pixel moved members. PORT: mapchrome.h kRaceSlotFrameHover(i) = base+3 and
+the pure picker raceSlotFace(i,visible,hot) (!visible -> +4 ALWAYS, visible&&hot
+-> +3, else +2); ui.cpp:5703ff reads SDL_GetMouseState at paint time like the
+tP14/tP15 legs. PINS test_racehothover_tp18racectrl.cpp P0 picker cells / P1 the
+measured colour pair against game.pal + a negative pin that the hover colour is
+NOT kMapCtlWellHotIdx 150 / P2 per-slot geometry incl. both measured negative
+controls / P3 wiring; mutation A (hot arm deleted) and B (visible guard dropped)
+each die with 7 P0 failures; suite 1196/0 (was 1192/0). PORT WITNESS
+scripts/tP18RACECTRL_pwitness.py (Xvfb :98, scratch saves, WARP-only): exactly
+ONE slot shows its family's +3 dominant per hover frame, it is the hovered one,
+all seven leave frames return to cold 191 px. THREE NEW NAMED SEAMS, measured and
+deliberately NOT ported: (F8.2) the +2/+3 members' 33 idx103 outline px render in
+the race's BRIGHT tone live (slot1 (0,170,82) == pal idx19; exact: live bright px
+98 = 65 own-idx19 + 33 idx103 positions, one colour) and NO 1starmap record
+carries the live {191,98} shape (0 hits over all 68 records), so the vendor
+remaps idx103 at BLIT time while the port's plain blitShape paints them white —
+pre-existing since t425b, mechanism UNMEASURED; (F8.1) a 19x19 idx103
+((190,255,255)) 1-px ring at each VISIBLE slot's rect +/-1 (72 px = 19*4-4 per
+visible slot, 0 for filtered, present cold, survives hover) whose producer is
+UNMAPPED and whose backdrop k19 has ZERO idx103 px (decoded indices
+{0,44,104,193,195,196,197,200,242}) — D46 TRIGGER UNKNOWN, not ported; (F6) the
+windows.txt frame column is indexed by RACE and the live strip order is a
+PERMUTATION (live slot 3 paints family base 50 = RACE7CONTROL's face, live slot 4
+base 30 = RACE3CONTROL's), so the port's slot-indexed kRaceSlotFrameBase(i) is
+right only when the save's race order matches the table. PORT DEFECT FOUND BY
+THE WITNESS (F11, next task tP19-CORNERPROBE): the t419 corner "Exit <ESC>" popup
+(kCornerProbePx = 24, an explicitly labelled PORT DEFAULT) fires at slot 7's
+centre (619,457) — dx=21/dy=23 — and its 78x47 glyph (562,433)-(639,479) COVERS
+slots 5-7, while the VENDOR has NO popup there (measured from the already-captured
+work/r1/tP18RACECTRL2 frames: that box holds navy=6 white=0 green=0 px in every
+frame, slot 7 keeps its 191 black / 98 grey face px; only 15 white arrow px
+change) — so the port makes 3 of 7 race filters unreachable where the original
+does not. HARNESS NOTE: r1_game_health.py's NOWATCHER check matches the watcher
+cmdline against the ABSOLUTE OUT path (OUT=ROOT/work/r1/playcap at :50, matched
+at :156), so relaunching the watcher with a RELATIVE path leaves health RED while
+the feed banks fine — restart with the absolute path as r1_playcap_vnc.sh:186
+does. TASKING CORRECTION: the assignment placed these rows at "y=50..290 right
+above Intelligence" citing a t436 sighting of "four large circular race
+portraits" — those are the RACE_1..RACE_7 RAIL rows (ln725-826, TYPE 6, STATE
+"1 7", 474,7-632,271, SHAPEFRAME -1); the strip is at the sidebar BOTTOM and its
+STATE list contains 1, so it is on the map screen and needed ZERO clicks.
+
+LANDED tP17-HOTFACE-INTEL 2026-12-28 (THE INTELLIGENCE BUTTON NOW LIGHTS UP
+TEAL UNDER THE MOUSE ON THE SPECIES SCREEN — MEASURED ON THE LIVE VENDOR,
+PORTED, PINNED, PORT-WITNESSED). THE LAW (docs/re/_wip_tP17INTEL.md F1..F6):
+the Intelligence rail button (windows.txt ln843, TYPE 0, STATE "1 7", rect
+474,303-632,333, SHAPEFRAME -1) HAS the same hover face as the five map rail
+rows — whole-rect fill pal242 (12,32,48) -> pal150 (16,69,77) while the
+pointer is inside the rect on screen 7, navy on leave. LIVE VENDOR WITNESS
+(scripts/tP17INTEL_live.py, display :9, RFB->XTEST motion only, ONE click the
+whole protocol — RACES rail (553,295) opens screen 7; MOVE-only inside it):
+cold n=4756 t=0 -> hover teal t=4691 at (553,325) AND (500,320) -> leave
+cleared n=4756; vision-verified ("Intelligence" label navy cold / teal with
+the arrow on it). OVERLAP AMBIGUITY KILLED TWICE: (a) table control — of all
+132 windows.txt records, Intelligence is the ONLY window whose STATE list
+contains 7 AND whose rect overlaps 474,303-632,333; (b) band control — the
+pokes sit in the Intel-EXCLUSIVE band y317-333 (RACES ends y316): cold
+n=2612/t=0 -> hot n=0/t=2399. LAW complete per D46: TRIGGER mouse-move into
+the rect (no click); PREDICATE railActive (STATE "1 7") && in-rect;
+PRESENTATION the fill colour, label unchanged, no icon (WINITEMS 0). THE RAIL
+HOVER FACE IS UNIVERSAL across all six rail buttons — what differs per button
+is WHICH SCREEN it draws on (the STATE list), already modelled by railActive.
+THE tP16 EXCLUSION railHasHoverFace(Intelligence)==false was an
+over-generalisation of the MAP-side absence (no fill at all on screen 1 — a
+railActive fact, not a hover fact). PORT: hudlayout.h railHasHoverFace ->
+always true (railActive unchanged; the paint leg already routes every ACTIVE
+rail button through railFillColour, so screen 7 lights for free). PINS
+test_railhover_tp16hotrail.cpp: P0 flipped to hover-TRUE with the witness
+cited; P2 gains the screen-7 geometry arm (Intel-band pokes hit exactly 1
+active row on screen 7 / 0 on the map; (553,295) hits 0 active on screen 7 —
+RACES inactive there — and 1 on the map). MUTATION: re-adding the exclusion
+-> 4 P0 kills; restored -> suite 1192/0. PORT WITNESS
+scripts/tP17INTEL_witness.sh + tP17INTEL_pcensus.py CENSUS_EXIT=0 (Xvfb :97,
+warp-only): cold n=4380 -> hover INTEL-only t=2512 + overlap t=1868 -> leave
+cleared; map frames show no Intel-band fill (matches vendor). OPERATIONAL
+(tP17 F5): the live session's Escape does NOT land via the RFB key channel —
+close the species menu with `DISPLAY=:9 ./tools/xsend "DOSBox-X 2025.02.01:
+ASCEND - 100%" key Escape` (title from xwininfo -root -tree; "Ascendancy" is
+the PORT's window title, not the vendor's); session left healthy on the map,
+ring banking. LEDGER: tP16 STILL-OPEN (a) CLOSED by measurement; (b)
+map-chrome and (c) NEXTTURN D46-block stay open. NEXT: tP18-HOTFACE-
+RACECONTROLS (the TYPE-3 species rows, third vtable).
 
 LANDED tP16-HOTFACE-RAIL 2026-12-28 (THE RAIL BUTTONS NOW LIGHT UP UNDER THE
 MOUSE — THE RAIL HOVER FACE IS MEASURED ON THE LIVE VENDOR, PORTED, PINNED,

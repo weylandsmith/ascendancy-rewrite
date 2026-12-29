@@ -4764,7 +4764,7 @@ at 0x55b80 on running the modal runner at all (its two store sites are
 race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).
 
 
-## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; the PORT DELTAS stay open — no code change shipped)
+## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; legs (c) CLOSED and (d) CLOSED-AND-SHIPPED tALTCHORD-M/X 2026-12-29; legs (a),(b),(e),(f) stay open)
 
 MEASURED THIS ITERATION (docs/re/_wip_tALTGATE1.md F1..F5, static disassembly
 of `work/ascend_restored.bin` + `extracted/ascend00/windows.txt` + 20 banked
@@ -4795,17 +4795,60 @@ is -1 / stop 0x4f9bc) = MUSIC ON/OFF, measured 0 (=on) 20/20 saves. DEBUG-ONLY
 arms (all behind `[0x10ba0]==-1` = the `nougat.lf` debug file, measured 0 in
 266/277 ordinary saves): 0x11 W, 0x12 E, 0x20 D, 0x21 F, and the R/P
 WINEVENT.BIN record/playback pair 0x54ee7/0x54f41 — DEAD IN SHIPPED PLAY, do
-not port. STILL OPEN (strict-close — none of these is closed, none shipped):
+not port. STILL OPEN after tALTCHORD-X (strict-close — legs (c) and (d) are now
+CLOSED with cited measurement and shipped code, see below):
 (a) Alt-G 0x22 (0x54e69 -> 0x20080/0x35ea8/0x1f898 over core+0x24db0, the
 `+0x2eec` 0/-1 pair, reader 0x1fc43) — EFFECT UNNAMED; (b) Alt-N 0x31 (0x54e24
 -> `not [0x7884b]` = AUDIO_OBJ+0x213) — whole-image anchored census finds NO
 in-payload reader beyond the toggle and the save/restore pair 0x597cc/0x59838,
 so it is a persisted option whose effect is UNNAMED (the "sound-effects toggle"
-guess is NOT cited and was NOT ported); (c) Alt-X's teardown path past the loop
-exit is UNTRACED; (d) the port has NO Alt-M and NO Alt-X (rewrite/src/ui/ui.cpp
-grep: no music key at all) while the vendor ships both — porting Alt-M needs
-the persistence half measured first, since `[0x78863]` is saved/restored
-(0x597dd/0x59849); (e) the port's RETURN/SPACE next-turn (ui.cpp:1372) has NO
+guess is NOT cited and was NOT ported); (c) **CLOSED AT MEASUREMENT
+tALTCHORD-X 2026-12-29** — the teardown past the loop exit is TRACED END TO END
+(docs/re/_wip_tALTCHORDX.md F1-F5): clearing the guard makes the pump fall
+through 0x217de..0x2180b to ascend.cfg save `0x59810@0x217e3` -> **resume.gam
+write `0x53fe8@0x217ef`** (the filename immediate `0x2429ea` reads "resume.gam"
+at DS+0x9ea and is referenced NOWHERE else in the code; fn 0x53fe8 serialises
+the turn counter [0x254e10], the per-race arrays at 0x254c29/0x254c2a/0x254fd3
+stride 0x1ee, and the player's race index [0x2b658e], then writes via the int-21
+AH=0x40 writer 0x20c48) -> file-blob close `0x20778@0x217fb` (`[+0x110]==-1`
+open-state flag, flush 0x209b0, handle release 0x2a50c) -> `ret` -> caller
+0x7b817 -> 0x780ba -> the fn-pointer table DS+0x9724/+0x9728 -> tail-jump
+0x785d8 -> **`mov ah,0x4c / int 0x21` @0x785eb**, which the whole-code census
+(scripts/tALTCHORDX_exitscan.py: 74 int-0x21 sites, exactly ONE preceded by a
+0x4C AX/AH loader; the five int-0x20 PSP sites are elsewhere) shows is the
+image's ONLY DOS terminate. So Alt-X is SAVE-THEN-TERMINATE, not an eject, and
+the pump's return IS process exit. PREDICATE FINDING (corrects this
+iteration's first reading): the six arms that gate
+`[0x252ba0]==-1` (0x54d5c/0x54dd7/0x54df2/0x54e32/0x54ef4/0x54f4f, whole-span
+displacement census) are exactly the DEBUG arms W/E/D/F/R/P — runtime 0x252ba0 ==
+DS+0x10ba0 is the already-named `nougat.lf` flag (0 = off in 266/277 ordinary
+saves), so the guard marks the DEAD arms; the SHIPPED arms carry no such gate
+(Alt-M 0x54e16 / Alt-N 0x54e24 / Alt-G 0x54e69 carry none; Alt-S 0x54d74 /
+Alt-L 0x54d9c carry only the screen predicate `[core+0x4226]>>16 != 8`).
+Alt-X is therefore unconditionally live on every screen. NAMED PORT DELTA: the
+port's whole ALT chain sits behind `!abilityOpen` (t409 modal model) where the
+vendor's Alt-X arm has NO predicate — kept as-is rather than carving a
+chord-level exception, and named here; (d) **CLOSED AND SHIPPED** — the Alt-M HALF by tALTCHORD-M 2026-12-29
+(the persistence half is named: `[0x78863]` is dword 1 of the 12-byte
+`ascend.cfg`, READ once at boot by fn 0x5979c (caller 0x216c4) and WRITTEN once
+at loop-exit by fn 0x59810 (caller 0x217e3), never on the keypress — see
+docs/re/_wip_tALTCHORDM.md F1-F11 for the transfer syscalls that prove direction
+and the four-run runtime witness), and the ALT-X HALF by tALTCHORD-X
+2026-12-29: the campaign rail now carries Alt-X as a PROCESS EXIT (ui.cpp
+KMOD_ALT chain, law helper `ascend::ui::altChordExit` in ui.h), which is what
+leg (c)'s trace licenses — `quitCause="alt-x-quit"`, `quit=true`, and
+`toTitle` STAYS FALSE so the process ends instead of ejecting (Escape's leg,
+tESC-1). Runtime witness scripts/tALTCHORDX_witness.sh A1-A5: Alt-X on the
+campaign map exits the process with cause `alt-x-quit`, prints no "ui to
+title", writes ascend.cfg (12 bytes) on the way out, and the Escape control
+still ejects with the process alive; 5 pins
+tests/test_altchordx_taltchordx.cpp, 4-mutation kill (eject-instead-of-exit,
+widened predicate, no-op chord, dropped modal guard). NAMED UNPORTED DELTAS:
+no resume.gam snapshot on the port's exit (the port has no cited writer for
+that format — REFUTED-ROUTES: the vendor RESUME.GAM lacks the reference
+metadata; supply-your-own slots only) and the DOS `int 21/AH=4C` terminate
+becomes returning from main()
+(e) the port's RETURN/SPACE next-turn (ui.cpp:1372) has NO
 vendor basis on the map screen — ENTER(0x1c)/SPACE(0x39) are absent from the
 global tree (fall through 0x55001 -> 0x54ead) and the ONLY vendor ENTER/SPACE
 arm is K5 BatModeWnd's msg-3 tree 0x1afe1 -> 0x1af65 (`[ebp+0x5036] = -1`,

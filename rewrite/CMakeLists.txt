@@ -314,6 +314,7 @@ add_executable(run_tests
   tests/test_audio.cpp
   tests/test_musiccycle_tp9musicport.cpp
   tests/test_altchordm_taltchordm.cpp
+  tests/test_altchordx_taltchordx.cpp
   tests/test_sound_t395.cpp
   tests/test_sfxpress_t404.cpp
   tests/test_ships.cpp

@@ -1927,6 +1927,37 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // re-process the same event forever.
                 if (letter == 'm') {
                     if (audio) audio->toggleMusicMuted();
+                } else if (letter == 'x') {
+                    // tALTCHORD-X Alt-X (quit) — vendor ALT dispatcher fn
+                    // 0x54d18 -> second-level dispatcher 0x54f7b `cmp ax,0x2d /
+                    // je 0x214217`, arm 0x54dc7 `xor ecx,ecx; mov [0x24860c],ecx`
+                    // = CLEARS THE PUMP LOOP GUARD. The pump's guard at 0x217d5
+                    // (`cmp dword [0x24860c],-1 / je <back to the pump>`) then
+                    // falls through to its exit tail: ascend.cfg save (0x59810
+                    // @0x217e3), resume.gam write (0x53fe8 @0x217ef), file-blob
+                    // close (0x20778 @0x217fb), ret -> caller 0x7b817 -> 0x780ba
+                    // -> the fn-pointer table DS+0x9724/+0x9728 -> tail-jump
+                    // 0x785d8 -> `mov ah,0x4c / int 0x21` at 0x785eb. That is
+                    // the ONLY DOS terminate (int 21 with AX=4C) in the whole
+                    // code span (census: 74 int-21 sites, 1 with a 0x4C loader —
+                    // scripts/tALTCHORDX_exitscan.py), so the pump's return IS
+                    // the process exit. LAW: Alt-X QUITS, it does not eject —
+                    // `toTitle` stays FALSE here, which is the single bit that
+                    // separates this from Escape (tESC-1: the vendor ESC arm
+                    // 0x54e96 calls only the pop FUN_00057020, no exit syscall,
+                    // and lands on the title with the campaign alive). Gate B
+                    // 0x54939 (ALT held) is upstream of the whole chord tree, so
+                    // the vendor's arm is live on EVERY screen — hence this arm
+                    // sits in the shared ALT chain, not in a screen branch.
+                    // Deltas named in ui.h altChordExit(): the vendor's arm has
+                    // NO predicate (the [0x252ba0] gate some other arms carry is
+                    // the DS+0x10ba0 nougat.lf DEBUG flag, not a modal), while
+                    // this chain sits behind the port's !abilityOpen modal guard;
+                    // and no resume.gam snapshot (the port has no cited writer for
+                    // that format and does not invent one — ascend.cfg IS written,
+                    // AudioCfgGuard covers this return).
+                    quitCause = "alt-x-quit";  // tPF-1d: name the cause
+                    quit = true;               // toTitle STAYS FALSE: exit, not eject
                 } else if (letter == 'l') {
                     // tP10-LOAD (user ruling 2026-12-24): an accepted pick
                     // now LOADS. The old seam comment ("no campaign-state

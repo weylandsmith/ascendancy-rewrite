@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-29
+- Alt-X now quits the game from anywhere in a campaign, not just from the title
+  menu. In the original the chord clears the main loop's running flag, which
+  makes the game save its settings, save its resume snapshot, and then hand
+  itself back to the operating system — it is a real exit, and it works on every
+  screen. Escape keeps doing something different, exactly as in the original: it
+  steps back out to the title menu with your game still loaded. So the two keys
+  now differ in the one way they are supposed to — one leaves the game, the
+  other leaves the map.
 - Alt-M now mutes and unmutes the music, and the game remembers which way you
   left it — including on a machine with no working sound device. The setting is
   kept in a small settings file beside your saves and is read once when the game

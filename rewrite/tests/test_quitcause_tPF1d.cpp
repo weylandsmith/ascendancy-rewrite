@@ -65,8 +65,8 @@ TEST(quitcause_every_path_named_tPF1d) {
     // handoff), save-screen (tSHIPYARD-5-SAVE Alt-S writer leg), cap,
     // victory. Causes: declaration initializer + the same 7 assignments = 8
     // (doEscape's site takes the cause via its parameter).
-    CHECK(quits == 7);
-    CHECK(causes == 8);
+    CHECK(quits == 8);
+    CHECK(causes == 9);
     // The named paths (D31's list, minus victory which is its own test).
     CHECK(src.find("\"sdl-window-close\"") != std::string::npos);
     CHECK(src.find("\"escape-key-at-bottom\"") != std::string::npos);
@@ -75,6 +75,11 @@ TEST(quitcause_every_path_named_tPF1d) {
     CHECK(src.find("\"load-pick\"") != std::string::npos);  // tP10-LOAD
     CHECK(src.find("\"save-screen-quit\"") != std::string::npos);
     CHECK(src.find("\"harness-turn-cap\"") != std::string::npos);
+    // tALTCHORD-X: the campaign-rail Alt-X quit (vendor arm 0x54dc7 clears the
+    // pump loop guard -> ascend.cfg save -> resume.gam write -> the sole DOS
+    // terminate at 0x785eb). It is a PROCESS EXIT, so it names its cause like
+    // every other quit site but must NOT raise toTitle (test_altchordx_*).
+    CHECK(src.find("\"alt-x-quit\"") != std::string::npos);
     // doEscape must take the cause so the keyboard leg and the corner-click
     // leg are distinguishable (both share the else-branch).
     CHECK(src.find("doEscape(\"escape-key-at-bottom\")") != std::string::npos);

@@ -146,6 +146,66 @@ bool contAdvanceHalts(const ascend::game::CampaignEvent& ev);
 // a turn that costs more than the period simply runs slower, for free.
 inline constexpr int kContAdvanceTickMs = 32;
 
+// tALTCHORD-X (2026-12-29, docs/re/_wip_tALTCHORDX.md F1-F5): which ALT chord
+// ENDS THE PROCESS. Vendor chain, every link measured:
+//   TRIGGER   Gate B 0x54939 `cmp eax,[0x28a4a4]` (ALT held) is UPSTREAM of
+//             the whole chord tree, so the chord is live on EVERY screen.
+//             Dispatcher fn 0x54d18 reads the scancode word [0x28a4c4];
+//             `cmp ax,0x31 / jb 0x2143cb` falls to the second-level dispatcher
+//             at payload 0x54f7b, whose FIRST test is `cmp ax,0x2d / je
+//             0x214217` -- scancode 0x2d is 'X'. A whole-code-span branch
+//             census finds EXACTLY ONE branch into that arm (the `je` at
+//             0x54f7f), so it is reached only through this scancode dispatch.
+//   PREDICATE NONE. 0x54dc7 is `xor ecx,ecx; mov [0x24860c],ecx; mov eax,0;
+//             ret` -- unconditional. SIX other arms in that tree test
+//             `cmp [0x252ba0],-1` (0x54d5c, 0x54dd7, 0x54df2, 0x54e32, 0x54ef4,
+//             0x54f4f -- whole-span disp census), and that word is DS+0x10ba0,
+//             the `nougat.lf` DEBUG flag (0 = off in 266/277 ordinary saves):
+//             those six ARE the debug arm set W/E/D/F/R/P, dead in shipped
+//             play. So the guard marks DEBUG arms, not modals, and Alt-X being
+//             ungated is the normal shape for a shipped chord (Alt-M 0x54e16,
+//             Alt-N 0x54e24, Alt-G 0x54e69 carry no predicate at all; Alt-S
+//             0x54d74 and Alt-L 0x54d9c carry only a screen predicate
+//             `[core+0x4226]>>16 != 8`).
+//   RESOLVER  [0x24860c] = 0 clears the pump loop guard: 0x217d5
+//             `cmp dword [0x24860c],-1 / je <back to the pump>` stops looping
+//             and the pump FALLS THROUGH to its exit tail -- ascend.cfg save
+//             (0x59810 @0x217e3), resume.gam write (0x53fe8 @0x217ef), file-blob
+//             close (0x20778 @0x217fb), ret.
+//   TERMINUS  caller 0x7b817 -> 0x780ba -> two indirect calls through the
+//             fn-pointer table at DS+0x9724/+0x9728 -> tail-jump 0x785d8 ->
+//             `mov ah,0x4c / int 0x21` at 0x785eb: DOS TERMINATE. Whole-code
+//             census (scripts/tALTCHORDX_exitscan.py): 74 `int 0x21` sites,
+//             EXACTLY ONE whose nearest preceding AX/AH loader is 0x4C -- this
+//             one. The pump's return IS the process exit; no second route.
+// So Alt-X is save-then-quit, NOT an eject: Escape stays the eject-to-title leg
+// (tESC-1, vendor ESC arm 0x54e96 calls only the pop FUN_00057020, no exit
+// syscall anywhere in its chain). The two exits differ in exactly one bit:
+// whether the process survives. NAMED DELTAS, deliberately not copied:
+//   (1) MODAL GUARD. The vendor's Alt-X arm carries NO predicate. The six arms
+//       in that tree that do gate on `[0x252ba0]==-1` are the DEBUG arms (that
+//       word is DS+0x10ba0, the `nougat.lf` debug flag — 0 = off in 266/277
+//       ordinary saves), so the guard marks dead-in-shipped-play arms, not
+//       modals. The port's whole ALT chain sits behind `!abilityOpen` (the
+//       t409 modal model), so Alt-X is inert while the ability modal is open
+//       where the vendor's would fire. Kept as-is: carving a chord-level
+//       exception to the port's own modal model is a bigger invention than the
+//       delta, and no witness shows the vendor firing Alt-X under a modal.
+//   (2) no resume snapshot -- the vendor also writes resume.gam on this path
+//       (fn 0x53fe8 with the filename immediate 0x2429ea == "resume.gam", the
+//       ONLY reference to that string in the code). The port has no cited
+//       writer for that format (title.cpp: the vendor RESUME.GAM is NOT faked)
+//       and does not invent one. ascend.cfg IS written: AudioCfgGuard in
+//       main.cpp covers every return, this one included.
+enum class AltChordExit { kNone, kQuitProcess };
+
+// The law as data: 'x' ends the process, every other chord letter does not.
+// The title screen's Alt-X (boot.cpp `letter == 'x'` -> BootState::Quit) is the
+// same vendor chord on the other side of the Gate-B boundary.
+inline AltChordExit altChordExit(char letter) {
+    return letter == 'x' ? AltChordExit::kQuitProcess : AltChordExit::kNone;
+}
+
 // t631-RSSCROLL (user notes Research-3 "up/down scroll too slow"): the
 // pump-period CATCH-UP helper. MEASURED defect (docs/re/_wip_t631RSSCROLL.md
 // W4): the pump blocks live inside the paint block (ui.cpp `if (!paintNow)

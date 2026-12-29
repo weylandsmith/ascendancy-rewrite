@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-29T06:40
+updated: 2026-12-29T13:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,70 +101,108 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tALTCHORD-M (MEASURE THE Alt-M MUSIC TOGGLE'S PERSISTENCE HALF, THEN PORT
-THE KEY — the only OPEN ledger row with a leg that is statically measurable in
-~20 probes AND ships a player-visible behaviour).
-ORDERING: tP20B-PASSPUMP (LANDED below) CLOSED the Pass/Auto question as an
-honest negative — fn 0x41260 is the DAY ADVANCE'S OWN order executor (second
-caller 0x2554f inside fn 0x24f24) and the Pass pump calls the same door in
-VALIDATE-ONLY mode (kick edx=0 vs the sweep's edx=1 gating the whole commit at
-0x4a2d4), so the vendor's Pass moves NO ship and porting it onto the port's
-click-time commit would be a FIDELITY BUG: OQ-PANECTRL now names its real
-dependency (the per-ship power/moves/aim model, OQ-019 family) and is NOT
-closable this way. Every other open row needs a CAPTURE (tP19f face-jumptable
-arms, tP10-SHIPCMD-L4 march step rate, tQ11-YAWRATE) or a USER WITNESS
-(OQ-SHIPLISTALIGN label column; PLAYTEST-13 — re-grepped this iteration,
-docs/DECISIONS.md still has ZERO "P13 " lines). OQ-ALTCHORD leg (d) is the one
-open leg that closes with static measurement plus a code change.
-DO, IN THIS ORDER (~20 probes):
-(1) READ THE PERSISTENCE PAIR: fn 0x597cc / 0x597dd (save) and 0x59838 /
-    0x59849 (restore) around the AUDIO_OBJ+0x22b flag (runtime 0x78863 =
-    AUDIO_OBJ 0x78638 + 0x22b; OQ-ALTCHORD cites these addresses but never
-    NAMED what they persist TO — a save-game member, a CFG/INI file, or a
-    register blob). Name the target by its FILE/record and the field's byte
-    position; state whether a shipping save carries it (grep the ring saves in
-    work/r1/playcap/save/ for the field once the record is named — scripts/
-    tP19e_dump.py's BDA+P0 addressing resolves the runtime address).
-(2) READ THE READER HALF: 0x54cd9 is the pump's music selector that branches on
-    the flag (start 0x4fa54, whose own 0x4fa5c REFUSES once the flag is -1 /
-    stop 0x4f9bc). Name what the flag gates at 0x54cd9 (which track class /
-    which state) and confirm the toggle semantics of the Alt-M arm 0x54e16
-    (`not [0x78863]`) against the vendor's OWN key label table (windows.txt /
-    the 0x54d18 tree, OQ-ALTCHORD F-table) — do NOT re-derive the 13-arm tree.
-(3) PORT Alt-M into rewrite/src/ui/ (the port has NO music key at all —
-    OQ-ALTCHORD (d), grep-verified): the ALT-GATED key surface already exists
-    (ui.cpp:1841/1843/1877/1902 use KMOD_ALT), so add the arm with the MEASURED
-    gate + toggle, and pin it. PERSISTENCE: port ONLY what step 1 names; if the
-    flag lives in a file/format the port does not write, ship the in-session
-    toggle and NAME the persistence seam — do not invent a config format.
-(4) STRICT-CLOSE OQ-ALTCHORD leg (d) ONLY if both halves are cited; otherwise
-    write the honest negative and keep the row open. Legs (a) Alt-G effect,
-    (b) Alt-N reader, (c) Alt-X teardown, (e) the RETURN/SPACE next-turn key
-    (a USER call), and (f) the '-'/=' ALT-gating delta are OUT OF SCOPE here —
-    do not widen this task into them.
-DO NOT: re-derive the 13-arm ALT tree, the Gate B ALT-held law, or the Alt-S/L
-state ids (OQ-ALTCHORD closed those at measurement); re-derive the Pass/Auto
-pump, its gates, or fn 0x41260 (tP20/tP20B F1..F13 — CLOSED as a named seam,
-see the LANDED block); port fn 0x41260 as a Pass handler (a validate-only round
-is NOT a movement commit); add a "pending jobs" gate to advanceOnce() (REFUTED,
-REFUTED-ROUTES tP20 entry); read a jumptable/data immediate as a PAYLOAD offset
-when it is a RUNTIME-linear address (the 0x200694 trap, tP20B F12c — subtract P0
-first); read save data at mem[DS+off] without the +H header offset; start a
-capture (playcap frozen at turn 1086).
+NEXT tALTCHORD-G (NAME THE Alt-G EFFECT THROUGH ITS READER, THEN PORT IT ONLY IF
+THE EFFECT IS NAMED — the last unmeasured arm of OQ-ALTCHORD, and the only open
+row closable by STATIC reading with the tooling this iteration just built).
+ORDERING: tALTCHORD-X (LANDED below) closed OQ-ALTCHORD legs (c) and (d) and
+shipped campaign-rail Alt-X. Of the four legs left: (b) Alt-N's whole-image
+reader census is DONE and found no reader (do NOT re-run it); (e) RETURN/SPACE
+is a USER call (removing a shipped convenience key is the user's, and
+docs/DECISIONS.md still has ZERO "P13 " lines as of this iteration — PLAYTEST-13
+stays unanswered); (f) the '-'/=' ALT-gating delta is ALREADY fully measured and
+needs a port plus a pin, not a measurement — it is the first FLAT QUEUE row and
+is the fallback if Alt-G's reader turns out to name nothing, and this iteration's
+own disassembly supplies the missing half of its evidence (see queue row (f)).
+Every other open row needs a CAPTURE (tP19f face-jumptable arms 1/3,
+tP10-SHIPCMD-L4 march step rate, tQ11-YAWRATE) and the playcap is FROZEN at turn
+1086, or a USER WITNESS (OQ-SHIPLISTALIGN label column), or is blocked on the
+per-ship power/moves/aim model (OQ-PANECTRL = OQ-019 family, not measurement).
+Alt-G is the one row where a static read can still ship a player-visible key.
+DO, IN THIS ORDER (~15-20 probes, tooling ready: scripts/tALTCHORDX_dis.py is a
+generic disasm / E8-xref / DS-data dump over SAVE runtime bytes with both
+notation traps already fixed — reuse it, do not rewrite it):
+(1) READ THE Alt-G ARM END TO END: payload 0x54e69 (`lea ebx,[ecx+0x24db0]` then
+    call 0x1df4d0, then the two further callees OQ-ALTCHORD names, 0x35ea8 and
+    0x1f898). Name each callee by WHAT IT MUTATES, not by shape, and tag every
+    address TRIGGER / PREDICATE / RESOLVER / PRESENTATION per D46. Scancode is
+    0x22 and the arm is reached through the FIRST-level dispatcher leg `cmp
+    ax,0x26 / jb 0x2141ec` — the tree itself is CLOSED, do not re-derive it.
+(2) READ THE READER 0x1fc43 and name what behaviour depends on core+0x2eec (the
+    0/-1 pair). A reader gating a PAINT/presentation path is portable; a reader
+    reachable only from a debug path is DEAD IN SHIPPED PLAY exactly like the
+    W/E/D/F/R/P arms, which gate on DS+0x10ba0 (`nougat.lf`, measured 0 = off in
+    266/277 saves). Establish REACHABILITY FROM THE PAINT PATH before porting —
+    that is the step that decides whether this row ships anything at all.
+(3) PORT ONLY IF STEP 2 NAMES AN EFFECT. Add the arm to ui.cpp's KMOD_ALT chain
+    as an else-if (NEVER `continue` — that loop re-fetches its event at its TAIL,
+    so a `continue` re-processes the same event forever; see the Alt-M/Alt-X arms
+    for the shape). Pin it, cite the flowmap-keyboard.md Alt-G ROW ID in the
+    commit body, and add one CHANGELOG.md line under `## YYYY-MM-DD` in PLAYER
+    terms. If step 2 names nothing, write the honest negative into the ledger,
+    leave leg (a) OPEN, and ship NO code — a RESOLVER without a named effect is
+    not a licence to invent one (D46).
+(4) STRICT-CLOSE leg (a) ONLY with a named effect plus a cited address. Legs (b),
+    (e), (f) are OUT OF SCOPE here.
+DO NOT: re-derive the 13-arm ALT tree, Gate B, or the Alt-S/L state ids (closed,
+OQ-ALTCHORD); re-derive the ascend.cfg format, its direction, or its
+read-at-boot/write-at-exit timing (tALTCHORD-M F1-F6 — direction is proven by the
+TRANSFER SYSCALLS AH=0x3f vs AH=0x40, NOT by open-mode bit arithmetic, which that
+iteration tried and did NOT resolve); re-open Alt-X or the loop-exit teardown
+(CLOSED tALTCHORD-X: ascend.cfg save 0x59810@0x217e3 -> resume.gam write
+0x53fe8@0x217ef -> file close 0x20778@0x217fb -> the image's ONLY DOS terminate
+`mov ah,0x4c / int 0x21` @0x785eb); re-run the Alt-N whole-image reader census;
+port fn 0x41260 as a Pass handler (a validate-only round is NOT a movement
+commit; the "pending jobs" gate on advanceOnce() is REFUTED, REFUTED-ROUTES
+tP20); read a jumptable/data immediate as a PAYLOAD offset when it is a
+RUNTIME-linear address (subtract P0 first); read save data at mem[DS+off]
+without the +H header offset; start a capture (playcap frozen at turn 1086).
+TWO NOTATION TRAPS ALREADY SOLVED — do not re-hit them (docs/re/_wip_tALTCHORDX.md
+F0): (i) whether a printed address is RUNTIME or PAYLOAD depends on whether the
+disassembler subtracts P0; tALTCHORDX_dis.py prints PAYLOAD, older docs often
+quote RUNTIME (runtime 0x213438 == payload 0x53fe8), so convert before quoting;
+(ii) a DS data immediate reads at member index `imm + H`, NOT `imm - P0 + H` —
+the wrong form reads ZEROS and looks like "the string is not there", which cost
+tALTCHORD-X one wrong conclusion. Two-second self-test: DS+0x1ca1 must read
+`abres%02d` and DS+0x2a14 must read `%d %d`.
+NOTE FOR ANY UI RUN: `--intro 0` HANGS before the title screen on this machine
+(pre-existing, unrelated to audio; tALTCHORD-M F11) — use the default intro for
+runtime witnesses.
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
   scripts/tP13_ruling_page.py, live 2026-12-26; Question 6 OTHER^ITEMS LIST
-  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-29 tP20 — grep returned ZERO
-  P13 lines). Any "no" on P13 select/attack/orders -> that leg becomes the next
-  measure task WITH the user's witness attached.
+  ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-29 tALTCHORD-M — grep
+  returned ZERO P13 lines). Any "no" on P13 select/attack/orders -> that leg
+  becomes the next measure task WITH the user's witness attached.
+- OQ-ALTCHORD leg (f) the '-'/=' ALT-gating delta, MEASURED AND UNPORTED — the
+  cheap next one if tALTCHORD-G stalls (OQ-ALTCHORD leg (f) holds the K3/K4
+  scale-arm evidence; tALTCHORD-X measured the DISPATCHER half of this leg, so
+  it needs no further measurement): sc 0x0c '-' and 0x0d '=' are NOT in the
+  13-arm ALT set, so they walk the dispatcher to its unclaimed exit — 0x54d18
+  `cmp ax,0x20 / jb 0x2143ff` -> 0x54faf `cmp ax,0x12 / jb 0x214441` -> 0x54ff1
+  `cmp ax,1 / jb..jbe` (neither for 0xc/0xd) `cmp ax,0x11 / je` (no) -> 0x5500b
+  `mov eax,0xffffffff; ret` = UNCLAIMED; back at Gate B, 0x54956 `cmp eax,-1 /
+  jne 0x213dcb` does NOT jump, so control FALLS THROUGH to the msg-3 broadcast
+  at 0x5495b (edx=3, ecx=scancode) and reaches the K3/K4 pump-scale arms. So
+  the vendor scales the pump on Alt+'-' / Alt+'='. The port requires
+  `!KMOD_ALT` (ui.cpp:1398-1401, 1433-1435) so it is STRICTER — Alt+'-' does
+  nothing there. Fix = accept the scale keys with ALT held too, pin, CHANGELOG.
+- OQ-ALTCHORD legs still open and NOT closable statically: (b) Alt-N effect
+  (persisted as ascend.cfg dword 0, whole-image census found NO reader — do NOT
+  re-run it), (e) RETURN/SPACE next-turn (USER call: removing a shipped
+  convenience key is the user's, and the vendor's map-screen next-turn is the
+  NEXTTURN BUTTON per flowmap-keyboard F2).
+- tALTCHORD-M RESIDUE (named, not ported): ascend.cfg dword 2 (core+0x24dac,
+  float 1.0) has NO cited reader — the port round-trips dwords 0 and 2 verbatim
+  rather than inventing semantics; and the port's unmute lets the music cycle
+  pick a NEW tune, whereas the vendor's stop fn 0x4f9bc does NOT clear its
+  last-tune word (a named delta, documented at the call site).
 - OQ-PANECTRL REMAINING LEG: NAMED ARCHITECTURAL SEAM, NOT closable by static
-  measurement (tP20B-PASSPUMP, LANDED below): the vendor's Pass runs a
-  VALIDATE-ONLY per-race order round (kick edx=0; the commit at 0x4a2d4 is
-  gated on edx==1, which only the DAY-ADVANCE sweep 0x25560/0x25570 passes), so
-  Pass moves no ship and the port's ShipInTransit (campaign.h:236) has no
-  power/moves/aim word to model it — same family as OQ-019. Repeat and
-  OtherItems are SHIPPED (tP10-REPEAT-PORT, tP10-OTHERITEMS).
+  measurement (tP20B-PASSPUMP): the vendor's Pass runs a VALIDATE-ONLY per-race
+  order round (kick edx=0; the commit at 0x4a2d4 is gated on edx==1, which only
+  the DAY-ADVANCE sweep 0x25560/0x25570 passes), so Pass moves no ship and the
+  port's ShipInTransit (campaign.h:236) has no power/moves/aim word to model it
+  — same family as OQ-019. Repeat and OtherItems are SHIPPED.
 - tP19f RESIDUE (named, not ported): face jumptable 0x1f1744 has EIGHT arms and
   flags 1/3 (enabled with bit2 CLEAR) remain UNWITNESSED — 140/140 saves carry 5
   or 0; also unwitnessed any FILTERED state (COSMOSWnd mask +0xd8 is 0xff in
@@ -205,9 +243,7 @@ FLAT QUEUE (one row each; superseded text deleted — git history is the archive
   rig scripts/tQ11NEB4_rig.py).
 - tP10-SHIPORDER ISSUE-leg seam F5.2 (REFUTED-BY-CAPTURE for a live witness;
   waits on playtest acceptance).
-- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-ALTCHORD port
-  deltas.
-
+- OPEN ledger rows OQ-SHIPLISTALIGN label-column arithmetic; OQ-016, OQ-019.
 
 
 GUARDRAILS: RE tools run under /home/hrethric/tools/revenv/bin/python (capstone
@@ -332,6 +368,143 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tALTCHORD-X 2026-12-29 (THE LOOP-EXIT TEARDOWN IS NAMED: THE VENDOR'S
+Alt-X SAVES ascend.cfg, SAVES resume.gam, AND HANDS THE PROCESS BACK TO DOS --
+SO Alt-X IS NOW ON THE CAMPAIGN RAIL AS A REAL QUIT, AND Escape STAYS THE
+EJECT-TO-TITLE LEG; docs/re/_wip_tALTCHORDX.md F1-F5; SHIPS CODE + 5 PINS + A
+RUNTIME WITNESS; OQ-ALTCHORD legs (c) AND (d) CLOSED):
+TEARDOWN CALL 1 IS A SAVE, NOT A CLOSE (F1): `0x217ef call 0x53fe8` carries
+eax=0x2429ea, which is a STRING-POOL OFFSET reading "resume.gam" (member
+0x242a72) -- a FILENAME, not the message id / resource id / class index the
+assignment hypothesised. Whole-payload immediate census: 0x2429ea appears at
+EXACTLY ONE site, this call. fn 0x53fe8 (0x53fe8..0x5417b) opens it (0x20728),
+serialises the TURN COUNTER [0x254e10], the per-race arrays at 0x254c29 /
+0x254c2a / 0x254fd3 (stride 0x1ee, bound [0x255b96]>>16) and the player's own
+race index [0x2b658e], writes via the SAME int-21 AH=0x40 writer 0x20c48 the
+ascend.cfg save uses, then closes (0x20778). Four callers (0x217ef, 0x290c8,
+0x35707, 0x52b80) so 0x53fe8 is a GENERAL snapshot writer, not a quit routine:
+what the teardown uniquely decides is that the write happens ON THE EXIT PATH.
+TEARDOWN CALL 2 (F2): `0x217fb call 0x20778` closes the pump's own 0x418-byte
+file blob (flush 0x209b0, open-state flag [+0x110] == -1, handle release
+0x2a50c) -- the same generic close the ascend.cfg handles use, 30 call sites.
+THE CHAIN IS COMPLETE (F3, D46 roles): TRIGGER Gate B 0x54939 (ALT held,
+UPSTREAM of the whole chord tree so the chord is live on EVERY screen) ->
+dispatcher 0x54d18 -> second-level dispatcher 0x54f7b `cmp ax,0x2d / je
+0x214217` (sc 0x2d = 'X'; NO jcc/jmp anywhere else in the tree targets that arm,
+which is why a whole-payload target scan finds nothing -- it is reached only
+through the scancode-range dispatch). PREDICATE: NONE inside the arm
+(`xor ecx,ecx; mov [0x24860c],ecx; ret`). CORRECTION TO THIS ITERATION'S FIRST
+READING: the six arms that DO gate `[0x252ba0] == -1` (0x54d5c/0x54dd7/
+0x54df2/0x54e32/0x54ef4/0x54f4f — whole-span displacement census) are the DEBUG
+arms -- that word is DS+0x10ba0, the already-named
+`nougat.lf` flag (0 = off in 266/277 saves) -- so the guard marks DEAD arms, not
+modals, and Alt-X having no predicate matches every shipped arm (Alt-M/N/G none;
+Alt-S/L only the screen predicate `[core+0x4226]>>16 != 8`). RESOLVER clearing
+[0x24860c] makes the pump guard 0x217d5 FALL THROUGH to its exit tail. TERMINUS:
+caller 0x7b817 -> 0x780ba -> fn-pointer table DS+0x9724/+0x9728 -> tail-jump
+0x785d8 -> `mov ah,0x4c / int 0x21` @0x785eb. CENSUS (scripts/
+tALTCHORDX_exitscan.py): 74 int-0x21 sites in the code span, EXACTLY ONE with a
+0x4C AX/AH loader, so the pump's return IS process exit and no second route
+competes with it. THEREFORE Alt-X != Escape: the ESC arm 0x54e96 calls only the
+pop FUN_00057020 with no exit syscall anywhere in its chain (tESC-1), which is
+why the two keys must stay observably different.
+SHIPPED: campaign-rail Alt-X = PROCESS EXIT (ui.cpp KMOD_ALT chain else-if, law
+helper ascend::ui::altChordExit in ui.h) -- quitCause "alt-x-quit", quit=true,
+and toTitle STAYS FALSE so the process ends instead of ejecting. RUNTIME
+WITNESS scripts/tALTCHORDX_witness.sh A1-A5 on the real binary under Xvfb:
+Alt-X on the campaign map EXITS the process (rc=0, cause line
+`ui quit cause=alt-x-quit`), prints NO "ui to title", WRITES ascend.cfg (12
+bytes) on the way out, and the Escape CONTROL still ejects with the process
+alive -- the two exits are observably distinct. 5 pins
+tests/test_altchordx_taltchordx.cpp, suite 1214/1214, 4-mutation kill (eject-
+instead-of-exit killed by 2 pins, widened predicate 27 failures, no-op chord,
+dropped modal guard). test_quitcause_tPF1d census 7->8 quits / 8->9 causes.
+NAMED UNPORTED DELTAS: (1) the port's ALT chain sits behind !abilityOpen where
+the vendor's Alt-X arm has no predicate at all -- kept, since carving a
+chord-level exception into the port's own modal model is a bigger invention than
+the delta and no witness shows the vendor firing Alt-X under a modal; (2) NO
+resume.gam snapshot on the port's exit -- the port has no cited writer for that
+format (REFUTED-ROUTES: the vendor RESUME.GAM lacks the reference metadata;
+supply-your-own slots only) and does not invent one; ascend.cfg IS written,
+AudioCfgGuard covers every return including this one; (3) DOS int 21/AH=4C
+becomes returning from main().
+TWO NOTATION TRAPS THAT COST PROBES (F0, both now fixed in scripts/
+tALTCHORDX_dis.py): (i) whether a printed address is RUNTIME or PAYLOAD depends
+on whether the disassembler subtracts P0 -- tALTCHORD-M quoted RUNTIME
+(0x213438 == payload 0x53fe8), so convert before quoting; (ii) A DS DATA
+IMMEDIATE READS AT MEMBER INDEX `imm + H`, NOT `imm - P0 + H`; the wrong form
+reads ZEROS and looks like "the string is not there", which is exactly how the
+resume.gam finding was nearly missed. Two-second self-test: DS+0x1ca1 must read
+`abres%02d` and DS+0x2a14 must read `%d %d`.
+STILL OPEN: OQ-ALTCHORD legs (a) Alt-G effect, (b) Alt-N effect (census done, do
+NOT re-run), (e) RETURN/SPACE (USER call), (f) the '-'/=' ALT-gating delta --
+whose DISPATCHER half this iteration measured (sc 0x0c/0x0d are not in the
+13-arm set, walk to the unclaimed exit 0x5500b `mov eax,-1`, so Gate B 0x54956
+does not jump and the msg-3 broadcast at 0x5495b fires: the vendor DOES scale
+the pump on Alt+'-', the port's !KMOD_ALT guard is stricter). Also banked: the
+leg-(f) chain, so that row needs no further measurement.
+
+LANDED tALTCHORD-M 2026-12-29 (ALT-M MUTES THE MUSIC AND THE SETTING NOW SURVIVES
+THE RUN THROUGH ascend.cfg; THE PERSISTENCE TARGET IS NAMED, THE DIRECTION WAS
+BACKWARDS IN THE LEDGER, AND THE PORT WAS DROPPING THE SETTING ON ANY MACHINE
+WITH NO SOUND CARD; docs/re/_wip_tALTCHORDM.md F1..F12; SHIPS CODE + 6 PIN TESTS;
+OQ-ALTCHORD leg (d) SPLIT — Alt-M half CLOSED at measurement, Alt-X half OPEN):
+WHAT THE FLAG PERSISTS TO (leg (d)'s blocker, previously unnamed): NOT a
+save-game member. A 12-BYTE FILE, `ascend.cfg` (string verbatim at image offset
+0x860e1), three little-endian dwords, no header, no key names — dword0 ->
+AUDIO_OBJ(0x78638)+0x213, dword1 -> +0x22b (the Alt-M flag, runtime 0x78863),
+dword2 -> core+0x24dac. The shipped game/ascend.cfg is exactly that:
+00*4 | 00*4 | 00 00 80 3f (0, 0, float 1.0).
+DIRECTION WAS BACKWARDS: the ledger cited 0x597cc/0x59838 as (save, restore);
+MEASURED THE OTHER WAY — 0x5979c is the LOAD (three 4-byte READS via 0x20b44 ->
+0x77a03 int 21 AH=0x3f), 0x59810 is the SAVE (three WRITES via 0x20c48 ->
+0x77b1b int 21 AH=0x40). Direction is proven by the TRANSFER SYSCALLS, not by
+open-mode bit arithmetic (0x7777e's `and eax,0x83` mask was chased and NOT
+resolved — F6 says so explicitly; do not re-derive it as if settled). Both are
+the SAME fn 0x20fd4: caller 0x216c4 on its BOOT path, caller 0x217e3 on its
+LOOP-EXIT path (reached when `cmp dword [0x660c],-1` at 0x217d5 stops looping —
+the same word Alt-X clears at 0x54dc7). So the file is READ ONCE AT BOOT, WRITTEN
+ONCE AT EXIT, NEVER on the keypress: the Alt-M arm 0x54e16 is a bare RAM
+`not dword [0x78863]`. A MISSING FILE IS THE DEFAULT — the load branches AROUND
+its three reads when the open fails (0x597c2 `test eax,eax / jne 0x597fa`).
+SCOPE OF THE FLAG: a GLOBAL music mute, not a campaign-pump-only mute — the pump
+fn 0x54650 gates BOTH of its blocks on it (pick leg 0x54bb5, service leg 0x54cd9
+-> stop 0x4f9bc / start 0x4fa54) and the AUDIO_OBJ play fn 0x4f86c refuses ANY
+tune at its FIRST instruction (0x4f87a `cmp [eax+0x22b],-1 / je -> ret`).
+MEASURED NEGATIVE: the subtitle-script music fn 0x67b85 (the DIGITALMUSIC path)
+contains NO reference to +0x22b — that path is NOT muted. The vendor ships NO
+'Alt-M' TEXTITEM (windows.txt grep -ci 'alt-' == 3: Alt-L/Alt-S/Alt-X only), so
+nothing draws a label for this key.
+SHIPPED: Alt-M on BOTH the title screen and the campaign rail (Gate B 0x54939 is
+UPSTREAM of the whole 13-arm tree, so the vendor's arm is live everywhere); the
+cfg read-at-boot/write-at-exit codec; the mute gate on playTune/playTuneOnce and
+on both pump blocks. 6 new pins (tests/test_altchordm_taltchordm.cpp), suite
+1209/1209, gate green.
+THE PORT BUG THE RUNTIME WITNESS FOUND (F11): main.cpp did `audio.reset()` when
+AudioEngine::init() failed and the cfg load/save sat on the SUCCESS branch, so on
+ANY machine with no sound card the setting silently never persisted — a PORT
+defect, not a vendor property (the vendor's load at 0x216c4 has NO dependency on
+the device being up; ascend.cfg is a settings file, not a device resource). Fix:
+keep the engine alive when the device open fails (every mixer call is already
+`inited_`-guarded) and hoist the load out of the success branch. WITNESS (this
+machine, no sound card, xvfb + tools/xsend keyalt): absent cfg -> Alt-M -> exit
+writes `00*4 ff*4 00 00 80 3f`; boot from that file logs `music=OFF` BEFORE any
+keypress; Alt-M again -> exit writes dword1 back to `00*4`; a no-toggle run
+writes `00*4 00*4 00 00 80 3f`. Dwords 0 and 2 round-trip verbatim.
+NAMED DELTAS (not fidelity claims): the port writes <savesDir>/ascend.cfg, NOT
+the vendor's CWD-relative name beside ascend.exe (the gate P0-checksums game/
+bidirectionally; --saves DIR is the port's only writable location); and the
+port's unmute lets the cycle pick a NEW tune whereas the vendor's stop fn
+0x4f9bc does NOT clear its last-tune word.
+STILL OPEN: leg (c) — but its ENTRY is now measured (F12): after the cfg save
+0x20fd4 makes EXACTLY TWO calls and returns, 0x53fe8(0x9ea, edx=0) at 0x217ef and
+0x20778(esp+0x418) at 0x217fb; their EFFECTS are unnamed, so the campaign-rail
+Alt-X stays unported (D46: no resolver-as-trigger quit path). Legs (a) Alt-G
+effect, (b) Alt-N effect (now known to be PERSISTED as cfg dword 0, still no
+cited reader), (e) RETURN/SPACE (USER call), (f) the '-'/=' gating delta:
+untouched. Also noted, NOT fixed: `--intro 0` hangs before the title screen on
+this machine (pre-existing, unrelated to audio — F11).
 
 LANDED tP20B-PASSPUMP 2026-12-29 (THE PASS/AUTO ROUND IS THE DAY ADVANCE'S OWN
 ORDER EXECUTOR RUN IN VALIDATE-ONLY MODE BY THE BUTTON — SO Pass MOVES NO SHIP,
@@ -855,115 +1028,3 @@ corner: parking at (0,0) to baseline the TL box hides the very glyph under test.
 corner pins live in test_research3d_t419.cpp and test_mapctl_t425.cpp; verify a
 pin's file before telling the next session where it is.
 
-
-LANDED tP18-HOTFACE-RACECONTROLS 2026-12-28 (THE RACE-FILTER BUTTONS NOW LIGHT
-UP UNDER THE MOUSE, IN THEIR OWN RACE COLOURS — MEASURED ON THE LIVE VENDOR,
-PORTED, PINNED, PORT-WITNESSED). THE LAW (docs/re/_wip_tP18RACECTRL.md F0..F11):
-the seven RACEnCONTROL filter slots on the map's bottom-right strip (windows.txt
-ln429-435, TYPE 3 children of RACECONTROLS 474,442-632,472, STATE "3 1 7 13")
-have a hover face that is NOT the rail/well 242->150 fill: it is the t425b face
-FAMILY's +3 member. LIVE WITNESS (scripts/tP18RACECTRL_live2.py, display :9,
-RFB->XTEST motion ONLY — zero clicks, since a click sends msg 62 and toggles a
-race filter; frames work/r1/tP18RACECTRL2/, census
-scripts/tP18RACECTRL_census.py): hovering a VISIBLE slot's 17x17 rect centre
-changes 208 of its 289 px — 191 face px + 17 mouse-arrow px — with the hue
-PRESERVED and luminance up ~+31: slot1 (0,85,41)->(0,142,66), slot2
-(74,40,74)->(132,69,140), slot3 (115,48,0)->(198,97,0), slot4
-(165,101,0)->(231,190,66); leave-clears next frame on all seven. n242 == n150 ==
-n202 == 0 in EVERY slot in EVERY frame, so tP15 F18(a)'s TYPE-3 prediction (the
-flat-fill law is not transferable here) is CONFIRMED. FILTERED slots 5-7 (the +4
-grey member, cold mean lum 33.2) show ONLY the 48 px arrow overlay — the face
-pixels do not move — so the predicate is `visible && pointer-in-rect`, not
-pointer alone. Negative controls: the 5 px gap between slots and the strip
-backdrop each light NOTHING, so the predicate is per-slot, not strip-level.
-MECHANISM IS A STATIC ART SWAP, NOT A RUNTIME RAMP (scripts/tP18_face_family.py
-+ tP18_memberid.py + tP18_perpixel.py, canonical t425b row-walk over
-extracted/ascend01/data/1starmap.shp): each measured cold colour IS that family's
-+2 member dominant palette index and each hot colour the SAME family's +3 member
-index (idx16 (0,85,40) -> idx18 (0,142,69); 20->22; 40->42; 24->26), within the
-live x11 drift L1<=5; per-pixel on slot 1 (family base 20, sprite aligned at the
-rect origin minus (1,1), 289/289 agreement between the live dark mask and the +2
-member's idx16 mask) cold = 191 px idx16 + 98 px bright, hot = 144 px idx18 + 81
-px bright + 64 px arrow, and 144+47(arrow-covered) == 191, 81+17 == 98 — every
-face pixel moved members. PORT: mapchrome.h kRaceSlotFrameHover(i) = base+3 and
-the pure picker raceSlotFace(i,visible,hot) (!visible -> +4 ALWAYS, visible&&hot
--> +3, else +2); ui.cpp:5703ff reads SDL_GetMouseState at paint time like the
-tP14/tP15 legs. PINS test_racehothover_tp18racectrl.cpp P0 picker cells / P1 the
-measured colour pair against game.pal + a negative pin that the hover colour is
-NOT kMapCtlWellHotIdx 150 / P2 per-slot geometry incl. both measured negative
-controls / P3 wiring; mutation A (hot arm deleted) and B (visible guard dropped)
-each die with 7 P0 failures; suite 1196/0 (was 1192/0). PORT WITNESS
-scripts/tP18RACECTRL_pwitness.py (Xvfb :98, scratch saves, WARP-only): exactly
-ONE slot shows its family's +3 dominant per hover frame, it is the hovered one,
-all seven leave frames return to cold 191 px. THREE NEW NAMED SEAMS, measured and
-deliberately NOT ported: (F8.2) the +2/+3 members' 33 idx103 outline px render in
-the race's BRIGHT tone live (slot1 (0,170,82) == pal idx19; exact: live bright px
-98 = 65 own-idx19 + 33 idx103 positions, one colour) and NO 1starmap record
-carries the live {191,98} shape (0 hits over all 68 records), so the vendor
-remaps idx103 at BLIT time while the port's plain blitShape paints them white —
-pre-existing since t425b, mechanism UNMEASURED; (F8.1) a 19x19 idx103
-((190,255,255)) 1-px ring at each VISIBLE slot's rect +/-1 (72 px = 19*4-4 per
-visible slot, 0 for filtered, present cold, survives hover) whose producer is
-UNMAPPED and whose backdrop k19 has ZERO idx103 px (decoded indices
-{0,44,104,193,195,196,197,200,242}) — D46 TRIGGER UNKNOWN, not ported; (F6) the
-windows.txt frame column is indexed by RACE and the live strip order is a
-PERMUTATION (live slot 3 paints family base 50 = RACE7CONTROL's face, live slot 4
-base 30 = RACE3CONTROL's), so the port's slot-indexed kRaceSlotFrameBase(i) is
-right only when the save's race order matches the table. PORT DEFECT FOUND BY
-THE WITNESS (F11, next task tP19-CORNERPROBE): the t419 corner "Exit <ESC>" popup
-(kCornerProbePx = 24, an explicitly labelled PORT DEFAULT) fires at slot 7's
-centre (619,457) — dx=21/dy=23 — and its 78x47 glyph (562,433)-(639,479) COVERS
-slots 5-7, while the VENDOR has NO popup there (measured from the already-captured
-work/r1/tP18RACECTRL2 frames: that box holds navy=6 white=0 green=0 px in every
-frame, slot 7 keeps its 191 black / 98 grey face px; only 15 white arrow px
-change) — so the port makes 3 of 7 race filters unreachable where the original
-does not. HARNESS NOTE: r1_game_health.py's NOWATCHER check matches the watcher
-cmdline against the ABSOLUTE OUT path (OUT=ROOT/work/r1/playcap at :50, matched
-at :156), so relaunching the watcher with a RELATIVE path leaves health RED while
-the feed banks fine — restart with the absolute path as r1_playcap_vnc.sh:186
-does. TASKING CORRECTION: the assignment placed these rows at "y=50..290 right
-above Intelligence" citing a t436 sighting of "four large circular race
-portraits" — those are the RACE_1..RACE_7 RAIL rows (ln725-826, TYPE 6, STATE
-"1 7", 474,7-632,271, SHAPEFRAME -1); the strip is at the sidebar BOTTOM and its
-STATE list contains 1, so it is on the map screen and needed ZERO clicks.
-
-LANDED tP17-HOTFACE-INTEL 2026-12-28 (THE INTELLIGENCE BUTTON NOW LIGHTS UP
-TEAL UNDER THE MOUSE ON THE SPECIES SCREEN — MEASURED ON THE LIVE VENDOR,
-PORTED, PINNED, PORT-WITNESSED). THE LAW (docs/re/_wip_tP17INTEL.md F1..F6):
-the Intelligence rail button (windows.txt ln843, TYPE 0, STATE "1 7", rect
-474,303-632,333, SHAPEFRAME -1) HAS the same hover face as the five map rail
-rows — whole-rect fill pal242 (12,32,48) -> pal150 (16,69,77) while the
-pointer is inside the rect on screen 7, navy on leave. LIVE VENDOR WITNESS
-(scripts/tP17INTEL_live.py, display :9, RFB->XTEST motion only, ONE click the
-whole protocol — RACES rail (553,295) opens screen 7; MOVE-only inside it):
-cold n=4756 t=0 -> hover teal t=4691 at (553,325) AND (500,320) -> leave
-cleared n=4756; vision-verified ("Intelligence" label navy cold / teal with
-the arrow on it). OVERLAP AMBIGUITY KILLED TWICE: (a) table control — of all
-132 windows.txt records, Intelligence is the ONLY window whose STATE list
-contains 7 AND whose rect overlaps 474,303-632,333; (b) band control — the
-pokes sit in the Intel-EXCLUSIVE band y317-333 (RACES ends y316): cold
-n=2612/t=0 -> hot n=0/t=2399. LAW complete per D46: TRIGGER mouse-move into
-the rect (no click); PREDICATE railActive (STATE "1 7") && in-rect;
-PRESENTATION the fill colour, label unchanged, no icon (WINITEMS 0). THE RAIL
-HOVER FACE IS UNIVERSAL across all six rail buttons — what differs per button
-is WHICH SCREEN it draws on (the STATE list), already modelled by railActive.
-THE tP16 EXCLUSION railHasHoverFace(Intelligence)==false was an
-over-generalisation of the MAP-side absence (no fill at all on screen 1 — a
-railActive fact, not a hover fact). PORT: hudlayout.h railHasHoverFace ->
-always true (railActive unchanged; the paint leg already routes every ACTIVE
-rail button through railFillColour, so screen 7 lights for free). PINS
-test_railhover_tp16hotrail.cpp: P0 flipped to hover-TRUE with the witness
-cited; P2 gains the screen-7 geometry arm (Intel-band pokes hit exactly 1
-active row on screen 7 / 0 on the map; (553,295) hits 0 active on screen 7 —
-RACES inactive there — and 1 on the map). MUTATION: re-adding the exclusion
--> 4 P0 kills; restored -> suite 1192/0. PORT WITNESS
-scripts/tP17INTEL_witness.sh + tP17INTEL_pcensus.py CENSUS_EXIT=0 (Xvfb :97,
-warp-only): cold n=4380 -> hover INTEL-only t=2512 + overlap t=1868 -> leave
-cleared; map frames show no Intel-band fill (matches vendor). OPERATIONAL
-(tP17 F5): the live session's Escape does NOT land via the RFB key channel —
-close the species menu with `DISPLAY=:9 ./tools/xsend "DOSBox-X 2025.02.01:
-ASCEND - 100%" key Escape` (title from xwininfo -root -tree; "Ascendancy" is
-the PORT's window title, not the vendor's); session left healthy on the map,
-ring banking. LEDGER: tP16 STILL-OPEN (a) CLOSED by measurement; (b)
-map-chrome and (c) NEXTTURN D46-block stay open. NEXT: tP18-HOTFACE-
-RACECONTROLS (the TYPE-3 species rows, third vtable).
