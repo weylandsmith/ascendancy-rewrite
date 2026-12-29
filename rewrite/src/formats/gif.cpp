@@ -184,6 +184,291 @@ bool gifDecodeFrame(const uint8_t* d, size_t len, GifFrame* out,
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// tALTCHORDG-PORT: the WRITER. Byte layout and code-width law lifted from the
+// vendor's own Alt-G screenshot facility — see gif.h for the byte-by-byte
+// citations (payload 0x35ea8 / 0x35d98 / 0x1f5014) and docs/re/_wip_tALTCHORDG.md
+// F8/F13. NOTHING here is a general-purpose GIF library: it emits exactly the
+// one shape the vendor emits (single frame, 8 bpp, global table, no extension
+// blocks), because that is the only shape this project has evidence for.
+// ---------------------------------------------------------------------------
+namespace {
+
+// The vendor's bit packer (fn 0x1f5014, payload 0x35bc4): LSB-first
+// (`shl edx,cl / or dh,dl` at 0x35bda/0x35bdf), codes packed into a pending
+// sub-block whose length byte is patched to 0xff when 256 bytes are pending
+// (0x35c02 `cmp ebx,0x100` -> `mov byte ptr [ebx],0xff`), so sub-blocks are at
+// most 255 data bytes — the GIF standard maximum.
+struct LzwWriter {
+    std::vector<uint8_t>* out;
+    std::vector<uint8_t> block;  // pending sub-block data (length byte added on flush)
+    uint32_t acc = 0;            // bits not yet byte-aligned
+    int nbits = 0;
+
+    void putCode(uint32_t code, int width) {
+        acc |= (code & ((1u << width) - 1)) << nbits;
+        nbits += width;
+        // ONE BYTE AT A TIME with the 255 check inside the loop: a 12-bit code
+        // can emit two bytes in one call, so checking the size only AFTER the
+        // loop lets a 254-byte block reach 256 and then write length byte 0x00
+        // for 256 pending bytes — the decoder reads that as the stream
+        // terminator and fails "truncated LZW sub-block" (found by
+        // gifport_roundtrips_a_synthetic_plane, which is exactly what a round
+        // -trip pin is for). The vendor's packer has the same structure: it
+        // patches the length byte the moment the pending block hits 0x100 bytes
+        // (0x35c02 `cmp ebx,0x100` -> `mov byte ptr [ebx],0xff`).
+        while (nbits >= 8) {
+            block.push_back(uint8_t(acc & 0xff));
+            acc >>= 8;
+            nbits -= 8;
+            if (block.size() == 255) flushBlock();
+        }
+    }
+    void flushBlock() {
+        if (block.empty()) return;
+        out->push_back(uint8_t(block.size()));
+        out->insert(out->end(), block.begin(), block.end());
+        block.clear();
+    }
+    void finish() {
+        if (nbits) {  // residual bits, zero-padded (vendor 0x35e29 flush path)
+            block.push_back(uint8_t(acc & 0xff));
+            acc = 0;
+            nbits = 0;
+        }
+        flushBlock();
+    }
+};
+
+// The table the vendor keeps at DS+0x2b21cc (stride 4: u16 prefix + u8 suffix,
+// 0x35cd6/0x35cdc) with its hash chains at DS+0x2b21d0 (memset 0xff, length
+// 0x2008 at 0x35d47/0x35d71). Open addressing here instead of a chain: same
+// lookup semantics, no aliasing hazard, and the OUTPUT IS IDENTICAL because the
+// table content is not part of the stream — only the code sequence is.
+struct LzwTable {
+    static constexpr uint32_t kSlots = 8192;  // >= 2 * 4096, power of two
+    std::vector<uint32_t> slot;               // key = (prefix<<8)|suffix + 1, 0 = empty
+    std::vector<uint32_t> code;
+    LzwTable() : slot(kSlots, 0), code(kSlots, 0) {}
+    void reset() { std::fill(slot.begin(), slot.end(), 0u); }
+    uint32_t find(uint32_t prefix, uint8_t suffix) const {
+        uint32_t i = mix(prefix, suffix) & (kSlots - 1);
+        for (;;) {
+            const uint32_t k = slot[i];
+            if (k == 0) return kNotFound;
+            if (k == key(prefix, suffix)) return code[i];
+            i = (i + 1) & (kSlots - 1);
+        }
+    }
+    void add(uint32_t prefix, uint8_t suffix, uint32_t at) {
+        uint32_t i = mix(prefix, suffix) & (kSlots - 1);
+        while (slot[i] != 0) i = (i + 1) & (kSlots - 1);
+        slot[i] = key(prefix, suffix);
+        code[i] = at;
+    }
+    static uint32_t key(uint32_t prefix, uint8_t suffix) {
+        return ((prefix << 8) | suffix) + 1;  // never 0
+    }
+    static uint32_t mix(uint32_t prefix, uint8_t suffix) {
+        uint32_t k = key(prefix, suffix);
+        k ^= k >> 15;
+        k *= 0x2545f491u;
+        k ^= k >> 15;
+        return k;
+    }
+    static constexpr uint32_t kNotFound = 0xFFFFFFFFu;
+};
+
+// The grey ramp entry nearest channel-mean `v` (indices 216..255, level
+// round(k*255/39) — the inverse of gifCubePalette's ramp).
+inline int greyIndex(int v) {
+    int k = (v * 39 + 127) / 255;
+    if (k < 0) k = 0;
+    if (k > 39) k = 39;
+    return 216 + k;
+}
+
+// Nearest table entry between the two candidates that can possibly win: the
+// cube vertex found by rounding each channel (squared distance is separable, so
+// per-channel rounding IS the nearest cube point) and the nearest grey. Ties go
+// to the LOWER index, so the mapping is deterministic and independent of
+// iteration order.
+inline int bestIndex(int r, int g, int b, const std::vector<uint8_t>& gct,
+                     int cube, int grey) {
+    auto d2 = [&](int i) {
+        const int dr = r - int(gct[i * 3 + 0]);
+        const int dg = g - int(gct[i * 3 + 1]);
+        const int db = b - int(gct[i * 3 + 2]);
+        return dr * dr + dg * dg + db * db;
+    };
+    return d2(grey) < d2(cube) ? grey : cube;
+}
+
+}  // namespace
+
+// Encodes `indices` as the vendor does. The code-width law is the VENDOR'S,
+// read off fn 0x1f5114 (payload 0x35cc4) instruction by instruction:
+//   store the new entry at slot `next` (0x35cd6/0x35cdc),
+//   EMIT THE PREFIX CODE at the CURRENT width (0x35d09 call 0x1f5014),
+//   THEN `inc` the counter (0x35d15), add 0x102 (0x35d24) and
+//   `cmp eax,edx / jle ret` (0x35d30/0x35d32) against the LIMIT word
+//   (DS+0x2b21d6, initialised 0x200 at 0x35d9e alongside width 9 at 0x35d9c).
+// So: width grows when ABS-NEXT-CODE > 2^width, i.e. AFTER the code equal to
+// 2^width has been emitted — and the grow/clear decision happens after the
+// EMIT, not before. The grow path 0x1f51ca doubles the limit and increments the
+// width (0x35d82 `add ebx,edx`, 0x35d84 `inc ah`); the clear path 0x35d3b emits
+// code 0x100 AT THE CURRENT WIDTH, then resets width=9 (dl=9 -> 0x2b21d8),
+// limit=0x200 (cx -> 0x2b21d6) and the counter to 0, memset-ing the hash chains
+// to 0xff (0x35d51..0x35d71, `call 0x236280` with length 0x2008).
+// This is the same law the DECODER above pins (`next >= (1<<width)`, gif.cpp
+// in this file, measured against the vendor's own 0opening.gif plane at t390):
+// the decoder adds its entry one code later in the stream, so "after the emit"
+// and "when next reaches 2^width" land on the same code. A TEXTBOOK
+// giflib-style encoder (which grows when the code about to be emitted reaches
+// 2^width, "early change") is ONE CODE EARLY and desyncs this decoder —
+// pinned by the round-trip test on the vendor's own plane
+// (tests/test_gif_t390.cpp gif_port_roundtrips_the_vendor_plane).
+bool gifEncodeFrame(const uint8_t* indices,
+                                     const uint8_t* gct, uint32_t width,
+                                     uint32_t height,
+                                     std::vector<uint8_t>* out,
+                                     std::string* err) {
+    auto fail = [&](const char* why) {
+        if (err) *err = why;
+        return false;
+    };
+    if (!indices || !gct || !out) return fail("gif-enc: null argument");
+    // The vendor hard-codes 0x280/0x1e0 (0x35fba/0x35fc3) because its surface
+    // is always 640x480; the port takes the size of the frame it actually
+    // captured and keeps the rest of the header byte-for-byte. u16 fields are
+    // the GIF limit, so refuse rather than truncate.
+    if (width == 0 || height == 0 || width > 65535 || height > 65535)
+        return fail("gif-enc: width/height must be 1..65535");
+    const size_t plane = size_t(width) * height;
+    if (plane < 2) return fail("gif-enc: plane smaller than 2 pixels");
+
+    out->clear();
+    out->reserve(2048 + plane / 2);
+    // HEADER — vendor order 0x35fa1..0x35fd8, byte values cited in gif.h.
+    const char sig[6] = {'G', 'I', 'F', '8', '7', 'a'};  // DS+0x1b88 memcpy
+    out->insert(out->end(), sig, sig + 6);
+    out->push_back(uint8_t(width & 0xff));
+    out->push_back(uint8_t(width >> 8));
+    out->push_back(uint8_t(height & 0xff));
+    out->push_back(uint8_t(height >> 8));
+    out->push_back(0x87);  // GCT present, size field 7 -> 256 entries
+    out->push_back(0xff);  // background colour index
+    out->push_back(0x00);  // colour resolution / reserved
+    out->insert(out->end(), gct, gct + 768);
+    // IMAGE DESCRIPTOR — 0x3600f..0x36038: separator, left 0, top 0, size,
+    // packed 7 (no local table, not interlaced, not sorted).
+    out->push_back(0x2c);
+    out->push_back(0x00); out->push_back(0x00);  // left
+    out->push_back(0x00); out->push_back(0x00);  // top
+    out->push_back(uint8_t(width & 0xff));
+    out->push_back(uint8_t(width >> 8));
+    out->push_back(uint8_t(height & 0xff));
+    out->push_back(uint8_t(height >> 8));
+    out->push_back(0x07);
+    // LZW min code size 8 (0x35db6 `mov byte ptr [ebx], 8`).
+    out->push_back(8);
+
+    constexpr uint32_t kClear = 256, kEoi = 257;
+    LzwWriter w{out, {}, 0, 0};
+    LzwTable tab;
+    int width_bits = 9;          // 0x35d9c `mov ah,9`
+    int limit = 512;             // 0x35d9e `mov edx,0x200`
+    uint32_t next_abs = 258;     // vendor keeps this RELATIVE (+0x102, 0x35d24)
+    w.putCode(kClear, width_bits);  // 0x35ddc `mov eax,0x100 / call 0x1f5014`
+    uint32_t cur = indices[0];
+    for (size_t i = 1; i < plane; ++i) {
+        const uint8_t c = indices[i];
+        const uint32_t found = tab.find(cur, c);
+        if (found != LzwTable::kNotFound) {
+            cur = found;  // vendor 0x35e18 `test ax,ax / jne` -> keep growing
+            continue;
+        }
+        w.putCode(cur, width_bits);           // EMIT FIRST (0x35d09)
+        tab.add(cur, c, next_abs);            // then add (0x35cd6/0x35cdc)
+        ++next_abs;
+        if (int(next_abs) > limit) {          // 0x35d30 `cmp eax,edx / jle ret`
+            if (int(next_abs) <= 4096) {      // 0x35d34 `cmp eax,0x1000`
+                limit *= 2;                   // 0x35d82 add ebx,edx
+                ++width_bits;                 // 0x35d84 inc ah
+            } else {
+                w.putCode(kClear, width_bits);  // 0x35d3b at the CURRENT width
+                width_bits = 9;                 // dl=9  -> DS+0x2b21d8
+                limit = 512;                    // cx=0x200 -> DS+0x2b21d6
+                next_abs = 258;                 // si=0   -> DS+0x2b21d4
+                tab.reset();                    // memset chains 0xff, 0x2008
+            }
+        }
+        cur = c;  // 0x35e23 `xor ah,ah / mov al,cl`
+    }
+    w.putCode(cur, width_bits);   // flush path 0x35e29
+    w.putCode(kEoi, width_bits);  // 0x35e2e `mov eax,0x101`
+    w.finish();
+    out->push_back(0x00);  // sub-block terminator (0x35e6b)
+    out->push_back(0x3b);  // trailer, written by the CALLER at 0x3605e
+    return true;
+}
+
+void gifCubePalette(std::vector<uint8_t>* gct) {
+    gct->assign(768, 0);
+    for (int i = 0; i < 216; ++i) {
+        const int qr = i / 36, qg = (i / 6) % 6, qb = i % 6;
+        (*gct)[i * 3 + 0] = uint8_t(qr * 51);
+        (*gct)[i * 3 + 1] = uint8_t(qg * 51);
+        (*gct)[i * 3 + 2] = uint8_t(qb * 51);
+    }
+    for (int k = 0; k < 40; ++k) {  // 216..255: grey ramp, black..white
+        const int v = (k * 255 + 19) / 39;  // round(k*255/39)
+        (*gct)[(216 + k) * 3 + 0] = uint8_t(v);
+        (*gct)[(216 + k) * 3 + 1] = uint8_t(v);
+        (*gct)[(216 + k) * 3 + 2] = uint8_t(v);
+    }
+}
+
+void gifQuantiseArgb(const uint8_t* argb, size_t count,
+                                      const std::vector<uint8_t>& gct,
+                                      uint8_t* indices) {
+    // Nearest neighbour over the 256-entry table, lowest index winning a tie.
+    // The table is a uniform 6x6x6 cube plus a grey ramp, so the nearest entry
+    // is either the cube vertex found by rounding each channel or the grey step
+    // nearest the channel mean — checking those two candidates IS the global
+    // nearest (every entry is one or the other), and it keeps a 640x480 grab to
+    // two distance computations per pixel instead of a 256-entry scan.
+    for (size_t p = 0; p < count; ++p) {
+        const int b = argb[p * 4 + 0], g = argb[p * 4 + 1], r = argb[p * 4 + 2];
+        const int qr = (r * 5 + 127) / 255, qg = (g * 5 + 127) / 255,
+                  qb = (b * 5 + 127) / 255;
+        const int cube = 36 * qr + 6 * qg + qb;
+        const int best = bestIndex(r, g, b, gct, cube, greyIndex((r + g + b) / 3));
+        indices[p] = uint8_t(best);
+    }
+}
+
+bool gifEncodeFile(const std::string& path,
+                                    const uint8_t* indices,
+                                    const uint8_t* gct, uint32_t width,
+                                    uint32_t height, std::string* err) {
+    std::vector<uint8_t> bytes;
+    if (!gifEncodeFrame(indices, gct, width, height, &bytes, err)) return false;
+    std::FILE* f = std::fopen(path.c_str(), "wb");
+    if (!f) {
+        if (err) *err = "gif-enc: cannot open " + path;
+        return false;
+    }
+    const size_t n = std::fwrite(bytes.data(), 1, bytes.size(), f);
+    const bool ok = n == bytes.size();
+    if (std::fclose(f) != 0) {
+        if (err) *err = "gif-enc: fclose failed on " + path;
+        return false;
+    }
+    if (!ok && err) *err = "gif-enc: short write on " + path;
+    return ok;
+}
+
 bool gifDecodeFile(const std::string& path, GifFrame* out, std::string* err) {
     std::FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) {

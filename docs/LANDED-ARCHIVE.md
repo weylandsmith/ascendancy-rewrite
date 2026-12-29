@@ -53,6 +53,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -386,6 +387,95 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP19d 2026-12-28 (THE RACE-FILTER BUTTONS NOW SHOW THE COLOUR EACH RACE
+WAS ACTUALLY DEALT, AND EACH BUTTON'S OUTLINE SITS WHERE THE ORIGINAL PUTS IT).
+TWO SHIPPED FIXES + ONE REFUTED PREMISE + ONE NEWLY-MEASURED OPEN SEAM.
+docs/re/_wip_tP18RACECTRL.md F12..F15b; pins rewrite/tests/
+test_raceslotface_tp19d.cpp P1..P5; suite 1202/0; gate green.
+
+(1) SLOT->FACE BINDING, MEASURED + PORTED (F12/F13/F14). The strip's face family
+is the race record's COLOUR BYTE at row+2 of the stride-0x1ee race table (runtime
+0x12e16), NOT the slot index: producer 0x32000 `word[i*0xe + ctrlbase + 0xc] =
+20 + 5*row(i)[+2]` with loop bound word[state+0xd88] (D46 chain: TRIGGER msg
+0x3210a switch / init 0x52b37 -> PREDICATE i < count -> RESOLVER the store). The
+colour byte's own producer is FUN_000232ec: row 0 = the chip the player picked,
+rows 1..count-1 = DISTINCT rand()%7 draws (0x2333e call 0x7824f, 0x23345 idiv 7,
+0x2336d/0x2337a collision re-draw) — the port ALREADY implemented that law as
+assignRaceColours (rewrite/src/ui/menulaw.cpp); the strip simply never read it.
+MEASURED 20 saves of the t=1086 sitting: row+2 = [0,1,6,2,2,0,0] with live
+families [20,25,50,30] (scripts/tP19d_raceslot_race.py, verdicts 20/20 match);
+the +4 grey member is byte-identical {idx0:191, idx6:98} across all SEVEN
+families, so an out-of-range slot is grey regardless of family. PORT:
+kRaceSlotFrameBase(i, colourByte) + raceSlotFace(i, visible, hot, cbyte,
+raceCount) (mapchrome.h) and the ui.cpp strip leg passes the colour byte and the
+count. PORT WITNESS scripts/tP19d_raceslot_pwitness.py (Xvfb, scratch saves,
+warp-only): the port's cold strip now paints dark idx [16,24,28,40,32,36,20] =
+colour bytes [0,2,3,6,4,5,1], a NON-identity permutation, where the pre-fix
+slot-index law could only ever emit [16,20,24,28,32,36,40]. MUTATION 3/3 CAUGHT
+(anchor reverted 1202/2; colour-byte law reverted 16 fails; count bound dropped
+8 fails), md5-verified restore.
+
+(2) THE OUTLINE GEOMETRY, MEASURED + PORTED, AND A PREMISE REFUTED (F15). tP18
+F8.1 recorded the 19x19 idx103 ring as "a SEPARATE draw whose producer is
+UNMAPPED, D46-BLOCKED" and F8.2 as "the vendor remaps idx103 at blit time"
+because no 1starmap record carried the live {191,98} shape. BOTH WERE ARTIFACTS
+OF THE PYTHON WALK: scripts/t425b_face_census.py decodes record 22 as 16x16
+{16:191, 19:65}; the PORT'S decoder (rewrite/src/formats/shp.cpp, the shp.md
+canonical walk) decodes it as 19x19 L=T=-1 {16:191, 19:98, 103:72}, and the
+LIVE PIXELS side with the port — the vendor slot interior 17x17 is exactly
+{16:191, 19:98} with ZERO cyan, and the 72 cyan px are the record's own hollow
+19x19 PERIMETER at rect-1 (scripts/tP19d_family_decode.py + a per-pixel dump of
+recs 22/27). So there is no remap and no separate draw: the defect was the
+PORT's blit. blitShape composes dst{x,y,w,h} and IGNORES the record's signed
+bbox, so the ring landed at rect+0 and 33 of its perimeter px painted cyan ACROSS
+THE FACE (measured on the pre-fix port: ring x479..497 y449..467, slot1 interior
+{16:191, 19:65, 103:33}). One-line fix: the strip blits through
+blitShapeScaleF(...,1.0), the tRS-V2p anchor law (vendortext.cpp:228-232,
+composes anchor + lround(scale*bbox)). WITNESS AFTER: port ring x478..496
+y448..466 px=72 == VENDOR ring x478..496 y448..466 px=72, and all seven port
+slot interiors are clean two-colour with ZERO cyan. NOTE FOR FUTURE SHAPE WORK:
+blitShape is the bbox-IGNORING path and blitShapeScaleF the bbox-COMPOSING one —
+any record with a non-zero signed bbox blurs its geometry through the former.
+
+(3) NEWLY MEASURED, DELIBERATELY NOT PORTED (F15b, now the NEXT ACTION). The
+0x32000 loop bound word[state+0xd88] = 4 on saves 41/60.sav while those saves
+carry FIVE live owner rows (owner=[0,1,2,3,4], rows 5/6 = 0xffff) — the bound is
+the MAJOR-race count (the ring matrix is n=4), NOT the owner count. The port
+binds raceSlotCount = camp.ownerCount() (aiCount+1, default 7, main.cpp:382-384)
+and has no major/minor concept at all (grep minor|isMinor|minorRace over
+rewrite/src/game/*: zero hits), so the vendor's four-coloured-plus-three-grey
+would render seven coloured. Named in the ledger as an OPEN seam rather than
+patched with a guessed concept.
+
+(4) A FALSE NEGATIVE I BANKED MID-ITERATION, CORRECTED THE SAME DAY (F16). I
+first recorded that the RACECONTROLS control array is NOT in the save image
+("stride-14 scan ... ZERO hits"). THAT WAS WRONG: the zero-hits result came from
+the STRIDE-2 scan (tP19d_ctrlarray_scan.py searches frame words as consecutive
+u16s, which cannot hit a stride-14 layout) and I restated it as if it covered
+the stride-14 scan, which in fact HITS at member 0xfd5e3c. The array IS in the
+save and READABLE (scripts/tP19d_ctrlarray_readout.py): 8 stride-14 records,
+byte0 = the filter bit 1<<i (1,2,4,8,16,32,64,0 — windows.txt ln429-435 exactly),
+rect at +2/+4/+6/+8 matching the RACE<N>CONTROL rects, frame word at +0xc. It
+CONFIRMS the count bound as written fact (slots 0..3 carry frame == 20+5*colour
+exactly: 20/25/50/30 for colour [0,1,6,2]) and it SEPARATES the grey mechanism
+that F14 had left unseparated: slot 4's frame word is 25, neither the formula
+value (30) nor the windows.txt template (40) — stale residue — yet slot index 4
+renders GREY live (tP18 F4), so the renderer cannot key grey off the frame word.
+It keys off the per-slot +0xa field, which is 5 for exactly the four in-count
+slots and 0 for the three out-of-count ones. The value 5 itself is UNEXPLAINED
+(not in windows.txt's columns, not a 7-slot bit mask) and is NOT claimed. STILL
+UNREAD: the back-pointer hunt found ZERO occurrences of the array's member
+address as a 4-byte little-endian value anywhere in the Memory member, so
+[win+0xd8] (the FILTER mask) remains unavailable from saves — the stored pointer
+is probably not a bare member-index dword. The grey/count arm is CODE+PIN only:
+no port campaign with ownerCount < 7 was run. Also corrected mid-iteration: my own first
+mask-writer scan reported "0 writes to [reg+0xd8]" because it tested
+op.type == 4 for a memory operand when capstone's X86_OP_MEM is 3 — the negative
+was a bug, not a finding; the corrected scan found the writers (0x26e0d/0x271b4
+init 0xff, the msg-62 toggle 0x2783a/0x27846, scene-frame restore 0x29349) and
+that is what rules out a count-masking writer.
 
 LANDED tP19-CORNERPROBE 2026-12-28 (THE "Exit <ESC>" CORNER POPUP NOW TRIGGERS
 AT THE CORNER PIXEL, NOT WITHIN 24 PX OF IT — THE PORT'S LABELLED DEFAULT WAS

@@ -5,6 +5,15 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-29
+- Alt-G saves a picture of the screen. The original has a built-in screenshot key:
+  pressing Alt-G writes `scr000.gif`, and each further press the next number up,
+  beside the game. The rewrite now does the same, into your saves folder, as a
+  plain GIF you can open anywhere. The first picture is `scr000.gif`, and if a
+  write fails (say the folder is read-only) the number is not used up, so you
+  never get a gap in the sequence. Like the original, the key works on every
+  screen and does nothing else. Colours are the rewrite's own choice rather than
+  the original's, because the original saved whatever palette its video mode
+  happened to be using and the rewrite has no equivalent to copy.
 - Alt-X now quits the game from anywhere in a campaign, not just from the title
   menu. In the original the chord clears the main loop's running flag, which
   makes the game save its settings, save its resume snapshot, and then hand

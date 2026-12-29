@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "formats/flic.h"
+#include "formats/gif.h"  // tALTCHORDG-PORT: the Alt-G screenshot writer
 #include "formats/fnt.h"
 #include "formats/shp.h"
 #include "game/campaign.h"
@@ -154,6 +155,80 @@ void applyLogicalSize(SDL_Renderer* ren) {
 // the unit pin can reach them; ui.cpp is inside namespace ascend::ui already.
 
 }  // namespace
+
+// tALTCHORDG-PORT — grabs the frame the renderer JUST PRESENTED, for the Alt-G
+// screenshot key. The vendor dumps its video surface (obj+0x2ee4, the pointer
+// the gizmo allocator fills at 0x1f8f7 — see _wip_tALTCHORDG.md F12), which is
+// ALWAYS 640x480 because that is the only mode the vendor's surface has. The
+// port composites ARGB8888 through SDL into a window the WM may rescale, so
+// there is no 640x480 surface to dump: this reads the LOGICAL CONTENT RECT of
+// what was presented (SDL's letterbox law, SDL_render.h:809-815 + the default
+// SDL_HINT_RENDER_LOGICAL_SIZE_MODE "letterbox" this port leaves in place at
+// applyLogicalSize() above), which IS the 640x480 game picture at whatever
+// pixel size the window shows it at. NAMED DELTA: a window that is not 4:3
+// yields a file that is the letterboxed content size (e.g. 960x720 for a 1280x720
+// window), not the vendor's fixed 640x480; at the size the port asks for
+// (kDisplayW x kDisplayH) the two agree exactly.
+struct ShotGrab {
+    std::vector<uint8_t> argb;
+    int w = 0;
+    int h = 0;
+};
+
+bool grabPresentedFrame(SDL_Renderer* ren, ShotGrab* out, std::string* err) {
+    int ow = 0, oh = 0;
+    if (SDL_GetRendererOutputSize(ren, &ow, &oh) != 0 || ow <= 0 || oh <= 0) {
+        if (err) *err = std::string("grab: SDL_GetRendererOutputSize: ") +
+                        SDL_GetError();
+        return false;
+    }
+    int lw = 0, lh = 0;
+    SDL_RenderGetLogicalSize(ren, &lw, &lh);
+    SDL_Rect r{0, 0, ow, oh};
+    if (lw > 0 && lh > 0 && (lw != ow || lh != oh)) {
+        // Letterbox: scale = min(ow/lw, oh/lh), content centred (SDL's own
+        // rule; the port never sets the "overscan" hint).
+        const double s = std::min(double(ow) / lw, double(oh) / lh);
+        r.w = int(double(lw) * s);
+        r.h = int(double(lh) * s);
+        r.x = (ow - r.w) / 2;
+        r.y = (oh - r.h) / 2;
+    }
+    out->argb.assign(size_t(r.w) * r.h * 4, 0);
+    if (SDL_RenderReadPixels(ren, &r, SDL_PIXELFORMAT_ARGB8888,
+                             out->argb.data(), r.w * 4) != 0) {
+        if (err) *err = std::string("grab: SDL_RenderReadPixels: ") +
+                        SDL_GetError();
+        return false;
+    }
+    out->w = r.w;
+    out->h = r.h;
+    return true;
+}
+
+// Writes one screenshot in the vendor's format and returns whether the WRITE
+// succeeded — the counter advances only on success, because the vendor's
+// increment at 0x360cd sits AFTER the write and the close (ui.h
+// altChordShotAdvance). The file lands in `dir` (the port's standing answer to
+// "where does a vendor bare-relative name go": main.cpp's ascend.cfg law —
+// --saves DIR, since the launch directory need not be writable).
+bool writeScreenshot(SDL_Renderer* ren, const std::string& dir,
+                     unsigned counter, std::string* pathOut,
+                     std::string* err) {
+    ShotGrab g;
+    if (!grabPresentedFrame(ren, &g, err)) return false;
+    std::vector<uint8_t> gct;
+    ascend::formats::gifCubePalette(&gct);  // NAMED DELTA: not the vendor's DAC
+    std::vector<uint8_t> idx(size_t(g.w) * g.h);
+    ascend::formats::gifQuantiseArgb(g.argb.data(), idx.size(), gct,
+                                     idx.data());
+    const std::string path = dir + altChordShotName(counter);
+    if (!ascend::formats::gifEncodeFile(path, idx.data(), gct.data(),
+                                        unsigned(g.w), unsigned(g.h), err))
+        return false;
+    if (pathOut) *pathOut = path;
+    return true;
+}
 
 // tHALT-1 (D37 item 2): the continuous-advance HALT predicate — the port
 // analogue of the vendor frame-pump legs 0x54b51/0x54b79/0x54b82 VERBATIM
@@ -711,6 +786,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // print below). Console-only; zero gameplay effect. std::string so the
     // victory leg can compose "victory:<ENUM>" without a dangling literal.
     std::string quitCause = "unknown";
+    // tALTCHORDG-PORT — the Alt-G screenshot counter. The vendor keeps it in
+    // DS+0x2b21e0: READ before the write (0x36048) and incremented AFTER the
+    // write and the close (0x360cd/0x360d4), so the first press of a session
+    // names scr000.gif and a FAILED write burns no number. Session-scoped here,
+    // exactly as the vendor's word is session-scoped (it is RAM, never written
+    // to ascend.cfg — the cfg is 12 bytes: three dwords, tALTCHORD-M F1-F3).
+    unsigned altShotCounter = 0;
+    // The Alt-G arm raises this and the paint tail services it (see the arm:
+    // the grab must happen AFTER SDL_RenderPresent so the file holds the frame
+    // the player just saw, not the previous one). Cleared by the tail whether
+    // or not the write succeeded; the COUNTER only advances on success.
+    bool altShotPending = false;
     // tESC-1 (D31 + vendor law, docs/re/_wip_tESC1.md): Escape at the
     // STACK BOTTOM does not exit the process — it returns to the TITLE
     // menu with the campaign alive in RAM. Vendor evidence: (1) the ESC
@@ -1927,6 +2014,30 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 // re-process the same event forever.
                 if (letter == 'm') {
                     if (audio) audio->toggleMusicMuted();
+                } else if (letter == 'g') {
+                    // tALTCHORDG-PORT Alt-G (screenshot) — vendor arm 0x54e69:
+                    // TRIGGER Gate B 0x54939 (ALT held, upstream of the whole
+                    // chord tree, so live on EVERY screen) -> dispatcher
+                    // 0x54d18 -> 0x54f90 `cmp ax,0x22 / je 0x2142b9`. Its
+                    // RESOLVER fn 0x35ea8 WRITES `scr%03d.gif` (template
+                    // DS+0x1b8f measured byte-for-byte; counter DS+0x2b21e0
+                    // read at 0x36048, incremented at 0x360cd AFTER the write),
+                    // gated by PREDICATE `cmp [obj+0x2ee8],0x9a6e8 / jl skip`
+                    // at 0x35eb6 — surface allocated. Law + all addresses:
+                    // docs/re/_wip_tALTCHORDG.md F1-F13 and ui.h
+                    // altChordShotName. The arm itself carries NO predicate
+                    // (like Alt-M above and Alt-X below), so this sits in the
+                    // shared ALT chain — with the port's own !abilityOpen modal
+                    // guard, the same named delta tALTCHORD-X documents.
+                    // DEFERRED TO THE PAINT TAIL: the vendor dumps its video
+                    // surface, which always holds the last presented frame;
+                    // the port must read AFTER SDL_RenderPresent or it grabs
+                    // the previous frame (SDL_render.h:1691-1693: rendering
+                    // composes a backbuffer, and ReadPixels on the main target
+                    // is defined for "after rendering and before
+                    // SDL_RenderPresent" of the NEXT frame). So the arm raises
+                    // a one-shot request and the paint tail services it.
+                    altShotPending = true;
                 } else if (letter == 'x') {
                     // tALTCHORD-X Alt-X (quit) — vendor ALT dispatcher fn
                     // 0x54d18 -> second-level dispatcher 0x54f7b `cmp ax,0x2d /
@@ -10700,6 +10811,35 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 installedCursor = nullptr;
             }
             installedCursorRec = -1;
+        }
+        // tALTCHORDG-PORT — THE ALT-G SHOT IS TAKEN HERE, once per paint pass,
+        // AFTER all drawing for the frame is composed and immediately BEFORE
+        // the present. That is SDL's documented placement for reading the main
+        // target ("called after rendering and before SDL_RenderPresent",
+        // SDL_render.h:1691-1693); reading AFTER a swap is undefined for a
+        // double-buffered accelerated target, and the content is the same frame
+        // either way, so the documented side of the swap is the correct one.
+        // The vendor has no equivalent problem: it dumps its video surface,
+        // which always holds the last frame it drew.
+        // The vendor's PREDICATE `cmp [obj+0x2ee8],0x9a6e8 / jl skip` (0x35eb6)
+        // asks "is a real frame buffer allocated"; the port's equivalent is
+        // "the grab succeeded", which is what grabPresentedFrame reports.
+        // The counter advances ONLY on a successful write (vendor: read at
+        // 0x36048, `inc` at 0x360cd after the write+close pair), so a refused
+        // write leaves the next press on the same number.
+        if (altShotPending) {
+            altShotPending = false;
+            std::string serr;
+            std::string path;
+            const bool wrote =
+                !savesDir.empty() &&
+                writeScreenshot(ren, savesDir + "/", altShotCounter, &path,
+                                &serr);
+            altShotCounter = altChordShotAdvance(wrote, altShotCounter);
+            std::printf("ui alt-g shot %s (%s)\n",
+                        wrote ? path.c_str() : serr.c_str(),
+                        wrote ? "written" : "refused, counter not burned");
+            std::fflush(stdout);
         }
         SDL_RenderPresent(ren);
     }

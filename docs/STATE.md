@@ -101,76 +101,69 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tALTCHORD-G-PORT (SHIP Alt-G AS THE SCREENSHOT KEY — the measurement is
-DONE and banked, docs/re/_wip_tALTCHORDG.md F1-F12; this is the code half).
-ORDERING: tALTCHORD-G (this iteration) CLOSED OQ-ALTCHORD leg (a) at
-measurement — Alt-G is the vendor's `scr%03d.gif` screen dump: TRIGGER Gate B
-0x54939 -> dispatcher 0x54d18 -> 0x54f90 `cmp ax,0x22 / je 0x2142b9` ->
-PREDICATE `cmp [obj+0x2ee8],0x9a6e8 / jl skip` -> RESOLVER fn 0x35ea8 writes the
-file. D46 is satisfied (a TRIGGER->PREDICATE chain terminates in the write), so
-the port is licensed and needs no further measurement. It is the ONLY open row
-needing neither a capture (playcap FROZEN at turn 1086) nor a user witness
-(PLAYTEST-13 still unanswered — grep of docs/DECISIONS.md returned ZERO "P13 "
-lines this iteration) nor the per-ship power/moves/aim model (OQ-PANECTRL /
-OQ-019 family).
-DO (~15-20 probes):
-(1) WRITE A GIF87a ENCODER beside the existing DECODER (rewrite/src/formats/
-    gif.h/.cpp already hold gifDecodeFrame — add the writer there, do NOT add a
-    dependency). Match the vendor's byte layout EXACTLY as measured at payload
-    0x35ea8 0x35fb7..0x36043 and banked in docs/re/_wip_tALTCHORDG.md F8:
-    "GIF87a", u16 640, u16 480, packed 0x87, bg 0xff, reserved 0, 768-byte GCT,
-    image separator 0x2c, u16 left 0, u16 top 0, u16 640, u16 480, packed 7,
-    then min-code-size 8 + LZW data. VERIFY BY ROUND-TRIP through the port's own
-    gifDecodeFrame (extend tests/test_gif_t390.cpp): a file the port's own
-    decoder accepts is the pin.
-(2) THE ONE NAMED DELTA, stated at the call site: the vendor dumps its Mode-X
-    INDEX PLANE and scales the VGA DAC `imul 0xff / idiv 0x3f` (payload
-    0x35fe3..0x3600d); the port renders ARGB8888 through SDL and has NO index
-    plane, so the frame->256-colour mapping has NO vendor basis. Do NOT dress it
-    up as fidelity: use a deterministic uniform cube (6x6x6 + 8 grey steps =
-    248, pad to 256) and label it a delta. PIN THE HEADER BYTES AND THE COUNTER
-    LAW, NOT THE PIXEL BYTES — pixel equality against the vendor is unreachable
-    without its DAC and must not be claimed.
-(3) FILE NAME AND COUNTER LAW verbatim from the vendor: template DS+0x1b8f ==
-    "scr%03d.gif"; the counter DS+0x2b21e0 is READ at 0x36048 BEFORE the write
-    and incremented at 0x360cd AFTER it, so the first press writes scr000.gif
-    and a FAILED write does not burn a number.
-(4) ARM SHAPE: ui.cpp's KMOD_ALT else-if chain (ui.cpp:1902, beside the Alt-M /
-    Alt-X arms) — an else-if, NEVER `continue` (this loop re-fetches its event
-    at its TAIL; see the Alt-M/Alt-X comments). Put the law helper beside
-    altChordExit in ui.h so a pin can test it without a renderer. Grab the frame
-    with SDL_RenderReadPixels right AFTER SDL_RenderPresent (ui.cpp:10704) so the
-    frame the player just saw is what lands in the file.
-(5) PIN + a runtime witness (run the binary under Xvfb, press Alt-G, prove a
-    scr000.gif appears and decodes) + one CHANGELOG.md line under `## YYYY-MM-DD`
-    in PLAYER terms ("Alt-G saves a picture of the screen as scr000.gif"). Cite
-    the flowmap-keyboard.md Alt-G row and _wip_tALTCHORDG.md in the commit BODY;
-    the subject line stays plain English.
-DO NOT: re-derive the Alt-G arm, the object base, or the assert finding (all
-CLOSED this iteration, _wip_tALTCHORDG.md F1-F12); port the obj+0x2eec
-clear/restore bracket (its ONLY reader in the whole image is the shipgiz.cpp:162
-assert — F10 — so no behaviour depends on it); re-derive the 13-arm ALT tree,
-Gate B, or the Alt-S/L state ids (CLOSED, OQ-ALTCHORD); re-run the Alt-N
-whole-image reader census (found NO reader); touch leg (e) RETURN/SPACE (a USER
-call — DECISIONS.md has zero "P13 " lines as of this iteration); start a capture
-(playcap frozen at turn 1086).
+NEXT tALTCHORD-F-PORT (ACCEPT '-' AND '=' WITH ALT HELD ON THE THREE PUMP-SPEED
+SCREENS -- the measurement is DONE, this is the code half, ~10-15 probes).
+ORDERING: it is the only open row that needs NEITHER a capture (playcap FROZEN
+at turn 1086) NOR a user witness (PLAYTEST-13 STILL UNANSWERED -- grep
+docs/DECISIONS.md for "P13 " returned ZERO lines as of 2026-12-29
+tALTCHORDG-PORT) NOR the per-ship power/moves/aim model (OQ-PANECTRL / OQ-019
+family). Everything else open is capture-only, user-gated, or an architectural
+seam. tALTCHORDG-PORT shipped the Alt-G screenshot key this iteration, so this
+is the next-cheapest measured-and-unported chord delta.
+THE LAW (re-verified THIS iteration from save 51.sav runtime bytes with
+scripts/tALTCHORDX_dis.py, PAYLOAD notation; sc 0x0c = '-' and 0x0d = '='):
+  0x54d18 dispatcher: `cmp ax,0x20 / jb 0x2143ff`  -> 0x54faf  (0xc/0xd < 0x20)
+  0x54faf: `cmp ax,0x12 / jb 0x214441`             -> 0x54ff1  (0xc/0xd < 0x12)
+  0x54ff1: `cmp ax,1 / jb 0x2142fd / jbe 0x2142e6` -> neither fires for 0xc or
+           0xd; `cmp ax,0x11 / je 0x214242` -> no; FALLS THROUGH to
+  0x5500b: `mov eax,0xffffffff; ret` = UNCLAIMED (the 13-arm ALT table has no
+           '-' or '=' arm, so the chord is NOT claimed).
+  Back at Gate B, 0x54956 `cmp eax,-1 / jne 0x213dcb` does NOT jump on -1, so
+  control falls through to the msg-3 broadcast at 0x5495b (edx=3, ecx=scancode)
+  -- Alt+'-' and Alt+'=' take the SAME road as the bare keys and reach the
+  pump-scale arms. THE VENDOR SCALES THE PUMP WITH ALT HELD.
+THE PORT IS STRICTER (that is the whole fix): ui.cpp:1928 and ui.cpp:1930 (the
+research screen's finer/coarser arms, tRESWINKEY-1) and ui.cpp:1964 (the map /
+system-view pump-scale arm, tCOSPUMPSCALE-1) each require
+`!(ev.key.keysym.mod & KMOD_ALT)`, so Alt+'-' does NOTHING there while the
+vendor scales all three pumps off the SAME global (ds:0x9f108; HI 10.0 /
+MULT_UP 1.25 / LO 0.1 / MULT_DOWN 0.8, guards evaluated BEFORE the multiply --
+scripts/tCOSPUMPSCALE_f4.py, 40/40 saves unanimous).
+DO:
+(1) DROP the `!KMOD_ALT` condition at those THREE sites only. Do NOT touch the
+    ALT-letter chain at ui.cpp:1989 -- the letters are the separate CLAIMED
+    table; '-'/'=' are not in it, which is exactly what 0x5500b proves.
+(2) PIN THE GATE, not the arithmetic (pumpScaleStep is already the shared law
+    helper): follow the source-pin pattern of
+    tests/test_altchordx_taltchordx.cpp (it greps the arm out of ui.cpp) and
+    assert no `!KMOD_ALT` guard remains on the '-'/'=' arms, so a future
+    tidy-up that re-adds it dies. Name the pin tALTCHORD-F.
+(3) ONE CHANGELOG.md line under `## YYYY-MM-DD` in PLAYER terms ("the pump-speed
+    keys work with Alt held too, like the original"). Cite this row and
+    docs/re/_wip_tALTCHORDG.md in the commit BODY; the subject stays plain
+    English.
+(4) WITNESS if cheap: scripts/tALTCHORDG_witness.sh is the working
+    Xvfb+xsend skeleton from this iteration (RESUME click 318,335, then
+    `xsend "Ascendancy" keyalt g`); `keyalt minus` / `keyalt equals` are the
+    same channel, and the port already prints
+    "ui pump scale finer|coarser <value>", so the witness is a grep.
+DO NOT: re-derive the ALT table, Gate B, or the 13-arm set (CLOSED,
+OQ-ALTCHORD); re-derive the pump constants (CLOSED, tCOSPUMPSCALE-1); touch the
+research scroll-to-top/bottom keys (Kp7/Kp9/Kp1/Kp3, a DIFFERENT arm of the same
+tree); start a capture; re-run the Alt-N reader census (leg (b), found NO
+reader).
 NOTATION TRAPS: (i) printed addresses are PAYLOAD in scripts/tALTCHORDX_dis.py
-and RUNTIME in older docs (runtime 0x2142b9 == payload 0x54e69) — convert before
-quoting; (ii) a DS data immediate reads at member index `imm + H`, NOT
-`imm - P0 + H` (self-test: DS+0x1ca1 must read `abres%02d`); (iii) NEW THIS
-ITERATION (_wip_tALTCHORDG.md F10): a naive byte-grep for a displacement finds
-PHANTOMS — capstone decodes mid-instruction bytes into a different valid
-instruction that happens to carry the same disp32 (a 1-byte-late re-decode of a
-`cmp [reg+disp],imm` prints as `mov eax,disp` — a phantom). Worse, the capstone
-Python binding here uses operand type 2=IMM / 3=MEM while `op.mem.disp` ALIASES
-the imm union slot, so testing `op.type==2 and op.mem.disp==X` silently drops
-EVERY real memory hit and reports zero references (that bug cost this iteration
-two false "no readers" readings). scripts/tALTCHORDG_disp.py is the corrected
-form: it prints every decode that carries the disp with its role and start
-address, so a phantom is visible as a start that is not an instruction boundary.
+and RUNTIME in older docs (runtime 0x2142b9 == payload 0x54e69); (ii) a DS data
+immediate reads at member index `imm + H`, NOT `imm - P0 + H` (self-test:
+DS+0x1ca1 must read `abres%02d` -- scripts/tALTCHORDG_PORT_probe.py runs that
+self-test on every run); (iii) a naive byte-grep for a displacement finds
+PHANTOMS, and the capstone binding here aliases op.mem.disp onto the imm union
+slot, so `op.type==2 and op.mem.disp==X` silently drops every REAL memory hit --
+use scripts/tALTCHORDG_disp.py, which prints every decode carrying the disp with
+its role and its start address (tALTCHORD-G F10, cost that iteration two false
+"no readers").
 NOTE FOR ANY UI RUN: `--intro 0` HANGS before the title screen on this machine
-(pre-existing, unrelated to audio; tALTCHORD-M F11) — use the default intro for
-runtime witnesses.
+(pre-existing, unrelated to audio; tALTCHORD-M F11) -- use the default intro.
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
@@ -178,19 +171,6 @@ FLAT QUEUE (one row each; superseded text deleted — git history is the archive
   ADDED 2026-12-28; STILL UNANSWERED as of 2026-12-29 tALTCHORD-G — grep
   returned ZERO P13 lines). Any "no" on P13 select/attack/orders -> that leg
   becomes the next measure task WITH the user's witness attached.
-- OQ-ALTCHORD leg (f) the '-'/=' ALT-gating delta, MEASURED AND UNPORTED — the
-  cheap next one after tALTCHORD-G-PORT (OQ-ALTCHORD leg (f) holds the K3/K4
-  scale-arm evidence; tALTCHORD-X measured the DISPATCHER half of this leg, so
-  it needs no further measurement): sc 0x0c '-' and 0x0d '=' are NOT in the
-  13-arm ALT set, so they walk the dispatcher to its unclaimed exit — 0x54d18
-  `cmp ax,0x20 / jb 0x2143ff` -> 0x54faf `cmp ax,0x12 / jb 0x214441` -> 0x54ff1
-  `cmp ax,1 / jb..jbe` (neither for 0xc/0xd) `cmp ax,0x11 / je` (no) -> 0x5500b
-  `mov eax,0xffffffff; ret` = UNCLAIMED; back at Gate B, 0x54956 `cmp eax,-1 /
-  jne 0x213dcb` does NOT jump, so control FALLS THROUGH to the msg-3 broadcast
-  at 0x5495b (edx=3, ecx=scancode) and reaches the K3/K4 pump-scale arms. So
-  the vendor scales the pump on Alt+'-' / Alt+'='. The port requires
-  `!KMOD_ALT` (ui.cpp:1398-1401, 1433-1435) so it is STRICTER — Alt+'-' does
-  nothing there. Fix = accept the scale keys with ALT held too, pin, CHANGELOG.
 - OQ-ALTCHORD legs still open and NOT closable statically: (b) Alt-N effect
   (persisted as ascend.cfg dword 0, whole-image census found NO reader — do NOT
   re-run it), (e) RETURN/SPACE next-turn (USER call: removing a shipped
@@ -372,6 +352,120 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tALTCHORDG-PORT 2026-12-29 (ALT-G NOW SAVES A PICTURE OF THE SCREEN:
+`scr000.gif`, THEN `scr001.gif`, IN THE SAVES DIR -- A GIF87a THE PORT WRITES IN
+THE VENDOR'S OWN BYTE ORDER AND ITS OWN LZW CODE-WIDTH LAW; AND THE ROUND-TRIP
+PIN CAUGHT A REAL WRITER BUG IN MY FIRST DRAFT; docs/re/_wip_tALTCHORDG.md P1-P6
+on top of that file's F0-F13 measurement; OQ-ALTCHORD leg (a) CLOSED AND SHIPPED;
+CHANGELOG line added; 1220 tests 0 failed; witness PASS):
+THE PORT (all four pieces): rewrite/src/formats/gif.{h,cpp} gains
+gifEncodeFrame/gifCubePalette/gifQuantiseArgb/gifEncodeFile beside the existing
+decoder (NO new dependency -- the writer and the decoder now share the file, so
+the round-trip pin is one header away); rewrite/src/ui/ui.h gains
+altChordShotName/altChordShotAdvance (the name + counter LAW as data, so a pin
+tests it without a renderer); rewrite/src/ui/ui.cpp gains the Alt-G arm in the
+existing KMOD_ALT else-if chain (an else-if, NEVER `continue` -- this loop
+re-fetches its event at its TAIL, ui.cpp:4981 `have = SDL_PollEvent(&ev)`) plus
+the frame grab in the paint tail. THE GRAB SITS BEFORE SDL_RenderPresent, not
+after: SDL_render.h:1691-1693 documents ReadPixels on the MAIN TARGET as
+"called after rendering and before SDL_RenderPresent", and reading a
+double-buffered accelerated target AFTER the swap is undefined -- the content is
+the same frame either way, so the documented side of the swap is the correct
+one. THE COUNTER ADVANCES ONLY ON A SUCCESSFUL WRITE (vendor: read DS+0x2b21e0
+at 0x36048, `inc esi` at 0x360cd AFTER the write+close pair), so a read-only
+saves dir prints "refused, counter not burned" and the NEXT press names the SAME
+number -- witnessed, both presses printed scr000.gif.
+THE LAW THE VENDOR OWNS AND THE TEXTBOOK DOESN'T (F13, the finding worth the
+iteration): fn 0x1f5114 EMITS the prefix code (0x35d09 call 0x1f5014) BEFORE it
+bumps next-code (`inc` 0x35d15, `add eax,0x102` 0x35d24, `cmp eax,edx / jle ret`
+0x35d30; the limit word DS+0x2b21d6 is initialised 0x200 at 0x35d9e next to the
+width 9 at 0x35d9c, and the grow path 0x1f51ca doubles it / `inc ah`), so the
+code width grows AFTER the code equal to 2^width has been emitted, and the CLEAR
+code 0x100 goes out AT THE CURRENT WIDTH (0x35d3b) before width/limit/counter
+reset. That is the SAME law this repo's decoder pins (`next >= (1<<width)`,
+gif.cpp:172, measured against the vendor's own 0opening.gif plane at t390),
+because the decoder adds its table entry one code LATER in the stream. A
+giflib-style "early change" ENCODER is therefore ONE CODE EARLY and desyncs this
+decoder -- the obvious implementation was wrong, and the round-trip pin is what
+proved it rather than argued it.
+THE PIN THAT PROVES THE PIN WORKS: tests/test_gifport_taltchordg.cpp carries a
+hand-written early-change encoder whose ONLY difference from the shipped writer
+is that width law (sub-block packing made identical on purpose, so the test can
+pass or fail for the LAW and for nothing else). Our own decoder REJECTS it:
+`mutation killed: gif: LZW code beyond table`. If that mutation ever starts
+passing, gifport_roundtrips_* is vacuous and must be re-examined.
+THE BUG THE ROUND-TRIP CAUGHT IN THE FIRST DRAFT: the first LzwWriter checked
+`block.size() == 255` AFTER draining whole bytes from the bit accumulator. A
+12-bit code emits TWO bytes in one call, so a 254-byte block reached 256 and the
+writer then emitted length byte 0x00 for 256 pending bytes -- which IS the
+sub-block TERMINATOR, so the decoder failed "truncated LZW sub-block" on any
+image big enough to reach 12-bit codes (38400 px reproduced it; a 640x480 solid
+plane did NOT, so the header-only test passed while real frames were corrupt).
+Fixed by checking inside the drain loop, which is the vendor's own shape (it
+patches the length byte the moment the pending block hits 0x100 bytes, 0x35c02
+`cmp ebx,0x100` -> `mov byte ptr [ebx],0xff`). LESSON FOR ANY WRITER IN THIS
+REPO: a header-only pin is not a pin; pin the round trip through the port's own
+reader AND a second independent reader.
+SECOND CATCH BY A PIN: the first draft's name helper used `counter % 1000`,
+which recycles scr000.gif at press 1000. The vendor pushes the RAW dword
+(0x3604e `push esi`) into "scr%03d.gif", so %03d is a MINIMUM FIELD WIDTH, not a
+modulus -- its 1000th press names scr1000.gif. The pin killed the modulo.
+MEASUREMENT RE-RUN THIS ITERATION (scripts/tALTCHORDG_PORT_probe.py, save
+51.sav, POINTER LAW member = guest-linear + H, self-test DS+0x1ca1 ==
+"abres%02d" PASS): DS+0x1b88 = `47 49 46 38 37 61 00` = "GIF87a\0"; DS+0x1b8f =
+`73 63 72 25 30 33 64 2e 67 69 66` = "scr%03d.gif"; predicate const 0x9a6e8 =
+632552 against obj+0x2ee8 = 12776128, so the dump predicate PASSES in a live
+game; the counter word = 0, so the first press names scr000.gif. The header byte
+sequence itself was re-read off the code (0x35f90..0x3605e) rather than trusted
+from F8: `mov word[ebp],0x280` / `0x1e0` / `byte 0x87` / `0xff` / `0`, the
+768-byte GCT loop at 0x35fe3..0x3600d scaling the DAC `imul 0xff / idiv 0x3f`,
+then 0x2c + left/top/size + `byte 7`, then `call 0x1f51e8` at 0x36043 (min code
+size 8 at 0x35db6), then the trailer `mov byte[ebp],0x3b` at 0x3605e.
+WITNESS (scripts/tALTCHORDG_witness.sh + scripts/tALTCHORDG_verify.py, RUN this
+iteration, live game under Xvfb :88, RESUME click 318,335 then `xsend
+"Ascendancy" keyalt g` twice): the log prints `ui alt-g shot
+/tmp/taltchordg_shot/scr000.gif (written)` then `.../scr001.gif (written)`;
+verify prints `scr000.gif: 640x480 37601 bytes, 104 distinct indices, 89949
+non-index-0 pixels, PIL decoded OK` and the same for scr001.gif, then `VERIFY OK
+(2 file(s): vendor header layout, PIL-decodable, non-blank)`; both files are
+BYTE-IDENTICAL (md5 e972febf...) because the frame did not change, which is the
+determinism claim; Escape still ejects to the title afterwards, so the chord
+does not quit; the unwritable-dir leg printed `gif-enc: cannot open
+/dev/nope_cannot_write/scr000.gif (refused, counter not burned)` TWICE with the
+SAME number. The verifier decodes with PIL 12.3.0 (the same reference rasterizer
+the t390 decoder pins were generated with), so the evidence is NOT purely "our
+reader likes our writer" -- that closed loop was the trap and it was avoided on
+purpose. RUN THE VERIFIER WITH /home/hrethric/tools/revenv/bin/python (PIL lives
+there; the project .venv is an empty stub).
+NAMED DELTAS, NOT FIDELITY (stated at the call site and in gif.h, and the ONLY
+two places the port invents anything here): (i) PALETTE CONTENT -- the vendor's
+GCT is its VGA DAC scaled `imul 0xff / idiv 0x3f` (0x35fe3..0x3600d) over a
+Mode-X INDEX PLANE; the port composites truecolour ARGB8888 through SDL and has
+NO index plane and NO DAC, so the frame->256-colour mapping has NO vendor basis
+at all. The port uses a deterministic 6x6x6 cube (0..215, level q*51) plus a
+40-step grey ramp (216..255) so flat UI fills and white ink land on exact
+greys, pinned so it cannot drift silently. PIXEL EQUALITY WITH A VENDOR
+scr*.gif IS UNREACHABLE AND IS CLAIMED NOWHERE -- the header bytes and the
+counter law are what is pinned. (ii) FRAME SIZE -- the vendor dumps its surface,
+always 640x480; the port grabs the letterboxed content rect of whatever the WM
+gave the window (SDL letterbox default, applyLogicalSize), so a 1280x720 window
+yields 960x720. At the size the port requests they agree exactly, and the
+witness confirms 640x480.
+NOT PORTED, NAMED: the obj+0x2eec clear/restore bracket the Alt-G arm carries
+around its work -- its ONLY reader in the whole image is the shipgiz.cpp:162
+assertion (F5/F10 exhaustive disp census), so no behaviour depends on it and the
+port has no such assert.
+HARNESS NOTES FOR THE NEXT SESSION: (a) the gate was green BEFORE this
+iteration's docs edits (GATE_EXIT=0, /tmp/gate_taltchordg.log) and the suite is
+1220 tests / 0 failed with the 6 new gifport pins; (b) scripts/
+tALTCHORDG_verify.py needs the the RE venv (/home/hrethric/tools/revenv/bin/python) (PIL), not python3; (c) leg (f)
+('-'/'=' ALT-gating) was promoted to NEXT ACTION and its dispatcher half was
+RE-VERIFIED from live save bytes this iteration (0x54d18 -> 0x54faf -> 0x54ff1
+-> 0x5500b `mov eax,0xffffffff; ret` = unclaimed -> Gate B 0x54956 does not
+jump -> msg-3 broadcast at 0x5495b), so it needs NO further measurement, only
+the three `!KMOD_ALT` conditions dropped at ui.cpp:1928/1930/1964 plus a
+source-pin.
 
 LANDED tALTCHORD-G 2026-12-29 (ALT-G IS THE VENDOR'S SCREENSHOT KEY — IT WRITES
 `scr%03d.gif`, AND THE 0/-1 FLAG EVERY EARLIER READING BLAMED FOR IT IS ONLY AN
@@ -956,91 +1050,3 @@ reading fields; scripts/tP19e_winmask_read.py does this and prints both windows.
 walk decodes it as garbage instructions — read the eight dwords as data and
 subtract P0 (the entries land inside the code span, which is the check that the
 base is right).
-
-LANDED tP19d 2026-12-28 (THE RACE-FILTER BUTTONS NOW SHOW THE COLOUR EACH RACE
-WAS ACTUALLY DEALT, AND EACH BUTTON'S OUTLINE SITS WHERE THE ORIGINAL PUTS IT).
-TWO SHIPPED FIXES + ONE REFUTED PREMISE + ONE NEWLY-MEASURED OPEN SEAM.
-docs/re/_wip_tP18RACECTRL.md F12..F15b; pins rewrite/tests/
-test_raceslotface_tp19d.cpp P1..P5; suite 1202/0; gate green.
-
-(1) SLOT->FACE BINDING, MEASURED + PORTED (F12/F13/F14). The strip's face family
-is the race record's COLOUR BYTE at row+2 of the stride-0x1ee race table (runtime
-0x12e16), NOT the slot index: producer 0x32000 `word[i*0xe + ctrlbase + 0xc] =
-20 + 5*row(i)[+2]` with loop bound word[state+0xd88] (D46 chain: TRIGGER msg
-0x3210a switch / init 0x52b37 -> PREDICATE i < count -> RESOLVER the store). The
-colour byte's own producer is FUN_000232ec: row 0 = the chip the player picked,
-rows 1..count-1 = DISTINCT rand()%7 draws (0x2333e call 0x7824f, 0x23345 idiv 7,
-0x2336d/0x2337a collision re-draw) — the port ALREADY implemented that law as
-assignRaceColours (rewrite/src/ui/menulaw.cpp); the strip simply never read it.
-MEASURED 20 saves of the t=1086 sitting: row+2 = [0,1,6,2,2,0,0] with live
-families [20,25,50,30] (scripts/tP19d_raceslot_race.py, verdicts 20/20 match);
-the +4 grey member is byte-identical {idx0:191, idx6:98} across all SEVEN
-families, so an out-of-range slot is grey regardless of family. PORT:
-kRaceSlotFrameBase(i, colourByte) + raceSlotFace(i, visible, hot, cbyte,
-raceCount) (mapchrome.h) and the ui.cpp strip leg passes the colour byte and the
-count. PORT WITNESS scripts/tP19d_raceslot_pwitness.py (Xvfb, scratch saves,
-warp-only): the port's cold strip now paints dark idx [16,24,28,40,32,36,20] =
-colour bytes [0,2,3,6,4,5,1], a NON-identity permutation, where the pre-fix
-slot-index law could only ever emit [16,20,24,28,32,36,40]. MUTATION 3/3 CAUGHT
-(anchor reverted 1202/2; colour-byte law reverted 16 fails; count bound dropped
-8 fails), md5-verified restore.
-
-(2) THE OUTLINE GEOMETRY, MEASURED + PORTED, AND A PREMISE REFUTED (F15). tP18
-F8.1 recorded the 19x19 idx103 ring as "a SEPARATE draw whose producer is
-UNMAPPED, D46-BLOCKED" and F8.2 as "the vendor remaps idx103 at blit time"
-because no 1starmap record carried the live {191,98} shape. BOTH WERE ARTIFACTS
-OF THE PYTHON WALK: scripts/t425b_face_census.py decodes record 22 as 16x16
-{16:191, 19:65}; the PORT'S decoder (rewrite/src/formats/shp.cpp, the shp.md
-canonical walk) decodes it as 19x19 L=T=-1 {16:191, 19:98, 103:72}, and the
-LIVE PIXELS side with the port — the vendor slot interior 17x17 is exactly
-{16:191, 19:98} with ZERO cyan, and the 72 cyan px are the record's own hollow
-19x19 PERIMETER at rect-1 (scripts/tP19d_family_decode.py + a per-pixel dump of
-recs 22/27). So there is no remap and no separate draw: the defect was the
-PORT's blit. blitShape composes dst{x,y,w,h} and IGNORES the record's signed
-bbox, so the ring landed at rect+0 and 33 of its perimeter px painted cyan ACROSS
-THE FACE (measured on the pre-fix port: ring x479..497 y449..467, slot1 interior
-{16:191, 19:65, 103:33}). One-line fix: the strip blits through
-blitShapeScaleF(...,1.0), the tRS-V2p anchor law (vendortext.cpp:228-232,
-composes anchor + lround(scale*bbox)). WITNESS AFTER: port ring x478..496
-y448..466 px=72 == VENDOR ring x478..496 y448..466 px=72, and all seven port
-slot interiors are clean two-colour with ZERO cyan. NOTE FOR FUTURE SHAPE WORK:
-blitShape is the bbox-IGNORING path and blitShapeScaleF the bbox-COMPOSING one —
-any record with a non-zero signed bbox blurs its geometry through the former.
-
-(3) NEWLY MEASURED, DELIBERATELY NOT PORTED (F15b, now the NEXT ACTION). The
-0x32000 loop bound word[state+0xd88] = 4 on saves 41/60.sav while those saves
-carry FIVE live owner rows (owner=[0,1,2,3,4], rows 5/6 = 0xffff) — the bound is
-the MAJOR-race count (the ring matrix is n=4), NOT the owner count. The port
-binds raceSlotCount = camp.ownerCount() (aiCount+1, default 7, main.cpp:382-384)
-and has no major/minor concept at all (grep minor|isMinor|minorRace over
-rewrite/src/game/*: zero hits), so the vendor's four-coloured-plus-three-grey
-would render seven coloured. Named in the ledger as an OPEN seam rather than
-patched with a guessed concept.
-
-(4) A FALSE NEGATIVE I BANKED MID-ITERATION, CORRECTED THE SAME DAY (F16). I
-first recorded that the RACECONTROLS control array is NOT in the save image
-("stride-14 scan ... ZERO hits"). THAT WAS WRONG: the zero-hits result came from
-the STRIDE-2 scan (tP19d_ctrlarray_scan.py searches frame words as consecutive
-u16s, which cannot hit a stride-14 layout) and I restated it as if it covered
-the stride-14 scan, which in fact HITS at member 0xfd5e3c. The array IS in the
-save and READABLE (scripts/tP19d_ctrlarray_readout.py): 8 stride-14 records,
-byte0 = the filter bit 1<<i (1,2,4,8,16,32,64,0 — windows.txt ln429-435 exactly),
-rect at +2/+4/+6/+8 matching the RACE<N>CONTROL rects, frame word at +0xc. It
-CONFIRMS the count bound as written fact (slots 0..3 carry frame == 20+5*colour
-exactly: 20/25/50/30 for colour [0,1,6,2]) and it SEPARATES the grey mechanism
-that F14 had left unseparated: slot 4's frame word is 25, neither the formula
-value (30) nor the windows.txt template (40) — stale residue — yet slot index 4
-renders GREY live (tP18 F4), so the renderer cannot key grey off the frame word.
-It keys off the per-slot +0xa field, which is 5 for exactly the four in-count
-slots and 0 for the three out-of-count ones. The value 5 itself is UNEXPLAINED
-(not in windows.txt's columns, not a 7-slot bit mask) and is NOT claimed. STILL
-UNREAD: the back-pointer hunt found ZERO occurrences of the array's member
-address as a 4-byte little-endian value anywhere in the Memory member, so
-[win+0xd8] (the FILTER mask) remains unavailable from saves — the stored pointer
-is probably not a bare member-index dword. The grey/count arm is CODE+PIN only:
-no port campaign with ownerCount < 7 was run. Also corrected mid-iteration: my own first
-mask-writer scan reported "0 writes to [reg+0xd8]" because it tested
-op.type == 4 for a memory operand when capstone's X86_OP_MEM is 3 — the negative
-was a bug, not a finding; the corrected scan found the writers (0x26e0d/0x271b4
-init 0xff, the msg-62 toggle 0x2783a/0x27846, scene-frame restore 0x29349) and
-that is what rules out a count-masking writer.

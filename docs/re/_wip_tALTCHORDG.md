@@ -227,3 +227,152 @@ MEASURED in save 51.sav (member = guest-linear + H, H=0x88): ebx+0x2ee4 =
 allocation, not image memory), ebx+0x2ee8 = 0xc2f2c0 = 12,776,128 bytes, so the
 dump predicate `cmp edx,0x9a6e8 / jl skip` PASSES in a live game, and
 ebx+0x2eec = 0xffffffff = the shipped default the Alt-G arm restores.
+Re-measured INDEPENDENTLY by scripts/tALTCHORDG_PORT_probe.py (this iteration,
+same save 51.sav, POINTER-LAW read linear+H, self-test DS+0x1ca1 == "abres%02d"
+PASS): DS+0x1b88 = `47 49 46 38 37 61 00` = "GIF87a\0", DS+0x1b8f =
+`73 63 72 25 30 33 64 2e 67 69 66` = "scr%03d.gif", predicate const 0x9a6e8 =
+632552, obj+0x2ee8 = 12776128 >= 632552 TRUE, counter word = 0 (so the first
+press of a fresh session writes scr000.gif).
+
+## F13 THE VENDOR'S OWN LZW WRITER, READ OFF THE CODE (tALTCHORDG-PORT)
+The writer is fn 0x1f51e8 (payload 0x35d98), called at 0x36043 immediately after
+the header bytes; it is reached ONLY from the Alt-G chain (F7). Its three
+helpers are all inside it: 0x1f5014 (payload 0x35bc4, the LSB-first BIT PACKER),
+0x1f4f80 (0x35b30, table lookup), 0x1f5114 (0x35cc4, ADD-ENTRY-AND-EMIT).
+State block DS+0x2b21c8 (byte cursor), +0x2b21d0 (prefix-chain array), +0x2b21cc
+(table, stride 4 = u16 prefix + u8 suffix), +0x2b21d4 (NEXT-CODE COUNTER,
+RELATIVE: absolute code = counter + 0x102), +0x2b21d6 (CODE-WIDTH LIMIT,
+initialised 0x200 at 0x35d9e), +0x2b21d8 (CODE WIDTH, initialised 9 at 0x35d9c),
++0x2b21d9 (bit position), +0x2b21dc (sub-block start).
+THE LAW, read off 0x35d0e..0x35d96 (payload):
+  add-entry: store (prefix,suffix) at slot `next`, emit the PREFIX code through
+    0x1f5014 at the CURRENT width (0x35d09), THEN `inc` the counter (0x35d15),
+    THEN `add eax,0x102` (0x35d24) and compare against the limit
+    (`cmp eax,edx / jle ret` 0x35d30/0x35d32). So the width grows when
+    ABS-NEXT-CODE > LIMIT, i.e. ONE CODE LATER than the textbook
+    "grow when next == (1<<width)" rule.
+  grow path 0x1f51ca (0x35d7a): `add ebx,edx` (limit DOUBLES 0x200->0x400->
+    0x800->0x1000) and `inc ah` (width 9->10->11->12).
+  clear path 0x35d3b: when abs-next > 0x1000 it emits code 0x100 (CLEAR) at the
+    CURRENT width, then resets width=9, limit=0x200, counter=0 and memsets the
+    table to 0xff (0x35d51..0x35d71, `call 0x236280` with edx=0xff).
+  sub-blocks: 0x1f5014 writes the reserved length byte 0xff when the pending
+    block reaches 0x100 bytes (0x35c02 `cmp ebx,0x100 / mov byte[ebx],0xff`), so
+    sub-blocks are 255 bytes — the GIF standard maximum.
+  flush 0x1f5279 (0x35e29): emit the pending prefix, emit 0x101 (EOI, 0x35e2e),
+    flush the residual bits, write the block length, then a 0x00 BLOCK
+    TERMINATOR at 0x35e6b; the CALLER then writes the 0x3b trailer at 0x3605e.
+WHY THIS IS THE LOAD-BEARING FINDING FOR THE PORT: the port's decoder
+(rewrite/src/formats/gif.cpp:172) pins `grow when next >= (1<<width)` — the PIL
+convention, measured against the vendor's own 0opening.gif plane (t390). The
+vendor ENCODER's `abs-next > limit` law is the SAME LAW, because the encoder
+adds its table entry AFTER emitting each code and the decoder adds it one code
+LATER: encoder bumps after emitting c_n when 258+n > 512 (n >= 255), decoder
+bumps after reading c_n when 257+n >= 512 (n >= 255) — identical, and identical
+at every width step (2049/4097 too). A TEXTBOOK giflib-style encoder (grow at
+`next >= (1<<width)` on the ENCODER side) is one code EARLY and would desync
+this decoder at emitted code #255. So the port's writer must implement the
+VENDOR's `next > (1<<width)` form, not the textbook form. The round-trip test
+in tests/test_gif_t390.cpp is the proof, not this argument.
+Also pinned from this read: min code size 8 is written at 0x35db6 (`mov byte
+[ebx],8`), the bit packer is LSB-first (`shl edx,cl / or dh,dl` at
+0x35bda/0x35bdf), and the counter law F2/F9 is re-confirmed verbatim in the
+caller: `mov esi,[0x2b21e0]` at 0x36048 (READ) -> `push esi` 0x3604e -> snprintf
+"scr%03d.gif" (push 0x243b8f at 0x36059) -> write 0x236ba2 at 0x3608b -> close
+0x236e31 at 0x360a4 -> `inc esi` 0x360cd -> `mov [0x2b21e0],esi` 0x360d4. The
+increment is AFTER the write, so a failed write burns no number.
+
+---
+
+# tALTCHORDG-PORT (2026-12-29, the CODE half) — Alt-G SHIPPED as the screenshot key
+
+Everything above (F0-F13) is the measurement. This section is what shipped, and
+the two things the measurement could NOT give the port.
+
+## P1 WHAT SHIPPED
+- `rewrite/src/formats/gif.cpp gifEncodeFrame/gifCubePalette/gifQuantiseArgb/
+  gifEncodeFile` — a GIF87a writer in the vendor's byte order (gif.h carries the
+  byte-by-byte citations: "GIF87a" memcpy 0x35fa1, u16 0x280/0x1e0 at
+  0x35fba/0x35fc3, packed 0x87 at 0x35fcc, bg 0xff at 0x35fd1, reserved 0 at
+  0x35fd8, 768-byte GCT loop 0x35fe3..0x3600d, separator + descriptor
+  0x3600f..0x36038, min-code-size 8 at 0x35db6, 255-byte sub-blocks (0x35c02
+  `cmp ebx,0x100` -> `mov byte[ebx],0xff`), block terminator 0x35e6b, trailer
+  0x3605e).
+- `rewrite/src/ui/ui.h altChordShotName/altChordShotAdvance` — the name and
+  counter LAW (`scr%03u.gif` from the DS+0x1b8f template; `%03d` is a MINIMUM
+  field width, NOT a modulus: the vendor pushes the raw dword at 0x3604e, so its
+  1000th press names scr1000.gif. My first draft used `%1000` and the pin killed
+  it — the pin caught an invention of mine, which is what it is for).
+- `rewrite/src/ui/ui.cpp` — the Alt-G arm in the existing KMOD_ALT else-if chain
+  (an else-if, never `continue`, per the Alt-M/Alt-X comment), and the grab in
+  the paint tail. The arm RAISES a one-shot flag and the paint tail services it,
+  because SDL documents ReadPixels on the main target as "after rendering and
+  before SDL_RenderPresent" (SDL_render.h:1691-1693); reading after the swap is
+  undefined for a double-buffered accelerated target and identical in content
+  either way, so the documented side of the swap is the correct one.
+  The counter advances ONLY on a successful write (vendor: read 0x36048, `inc`
+  0x360cd AFTER the write+close pair), witnessed: an unwritable dir prints
+  "refused, counter not burned" and the NEXT press names the same number.
+
+## P2 THE CODE-WIDTH LAW IS THE VENDOR'S, AND THE TEXTBOOK FORM IS WRONG HERE
+Read off fn 0x1f5114 (F13): the vendor EMITS the prefix code (0x35d09) BEFORE it
+bumps next-code (`inc` 0x35d15, `add eax,0x102` 0x35d24) and compares it to the
+limit word (`cmp eax,edx / jle ret` 0x35d30; limit initialised 0x200 at 0x35d9e
+next to width 9 at 0x35d9c). So the width grows AFTER the code equal to 2^width
+has gone out. This project's DECODER pins `next >= (1<<width)` (gif.cpp:172,
+measured against the vendor's own 0opening.gif plane at t390) — the same law,
+one code later in the stream, because the decoder adds its entry one code later.
+A giflib-style "early change" ENCODER is one code EARLY and desyncs our decoder.
+PROOF, not argument: tests/test_gifport_taltchordg.cpp carries a hand-written
+early-change encoder whose ONLY difference from gifEncodeFrame is that width law
+(packing is identical, so the pin cannot pass or fail for a packing reason), and
+it is REJECTED by our own decoder: `mutation killed: gif: LZW code beyond
+table`. If that mutation ever starts passing, the round-trip pin is vacuous.
+
+## P3 THE ROUND-TRIP PIN FOUND A REAL WRITER BUG (this is why it was written)
+The first version flushed a sub-block by checking `block.size()==255` AFTER the
+byte-draining loop. A 12-bit code emits TWO bytes in one call, so a 254-byte
+block reached 256 and then wrote length byte 0x00 for 256 pending bytes — which
+is the sub-block TERMINATOR, so the decoder failed "truncated LZW sub-block" on
+any image big enough to reach 12-bit codes. Fixed by checking inside the loop
+(the vendor's packer patches the length byte the moment the pending block hits
+0x100 bytes, 0x35c02). Symptom was silent-corrupt-file-shaped, not crash-shaped.
+
+## P4 WHAT THE VENDOR CANNOT GIVE US, STATED AS A DELTA (not fidelity)
+(i) PALETTE CONTENT. The vendor's GCT is its VGA DAC scaled `imul 0xff / idiv
+0x3f` (0x35fe3..0x3600d) over a Mode-X INDEX PLANE. The port composites
+truecolour ARGB8888 through SDL and has NO index plane and NO DAC, so the
+frame->256-colour mapping has no vendor basis at all. The port uses a
+deterministic cube (0..215 = 6x6x6, level q*51) + 40-step grey ramp (216..255),
+pinned so it cannot drift silently (gifport_palette_is_the_port_cube_and_grey_
+ramp), and PIXEL EQUALITY WITH A VENDOR scr*.gif IS UNREACHABLE AND IS NOT
+CLAIMED ANYWHERE. Header bytes and the counter law are what is pinned.
+(ii) FRAME SIZE. The vendor dumps its surface, which is always 640x480. The port
+grabs the letterboxed content rect of whatever the WM gave the window, so a
+non-4:3 window yields e.g. 960x720. At the size the port requests (640x480) they
+agree exactly — witnessed: both files came out 640x480.
+
+## P5 WITNESS (scripts/tALTCHORDG_witness.sh + tALTCHORDG_verify.py, run 2026-12-29)
+Live game under Xvfb, RESUME into the campaign, `xsend keyalt g` twice:
+  ui alt-g shot /tmp/taltchordg_shot/scr000.gif (written)
+  ui alt-g shot /tmp/taltchordg_shot/scr001.gif (written)
+  scr000.gif: 640x480 37601 bytes, 104 distinct indices, 89949 non-index-0 px,
+              PIL-decoded OK; scr001.gif identical bytes (same frame, so the
+              encoder is deterministic — the pin gifport_roundtrips_the_vendor_
+              plane asserts byte-identity of two encodes too)
+  unwritable --saves dir: "gif-enc: cannot open /dev/nope_cannot_write/scr000.gif
+              (refused, counter not burned)" twice, SAME number both presses
+  Escape still ejects to the title afterwards, so the chord does not quit.
+The verifier checks the header bytes against the vendor layout AND decodes with
+PIL 12.3.0 (the same reference rasterizer the t390 decoder pins came from), so
+the evidence is not purely "our reader likes our writer".
+
+## P6 TESTS / NOT PORTED
+tests/test_gifport_taltchordg.cpp: header bytes byte-for-byte; round-trip of a
+synthetic plane that crosses the 258/512/1024 code boundaries; round-trip of the
+VENDOR'S OWN 0opening.gif index plane (skips without vendor data) + byte-
+identical re-encode; the early-change mutation pin; the name/counter law; the
+palette law. Suite: 1220 tests, 0 failed.
+NOT PORTED (named): the obj+0x2eec clear/restore bracket (its only reader in the
+whole image is the shipgiz.cpp:162 assert, F5/F10 — the port has no such assert);
+the DAC palette (P4i); the vendor's fixed 640x480 grab on a non-4:3 window (P4ii).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include <cstdio>  // tALTCHORDG-PORT: altChordShotName's snprintf
 #include <string>
 #include <vector>
 
@@ -204,6 +205,53 @@ enum class AltChordExit { kNone, kQuitProcess };
 // same vendor chord on the other side of the Gate-B boundary.
 inline AltChordExit altChordExit(char letter) {
     return letter == 'x' ? AltChordExit::kQuitProcess : AltChordExit::kNone;
+}
+
+// tALTCHORDG-PORT — Alt-G AS THE SCREENSHOT KEY (docs/re/_wip_tALTCHORDG.md
+// F1-F13; flowmap-keyboard.md Alt-G row). Vendor chain, every link measured:
+//   TRIGGER   Gate B 0x54939 (ALT held) is UPSTREAM of the whole chord tree, so
+//             the chord is live on EVERY screen; dispatcher fn 0x54d18 -> the
+//             second-level dispatcher 0x54f90 `cmp ax,0x22 / je 0x2142b9`
+//             (scancode 0x22 = 'G'). The arm 0x54e69 makes three calls and
+//             carries NO predicate, like Alt-M (0x54e16) and Alt-X (0x54dc7).
+//   PREDICATE `cmp edx,0x9a6e8 / jl 0x1f552a` at 0x35eb6 — the dump runs only
+//             when the surface's allocation size >= 632552 bytes, i.e. whenever
+//             a real mode's frame buffer is allocated (measured 0xc2f2c0 in
+//             save 51.sav, so it PASSES in a live game).
+//   RESOLVER  fn 0x35ea8 WRITES `scr%03d.gif`: header bytes at
+//             0x35fb7..0x36038, the LZW writer fn 0x1f51e8 called at 0x36043,
+//             the name formatted from the template DS+0x1b8f == "scr%03d.gif"
+//             (pushed at 0x36059, measured byte-for-byte), written by 0x236ba2
+//             and closed by 0x236e31 (DOS int 21 family). Fn 0x35ea8 has
+//             EXACTLY ONE caller in the whole code span (0x54e82, this arm) and
+//             its header writer 0x1f51e8 has ZERO E8 callers otherwise, so
+//             Alt-G is the vendor's ONLY screenshot facility.
+// D46 IS SATISFIED: a TRIGGER -> PREDICATE chain terminates in the file write,
+// so the behaviour is portable. The two SIBLING calls in the arm (0x20080 clear,
+// 0x1f898 restore) only bracket the obj+0x2eec assert-suppression flag, whose
+// sole reader in the entire image is a shipgiz.cpp:162 assertion (F5/F10) — the
+// port has no such assert, so NOTHING is ported there.
+//
+// THE COUNTER LAW, verbatim from the arm's tail: `mov esi,[0x2b21e0]` at
+// 0x36048 READS the counter BEFORE the write, and `inc esi` /
+// `mov [0x2b21e0],esi` at 0x360cd/0x360d4 increments it AFTER the write and the
+// close. So the first press of a session writes scr000.gif, and a FAILED write
+// burns no number — which is why the increment is a function of "did the write
+// succeed" rather than a counter bump at press time.
+// `%03u` and NOT a modulo: the vendor pushes the raw dword (0x3604e) into
+// "scr%03d.gif", so its 1000th press names scr1000.gif (the field is a
+// MINIMUM width, not a wrap). Matching that keeps the file name a legal,
+// sortable name past 999 presses instead of silently recycling numbers.
+inline std::string altChordShotName(unsigned counter) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "scr%03u.gif", counter);
+    return std::string(buf);
+}
+// The increment is GATED ON SUCCESS (0x360cd is after the write+close pair):
+// a refused or failed write leaves the counter where it stands, so the next
+// press reuses the number instead of leaving a hole in the sequence.
+inline unsigned altChordShotAdvance(bool wrote, unsigned counter) {
+    return wrote ? counter + 1u : counter;
 }
 
 // t631-RSSCROLL (user notes Research-3 "up/down scroll too slow"): the

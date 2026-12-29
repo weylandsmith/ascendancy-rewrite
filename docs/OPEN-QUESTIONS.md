@@ -4764,7 +4764,7 @@ at 0x55b80 on running the modal runner at all (its two store sites are
 race" reading is BY ANALOGY to the SPLIT LAW, not measured for this surface).
 
 
-## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; legs (c) CLOSED and (d) CLOSED-AND-SHIPPED tALTCHORD-M/X 2026-12-29, leg (a) CLOSED AT MEASUREMENT tALTCHORD-G 2026-12-29 (Alt-G = the vendor's scr%03d.gif screenshot key; port queued, needs a quantisation the vendor gives no basis for); legs (b),(e),(f) stay open)
+## OQ-ALTCHORD — the vendor's ALT-chord hotkey table and the port's key surface (tALTGATE-1, opened 2026-12-18) — OPEN (the TABLE IS CLOSED AT MEASUREMENT: all 13 arms enumerated and named, Gate B proven an ALT-HELD gate; legs (c) CLOSED and (d) CLOSED-AND-SHIPPED tALTCHORD-M/X 2026-12-29, leg (a) CLOSED AND SHIPPED tALTCHORD-G + tALTCHORDG-PORT 2026-12-29 (Alt-G IS the vendor's scr%03d.gif screenshot key and the port now writes it — tALTCHORDG-PORT block at the end of this section); legs (b),(e),(f) stay open)
 
 MEASURED THIS ITERATION (docs/re/_wip_tALTGATE1.md F1..F5, static disassembly
 of `work/ascend_restored.bin` + `extracted/ascend00/windows.txt` + 20 banked
@@ -4899,6 +4899,55 @@ stricter than the vendor. CORRECTED THIS ITERATION: the port comment at
 ui.cpp:1462-1467 calls Alt-L/Alt-S "convenience, not vendor law" — that is
 WRONG, they ARE vendor law (same state ids as the title buttons); and
 flowmap-keyboard.md F0's "every key goes to the dispatcher" was FALSE.
+
+### tALTCHORDG-PORT 2026-12-29 — LEG (a) IS SHIPPED: Alt-G now writes scrNNN.gif
+LEG (a) STATUS: CLOSED AND SHIPPED. The measurement is docs/re/_wip_tALTCHORDG.md
+F0-F13; the code half is that file's P1-P6 section. Nothing about leg (a) stays
+open: the TRIGGER->PREDICATE->RESOLVER chain terminates in a file write, so D46
+licensed the port, and the one thing the vendor could not give us (the
+frame->256-colour mapping, since the port has no Mode-X index plane and no VGA
+DAC) is a NAMED DELTA, not a seam filled with a guess.
+WHAT SHIPPED (rewrite/src/formats/gif.{h,cpp} gifEncodeFrame/gifCubePalette/
+gifQuantiseArgb/gifEncodeFile + rewrite/src/ui/ui.{h,cpp}): the vendor's header
+byte order byte-for-byte ("GIF87a" memcpy 0x35fa1; u16 0x280/0x1e0 0x35fba/
+0x35fc3; packed 0x87 0x35fcc; bg 0xff 0x35fd1; reserved 0 0x35fd8; 768-byte GCT
+0x35fe3..0x3600d; separator+descriptor 0x3600f..0x36038; min-code-size 8 0x35db6;
+255-byte sub-blocks 0x35c02; terminator 0x35e6b; trailer 0x3605e), the vendor's
+NAME and COUNTER law (`scr%03d.gif` template DS+0x1b8f measured byte-for-byte by
+scripts/tALTCHORDG_PORT_probe.py, which re-measures it each run with the
+DS+0x1ca1 == "abres%02d" self-test; counter READ at 0x36048 before the write and
+`inc` at 0x360cd AFTER it, so a failed write burns no number — the port's arm
+advances the counter only on a successful write and its witness proves both
+halves), and the vendor's LZW CODE-WIDTH LAW, which is NOT the textbook one:
+fn 0x1f5114 emits the prefix code (0x35d09) BEFORE bumping next-code (`inc`
+0x35d15, `add eax,0x102` 0x35d24, `cmp eax,edx / jle ret` 0x35d30 with the limit
+word initialised 0x200 at 0x35d9e beside width 9 at 0x35d9c), i.e. the width
+grows AFTER the code equal to 2^width has been emitted. That is the SAME law the
+port's decoder pins (`next >= (1<<width)`, gif.cpp:172, measured against the
+vendor's own 0opening.gif plane at t390) because the decoder adds its table entry
+one code later in the stream; a giflib-style "early change" ENCODER is one code
+EARLY and desyncs this decoder. Pinned by a hand-written early-change encoder in
+tests/test_gifport_taltchordg.cpp whose ONLY difference from the shipped writer
+is that law (packing identical, so the pin cannot pass or fail for a packing
+reason): our decoder rejects it — `mutation killed: gif: LZW code beyond table`.
+WITNESS (scripts/tALTCHORDG_witness.sh + tALTCHORDG_verify.py, run 2026-12-29,
+live game under Xvfb, `xsend keyalt g` twice on the campaign rail): scr000.gif
+then scr001.gif appear in the saves dir (640x480, 37601 bytes, 104 distinct
+indices, 89949 non-index-0 pixels, decoded by PIL 12.3.0 — the same reference
+rasterizer the t390 decoder pins came from, so the evidence is not purely "our
+reader likes our writer"); an unwritable --saves dir prints "refused, counter not
+burned" twice with the SAME number both presses; Escape still ejects to the
+title afterwards, so the chord does not quit. Suite: 1220 tests, 0 failed.
+NOT PORTED, NAMED: the obj+0x2eec clear/restore bracket (its only reader in the
+whole image is the shipgiz.cpp:162 assert, F5/F10 — the port has no such assert);
+the DAC-scaled palette (F9/F11, P4i — pixel equality with a vendor scr*.gif is
+UNREACHABLE and is claimed nowhere in this repo); the vendor's fixed 640x480
+grab on a non-4:3 window (the port grabs the letterboxed content rect, so a
+1280x720 window yields 960x720 — P4ii).
+STILL OPEN IN THIS ROW: (b) the Alt-N effect (persisted ascend.cfg dword 0, no
+reader found — do NOT re-run that census); (e) RETURN/SPACE next-turn (a USER
+call, DECISIONS.md has zero "P13 " lines as of 2026-12-29); (f) the '-'/='
+ALT-gating delta, measured and unported (the flat queue in docs/STATE.md).
 
 ## OQ-SHIPLISTALIGN — orbital build-list (PLANLIST) row art/label geometry (t631 batch, user report 2026-12-13) — OPEN (geo.L/pitch/rect.x0 MEASURED tSHIPLIST-CAP1; CAP2 2026-12-20 MEASURED the full item ladder 1..34 live + non-black open-list frames (W2' CLOSED); CAP3 2026-12-20 WITNESSED the Ship row item 23 live — swapped hull lib 0x3be78c rec 0, scale 0x8000, geo L=-27 w60, anchor law holds at 0.5 scale — MEASURED; the label-column arithmetic and the USER race's hull record stay UNMEASURED, NOT closed)
 

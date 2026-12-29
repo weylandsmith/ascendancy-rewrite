@@ -320,6 +320,7 @@ add_executable(run_tests
   tests/test_ships.cpp
   tests/test_flic.cpp
   tests/test_gif_t390.cpp
+  tests/test_gifport_taltchordg.cpp
   tests/test_gamepal_t398.cpp
   tests/test_fnt.cpp
   tests/test_shp.cpp
