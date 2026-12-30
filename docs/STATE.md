@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-29T20:40
+updated: 2026-12-29T22:55
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -142,79 +142,18 @@ DO NOT: re-do any of the landed work above; renumber or re-derive the remote
 history (the user's web commit's CONTENT is already in local main -- do not
 cherry-pick it a second time); push while the gate is red.
 
-QUEUED BEHIND THE PUSH (user: the queue "is getting a bit into the weeds" --
-cosmetic cursor work now sits BELOW the playability set):
-- tP19E-SHIFTSHAPE (PORT THE SHIFT-HELD CURSOR SWAP k0/k0->k1 AND RETIRE THE
-"restore SDL's default arrow" DELTA -- ~10-14 probes, STATIC + one XFIXES witness
-like the one tP19E-CORNERCURSOR used; no capture, no user witness needed).
-ORDERING: it is the last open leg of the corner/cursor surface, whose entire
-TRIGGER->PREDICATE->RESOLVER chain is already measured this cycle
-(docs/re/_wip_tP19E_SUPPRESSOR.md F1..F10), and its two shapes are MEASURED
-(F10: k0 = the 12x16 arrow at hotspot (1,1), 102 written px; k1 = the same arrow
-at the SAME hotspot plus a 96-px mark in 7 extra rows, palette a strict superset
-of k0's -- so the swap is a same-hotspot shape change, not a new pointer).
-Everything else open is capture-only (OQ-016, OQ-019, OQ-SHIPLISTALIGN label
-column, tQ11-YAWRATE), user-gated (PLAYTEST-13 has ZERO "P13 " lines in
-docs/DECISIONS.md as of 2026-12-29 tP19E-CORNERCURSOR), or a named architectural
-seam (OQ-PANECTRL's Pass leg = the mode-0 validate-only order round needing the
-per-ship power/moves/aim model, same family as OQ-019).
-WHAT IS ALREADY MEASURED (do NOT re-derive; payload notation, save 51.sav,
-runtime = payload + 0x1aa928, DS runtime 0x242000):
-  LATCH    [core+0x24da4] is the SHIFT-HELD CURSOR LATCH (NOT a modal mode).
-           Writers: 0x54532 init 0, 0x546a5 := -1 (ENTER), 0x546d0 := ebx=0
-           (EXIT), 0x54b10 := 0 (right-button leg). Readers: 0x54687/0x546b6
-           (the ENTER/EXIT gates), 0x5470e (the corner gate -- forces the corner
-           index to -1), 0x54a88 (the msg-0xc poster gate, already law'd t319),
-           0x5a1e4's own suppressor 0x5a1e8. ALL of them are inside the input
-           pump fn_0x54650 -- no window/dialog/day-advance code touches it.
-  INPUT    DS+0x484ac, written by fn_0x2a5f0 = INT 16h AH=2 KEYBOARD SHIFT FLAGS
-           (0x2a611 AL&1 right-shift / 0x2a61e AL&2 left-shift -> 0x2a629 store
-           -1, else 0x2a635 store 0). Agrees with the BINDING tMSG45GESTURE
-           field map (SHIFT -> 0x484ac); the older t320 "button-held" reading is
-           refuted there. SDL's KMOD_SHIFT is the OR of exactly those two bits.
-  ENTER    0x54687..0x546af: DS+0x484ac != 0 AND latch == 0 AND [core+0x489e]
-           == 0 -> latch := -1 AND cursor shape := 1 (eax = cursor object
-           0x28a4f8 = DS+0x484f8, edx=1, call 0x30a60).
-  EXIT     0x546b6..0x54709: latch != 0 AND DS+0x484ac == 0 -> latch := 0 AND
-           cursor shape := 0, THEN posts msg 6 and msg 7 with edx =
-           [core+0x3002] (0x546f3 / 0x54709) -- THE TWO POSTS ARE UNREAD, see
-           step (2).
-  SHAPES   k0 = 12x16 bbox (-1,-1)-(10,14) hotspot (1,1) 102 written px (the
-           plain arrow); k1 = 27x23 bbox (-1,-1)-(25,21) hotspot (1,1) 208
-           written px = the SAME arrow (rows 0..13 colour-identical, 14/15
-           differ) + a 96-px mark in 7 extra rows; k1's palette {0,4,5,6,7,8,
-           10,11,13,14,15,242} is a strict superset of k0's {0,5,7,8,10,11,13,
-           14,15}. F10 of the doc above has the walk.
-DO:
-(1) PORT THE SWAP: shape 1 on latch ENTER, shape 0 on EXIT, on the ONE shared
-    installedCursorRec slot, with the corner glyph keeping priority while a
-    corner is active (the corner gate 0x5470e already forces the corner index to
-    -1 while the latch is set, so the two never compete for the shape -- the
-    port must mirror that ORDER, corner first). Retire named delta (iii) of
-    exitpopup.h (restore SDL's default arrow instead of shape 0) by making k0
-    the shape the port installs when nothing else claims the slot -- but ONLY if
-    k0 is installed at the same hotspot (1,1) and the arrow still looks right at
-    the port's WM scale; if installing k0 everywhere regresses the ordinary
-    pointer, keep the SDL arrow for the REST state and port only the k1 ENTER
-    leg, and say so in the doc rather than shipping a worse arrow.
-(2) READ THE TWO POSTS the EXIT leg makes (0x546f3 / 0x54709, msg 6 and 7 with
-    edx = [core+0x3002]) far enough to NAME them. If they are a window
-    enter/leave pair, that is a SEPARATE affordance and belongs on its own row;
-    if one of them is what makes a held button repeat, it may be the missing leg
-    of the tP10-SHIPCMD march/rotate seams -- name it, do not port it blind.
-(3) WITNESS the shipped swap with scripts/tP19EC_cursorwitness.c (built per the
-    header comment there; Xvfb + SDL_VIDEODRIVER=x11): holding Shift_L at a NON-
-    corner point must change the cursor image away from the 16x16 arrow, and at
-    a CORNER pixel it must stay the 78x47 corner glyph (the corner gate wins).
-    Record the measured sizes/hotspots in the doc.
-DO NOT: re-derive the corner index law (tP19-CORNERPROBE), the k4..k7 shape law
-or the corner suppressor (tP19E-CORNERCURSOR -- CLOSED this cycle,
-docs/OPEN-QUESTIONS.md's tP19-CORNERPROBE row now reads CLOSED AT MEASUREMENT +
-PORTED); re-run the byte-grep caller census (the "8 callers of 0x5a1e4" list was
-a BYTE-GREP PHANTOM LIST -- Ghidra get_function_callers says 3: FUN_0001be10,
-FUN_00028bd8, FUN_00054650); start a capture; touch the pump-scale work.
 NOTE FOR ANY UI RUN: `--intro 0` HANGS before the title screen on this machine
 (pre-existing, unrelated to audio; tALTCHORD-M F11) -- use the default intro.
+NOTE FOR ANY CURSOR WORK: the shape slot has exactly THREE writers, all inside
+the vendor's shape library -- fn_0x30a60 (caller's shape, or the cursor object's
+own table when ebx==0) and fn_0x309d4 (record 0), both terminating in the
+one-slot applier fn_0x64ea9 (globals DS+0xa208c object / DS+0xa2074 index,
+re-applied only on CHANGE 0x64ec1..0x64ece). The SUPPRESSOR fn_0x5a1e4 gates the
+CORNER EDGE (0x547a6) and the per-window CHOOSER (0x1be54) but NOT the shift
+latch's own ENTER leg, which calls 0x30a60 DIRECTLY (0x546af). Do not assume a
+shape write is suppressed because a suppressor exists -- check which setter the
+call site calls. Full law + the E8-rel32 caller census:
+docs/re/_wip_tP19E_SHIFTSHAPE.md F1..F5.
 
 FLAT QUEUE (one row each; superseded text deleted — git history is the archive):
 - PLAYTEST-13 ANSWER PICKUP: grep docs/DECISIONS.md for "P13 " lines (page
@@ -256,9 +195,14 @@ FLAT QUEUE (one row each; superseded text deleted — git history is the archive
   RETIRED -- live XFIXES witness: 78x47 cursor with the four measured hotspots
   and 3666 written px == the decoded k4..k7 plane, arrow 1 px inside the corner,
   arrow while Shift_L is held, glyph back on release
-  (scripts/tP19EC_cursorwitness.c). REMAINING LEG -> the NEXT ACTION
-  (tP19E-SHIFTSHAPE: the latch's own k1/k0 shape swap, measured in F10, plus
-  naming the msg 6/7 posts at 0x546f3/0x54709).
+  (scripts/tP19EC_cursorwitness.c). REMAINING LEG CLOSED + PORTED
+  tP19E-SHIFTSHAPE 2026-12-29 (the latch's own k1/k0 shape swap + the msg 6/7
+  posts named; docs/re/_wip_tP19E_SHIFTSHAPE.md) -- that landing also CORRECTS
+  two claims in the paragraph above: the latch's ENTER leg calls the INNER
+  setter 0x30a60 DIRECTLY so its shape-1 write is LIVE (not a "separate
+  affordance" gated by the suppressor), and the F9 witness line "arrow while
+  Shift_L is held" was the PORT's SDL default arrow, not the vendor's shape --
+  with the swap ported the same probe reads the vendor's k1 (27x23, 208 px).
 - tP19g RESIDUE (named, not ported): NEXTTURNCONT has a press/face word (ids 4/5
   rect-checked arm 0x31781 does `not dword [esi+0xab]` + repaint via its own
   paint virtual 0x1f0e7c) and NEXTTURN has NO such arm (its ids 4/5 path 0x30e0e
@@ -413,6 +357,91 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP19E-SHIFTSHAPE 2026-12-29 (HOLDING SHIFT NOW SWAPS THE POINTER TO THE
+ORIGINAL'S ARROW-PLUS-MARK SHAPE, AND THE RESTING ARROW IS THE ORIGINAL'S OWN
+k0 INSTEAD OF SDL'S DEFAULT -- THE LATCH'S SHAPE WRITE WAS NEVER DEAD: ITS
+ENTER LEG CALLS THE *INNER* SETTER AND BYPASSES THE SUPPRESSOR; THE MSG 6/7
+RELEASE PAIR IS A WINDOW ENTER/LEAVE HOVER REFRESH, NOT A MARCH LEG)
+WHAT THE MEASUREMENT SAID (docs/re/_wip_tP19E_SHIFTSHAPE.md F1..F6; payload
+offsets, save 51.sav, H=0x88, P0=0x1bf450, decoded from the SAVE's runtime code
+bytes by scripts/tP19e_dump.py): an E8-rel32 CALL-SITE SCAN of the runtime code
+span finds EXACTLY THREE callers of the inner shape setter 0x30a60 -- 0x546af
+(the latch ENTER leg), 0x546d6 (the latch EXIT leg) and 0x5a1fe (inside the
+suppressing setter 0x5a1e4 itself). So the ENTER leg's `mov edx,1` / `xor
+ebx,ebx` / `call 0x30a60` at 0x546af NEVER PASSES THE SUPPRESSOR and its
+shape-1 write LANDS. THE ASSUMPTION THIS KILLED: this iteration's own first
+draft concluded the shape-1 write was DEAD CODE because it assumed the ENTER leg
+routed through 0x5a1e4 (whose gate 0x5a1f0..0x5a1f7 returns without setting when
+the latch is set and ecx != -1). A call-site scan beats an inference about which
+setter a call site calls -- the same class of error as this cycle's byte-grep
+caller phantom, in the opposite direction. THE SUPPRESSOR governs the OTHER two
+writers only: the corner edge 0x547a6 and the per-window chooser fn_0x1be10 at
+0x1be54, both of which pass `xor ecx,ecx` so the `cmp ecx,-1` bypass never
+applies and the gate is absolute. THE EXIT LEG 0x546d6 DOES go through 0x5a1e4
+but clears the latch FIRST (0x546d0), so its shape-0 write lands -- and that
+clear-before-call ORDER is why releasing SHIFT over a corner pixel nets the
+GLYPH, not the arrow (shape 0 at 0x546d6, then the now-unblocked corner edge
+writes corner+4 at 0x547a6 in the SAME pump pass). THE RIGHT-BUTTON LEG
+0x54af9..0x54b1a clears the latch and applies record 0 via fn_0x309d4 (whose
+[obj+0x737] shape word is stored 0 at 0x30a32 and read at 0x30a41 -- a disp
+census of 0x737 over the whole code span finds EXACTLY those two sites), and
+0x54b1f `jmp 0x54b3b` shows that leg SWALLOWS that pass's msg-5 right-press
+broadcast -- NAMED, NOT PORTED (porting it would change right-click semantics
+other tasks witnessed). THE MSG 6/7 PAIR AT 0x546f3/0x54709 IS NOW NAMED:
+fn_0x56ca4 with edx = [core+0x3002] (THE MOUSE-CAPTURED WINDOW INDEX,
+flowmap-fleetlist.md) posts msg 6 (LEAVE) then msg 7 (ENTER), skipped entirely
+when nothing is captured (-1 in 20/20 saves read) -- a HOVER-STATE REFRESH on
+the skin change, NOT a repeat/march leg, so the tP10-SHIPCMD march/rotate seams
+are unaffected (the march road is the right-button msg-5 broadcast, a different
+branch of the same leg). SHAPES MEASURED with the shipped shp.h grammar
+(scripts/tP19ES_k0k1.py): k0 12x16 bbox (-1,-1)-(10,14) hotspot (1,1) 102
+written px; k1 27x23 SAME hotspot 208 written px = k0 plus a 96-px mark in 7
+extra rows at cols 7..26/rows 16..22; k1's palette a strict SUPERSET (adds 4, 6,
+242). CORRECTS suppressor-doc F10's "rows 0..13 colour-identical, rows 14/15
+differ": over the shared 16x12 overlap the written MASK is identical in 15 of 16
+rows (only row 15 differs) and FIVE pixels differ in colour (two 8->6, one 8->4,
+one 0->15, one unwritten->15); F10's bbox/hotspot/superset/counts all hold. LIVE
+CENSUS 20/20 saves: global shape object DS+0xa208c == the cursor object's
+[obj+0x733], index DS+0xa2074 == 0, and the handle resolves (pointer law, member
+= value + 0x88) to a 10435-byte blob BYTE-IDENTICAL to
+extracted/ascend01/data/mouse.shp -- the table the latch indexes is the shipped
+library.
+PORTED (rewrite/src/ui/ui.cpp + ui/exitpopup.h): a latch block that runs BEFORE
+the corner block (the pump runs the latch legs 0x54673..0x54709 before the
+corner edge 0x5470e..0x547ab in one pass, and that order is what the
+release-over-corner witness depends on); the corner edge's SHAPE WRITE is gated
+on the latch while its INDEX UPDATE is not, mirroring the vendor storing
+[core+0x24da8] at 0x54792 and only then calling the suppressing setter at
+0x547a6; the tGIZMO-TARGETMODE chooser writer and the every-frame restore are
+gated on the latch too (they reach the slot through the chooser path the
+suppressor blocks); NAMED DELTA (iii) OF exitpopup.h IS RETIRED -- the REST
+shape is mouse.shp k0 via setRestCursor() (SDL's arrow remains only the
+mouse.shp-failed-to-load fallback), because the vendor's shape-0 restore at
+0x546d6 and the corner edge's own else-branch 0x54790 `xor edx,edx` both index
+this same library.
+WITNESS (Xvfb :79, x11, OUTSIDE XFIXES observer scripts/tP19EC_cursorwitness.c):
+interior (320,240) -> 12x16 hotspot(1,1) 102 px sum c35d5d34 (= k0; BEFORE this
+change the same probe read SDL's arrow 16x16 hotspot(7,7) 176 px sum 8bffffc4);
+(320,240) WITH SHIFT_L -> 27x23 hotspot(1,1) 208 px sum 906d9555 (= k1, SAME
+hotspot so the swap never moves the pointer); (639,479) -> 78x47 hotspot(77,46)
+3666 px sum 7824a6a5 (the corner glyph, unchanged); (639,479) WITH SHIFT_L ->
+27x23 208 px 906d9555 (k1 wins the slot; the corner glyph is suppressed);
+released at the same pixel -> 78x47 3666 again (the intra-pass order). THE SUMS
+ARE INDEPENDENTLY RECONSTRUCTED, not merely self-consistent: replaying the shp.h
+grammar over the FILE and colouring each written pixel through game.pal's DOSBox
+6->8 conversion c=(v<<2)|(v>>4) reproduces c35d5d34 / 906d9555 / 7824a6a5
+exactly. Gate green (ALL CHECKS PASS, milestone 6, input-surface audit 0 dead
+affordances / 0 unaccounted), run_tests 1233/0 with 4 new pins
+rewrite/tests/test_shiftshape_tp19es.cpp (shape indices; the k0/k1 measured pair
+incl. the 96-px mark and the shared hotspot; the latch wiring + suppressor gates;
+and that SDL_GetDefaultCursor() survives ONLY inside the data-less fallback --
+that last pin is what stops delta (iii) creeping back).
+LESSON FOR THE QUEUE: when a leg looks dead because a suppressor stands in front
+of it, SCAN THE CALL SITE for which function it calls before concluding. Two
+setters here differ by exactly one thing -- 0x30a60 applies unconditionally,
+0x5a1e4 applies only when the latch is clear -- and the vendor calls the
+UNSUPPRESSED one from the leg the suppressor would otherwise kill.
 
 LANDED tP19E-CORNERCURSOR 2026-12-29 (THE CORNER "Exit <ESC>" HINT IS NOW THE
 MOUSE POINTER ITSELF, NOT A BOX PAINTED ON SCREEN: THE CORNER INDEX'S CHANGE
@@ -1085,44 +1114,3 @@ shadow counter, the day lives at DS+0x12e10 only. Named seams kept open: guard
 DS+0x10ba4 writer (day>=5000 branch selector), fn 0x24dd0 return tail
 0x24ea0..0x24f11, repost edx=0x13 semantics in 0x55a60, Auto's case-8 arm
 0x55f93. NEXT: tP20-PASSAUTO-PORT.
-
-LANDED tP19g 2026-12-28 (THE ROUND-ADVANCE BUTTON'S CLICK TRIGGER IS MEASURED,
-AND IT TURNS OUT THE BUTTON DOES NOT ADVANCE THE ROUND — docs/re/
-_wip_tP19GNEXTTURN.md F1..F7, scripts tP19g_winrec.py / tP19g_turnctr.py /
-tP19g_turnctx.py / tP19g_turnctr_access.py, all exit 0 on save 51.sav):
-TRIGGER measured — a click is framework msg 1 into dispatcher 0x2f27d (`dec eax;
-cmp ax,9; jmp cs:[eax*4+0x1ee6a8]`), whose id-1 arm 0x2f31b..0x2f32c posts the
-window record's +0x43 HIGH WORD through the queued sender 0x56ad4; NEXTTURN's
-record carries 0x00070000 and NEXTTURNCONT's 0x00080000 (measured in the save,
-matching windows.txt ln 545/566 verbatim), so tP19f's "SENDMESSAGE is data" law
-generalises beyond RACECONTROLS. RECEIVER — the assignment's premise is REFUTED:
-the pump 0x56b5c delivers to the RECORD'S OWN class slot +8, and each button has
-its own class (NEXTTURN 0x247cb8 -> 0x336b4, NEXTTURNCONT 0x247ca0 -> 0x31760,
-COSMOSWnd 0x247a4c -> 0x26b34; tP19f_vtbl.py slots). COSMOSWnd's own 7/8 arms
-0x27c2c/0x2773e are MAP-GEOMETRY arms gated by `[esi+0xc0] & 0x15 == 0` and
-`[0x2e10f8] == 0`, both ending in the distance test 0x28bd8 — neither touches the
-day counter. NEXTTURN's id-7 arm 0x30de2 tests record words +0x39/+0x35/+0x3d
-non-zero then repaints edx=3 and returns -1; NEXTTURNCONT forwards 8 to 0x336b4
-whose id-8 arm 0x30f46 is `cmp dx,0xc; ret 0` = UNHANDLED. DAY COUNTER — DS+
-0x12e10 has 67 refs in code span 0x14bb0..0x82bb0 and NO DIRECT WRITE to the
-absolute operand (operand-access-bits census, tP19g_turnctr_access.py: 40
-absolute operands incl. 12 `cmp [0x254e10], imm` scenario-threshold tests, plus
-27 `mov eax,0x254e10` ADDRESS-OF loads; zero [base+0x12e10] forms), so the
-increment is reached through an escaped pointer and the 27 sites are the named
-candidate list (callees 0x22574/0x2351c/0x25d30/0x24f24/0x249b4, mirror globals
-[0x2b6734]/[0x2b6738]/[0x2b673c]) — that is tP19h. Also corrected in-flight: an
-earlier sweep of mine reported "no writer at all" and a capstone SLIDE-window
-walk reports only 13 refs because it stops at the first undecodable byte — the
-sweep must be instruction-aligned. And the per-turn body 0x20fc0's invoker is
-UNKNOWN (zero E8 callers and zero data pointers to it in the span), so the
-"callback pump 0x78029" story is a hypothesis, not a measurement. CLOSED as a
-side result: tP15 F18(b) hover — NEXTTURNCONT has a press/face word (ids 4/5 arm
-0x31781 `not dword [esi+0xab]` + repaint via paint virtual 0x1f0e7c) and NEXTTURN
-has NONE, so the two round buttons are NOT a matched pair and the port's single
-shared hover model is a named delta (unported, no pixel witness). OQ-PANECTRL
-STAYS OPEN (honest negative): Pass/Auto remain D46-blocked, now named precisely
-as "the button -> day-counter coupling" rather than "the trigger unknown".
-Capture note: work/r1/playcap is live but frozen at turn 1086 in ONE distinct
-state since 12:04 on 2026-12-28 (22 idle rollover days; max turn ever 1335 at
-watch.log line 239201), so no new sitting was incorporated and no capture was
-started.

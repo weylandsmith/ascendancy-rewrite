@@ -56,6 +56,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -392,6 +393,48 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP19g 2026-12-28 (THE ROUND-ADVANCE BUTTON'S CLICK TRIGGER IS MEASURED,
+AND IT TURNS OUT THE BUTTON DOES NOT ADVANCE THE ROUND — docs/re/
+_wip_tP19GNEXTTURN.md F1..F7, scripts tP19g_winrec.py / tP19g_turnctr.py /
+tP19g_turnctx.py / tP19g_turnctr_access.py, all exit 0 on save 51.sav):
+TRIGGER measured — a click is framework msg 1 into dispatcher 0x2f27d (`dec eax;
+cmp ax,9; jmp cs:[eax*4+0x1ee6a8]`), whose id-1 arm 0x2f31b..0x2f32c posts the
+window record's +0x43 HIGH WORD through the queued sender 0x56ad4; NEXTTURN's
+record carries 0x00070000 and NEXTTURNCONT's 0x00080000 (measured in the save,
+matching windows.txt ln 545/566 verbatim), so tP19f's "SENDMESSAGE is data" law
+generalises beyond RACECONTROLS. RECEIVER — the assignment's premise is REFUTED:
+the pump 0x56b5c delivers to the RECORD'S OWN class slot +8, and each button has
+its own class (NEXTTURN 0x247cb8 -> 0x336b4, NEXTTURNCONT 0x247ca0 -> 0x31760,
+COSMOSWnd 0x247a4c -> 0x26b34; tP19f_vtbl.py slots). COSMOSWnd's own 7/8 arms
+0x27c2c/0x2773e are MAP-GEOMETRY arms gated by `[esi+0xc0] & 0x15 == 0` and
+`[0x2e10f8] == 0`, both ending in the distance test 0x28bd8 — neither touches the
+day counter. NEXTTURN's id-7 arm 0x30de2 tests record words +0x39/+0x35/+0x3d
+non-zero then repaints edx=3 and returns -1; NEXTTURNCONT forwards 8 to 0x336b4
+whose id-8 arm 0x30f46 is `cmp dx,0xc; ret 0` = UNHANDLED. DAY COUNTER — DS+
+0x12e10 has 67 refs in code span 0x14bb0..0x82bb0 and NO DIRECT WRITE to the
+absolute operand (operand-access-bits census, tP19g_turnctr_access.py: 40
+absolute operands incl. 12 `cmp [0x254e10], imm` scenario-threshold tests, plus
+27 `mov eax,0x254e10` ADDRESS-OF loads; zero [base+0x12e10] forms), so the
+increment is reached through an escaped pointer and the 27 sites are the named
+candidate list (callees 0x22574/0x2351c/0x25d30/0x24f24/0x249b4, mirror globals
+[0x2b6734]/[0x2b6738]/[0x2b673c]) — that is tP19h. Also corrected in-flight: an
+earlier sweep of mine reported "no writer at all" and a capstone SLIDE-window
+walk reports only 13 refs because it stops at the first undecodable byte — the
+sweep must be instruction-aligned. And the per-turn body 0x20fc0's invoker is
+UNKNOWN (zero E8 callers and zero data pointers to it in the span), so the
+"callback pump 0x78029" story is a hypothesis, not a measurement. CLOSED as a
+side result: tP15 F18(b) hover — NEXTTURNCONT has a press/face word (ids 4/5 arm
+0x31781 `not dword [esi+0xab]` + repaint via paint virtual 0x1f0e7c) and NEXTTURN
+has NONE, so the two round buttons are NOT a matched pair and the port's single
+shared hover model is a named delta (unported, no pixel witness). OQ-PANECTRL
+STAYS OPEN (honest negative): Pass/Auto remain D46-blocked, now named precisely
+as "the button -> day-counter coupling" rather than "the trigger unknown".
+Capture note: work/r1/playcap is live but frozen at turn 1086 in ONE distinct
+state since 12:04 on 2026-12-28 (22 idle rollover days; max turn ever 1335 at
+watch.log line 239201), so no new sitting was incorporated and no capture was
+started.
 
 LANDED tP19f 2026-12-28 (CLICKING A RACE-FILTER BUTTON NOW KEEPS THAT RACE'S
 COLOUR AND DROPS ITS WHITE RING — THE TRIGGER CHAIN IS CLOSED END TO END AND THE

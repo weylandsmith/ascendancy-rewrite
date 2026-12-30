@@ -7738,6 +7738,87 @@ vendor grab). The earlier capture sweeps' "no glyph at any corner" observation i
 NOT contradicted: those sweeps watched for a painted glyph, and there is none —
 the glyph was on the cursor layer, which RFB/pressure-style capture of the
 framebuffer does not show.
+THE ONE ITEM OF THAT "NOT PORTED" LIST IS NOW CLOSED AND PORTED — tP19E-SHIFTSHAPE
+2026-12-29 (docs/re/_wip_tP19E_SHIFTSHAPE.md F1..F8), and closing it CORRECTS two
+claims this row carries:
+ (1) THE LATCH'S OWN k1/k0 SWAP IS LIVE, NOT DEAD. An E8-rel32 call-site scan of
+the save's runtime code span finds EXACTLY THREE callers of the inner shape
+setter 0x30a60 — 0x546af (latch ENTER), 0x546d6 (latch EXIT) and 0x5a1e4's own
+body — so the ENTER leg `mov edx,1` / `xor ebx,ebx` / `call 0x30a60` at
+0x546af..0x546af reaches the setter DIRECTLY and never passes the SUPPRESSING
+setter 0x5a1e4, whose gate (0x5a1f0..0x5a1f7: latch != 0 && ecx != -1 -> return
+without setting) therefore never sees it. Shape 1 IS applied while SHIFT is
+held. The suppressor governs the OTHER writers — the corner edge (0x547a6) and
+the per-window chooser fn_0x1be10 (0x1be54), both of which pass `xor ecx,ecx`,
+so ecx != -1 and the gate is absolute there. The EXIT leg 0x546d6 goes THROUGH
+0x5a1e4 but clears the latch FIRST (0x546d0), so its shape-0 write lands; that
+clear-before-call order is why releasing SHIFT over a corner pixel nets the
+GLYPH (shape 0 at 0x546d6, then the now-unblocked corner edge writes corner+4 at
+0x547a6 in the same pump pass).
+ (2) THE SUPPRESSOR'S CALLER LIST. This row's "the corner SETTER's other two
+callers are FUN_0001be10 and FUN_00028bd8 (Ghidra get_function_callers total 3)"
+is right about the SETTER 0x5a1e4, but the byte scan (not a byte grep — it walks
+E8 opcodes and decodes the rel32, so it cannot invent a caller) resolves those
+three sites as 0x1be54, 0x28c63 and 0x547a6, all inside the three functions
+Ghidra names. Both methods agree; the earlier phantom list was a raw-immediate
+grep, and this scan is the disciplined version of it.
+k0/k1 MEASURED with the shipped shp.h row grammar (scripts/tP19ES_k0k1.py): k0
+bbox (-1,-1)-(10,14) 12x16 hotspot (1,1) 102 written px palette
+{0,5,7,8,10,11,13,14,15}; k1 bbox (-1,-1)-(25,21) 27x23 SAME hotspot (1,1) 208
+written px palette {0,4,5,6,7,8,10,11,13,14,15,242} (a strict SUPERSET of k0's).
+k1 IS k0 plus a mark: the shared 16x12 overlap has IDENTICAL written-MASK rows
+except row 15, and FIVE pixels differ in COLOUR there (two 8->6, one 8->4, one
+0->15, one unwritten->15), with the remaining 96 written px in k1's 7 extra rows
+at columns 7..26 / rows 16..22. THIS CORRECTS the earlier note (suppressor doc
+F10) that "decoded rows 0..13 are colour-identical, rows 14 and 15 differ" — the
+mask is identical in 15 of 16 shared rows and the colour differences are five
+pixels, not whole rows; F10's bbox/hotspot/superset/written-count claims all
+hold. The shape table the latch indexes IS the shipped library: in 20/20 saves
+the global shape object DS+0xa208c == the cursor object's [obj+0x733] and the
+shape INDEX DS+0xa2074 == 0, and that handle resolves through the pointer law
+(member = value + 0x88) to a 10435-byte blob byte-identical to
+extracted/ascend01/data/mouse.shp.
+PORT: ui.cpp gains a latch block that runs BEFORE the corner block (the vendor's
+pump runs the latch legs 0x54673..0x54709 before the corner edge 0x5470e..0x547ab
+in one pass, and that order is what the release-over-corner witness depends on);
+the corner edge's SHAPE WRITE is gated on the latch while its INDEX UPDATE is
+not, exactly as the vendor stores [core+0x24da8] at 0x54792 and only then calls
+the suppressing setter at 0x547a6; the tGIZMO-TARGETMODE chooser writer and the
+every-frame restore are gated on the latch too (they reach the slot through the
+chooser path, which the suppressor blocks); and NAMED DELTA (iii) OF
+exitpopup.h IS RETIRED — the REST shape is now mouse.shp k0 via setRestCursor(),
+because the vendor's shape-0 restore at 0x546d6 and the corner edge's own
+else-branch 0x54790 `xor edx,edx` both index this same library (SDL's default
+arrow remains only as the mouse.shp-failed-to-load fallback).
+LIVE WITNESS (Xvfb :79, x11 driver, outside XFIXES observer
+scripts/tP19EC_cursorwitness.c): interior (320,240) -> 12x16 hotspot(1,1)
+nonempty=102 sum=c35d5d34 (= k0; BEFORE this change the same probe read SDL's
+arrow, 16x16 hotspot(7,7) nonempty=176 sum=8bffffc4); (320,240) WITH SHIFT_L ->
+27x23 hotspot(1,1) nonempty=208 sum=906d9555 (= k1, SAME hotspot so the swap
+does not move the pointer); (639,479) -> 78x47 hotspot(77,46) 3666 sum=7824a6a5
+(the corner glyph, unchanged); (639,479) WITH SHIFT_L -> 27x23 208 sum=906d9555
+(k1 wins the slot, the corner glyph is suppressed); released at the same pixel
+-> 78x47 3666 again (the intra-pass order). THE SUMS ARE INDEPENDENTLY
+RECONSTRUCTED, not merely self-consistent: replaying the shp.h grammar over the
+FILE and colouring each written pixel through game.pal's DOSBox 6->8 conversion
+c=(v<<2)|(v>>4) reproduces c35d5d34 / 906d9555 / 7824a6a5 exactly. Pins
+rewrite/tests/test_shiftshape_tp19es.cpp (4 tests: the two shape indices, the
+k0/k1 measured pair incl. the 96-px mark and the shared hotspot, the latch
+wiring + suppressor gates, and that SDL_GetDefaultCursor() survives ONLY inside
+the data-less fallback). NOT PORTED (named): the ENTER leg's second predicate
+[core+0x489e] (no nested-modal-pump analogue in the port, already named
+unported); the right-button leg 0x54af9..0x54b1a, which clears the latch and
+applies record 0 via fn_0x309d4 ([obj+0x737] is stored 0 at 0x30a32 and read at
+0x30a41 — a disp-census of 0x737 finds EXACTLY those two sites corpus-wide) AND
+thereby swallows that pass's msg-5 right-press broadcast at 0x54b21..0x54b36 —
+porting it would change right-click semantics other tasks witnessed; and the
+EXIT leg's msg 6/7 pair at 0x546f3/0x54709, now NAMED: fn_0x56ca4 with edx =
+[core+0x3002] (THE MOUSE-CAPTURED WINDOW INDEX, flowmap-fleetlist.md) posts msg
+6 (LEAVE) then msg 7 (ENTER) to that window, skipped entirely when nothing is
+captured (-1 in 20/20 saves read) — a HOVER-STATE REFRESH on the skin change,
+NOT a repeat/march leg, so the tP10-SHIPCMD march/rotate seams are unaffected
+(the march road is the right-button msg-5 broadcast, a different branch of the
+same leg) and the port has no capture-window hover enter/leave model to post to.
 scripts/tP18_corner_collision_live.py is superseded by
 scripts/tP19_corner_extent_live.py / _index_live.py / _glyph_live.py /
 _glyph_confirm.py (it detected the glyph by navy px, which the map chrome also

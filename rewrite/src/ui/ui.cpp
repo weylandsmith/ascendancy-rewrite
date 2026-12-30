@@ -126,6 +126,54 @@ static SDL_Cursor* makeShapeCursor(
     return c;
 }
 
+// tP19E-SHIFTSHAPE: installs a mouse.shp record into the ONE shared shape slot
+// and frees the previous cursor. The vendor keeps a single
+// (cursor-object, shape-index) pair in globals DS+0xa208c / DS+0xa2074 and
+// re-applies it ONLY when one of the two changes (0x64ec1..0x64ece), so every
+// writer of this slot is change-guarded — installedCursorRec == -2 means
+// "nothing installed yet", -1 means "SDL's default arrow" (the pre-tP19E-SHIFTSHAPE
+// rest shape, now replaced by mouse.shp k0 whenever the library loaded).
+// Returns false and touches nothing when the record is already installed or
+// cannot be built. [MEASURED tP19E-SHIFTSHAPE F1/F3]
+static bool installMouseShape(const ascend::formats::ShapeLibrary& lib, int rec,
+                              SDL_Cursor*& installed, int& installedRec) {
+    if (rec == installedRec || rec < 0 || rec >= int(lib.count())) return false;
+    SDL_Cursor* nc = makeShapeCursor(lib, rec);
+    if (!nc) return false;
+    SDL_SetCursor(nc);
+    if (installed) SDL_FreeCursor(installed);
+    installed = nc;
+    installedRec = rec;
+    return true;
+}
+
+// tP19E-SHIFTSHAPE: the REST shape. The vendor's latch EXIT leg 0x546d6 applies
+// shape 0 of the cursor object's own table, which the save census proves is the
+// mouse.shp handle (DS+0xa208c == [cursor obj + 0x733] in 20/20 saves, and the
+// handle resolves through the pointer law to a 10435-byte blob byte-identical to
+// extracted/ascend01/data/mouse.shp). So the REST shape is mouse.shp k0 — the
+// vendor's own 12x16 arrow at hotspot (1,1) — NOT SDL's default arrow; named
+// delta (iii) of ui/exitpopup.h is retired by it. Falls back to SDL's arrow only
+// when the library failed to load, so a data-less run still has a pointer.
+static void setRestCursor(const ascend::formats::ShapeLibrary& lib,
+                          SDL_Cursor*& installed, int& installedRec) {
+    const bool haveK0 = lib.count() > ascend::ui::kShiftShapeOff;
+    if (haveK0) {
+        if (installedRec == ascend::ui::kShiftShapeOff) return;  // already k0
+        if (installMouseShape(lib, ascend::ui::kShiftShapeOff, installed,
+                              installedRec))
+            return;
+    }
+    // No mouse.shp (data-less run): fall back to SDL's default arrow.
+    if (installedRec == -1) return;
+    SDL_SetCursor(SDL_GetDefaultCursor());
+    if (installed) {
+        SDL_FreeCursor(installed);
+        installed = nullptr;
+    }
+    installedRec = -1;
+}
+
 void filledCircle(SDL_Renderer* r, int cx, int cy, int rad) {
     for (int dy = -rad; dy <= rad; ++dy)
         for (int dx = -rad; dx <= rad; ++dx)
@@ -562,6 +610,11 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
     // t419 corner "Exit <ESC>" popup state (ui/exitpopup.h): the corner the
     // cursor currently probes into (None = hidden).
     ExitCorner exitCorner = ExitCorner::None;
+    // tP19E-SHIFTSHAPE — the vendor's SHIFT-HELD CURSOR LATCH (ui/exitpopup.h
+    // SHIFT-LATCH LAW; [core+0x24da4], fed by DS+0x484ac = INT 16h AH=2 shift
+    // bits via fn 0x2a5f0). -1 while either SHIFT is held, 0 otherwise; the
+    // TRANSITIONS are what matter (the latch itself is the edge detector).
+    int shiftLatch = 0;
     ascend::formats::ShapeLibrary mouseLib;
     {
         std::string merr;
@@ -8802,7 +8855,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // below runs OUTSIDE the system-view paint branch for
                     // exactly this reason).
                     if (sysArmedGiz >= 0 && mouseLib.count() > 11 &&
-                        exitCorner == ExitCorner::None) {
+                        exitCorner == ExitCorner::None && shiftLatch == 0) {
+                        // tP19E-SHIFTSHAPE: `shiftLatch == 0` is the vendor's
+                        // suppressor on THIS writer. The per-window chooser
+                        // fn_0x1be10 reaches the shape slot through the
+                        // SUPPRESSING setter 0x5a1e4 with `xor ecx,ecx`
+                        // (0x1be50/0x1be54), and 0x5a1e4 returns without calling
+                        // 0x30a60 whenever the latch is set and ecx != -1
+                        // (0x5a1f0..0x5a1f7). So while SHIFT is held the chooser
+                        // cannot write the slot and the latch's k1 stays up even
+                        // over a target-mode clip. Same reason the corner glyph
+                        // is suppressed (0x547a2/0x547a6).
                         // tP19E-CORNERCURSOR: `exitCorner == None` is the
                         // ONE-SHAPE-SLOT guard. The vendor keeps a single
                         // (cursor-object, shape-index) pair (globals
@@ -10606,6 +10669,41 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // (7,7,465,472) so the vendor's per-window chooser fn_0x1be10 gets no
         // hover message there; leaving the corner restores the arrow, which
         // re-arms the target-mode writer on the next frame.
+        // tP19E-SHIFTSHAPE — THE SHIFT-HELD CURSOR LATCH (ui/exitpopup.h
+        // SHIFT-LATCH LAW; docs/re/_wip_tP19E_SHIFTSHAPE.md F1..F5). This block
+        // runs BEFORE the corner block below because the vendor's pump runs the
+        // latch legs (0x54673..0x54709) BEFORE the corner edge (0x5470e..0x547ab)
+        // inside one pass — the order is what makes releasing SHIFT over a
+        // corner pixel land the GLYPH rather than the k0 arrow the EXIT leg just
+        // wrote: W2 writes shape 0 (0x546d6), then the corner edge, now unblocked,
+        // writes corner+4 (0x547a6). Net on that pass = the glyph.
+        //   ENTER  0x54687..0x546af: latch==0 && shift held (and no nested modal
+        //   pump, named-unported delta (iv)-family) -> latch := -1 AND apply
+        //   shape 1 = mouse.shp k1. THE WRITE LANDS because 0x546af calls the
+        //   INNER setter 0x30a60 directly — a byte-scan of the runtime code span
+        //   finds exactly three callers of 0x30a60 (0x546af, 0x546d6, 0x5a1fe),
+        //   so the ENTER leg never passes the suppressing setter 0x5a1e4. That
+        //   is the measurement that retires named delta (ii).
+        //   EXIT   0x546b6..0x546d6: latch set && shift released -> latch := 0
+        //   FIRST, then apply shape 0 = mouse.shp k0 through 0x5a1e4 (whose gate
+        //   the just-cleared latch now passes).
+        {
+            const bool shiftHeld = (SDL_GetModState() & KMOD_SHIFT) != 0;
+            if (shiftHeld && shiftLatch == 0) {
+                shiftLatch = -1;  // 0x546a5 `mov dword [esi+0x24da4], -1`
+                if (installMouseShape(mouseLib, ascend::ui::kShiftShapeOn,
+                                      installedCursor, installedCursorRec))
+                    std::printf("ui shift latch ENTER shape %d\n",
+                                ascend::ui::kShiftShapeOn);
+                std::fflush(stdout);
+            } else if (!shiftHeld && shiftLatch != 0) {
+                shiftLatch = 0;  // 0x546d0, BEFORE the shape write (0x546d6)
+                setRestCursor(mouseLib, installedCursor, installedCursorRec);
+                std::printf("ui shift latch EXIT shape %d\n",
+                            ascend::ui::kShiftShapeOff);
+                std::fflush(stdout);
+            }
+        }
         {
             int mx = 0, my = 0;
             SDL_GetMouseState(&mx, &my);
@@ -10622,14 +10720,26 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 std::fflush(stdout);
                 // The edge is the ONLY place the shape is set (0x5478e's
                 // `je` skips the set entirely when the index is unchanged).
+                // THE SUPPRESSOR APPLIES TO THE WRITE, NOT TO THE INDEX: the
+                // vendor stores the forced -1 into [core+0x24da8] at 0x54792 and
+                // THEN calls the suppressing setter 0x5a1e4 at 0x547a6 with
+                // ecx = 0 (0x547a2 `xor ecx,ecx`), and 0x5a1e4 returns WITHOUT
+                // calling 0x30a60 while the latch is set (0x5a1f0..0x5a1f7, the
+                // `cmp ecx,-1` bypass never applies). So pressing SHIFT while
+                // parked on a corner updates the index (killing the corner
+                // CLICK) but leaves the latch's k1 in the shape slot. Hence the
+                // index update above is ungated and the shape write below is not.
                 const int rec = exitCursorRec(c);
-                if (rec < 0) {
-                    SDL_SetCursor(SDL_GetDefaultCursor());
-                    if (installedCursor) {
-                        SDL_FreeCursor(installedCursor);
-                        installedCursor = nullptr;
-                    }
-                    installedCursorRec = -1;
+                if (shiftLatch != 0) {
+                    // Index updated, shape slot untouched — the vendor's
+                    // suppressed edge (0x5a1e4 returns before 0x30a60).
+                } else if (rec < 0) {
+                    // The corner edge's else-branch 0x54790 `xor edx,edx` /
+                    // 0x54798 `cmp eax,-1` / je 0x547a0 leaves edx = 0, so
+                    // LEAVING a corner writes shape 0 = mouse.shp k0 through
+                    // the same setter — the vendor's rest arrow, not SDL's.
+                    setRestCursor(mouseLib, installedCursor,
+                                  installedCursorRec);
                 } else if (mouseLib.count() > rec) {
                     SDL_Cursor* nc = makeShapeCursor(mouseLib, rec);
                     if (nc) {
@@ -10888,15 +10998,19 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // shape slot and no such restore at all (fn_0x64ea9 re-applies only on
         // change, globals 0x2e408c/0x2e4074), so the corner shape simply
         // persists while the pointer is parked on a corner pixel.
+        // tP19E-SHIFTSHAPE: `shiftLatch == 0` is the suppressor again — while
+        // the latch is set the vendor's chooser path cannot write the shape slot
+        // (0x5a1e4 returns before 0x30a60 when ecx != -1), so this restore must
+        // not run either or it would erase the latch's k1 every frame. And the
+        // REST SHAPE is now mouse.shp k0 (the vendor's shape-0 restore at
+        // 0x546d6 / 0x54790 `xor edx,edx`), not SDL's default arrow — named
+        // delta (iii) retired; setRestCursor falls back to SDL's arrow only when
+        // mouse.shp failed to load.
         if (!(sysArmedGiz >= 0 && screen == kScreenSystemView &&
               mouseLib.count() > 11) &&
-            exitCorner == ExitCorner::None && installedCursorRec != -1) {
-            SDL_SetCursor(SDL_GetDefaultCursor());
-            if (installedCursor) {
-                SDL_FreeCursor(installedCursor);
-                installedCursor = nullptr;
-            }
-            installedCursorRec = -1;
+            exitCorner == ExitCorner::None && shiftLatch == 0 &&
+            installedCursorRec != ascend::ui::kShiftShapeOff) {
+            setRestCursor(mouseLib, installedCursor, installedCursorRec);
         }
         // tALTCHORDG-PORT — THE ALT-G SHOT IS TAKEN HERE, once per paint pass,
         // AFTER all drawing for the frame is composed and immediately BEFORE

@@ -237,6 +237,7 @@ add_executable(run_tests
   tests/test_researchview_t408.cpp
   tests/test_research3d_t419.cpp
   tests/test_cornercursor_tp19ec.cpp
+  tests/test_shiftshape_tp19es.cpp
   tests/test_researchhit_trsb1.cpp
   tests/test_researchgeom_trsvc.cpp
   tests/test_rescontrols_tpf7.cpp

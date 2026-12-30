@@ -97,12 +97,61 @@
 //      window the glyph is larger than the vendor's by the window scale. The
 //      shipped tGIZMO-TARGETMODE k10/k11 cursors already carry this delta; the
 //      corner glyph inherits it rather than introducing it.
-//  (ii) The latch's OWN shape swap (shape 1 on shift-press, shape 0 on
-//      release, 0x546af/0x546d6) is a SEPARATE affordance with its own trigger
-//      chain and is NOT ported here.
-//  (iii) Restoring the SDL default arrow instead of mouse.shp shape 0 (the
-//      vendor's shape-0 restore at 0x546d6 indexes the same library). The
-//      port's arrow-everywhere default is pre-existing and unchanged.
+//  (ii) SUPERSEDED by tP19E-SHIFTSHAPE: the latch's OWN shape swap IS ported
+//      (k1 on the shift-press edge, k0 on release) — see the SHIFT-LATCH LAW
+//      block below. It was left unported under the belief that the ENTER leg
+//      was unreachable; the byte-level call-site scan in
+//      docs/re/_wip_tP19E_SHIFTSHAPE.md F1/F2 refutes that.
+//  (iii) RETIRED by tP19E-SHIFTSHAPE: the REST shape is now mouse.shp k0 — the
+//      vendor's own arrow (12x16, hotspot (1,1), 102 written px, F4) — instead
+//      of SDL's default arrow, because the latch's EXIT leg 0x546d6 installs
+//      shape 0 from this very library and the port now mirrors it. The
+//      window-pixel scale delta (i) applies to it exactly as it does to the
+//      corner glyph.
+//
+// THE SHIFT-LATCH LAW (tP19E-SHIFTSHAPE, docs/re/_wip_tP19E_SHIFTSHAPE.md
+// F1..F5; addresses PAYLOAD in save 51.sav, decoded from the save's runtime
+// code bytes by scripts/tP19e_dump.py):
+//   The input pump fn_0x54650 owns a SHIFT-HELD CURSOR LATCH at
+//   [core+0x24da4], fed by DS+0x484ac (fn 0x2a5f0 = INT 16h AH=2 shift bits;
+//   SDL_GetModState() & KMOD_SHIFT is SDL's OR of exactly those two bits).
+//   W1 ENTER 0x54687..0x546af: latch==0 && shift held && no nested modal pump
+//      -> latch := -1, then `mov edx,1` / call 0x30a60 = APPLY SHAPE 1.
+//      *** The ENTER leg calls the INNER setter 0x30a60 DIRECTLY (byte-scan:
+//      0x30a60 has exactly three callers, 0x546af / 0x546d6 / 0x5a1fe), so it
+//      does NOT pass the suppressing setter 0x5a1e4 and the shape write LANDS.
+//      The suppressor gates the corner edge and the per-window chooser, not
+//      the latch's own writes. ***
+//   W2 EXIT  0x546b6..0x546d6: latch != 0 && shift released -> latch := 0
+//      FIRST, then call 0x5a1e4 (whose gate now PASSES) = APPLY SHAPE 0.
+//   W3 CORNER EDGE 0x5470e..0x547ab: the index is forced to -1 while the latch
+//      is set, and the edge's setter call passes 0x5a1e4 with ecx==0, which the
+//      suppressor blocks ABSOLUTELY — so while the latch is set the corner
+//      glyph never touches the shape slot and k1 stays on screen at a corner
+//      pixel. On release the same pump pass runs W2 (k0) and THEN the corner
+//      edge (glyph): net = glyph. ORDER MATTERS — the latch legs run before the
+//      corner edge inside one pass, which is why the port's latch block runs
+//      before the corner block.
+//   W4 RIGHT-BUTTON LEG 0x54af9..0x54b1a: right-held while latched -> latch:=0
+//      and fn_0x309d4 applies record 0 ([obj+0x737] is stored 0 at 0x30a32 and
+//      read at 0x30a41; a disp-census of 0x737 finds exactly those two sites).
+//      NOT PORTED: that leg also SWALLOWS the pass's msg-5 right-press
+//      broadcast (0x54b21..0x54b36 is the else-branch), so porting it would
+//      change right-click semantics other tasks witnessed. The port keeps k1
+//      up through a shift+right press instead of dropping it.
+//   THE SHAPE SLOT has exactly three writers, all in the shape library: 0x30a60
+//   (shape from the caller, or [obj+0x733]'s own table when ebx==0) and
+//   fn_0x309d4 (record 0), both terminating in the one-slot applier 0x64ea9
+//   (globals DS+0xa208c object / DS+0xa2074 index, re-applied only on CHANGE at
+//   0x64ec1..0x64ece). Live census: 20/20 saves carry object == the mouse.shp
+//   handle and index == 0 (the handle resolves through the pointer law to a
+//   10435-byte blob byte-identical to extracted/ascend01/data/mouse.shp).
+// THE TWO SHAPES (scripts/tP19ES_k0k1.py, shipped shp.h row grammar):
+//   k0 bbox (-1,-1)-(10,14) 12x16 hotspot (1,1)  102 written px  the arrow
+//   k1 bbox (-1,-1)-(25,21) 27x23 hotspot (1,1)  208 written px  the SAME arrow
+//     plus a 96-px mark in 7 extra rows at columns 7..26 / rows 16..22; k1's
+//     palette is a strict superset of k0's (adds 4, 6, 242). Same hotspot, so
+//     the swap does not move the pointer.
 //  (iv) The vendor's modal-abort leg at 0x549e9 (a corner click while a nested
 //      pump runs clears [core+0x489e] instead of popping) and its corner-index
 //      reset at 0x54a12 are not ported; the port's index self-heals on the next
@@ -147,10 +196,22 @@ Rect exitPopupRect(ExitCorner c, int w, int h);
 // (0,0) TL, k5 (-77,0) TR, k6 (0,-46) BL, k7 (-77,-46) BR — each hangs the
 // identical 78x47 picture INSIDE the screen from its corner pixel).
 // None -> -1: the vendor's else-branch 0x54790 `xor edx,edx` selects shape 0
-// (its own arrow); the port restores SDL's default arrow instead (named delta
-// (iii) above). [MEASURED tP19E-CORNERCURSOR]
+// (its own arrow). tP19E-SHIFTSHAPE RETIRES that delta: with the shift latch
+// ported, the REST shape is mouse.shp k0 = kShiftShapeOff, the vendor's own
+// arrow, installed by the same slot the latch's EXIT leg uses. [MEASURED]
 inline int exitCursorRec(ExitCorner c) {
     return c == ExitCorner::None ? -1 : 3 + static_cast<int>(c);
 }
+
+// THE SHIFT-LATCH SHAPE INDICES (tP19E-SHIFTSHAPE). The vendor's latch ENTER
+// leg 0x546af calls the INNER shape setter 0x30a60 DIRECTLY with edx=1 (the
+// byte-scan census: 0x30a60's only three callers are 0x546af, 0x546d6 and
+// 0x5a1fe), so shape 1 = mouse.shp k1 — the arrow plus a 96-px mark at the SAME
+// hotspot (1,1) — is applied while SHIFT is held. The EXIT leg 0x546d6 clears
+// the latch first and then applies shape 0 = mouse.shp k0, the vendor's plain
+// arrow (12x16, hotspot (1,1), 102 written px; scripts/tP19ES_k0k1.py).
+// [MEASURED tP19E-SHIFTSHAPE F1/F4]
+inline constexpr int kShiftShapeOn = 1;   // mouse.shp k1, latch ENTER
+inline constexpr int kShiftShapeOff = 0;  // mouse.shp k0, latch EXIT + REST
 
 }  // namespace ascend::ui

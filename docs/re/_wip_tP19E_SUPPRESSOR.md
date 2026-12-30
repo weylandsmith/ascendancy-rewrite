@@ -343,8 +343,15 @@ Measured from extracted/ascend01/data/mouse.shp with the shp.h row grammar
       SUPERSET of k0's (k1 adds 4, 6, 242; k0 has no colour k1 lacks); decoded
       rows 0..13 are colour-IDENTICAL between the two, rows 14 and 15 differ,
       and k1 carries 7 EXTRA rows holding 96 written pixels to the lower right
-      of the shaft. Written-pixel totals: k0 102, k1 208. So shape 1 is the
-      arrow with a mark appended, not a different pointer. This is shape index
+      of the shaft. Written-pixel totals: k0 102, k1 208. [CORRECTED
+      tP19E-SHIFTSHAPE F4, re-measured row-by-row over the shared 16x12 overlap
+      with the shipped shp.h grammar (scripts/tP19ES_k0k1.py): the WRITTEN MASK
+      is identical in 15 of the 16 shared rows — only row 15 differs — and FIVE
+      pixels differ in colour (two 8->6, one 8->4, one 0->15, one unwritten->15)
+      in the arrow's shaft and bottom edge. "rows 0..13 colour-identical, rows
+      14 and 15 differ" is WRONG by those five pixels; the bbox, hotspot,
+      palette-superset and written-count claims above all hold.]
+      So shape 1 is the arrow with a mark appended, not a different pointer. This is shape index
       1, what the latch's ENTER leg sets
       while SHIFT is held (0x54699 `mov edx,1` -> 0x546af call 0x30a60).
 So the vendor's SHIFT-HELD cursor is not a different pointer but THE ARROW WITH
@@ -355,3 +362,16 @@ shape slot, and the corner glyph simply overrides while a corner is active
 the two never compete for the corner shape). PORTED NEXT (tP19E-SHIFTSHAPE):
 the port currently restores SDL's default arrow for shape 0 (named delta (iii))
 and has no shape-1 affordance at all.
+
+SUPERSEDED BY tP19E-SHIFTSHAPE 2026-12-29 (docs/re/_wip_tP19E_SHIFTSHAPE.md):
+both items of the "NOT PORTED" list in F8 that concern the latch — the k1/k0
+swap (delta ii) and the SDL-arrow rest shape (delta iii) — are now PORTED. An
+E8-rel32 call-site scan of the save's runtime code span shows the ENTER leg
+0x546af calls the INNER setter 0x30a60 DIRECTLY (0x30a60 has exactly three
+callers: 0x546af, 0x546d6, 0x5a1fe), so the shape-1 write never passes the
+suppressing setter 0x5a1e4 and IS live; F8's framing of the swap as "a separate
+affordance with its own trigger chain" understated it — it is the same latch, and
+its ENTER leg simply bypasses the suppressor. F9's witness line "HOLDING SHIFT_L
+at (639,479) -> the 16x16 arrow" was the PORT's SDL default arrow at the time,
+not the vendor's shape; with the swap ported the same probe reads the vendor's
+k1 (27x23 hotspot(1,1), 208 written px).

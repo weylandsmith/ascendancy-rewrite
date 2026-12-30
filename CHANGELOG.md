@@ -5,6 +5,14 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-29
+- Holding either Shift key now swaps the mouse pointer to the original's
+  arrow-plus-mark shape, and releasing it puts the plain arrow back. The arrow
+  you see the rest of the time is also now the original's own 12x16 arrow from
+  the game's mouse shape file instead of SDL's default arrow, and the swap keeps
+  the same hotspot so the pointer never jumps. At a screen corner the corner
+  glyph still wins: holding Shift there shows the arrow-plus-mark (the original
+  suppresses the corner glyph while Shift is held) and releasing it brings the
+  corner glyph straight back.
 - The "Exit <ESC>" corner hint is now the mouse pointer itself, not a box
   painted on the screen. Putting the pointer on one of the four exact screen
   corners swaps it to the original's 78x47 corner glyph, anchored so it hangs
