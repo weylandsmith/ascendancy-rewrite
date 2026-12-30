@@ -8804,21 +8804,28 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                 armedOk = true;
                                 break;
                             }
-                        if (sysTargetHover.kind == 2)
+                        // BRACES ARE load-bearing (tPUSH12 pre-flight): without
+                        // the block around each range-for, C++'s dangling-else
+                        // rule binds `else if` to the INNER `if (match)` inside
+                        // the loop body, so a kind==1 (planet) or kind==3 (lane)
+                        // hover skipped the whole chain and drew no line.
+                        // Measured: a kind==1 repro leaves the tip unset (see
+                        // docs/re/_wip_tPUSH12.md F4).
+                        if (sysTargetHover.kind == 2) {
                             for (const auto& so : shipObjs)
                                 if (so.fleetIndex == sysTargetHover.index) {
                                     tip = so.pos;
                                     tipOk = true;
                                     break;
                                 }
-                        else if (sysTargetHover.kind == 1)
+                        } else if (sysTargetHover.kind == 1) {
                             for (const auto& d : dots)
                                 if (d.planetIndex == sysTargetHover.index) {
                                     tip = d.pos;
                                     tipOk = true;
                                     break;
                                 }
-                        else if (sysTargetHover.kind == 3)
+                        } else if (sysTargetHover.kind == 3) {
                             for (const auto& ld :
                                  systemLaneDrops(camp, selected, systemCam))
                                 if (ld.lane == sysTargetHover.index) {
@@ -8826,6 +8833,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                                     tipOk = true;
                                     break;
                                 }
+                        }
                         if (armedOk && tipOk) {
                             const uint32_t largb = chromePaletteArgb(
                                 ascend::ui::sysTargetLineColor(

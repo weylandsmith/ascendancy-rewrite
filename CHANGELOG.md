@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-29
+- The targeting leader line now reaches planets and lane mouths, not just ships.
+  When a weapon or special is armed and you hover a valid target, the line from
+  your ship to the thing under the cursor now appears for all three target kinds
+  — enemy ship, planet, lane mouth — white when the shot would be accepted,
+  dark when refused. It previously appeared for ships only: the planet and lane
+  arms of the hover were dead code (a brace-less branch bound the wrong way),
+  so hovering a planet or a lane gave you the crosshair with no line.
 - Holding either Shift key now swaps the mouse pointer to the original's
   arrow-plus-mark shape, and releasing it puts the plain arrow back. The arrow
   you see the rest of the time is also now the original's own 12x16 arrow from
