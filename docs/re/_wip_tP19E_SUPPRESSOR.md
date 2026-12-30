@@ -183,3 +183,62 @@ ecx = 0 (0x547a2 `xor ecx,ecx`), so the `|| param_3 == -1` bypass NEVER
 applies on the corner edge — the suppressor is absolute there. Ghidra's
 caller list for 0x5a1e4 is 3 (FUN_0001be10, FUN_00028bd8, FUN_00054650); the
 other two are the mouse-shape-table loader paths and are not corner edges.
+
+## F7 THE PORT DECISION (DO(2) precondition MET) AND ITS MEASURED CONSTRAINTS
+The assignment's condition was: port the edge trigger ONLY IF the suppressor's
+writers are named AND readable. F4 names them. So the port is licensed, under
+these MEASURED constraints, each of which was measured this iteration and none
+of which is an inference:
+
+ (a) SHAPE INDEX LAW: shape = corner_index + 4 (0x5479d `lea edx,[eax+4]`), and
+     the shape table is the cursor object's [obj+0x733] whose library string is
+     the literal at DS+0x1764 = `DATA\MOUSE.SHP` (read this iteration). So the
+     four corner shapes ARE mouse.shp k4..k7 — the same records the painted
+     overlay already uses.
+ (b) THE FOUR CORNER RECORDS ARE THE SAME PICTURE AT FOUR ANCHORS. Re-measured
+     from extracted/ascend01/data/mouse.shp this iteration with the shp.h row
+     grammar: k4 bbox (0,0)-(77,46), k5 (-77,0)-(0,46), k6 (0,-46)-(77,0),
+     k7 (-77,-46)-(0,0); all 78x47; the decoded 47x78 planes are BYTE-IDENTICAL
+     (md5 232964623470c651 for all four, written-pixels + skip-mask). So only
+     the ANCHOR differs, and the anchor is the pointer-hotspot offset: hotspot =
+     (-L,-T) = k4 (0,0) top-left corner, k5 (77,0), k6 (0,46), k7 (77,46) —
+     i.e. the glyph hangs INTO the screen from the corner pixel. That is exactly
+     what rewrite/src/ui/exitpopup.h's exitPopupRect already computes, and
+     exactly the hotspot expression the shipped cursor helper uses
+     (ui.cpp:116 `SDL_CreateColorCursor(surf, -int(r.left), -int(r.top))`).
+ (c) THE MECHANISM FITS, MEASURED: SDL 2.32.4 SDL_CreateColorCursor accepts a
+     78x47 ARGB8888 surface with the hotspot at (77,46) and at (0,46) —
+     /tmp/sdlcur3.c under `xvfb-run` on the x11 driver: "surface 78x47
+     hotspot(77,46) create=OK", "surface 78x47 hotspot(0,46) create=OK", and it
+     REJECTS a hotspot outside the surface ("surface 77x46 hotspot(77,45)
+     create=FAIL err=Cursor hot spot doesn't lie within cursor"). So the
+     hotspot rule (-L,-T) is in-bounds for exactly the four corner records and
+     the shape is buildable. There is NO size ceiling hit at 78x47.
+ (d) THE NAMED SCALE DELTA (do not paper over): SDL cursors live in WINDOW
+     pixels, not logical pixels — SDL_RenderSetLogicalSize scales rendering and
+     mouse EVENTS but not the OS cursor. The port asks for a 640x480 window and
+     the WM rescales it to 512x384 (t394, D10), so a 78x47 cursor glyph covers
+     78x47 device px = 97.5x58.75 logical px, i.e. 1.25x larger than the
+     vendor's on that WM. The same delta ALREADY ships for the tGIZMO-TARGETMODE
+     k10/k11 cursors (ui.cpp:8791) — this port inherits it, does not introduce
+     it. Recorded here so the delta has one home.
+ (e) ONE CHANGE-GUARDED CURSOR SLOT, NOT TWO. The vendor keeps a single
+     (cursor-object, shape-index) pair in globals 0x2e408c / 0x2e4074 and
+     re-applies ONLY when one changes (0x64ec1..0x64ece), and the corner index
+     lives SEPARATELY in [core+0x24da8]. So the corner setter fires on the
+     corner-index CHANGE EDGE and does NOT re-assert every frame; whoever wrote
+     the shape slot last wins. The port must therefore share ONE installed-cursor
+     slot between the corner glyph and the system-view target-mode cursor
+     (installedCursorRec, ui.cpp:905), not keep two that fight per frame.
+ (f) SUPPRESSION, PORTED: the port's analogue of DS+0x484ac is
+     SDL_GetModState() & KMOD_SHIFT — the same two bits the BIOS INT 16h AH=2
+     service reports (bit0 right-shift, bit1 left-shift, 0x2a611/0x2a61e), and
+     KMOD_SHIFT is exactly SDL's OR of those two. Holding either SHIFT therefore
+     suppresses the corner cursor AND the corner's exit affordance, matching
+     0x5470e forcing the corner index to -1.
+ NOT PORTED (named deltas, no measurement to port): P2 [core+0x489e] (a nested
+ modal pump is running — FUN_0005558c's while-loop sets it -1; the port's
+ modal-flag analogue is an inference, not a measurement) and P3
+ [core+0x4226]>>16 (a nesting counter; census: high word == 1 in 20/20 saves
+ read, so it never suppressed in any captured game state — a no-op in practice,
+ which is why porting it would add an unmeasured gate that never fires).
