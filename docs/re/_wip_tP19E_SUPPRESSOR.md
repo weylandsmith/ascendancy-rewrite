@@ -242,3 +242,88 @@ of which is an inference:
  [core+0x4226]>>16 (a nesting counter; census: high word == 1 in 20/20 saves
  read, so it never suppressed in any captured game state — a no-op in practice,
  which is why porting it would add an unmeasured gate that never fires).
+
+## F8 PORT DECISION (taken) + THE MEASURED SDL CONSTRAINT
+DECISION: PORT the edge-triggered cursor shape and RETIRE the painted overlay,
+per the assignment's DO(2) (suppressor named in F4 = precondition met), with
+these measured facts in hand:
+ - SDL 2.32.4 accepts the corner shapes MEASURED, not assumed: /tmp/sdlcur3.c
+   under `xvfb-run -a` on the x11 driver — "surface 78x47 hotspot(77,46)
+   create=OK" and "surface 78x47 hotspot(0,46) create=OK", and it REJECTS an
+   out-of-bounds hotspot ("surface 77x46 hotspot(77,45) create=FAIL err=Cursor
+   hot spot doesn't lie within cursor"). The port's makeShapeCursor sanity
+   bound (ui.cpp `r.width > 64 || r.height > 64`, comment "vendor cursors are
+   <=16x16") is FALSE for this library (k1 is 27x23, k4..k7 are 78x47 —
+   measured from extracted/ascend01/data/mouse.shp this iteration) and must be
+   raised to 128 (SDL accepted 128x128 in the same probe).
+ - The four corner records are ONE picture at four anchors (F7a: decoded planes
+   byte-identical, md5 232964623470c651 x4), and the hotspot (-left,-top) law
+   the port's makeShapeCursor already uses lands the glyph INSIDE the screen
+   from the corner pixel for all four (k4 (0,0), k5 (77,0), k6 (0,46),
+   k7 (77,46)) — the same rect exitPopupRect computes, so the cursor swap is
+   placement-neutral at the corner pixel.
+ - ONE shape slot, last writer wins, every writer change-guarded (vendor
+   globals 0x2e408c/0x2e4074, 0x64ec1..0x64ece). The port shares
+   installedCursorRec between the corner glyph and the system-view target-mode
+   cursor; the corner writer gets priority WHILE the corner index is set (the
+   corner pixels are outside BatModeWnd 7,7,465,472, so the vendor's window
+   chooser 0x1be10 gets no hover message there — the corner glyph persists
+   while parked; leaving the corner lets the next chooser pass re-assert the
+   ring, which the port reproduces by re-enabling the target writer).
+ - SUPPRESSOR PORT: SDL_GetModState() & KMOD_SHIFT is the analogue of
+   DS+0x484ac (INT 16h AH=2 bit0 right-shift / bit1 left-shift at
+   0x2a611/0x2a61e; KMOD_SHIFT is SDL's OR of exactly those two). Shift-held
+   forces the corner index to -1 (0x5470e), which kills BOTH the glyph and the
+   corner-click affordance (the click leg 0x549de reads the STORED index
+   [core+0x24da8]), so the port gates the corner click on !shift too.
+ - NAMED, NOT PORTED: (i) the latch's shape-1/shape-0 swap on shift
+   ENTER/EXIT (0x546af edx=1 / 0x546d6 edx=0 — mouse.shp k1 is 27x23, an
+   arrow variant; a separate affordance with its own trigger chain, out of
+   this task's scope); (ii) P2 [core+0x489e] modal-pump gate and P3
+   [core+0x4226]>>16 (census: high word == 1 in 20/20 saves read, never
+   suppressed in any captured state); (iii) the SDL cursor scale delta (cursors
+   are window-pixel sized, not logical-pixel sized — same inherited delta as
+   the shipped tGIZMO-TARGETMODE cursors); (iv) the vendor's corner-click
+   modal-abort leg 0x549e9->0x54a26 (clears 0x489e instead of popping) and the
+   index reset 0x54a12 (self-heals on the next pump pass — one-pass flicker
+   at most).
+
+## F9 LIVE WITNESS OF THE PORTED BEHAVIOUR (2026-12-29, Xvfb :79, x11 driver)
+An outside XFIXES observer (XFixesGetCursorImage — it asks the X SERVER what the
+pointer image is, so it cannot be fooled by the game's own log lines) run against
+the built port (`ascendancy --ui --resume --campaign 999 --no-audio --seed 9`
+under `SDL_VIDEODRIVER=x11`; witness source /tmp/tP19EC_cursorwitness.c, linked
+-lX11 -lXfixes + libXtst.so.6 for the shift-hold; the tool warps the pointer and
+reads the cursor after ~1.8 s of paint passes):
+
+  x=320 y=240                      -> cursor 16x16 hotspot(7,7)  nonempty=176  sum=8bffffc4   (the arrow)
+  x=0   y=0                        -> cursor 78x47 hotspot(0,0)  nonempty=3666 sum=7824a6a5
+  x=639 y=0                        -> cursor 78x47 hotspot(77,0) nonempty=3666 sum=7824a6a5
+  x=0   y=479                      -> cursor 78x47 hotspot(0,46) nonempty=3666 sum=7824a6a5
+  x=639 y=479                      -> cursor 78x47 hotspot(77,46) nonempty=3666 sum=7824a6a5
+  x=638 y=478 (one px in)          -> cursor 16x16 hotspot(7,7)  nonempty=176  sum=8bffffc4   (the arrow)
+  x=639 y=479 WITH SHIFT_L HELD    -> cursor 16x16 hotspot(7,7)  nonempty=176  sum=8bffffc4   SUPPRESSED
+  x=639 y=479 (shift released)     -> cursor 78x47 hotspot(77,46) nonempty=3666 sum=7824a6a5   (returns)
+
+WHAT THIS PROVES, each line against a measured vendor law:
+ - THE SHAPE IS THE VENDOR'S: nonempty (alpha!=0) pixel count 3666 EQUALS the
+   written-pixel count of the decoded mouse.shp k4..k7 planes measured straight
+   from the file with the shp.h row grammar (k4=k5=k6=k7 = 3666 written px of a
+   78x47 plane), and the four corners report the SAME sum 7824a6a5 — matching
+   the F7 finding that the four records are ONE picture at four anchors.
+ - THE HOTSPOT LAW IS THE VENDOR'S: (0,0)/(77,0)/(0,46)/(77,46) == (-L,-T) of
+   the four measured bboxes, i.e. the glyph hangs inside the screen from the
+   corner pixel — the placement the retired paint rect had.
+ - THE EXTENT IS EXACTLY 1 PX: (638,478) is the arrow, (639,479) is the glyph —
+   tP19-CORNERPROBE's exact-pixel law reproduced in the shipped port.
+ - THE SUPPRESSOR IS LIVE: holding SHIFT_L at the corner pixel returns the
+   16x16 arrow, releasing it restores the 78x47 glyph. This is F4's law
+   ([core+0x24da4] latch <- INT 16h AH=2 shift bits -> corner index forced -1)
+   reproduced through SDL_GetModState()'s KMOD_SHIFT, witnessed end to end.
+ - THE EDGE IS AN EDGE: the log shows "ui corner cursor shape 7" /
+   "ui corner cursor released" printed on TRANSITIONS only, never per frame.
+NOT WITNESSED (honest scope): pixel-identical ink vs the vendor's own rendered
+cursor under DOSBox (the sum is compared against the DECODED FILE, not against
+a DOSBox cursor grab), and the vendor's own shift-latch shape swap (shape 1 /
+shape 0 at 0x546af/0x546d6) which this port deliberately does NOT implement
+(named delta (ii)).
