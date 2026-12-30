@@ -327,3 +327,25 @@ cursor under DOSBox (the sum is compared against the DECODED FILE, not against
 a DOSBox cursor grab), and the vendor's own shift-latch shape swap (shape 1 /
 shape 0 at 0x546af/0x546d6) which this port deliberately does NOT implement
 (named delta (ii)).
+
+## F10 BONUS MEASUREMENT: THE LATCH'S OWN TWO SHAPES ARE THE ARROW AND THE ARROW+MARK
+Measured from extracted/ascend01/data/mouse.shp with the shp.h row grammar
+(k0's bbox quad lives at rec-0x08 == the final directory slot, per shp.cpp):
+  k0  bbox (-1,-1)-(10,14)  WxH 12x16  hotspot (1,1)  palette {0,5,7,8,10,11,13,14,15}
+      decoded = the plain arrow (8-px diagonal shaft + tail), i.e. the vendor's
+      NORMAL cursor — this is shape index 0, what the latch's EXIT leg restores
+      (0x546d6 `xor edx,edx` -> call 0x30a60).
+  k1  bbox (-1,-1)-(25,21)  WxH 27x23  hotspot (1,1)  palette {0,4,5,6,7,8,10,
+      11,13,14,15,242}  = the SAME arrow (identical first 15 rows, shaft and
+      tail) PLUS an appended block in rows 15..22 to the lower right of the
+      shaft (a second small glyph run, including palette 242 and 4/6 which k0
+      does not use). This is shape index 1, what the latch's ENTER leg sets
+      while SHIFT is held (0x54699 `mov edx,1` -> 0x546af call 0x30a60).
+So the vendor's SHIFT-HELD cursor is not a different pointer but THE ARROW WITH
+AN APPENDED MARK at the same hotspot (1,1) — named delta (ii) is therefore fully
+specified and cheap to port: the latch's ENTER/EXIT legs swap k1/k0 on the same
+shape slot, and the corner glyph simply overrides while a corner is active
+(because the corner gate 0x5470e forces the index to -1 while the latch is set,
+the two never compete for the corner shape). PORTED NEXT (tP19E-SHIFTSHAPE):
+the port currently restores SDL's default arrow for shape 0 (named delta (iii))
+and has no shape-1 affordance at all.
