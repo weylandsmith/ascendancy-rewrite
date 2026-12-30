@@ -5,6 +5,13 @@ what the game now does differently; the commit log holds the reverse-engineering
 evidence behind each change (cited addresses, measurements, pin tests).
 
 ## 2026-12-29
+- The "Exit <ESC>" corner hint is now the mouse pointer itself, not a box
+  painted on the screen. Putting the pointer on one of the four exact screen
+  corners swaps it to the original's 78x47 corner glyph, anchored so it hangs
+  into the screen from that corner, and taking it off the corner puts the arrow
+  back; holding either Shift key suppresses it (and suppresses the corner's
+  click too), exactly as the original does. The click action is unchanged. The
+  old painted overlay drew pixels the original never drew, so it is gone.
 - The pump-speed keys now work with Alt held down, like the original. The '-' and
   '=' keys slow down and speed up the three animation pumps (research tree
   scroll/rotation, system-view spin/zoom, star map spin). Holding Alt used to make

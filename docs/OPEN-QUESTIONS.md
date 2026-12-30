@@ -7674,19 +7674,70 @@ reachable everywhere the vendor's is. Pins test_research3d_t419.cpp
 exitpopup_corner_t419 (pins kCornerProbePx==1 plus the four exact corners and
 the measured negatives incl. slot 7's centre and the one-axis-exact probes);
 MUTATION-CAUGHT — restoring 24 fails 7 checks (1196/0 -> 1196/7).
-EFFECT MECHANISM, MEASURED, NOT PORTED (named seam): the index's effect is
-0x5479d `lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60, i.e. it selects MOUSE.SHP
-SHAPE corner_index+4 = k4..k7 (the four byte-identical 78x47 "Exit <ESC>"
-planes, shp.md S27/S28) — a corner-anchored CURSOR SHAPE, not a painted overlay.
-The glyph was witnessed painting FLUSH at TL/BL/BR (lime-text bbox +19/+25
-inside the flush 78x47 box at BR and BL; the plane's whole navy field 1775 px in
-the BR box) and ABSENT at TR, but two later sweeps saw no glyph at ANY corner
-while the index read 0/1/2/3 from the save at the same instants
-(work/r1/tP19corner2/3/4/5; dwell 0.5..20 s + leave/revisit control) — the
-per-window cursor chooser fn_0x1be10 (t344 S4) is the candidate overwriter. So
-the INDEX trigger is closed and the PAINT trigger is D46-BLOCKED; the port keeps
-its flush overlay (which coincides with the measured flush bbox at the exact
-corner pixel) and does NOT suppress its top-right glyph.
+EFFECT MECHANISM — CLOSED AT MEASUREMENT + PORTED tP19E-CORNERCURSOR 2026-12-29
+(docs/re/_wip_tP19E_CORNERTRIG.md F1-F4 + docs/re/_wip_tP19E_SUPPRESSOR.md
+F1..F9; supersedes this row's earlier "PAINT TRIGGER UNKNOWN / D46-BLOCKED"
+framing, which was the wrong hunt: THERE IS NO PAINT SITE). The index's effect
+is 0x5479d `lea edx,[eax+4]` -> fn_0x5a1e4 -> fn_0x30a60, i.e. it selects
+MOUSE.SHP SHAPE corner_index+4 = k4..k7 (the four byte-identical 78x47
+"Exit <ESC>" planes, shp.md S27/S28) — a corner-anchored CURSOR SHAPE, not a
+painted overlay. THE TRIGGER IS THE CORNER-INDEX CHANGE EDGE IN THE INPUT PUMP:
+0x54788 `cmp eax,[core+0x24da8] / je 0x547ab` skips the set entirely when the
+index is unchanged, and the effect fn_0x64ea9 keeps ONE (cursor-object,
+shape-index) pair in globals 0x2e408c/0x2e4074 and re-applies only on change
+(0x64ec1..0x64ece) — so nothing repaints per frame, which is exactly why the
+capture sweeps that watched for a per-frame glyph paint saw nothing. THE
+SUPPRESSOR IS NAMED: [core+0x24da4] (0x5a1e8) is the SHIFT-HELD CURSOR LATCH,
+not a modal mode — all four writers and all five readers are inside the input
+pump fn_0x54650 (writers 0x54532 init 0, 0x546a5 := -1 ENTER, 0x546d0 := ebx=0
+EXIT, 0x54b10 := 0 on the right-button leg; readers 0x54687/0x546b6 gates,
+0x5470e the CORNER GATE that forces the index to -1, 0x54a88 the msg-0xc poster
+gate already law'd by t319, 0x5a1e8 the setter), and its INPUT is the global
+word DS+0x484ac written by fn_0x2a5f0 = INT 16h AH=2 KEYBOARD SHIFT FLAGS
+(0x2a611 bit0 right-shift / 0x2a61e bit1 left-shift -> 0x2a629 store -1, else
+0x2a635 store 0), which agrees with the BINDING tMSG45GESTURE field map
+(SHIFT -> 0x484ac; the older t320 "button-held" reading is refuted there). The
+corner SETTER's other two callers are FUN_0001be10 and FUN_00028bd8 (Ghidra
+get_function_callers total 3) — the 8-address list the assignment carried was a
+BYTE-GREP PHANTOM LIST (tP19EC_callers.py decodes 0x1b7aa as `mov ebp,eax`,
+0x27c3b as `push 0`, etc.): a third confirmation that E8-scan-by-immediate over
+the code span invents callers. PORT (tP19E-CORNERCURSOR, this iteration):
+exitpopup.h gains exitCursorRec() = corner+4; ui.cpp sets the OS cursor shape on
+the corner-index CHANGE EDGE only, gates BOTH the cursor and the corner click on
+`SDL_GetModState() & KMOD_SHIFT` (SDL's OR of exactly the two BIOS bits
+fn_0x2a5f0 reads; the click leg 0x549de reads the STORED index, which the latch
+forces to -1, so shift-held suppresses the click too), gives the corner priority
+on the ONE shared installedCursorRec slot (mirroring the vendor's single shape
+pair), and RETIRES the t419 painted overlay; makeShapeCursor's size bound 64 ->
+128 because the old bound silently refused every corner record (mouse.shp k1 is
+27x23 and k4..k7 are 78x47 — measured from the file; SDL 2.32.4 accepts 78x47
+and 128x128 and rejects only an out-of-bounds hotspot, /tmp/sdlcur4.c under
+xvfb-run on the x11 driver). LIVE WITNESS (Xvfb :79, x11 driver, an OUTSIDE
+XFIXES observer XFixesGetCursorImage — it asks the X server, so the game's own
+log lines cannot fool it; scripts/tP19EC_cursorwitness.c): interior (320,240) ->
+16x16 hotspot(7,7) nonempty=176; the four exact corners -> 78x47 with hotspots
+(0,0)/(77,0)/(0,46)/(77,46) = (-L,-T) of the four measured bboxes, nonempty=3666
+and the SAME colour sum 7824a6a5 at all four — and 3666 is EXACTLY the
+written-pixel count of the decoded k4..k7 planes read straight from
+extracted/ascend01/data/mouse.shp with the shp.h row grammar; one pixel in
+(638,478) -> the 16x16 arrow (the 1-px extent holds in the port); and HOLDING
+SHIFT_L at (639,479) -> the 16x16 arrow, released -> the 78x47 glyph again, so
+the latch is witnessed end to end. Pins rewrite/tests/
+test_cornercursor_tp19ec.cpp (5 tests; MUTATION-CAUGHT three ways: shape index
++4 -> +5 fails 14 checks, dropping the click-leg shift gate fails 2, dropping
+the shared-slot guard fails 1). NOT PORTED (named deltas, in exitpopup.h): the
+latch's own shape-1/shape-0 swap on shift press/release (0x546af/0x546d6 — a
+separate affordance with its own trigger chain), the modal-pump gate
+[core+0x489e] and the nesting-counter gate [core+0x4226]>>16 (high word == 1 in
+20/20 saves read, so it never suppressed in any captured state), the SDL
+window-pixel cursor scale delta (already inherited by the shipped
+tGIZMO-TARGETMODE cursors), and the vendor's modal-abort/index-reset legs at
+0x549e9/0x54a12. NOT WITNESSED: pixel-identical ink against a DOSBox-rendered
+vendor cursor (the 3666 sum is compared against the decoded FILE, not against a
+vendor grab). The earlier capture sweeps' "no glyph at any corner" observation is
+NOT contradicted: those sweeps watched for a painted glyph, and there is none —
+the glyph was on the cursor layer, which RFB/pressure-style capture of the
+framebuffer does not show.
 scripts/tP18_corner_collision_live.py is superseded by
 scripts/tP19_corner_extent_live.py / _index_live.py / _glyph_live.py /
 _glyph_confirm.py (it detected the glyph by navy px, which the map chrome also

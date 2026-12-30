@@ -55,6 +55,7 @@ Rotations performed (newest first):
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
+2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-24 (tSTATE-TRIM2): moved 6 LANDED blocks out of STATE.md (kept the 4 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
 2026-12-07 (tROTATE-1): moved 1 LANDED blocks out of STATE.md (kept the 10 most recent in place).
@@ -390,6 +391,61 @@ Rotations performed (newest first):
 
 
 
+
+
+LANDED tP19f 2026-12-28 (CLICKING A RACE-FILTER BUTTON NOW KEEPS THAT RACE'S
+COLOUR AND DROPS ITS WHITE RING — THE TRIGGER CHAIN IS CLOSED END TO END AND THE
+PORT'S GREY-ON-CLICK WAS A DEFECT, NOT A DIVERGENCE). docs/re/_wip_tP19FCLICK.md
+F1..F7 + the first flow map for this surface, docs/re/flowmap-racecontrols.md
+(rows R1..R6; R4/R5 UNKNOWN and named). THE TRIGGER, which four earlier sessions
+called unknowable: windows.txt ln415-435 RACECONTROLS carries `SENDMESSAGE 62`
+(= 0x3e) with `PARENT COSMOSWnd`, and the id is DATA — the window record's
++0x43 high word (scripts/tP19f_chain.py, saves 43/45/46/52/53/54/57/58/59/60
+agree) — which is exactly why no `mov dx,0x3e` exists anywhere in the payload
+(scripts/tP19f_imm.py: 0 sites) and why the earlier immediate hunt came up empty.
+Chain, each link cited: strip click switch 0x3210a (jump table 0x1f1524) case
+3/4 -> fn 0x32048 toggles control bit2 and returns -1 on BOTH its bit2 paths, so
+the send fires on EVERY click of an ENABLED slot (this CORRECTS tP19e F19's
+"returns -1 only on the set edge"); sole caller 0x32224 hands the record's id to
+the deferred queue push 0x56ad4 (window slots +0x422c/+0x422e/+0x4232, count
++0x44ac) with param 1<<slot; the pump 0x56b5c dispatches `[class+8]`, and for
+COSMOSWnd class descriptor 0x247a4c slot +8 IS handler 0x26b34 (tP19f_class.py,
+tP19f_vtbl.py — pointer law: stored class value + 0x88 = member, P0 = 0x1bf450);
+case body 0x26b75 `cmp dx,0x3e / jb / jbe 0x27824`; RESOLVER 0x27824 toggles
+COSMOSWnd's mask +0xd8 per bit and repaints via `call [ebx+0xc]` at 0x27856.
+MASK OWNERSHIP CORRECTED: the mask window is COSMOSWnd, NOT the strip —
+base+0xd8 of the RACECONTROLS record is control 2's rect x1 (tP19f_winmask.py),
+consistent with F21's correction. THREE DEAD ENDS WORTH RECORDING so nobody
+repeats them: zero control transfers INTO 0x26b34 exist (tP19f_xfer.py — it is
+reached only through the class vtable); zero `mov dx,0x3e` sites (the id is
+data); and the strip's own child message is 9, not 62, so searching the strip's
+switch for 62 finds nothing. THE PRESENTATION FINDING THAT CHANGED THE PORT:
+tP19e F19's jumptable at code 0x1f1744 (J = {0:+4 GREY, 1:+0, 3:+1, 5:+2
+VISIBLE, 7:+3 HOVER}, 2/4/6 -> reporter 0x2a438 #0x48a) left arms +0 and +1
+unwitnessed, and the port filled that gap by greying a filtered button. Decoding
+all 35 face members across the 7 race families with the PORT's own shape decoder
+(rewrite/tests/probe_tp19f_faces.cpp over 1starmap) shows +0 and +1 are REAL
+COLOURED ART of the same hue as +2/+3 and that +4 is the ONLY grey member — so a
+filtered slot loses its WHITE RING and keeps its colour. PORT: mapchrome.h
+raceSlotFace keys the face pair on the hover bit only and suppresses the ring for
+filtered slots; ui.cpp's hover gate is the race-count bound (ownerCount), not
+filter visibility, and the ring colour is kOwnerRgb[i] (black beyond the count).
+Pins test_raceslotface_tp19d.cpp P1 and test_racehothover_tp18racectrl.cpp P0
+re-cut to the measured law; suite 1203 tests / 0 skipped; MUTATION-KILLED 2/2
+(revert to grey-on-filter -> 29 failures; re-gate hover on visibility -> 2).
+PORT WITNESS scripts/tP19f_CLICKpwitness.py exit 0 (Xvfb, scratch saves,
+warp-only, run /tmp/p19fclick2): clicking slot 1 changes the face's dominant
+tone 0 px and drops the white-ring count 72 -> 0, a second click restores 72,
+the filtered slot STILL brightens under the pointer (hover is not filter-gated),
+and the grey +4 member never appears (0 grey px in every frame); slot 2 is the
+control because its tone is not slot-index-coloured, which is why the witness
+measures the dominant tone instead of a fixed palette index. HONEST LIMITS: the
+vendor side is STATIC-ONLY — no capture in the corpus has ever clicked a race
+button, and the COSMOSWnd mask is 0xff (all visible) in 140/140 saves, so a
+FILTERED state has never been witnessed on the vendor at all and the vendor's
+MAP-side effect of a filter click stays unobserved; flow-map rows R4 (the
+strip's child message 9 — receiver and effect unread) and R5 (right-click) stay
+UNKNOWN. Gate green, ledger audit OK.
 
 LANDED tP19e 2026-12-28 (WHAT THE RACE-COUNT WORD COUNTS, AND WHAT ACTUALLY
 GREYS A RACE-FILTER BUTTON — BOTH MEASURED, AND THE "FIFTH LIVE RACE" THAT

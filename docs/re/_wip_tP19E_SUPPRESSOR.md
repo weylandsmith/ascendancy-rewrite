@@ -336,10 +336,16 @@ Measured from extracted/ascend01/data/mouse.shp with the shp.h row grammar
       NORMAL cursor — this is shape index 0, what the latch's EXIT leg restores
       (0x546d6 `xor edx,edx` -> call 0x30a60).
   k1  bbox (-1,-1)-(25,21)  WxH 27x23  hotspot (1,1)  palette {0,4,5,6,7,8,10,
-      11,13,14,15,242}  = the SAME arrow (identical first 15 rows, shaft and
-      tail) PLUS an appended block in rows 15..22 to the lower right of the
-      shaft (a second small glyph run, including palette 242 and 4/6 which k0
-      does not use). This is shape index 1, what the latch's ENTER leg sets
+      11,13,14,15,242}  = THE SAME ARROW AT THE SAME HOTSPOT PLUS AN APPENDED
+      MARK. Measured relation between the two planes (measured this iteration,
+      row-by-row on the decoded planes): k1's bbox shares k0's top-left corner
+      (-1,-1) and therefore its hotspot (1,1) exactly; k1's palette is a strict
+      SUPERSET of k0's (k1 adds 4, 6, 242; k0 has no colour k1 lacks); decoded
+      rows 0..13 are colour-IDENTICAL between the two, rows 14 and 15 differ,
+      and k1 carries 7 EXTRA rows holding 96 written pixels to the lower right
+      of the shaft. Written-pixel totals: k0 102, k1 208. So shape 1 is the
+      arrow with a mark appended, not a different pointer. This is shape index
+      1, what the latch's ENTER leg sets
       while SHIFT is held (0x54699 `mov edx,1` -> 0x546af call 0x30a60).
 So the vendor's SHIFT-HELD cursor is not a different pointer but THE ARROW WITH
 AN APPENDED MARK at the same hotspot (1,1) — named delta (ii) is therefore fully

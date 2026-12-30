@@ -92,8 +92,16 @@ static SDL_Cursor* makeShapeCursor(
     const ascend::formats::ShapeLibrary& lib, int rec) {
     if (rec < 0 || rec >= int(lib.count())) return nullptr;
     const auto& r = lib.record(rec);
-    if (r.width == 0 || r.height == 0 || r.width > 64 || r.height > 64)
-        return nullptr;  // cursor sanity bound (vendor cursors are <=16x16)
+    // tP19E-CORNERCURSOR: the bound was 64 ("vendor cursors are <=16x16") —
+    // FALSE for this library: mouse.shp k1 is 27x23 and the four corner-cursor
+    // records k4..k7 are 78x47 (signed bbox measured this iteration: k4
+    // (0,0)-(77,46), k5 (-77,0), k6 (0,-46), k7 (-77,-46)). 128 is MEASURED,
+    // not guessed: SDL 2.32.4 SDL_CreateColorCursor accepts a 128x128
+    // ARGB8888 surface and a 78x47 surface with the hotspot at each of the four
+    // bbox corners, and rejects only an out-of-bounds hotspot ("Cursor hot spot
+    // doesn't lie within cursor") — /tmp/sdlcur4.c under xvfb-run, x11 driver.
+    if (r.width == 0 || r.height == 0 || r.width > 128 || r.height > 128)
+        return nullptr;  // cursor sanity bound (SDL's own limit is higher)
     std::vector<uint8_t> a(size_t(r.width) * r.height, 0xAA),
         b(size_t(r.width) * r.height, 0x55);
     if (!lib.decode(rec, a) || !lib.decode(rec, b)) return nullptr;
@@ -2579,6 +2587,7 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                         std::fflush(stdout);
                     }
                 } else if (exitCornerFor(p.x, p.y, kDisplayW, kDisplayH) != ExitCorner::None &&
+                           !(SDL_GetModState() & KMOD_SHIFT) &&
                            inRect(exitPopupRect(exitCornerFor(p.x, p.y, kDisplayW, kDisplayH),
                                                 kDisplayW, kDisplayH), p)) {
                     // t425 CORNER POPUP ACTIVATION (D17: "corner popup drawn
@@ -2586,6 +2595,14 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // action — "Exit <ESC>" — so the click performs the
                     // Escape chain verbatim (modal dismiss / one-level
                     // unwind / quit at the bottom).
+                    // tP19E-CORNERCURSOR: the SHIFT gate is the vendor's, not
+                    // a courtesy. The click leg 0x549de reads the STORED corner
+                    // index [core+0x24da8] (`cmp edi,-1 / je 0x54a3f` — off a
+                    // corner, no pop), and the shift-held latch 0x5470e FORCES
+                    // that stored index to -1, so holding either SHIFT key
+                    // suppresses the corner click as well as the glyph.
+                    // SDL's KMOD_SHIFT is the OR of exactly the two BIOS
+                    // shift bits fn_0x2a5f0 reads (0x2a611 / 0x2a61e).
                     std::printf("ui corner exit popup click\n");
                     std::fflush(stdout);
                     doEscape("corner-exit-click");  // tPF-1d
@@ -8784,7 +8801,18 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                     // every other screen keeps the arrow (the restore branch
                     // below runs OUTSIDE the system-view paint branch for
                     // exactly this reason).
-                    if (sysArmedGiz >= 0 && mouseLib.count() > 11) {
+                    if (sysArmedGiz >= 0 && mouseLib.count() > 11 &&
+                        exitCorner == ExitCorner::None) {
+                        // tP19E-CORNERCURSOR: `exitCorner == None` is the
+                        // ONE-SHAPE-SLOT guard. The vendor keeps a single
+                        // (cursor-object, shape-index) pair (globals
+                        // 0x2e408c/0x2e4074, re-applied only on change at
+                        // 0x64ec1..0x64ece), so whoever writes last wins; the
+                        // corner glyph wins while a corner is active because at
+                        // a corner pixel the pointer is OUTSIDE BatModeWnd
+                        // (7,7,465,472) and the per-window chooser fn_0x1be10
+                        // only re-asserts a window's own shape on hover
+                        // messages that the window receives.
                         const int rec = ascend::ui::sysCursorShape(
                             ascend::ui::SysCursorMode::kTarget,
                             sysTargetClipHovered);
@@ -10551,28 +10579,66 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
                 }
             }
         }
-        // t419 CORNER "Exit <ESC>" POPUP (ui/exitpopup.h): polled pointer
-        // (SDL_GetMouseState gives logical coords under SetLogicalSize —
-        // title.cpp precedent; synthetic MotionNotify is rejected by SDL so
-        // motion EVENTS are not an option). Drawn LAST: it is an overlay
-        // hint over every screen. Transition log only (no per-frame spam).
+        // tP19E-CORNERCURSOR — THE CORNER AFFORDANCE IS A CURSOR SHAPE, NOT A
+        // PAINT (ui/exitpopup.h law block; docs/re/_wip_tP19E_CORNERTRIG.md
+        // F1-F3 + docs/re/_wip_tP19E_SUPPRESSOR.md F1..F8). The t419 painted
+        // overlay is RETIRED: the vendor paints nothing at the corner — the
+        // pump's corner-index CHANGE EDGE (0x54788 `cmp eax,[core+0x24da8] /
+        // je 0x547ab`) calls fn_0x5a1e4 -> fn_0x30a60 -> fn_0x64ea9, which sets
+        // the OS cursor shape to mouse.shp record corner+4 (0x5479d
+        // `lea edx,[eax+4]`) and re-applies only when the (object,shape) pair
+        // CHANGES (0x64ec1..0x64ece). The four records are one 78x47 picture at
+        // four anchors (decoded planes byte-identical, md5 232964623470c651 x4)
+        // whose hotspot (-left,-top) hangs it inside the screen from the corner
+        // pixel — the same rect exitPopupRect computes, so this swap is
+        // placement-neutral at the corner pixel and removes 78x47 of pixels the
+        // original never drew.
+        // SUPPRESSOR (the thing that gated this port): [core+0x24da4] is the
+        // SHIFT-HELD CURSOR LATCH — its input DS+0x484ac is written by
+        // fn_0x2a5f0, INT 16h AH=2 keyboard shift flags (bit0 right / bit1
+        // left -> -1, else 0; 0x2a611/0x2a61e/0x2a629/0x2a635), and while the
+        // latch is set the pump forces the corner index to -1 (0x5470e). SDL's
+        // KMOD_SHIFT is the OR of exactly those two BIOS bits.
+        // ONE SHAPE SLOT, LAST WRITER WINS (vendor globals 0x2e408c/0x2e4074):
+        // this writer and the tGIZMO-TARGETMODE writer below share
+        // installedCursorRec, and the corner wins WHILE a corner is active
+        // because at a corner pixel the pointer is outside BatModeWnd
+        // (7,7,465,472) so the vendor's per-window chooser fn_0x1be10 gets no
+        // hover message there; leaving the corner restores the arrow, which
+        // re-arms the target-mode writer on the next frame.
         {
             int mx = 0, my = 0;
             SDL_GetMouseState(&mx, &my);
-            const ExitCorner c = exitCornerFor(mx, my, kDisplayW, kDisplayH);
+            ExitCorner c = exitCornerFor(mx, my, kDisplayW, kDisplayH);
+            // The latch: shift held => the vendor forces the corner index to
+            // -1 (0x5470e `test edi,edi / jne 0x54788` with eax preset -1).
+            if (SDL_GetModState() & KMOD_SHIFT) c = ExitCorner::None;
             if (c != exitCorner) {
                 exitCorner = c;
                 if (c != ExitCorner::None)
-                    std::printf("ui corner exit popup shown\n");
+                    std::printf("ui corner cursor shape %d\n", exitCursorRec(c));
                 else
-                    std::printf("ui corner exit popup hidden\n");
+                    std::printf("ui corner cursor released\n");
                 std::fflush(stdout);
-            }
-            if (c != ExitCorner::None && mouseLib.count() > kExitGlyphRec) {
-                const Rect r = exitPopupRect(c, kDisplayW, kDisplayH);
-                if (!blitShape(ren, mouseLib, kExitGlyphRec, r.x0, r.y0))
-                    blitShape(ren, mouseLib, kExitGlyphRec == 5 ? 4 : 5,
-                              r.x0, r.y0);  // k4 fallback (canonical gate)
+                // The edge is the ONLY place the shape is set (0x5478e's
+                // `je` skips the set entirely when the index is unchanged).
+                const int rec = exitCursorRec(c);
+                if (rec < 0) {
+                    SDL_SetCursor(SDL_GetDefaultCursor());
+                    if (installedCursor) {
+                        SDL_FreeCursor(installedCursor);
+                        installedCursor = nullptr;
+                    }
+                    installedCursorRec = -1;
+                } else if (mouseLib.count() > rec) {
+                    SDL_Cursor* nc = makeShapeCursor(mouseLib, rec);
+                    if (nc) {
+                        SDL_SetCursor(nc);
+                        if (installedCursor) SDL_FreeCursor(installedCursor);
+                        installedCursor = nc;
+                        installedCursorRec = rec;
+                    }
+                }
             }
         }
         // tEVENTS-1 NOTICE MODAL paint (drawn over everything: the vendor
@@ -10814,9 +10880,17 @@ int runCampaignUi(ag::Campaign& camp, int turns, bool autoplay,
         // change, disarm, mouse leave) restores the arrow. Runs OUTSIDE the
         // system-view paint branch on purpose — the install branch above only
         // runs there, so this is the single restore point every frame.
+        // tP19E-CORNERCURSOR: `exitCorner == None` was ADDED to this guard.
+        // This branch runs AFTER the corner install block, so without it a
+        // corner cursor installed this frame was immediately freed and replaced
+        // by the arrow on every frame the system view was not arming target
+        // mode — i.e. the corner glyph could never be seen. The vendor has one
+        // shape slot and no such restore at all (fn_0x64ea9 re-applies only on
+        // change, globals 0x2e408c/0x2e4074), so the corner shape simply
+        // persists while the pointer is parked on a corner pixel.
         if (!(sysArmedGiz >= 0 && screen == kScreenSystemView &&
               mouseLib.count() > 11) &&
-            installedCursorRec != -1) {
+            exitCorner == ExitCorner::None && installedCursorRec != -1) {
             SDL_SetCursor(SDL_GetDefaultCursor());
             if (installedCursor) {
                 SDL_FreeCursor(installedCursor);

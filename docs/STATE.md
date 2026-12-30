@@ -18,7 +18,7 @@
 
 phase: P7-closeout
 milestone: 6  # keep 6: gate.sh keys build/test/boot stages off milestone >= 3; lowering it silently guts the gate
-updated: 2026-12-29T13:05
+updated: 2026-12-29T20:40
 policy: strict-close  # FINAL-DEFAULT never closes an OQ; only cited measurement does (docs/GOAL.txt)
 ## LEDGER (statuses mirror docs/OPEN-QUESTIONS.md — that file is the record;
 ## this is the fast index. RE-DERIVE via scripts/ledger_index_check.py, never
@@ -101,64 +101,75 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19E-CORNERCURSOR (CENSUS THE SUPPRESSOR WORD [core+0x24da4], THEN DECIDE
-WHETHER THE CORNER GLYPH BECOMES A CURSOR SHAPE INSTEAD OF A PAINTED OVERLAY --
-~12-18 probes, STATIC ONLY, no capture and no user witness needed).
-ORDERING: it is the only open row whose TRIGGER is already measured, so the one
-missing fact is a single word's writer set -- everything else open is
-capture-only (OQ-016, OQ-019, OQ-SHIPLISTALIGN label column, tQ11-YAWRATE),
-user-gated (PLAYTEST-13 has ZERO "P13 " lines in docs/DECISIONS.md as of
-2026-12-29 tALTCHORD-F; OQ-PANECTRL's Pass leg is a named architectural seam),
-or a named residue with no measurable next step. The queued row for this task
-says "PAINT TRIGGER UNKNOWN, do not re-shape exitpopup.{h,cpp} until measured"
--- the trigger IS now measured (docs/re/_wip_tP19E_CORNERTRIG.md F1, done while
-sizing this assignment), so only the predicate is left.
-WHAT IS ALREADY MEASURED (do NOT re-derive; docs/re/_wip_tP19E_CORNERTRIG.md,
-payload notation, save 51.sav, runtime = payload + 0x1aa928):
-  TRIGGER  0x54788 `cmp eax,[esi+0x24da8] / je 0x547ab` -- the corner-cursor set
-           happens ONLY on the corner-index CHANGE EDGE, inside the input pump
-           (the same pump as Gate B 0x54939 / the ALT dispatcher 0x54d18). There
-           is NO paint site, which is why the old "PAINT TRIGGER UNKNOWN" framing
-           never found one.
-  SHAPE    0x54798 `cmp eax,-1 / je 0x547a0` else 0x5479d `lea edx,[eax+4]` ->
-           mouse.shp k4..k7 (tP19-CORNERPROBE already read the four shapes and
-           the exact-pixel index law 0/1/2/3 -- CLOSED, do not re-measure).
-  EFFECT   0x5a1e4 -> 0x30a60 (assert pair 0x2c7/0x2c8 "..\gsystem.cpp") ->
-           0x64ea9, which keeps a (cursor-object, shape-index) pair in globals
-           0x2e408c / 0x2e4074 and RE-APPLIES ONLY ON CHANGE (0x64ec1..0x64ece),
-           then calls 0x61058. So the vendor's corner affordance is a state
-           machine with its own change guard, not a per-frame paint.
-  THE ONE UNKNOWN (the whole task)  0x5a1e8 `mov edi,[esi+0x24da4] / test
-           edi,edi / je 0x5a1f9` then `cmp ecx,-1 / jne 0x5a203` = RET without
-           setting. The corner site always passes ecx = 0 (0x5a1a2 `xor ecx,ecx`
-           -- 0x547a2), so a NONZERO [core+0x24da4] always suppresses the corner
-           cursor. Its meaning is unnamed.
+NEXT tP19E-SHIFTSHAPE (PORT THE SHIFT-HELD CURSOR SWAP k0/k0->k1 AND RETIRE THE
+"restore SDL's default arrow" DELTA -- ~10-14 probes, STATIC + one XFIXES witness
+like the one tP19E-CORNERCURSOR used; no capture, no user witness needed).
+ORDERING: it is the last open leg of the corner/cursor surface, whose entire
+TRIGGER->PREDICATE->RESOLVER chain is already measured this cycle
+(docs/re/_wip_tP19E_SUPPRESSOR.md F1..F10), and its two shapes are MEASURED
+(F10: k0 = the 12x16 arrow at hotspot (1,1), 102 written px; k1 = the same arrow
+at the SAME hotspot plus a 96-px mark in 7 extra rows, palette a strict superset
+of k0's -- so the swap is a same-hotspot shape change, not a new pointer).
+Everything else open is capture-only (OQ-016, OQ-019, OQ-SHIPLISTALIGN label
+column, tQ11-YAWRATE), user-gated (PLAYTEST-13 has ZERO "P13 " lines in
+docs/DECISIONS.md as of 2026-12-29 tP19E-CORNERCURSOR), or a named architectural
+seam (OQ-PANECTRL's Pass leg = the mode-0 validate-only order round needing the
+per-ship power/moves/aim model, same family as OQ-019).
+WHAT IS ALREADY MEASURED (do NOT re-derive; payload notation, save 51.sav,
+runtime = payload + 0x1aa928, DS runtime 0x242000):
+  LATCH    [core+0x24da4] is the SHIFT-HELD CURSOR LATCH (NOT a modal mode).
+           Writers: 0x54532 init 0, 0x546a5 := -1 (ENTER), 0x546d0 := ebx=0
+           (EXIT), 0x54b10 := 0 (right-button leg). Readers: 0x54687/0x546b6
+           (the ENTER/EXIT gates), 0x5470e (the corner gate -- forces the corner
+           index to -1), 0x54a88 (the msg-0xc poster gate, already law'd t319),
+           0x5a1e4's own suppressor 0x5a1e8. ALL of them are inside the input
+           pump fn_0x54650 -- no window/dialog/day-advance code touches it.
+  INPUT    DS+0x484ac, written by fn_0x2a5f0 = INT 16h AH=2 KEYBOARD SHIFT FLAGS
+           (0x2a611 AL&1 right-shift / 0x2a61e AL&2 left-shift -> 0x2a629 store
+           -1, else 0x2a635 store 0). Agrees with the BINDING tMSG45GESTURE
+           field map (SHIFT -> 0x484ac); the older t320 "button-held" reading is
+           refuted there. SDL's KMOD_SHIFT is the OR of exactly those two bits.
+  ENTER    0x54687..0x546af: DS+0x484ac != 0 AND latch == 0 AND [core+0x489e]
+           == 0 -> latch := -1 AND cursor shape := 1 (eax = cursor object
+           0x28a4f8 = DS+0x484f8, edx=1, call 0x30a60).
+  EXIT     0x546b6..0x54709: latch != 0 AND DS+0x484ac == 0 -> latch := 0 AND
+           cursor shape := 0, THEN posts msg 6 and msg 7 with edx =
+           [core+0x3002] (0x546f3 / 0x54709) -- THE TWO POSTS ARE UNREAD, see
+           step (2).
+  SHAPES   k0 = 12x16 bbox (-1,-1)-(10,14) hotspot (1,1) 102 written px (the
+           plain arrow); k1 = 27x23 bbox (-1,-1)-(25,21) hotspot (1,1) 208
+           written px = the SAME arrow (rows 0..13 colour-identical, 14/15
+           differ) + a 96-px mark in 7 extra rows; k1's palette {0,4,5,6,7,8,
+           10,11,13,14,15,242} is a strict superset of k0's {0,5,7,8,10,11,13,
+           14,15}. F10 of the doc above has the walk.
 DO:
-(1) CENSUS [core+0x24da4] (runtime 0x24da4 + core base -- derive the core base
-    the way tALTCHORDG F3 does, do NOT hard-code) with
-    scripts/tALTCHORDG_disp.py, which prints every decode carrying the
-    displacement WITH ITS ROLE and its start address. DO NOT use a naive byte
-    grep: the capstone binding here aliases op.mem.disp onto the imm union slot,
-    so `op.type==2 and op.mem.disp==X` silently drops every real memory hit, and
-    a byte grep adds PHANTOMS (tALTCHORD-G F10 cost that iteration two false
-    "no readers"). Name each writer by what it does, and read the 8 callers of
-    0x5a1e4 (0x1b7aa 0x1be54 0x27c3b 0x27cab 0x28c6d 0x28d44 0x547a6 0x54a06) to
-    see which of them the suppressor silences -- if only the corner site is
-    affected, the word is a corner-specific mode; if the other six too, it is a
-    global cursor-suspend (a modal/dialog mode is the obvious hypothesis --
-    HYPOTHESIS ONLY, do not port a hypothesis).
-(2) ONLY IF the suppressor's writers are named AND readable: port the edge
-    trigger (set-on-change, cursor shape corner+4) and retire exitpopup's painted
-    overlay, with a pin that the overlay is GONE and the edge set is present, and
-    a witness. If the suppressor cannot be named, STOP and record it as a named
-    seam -- the painted overlay stays as it is, and the row stays open. Do not
-    fill the seam with the shape law alone: that is the D46 error (a RESOLVER
-    never licenses a TRIGGER).
-DO NOT: re-derive the corner INDEX law (tP19-CORNERPROBE closed it: exact-pixel
-equality, 1 px, indices 0/1/2/3, live 13/13); re-derive the mouse.shp k4..k7
-shape bboxes (exitpopup.h:12-15 has them, md5 b2d049bbf5b5); start a capture;
-touch the pump-scale work (tALTCHORD-F shipped this iteration); re-run the
-Alt-N reader census (leg (b) found NO reader, do not repeat).
+(1) PORT THE SWAP: shape 1 on latch ENTER, shape 0 on EXIT, on the ONE shared
+    installedCursorRec slot, with the corner glyph keeping priority while a
+    corner is active (the corner gate 0x5470e already forces the corner index to
+    -1 while the latch is set, so the two never compete for the shape -- the
+    port must mirror that ORDER, corner first). Retire named delta (iii) of
+    exitpopup.h (restore SDL's default arrow instead of shape 0) by making k0
+    the shape the port installs when nothing else claims the slot -- but ONLY if
+    k0 is installed at the same hotspot (1,1) and the arrow still looks right at
+    the port's WM scale; if installing k0 everywhere regresses the ordinary
+    pointer, keep the SDL arrow for the REST state and port only the k1 ENTER
+    leg, and say so in the doc rather than shipping a worse arrow.
+(2) READ THE TWO POSTS the EXIT leg makes (0x546f3 / 0x54709, msg 6 and 7 with
+    edx = [core+0x3002]) far enough to NAME them. If they are a window
+    enter/leave pair, that is a SEPARATE affordance and belongs on its own row;
+    if one of them is what makes a held button repeat, it may be the missing leg
+    of the tP10-SHIPCMD march/rotate seams -- name it, do not port it blind.
+(3) WITNESS the shipped swap with scripts/tP19EC_cursorwitness.c (built per the
+    header comment there; Xvfb + SDL_VIDEODRIVER=x11): holding Shift_L at a NON-
+    corner point must change the cursor image away from the 16x16 arrow, and at
+    a CORNER pixel it must stay the 78x47 corner glyph (the corner gate wins).
+    Record the measured sizes/hotspots in the doc.
+DO NOT: re-derive the corner index law (tP19-CORNERPROBE), the k4..k7 shape law
+or the corner suppressor (tP19E-CORNERCURSOR -- CLOSED this cycle,
+docs/OPEN-QUESTIONS.md's tP19-CORNERPROBE row now reads CLOSED AT MEASUREMENT +
+PORTED); re-run the byte-grep caller census (the "8 callers of 0x5a1e4" list was
+a BYTE-GREP PHANTOM LIST -- Ghidra get_function_callers says 3: FUN_0001be10,
+FUN_00028bd8, FUN_00054650); start a capture; touch the pump-scale work.
 NOTE FOR ANY UI RUN: `--intro 0` HANGS before the title screen on this machine
 (pre-existing, unrelated to audio; tALTCHORD-M F11) -- use the default intro.
 
@@ -192,13 +203,19 @@ FLAT QUEUE (one row each; superseded text deleted — git history is the archive
 - tP19f flow-map rows R4/R5 UNKNOWN (docs/re/flowmap-racecontrols.md): the
   strip's CHILD message 9 (fn 0x32048's sole caller 0x32224 sends 0x56ca4 when
   bit2 becomes SET — receiver and effect unread) and the right-click leg.
-- tP19e-CORNERGLYPH MECHANISM: PROMOTED TO NEXT ACTION (tP19E-CORNERCURSOR).
-  The old "PAINT TRIGGER UNKNOWN" framing is RETIRED — the trigger is measured
-  (docs/re/_wip_tP19E_CORNERTRIG.md F1: corner-index CHANGE EDGE in the input
-  pump at 0x54788 `cmp eax,[esi+0x24da8] / je 0x547ab`, effect call 0x547a6 ->
-  0x5a1e4; the vendor keeps a (cursor-obj, shape-index) pair at 0x2e408c /
-  0x2e4074 and re-applies only on change). What remains is the SUPPRESSOR word
-  [core+0x24da4] (0x5a1e8) — census it before touching exitpopup.{h,cpp}.
+- tP19e-CORNERGLYPH MECHANISM: CLOSED AT MEASUREMENT + PORTED
+  tP19E-CORNERCURSOR 2026-12-29 (docs/re/_wip_tP19E_CORNERTRIG.md F1-F4 +
+  docs/re/_wip_tP19E_SUPPRESSOR.md F1..F10; docs/OPEN-QUESTIONS.md's
+  tP19-CORNERPROBE EFFECT-MECHANISM paragraph now reads CLOSED). The corner
+  affordance is a CURSOR SHAPE set on the corner-index CHANGE EDGE (0x54788's
+  `je`), the suppressor is the SHIFT-HELD CURSOR LATCH [core+0x24da4] fed by
+  INT 16h AH=2 shift bits (DS+0x484ac, fn 0x2a5f0), and the painted overlay is
+  RETIRED -- live XFIXES witness: 78x47 cursor with the four measured hotspots
+  and 3666 written px == the decoded k4..k7 plane, arrow 1 px inside the corner,
+  arrow while Shift_L is held, glyph back on release
+  (scripts/tP19EC_cursorwitness.c). REMAINING LEG -> the NEXT ACTION
+  (tP19E-SHIFTSHAPE: the latch's own k1/k0 shape swap, measured in F10, plus
+  naming the msg 6/7 posts at 0x546f3/0x54709).
 - tP19g RESIDUE (named, not ported): NEXTTURNCONT has a press/face word (ids 4/5
   rect-checked arm 0x31781 does `not dword [esi+0xab]` + repaint via its own
   paint virtual 0x1f0e7c) and NEXTTURN has NO such arm (its ids 4/5 path 0x30e0e
@@ -353,6 +370,118 @@ every older task in docs/LANDED-ARCHIVE.md.
 # Finished-work history lives in docs/LANDED-ARCHIVE.md; grep it there,
 # not in STATE.md. This file keeps only the 10 most recent LANDED blocks (rotation law:
 # docs/TASK_CONTRACT.txt step (c); guard: scripts/gate.sh size check).
+
+LANDED tP19E-CORNERCURSOR 2026-12-29 (THE CORNER "Exit <ESC>" HINT IS NOW THE
+MOUSE POINTER ITSELF, NOT A BOX PAINTED ON SCREEN: THE CORNER INDEX'S CHANGE
+EDGE SETS mouse.shp k4..k7 AS THE OS CURSOR, AND HOLDING EITHER SHIFT SUPPRESSES
+IT -- BECAUSE THE SUPPRESSOR WORD [core+0x24da4] IS THE SHIFT-HELD CURSOR LATCH,
+NOT A MODAL MODE; THE PAINTED OVERLAY IS RETIRED AND THE OLD "PAINT TRIGGER
+UNKNOWN / D46-BLOCKED" FRAMING WAS THE WRONG HUNT -- THERE IS NO PAINT SITE)
+
+WHAT LANDED (code): rewrite/src/ui/exitpopup.h gains exitCursorRec() =
+corner_index + 4 (the vendor's 0x5479d `lea edx,[eax+4]`), and its law block now
+carries the whole TRIGGER->PREDICATE->EFFECT chain with addresses;
+rewrite/src/ui/ui.cpp (a) REPLACES the t419 painted corner overlay with an
+OS-cursor SHAPE SET on the corner-index change edge only, (b) gates BOTH the
+cursor and the corner CLICK on `SDL_GetModState() & KMOD_SHIFT`, (c) gives the
+corner priority on the ONE shared installedCursorRec slot (at both the
+tGIZMO-TARGETMODE install site and the every-frame restore site -- without the
+restore-site guard the corner cursor was freed and replaced by the arrow on the
+very next frame, which is exactly how a "cursor shape" port can ship doing
+nothing), and (d) raises makeShapeCursor's size bound 64 -> 128 because the old
+bound silently refused EVERY corner record (its comment claimed "vendor cursors
+are <=16x16"; mouse.shp k1 is 27x23 and k4..k7 are 78x47). CHANGELOG.md has the
+player-facing line. Pins: rewrite/tests/test_cornercursor_tp19ec.cpp, 5 tests,
+MUTATION-CAUGHT three ways (shape index +4 -> +5 fails 14 checks; deleting the
+click-leg shift gate fails 2; deleting the shared-slot guard fails 1). Suite
+1229 tests, 0 skipped, 0 failed; gate exit 0; ledger audit OK (18 closed /
+OQ-016, OQ-019 open -- NO ledger row closed this iteration: the corner surface
+has no OQ row, its ledger text lives inside the tP19-CORNERPROBE paragraph of
+docs/OPEN-QUESTIONS.md, which now reads CLOSED AT MEASUREMENT + PORTED).
+
+THE SUPPRESSOR, NAMED (the thing the assignment asked for;
+docs/re/_wip_tP19E_SUPPRESSOR.md F1..F10). [core+0x24da4] is NOT corner-specific
+and NOT a modal/dialog mode -- it is the SHIFT-HELD CURSOR LATCH. All FOUR
+writers and ALL FIVE readers are inside the input pump fn_0x54650: writers
+0x54532 init 0 / 0x546a5 := -1 ENTER / 0x546d0 := ebx (proven 0 at 0x546c5) EXIT
+/ 0x54b10 := 0 on the right-button leg; readers 0x54687 + 0x546b6 (the ENTER/
+EXIT gates), 0x5470e (the CORNER GATE -- forces the corner index to -1 while the
+latch is set), 0x54a88 (the msg-0xc poster gate, already law'd by t319), and
+0x5a1e8 (the corner setter's own suppressor). Its INPUT is the global word
+DS+0x484ac, written by fn_0x2a5f0 = INT 16h AH=2 KEYBOARD SHIFT FLAGS (0x2a611
+AL&1 right-shift / 0x2a61e AL&2 left-shift -> 0x2a629 store -1, else 0x2a635
+store 0), which AGREES with the binding tMSG45GESTURE field map (SHIFT ->
+0x484ac) and REFUTES t320's "button-held" reading a third time. No window,
+dialog, or day-advance code touches the latch. The modal-pump flag is a
+DIFFERENT field, [core+0x489e] (set -1 by FUN_0005558c's while-loop, cleared at
+0x54a26 / 0x54ecb / 0x56324 / init 0x5450a). Full corner predicate chain, all
+four gates: 0x54719 latch==0, 0x54721 [core+0x489e]==0, 0x5472e
+[core+0x4226]>>16 != 0 (a nesting counter, high word == 1 in 20/20 saves read --
+never suppressed in any captured state), 0x5473b..0x54783 the exact-pixel corner
+test. Live values in save 51.sav are self-consistent: latch 0, corner index 3,
+modal 0, counter high word 1, DS+0x484ac 0, pointer at (639,479).
+
+LIVE WITNESS, AND THE TOOL THAT PRODUCED IT (scripts/tP19EC_cursorwitness.c --
+an OUTSIDE XFIXES observer, XFixesGetCursorImage: it asks the X SERVER what the
+pointer image is, so the game's own log lines cannot fool it; build/run line is
+in the file's header, XTest's header is absent on this box so the one libXtst
+call is declared by hand). Run against the built port on Xvfb :79 with
+SDL_VIDEODRIVER=x11: interior (320,240) -> 16x16 cursor hotspot(7,7) 176 written
+px; the FOUR exact corners -> 78x47 cursor with hotspots (0,0) / (77,0) /
+(0,46) / (77,46) = (-L,-T) of the four measured bboxes, nonempty=3666 and the
+IDENTICAL colour sum 7824a6a5 at all four; one pixel inside (638,478) -> the
+16x16 arrow (the 1-px extent holds in the shipped port); HOLDING Shift_L at
+(639,479) -> the 16x16 arrow, RELEASED -> the 78x47 glyph again, so the latch is
+witnessed end to end through KMOD_SHIFT. 3666 is not a coincidence: it is
+EXACTLY the written-pixel count of the decoded k4..k7 planes read from
+extracted/ascend01/data/mouse.shp with the shp.h row grammar, and the identical
+colour sum across all four corners confirms F7's finding that the four records
+are ONE 78x47 picture at four anchors (md5 232964623470c651 x4). NOT WITNESSED:
+pixel-identical ink against a DOSBox-rendered vendor cursor (the comparison is
+against the decoded FILE).
+
+LESSONS THAT COST PROBES AND ARE NOW LAW:
+  1. BYTE-GREP CALLER LISTS INVENT CALLERS. The assignment carried "8 callers of
+     0x5a1e4"; scripts/tP19EC_callers.py decodes six of those eight addresses as
+     non-call instructions (0x1b7aa = `mov ebp,eax`, 0x27c3b = `push 0`, ...) and
+     Ghidra get_function_callers(0x5a1e4) returns THREE: FUN_0001be10,
+     FUN_00028bd8, FUN_00054650. Third occurrence of this class (tALTCHORD-G
+     F10 was the second): use the disp census (tALTCHORDG_disp.py) for
+     displacement searches and Ghidra xrefs for callers; never grep E8 bytes.
+  2. THE SAME TRAP INSIDE THE DISP CENSUS: each real `[esi+disp32]` hit also
+     decodes one byte in as `mov esi, disp32` (an IMM shadow). 16 hits for
+     0x24da4 = 8 real + 8 shadows. Read the MEM/IMM tag the census prints.
+  3. SDL CURSORS ARE WINDOW-PIXEL SIZED, NOT LOGICAL-PIXEL SIZED:
+     RenderSetLogicalSize scales rendering and mouse EVENTS but not the OS
+     cursor, so on the WM-scaled window (t394: 640x480 asked, 512x384 given) the
+     corner glyph is 1.25x larger than the vendor's. This delta was ALREADY
+     shipped by the tGIZMO-TARGETMODE k10/k11 cursors -- the corner glyph
+     inherits it, it does not introduce it. Named in exitpopup.h delta (i).
+  4. SDL_CreateColorCursor ACCEPTS 78x47 AND 128x128 AND REJECTS ONLY AN
+     OUT-OF-BOUNDS HOTSPOT ("Cursor hot spot doesn't lie within cursor"),
+     measured on the x11 driver under xvfb-run (/tmp/sdlcur4.c). A stale
+     SDL_GetError() string from an earlier failed call makes a SUCCESSFUL
+     SDL_SetCursor print an error -- clear with SDL_SetError("") before timing
+     an SDL call or the measurement lies.
+  5. THE OLD "NO GLYPH AT ANY CORNER" CAPTURE SWEEPS (tP19corner2..5) ARE NOT
+     CONTRADICTED. They watched the FRAMEBUFFER for a painted glyph, and there
+     is none; the glyph lives on the CURSOR layer, which framebuffer capture
+     cannot see. A negative from the wrong layer is not a refutation -- if the
+     affordance is a cursor, the witness must be XFIXES.
+  6. A CURSOR-SHAPE PORT CAN SHIP DOING NOTHING. makeShapeCursor's 64x64 bound
+     refused k4..k7 silently, and the every-frame restore branch freed whatever
+     the corner block had just installed. Both are invisible to a pin that only
+     checks the law function. Pin the WIRING (set happens inside the edge block;
+     every other writer of the shared slot defers) as well as the law.
+NAMED, NOT PORTED (exitpopup.h deltas + F10): the latch's OWN shape swap on
+shift ENTER/EXIT (0x546af edx=1 / 0x546d6 edx=0) -- now fully MEASURED as k1/k0
+(F10: same hotspot (1,1), k1 = the arrow + a 96-px mark in 7 extra rows, palette
+a strict superset), promoted to the NEXT ACTION tP19E-SHIFTSHAPE; the two msg
+posts the EXIT leg makes (0x546f3 / 0x54709, edx = [core+0x3002]) are UNREAD --
+naming them is step (2) of the next task; the modal-pump gate [core+0x489e] and
+the nesting-counter gate [core+0x4226]>>16; the vendor's modal-abort leg 0x549e9
+and index reset 0x54a12 (the port's index self-heals next frame, one-frame
+flicker at most); shape-0 restore = SDL's default arrow instead of mouse.shp k0.
 
 LANDED tALTCHORD-F 2026-12-29 (THE PUMP-SPEED KEYS NOW WORK WITH ALT HELD --
 '-' AND '=' SCALE ALL THREE ANIMATION PUMPS EVEN UNDER ALT, BECAUSE THE VENDOR'S
@@ -954,57 +1083,3 @@ Capture note: work/r1/playcap is live but frozen at turn 1086 in ONE distinct
 state since 12:04 on 2026-12-28 (22 idle rollover days; max turn ever 1335 at
 watch.log line 239201), so no new sitting was incorporated and no capture was
 started.
-
-LANDED tP19f 2026-12-28 (CLICKING A RACE-FILTER BUTTON NOW KEEPS THAT RACE'S
-COLOUR AND DROPS ITS WHITE RING — THE TRIGGER CHAIN IS CLOSED END TO END AND THE
-PORT'S GREY-ON-CLICK WAS A DEFECT, NOT A DIVERGENCE). docs/re/_wip_tP19FCLICK.md
-F1..F7 + the first flow map for this surface, docs/re/flowmap-racecontrols.md
-(rows R1..R6; R4/R5 UNKNOWN and named). THE TRIGGER, which four earlier sessions
-called unknowable: windows.txt ln415-435 RACECONTROLS carries `SENDMESSAGE 62`
-(= 0x3e) with `PARENT COSMOSWnd`, and the id is DATA — the window record's
-+0x43 high word (scripts/tP19f_chain.py, saves 43/45/46/52/53/54/57/58/59/60
-agree) — which is exactly why no `mov dx,0x3e` exists anywhere in the payload
-(scripts/tP19f_imm.py: 0 sites) and why the earlier immediate hunt came up empty.
-Chain, each link cited: strip click switch 0x3210a (jump table 0x1f1524) case
-3/4 -> fn 0x32048 toggles control bit2 and returns -1 on BOTH its bit2 paths, so
-the send fires on EVERY click of an ENABLED slot (this CORRECTS tP19e F19's
-"returns -1 only on the set edge"); sole caller 0x32224 hands the record's id to
-the deferred queue push 0x56ad4 (window slots +0x422c/+0x422e/+0x4232, count
-+0x44ac) with param 1<<slot; the pump 0x56b5c dispatches `[class+8]`, and for
-COSMOSWnd class descriptor 0x247a4c slot +8 IS handler 0x26b34 (tP19f_class.py,
-tP19f_vtbl.py — pointer law: stored class value + 0x88 = member, P0 = 0x1bf450);
-case body 0x26b75 `cmp dx,0x3e / jb / jbe 0x27824`; RESOLVER 0x27824 toggles
-COSMOSWnd's mask +0xd8 per bit and repaints via `call [ebx+0xc]` at 0x27856.
-MASK OWNERSHIP CORRECTED: the mask window is COSMOSWnd, NOT the strip —
-base+0xd8 of the RACECONTROLS record is control 2's rect x1 (tP19f_winmask.py),
-consistent with F21's correction. THREE DEAD ENDS WORTH RECORDING so nobody
-repeats them: zero control transfers INTO 0x26b34 exist (tP19f_xfer.py — it is
-reached only through the class vtable); zero `mov dx,0x3e` sites (the id is
-data); and the strip's own child message is 9, not 62, so searching the strip's
-switch for 62 finds nothing. THE PRESENTATION FINDING THAT CHANGED THE PORT:
-tP19e F19's jumptable at code 0x1f1744 (J = {0:+4 GREY, 1:+0, 3:+1, 5:+2
-VISIBLE, 7:+3 HOVER}, 2/4/6 -> reporter 0x2a438 #0x48a) left arms +0 and +1
-unwitnessed, and the port filled that gap by greying a filtered button. Decoding
-all 35 face members across the 7 race families with the PORT's own shape decoder
-(rewrite/tests/probe_tp19f_faces.cpp over 1starmap) shows +0 and +1 are REAL
-COLOURED ART of the same hue as +2/+3 and that +4 is the ONLY grey member — so a
-filtered slot loses its WHITE RING and keeps its colour. PORT: mapchrome.h
-raceSlotFace keys the face pair on the hover bit only and suppresses the ring for
-filtered slots; ui.cpp's hover gate is the race-count bound (ownerCount), not
-filter visibility, and the ring colour is kOwnerRgb[i] (black beyond the count).
-Pins test_raceslotface_tp19d.cpp P1 and test_racehothover_tp18racectrl.cpp P0
-re-cut to the measured law; suite 1203 tests / 0 skipped; MUTATION-KILLED 2/2
-(revert to grey-on-filter -> 29 failures; re-gate hover on visibility -> 2).
-PORT WITNESS scripts/tP19f_CLICKpwitness.py exit 0 (Xvfb, scratch saves,
-warp-only, run /tmp/p19fclick2): clicking slot 1 changes the face's dominant
-tone 0 px and drops the white-ring count 72 -> 0, a second click restores 72,
-the filtered slot STILL brightens under the pointer (hover is not filter-gated),
-and the grey +4 member never appears (0 grey px in every frame); slot 2 is the
-control because its tone is not slot-index-coloured, which is why the witness
-measures the dominant tone instead of a fixed palette index. HONEST LIMITS: the
-vendor side is STATIC-ONLY — no capture in the corpus has ever clicked a race
-button, and the COSMOSWnd mask is 0xff (all visible) in 140/140 saves, so a
-FILTERED state has never been witnessed on the vendor at all and the vendor's
-MAP-side effect of a filter click stays unobserved; flow-map rows R4 (the
-strip's child message 9 — receiver and effect unread) and R5 (right-click) stay
-UNKNOWN. Gate green, ledger audit OK.
