@@ -101,7 +101,50 @@ Full pre-slim text + all measurement provenance: archive copy above + docs/re/.
   attempts are NEVER gate stages. Ledger: python3 scripts/ledger_audit.py AND
   scripts/ledger_index_check.py must print OK (both in gate 3t).
 ## NEXT ACTION (exactly one)
-NEXT tP19E-SHIFTSHAPE (PORT THE SHIFT-HELD CURSOR SWAP k0/k0->k1 AND RETIRE THE
+NEXT tPUSH12 (USER-REQUESTED 2026-12-29, verbatim: "It looks like the queue is
+getting a bit into the weeds with some details. If all the playability fixes
+have landed, can we queue up a push?"). THE PLAYABILITY SET IS LANDED LOCALLY
+AND UNPUSHED -- ship select + systems pane + move + two-click 3-D move +
+attack ship/planet/lane (tP10-SHIPCMD L1/L2/L3/L4+L5/L6), Escape-exits-planet-
+screen both ways (tP10-ESCPLANET), leave-orbit position (tP10-SHIPORDER-G),
+Repeat button (tP10-REPEAT-PORT), Other^Items (tP10-OTHERITEMS), targeting
+reticle + white/dark leader line (tGIZMO-TARGETMODE), lane blocker closes the
+lane (tP10-LANEBLOCK-PORT). TWO NAMED GAPS REMAIN AND ARE NOT BLOCKERS FOR THIS
+PUSH (both need the per-ship power/moves model, OQ-019 family): (a) NO IN-GAME
+BUTTON FIRES A LANE GIZMO YET -- the CHANGELOG says so in its own words, the
+hover presentation landed but the msg-0x323 commit leg is unmeasured; (b) the
+Pass and Auto buttons are REASONED BUT BLOCKED (OQ-PANECTRL: the round-actor
+advance [DS 0x7458e] has 2 writers, one with zero call edges -> TRIGGER:
+UNKNOWN, so per D46 they stay blocked rather than being invented).
+PRE-FLIGHT ALREADY CHECKED BY THE USER'S REQUESTING TURN (2026-12-29, re-verify
+anyway): the LIVE remote tip is 7d36a095a124 "Revise game acquisition note in
+README" (the user's own GitHub web-UI edit) and it is NOT an ancestor of local
+main -- local carries the same README edit as a different sha 69ceefbe, the two
+README blobs are BYTE-IDENTICAL (md5 22c16d172d07268c66fb720b8f42cd23 both
+sides) and `git diff --name-status 7d36a095a124 HEAD` has ZERO D rows, so no
+remote-only file would be lost. THE PUSH IS THEREFORE A NON-FAST-FORWARD and
+MUST GO OUT AS --force-with-lease=refs/heads/main:<sha read live at push time>,
+never a blind force.
+SAME PROVEN PROCEDURE AS tPUSH10 (LANDED tPUSH9/tPUSH10 blocks +
+docs/re/_wip_tPUSH6.md P4): token probe against api.github.com/rate_limit FIRST
+(401 -> SKIP push, file USER ACTION REQUIRED, continue the queue); gate green
+(`bash scripts/gate.sh` -- it was green at queue time); CHANGELOG completeness
+for every rewrite/src commit since the live public tip; sanitized export via
+scripts/publish_public.sh (0 vendor paths, Weyland Smith identity); fresh
+`git fetch` + lease read BEFORE building; Release build + run_tests 0 failed in
+the export; push --force-with-lease with the lease read live at push time,
+throwaway GIT_ASKPASS (delete after); FRESH-CLONE verify; LANDED block +
+ruling-page READY note naming what to playtest.
+HEADLINE FOR THE PLAYTEST NOTE: ship orders end-to-end (select -> systems pane
+-> move / two-click point / attack), planet-screen Escape both ways, Repeat
+Move, Other^Items, the reticle + white/dark leader line, lane blocking.
+DO NOT: re-do any of the landed work above; renumber or re-derive the remote
+history (the user's web commit's CONTENT is already in local main -- do not
+cherry-pick it a second time); push while the gate is red.
+
+QUEUED BEHIND THE PUSH (user: the queue "is getting a bit into the weeds" --
+cosmetic cursor work now sits BELOW the playability set):
+- tP19E-SHIFTSHAPE (PORT THE SHIFT-HELD CURSOR SWAP k0/k0->k1 AND RETIRE THE
 "restore SDL's default arrow" DELTA -- ~10-14 probes, STATIC + one XFIXES witness
 like the one tP19E-CORNERCURSOR used; no capture, no user witness needed).
 ORDERING: it is the last open leg of the corner/cursor surface, whose entire
